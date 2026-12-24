@@ -51,7 +51,7 @@ const RipassoCarte = (() => {
       .sort((a, b) => (ricordo(a, k) ?? 1) - (ricordo(b, k) ?? 1));
     let coda: V[] = f.modo === 'difficili' ? diOggi.filter(v => difficile(v, k)).concat(extra) : f.modo === 'cinque' ? diOggi.concat(extra) : diOggi;
     if (f.modo === 'misto') coda = misto(coda);
-    return { coda, libere: new Set(coda.filter(v => !inOggi.has(chiave(v)))), fine: f.modo === 'cinque' ? Date.now() + 5 * 60000 : undefined };
+    return { coda, libere: new Set(coda.filter(v => { const m = Carte.mem(v); return !inOggi.has(chiave(v)) && !(m && m.due <= k && m.ultimo !== k); }))   /* 24/12: scaduta oltre il tetto del giorno: è un ripasso vero, il voto conta */, fine: f.modo === 'cinque' ? Date.now() + 5 * 60000 : undefined };
   }
   /** A137: carte con lo stesso fronte (normalizzato) in mazzi diversi. */
   function doppioni(): { f: string; mazzi: string[] }[] {
@@ -65,18 +65,6 @@ const RipassoCarte = (() => {
     const q = new Set<string>();
     for (const r of Stato.tutti<Rec & { citazioni?: { dubbi?: string[]; problemi?: { id: string }[] } }>('creazione')) if (!r.deleted && r.citazioni) { (r.citazioni.dubbi || []).forEach(x => q.add(x)); (r.citazioni.problemi || []).forEach(x => q.add(x.id)); }
     return new Set(Carte.carte().filter(c => !c.deleted && (c.origine?.domande || []).some(d => q.has(d))).map(c => c.id));
-  }
-  /** A136: anteprima dei file locali prima di creare mazzi e carte. */
-  function anteprimaImport(file: { name: string; testo: string }[], padre: string | undefined, fatto: () => void): void {
-    const lotti = file.map(x => ({ x, d: Carte.leggi(x.name, x.testo) }));
-    const tot = lotti.reduce((n, l) => n + l.d.carte.length, 0);
-    const f = foglio({ titolo: 'Anteprima import', corpo: h('div.ripasso-misura', null,
-      ...lotti.map(({ x, d }) => h('div', { 'data-anteprima': '' }, h('h3', null, (d.nome || x.name.replace(/.[^.]+$/, '')) + ' · ' + plurale(d.carte.length, 'carta', 'carte')),
-        ...d.carte.slice(0, 5).map(c => h('div.carta-anteprima', { style: { borderTop: '1px solid var(--bordo, #ddd)', padding: '6px 0', overflowWrap: 'anywhere' } }, h('div', { innerHTML: htmlCarta(c.f, 'mostra') }), h('div.tenue', { innerHTML: htmlCarta(c.r) }))),
-        d.carte.length > 5 ? h('p.tenue.piccolo', null, '… e altre ' + (d.carte.length - 5)) : null)),
-      h('div.azioni', null,
-        h('button.btn', { disabled: !tot, onclick: () => { let n = 0; for (const { x, d } of lotti) { const m = Carte.nuovoMazzo(d.nome || x.name.replace(/.[^.]+$/, ''), padre, d.micro ? Carte.collega(d.micro) : {}); n += Carte.riempi(m.id, d.carte); } f.chiudi(); avviso('Importate ' + n + ' carte.'); fatto(); } }, tot ? 'Importa ' + tot + ' carte' : 'Nessuna carta riconosciuta'),
-        h('button.btn.neutro', { onclick: () => f.chiudi() }, 'Annulla'))) });
   }
   function apri(): void {
     const k = oggi(), tutte = Carte.voci();
@@ -130,5 +118,5 @@ const RipassoCarte = (() => {
       avviaCarte([...scelti].map(i => 'mz-ap-' + i.replace(/^ap-/, '')), 'Quiz cumulativo');
     } });
   }
-  return { apri, scegli, livello, difficile, materia, appunti, deboli, mai, doppioni, nonVerificate, anteprimaImport };
+  return { apri, scegli, livello, difficile, materia, appunti, deboli, mai, doppioni, nonVerificate };
 })();

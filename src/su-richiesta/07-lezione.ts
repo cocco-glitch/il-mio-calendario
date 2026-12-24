@@ -195,8 +195,8 @@ const Lezione = (() => {
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
-    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : fig[0] ? pazienza : 2e3, null));
-    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (fig[0]) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
+    const scansione = t.every(p => p.testo.trim().length < 50), conFig = !!fig.length, fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : conFig ? pazienza : 2e3, null));
+    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (conFig) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
     if (IN_ARTEFATTO) {
       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
       const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
@@ -316,8 +316,8 @@ const Lezione = (() => {
     let id = 'mz-lz-' + Carte.hash(lz.id);
     if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
     else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
-    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; Carte.riempi(id, v);
-    const c = Stato.prendi<Carta>(Carte.idDi(id, v)[0]); if (c) { c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c); }
+    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; const [c] = Carte.aggiungi(id, v);
+    c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c);
   }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
@@ -574,7 +574,7 @@ const Lezione = (() => {
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     const da = performance.now(); setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
-    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
+    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
@@ -637,9 +637,8 @@ const Lezione = (() => {
     const ns = x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [], tu = tutte(), z = tu.find(q => q.piano === v.k)
       || tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k) && (!x || q.fileId === x.l.id && numeriOra(x.l, q, x.f.nome).join() === ns.join())) || (x && lezioneSu(x.l, ns)), id = z ? z.fileId : x?.l.id, n = z ? z.pagine : ns;
     if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
-    const c = id + ':' + n[0] + '-' + n[n.length - 1];
-    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
-      const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
+    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date()), l = z || tutte().find(q => q.piano === v.k), c = l ? chiaveLezione(l) : '';
+      const sec = lezioniStudiate(g).get(g)?.get(c)?.[0] || 0;
       if (typeof Ripresi !== 'undefined') await Ripresi.aperto;   // un foglio alla volta
       if (sec >= 60) await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
       if (sec >= 60 && richiamoLezione(v as VocePianoAI)) avviso('🧠 Lezione chiusa: ' + RICHIAMO_LEZIONE.min + ' minuti di richiamo a libro chiuso?', 10000, undefined, [{ testo: 'Richiamo', fn: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) }]); }, () => undefined);

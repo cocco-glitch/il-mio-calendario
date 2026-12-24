@@ -145,10 +145,10 @@ const Mascotte = (() => {
       try {
         const r = await IA.chiedi([{ role: 'system', content: 'Crea flashcard di studio fedeli alla pagina, in italiano. Rispondi SOLO con JSON {"carte":[{"f":fronte (domanda breve),"r":retro (risposta breve)}]}.' },
           { role: 'user', content: conPagina('Crea ' + Math.max(1, Math.min(30, a.n || 8)) + ' flashcard da questa pagina (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n\n' + ctx.pagina.testo, ctx) }], 'genera');
-        const carte = (((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) }));
+        const { carte, nota } = carteIntere((((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) })));
         if (!carte.length) throw Error('nessuna carta');
         const m = Carte.nuovoMazzo(ctx.pagina.libro + ' · p. ' + ctx.pagina.n), n = Carte.riempi(m.id, carte);
-        seSalvato(att, 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'); umore('felice');
+        seSalvato(att, 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).' + nota); umore('felice');
       } catch (e) { att.textContent = 'Non riesco a creare le flashcard: ' + IA.leggibile(e) + '.'; umore('confusa'); }
       return;
     }
@@ -224,12 +224,12 @@ const Mascotte = (() => {
     if (dettClaude) {   // start() subito dal tocco, senza attese prima (contratto)
       const d = dettClaude;
       if (dettando) { d.stop().catch(() => segna(false)); return; }
-      d.start().catch((e: { code?: string }) => { segna(false); if (e && e.code === 'not_granted') { dettClaude = null; if (!SR()) mic?.remove(); } });
+      Ascolta.taci(); d.start().catch((e: { code?: string }) => { segna(false); if (e && e.code === 'not_granted') { dettClaude = null; if (!SR()) mic?.remove(); } });
       return;
     }
     const R = SR(); if (!R) return;
     if (ascoltatore) { ascoltatore.stop(); return; }
-    const r = new R(); r.lang = 'it-IT'; r.continuous = r.interimResults = true; ascoltatore = r; segna(true);
+    Ascolta.taci(); const r = new R(); r.lang = 'it-IT'; r.continuous = r.interimResults = true; ascoltatore = r; segna(true);
     r.onresult = e => metti(Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' '));
     r.onerror = e => avviso(/not-allowed|service/.test(e.error) ? 'Microfono negato: consentilo nelle impostazioni del browser.' : 'Non ti ho sentito: riprova o scrivi.');
     r.onend = () => { ascoltatore = null; segna(false); };

@@ -238,7 +238,7 @@ const Ponte = (() => {
   async function unisci(rs: Rec[]): Promise<{ c: ContoUnione; n: number }> {
     await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
     const v = rs.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
-    return { c: Riepilogo.conta(v), n: Stato.unisci(v) };
+    return { c: Riepilogo.conta(v, 'unisci', true), n: Stato.unisci(v, 'unisci', true) };
   }
   const NESSUNO = 'Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.';
   const guasto = (tocco: boolean, e: unknown): void => { if (tocco) avviso(String((e as Error)?.message || e).slice(0, 200), 8000); else console.warn('[Ponte]', e); };

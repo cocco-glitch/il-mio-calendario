@@ -26,6 +26,27 @@ const UnioneMem = (() => {
     for (const [g, v] of l) if (v > 0) { if (st && v === 1) lapsi++; st = Fsrs.passo(st, v, u ? Math.max(0, giorni(u, g)) : 0); u = g; }
     return st && { ...st, lapsi };
   }
+  /** 24/12 (D): i ripassi credibili di un log, fino al giorno `max`. Il log si scrive in ordine di tempo: una data che va contro le altre è di un dispositivo con l'orologio sbagliato, avanti o indietro. Resta la fila
+   *  ordinata più lunga (a parità, quella che finisce più tardi nel log). Gli altri voti restano nel registro, davanti, e non entrano nei calcoli: non si cancellano e non si ridatano, perché a sbagliare può essere
+   *  l'orologio di adesso. */
+  function credibili(l: Voce[], max: string): Voce[] {
+    const p = l.filter(x => x[0] <= max); if (p.every((x, i) => !i || p[i - 1][0] <= x[0])) return p;
+    const n = p.map(() => 1), da = p.map(() => -1); let f = 0;
+    p.forEach((x, i) => { for (let j = 0; j < i; j++) if (p[j][0] <= x[0] && n[j] + 1 >= n[i]) { n[i] = n[j] + 1; da[i] = j; } if (n[i] >= n[f]) f = i; });
+    const out: Voce[] = []; for (let i = f; i >= 0; i = da[i]) out.unshift(p[i]); return out;
+  }
+  const davanti = (l: Voce[], buoni: Voce[]) => l.filter(x => !buoni.includes(x)).concat(buoni);
+  /** Una memoria come sarebbe senza i ripassi non credibili (oltre `max` = domani, un giorno per i fusi). `iv` = giorni fino al prossimo ripasso, dalla stabilità. Se il voto scartato era «Ripeti»,
+   *  o non resta nessun ripasso, torna oggi. Il registro resta intero, i voti scartati davanti. La usa Ripassi.letta. Test: orologio_avanti.py, orologio_ripassi.py */
+  function vista<T extends Memoria>(r: T, oggi: string, max: string, iv: (s: number) => number): T {
+    const m = r as unknown as M, g = m.log as unknown as Voce[], avanti = (m.ultimo || '') > max;
+    if (!avanti && (!Array.isArray(g) || g.every((x, i) => !i || g[i - 1]?.[0] <= x?.[0]))) return r;   // quasi sempre: niente da fare
+    const l = log(m), b = credibili(l, max), f = b[b.length - 1], via = l.filter(x => !b.includes(x)), u = f && rigioca(b), reg = { ...r, log: via.concat(b) }, piu = (g: string, n: number) => new Date(Date.parse(g) + n * 864e5).toISOString().slice(0, 10);
+    if (f ? f[0] === m.ultimo : !avanti) return reg as T;   // già salvata senza quei voti
+    if (!u) return { ...reg, ultimo: f ? f[0] : piu(oggi, -1), due: oggi, ...(f ? { ...Fsrs.esposizione(), esposto: true } : {}) } as T;
+    const st = m.n > l.length ? corretto(m, rigioca(l), u) : { d: u.d, s: u.s }, d = piu(f![0], f![1] === 1 ? 0 : iv(st.s));
+    return { ...reg, ...st, ultimo: f![0], due: via.some(x => x[0] > max && x[1] === 1) && d > oggi ? oggi : d } as T;
+  }
   /** Stato salvato + ciò che cambia tra il log salvato (q) e quello unito (u). */
   const corretto = (x: { d: number; s: number } | null | undefined, q: Gioco | null, u: Gioco): { d: number; s: number } =>
     x && q && x.s > 0 ? { d: lim(x.d + u.d - q.d, 1, 10), s: lim(x.s * u.s / q.s, 0.1, 36500) } : { d: u.d, s: u.s };
@@ -51,7 +72,7 @@ const UnioneMem = (() => {
       const c = new Map<string, number>(); for (const x of lv) c.set(chiave(x), (c.get(chiave(x)) || 0) + 1);
       l = lo.filter(x => { const k = chiave(x), n = c.get(k) || 0; c.set(k, n - 1); return n <= 0; });
     }
-    return v.n > lv.length ? l.filter(x => x[0] > lv[0][0]) : l;   // log tagliato: ciò che è più vecchio della sua prima voce era già contato
+    return v.n > lv.length ? l.filter(x => x[0] > credibili(lv, '9')[0][0]) : l;   // log tagliato: ciò che è più vecchio della sua prima voce era già contato
   }
 
   /** Un record malformato (backup modificato a mano) non deve fermare la sincronizzazione: decide «vince l'ultimo». */
@@ -68,19 +89,22 @@ const UnioneMem = (() => {
     if (!nuovi.length) return v;
     // nello stesso giorno: prima i ripassi in comune, poi quelli dell'altra copia, poi i suoi
     const comuni = new Set(lo.map(chiave)), posto = (x: Voce) => nuovi.includes(x) ? 1 : comuni.has(chiave(x)) ? 0 : 2;
-    const l = lv.concat(nuovi).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : posto(x) - posto(y));
-    const r = (o.ultimo || '') > (v.ultimo || '') ? o : v, lr = log(r), u = rigioca(l), fin = l[l.length - 1];
-    const n = Math.max(v.n + nuovi.length, o.n > lo.length ? o.n : 0), lapsi = (v.lapsi || 0) + (u ? u.lapsi : 0) - (rigioca(lv)?.lapsi || 0);
-    const m: M = { ...v, d: r.d, s: r.s, due: r.due, ultimo: r.ultimo, n, lapsi, log: l.slice(v.er.startsWith('appunto:') ? -30 : -50) as Memoria['log'], updatedAt: Math.max(A.updatedAt || 0, B.updatedAt || 0) + 1 };
+    // 24/12: un voto con la data sbagliata resta fuori dai calcoli anche se lo ha già scartato una copia sola; `lr` = i voti che lo stato salvato di r comprende
+    const via = new Set([lv, lo].flatMap(l => { const b = credibili(l, '9'); return l.filter(x => !b.includes(x)).map(chiave); }));
+    const buoni = (l: Voce[]) => credibili(l.filter(x => !via.has(chiave(x))), '9'), ult = (l: Voce[]) => l.length ? l[l.length - 1][0] : '';
+    const bv = buoni(lv), bo = buoni(lo), r = ult(bo) > ult(bv) ? o : v, br = r === v ? bv : bo, lr = ult(br) === r.ultimo ? br : credibili(log(r), r.ultimo || '9');
+    const l = credibili(bv.concat(nuovi.filter(x => bo.includes(x))).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : posto(x) - posto(y)), '9'), u = rigioca(l), fin = l[l.length - 1];
+    const n = Math.max(v.n + nuovi.length, o.n > lo.length ? o.n : 0), lapsi = (v.lapsi || 0) + (u ? u.lapsi : 0) - (rigioca(bv)?.lapsi || 0);
+    const m: M = { ...v, d: r.d, s: r.s, due: r.due, ultimo: fin[0], n, lapsi, log: davanti(lv.concat(nuovi), l).slice(v.er.startsWith('appunto:') ? -30 : -50) as Memoria['log'], updatedAt: Math.max(A.updatedAt || 0, B.updatedAt || 0) + 1 };
     if (u) {
       Object.assign(m, corretto(r, rigioca(lr), u)); delete m.esposto;
       const iv = giorni(r.ultimo || '', r.due), dopo = fin[1] === 1 && iv <= 1 ? iv : intervallo(r, r === v ? o : v, m.s);
-      m.due = new Date(Date.parse(r.ultimo || '') + dopo * 864e5).toISOString().slice(0, 10);
+      m.due = new Date(Date.parse(fin[0]) + dopo * 864e5).toISOString().slice(0, 10);
     }
     if (/^(sub|con):/.test(v.er)) {   // `prima` = lo stato da cui si riparte se il voto di quel giorno si corregge
       const p = l.slice(0, -1), up = rigioca(p);
-      m.prima = { ...(r.prima || { due: o.due }), ...(up ? corretto(r.prima, rigioca(lr.slice(0, -1)), up) : { ...Fsrs.esposizione(), esposto: true }), ultimo: p[p.length - 1][0], n: n - 1, lapsi: lapsi - (up && fin[1] === 1 ? 1 : 0) };
-      if (up) delete m.prima.esposto;
+      if (p.length) m.prima = { ...(r.prima || { due: o.due }), ...(up ? corretto(r.prima, rigioca(lr.slice(0, -1)), up) : { ...Fsrs.esposizione(), esposto: true }), ultimo: p[p.length - 1][0], n: n - 1, lapsi: lapsi - (up && fin[1] === 1 ? 1 : 0) };
+      if (up) delete m.prima!.esposto;
       if (o.schede) m.schede = o.schede.filter(x => !(v.schede || []).includes(x)).concat(v.schede || []).slice(-30);
       if (o.ver) {
         const g = new Set((v.ver || []).map(x => x[0]));
@@ -89,5 +113,5 @@ const UnioneMem = (() => {
     }
     return m;
   }
-  return { unisci, rigioca };
+  return { unisci, rigioca, credibili, davanti, log, vista };
 })();

@@ -199,6 +199,9 @@ function liberaPrincipali(): void {
   if (!zona.children.length) { zona.style.transform = ''; spiaPagina?.disconnect(); spiaPagina = null; return; }
   // lo spostamento vero di adesso, anche a transizione in corso (21/12: si sommava quello finale e «Avanti» restava coperto)
   const su = -new DOMMatrixReadOnly(getComputedStyle(zona).transform).m42, r = zona.getBoundingClientRect(), basso = r.bottom + su, alto0 = r.top + su;
+  // 24/12: «Accendi l'audio» nel quiz sta sotto la testata, dov'è l'icona: in fondo, a 360 px, copriva «Suggerimento» e «Spiegazione»
+  const t = zona.querySelector(`[data-testo="${ACCENDI_AUDIO}"]`) && zona.closest('.visore:has(.qz-app)')?.querySelector('.visore-testa');
+  if (t) { zona.style.transform = 'translateY(' + (t.getBoundingClientRect().bottom + 8 - alto0) + 'px)'; return; }
   let d = 0;
   for (let giro = 0; giro < 3; giro++) {
     const sopra = alto0 - d, sotto = basso - d;

@@ -99,3 +99,23 @@ const REGOLA_ARGOMENTO = 'Le domande riguardano l\'ARGOMENTO e devono stare in p
 const RIF_TESTO_PRE = /(?:secondo|in base|stando|come (?:dice|afferma|indica|riporta|(?:è |viene )?(?:descritto|spiegato|detto|indicato|riportato)))\s+(?:(?:il|la|lo|al|alla|allo|nel|nella|dal|dalla)\s+|(?:l|all|nell|dall)['’]\s*)?(?:testo|brano|autore|fonte|documento|passo|paragrafo|capitolo|manuale|libro|materiale)(?:\s+(?:citat|fornit|propost|riportat|indicat)[oa]|\s+di riferimento)?/.source;
 const RIF_TESTO_INIZIO = new RegExp('^\\s*' + RIF_TESTO_PRE + '\\s*[,:]\\s*', 'i');
 const RIF_TESTO = new RegExp('(?:^|[^\\p{L}])(?:' + RIF_TESTO_PRE + '|(?:il|nel|dal|del) (?:testo|brano|passo) (?:citat|fornit|propost|riportat)o|(?:il|nel|dal|del) testo di riferimento)(?![\\p{L}])', 'iu');
+
+// 24/12: una frase dell'AI ferma a metà dentro un formato valido («restano due o tre gemme per»). Un JSON tagliato lo rifiuta già il lettore; qui si guarda il testo.
+/** Un testo in frasi (italiano e inglese): le abbreviazioni e «[p. 2]» non dividono. */
+const frasiDi = (p: string): string[] => p.split(/(?<=(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Ff]ig|[Cc]ap|[Pp]rof|[Dd]ott))[.!?…][»"”)*]*|[.!?…]\s*\[[^\]]*\])\s+(?=[\p{Lu}«"“*])/u);
+/** Finisce con una virgola, una parentesi aperta, un articolo o una preposizione che non chiude mai una frase. Fuori: «nei», «che» e «la» senza preposizione (possono chiuderla), «et al.», «plug-in»,
+ *  il «;» del codice; «in», «of», «ed» e «attraverso» solo senza punto, e «ci passa attraverso» mai («the state it is in.»). Se si ferma su una parola piena la forma non lo dice. */
+const FERMA = /(?:[,(\[]|(?<![\p{L}.-])(?<!et\s)(?:(?!nei)(?:de|ne|su|da|a)(?:l(?:l[oae])?|i|gli)|di|da|con|per|tra|fra|mediante|tramite|il|gli|un|the|and|an|or|than|(?:per|con|tra|fra|sotto|sopra|verso|entro|dentro|presso|dopo|senza|attraverso)\s+l[aoe])\s*[.…]*|(?<![\p{L}.-])(?:in|of|ed|(?<!(?:^|\s)(?:ci|vi|gli|le|mi|ti|si)\s\p{L}+\s)attraverso)\s*…?)$/u;
+/** Il testo senza la coda ferma a metà: uguale se è intero, '' se di intero non c'è niente. Sotto le 5 parole è un termine («because of»), non una frase. */
+function intera(t: string): string {
+  const s = t.trim(), nudo = s.replace(/\s*\[{1,2}[^\]]*\bpp?\.[^\]]*\]{1,2}/g, '').trim();
+  if (nudo.split(/\s+/).length < 5 || !FERMA.test(nudo)) return s;
+  const coda = frasiDi(s).pop()!.split('\n').pop()!, su = s.slice(0, -coda.length).trim();
+  return su && intera(su);
+}
+const monca = (t: string): boolean => intera(t) !== t.trim();
+/** Le carte scritte dall'AI prima di salvarle: la risposta ferma a metà si accorcia alla parte intera, o la carta non entra. `nota` lo dice allo studente. */
+function carteIntere<T extends { f: string; r: string }>(l: T[]): { carte: T[]; nota: string } {
+  let corte = 0; const carte = l.map(c => { const r = intera(c.r); if (r && r !== c.r.trim()) corte++; return { ...c, r }; }).filter(c => c.r && (/[?…_]|\.{3}/.test(c.f) || !monca(c.f))), via = l.length - carte.length;
+  return { carte, nota: via + corte ? ' Testo dell’AI fermo a metà: ' + [via && via + (via === 1 ? ' scartata' : ' scartate'), corte && corte + (corte === 1 ? ' accorciata' : ' accorciate')].filter(Boolean).join(' e ') + '.' : '' };
+}

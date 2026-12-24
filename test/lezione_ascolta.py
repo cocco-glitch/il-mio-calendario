@@ -157,7 +157,7 @@ with sync_playwright() as pw:
 
     # I. registro d'uso
     uso = pg.evaluate("() => window.__uso.map(a => [a[0], a[1], !!a[2], typeof a[3]])")
-    chiave = 'lz-bio:1-3'
+    chiave = pg.evaluate("() => 'lz-bio:' + Lezione.tutte()[0].id")
     ok(['lz', chiave, False, 'function'] in uso, 'I: l\'ascolto apre un tempo `lz` con la stessa chiave della lezione (%s)' % uso)
     ok(any(a[0] == 'voc' and a[1] == 'lezione' for a in uso), 'I: l\'ascolto (`voc`) dice «lezione»')
     viv = pg.evaluate("""() => { const f = window.__uso.find(a => a[0] === 'lz' && !a[2] && typeof a[3] === 'function')[3]; __lento = 2000;

@@ -14,13 +14,11 @@ async function appuntiDaDrive(voci: { id: string; name: string; mimeType?: strin
     let a = Appunti.tutti().find(x => x.fonte && x.fonte.id === v.id) || Appunti.nuovo({ fonte: { id: v.id } });
     if (a.testo === testo && a.titolo === titolo) continue;
     const f = a.fonte!, mio = a.testo.trim() !== '' && (f.h ? f.h !== Appunti.firma(a.titolo, a.testo) : !!f.agg && a.updatedAt > daYmd(f.agg).getTime() + 864e5);
-    if (mio) {
-      const c = Appunti.nuovo({ titolo: a.titolo + ' (modifiche nell’app, ' + dataBreve(new Date()) + ')', testo: a.testo, riassunto: a.riassunto, sub: a.sub, micro: a.micro, subMano: a.subMano });
-      Stato.salva(c); Appunti.sincronizzaCarte(c); conflitti[0]++;
-    }
+    const c = mio ? Appunti.nuovo({ alt: a.id, titolo: a.titolo + ' (modifiche nell’app, ' + dataBreve(new Date()) + ')', testo: a.testo, riassunto: a.riassunto, sub: a.sub, micro: a.micro, subMano: a.subMano }) : null;
     a = { ...a, titolo, testo, fonte: { id: v.id, agg: ymd(new Date()), h: Appunti.firma(titolo, testo) } };
     const col = Carte.collega(titolo, percorso).sub ? Carte.collega(titolo, percorso) : Carte.collega(v.name.replace(/\.(md|markdown|txt)$/i, ''), percorso); if (col.sub) { a.sub = col.sub; a.micro = col.micro; }
     Stato.salva(a); Appunti.sincronizzaCarte(a); n++;
+    if (c) { Stato.salva(c); Appunti.sincronizzaCarte(c); conflitti[0]++; }   // dopo: 24/12, le righe che il file non ha più passano di qua con i loro ripassi, le altre non si doppiano
   }
   return n;
 }

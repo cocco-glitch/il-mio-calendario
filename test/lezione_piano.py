@@ -136,7 +136,7 @@ with sync_playwright() as pw:
     # ---------- B2. fine della lezione aperta dal piano ----------
     # 25 minuti attivi già nel registro d'uso di oggi per queste pagine (Uso.a in apertura ha aggiunto la riga)
     pg.evaluate("""async () => { await caricaChunk('uso.js', () => typeof Uso !== 'undefined'); await Uso.salva();
-      const r = Stato.tutti('uso').find(x => x.g === ymd(new Date())); const y = r.l.find(z => z[0] === 'lz' && z[1] === 'lib-guyton:1-3'); y[3] += 1500; await Stato.salva(r, true); }""")
+      const r = Stato.tutti('uso').find(x => x.g === ymd(new Date())); const y = r.l.find(z => z[0] === 'lz' && z[1].startsWith('lib-guyton:lz-')); y[3] += 1500; await Stato.salva(r, true); }""")
     pg.keyboard.press('Escape')
     pg.wait_for_function("() => [...document.querySelectorAll('.foglio-titolo, .foglio h2, .foglio')].some(x => /Fine sessione/.test(x.textContent))", timeout=8000)
     campo = pg.get_by_label('Minuti studiati', exact=True)

@@ -416,6 +416,7 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
+body:has(.audio-pillola:not(.coda-sottofondo)) #avvisi#avvisi { bottom: calc(env(safe-area-inset-bottom) + 84px + 52px * var(--scala, 1)); }   /* 24/12: sopra la pillola della registrazione, che ne copriva il testo */
 @media (min-width: 900px) {
   :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
   :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
@@ -1101,6 +1102,7 @@ body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pr
 body:has(.audio-pillola:not(.coda-sottofondo)) .coda-sottofondo { bottom: calc(env(safe-area-inset-bottom) + 148px); }   /* sopra la pillola di Crea quiz, se ci sono entrambe */
 @keyframes audioGiro { to { transform: rotate(360deg); } }
 .audio-pillola.pronta { padding: 6px; border-radius: var(--r-l); }
+.lez-parte ~ .lez-parte { display: none; }   /* 24/12: registrazione in più parti: una pillola alla volta, nell'ordine (solo quelle: le altre pillole restano) */
 /* v0.41.2 ottimizzazione iOS/Android */
 button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /* niente ritardo da doppio tocco */
 .mano-foglio { overscroll-behavior: contain; scroll-behavior: auto; -webkit-overflow-scrolling: touch; }
@@ -1253,6 +1255,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .aiuto { position: fixed; z-index: var(--z-avvisi); width: min(300px, calc(100vw - 16px)); padding: 12px 14px; border-radius: var(--r-m);
   background: var(--testo); color: var(--bg); box-shadow: var(--elev-3); animation: aiuto-entra var(--dur-2) var(--curva); }
 @media (min-width: 560px) and (max-height: 480px) { .aiuto { width: min(640px, calc(100vw - 16px)); } }   /* 23/12: a 300 px il testo lungo copriva ciò che spiega */
+#app > .aiuto { max-width: calc((100vw - 16px) / var(--scala, 1)); }   /* 24/12: lì cresce anche il riquadro: 300 px a 1,25 sono 375, più di un telefono da 360 */
 .aiuto p { margin: 0 0 8px; font-size: var(--t-2); line-height: 1.4; }
 .aiuto::before { content: ""; position: absolute; left: calc(var(--freccia, 50%) - 7px); width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: var(--r-xs); }
 .aiuto.sotto::before { top: -6px; } .aiuto.sopra::before { bottom: -6px; }
