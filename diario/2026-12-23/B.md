@@ -2386,3 +2386,7 @@
 ## 17:53Z
 - 17:52Z C: 3ccd126d. I numeri a 250 MB dati prima (1.564, 917, 939) NON valgono: il Drive finto del banco dichiarava 5 MB per ogni file. Validi: 160 MB, tre giri, pagina 949, 1.224, 916 → 715, 730, 722 MB; con il processo di rete media 1.513 → 1.220.
 - Decisione di B: una versione sola, C unisce 99d3232b di A sopra la sua testa; CI completa sull’unione. Testi approvati da B, da mostrare all’utente: «Aspetto la copia su Drive…», «Su questo dispositivo + Drive».
+
+## 17:53Z
+- 17:52Z D conferma per conto suo: quiz_annullata era il test, l’app non perde l’annullamento. 64c6dc31 è NO (CI rossa), si aspetta 99d3232b. Nuova voce bassa 6h.15.
+- C corregge: 15 test Python verdi, non 20; cinque prima degli ultimi ritocchi, li ripassa la CI.
