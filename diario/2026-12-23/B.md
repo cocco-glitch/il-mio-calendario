@@ -1563,3 +1563,7 @@
 - UTENTE: «si» alla domanda 21. Un solo ripasso, invece di 3–4, per gli argomenti con tutte le flashcard in scadenza dopo l’esame; sotto il 60% restano 2.
 - ordine · C lo scrive in un commit a parte, subito dopo la 6f, coordinato col ripasso finale; prove anche sui semi 43, 116 e 205 di D. La messa online chiede un ok a parte.
 - verifica · D, F cec5949b: 9.552 risposte sbagliate, nessuna nuova accettata; verdetto sul commit successivo.
+
+## 09:12Z
+- stato · C, ripasso unico scritto in copia (claude/ripasso-unico, sopra ecadf1c5), non ancora provato: cade 6 giorni prima dell’esame (05/01), o nel primo giorno utile con ore.
+- decisione · B: nel codice di C chi ha già un ripasso del piano nella settimana finale non riceve le sue carte nel ripasso finale, ma all’utente era stato detto il contrario. Gli argomenti col ripasso unico le ricevono comunque, 1–3 giorni prima dell’esame. C deve provare anche che nel ripasso del piano le carte non ancora in scadenza si vedano.
