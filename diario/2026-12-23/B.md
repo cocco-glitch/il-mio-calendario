@@ -2523,3 +2523,6 @@
 
 ## 20:15Z
 - 20:15Z A: studio di N53 completo; pezzo 0 avviato. Il glossario con Claude non è stato misurato: la richiesta è stata rifiutata dalle protezioni del modello su termini di medicina, non aggirate.
+
+## 20:17Z
+- 20:16Z F: durate scritte per 99 test, nessun limite cambiato; push atteso verso le 20:35Z.
