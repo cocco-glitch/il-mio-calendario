@@ -18,6 +18,9 @@ const passa = r => !r.no && r.corr.length > 0;
 
 const DOSE = 'Il farmaco si prende la sera. La dose abituale è di 5 mg al giorno, mentre la dose massima è di 40 mg al giorno. Va ridotta negli anziani.', PD = pag([12, DOSE]);
 const LD = 'La dose abituale è di 5 mg al giorno [p. 12].';
+// 24/12 (5.3.c): lo stesso numero con un'altra unità non passa, in cifre e a parole
+for (const [no, prova] of [['La dose è di 300 µg.', 'La dose è di 300 mg.'], ['La dose è di trecento microgrammi.', 'La dose è di trecento milligrammi.'], ['Dura 5 minuti.', 'It lasts 5 hours.'], ['Batte 72 volte al secondo.', 'Batte 72 volte al minuto.']]) t(C.fuori(no, 'La dose è alta.', prova), 'unità cambiata: ' + no);
+t(!C.fuori('La dose è di 300 milligrammi.', 'La dose è alta.', 'La dose è di 300 mg.'), 'la stessa unità scritta per intero passa');
 // a. la prova diventa la frase intera del libro
 let r = leggi('La dose massima è di 5 mg al giorno [p. 12].', PD, { prova: 'la dose massima è di 40 mg al giorno', frasi: [{ prima: 'La dose massima è di 5 mg al giorno [p. 12].', dopo: 'La dose massima è di 40 mg al giorno [p. 12].' }] });
 t(passa(r) && r.prova === 'La dose abituale è di 5 mg al giorno, mentre la dose massima è di 40 mg al giorno.', 'a: la prova è la frase intera: ' + r.prova + ' ' + r.no);

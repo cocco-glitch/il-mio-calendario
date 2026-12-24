@@ -190,10 +190,14 @@ const Locale = (() => {
    *  da 500 mg sono 1,5 g»), una sostanza che cambia («1 kg di carne sono 700 g»), la scala di una carta, una frase che la dice sbagliata, o la stessa nel libro. */
   function conversione(testo: string, libro = ''): string {
     const UGUALE = /^\s*(?:(?:è|sono|fa|fanno|val(?:e|gono)|is|are|equals?)\s|,?\s*(?:cioè|ossia|ovvero|pari a|that is)\s|(?:equival|corrispond)\p{L}*\s(?:a\s)?|[=≈])\s*(?:(?:circa|about)\s)?(\d+(?:[.,]\d+)*)/iu;
-    const storte = (y: string, tutte = false) => { const t = Rimandi.togli(y).replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, z => z.replace(/\D/g, '')), out: string[] = [];
+    /** Con una coda sola conta anche quella: «mg/ml», «litri al minuto». */
+    const intera = (u: RegExpExecArray): [string, number] | undefined => { const a = misura(u[1]), c = /^(?:\s*\/\s*|\s(?:per|al|alla|ogni|an?)\s|\s(?:al)?l['’])(\p{L}+)$/u.exec(u[2])?.[1], b = c && misura(c); return !u[2] ? a : a && b ? [a[0] + '/' + b[0], a[1] / b[1]] : undefined; };
+    const storte = (y: string, tutte = false) => { const t = Rimandi.togli(y).replace(/(?<!\p{L})(?:mezz(?:[oa]\s|['’]\s?)|(?:an?\s)?half\s(?:an?\s|of\s)?)(?=\p{L})/giu, '0,5 ')
+        .replace(RegExp(LETTERE.source, 'giu'), z => /^(?:un[oa]?|one|mila)$/i.test(z) ? z : String(V.get(z.toLowerCase()) ?? inCifre(z.toLowerCase())))
+        .replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, z => z.replace(/\D/g, '')), out: string[] = [];
       for (const m of t.matchAll(/(?<![\p{L}\d.,]|[*×·/+^−-]\s*)\d+(?:[.,]\d+)*/gu)) {
         const r = t.slice(m.index! + m[0].length), u = UNITA.exec(r), g = u && UGUALE.exec(r.slice(u[0].length)); if (!g) continue;
-        const r2 = r.slice(u!.index + u![0].length + g[0].length), w = UNITA.exec(r2), A = !u![2] && misura(u![1]), B = w && !w[2] && misura(w[1]); if (!A || !B || A[0] !== B[0] || A[1] === B[1]) continue;
+        const r2 = r.slice(u!.index + u![0].length + g[0].length), w = UNITA.exec(r2), A = intera(u!), B = w && intera(w); if (!A || !B || A[0] !== B[0] || A[1] === B[1] && (!u![2] || u![0].trim() === w![0].trim())) continue;
         const dopo = r2.slice(w![0].length), prima = t.slice(0, m.index!), inciso = inCifre(prima.split(/[.;:!?,]\s/).pop()!.toLowerCase()), f = (prima.split(/[.!?]\s/).pop()! + r.split(/[.!?]\s/)[0]);
         if (!tutte && (/\s(?:di|of)\s/i.test(w![0]) || /\d.*\s(?:e|and)\s*$/i.test(inciso) || !/^\s*(?:$|[.,;:!?)»\]]|(?:e|ed|o|ma|quindi|perciò|and|or|so|but)\s(?!mezz|un quarto|an? (?:half|quarter)|half|\d))/iu.test(dopo) || /sbagli|errat|fals|wrong|incorrect|(?:scritt|dett)[oi]/i.test(f)
           || A[0] === 'm' && /(?<!\p{L})(?:scal[ae]|mapp[ae]|maps?|cart(?:a|in[ae])|disegn|drawing|modell|model)/iu.test(f) || !/[=≈]\s*$/.test(prima) && /\d/.test(inciso.replace(/(?<![\d.,])1(?![\d.,])/g, '')) || /(?<!\p{L})(?:ogni|ciascun|each|every)/iu.test(inciso))) continue;
@@ -202,6 +206,25 @@ const Locale = (() => {
         if (!V(m[0], A[1]).some(a => V(g[1], B[1]).some(b => { const d = Math.abs(a - b); return d <= .05 * a || d <= .15 * a && d <= mezza; }))) out.push((m[0] + u![0] + g[0] + w![0]).replace(/\s+/g, ' '));
       } return out; };
     const l = storte(testo); return l.length ? l.find(x => !storte(libro, true).includes(x)) || '' : '';
+  }
+  /** Ogni numero, in cifre o a parole, con la sua unità: `g` = grandezza («g», «g/t»; «?/t» per «72 battiti al minuto»; '' = forse una misura: in una tabella, «4 lunghe ore»; '-' = «4 motivi»), `k` = valore di uno.
+   *  Riconosce anche mesi, anni, i simboli SI con il prefisso (mA, kV), «al/per/pro/ogni», «/», «min⁻¹», e in «5-10 mg» il 5. */
+  const misurati = (t: string) => {
+    const di = (u?: string): [string, number] | undefined => { const x = u || '', s = /^([pnµμmkMG]?)(V|A|W|Hz|J|Pa|mol|cal|eV|N)$/.exec(x), l = /^(?:(mes[ei]|months?)|ann[oi]|years?)$/i.exec(x);
+      return s ? [s[2], s[1] ? [1e-12, 1e-9, 1e-6, 1e-6, 1e-3, 1e3, 1e6, 1e9]['pnµμmkMG'.indexOf(s[1])] : 1] : l ? ['t', l[1] ? 2629800 : 31557600] : misura(x); };
+    return Array.from(t.toLowerCase().matchAll(MISURATI), m => {
+      const n = /^\d/.test(m[0]) ? numeri(m[0].replace(/\s/g, ''))[0].l.map(Number) : [V.get(m[0]) ?? +inCifre(m[0])], i = m.index! + m[0].length;
+      const da = /^\s?(?:[-–−]|(?:a|o|to|or)\s)\s?\d+(?:[.,]\d+)*/.exec(t.slice(i))?.[0].length || 0, r = t.slice(i + da), a = /^[\s-]?([\p{L}µ]+)/u.exec(r);
+      const b = a && /^(?:\s*\/\s*|\s(?:per|al|alla|ogni|an?|pro|each|every)\s|\sall['’])([\p{L}µ]+)(?!['’])|^[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.exec(r.slice(a[0].length)), A = di(a?.[1]), B = di(b?.[1] || b?.[2]);
+      return { n, x: t.slice(m.index!, i + (a ? da + a[0].length : 0)), g: B ? (A?.[0] || '?') + '/' + B[0] : A ? b ? '' : A[0] : a && !r.split(/[^\p{L}µ]+/u, 5).some(di) ? '-' : '', k: (A?.[1] || 1) / (B?.[1] || 1) };
+    });
+  };
+  const MISURATI = RegExp('(?<![\\p{L}\\d]|\\d[.,])(?:[1-9]\\d{0,2}(?:[ \\u00a0\\u202f]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)*)|' + LETTERE.source, 'gu');
+  /** «300 µg» dove il libro ha solo «300 mg», «5 minuti» per «5 ore», «al secondo» per «al minuto»: stesso numero e stessa grandezza, valore diverso. Nel dubbio
+   *  nessun giudizio: nella pagina lo stesso numero è anche senza unità, o una sua misura vale altrettanto («120 minuti» per «2 ore»). */
+  function altraUnita(testo: string, pagina: string): string[] {
+    const P = misurati(pagina);
+    return misurati(testo).filter(m => { const p = m.g > '-' ? P.filter(q => q.n.some(y => m.n.includes(y))) : []; return p.some(q => q.g === m.g) && p.every(q => q.g) && !P.some(q => q.g === m.g && q.n.some(y => m.n.some(z => Math.abs(y * q.k - z * m.k) <= .05 * z * m.k))); }).map(m => m.x);
   }
   /** `pagine` (la lezione): quelle citate dal paragrafo decidono se le formule sono perse; senza, si guarda tutto il testo. */
   function fedele(testo: string, fonti: string, pagine?: { s: string; testo: string }[]): string {
@@ -230,6 +253,7 @@ const Locale = (() => {
       const w = mio.slice(m.index!, m.index! + m[0].length); if (V.has(m[0]) || /^(?:mila|tré|un)$/.test(m[0]) || qui.has(inCifre(m[0]))) continue;
       if (!/cento$/.test(m[0]) || !/^\p{Lu}/u.test(w) && !/(?<!\p{L})(?:il|[nds]el|[ds]?al|sul|col)\s$/iu.test(mio.slice(0, m.index!))) fuori.push(w);
     }
+    fuori.push(...altraUnita(mio, String(fonti || '')).filter(x => !calcoli.some(f => f.includes(x))));
     const via = [...new Set(fuori), ...new Set(numeri(pulito(mio).replace(/(\d+)\s?mila(?!\p{L})/gu, (x, n: string) => qui.has(n + '000') ? '' : x)).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
     if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 8).join(', ');
     const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !Rimandi.cita(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
@@ -545,7 +569,7 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { fedele, numeri, NUMERI_PAROLA, inCifre, UNITA, misura, conversione, senzaNumFormula, lettere, glosse, trattoFonte,
+  return { fedele, altraUnita, misurati, numeri, NUMERI_PAROLA, inCifre, UNITA, misura, conversione, senzaNumFormula, lettere, glosse, trattoFonte,
     didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

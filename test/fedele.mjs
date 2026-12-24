@@ -94,5 +94,19 @@ for (const [pag, testo] of [['Within two hundred and fifty days the claim expire
 for (const [pag, testo, via] of [['Dura 21 giorni.', 'Dura ventiquattro giorni [p. 4].', 'ventiquattro'], ['Fewer than 250 workers.', 'Ha meno di trecentocinquanta dipendenti [p. 4].', 'trecentocinquanta'], ['The wheel has forty-five teeth.', 'La ruota ha quarantasei denti [p. 4].', 'quarantasei'],
   ['La pena è di sei mesi.', 'La pena è di settecento giorni [p. 4].', 'settecento'], ['La città ha 20.000 abitanti.', 'La città ha 30 mila abitanti [p. 4].', '30'], ['Il viaggio dura 21 giorni.', 'It lasts twenty-four days [p. 4].', 'twenty-four']]) t('inventato: ' + testo, testo, pag, via);
 
+console.log('STESSO NUMERO, ALTRA UNITÀ (24/12, voce 5.3.c di B e D): in cifre, a parole, con sigle, «al», «/» e «⁻¹», IT ed EN');
+for (const [pag, testo, via] of [['La dose è di 300 mg al giorno.', 'La dose è di 300 µg al giorno [p. 4].', '300 µg'], ['The dose is 300 mg.', 'La dose è di 300 mcg [p. 4].', '300 mcg'], ['La dose è di 300 mg.', 'La dose è di trecento microgrammi [p. 4].', 'trecento microgrammi'],
+  ['Il viaggio dura tre ore.', 'Il viaggio dura tre minuti [p. 4].', 'tre minuti'], ['Il cuore batte 72 volte al minuto.', 'Il cuore batte 72 volte al secondo [p. 4].', '72 volte'], ['The clearance is 90 mL min⁻¹.', 'La clearance è di 90 ml/h [p. 4].', '90 ml'],
+  ['La tregua durò cinque anni.', 'La tregua durò cinque mesi [p. 4].', 'cinque mesi'], ['The current is 20 mA.', 'La corrente è di 20 A [p. 4].', '20 A'], ['Bastano 5-10 mg.', 'Bastano 5 g [p. 4].', '5 g'],
+  ['La sbarra è lunga 4 m. Ci sono 4 motivi.', 'La sbarra è lunga 4 cm [p. 4].', '4 cm'], ['Take it for two weeks.', 'Take it for two days [p. 4].', 'two days']]) t('altra unità: ' + testo, testo, pag, via);
+for (const [pag, testo] of [['La dose è di 300 mg.', 'La dose è di 300 milligrammi, cioè trecento mg [p. 4].'], ['Dura 2 ore, cioè 120 minuti.', 'Dura 120 minuti, 2 ore [p. 4].'], ['Two hours later, or 120 seconds of rest.', 'Dopo 120 minuti si riparte [p. 4].'],
+  ['La pausa è di 5 minuti ogni 5 ore.', 'Ogni 5 ore, 5 minuti di pausa [p. 4].'], ['Dose (mg): 5. Durata: 5 g.', 'La dose è di 5 mg [p. 4].'], ['Durò 4 lunghe ore e 4 minuti.', 'Durò 4 ore [p. 4].'], ['Bastano 5-10 mg, mai 5 g.', 'Bastano 5 mg [p. 4].'],
+  ['Il cuore batte 72 volte al minuto.', 'Il cuore batte 72 volte per minuto, 72 battiti/min [p. 4].'], ['Speed: 20 m s⁻¹.', 'La velocità è di 20 m/s, 20 metri al secondo [p. 4].'], ['Il contratto dura 12 mesi.', 'Il contratto dura 12 mesi, 1 anno; 12 parti lo firmano [p. 4].'.replace('1 anno', 'un anno')],
+  ['Ne servono 300 g.', 'Ne servono 300 g per l’impasto, 300 grammi [p. 4].'], ['The 1990s were hard: 1990 days.', 'In the 1990s it was hard [p. 4].']]) t('unità giusta: ' + testo, testo, pag, '');
+
+console.log('CONVERSIONI CON I NUMERI A PAROLE E LE UNITÀ COMPOSTE (24/12, voce 5.3.d)');
+for (const x of ['trecento milligrammi sono 3 g', '300 milligrammi sono tre grammi', 'Mezzo grammo sono 50 mg.', 'mezz\'ora sono 45 minuti', 'half an hour is 45 minutes', 'half a gram is 50 mg', '1 mg/ml è 10 g/l', '60 km/h sono 60 m/s', '2 litri al minuto sono 60 litri all\'ora', 'two hundred and fifty grams is 2.5 kg']) { const c = sb.Locale.conversione(x); c ? ok++ : ko++; if (!c) console.log('  ✗ conversione storta non vista: ' + x); }
+for (const x of ['trecento milligrammi sono 0,3 g', 'Mezzo grammo sono 500 mg.', 'mezz\'ora sono 30 minuti', 'un grammo e mezzo sono 1500 mg', 'two and a half grams are 2500 mg', '1 mg/ml è 1 g/l', '36 km/h sono 10 m/s', 'tre compresse da 500 mg sono 1,5 g', 'due fiale da 5 ml sono 10 ml', 'a day and a half is 36 hours', 'tre quarti d\'ora sono 45 minuti']) { const c = sb.Locale.conversione(x); c ? ko++ : ok++; if (c) console.log('  ✗ conversione giusta segnalata: ' + x + ' → ' + c); }
+
 console.log('Fedele ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
