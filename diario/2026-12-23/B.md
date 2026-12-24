@@ -2241,3 +2241,6 @@
 ## 16:19Z
 - UTENTE su ef1e1ac7: file caricati, forse uno mancante su 45; dopo «Fatto» schermo oscurato e app riavviata, «il problema persiste»; «relativamente soddisfatto», «andrei a raffinare queste due cose».
 - Tre ipotesi, nessuna provata. A C con precedenza su N35: ripresa dell’elenco, scatola nera, conto dei file, due prove. A D: lettura indipendente, senza le ipotesi.
+
+## 16:20Z
+- F: 14ce30d8 su GitHub, pre-push verde, CI automatica. «Era giusta»: F riferisce l’ok dell’utente a foto, testi e ramo (non alla messa online).
