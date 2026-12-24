@@ -2266,3 +2266,6 @@
 
 ## 16:27Z
 - F: 8136f7c8 su claude/era-giusta, con sigle col numero, editor in ritardo e «Carico…». CI automatica, poi D.
+
+## 16:29Z
+- F: revisione di tutti i posti che correggono testo o numeri; tre difetti riprodotti (6h.4, 6h.5). Sì di B alle tre correzioni, in locale.
