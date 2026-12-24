@@ -21,6 +21,7 @@ type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
 interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor;
   /** Annullo: `via` = `t` delle correzioni annullate, coi testi e le domande com'erano prima. */ via?: number; testi?: string[]; dom?: DomandaLezione[] }
 interface SchermataLezione { corr?: CorrLezione[]; concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
+  /** 23/12: quando è stata vista l'ultima volta (ms; 0 = mai; assente = lezione di prima, partiViste in 07-extra.ts). */ vista?: number;
   /** 22/12 notte: pagine citate nei richiami, fuori dalla lezione ma controllate sul libro (linguetta normale, non «?»). */ ric?: string[];
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
   altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
@@ -288,6 +289,22 @@ const Lezione = (() => {
     const sc = lz.schermate[i], libro = libroDi.get(lz.id) || t;
     return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, aperte: sc.domande.filter(d => !d.esiti?.length), scambi, domanda }, livelloAI('domande'));
   });
+  /** «Chiedi a Wind», «Negli appunti»: un appunto solo per lezione, le risposte una sotto l'altra. «Flashcard»: nel mazzo dell'unità del piano (lo stesso di «Flashcard» in
+   *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
+  const nomeLibro = (lz: LezioneRec) => Stato.prendi<LibroRec>(lz.fileId)?.nome || lz.titolo, stepDi = (lz: LezioneRec) => lz.piano || (lz.voce ? trovaScheda(lz.voce)?.k : undefined);
+  function inAppunti(lz: LezioneRec, q: string, r: string): void {
+    const id = 'ap-lz-' + Carte.hash(lz.id), c = Stato.prendi<Appunto>(id), p = c?.deleted ? undefined : c, sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
+    if (p && (p.testo + '\n').includes(t)) return;   // la stessa risposta è già lì
+    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + nomeLibro(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
+  }
+  function inCarte(lz: LezioneRec, q: string, r: string): void {
+    const [, p, u] = (lz.piano || '').split('~'), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
+    let id = 'mz-lz-' + Carte.hash(lz.id);
+    if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
+    else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
+    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; const [c] = Carte.aggiungi(id, v);
+    c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c);
+  }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
   /** Una chiamata `complex` per errore: il prompt sta in correggi.js con «C'è un errore?» (M1, 23/12). */
@@ -329,7 +346,7 @@ const Lezione = (() => {
     for (const sc of lz.schermate) for (const d of sc.domande) d.inviati = (d.esiti || []).length;
     void salva(lz); return 'inviati';
   }
-  const errore = (e: unknown) => String((e as Error)?.message || e).replace(/\.$/, '');   // chi lo mostra mette il punto
+  const errore = (e: unknown) => IA.leggibile(e);
   // 21 (voce 128): l'artefatto scrive già «Claude · Standard»; le lezioni salvate prima hanno «claude-default»
 
   /** Testo con le linguette: pagina trovata = tasto che apre il libro lì; non trovata = «p. N?» fermo. Mai HTML dalla risposta.
@@ -503,6 +520,7 @@ const Lezione = (() => {
       }
       sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.map(d => d.perche ? perche(sc, d) : scelta(sc, d)), consiglio); consiglia(sc);
     };
+    let letta: ReturnType<typeof setTimeout> | undefined;
     const scrivi = (sc: SchermataLezione, nuovo: boolean): void => {
       t.forEach(p => ok.add(p.s.toLowerCase()));
       const cv = controllo(sc.testo, t), okS = new Set(t.length ? [...ok, ...(sc.ric || []).map(x => x.toLowerCase())] : []); testo.replaceChildren(...righe(sc.testo, lib, okS, nuovo, cv));
@@ -525,6 +543,8 @@ const Lezione = (() => {
       (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti'; figure(sc);
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
+        // 23/12: vista = 10 s sullo schermo. Chi salta con «Avanti» sta 1–2 s, chi legge anche solo un paragrafo di più; con una risposta conta comunque (partiViste)
+        clearTimeout(letta); letta = setTimeout(() => { if (lz.pos === i && !v.segnale.aborted) { lz.schermate[i].vista = Date.now(); void salva(lz); } }, 10000);
         scrivi(sc, nuovo);
         mod.textContent = nomeModello(sc.modello); verifica(i); void (ultima ? caricaFontiStudio().then(() => caricaChunk('ripresi.js', () => typeof Ripresi !== 'undefined')).then(() => Ripresi.prepara(lz, v.segnale)) : conPag(() => genera(lz, t, i + 1))).catch(() => { /* la si riprova all'arrivo */ });
         return;
@@ -538,7 +558,7 @@ const Lezione = (() => {
       });
     };
     disegna(); attendi(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»
-    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, lz, bar, testo, lato, pausa, chiedi: (q, s) => conPag(() => chiediWind(lz, t, lz.pos, q, s)), righe: (x, pp) => righe(x, lib, pp, true) });
+    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, lz, bar, testo, lato, pausa, chiedi: (q, s) => conPag(() => chiediWind(lz, t, lz.pos, q, s)), righe: (x, pp) => righe(x, lib, pp, true), appunta: (q, r) => inAppunti(lz, q, r), carta: (q, r) => inCarte(lz, q, r) });
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
@@ -552,15 +572,16 @@ const Lezione = (() => {
     const lz = nuova({ id: o.id, fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
     lib = libro(lz)!;
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
+    const viste = partiViste(lz); lz.schermate.forEach((s, i) => { s.vista = viste[i]; });   // prima di spostarsi: una lezione di prima non perde le parti già viste
     if (o.inizio) lz.pos = 0;
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
-    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
+    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(),
-        caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => undefined)]);
+        caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
       const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
       const leggi = async (): Promise<void> => {
         const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
@@ -585,11 +606,12 @@ const Lezione = (() => {
       if (!lz.schermate.length) {
         st.textContent = 'Wind divide le pagine in concetti…';
         const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))
-          : o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
-        lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [] })); lz.pos = 0; void salva(lz);
+          : o.concetti?.length ? dividi(t, o.concetti) : await dividiAI(t);
+        lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [], vista: 0 })); lz.pos = 0; void salva(lz);
       }
       st.remove(); mostra(v, lz, lib, t, arriva);
     } catch (e) {
+      // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
       st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
       v.corpo.append(h('button.btn.neutro', { type: 'button', onclick: () => { v.chiudi(); void apri(libroId, pag, o); } }, 'Prova di nuovo'));
     }
@@ -628,9 +650,8 @@ const Lezione = (() => {
     const ns = x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [], tu = tutte(), z = tu.find(q => q.piano === v.k)
       || tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k) && (!x || q.fileId === x.l.id && numeriOra(x.l, q, x.f.nome).join() === ns.join())) || (x && lezioneSu(x.l, ns)), id = z ? z.fileId : x?.l.id, n = z ? z.pagine : ns;
     if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
-    const c = id + ':' + n[0] + '-' + n[n.length - 1];
-    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
-      const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
+    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date()), l = z || tutte().find(q => q.piano === v.k), c = l ? chiaveLezione(l) : '';
+      const sec = lezioniStudiate(g).get(g)?.get(c)?.[0] || 0;
       if (typeof Ripresi !== 'undefined') await Ripresi.aperto;   // un foglio alla volta
       if (sec >= 60) await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
       if (sec >= 60 && richiamoLezione(v as VocePianoAI)) avviso('🧠 Lezione chiusa: ' + RICHIAMO_LEZIONE.min + ' minuti di richiamo a libro chiuso?', 10000, undefined, [{ testo: 'Richiamo', fn: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) }]); }, () => undefined);

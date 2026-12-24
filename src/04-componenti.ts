@@ -95,6 +95,13 @@ function primoFuoco(d: HTMLElement, tit: HTMLElement): void {
   (af || tit).focus({ preventScroll: true });
 }
 
+type Unico = HTMLDialogElement & { via?: () => void };
+/** 24/12: con la rete lenta un secondo tocco, mentre il file della funzione arriva, apriva due fogli uguali uno sopra l'altro. Come in visore(): quello con la stessa
+ *  `chiave`, aperto da meno di 1 s, lascia il posto a questo. `via` lo chiude solo se non ci si è già scritto. Da chiamare prima di modale(). */
+function unico(d: Unico, chiave: string, via: () => void): void {
+  for (const x of document.querySelectorAll<Unico>('dialog[open]')) if (x.dataset.unico === chiave && Date.now() - +x.dataset.aperto! < 1000) x.via?.();
+  d.dataset.unico = chiave; d.dataset.aperto = String(Date.now()); d.via = via;
+}
 /** Foglio modale a tutta altezza su telefono, centrato su PC. */
 function foglio(opz: {
   titolo: string;
@@ -138,6 +145,7 @@ function foglio(opz: {
       opz.elimina ? h('div.foglio-piede', null, h('button.btn.pericolo', { type: 'button', onclick: () => opz.elimina!() }, 'Elimina')) : null,
     ),
   ) as HTMLDialogElement;
+  unico(sfondo, opz.titolo, () => { if (!sporco) chiudi(); });
   // Esc: senza modifiche chiude subito; con modifiche chiede, un attimo dopo (lo stesso Esc non deve chiudere anche «Salvare?»)
   const m = modale(sfondo, () => { if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); }, true);
   primoFuoco(sfondo, tit);
@@ -191,6 +199,9 @@ function liberaPrincipali(): void {
   if (!zona.children.length) { zona.style.transform = ''; spiaPagina?.disconnect(); spiaPagina = null; return; }
   // lo spostamento vero di adesso, anche a transizione in corso (21/12: si sommava quello finale e «Avanti» restava coperto)
   const su = -new DOMMatrixReadOnly(getComputedStyle(zona).transform).m42, r = zona.getBoundingClientRect(), basso = r.bottom + su, alto0 = r.top + su;
+  // 24/12: «Accendi l'audio» nel quiz sta sotto la testata, dov'è l'icona: in fondo, a 360 px, copriva «Suggerimento» e «Spiegazione»
+  const t = zona.querySelector(`[data-testo="${ACCENDI_AUDIO}"]`) && zona.closest('.visore:has(.qz-app)')?.querySelector('.visore-testa');
+  if (t) { zona.style.transform = 'translateY(' + (t.getBoundingClientRect().bottom + 8 - alto0) + 'px)'; return; }
   let d = 0;
   for (let giro = 0; giro < 3; giro++) {
     const sopra = alto0 - d, sotto = basso - d;
@@ -240,6 +251,17 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   // 14/12 effetti: l'avviso nasce sopra il punto appena toccato (il pulsante che l'ha chiesto), non dal centro
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
+}
+/** 23/12 (voce 43): dice `si` solo quando ciò che si è appena salvato è sul disco. Stato.salva non rifiuta a memoria piena (avvisa e ritenta), quindi chi lo
+ *  aspetta non sa com'è andata. Disco che rifiuta, o muto da 4 s: «Non ancora salvato», che si corregge appena la scrittura riesce.
+ *  `dove`: l'elemento (se intanto ci scrive qualcun altro non si tocca più) o una funzione. */
+function seSalvato(dove: HTMLElement | ((t: string) => void), si: string): void {
+  let mio = typeof dove === 'function' ? '' : dove.textContent;
+  const di = (t: string) => { if (t === mio) return; if (typeof dove === 'function') dove(mio = t); else if (dove.textContent === mio) dove.textContent = mio = t; };
+  if (mio === '' && typeof dove !== 'function') di('…');   // 24/12: un messaggio appena nato non resta vuoto mentre il disco scrive
+  const no = () => di('Non ancora salvato'), tardi = setTimeout(no, 4000);
+  const guarda = (): void => { clearTimeout(tardi); if (Stato.nonSalvati) { no(); setTimeout(guarda, 1000); } else di(si); };
+  void Stato.scritto().then(guarda);
 }
 let ultimoTocco = { x: 0, t: 0 };
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { ultimoTocco = { x: e.clientX, t: Date.now() }; }, true);
@@ -438,6 +460,21 @@ function tastiMenu(menu: HTMLElement, chiudi: (fuoco?: boolean) => void): void {
     else if (j >= 0 && n) { e.preventDefault(); v[j].focus(); }
   });
   voci()[0]?.focus({ preventScroll: true });
+}
+
+/** 23/12: scelta unica da tastiera (role=radiogroup). Un solo punto di Tab, sulla scelta in uso; frecce in giro, Home/End. Spostarsi non sceglie
+ *  (il foglio dell'accento si chiude scegliendo): sceglie Spazio o Invio. Rende la funzione che riporta il Tab sulla scelta in uso. */
+function frecce(gruppo: HTMLElement): () => void {
+  const voci = () => Array.from(gruppo.querySelectorAll<HTMLElement>('[role=radio]'));
+  const punta = (x?: HTMLElement) => voci().forEach(v => { v.tabIndex = v === x ? 0 : -1; });
+  const inUso = () => punta(voci().find(v => v.getAttribute('aria-checked') === 'true') || voci()[0]);
+  gruppo.addEventListener('keydown', e => {
+    const v = voci(), i = v.indexOf(e.target as HTMLElement), n = v.length; if (i < 0) return;
+    const j = /^Arrow(Right|Down)$/.test(e.key) ? (i + 1) % n : /^Arrow(Left|Up)$/.test(e.key) ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (j >= 0) { e.preventDefault(); e.stopPropagation(); punta(v[j]); v[j].focus(); }
+  });
+  gruppo.addEventListener('focusout', e => { if (!gruppo.contains(e.relatedTarget as Node)) inUso(); });
+  inUso(); return inUso;
 }
 
 /** P1-9 (audit 17/12, 19/12): lista lunga a blocchi. Si costruiscono le prime `passo` voci in ordine, anche attraverso i gruppi;

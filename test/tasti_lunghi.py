@@ -4,10 +4,11 @@ un tasto con più funzioni apre le sue scorciatoie. Interventi 1–6 nell'ordine
 Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile della riga; 8 nota; 9 risultati di Cerca; 10 esame (Studio › Esami e Oggi).
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
+import os
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, attesa, ai_libri
 
-srv, BASE = servi()
+srv, BASE = servi(os.environ.get('IMC_TEST_DIST')) if os.environ.get('IMC_TEST_DIST') else servi()
 FAIL = []
 def ok(cond, msg):
     print(('ok   ' if cond else 'FAIL ') + msg)
@@ -201,6 +202,32 @@ with sync_playwright() as p:
     scegli(pg, "Modifica l'esame"); pg.wait_for_selector('input.titolo-grande')
     ok(pg.input_value('input.titolo-grande') == 'Anatomia', '10 esame in Oggi: «Modifica l\'esame» apre l\'editor di quell\'esame')
     chiudi_tutto(pg)
+    # 24/12 (scimmia su WebKit, menu rimasto aperto): la pagina occupata al tocco, e gli Esc dopo più menu. `pointerdown` tiene occupata la pagina 600 ms
+    MENU = "() => document.querySelectorAll('.lungo-sfondo:not(.esce)').length"
+    OCCUPA = "() => { window.__occ = () => { const t = performance.now(); while (performance.now() - t < 600); }; document.addEventListener('pointerdown', window.__occ); }"
+    pg.close(); pg = ctx.new_page(); pg.on('pageerror', lambda e: errori.append(str(e))); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate(SEME)
+    pg.evaluate("() => vai('biblioteca')"); ai_libri(pg); libro = pg.locator('.pagina.bib [data-ogg="bk-1"]').first; libro.wait_for(); pg.wait_for_function("() => typeof Trascina !== 'undefined'"); pg.wait_for_function("() => performance.now() - lungoAppena > 650"); pg.evaluate(OCCUPA)
+    for nome, loc in (('barra in basso', pg.locator('nav.tabbar button').first), ('riquadro della Biblioteca', libro)):
+        pg.evaluate("() => vai('biblioteca')"); ai_libri(pg); loc.wait_for(); q = loc.bounding_box(); x, y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
+        pg.evaluate("() => { window.__aperti = 0; window.__oss = new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if (n.classList?.contains('lungo-sfondo')) window.__aperti++; }))); window.__oss.observe(document.body, { childList: true, subtree: true }); }")
+        # Chromium dà la precedenza al dito e l'ordine sbagliato non viene mai: lo si mette in fila a mano (premi, pagina occupata, scatta il timer, arriva il rilascio)
+        pg.evaluate("""async ([x, y]) => { const e = document.elementFromPoint(x, y), z = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: 'touch' };
+          e.dispatchEvent(new PointerEvent('pointerdown', z)); await new Promise(r => setTimeout(r, 20)); e.dispatchEvent(new PointerEvent('pointerup', z)); await new Promise(r => setTimeout(r, 250)); }""", [x, y]); n = pg.evaluate('() => { window.__oss.disconnect(); return window.__aperti; }')
+        ok(n == 0, '%s: un tocco breve con la pagina occupata non apre il menu (%d)' % (nome, n)); pg.keyboard.press('Escape')
+        pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove()); vai('biblioteca'); }"); ai_libri(pg); loc.wait_for(); pg.wait_for_function("() => performance.now() - lungoAppena > 650")
+        q = loc.bounding_box(); pg.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); pg.mouse.down()
+        if loc is libro: pg.wait_for_selector('.bc-su')
+        else: pg.wait_for_selector('.lungo-menu')
+        pg.mouse.up(); pg.wait_for_selector('.lungo-menu'); ok(pg.evaluate(MENU) == 1, '%s: tenuto premuto, anche se la pagina è lenta, il menu si apre' % nome); chiudi_tutto(pg)
+    pg.evaluate("() => document.removeEventListener('pointerdown', window.__occ)"); tab = pg.locator('nav.tabbar button').first
+    # la schermata si ridisegna fra il tocco e il rilascio (una sincronizzazione, un doppio tocco): il pulsante premuto non c'è più
+    for su in (True, False):
+        pg.wait_for_function("() => performance.now() - lungoAppena > 650"); tab.hover(); pg.evaluate("() => { window.__o = document.querySelector('nav.tabbar button'); window.__t = performance.now(); }"); pg.mouse.down(); pg.evaluate("() => window.disegna()"); nuovo = pg.evaluate("() => !__o.isConnected")
+        if su: pg.mouse.up(); pg.wait_for_function("() => performance.now() - __t > 900"); ok(nuovo and pg.evaluate(MENU) == 0, 'ridisegno a metà di un tocco breve: il menu non si apre da solo')
+        else:
+            pg.wait_for_selector('.lungo-menu'); m = pg.locator('.lungo-menu').bounding_box(); q = tab.bounding_box(); pg.mouse.up(); ok(nuovo and m['y'] + m['height'] <= q['y'] and m['x'] < q['x'] + q['width'], 'ridisegno col dito ancora giù: il menu si apre sopra il pulsante nuovo'); chiudi_tutto(pg)
+    pg.evaluate("() => { const o = document.querySelector('nav.tabbar button'); for (let i = 0; i < 3; i++) apriMenuLungo(o, MenuLungo.sezione('oggi')); document.querySelector('.lungo-sfondo').remove(); apriMenuLungo(o, MenuLungo.sezione('oggi')); document.activeElement.blur(); }")
+    pg.keyboard.press('Escape'); ok(pg.evaluate(MENU) == 0, 'Esc chiude subito il menu, anche se prima ne sono stati sostituiti altri')
     ok(not errori, 'nessun errore nella pagina (%s)' % errori[:2])
     b.close()
 print('TUTTO OK' if not FAIL else 'ERRORI: %d' % len(FAIL))

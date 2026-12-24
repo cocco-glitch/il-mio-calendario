@@ -32,8 +32,10 @@ const VociLocali = (() => {
    *  voci di Claude (`tts`), con nomi italiani; se qui Claude non offre la sua voce resta solo Automatica. «Prova la voce» passa da
    *  VoceStudio.dici, la stessa strada di quiz, flashcard e lezione. */
   function apri(): void {
+    let riparte: (() => void) | undefined;   // la lezione che leggeva: riparte alla chiusura del foglio, con la voce nuova
+    const zitta = () => { riparte = typeof LezioneVoce !== 'undefined' && LezioneVoce.sospendi() || riparte; ferma(); };
     const scelta = selettore(IN_ARTEFATTO ? [['', 'Automatica'], ['buttery', 'Velluto'], ['airy', 'Brezza'], ['glassy', 'Cristallo'], ['rounded', 'Ambra']] : [['', 'Automatica']], '', function () {
-      ferma();
+      zitta();
       const v = this.value;
       if (!IN_ARTEFATTO) v ? localStorage.setItem(SIS, v.slice(2)) : localStorage.removeItem(SIS);
       else v ? localStorage.setItem('imc-voce-claude', v) : localStorage.removeItem('imc-voce-claude');
@@ -59,7 +61,7 @@ const VociLocali = (() => {
     let inProva = false;
     const prova = h('button.btn', { type: 'button', onclick: async () => {
       if (inProva) return ferma();
-      inProva = true; prova.textContent = 'Ferma';
+      zitta(); inProva = true; prova.textContent = 'Ferma';
       // V1: la frase nella lingua della voce scelta (prima sempre in italiano: con Samantha o Daniel si sentiva Alice)
       const en = /^en/i.test(voci('en').find(x => 's:' + x.voiceURI === scelta.value)?.lang || '');
       try { await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await VoceStudio.dici([en ? 'Hi, I am Wind. Which topic shall we review today?' : 'Ciao, sono Wind. Quale argomento ripassiamo oggi?'], en ? 'en' : 'it'); }
@@ -67,7 +69,7 @@ const VociLocali = (() => {
       if (inProva) { inProva = false; prova.textContent = 'Prova la voce'; }
     } }, 'Prova la voce') as HTMLButtonElement;
     function ferma(): void { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); inProva = false; prova.textContent = 'Prova la voce'; }
-    foglio({ titolo: 'Voce', senzaBozza: true, allaChiusura: ferma,
+    foglio({ titolo: 'Voce', senzaBozza: true, allaChiusura: () => { if (inProva) ferma(); riparte?.(); },
       corpo: h('div', null, riga('Ascolta', scelta),
         h('p.tenue', null, 'Una voce per quiz, flashcard e lezioni, uguale in ogni riga. La scelta resta su questo dispositivo.'),
         prova, IN_ARTEFATTO ? h('p.piccolo.tenue', null, 'Automatica è la voce scelta nelle impostazioni di Claude.') : diagnosi,

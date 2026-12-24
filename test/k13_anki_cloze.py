@@ -65,6 +65,19 @@ with sync_playwright() as p:
     pg.wait_for_function("() => /Scaricati 2 file/.test(document.body.innerText)", timeout=15000)
     nomi = sorted(d.suggested_filename for d in scaricati)
     ok(nomi == ['Menu (completamento).txt', 'Menu.txt'], '4: dal menu partono 2 download (%s)' % nomi)
+
+    # 5. 24/12: il giro contrario. Il file dell'app si rilegge uguale, e nei file di Anki le colonne di servizio (identificativo, tipo, mazzo, etichette) non diventano domanda e risposta
+    LEGGI = '''async t => { await caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined'); return ImportaCarte.leggi('x.txt', t).carte.map(c => [c.f, c.r, c.tag || '']); }'''
+    giro = [{'f': 'Dove sta il ribosoma?', 'r': 'Nel citoplasma'}, {'f': 'What is demand?', 'r': 'Quantity :: at each price'}, {'f': 'Il {{nefrone}} filtra {{180}} litri', 'r': ''}]
+    r = [c for x in pg.evaluate(CATTURA, ['Giro', giro]) for c in pg.evaluate(LEGGI, x['testo'])]
+    ok(r == [[c['f'], c['r'], ''] for c in giro], '5: esportato e reimportato, le stesse carte, completamento compreso (%s)' % r)
+    for nome, testo, atteso in (
+        ('identificativo, tipo, mazzo e etichette', '#separator:tab\n#html:false\n#guid column:1\n#notetype column:2\n#deck column:3\n#tags column:6\nab$1\tBasic\tBio\tDove sta il ribosoma?\tNel citoplasma\tcellula\ncd$2\tBasic\tEco\tWhat is demand?\tQuantity\tmarket',
+         [['Dove sta il ribosoma?', 'Nel citoplasma', 'cellula'], ['What is demand?', 'Quantity', 'market']]),
+        ('completamento con identificativo', '#separator:tab\n#guid column:1\n#notetype column:2\nx1\tCloze\tIl {{c1::cuore}} pompa\t', [['Il {{cuore}} pompa', '', '']]),
+        ('solo etichette', '#separator:tab\n#tags column:3\nDove?\tQui\tbio', [['Dove?', 'Qui', 'bio']]),
+        ('senza intestazione', 'Dove?\tQui\tbio', [['Dove?', 'Qui', 'bio']])):
+        r = pg.evaluate(LEGGI, testo); ok(r == atteso, '5: file di Anki, %s (%s)' % (nome, r))
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     b.close()
 

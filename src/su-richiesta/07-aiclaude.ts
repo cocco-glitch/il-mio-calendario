@@ -175,8 +175,10 @@ const AiClaude = (() => {
     const elimina = () => { if (!chiave() || !confirm('Eliminare la chiave Claude da questo dispositivo?')) return; inp.value = ''; salva(); };
     const sel = h('select', { 'aria-label': 'Modello Claude', onchange: (e: Event) => { try { localStorage.setItem(KM, (e.target as HTMLSelectElement).value); } catch (_) { /* pieno */ } } },
       ...MODELLI.map(m => h('option', { value: m[0], selected: m[0] === modello() }, m[1])));
-    const lim = h('input', { type: 'number', min: '0', step: '0.5', inputmode: 'decimal', value: String(tetto()), 'aria-label': 'Tetto di spesa giornaliero in dollari', style: { width: '6em' },
-      onchange: (e: Event) => { try { localStorage.setItem(KT, String(Math.max(0, parseFloat((e.target as HTMLInputElement).value) || 0))); } catch (_) { /* pieno */ } segna(); } });
+    const lim = h('input', { type: 'text', inputmode: 'decimal', value: scriviNumero(tetto()), 'aria-label': 'Tetto di spesa giornaliero in dollari', style: { width: '6em' },
+      onchange: (e: Event) => { const i = e.target as HTMLInputElement, n = leggiNumero(i.value);   // sono soldi: ciò che non si legge non cambia il tetto, e lo si dice
+        if (!(n >= 0)) { i.value = scriviNumero(tetto()); avviso('Tetto non cambiato, resta ' + dollari(tetto()) + ': scrivi un numero, per esempio 0,5. Con 0 Claude è spento.', 6000); return; }
+        try { localStorage.setItem(KT, String(n)); } catch (_) { /* pieno */ } i.value = scriviNumero(tetto()); segna(); } });
     segna();
     return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st),
       h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con ' + MODELLI[0][1].split(' · ')[0] + ': una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'),

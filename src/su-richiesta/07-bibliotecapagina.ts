@@ -44,13 +44,16 @@ const BibliotecaPagina = (() => {
 
   const ridisegna = () => { if (radice && radice.isConnected) disegna(); };
   const avvisa = (t: string, annulla?: () => Promise<void>) => { S.msg = { t, annulla }; ridisegna(); };
+  /** Come `avvisa`, dopo una scrittura: il messaggio dice il vero, «Annulla» resta. */
+  const fatto = (t: string, annulla?: () => Promise<void>) => { const prima = S.msg; let m: typeof S.msg = null; seSalvato(x => { if (S.msg !== (m || prima)) return; if (m) m.t = x; else m = S.msg = { t: x, annulla }; ridisegna(); }, t); };
   /** Cestino reversibile: `ids` per libro; i riferimenti didattici restano, «Annulla» rimette tutto com'era. */
   async function cestina(perLibro: Map<string, Set<string>>, descr: string): Promise<void> {
-    for (const [lid, ids] of perLibro) { const l = Stato.prendi<LibroRec>(lid); if (l) await Stato.salva(BibliotecaUI.cestinaPdf(l, ids, Date.now())); }
-    avvisa(descr + ' nel cestino. Si possono ripristinare; i file su Drive non si toccano.', async () => {
-      for (const [lid, ids] of perLibro) { let l = Stato.prendi<LibroRec>(lid); if (!l) continue; ids.forEach(id => { l = BibliotecaUI.ripristinaPdf(l!, id); }); await Stato.salva(l); }
-      avvisa('Ripristinati.');
+    const scritti = Array.from(perLibro, ([lid, ids]) => { const l = Stato.prendi<LibroRec>(lid); return l && Stato.salva(BibliotecaUI.cestinaPdf(l, ids, Date.now())); });
+    fatto(descr + ' nel cestino. Si possono ripristinare; i file su Drive non si toccano.', async () => {
+      const rimessi = Array.from(perLibro, ([lid, ids]) => { let l = Stato.prendi<LibroRec>(lid); ids.forEach(id => { l = l && BibliotecaUI.ripristinaPdf(l, id); }); return l && Stato.salva(l); });
+      fatto('Ripristinati.'); await Promise.all(rimessi);
     });
+    await Promise.all(scritti);
   }
   async function cestinaLibri(ids: Iterable<string> = Array.from(S.scelti)): Promise<void> {
     const m = new Map<string, Set<string>>(); let n = 0;
@@ -82,7 +85,7 @@ const BibliotecaPagina = (() => {
           { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }], l.nome));
   }
   const C: CtxViste = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste(), st: S };
-  const K = (): CtxCartelle => ({ qui: S.qui, vai, avvisa, libri: attivi }), vai = (id: string) => { S.vista = 'tutti'; S.cerca = ''; S.filtro = ''; S.qui = id; S.libro = ''; fine(); S.msg = null; ridisegna(); };
+  const K = (): CtxCartelle => ({ qui: S.qui, vai, avvisa: fatto, libri: attivi }), vai = (id: string) => { S.vista = 'tutti'; S.cerca = ''; S.filtro = ''; S.qui = id; S.libro = ''; fine(); S.msg = null; ridisegna(); };
   const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
   function apri(l: LibroRec, tab: string): void { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
   const scegli = (k: string, lez = '') => { S.vista = k; S.filtro = ''; if (k === 'tutti') S.qui = ''; S.lez = lez; S.libro = ''; fine(); S.msg = null; ridisegna(); };
@@ -207,8 +210,8 @@ const BibliotecaPagina = (() => {
     try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) { console.warn('[biblioteca] indice', e); errore = e instanceof Error ? e.message : String(e); } } finally { estraendo = false; }
     if (fermo) { S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' }; ridisegna(); return; }
     const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
-    S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), annulla: prima && prima.length ? async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); } : undefined }
-      : errore ? { t: (navigator.onLine === false ? 'Sei offline: ' : '') + 'non sono riuscito a leggere il PDF (' + errore + '). L’indice di prima non è cambiato: riprova.' }
+    if (v.length) { fatto('Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), prima && prima.length ? async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); } : undefined); return; }
+    S.msg = errore ? { t: (navigator.onLine === false ? 'Sei offline: ' : '') + 'non sono riuscito a leggere il PDF (' + errore + '). L’indice di prima non è cambiato: riprova.' }
       : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
     ridisegna();
   }
@@ -219,12 +222,13 @@ const BibliotecaPagina = (() => {
     if (r == null) return;
     const t = r.trim(), e = IndiceArgomenti.controllaPagina(prima, i, t); if (e) return avviso(e);   // U-166
     const nuovo = prima.slice(); nuovo[i] = { ...x, pagina: /^\d+$/.test(t) ? +t : t };
-    await Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: nuovo });
-    avvisa('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });
+    const scritto = Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: nuovo });
+    fatto('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });
+    await scritto;
   }
   /** 04/12: «Ripara errori» (chunk diagnosi-indice.js): solo le voci sbagliate, cercate nelle pagine vere del PDF. */
   const ripara = (l: LibroRec) => void caricaChunk('diagnosi-indice.js', () => typeof DiagnosiIndice !== 'undefined').then(() => DiagnosiIndice.apri(l, (prima, n) =>
-    avvisa('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); })), () => avviso('Riparazione non disponibile: controlla la connessione.'));
+    fatto('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); })), () => avviso('Riparazione non disponibile: controlla la connessione.'));
   const IX = { l: '', cerca: '', solo: false, corr: false };
   function indice(l: LibroRec): HTMLElement {
     const v = l.indice || [], c = IndiceArgomenti.controlla(v), fonti: Record<string, string> = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };

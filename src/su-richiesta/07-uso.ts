@@ -51,15 +51,15 @@ const Uso = (() => {
   }
   /** Un passo del cronometro: lo strumento aperto più in alto conta se la pagina è visibile e c'è stato un tocco negli ultimi 3 min. */
   function passo(): void {
-    const ora = Date.now(), dt = Math.min(ora - prima, 2 * PASSO) / 1000; prima = ora;
+    const ora = Date.now(), dal = (ora - prima) / 1000, dt = Math.min(dal, 2 * PASSO / 1000); prima = ora;
     for (let i = segs.length - 1; i >= 0; i--) {
       const x = segs[i], v = x.vivo ? x.vivo() : undefined;
       if (v === 'pausa') x.ult = ora;
-      if (x.el ? !x.el.isConnected : v === null || ora - x.ult > SOGLIA * 1000) segs.splice(i, 1);
+      if (x.el ? !x.el.isConnected : v === null || v === false && ora - x.ult > SOGLIA * 1000) segs.splice(i, 1);
     }
     const su = [...segs].reverse().find(x => x.el);
     if (su && document.visibilityState === 'visible' && ora - tocco < SOGLIA * 1000) somma(su, dt, 0);
-    for (const x of segs) if (x.vivo && x.vivo() === true) { x.ult = ora; somma(x, dt, 0); }
+    for (const x of segs) if (x.vivo && x.vivo() === true) { x.ult = ora; somma(x, document.visibilityState === 'visible' ? dt : Math.min(dal, 70), 0); }   // a schermo bloccato la voce continua ma il browser sveglia la pagina una volta al minuto
     if (!segs.length) { clearInterval(timer); timer = 0; void salva(); }
     else if (acc.size && ora - salvato > 60000) void salva();
   }
@@ -116,9 +116,9 @@ const Uso = (() => {
     // R4-1 (16/12, scelta dell'utente): la lezione aperta dal lettore o da Wind, senza voce, conta per la voce L1 dello stesso libro
     // con più pagine in comune (pagine del PDF → numeri del libro come in Lezione.dalPiano); il giorno lo decide `voce`, come sotto.
     const vs = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => ({ v, d: g.data, p }))));
-    for (const l of Stato.tutti<LezioneRec>('lezione')) { const P = l.pagine, a = P[0], z = P[P.length - 1]; let k = l.piano || '', n = 0;
+    for (const l of Stato.tutti<LezioneRec>('lezione')) { let k = l.piano || '', n = 0;
       if (!k) for (const { v, p } of vs) { const x = fonteUnita(p, v.sorgenteRef), c = x && x.l.id === l.fileId ? numeriOra(x.l, l, x.f.nome).filter(q => q >= x.base + x.da && q <= x.base + x.a).length : 0; if (c > n) { n = c; k = v.k; } }
-      if (!l.deleted && a != null && k) lz.set(l.fileId + ':' + a + '-' + z, k); }
+      if (l.pagine.length && k) for (const c of [chiavePagine(l), chiaveLezione(l)]) lz.set(c, k); }
     if (!lz.size) return m;
     // la voce L1 della stessa unità in calendario il giorno della lezione, se no quella da cui è stata aperta (22/12: anche dopo «Ricalcola», che cambia le chiavi)
     const voce = (k0: string, g: string) => vs.find(x => x.d === g && unitaVoce(x.v.k) === unitaVoce(k0))?.v.k || k0;

@@ -38,6 +38,14 @@ with sync_playwright() as p:
         if minimo == 200 and w == 844:
             pg.locator('.testata-azioni [aria-label=Nuovo]').click(); pg.wait_for_selector('dialog[open]'); t = pg.inner_text('dialog[open]'); ok('Evento' in t and 'Promemoria' in t, 'il «+» della testata apre «Nuovo» (%s)' % ' '.join(t.split())[:60])
         ctx.close()
+    # 24/12: la prova cadeva fra mezzanotte e le 2, quando la griglia parte dall'inizio. Ore scomode con l'orologio fissato, anche nel giorno del cambio d'ora (28/03 e 31/10/2027)
+    for quando in ('2026-12-24T00:20:00+01:00', '2026-12-24T01:10:00+01:00', '2026-12-24T23:40:00+01:00', '2027-03-28T00:20:00+01:00', '2027-03-28T03:10:00+02:00', '2027-10-31T00:20:00+02:00', '2027-10-31T02:30:00+01:00'):
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 844, 'height': 390}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); chiudi_rete(ctx, forza=True)
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.clock.install(time=quando); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar'); n = {}
+        for s in (1, 1.25):
+            pg.evaluate("s => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); const i = imp(); i.scala = s; Stato.salva(i, true); document.documentElement.style.setProperty('--scala', String(s)); }", s)
+            for v, fra in (('settimana', 0), ('giorno', 0), ('settimana', 9), ('giorno', 9)): pg.evaluate("([v, n]) => { vai('oggi'); UI.vista = v; UI.data = piuGiorni(oggi(), n); vai('cal'); }", [v, fra]); pg.wait_for_selector('.cal-barra'); pg.wait_for_function(FERMO); n['%s +%d testo %s' % (v, fra, s)] = pg.evaluate(MIS)['ore']
+        ok(all(x >= 1 for x in n.values()), '844×390 alle %s: si vede sempre almeno un’ora (%s)' % (quando[:16].replace('T', ' '), n)); ctx.close()
     # D (23/12): il tocco che chiude la scrittura fa quello che si è toccato, girato e in verticale, col campo pieno e vuoto
     for w, h, testo in [(844, 390, 'Dentista domani 15:30'), (844, 390, ''), (390, 844, ''), (390, 844, 'Dentista domani 15:30')]:
         ctx = b.new_context(bypass_csp=True, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); chiudi_rete(ctx, forza=True)

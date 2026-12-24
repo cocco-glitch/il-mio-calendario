@@ -7,7 +7,7 @@
 import json, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import attesa, chiudi_rete, disco, ruolo_url, servi   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -83,8 +83,9 @@ try:
         t0 = pg.text_content('.misto-tempo').strip(); ok(t0.endswith(('0:59', '0:58', '1:00')), 'conto alla rovescia nella barra: %s' % t0)
         pg.wait_for_timeout(1300); wl = pg.evaluate("({ ...__wl })")
         ok(wl['chiesti'] == 1 and wl['lasciati'] == 0, 'simulazione in corso: schermo acceso (Wake Lock chiesto una volta): %s' % wl)
-        pg.evaluate("(() => { const n0 = Date.now(), now = Date.now.bind(Date); Date.now = () => now() + 61000; })()")
+        disco(pg, 'pieno'); pg.evaluate("(() => { const n0 = Date.now(), now = Date.now.bind(Date); Date.now = () => now() + 61000; })()")
         pg.wait_for_selector('.qz-punti', timeout=4000); pg.wait_for_timeout(600)
+        r = pg.locator('.misto-riga').inner_text(); disco(pg); ok(r == 'Non ancora salvato' and attesa(pg.locator('.misto-riga', has_text='Padronanza aggiornata').wait_for, timeout=8000), '23/12: a disco pieno la riga del quiz misto non dice «aggiornata» (%s), poi si corregge' % r)
         sim = pg.evaluate("Stato.tutti('simulazione').filter(s => s.piano === 'gen-prova').map(s => ({ pct: s.pct, totale: s.totale, errate: (s.errate || []).length, limite: s.limite, fileId: s.fileId }))")
         pg.wait_for_timeout(700); wl = pg.evaluate("({ ...__wl })")
         ok(wl['lasciati'] == 1, 'simulazione consegnata: schermo lasciato: %s' % wl)

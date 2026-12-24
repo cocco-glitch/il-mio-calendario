@@ -33,7 +33,7 @@ PILOTA = """() => { const P = __tts.pause, R = __tts.resume, sp = __tts.speak; l
   let u = performance.now(); setInterval(() => { const n = performance.now(), d = n - u; u = n; if (!L?.id || fermo) return; if (!__tts.active()) { window.__parla = false; return; } L.t += d;
     const gap = L.r[L.r.findIndex(x => x.id === L.id) + 1]?.gapBeforeMs || 0; if (window.__parla && L.t > 500) { window.__parla = false; window.__tace = n; __pos(60000); } if (!window.__parla && L.t > 500 + gap) { L.t = -1e9; __passo(); } }, 10); }"""
 NIENTE = "() => document.querySelectorAll('.lz-apre, .lz-posto, .lz-accesa').length"
-FINITA = "c => c ? !__tts.active() && !__parla && /domande sullo schermo/.test(__riga) : __dice.some(d => /^Ora le domande/.test(d.t) && d.giu)"
+FINITA = "c => c ? !__tts.active() && !__parla && document.querySelector('.lz-voce-n')?.textContent === 'Finito' : document.querySelector('.lz-voce-n')?.textContent === 'Finito' && __dice.at(-1).giu"
 DUEC = "() => { let gia = 0; const u = window.claude.use; window.claude.use = async c => { const f = await u(c); return c !== 'sample' ? f : async (t, o) => { const r = await f(t, o); if (!r.text.startsWith('{') && gia++) r.text = 'Il nervo mediano nasce da due fasci diversi [p. 42].'; return r; }; }; }"
 QUANDO = ['prima', 'cresce', 'aperta', 'voce', 'rientra', 'dopo']; GESTI = ['pausa', 'doppia', 'indietro', 'avanti', 'ritmo', 'frasi', 'spenta', 'fuori', 'tocco', 'concetto', 'chiudi']
 # «rientra» con «indietro» e «concetto», voce di Claude: rossi il 24/12, il movimento continuava sulla voce appena ripartita

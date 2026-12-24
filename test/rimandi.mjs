@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const ts = createRequire(import.meta.url)('typescript');
 const sb = { console }; vm.createContext(sb);
-for (const [f, n] of [['07-rimandi.ts', 'Rimandi'], ['07-locale.ts', 'Locale'], ['su-richiesta/07-numeri.ts', 'Numeri'], ['su-richiesta/07-indicepagine.ts', 'IndicePagine'], ['su-richiesta/07-testowind.ts', 'TestoWind']])
+for (const [f, n] of [['01-json.ts', 'JsonAI'], ['07-rimandi.ts', 'Rimandi'], ['07-locale.ts', 'Locale'], ['su-richiesta/07-numeri.ts', 'Numeri'], ['su-richiesta/07-indicepagine.ts', 'IndicePagine'], ['su-richiesta/07-testowind.ts', 'TestoWind']])
   if (fs.existsSync(path.join(SRC, f))) vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.' + n + ' = ' + n + ';', sb);
 const { Numeri, TestoWind } = sb, R = sb.Rimandi || {};
 

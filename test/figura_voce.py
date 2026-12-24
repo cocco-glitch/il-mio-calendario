@@ -48,12 +48,9 @@ SENZA = "delete window.Highlight; delete CSS.highlights;"
 SILENZIO = "() => __pos(60000)"   # fine della riga: la posizione tace e dopo 180 ms si passa avanti nel silenzio
 with sync_playwright() as pw:
     b = pw.chromium.launch()
-    def apri(L, w, hh, ipad=True, frasi=False, ridotto=False, altro=(), sistema=False, mute=False, due=False, lente=False, senzaq=False):
+    def apri(L, w, hh, ipad=True, frasi=False, ridotto=False, altro=(), sistema=False, mute=False, due=False, lente=False):
         ctx = b.new_context(viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce' if ridotto else 'no-preference')
         for x in ([IPAD] if ipad else []) + [SAMPLE] + ([VOCE, DICE] if sistema else [TTS]) + ['(%s)(%s)' % (RISP, json.dumps(L['tx'])), MASCOTTE_SPENTA] + (["localStorage.setItem('imc-voce-frasi', '1')"] if frasi else []) + list(altro): ctx.add_init_script(x)
-        if senzaq:   # senza la riga «Ora le domande sullo schermo»: la figura dell'ultimo paragrafo non ha più niente dopo
-            def togli(r): t = r.fetch().text(); n = re.sub(r',\s*\{\s*id:\s*["\']q["\'],\s*text:[^}]*\}', '', t); assert n != t; r.fulfill(body=n, content_type='text/javascript')
-            ctx.route('**/lezione-voce.js*', togli)
         pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
         pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(CONTA)
         if mute: pg.evaluate("async () => { await caricaFigure(); FigureLibro.pronte = () => { window.__attesa = performance.now(); return new Promise(() => {}); }; }")
@@ -71,7 +68,7 @@ with sync_playwright() as pw:
     APERTA = "() => !!document.querySelector('.lz-apre')"; CHIUSA = "() => !document.querySelector('.lz-apre, .lz-posto, .lz-accesa')"
     for nome, L, w, hh in (('360 px, anatomia', IT, 360, 780), ('iPad orizzontale, economia', EN, 1180, 820)):
         ctx, pg = apri(L, w, hh); rr = [(r['id'], r.get('gapBeforeMs')) for r in pg.evaluate("() => __s.letture[0].r")]; prima = pg.evaluate(STATO)
-        atteso = [('t', None), ('p0', 600), ('p1', 600), ('p1.1', 900)] + ([('p1.2', 900)] if L is EN else []) + [('p2', 900), ('q', 600)]
+        atteso = [('t', None), ('p0', 600), ('p1', 600), ('p1.1', 900)] + ([('p1.2', 900)] if L is EN else []) + [('p2', 900)]
         ok(rr == atteso and not any('fig' in r for r in pg.evaluate("() => __s.letture[0].r")), 'G1 %s: righe e silenzi (%s)' % (nome, rr))
         avanti_fino(pg, 'p1.1')
         if L is EN:   # la prima delle due si vede già tutta, la seconda è sotto il bordo dello schermo
@@ -96,7 +93,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate(STATO)['n'] == 0, 'G7 tastiera: tolta'); ctx.close()
     # la figura nominata nella prima frase del paragrafo: lo scorrimento dell'app verso il paragrafo non la chiude
     ctx, pg = apri(PRIMA, 360, 780); rr = [(r['id'], r.get('gapBeforeMs')) for r in pg.evaluate("() => __s.letture[0].r")]; avanti_fino(pg, 'p1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(STATO)
-    ok(rr[2] == ('p1', 900) and len(rr) == 5 and x['n'] == 1 and not (x['copreFrase'] or x['copreBarra']), 'G2 nominata nella prima frase (%s, %s)' % (rr, x)); ctx.close()
+    ok(rr[2] == ('p1', 900) and len(rr) == 4 and x['n'] == 1 and not (x['copreFrase'] or x['copreBarra']), 'G2 nominata nella prima frase (%s, %s)' % (rr, x)); ctx.close()
     ctx, pg = apri(IT, 360, 780, ridotto=True); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); x = pg.evaluate(STATO); n = pg.evaluate("() => __anim"); ok(x['n'] == 1 and n == 0, 'G8 riduci movimento: figura aperta, %d animazioni' % n); ctx.close()
     # computer: prima della figura l'evidenziatore sta nella prima frase, con la figura parte da lì in avanti e non ricomincia dal paragrafo
     LUCE = "() => ([...(CSS.highlights.get('lz-detto') || [])][0] || '').toString()"; BARRA = "() => +(document.querySelector('.lz-traccia .ora i').style.transform.match(/[\\d.]+/) || [0])[0]"
@@ -104,7 +101,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => __pos(1200)"); aspetta(pg, "() => +(document.querySelector('.lz-traccia .ora i').style.transform.match(/[\\d.]+/) || [0])[0] > .3"); l, k, q = pg.evaluate(LUCE), pg.evaluate(u), pg.evaluate(BARRA)
     ok(l.startswith('Ogni tronco') and k + 10 < len(l) < k + 90 and .3 < q < .75, 'G9 computer: evidenziato fino a «…%s», barra a %.2f' % (l[-25:], q)); ok(not pg.perr, 'G9 nessun errore di pagina %s' % pg.perr[:2]); ctx.close()
     for nome, L, w, hh, ipad in (('360 px, anatomia', IT, 360, 780, True), ('computer, economia', EN, 1180, 820, False)):
-        ctx, pg = apri(L, w, hh, ipad=ipad, sistema=True); aspetta(pg, "() => __dice.some(d => /^(Ora le domande|Now the questions)/.test(d.t))", 20000); dd = pg.evaluate("() => __dice")
+        ctx, pg = apri(L, w, hh, ipad=ipad, sistema=True); aspetta(pg, "() => document.querySelector('.lz-voce-n')?.textContent === 'Finito'", 20000); dd = pg.evaluate("() => __dice")
         qui = [d for d in dd if '2.2' in d['t'] or '2 punto 2' in d['t'] or 'due punto due' in d['t']] if L is EN else [d for d in dd if 'mostra come i tronchi' in d['t']]
         k = dd.index(qui[0]) if qui else 0; sil = [round(dd[j]['su'] - dd[j - 1]['giu']) for j in (k, k + 1)] if qui else []
         ok(bool(qui) and qui[0]['apre'] and qui[0]['posto'] == 1 and not dd[k + 1]['apre'] and dd[k + 1]['posto'] == 0 and not any(d['muove'] for d in dd) and pg.evaluate("() => __anim") >= 2 and all(850 <= x < 2500 for x in sil), 'G10 voce del sistema, %s: si muove solo nei silenzi (%s ms)' % (nome, sil)); ok(not pg.perr, 'G10 nessun errore di pagina %s' % pg.perr[:2]); ctx.close()
@@ -144,7 +141,7 @@ with sync_playwright() as pw:
     ok(x.startswith(y) and y.startswith('Figura 2.1 '), 'G18 riquadro b senza figura sua: voce e tocco aprono la stessa (%s | %s)' % (x[:30], y[:30])); ctx.close()
     ULT = dict(IT, tx=IT['tx'].rsplit('\n\n', 1)[0])
     for sis in (False, True):
-        ctx, pg = apri(ULT, 360, 780, sistema=sis, senzaq=True)
+        ctx, pg = apri(ULT, 360, 780, sistema=sis)
         if sis: aspetta(pg, "() => __dice.some(d => d.apre)", 20000); aspetta(pg, "() => __dice.at(-1).giu && !speechSynthesis.speaking", 15000)
         else:
             rr = [r['id'] for r in pg.evaluate("() => __s.letture[0].r")]; ok(rr[-1] == 'p1.1', 'G19 la figura è nell ultima riga (%s)' % rr); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); pg.evaluate("() => __passo()")

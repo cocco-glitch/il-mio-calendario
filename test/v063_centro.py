@@ -4,7 +4,7 @@
 # v0.63.1: al Controllo le citazioni si verificano su un PDF scelto dal dispositivo (p. 2 → pagina accanto).
 import os, json, http.server, threading, functools, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import disco, servi
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     ok('1 microstep · 1 scheda · 18 domande' in zona().inner_text(), 'conteggio della selezione aggiornato')
 
     pg.get_by_role('button', name='dove lo metto', exact=False).click()
-    pg.locator('.innesto-scelta button').click(); pg.wait_for_timeout(300)
+    disco(pg, 'pieno'); pg.locator('.innesto-scelta button').click(); pg.locator('.centro-nota[role=status]', has_text='Non ancora salvato').wait_for(); disco(pg); pg.locator('.centro-nota[role=status]', has_text='nei tuoi programmi').wait_for()   # 23/12
     i1 = pg.evaluate(INNESTI)
     ok(i1 == '[{"k":"BIO3.3","micro":["3.3.1:1"],"dom":18}]', 'importato solo 3.3.1: 1 scheda, 18 domande (%s)' % i1)
     ok('1 scheda nei tuoi programmi' in pg.locator('.centro-nota[role=status]').inner_text(), 'esito con il singolare «1 scheda»')

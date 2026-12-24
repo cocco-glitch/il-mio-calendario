@@ -14,12 +14,12 @@ const DomandeLezione = (() => {
     const o = ogg(j), out: DomandaLezione[] = [], str = (x: unknown) => Numeri.lettere(typeof x === 'string' ? x : '');   // 22/12 notte: «v_o» → «v₀», lettere cirilliche
     for (const x of lista(o?.domande).map(ogg)) {
       if (!x || out.length >= 5) continue;
-      const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(Boolean))), g = str(x.giusta).trim();
+      const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(y => y && !monca(y)))), g = str(x.giusta).trim();
       const giusta = /^[a-e]$/i.test(g) && !op.includes(g) ? op[g.toUpperCase().charCodeAt(0) - 65] : op.find(y => y.toLowerCase() === g.toLowerCase());
-      if (q && giusta && op.length >= 3 && op.length <= 5) out.push({ q, opts: ordina(q, op), giusta, spieg: str(x.spieg).trim() });
+      if (q && giusta && op.length >= 3 && op.length <= 5) out.push({ q, opts: ordina(q, op), giusta, spieg: intera(str(x.spieg)) });
     }
     const p = ogg(o?.perche), pq = str(p?.q).trim();
-    if (pq && str(p!.attesa).trim()) out.push({ q: pq, giusta: str(p!.attesa).trim(), perche: true });
+    const attesa = intera(str(p?.attesa)); if (pq && attesa) out.push({ q: pq, giusta: attesa, perche: true });
     return out;
   }
   /** `pagine` = testo delle pagine del concetto, con le etichette [p. N]; `fig` = nota sulle figure. */
@@ -36,7 +36,7 @@ const DomandeLezione = (() => {
     let nuove: unknown[] = [];
     try { nuove = lista(ogg((await IA.chiedi([{ role: 'user', content: Locale.promptOpzioni(lz.schermate[i].concetto, rip) }], 'genera', { livello, tronca: false })).j)?.domande); }
     catch (e) { console.warn('Lezione: opzioni non riscritte', e); }
-    Locale.opzioniNuove(rip, nuove).forEach((x, n) => { if (x) rip[n].opts = ordina(rip[n].q, rip[n].opts!); });
+    Locale.opzioniNuove(rip, nuove.map(x => lista(ogg(x)?.opts).some(y => monca(str0(y))) ? null : x)).forEach((x, n) => { if (x) rip[n].opts = ordina(rip[n].q, rip[n].opts!); });
   }
   /** «Perché…?»: Claude confronta la risposta con quella attesa dal libro (una chiamata JSON). */
   async function giudica(d: DomandaLezione, risposta: string, livello: LivelloAI): Promise<{ ok: boolean; commento: string }> {

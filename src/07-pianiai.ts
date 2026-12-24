@@ -62,7 +62,10 @@ const PianiAI = (() => {
 
   /** K-17: un salvataggio dell'utente rimette anche un piano eliminato. C2 (20/12): uno automatico (`auto`) no, e parte solo dopo la prima
    *  sync dell'avvio (gli agganci sotto lo controllano), così una copia vecchia non batte la lapide arrivata da un altro dispositivo. */
-  function salvaPiano(p: PkPianoAI, auto = false): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, !auto); }
+  /** 23/12: mai prima della versione che copre: se quella arriva da un dispositivo con l'ora avanti, `importa` rifiutava il salvataggio in silenzio. */
+  function salvaPiano(p: PkPianoAI, auto = false): boolean {
+    const era = Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto; if (era && (p.rev || 0) > (era.rev || 0)) p.ric = Math.max(Date.now(), (era.ric || 0) + 1);   // 24/12: quando è stato ricalcolato (Studio.dataVoce); cresce anche se l'orologio torna indietro
+    p.aggiornato = new Date(Math.max(Date.now(), (Date.parse(era?.aggiornato || '') || 0) + 1)).toISOString(); return Studio.importa(p, false, !auto); }
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
@@ -84,7 +87,8 @@ const PianiAI = (() => {
   function profiloSalvato(): ProfiloBiopsicologico | null {
     try { const x = localStorage.getItem(CHIAVE_PROFILO); return x ? Pianificatore.normalizzaProfilo(JSON.parse(x)) : null; } catch (_) { return null; }
   }
-  function salvaProfilo(p: ProfiloBiopsicologico): void { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); } catch (_) { /* memoria piena o privata */ } }
+  /** false = non salvato, e lo ha già detto: chi chiama non dice «aggiornato» (23/12). */
+  function salvaProfilo(p: ProfiloBiopsicologico): boolean { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); return true; } catch (_) { avviso('Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.', 8000); return false; } }
   /** D19 (06/12): il questionario a schede sta nel chunk profilo-studio.js; restituisce il profilo salvato, o null se chiuso senza salvare. */
   const chiediProfilo = (crea = false): Promise<ProfiloBiopsicologico | null> =>
     caricaChunk('profilo-studio.js', () => typeof ProfiloStudio !== 'undefined').then(() => ProfiloStudio.apri(crea), () => { avviso('Profilo non disponibile: controlla la connessione.'); return null; });
@@ -115,9 +119,33 @@ const PianiAI = (() => {
   }
 
   // ---------- v0.56 (BP5 §4.2): Burnout Circuit Breaker, 0 token ----------
+  /** 24/12 (N28): un altro dispositivo ha ricalcolato mentre qui si spuntavano gli argomenti. Le voci nuove hanno un'altra chiave e le spunte andavano perse ovunque.
+   *  Solo qui c'è ancora il piano di prima: per ogni livello di un argomento si spunta, in ordine, la stessa parte di lavoro nelle voci nuove. Mai una voce già toccata. */
+  function portaSpunte(p: PkPianoAI): void {
+    const n = Studio.pkPiani().find(x => x.id === p.id) as PkPianoAI | undefined; if (!n || !eAI(n)) return;
+    const voci = (x: PkPianoAI) => x.giorni.flatMap(g => g.voci).filter(v => v.uid && v.min && !v.speciale && !v.isRipassoFSRS && v.livelloCognitivo);
+    const liv = (x: PkPianoAI, v: VocePianoAI) => Pianificatore.livelliVoce(x.vincoliAI, v.livelloCognitivo!, { f: v.livelloFino, s: v.senza2 }).map(l => v.uid + '~' + l);
+    const nn = voci(n), chiavi = new Set(nn.map(v => v.k)), q = new Map<string, { fatto: number; tot: number; data: string }>(); let perse = false;
+    for (const v of voci(p)) for (const l of liv(p, v)) {
+      const x = q.get(l) || { fatto: 0, tot: 0, data: '' }; q.set(l, x); x.tot += v.min!; if (!Studio.stepFatto(v.k, p)) continue;
+      x.fatto += v.min!; const d = Studio.prog('step-' + v.k)?.data || ''; if (d > x.data) x.data = d; if (!chiavi.has(v.k)) perse = true;
+    }
+    if (!perse) return;
+    const gruppi = new Map<string, VocePianoAI[]>(); for (const v of nn) { const k = liv(n, v).join(); gruppi.set(k, [...gruppi.get(k) || [], v]); }
+    gruppi.forEach((l, k) => {
+      const x = k.split(',').map(y => q.get(y)), quota = Math.min(...x.map(y => y ? y.fatto / y.tot : 0)), meta = quota * l.reduce((t, v) => t + v.min!, 0) + 1;
+      let gia = l.reduce((t, v) => t + (Studio.stepFatto(v.k, n) ? v.min! : 0), 0);
+      for (const v of l) if (!Studio.stepFatto(v.k, n) && !Studio.prog('step-' + v.k) && gia + v.min! <= meta) { gia += v.min!; Studio.segna('step-' + v.k, { fatta: true, ...(x[0]!.data ? { data: x[0]!.data } : {}) }); }
+    });
+  }
+  /** 24/12 (N17): piani intelligenti cambiati da un altro dispositivo, con più piani attivi: AdattaPiano guarda se ora si accavallano. */
+  function dopoUnione(cambiati: Rec[], prima: Map<string, Rec>, modo = 'unisci'): void {
+    if (modo === 'unisci') for (const r of prima.values()) { const p = (r as unknown as { contenuto: PkPiano }).contenuto; if (eAI(p)) portaSpunte(p as PkPianoAI); }
+    if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, p]))));
+  }
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {
-    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true;
+    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true; const daFare: PkPianoAI[] = [];
     if (!Drive.primaFatta) return () => undefined;   // C2
     for (const p0 of pianiAI()) {
       let p: PkPianoAI = p0;
@@ -131,8 +159,10 @@ const PianiAI = (() => {
       if (!d) continue;
       // U-187 (08/12): il de-load si salva solo col piano ricalcolato dalla sua fine (prima: capitoli incollati 2 giorni dopo)
       if (!prima.has(p0.id)) prima.set(p0.id, JSON.parse(JSON.stringify(p0)));
-      adatta(A => void A.ricalcola(d, undefined, { vivo: () => vivo }));
+      daFare.push(d);
     }
+    // 24/12 (N10): uno alla volta. Insieme, ognuno vedeva gli orari vecchi dell'altro: voci sovrapposte e giorni oltre le ore scritte
+    if (daFare.length) void adatta(async A => { for (const d of daFare) await A.ricalcola(d, undefined, { vivo: () => vivo }).catch(e => { console.warn('De-load', e); }); });
     return () => { vivo = false; prima.forEach(p => salvaPiano(p)); };
   }
 
@@ -194,9 +224,7 @@ const PianiAI = (() => {
     return [
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); } } : null,
         p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => programma(p) } : null,
-        { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
-        // B (17/12): il gradino con cui è nato il piano, cosa toglie e «Cambia gradino» (piano-crea.js)
-        p.gradino ? { testo: '🪜 Gradino ' + p.gradino.g + ': cosa è tolto', azione: () => adatta(A => void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.gradino(p, A))) } : null,
+        { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); if (nas) adatta(A => A.ripreso(p)); } },
         // voce 4c (ok utente): una voce sola per «Ore e livello» e «Ricalcola da oggi»; il foglio ha anche l'«Ordine» dei materiali
         { testo: '↻ Ricalcola…', azione: () => adatta(A => A.modifica(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];
@@ -260,9 +288,10 @@ const PianiAI = (() => {
   }
 
   /** 22/12: con questa data non si crea un piano: lo dice e risponde true. Con una data passata rispondeva «Le ore non bastano» e proponeva di togliere unità. */
-  function dataNo(d: string, giorni: number): boolean {
-    const n = d && giorni ? giorniA(d) : NaN, no = isNaN(n) ? 'Scegli la data e almeno un giorno.' : n < 0 ? 'La data dell’esame è già passata (' + dataBreve(daYmd(d)) + '): scegline una da domani in poi.' : n ? '' : 'L’esame è oggi: non restano giorni da pianificare. Scegli una data da domani in poi.';
-    if (no) avviso(no); return !!no;
+  function dataNo(d: string, giorni: number, chiudi?: () => void): boolean {
+    const n = d && giorni ? giorniA(d) : NaN, no = isNaN(n) ? 'Scegli la data e almeno un giorno.' : n < 0 ? 'La data dell’esame è già passata (' + dataBreve(daYmd(d)) + '): scegline una fra almeno 3 giorni.'
+      : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
+    if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
-  return { dataNo, apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  return { dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

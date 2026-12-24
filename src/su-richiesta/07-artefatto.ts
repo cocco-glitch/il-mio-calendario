@@ -143,10 +143,10 @@ const Artefatto = (() => {
         const x = (e || {}) as ErrSample, cod = String(x.code || '');
         stato.errori++;
         if (cod === 'upstream_error' && giro === 0) continue;   // blocco 0: l'unico errore visto, passato al tentativo dopo
-        if (cod === 'rate_limited' && x.reason === 'usage_limit') throw errore('Claude: hai raggiunto il limite di utilizzo del tuo piano. Riprova più tardi.', { stato: 429, riprovaIl: Date.now() + 30 * 60e3 });
-        if (cod === 'rate_limited') { pausaFino = Date.now() + 20e3; setTimeout(pompa, 20050); throw errore('Claude: troppe richieste ravvicinate, riprovo tra poco.', { stato: 429, transitorio: true, riprovaIl: pausaFino }); }
-        if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled'].includes(cod)) throw errore('Claude non è autorizzato in questa pagina: tocca «Consenti» quando il visore lo chiede.', { stato: 403 });
-        throw errore('Claude: ' + String(x.message || cod || e).slice(0, 160), { stato: 500, transitorio: cod === 'upstream_error', riprovaIl: Date.now() + 30e3 });
+        if (cod === 'rate_limited' && x.reason === 'usage_limit') throw errore('Hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi.', { stato: 429, riprovaIl: Date.now() + 30 * 60e3 });
+        if (cod === 'rate_limited') { pausaFino = Date.now() + 20e3; setTimeout(pompa, 20050); throw errore('Troppe richieste ravvicinate a Claude: riprovo tra poco.', { stato: 429, transitorio: true, riprovaIl: pausaFino }); }
+        if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled'].includes(cod)) throw errore('Questa pagina non ha il permesso di usare Claude: tocca «Consenti» quando il visore lo chiede.', { stato: 403 });
+        throw errore('Claude ha dato un errore: ' + String(x.message || cod || e).slice(0, 160), { stato: 500, transitorio: cod === 'upstream_error', riprovaIl: Date.now() + 30e3 });
       }
     }
   }
@@ -314,7 +314,7 @@ const Artefatto = (() => {
       await respira();
     }
     nuovi.push(...altri); if (!nuovi.length) return;
-    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi)); else Stato.unisci(nuovi);
+    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi, 'unisci', true)); else Stato.unisci(nuovi, 'unisci', true);
   }
   const leggi = async (r: Raccolta, nomi: string[]): Promise<Snap[]> => {
     const out: Snap[] = [];

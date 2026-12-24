@@ -35,7 +35,7 @@ const PianoCrea = (() => {
         h('span.pai-g-corpo', null,
           h('span.pai-g-testa', null, h('b', null, x.nome), h('span.pai-g-stato', null, (cons ? 'Consigliato · ' : '') + STATO[x.stato])),
           h('span.pai-g-barra', { role: 'img', 'aria-label': x.disponibili + ' ore disponibili su ' + x.ore + ' necessarie' }, barra(quota)),
-          h('span.pai-g-ore', null, oreIt(x.ore) + ' h servono · ' + oreIt(x.disponibili) + ' h ci sono'),
+          h('span.pai-g-ore', null, oreIt(x.ore) + ' h servono · ' + oreIt(x.disponibili) + ' h ci sono' + (x.stato === 'critico' && x.ore <= x.disponibili ? ', ma le lezioni non entrano tutte nei giorni' : '')),
           h('span.pai-g-tolto', null, x.tolto + (x.fuori && x.fuori.length ? ' Fuori: ' + x.fuori.slice(0, 6).join(', ') + (x.fuori.length > 6 ? ' e altre ' + (x.fuori.length - 6) : '') + '.' : '')))));
     };
     return h('div.pai-scala', null, h('h3', null, testa),
@@ -44,42 +44,6 @@ const PianoCrea = (() => {
         + ' Ogni gradino toglie qualcosa in più: il consigliato è il primo che ci sta. Nessuna chiamata AI.'),
       h('ol.pai-gradini', null, ...sc.gradini.map(riga)), coda);
   }
-  /** 156: Ricalcola che non ci sta più (AdattaPiano.ricalcola) → la stessa scala in un foglio; il gradino scelto si riapplica al piano.
-   *  `deload`: giorno di ripresa se era un de-load (niente scala: il de-load non si applica). `altro` assente: si viene da «Ore e livello»,
-   *  il cui foglio resta sotto (A, 17/12). Si risolve con l'esito del ricalcolo scelto, false se si chiude senza scegliere. */
-  function critico(r: { fatt: FattibilitaAI; scala?: ScalaPiano }, deload: string, scegli: (g: number) => Promise<boolean>, altro?: () => void): Promise<boolean> {
-    if (deload || !r.scala) { avviso((deload ? 'Servirebbe un de-load di 48 h, ma dal ' + deload + ' il piano non regge: niente de-load. ' : 'Il piano non ci sta: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000); return Promise.resolve(false); }
-    const sc = r.scala;
-    return new Promise(fine => {
-      let scelto = false;
-      const sh = foglio({ titolo: 'Ricalcola il piano', allaChiusura: () => { if (!scelto) fine(false); },
-        corpo: listaScala(sc, r.fatt, 1, g => { scelto = true; sh.chiudi(); void scegli(g).then(fine); },
-          altro ? h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => { sh.chiudi(); altro(); } }, 'Cambia ore e livello')) : null,
-          altro ? 'Da oggi le ore non bastano: scegli cosa togliere' : 'Con queste ore non ci sta: scegli cosa togliere') });
-    });
-  }
-
-  /** B (17/12): Gestisci › «Gradino N: cosa è tolto»: cosa toglie, unità fuori (G6) o compresse (G7), e «Cambia gradino» con la stessa scala
-   *  ricalcolata da oggi senza gradino; il gradino 1 che ci sta riporta al piano intero (gradino tolto). */
-  function gradino(p: PkPianoAI, A: typeof AdattaPiano): void {
-    const gr = p.gradino; if (!gr) return;
-    const elenco = (t: string, x?: string[]) => x && x.length ? h('p', null, h('b', null, t + ' (' + x.length + '): '), x.join(', ') + '.') : null;
-    const cambia = async () => {
-      sh.chiudi();
-      const s = A.stato(p), tutte = (p.unita || []).concat(p.unitaFuori || []), v = PianiAI.gruppoVivo({ ...p.vincoliAI, profiloBio: PianiAI.profiloSalvato() || p.vincoliAI.profiloBio, gradino: undefined, taglio: undefined }, p.id);
-      const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) })), pid: p.id, titolo: p.titolo }), fatti: s.fatti, soloStima: true });
-      const sc = r.scala; if (!sc) { avviso('Nessuna unità da pianificare da oggi.'); return; }
-      const f2 = foglio({ titolo: 'Cambia gradino', corpo: listaScala(sc, r.fatt, 1, g => {
-        f2.chiudi(); p.vincoliAI.gradino = g > 1 || sc.gradini[0].stato === 'critico' ? g : undefined; void A.ricalcola(p);
-      }, null, 'Ora il piano è al gradino ' + gr.g + ': scegli quanto togliere') });
-    };
-    // «Come sopra» della scala qui non ha un sopra: si dicono i gradini precedenti per nome (tagli cumulativi)
-    const N = Pianificatore.NOMI_G, tolto = gr.tolto.replace(/^Come sopra,\s*(e\s+)?/, () => 'Con i tagli ' + (gr.g > 3 ? 'dei gradini 2–' + (gr.g - 1) : 'del gradino 2') + ' (' + N.slice(2, gr.g).join(', ').toLowerCase() + '), ');
-    const sh = foglio({ titolo: 'Gradino ' + gr.g, corpo: h('div.pai-gr-tolto', null, h('h3', null, N[gr.g]), h('p', null, tolto), elenco('Fuori dal piano', gr.fuori), elenco('Compresse', gr.compresse),
-      h('p.tenue.piccolo', null, 'Se le ore o la data cambiano, puoi scegliere un altro gradino: il piano si ricalcola da oggi.'),
-      h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void cambia() }, 'Cambia gradino'))) });
-  }
-
   /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (dalla scheda del libro). */
   function apri(dalLibro: boolean | string = false, gen?: AvvioSchede): Promise<void> { return PianiAI.adatta(A => apri0(A, dalLibro, gen)); }
   function apri0(A: typeof AdattaPiano, dalLibro: boolean | string, gen?: AvvioSchede): void {
@@ -159,8 +123,8 @@ const PianoCrea = (() => {
     const oraDa = h('input', { type: 'time', value: '15:00' }) as HTMLInputElement, oraA = h('input', { type: 'time', value: '19:00' }) as HTMLInputElement;
     const sera = PianiAI.sceltaSera(oraA, false);   // U-186: limite serale detto sotto «Alle»
     // l'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
-    const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
-      const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); if (intensita.value !== '4') intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
+    const oreMax = h('input.campo-num', { type: 'text', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
+      const o = leggiNumero(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); if (intensita.value !== '4') intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
     const notaOre = h('span.tenue.pai-nota-ore');
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
@@ -171,12 +135,12 @@ const PianoCrea = (() => {
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() }) as HTMLInputElement;
     scriviAI(); const logica = PianiAI.sceltaOrdine('argomento', usaAI);   // 4c: senza AI solo «Ordine del corso»
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]).concat([A.PERS_VOCE]), '2', function () {
-      oreMax.max = this.value === '4' ? '14' : '10'; oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax); avvisiBio();
+      oreMax.value = scriviNumero(A.configPer(+this.value, leggiNumero(oreMax.value)).oreRealiMax); avvisiBio();
     });
     const profilo = (): ProfiloBiopsicologico => PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
     const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
     function avvisiBio(): void {
-      const o = parseFloat(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
+      const o = leggiNumero(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
       boxAvvisi.textContent = (g.livello !== g.richiesto ? 'Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ')
         + (intensita.value !== '4' && o > 7 ? ' Oltre 7 h al giorno il piano si ferma a 7: per tenere le tue ore scegli «4 · Personalizzata» in Avanzate.' : '');
       const p = PianiAI.profiloSalvato(); svuota(rigaProfilo);
@@ -191,7 +155,7 @@ const PianoCrea = (() => {
         materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: b.fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
         finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: +c.dataset.g!, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
-        maxOreGiorno: parseFloat(oreMax.value) || 3,
+        maxOreGiorno: leggiNumero(oreMax.value) || 3,
         // B2: settimana finale proporzionale ai giorni rimasti, salvata col piano; quella d'emergenza (3 giorni) solo se scelta dai rimedi
         giorniFinale: giorniFinale != null ? giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
@@ -217,7 +181,7 @@ const PianoCrea = (() => {
       esito.append(listaScala(sc, f, n, g => void crea(sh, g),
         f.rimedi.length ? h('details.pai-rimedi', { open: !!f.taglioSera }, h('summary', null, 'Oppure allunga il tempo'), ...f.rimedi.map(r => h('button.btn.neutro', { type: 'button', onclick: () => {
           if (r.livelloObiettivo) obiettivo.value = String(r.livelloObiettivo);
-          if (r.maxOreGiorno) { oreMax.value = String(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (r.maxOreGiorno) { oreMax.value = scriviNumero(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input', { bubbles: true })); }
           if (r.finestre && r.finestre[0]) { oraDa.value = r.finestre[0].oraInizio; oraA.value = r.finestre[0].oraFine; oraA.dispatchEvent(new Event('input', { bubbles: true })); }
           if (r.limiteSera) sera.accendi();
           if (r.nuovaData) { data.value = r.nuovaData; quando(); }
@@ -243,7 +207,8 @@ const PianoCrea = (() => {
         const v0 = blocchi.map(vincoli), cod = v0.map(v => v.materiaCodice);
         if (cod.some(c => !c)) { avviso('Scegli la materia ' + (blocchi.length > 1 ? 'di ogni blocco' : 'del piano') + ' (o scrivine una nuova).'); return; }
         if (new Set(cod).size < cod.length) { avviso('Ogni materia una volta sola: togli il blocco doppio.'); return; }
-        if (PianiAI.dataNo(data.value, v0[0].finestreSettimanali.length)) return;
+        const no = ContiRicalcolo.campi({ ore: oreMax.value, giorni: v0[0].finestreSettimanali.length, da: oraDa.value, a: oraA.value, sera: sera.limite() }); if (no) { esito.textContent = no; avviso(no); return; }
+        if (PianiAI.dataNo(data.value, 1, () => sh.chiudi()) || !(await ContiRicalcolo.lontana(data.value))) return;
         // D19: la prima volta il questionario a schede si apre prima del piano (chiuso senza salvare → niente piano)
         if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) { esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.'; return; }
         avvisiBio();
@@ -276,13 +241,14 @@ const PianoCrea = (() => {
         const sc = blocchi.length > 1 ? somma(stime.map(r => r.scala!), vs.map(v => nomeMateria(v.materiaCodice))) : stime[0].scala!;
         if (g == null && stime.some(r => r.fatt.stato === 'critico')) { mostraScala(sh, sc, stime.find(r => r.fatt.stato === 'critico')!.fatt, blocchi.length); return; }
         esito.textContent = blocchi.length > 1 ? 'Creo ' + blocchi.length + ' piani…' : 'Creo il piano…';
-        const fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36), n = blocchi.length;
+        const vuoti: string[] = [], fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36), n = blocchi.length;
         const gruppo = n > 1 ? blocchi.map((_, i) => 'ai-' + base + i) : undefined;   // piani-equità: i minuti liberi si contano senza il gruppo
         for (let i = 0; i < n; i++) {   // in sequenza: il secondo vede gli orari del primo (altriAI), con la sua quota
           const pid = 'ai-' + base + (n > 1 ? i : ''), v = { ...vs[i], ...(g ? { gradino: g } : {}), ...(gruppo ? { gruppo } : {}) };
           let r = await Pianificatore.creaPiano(v, dipDi(blocchi[i], v, pid));
           if (!r.piano && r.scala) r = await Pianificatore.creaPiano({ ...v, gradino: r.scala.primo }, dipDi(blocchi[i], v, pid));   // sempre generabile
           if (!r.piano) continue;
+          if (!r.piano.giorni.some(x => x.voci.some(y => y.livelloCognitivo === 1 && !y.isRipassoFSRS))) { vuoti.push(nomeMateria(v.materiaCodice)); continue; }   // un piano senza lezioni non si salva
           if (r.fonte === 'ai' && r.struttura) {   // Blocco 7: doppioni e argomenti mancanti della mappa AI (avvisi, 0 token)
             try { await caricaMotoreStudio(); const c = Copertura.analizza(r.piano.unita, r.struttura, { radice: Locale.radice, espandi: Locale.espandi }); if (c.avvisi.length) r.piano.avvisiCopertura = c.avvisi; }
             catch (e) { console.warn('Copertura non calcolata:', e); }
@@ -291,9 +257,10 @@ const PianoCrea = (() => {
           if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
           A.conAvvisi(r.piano); PianiAI.salvaPiano(r.piano); fatti.push(r);
         }
-        if (!fatti.length) { esito.textContent = 'Piano non creato: riprova o cambia le ore.'; return; }
+        const vuoto = vuoti.length ? ContiRicalcolo.nessuna(vuoti) : '';
+        if (!fatti.length) { esito.textContent = vuoto ? 'Piano non creato. ' + vuoto : 'Piano non creato: riprova o cambia le ore.'; return; }
         creato = true; viaBozza();
-        annuncia(fatti);
+        annuncia(fatti); if (vuoto) avviso(vuoto, 12000);
         sh.chiudi(); vaiStudio('piano', { piano: fatti[0].piano!.id });
       } catch (e) { esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.'; }
       finally { inCorso = false; }
@@ -329,7 +296,7 @@ const PianoCrea = (() => {
     function riprendi(x: Bozza): void {
       blocchi.splice(0).forEach(b => b.el.remove());
       for (const s of x.blocchi) aggiungi().ripristina(s);
-      data.value = x.data || data.value; quando(); oreMax.value = x.ore || oreMax.value; x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
+      data.value = x.data || data.value; quando(); oreMax.value = (x.ore || oreMax.value).replace('.', ','); x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
       const a = x.av || {}; intensita.value = a.int || intensita.value; partenza.value = a.par || partenza.value; obiettivo.value = a.ob || obiettivo.value;
       oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; if (!usaAI.disabled) usaAI.checked = !!a.ai; usaAI.dispatchEvent(new Event('change')); logica.value = a.lg || logica.value;
       giorniFinale = a.gf == null ? null : a.gf; avvisiBio(); barraBozza?.remove();
@@ -342,7 +309,7 @@ const PianoCrea = (() => {
     // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice in vista, niente vicolo cieco
     if (dalLibro && !l0) esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice nel blocco della materia o aggiungi il libro dalla Biblioteca.';
     avvisiBio();
-    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni }, gen);   // I4: «Parti da»
+    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni, conti: ContiRicalcolo }, gen);   // I4: «Parti da»
     // 156: il tutorial di «Avanzate» quando la riga entra in vista (col blocco materia più alto sta sotto la piega a 360 px)
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) {
       const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) { io.disconnect(); setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 400); } }, { threshold: 1 });
@@ -365,5 +332,5 @@ const PianoCrea = (() => {
       az.length ? az : undefined);
   }
 
-  return { apri, critico, gradino };
+  return { apri };
 })();

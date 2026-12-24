@@ -78,6 +78,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
 | `quiz-creato.js` | quizcreato | 23/12 (spazio in app.js): la scheda di un quiz creato in app, al primo uso |
 | `quiz-scrivi.js` | quizscrivi | 23/12 (spazio in app.js): «Scrivi o importa domande», senza AI, al primo uso |
+| `wind-aspetto.js` | windaspetto | 23/12: aspetto di Wind scelto dallo studente (stile, colori, accessori); solo se ne ha scelto uno o apre «Il tuo Wind» |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
 | `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
@@ -109,7 +110,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
-| `piano-crea.js` | pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
+| `ricalcola.js` | ricalcola | 23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica |
+| `piano-crea.js` | contiricalcolo, pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
 | `piano-schede.js` | pianoschede | I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi) |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
@@ -167,7 +169,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
-| `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo, numeri | fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e Numeri (numeri e unità di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di testo-wind.js) |
+| `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo, importacarte, numeri | fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri e unità di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di testo-wind.js) |
 | `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
 | `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione) |
@@ -183,6 +185,30 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 - Tutto è un **record** `{ id, type, updatedAt, deleted? }`. Tipi: `evento`, `task`, `nota`, `categoria`, `impostazioni`, `preset`, `pacchetto`, `progresso`, `spostamento`, `tabella`, `materia`, `sessione`, `esame`, `notifica` (registro ntfy), `memoria` (ripassi), `simulazione`, `giorno` (chiusura serale), `pretest`, `domanda`, `spiegazione`, `statq`, `modq`.
 - Eliminare = `deleted: true` (lapide). Unione = per record, vince `updatedAt` più alto.
 - Backup giornaliero `backup/dati-YYYY-MM-DD.json`, ultimi 30 (i vecchi in `_cestino app`).
+- **«Ricalcola» e il lavoro svolto (23/12, `07-adattapiano.ts`, `07-ricalcola.ts`).** Una voce riconosciuta ha `mat` = ora dell'ultimo lavoro svolto
+  (mai l'ora del ricalcolo); «Segna da fare» vince se è più recente. Le parti lette di una lezione stanno in `vista` (ms) e crescono soltanto.
+  Limiti accettati: un dispositivo non aggiornato che legge una lezione non segna le parti finché non si aggiorna; orologi sfasati più della
+  distanza fra il segno e lo studio; una lezione di prima saltata all'ultima parte, con tutte le parti già scritte, risulta letta; i minuti di
+  timer si confrontano col segno a giorni, non a minuti.
+  Altri limiti dell'anteprima: due dispositivi senza rete che ricalcolano insiemi diversi di piani possono lasciare voci sovrapposte fino al
+  prossimo «Ricalcola» (dopo l'unione lo dice `AdattaPiano.dopoUnione`); lo stesso per un piano tolto dalla pausa; «Annulla» c'è solo per 10 secondi; con l'esame a 5 giorni un argomento sotto il
+  60% può avere meno di 2 ripassi.
+  **Pause della «Personalizzata» (23/12, scelta dell'utente):** le ore scritte sono di studio, le pause si aggiungono sopra. `pausaDopo` (07-pianificatore.ts)
+  rifà il conto dopo ogni blocco: 10′ se il resto del giorno entra nella fascia, se no meno, mai sotto i 5′. Con più piani conta anche i minuti
+  dei piani non ancora in calendario (`poi`). `pausa` nel piano = la più corta usata, la dice la frase di `ContiRicalcolo.coda`. Fra due piani diversi
+  almeno 5′ (`scosta` in `capacita`). I livelli 1–3 e la pausa ogni 30 minuti non cambiano. «Ne hai N h» = `oreUsabili`; le soglie di fattibilità
+  restano su `oreDisponibili`. Limiti: due piani, uno con l'esame alle porte e l'altro che non ci sta, niente ore consigliate; con «Tutti i piani
+  attivi» spento la frase sulle ore conta solo il piano aperto; nei livelli 1–3 fra piani diversi la pausa può mancare.
+  Misure di D su 91bee8f2: i 5′ fra piani diversi tolgono 1–2 argomenti in 5 combinazioni su 18 con 2–3 piani (quattro con fascia 17–21, una con
+  14 ore fra le 8 e le 21); «ne hai N h» sta poco sopra ciò che si riempie (104/102, 158/153) e si allontana con la fascia corta (21/17) e con due
+  piani (86/76), al massimo 10 h.
+- **Campi del piano (24/12, `ContiRicalcolo.campi`).** Un controllo solo per «Crea piano», schede e «Ricalcola»: ci si ferma prima del conto, si dice
+  campo e rimedio, nessun valore cambia da solo. Esame entro 2 giorni: «Crea piano» non crea (`PianiAI.dataNo`), perché non entrerebbe nessuna
+  lezione; oltre 2 anni si chiede conferma (`lontana`; un piano di 10 anni pesa 630 KB). Dal gradino 3 «Crea piano» usa la giornata intera del
+  profilo, oltre le ore e gli orari scritti: lo dice il testo del gradino.
+- **Piano ripreso dalla pausa (24/12, `AdattaPiano.ripreso`).** Torna con gli orari di prima: se si accavalla o supera le ore si avvisa, il ricalcolo lo sceglie l'utente.
+- **Alleggerimento per affaticamento (24/12).** Con più piani si ricalcola uno alla volta (`controllaFatica`): insieme ognuno vedeva gli orari vecchi
+  dell'altro e le voci si sovrapponevano.
 - **Ponte PWA → artefatto (15/12, `src/su-richiesta/07-ponte.ts`, chunk `fonti-drive.js`).** Dopo ogni sync riuscita la PWA scrive `Calendario personale/ponte/dati.p1.json … dati.pN.json` (parti ≤ 9 MB col divisore `FontiStudioDrive.dividi`, la p1 per ultima, `formato: 'imc-ponte-1'`, `serie` uguale in tutte le parti), solo se l'impronta SHA-256 dei record è cambiata e al massimo ogni 10 minuti; «Sincronizza ora» salta l'attesa. L'artefatto la legge col connettore all'apertura e con «Aggiorna dalla PWA» → `Stato.unisci`: gli id sono gli stessi, quindi niente doppioni; serie spaiate = si riprova una volta, poi «riprova tra un minuto». Stato in `localStorage`: `imc-ponte` (PWA) e `imc-ponte-letto` (artefatto). Test: `node test/ponte.mjs`, `test/ponte_dati.py`.
 - **Ponte artefatto → PWA (parte 3, 16/12, stesso file).** In Claude, dopo «Aggiorna dalla PWA», ogni 10 min e quando la scheda va in secondo piano, `Ponte.versoPwa` scrive con `create_file` del connettore i record cambiati dopo l'ultima lettura (`updatedAt` > base) in `ponte/claude.<serie>.pN.json` (`formato: 'imc-ponte-claude-1'`, parti ≤ 9 MB, la p1 per ultima). La PWA, a ogni sync (al massimo ogni 2 min), con `Ponte.daClaude` unisce in una volta le serie complete non ancora unite (per id vince l'`updatedAt` più alto), con **un solo avviso** coi 4 numeri del riepilogo, e scrive nella prima parte del ponte la lista `uniti` (18/12). La PWA (scope `drive.file`) non può spostare i file del connettore: li sposta in `_cestino app` l'artefatto con `update_file` (`parentId`), quando legge `uniti` (`Ponte.pulisci`; mai cancellati; senza permesso smette fino alla riapertura). Una serie senza p1 o con parti sbagliate resta dov'è. Servono le capacità `create_file` e `update_file` di Google Drive dichiarate nell'artefatto. Test: `node test/ponte.mjs` C1–C14, `ponte_dati` H.
 - **L7, lezioni senza il libro (16/12, `src/su-richiesta/07-lezione.ts`).** Una lezione salvata (anche fatta in Claude e arrivata col ponte) si apre nella PWA anche senza il PDF sul dispositivo; le parti non ancora scritte dicono «questa parte non è ancora scritta: aprila con il libro sul dispositivo o in Claude» invece di chiamare l'AI su un testo vuoto.
@@ -205,11 +231,35 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 - Piano di aggiornamento v1.0: `docs/aggiornamento/` (leggere `00-INDICE.md`); decisioni in `docs/DECISIONI.md`.
 - PIN locale opzionale non fatto (i dati sono comunque solo sul dispositivo dell'utente e sul suo Drive).
 
+### «Chiedi a Wind»: «Torna alla lezione» (23/12)
+Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`test/chiedi_barra.py`, gruppo N). Limite: col fuoco nella barra, trascinare la barra di scorrimento laterale non conta (solo computer).
+
+### I dati cancellati non tornano da un'altra scheda (24/12)
+- «Cancella i dati» e la rimozione dei record di un altro account lasciano un segno in localStorage (`imc-svuotato`, `src/02-db.ts`). Il canale fra le schede non basta: può mancare, e un avviso partito prima della cancellazione arriva dopo.
+- «Cancella tutto» segna due volte. All'inizio (`corso`) le altre schede smettono di scrivere; alla fine si ricaricano. Se chi cancella muore a metà, dopo 5 s il segno non vale più e si riparte coi dati che ci sono.
+- Per i record tolti si filtra solo ciò che arriva da una scheda rimasta indietro. Una scheda in pari può riscriverli (backup, ritorno all'account di prima): escono dal segno.
+- Un segno illeggibile o sparito non cancella niente. Test: `test/dati_cancellati.py`.
+- Limite: a memoria di localStorage piena il segno non si scrive e resta solo il canale, come prima.
+
+### «Salvato» detto solo quando è vero (23/12)
+- Un messaggio che resta scritto dopo un salvataggio passa da `seSalvato(dove, testo)` (`src/04-componenti.ts`): `Stato.salva` a memoria piena non rifiuta, quindi aspettarlo non dice com'è andata. Chi parla subito dopo `Stato.salva` non lo aspetta: con un disco muto resterebbe zitto.
+- Prove a disco pieno: `salvato_vero`, `riprova_salvataggi`, e dentro `quizsessione`, `componiquiz`, `finequiz`, `importaparti`, `v063_centro`, `pdf_wind`, `u075_formati`, `bib_indice`.
+- Senza prova propria (usano la stessa funzione): le due «Aggiungi all'appunto come flashcard», «Leggi indice» negli strumenti quiz; in Biblioteca «correggi pagina», «Estrai indice» e i messaggi delle cartelle.
+- Due schede aperte tengono nella copia d'emergenza (`imc-non-salvati`) ognuna le proprie voci (id e data). Prima di riprovare si rilegge il disco: se un'altra ha scritto una versione più recente si uniscono, non la si copre. Se la memoria piena rifiuta anche quella copia, resta solo l'avviso: chiudendo l'app la modifica si perde.
+
+### «Chiedi a Wind»: altri limiti, dalla revisione completa (23/12)
+- Domanda mista («sono stanco, e quante gemme restano?»): Wind risponde sul libro, della stanchezza non dice nulla.
+- Pagina ricaricata a metà risposta: la domanda non riparte da sola (costerebbe una seconda chiamata).
+- Istruzioni nascoste nel libro o nella domanda: non chiudono il blocco dei dati e il codice resta testo; che il modello le ignori si vede solo con risposte vere.
+- Mai provati qui: tastiera a schermo e dettatura dell'iPad; app installata con fornitori diversi da Gemini.
+Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chiedi_lezione.py`, `test/chiedi.mjs`.
+
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
 - una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;
 - una conversione sbagliata con un conto coerente («900 mg sono 9 g», conto 900/100) passa, con la riga su 900: l'app rifà il conto, non sa che andava diviso per 1000;
 - «non è vero che 900 mg superano 2 g», giusta, è respinta: la negazione conta solo fra il numero e il segno;
+- stesso valore, significato diverso: il libro dice «correlazione 0,4», Wind scrive «guarisce il 40%». Il numero c'è, il controllo non sa che cosa misura;
 - «3 mila» è letto 3;
 - «…, 50 resta il massimo», giusta, è respinta: dopo la virgola solo «è/sono» dicono che comincia un'altra frase;
 - percentuali: se il «%» sta solo nel titolo di una tabella la riga esce lo stesso; il libro dice 25% e lo studente «25 scuole»: nessuna riga;

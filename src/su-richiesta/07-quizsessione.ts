@@ -103,7 +103,7 @@ const SessioneQuiz = (() => {
           // Scelta esplicita dell'appunto; nessuna carta implicita dal testo della nota.
           Stato.salva(a, true); x.appunto = id;
         });
-        promuovi.textContent = 'Appunto creato';
+        seSalvato(promuovi, 'Appunto creato');
       });
       d.append(h('p.tenue.piccolo', null, 'Si salva da sola. Diventa un appunto solo se lo chiedi.'), modi.barra, campo, penna, promuovi, stato);
       modi.avvia();

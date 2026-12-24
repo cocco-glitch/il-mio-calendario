@@ -284,7 +284,9 @@ function disegna(): void {
   const griglia = app.querySelector('.gr-scroll');
   if (griglia) {
     if (scrollGriglia >= 0 && stessaScheda) griglia.scrollTop = scrollGriglia;
-    else griglia.scrollTop = Math.max(0, (Math.min(new Date().getHours(), 20) - 1.5) * ORA_PX); // parte vicino all'ora attuale
+    // parte vicino all'ora attuale. 24/12: a mezzanotte e all'una la griglia parte dall'inizio, dove la prima ora scritta è a un'ora di distanza: se lo
+    // spazio è più basso (telefono girato, testo grande) si scende di mezz'ora, così un'ora si vede sempre
+    else griglia.scrollTop = Math.max(griglia.clientHeight < ORA_PX * 1.25 ? ORA_PX / 2 : 0, (Math.min(new Date().getHours(), 20) - 1.5) * ORA_PX);
   }
   if (stessaScheda) main.scrollTop = scrollMain;
   else Tocco.conta(main);

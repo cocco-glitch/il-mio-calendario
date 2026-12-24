@@ -34,8 +34,10 @@ const Appunti = (() => {
   }
   /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
   function sincronizzaCarte(a: Appunto): [number, number] {
-    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie
-    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = new Set(o ? estraiCarte(o.testo).map(x => norm(x.f)) : []), lista = estraiCarte(a.testo).filter(x => !gia.has(norm(x.f))), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
+    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie. 24/12: due carte diverse possono avere la stessa domanda (`nota` = la carta c'è già, di qua o di là)
+    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = o ? estraiCarte(o.testo) : [], mazzoDi = (id: string) => 'mz-ap-' + id.replace(/^ap-/, ''), idM = mazzoDi(a.id);
+    const nota = (x: { f: string; r: string }) => { let si = false; Stato.rec.forEach(r => { const c = r as Carta; if (r.type === 'carta' && c.f && (c.mazzo === idM || c.mazzo === mazzoDi(a.alt!)) && Carte.stessa(c, x) && (c.mazzo === idM || !Carte.ancora(c, gia))) si = true; }); return si; };
+    const lista = estraiCarte(a.testo).filter(x => { const l = gia.filter(y => norm(y.f) === norm(x.f)); return !l.length || !l.some(y => Carte.stessa(y, x)) && nota(x); });
     const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
     if (!Stato.prendi<Mazzo>('mz-appunti')) Stato.salva({ id: 'mz-appunti', type: 'mazzo', updatedAt: 0, nome: '📝 Dagli appunti' } as Mazzo, true);
@@ -43,9 +45,13 @@ const Appunti = (() => {
     const nome = '📝 ' + (a.titolo || 'Appunto');
     if (!m || m.nome !== nome || m.sub !== a.sub) Stato.salva({ ...(m || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-appunti', sub: a.sub, micro: a.micro } as Mazzo, true);
     const prima = new Set(esistenti.map(c => c.id));
-    const nuove = Carte.riempi(idM, lista);
+    const nuove = Carte.riempi(idM, lista, undefined, true);
     const idl = Carte.idDi(idM, lista), ids = new Set(idl);
     for (const [k, x] of lista.entries()) { const c = Stato.prendi<Carta>(idl[k]); if (c && c.ctx !== (x.ctx || undefined)) { c.ctx = x.ctx || undefined; Stato.salva(c, true); } }
+    const altri = new Map<string, { f: string; r: string }[]>();   // le altre copie di questo appunto, anche eliminate: da lì può essere arrivata una riga
+    if (a.alt) altri.set(mazzoDi(a.alt), gia);
+    Stato.rec.forEach(r => { const b = r as Appunto; if (b.type === 'appunto' && b.alt && b.id !== a.id && (b.alt === a.id || b.alt === a.alt)) altri.set(mazzoDi(b.id), b.deleted || b.alt === a.id ? [] : estraiCarte(b.testo)); });
+    if (altri.size) Carte.daCopie(idM, lista, altri);
     let tolte = 0; for (const id of prima) if (!ids.has(id) && Stato.prendi(id)) { Stato.elimina(id); tolte++; }   // U-012: le riscritte le ha già passate riempi
     Stato.notifica();
     return [nuove, tolte];
@@ -636,7 +642,7 @@ function apriCornell(a: Appunto, copri = false): void {
     if (!copri) azioni.append(h('button.btn-testo', { onclick: () => spiegamelo(a, s) }, '🗣 Spiegamelo'));
     if (copri) {
       const voti = () => h('div.carte-voti', null, ['Non ricordavo', 'A fatica', 'Bene', 'Facile'].map((t, i) => h('button.voto.voto-' + (i + 1), { onclick: () => {
-        Appunti.valutaSezione(a, s.id, i + 1); svuota(azioni); azioni.append(h('span.tenue.piccolo', null, '✓ registrato'));
+        Appunti.valutaSezione(a, s.id, i + 1); svuota(azioni); const fatto = h('span.tenue.piccolo'); azioni.append(fatto); seSalvato(fatto, '✓ registrato');
         if (++fatte === sez.length) avviso('🧠 Appunto ripassato. Le sezioni più deboli torneranno prima.');
       } }, h('b', null, t))));
       azioni.append(h('div.tenue.piccolo', null, 'Prova a ripetere a voce (o a scrivere) la sezione partendo dagli spunti, poi scopri.'),
@@ -648,7 +654,7 @@ function apriCornell(a: Appunto, copri = false): void {
   v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? fotoMano(a.mano!) : null, righe,
     err.length ? h('div.cornell-riassunto', null, h('b', null, '⚠️ Sbagliate nei quiz di ' + Studio.etichetta(a.sub!) + ' (' + err.length + ')'),
       err.slice(0, 8).map(d => h('details.dom-voce', null, h('summary', null, d.q), h('div', null, h('b', null, 'Risposta: '), d.giusta), d.spieg ? h('div.tenue.piccolo', null, d.spieg) : null,
-        h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta come flashcard'; } }, '➕ Aggiungi all\'appunto come flashcard'))),
+        h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); seSalvato(e.target as HTMLElement, '✓ aggiunta come flashcard'); } }, '➕ Aggiungi all\'appunto come flashcard'))),
       h('div.tenue.piccolo', null, 'Se una manca dall\'appunto, aggiungila come riga «domanda :: risposta».')) : null,
     (() => { const c = Appunti.citatoDa(a); return c.length ? h('div.cornell-riassunto', null, h('b', null, '🔗 Citato in'), c.map(x => h('button.btn-testo', { onclick: () => { v.chiudi(); apriCornell(x); } }, x.titolo))) : null; })(),
     h('div.cornell-riassunto', null, h('b', null, 'Riassunto'), a.riassunto ? h('div', null, a.riassunto)
@@ -676,10 +682,11 @@ async function aiDomande(a: Appunto, dopo: (righe: string[]) => void, fuoco?: { 
   if (!lista.length) { avviso('Nessuna domanda da questo testo: aggiungi definizioni o concetti e riprova.'); return; }   // 13/12, allineamento di FINALE.md
   mostraProposte(lista, dopo);
 }
-function mostraProposte(lista: { q: string; r: string }[], dopo: (righe: string[]) => void, altreAI?: () => void): void {
+function mostraProposte(proposte: { q: string; r: string }[], dopo: (righe: string[]) => void, altreAI?: () => void): void {
+  const { carte, nota } = carteIntere(proposte.map(x => ({ f: x.q, r: x.r }))), lista = carte.map(c => ({ q: c.f, r: c.r }));
   const scelte = lista.map(() => true);
   foglio({ titolo: '✨ Domande proposte', etichettaSalva: 'Aggiungi le scelte', corpo: h('div.modulo', null,
-    h('div.tenue.piccolo', null, (altreAI ? 'Ricavate dal testo senza AI. ' : '') + 'Tieni solo quelle utili: diventano righe «domanda :: risposta» in fondo all\'appunto, quindi flashcard. Puoi correggerle dopo.'),
+    h('div.tenue.piccolo', null, (altreAI ? 'Ricavate dal testo senza AI. ' : '') + 'Tieni solo quelle utili: diventano righe «domanda :: risposta» in fondo all\'appunto, quindi flashcard. Puoi correggerle dopo.' + nota),
     altreAI ? h('button.btn.neutro', { type: 'button', onclick: () => { document.querySelector('.foglio-sfondo')?.remove(); altreAI(); } }, '✨ Altre con l\'AI') : null,
     lista.map((x, i) => h('label.gen-arg', null, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { scelte[i] = (e.target as HTMLInputElement).checked; } }),
       h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, x.q), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, x.r))))),
@@ -769,7 +776,7 @@ function rigaAppuntoErrore(d: Domanda): HTMLElement | null {
   return h('div.dom-appunto', null,
     best ? h('details', null, h('summary', null, '📝 Nel tuo appunto: ' + best.a.titolo + ' › ' + best.s.titolo), (() => { const el = h('div.tenue.piccolo'); el.innerHTML = htmlCarta(best!.s.testo.replace(SEP_CARTA, ' → '), 'mostra'); return el; })())
       : h('div.tenue.piccolo', null, '📝 Il tuo appunto «' + a0.titolo + '» non sembra parlarne.'),
-    h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a0, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta a «' + a0.titolo + '»'; } }, '➕ Aggiungi all\'appunto come flashcard'));
+    h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a0, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); seSalvato(e.target as HTMLElement, '✓ aggiunta a «' + a0.titolo + '»'); } }, '➕ Aggiungi all\'appunto come flashcard'));
 }
 
 // ---------- v0.33: modelli di pagina ----------

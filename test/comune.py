@@ -78,6 +78,32 @@ def attesa(fn, *a, **k):
 attesa.errore = ''
 
 
+def guardia(pagina, secondi=60):
+    """24/12: `evaluate` e `close` di Playwright non hanno un tempo massimo: su una scheda che si ricarica possono restare appesi e il test muore dopo 600 s senza dire dove.
+    Dopo `secondi` nello stesso passo stampa riga, comando e ultimi caricamenti della pagina, e chiude con errore. Sta fuori dalla pagina: durante una ricarica lì dentro non gira niente."""
+    import sys, threading, time
+    g = guardia.__dict__
+    if 'passo' not in g:
+        g['passo'], g['pagine'] = None, []
+        def veglia():
+            while True:
+                time.sleep(1); p = g['passo']
+                if p and time.time() - p[0] > p[1]:
+                    print(' FAIL fermo da %d s alla riga %s: %s\n%s' % (p[1], p[2], p[3], '\n'.join('        %s: %s' % (k, ', '.join(l[-6:])) for k, l in g['pagine'][-6:])), flush=True); os._exit(1)
+        threading.Thread(target=veglia, daemon=True).start()
+    storia = []; g['pagine'].append((pagina.evaluate("() => document.title || location.pathname") + ' n. %d' % (len(g['pagine']) + 1), storia))
+    ora = lambda che: lambda *_: storia.append(time.strftime('%H:%M:%S ') + che)
+    for ev, che in (('framenavigated', 'ricaricata'), ('load', 'pronta'), ('crash', 'CADUTA'), ('close', 'chiusa')): pagina.on(ev, ora(che))
+    def avvolgi(nome, fn):
+        def f(*a, **k):
+            prima = g['passo']; g['passo'] = (time.time(), secondi, sys._getframe(1).f_lineno, nome + ' ' + str(a[0] if a else '')[:160])
+            try: return fn(*a, **k)
+            finally: g['passo'] = prima
+        return f
+    for nome in ('evaluate', 'close', 'wait_for_function'): setattr(pagina, nome, avvolgi(nome, getattr(pagina, nome)))
+    return pagina
+
+
 def gsi_pronto(pg, secondi=15):
     """19/12 (instabili p0_record_opachi & co.): con pg.clock.install() l'orologio finto muove i timer, ma la libreria Google
     (<script> gsi/client, servito dalla route finta) arriva in tempo REALE con il suo onload. aspetta() faceva 100 giri da
@@ -206,7 +232,6 @@ def aiuti_con_archivio():
     return src + '\n' + '\n'.join("    ['%s', '%s', [%s]]," % (d, t.replace("'", "\\'"), ', '.join("'%s'" % v for v in vv)) for d, t, vv in arch)
 
 
-
 def chiudi_fogli(pg, n=3):
     """19/12 (Fase 1 punto 6): Esc finché non resta nessun foglio aperto. La scelta della voce si apre sopra il foglio
     «Suoni e voce» di Aspetto: un solo Esc chiude quella in cima e lascia l'altro."""
@@ -226,3 +251,24 @@ def ai_libri(pg, nome=None, timeout=30000):
     for c in passi:
         pg.locator('%s[data-dest="%s"]' % ('.bc-cart' if c else '.bc-perc ', c.replace('"', '\\"'))).click(); pg.wait_for_function("c => document.querySelector('.bib-centro')?.dataset.qui === c", arg=c)
     pg.locator('.bib-riga', has_text=nome or '').first.wait_for(timeout=timeout)
+
+
+def disco(pg, come='libero'):
+    """23/12: la memoria del dispositivo per le prove di «salvato». 'pieno' rifiuta ogni scrittura, 'muto' non risponde mai finché non torna 'libero' (le scritture in attesa partono allora, e si tocca «Riprova»)."""
+    pg.evaluate("""come => { const vera = window.__salvaDB = window.__salvaDB || DB.salva, attesa = window.__inAttesa = window.__inAttesa || [];
+      DB.salva = come === 'pieno' ? () => Promise.reject(new DOMException('piena', 'QuotaExceededError')) : come === 'muto' ? l => new Promise((ok, ko) => attesa.push(() => vera(l).then(ok, ko))) : vera;
+      if (come === 'libero') { attesa.splice(0).forEach(f => f()); void Stato.ritenta(); } }""", come)
+
+
+def ricalcolo_pronto(pg, timeout=60000):
+    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa."""
+    pg.wait_for_function("() => document.querySelector('.ric-esito > section') && !document.querySelector('.ric-attesa')", timeout=timeout)
+
+
+def conferma_ricalcolo(pg):
+    """«Conferma» come l'utente: se qualcosa resta fuori il primo tocco apre l'elenco, il secondo salva. Rende quanti argomenti erano fuori."""
+    ricalcolo_pronto(pg); fuori = int(pg.locator('.ric-num strong').nth(2).inner_text()); b = pg.locator('.foglio-testa button.forte', has_text='Conferma').last
+    b.click()
+    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
+    pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
+    return fuori

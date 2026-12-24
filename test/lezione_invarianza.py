@@ -155,7 +155,7 @@ with sync_playwright() as p:
     pg.evaluate("() => localStorage.setItem('imc-groq-chiave', 'gsk_finta')"); pg.evaluate(CONTA, True)
     ok(pg.evaluate("() => IA.unaChiave"), '2 PWA con una chiave (AI finta)')
     pg.evaluate("() => { const r = Stato.rec.get(" + json.dumps(EN) + "); r.pos = 1; }")
-    apri(pg, 'lib-inv-en', [1, 2, 3])
+    apri(pg, 'lib-inv-en', [1, 2, 3]); pg.wait_for_function("() => !!document.querySelector('.lz-pos')?.textContent")   # 24/12: apri() si accontenta anche di «Da completare in Claude», che qui può essere rimasto dal passo 1
     ok('Concetto 2 di 3' in pg.evaluate(POS), '2 riapre dove era (stato)')
     sbaglia(pg, 'teorema del limite')
     ok(attesa(lambda: pg.wait_for_function("() => /30 lanci/.test(document.querySelector('.lz-dom .lz-ripara')?.innerText || '')", timeout=5000)),

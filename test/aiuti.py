@@ -83,11 +83,11 @@ with sync_playwright() as p:
     if pg.locator('.aiuto').count(): pg.keyboard.press('Escape')
     pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto')
     vist = []
-    for _ in range(6):
+    for _ in range(9):
         vist.append(pg.locator('.aiuto').get_attribute('data-aiuto')); b = pg.locator('.aiuto .btn')
         if b.inner_text() == 'Ho capito': b.click(); break
         b.click(); pg.wait_for_selector('.aiuto')
-    ok({'step', 'crea', 'studiotre'} <= set(vist) <= {'ripianifica', 'step', 'crea', 'studiotre', 'lungoesame'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)
+    ok({'progpiega', 'step', 'crea', 'studiotre'} <= set(vist) <= {'progpiega', 'ripianifica', 'step', 'crea', 'studiotre', 'lungoesame'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)   # 23/12 (5.1): anche «Progressi», che sta sotto il bordo dello schermo
     c = pg.locator('.crea-btn').first.bounding_box()
     ok(c['x'] + c['width'] <= 375, 'la fila scorre fino a mostrare «Crea»')
     # 6) sincronizzazione: i visti stanno nel record impostazioni, che riparte con l'app

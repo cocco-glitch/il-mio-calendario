@@ -3,7 +3,7 @@ gli argomenti sul libro (pronti per quiz, piani e lettore); «Estrai di nuovo» 
 A 360 la scheda non scorre di lato. Screenshot in test/artifacts/bib-indice-360.png."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ai_libri
+from comune import servi, ai_libri, disco
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -161,7 +161,8 @@ with sync_playwright() as p:
     ok([x.strip() for x in fg.locator('button').all_inner_texts()] == ['Annulla', 'Applica'], 'solo due pulsanti nel foglio: Annulla e Applica')
     ok(not pg.evaluate("(() => { const e = document.querySelector('.foglio'); return e.scrollWidth > e.clientWidth + 1; })()"), 'a 360 px il foglio non scorre di lato')
     pg.screenshot(path='test/artifacts/bib-ripara-360.png')
-    fg.locator('button', has_text='Applica').click(); pg.wait_for_function("() => /Indice riparato/.test((document.querySelector('.bib-msg') || {}).textContent || '')", timeout=10000)
+    disco(pg, 'pieno'); fg.locator('button', has_text='Applica').click(); pg.locator('.bib-msg', has_text='Non ancora salvato').wait_for(timeout=5000); disco(pg)   # 23/12: a disco pieno non dice «riparato»
+    pg.wait_for_function("() => /Indice riparato/.test((document.querySelector('.bib-msg') || {}).textContent || '')", timeout=10000)
     voci = pg.evaluate(VOCI, 'bi5')
     ok(voci == ['%s → %d' % (t, n) for n, t in ARG.items()], 'indice riparato: in ordine, 3.2 al suo posto, doppione tolto (%s)' % voci)
     ok(pg.locator('.bib-errori').count() == 0 and pg.locator('.bib-indice li.bib-dubbio').count() == 0, 'dopo la riparazione nessun avviso')

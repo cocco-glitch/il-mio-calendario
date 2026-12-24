@@ -58,14 +58,14 @@ with sync_playwright() as p:
     pg.evaluate(FRAME); pg.evaluate(FRAME); pg.evaluate(FRAME)
     c = pg.evaluate("() => document.querySelector('.mano-foglio').scrollTop")
     ok(c > a + 10, '3: dopo un colpo veloce il foglio continua per inerzia (%d → %d px)' % (a, c))
-    pg.wait_for_function(STABILE, arg='.mano-foglio', timeout=8000)
+    pg.evaluate(STABILE, '.mano-foglio')
 
     # 4 catena verso la pagina
     pg.evaluate("() => { const f = document.querySelector('.mano-foglio'); f.scrollTop = f.scrollHeight; document.querySelector('.visore-corpo').scrollTop = 0; }"); pg.evaluate(FRAME)
     pg.evaluate(TRASCINA, [10, 10, 4, True]); pg.evaluate(FRAME)
     corpo = pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop")
     ok(corpo >= 60, '4: in fondo al foglio il dito scorre la pagina (%d px)' % corpo)
-    pg.wait_for_function(STABILE, arg='.mano-foglio', timeout=8000); pg.wait_for_function(STABILE, arg='.visore-corpo', timeout=8000)   # l'inerzia agganciata alla pagina si spegne
+    pg.evaluate(STABILE, '.mano-foglio'); pg.evaluate(STABILE, '.visore-corpo')   # l'inerzia agganciata alla pagina si spegne
 
     # 5 penna giù, poi palmo
     pg.evaluate("() => { document.querySelector('.mano-foglio').scrollTop = 200; document.querySelector('.visore-corpo').scrollTop = 0; }"); pg.evaluate(FRAME)

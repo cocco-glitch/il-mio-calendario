@@ -848,13 +848,15 @@ const IA = (() => {
     const m = String((e as Error)?.message || e || '').trim(), s = +(/\b[45]\d\d\b/.exec(m) || [0])[0];
     if (typeof navigator !== 'undefined' && navigator.onLine === false || /failed to fetch|networkerror|load failed|network request/i.test(m)) return 'connessione assente o instabile: riprova quando sei online';
     if (/abort|timeout|timed out/i.test(m)) return (g ? 'Google' : 'l\'AI') + ' non ha risposto in tempo: riprova';
+    if (m.split(' · ').every(x => /errore di rete/i.test(x))) return 'non riesco a collegarmi: controlla la rete e riprova';
     if (!g && /json|unexpected token|syntaxerror/i.test(m)) return 'la risposta dell\'AI non era leggibile: riprova';
     if (g && /storage ?quota/i.test(m)) return 'lo spazio di Google Drive è pieno: libera spazio e riprova';
     if (s == 429 || g && /rate ?limit|quota/i.test(m)) return (g ? 'troppe richieste a Google' : 'limite gratuito raggiunto') + ': riprova tra qualche minuto';
     if (s == 401 || s == 403 || g && /^NOLOGIN$|^Accedi a Google/.test(m)) return g ? 'accedi a Google (Altro › Dati e backup › Google Drive) e riprova' : 'chiave AI rifiutata: controllala in Altro › Studio e AI › Spiegazioni AI';
     if (g && s == 404) return 'file non trovato su Drive: forse è stato spostato o eliminato';
     if (s > 499) return (g ? 'Google' : 'il servizio AI') + ' ha un guasto momentaneo: riprova più tardi';
-    return m ? m.charAt(0).toLowerCase() + m.slice(1).replace(/\.$/, '') : 'errore sconosciuto';
+    // «riprovo tra poco» vale per le code, che riprovano da sole: chi legge questo deve toccare lui
+    return m ? (/^(Claude|Gemini|Groq|Google|Drive)\b/.test(m) ? m[0] : m[0].toLowerCase()) + m.slice(1).replace(/\.$/, '').replace('riprovo tra poco', 'riprova tra un minuto') : 'errore sconosciuto';
   }
   async function provaFornitore(p: Prov): Promise<{ ok: boolean; msg: string }> {
     const k = chiave(p), n = NOMI[p]; if (!k) return { ok: false, msg: 'Incolla prima la chiave ' + n + ' e premi Prova.' };

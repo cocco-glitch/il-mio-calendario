@@ -163,21 +163,31 @@ const Timer = (() => {
 const eCorrezione = (s: Sessione) => !!s.lz || !!s.k && !s.m && !s.sessioneOra && !s.dev;
 /** La voce senza il numero del ricalcolo («…~L1.r3» → «…~L1»). */
 const voceBase = (k: string) => k.replace(/\.r\d+$/, '');
+/** La lezione nel registro d'uso: libro e id (24/12: con le sole pagine, due lezioni sulle stesse pagine sommavano i minuti sotto una sola). Il registro tiene 80 caratteri: l'id resta intero. */
+const chiaveLezione = (l: { id: string; fileId: string }) => String(l.fileId ?? '').slice(0, Math.max(0, 79 - l.id.length)) + ':' + l.id;   // una lezione salvata rovinata non ferma Studio e Progressi (forma_dati)
+type LezioneK = Rec & { fileId: string; pagine?: number[]; materia?: string; piano?: string };
+/** La chiave di prima del 24/12: libro, prima e ultima pagina. */
+const chiavePagine = (l: LezioneK) => l.pagine?.length ? l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1] : '';
+/** Riporta una chiave di prima alla sua lezione, se è una sola; con due lezioni possibili resta com'è: non si sa di chi erano i minuti. */
+function chiaviLezione(): (k: string) => string {
+  const m = new Map<string, string>(); for (const l of Stato.tutti<LezioneK>('lezione')) { const k = chiavePagine(l); if (k) m.set(k, m.has(k) ? k : chiaveLezione(l)); }
+  return k => m.get(k) || k;
+}
 /** Le correzioni a mano: `prendi` dà quella della lezione in quel giorno (l'ultima; quelle di prima del 23/12 si trovano dalla voce) e la toglie da `resto`. */
 function correzioni(): { prendi(g: string, lez: string, voce?: string): Sessione | undefined; resto(): Sessione[] } {
-  const m = new Map<string, Sessione>();
-  for (const s of Stato.tutti<Sessione>('sessione')) if (eCorrezione(s)) { const c = s.data + '|' + (s.lz ? String(s.lz[0]) : voceBase(s.k!)), p = m.get(c); if (!p || p.inizio < s.inizio) m.set(c, s); }
+  const m = new Map<string, Sessione>(), di = chiaviLezione();
+  for (const s of Stato.tutti<Sessione>('sessione')) if (eCorrezione(s)) { const c = s.data + '|' + (s.lz ? di(String(s.lz[0])) : voceBase(s.k!)), p = m.get(c); if (!p || p.inizio < s.inizio) m.set(c, s); }
   return { resto: () => [...m.values()], prendi: (g, lez, voce) => {
     const x = g + '|' + lez, y = g + '|' + voceBase(voce || ''), a = m.get(x), b = m.get(y); m.delete(x); m.delete(y); return a && b ? a.inizio < b.inizio ? b : a : a || b; } };
 }
 /** Le lezioni con Wind nel registro d'uso: giorno → chiave della lezione → [secondi, di cui mentre andava il timer], tutti i dispositivi insieme.
  *  Il registro conta da sé il timer del suo dispositivo; quello di un altro (o delle righe e sessioni di prima) si stima dagli orari. */
 function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, number]>> {
-  const out = new Map<string, Map<string, [number, number]>>(), ses = new Map<string, [number, number, string?][]>();
+  const out = new Map<string, Map<string, [number, number]>>(), ses = new Map<string, [number, number, string?][]>(), di = chiaviLezione();
   for (const s of Stato.tutti<Sessione>('sessione')) { const o = /(\d\d):(\d\d)/.exec(s.inizio || ''); if (!o || eCorrezione(s) || soloG && s.data !== soloG) continue;
     const da = +o[1] * 60 + +o[2], x = ses.get(s.data) || []; x.push([da, da + (+s.minuti || 0), s.dev]); ses.set(s.data, x); }
-  for (const r of Stato.tutti<Rec & { g: string; dev?: string; sett?: 1; l?: [string, string, number, number, number, number?][] }>('uso')) if (!r.sett && (!soloG || r.g === soloG)) for (const [s, k, da, sec, , timer] of r.l || []) {
-    if (s !== 'lz' || typeof k !== 'string') continue;
+  for (const r of Stato.tutti<Rec & { g: string; dev?: string; sett?: 1; l?: [string, string, number, number, number, number?][] }>('uso')) if (!r.sett && (!soloG || r.g === soloG)) for (const [s, k0, da, sec, , timer] of r.l || []) {
+    if (s !== 'lz' || typeof k0 !== 'string') continue; const k = di(k0);
     const fuori = (ses.get(r.g) || []).reduce((t, [x, y, dev]) => t + (timer != null && dev === r.dev ? 0 : Math.max(0, Math.min(da + sec / 60, y) - Math.max(da, x))), 0);
     const g = out.get(r.g) || new Map<string, [number, number]>(), v = g.get(k) || [0, 0]; v[0] += sec; v[1] += Math.min(sec, (timer || 0) + fuori * 60); g.set(k, v); out.set(r.g, g);
   }
@@ -186,19 +196,25 @@ function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, numbe
 /** I minuti di oggi di una lezione da proporre in «Fine sessione»: quelli del registro o, se già corretti oggi, il numero corretto più quelli fatti da allora.
  *  La correzione è una sola per lezione e giorno: si riscrive. */
 function correzioneLezione(lez: string, minuti: number): { minuti: number; salva(m: number, k: string, titolo: string): void } {
-  const g = ymd(new Date()), id = 'ses-' + g + '-' + lez, gia = Stato.tutti<Sessione>('sessione').find(x => x.id === id), [sec, tim] = lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
+  lez = chiaviLezione()(lez); const g = ymd(new Date()), gia = correzioni().prendi(g, lez), id = gia?.lz ? gia.id : 'ses-' + g + '-' + lez, [sec, tim] = lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
   const proposti = Math.round(gia ? +gia.minuti + Math.max(0, sec - (gia.lz ? +gia.lz[1] || 0 : sec)) / 60 : minuti);
   return { minuti: proposti, salva: (m, k, titolo) => { if (m > 0 && (gia || m !== proposti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); } };
 }
 /** Per il ritmo del piano (AdattaPiano): minuti per chiave di voce, timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso), o il numero corretto a mano più quello che si
  *  fa dopo. 23/12: dalla lezione si toglie solo il tempo che il timer ha già dato a QUESTA voce; prima un timer nello stesso giorno la faceva saltare tutta. */
-function minutiPerVoce(): Map<string, number> {
+function minutiPerVoce(salta?: (k: string, g: string) => boolean): Map<string, number> {
   const m = new Map<string, number>(), timer = new Map<string, number>(), cor = correzioni(), piu = (x: Map<string, number>, k: string, n: number) => x.set(k, (x.get(k) || 0) + n);
-  for (const s of Stato.tutti<Sessione>('sessione')) if (s.k && !eCorrezione(s)) { piu(m, s.k, +s.minuti || 0); piu(timer, voceBase(s.k) + '|' + s.data, +s.minuti || 0); }
-  if (typeof Uso !== 'undefined') Uso.perVoce((k, g, lez, sec, tim) => { const c = cor.prendi(g, lez, k);
+  for (const s of Stato.tutti<Sessione>('sessione')) if (s.k && !eCorrezione(s) && !salta?.(s.k, s.data)) { piu(m, s.k, +s.minuti || 0); piu(timer, voceBase(s.k) + '|' + s.data, +s.minuti || 0); }
+  if (typeof Uso !== 'undefined') Uso.perVoce((k, g, lez, sec, tim) => { const c = cor.prendi(g, lez, k); if (salta?.(k, g)) return 0;
     return Math.max(0, (c ? c.minuti + Math.max(0, sec - (c.lz ? c.lz[1] : sec)) / 60 : sec / 60) - Math.min(tim / 60, timer.get(voceBase(k) + '|' + g) || 0)); }).forEach((x, k) => piu(m, k, x));
-  for (const s of cor.resto()) piu(m, s.k!, s.minuti);
+  for (const s of cor.resto()) if (!salta?.(s.k!, s.data)) piu(m, s.k!, s.minuti);
   return m;
+}
+/** 23/12: quando è stata vista ogni parte di una lezione (ms, 0 = mai). Il dato è `vista`, che cresce soltanto; una parte con una risposta è vista.
+ *  Lezioni di prima, senza il campo: le parti scritte prima di quella in corso, tutte se è arrivata in fondo e nessuna manca. */
+function partiViste(z: LezioneRec): number[] {
+  const l = z.schermate, i = z.pos || 0, fine = i && i === l.length - 1 && l.every(s => s.testo);
+  return l.map((s, j) => s.vista || (s.domande?.some(d => d.esiti?.length) || s.vista == null && s.testo && (j < i || fine) ? z.updatedAt : 0));
 }
 /** Il tempo di studio, unica fonte (B-4, 23/12): sessioni del timer + lezioni con Wind. Gli stessi minuti valgono una volta: dalla lezione si toglie
  *  il tempo in cui andava il timer. Lezione corretta a mano (AdattaPiano.dopoTimer): vale il numero scritto, più quello che si fa dopo. */
@@ -207,8 +223,8 @@ let tempoVer = -1, tempoFatto: TempoG[] = [];
 function tempoStudiato(): TempoG[] {
   if (tempoVer === Stato.ver) return tempoFatto;
   const lz = new Map<string, { m?: string; piano?: string }>(), diVoce = new Map<string, string | undefined>(), corrette = correzioni(), out: TempoG[] = [];
-  for (const l of Stato.tutti<Rec & { fileId: string; pagine?: number[]; materia?: string; piano?: string }>('lezione')) if (l.pagine?.length) {
-    lz.set(l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1], { m: l.materia, piano: l.piano }); if (l.piano) diVoce.set(voceBase(l.piano), l.materia); }
+  for (const l of Stato.tutti<LezioneK>('lezione')) if (l.pagine?.length) {
+    for (const k of [chiavePagine(l), chiaveLezione(l)]) lz.set(k, { m: l.materia, piano: l.piano }); if (l.piano) diVoce.set(voceBase(l.piano), l.materia); }
   const materia = (k: string) => lz.get(k)?.m || Stato.prendi<Rec & { materia?: string }>(k.slice(0, k.lastIndexOf(':')))?.materia;
   for (const s of Stato.tutti<Sessione>('sessione')) if (!eCorrezione(s)) out.push({ data: s.data, m: s.m || (s.k ? diVoce.get(voceBase(s.k)) : undefined), minuti: +s.minuti || 0 });
   lezioniStudiate().forEach((x, g) => x.forEach(([sec, tim], k) => {
@@ -347,17 +363,20 @@ function giorniA(data: string): number { return Math.round((daYmd(data).getTime(
 /** 19/12 (Studio a 3 viste): in cima a Progressi, una sola card con il conto alla rovescia, le simulazioni e «Aggiungi esame».
  *  Gli esami passati si piegano. */
 function vistaEsami(): HTMLElement {
-  const esami = Stato.tutti<Esame>('esame').sort((a, b) => a.data < b.data ? -1 : 1);
   const voce = (e: Esame) => { const d = giorniA(e.data); return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
     h('span.esame-giorni', null, d >= 0 ? String(d) : icona('spunta', 18), h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
     h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); };
-  const futuri = esami.filter(e => giorniA(e.data) >= 0), passati = esamiTutti().filter(e => giorniA(e.data) < 0).sort((a, b) => b.data < a.data ? -1 : 1);
+  const tutti = esamiTutti(), passati = tutti.filter(e => giorniA(e.data) < 0).sort((a, b) => b.data < a.data ? -1 : 1);
+  // 24/12 (N24): anche gli esami dei soli piani, come fra i passati, in Oggi e in Preparazione. La data si cambia nel piano, quindi il tocco apre quello
+  const futuri = tutti.filter(e => giorniA(e.data) >= 0 && (e.rec || e.pianoId && !Studio.nascosto(e.pianoId))).sort((a, b) => a.data < b.data ? -1 : 1), arriva = (e: EsameNoto) => { if (e.rec) return voce(e.rec); const d = giorniA(e.data);
+    return h('button.voce-lista', { onclick: () => vaiStudio('piano', { piano: e.pianoId }) }, h('span.esame-giorni', null, String(d), h('small', null, d === 1 ? 'giorno' : 'giorni')),
+      h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + ' · dal piano'))); };
   // 22/12: ogni esame passato, anche dei soli piani, con il voto o «Com'è andato?»; il tocco sulla riga resta quello di prima
   const fatto = (e: EsameNoto) => { const apri = () => conEsito(x => x.apri(e)), v = testoVoto(esitoDi(e));
     return h('div.riga-azioni', null, e.rec ? voce(e.rec) : h('button.voce-lista.passato', { onclick: apri }, h('span.esame-giorni', null, icona('spunta', 18)), h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data))))),
       h('button.btn-testo.esame-voto', { type: 'button', 'aria-label': (v ? 'Voto ' + v : 'Com’è andato') + ', ' + e.nome, onclick: apri }, v || (esitoDi(e)?.stato === 'fatto' ? 'Aggiungi il voto' : 'Com’è andato?'))); };
   return h('section.card.esami-sim', { 'data-sez': 'esami' }, h('h2.card-titolo', null, 'Esami e simulazioni'),
-    futuri.length ? futuri.map(voce) : h('div.tenue.piccolo', null, 'Nessun esame in arrivo. Le date degli appelli compaiono nel calendario e in Oggi con il conto alla rovescia.'),
+    futuri.length ? futuri.map(arriva) : h('div.tenue.piccolo', null, 'Nessun esame in arrivo. Le date degli appelli compaiono nel calendario e in Oggi con il conto alla rovescia.'),
     passati.length ? h('details.esami-passati', null, h('summary', null, h('span', null, 'Esami passati · ' + passati.length), icona('giu', 16)), passati.map(fatto)) : null,
     sezioneSimulazioni(),
     h('button.btn-testo.esame-nuovo', { onclick: () => editorEsame() }, icona('piu', 16), 'Aggiungi esame o appello'));   // 15/12: un solo primario per vista (la simulazione)

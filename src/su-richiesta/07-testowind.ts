@@ -14,7 +14,7 @@ const TestoWind = (() => {
   const paragrafi = (t: string) => String(t || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const M = (x: string) => x.replace(/^([«"“*(]*)(\p{Ll})/u, (_, a: string, b: string) => a + b.toUpperCase());
   /** Frasi di un paragrafo: non si spezza dopo un'abbreviazione né dentro [p. N]; la pagina che segue il punto resta con la sua frase. */
-  const frasi = (p: string) => p.split(/(?<=(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Ff]ig|[Cc]ap|[Pp]rof|[Dd]ott))[.!?…][»"”)*]*|[.!?…]\s*\[[^\]]*\])\s+(?=[\p{Lu}«"“*])/u);
+  const frasi = frasiDi;   // 01-json: una regola sola per tutta l'app
   const lung = (x: string) => x.replace(CIT, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   /** Ogni frase passa da `fa`: '' la toglie, un altro testo la sostituisce. Il paragrafo non resta monco: la pagina [p. N] passa all'ultima frase
    *  rimasta, chi apriva con «però» senza più il suo contrario perde il «però», meno di 4 parole = via. Mai un testo vuoto. */

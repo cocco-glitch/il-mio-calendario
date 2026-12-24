@@ -60,7 +60,7 @@ with sync_playwright() as p:
     atteso = pg.evaluate(ATTESO, 'gen-vecchio'); pg.evaluate(RIGENERA, 'gen-vecchio'); pg.wait_for_selector('.pai-schede'); pg.wait_for_function(FERMO)
     t = pg.inner_text('dialog[open]')
     ok('Rigenera il piano' in t and 'Sostituisci' in t and not pg.locator('.pai-parti').is_visible(), 'rigenera: stesso modulo, già compilato, senza «Parti da»')
-    ok(pg.evaluate(CAMPI) == ['2027-01-20', '7.5', 'true,false,true,false,true,false,false'] and 'Argomenti · 5 di' in t and '4 simulazioni' in t, 'rigenera: valori scelti prima in vista (%s)' % pg.evaluate(CAMPI))
+    ok(pg.evaluate(CAMPI) == ['2027-01-20', '7,5', 'true,false,true,false,true,false,false'] and 'Argomenti · 5 di' in t and '4 simulazioni' in t, 'rigenera: valori scelti prima in vista (%s)' % pg.evaluate(CAMPI))
     pg.click('.foglio-testa .forte'); pg.wait_for_selector('dialog[open] .pai-schede', state='detached'); dopo = pg.evaluate(PIANO, 'gen-vecchio')
     ok(uguali(dopo, atteso), 'rigenera senza toccare niente: piano identico, giorno per giorno, opzioni comprese (%d giorni)' % len(dopo['giorni']))
     ok(any(v['t'] == 'Riforma' for d in dopo['giorni'] for v in d['voci']) and dopo['giorni'][0]['data'] < '2026-12-14', 'restano gli argomenti incollati e i giorni passati')

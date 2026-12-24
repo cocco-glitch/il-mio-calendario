@@ -40,7 +40,15 @@ const Preparazione = (() => {
   function apri(piano?: PkPiano): void {
     const acc = account(), corpo = h('div.modulo.preparazione'), stato = h('p.tenue', { role: 'status' });
     const pianiAttuali = () => piano ? [Studio.pkPiani().find(p => p.id === piano.id) || piano] : [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()];
-    const vociPiano = (piani: PkPiano[]) => piani.flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => ({ v, data: Studio.dataVoce(v, g, p.id) }))));
+    // 24/12 (N16): nei piani intelligenti ogni argomento ha molte voci (lezione a parti, quiz, ripassi): `a` è l'argomento, e si conta quello. Negli altri piani voce = argomento
+    const vociPiano = (piani: PkPiano[]) => piani.flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => ({ v, p, a: PianiAI.eAI(p) && v.uid ? chiaveArg(v.k) : v.k, data: Studio.dataVoce(v, g, p.id) }))));
+    const chiaveArg = (k: string) => k.split('~').slice(0, 3).join('~');
+    /** Argomenti dei piani intelligenti: anche quelli senza voci (non ci stavano), se la lezione è finita (come i «già fatti» di Ricalcola) e se hanno le pagine. */
+    const argomentiAI = (piani: PkPiano[]) => piani.filter(PianiAI.eAI).flatMap(p => {
+      const uu = p.unita.concat(p.unitaFuori || []), via = new Set((p.lezioniFuori || []).concat((p.unitaFuori || []).map(u => u.uid))), lez = new Map<string, boolean>(); let base = p.vincoliAI.materiaCodice + '~' + p.id.replace(/^ai-/, '');
+      for (const g of p.giorni) for (const v of g.voci) if (v.uid) { base = v.k.split('~').slice(0, 2).join('~'); if (v.livelloCognitivo === 1 && !v.isRipassoFSRS) lez.set(v.uid, lez.get(v.uid) !== false && Studio.stepFatto(v.k, p)); }
+      return uu.map(u => ({ a: base + '~' + u.uid, fatto: !via.has(u.uid) && lez.get(u.uid) !== false, pagine: !!u.fileId }));
+    });
     const pianiIniziali = pianiAttuali();
     const materie = [...new Set([...tutteLeSchede().map(x => x.mat.m), ...vociPiano(pianiIniziali).map(x => materiaDi(x.v.k)),
       ...pianiIniziali.flatMap(p => (p.copertura || []).map(r => r.m))].filter(Boolean).map(materiaUnica))];
@@ -68,7 +76,8 @@ const Preparazione = (() => {
       if (account() !== acc) { fs.chiudi(); return; }
       dati.replaceChildren(); stato.textContent = 'Leggo le domande disponibili…'; leggo = true;
       const piani = pianiAttuali(), voci = vociPiano(piani);
-      const chiavi = new Set(voci.map(x => x.v.k));
+      const argAI = argomentiAI(piani).filter(x => mia(materiaDi(x.a))), fattiAI = new Set(argAI.filter(x => x.fatto).map(x => x.a));
+      const chiavi = new Set(voci.map(x => x.a).concat(argAI.map(x => x.a)));
       const schede = tutteLeSchede().filter(x => mia(x.mat.m) && (!piano || chiavi.has(x.sub.k)));
       const senzaSchede = [...chiavi].filter(k => mia(materiaDi(k)) && !schede.some(x => x.sub.k === k)).length;
       const mem = Stato.tutti<MemoriaCon>('memoria').filter(m => m.er?.startsWith('con:'));
@@ -92,14 +101,14 @@ const Preparazione = (() => {
         if (rifai++ < 3) { rileggi(); return; }
         leggo = false; stato.textContent = 'Le verifiche sono cambiate: aggiorna il riepilogo.'; return;
       }
-      leggo = false; rifai = 0; vuoto = !schede.length;
+      leggo = false; rifai = 0; vuoto = !schede.length && !argAI.length;
       const tot = righe.length, consolidati = righe.filter(r => r.concetto.p.stato === 'consolidato').length;
       const mai = righe.filter(r => r.concetto.p.stato === 'non_verificato').length;
       const deboli = righe.filter(r => ['da_studiare', 'da_consolidare'].includes(r.concetto.p.stato)).length;
       const coperti = righe.filter(r => r.concetto.domande >= Concetti.MIN_AFFIDABILE).length;
       const incomplete = ignote + senzaConcetti + senzaSchede;
       const programma = new Set([...chiavi].filter(k => mia(materiaDi(k))));
-      const materiali = new Set<string>();
+      const materiali = new Set(argAI.filter(x => x.pagine).map(x => x.a));
       for (const x of schede) {
         programma.add(x.sub.k);
         if (x.s.pagine?.trim() || x.s.slide?.trim() || x.s.file || x.s.altri?.length || x.s.sorgenteRef) materiali.add(x.sub.k);
@@ -108,8 +117,9 @@ const Preparazione = (() => {
       const stati = new Map<StatoConcetto, number>();
       for (const { concetto } of righe) stati.set(concetto.p.stato, (stati.get(concetto.p.stato) || 0) + 1);
       const barra = (nome: string, valore: number, massimo: number) => h('progress', { 'aria-label': nome, value: valore, max: massimo });
-      stato.textContent = !schede.length ? 'Nessuna scheda in questo ambito.' : 'Riepilogo dei dati disponibili, senza previsione del voto.';
-      dati.append(h('p', { 'data-prep': 'programma' }, 'Programma: ' + schede.filter(x => Studio.fatta(x.s.id)).length + ' di ' + schede.length + ' schede segnate fatte.'),
+      stato.textContent = !schede.length && !argAI.length ? 'Nessuna scheda in questo ambito.' : 'Riepilogo dei dati disponibili, senza previsione del voto.';
+      dati.append(h('p', { 'data-prep': 'programma' }, [schede.length || !argAI.length ? 'Programma: ' + schede.filter(x => Studio.fatta(x.s.id)).length + ' di ' + schede.length + ' schede segnate fatte.' : '',
+        argAI.length ? 'Piani intelligenti: ' + fattiAI.size + ' di ' + argAI.length + ' argomenti già studiati.' : ''].filter(Boolean).join(' ')),
         h('p', { 'data-prep': 'padronanza' }, 'Padronanza verificata: ' + consolidati + ' di ' + tot + ' concetti individuati consolidati; ' + mai + ' mai verificati.'),
         h('p', { 'data-prep': 'copertura' }, 'Copertura della banca: ' + coperti + ' di ' + tot + ' concetti con almeno ' + Concetti.MIN_AFFIDABILE + ' domande presenti.'),
         h('p.tenue.piccolo', null, 'Le domande presenti non attestano da sole la correttezza scientifica. Lettura, spunte e appunti non aumentano la padronanza.'),
@@ -204,15 +214,16 @@ const Preparazione = (() => {
 
       const scadenza = esami.find(e => !sel.value || !e.materie?.length || e.materie.some(mia));
       const vociResidue = new Set([...programma].filter(k => {
+        if (fattiAI.has(k)) return false;
         const perVoce = schede.filter(x => x.sub.k === k);
         return !perVoce.length || perVoce.some(x => !Studio.fatta(x.s.id));
       }));
       const lacune = new Set(righe.filter(r => r.concetto.p.stato !== 'consolidato').map(r => r.scheda.sub.k));
       if (scadenza && programma.size) {
         const capienza = new Map<string, number>();
-        for (const { v, data } of voci) {
-          if (!vociResidue.has(v.k) && !lacune.has(v.k)) continue;
-          if (data >= g && data < scadenza.data && v.min && v.min > 0) capienza.set(v.k, (capienza.get(v.k) || 0) + v.min);
+        for (const { v, a, p, data } of voci) {
+          if (!vociResidue.has(a) && !lacune.has(a) || PianiAI.eAI(p) && Studio.stepFatto(v.k, p)) continue;
+          if (data >= g && data < scadenza.data && v.min && v.min > 0) capienza.set(a, (capienza.get(a) || 0) + v.min);
         }
         const daCoprire = new Set([...vociResidue, ...lacune]);
         const scoperti = [...daCoprire].filter(k => !capienza.has(k)).length;

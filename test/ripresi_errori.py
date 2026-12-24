@@ -6,7 +6,7 @@ che c'entra, anche di altre materie. Biologia in italiano, fisica in italiano, e
   giudica solo quello; con più di 12 errori in comune, una chiamata sola anche se la schermata si ridisegna. - F mentre la voce legge non parte niente. - G app installata, senza chiave né rete: stesso foglio dal verdetto arrivato con la
   sync, nessuna chiamata; senza verdetto niente foglio. - H niente esce né si taglia da 360 a 430 px, testo 1 e 1,25. - I risposta illeggibile o AI ferma: la lezione si chiude come sempre.
 Servizi simulati: window.claude (sample). Chromium su dist-artefatto (G su dist), rete chiusa. Il codice puro: test/ripresi.mjs."""
-import json, os, subprocess
+import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA, chiudi_rete, FERMO
 
@@ -52,10 +52,11 @@ FUORI = """() => [...document.querySelectorAll('.ripresi *')].filter(e => { cons
 SPIA = r"""() => { window.__ai = []; for (const k of ['chiedi', 'testo']) { const f = IA[k]; IA[k] = (...a) => { window.__ai.push(k + ' ' + JSON.stringify(a).slice(0, 160) + ' @ ' + Error().stack.split('\n').slice(2, 7).join(' < ')); return f(...a); }; } }"""
 STATO = "() => ({ voci: document.querySelectorAll('.ripresi .dom-voce').length, ai: window.__ai, finestre: [...document.querySelectorAll('dialog')].map(d => [d.className, d.open, d.textContent.slice(0, 60)]) })"
 
-def pagina(b, url, sample=True, largo=360, scala=1, tema='light'):
+def pagina(b, url, sample=True, largo=360, scala=1, tema='light', voce=''):
     ctx = b.new_context(viewport={'width': largo, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', color_scheme=tema)
     chiudi_rete(ctx, forza=True)
     if sample: ctx.add_init_script(SAMPLE)
+    if voce: ctx.add_init_script(voce)
     ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e)))
     pg.goto(url + 'index.html'); pg.wait_for_selector('.tabbar')
     if scala != 1: pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", str(scala))
@@ -69,7 +70,8 @@ def ultima(pg, verdetto=True):
 def fine(pg):
     pg.locator('.lz-nav .btn', has_text='Fine').click(); pg.locator('.lz').wait_for(state='detached')
 CH = "() => window.__ch.map(c => [c.tier, c.d.map(x => x.domanda)])"
-SCH = "id => JSON.stringify(Stato.rec.get(id).schermate)"
+# 23/12: tolto solo `vista` (quando una parte è stata letta): aprire la lezione lo segna, per «Ricalcola»; tutto il resto deve restare identico
+SCH = "id => JSON.stringify(Stato.rec.get(id).schermate, (k, v) => k === 'vista' ? undefined : v)"
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(); pg = pagina(b, base); A, T = pg.ids; prima = pg.evaluate(SCH, A)
@@ -130,6 +132,13 @@ with sync_playwright() as pw:
     pg.locator('.lz-nav .btn', has_text='Fine').wait_for(); pg.wait_for_function("t => performance.now() > t + 1500", arg=pg.evaluate('performance.now()')); c = pg.evaluate(CH)
     ok(len(c) == 1 and len(c[0][1]) == 12, 'E 34 errori aperti: una chiamata sola con 12 domande, anche tornando sulla schermata (%s)' % [len(x[1]) for x in c]); pg.context.close()
 
+    # F con la voce della lezione (3.3 B8; la voce simulata è quella di lezione_lettore.py): legge, niente; in pausa o finita, parte
+    VOCE = re.search(r'^TTS = """(.*?)"""', open(os.path.join(RAD, 'test', 'lezione_lettore.py'), encoding='utf-8').read(), re.S | re.M).group(1) + ";(() => { const u = window.claude.use; window.claude.use = c => c === 'tts' ? Promise.resolve(window.__tts) : u(c); localStorage.setItem('imc-ascolta', '1'); })()"
+    for caso in ('finita', 'pausa'):
+        pg = pagina(b, base, voce=VOCE); apri(pg); pg.wait_for_function("() => __s.sb > 0"); pg.evaluate("() => __accendi()"); ultima(pg, False); pg.wait_for_function("() => __tts.active() && LezioneVoce.parla && __s.letture.at(-1).r[0].text.startsWith('Concetto 2')")
+        pg.wait_for_function("t => performance.now() > t + 2500", arg=pg.evaluate('performance.now()')); ok(pg.evaluate(CH) == [], 'F voce vera del test, legge l’ultima parte: nessuna chiamata (%s)' % caso)
+        pg.locator('.lz-voce [data-az=pausa]').click() if caso == 'pausa' else pg.evaluate("() => { while (__passo()); }"); pg.wait_for_function("() => window.__ch.length > 0", timeout=8000); n = pg.evaluate("() => __s.letture.length"); pg.wait_for_function("id => Stato.prendi('rip-' + id)", arg=pg.ids[0])
+        ok(len(pg.evaluate(CH)) == 1 and pg.evaluate("() => __s.letture.length") == n and not pg.perr, 'F %s: parte la chiamata, una, e la voce non riparte da sola %s' % (caso, pg.perr[:2])); pg.context.close()
     # F: la voce legge
     pg = pagina(b, base); apri(pg); pg.evaluate("() => { window.__parla = true; Object.defineProperty(LezioneVoce, 'parla', { get: () => window.__parla, configurable: true }); }")
     ultima(pg, False); pg.wait_for_function("t => performance.now() > t + 2500", arg=pg.evaluate('performance.now()')); ok(pg.evaluate(CH) == [], 'F mentre la voce legge nessuna chiamata')

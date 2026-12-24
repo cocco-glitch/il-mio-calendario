@@ -7,7 +7,7 @@
 //   sincronizzazione che ridisegna la pagina a metà non interrompe niente.
 // Test: test/cartelle_trascina.py (tocchi veri, via CDP)
 const Trascina = (() => {
-  type Presa = { id: string; el: HTMLElement; p: number; x: number; y: number; stato: 'giu' | 'pronto' | 'mosso'; t: number; copia?: HTMLElement; fant?: HTMLElement; su?: HTMLElement | null; apre: number; appena?: { x: number; y: number }; raf: number };
+  type Presa = { id: string; el: HTMLElement; p: number; x: number; y: number; stato: 'giu' | 'pronto' | 'mosso'; via: () => void; copia?: HTMLElement; fant?: HTMLElement; su?: HTMLElement | null; apre: number; appena?: { x: number; y: number }; raf: number };
   let g: Presa | null = null, radice: HTMLElement | null = null, ctx: (() => CtxCartelle) | null = null, X = 0, Y = 0;
   let angolo: HTMLElement;
   /** Il riquadro o il passo del percorso sotto il dito; null = nessuno. Allora vale la cartella aperta (`data-qui`), che c'è solo dove si vedono le cartelle: in Recenti,
@@ -24,7 +24,7 @@ const Trascina = (() => {
   const pulisci = () => document.querySelectorAll('.bc-sopra, .bc-no').forEach(x => { x.classList.remove('bc-sopra', 'bc-no'); x.getAnimations?.({ subtree: true }).forEach(a => a.cancel()); });
   /** Via tutto; l'elemento torna al suo posto se la pagina non è cambiata. */
   function lascia(): void {
-    if (!g) return; const { el, copia, fant, t, apre, raf } = g; g = null; clearTimeout(t); clearTimeout(apre); cancelAnimationFrame(raf); pulisci();
+    if (!g) return; const { el, copia, fant, via, apre, raf } = g; g = null; via(); clearTimeout(apre); cancelAnimationFrame(raf); pulisci();
     el.classList.remove('premendo', 'bc-su'); fant?.remove(); if (copia?.isConnected) copia.replaceWith(el); else if (copia) el.remove(); if (copia) angolo.remove();
     document.querySelectorAll('.bc-via').forEach(x => x.classList.remove('bc-via'));
   }
@@ -45,7 +45,7 @@ const Trascina = (() => {
   function giu(e: PointerEvent): void {
     const t = e.target as HTMLElement, el = t.closest<HTMLElement>('[data-ogg]'); if (g || !el || e.button > 0 || t.closest('input')) return;
     e.stopPropagation(); X = e.clientX; Y = e.clientY; el.classList.add('premendo');   // lungo() non parte: il conto dei 450 ms si fa qui
-    g = { id: el.dataset.ogg!, el, p: e.pointerId, x: X, y: Y, stato: 'giu', apre: 0, raf: 0, t: window.setTimeout(() => { if (!g) return; g.stato = 'pronto'; el.classList.remove('premendo'); el.classList.add('bc-su'); Tocco.clic(1.2); }, 450) };
+    g = { id: el.dataset.ogg!, el, p: e.pointerId, x: X, y: Y, stato: 'giu', apre: 0, raf: 0, via: premuto(() => { if (!g) return; g.stato = 'pronto'; el.classList.remove('premendo'); el.classList.add('bc-su'); Tocco.clic(1.2); }) };
   }
   const muove = (e: PointerEvent) => { if (!g || e.pointerId !== g.p) return; X = e.clientX; Y = e.clientY; const d = Math.hypot(X - g.x, Y - g.y);
     if (g.stato === 'giu') { if (d > 10) lascia(); return; } if (g.stato === 'pronto' && d > 8) solleva(); else if (g.stato === 'mosso') segui(); };

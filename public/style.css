@@ -182,7 +182,7 @@ input[type=text], input[type=password], input[type=search], input[type=number], 
 }   /* U-111: bordo ≥ 3:1 su campo, scheda e sfondo nei 4 temi (prima trasparente: 1,14:1) */
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--accento-testo); outline-offset: 0; border-color: var(--accento-testo); }   /* U-109: bordo + outline = 2 px a ≥ 4,5:1 */
 textarea { width: 100%; resize: vertical; }
-input[type=number] { width: 72px; }
+input[type=number], input.campo-num { width: 72px; }
 input[type=date], input[type=time] { padding: 8px 8px; font-size: 15px; min-width: 0; }
 input[type=color] { width: 40px; height: 40px; padding: 2px; border: 0; background: none; border-radius: var(--r-m); }
 input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--accento); }   /* P1-12 (19/12): 24 px (WCAG 2.5.8) e mai schiacciata dal flex (era 13×22 in Altro › Studio e AI) */
@@ -317,6 +317,18 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 .consigliato .pai-g-barra i { background: var(--accento); }
 .pai-g-ore, .pai-g-tolto { color: var(--tenue); } .pai-g-tolto { font-size: var(--t-1); }
 .pai-rimedi .btn { width: 100%; margin-top: 8px; text-align: left; }
+/* 23/12 «Ricalcola», anteprima (design/ricalcola/): i tre numeri, la giornata divisa per materia, il perché di ogni argomento fatto. */
+.ric, .ric-esito, .ric-campi { display: flex; flex-direction: column; gap: 16px; } .ric .card { margin: 0; } .ric-campi > .tenue:empty { display: none; }
+.ric-attesa { opacity: .55; transition: opacity var(--mv-breve) var(--curva); }
+.ric-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ric-num strong { display: block; font-family: var(--font-tit); font-size: 24px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ric-num span, .ric-piano small, .ric-arg small { color: var(--tenue); font-size: var(--t-1); }
+.ric-frase { margin: 12px 0 0; } .ric-serve .ric-frase { margin: 0 0 12px; } .ric-frase b, .ric-piano b, .ric-arg b { font-weight: 500; } .ric .card > .tenue { margin: 8px 0 0; }
+.ric-quote { display: flex; gap: 2px; height: 12px; margin: 12px 0 8px; } .ric-quote i { border-radius: var(--r-xs); background: var(--c); }
+.ric-piano { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--linea); } .ric-piano > i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.ric-piano b, .ric-arg b { display: block; overflow-wrap: anywhere; } .ric-piano input { min-height: 32px; width: auto; padding: 0; border: 0; background: none; color: var(--accento-testo); font-size: var(--t-1); } .ric-ore { font-variant-numeric: tabular-nums; }
+.ric-arg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 60px; padding: 8px 14px; border-top: 1px solid var(--linea); } .ric .btn-testo { min-height: 44px; }
+.ric .pai-gradino[aria-pressed="true"] { background: var(--sup2); }
+@media (min-width: 700px) { .foglio:has(.ric) { height: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 14px); } }
 @media (prefers-reduced-motion: reduce) { .pai-g-barra i, .pai-giorni label { transition: none; } .pai-gradino:active { transform: none; } }
 
 .agenda { display: flex; flex-direction: column; gap: 10px; padding-bottom: 96px; }
@@ -404,6 +416,7 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
+body:has(.audio-pillola:not(.coda-sottofondo)) #avvisi#avvisi { bottom: calc(env(safe-area-inset-bottom) + 84px + 52px * var(--scala, 1)); }   /* 24/12: sopra la pillola della registrazione, che ne copriva il testo */
 @media (min-width: 900px) {
   :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
   :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
@@ -497,7 +510,7 @@ body { font-family: var(--font, var(--font-base)); }
 .foglio > *, .dialogo > *, .visore-dentro > *, .tendina-menu > *, .lungo-menu > *, dialog > .aiuto > *, .avviso, .qz-pannello:not(:has(.calc)) > :not(#avvisi, .lungo-sfondo, .tendina-menu, .audio-pillola), #timer-barra > *, .audio-pillola > *, .fig-zoom-dida { zoom: var(--scala, 1); }
 .visore-dentro .mano-zona, .foglio .mp-tela { zoom: calc(1 / var(--scala, 1)); }   /* dove il dito scrive o trascina la misura resta quella dello schermo: hanno il loro zoom. Tour e calcolatrice, impaginati su una schermata sola, restano come sono */
 @media (max-height: 500px) and (orientation: landscape) { .visore-dentro > * { zoom: min(1, var(--scala, 1)); } .visore-dentro .mano-zona { zoom: calc(1 / min(1, var(--scala, 1))); } }   /* telefono di traverso: più grande, «Avanti» e il verdetto uscirebbero dallo schermo */
-@media (max-width: 420px) { .lz-voce { zoom: calc(1 / max(1, var(--scala, 1))); } }   /* telefono stretto: i comandi della voce riempiono già la riga, ingranditi «Pausa» e «Riprendi» si tagliavano */
+@media (max-width: 420px) { .lz-bar { zoom: calc(1 / max(1, var(--scala, 1))); } }   /* telefono stretto: la barra della lezione riempie già la riga: ingranditi, si tagliavano «Pausa», «Riprendi» e, a voce spenta, «Chiedi a Wind…» */
 /* [A-4] la barra delle schede sta in #app e cresce con il testo: chi si appoggia sopra di lei da fuori conta l'altezza vera */
 body > :not(#app) { --tab-h: calc(58px * var(--scala, 1)); }
 @media (min-width: 900px) { :root[data-nav="basso"] #app { grid-template: "testa" auto "main" 1fr "nav" auto / 100%; }
@@ -1089,6 +1102,7 @@ body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pr
 body:has(.audio-pillola:not(.coda-sottofondo)) .coda-sottofondo { bottom: calc(env(safe-area-inset-bottom) + 148px); }   /* sopra la pillola di Crea quiz, se ci sono entrambe */
 @keyframes audioGiro { to { transform: rotate(360deg); } }
 .audio-pillola.pronta { padding: 6px; border-radius: var(--r-l); }
+.lez-parte ~ .lez-parte { display: none; }   /* 24/12: registrazione in più parti: una pillola alla volta, nell'ordine (solo quelle: le altre pillole restano) */
 /* v0.41.2 ottimizzazione iOS/Android */
 button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /* niente ritardo da doppio tocco */
 .mano-foglio { overscroll-behavior: contain; scroll-behavior: auto; -webkit-overflow-scrolling: touch; }
@@ -1240,6 +1254,8 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .aiuti-btn { font-weight: 600; font-size: var(--t-3); color: var(--accento-testo); }
 .aiuto { position: fixed; z-index: var(--z-avvisi); width: min(300px, calc(100vw - 16px)); padding: 12px 14px; border-radius: var(--r-m);
   background: var(--testo); color: var(--bg); box-shadow: var(--elev-3); animation: aiuto-entra var(--dur-2) var(--curva); }
+@media (min-width: 560px) and (max-height: 480px) { .aiuto { width: min(640px, calc(100vw - 16px)); } }   /* 23/12: a 300 px il testo lungo copriva ciò che spiega */
+#app > .aiuto { max-width: calc((100vw - 16px) / var(--scala, 1)); }   /* 24/12: lì cresce anche il riquadro: 300 px a 1,25 sono 375, più di un telefono da 360 */
 .aiuto p { margin: 0 0 8px; font-size: var(--t-2); line-height: 1.4; }
 .aiuto::before { content: ""; position: absolute; left: calc(var(--freccia, 50%) - 7px); width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: var(--r-xs); }
 .aiuto.sotto::before { top: -6px; } .aiuto.sopra::before { bottom: -6px; }
@@ -1343,7 +1359,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 }
 /* D2 (03/12/2026): stati condivisi dei componenti. Disattivo, in caricamento (aria-busy), fatto, errore; scheletro di caricamento;
    stato vuoto / errore con il posto per la mascotte (arriva in D6). Vetrina di tutti gli stati: design/catalogo.html. */
-.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
+.btn:disabled, .btn[aria-disabled="true"], .lz-voce > .chip[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
 .btn[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
 .btn[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--su-accento); border-right-color: transparent; animation: gira 1s linear infinite; }
 .btn.neutro[aria-busy="true"]::after { border-color: var(--testo); border-right-color: transparent; }
@@ -1938,13 +1954,31 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-voce > .masc-tasto .masc { transform: none; }
 .masc-tasto.sul-testo:not(.lz-bar > *) .m-a { fill: var(--bg); }
 .m-t > .m-a { stroke: none; }   /* l'anello è nel PNG: qui sotto spuntava un filo */
-.masc:has(> .lg) > :not(.lg) { display: none; }
+.masc:has(> .lg) { contain: layout; }   /* il movimento degli occhi non conta come ingombro del tasto */
+.masc:has(> .lg) > :not(.lg, .lgo) { display: none; }
+.masc > .lg { position: relative; } .masc > .lgo { position: absolute; inset: 0; transform-origin: 50% 82.4%; }   /* gli occhi: un livello loro, sotto gli accessori */
+.lg-legno { fill: #8a5a35; stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; } .lg-carta { fill: #fffaf0; stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; } .lg-righe { fill: none; stroke: #a89f91; stroke-width: 1.5; }
+.masc .lg-cigli { stroke-width: 2.6; } .lg:not([data-f=parla]) .lg-cigli { opacity: 0; }
 .lg .m-b { stroke: var(--wind-bordo); } .lg-r { fill: var(--accento); stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; }
-.masc .lg-corpo { transform-origin: 50% 81%; } .masc .lg-nastro { transform-origin: 50% 0; } .masc .lg-giro { transform-origin: 50% 87.9%; } .masc .lg-stella { transform-origin: 50% 75%; }
+.masc .lg-corpo { transform-origin: 50% 94%; } .masc .lg-giro { transform-origin: 50% 87.9%; } .masc .lg-stella { transform-origin: 50% 75%; }
+/* 23/12: aspetto scelto dallo studente (wind-aspetto.js). I suoi pezzi usano le coordinate del disegno, non il centro di ciascuno (regola di .masc *) */
+.masc .wa, .masc .wa * { transform-box: view-box; transform-origin: 0 0; }
+.wind-vista { flex: none; width: 52px; height: 54px; } .wind-vista svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wind-palco { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--sup2); border-radius: var(--r-m); }
+.wind-palco > .wind-vista:first-child { width: 112px; height: 116px; }
+/* testo al massimo su un telefono: se non c'è posto per tutti e tre sparisce il Wind piccolo, «Torna allo standard» resta intero; gli accessori vanno su 3 colonne */
+.wind-palco > .wind-vista:nth-child(2) { width: clamp(0px, (100% - 272px) * 99, 52px); } .wind-palco > .btn { min-width: min-content; }
+.wind-palco ~ .personalizza .acc-scelte { grid-template-columns: repeat(auto-fill, minmax(max(64px, (100% - 24px) / 4), 1fr)); }
+.wind-palco ~ .personalizza > summary > :nth-child(2) { flex: 1; min-width: 0; text-align: end; font-weight: 400; }
+.wind-palco ~ .personalizza .acc-scelta { justify-content: flex-start; padding-inline: 2px; font-size: var(--t-1); text-align: center; line-height: 1.2; } .wind-palco ~ .personalizza .acc-scelta[aria-checked="true"] { background: var(--sup2); outline: 2px solid var(--accento); outline-offset: -2px; }
+.wind-palco ~ .personalizza .acc-scelta:focus-visible { outline: 3px solid var(--accento-testo); outline-offset: 1px; }
+.wind-palco ~ .personalizza .interruttore input { inset: -8px 0; height: 44px; }
+.wind-tinta { display: flex; justify-content: space-between; gap: 12px; padding: 8px 4px 0; } .wind-tinte { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; }
+.wind-tinte > button { display: grid; place-items: center; height: 44px; border-radius: 50%; } .wind-tinte > input { width: 100%; min-width: 0; height: 44px; padding: 6px; border: 0; background: none; cursor: pointer; }
 .masc .lg-occhi { stroke-width: 9; } .lg-viso { transform: translate(var(--gx, 0), var(--gy, 0)); transition: transform var(--mv-breve) var(--curva); }
-.lg-occhi, .lg [class*=lg-b], .lg[data-f=felice] .lg-occhi, .lg:not([data-f=felice]) .lg-archi { opacity: 0; } .lg:not([data-f=felice]) .lg-occhi { opacity: 1; }
+.lg [class*=lg-b], .masc:has(> .lg[data-f=felice]) .lg-occhi, .lg:not([data-f=felice]) .lg-archi { opacity: 0; }
 .lg:not([data-b], [data-f=triste]) .lg-b0, .lg[data-b="0"] .lg-b0, .lg[data-b="1"] .lg-b1, .lg[data-b="2"] .lg-b2, .lg[data-f=triste]:not([data-b]) .lg-b3 { opacity: 1; }
-.lg[data-f=chiede] .lg-viso { transform: translate(1.5px, -2px); }
+.masc:has(> .lg[data-f=chiede]) .lg-viso { transform: translate(1.5px, -2px); }
 @media (prefers-reduced-motion: reduce) { .lg-viso { transition: none; } }
 /* 21/12 (R, punti 2 e 6 di B): in ascolto restano i paragrafi già letti, attenuati (colore secondario); i prossimi compaiono quando Wind li legge.
    Mentre legge la rispiegazione (nessun p.ora nel testo) la spiegazione resta intera e attenuata: la colonna non resta vuota */

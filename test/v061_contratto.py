@@ -4,7 +4,7 @@
 # Risposta interrotta a metà → «📋 Copia «continua da qui»». «📁 Scegli file» legge un .json scelto dal disco.
 import os, json, http.server, threading, functools, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     pg.get_by_label('Giorno nel piano per Biologia 3.3').fill(OGGI)
     pg.get_by_role('button', name='Inserisci Biologia 3.3').click()
     pg.wait_for_function("() => (!!Stato.prendi('inn-B3.3'))", timeout=5000)
-    ok('36 domande in Banca' in pg.inner_text('.foglio'), 'esito: 36 domande in Banca')
+    ok(attesa(pg.locator('.foglio', has_text='36 domande in Banca').wait_for, timeout=8000), 'esito: 36 domande in Banca')
     banca = pg.evaluate("Stato.tutti('bancaimc').filter(r => /^B-3[.]3/.test(r.sk)).flatMap(r => r.domande.map(d => ({ sk: r.sk, id: d.id, giusta: d.o[0], e: String(d.e) })))")
     ok(len(banca) == 36 and all(b['giusta'].startswith('Giusta') for b in banca), 'in Banca la giusta è quella di opzioni[0] di Gemini (36/36)')
     lettere = sorted(set(b['e'][17] for b in banca if b['e'].startswith('RISPOSTA ESATTA: ')))
