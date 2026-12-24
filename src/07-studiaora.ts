@@ -21,6 +21,7 @@ function statoOggi(el: HTMLElement): HTMLElement {
   void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.riempiOggi(el)).catch(e => console.warn('Preparazione', e)); return el;
 }
 
+let iniziata = -1e9;   // quando si è toccato «Inizia» (performance.now)
 /** Riquadro in cima a Oggi. */
 function widgetStudiaOra(): HTMLElement {
   const s = sessioneAperta();
@@ -29,13 +30,13 @@ function widgetStudiaOra(): HTMLElement {
     const c = h('section.card.adesso', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in '+(s.pausaDal!==undefined?'pausa':'corso')+' · ' + fatte + '/' + s.voci.filter(v=>!v.esclusa).length),
       prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null,
       quizDaRiprendere(), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione'));
-    if (performance.now() - toccato.t < 1000) riposa(c);   // 24/12: nata sotto il dito da «Inizia»: il secondo tocco apriva «Preparazione»
+    if (performance.now() - iniziata < 1000) riposa(c);   // 24/12: nata sotto il dito da «Inizia»: il secondo tocco apriva «Preparazione»
     return statoOggi(c);
   }
   // v0.58: card «Adesso» — cosa fare ora in una riga, durata stimata e [Inizia] che avvia subito la sessione (2 tocchi da app chiusa)
   // Il riassunto (2 composizioni della sessione) si calcola dopo il disegno: Oggi resta nel budget dei tempi (prestazioni.py).
   const durata = h('span'), riassunto = h('div.tenue.piccolo.adesso-riassunto', null, '…');   // 19/12 sera: una riga (Oggi ≤ 719 px), il testo intero in title
-  const inizia = () => conMotoreStudio(() => StudiaOraUI.studia());
+  const inizia = () => { iniziata = performance.now(); return conMotoreStudio(() => StudiaOraUI.studia()); };
   const btn = h('button.btn.studia-ora', { onclick: inizia }, '▶ Inizia');
   caricaMotoreStudio().then(() => setTimeout(() => {   // dopo il disegno: Oggi resta nel budget dei tempi
     if (!riassunto.isConnected) return;
