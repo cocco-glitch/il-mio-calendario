@@ -6,12 +6,12 @@ const Brani = (() => {
   /** Le pagine legate all'argomento della schermata (`ns` = pagine del libro della lezione), con quelle accanto. */
   async function vicine(q: string, ns: number[]): Promise<PagFonte[]> {
     const l = Stato.prendi<LibroRec>(q), out: PagFonte[] = []; if (!l) return out;
-    await Promise.all([caricaChunk('legami.js', () => typeof Legami !== 'undefined'), caricaFontiStudio()]);
+    await Promise.all([caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'), caricaChunk('legami.js', () => typeof Legami !== 'undefined'), caricaFontiStudio()]);
     for (const p of Legami.piani(l)) {
-      const uu = p.unita.filter(u => { const x = fonteUnita(p, u); return x?.l.id === q && ns.some(n => n >= x.base + x.da && n <= x.base + x.a) });
+      const uu = CitaFonte.unita(p, q, ns);
       if (uu.length) for (const o of Stato.tutti<LibroRec>('libro')) {
         const pp = CitaFonte.intorno(o.id !== q && Legami.legame(p, o), uu); if (!pp.size) continue;
-        const t = await Legami.testo(o, true, false); if (typeof t === 'string') continue;
+        const t = await LetturaPdf.testo(o, true, false); if (typeof t === 'string') continue;
         for (const x of t) if (pp.has(x.n) && x.testo.trim().length > 50) out.push(CitaFonte.pagina(o, x.testo, String((o.mappa?.tratti.length ? MappaPagine.aStampata(o.mappa, x.n) : null) ?? x.n), 10001 + out.length));
       }
     }

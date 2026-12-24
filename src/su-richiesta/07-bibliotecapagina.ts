@@ -66,7 +66,7 @@ const BibliotecaPagina = (() => {
 
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (a, t) => { m.stato.textContent = t; if (a.ids.length) void legami().then(() => Legami.dopo(a.ids)).catch(e => console.warn('[Legami]', e));
+    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.materia(d), d, (a, t) => { m.stato.textContent = t; if (a.ids.length) void legami().then(() => Legami.dopo(a.ids)).catch(e => console.warn('[Legami]', e));
       const ids = attivi().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).map(l => l.id);   // 24/12 (N36): appena aggiunti, si preparano da qui
       m.el.querySelector('[data-aggiunti]')?.remove(); if (ids.length && !IN_ARTEFATTO) m.stato.after(h('div.bottoni', { 'data-aggiunti': '' }, btn('Preparali per Claude', () => { f.chiudi(); return prepara(ids); }))); });
     const f = foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });

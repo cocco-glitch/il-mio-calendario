@@ -1,7 +1,11 @@
 // 07-citafonte.ts — 24/12/2026 (N53, pezzo 2; chunk motore-studio.js): come si legge nella risposta di Wind una pagina presa da un'altra fonte (07-brani.ts la cerca).
 // Sta qui perché non usa altri pezzi: la ricerca, che usa Legami e MappaPagine, è in testo-wind.js.
 const CitaFonte = (() => {
+  /** La riga in più nella richiesta a Claude, solo quando ci sono brani di altre fonti. */
+  const REGOLA = 'Valgono anche «altre_fonti», brani di altre sue dispense: usale solo per ciò che le pagine del libro non dicono, con la loro «p». Se due fonti non concordano, dillo e cita entrambe.\n';
   const pagina = (l: LibroRec, testo: string, pag: string, n: number): PagFonte => ({ n, s: String(n), testo, l, pag, et: '[' + l.nome.replace(/[[\]]/g, '') + ', p. ' + pag + ']' });
+  /** Le unità del piano che spiegano queste pagine del libro della lezione. */
+  const unita = (p: PkPianoAI, q: string, ns: number[]) => p.unita.filter(u => { const x = fonteUnita(p, u); return x?.l.id === q && ns.some(n => n >= x.base + x.da && n <= x.base + x.a); });
   /** Le pagine di un legame per queste unità, con quelle accanto. */
   const intorno = (r: LegameRec | string | false | undefined, uu: UnitaAI[]) => new Set(r && typeof r === 'object' ? uu.flatMap(u => (r.u[u.uid] || []).flatMap(n => [n - 1, n, n + 1])) : []);
   /** Mai far aspettare la domanda più di 6 secondi: senza fonti la risposta viene dal libro, come prima. */
@@ -21,5 +25,5 @@ const CitaFonte = (() => {
     }
     return righe;
   }
-  return { pagina, intorno, entro, usate, scrivi, nudo, linguette };
+  return { REGOLA, pagina, unita, intorno, entro, usate, scrivi, nudo, linguette };
 })();

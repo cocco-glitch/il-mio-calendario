@@ -4,9 +4,11 @@
 - L3 45 PDF insieme mentre un lavoro pesante tiene il turno: si aspetta, poi un avviso solo e un riepilogo solo, con i conti giusti;
 - L4 due dispositivi: stesso legame, stesso id; L5 fonte sostituita, tolta, piano eliminato; L6 mentre Wind legge non si lavora;
 - L8 app chiusa mentre legge i PDF appena aggiunti: alla riapertura della Biblioteca si riprende, senza doppioni;
+- L9 browser ucciso (SIGKILL) mentre legge un PDF appena aggiunto: alla riapertura quel PDF si salta e lo si dice, gli altri si leggono tutti, la terza volta non riparte niente; «Riprova» lo rilegge. Un'app chiusa o ricaricata non dà la colpa al PDF;
+- L10 fonte che cambia materia, o nella cartella di un'altra: esce dal piano e la scheda dice perché; pagine stampate se la fonte ne ha;
 - L7 telefono 6 volte più lento e libro di 600 pagine: lo schermo non resta fermo oltre 100 ms.
-Simulati: il testo di L7 (messo in cache), la voce di L6, il turno di L3 e L8. Uso: python3 test/legami.py"""
-import os, tempfile
+Simulati: il PDF che fa cadere l'app (L9: la caduta è vera), il testo di L7 (messo in cache), la voce di L6, il turno di L3 e L8. Uso: python3 test/legami.py"""
+import os, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, pdf_testo, ai_libri, attesa, attendi_async
 from comune_legami import IT, EN, libro, fonte, altro
@@ -116,7 +118,35 @@ with sync_playwright() as pw:
     aggiungi(pg, file, 'Biologia'); pg.wait_for_function('() => window.__n > 5', timeout=60000); p0 = pg.evaluate("() => Object.fromEntries(Stato.tutti('legame').map(r => [r.id, r.updatedAt]))"); pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => Stato.tutti('legame').length === 5 && Stato.tutti('libro').length === 21")
     pg.evaluate("() => { window.__avvisi = []; new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => window.__avvisi.push(n.textContent)))).observe(document.querySelector('#avvisi'), { childList: true }); }"); pg.locator('.tabbar button', has_text='Biblioteca').click()
     fin = attesa(lambda: pg.wait_for_function("() => window.__avvisi.some(x => /fonti collegate/.test(x))", timeout=60000)); pg.evaluate("() => Legami.collega([Stato.tutti('libro')[0].id], true)"); a = pg.evaluate('() => window.__avvisi.filter(x => /collegat|argoment/.test(x))'); ok(fin and len(a) == 1 and '20 fonti collegate a 3 argomenti.' in a[0], 'L8 app chiusa a metà: riaperta la Biblioteca si riprende, un avviso solo (%s)' % a)
-    p1 = pg.evaluate("() => Object.fromEntries(Stato.tutti('legame').map(r => [r.id, r.updatedAt]))"); ok(len(p1) == 20 and all(p1[k] == v for k, v in p0.items()) and pg.evaluate("() => JSON.parse(localStorage.getItem('imc-legami')).length") == 0, 'L8 i 5 già fatti non si rifanno, nessun doppione (%d legami)' % len(p1)); ctx.close()
+    p1 = pg.evaluate("() => Object.fromEntries(Stato.tutti('legame').map(r => [r.id, r.updatedAt]))"); ok(len(p1) == 20 and all(p1[k] == v for k, v in p0.items()) and pg.evaluate("async () => (await LetturaPdf.cambia(() => 0)).attesi.length") == 0, 'L8 i 5 già fatti non si rifanno, nessun doppione (%d legami)' % len(p1)); ctx.close()
+
+    # L9: un PDF fa cadere l'app. Browser vero su disco, ucciso di colpo mentre lo legge
+    prof = tempfile.mkdtemp(prefix='imc-l9-'); BOMBA = "async () => { await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); const v = CopiaPdf.byte; window.__letti = []; CopiaPdf.byte = f => { window.__letti.push(f.nome); return window.__ferma?.includes(f.nome) ? new Promise(() => 0) : v(f); }; }"
+    def vivo(): c = pw.chromium.launch_persistent_context(prof, bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce', service_workers='block'); g = c.pages[0]; g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.goto(ruolo_url(BASE + 'index.html', 'owner')); g.wait_for_selector('.tabbar'); return c, g
+    def spia(g, ferma): g.evaluate(BOMBA); g.evaluate("f => { window.__ferma = f; window.__avvisi = []; new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => window.__avvisi.push(n.textContent)))).observe(document.querySelector('#avvisi'), { childList: true }); }", ferma)
+    AV = '() => window.__avvisi.filter(x => /collegat|argoment|saltat/.test(x))'
+    ctx, pg = vivo(); pg.wait_for_function("() => Studio.pkStep().length > 0"); pp, uu = libro(IT, 'it'); pg.evaluate(SEME, ['BIO', 'Biologia', 'Manuale', pdf_testo(pp), uu, {}]); spia(pg, ['Peso 02.pdf']); file = [pdf('Peso %02d' % i, fonte(IT, list(IT)[i % 3], 'it', i)) for i in range(12)]
+    aggiungi(pg, file, 'Biologia'); pg.wait_for_function("() => window.__letti.includes('Peso 02.pdf')", timeout=30000); subprocess.run(['pkill', '-9', '-f', prof]); attesa(lambda: ctx.close())
+    ctx, pg = vivo(); spia(pg, []); pg.locator('.tabbar button', has_text='Biblioteca').click(); fin = attesa(lambda: pg.wait_for_function("() => window.__avvisi.some(x => /fonti collegate/.test(x))", timeout=60000)); a = pg.evaluate(AV)
+    ok(fin and len(a) == 1 and '11 fonti collegate' in a[0], 'L9 riaperta: gli altri 11 letti tutti (%s)' % a); ok('Peso 02.pdf' not in pg.evaluate('() => window.__letti'), 'L9 il PDF della caduta non si riapre da solo')
+    if fin: pg.locator('#avvisi button', has_text='Vedi').click(); f = pg.locator('.foglio').last; ok('1 PDF ha fatto chiudere l’app: l’ho saltato.' in f.inner_text(), 'L9 il riepilogo lo dice (%s)' % f.inner_text().replace('\n', ' ')); FOTO and pg.screenshot(path=os.path.join(FOTO, 'n53-saltato-riepilogo.png')); pg.keyboard.press('Escape')
+    ctx.close(); ctx, pg = vivo(); spia(pg, []); apri(pg, 'Peso 02'); c = carta(pg, 'l’ho saltato'); ok('Mentre leggevo questo PDF l’app si è chiusa: l’ho saltato, così non si chiude ancora.' in c and pg.evaluate('() => window.__letti') == [] and not pg.evaluate(AV), 'L9 terza apertura: niente riparte da solo, la scheda dice perché (%s)' % c); ok(pg.evaluate(STRETTO), 'L9 la scheda sta nello schermo')
+    if FOTO: pg.locator(CARTA).scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(FOTO, 'n53-saltato.png'))
+    t = pg.locator(CARTA).get_by_role('button', name='Riprova'); t.count() and t.click(); c = carta(pg, 'Parla di'); ok('Parla di 1 argomento' in c and pg.evaluate('() => window.__letti') == ['Peso 02.pdf'], 'L9 «Riprova» lo rilegge (%s)' % c)
+    # ricaricare o chiudere non è cadere
+    pg.evaluate("() => { window.__ferma = ['Lento.pdf']; }"); pg.evaluate("() => { BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }"); aggiungi(pg, pdf('Lento', fonte(IT, 'La digestione', 'it', 40)), 'Biologia'); pg.wait_for_function("() => window.__letti.includes('Lento.pdf')", timeout=20000); pg.reload(); pg.wait_for_selector('.tabbar'); spia(pg, [])
+    pg.locator('.tabbar button', has_text='Biblioteca').click(); ok(attesa(lambda: pg.wait_for_function("() => window.__avvisi.some(x => /1 fonte collegata/.test(x))", timeout=20000)), 'L9 pagina ricaricata mentre leggeva: il PDF si rilegge, non si salta'); ctx.close()
+
+    # L10: la fonte cambia materia, o sta nella cartella di un'altra
+    ctx, pg = pagina(); pg.evaluate("async () => { for (const [codice, nome] of [['FIL', 'Filosofia'], ['BIO2', 'Biologia applicata']]) await Stato.salva({ id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome }); }"); aggiungi(pg, pdf('Dispensa', fonte(IT, 'La digestione', 'it')), 'Biologia'); apri(pg, 'Dispensa'); carta(pg, 'Parla di')
+    MIO = "Stato.tutti('libro').find(x => x.nome === 'Dispensa')"; pg.evaluate("async () => { await Stato.salva({ ...%s, mappa: { fonte: 'mano', tratti: [{ pdfDa: 1, pdfA: 9, stampDa: 101 }], affidabilita: 'esatta' } }); }" % MIO); pg.locator(CARTA + ' summary').click(); r = pg.locator(CARTA + ' .voce-lista'); ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('[data-legami] .voce-lista')?.textContent.includes('p. 102')", timeout=10000)), 'L10 la pagina è quella stampata, come nella risposta di Wind (%s)' % r.first.inner_text().replace('\n', ' · '))
+    leg = "() => { const l = %s, p = Legami.piani(Stato.tutti('libro').find(x => x.nome === 'Manuale'))[0]; return typeof Legami.legame(p, l); }" % MIO; ok(pg.evaluate(leg) == 'object', 'L10 collegata')
+    pg.evaluate("async () => { const id = await Cartelle.crea('Dispense'); await Cartelle.sposta([%s.id], id); }" % MIO); ok(pg.evaluate(leg) == 'object', 'L10 in una cartella qualunque resta collegata')
+    pg.evaluate("async () => { const x = Cartelle.tutte().find(c => c.mat === 'FIL'), id = x ? x.id : await Cartelle.crea('Filosofia'); if (!x) await Stato.salva({ ...Stato.prendi(id), mat: 'FIL' }); const s = await Cartelle.crea('Anno 1', id); await Cartelle.sposta([%s.id], s); }" % MIO); c = carta(pg, 'finché')
+    ok('La materia è Biologia, ma la fonte sta nella cartella di Filosofia: finché non coincidono, Wind non la collega.' in c and pg.evaluate(leg) == 'undefined', 'L10 nella cartella di un’altra materia, anche in una sottocartella: esce e lo dice (%s)' % c); ok(pg.evaluate("() => %s.materia" % MIO) == 'BIO', 'L10 la materia non cambia da sola'); ok(pg.evaluate(STRETTO), 'L10 nello schermo')
+    if FOTO: pg.locator(CARTA).scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(FOTO, 'n53-altra-cartella.png'))
+    pg.evaluate("async () => { await Stato.salva({ ...%s, materia: 'FIL' }); }" % MIO); c = carta(pg, 'Filosofia: quando'); ok(pg.evaluate(leg) == 'undefined' and 'Non c’è ancora un piano di Filosofia' in c, 'L10 cambiata materia: fuori dal piano di prima (%s)' % c)
+    pg.evaluate("async () => { await Stato.salva({ ...%s, materia: 'BIO' }); await Cartelle.sposta([%s.id], ''); }" % (MIO, MIO)); c = carta(pg, 'Parla di'); ok('Parla di 1 argomento' in c and pg.evaluate(leg) == 'object', 'L10 rimessa a posto: torna collegata'); ctx.close()
 
     # L7: 600 pagine già in cache, processore rallentato di 6 volte
     ctx, pg = pagina(); r = pg.evaluate("""async pagine => { await caricaMotoreStudio(); const l = Stato.tutti('libro').find(x => x.nome === 'Manuale'), k = 'bib:' + l.pdf[0].id, t = pagine.map(r => r.join('\\n'));
