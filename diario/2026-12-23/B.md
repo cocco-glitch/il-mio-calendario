@@ -2404,3 +2404,7 @@
 
 ## 18:20Z
 - 18:20Z C: 87951863 = 3ccd126d + 99d3232b, un solo conflitto (elenco dei test), nessun tetto alzato. 16 test Python verdi, quiz e voce li copre la CI. CI lanciata da B appena arriva; D sul solo hash dell’unione.
+
+## 18:22Z
+- UTENTE, 18:22Z: «avvisami quando la versione unica è pronta da mettere online». Non è un ok a metterla online.
+- 18:22Z F: 6h.11 chiusa (71c41a6c), testa 510f8a78 in locale. Errore di F: 9654f063, dato per verde, aveva richiamo_lezione rosso, mai lanciato; era il test. Regola: tutti.sh intero prima di dichiarare verde un’unione.
