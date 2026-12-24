@@ -153,6 +153,12 @@ const Carte = (() => {
   }
   /** Retro corretto o completato: riscritto di poco, oppure uno contiene l'altro. */
   const vicino = (a: string, b: string) => { const x = norm(a), y = norm(b); return riscritta(a, b) || Math.min(x.length, y.length) > 3 && (x.includes(y) || y.includes(x)); };
+  /** 24/12: con la domanda cambiata un po', è la stessa carta corretta solo se resta la risposta: uguale, completata, o con una lettera sbagliata. «Nervo III → oculomotore» e «nervo IV → trocleare» sono due carte.
+   *  Più stretto di `vicino`: «ipotensione» e «ipertensione» si somigliano. In un completamento la risposta è la parte nascosta. */
+  const stessaRisposta = (a: Riga, b: Riga) => {
+    const di = (c: Riga) => norm((c.f.match(/\{\{.+?\}\}/g) || []).join(' ') + ' ' + c.r).trim(), x = di(a), y = di(b), n = Math.min(x.length, y.length), cifre = (s: string) => s.replace(/\D/g, '');
+    return x === y || n > 3 && (x.startsWith(y) || y.startsWith(x)) || n > 5 && cifre(x) === cifre(y) && Locale.damerau(x, y) <= 1;
+  };
   /** Gli id delle carte di un elenco. Un fronte ha l'id di sempre (mazzo + fronte: rimportato, tiene i ripassi); se più righe hanno lo stesso fronte e retro diversi
    *  («CO» e «Co») ognuna ha il suo, e quello di sempre resta alla riga con il retro della carta già salvata, o con quello corretto; se nessuna somiglia, a nessuna:
    *  i ripassi di una carta non passano a un'altra mai vista (D, 23/12). '' = identica a una già in elenco. */
@@ -186,6 +192,8 @@ const Carte = (() => {
     const sost = (s: string) => !immagini ? s : s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto);
     const voci = lista.map(x => ({ f: sost(x.f), r: sost(x.r), tag: x.tag })), idl = idDi(idMazzo, voci), ids = new Set(idl);
     const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
+    const appena: Carta[] = [];   // 24/12: tolte da meno di 10 minuti, con i loro ripassi: la domanda che si sta riscrivendo, salvata a metà
+    Stato.rec.forEach(x => { const c = x as Carta; if (c.type === 'carta' && c.deleted && c.mazzo === idMazzo && c.f && !c.verso && !ids.has(c.id) && c.updatedAt > Date.now() - 6e5 && ['', '-r'].some(v => Stato.prendi('mem-cr-' + c.id + v))) appena.push(c); });
     for (const [k, x] of voci.entries()) {
       const { f, r } = x, id = idl[k]; if (!id) continue;
       const prima = Stato.prendi<Carta>(id);
@@ -193,8 +201,8 @@ const Carte = (() => {
       const nuova = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta;
       Stato.salva(nuova, true);
       // stesso fronte: solo se il retro è quello corretto; e mai la storia di una carta che nell'elenco c'è ancora, in un'altra riga
-      const vecchia = prima ? -1 : orfane.findIndex(c => (norm(c.f) === norm(f) ? vicino(c.r, r) : riscritta(c.f, f)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f))));
-      if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova); else if (!prima) sole.push(nuova);
+      const e = (c: Carta) => (norm(c.f) === norm(f) ? vicino(c.r, r) : riscritta(c.f, f) && stessaRisposta(c, x)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f)));
+      const da = prima ? undefined : [orfane, appena].find(l => l.some(e)); if (da) eredita(da.splice(da.findIndex(e), 1)[0], nuova); else if (!prima) sole.push(nuova);
       n++;
     }
     // risposta riscritta da capo: se per quel fronte avanzano una carta di prima e una nuova sono la stessa; se sono di più non si indovina, e si dice

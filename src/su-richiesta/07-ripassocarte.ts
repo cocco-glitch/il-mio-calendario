@@ -51,7 +51,7 @@ const RipassoCarte = (() => {
       .sort((a, b) => (ricordo(a, k) ?? 1) - (ricordo(b, k) ?? 1));
     let coda: V[] = f.modo === 'difficili' ? diOggi.filter(v => difficile(v, k)).concat(extra) : f.modo === 'cinque' ? diOggi.concat(extra) : diOggi;
     if (f.modo === 'misto') coda = misto(coda);
-    return { coda, libere: new Set(coda.filter(v => !inOggi.has(chiave(v)))), fine: f.modo === 'cinque' ? Date.now() + 5 * 60000 : undefined };
+    return { coda, libere: new Set(coda.filter(v => { const m = Carte.mem(v); return !inOggi.has(chiave(v)) && !(m && m.due <= k && m.ultimo !== k); }))   /* 24/12: scaduta oltre il tetto del giorno: è un ripasso vero, il voto conta */, fine: f.modo === 'cinque' ? Date.now() + 5 * 60000 : undefined };
   }
   /** A137: carte con lo stesso fronte (normalizzato) in mazzi diversi. */
   function doppioni(): { f: string; mazzi: string[] }[] {

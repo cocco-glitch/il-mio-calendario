@@ -2,6 +2,9 @@
 - A due dispositivi: uno corregge la domanda, l'altro la ripassa prima di sincronizzare. In tutti gli ordini restano tutti i ripassi, uguali di qua e di là, e altre sincronizzazioni non cambiano niente.
 - B lo stesso se anche chi ha corretto ha già ripassato, con la carta inversa, e con due correzioni di fila.
 - C sessione aperta: la domanda corretta a metà ripasso: il voto va alla carta corretta.
+- E la domanda riscritta nell'appunto mentre il salvataggio automatico passa a metà: i ripassi restano; la carta di mezzo sparisce.
+- F una riga sostituita da un'altra simile con un'altra risposta è una carta nuova: parte da zero. Vale anche per i completamenti.
+- G «difficili» e «5 minuti»: una carta scaduta oltre il tetto del giorno si ripassa davvero, il voto si registra; una fuori scadenza no.
 - D ciò che non si tocca: carta eliminata a mano, domanda rimessa com'era.
 Build vera in Chromium, dati inventati, IT ed EN. Simulati: Google e Drive (drive_finto).
 Uso: python3 test/ripassi_spostati.py"""
@@ -51,5 +54,27 @@ with sync_playwright() as p:
     for x in (a, c, a, c): sync(x)
     ok(a.evaluate(VED) == c.evaluate(VED) == [], 'D carta eliminata a mano mentre l\'altro la ripassa: resta eliminata'); a.context.close(); c.context.close()
     a, c = due(f, r); a.evaluate(TESTO, g + ' :: ' + r); a.evaluate(TESTO, f + ' :: ' + r); c.evaluate(VOTA, [f, 3]); pari(a, c, [[f, 6, 0]], 'D domanda corretta e rimessa com\'era')
+    # E, F
+    pg = dispositivo(b, base, Drive()); a_mano(pg); N = [0]
+    def appunto(*testi, voti=3):
+        N[0] += 1; k = 'ap-T%d' % N[0]
+        for i, x in enumerate(testi):
+            pg.evaluate("async ([k, t]) => { Appunti.salva({ ...(Stato.prendi(k) || Appunti.nuovo({ id: k, titolo: k })), testo: t }); await Stato.scritto(); }", [k, x])
+            if not i: pg.evaluate("async ([m, n]) => { for (const c of Carte.carte().filter(c => c.mazzo === m)) for (let i = 0; i < n; i++) Carte.valuta({ c, rev: false }, 3, 5, 'gira'); await Stato.scritto(); }", ['mz-' + k, voti])
+        return pg.evaluate("m => Carte.carte().filter(c => c.mazzo === m).map(c => [c.f, (Stato.prendi('mem-cr-' + c.id) || { n: 0 }).n]).sort()", 'mz-' + k)
+    for f, g, r in CASI:
+        v = appunto(f + ' :: ' + r, g[:7] + ' :: ' + r, g + ' :: ' + r); ok(v == [[g, 3]], 'E riscritta con un salvataggio a metà: %s' % v)
+    v = appunto('Il {{ribosmoa}} traduce l’mRNA', 'Il {{ribo}}', 'Il {{ribosoma}} traduce l’mRNA'); ok(v == [['Il {{ribosoma}} traduce l’mRNA', 3]], 'E completamento, lo stesso: %s' % v)
+    for prima, dopo in (('Che cosa innerva il nervo III? :: Muscoli dell’occhio', 'Che cosa innerva il nervo IV? :: Obliquo superiore'), ('What happens in mitosis? :: Two identical cells', 'What happens in meiosis? :: Four gametes'),
+                        ('Il tipo 1 di diabete è {{autoimmune}}', 'Il tipo 2 di diabete è {{metabolico}}'), ('In a recession output {{falls}}', 'In an expansion output {{rises}}')):
+        a = dopo.split(' :: ')[0]
+        v = appunto(prima, dopo); ok(v == [[a, 0]], 'F riga sostituita da una simile con altra risposta: da zero %s' % v)
+        v = appunto(prima, 'solo testo', dopo); ok(v == [[a, 0]], 'F lo stesso con un salvataggio in mezzo %s' % v)
+    v = appunto('Dove si trova il ribosmoa? :: Nel citoplasma', 'Dove si trova il ribosoma? :: Nel citoplasma e sul reticolo'); ok(v == [['Dove si trova il ribosoma?', 3]], 'F refuso corretto e risposta completata insieme: i ripassi restano %s' % v)
+    # G
+    r = pg.evaluate("""async () => { for (const c of Carte.carte()) Stato.elimina(c.id); Carte.nuovoMazzo('M', undefined, { id: 'mz-m' }); Carte.riempi('mz-m', ['Aorta', 'Vena cava', 'Supply', 'Demand', 'Fegato'].map(f => ({ f, r: f + '!' }))); Stato.salva({ ...imp(), carteRipassi: 2 }, true);
+      const k = ymd(new Date()); for (const [i, c] of Carte.carte().entries()) await Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 9, s: 1, due: i < 4 ? '2026-01-02' : '2099-01-01', ultimo: '2026-01-01', n: 1, lapsi: 3, log: [['2026-01-01', 1]] }, true);
+      await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined'); return ['difficili', 'cinque'].map(modo => { const s = RipassoCarte.scegli({ modo }); return [s.coda.length, [...s.libere].map(v => Carte.mem(v).due)]; }); }""")
+    ok(all(n == 5 and l == ['2099-01-01'] for n, l in r), 'G tetto di 2, quattro scadute e una no: solo quella non scaduta è libera %s' % r); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2])
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d ERRORI' % len(err)); raise SystemExit(1 if err else 0)
