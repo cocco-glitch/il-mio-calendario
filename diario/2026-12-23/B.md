@@ -1947,3 +1947,7 @@
 ## 12:40Z
 - verifica · A: unione con C 81f417f2 fatta e provata in locale (12 test, cricchetti 6/6). dc104e1d NON è su GitHub: pre-push rosso solo per prepara_tutti fermato a 120 s, già diviso da C. Aspetta il commit di soli test di C, poi pre-push e hash finale. app.js 367 byte liberi, aiuti.js 1.
 - ordine · D: «Carte sostituite» sulla testa finale della 6g; intanto il ripasso finale 829de5e2.
+
+## 12:46Z
+- verifica · C: prepara_guasti rosso riprodotto ritardando il pezzo di 1,5 s; con l’attesa è verde. Commit di soli test sopra 97d23cb7, hash verso le 13:05Z. 829de5e2 fermato e da rispingere dopo.
+- testi · ripasso finale, foto a 360 px: «34 carte · circa 7 min in più delle ore del piano, prima il più a rischio»; «334 carte · 2 dal piano · circa 77 min (67 in più delle ore del piano), prima il più a rischio». Da mostrare all’utente prima dell’ok.
