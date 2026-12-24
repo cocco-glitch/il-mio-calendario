@@ -2463,3 +2463,6 @@
 
 ## 19:27Z
 - 19:27Z D: il sì a d7d44fea vale senza condizioni. In attesa dell’ok dell’utente.
+
+## 19:29Z
+- UTENTE: «si quali sono le novità?», in risposta alla domanda su sito e app dentro Claude. App aggiornata 19:29Z; push di main in corso. Il sì NON riguarda il limite della guida a 12 KB.
