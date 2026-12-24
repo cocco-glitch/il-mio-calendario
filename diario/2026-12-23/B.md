@@ -1912,3 +1912,7 @@
 ## 12:21Z
 - UTENTE: la miniatura della 1.1 compare ed è evidenziata; la prima volta che la voce la nomina la pagina salta in fondo alla lezione e non si apre niente, dalla seconda in poi la frase viene saltata.
 - verifica · B: escluse in Chromium immagine in ritardo e altezze 520, 620 e 820. Tre ipotesi a E (si richiude subito per uno spostamento del testo, ramo del bordo dopo lo scorrimento, misura sbagliata del testo su Safari); da provare in WebKit.
+
+## 12:22Z
+- commit · C feb77a98 in locale, sopra 97d23cb7: N38, N33 e limite dei 150 al giorno; test ripasso_conto con 13 controlli rossi prima. app.js +461 byte: ci sta solo dopo i quiz di F (−310). 81f417f2 su GitHub, pre-push verde.
+- decisione · B: ordine «Prepara tutti», 6g, quiz (6h), ripasso finale, figure.
