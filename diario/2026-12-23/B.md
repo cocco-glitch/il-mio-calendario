@@ -1612,3 +1612,8 @@
 ## 09:40Z
 - commit · E 8b0b8d82, figlio di main 76793cf8, solo spostamento dei controlli sui numeri: app.js 304.491 (−2.029 B, 2.709 liberi). 107.772 confronti, 0 diversi. Trovato e corretto un guasto: con il solo spostamento su main la lezione non si apriva più. Suite intera e CI non fatte. In spinta dentro il suo ramo (f4d03348): si prende con cherry-pick.
 - ordine · su main: 6f f72e29c4, poi C 9f1c4b65, poi la 6g di A (spostamento di E, audio di F, commit piccoli, voti tolti, recupero delle carte se pronto). E torna alle figure.
+
+## 09:43Z
+- UTENTE: nella Biblioteca della PWA compare «can’t find variable: Cartelle»; vuole mettere lì i PDF delle lezioni e collegarli.
+- errore · N34, riprodotto da B: app.js di prima delle cartelle con i moduli della 6e dà «Cartelle is not defined»; con la 6e intera nessun errore, file del sito giusti. Causa: il service worker nuovo serve i suoi moduli a una pagina ancora in memoria con l’app vecchia. Sulla 6e verdi importaparti, cartelle_vista, u052, u178, lezioni_biblioteca.
+- ordine · F lo corregge subito, prima dei quiz. C 9f1c4b65 su GitHub, pre-push verde in 158 s: D la prova.
