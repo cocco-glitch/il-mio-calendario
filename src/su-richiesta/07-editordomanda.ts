@@ -109,6 +109,14 @@ const EditorDomanda = (() => {
     + '|(?:hundred|thousand|[mbtr]+illion|dozen)(?:s|ths?)?|first|third|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf)ths?|hal(?:f|ves)|quarters?|twice|double|triple)(?!\\p{L})', 'iu');
   /** Potrebbe essere un romano, ma anche altro (vitamina C, cromosoma X, «vi»): vale come numero solo se ce n'è uno sia nella chiave sia nella risposta. «I ribosomi» e «i geni» sono articoli. */
   const FORSE = /(?<!\p{L})(?!I \p{Ll})[IVXLCDM]+(?![\p{L}'’])|(?<!\p{L})(?!i \p{L})[ivx]+(?![\p{L}'’])|^[ivxlcdm]+$/u;
-  const valore = (val: string, d: Pick<DomB, 'a'>): boolean => { const a = d.a || []; return [val, ...a].some(s => /\p{N}|(?<!\p{L})[IVX]{2,}(?!\p{L})/u.test(s) || PAROLE.test(s.normalize('NFC')) || /tré(?!\p{L})/iu.test(s)) || FORSE.test(val.trim()) && a.some(s => FORSE.test(s.trim())); };
+  /** Due parole uguali a parte un prefisso di quantità, di verso o di contrario, italiano o inglese: bivalente e tetravalente, ipokaliemia e iperkaliemia, corpo e anticorpo. Nello stesso gruppo i prefissi che dicono la stessa cosa (biossido = diossido).
+   *  Davanti a vocale il prefisso perde la sua (monossido, oliguria); la consonante che raddoppia vale una (sovrapproduzione). */
+  const PREFISSI = ('mono uni|bi di|tri|tetra quadri|penta|esa hexa|epta hepta|octa otta|poli poly multi pluri|oligo|emi hemi semi|iper hyper|ipo hypo|intra intro endo|extra extro estro eso exo ecto|inter|pre ante antero|post postero retro|anti contro counter|pro|a an in il im ir un non|dis dys|ad af|ab ef e es ex|ana|cata|para|omo homo omeo homeo iso|etero hetero aniso|macro mega|micro|'
+    + 'sopra sovra super supra|sotto sub infra|auto|allo xeno|eu|de').split('|').map(g => g.split(' '));
+  const resto = (x: string) => x.replace(/[aeious]$/, '').replace(/^([^aeiou])\1/, '$1');
+  const parti = (t: string) => (t.normalize('NFD').replace(/[\u0300-\u036f-]/g, '').toLowerCase().match(/\p{L}+/gu) || [])
+    .map(w => [[-1, w] as [number, string], ...PREFISSI.flatMap((g, i) => g.flatMap(p => [p, ...p.length > 3 ? [p.replace(/[aeiou]$/, '(?=[aeiou])')] : []]).map(p => RegExp('^' + p).exec(w)?.[0]).filter(Boolean).map(p => [i, w.slice(p!.length)] as [number, string]))].map(([i, x]) => [i, resto(x)] as [number, string]).filter(x => x[1].length > 2)).filter(p => p.length);
+  const soloPrefisso = (x: string, y: string) => { const b = parti(y); return parti(x).some(p => b.some(q => p[0][1] !== q[0][1] && !p.some(([i, r]) => q.some(([k, z]) => i > -1 && i === k && r === z)) && p.some(([i, r]) => q.some(([k, z]) => i !== k && r === z)))); };
+  const valore = (val: string, d: Pick<DomB, 'a'>): boolean => { const a = d.a || []; return [val, ...a].some(s => /\p{N}|(?<!\p{L})[IVX]{2,}(?!\p{L})/u.test(s) || PAROLE.test(s.normalize('NFC')) || /tré(?!\p{L})/iu.test(s)) || FORSE.test(val.trim()) && a.some(s => FORSE.test(s.trim())) || a.some(s => soloPrefisso(val, s)); };
   return { apri, ripristina, valore };
 })();
