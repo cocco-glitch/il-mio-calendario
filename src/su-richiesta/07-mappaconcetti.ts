@@ -187,12 +187,13 @@ const MappaConcetti = (() => {
     if (!pa || pa.nome === '🗺️ Mappe dei libri') Stato.salva({ ...(pa || {}), id: 'mz-mappe', type: 'mazzo', updatedAt: 0, nome: 'Mappe' } as Mazzo, true);
     const idM = 'mz-mp-' + Carte.hash(m.fonte ? m.fonte.libro : m.id), x = Stato.prendi<Mazzo>(idM), nome = m.titolo || 'Mappa';
     if (!x || x.nome !== nome) Stato.salva({ ...(x || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-mappe' } as Mazzo, true);
-    // 24/12: la domanda la scrivono il titolo e i vicini, che cambiano: la carta segue il suo rettangolo, se la risposta è la stessa; se il testo del rettangolo cambia, anche di poco, è una carta nuova.
+    // 24/12: la domanda la scrivono il titolo e i vicini, che cambiano: la carta segue il suo rettangolo, se la risposta è la stessa; se il testo del rettangolo cambia, anche di poco, ne prende il posto una da zero.
     // Una carta ritoccata dallo studente non si tocca. Quelle nate prima non hanno `nodo`: valgono se la risposta è di una sola (non per i libri, dove due mappe hanno lo stesso mazzo). Test: carta_aggiunta K
     const mie = Stato.tutti<Carta>('carta').filter(c => c.mazzo === idM && c.tag === 'mappa'), una = <T extends { r: string }>(l: T[], r: string) => { const x = l.filter(y => y.r === r); return x.length === 1 ? x[0] : undefined; };
+    const intatta = (c: Carta) => c.gen === Carte.hash(c.f + '\n' + c.r);
     for (const { k, ...v } of voci) {
-      const c = mie.find(x => x.nodo === k && Carte.stessaRisposta(x, v)) || (!m.fonte && una(voci, v.r) ? una(mie.filter(x => !x.nodo && x.f.startsWith('Mappa «')), v.r) : undefined) || Carte.aggiungi(idM, [v])[0];
-      if (c.nodo && c.gen !== Carte.hash(c.f + '\n' + c.r)) continue;
+      const c = mie.find(x => x.nodo === k && Carte.stessaRisposta(x, v)) || (!m.fonte && una(voci, v.r) ? una(mie.filter(x => !x.nodo && x.f.startsWith('Mappa «')), v.r) : undefined) || (mie.filter(x => x.nodo === k && intatta(x)).forEach(x => Stato.elimina(x.id)), Carte.aggiungi(idM, [v])[0]);
+      if (c.nodo && !intatta(c)) continue;
       const g = Carte.hash(v.f + '\n' + v.r); if (c.nodo === k && c.gen === g) continue;
       Object.assign(c, { f: v.f, r: v.r, nodo: k, gen: g }); Stato.salva(c, true);
     }
