@@ -41,6 +41,8 @@ with sync_playwright() as p:
     r = pg.evaluate("ImportaCarte.daMarkdown(%s)" % json.dumps(RN))
     ok(len(r) == 2 and r[1]['r'] == 'ΔU = Q − L', 'righe "domanda :: risposta"')
     j = pg.evaluate("ImportaCarte.leggi('t.json', %s)" % json.dumps(JS))
+    for rotto in ('[null, {"f": "Capitale?", "r": "Roma"}, 7, "x", [null]]', '{"cards": [{"f": "Heart?", "r": "Pump"}, null]}', '{"mazzo": null, "carte": {"f": "no"}}', 'null'):   # 24/12 (D): una voce rotta non ferma tutto il file
+        n = pg.evaluate("t => { try { return ImportaCarte.leggi('t.json', t).carte.length; } catch (e) { return e.message; } }", rotto); ok(n == (1 if '"r"' in rotto else 0), 'JSON con voci rotte: si leggono le altre %s → %s' % (rotto[:40], n))
     ok(j['nome'] == 'Termodinamica' and len(j['carte']) == 2, 'JSON a pacchetto')
 
     # --- import cartella Drive ---

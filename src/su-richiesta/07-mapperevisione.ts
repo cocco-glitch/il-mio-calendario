@@ -184,7 +184,7 @@ const MappaRevisione = (() => {
     if (!r0 && !pronta(m, o.ramo)) { avviso('Per la revisione servono almeno ' + MIN + ' concetti scritti.'); return; }
     if (!r0 && !IA.unaChiave) { avviso('Per la revisione serve una chiave AI: Altro › Studio e AI › Spiegazioni AI.'); return; }
     const vecchio = m.revisione && Stato.prendi<LibroRec>(m.revisione.libro), sua = m.fonte && Stato.prendi<LibroRec>(m.fonte.libro);
-    const l = r0 ? (vecchio || null) : (sua && !sua.deleted ? sua : vecchio && !vecchio.deleted ? vecchio : null) || await scegliLibro('Su quale libro la correggo?', { serve: 'pdf' });
+    const l = r0 ? (vecchio || null) : (sua && !sua.deleted ? sua : vecchio && !vecchio.deleted ? vecchio : null) || await caricaBibliotecaUI().then(() => Biblioteca.scegli('Su quale libro la correggo?', { serve: 'pdf' }));
     if (!l && !r0) return;
     const stato = h('p.mr-stato', { role: 'status', 'aria-live': 'polite' }, 'Leggo il libro…'), corpo = h('div.mr', null, stato);
     const fg = foglio({ titolo: 'Revisione', corpo, etichettaSalva: 'Chiudi', senzaBozza: true });

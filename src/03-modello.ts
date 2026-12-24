@@ -124,6 +124,7 @@ interface Memoria extends Rec {
   n: number;                             // ripassi fatti
   lapsi: number;                         // volte dimenticato
   log?: [string, number, number?, number?, string?][]; // [giorno, voto 1–4, sicurezza 1–3, secondi, modo della carta (4a: gira|scelta|scrivi)], ultimi 50
+  tolti?: string[];                      // 24/12: chiavi dei voti annullati, o ereditati da un'altra carta: l'unione non li rimette (UnioneMem)
 }
 /** v0.7 — Registro delle notifiche programmate su ntfy (uno per notifica, per non mandarle due volte). */
 interface NotificaReg extends Rec { type: 'notifica'; at: number; h: string; titolo: string; /** K-04: chiave originale, per sostituire la stessa notifica (sequence_id) */ k?: string; }
@@ -160,15 +161,20 @@ const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gca
 type Forma = RegExp | '' | 0 | Forma[] | { [campo: string]: Forma };
 const T_ = /^/, GG_ = /^\d{4}-\d{2}-\d{2}/, SUB_: Forma = { 'n+': '', 'microstep+': [{ 'schede+': [{ pagine: T_ }] }] };
 const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+': '', 'testo+': '', creato: GG_, mano: { 't+': [T_] } };
+const DUE_: Forma = { '0!': 0, '1!': 0 }, UNITA_: Forma = { 'uid!': T_, 'titolo+': '', 'prereq+': [T_], 'concettiChiave+': [T_], pagine: DUE_, richieste: [0], dip: [T_], arg: T_, num: T_, sezione: T_ };
 const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^([DWMY]|DAILY|WEEKLY|MONTHLY|YEARLY)$/i, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
-  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_ }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
+  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
   lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
+  // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue
+  'pacchetto piano ai': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, 't+': '', uid: T_, ora: T_, min: 0, livelloCognitivo: 0, livelloFino: 0, sorgenteRef: { 'fileId+': '', 'nomeFile+': '', 'pagine+': [0] }, intero: DUE_ }] }],
+    'unita+': [UNITA_], unitaFuori: [UNITA_], lezioniFuori: [T_], avvisiBio: [T_], avvisiCopertura: [T_], esami: [{}], deload: { da: GG_, 'fino!': GG_ }, gradino: { fuori: [T_], compresse: [T_] }, programma: { 'escluse+': [T_], 'nonTrovati+': [T_], 'tenute+': [T_], voci: [{ 'unita+': [T_] }] },
+    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], profiloBio: { rmeq: [] }, taglio: {} } } },
   'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
 };
 const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -220,7 +226,7 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
     if (x === o[c]) continue;
     if (x === NO_ && serve) { colpa = c; return NO_; }
     tocca = true; if (x === NO_ && y !== undefined) { perso = c; persi++; }
-    if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = f[k] === '' ? '' : []; else delete o[c];
+    if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = f[k] === '' ? '' : Array.isArray(f[k]) ? [] : inForma({}, f[k], true); else delete o[c];
   }
   return v;
 }
@@ -239,7 +245,7 @@ function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
   if (!eOggetto(x)) return null;
   let r = x as Rec & Record<string, unknown>;
   if (typeof r.id !== 'string' || !r.id || r.id.length > 300 || typeof r.type !== 'string' || !r.type || r.type.length > 60) return null;
-  const c = r.contenuto, f = FORMA_REC[r.type === 'pacchetto' && eOggetto(c) ? 'pacchetto ' + c.tipo : r.type];
+  const c = r.contenuto, f = FORMA_REC[r.type === 'pacchetto' && eOggetto(c) ? 'pacchetto ' + c.tipo + (c.tipo === 'piano' && c.origine === 'ai_neuro' ? ' ai' : '') : r.type];
   tocca = false; perso = ''; persi = 0; let q = r.rrule;
   if (!r.deleted) {   // prima si guarda soltanto: ciò che va da parte resta com'era arrivato
     if (r.type === 'evento' && eOggetto(q) && !/^[DWMY]$/.test(String(q.freq))) tocca = true;   // WEEKLY, come lo scrive un .ics, diventa W
