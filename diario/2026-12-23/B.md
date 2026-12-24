@@ -1040,3 +1040,8 @@
 ## 02:45Z
 - correzione · A, 5.8: i due casi chiesti da B hanno trovato quattro difetti (carte con la stessa domanda che sparivano nella copia, già online; storia passata alla carta sbagliata; domanda corretta che ripartiva da zero; ripassi persi in un conflitto). Commit nuovo 9aef0baf, pre-push in corso con 0a9d1b5f.
 - decisione · B: chiede ad A e D i casi in cui una differenza piccola rovescia il senso («ipotensione»/«ipertensione», «10 mg»/«100 mg»). Riferimento: ciò che fa già l’app correggendo una carta senza dividere l’appunto.
+
+## 02:49Z
+- verifica · A, 11 correzioni sull’app vera: la copia dell’appunto non tiene mai più ripassi della correzione normale (7 uguale, 4 più prudente). 9aef0baf non cambia.
+- errore · già online: correggere la risposta di una carta nel suo opposto lascia i ripassi. Nessuna soglia distingue un refuso da un «non». Proposta nel riepilogo, domanda 8: la carta torna da ripassare oggi. Aspetta l’utente.
+- commit · A 0d2f8ed8 (5.7, minuti per libro + id della lezione), non spinto, fuori dalla testa unica.

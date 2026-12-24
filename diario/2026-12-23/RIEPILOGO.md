@@ -53,6 +53,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 7. ☐ **Numeri di una parola sola (5.3.b):** «tre» al posto di «due» passa ancora. Un controllo in più ne prenderebbe circa 2 su 3, con 0 falsi allarmi su 129. Consiglio: dopo l'11/01, per non cambiare i controlli a ridosso dell'esame.
 
+8. ☐ **Flashcard corretta (5.9):** oggi, se cambi la risposta anche nel suo opposto («ipotensione» → «ipertensione»), i ripassi restano e la carta può tornare dopo settimane come se la sapessi. Tre strade: a) torna da ripassare **oggi**, la storia resta (**consiglio**: un ripasso in più anche per un refuso); b) l'app chiede ogni volta se era un errore o un refuso; c) resta com'è.
+
 ## 5. Errori già online, corretti solo sui rami
 - Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.
 - «0,5» letto come 5 nel browser in inglese, anche nel tetto di spesa.
