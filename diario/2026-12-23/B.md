@@ -2733,3 +2733,6 @@
 
 ## 22:44Z
 - 22:44Z A: 40 domande sigillate, nessuna chiamata; dispensa inglese con domanda italiana 2/13.
+
+## 22:51Z
+- UTENTE: icona = Wind vero ripassato; anelli rosso, giallo, verde, pieno; lista o rami a scelta di B. Terza bozza mandata.

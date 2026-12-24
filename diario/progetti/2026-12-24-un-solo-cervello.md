@@ -44,3 +44,9 @@ Barra a 5 voci: **Home, Studio, Biblioteca, Wind, Impostazioni**. Calendario int
 - Barra: Home, Calendario, Studio, Biblioteca, Wind. Impostazioni diventa l'ingranaggio in alto (6 voci non ci stanno): cambia quello che l'utente aveva detto, da confermare.
 - Segni: fatto = colore della materia e testo attenuato; adesso = bordo; da fare = grigio; rimasto indietro = tratteggio, niente rosso. Anello intorno al giorno = quota fatta.
 - Icona: A bussola con il viso (consigliata da B), B rosa dei venti. `aspetta` l'utente.
+
+## Terza bozza, 24/12 sera (deciso dall'utente)
+- Icona di Wind: la mascotte vera ripassata a linea come Home, Studio e Biblioteca, nera sul chiaro e bianca sullo scuro, sia nella barra sia nella chat. Le opzioni A e B sono superate.
+- Anello del giorno: rosso all'inizio, poi giallo, poi verde; giorno chiuso = cerchio verde pieno. Soglie proposte da B: rosso sotto il 40%, giallo fino al 75%, verde oltre. L'arco dice la quota anche senza colori.
+- Troppe voci: l'utente lascia decidere a B. Scelta: argomenti a LISTA, divisi in Adesso / Prossimi 3 / Fatti (chiuso); giorni a RAMI, al massimo 7: oltre, le fatte diventano un ramo solo e i ripassi un altro (11 voci = 5 rami).
+- Da decidere: giorno passato con zero fatte (anello vuoto o segno); Impostazioni come ingranaggio.
