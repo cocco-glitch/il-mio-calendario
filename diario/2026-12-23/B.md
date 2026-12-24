@@ -2721,3 +2721,6 @@
 
 ## 22:33Z
 - 22:33Z F: 6h.21 pronta, 93541469; soglia per D fissata prima dei numeri.
+
+## 22:36Z
+- 22:33Z CI di 1f24a883 rossa su build_diverse; causa nel test, misurata; claude/quiz-pronti in preparazione.
