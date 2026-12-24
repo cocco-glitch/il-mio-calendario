@@ -181,7 +181,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla.', ['ricalcola', 'paischede']],
+    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
     ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova. Il «?» spiega anche ciò che sta sotto.', ['copie']],
     ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambiando voce riprende dal paragrafo, con «Riascolta»; in pausa i minuti non contano; tocca «Figura 2.1» per ingrandirla. Figure in ritardo: «Mostra».', ['lezione', 'ascolta', 'mascotte']],
     ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],

@@ -30,6 +30,8 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N20 | bassa | «Ricalcola»: la data messa a oggi tornava indietro senza dirlo (D) | corretto, `piano_campi` |
 | N21 | bassa | calendario col telefono girato e testo grande: fra mezzanotte e le 2 nessuna ora visibile (F) | corretto, `calendario_orizzontale` con orologio fissato |
 | N22 | alta | la correzione di N18 fermava «Ricalcola» anche a chi aveva già studiato una parte (7 fatti su 12, 5 fuori) e, con più piani, fermava tutti (D, mai online) | corretto, `ricalcola_studiati`: ci si ferma solo se niente è fatto o iniziato e nessuna voce ha un argomento; gli altri piani si salvano |
+| N23 | media | dopo l'esame le voci non fatte restavano «in ritardo» per sempre in Oggi, Progressi e Piano (83 su 188 nella prova), e «Studia ora» le riproponeva (già online) | corretto dal giorno dopo l'esame, `piano_esami`; con una data nuova tornano da recuperare |
+| N24 | bassa | Progressi: «Nessun esame in arrivo» con l'esame di un piano fra 22 giorni, che Oggi e Preparazione mostravano (già online) | corretto, `piano_esami` |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
 comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.
@@ -54,7 +56,8 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | 37 ripresa dalla pausa | N9 |
 | 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni |
 | 40 alleggerimento con ore condivise | N10 |
-| 43 esame passato | errore N13 in «Ricalcola»; le altre schermate non provate |
+| 43 esame passato | errori N13, N23, N24; provate Oggi, Piano, Agenda, Progressi, Preparazione, «Studia ora». Agenda e Preparazione senza difetti, a mano. «Prepara la giornata» resta anche a esame passato: non provato |
+| Personalizzata con più piani: due o tre esami lo stesso giorno, o uno passato | verificata, `piano_esami`: al massimo 710′ su 720, 0 sovrapposte |
 | 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola |
 | 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
