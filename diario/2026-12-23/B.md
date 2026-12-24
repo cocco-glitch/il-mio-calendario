@@ -2320,3 +2320,6 @@
 
 ## 16:54Z
 - D: eb1371c8 SÌ sui danni gravi, se la CI è verde. Trovato nella versione online: «Prepara» e sync insieme creano due copie dello stesso PDF su Drive, 4 su 4 (6g.1.s, a C).
+
+## 16:56Z
+- A: 64c6dc31 = main + quiz e voce + prova dei tempi + libri di più PDF, senza N35. Pre-push in corso, CI automatica.
