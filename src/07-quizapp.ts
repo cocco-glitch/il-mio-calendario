@@ -742,7 +742,15 @@ const QuizApp = (() => {
       else if (az === 'continua') { faticaOn = false; disegnaQ(); }
       else if (az === 'ascolta') { Ascolta.cambia(); detto = ''; disegnaQ(); }
       else if (az === 'passo') { x.visti = (x.visti || 0) + 1; salva(); disegnaQ(); (app.querySelector<HTMLElement>('[data-az="passo"]') || app.querySelector<HTMLElement>('.qz-tappe li:last-child'))?.focus({ preventScroll: true }); }
-      else if (az === 'pausa') { faticaOn = false; disegnaQ(); avviso('⏸ Pausa: alzati, bevi un bicchiere d\'acqua, guarda lontano. Riprendi tra 3 minuti.', 8000); }
+      else if (az === 'pausa') {
+        // il riposo non è tempo di risposta: l'orologio riparte dopo i 3 minuti, o al primo tocco se si torna prima
+        faticaOn = false;
+        if (!fatta(x)) {
+          segnaMs(x); x.t0 = Date.now() + 180000;
+          const via = () => { for (const e of ['pointerdown', 'keydown']) app.removeEventListener(e, via, true); if (x.t0) x.t0 = Math.min(x.t0, Date.now()); };
+          setTimeout(() => { for (const e of ['pointerdown', 'keydown']) app.addEventListener(e, via, true); });
+        }
+        disegnaQ(); avviso('⏸ Pausa: alzati, bevi un bicchiere d\'acqua, guarda lontano. Riprendi tra 3 minuti.', 8000); }
       else if (az === 'chiudisess') vediRisultato(true);
       else if (az === 'seqreset') { x.sel = []; delete x.risposta; disegnaQ(); }
       else if (az === 'prec') { if (cur > 0) sposta(cur - 1); }

@@ -193,5 +193,16 @@ with sync_playwright() as p:
     pg = nuova(); apri(pg, 'neuro', [mc(1)]); pg.click('[data-cert="2"]'); pg.evaluate("() => { const b = document.querySelectorAll('.qz-opz-b'); b[0].click(); b[1].click(); b[0].click(); }"); pg.evaluate("() => { const a = document.querySelector('[data-az=avanti]'); a.click(); a.click(); a.click(); }"); pg.wait_for_selector('.qz-punti'); giro(pg)
     ok([x[0] for x in pg.evaluate(STQ)] == [1] and pg.evaluate("() => Stato.tutti('quizesito').length") <= 1, 'F tocchi doppi: contata una volta (%s)' % pg.evaluate(STQ))
 
+    # G «Pausa 3 minuti»: il riposo non è tempo di risposta
+    MS = "() => (" + ULT + ")().stato.P.map(x => x.ms || 0)"
+    for riposo, lettura in ((180000, 7000), (60000, 7000), (400000, 0)):
+        pg = nuova(); apri(pg, 'neuro', [mc(i) for i in range(1, 12)]); pg.evaluate("() => { const n = Date.now; window.__p = 0; Date.now = () => n() + __p; }")
+        for k in range(10):
+            pg.evaluate("k => { __p += k < 5 ? 20000 : 500; }", k); pg.click('[data-cert="2"]'); rispondi(pg, True); stanco = pg.locator('[data-az=pausa]').count() == 1; pg.click('[data-az=avanti]')
+            if stanco: break
+        pg.evaluate("() => { __p += 4000; }"); pg.click('[data-az=pausa]'); ok(stanco and pg.locator('.qz-fatica').count() == 0, 'G «Pausa» chiude l’avviso'); pg.evaluate("r => { __p += r; }", riposo)
+        if lettura: pg.locator('.qz-domanda').click(); pg.evaluate("l => { __p += l; }", lettura)
+        pg.click('[data-cert="2"]'); rispondi(pg, True); ms = pg.evaluate(MS)[k + 1]; atteso = 4000 + lettura + max(0, riposo - 180000); ok(atteso <= ms < atteso + 3000, 'G riposo di %d s e %d s di lettura: tempo della domanda %d ms, atteso circa %d' % (riposo / 1000, lettura / 1000, ms, atteso))
+
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
