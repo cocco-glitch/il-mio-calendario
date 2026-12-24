@@ -1886,3 +1886,6 @@
 ## 12:10Z
 - UTENTE: «si», risposta alla domanda di togliere «Deseleziona» dalla barra della selezione (doppione di «Fine»). Non vale per la pagina di prova delle figure, che chiedo a parte.
 - ordine · C: commit a parte sopra 97d23cb7, esce con la 6g.
+
+## 12:10Z
+- commit · F su claude/epic-mayer-d64pzp, sopra 1cbcf2ab: 902b581a, 1c2ec6af, 7eb9c3bb, a835d2e0 (quiz, saldo −310 byte) e 591bd321 (due mp3 incollati: prima si trascriveva solo il primo, senza avviso). Circa 130 test vicini senza rossi, suite 215/215. Non provati: Safari, dispositivi veri, Groq vero. Si portano sulla testa della 6g.
