@@ -1993,3 +1993,6 @@
 ## 13:12Z
 - verifica · C: ripasso finale 92ab5936 (con 36142596 e la pillola), pre-push in corso. Storie di D dopo N38: 73 piani, 0 peggiori, ripassi, minuti e argomenti invariati.
 - decisione · B: via al codice di N35 (caricamento di PDF grandi: percentuale, Annulla, errori per file, circa un terzo della memoria attesa, limite di inattività su Drive). Impronta del file invariata, rilettura dalla cache prima di dire «aggiunto». Testi e foto all’utente prima dell’ok.
+
+## 13:12Z
+- commit · C 92ab5936 (claude/ripasso-finale) su GitHub, pre-push verde; assegnato a D dopo 6g e 6h. CI in coda dopo quella del sito.
