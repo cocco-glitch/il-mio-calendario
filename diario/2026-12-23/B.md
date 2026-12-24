@@ -1520,3 +1520,7 @@
 ## 08:46Z
 - UTENTE: «sì, confermo testi e schermate, A può iniziare». Vale per recupero delle carte sostituite e «Annulla» dell’ultimo voto; la messa online chiede un ok a parte.
 - ordine · A: 6f appena arriva C, poi recupero (scade l’08/01), poi «Annulla»; niente tetti alzati, serve lo spostamento di E.
+
+## 08:46Z
+- verifica · D, E adfcf76d (7): SÌ. E 70174cde e 28470db6 (controlli sui numeri fuori da app.js): NO per ora, lezione_domande rosso perché il test non carica il file nuovo; con quel caricamento passa tutto. app.js 825 kB contro 841, confronto approssimato.
+- ordine · E corregge il test e dice se lo spostamento va da solo sopra 76793cf8: serve ad A per il recupero delle carte. C deve dire quando arriva bfaa3ea3.
