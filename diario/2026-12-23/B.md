@@ -1879,3 +1879,6 @@
 ## 12:08Z
 - CI · A 7241529d: 51578691670 ROSSA, un test su tutti (v065_ecosistema): annullando un quiz non torna indietro l’alleggerimento del piano. Mandata ad A, nello stesso giro di «Carte sostituite».
 - commit · C 97d23cb7, testa finale di «Prepara tutti» con 1cbcf2ab, motivo() corretto e avvisi sopra le pillole; pre-push partito alle 12:08Z.
+
+## 12:10Z
+- verifica · D su E fa42e863: SÌ alla pagina di prova (solo tts) e al gesto a due dita; figure e voce SÌ definitivo. Banco con calendario vero aperto accanto: 0 scambi, 20 appunti su 20 intatti. Non provati: Safari, iPad, dentro Claude. Consiglio: chiudere il calendario prima della prova. Aspetta l’ok dell’utente per crearla.
