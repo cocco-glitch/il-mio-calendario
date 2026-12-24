@@ -852,3 +852,8 @@
 
 ## 00:30Z
 - verifica · D, 91675d69: SÌ a CI verde. Il no è chiuso; 8 prove con più piani, «Annulla» 8/8; N17 senza falsi allarmi; data rimessa a oggi detta. Non provato: tre piani di cui uno vuoto, due dispositivi veri, suite intera. Ora F 817cbd20.
+
+## 00:34Z
+- commit · A 8fce9f19 (locale, in pre-push) = 5826f3d5 + F 817cbd20 + attesa della voce G di riprova_salvataggi. 12 test verdi sulla testa unita. Una sola CI, qui.
+- verifica · A, voce G rossa una volta sotto carico: 20 ripetizioni, 19 salvato subito, 1 poco dopo, 0 mai. Il test guardava dopo un numero fisso di giri; corretto, e torna rosso se si tolgono le due righe protette.
+- correzione · B: la mia prova a due schede aspettava ccc57122, mai spinto da solo: non ha provato niente. Rifatta, aspetta la prossima testa di A.
