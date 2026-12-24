@@ -479,16 +479,17 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     } else {
       const giusta = rispostaDi(c, x.rev);
       const campo = h('input.carte-campo', { type: 'text', placeholder: 'Scrivi la risposta…', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }) as HTMLInputElement;
-      const verifica = () => {
-        if (girata) return;
-        const ok = normRisp(campo.value) === normRisp(giusta) || (normRisp(giusta).length > 12 && normRisp(giusta).includes(normRisp(campo.value)) && normRisp(campo.value).length >= normRisp(giusta).length * .6);
+      // 24/12: giudica lo stesso giudice dei completamenti. Prima bastava il 60% della chiave: «è reversibile» passava per «non è reversibile». Senza il pezzo, solo la risposta identica
+      const prob = caricaProblemi().catch(() => null), verifica = async () => {
+        const P = await prob; if (girata || !campo.isConnected) return;
+        const ok = P && typeof GiudizioQuiz !== 'undefined' ? GiudizioQuiz.giudica(campo.value, { a: [giusta.replace(/!\[[^\]]*\]\([^)]*\)|\*\*|__|`/g, '')], q: x.rev ? '' : c.f.replace(/\{\{.+?\}\}/g, '……') }, P) === true : normRisp(campo.value) === normRisp(giusta);
         gira(); campo.disabled = true; campo.classList.add(ok ? 'giusta' : 'sbagliata');
         area.appendChild(h('div.bottoni', null,
           h('button.btn', { onclick: () => avanti(ok ? 3 : 1) }, ok ? '✓ Avanti' : '✗ Avanti'),
           ok ? null : h('button.btn.neutro', { onclick: () => avanti(3) }, 'Era giusta')));
         esito({ ok });
       };
-      const form = h('form.carte-scrivi', { onsubmit: (e: Event) => { e.preventDefault(); verifica(); } }, campo, h('button.btn', { type: 'submit' }, 'Verifica'));
+      const form = h('form.carte-scrivi', { onsubmit: (e: Event) => { e.preventDefault(); void verifica(); } }, campo, h('button.btn', { type: 'submit' }, 'Verifica'));
       area.appendChild(form); setTimeout(() => campo.focus(), 50);
     }
   }
