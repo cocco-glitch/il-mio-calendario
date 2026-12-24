@@ -1045,3 +1045,8 @@
 - verifica · A, 11 correzioni sull’app vera: la copia dell’appunto non tiene mai più ripassi della correzione normale (7 uguale, 4 più prudente). 9aef0baf non cambia.
 - errore · già online: correggere la risposta di una carta nel suo opposto lascia i ripassi. Nessuna soglia distingue un refuso da un «non». Proposta nel riepilogo, domanda 8: la carta torna da ripassare oggi. Aspetta l’utente.
 - commit · A 0d2f8ed8 (5.7, minuti per libro + id della lezione), non spinto, fuori dalla testa unica.
+
+## 02:49Z
+- verifica · E, lezione_figure_lente riprodotto: rallentando di 3,1 s un file dell’app per volta tornano gli stessi numeri della CI (0 blocchi; 4.681 ms contro 4.617). Nel registro CI c’è una connessione caduta: causa in CI dedotta, non vista.
+- errore · due nell’app: se il file delle figure cade, schermata senza figure e nessun avviso (ora si richiede una volta); lezione senza figure che aspetta 15 s invece di 2 se Drive tace (pezzo 957b8bb2 dimenticato nella patch di E). La 6 com’era non andava online.
+- decisione · B: C unisce la correzione e rilancia la CI; la 6 si propone da sola, senza aspettare la testa unica di F. A passa a blindare flashcard e ripassi (5.10).
