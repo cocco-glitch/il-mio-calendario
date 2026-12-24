@@ -2014,3 +2014,6 @@
 ## 13:25Z
 - verifica · A 029fd8d6 (6g finale, in locale): pre-push rosso solo per «primo disegno mese», mediana 227 ms su 5 misure, limite 200. Confronto alternato, 20 misure per versione: online 154 ms, 6g 159 ms. Causa precisa non trovata.
 - decisione · B: un solo nuovo giro sullo stesso commit, soglia invariata; se torna rosso si cerca la causa. Poi decide anche la CI, su un’altra macchina.
+
+## 13:28Z
+- online · main 36142596 (spinta 13:26Z, run 51594576962 verde), sito aggiornato 13:28Z, deployment 8821598715: 109 file su 109 uguali al pacchetto, 360 px con 0 errori. App dentro Claude 1798116753-aae9 (12:52Z).
