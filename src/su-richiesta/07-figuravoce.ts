@@ -19,7 +19,7 @@ const FiguraVoce = (() => {
   /** La miniatura del nome toccabile: hanno la stessa azione al tocco (`rimando`, 07-figurelibro.ts). Dal numero no: la 12.1 finisce come la 2.1, e c'è anche la Tabella 2.1. */
   const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.onclick === r.onclick && f.querySelector('img'));
 
-  let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement; y: number; w?: number } | undefined, scartata: HTMLElement | undefined;
+  let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement; y: number; w?: number } | undefined, scartata: HTMLElement | undefined, esce: (() => void) | undefined;
   // la frase si è spostata (dito, rotella, tastiera): chi scorre sta leggendo altro, la figura si toglie e per questo passaggio non torna
   const mano = () => { if (su?.el && Math.abs(su.rim.getBoundingClientRect().top - su.y) > 24) { const r = su.rim; chiudi(); scartata = r; } };
   // telefono girato: le misure non valgono più, si toglie (la barra del browser che va e viene cambia solo l'altezza)
@@ -49,13 +49,14 @@ const FiguraVoce = (() => {
     for (const k of el.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
   }
   function chiudi(calma = false): void {
-    scartata = undefined; if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, fine = () => {   // a fine animazione la frase dopo può aver già segnato la stessa miniatura: si toglie solo il proprio segno
-      el?.remove(); if (su?.mini !== mini || !su.el !== !el) mini.classList.remove(el ? 'lz-posto' : 'lz-accesa');
+    scartata = undefined; if (!calma) esce?.();   // salto o chiusura mentre rientra: la voce riparte subito, il movimento finisce qui
+    if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, fine = () => {   // a fine animazione la frase dopo può aver già segnato la stessa miniatura: si toglie solo il proprio segno
+      if (esce === fine) esce = undefined; el?.remove(); if (su?.mini !== mini || !su.el !== !el) mini.classList.remove(el ? 'lz-posto' : 'lz-accesa');
     }, a = rim.getBoundingClientRect(); su = undefined;
     if (!el || !calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
     const o = { duration: GIU, easing: 'ease-in', fill: 'forwards' } as const;
     for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
-    el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = fine;
+    el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = esce = fine;
   }
   return { PAUSA, pezzi, apri, chiudi };
 })();

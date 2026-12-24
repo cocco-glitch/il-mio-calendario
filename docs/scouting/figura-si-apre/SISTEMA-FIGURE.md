@@ -56,6 +56,8 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 5.15 | Due paragrafi di fila sulla stessa figura: nel secondo il bordo della miniatura si spegneva 240 ms dopo. **Errore confermato** (E, casi a caso), mai online. Corretto: a fine animazione si toglie solo il proprio segno | `figure_casuali`, semi 130, 182, 217 |
 | 5.16 | Numeri simili (2.1, 12.1, 2.11, 1, 11), stesso numero per figura e tabella, elenchi, intervalli, nomi che non esistono, IT e EN, con pause, salti e scorrimenti: le 5 proprietà di D su lezioni inventate | `figure_casuali`: 8 semi fissi; giri larghi con `SEME` e `CASI` |
 | 5.17 | Intervallo «Figure 7.1–7.3» o figura di un altro concetto: resta testo, non si apre. **Limite** | `figure_casuali` |
+| 5.18 | Salto («Indietro», concetto dopo) mentre la figura rientra: il movimento continuava fino a 240 ms sulla voce già ripartita, e su iPhone e iPad può interromperla. **Errore confermato** (E, 17×18), mai online. Corretto: salto e chiusura finiscono subito il rientro | `figure_pause`, «rientra» |
+| 5.19 | 11 gesti (pausa, doppio tocco, paragrafo prima e dopo, velocità, «Per frase», voce spenta e riaccesa, lettura fermata da fuori, tocco sulla figura, concetto dopo, chiusura) × 6 momenti del silenzio × 2 voci: 132 su 132. **Verificata** nel simulato; chiamata e schermo bloccato veri solo su iPad | `figure_pause`, `TUTTE=1` |
 | | **6. Senza PDF, più fonti, altri dispositivi** | |
 | 6.1 | Senza PDF: solo didascalia, nessuna richiesta a Drive | `lezione_figure`, `figure_testo` E |
 | 6.2 | Libro con più PDF: pagina giusta | `quiz_foto`, solo per la foto del quiz |
@@ -76,6 +78,7 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 6.6 | Più di 24 ritagli in memoria | mai provata |
 | 6.7 | Lezione nell'app installata (PWA): i test delle figure nella lezione girano sull'artefatto | mai provata; `didascalie_colonne` vi prova solo una miniatura isolata |
 | 6.9 | Foto del quiz già mostrata, poi PDF sostituito: la foto di quella domanda restava la vecchia fino al riavvio. **Errore confermato** (E) anche su main 91bee8f2, già online. Corretto: si tiene per domanda, PDF e numeri di pagina | `figure_memoria` F |
+| 6.20 | PDF assente, su Drive senza rete, arrivato, sostituito, tolto, tornato × miniatura, visore a mano, foto del quiz, immagine per Claude, immagine per Wind: sempre la stessa figura e del PDF giusto (21×26), IT ed EN. **Verificata** | `figure_pdf_cambia` |
 | | **7. Chi altro usa le figure** | |
 | 7.1 | Immagini mandate a Claude: ritagli, non pagine | `figure_ritagliate` D |
 | 7.2 | Più di 4 figure in un concetto: dalla quinta solo la didascalia | mai provata |
