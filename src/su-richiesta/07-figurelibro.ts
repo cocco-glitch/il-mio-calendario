@@ -17,7 +17,7 @@ const FigureLibro = (() => {
   /** Una figura della lezione (il numero sta nella didascalia, lo legge `nominate`): pagina del libro, e il ritaglio se il PDF c'è (`img` null = solo la didascalia). */
   type FigLz = { dida: string; n: number; s: string; img: Promise<string | null> | null };
   type PagLz = { n: number; s: string; testo: string };
-  const dist = (a: Box, b: Box) => Math.max(0, a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]);
+  const vuoto = (a: Box, b: Box, i: number) => Math.max(0, a[i] - b[i + 2], b[i] - a[i + 2]);   // spazio fra due riquadri: 0 in orizzontale, 1 in verticale
   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
   const memo = new Map<string, Promise<unknown>>();
@@ -81,34 +81,47 @@ const FigureLibro = (() => {
     });
     // etichette: testo corto e non più grande del corpo, che non è didascalia (fa da ponte fra i pezzi di un disegno)
     const et = ls.filter(r => !usate.has(r) && r.s.trim().length <= 30 && r.h <= 1.5 * hm).map(bx);
-    const nodi = [...sc.map(x => ({ ...x, n: 1 })), ...et.map(b => ({ b, img: false, n: 0 }))], pa = nodi.map((_, i) => i);
-    const radice = (i: number): number => pa[i] === i ? i : pa[i] = radice(pa[i]);
-    for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length; j++)
-      if (nodi[i].n + nodi[j].n && dist(nodi[i].b, nodi[j].b) <= 18) pa[radice(i)] = radice(j);
-    const gr = new Map<number, { b: Box; img: boolean; n: number }>();
-    nodi.forEach((x, i) => { const k = radice(i), g = gr.get(k); gr.set(k, g ? { b: unisci(g.b, x.b), img: g.img || x.img, n: g.n + x.n } : x); });
-    const figure = [...gr.values()].filter(g => Math.min(g.b[2] - g.b[0], g.b[3] - g.b[1]) >= 20 && area(g.b) >= .012 * W * H && (g.img || g.n >= 6));
-    // una didascalia per figura, entro un quinto della pagina: vale l'insieme di coppie più vicino, non la coppia più vicina. Con le didascalie sopra, in colonna,
-    // quella della tabella dopo può stare più vicina alla tabella prima, e si scambiavano (24/12)
-    // Una didascalia non ne scavalca un'altra della stessa colonna per arrivare a un disegno, nemmeno quella che sta dentro il riquadro
-    type Coppia = { d: typeof dd[0]; g: typeof figure[0]; x: number };
-    const L = .2 * H, coppie = dd.map(d => figure.map((g): Coppia => ({ d, g, x: dist(d.b, g.b) })).filter(({ g: { b: g }, x }) => x < L && !(x && dd.some(({ b }) => {
-      const e = b[1] + b[3], m = d.b[1] + d.b[3]; return b[0] < d.b[2] && d.b[0] < b[2] && (m < e && e < 2 * g[3] || 2 * g[1] < e && e < m);   // mezzerie, al doppio
-    }))));
-    const out: Fig[] = []; let costo = 1e9, scelte: Coppia[] = [];
-    const cerca = (k: number, c: number, s: Coppia[]): void => {
-      if (c >= costo) return; if (!coppie[k]) { costo = c; scelte = s; return; }
-      for (const q of coppie[k]) if (s.every(y => y.g !== q.g)) cerca(k + 1, c + q.x, [...s, q]);
-      cerca(k + 1, c + L, s);
+    type Pezzo = { b: Box; img: boolean; n: number };
+    const insieme = (xx: Pezzo[], k: (x: Pezzo, i: number) => string | number) => {
+      const m = new Map<string | number, Pezzo>(); xx.forEach((x, i) => { const c = k(x, i), g = m.get(c); m.set(c, g ? { b: unisci(g.b, x.b), img: g.img || x.img, n: g.n + x.n } : x); }); return [...m.values()];
     };
-    cerca(0, 0, []);
+    // una pagina può avere centinaia di migliaia di tracciati: prima si uniscono quelli con i bordi negli stessi quadretti da 9 pt (di certo vicini); poi, dall'alto,
+    // ogni pezzo si confronta solo con quelli che cominciano entro 18 pt dalla sua fine
+    const nodi = [...insieme(sc.map(x => ({ ...x, n: 1 })), x => x.b.map(z => z / 9 | 0).join()), ...et.map(b => ({ b, img: false, n: 0 }))].sort((a, b) => a.b[1] - b.b[1]), pa = nodi.map((_, i) => i);
+    const radice = (i: number) => { while (pa[i] !== i) i = pa[i] = pa[pa[i]]; return i; };   // senza ricorsione: su una catena lunga lo stack finiva
+    for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length && nodi[j].b[1] <= nodi[i].b[3] + 18; j++)
+      if (nodi[i].n + nodi[j].n && vuoto(nodi[i].b, nodi[j].b, 0) <= 18 && vuoto(nodi[i].b, nodi[j].b, 1) <= 18) pa[radice(i)] = radice(j);
+    const figure = insieme(nodi, (_, i) => radice(i)).filter(g => Math.min(g.b[2] - g.b[0], g.b[3] - g.b[1]) >= 20 && area(g.b) >= .012 * W * H && (g.img || g.n >= 6));
+    // Una didascalia per figura, entro un quinto della pagina, dalla coppia più vicina. In una pagina le didascalie dello stesso tipo (figure o tabelle) stanno tutte
+    // dalla stessa parte, sopra o sotto; a lato e dentro valgono sempre. Senza questa regola, in colonna, quella della tabella dopo poteva prendersi la tabella prima (24/12).
+    // Si provano le quattro combinazioni e si tiene quella che ne sistema di più, più da vicino; quasi a parità (20 pt) vale l'uso: sotto le figure, sopra le tabelle.
+    // Una didascalia non ne scavalca un'altra per arrivare a un disegno. I disegni affiancati a quello preso sono altri pannelli della stessa figura
+    type Coppia = { d: typeof dd[0]; gg: Pezzo[]; b: Box; x: number };
+    const L = .2 * H, vicine = dd.flatMap(d => figure.map((g): Coppia => ({ d, gg: [g], b: g.b, x: vuoto(d.b, g.b, 0) + vuoto(d.b, g.b, 1) }))).filter(({ d: { b: d }, b: g, x }) => x < L && !(x && dd.some(({ b }) => {
+      const e = b[1] + b[3], m = d[1] + d[3]; return !vuoto(b, d, 0) && (m < e && e < 2 * g[3] || 2 * g[1] < e && e < m);
+    }))).sort((a, b) => a.x - b.x || a.d.b[1] - b.d.b[1]);
+    let scelte: Coppia[] = [], meglio = 1e9;
+    for (const figSopra of [0, 1]) for (const tabSotto of [0, 1]) {
+      const c: Coppia[] = [], lato = vicine.filter(({ d: { b: d, rr }, b: g }) => {
+        const m = d[1] + d[3], sopra = /^\W*t/i.test(rr[0].s) ? !tabSotto : figSopra;
+        return (sopra ? m < g[1] + g[3] : m > g[1] + g[3]) || !vuoto(d, g, 1) && (vuoto(d, g, 0) || 2 * g[1] < m && m < 2 * g[3]);
+      });
+      // ogni didascalia guarda solo il disegno più vicino dalla sua parte: se è di un'altra resta senza, mai uno più lontano (costa 30 pt: di solito sono due disegni
+      // che si toccano, non si cambia parte per questo). Poi i pannelli rimasti liberi
+      const preso = (q: Coppia) => c.some(o => o.gg.includes(q.gg[0]));
+      let costo = 20 * (figSopra + tabSotto);
+      for (const q of lato) if (lato.find(o => o.d === q.d) === q) { costo += q.x - L; if (preso(q)) costo += 30; else c.push({ ...q }); }
+      for (const q of lato) { const o = c.find(o => o.d === q.d); if (o && !preso(q) && !vuoto(o.b, q.b, 1) && !vuoto(q.d.b, q.b, 0)) { o.gg = [...o.gg, ...q.gg]; o.b = unisci(o.b, q.b); } }
+      if (costo < meglio) { meglio = costo; scelte = c; }
+    }
+    const out: Fig[] = [];
     // 6 pt di margine attorno al disegno
-    for (const { d, g } of scelte) {
-      const lati = [W, H, W, H], b = g.b.map((z, i) => i < 2 ? Math.max(0, z - 6) : Math.min(lati[i], z + 6));
+    for (const { d, b: g } of scelte) {
+      const lati = [W, H, W, H], b = g.map((z, i) => i < 2 ? Math.max(0, z - 6) : Math.min(lati[i], z + 6));
       // il margine non entra nella didascalia
       for (const i of [0, 1]) {
-        if (d.b[i] >= g.b[i + 2] - 1) b[i + 2] = Math.min(b[i + 2], d.b[i] - 1);
-        if (d.b[i + 2] <= g.b[i] + 1) b[i] = Math.max(b[i], d.b[i + 2] + 1);
+        if (d.b[i] >= g[i + 2] - 1) b[i + 2] = Math.min(b[i + 2], d.b[i] - 1);
+        if (d.b[i + 2] <= g[i] + 1) b[i] = Math.max(b[i], d.b[i + 2] + 1);
       }
       const s = d.rr.map(r => r.s.trim()).join(' ');
       out.push({ num: nominate(s)[0].num, dida: dida(s) || s, box: b.map((z, i) => z / lati[i]) as Box });
@@ -294,21 +307,5 @@ const FigureLibro = (() => {
       + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.f.num + '» [p. ' + es.p.s + ']; se non servono, ignorale.'
       + (no.length ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
   }
-  /** Allineamento 2 (17/12): la foto nei quiz quando la frase citata è la didascalia `dida` della pagina n (stampata `et`): la figura
-   *  ritagliata con la didascalia intera; il tocco la apre grande, «Apri nel libro» chiama `apri`. null se la figura non si trova. */
-  async function fotoQuiz(lib: LibroRec, n: number, et: string, dida: string, apri: (el: Element) => void): Promise<HTMLElement | null> {
-    const k = dida.replace(/\s+/g, '').slice(0, 12), f = (await diPagina(lib, n))?.find(x => x.dida.replace(/\s+/g, '').startsWith(k)), u = f && await ritaglio(lib, n, f); if (!u) return null;
-    const b: HTMLElement = h('button.qz-pag-b', { type: 'button', 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + et, onclick: () => zoom(b, u, { dida: f.dida, s: et, apri: () => apri(b) }) },
-      h('img', { src: u, alt: 'Pagina ' + et + ' del libro, la parte della figura' }));
-    return h('figure.qz-pag', null, b, h('figcaption.tenue.piccolo', null, f.dida + ' · p. ' + et + ' · tocca per vederla grande'));
-  }
-  /** Allineamento 3 (17/12): Wind nel lettore (artefatto), pagina n con il testo `t`: con una didascalia, le figure ritagliate e la nota
-   *  come nella lezione; se no, o senza ritagli, la pagina intera dal lettore (solo con una figura vera), come prima. */
-  async function perPagina(l: { id: string; immagine: (soloFigure?: boolean) => Promise<string | null> }, n: number, t: string): Promise<{ img: string[]; nota?: string } | null> {
-    const d = Locale.didascalia(t), lib = d && Stato.prendi<LibroRec>(l.id), fg = lib && await perClaude(lib, [{ n, s: String(n), testo: t }]);
-    if (fg) return fg;
-    const u = await l.immagine(!!t.trim() && !d).catch(() => null);
-    return u ? { img: [u] } : null;
-  }
-  return { trova, metti, pronte: () => pronte, perClaude, zoom, fotoQuiz, perPagina };
+  return { trova, metti, pronte: () => pronte, perClaude, zoom, diPagina, ritaglio };
 })();

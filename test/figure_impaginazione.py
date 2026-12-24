@@ -97,6 +97,19 @@ PROVA = """async ([id, nome, pa, npag]) => { await PdfCache.conserva('locale-' +
     const D = document.createElement('dialog'), t = document.createElement('div'), f = document.createElement('div'); D.append(t, f); document.body.append(D); await FigureLibro.metti(f, t, l, [{ n, s: String(n), testo }]); const v = [];
     for (const e of D.querySelectorAll('.lz-fig')) v.push([(/\\d+\\.\\d+/.exec(e.querySelector('.lz-dida').textContent) || [''])[0], e.querySelector('img') ? await colore(e.querySelector('img').src) : null]); D.remove(); out.push({ box: box.map(x => [x.num, ...x.box.map(y => +y.toFixed(2))]), v, testo: testo.length }); }
   return out; }"""
+# 60 didascalie su tre colonne e 6 figure: pagina finta, si contano le letture dei bordi delle figure. Provare tutte le combinazioni: D dopo 30 s non era finito
+LAVORO = """async () => { const O = (await caricaPdfJs()).OPS, fn = [], ar = []; let letture = 0; const spia = b => new Proxy(b, { get: (t, k) => (letture++, t[k]) });
+  for (let g = 0; g < 6; g++) for (let k = 0; k < 7; k++) { fn.push(O.constructPath, O.fill); ar.push([[O.rectangle], [40 + 180 * (g % 3) + 18 * k, 200 + 300 * (g / 3 | 0), 12, 80]], null); }
+  const ls = Array.from({ length: 60 }, (_, k) => ({ s: 'Figura 1.' + (k + 1) + ' Prova', a: 40 + 180 * (k % 3), z: 150 + 180 * (k % 3), y: 40 + 38 * (k / 3 | 0), h: 9 })), righe = PaginaLibro.righe;
+  const min = Math.min, max = Math.max; Math.min = (...x) => (letture++, min(...x)); Math.max = (...x) => (letture++, max(...x)); PaginaLibro.righe = async () => ({ ls });
+  try { const r = await FigureLibro.trova({ getViewport: () => ({ width: 595, height: 842, convertToViewportPoint: (x, y) => [x, 842 - y] }), getOperatorList: async () => ({ fnArray: fn, argsArray: ar }) }, Locale.didascalia); return { figure: r.length, letture }; }
+  finally { Math.min = min; Math.max = max; PaginaLibro.righe = righe; } }"""
+PAGINE = [
+    [('1.1', 60), ('T', 77, 137), ('1.2', 170), ('F1.2', 186, 281), ('1.3', 298), ('F1.3', 310, 411), ('1.4', 430), ('T', 447, 483), ('1.5', 521), ('T', 541, 601)],
+    [('F1.1', 52, 162), ('1.1', 179), ('1.2', 206), ('T', 223, 259), ('F1.3', 275, 355), ('1.3', 371), ('F', 394, 499), ('F', 520, 645)],
+    [('F1.1', 52, 128), ('1.1', 149), ('1.2', 182), ('T', 198, 234), ('F1.3', 246, 340), ('1.3', 362), ('F', 386, 497), ('F', 558, 671)],
+    [('F1.1', 52, 142), ('1.1', 161), ('1.2', 193), ('T', 214, 274), ('F1.3', 335, 425), ('1.3', 447), ('F', 461, 552), ('F1.5', 573, 648), ('1.5', 670)],
+    [('1.1', 60), ('T', 81, 105), ('F1.2', 118, 240), ('1.2', 257), ('F', 284, 354), ('F1.4', 383, 485), ('1.4', 503), ('1.5', 535), ('T', 554, 578)]]
 def giusto(v, attesi):   # il colore atteso c'è, e gli altri due insieme non arrivano a un decimo
     v = dict(v)
     for num, col in attesi.items():
@@ -115,5 +128,25 @@ with sync_playwright() as pw:
     def alta(c): corpo(c, 780, IT); disegno(c, 720, ROSSO, 300); dida(c, 405, 'Figura 5.1 Il ciclo completo'); corpo(c, 370, IT)
     def bassa(c): disegno(c, 790, BLU, 300); dida(c, 475, 'Figura 5.1 (continua)'); corpo(c, 440, IT)
     r = pg.evaluate(PROVA, ['fi-due', 'Libro due', due(alta, bassa), 2]); ok(len(r[0]['v']) == len(r[1]['v']) == 1 and r[0]['v'][0][1]['rosso'] > 200 > r[0]['v'][0][1]['blu'] and r[1]['v'][0][1]['blu'] > 200 > r[1]['v'][0][1]['rosso'], 'D figura su due pagine: ogni pagina mostra la sua parte (%s)' % [x['v'] for x in r])
+    # F pagine con tabelle di solo testo (T: l'app non le vede) e figure senza didascalia (F) fra quelle giuste (casi di D): una didascalia senza disegno resta senza, e non sposta le altre. Punti dall'alto.
+    # Limite noto: didascalie dello stesso tipo un po' sopra e un po' sotto nella stessa pagina (2 dei 7 casi di D): dalla sola posizione non si distinguono
+    for spec in PAGINE:
+        def f(c):
+            for t, *y in spec:
+                if t == 'T': c.setFillColorRGB(0, 0, 0); c.setFont('Helvetica', 9); [c.drawString(75, 842 - v, 'voce della tabella con il suo valore in fondo alla riga') for v in range(y[0], y[1] + 1, 12)]
+                elif t[0] == 'F': c.setFillColorRGB(*BLU); [c.rect(70 + 60 * k, 842 - y[1], 45, y[1] - y[0], fill=1, stroke=0) for k in range(7)]
+                else: c.setFillColorRGB(0, 0, 0); c.setFont('Helvetica', 9); c.drawString(60, 842 - y[0], ('Tabella' if spec[spec.index((t, *y)) + 1:][:1] and spec[spec.index((t, *y)) + 1][0] == 'T' else 'Figura') + ' %s Un esempio della pagina' % t)
+        attese = {t[1:]: y for t, *y in spec if t[0] == 'F' and t[1:]}; r = pg.evaluate(PROVA, ['fi-p%d' % PAGINE.index(spec), 'Pagina', foglio(f), 1])[0]['box']
+        ok(len(r) == len(attese) and all(x[0] in attese and abs(x[2] * 842 - attese[x[0]][0]) < 14 for x in r), 'F %s: solo le figure giuste, attese %s (%s)' % (' '.join(t for t, *_ in spec), attese, [(x[0], round(x[2] * 842)) for x in r]))
+    # H pannelli affiancati con una sola didascalia: si vedono tutti e due
+    def pannelli(c): corpo(c, 790, EN, 2); [c.setFillColorRGB(*col) or [c.rect(x + 25 * k, 600, 18, 60 + 9 * k, fill=1, stroke=0) for k in range(7)] for x, col in ((60, ROSSO), (320, BLU))]; dida(c, 575, 'Figure 7.1 Two markets: demand rises on the left, supply falls on the right side'); corpo(c, 540, EN)
+    r = pg.evaluate(PROVA, ['fi-pan', 'Pannelli', foglio(pannelli), 1])[0]['v']; ok(len(r) == 1 and min(r[0][1]['rosso'], r[0][1]['blu']) > 2000, 'H due pannelli affiancati, una didascalia: si vedono tutti e due (%s)' % r)
+    def vicine(c):   # la didascalia della 7.1 finisce vicino al disegno della 7.2, disegnato per primo: lo scarto in altezza è lo stesso per tutti e due
+        corpo(c, 790, EN, 2)
+        for x, col in ((320, BLU), (60, ROSSO)): c.setFillColorRGB(*col); [c.rect(x + 25 * k, 600, 18, 60 + 9 * k, fill=1, stroke=0) for k in range(7)]
+        dida(c, 555, 'Figure 7.1 Demand rises when incomes go up a lot'); c.drawString(330, 555, 'Figure 7.2 Supply falls'); corpo(c, 520, EN)
+    r = pg.evaluate(PROVA, ['fi-vic', 'Vicine', foglio(vicine), 1])[0]['v']; ok(giusto(r, {'7.1': 'rosso', '7.2': 'blu'}), 'H due figure affiancate, ognuna con la sua didascalia: restano due (%s)' % r)
+    # Z quanto lavoro fa: si contano le distanze e gli elementi letti, non i millisecondi (in CI ballano)
+    r = pg.evaluate(LAVORO); ok(r['figure'] == 6 and r['letture'] < 60 * 6 * 400, 'Z 60 didascalie e 6 figure: %s letture dei riquadri, senza provare tutte le combinazioni' % r)
     ok(not perr, 'nessun errore di pagina %s' % perr[:2]); b.close()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))
