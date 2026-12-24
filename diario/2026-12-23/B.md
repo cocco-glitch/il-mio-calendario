@@ -1846,3 +1846,7 @@
 ## 11:38Z
 - commit · E e1fd944d su claude/focused-dirac-bozn5q, con main bfb0c03e. Corretto un difetto mai online: trascinare il dito sopra la figura non la toglieva (44f247cd). CI 51576935526 lanciata, D avvisato.
 - verifica · B: pagina «Prova delle figure» costruita in locale e aperta come iPad: 0 errori, nessun sito esterno, la figura 1.1 si apre da sola. Voce simulata. Aspetta l’ok dell’utente per crearla come pagina privata.
+
+## 11:39Z
+- verifica · D su F 1cbcf2ab: SÌ da solo, definitivo sulla testa di C. Ricariche ripetute 0 (prima 50 in 8 s); la seconda scheda a metà lavoro resta viva; «Ricarica comunque» dopo 2 minuti con conferma. 6 test su 6. Non provati: iPad, PWA vera, suite intera, CI.
+- da fare · N34: con due schede aperte, timer e testo scritto nell’altra non fermano la ricarica dopo «Aggiorna».
