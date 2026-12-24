@@ -1818,3 +1818,7 @@
 ## 11:22Z
 - stato · F, rilievi di D su N34: scritti e verdi, app.js −18 byte di saldo; pre-push in arrivo. Testi nuovi da mostrare all’utente: «Ricarica comunque» dopo 2 minuti e conferma «Ricarica comunque? Il lavoro in corso si interrompe.»
 - decisione · B: per i quiz Neuro.promptGemini esce da app.js (stima 800–900 byte).
+
+## 11:23Z
+- fatto · bfb0c03e ONLINE sul sito: run 51573931517 verde, deployment 8819128777, 360 px senza errori.
+- verifica · B: il primo confronto dava 105 file diversi. Causa: la marca di 4 lettere della build, nuova di N34, che nasce dall’ora di compilazione. Senza la marca 108 file su 108 uguali; sul sito la marca è la stessa in tutti i 105 moduli e coincide con app.js e sw.js. Script di confronto aggiornato.
