@@ -2517,3 +2517,6 @@
 
 ## 20:04Z
 - 20:04Z schizzo di N53 mandato all'utente; richieste ad A: riepilogo unico e costo di «Aggiorna».
+
+## 20:06Z
+- 20:06Z E: 7ff7ac7d più un commit piccolo in arrivo; suite di 09f8a92b fermata a 498 verdi, 0 rosse, non è un giro intero: lo dà la CI.
