@@ -22,9 +22,9 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 2.3 | Figura e tabella con lo stesso numero | `lezione_figure`, `figure_testo` I |
 | 2.4 | Ritaglio nitido, 360 px, nome per lo screen reader | `lezione_figure`, `figure_ritagliate` B |
 | 2.5 | Avanti mentre le miniature stanno arrivando: niente resta del concetto prima. Indietro non provato | `figura_voce` G16 |
-| 2.6 | Cambio di livello o rispiegazione con figure a schermo | mai provata |
-| 2.7 | Figura nominata solo nella rispiegazione | mai provata |
-| 2.8 | Lezione chiusa e riaperta | mai provata |
+| 2.6 | Cambio di livello o rispiegazione con figure a schermo | `figure_stati` L |
+| 2.7 | Figura nominata solo nella rispiegazione | `figure_stati` L; prima il nome restava testo |
+| 2.8 | Lezione chiusa e riaperta | `figure_stati` L |
 | | **3. Nome toccabile nel testo** | |
 | 3.1 | Forme: 2.1, 3a, 3(b), A.4, elenchi, plurali, IT e EN | `figure_testo` I |
 | 3.2 | Figura che non c'è, o con la didascalia altrove nel libro: resta testo | `figure_testo` A, I |
@@ -38,9 +38,9 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 4.4 | Schermo ruotato | `figure_allineate` A bis, solo dal quiz |
 | 4.5 | «Apri nel libro» | `figure_ritagliate` C, `figure_allineate` B |
 | 4.6 | Tasto audio di Claude non coperto | `tasto_audio_host` |
-| 4.7 | Doppio tocco; rotella con Ctrl; Tab fra i pulsanti | mai provata |
-| 4.8 | Limiti dello zoom (1 e 6) e spostamento fino al bordo | mai provata |
-| 4.9 | Immagine che non si carica | mai provata |
+| 4.7 | Doppio tocco; rotella con Ctrl; Tab fra i pulsanti | `figure_stati` V |
+| 4.8 | Limiti dello zoom (1 e 6) e spostamento fino al bordo | `figure_stati` V |
+| 4.9 | Immagine che non si carica | `figure_stati` I (simulata: canvas senza memoria); prima l'immagine rotta restava anche riaprendo la lezione |
 | | **5. Apertura con la voce** | |
 | 5.1 | Si muove solo nel silenzio, voce di Claude e del sistema | `figura_voce` G1–G4, G10 |
 | 5.2 | Pausa, paragrafo dopo, tocco, scorrimento, tastiera | `figura_voce` G5, G7 |
@@ -78,14 +78,14 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 6.12 | Il «?» di Statistiche non spiega ciò che sta sotto il bordo dello schermo: riquadro 1,9 px oltre la barra in basso (`prog_pilota`, rosso solo in un container; in CI verde). Non è delle figure: lo assegna B | `prog_pilota` |
 | 6.4 | PDF sostituito ad app aperta. **Errore confermato** su e7735b2d: riaperta la lezione restava la figura vecchia. Corretto sul ramo | `figure_memoria` A |
 | 6.5 | PDF arrivato dopo l'apertura della lezione. **Errore confermato** su e7735b2d: la figura non compariva neanche riaprendo la lezione, e nel quiz mancava la foto. Corretto sul ramo | `figure_memoria` B, C, D |
-| 6.8 | Senza rete, con il PDF già sul dispositivo | mai provata |
-| 6.6 | Più di 24 ritagli in memoria | mai provata |
+| 6.8 | Senza rete, con il PDF già sul dispositivo | `figure_stati` L |
+| 6.6 | Più di 24 ritagli in memoria | `figure_stati` M: 30 figure |
 | 6.7 | Lezione nell'app installata (PWA): i test delle figure nella lezione girano sull'artefatto | mai provata; `didascalie_colonne` vi prova solo una miniatura isolata |
 | 6.9 | Foto del quiz già mostrata, poi PDF sostituito: la foto di quella domanda restava la vecchia fino al riavvio. **Errore confermato** (E) anche su main 91bee8f2, già online. Corretto: si tiene per domanda, PDF e numeri di pagina | `figure_memoria` F |
 | 6.20 | PDF assente, su Drive senza rete, arrivato, sostituito, tolto, tornato × miniatura, visore a mano, foto del quiz, immagine per Claude, immagine per Wind: sempre la stessa figura e del PDF giusto (21×26), IT ed EN. **Verificata** | `figure_pdf_cambia` |
 | | **7. Chi altro usa le figure** | |
 | 7.1 | Immagini mandate a Claude: ritagli, non pagine | `figure_ritagliate` D |
-| 7.2 | Più di 4 figure in un concetto: dalla quinta solo la didascalia | mai provata |
+| 7.2 | Più di 4 figure in un concetto: dalla quinta solo la didascalia | `figure_stati` C |
 | 7.3 | Foto nel quiz: figura, striscia, nessuna foto, Esame | `quiz_foto`, `figure_allineate` B |
 | 7.4 | Immagini del quiz nel visore unico | `figure_allineate` A |
 | 7.5 | Wind nel lettore | `figure_allineate` C, `lezione_figure` |

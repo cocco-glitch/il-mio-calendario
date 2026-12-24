@@ -453,7 +453,7 @@ const Lezione = (() => {
       if (!avvia && !riparando.has(d)) { el.append(h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Rispiegamelo')); return el; }
       el.append(et, h('span.scheletro'), h('span.scheletro.corto'));
       ascoltaR.set(d, x => el.replaceChildren(et, ...paragrafi(x).map(r => h('p', null, r))));
-      conPag(() => ripara(lz, t, sc, d)).then(() => { ascoltaR.delete(d); if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
+      conPag(() => ripara(lz, t, sc, d)).then(() => { ascoltaR.delete(d); if (lz.pos === i && !v.segnale.aborted) { verifica(i); if (typeof FigureLibro !== 'undefined') FigureLibro.lega(); } }, e => {
         ascoltaR.delete(d); if (v.segnale.aborted) return;
         el.replaceChildren(h('p', null, 'Wind non è riuscito a rispiegare: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Prova di nuovo'));
       });

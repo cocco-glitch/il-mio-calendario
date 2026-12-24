@@ -189,6 +189,8 @@ const FigureLibro = (() => {
       b.onclick = onclick; c.splitText(r.testo.length); c.replaceWith(b);
     }
   }
+  /** I nomi delle figure diventano tasti nel testo e nella rispiegazione dopo un errore, che arriva dopo le figure: lì la lezione lo richiama. */
+  let lega = () => {};
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
    *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. Tutto entra in un solo ridisegno, a miniature pronte; con `entra` il
@@ -196,8 +198,8 @@ const FigureLibro = (() => {
   const cita = (p: Element, s: string) => [...p.querySelectorAll('.linguetta')].some(l => l.textContent!.match(/\w+/g)?.includes(s));
   let pronte: Promise<(FigLz & { i: HTMLImageElement | null })[]>;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine, entra?: (img: boolean, metti: () => void) => void): Promise<void> {
-    const g = ++giro, fs = await (pronte = delConcetto(lib, pagine).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
-    if (g !== giro) return;
+    lega = () => {}; const g = ++giro, fs = await (pronte = delConcetto(lib, pagine).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
+    if (g !== giro) return; const legami: ((p: Element) => void)[] = [];
     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
     const nomi = fs.map(f => nominate(f.dida)[0].k), kk = new Set([...didascalie(libro), ...nomi]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
     for (const f of fs) {
@@ -206,15 +208,16 @@ const FigureLibro = (() => {
       // «Figura 3b» senza una 3b in tutto il libro: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
       const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.has(r.k),
         // la stessa «Figura 2.1» in due PDF o capitoli: vale quella della pagina citata nel paragrafo. Se la citazione non ne indica una sola non si sceglie: il nome resta testo e le figure vanno in fondo, ognuna con la sua pagina
-        pari = fs.filter((_, j) => nomi[j] === k), miei = ps.filter(x => !pari[1] || pari.every(o => cita(x, o.s) === (o === f))), p = miei.find(x => nominate(x.textContent!).some(sua));
+        pari = fs.filter((_, j) => nomi[j] === k), mio = (x: Element) => !pari[1] || pari.every(o => cita(x, o.s) === (o === f)), p = ps.find(x => mio(x) && nominate(x.textContent!).some(sua));
       // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
       b.onclick = e => f.i ? zoom(e.currentTarget as HTMLElement, f.i.src, { ...f, apri }) : apri();
       // senza immagine il nome resta testo
-      if (f.i) miei.forEach(x => rimando(x, sua, b.onclick));
+      if (f.i) legami.push(x => mio(x) && rimando(x, sua, b.onclick));
       let q: Element | undefined = p; while (q?.nextElementSibling?.matches('.lz-fig')) q = q.nextElementSibling;   // più figure sotto lo stesso paragrafo: nell'ordine del libro
       q ? q.after(b) : fondi.push(b);
     }
-    fondo.replaceChildren(...fondi); };
+    fondo.replaceChildren(...fondi);
+    (lega = () => [...ps, ...document.querySelectorAll('.lz-ripara p')].forEach(p => legami.forEach(f => f(p))))(); };
     fs[0] && entra && g === giro ? entra(fs.some(f => f.i), su) : su();
   }
 
@@ -296,5 +299,5 @@ const FigureLibro = (() => {
       + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.f.num + '» [p. ' + es.p.s + ']; se non servono, ignorale.'
       + (no.length ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
   }
-  return { trova, metti, pronte: () => pronte, perClaude, zoom, diPagina, ritaglio };
+  return { trova, metti, pronte: () => pronte, perClaude, zoom, lega: () => lega(), diPagina, ritaglio };
 })();
