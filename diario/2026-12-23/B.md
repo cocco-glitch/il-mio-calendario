@@ -2772,3 +2772,6 @@
 
 ## 23:13Z
 - 23:13Z D: sì a 145a0389 e 30730385. DIARIO G commit: abc593ca prototipo N59 delle cinque aree, nessun file dell'app toccato.
+
+## 23:14Z
+- DIARIO G commit: 792c5288 anello C nel prototipo N59, B scartata, compiti della prova scritti. 23:14Z D: 13 su 13 sulle domande corrette.
