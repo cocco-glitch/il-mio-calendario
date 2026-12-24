@@ -1434,3 +1434,7 @@
 ## 07:56Z
 - commit · A 76793cf8 (6e) spinto, pre-push verde in 1.773 s; contiene la 6d e C aede655f. CI 51540537705 avviata da B alle 07:56Z, D in parallelo.
 - commit · A 89330731 (6f) in locale, non spinto: senza conflitti; cambierà con la correzione di F sulle registrazioni incollate. audio-dividi.js ha 1 byte libero su 3.072: limite non toccato.
+
+## 07:58Z
+- verifica · D, E 07efcc48: SÌ. Scambi da 1.000 volte visti 616 su 616, su 74 modi di dire il periodo (prima 242); falsi allarmi 0 su 616, 0 su 52 carte, 1 su 2.539 frasi vere; uno con cloruro di potassio accanto a calcio gluconato.
+- verifica · D, riconoscimento mp3 di F: 3 falsi su 3.000 file finti, tutti ogg irreali; regge. Resta il no per gli mp3 incollati. D ha iniziato la 6e.
