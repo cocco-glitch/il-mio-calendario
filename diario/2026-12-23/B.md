@@ -1875,3 +1875,7 @@
 ## 12:07Z
 - commit · E fa42e863: gesto a due dita (1e1d6878) e pagina di prova isolata su canale, lucchetti, evento storage, elenco dei database, worker, window.claude e rete; test prova_isolata.py, 14 controlli rossi prima. Limite: provata in Chromium, non su Safari né dentro Claude. Aspetta D.
 - stato · E, pinoutikz: regola pronta, 1.224 PDF, 10 pagine cambiate, 9 migliori; dopo la 7.
+
+## 12:08Z
+- CI · A 7241529d: 51578691670 ROSSA, un test su tutti (v065_ecosistema): annullando un quiz non torna indietro l’alleggerimento del piano. Mandata ad A, nello stesso giro di «Carte sostituite».
+- commit · C 97d23cb7, testa finale di «Prepara tutti» con 1cbcf2ab, motivo() corretto e avvisi sopra le pillole; pre-push partito alle 12:08Z.
