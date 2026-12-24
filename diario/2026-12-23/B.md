@@ -2313,3 +2313,7 @@
 ## 16:50Z
 - C, WebKitGTK: N35 non riduce il picco, ritirata l’ipotesi che curi il riavvio. Le misure in Chromium non valevano per Safari. Copia e coda insieme 1.564 MB, separate 917 e 322.
 - Decisione B: esce prima «un lavoro pesante alla volta»; N35 dopo; unione di A sopra 2cda5c52 senza N35.
+
+## 16:51Z
+- A: unione db56a71f pronta ma con N35, da rifare senza. Motore-piano: 281 casi, 0 differenze; controprova con parametro cambiato 28 diversi.
+- B: ok ai testi Novità 1, 2, 4, 5 e 6.
