@@ -28,17 +28,17 @@ with sync_playwright() as pw:
         pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
         pg.evaluate("() => { Stato.salva({ id: 'es-1', type: 'esame', updatedAt: 0, nome: 'Biologia', data: ymd(piuGiorni(oggi(), 30)), materie: ['BIO'] }); Stato.salva({ id: 'ap-1', type: 'appunto', updatedAt: 1, titolo: 'Mito', testo: 'x', creato: ymd(piuGiorni(oggi(), -4)) }); }")
         pg.evaluate(js); pg.wait_for_function("() => document.querySelector('main').innerText.length > 40 && document.getAnimations().every(a => a.playState !== 'running')"); pg.evaluate(LENTO); return ctx, pg
+    def tocca(pg): pg.mouse.down(); pg.mouse.up()   # dove hover() ha trovato il pulsante fermo: anche il secondo tocco cade lì, come il dito
     for nome, js, sel in CASI:
-        ctx, pg = pagina(js); pg.locator(sel).locator('visible=true').first.wait_for()
-        q = pg.evaluate("() => new Promise(f => requestAnimationFrame(() => f()))") or pg.locator(sel).locator('visible=true').first.bounding_box(); x, y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
-        pg.mouse.click(x, y); t = pg.evaluate('() => performance.now()'); pg.wait_for_function('t => performance.now() - t > 350', arg=t); n0 = pg.evaluate(APERTI); pg.mouse.click(x, y)
+        ctx, pg = pagina(js); pg.locator(sel).locator('visible=true').first.hover()
+        tocca(pg); t = pg.evaluate('() => performance.now()'); pg.wait_for_function('t => performance.now() - t > 350', arg=t); n0 = pg.evaluate(APERTI); tocca(pg)
         pg.wait_for_selector('dialog[open]'); t = pg.evaluate('() => performance.now()'); pg.wait_for_function('t => performance.now() - t > 1500', arg=t); n = pg.evaluate(APERTI)
         pg.locator('dialog[open]').last.locator('.foglio-testa button').first.click(); pg.wait_for_function("() => document.querySelectorAll('dialog[open]').length < " + str(max(n, 1))); dopo = pg.evaluate(APERTI)
         ok(n0 == 0 and n == 1 and dopo == 0, '%s: due tocchi mentre il file arriva, un foglio (%d), chiuso quello si torna alla schermata (%d)' % (nome, n, dopo)); ctx.close()
 
     for ms in (150, 350):
-        ctx, pg = pagina("() => vai('oggi')"); b = pg.locator('.adesso .studia-ora', has_text='Inizia'); b.wait_for(); q = b.bounding_box(); x, y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
-        pg.mouse.click(x, y); t = pg.evaluate('() => performance.now()'); pg.wait_for_function('([t, m]) => performance.now() - t > m', arg=[t, ms]); pg.mouse.click(x, y); pg.wait_for_function('t => performance.now() - t > 3000', arg=t); l = pg.evaluate("() => [...document.querySelectorAll('dialog[open] .foglio-titolo')].map(x => x.textContent)")
+        ctx, pg = pagina("() => vai('oggi')"); pg.locator('.adesso .studia-ora', has_text='Inizia').hover()
+        tocca(pg); t = pg.evaluate('() => performance.now()'); pg.wait_for_function('([t, m]) => performance.now() - t > m', arg=[t, ms]); tocca(pg); pg.wait_for_function('t => performance.now() - t > 3000', arg=t); l = pg.evaluate("() => [...document.querySelectorAll('dialog[open] .foglio-titolo')].map(x => x.textContent)")
         ok(l == ['Sessione in corso'], '«Inizia» toccato due volte a %d ms: la sessione, non «Preparazione» nata sotto il dito (%s)' % (ms, l)); ctx.close()
 
     ctx, pg = pagina("() => vaiStudio('piano')"); pg.evaluate("() => caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined')"); pg.evaluate("() => new Promise(f => { scegliPiano(); setTimeout(scegliPiano, 60); setTimeout(() => { scegliPiano(); setTimeout(f, 300); }, 120); })")
