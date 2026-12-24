@@ -840,3 +840,7 @@
 
 ## 00:23Z
 - verifica · CI 51469571416 su C 0a03fd34 tutta verde, D sì a fbedf98a (dopo cambia solo un test): PRONTA per l’ok, contiene 84a4273f e 2408bef6. Base del confronto: main 91bee8f2.
+
+## 00:25Z
+- commit · C 91675d69 (piano-dopo), pre-push verde: Ricalcola non si blocca più con argomenti fatti o iniziati; un piano vuoto non ferma gli altri. ricalcola_studiati: 28 casi, 6 controlli rossi col codice di prima.
+- decisione · B: se non entra nessun ripasso l’anteprima deve dirlo prima della conferma.
