@@ -40,3 +40,14 @@ completo al giorno**. A quota finita `misura` si ferma con il messaggio di Groq 
 Fedeltà (nessuna affermazione non sostenuta): gpt-oss 90% [77–96], qwen 100% [91–100]. Carattere riconosciuto alla cieca tra 5:
 gpt-oss 65% [50–78], qwen 90% [76–96]. Riscritte senza carattere a 0 token: 2/40 (5%). Punto debole accettato dall'utente:
 metafore leggere fuori dal «Paragone» in Ironico e Amichevole (stile, non fatti).
+
+## Risposta aperta (`Rubrica`, 24/12/2026)
+
+Il banco è in `test/rubrica.py`: coppie «punto chiave ← risposta», più materie, italiano e inglese. Tre esiti: trovato, «da controllare», non trovato. Queste frasi sono servite a scrivere le regole: fissano il comportamento, non misurano la precisione. La precisione si misura solo su un gruppo che chi scrive le regole non ha visto.
+
+Limiti noti, risposte giuste che restano «non trovate»:
+
+- l'affermazione detta negando il contrario in un altro pezzo di frase: «Il ghiaccio galleggia» ← «Il ghiaccio non affonda, galleggia»;
+- «tutti» detto con «nessuno»: «Tutti i cittadini votano» ← «Nessun cittadino è escluso dal voto».
+
+Un sinonimo che il punto non contiene finisce «da controllare»: il voto lo dà chi studia.
