@@ -1366,3 +1366,9 @@
 
 ## 06:51Z
 - verifica · D, C aede655f: SÌ. Voci segnate fatte senza esserlo: 0 su 362 argomenti mai toccati e 0 su 3.047 livelli; spunte perse 0 su 293 argomenti finiti (9 su 27 su a55e1fcb); disaccordi 0 con due e tre dispositivi; spostamenti a mano conservati. Da riprovare sull’unione con A, con orologi oltre 24 ore.
+
+## 06:55Z
+- verifica · F: i cinque difetti dei quiz riprodotti anche su una build di main 91bee8f2: sono online, provato. Il test nuovo quiz_voto è rosso su tutti e 5 prima delle correzioni e verde dopo; non ancora spinto, circa 60 test vicini in corso.
+- verifica · F, microfono negato con un rifiuto vero del browser: avviso giusto, nessuna pillola, e dato il permesso registra. Nessun difetto.
+- stato · limiti dichiarati da F: gli storici già falsati non si correggono da soli (simulazioni doppie riconoscibili in parte, voti con unità sbagliata no); un anticipo già messo nel piano non si ritira.
+- decisione · B: la correzione dei file wav, flac e ogg viene prima dei quiz, in un commit separato. Le domande mai viste non contano né giuste né sbagliate, e un 8 su 8 parziale non deve far togliere ripassi: F lo verifica.
