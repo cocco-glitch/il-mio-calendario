@@ -916,3 +916,8 @@
 - verifica · F: «Registra ora» non ferma la voce automatica, che finisce nella registrazione (provato sul ramo di F, non su main).
 - decisione · B: F lo corregge su un ramo, l’utente conferma al mattino; l’avviso dell’audio non deve coprire i pulsanti.
 - non provato · tutto in Chromium con voce e microfono simulati.
+
+## 01:04Z
+- verifica · D, 61b76480: NO. Blocco oltre 195 s: mai aperto in 25 minuti simulati (su main 200 s, letto nel codice). Simulazione con banda divisa in parti uguali: il connettore vero non è verificato.
+- correzione · B: la scelta di 90 s ha abbassato la soglia del difetto (a 150 s sarebbe stata circa 225 s); la causa resta lo scarico dimenticato a 300 s.
+- decisione · B: la 6 parte senza la patch, che passa nella 7.
