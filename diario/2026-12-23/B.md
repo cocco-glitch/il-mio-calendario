@@ -986,3 +986,7 @@
 - verifica · E, figure: 120 casi con semi nuovi, 120 verdi.
 - verifica · A 952c20c1: pre-push verde (724 s). B ha riletto il diff: i test aspettano il testo e poi lo controllano, non sono più morbidi; in salvato_vero ora si pretende anche «…».
 - verifica · A, dati cancellati: la prima correzione avrebbe perso su disco un backup ripristinato; riscritta, 24 controlli verdi, 12 sul verso opposto. Non ancora committata.
+
+## 01:52Z
+- correzione · 5.3, il «4 su 120» delle 01:50Z era un errore di misura: il numero falso usato (793, 87) c’era davvero nella pagina. Rifatto con falsi assenti dalla pagina: 0 su 120. Il codice non cambia.
+- verifica · E, numeri di una parola sola, solo misura: 0 falsi allarmi su 129 nelle spiegazioni vere (tutte in italiano, 4 fonti); prenderebbe il 63% degli errori IT e il 67% EN. Nessuna regola nuova stanotte.
