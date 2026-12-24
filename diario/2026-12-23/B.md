@@ -2058,3 +2058,7 @@
 - commit · C cad1c662 su claude/pdf-leggeri (N35, sopra 92ab5936), pre-push in corso. Memoria in Chromium: 1 da 240 MB da 876–919 a 138–189 MB, tempo da 2,4 a 3,8 s; 8 da 30 MB da 216–228 a 101–113 MB, da 3,0 a 5,0 s. Nessun libro a metà dopo Annulla o chiusura; Drive riprende finché l’app resta aperta.
 - limite · iPad e Drive vero non provati; se iOS chiude l’app il file riparte da zero.
 - chiesto · B: impronta calcolata su ciò che si rilegge dalla copia, non solo primi e ultimi 16 byte.
+
+## 14:00Z
+- CI · A 029fd8d6 (6g): 51596862726 verde, 10 su 10 (14:00Z). Mancano il verdetto di D e l’ok dell’utente. Domanda 12 già confermata.
+- da verificare · F ha spinto 584ddc3c sul suo ramo: rapporto non ancora arrivato.
