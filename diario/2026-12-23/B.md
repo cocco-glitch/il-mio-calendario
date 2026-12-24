@@ -2352,3 +2352,6 @@
 
 ## 17:22Z
 - E: N49 d95682c5 in locale, push in corso. Corretti tre difetti mai online. Riga Novità di E da mettere nella sua unione: «Nella lezione le figure si aprono toccando il loro nome, anche mentre Wind legge; quelle non nominate sono in fondo, in «Altre figure»».
+
+## 17:23Z
+- D: SÌ a 64c6dc31 se la CI 51632205690 è verde. Libri di più PDF 6 su 6 identici dai pulsanti. Resta il libro fantasma di «Pagine» (6g.1.q).
