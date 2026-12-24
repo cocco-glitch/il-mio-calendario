@@ -285,7 +285,7 @@ const LezioneVoce = (() => {
         riavvia();
       } else { spegni(); evidenzia(); lg?.via(); lg = undefined; pezzi.forEach(x => x.remove()); fermo = finito = false; scrivi(); }
     }
-    v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f?.()); clearInterval(tic); clearTimeout(zitta); H?.delete('lz-detto'); if (on) { on = false; spegni(); } });
+    v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f?.()); clearInterval(tic); clearTimeout(zitta); H?.delete('lz-detto'); lg?.via(); if (on) { on = false; spegni(); } });
     if (Ascolta.puo()) { bar.lastElementChild!.append(tasto); if (Ascolta.on()) accendi(true); }
     return (x, si) => {
       const k = on && !finito ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !(sua || sola && manca)) return -k;

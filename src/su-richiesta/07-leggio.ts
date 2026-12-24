@@ -62,6 +62,8 @@ const Leggio = (() => {
     const mo = new MutationObserver(rr => { prendi(); rr.forEach(r => r.addedNodes.forEach(x => {
       const e = x instanceof Element && x.closest('.qz-appena') && x.querySelector('.qz-verdetto'); if (e) gesto(e.matches('.ok') ? 'giusta' : 'sbagliata'); })); });
     prendi(); mo.observe(D, { childList: true, subtree: true });
+    // 24/12: girando il telefono il testo si rimpagina e il paragrafo che si sente finiva fuori dallo schermo fino a quello dopo. In pausa la pagina non si muove; `resize` scatta anche per la tastiera
+    const verso = matchMedia('(orientation:portrait)'), gira = () => { if (!pausa) corpo.querySelector('p.ora')?.scrollIntoView({ block: 'nearest' }); }; verso.addEventListener('change', gira);
     return {
       /** Inizia una riga: `el` = il paragrafo che si sente (null: il titolo). */
       riga(el: Element | null): void {
@@ -94,7 +96,7 @@ const Leggio = (() => {
         if (q) { gesto('fine'); poi = window.setTimeout(() => gesto('domanda'), GIRO); }
       },
       via(): void {
-        zitto(); clearTimeout(poi); mo.disconnect(); if (!b) return;
+        zitto(); clearTimeout(poi); mo.disconnect(); verso.removeEventListener('change', gira); if (!b) return;
         occhi?.cancel(); o.remove(); s.remove(); b = null;
       },
     };
