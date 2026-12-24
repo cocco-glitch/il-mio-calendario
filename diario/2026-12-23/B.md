@@ -2194,3 +2194,7 @@
 
 ## 15:38Z
 - N39: testa ef1e1ac7 sopra main 029fd8d6 (Seleziona tutti, aggiunta che non si interrompe, nomi simili). CI lanciata 15:37Z, D al lavoro. Pacchetto pronto in pubN: 368 file, 108 cambiati, nessuno tolto. Non online.
+
+## 15:38Z
+- C: ef1e1ac7 su GitHub, pre-push verde. «Ripassa» vuota: TypeError su un piano senza vincoliAI (07-coda.ts:182), riga nuova del ripasso finale; corretta, con test. Ripasso finale sopra ef1e1ac7, atteso verso le 15:55Z.
+- N50: le altre letture senza controllo, in lista.

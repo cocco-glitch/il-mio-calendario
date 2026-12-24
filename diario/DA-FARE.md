@@ -26,13 +26,14 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
   - 6g.1.e `da fare` appena online: **blindare «aggiungere materiali»** (C, D con un elenco suo): dispositivo, Drive, file dentro un libro, doppioni e nomi uguali, copia su Drive, «Prepara tutti», rete assente, accesso scaduto, app chiusa a metà.
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
 - **6h quiz** (F `53dee08b`, su GitHub verso le 15:27Z): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
-- **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): **CI ROSSA** (51607840026): con dati veri Studio › Ripassa non mostra il contenuto; non è online. `in corso` (C, dopo 6g.1.a), poi testa nuova, CI, D → `ok`. Da unire sopra la testa di N39.
+- **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): **CI ROSSA** (51607840026): causa provata da C: `p.vincoliAI.dataTarget` letto su un piano senza quel campo (07-coda.ts:182); corretto con controllo nuovo. Mai online. `in corso` (C), testa nuova sopra `ef1e1ac7`, poi CI, D → `ok`. Da unire sopra la testa di N39.
 - **4 figure ingrandite** (E): `in corso`. **Causa confermata dall'utente sull'iPhone (24/12): «la figura adesso si apre e resta aperta»** con lo scorrimento a posizione fissa al posto di `scrollBy` (pagina di prova 1798125509-d106). Nel sorgente, previsto 16:00Z: correzione con test, poi scivolamento del testo in 300 ms (commit a parte, lo giudica l'utente).
   - **N49 Lezione solo a lettere** (utente, 24/12) `in corso` (E, schizzi prima del codice): via le miniature dal testo, resta il nome sottolineato che apre la figura anche mentre Wind legge. Figure non nominate dal testo: una riga «Altre figure» in fondo. Pagina di prova → giudizio dell'utente → D, CI → `ok`.
 - **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola.
 **🟡 POI: già decise**
 - **N41 «Era giusta»** nei quiz scritti (F): foto a 360 px e testi → `ok`.
 - **N42 ordine dei libri coi numeri**, «Lecture 2» prima di «Lecture 10» (A).
+- **N50 letture di `vincoliAI` senza controllo** (07-pianiai.ts, ricalcola.js, codaquizui; trovate da C) `da fare`, poco urgente: oggi 03-modello.ts completa i piani e copre il difetto, ma da solo non basta come difesa.
 - **N43 prova dei tempi con la base nello stesso giro** (A): **approvata dall'utente**; 200 ms invariati, nessun secondo giro. Comprende: i test rispettano la cartella indicata (IMC_TEST_DIST). 24/12 15:37Z: sotto carico dà ancora 1 rosso falso su 5, non esce; esito verso le 16:05Z. (6g rimisurata: Errori 0,99, IC95% 0,94–1,06: chiuso.)
 - **N44 calcolo dei piani in motore-piano.js**, limite 14 KB (A): **approvata dall'utente**; prima la prova che piani e Ricalcola restano identici → `ok` a parte.
 - **N38** due mazzi per lo stesso argomento (C) · **N37** blocchi L2–L4 rimasti fuori in Ricalcola (C).
