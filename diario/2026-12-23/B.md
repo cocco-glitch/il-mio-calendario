@@ -1921,3 +1921,7 @@
 - verifica · F: nei completamenti una risposta giusta con l’apostrofo curvo risultava SBAGLIATA; bocciate anche «GABA A», «p<0,05», articoli e virgolette. 10 casi rossi, ora 127 su 127. Il revisore AI usava un confronto suo: su 115 casi difficili bocciava 47 giuste su 73 e accettava 12 sbagliate su 40; ora usa lo stesso giudice. Non provato su iPad vero.
 - decisione · B: nella 6h. F estende il giudice unico alle flashcard «Scrivi la risposta» e prova le coppie simili ma diverse (Na+/K+, D1/D2, ipo/iper).
 - verifica · F: «Esporta quiz» senza rete funziona se l’app è installata (corretto il limite detto prima).
+
+## 12:28Z
+- verifica · E: «Concetto 1 di 3» annullato è un tocco su «Paragrafo dopo», non un taglio dell’app (registro identico rifatto in Chromium).
+- ipotesi · E, non provate sull’iPad: PDF tenuto solo nella Cache API (ora in memoria); isola.js che bloccava window.claude prima dell’arrivo della voce (corretto); immagine appena creata con altezza 0 su Safari, quindi riquadro tolto a pagina già spostata. Quest’ultima sarebbe un difetto dell’app. Cerca il rosso su WebKit.
