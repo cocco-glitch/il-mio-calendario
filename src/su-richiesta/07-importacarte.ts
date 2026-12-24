@@ -163,12 +163,13 @@ const ImportaCarte = (() => {
       for (const c of via) {
         const voti = VERSI.map(v => { const k = chiavi(c, v), altrui = new Set(via.filter(d => quando(d) < quando(c) && comincia(k, chiavi(d, v))).flatMap(d => chiavi(d, v))); return k.filter(x => !altrui.has(x)); });
         const eredita = (x: Carta) => !x.deleted && insieme(x.updatedAt, quando(c)) || VERSI.some(v => { const t = memDi(x, v)?.tolti || []; return comincia(chiavi(x, v), chiavi(c, v).filter(k => !t.includes(k))); });
-        const tramite: Carta[] = [], visti = new Set([c]); let al: Carta | undefined;
+        const visti = new Set([c]); let al: Carta | undefined;
         for (const da of visti) for (const x of l) {
-          if (al || visti.has(x) || !(x.deleted ? via.includes(x) : true) || !Carte.riscritta(da.f, x.f) || x.esito !== 'r' && !eredita(x)) continue;
-          if (x.deleted || x.esito === 'r') { visti.add(x); if (x.deleted) tramite.push(x); } else al = x;
+          const dopo = x.deleted || x.esito === 'r';   // tolta dopo di lei, magari già rimessa: la catena passa di lì. Si percorre tutta, anche trovata la viva: le carte arrivano in ordine di id, non di nascita (D)
+          if (x === al || visti.has(x) || (dopo ? quando(x) <= quando(da) || x.deleted && !via.includes(x) : al) || !Carte.riscritta(da.f, x.f) || x.esito !== 'r' && !eredita(x)) continue;
+          if (dopo) visti.add(x); else al = x;
         }
-        const dopo = tramite[0] || al; if (dopo && Carte.stessa(c, dopo)) continue;   // stessa domanda, risposta corretta: è la stessa carta
+        const poi = [...visti].slice(1).sort((a, b) => quando(a) - quando(b)), tramite = poi.filter(x => x.deleted), dopo = poi[0] || al; if (dopo && Carte.stessa(c, dopo)) continue;   // stessa domanda, risposta corretta: è la stessa carta
         if (!c.esito) out.push({ c, voti, al, tramite });
       }
     }

@@ -581,7 +581,7 @@ piano_due_dispositivi 30 m
 piano_sync_vera 25 m
 piano_carte_lontane 40 m
 ripasso_flashcard 25 m
-carte_sostituite 25 m
+carte_sostituite 75 m
 voti_tolti 12 m
 carta_annulla 25 m
 prepara_tutti 110 m
