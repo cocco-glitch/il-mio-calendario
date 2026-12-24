@@ -22,7 +22,7 @@ interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?:
   /** mazzo di un piano eliminato che l'utente ha scelto di tenere (MazziPiani, 21/12): non lo si chiede più, su nessun dispositivo */ tenuto?: boolean; }
 interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string; tipo: 'base' | 'cloze'; inversa?: boolean; tag?: string; ctx?: string;
   /** blocco 5–6: concetto, domande del quiz da cui è nata e impronta del testo generato (diversa = modificata dall'utente). */
-  concetto?: string; origine?: { domande: string[]; scheda?: string }; gen?: string; }
+  concetto?: string; origine?: { domande: string[]; scheda?: string }; gen?: string; /** sulla carta eliminata perché la domanda è stata corretta: l'id di quella che ne ha preso i ripassi */ verso?: string; }
 type ModoCarte = 'gira' | 'scelta' | 'scrivi';
 
 const Carte = (() => {
@@ -134,7 +134,22 @@ const Carte = (() => {
       Stato.salva({ ...m, id: 'mem-cr-' + a.id + v, er: 'carta:' + a.id + (v ? ':r' : '') } as Memoria, true); Stato.elimina(m.id); }
     if (da.inversa && a.inversa === undefined) a.inversa = da.inversa;
     if (da.ctx && !a.ctx) a.ctx = da.ctx;
-    Stato.salva(a, true); Stato.elimina(da.id);
+    Stato.salva(a, true); da = Stato.rec.get(da.id) as Carta || da; da.verso = a.id; Stato.elimina(da.id);
+  }
+  /** 24/12: la carta com'è adesso. Corretta la domanda, l'id cambia: una sessione aperta o un altro dispositivo hanno ancora quello di prima. Test: ripassi_spostati.py */
+  function viva(c: Carta): Carta {
+    for (let i = 0, x: Carta | undefined = c; x && i < 20; i++) { x = Stato.rec.get(x.id) as Carta | undefined; if (x && !x.deleted) return x; x = x?.verso ? { ...x, id: x.verso } : undefined; }
+    return c;
+  }
+  /** I ripassi arrivati sull'id di prima passano alla carta corretta. `l` = le copie vive di memorie che altrove, o qui, sono state spostate. */
+  function ricuci(l: Memoria[]): void {
+    for (const m of l) {
+      const [, id, rev = ''] = /^carta:(.+?)(:r)?$/.exec(m.er) || [], a = id && viva({ id } as Carta).id; if (!a || a === id) continue;
+      const k = 'mem-cr-' + a + (rev && '-r'), t = Stato.prendi<Memoria>(k), n = { ...m, id: k, er: 'carta:' + a + rev };
+      if (t && n.n > t.n) n.updatedAt = t.updatedAt + 1;   // chi ne ha di più fa da base: con quella che ne ha meno e più recente, UnioneMem li crede annullati
+      const u = t ? UnioneMem.unisci(n, t) : n; if (u && (!t || u.n > t.n)) Stato.salva({ ...u }, true);
+      if (Stato.prendi(m.id)) Stato.elimina(m.id);
+    }
   }
   /** Retro corretto o completato: riscritto di poco, oppure uno contiene l'altro. */
   const vicino = (a: string, b: string) => { const x = norm(a), y = norm(b); return riscritta(a, b) || Math.min(x.length, y.length) > 3 && (x.includes(y) || y.includes(x)); };
@@ -228,7 +243,7 @@ const Carte = (() => {
 
   // ---------- Ripasso (FSRS, stesso motore dei sotto-step) ----------
   interface Voce { c: Carta; rev: boolean; }
-  const idMem = (v: Voce) => 'mem-cr-' + v.c.id + (v.rev ? '-r' : '');
+  const idMem = (v: Voce) => 'mem-cr-' + viva(v.c).id + (v.rev ? '-r' : '');
   const giorni = (a: string, b: string) => Math.round((inizioGiorno(daDt(b)).getTime() - inizioGiorno(daDt(a)).getTime()) / 86400000);
   function voci(ids?: string[]): Voce[] {
     const set = ids ? new Set(ids.flatMap(albero)) : null;
@@ -278,7 +293,7 @@ const Carte = (() => {
     const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
     const iv = g === 1 ? 0 : Ripassi.intervallo(forza(st.s), Ripassi.ritenzione(oggiK));
     const d = daDt(oggiK); d.setDate(d.getDate() + iv);
-    Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + v.c.id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
+    Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + viva(v.c).id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
       n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
   }
   /**
@@ -320,7 +335,7 @@ const Carte = (() => {
     const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
     if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
   }
-  return { idDi, stessa, ancora, daCopie, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, aggiungi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { idDi, stessa, ancora, daCopie, viva, ricuci, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, aggiungi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
@@ -460,7 +475,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
         h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'))));
       return;
     }
-    const x = coda[i], c = x.c, mz = Stato.prendi<Mazzo>(c.mazzo);
+    const x = coda[i], c = x.c = Carte.viva(x.c), mz = Stato.prendi<Mazzo>(c.mazzo);
     const fronte = h('div.carta-faccia.fronte'), retro = h('div.carta-faccia.retro', { 'aria-hidden': 'true' });
     fronte.innerHTML = domandaDi(c, x.rev);
     const [secca, perche] = partiCarta(c), risp = h('div.carta-risposta', { innerHTML: c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : secca) });

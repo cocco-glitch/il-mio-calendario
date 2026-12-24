@@ -315,7 +315,7 @@ const Stato = (() => {
   // C-18 (22/12): vince la versione più nuova anche se questa app non la sa leggere: prima su Drive tornava quella vecchia
   const tutto = () => { const l = new Map(Array.from(rec, ([id, r]) => [id, intero(r)] as [string, Rec])); for (const [id, o] of opachi) if (!(l.get(id)?.updatedAt! >= (o.updatedAt || 0))) l.set(id, o); return [...l.values()]; };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
-  const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc', 'tolto']);   // P8: vedi snellisci
+  const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc', 'tolto', 'verso']);   // P8: vedi snellisci
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
   // U-004 (R1, 06/12): un salvataggio fallito non si ingoia più. Il record resta in daRitentare, ne va una copia d'emergenza in
@@ -555,6 +555,7 @@ const Stato = (() => {
         const m: Rec = { id: r.id, type: r.type, updatedAt: (r.updatedAt || 0) + 1, deleted: true };
         if (r.acc) m.acc = r.acc;
         if ((r as RecAcc).tolto) (m as RecAcc).tolto = (r as RecAcc).tolto;   // «account»: il programma del sito può tornare (Studio.importa)
+        if ((r as Carta).verso) (m as Carta).verso = (r as Carta).verso;   // Carte.viva
         rec.set(r.id, m); nuovi.push(m);
       }
       if (nuovi.length) { ver++; traccia(scrivi(nuovi), nuovi); notifica(); if (typeof Drive !== 'undefined') Drive.programma(); }
@@ -618,7 +619,7 @@ const Stato = (() => {
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
     unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
-      const cambiati: Rec[] = [], coperte: Rec[] = [];
+      const cambiati: Rec[] = [], coperte: Rec[] = [], spostate: Memoria[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
@@ -637,6 +638,7 @@ const Stato = (() => {
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { const r = StatQC.riparti(m, e); if (!StatQC.uguali(r, mio!)) { rec.set(e.id, r); cambiati.push(r); ver++; } continue; }
         // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
+        if (modo === 'unisci' && mio && e.type === 'memoria' && !e.deleted !== !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc)) spostate.push(copiaRec(mio.deleted ? e : mio) as Memoria);   // 24/12: forse la carta ha cambiato id (Carte.ricuci)
         const um = modo === 'unisci' ? unisciRec(mio, e) : null;
         if (um && e.type === 'appunto' && !um.deleted) {   // 23/12 (C4-3): lo stesso testo scritto su due dispositivi: quello che non resta diventa un appunto a parte
           const l = altre(um as Appunto, UnioneParti.copia(mio as Appunto, e as Appunto)); cambiati.push(...l);
@@ -671,6 +673,7 @@ const Stato = (() => {
       if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
       if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); }
+      if (spostate.length && typeof Carte !== 'undefined') Carte.ricuci(spostate);
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
