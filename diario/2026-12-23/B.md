@@ -2800,3 +2800,6 @@
 ## 23:23Z
 - UTENTE, overnight: «per ogni lavoro in corso di adesso hai il mio ok nel pubblicarli non appena sono pronti»; «a parte la nuova bozza dell'app».
 - Confini letti da B: vale per i lavori già avviati (figure, quiz e risposta aperta, N53, libri grandi, piano, ripresa della copia su Drive), sempre con CI verde, sì di D e pacchetto identico. NON vale per: N59, lavori nuovi, limiti di peso, cancellazioni, rami nuovi.
+
+## 23:24Z
+- 23:24Z F corregge il peso dello 0/40: su negazioni e attenuazioni 10 contrari su 22 passano ancora. Due uscite: 02ee4500 se non peggiora l'online, poi la cura.
