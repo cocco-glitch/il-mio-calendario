@@ -41,10 +41,19 @@ const PianiAI = (() => {
   }
   /** Sessioni con orario degli altri piani AI attivi (non `pid`), alla loro data reale (voci spostate comprese). */
   const altriAI = (pid?: string): IntervalloOcc[] => Studio.pianiAttivi().filter(eAI).filter(p => p.id !== pid).flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.ora && v.min)
-    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + v.ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)), pid: p.id }; })));
+    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + Studio.oraVoce(v, p.id)); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)), pid: p.id }; })));
   /** Impegni dell'app (U-019) + sessioni degli altri piani AI (allineamento 1) tra due date, estremi inclusi: sincrono. */
   const occApp = (da: string, a: string, pid?: string): IntervalloOcc[] =>
     Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, daYmd(da), piuGiorni(daYmd(a), 1)))).concat(altriAI(pid));
+  /** 24/12 (1.4.f): dove mettere una voce spostata in `data`. Vuoto = la sua ora va bene, o quel giorno non c'è posto; se no il primo spazio negli orari del piano
+   *  libero da impegni, altri piani e altre voci di questo. Prima cambiava solo il giorno, e la voce finiva sopra a un'altra. */
+  function oraLibera(k: string, data: string, pid: string): string {
+    const p = pianiAI().find(x => x.id === pid), v = p?.giorni.flatMap(g => g.voci).find(x => x.k === k); if (!p || !v?.ora || !v.min || !p.vincoliAI?.finestreSettimanali) return '';
+    const adesso = new Date(), blocco = (ora: string, min: number) => { const i = daDt(data + 'T' + ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, min)) }; }, sue = p.giorni.flatMap(g => g.voci.filter(x => x.k !== k && x.ora && x.min && !x.isBuffer && Studio.dataVoce(x, g, pid) === data));
+    const occ = occApp(data, data, pid).concat(sue.map(x => blocco(Studio.oraVoce(x, pid)!, x.min!)), data === ymd(adesso) ? [{ inizio: data + 'T00:00', fine: dtStr(adesso) }] : []);
+    const lib = Pianificatore.finestreLibere(p.vincoliAI, data, occ).filter(x => x[1] - x[0] >= v.min!), o = Pianificatore.minDi(v.ora);
+    return !lib[0] || lib.some(x => x[0] <= o && o + v.min! <= x[1]) ? '' : Pianificatore.hhmm(lib[0][0]);
+  }
   function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string; materia?: string }): DipPianificatore {
     return {
       oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
@@ -293,5 +302,5 @@ const PianiAI = (() => {
       : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
     if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
-  return { dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  return { oraLibera, dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

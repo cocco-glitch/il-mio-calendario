@@ -510,7 +510,7 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
     const m = BibliotecaUI.moduloAggiungi(materia, '', (a, t) => {
       m.stato.textContent = t;
       fatto = Stato.tutti<LibroRec>('libro').find(l => !l.deleted && a.ids.length > 0 && l.pdf.some(p => p.id === a.ids[0])) || null;
-      if (fatto) fg.chiudi();
+      if (fatto && !a.no.length) fg.chiudi();   // con un file rimasto fuori resta aperto: dice quale e perché
     });
     const fg = foglio({ titolo: 'Aggiungi un libro', corpo: h('div.modulo', null, m.el), senzaBozza: true, allaChiusura: () => ok(fatto) });
   });

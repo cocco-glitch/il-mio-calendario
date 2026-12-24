@@ -570,6 +570,9 @@ ricalcola_anteprima 80 m
 piano_blindato 25 m
 ricalcola_ore 75 m
 piano_campi 20 m
+piano_vita 20 m
+piano_foglio 16 m
+piano_crea_casi 15 m
 numeri_lingua 25 m
 piano_numeri 12 m
 piano_unione 20 m

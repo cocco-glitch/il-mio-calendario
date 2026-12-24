@@ -26,7 +26,7 @@ const StudioVerificaUI=(()=>{
           }
         };
         // allineamento 1 di B1 (15/12): PDF non arrivato (artefatto: connettore ≤ 10 MB) → testo salvato su Drive, come nel lettore delle pagine
-        let dati:Uint8Array|undefined,salvato:string[]|undefined;
+        let dati:Uint8Array|PdfAPezzi|undefined,salvato:string[]|undefined;
         try{dati=await PdfCache.prendi(f.id,undefined,f.versione);}catch(e){await caricaFontiDrive();salvato=await FontiStudioDrive.alPosto(f,e);}
         if(salvato){const t=salvato;await leggi(async n=>t[n-1] || '');}
         else await TestoPdf.con(dati!,doc=>leggi(n=>TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione)));

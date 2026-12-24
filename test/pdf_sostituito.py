@@ -81,6 +81,12 @@ with sync_playwright() as p:
     caso('ritorno alla versione di prima', 'Delta', lambda g: (g(x, 0), scambia(x, y), g(x, 1), scambia(x, y), g(x, 0), scambia(x, y)), [['Delta', 0, [1]]])
     caso('libro diverso', 'Epsilon', lambda g: (g(x, 0), scambia(x, y), g(x, 1, False), scambia(x, y)), [['Epsilon (2)', 1, []], ['Epsilon', 0, []]])
     caso('sostituito con la copia vecchia in viaggio', 'Zeta', viaggio, [['Zeta', 1, [0]]])
+    # S8 (B): la versione sostituita, copiata su Drive, non prende mai il posto di quella nuova sull'altro dispositivo: si guarda il contenuto che si apre
+    LEGGI = "async t => { const l = Stato.tutti('libro').find(l => l.nome === t), p = l.pdf[0], imp = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join(''); return [l.pdf.length, p.id.slice(7), await imp(await PdfCache.intero(p.id, undefined, p.versione)), (p.precedenti || []).map(v => [v.id.slice(7), !!v.drive])]; }"
+    f = [pdf('Lambda.pdf', 'Lambda %d' % i, 'Lambda%d' % i) for i in range(2)]
+    for i in (0, 1):
+        with open(f[i][0], 'rb') as z: x.evaluate(AGG, [list(z.read()), 'Lambda.pdf', True])
+    scambia(x, y); uno = y.evaluate(LEGGI, 'Lambda'); scambia(y, x); scambia(x, y); due = [pg.evaluate(LEGGI, 'Lambda') for pg in (x, y)]; ok(uno == [1, f[1][1], f[1][1], [[f[0][1], True]]] and due == [uno, uno], 'S8 sostituito prima di ogni copia: l’altro dispositivo apre la versione nuova, anche dopo altri due giri; la vecchia sta fra le precedenti con la sua copia (%s)' % uno[2:])
     # S7: libro già colpito con l'app di prima, e l'altro dispositivo che tiene i byte vecchi sotto l'impronta nuova. Si guarda il CONTENUTO su Drive, non l'etichetta
     COLPITO = """async ([id, h0, h1, b0]) => { const l = Stato.prendi(id), p = l.pdf[0]; await Stato.salva({ ...l, pdf: [{ nome: p.nome, id: 'locale-' + h1, versione: h1, pagine: 1, drive: b0.drive, precedenti: [{ id: 'locale-' + h0, versione: h0, pagine: 1, quando: 5 }] }] }); if (b0.sporca) await PdfCache.conserva('locale-' + h1, new Uint8Array(b0.byte), h1); await Stato.scritto(); }"""
     LEGGE = """async ([id, h]) => { const p = Stato.prendi(id).pdf[0], f = window.__drive.files, imp = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('');

@@ -8,17 +8,17 @@ const FontiStudioDrive=(()=>{
     return {nome,id:fs[0].id,modificato:fs[0].modifiedTime};
   }
   async function identifica(prima:LibroRec['pdf'][number]):Promise<{pdf:LibroRec['pdf'][number];mappa:MappaPag|null}>{
-    const f=await trova(prima.nome),dati=await PdfCache.prendi(f.id,undefined,f.modificato);
-    const versione=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',dati))).map(x=>x.toString(16).padStart(2,'0')).join('');
-    const info=await TestoPdf.con(dati.slice(),async doc=>({pagine:doc.numPages,mappa:MappaPagine.daEtichette(await doc.getPageLabels() || [])}));
-    if(!await PdfCache.conserva(f.id,dati,versione))throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
+    const f=await trova(prima.nome),dati=await PdfCache.prendi(f.id,undefined,f.modificato),grande='size' in dati;
+    const versione=grande?await PdfCache.impronta(dati.stream(),dati.size):Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',dati))).map(x=>x.toString(16).padStart(2,'0')).join('');
+    const info=await TestoPdf.con(grande?dati:dati.slice(),async doc=>({pagine:doc.numPages,mappa:MappaPagine.daEtichette(await doc.getPageLabels() || [])}));
+    if(!await (grande?PdfCache.ribattezza(f.id,f.modificato,versione):PdfCache.conserva(f.id,dati,versione)))throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
     // allineamento 2 di B1 (15/12): il PDF è già scaricato tutto, quindi nella PWA se ne salva anche il testo su Drive (una volta per versione),
     // così il libro diventa leggibile in Claude anche se lo si usa solo dalle pagine scelte; in sottofondo, un errore non ferma il collegamento
-    if(!IN_ARTEFATTO&&Drive.collegato){const b=new Blob([dati as unknown as BlobPart]);void salvaSe(f,b).then(()=>pezzi(f,b,prima.nome));}   // allineamento 2 (16/12): anche i pezzi
+    if(!IN_ARTEFATTO&&Drive.collegato){const b=grande?dati:new Blob([dati as unknown as BlobPart]);void salvaSe(f,b).then(()=>pezzi(f,b,prima.nome));}   // allineamento 2 (16/12): anche i pezzi
     return {pdf:{...prima,id:f.id,versione,pagine:info.pagine,driveModificato:f.modificato},mappa:info.mappa};
   }
   /** PWA: testo di un PDF già scaricato tutto → su Drive, una volta per versione, in sottofondo (un errore non ferma niente). */
-  async function salvaSe(f:{id:string;modificato:string},b:Blob,nome=''):Promise<void>{
+  async function salvaSe(f:{id:string;modificato:string},b:FilePdf,nome=''):Promise<void>{
     if(IN_ARTEFATTO||!Drive.collegato)return;
     try{
       if((await Drive.cerca(prefisso(f))).some(x=>x.name===nomeParte(f,0)))return;
@@ -27,7 +27,7 @@ const FontiStudioDrive=(()=>{
     }catch(e){console.warn('[FontiStudioDrive] testo non salvato su Drive',e);}
   }
   /** 16/12: libro oltre i 9 MB → anche i pezzi del PDF su Drive, così in Claude si apre il PDF vero (0 click, in sottofondo). */
-  async function pezzi(f: {id:string; modificato:string}, b: Blob, nome: string, riprova = false): Promise<boolean> {
+  async function pezzi(f: {id:string; modificato:string}, b: FilePdf, nome: string, riprova = false): Promise<boolean> {
     if (b.size <= 9e6) return true;
     try {
       await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined');
@@ -41,17 +41,17 @@ const FontiStudioDrive=(()=>{
     let i = 0;
     for (const [id, nome] of ids) {
       i++;
-      const dati = await PdfCache.prendi(id, (f, t) => {
+      const dati = filePdf(await PdfCache.prendi(id, (f, t) => {
         b.textContent = 'Scarico PDF ' + i + '/' + ids.size + '… ' + (t ? Math.round(f / t * 100) + '%' : '');
-      });
-      if (IN_ARTEFATTO || !Drive.collegato || dati.length <= 9e6) continue;
+      }));
+      if (IN_ARTEFATTO || !Drive.collegato || dati.size <= 9e6) continue;
       const libro = Stato.tutti<LibroRec>('libro').find(l => !l.deleted && l.pdf?.some(p => p.id === id));
       const pdf = libro?.pdf.find(p => p.id === id) || { id, nome };
-      await dalLettore(libro || null, pdf, new Blob([dati as unknown as BlobPart]));
+      await dalLettore(libro || null, pdf, dati);
     }
   }
   /** 16/12: PDF aperto nel lettore della PWA → versione di Drive nel libro (serve all'artefatto per trovare il testo) e testo su Drive. */
-  async function dalLettore(l:LibroRec|null,p:PdfLibro,b:Blob,riprova=true):Promise<void>{
+  async function dalLettore(l:LibroRec|null,p:PdfLibro,b:FilePdf,riprova=true):Promise<void>{
     const id=suDrive(p);if(IN_ARTEFATTO||!Drive.collegato||!id)return;
     try{
       const m=await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}) as {modifiedTime?:string};if(!m.modifiedTime)return;
@@ -119,7 +119,7 @@ const FontiStudioDrive=(()=>{
     if(d)return d;
     D.per();   // l'account è cambiato mentre si cercava il testo: il file di UNO non si chiede con il token di DUE
     let pagine:string[];
-    try{pagine=await TestoPdf.tutte(async()=>new Blob([await PdfCache.prendi(f.id,undefined,f.modificato) as unknown as BlobPart]),'drv:'+f.id+'@'+f.modificato,'eol');}
+    try{pagine=await TestoPdf.tutte(()=>PdfCache.prendi(f.id,undefined,f.modificato),'drv:'+f.id+'@'+f.modificato,'eol');}
     catch(e){if(!IN_ARTEFATTO)throw e;throw nonArrivato(nome,e);}
     salvaTesto(f,pagine,D).catch(e=>console.warn('[FontiStudioDrive] testo non salvato su Drive',e));
     return pagine;

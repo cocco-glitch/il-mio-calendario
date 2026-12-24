@@ -285,7 +285,7 @@ const Drive = (() => {
     const form = new FormData();
     form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
     form.append('file', contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: mime }));
-    const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime,version' } }, 'https://www.googleapis.com/upload/drive/v3/');
+    const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, signal: AbortSignal.timeout?.(12e4 + (contenuto instanceof Blob ? contenuto.size : contenuto.length) / 20), query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime,version' } }, 'https://www.googleapis.com/upload/drive/v3/');
     return r;
   }
   async function scaricaTesto(id: string): Promise<string> {

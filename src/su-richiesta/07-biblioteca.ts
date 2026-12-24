@@ -52,9 +52,10 @@ const Biblioteca = (() => {
   const libri = () => Stato.tutti<LibroRec>('libro');
   const pdfDi = (id: string) => { for (const l of libri()) for (const p of l.pdf || []) if (p.id === id) return p; return undefined; };
   /** Il PDF di un materiale: dalla cache del dispositivo («locale-…») o da Drive. */
-  async function file(id: string): Promise<{ blob: Blob; nome: string }> {
+  async function file(id: string): Promise<{ blob: FilePdf; nome: string }> {
     const p = pdfDi(id);   // U-051: anche Drive passa da PdfCache (una sola copia, versione = modifiedTime)
-    return { blob: new Blob([await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined) as unknown as BlobPart]), nome: p ? p.nome : id };
+    const x = await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined);
+    return { blob: filePdf(x), nome: p ? p.nome : id };
   }
   /** Testo delle pagine utili all'indice (spostata qui da MappaPiano: legge anche i PDF del dispositivo). */
   type Controllo = { fermo(): boolean; passo(t: string): void };
@@ -224,5 +225,14 @@ const Biblioteca = (() => {
     });
   }
 
-  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli };
+  /**
+   * U-165 (qui e non in biblioteca-pagina.js, al tetto di 8 KB): con una ricerca della Biblioteca che non sta tutta nel
+   * titolo, il primo argomento dell'indice che la contiene, per la riga del libro.
+   */
+  function capitolo(l: LibroRec, cerca: string): string {
+    const n = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
+    const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
+    return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
+  }
+  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli, capitolo };
 })();

@@ -129,7 +129,7 @@ const GCal = (() => {
         vivi.add(chiave);
         // allineamento 2 (08/12): le sessioni con orario (piani AI) vanno al loro orario e con la loro durata (prima: ora fissa
         // dell'avviso e 60 min per tutte); le voci senza orario restano come prima, firma compresa (niente reinvii)
-        const vo: VocePianoAI = v, ora = vo.ora || imp().gcalStudioOra || '', dur = vo.ora && vo.min || 60;
+        const vo: VocePianoAI = v, ora = Studio.oraVoce(vo, p.id) || imp().gcalStudioOra || '', dur = vo.ora && vo.min || 60;
         const firma = data + '|' + ora + '|' + v.t + (vo.ora ? '|' + dur : '');
         if (giaInviati[chiave] !== undefined && (nuovi as any)['f:' + chiave] === firma) continue;
         const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + Studio.nomeVoce(v);

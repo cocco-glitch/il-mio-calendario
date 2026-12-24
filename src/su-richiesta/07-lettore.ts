@@ -35,10 +35,10 @@ const Lettore = (() => {
       try {
         const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
         if (!IN_ARTEFATTO && Drive.collegato) {
-          const b = new Blob([dati as unknown as BlobPart]);
+          const b = filePdf(dati);
           void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined);
         }
-        doc = await TestoPdf.apri(dati);
+        stato.textContent = 'Apro il PDF…'; doc = await TestoPdf.apri(dati);
       } catch (e) {
         await caricaFontiDrive();
         const fonte = await FontiStudioDrive.perLettore(pdf, e);
@@ -78,6 +78,7 @@ const Lettore = (() => {
         }
         try {
           const pag = await d!.getPage(n); if (mio !== giro || chiuso) return; cur = { d, n };
+          if (!tela.isConnected) area.replaceChildren(tela);
           const larg = Math.max(area.clientWidth - 8, 100), base = pag.getViewport({ scale: 1 });
           const dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pag.getViewport({ scale: (larg / base.width) * zoom * dpr });
           tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';
@@ -86,7 +87,7 @@ const Lettore = (() => {
         } catch (e: any) {
           if (mio !== giro || chiuso || e?.name === 'RenderingCancelledException') return;
           cur = null;
-          if (salvato) area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
+          area.replaceChildren(salvato ? FontiStudioDrive.vista(salvato[p - 1], zoom) : h('div.vuoto.centro', { role: 'status' }, 'Non riesco a leggere questa pagina: chiudi e riapri il PDF.'));   // N54: prima restava il disegno della pagina di prima
           console.warn('[Lettore] pagina ' + p, e);
         }
       }
@@ -160,7 +161,7 @@ const Lettore = (() => {
         } catch (e: any) { pannello('Testo della pagina ' + p, h('p', null, '⚠️ OCR non riuscito: ' + String(e.message || e))); }
       }
       const intero = () => { const el = v.corpo.closest('.visore-dentro') as HTMLElement; if (document.fullscreenElement) void document.exitFullscreen(); else if (el.requestFullscreen) void el.requestFullscreen().catch(() => avviso('Schermo intero non disponibile qui.')); };
-      svuota(v.corpo); v.corpo.classList.add('pdf', 'lettore'); aggiungi(v.corpo, [lato, area]);
+      svuota(v.corpo); v.corpo.classList.add('pdf', 'lettore'); aggiungi(v.corpo, [stato, lato, area]);   // l'attesa resta a vista finché la prima pagina non è disegnata
       aggiungi(v.barra, [
         h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina precedente', onclick: () => vai(p - 1) }, icona('sx')), num,
         h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina successiva', onclick: () => vai(p + 1) }, icona('dx')),
@@ -182,7 +183,7 @@ const Lettore = (() => {
       ]);
       tasti = e => { if ((e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo')) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); };
       document.addEventListener('keydown', tasti);
-      await mostra();
+      await mostra(); stato.remove();
       // U-204 (allineamento 4): libro senza mappa → misura in sottofondo sul PDF aperto; poi il contatore (aria-live) dice anche la pagina stampata
       if (l && doc) { mis = true; void caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.misuraLettore(l!, pdf, doc, () => chiuso))
         .then(r => { if (r && !chiuso) { l = r; num.textContent = p + ' / ' + N + stampata(p); } }, () => undefined)

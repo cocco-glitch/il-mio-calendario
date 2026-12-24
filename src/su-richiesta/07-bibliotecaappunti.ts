@@ -29,5 +29,6 @@ async function PdfPerAppunti(): Promise<'dev' | { f: File; da: number; max: numb
     if (!t) throw new Error('il libro ha ' + b.length + ' pagine');
     return { f: new File([t], titolo + '.txt', { type: 'text/plain' }), da, max, pagine: b };
   }
-  return { f: new File([b], titolo + '.pdf', { type: 'application/pdf' }), da, max };
+  // N54: Appunti e «Crea quiz» vogliono un file vero: qui un PDF a pezzi si riunisce
+  return { f: new File([b instanceof PdfAPezzi ? await b.slice().blob() : b], titolo + '.pdf', { type: 'application/pdf' }), da, max };
 }

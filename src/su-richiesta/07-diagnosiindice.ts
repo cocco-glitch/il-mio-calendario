@@ -159,7 +159,7 @@ const DiagnosiIndice = (() => {
     const doc = async (x: PdfLibro) => {
       if (!docs.has(x.id!) && !altrove.has(x.id!)) {
         const b = await Biblioteca.file(x.id!).then(r => r.blob, async e => { const pz = await paginaAPezzi(x, 1); return pz ? pz.doc : testoPdfAlPosto(x, e); });
-        if (b instanceof Blob) docs.set(x.id!, await TestoPdf.apri(b)); else altrove.set(x.id!, b);
+        if (b instanceof Blob || b instanceof PdfAPezzi) docs.set(x.id!, await TestoPdf.apri(b)); else altrove.set(x.id!, b);
       }
       return docs.get(x.id!) || altrove.get(x.id!);
     };
