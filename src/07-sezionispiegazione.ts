@@ -109,7 +109,9 @@ const Ascolta = {
 };
 /** U-052 I3: con le fonti arriva anche l'unica regola della mappa delle pagine (MappaLibro, chunk mappa-libro.js). */
 /** 153 (17/12): figure dei libri ritagliate e visore unico (lezione, quiz, foto nei quiz, Wind nel lettore): pagina-libro.js e figure-libro.js. */
-const caricaFigure = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined').then(() => caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'));
+const fileFigure = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined').then(() => caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'));
+/** 24/12: se un file cade a metà si richiede una volta. Prima quella schermata della lezione restava senza figure, e niente lo diceva. */
+const caricaFigure = () => fileFigure().then(null, e => { if (!navigator.onLine) throw e; return new Promise(ok => setTimeout(ok, 2e3)).then(fileFigure); });
 function caricaFontiStudio(): Promise<void> {
   return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
 }

@@ -188,15 +188,15 @@ const Lezione = (() => {
   }
   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
    *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
-  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: 15 s (il criterio per la prima
-   *  pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), poi si scrive senza. Scaduti una volta, le richieste dopo aspettano 2 s finché una
+  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: dove c'è una figura si aspettano
+   *  15 s (il criterio per la prima pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), se no 2, poi si scrive senza. Scaduti una volta, le richieste dopo aspettano 2 s finché una
    *  figura non torna ad arrivare. Pagine scansionate: l'immagine è il testo, 45 s come le richieste a Drive (06-drive.ts), poi l'errore con «Prova di nuovo». */
   let pazienza = 15e3;
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
-    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : pazienza, null));
-    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { pazienza = r ? 15e3 : 2e3; return r && r[0]; });
+    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : fig[0] ? pazienza : 2e3, null));
+    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (fig[0]) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
     if (IN_ARTEFATTO) {
       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
       const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
@@ -591,7 +591,7 @@ const Lezione = (() => {
       if (!lz.schermate.length) {
         st.textContent = 'Wind divide le pagine in concetti…';
         const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))
-          : o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
+          : o.concetti?.length ? dividi(t, o.concetti) : await dividiAI(t);
         lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [], vista: 0 })); lz.pos = 0; void salva(lz);
       }
       const k = o.concetto ? lz.schermate.findIndex(s => Concetti.slug(s.concetto) === Concetti.slug(o.concetto!)) : -1;
