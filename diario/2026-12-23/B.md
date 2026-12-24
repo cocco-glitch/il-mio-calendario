@@ -1487,3 +1487,8 @@
 - commit · A af0b341a in locale: base della 6f, aspetta il ramo di C. Sul ramo circa 40 minuti dopo la sua conferma.
 - errore · A, probabile online ma non provato su main: un campo rovinato nel piano ferma Mese, Giorno e Agenda. Corretto per la 6g: 8.897 copie rovinate in 7 modi, 0 schermate cadute; 4 piani veri identici.
 - stato · peso: con la 6g app.js avrà 351 byte liberi. «Annulla» e il recupero delle carte entrano dopo che E ha tolto da lì i controlli sui numeri; nessun limite alzato.
+
+## 08:30Z
+- messaggio · l’utente è tornato e ha chiesto che cosa è cambiato: riepilogo dato, decisioni sulla 6e e sulle tre aggiunte in attesa.
+- errore · C, N29 scatta anche con il de-load automatico (6 errori in 48 ore), senza che lo studente prema niente: su main 0 ripassi in 4 casi su 4, con la correzione 2–3. Test aggiunto: 24 righe rosse su main, 0 dopo.
+- verifica · C, chi legge la scadenza delle carte: solo chiudi() crea o sposta voci. In un piano già pieno la correzione può togliere una sessione di livello 4, mai un argomento. Limite: sotto-mazzi non letti. Nulla ancora su GitHub, push in corso.
