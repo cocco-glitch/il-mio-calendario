@@ -1651,3 +1651,6 @@
 
 ## 09:52Z
 - commit · E 7c2e6dbd sostituisce 8b0b8d82 (anche frase_meta doveva caricare il file nuovo; app e byte uguali). In spinta insieme a 0e2e3871 (main 6e nel suo ramo) e d6727729 (figure con poca memoria: le didascalie restano, le immagini tornano). Oltre 200 test, ora non precisa. La 6g di A lo aspetta.
+
+## 09:53Z
+- stato · E: push con 7c2e6dbd e d6727729 in corso dalle 09:52Z, 109 test in Chromium, circa 33 minuti: su GitHub verso le 10:25–10:30Z se verde. Poi unione con main, pagina di prova delle figure e 5 passi per l’iPad: orario dopo aver contato i conflitti.
