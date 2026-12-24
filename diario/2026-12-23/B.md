@@ -1928,3 +1928,7 @@
 
 ## 12:30Z
 - CI · C 97d23cb7: 51582490372 verde, 10 su 10 (12:29Z). Pacchetto pronto; mancano il verdetto definitivo di D e l’ok dell’utente.
+
+## 12:30Z
+- verifica · F: nelle flashcard «Scrivi la risposta» passava una risposta lunga almeno il 60% della chiave («è reversibile» per «non è reversibile», «tiroidismo» per «ipotiroidismo»). Ora 0 su 12; quiz: 24.535 prove su 131 coppie simili, 0 accettate; 6.354 risposte giuste, 0 bocciate. In locale, 6h con hash verso le 13:20Z. Effetto: una risposta incompleta ora è sbagliata, resta «Era giusta».
+- aspetta l’utente · tasto «Era giusta» nei completamenti dei quiz (oggi solo con «Modifica»), dopo la 6h. Consiglio: sì.
