@@ -2831,3 +2831,6 @@
 
 ## 23:44Z
 - 23:44Z D: N53 SÌ, manca la CI. A C il via per l'unione in locale.
+
+## 23:44Z
+- 23:44Z C: 86e33fc1; Drive pieno prima non avvisava, ora sì.
