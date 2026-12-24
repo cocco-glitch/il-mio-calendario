@@ -121,26 +121,26 @@ const TestoWind = (() => {
   /** Tutto il controllo dopo la risposta, 0 token. `pag` = pagine che Wind ha visto; `oltre` = etichette dei soli richiami. */
   const ripulisci = (testo: string, pag: PagTW[], oltre: string[] = [], prima: string[] = []): string => {
     const o = new Set(oltre.map(x => x.toLowerCase())), tutte = pag.map(p => p.testo).join('\n');
-    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f, cit, tutte); return x && !Locale.conversione(x, tutte) && citata(x, cit, pag, o) || ''; });
+    return perFrase(Numeri.senzaNumFormula(Numeri.glosse(Numeri.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f, cit, tutte); return x && !Numeri.conversione(x, tutte) && citata(x, cit, pag, o) || ''; });
   };
-  /** Le frasi con i numeri che le pagine non hanno, via (Locale.fedele dice quali). */
+  /** Le frasi con i numeri che le pagine non hanno, via (Numeri.fedele dice quali). */
   function senzaNumeri(testo: string, fonti: string, pag: PagTW[]): string {
     for (let k = 0; k < 3; k++) {
-      const m = /^numeri non nelle pagine: (.*)$/.exec(Locale.fedele(testo, fonti, pag)); if (!m) break;
+      const m = /^numeri non nelle pagine: (.*)$/.exec(Numeri.fedele(testo, fonti, pag)); if (!m) break;
       const re = RegExp('(?<![\\p{L}\\p{N}]|\\d[.,])(?:' + m[1].split(', ').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}]|[.,]\\d)', 'u');
       testo = perFrase(testo, f => re.test(f.replace(CIT, '')) ? '' : f);
     }
     return testo;
   }
-  /** (P) 20/12, rifatta il 22/12 notte: se il testo non passa Locale.fedele, UNA nuova chiamata CON il carattere che dice cosa correggere (prima senza
+  /** (P) 20/12, rifatta il 22/12 notte: se il testo non passa Numeri.fedele, UNA nuova chiamata CON il carattere che dice cosa correggere (prima senza
    *  carattere, e la seconda non si ricontrollava). Se neanche la seconda passa resta la migliore delle due, senza le frasi con i numeri inventati. */
   async function conCarattere<T extends { testo: string }>(pag: PagTW[], f: (car: string) => Promise<T>): Promise<T> {
-    const fonti = pag.map(p => p.testo).join('\n'), car = carattereWind('lezione'), a = await f(car), m = Locale.fedele(a.testo, fonti, pag);
+    const fonti = pag.map(p => p.testo).join('\n'), car = carattereWind('lezione'), a = await f(car), m = Numeri.fedele(a.testo, fonti, pag);
     if (!m || !a.testo) return a;
     Registro.errore('lezione', Error('carattere: ' + m), 'avviso', ['spiegazione riscritta']);
     avviso('Wind riscrive la spiegazione più fedele al libro…');   // il testo a schermo ricomincia: si dice perché
     const b = await f(car + '\nLa versione di prima aveva ' + m + '. Riscrivila con lo stesso carattere: solo i numeri scritti nelle pagine, con la loro unità, ogni paragrafo con la sua [p. N].').catch(() => null);
-    if (b && b.testo && !Locale.fedele(b.testo, fonti, pag)) return b;
+    if (b && b.testo && !Numeri.fedele(b.testo, fonti, pag)) return b;
     const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x!.testo, fonti, pag); return { ...x!, testo: t, q: t.length / x!.testo.length }; });
     return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
   }

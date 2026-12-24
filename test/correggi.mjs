@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 const QUI = dirname(fileURLToPath(import.meta.url)), SRC = join(QUI, '..', 'src');
-const js = ['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-correggi.ts'].map(f => ts.transpile(readFileSync(join(SRC, f), 'utf8'), { target: ts.ScriptTarget.ES2022 })).join('\n');
+const js = ['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-correggi.ts'].map(f => ts.transpile(readFileSync(join(SRC, f), 'utf8'), { target: ts.ScriptTarget.ES2022 })).join('\n');
 const m3 = readFileSync(join(SRC, '03-modello.ts'), 'utf8'), i = m3.indexOf('const UnioneLz = {'), U = ts.transpile(m3.slice(i, m3.indexOf('\n};', i) + 3), { target: ts.ScriptTarget.ES2022 });
 const domandeDa = j => (j.perche ? [{ q: j.perche.q, giusta: j.perche.attesa, perche: true }] : (j.domande || []).filter(x => x.q && x.opts?.includes(x.giusta) && x.opts.length > 2).map(x => ({ q: x.q, opts: x.opts, giusta: x.giusta, spieg: x.spieg || '' })));
 const { C, UnioneLz } = new Function('DomandeLezione', 'IN_ARTEFATTO', js + '\n' + U + '\nreturn { C: Correggi, UnioneLz };')({ da: domandeDa }, true);
@@ -141,7 +141,7 @@ for (const x of [undefined, 'x', 3, {}, [null, 'x', 3], [{ t: 1 }], [{ t: 1, da:
     const r = leggi(da, P3, { pagina: '7', prova: 'La dose massima è di 40 mg al giorno.', frasi: [{ prima: da, dopo: 'La dose massima è di 40 mg al giorno ' + c + '.' }] });
     t(r.corr[0]?.a === 'La dose massima è di 40 mg al giorno ' + a + '.', 'pagine: ' + c + ' → ' + a + ' (' + (r.corr[0]?.a || r.no) + ')'); } }
 
-// 24/12 (5.3): numeri composti a parole, IT ed EN, letti da Locale.inCifre come nelle spiegazioni
+// 24/12 (5.3): numeri composti a parole, IT ed EN, letti da Numeri.inCifre come nelle spiegazioni
 for (const [libro, giusto, storto] of [['Il contratto dura trentacinque giorni dalla firma delle parti.', '35', '36'], ['The wheel has forty-five teeth on its outer edge, and each one turns the next.', '45', '46']]) {
   const c = n => leggi('Ne servono 12.', pag([4, libro]), { prova: libro, frasi: [{ prima: 'Ne servono 12.', dopo: 'Ne servono ' + n + '.' }] });
   t(passa(c(giusto)) && !passa(c(storto)), 'numero a parole nel libro: ' + giusto + ' sì, ' + storto + ' no · ' + c(giusto).no + ' · ' + c(storto).no); }

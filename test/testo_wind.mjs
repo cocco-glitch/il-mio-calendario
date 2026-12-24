@@ -12,9 +12,9 @@ const ts = createRequire(import.meta.url)('typescript');
 const reg = [], avv = [];
 const sb = { console, Registro: { errore: (a, e) => reg.push(e.message) }, avviso: x => avv.push(x), carattereWind: m => '\nCARATTERE(' + m + ')' };
 vm.createContext(sb);
-const cod = ['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
-vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.Locale = Locale; this.T = TestoWind;', sb);
-const { T, Locale } = sb;
+const cod = ['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.Locale = Locale; this.Numeri = Numeri; this.T = TestoWind;', sb);
+const { T, Locale, Numeri } = sb;
 
 let ok = 0, ko = 0;
 const vero = (c, nome, r = '') => { if (c) { ok++; console.log('  ✓ ' + nome); } else { ko++; console.log('  ✗ ' + nome + (r ? ' — «' + String(r).slice(0, 400) + '»' : '')); } };
@@ -54,13 +54,13 @@ ug(T.perFrase('Vedi Fig. Rossa. Il sig. Rossi va via [p. 1].', x => x), 'Vedi Fi
 ug(T.piena('Anche se il libro non lo dice, le pagine non spiegano il motivo.'), '', 'due vuoti nella stessa frase: niente da salvare');
 
 console.log('B. LETTERE, GLOSSE, NUMERI DI FORMULA');
-ug(Locale.lettere('il fag\u043e lisa il batterio'), 'il fago lisa il batterio', 'biologia: «о» cirillica dentro una parola latina');
-ug(Locale.lettere('la parola мир vuol dire pace, λ è la lunghezza d\'onda'), 'la parola мир vuol dire pace, λ è la lunghezza d\'onda', 'parola russa e lettera greca restano');
-ug(Locale.glosse('il motore (motore) gira, il «lavoro» («lavoro») no'), 'il motore gira, il «lavoro» no', 'glossa uguale alla parola via');
-ug(Locale.glosse('un acido grasso (acido grasso, fatty acid) e le tetradi (tetradi)'), 'un acido grasso (fatty acid) e le tetradi', 'biologia: glossa doppia con la virgola, resta solo l\'originale');
-ug(Locale.lettere('v_o, x_0 e t_{0} con v_o² = 2'), 'v₀, x₀ e t₀ con v₀² = 2', 'fisica: pedice «_o» e «_0» dopo una lettera sola');
-ug(Locale.lettere('nome_o, x_01, riga_0 e H_2O'), 'nome_o, x_01, riga_0 e H_2O', 'informatica e chimica: gli altri trattini bassi restano');
-ug(Locale.glosse('la forza (force) è un vettore'), 'la forza (force) è un vettore', 'glossa diversa resta');
+ug(Numeri.lettere('il fag\u043e lisa il batterio'), 'il fago lisa il batterio', 'biologia: «о» cirillica dentro una parola latina');
+ug(Numeri.lettere('la parola мир vuol dire pace, λ è la lunghezza d\'onda'), 'la parola мир vuol dire pace, λ è la lunghezza d\'onda', 'parola russa e lettera greca restano');
+ug(Numeri.glosse('il motore (motore) gira, il «lavoro» («lavoro») no'), 'il motore gira, il «lavoro» no', 'glossa uguale alla parola via');
+ug(Numeri.glosse('un acido grasso (acido grasso, fatty acid) e le tetradi (tetradi)'), 'un acido grasso (fatty acid) e le tetradi', 'biologia: glossa doppia con la virgola, resta solo l\'originale');
+ug(Numeri.lettere('v_o, x_0 e t_{0} con v_o² = 2'), 'v₀, x₀ e t₀ con v₀² = 2', 'fisica: pedice «_o» e «_0» dopo una lettera sola');
+ug(Numeri.lettere('nome_o, x_01, riga_0 e H_2O'), 'nome_o, x_01, riga_0 e H_2O', 'informatica e chimica: gli altri trattini bassi restano');
+ug(Numeri.glosse('la forza (force) è un vettore'), 'la forza (force) è un vettore', 'glossa diversa resta');
 ug(T.ripulisci('La velocità è v = s / t (2.4) nel moto uniforme [p. 4].', [P(4, 'v = s / t (2.4)')]), 'La velocità è v = s / t nel moto uniforme [p. 4].', 'numero di formula tolto');
 
 console.log('C. CITAZIONI «…»');
@@ -154,8 +154,8 @@ ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): la norma è una regola s
 console.log('CONVERSIONI SBAGLIATE (24/12): «900 mg sono 9 g» ha un conto coerente (900/100) ma non è vero. IT ed EN');
 { const storte = ['900 mg sono 9 g', '900 mg sono 9 g, più di 2 g [p. 7].', '900 mg = 9 g', 'La dose è 500 mg, cioè 5 g.', '2 km sono 200 m', '5 cm corrispondono a 0,5 m', '3 ore sono 300 minuti', '900 mg is 9 g', '2 hours equals 100 minutes', '1.500 mg sono 15 g', '2 000 mg sono 20 g', 'una dose di 900 mg è 9 g', '500 mg di paracetamolo sono 5 g', '750 ml sono 7,5 litri', '2 giorni, cioè 24 ore', '3 weeks are 14 days', '15 × 60 = 900 mg = 9 g', '90 secondi sono 2,5 minuti', '250 µg sono 2,5 mg', '64 chili sono 6400 grammi'];
 const giuste = ['900 mg sono 0,9 g', '1.500 mg sono 1,5 g', '2 000 mg sono 2 g', '90 minuti sono 1,5 ore', '90 minuti sono 1 ora e mezza', '90 minutes are 1 hour and a half', '1 ora e 30 minuti sono 5400 secondi', '3 compresse da 500 mg sono 1,5 g', 'tre compresse da 500 mg sono 1,5 g', '2 × 500 mg = 1 g', '2 g + 300 mg = 2300 mg', '1 cm = 5 km sulla carta', 'In scala, 1 cm corrisponde a 10 km', '1 kg di carne sono 700 g', '1 kg di carne cruda sono 700 g cotti', '36 km/h = 10 m/s', '5 mg/kg = 350 mg', '900 mg sono meno di 2 g', '500 mg al giorno, cioè 15 g al mese', '8 ore, cioè 1/3 di giorno', 'È sbagliato che 900 mg sono 9 g', 'Hai scritto che 900 mg sono 9 g: il conto è un altro', 'No, 900 mg non sono 9 g', '3 settimane sono 21 giorni', '37 settimane sono circa 9 mesi', '1 l di acqua è 1 kg', '100 ml sono circa 0,1 l', 'La prima dura 2 ore, la seconda 30 minuti', '50 km sono 2 ore di viaggio', 'Ogni dose da 500 mg è 1 g al giorno', '200 m è 2 volte 100 m', '1 day is 24 hours', '1 metro è 100 cm', '15 mg per kg sono 1 g', '2 ore sono 120 min', 'Il polso batte 70 volte al minuto', '5 min sono 300 s', '1,5 l = 1500 ml', 'un litro sono 1000 ml', '5 cartons of 200 ml are 1 liter', '10 s sono 0,17 min', 'da 5 m a 500 cm'];
-  for (const x of storte) vero(Locale.conversione(x), 'storta: ' + x); for (const x of giuste) ug(Locale.conversione(x), '', 'nessun giudizio o giusta: ' + x);
-  ug(Locale.conversione('1 cm = 5 km', 'Nel modello 1 cm = 5 km.'), '', 'la stessa uguaglianza nel libro vale');
+  for (const x of storte) vero(Numeri.conversione(x), 'storta: ' + x); for (const x of giuste) ug(Numeri.conversione(x), '', 'nessun giudizio o giusta: ' + x);
+  ug(Numeri.conversione('1 cm = 5 km', 'Nel modello 1 cm = 5 km.'), '', 'la stessa uguaglianza nel libro vale');
   ug(T.ripulisci('Il massimo è 9 g [p. 7]. Quindi 900 mg sono 9 g [p. 7].', [P(7, 'Il massimo è 9 g, la prova usa 900 mg.')]), 'Il massimo è 9 g [p. 7].', 'nella spiegazione cade solo la frase storta, anche se i due numeri sono nel libro'); }
 
 console.log('F. CARATTERE: RIFIUTO E SECONDA CHIAMATA');

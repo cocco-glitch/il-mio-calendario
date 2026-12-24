@@ -1,4 +1,4 @@
-// test/fedele.mjs — Locale.fedele (07-locale.ts), 21/12/2026 (SCOUT 17 di D, «+ Mio»): i numeri si confrontano per VALORE, non per cifre.
+// test/fedele.mjs — Numeri.fedele (07-numeri.ts), 21/12/2026 (SCOUT 17 di D, «+ Mio»): i numeri si confrontano per VALORE, non per cifre.
 // Prima un numero perdeva separatori e segno: 1,5 = 15, 2,5% = 25, 0.5 = 05, −70 = 70 passavano. Regole sulla scrittura dei numeri
 // (IT ed EN, qualsiasi materia): «1,5»/«0.5» sono decimali; con esattamente 3 cifre dopo il separatore («1.000», «1,500») valgono le due
 // letture (migliaia o decimale); il segno conta se non segue una lettera o un numero («10-20» resta un intervallo); numeri in lettere come prima.
@@ -13,8 +13,8 @@ const QUI = path.dirname(fileURLToPath(import.meta.url));
 const ts = createRequire(import.meta.url)('typescript');
 const sb = { console };
 vm.createContext(sb);
-vm.runInContext(ts.transpileModule(['07-rimandi.ts', '07-locale.ts'].map(f => fs.readFileSync(path.join(QUI, '..', 'src', f), 'utf8')).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.Locale = Locale;', sb);
-const fedele = sb.Locale.fedele;
+vm.runInContext(ts.transpileModule(['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts'].map(f => fs.readFileSync(path.join(QUI, '..', 'src', f), 'utf8')).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.Locale = Locale; this.Numeri = Numeri;', sb);
+const fedele = sb.Numeri.fedele;
 
 let ok = 0, ko = 0;
 const t = (nome, testo, pagine, atteso) => {
@@ -103,7 +103,7 @@ for (const [pag, testo] of [['Si somministrano 10 UI di insulina.', '10 ml di in
 for (const [pag, testo] of [['Give 10 U of insulin.', '10 UI di insulina'], ['Si danno 10 unità di insulina.', '10 UI'], ['Il potassio è 4 mEq/l.', '4 mmol/l'], ['The temperature is 37 °C.', '37 gradi Celsius'], ['It is 20 °C, up to 68 °C.', '68 °F'], ['A 37 gradi con vento.', '37 °F'],
   ['Blood pressure was 120 mm Hg.', '120 mmHg'], ['It lasts 5 msec.', '5 millisecondi'], ['Dura 0,005 s.', '5 ms'], ['It is 700 nm wide.', '0,7 µm'], ['It is 7 µm wide.', '7 micron'], ['Prices fall 5% per year.', '5%'], ['It falls 5 per cent a year.', '5% l\'anno'],
   ['Contiene 9 g di cloruro di sodio per litro.', '9 mg di sale per ml'], ['It has 9 g of sodium chloride per litre.', '9 g/l'], ['Give 25 mg/kg in 25 ml.', '25 mg'], ['A 5 nM solution, 5 nm wide.', '5 nm'], ['Versa 10 ml di acqua.', '10 g di acqua'], ['Pesa 1 kg.', '1 litro d\'acqua'],
-  ['We saw 5 MS patients.', '5 pazienti'], ['There are 3 units in the course.', '3 unità']]) { const u = sb.Locale.altraUnita(testo, pag); if (u.length) { ko++; console.log('  ✗ falso allarme: ' + pag + ' → ' + testo + ' «' + u + '»'); } else { ok++; console.log('  ✓ nessun giudizio: ' + pag + ' → ' + testo); } }
+  ['We saw 5 MS patients.', '5 pazienti'], ['There are 3 units in the course.', '3 unità']]) { const u = sb.Numeri.altraUnita(testo, pag); if (u.length) { ko++; console.log('  ✗ falso allarme: ' + pag + ' → ' + testo + ' «' + u + '»'); } else { ok++; console.log('  ✓ nessun giudizio: ' + pag + ' → ' + testo); } }
 // 24/12 mattina (D e B): «25 µg al giorno» → «25 mg al dì» passava, mille volte la dose: l'unità si confrontava solo insieme al periodo. Ora da sola, comunque sia detto il periodo; M = mol/l;
 // mEq e mmol solo vicino a uno ione con due cariche. [pagina, testo, 1 = da vedere]
 for (const [pag, testo, via] of [
@@ -114,14 +114,14 @@ for (const [pag, testo, via] of [
   ['37 °C','37 K',1],['310 K','37 °C',0],['310 K','310 °C',1],['20 mmHg','20 cmH2O',1],['20 cm H2O','20 cmH₂O',0],['98,6 °F','37 °C',0],['Il corpo è a 37 °C','98,6 °F',0],['Pesa 5 kg','5 K',0],
   ['Dose: 25 mg ogni 8 ore.','25 mg tre volte al giorno',0],['Dose: 25 mg twice daily.','25 mg due volte al giorno',0],['Dose: 25 mg twice daily.','25 g al dì',1],['Dose: 25 mg every 24 hours.','25 mg/die',0],['Sono 5 km di strada al mare.','5 km',0],['1 g per litre','1 mg in ogni ml',0],['1 g/l','1 mg/ml',0],['90 mg/dl','90 g/l',1],['Take 5 mL in 5 minutes','5 ml in 5 minuti',0],
   ['Viaggia a 90 km/h.','90 km orari',0],['Viaggia a 90 km/h.','90 km al giorno',1],['Viaggia a 90 km/h.','90 m/s',1],['72 beats per minute','72 battiti al minuto',0],['72 beats per minute','72 battiti all\'ora',1],['3 tablets a day','3 compresse al dì',0],['3 tablets a day','3 compresse a settimana',1],['The 5 die in a day.','5 morti al giorno',0],['There are 5 days in the week.','5 giorni alla settimana',0]]) {
-  const n = sb.Locale.altraUnita(testo, pag).length; if (n === via) { ok++; console.log('  ✓ ' + (via ? 'visto: ' : 'nessun giudizio: ') + pag + ' → ' + testo); } else { ko++; console.log('  ✗ ' + (via ? 'NON visto: ' : 'FALSO allarme: ') + pag + ' → ' + testo); } }
+  const n = sb.Numeri.altraUnita(testo, pag).length; if (n === via) { ok++; console.log('  ✓ ' + (via ? 'visto: ' : 'nessun giudizio: ') + pag + ' → ' + testo); } else { ko++; console.log('  ✗ ' + (via ? 'NON visto: ' : 'FALSO allarme: ') + pag + ' → ' + testo); } }
 { // griglia: ogni coppia di unità × ogni coppia di modi di dire lo stesso periodo, IT ed EN; non grammi e millilitri, uguali per l'acqua
   const UU = [['g', 'grammi'], ['mg', 'milligrams'], ['µg', 'mcg', 'microgrammi'], ['ng'], ['ml', 'millilitri'], ['UI', 'units'], ['mmol']], TT = { giorno: ['', ' al giorno', ' al dì', ' die', '/die', ' pro die', ' ogni giorno', ' per day', ' a day', ' daily', ' once daily', '/d', ' q.d.', ' giornalieri', ' una volta al giorno', ' in un giorno', ' d⁻¹', ' di farmaco al giorno'],
     ora: ['', ' all\'ora', '/h', ' ogni ora', ' an hour', ' hourly', ' h⁻¹'], settimana: ['', ' alla settimana', ' settimanali', ' a week', ' weekly'], mese: ['', ' al mese', ' mensili', ' per month', ' monthly'], anno: ['', ' l\'anno', ' annui', ' in un anno', ' per year', ' yearly'],
     'kg al giorno': ['', ' per kg al giorno', '/kg/die', '/kg al dì', '/kg daily', ' kg⁻¹ day⁻¹', ' pro kg', '/kg di peso al giorno'] };
-  for (const [k, ff] of Object.entries(TT)) { let muti = 0, falsi = 0, n = 0; for (const a of UU) for (const b of UU) for (const f of ff) for (const g of ff) for (const x of a) for (const y of b) { n++; const v = sb.Locale.altraUnita('Si danno 25 ' + y + g + '.', 'Si danno 25 ' + x + f + '.').length; if (a === b) falsi += v; else if (a[0] + b[0] !== 'gml' && a[0] + b[0] !== 'mlg') muti += !v; }
+  for (const [k, ff] of Object.entries(TT)) { let muti = 0, falsi = 0, n = 0; for (const a of UU) for (const b of UU) for (const f of ff) for (const g of ff) for (const x of a) for (const y of b) { n++; const v = sb.Numeri.altraUnita('Si danno 25 ' + y + g + '.', 'Si danno 25 ' + x + f + '.').length; if (a === b) falsi += v; else if (a[0] + b[0] !== 'gml' && a[0] + b[0] !== 'mlg') muti += !v; }
     if (muti + falsi) { ko++; console.log('  ✗ griglia ' + k + ': ' + muti + ' scambi non visti, ' + falsi + ' falsi allarmi su ' + n); } else { ok++; console.log('  ✓ griglia ' + k + ': ' + n + ' coppie'); } }
-  const P = Object.values(TT).slice(0, 5); let muti = 0, n = 0; P.forEach((ff, i) => P.forEach((gg, j) => { if (i !== j) for (const f of ff.slice(1)) for (const g of gg.slice(1)) { n++; muti += !sb.Locale.altraUnita('Si danno 25 mg' + g + '.', 'Si danno 25 mg' + f + '.').length; } }));
+  const P = Object.values(TT).slice(0, 5); let muti = 0, n = 0; P.forEach((ff, i) => P.forEach((gg, j) => { if (i !== j) for (const f of ff.slice(1)) for (const g of gg.slice(1)) { n++; muti += !sb.Numeri.altraUnita('Si danno 25 mg' + g + '.', 'Si danno 25 mg' + f + '.').length; } }));
   if (muti) { ko++; console.log('  ✗ periodo scambiato non visto: ' + muti + ' su ' + n); } else { ok++; console.log('  ✓ periodo scambiato: ' + n + ' coppie'); }
 }
 for (const [pag, testo, via] of [['La dose è di 300 mg al giorno.', 'La dose è di 300 µg al giorno [p. 4].', '300 µg'], ['The dose is 300 mg.', 'La dose è di 300 mcg [p. 4].', '300 mcg'], ['La dose è di 300 mg.', 'La dose è di trecento microgrammi [p. 4].', 'trecento microgrammi'],
@@ -134,8 +134,8 @@ for (const [pag, testo] of [['La dose è di 300 mg.', 'La dose è di 300 milligr
   ['Ne servono 300 g.', 'Ne servono 300 g per l’impasto, 300 grammi [p. 4].'], ['The 1990s were hard: 1990 days.', 'In the 1990s it was hard [p. 4].']]) t('unità giusta: ' + testo, testo, pag, '');
 
 console.log('CONVERSIONI CON I NUMERI A PAROLE E LE UNITÀ COMPOSTE (24/12, voce 5.3.d)');
-for (const x of ['trecento milligrammi sono 3 g', '300 milligrammi sono tre grammi', 'Mezzo grammo sono 50 mg.', 'mezz\'ora sono 45 minuti', 'half an hour is 45 minutes', 'half a gram is 50 mg', '1 mg/ml è 10 g/l', '60 km/h sono 60 m/s', '2 litri al minuto sono 60 litri all\'ora', 'two hundred and fifty grams is 2.5 kg']) { const c = sb.Locale.conversione(x); c ? ok++ : ko++; if (!c) console.log('  ✗ conversione storta non vista: ' + x); }
-for (const x of ['trecento milligrammi sono 0,3 g', 'Mezzo grammo sono 500 mg.', 'mezz\'ora sono 30 minuti', 'un grammo e mezzo sono 1500 mg', 'two and a half grams are 2500 mg', '1 mg/ml è 1 g/l', '36 km/h sono 10 m/s', 'tre compresse da 500 mg sono 1,5 g', 'due fiale da 5 ml sono 10 ml', 'a day and a half is 36 hours', 'tre quarti d\'ora sono 45 minuti']) { const c = sb.Locale.conversione(x); c ? ko++ : ok++; if (c) console.log('  ✗ conversione giusta segnalata: ' + x + ' → ' + c); }
+for (const x of ['trecento milligrammi sono 3 g', '300 milligrammi sono tre grammi', 'Mezzo grammo sono 50 mg.', 'mezz\'ora sono 45 minuti', 'half an hour is 45 minutes', 'half a gram is 50 mg', '1 mg/ml è 10 g/l', '60 km/h sono 60 m/s', '2 litri al minuto sono 60 litri all\'ora', 'two hundred and fifty grams is 2.5 kg']) { const c = sb.Numeri.conversione(x); c ? ok++ : ko++; if (!c) console.log('  ✗ conversione storta non vista: ' + x); }
+for (const x of ['trecento milligrammi sono 0,3 g', 'Mezzo grammo sono 500 mg.', 'mezz\'ora sono 30 minuti', 'un grammo e mezzo sono 1500 mg', 'two and a half grams are 2500 mg', '1 mg/ml è 1 g/l', '36 km/h sono 10 m/s', 'tre compresse da 500 mg sono 1,5 g', 'due fiale da 5 ml sono 10 ml', 'a day and a half is 36 hours', 'tre quarti d\'ora sono 45 minuti']) { const c = sb.Numeri.conversione(x); c ? ko++ : ok++; if (c) console.log('  ✗ conversione giusta segnalata: ' + x + ' → ' + c); }
 
 console.log('Fedele ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

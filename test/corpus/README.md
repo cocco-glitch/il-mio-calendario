@@ -17,7 +17,7 @@ Misura il carattere di Wind nella spiegazione della lezione (voce P, 20/12/2026)
    > prompt. Per ciascuno scrivi la risposta che daresti se ti arrivasse da solo: seguilo alla lettera (lingua, numero di paragrafi,
    > citazioni [p. N], uso esclusivo delle pagine, la sezione «CARATTERE DI WIND» e la regola sui paragoni). Nessun preambolo. Salva
    > `<dir>/r-<carattere>.json` come `{"<prompt esatto>": "<risposta>"}` con json.dump(ensure_ascii=False).
-3. `python3 test/corpus/banco_carattere.py misura` — `Locale.fedele` della build vera su ogni testo (quante spiegazioni l'app
+3. `python3 test/corpus/banco_carattere.py misura` — `Numeri.fedele` della build vera su ogni testo (quante spiegazioni l'app
    riscriverebbe senza carattere), poi due giudici ciechi su Groq (gpt-oss-120b e qwen3.8-27b, famiglie diverse da Claude) con IC95% di
    Wilson; riprende da dove si è fermato (`giudizi.jsonl`). Riepilogo in `<dir>/riepilogo.json`.
 

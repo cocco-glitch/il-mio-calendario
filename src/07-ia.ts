@@ -967,7 +967,7 @@ const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string
     'Apri con una situazione in cui l\'intuizione sbaglia; passa riprendendo la stessa scena con un dettaglio diverso; un solo spunto per concetto e al massimo due riprese in mezza frase; mai la battuta finale di paragrafo.'],
 };
 /** Il carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere nel prompt: `errore` = la reazione, per correzioni e prompt corti;
- *  `lezione` = si sente in ogni paragrafo; una scena che non viene dalle pagine sta in «*Paragone: …*» (corsivo, senza pagina: lo riconosce Locale.fedele). */
+ *  `lezione` = si sente in ogni paragrafo; una scena che non viene dalle pagine sta in «*Paragone: …*» (corsivo, senza pagina: lo riconosce Numeri.fedele). */
 function carattereWind(modo: 'chat' | 'lezione' | 'errore' | 'nota' = 'chat'): string {
   const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole, io = 'non nominarti' + (c[0] === 'Coach' ? '' : ', niente esclamativi');
   if (modo === 'errore') return c[1] + '; ' + io;

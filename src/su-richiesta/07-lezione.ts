@@ -102,8 +102,8 @@ const Lezione = (() => {
     dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
   };
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
-  /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Ogni chiamata di Wind passa di qui (se un file non è arrivato, riprova). */
-  const conTesto = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
+  /** testo-wind.js usa il motore di Studio e i controlli sui numeri (Numeri, ospite di studio-verifica.js): arriva sempre dopo. Ogni chiamata di Wind passa di qui (se un file non è arrivato, riprova). */
+  const conTesto = () => Promise.all([caricaMotoreStudio(), caricaChunk('studio-verifica.js', () => typeof Numeri !== 'undefined')]).then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const etichetta = (l: LibroRec, n: number) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
 
@@ -321,7 +321,7 @@ const Lezione = (() => {
         let w: DomandaLezione | undefined;
         try { w = DomandeLezione.da({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
         if (w && Locale.lungheDaRiparare([w]).da.length) w.nonConta = true;   // L4-a: la variante non ha una chiamata in più
-        d.ripara = Locale.glosse(Locale.lettere(testo.trim())); d.rmod = r.modello;
+        d.ripara = Numeri.glosse(Numeri.lettere(testo.trim())); d.rmod = r.modello;
         if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
         void salva(lz);
       }).finally(() => riparando.delete(d));
