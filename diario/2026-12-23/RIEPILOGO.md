@@ -1,0 +1,54 @@
+# Riepilogo della notte 23→24/12/2026 (BOZZA, B la aggiorna fino al mattino)
+
+Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **niente** su main, sul sito, nell'artefatto o su Drive.
+
+## 1. Stato
+- Online: main `91bee8f2`, sito deployment 8804803911, artefatto `1798063395-0ea7`.
+- Ogni versione qui sotto contiene quelle prima.
+
+## 2. Pronto da mettere online
+| Versione | Ramo e commit | Test completi | D | Stato |
+|---|---|---|---|---|
+| 1–3 Piano: ultimi giorni, campi, virgola | `piano-numeri` `0a03fd34` | 51469571416 verde | sì | ☐ pronta |
+| 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
+| 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `8fce9f19` + correzione | 51476077147 rossa: un test legge troppo presto | sì al salvataggio | in corso |
+| 6 Resto del piano, lezione ferma | `piano-dopo` `3f24b945` | da lanciare | sì a `91675d69` | in corso |
+| 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
+
+La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
+
+## 3. Decisioni prese di notte, da confermare
+**Piano (C)**
+1. ☐ Testi nuovi: «La data dell'esame deve essere da domani in poi: resta lun 11 gen.» · «Prima dell'esame non resta nessun giorno per gli argomenti: sposta la data, o riduci simulazioni, riserve e giorni finali.» · «Tetto non cambiato, resta 0,50 $: …» · «Biologia: fino all'esame non entra nessun ripasso. Allarga giorni, orari o ore.»
+2. ☐ Più piani: quello in cui non entra niente resta com'è, gli altri si ricalcolano. Può accavallarsi: l'app lo dice, non lo risolve.
+
+**Wind che legge (F)**
+3. ☐ «Finito» e «Riascolta» in italiano anche nelle lezioni in inglese; «Riascolta» rilegge anche il titolo.
+4. ☐ Saltare l'ultimo paragrafo non lo segna come ascoltato. Chiudendo col pulsante Wind non fa il giro.
+5. ☐ Con le frecce ci si sposta fra le risposte, Spazio o Invio sceglie.
+
+**Chiedi a Wind e salvataggio (A)**
+6. ☐ Testi degli errori: «hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi» · «troppe richieste ravvicinate a Claude: riprova tra un minuto» · «non riesco a collegarmi: controlla la rete e riprova» · «La domanda ha N caratteri: Wind ne legge 600. Accorciala.»
+7. ☐ Testi del salvataggio: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.»
+
+**Figure e Drive (E)**
+8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Mai più di due scarichi insieme, il secondo dopo 90 s.
+9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
+
+## 4. Domande, con il consiglio di B
+1. ☐ **«Crea piano» supera le ore scritte** (200 piani su 200; scritte 3 h, il giorno più pieno ne ha 8,5–8,9). Consiglio: rispettarle nei livelli 4–7 e fare di «Giornata intera» una scelta a parte. Prezzo: 1–5 argomenti in più fuori ai livelli 3–6, 0–1,1 al livello 7.
+2. ☐ **Ripassi in più nei piani lunghi:** con pochi argomenti e l'esame a 4 mesi un argomento può restare 3 mesi senza ripasso. Consiglio: sì, solo se nessun argomento resta fuori.
+3. ☐ **Dopo «C'è un errore?»** la voce resta in pausa (oggi) o riparte da sola?
+4. ☐ **Artefatto privato «Prova figure»** per provarle sull'iPad: va creato?
+
+## 5. Errori già online, corretti solo sui rami
+- Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.
+- «0,5» letto come 5 nel browser in inglese, anche nel tetto di spesa.
+- Schede dei corsi: con 0,5–1,5 ore e argomenti da 120 minuti il piano nasce vuoto. «Preparazione» conta le voci e non gli argomenti.
+- La pausa della voce contava come studio (20 minuti = 20). I minuti già registrati non si possono correggere con certezza.
+- Due schede e memoria piena: una modifica può andare persa. **Dopo la messa online chiudi e riapri tutte le schede.**
+- Lezione ferma su «Wind scrive…» se Drive non risponde.
+- Dati cancellati che un'altra scheda aperta può riscrivere (A, in corso).
+
+## 6. Non provato da nessuno
+iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

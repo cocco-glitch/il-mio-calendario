@@ -899,3 +899,6 @@
 - verifica · D, salvataggio di A 8fce9f19: SÌ. 0 perdite su 90 giri (48 senza canale con voci diverse, 30 con la stessa voce, 12 con canale); su 68fd9537 10 su 24. Limite: al 95% esclude solo più del 3% circa di giri difettosi. Un caso su 10 con schede di versioni diverse aperte insieme: è il codice vecchio, già online. Test cambiato non allentato (tolta la riga torna rosso).
 - domanda (mattino) · dopo la messa online conviene chiudere e riaprire tutte le schede dell’app, finché ne resta aperta una vecchia la perdita è possibile.
 - stato · due difetti già online sulla cancellazione dei dati passati ad A. Non provato: Safari, telefono e memoria piena veri, cambio account dall’interfaccia.
+
+## 01:00Z
+- stato · B: bozza di RIEPILOGO.md pronta nel diario, si aggiorna a ogni verdetto.
