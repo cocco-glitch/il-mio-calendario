@@ -52,7 +52,7 @@ const Correggi = (() => {
   const NEG = /(?<!\p{L})(?:non|né|nessun[oa]?|niente|nulla|mai|senza|neppure|nemmeno|neanche|not?|never|neither|nor|none|nothing|without|cannot)(?!\p{L})|n['’]t(?!\p{L})/giu;
   const VUOTE = new Set('di e ed o a in su da per con è sono che del dei al alla nel tra fra non ma se si of to and or is are the at by from with as but not on for'.split(' '));
   const TEMPI: Record<string, string> = { second: 's', sec: 's', minut: 'min', hour: 'h', or: 'h', giorn: 'd', day: 'd', di: 'd', week: 'w', settiman: 'w', month: 'm', mes: 'm', year: 'a', ann: 'a' };
-  const inCifre = (x: string) => x.replace(/\p{L}+/gu, w => { const n = /^un[oa]?$/i.test(w) ? undefined : Locale.NUMERI_PAROLA.get(w.toLowerCase()); return n === undefined ? w : String(n); });
+  const inCifre = (x: string) => x.replace(/\p{L}+ty-\p{L}+|\p{L}+/gu, w => { const n = /^(?:un[oa]?|mila)$/i.test(w) ? '' : Locale.inCifre(w.toLowerCase()); return /^\d+$/.test(n) ? n : w; });
   // nomi delle unità, IT ed EN, e il loro simbolo: è lingua, non materia. «volte» non è «volt»
   const PREF: Record<string, string> = { chilo: 'k', kilo: 'k', etto: 'h', hecto: 'h', deci: 'd', centi: 'c', milli: 'm', micro: 'µ', nano: 'n', pico: 'p', mega: 'M', giga: 'G' };
   const UNITA: [string, string][] = [['g', 'gramm[oi]|grams?'], ['m', 'metr[oi]|met(?:er|re)s?'], ['L', 'litr[oi]|lit(?:er|re)s?'], ['mol', 'mol[ei]|moles?'], ['s', 'second[oi]|seconds?'], ['J', 'joules?'], ['W', 'watts?'], ['V', 'volts?'], ['A', 'amp[eè]res?'],

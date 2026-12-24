@@ -87,5 +87,12 @@ t('IT: conta la pagina citata, non un\'altra', 'Con a = 2,5 m/s², v = 10 m/s [p
 t('IT: la pagina citata ha perso le formule', 'Con a = 2,5 m/s², v = 10 m/s [pp. 5-6].', [{ s: '5', testo: PERSA }, { s: '6', testo: 'Il moto è uniforme.' }], '');
 t('IT diritto: prosa normale non è una formula persa', 'La pena è x = 7 anni [p. 5].', 'La legge è chiara, e la pena è prevista dal codice. Chi è? Lo dice il giudice, per ora.', '7');
 
+console.log('NUMERI COMPOSTI A PAROLE (24/12): nelle pagine e nel testo, IT ed EN');
+for (const [pag, testo] of [['Within two hundred and fifty days the claim expires.', 'Entro 250 giorni il diritto scade [p. 4].'], ['Meno di duecentocinquanta dipendenti.', 'Ha meno di 250 dipendenti [p. 4].'], ['The disk has twenty-one spokes.', 'Il disco ha 21 raggi, cioè ventuno [p. 4].'],
+  ['Dura 21 giorni.', 'Dura ventuno giorni, o ventun giorni [p. 4].'], ['The city has 20 000 inhabitants.', 'La città ha 20.000 abitanti, 20 mila, ventimila [p. 4].'], ['La città ha 20 mila abitanti.', 'La città ha 20.000 abitanti [p. 4].'], ['Il commercio cresce nel XVIII secolo.', 'Cresce nel settecento, e nel Settecento cambia forma [p. 4].'],
+  ['La forza cresce.', 'Una sola idea, due passi e tre motivi; una su mille [p. 4].'], ['Trentatré casi su cento.', 'Sono 33 casi su 100 [p. 4].']]) t('giusto: ' + testo, testo, pag, '');
+for (const [pag, testo, via] of [['Dura 21 giorni.', 'Dura ventiquattro giorni [p. 4].', 'ventiquattro'], ['Fewer than 250 workers.', 'Ha meno di trecentocinquanta dipendenti [p. 4].', 'trecentocinquanta'], ['The wheel has forty-five teeth.', 'La ruota ha quarantasei denti [p. 4].', 'quarantasei'],
+  ['La pena è di sei mesi.', 'La pena è di settecento giorni [p. 4].', 'settecento'], ['La città ha 20.000 abitanti.', 'La città ha 30 mila abitanti [p. 4].', '30'], ['Il viaggio dura 21 giorni.', 'It lasts twenty-four days [p. 4].', 'twenty-four']]) t('inventato: ' + testo, testo, pag, via);
+
 console.log('Fedele ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

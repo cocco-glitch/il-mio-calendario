@@ -141,6 +141,10 @@ const Locale = (() => {
     'thirty forty fifty sixty seventy eighty ninety hundred thousand'.split(' ').forEach((w, i) => o.set(w, d[i]));
     return o;
   })();
+  /** Numeri in lettere anche composti, IT ed EN: «ventuno», «duecentocinquanta», «twenty-one», «two hundred and fifty» (non «sette otto»). In minuscolo. */
+  const V = NUMERI_PAROLA, ATOMO = [...V.keys(), 'mila'].sort((a, b) => b.length - a.length).map(k => k.replace(/(?<=nt)[iao]$/, '(?:$&|(?=un(?:o|mila|(?!\\p{L}))|otto))')).join('|') + '|(?<=nt)un(?=mila|(?!\\p{L}))|tré', W = '(?:' + ATOMO + ')+',
+    LETTERE = RegExp('(?<!\\p{L})' + W + '(?:(?<=ty)-' + W + '|\\s(?:hundred|thousand)|(?<=hundred|thousand)\\s(?:and\\s(?!\\S+\\s(?:hundred|thousand)))?' + W + ')*(?!\\p{L})', 'gu');
+  const inCifre = (x: string) => x.replace(LETTERE, y => { let c = 0, m = 0; for (const a of y.match(RegExp(ATOMO, 'gu'))!) { const v = a === 'un' ? 1 : V.get(a.replace('é', 'e')) ?? V.get(a + 'i') ?? V.get(a + 'a') ?? V.get(a + 'o') ?? 1e3; if (v < 100) c += v; else { c = (c || 1) * v; if (v > 100) { m += c; c = 0; } } } return '' + (m + c); });
   /** (P) 20/12: il testo «con carattere» resta fedele alle pagine, a 0 token; '' = sì, altrimenti il motivo. Regole sulla struttura, per ogni
    *  libro e lingua: ogni numero (per valore, segno compreso; non gli ordinali «1°») sta nelle pagine; ogni paragrafo ha la sua [p. N],
    *  tranne «Paragone», «Ti serve sapere» e «Qui lascio fuori», che per natura non citano. */
@@ -173,6 +177,32 @@ const Locale = (() => {
       : new Set(s).size === 1 ? (tre(g) ? [v(g.join(''))] : null) : !s.slice(0, -1).includes(s.slice(-1)) && tre(g.slice(0, -1)) ? [v(g.slice(0, -1).join('') + '.' + g[g.length - 1])] : null;
     return { n, i: m.index!, l: l || g.filter(Boolean).map(y => String(+y)), parti: !l };   // «2.3.1», «1,2,3»: ogni parte deve stare nelle pagine
   });
+  // ---------- conversioni ----------
+  /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
+  const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
+  /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
+  const misura = (u: string): [string, number] | undefined => {
+    const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd'),
+      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/, /^(?:settiman[ae]|weeks?)$/].findIndex(y => y.test(x));
+    return i >= 0 ? ['t', [1, 60, 3600, 86400, 604800][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
+  };
+  /** «900 mg sono 9 g»: due misure della stessa grandezza legate da «sono», «=», «cioè», che non sono uguali. Nel dubbio nessun giudizio: più pezzi («3 compresse
+   *  da 500 mg sono 1,5 g»), una sostanza che cambia («1 kg di carne sono 700 g»), la scala di una carta, una frase che la dice sbagliata, o la stessa nel libro. */
+  function conversione(testo: string, libro = ''): string {
+    const UGUALE = /^\s*(?:(?:è|sono|fa|fanno|val(?:e|gono)|is|are|equals?)\s|,?\s*(?:cioè|ossia|ovvero|pari a|that is)\s|(?:equival|corrispond)\p{L}*\s(?:a\s)?|[=≈])\s*(?:(?:circa|about)\s)?(\d+(?:[.,]\d+)*)/iu;
+    const storte = (y: string, tutte = false) => { const t = Rimandi.togli(y).replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, z => z.replace(/\D/g, '')), out: string[] = [];
+      for (const m of t.matchAll(/(?<![\p{L}\d.,]|[*×·/+^−-]\s*)\d+(?:[.,]\d+)*/gu)) {
+        const r = t.slice(m.index! + m[0].length), u = UNITA.exec(r), g = u && UGUALE.exec(r.slice(u[0].length)); if (!g) continue;
+        const r2 = r.slice(u!.index + u![0].length + g[0].length), w = UNITA.exec(r2), A = !u![2] && misura(u![1]), B = w && !w[2] && misura(w[1]); if (!A || !B || A[0] !== B[0] || A[1] === B[1]) continue;
+        const dopo = r2.slice(w![0].length), prima = t.slice(0, m.index!), inciso = inCifre(prima.split(/[.;:!?,]\s/).pop()!.toLowerCase()), f = (prima.split(/[.!?]\s/).pop()! + r.split(/[.!?]\s/)[0]);
+        if (!tutte && (/\s(?:di|of)\s/i.test(w![0]) || /\d.*\s(?:e|and)\s*$/i.test(inciso) || !/^\s*(?:$|[.,;:!?)»\]]|(?:e|ed|o|ma|quindi|perciò|and|or|so|but)\s(?!mezz|un quarto|an? (?:half|quarter)|half|\d))/iu.test(dopo) || /sbagli|errat|fals|wrong|incorrect|(?:scritt|dett)[oi]/i.test(f)
+          || A[0] === 'm' && /(?<!\p{L})(?:scal[ae]|mapp[ae]|maps?|cart(?:a|in[ae])|disegn|drawing|modell|model)/iu.test(f) || !/[=≈]\s*$/.test(prima) && /\d/.test(inciso.replace(/(?<![\d.,])1(?![\d.,])/g, '')) || /(?<!\p{L})(?:ogni|ciascun|each|every)/iu.test(inciso))) continue;
+        const cifra = (z: string) => z.replace(/[.,]/g, '').replace(/^0+|0+$/g, ''), sciolto = /(?<!\p{L})(?:d[aei]\p{L}*|of|by)\s*$/iu.test(prima) || /\s(?:di|of)\s/i.test(u![0]); if (sciolto && cifra(m[0]) !== cifra(g[1])) continue;
+        const mezza = .5001 * B[1] / 10 ** (/[.,](\d+)$/.exec(g[1])?.[1].length || 0), V = (z: string, k: number) => numeri(z)[0].l.map(q => +q * k);
+        if (!V(m[0], A[1]).some(a => V(g[1], B[1]).some(b => { const d = Math.abs(a - b); return d <= .05 * a || d <= .15 * a && d <= mezza; }))) out.push((m[0] + u![0] + g[0] + w![0]).replace(/\s+/g, ' '));
+      } return out; };
+    const l = storte(testo); return l.length ? l.find(x => !storte(libro, true).includes(x)) || '' : '';
+  }
   /** `pagine` (la lezione): quelle citate dal paragrafo decidono se le formule sono perse; senza, si guarda tutto il testo. */
   function fedele(testo: string, fonti: string, pagine?: { s: string; testo: string }[]): string {
     // 22/12 notte: se la pagina citata ha perso le formule, un numero dentro una formula o un calcolo non si può giudicare: resta (e vale nelle frasi dopo)
@@ -192,9 +222,15 @@ const Locale = (() => {
         return ' ';
       }).replace(/\^[{(]?\s*[−–-]?\d+[)}]?/g, '');
     // banco (P): le pagine scrivono spesso i numeri in lettere («three sodium ions», «tre ioni»): valgono come cifre (regola sulla lingua, IT ed EN)
-    const qui = new Set(numeri(pulito((pag + '\n' + calcoli.join('\n')).toLowerCase().replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w)))
+    // … anche composti («two hundred and fifty» = 250) e con gli spazi delle migliaia («100 000»)
+    const min = (pag + '\n' + calcoli.join('\n')).toLowerCase(), qui = new Set(numeri(pulito((min + '\n' + inCifre(min).replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, y => y.replace(/\D/g, '')).replace(/(\d+)\s?mila(?!\p{L})/gu, (_, n: string) => n + '000')).replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w)))
       .flatMap(x => x.parti ? [...x.l, x.n] : x.l.flatMap(y => [y, y.replace(/^-/, '')])));   // il −70 del libro vale anche «70» (segno detto a parole)
-    const via = [...new Set(fuori), ...new Set(numeri(pulito(mio)).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
+    // 24/12: un numero composto scritto a parole nel testo si controlla come le cifre («tre» no: è anche «tre idee»). «Il Novecento», «nel settecento» sono secoli
+    for (const m of mio.toLowerCase().matchAll(LETTERE)) {
+      const w = mio.slice(m.index!, m.index! + m[0].length); if (V.has(m[0]) || /^(?:mila|tré|un)$/.test(m[0]) || qui.has(inCifre(m[0]))) continue;
+      if (!/cento$/.test(m[0]) || !/^\p{Lu}/u.test(w) && !/(?<!\p{L})(?:il|[nds]el|[ds]?al|sul|col)\s$/iu.test(mio.slice(0, m.index!))) fuori.push(w);
+    }
+    const via = [...new Set(fuori), ...new Set(numeri(pulito(mio).replace(/(\d+)\s?mila(?!\p{L})/gu, (x, n: string) => qui.has(n + '000') ? '' : x)).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
     if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 8).join(', ');
     const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !Rimandi.cita(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';
@@ -509,7 +545,7 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { fedele, numeri, NUMERI_PAROLA, senzaNumFormula, lettere, glosse, trattoFonte,
+  return { fedele, numeri, NUMERI_PAROLA, inCifre, UNITA, misura, conversione, senzaNumFormula, lettere, glosse, trattoFonte,
     didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

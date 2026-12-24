@@ -121,7 +121,7 @@ const TestoWind = (() => {
   /** Tutto il controllo dopo la risposta, 0 token. `pag` = pagine che Wind ha visto; `oltre` = etichette dei soli richiami. */
   const ripulisci = (testo: string, pag: PagTW[], oltre: string[] = [], prima: string[] = []): string => {
     const o = new Set(oltre.map(x => x.toLowerCase())), tutte = pag.map(p => p.testo).join('\n');
-    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f, cit, tutte); return x && citata(x, cit, pag, o); });
+    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f, cit, tutte); return x && !Locale.conversione(x, tutte) && citata(x, cit, pag, o) || ''; });
   };
   /** Le frasi con i numeri che le pagine non hanno, via (Locale.fedele dice quali). */
   function senzaNumeri(testo: string, fonti: string, pag: PagTW[]): string {

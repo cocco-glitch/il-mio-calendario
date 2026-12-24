@@ -26,7 +26,7 @@ const ChiediLezione = (() => {
     TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
-  const piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
+  const { UNITA, misura } = Locale, piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
   const forti = (domanda: string, libro: PagChiedi[]) => IndicePagine.copertura(IndicePagine.indice(libro, Locale), [domanda]).riscontri.filter(r => r.punteggio > 0 && r.classe !== 'richiamo');
   /** Le 2 pagine fuori dal concetto che parlano di più della domanda. */
   const altre = (c: CtxChiedi) => forti(c.domanda, c.libro).filter(r => !c.mie.some(p => p.n === r.n)).slice(0, 2).map(r => c.libro.find(p => p.n === r.n)!);
@@ -80,28 +80,16 @@ const ChiediLezione = (() => {
   const detto = (x: string) => x.replace(/(?<!\p{L})(?:non|né|anziché|invece di)(?!\p{L})(?:(?![.!?;:,(]\s|\s(?:ma|e|però|quindi|solo|meno|più|oltre)\s).)*|\d[\d.,]*(?=\s+(?:\p{L}+\s+)?(?:(?:è|sono)\s+)?(?:non|sbagliat|errat|fals))|(?<!\p{L})(?:dici|scrivi|detto|scritto|tu[oae]i?)\s(?:che\s\p{L}+\s)?-?\d[\d.,]*/giu, '');
   /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g», «superano la dose massima di 2 g»; il secondo numero sta nello stesso inciso, o subito dopo («…, che è 2 g», «…, 2 g»; non «…, 50 è il massimo»). */
   const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)(?:(?!\s(?:e|ed|ma|però|mentre|and|but)\s)(?:[^.!?;:,\d]|,(?=\s(?:\d(?!\S*\s(?:\p{L}+\s)?(?:è|sono)\s)|che\s(?!non)|cioè\s|which\s)))){0,45}?(-?\d+(?:[.,]\d+)*)/giu;
-  /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
-  const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
-  /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
-  const misura = (u: string): [string, number] | undefined => {
-    const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd'),
-      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/, /^(?:settiman[ae]|weeks?)$/].findIndex(y => y.test(x));
-    return i >= 0 ? ['t', [1, 60, 3600, 86400, 604800][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
-  };
   /** Un numero dato come risultato («sono 30», «vale circa 30», «it's 30»), e le parole con cui si chiede conferma. */
   const ESITO = '(?<!\\p{L})(?:è|sono|fa|fanno|vale|valgono|dà|danno|viene|esce|risult\\p{L}*|divent\\p{L}*|ottien\\p{L}*|is|are|be|it|it\'s|get|got|=)\\s+(?:(?!con|with|se|if)\\p{L}+\\s+)?-?\\d+(?:[.,]\\d+)*',
     CONFERMA = /(?<!\p{L})(?:vero|giust|corrett|esatt|conferm|torna|sbagli|(?:ok|no|right|correct|wrong)(?!\p{L}))/iu;
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
-  /** Numeri in lettere anche composti, IT ed EN: «ventuno», «duecentocinquanta», «twenty-one», «two hundred and fifty» (non «sette otto»). */
-  const V = Locale.NUMERI_PAROLA, ATOMO = [...V.keys(), 'mila'].sort((a, b) => b.length - a.length).map(k => k.replace(/(?<=nt)[iao]$/, '(?:$&|(?=uno|otto))')).join('|'), W = '(?:' + ATOMO + ')+',
-    LETTERE = RegExp('(?<!\\p{L})' + W + '(?:(?<=ty)-' + W + '|\\s(?:hundred|thousand)|(?<=hundred|thousand)\\s(?:and\\s(?!\\S+\\s(?:hundred|thousand)))?' + W + ')*(?!\\p{L})', 'gu');
-  const inCifre = (x: string) => { let c = 0, m = 0; for (const a of x.match(RegExp(ATOMO, 'g'))!) { const v = V.get(a) ?? V.get(a + 'i') ?? V.get(a + 'a') ?? V.get(a + 'o') ?? 1e3; if (v < 100) c += v; else { c = (c || 1) * v; if (v > 100) { m += c; c = 0; } } } return '' + (m + c); };
   /** I numeri della risposta che reggono: di un conto, delle risposte di prima, o dello studente se sono i dati del suo caso e non il risultato di cui chiede conferma.
    *  Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa come prima. `no` = un conto scritto che non torna. */
   function conti(j: any, testo: string, libro: string, scambi: { q: string; r: string }[] = [], domanda = ''): { si: string; no?: string; tuoi?: string[] } {
     const t = piatto(testo), miei = Locale.numeri(t), si: string[] = [], scritti: string[][] = [], K: { e: string; v: number }[] = [];
     const centesimo = (x: string) => String(+(+x.replace(',', '.') / 100).toFixed(9));   // «40%» e «0,4» sono lo stesso numero, «0,4%» no
-    const cifre = (x: string) => piatto(x.toLowerCase().replace(/é/g, 'e').replace(LETTERE, inCifre).replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?(?:cent|100))/g, (x, a: string) => x + ' ' + centesimo(a)));
+    const cifre = (x: string) => piatto(Locale.inCifre(x.toLowerCase()).replace(/é/g, 'e').replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?(?:cent|100))/g, (x, a: string) => x + ' ' + centesimo(a)));
     const pct = (n: { n: string; i: number }) => /^\s*(?:%|per ?cent)/.test(t.slice(n.i + n.n.length));
     const forme = (n: { l: string[] }) => n.l.map(y => y.replace('-', '')), valori = (x: string) => new Set(Locale.numeri(x).flatMap(forme)), tutte = cifre([libro, domanda, ...scambi.map(x => x.q + '\n' + x.r)].join('\n')), noti = valori(tutte);
     const perc = Array.from(tutte.matchAll(/([\d.,]*\d)\s*(?:%|per ?(?:cent|100))/g), m => +m[1].replace(',', '.')), diP = (x = '') => Locale.numeri(x).some(n => perc.some(v => torna(v, n.n)));
@@ -147,6 +135,7 @@ const ChiediLezione = (() => {
       if ((b ? (A - v(b, mB || M[1])) * (A - C) < 0 : piu ? A > C : A < C) !== non.test(fra)) return ha(a, male) && /giust|corrett|esatt/i.test(t) ? x : ' ';   // «8890 è più di 500, quindi è giusto» non conferma 8890
       if (fra.replace(U[0]?.[0] || '', '').replace(/\sal di\s*$/i, '').replace(non, '').trim().split(/[\s'’]+/).length < 3) falso = x; return x;   // «82 anni la dose è meno di 50» non confronta 82
     })); if (falso) return { si: '', no: 'il confronto «' + falso + '» non è vero' };
+    const storta = Locale.conversione(testo, libro); if (storta) return { si: '', no: 'la conversione «' + storta + '» non è vera' };
     const d = valori(resta), usati = valori(K.map(k => k.e).join(' ; ')), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
     const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Locale.numeri(q).length === +n.n));
