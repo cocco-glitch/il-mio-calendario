@@ -2781,3 +2781,6 @@
 
 ## 23:16Z
 - UTENTE: «solo verde con la spunta».
+
+## 23:17Z
+- DIARIO G commit: 60ac14dd prototipo N59 corretto, 15 percorsi su 15; pagina privata data all'utente. 23:17Z main verso 145a0389.
