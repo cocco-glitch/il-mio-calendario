@@ -36,28 +36,27 @@ const FiguraVoce = (() => {
   function apri(rim: Rim, frase: Range, calma: boolean, mia = false): unknown {
     if (su?.rim === rim || scartata === rim && !mia) return; chiudi(calma);
     const fig = figura(rim); if (!fig || document.querySelector('.fig-zoom')) return;
-    const lz = rim.closest<HTMLElement>('.lz')!, bar = lz.querySelector('.lz-bar')!.getBoundingClientRect(), par = rim.closest('p, .lz-altre')!, col = par.getBoundingClientRect();
+    const lz = rim.closest<HTMLElement>('.lz')!, bar = lz.querySelector('.lz-bar')!.getBoundingClientRect(), col = rim.closest('p, .lz-altre')!.getBoundingClientRect();
     // la frase va in alto (sotto la barra, o in cima alla colonna): resta leggibile e sotto c'è posto. Il fondo tiene liberi «Indietro» e «Avanti» quando sono fissi
     // scorre la colonna (in orizzontale) o tutta la lezione
-    const zona = rim.closest<HTMLElement>('.lz > *')!, sua = getComputedStyle(zona).overflowY === 'auto', sc = sua ? zona : lz.parentElement!,
-      cima = Math.max(sc.getBoundingClientRect().top, bar.right <= col.left ? 0 : bar.bottom),
-      nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12,
-      M = mosse(calma), corri = M?.scivola([...(sua ? sc.children : lz.querySelectorAll('.lz > *, .lz-lato > *'))]), prima = sc.scrollTop,
+    const zona = rim.closest<HTMLElement>('.lz > *')!, sua = getComputedStyle(zona).overflowY === 'auto', sc = sua ? zona : lz.parentElement!;
+    const cima = Math.max(sc.getBoundingClientRect().top, bar.right <= col.left ? 0 : bar.bottom);
+    const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12;
+    const M = mosse(calma), corri = M?.scivola([...(sua ? sc.children : lz.querySelectorAll('.lz > *, .lz-lato > *'))]), prima = sc.scrollTop;
     // se sotto restano 300 px si vede il paragrafo intero, se no dalla frase; a 4 px dal bordo, perché con 12 la riga di sopra restava tagliata a metà
-      q = frase.getBoundingClientRect(); sc.scrollTop += (innerHeight - cima - q.bottom + col.top < 320 ? q.top : col.top) - cima - 4; const f = frase.getBoundingClientRect(), posto = (sotto > f.bottom + 240 ? sotto : innerHeight - 12) - f.bottom - 4,
-      largo = (innerWidth < 600 ? 'left:8px;width:' + (innerWidth - 16) : 'left:' + (col.left - 4) + 'px;width:' + (col.width + 8)) + 'px;';   // riquadro e frase accesa hanno gli stessi bordi
+    const q = frase.getBoundingClientRect(); sc.scrollTop += (innerHeight - cima - q.bottom + col.top < 320 ? q.top : col.top) - cima - 4; const f = frase.getBoundingClientRect();
+    const alto = f.bottom + 4, posto = (sotto > f.bottom + 240 ? sotto : innerHeight - 12) - alto,
+      largo = (innerWidth < 600 ? 'left:8px;width:' + (innerWidth - 16) : 'left:' + (col.left - 4) + 'px;width:' + (col.width + 8)) + 'px;top:';   // riquadro e frase accesa hanno gli stessi bordi
     // il riquadro sta fuori da ciò che scorre e copre quasi tutto: il dito trascinato (o la rotella) lì sopra vale come lo scorrimento del testo.
     // Due dita ingrandiscono: NaN = questo gesto non la toglie, neanche quando ne resta uno
     let y0 = 0; const el = h('button.lz-apre', { 'aria-label': 'Mostra grande: ' + fig.d.textContent, onclick: () => { chiudi(); fig.grande(rim); }, onwheel: via,
-      ontouchstart: (e: TouchEvent) => { y0 = e.touches[1] ? NaN : e.touches[0].clientY; }, ontouchmove: (e: TouchEvent) => { if (Math.abs(e.touches[0].clientY - y0) > 24) via(); } }, fig.i, fig.d),
-      metti = (dove: string, px: number) => { el.style.cssText = largo + dove + 'px;max-height:' + Math.max(0, px) + 'px'; return el.offsetHeight > px - 2 ? fig.i!.clientHeight : 999; };   // torna l'altezza dell'immagine, se è schiacciata
-    lz.closest('dialog')!.append(el); let img = metti('top:' + (f.bottom + 4), posto);
-    // ultimo paragrafo: la pagina non scorre oltre e sotto non c'è posto. Sopra copre solo parole già lette
-    const sopra = img < 200 && f.top - cima - 8 > posto; if (sopra) img = metti('bottom:' + (innerHeight + 4 - f.top), f.top - cima - 8);
+      ontouchstart: (e: TouchEvent) => { y0 = e.touches[1] ? NaN : e.touches[0].clientY; }, ontouchmove: (e: TouchEvent) => { if (Math.abs(e.touches[0].clientY - y0) > 24) via(); } }, fig.i, fig.d);
+    el.style.cssText = largo + alto + 'px;max-height:max(0px,' + posto + 'px)';
+    lz.closest('dialog')!.append(el);
     // telefono in orizzontale, didascalia lunga: senza posto per l'immagine (schiacciata, non larga e bassa di suo) niente riquadro, la pagina torna com'era e, se parla Wind, si accende il nome
-    if (img < 100) { el.remove(); sc.scrollTop = prima; if (!mia) { rim.scrollIntoView({ block: 'nearest' }); rim.classList.add('lz-accesa'); su = { rim }; } return false; }
+    if (fig.i!.clientHeight < 100 && el.offsetHeight > posto - 2) { el.remove(); sc.scrollTop = prima; if (!mia) { rim.scrollIntoView({ block: 'nearest' }); rim.classList.add('lz-accesa'); su = { rim }; } return false; }
     // tutto si scurisce tranne il paragrafo che si vede, fino al riquadro. Un elemento grande così, con un contorno senza fine
-    const velo = h('div.lz-velo'), ac = new AbortController(), come = { capture: true, signal: ac.signal }, p = par.getBoundingClientRect(), t = sopra ? f.top - 4 : Math.max(p.top - 4, cima); velo.style.cssText = largo + 'top:' + t + 'px;height:' + ((sopra ? p : f).bottom + 4 - t) + 'px'; el.before(velo);
+    const velo = h('div.lz-velo'), ac = new AbortController(), come = { capture: true, signal: ac.signal }; const t = Math.max(rim.closest('p, .lz-altre')!.getBoundingClientRect().top - 4, cima); velo.style.cssText = largo + t + 'px;height:' + (alto - t) + 'px'; el.before(velo);
     document.addEventListener('scroll', mano, come);
     // telefono girato: le misure non valgono più, si toglie (la barra del browser che va e viene cambia solo l'altezza)
     addEventListener('resize', () => { if (su!.w !== innerWidth) chiudi(); }, come);

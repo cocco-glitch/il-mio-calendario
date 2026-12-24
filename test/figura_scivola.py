@@ -7,7 +7,6 @@ Le animazioni si fermano appena create e si portano a mano a 0, 100, 200, 299, 3
 - S5 voce del sistema: a ogni frase detta niente si sta muovendo.
 - S6 (difetto visto da B, 390×780) aperta la figura nessuna riga resta tagliata a metà sotto la barra o sul bordo della colonna; se c'è posto si vede il paragrafo intero, non solo dalla frase che nomina la figura.
 - S7 (difetto visto da B) la parte chiara comprende tutto il paragrafo che si vede fino alla frase, non solo la frase: la riga che Wind sta leggendo non resta in ombra.
-- S8 figura nominata nell'ultimo paragrafo, iPad in orizzontale: sotto non c'è posto e la colonna non scorre oltre. Il riquadro si apre sopra la frase, senza coprire la frase, la barra o il bordo della colonna. Telefono in orizzontale: posto non ce n'è neanche sopra, si accende il nome e la pagina resta dov'era.
 Italiano e inglese; 360, 414 e 1180 px. Impalcatura di figura_voce.py. Uso: python3 test/figura_scivola.py"""
 import os
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
@@ -59,22 +58,5 @@ with sync_playwright() as pw:
     for L, w, hh in ((IT2, 360, 640), (EN2, 360, 640), (IT, 390, 780), (EN, 390, 780), (IT, 414, 896), (EN2, 820, 1180), (IT3, 1180, 742)):
         ctx, pg = apri(L, w, hh); verso(pg); aspetta(pg, FERME); n, intero, alta, posto = pg.evaluate(TAGLIATE); ok(n == 0 and alta >= 100 and (intero or posto < 300), 'S6 %d×%d: %d righe tagliate, paragrafo %s (posto %d px), figura alta %d' % (w, hh, n, 'intero' if intero else 'dalla frase', posto, alta))
         v = pg.evaluate(LUCE); ok(v[0] == 0, 'S7 %d×%d: %d righe del paragrafo in ombra su %d visibili' % (w, hh, v[0], v[1])); ctx.close()
-    # S8: due paragrafi soli, la figura nel secondo
-    def ultima(L, prima): p = L['tx'].split('\n\n'); return dict(L, tx='\n\n'.join([prima * 22 + p[0], p[1]]))
-    ITU, ENU = ultima(IT, 'Il nervo mediano nasce da due fasci e scende lungo il braccio fino alla mano. '), ultima(EN, 'When the price of a good goes up, buyers look for something else to purchase. ')
-    SOPRA = """() => { const a = document.querySelector('.lz-apre'), p = document.querySelector('.lz-rim[aria-label*=chiudi]').closest('p'), r = CSS.highlights.get('lz-detto'), f = document.querySelector('.lz-velo').getBoundingClientRect(), bar = document.querySelector('.lz-bar').getBoundingClientRect(), q = p.getBoundingClientRect(), z = document.querySelector('.lz-testo').getBoundingClientRect(), b = a.getBoundingClientRect();
-      const n = document.createRange(); n.selectNode(document.querySelector('.lz-rim[aria-label*=chiudi]')); const y = n.getBoundingClientRect(); return { sopra: b.bottom <= y.top, copre: !(b.right <= bar.left || b.left >= bar.right || b.bottom <= bar.top || b.top >= bar.bottom), dentro: b.top >= Math.max(0, z.top) - 1, alta: a.querySelector('img').clientHeight, luce: f.top >= b.bottom - 1 && f.top <= y.top && f.bottom >= q.bottom }; }"""
-    for L, w, hh in ((ITU, 1180, 742), (ENU, 1180, 742), (ITU, 1024, 768)):
-        ctx, pg = apri(L, w, hh); rr = [r['id'] for r in pg.evaluate("() => __s.letture.at(-1).r")]
-        for _ in range(rr.index('p1.1') - 1): pg.evaluate("() => __passo()")
-        aspetta(pg, FERME); pg.evaluate(SILENZIO)
-        try: aspetta(pg, "() => !!document.querySelector('.lz-apre')", 3000); aspetta(pg, FERME); x = pg.evaluate(SOPRA)
-        except Exception: x = {}
-        ok(x and x['sopra'] and not x['copre'] and x['dentro'] and x['luce'] and x['alta'] >= 200 and not pg.perr, 'S8 %d×%d, figura nell ultimo paragrafo: %s %s' % (w, hh, x or 'NON si apre', pg.perr[:1]))
-        # il tocco dello studente fa lo stesso
-        pg.evaluate("() => FiguraVoce.via()"); aspetta(pg, FERME); pg.evaluate("() => document.querySelector('.lz-testo .lz-rim').click()"); ok(pg.evaluate("() => [document.querySelectorAll('.lz-apre').length, document.querySelectorAll('.fig-zoom').length]") == [1, 0], 'S8 %d×%d: anche col tocco il riquadro, non lo schermo intero' % (w, hh)); ctx.close()
-    ctx, pg = apri(ITU, 740, 360); verso_ = [r['id'] for r in pg.evaluate("() => __s.letture.at(-1).r")]
-    for _ in range(verso_.index('p1.1') - 1): pg.evaluate("() => __passo()")
-    aspetta(pg, FERME); pg.evaluate(SILENZIO); aspetta(pg, "() => !!document.querySelector('.lz-accesa, .lz-apre')"); ok(pg.evaluate("() => [document.querySelectorAll('.lz-accesa').length, document.querySelectorAll('.lz-apre').length]") == [1, 0], 'S8 740×360: niente posto, si accende il nome'); ctx.close()
     b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

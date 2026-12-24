@@ -81,16 +81,15 @@ const LezioneVoce = (() => {
     // L2: barra «come nei video»: un tratto per paragrafo, pieno quando è stato detto; tocca o trascina per tornare indietro o
     // andare avanti (il tts non ha seek: si salta al paragrafo); frecce ←/→ da tastiera. Area di tocco alta 44 px.
     let tira = -1;
-    // il tratto più vicino al dito; su più file (iPad in orizzontale) conta prima la fila
-    const scegliP = (e: PointerEvent) => { const ss = [...traccia.children], d = ss.map(s => { const r = s.getBoundingClientRect(); return Math.hypot(e.x - r.x - r.width / 2, 9 * (e.y - r.y)); });
-      tira = d.indexOf(Math.min(...d)); ss.forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
-    const traccia: HTMLElement = h('div.lz-traccia', { role: 'slider', tabindex: '0', 'aria-label': 'Paragrafo della lezione', 'aria-valuemin': '1',
-      onpointerdown: (e: PointerEvent) => { if (!nP()) return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); },
-      onpointermove: (e: PointerEvent) => { if (tira >= 0) scegliP(e); },
-      onpointerup: () => { const k = tira; tira = -1; if (k >= 0) aP(k); },
-      onpointercancel: () => { tira = -1; disegna(); },
-      onkeydown: (e: KeyboardEvent) => { const k = /^Arrow[LD]/.test(e.key) ? ilP() - 1 : /^Arrow/.test(e.key) ? ilP() + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : NaN;   // sinistra e giù indietro, destra e su avanti
-        if (k === k) { e.preventDefault(); aP(k); } } });
+    const traccia = h('div.lz-traccia', { role: 'slider', tabindex: '0', 'aria-label': 'Paragrafo della lezione', 'aria-valuemin': '1',
+      onkeydown: (e: KeyboardEvent) => { const d = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 } as Record<string, number>)[e.key];
+        const k = d ? ilP() + d : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : -1; if (k < 0 && !d) return; e.preventDefault(); aP(k); } });
+    const sotto = (x: number) => { const k = [...traccia.children].findIndex(e => x < e.getBoundingClientRect().right); return k < 0 ? nP() - 1 : k; };
+    const scegliP = (e: PointerEvent) => { tira = sotto(e.clientX); [...traccia.children].forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
+    traccia.addEventListener('pointerdown', e => { if (!nP()) return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); });
+    traccia.addEventListener('pointermove', e => { if (tira >= 0) scegliP(e); });
+    traccia.addEventListener('pointerup', () => { if (tira < 0) return; const k = tira; tira = -1; aP(k); });
+    traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
     // R (21/12, punto 3 di B): la barra ha una forma sola a ogni larghezza; i tratti hanno l'etichetta visibile «Paragrafo k di n»
     const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
     const pezzi = [conto, ind, pausa, ava, rit, slot, traccia];   // a voce accesa entrano nella barra di Wind, sopra il campo
