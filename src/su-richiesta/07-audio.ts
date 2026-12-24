@@ -17,16 +17,61 @@ const Lezioni = (() => {
     const j = await IA.trascrivi(b, { nome, modello, prompt });   // v0.46: dal gateway IA
     return (j.segments || [{ start: 0, end: j.duration || 0, text: j.text || '' }]).map((x: any) => ({ s: x.start, e: x.end, t: String(x.text || '').trim(), lp: x.avg_logprob, cr: x.compression_ratio }));
   }
-  /** File troppo grandi: decodifica, porta a 16 kHz mono e divide in pezzi WAV da 10 minuti (< 25 MB). */
-  async function pezzi(b: Blob): Promise<{ b: Blob; da: number; nome: string }[]> {
-    if (b.size <= MAX) return [{ b, da: 0, nome: 'lezione.' + ((b.type.split('/')[1] || 'm4a').split(';')[0].replace('mpeg', 'mp3').replace('x-m4a', 'm4a')) }];
+  type Pezzo = { b: Blob; da: number; nome: string };
+  const PARTE = 8 * 1024 * 1024, SOPRA = 8;   // una parte: ~35 minuti a 32 kbit/s; secondi in comune fra due parti, così una parola sul taglio è intera in una delle due
+  const leggi = async (b: Blob, a: number, z: number) => new Uint8Array(await b.slice(a, z).arrayBuffer());
+  const num = (u: Uint8Array, i: number, n: number) => { let x = 0; for (let k = 0; k < n; k++) x = x * 256 + u[i + k]; return x; };
+  const cerca = (u: Uint8Array, t: string) => { for (let i = u.indexOf(t.charCodeAt(0)); i >= 0; i = u.indexOf(t.charCodeAt(0), i + 1)) if (String.fromCharCode(...u.subarray(i, i + 4)) === t) return i; return -1; };
+  const estensione = (b: Blob) => ((b.type.split('/')[1] || 'm4a').split(';')[0].replace('mpeg', 'mp3').replace('x-m4a', 'm4a'));
+  /** 24/12: i gruppi autonomi di una registrazione (webm: Cluster; mp4: moof + mdat): dove comincia ognuno, a che secondo, e dove sta scritto il suo orario.
+   *  `u` = unità al secondo dell'orario. null = il file non è fatto a gruppi. */
+  async function gruppi(b: Blob): Promise<{ u: number; g: { a: number; t: number; p: number; n: number }[] } | null> {
+    const g: { a: number; t: number; p: number; n: number }[] = [], capo = await leggi(b, 0, 12);
+    if (num(capo, 0, 4) === 0x1A45DFA3) {
+      for (let da = 0, F = 4 << 20; da < b.size; da += F) {   // a finestre: mai tutto il file in memoria
+        const v = await leggi(b, da, da + F + 32);
+        for (let i = v.indexOf(0x1F); i >= 0 && i < F; i = v.indexOf(0x1F, i + 1)) {
+          if (num(v, i, 4) !== 0x1F43B675) continue;
+          const p = 4 + Math.clz32(v[i + 4]) - 23, n = v[i + p + 1] & 127; if (v[i + p] !== 0xE7 || n < 1 || n > 8) continue;   // dopo la misura viene l'orario: se no erano byte dell'audio
+          g.push({ a: da + i, t: num(v, i + p + 2, n), p: p + 2, n });
+        }
+      }
+      return g.length > 1 ? { u: 1000, g } : null;
+    }
+    if (cerca(capo, 'ftyp') !== 4) return null;
+    let u = 0;
+    for (let a = 0; a + 8 <= b.size;) {
+      const v = await leggi(b, a, a + 16), n = num(v, 0, 4) === 1 ? num(v, 8, 8) : num(v, 0, 4) || b.size - a, t = String.fromCharCode(...v.subarray(4, 8)); if (n < 8) return null;
+      if (t === 'moov') { const m = await leggi(b, a, a + n), q = cerca(m, 'mdhd'); if (q < 0 || cerca(m.subarray(q + 4), 'mdhd') >= 0) return null; u = num(m, q + (m[q + 4] ? 24 : 16), 4); }   // più tracce (un video): no
+      if (t === 'moof') { const m = await leggi(b, a, a + n), q = cerca(m, 'tfdt'); if (q < 0) return null; const l = m[q + 4] ? 8 : 4; g.push({ a, t: num(m, q + 8, l), p: q + 8, n: l }); }
+      a += n;
+    }
+    return u && g.length > 1 ? { u, g } : null;
+  }
+  /** Divide senza decodificare: ogni parte è l'intestazione del file più gruppi interi, con gli orari che ripartono da zero. */
+  async function dividi(b: Blob, max = PARTE): Promise<Pezzo[] | null> {
+    const x = await gruppi(b); if (!x) return null;
+    const { u, g } = x, testa = b.slice(0, g[0].a), o: Pezzo[] = [], via = (k: number) => k < g.length ? g[k].a : b.size;
+    for (let i = 0; ;) {
+      let j = i + 1; while (j < g.length && via(j + 1) - g[i].a <= max) j++;
+      const v = await leggi(b, g[i].a, via(j));
+      for (let k = i; k < j; k++) for (let t = g[k].t - g[i].t, c = g[k].a - g[i].a + g[k].p, z = g[k].n - 1; z >= 0; z--) { v[c + z] = t % 256; t = Math.floor(t / 256); }
+      o.push({ b: new Blob([testa, v], { type: b.type }), da: g[i].t / u, nome: 'parte' + (o.length + 1) + '.' + estensione(b) });
+      if (j >= g.length) return o;
+      let k = j; while (k > i + 1 && g[j].t - g[k].t < SOPRA * u) k--; i = k;
+    }
+  }
+  /** File troppo grandi: si divide per gruppi; se non è fatto a gruppi si decodifica (due ore: oltre 1,5 GB di memoria), a 16 kHz mono, in WAV da 10 minuti (< 25 MB). */
+  async function pezzi(b: Blob): Promise<Pezzo[]> {
+    if (b.size <= MAX) return [{ b, da: 0, nome: 'lezione.' + estensione(b) }];
+    const x = await dividi(b); if (x) return x;
     const Ctx: any = (window as any).OfflineAudioContext || (window as any).webkitOfflineAudioContext;
     const ac = new ((window as any).AudioContext || (window as any).webkitAudioContext)();
     let buf: AudioBuffer;
-    try { buf = await ac.decodeAudioData(await b.arrayBuffer()); } catch (_) { throw new Error('file troppo grande da dividere su questo dispositivo: prova dal PC o registra in più parti'); } finally { try { ac.close(); } catch (_) { /* */ } }
+    try { buf = await ac.decodeAudioData(await b.arrayBuffer()); } catch (_) { throw new Error('audio troppo lungo da dividere su questo dispositivo: prova dal PC, o in più file'); } finally { try { ac.close(); } catch (_) { /* */ } }
     const off = new Ctx(1, Math.ceil(buf.duration * 16000), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
-    const mono: Float32Array = (await off.startRendering()).getChannelData(0), PEZZO = 600 * 16000, o: { b: Blob; da: number; nome: string }[] = [];
-    for (let i = 0; i < mono.length; i += PEZZO) o.push({ b: wav(mono.subarray(i, i + PEZZO)), da: i / 16000, nome: 'parte' + (o.length + 1) + '.wav' });
+    const mono: Float32Array = (await off.startRendering()).getChannelData(0), PEZZO = 600 * 16000, o: Pezzo[] = [];
+    for (let i = 0, a = 0; i < mono.length; i += PEZZO, a = i - SOPRA * 16000) o.push({ b: wav(mono.subarray(a, i + PEZZO)), da: a / 16000, nome: 'parte' + (o.length + 1) + '.wav' });
     return o;
   }
   function wav(x: Float32Array): Blob {
@@ -41,7 +86,15 @@ const Lezioni = (() => {
     for (let i = 0; i < ps.length; i++) {
       passo((ps.length > 1 ? 'parte ' + (i + 1) + ' di ' + ps.length + ' · ' : ''));
       const sg = await whisper(ps[i].b, ps[i].nome, modello, prompt + (out.length ? ' ' + out.slice(-3).map(x => x.t).join(' ') : ''));
-      out.push(...sg.map(x => ({ ...x, s: x.s + ps[i].da, e: x.e + ps[i].da })));
+      const nuovi = sg.map(x => ({ ...x, s: x.s + ps[i].da, e: x.e + ps[i].da }));
+      if (i && out.length) {   // secondi in comune: la frase sul taglio vale dalla parte nuova, dov'è intera; nel dubbio si tiene, poi si tolgono le parole ripetute
+        if (out[out.length - 1].s > ps[i].da + .5) out.pop();
+        const t = out.length ? out[out.length - 1].e : 0; while (nuovi.length && nuovi[0].e < t + .3) nuovi.shift();
+        while (nuovi.length && out.length && out[out.length - 1].s >= nuovi[0].s - .01) out.pop();
+        if (nuovi.length && out.length) { const w = (y: string) => y.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), a = w(out[out.length - 1].t), b = nuovi[0].t.split(/\s+/);
+          for (let n = Math.min(a.length, b.length); n; n--) if (a.slice(-n).join(' ') === w(b.slice(0, n).join(' ')).join(' ')) { nuovi[0] = { ...nuovi[0], t: b.slice(n).join(' ') }; break; } }
+      }
+      out.push(...nuovi);
     }
     return out.filter(x => x.t);
   }
@@ -102,7 +155,7 @@ const Lezioni = (() => {
     seg.forEach((x, i) => { if (!cur) da = x.s; cur += (cur ? ' ' : '') + x.t; if (x.e - da > 60 || i === seg.length - 1) { par.push('[' + mmss(da) + '] ' + cur); cur = ''; } });
     return '## Lezione audio · ' + titolo + '\n' + par.join('\n\n') + '\n';
   }
-  return { processa, inMarkdown, mmss };
+  return { processa, inMarkdown, mmss, dividi, estensione };
 })();
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
@@ -250,8 +303,9 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');   // resta finché non la apri
       pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id, D); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
     } catch (e: any) {
-      stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
-      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
+      pill.classList.add('errore'); stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
+      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D); } }, '↻ Riprova'),
+        ...(id ? [h('button', { type: 'button', onclick: () => { const u = URL.createObjectURL(b); h('a', { href: u, download: nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + Lezioni.estensione(b) }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } }, 'Scarica')] : []), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
     } finally { if (id) libera(id); }
   }
   function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string, D: typeof Drive | null = null): void {

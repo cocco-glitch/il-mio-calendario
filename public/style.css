@@ -1102,6 +1102,10 @@ body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pr
 body:has(.audio-pillola:not(.coda-sottofondo)) .coda-sottofondo { bottom: calc(env(safe-area-inset-bottom) + 148px); }   /* sopra la pillola di Crea quiz, se ci sono entrambe */
 @keyframes audioGiro { to { transform: rotate(360deg); } }
 .audio-pillola.pronta { padding: 6px; border-radius: var(--r-l); }
+.lez-parte.errore { flex-wrap: wrap; justify-content: flex-end; border-radius: var(--r-l); padding: 12px; }   /* 24/12: testo intero sopra, tasti interi sotto */
+.lez-parte.errore .audio-giro { display: none; }
+.lez-parte.errore .audio-stato { flex: 1 0 100%; -webkit-line-clamp: 8; }
+.lez-parte.errore button { flex: none; }
 .lez-parte ~ .lez-parte { display: none; }   /* 24/12: registrazione in più parti: una pillola alla volta, nell'ordine (solo quelle: le altre pillole restano) */
 /* v0.41.2 ottimizzazione iOS/Android */
 button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /* niente ritardo da doppio tocco */
