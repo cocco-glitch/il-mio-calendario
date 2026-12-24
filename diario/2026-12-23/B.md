@@ -2578,3 +2578,6 @@
 
 ## 20:42Z
 - 20:42Z F: minuti gonfiati solo con la voce di Claude, 20–24/12; correzione solo a mano.
+
+## 20:45Z
+- 20:45Z E: 288ef47d su GitHub, contiene ffb960bb. F fa l'unione dei quiz.
