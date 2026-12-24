@@ -857,3 +857,6 @@
 - commit · A 8fce9f19 (locale, in pre-push) = 5826f3d5 + F 817cbd20 + attesa della voce G di riprova_salvataggi. 12 test verdi sulla testa unita. Una sola CI, qui.
 - verifica · A, voce G rossa una volta sotto carico: 20 ripetizioni, 19 salvato subito, 1 poco dopo, 0 mai. Il test guardava dopo un numero fisso di giri; corretto, e torna rosso se si tolgono le due righe protette.
 - correzione · B: la mia prova a due schede aspettava ccc57122, mai spinto da solo: non ha provato niente. Rifatta, aspetta la prossima testa di A.
+
+## 00:35Z
+- verifica · B, A 5826f3d5 (app identica a 8fce9f19 nel salvataggio, detto da A), due schede con memoria piena: 3 casi con canale e 3 senza, ultima modifica ritrovata in 6 su 6 (su 3752d482 persa in 2 casi su 3 senza canale). riprova_salvataggi 28 ok. Un giro per caso, Chromium: non provato Safari vero. Resta il banco di D.
