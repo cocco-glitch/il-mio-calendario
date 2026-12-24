@@ -57,7 +57,7 @@
     h('p', null, h('b', null, 'È una copia vuota dell’app: non vede e non tocca i tuoi dati.'), ' Dentro c’è solo una lezione di prova sulla sinapsi, con disegni fatti apposta.'),
     h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '0' } }, ...[
       ['Tieni l’iPad in orizzontale, apri la lezione e tocca l’altoparlante (se compare «Accendi l’audio», tocca l’icona accanto)', 'Wind legge e la frase letta si evidenzia. Nessuna prima parola mangiata.'],
-      ['Aspetta «La Figura 1.1»', 'La voce tace circa un secondo e la figura si allarga sotto la frase, che resta leggibile. Se la figura era già tutta sullo schermo si accende solo il bordo. Quando Wind smette di parlarne, rientra.'],
+      ['Aspetta «La Figura 1.1»', 'La voce tace circa un secondo, lo schermo si scurisce e la figura si allarga sotto la frase, che resta in luce. Quando Wind smette di parlarne, rientra.'],
       ['Alla Figura 1.2, toccala mentre è aperta', 'Si apre grande, a tutto schermo. La voce continua. Chiudila: sei allo stesso punto.'],
       ['Alla Figura 1.3, trascina il dito sulla figura', 'La figura si toglie subito e la voce continua.'],
       ['Alla Figura 1.4, gira l’iPad', 'La figura si toglie, il testo prende la nuova larghezza e niente resta fuori posto.'],

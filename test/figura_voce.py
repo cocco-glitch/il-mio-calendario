@@ -4,7 +4,7 @@
 - G3 iPad: mentre la voce parla con la figura aperta la pagina sta ferma;
 - G4 finito il paragrafo rientra; con due figure nello stesso paragrafo ce n'è sempre una sola;
 - G5 pausa: resta; paragrafo dopo e chiusura: si toglie; tocco: si apre il visore grande e resta;
-- G6 figura già tutta visibile: si accende solo il bordo, senza riquadro né scorrimento;
+- G6 figura già tutta visibile: si apre lo stesso (24/12, video dell'utente: col solo bordo sembrava che non si aprisse); lo sfondo si scurisce, la frase mai;
 - G7 scorrimento con la rotella o con la tastiera: la figura si toglie e non torna alla frase dopo («Per frase»);
 - G8 «riduci movimento»: la figura c'è, nessuna animazione;
 - G9 computer: l'evidenziatore parola per parola continua nel pezzo della figura, non ricomincia dall'inizio del paragrafo; la barra pure;
@@ -36,7 +36,7 @@ RISP = """tx => { const u = window.claude.use; window.claude.use = async c => c 
 STATO = """() => { const R = e => { const x = e.getBoundingClientRect(); return { a: Math.round(x.top), b: Math.round(x.bottom), s: Math.round(x.left), d: Math.round(x.right) }; }, el = document.querySelectorAll('.lz-apre'), hl = [...(CSS.highlights.get('lz-detto') || [])][0];
   const copre = (x, y) => x.a < y.b - 1 && y.a < x.b - 1 && x.s < y.d - 1 && y.s < x.d - 1, bar = document.querySelector('.lz-voce'), nav = document.querySelector('.lz-nav'), pp = [...document.querySelectorAll('.lz-testo p')], fg = document.querySelector('.lz-fig');
   return { n: el.length, copreFrase: !!(el[0] && hl) && copre(R(el[0]), R(hl)), copreBarra: !!el[0] && copre(R(el[0]), R(bar)), copreNav: !!(el[0] && nav) && getComputedStyle(nav).position !== 'static' && copre(R(el[0]), R(nav)),
-    dentro: !el[0] || R(el[0]).b <= innerHeight && R(el[0]).a >= 0, dida: el[0]?.querySelector('.lz-dida').textContent.slice(0, 10), posto: document.querySelectorAll('.lz-posto').length, bordo: document.querySelectorAll('.lz-accesa').length,
+    dentro: !el[0] || R(el[0]).b <= innerHeight && R(el[0]).a >= 0, dida: el[0]?.querySelector('.lz-dida').textContent.slice(0, 10), posto: document.querySelectorAll('.lz-posto').length, bordo: document.querySelectorAll('.lz-accesa').length, veli: document.querySelectorAll('.lz-velo').length, luce: !el[0] || !hl || (() => { const v = R(document.querySelector('.lz-velo')), f = R(hl); return v.a <= f.a && v.b >= f.b && v.s <= f.s && v.d >= f.d; })(),
     distanza: Math.round(fg.getBoundingClientRect().bottom - pp[1].getBoundingClientRect().top), cima: Math.round(pp[1].getBoundingClientRect().top), visore: !!document.querySelector('.fig-zoom'), ora: pp.findIndex(p => p.classList.contains('ora')) }; }"""
 TASTO = "t => [...document.querySelectorAll('.lz-voce button')].find(b => b.textContent === t).click()"   # il clic di Playwright fa scorrere la pagina, un dito no
 CONTA = "() => { window.__anim = 0; const a = Element.prototype.animate; Element.prototype.animate = function (...x) { if (this.closest('.lz-apre')) __anim++; return a.apply(this, x); }; }"
@@ -65,16 +65,16 @@ with sync_playwright() as pw:
         rr = [r['id'] for r in pg.evaluate("() => __s.letture.at(-1).r")]
         for _ in range(rr.index(id) - 1): pg.evaluate("() => __passo()")
         aspetta(pg, FERME); pg.evaluate(SILENZIO)
-    APERTA = "() => !!document.querySelector('.lz-apre')"; CHIUSA = "() => !document.querySelector('.lz-apre, .lz-posto, .lz-accesa')"
+    APERTA = "() => !!document.querySelector('.lz-apre')"; CHIUSA = "() => !document.querySelector('.lz-apre, .lz-posto, .lz-accesa, .lz-velo')"
     for nome, L, w, hh in (('360 px, anatomia', IT, 360, 780), ('iPad orizzontale, economia', EN, 1180, 820)):
         ctx, pg = apri(L, w, hh); rr = [(r['id'], r.get('gapBeforeMs')) for r in pg.evaluate("() => __s.letture[0].r")]; prima = pg.evaluate(STATO)
         atteso = [('t', None), ('p0', 600), ('p1', 600), ('p1.1', 900)] + ([('p1.2', 900)] if L is EN else []) + [('p2', 900)]
         ok(rr == atteso and not any('fig' in r for r in pg.evaluate("() => __s.letture[0].r")), 'G1 %s: righe e silenzi (%s)' % (nome, rr))
         avanti_fino(pg, 'p1.1')
         if L is EN:   # la prima delle due si vede già tutta, la seconda è sotto il bordo dello schermo
-            aspetta(pg, "() => !!document.querySelector('.lz-accesa')"); pg.evaluate("() => __passo()"); x = pg.evaluate(STATO); ok(x['n'] == 0 and x['bordo'] == 1, 'G4 %s: prima figura, già visibile, solo il bordo (%s)' % (nome, x)); aspetta(pg, FERME); pg.evaluate(SILENZIO)
+            aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(STATO); ok(x['n'] == x['veli'] == 1 and x['bordo'] == 0 and x['dida'].endswith('2.1'), 'G4 %s: prima figura, già visibile, si apre (%s)' % (nome, x)); aspetta(pg, FERME); pg.evaluate(SILENZIO)
         aspetta(pg, APERTA); n = pg.evaluate("() => __anim"); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(STATO)
-        ok(x['n'] == 1 and n > 0 and x['dentro'] and not (x['copreFrase'] or x['copreBarra'] or x['copreNav']) and x['posto'] == 1 and x['bordo'] == 0 and x['distanza'] == prima['distanza'] and x['dida'].endswith('2.2' if L is EN else '2.1'), 'G2 %s: cresce e non copre niente, il posto resta (%s)' % (nome, x))
+        ok(x['n'] == 1 and n > 0 and x['dentro'] and not (x['copreFrase'] or x['copreBarra'] or x['copreNav']) and x['posto'] == 1 and x['bordo'] == 0 and x['veli'] == 1 and x['luce'] and x['distanza'] == prima['distanza'] and x['dida'].endswith('2.2' if L is EN else '2.1'), 'G2 %s: cresce e non copre niente, il posto resta (%s)' % (nome, x))
         m = pg.evaluate(MISURA); ok(m['cambi'] == 0 and m['hl'] == 0 and m['anim'] == 0, 'G3 %s: pagina ferma con la figura aperta (%s)' % (nome, m))
         pg.evaluate(SILENZIO); aspetta(pg, CHIUSA); x = pg.evaluate(STATO); ok(x['ora'] == 2 and x['distanza'] == prima['distanza'], 'G4 %s: finito il paragrafo rientra (%s)' % (nome, x))
         ok(not pg.perr, 'G4 %s: nessun errore di pagina %s' % (nome, pg.perr[:2])); ctx.close()
@@ -85,8 +85,8 @@ with sync_playwright() as pw:
     ok(pg.evaluate(STATO)['visore'], 'G5 il visore resta anche al paragrafo dopo'); ctx.close()
     ctx, pg = apri(IT, 360, 780); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.locator('.lz-voce [data-az=avanti]').click(); aspetta(pg, CHIUSA)
     ok(pg.evaluate("() => __s.letture.length") == 2, 'G5 paragrafo dopo: figura tolta, lettura ripartita'); ctx.close()
-    ctx, pg = apri(IT, 820, 1180); p = pg.evaluate(STATO); avanti_fino(pg, 'p1.1'); aspetta(pg, "() => !!document.querySelector('.lz-accesa')"); x = pg.evaluate(STATO)
-    ok(x['n'] == 0 and x['bordo'] == 1 and x['cima'] == p['cima'], 'G6 già tutta visibile: solo il bordo, niente scorrimento (%s)' % x); pg.evaluate("() => __passo()"); pg.evaluate(SILENZIO); aspetta(pg, CHIUSA); ctx.close()
+    ctx, pg = apri(IT, 820, 1180); p = pg.evaluate(STATO); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); aspetta(pg, FERME); x = pg.evaluate(STATO)
+    ok(x['n'] == x['veli'] == x['posto'] == 1 and x['bordo'] == 0 and x['luce'] and x['dentro'] and not (x['copreFrase'] or x['copreBarra'] or x['copreNav']), 'G6 già tutta visibile: si apre lo stesso, la frase resta in luce (%s)' % x); pg.evaluate("() => __passo()"); pg.evaluate(SILENZIO); aspetta(pg, CHIUSA); ctx.close()
     ctx, pg = apri(IT, 360, 780, frasi=True); rr = [r['id'] for r in pg.evaluate("() => __s.letture[0].r")]; avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); pg.mouse.move(180, 300); pg.mouse.wheel(0, -120); aspetta(pg, CHIUSA)
     pg.evaluate("() => __passo()"); aspetta(pg, "() => [...CSS.highlights.get('lz-detto')][0].toString().startsWith('Il fascio')"); x = pg.evaluate(STATO); ok('p1.2' in rr and x['n'] == 0 and x['posto'] == 0, 'G7 scorrimento a mano: tolta e non torna alla frase dopo (%s)' % x); ctx.close()
     ctx, pg = apri(IT, 360, 780); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); pg.evaluate("() => { const z = document.querySelector('.lz-testo'); z.tabIndex = -1; z.focus({ preventScroll: true }); }"); pg.keyboard.press('PageUp'); aspetta(pg, CHIUSA)
@@ -113,7 +113,7 @@ with sync_playwright() as pw:
     x = pg.evaluate("async () => { const t = performance.now(); while (performance.now() - t < 1500) await new Promise(requestAnimationFrame); return [__dice.length, document.querySelectorAll('.lz-apre, .lz-posto').length]; }")
     ok(x == [n, 0], 'G15 sistema: in pausa la voce non riparte e la figura è via (%s, prima %d)' % (x, n)); pg.evaluate(TASTO, 'Riprendi'); 
     aspetta(pg, "() => __dice.length > %d && __dice.at(-1).t.includes('mostra come i tronchi')" % n, 15000); x = pg.evaluate("() => { const f = document.querySelector('.lz-fig'), r = f.getBoundingClientRect(), n = document.querySelector('.lz-nav').getBoundingClientRect(), b = document.querySelector('.lz-voce').getBoundingClientRect(); return [!!document.querySelector('.lz-apre'), f.matches('.lz-accesa'), r.top >= b.bottom && r.bottom <= n.top]; }")
-    ok(x in ([True, False, False], [False, True, True]), 'G15 sistema: ripresa, la figura è aperta, o accesa se la miniatura è già tutta visibile (%s)' % x)
+    ok(x[:2] == [True, False], 'G15 sistema: ripresa, la figura è aperta, anche se la miniatura è già tutta visibile (%s)' % x)
     ok(not pg.evaluate("() => __dice.some(d => d.muove)") and not pg.perr, 'G15 sistema: ripresa, niente si muove mentre la voce parla %s' % pg.perr[:2]); ctx.close()
     # G15, voce di Claude: pausa prima dei 180 ms con cui si riconosce il silenzio
     ctx, pg = apri(IT, 360, 780); rr = [r['id'] for r in pg.evaluate("() => __s.letture.at(-1).r")]
@@ -133,7 +133,8 @@ with sync_playwright() as pw:
         ok(x == [0, 0] and not pg.perr, 'G16 Avanti, %s: niente resta del concetto prima (%s, %s)' % (nome, x, pg.perr[:2])); ctx.close()
     ALTA = "() => { const i = document.querySelector('.lz-apre img'), a = document.querySelector('.lz-apre'); return [!!a, i ? Math.round(i.getBoundingClientRect().height) : null, !a || a.getBoundingClientRect().bottom <= innerHeight + 1 && a.getBoundingClientRect().right <= innerWidth + 1]; }"
     for w, hh, t in ((780, 360, 1), (844, 390, 1), (740, 360, 1.25), (360, 640, 1), (360, 640, 1.25), (360, 780, 1.25)):
-        ctx, pg = apri(IT, w, hh); pg.evaluate("s => document.documentElement.style.setProperty('--scala', String(s))", t); avanti_fino(pg, 'p1.1'); aspetta(pg, "() => !!document.querySelector('.lz-apre, .lz-accesa')"); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(ALTA); z = pg.evaluate("() => getComputedStyle(document.querySelector('.lz-testo p')).fontSize")
+        ctx, pg = apri(IT, w, hh); pg.evaluate("s => document.documentElement.style.setProperty('--scala', String(s))", t)
+        pg.evaluate("() => { const v = FiguraVoce.apri, su = () => [...document.querySelectorAll('dialog, dialog *')].map(e => e.scrollTop).join(); FiguraVoce.apri = (...x) => { const a = su(); v(...x); window.__ferma = document.querySelector('.lz-apre') ? null : a === su(); }; }"); avanti_fino(pg, 'p1.1'); aspetta(pg, "() => !!document.querySelector('.lz-apre, .lz-accesa')"); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(ALTA); ok(x[0] or pg.evaluate('() => __ferma'), 'G17 %d×%d: %s' % (w, hh, 'riquadro aperto' if x[0] else 'senza posto la pagina resta dov era')); z = pg.evaluate("() => getComputedStyle(document.querySelector('.lz-testo p')).fontSize")
         ok(x[2] and (not x[0] or x[1] >= 100), 'G17 %d×%d, testo %s (%s): immagine alta almeno 100 px, o nessun riquadro (%s)' % (w, hh, t, z, x)); hh < 400 or ok(x[0], 'G17 %d×%d, testo %s: in verticale si apre' % (w, hh, t)); ctx.close()
     ctx, pg = apri(IT, 360, 780, frasi=True); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); pg.set_viewport_size({'width': 780, 'height': 360})
     pg.evaluate("async () => { for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame); }"); x = pg.evaluate(ALTA); ok(not x[0], 'G17 girato a figura aperta: tolta (%s)' % x); pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(ALTA) + [pg.locator('.lz-accesa').count()]; ok(x[2] and (x[0] and x[1] >= 100 or x[3] == 1), 'G17 frase dopo: di nuovo aperta con le misure nuove, o col bordo se la miniatura si vede tutta (%s)' % x); ok(not pg.perr, 'G17 nessun errore di pagina %s' % pg.perr[:2]); ctx.close()

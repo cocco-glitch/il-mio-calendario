@@ -35,32 +35,33 @@ const FiguraVoce = (() => {
     // la frase va in alto (sotto la barra, o in cima alla colonna): resta leggibile e sotto c'è posto. Il fondo tiene liberi «Indietro» e «Avanti» quando sono fissi
     let sc: HTMLElement | null = rim; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
     const lato = bar.right <= col.left, cima = lato ? Math.max(sc?.getBoundingClientRect().top || 0, 0) : bar.bottom;
-    const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12, m = mini.getBoundingClientRect();
-    // già tutta visibile: farla sparire e ricrescere lì sarebbe movimento senza guadagno, si accende solo il bordo
-    const bordo = () => { mini.classList.add('lz-accesa'); su = { rim, mini, y: 0 }; };
-    if (m.top >= cima && m.bottom <= sotto) { bordo(); return; }
+    const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12;
+    // 24/12 (video dell'utente): si apre anche se la miniatura si vede già tutta. Prima si accendeva solo il bordo, e sembrava che non si aprisse niente
+    const prima = sc?.scrollTop, stretto = innerWidth < 600;
     let f = frase.getBoundingClientRect(); sc?.scrollBy({ top: f.top - cima - 12, behavior: 'instant' }); f = frase.getBoundingClientRect();
     const giu = sotto > f.bottom + 240 ? sotto : innerHeight - 12, alto = f.bottom + 4;
     const el = h('button.lz-apre', { type: 'button', 'aria-label': 'Tieni aperta: ' + mini.querySelector('.lz-dida')!.textContent }, h('img', { src: mini.querySelector('img')!.src, alt: '' }), h('span.lz-dida', null, ...[...mini.querySelector('.lz-dida')!.childNodes].map(n => n.cloneNode(true)))) as HTMLElement;
-    el.style.cssText = 'left:' + (col.left - 4) + 'px;top:' + alto + 'px;width:' + (col.width + 8) + 'px;height:' + (giu - alto) + 'px'; el.onclick = () => { chiudi(); rim.click(); };
+    el.style.cssText = 'left:' + (stretto ? 8 : col.left - 4) + 'px;top:' + alto + 'px;width:' + (stretto ? innerWidth - 16 : col.width + 8) + 'px;max-height:' + (giu - alto) + 'px'; el.onclick = () => { chiudi(); rim.click(); };
     // il riquadro sta fuori da ciò che scorre e copre quasi tutto: il dito trascinato (o la rotella) lì sopra vale come lo scorrimento del testo
     let y0 = 0; const passivo = { passive: true }; el.addEventListener('touchstart', e => { y0 = e.touches[1] ? NaN : e.touches[0].clientY; }, passivo);   // due dita ingrandiscono: NaN = questo gesto non la toglie, neanche quando ne resta uno
     el.addEventListener('touchmove', e => { if (Math.abs(e.touches[0].clientY - y0) > 24) via(); }, passivo); el.addEventListener('wheel', via, passivo);
-    D.append(el); if (el.querySelector('img')!.clientHeight < 100) { el.remove(); bordo(); return; }   // telefono in orizzontale, didascalia lunga: senza posto per l'immagine niente riquadro
+    D.append(el); if (el.querySelector('img')!.clientHeight < 100) { el.remove(); if (sc) sc.scrollTop = prima!; mini.classList.add('lz-accesa'); su = { rim, mini, y: 0 }; return; }   // telefono in orizzontale, didascalia lunga: senza posto per l'immagine niente riquadro, la pagina torna com'era e si accende il bordo
+    // tutto si scurisce tranne la frase: l'apertura si nota anche quando la figura non può ingrandirsi (telefono in verticale). Un elemento grande quanto la frase, con un'ombra senza fine
+    const velo = h('div.lz-velo'); velo.style.cssText = 'left:' + (col.left - 4) + 'px;top:' + (f.top - 4) + 'px;width:' + (col.width + 8) + 'px;height:' + (f.height + 8) + 'px'; el.before(velo);
     mini.classList.add('lz-posto'); document.addEventListener('scroll', mano, true); window.addEventListener('resize', gira); su = { el, rim, mini, y: rim.getBoundingClientRect().top, w: innerWidth };
     if (!calma || !muovi()) return;
     const o = { duration: SU, easing: CURVA };
     el.animate([{ transform: salto(rim.getBoundingClientRect(), el.getBoundingClientRect()) }, { transform: 'none' }], o);
-    for (const k of el.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
+    for (const k of [velo, ...el.children]) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
   }
   function chiudi(calma = false): void {
     scartata = undefined; if (!calma) esce?.();   // salto o chiusura mentre rientra: la voce riparte subito, il movimento finisce qui
-    if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, fine = () => {   // a fine animazione la frase dopo può aver già segnato la stessa miniatura: si toglie solo il proprio segno
-      if (esce === fine) esce = undefined; el?.remove(); if (su?.mini !== mini || !su.el !== !el) mini.classList.remove(el ? 'lz-posto' : 'lz-accesa');
+    if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, velo = el?.previousElementSibling, fine = () => {   // a fine animazione la frase dopo può aver già segnato la stessa miniatura: si toglie solo il proprio segno
+      if (esce === fine) esce = undefined; velo?.remove(); el?.remove(); if (su?.mini !== mini || !su.el !== !el) mini.classList.remove(el ? 'lz-posto' : 'lz-accesa');
     }, a = rim.getBoundingClientRect(); su = undefined;
     if (!el || !calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
     const o = { duration: GIU, easing: 'ease-in', fill: 'forwards' } as const;
-    for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
+    for (const k of [velo!, ...el.children]) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
     el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = esce = fine;
   }
   return { PAUSA, pezzi, rientri, apri, chiudi };

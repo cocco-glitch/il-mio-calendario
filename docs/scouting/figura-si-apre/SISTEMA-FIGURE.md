@@ -44,7 +44,7 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | | **5. Apertura con la voce** | |
 | 5.1 | Si muove solo nel silenzio, voce di Claude e del sistema | `figura_voce` G1–G4, G10 |
 | 5.2 | Pausa, paragrafo dopo, tocco, scorrimento, tastiera | `figura_voce` G5, G7 |
-| 5.3 | Già visibile: solo il bordo; «riduci movimento» | `figura_voce` G6, G8 |
+| 5.3 | Già visibile: si apre lo stesso, sfondo scurito e frase in luce (24/12, video dell'utente: col solo bordo sembrava che non si aprisse). Se il disegno avrebbe meno di 100 px la pagina torna com'era e si accende il bordo; «riduci movimento» | `figura_voce` G6, G8 |
 | 5.4 | Computer; browser senza evidenziatore; voce spenta | `figura_voce` G9, G11, G12 |
 | 5.5 | Miniature in ritardo | `figura_voce` G13 |
 | 5.6 | iPad: aprirla a mano non interrompe la voce | `lezione_ferma` F5 |
