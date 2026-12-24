@@ -2617,3 +2617,6 @@
 
 ## 21:17Z
 - UTENTE: «avvisami quando le figure sono online»: notifica a cose fatte, sito e app dentro Claude.
+
+## 21:19Z
+- 21:19Z D: incrocio LETTERE (già risolto da F) e numeri a parole maiuscoli non letti (F corregge prima dell'uscita).
