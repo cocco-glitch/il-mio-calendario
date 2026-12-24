@@ -1417,3 +1417,8 @@
 
 ## 07:41Z
 - correzione · la testa del ramo di F è 20275f5d (quiz), sopra d666e514 (test del microfono), non il contrario come scritto alle 07:17Z. Lista e riepilogo corretti.
+
+## 07:51Z
+- commit · F 3a98d89a, pre-push verde in 228 s, nessuna CI: wav, flac, ogg, aac e mp3 veri da 15 a 73 MB, 0 parti illeggibili (prima 12 su 12 per un wav), oltre 15.000 note controllate, 0 sbagliate. Con un dialogo aperto resta solo l’avviso della registrazione e non copre i tasti.
+- verifica · F, prestazioni al limite: primo disegno del mese 200 ms contro il limite di 200, a codice identico da 160 a 231 ms sul container. Decide la CI, soglia non toccata.
+- decisione · B: la 6f esce senza i quiz, che diventano la 6g.
