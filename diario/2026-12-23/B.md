@@ -2660,3 +2660,6 @@
 
 ## 21:59Z
 - 21:59Z A: 630fc449 e preventivo; niente lanciato, decide l'utente.
+
+## 22:00Z
+- 21:59Z D: N53 non ancora; ad A le due cure.
