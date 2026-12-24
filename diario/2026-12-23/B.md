@@ -993,3 +993,7 @@
 
 ## 01:54Z
 - commit · C f9278c8d (piano-dopo) = 7453321d + A 952c20c1, senza conflitti, pre-push verde. CI 51486588666 dalle 01:54Z. Passata a F per l’unione e a D.
+
+## 01:55Z
+- verifica · D, A 952c20c1: SÌ a CI verde. «…» non resta mai fermo (disco normale 17 ms, lento 0,8–6 s, memoria piena); test non più morbidi, salvato_vero più severo.
+- verifica · D, C c469e744: SÌ. 34 tasti «tieni premuto» in 8 schermate: menu da solo 34/34 prima, 0/34 ora; tenere 0,56 s lo apre 36/36; scorrere o spostare il dito no. Non riprodotto da D il ritardo a pagina occupata. Non provato: telefono vero, Safari.
