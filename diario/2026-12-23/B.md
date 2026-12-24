@@ -1597,3 +1597,6 @@
 ## 09:37Z
 - UTENTE: «si confermo» a N32. Dal 🔁 Ripasso solo le carte dell’argomento, anche non in scadenza, i voti contano, per i minuti della voce, senza carte niente tasto. La messa online chiede un ok a parte.
 - ordine · C: ripasso unico + N31 sopra la 6f, poi N32, poi ripasso finale.
+
+## 09:37Z
+- verifica · D, 6f f72e29c4: SÌ. Unione pulita, 25 piani su 25 uguali a bfaa3ea3; N31 contro la 6e su 128 casi mai peggio; ultimoInvio 4 su 4 e 13 correzioni su 13 conservate; i 5 test tornati in elenco verdi. Non provati: Drive vero, iPhone, iPad, dispositivo vecchio insieme a uno nuovo. Manca solo la CI 51556130641.
