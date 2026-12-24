@@ -2529,3 +2529,6 @@
 
 ## 20:19Z
 - 20:19Z ffb960bb: CI verde, D SÌ con due rilievi non bloccanti (6g.1.ad, 6g.1.ae). Chiesto l'ok all'utente.
+
+## 20:20Z
+- 20:20Z C: N35 e83b94f0 in locale, aspetta il tetto della guida e il motore-piano. Via alla misura di N54.
