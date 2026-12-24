@@ -2828,3 +2828,6 @@
 
 ## 23:41Z
 - 23:41Z sito aggiornato a 145a0389, 111 file su 111 identici.
+
+## 23:44Z
+- 23:44Z D: N53 SÌ, manca la CI. A C il via per l'unione in locale.
