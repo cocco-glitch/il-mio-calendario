@@ -2047,3 +2047,6 @@
 ## 13:41Z
 - ordine · E: punto 1 (testo che sparisce) circa 15 min, punto 2 (schermo avanti di uno dopo un tocco sulla barra) circa 40 min, in due commit separati provati sopra main 36142596; poi figura già visibile e revisione della voce del dispositivo, tempi dopo il punto 2. Miniatura in ritardo salvata in locale (b18521bf), non spinta.
 - aspetta · utente: domanda 12 rifatta il 24/12 alle 13:41Z (tre testi e file nuovo da 3 KB per le registrazioni lunghe). Nessuna risposta ancora.
+
+## 13:42Z
+- UTENTE: «sì, confermo i tre testi e il file da 3 KB». Domanda 12 chiusa: testi di trascrizione, registrazione in corso e collegamento di Drive; audio-dividi.js con tetto 3 KB. NON è un ok a mettere online la 6g: servono CI verde, D e un sì a parte.

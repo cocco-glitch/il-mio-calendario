@@ -78,7 +78,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 11. ☐ **Avviso per l'orologio sbagliato:** «Alcuni ripassi hanno una data futura (24/12/2027): l'orologio di questo dispositivo era avanti. Non contano, e quelle carte tornano alla data giusta.» Consiglio: sì.
 
-12. ☐ **Registrazioni lunghe, testi e peso:** «Trascrizione con autocorrezione, gratis con Groq entro il suo limite di minuti.» al posto di «fino a ~8 ore al giorno»; «Stai registrando una lezione: tocca «Fine» prima.» se provi a uscire o cancellare i dati. Un file nuovo da 3 KB (audio-dividi.js), scaricato solo quando serve; un altro scende da 10 a 8,5 KB. Consiglio: sì.
+12. ☑ **SÌ dell’utente il 24/12 (tre testi e file da 3 KB).** **Registrazioni lunghe, testi e peso:** «Trascrizione con autocorrezione, gratis con Groq entro il suo limite di minuti.» al posto di «fino a ~8 ore al giorno»; «Stai registrando una lezione: tocca «Fine» prima.» se provi a uscire o cancellare i dati. Un file nuovo da 3 KB (audio-dividi.js), scaricato solo quando serve; un altro scende da 10 a 8,5 KB. Consiglio: sì.
 
 13. ☐ **Rifare un esame:** in Oggi, «Il piano di Biologia è fermo all'esame del 2 gennaio. Vuoi portarlo al 25?» con «Ricalcola…» e «Non è lo stesso esame». Niente si salva prima di «Conferma». Consiglio: sì, dopo l'11/01. Se un piano è finito e un altro è in regola: «In pari con i piani in corso».
 
