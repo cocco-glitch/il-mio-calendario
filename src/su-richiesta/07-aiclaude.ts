@@ -191,3 +191,8 @@ const AiClaude = (() => {
   }
   return { invia, campo, uso, get attiva() { return !!chiave(); } };
 })();
+/** Notte 13→14/12: interruttore del prototipo della mascotte (chunk mascotte.js): sostituisce «Chiedi o aggiungi…» di Oggi. */
+function interruttoreMascotte(): HTMLElement {
+  return h('label.interruttore', null, h('input', { type: 'checkbox', checked: mascotteAccesa(), 'aria-label': 'Mascotte assistente',
+    onchange: (e: Event) => { const i = e.target as HTMLInputElement, si = i.checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si), x => { i.checked = !si; throw x; }); } }), h('span'));
+}

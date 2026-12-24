@@ -525,8 +525,6 @@ function creaMazzoPiano(pid: string, uid: string, titolo: string): string {
   if (!vivo(id)) Carte.nuovoMazzo(titolo, pa, { id });
   return id;
 }
-/** Flashcard scritte a mano per un'unità del piano: il mazzo nasce con la prima carta salvata, non se si annulla. */
-const scriviCarte = (pid: string, uid: string, titolo: string): void => editorCarta(mazzoPiano(pid, uid), undefined, () => { creaMazzoPiano(pid, uid, titolo); });
 
 /** 24/12: importare un mazzo e il suo menu «⋯» stanno in 07-importacarte.ts (studio-verifica.js): si usano di rado, app.js li portava a ogni avvio. */
 const conImporta = (fai: () => void) => void caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined').then(fai, (e: Error) => avviso('Non disponibile: ' + e.message));

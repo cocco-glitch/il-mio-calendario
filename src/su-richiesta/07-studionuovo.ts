@@ -2,6 +2,8 @@
 // Le viste della nuova sezione Studio, dietro l'interruttore di Altro › Studio e AI (studioNuovo, 08-viste.ts). Qui: Progressi.
 // Ora = il punto più debole e, per materia, ricordo, piano e punti deboli; Memoria = ricordo per argomento, tempo, sonno; Esami = come prima.
 const StudioNuovo = (() => {
+  /** Flashcard scritte a mano per un'unità del piano: il mazzo nasce con la prima carta salvata, non se si annulla. */
+  const scriviCarte = (pid: string, uid: string, titolo: string): void => editorCarta(mazzoPiano(pid, uid), undefined, () => { creaMazzoPiano(pid, uid, titolo); });
   let corsiVisti = false;
   /** D5: corsi a schede senza un piano: gli argomenti di ogni materia (gli stessi di Progressi), aperti la prima volta; sotto, i pulsanti per fare un piano. */
   function corsiSenzaPiano(): (HTMLElement | null)[] {
