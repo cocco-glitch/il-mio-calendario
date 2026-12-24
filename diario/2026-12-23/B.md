@@ -2248,3 +2248,6 @@
 ## 16:21Z
 - A: 687418f5, e2451f4a, 3f5eb626 sopra ef1e1ac7. Prova dei tempi: criterio fissato prima, passato; un git fetch durante la prova ha cambiato la base, dichiarato. Decisione B: esce.
 - Ordine di uscita: 14ce30d8, 2cda5c52, poi A con una CI sola.
+
+## 16:22Z
+- A: motore-piano, 12,5 KB confermati. Pre-push rilanciato con TEMPO_MAX=300, il limite di un job della CI, perché e1_rotazione dura 153 s anche col codice di prima; nessun controllo cambiato. Falsi rossi del tipo nuovo: 0 su 12, ma 12 giri non escludono fino a circa il 26%.
