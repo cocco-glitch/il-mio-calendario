@@ -46,24 +46,28 @@ function restituisci(t: { mute?(): Promise<void>; soundButton?(e: Element | null
   const mio = ++turnoPosto;
   return t ? Promise.resolve(t.mute?.()).then(() => mio === turnoPosto && t.soundButton?.(null)).catch(() => false) : Promise.resolve();
 }
+const ACCENDI_AUDIO = 'Accendi l’audio: tocca l’icona in alto.';
 const Ascolta = {
   puo: (): boolean => !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
   cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); Ascolta.tutti(); return s; },
-  dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => (Ascolta.ult = f, VoceStudio.dici(f()))).catch(() => undefined); },
+  dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => (Ascolta.ult = f, VoceStudio.dici(f()))).then(async r => {
+    // 23/12 (3.3): rifiutata perché l'audio dell'app Claude è spento: si dice, una volta per apertura (la lezione lo scrive nella barra)
+    if (r === false && (await Ascolta.pronto, Ascolta.suono === false) && Ascolta.ult === f && Ascolta.el?.isConnected && Ascolta.avvisato !== Ascolta.el) { Ascolta.avvisato = Ascolta.el; avviso(ACCENDI_AUDIO, 6000); }
+  }).catch(() => undefined); },
   ferma(): void { Ascolta.ult = null; if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); if (Ascolta.el) Ascolta.posto(null); } },   // 23/12: solo lo spazio di quiz e flashcard, non quello della lezione
   /** 20/12: l'ultima lettura di quiz e flashcard e il suono dell'host (undefined finché non si sa). Il tasto audio dell'app Claude parte
    *  spento su tablet e telefono: la lettura è rifiutata; acceso il suono (onSound) si rilegge la sola ultima, una volta, come la lezione. */
-  ult: null as null | (() => Parameters<typeof VoceStudio.dici>[0]), suono: undefined as boolean | undefined, ascolta: false, el: null as Element | null,
+  ult: null as null | (() => Parameters<typeof VoceStudio.dici>[0]), suono: undefined as boolean | undefined, ascolta: false, el: null as Element | null, avvisato: null as Element | null, pronto: undefined as Promise<unknown> | undefined,
   /** L2 (20/12): nell'artefatto lo spazio `el` accanto al 🔊 acceso di quiz e flashcard per il tasto audio dell'app Claude
    *  (tts.soundButton), invece che sopra i tasti in un angolo; null lo restituisce (ascolto spento, visore chiuso). */
   posto(el: Element | null): void {
     Ascolta.el = el;   // spazio del tasto audio: c'è finché il visore di quiz o flashcard è aperto con l'ascolto acceso
-    if (claudeRuntime() && (el || typeof VoceStudio !== 'undefined')) void Ascolta.tts().then(t => {
+    if (claudeRuntime() && (el || typeof VoceStudio !== 'undefined')) Ascolta.pronto = Ascolta.tts().then(t => {
       if (t?.onSound && !Ascolta.ascolta) Ascolta.ascolta = !!t.onSound(e => {
         const s = !e.drawn || e.on, f = Ascolta.ult;
         if (s && Ascolta.suono === false && f && Ascolta.el?.isConnected) Ascolta.dici(f);
-        Ascolta.suono = s;
+        Ascolta.suono = s; if (s) chiudiAvviso(ACCENDI_AUDIO);
       });
       return el ? t && chiediPosto(t, el)?.then(d => { if (d && Ascolta.suono === undefined) Ascolta.suono = false; }) : restituisci(t);
     }).catch(() => undefined);
