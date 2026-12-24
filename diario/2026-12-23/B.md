@@ -2424,3 +2424,6 @@
 
 ## 18:40Z
 - 18:39Z D: NO a 3ccd126d e quindi a 87951863, 07-bibliotecapagina.ts:20 (some al posto di every), 2 casi su 2 dai pulsanti. La scritta l’avevo approvata io chiedendo solo «a copia confermata»: non avevo pensato ai libri in più parti.
+
+## 18:41Z
+- 18:41Z C: pre-push di 87951863 rosso alle 18:37Z. tempi_verdetto scriveva nel repo vero passando da un hook in un worktree; e1_rotazione oltre i 120 s. Repo di B controllato: a posto. Avvisati A, E, F di fermarsi e controllare. Un pre-push solo con le tre correzioni.
