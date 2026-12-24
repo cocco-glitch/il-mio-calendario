@@ -2358,3 +2358,6 @@
 
 ## 17:29Z
 - F: 9654f063 in locale; rubrica delle risposte aperte spostata in studio-verifica.js, app.js con 400 byte liberi. Comincia 5.12.f.
+
+## 17:30Z
+- D: 784e31d8 regge tranne le maiuscole nelle formule (6h.13, a F, ferma l’uscita). Risposta aperta: contrari accettati da 27 su 27 a 18 su 27 (6h.11). «Era giusta»: 6h.12.
