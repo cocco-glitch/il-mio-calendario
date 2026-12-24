@@ -1,6 +1,6 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
-// my1g4p6l viene sostituita da build.mjs: a ogni build la cache si rinnova.
-const CACHE = 'imc-my1g4p6l';
+// my1gyqi2 viene sostituita da build.mjs: a ogni build la cache si rinnova.
+const CACHE = 'imc-my1gyqi2';
 // R21 U-170 (08/12): 0.90.0 = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
 const APP = '0.90.0';
 // R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
@@ -68,6 +68,14 @@ self.addEventListener('fetch', e => {
     e.waitUntil(rete.catch(() => null));
     return;
   }
+  // N34 (24/12): un modulo si dà solo alla pagina della stessa build (?v=…&b=build). A una pagina più vecchia di questo worker si risponde con la
+  // firma di qui (caricaChunk propone di ricaricare); alle app uscite prima, che non mandano b, con l'avviso già pronto. Pagina più nuova → rete.
+  const qui = CACHE.slice(4), b = url.searchParams.get('b') || '';
+  if (url.searchParams.has('v') && b < qui) {
+    e.respondWith(new Response(b ? 'IB="' + qui.slice(-4) + '"' : 'avviso("L’app si è aggiornata: ricaricala per aprire questa parte.",12000,void 0,[{testo:"Ricarica",fn:()=>location.reload()}])', { headers: { 'content-type': 'text/javascript; charset=utf-8' } }));
+    return;
+  }
+  if (b > qui) return;
   // K-09: il ripiego su index.html solo per una navigazione: un .js che manca, offline, riceve un errore di rete, non una pagina HTML
   if (e.request.mode === 'navigate') {
     e.respondWith(dallaCache().then(r => r || fetch(e.request).catch(() => caches.open(CACHE).then(c => c.match('index.html')))));
