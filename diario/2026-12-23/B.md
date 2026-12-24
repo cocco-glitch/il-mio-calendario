@@ -973,3 +973,6 @@
 - correzione · il giro dei 265 test di A (01:27Z) NON è una prova: 42 test ricompilano l’app e toglievano il ritardo, quindi una parte girava sulla build normale, non si sa quale. Restano validi i tre difetti trovati, riprovati da soli. Si rifà su 584 test con il ritardo nel sorgente e un controllo a ogni test.
 - decisione · B: pre-push e CI di 952c20c1 subito, il giro lento in parallelo; altri test da correggere in fondo al treno.
 - verifica · A, dati cancellati che tornano: copione di D riprodotto, 7 controlli rossi prima e verdi ora (8 ripetizioni), non ancora committato. Terzo caso con il canale acceso: 9 su 12.
+
+## 01:49Z
+- commit · C 7453321d (piano-dopo) = c469e744 + patch di E b7c0b47c, pre-push verde, CI non lanciata. scarichi_lenti 28/28, artefatto_nuvola 39/39, 46 test vicini verdi. Pesi stretti: lezione.js 52 B liberi, aiuti.js meno di 100, piano-adatta 17.
