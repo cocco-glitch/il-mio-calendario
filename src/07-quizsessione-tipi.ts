@@ -26,8 +26,9 @@ interface SessioneQuizRec extends Rec { type: 'quizsessione'; versione: 1; dispo
 /** Ingresso leggero: non carica pannelli o creazione finché lo studente non riprende. */
 function quizDaRiprendere(): HTMLElement | null {
   const lista = Stato.tutti<SessioneQuizRec>('quizsessione').filter(r => r.versione === 1 && r.dispositivo === Privacy.idDispositivo());
-  const r = lista.filter(r => !r.stato.finito).sort((a, b) => b.updatedAt - a.updatedAt)[0]
-    || lista.filter(r => r.stato.P.some(x => x.nota?.trim() || x.segnata || x.problema || x.causa || x.evidenze?.length)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  const via = (id: string) => Stato.esiste(id) && !Stato.prendi(id);   // quiz eliminato: la sessione resta, e torna se lo si ripristina
+  const r = lista.filter(r => !r.stato.finito && !via(r.scheda.id)).sort((a, b) => b.updatedAt - a.updatedAt)[0]
+    || lista.filter(r => (r.stato.finito || !via(r.scheda.id)) && r.stato.P.some(x => x.nota?.trim() || x.segnata || x.problema || x.causa || x.evidenze?.length)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
   if (!r) return null;
   return h('button.btn-testo.adesso-quiz', { type: 'button', onclick: () => {   // 19/12: una riga dentro «Adesso», non un pulsante sopra la data
     caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined').then(() => SessioneQuiz.riprendi(r.id), e => avviso('Ripresa non disponibile: ' + e.message));

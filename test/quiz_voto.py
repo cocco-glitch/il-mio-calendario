@@ -204,5 +204,14 @@ with sync_playwright() as p:
         if lettura: pg.locator('.qz-domanda').click(); pg.evaluate("l => { __p += l; }", lettura)
         pg.click('[data-cert="2"]'); rispondi(pg, True); ms = pg.evaluate(MS)[k + 1]; atteso = 4000 + lettura + max(0, riposo - 180000); ok(atteso <= ms < atteso + 3000, 'G riposo di %d s e %d s di lettura: tempo della domanda %d ms, atteso circa %d' % (riposo / 1000, lettura / 1000, ms, atteso))
 
+    # H quiz creato in app, eliminato a metà e poi ripristinato dalla copia del giorno
+    pg = nuova(); pg.evaluate("d => Stato.salva({ id: 'qc-e', type: 'qcreato', updatedAt: 0, titolo: 'Quiz da eliminare', materia: 'Storia', argomento: 'x', cosa: 'mcq', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true)", [mc(i, 'qc-e') for i in (1, 2, 3)])
+    pg.evaluate("async () => { await ArchivioQuiz.migra(); await caricaChunk('strumenti-quiz.js', () => typeof CreaQuiz !== 'undefined'); CreaQuiz.apri(Stato.prendi('qc-e'), () => {}); }"); pg.wait_for_selector('.qz-domanda'); giro(pg); pg.evaluate("() => document.querySelector('[data-cert=\"2\"]')?.click()"); rispondi(pg, True)
+    pg.evaluate("() => document.querySelector('.visore-testa .btn-testo').click()"); pg.wait_for_selector('.visore', state='detached'); pg.evaluate("async () => { await Stato.scritto(); await CopieLocali.giornaliera(); }")
+    def oggi(): pg.reload(); pg.wait_for_selector('.tabbar'); giro(pg); return 'Riprendi quiz · Quiz da eliminare' in pg.inner_text('main')
+    ok(oggi(), 'H quiz a metà: Oggi offre «Riprendi quiz»'); pg.evaluate("async () => { Stato.elimina('qc-e'); await ArchivioQuiz.migra(); await Stato.scritto(); }")
+    ok(not oggi() and pg.evaluate("() => Stato.tutti('quizsessione').filter(x => !x.deleted).length") == 1, 'H quiz eliminato: niente «Riprendi», la sessione resta')
+    n = pg.evaluate("async () => { const [r] = await CopieLocali.daRipristinare((await CopieLocali.elenco())[0]), n = Stato.unisci(r, 'mancanti'); await ArchivioQuiz.migra(); await Stato.scritto(); return n; }")
+    ok(oggi() and pg.evaluate("() => Stato.prendi('qc-e').domande.map(d => d.o[0])") == ['giusta1', 'giusta2', 'giusta3'], 'H ripristinato (%d elementi): le 3 domande e «Riprendi quiz» tornano, anche dopo il riavvio' % n)
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
