@@ -2068,3 +2068,7 @@
 - da fare · minore: rimettere le carte su due dispositivi senza sincronizzare in mezzo lascia 4 carte su 209 anche con voti altrui (12 con «Annulla» e ripassi).
 - attenzione · C, porto del ripasso finale: la pillola va aggiunta con impila(p), non con radice().appendChild(p), se no finisce sotto lo schermo.
 - aspetta · utente: ok alla messa online della 6g.
+
+## 14:08Z
+- UTENTE: «sì, metti online la 6g e aggiorna l’app».
+- online · B: app in Claude 1798121281-9236 (14:08Z), 368 file, 109 cambiati, da 029fd8d6. Sito: push su main in corso, verifica dopo la pubblicazione.
