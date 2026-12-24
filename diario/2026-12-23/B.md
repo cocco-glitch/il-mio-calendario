@@ -2715,3 +2715,6 @@
 
 ## 22:31Z
 - UTENTE: «fai la completa» (40 domande, circa 770.000 token). Parte dopo il sì di D a N53.
+
+## 22:32Z
+- 22:32Z D: SÌ al diff di studio_accensione.py; con tre guasti il test diventa rosso, col ridisegno forzato resta verde.
