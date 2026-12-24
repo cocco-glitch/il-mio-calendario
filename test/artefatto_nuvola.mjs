@@ -46,7 +46,7 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
   const Drive = { stato: { ultimoSync: 0 }, cambia: (s, m) => cambi.push([s, m]) };
   const utente = { id: async () => id, isOwner: async () => proprietario };
   const ctx = {
-    console, setTimeout, clearTimeout, Promise, JSON, Date, Math, TextEncoder, Blob, atob, Uint8Array, Error, Object, Array, String, Number, URL, Response,
+    console, performance, AbortController, setTimeout, clearTimeout, Promise, JSON, Date, Math, TextEncoder, Blob, atob, Uint8Array, Error, Object, Array, String, Number, URL, Response,
     localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } },
     claudeRuntime: () => ({ use: async c => (c === 'db' ? db : c === 'user' ? utente : c === 'mcp' ? mcp : null) }),
     avviso: (m) => avvisi.push(m), h: () => ({}), riga: () => ({}), Drive,

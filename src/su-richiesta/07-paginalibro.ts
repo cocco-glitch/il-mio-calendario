@@ -30,7 +30,7 @@ const PaginaLibro = (() => {
       if (!q) return null;
       await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
       return immagineLettore(q.doc, q.n, soloFigure);
-    }).catch(() => null));
+    }).catch(() => { immagini.delete(k); return null; }));
     return p;
   }
   type ElPdf = { str?: string; transform?: number[]; width?: number; height?: number };

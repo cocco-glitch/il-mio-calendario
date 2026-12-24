@@ -206,7 +206,6 @@ def aiuti_con_archivio():
     return src + '\n' + '\n'.join("    ['%s', '%s', [%s]]," % (d, t.replace("'", "\\'"), ', '.join("'%s'" % v for v in vv)) for d, t, vv in arch)
 
 
-
 def chiudi_fogli(pg, n=3):
     """19/12 (Fase 1 punto 6): Esc finché non resta nessun foglio aperto. La scelta della voce si apre sopra il foglio
     «Suoni e voce» di Aspetto: un solo Esc chiude quella in cima e lascia l'altro."""
@@ -226,6 +225,13 @@ def ai_libri(pg, nome=None, timeout=30000):
     for c in passi:
         pg.locator('%s[data-dest="%s"]' % ('.bc-cart' if c else '.bc-perc ', c.replace('"', '\\"'))).click(); pg.wait_for_function("c => document.querySelector('.bib-centro')?.dataset.qui === c", arg=c)
     pg.locator('.bib-riga', has_text=nome or '').first.wait_for(timeout=timeout)
+
+
+def disco(pg, come='libero'):
+    """23/12: la memoria del dispositivo per le prove di «salvato». 'pieno' rifiuta ogni scrittura, 'muto' non risponde mai finché non torna 'libero' (le scritture in attesa partono allora, e si tocca «Riprova»)."""
+    pg.evaluate("""come => { const vera = window.__salvaDB = window.__salvaDB || DB.salva, attesa = window.__inAttesa = window.__inAttesa || [];
+      DB.salva = come === 'pieno' ? () => Promise.reject(new DOMException('piena', 'QuotaExceededError')) : come === 'muto' ? l => new Promise((ok, ko) => attesa.push(() => vera(l).then(ok, ko))) : vera;
+      if (come === 'libero') { attesa.splice(0).forEach(f => f()); void Stato.ritenta(); } }""", come)
 
 
 def ricalcolo_pronto(pg, timeout=60000):

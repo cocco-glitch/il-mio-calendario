@@ -85,7 +85,8 @@ const PianiAI = (() => {
   function profiloSalvato(): ProfiloBiopsicologico | null {
     try { const x = localStorage.getItem(CHIAVE_PROFILO); return x ? Pianificatore.normalizzaProfilo(JSON.parse(x)) : null; } catch (_) { return null; }
   }
-  function salvaProfilo(p: ProfiloBiopsicologico): void { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); } catch (_) { /* memoria piena o privata */ } }
+  /** false = non salvato, e lo ha già detto: chi chiama non dice «aggiornato» (23/12). */
+  function salvaProfilo(p: ProfiloBiopsicologico): boolean { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); return true; } catch (_) { avviso('Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.', 8000); return false; } }
   /** D19 (06/12): il questionario a schede sta nel chunk profilo-studio.js; restituisce il profilo salvato, o null se chiuso senza salvare. */
   const chiediProfilo = (crea = false): Promise<ProfiloBiopsicologico | null> =>
     caricaChunk('profilo-studio.js', () => typeof ProfiloStudio !== 'undefined').then(() => ProfiloStudio.apri(crea), () => { avviso('Profilo non disponibile: controlla la connessione.'); return null; });
@@ -116,6 +117,10 @@ const PianiAI = (() => {
   }
 
   // ---------- v0.56 (BP5 §4.2): Burnout Circuit Breaker, 0 token ----------
+  /** 24/12 (N17): piani intelligenti cambiati da un altro dispositivo, con più piani attivi: AdattaPiano guarda se ora si accavallano. */
+  function dopoUnione(cambiati: Rec[], prima: Map<string, Rec>): void {
+    if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, p]))));
+  }
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {
     const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true; const daFare: PkPianoAI[] = [];
@@ -266,5 +271,5 @@ const PianiAI = (() => {
       : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
     if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
-  return { dataNo, apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  return { dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

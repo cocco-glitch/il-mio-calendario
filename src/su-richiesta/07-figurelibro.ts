@@ -22,10 +22,10 @@ const FigureLibro = (() => {
   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
   const memo = new Map<string, Promise<unknown>>();
-  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce. */
+  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce; «PDF assente» (o non arrivato) non si ricorda. */
   function una<T>(k: string, f: () => Promise<T>): Promise<T> {
     let p = memo.get(k) as Promise<T> | undefined;
-    if (!p) { memo.set(k, p = f()); p.catch(() => memo.delete(k)); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
+    if (!p) { memo.set(k, p = f()); const via = () => memo.delete(k); p.then(x => x ?? via(), via); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
     return p;
   }
 
@@ -123,7 +123,7 @@ const FigureLibro = (() => {
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
    *  libro). Didascalia nel testo ma nessuna figura trovata sulla pagina: la fascia della pagina, come prima (voce 128). */
   async function delConcetto(lib: LibroRec, pagine: PagLz[]): Promise<FigLz[]> {
-    const out: FigLz[] = [];
+    const out: FigLz[] = []; if (typeof PaginaLibro == 'undefined') return out;
     for (const p of pagine.filter(x => Locale.didascalia(x.testo))) {
       const fs = await diPagina(lib, p.n);
       if (fs?.length) { for (const f of fs) out.push({ dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) }); continue; }
@@ -154,24 +154,28 @@ const FigureLibro = (() => {
     }
   }
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
-   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
-  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
-    const g = ++giro, fs = await delConcetto(lib, pagine);
+   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
+   *  Tutto entra in un solo ridisegno, a miniature pronte; con `entra` il momento lo sceglie chi chiama: riceve se c'è almeno un'immagine e la funzione che inserisce,
+   *  che dopo una chiamata nuova non fa più niente. */
+  let pronte: Promise<(FigLz & { i: HTMLImageElement | null })[]>;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
+  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], entra?: (img: boolean, metti: () => void) => void): Promise<void> {
+    const g = ++giro, fs = await (pronte = delConcetto(lib, pagine).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
     if (g !== giro) return;
     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
     const kk = fs.map(f => nominate(f.dida)[0].k), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
     for (const f of fs) {
-      const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
+      const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, f.i,
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
       // «Figura 3b» senza una 3b fra le figure: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
       const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.includes(r.k), p = ps.find(x => nominate(x.textContent || '').some(sua));
       // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
-      b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
-      // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo
-      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); ps.forEach(x => rimando(x, sua, b.onclick)); } });
+      const apri = () => apriLibroA(lib, f.s); b.onclick = e => f.i ? zoom(e.currentTarget as HTMLElement, f.i.src, { ...f, apri }) : apri();
+      // senza immagine il nome resta testo
+      if (f.i) ps.forEach(x => rimando(x, sua, b.onclick));
       if (p) p.after(b); else fondi.push(b);
     }
-    fondo.replaceChildren(...fondi);
+    fondo.replaceChildren(...fondi); };
+    fs[0] && entra && g === giro ? entra(fs.some(f => f.i), su) : su();
   }
 
   /** D2: la figura grande sopra la lezione (dentro il visore, che resta com'è): zoom con due dita, +/−, doppio tocco, rotella con
@@ -274,5 +278,5 @@ const FigureLibro = (() => {
     const u = await l.immagine(!!t.trim() && !d).catch(() => null);
     return u ? { img: [u] } : null;
   }
-  return { trova, metti, perClaude, zoom, fotoQuiz, perPagina };
+  return { trova, metti, pronte: () => pronte, perClaude, zoom, fotoQuiz, perPagina };
 })();

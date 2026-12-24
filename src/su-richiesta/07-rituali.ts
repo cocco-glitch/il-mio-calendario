@@ -79,7 +79,7 @@ const Rituali = (() => {
     const x = fasciaSonno(); if (!x) return;
     const p = PianiAI.profiloSalvato()!, t = x.fascia.replace('-', '–').replace('<', 'meno di ').replace('>', 'più di ');
     void chiedi('Negli ultimi 7 giorni hai dormito in media ' + virgola(x.media) + ' h. Aggiorno il profilo del piano a «' + t + ' h»?', [{ testo: 'Aggiorna', valore: 's' }],
-      'Il piano usa il sonno per decidere quanto è intenso. Puoi cambiarlo quando vuoi dal profilo di studio.').then(r => { if (r) { PianiAI.salvaProfilo({ ...p, oreSonnoMedie: x.fascia }); avviso('Profilo del piano aggiornato.'); } });
+      'Il piano usa il sonno per decidere quanto è intenso. Puoi cambiarlo quando vuoi dal profilo di studio.').then(r => { if (r && PianiAI.salvaProfilo({ ...p, oreSonnoMedie: x.fascia })) avviso('Profilo del piano aggiornato.'); });
   }
 
   // ---------- mattino ----------

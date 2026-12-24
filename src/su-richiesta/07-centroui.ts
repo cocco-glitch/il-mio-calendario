@@ -866,7 +866,8 @@ const CentroUI = (() => {
           salva({ ...r, esiti: { ...(r.esiti || {}), importato: true } });
           svuota(zona); esito.hidden = false; svuota(esito);
           const ns = t.sub.microstep.reduce((a, m) => a + m.schede.length, 0);
-          esito.append(h('p', null, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + Studio.sigla(inn.k) + ').'),
+          const detto = h('p'); seSalvato(detto, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + Studio.sigla(inn.k) + ').');
+          esito.append(detto,
             h('p.piccolo.tenue', null, prima ? 'Reimport: aggiornate le schede già presenti, nessun doppione.' : 'Le trovi in Oggi e in «Studia ora» nel giorno scelto.'),
             h('button.chip', { type: 'button', onclick: () => { fg.chiudi(); vaiScheda('oggi'); } }, '📅 Vai a Oggi'));
         }));
@@ -892,7 +893,7 @@ const CentroUI = (() => {
       return h('div', null, QuoteUI.pannello(), h('details.centro-impostazioni', null, h('summary.piccolo', null, '⚙️ Impostazioni del Centro'),
         h('p.piccolo.tenue', null, 'Fonti escluse (eserciziari commerciali): l\'AI non deve usarle e i file con questi nomi non entrano tra le fonti. Una per riga.'),
         ta, h('div.chips', null,
-          h('button.chip', { type: 'button', onclick: () => { StrumentiQuiz.salvaEsclusi(ta.value.split('\n')); carica(); stato.textContent = '✓ Lista salvata (' + StrumentiQuiz.esclusi().length + ').'; } }, '💾 Salva lista'),
+          h('button.chip', { type: 'button', onclick: () => { if (!StrumentiQuiz.salvaEsclusi(ta.value.split('\n'))) { stato.textContent = 'Lista non salvata: la memoria di questo dispositivo è piena o bloccata.'; return; } carica(); stato.textContent = '✓ Lista salvata (' + StrumentiQuiz.esclusi().length + ').'; } }, '💾 Salva lista'),
           h('button.chip', { type: 'button', onclick: () => { StrumentiQuiz.salvaEsclusi(null); carica(); stato.textContent = 'Ripristinata la lista predefinita.'; } }, '↺ Predefiniti')),
         stato));
     }

@@ -19,9 +19,9 @@ const Aiuti = (() => {
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi, in cima gli scaduti. Da 5 voci in su se ne vedono 3: «Altri N nel calendario» apre il giorno. Tieni premuta una riga per le azioni.' },
-    { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
+    { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz. ' +
       'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
-    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». ' },
+    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa».' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
@@ -129,8 +129,8 @@ const Aiuti = (() => {
     if ((i.aiutiVisti || []).includes(id)) return;
     i.aiutiVisti = [...(i.aiutiVisti || []), id]; Stato.salva(i, true);   // silenzioso: sincronizza senza ridisegnare (il fumetto dopo resta)
   }
-  /** L'àncora esiste ed è sullo schermo (sopra la barra in basso); con `scorri` la fila orizzontale scorre fino a mostrarla. */
-  function ancora(a: Aiuto): HTMLElement | null {
+  /** L'àncora esiste ed è sullo schermo (sopra la barra in basso; `ovunque`: anche più su o più giù, ci porta `apri`); con `scorri` la fila orizzontale scorre fino a mostrarla. */
+  function ancora(a: Aiuto, ovunque = false): HTMLElement | null {
     const el = document.querySelector(a.sel) as HTMLElement | null;
     if (!el || !el.offsetParent) return null;
     if (a.scorri) el.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -138,7 +138,7 @@ const Aiuti = (() => {
     // 11/12 notte: nel quiz (.visore, sopra la barra) la barra non copre nulla
     // U-200: da 1280 px la barra è laterale (top 0): prima nessun fumetto trovava posto «sopra la barra», quindi niente tutorial su desktop
     const basso = t > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t : innerHeight;
-    return r.width && r.top >= 0 && r.bottom <= basso + 1 && r.left >= 0 && r.right <= innerWidth ? el : null;
+    return r.width && (ovunque ? el.checkVisibility?.() !== false : r.top >= 0 && r.bottom <= basso + 1) && r.left >= 0 && r.right <= innerWidth ? el : null;
   }
   let stacca = (): void => { /* niente da staccare */ };
   function chiudi(): void { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
@@ -155,6 +155,9 @@ const Aiuti = (() => {
     const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id },
       h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
     cont.appendChild(b);   // dentro #app: il prossimo disegna() lo toglie da solo
+    // 23/12 (5.1): «?» spiega anche ciò che sta sotto il bordo; se il fumetto non ci sta né sopra né sotto (telefono in orizzontale), l'àncora va in alto
+    const q = el.getBoundingClientRect(), alto = b.offsetHeight + 20;
+    if (!ancora(a) || (q.top < alto && q.bottom + alto > innerHeight)) el.scrollIntoView({ block: 'start', inline: 'nearest' });
     const metti = () => {
       if (!b.isConnected || !el.isConnected) { stacca(); if (a.dove.includes(UI.scheda)) rifai?.(k); return; }   // 22/12: tolto da un ridisegno, non da te (chiudi() stacca prima)
       const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
@@ -178,17 +181,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', '«Crea piano» e «Ricalcola» si fermano se un campo non va (ore, orari, giorni) e dicono che cosa correggere.', ['ricalcola', 'paischede']],
-    ['2026-12-23', '«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.', ['ricalcola']],
-    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge dal leggio: se cambi voce riprende dal paragrafo, in pausa i minuti non contano. La vista iniziale è con la barra.', ['tuowind', 'ascolta']],
-    ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
-    ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
-    ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
-    ['2026-12-23', 'Nella lezione c’è «Chiedi a Wind»: risponde dalle pagine del libro, anche con un conto, e dice quali numeri vengono solo da te.', ['lezione', 'mascotte']],
-    ['2026-12-23', 'Libro con più PDF: la lezione usa solo le pagine scelte e avvisa se il PDF è incerto.', ['lezione']],
-    ['2026-12-23', 'Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.', ['ripresi']],
-    ['2026-12-23', '«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».', ['paischede']],
-    ['2026-12-23', 'Wind e il campo di Oggi: aprono e cercano subito, creano solo col tuo tocco, non eliminano mai.', ['mascotte']],
+    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla.', ['ricalcola', 'paischede']],
+    ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova. Il «?» spiega anche ciò che sta sotto.', ['copie']],
+    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; tocca «Figura 2.1» per ingrandirla, «Mostra» se tarda.', ['lezione', 'ascolta', 'mascotte']],
+    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],
+    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco solo, da filtrare per Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
@@ -224,7 +221,7 @@ const Aiuti = (() => {
     },
     /** «?»: tutti gli aiuti della schermata (visti o no), uno dopo l'altro. */
     mostra(k = 0): void {
-      const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
+      const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a, true)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
       if (lista[k]) { giaMostrato = true; apri(lista, k, Aiuti.mostra); } else if (!k) avviso('Qui non ci sono suggerimenti.', 6000, tour, [{ testo: 'Tutorial', fn: tour }]);
     },
   };

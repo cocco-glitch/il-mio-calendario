@@ -4,8 +4,8 @@ in pausa senza dirlo. Ora chi leggeva riparte da sé, alla chiusura del foglio, 
 - B foglio aperto e chiuso senza toccare nulla: la lettura non si interrompe. «Prova la voce»: chiuso il foglio, riparte.
 - C pausa dello studente: cambiata la voce resta in pausa; «Riprendi» usa la voce nuova, dallo stesso paragrafo.
 - D voce di Claude assente (tts nullo): legge la voce del sistema; dopo «Prova la voce» riparte dal paragrafo a cui era, senza saltarne.
-- F app installata (dist, senza Claude): scelta un'altra voce del dispositivo, chiuso il foglio la lezione riparte dallo stesso paragrafo con quella.
-- E lezione chiusa a foglio aperto: nessuna lettura riparte.
+- E lezione chiusa a foglio aperto: nessuna lettura riparte. F un nuovo tentativo di salvataggio mentre legge non la tocca.
+- G app installata (dist, senza Claude): scelta un'altra voce del dispositivo, chiuso il foglio la lezione riparte dallo stesso paragrafo con quella.
 Servizi simulati: window.claude (lezione e tts), speechSynthesis. Chromium 360×780 su dist-artefatto."""
 import os, re
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lezione_lettore.py')
@@ -63,6 +63,12 @@ with sync_playwright() as pw:
     arriva(pg, "() => __detto.at(-1).startsWith('Il potenziale a riposo') && __detto.length === 4", 'D voce del sistema: riparte dal paragrafo a cui era, senza saltarne')
     ok(pg.locator(PAUSA).inner_text() == 'Pausa' and not pg.errori, 'D il tasto dice «Pausa», nessun errore %s' % pg.errori[:2]); ctx.close()
 
+    ctx, pg = in_lettura(b); pg.evaluate("() => { window.__p = document.querySelector('.lz-testo p.ora'); window.__l = [__s.letture.length, __s.ev.length]; }")
+    v = pg.evaluate("""async () => { const vera = DB.salva, ora = Date.now(); let pieno = true; DB.salva = l => pieno && l.some(r => r.id === 'z1') ? Promise.reject(new DOMException('piena', 'QuotaExceededError')) : vera(l);
+      const a = { id: 'z1', type: 'appunto', updatedAt: 0, titolo: 'mia', testo: 'mia' }; void Stato.salva(a); await Stato.scritto(); await vera([{ ...Stato.rec.get('z1'), titolo: 'più nuova', testo: 'più nuova', updatedAt: ora + 5000 }]);
+      pieno = false; const n = Stato.nonSalvati; await Stato.ritenta(); await Stato.scritto(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50))); return [n, Stato.prendi('z1').titolo]; }""")
+    ok(v == [1, 'più nuova'] and pg.evaluate("() => __tts.active() && document.querySelector('.lz-testo p.ora') === __p && __p.isConnected && __s.letture.length === __l[0] && __s.ev.length === __l[1]"), 'F memoria piena, nuovo tentativo mentre la voce legge: la lettura continua e la lezione non si ridisegna (%s)' % v); ctx.close()
+
     ctx, pg = in_lettura(b); foglio(pg).select_option('airy'); pg.evaluate("() => { document.querySelector('.lz-nav').closest('.visore').querySelector('button').click(); }"); pg.wait_for_selector('.lz-nav', state='detached'); chiudi(pg)
     pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     ok(pg.evaluate("() => __s.letture.length") == 1 and not pg.errori, 'E lezione chiusa: non riparte nulla %s' % pg.errori[:2]); ctx.close()
@@ -75,8 +81,8 @@ with sync_playwright() as pw:
       { concetto: 'membrana', pagine: [1], livello: 'media', testo: 'Il potenziale nasce dai gradienti [p. 1].\\n\\nI canali lo rendono negativo [p. 2].', domande: [{ q: 'Perché?', giusta: 'Perché sì [p. 1].', perche: true, esiti: [] }] }] }, true)).then(() => { void Lezione.apri('lz-bio', [1, 2, 3]); })""")
     aspetta(pg, "() => __detto.length === 1"); pg.evaluate("() => __fine()"); aspetta(pg, "() => __detto.length === 2"); pg.evaluate("() => __fine()"); aspetta(pg, "() => __detto.length === 3"); prima = pg.evaluate("() => __detto.at(-1)"); altra = 'emma' if prima[1] == 'alice' else 'alice'
     foglio(pg).select_option('s:' + altra); chiudi(pg)
-    arriva(pg, "() => __detto.length === 4", 'F app installata: chiuso il foglio la lezione riparte da sé')
-    ok(prima[0].startswith('I canali') and pg.evaluate("() => __detto.at(-1)") == [prima[0], altra] and pg.locator(PAUSA).inner_text() == 'Pausa', 'F app installata: stesso paragrafo, da %s a %s (%s)' % (prima[1], altra, pg.evaluate("() => __detto.slice(-2)")))
-    ok(not pg.errori, 'F nessun errore di pagina %s' % pg.errori[:2]); ctx.close(); b.close(); srv2.shutdown()
+    arriva(pg, "() => __detto.length === 4", 'G app installata: chiuso il foglio la lezione riparte da sé')
+    ok(prima[0].startswith('I canali') and pg.evaluate("() => __detto.at(-1)") == [prima[0], altra] and pg.locator(PAUSA).inner_text() == 'Pausa', 'G app installata: stesso paragrafo, da %s a %s (%s)' % (prima[1], altra, pg.evaluate("() => __detto.slice(-2)")))
+    ok(not pg.errori, 'G nessun errore di pagina %s' % pg.errori[:2]); ctx.close(); b.close(); srv2.shutdown()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

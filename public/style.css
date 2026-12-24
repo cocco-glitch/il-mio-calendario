@@ -510,7 +510,7 @@ body { font-family: var(--font, var(--font-base)); }
 .foglio > *, .dialogo > *, .visore-dentro > *, .tendina-menu > *, .lungo-menu > *, dialog > .aiuto > *, .avviso, .qz-pannello:not(:has(.calc)) > :not(#avvisi, .lungo-sfondo, .tendina-menu, .audio-pillola), #timer-barra > *, .audio-pillola > *, .fig-zoom-dida { zoom: var(--scala, 1); }
 .visore-dentro .mano-zona, .foglio .mp-tela { zoom: calc(1 / var(--scala, 1)); }   /* dove il dito scrive o trascina la misura resta quella dello schermo: hanno il loro zoom. Tour e calcolatrice, impaginati su una schermata sola, restano come sono */
 @media (max-height: 500px) and (orientation: landscape) { .visore-dentro > * { zoom: min(1, var(--scala, 1)); } .visore-dentro .mano-zona { zoom: calc(1 / min(1, var(--scala, 1))); } }   /* telefono di traverso: più grande, «Avanti» e il verdetto uscirebbero dallo schermo */
-@media (max-width: 420px) { .lz-voce { zoom: calc(1 / max(1, var(--scala, 1))); } }   /* telefono stretto: i comandi della voce riempiono già la riga, ingranditi «Pausa» e «Riprendi» si tagliavano */
+@media (max-width: 420px) { .lz-bar { zoom: calc(1 / max(1, var(--scala, 1))); } }   /* telefono stretto: la barra della lezione riempie già la riga: ingranditi, si tagliavano «Pausa», «Riprendi» e, a voce spenta, «Chiedi a Wind…» */
 /* [A-4] la barra delle schede sta in #app e cresce con il testo: chi si appoggia sopra di lei da fuori conta l'altezza vera */
 body > :not(#app) { --tab-h: calc(58px * var(--scala, 1)); }
 @media (min-width: 900px) { :root[data-nav="basso"] #app { grid-template: "testa" auto "main" 1fr "nav" auto / 100%; }
@@ -1253,6 +1253,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .aiuti-btn { font-weight: 600; font-size: var(--t-3); color: var(--accento-testo); }
 .aiuto { position: fixed; z-index: var(--z-avvisi); width: min(300px, calc(100vw - 16px)); padding: 12px 14px; border-radius: var(--r-m);
   background: var(--testo); color: var(--bg); box-shadow: var(--elev-3); animation: aiuto-entra var(--dur-2) var(--curva); }
+@media (min-width: 560px) and (max-height: 480px) { .aiuto { width: min(640px, calc(100vw - 16px)); } }   /* 23/12: a 300 px il testo lungo copriva ciò che spiega */
 .aiuto p { margin: 0 0 8px; font-size: var(--t-2); line-height: 1.4; }
 .aiuto::before { content: ""; position: absolute; left: calc(var(--freccia, 50%) - 7px); width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: var(--r-xs); }
 .aiuto.sotto::before { top: -6px; } .aiuto.sopra::before { bottom: -6px; }

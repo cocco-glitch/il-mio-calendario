@@ -11,7 +11,7 @@
 """
 import json, os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, wind
+from comune import servi, ruolo_url, wind, attesa
 
 srv, base = servi()
 err = []
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     ok(t['scadenza'] == '2026-12-16T16:30', 'b Wind crea il promemoria giusto (%s)' % t['scadenza'])
     pg.wait_for_selector('.masc-msg.lei .bottoni')
     ok(pg.evaluate("!/Creato/.test(document.getElementById('avvisi').textContent)"), 'b nessun avviso «Creato…» sopra la risposta di Wind')
-    msg = pg.locator('.masc-msg.lei').last
+    msg = pg.locator('.masc-msg.lei').last; attesa(msg.filter(has_text='Fatto').wait_for, timeout=8000)
     ok('Comprare pane e Nutella' in msg.inner_text() and '16:30' in msg.inner_text(), 'b la conferma è nel messaggio di Wind (%s)' % msg.inner_text().replace('\n', ' | '))
     annulla = msg.get_by_role('button', name='Annulla'); modifica = msg.get_by_role('button', name='Modifica')
     ok(annulla.count() == 1 and modifica.count() == 1, 'b «Annulla» e «Modifica» dentro il messaggio')
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     ok(box[0] >= 0 and box[2] <= 360 and box[1] <= 360, 'b a 360 px il messaggio e i pulsanti stanno nello schermo (%s)' % box)
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), 'b 360 px senza scorrimento laterale')
     pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'artifacts', 'rapido_comandi_wind.png'))
-    annulla.click(); pg.wait_for_function("() => !document.querySelector('.masc-msg.lei .bottoni')")
+    annulla.click(); pg.wait_for_function("() => !document.querySelector('.masc-msg.lei .bottoni')"); attesa(msg.filter(has_text='Annullato').wait_for, timeout=8000)   # il testo arriva dopo la scrittura sul disco (seSalvato)
     ok(pg.evaluate("!Stato.tutti('task').some(t => t.titolo === 'Comprare pane e Nutella' && !t.deleted)"), 'b «Annulla» toglie il promemoria')
     ok('Annullato' in msg.inner_text() and msg.get_by_role('button').count() == 0, 'b il messaggio dice «Annullato» e i pulsanti spariscono (%s)' % msg.inner_text())
     ok(pg.evaluate("!/Creato|Annullato/.test(document.getElementById('avvisi').textContent)"), 'b nemmeno l\'annullamento passa da un avviso')

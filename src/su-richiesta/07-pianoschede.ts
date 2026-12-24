@@ -55,17 +55,21 @@ const PianoSchede = (() => {
       piega(h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Nome', nome), riga('Inizio', inizio), riga('Minuti per argomento', minArg))), avvisi, pieAnt);
 
     const genera = () => { raccogli(); const r = Generatore.genera({ ...o }); if (typeof SessioneStudioUI !== 'undefined') SessioneStudioUI.metodiPiano(r.piano); return r; };
+    const quantiArg = (p: PkPiano) => p.giorni.reduce((a, g) => a + g.voci.filter(x => !x.speciale || /^TXT-/.test(x.k)).length, 0);
+    /** Un argomento dura più della giornata: il piano nascerebbe senza argomenti. */
+    const troppoPoco = () => Generatore.capienza(o) ? '' : 'Con ' + (o.ore === 1 ? '1 ora' : scriviNumero(o.ore) + ' ore') + ' al giorno e ' + o.minArg + ' minuti per argomento non entra nessun argomento: alza le ore, o abbassa i minuti per argomento in Avanzate.';
     function aggiorna(): void {
       if (!attiva || !c.data.value || !o.inizio) return;   // data in corso di scrittura
-      const r = genera(), p = r.piano, nArg = p.giorni.reduce((a, g) => a + g.voci.filter(x => !x.speciale || /^TXT-/.test(x.k)).length, 0), n = Generatore.capienza(o);
+      const r = genera(), p = r.piano, nArg = quantiArg(p), n = Generatore.capienza(o);
       sopra?.querySelectorAll('button').forEach(x => { const s = x.dataset.esame === o.esame; x.classList.toggle('attivo', s); x.setAttribute('aria-pressed', String(s)); });
       notaTipo.textContent = o.modo === 'raffinamento' ? 'Uno step è completo quando hai rifatto le sbagliate e fatto le schede di raffinamento.' : 'Uno step è completo quando hai fatto tutte le prioritarie.';
-      resa.textContent = plurale(n, 'argomento', 'argomenti') + ' al giorno (' + String(o.ore).replace('.', ',') + ' h ÷ ' + o.minArg + ' min)';
+      const ore = c.conti.campi({ ore: c.ore.value, giorni: 1 });   // «12,» o «abc»: niente conti con le ore di prima
+      resa.textContent = ore || troppoPoco() || plurale(n, 'argomento', 'argomenti') + ' al giorno (' + String(o.ore).replace('.', ',') + ' h ÷ ' + o.minArg + ' min)';
       sArg.textContent = 'Argomenti · ' + o.argomenti.length + ' di ' + tutti.length;
       sSim.textContent = 'Simulazioni e riserve · ' + (o.simulazioni ? plurale(o.simulazioni, 'simulazione', 'simulazioni') : 'nessuna simulazione');
-      sAnt.textContent = 'Anteprima · ' + plurale(p.giorni.length, 'giorno', 'giorni') + ', ' + plurale(nArg, 'argomento', 'argomenti');
+      sAnt.textContent = ore ? 'Anteprima' : 'Anteprima · ' + plurale(p.giorni.length, 'giorno', 'giorni') + ', ' + plurale(nArg, 'argomento', 'argomenti');
       avvisi.className = r.avvisi.length ? 'gen-avvisi' : ''; avvisi.replaceChildren(...r.avvisi.map(a => h('div', null, a)));
-      anteprima.replaceChildren(...(pieAnt.open ? p.giorni.map(g => h('div.gen-giorno-riga', null, h('span.gen-data', null, giornoBreve(g.data)),
+      anteprima.replaceChildren(...(pieAnt.open && !ore ? p.giorni.map(g => h('div.gen-giorno-riga', null, h('span.gen-data', null, giornoBreve(g.data)),
         h('span.gen-voci', null, g.voci.map(x => h('span.gen-voce' + (x.speciale ? '.speciale' : ''), { style: x.speciale ? {} : { '--c': coloreChiave(x.k) } as any },
           x.speciale ? x.t : formaChiave(x.k) + ' ' + Studio.etichetta(x.k), x.metodi?.length ? ' · ' + x.d : ''))))) : []));
     }
@@ -89,8 +93,9 @@ const PianoSchede = (() => {
 
     function crea(sh: { chiudi: () => void }): void {
       if (!c.data.value || !o.inizio) { avviso('Scegli la data dell’esame e l’inizio del piano.'); return; }
-      const r = genera(), p = r.piano, vecchioId = gen?.sostituisci;
-      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } const no = c.conti.campi({ ore: c.ore.value, giorni: o.giorniSett.length }); if (no) { avviso(no); return; }
+      const r = genera(), p = r.piano, vecchioId = gen?.sostituisci, stretto = troppoPoco();
+      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } const no = c.conti.campi({ ore: c.ore.value, giorni: o.giorniSett.length }); if (no || stretto) { avviso(no || stretto); return; }
+      if (!quantiArg(p)) { avviso('Prima dell’esame non resta nessun giorno per gli argomenti: sposta la data, o riduci simulazioni, riserve e giorni finali.'); return; }   // 24/12: diceva «Piano creato» con 0 argomenti
       if (vecchioId) {   // i giorni già passati del vecchio piano restano (storico e ritardi)
         const vecchio = Studio.pkPiani().find(x => x.id === vecchioId); p.id = vecchioId;
         if (vecchio) { p.giorni = vecchio.giorni.filter(g => g.data < oggiK).concat(p.giorni.filter(g => g.data >= oggiK)); p.giorni.forEach((g, i) => g.n = i + 1); }

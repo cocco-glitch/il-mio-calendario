@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import chiudi_rete, disco, servi
 
 
 def scansione(path, pagine):
@@ -151,8 +151,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         r, g, b, a = img['pixel']
         assert (r > 170 and b < 80) if pagina == n else (b > 140 and r < 60), img
         if pagina < n:
-            pg.locator('.masc-chat').get_by_role('button', name='Avvia').click(timeout=5000)
+            disco(pg, 'pieno'); pg.locator('.masc-chat').get_by_role('button', name='Avvia').click(timeout=5000)
             pg.wait_for_function('() => __wind.length === 3', timeout=5000)
+            pg.locator('.masc-msg.lei', has_text='Non ancora salvato').wait_for(); disco(pg); pg.locator('.masc-msg.lei', has_text='flashcard nel mazzo').wait_for()   # 23/12
             carta = pg.evaluate('__wind[2]')
             assert carta['tipo'] == 'image/jpeg' and carta['pixel'][2] > 140, carta
         pg.keyboard.press('Escape')
