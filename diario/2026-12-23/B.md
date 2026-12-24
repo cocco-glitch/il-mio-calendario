@@ -1225,3 +1225,7 @@
 - commit · A 94ae81af, in locale: coda di A unita a e1ce2307. Mappe (8ce99b48): 20 rossi prima, 0 ora. forma_dati verde. Pesi: app.js 303.863 su 307.200, aiuti.js 3 B liberi, piano-adatta.js 1 B.
 - verifica · A, dati_cancellati rifatto (2fb897ae): 25 giri su 25; con le protezioni tolte 12 rossi, gli stessi del test vecchio. «A con il canale» resta verde anche con l’app guastata: buco del test, da chiudere. Causa del blocco in CI non trovata.
 - decisione · B: nella 6c entrano solo e1ce2307 (F), l’hash definitivo di C e la patch delle figure di E.
+
+## 05:01Z
+- commit · C 63ba6b99 su claude/piano-numeri, sopra c94333c4: N23, N24, N25 (doppio tocco e «Inizia»), pre-push verde (193 s), nessuna CI. Va nella 6c.
+- errore · C, nel primo pre-push: la pausa di «Inizia» scattava dopo qualsiasi tocco (rosso in sessione_operazioni); ora solo dopo «Inizia». Tastiera e clic senza puntatore passano subito, tocco a 500 ms funziona; VoiceOver vero non provato.
