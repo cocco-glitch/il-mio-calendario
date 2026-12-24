@@ -955,3 +955,9 @@
 ## 01:27Z
 - verifica · E: i 3 rossi con «Table» non dipendevano dalla lingua. Due paragrafi di fila sulla stessa figura: nel secondo il bordo si spegneva, perché la chiusura del primo toglieva il segno 240 ms dopo. Mai online, corretto; i tre semi (130, 182, 217) sono casi fissi. Altri 120 casi in corso.
 - verifica · E, frase del contratto 0.2.111 (capacità mcp, upstream_error): «after the shell-announced reply budget (~130 s by default)». Blocchi da 9.000.000 byte, letto nel codice.
+
+## 01:31Z
+- commit · F d6157589 (sopra 6c8b3c9c), pre-push verde, CI non lanciata: «Registra ora» fa tacere la voce, riascolto della trascrizione, avviso dell’audio spostato, avvisi non più coperti dalla pillola a 360 px.
+- verifica · F su main 91bee8f2: la voce sopra la registrazione succede OGGI in tutti i casi provati (lezione che legge, lezione, quiz e flashcard aperti mentre si registra).
+- decisione · F, per il mattino: se lo studente chiede la voce mentre registra, resta attiva fino a fine registrazione.
+- verifica · F, prestazioni rosso una volta sui tempi; confronto a 6 giri: mediana mese 151 contro 160, rumore. Limiti: microfono finto, solo Chromium.

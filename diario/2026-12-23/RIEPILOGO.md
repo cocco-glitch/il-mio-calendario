@@ -29,6 +29,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 5. ☐ Con le frecce ci si sposta fra le risposte, Spazio o Invio sceglie.
 
 5b. ☐ Mentre «Registra ora» registra, lezioni, quiz e flashcard non partono a voce da soli: «Sto registrando: la voce resta spenta».
+5d. ☐ Se mentre registri premi tu «Riprendi» o 🔊, la voce resta attiva fino alla fine di quella registrazione. Alternativa: tace di nuovo a ogni schermata.
 5c. ☐ «Accendi l'audio: tocca l'icona in alto.», una volta per apertura.
 
 **Chiedi a Wind e salvataggio (A)**
@@ -60,6 +61,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Sostituito il PDF di un libro, la foto di una domanda del quiz resta quella vecchia (corretto, nella 7).
 - Un numero inventato scritto a parole può passare i controlli (E, in corso).
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
+- «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto, in fondo al treno).
 - Dati cancellati che un'altra scheda aperta può riscrivere (A, in corso).
 
 ## 6. Non provato da nessuno
