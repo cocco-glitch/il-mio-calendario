@@ -1438,3 +1438,6 @@
 ## 07:58Z
 - verifica · D, E 07efcc48: SÌ. Scambi da 1.000 volte visti 616 su 616, su 74 modi di dire il periodo (prima 242); falsi allarmi 0 su 616, 0 su 52 carte, 1 su 2.539 frasi vere; uno con cloruro di potassio accanto a calcio gluconato.
 - verifica · D, riconoscimento mp3 di F: 3 falsi su 3.000 file finti, tutti ogg irreali; regge. Resta il no per gli mp3 incollati. D ha iniziato la 6e.
+
+## 08:03Z
+- stato · A, preparati solo per iscritto: recupero delle carte sostituite (domanda 9) circa 45 minuti, «Annulla» per l’ultimo voto (domanda 10) circa 20 minuti, più 30 di pre-push in comune; nessun limite di peso da alzare. A li cita con i numeri scambiati. Ordine: prima il recupero, scade l’08/01. Nessun codice prima del sì dell’utente.
