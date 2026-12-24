@@ -1,0 +1,122 @@
+"""Il voto del quiz è quello giusto (24/12/2026, «dall'errore al sistema»). Tutti difetti riprodotti prima di correggerli.
+- A con un pannello aperto (Calcolo, Domande, Note) i tasti non arrivano alla domanda dietro: prima «3» sulla calcolatrice sceglieva la risposta C.
+- B completamento: la stessa quantità scritta in modi diversi è giusta (1 500, −5, 1/2, 2·10⁵, 0,005 kg per 5 g); un'unità diversa da quella chiesta è sbagliata;
+  se la domanda non dice l'unità non si dà il voto e si avvisa; «1.000» è mille in italiano e uno in inglese; pedici e apici non contano, ma 10³ non è 103;
+  le maiuscole contano solo quando cambiano la cosa (CO/Co, Aa/aa, M/m).
+- C domanda corretta con «Modifica» dopo la risposta: voto, statistiche e ripasso si ricalcolano; anche dopo un riavvio, e se la chiave cambia a quiz chiuso.
+- D simulazione: «Annulla» la toglie dallo storico; gli errori rifatti non ci entrano, nemmeno dopo un riavvio.
+- E «Chiudi la sessione» per stanchezza chiede prima, e il voto è sulle risposte date: le domande mai viste non sono errori.
+Domande scritte qui (più materie), banca vera solo per la simulazione; nessuna AI."""
+import copy, os
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url
+srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner')
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+APRI = """async ([modo, dom, extra]) => { const s = { id: 'qr-prova', k: 1, n: 1, titolo: 'Prova', tipo: 'P', problemi: false, pagine: '', quizFile: '' }, p = { tipo: 'step', id: 'qr', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] };
+  await QuizApp.apri(p, 'B', 'Prova', s, () => dom, { occh: 'x', titolo: 'Prova', modo, statiche: true, ...(extra || {}) }); }"""
+def mc(i, sk='qr-prova'): return {'id': 'z%d' % i, 'sk': sk, 't': 'mcq', 'lv': 'Applicativo', 'q': 'Domanda %d?' % i, 'o': ['giusta%d' % i, 'b%d' % i, 'c%d' % i, 'd%d' % i], 'ew': ['no', 'no', 'no'], 'e': 'perché'}
+def fi(i, a, q): return {'id': 'f%d' % i, 'sk': 'qr-prova', 't': 'fill', 'lv': 'Completamento', 'q': q, 'a': a, 'show': a[0], 'e': 'perché'}
+ULT = "() => Stato.tutti('quizsessione').sort((a, b) => b.updatedAt - a.updatedAt)[0]"
+SESS = "() => { const r = (" + ULT + ")(); return { p: r.stato.P.map(x => [x.d.id, x.picked, x.risposta, x.ok]), cur: r.stato.cur, finito: r.stato.finito, cert: r.stato.P[r.stato.cur]?.cert }; }"
+STQ = "() => Stato.tutti('statq').filter(x => !x.deleted).map(x => [x.n, x.ok, x.esito, x.neuro?.ultimoCaso])"
+SIM = "() => Stato.tutti('simulazione').filter(x => !x.deleted).map(x => x.pct)"
+def giro(pg): pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def nuova():   # una app aperta alla volta
+        for v in b.contexts: v.close()
+        c = b.new_context(bypass_csp=True, viewport={'width': 1180, 'height': 820}, locale='it-IT', service_workers='block'); pg = c.new_page(); pg.on('pageerror', lambda e: ok(False, 'errore di pagina ' + str(e)[:160])); pg.goto(URL); pg.wait_for_selector('.tabbar'); return pg
+    def apri(pg, modo, dom, extra=None): pg.evaluate(APRI, [modo, dom, extra]); pg.wait_for_selector('.qz-strumenti'); giro(pg)
+    def risultato(pg): pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti')
+    def riapri(pg, n):   # app riavviata, poi «Riprendi»; atteso il salvataggio
+        pg.wait_for_function("() => [...document.querySelectorAll('.qz-strumenti [role=status]')].some(x => x.textContent === 'Salvato')"); pg.reload(); pg.wait_for_selector('.tabbar')
+        pg.evaluate("async () => { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); await SessioneQuiz.riprendi((" + ULT + ")().id); }"); pg.wait_for_selector(n)
+
+    # A
+    for modo, nome, tasti in (('esame', 'Calcolo', ['3', '1', 'c', 'ArrowRight']), ('neuro', 'Calcolo', ['3', 'c', 'ArrowRight']), ('esame', 'Note rapide', ['b', 'ArrowRight'])):
+        pg = nuova(); apri(pg, modo, [mc(1), mc(2)], {'strumenti': {'note': True, 'calcolo': True}}); pg.click('button[aria-label="%s"]' % nome); pg.wait_for_selector('.qz-pannello[open]')
+        if nome == 'Calcolo': pg.wait_for_selector('.calc'); pg.click('.calc-tasto[aria-label="Azzera"]')
+        else: pg.focus('.qz-pannello-testa button')
+        for t in tasti: pg.keyboard.press(t)
+        giro(pg); s = pg.evaluate(SESS); ok(all(x[1] is None and x[2] is None for x in s['p']) and s['cur'] == 0 and not s['cert'], 'A %s, pannello «%s»: i tasti %s non toccano la domanda (%s)' % (modo, nome, tasti, s))
+        if nome == 'Calcolo': ok('3' in pg.inner_text('.calc'), 'A %s: la calcolatrice li riceve' % modo)
+        pg.keyboard.press('Escape'); pg.wait_for_selector('.qz-pannello', state='detached'); pg.keyboard.press('3'); pg.keyboard.press('b'); giro(pg); s = pg.evaluate(SESS); ok(s['p'][0][1 if modo == 'neuro' else 2] == 1, 'A %s: chiuso il pannello i tasti rispondono di nuovo' % modo)
+
+    # B: [domanda, chiavi, risposta, esito]; None = nessun voto, avviso
+    casi = [('La massa in grammi è ……', ['5'], '5 g', True), ('La massa in grammi è ……', ['5'], '5 kg', False), ('La massa in grammi è ……', ['5'], '0,005 kg', True), ('La massa in grammi è ……', ['5'], '5 mg', False), ('La massa è …… g', ['5'], '5 g', True), ('La massa è …… mg', ['5'], '5 µg', False), ('La massa è …… g', ['5'], '5 s', False),
+            ('Quanti kg sono 5000 g? ……', ['5'], '5 g', False), ('Quanti kg sono 5000 g? ……', ['5'], '5 kg', True), ('Il valore trovato è ……', ['5'], '5 g', None), ('Il valore trovato è ……', ['7'], '5 g', None), ('La concentrazione è …… M', ['5'], '5 M', True), ('La concentrazione è …… M', ['5'], '5 m', False), ('The speed is …… m/s', ['20'], '72 km/h', True),
+            ('Accelerazione media in m/s²: ……', ['−2'], '-2 m/s2', True), ('Lavoro: …… N m', ['5'], '5 J', True), ('Temperatura: …… °C', ['25'], '25 °C', True), ('Temperatura: …… °C', ['25'], '25°C', True), ('Temperatura: …… °C', ['25'], '298,15 K', True), ('Il rendimento è …… %', ['12'], '12 %', True),
+            ('The body has …… bones', ['206'], '206 bones', True), ('Il ciclo consuma …… ATP', ['2'], '2 atp', True), ('Il numero di passaggi è ……', ['1000'], '1.000', True), ('Il numero di passaggi è ……', ['1000', '1.000'], '1', False), ('Il numero di passaggi è ……', ['1.000'], '1000', True), ('Il numero di passaggi è ……', ['1.000'], '1', False), ('The value of the ratio is ……', ['1.000'], '1', True), ('The value of the ratio is ……', ['1.000'], '1000', False),
+            ('Valore: ……', ['1.000'], '1', False), ('Valore: ……', ['1.000'], '1000', False), ('Valore: ……', ['1.000'], '1.000', True), ('Il numero di passaggi è ……', ['1'], '1.000', False), ('Il numero di passaggi è ……', ['1500'], '1 500', True), ('The number of cells is ……', ['1500'], '1,500', True), ('Il punto è a …… °C', ['100.512', '100,512'], '100512', False), ('Il punto è a …… °C', ['100.512', '100,512'], '100,512', True),
+            ('Il punto è a …… °C.', ['100.512', '100,512'], '100.512 °C', True), ('La quantità di moto è …… kg · m/s.', ['12'], '12 kg m/s', True), ('La quantità di moto è …… kg · m/s.', ['12'], '12 kg', False),
+            ('Lavoro: …… J', ['-30'], '−30', True), ('Si moltiplica per ……', ['1/2'], '0,5', True), ('Si moltiplica per ……', ['0,5'], '1/2', True), ('Riduci la frazione: ……', ['1/2'], '2/4', False), ('Forza in dyne: ……', ['2e5'], '2·10⁵', True), ('Forza: ……', ['200000'], '2x10^5', True), ('Forza: ……', ['103'], '10³', False), ('Fattore: ……', ['1000'], '10³', True),
+            ('Formula dell’acqua: ……', ['H2O'], 'H₂O', True), ('Formula dell’acqua: ……', ['H₂O'], 'h2o', True), ('Lo ione è ……', ['Ca²⁺'], 'Ca2+', True), ('Lo ione è ……', ['Na+'], 'Na-', False), ('Lo ione è ……', ['H⁺'], 'H', False), ('Il gas è ……', ['CO'], 'Co', False), ('Il gas è ……', ['CO'], 'co', True), ('Il genotipo è ……', ['Aa'], 'aa', False), ('Il genotipo è ……', ['Aa'], 'Aa', True), ('La molecola è ……', ['ATP'], 'Atp', True),
+            ('Velocità: ……', ['3,5 m/s'], '3.5m/s', True), ('Velocità: ……', ['3,5 m/s'], '3.5 km/s', False), ('Velocità: ……', ['10 m/s'], '36 km/h', True), ('Velocità in m/s: ……', ['3,5 m/s'], '3,5', True), ('Velocità: ……', ['3,5 m/s'], '3,5', False), ('Divisione: ……', ['mitosi'], 'Mitosì', True), ('Divisione: ……', ['mitosi'], 'meiosi', False), ('Le ere: ……', ['5'], '5-6', False),
+            ('Il pH vale ……', ['7'], '7,0', True), ('Il pH vale ……', ['7'], '70', False), ('Frazione: ……', ['0,5'], '.5', True), ('Rapporto: ……', ['5'], '5/0', False), ('Costante: ……', ['0.512'], '0,512', True), ('Costante: ……', ['0.512'], '512', False)]
+    def scrivi(pg, k): pg.fill('#qz-ans', casi[k][2]); pg.click('.qz-fill button[type=submit]'); giro(pg)
+    pg = nuova(); male = []
+    for k, (q, a, v, atteso) in enumerate(casi):
+        apri(pg, 'esame', [fi(k, a, q)]); scrivi(pg, k); avv = 'solo il numero' in (pg.text_content('#avvisi') or ''); pg.click('.qz-nav [data-az=avanti]')
+        if atteso is None:
+            giro(pg)
+            if pg.evaluate(SESS)['finito']: male.append((a[0], v, 'consegnata con l’unità di troppo'))
+        else:
+            pg.wait_for_selector('.qz-punti'); r = pg.evaluate(SESS)['p'][0]
+            if r[3] is not atteso or avv: male.append((a[0], v, r[3], 'avviso' if avv else ''))
+        if atteso is None and not avv: male.append((a[0], v, 'nessun avviso'))
+        pg.evaluate("() => { document.querySelectorAll('.visore .visore-testa .btn-testo').forEach(x => x.click()); document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); }"); pg.wait_for_selector('.visore', state='detached')
+    ok(not male, 'B %d risposte coi numeri giudicate bene; sbagliate: %s' % (len(casi), male))
+    pg = nuova(); apri(pg, 'neuro', [fi(0, ['5'], 'Il valore trovato è ……'), mc(1)])
+    q0 = pg.evaluate("() => (" + ULT + ")().stato.P.findIndex(x => x.d.id === 'f0')"); [pg.click('[data-az=avanti]') for _ in range(q0)]; pg.click('[data-cert="3"]'); pg.fill('#qz-ans', '5 kg'); pg.click('.qz-fill button[type=submit]'); giro(pg); ok(pg.evaluate(STQ) == [] and pg.input_value('#qz-ans') == '5 kg', 'B in allenamento: con l’unità non chiesta nessun voto, la risposta resta lì (%s)' % pg.evaluate(STQ))
+    if pg.is_enabled('#qz-ans'): pg.fill('#qz-ans', '5'); pg.click('.qz-fill button[type=submit]'); giro(pg)
+    ok(pg.input_value('#qz-ans') == '5' and [x[:2] for x in pg.evaluate(STQ)] == [[1, 1]], 'B tolta l’unità: giusta')
+
+    # C
+    def scambia(pg, scelta): pg.click('[data-az=modifica]'); pg.wait_for_selector('.ed-opz input'); pg.evaluate("s => { const i = [...document.querySelectorAll('.ed-opz input')], k = i.findIndex(x => x.value === s), g = i[0].value; i[0].value = s; i[k].value = g; }", scelta); pg.locator('.foglio-testa .btn-testo.forte').click(); pg.wait_for_selector('.foglio-sfondo', state='detached'); giro(pg)
+    TESTO = "() => { const b = document.querySelector('.qz-opz-b.ok'), t = [...document.querySelectorAll('.qz-opz-b')].find(x => /la tua risposta/.test(x.textContent)); return [b.querySelector('span:nth-child(2)').firstChild.textContent, t ? 'sbagliata' : 'giusta']; }"
+    for riavvio in (False, True):
+        pg = nuova(); apri(pg, 'neuro', [mc(1), mc(2)]); pg.click('[data-cert="3"]'); sc = pg.evaluate("() => { const x = [...document.querySelectorAll('.qz-opz-b')].find(x => !/giusta/.test(x.textContent)); const t = x.children[1].textContent; x.click(); return t; }"); giro(pg); ok([x[:2] for x in pg.evaluate(STQ)] == [[1, 0]], 'C prima: sbagliata')
+        if riavvio: riapri(pg, '.qz-verdetto')
+        scambia(pg, sc); s = pg.evaluate(SESS); st = pg.evaluate(STQ); n = 'dopo un riavvio' if riavvio else 'subito'
+        ok([x[3] for x in s['p'] if x[1] is not None] == [True] and 'Corretto' in pg.inner_text('.qz-verdetto') and pg.evaluate(TESTO) == [sc, 'giusta'], 'C chiave corretta %s: la risposta diventa giusta (%s, %s)' % (n, s['p'], pg.evaluate(TESTO)))
+        ok(len(st) == 1 and st[0][:3] == [1, 1, True] and st[0][3] != 'illusione_competenza', 'C %s: una risposta sola nelle statistiche, giusta, e niente «illusione» nei ripassi (%s)' % (n, st))
+    pg = nuova(); apri(pg, 'neuro', [mc(1), mc(2)]); pg.click('[data-cert="3"]'); sc = pg.evaluate("() => { const x = [...document.querySelectorAll('.qz-opz-b')].find(x => !/giusta/.test(x.textContent)); const t = x.children[1].textContent; x.click(); return t; }"); pg.click('[data-az=modifica]'); pg.wait_for_selector('.ed-opz input')
+    pg.evaluate("s => { const i = [...document.querySelectorAll('.ed-opz input')], k = i.findIndex(x => x.value === s); i[k].value = 'giusta1'; i[0].value = 'riscritta'; }", sc); pg.locator('.foglio-testa .btn-testo.forte').click(); pg.wait_for_selector('.foglio-sfondo', state='detached'); giro(pg); ok([x[:3] for x in pg.evaluate(STQ)] == [[1, 0, False]], 'C riscritto il testo che era stato scelto: il voto resta com’era')
+    pg = nuova(); D = [mc(1), mc(2)]; D[0]['o'][0:2] = ['chiave sbagliata', 'quella vera']; pg.evaluate("d => Stato.salva({ id: 'qc-voto', type: 'qcreato', updatedAt: 0, titolo: 'Q', materia: 'Storia', argomento: 'x', cosa: 'mcq', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true)", [{**x, 'sk': 'qc-voto'} for x in D])
+    DA = "async () => { const q = Stato.prendi('qc-voto'); await QuizApp.apri({ tipo: 'step', id: 'qr', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] }, 'B', 'Prova', { id: 'qc-voto', k: 1, n: 1, titolo: 'Q', tipo: 'P', problemi: false, pagine: '', quizFile: '' }, () => q.domande, { occh: 'x', titolo: 'Q', modo: 'esame', statiche: true }); }"
+    pg.evaluate(DA); pg.wait_for_selector('.qz-strumenti'); giro(pg); k = pg.evaluate("() => (" + ULT + ")().stato.P.findIndex(x => x.d.id === 'z1')"); [pg.click('[data-az=avanti]') for _ in range(k)]; pg.locator('.qz-opz-b', has_text='quella vera').click(); giro(pg); pg.evaluate("() => document.querySelector('.visore-testa .btn-testo').click()"); pg.wait_for_selector('.visore', state='detached')
+    pg.evaluate("() => { const q = Stato.prendi('qc-voto'); Stato.salva({ ...q, domande: q.domande.map(d => d.id === 'z1' ? { ...d, o: ['quella vera', 'chiave sbagliata', ...d.o.slice(2)] } : d) }, true); }")
+    pg.evaluate(DA); pg.wait_for_selector('.qz-strumenti'); giro(pg); s = pg.evaluate("() => { const x = (" + ULT + ")().stato.P.find(x => x.d.id === 'z1'); return [x.d.o[0], x.d.o[x.ord[x.risposta]]]; }"); ok(s == ['quella vera', 'quella vera'], 'C corretta a quiz chiuso: la ripresa usa la chiave nuova e la scelta resta la stessa (%s)' % s)
+
+    # D
+    def sim():
+        pg = nuova(); pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')"); pg.evaluate("""async () => { const B = await Banca.carica(3); for (const m of ['C', 'B', 'F']) { const id = Object.keys(B.schede).find(k => k[0] === m && trovaScheda(k) && B.domande.filter(d => d.sk === k).length >= 6); if (id) Studio.segna(id, { fatta: true, data: '2026-11-20', punteggio: 70 }); } await caricaMotoreStudio(); }""")
+        pg.evaluate("() => { void ComponiQuiz.avvia({ tipo: 'cumulativo', materie: [], n: 3, esame: true, minuti: 5, piano: 'gen-prova', voce: 'SIM-1', titolo: 'Simulazione 1' }); }"); pg.wait_for_selector('.qz-domanda'); pg.wait_for_selector('.misto-tempo'); giro(pg); return pg
+    def rispondi(pg, g):
+        t = pg.evaluate("g => { const r = (" + ULT + ")().stato, x = r.P[r.cur]; if (x.d.t === 'mcq') { document.querySelectorAll('.qz-opz-b')[g ? x.ord.indexOf(0) : x.ord.findIndex(y => y > 0)].click(); return ''; } return g ? x.d.a[0] : 'zzz'; }", g)
+        if t: pg.fill('#qz-ans', t); pg.click('.qz-fill button[type=submit]')
+        giro(pg)
+    def finisci(pg, es):
+        for i, g in enumerate(es): rispondi(pg, g); pg.click('[data-az=avanti]') if i < len(es) - 1 else risultato(pg)
+        pg.wait_for_selector('.misto-riga'); giro(pg)
+    pg = sim(); finisci(pg, [True, False, False]); ok(pg.evaluate(SIM) == [33], 'D simulazione nello storico'); a = pg.locator('#avvisi .avviso', has_text='Quiz salvato'); a.wait_for(); a.click(); giro(pg); ok(pg.evaluate(SIM) == [], 'D «Annulla»: la simulazione sparisce dallo storico (%s)' % pg.evaluate(SIM))
+    pg = sim(); finisci(pg, [True, False, False]); pg.click('[data-az=errori]'); pg.wait_for_selector('.qz-domanda'); rispondi(pg, True); riapri(pg, '.qz-domanda'); pg.click('[data-az=avanti]'); rispondi(pg, True); risultato(pg); pg.wait_for_selector('.misto-riga'); giro(pg); ok(pg.evaluate(SIM) == [33], 'D errori rifatti dopo un riavvio: nello storico resta solo la simulazione vera (%s)' % pg.evaluate(SIM))
+
+    # E
+    pg = nuova(); apri(pg, 'neuro', [mc(i) for i in range(1, 12)]); pg.evaluate("() => { const n = Date.now; window.__p = 0; Date.now = () => n() + __p; }")
+    for k in range(10):
+        pg.evaluate("k => { __p += k < 5 ? 20000 : 500; }", k); pg.click('[data-cert="2"]'); rispondi(pg, True)
+        stanco = pg.locator('[data-az=chiudisess]').count() == 1
+        if stanco: break
+        pg.click('[data-az=avanti]')
+    ok(stanco, 'E l’avviso di stanchezza compare')
+    pg.click('[data-az=chiudisess]'); giro(pg); ok(pg.locator('dialog.dialogo-sfondo[open]').count() == 1 and not pg.evaluate(SESS)['finito'], 'E dopo %d risposte «Chiudi la sessione» chiede prima' % (k + 1))
+    pg.get_by_role('button', name='Torna al quiz').click(); giro(pg); ok(pg.locator('.qz-domanda').count() == 1 and not pg.evaluate(SESS)['finito'], 'E «Torna al quiz»: si continua')
+    pg.click('[data-az=chiudisess]'); giro(pg); ok('errate' not in pg.inner_text('dialog.dialogo-sfondo[open]'), 'E non dice che contano come errate'); pg.get_by_role('button', name='Vedi il risultato').click(); pg.wait_for_selector('.qz-punti')
+    ok(pg.inner_text('.qz-punti').replace(' ', '') == '%d/%d' % (k + 1, k + 1), 'E il voto è sulle %d risposte date (%s)' % (k + 1, pg.inner_text('.qz-punti')))
+    pg.click('[data-az=tutto]'); pg.wait_for_selector('.qz-domanda'); ok(pg.locator('.qz-metro span').count() == 11, 'E «Rifai tutto» le ripropone tutte')
+    b.close()
+srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

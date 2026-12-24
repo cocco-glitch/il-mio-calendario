@@ -124,22 +124,25 @@ const QuizApp = (() => {
   const esc = (s: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // v0.56.2: anche negli attributi
   const fmt = (s: any) => esc(s).replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
   const fmtQ = (s: string) => fmt(s).replace(/(…+|\.\.\.\.+)/g, '<span class="qz-buco">________</span>');
-  const normR = (s: string) => { let t = String(s).toLowerCase(); if (t.normalize) t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); return t.replace(/\s+/g, ' ').trim().replace(/[.;:!]+$/, '').replace(/,/g, '.'); };
-  function giusta(v: string, a: string[]): boolean {
-    const x = normR(v); if (!x) return false;
-    return a.some(r => { const y = normR(r); if (x === y) return true; if (/^-?\d+(\.\d+)?$/.test(y)) { const m = x.match(/^(-?\d+(?:\.\d+)?)\s*[a-z%/]*$/); return !!m && Number(m[1]) === Number(y); } return false; });
-  }
+  const AVV_UNITA = 'Scrivi solo il numero, senza unità.';
   const mescola = <T>(a: T[]) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   type Voce = VoceQuiz;
 
+  /** Toglie dalle statistiche una risposta già contata, anche dopo un riavvio (lo stato di prima è in `conto`). Se la domanda è stata rifatta nel frattempo si correggono solo i conteggi. */
+  function togliConto(v: Voce): void {
+    const c = v.conto, q = c && Stato.prendi<StatQ>('sq-' + v.d.id); if (!c || !q || q.deleted) return;
+    const y = StatQC.mio(q, Privacy.idDispositivo()), ultima = y.n === c.n; y.xn++; if (c.ok) y.xok++; StatQC.ricalcola(q);
+    if (ultima) for (const k of Object.keys({ esito: 1, ultima: 1, neuro: 1, confidenceLog: 1, auto: 1, scelte: 1 }) as (keyof typeof c.r)[]) if (c.r[k] === undefined) delete q[k]; else (q as any)[k] = c.r[k];
+    delete v.conto; Stato.salva(q, true);
+  }
   /** Registra la risposta (v0.48: nel contatore di questo dispositivo) e restituisce la funzione per annullarla. */
   function registraStat(v: Voce): () => void {
     if (v.consultataFonte) return () => {}; // Risultato nel tentativo, senza prova autonoma o passo FSRS.
     const id = 'sq-' + v.d.id, p = Stato.prendi<StatQ>(id), dev = Privacy.idDispositivo(), giusta = !!v.ok;
     const r: StatQ = p && !p.deleted ? p : { id, type: 'statq', updatedAt: 0, sk: v.d.sk, n: 0, ok: 0, ultima: '', esito: false, c: {} };
     const esitoPrima = r.esito, ultimaPrima = r.ultima;
-    const x = StatQC.mio(r, dev); x.n++; if (giusta) x.ok++; StatQC.ricalcola(r);
+    const x = StatQC.mio(r, dev); x.n++; v.conto = { n: x.n, ok: giusta, r: JSON.parse(JSON.stringify({ esito: esitoPrima, ultima: ultimaPrima, neuro: r.neuro, confidenceLog: r.confidenceLog, auto: r.auto, scelte: r.scelte })) }; if (giusta) x.ok++; StatQC.ricalcola(r);
     r.ultima = ymd(new Date()); r.esito = giusta;
     // v0.54 (BP3 §1.2): calibrazione metacognitiva (solo se lo studente ha dichiarato la certezza)
     const neuroPrima = r.neuro ? { ...r.neuro } : undefined, logPrima = r.confidenceLog ? r.confidenceLog.slice() : undefined, autoPrima = r.auto;
@@ -231,7 +234,7 @@ const QuizApp = (() => {
     try { dati = daSessione ? daSessione.dati : gen ? { domande: gen(), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
     catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); return; }
     let PR: typeof Problemi;
-    if (dati.domande.some(d => d.num)) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
+    if (dati.domande.some(d => d.num || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
       const M = await caricaProblemi().catch(() => null);   // senza rete la prima volta
       if (M) PR = M;
       dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };
@@ -240,6 +243,7 @@ const QuizApp = (() => {
     // U-029: riaprire lo stesso quiz (dal piano, da «I miei quiz», dalla scheda) riprende la sessione non finita, se ha le stesse
     // domande di adesso (lette dalla banca o date): una domanda ripristinata, nascosta o un sottoinsieme diverso fanno un quiz nuovo
     const giaAperta = !daSessione && !diagnostica && !info?.verifica ? SessioneQuiz.aperta(s.id, micro, info?.modo, dati.domande.map(d => d.id)) : undefined;
+    const adesso = giaAperta && dati.domande;   // la domanda può essere stata corretta mentre il quiz era chiuso
     if (giaAperta) dati = giaAperta.dati;
     const ripresa = daSessione || giaAperta;
     const app = h('div.qz-app'); svuota(v.corpo);
@@ -343,13 +347,15 @@ const QuizApp = (() => {
           + '<div class="chips"><button type="button" class="chip' + (x.prop ? ' on' : '') + '" data-voto="1">✓ Era giusta</button><button type="button" class="chip' + (x.prop ? '' : ' on') + '" data-voto="0">✗ Era sbagliata</button></div></div>'; }
       return o;
     }
+    /** Numero giusto o no, ma con un'unità che la domanda non chiede: si dice prima di giudicare. */
+    const unitaInPiu = (val: string, d: DomB) => d.t === 'fill' && !d.num && GiudizioQuiz.giudica(val, d, PR) === null;
     const annulli = new Map<Voce, () => void>();
-    let registrato = false;
+    let registrato = false, parziale = false;
     if (info && info.ferma) info.ferma(() => { if (!finito) consegna(); });
     const nuovo = (idx: number[], rip: boolean) => {
       if (P.length) strumenti?.nuova();
       P = idx.map(i => { const d = dati.domande[i]; return { d, ord: ordineIniziale(d), picked: null, ok: null, hid: [], sel: [], cert: null }; });
-      annulli.clear(); registrato = false; chiede = presa = '';
+      annulli.clear(); registrato = parziale = false; chiede = presa = '';
       storia = []; faticaOn = false; faticaZitta = 0;
       cur = 0; ripasso = rip; apertaX = false; finito = false; consegnato = false; disegnaQ(); v.corpo.scrollTop = 0;
     };
@@ -367,15 +373,30 @@ const QuizApp = (() => {
       disegnaQ(); esito.textContent = 'Domanda annullata: 0 punti, resta da ripassare.';
       app.querySelector<HTMLElement>('[data-az=fonti]')?.focus({ preventScroll: true }); app.querySelector('.qz-spiega')?.scrollIntoView({ block: 'nearest' });
     }
+    /** La domanda è cambiata: le opzioni restano dov'erano sullo schermo e una risposta già data si rigiudica con la chiave nuova (voto, statistiche, ripasso). */
+    function cambia(x: Voce, nd: DomB): void {
+      const vecchie = x.d.o || [], scelta = typeof x.picked === 'number' ? x.ord[x.picked] : 0, usate = new Set<number>(), prendi = (j: number) => j < 0 || j >= nd.o!.length || usate.has(j) ? -1 : (usate.add(j), j);
+      if (nd.t === 'mcq') {
+        if (x.ord.length !== nd.o!.length) x.ord = mescola(nd.o!.map((_, j) => j));
+        else x.ord = x.ord.map(oi => prendi(nd.o!.indexOf(vecchie[oi]))).map((j, k) => j < 0 ? prendi(x.ord[k]) : j).map(j => j < 0 ? prendi(nd.o!.findIndex((_, i) => !usate.has(i))) : j);
+        x.hid = [];
+      }
+      const resta = typeof x.picked === 'number' && nd.o!.includes(vecchie[scelta]);   // riscritto il testo scelto: quel voto non si può rifare, resta com'è
+      x.d = nd; if (!data(x)) { x.picked = null; x.ok = null; return; }
+      const ok = nd.t === 'mcq' ? resta ? x.ord[x.picked as number] === 0 : x.ok : nd.t === 'fill' && !nd.num ? GiudizioQuiz.giusta(String(x.picked), nd, PR) : x.ok;
+      if (ok === x.ok) return;
+      salva(() => {
+        const f = annulli.get(x); if (f) f(); else togliConto(x);
+        const k = storia.findIndex(z => z.ms === (x.ms || 0) && z.ok === x.ok); if (k >= 0) storia.splice(k, 1);
+        x.ok = ok; delete x.caso; delete x.srs; delete x.avv; delete x.conto; chiudiOra(x, false);
+      });
+    }
     function modifica(x: Voce): void {
       Editor.apri(x.d, x.d.sk || s.id, nd => {
         const k = dati.domande.indexOf(x.d);
         if (!nd) { if (k >= 0) dati.domande.splice(k, 1); P.splice(cur, 1); if (!P.length) { finito = true; } else if (cur >= P.length) cur = P.length - 1; disegnaQ(); return; }
         if (k >= 0) dati.domande[k] = nd;
-        const fattaPrima = fatta(x); x.d = nd;
-        if (nd.t === 'mcq') { if (x.ord.length !== nd.o!.length) x.ord = mescola(nd.o!.map((_, j) => j)); x.hid = []; }
-        if (!fattaPrima) { x.picked = null; x.ok = null; }
-        disegnaQ();
+        cambia(x, nd); disegnaQ();
       }, false, dati.focus || '');
     }
     const differita = () => mq === 'esame' && !consegnato;
@@ -544,8 +565,9 @@ const QuizApp = (() => {
     function rispondi(val: number | string): void {
       const x = P[cur]; if (finito || consegnato || fatta(x) || x.daConf) return;
       { const m = x.d.num && typeof val === 'string' && PR.manca(val, x.d.num); if (m) { avviso(m); return; } }
+      if (typeof val === 'string' && unitaInPiu(val, x.d)) { avviso(AVV_UNITA); return; }
       if (differita()) {
-        if (typeof val === 'string' && !normR(val)) { avviso('Scrivi una risposta.'); return; }
+        if (typeof val === 'string' && !GiudizioQuiz.norma(val)) { avviso('Scrivi una risposta.'); return; }
         x.risposta = val; x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0); x.t0 = Date.now();
         disegnaQ(); return;
       }
@@ -560,7 +582,7 @@ const QuizApp = (() => {
     function valuta(x: Voce, val: number | string): void {
       if (typeof val === 'number') { x.picked = val; x.ok = x.ord[val] === 0; }
       else {
-        if (!normR(val)) { avviso('Scrivi una risposta.'); return; }
+        if (!GiudizioQuiz.norma(val)) { avviso('Scrivi una risposta.'); return; }
         const d = x.d; x.picked = val.trim();
         if (d.t === 'sequenza') { const sc = leggiLista(val); x.ok = sc.length === (d.sequenzaOk || []).length && sc.every((t, k) => t === d.sequenzaOk![k]); }
         else if (d.t === 'abbinamento') { const sc = leggiLista(val); x.ok = (d.coppieOk || []).every((c, k) => sc[k] === c[1]); }
@@ -569,7 +591,7 @@ const QuizApp = (() => {
           return;
         }
         else if (d.num) { const r = PR.valuta(val, d.num); x.ok = r.ok; x.avv = r.motivo; }
-        else x.ok = giusta(val, d.a || []);
+        else x.ok = GiudizioQuiz.giusta(val, d, PR);
       }
     }
     /** v0.64: voto confermato → FSRS e statq; auto:true solo se diverso da quello proposto. */
@@ -669,7 +691,8 @@ const QuizApp = (() => {
     }
     function registraRisultato(r: RisultatoQuiz): void {
       registrato = true;
-      r.tentativo = rec.id;r.completo=P.every(fatta);
+      const mt = rec.info?.misto; if (mt) { r.rifatto = ripasso || !!mt.consegnato; mt.consegnato = true; }   // nello storico entra solo la prima consegna, anche dopo un riavvio
+      r.tentativo = rec.id;r.completo = !parziale && P.every(fatta);
       if (!gen && !diagnostica) Cattura.salva(s.id, r);
       if (prova && info && info.fine) info.fine(r);   // U-073: la prova a freddo riceve il risultato (non salvato altrove)
       if (gen && !diagnostica && info && info.verifica) { r.verifica = true; if (info.focus) r.focus = info.focus; if (info.fine) info.fine(r); else Cattura.salva(s.id, r); }   // F1/F2 (S9): mini-verifica dei concetti
@@ -725,17 +748,12 @@ const QuizApp = (() => {
       else if (az === 'ascolta') { Ascolta.cambia(); detto = ''; disegnaQ(); }
       else if (az === 'passo') { x.visti = (x.visti || 0) + 1; salva(); disegnaQ(); (app.querySelector<HTMLElement>('[data-az="passo"]') || app.querySelector<HTMLElement>('.qz-tappe li:last-child'))?.focus({ preventScroll: true }); }
       else if (az === 'pausa') { faticaOn = false; disegnaQ(); avviso('⏸ Pausa: alzati, bevi un bicchiere d\'acqua, guarda lontano. Riprendi tra 3 minuti.', 8000); }
-      else if (az === 'chiudisess') { faticaOn = false; finito = true; disegnaQ(); }
+      else if (az === 'chiudisess') vediRisultato(true);
       else if (az === 'seqreset') { x.sel = []; delete x.risposta; disegnaQ(); }
       else if (az === 'prec') { if (cur > 0) sposta(cur - 1); }
       else if (az === 'avanti') {
         if (cur < P.length - 1) sposta(cur + 1);
-        else {
-          const senza = P.filter(y => differita() ? y.risposta === undefined : !fatta(y)).length;
-          if (senza && !consegnato) chiedi('Vedere il risultato?', [{ testo: 'Vedi il risultato', valore: 'si' }, { testo: 'Torna al quiz', valore: 'no' }],
-            senza + ' domande senza risposta: contano come errate.').then(si => { if (si === 'si' && v.corpo.isConnected) consegna(); });
-          else consegna();
-        }
+        else vediRisultato();
       }
       else if (az === 'errori') nuovo(P.map((y, k) => y.ok ? -1 : dati.domande.indexOf(y.d)).filter(k => k >= 0), true);
       else if (az === 'tutto') { if (numeri) dati.domande = gen!(); nuovo(dati.domande.map((_, k) => k), false); }
@@ -748,9 +766,20 @@ const QuizApp = (() => {
       if (P[cur].d.t === 'abbinamento') { if (!legamiDi(P[cur]).includes(-1)) rispondi(testiAbb(P[cur])); return; }
       const i = app.querySelector('#qz-ans') as HTMLInputElement | HTMLTextAreaElement; if (i) rispondi(i.value);
     });
+    /** Fine del quiz chiesta dall'utente («Avanti» sull'ultima, «Chiudi la sessione»): con domande vuote prima si conferma. `soloFatte` (sessione chiusa per stanchezza): il voto è sulle risposte date, le domande mai viste non sono errori. */
+    function vediRisultato(soloFatte = false): void {
+      const u = differita() ? P.findIndex(y => typeof y.risposta === 'string' && unitaInPiu(y.risposta, y.d)) : -1;
+      if (u >= 0) { if (u !== cur) sposta(u); avviso(AVV_UNITA); return; }
+      const vuota = (y: Voce) => differita() ? y.risposta === undefined : !fatta(y) && !y.daConf, senza = P.filter(vuota).length;
+      const fine = () => { if (soloFatte) { faticaOn = false; if (senza) { P = P.filter(y => !vuota(y)); cur = P.length - 1; parziale = true; } } consegna(); };
+      if (senza && !consegnato) chiedi('Vedere il risultato?', [{ testo: 'Vedi il risultato', valore: 'si' }, { testo: 'Torna al quiz', valore: 'no' }],
+        senza + ' domande senza risposta' + (soloFatte ? '.' : ': contano come errate.')).then(si => { if (si === 'si' && v.corpo.isConnected) fine(); });
+      else fine();
+    }
     const tasti = (e: KeyboardEvent) => {
       if (!document.body.contains(app)) { document.removeEventListener('keydown', tasti); return; }
-      if (document.querySelector('dialog.dialogo-sfondo[open], dialog.foglio-sfondo[open]')) return;   // R2: il visore del quiz è anch'esso un dialog
+      const mio = app.closest('dialog');   // R2: il visore del quiz è anch'esso un dialog. Qualunque cosa aperta sopra (foglio, Calcolo, Note, zoom, menu) tiene per sé i tasti
+      if ((e.target as Element).closest?.('[role=menu]') || mio?.querySelector('[aria-modal=true]') || [...document.querySelectorAll('dialog[open]')].some(d => d !== mio && !!mio && !!(mio.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING))) return;
       if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || finito) return;
       const x = P[cur]; if (!x) return;
       // v0.54: in modo neuro 1–3 = certezza e a–e = risposta; in simulazione esame resta 1–5 / a–e
@@ -762,11 +791,20 @@ const QuizApp = (() => {
     document.addEventListener('keydown', tasti, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore (prima: solo al tasto successivo)
     // v0.54 (BP3 §1.3): mai più di 2 di fila sullo stesso micro-argomento; bande di difficoltà alternate tranne alle medie/biennio (Neuro §3)
     if (!prova) strumenti = SessioneQuiz.collega(rec, { leggi, vai: sposta, barra: v.barra, consegna });
+    /** Domande corrette a quiz chiuso: dalla lista appena letta o dai record (quiz creato, modifica dell'utente). */
+    const aggiornaChiavi = (lista?: DomB[]) => { if (!finito) for (const x of P) {
+      const q = Stato.prendi<QCreato>(x.d.sk), base = (lista || (q?.type === 'qcreato' && !q.deleted ? q.domande : [])).find(d => d.id === x.d.id) || x.d, md = Stato.prendi<ModQ>('mq-' + x.d.id);
+      const nd: DomB = md && !md.deleted && md.campi ? { ...base, ...md.campi, id: x.d.id, sk: x.d.sk, mod: true } : { ...base }, firma = (d: DomB) => JSON.stringify([d.q, d.o, d.a, d.show, d.e, d.ew]);
+      if (nd.t !== x.d.t || firma(nd) === firma(x.d)) continue;
+      if (!x.d.num) delete nd.num;   // problema aperto come risposta scritta (dati che non tornavano): resta così
+      const k = dati.domande.indexOf(x.d); if (k >= 0) dati.domande[k] = nd; cambia(x, nd);
+    } };
     const daCapo = () => { if (numeri && P.length) dati.domande = gen!(); nuovo(gen ? dati.domande.map((_, k) => k) : Neuro.interleave(dati.domande, Regole.ordina(dati.domande), { alterna: Dominio.profilo().modalita !== 'medie_biennio' }), false); };
     if (ripresa) {
       ({ P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta } = ripresa.stato);
       consegnato = !!ripresa.stato.consegnato;
       P.forEach(x => { if (x.indice != null && x.indice >= 0 && x.indice < dati.domande.length) dati.domande[x.indice] = x.d; });
+      aggiornaChiavi(adesso);
       if (P[cur] && !fatta(P[cur])) P[cur].t0 = Date.now();
       disegnaQ();
       if (giaAperta) avviso('Riprendi dalla domanda ' + (cur + 1) + ' di ' + P.length + '.', 6000, undefined, [{ testo: 'Ricomincia', fn: daCapo }]);

@@ -4,13 +4,14 @@ interface VoceQuiz { d: DomB; ord: number[]; picked: number | string | null; ok:
   voto?: { coperti: string[]; mancanti: string[] }; ai?: { l: string; testo?: string; errore?: string; attesa?: boolean; modello?: string };
   t0?: number; ms?: number; cert?: Certezza | null; caso?: CasoN; srs?: SrsN & { contrastivo: boolean; rimando: boolean };
   /** M3: passaggi del problema già scoperti dopo un errore */ visti?: number;
+  /** come erano le statistiche prima di questa risposta: per rigiudicarla se la domanda viene corretta */ conto?: { n: number; ok: boolean; r: Partial<StatQ> };
   daConf?: boolean; prop?: boolean; auto?: boolean; bozza?: string; /** abbinamento: per ogni voce a sinistra la casella collegata a destra (indice in coppieOk, −1 = nessuna); `abb` = testi delle sessioni di prima del 22/12 */ legami?: number[]; abb?: string[]; segnata?: boolean; nota?: string; notaMano?: Mano; appunto?: string; indice?: number; consultataFonte?: boolean;
   /** 22/12: spiegazione aperta prima di rispondere; `picked` e `ok` restano null: 0 punti, nessun voto alla memoria */ annullata?: boolean; risposta?: number | string; evidenze?: { da: number; a: number }[]; problema?: { tipo: string; testo: string }; causa?: string; svolgimento?: string; }
 interface StatoQuiz { P: VoceQuiz[]; cur: number; ripasso: boolean; apertaX: boolean; finito: boolean; registrato: boolean;
   mq: 'neuro' | 'esame'; storia: { ms: number; ok: boolean }[]; faticaOn: boolean; faticaZitta: number; consegnato?: boolean; }
 type FormatoEsameQ = 'quiz' | 'orale' | 'scritta';
 interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti: number; piano?: string; voce?: string; focus?: [string, string][];
-  penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }
+  /** già consegnata: rifarla non aggiunge simulazioni allo storico */ consegnato?: boolean; penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }
 interface InfoQuiz { occh: string; titolo: string; chiudi?: () => void; immagini?: Record<string, string>; modo?: 'neuro' | 'esame'; diagnostica?:boolean;
   prova?: boolean; verifica?: boolean; focus?: string; fine?: (r: RisultatoQuiz) => void; ferma?: (f: () => void) => void;
   /** U-028: `gen` porta domande già pronte (quiz creati in app), non esercizi a numeri da rigenerare. */ statiche?: boolean;

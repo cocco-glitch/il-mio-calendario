@@ -17,7 +17,7 @@
   "suoni.js": {"moduli": ["07-suoni.js"], "nota": "D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono"},
   "lezioni-audio.js": {"moduli": ["07-audio.js"], "nota": "27/11: lezione audio, caricata al primo uso (lezioneAudio)"},
   "audio-dividi.js": {"moduli": ["07-audiodividi.js"], "nota": "24/12: divide un audio lungo senza decodificarlo; uscito da lezioni-audio.js, solo oltre 24 MB o per riascoltare i punti dubbi"},
-  "quiz-sessione.js": {"moduli": ["07-quizsessione.js", "07-risultatoquiz.js", "07-unita.js"]},
+  "quiz-sessione.js": {"moduli": ["07-quizsessione.js", "07-risultatoquiz.js", "07-unita.js", "07-giudizioquiz.js"]},
   "quiz-configura.js": {"moduli": ["07-configuraquiz.js"]},
   "pagina-libro.js": {"moduli": ["07-paginalibro.js"], "nota": "16/12 R5: l'unica sorgente delle immagini di pagina dei libri (pagina dal PDF locale o dal pezzo in Claude, JPEG, righe, fascia della figura, ritaglio), per la lezione e la foto nei quiz"},
   "figure-libro.js": {"moduli": ["07-figurelibro.js"], "nota": "17/12 (153): figure della pagina ritagliate una per una (operator list di pdf.js e didascalia per riga), posto nella lezione, visore con zoom, figure per Claude; usa pagina-libro.js"},

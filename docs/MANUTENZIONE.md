@@ -82,7 +82,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
 | `audio-dividi.js` | audiodividi | 24/12: divide un audio lungo senza decodificarlo; uscito da lezioni-audio.js, solo oltre 24 MB o per riascoltare i punti dubbi |
-| `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
+| `quiz-sessione.js` | quizsessione, risultatoquiz, unita, giudizioquiz |  |
 | `quiz-configura.js` | configuraquiz |  |
 | `pagina-libro.js` | paginalibro | 16/12 R5: l'unica sorgente delle immagini di pagina dei libri (pagina dal PDF locale o dal pezzo in Claude, JPEG, righe, fascia della figura, ritaglio), per la lezione e la foto nei quiz |
 | `figure-libro.js` | figurelibro | 17/12 (153): figure della pagina ritagliate una per una (operator list di pdf.js e didascalia per riga), posto nella lezione, visore con zoom, figure per Claude; usa pagina-libro.js |

@@ -24,6 +24,8 @@ interface RisultatoQuiz { domandeSvolte?: string[]; imc: 'quiz-risultato'; pct: 
   verifica?: boolean; /** 16/12 intervento 9: la lezione con Wind si registra come «Lezione gg/mm», non «Verifica concetti» */ origine?: 'lezione';
   /** fase 9 (27/11): una parte del quiz misto di ComponiQuiz (il riquadro «Consolida» non si mostra: le schede sono più d'una). */
   misto?: boolean;
+  /** quiz misto già consegnato una volta (errori rifatti, «Rifai tutto»): non entra nello storico delle simulazioni. */
+  rifatto?: boolean;
 }
 interface EsitoQ { id: string; q: string; giusta: string; spieg?: string; ok: boolean; caso?: CasoN; scelta?: string; perche?: string; consultataFonte?: boolean;
   /** blocco 6: concetto scelto dall'AI (DomB.concetto) e concetto assegnato nel chunk (Concetti.assegna). */

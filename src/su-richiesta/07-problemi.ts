@@ -76,6 +76,42 @@ const Problemi = (() => {
     const v = letture(m[1]).map(x => x * k / den).filter(isFinite); return v.length ? { v, u: m[7].replace(DOPO, '') || val } : null;
   }
 
+  // ---------- completamento con una chiave numerica (24/12) ----------
+  const IT = ' il lo la gli le un una di del della dei delle che per con nel nella è sono si da al alla ', EN = ' the an of to in is are was were which what how with for by that has have ';
+  /** «1.000»: mille in italiano, uno in inglese («1,000» al contrario). Nella chiave decide prima la forma gemella tra le accettate (1000, oppure 1,000); lingua incerta = vale solo scritta identica. */
+  function valori(t: string, v: number[], l: number, chiavi: string[] = []): number[] {
+    if (v.length < 2) return v;
+    const [n, sep] = /\d+([.,])\d+/.exec(t)!, altro = sep === '.' ? ',' : '.';
+    return chiavi.includes(n.replace(sep, '')) ? [v[1]] : chiavi.includes(n.replace(sep, altro)) ? [v[0]] : l ? [v[(sep === '.') === l > 0 ? 1 : 0]] : [];
+  }
+  const nota_ = (u: string) => { try { const q = unita(u); return u && !q.ign.length ? q : null; } catch (_) { return null; } };
+  /** Unità chiesta attorno allo spazio da riempire: dopo («…… g») o prima («in g: ……»). Per le domande con «?» c'è `chiesta`. */
+  function nelBuco(q: string): string {
+    const [prima, dopo = ''] = q.split(/…+|\.{4,}/), x = /(?:^| )in ([^:;,?!]*?)(?: (?:è|vale|valgono|sono|is|are|equals))?[\s:=(]*$/i.exec(prima.slice(Math.max(0, prima.toLowerCase().lastIndexOf(' in '))));
+    for (const t of [dopo.replace(/^[ (]*(?:d[ie] |of |in )?/i, ''), x?.[1] || '']) {
+      const p = t.replace(/\(([^()]*)\)/g, (_, y: string) => '(' + y.replace(/ /g, '*') + ')').replace(/[.,;:?!)]+(?=\s|$)/g, ' ;').split(/\s+/), fine = p.indexOf(';');
+      for (let n = Math.min(3, fine < 0 ? 3 : fine, p.length); n > 0; n--) { const u = p.slice(0, n).join(' '); if (nota_(u)) return u; }
+    }
+    return '';
+  }
+  /** Risposta a un completamento contro le chiavi numeriche; null = un'unità che la domanda non chiede: come `manca`, si chiede prima di giudicare. */
+  function scritta(t: string, chiavi: string[], q: string): boolean | null {
+    const r = leggi(t); if (!r) return false;
+    const us = r.u.trim(); if (us && !/^[\p{L}°%€$£µΩ]/u.test(us)) return false;   // «5-6», «2^3», «5'-AAU-3'»: non è un numero con la sua unità
+    const parole = ' ' + q.toLowerCase().split(/[^\p{L}\d]+/u).join(' ') + ' ', l = parole.split(' ').reduce((n, w) => n + (w && IT.includes(' ' + w + ' ') ? 1 : w && EN.includes(' ' + w + ' ') ? -1 : 0), 0);
+    const sue = valori(t, r.v, l), fraz = /\d\s*\/\s*\d/, a = nota_(us), q0 = nelBuco(q) || chiesta(q)?.u || ''; let incerta = false;
+    return chiavi.some(y => {
+      const k = leggi(y); if (!k || fraz.test(t) && fraz.test(y)) return false;   // 2/4 per 1/2: può essere chiesta la forma ridotta
+      const uk = k.u.trim(), attesa = uk || q0, b = nota_(attesa), suoi = valori(y, k.v, l, chiavi), pari = (f = 1, o = 0) => (r.v[1] && r.v[1] === k.v[1] ? suoi : sue).some(n => suoi.some(z => Math.abs(n * f + o - z) <= 1e-9 * Math.abs(z)));
+      if (!us) { const c = nota_(q0); return (!uk || !!b && !!c && stesse(b, c) && b.f === c.f && b.o === c.o) && pari(); }
+      if (attesa && us.toLowerCase() === attesa.toLowerCase() && !a) return pari();
+      if (a && b && attesa) return stesse(a, b) && (fisica(a) || a.f === b.f) && pari(a.f / b.f, (a.o - b.o) / b.f);
+      if (uk) return false;
+      if (!a && parole.includes(' ' + us.toLowerCase() + ' ')) return pari();   // «206 ossa», se la domanda parla di ossa
+      incerta = true; return false;
+    }) || (incerta ? null : false);
+  }
+
   // ---------- il conto ----------
   const GRECHE: Record<string, string> = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', η: 'eta', θ: 'theta', κ: 'kappa', λ: 'lambda', µ: 'mu', μ: 'mu', ν: 'nu', ρ: 'rho', σ: 'sigma', τ: 'tau', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega', Γ: 'Gamma', Δ: 'Delta', Θ: 'Theta', Λ: 'Lambda', Π: 'Pi', Σ: 'Sigma', Φ: 'Phi', Ψ: 'Psi', Ω: 'Omega', ℓ: 'l' };
   /** Simboli scritti in modo che Calcolo li legga: greche per esteso, pedici come cifre. */
@@ -327,5 +363,5 @@ const Problemi = (() => {
       for (const x of Array.isArray(r.j?.soluzioni) ? r.j!.soluzioni as { i?: unknown; risposta?: unknown }[] : []) { const i = Number(x?.i), k = l.indexOf(i); if (k >= 0) { l.splice(k, 1); if (!cieco(testo(x.risposta), ds[i].num!)) esiti.get(i)!.shift(); } }
     } catch (_) { /* senza secondo conto il rilievo resta */ }
   }
-  return { TOLL, unita, leggi, cifre, conto, esamina, nota, manca, valuta, passiHtml, risposta, riga, regola, messaggi, schema, daAI, forma, prepara, cieco, riconta };
+  return { TOLL, scritta, unita, leggi, cifre, conto, esamina, nota, manca, valuta, passiHtml, risposta, riga, regola, messaggi, schema, daAI, forma, prepara, cieco, riconta };
 })();
