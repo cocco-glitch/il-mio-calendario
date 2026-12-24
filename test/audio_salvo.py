@@ -34,7 +34,7 @@ def aspetta(pg, js, m):
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     ctx, pg = pagina(b); reg(pg); pg.evaluate("() => { __piena = true; }"); secondi(pg, 2); blocco(pg); secondi(pg, 1); blocco(pg); v = pg.evaluate(ARCH); ok(v['blocchi'] == 1, 'A memoria piena: su disco solo il primo blocco (%s)' % v)
-    ok('Non riesco a salvare' in pg.inner_text('#avvisi'), 'A e lo dice'); pg.evaluate("() => { __piena = false; }"); secondi(pg, 1); blocco(pg); v = pg.evaluate(ARCH); ok(v['blocchi'] == 4 and v['n'] == [4] and v['s'] > 5.5, 'A tornato lo spazio, si scrive tutto e si ascolta intero (%s)' % v); fine(ctx, pg, 'A')
+    ok('Non riesco a salvare' in pg.inner_text('#avvisi'), 'A e lo dice'); pg.evaluate("() => { __piena = false; }"); secondi(pg, 1); blocco(pg); v = pg.evaluate(ARCH); ok(v['blocchi'] == 4 and v['n'] == [4] and v['s'] > 5.5, 'A tornato lo spazio, si scrive tutto e si ascolta intero (%s)' % v); ok('Non riesco a salvare' not in (pg.text_content('#avvisi') or ''), 'A e l’avviso sparisce'); fine(ctx, pg, 'A')
     ctx, pg = pagina(b); reg(pg); pg.evaluate("() => { __piena = true; __cade = 1; }"); secondi(pg, 2); tocca(pg, 'Fine e trascrivi'); pil = pg.locator('.audio-pillola', has_text='Limite gratuito'); pil.wait_for(timeout=9000); t = pil.inner_text()
     ok('resta salvato' not in t and 'Scaricalo' in t, 'B non promette un salvataggio che non c’è (%s)' % t.replace('\\n', ' ')[:170])
     with pg.expect_download() as d: pil.get_by_role('button', name='Scarica').click()

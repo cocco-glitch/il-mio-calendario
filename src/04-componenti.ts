@@ -47,6 +47,18 @@ const radice = (): HTMLElement => {
   const m = modaleInCima(), f = document.fullscreenElement as HTMLElement | null;
   return f && (!m || m.contains(f)) ? f : m || document.body;
 };
+/** 24/12: le pillole (registrazione, lavori in sottofondo) stanno in una pila sola, una sopra l'altra: prima erano tutte nello stesso punto e l'ultima
+ *  copriva i tasti delle altre. Quella della registrazione (.registra) resta in fondo, la più vicina al dito. La pila sale sopra la tastiera
+ *  (il telefono non accorcia la pagina: lo dice solo visualViewport) e dice agli avvisi quanto è alta (--pila). */
+function impila(p: HTMLElement): void {
+  let c = document.getElementById('pillole');
+  if (!c) {
+    c = h('div', { id: 'pillole' }); const el = c, v = window.visualViewport, st = document.documentElement.style;
+    const misura = () => { st.setProperty('--pila', el.offsetHeight + 'px'); const t = v && v.scale === 1 ? innerHeight - v.height - v.offsetTop : 0; el.classList.toggle('su-tastiera', t > 100); st.setProperty('--tastiera', Math.max(0, Math.round(t)) + 'px'); };
+    new ResizeObserver(misura).observe(c); v?.addEventListener('resize', misura); v?.addEventListener('scroll', misura);
+  }
+  c.append(p); radice().append(c);
+}
 /** L'elemento, o dopo un ridisegno quello nuovo uguale (stesso tag e stessa etichetta): dove riportare il fuoco alla chiusura. */
 function gemello(el: HTMLElement | null): HTMLElement | null {
   if (!el || el.isConnected) return el;
@@ -73,11 +85,11 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void, fuori?: 
   try { d.showModal(); } catch (e) { console.warn('modale: showModal non disponibile', e); d.setAttribute('open', ''); }
   // pillole (registrazione, lavoro in sottofondo) e avvisi già a schermo (il foglio può arrivare dopo l'avviso, 23/12): restano sopra e toccabili.
   // Non in un dialogo di scelta: gli avvisi coprirebbero le risposte; tornano in cima quando si chiude
-  d.append(...Array.from(document.querySelectorAll('.audio-pillola' + (d.matches('.dialogo-sfondo') ? '' : ', #avvisi:not(:empty)')))); liberaPresto();
+  d.append(...Array.from(document.querySelectorAll('#pillole:not(:empty)' + (d.matches('.dialogo-sfondo') ? '' : ', #avvisi:not(:empty)')))); liberaPresto();
   const chiudi = () => {
     if (fatto) return; fatto = true; ac.abort();
     // avvisi nati nel modale (es. «Eliminato · Annulla») e pillole sopravvivono alla chiusura
-    const z = Array.from(d.querySelectorAll<HTMLElement>('#avvisi, .audio-pillola')).filter(x => x.id !== 'avvisi' || x.children.length);
+    const z = Array.from(d.querySelectorAll<HTMLElement>('#avvisi, #pillole')).filter(x => x.children.length);
     try { if (d.open) d.close(); } catch (e) { console.warn('modale: chiusura', e); }
     d.remove();
     radice().append(...z);

@@ -8,6 +8,7 @@
 - G a registrazione aperta (anche in pausa) l'app non fa ripartire la voce da sé: «Avanti», «Annulla» della domanda a Wind, livello, errore, velocità, foglio «Voce»,
   audio dell'app; lezione aperta dopo, che leggeva, in pausa per una domanda o senza voce. La chiede solo lo studente («Riprendi», «Riprendi dal paragrafo»).
   Poi a caso, sei semi (SEME e GIRI per altri). Finita la registrazione, «Avanti» non riaccende la voce messa in pausa da lei: aspetta «Riprendi».
+- H la pila delle pillole (registrazione, quiz pronto, trascrizione caduta) non copre i suoi tasti né, scorrendo, i comandi della lezione, a 360, 820 e 1180 px.
 Microfono finto di Chromium; voce, trascrizione e AI simulate; dist-artefatto."""
 import os, re
 _p3 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lezione_interruzioni.py')
@@ -32,10 +33,31 @@ N = "() => __s.letture.length"
 QUIZ = "async () => { await Stato.salva({ id: 'qc-in', type: 'qcreato', updatedAt: 0, titolo: 'Quiz', materia: 'Fisiologia', argomento: 'x', cosa: 'mcq', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: [{ id: 'in-q1', sk: 'qc-in', t: 'mcq', lv: 'Sbarramento', q: 'Quale ione esce?', o: ['Il potassio', 'Il sodio', 'Il calcio', 'Il cloro'], e: 'Esce il potassio.', cit: [{ t: 'x', f: 'fisio.pdf, p. 11' }] }] }, true); await caricaStrumentiQuiz(); CreaQuiz.apri(Stato.prendi('qc-in')); }"
 AVANTI = "() => { const b = [...document.querySelectorAll('.lz-nav .btn')].find(x => /Avanti/.test(x.textContent)); b.click(); }"
 
+PRONTO = "() => impila(h('div.audio-pillola.pronta', { role: 'status' }, h('button.audio-fine', { type: 'button' }, '✓ 30/30 pronte — Apri')))"
+CADUTA = "() => impila(h('div.audio-pillola.lavora.lez-parte.errore', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, '⚠️ La rete non risponde · l’audio resta salvato'), h('button', { type: 'button' }, '↻ Riprova'), h('button', { type: 'button' }, 'Scarica'), h('button', { type: 'button', 'aria-label': 'Chiudi' }, '✕')))"
+# un tasto è raggiungibile se sta nello schermo visibile e i suoi quattro angoli (3 px dentro) e il centro sono suoi
+COPERTI = """(sotto = 0) => [...document.querySelectorAll('.audio-pillola button, button.audio-pillola')].filter(b => b.checkVisibility()).flatMap(b => { const r = b.getBoundingClientRect(), H = innerHeight - sotto, m = Math.min(r.width, r.height) / 3;
+  return [[r.left + m, r.top + m], [r.right - m, r.top + m], [r.left + m, r.bottom - m], [r.right - m, r.bottom - m], [r.x + r.width / 2, r.y + r.height / 2]].every(([x, y]) => x >= 0 && x <= innerWidth && y >= 0 && y <= H && b.contains(document.elementFromPoint(x, y))) && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= H ? [] : [b.textContent + b.ariaLabel]; })"""
+# a fondo pagina l'ultimo comando sta sopra la pila, non sotto né dietro
+ULTIMO = """s => { const l = [...document.querySelectorAll(s)].filter(x => x.checkVisibility()), u = l.at(-1); for (let q = u; q; q = q.parentElement) if (/auto|scroll/.test(getComputedStyle(q).overflowY)) q.scrollTop = 1e6; return [Math.round(u.getBoundingClientRect().bottom), Math.round(document.querySelector('#pillole').getBoundingClientRect().top)]; }"""
+# si raggiunge scorrendo? come farebbe il dito: si prova con il comando a varie altezze
+SOTTO = """async () => { const out = []; for (const b of document.querySelectorAll('.lz button')) { if (!b.checkVisibility() || b.disabled) continue; let si = false;
+  for (const y of ['center', 'start', 'end']) for (const su of [0, 60, 120, 180]) { if (si) break; b.scrollIntoView({ block: y }); let q = b; while ((q = q.parentElement)) if (q.scrollHeight > q.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(q).overflowY)) { q.scrollTop -= su; break; }
+    await new Promise(r => requestAnimationFrame(r)); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); si = b.contains(e); } if (!si) out.push(b.textContent.slice(0, 20) || b.ariaLabel); } return out; }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     ctx, pg = lezione(b, extra=(SPIAREC,)); secondo(pg); registra(pg)
     ok(pg.evaluate("() => __rec[0].parlava") is False, 'A al via del registratore la voce tace già'); dopo(pg, DICE, 'A la lezione resta in pausa', 'Riprendi'); riprendi(pg); dopo(pg, ULT, 'A «Riprendi»: stesso paragrafo', ['p1', '']); fine(ctx, pg, 'A')
+
+    ctx, pg = lezione(b, extra=(SPIAREC,)); secondo(pg); registra(pg)
+    for vw, vh in ((360, 640), (820, 1180), (1180, 820)):
+        pg.set_viewport_size({'width': vw, 'height': vh}); pg.evaluate("() => document.querySelectorAll('#pillole > :not(.registra), #avvisi .avviso').forEach(x => x.remove())")
+        for quante in (1, 3):
+            if quante == 3: pg.evaluate(PRONTO); pg.evaluate(CADUTA)
+            calma(pg); c, d = pg.evaluate(COPERTI), pg.evaluate(SOTTO); ok(not c and not d, 'H lezione a %d px con %d pillole: si toccano tutti i tasti delle pillole %s e tutti i comandi della lezione %s' % (vw, quante, c, d))
+            u = pg.evaluate(ULTIMO, '.lz-nav .btn'); ok(u[0] <= u[1], 'H %d px, %d pillole: a fondo pagina «Avanti» sta sopra la pila %s' % (vw, quante, u))
+    ok(pg.evaluate("() => { const c = document.querySelector('.visore-corpo:has(.lz)'); return c.scrollHeight - c.clientHeight; }") <= 1, 'H 1180 px: il corpo della lezione, bloccato, non si sposta')
+    fine(ctx, pg, 'H')
 
     ctx, pg = lezione(b, extra=(SPIAREC,)); via_tutto(pg); registra(pg); n = pg.evaluate(N); riapri(pg); zitta(pg, 'B lezione aperta mentre si registra: zitta', n)
     dopo(pg, DICE, 'B la lezione offre «Riprendi»', 'Riprendi'); ok(pg.evaluate("() => document.querySelector('.lz-voce-n').textContent") == 'Voce in pausa', 'B e la barra lo dice')

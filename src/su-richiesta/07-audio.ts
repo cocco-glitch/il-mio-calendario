@@ -200,11 +200,11 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     const m: Reg = { id: 'reg-' + via, nome: base + (parti.length ? ' · parte ' + (parti.length + 1) : ''), tipo: r.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString(), lez: parti[0]?.m.id };
     const p: Parte = { m, pezzi: [], salvo: Promise.resolve(), chiusa: new Promise(ok => { r.onstop = () => { s.getTracks().forEach(t => t.stop()); ok(); if (rec === r && !finito) void perso(Date.now() - via > 5000); }; }) };
     // K-02: blocchi scritti uno dopo l'altro, nell'ordine di arrivo
-    let detto = false;
+    let detto = false; const PIENA = '⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.';
     r.ondataavailable = e => { if (!e.data.size) return; p.pezzi.push(e.data);
       p.salvo = p.salvo.then(async () => {   // 24/12: con la memoria piena un blocco saltato lasciava un buco; ora si riprova da quello, e gli altri aspettano
-        while (m.n < p.pezzi.length) if (!await Registrazioni.aggiungi(m, p.pezzi[m.n])) { if (!detto) avviso('⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.', 0); detto = true; return; }
-        detto = false; }); };
+        while (m.n < p.pezzi.length) if (!await Registrazioni.aggiungi(m, p.pezzi[m.n])) { if (!detto) avviso(PIENA, 0); detto = true; return; }
+        if (detto) document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(x => { if (x.dataset.testo === PIENA) x.remove(); }); detto = false; }); };   // tutto salvato: l'avviso non vale più
     const t = s.getAudioTracks()[0], mia = () => rec === r && !finito && r.state !== 'inactive';
     t?.addEventListener('ended', () => { if (r.state !== 'inactive') r.stop(); });
     // interruzione breve (telefonata, un'altra app): si riprende nella stessa parte quando il microfono torna
@@ -229,11 +229,11 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const bPausa = h('button', { type: 'button', title: 'Pausa', 'aria-label': 'Pausa', onclick: async () => {
     if (staccato) { if (!await riparti(6000)) dice('⚠️ Il microfono non risponde: controlla che sia collegato e consentito, poi riprova.', 6000); return; }
     pausa = !pausa; if (!muto) { if (pausa) ferma(); else rec.resume(); } stato(); } }, '⏸');
-  const pillola = h('div.audio-pillola', { role: 'status', 'aria-label': 'Registrazione in corso' }, punto, orologio,
+  const pillola = h('div.audio-pillola.registra', { role: 'status', 'aria-label': 'Registrazione in corso' }, punto, orologio,
     bPausa,
     h('button.audio-fine', { type: 'button', title: 'Fine e trascrivi', 'aria-label': 'Fine e trascrivi', onclick: () => fine(true) }, '⏹', h('span', null, 'Fine')),
     h('button', { type: 'button', title: 'Annulla la registrazione', 'aria-label': 'Annulla la registrazione', onclick: async () => { if (await chiedi('Annullare la registrazione?', [{ testo: 'Annulla e butta l\'audio', valore: 'si', pericolo: true }]) === 'si') { fine(false); avviso('Registrazione annullata.'); } } }, '🗑'));
-  radice().appendChild(pillola);
+  impila(pillola);
   const avvisoUscita = () => { if (!document.hidden) return; scrivi(); avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
   document.addEventListener('visibilitychange', avvisoUscita);
   function fine(usa: boolean): void {
@@ -255,7 +255,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   async function elabora(b: Blob, nome: string, id?: string, D = Drive.collegato ? Drive.per() : null, gia: Gia = {}, salvo = true): Promise<void> {   // D: l'account di quando nasce la trascrizione
     // la trascrizione lavora in sottofondo (pillola), poi un avviso apre la revisione
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora.lez-parte', { role: 'status' }, h('span.audio-giro'), stato);
-    radice().appendChild(pill); if (id) occupa(id);
+    impila(pill); if (id) occupa(id);
     try {
       const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; }, gia, () => { if (id) void Registrazioni.segna(id, gia); });
       try { Tocco.clic(1); } catch (_) { /* */ } if (navigator.vibrate) navigator.vibrate([10, 60, 10]);
