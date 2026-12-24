@@ -3,6 +3,7 @@
 - T2 tutti meno 3, «Nel cestino»: restano i 3; «Annulla» rimette gli altri, uguali a prima e nella stessa cartella, anche dopo la riapertura; tempi con 37 e con 300 libri (CPU 4x);
 - T3 un libro con 37 file: gli stessi tasti per i suoi file, e «Annulla» li rimette nello stesso ordine;
 - T4 360 px e testo 1 e 1,5: niente fuori dallo schermo, tasti che si toccano, «Annulla» visibile senza scorrere.
+- T5 i libri coi numeri in ordine: «Lecture 2» prima di «Lecture 10».
 Percorso in Chromium: Biblioteca › Fisica › Seleziona › Seleziona tutti › Nel cestino › Annulla. Dati inventati, fisica ed economia, IT ed EN. Simulati: niente rete (servizi esterni bloccati)."""
 import os
 from playwright.sync_api import sync_playwright
@@ -37,6 +38,7 @@ CLIC = "[...document.querySelectorAll('button')].find(b => b.textContent.trim().
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = pagina(b, 37); prima = pg.evaluate(FOTO)
+    o = pg.locator('.bib-riga .bib-tit').all_inner_texts(); o = [int(x.split()[-1]) for x in o if 'Lecture' in x] + [int(x.split()[-1]) for x in o if 'Lezione' in x]; ok(o == list(range(2, 37, 2)) + list(range(1, 38, 2)), 'T5 libri in ordine di numero: 2 prima di 10 (%s…)' % o[:6])
     ok(pg.locator('button', has_text='Seleziona tutti').count() == 0, 'T1 senza «Seleziona» il tasto non c’è')
     pg.get_by_role('button', name='Seleziona', exact=True).click(); t = tasto(pg, 'tutti (').inner_text(); tasto(pg, 'tutti (').click()
     ok(t == 'Seleziona tutti (37)' and pg.evaluate(SCELTI) == 37 and pg.evaluate("() => BibliotecaPagina.stato.scelti.has('S1')") is False and tasto(pg, 'tutti (').inner_text() == 'Togli tutti (37)', 'T1 cartella Fisica: 37 libri, non quello della cartella Laboratorio («%s» → «%s», %d)' % (t, tasto(pg, 'tutti (').inner_text(), pg.evaluate(SCELTI)))

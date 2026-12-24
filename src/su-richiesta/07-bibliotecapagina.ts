@@ -39,7 +39,7 @@ const BibliotecaPagina = (() => {
     else if (aCartelle()) ls = ls.filter(l => Cartelle.di(l.id) === S.qui);
     if (v === 'libri' && S.filtro) ls = ls.filter(l => l.pdf.some(S.filtro === 'drive' ? suDrive : locale));
     if (v === 'recenti') return ls.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
-    return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it', { numeric: true }));   // «Lecture 2» prima di «Lecture 10», come cartelle e mazzi
   }
 
   const ridisegna = () => { if (radice && radice.isConnected) disegna(); };
