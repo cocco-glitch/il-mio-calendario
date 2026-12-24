@@ -1,6 +1,6 @@
 """U-178 (FINALE.md, R13): in Biblioteca la stella dei preferiti era vuota anche sui preferiti («★» diventava il contorno, «☆» restava un
 carattere) e ogni riga mostrava una casella di selezione. Ora: ★ = stella piena (SVG con fill), ☆ = contorno; le caselle compaiono solo
-con «Seleziona» in testata o con «Seleziona» tenendo premuto un libro; «Deseleziona»/«Fine» e il cambio di vista le richiudono.
+con «Seleziona» in testata o con «Seleziona» tenendo premuto un libro; «Fine» e il cambio di vista le richiudono.
 Percorso in Chromium a 360 px: Studio › Biblioteca con due libri (uno preferito), dettaglio del preferito. Servizi simulati: nessuno (dati locali)."""
 import os
 from playwright.sync_api import sync_playwright
@@ -33,15 +33,20 @@ with sync_playwright() as p:
     ok(pg.locator('.bib-riga input[type=checkbox]').count() == 2, 'C: «Seleziona» mostra le caselle (%d)' % pg.locator('.bib-riga input[type=checkbox]').count())
     pg.locator('.bib-riga input').first.check(); pg.wait_for_selector('.bib-sel')
     ok(pg.locator('.bib-sel').count() == 1, 'D: con un libro scelto compare la barra della selezione')
-    pg.locator('.bib-sel').get_by_role('button', name='Deseleziona').click(); pg.wait_for_selector('.bib-sel', state='detached')
-    ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'E: «Deseleziona» chiude la selezione e toglie le caselle')
+    pg.get_by_role('button', name='Fine', exact=True).click(); pg.wait_for_selector('.bib-sel', state='detached')
+    ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'E: «Fine» chiude la selezione e toglie le caselle')
+    pg.get_by_role('button', name='Seleziona', exact=True).click(); ok(pg.locator('.bib-riga input:checked').count() == 0 and pg.locator('.bib-sel').count() == 0, 'E: «Fine» ha svuotato la selezione: riaprendola nessun libro è scelto')
+    # 24/12: tolta «Deseleziona», «Fine» deve esserci anche quando la ricerca non trova niente
+    pg.locator('.bib-riga input').first.check(); pg.wait_for_selector('.bib-sel'); cerca = pg.locator('input[type=search]').first; cerca.fill('zzzz'); pg.wait_for_function("() => !document.querySelector('.bib-riga')")
+    ok(pg.locator('.bib-sel').count() == 1, 'E: cercando, i libri scelti restano scelti'); pg.get_by_role('button', name='Fine', exact=True).click(); pg.wait_for_selector('.bib-sel', state='detached'); cerca = pg.locator('input[type=search]').first; cerca.fill(''); pg.wait_for_selector('.bib-riga')
+    ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'E: anche con una ricerca vuota «Fine» svuota la selezione')
     # tieni premuto (tasto destro = contextmenu, gestito da lungo()) → «Seleziona»
     pg.locator('.bib-apri').nth(1).click(button='right'); pg.wait_for_selector('.lungo-menu .lungo-voce')
     pg.wait_for_function("() => performance.now() - lungoAppena > 520")   # lungo() ignora i click nei 500 ms dopo l'apertura (come tasti_lunghi)
     voci = pg.locator('.lungo-voce').all_inner_texts()
     pg.locator('.lungo-voce', has_text='Seleziona').click(); pg.wait_for_selector('.bib-sel')
     ok(pg.locator('.bib-riga input:checked').count() == 1 and pg.locator('.bib-sel').count() == 1, 'F: «Seleziona» dal tocco prolungato sceglie quel libro (%s, %d caselle, %d scelte, dettaglio %d)' % (voci, pg.locator('.bib-riga input').count(), pg.locator('.bib-riga input:checked').count(), pg.locator('.bib-dettaglio').count()))
-    pg.locator('.bib-sel').get_by_role('button', name='Deseleziona').click(); pg.wait_for_selector('.bib-sel', state='detached')
+    pg.get_by_role('button', name='Fine', exact=True).click(); pg.wait_for_selector('.bib-sel', state='detached')
     ai_libri(pg, 'Biochimica'); pg.locator('.bib-apri', has_text='Biochimica').click(); pg.wait_for_selector('.bib-testa button[aria-pressed]')
     st = pg.evaluate("() => { const b = document.querySelector('.bib-testa button[aria-pressed]'); const p = b && b.querySelector('svg path'); return b ? [b.getAttribute('aria-pressed'), p ? p.getAttribute('fill') : b.textContent] : null; }")
     ok(st == ['true', 'currentColor'], 'G: nel dettaglio il preferito ha la stella piena (%s)' % st)

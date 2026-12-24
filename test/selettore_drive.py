@@ -79,7 +79,8 @@ with sync_playwright() as pw:
     d.metti('via-c3', 'x.pdf', 'altrui', trashed=True); d.metti('c4', 'Slide buone', 'vuota', COLL, shortcutDetails={'targetId': 'orig', 'targetMimeType': PDF})
     apri(p); scheda(p, 'Cartelle'); q = perc(p); v = p.locator('.lista-file').inner_text(); t = tutti(p).inner_text() if tutti(p).is_visible() else ''; tutti(p).click(); c = p.locator('.lista-file input').count(), p.locator('.lista-file button.voce-lista').count()
     piede(p).click(); r = risultato(p); ok(q == 'Il mio Drive/Università/Vuota' and t == 'Seleziona tutti (1)' and v.count('originale non c’è più') == 3 and c == (1, 0) and r == ['orig'], 'S6 collegamento a un file o una cartella spariti, senza permesso o nel cestino: si vede, col motivo, e non si sceglie né si apre (%s, %s, %s)' % (t, c, r))
-    for i in ('c1', 'c2', 'c3', 'c4', 'via-c3'): del d.f[i]
+    d.metti('c5', 'Slide da Claude', 'vuota', COLL); apri(p); scheda(p, 'Cartelle'); r = p.locator('.lista-file div.voce-lista', has_text='Slide da Claude').all_inner_texts(); chiudi(p); ok(len(r) == 1 and 'Collegamento' in r[0], 'S6 collegamento senza originale nella risposta (connettore di Claude): si vede e lo dice, %s' % r)
+    for i in ('c1', 'c2', 'c3', 'c4', 'c5', 'via-c3'): del d.f[i]
     apri(p); scheda(p, 'Cartelle'); su(p, 'Università'); fis = d.f.pop('fis'); entra(p, 'Fisiologia'); e = p.locator('.lista-file').inner_text(); ok(perc(p) == 'Il mio Drive/Università/Fisiologia' and 'non trovato' in e, 'S5 cartella sparita mentre si naviga: lo dice e resta lì (%s: %s)' % (perc(p), e.replace('\n', ' '))); d.f['fis'] = fis; chiudi(p)
     # S4
     for i in range(100): d.metti('m%d' % i, 'Paper %d.pdf' % i, 'lab', g=20)
@@ -88,10 +89,14 @@ with sync_playwright() as pw:
     d.pagina = 30; scheda(p, 'Cartelle'); p.locator('.foglio .bc-perc button').first.click() if perc(p) != 'Il mio Drive' else None; pronto(p); entra(p, 'Lab reports'); t = tutti(p).inner_text(); d.pagina = 1000; ok(t == 'Seleziona tutti (100)', 'S1 cartella su 4 pagine di risposte: «%s»' % t); tutti(p).click()
     # S5
     d.guasto = lambda q: [401, 'no'] ; su(p, 'Il mio Drive'); e = p.locator('.lista-file').inner_text(); ok('ccedi a Google' in e and p.get_by_role('button', name='Accedi').count() == 1 and p.get_by_role('button', name='Riprova').count() == 1 and piede(p).inner_text() == 'Aggiungi 100 file', 'S5 accesso scaduto: «%s»' % e.replace('\n', ' ')); foto(p, 'accesso')
-    d.guasto = lambda q: [500, 'backendError']; p.get_by_role('button', name='Riprova').click(); pronto(p); e = p.locator('.lista-file').inner_text(); ok('guasto momentaneo' in e and p.get_by_role('button', name='Accedi').count() == 0, 'S5 Drive guasto: «%s»' % e.replace('\n', ' '))
+    d.guasto = None; p.get_by_role('button', name='Accedi').click()
+    try: p.wait_for_function("() => [...document.querySelectorAll('.lista-file .voce-titolo')].some(x => x.textContent === 'Università')", timeout=6000); a = True
+    except Exception: a = False; p.get_by_role('button', name='Riprova').click(); pronto(p)
+    ok(a and piede(p).inner_text() == 'Aggiungi 100 file', 'S5 dopo «Accedi» l’elenco torna da solo, con la scelta')
+    d.guasto = lambda q: [500, 'backendError']; entra(p, 'Università'); e = p.locator('.lista-file').inner_text(); ok('guasto momentaneo' in e and p.get_by_role('button', name='Accedi').count() == 0, 'S5 Drive guasto: «%s»' % e.replace('\n', ' '))
     p.evaluate("() => { window.__senzaRete = true; }"); p.get_by_role('button', name='Riprova').click(); pronto(p); e = p.locator('.lista-file').inner_text(); p.evaluate("() => { window.__senzaRete = false; }"); d.guasto = None; ok('Connessione assente' in e, 'S5 senza rete: «%s»' % e.replace('\n', ' '))
-    p.get_by_role('button', name='Riprova').click(); pronto(p); ok('Università' in nomi(p) and piede(p).inner_text() == 'Aggiungi 100 file', 'S5 «Riprova» riapre la cartella, la scelta è ancora lì')
-    d.pagina = 30; d.guasto = lambda q: [500, 'backendError'] if q.get('pageToken') else None; entra(p, 'Lab reports'); ok(nomi(p) == [] and tutti(p).is_hidden(), 'S5 cartella letta a metà: niente elenco monco né «Seleziona tutti» parziale'); d.guasto = None; d.pagina = 1000
+    p.get_by_role('button', name='Riprova').click(); pronto(p); ok('Fisiologia' in nomi(p) and piede(p).inner_text() == 'Aggiungi 100 file', 'S5 «Riprova» riapre la cartella, la scelta è ancora lì')
+    d.pagina = 30; su(p, 'Il mio Drive'); d.guasto = lambda q: [500, 'backendError'] if q.get('pageToken') else None; entra(p, 'Lab reports'); ok(nomi(p) == [] and tutti(p).is_hidden(), 'S5 cartella letta a metà: niente elenco monco né «Seleziona tutti» parziale'); d.guasto = None; d.pagina = 1000
     scheda(p, 'Recenti'); d.guasto = lambda q: [500, 'backendError'] if q.get('pageToken') else None; p.locator('.foglio button', has_text='Mostra altri').click(); pronto(p); a = len(nomi(p)); d.guasto = None; p.get_by_role('button', name='Riprova').click(); pronto(p); ok(a == 40 and len(nomi(p)) == 80, 'S5 «Mostra altri» non riesce: le %d righe restano, «Riprova» continua (%d)' % (a, len(nomi(p)))); chiudi(p)
     # S6 ritardo: Il mio Drive risponde dopo la cartella aperta dopo
     apri(p); p.evaluate("() => { const vera = Drive.api; window.__lenta = null; Drive.api = (a, o) => /'root'/.test(o?.query?.q || '') ? new Promise(ok => { window.__lenta = () => ok(vera(a, o)); }) : vera(a, o); }")

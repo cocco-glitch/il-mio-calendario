@@ -181,7 +181,7 @@ const AssistenteAI = (() => {
   /** Mostra le azioni capite e le esegue: subito quelle libere, con un tocco le altre (LIVELLI). */
   async function chiedi(frase: string): Promise<void> {
     const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
-    radice().appendChild(pill);
+    impila(pill);
     let az: AzioneA[] = [], errore = '';
     // v0.44: prima gli algoritmi locali (zero token, immediati); l'AI solo per il resto.
     // 15/12 (voce 113): con Claude anche eventi e promemoria li legge l'AI; la lettura locale resta la riserva se l'AI non risponde

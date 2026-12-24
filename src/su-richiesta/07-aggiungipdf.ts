@@ -1,7 +1,7 @@
 // 07-aggiungipdf.ts — 24/12/2026 (N35, richiesta dell'utente: aggiunta dei PDF lenta su iPad). I PDF scelti dal dispositivo entrano nella Biblioteca (chunk lettore-file.js).
 // Prima ogni file stava in memoria da 3 a 4 volte insieme (byte, copia per la cache, copia per pdf.js e il suo lavoro): 903 MB per un PDF da 240. Ora si legge a pezzi da 8 MB.
 // Dove va il PDF (doppioni, versioni, parti) lo decide BibliotecaUI.aggiungi. Test: test/pdf_dispositivo.py
-interface AggiuntaPdf { ids: string[]; note: string[]; /** file rimasti fuori: perché, e se ha senso riprovare */ no: [File, string, boolean][]; annullato?: boolean; /** i file rimasti fuori, in una frase */ perche?: string }
+interface AggiuntaPdf { ids: string[]; note: string[]; /** file rimasti fuori: perché, e se ha senso riprovare */ no: [File, string, boolean][]; annullato?: boolean; /** da Drive: i nomi rimasti fuori per un errore a metà */ rimasti?: string[]; /** i file rimasti fuori, in una frase */ perche?: string }
 /** SHA-256 a pezzi: sha256Passo aggiunge a `H` i blocchi interi da 64 byte di `b`; sha256Fine l'ultimo pezzo (`tot` = byte di tutto) e dà l'esadecimale. crypto.subtle vuole il
  *  file intero in memoria. L'impronta è la stessa: gli id «locale-…» non cambiano. Scritto per esteso perché con le funzioni d'appoggio andava a un terzo (60 invece di 170 MB/s). */
 const SHA_W = new Int32Array(64); let shaKI: Int32Array | undefined;   // al primo uso: i test Node caricano il chunk senza app.js

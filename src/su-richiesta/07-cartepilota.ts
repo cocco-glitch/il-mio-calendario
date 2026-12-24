@@ -18,21 +18,26 @@ const CartePilota = (() => {
       conta(b, n, k => testo.replace(/\d+/, String(k)));
       return h('div.cp-premio', { role: 'status', 'aria-label': testo }, b, ora > 1 ? h('span', null, 'serie ' + ora) : null); };
     let giusta = false;   // esito dell'ultima carta: «Era giusta» corregge solo un errore
+    let era = [0, 0, 0, 0], voto = era;   // prima dell'ultima risposta e dell'ultimo voto: «Annulla» torna al secondo
     function segna(ok: boolean, gg = 0): void {
+      era = [ora, prima, max, lontano];
       prima = ora; ora = ok ? ora + 1 : 0; max = Math.max(max, ora); giusta = ok;
       premio = ok && gg >= 0 ? giorni(gg) : ''; lontano = Math.max(lontano, ok ? gg : 0); serie();
       Tocco.suono(ok ? 'giusta' : 'sbagliata');
     }
     // D3 (K-21): la vista emette `imc:esito` prima di cambiare carta — {ok} alla risposta (Scelta, Scrivi), {g, gg} al voto,
-    // allo scorrimento e ad «Avanti». Niente più classi dei pulsanti, testi o trasformazioni lette dal DOM.
+    // allo scorrimento e ad «Avanti», {annulla} quando il voto si annulla. Niente più classi dei pulsanti, testi o trasformazioni lette dal DOM.
     const risposte = new WeakSet<Element>();
     area.addEventListener('imc:esito', e => {
       const d = (e as CustomEvent).detail, c = area.querySelector('.carta');
-      if ('ok' in d) {   // Scelta e Scrivi: l'esito si vede subito, il premio compare accanto ad «Avanti»
+      if (d.annulla) { [ora, prima, max, lontano] = voto; premio = ''; serie(); } else if ('ok' in d) {   // Scelta e Scrivi: l'esito si vede subito, il premio compare accanto ad «Avanti»
         if (!c || risposte.has(c)) return; risposte.add(c);
         segna(d.ok, -1); if (d.ok) area.querySelector(':scope > .bottoni')?.before(pill('Giusta'));
-      } else if (!c || !risposte.has(c)) segna(d.g >= 3, d.gg);
-      else if (d.g >= 3 && !giusta) { ora = prima + 1; max = Math.max(max, ora); giusta = true; serie(); }   // «Era giusta»
+      } else {
+        if (!c || !risposte.has(c)) segna(d.g >= 3, d.gg);
+        else if (d.g >= 3 && !giusta) { ora = prima + 1; max = Math.max(max, ora); giusta = true; serie(); }   // «Era giusta»
+        voto = era;
+      }
     });
     function dopo(): void {
       const [i, n] = (cont!.textContent || '0/1').split('/').map(Number), fine = area!.querySelector('.carte-fine');

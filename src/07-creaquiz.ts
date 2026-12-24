@@ -172,7 +172,7 @@ const CreaQuiz = (() => {
     await ArchivioQuiz.pronto();
     if (!bozza) await ArchivioQuiz.salvaQuiz(r);
     const chieste = o.nMcq + o.nFill + (o.nAbb || 0) + (o.nNum || 0), stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
-    radice().appendChild(pill);
+    impila(pill);
     try {
       r = await generaInCoda(o, r, stato);
       // in coda restano solo le sospese che mancano al numero richiesto (per scheda e tipo)

@@ -213,5 +213,16 @@ const Biblioteca = (() => {
   /** 03/12 T12: 📎 degli Appunti (U-052: nel chunk biblioteca-appunti.js, per il tetto di questo). */
   const perAppunti = () => caricaChunk('biblioteca-appunti.js', () => typeof PdfPerAppunti !== 'undefined').then(() => PdfPerAppunti());
 
-  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti };
+  /** U-052: un libro da tutta la Biblioteca in un foglio (per chi offre solo i più recenti); null se si chiude. */
+  function scegli(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
+    return new Promise(ok => {
+      const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });
+      let scelto: LibroRec | null = null;
+      const fg = foglio({ titolo, corpo: h('div.modulo', null, h('div.gruppo', null, riga('Libro', sel))), senzaBozza: true, etichettaSalva: 'Scegli',
+        salva: () => { scelto = Stato.prendi<LibroRec>(sel.value) || null; return !!scelto; }, allaChiusura: () => ok(scelto) });
+      sel.addEventListener('change', () => { if (sel.value) { scelto = Stato.prendi<LibroRec>(sel.value) || null; fg.chiudi(); } });
+    });
+  }
+
+  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli };
 })();

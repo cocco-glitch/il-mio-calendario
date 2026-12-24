@@ -56,7 +56,7 @@ const CopiaPdf = (() => {
     const lista = daCopiare(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
     let fatti = 0; const pill = h('div.audio-pillola.lavora', { role: 'status', 'data-copia-pdf': '' }, h('span.audio-giro'), h('span.audio-stato'));
-    const mostra = (i: number, q: number) => { if (!pill.isConnected) radice().appendChild(pill); pill.lastElementChild!.textContent = 'Copio su Drive · ' + (i + 1) + ' di ' + lista.length + ' · ' + Math.round(q * 100) + '%'; };
+    const mostra = (i: number, q: number) => { if (!pill.isConnected) impila(pill); pill.lastElementChild!.textContent = 'Copio su Drive · ' + (i + 1) + ' di ' + lista.length + ' · ' + Math.round(q * 100) + '%'; };
     for (const [i, { l, p }] of lista.entries()) {
       try {
         // 24/12 (D): la preparazione in sottofondo passa dalla fila di PreparaTutti, un PDF alla volta. Prima 5 PDF appena aggiunti si lavoravano, e stavano in memoria, tutti insieme

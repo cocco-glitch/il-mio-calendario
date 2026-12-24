@@ -5,7 +5,7 @@
   "«anteprima» = chunk messi in dist/anteprima.html, in quest'ordine, dopo app.js. Il worker prende i file da dist/ (U-049); test/prestazioni.py vuole un tetto per ogni chunk."
  ],
  "fuori": ["07-conservati.js"],
- "anteprima": ["motore-studio.js", "importa-quiz.js", "strumenti-quiz.js", "aiuti.js", "suoni.js", "lezioni-audio.js", "quiz-sessione.js", "quiz-configura.js", "fonti-studio.js", "mappa-libro.js", "fonti-drive.js", "sessione-studio.js", "richiamo.js", "rituali.js", "quiz-perche.js", "studio-verifica.js", "preparazione.js", "archivio-quiz.js", "fonti-indice.js", "assistente.js"],
+ "anteprima": ["motore-studio.js", "importa-quiz.js", "strumenti-quiz.js", "aiuti.js", "suoni.js", "lezioni-audio.js", "audio-dividi.js", "quiz-sessione.js", "quiz-configura.js", "fonti-studio.js", "mappa-libro.js", "fonti-drive.js", "sessione-studio.js", "richiamo.js", "rituali.js", "quiz-perche.js", "studio-verifica.js", "preparazione.js", "archivio-quiz.js", "fonti-indice.js", "assistente.js"],
  "chunk": {
   "motore-studio.js": {"moduli": ["07-componiquiz.js", "07-concetti.js", "07-copertura.js", "07-finequiz.js", "07-finequizui.js", "07-indicepagine.js", "07-motorestudio.js", "07-padronanzaui.js", "07-sessionestudio.js", "07-studiaoraui.js", "07-verificaconcetti.js"], "nota": "percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima"},
   "artefatto.js": {"moduli": ["07-artefatto.js"], "nota": "14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3)"},
@@ -16,6 +16,7 @@
   "wind-aspetto.js": {"moduli": ["07-windaspetto.js"], "nota": "23/12: aspetto di Wind scelto dallo studente (stile, colori, accessori); solo se ne ha scelto uno o apre «Il tuo Wind»"},
   "suoni.js": {"moduli": ["07-suoni.js"], "nota": "D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono"},
   "lezioni-audio.js": {"moduli": ["07-audio.js"], "nota": "27/11: lezione audio, caricata al primo uso (lezioneAudio)"},
+  "audio-dividi.js": {"moduli": ["07-audiodividi.js"], "nota": "24/12: divide un audio lungo senza decodificarlo; uscito da lezioni-audio.js, solo oltre 24 MB o per riascoltare i punti dubbi"},
   "quiz-sessione.js": {"moduli": ["07-quizsessione.js", "07-risultatoquiz.js", "07-unita.js"]},
   "quiz-configura.js": {"moduli": ["07-configuraquiz.js"]},
   "pagina-libro.js": {"moduli": ["07-paginalibro.js"], "nota": "16/12 R5: l'unica sorgente delle immagini di pagina dei libri (pagina dal PDF locale o dal pezzo in Claude, JPEG, righe, fascia della figura, ritaglio), per la lezione e la foto nei quiz"},

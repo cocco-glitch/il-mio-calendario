@@ -9,6 +9,8 @@ interface FonteQuizPiano { titolo: string; tratti: TrattoQuiz[]; }
 interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; voce?: number; generico?: boolean; }
 
 const QuizPiano = (() => {
+  /** Le etichette di pagina del PDF; in Claude, oltre 10 MB, dai blocchi (PdfPezzi); senza blocchi null. */
+  async function etichettePdf(b:Promise<Blob>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
   const MAX_PAGINE = 40, misure = new WeakMap<object, MappaPag | null>();
   const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
   // U-052 (R10): l'unica sorgente; la materia si riconosce anche tra codice e nome (prima «FIS» ≠ «Fisica»: tutti i libri)
@@ -234,7 +236,7 @@ const QuizPiano = (() => {
       }) }) as HTMLInputElement;
       corpo.append(indietro(), h('div.tenue.piccolo', null, 'Vanno nella Biblioteca' + (mat ? ' (' + (nomeMateria(mat) || mat) + ')' : '') + ' e restano pronti per altri quiz.'),
         h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, 'Dal dispositivo'),
-          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); fatto(await BibliotecaUI.daDrive(mat, '')); }) }, 'Da Drive')), stato);
+          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); const r = await BibliotecaUI.daDrive(mat, '', (n, tot) => { stato.textContent = 'Aggiungo ' + (n + 1) + ' di ' + tot + '…'; }); if (r.rimasti) avviso(BibliotecaUI.fuori(r), 9000); fatto(r); }) }, 'Da Drive')), stato);
     }
     function conferma(f: FonteQuizPiano): void {
       svuota(corpo);

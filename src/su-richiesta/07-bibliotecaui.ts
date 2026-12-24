@@ -53,6 +53,14 @@ const BibliotecaUI = (() => {
   type Versione = (titolo: string) => boolean | null | Promise<boolean | null>;
   /** `dentro` (U-052 I2, Studia › fonti): il libro dove vanno i file, già esistente (con id) o nuovo (solo nome); niente ricerca delle parti. */
   type Dentro = { id?: string; nome: string; materia?: string };
+  /** N39 (24/12, D): `idLibro` tiene solo lettere latine senza accenti e cifre: «Lez 1.2» e «Lez 1_2», «Società» e «societa», due titoli in greco avevano lo stesso id e finivano in un libro solo, in
+   *  silenzio. È lo stesso libro se ha quel nome, un PDF con quel nome di file (anche rinominato) o nessun PDF; se no un id col nome esatto, uguale su ogni dispositivo. Gli id di oggi non cambiano. */
+  function idPer(materia: string, nome: string, file: string): string {
+    const n = (x: string) => x.normalize('NFC').replace(/\s+/g, ' ').trim(), base = idLibro(materia, nome);
+    for (let k = 0, id = base; ; id = base + '~' + sha256Hex(n(nome) + (k++ || '')).slice(0, 8)) {
+      const l = Stato.prendi<LibroRec>(id), f = l && [...l.pdf, ...l.pdfCestino || []]; if (!f || !f.length || n(l!.nome) === n(nome) || f.some(p => n(p.nome) === n(file))) return id;
+    }
+  }
   async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: Versione, dentro?: Dentro): Promise<void> {
     const c = giaPresente(libri(), pdf.id!);
     if (c) {
@@ -60,19 +68,19 @@ const BibliotecaUI = (() => {
       else out.note.push(pdf.nome + ': già presente in «' + c.libro.nome + '»');
       out.ids.push(pdf.id!); return;
     }
-    let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
+    let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idPer(materia, nome, pdf.nome);
     // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
     await caricaFontiStudio();
-    const parte = parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi<LibroRec>(idLibro(materia, parte.libro));
-    if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || idLibro(materia, nome); }
-    else if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idLibro(materia, nome); pdf = { ...pdf, segmentoDa: parte.da }; }
+    const parte = parteDi(pdf.nome, pdf.pagine), idP = parte ? idPer(materia, parte.libro, pdf.nome) : '', base = parte && Stato.prendi<LibroRec>(idP);
+    if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || idPer(materia, nome, pdf.nome); }
+    else if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idP; pdf = { ...pdf, segmentoDa: parte.da }; }
     const prec = Stato.prendi<LibroRec>(lid);
     const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
     if (nv === null) { await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
     if (!nv) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
     await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, '', pdf, Date.now()));
-    if (cartella) await Cartelle.sposta([lid], cartella);
     out.ids.push(pdf.id!);
+    if (cartella) await Cartelle.sposta([lid], cartella);
   }
   // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
   const versione = async (titolo: string) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
@@ -85,13 +93,20 @@ const BibliotecaUI = (() => {
     await Schermo.durante(caricaChunk('lettore-file.js', () => typeof AggiungiPdf !== 'undefined').then(() => AggiungiPdf.conserva(files, out, pdf => aggiungi(out, materia, cartella, pdf, nuovaVersione, dentro), dico)));
     dove?.replaceChildren(); return out;
   }
-  async function daDrive(materia: string, cartella: string): Promise<Aggiunta> {
+  /** N39 (24/12, segnalazione dell'utente: 37 PDF su 50, poi l'app ripartita da Oggi). Toccato «Fatto» l'app si credeva libera, e una versione nuova poteva ricaricarla a metà. I moduli si
+   *  caricano prima di scegliere: se serve una ricarica succede lì, senza perdere niente. Dopo la scelta è «lavoro in corso» fino all'ultimo file. `dico(quanti fatti, totale)`. */
+  async function daDrive(materia: string, cartella: string, dico?: (n: number, tot: number) => void): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [], no: [] };
     if (serveGoogle()) return out;
+    await caricaFontiStudio();
     const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da Drive per la Biblioteca' });
-    for (const f of sc) await aggiungi(out, materia, cartella, { nome: f.name, id: f.id }, versione);
+    await Schermo.durante((async () => {
+      for (const [i, f] of sc.entries()) try { dico?.(i, sc.length); await aggiungi(out, materia, cartella, { nome: f.name, id: f.id }, versione); }
+        catch (e) { console.warn('[Biblioteca] aggiunta da Drive', e); out.rimasti = sc.slice(i).filter(x => !out.ids.includes(x.id)).map(x => x.name); break; }
+    })());
     return out;
   }
+  const fuori = (a: Aggiunta): string => { const l = a.rimasti || [], k = l.length - 3; return l.length ? 'Non aggiunti (' + l.length + '): ' + l.slice(0, 3).map(x => '«' + x + '»').join(', ') + (k > 0 ? k === 1 ? ' e un altro' : ' e altri ' + k : '') + '.' : ''; };
   /** Byte locali di un PDF eliminato per sempre: tutte le versioni in cache (stessa cache e registro d'uso di PdfCache). */
   async function liberaCache(id: string): Promise<void> {
     if (!id.startsWith('locale-')) return;   // i file su Drive non si toccano mai
@@ -126,7 +141,11 @@ const BibliotecaUI = (() => {
     if (materia && !mats.some(o => stessaMateria(o[0], materia))) mats.unshift([materia, nomeMateria(materia)]);
     const mat = campoMateria(mats, materia, materiaPerNome, true);   // U-035: niente prima materia scelta in silenzio
     const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? (cartella ? 'Vanno in «' + Cartelle.nome(cartella) + '». ' : '') + 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
-    const fatto = (a: Aggiunta, da: string) => { const n = a.ids.length - a.note.length; dopo(a, [n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' ')); };
+    const fatto = (a: Aggiunta, da: string) => { const n = a.ids.length - a.note.length, k = libri().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).length;   // «Trattato 1-20», «21-40»: più PDF in un libro, e si dice
+      dopo(a, [n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + (k < n && !a.note.length ? ', in ' + k + (k === 1 ? ' libro' : ' libri') : '') + '.' : '', ...a.note.map(x => x + '.'), fuori(a)].filter(Boolean).join(' ')); };
+    // «Fatto» toccato prima della fine: il lavoro continua, e l'esito arriva con un avviso
+    const daDrv = async (m: string) => { let detto = false; const a = await daDrive(m, cartella, (n, tot) => { stato.textContent = 'Aggiungo ' + (n + 1) + ' di ' + tot + '… Tieni l’app aperta.';
+      if (!detto && !stato.isConnected) { detto = true; avviso('Aggiungo ancora i PDF, ' + (n + 1) + ' di ' + tot + '. Ti avviso quando ho finito.', 6000); } }); fatto(a, 'da Drive'); if (!stato.isConnected && a.ids.length + (a.rimasti?.length || 0)) avviso(stato.textContent!, 12000); };
     const prova = (f: (m: string) => Promise<void>) => { const m = codiceMateria(mat.value); if (!m) { stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.'; return; } f(m).catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };
     const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async m => {
       const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
@@ -142,7 +161,7 @@ const BibliotecaUI = (() => {
     };
     return { stato, el: h('div', null, h('div.gruppo', null, riga('Materia', mat.el)), h('div.bottoni', null, file,
       h('button.btn', { type: 'button', onclick: () => prova(async () => file.click()) }, '📱 Dal dispositivo'),   // U-035: la materia prima di scegliere i file
-      h('button.btn.neutro', { type: 'button', onclick: () => prova(async m => fatto(await daDrive(m, cartella), 'da Drive')) }, '☁️ Da Drive')), stato) };
+      h('button.btn.neutro', { type: 'button', onclick: () => prova(daDrv) }, '☁️ Da Drive')), stato) };
   }
 
   /** Foglio «📚 Biblioteca»: con `campo` (fonti di «Crea piano») la selezione multipla diventa la lista dei PDF del piano. */
@@ -228,5 +247,5 @@ const BibliotecaUI = (() => {
   const lezioniDi = (l: LibroRec, f: () => void) => { const n = Stato.tutti<LezioneRec>('lezione').filter(z => z.fileId === l.id && z.schermate?.length).length;
     return n ? h('div.bib-scheda', null, h('b', null, 'Lezioni'), h('span', null, n === 1 ? '1 lezione creata in Claude' : n + ' lezioni create in Claude'),
       h('button.btn-testo', { type: 'button', onclick: f }, 'Lezioni di questo libro (' + n + ')')) : null; };
-  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, liberaCache, giaPresente, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, liberaCache, giaPresente, nomeLibero, daDispositivo, daDrive, fuori, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();

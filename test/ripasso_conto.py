@@ -6,7 +6,7 @@
 Uso: python3 test/ripasso_conto.py"""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import attesa, servi, chiudi_rete, ruolo_url
 from comune_ricalcola import CREA
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -61,6 +61,11 @@ with sync_playwright() as pw:
     if os.environ.get('FOTO'): pg.locator('.ripassa').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(os.environ['FOTO'], 'n33-piano.png'))
     for g in ('11', '20'): pg.clock.set_fixed_time('2027-01-%sT09:00:00+01:00' % g); a = pg.evaluate(RIGA); ok('ore del piano' not in a[0], 'il %s gennaio (esame l’11) la frase non parla del piano (%s)' % (g, a[0]))
     ctx.close()
+
+    # un piano senza «vincoliAI» (dati di prima, o da un'altra app): la schermata resta intera, in Oggi e in Studio › Ripassa. Si toglie dalla memoria: il salvataggio lo rimetterebbe
+    for nome, nuova, vista in (('Oggi', True, "vai('oggi')"), ('Studio › Ripassa', False, "vaiStudio('carte')")):   # il riquadro sta in Oggi nella struttura nuova, in Studio nella classica
+        ctx, pg = pagina('2026-12-14', 'HIS', 'Modern History', ('ai-r1',)); pg.evaluate(SPARSE, [34, '2026-12-12', '2026-12-10', 'a']); pg.evaluate("n => Stato.salva({ ...imp(), strutturaNuova: n })", nuova); pg.evaluate("v => { for (const r of Stato.rec.values()) if (r.contenuto?.origine === 'ai_neuro') delete r.contenuto.vincoliAI; (0, eval)(v); }", vista)
+        ok(attesa(lambda: pg.locator('.ripassa', has_text='34 carte').first.wait_for(timeout=4000)), 'piano senza vincoli: %s mostra lo stesso il riquadro con le carte' % nome); ctx.close()
 
     # ---------- limite di 150 ----------
     ctx, pg = pagina('2027-01-10'); pg.evaluate(SPARSE, [200, '2027-01-09', '2026-12-10', 'a']); a = pg.evaluate("() => [Carte.coda().length, Carte.conta().ripasso]")

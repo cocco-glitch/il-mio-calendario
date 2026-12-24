@@ -32,11 +32,11 @@ const DrivePwa = (() => {
  *  col percorso, «Seleziona tutti», caselle, data e grandezza. La scelta vive fuori dall'elenco: resta cambiando cartella, scheda, ricerca o dopo un errore.
  *  Con mime = cartella (mazzi, appunti) c'è solo l'elenco con la ricerca: lì le cartelle si scelgono, non si aprono. */
 function selettoreFileDrive(opz: { mime?: string; multi?: boolean; titolo?: string } = {}): Promise<{ id: string; name: string; mimeType: string; url: string }[]> {
-  type Voce = { id: string; name: string; mimeType: string; modifiedTime?: string; size?: string; webViewLink?: string; shortcutDetails?: { targetId: string; targetMimeType: string }; /** collegamento a un originale sparito o senza permesso */ manca?: boolean };
+  type Voce = { id: string; name: string; mimeType: string; modifiedTime?: string; size?: string; webViewLink?: string; shortcutDetails?: { targetId: string; targetMimeType: string }; /** collegamento che non si può usare, e perché */ manca?: string };
   const CART = 'application/vnd.google-apps.folder', K = 'imc-drive-cartella', soloCart = opz.mime === CART;
   return new Promise(ok => {
     const scelti = new Map<string, Voce>(), righe = new Map<string, Voce>();
-    let dove = [{ id: 'root', name: 'Il mio Drive' }], inCart = false, ricordo = true, seguito = '', giro = 0, timer = 0;
+    let dove = [{ id: 'root', name: 'Il mio Drive' }], inCart = false, ricordo = true, scaduto = false, ascolto = false, seguito = '', giro = 0, timer = 0;
     try { const m = JSON.parse(localStorage.getItem(K)!); if (m.e === Drive.stato.email && m.p[0].id === 'root') dove = m.p; } catch (_) { /* mai aperta: si parte da Il mio Drive */ }
     const fine = (l: Voce[]) => ok(l.map(x => ({ id: x.id, name: x.name, mimeType: x.mimeType, url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view' })));
     const testa = h('div.modulo'), lista = h('div.lista-file'), piede = h('button.btn', { type: 'button', onclick: () => { fine([...scelti.values()]); fs.chiudi(); } }) as HTMLButtonElement;
@@ -52,7 +52,7 @@ function selettoreFileDrive(opz: { mime?: string; multi?: boolean; titolo?: stri
     function apri(p: typeof dove): void { dove = p; ricordo = false; campo.value = ''; void carica(); }
     function riga(x: Voce): HTMLElement {
       const d = x.modifiedTime && fmt(new Date(x.modifiedTime), { day: 'numeric', month: 'short', year: 'numeric' }), mb = Number(x.size) / 1e6;
-      const corpo = h('span.voce-corpo', null, h('span.voce-titolo', null, x.name), cartella(x) && !x.manca ? null : h('span.voce-sotto', null, x.manca ? 'L’originale non c’è più, o non hai il permesso.' : [d, mb ? Math.max(.1, mb).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' MB' : ''].filter(Boolean).join(' · ')));
+      const corpo = h('span.voce-corpo', null, h('span.voce-titolo', null, x.name), cartella(x) && !x.manca ? null : h('span.voce-sotto', null, x.manca || [d, mb ? Math.max(.1, mb).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' MB' : ''].filter(Boolean).join(' · ')));
       if (x.manca) return h('div.voce-lista', null, corpo);
       if (cartella(x)) return h('button.voce-lista', { type: 'button', onclick: () => apri([...dove, { id: x.id, name: x.name }]) }, corpo, icona('dx', 18));
       if (!opz.multi) return h('button.voce-lista', { type: 'button', onclick: () => { fine([x]); fs.chiudi(); } }, corpo);
@@ -60,15 +60,20 @@ function selettoreFileDrive(opz: { mime?: string; multi?: boolean; titolo?: stri
     }
     /** `nota` = attesa; `e` = errore, con «Riprova» (e «Accedi» se l'accesso è scaduto): le righe già arrivate e la scelta restano. */
     function mostra(nota = '', e?: unknown, altri = false): void {
-      const l = filtrate(), t = e ? Drive.leggibile(e) : nota || (l.length ? '' : 'Nessun file trovato.');
+      scaduto = false; const l = filtrate(), t = e ? Drive.leggibile(e) : nota || (l.length ? '' : 'Nessun file trovato.');
       campo.placeholder = inCart ? 'Cerca in questa cartella…' : 'Cerca per nome…';
       testa.replaceChildren(...(soloCart ? [] : [h('div.segmenti', { role: 'tablist', 'aria-label': 'Dove cercare' }, ['Recenti', 'Cartelle'].map((n, k) =>
         h('button' + (inCart === !!k ? '.attivo' : ''), { type: 'button', role: 'tab', 'aria-selected': String(inCart === !!k), onclick: () => { inCart = !!k; campo.value = ''; void carica(); } }, n)))]),
         ...(inCart ? [h('nav.bc-perc', { 'aria-label': 'Percorso' }, dove.flatMap((p, k) => [k ? icona('dx', 14) : null, k < dove.length - 1 ? h('button.btn-testo', { type: 'button', onclick: () => apri(dove.slice(0, k + 1)) }, p.name) : h('b', { style: { padding: '0 8px' } }, p.name)]))] : []));
       lista.replaceChildren(...l.map(riga), ...(t ? [h('div.vuoto', { role: 'status' }, t)] : []),
-        ...(e ? [h('div.bottoni', { style: { marginBottom: '14px' } }, /^Accedi/.test(t) ? h('button.btn', { type: 'button', onclick: () => Drive.login() }, 'Accedi') : null, h('button.btn.neutro', { type: 'button', onclick: () => void carica(altri) }, 'Riprova'))]
+        ...(e ? [h('div.bottoni', { style: { marginBottom: '14px' } }, /^Accedi/.test(t) ? h('button.btn', { type: 'button', onclick: rientra }, 'Accedi') : null, h('button.btn.neutro', { type: 'button', onclick: () => void carica(altri) }, 'Riprova'))]
           : seguito && !nota ? [h('button.btn-testo', { type: 'button', onclick: () => void carica(true) }, 'Mostra altri')] : []));
       conta();
+    }
+    /** dopo l'accesso l'elenco riparte da solo, con la scelta di prima */
+    function rientra(): void {
+      scaduto = true; if (!ascolto) { ascolto = true; Drive.ascolta(() => { if (scaduto && Drive.pronto) void carica(!!righe.size); }); }
+      Drive.login();
     }
     async function carica(altri = false): Promise<void> {
       const mio = ++giro; let t = altri ? seguito : ''; if (!altri) { righe.clear(); seguito = ''; } mostra('Cerco…');
@@ -78,9 +83,9 @@ function selettoreFileDrive(opz: { mime?: string; multi?: boolean; titolo?: stri
           const r = await Drive.api('files', { query: { q, fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,shortcutDetails)', pageSize: inCart ? '1000' : '40', ...(inCart ? {} : { orderBy: 'modifiedTime desc' }), ...(t ? { pageToken: t } : {}) } });
           // un collegamento vale il file (o la cartella) a cui porta, se c'è ancora
           const l = await Promise.all(((r.files || []) as Voce[]).map(async (f): Promise<Voce> => {
-            const s = f.shortcutDetails; if (!s) return f;
+            const s = f.shortcutDetails; if (!s) return /\.shortcut$/.test(f.mimeType) ? { ...f, mimeType: opz.mime || f.mimeType, manca: 'Collegamento: scegli il file dalla sua cartella.' } : f;
             const o = await Drive.api('files/' + s.targetId, { query: { fields: 'size,trashed' } }).catch(e => ({ trashed: /^Drive 404/.test(String(e?.message)) }));
-            return { id: s.targetId, name: f.name, mimeType: s.targetMimeType, modifiedTime: f.modifiedTime, size: o.size, manca: o.trashed };
+            return { id: s.targetId, name: f.name, mimeType: s.targetMimeType, modifiedTime: f.modifiedTime, size: o.size, manca: o.trashed && 'L’originale non c’è più, o non hai il permesso.' };
           }));
           if (mio !== giro) return;
           for (const x of l) {
@@ -100,7 +105,7 @@ function selettoreFileDrive(opz: { mime?: string; multi?: boolean; titolo?: stri
         mostra('', e, altri);
       }
     }
-    const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, testa, campo, h('div', null, tutti, lista)), senzaBozza: true, allaChiusura: () => { giro++; clearTimeout(timer); fine([]); } });
+    const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, testa, campo, h('div', null, tutti, lista)), senzaBozza: true, allaChiusura: () => { giro++; scaduto = false; clearTimeout(timer); fine([]); } });
     if (opz.multi) lista.closest('.foglio')!.append(h('div.foglio-piede', null, piede));
     void carica(); setTimeout(() => campo.focus(), 50);
   });

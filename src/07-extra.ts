@@ -515,7 +515,6 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
     const fg = foglio({ titolo: 'Aggiungi un libro', corpo: h('div.modulo', null, m.el), senzaBozza: true, allaChiusura: () => ok(fatto) });
   });
 }
-/** U-052 (R10): un libro da tutta la Biblioteca in un foglio (per chi offre solo i più recenti); null se si chiude. */
 /** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
  *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
  *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe. */
@@ -572,15 +571,6 @@ const testoIndiceLibro = (l: LibroRec) => {
   const dentro = (p: PaginaStampata) => !t.length || !/^\d+$/.test(String(p)) || t.some(x => { const a = x.pdfDa + +p - +x.stampDa; return a >= Math.max(1, x.pdfDa) && a <= Math.min(x.pdfA, n || x.pdfA); });
   return (l.indice || []).filter(v => dentro(v.pagina)).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
 };
-function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
-  return new Promise(ok => {
-    const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });
-    let scelto: LibroRec | null = null;
-    const fg = foglio({ titolo, corpo: h('div.modulo', null, h('div.gruppo', null, riga('Libro', sel))), senzaBozza: true, etichettaSalva: 'Scegli',
-      salva: () => { scelto = Stato.prendi<LibroRec>(sel.value) || null; return !!scelto; }, allaChiusura: () => ok(scelto) });
-    sel.addEventListener('change', () => { if (sel.value) { scelto = Stato.prendi<LibroRec>(sel.value) || null; fg.chiudi(); } });
-  });
-}
 
 /** 22/12: con il corso vanno via anche i quiz importati che ci stanno dentro: prima ricomparivano da soli in «Step N · importati». */
 function eliminaCorso(pk: PkStep, dopo?: () => void): void {

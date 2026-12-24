@@ -42,10 +42,9 @@ const ImportaCarte = (() => {
     }).filter(x => x.f);
   }
   function daJson(txt: string): { nome?: string; micro?: string; carte: { f: string; r: string; tag?: string }[] } {
-    const d = JSON.parse(txt);
-    const arr = Array.isArray(d) ? d : (d.carte || d.cards || []);
+    const d = JSON.parse(txt) || {}, arr = [d, d.carte, d.cards].find(Array.isArray) || [];
     const uno = (x: object, nomi: string[]) => { const m = new Map(Object.entries(x || {}).map(([k, v]) => [k.trim().toLowerCase(), v])); return String(nomi.map(n => m.get(n)).find(v => v != null) ?? ''); };   // i nomi che uno scrive da solo, maiuscole comprese
-    return { nome: d.mazzo || d.nome, micro: d.micro, carte: arr.map((x: any) => ({ f: Carte.pulisciCloze(uno(x, ['f', 'fronte', 'front', 'term', 'domanda', 'question'])), r: uno(x, ['r', 'retro', 'back', 'definition', 'risposta', 'answer']), tag: x.tag })).filter((x: any) => x.f) };
+    return { nome: d.mazzo || d.nome, micro: d.micro, carte: arr.map((x: any) => ({ f: Carte.pulisciCloze(uno(x, ['f', 'fronte', 'front', 'term', 'domanda', 'question'])), r: uno(x, ['r', 'retro', 'back', 'definition', 'risposta', 'answer']), tag: x?.tag })).filter((x: any) => x.f) };
   }
   /** Legge un file qualsiasi (dal nome capisce il formato). */
   function leggi(nome: string, txt: string): { nome?: string; micro?: string; carte: { f: string; r: string; tag?: string }[] } {
@@ -147,5 +146,77 @@ const ImportaCarte = (() => {
       }
     });
   }
-  return { apri, opzioni, leggi, daTesto, daMarkdown, importaFileDrive, importaCartellaDrive, aggiornaDaDrive };
+  // ---------- 24/12: carte sostituite per errore. Fino alla 0.90, aggiungendo una carta con la domanda simile, l'app eliminava quella che c'era e dava i suoi ripassi alla nuova (ff1d3094).
+  // Restano per 30 giorni fra gli eliminati: si riconoscono e si rimettono una per una. Studio: docs/scouting/2026-12-24-carte-sostituite-recupero.md. Test: carte_sostituite.py. Da togliere dopo la 0.90 + 60 giorni ----------
+  type Tolta = { c: Carta; voti: string[][]; al?: Carta; tramite: Carta[] };
+  const VERSI = ['', '-r'], memDi = (c: Carta, v: string) => Stato.rec.get('mem-cr-' + c.id + v) as Memoria | undefined, chiavi = (c: Carta, v: string) => UnioneMem.log((memDi(c, v) || {}) as Memoria).map(UnioneMem.chiave);
+  const quando = (c: Carta) => c.sost || c.updatedAt, insieme = (a: number, b: number) => Math.abs(a - b) <= 100 /* ms: tutto in un colpo, anche su un telefono lento; mai due gesti di una persona */, comincia = (l: string[], con: string[]) => !!con.length && con.every((x, i) => l[i] === x);
+  /** Le carte tolte in quel modo: nello stesso istante è stata salvata una carta simile dello stesso mazzo, o eliminata anche la memoria («Elimina» a mano non la tocca). Mai appunti e file di Drive: lì
+   *  la domanda corretta tiene la sua storia. `voti` = i suoi, senza quelli presi a sua volta da un'altra; `al` = la carta viva che ha i suoi ripassi, `tramite` = quelle di mezzo, tolte anche loro. */
+  function tolte(): Tolta[] {
+    const mazzi = new Map<string, Carta[]>(), out: Tolta[] = [];
+    Stato.rec.forEach(r => { const c = r as Carta; if (c.type !== 'carta' || !c.f || c.mazzo.startsWith('mz-ap-')) return; const l = mazzi.get(c.mazzo); if (l) l.push(c); else mazzi.set(c.mazzo, [c]); });
+    for (const [id, l] of mazzi) {
+      const m = Stato.prendi<Mazzo>(id); if (!m || m.fonte) continue;
+      const via = l.filter(c => c.deleted && !c.verso && (c.sost || VERSI.some(v => { const x = memDi(c, v); return x?.deleted && x.log?.length && insieme(x.updatedAt, c.updatedAt); })
+        || l.some(x => !x.deleted && insieme(x.updatedAt, c.updatedAt) && Carte.riscritta(c.f, x.f)))).sort((a, b) => quando(a) - quando(b));
+      for (const c of via) {
+        const voti = VERSI.map(v => { const k = chiavi(c, v), altrui = new Set(via.filter(d => quando(d) < quando(c) && comincia(k, chiavi(d, v))).flatMap(d => chiavi(d, v))); return k.filter(x => !altrui.has(x)); });
+        const eredita = (x: Carta) => !x.deleted && insieme(x.updatedAt, quando(c)) || VERSI.some(v => { const t = memDi(x, v)?.tolti || []; return comincia(chiavi(x, v), chiavi(c, v).filter(k => !t.includes(k))); });
+        const visti = new Set([c]); let al: Carta | undefined;
+        for (const da of visti) for (const x of l) {
+          const dopo = x.deleted || x.esito === 'r';   // tolta dopo di lei, magari già rimessa: la catena passa di lì. Si percorre tutta, anche trovata la viva: le carte arrivano in ordine di id, non di nascita (D)
+          if (x === al || visti.has(x) || (dopo ? quando(x) <= quando(da) || x.deleted && !via.includes(x) : al) || !Carte.riscritta(da.f, x.f) || x.esito !== 'r' && !eredita(x)) continue;
+          if (dopo) visti.add(x); else al = x;
+        }
+        const poi = [...visti].slice(1).sort((a, b) => quando(a) - quando(b)), tramite = poi.filter(x => x.deleted), dopo = poi[0] || al; if (dopo && Carte.stessa(c, dopo)) continue;   // stessa domanda, risposta corretta: è la stessa carta
+        if (!c.esito) out.push({ c, voti, al, tramite });
+      }
+    }
+    return out;
+  }
+  const copia = <T extends Rec>(r: T): T => JSON.parse(JSON.stringify(r));
+  /** La carta torna coi suoi ripassi; chi li aveva presi li perde e si ripassa oggi. Torna «Annulla». */
+  async function rimetti(t: Tolta): Promise<() => Promise<void>> {
+    const oggiK = ymd(new Date()), ieri = ymd(piuGiorni(oggi(), -1)), prima: Rec[] = [], salva = (r: Rec) => { const era = Stato.rec.get(r.id); if (era) prima.push(copia(era)); Stato.salva(r, true); }, { c, voti, al, tramite } = t;
+    await Stato.atomico(() => {
+      VERSI.forEach((v, i) => {
+        const m = memDi(c, v), suoi = voti[i]; if (!m || !suoi.length) return;
+        const altrui = chiavi(c, v).filter(k => !suoi.includes(k)), mia = copia(m); delete mia.deleted; salva({ ...UnioneMem.senza(mia, altrui), ...(altrui.length ? { tolti: altrui } : {}) } as Memoria);
+        for (const x of [...tramite, ...(al ? [al] : [])]) { const y = memDi(x, v); if (!y || !chiavi(x, v).some(k => suoi.includes(k))) continue;
+          const z = { ...UnioneMem.senza(copia(y) as never, suoi), tolti: UnioneMem.tutti({ tolti: suoi } as never, y as never) } as Memoria; salva(x.deleted ? z : { ...z, due: oggiK, ...(z.n ? {} : { ultimo: ieri }) }); }
+      });
+      for (const x of tramite) salva({ ...copia(x), sost: quando(x) } as Carta);   // la sua memoria è cambiata: l'istante, che la fa riconoscere, si scrive qui
+      const n: Carta = { ...copia(c), sost: quando(c), esito: 'r' }; delete n.deleted; salva(n);
+    });
+    // «Annulla» rimette tutto com'era. I voti tolti possono essere già sull'altro dispositivo, che non li farebbe rientrare (UnioneMem): tornano con un secondo in più, dappertutto
+    return () => {
+      const di = (r: Rec) => voti[r.id.endsWith('-r') ? 1 : 0], ora = (r: Rec) => (Stato.rec.get(r.id) as Memoria | undefined)?.tolti || [], mem = prima.filter(r => r.type === 'memoria') as Memoria[], no = new Set([...voti.flat(), ...mem.flatMap(ora)]);
+      type V = NonNullable<Memoria['log']>[number]; const dopo = (x: V, n: number): V => [x[0], x[1], x[2], (x[3] || 0) + n, x[4]]; let n = 1;
+      while (mem.some(m => (m.log || []).some(x => di(m).includes(UnioneMem.chiave(x)) && no.has(UnioneMem.chiave(dopo(x, n)))))) n++;
+      return Stato.atomico(() => { for (const r of prima) {
+        const m = r as Memoria; if (r.type === 'memoria') { m.log = (m.log || []).map(x => di(m).includes(UnioneMem.chiave(x)) ? dopo(x, n) : x); if (!r.id.startsWith('mem-cr-' + c.id) && ora(r).length) m.tolti = ora(r); }
+        Stato.salva(r.type === 'carta' && r.deleted ? { ...r, sost: quando(r as Carta) } as Carta : r, true);
+      } });
+    };
+  }
+  /** In Flashcard, sopra i mazzi: la riga che apre l'elenco, solo se c'è qualcosa da decidere. */
+  function rigaTolte(): HTMLElement | null {
+    const n = tolte().length; if (!n) return null;
+    return h('section.card', { 'data-sostituite': '' }, h('button.voce-lista', { onclick: apriTolte }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, plurale(n, 'carta sostituita', 'carte sostituite') + ' per errore'),
+      h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, n === 1 ? 'Sparita aggiungendone una simile' : 'Sparite aggiungendone una simile')), icona('dx', 18)));
+  }
+  const il = (d: Date) => ([8, 11].includes(d.getDate()) ? 'l’' : 'il ') + fmt(d, { day: 'numeric', month: 'short' });
+  function apriTolte(): void {
+    const lista = h('div'), testo = (s: string) => testoPiano(s.replace(/\{\{(.+?)\}\}/g, '[$1]')).slice(0, 200);
+    const fs = foglio({ titolo: 'Carte sostituite', senzaBozza: true, corpo: h('div', null, h('p.tenue.piccolo', null, 'Aggiungendo una carta simile, l’app toglieva quella che avevi già. «Rimetti» la riporta con i suoi ripassi; l’altra resta e torna da ripassare oggi.'), lista) });
+    const fatto = (msg: string, annulla: () => Promise<void>) => { disegna(); if (tolte().length) mostra(); else fs.chiudi(); avviso(msg, 10000, undefined, [{ testo: 'Annulla', fn: () => void annulla().then(() => { disegna(); if (lista.isConnected) mostra(); avviso('Com’era prima.'); }) }]); };
+    const una = (t: Tolta) => { const { c, voti, al } = t, n = voti[0].length + voti[1].length;
+      return h('section.sostituita', null, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, testo(c.f)), c.r ? h('div', null, testo(c.r)) : null,
+        h('div.tenue.piccolo', null, Stato.prendi<Mazzo>(c.mazzo)!.nome + ' · tolta ' + il(new Date(quando(c))) + ' · ' + (n ? plurale(n, 'ripasso', 'ripassi') : 'mai ripassata')), al ? h('div.tenue.piccolo', null, 'Al suo posto: «' + testo(al.f) + '»') : null,
+        h('div.bottoni', null, h('button.btn', { type: 'button', 'aria-label': 'Rimetti: ' + testo(c.f), onclick: () => void rimetti(t).then(a => fatto('Carta rimessa.', a)) }, 'Rimetti'),
+          h('button.btn.neutro', { type: 'button', 'aria-label': 'Lascia così: ' + testo(c.f), onclick: () => { const segna = (esito?: 'l') => Stato.salva({ ...copia(c), sost: quando(c), esito } as Carta, true); void segna('l').then(() => fatto('Resta com’è.', () => segna())); } }, 'Lascia così'))); };
+    const mostra = () => lista.replaceChildren(...tolte().map(una)); mostra();
+  }
+  return { rigaTolte, tolte, rimetti, apri, opzioni, leggi, daTesto, daMarkdown, importaFileDrive, importaCartellaDrive, aggiornaDaDrive };
 })();
