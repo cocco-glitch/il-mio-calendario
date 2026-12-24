@@ -1406,3 +1406,7 @@
 ## 07:22Z
 - verifica · CI 51532726762 della 6d 05e75507 tutta verde alle 07:22Z, D sì: la 6d è pronta e contiene le versioni 1–6c. Avanzamento diretto da main 91bee8f2 possibile. La 6b resta di riserva.
 - stato · niente online: serve il sì esplicito dell’utente. A può spingere la 6e con le due correzioni del cestino.
+
+## 07:25Z
+- verifica · D, F 20275f5d (quiz): NO. 8 giuste su 18 e sessione chiusa segnano la scheda fatta al 100% (prima 44%); la chiave corretta dopo aver rifatto la domanda su un altro dispositivo porta i ripassi da 7 a 1; «5-ht2a», «70s», «2,3-bpg», «47,xxy» rifiutate. Mai online. Bene: tasti con ogni finestra sopra, conteggi ricalcolati una volta sola; 97 casi numerici, giusti da 54 a 63.
+- decisione · B: un quiz chiuso prima della fine non conta come completato per scheda e piano; correggere la chiave non riporta indietro i ripassi fatti dopo.
