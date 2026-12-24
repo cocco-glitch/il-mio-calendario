@@ -1867,3 +1867,7 @@
 
 ## 11:54Z
 - CI · E e1fd944d: 51576935526 verde, 10 su 10 (11:54Z). Con il SÌ di D le figure sono a posto da sole; mancano gesto a due dita, pagina di prova isolata, prova sull’iPad, unione con 6g e quiz, ok dell’utente.
+
+## 12:00Z
+- verifica · D su A 7241529d: SÌ a voti tolti, «Annulla», audio, importazione JSON, forma del piano, selettore; 15 test su 15. NO a «Carte sostituite»: rimesse in ordine sparso, 21 carte su 147 tornano con i voti di un’altra; dalla più recente alla più vecchia 0. Mai online. Non trovate 21 su 168, tutte mai ripassate (limite già noto).
+- ordine · A: il risultato non deve dipendere dall’ordine; prove su tutte le permutazioni corte e ordini casuali. Precedenza su tutto, perché dall’08/01 le prime carte non si recuperano più.
