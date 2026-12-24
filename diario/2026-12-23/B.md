@@ -2112,3 +2112,8 @@
 - decisione · B, foto viste: sì, con due ritocchi: la parola «Figura 2.1» mai coperta all’inizio; ogni tasto risponde al primo tocco a fondo scuro.
 - problema · E, anche online: con lo schermo bloccato la voce del dispositivo tace senza avvisare e la lezione segna ancora «Pausa». Decisione B: compare «Riprendi» sul paragrafo giusto, non riparte da sola. Commit separato sopra main.
 - in corso · E: tasto «Misura la voce» nella pagina di prova; poi B la aggiorna e avvisa l’utente.
+
+## 14:47Z
+- UTENTE: 50 PDF di lezioni in Fisica: «quando premo fatto… schermo bianco, poi mi ritorna la home», 37 su 50 entrati, «la maggior parte sono quelli che non voglio»; anche con Biologia; «aggiungerei precisione a questo sistema con un po’ di urgenza». E poi: «un seleziona tutto a pagina per i file già presenti nella cartella».
+- misura · B, Chromium, main 029fd8d6: 50 PDF da 12 MB in 7,9 s, picco +137 MB, nessun accumulo. La causa sull’iPhone NON è dimostrata. La ricarica automatica è bloccata durante l’aggiunta (letto nel codice).
+- ordine · C testa unica ripasso finale + PDF grandi; D la prova per prima, la 6h aspetta; E misura su WebKitGTK; A «Seleziona tutti».
