@@ -51,6 +51,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 **Figure e Drive (E)**
 8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
 9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
+9b. ☐ Se Wind scrive un numero giusto con l'unità sbagliata («300 µg» per «300 mg»), riscrive la spiegazione una volta; se sbaglia ancora, quella frase va via. È la stessa strada dei numeri inventati. (nella 7)
 
 ## 4. Domande, con il consiglio di B
 1. ☐ **«Crea piano» supera le ore scritte** (200 piani su 200; scritte 3 h, il giorno più pieno ne ha 8,5–8,9). Consiglio: rispettarle nei livelli 4–7 e fare di «Giornata intera» una scelta a parte. Prezzo: 1–5 argomenti in più fuori ai livelli 3–6, 0–1,1 al livello 7.

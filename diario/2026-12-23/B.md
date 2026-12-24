@@ -1179,3 +1179,8 @@
 - commit · F e1ce2307 = 1d39ae40 + correzione della pillola, pre-push verde (186 s), 20 test su 20 di tutte le pillole. CI 51507656101 dalle 04:16Z. A unisce questa nella 6c.
 - verifica · F, interruzioni della registrazione: requestData() da solo non basta, in mp4 Chromium trattiene un blocco. Alla pausa dopo 17 s, salvati 0 s oggi, 10 s con la proposta di D, 17 s in webm. Ora si scrive subito; Safari non misurato.
 - verifica · F, due ore di audio: divisione senza decodifica, webm di 2 ore in 0,14 s, 4 parti, 5–10 s in comune, nessun buco. Da collegare.
+
+## 04:29Z
+- commit · E cda88cde (soli test: tre buchi chiusi, ognuno provato guastando l’app) e 7105d3ae (5.3.c, 5.3.d), pre-push verde, nessuna CI: la fa sulla testa unita.
+- verifica · E, unità cambiata con lo stesso numero: nelle 72 spiegazioni vere, con scambi messi da E, viste 0 su 105 prima e 83 ora; nei libri da OCR circa 2 → 856 su 1.511; falsi allarmi 0 su 5.826. Manca la prova di D sui suoi libri.
+- stato · CI 51507656101 (6b, e1ce2307): 4 lavori verdi, 6 gruppi in corso alle 04:29Z.
