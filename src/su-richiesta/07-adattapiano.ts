@@ -32,11 +32,10 @@ const AdattaPiano = (() => {
     grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
     const giuste = new Map<string, [number, number]>(), ultimo = new Map<string, number>(), l1 = new Map<string, number>(), gg = new Map<string, number[]>();
     for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
-      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue; ultimo.set(k, Math.max(ultimo.get(k) || 0, ...tt));
+      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (m.due) fatti[u + '~C'] = { data: m.due, quota: m.q! }; if (!tt.length) continue; ultimo.set(k, Math.max(ultimo.get(k) || 0, ...tt));
       const q = Math.min(1, tt.length / (l > 2 ? Math.max(5, m.tot) : m.tot));
       if (!sv[k] || sv[k].quota < q) sv[k] = { data: giorno(Math.max(...tt)), quota: q };
       if (l === 1) l1.set(u, Math.min(l1.get(u) || Infinity, ...tt)); if (l === 4) gg.set(k, tt.concat(gg.get(k) || []));
-      if (m.due) fatti[u + '~C'] = { data: m.due, quota: 0 };
       if (m.t === 'quiz') { const q = giuste.get(u) || [0, 0]; if (l === 3) giuste.set(u, [q[0] + (m.ok || 0), q[1] + m.tt.length]); }
     }
     giuste.forEach(([ok, n], u) => { if (ok < n * .6) fatti[u + '~D'] = { data: oggi, quota: 0 }; });
