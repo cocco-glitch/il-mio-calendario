@@ -335,9 +335,10 @@ const QuizApp = (() => {
         : ' placeholder="Scrivi la tua risposta con parole tue"' + (a ? ' class="' + (x.ok ? 'ok' : 'ko') + '"' : '');
       let o = '<form class="qz-fill qz-rub" autocomplete="off"><textarea id="qz-ans" rows="' + (cod ? 8 : 5) + '"' + ta + (chiusa ? ' disabled' : '') + '>' + (chiusa ? esc(x.picked) : '') + '</textarea>'
         + (chiusa ? '' : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Valutata sui punti chiave, senza AI: poi confermi tu il voto.</p>') + '</form>';
-      if (x.daConf && x.voto) { const k = x.voto.coperti.length, n = k + x.voto.mancanti.length;
-        o += '<div class="qz-box qz-voto" role="group" aria-label="Conferma il voto">' + (x.prop === undefined ? '' : '<p><b>Coperti ' + k + '/' + n + ' punti chiave</b> · proposta: ' + (x.prop ? 'giusta' : 'sbagliata') + '</p>')
-          + (x.voto.mancanti.length ? '<p class="tenue piccolo">Non trovati: ' + x.voto.mancanti.map(fmt).join('; ') + '</p>' : '')
+      if (x.daConf && x.voto) { const k = x.voto.coperti.length, n = k + x.voto.mancanti.length, du = x.voto.dubbi || [], no = x.voto.mancanti.filter(p => !du.some(y => y[0] === p));
+        o += '<div class="qz-box qz-voto" role="group" aria-label="Conferma il voto">' + (!n ? '' : '<p><b>Coperti ' + k + '/' + n + ' punti chiave</b> · ' + (x.prop === undefined ? 'da controllare' : 'proposta: ' + (x.prop ? 'giusta' : 'sbagliata')) + '</p>')
+          + du.map(y => '<p class="piccolo">' + esc(y[1]) + '</p>').join('')
+          + (no.length ? '<p class="tenue piccolo">Non trovati: ' + no.map(fmt).join('; ') + '</p>' : '')
           + '<p class="tenue piccolo">Confronta con la risposta modello e decidi tu:</p><p class="' + (cod ? 'qz-codice' : '') + '">' + (cod ? esc(d.show) : fmt(d.show)) + '</p>'
           + '<div class="chips"><button type="button" class="chip' + (x.prop ? ' on' : '') + '" data-voto="1">✓ Era giusta</button><button type="button" class="chip' + (x.prop === false ? ' on' : '') + '" data-voto="0">✗ Era sbagliata</button></div></div>'; }
       return o;
@@ -615,7 +616,8 @@ const QuizApp = (() => {
         else if (d.t === 'abbinamento') { const sc = leggiLista(val); x.ok = (d.coppieOk || []).every((c, k) => sc[k] === c[1]); }
         else if (d.t === 'risposta_aperta_rubrica') {   // v0.64: proposta della rubrica; il voto lo conferma l'utente (confermaVoto)
           const r = typeof Rubrica !== 'undefined' ? Rubrica.valuta(val, d.rubricaPunti || []) : null;
-          x.voto = { coperti: r?.coperti || [], mancanti: r?.mancanti || [] }; x.prop = r ? r.punteggio >= 0.6 : undefined; x.daConf = true; x.ok = null;
+          const n = d.rubricaPunti?.length || 1; x.voto = { coperti: r?.coperti || [], mancanti: r?.mancanti || [], dubbi: r?.dubbi || [] };
+          x.prop = !r || r.punteggio < 0.6 && (r.coperti.length + r.dubbi.length) / n >= 0.6 ? undefined : r.punteggio >= 0.6; x.daConf = true; x.ok = null;   // se decide un dubbio, nessuna proposta
           return;
         }
         else if (d.num) { const r = PR.valuta(val, d.num); x.ok = r.ok; x.avv = r.motivo; }
@@ -625,6 +627,8 @@ const QuizApp = (() => {
     /** v0.64: voto confermato → FSRS e statq; auto:true solo se diverso da quello proposto. */
     function confermaVoto(x: Voce, ok: boolean): void {
       if (!x.daConf) return;
+      // dubbio sciolto a favore: quei punti non restano fra i mancanti
+      const v = x.voto, du = (ok && x.prop === undefined && v?.dubbi || []).map(y => y[0]); if (v && du.length) x.voto = { coperti: [...v.coperti, ...du], mancanti: v.mancanti.filter(p => !du.includes(p)) };
       x.daConf = false; x.ok = ok; x.auto = x.prop !== undefined && ok !== x.prop;
       chiudi(x);
       if (consegnato) consegna();

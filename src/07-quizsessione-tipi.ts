@@ -2,7 +2,7 @@
 interface StrumentiQ { note: boolean; calcolo: boolean; fonti?: boolean; }
 interface ContoRisposta { ts: string; ok: boolean; sc?: string; cert?: Certezza; ms: number; r: Partial<StatQ> }
 interface VoceQuiz { d: DomB; ord: number[]; picked: number | string | null; ok: boolean | null; hid: number[]; avv?: string; sel?: number[];
-  voto?: { coperti: string[]; mancanti: string[] }; ai?: { l: string; testo?: string; errore?: string; attesa?: boolean; modello?: string };
+  voto?: { coperti: string[]; mancanti: string[]; dubbi?: [string, string][] }; ai?: { l: string; testo?: string; errore?: string; attesa?: boolean; modello?: string };
   t0?: number; ms?: number; cert?: Certezza | null; caso?: CasoN; srs?: SrsN & { contrastivo: boolean; rimando: boolean };
   /** M3: passaggi del problema già scoperti dopo un errore */ visti?: number;
   /** come erano le statistiche prima di questa risposta: per rigiudicarla se la domanda viene corretta */ conto?: ContoRisposta;
