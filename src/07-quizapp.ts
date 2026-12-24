@@ -64,6 +64,14 @@ const Banca = (() => {
     for (const r of mod.values()) if (r.nuova && !r.nascosta && r.campi) out.push({ ...(r.campi as DomB), id: r.qid, sk, mod: true, nuova: true });
     return out;
   }
+  const firma = (d: Partial<DomB>) => JSON.stringify([d.q, d.o, d.a, d.show, d.e, d.ew]);
+  const pulisci = (d: DomB): Partial<DomB> => { const c: any = { ...d }; delete c.id; delete c.sk; delete c.mod; delete c.nuova; return c; };
+  /** 24/12: la modifica dell'utente che vale per questa domanda. Se la domanda di partenza è stata riscritta dopo, vince la più nuova: null. */
+  function modDi(d: DomB): ModQ | null {
+    const r = Stato.prendi<ModQ>('mq-' + d.id); return r && !r.deleted && (d.mod || r.nascosta || !!r.originale && firma(r.originale) === firma(d)) ? r : null;
+  }
+  /** Una domanda data (quiz creato in app) con le modifiche fatte durante un quiz. */
+  const conMod = (d: DomB): DomB => { const c = !d.mod && modDi(d)?.campi; return c ? { ...d, ...c, id: d.id, sk: d.sk, mod: true } : d; };
   /** Domande nascoste di una scheda (per poterle ripristinare). */
   function nascoste(sk: string): ModQ[] { return Stato.tutti<ModQ>('modq').filter(r => r.sk === sk && r.nascosta && !r.deleted); }
 
@@ -117,7 +125,7 @@ const Banca = (() => {
     salvaCopia(K, JSON.stringify(r));
     return { domande: applica(r.domande, s.id), immagini: r.immagini, fonte: 'estratta' };
   }
-  return { carica, scheda, estraiDaHtml, applica, nascoste, potaCopie, salvaCopia };
+  return { carica, scheda, estraiDaHtml, applica, conMod, modDi, firma, pulisci, nascoste, potaCopie, salvaCopia };
 })();
 
 const AVV_CERT = 'Prima dimmi quanto sei sicuro (1, 2 o 3).';
@@ -201,9 +209,6 @@ const QuizApp = (() => {
     const prova = !!(info && info.prova);
     const numeri = !!gen && !info?.statiche;   // U-028: esercizi a numeri (rigenerabili) solo se le domande non sono statiche
     const diagnostica=prova || !!info?.diagnostica;
-    try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
-    catch (e) { console.warn('Sessione quiz non disponibile', e); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
-    const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let appena: Voce | null = null;   // 14/12 effetti: la risposta appena data (evidenziatore, spunta, scossa una volta sola)
     let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
     const via = (f?: () => void) => () => { Ascolta.ferma(); if (f) f(); };
@@ -211,15 +216,24 @@ const QuizApp = (() => {
     const slAsc = h('span.asc-host', { 'aria-hidden': 'true' });   // L2: spazio del tasto audio di Claude, solo con l'ascolto acceso
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
+    // 24/12 (6h.18): il visore si apre al tocco e il pezzo arriva dopo; chi lo chiude intanto non se lo vede riaprire
+    try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
+    catch (e) { console.warn('Sessione quiz non disponibile', e); v.chiudi(); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
+    if (v.segnale.aborted) return;
+    const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
-    try { dati = daSessione ? daSessione.dati : gen ? { domande: gen(), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
+    try { dati = daSessione ? daSessione.dati : gen ? { domande: gen().map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
     catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); return; }
     let PR: typeof Problemi;
-    if (dati.domande.some(d => d.num || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
+    if (dati.domande.some(d => d.num || d.rubricaPunti?.some(x => /\d/.test(x)) || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
       const M = await caricaProblemi().catch(() => null);   // senza rete la prima volta
       if (M) PR = M;
       dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };
     }
+    if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica')) {
+      await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined').catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
+    }
+    if (v.segnale.aborted) return;
     if (!dati.domande.length) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, 'Nessuna domanda trovata.')); return; }
     // U-029: riaprire lo stesso quiz (dal piano, da «I miei quiz», dalla scheda) riprende la sessione non finita, se ha le stesse
     // domande di adesso (lette dalla banca o date): una domanda ripristinata, nascosta o un sottoinsieme diverso fanno un quiz nuovo
@@ -322,10 +336,10 @@ const QuizApp = (() => {
       let o = '<form class="qz-fill qz-rub" autocomplete="off"><textarea id="qz-ans" rows="' + (cod ? 8 : 5) + '"' + ta + (chiusa ? ' disabled' : '') + '>' + (chiusa ? esc(x.picked) : '') + '</textarea>'
         + (chiusa ? '' : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Valutata sui punti chiave, senza AI: poi confermi tu il voto.</p>') + '</form>';
       if (x.daConf && x.voto) { const k = x.voto.coperti.length, n = k + x.voto.mancanti.length;
-        o += '<div class="qz-box qz-voto" role="group" aria-label="Conferma il voto"><p><b>Coperti ' + k + '/' + n + ' punti chiave</b> · proposta: ' + (x.prop ? 'giusta' : 'sbagliata') + '</p>'
+        o += '<div class="qz-box qz-voto" role="group" aria-label="Conferma il voto">' + (x.prop === undefined ? '' : '<p><b>Coperti ' + k + '/' + n + ' punti chiave</b> · proposta: ' + (x.prop ? 'giusta' : 'sbagliata') + '</p>')
           + (x.voto.mancanti.length ? '<p class="tenue piccolo">Non trovati: ' + x.voto.mancanti.map(fmt).join('; ') + '</p>' : '')
           + '<p class="tenue piccolo">Confronta con la risposta modello e decidi tu:</p><p class="' + (cod ? 'qz-codice' : '') + '">' + (cod ? esc(d.show) : fmt(d.show)) + '</p>'
-          + '<div class="chips"><button type="button" class="chip' + (x.prop ? ' on' : '') + '" data-voto="1">✓ Era giusta</button><button type="button" class="chip' + (x.prop ? '' : ' on') + '" data-voto="0">✗ Era sbagliata</button></div></div>'; }
+          + '<div class="chips"><button type="button" class="chip' + (x.prop ? ' on' : '') + '" data-voto="1">✓ Era giusta</button><button type="button" class="chip' + (x.prop === false ? ' on' : '') + '" data-voto="0">✗ Era sbagliata</button></div></div>'; }
       return o;
     }
     /** Numero giusto o no, ma con un'unità che la domanda non chiede: si dice prima di giudicare. */
@@ -365,23 +379,48 @@ const QuizApp = (() => {
       const resta = typeof x.picked === 'number' && nd.o!.includes(vecchie[scelta]);   // riscritto il testo scelto: quel voto non si può rifare, resta com'è
       x.d = nd; if (!data(x)) { x.picked = null; x.ok = null; return; }
       const ok = nd.t === 'mcq' ? resta ? x.ord[x.picked as number] === 0 : x.ok : nd.t === 'fill' && !nd.num ? GiudizioQuiz.giusta(String(x.picked), nd, PR) : x.ok;
-      if (ok === x.ok) return;
+      if (ok !== x.ok) correggi(x, !!ok);
+    }
+    /** Il voto di una risposta già data cambia: statistiche, ripasso, piani e carte seguono quello nuovo. */
+    function correggi(x: Voce, ok: boolean): void {
       salva(() => {
         const k = storia.findIndex(z => z.ms === (x.ms || 0) && z.ok === x.ok), f = annulli.get(x);
-        x.ok = ok; delete x.srs; delete x.avv; if (x.cert) x.caso = Neuro.caso(x.cert, !!ok);
-        if (!rivota(x, !!ok)) { if (k >= 0) storia[k].ok = !!ok; return; }   // rifatta dopo: piani e carte seguono la risposta più recente
+        x.ok = ok; delete x.srs; delete x.avv; if (!ok) delete x.era; if (x.cert) x.caso = Neuro.caso(x.cert, ok);
+        if (!rivota(x, ok)) { if (k >= 0) storia[k].ok = ok; return; }   // rifatta dopo: piani e carte seguono la risposta più recente
         if (f) f(true);
         if (k >= 0) storia.splice(k, 1);
         chiudiOra(x, false, true);
       });
     }
+    // 24/12 (sì dell'utente) «Era giusta»: sotto un completamento segnato sbagliato, in Allenamento. A parole la risposta entra fra le accettate della domanda
+    // (record dell'utente, come «Modifica»); con un valore (cifre, numeri a parole o romani, nella chiave o nella risposta) cambia solo questo voto, se no un valore diverso sarebbe giusto per sempre.
+    const puoEra = (x: Voce) => x.ok === false && x.d.t === 'fill' && mq !== 'esame' && !GiudizioQuiz.esclusa(String(x.picked), x.d);
+    /** Lo dice studio-verifica.js, chiesto quando compare il tasto; se entro 2 s non c'è, cambia solo il voto. */
+    const valore = (t: string, d: DomB) => Promise.race([Editor.carica().then(() => typeof EditorDomanda === 'undefined' || EditorDomanda.valore(t, d)), new Promise<boolean>(f => setTimeout(f, 2000, true))]).catch(() => true);
+    async function era(x: Voce): Promise<void> {
+      if (x.era ? !x.ok : !puoEra(x)) return;
+      const d = x.d, t = String(x.picked), si = !x.era, voto = si ? !!(d.num || d.gen) || await valore(t, d) : !x.era!.t;
+      if (si && (x.era || !puoEra(x) || x.d !== d || finito || v.segnale.aborted)) return;   // intanto un altro tocco, «Modifica» o la fine
+      salva(() => {
+        if (voto) { correggi(x, si); if (si) x.era = {}; return; }
+        const id = 'mq-' + d.id, r = Banca.modDi(d), a0 = r?.campi?.a || d.a!, campi = { ...r?.campi, a: si ? a0.concat(t) : a0.filter(y => y !== t) }, nd: DomB = { ...d, ...campi, mod: true }, k = dati.domande.indexOf(d);
+        // il record si toglie solo se era nato con questo tocco e le risposte tornano quelle di partenza: un altro dispositivo può averne aggiunta una
+        if (!si && (!r || x.era!.nuovo && Object.keys(campi).length < 2 && JSON.stringify(campi.a) === JSON.stringify(r.originale?.a))) { if (r) Stato.elimina(id); delete nd.mod; }
+        else Stato.salva({ ...(r || { id, type: 'modq', updatedAt: 0, qid: d.id, sk: d.sk || s.id, originale: Banca.pulisci(d) }), campi } as ModQ, true);
+        if (k >= 0) dati.domande[k] = nd;
+        cambia(x, nd); if (si) x.era = { t, nuovo: !r };
+      });
+      if (P[cur] !== x) return;
+      disegnaQ(); esito.textContent = si ? 'Corretto.' : 'Annullato: la risposta torna sbagliata.';
+      app.querySelector<HTMLElement>('.qz-era button')?.focus({ preventScroll: true });
+    }
     function modifica(x: Voce): void {
-      Editor.apri(x.d, x.d.sk || s.id, nd => {
+      Editor.con(() => { if (P[cur] === x && !finito) Editor.apri(x.d, x.d.sk || s.id, nd => {
         const k = dati.domande.indexOf(x.d);
         if (!nd) { if (k >= 0) dati.domande.splice(k, 1); P.splice(P.indexOf(x), 1); if (!P.length) { finito = true; } else if (cur >= P.length) cur = P.length - 1; disegnaQ(); return; }
         if (k >= 0) dati.domande[k] = nd;
         cambia(x, nd); disegnaQ();
-      }, false, dati.focus || '');
+      }, false, dati.focus || ''); });
     }
     const differita = () => mq === 'esame' && !consegnato;
     // F4 (fusione, B19): «perché è giusta?» su ~1 giusta su 5 (scelta fissa per domanda); riquadro e tasti nel chunk quiz-perche.js
@@ -433,9 +472,13 @@ const QuizApp = (() => {
       + (d.cit || []).map(c => '<blockquote>«' + esc(c.t) + '»<span class="qz-chi">' + esc(c.f) + (urlSicuro(c.l) ? ' · <a href="' + esc(urlSicuro(c.l)) + '" target="_blank" rel="noopener noreferrer">apri la pagina</a>' : '') + '</span></blockquote>').join('')
       + (d.cl ? '<div class="qz-mia"><b>Spiegazione di Claude</b> ' + esc(d.cl) + '</div>' : '') + (!d.cit && !d.cl ? '<p>' + fmt(Array.isArray(d.e) ? d.e.join(' ') : d.e) + '</p>' : '') + '</div>';
     function correzione(x: Voce): string {
-      const d = x.d, ew = ewDi(d), mc = d.t === 'mcq', parte = !x.ok && !!d.num && (x.visti || 0) < d.num.passi.length;   // M3: dopo un errore i passaggi uno alla volta, la risposta attesa con l'ultimo
+      const d = x.d, ew = ewDi(d), mc = d.t === 'mcq', parte = !x.ok && !!d.num && (x.visti || 0) < d.num.passi.length, simbolo = x.ok && d.t === 'fill' && GiudizioQuiz.simbolo(String(x.picked), d);   // M3: dopo un errore i passaggi uno alla volta, la risposta attesa con l'ultimo
       let s2 = bannerCaso(x) + (x.avv ? '<div class="qz-avviso">' + fmt(x.avv) + '</div>' : '') + '<div class="qz-box" id="qz-why"><span class="qz-etich">Correzione passo-passo</span><p class="qz-verdetto ' + (x.ok ? 'ok' : 'ko') + '">'
-        + (x.ok ? 'Corretto.' : parte ? 'Non corretto. Prova a rifarlo un passaggio alla volta.' : mc ? 'Non corretto: la risposta giusta è ' + L[corretta(x)] + '.' : 'Non corretto: la risposta attesa è «' + fmt(d.show) + '».') + '</p>' + (d.num ? PR.passiHtml(d.num, x.ok ? 9 : x.visti || 0, fmt) : passiDi(d, mc && ew.some(Boolean)));
+        + (x.ok ? 'Corretto.' : parte ? 'Non corretto. Prova a rifarlo un passaggio alla volta.' : mc ? 'Non corretto: la risposta giusta è ' + L[corretta(x)] + '.' : 'Non corretto: la risposta attesa è «' + fmt(d.show) + '».') + '</p>'
+        + (x.ok && x.era ? '<div class="qz-era"><p class="tenue piccolo">' + (x.era.t ? 'Segnata giusta. «' + esc(x.era.t) + '» ora è fra le risposte accettate di questa domanda.' : 'Segnata giusta solo per questa volta: la risposta attesa non cambia.') + '</p><button type="button" class="chip" data-az="eraannulla">Annulla</button></div>'
+          : puoEra(x) ? (Editor.carica().catch(() => {}), '<div class="qz-era"><button type="button" class="chip" data-az="eragiusta">Era giusta</button></div>') : '')
+        + (simbolo ? '<p class="tenue piccolo">Si scrive «' + esc(simbolo) + '», con la maiuscola.</p>' : '')
+        + (d.num ? PR.passiHtml(d.num, x.ok ? 9 : x.visti || 0, fmt) : passiDi(d, mc && ew.some(Boolean)));
       if (!x.ok && mc && typeof x.picked === 'number' && ew[x.ord[x.picked] - 1]) s2 += '<div class="qz-perche"><b>Perché la tua risposta è sbagliata</b><p>Hai scelto «' + fmt(d.o![x.ord[x.picked]]) + '»: ' + fmt(ew[x.ord[x.picked] - 1]) + '</p></div>';
       if (!x.ok && d.erroreTipico) s2 += '<div class="qz-perche"><b>Errore tipico</b><p>' + fmt(d.erroreTipico) + '</p></div>';
       if (x.voto) s2 += '<div class="qz-perche"><b>Punti chiave: ' + x.voto.coperti.length + ' su ' + (x.voto.coperti.length + x.voto.mancanti.length) + '</b>' + (x.voto.mancanti.length ? '<p>Mancano: ' + x.voto.mancanti.map(fmt).join('; ') + '</p>' : '') + (x.auto ? '<p class="tenue piccolo">Voto deciso da te: la rubrica proponeva «' + (x.prop ? 'giusta' : 'sbagliata') + '».</p>' : '') + '</div>';
@@ -571,7 +614,8 @@ const QuizApp = (() => {
         if (d.t === 'sequenza') { const sc = leggiLista(val); x.ok = sc.length === (d.sequenzaOk || []).length && sc.every((t, k) => t === d.sequenzaOk![k]); }
         else if (d.t === 'abbinamento') { const sc = leggiLista(val); x.ok = (d.coppieOk || []).every((c, k) => sc[k] === c[1]); }
         else if (d.t === 'risposta_aperta_rubrica') {   // v0.64: proposta della rubrica; il voto lo conferma l'utente (confermaVoto)
-          const r = Locale.rubrica(val, d.rubricaPunti || []); x.voto = { coperti: r.coperti, mancanti: r.mancanti }; x.prop = r.punteggio >= 0.6; x.daConf = true; x.ok = null;
+          const r = typeof Rubrica !== 'undefined' ? Rubrica.valuta(val, d.rubricaPunti || []) : null;
+          x.voto = { coperti: r?.coperti || [], mancanti: r?.mancanti || [] }; x.prop = r ? r.punteggio >= 0.6 : undefined; x.daConf = true; x.ok = null;
           return;
         }
         else if (d.num) { const r = PR.valuta(val, d.num); x.ok = r.ok; x.avv = r.motivo; }
@@ -581,7 +625,7 @@ const QuizApp = (() => {
     /** v0.64: voto confermato → FSRS e statq; auto:true solo se diverso da quello proposto. */
     function confermaVoto(x: Voce, ok: boolean): void {
       if (!x.daConf) return;
-      x.daConf = false; x.ok = ok; x.auto = ok !== x.prop;
+      x.daConf = false; x.ok = ok; x.auto = x.prop !== undefined && ok !== x.prop;
       chiudi(x);
       if (consegnato) consegna();
     }
@@ -750,6 +794,7 @@ const QuizApp = (() => {
       else if (az === 'errori') nuovo(P.map((y, k) => y.ok ? -1 : dati.domande.indexOf(y.d)).filter(k => k >= 0), true);
       else if (az === 'tutto') { if (numeri) dati.domande = gen!(); nuovo(dati.domande.map((_, k) => k), false); }
       else if (az === 'modifica') modifica(x);
+      else if (az === 'eragiusta' || az === 'eraannulla') void era(x);
       else if (az === 'nuova') Editor.apri(null, s.id, nd => { if (nd) { dati.domande.push(nd); avviso('Domanda aggiunta: comparirà quando rifai il quiz.'); } });
       else if (az === 'ripristina') Editor.ripristina(s.id, () => avviso('Ripristinate: rifai il quiz per vederle.'));
     });
@@ -786,20 +831,24 @@ const QuizApp = (() => {
     /** Domande corrette a quiz chiuso: dalla lista appena letta o dai record (quiz creato, modifica dell'utente). */
     const aggiornaChiavi = (lista?: DomB[]) => { if (!finito) for (const x of P) {
       const q = Stato.prendi<QCreato>(x.d.sk), base = (lista || (q?.type === 'qcreato' && !q.deleted ? q.domande : [])).find(d => d.id === x.d.id) || x.d, md = Stato.prendi<ModQ>('mq-' + x.d.id);
-      const nd: DomB = md && !md.deleted && md.campi ? { ...base, ...md.campi, id: x.d.id, sk: x.d.sk, mod: true } : { ...base }, firma = (d: DomB) => JSON.stringify([d.q, d.o, d.a, d.show, d.e, d.ew]);
+      const nd: DomB = q?.type === 'qcreato' ? { ...Banca.conMod(base) } : md && !md.deleted && md.campi ? { ...base, ...md.campi, id: x.d.id, sk: x.d.sk, mod: true } : { ...base }, firma = Banca.firma;
       if (nd.t !== x.d.t || firma(nd) === firma(x.d)) continue;
       if (!x.d.num) delete nd.num;   // problema aperto come risposta scritta (dati che non tornavano): resta così
       const k = dati.domande.indexOf(x.d); if (k >= 0) dati.domande[k] = nd; cambia(x, nd);
     } };
     const daCapo = () => { if (numeri && P.length) dati.domande = gen!(); nuovo(gen ? dati.domande.map((_, k) => k) : Neuro.interleave(dati.domande, Regole.ordina(dati.domande), { alterna: Dominio.profilo().modalita !== 'medie_biennio' }), false); };
-    if (ripresa) {
-      ({ P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta } = ripresa.stato);
-      consegnato = !!ripresa.stato.consegnato;
+    const riporta = (s: StatoQuiz) => {
+      ({ P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta } = s); consegnato = !!s.consegnato;
       P.forEach(x => { if (x.indice != null && x.indice >= 0 && x.indice < dati.domande.length) dati.domande[x.indice] = x.d; });
       aggiornaChiavi(adesso);
       if (P[cur] && !fatta(P[cur])) P[cur].t0 = Date.now();
-      disegnaQ();
-      if (giaAperta) avviso('Riprendi dalla domanda ' + (cur + 1) + ' di ' + P.length + '.', 6000, undefined, [{ testo: 'Ricomincia', fn: daCapo }]);
+      annulli.clear(); parziale = false; chiede = presa = ''; disegnaQ();
+    };
+    if (ripresa) {
+      riporta(ripresa.stato);
+      if (giaAperta) avviso('Riprendi dalla domanda ' + (cur + 1) + ' di ' + P.length + '.', 6000, undefined, [{ testo: 'Ricomincia', fn: () => {   // 24/12 (6h.17): premuto per sbaglio si annulla
+        const s = leggi(), q = dati.domande; daCapo(); avviso('Quiz ricominciato.', 8000, undefined, [{ testo: 'Annulla', fn: () => { if (v.corpo.isConnected) { dati.domande = q; riporta(s); } } }]);
+      } }]);
     } else daCapo();
   }
 
@@ -808,10 +857,11 @@ const QuizApp = (() => {
   return { apri, stat, esporta, modo };
 })();
 
-/** Q2: editor di una domanda (modifica, nascondi, ripristina l'originale, nuova). */
-/** L'editor di una domanda (07-editordomanda.ts) arriva al primo uso; con due tocchi si apre una volta sola. */
+/** Q2: editor di una domanda (modifica, nascondi, ripristina l'originale, nuova): 07-editordomanda.ts, arriva al primo uso; con due tocchi si apre una volta sola, e solo se sopra c'è ancora la stessa finestra. */
 const Editor = (() => {
   let n = 0;
-  const con = (fai: () => void) => { const k = ++n; void caricaChunk('studio-verifica.js', () => typeof EditorDomanda !== 'undefined').then(() => { if (k === n) fai(); }, () => avviso('Editor non disponibile: controlla la connessione.')); };
-  return { apri: (...a: Parameters<typeof EditorDomanda.apri>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.apri(...a); }), ripristina: (...a: Parameters<typeof EditorDomanda.ripristina>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.ripristina(...a); }) };
+  const sopra = () => [...document.querySelectorAll('dialog[open], .foglio-sfondo')].pop();
+  const carica = () => caricaChunk('studio-verifica.js', () => typeof EditorDomanda !== 'undefined');
+  const con = (fai: () => void) => { const k = ++n, s = sopra(); void carica().then(() => { if (k === n && s === sopra()) fai(); }, () => avviso('Editor non disponibile: controlla la connessione.')); };
+  return { carica, con, apri: (...a: Parameters<typeof EditorDomanda.apri>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.apri(...a); }), ripristina: (...a: Parameters<typeof EditorDomanda.ripristina>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.ripristina(...a); }) };
 })();

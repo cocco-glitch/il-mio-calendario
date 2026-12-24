@@ -29,7 +29,7 @@ const args = new Set(process.argv.slice(2));
 
 // 5. Chunk caricati solo dopo un altro: chi li carica aspetta prima il chunk elencato. Ogni voce dice dove si vede.
 const DIPENDENZE = {
-  'testo-wind.js': ['motore-studio.js', 'studio-verifica.js'],   // conTW e conTesto (src/su-richiesta/07-lezione.ts): il motore prima; Numeri (studio-verifica) prima di ogni chiamata di Wind, test/numeri_rete.py
+  'testo-wind.js': ['motore-studio.js', 'studio-verifica.js'],   // conTesto (src/su-richiesta/07-lezione.ts): Promise.all([motore, studio-verifica]).then(testo-wind)
   'chiedi-lezione.js': ['motore-studio.js', 'testo-wind.js', 'studio-verifica.js'],   // caricati insieme da lezione.js al primo uso del campo
   'ripresi.js': ['fonti-studio.js'],   // ultima schermata della lezione (07-lezione.ts): caricaFontiStudio().then(ripresi)
   'quiz-problemi.js': ['quiz-sessione.js'],   // caricaProblemi (07-creaquiz.ts) carica prima Unita

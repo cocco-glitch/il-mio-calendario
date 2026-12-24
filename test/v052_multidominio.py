@@ -86,7 +86,7 @@ with sync_playwright() as p:
         ok(r[0] is not None and r[0].startswith(atteso) and r[1] < 3, '%s: «%s» vs «%s» → %s (%.3f ms)' % (a, s.split('\n')[0], c.split('\n')[0], r[0], r[1]))
     r = pg.evaluate("() => [Locale.diagnosticaPerArchetipo('stem_calcolo', { scelta: '3', corretta: '7' }), Locale.diagnosticaPerArchetipo('lingue_letteratura', { scelta: 'gatto', corretta: 'elefante' }), Locale.diagnosticaPerArchetipo('boh', { scelta: 'a', corretta: 'b' })]")
     ok(r == [None, None, None], 'nessuna diagnosi inventata quando non c\'è uno schema riconoscibile')
-    r = pg.evaluate("() => [Locale.rubrica('I moti fallirono per la mancanza di coordinamento e per l\\'intervento militare dell\\'Austria', ['mancanza di coordinamento tra i rivoltosi', 'intervento militare austriaco']).punteggio, Locale.rubrica('Non lo so', ['mancanza di coordinamento', 'intervento austriaco']).punteggio]")
+    r = pg.evaluate("async () => { await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined'); return [Rubrica.valuta('I moti fallirono per la mancanza di coordinamento e per l\\'intervento militare dell\\'Austria', ['mancanza di coordinamento tra i rivoltosi', 'intervento militare austriaco']).punteggio, Rubrica.valuta('Non lo so', ['mancanza di coordinamento', 'intervento austriaco']).punteggio]; }")
     ok(r[0] >= 0.99 and r[1] == 0, 'rubrica locale per risposte aperte: %s' % r)
 
     # §4 Pacchetti .imcpack

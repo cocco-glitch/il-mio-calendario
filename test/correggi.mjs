@@ -18,6 +18,9 @@ const passa = r => !r.no && r.corr.length > 0;
 
 const DOSE = 'Il farmaco si prende la sera. La dose abituale è di 5 mg al giorno, mentre la dose massima è di 40 mg al giorno. Va ridotta negli anziani.', PD = pag([12, DOSE]);
 const LD = 'La dose abituale è di 5 mg al giorno [p. 12].';
+// 24/12 (5.3.c): lo stesso numero con un'altra unità non passa, in cifre e a parole
+for (const [no, prova] of [['La dose è di 300 µg.', 'La dose è di 300 mg.'], ['La dose è di trecento microgrammi.', 'La dose è di trecento milligrammi.'], ['Dura 5 minuti.', 'It lasts 5 hours.'], ['Batte 72 volte al secondo.', 'Batte 72 volte al minuto.']]) t(C.fuori(no, 'La dose è alta.', prova), 'unità cambiata: ' + no);
+t(!C.fuori('La dose è di 300 milligrammi.', 'La dose è alta.', 'La dose è di 300 mg.'), 'la stessa unità scritta per intero passa');
 // a. la prova diventa la frase intera del libro
 let r = leggi('La dose massima è di 5 mg al giorno [p. 12].', PD, { prova: 'la dose massima è di 40 mg al giorno', frasi: [{ prima: 'La dose massima è di 5 mg al giorno [p. 12].', dopo: 'La dose massima è di 40 mg al giorno [p. 12].' }] });
 t(passa(r) && r.prova === 'La dose abituale è di 5 mg al giorno, mentre la dose massima è di 40 mg al giorno.', 'a: la prova è la frase intera: ' + r.prova + ' ' + r.no);
@@ -138,4 +141,8 @@ for (const x of [undefined, 'x', 3, {}, [null, 'x', 3], [{ t: 1 }], [{ t: 1, da:
     const r = leggi(da, P3, { pagina: '7', prova: 'La dose massima è di 40 mg al giorno.', frasi: [{ prima: da, dopo: 'La dose massima è di 40 mg al giorno ' + c + '.' }] });
     t(r.corr[0]?.a === 'La dose massima è di 40 mg al giorno ' + a + '.', 'pagine: ' + c + ' → ' + a + ' (' + (r.corr[0]?.a || r.no) + ')'); } }
 
+// 24/12 (5.3): numeri composti a parole, IT ed EN, letti da Numeri.inCifre come nelle spiegazioni
+for (const [libro, giusto, storto] of [['Il contratto dura trentacinque giorni dalla firma delle parti.', '35', '36'], ['The wheel has forty-five teeth on its outer edge, and each one turns the next.', '45', '46']]) {
+  const c = n => leggi('Ne servono 12.', pag([4, libro]), { prova: libro, frasi: [{ prima: 'Ne servono 12.', dopo: 'Ne servono ' + n + '.' }] });
+  t(passa(c(giusto)) && !passa(c(storto)), 'numero a parole nel libro: ' + giusto + ' sì, ' + storto + ' no · ' + c(giusto).no + ' · ' + c(storto).no); }
 console.log('Correggi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

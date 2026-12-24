@@ -72,7 +72,7 @@ const SessioneQuiz = (() => {
     };
     /** Pannelli col contenuto in quiz-configura.js (quiz-sessione.js è al tetto di peso): preso all'apertura, al tocco c'è già. */
     const configura = () => caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u'), calcola = () => caricaChunk('quiz-calcolatrice.js', () => typeof pannelloCalcolo < 'u'), annota = () => caricaChunk('quiz-perche.js', () => typeof pannelloNota < 'u');
-    const no = (d: HTMLElement) => (e: Error) => d.append('Non disponibile: ' + e.message), diConfigura = (d: HTMLElement, fai: () => void) => void configura().then(fai, no(d));
+    const no = (d: HTMLElement) => (e: Error) => d.append(h('p', null, 'Non disponibile: ' + e.message)), diConfigura = (d: HTMLElement, fai: () => void) => { d.ariaBusy = 'true'; void configura().finally(() => { d.ariaBusy = null; }).then(fai, no(d)); };
     configura().catch(() => undefined); calcola().catch(() => undefined);   // le note al tocco: quiz-perche.js serve solo dopo la risposta
     const bottone = (testo: string, fai: () => void) => h('button.chip', { type: 'button', onclick: fai }, testo) as HTMLButtonElement;
     const corrente = () => ctx.leggi().P[ctx.leggi().cur];
@@ -126,18 +126,7 @@ const SessioneQuiz = (() => {
       const x = corrente(); if (!x) return;
       pannello('Segnala un problema', d => diConfigura(d, () => pannelloSegnala(d, x, () => { salva(); d.close(); aggiorna(); })));
     });
-    const evidenzia = bottone('Evidenzia selezione', () => {
-      const p = root?.querySelector('.qz-domanda'), sel = window.getSelection(), x = corrente();
-      if (!p || !sel?.rangeCount || sel.isCollapsed || !x) { avviso('Seleziona prima le parole nella domanda.'); return; }
-      const range = sel.getRangeAt(0);
-      if (!p.contains(range.startContainer) || !p.contains(range.endContainer)) { avviso('Seleziona solo il testo della domanda.'); return; }
-      const prima = document.createRange(); prima.selectNodeContents(p); prima.setEnd(range.startContainer, range.startOffset);
-      const da = prima.toString().length, a = da + range.toString().length;
-      x.evidenze = [...(x.evidenze || []), { da, a }].sort((u, v) => u.da - v.da).reduce<{ da: number; a: number }[]>((v, t) => {
-        const fine = v[v.length - 1]; if (fine && t.da <= fine.a) fine.a = Math.max(fine.a, t.a); else v.push({ ...t }); return v;
-      }, []);
-      sel.removeAllRanges(); salva(); disegna();
-    });
+    const evidenzia = bottone('Evidenzia selezione', () => { const x = corrente(); void caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => { if (x === corrente() && QuizPilota.evidenzia(root, x)) { salva(); disegna(); } }, (e: Error) => avviso('Non disponibile: ' + e.message)); });
     evidenzia.addEventListener('pointerdown', e => e.preventDefault());
     const cancellaEvidenze = bottone('Togli evidenziazioni', () => { delete corrente().evidenze; salva(); disegna(); });
     const pulito = bottone('Schermo pulito', () => { r.pulito = pulito.getAttribute('aria-pressed') !== 'true'; salva(); aggiorna(); });

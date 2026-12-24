@@ -132,7 +132,10 @@ const CreaQuiz = (() => {
     QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: ritorno || (() => elenco()) });
   }
   // 06/12: l'elenco «I miei quiz» sta nel chunk crea.js (si apre solo a richiesta)
-  function elenco(): void { conCrea(() => Crea.quizCreati()); }
+  function elenco(): void {   // 24/12 (6h.18): se il pezzo non arriva in 150 ms l'elenco si apre con lo scheletro
+    let v: Visore | undefined; const t = setTimeout(() => { v = visore('✨ Quiz creati in app'); v.corpo.append(scheletro('Carico')); }, 150);
+    conCrea(() => { clearTimeout(t); if (v?.segnale.aborted) return; v?.chiudi(); Crea.quizCreati(); }, () => { clearTimeout(t); v?.chiudi(); });
+  }
 
   /** 18/12 (Fase 1, 145.4, scelta dell'utente): il modulo libero «✨ Crea un quiz» non c'è più. Da un testo già pronto (mappa,
    *  pagine del lettore, più di 15 domande da «Scrivi o importa») il quiz parte diretto, con la stessa richiesta che il modulo
