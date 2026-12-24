@@ -2349,3 +2349,6 @@
 
 ## 17:20Z
 - F: 9e20f88b, prefissi in «Era giusta». Poi unione sopra 64c6dc31 e i test mancanti dei quiz (5.12.f).
+
+## 17:22Z
+- E: N49 d95682c5 in locale, push in corso. Corretti tre difetti mai online. Riga Novità di E da mettere nella sua unione: «Nella lezione le figure si aprono toccando il loro nome, anche mentre Wind legge; quelle non nominate sono in fondo, in «Altre figure»».
