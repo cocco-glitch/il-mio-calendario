@@ -2538,3 +2538,6 @@
 
 ## 20:24Z
 - 20:24Z decisione di B: N53 parte con le soglie di prima, vale «meglio perso che falso».
+
+## 20:25Z
+- 20:25Z A: motore-piano 5493e615 in locale sopra ffb960bb, app.js 306.454 → 293.841 B (13.359 liberi), 23 test in Chromium in corso, non spinto. Esce dopo figure e quiz. «Libro eliminato» (5426145a) da riportare a parte.
