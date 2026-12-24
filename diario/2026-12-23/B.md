@@ -1549,3 +1549,7 @@
 - fatto · 6e ONLINE: main 76793cf8 alle 09:02Z (pre-push verde in 1.828 s), run 51551337398 verde, deployment 8816437743, 108 file su 108 uguali al pacchetto, 360 px senza errori. Artefatto 1798101228-769e, 366 su 366.
 - verifica · D, C bfaa3ea3 (N29): SÌ. 387 piani: argomenti senza ripassi 573 su 574 prima, 8 ora (3 piani senza più giorni di studio). De-load automatico 46 su 66 prima, 8 ora. Prezzo: in 3 piani su 387 esce un argomento in più, minuti totali −0,8%. B aveva scritto all’utente «mai un argomento»: sbagliato, da correggere.
 - domanda 21 · proposta di D: un solo ripasso per gli argomenti con carte oltre l’esame; su 9 semi i ripassi scendono a un terzo o un quarto e rientra 1 dei 3 argomenti.
+
+## 09:06Z
+- commit · E f4462f77 sul suo ramo: controlli sui numeri in studio-verifica.js. 956.794 confronti, 0 diversi. File non arrivato: 0 richieste a Claude, niente salvato, «Prova di nuovo» (test numeri_rete.py, rosso prima). Prima richiesta senza cache +255 ms, con cache nessuna differenza.
+- ordine · E lo rifà da solo sopra main 76793cf8, senza figure, con lezione_domande corretto; circa 30 minuti stimati. Lo aspettano A (voti tolti) e C (ripasso finale).
