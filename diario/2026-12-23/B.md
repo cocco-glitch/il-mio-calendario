@@ -902,3 +902,7 @@
 
 ## 01:00Z
 - stato · B: bozza di RIEPILOGO.md pronta nel diario, si aggiorna a ogni verdetto.
+
+## 01:01Z
+- verifica · A: causa di rapido_comandi confermata (con 400 ms di ritardo cade 3 volte su 3). Con il disco muto il messaggio dice «…» invece di restare vuoto. 265 test in prova con lo stesso ritardo.
+- verifica · B: CI 51476077147 ha un SECONDO rosso, gruppo 5, cartelle_vista «Wind sa spiegarlo», non casuale: accorciando le novità (ccc57122) è sparita «cartelle e sottocartelle». Si rimette la frase, il test non si tocca. A aveva letto la CI prima che il gruppo 5 finisse.
