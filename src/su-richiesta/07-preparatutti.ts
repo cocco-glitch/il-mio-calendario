@@ -133,7 +133,6 @@ const PreparaTutti = (() => {
     p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + c!.resta.length + (c!.resta.length === 1 ? ' rimasto' : ' rimasti');
     p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Tocca per aprire la cartella.');
   }
-  Stato.ascolta(mostra);
   /** Riquadro della cartella aperta: la coda, se c'è; se no il tasto col numero dei libri da preparare (una ricerca sola su Drive, ricordata). */
   function riquadro(libri: LibroRec[]): HTMLElement {
     const q = h('section.card.bib-claude', { 'data-prepara-tutti': '' });
