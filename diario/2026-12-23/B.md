@@ -2150,3 +2150,7 @@
 - UTENTE: Wind che si adatta allo studente (lessico, tono, dialetto, abitudini), opzione in più nel gruppo 8, dopo l’esame. In lista come 8.6.
 - D su N39: 37 compatibile con un’interruzione a metà; trovata una fusione silenziosa di file diversi (6g.1.f, a C).
 - F: testa della 6h ora 53dee08b (corretto un test, app identica). E: figure pronte in ba2d407d.
+
+## 15:03Z
+- Pagina «Prova delle figure» aggiornata a ba2d407d, versione 1798124586-dca9, 135 file (109 cambiati). Controllata prima dell’invio in Chromium: la figura si apre da sola sotto la frase, misura della voce 6 su 6, 0 errori, nessun sito esterno. Non provata su iPhone o iPad.
+- Utente avvisato. Attesi i suoi «Tempi misurati».

@@ -25,7 +25,7 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
 - **6h quiz** (F `53dee08b`, su GitHub verso le 15:27Z): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
 - **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): CI in corso, D → `ok`. Da unire sopra la testa di N39.
-- **4 figure ingrandite** (E `ba2d407d`): pagina di prova aggiornata il 24/12 → **avvisare l'utente** → prova su iPad.
+- **4 figure ingrandite** (E `ba2d407d`): pagina di prova aggiornata il 24/12 alle 15:03Z (versione 1798124586-dca9), utente avvisato → **avvisare l'utente** → prova su iPad.
 - **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola.
 **🟡 POI: già decise**
 - **N41 «Era giusta»** nei quiz scritti (F): foto a 360 px e testi → `ok`.
