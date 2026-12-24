@@ -825,3 +825,6 @@
 - verifica · D: F minuti di studio (8e9849b9) SÌ, 9 casi con orologio finto; C fbedf98a SÌ a CI verde; C 670b33a5 NO: Ricalcola rifiuta se gli argomenti sono fuori o già fatti (7 fatti + 5 fuori: 33 voci vecchie restano). Mai online.
 - correzione · l’ascolto lungo senza tocchi su main conta (10/10/10): il «prima 0» riferito all’utente vale solo per l’ascolto dopo un silenzio lungo, non in generale.
 - stato · D ha pronto il banco del salvataggio, tarato: su 68fd9537 trova la perdita in 10 giri su 24 senza canale.
+
+## 00:11Z
+- stato · A ha fermato la CI in tempo; 8b8d6ed5 in pre-push, sarà sul ramo senza CI per D e C. Aspetta la correzione finale di F.
