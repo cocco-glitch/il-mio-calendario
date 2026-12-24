@@ -464,7 +464,7 @@ const pdfDaCopiare = (): boolean => pdfSenzaCopia().some(({ p }) => !p.vecchia |
 let pienoIl = 0;
 function drivePieno(e: unknown, nome: string): boolean {
   if (!/storage ?quota/i.test(String((e as Error)?.message))) return false;
-  if (Date.now() - pienoIl > 36e5) { pienoIl = Date.now(); avviso('«' + nome + '» resta solo su questo dispositivo: ' + IA.leggibile(e, true) + '.', 9000); } return true;
+  if (Date.now() - pienoIl > 36e5) { pienoIl = Date.now(); avviso('«' + nome + '» resta solo su questo dispositivo: lo spazio di Google Drive è pieno. Libera spazio e riprova.', 9000); } return true;
 }
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
