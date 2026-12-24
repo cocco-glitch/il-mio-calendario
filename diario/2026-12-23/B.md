@@ -2587,3 +2587,6 @@
 
 ## 20:47Z
 - UTENTE: «se D e i test dicono sì, metti online le figure» (288ef47d).
+
+## 20:49Z
+- 20:49Z A: motore-piano e «libro eliminato» su GitHub (93689689), pre-push verde; esce dopo i quiz.
