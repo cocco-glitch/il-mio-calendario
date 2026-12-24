@@ -23,7 +23,7 @@ const ChiediLezione = (() => {
   const MANCA = 'Nelle pagine che ho davanti la risposta non c’è.', RESTO = 'Il resto della domanda, nelle pagine che ho davanti, non c’è.',
     APP = 'Questa è una domanda sull’app, non sul libro: tieni premuto Wind e scegli «Scrivi».', DUBBIO = 'Non trovo nelle pagine una frase che confermi la risposta: meglio non dartela per certa.',
     FIGURE = 'Queste pagine sono immagini senza testo: non posso controllare una risposta sul libro.', NIENTE = 'Nel libro non ho trovato un passaggio su questo.',
-    TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.',
+    TOLTA = 'Ho tolto una frase con un numero o un’unità che nelle pagine non trovo.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
   const { UNITA, misura } = Locale, piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';

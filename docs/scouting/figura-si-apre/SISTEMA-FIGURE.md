@@ -10,9 +10,9 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 1.1 | Didascalia sotto o a lato, due colonne, più figure per pagina, IT e EN | `figure_ritagliate` A |
 | 1.2 | Didascalia con la colonna accanto attaccata | `didascalie_colonne` |
 | 1.3 | Rimandi e titoli non presi per didascalie, crediti tolti | `lezione_figure` |
-| 1.4 | Didascalia sopra la figura (tipica delle tabelle) | mai provata |
-| 1.5 | Pagina scansionata (una sola immagine, senza testo) | mai provata |
-| 1.6 | Pagina ruotata nel PDF; figura su due pagine | mai provata |
+| 1.4 | Didascalia sopra la figura (tipica delle tabelle). **Errore confermato, è online dal 17/12**: con due o tre tabelle in colonna, se la didascalia dopo sta vicina alla tabella prima quanto la sua, le figure erano SCAMBIATE (la 3.1 mostrava la 3.2) o la prima mancava. Corretto: si sceglie l'insieme di coppie più vicino, non la coppia più vicina. Limite: una tabella di solo testo, senza filetti, non si riconosce; se nella pagina c'è un'altra figura, di quella tabella non compare nemmeno la didascalia | `figure_impaginazione` A |
+| 1.5 | Pagina scansionata (una sola immagine), con e senza testo OCR: nessun ritaglio inventato; con l'OCR si mostra la fascia della pagina | `figure_impaginazione` B |
+| 1.6 | Pagina ruotata nel PDF o rifilata (CropBox). **Errore confermato, è online**: le didascalie si leggevano con le coordinate del file e i disegni con quelle dello schermo; ruotata = figura mancante, rifilata = figura tagliata. Corretto (`PaginaLibro.righe`; vale anche per l'evidenziatore del quiz). Figura su due pagine: ogni pagina mostra la sua parte | `figure_impaginazione` C, D |
 | | **2. Miniatura nella lezione** | |
 | 2.1 | Citata: dopo il suo paragrafo; non citata: in fondo | `figure_ritagliate` B, E |
 | 2.2 | Due figure nello stesso paragrafo, in ordine | `figure_testo` J |

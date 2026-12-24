@@ -37,8 +37,7 @@ const FigureLibro = (() => {
     const NIENTE = new Set([O.clip, O.eoClip, O.endPath]);
     const out: { b: Box; img: boolean }[] = [], pila: number[][] = []; let m = [1, 0, 0, 1, 0, 0];
     const metti = (xs: number[], ys: number[], img: boolean) => {
-      const p = xs.map((x, i) => v.convertToViewportPoint(m[0] * x + m[2] * ys[i] + m[4], m[1] * x + m[3] * ys[i] + m[5]));
-      out.push({ b: [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))], img });
+      out.push({ b: xs.map((x, i): Box => { const [a, b] = v.convertToViewportPoint(m[0] * x + m[2] * ys[i] + m[4], m[1] * x + m[3] * ys[i] + m[5]); return [a, b, a, b]; }).reduce(unisci), img });
     };
     for (let i = 0; i < fn.length; i++) {
       const f = fn[i], a = ar[i];
@@ -53,11 +52,11 @@ const FigureLibro = (() => {
         const ops = a[0] as number[], c = a[1] as number[], xs: number[] = [], ys: number[] = []; let k = 0;
         for (const o of ops) {
           const n = o === O.rectangle ? 4 : o === O.curveTo ? 6 : o === O.curveTo2 || o === O.curveTo3 ? 4 : o === O.moveTo || o === O.lineTo ? 2 : 0;
-          if (o === O.rectangle) xs.push(c[k], c[k] + c[k + 2]), ys.push(c[k + 1], c[k + 1] + c[k + 3]);
+          if (o === O.rectangle) for (const j of [0, 1, 2, 3]) xs.push(c[k] + (j & 1) * c[k + 2]), ys.push(c[k + 1] + (j >> 1) * c[k + 3]);
           else for (let j = 0; j < n; j += 2) xs.push(c[k + j]), ys.push(c[k + j + 1]);
           k += n;
         }
-        if (xs.length) metti([Math.min(...xs), Math.max(...xs), Math.min(...xs), Math.max(...xs)], [Math.min(...ys), Math.min(...ys), Math.max(...ys), Math.max(...ys)], false);
+        if (xs[0] != null) metti(xs, ys, false);
       }
     }
     return out;
@@ -80,28 +79,36 @@ const FigureLibro = (() => {
         const x = ls.find(q => !usate.has(q) && q.y > u.y && q.y - u.y <= 2 * u.h && Math.abs(q.a - r.a) < 8 && q.h <= r.h + 1 && !dida(q.s));
         if (!x) break; rr.push(u = x); usate.add(x);
       }
-      return { r, rr, b: rr.map(bx).reduce(unisci) };
+      return { rr, b: rr.map(bx).reduce(unisci) };
     });
     // etichette: testo corto e non più grande del corpo, che non è didascalia (fa da ponte fra i pezzi di un disegno)
     const et = ls.filter(r => !usate.has(r) && r.s.trim().length <= 30 && r.h <= 1.5 * hm).map(bx);
-    const nodi = [...sc.map(x => ({ b: x.b, img: x.img, et: false })), ...et.map(b => ({ b, img: false, et: true }))], pa = nodi.map((_, i) => i);
+    const nodi = [...sc.map(x => ({ ...x, n: 1 })), ...et.map(b => ({ b, img: false, n: 0 }))], pa = nodi.map((_, i) => i);
     const radice = (i: number): number => pa[i] === i ? i : pa[i] = radice(pa[i]);
     for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length; j++)
-      if (!(nodi[i].et && nodi[j].et) && dist(nodi[i].b, nodi[j].b) <= D) pa[radice(i)] = radice(j);
+      if (nodi[i].n + nodi[j].n && dist(nodi[i].b, nodi[j].b) <= D) pa[radice(i)] = radice(j);
     const gr = new Map<number, { b: Box; img: boolean; n: number }>();
-    nodi.forEach((x, i) => { const k = radice(i), g = gr.get(k); if (!g) gr.set(k, { b: x.b, img: x.img, n: x.et ? 0 : 1 }); else { g.b = unisci(g.b, x.b); g.img ||= x.img; g.n += x.et ? 0 : 1; } });
+    nodi.forEach((x, i) => { const k = radice(i), g = gr.get(k); if (!g) gr.set(k, { ...x }); else { g.b = unisci(g.b, x.b); g.img ||= x.img; g.n += x.n; } });
     const figure = [...gr.values()].filter(g => Math.min(g.b[2] - g.b[0], g.b[3] - g.b[1]) >= 20 && area(g.b) >= .012 * W * H && (g.img || g.n >= 6));
-    // coppie didascalia–figura dalla più vicina; una didascalia per figura, entro un quinto della pagina
-    const coppie = dd.flatMap(d => figure.map(g => ({ d, g, x: dist(d.b, g.b) }))).filter(c => c.x < .2 * H).sort((a, b) => a.x - b.x), out: Fig[] = [];
-    const prese = new Set<unknown>();
-    for (const { d, g } of coppie) {
-      if (prese.has(d) || prese.has(g)) continue; prese.add(d); prese.add(g);
-      const b: Box = [Math.max(0, g.b[0] - MARGINE), Math.max(0, g.b[1] - MARGINE), Math.min(W, g.b[2] + MARGINE), Math.min(H, g.b[3] + MARGINE)];
+    // una didascalia per figura, entro un quinto della pagina: vale l'insieme di coppie più vicino, non la coppia più vicina. Con le didascalie sopra, in colonna,
+    // quella della tabella dopo può stare più vicina alla tabella prima, e si scambiavano (24/12)
+    type Coppia = { d: typeof dd[0]; g: typeof figure[0] };
+    const out: Fig[] = [], M = .1 * H; let costo = 1e9, scelte: Coppia[] = [];
+    const cerca = (k: number, c: number, s: Coppia[]): void => {
+      if (c >= costo) return; const d = dd[k]; if (!d) { costo = c; scelte = s; return; }
+      for (const g of figure) { const x = dist(d.b, g.b); if (x < .2 * H && s.every(y => y.g !== g)) cerca(k + 1, c + Math.min(x, M + x / 1e3), [...s, { d, g }]); }
+      cerca(k + 1, c + M + 1, s);
+    };
+    cerca(0, 0, []);
+    for (const { d, g } of scelte) {
+      const lati = [W, H, W, H], b = g.b.map((z, i) => i < 2 ? Math.max(0, z - MARGINE) : Math.min(lati[i], z + MARGINE));
       // il margine non entra nella didascalia
-      if (d.b[1] >= g.b[3] - 1) b[3] = Math.min(b[3], d.b[1] - 1); else if (d.b[3] <= g.b[1] + 1) b[1] = Math.max(b[1], d.b[3] + 1);
-      else if (d.b[2] <= g.b[0] + 1) b[0] = Math.max(b[0], d.b[2] + 1); else if (d.b[0] >= g.b[2] - 1) b[2] = Math.min(b[2], d.b[0] - 1);
+      for (const i of [0, 1]) {
+        if (d.b[i] >= g.b[i + 2] - 1) b[i + 2] = Math.min(b[i + 2], d.b[i] - 1);
+        if (d.b[i + 2] <= g.b[i] + 1) b[i] = Math.max(b[i], d.b[i + 2] + 1);
+      }
       const s = d.rr.map(r => r.s.trim()).join(' ');
-      out.push({ num: nominate(s)[0].num, dida: dida(s) || s, box: [b[0] / W, b[1] / H, b[2] / W, b[3] / H] });
+      out.push({ num: nominate(s)[0].num, dida: dida(s) || s, box: b.map((z, i) => z / lati[i]) as Box });
     }
     return out.sort((a, b) => a.box[1] - b.box[1]);
   }

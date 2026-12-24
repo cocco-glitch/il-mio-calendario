@@ -6,7 +6,7 @@
 // =====================================================================
 const PaginaLibro = (() => {
   type DocPdf = Awaited<ReturnType<typeof TestoPdf.apri>>;
-  type PaginaFig = PaginaTestoPdf & { getViewport(o: { scale: number }): { width: number; height: number } };
+  type PaginaFig = PaginaTestoPdf & { getViewport(o: { scale: number }): { width: number; height: number; convertToViewportPoint(x: number, y: number): number[] } };
   /** Una riga del testo della pagina: y dall'alto, da a a z in orizzontale, h altezza (unità della pagina). */
   type Riga = { y: number; s: string; a: number; z: number; h: number };
   const aperti = new Map<string, Promise<DocPdf | null>>(), immagini = new Map<string, Promise<string | null>>();
@@ -53,8 +53,10 @@ const PaginaLibro = (() => {
    *  non supera, salvo che continui senza vuoto il pezzo a sinistra (parola in corsivo di una riga larga). Senza due margini, un vuoto più
    *  largo di 2,5 altezze di riga apre un pezzo nuovo. Senza `colonne` la riga va da margine a margine (la regola delle figure conta le righe larghe). */
   async function righe(pg: PaginaFig, colonne = false): Promise<{ W: number; H: number; ls: Riga[] }> {
-    const { width: W, height: H } = pg.getViewport({ scale: 1 }), m = new Map<string, Omit<Riga, 'y'>>();
-    const es = ((await TestoPdf.contenuto(pg)) as ElPdf[]).filter(it => it.str && it.transform), bs = colonne ? margini(es.filter(e => e.str!.trim()), W) : [];
+    const v = pg.getViewport({ scale: 1 }), { width: W, height: H } = v, m = new Map<string, Omit<Riga, 'y'>>();
+    const es = ((await TestoPdf.contenuto(pg)) as ElPdf[]).filter(it => it.str && it.transform)
+      // dove si vedono, come i disegni: in una pagina ruotata o rifilata (CropBox) le coordinate del file sono altre (24/12)
+      .map(it => { const [x, y] = v.convertToViewportPoint(it.transform![4], it.transform![5]); return { ...it, transform: [0, 0, 0, 0, x, H - y] }; }), bs = colonne ? margini(es.filter(e => e.str!.trim()), W) : [];
     let u = { y: NaN, c: 0, z: 0 };
     for (const it of es) {
       const y = Math.round(it.transform![5] / 3) * 3, x = it.transform![4], h = it.height || 8;

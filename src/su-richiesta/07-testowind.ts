@@ -139,7 +139,7 @@ const TestoWind = (() => {
     if (!m || !a.testo) return a;
     Registro.errore('lezione', Error('carattere: ' + m), 'avviso', ['spiegazione riscritta']);
     avviso('Wind riscrive la spiegazione più fedele al libro…');   // il testo a schermo ricomincia: si dice perché
-    const b = await f(car + '\nLa versione di prima aveva ' + m + '. Riscrivila con lo stesso carattere: solo i numeri scritti nelle pagine, ogni paragrafo con la sua [p. N].').catch(() => null);
+    const b = await f(car + '\nLa versione di prima aveva ' + m + '. Riscrivila con lo stesso carattere: solo i numeri scritti nelle pagine, con la loro unità, ogni paragrafo con la sua [p. N].').catch(() => null);
     if (b && b.testo && !Locale.fedele(b.testo, fonti, pag)) return b;
     const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x!.testo, fonti, pag); return { ...x!, testo: t, q: t.length / x!.testo.length }; });
     return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
