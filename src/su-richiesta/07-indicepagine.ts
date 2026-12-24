@@ -16,7 +16,7 @@ type StatoCoperturaPagine = 'coperto' | 'da_verificare' | 'lacuna';
 interface PaginaTestoIdx { n: number; testo: string; }
 interface LinguaIndice { radice(w: string): string; espandi(parole: string[]): string[]; }
 interface PaginaIdx { n: number; tf: Map<string, number>; len: number; titoli: Set<string>; testo: string; dup?: number; esercizio: boolean; indiceAnalitico: boolean; }
-interface IndiceLibro { libro: string; N: number; avgdl: number; df: Map<string, number>; pagine: PaginaIdx[]; per: Map<number, PaginaIdx>; lingua: LinguaIndice; }
+interface IndiceLibro { libro: string; N: number; avgdl: number; somma: number; visti: Map<string, number>; df: Map<string, number>; pagine: PaginaIdx[]; per: Map<number, PaginaIdx>; lingua: LinguaIndice; }
 interface RiscontroPagina {
   n: number; classe: ClassePagina; punteggio: number; occorrenze: number; inTitolo: boolean;
   segnali: { intervallo: boolean; bm25: boolean; verificata: boolean }; estratto: string; motivo: string; duplicati?: number[]; raccoltaEsercizi?: boolean;
@@ -68,23 +68,21 @@ const IndicePagine = (() => {
   }
   const firma = (t: string) => { const p = parole(t); return p.length < 20 ? '' : p.join(' '); };   // pagine quasi vuote non contano come duplicati
 
+  /** Aggiunge una pagina all'indice: `costruisci` le mette tutte, Abbina una alla volta per non fermare lo schermo. */
+  function metti(I: IndiceLibro, p: PaginaTestoIdx): void {
+    const f = firma(p.testo), prima = f ? I.visti.get(f) : undefined, tf = new Map<string, number>(), titoli = new Set<string>();
+    for (const w of parole(p.testo)) { const r = rad(I.lingua, w); tf.set(r, (tf.get(r) || 0) + 1); }
+    for (const t of titoliDa(p.testo)) for (const w of parole(t)) titoli.add(rad(I.lingua, w));
+    const pi: PaginaIdx = { n: p.n, tf, len: Array.from(tf.values()).reduce((a, b) => a + b, 0), titoli, testo: p.testo, esercizio: RE_ESERCIZIO.test(p.testo) || RE_FORMULA.test(p.testo),
+      indiceAnalitico: RE_INDICE_ANALITICO.test(p.testo) };
+    if (prima !== undefined) pi.dup = prima;                                   // stessa pagina in due PDF: indicizzata una volta
+    else { if (f) I.visti.set(f, p.n); for (const r of tf.keys()) I.df.set(r, (I.df.get(r) || 0) + 1); I.somma += pi.len; I.avgdl = I.somma / ++I.N; }
+    I.pagine.push(pi); I.per.set(p.n, pi);
+  }
   function costruisci(libro: string, pagine: PaginaTestoIdx[], lingua: LinguaIndice): IndiceLibro {
-    const df = new Map<string, number>(), out: PaginaIdx[] = [], per = new Map<number, PaginaIdx>(), visti = new Map<string, number>();
-    let somma = 0;
-    for (const p of pagine.slice().sort((a, b) => a.n - b.n)) {
-      const f = firma(p.testo), prima = f ? visti.get(f) : undefined;
-      const tf = new Map<string, number>(), titoli = new Set<string>();
-      for (const w of parole(p.testo)) { const r = rad(lingua, w); tf.set(r, (tf.get(r) || 0) + 1); }
-      for (const t of titoliDa(p.testo)) for (const w of parole(t)) titoli.add(rad(lingua, w));
-      const len = Array.from(tf.values()).reduce((a, b) => a + b, 0);
-      const pi: PaginaIdx = { n: p.n, tf, len, titoli, testo: p.testo, esercizio: RE_ESERCIZIO.test(p.testo) || RE_FORMULA.test(p.testo),
-        indiceAnalitico: RE_INDICE_ANALITICO.test(p.testo) };
-      if (prima !== undefined) pi.dup = prima;                                   // stessa pagina in due PDF: indicizzata una volta
-      else { if (f) visti.set(f, p.n); for (const r of tf.keys()) df.set(r, (df.get(r) || 0) + 1); somma += len; }
-      out.push(pi); per.set(p.n, pi);
-    }
-    const N = out.filter(p => p.dup === undefined).length;
-    return { libro, N, avgdl: N ? somma / N : 0, df, pagine: out, per, lingua };
+    const I: IndiceLibro = { libro, N: 0, avgdl: 0, somma: 0, visti: new Map(), df: new Map(), pagine: [], per: new Map(), lingua };
+    for (const p of pagine.slice().sort((a, b) => a.n - b.n)) metti(I, p);
+    return I;
   }
 
   /** Radici della query con il loro peso: termini 1, sinonimi 0,5 (mai sotto il peso già dato al termine). */
@@ -193,5 +191,5 @@ const IndicePagine = (() => {
     cerca(concetto, n => n < n0, true);
     return out;
   }
-  return { costruisci, indice, copertura, radici, centra, richiami, soglia, titoliDa, parole, rad, simboli: (s: string) => simboli(forma(s)) };
+  return { costruisci, metti, indice, copertura, radici, centra, richiami, soglia, titoliDa, parole, rad, simboli: (s: string) => simboli(forma(s)) };
 })();

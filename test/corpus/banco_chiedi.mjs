@@ -13,10 +13,11 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 const QUI = dirname(fileURLToPath(import.meta.url)), SRC = join(QUI, '..', '..', 'src');
 export function modulo(IA = {}, carattere = 'amichevole') {
-  const js = ['01-json.ts', '07-calcolo.ts', 'su-richiesta/07-mappapagine.ts', '07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-chiedilezione.ts'].map(f => readFileSync(join(SRC, f), 'utf8'));
+  const js = ['01-json.ts', '07-calcolo.ts', 'su-richiesta/07-mappapagine.ts', '07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-abbina.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-brani.ts', 'su-richiesta/07-citafonte.ts', 'su-richiesta/07-chiedilezione.ts'].map(f => readFileSync(join(SRC, f), 'utf8'));
   const ia = readFileSync(join(SRC, '07-ia.ts'), 'utf8'), a = ia.indexOf('const CARATTERI_WIND'), z = ia.indexOf('\n}', ia.indexOf('function carattereWind')) + 2;
   if (a < 0 || z < a) throw Error('CARATTERI_WIND non trovato in 07-ia.ts');
-  return new Function('IA', 'imp', 'avviso', 'Registro', 'IN_ARTEFATTO', ts.transpile(js.concat(ia.slice(a, z)).join('\n'), { target: ts.ScriptTarget.ES2022 }) + '\nreturn ChiediLezione;')(IA, () => ({ carattereWind: carattere }), () => {}, { errore() {} }, !IA.senza);
+  const M = new Function('IA', 'imp', 'avviso', 'Registro', 'IN_ARTEFATTO', ts.transpile(js.concat(ia.slice(a, z)).join('\n'), { target: ts.ScriptTarget.ES2022 }) + '\nreturn { ChiediLezione, Abbina, Locale, IndicePagine };')(IA, () => ({ carattereWind: carattere }), () => {}, { errore() {} }, !IA.senza);
+  modulo.parti = M; return M.ChiediLezione;
 }
 /** Il contesto come lo passa la lezione. */
 export function contesto(l, q, scambi = []) {

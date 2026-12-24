@@ -58,5 +58,34 @@ const BibliotecaViste = (() => {
           btn('Elimina per sempre', () => elimina(l, p), 'Elimina per sempre ' + p.nome))))));
   }
 
-  return { lezioni, vistaLezioni, cestino };
+  // 24/12 (N53): gli argomenti del piano di cui parla una fonte, con le sue pagine (legami.js)
+  const pagine = (l: LibroRec, ns: number[]) => (ns.length > 1 ? 'pp. ' : 'p. ') + Studio.intervalli(new Set(ns.map(n => et(l, n))));
+  const leggi = (l: LibroRec, n: number) => { const x = pdfDiPagina(l, n); if (x) BibliotecaPagina.leggi(l, x.f, n - x.base); };
+  const aperti = new Set<string>();   // il ridisegno non chiude l'elenco
+  const vedi = (k: string, t: string, v: Figlio[]) => h('details', { open: aperti.has(k), ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) aperti.add(k); else aperti.delete(k); } }, h('summary.btn-testo', null, t), ...v);
+  function argomentiDi(k: string, v: RigaLegame[], conNome = false): HTMLElement {
+    const d = vedi(k, 'Vedi gli argomenti', v.map(x => h('button.voce-lista', { type: 'button', onclick: () => leggi(x.l, x.n[0]) },
+    h('span.voce-corpo', null, h('span.voce-titolo', null, x.t), h('span.voce-sotto', null, (conNome ? '«' + x.l.nome + '», ' : '') + pagine(x.l, x.n))))));
+    if (typeof MappaPagine === 'undefined' && v.some(x => x.l.mappa?.tratti.length)) void caricaFontiStudio().then(() => d.replaceWith(argomentiDi(k, v, conNome)), () => undefined);   // pagine stampate, come nella risposta di Wind
+    return d;
+  }
+  /** 24/12 (N53, ok dell'utente): dopo un'aggiunta un avviso solo, per un PDF come per cinquanta; «Vedi» apre il riepilogo. */
+  function riepilogo(n: number, r: { l: LibroRec; che?: string; v: RigaLegame[] }[]): void {
+    const di = (e: string) => r.filter(x => x.che === e), si = di('si'), v = si.flatMap(x => x.v), no = di('no').length, img = di('immagini'), fr = (k: number, uno: string, piu: string) => k ? plurale(k, uno, piu) : '';
+    const t = si.length ? plurale(si.length, 'fonte collegata', 'fonti collegate') + ' a ' + plurale(new Set(v.map(x => x.k)).size, 'argomento', 'argomenti') + '. Ore e date del piano non cambiano.' : '', T = no ? 'Per ' + plurale(no, 'fonte', 'fonti') + ' non ho trovato un argomento del piano.' : '',
+      L = fr(di('en').length + di('it').length, 'fonte è in un’altra lingua: per ora Wind non la collega.', 'fonti sono in un’altra lingua: per ora Wind non le collega.'), B = fr(di('libro').length, 'fonte: il piano non ha un libro da confrontare.', 'fonti: il piano non ha un libro da confrontare.'),
+      I = fr(img.length, 'PDF è fatto di sole immagini: Wind non può ancora leggerlo.', 'PDF sono fatti di sole immagini: Wind non può ancora leggerli.'), D = fr(di('testo').length, 'PDF è su Drive: lo guardo dopo «Prepara per Claude».', 'PDF sono su Drive: li guardo dopo «Prepara tutti per Claude».'),
+      F = fr(di('fermo').length, 'PDF ha fatto chiudere l’app: l’ho saltato.', 'PDF hanno fatto chiudere l’app: li ho saltati.'),
+     
+      M = fr(di('saltato').length + di('muto').length, 'fonte: non ho potuto leggere il libro del piano.', 'fonti: non ho potuto leggere il libro del piano.'), un = [T, L, B, M, I, D, F].filter(Boolean), sp = (x: string) => x && h('span', null, x);
+    const nomi = (k: string, x: typeof r) => x.length ? vedi(k, x.length > 1 ? 'Vedi i ' + x.length + ' PDF' : 'Vedi il PDF', x.map(y => h('div.bib-sotto', null, y.l.nome))) : null;
+    const riquadro = (tit: string, ...c: Figlio[]) => c.some(x => x) ? h('div.bib-scheda', null, h('b', null, tit), ...c) : null;
+    avviso(t || (un.length === 1 ? un[0] : 'Nessuna fonte nuova collegata al piano.'), 9000, undefined, [{ testo: 'Vedi', fn: () => void foglio({ titolo: plurale(n, 'PDF aggiunto', 'PDF aggiunti'), corpo: h('div.modulo.bib-schede', null,
+      riquadro('Argomenti del piano', t, t && argomentiDi('*', v, true)),
+      riquadro('Solo in Biblioteca', T && sp(T + (no > 1 ? ' Restano nelle loro cartelle.' : ' Resta nella sua cartella.')), sp(L), sp(B), sp(M)),
+      riquadro('Da leggere', sp(I),
+        nomi('i', img), sp(D), sp(F), nomi('f', di('fermo')))) }) }]);
+  }
+
+  return { lezioni, vistaLezioni, cestino, argomentiDi, riepilogo };
 })();
