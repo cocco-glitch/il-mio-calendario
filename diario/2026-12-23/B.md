@@ -2469,3 +2469,6 @@
 
 ## 19:30Z
 - 19:30Z E: suite della testa d’uscita 76 verdi, 0 rosse, in corso.
+
+## 19:33Z
+- UTENTE: «si confermo», aiuti.js da 11 a 12 KB.
