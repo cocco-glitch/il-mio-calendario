@@ -2730,3 +2730,6 @@
 
 ## 22:42Z
 - UTENTE: bozza dei mattoncini approvata come idea; chiede calendario, icona a bussola, rami. Seconda bozza mandata.
+
+## 22:44Z
+- 22:44Z A: 40 domande sigillate, nessuna chiamata; dispensa inglese con domanda italiana 2/13.
