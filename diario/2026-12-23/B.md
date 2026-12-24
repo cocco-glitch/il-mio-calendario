@@ -2496,3 +2496,6 @@
 
 ## 19:51Z
 - 19:51Z C: difetto suo trovato dal pre-push prima dell’invio. Attesa CI ripartita su ffb960bb.
+
+## 19:52Z
+- 19:52Z N54 senza migrazione dei dati; stima dei tempi dopo la prima misura.
