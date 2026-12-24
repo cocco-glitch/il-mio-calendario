@@ -53,6 +53,9 @@ non_bloccante() { case " $NON_BLOCCANTI " in *" $1 "*) return 0;; esac; return 1
 esegui() { if [ -n "$TEMPO_MAX" ]; then timeout -k 10 "$TEMPO_MAX" "$@"; else "$@"; fi; }
 tempo() { [ -n "$DURATE" ] && echo "$1 $(( SECONDS - t0 ))" >> "$DURATE"; [ -n "$GRUPPO$SOLO$DURATE" ] && echo " ($(( SECONDS - t0 )) s)"; }
 [ -n "$SENZA_BUILD" ] || node build.mjs > /dev/null || exit 1   # SENZA_BUILD=1: dist/ già fatta (scripts/prepush.py)
+# 24/12: qui dist/ è fresca. Un test che la ricompila (figure_allineate, quiz_foto) la cancella per un paio di secondi: con più gruppi sulla stessa cartella
+# l'app degli altri non partiva (5 rossi falsi). Da solo, fuori da qui, il test ricompila ancora.
+export IMC_NO_BUILD=1; nata() { stat -c %y dist/index.html 2>/dev/null; }; fresca=$(nata)
 ok=0; ko=0; sk=0; nb=0
 # stessa suite Node che blocca il deploy in CI (.github/workflows/deploy-pages.yml)
 if scelta suite-node; then t0=$SECONDS
@@ -78,4 +81,5 @@ for t in $PY; do scelta $t || continue; t0=$SECONDS; tm=$TEMPO_MAX
     echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1))
     [ -n "$DETTAGLI" ] && echo "$out" | tail -n "$DETTAGLI" | sed "s/^/        | /"; fi
 done
+[ "$(nata)" = "$fresca" ] || { echo " FAIL un test ha ricompilato dist/ mentre altri la usavano: rispetti IMC_NO_BUILD o lavori su una copia"; ko=$((ko+1)); }
 echo "$ok ok, $ko falliti, $sk saltati$([ $nb -gt 0 ] && echo ", $nb rossi non bloccanti (motore gratuito rimandato)")"; [ $ko -eq 0 ]
