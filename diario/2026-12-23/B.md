@@ -1558,3 +1558,8 @@
 - errore · F, su domanda di B: con cec5949b, se la chiave corretta rende sbagliata una risposta contata giusta e altrove si era risposto prima, il ripasso restava al 31/10/2027 invece di oggi (311 giorni). Corretto in locale, test rosso prima. cec5949b da sola non si usa.
 - decisione · B: sì a rigiocare il ripasso dal registro quando la domanda è stata rifatta dopo (oggi 01/03 invece di 15/01, 13/10/2027 invece di 17/01); con registro incompleto si tiene la data più vicina.
 - fatto · F: ripristino di un quiz eliminato 3 su 3. Da correggere: la «Pausa 3 minuti» conta come tempo di risposta; quiz eliminato a metà, la riga «Riprendi» resta in Oggi.
+
+## 09:11Z
+- UTENTE: «si» alla domanda 21. Un solo ripasso, invece di 3–4, per gli argomenti con tutte le flashcard in scadenza dopo l’esame; sotto il 60% restano 2.
+- ordine · C lo scrive in un commit a parte, subito dopo la 6f, coordinato col ripasso finale; prove anche sui semi 43, 116 e 205 di D. La messa online chiede un ok a parte.
+- verifica · D, F cec5949b: 9.552 risposte sbagliate, nessuna nuova accettata; verdetto sul commit successivo.
