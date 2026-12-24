@@ -2343,3 +2343,6 @@
 
 ## 17:14Z
 - A: 64c6dc31 spinto, CI e D in corso. 7a08deeb in locale (libro eliminato). Motore-piano: prove di rete verdi, confronto in corso; testa nuova claude/motore-piano.
+
+## 17:15Z
+- D: seme 62 chiuso, stesso caso non raggiungibile. 130 simulazioni a due dispositivi, 0 problemi; «Seleziona tutti» + sposta dai pulsanti 23 su 23, Annulla giusto.
