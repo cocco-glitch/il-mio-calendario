@@ -96,8 +96,10 @@ const Lezione = (() => {
   /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
   const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
-  /** testo-wind.js usa il motore di Studio e i controlli sui numeri (Numeri, ospite di studio-verifica.js): arriva sempre dopo. Ogni chiamata di Wind passa di qui (se un file non è arrivato, riprova). */
-  const conTesto = () => Promise.all([caricaMotoreStudio(), caricaChunk('studio-verifica.js', () => typeof Numeri !== 'undefined')]).then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
+  /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Basta per leggere una lezione già scritta. */
+  const conTW = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
+  /** Ogni chiamata di Wind passa di qui: senza i controlli sui numeri (Numeri, ospite di studio-verifica.js) non parte, così niente passa per controllato. Se un file non è arrivato, riprova. */
+  const conTesto = () => Promise.all([caricaChunk('studio-verifica.js', () => typeof Numeri !== 'undefined'), conTW()]);
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const etichetta = (l: LibroRec, n: number) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
 
@@ -289,7 +291,7 @@ const Lezione = (() => {
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
   /** Una chiamata `complex` per errore: il prompt sta in correggi.js con «C'è un errore?» (M1, 23/12). */
-  const conCor = () => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined');
+  const conCor = () => conTesto().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined'));
   const riparando = new Map<DomandaLezione, Promise<void>>(), ascoltaR = new Map<DomandaLezione, (t: string) => void>();
   /** L-B: nella PWA la rispiegazione è effimera: vive qui finché la lezione è aperta, mai nel record (né variante né sync). */
   const effimere = new WeakMap<DomandaLezione, { t: string; m: string }>();
@@ -297,7 +299,7 @@ const Lezione = (() => {
     let p = riparando.get(d);
     if (!p) {
       MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);   // concetto difficile: le spiegazioni dei simili ne tengono conto
-      p = conTesto().then(conCor).then(() => chiedi('ripara', [{ role: 'user', content: Correggi.rispiega(sc, d, memoria(sc, t), t.length ? pagineTesto(pagDi(sc, t), 6000) : '') }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
+      p = conCor().then(() => chiedi('ripara', [{ role: 'user', content: Correggi.rispiega(sc, d, memoria(sc, t), t.length ? pagineTesto(pagDi(sc, t), 6000) : '') }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
         const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
         if (!testo.trim()) throw Error('risposta vuota');
         if (!IN_ARTEFATTO) return void effimere.set(d, { t: testo.trim(), m: r.modello });
@@ -557,7 +559,7 @@ const Lezione = (() => {
     setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(),
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => undefined)]);
       const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
       const leggi = async (): Promise<void> => {
