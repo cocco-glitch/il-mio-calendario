@@ -2211,3 +2211,6 @@
 ## 15:58Z
 - C: 6g.1.i provato, anche nella versione online. ef1e1ac7 non lo peggiora: può uscire. Correzione in un ramo sopra il ripasso finale, commit staccabili.
 - L’utente non ha ancora dato l’ok a N39.
+
+## 16:00Z
+- A: 6g.1.g e h pronti in locale, escono dopo N39, senza riga di novità propria. Prova dei tempi: sui dati raccolti regola accettata (falsi 2%, +45 ms visti 98%), ma non dimostra di essere migliore; decide la prova dal vivo sotto carico, esito 16:30Z. motore-piano verso le 18:15Z.
