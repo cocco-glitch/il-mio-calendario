@@ -1250,3 +1250,8 @@
 ## 05:16Z
 - verifica · D, C 63ba6b99: N24 SÌ, N25 SÌ (94 pulsanti di 9 viste, fogli doppi 14 → 0, nessun pulsante smette di aprire), N23 SÌ con una frase falsa da correggere: «In pari con il piano» dopo l’esame con 103 step non fatti. C la corregge, nella 6c se arriva entro le 05:35Z.
 - errore · D, chi rifà un esame: appello nuovo segnato a mano e piano alla data vecchia, l’app non dice di ricalcolare. Prima della correzione restava almeno «103 in ritardo». Testo da proporre all’utente.
+
+## 05:20Z
+- verifica · D corregge il suo verdetto su E 47b0c51c: su 921 pagine di articoli scientifici veri, scelte a caso, 5 migliorano e 2 peggiorano. In tutto 1.711 pagine vere: 15 meglio, 2 peggio. NO per ora.
+- decisione · B: la correzione delle figure resta nella 7. Regola per E: nel dubbio nessuna figura, mai quella sbagliata. La 6c si chiude alle 05:35Z senza.
+- errore · D, già online: radice() esaurisce la memoria di chiamata su 6 di 921 pagine vere (nessuna figura); una pagina impiega 11,8 s.
