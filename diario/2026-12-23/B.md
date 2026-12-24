@@ -1326,3 +1326,7 @@
 - verifica · F, 600 tagli simulati con orari sbagliati fino a 1 s: 215 parole perse e 443 doppie → 0 e 0. Groq vero e iPhone mai provati: 5 passi per l’utente nel riepilogo.
 - verifica · B: 78 test su disco escono con 0 anche se stampano FAIL; tutti.sh, e quindi pre-push e CI, cerca «TUTTO OK» e conta bene. Rischio solo nei giri a mano.
 - decisione · B: F passa a blindare i quiz (5.12), sistema mai elencato.
+
+## 06:21Z
+- errore · C, N28, GRAVE e già online: un dispositivo ricalcola il piano, l’altro senza rete spunta 3 argomenti; dopo l’unione le spunte spariscono da tutti e due e un altro «Ricalcola» non le recupera (le voci nuove hanno una chiave nuova). Corretto: 12 controlli rossi → 0, 100 sequenze a caso; rete e Drive simulati. Le spunte già perse non tornano.
+- decisione · B: la 6e diventa A + C, senza F, per far uscire prima N28; F passa nella 6f. Consiglio all’utente: sincronizzare tutti i dispositivi prima di «Ricalcola».
