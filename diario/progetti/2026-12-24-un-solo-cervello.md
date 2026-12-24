@@ -65,3 +65,6 @@ Barra a 5 voci: **Home, Studio, Biblioteca, Wind, Impostazioni**. Calendario int
 - Coordina B: G chiede a B prima di toccare file di altri; spinge solo sul ramo della sua sessione.
 - Primo passo: inventario di tutte le schermate e i pulsanti di oggi, con il posto nuovo di ciascuno e quelli senza posto. Poi prototipo.
 - Domande ancora aperte: Impostazioni come ingranaggio in alto; livelli della scala Biologia → La cellula → Le membrane.
+
+## Anello, DECISO dall'utente (25/12, 00:16)
+«solo verde con la spunta»: verde riservato al «fatto» (#1d7a4f chiaro, #73d3a1 scuro), l'arco dice la quota, giorno chiuso = anello completo con spunta, numero leggibile; tratteggiato = giorno passato con zero fatte. Rosso, giallo, cerchio pieno e nero sono superati.
