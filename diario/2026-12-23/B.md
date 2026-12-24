@@ -1604,3 +1604,7 @@
 ## 09:39Z
 - commit · C 9f1c4b65 = f72e29c4 + 003d574c (ripasso unico, N31, N30), in spinta con i controlli completi, non ancora su GitHub. app.js +266 B, 585 liberi: non serve lo spostamento di E. La riga in NOVITA va col ripasso finale.
 - stato · ripasso finale 0fa36420 solo in locale, riparte dopo. N33: l’app dichiara al massimo 15 minuti di carte per gruppo, anche quando sono 29.
+
+## 09:40Z
+- stato · C, N32 scritto su claude/ripasso-flashcard sopra 9f1c4b65, non ancora compilato né provato. Esce nella versione dopo il ripasso unico, per non far ripartire il pre-push. piano_ricetta A1 cambia in modo dichiarato (senza carte niente «Flashcard», scelta dell’utente).
+- domanda 22 · in Studio > Ripassa, toccare la voce 🔁 apre il piano e non le carte: lasciare o cambiare?
