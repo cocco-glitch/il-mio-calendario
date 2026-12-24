@@ -2226,3 +2226,7 @@
 ## 16:09Z
 - ONLINE ef1e1ac7: sito (deployment 8824805906) 110 file su 110 uguali al pacchetto, prova a 360 px senza errori; app dentro Claude 1798128123-fc77. Utente avvisato: riaggiunge i 50 PDF.
 - F: porto della 6h sopra ef1e1ac7. A: unisce dopo la prova dal vivo.
+
+## 16:15Z
+- F: 14ce30d8 = 6h + voce dopo il blocco schermo, sopra ef1e1ac7.  restava accesa: chiusa in ogni uscita, con test sui timer.
+- «Era giusta» in locale: testi approvati da me, foto e ok dell’utente ancora da chiedere.
