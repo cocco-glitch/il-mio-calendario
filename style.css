@@ -1111,7 +1111,7 @@ body:has(#timer-barra):not(:has(.visore)) #pillole { bottom: calc(var(--tab-h) +
 .audio-pillola button:active { transform: scale(.92); }
 .audio-pillola .audio-fine { background: var(--accento); color: var(--su-accento); font-weight: 600; height: auto; min-height: 36px; padding: 6px 14px; border-radius: var(--r-m); }   /* 07/12: «N in coda · motivo» va su più righe: con l'altezza fissa il testo era tagliato sopra e sotto, con il bordo a pillola ai lati */
 /* 04/12 (A3, simulazione studente): con un quiz aperto la pillola dei quiz in preparazione/pronti non copre le risposte; ricompare alla chiusura */
-body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pronta { display: none; }
+body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pronta, body:has([data-prepara-tutti]) [data-prepara-pillola] { display: none; }
 .audio-pillola.lavora { padding-right: 14px; font-size: 14px; }
 .audio-stato { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 18px; }   /* 07/12: a 360 px va a capo (fino a 3 righe) invece di tagliare l'ora di ripresa */
 .audio-giro { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accento); border-top-color: transparent; animation: audioGiro .8s linear infinite; }
