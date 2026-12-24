@@ -43,7 +43,8 @@ const FiguraVoce = (() => {
     const cima = Math.max(sc.getBoundingClientRect().top, bar.right <= col.left ? 0 : bar.bottom);
     const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12;
     const M = mosse(calma), corri = M?.scivola([...(sua ? sc.children : lz.querySelectorAll('.lz > *, .lz-lato > *'))]), prima = sc.scrollTop;
-    sc.scrollTop += frase.getBoundingClientRect().top - cima - 12; const f = frase.getBoundingClientRect();
+    // se sotto restano 300 px si vede il paragrafo intero, se no dalla frase; a 4 px dal bordo, perché con 12 la riga di sopra restava tagliata a metà
+    const q = frase.getBoundingClientRect(); sc.scrollTop += (innerHeight - cima - q.bottom + col.top < 320 ? q.top : col.top) - cima - 4; const f = frase.getBoundingClientRect();
     const alto = f.bottom + 4, posto = (sotto > f.bottom + 240 ? sotto : innerHeight - 12) - alto,
       largo = (innerWidth < 600 ? 'left:8px;width:' + (innerWidth - 16) : 'left:' + (col.left - 4) + 'px;width:' + (col.width + 8)) + 'px;top:';   // riquadro e frase accesa hanno gli stessi bordi
     // il riquadro sta fuori da ciò che scorre e copre quasi tutto: il dito trascinato (o la rotella) lì sopra vale come lo scorrimento del testo.

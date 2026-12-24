@@ -5,6 +5,7 @@ Le animazioni si fermano appena create e si portano a mano a 0, 100, 200, 299, 3
 - S3 un tocco, «Avanti» o la chiusura finiscono subito il movimento: le righe sono già al loro posto e niente resta in corso;
 - S4 «riduci movimento», o tocco dello studente mentre Wind legge: nessuna animazione, posizione finale subito; tocco a voce spenta: scivola;
 - S5 voce del sistema: a ogni frase detta niente si sta muovendo.
+- S6 (difetto visto da B, 390×780) aperta la figura nessuna riga resta tagliata a metà sotto la barra o sul bordo della colonna; se c'è posto si vede il paragrafo intero, non solo dalla frase che nomina la figura.
 Italiano e inglese; 360, 414 e 1180 px. Impalcatura di figura_voce.py. Uso: python3 test/figura_scivola.py"""
 import os
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
@@ -48,5 +49,10 @@ with sync_playwright() as pw:
     for w, hh in ((360, 640), (1180, 742)):
         ctx, pg = apri(IT3, w, hh, sistema=True, altro=["(() => { window.__mossi = []; const s = speechSynthesis, v = s.speak; s.speak = u => { __mossi.push((%s)()); v.call(s, u); }; })()" % CORRE]); aspetta(pg, "() => document.querySelector('.lz-voce-n')?.textContent === 'Finito'", 40000)
         m = pg.evaluate("() => __mossi"); ok(len(m) >= 4 and not any(m) and not pg.perr, 'S5 %d×%d, voce del sistema: %d frasi, niente si muove quando comincia una frase (%s) %s' % (w, hh, len(m), m, pg.perr[:1])); ctx.close()
+    # S6: righe con le lettere a cavallo del bordo in alto (3 px di tolleranza: lo spazio fra le righe)
+    TAGLIATE = """() => { const z = document.querySelector('.lz-testo'), bar = document.querySelector('.lz-bar').getBoundingClientRect(), p = document.querySelector('.lz-rim[aria-label*=chiudi]').closest('p'), q = p.getBoundingClientRect(), cima = Math.max(bar.right <= q.left ? 0 : bar.bottom, getComputedStyle(z).overflowY === 'auto' ? z.getBoundingClientRect().top : z.closest('.visore-corpo').getBoundingClientRect().top);
+      const r = document.createRange(); r.selectNodeContents(z); const righe = [...r.getClientRects()].filter(x => x.height > 4 && x.height < 40), a = document.querySelector('.lz-apre'); return [righe.filter(x => x.top < cima - 3 && x.bottom > cima + 3).length, q.top >= cima, a.querySelector('img').clientHeight, Math.round(innerHeight - cima - 16 - (a.getBoundingClientRect().top - q.top))]; }"""
+    for L, w, hh in ((IT2, 360, 640), (EN2, 360, 640), (IT, 390, 780), (EN, 390, 780), (IT, 414, 896), (EN2, 820, 1180), (IT3, 1180, 742)):
+        ctx, pg = apri(L, w, hh); verso(pg); aspetta(pg, FERME); n, intero, alta, posto = pg.evaluate(TAGLIATE); ok(n == 0 and alta >= 100 and (intero or posto < 300), 'S6 %d×%d: %d righe tagliate, paragrafo %s (posto %d px), figura alta %d' % (w, hh, n, 'intero' if intero else 'dalla frase', posto, alta)); ctx.close()
     b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
