@@ -31,6 +31,7 @@ ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
 TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
+GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
 SEMPRE = ('forma_dati',)   # con qualunque file dell'app cambiato (23 s)
 STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
@@ -118,6 +119,8 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
     toccati = [t for t in py if 'test/' + t + '.py' in file]
     if any(f.startswith('src/') for f in file):   # 24/12: una funzione nuova che legge i record salvati cade su quelli rovinati, ovunque stia: rosso visto solo in CI
         toccati += [t for t in SEMPRE if t in py and t not in toccati]
+    if GUIDA in file:   # 24/12: accorciata una riga della guida, cartelle_vista ne pretendeva le parole: rosso visto solo in CI
+        toccati += [t for t in testi if re.search(r'\bAiuti\.', testi[t]) and t not in toccati]
     sorgenti = [f for f in file if not f.startswith('test/') and CODICE.match(f)]
     co = comodifiche(fino) if sorgenti else {}
     rarita = lambda k: math.log(len(testi) / k) / math.log(len(testi)) if k else 0   # 1 = indizio unico, 0 = lo hanno tutti

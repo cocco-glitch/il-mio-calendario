@@ -187,8 +187,8 @@ const Aiuti = (() => {
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto, cosa resta e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
     ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova.', ['copie']],
     ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.', ['lezione', 'ascolta', 'mascotte']],
-    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio.', ['tuowind']],
-    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
+    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge al leggio.', ['tuowind']],
+    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
