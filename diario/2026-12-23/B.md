@@ -2154,3 +2154,7 @@
 ## 15:03Z
 - Pagina «Prova delle figure» aggiornata a ba2d407d, versione 1798124586-dca9, 135 file (109 cambiati). Controllata prima dell’invio in Chromium: la figura si apre da sola sotto la frase, misura della voce 6 su 6, 0 errori, nessun sito esterno. Non provata su iPhone o iPad.
 - Utente avvisato. Attesi i suoi «Tempi misurati».
+
+## 15:05Z
+- CI 51607840026 su 86b9f7f7 rossa: mazzi_piani, u142_adesso, v059_coda. Rifatti due in locale: rossi uguale. Con dati vuoti la schermata si apre. A C, dopo l’urgenza di Drive. Main 029fd8d6 aveva la CI verde 10 su 10.
+- D salta 86b9f7f7 e passa a c57a1eee.
