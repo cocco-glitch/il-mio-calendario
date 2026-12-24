@@ -114,6 +114,9 @@ jobs:
         # 17/12 (153): test/pdf_due_colonne.py genera il PDF di prova a due colonne (figure_ritagliate, figure_allineate)
         run: python -m pip install reportlab==$REPORTLAB_VERSIONE pillow==$PILLOW_VERSIONE
 
+      - name: Base per la prova dei tempi (prima di chiudere la rete)
+        run: bash test/ci/scarica_base.sh
+
       - name: Rete esterna chiusa (come nel container dove i test sono scritti)
         # proxy che risponde 403 a ogni CONNECT: Chromium dà net::ERR_TUNNEL_CONNECTION_FAILED come in locale
         run: |

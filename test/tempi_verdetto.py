@@ -1,5 +1,7 @@
 """24/12/2026: il verdetto della prova dei tempi (comune_base.verdetto, usato da prestazioni.py). Misure vere di «primo disegno mese» del 24/12, senza browser:
 stesso codice su macchina libera, su macchina 1,75 volte più lenta (CPU 7x) e app rallentata apposta di 45 ms, che la prova di prima (solo < 200 ms) dava verde."""
+import os, shutil, socket, subprocess, sys, tempfile
+import comune_base
 from comune_base import verdetto, LIMITE, RAPPORTO
 err = []
 def ok(c, m):
@@ -22,4 +24,29 @@ caso('senza base, sotto', [150], [], True, 'senza base'); caso('senza base, sopr
 A, B = [110, 112, 114, 190, 192, 194, 196], [109, 111, 113, 115, 191, 193, 195]
 ok(sorted(A)[3] / sorted(B)[3] > RAPPORTO, 'l’esempio inganna davvero il rapporto fra le mediane (%.2f)' % (sorted(A)[3] / sorted(B)[3])); caso('macchina che rallenta a metà giro', A, B, True, '1.01')
 ok(not any(verdetto([n], [b])[0] for n in range(200, 400, 5) for b in range(60, 400, 5)), 'mai verde da 200 ms in su, qualunque sia la base')
+# 24/12: da dove arriva la base in CI. Il passo dei test ha la rete chiusa (rete_chiusa.py): lì `git fetch` fallisce sempre, e la base dev'esserci già (scarica_base.sh)
+D = tempfile.mkdtemp(); QUI = os.path.dirname(os.path.abspath(__file__)); SCARICA = os.path.join(QUI, 'ci', 'scarica_base.sh')
+def git(dove, *a): return subprocess.run(['git', '-c', 'user.name=prova', '-c', 'user.email=prova@example.com', *a], cwd=dove, capture_output=True, text=True, check=True).stdout.strip()
+def scarica(dove, **amb): r = subprocess.run(['bash', SCARICA], cwd=dove, env={**os.environ, 'ATTESE': '0 0 0', **amb}, capture_output=True, text=True); return r.returncode, r.stdout
+finto = os.path.join(D, 'finto'); os.makedirs(finto)
+with open(os.path.join(finto, 'git'), 'w') as f: f.write('#!/bin/bash\n[ "$1" = fetch ] || { echo abc1234; exit 0; }\nn=$(cat "$CONTO" 2>/dev/null || echo 0); echo $((n + 1)) > "$CONTO"; [ $n -lt $GUASTI ] && { echo "fatal: rete giù" >&2; exit 128; }; exit 0\n')
+os.chmod(os.path.join(finto, 'git'), 0o755); via = finto + os.pathsep + os.environ['PATH']
+for guasti, atteso, giri in ((0, 0, 1), (2, 0, 3), (99, 1, 4)):
+    conto = os.path.join(D, 'conto%d' % guasti); u, t = scarica(D, PATH=via, GUASTI=str(guasti), CONTO=conto)
+    with open(conto) as f: n = int(f.read())
+    ok((u, n) == (atteso, giri) and (guasti == 0 or 'fatal: rete giù' in t) and ('::error::' in t) == bool(atteso), 'base, git che fallisce %d volte: %d tentativi, %s' % (guasti, n, 'rosso, col motivo di git' if u else 'scaricata'))
+orig = os.path.join(D, 'orig'); os.makedirs(orig); git(orig, 'init', '-q', '-b', 'main')
+for k in ('uno', 'due'): git(orig, 'commit', '-q', '--allow-empty', '-m', k)
+git(orig, 'checkout', '-q', '-b', 'ramo'); git(orig, 'commit', '-q', '--allow-empty', '-m', 'tre'); main, prima = git(orig, 'rev-parse', 'main'), git(orig, 'rev-parse', 'main^')
+for ramo, attesa in (('ramo', main), ('main', prima)):
+    c = os.path.join(D, 'c-' + ramo); git(D, 'clone', '-q', '--depth=1', '--single-branch', '-b', ramo, 'file://' + orig, c); comune_base.REPO = c; u, _ = scarica(c); git(c, 'remote', 'set-url', 'origin', 'file:///non/esiste')
+    ok(u == 0 and comune_base.riferimento() == attesa, 'clone a un commit solo su «%s»: la base è %s, senza altra rete' % (ramo, 'origin/main' if ramo == 'ramo' else 'il commit precedente'))
+c = os.path.join(D, 'chiusa'); git(D, 'clone', '-q', '--depth=1', '--single-branch', '-b', 'ramo', 'file://' + orig, c); git(c, 'remote', 'set-url', 'origin', 'https://example.invalid/x.git'); comune_base.REPO = c
+with socket.socket() as s: s.bind(('127.0.0.1', 0)); porta = s.getsockname()[1]
+proxy = subprocess.Popen([sys.executable, os.path.join(QUI, 'ci', 'rete_chiusa.py'), str(porta)], stdout=subprocess.PIPE, text=True); proxy.stdout.readline(); era = {k: os.environ.pop(k, None) for k in ('https_proxy', 'HTTPS_PROXY', 'IMC_BASE_DIST')}; os.environ['https_proxy'] = 'http://127.0.0.1:%d' % porta
+dove, motivo = comune_base.base(); proxy.terminate(); proxy.wait(); os.environ.pop('https_proxy'); os.environ.update({k: v for k, v in era.items() if v is not None})
+ok(dove is None and '403' in motivo, 'rete chiusa e base mai scaricata: niente base, e il motivo dice perché (%s)' % motivo)
+with open(os.path.join(QUI, '..', '.github', 'workflows', 'deploy-pages.yml'), encoding='utf8') as f: w = f.read()
+e2e = w[w.index('- name: Base per la prova dei tempi'):]; ok(w.count('scarica_base.sh') == 1 and e2e.index('scarica_base.sh') < e2e.index('rete_chiusa.py 8899') < e2e.index('https_proxy:') < e2e.index('bash test/tutti.sh'), 'nel workflow la base si scarica prima di chiudere la rete e dei test')
+shutil.rmtree(D, ignore_errors=True)
 print('\nTUTTO OK' if not err else '\nERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)

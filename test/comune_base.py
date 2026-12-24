@@ -9,12 +9,21 @@ def _git(*a):
     r = subprocess.run(['git', *a], cwd=REPO, capture_output=True, text=True); return r.stdout.strip() if r.returncode == 0 else ''
 
 
+MOTIVI = []   # che cosa ha risposto git quando la base non si scarica: finisce nel messaggio del test
+
+
+def _scarica(*a):
+    r = subprocess.run(['git', 'fetch', '-q', *a], cwd=REPO, capture_output=True, text=True)
+    if r.returncode: MOTIVI.append(r.stderr.strip()[-300:] or 'git fetch: uscita %d' % r.returncode)
+    return not r.returncode
+
+
 def riferimento():
-    """Commit della base, o '' se non si trova. In CI il checkout ha un commit solo: quello che manca si scarica."""
+    """Commit della base, o '' se non si trova. In CI l'ha già scaricata test/ci/scarica_base.sh: qui, nel passo dei test, la rete è chiusa."""
     testa = _git('rev-parse', 'HEAD'); main = _git('rev-parse', '-q', '--verify', 'refs/remotes/origin/main')
-    if not main and subprocess.run(['git', 'fetch', '-q', '--depth=1', 'origin', 'main'], cwd=REPO).returncode == 0: main = _git('rev-parse', 'FETCH_HEAD')
+    if not main and _scarica('--depth=1', 'origin', 'main'): main = _git('rev-parse', 'FETCH_HEAD')
     if main and main != testa: return main
-    if main and not _git('rev-parse', '-q', '--verify', 'HEAD^1'): subprocess.run(['git', 'fetch', '-q', '--depth=2', 'origin', testa], cwd=REPO)
+    if main and not _git('rev-parse', '-q', '--verify', 'HEAD^1'): _scarica('--depth=2', 'origin', testa)
     return _git('rev-parse', '-q', '--verify', 'HEAD^1') if main else ''
 
 
@@ -22,7 +31,7 @@ def base():
     """(cartella dist della base, commit) oppure (None, motivo). Si compila una volta per commit, in test/artifacts/base (fuori da git)."""
     if os.environ.get('IMC_BASE_DIST'): return os.environ['IMC_BASE_DIST'], 'IMC_BASE_DIST'
     c = riferimento()
-    if not c: return None, 'commit di confronto non trovato'
+    if not c: return None, ' · '.join(['commit di confronto non trovato', *MOTIVI])
     tutte = os.path.join(QUI, 'artifacts', 'base'); casa = os.path.join(tutte, c)
     if os.path.isfile(os.path.join(casa, 'dist', 'app.js')) and os.path.isfile(os.path.join(casa, 'pronta')): return os.path.join(casa, 'dist'), c[:8]
     shutil.rmtree(tutte, ignore_errors=True); os.makedirs(casa); tar = os.path.join(casa, 'base.tar')
