@@ -1654,3 +1654,9 @@
 
 ## 09:53Z
 - stato · E: push con 7c2e6dbd e d6727729 in corso dalle 09:52Z, 109 test in Chromium, circa 33 minuti: su GitHub verso le 10:25–10:30Z se verde. Poi unione con main, pagina di prova delle figure e 5 passi per l’iPad: orario dopo aver contato i conflitti.
+
+## 09:55Z
+- commit · C 6c3c2c12 su GitHub (pre-push verde in 126 s), ma fermo per il NO di D: C deve ancora leggere la regola dei voti ripetuti.
+- stato · ripasso finale finito in locale: 100 carte = 34, 33 e 33 l’8, 9 e 10/01; app.js 346 B oltre il tetto, quindi va sopra la 6g di A, che porta lo spostamento di E.
+- decisione · N33: minuti veri senza il tetto di 15 per gruppo, testo «circa 17 min (7 in più delle ore del piano)», da mostrare all’utente. Oltre 150 carte al giorno l’app deve dire quante ne restano fuori.
+- stato · F ha cominciato N34 alle 09:54Z, sopra 9f1c4b65, un solo commit da prendere con cherry-pick. Quiz: rigioco pronto, 5 rossi nella suite Node da guardare.
