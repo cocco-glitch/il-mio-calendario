@@ -1641,3 +1641,6 @@
 
 ## 09:50Z
 - UTENTE: «sì, se i test sono verdi metti online e aggiorna l’app». Vale per 9f1c4b65, sito e artefatto, con CI 10 su 10 verde; SÌ di D già arrivato. Il sito va dopo quello della 6f.
+
+## 09:51Z
+- fatto · 6f ONLINE sul sito: main f72e29c4 (pre-push verde in 133 s), run 51559337840 verde, deployment 8817360697, 108 file su 108 uguali al pacchetto, 360 px senza errori.
