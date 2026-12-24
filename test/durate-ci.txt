@@ -578,3 +578,4 @@ doppio_tocco 30 m
 piano_integro 45 m
 piano_due_dispositivi 30 m
 piano_sync_vera 25 m
+piano_carte_lontane 60 m

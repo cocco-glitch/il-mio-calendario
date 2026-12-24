@@ -635,7 +635,9 @@ const Pianificatore = (() => {
         .filter((_, i) => !fatti[c.u.uid + '~R' + (i + 1)]);
       if (noto && l.length) {   // 23/12: già studiata prima di oggi. Si parte dal primo ripasso non fatto e gli altri seguono da lì, con i loro intervalli: uno saltato non è uno fatto
         l[0].w = diff(d, inizio) / iv[0]; l[0].poi = l.slice(1); l.length = 1;
-        const scade = fatti[c.u.uid + '~C']; if (scade) l[0].data = scade.data;   // le carte dell'unità hanno la loro scadenza vera
+        const scade = fatti[c.u.uid + '~C'];   // le carte dell'unità hanno la loro scadenza vera
+        // 24/12 (N29): oltre l'ultimo giorno utile l'argomento restava senza nessun ripasso. Allora uno nella settimana finale
+        if (scade) l[0].data = scade.data <= ultimo ? scade.data : [inizio, [ultimo, piu(v.dataTarget, -6)].sort()[0]].sort()[1];
       }
       ripassi.push(...l.filter(x => x.data <= ultimo));
     }
