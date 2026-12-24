@@ -1583,3 +1583,7 @@
 
 ## 09:32Z
 - commit · A, 6f f72e29c4 su claude/fervent-rubin-eg8l0r, pre-push verde in 1.936 s, 106 E2E e 0 rosse, prestazioni compreso. CI completa lanciata alle 09:31Z da B. D la prova in parallelo.
+
+## 09:33Z
+- UTENTE: «se D e i test dicono sì, metti online la 6f». Vale per f72e29c4, sito e artefatto; condizioni: CI completa verde e SÌ di D sulla versione unita.
+- stato · pacchetto della 6f pronto (S/pubF): nell’artefatto cambia solo app.js, niente da togliere; ff da main possibile.
