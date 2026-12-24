@@ -292,12 +292,12 @@ const Studio = (() => {
   // ---------- Piano ----------
   // Chiavi degli spostamenti: 'sp-<k>' per il piano principale, 'sp-<idPiano>-<k>' per gli altri.
   const idSp = (k: string, pid = 'piano') => pid === 'piano' ? 'sp-' + k : 'sp-' + pid + '-' + k;
-  /** 24/12 (N26): quante volte «Ricalcola» ha rifatto il piano. Lo spostamento a mano vale per il calendario in cui è nato: i ripassi tengono la chiave, e quello di
-   *  prima portava il ripasso nuovo nel giorno vecchio, sopra ad altro. Con «Annulla» torna il piano di prima, e lo spostamento con lui.
-   *  Quelli salvati senza `rev`, prima di oggi: un ripasso vale solo se il piano non è stato più salvato dopo; le altre voci sempre (la chiave cambia a ogni ricalcolo). */
-  const revDi = (pid: string): number => (pkPianiM().find(p => p.id === pid) as PkPianoAI | undefined)?.rev || 0;
-  const valeSp = (sp: Rec, k: string, pid: string): boolean => sp.rev != null ? sp.rev === revDi(pid) : !/~R\d+$/.test(k) || (Stato.rec.get('pk-' + pid)?.updatedAt || 0) <= sp.updatedAt;
-  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp && valeSp(sp, v.k, pid) ? sp.data : g.data; }
+  /** 24/12 (N26): lo spostamento a mano vale per il calendario in cui è nato (`ric` = l'ora dell'ultimo «Ricalcola»): i ripassi tengono la chiave, e quello di prima
+   *  portava il ripasso nuovo nel giorno vecchio, sopra ad altro. Con «Annulla» torna il piano di prima, e lo spostamento con lui. Quelli salvati senza `ric`, prima
+   *  di oggi, valgono finché non si ricalcola: un salvataggio automatico del piano (dopo un quiz, giorno leggero, titolo) non li tocca (rilievo di D). */
+  const ricDi = (pid: string): number => (pkPianiM().find(p => p.id === pid) as PkPianoAI | undefined)?.ric || 0;
+  const valeSp = (sp: Rec, pid: string): boolean => sp.ric != null ? sp.ric === ricDi(pid) : sp.updatedAt >= ricDi(pid);
+  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp && valeSp(sp, pid) ? sp.data : g.data; }
   /**
    * Uno step è completato quando tutte le sue prioritarie sono fatte; nel piano di raffinamento
    * quando sono fatte anche tutte le schede di raffinamento. Senza pacchetto si spunta a mano.
@@ -326,7 +326,7 @@ const Studio = (() => {
   }
   function sposta(k: string, data: string | null, pid = 'piano'): void {
     const id = idSp(k, pid);
-    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, rev: revDi(pid) });
+    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid) });
     else if (Stato.rec.get(id)) Stato.elimina(id);
   }
 

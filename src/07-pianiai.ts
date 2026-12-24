@@ -63,7 +63,9 @@ const PianiAI = (() => {
   /** K-17: un salvataggio dell'utente rimette anche un piano eliminato. C2 (20/12): uno automatico (`auto`) no, e parte solo dopo la prima
    *  sync dell'avvio (gli agganci sotto lo controllano), così una copia vecchia non batte la lapide arrivata da un altro dispositivo. */
   /** 23/12: mai prima della versione che copre: se quella arriva da un dispositivo con l'ora avanti, `importa` rifiutava il salvataggio in silenzio. */
-  function salvaPiano(p: PkPianoAI, auto = false): boolean { p.aggiornato = new Date(Math.max(Date.now(), (Date.parse(Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto?.aggiornato || '') || 0) + 1)).toISOString(); return Studio.importa(p, false, !auto); }
+  function salvaPiano(p: PkPianoAI, auto = false): boolean {
+    const era = Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto; if (era && (p.rev || 0) > (era.rev || 0)) p.ric = Date.now();   // 24/12: quando è stato ricalcolato (Studio.dataVoce)
+    p.aggiornato = new Date(Math.max(Date.now(), (Date.parse(era?.aggiornato || '') || 0) + 1)).toISOString(); return Studio.importa(p, false, !auto); }
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });

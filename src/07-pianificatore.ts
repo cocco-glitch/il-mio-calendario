@@ -137,7 +137,7 @@ interface PkPianoAI extends PkPiano {
   /** Blocco 7 (facoltativo): avvisi di Copertura (doppioni, argomenti mancanti, ripetizioni) calcolati alla creazione, 0 token. */
   avvisiCopertura?: string[];
   /** 03/12 (facoltativi): numero di ricalcoli (rinnova le chiavi delle parti) e ritmo misurato dal timer (reali ÷ previsti). */
-  rev?: number; ritmo?: number;
+  rev?: number; ritmo?: number; /** ora dell'ultimo «Ricalcola» (dal 24/12) */ ric?: number;
   /** A3 (facoltativo): esito del programma d'esame (unità escluse, argomenti senza voce nell'indice). */
   programma?: EsitoProgramma;
   /** 156: gradino della scala con cui è nato il piano (cosa toglie, unità fuori in G6, compresse in G7) e le unità rimaste fuori. */
