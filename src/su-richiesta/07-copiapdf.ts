@@ -8,8 +8,8 @@
 const CopiaPdf = (() => {
   let corsa: Promise<number> | null = null, subito = false, sveglia = (): void => undefined;
   /** PDF del dispositivo senza copia su Drive (solo libri non eliminati). */
-  function daCopiare(): { l: LibroRec; p: PdfLibro }[] {
-    return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => elencoDi(l.pdf).filter(p => delDispositivo(p.id) && !p.drive).map(p => ({ l, p })));
+  function daCopiare(): { l: LibroRec; p: PdfLibro & { /** 6g.1.x: versione sostituita prima di essere copiata */ vecchia?: boolean } }[] {
+    return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => elencoDi(l.pdf).flatMap(p => [p, ...elencoDi(p.precedenti).map(v => ({ ...v, nome: v.nome || p.nome, vecchia: true }))]).filter(p => delDispositivo(p.id) && !p.drive).map(p => ({ l, p })));
   }
   /** La copia con questa impronta. L'etichetta (imcHash) può mentire (6g.1.aa): vale lo SHA-256 calcolato da Drive; dove manca ci si fida, tranne con `certa`. */
   async function giaSuDrive(D: typeof Drive, hash: string, cart: string, certa?: boolean): Promise<string> {
@@ -80,8 +80,9 @@ const CopiaPdf = (() => {
     for (const [i, { l, p }] of lista.entries()) {
       try {
         // 24/12 (D): la preparazione in sottofondo passa dalla fila di PreparaTutti, un PDF alla volta. Prima 5 PDF appena aggiunti si lavoravano, e stavano in memoria, tutti insieme
+        if (p.vecchia && !await PdfCache.presente(p.id + '@' + p.versione)) { localStorage.setItem('imc-pdf-provato:' + p.id, '1'); continue; }   // i suoi byte sono su un altro dispositivo: salirà da lì, qui non si riprova
         if (!subito) await attesa();
-        if (await Schermo.durante(Schermo.turno(() => copia(D, l, p, (x, t) => mostra(i, x, t)))) > 9e6) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf]', e));
+        if (await Schermo.durante(Schermo.turno(() => copia(D, l, p, (x, t) => mostra(i, x, t)))) > 9e6 && !p.vecchia) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf]', e));
         fatti++;
       } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }
     }
