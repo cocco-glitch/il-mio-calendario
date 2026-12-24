@@ -1130,3 +1130,7 @@
 
 ## 03:45Z
 - commit · F 1d39ae40 = C c94333c4 + ab1d13e1 + e9a683de + e94ed27f + un caso di test; pre-push verde in 209 s. CI 51503007340 dalle 03:44Z. Nella lista è la 6b.
+
+## 03:46Z
+- verifica · D, F e94ed27f: SÌ a CI verde. 8 casi di distacco (primi secondi, due di fila, in pausa, insieme a «Fine», muto, memoria piena, rete assente, app chiusa): nessuna parte già registrata persa. Simulati, mai su iPhone vero.
+- errore · D, già online: «Butta» da una seconda scheda toglie i primi blocchi della registrazione in corso; con il microfono muto fino a 10 s restano solo in memoria; parti nascoste nel menu; «Butta» offerto durante la trascrizione. A F, prima delle due ore di audio.

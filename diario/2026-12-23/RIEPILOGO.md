@@ -13,7 +13,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 in corso (la prima era rossa: due difetti veri, corretti) | sì | aspetta la CI |
-| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 in corso | sì alla voce, microfono in corso | aspetta |
+| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 in corso | sì | aspetta la CI |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -80,6 +80,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto quasi tutto; D ha trovato un caso rimasto, F lo chiude).
 - **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (corretto da F, da verificare).** Attenzione: il tempo sulla pillola continua ad avanzare anche a microfono fermo, quindi non dice nulla. Se dopo «Fine» non parte la trascrizione: Lezione audio › «↻ Trascrivi…» dovrebbe avere l'audio fino al distacco (letto nel codice, non provato).
 - **Una registrazione oltre circa 105 minuti non si trascrive** («file troppo grande da dividere»); l'audio resta salvato (F, in corso). **Fino alla correzione: ferma e ricomincia ogni ora**, per esempio durante la pausa.
+- Mentre registri, **non aprire l'app in un'altra scheda per «Butta»**: toglie l'inizio della registrazione in corso. Con una telefonata, gli ultimi 10 secondi possono non essere ancora salvati (F, in corso).
 - Due registrazioni insieme: la voce può tornare mentre la seconda registra, e l'elenco offre di **buttare quella in corso** (corretto da F, da verificare).
 - Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
 
