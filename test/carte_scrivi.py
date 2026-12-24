@@ -1,6 +1,7 @@
 """24/12/2026: nelle flashcard «Scrivi la risposta» giudica lo stesso giudice dei completamenti (07-giudizioquiz.ts), non più un confronto a parte.
 - A: la forma non conta (apostrofo curvo dell'iPad, H₂O, −5, 1 500, articolo, virgolette).
 - B: una risposta diversa non passa. Prima bastava che fosse contenuta nella chiave per il 60%: «tiroidismo» per «ipotiroidismo», «è reversibile» per «non è reversibile».
+- A e B valgono anche con più buchi: lo studente separa i pezzi come vuole (virgola, «e», punto e virgola, spazio), nell'ordine dei buchi. Prima passava solo «a · b», col puntino che non si vede.
 - C: quando l'app dà sbagliato resta «Era giusta», e il voto lo decide lo studente.
 Le coppie che si somigliano, tutte, stanno in quiz_coppie.py: il giudice è lo stesso."""
 import os
@@ -17,6 +18,11 @@ CASI = [('Quale legge?', "Legge dell'azione di massa", 'legge dell’azione di m
         ('Quale malattia?', 'ipotiroidismo', 'tiroidismo', False), ('Che reazione è?', 'non è reversibile', 'è reversibile', False), ('Which reaction?', 'not a reversible reaction', 'a reversible reaction', False), ('Quale sistema?', 'parasimpatico sacrale', 'simpatico sacrale', False),
         ('Quale base?', 'adenina', 'adenosina', False), ('Quale recettore?', 'GABA-A', 'GABA-B', False), ('Qual è la soglia?', 'p < 0,05', 'p > 0,05', False), ('Quale gas?', 'CO', 'Co', False), ('Quanto pesa?', '5 mg', '5 µg', False), ('Quale ordine di grandezza?', '10^3', '10^-3', False),
         ('Il recettore è {{D1}}', None, 'D2', False), ('Quale pressione?', 'ipertensione arteriosa polmonare', 'ipertensione arteriosa', False)]
+FASI, CALC, IONI, EN, TRE = 'Le fasi sono {{profase}} e {{metafase}}', 'La media è {{2,5}} e la varianza {{3}}', 'Entrano {{Na e K}}, esce {{Cl-}}', 'The {{sum}} of the values over {{n - 1}}', 'Prima {{A}}, poi {{E. coli}}, infine {{5}} mg al giorno'
+CASI += [(f, None, v, si) for f, giuste, sbagliate in (
+    (FASI, ('profase, metafase', 'profase e metafase', 'profase; metafase', 'profase metafase', 'profase · metafase', 'Profase, e la metafase', 'profase,metafase'), ('metafase, profase', 'profase', 'profase, metafase, anafase', 'profase, anafase', 'profase non metafase', 'profasemetafase')),
+    (CALC, ('2,5 e 3', '2,5, 3', '2.5; 3', '2,5 3'), ('3 e 2,5', '2, 5, 3', '2,5', '25, 3')), (IONI, ('Na e K, Cl-', 'Na e K e Cl-', 'na e k; cl-'), ('Na, K, Cl', 'Cl-, Na e K', 'Na e Cl-')),
+    (EN, ('sum and n - 1', 'the sum, n - 1', 'sum; n - 1'), ('sum and n', 'n - 1 and sum')), (TRE, ('A, E. coli, 5', 'a e E. coli e 5', 'A; E. coli; 5 mg'), ('A, coli, 5', 'E. coli, A, 5', 'A, E. coli, 5 g', 'A, 5, E. coli'))) for l, si in ((giuste, True), (sbagliate, False)) for v in l]
 METTI = """casi => { Stato.salva({ id: 'mz-s', type: 'mazzo', updatedAt: 0, nome: 'Prova' }, true); casi.forEach(([f, r], k) => Stato.salva({ id: 'cs-' + k, type: 'carta', updatedAt: 0, mazzo: 'mz-s', tipo: r === null ? 'cloze' : 'base', f, r: r || '' }, true)); document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); }"""
 APRI = "id => { document.querySelectorAll('.visore').forEach(x => x.remove()); const i = imp(); i.modoCarte = 'scrivi'; Stato.salva(i, true); avviaCarte(undefined, 'Prova', { coda: Carte.voci().filter(v => !v.rev && v.c.id === id) }); }"
 with sync_playwright() as p:
