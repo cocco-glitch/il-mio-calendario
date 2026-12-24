@@ -2763,3 +2763,6 @@
 
 ## 23:09Z
 - 23:09Z C: 7ced35a7 + 30730385 in locale, 0 conflitti, pesi sotto i tetti (aiuti.js 688 B liberi, copia-pdf.js 31); aspetta l'hash di N53.
+
+## 23:10Z
+- UTENTE: anello nero no; verde riservato al «fatto» o spunta. G prepara la versione C.
