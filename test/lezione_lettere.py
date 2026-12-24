@@ -3,7 +3,7 @@
   «chiudi la figura»; secondo tocco, tocco fuori ed Esc la chiudono, la lezione resta e il fuoco torna al nome; il tocco sulla figura la apre a tutto schermo;
 - L2 voce accesa: il tocco non ferma la lettura e non fa partire nessun movimento; la figura resta mentre Wind va avanti e la pagina non si sposta; se Wind ne nomina un'altra si apre quella;
 - L3 dopo che Wind l'ha aperta e chiusa si riapre dal nome, e l'immagine si vede (il movimento di prima la lasciava trasparente); chiusa dallo studente, Wind non la riapre finché ne parla;
-- L4 nella rispiegazione il riquadro sta sotto le sue parole, nella sua colonna;
+- L4 nella rispiegazione il riquadro sta sotto le sue parole, nella sua colonna; a 360 px è in fondo alla pagina e sta sopra (24/12: prima lì andava a tutto schermo);
 - L5 riga «Altre figure»: ogni nome apre la sua, nel riquadro o a tutto schermo; paragrafo più alto dello schermo: il riquadro sta sotto la riga del nome;
 - L6 telefono in orizzontale: senza posto per il riquadro si apre a tutto schermo; «Avanti» a figura aperta non lascia niente.
 Italiano e inglese, tocchi veri. Simulati come in figura_voce.py, di cui usa l'impalcatura. Uso: python3 test/lezione_lettere.py"""
@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     # L4: la rispiegazione sta nella colonna delle domande (da 1000 px in orizzontale)
     for w, hh in ((1180, 742), (360, 780)):
         ctx, pg = spenta(IT, w, hh); pg.evaluate("() => { const r = document.createElement('div'), p = document.createElement('p'); r.className = 'lz-ripara'; p.textContent = 'Riguarda la Figura 2.1: i fasci stanno attorno all’arteria.'; r.append(p); document.querySelector('.lz-dom').append(r); FigureLibro.lega(); }")
-        tocca(pg, '.lz-ripara .lz-rim'); aspetta(pg, CALMA); x = pg.evaluate(ORA); ok(x['zoom'] or x['n'] == 1 and sotto(x) and abs(x['apre'][0] - x['par'][0]) <= 20, 'L4 %d×%d, rispiegazione: sotto le sue parole (%s, paragrafo %s)' % (w, hh, x['apre'] or 'a tutto schermo', x['par'])); ctx.close()
+        tocca(pg, '.lz-ripara .lz-rim'); aspetta(pg, CALMA); x = pg.evaluate(ORA); ok(x['n'] == 1 and (sotto(x) or w == 360 and 0 <= x['apre'][1] and x['apre'][3] <= x['par'][1]) and (w == 360 or abs(x['apre'][0] - x['par'][0]) <= 20), 'L4 %d×%d, rispiegazione: accanto alle sue parole, senza coprirle (%s, paragrafo %s)' % (w, hh, x['apre'], x['par'])); ctx.close()
     # L5
     ALTRE = dict(IT, tx="I tronchi del plesso si dividono e poi si riuniscono in modo diverso [p. 42].\n\nIl nervo mediano nasce invece da due fasci diversi [p. 43].", pag=[IT['pag'][0], ['I tronchi diventano fasci.', 'Figura 2.1 I tronchi diventano fasci'], ['Dai fasci di questa figura nascono i nervi del braccio.', 'Figura 2.2 I nervi del braccio']])
     EN2 = dict(EN, tx="Buyers purchase less when the price rises [p. 42].\n\nProducers offer more of the good when it rises [p. 43].")
