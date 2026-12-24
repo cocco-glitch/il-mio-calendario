@@ -878,3 +878,7 @@
 
 ## 00:46Z
 - commit · A 8fce9f19 spinta (pre-push verde, 671 s), CI 51476077147 dalle 00:46Z.
+
+## 00:47Z
+- verifica · D, F 817cbd20: SÌ. 60 giri da 30 gesti, 0 difetti (30 con «C’è un errore?», foglio aperto 55 volte nei primi 10); taratura col file di 8e9849b9: 5 giri rossi su 10. Aspetto da un altro dispositivo a lezione aperta: sì. Frecce e voce che si prepara: solo coi test di F. Non provato: iPhone, iPad, VoiceOver, due dispositivi veri.
+- stato · F 817cbd20 PRONTA per l’ok (CI 51472844624 verde), contiene le versioni 1–3. D passa ad A 8fce9f19.
