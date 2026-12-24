@@ -2593,3 +2593,6 @@
 
 ## 20:50Z
 - 20:51Z decisione di B: niente codice spostato per far posto in app.js, si unisce il motore-piano.
+
+## 20:55Z
+- 20:55Z F: unione in locale, pre-push partito.
