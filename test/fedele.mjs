@@ -1,4 +1,4 @@
-// test/fedele.mjs — Locale.fedele (07-locale.ts), 21/12/2026 (SCOUT 17 di D, «+ Mio»): i numeri si confrontano per VALORE, non per cifre.
+// test/fedele.mjs — Numeri.fedele (07-numeri.ts), 21/12/2026 (SCOUT 17 di D, «+ Mio»): i numeri si confrontano per VALORE, non per cifre.
 // Prima un numero perdeva separatori e segno: 1,5 = 15, 2,5% = 25, 0.5 = 05, −70 = 70 passavano. Regole sulla scrittura dei numeri
 // (IT ed EN, qualsiasi materia): «1,5»/«0.5» sono decimali; con esattamente 3 cifre dopo il separatore («1.000», «1,500») valgono le due
 // letture (migliaia o decimale); il segno conta se non segue una lettera o un numero («10-20» resta un intervallo); numeri in lettere come prima.
@@ -13,8 +13,8 @@ const QUI = path.dirname(fileURLToPath(import.meta.url));
 const ts = createRequire(import.meta.url)('typescript');
 const sb = { console };
 vm.createContext(sb);
-vm.runInContext(ts.transpileModule(['07-rimandi.ts', '07-locale.ts'].map(f => fs.readFileSync(path.join(QUI, '..', 'src', f), 'utf8')).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.Locale = Locale;', sb);
-const fedele = sb.Locale.fedele;
+vm.runInContext(ts.transpileModule(['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts'].map(f => fs.readFileSync(path.join(QUI, '..', 'src', f), 'utf8')).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.Locale = Locale; this.Numeri = Numeri;', sb);
+const fedele = sb.Numeri.fedele;
 
 let ok = 0, ko = 0;
 const t = (nome, testo, pagine, atteso) => {

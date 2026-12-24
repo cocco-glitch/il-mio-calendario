@@ -551,7 +551,8 @@ const Aggiornamento = (() => {
       } catch (e) { console.warn('Aggiornamento: versione non leggibile', e); clearTimeout(t); ok(''); }
     });
   }
-  function libero(): boolean { return !Timer.attivo() && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
+  /** Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
+  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
   /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
    *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
   function daSola(w: ServiceWorker, v: string): void {
@@ -623,7 +624,7 @@ const Aggiornamento = (() => {
       this.disabled = false;
     } }, 'Cerca aggiornamenti');
   }
-  return { collega, riga, cerca, etichetta, pronto: () => !!inAttesa };
+  return { collega, libero, riga, cerca, etichetta, pronto: () => !!inAttesa };
 })();
 
 avvia().catch(async err => {

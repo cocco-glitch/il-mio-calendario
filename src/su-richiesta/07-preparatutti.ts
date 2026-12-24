@@ -70,12 +70,12 @@ const PreparaTutti = (() => {
   /** 24/12 (D): una scheda sola per volta (due insieme facevano file doppi su Drive). `prima` cambia la coda dopo averla riletta: un'altra scheda può averla portata avanti. */
   function lavora(prima?: () => void): Promise<void> {
     if (gira) { prima?.(); mostra(); return Promise.resolve(); }
-    const f = () => { leggi(); prima?.(); return corri(); }, L = navigator.locks;
+    const f = () => { leggi(); prima?.(); return Schermo.durante(corri()); }, L = navigator.locks;
     return L ? L.request(CH, { ifAvailable: true }, async k => { if (k) await f(); else avviso('La preparazione per Claude va già avanti in un’altra scheda dell’app.', 7000); }) as Promise<void> : f();
   }
   async function corri(): Promise<void> {
     if (!c) return;
-    gira = true; basta = false; delete c.ferma; Schermo.tieni('claude'); mostra();
+    gira = true; basta = false; delete c.ferma; mostra();
     try {
       while (c && c.resta.length && !basta) {
         const id = c.resta[0], l = libro(id); passo = 'Preparo…'; mostra();
@@ -90,7 +90,7 @@ const PreparaTutti = (() => {
       }
       if (c && basta) c.ferma = 'L’hai fermata tu.';
     } catch (e) { if (c) c.ferma = motivo(e).t; }
-    gira = false; Schermo.tieni('claude', false); conti.clear();
+    gira = false; conti.clear();
     if (c && !c.resta.length && !c.err.length) { avviso(c.tot === 1 ? '1 libro pronto per Claude.' : c.tot + ' libri pronti per Claude.', 7000); c = null; }
     scrivi(); mostra(); if (UI.scheda === 'biblioteca') disegna();
   }
@@ -143,5 +143,5 @@ const PreparaTutti = (() => {
     else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti] stato non disponibile', e));
     return q;
   }
-  return { avvia, riquadro, mostra, pronto, libro: prepara };
+  return { avvia, riquadro, mostra, pronto, libro: (l: LibroRec, p?: (s: string) => void) => Schermo.durante(prepara(l, p)) };
 })();

@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => !!trovaScheda('lz-sk-1')", timeout=10000)
     pg.evaluate("""(s) => Promise.all([Stato.salva({ id: 'lz-stat', type: 'libro', updatedAt: 0, nome: 'Statistics sample', materia: 'Statistics', fonte: 'auto', mappa: null,
         pdf: [{ nome: 'stat.pdf', id: 'locale-lzstat', versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-lzstat', 'eol', s)])""", STAT)
-    pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(caricaMotoreStudio).then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'))")
+    pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(caricaMotoreStudio).then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined')).then(() => caricaChunk('studio-verifica.js', () => typeof Numeri !== 'undefined'))")
     pg.evaluate("() => { window.__cat = []; const o = Cattura.salva; Cattura.salva = (...a) => { window.__cat.push(JSON.parse(JSON.stringify(a.slice(0, 2)))); return o(...a); }; }")
 
     # 1. domande dalla risposta di Claude, a 0 token

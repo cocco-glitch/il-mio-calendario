@@ -48,7 +48,7 @@ with sync_playwright() as p:
 
     # --- K-09 / U-180: un file cambiato sul server non entra nella versione in uso prima di «Aggiorna» ---
     with open(os.path.join(radice, 'aiuti.js'), 'a', encoding='utf-8') as f: f.write('\n/*VERSIONE-NUOVA*/\n')
-    t = pg.evaluate("async () => (await (await fetch('aiuti.js?v=' + VERSIONE)).text()).includes('VERSIONE-NUOVA')")
+    t = pg.evaluate("async () => (await (await fetch('aiuti.js?v=' + VERSIONE + '&b=' + BUILD)).text()).includes('VERSIONE-NUOVA')")
     ok(not t, 'K-09: con la versione in uso un chunk arriva dalla cache, non il nuovo dal server')
     # tutte le voci di aiuti.js nella cache (la rete prima ne aggiungeva una con ?v= accanto a quella dell'installazione)
     t = pg.evaluate("async () => { const k = (await caches.keys()).filter(n => /^imc-[a-z0-9]{8,}$/.test(n)); let n = 0; for (const c of k) for (const r of await (await caches.open(c)).matchAll('aiuti.js', { ignoreSearch: true })) if ((await r.text()).includes('VERSIONE-NUOVA')) n++; return n > 0; }")

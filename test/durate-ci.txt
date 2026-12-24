@@ -196,6 +196,7 @@ pillola_parziale 2 c
 coda_verifica 2 c
 hud_mancanti 2 c
 sw_versione 5 c
+build_diverse 20 c
 serie_veloci 1 c
 avvio_avvisi 1 c
 sync_firma 4 c

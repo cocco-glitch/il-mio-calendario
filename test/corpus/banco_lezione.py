@@ -14,7 +14,7 @@ Le domande di verifica non si chiedono (risposta vuota, a 0 token): il banco mis
 Uscita (--uscita, JSON): per lezione e schermata concetto, pagine, testo, modello, citazioni a 0 token (Lezione.citazioni), controllo
 delle parole (Lezione.controllo, intervento 7, se c'è) e tempi: prima riga dall'apertura, attesa a ogni «Avanti».
 Uso: python3 test/corpus/banco_lezione.py --dati l.json --risposte r.json --prompt p.json --uscita u.json [--carattere ironico]
-(P) 20/12: con --carattere la spiegazione porta il profilo; l'uscita dice per schermata l'esito di Locale.fedele ('' = fedele).
+(P) 20/12: con --carattere la spiegazione porta il profilo; l'uscita dice per schermata l'esito di Numeri.fedele ('' = fedele).
 """
 import argparse, json, os, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -84,7 +84,7 @@ with sync_playwright() as pw:
         lz = pg.evaluate("""([id, p, testi]) => { const z = Lezione.prendi(Lezione.idDi(id, p)); if (!z) return null; const lib = Stato.prendi(id);
           const et = p.map(n => String(MappaPagine.aStampata(lib.mappa, n))), t = p.map((n, i) => ({ n, s: et[i], testo: testi[i] }));
           return { etichette: et, schermate: z.schermate.map(s => ({ concetto: s.concetto, pagine: s.pagine.map(n => String(MappaPagine.aStampata(lib.mappa, n))),
-            testo: s.testo, modello: s.modello || '', citazioni: Lezione.citazioni(s.testo, et), fedele: Locale.fedele(s.testo, testi.join(' ')),
+            testo: s.testo, modello: s.modello || '', citazioni: Lezione.citazioni(s.testo, et), fedele: Numeri.fedele(s.testo, testi.join(' ')),
             parole: typeof Lezione.controllo === 'function' ? Lezione.controllo(s.testo, t) : null })) }; }""", [lid, pagine, L['pagine']])
         pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")
         uscita['lezioni'].append({'id': L['id'], 'lingua': L['lingua'], 'materia': L['materia'], 'primaRigaMs': round(prima) if prima is not None else None,

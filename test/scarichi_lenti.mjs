@@ -17,7 +17,8 @@ async function gira(dura, perse, mondo, tocco = 5) {
   });
   const ctx = { console, performance: { now: () => ora * 1e3 }, setTimeout: (f, ms = 0, ...a) => { timer.set(++id, { f: () => f(...a), t: ora + ms / 1e3 }); return id; }, clearTimeout: i => timer.delete(i), AbortController, Promise, JSON, Date, Math, TextEncoder, Blob, atob, Uint8Array,
     Error, Object, Array, String, Number, URL, Response, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, claudeRuntime: () => ({ use: async c => c === 'mcp' ? { callTool } : null }), avviso() {}, h: () => ({}), riga: () => ({}), Drive: { stato: {}, cambia() {} }, Privacy: { idDispositivo: () => 'd' }, caricaChunk: async () => 0 };
-  vm.createContext(ctx); vm.runInContext(app.slice(app.indexOf('const LISTE_IMP'), app.search(/const Stato\s*=/)), ctx); vm.runInContext(chunk + '\n;this.A = Artefatto;', ctx);
+  vm.createContext(ctx); vm.runInContext('let IB', ctx);   // N34: la firma della build, dichiarata in app.js
+  vm.runInContext(app.slice(app.indexOf('const LISTE_IMP'), app.search(/const Stato\s*=/)), ctx); vm.runInContext(chunk + '\n;this.A = Artefatto;', ctx);
   let fatto = 0, tocchi = 0; const errori = [];
   const prova = () => ctx.A.drive('https://www.googleapis.com/drive/v3/files/x?alt=media').then(() => { fatto = ora; }, e => { errori.push([Math.round(ora), String(e.message)]); ctx.setTimeout(() => { tocchi++; prova(); }, tocco * 1e3); });
   prova();

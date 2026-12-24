@@ -52,7 +52,7 @@ const CopiaPdf = (() => {
     return lista.length - fatti;
   }
   /** Copia i PDF che mancano (un giro alla volta); restituisce quanti restano solo su questo dispositivo. */
-  function copiaTutti(): Promise<number> { return corsa || (corsa = giro().finally(() => { corsa = null; })); }
+  function copiaTutti(): Promise<number> { return corsa || (corsa = Schermo.durante(giro()).finally(() => { corsa = null; })); }
   /** Un PDF solo, per chi lo prepara (PreparaTutti): se è già in viaggio con gli altri si aspetta, poi si copia questo. */
   async function copiaUno(l: LibroRec, id: string): Promise<void> {
     await corsa; const x = Stato.prendi<LibroRec>(l.id), p = x?.pdf.find(y => y.id === id); if (x && p && !p.drive) await copia(Drive.per(), x, p);
