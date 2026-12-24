@@ -2062,3 +2062,9 @@
 ## 14:00Z
 - CI · A 029fd8d6 (6g): 51596862726 verde, 10 su 10 (14:00Z). Mancano il verdetto di D e l’ok dell’utente. Domanda 12 già confermata.
 - da verificare · F ha spinto 584ddc3c sul suo ramo: rapporto non ancora arrivato.
+
+## 14:06Z
+- verifica · D su A 029fd8d6 (6g): SÌ. Carte sostituite: voti giusti 209 su 209, altrui 0 (prima 21); 147 sparite ritrovate su 168, le altre 21 mai ripassate. Forma del piano e unione: SÌ.
+- da fare · minore: rimettere le carte su due dispositivi senza sincronizzare in mezzo lascia 4 carte su 209 anche con voti altrui (12 con «Annulla» e ripassi).
+- attenzione · C, porto del ripasso finale: la pillola va aggiunta con impila(p), non con radice().appendChild(p), se no finisce sotto lo schermo.
+- aspetta · utente: ok alla messa online della 6g.
