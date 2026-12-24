@@ -1785,3 +1785,7 @@
 ## 10:53Z
 - UTENTE: «se funziona bene certo», risposta alla domanda di mettere online la ricerca su Drive su sito e app dentro Claude. Vale per 9a4a6bf1: SÌ di D e CI verde 10 su 10.
 - fatto · artefatto aggiornato con 9a4a6bf1, versione 1798109584-ee6e (10:53Z), 2 file cambiati. Main in spinta, poi il sito. Drive vero mai provato: chiesta all’utente una cartella piccola.
+
+## 10:53Z
+- nota · A conferma: una sola ricerca di collegamenti nel Drive dell’utente alle 10:46Z, al massimo 1 risultato, risposta vuota; nessun nome, id o contenuto, niente in commit, test o diario. Da ora solo Drive finto.
+- stato · 6g unita in locale: app.js 306.745 su 307.200, aiuti.js 11.256 su 11.264; si spinge dopo la CI di bfb0c03e.
