@@ -2137,3 +2137,7 @@
 ## 14:55Z
 - UTENTE: «approvo le proposte di A». Vale per la prova dei tempi e per il calcolo dei piani in motore-piano.js (limite 14 KB). Non è un ok alla messa online.
 - Condizione di B: stessi piani e stesso Ricalcola di oggi a parità di dati, provati prima della testa. Escono dopo N39.
+
+## 14:57Z
+- UTENTE: «ricorda di usare sempre la to do list che ci siamo detti per dare un urgenza diversa alle task che sennò vanno perse».
+- DA-FARE.md: nuova sezione «ADESSO» in cima, a quattro livelli, e regola 8: ogni voce nuova entra in lista nello stesso commit. Numerate le voci che stavano solo nel diario (N40–N48) e aggiunta la revisione completa di «aggiungere materiali» (6g.1.e).

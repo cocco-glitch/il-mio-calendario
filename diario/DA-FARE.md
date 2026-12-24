@@ -1,7 +1,7 @@
 # DA FARE · lista unica dei lavori (la aggiorna solo B)
 
 Chiesta dall'utente il 23/12/2026. Copia breve nell'handoff su Drive, §2, con gli stessi numeri. **Se non coincidono vale questa.**
-Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395-0ea7`.
+Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `1798121281-9236`.
 
 ## Come si ordina (regola dell'utente)
 1. **Ogni cosa messa online si porta dietro i suoi figli** (1.1, 1.2…): problemi nati da lì, verifiche, revisione completa («blindare», vedi LEGGIMI). I figli vengono **subito dopo**, prima del numero seguente, anche se il numero seguente sembrava il prossimo.
@@ -11,6 +11,34 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 5. Ogni sessione finisce il proprio gruppo prima di aprirne un altro. Una cosa già pronta e verificata non aspetta la revisione di un'altra sessione, ma D controlla per primi i gruppi più in alto.
 6. Un gruppo si chiude solo quando nessun figlio è aperto. Le voci chiuse si tolgono da qui: la storia sta nel diario del giorno.
 7. Le cose nuove senza legami vanno in fondo, sopra l'ultima voce fissata dall'utente.
+8. **Niente vive solo nel diario o in chat** (utente, 24/12: «sennò vanno perse»): ogni richiesta, problema o proposta approvata entra qui nello stesso commit, con numero, urgenza e chi la fa. Prima di dare un lavoro a una sessione si guarda «ADESSO».
+
+## ADESSO (si legge per prima; i dettagli stanno sotto, con lo stesso numero)
+**🔴 SUBITO: blocca l'utente mentre studia**
+- **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
+  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà.
+  - 6g.1.b `da verificare` (D) «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa.
+  - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
+  - 6g.1.d poi: una CI, D, avviso all'utente → `ok`.
+  - 6g.1.e `da fare` appena online: **blindare «aggiungere materiali»** (C, D con un elenco suo): dispositivo, Drive, file dentro un libro, doppioni e nomi uguali, copia su Drive, «Prepara tutti», rete assente, accesso scaduto, app chiusa a metà.
+**🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
+- **6h quiz** (F `e833755d`): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
+- **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): CI in corso, D → `ok`. Da unire sopra la testa di N39.
+- **4 figure ingrandite** (E): testa unica → pagina di prova aggiornata → **avvisare l'utente** → prova su iPad.
+- **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola.
+**🟡 POI: già decise**
+- **N41 «Era giusta»** nei quiz scritti (F): foto a 360 px e testi → `ok`.
+- **N42 ordine dei libri coi numeri**, «Lecture 2» prima di «Lecture 10» (A).
+- **N43 prova dei tempi con la base nello stesso giro** (A): **approvata dall'utente**; 200 ms invariati, nessun secondo giro.
+- **N44 calcolo dei piani in motore-piano.js**, limite 14 KB (A): **approvata dall'utente**; prima la prova che piani e Ricalcola restano identici → `ok` a parte.
+- **N38** due mazzi per lo stesso argomento (C) · **N37** blocchi L2–L4 rimasti fuori in Ricalcola (C).
+- **N45 schizzo**: elenco con caselle e peso prima di aggiungere, «Togli questi N» dopo (C): schizzo all'utente, niente codice.
+- **N46** barra dei selezionati che a testo 1,5 copre «Fine» (A) · **N47** barra dei paragrafi stretta su iPad, 19 px con 9 paragrafi (E): schizzo prima.
+**⏳ ASPETTA L'UTENTE**
+- «Carte sostituite» (5.10.f): **entro il 07/01**, da un dispositivo solo.
+- **N48** «Ripristina tutti» nel cestino: sì o no.
+- Prova di «Prepara tutti» su 2–3 PDF; domande aperte del RIEPILOGO, poche alla volta.
+**⚪ DOPO L'ESAME**: gruppo 7, poi il gruppo 8 (personalità di Wind), sempre ultimo.
 
 ## Notte 23→24/12 (overnight: l'utente dorme, nessuna domanda, niente messa online, niente Drive)
 **Treno delle versioni**, ognuna contiene la precedente, così al mattino si pubblicano in ordine, una o tutte:
@@ -48,7 +76,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
    - `da fare` dopo la 6f, **sì dell'utente il 24/12**: recupero delle carte sostituite (A; scade l'08/01), «Annulla» per l'ultimo voto (A), ripasso negli ultimi 7 giorni per ciò che cadrebbe dopo l'esame (C `claude/ripasso-finale`). Schizzi, testi e schermate di A **confermati dall'utente il 24/12**: A può scrivere il codice, fuori dalla 6f. Prima di tutto (A): l'unione fra dispositivi deve ricordare i voti tolti apposta, altrimenti annullare e rivotare fa rientrare il voto sbagliato (3-3-4 diventa 3-3-1-4). `da verificare`: fatto in locale `4ebe549f`, 0 rientri e 0 voti persi su 1.500 storie; aspetta lo spostamento di E (138 B oltre il tetto). Con un dispositivo non aggiornato 30 storie su 1.500 perdono ancora un voto (erano 119).
 6g. **ONLINE il 24/12 alle 14:20Z (029fd8d6), sito e app in Claude.** F `96213779` + `3a98d89a` + `8a273cbd`: registrazioni lunghe, interruzioni, avvisi impilati, wav, flac e ogg leggibili, mp3 di registrazioni incollate (238 s su 240, erano 119). **D sì**; la unisce A dopo la 6f, poi una CI e la domanda 12. `da fare` (F, non urgente): due mp3 di forma diversa incollati con una copertina grande in mezzo, 120 s su 240 senza avviso, solo oltre 24 MB.
    - `in corso` (A, in locale, nella 6g) un campo rovinato nel piano ferma Mese, Giorno e Agenda (**online, provato su main**: titolo di una voce mancante, null o numero; Oggi regge): 8.897 copie rovinate, 0 schermate cadute. Un null in un JSON non fa più fallire il file. Peso: app.js con la 6g ha 351 byte liberi; «Annulla» e recupero carte entrano dopo lo spostamento di E.
-6g.1. **URGENTE, N39** (utente, 24/12, versione 029fd8d6): 50 PDF aggiunti a Fisica → schermo bianco, l’app riparte dalla home, 37 su 50 entrati; anche con Biologia. Causa `sospetta`: memoria su WebKit; in Chromium 50 da 12 MB non si accumulano. a) C 86b9f7f7 (N35) + ripasso finale, CI lanciata, D per primo; b) E misura su WebKitGTK; c) A «Seleziona tutti (n)» in Biblioteca; d) C ripresa coi nomi di quelli che mancano; e) C schizzo: elenco con caselle prima di caricare e «Togli questi 37».
+6g.1. **URGENTE, N39** (utente, 24/12, versione 029fd8d6): 50 PDF aggiunti a Fisica → schermo bianco, l’app riparte dalla home, 37 su 50 entrati; anche con Biologia. Causa `sospetta`: memoria su WebKit; in Chromium 50 da 12 MB non si accumulano. a) C 86b9f7f7 (N35) + ripasso finale, CI lanciata, D per primo; b) E misura su WebKitGTK; c) A «Seleziona tutti (n)» in Biblioteca; d) C ripresa coi nomi di quelli che mancano; e) C schizzo: elenco con caselle prima di caricare e «Togli questi 37». **Aggiornamento 24/12, 15:00Z:** i file erano da Drive (al massimo 6 MB), la memoria non spiega questo caso; riprodotta una ricarica dell'app dopo «Fatto» quando il sito cambia a metà. Stato in «ADESSO».
 6h. F `20275f5d` + `2fc56571`: quiz (5.12). Corretto l'8 su 18 parziale (la scheda andava al 100% e il ripasso al 23/05/2027; ora resta com'era), D da rifare. `in corso` (F, sopra `cec5949b`, che da solo NON si usa): con la chiave corretta il ripasso si ricalcola dal registro; oggi può restare fino a 311 giorni troppo tardi. Nomi con cifra davanti a posto. `in corso` (F): tre test delle voci provate a mano, «Pausa», elimina e ripristina. Domanda 16.
    - `in corso` (C, su un ramo a parte; da unire solo dopo la domanda 19) **ripassi dopo l'esame, già online:** schede fuori dal piano studiate bene due volte e carte «Facile» tornano dopo l'11/01. Gli argomenti nel piano hanno 4 ripassi prima dell'esame, tranne quelli del difetto N29 (6f) e con «Un solo ripasso», «Senza ripassi» e «Tutto compresso».
    - **D sì** (C, `piano-numeri`, `63ba6b99`, pre-push verde; già online) N25 doppio tocco: fogli doppi 12 → 0 su 116 pulsanti di 9 schermate; il testo già scritto resta. Non provati i pulsanti dentro i menu. «Crea piano» no: con tocchi veri un modulo solo.
