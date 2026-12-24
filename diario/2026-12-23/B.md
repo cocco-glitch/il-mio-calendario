@@ -1688,3 +1688,7 @@
 - commit · C 9d1cd7c1 (un voto al giorno fuori scadenza, «Di nuovo» conta sempre; 11 errori prima) e 58a6cca6 (80% delle carte viste e sotto-mazzi; 14 casi rossi prima). Suite Node 215/215. In spinta, poi D.
 - verifica · C, i 4 piani con 96 minuti in meno: spostare un ripasso di 5 minuti fa slittare un blocco da 40+32+24 minuti, che poi non rientra anche se c’è posto. Diventa N37.
 - decisione · B: nel ripasso finale il limite nascosto di 150 carte al giorno sale quanto serve e l’app scrive il carico vero; da mostrare all’utente con N33.
+
+## 10:08Z
+- stato · A, N36: selettore scritto e compilato, drive-pwa.js da 1.649 a circa 3.000 byte con tetto 2.048; chiesto all’utente 3,5 KB. Foto e prove entro circa 20 minuti. In più apre le scorciatoie di Drive come l’originale.
+- stato · A, 6g montata in locale (7610cfcb) su 6c3c2c12; corretti tre difetti di «Annulla» dalla voce 🔁. Aspetta 58a6cca6 di C e 7c2e6dbd di E.
