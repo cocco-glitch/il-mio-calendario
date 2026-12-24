@@ -2289,3 +2289,7 @@
 ## 16:37Z
 - D, lettura indipendente del riavvio: memoria, copia del PDF locale dopo la sync insieme a «Prepara tutti». Prova sul dispositivo: JetsamEvent in Dati di analisi.
 - D: SÌ a 14ce30d8 (quiz + voce) se la CI 51623526862 è verde. Mai provato su iPhone e iPad veri.
+
+## 16:39Z
+- UTENTE: «si» alla messa online di 2cda5c52 (ripasso finale, nomi quasi uguali, memoria piena), sito e app dentro Claude.
+- App dentro Claude aggiornata: versione 1798130373-143c. Push su main avviato, sito da confrontare.
