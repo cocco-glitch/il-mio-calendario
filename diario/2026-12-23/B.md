@@ -1695,3 +1695,7 @@
 
 ## 10:09Z
 - UTENTE: «sì, confermo i 3,5 KB». Vale solo per il tetto di drive-pwa.js (da 2 a 3,5 KB); la messa online di N36 resta da chiedere con le foto.
+
+## 10:09Z
+- stato · C, N36: progetto e testi pronti e approvati da B con tre ritocchi; coda di un PDF alla volta, ripresa, errori elencati, avanzamento nella pillola già esistente. Serve il chunk nuovo prepara-tutti.js, tetto 4 KB: chiesto all’utente. Circa 1 ora fino a GitHub.
+- verifica · C, dal codice: in Claude un PDF di Drive sotto i 9 MB si legge anche senza preparazione. Non provato col connettore vero: chiesta la prova all’utente.
