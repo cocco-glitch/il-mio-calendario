@@ -111,9 +111,9 @@ const BibliotecaPagina = (() => {
     const riq = dentro || trovate ? CartelleViste.riquadri(k, trovate) : null;
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
       btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'),
-      IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
-    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
-      ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
+      IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
+    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), ls.length || n ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
+      ls.length || n ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
       CartelleViste.percorso(k, dentro),
       h('div.bib-intesta', null, h('h2', null, menuViste()), dentro ? CartelleViste.testa(k) : conta),
