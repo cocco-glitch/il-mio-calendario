@@ -4,6 +4,7 @@
 - C concetto finito, poi si registra e si va a quello dopo: resta zitta.
 - D «Riprendi» premuto mentre si registra: legge, e continua anche al concetto dopo (l'ha chiesto lo studente).
 - E «Trascrizione pronta» aperta sopra la lezione che legge: ascoltando l'audio la voce tace e resta in pausa.
+- F la voce non c'era (lezione ferma con «Riprendi») e quella di Claude torna: da sola riparte, ma non mentre si registra.
 Microfono finto di Chromium; voce, trascrizione e AI simulate; dist-artefatto."""
 import os, re
 _p3 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lezione_interruzioni.py')
@@ -49,6 +50,17 @@ with sync_playwright() as pw:
     ctx, pg = lezione(b, extra=(SPIAREC,)); via_tutto(pg); registra(pg); pg.wait_for_function("t => performance.now() > t + 1200", arg=pg.evaluate('performance.now()')); ferma_reg(pg); pg.get_by_role('button', name=re.compile('Trascrizione pronta')).wait_for(); riapri(pg); parte(pg); secondo(pg)
     pg.get_by_role('button', name=re.compile('Trascrizione pronta')).click(); pg.wait_for_selector('audio', state='attached'); ok(pg.evaluate("() => LezioneVoce.parla"), 'E la trascrizione si apre sopra la lezione che legge'); pg.evaluate("() => document.querySelector('audio').play()")
     dopo(pg, "() => !LezioneVoce.parla && !(__tts.active() && !__pau)", 'E ascoltando la registrazione la voce tace'); chiudi_foglio(pg); dopo(pg, DICE, 'E chiuso il foglio c’è «Riprendi»', 'Riprendi'); fine(ctx, pg, 'E')
+    TARDI = "(() => { const v = window.setTimeout, u = window.claude.use; let via; const p = new Promise(r => { via = r; }); window.__torna = () => via(window.__tts); window.claude.use = c => c === 'tts' ? p : u(c); window.setTimeout = (f, ms, ...x) => v(f, ms === 15000 ? 50 : ms, ...x); Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: undefined }); })()"
+    parte = lambda pg: dopo(pg, DICE, 'F senza voce la lezione si ferma su «Riprendi»', 'Riprendi')
+    for reg in (False, True):
+        ctx, pg = lezione(b, extra=(SPIAREC, TARDI))
+        if reg: registra(pg)
+        n = pg.evaluate(N); pg.evaluate("() => { __accendi(); __torna(); }")
+        if not reg: dopo(pg, "n => __s.letture.length === n + 1 && __tts.active()", 'F senza registrare: tornata la voce, riparte da sé', n)
+        else:
+            zitta(pg, 'F mentre si registra: tornata la voce, resta zitta', n); dopo(pg, DICE, 'F e offre ancora «Riprendi»', 'Riprendi')
+            ferma_reg(pg); riprendi(pg); dopo(pg, "n => __s.letture.length === n + 1 && __tts.active()", 'F finita la registrazione «Riprendi» legge', n)
+        fine(ctx, pg, 'F')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
