@@ -114,7 +114,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - **Secondo registratore (Memo Vocali): file sotto i 24 MB, circa 50 minuti.** Sopra, l'app li apre interi: 60 minuti usano 2,9 GB di memoria sul computer, probabilmente troppi per un iPhone; 120 minuti non passano nemmeno sul computer (F, in correzione).
 - **Limite di Groq da controllare:** l'app dice «fino a ~8 ore al giorno», ma non è verificato. Il numero vero si legge in console.groq.com, sezione Limits.
 
-- **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
+- **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. I dispositivi possono restare diversi fra loro anche se dicono «ok», compresi voti, quiz e ripristino da backup. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
 
 - **Ripasso spostato a mano:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
 

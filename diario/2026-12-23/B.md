@@ -1302,3 +1302,6 @@
 
 ## 06:06Z
 - stato · 5.8 nell’elenco: il primo no di D è segnato come chiuso.
+
+## 06:09Z
+- errore · D, su 8599dac0 (senza la 6d): con tre dispositivi e orologi a caso 27 record su 40 restano diversi dopo 3 giri completi di sincronizzazione, con stato «ok»; con orologi giusti 0 su 40. Riguarda anche voti delle flashcard, risposte ai quiz e ripristino da backup. Conta la differenza fra dispositivi: succede anche a +23 h e −23 h.
