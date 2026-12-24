@@ -16,7 +16,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | **6b Registrazione corretta (contiene la 6)** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ pronta, di riserva: contiene 1–6 |
 | 6c Flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `8599dac0` | 51521827488 rossa: due parole tolte dalla guida | sì al resto | dentro la 6d |
 | **6d Sincronizzazione con l'orologio sbagliato — CONSIGLIATA** | `fervent-rubin-eg8l0r` `05e75507` | **51532726762 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6c**. Limite: dopo un orologio sbagliato non usare «Ripristina tutto» dal cestino, usa «Solo mancanti o eliminati» (corretto nella 6e) |
-| 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | `fervent-rubin-eg8l0r` `76793cf8` | **51540537705 tutta verde** | sì alla parte di C; unione in corso | manca solo D |
+| 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | `fervent-rubin-eg8l0r` `76793cf8` | **51540537705 tutta verde** | **sì** a spunte, ripassi e cestino; importazioni e dati rovinati entro le 09:35 italiane | da proporre al posto della 6d |
 | 6f Registrazioni lunghe e interrotte, avvisi impilati | F `96213779` + `3a98d89a` | — | no per un punto: mp3 di due registrazioni incollate | dopo la 6e |
 | 6g Quiz, cinque errori | `epic-mayer-d64pzp` `20275f5d` | — | no per tre difetti | F corregge |
 | 7 Figure automatiche, unità e dosi | `focused-dirac-bozn5q` `adfcf76d` | da lanciare dopo l'unione | sì a figure e dosi; da rifare dopo lo spostamento | **non ancora unibile:** l'app supera il limite di peso, E alleggerisce |

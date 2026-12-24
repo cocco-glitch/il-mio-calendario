@@ -1461,3 +1461,7 @@
 
 ## 08:14Z
 - verifica · CI 51540537705 della 6e 76793cf8 tutta verde alle 08:14Z. Manca il verdetto di D sull’unione.
+
+## 08:19Z
+- verifica · D, 6e 76793cf8, parziale: SÌ. Spunte 0 perse su 122 argomenti (3 dispositivi, ±72 ore, 28 storie), 0 voci date per fatte; con un orologio avanti di un anno 0 su 48 in 12 storie e 1 su 31 in altre 8. Ripassi con data futura: 72 carte, 0 rinviate al 2028 (6d 16), 0 voti persi. Cestino: 100 eliminati su 100 con 8.000 versioni, 0 voci senza conflitto. 14 test del repo su 14.
+- errore · D, due casi rari non bloccanti: orologio di questo dispositivo avanti all’ultimo invio, correzione non inviata senza copia (sulla 6d la copia c’era); dispositivo avanti di un anno che ricalcola, da 50 voci a 4, recuperabili con «Ricalcola» sull’altro.
