@@ -1474,3 +1474,6 @@
 ## 08:22Z
 - verifica · D, 6e 76793cf8: SÌ definitivo. Piano sostituito 0 voci nei cestini; 15 file importati giusti; 960 record guasti in 16 giri, 0 schermate vuote (sulla 6d 3 giri su 16). CI già verde: la 6e è pronta, contiene 1–6d, avanzamento diretto da main possibile. Non provati: Drive, iPhone, iPad e Safari veri, cambio di account, un dispositivo vecchio insieme a uno nuovo.
 - commit · A 3509013e in locale: orologio di qui avanti all’ultimo invio, copie 0 su 40 → 40 su 40. Va nella 6f con N29.
+
+## 08:23Z
+- commit · F 8a273cbd (6g), pre-push verde in 216 s, nessuna CI: un mp3 di due registrazioni con frequenze diverse, 238 s sentiti su 240 (erano 119); se si perde oltre il 2% dei byte si passa alla decodifica. Nessun limite di peso alzato. D da fare.

@@ -18,7 +18,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | **6d Sincronizzazione con l'orologio sbagliato** | `fervent-rubin-eg8l0r` `05e75507` | **51532726762 tutta verde** | **sì definitivo** | ☐ pronta, di riserva: contiene 1–6c. Limite: dopo un orologio sbagliato non usare «Ripristina tutto» dal cestino, usa «Solo mancanti o eliminati» (corretto nella 6e) |
 | **6e Spunte perse fra due dispositivi, ripassi spostati, ripassi con data futura, cestino — CONSIGLIATA** | `fervent-rubin-eg8l0r` `76793cf8` | **51540537705 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6d** |
 | 6f Argomenti finiti senza più ripassi dopo «Ricalcola» (N29) | C `d534f094` + A, da unire | — | dopo la 6e | dopo la 6e |
-| 6g Registrazioni lunghe e interrotte, avvisi impilati | F `96213779` + `3a98d89a` | — | no per un punto: mp3 di due registrazioni incollate | dopo la 6e |
+| 6g Registrazioni lunghe e interrotte, avvisi impilati | F `96213779` + `3a98d89a` + `8a273cbd` | — | sì tranne gli mp3 incollati: corretti, da riprovare | dopo la 6f |
 | 6h Quiz, cinque errori | `epic-mayer-d64pzp` `20275f5d` | — | no per tre difetti | F corregge |
 | 7 Figure automatiche, unità e dosi | `focused-dirac-bozn5q` `adfcf76d` | da lanciare dopo l'unione | sì a figure e dosi; da rifare dopo lo spostamento | **non ancora unibile:** l'app supera il limite di peso, E alleggerisce |
 
