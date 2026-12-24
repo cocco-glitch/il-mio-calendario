@@ -2793,3 +2793,6 @@
 
 ## 23:20Z
 - 23:20Z E: 39 giusti su 45, soglia 90% non raggiunta, regola tolta. Chiesto all'utente l'ok per i quiz domattina se la CI è verde.
+
+## 23:20Z
+- 23:20Z D: SÌ a 02ee4500 con il limite scritto; CI in coda.
