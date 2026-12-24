@@ -1857,3 +1857,6 @@
 
 ## 11:42Z
 - stato · F, quiz (6h): i tre commit costano 1.280 byte e un quarto ne libera 1.590, saldo −310. quiz_voto diviso in due file, 59 controlli prima e dopo. Suite 215/215; hash verso le 12:40Z.
+
+## 11:48Z
+- commit · A 7241529d (6g con C 0ab1a213) su GitHub, pre-push verde in 875 s. CI d’anticipo lanciata per vedere prima i rossi; quella che vale è sull’unione finale.
