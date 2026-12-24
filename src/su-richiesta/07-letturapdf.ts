@@ -4,7 +4,7 @@
 // cadeva prima si perdeva anche l'elenco da riprendere. Resta su questo dispositivo: un altro può avere più memoria. Test: legami.py (L9).
 type RegLettura = { /** PDF aggiunti e non ancora confrontati */ attesi: string[]; leggo: string; /** saltati */ fermi: string[] };
 /** Perché il testo manca. */
-type Manca = 'testo' | 'altrove' | 'libro' | 'fermo';
+type Manca = 'testo' | 'altrove' | 'fermo' | /** il piano non ha un libro */ 'libro' | /** ce l'ha, ma: saltato, o senza testo qui */ 'saltato' | 'muto';
 const LetturaPdf = (() => {
   const ST = 'r', VIA = 'imc-lettura-via'; let mem: RegLettura = { attesi: [], leggo: '', fermi: [] }, ora = '';
   let cache: (() => Promise<IDBDatabase | null>) | undefined;

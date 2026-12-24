@@ -15,16 +15,16 @@ const Legami = (() => {
   /** 1 = versione del metodo: se Abbina cambia, cambia anche questo numero e i legami si rifanno. */
   const firma = (p: PkPianoAI, ls: LibroRec[]) => impronta(JSON.stringify([1, p.unita.map(u => [u.uid, u.titolo, u.fileId, u.pagine, u.concettiChiave]), ls.map(x => x.pdf.map(f => [f.id, f.versione || f.driveModificato, f.segmentoDa]))]));
   /** Perché un legame non si può calcolare qui: non si salva, un altro dispositivo può averne il testo. */
-  const manca = new Map<string, { f: string; che: Manca; t: number }>(), base = new Map<string, Arg[]>();
-  async function argomenti(p: PkPianoAI, S: LibroRec[], apri: boolean): Promise<Arg[]> {
-    const k = firma(p, S) + apri, g = base.get(k), I = new Map<string, IndiceLibro | null>(), v: Arg[] = []; if (g) return g;
+  const manca = new Map<string, { f: string; che: Manca; t: number }>(), base = new Map<string, { v: Arg[]; che: Manca }>();
+  async function argomenti(p: PkPianoAI, S: LibroRec[], apri: boolean): Promise<{ v: Arg[]; che: Manca }> {
+    const k = firma(p, S) + apri, g = base.get(k), I = new Map<string, IndiceLibro | null>(), v: Arg[] = []; let che = 'libro' as Manca; if (g) return g;
     base.clear(); await caricaMotoreStudio();   // un piano alla volta in memoria
     for (const u of p.unita) {
       const x = fonteUnita(p, u); if (!x || !(x.da > 0)) continue;
-      if (!I.has(x.l.id)) { const t = await LetturaPdf.testo(x.l, apri); I.set(x.l.id, typeof t === 'string' ? null : await Abbina.indice(t)); }
+      if (!I.has(x.l.id)) { const t = await LetturaPdf.testo(x.l, apri); if (typeof t === 'string') che = t === 'fermo' || che === 'saltato' ? 'saltato' : 'muto'; I.set(x.l.id, typeof t === 'string' ? null : await Abbina.indice(t)); }
       const i = I.get(x.l.id); await Abbina.respiro(); if (i) v.push(Abbina.argomento(i, u, Array.from({ length: x.a - x.da + 1 }, (_, j) => x.base + x.da + j)));
     }
-    base.set(k, v); return v;
+    const o = { v, che }; base.set(k, o); return o;
   }
   type Fare = { p: PkPianoAI; S: LibroRec[]; k: string; f: string };
   /** I piani con cui questa fonte è ancora da confrontare. */
@@ -37,9 +37,10 @@ const Legami = (() => {
       t = t || await LetturaPdf.testo(l, apri); if (typeof t === 'string') { no(t); continue; }
       const r: LegameRec = { id: k, type: 'legame', updatedAt: 0, piano: p.id, fonte: q, firma: f, esito: 'immagini', u: {} };
       if (t.some(x => x.testo.trim().length > 50)) {
-        const A = await argomenti(p, S, apri); if (!A.length) { no('libro'); continue; }
+        const { v: A, che } = await argomenti(p, S, apri); if (!A.length) { no(che); continue; }
         B = B || await Abbina.indice(t); for (const a of A) { const n = await Abbina.trova(a, B); if (n.length) r.u[a.uid] = n; }
         const L = Abbina.lingua(B); r.esito = Object.keys(r.u).length ? 'si' : L !== Abbina.lingua(A[0].I) ? L : 'no';
+        if (che !== 'libro' && r.esito !== 'si') { no(che); continue; }   // un libro del piano non si è letto: «non ho trovato» sarebbe presto
       }
       const o = Stato.prendi<LibroRec>(q), P = o && per(o).find(x => x.id === p.id); if (P && firma(P, [o, ...suoi(P)]) === f) { manca.delete(k); await Stato.salva(r, true); }   // cambiati mentre cercavo: si rifà la prossima volta
     }
@@ -71,13 +72,15 @@ const Legami = (() => {
   const legame = (p: PkPianoAI, l: LibroRec): LegameRec | Manca | undefined => { if (!per(l).some(x => x.id === p.id)) return; const k = id(p, l), r = Stato.prendi<LegameRec>(k), f = firma(p, [l, ...suoi(p)]), m = manca.get(k); return r?.firma === f ? r : m?.f === f ? m.che : undefined; };
   const righe = (l: LibroRec, P = per(l)): RigaLegame[] => P.flatMap(p => { const r = legame(p, l); return typeof r === 'object' ? p.unita.filter(u => Array.isArray(r.u[u.uid])).map(u => ({ t: u.titolo, l, n: r.u[u.uid], k: p.id + u.uid })) : []; });
   /** Rilegge un PDF saltato: il ridisegno della scheda lo rimette in fila. */
-  const riprova = (l: LibroRec) => LetturaPdf.cambia(r => { r.fermi = r.fermi.filter(x => !l.pdf.some(f => f.id === x)); }).then(() => { manca.clear(); Stato.notifica(); });
+  const riprova = (v: LibroRec[]) => LetturaPdf.cambia(r => { r.fermi = r.fermi.filter(x => !v.some(l => l.pdf.some(f => f.id === x))); }).then(() => { manca.clear(); Stato.notifica(); });
   function esito(p: PkPianoAI, l: LibroRec): Figlio[] {
     const r = legame(p, l), m = p.vincoliAI.materiaCodice, N = piani(l).length > 1 ? '«' + p.titolo + '»' : nomeMateria(m), v = righe(l, [p]), L = ['inglese', 'italiano'];
     return v.length ? [h('span', null, 'Parla di ' + plurale(v.length, 'argomento', 'argomenti') + ' di ' + N + ': «Chiedi a Wind» lo usa per risponderti. Ore e date del piano non cambiano.'), BibliotecaViste.argomentiDi(id(p, l), v)]
       : [h('span', null, !r ? 'Cerco gli argomenti del piano…' : r === 'testo' ? 'Per cercare gli argomenti mi serve il testo di questo PDF: tocca «Prepara per Claude».' : r === 'altrove' ? 'Questo PDF è su un altro dispositivo: gli argomenti si cercano da lì.'
-        : r === 'fermo' ? 'Mentre leggevo questo PDF l’app si è chiusa: l’ho saltato, così non si chiude ancora.' : r === 'libro' ? 'Il piano di ' + N + ' non ha un libro da confrontare.' : r.esito === 'immagini' ? 'Questo PDF è fatto di sole immagini: Wind non può ancora leggerlo.' : !'enit'.includes(r.esito) ? 'Non ho trovato un argomento del piano di ' + N + ' in questa fonte.'
-        : 'Questa fonte è in ' + (r.esito === 'en' ? L : L.reverse()).join(' e il piano di ' + N + ' è in ') + ': per ora Wind non le collega.'), r === 'fermo' && h('button.btn.neutro', { type: 'button', onclick: () => void riprova(l) }, 'Riprova')];
+        : r === 'fermo' ? 'Mentre leggevo questo PDF l’app si è chiusa: l’ho saltato, così non si chiude ancora.' : r === 'saltato' ? 'Il libro del piano di ' + N + ' ha fatto chiudere l’app: l’ho saltato.'
+        : r === 'muto' ? 'Non ho potuto leggere il libro del piano di ' + N + '.'
+        : r === 'libro' ? 'Il piano di ' + N + ' non ha un libro da confrontare.' : r.esito === 'immagini' ? 'Questo PDF è fatto di sole immagini: Wind non può ancora leggerlo.' : !'enit'.includes(r.esito) ? 'Non ho trovato un argomento del piano di ' + N + ' in questa fonte.'
+        : 'Questa fonte è in ' + (r.esito === 'en' ? L : L.reverse()).join(' e il piano di ' + N + ' è in ') + ': per ora Wind non le collega.'), /^(fe|sal)/.test(String(r)) && h('button.btn.neutro', { type: 'button', onclick: () => void riprova([l, ...suoi(p)]) }, 'Riprova')];
   }
   function corpo(l: LibroRec): HTMLElement {
     const P = per(l), a = Cartelle.altra(l); return h('div.bib-scheda', { 'data-legami': l.id }, h('b', null, 'Argomenti del piano'), ...(a ? [h('span', null, 'La materia è ' + nomeMateria(l.materia) + ', ma la fonte sta nella cartella di ' + nomeMateria(a) + ': finché non coincidono, Wind non la collega.')] : P.length ? P.flatMap(p => esito(p, l))

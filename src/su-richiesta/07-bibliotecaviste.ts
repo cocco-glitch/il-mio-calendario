@@ -76,12 +76,13 @@ const BibliotecaViste = (() => {
       L = fr(di('en').length + di('it').length, 'fonte è in un’altra lingua: per ora Wind non la collega.', 'fonti sono in un’altra lingua: per ora Wind non le collega.'), B = fr(di('libro').length, 'fonte: il piano non ha un libro da confrontare.', 'fonti: il piano non ha un libro da confrontare.'),
       I = fr(img.length, 'PDF è fatto di sole immagini: Wind non può ancora leggerlo.', 'PDF sono fatti di sole immagini: Wind non può ancora leggerli.'), D = fr(di('testo').length, 'PDF è su Drive: lo guardo dopo «Prepara per Claude».', 'PDF sono su Drive: li guardo dopo «Prepara tutti per Claude».'),
       F = fr(di('fermo').length, 'PDF ha fatto chiudere l’app: l’ho saltato.', 'PDF hanno fatto chiudere l’app: li ho saltati.'),
-      un = [T, L, B, I, D, F].filter(Boolean), sp = (x: string) => x && h('span', null, x);
+     
+      M = fr(di('saltato').length + di('muto').length, 'fonte: non ho potuto leggere il libro del piano.', 'fonti: non ho potuto leggere il libro del piano.'), un = [T, L, B, M, I, D, F].filter(Boolean), sp = (x: string) => x && h('span', null, x);
     const nomi = (k: string, x: typeof r) => x.length ? vedi(k, x.length > 1 ? 'Vedi i ' + x.length + ' PDF' : 'Vedi il PDF', x.map(y => h('div.bib-sotto', null, y.l.nome))) : null;
     const riquadro = (tit: string, ...c: Figlio[]) => c.some(x => x) ? h('div.bib-scheda', null, h('b', null, tit), ...c) : null;
     avviso(t || (un.length === 1 ? un[0] : 'Nessuna fonte nuova collegata al piano.'), 9000, undefined, [{ testo: 'Vedi', fn: () => void foglio({ titolo: plurale(n, 'PDF aggiunto', 'PDF aggiunti'), corpo: h('div.modulo.bib-schede', null,
       riquadro('Argomenti del piano', t, t && argomentiDi('*', v, true)),
-      riquadro('Solo in Biblioteca', T && sp(T + (no > 1 ? ' Restano nelle loro cartelle.' : ' Resta nella sua cartella.')), sp(L), sp(B)),
+      riquadro('Solo in Biblioteca', T && sp(T + (no > 1 ? ' Restano nelle loro cartelle.' : ' Resta nella sua cartella.')), sp(L), sp(B), sp(M)),
       riquadro('Da leggere', sp(I),
         nomi('i', img), sp(D), sp(F), nomi('f', di('fermo')))) }) }]);
   }
