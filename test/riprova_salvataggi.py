@@ -104,7 +104,7 @@ with sync_playwright() as p:
         ok(prima == ['z-a'] and resta == [] and r.evaluate(DISCO, 'z-a') is None, 'H %s: non tornano alla riapertura (copia prima %s, dopo %s)' % (come, prima, resta)); c.close()
 
     u = apri(); c = u.context; d = apri(c); u.evaluate(SPIA); u.evaluate(MODIFICA, [['z-a'], 'da cancellare']); d.evaluate('() => { window.__v = DB.svuota; DB.svuota = async p => { await __v(p); await new Promise(r => { window.__via = r; }); }; void Stato.svuotaLocale(); }')
-    d.wait_for_function('!!window.__via'); u.evaluate('() => { __pieno = false; void Stato.ritenta(); }'); u.evaluate(FERMO); v = u.evaluate(DISCO, 'z-a'); d.evaluate('() => __via()'); ok(v is None, 'H dati cancellati da un\'altra scheda: questa non li riscrive con un nuovo tentativo (%s)' % v); c.close()
+    d.wait_for_function('() => !!window.__via'); u.evaluate('() => { __pieno = false; void Stato.ritenta(); }'); u.evaluate(FERMO); v = u.evaluate(DISCO, 'z-a'); d.evaluate('() => __via()'); ok(v is None, 'H dati cancellati da un\'altra scheda: questa non li riscrive con un nuovo tentativo (%s)' % v); c.close()
 
     # ---------- G: secondo piano ----------
     NASCOSTA = "s => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s }); document.dispatchEvent(new Event('visibilitychange')); }"
