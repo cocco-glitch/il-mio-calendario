@@ -18,16 +18,15 @@ PROVA = """async due => { const P = () => Studio.pkPiani().find(p => p.id === 'a
 with sync_playwright() as pw:
     br = pw.chromium.launch()
     for cod, nome in (('BIO', 'Biologia'), ('HIS', 'Modern History')):
-        for liv, ore in ((1, 2), (2, 4), (3, 6)):
-            r = {}
+        for liv, ore, pers in ((1, 2, 0), (2, 4, 0), (3, 6, 0), (2, 4, 1), (3, 10, 1)):
+            r = {}; tit = '%s, %s' % (nome, 'Personalizzata %d h' % ore if pers else 'livello %d' % liv)
             for due in (None, '2027-01-05', '2027-01-10', '2027-01-11', '2027-01-12', '2027-03-01'):
                 ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror ' + str(e)))
                 pg.clock.install(time='2026-12-14T09:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
-                pg.evaluate(CREA, [cod, nome, 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': ore, 'livelloIntensita': liv}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00')
+                pg.evaluate(CREA, [cod, nome, 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': ore, 'livelloIntensita': liv, **({'personalizzata': True} if pers else {})}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00')
                 r[due] = pg.evaluate(PROVA, due); ctx.close()
-            print('      ', nome, liv, r)
-            ok(all(r.values()) and all(d < '2027-01-11' for l in r.values() for d in l), '%s, livello %d: ripassi prima dell’esame con ogni scadenza %s' % (nome, liv, [len(l) for l in r.values()]))
-            ok(all(r[d] and r[d][0] >= '2027-01-05' for d in ('2027-01-11', '2027-01-12', '2027-03-01')), '%s, livello %d: carte oltre l’esame, il ripasso cade nell’ultima settimana' % (nome, liv))
+            ok(all(r.values()) and all(d < '2027-01-11' for l in r.values() for d in l), '%s: ripassi prima dell’esame con ogni scadenza %s' % (tit, [len(l) for l in r.values()]))
+            ok(all(r[d] and r[d][0] >= '2027-01-05' for d in ('2027-01-11', '2027-01-12', '2027-03-01')), '%s: carte oltre l’esame, il ripasso cade nell’ultima settimana' % tit)
     br.close()
 srv.shutdown()
-print('ERRORI: ' + '; '.join(err) if err else 'PIANO CARTE LONTANE: tutto ok'); raise SystemExit(bool(err))
+print('ERRORI: ' + '; '.join(err) if err else '\nTUTTO OK'); raise SystemExit(bool(err))
