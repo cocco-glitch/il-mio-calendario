@@ -2666,3 +2666,6 @@
 
 ## 22:01Z
 - 22:00Z F: 7 prove della voce fatte, un difetto corretto; parte 6h.21.
+
+## 22:02Z
+- 22:02Z UTENTE: idea di unificare strumenti (cervello operativo) e fonti (cervello teorico) sotto Wind, con poche aree; registrata come N59, in discussione.
