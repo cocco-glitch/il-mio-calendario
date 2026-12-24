@@ -1660,3 +1660,8 @@
 - stato · ripasso finale finito in locale: 100 carte = 34, 33 e 33 l’8, 9 e 10/01; app.js 346 B oltre il tetto, quindi va sopra la 6g di A, che porta lo spostamento di E.
 - decisione · N33: minuti veri senza il tetto di 15 per gruppo, testo «circa 17 min (7 in più delle ore del piano)», da mostrare all’utente. Oltre 150 carte al giorno l’app deve dire quante ne restano fuori.
 - stato · F ha cominciato N34 alle 09:54Z, sopra 9f1c4b65, un solo commit da prendere con cherry-pick. Quiz: rigioco pronto, 5 rossi nella suite Node da guardare.
+
+## 09:56Z
+- UTENTE: nella PWA ha caricato 200/250 MB di PDF di biologia in una cartella e «sta caricando da troppo».
+- verifica · B, 6f in Chromium su computer: un PDF da 240 MB in 1,6 s, otto da 30 MB in 2,2 s. Quindi sul dispositivo si ferma; causa non accertata, sospetto la memoria (circa 3 copie del file) o file non ancora scaricati da iCloud. La schermata non mostra avanzamento.
+- ordine · C, N35 dopo i tre commit piccoli.
