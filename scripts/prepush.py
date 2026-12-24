@@ -205,7 +205,8 @@ def main():
     if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
         tsc.kill(); print('pre-push: ROSSO, la build non parte'); return 1
     # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
-    env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'))
+    # 24/12: un test lungo di suo (e1_rotazione, 160 s) col limite di 120 s non poteva mai passare: il limite è il doppio della durata scritta, mai sotto 120 s. Uno appeso fallisce ancora
+    env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
     nodi = subprocess.Popen(['bash', 'test/tutti.sh'], env=dict(env, SOLO=' '.join(nodo)), **sfondo)
     rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + [t for t in e2e if t not in TEMPI]))).returncode
     out_nodi = nodi.communicate()[0]

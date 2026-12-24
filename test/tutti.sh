@@ -5,6 +5,7 @@
 #   SOLO="a b"    solo le voci nominate, come le stampa ELENCO (es. «e2e csp» o «centro.mjs»)
 #   ELENCO=1      stampa le voci scelte senza build e senza eseguirle
 #   TEMPO_MAX=s   ferma un test che supera s secondi (timeout di coreutils) e lo conta fallito
+#   TEMPI_LUNGHI="nome=s …"   limite più alto per i test lunghi di loro (lo scrive scripts/prepush.py da durate-ci.txt)
 #   DURATE=file   aggiunge «voce secondi» per ogni test eseguito (per aggiornare test/durate-ci.txt)
 #   SENZA_BUILD=1 non rifà la build (la fa una volta scripts/prepush.py, che lancia due istanze)
 #   DETTAGLI=n    per un test Python fallito stampa anche le sue ultime n righe (diagnosi in CI, dove non si rilancia a mano)
@@ -67,12 +68,13 @@ done
 TEMPO_NB=90
 for t in $PY; do scelta $t || continue; t0=$SECONDS; tm=$TEMPO_MAX
   [ -n "$TEMPO_MAX" ] && non_bloccante $t && [ "$TEMPO_MAX" -gt $TEMPO_NB ] && TEMPO_MAX=$TEMPO_NB
-  out=$(esegui python3 test/$t.py 2>&1); rc=$?; TEMPO_MAX=$tm
+  [ -n "$TEMPO_MAX" ] && for x in $TEMPI_LUNGHI; do [ "${x%=*}" = "$t" ] && [ "${x#*=}" -gt "$TEMPO_MAX" ] && TEMPO_MAX=${x#*=}; done
+  out=$(esegui python3 test/$t.py 2>&1); rc=$?; lim=$TEMPO_MAX; TEMPO_MAX=$tm
   if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t$(tempo $t)"; ok=$((ok+1))
   elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))$(tempo $t)"; sk=$((sk+1))
   elif non_bloccante $t; then echo " FAIL $t$(tempo $t) — non bloccante (motore gratuito rimandato, docs/rimandati/MOTORE-GRATUITO.md)"; nb=$((nb+1))
     [ -n "$GITHUB_ACTIONS" ] && echo "::warning title=Motore gratuito rimandato::$t rosso, non blocca Pubblica (docs/rimandati/MOTORE-GRATUITO.md)"
-  else echo " FAIL $t$(tempo $t)"; [ $rc -eq 124 ] && [ -n "$TEMPO_MAX" ] && echo "        tempo scaduto ($TEMPO_MAX s)"
+  else echo " FAIL $t$(tempo $t)"; [ $rc -eq 124 ] && [ -n "$lim" ] && echo "        tempo scaduto ($lim s)"
     echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1))
     [ -n "$DETTAGLI" ] && echo "$out" | tail -n "$DETTAGLI" | sed "s/^/        | /"; fi
 done
