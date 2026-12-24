@@ -1458,3 +1458,6 @@
 
 ## 08:10Z
 - correzione · C, costo della proposta A: i giorni finali oggi sono 5, non 7. Ogni 100 carte circa 20 al giorno (4 minuti), ogni 10 schede circa 2 al giorno (20 minuti).
+
+## 08:14Z
+- verifica · CI 51540537705 della 6e 76793cf8 tutta verde alle 08:14Z. Manca il verdetto di D sull’unione.
