@@ -12,8 +12,10 @@ const Rubrica = (() => {
   const quante = (x: RegExp, t: string) => (t.match(x) || []).length;
   /** «reversibile» e «irreversibile», «iper-» e «ipo-»: la stessa radice col prefisso che la rovescia («valid» e «invali»: la radice di una parola lunga perde una lettera in più). */
   const rovescia = (a: string, b: string) => [a, a.length > 4 ? a.slice(0, -1) : a].some(y => b.endsWith(y) && /^(?:i[nmrl]|dis|un)$/.test(b.slice(0, -y.length))) || /^(?:iper|hyper)/.test(a) && a.replace(/^(iper|hyper)/, x => x === 'iper' ? 'ipo' : 'hypo') === b;
+  /** «Tre poteri»: il numero a parole che apre una frase si legge anche con la maiuscola. Altrove la maiuscola è un nome («Otto Hahn», «i Mille»), e lo è anche in apertura se segue un altro nome. */
+  const minuscolo = (t: string) => t.replace(/(?<=(?:^|[.!?:;\n])[^\p{L}]*)\p{Lu}\p{Ll}+(?![-\p{L}]*\s+(?:\p{Lu}\p{Ll}|v[ao]n\s))/gu, y => { const z = y.toLowerCase(); return z.search(Numeri.LETTERE) ? y : z; });
   /** Forma da confrontare per sigle e numeri: H₂O = H2O, 7,4 = 7.4, 1.500 = 1500, p<0,05 = p < 0.05, «quattro» = 4 (non «una», che è un articolo). */
-  const segni = (t: string) => t.replace(RegExp(Numeri.LETTERE.source, 'giu'), y => { const n = Numeri.inCifre(y.toLowerCase()); return n === '1' || /^mila$/i.test(y) ? y : n; }).normalize('NFKC').replace(/[−–]/g, '-').replace(/[’ʼ]/g, "'").replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/\s*([<>=≤≥→])\s*/g, ' $1 ');
+  const segni = (t: string) => minuscolo(t).replace(Numeri.LETTERE, y => { const n = Numeri.inCifre(y); return n === '1' || y === 'mila' ? y : n; }).normalize('NFKC').replace(/[−–]/g, '-').replace(/[’ʼ]/g, "'").replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/\s*([<>=≤≥→])\s*/g, ' $1 ');
   const numeri = (t: string): string[] => t.match(/(?<![\p{L}\d.])[-+]?\d+(?:\.\d+)?/gu) || [];
   /** L'unità scritta dopo il numero `n`, se è nota (Problemi, quiz-problemi.js: senza, le unità non si guardano). */
   const unita = (t: string, n: string) => typeof Problemi === 'undefined' ? [] : Array.from(t.matchAll(/(?<![\p{L}\d.])([-+]?\d+(?:\.\d+)?)\s*([%°\p{L}µ][^\s,;:!?()]*)/gu)).filter(m => m[1] === n).map(m => { const u = m[2].replace(/\.$/, ''), q = Problemi.nota_(u); return q ? u.toLowerCase() + '|' + q.d + '|' + q.f + '|' + q.o : ''; }).filter(Boolean);
