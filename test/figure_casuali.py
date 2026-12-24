@@ -42,7 +42,7 @@ ORA = """() => { const r = __s.letture.at(-1)?.r.find(x => x.id === window.__ora
   return { viva: __tts.active(), t: r?.text || '', n: el.length + ac.length, alta: i ? i.naturalWidth && i.clientHeight : null, dida: (el[0] || ac[0])?.querySelector('.lz-dida').textContent || '', posto: document.querySelectorAll('.lz-posto').length }; }"""
 PASSA = "ms => new Promise(ok => { const t = performance.now(); (function f() { performance.now() - t < ms ? requestAnimationFrame(f) : ok(); })(); })"
 with sync_playwright() as pw:
-    b = pw.chromium.launch(); primo, casi, righe, viste = int(os.environ.get('SEME', 0)), int(os.environ.get('CASI', 1)), 0, 0
+    b = pw.chromium.launch(); primo, casi, righe, viste, scorse = int(os.environ.get('SEME', 0)), int(os.environ.get('CASI', 1)), 0, 0, 0
     semi = range(primo, primo + casi) if primo else FISSI; casi = len(semi)
     for seme in semi:
         L, atteso, r, FT, (w, hh), frasi = inventa(seme); guai = []
@@ -61,13 +61,14 @@ with sync_playwright() as pw:
             if x['n'] and not (exp and x['dida'].startswith(nome)) or not x['n'] and exp and via != exp: guai.append(('P1', storia[-1], x))
             return exp
         while pg.evaluate("() => __tts.active()") and passi < 40:
-            passi += 1; aspetta(pg, FERME); exp = guarda(); via = via if via == exp else None; q = r.random()
+            passi += 1; aspetta(pg, FERME); exp = guarda(); aperta = pg.evaluate(ORA)['alta'] is not None; via = via if via == exp else None; q = r.random()
             if q < .15: m = pg.evaluate(MISURA); (m['cambi'] or m['anim']) and guai.append(('P5', storia[-1], m))
             elif q < .25: pg.evaluate(TASTO, 'Pausa'); pg.evaluate(PASSA, 100); pg.evaluate(TASTO, 'Riprendi'); pg.evaluate(PASSA, 100)
-            elif q < .32 and pg.locator('.lz-apre').count(): pg.mouse.move(w / 2, hh / 2); pg.mouse.wheel(0, -120); pg.evaluate(PASSA, 150); via = exp
+            elif q < .32 and aperta: scorse += 1; pg.mouse.move(w / 2, hh / 2); pg.mouse.wheel(0, -120); pg.evaluate(PASSA, 150); via = exp
             elif q < .38 and passi > 1: pg.locator('.lz-voce [data-az=avanti]').click(); pg.evaluate(PASSA, 150); via = None; continue
             pg.evaluate(SILENZIO); pg.evaluate(PASSA, 230); pg.evaluate("() => __passo()"); pg.evaluate(PASSA, 60)
         aspetta(pg, FERME); pg.evaluate(PASSA, 400); x = pg.evaluate(ORA); (x['n'] or x['posto']) and guai.append(('P4', storia[-1], x))
         ok(not guai and not pg.perr and passi < 40, 'caso %d, %d×%d, %s, %d righe %s' % (seme, w, hh, 'per frase' if frasi else 'per paragrafo', passi, (guai[:2], pg.perr[:1]) if guai or pg.perr else '')); ctx.close()
+    ok(scorse > 0 or bool(primo), 'nei semi fissi si scorre via almeno una figura (%d)' % scorse)
     ok(viste >= casi / 2, 'figure viste in %d righe su %d: la prova non è a vuoto' % (viste, righe)); b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
