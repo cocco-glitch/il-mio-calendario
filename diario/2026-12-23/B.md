@@ -2421,3 +2421,6 @@
 
 ## 18:38Z
 - 18:38Z A: conVersioni (01-util.ts:234) passa il campo drive della versione vecchia alla nuova. Decisione di B: davanti a motore-piano, N35 e figure; la versione unica non aspetta, perché il difetto c’è già e lei non lo crea.
+
+## 18:40Z
+- 18:39Z D: NO a 3ccd126d e quindi a 87951863, 07-bibliotecapagina.ts:20 (some al posto di every), 2 casi su 2 dai pulsanti. La scritta l’avevo approvata io chiedendo solo «a copia confermata»: non avevo pensato ai libri in più parti.
