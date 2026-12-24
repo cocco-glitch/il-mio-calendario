@@ -2843,3 +2843,6 @@
 
 ## 23:51Z
 - 23:51Z CI di N53: 1 rosso, inventario; ad A la causa. Niente nuovo lancio a codice uguale.
+
+## 23:55Z
+- 23:54Z due CI rosse nello stesso punto, la pagina Biblioteca che arriva a parte. Uscite e unione ferme finché F e A non danno la causa.
