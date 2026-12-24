@@ -1006,3 +1006,6 @@
 
 ## 02:13Z
 - verifica · A, giro lento rifatto nel modo giusto: 450 test su 584, build ancora lenta in tutti; 2 rossi: salvato_vero (atteso) e cartelle_trascina (da ripetere da solo prima di giudicare).
+
+## 02:20Z
+- commit · F 9d04fa57 (locale, pre-push in corso) = 5c8c8f2b + C f9278c8d; 25 test vicini verdi, lezione_figure_lente verde 1 su 1 (non dice nulla su un rosso intermittente). CI non lanciata, aspetta E.
