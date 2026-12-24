@@ -6,6 +6,7 @@
 - B2 Groq spezza le frasi in punti diversi nelle due parti (a caso, 20 semi): nessuna parola persa e nessuna doppia.
 - F wav, flac, ogg e aac non sono mp3 anche se qualche byte ci somiglia (trovato da D: 8 parti illeggibili su 8): si decodificano, e ogni parte suona il suo. Conta
   il contenuto, non il nome del file. Un mp3 con 100 KB rovinati e un m4a troncato: ogni parte si apre e gli orari dopo il guasto restano giusti.
+  Mp3 incollati con frequenze diverse (trovato da D: spariva la seconda metà, senza dirlo): si ritrova ogni secondo.
 - C un file che non si può dividere: lo dice, e una registrazione salvata si può scaricare.
 Microfono finto di Chromium; Groq sostituito in pagina. L'mp4 è quello di Chromium, non di Safari."""
 import os
@@ -46,10 +47,10 @@ DUBBIO = """async fine => { const quale = Math.round(fine / 2 / 5), chat = Spieg
   Spiega.chat = async m => { const t = m[1].content; if (/Segmenti numerati/.test(t)) return { dubbi: [t.includes('\\n' + quale + ' |') || t.includes(quale + ' | ') ? { i: quale, motivo: 'x' } : { i: -1 }], termini: [] }; const c = JSON.parse(t.slice(t.lastIndexOf('\\n') + 1)); v2 = c[0].v2; return { correzioni: [] }; };
   await Lezioni.processa(__l, { titolo: 'x', step: '', testo: '' }, () => {}); Spiega.chat = chat; const t = quale * 5; return { ascolti, parti: tutte.length, secondi: Math.round(secondi), v2, attesa: [t - 5, t, t + 5].map(x => 'v' + x + ' x').join(' ') }; }"""
 # riapre ogni parte di un file (dividi, o la riserva che decodifica) e controlla le note: una diversa ogni secondo, ripetute ogni `giro` secondi
-FORMATI = """async ([giro, max, riserva]) => { const f = window.__f || document.querySelector('#ff').files[0], c = new AudioContext({ sampleRate: 22050 }), x = await Lezioni.dividi(f, max), p = x || (riserva ? await DividiAudio.decodifica(f) : []), parti = [], male = []; let prove = 0, chiuse = 0;
+FORMATI = """async ([giro, max, riserva, inizi = [0]]) => { const f = window.__f || document.querySelector('#ff').files[0], c = new AudioContext({ sampleRate: 22050 }), x = await Lezioni.dividi(f, max), p = x || (riserva ? await DividiAudio.decodifica(f) : []), parti = [], male = [], sentite = new Set(); let prove = 0, chiuse = 0;
   for (const y of p) { let d; try { d = await c.decodeAudioData(await y.b.arrayBuffer()); } catch (_) { chiuse++; continue; } const v = d.getChannelData(0); parti.push([+y.da.toFixed(2), +(y.da + d.duration).toFixed(2), y.nome, y.b.type]);
-    if (giro) for (let k = Math.ceil(y.da + .1); k + 1 < y.da + d.duration; k++) { if (k % giro + 1 > giro) continue; prove++; let n = 0; const a = Math.round((k + .35 - y.da) * 22050); for (let i = a + 1; i < a + 6615; i++) if (v[i - 1] < 0 && v[i] >= 0) n++; if (Math.abs(n / .3 - 300 - 100 * (k % giro)) > 20) male.push([y.nome, k, Math.round(n / .3)]); } }
-  await c.close(); return { divisi: !!x, parti, chiuse, male, prove, max: Math.max(...p.map(y => y.b.size)) }; }"""
+    if (giro) inizi.forEach((da, i) => { for (let k = 0; ; k++) { const t = da + k + .35 - y.da; if (t + y.da + .4 > (inizi[i + 1] ?? 1e9) || t + .65 > d.duration) break; if (t < .45) continue; sentite.add(i + ' ' + k); prove++; let n = 0; const a = Math.round(t * 22050); for (let q = a + 1; q < a + 6615; q++) if (v[q - 1] < 0 && v[q] >= 0) n++; if (Math.abs(n / .3 - 300 - 100 * (k % giro)) > 20) male.push([y.nome, i, k, Math.round(n / .3)]); } }); }
+  await c.close(); return { divisi: !!x, parti, chiuse, male, prove, sentite: sentite.size, max: Math.max(...p.map(y => y.b.size)) }; }"""
 # 15 minuti di wav a 16 kHz (28,8 MB): fruscio e una nota diversa ogni secondo, 60 note
 WAV = """() => { const n = 900 * 16000, x = new Int16Array(n); let s = 7; for (let i = 0; i < n; i++) { s = s * 48271 % 2147483647; x[i] = 9000 * Math.sin(2 * Math.PI * (300 + 100 * (Math.floor(i / 16000) % 30)) * i / 16000) + s % 400 - 200; }
   window.__f = new Blob([new Uint32Array([0x46464952, 36 + n * 2, 0x45564157, 0x20746D66, 16, 0x10001, 16000, 32000, 0x100002, 0x61746164, n * 2]), x], { type: 'audio/wav' }); return __f.size; }"""
@@ -72,13 +73,21 @@ with sync_playwright() as p:
         ok(len(r['parti']) > 2 and r['parti'][0]['da'] == 0 and abs(r['parti'][-1]['fine'] - r['intero']) < .15, 'D %s: %d parti, dal principio alla fine (%.1f s)' % (f, len(r['parti']), r['intero'])); ok(all(y['da'] < x['fine'] - .5 for x, y in zip(r['parti'], r['parti'][1:])), 'D %s: secondi in comune' % f)
         ok(r['prove'] > 14 and not r['male'], 'D %s: ogni parte suona i suoi secondi (%d note; sbagliate %s)' % (f, r['prove'], r['male'][:4]))
     qui = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio'); leggi = lambda n: open(os.path.join(qui, n), 'rb').read(); flac, ogg, mp3, m4a = [leggi('scala.' + e) for e in ('flac', 'ogg', 'mp3', 'm4a')]
-    def prova(nome, tipo, dati, giro, max=16000): pg.set_input_files('#ff', {'name': nome, 'mimeType': tipo, 'buffer': dati}); return pg.evaluate(FORMATI, [giro, max, True])
+    def prova(nome, tipo, dati, giro, max=16000, inizi=[0]): pg.set_input_files('#ff', {'name': nome, 'mimeType': tipo, 'buffer': dati}); return pg.evaluate(FORMATI, [giro, max, True, inizi])
     pg.evaluate("() => { delete window.__f; }")
     for nome, tipo, dati, n in (('a.flac', 'audio/flac', flac, 7), ('a.ogg', 'audio/ogg', ogg, 13), ('flac chiamato mp3', 'audio/mpeg', flac, 7), ('ogg chiamato wav', 'audio/wav', ogg, 13)):
         r = prova(nome, tipo, dati, 20); ok(not r['divisi'] and not r['chiuse'] and r['prove'] >= n and not r['male'], 'F %s: non è un mp3, si decodifica e suona giusto (parti %s, illeggibili %d, note %d, sbagliate %s)' % (nome, r['parti'][:2], r['chiuse'], r['prove'], r['male'][:3]))
     r = prova('mp3 chiamato wav', 'audio/wav', mp3, 20); ok(r['divisi'] and not r['chiuse'] and not r['male'] and all(x[2].endswith('.mp3') and x[3] == 'audio/mpeg' for x in r['parti']), 'F mp3 chiamato wav: si divide, e le parti si chiamano mp3 (%s)' % r['parti'][:2])
-    otto = mp3 * 8; intero = prova('otto.mp3', 'audio/mpeg', otto, 0, 60000); rotto = otto[:120000] + bytes(100000) + otto[220000:]; r = prova('rotto.mp3', 'audio/mpeg', rotto, 0, 60000); f1, f2 = intero['parti'][-1][1], r['parti'][-1][1]
-    ok(not r['chiuse'] and r['max'] <= 170000, 'F mp3 con 100 KB rovinati: ogni parte si apre (%d illeggibili), nessuna enorme (%d B)' % (r['chiuse'], r['max'])); ok(abs(f1 - f2) < 1.5, 'F mp3 rovinato: orari giusti dopo il guasto (fine %.1f, intero %.1f)' % (f2, f1))
+    # registrazioni incollate una dopo l'altra: frequenza, canali o bitrate cambiano a metà. Ogni secondo di ognuna si ritrova, con la sua nota
+    n48, n44s, n44, n22 = leggi('nota48.mp3'), leggi('nota44s.mp3'), leggi('nota44.mp3'), leggi('nota22.mp3'); dura = lambda d: prova('x.mp3', 'audio/mpeg', d, 0, 1 << 20)['parti'][-1][1]; d22, d48, d44, d44m = dura(n22), dura(n48), dura(n44s), dura(n44)
+    for nome, pezzi in (('22 + 48 kHz', [(n22, d22), (n48, d48)]), ('48 + 22 kHz', [(n48, d48), (n22, d22)]), ('48 mono + 44,1 stereo + 22', [(n48, d48), (n44s, d44), (n22, d22)]), ('stessa frequenza, bitrate diverso', [(mp3, dura(mp3)), (n22, d22)]), ('stessa frequenza, mono + stereo + mono', [(n44, d44m), (n44s, d44), (n44, d44m)])):
+        inizi, t = [], 0
+        for _, x in pezzi: inizi.append(t); t += x
+        r = prova('incollati.mp3', 'audio/mpeg', b''.join(x for x, _ in pezzi), 20, 16000, inizi); attese = sum(int(x - .7) for _, x in pezzi)
+        ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['sentite'] >= attese and abs(r['parti'][-1][1] - t) < .5, 'F incollati, %s: ritrovati %d secondi su %d, fine %.1f su %.1f (illeggibili %d, sbagliate %s)' % (nome, r['sentite'], attese, r['parti'][-1][1], t, r['chiuse'], r['male'][:3]))
+    tanti = mp3 * 130; intero = prova('tanti.mp3', 'audio/mpeg', tanti, 0, 600000); meta = len(tanti) // 2; rotto = tanti[:meta] + bytes(100000) + tanti[meta + 100000:]; r = prova('rotto.mp3', 'audio/mpeg', rotto, 0, 600000); f1, f2 = intero['parti'][-1][1], r['parti'][-1][1]
+    ok(r['divisi'] and not r['chiuse'] and r['max'] <= 700000, 'F mp3 con 100 KB rovinati su %.1f MB: ogni parte si apre (%d illeggibili), nessuna enorme (%d B)' % (len(tanti) / 1e6, r['chiuse'], r['max'])); ok(abs(f1 - f2) < 1.5, 'F mp3 rovinato: orari giusti dopo il guasto (fine %.1f, intero %.1f)' % (f2, f1))
+    r = prova('mezzo.mp3', 'audio/mpeg', mp3 + bytes(5000) + mp3, 0, 60000); ok(not r['divisi'] and not r['chiuse'], 'F perso più del 2%% del file: non si taglia, si decodifica tutto (parti %s)' % r['parti'])
     k, q = m4a.index(b'mdat') - 4, m4a.index(b'moov') - 4; moov = bytearray(m4a[q:]); c = moov.index(b'stco') + 8; quanti = int.from_bytes(moov[c:c + 4], 'big')   # indice davanti ai dati, come nei file scaricati a metà
     for i in range(quanti): z = c + 4 + 4 * i; moov[z:z + 4] = (int.from_bytes(moov[z:z + 4], 'big') + len(moov)).to_bytes(4, 'big')
     davanti = m4a[:k] + bytes(moov) + m4a[k:q]; r = prova('davanti.m4a', 'audio/mp4', davanti, 20); ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['prove'] > 14, 'F m4a con l’indice davanti: %d note, sbagliate %s' % (r['prove'], r['male'][:3])); r = prova('tronco.m4a', 'audio/mp4', davanti[:len(davanti) * 2 // 3], 20)

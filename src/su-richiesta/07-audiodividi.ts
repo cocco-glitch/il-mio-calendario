@@ -23,7 +23,7 @@ const DividiAudio = (() => {
   const passoDi = (m: Uint8Array, trak: Box | undefined) => { const q = giu(m, trak, 'mdia mdhd'); return q ? num(m, q.a + (m[q.a + 8] ? 28 : 20), 4) : 0; };
   /** 24/12: i gruppi autonomi di una registrazione (webm: Cluster; mp4: moof + mdat): dove comincia ognuno, a che secondo, e dove sta scritto il suo orario.
    *  `u` = unità al secondo dell'orario. null = il file non è fatto a gruppi. */
-  type Gruppo = { a: number; t: number; p: number; n: number };
+  type Gruppo = { a: number; t: number; p: number; n: number; f?: number };   // f = la forma dei telai mp3: dove cambia (due file incollati) comincia una parte nuova
   async function gruppi(b: Blob): Promise<{ u: number; g: Gruppo[]; testa: number; e: string; b: Blob } | null> {
     const g: Gruppo[] = [], capo = await leggi(b, 0, 12), esito = (u: number, e: string, testa = g[0]?.a) => u && g.length > 1 ? { u, g, testa, e, b } : null;
     if (num(capo, 0, 4) === 0x1A45DFA3) {
@@ -42,27 +42,28 @@ const DividiAudio = (() => {
     return l.length ? esito(u, 'mp4') : (b = await telai(b, capo, g), esito(1, 'mpeg', 0));
   }
   /** mp3: telai da 26 ms, ognuno con la sua misura in testa e nessuna intestazione del file. Due byte che somigliano a un telaio ci sono in ogni file:
-   *  vale solo se ne seguono altri tre uguali per versione e frequenza, entro 64 KB dall'inizio. Un pezzo rovinato si toglie, e l'orario ne tiene conto.
+   *  vale solo se ne seguono altri tre uguali per versione e frequenza, entro 64 KB dall'inizio. Un pezzo rovinato si toglie, e l'orario ne tiene conto;
+   *  se si perde più del 2% del file non si taglia: si decodifica.
    *  Rende i soli pezzi buoni: gli inizi in `g` si contano lì. */
   async function telai(b: Blob, capo: Uint8Array, g: Gruppo[]): Promise<Blob> {
     const pz: Blob[] = [];
-    let a = /ID3/.test(sigla(capo, 0)) ? capo.slice(6, 10).reduce((s, x) => s * 128 + x) + 10 : 0, t = 0, v = new Uint8Array(), da = 0, perso = 1, firma = 0, sec = 0, buono = 0, via = 0;
-    const segno = (q: number) => num(v, q - da, 4) & 0x1E0C00;
+    let a = /ID3/.test(sigla(capo, 0)) ? capo.slice(6, 10).reduce((s, x) => s * 128 + x) + 10 : 0, t = 0, v = new Uint8Array(), da = 0, perso = 0, firma = 0, sec = 0, buono = 0, via = 0, capo0 = 0;
+    const segno = (q: number) => { const x = num(v, q - da, 4); return x & 0x1E0C00 | +((x & 0xC0) > 0x80); };   // versione, frequenza, mono o no
     const misura = (q: number) => {
       const x = num(v, q - da, 4), ver = x >>> 19 & 3, k = x >>> 12 & 15, f = x >>> 10 & 3;
-      if ((x >>> 17 & 0x7FF3) !== 0x7FF1 || ver === 1 || k % 15 < 1 || f > 2 || firma && segno(q) !== firma) return 0;
+      if ((x >>> 17 & 0x7FF3) !== 0x7FF1 || ver === 1 || k % 15 < 1 || f > 2 || firma && segno(q) !== firma) return firma = 0;
       const uno = ver > 2, hz = [44100, 48000, 32000][f] >> (ver ? 3 - ver : 2), camp = uno ? 1152 : 576;
       const kbit = uno ? 4 + (k - 1 & 3) << 3 + (k - 1 >> 2) : k < 9 ? 8 * k : 16 * k - 64;
       sec = camp / hz; return (camp * 125 * kbit / hz | 0) + (x >>> 9 & 1);
     };
     for (; a + 4 <= b.size;) {
       if (a - da + 8192 > v.length && da + v.length < b.size) { v = await leggi(b, a, a + (4 << 20)); da = a; }
-      let n = misura(a);
-      if (perso && n) { const f = firma; firma = segno(a); for (let k = 0, q = a; k < 4 && n && q + 4 <= b.size; k++) q += n = misura(q); if (!n) firma = f; else n = misura(a); }
-      if (!n) { a++; if (perso++ > 65536 && !firma) break; continue; }
-      if (perso) { if (t) { pz.push(b.slice(buono, a - perso)); t += perso * t / (a - perso - via); via += perso; } else via = a; buono = a; }
-      g.push({ a: a - via, t, p: 0, n: 0 }); t += sec; a += n; perso = 0;
+      if (!firma || !misura(a)) { firma = segno(a); for (let k = 0, q = a; k < 4 && firma && q + 4 <= b.size; k++) q += misura(q); }
+      if (!firma) { a++; if (perso++ > 65536 && !t) break; continue; }
+      if (!t) buono = via = capo0 = a; else if (perso) { pz.push(b.slice(buono, a - perso)); t += perso * t / (a - perso - via); via += perso; buono = a; }
+      g.push({ a: a - via, t, p: 0, n: 0, f: firma }); a += misura(a); t += sec; perso = 0;
     }
+    if ((via - capo0 + perso) * 50 > b.size) g.length = 0;
     return new Blob([...pz, b.slice(buono, a - perso)]);
   }
   /** m4a di un registratore (Memo Vocali) o video: un indice unico dice dove sta ogni campione. Ogni parte ha i suoi campioni e l'indice rifatto; solo la traccia audio. */
@@ -101,18 +102,17 @@ const DividiAudio = (() => {
     const x = await gruppi(b); if (!x) return daIndice(b, max);
     b = x.b; const { u, g } = x, testa = b.slice(0, x.testa), o: Pezzo[] = [], via = (k: number) => k < g.length ? g[k].a : b.size;
     for (let i = 0; ;) {
-      let j = i + 1; while (j < g.length && via(j + 1) - g[i].a <= max) j++;
+      let j = i + 1; while (j < g.length && g[j].f === g[i].f && via(j + 1) - g[i].a <= max) j++;
       const v = await leggi(b, g[i].a, via(j));
       for (let k = i; k < j; k++) for (let t = g[k].t - g[i].t, c = g[k].a - g[i].a + g[k].p, z = g[k].n - 1; z >= 0; z--) { v[c + z] = t % 256; t = Math.floor(t / 256); }
       const y = new Blob([testa, v], { type: 'audio/' + x.e }); o.push({ b: y, da: g[i].t / u, nome: 'parte' + (o.length + 1) + '.' + Lezioni.estensione(y) });
       if (j >= g.length) return o;
-      let k = j; while (k > i + 1 && k > (i + j) / 2 && g[j].t - g[k].t < Lezioni.SOPRA * u) k--; i = k;
+      let k = j; while (g[j].f === g[i].f && k > i + 1 && k > (i + j) / 2 && g[j].t - g[k].t < Lezioni.SOPRA * u) k--; i = k;
     }
   }
   /** Riserva per gli altri formati: decodifica a 16 kHz mono, in WAV da 10 minuti (< 25 MB). Due ore non stanno in memoria. */
   async function decodifica(b: Blob): Promise<Pezzo[]> {
-    let buf: AudioBuffer;   // decodificato già a 16 kHz: un terzo della memoria
-    try { buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await b.arrayBuffer()); } catch (_) { throw new Error('audio troppo lungo da dividere su questo dispositivo: prova dal PC, o in più file'); }
+    const buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await b.arrayBuffer());   // decodificato già a 16 kHz: un terzo della memoria. Se non riesce lo dice Lezioni.pezzi
     const x0 = buf.getChannelData(0), PEZZO = 600 * 16000, o: Pezzo[] = []; if (buf.numberOfChannels > 1) buf.getChannelData(1).forEach((y, i) => { x0[i] = (x0[i] + y) / 2; });
     for (let i = 0, a = 0; i < x0.length; i += PEZZO, a = i - Lezioni.SOPRA * 16000) o.push({ b: Lezioni.wav(x0.subarray(a, i + PEZZO)), da: a / 16000, nome: 'parte' + (o.length + 1) + '.wav' });
     return o;
