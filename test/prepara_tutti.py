@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     scorri(pg, 'interrotta'); t = testo(pg); ok('La rete si è interrotta' in t and '2 pronti, 3 rimasti' in t and ' no' not in t.replace('non', ''), 'rete giù a lungo: ferma, 3 rimasti, nessun errore segnato (%s)' % t.replace('\n', ' ')[:110])
     pg.locator(RIQ + ' .btn', has_text='Riprendi').click()
     scorri(pg, '1 no'); t = testo(pg); ok('4 pronti per Claude, 1 no' in t and 'Lezione 03' in t, 'se è sempre lo stesso libro, alla seconda passa oltre (%s)' % t.replace('\n', ' ')[:90]); ctx.close()
-    for guasto, frase in (('NOLOGIN', 'Accedi di nuovo a Google'), ("The user's Drive storage quota has been exceeded", 'Drive è pieno')):
+    for guasto, frase in (('NOLOGIN', 'Accedi di nuovo a Google'), ('Drive 403: {"error":{"message":"The user\'s Drive storage quota has been exceeded."}}', 'Drive è pieno')):
         ctx, pg = pagina(n=4, rompi={'drv02': guasto}); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, 'interrotta'); t = testo(pg); ok(frase in t and '1 pronto, 3 rimasti' in t, '«%s»: ferma e lo dice (%s)' % (guasto[:20], t.replace('\n', ' ')[:110])); ctx.close()
 
     # D. «Ferma», poi «Lascia stare»
