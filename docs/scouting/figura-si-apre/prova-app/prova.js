@@ -15,7 +15,7 @@
   const tempi = [], t0 = performance.now(), nota = x => { tempi.push(((performance.now() - t0) / 1000).toFixed(2) + ' s  ' + x); };
   // che cosa manca, detto dal registro e non dedotto: CSP, errori, PDF, miniature, voce di Claude, tocchi
   const err = e => String(e?.name || '') + ' ' + String(e?.message || e).slice(0, 120);
-  nota('schermo ' + innerWidth + '×' + innerHeight + ', archivio delle copie del browser: ' + (window.CacheStorage ? 'c’è' : 'manca') + ', Claude: ' + (window.__isola?.claude || '?'));
+  nota('build ' + BUILD + ', schermo ' + innerWidth + '×' + innerHeight + ', archivio delle copie del browser: ' + (window.CacheStorage ? 'c’è' : 'manca') + ', Claude: ' + (window.__isola?.claude || '?'));
   addEventListener('securitypolicyviolation', e => nota('BLOCCATO dalla CSP: ' + e.violatedDirective + ' ' + e.blockedURI.slice(0, 80)));
   addEventListener('error', e => e.message && nota('errore: ' + e.message.slice(0, 120))); addEventListener('unhandledrejection', e => nota('errore: ' + err(e.reason)));
   const apriPdf = TestoPdf.apri; TestoPdf.apri = async (...a) => { nota('PDF: si apre'); try { const d = await apriPdf(...a); nota('PDF: aperto, ' + d.numPages + ' pagine'); return d; } catch (e) { nota('PDF: ERRORE ' + err(e)); throw e; } };
