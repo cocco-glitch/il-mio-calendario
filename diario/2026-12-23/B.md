@@ -1137,3 +1137,8 @@
 
 ## 03:47Z
 - verifica · CI 51501147362 su C c94333c4 tutta verde (10 lavori, WebKit compreso), D sì: versione 6 PRONTA per l’ok, contiene 1–5 e la correzione delle flashcard. Base diretta da main 91bee8f2. Niente messa online senza l’utente.
+
+## 03:52Z
+- errore · A, già online: mazzo importato da un solo file .md o .json, «Aggiorna da Drive» lo rilegge come CSV: carte spazzatura, correzioni perse, ripassi alla carta sbagliata. Corretto in 5edab104, provato su 5 formati. Non con txt, csv o cartella intera.
+- commit · A 38408f18 spinta, pre-push verde in 901 s, CI 51503768823 dalle 03:49Z. In locale: ab4459ec, a2bf8236 (app.js −2,3 KB, 4.216 B liberi), 5edab104, fd88b927.
+- decisione · B: la 6 resta chiusa. A unisce la 6b nella sua coda: testa 6c, una CI sola.

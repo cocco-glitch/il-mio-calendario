@@ -14,6 +14,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ **pronta, è quella consigliata: contiene 1–5** |
 | 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 in corso | sì | aspetta la CI |
+| 6c Coda di A: flashcard, dati cancellati, minuti (conterrà la 6b) | `fervent-rubin-eg8l0r` `38408f18` + 4 commit | 51503768823 in corso, poi un'altra dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -42,6 +43,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 7c. ☐ Se il file delle figure cade due volte di seguito, la lezione resta senza figure e senza avviso: oggi c'è solo un secondo tentativo.
 
 7d. ☐ Se il microfono si stacca, la registrazione riparte da sola come «parte 2», ma non se era in pausa. Ogni parte è una trascrizione a sé.
+
+7f. ☐ «Elimina» su una carta: chiude il foglio e dice «Carta eliminata.» con «Annulla».
 
 7e. ☐ Flashcard aggiunta a mano: se domanda e risposta sono già nel mazzo, «Questa carta c'è già nel mazzo.»; stessa domanda con risposta diversa, nasce una seconda carta.
 
@@ -78,6 +81,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Un numero inventato scritto a parole passava i controlli (120 su 120; corretto nella 7: 0). Resta il limite dei numeri di una parola sola: «tre» al posto di «due» passa ancora. **Passa anche un'unità sbagliata con il numero giusto** («300 microgrammi» per «300 milligrammi»; E ci lavora). Dosi e unità: sempre controllate sul libro.
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
 - «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto quasi tutto; D ha trovato un caso rimasto, F lo chiude).
+- **Flashcard, «Aggiorna da Drive» su un singolo file .md o .json:** lo legge come tabella, crea carte senza senso e può dare i ripassi alla carta sbagliata. **Non usarlo fino alla 6c**; con .txt, .csv o l'intera cartella non succede (corretto da A, da verificare).
 - **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (corretto da F, da verificare).** Attenzione: il tempo sulla pillola continua ad avanzare anche a microfono fermo, quindi non dice nulla. Se dopo «Fine» non parte la trascrizione: Lezione audio › «↻ Trascrivi…» dovrebbe avere l'audio fino al distacco (letto nel codice, non provato).
 - **Una registrazione oltre circa 105 minuti non si trascrive** («file troppo grande da dividere»); l'audio resta salvato (F, in corso). **Fino alla correzione: ferma e ricomincia ogni ora**, per esempio durante la pausa.
 - Mentre registri, **non aprire l'app in un'altra scheda per «Butta»**: toglie l'inizio della registrazione in corso. Con una telefonata, gli ultimi 10 secondi possono non essere ancora salvati (F, in corso).
