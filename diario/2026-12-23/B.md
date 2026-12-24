@@ -1414,3 +1414,6 @@
 ## 07:26Z
 - commit · A 76793cf8 (6e), pre-push in corso, sul ramo verso le 07:56Z. I due danni del cestino corretti: con 3.000 versioni da 2 kB gli eliminati restano 100 su 100 (erano 0); 40 note cambiate altrove, 0 voci nel cestino (erano 40). 28 test verdi, suite Node 215 su 215.
 - verifica · A, limite misurato: stesso dato cambiato su due dispositivi prima di sincronizzarsi, uno avanti di oltre un giorno: vince quello avanti e l’altra correzione sparisce senza copia. Chiuderlo richiede di cambiare il formato dei dati: dopo l’esame.
+
+## 07:41Z
+- correzione · la testa del ramo di F è 20275f5d (quiz), sopra d666e514 (test del microfono), non il contrario come scritto alle 07:17Z. Lista e riepilogo corretti.
