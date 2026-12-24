@@ -30,6 +30,7 @@ with sync_playwright() as p:
     # 23/12 (CI 51375532622): un avviso compare sotto il dito fra giù e su. Il clic va allo sfondo, ma il foglio non si chiude
     for nome, apre, via in (('foglio', "foglio({ titolo: 'Prova', corpo: h('button.btn', { type: 'button', id: 'sonda' }, 'Tocca') })", '.foglio-sfondo'), ('dialogo', "void chiedi('Sonda', [{ testo: 'Tocca', valore: 's' }])", '.dialogo-sfondo')):
         pg.evaluate('() => { ' + apre + '; }'); d = pg.locator('dialog' + via + '[open]'); d.wait_for(); pg.wait_for_function(FERMO)
+        d.locator('button', has_text='Tocca').click(trial=True)   # 24/12: una conferma non sente il dito nei primi 400 ms; qui si aspetta che il pulsante sia attivo
         q = d.locator('button', has_text='Tocca').bounding_box(); x, y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
         pg.mouse.move(x, y); pg.mouse.down()
         pg.evaluate("([s, x, y]) => { const d = document.querySelector('dialog' + s + '[open]'); window.__clic = null; d.addEventListener('click', e => { window.__clic = e.target === d; }, true); d.append(h('div', { id: 'sopra', style: { position: 'fixed', left: x - 30 + 'px', top: y - 30 + 'px', width: '60px', height: '60px', zIndex: '9999' } })); }", [via, x, y])
@@ -41,6 +42,7 @@ with sync_playwright() as p:
     for nome, apre, via in (('foglio', "foglio({ titolo: 'Prova', corpo: h('p', null, 'Testo da selezionare') })", '.foglio-sfondo'), ('dialogo', "void chiedi('Testo da selezionare', [{ testo: 'Tocca', valore: 's' }])", '.dialogo-sfondo')):
         for verso in ('da fuori a dentro', 'da dentro a fuori'):
             pg.evaluate('() => { ' + apre + '; }'); d = pg.locator('dialog' + via + '[open]'); d.wait_for(); pg.wait_for_function(FERMO)
+            d.locator('button').last.click(trial=True)   # come sopra: il dito conta da quando la finestra è attiva
             q = d.get_by_text('Testo da selezionare').bounding_box(); dentro, fuori = (q['x'] + 20, q['y'] + q['height'] / 2), (180, 4); da, a = (fuori, dentro) if verso == 'da fuori a dentro' else (dentro, fuori)
             pg.evaluate("s => { window.__clic = null; document.querySelector('dialog' + s + '[open]').addEventListener('click', e => { window.__clic = e.target.tagName; }, true); }", via)
             pg.mouse.move(*da); pg.mouse.down(); pg.mouse.move(*a, steps=4); pg.mouse.up(); pg.wait_for_function('() => window.__clic')
