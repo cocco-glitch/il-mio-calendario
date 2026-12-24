@@ -17,9 +17,11 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 **🔴 SUBITO: blocca l'utente mentre studia**
 - **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
   - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà.
-  - 6g.1.b `da verificare` (D) «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa.
+  - 6g.1.b **D sì** «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa; manca la CI.
   - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
   - 6g.1.f `da fare` (C, commit separato dopo il primo; trovato da D, **già online**) due file diversi finiscono in un libro solo senza domanda, se i nomi differiscono per punteggiatura, accenti o lettere non latine (50 file → 17 o 25 libri). Id dei libri già presenti invariati; «50 PDF in n libri» quando si uniscono davvero.
+  - 6g.1.g `da fare` (A, dopo l'uscita) la scelta sopravvive a una nuova ricerca: «Nel cestino» agisce anche sui libri nascosti. Dirlo nella barra, conferma se ce ne sono.
+  - 6g.1.h `da fare` (A) cartella svuotata e poi «Annulla»: si resta fuori dalla cartella.
   - 6g.1.d poi: una CI, D, avviso all'utente → `ok`.
   - 6g.1.e `da fare` appena online: **blindare «aggiungere materiali»** (C, D con un elenco suo): dispositivo, Drive, file dentro un libro, doppioni e nomi uguali, copia su Drive, «Prepara tutti», rete assente, accesso scaduto, app chiusa a metà.
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**

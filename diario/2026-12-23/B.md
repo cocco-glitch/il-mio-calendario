@@ -2162,3 +2162,7 @@
 ## 15:06Z
 - UTENTE: «stesso glitch», poco dopo l’aggiornamento della pagina di prova. File serviti riletti: uguali a quelli costruiti. E cerca le strade rimaste, niente correzioni alla cieca.
 - A: il confronto dei tempi usato per la 6g non era valido (6g contro se stessa). Rifatto: Mese 6g/main 1,01 (IC95% 0,91–1,12); Errori 1,04 (0,92–1,30), quindi un rallentamento fino al 30% su Errori non si esclude.
+
+## 15:08Z
+- D: SÌ a c57a1eee, a condizione della CI verde. Provato con 37 e 300 libri, sincronizzazione a scelta aperta, libro citato da piano e quiz. Due rilievi non bloccanti, 6g.1.g e 6g.1.h, ad A.
+- D: sospetto non verificato per i tre rossi di 86b9f7f7, 07-coda.ts:182 (vincoliAI mancante); passato a C.
