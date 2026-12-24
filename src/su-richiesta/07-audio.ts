@@ -107,7 +107,7 @@ const Lezioni = (() => {
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
  *  o la butti: una trascrizione fallita o l'app chiusa non la perdono più. «🎙 Lezione audio» la ripropone. */
-type Reg = { id: string; nome: string; tipo: string; n: number; quando: string; viva?: number };
+type Reg = { id: string; nome: string; tipo: string; n: number; quando: string; viva?: number; lez?: string };   // lez: la prima parte della stessa lezione
 const Registrazioni = (() => {
   let dbc: (() => Promise<IDBDatabase | null>) | null = null;
   const db = () => (dbc ||= idbCache(dbAudio, 'reg'))();   // 17/12: riaperta se iPadOS chiude la connessione mentre registri; creata al primo uso
@@ -133,21 +133,24 @@ const inCorso = new Map<string, () => void>();
 let registra = false;   // una registrazione alla volta: due mescolavano pillole e voce
 const occupa = (id: string) => { if (inCorso.has(id)) return; let via = () => {}; const p = new Promise<void>(ok => { via = ok; }); inCorso.set(id, via); navigator.locks?.request('imc-' + id, () => p).catch(e => console.warn('lucchetto audio', e)); };
 const libera = (id: string) => { inCorso.get(id)?.(); inCorso.delete(id); };
-async function libere(l: Reg[]): Promise<Reg[]> {
+/** Le lezioni salvate e libere, dalla più recente; ognuna con le sue parti dalla prima. Una parte occupata occupa la lezione. */
+async function libere(l: Reg[]): Promise<Reg[][]> {
   const q = await navigator.locks?.query().catch(() => null);
-  return l.filter(m => !inCorso.has(m.id) && !(q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000));
+  const presa = (m: Reg) => inCorso.has(m.id) || (q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000), g = new Map<string, Reg[]>();
+  for (const m of l) { const k = m.lez || m.id; g.set(k, [m, ...(g.get(k) || [])]); }
+  return [...g.values()].filter(x => !x.some(presa));
 }
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
 async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
   if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000); return; }
   const salvate = await libere(await Registrazioni.elenco());   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
-    ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),
+    ...salvate.slice(0, 2).map((x, i) => ({ testo: '↻ Trascrivi «' + x[0].nome + '» (salvata, ~' + Math.max(1, Math.round(x.reduce((n, m) => n + m.n, 0) / 6)) + ' min' + (x.length > 1 ? ', ' + x.length + ' parti' : '') + ')', valore: 'rip:' + i })),
     ...(salvate.length ? [{ testo: '🗑 Butta ' + (salvate.length > 1 ? 'le ' + salvate.length + ' registrazioni salvate' : 'la registrazione salvata'), valore: 'butta', pericolo: true }] : [])],
     'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).' + (salvate.length ? ' Le registrazioni salvate restano qui finché non le aggiungi a un appunto.' : ''));
-  if (s && s.startsWith('rip:')) { const m = salvate.find(x => 'rip:' + x.id === s); if (m) elabora(await Registrazioni.audio(m), m.nome, m.id); return; }
+  if (s && s.startsWith('rip:')) { const x = salvate[+s.slice(4)]; x.forEach(m => occupa(m.id)); for (const m of x) await elabora(await Registrazioni.audio(m), m.nome, m.id); return; }
   if (s === 'butta') {
-    if (await chiedi('Buttare l\'audio salvato?', [{ testo: 'Butta, non si recupera', valore: 'si', pericolo: true }], salvate.map(m => m.nome).join(', ')) === 'si') { for (const m of salvate) await Registrazioni.elimina(m.id); avviso('Audio buttato.'); }
+    if (await chiedi('Buttare l\'audio salvato?', [{ testo: 'Butta, non si recupera', valore: 'si', pericolo: true }], salvate.map(x => x[0].nome).join(', ')) === 'si') { for (const m of salvate.flat()) await Registrazioni.elimina(m.id); avviso('Audio buttato.'); }
     return;
   }
   if (s === 'file') {
@@ -185,7 +188,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     // 24/12: fuori da Safari webm: in mp4 Chromium tiene in memoria un blocco intero in più (fino a 20 s persi se l'app si chiude, misurato)
     const tipo = (/^Apple/.test(navigator.vendor) ? ['audio/mp4', 'audio/webm;codecs=opus'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']).find(t => (window as any).MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const r = new MediaRecorder(s, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32000 }), via = Date.now();
-    const m: Reg = { id: 'reg-' + via, nome: base + (parti.length ? ' · parte ' + (parti.length + 1) : ''), tipo: r.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString() };
+    const m: Reg = { id: 'reg-' + via, nome: base + (parti.length ? ' · parte ' + (parti.length + 1) : ''), tipo: r.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString(), lez: parti[0]?.m.id };
     const p: Parte = { m, pezzi: [], salvo: Promise.resolve(true), chiusa: new Promise(ok => { r.onstop = () => { s.getTracks().forEach(t => t.stop()); ok(); if (rec === r && !finito) void perso(Date.now() - via > 5000); }; }) };
     // K-02: blocchi scritti uno dopo l'altro, nell'ordine di arrivo
     r.ondataavailable = e => { if (!e.data.size) return; p.pezzi.push(e.data); const d = e.data;

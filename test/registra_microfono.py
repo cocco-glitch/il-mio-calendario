@@ -9,6 +9,7 @@ e «Annulla» lasciava l'audio salvato.
 - J telefonata, pausa dello studente e app in sottofondo: quello che si è detto fino a lì è già nell'archivio, non solo in memoria (il blocco normale arriva ogni 10 s).
 - K un'altra scheda non può trascrivere né buttare la registrazione aperta qui, né quella che si sta trascrivendo; se questa scheda si chiude, l'altra la recupera.
 - L mentre si trascrive, il menu di questa scheda non la offre; finita la trascrizione sì.
+- M lezione in tre parti, app chiusa a metà: il menu ha una voce sola, che le trascrive tutte dall'inizio; «Butta» conta le lezioni e le toglie intere.
 - I una seconda registrazione mentre la prima è aperta: non parte e lo dice; quella in corso non si può trascrivere né buttare dall'elenco. Finita, se ne può fare un'altra.
 Microfono finto di Chromium, distacco e telefonata simulati con gli eventi della traccia; trascrizione e AI sostituite in pagina. Mai provato su iPhone."""
 import os
@@ -97,6 +98,17 @@ with sync_playwright() as p:
     pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); ok(pg.evaluate(OFFRE) == 0, 'L mentre si trascrive il menu non la offre'); pg.locator('.dialogo').get_by_role('button', name='Annulla').click(); pg.wait_for_selector('.dialogo', state='detached')
     pg.evaluate("() => __via()"); pg.wait_for_selector('.audio-pillola.pronta'); menu(pg, 2, 'L finita la trascrizione, il menu la offre'); menu(p2, 2, 'K e anche l’altra scheda'); ok(not pg.er, 'K nessun errore di pagina %s' % pg.er[:2]); ctx.close()
     ctx, pg = reg(b); tocca(pg, 'Pausa'); salvate(pg, ['L:true'], 'K registrazione aperta'); p2 = ctx.new_page(); p2.goto(URL); p2.wait_for_selector('.tabbar'); pg.close(); menu(p2, 2, 'K scheda chiusa a metà: l’altra la recupera'); ctx.close()
+    def suona(pg): pg.wait_for_function("t => performance.now() > t + 2000", arg=pg.evaluate('performance.now()'))   # due secondi veri di audio nella parte
+    def tre(b):
+        ctx, pg = reg(b); pg.evaluate("() => __stacca()"); pg.wait_for_function(STATI, arg='inactive,recording'); suona(pg); pg.evaluate("() => { __piu += 60000; }"); pg.evaluate("() => __stacca()"); pg.wait_for_function(STATI, arg='inactive,inactive,recording'); suona(pg); tocca(pg, 'Pausa')
+        salvate(pg, ['L:true', 'L · parte 2:true', 'L · parte 3:true'], 'M tre parti salvate'); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); return ctx, pg
+    VOCI = "() => [...document.querySelectorAll('.dialogo button')].map(x => x.textContent.trim()).filter(t => /Trascrivi «|Butta/.test(t))"
+    ctx, pg = tre(b); v = pg.evaluate(VOCI); ok(len(v) == 2 and '3 parti' in v[0] and v[1] == 'Butta la registrazione salvata', 'M il menu: una voce per la lezione (%s)' % v)
+    pg.locator('.dialogo button', has_text='Trascrivi «').first.click(); dopo(pg, "() => __tr === 3 && document.querySelectorAll('.audio-pillola.pronta').length === 3", 'M le trascrive tutte e tre')
+    for k in (1, 2, 3):
+        pg.locator('.audio-pillola.pronta button').first.click(); tocca(pg, 'Aggiungi'); pg.wait_for_function("k => __md.length === k", arg=k); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    md = pg.evaluate("() => __md"); ok(['numero %d' % (k + 1) in x for k, x in enumerate(md)] == [True] * 3 and ['parte' in x.split('\n')[0] for x in md] == [False, True, True], 'M in ordine dall’inizio'); salvate(pg, [], 'M aggiunte tutte, l’archivio è vuoto'); fine(ctx, pg, 'M')
+    ctx, pg = tre(b); pg.locator('.dialogo button', has_text='Butta la registrazione').click(); tocca(pg, 'Butta, non si recupera'); salvate(pg, [], 'M «Butta» toglie la lezione intera'); fine(ctx, pg, 'M')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
