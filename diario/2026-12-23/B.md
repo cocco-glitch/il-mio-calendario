@@ -2635,3 +2635,7 @@
 
 ## 21:36Z
 - 21:36Z 5aa904d5 su GitHub, CI in corso; confronto file per file: cambia solo la firma di versione.
+
+## 21:39Z
+- UTENTE: idea di un sistema che segua il senso del testo e la pronuncia di Wind per calibrare eventi grafici; chiesta valutazione di efficacia e tempi (N58).
+- 21:38Z A: N53 pezzi 1 e 2 su GitHub, 83880afa.
