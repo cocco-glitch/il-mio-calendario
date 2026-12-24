@@ -590,3 +590,4 @@ prepara_guasti 65 m
 selettore_drive 40 m
 voce_annullata 60 m
 bib_tutti 20 m
+voce_sospesa 60 m

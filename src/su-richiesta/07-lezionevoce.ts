@@ -207,12 +207,16 @@ const LezioneVoce = (() => {
         finally { if (g === giro) vivo = parla = false; }
       } else {
         locale = VoceStudio.disponibile();
-        for (const r of dd) {
-          if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown = false;
-          try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
-          // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
-          if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
-        }
+        // 24/12 (N40): schermo bloccato o telefonata: WebKit svuota la coda senza mandare eventi. Muta da 1,5 s mentre dovrebbe parlare: «Riprendi» su questo paragrafo, da sola non riparte. Conta solo dopo che la voce è partita (rete lenta). La frase persa non finisce mai: si spegne anche da sé
+        let muti = -1e9; const veglia = setInterval(() => { if (g !== giro) clearInterval(veglia); else if (locale && (muti = speechSynthesis.speaking ? 0 : muti + +parla) > 4) sospendi(true); }, 300);
+        try {
+          for (const r of dd) {
+            if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown = false;
+            try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
+            // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
+            if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
+          }
+        } finally { clearInterval(veglia); }
       }
       if (g !== giro) return false;
       mie.forEach(x => fatto.add(x)); segno.set(pre, righe.length); cur = -1; evidenzia(null, true); lg?.fine(!attesa); disegna(); return true;   // finito il concetto Wind si volge alle domande; dopo una rispiegazione no
