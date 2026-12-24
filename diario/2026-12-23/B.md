@@ -1358,3 +1358,8 @@
 - commit · C aede655f su claude/piano-integro, pre-push verde, nessuna CI: N26, N27, N28. Sincronizzazione vera con Drive finto: versione 6 5 rossi, ora 0, anche unita alla 58773b16 di A. 60 sequenze a caso: nessun argomento mai toccato segnato come fatto.
 - verifica · C, limite: se spunta un dispositivo con la versione vecchia e l’altro ricalcola, le spunte si perdono come oggi. Consiglio: aggiornare tutti i dispositivi prima di «Ricalcola».
 - decisione · B: A prepara la 6e in locale e la spinge solo dopo la CI verde della 6d.
+
+## 06:47Z
+- commit · E bf4aeaa1 (per la 7), pre-push verde, suite intera e CI non rifatte: abbinamento delle figure senza ricerca che esplode. Le 2 pagine peggiorate segnalate da D ora giuste, 5 su 7 delle inventate.
+- verifica · E, 217 articoli scientifici mai usati prima, provati una volta: 893 pagine, 40 cambiano, circa 35 migliori, 2 pari, 3 peggiori. Giudizio di E, non alla cieca: lo rifà D alla cieca. I 177 articoli tenuti da parte li aveva usati per scegliere, quindi non contano come prova (lo dichiara lui).
+- verifica · E, tempi sul container: la pagina da 11,5 s ora 0,16 s; la più lenta 1,3 s. iPad non misurato.
