@@ -844,3 +844,8 @@
 ## 00:25Z
 - commit · C 91675d69 (piano-dopo), pre-push verde: Ricalcola non si blocca più con argomenti fatti o iniziati; un piano vuoto non ferma gli altri. ricalcola_studiati: 28 casi, 6 controlli rossi col codice di prima.
 - decisione · B: se non entra nessun ripasso l’anteprima deve dirlo prima della conferma.
+
+## 00:26Z
+- commit · F 817cbd20, testa finale, pre-push verde, CI 51472844624. Da non usare come ritorno: 5bb95209, f8fc5c28 (un controllo rosso ciascuno).
+- correzione · la decisione 7 delle 23:59Z è RITIRATA: un test esistente fissa «salvata la correzione la voce resta in pausa». Domanda (mattino): dopo «C’è un errore?» la voce riparte da sola o resta in pausa (oggi)?
+- verifica · F, prestazioni rosso una volta (mese 213 ms su 200), rifatto 185 e 149: rumore della macchina.
