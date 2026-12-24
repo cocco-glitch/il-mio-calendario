@@ -2,6 +2,7 @@
 - O1 il Centro cercava il libro con l'id corto: scelto «Lez 1-2» come fonte riscriveva nome e PDF di «Lez 1.2», che perdeva il collegamento al file. Ora ognuno resta com'è, in italiano, inglese e greco;
 - O2 la ricerca per nome trova quello giusto; un libro rinominato si ritrova dal suo PDF; scritto con altre maiuscole è lo stesso libro;
 - O3 il PDF di un piano fuori dalla Biblioteca non copre il libro che c'è già con quel nome: ne diventa la versione nuova;
+- O4 memoria piena durante «Aggiungi»: dice quanti sono salvati davvero, e che gli altri si perdono chiudendo l'app;
 - O5 un libro già rovinato dal difetto (PDF col solo nome) non peggiora: riscelto il suo file si ricollega, e l'altro torna come libro a parte.
 Uso: python3 test/libri_omonimi.py"""
 import os
@@ -35,6 +36,11 @@ with sync_playwright() as pw:
     prima = pg.evaluate(TUTTI); pg.evaluate(CENTRO, ['Fisica', {'nome': 'Lez 1-2', 'pdf': ['Lez 1-2.pdf']}]); ok(pg.evaluate(TUTTI) == prima, 'O5 scelto di nuovo nel Centro: resta com’è')
     pg.evaluate("async () => { window.scegliFileDrive = async () => [{ id: 'B', name: 'Lez 1-2.pdf' }, { id: 'A', name: 'Lez 1.2.pdf' }]; await BibliotecaUI.daDrive('Fisica', ''); }"); r = pg.evaluate(TUTTI); ok(r == [['Lez 1-2', [['Lez 1-2.pdf', 'B']], 1], ['Lez 1.2', [['Lez 1.2.pdf', 'A']], 0]], 'O5 riscelti i due file: uno si ricollega, l’altro torna libro a parte (%s)' % r); ctx.close()
 
+    # O4
+    ctx, pg = pagina(); pg.evaluate("""() => { window.serveGoogle = () => false; window.scegliFileDrive = async () => Array.from({ length: 10 }, (_, i) => ({ id: 'f' + i, name: 'Lab ' + (i + 1) + '.pdf' })); const v = DB.salva; let k = 0; window.__pieno = true;
+      DB.salva = (l, ...a) => __pieno && l.some(r => r.type === 'libro') && ++k > 4 ? Promise.reject(new DOMException('x', 'QuotaExceededError')) : v.call(DB, l, ...a); const m = BibliotecaUI.moduloAggiungi('BIO', '', (a, t) => { window.__t = t; m.stato.textContent = t; }); foglio({ titolo: 'x', corpo: h('div', { id: 'prova' }, m.el), senzaBozza: true }); }""")
+    pg.locator('#prova select').select_option(index=1); pg.locator('#prova .btn', has_text='Da Drive').click(); pg.wait_for_function('() => window.__t'); t = pg.evaluate('() => __t'); ok(t == '4 PDF salvati su 10: la memoria del dispositivo è piena. Gli altri 6 si perdono se chiudi l’app: libera spazio.', 'O4 memoria piena: dice quanti sono salvati (%s)' % t)
+    pg.evaluate('async () => { __pieno = false; await Stato.ritenta(); }'); pg.locator('#avvisi .avviso', has_text='Modifiche salvate.').wait_for(timeout=5000); ok(pg.evaluate('() => Stato.nonSalvati') == 0, 'O4 liberato lo spazio si salvano tutti'); ctx.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]
