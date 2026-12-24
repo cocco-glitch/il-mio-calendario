@@ -450,6 +450,21 @@ function tastiMenu(menu: HTMLElement, chiudi: (fuoco?: boolean) => void): void {
   voci()[0]?.focus({ preventScroll: true });
 }
 
+/** 23/12: scelta unica da tastiera (role=radiogroup). Un solo punto di Tab, sulla scelta in uso; frecce in giro, Home/End. Spostarsi non sceglie
+ *  (il foglio dell'accento si chiude scegliendo): sceglie Spazio o Invio. Rende la funzione che riporta il Tab sulla scelta in uso. */
+function frecce(gruppo: HTMLElement): () => void {
+  const voci = () => Array.from(gruppo.querySelectorAll<HTMLElement>('[role=radio]'));
+  const punta = (x?: HTMLElement) => voci().forEach(v => { v.tabIndex = v === x ? 0 : -1; });
+  const inUso = () => punta(voci().find(v => v.getAttribute('aria-checked') === 'true') || voci()[0]);
+  gruppo.addEventListener('keydown', e => {
+    const v = voci(), i = v.indexOf(e.target as HTMLElement), n = v.length; if (i < 0) return;
+    const j = /^Arrow(Right|Down)$/.test(e.key) ? (i + 1) % n : /^Arrow(Left|Up)$/.test(e.key) ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (j >= 0) { e.preventDefault(); e.stopPropagation(); punta(v[j]); v[j].focus(); }
+  });
+  gruppo.addEventListener('focusout', e => { if (!gruppo.contains(e.relatedTarget as Node)) inUso(); });
+  inUso(); return inUso;
+}
+
 /** P1-9 (audit 17/12, 19/12): lista lunga a blocchi. Si costruiscono le prime `passo` voci in ordine, anche attraverso i gruppi;
  *  un gruppo nasce quando arriva la sua prima voce. «Mostra altri» aggiunge il blocco sul posto (niente ridisegno) e porta il fuoco
  *  sulla prima voce nuova. Quante voci sono aperte resta per `nome` finché la firma (filtro, ricerca, vista) non cambia e non si

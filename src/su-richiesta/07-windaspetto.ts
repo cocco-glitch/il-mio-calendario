@@ -221,6 +221,7 @@ const WindAspetto = (() => {
         k === 'faccia' ? rigaSi('Occhi che leggono, in lezione', (localStorage.getItem('imc-wind-occhi') || (IOS ? '0' : '1')) === '1', v => localStorage.setItem('imc-wind-occhi', v ? '1' : '0'), undefined,
           IOS ? 'Solo su questo dispositivo. Se la voce salta, spegnilo.' : 'Solo su questo dispositivo.') : null);
     });
+    righe.forEach(r => r.querySelectorAll<HTMLElement>('[role=radiogroup]').forEach(g => aggiornate.push(frecce(g))));
     const corpo = h('div.modulo', null, h('div.wind-palco', null, grande, piccolo, base), righe);
     aggiorna(); foglio({ titolo: 'Il tuo Wind', corpo, senzaBozza: true, allaChiusura: () => disegna() });
   }

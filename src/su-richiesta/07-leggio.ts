@@ -76,7 +76,7 @@ const Leggio = (() => {
       punto(f: number): void {
         if (!b || !muovi()) return;
         const muta = !tace; clearTimeout(tace); tace = window.setTimeout(zitto, ZITTO);
-        if (muta) { base(); if (!vivi.length) vivi = [respira(parte('corpo'), 'translateY(1px)', 'translateY(-1px)')]; vivi.forEach(a => a.play()); }
+        if (muta) { base(); if (!(vivi[0]?.effect as KeyframeEffect | undefined)?.target?.isConnected) vivi = [respira(parte('corpo'), 'translateY(1px)', 'translateY(-1px)')]; vivi.forEach(a => a.play()); }
         const k = Math.round(f * lettere.length), z = lettere.slice(k, k + 2).normalize('NFD');
         const o = f >= .97 ? '0' : !lettere ? String(n % 3) : /[aeo]/.test(z) ? '2' : /[iuy]/.test(z) ? '1' : '0'; if (s.dataset.b !== o) s.dataset.b = o;
         if (++n % 26 === 0) anima('occhi', 'scaleY(.1)', 180);

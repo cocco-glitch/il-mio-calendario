@@ -115,7 +115,12 @@ with sync_playwright() as pw:
         pg.locator('.lz-voce [data-az=pausa]').click(); k = quanti(pg)
         aspetta(pg, '() => (' + CORRE + ')() === 0 && document.querySelector(".lg").dataset.b === undefined', 'D in pausa Wind è fermo, bocca chiusa', ms=900)
         ok(quanti(pg) == k, 'D in pausa nessun movimento nuovo')
+        # 23/12: in pausa arrivano due aspetti da un altro dispositivo: il secondo ridisegna il corpo, e alla ripresa respira quello nuovo
+        ARRIVA = "x => { window.__vecchio = document.querySelector('.lg-corpo'); Stato.unisci([{ ...structuredClone(imp()), updatedAt: Date.now() + x[0], aspettoWind: { testa: x[1] } }]); }"
+        pg.evaluate(ARRIVA, [60000, 'Laurea']); aspetta(pg, "() => !!document.querySelector('.lg .wa')", 'L aspetto arrivato in lezione: Wind al leggio si veste')
+        pg.evaluate(ARRIVA, [120000, 'Stella']); aspetta(pg, "() => !__vecchio.isConnected", 'L un secondo aspetto lo ridisegna')
         pg.locator('.lz-voce [data-az=pausa]').click(); aspetta(pg, '() => (' + CORRE + ')() > 0', 'D «Riprendi»: torna a respirare')
+        aspetta(pg, "() => document.querySelector('.lg-corpo').getAnimations().some(a => a.playState === 'running')", 'L e respira il disegno nuovo, non quello tolto')
         k = quanti(pg); passo(pg); gesto(pg, 'figura', k, ('lg-dx', '42deg'))
         k = quanti(pg); passo(pg); gesto(pg, 'parola chiave (nome del concetto)', k, ('lg-stella', '1.17'))
         ok(pg.evaluate("() => getComputedStyle(document.querySelector('.lz-voce')).position") == 'sticky', 'B mentre legge la barra resta fissa')

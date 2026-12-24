@@ -49,7 +49,7 @@ const Aiuti = (() => {
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
     { id: 'aspetto', dove: ['altro'], sel: '.apre', testo: 'Le righe con la freccia aprono le scelte.' },
-    { id: 'tuowind', dove: [], sel: '.wind-palco', testo: 'Stile, colori, espressione e accessori di Wind. «Torna allo standard» annulla. In Espressione, «Occhi che leggono»: in lezione gli occhi scorrono le righe del libro; su iPhone e iPad parte spento.' },
+    { id: 'tuowind', dove: [], sel: '.wind-palco', testo: 'Stile, colori, espressione e accessori di Wind. «Torna allo standard» annulla. In Espressione c’è «Occhi che leggono, in lezione»: su iPhone e iPad parte spento.' },
     { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Impostazioni che si cambiano di rado: tocca il titolo.' },
     { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca per rinominare, colorare, nascondere o eliminare una categoria.' },
     { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
@@ -183,7 +183,7 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla.', ['ricalcola', 'paischede']],
     ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova. Il «?» spiega anche ciò che sta sotto.', ['copie']],
-    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; se cambi voce riparte dallo stesso paragrafo, e c’è «Riascolta»; tocca «Figura 2.1» per vederla grande.', ['lezione', 'ascolta', 'mascotte']],
+    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; se cambi voce riparte dallo stesso paragrafo, e c’è «Riascolta»; in pausa i minuti non contano; tocca «Figura 2.1» per vederla grande.', ['lezione', 'ascolta', 'mascotte']],
     ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],
     ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco solo, da filtrare per Drive o dispositivo. Cartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];

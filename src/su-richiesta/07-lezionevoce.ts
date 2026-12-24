@@ -256,8 +256,8 @@ const LezioneVoce = (() => {
         for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, segna, true);
         // registro d'uso: la lezione conta mentre la voce parla solo dopo 3 min senza tocchi (prima conta già il tempo a schermo)
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => {
-          Uso.a('lz', chiave, undefined, () => !on ? null : parla && Date.now() - tocco >= 180000 ? true : 'pausa');
-          Uso.a('voc', 'lezione', undefined, () => on ? parla : null);
+          Uso.a('lz', chiave, undefined, () => !on ? null : parla && !fermo && (document.hidden || Date.now() - tocco >= 180000) ? true : 'pausa');
+          Uso.a('voc', 'lezione', undefined, () => on ? parla && !fermo || 'pausa' : null);   // 23/12: in pausa `parla` resta vero (la lettura è sospesa): 20 minuti di pausa valevano 20 di studio
         }, () => undefined);
         if (tts) void chiediPosto(tts, slot)?.catch(() => false);
         riavvia();

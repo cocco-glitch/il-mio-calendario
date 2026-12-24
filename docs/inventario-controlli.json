@@ -696,7 +696,7 @@
   "input:checkbox | on",
   "input:number | Ripassi al giorno min",
   "input:number | Soglia «da rifare» %",
-  "input:number | Tetto di spesa giornaliero in dollari",
+  "input:text | Tetto di spesa giornaliero in dollari",
   "input:password | Chiave Claude",
   "input:password | Chiave Gemini",
   "input:password | Chiave Groq",

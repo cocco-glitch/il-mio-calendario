@@ -29,12 +29,14 @@ const Mascotte = (() => {
   // 15/12 redesign (unslop, docs/REDESIGN-MASCOTTE.md): lo stile sta in public/style.css («Mascotte Wind»), non nel chunk.
   let vivo = false, faccia: Faccia = 'neutra', tLegge = 0;
   const tasti = new Set<HTMLElement>();
+  let vestito = ''; const chi = () => JSON.stringify(imp().aspettoWind || 0);   // l'aspetto che ha Wind in pagina
   function figura(): HTMLElement { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG;
     d.append(h('img.m-anello', { src: 'wind-anello.png', alt: '', draggable: 'false' })); vesti(d); return d; }   // SVG fisso, nessun dato dell'utente
   /** 23/12: Wind come lo ha voluto lo studente (wind-aspetto.js); chi tiene lo standard non scarica né aspetta. Finché il file non c'è il posto resta
    *  vuoto, senza il lampo dello standard; se manca o tarda oltre 4 s si vede lo standard. */
   function vesti(m: HTMLElement): void {
-    if (!imp().aspettoWind) return;
+    if (!vestito) { vestito = chi(); Stato.ascolta(() => { if (vestito !== (vestito = chi())) document.querySelectorAll<HTMLElement>('.masc').forEach(vesti); }); }   // 23/12: scelto qui o arrivato da un altro dispositivo
+    if (!imp().aspettoWind && typeof WindAspetto === 'undefined') return;
     const mostra = () => { m.style.opacity = ''; }; m.style.opacity = '0'; setTimeout(mostra, 4000);
     void caricaChunk('wind-aspetto.js', () => typeof WindAspetto !== 'undefined').then(() => WindAspetto.vesti(m), () => undefined).then(mostra);
   }
