@@ -2296,3 +2296,6 @@
 
 ## 16:40Z
 - F: 8df1eac0 in locale, «n-1» uguale a «n - 1»; 24.535 prove, 0 sbagliate accettate, 0 giuste bocciate. Restano «n-k» e «1 - alfa»: 6h.8.
+
+## 16:40Z
+- CI 51623526862 su 14ce30d8 verde 10 su 10. Ordine di uscita: 2cda5c52 (in corso), eb1371c8 (N35), poi unione di A con quiz, voce, 3f5eb626 e d43e9b04.
