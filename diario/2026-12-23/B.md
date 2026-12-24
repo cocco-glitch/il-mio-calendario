@@ -1076,3 +1076,7 @@
 - verifica · CI 51492905395 su A 9489665f ROSSA: gruppo 6, dati_cancellati fermo a 600 s senza una riga. 11d90be4 sospesa, causa ignota.
 - errore · A, 0a9d1b5f rompe suite-node: pre-push rosso, niente spinto. In correzione.
 - decisione · B: A spinge prima 0c95ae60 da solo; la 6 prende solo quello e la correzione di E. La testa unica di F aspetta.
+
+## 03:09Z
+- commit · A: ff1d3094 (flashcard, sostituisce 0c95ae60) da solo sopra 9489665f, pre-push in corso. C lo porta con cherry-pick, mai con l’unione: sotto c’è 11d90be4, sospesa.
+- verifica · A, dati_cancellati: 18 ripetizioni su 18 verdi, 6 insieme su 4 processori; blocco della CI non riprodotto, causa ancora ignota. suite-node di 0a9d1b5f corretto (215 su 215), solo in locale.
