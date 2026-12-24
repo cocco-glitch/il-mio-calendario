@@ -2186,3 +2186,8 @@
 
 ## 15:31Z
 - C: correzione dell’aggiunta da Drive pronta in due commit, 5 test nuovi; sulla versione online il test dà app ricaricata e 0 libri, sulla nuova 50 su 50. Ripresa dopo una ricarica a metà: nessun doppione.
+
+## 15:37Z
+- A: la prova dei tempi sotto carico dà 1 rosso falso su 5: non esce. 100 pagine per versione, regola scelta su metà dei dati e verificata sull’altra metà, esito verso le 16:05Z.
+- 6g rimisurata (60 pagine a testa): Mese 0,98 (0,94–1,03), Errori 0,99 (0,94–1,06). Nessun rallentamento.
+- 6g.1.g e 6g.1.h: testi approvati, un commit, dopo N39. motore-piano verso le 17:45Z. N46 resta in lista.
