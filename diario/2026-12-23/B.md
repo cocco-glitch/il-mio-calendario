@@ -1410,3 +1410,7 @@
 ## 07:25Z
 - verifica · D, F 20275f5d (quiz): NO. 8 giuste su 18 e sessione chiusa segnano la scheda fatta al 100% (prima 44%); la chiave corretta dopo aver rifatto la domanda su un altro dispositivo porta i ripassi da 7 a 1; «5-ht2a», «70s», «2,3-bpg», «47,xxy» rifiutate. Mai online. Bene: tasti con ogni finestra sopra, conteggi ricalcolati una volta sola; 97 casi numerici, giusti da 54 a 63.
 - decisione · B: un quiz chiuso prima della fine non conta come completato per scheda e piano; correggere la chiave non riporta indietro i ripassi fatti dopo.
+
+## 07:26Z
+- commit · A 76793cf8 (6e), pre-push in corso, sul ramo verso le 07:56Z. I due danni del cestino corretti: con 3.000 versioni da 2 kB gli eliminati restano 100 su 100 (erano 0); 40 note cambiate altrove, 0 voci nel cestino (erano 40). 28 test verdi, suite Node 215 su 215.
+- verifica · A, limite misurato: stesso dato cambiato su due dispositivi prima di sincronizzarsi, uno avanti di oltre un giorno: vince quello avanti e l’altra correzione sparisce senza copia. Chiuderlo richiede di cambiare il formato dei dati: dopo l’esame.
