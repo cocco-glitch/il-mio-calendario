@@ -1090,3 +1090,7 @@
 ## 03:18Z
 - commit · E 2ac84e43, patch per f9278c8d (3 file): 20 giri su 20 verdi a processore ×4 e 5 insieme; dopo, una riga riscritta e riprovata una volta. B ha controllato che si applichi pulita. C unisce con ff1d3094.
 - verifica · E 4.3 (a8db55d1): 132 combinazioni di gesti, momenti e voci su 132; corretto un movimento della figura che poteva durare 240 ms sulla voce ripartita (mai online). PDF assente, arrivato, sostituito, tolto, tornato: sempre la figura giusta, IT ed EN. Da provare solo sull’iPad: telefonata e schermo bloccato.
+
+## 03:20Z
+- verifica · D, F ab1d13e1: SÌ a CI verde. 14 percorsi su 14 e 22 giri a caso senza difetti. Finita la registrazione, chiudendo una domanda già aperta la voce riparte da sola: accettato da B, in aula non si sente più.
+- verifica · D, dati_cancellati: 12 su 12 verdi, cancellazione 13–15 ms, nessuna pagina ferma: nessuna prova contro l’app. Ipotesi: un’attesa senza limite nel test. A mette python -u in tutti.sh e un limite a ogni passo; 11d90be4 resta sospesa fino a una CI verde.
