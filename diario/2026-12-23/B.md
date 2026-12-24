@@ -2709,3 +2709,6 @@
 
 ## 22:30Z
 - 22:30Z C: bf06064c su GitHub; CI lanciata. 6g.1.t ad A.
+
+## 22:31Z
+- 22:31Z D: causa di B3 confermata; elenco di altre letture in due passi (6h.22).
