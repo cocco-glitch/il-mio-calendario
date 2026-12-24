@@ -2526,3 +2526,6 @@
 
 ## 20:17Z
 - 20:16Z F: durate scritte per 99 test, nessun limite cambiato; push atteso verso le 20:35Z.
+
+## 20:19Z
+- 20:19Z ffb960bb: CI verde, D SÌ con due rilievi non bloccanti (6g.1.ad, 6g.1.ae). Chiesto l'ok all'utente.
