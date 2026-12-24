@@ -187,8 +187,9 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
     ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
-    ['2026-12-24', 'Completamenti e flashcard: apostrofi, trattini e articoli non sono più errori. Risposta aperta: unità diverse e contrari contano. In Allenamento «Era giusta» corregge il voto. «Ricomincia» si annulla.', ['perche']],
+    ['2026-12-24', 'Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano unità e contrari. «Era giusta» corregge il voto.', ['perche']],
     ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
     ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.', ['studiotre', 'ricalcola']],
   ];

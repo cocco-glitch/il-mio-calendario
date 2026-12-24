@@ -97,7 +97,7 @@ def regole(b):
     pg.evaluate('Stato.scritto()'); pg.locator('.visore-testa button', has_text='Chiudi').click(); pg.reload(); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); await SessioneQuiz.riprendi(Stato.tutti('quizsessione')[0].id); }"); pg.wait_for_selector('.qz-domanda')
     ok(pg.locator('.qz-nulla').count() == 1 and pg.locator('.qz-opz[inert]').count() == 1, 'N3: uscita e ripresa la ritrovano annullata')
-    pg.get_by_role('button', name='Domande · 1', exact=True).click(); ok('1 · Annullata' in pg.inner_text('dialog.qz-pannello[open]'), 'N3: nell’elenco «Domande» è «Annullata», una sola resta da fare'); pg.keyboard.press('Escape')
+    pg.get_by_role('button', name='Domande · 1', exact=True).click(); ok(attesa(lambda: pg.locator('dialog.qz-pannello[open] button', has_text='1 · Annullata').wait_for()), 'N3: nell’elenco «Domande» è «Annullata», una sola resta da fare'); pg.keyboard.press('Escape')
     pg.click('[data-az=avanti]'); ok(pg.locator('.qz-metro .nulla').count() == 1 and '1 annullata' in pg.get_attribute('.qz-metro', 'aria-label'), 'N3: il righello la segna e la dice')
     pg.click('[data-cert="3"]'); pg.locator('.qz-opz-b', has_text='Prima').click(); pg.wait_for_selector('.qz-verdetto.ok')
     pg.click('[data-az=fonti]'); ok(pg.locator('.qz-spiega').count() == 1 and pg.locator('.qz-chiede').count() == 0, 'N5: dopo la risposta la spiegazione si apre come sempre')

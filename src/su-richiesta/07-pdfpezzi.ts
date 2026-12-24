@@ -13,10 +13,18 @@ const PdfPezzi = (() => {
     scheletro?: { id: string; tratti: [number, number][] } };   // tratti: [primo pezzo da 4 KB, quanti]
   const K = 4096;
   /** PDF letto a intervalli da pdf.js: `chiedi(da, a)` dà i byte richiesti (Blob locale nella PWA, scheletro e blocchi in Claude). */
-  async function intervalli(byte: number, chiedi: (da: number, a: number) => Promise<Uint8Array>, ko = (_: unknown) => { /* niente */ }) {
+  async function intervalli(byte: number, chiedi: (da: number, a: number) => Promise<Uint8Array>, ko = (_: unknown) => { /* niente */ }, passo = K) {
     const t = new (await caricaPdfJs()).PDFDataRangeTransport(byte, null);
     t.requestDataRange = (da: number, a: number) => void chiedi(da, Math.min(a, byte)).then(x => t.onDataRange(da, x), ko);
-    return TestoPdf.apri(new Uint8Array(0), { data: undefined, range: t, length: byte, rangeChunkSize: K, disableAutoFetch: true, disableStream: true });
+    return TestoPdf.apri(new Uint8Array(0), { data: undefined, range: t, length: byte, rangeChunkSize: passo, disableAutoFetch: true, disableStream: true });
+  }
+  /** N40 (24/12): testo di tutte le pagine leggendo il PDF a intervalli, mai intero in memoria. Un pezzo illeggibile è un errore, non un'attesa senza fine. */
+  async function testo(b: Blob, chiave: string): Promise<string[]> {
+    const gia = await TestoPdf.daCache(chiave, 'eol'); if (gia) return gia;
+    let no = (_: unknown): void => undefined; const guasto = new Promise<never>((_, x) => { no = x; });
+    const d = intervalli(b.size, async (da, a) => new Uint8Array(await b.slice(da, a).arrayBuffer()), no, 65536);
+    const leggi = async (doc: any) => { const v: string[] = []; for (let n = 1; n <= doc.numPages; n++) v.push(await TestoPdf.pagina(doc, n, 'eol')); await TestoPdf.inCache(chiave, 'eol', v); return v; };
+    try { return await Promise.race([d.then(leggi), guasto]); } finally { void d.then(x => TestoPdf.chiudi(x), () => undefined); }
   }
   const pre = (f: F) => 'pezzi-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
   const nomeI = (f: F) => pre(f) + '.json', nomeB = (f: F, n: number) => pre(f) + '.b' + n;
@@ -160,5 +168,5 @@ const PdfPezzi = (() => {
     for (const v of docs.values()) void v.then(x => TestoPdf.chiudi(x), () => undefined);
     docs.clear();
   }
-  return { prepara, completi, pagina, indice, chiudi, opz };
+  return { testo, prepara, completi, pagina, indice, chiudi, opz };
 })();
