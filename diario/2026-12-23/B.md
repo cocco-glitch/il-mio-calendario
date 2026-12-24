@@ -2436,3 +2436,6 @@
 
 ## 18:50Z
 - 18:49Z A: revisione di tutti i campi di un file nel cambio di versione: cinque sbagliati, tutti corretti in locale; indice, mappa e pagine lette erano già giusti. +255 B in app.js.
+
+## 18:52Z
+- 18:52Z D: SÌ alle modifiche di 99d3232b (difetto rimesso apposta, i test tornano rossi). Cestino e ripristino: 8 su 8 a posto, il giro anomalo era un comando di D. Resta il verdetto su d7d44fea.
