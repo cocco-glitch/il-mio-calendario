@@ -1339,3 +1339,6 @@
 ## 06:24Z
 - errore · F, quiz, cinque difetti riprodotti su 96213779 con l’app vera, nessuno aveva un test: tasti di «Calcolo» che rispondono alla domanda dietro; completamento con numeri e unità; voto non ricalcolato dopo aver corretto la chiave; simulazioni false nello storico; «Chiudi la sessione» che conta come errori le domande mai viste (8 su 8 = 73%). Su main letti come stesso codice, non riprovati.
 - decisione · B: via alla correzione, prima il test rosso; mai far passare «1» per «1.000», né un’unità diversa da quella chiesta. Testo «Scrivi solo il numero, senza unità.»: domanda 16.
+
+## 06:24Z
+- correzione · riga delle 06:24Z sui quiz: F li ha provati su 96213779, non su main. B ha confrontato i file dei quiz: differenze piccole (77 righe aggiunte, 33 tolte, quasi tutte in ricalcolo e strumenti). Che siano online è molto probabile, non provato. F lo verifica su main 91bee8f2.
