@@ -48,10 +48,11 @@ const BibliotecaPagina = (() => {
   const fatto = (t: string, annulla?: () => Promise<void>) => { const prima = S.msg; let m: typeof S.msg = null; seSalvato(x => { if (S.msg !== (m || prima)) return; if (m) m.t = x; else m = S.msg = { t: x, annulla }; ridisegna(); }, t); };
   /** Cestino reversibile: `ids` per libro; i riferimenti didattici restano, «Annulla» rimette tutto com'era. */
   async function cestina(perLibro: Map<string, Set<string>>, descr: string): Promise<void> {
+    const qui = S.qui;
     const scritti = Array.from(perLibro, ([lid, ids]) => { const l = Stato.prendi<LibroRec>(lid); return l && Stato.salva(BibliotecaUI.cestinaPdf(l, ids, Date.now())); });
     fatto(descr + ' nel cestino. Si possono ripristinare; i file su Drive non si toccano.', async () => {
       const rimessi = Array.from(perLibro, ([lid, ids]) => { let l = Stato.prendi<LibroRec>(lid); ids.forEach(id => { l = l && BibliotecaUI.ripristinaPdf(l, id); }); return l && Stato.salva(l); });
-      fatto('Ripristinati.'); await Promise.all(rimessi);
+      S.qui = qui; fatto('Ripristinati.'); await Promise.all(rimessi);
     });
     await Promise.all(scritti);
   }
@@ -112,9 +113,13 @@ const BibliotecaPagina = (() => {
     const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), parole = norm(S.cerca).split(/\s+/).filter(Boolean);
     const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
     const riq = dentro || trovate ? CartelleViste.riquadri(k, trovate) : null;
-    const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
+    const via = n - ls.filter(l => S.scelti.has(l.id)).length;   // scelti ma nascosti dalla ricerca o dal filtro
+    const giu = async () => { if (!via || await chiedi('Spostare nel cestino ' + plur(n, 'libro', 'libri') + '?',
+      [{ testo: 'Nel cestino', valore: '1', pericolo: true }], plur(via, 'non è visibile', 'non sono visibili') + ' in questo elenco.')) await cestinaLibri(); };
+    const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati') + (via ? ', ' + plur(via, 'non visibile qui', 'non visibili qui') : '')),
       btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'),
-      IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
+      IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'),
+      btn('Nel cestino', giu, 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
     const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), selezione() && ls.length ? [' · ', tutti(ls.map(l => l.id), S.scelti)] : null, ls.length || n ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
       ls.length || n ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
