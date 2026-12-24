@@ -1587,3 +1587,9 @@
 ## 09:33Z
 - UTENTE: «se D e i test dicono sì, metti online la 6f». Vale per f72e29c4, sito e artefatto; condizioni: CI completa verde e SÌ di D sulla versione unita.
 - stato · pacchetto della 6f pronto (S/pubF): nell’artefatto cambia solo app.js, niente da togliere; ff da main possibile.
+
+## 09:33Z
+- errore · C, N31 (già online e nella 6f): se una carta scade in un fine settimana senza ore subito prima di un esame di lunedì, 0 ripassi dopo «Ricalcola». Corretto in 003d574c con il ripasso unico. L’11/01/2027 è lunedì.
+- errore · C, N32 (prima chiamato N31), confermato nell’app: «Flashcard» dalla voce 🔁 porta a «Ripassa 3 carte» di un altro argomento. Proposta in 4 punti, aspetta l’utente.
+- verifica · C, ripasso unico su 73 piani: 1 migliora (116), 0 peggiorano, 43 e 205 uguali; ripassi 1.928 → 1.722. Piano a 18 giorni con 8 argomenti finiti: 80–120 minuti con la catena, 80 con due, 45 con uno.
+- stato · 72994192 (ripasso finale) mai spinto: pre-push rosso per due difetti di C, corretti; nuova testa in spinta.
