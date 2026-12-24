@@ -1083,3 +1083,6 @@
 
 ## 03:11Z
 - verifica · A, recupero delle carte sostituite, solo dati finti: difetto nato l’08/12 (U-012), online dal 09/12 21:32Z con la 0.88.0. Domanda, risposta, mazzo e voti restano 30 giorni: prima scadenza 08/01/2027. Riconoscibili dall’istante (≤ 5 ms): 5 su 6 ritrovate, 0 falsi allarmi su 3; campione piccolo, vale come fattibilità. Domanda 9 del riepilogo.
+
+## 03:16Z
+- verifica · C, chiamanti di Carte.riempi con le righe di A sulla 6: mazzo dell’unità con carta a mano, «Chiedi a Wind» e due lotti di quiz, prima 2 carte su 4, ora 4 (stesse chiamate, non dai pulsanti); «ricorda» delle mappe 2 su 3, ora 3. Aspetta gli hash di E e di A.
