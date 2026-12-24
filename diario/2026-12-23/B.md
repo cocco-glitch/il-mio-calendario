@@ -1850,3 +1850,7 @@
 ## 11:39Z
 - verifica · D su F 1cbcf2ab: SÌ da solo, definitivo sulla testa di C. Ricariche ripetute 0 (prima 50 in 8 s); la seconda scheda a metà lavoro resta viva; «Ricarica comunque» dopo 2 minuti con conferma. 6 test su 6. Non provati: iPad, PWA vera, suite intera, CI.
 - da fare · N34: con due schede aperte, timer e testo scritto nell’altra non fermano la ricarica dopo «Aggiorna».
+
+## 11:41Z
+- verifica · E: l’evidenziatore avanza parola per parola sul computer; su iPhone e iPad colora in una volta la parte che parla della figura (la pagina resta ferma mentre la voce parla).
+- stato · E, pinoutikz p. 3: causa trovata (disegno sotto l’1,2% della pagina scartato dalla soglia); soglia 0,6% in misura su 825 articoli, in una copia separata.
