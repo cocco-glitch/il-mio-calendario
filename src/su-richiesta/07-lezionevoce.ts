@@ -137,7 +137,7 @@ const LezioneVoce = (() => {
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic); clearTimeout(zitta);
       const parti = () => { if (c !== coda) return; H?.delete('lz-detto'); if (el) avanza(0);
         if (!FERMA && (el || finita && cur >= 0)) tic = setInterval(() => { if (parla && !fermo && suono) { const f = quota(), i = traccia.querySelector<HTMLElement>('.ora i'); avanza(f); if (i) i.style.transform = 'scaleX(' + f + ')'; lg?.punto(f); } }, 120); };
-      if (el) { el.classList.add('ora'); if (!FV()?.mia) el.scrollIntoView?.({ block: 'nearest' }); }
+      if (el) { el.classList.add('ora'); if (!FV()?.mia && !(dette[di]?.fig && typeof Pronuncia != 'undefined')) el.scrollIntoView?.({ block: 'nearest' }); }   // con una figura la sposta FiguraVoce, da dov'è ora
       if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
     /** La durata si stima su ciò che si dice, non su ciò che è scritto: «½at²» sono 4 segni e 26 lettere. */

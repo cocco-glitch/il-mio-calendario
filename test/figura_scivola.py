@@ -1,0 +1,52 @@
+"""24/12/2026 (proposta E, da giudicare dall'utente sulla pagina di prova): quando si apre una figura il testo scivola al suo posto in 300 ms, prima saltava.
+Le animazioni si fermano appena create e si portano a mano a 0, 100, 200, 299, 300 e 600 ms: niente misure a tempo.
+- S1 Wind apre: al primo istante ogni riga è dov'era prima (nessuno scatto), sale sempre nello stesso verso, a 300 ms è nella posizione assoluta; si muove solo `transform`; la barra di Wind resta sopra;
+- S2 il riquadro non si vede finché il testo viaggia: non copre parole;
+- S3 un tocco, «Avanti» o la chiusura finiscono subito il movimento: le righe sono già al loro posto e niente resta in corso;
+- S4 «riduci movimento», o tocco dello studente mentre Wind legge: nessuna animazione, posizione finale subito; tocco a voce spenta: scivola;
+- S5 voce del sistema: a ogni frase detta niente si sta muovendo.
+Italiano e inglese; 360, 414 e 1180 px. Impalcatura di figura_voce.py. Uso: python3 test/figura_scivola.py"""
+import os
+QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
+exec(compile(_s[_s.index('import os, re'):_s.index('with sync_playwright() as pw:')], os.path.join(QUI, 'figura_voce.py'), 'exec'))
+import textwrap
+APRI = textwrap.dedent(_s[_s.index('    def apri(L, w, hh'):_s.index('    for nome, L, w, hh in')])
+# prima della figura un paragrafo lungo: la frase che la nomina sta in basso e deve salire
+def lungo(L, prima): p = L['tx'].split('\n\n'); return dict(L, tx='\n\n'.join([prima + p[0]] + p[1:]))
+# IT3: a 1180 px la colonna scorre solo se dopo c'è altro testo
+IT2 = lungo(IT, 'Il nervo mediano nasce da due fasci e scende lungo il braccio fino alla mano. ' * 5); IT3 = lungo(IT, 'Il nervo mediano nasce da due fasci e scende lungo il braccio fino alla mano. ' * 5); IT3['tx'] += '\n\n' + '\n\n'.join(['Il braccio segue il plesso fino alla mano, dove il nervo porta la sensibilità alle prime dita. ' * 4 + '[p. 42].'] * 3); EN2 = lungo(EN, 'When the price of a good goes up, buyers look for something else to purchase. ' * 5)
+FERMA_A = """() => { window.__a = []; window.__y0 = null; const v = Element.prototype.animate; Element.prototype.animate = function (...x) { const a = v.apply(this, x); if (this.closest('.lz, .lz-apre, .lz-velo')) { a.pause(); __a.push([a, this, x]); } return a; }; }"""
+# posizione disegnata di ogni paragrafo e della barra
+DOVE = "() => [...document.querySelectorAll('.lz-testo > p'), document.querySelector('.lz-bar')].map(e => +e.getBoundingClientRect().top.toFixed(1))"
+A = "t => { for (const [a] of __a) a.currentTime = t; const e = document.querySelector('.lz-apre'); return { y: (%s)(), vede: e ? +getComputedStyle(e).opacity : null }; }" % DOVE
+SOLO = "() => __a.filter(([, e]) => !e.closest('.lz-apre, .lz-velo')).every(([, , [k]]) => k.every(f => Object.keys(f).join() === 'transform'))"
+CORRE = "() => [...document.querySelectorAll('.lz, .lz *')].filter(e => e.getAnimations().some(a => a.playState !== 'finished' && a.effect.getTiming().iterations !== Infinity && a instanceof CSSAnimation === false && a instanceof CSSTransition === false)).length"
+SENZA_MOTO = "() => { window.__n = 0; const v = Element.prototype.animate; Element.prototype.animate = function (...x) { if (this.closest('.lz, .lz-apre, .lz-velo')) __n++; return v.apply(this, x); }; }"
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); exec(APRI)
+    def verso(pg):
+        """Porta la voce all'ultima frase prima della figura; torna dove sono le righe in quel momento, poi lascia passare il silenzio."""
+        rr = [r['id'] for r in pg.evaluate("() => __s.letture.at(-1).r")]
+        for _ in range(rr.index('p1.1') - 1): pg.evaluate("() => __passo()")
+        aspetta(pg, FERME); y = pg.evaluate(DOVE); pg.evaluate(SILENZIO); aspetta(pg, "() => !!document.querySelector('.lz-apre')"); return y
+    for L, w, hh in ((IT2, 360, 640), (EN2, 414, 794), (IT3, 1180, 742)):
+        nome = '%d×%d' % (w, hh); ctx, pg = apri(L, w, hh); pg.evaluate(FERMA_A); prima = verso(pg); q = {t: pg.evaluate(A, t) for t in (0, 100, 200, 299, 300, 600)}; solo = pg.evaluate(SOLO)
+        fine = pg.evaluate("() => { __a.forEach(([a]) => a.finish()); return (%s)(); }" % DOVE); d = [round(x - y) for x, y in zip(prima, fine)]; pp = range(len(fine) - 1)
+        ok(max(d[:-1]) > 40 and all(abs(q[0]['y'][i] - prima[i]) <= 1 for i in range(len(fine))), 'S1 %s: al primo istante tutto è dov era (deve salire di %s px; barra %d)' % (nome, d[0], d[-1]))
+        ok(all(q[0]['y'][i] >= q[100]['y'][i] >= q[200]['y'][i] >= q[299]['y'][i] >= fine[i] for i in pp) and q[300]['y'] == fine == q[600]['y'] and solo, 'S1 %s: sale sempre, a 300 ms è la posizione assoluta, si muove solo transform' % nome)
+        ok([q[t]['vede'] for t in (0, 100, 200, 299)] == [0] * 4 and q[600]['vede'] == 1, 'S2 %s: il riquadro compare a testo fermo (%s)' % (nome, [q[t]['vede'] for t in q])); ctx.close()
+    # S3
+    for come in ('tocco', 'avanti', 'chiusa'):
+        ctx, pg = apri(IT2, 360, 640, due=True); pg.evaluate(FERMA_A); a = verso(pg); n0 = pg.evaluate(CORRE)
+        pg.evaluate({'tocco': "() => { document.querySelector('.lz-testo p').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }", 'avanti': "() => document.querySelector('.lz-voce [data-az=avanti]').click()", 'chiusa': "() => { FiguraVoce.via(); }"}[come])
+        n1 = pg.evaluate(CORRE); z = pg.evaluate(DOVE); ok(n0 > 0 and n1 == 0 and z[0] < a[0] - 40 and not pg.perr, 'S3 %s: movimento finito subito, testo al suo posto (%d → %d in corso, %s → %s) %s' % (come, n0, n1, a[0], z[0], pg.perr[:1])); ctx.close()
+    # S4
+    ctx, pg = apri(IT2, 360, 640, ridotto=True); pg.evaluate(SENZA_MOTO); a = verso(pg); z = pg.evaluate(DOVE); ok(pg.evaluate("() => __n") == 0 and z[0] < a[0] - 40, 'S4 riduci movimento: subito al suo posto, 0 animazioni (%s → %s)' % (a[0], z[0])); ctx.close()
+    ctx, pg = apri(IT2, 360, 640); pg.evaluate(SENZA_MOTO); pg.evaluate("() => document.querySelector('.lz-testo .lz-rim').click()"); ok(pg.evaluate("() => [__n, document.querySelectorAll('.lz-apre').length, __tts.active()]") == [0, 1, True], 'S4 tocco mentre Wind legge: aperta, 0 animazioni')
+    pg.evaluate("() => { FiguraVoce.via(); document.querySelector('[data-az=ascolta]').click(); }"); aspetta(pg, "() => !document.querySelector('.lz.ascolto')"); pg.evaluate("() => { document.querySelector('.lz').parentElement.scrollTop = 0; }"); pg.evaluate("() => document.querySelector('.lz-testo .lz-rim').click()"); ok(pg.evaluate("() => __n") > 4, 'S4 tocco a voce spenta: scivola (%d animazioni)' % pg.evaluate("() => __n")); ctx.close()
+    # S5
+    for w, hh in ((360, 640), (1180, 742)):
+        ctx, pg = apri(IT3, w, hh, sistema=True, altro=["(() => { window.__mossi = []; const s = speechSynthesis, v = s.speak; s.speak = u => { __mossi.push((%s)()); v.call(s, u); }; })()" % CORRE]); aspetta(pg, "() => document.querySelector('.lz-voce-n')?.textContent === 'Finito'", 40000)
+        m = pg.evaluate("() => __mossi"); ok(len(m) >= 4 and not any(m) and not pg.perr, 'S5 %d×%d, voce del sistema: %d frasi, niente si muove quando comincia una frase (%s) %s' % (w, hh, len(m), m, pg.perr[:1])); ctx.close()
+    b.close()
+print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

@@ -11,17 +11,18 @@ from comune import attesa
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
 exec(compile(_s[_s.index('import os, re'):_s.index('with sync_playwright() as pw:')], os.path.join(QUI, 'figura_voce.py'), 'exec'))
 A = "service_workers='block',"; APRI = textwrap.dedent(_s[_s.index('    def apri(L, w, hh'):_s.index('    for nome, L, w, hh in')]); assert APRI.count(A) == 1; APRI = APRI.replace(A, A + ' has_touch=True,')
-# a ogni istante del movimento: di quanti px il riquadro sale sopra il fondo della frase (o del nome della figura)
-COPRE = """() => { const el = document.querySelector('.lz-apre'), an = el.getAnimations(); an.forEach(a => a.pause()); const f = Math.max(...[...CSS.highlights.get('lz-detto')].map(r => r.getBoundingClientRect().bottom), document.querySelector('.lz-rim').getBoundingClientRect().bottom);
-  let max = -99; for (let t = 0; t < 300; t += 10) { an.forEach(a => { a.currentTime = Math.min(t, a.effect.getTiming().duration - 1); }); max = Math.max(max, f - el.getBoundingClientRect().top); } const n = an.length; an.forEach(a => a.finish()); return [n, Math.round(max)]; }"""
+# a ogni istante del movimento (il testo che scivola, poi il riquadro): di quanti px il riquadro visibile sale sopra il fondo della frase (o del nome della figura)
+COPRE = """() => { const el = document.querySelector('.lz-apre'), an = [el, ...document.querySelectorAll('.lz, .lz *')].flatMap(e => e.getAnimations()).filter(a => a.effect.getTiming().iterations !== Infinity); an.forEach(a => a.pause());
+  const f = () => Math.max(...[...CSS.highlights.get('lz-detto')].map(r => r.getBoundingClientRect().bottom), document.querySelector('.lz-rim').getBoundingClientRect().bottom), fine = Math.max(...an.map(a => a.effect.getComputedTiming().endTime));
+  let max = -99, viste = 0; for (let t = 0; t < fine; t += 10) { an.forEach(a => { a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 1); }); if (+getComputedStyle(el).opacity) { viste++; max = Math.max(max, f() - el.getBoundingClientRect().top); } } an.forEach(a => a.finish()); return [viste, Math.round(max)]; }"""
 COSA = "() => [__s.letture.length, document.querySelector('.lz-voce-n').textContent, document.querySelector('[data-az=pausa]')?.textContent, document.querySelectorAll('dialog[open], .foglio-sfondo').length, document.activeElement?.tagName, !!document.querySelector('.lz-apre')]"
 with sync_playwright() as pw:
     b = pw.chromium.launch(); exec(APRI)
     def aperta(L, w, hh):
         ctx, pg = apri(L, w, hh); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); return ctx, pg
     for L, w, hh in ((IT, 360, 780), (IT, 414, 800), (EN, 820, 1180), (EN, 1180, 740)):
-        ctx, pg = aperta(L, w, hh); x = pg.evaluate(COPRE); ok(x[0] and x[1] <= 0, 'T1 %d×%d, cresce: mai sopra le parole (%s)' % (w, hh, x))
-        aspetta(pg, FERME); pg.evaluate("() => FiguraVoce.chiudi(true)"); x = pg.evaluate(COPRE); ok(x[0] and x[1] <= 0, 'T1 %d×%d, rientra: mai sopra le parole (%s)' % (w, hh, x)); ctx.close()
+        ctx, pg = aperta(L, w, hh); x = pg.evaluate(COPRE); ok(x[0] > 15 and x[1] <= 0, 'T1 %d×%d, cresce: mai sopra le parole (%s)' % (w, hh, x))
+        aspetta(pg, FERME); pg.evaluate("() => FiguraVoce.chiudi(true)"); x = pg.evaluate(COPRE); ok(x[0] > 15 and x[1] <= 0, 'T1 %d×%d, rientra: mai sopra le parole (%s)' % (w, hh, x)); ctx.close()
     CASI = {'Pausa': ("document.querySelector('[data-az=pausa]')", "p => document.querySelector('[data-az=pausa]').textContent !== p[2]"),
       'paragrafo dopo': ("document.querySelector('[data-az=avanti]')", "p => __s.letture.length > p[0]"), 'paragrafo prima': ("document.querySelector('[data-az=indietro]')", "p => __s.letture.length > p[0]"),
       'barra': ("document.querySelector('.lz-traccia').lastElementChild", "p => __s.letture.length > p[0]"), 'Chiedi a Wind': ("document.querySelector('.lz input, .lz textarea')", "() => /INPUT|TEXTAREA/.test(document.activeElement.tagName)"),
