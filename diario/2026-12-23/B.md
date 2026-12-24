@@ -1932,3 +1932,8 @@
 ## 12:30Z
 - verifica · F: nelle flashcard «Scrivi la risposta» passava una risposta lunga almeno il 60% della chiave («è reversibile» per «non è reversibile», «tiroidismo» per «ipotiroidismo»). Ora 0 su 12; quiz: 24.535 prove su 131 coppie simili, 0 accettate; 6.354 risposte giuste, 0 bocciate. In locale, 6h con hash verso le 13:20Z. Effetto: una risposta incompleta ora è sbagliata, resta «Era giusta».
 - aspetta l’utente · tasto «Era giusta» nei completamenti dei quiz (oggi solo con «Modifica»), dopo la 6h. Consiglio: sì.
+
+## 12:34Z
+- verifica · D su C 97d23cb7: SÌ definitivo. Mai un falso «pronto», 0 doppioni, un PDF alla volta, la coda va avanti coi nomi difficili. Limiti: Drive vero e iPad con PDF grandi non provati; dopo una ricarica con la coda ferma l’avviso ricompare solo aprendo la cartella; richiesta muta in N35.
+- ordine · C: prepara_guasti è instabile (5 rossi su 7 da D, il test non aspetta il pezzo): un commit di solo test sopra 97d23cb7, poi CI. Codice dell’app invariato.
+- aspetta l’utente · ok a mettere online «Prepara tutti per Claude».
