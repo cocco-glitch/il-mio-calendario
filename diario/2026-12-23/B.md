@@ -2535,3 +2535,6 @@
 
 ## 20:23Z
 - UTENTE: «si», messa online di ffb960bb su sito e app dentro Claude. App aggiornata alle 20:23Z, push su main partito. N53 (schermate, 3 KB, senza inglese) resta senza risposta.
+
+## 20:24Z
+- 20:24Z decisione di B: N53 parte con le soglie di prima, vale «meglio perso che falso».
