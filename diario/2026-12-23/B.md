@@ -2299,3 +2299,6 @@
 
 ## 16:40Z
 - CI 51623526862 su 14ce30d8 verde 10 su 10. Ordine di uscita: 2cda5c52 (in corso), eb1371c8 (N35), poi unione di A con quiz, voce, 3f5eb626 e d43e9b04.
+
+## 16:45Z
+- D: NO a 8136f7c8 «Era giusta», due difetti (6h.9), non online. F corregge. A D chiesto un primo verdetto su eb1371c8 entro le 17:15Z, solo danni gravi.
