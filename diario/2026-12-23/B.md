@@ -1189,3 +1189,6 @@
 - commit · A, in locale: 6720d44c (storia dei ripassi fra copie solo a risposta identica; voto su carta corretta e mai ripassata ricucito; coppie di D nei test, 42 rossi prima e 0 ora) e b13f3454 («attraverso», «mediante», «tramite»). forma_dati verde, ora sempre nel pre-push se cambia src/.
 - decisione · B: nelle mappe un refuso corretto non deve lasciare la carta vecchia: stesso rettangolo, la vecchia si sostituisce e la nuova riparte da zero.
 - errore · dati_cancellati fermo su close(): causa NON trovata. A: 2.400 chiusure con ricarica e 485 con pagina bloccata, su pagine finte, mai oltre 0,55 s. Toglie close() dal test, a patto che i controlli A–D diventino rossi guastando l’app.
+
+## 04:32Z
+- verifica · CI 51507656101 su F e1ce2307 (6b) tutta verde, 10 lavori su 10, compresi assistente e piano_unico. Contiene la 6 (c94333c4) e si può unire a main senza conflitti. Manca il sì di D sulle 3 righe cambiate; hash congelato.
