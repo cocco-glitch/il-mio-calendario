@@ -61,6 +61,9 @@ with sync_playwright() as pw:
 
     # L2
     ctx, pg = pagina(); aggiungi(pg, [pdf('Storia antica', altro('it', 1)), pdf('Fotosynthesis notes', altro('en', 2)), pdf('Scansione', [[], [], []])], 'Biologia')
+    avv = "t => [...document.querySelectorAll('#avvisi .avviso')].some(x => x.textContent.includes(t))"; via = "() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"
+    def dice_avviso(pg, t, che): si = attesa(lambda: pg.wait_for_function(avv, arg=t, timeout=20000)); ok(si, 'L2 avviso, %s: come la scheda (%s)' % (che, pg.locator('#avvisi').inner_text().replace('\n', ' '))); pg.evaluate(via)
+    dice_avviso(pg, 'Nessuna fonte nuova collegata al piano.', 'tre motivi diversi')
     pg.evaluate("""async () => { await Stato.salva({ id: 'lib-drv', type: 'libro', updatedAt: 0, nome: 'Solo su Drive', materia: 'BIO', cartella: '', fonte: 'auto', mappa: null, pdf: [{ nome: 'drv.pdf', id: 'drv1', pagine: 9, driveModificato: '2026-12-01T10:00:00Z' }] });
       await Stato.salva({ id: 'mat-FIL', type: 'materia', updatedAt: 0, codice: 'FIL', nome: 'Filosofia' }); await Stato.salva({ id: 'lib-fil', type: 'libro', updatedAt: 0, nome: 'Etica', materia: 'FIL', cartella: '', fonte: 'auto', mappa: null, pdf: [{ nome: 'etica.pdf', id: 'drv2', pagine: 9 }] }); }""")
     for nome, dice, che in (('Storia antica', 'Non ho trovato un argomento del piano di Biologia in questa fonte.', 'altra materia'), ('Fotosynthesis notes', 'Questa fonte è in inglese e il piano di Biologia è in italiano: per ora Wind non le collega.', 'altra lingua'),
@@ -73,6 +76,13 @@ with sync_playwright() as pw:
     apri(pg, 'Manuale'); ok(pg.locator(CARTA).count() == 0 and 'Piano: Piano Biologia' in pg.locator('.bib-dettaglio').inner_text(), 'L2 il libro del piano tiene la scheda «Studio»'); ctx.close()
     ctx, pg = pagina(extra={'unita': [{'uid': 'u0', 'titolo': 'La digestione', 'concettiChiave': [], 'pagine': [1, 2], 'fileId': 'sparito', 'nomeFile': 'sparito.pdf', 'prereq': []}]})
     pg.evaluate("async () => { const r = Stato.prendi('pk-ai-BIO'); r.contenuto.vincoliAI.sorgentiDriveIds = []; await Stato.salva(r); }"); aggiungi(pg, pdf('Dispensa', fonte(IT, 'La digestione', 'it')), 'Biologia'); apri(pg, 'Dispensa'); c = carta(pg, 'non ha un libro'); ok('Il piano di Biologia non ha un libro da confrontare.' in c, 'L2 piano senza materiali: ' + c); ctx.close()
+
+    # L2, avviso per un motivo solo: la stessa cosa della scheda
+    for file, t, che in ((pdf('Notes', altro('en', 4)), '1 fonte è in un’altra lingua: per ora Wind non la collega.', 'altra lingua'), (pdf('Storia', altro('it', 5)), 'Per 1 fonte non ho trovato un argomento del piano.', 'altro argomento'), (pdf('Foto', [[], []]), '1 PDF è fatto di sole immagini: Wind non può ancora leggerlo.', 'sole immagini')):
+        ctx, pg = pagina(); aggiungi(pg, file, 'Biologia'); dice_avviso(pg, t, che); ctx.close()
+    ctx, pg = pagina(extra={'unita': [{'uid': 'u0', 'titolo': 'La digestione', 'concettiChiave': [], 'pagine': [1, 2], 'fileId': 'sparito', 'nomeFile': 'sparito.pdf', 'prereq': []}]}); pg.evaluate("async () => { const r = Stato.prendi('pk-ai-BIO'); r.contenuto.vincoliAI.sorgentiDriveIds = []; await Stato.salva(r); await Stato.salva({ id: 'mat-FIL', type: 'materia', updatedAt: 0, codice: 'FIL', nome: 'Filosofia' }); }")
+    aggiungi(pg, pdf('Etica nuova', altro('it', 6)), 'Filosofia'); pg.evaluate("() => Legami.collega([Stato.tutti('libro')[0].id])"); ok('collegat' not in pg.locator('#avvisi').inner_text() and 'argoment' not in pg.locator('#avvisi').inner_text(), 'L2 materia senza piano: nessun avviso sugli argomenti')
+    aggiungi(pg, pdf('Dispensa', fonte(IT, 'La digestione', 'it')), 'Biologia'); dice_avviso(pg, '1 fonte: il piano non ha un libro da confrontare.', 'piano senza libro'); ctx.close()
 
     # L3: 45 PDF, il turno occupato da un altro lavoro
     ctx, pg = pagina(); nomi = list(IT); file = [pdf('Dispensa %02d' % i, fonte(IT, nomi[i % 3], 'it', i)) for i in range(12)] + [pdf('Storia %02d' % i, altro('it', i)) for i in range(25)] + [pdf('Music %02d' % i, altro('en', i)) for i in range(5)] + [pdf('Foto %02d' % i, [[]] * (i + 1)) for i in range(3)]

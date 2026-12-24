@@ -67,15 +67,18 @@ const BibliotecaViste = (() => {
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.t), h('span.voce-sotto', null, (conNome ? '«' + x.l.nome + '», ' : '') + pagine(x.l, x.n))))));
   /** 24/12 (N53, ok dell'utente): dopo un'aggiunta un avviso solo, per un PDF come per cinquanta; «Vedi» apre il riepilogo. */
   function riepilogo(n: number, r: { l: LibroRec; che?: string; v: RigaLegame[] }[]): void {
-    const di = (e: string) => r.filter(x => x.che === e), si = di('si'), v = si.flatMap(x => x.v), no = di('no').length, img = di('immagini'), righe = (k: number, uno: string, piu: string) => k ? h('span', null, plurale(k, uno, piu)) : null;
-    const t = si.length ? plurale(si.length, 'fonte collegata', 'fonti collegate') + ' a ' + plurale(new Set(v.map(x => x.k)).size, 'argomento', 'argomenti') + '. Ore e date del piano non cambiano.' : '', T = no ? 'Per ' + plurale(no, 'fonte', 'fonti') + ' non ho trovato un argomento del piano.' : '';
+    const di = (e: string) => r.filter(x => x.che === e), si = di('si'), v = si.flatMap(x => x.v), no = di('no').length, img = di('immagini'), fr = (k: number, uno: string, piu: string) => k ? plurale(k, uno, piu) : '';
+    const t = si.length ? plurale(si.length, 'fonte collegata', 'fonti collegate') + ' a ' + plurale(new Set(v.map(x => x.k)).size, 'argomento', 'argomenti') + '. Ore e date del piano non cambiano.' : '', T = no ? 'Per ' + plurale(no, 'fonte', 'fonti') + ' non ho trovato un argomento del piano.' : '',
+      L = fr(di('en').length + di('it').length, 'fonte è in un’altra lingua: per ora Wind non la collega.', 'fonti sono in un’altra lingua: per ora Wind non le collega.'), B = fr(di('libro').length, 'fonte: il piano non ha un libro da confrontare.', 'fonti: il piano non ha un libro da confrontare.'),
+      I = fr(img.length, 'PDF è fatto di sole immagini: Wind non può ancora leggerlo.', 'PDF sono fatti di sole immagini: Wind non può ancora leggerli.'), D = fr(di('testo').length, 'PDF è su Drive: lo guardo dopo «Prepara per Claude».', 'PDF sono su Drive: li guardo dopo «Prepara tutti per Claude».'),
+      un = [T, L, B, I, D].filter(Boolean), sp = (x: string) => x && h('span', null, x);
     const riquadro = (tit: string, ...c: Figlio[]) => c.some(x => x) ? h('div.bib-scheda', null, h('b', null, tit), ...c) : null;
-    avviso(t || T || 'Ho guardato i PDF aggiunti.', 9000, undefined, [{ testo: 'Vedi', fn: () => void foglio({ titolo: plurale(n, 'PDF aggiunto', 'PDF aggiunti'), corpo: h('div.modulo.bib-schede', null,
+    avviso(t || (un.length === 1 ? un[0] : 'Nessuna fonte nuova collegata al piano.'), 9000, undefined, [{ testo: 'Vedi', fn: () => void foglio({ titolo: plurale(n, 'PDF aggiunto', 'PDF aggiunti'), corpo: h('div.modulo.bib-schede', null,
       riquadro('Argomenti del piano', t, t && argomentiDi('*', v, true)),
-      riquadro('Solo in Biblioteca', T && h('span', null, T + (no > 1 ? ' Restano nelle loro cartelle.' : ' Resta nella sua cartella.')), righe(di('en').length + di('it').length, 'fonte è in un’altra lingua: per ora Wind non la collega.', 'fonti sono in un’altra lingua: per ora Wind non le collega.')),
-      riquadro('Da leggere', righe(img.length, 'PDF è fatto di sole immagini: Wind non può ancora leggerlo.', 'PDF sono fatti di sole immagini: Wind non può ancora leggerli.'),
+      riquadro('Solo in Biblioteca', T && sp(T + (no > 1 ? ' Restano nelle loro cartelle.' : ' Resta nella sua cartella.')), sp(L), sp(B)),
+      riquadro('Da leggere', sp(I),
         img.length ? vedi('i', img.length > 1 ? 'Vedi i ' + img.length + ' PDF' : 'Vedi il PDF', img.map(x => h('div.bib-sotto', null, x.l.nome))) : null,
-        righe(di('testo').length, 'PDF è su Drive: lo guardo dopo «Prepara per Claude».', 'PDF sono su Drive: li guardo dopo «Prepara tutti per Claude».'))) }) }]);
+        sp(D))) }) }]);
   }
 
   return { lezioni, vistaLezioni, cestino, argomentiDi, riepilogo };
