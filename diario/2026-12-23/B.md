@@ -2180,3 +2180,6 @@
 ## 15:23Z
 - UTENTE: «la figura adesso si apre e resta aperta». Ipotesi dello scorrimento doppio confermata: una sola riga cambiata.
 - UTENTE, N49: togliere le miniature dal testo della lezione, lasciare il nome della figura sottolineato, che la apre anche mentre Wind legge. A E con 7 requisiti; aggiunta mia: le figure che il testo non nomina restano in una riga «Altre figure».
+
+## 15:30Z
+- F: 53dee08b non ancora su GitHub, pre-push rosso su prestazioni (mese 203 ms contro 200). A turni alterni 6g 148 e 6h 147 ms (40 aperture, p = 0,95). Ok a UN rilancio, poi basta: rimedio = prova dei tempi di A. Previsto 15:56Z.
