@@ -2329,3 +2329,7 @@
 
 ## 17:00Z
 - D su «Aggiungere materiali»: cartelle e sync reggono; un libro eliminato e riaggiunto rinasce vuoto (6g.1.w, ad A, precedenza su motore-piano). Altri quattro rilievi in 6g.1.w e 6g.1.x.
+
+## 17:03Z
+- F: 784e31d8, i due difetti di D corretti; 0 valori sbagliati imparati su 45, 16 parole normali su 16 ricordate. Sfuggono i prefissi: 6h.10.
+- CI 51626993676 su 8136f7c8 verde, superata dalla testa nuova.
