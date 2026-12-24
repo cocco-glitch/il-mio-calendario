@@ -2769,3 +2769,6 @@
 
 ## 23:11Z
 - 23:11Z A: parole affini 8/13, 0 falsi; le altre due bocciate. Base dell'unione 060d450a.
+
+## 23:13Z
+- 23:13Z D: sì a 145a0389 e 30730385. DIARIO G commit: abc593ca prototipo N59 delle cinque aree, nessun file dell'app toccato.
