@@ -2269,3 +2269,7 @@
 
 ## 16:29Z
 - F: revisione di tutti i posti che correggono testo o numeri; tre difetti riprodotti (6h.4, 6h.5). Sì di B alle tre correzioni, in locale.
+
+## 16:31Z
+- C: N35 eb1371c8. PDF da 240 MB: picco da 850-915 a 105-124 MB; 50 da 5 MB peggiorano da 97 a 152-174 MB e di 1,2 s, accettato. Limite: in WebKit la prima lettura dalla cache potrebbe andare tutta in memoria, si misura.
+- Decisione B: la copia di sottofondo aspetta la coda e cede il posto a pezzi.
