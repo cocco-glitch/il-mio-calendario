@@ -9,7 +9,7 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N. | Gravità | Difetto | Stato |
 |---|---|---|---|
 | 1.4.a | media | salvataggio rifiutato: diceva «Piano ricalcolato» | corretto, test `ricalcola_ore` A10, anche per «Annulla» |
-| 1.4.f | media | «Ripianifica», «Chiudi la giornata» e lo spostamento a mano cambiavano il giorno ma non l'ora: 12 voci sopra ad altre con due piani | corretto: prende il primo spazio libero negli orari del piano; `piano_vita` |
+| 1.4.f | media | «Ripianifica», «Chiudi la giornata» e lo spostamento a mano cambiavano il giorno ma non l'ora: 12 voci sopra ad altre con due piani | corretto: prende il primo spazio libero negli orari del piano; `piano_vita`. Le voci già sovrapposte restano finché non si fa «Ricalcola», che le rimette a posto |
 | 1.4.g | media | «Ripianifica» con più piani: le ore scritte valgono per la giornata, ma contava solo il suo piano e non le simulazioni: 569′ su 300 | corretto, `piano_vita` |
 | 1.4.c | media | taglio 7, esame fra 3–5 giorni, fascia stretta: argomenti fuori senza motivo (19 → 14) | corretto, `piano_blindato` N11 |
 | N1 | media | due piani, uno con l'esame domani: dava la colpa all'intensità | corretto, `piano_blindato` |
@@ -64,18 +64,18 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | 27 taglio 5, poi 4, poi più ore | verificata a mano. Taglio 6 salvato, poi più ore: verificato a mano |
 | 29 data cambiata nel foglio | verificata, a mano, ora test `piano_foglio` |
 | 30 giorni, orari, sera, intensità | verificate una per una, a mano, ora test `piano_foglio` |
-| 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI: non provata, ora test `piano_foglio` (solo «corso»; con l'AI non provata) |
+| 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI allora non provata; ora test `piano_foglio` («corso» e «Per argomento» con un'AI finta) |
 | 34 app chiusa durante la conferma | verificata, test (pagina sostituita, non processo ucciso) |
 | 36 200 argomenti | N11 |
 | 37 ripresa dalla pausa | N9 |
-| 39 Ripianifica con due piani AI | la prova a mano diceva 0 sovrapposizioni, ma guardava il giorno vecchio delle voci: erano 12. Errori 1.4.f e 1.4.g, test `piano_vita` |
+| 39 Ripianifica con due piani AI | **la prova a mano era sbagliata:** diceva 0 sovrapposizioni perché guardava il giorno vecchio delle voci; erano 12. Errori 1.4.f e 1.4.g, test `piano_vita` |
 | 40 alleggerimento con ore condivise | N10 |
 | 43 esame passato | errori N13, N23, N24; provate Oggi, Piano, Agenda, Progressi, Preparazione, «Studia ora». Agenda e Preparazione senza difetti, a mano. «Prepara la giornata» resta anche a esame passato: non provato, ora test `piano_vita` |
 | Personalizzata con più piani: due o tre esami lo stesso giorno, o uno passato | verificata, `piano_esami`: al massimo 710′ su 720, 0 sovrapposte |
 | 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola, ora test `piano_vita` |
 | 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre, ora test `piano_vita` |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
-| 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori, ora test `piano_vita` (due finestre; la versione vecchia dell'app resta a mano) |
+| 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori, ora test `piano_vita` (due finestre). Versione vecchia: la 0.90.0 online (ffb960bb) apre e ricalcola i piani della nuova e viceversa, ma mostra le voci spostate all'ora vecchia; a mano, **NON provata nel repo** |
 | 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato, ora test `piano_vita` (lettore di schermo vero: non provato) |
 | 42 gruppo con un piano eliminato | verificata a mano: al Ricalcola dopo, quota e gruppo spariscono e il piano rimasto usa le sue ore |
 | 49 insiemi diversi di piani | errore N17 |

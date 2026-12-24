@@ -75,6 +75,11 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); piani(pg, [BIO, CHI], {'logica': 'argomento'}); apri(pg); avanzate(pg); cambia(pg, lambda: pg.get_by_label('Ordine dei materiali').select_option('corso')); conferma_ricalcolo(pg)
     a, b = vinc(pg).get('logica'), vinc(pg, 'ai-r2').get('logica'); ok((a, b) == ('corso', 'argomento'), '31 «Ordine» con due piani: cambia quello aperto (%s), non l’altro (%s)' % (a, b))
     u = pg.evaluate("() => { const l = []; for (const v of Studio.pkPiani().find(p => p.id === 'ai-r1').giorni.flatMap(g => g.voci)) if (v.livelloCognitivo === 1 && !v.isRipassoFSRS && !l.includes(v.uid)) l.push(v.uid); return l; }"); ok(u == ['U%d' % i for i in range(1, 17)], '31 «Ordine del corso»: le 16 lezioni vanno in fila (%s…)' % u[:4]); ctx.close()
+    ctx, pg = pagina(); piani(pg, [BIO, CHI], {'logica': 'corso'})
+    pg.evaluate("""() => { window.__ai = 0; Dominio.senzaAI = () => false; IA.testo = async m => { __ai++; const u = [...new Set([...m.map(x => x.content).join('\\n').matchAll(/^(U\\d+) \\|/gm)].map(x => x[1]))];
+      return { testo: ['A1=Uno', 'A2=Due', 'A3=Tre', ...u.map((x, i) => x + '|3|0|0|A' + (i % 3 + 1) + '|-|concetto ' + x), 'FINE'].join('\\n') }; }; }""")
+    ARG = "id => { const p = Studio.pkPiani().find(p => p.id === id); return p.unita.concat(p.unitaFuori || []).filter(u => u.arg).length; }"; apri(pg); avanzate(pg); cambia(pg, lambda: pg.get_by_label('Ordine dei materiali').select_option('argomento')); conferma_ricalcolo(pg); r = [[vinc(pg, i).get('logica'), pg.evaluate(ARG, i)] for i in ('ai-r1', 'ai-r2')]; n = pg.evaluate("() => __ai")
+    ok(r == [['argomento', 16], ['corso', 0]] and n == 1, '31 «Per argomento» con l’AI e due piani: etichette e ordine solo per quello aperto (%s), %d chiamata' % (r, n)); ctx.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]

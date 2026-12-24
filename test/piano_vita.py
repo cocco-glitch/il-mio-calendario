@@ -48,6 +48,11 @@ with sync_playwright() as pw:
     ok(r['ora'] != r['era'] and r['ics'] == r['ora'] and g['sopra'] == 0 and g['fuori'] == 0, 'una voce delle %s spostata a domani, dove l’ora è occupata: va alle %s, anche nel file per il calendario; %d sovrapposte' % (r['era'], r['ora'], g['sopra']))
     ok(pg.evaluate("() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), v = p.giorni.find(g => g.data === ymd(oggi())).voci.find(v => v.uid && v.ora); Studio.sposta(v.k, null, p.id); return Studio.vociDelGiorno(oggi()).find(x => x.v.k === v.k).v.ora === v.ora; }") and pg.evaluate(DATE, 'ai-r1') == era, '«Rimetti al giorno del piano»: tornano giorno e ora di prima'); ctx.close()
 
+    # chi ha già voci sovrapposte: gli spostamenti salvati prima del 24/12 non hanno l'ora. Restano dove sono; le rimette a posto «Ricalcola», non «Ripianifica»
+    ctx, pg = pagina(); piani(pg, [BIO, ECO]); apri(pg); conferma_ricalcolo(pg); pg.evaluate("() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'); for (const v of p.giorni.find(g => g.data === ymd(oggi())).voci.filter(v => v.uid && v.ora)) Stato.salva({ id: 'sp-ai-r1-' + v.k, type: 'spostamento', updatedAt: 0, data: ymd(piuGiorni(oggi(), 1)), ric: p.ric || 0 }); }")
+    a = pg.evaluate(VERI)['sopra']; pg.reload(); pg.wait_for_selector('.tabbar'); b = pg.evaluate(VERI)['sopra']; n = pg.evaluate("() => Ripianifica.proponi('presto', ymd(oggi()), Studio.pkPiani().find(p => p.id === 'ai-r1')).length"); ok(a > 0 and b == a and n == 0, 'voci già sovrapposte (%d): riaprendo l’app restano, e «Ripianifica» non le tocca perché non sono in ritardo' % a)
+    pg.evaluate("() => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => 1)"); apri(pg); conferma_ricalcolo(pg); g = pg.evaluate(VERI); ok(g['sopra'] == 0 and g['fuori'] == 0, '«Ricalcola» le rimette a posto: %d sovrapposte' % g['sopra']); ctx.close()
+
     # 43, 44, 52, «Tutti i piani attivi»
     ctx, pg = pagina(); piani(pg, [BIO, ECO]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-r1'))); p.avvisiCopertura = ['«Meiosis» manca nella mappa', '«Mitosi» compare due volte']; PianiAI.salvaPiano(p); }")
     def avvisi():
