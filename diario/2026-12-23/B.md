@@ -2620,3 +2620,6 @@
 
 ## 21:19Z
 - 21:19Z D: incrocio LETTERE (già risolto da F) e numeri a parole maiuscoli non letti (F corregge prima dell'uscita).
+
+## 21:22Z
+- 21:22Z F: 78254601 su GitHub ma superata; testa finale dopo l'hash di E.
