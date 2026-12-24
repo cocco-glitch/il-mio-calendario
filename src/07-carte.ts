@@ -18,7 +18,7 @@
 //  - JSON: { "tipo": "carte", "mazzo": "…", "micro": "2.2.4", "carte": [ { "f": "…", "r": "…" } ] } o un array.
 // Immagini: "![testo](nome.png)" se nome.png è nella cartella Drive importata → "![testo](drive:ID)".
 
-interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string }; /** impronta del file di un compagno (CondividiMazzo): non si importa due volte in silenzio */ condiviso?: string;
+interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string; /** formato del file, dal nome */ est?: string }; /** impronta del file di un compagno (CondividiMazzo): non si importa due volte in silenzio */ condiviso?: string;
   /** mazzo di un piano eliminato che l'utente ha scelto di tenere (MazziPiani, 21/12): non lo si chiede più, su nessun dispositivo */ tenuto?: boolean; }
 interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string; tipo: 'base' | 'cloze'; inversa?: boolean; tag?: string; ctx?: string;
   /** blocco 5–6: concetto, domande del quiz da cui è nata e impronta del testo generato (diversa = modificata dall'utente). */

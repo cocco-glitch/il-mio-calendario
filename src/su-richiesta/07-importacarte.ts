@@ -57,7 +57,8 @@ const ImportaCarte = (() => {
     const d = leggi(nome, txt);
     let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     const nomeM = d.nome || nome.replace(/\.(txt|csv|tsv|md|markdown|json)$/i, '');
-    if (!m) m = Carte.nuovoMazzo(nomeM, padre, { fonte: { id, tipo: 'file' }, ...(d.micro ? Carte.collega(d.micro + ' ' + nomeM, percorso) : Carte.collega(nomeM, percorso)) });
+    const est = (/\.(\w+)$/.exec(nome) || [])[1]; if (m && est && m.fonte!.est !== est) { m.fonte!.est = est; Stato.salva(m, true); }
+    if (!m) m = Carte.nuovoMazzo(nomeM, padre, { fonte: { id, tipo: 'file', est }, ...(d.micro ? Carte.collega(d.micro + ' ' + nomeM, percorso) : Carte.collega(nomeM, percorso)) });
     return Carte.riempi(m.id, d.carte, immagini, true);
   }
   /** Importa una cartella Drive: la cartella è un mazzo, le sottocartelle sotto-mazzi, ogni file un mazzo. */
@@ -78,7 +79,13 @@ const ImportaCarte = (() => {
   async function aggiornaDaDrive(m: Mazzo): Promise<number> {
     if (!m.fonte) return 0;
     if (m.fonte.tipo === 'cartella') return (await importaCartellaDrive(m.fonte.id, m.nome, m.padre)).carte;
-    return importaFileDrive(m.fonte.id, m.nome + '.txt', m.padre);
+    // 24/12: prima si rileggeva sempre come testo: da un Markdown o un JSON nascevano carte spazzatura e le correzioni non arrivavano. Nei mazzi importati prima il formato non è scritto: vale quello che ritrova
+    // le domande che il mazzo ha già (JSON e Markdown per primi: la spazzatura di un aggiornamento di allora somiglia solo al testo). Test: mazzo_da_drive.py
+    const pa = m.padre ? Stato.prendi<Mazzo>(m.padre) : undefined, imm = new Map<string, string>(), txt = await Drive.scaricaTesto(m.fonte.id), mie = new Set(Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === m.id).map(c => norm(c.f)));
+    if (pa?.fonte?.tipo === 'cartella') for (const v of await Drive.elencaCompleti(pa.fonte.id)) if (/^image\//.test(v.mimeType)) imm.set(v.name, v.id);   // le immagini accanto al file, come all'importazione
+    let d = m.fonte.est ? leggi('x.' + m.fonte.est, txt) : undefined;
+    for (const e of d ? [] : ['json', 'md']) try { const x = leggi('x.' + e, txt); if (x.carte.some(c => mie.has(norm(c.f)))) { d = x; break; } } catch { /* non è un JSON */ }
+    return Carte.riempi(m.id, (d || leggi('x.txt', txt)).carte, imm, true);
   }
 
   /** A136: anteprima dei file locali prima di creare mazzi e carte. */
