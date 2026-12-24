@@ -2285,3 +2285,7 @@
 
 ## 16:36Z
 - F: flashcard a due buchi, risposta aperta e «Confronta» corretti in locale; contrari e numeri sbagliati accettati 0 su 13, giuste perse 0 su 17, frasi scritte da F. Trovato «n-1» contro «n - 1»: sì di B a correggerlo se non fa passare risposte sbagliate.
+
+## 16:37Z
+- D, lettura indipendente del riavvio: memoria, copia del PDF locale dopo la sync insieme a «Prepara tutti». Prova sul dispositivo: JetsamEvent in Dati di analisi.
+- D: SÌ a 14ce30d8 (quiz + voce) se la CI 51623526862 è verde. Mai provato su iPhone e iPad veri.
