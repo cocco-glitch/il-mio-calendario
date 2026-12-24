@@ -997,3 +997,6 @@
 ## 01:55Z
 - verifica · D, A 952c20c1: SÌ a CI verde. «…» non resta mai fermo (disco normale 17 ms, lento 0,8–6 s, memoria piena); test non più morbidi, salvato_vero più severo.
 - verifica · D, C c469e744: SÌ. 34 tasti «tieni premuto» in 8 schermate: menu da solo 34/34 prima, 0/34 ora; tenere 0,56 s lo apre 36/36; scorrere o spostare il dito no. Non riprodotto da D il ritardo a pagina occupata. Non provato: telefono vero, Safari.
+
+## 02:03Z
+- verifica · CI 51485857535 su A 952c20c1 tutta verde (10 lavori, WebKit compreso), D sì: versione 5 PRONTA per l’ok, contiene 1–4. Base: main 91bee8f2.
