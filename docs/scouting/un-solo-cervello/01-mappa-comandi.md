@@ -89,7 +89,7 @@ Generata da `mappa.py` (non si corregge a mano). «Nomi» = quanti nomi diversi 
 
 ## Da fare nell’app dopo l’11/01, solo col sì dell’utente
 
-**Il verde riservato al «fatto»** (vale se l’utente sceglie l’anello C).
+**Il verde riservato al «fatto»** (l’utente ha scelto l’anello solo verde con la spunta, 24/12). Il giorno passato con zero fatte resta tratteggiato.
 
 - `PALETTE_MATERIE` (`src/07-studio.ts:50`) ha due verdi, `#2fbf8f` e `#14b8a6`: non si propongono più per le materie nuove (`src/07-extra.ts:599`).
 - **Non basta accorciare la lista.** Una materia senza colore salvato lo riceve con «hash del codice % lunghezza della lista» (`src/07-studio.ts:93`). Con 8 colori invece di 10 cambierebbe da solo il 91% dei codici che oggi non sono verdi (contati tutti i 18.278 codici da 1 a 3 lettere). Serve una seconda lista per le materie nuove, e quella vecchia resta per il ripiego.

@@ -23,7 +23,7 @@ Si leggono a voce, uno alla volta, ripartendo sempre dalla Home. Il testo non us
 
 Per il compito 8 vale anche il numero letto in cima a Studio (1 tocco).
 
-Alla fine, senza toccare nulla, due domande sull'anello: «Che cosa vuol dire il cerchio di mercoledì 11? E quello tratteggiato di lunedì 9?». Giusto se dice, con parole sue, «fatto a metà» e «saltato».
+Alla fine, senza toccare nulla, due domande sull'anello: «Che cosa vuol dire il cerchio di martedì 10? E quello di mercoledì 11? E quello tratteggiato di lunedì 9?». Giusto se dice, con parole sue, «finito», «fatto a metà» e «saltato».
 
 ## Che cosa si segna
 
@@ -55,7 +55,7 @@ I limiti (60 secondi, due tocchi oltre il minimo) sono scelte nostre, non soglie
 1. **L'utente**, per primo. Ha già visto le bozze, quindi il suo giro serve a correggere i compiti e il disegno: **non entra nel conto**.
 2. **Cinque studenti** che non hanno mai visto l'app né le bozze, sul loro telefono, ciascuno da solo.
 
-Non si raccolgono nomi né registrazioni: le schede sono S1…S5. Si usa l'anello scelto dall'utente (A o C); la versione B, in nero, è scartata.
+Non si raccolgono nomi né registrazioni: le schede sono S1…S5. L'anello è quello scelto dall'utente: solo verde, con la spunta sul giorno finito.
 
 ## Limiti
 
