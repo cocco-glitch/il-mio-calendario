@@ -117,5 +117,5 @@ const monca = (t: string): boolean => intera(t) !== t.trim();
 /** Le carte scritte dall'AI prima di salvarle: la risposta ferma a metà si accorcia alla parte intera, o la carta non entra. `nota` lo dice allo studente. */
 function carteIntere<T extends { f: string; r: string }>(l: T[]): { carte: T[]; nota: string } {
   let corte = 0; const carte = l.map(c => { const r = intera(c.r); if (r && r !== c.r.trim()) corte++; return { ...c, r }; }).filter(c => c.r && (/[?…_]|\.{3}/.test(c.f) || !monca(c.f))), via = l.length - carte.length;
-  return { carte, nota: via + corte ? ' Testo dell’AI fermo a metà: ' + [via && plurale(via, 'scartata', 'scartate'), corte && plurale(corte, 'accorciata', 'accorciate')].filter(Boolean).join(' e ') + '.' : '' };
+  return { carte, nota: via + corte ? ' Testo dell’AI fermo a metà: ' + [via && via + (via === 1 ? ' scartata' : ' scartate'), corte && corte + (corte === 1 ? ' accorciata' : ' accorciate')].filter(Boolean).join(' e ') + '.' : '' };
 }
