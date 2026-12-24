@@ -192,7 +192,9 @@ const Carte = (() => {
   }
   /** 23/12 (M4): la stabilità di una carta come la usa l'app: per k se lo studente ha accettato la taratura (07-taratura.ts), se no com'è. Mai da salvare. */
   function forza(s: number): number { const k = imp().taratura?.k; return typeof k === 'number' && k >= .5 && k <= 2 ? s * k : s; }
-  function mem(v: Voce): Memoria | undefined { return Stato.prendi<Memoria>(idMem(v)); }
+  const domani = () => ymd(new Date(Date.now() + 864e5));
+  /** 24/12: senza i ripassi datati nel futuro, di quando l'orologio del dispositivo era avanti (UnioneMem.vista). */
+  function mem(v: Voce): Memoria | undefined { const m = Stato.prendi<Memoria>(idMem(v)), o = ymd(new Date()); return m && UnioneMem.vista(m, o, domani(), s => Ripassi.intervallo(forza(s), Ripassi.ritenzione(o))); }
   // v0.60: Modalità esame — negli ultimi 3 giorni niente carte nuove, solo ripasso
   /** Negli ultimi 3 giorni prima di un esame niente carte nuove nella coda automatica; `richiesta` (v0.82.1, decisione utente
    *  07/12): ripasso chiesto a mano, es. «Ripassale ora» sulle carte appena nate dagli errori, che non sono materiale nuovo. */
@@ -232,8 +234,9 @@ const Carte = (() => {
     const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
     const iv = g === 1 ? 0 : Ripassi.intervallo(forza(st.s), Ripassi.ritenzione(oggiK));
     const d = daDt(oggiK); d.setDate(d.getDate() + iv);
+    const r = Stato.prendi<Memoria>(idMem(v)), l = r ? UnioneMem.log(r) : [];   // il registro intero: anche i voti con la data sbagliata restano, davanti
     Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + viva(v.c).id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
-      n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
+      n: (r ? r.n : 0) + 1, lapsi: (r ? r.lapsi : 0) + (m && g === 1 ? 1 : 0), log: (UnioneMem.davanti(l, UnioneMem.credibili(l, domani())) as any[]).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
   }
   /**
    * v0.20.3: le domande sbagliate dei quiz diventano flashcard in automatico, nel mazzo «⚠️ Errori dei quiz»
