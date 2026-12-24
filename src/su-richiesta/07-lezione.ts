@@ -95,12 +95,6 @@ const Lezione = (() => {
   const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
   /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
   const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
-  const ISTR: Record<LivelloLezione, string> = {
-    breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi (1.000-1.400 battute); chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
-    media: 'in 4-6 paragrafi (1.800-2.300 battute), con il ragionamento passo passo',
-    // 24 (banco R2: Dettagliato lungo come Medio, «troppo» sul materiale scarno): diverso nel contenuto, non nelle parole
-    dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
-  };
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
   /** testo-wind.js usa il motore di Studio e i controlli sui numeri (Numeri, ospite di studio-verifica.js): arriva sempre dopo. Ogni chiamata di Wind passa di qui (se un file non è arrivato, riprova). */
   const conTesto = () => Promise.all([caricaMotoreStudio(), caricaChunk('studio-verifica.js', () => typeof Numeri !== 'undefined')]).then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
@@ -217,17 +211,6 @@ const Lezione = (() => {
   const chiaveMat = (m?: string) => 'livello lezione ' + String(m || '').toLowerCase().trim();
   /** Livello scelto l'ultima volta per la materia (la lezione nuova parte da lì). */
   const preferito = (m?: string) => { const x = MemoriaIA.migliori('spiegazioni', 'livello', 99).find(y => y.k === chiaveMat(m)); return x ? liv(x.v) : undefined; };
-  /** 18 (banco L6: 2 dei 3 paragrafi infedeli dicevano «il testo si interrompe» col seguito nella pagina dopo): l'ultima pagina della
-   *  schermata finisce senza punteggiatura finale → l'inizio della pagina dopo della lezione fino alla prima frase chiusa (al più 800
-   *  battute); la prima comincia con la minuscola → la fine della pagina prima (600). Regola sulla struttura di un libro qualsiasi. */
-  function bordi(p: PagLz[], t: PagLz[]): string {
-    const riga = (x: PagLz) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
-    const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
-    let out = '';
-    if (prima && /^\p{Ll}/u.test(riga(a))) out += '\n\n[p. ' + prima.s + ', solo la fine: il discorso comincia qui]\n' + riga(prima).slice(-600);
-    if (dopo && !/[.!?…:;»"”)\]]$/.test(riga(z))) { const d = riga(dopo), k = d.search(/[.!?…](\s|$)/); out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800); }
-    return out;
-  }
   /** 22/12 notte: cosa lo studente sa, dai dati dell'app: concetti verificati (padronanza `con:` e ultime risposte delle lezioni) e punti fragili
    *  (gli stessi dati, più gli errori recenti). Nel prompt entrano solo quelli che c'entrano con le pagine (TestoWind.studente). */
   function conosce(sc: SchermataLezione): { sa: string[]; fragili: string[] } {
@@ -268,7 +251,7 @@ const Lezione = (() => {
     if (!p) {
       p = conTesto().then(() => {
         const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p as PagLz).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
-        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
+        const ctx = { concetto: sc.concetto, istr: TestoWind.ISTR[liv], pagine: pagineTesto(mie, 6000) + TestoWind.bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
         return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
           .then(r => {
             if (!r.testo) throw Error('risposta vuota');
@@ -385,7 +368,8 @@ const Lezione = (() => {
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
-    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conPag(() => conCor().then(() => Correggi.apri(lz, lib, t, disegna))).catch(e => avviso(errore(e) + '.')) }, 'C’è un errore?') : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conPag(() => conCor().then(() => Correggi.apri(lz, lib, t, disegna))).catch(e => avviso(errore(e) + '.')) }, 'C’è un errore?')
+      : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
     // 23/12 (disegno confermato dall'utente): la barra in cima, sempre lì: Wind, il campo «Chiedi a Wind…», l'audio e, a voce accesa, i suoi comandi
     const bar = h('div.lz-bar', { role: 'group', 'aria-label': 'Wind' }, h('div.lz-riga')); let viaRisposta = (): void => undefined;
     const radice = h('div.lz', null, bar, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));

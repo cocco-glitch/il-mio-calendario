@@ -144,5 +144,22 @@ const TestoWind = (() => {
     const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x!.testo, fonti, pag); return { ...x!, testo: t, q: t.length / x!.testo.length }; });
     return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
   }
-  return { parole, frasi, richiami, raccontato, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
+  const ISTR: Record<LivelloLezione, string> = {
+    breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi (1.000-1.400 battute); chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
+    media: 'in 4-6 paragrafi (1.800-2.300 battute), con il ragionamento passo passo',
+    // 24 (banco R2: Dettagliato lungo come Medio, «troppo» sul materiale scarno): diverso nel contenuto, non nelle parole
+    dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
+  };
+  /** 18 (banco L6: 2 dei 3 paragrafi infedeli dicevano «il testo si interrompe» col seguito nella pagina dopo): l'ultima pagina della
+   *  schermata finisce senza punteggiatura finale → l'inizio della pagina dopo della lezione fino alla prima frase chiusa (al più 800
+   *  battute); la prima comincia con la minuscola → la fine della pagina prima (600). Regola sulla struttura di un libro qualsiasi. */
+  function bordi(p: PagTW[], t: PagTW[]): string {
+    const riga = (x: PagTW) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
+    const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
+    let out = '';
+    if (prima && /^\p{Ll}/u.test(riga(a))) out += '\n\n[p. ' + prima.s + ', solo la fine: il discorso comincia qui]\n' + riga(prima).slice(-600);
+    if (dopo && !/[.!?…:;»"”)\]]$/.test(riga(z))) { const d = riga(dopo), k = d.search(/[.!?…](\s|$)/); out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800); }
+    return out;
+  }
+  return { ISTR, bordi, parole, frasi, richiami, raccontato, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
 })();
