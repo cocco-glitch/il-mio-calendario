@@ -2718,3 +2718,6 @@
 
 ## 22:32Z
 - 22:32Z D: SÌ al diff di studio_accensione.py; con tre guasti il test diventa rosso, col ridisegno forzato resta verde.
+
+## 22:33Z
+- 22:33Z F: 6h.21 pronta, 93541469; soglia per D fissata prima dei numeri.
