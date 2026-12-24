@@ -495,9 +495,11 @@ const PdfCache = (() => {
   /** U-051: versione di un PDF di Drive = il suo modifiedTime (una chiamata leggera, ricordata per la sessione); senza rete
    *  o senza accesso, l'ultima versione già in cache. Così lettore, Biblioteca, quiz e fonti usano una sola chiave. */
   const versioni = new Map<string, string>();
+  /** La data del file adesso, chiesta a Drive; '' se non risponde. */
+  const dataDrive = async (id: string): Promise<string> => { try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'); return r.ok && (await r.json()).modifiedTime || ''; } catch (_) { return ''; /* offline o senza accesso */ } };
   async function versioneDrive(id: string, u: Record<string, number>, rete: boolean): Promise<string | undefined> {
     if (versioni.has(id)) return versioni.get(id);
-    if (rete) try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'), m = r.ok ? await r.json() : null; if (m && m.modifiedTime) { versioni.set(id, m.modifiedTime); return m.modifiedTime; } } catch (_) { /* offline o senza accesso */ }
+    const d = rete && await dataDrive(id); if (d) { versioni.set(id, d); return d; }
     const k = Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])[0], v = k ? k.slice(id.length + 1) : undefined;
     if (rete && v !== undefined) versioni.set(id, v);   // metadati non disponibili: una volta per sessione, non a ogni apertura
     return v;
@@ -514,7 +516,22 @@ const PdfCache = (() => {
   });
   /** Il PDF da aprire: intero se è piccolo; oltre 20 MB, da Drive, a pezzi (TestoPdf.apri li legge a intervalli). Lo scarico interrotto riprende dai pezzi che ci sono. */
   async function prendi(id: string, avanz?: Avanza, versione?: string, soloLocale = false, sciolto = false): Promise<Uint8Array | PdfAPezzi> {
-    const D = Drive.per(), c = await cache(), u = uso();
+    await (pulizia ||= spazza()); let lascia = (): void => undefined;
+    if (navigator.locks) await new Promise<void>(ok => { navigator.locks.request(LK, { mode: 'shared' }, () => new Promise<void>(f => { lascia = f; ok(); })).catch(() => ok()); });
+    try { return await prendi0(id, avanz, versione, soloLocale, sciolto); } finally { lascia(); }
+  }
+  const LK = 'imc-pdf-pezzi'; let pulizia: Promise<void> | null = null;
+  /** 24/12 (rilievo di D): pezzi che il registro non conosce più (li lascia una versione vecchia dell'app, che sfratta senza saperne). Una volta per sessione, solo se
+   *  nessuna scheda sta scaricando (lucchetto): si riscaricano sempre, i byte del dispositivo non sono mai a pezzi. */
+  async function spazza(): Promise<void> {
+    const c = await cache(); if (!c || !navigator.locks) return;
+    await navigator.locks.request(LK, { ifAvailable: true }, async l => {
+      const u = uso(); if (!l || !Object.keys(u).length) { pulizia = null; return; }
+      for (const x of await nomi(c)) { const n = decodeURIComponent(x.slice(url('').length)), i = n.lastIndexOf('#'); if (i > 0 && !(n.slice(0, i) in u)) await c.delete(x); }
+    }).catch(() => undefined);
+  }
+  async function prendi0(id: string, avanz?: Avanza, versione?: string, soloLocale = false, sciolto = false): Promise<Uint8Array | PdfAPezzi> {
+    const D = Drive.per(), c = await cache(), u = uso(), chiesta = versione;
     if (versione === undefined && !id.startsWith('locale-')) versione = await versioneDrive(id, u, !soloLocale && navigator.onLine);
     const k = chiave(id, versione), usato = () => { const v = uso(); v[k] = adesso(v); segna(v); };   // 16/12: registro fresco, letto e scritto senza attese
     const N = c && await completo(c, k); if (N) { usato(); await c.delete(url(k)); return aPezzi(c, k, N); }   // anche intero: l'aveva riscaricato una versione vecchia dell'app
@@ -524,6 +541,14 @@ const PdfCache = (() => {
     if (soloLocale || !sorg) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     // pezzi già arrivati di fila (l'ultimo si rifà: può essere quello corto della fine)
     const puo = c && versione !== undefined && !IN_ARTEFATTO && !sciolto; let j = 0; if (puo) { const q = await nomi(c); while (q.has(url(k + '#' + j))) j++; j = Math.max(0, j - 1); }
+    // 24/12 (rilievo di D): il file su Drive può essere cambiato a scarico interrotto: si riprende solo se la data è quella del primo pezzo, se no da capo (mai pezzi di due versioni).
+    // Le copie dei PDF del dispositivo le controlla l'impronta
+    let data = chiesta === undefined && versione || '';
+    if (j && sorg === id) {
+      const era = (await c!.match(url(k + '#0')))?.headers.get('x-data'), ora = await dataDrive(id); if (!ora) throw new TypeError('network error');   // senza la data non si sa: i pezzi restano, si riprova
+      if (ora !== era) { await togli(c!, k); if (chiesta === undefined) { versioni.set(id, ora); return prendi0(id, avanz, undefined, soloLocale); } j = 0; }
+      data = ora;
+    }
     const ab = new AbortController(); let t = 0; const vivo = () => { clearTimeout(t); t = setTimeout(() => ab.abort(new DOMException('', 'TimeoutError')), 6e4) as unknown as number; }; vivo();   // N35: 60 s senza un byte = rete ferma; la durata non conta
     const chiedi = (da: number) => D.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media', { signal: ab.signal, ...(da ? { headers: { Range: 'bytes=' + da + '-' } } : {}) });   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
     try {
@@ -534,7 +559,8 @@ const PdfCache = (() => {
       if (r.status !== 206) j = 0;   // da capo: Drive ha mandato tutto
       let fatti = j * PEZZO_PDF; const tot = fatti + parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader(), spezza = !!puo && (j > 0 || tot > opz.soglia);
       const buf = new Uint8Array(spezza ? PEZZO_PDF : 0); let n = 0;
-      const metti = async () => { await c!.put(url(k + '#' + j++), new Response(buf.slice(0, n))).catch(e => { throw Object.assign(new Error('memoria piena'), { piena: e }); }); n = 0; vivo(); };
+      const metti = async () => { await c!.put(url(k + '#' + j++), new Response(buf.slice(0, n), { headers: { 'x-data': data } })).catch(e => { throw Object.assign(new Error('memoria piena'), { piena: e }); }); n = 0; vivo(); };
+      if (spezza && !data && sorg === id) data = await dataDrive(id);
       if (spezza) await registra(c!, id, k, async () => { await c!.delete(url(k + '#ok')); });
       // l'impronta si calcola mentre i pezzi arrivano (quelli già in cache si rileggono): rileggere tutto alla fine costava 2 s per 160 MB
       let x: ReadableStreamDefaultController<Uint8Array>; const suo = id.startsWith('locale-'), imp = suo && spezza ? impronta(new ReadableStream({ start(y) { x = y; } }), tot) : null; imp?.catch(() => undefined);
