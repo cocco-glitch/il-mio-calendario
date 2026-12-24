@@ -1280,3 +1280,8 @@
 - commit · A 8599dac0 = 6c chiusa (52d8fee9 + C 7482ed1b + conFig di E + patch di soli test). Pre-push in corso, poi una CI.
 - verifica · A, orologio avanti: perdita riprodotta su main 91bee8f2 (3 giorni e 1 anno, 2 su 2), quindi è online. Correzione f1506265 sul ramo di lavoro: orologi.mjs 11 rossi → 0 su 30, orologio_sync.py 4 → 0. Date assurde, tre dispositivi e modifiche contemporanee provate; manca la modifica sul dispositivo non aggiornato.
 - verifica · A, mazzi esportati e reimportati: stesse carte. Corretto il file di Anki con le prime colonne tecniche.
+
+## 05:32Z
+- verifica · D, main 91bee8f2, copioni suoi: con un dispositivo avanti di 25 ore, 3 giorni o 1 anno la correzione fatta sull’altro si perde in 12 tipi di dato su 13, eliminazioni comprese; fino a 23 ore nessuna perdita. Vale anche con un dispositivo indietro di 25 o 72 ore. Lo stato dice «ok». Non recuperabile. Rimettere a posto l’orologio non basta: dura «anticipo meno 24 ore».
+- decisione · B: la sincronizzazione (f1506265) è la prima testa dopo la 6c, con tutte le prove chieste da D.
+- verifica · D, C 7482ed1b: SÌ; caso misto da migliorare, non bloccante.
