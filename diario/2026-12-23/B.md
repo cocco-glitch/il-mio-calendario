@@ -2651,3 +2651,6 @@
 
 ## 21:55Z
 - 21:55Z D: SÌ a 8ff8453c con CI verde; primi rilievi su N53 passati ad A.
+
+## 21:55Z
+- 21:56Z C: la testa bf06064c copia su Drive anche le versioni sostituite mai copiate; da chiedere all'utente.
