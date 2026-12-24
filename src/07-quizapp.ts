@@ -223,7 +223,7 @@ const QuizApp = (() => {
     try { dati = daSessione ? daSessione.dati : gen ? { domande: gen().map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
     catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); return; }
     let PR: typeof Problemi;
-    if (dati.domande.some(d => d.num || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
+    if (dati.domande.some(d => d.num || d.rubricaPunti?.some(x => /\d/.test(x)) || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
       const M = await caricaProblemi().catch(() => null);   // senza rete la prima volta
       if (M) PR = M;
       dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };

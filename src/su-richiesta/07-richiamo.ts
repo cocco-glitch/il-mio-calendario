@@ -42,7 +42,7 @@ const RichiamoFinale = (() => {
     const campo=h('textarea',{rows:7,'aria-label':'Testo del richiamo'}) as HTMLTextAreaElement,esito=h('ul.rich-esito');
     const f=foglio({titolo:'Richiamo · '+RICHIAMO_LEZIONE.min+' min',corpo:h('div.modulo',null,h('p',null,tit),
       h('p.piccolo',null,'Libro chiuso: scrivi 3–5 concetti e una domanda d’esame (domanda :: risposta diventa una flashcard).'),campo,
-      h('button.btn.neutro',{onclick:()=>void caricaChunk('studio-verifica.js',()=>typeof Rubrica!=='undefined').then(()=>{
+      h('button.btn.neutro',{onclick:()=>void caricaChunk('studio-verifica.js',()=>typeof Rubrica!=='undefined').then(()=>caricaProblemi().catch(()=>0)).then(()=>{if(typeof Rubrica==='undefined')return;
         const cc=u?.concettiChiave||[],si=Rubrica.valuta(campo.value,cc).coperti;esito.replaceChildren(...cc.map(x=>h('li',null,(si.includes(x)?'✓ ':'○ ')+x)),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));},(e:Error)=>avviso('Non disponibile: '+e.message+'.'))},'Confronta'),esito,
       h('button.btn',{onclick:()=>{const ap=Appunti.daRichiamo(id,campo.value,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
   }
