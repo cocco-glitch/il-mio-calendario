@@ -1192,3 +1192,7 @@
 
 ## 04:32Z
 - verifica · CI 51507656101 su F e1ce2307 (6b) tutta verde, 10 lavori su 10, compresi assistente e piano_unico. Contiene la 6 (c94333c4) e si può unire a main senza conflitti. Manca il sì di D sulle 3 righe cambiate; hash congelato.
+
+## 04:39Z
+- verifica · F, in locale sopra e1ce2307: file vero di 2 ore, 31 MB. Prima 1.646 MB di memoria, 10 s ed errore; ora 202 MB, meno di 1 s, 4 parti, una trascrizione sola. 0 parole perse e 0 doppie in 320 casi, con Groq simulato. Restano fuori m4a di Memo Vocali e mp3 sopra 24 MB. Mai provato su iPhone.
+- decisione · B: aveva chiesto a F un ramo nuovo, fuori dai suoi permessi; F ha rifiutato, giustamente. Il ramo di F si sblocca: la 6b resta fissata dall’hash e1ce2307, i commit nuovi vanno sopra.
