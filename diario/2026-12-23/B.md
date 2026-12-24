@@ -2034,3 +2034,8 @@
 ## 13:36Z
 - UTENTE: «avevo toccato la barra per cambiare paragrafo».
 - correzione · B: il paragrafo 2 non è stato saltato dall’app, l’ha saltato il tocco. Il difetto è che dopo il salto lo schermo va avanti di uno rispetto alla voce e segna come letto un paragrafo ancora in lettura.
+
+## 13:39Z
+- verifica · D su C 92ab5936: SÌ. 1.910 carte oltre l’esame: nessuna rivista più di una volta; 138 mai riviste, solo quando si salta il giorno prima dell’esame. Mostrare i conti non cambia nessun dato. Chi salta giorni trova un picco (caso peggiore 187 di turno in un giorno, più le scadute).
+- da fare · C, nel porto: frase del giorno stesso dell’esame; pillola che resta se si eliminano tutti i libri in coda.
+- limite · iPad e dati veri non provati.
