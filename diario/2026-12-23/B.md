@@ -1142,3 +1142,8 @@
 - errore · A, già online: mazzo importato da un solo file .md o .json, «Aggiorna da Drive» lo rilegge come CSV: carte spazzatura, correzioni perse, ripassi alla carta sbagliata. Corretto in 5edab104, provato su 5 formati. Non con txt, csv o cartella intera.
 - commit · A 38408f18 spinta, pre-push verde in 901 s, CI 51503768823 dalle 03:49Z. In locale: ab4459ec, a2bf8236 (app.js −2,3 KB, 4.216 B liberi), 5edab104, fd88b927.
 - decisione · B: la 6 resta chiusa. A unisce la 6b nella sua coda: testa 6c, una CI sola.
+
+## 03:56Z
+- verifica · D, A 38408f18: NO alla 5.8. Appunto diviso, stessa domanda, risposta opposta: la storia passa in 7 coppie su 10 (10→100 mg, ipo→ipertiroidismo, «è»→«non è»); in c94333c4 0 su 10. Mai andato online. Era il dubbio di B delle 02:45Z: i suoi esempi, riprovati da A, non l’avevano mostrato.
+- decisione · B: la storia passa fra copie, o con la domanda cambiata, solo a risposta identica. Costo: un refuso corretto spostando la riga riparte da zero.
+- verifica · D: SÌ a 0ca1681b (0 su 24 e 0 su 11) e alla frase a metà (1 falso allarme su 5.917 frasi; 14 tagli su 24 non riconosciuti); fa45cfd1 sì, ma i voti di una carta mai ripassata prima si staccano (10 sequenze su 14). E a8db55d1: SÌ.
