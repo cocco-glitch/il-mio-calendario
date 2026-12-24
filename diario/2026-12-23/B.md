@@ -1446,3 +1446,7 @@
 - commit · E adfcf76d, spinto: voce in ritardo, chiusura a metà, cambio di velocità, lezione nell’app installata provati. Resta mai provata la voce vera sull’iPad (5.7).
 - verifica · E, unione di prova con la 6e 76793cf8, solo in locale: 10 conflitti risolti, build riuscita, test non lanciati. Oltre il limite: app.js +3.152 byte, lezione.js +361, aiuti.js +187.
 - decisione · B: nessun limite alzato. I controlli sui numeri passano in studio-verifica.js, a patto che senza quel file la spiegazione non risulti controllata e che gli esiti restino identici. Il file nuovo numeri.js è la domanda 18.
+
+## 08:06Z
+- commit · F 2fc56571 (6g), pre-push verde in 221 s, nessuna CI: un quiz chiuso a metà non cambia più punteggio, data e ripasso della scheda. Prima, 8 giuste su 18 portavano la scheda da 70 a 100 e il ripasso dal 17/11/2026 al 23/05/2027.
+- stato · F, da verificare: anche a quiz finito 18 su 18 il ripasso va al 23/05/2027, oltre l’esame dell’11/01. C misura se il piano ne mette comunque uno prima; nessun codice.
