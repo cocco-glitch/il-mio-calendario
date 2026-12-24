@@ -1,4 +1,4 @@
-// 07-importacarte.ts — importare flashcard (file, Drive, mazzo di un compagno) e menu «⋯» di un mazzo. Nel chunk studio-verifica.js, accanto a CondividiMazzo.
+// 07-importacarte.ts — importare flashcard (file, Drive, mazzo di un compagno) e menu «⋯» di un mazzo. Nel chunk studio-verifica.js.
 // 24/12/2026: uscito da 07-carte.ts (app.js) e 07-ripassocarte.ts senza cambi di comportamento, per fare posto in app.js. Si entra da importaCarte() e opzioniMazzo().
 const ImportaCarte = (() => {
   function csvRiga(riga: string, sep: string): string[] {
@@ -104,13 +104,15 @@ const ImportaCarte = (() => {
         h('button.btn.neutro', { onclick: () => f.chiudi() }, 'Annulla'))) });
   }
 
+  /** 24/12: CondividiMazzo sta in strumenti-quiz.js, dove c'è posto: si usa di rado e arriva al primo uso. */
+  const conCompagno = (fai: () => unknown) => void caricaStrumentiQuiz().then(fai).catch((e: Error) => avviso('Non disponibile: ' + e.message));
   function apri(padre?: string): void {
     const fileLocale = h('input', { type: 'file', multiple: true, accept: '.txt,.csv,.tsv,.md,.markdown,.json,text/*,application/json', style: { display: 'none' }, onchange: async () => {
       const fl = (fileLocale as HTMLInputElement).files; if (!fl || !fl.length) return;
       const x = await Promise.all(Array.from(fl).map(async f => ({ name: f.name, testo: await f.text() }))); fs.chiudi();
       // il mazzo di un compagno si riconosce dal contenuto, qualunque nome abbia preso il file
       const suoi = x.filter(y => /^\s*\{\s*"formato"\s*:\s*"mazzo-flashcard"/.test(y.testo)), altri = x.filter(y => !suoi.includes(y));
-      if (suoi.length) { for (const y of suoi) await CondividiMazzo.importa(y.testo, padre, disegna); }
+      if (suoi.length) conCompagno(async () => { for (const y of suoi) await CondividiMazzo.importa(y.testo, padre, disegna); });
       if (altri.length) anteprimaImport(altri, padre, disegna);
     } }) as HTMLInputElement;
     const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null,
@@ -137,7 +139,7 @@ const ImportaCarte = (() => {
       if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); avviso(n < 0 ? 'Nel file non trovo carte: il mazzo resta com’è.' : n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
       if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
       if (r === 'esp') r = await chiedi('Condividi o esporta «' + m.nome + '»', [{ testo: 'A un compagno', valore: 'comp', sotto: 'Un file da mandare: solo le carte, senza i tuoi dati.' }, { testo: 'Per Anki o Quizlet', valore: 'anki', sotto: 'Un file di testo da importare lì.' }]);
-      if (r === 'comp') CondividiMazzo.apri(m);
+      if (r === 'comp') conCompagno(() => CondividiMazzo.apri(m));
       if (r === 'anki') void caricaChunk('carte-pilota.js', () => typeof esportaMazzo !== 'undefined').then(() => esportaMazzo(m));
       if (r === 'del') {   // K-05: conferma con il numero di carte, poi «Annulla»
         const mazzi = Carte.albero(m.id), carte = Carte.carte().filter(c => mazzi.includes(c.mazzo));
