@@ -49,7 +49,9 @@ const FiguraVoce = (() => {
     for (const k of el.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
   }
   function chiudi(calma = false): void {
-    scartata = undefined; if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, fine = () => { el?.remove(); mini.classList.remove('lz-posto', 'lz-accesa'); }, a = rim.getBoundingClientRect(); su = undefined;
+    scartata = undefined; if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, fine = () => {   // a fine animazione la frase dopo può aver già segnato la stessa miniatura: si toglie solo il proprio segno
+      el?.remove(); if (su?.mini !== mini || !su.el !== !el) mini.classList.remove(el ? 'lz-posto' : 'lz-accesa');
+    }, a = rim.getBoundingClientRect(); su = undefined;
     if (!el || !calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
     const o = { duration: GIU, easing: 'ease-in', fill: 'forwards' } as const;
     for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
