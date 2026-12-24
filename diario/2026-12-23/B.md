@@ -1752,3 +1752,7 @@
 ## 10:37Z
 - commit · C fe55769e (claude/prepara-tutti = 8d7f8040 + 9a4a6bf1), in spinta. Giro intero verde col selettore vero e Drive finto: cartella, «Seleziona tutti (18)», «Aggiungi 18 file», «Preparali per Claude», 18 testi, 0 doppioni. Simulata solo la lettura dei PDF.
 - domanda per l’utente, aperta: ok alla ricerca su Drive (9a4a6bf1) se D e CI dicono sì.
+
+## 10:39Z
+- commit · E 7c2e6dbd su GitHub (ramo claude/focused-dirac-bozn5q, testa 9aee526d, controllo del push verde in 1.971 s). Libera 2.029 byte; per la 6g si prende solo quello.
+- ordine · B ad A: 6g sopra fe55769e di C, dopo l’uscita di N36. E unisce main e percorre i 5 passi delle figure.
