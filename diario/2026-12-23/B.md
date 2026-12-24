@@ -2742,3 +2742,6 @@
 
 ## 22:55Z
 - UTENTE: anello tratteggiato sì; Wind in chat resta com'è; icona della barra più fedele; vuole una sessione dedicata. Incarico di G scritto.
+
+## 22:58Z
+- UTENTE: «ok adesso dai identità e direzione alla nuova sessione». G · Interfaccia avviata, incarico mandato.
