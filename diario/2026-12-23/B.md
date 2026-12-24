@@ -828,3 +828,8 @@
 
 ## 00:11Z
 - stato · A ha fermato la CI in tempo; 8b8d6ed5 in pre-push, sarà sul ramo senza CI per D e C. Aspetta la correzione finale di F.
+
+## 00:11Z
+- verifica · C: lezione_invarianza leggeva prima che la lezione fosse aperta (scritta rimasta dal passo prima). Con apertura rallentata di 700 ms il test vecchio cade nello stesso punto, il nuovo no; 30 giri a CPU occupata, 0 rossi. Il legame col rosso della CI è dedotto, non osservato. L’app non perde il punto (pos registrata; livello, esiti e scelta no).
+- commit · C 0a03fd34 (piano-numeri), CI 51469571416; ea2856e4 (piano-dopo).
+- verifica · CI 51467971313 su F 8e9849b9 tutta verde.
