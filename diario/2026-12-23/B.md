@@ -2700,3 +2700,6 @@
 
 ## 22:21Z
 - 22:20Z C: 1.4 quasi chiusa; 1.4.f e 1.4.g corretti in f5b37044, escono con N54.
+
+## 22:23Z
+- 22:23Z C: 7ced35a7; «Ricalcola» sistema le sovrapposizioni già presenti.
