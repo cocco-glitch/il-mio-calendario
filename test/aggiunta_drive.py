@@ -2,6 +2,9 @@
 - N1 50 PDF, «Fatto» toccato a metà e versione nuova dell'app sul sito nello stesso momento: nessuna ricarica, 50 su 50, tutti nella cartella; si vede a che punto è e l'esito arriva a foglio chiuso;
 - N2 modulo di un'altra versione prima della scelta: lo dice subito, non si sceglie niente e niente entra a metà;
 - N3 guasto a metà: dice quanti sono entrati e i nomi di chi manca; riscelti tutti, entrano solo i mancanti;
+- N5 app chiusa a metà: gli entrati restano, riscegliere tutto non fa doppioni;
+- N4 nomi che cambiano solo per punteggiatura, accenti o alfabeto: un libro per file, mai due file diversi insieme in silenzio; «Trattato 1-20», «21-40» sono un libro solo, e si dice in quanti libri;
+  un libro che c'era già, anche rinominato, tiene il suo id e riceve la versione nuova; accenti scritti in due modi (Mac e Windows) sono lo stesso nome.
 Uso: python3 test/aggiunta_drive.py"""
 import json, os, re, shutil, tempfile
 from urllib.parse import urlparse, parse_qs
@@ -68,6 +71,19 @@ with sync_playwright() as pw:
     sito, srv, pg = app(drive(['Week %02d' % i for i in range(1, 21)])); pg.evaluate(LENTO, 13); scegli(pg, 20).click(); pg.locator('.foglio [aria-live=polite]', has_text='Non aggiunti').wait_for(timeout=15000); t = pg.locator('.foglio [aria-live=polite]').first.inner_text(); s = pg.evaluate(STATO)
     ok(re.search(r'^13 PDF aggiunti da Drive\. Non aggiunti \(7\): «Week 14.pdf», «[^»]+», «[^»]+» e altri 4\.$', t) and s['libri'] == 13, 'N3 guasto a metà: quanti e quali (%s)' % t)
     pg.evaluate("() => document.querySelectorAll('dialog[open], .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate("() => vai('biblioteca')"); scegli(pg, 20).click(); pg.locator('.foglio [aria-live=polite]', has_text='aggiunti da Drive').wait_for(timeout=15000); s2 = pg.evaluate(STATO); ok(s2['libri'] == s2['pdf'] == 20, 'N3 riscelti tutti e 20: nessun doppione, nessuno manca (prima %s, poi %s)' % (s, s2)); pg.context.close(); srv.shutdown()
+    # N5
+    sito, srv, pg = app(drive(['Lab %d' % i for i in range(1, 31)])); pg.evaluate(LENTO, 0); scegli(pg, 30).click(); pg.wait_for_function('() => __k >= 10'); pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => Stato.tutti('libro').length > 0"); pg.evaluate("async () => { await caricaBibliotecaUI(); await Drive.sincronizza(false); vai('biblioteca'); }"); s = pg.evaluate(STATO)
+    pg.locator('.bc-cart', has_text='Fisica').first.click(); scegli(pg, 30).click(); pg.locator('.foglio [aria-live=polite]', has_text='aggiunti da Drive').wait_for(timeout=15000); s2 = pg.evaluate(STATO); ok(9 <= s['libri'] < 30 and s2 == {'libri': 30, 'pdf': 30, 'posto': 30}, 'N5 app chiusa a metà: gli entrati restano (%s); riscelti tutti e 30, nessun doppione (%s)' % (s, s2)); pg.context.close(); srv.shutdown()
+
+    # N4
+    NOMI = ['Lez 1.2', 'Lez 1-2', 'Lez 1_2', 'Società 1', 'societa 1', 'Εισαγωγή', 'Βιολογία', '生物学', '化学', 'Q&A week 1', 'Q A (week 1)', 'Trattato 1-20', 'Trattato 21-40', 'Trattato 41-60']
+    sito, srv, pg = app(drive(NOMI)); scegli(pg, 14).click(); pg.locator('.foglio [aria-live=polite]', has_text='aggiunti da Drive').wait_for(timeout=15000); t = pg.locator('.foglio [aria-live=polite]').first.inner_text(); libri = pg.evaluate("() => Stato.tutti('libro').filter(l => l.pdf.some(p => /^p\\d/.test(p.id || ''))).map(l => [l.nome, l.pdf.length, l.id])")
+    ok(sorted(x[0] for x in libri) == sorted(NOMI[:11] + ['Trattato']) and all(x[1] == (3 if x[0] == 'Trattato' else 1) for x in libri) and len({x[2] for x in libri}) == 12, 'N4 14 PDF con nomi simili: 12 libri, solo le parti stanno insieme (%s)' % [x[:2] for x in libri]); ok(t == '14 PDF aggiunti da Drive, in 12 libri.', 'N4 dice in quanti libri (%s)' % t)
+    pg.context.close(); srv.shutdown()
+    sito, srv, pg = app(drive(['Fisica generale', 'Societa\u0300 2']))   # «à» scritta come lettera più accento
+    pg.evaluate("""async () => { const s = r => Stato.salva({ type: 'libro', updatedAt: 0, materia: 'F', fonte: 'auto', mappa: null, ...r }, true); await s({ id: Biblioteca.idLibro('F', 'Fisica generale'), nome: 'Il mio Fisica', pdf: [{ nome: 'Fisica generale.pdf', id: 'vecchio', pagine: 9 }] }); await s({ id: Biblioteca.idLibro('F', 'Società 2'), nome: 'Società 2', pdf: [] }); }""")
+    scegli(pg, 2).click(); pg.locator('dialog button', has_text='È una nuova versione').click(); pg.locator('.foglio [aria-live=polite]', has_text='aggiunti da Drive').wait_for(timeout=15000); r = pg.evaluate("() => Stato.tutti('libro').filter(l => l.pdf.some(p => /^p\\d/.test(p.id || ''))).map(l => [l.id, l.pdf.map(p => p.id), (l.pdf[0].precedenti || []).map(v => v.id)]).sort()")
+    ok(r == [['lib-f-fisica-generale', ['p0'], ['vecchio']], ['lib-f-societa-2', ['p1'], []]], 'N4 libri di prima: stesso id, la versione vecchia resta fra le precedenti (%s)' % r); pg.context.close(); srv.shutdown()
     br.close()
 shutil.rmtree(tmp, ignore_errors=True)
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]
