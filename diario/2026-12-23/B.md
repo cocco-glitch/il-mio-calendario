@@ -1854,3 +1854,6 @@
 ## 11:41Z
 - verifica · E: l’evidenziatore avanza parola per parola sul computer; su iPhone e iPad colora in una volta la parte che parla della figura (la pagina resta ferma mentre la voce parla).
 - stato · E, pinoutikz p. 3: causa trovata (disegno sotto l’1,2% della pagina scartato dalla soglia); soglia 0,6% in misura su 825 articoli, in una copia separata.
+
+## 11:42Z
+- stato · F, quiz (6h): i tre commit costano 1.280 byte e un quarto ne libera 1.590, saldo −310. quiz_voto diviso in due file, 59 controlli prima e dopo. Suite 215/215; hash verso le 12:40Z.
