@@ -2173,3 +2173,6 @@
 - Misura della voce sul suo iPhone: dopo cancel, start a 36/46/49 ms (subito) e 258/384/259 ms (dopo 250 ms), parla 6 su 6.
 - Pagina di prova aggiornata: versione 1798125509-d106, cambia solo figura-voce.js.
 - C: testi di 6g.1.a e 6g.1.f approvati da me, ramo claude/aggiunta-drive, previsto 15:50Z.
+
+## 15:20Z
+- E: la sequenza canceled/finisce/comincia del primo registro è il passaggio normale di WebKit, non un tocco. Anche senza raddoppio resta uno scatto di circa 375 px: ok a farlo scivolare in 300 ms, commit a parte, lo giudica l’utente.
