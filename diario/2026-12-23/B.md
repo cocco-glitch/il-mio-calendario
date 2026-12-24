@@ -2279,3 +2279,6 @@
 
 ## 16:35Z
 - A: 3f5eb626 spinto, pre-push verde. d43e9b04 (libroDa) in locale, rosso prima e verde dopo; suite intera e CI non fatte. Novità quasi piene: 11.253 su 11.264 byte in aiuti.js.
+
+## 16:36Z
+- CI 51622842037 su 2cda5c52 finita; pacchetto pubO pronto. Chiesto all’utente l’ok per sito e app dentro Claude.
