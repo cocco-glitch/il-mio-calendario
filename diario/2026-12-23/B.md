@@ -894,3 +894,8 @@
 ## 00:59Z
 - verifica · CI 51476077147 su A 8fce9f19: gruppo 4 rosso, solo rapido_comandi «Annullato» (testo letto vuoto). Causa letta da B nel codice, da confermare: seSalvato scrive il testo dopo Stato.scritto(), il test aspetta solo che spariscano i pulsanti. Non è un difetto dell’app.
 - decisione · B: si provano con il salvataggio rallentato tutti i test sui 18 usi di seSalvato, poi una CI nuova. C non lancia la sua prima.
+
+## 00:59Z
+- verifica · D, salvataggio di A 8fce9f19: SÌ. 0 perdite su 90 giri (48 senza canale con voci diverse, 30 con la stessa voce, 12 con canale); su 68fd9537 10 su 24. Limite: al 95% esclude solo più del 3% circa di giri difettosi. Un caso su 10 con schede di versioni diverse aperte insieme: è il codice vecchio, già online. Test cambiato non allentato (tolta la riga torna rosso).
+- domanda (mattino) · dopo la messa online conviene chiudere e riaprire tutte le schede dell’app, finché ne resta aperta una vecchia la perdita è possibile.
+- stato · due difetti già online sulla cancellazione dei dati passati ad A. Non provato: Safari, telefono e memoria piena veri, cambio account dall’interfaccia.
