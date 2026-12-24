@@ -2,7 +2,7 @@
 
 Solo studio e schizzo (`2026-12-24-schizzo-n53-360.png`): nessun codice. Codice letto su d7d44fea + aac112ee.
 
-**In breve.** Collegare fonti nella stessa lingua si può, a 0 token e con pochi falsi (circa 1%), ma il metodo perde ancora quasi metà dei collegamenti: 45% in inglese, 65% su dispense italiane vere con le soglie ferme. Fra italiano e inglese non è pronto. L'app deve quindi dire «non ho trovato», mai «non c'è». Prima del codice serve una conferma in italiano su dispense nuove.
+**In breve.** Collegare fonti nella stessa lingua si può, a 0 token e con pochi falsi (circa 1%), ma il metodo perde ancora quasi metà dei collegamenti: 45% in inglese, 65% su dispense italiane vere con le soglie ferme. Fra italiano e inglese non è pronto. L'app deve quindi dire «non ho trovato», mai «non c'è». La conferma in italiano su fonti nuove è fatta (2d): 68% collegati, 1,6% falsi; in medicina 79%, in diritto e programmazione 45%.
 
 ## 1. Chi legge le fonti oggi
 
@@ -75,6 +75,10 @@ Soglie ferme, 77 argomenti (genetica, biologia molecolare, patologia, microbiolo
 - **Glossario di Claude:** ho affidato la prova a un agente con Haiku 5.5, su elenchi di parole di 6 materie. La richiesta è stata rifiutata dalle protezioni del modello (codice `[bio]`), probabilmente per gli elenchi di microbiologia o patologia. Non l'ho aggirata. Conta anche per il prodotto: un glossario di medicina può essere rifiutato, quindi l'app deve reggere senza.
 - **Costo stimato, non misurato:** circa 500 parole per piano = 2.800 token in ingresso e 6.500 in uscita. Haiku 5.5 circa 0,4 centesimi, Sonnet 5.6 circa 7. Una volta per piano, non per libro: vale per tutte le fonti inglesi della materia.
 - **Consiglio:** nella prima versione le fonti in un'altra lingua non si collegano da sole, e l'app lo dice.
+
+### 2d. Conferma su fonti italiane nuove
+
+Protocollo scritto e depositato prima della prova: `2026-12-24-n53-pezzo0-protocollo.md`, con risultato, limiti e consiglio sulle soglie.
 
 **Il metodo in prova, 0 token.** 1) L'argomento diventa un'impronta: titolo, concetti e le 24 radici più tipiche delle sue pagine nel libro del piano. 2) BM25 sulla fonte nuova, con le pagine vicine della stessa sezione che si sostengono. 3) Tre condizioni insieme: copertura dell'impronta ≥ 0,25, concetti presenti ≥ 0,4, ricerca all'indietro (la pagina trovata, cercata nel libro del piano, ricade sull'argomento) ≥ 0,6. Se una manca: «qui non c'è». Regole sulla forma, nessuna parola di una materia.
 **Tempo:** indice di 1.591 pagine 0,7 s, poi 5–78 ms per argomento, su questo container. Su iPhone non misurato: va a pezzi.
