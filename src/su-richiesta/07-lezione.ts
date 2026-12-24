@@ -96,12 +96,6 @@ const Lezione = (() => {
   const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
   /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
   const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
-  const ISTR: Record<LivelloLezione, string> = {
-    breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi (1.000-1.400 battute); chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
-    media: 'in 4-6 paragrafi (1.800-2.300 battute), con il ragionamento passo passo',
-    // 24 (banco R2: Dettagliato lungo come Medio, «troppo» sul materiale scarno): diverso nel contenuto, non nelle parole
-    dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
-  };
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
   /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Basta per leggere una lezione già scritta. */
   const conTW = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
@@ -188,12 +182,13 @@ const Lezione = (() => {
     if (typeof PaginaLibro !== 'undefined') PaginaLibro.libera();
     if (typeof PdfPezzi !== 'undefined' && !Lettore.ora()) PdfPezzi.chiudi();
   }
+  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: dove c'è una figura si
+   *  aspettano 15 s (il criterio per la prima pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), se no 2 s; poi si scrive senza.
+   *  Scaduti una volta, bastano 2 s finché una figura non torna ad arrivare. Pagine scansionate: l'immagine è il testo, 45 s come le richieste a Drive
+   *  (06-drive.ts), poi l'errore con «Prova di nuovo». */
+  let pazienza = 15e3;
   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
    *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
-  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: dove c'è una figura si aspettano
-   *  15 s (il criterio per la prima pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), se no 2, poi si scrive senza. Scaduti una volta, le richieste dopo aspettano 2 s finché una
-   *  figura non torna ad arrivare. Pagine scansionate: l'immagine è il testo, 45 s come le richieste a Drive (06-drive.ts), poi l'errore con «Prova di nuovo». */
-  let pazienza = 15e3;
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
@@ -219,17 +214,6 @@ const Lezione = (() => {
   const chiaveMat = (m?: string) => 'livello lezione ' + String(m || '').toLowerCase().trim();
   /** Livello scelto l'ultima volta per la materia (la lezione nuova parte da lì). */
   const preferito = (m?: string) => { const x = MemoriaIA.migliori('spiegazioni', 'livello', 99).find(y => y.k === chiaveMat(m)); return x ? liv(x.v) : undefined; };
-  /** 18 (banco L6: 2 dei 3 paragrafi infedeli dicevano «il testo si interrompe» col seguito nella pagina dopo): l'ultima pagina della
-   *  schermata finisce senza punteggiatura finale → l'inizio della pagina dopo della lezione fino alla prima frase chiusa (al più 800
-   *  battute); la prima comincia con la minuscola → la fine della pagina prima (600). Regola sulla struttura di un libro qualsiasi. */
-  function bordi(p: PagLz[], t: PagLz[]): string {
-    const riga = (x: PagLz) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
-    const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
-    let out = '';
-    if (prima && /^\p{Ll}/u.test(riga(a))) out += '\n\n[p. ' + prima.s + ', solo la fine: il discorso comincia qui]\n' + riga(prima).slice(-600);
-    if (dopo && !/[.!?…:;»"”)\]]$/.test(riga(z))) { const d = riga(dopo), k = d.search(/[.!?…](\s|$)/); out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800); }
-    return out;
-  }
   /** 22/12 notte: cosa lo studente sa, dai dati dell'app: concetti verificati (padronanza `con:` e ultime risposte delle lezioni) e punti fragili
    *  (gli stessi dati, più gli errori recenti). Nel prompt entrano solo quelli che c'entrano con le pagine (TestoWind.studente). */
   function conosce(sc: SchermataLezione): { sa: string[]; fragili: string[] } {
@@ -270,7 +254,7 @@ const Lezione = (() => {
     if (!p) {
       p = conTesto().then(() => {
         const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p as PagLz).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
-        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
+        const ctx = { concetto: sc.concetto, istr: TestoWind.ISTR[liv], pagine: pagineTesto(mie, 6000) + TestoWind.bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
         return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
           .then(r => {
             if (!r.testo) throw Error('risposta vuota');
@@ -375,7 +359,7 @@ const Lezione = (() => {
       for (const x of Array.from(par.matchAll(CIT))) {
         p.append(...em(par.slice(da, x.index)), ' '); da = (x.index || 0) + x[0].length;
         const c = cv[k++] || { esito: '❓' }, pg = c.a || x[2], et = c.a ? 'p. ' + c.a : (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]), no = c.esito === '✗' || c.esito === '⚠';
-        const l = ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
+        const l = !ok.size || ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
           'aria-label': no ? 'Controlla sul libro: le parole del paragrafo non sono a pagina ' + pg : 'Apri la pagina ' + pg + ' del libro' }, et + (no ? '?' : ''))
           : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?');
         p.append(/[.,;:!?)]/.test(par[da]) ? h('span.lz-unito', null, l, par[da++]) : l);   // il punto dopo la linguetta non va a capo da solo
@@ -395,39 +379,43 @@ const Lezione = (() => {
       + (c.pa ? ' · Paragoni non dal\u00a0libro:\u00a0' + c.pa : '');
   }
 
-  function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[]): void {
-    const ok = new Set(t.map(p => p.s.toLowerCase()));
-    const pos = h('p.lz-pos', { 'data-nota': typeof dubbioPdf !== 'undefined' && dubbioPdf(lz) }), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
+  /** `t` può arrivare vuoto (lezione già scritta, Drive lento o muto): la si legge lo stesso e `arriva` lo riempie. Chi scrive qualcosa di nuovo aspetta le pagine (`conPag`). */
+  function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[], arriva: () => Promise<unknown>): void {
+    const ok = new Set<string>(), conPag = <T>(f: () => Promise<T>): Promise<T> => t.length || !IN_ARTEFATTO ? f() : arriva().then(f);
+    const pos = h('p.lz-pos', { 'data-nota': typeof dubbioPdf !== 'undefined' && dubbioPdf(lz) }), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello');
     const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }),
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
-    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conCor().then(() => Correggi.apri(lz, lib, t, disegna)) }, 'C’è un errore?') : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+    const lato = h('div.lz-lato', null, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conPag(() => conCor().then(() => Correggi.apri(lz, lib, t, disegna))).catch(e => avviso(errore(e) + '.')) }, 'C’è un errore?')
+      : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
     // 23/12 (disegno confermato dall'utente): la barra in cima, sempre lì: Wind, il campo «Chiedi a Wind…», l'audio e, a voce accesa, i suoi comandi
     const bar = h('div.lz-bar', { role: 'group', 'aria-label': 'Wind' }, h('div.lz-riga')); let viaRisposta = (): void => undefined;
     const radice = h('div.lz', null, bar, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
     v.corpo.append(radice);
     v.segnale.addEventListener('abort', libera);
-    /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
-     *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
-    let tFig = 0, viaAvviso = (): void => undefined; v.segnale.addEventListener('abort', () => viaAvviso());
+    /** N49: i nomi delle figure diventano tasti appena i ritagli sono pronti. Mai mentre la voce parla (iPad: il ridisegno la interrompe): entrano nel
+     *  silenzio prima del paragrafo che ne nomina una (`varco`), in pausa o a fine lettura. Chi legge non perde il segno: il paragrafo in cima resta dov'è. */
+    let tFig = 0; const legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla, FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined;
+    /** Il nome toccato: apre la figura sotto il suo paragrafo, o sotto la riga del nome se il paragrafo è lungo; senza posto a tutto schermo. Toccato di nuovo la chiude.
+     *  Mentre la voce legge compare in un colpo solo: ogni ridisegno in più può interromperla (FERMA, 07-lezionevoce.ts). */
+    const tocca = (rim: Rim): void => {
+      const F = FV(), q = document.createRange(); if (F?.aperta === rim) return F.via();
+      if (![rim.closest('p, .lz-altre')!, rim].some(x => { q.selectNodeContents(x); return F?.apri(rim, q, !legge(), true); })) rim.fig!.grande(rim);
+    };
+    // un tocco fuori chiude la figura; su un tasto fa il tasto e la figura resta. Sul dialogo e non sul documento: iPhone non manda al documento il clic sul testo
+    const D = v.corpo.closest('dialog')!; D.addEventListener('click', e => { if (!(e.target as Element).closest('button, a, input, textarea')) FV()?.via(); }, { signal: v.segnale });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && FV()?.aperta && modaleInCima() === D) { e.preventDefault(); e.stopImmediatePropagation(); FV()!.via(); } }, { capture: true, signal: v.segnale });
     const figure = (sc: SchermataLezione) => {
-      clearInterval(tFig); viaAvviso(); let udito: Element | null = null; const da = performance.now(), ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla;
-      // Figure in ritardo: mai scartate, mai inserite mentre la voce parla (iPad: il ridisegno la interrompe). Entrano da sole alla prima pausa o a fine lettura;
-      // a voce spenta le fa entrare lo studente. Oltre 2 s = quanto le aspetta la voce (07-lezionevoce.ts)
-      const entra = (img: boolean, metti: () => void) => {
-        const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
-        const si = () => {   // il paragrafo ascoltato (anche a voce appena spenta) o, se non si vede, il primo che si legge resta dov'è
-          clearInterval(tFig); viaAvviso(); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...udito ? [udito] : [], ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
-          metti(); if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
-        if (voce && !legge()) return si();
-        if (!voce) {
-          const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
-          avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); viaAvviso = () => [...document.querySelectorAll<HTMLElement>('.avviso')].find(e => e.dataset.testo === x)?.click(); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
-        }
-        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge()) si(); }, 250);
+      clearInterval(tFig); FV()?.chiudi();   // il testo cambia: la figura aperta non ha più il suo nome
+      caricaChunk('figura-voce.js', () => typeof FiguraVoce != 'undefined').catch(() => 0);   // il riquadro si prepara prima: il tocco non aspetta
+      const entra = (metti: () => void): void => {
+        const si = () => { clearInterval(tFig); const p = [...radice.querySelectorAll('p')].find(p => p.getBoundingClientRect().bottom > bar.getBoundingClientRect().bottom), a = p?.getBoundingClientRect().top;
+          metti(); metti = () => {}; if (p) v.corpo.scrollTop += p.getBoundingClientRect().top - a!; };
+        if (!legge()) return si();
+        tFig = window.setInterval(() => { if (v.segnale.aborted) clearInterval(tFig); else if (typeof LezioneVoce != 'undefined' && LezioneVoce.parla) LezioneVoce.varco = si; else si(); }, 250);
       };
-      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), entra), () => undefined); };
+      void fl().then(() => FigureLibro.metti(testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, tocca, entra), () => undefined); };
     const vai = (d: number) => {
       viaRisposta();
       if (lz.pos + d >= lz.schermate.length) {
@@ -468,7 +456,7 @@ const Lezione = (() => {
       if (!avvia && !riparando.has(d)) { el.append(h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Rispiegamelo')); return el; }
       el.append(et, h('span.scheletro'), h('span.scheletro.corto'));
       ascoltaR.set(d, x => el.replaceChildren(et, ...paragrafi(x).map(r => h('p', null, r))));
-      ripara(lz, t, sc, d).then(() => { ascoltaR.delete(d); if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
+      conPag(() => ripara(lz, t, sc, d)).then(() => { ascoltaR.delete(d); if (lz.pos === i && !v.segnale.aborted) { verifica(i); if (typeof FigureLibro !== 'undefined') FigureLibro.lega(); } }, e => {
         ascoltaR.delete(d); if (v.segnale.aborted) return;
         el.replaceChildren(h('p', null, 'Wind non è riuscito a rispiegare: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Prova di nuovo'));
       });
@@ -524,7 +512,7 @@ const Lezione = (() => {
       const sc = lz.schermate[i];
       if (!sc.domande.length) {
         sez.replaceChildren(h('h3', null, 'Verifica'), h('p.lz-nota', null, 'Wind prepara le domande…'));
-        generaDomande(lz, t, i).then(() => { if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
+        conPag(() => generaDomande(lz, t, i)).then(() => { if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
           if (lz.pos !== i || v.segnale.aborted) return;
           sez.replaceChildren(h('h3', null, 'Verifica'), ...IN_ARTEFATTO ? [h('p', null, 'Domande non pronte: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: () => verifica(i) }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
         });
@@ -533,6 +521,20 @@ const Lezione = (() => {
       sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.map(d => d.perche ? perche(sc, d) : scelta(sc, d)), consiglio); consiglia(sc);
     };
     let letta: ReturnType<typeof setTimeout> | undefined;
+    const scrivi = (sc: SchermataLezione, nuovo: boolean): void => {
+      t.forEach(p => ok.add(p.s.toLowerCase()));
+      const cv = controllo(sc.testo, t), okS = new Set(t.length ? [...ok, ...(sc.ric || []).map(x => x.toLowerCase())] : []); testo.replaceChildren(...righe(sc.testo, lib, okS, nuovo, cv));
+      fonti.textContent = t.length ? frase(citazioni(sc.testo, Array.from(okS)), cv) : 'Citazioni non controllate: mancano le pagine del libro.';
+    };
+    /** Le pagine arrivano a lezione aperta: si controllano le citazioni ed entrano le figure, mai mentre la voce legge o ha un paragrafo in corso. */
+    const attendi = (): void => {
+      if (t.length || !IN_ARTEFATTO) return;
+      arriva().then(() => { const x = window.setInterval(() => {
+        const sc = lz.schermate[lz.pos]; if (v.segnale.aborted || ok.size) return clearInterval(x);
+        if (typeof LezioneVoce != 'undefined' && LezioneVoce.parla || testo.querySelector('p.ora') || !sc.testo) return;
+        clearInterval(x); scrivi(sc, false); figure(sc);
+      }, 250); }, () => { if (!v.segnale.aborted) fonti.append(' ', h('button.btn-testo', { type: 'button', onclick: (e: Event) => { (e.target as HTMLElement).remove(); attendi(); } }, 'Prova di nuovo')); });
+    };
     const disegna = (nuovo = false): void => {
       const i = lz.pos, sc = lz.schermate[i], k = chiave(lz, i), ultima = i === lz.schermate.length - 1;
       pos.textContent = 'Concetto ' + (i + 1) + ' di ' + lz.schermate.length + ' · ' + sc.concetto;
@@ -543,20 +545,20 @@ const Lezione = (() => {
         void genera(lz, t, i);   // dal livello salvato: sincrono
         // 23/12: vista = 10 s sullo schermo. Chi salta con «Avanti» sta 1–2 s, chi legge anche solo un paragrafo di più; con una risposta conta comunque (partiViste)
         clearTimeout(letta); letta = setTimeout(() => { if (lz.pos === i && !v.segnale.aborted) { lz.schermate[i].vista = Date.now(); void salva(lz); } }, 10000);
-        const cv = controllo(sc.testo, t), okS = new Set([...ok, ...(sc.ric || []).map(x => x.toLowerCase())]); testo.replaceChildren(...righe(sc.testo, lib, okS, nuovo, cv)); fonti.textContent = frase(citazioni(sc.testo, Array.from(okS)), cv);
-        mod.textContent = nomeModello(sc.modello); verifica(i); void (ultima ? caricaFontiStudio().then(() => caricaChunk('ripresi.js', () => typeof Ripresi !== 'undefined')).then(() => Ripresi.prepara(lz, v.segnale)) : genera(lz, t, i + 1)).catch(() => { /* la si riprova all'arrivo */ });
+        scrivi(sc, nuovo);
+        mod.textContent = nomeModello(sc.modello); verifica(i); void (ultima ? caricaFontiStudio().then(() => caricaChunk('ripresi.js', () => typeof Ripresi !== 'undefined')).then(() => Ripresi.prepara(lz, v.segnale)) : conPag(() => genera(lz, t, i + 1))).catch(() => { /* la si riprova all'arrivo */ });
         return;
       }
       testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto')); fonti.textContent = ''; mod.textContent = 'Wind scrive…'; sez.replaceChildren();
       ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, ...em(r)))); });
-      genera(lz, t, i).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
+      conPag(() => genera(lz, t, i)).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
         ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
         mod.textContent = ''; testo.replaceChildren(...IN_ARTEFATTO ? [h('p', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
           h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
       });
     };
-    disegna(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»
-    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, lz, bar, testo, lato, pausa, chiedi: (q, s) => chiediWind(lz, t, lz.pos, q, s), righe: (x, pp) => righe(x, lib, pp, true), appunta: (q, r) => inAppunti(lz, q, r), carta: (q, r) => inCarte(lz, q, r) });
+    disegna(); attendi(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»
+    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, lz, bar, testo, lato, pausa, chiedi: (q, s) => conPag(() => chiediWind(lz, t, lz.pos, q, s)), righe: (x, pp) => righe(x, lib, pp, true), appunta: (q, r) => inAppunti(lz, q, r), carta: (q, r) => inCarte(lz, q, r) });
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
@@ -575,33 +577,42 @@ const Lezione = (() => {
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
-    const da = performance.now(); setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
+    setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(),
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
-      const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
-        if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
-        await caricaFontiDrive();
-        return FontiStudioDrive.pagineLezione(lib, lz.pagine, e);
-      });
-      const pagine = lz.fila ? [...new Map(lette.map(p => [p.n, p])).values()] : lette;   // un file cresciuto dopo la lezione arriva sui numeri del successivo: vale il successivo (come pdfDiPagina)
-      const dentro = new Set(lz.pagine), t = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
-      libroDi.clear(); if (pagine.length > t.length) libroDi.set(lz.id, pagine.map(p => ({ ...p, s: etichetta(lib, p.n) })));
-      const scansione = t.every(p => p.testo.trim().length < 50);
-      if (IN_ARTEFATTO && scansione && !t.length) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
+      const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
+      const leggi = async (): Promise<void> => {
+        const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
+          if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
+          await caricaFontiDrive();
+          return FontiStudioDrive.pagineLezione(lib!, lz.pagine, e);
+        });
+        const pagine = lz.fila ? [...new Map(lette.map(p => [p.n, p])).values()] : lette;   // un file cresciuto dopo la lezione arriva sui numeri del successivo: vale il successivo (come pdfDiPagina)
+        const dentro = new Set(lz.pagine), mie = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib!, p.n) }));
+        scansione = mie.every(p => p.testo.trim().length < 50);
+        if (IN_ARTEFATTO && !mie.length) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
+        libroDi.clear(); if (pagine.length > mie.length) libroDi.set(lz.id, pagine.map(p => ({ ...p, s: etichetta(lib!, p.n) })));
+        t.push(...mie);
+      };
+      // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
+      const arriva = () => p ||= (da => leggi().catch(e => { p = null; throw typeof Artefatto != 'undefined' && Artefatto.muto > da ? Error(Artefatto.fermo) : e; }))(performance.now());
+      const k = o.concetto ? lz.schermate.findIndex(s => Concetti.slug(s.concetto) === Concetti.slug(o.concetto!)) : -1;
+      if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
+      // già scritta: si apre anche senza le pagine (Drive lento, muto o senza rete), dopo 2 s al massimo
+      const sc = lz.schermate[lz.pos], pronta = sc?.testo && sc.livello === lz.livello || sc?.altri?.[lz.livello];
+      await (pronta ? Promise.race([arriva().catch(() => undefined), new Promise(ok => setTimeout(ok, 2e3))]) : arriva());
       if (!lz.schermate.length) {
         st.textContent = 'Wind divide le pagine in concetti…';
         const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))
           : o.concetti?.length ? dividi(t, o.concetti) : await dividiAI(t);
         lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [], vista: 0 })); lz.pos = 0; void salva(lz);
       }
-      const k = o.concetto ? lz.schermate.findIndex(s => Concetti.slug(s.concetto) === Concetti.slug(o.concetto!)) : -1;
-      if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
-      st.remove(); mostra(v, lz, lib, t);
+      st.remove(); mostra(v, lz, lib, t, arriva);
     } catch (e) {
       // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
-      st.textContent = 'Non riesco a preparare la lezione: ' + (typeof Artefatto != 'undefined' && Artefatto.muto > da ? Artefatto.fermo : errore(e)) + '.';
+      st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
       v.corpo.append(h('button.btn.neutro', { type: 'button', onclick: () => { v.chiudi(); void apri(libroId, pag, o); } }, 'Prova di nuovo'));
     }
   }

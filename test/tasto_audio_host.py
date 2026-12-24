@@ -48,7 +48,7 @@ with sync_playwright() as pw:
             mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 3, stampDa: 41 }] }, pdf: [{ nome: 'anat.pdf', id: 'locale-lzfa', versione: 'v1', pagine: 3 }] }),
             TestoPdf.inCache('bib:locale-lzfa', 'eol', a)]); }""", [ns['testi'](ns['ANAT']), ns['pdf'](ns['ANAT'])])
         pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lzf-anat', [1, 2, 3], { titolo: 'Plesso', concetti: ['fasci e figura', 'nervo mediano'] }))")
-        pg.wait_for_selector('.lz-fig img', timeout=15000)
+        pg.wait_for_selector('.lz-testo .lz-rim', timeout=15000)
         # A: ascolto acceso → spazio per il tasto dell'host nella barra della voce
         pg.locator('[data-az="ascolta"]').click(); pg.wait_for_selector('.lz-voce')
         pg.wait_for_function("() => __slot.some(Boolean)", timeout=8000)
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         riga = pg.evaluate("() => { const b = document.querySelector('.lz-voce'); const q = [...b.querySelectorAll(':scope > button, :scope > .lz-voce-host')].map(c => c.getBoundingClientRect()), y = q[0].top + q[0].height / 2; return { righe: q.every(r => r.top <= y && r.bottom >= y) ? 1 : 2, fuori: b.scrollWidth > b.clientWidth + 1, alte: q.map(r => [Math.round(r.top), Math.round(r.bottom)]) }; }")
         ok(riga['righe'] == 1 and not riga['fuori'], '%d px C barra della voce su una riga (%s)' % (W, riga))
         # B: figura aperta
-        pg.locator('.lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
+        pg.locator('.lz-testo .lz-rim').first.click(); pg.locator('.lz-apre').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
         pg.wait_for_function(FERMO, timeout=10000)
         tasti = pg.evaluate(TASTI); ch = next(t for t in tasti if t['b'] == 'Chiudi la figura')['r']
         ok(ch[1] < 120 and ch[0] < W / 2, '%d px B «Chiudi» in alto a sinistra (%s)' % (W, [round(x) for x in ch]))
@@ -77,7 +77,7 @@ with sync_playwright() as pw:
         for uscita in (('Chiudi', 'Esc', 'Indietro') if W == 360 else ()):
             # l'ascolto è una preferenza salvata (Ascolta.on, imc-ascolta): acceso, la lezione parte già con la barra della voce
             pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); return caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lzf-anat', [1, 2, 3], { titolo: 'Plesso', concetti: ['fasci e figura', 'nervo mediano'] })); }")
-            pg.wait_for_selector('.lz-fig img', timeout=15000); pg.wait_for_selector('.lz-voce', timeout=8000)
+            pg.wait_for_selector('.lz-testo .lz-rim', timeout=15000); pg.wait_for_selector('.lz-voce', timeout=8000)
             pg.wait_for_function("() => __host.vis", timeout=8000)
             pg.evaluate("() => { __host.suono = true; __host.f.forEach(f => f({ drawn: true, on: true })); }")
             if uscita == 'Chiudi': pg.locator('dialog.visore[open] .visore-testa > button', has_text='Chiudi').last.click()

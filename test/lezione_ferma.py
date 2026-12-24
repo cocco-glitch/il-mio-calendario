@@ -5,8 +5,8 @@ barra e bocca di Wind. Su iPhone e iPad, mentre la voce parla, la pagina deve st
 - F3 altrove (computer) l'evidenziatore a parole e la bocca di Wind restano: la stessa misura lì trova dei cambi (il controllo può fallire);
 - F5 (23/12) iPad con gli «Occhi che leggono» accesi a mano: si muove solo quel livello, la pagina resta ferma (0 cambi, 0 ricalcoli di stile: li muove il compositore); in pausa fermi;
 - F4 pausa, ripresa e fine della lettura funzionano, nessun errore di pagina.
-- F5 (23/12, figure toccabili) toccare «Figura 2.1» mentre la voce parla: su iPad il visore si apre e si chiude in un colpo solo (nessuna animazione),
-  la lezione sotto non cambia e la voce non si ferma; ad ascolto spento, e sul computer, il volo c'è (il controllo può fallire).
+- F5 (23/12, figure toccabili) toccare «Figura 2.1» mentre la voce parla (24/12, N49: prima il riquadro, poi il visore): su iPad si aprono e si chiudono in un colpo solo
+  (nessuna animazione), nella lezione sotto cambia solo l'etichetta del nome e la voce non si ferma; ad ascolto spento, e sul computer, il volo c'è (il controllo può fallire).
 Simulati: window.claude (lezione e voce) da test/lezione_lettore.py; PDF di prova da test/lezione_figure.py; iPad = CSS.supports('-webkit-touch-callout'). Il suono vero si prova solo su un iPad."""
 import os, re
 QUI = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(QUI, 'lezione_lettore.py'), encoding='utf8').read()
@@ -28,9 +28,10 @@ LIBRO_FIG = """async ([a, pa]) => { localStorage.setItem('imc-ascolta', '1'); aw
   await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); Lezione.apri('ft', [2], { titolo: 'Plesso', concetti: ['fasci e figura'] }); }"""
 # apre la figura dal testo e la chiude con la voce che parla: animazioni viste nel visore a ogni fotogramma, cambi nella lezione, letture ed eventi della voce
 TOCCO = """async () => { const lz = document.querySelector('.lz'), v0 = [__s.letture.length, __s.ev.length]; let cambi = 0, anim = 0, t0;
-  const mo = new MutationObserver(l => cambi += l.length); mo.observe(lz, { subtree: true, childList: true, attributes: true, characterData: true });
-  const conta = async ms => { t0 = performance.now(); while (performance.now() - t0 < ms) { const z = document.querySelector('.fig-zoom'); if (z) anim += z.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length; await new Promise(requestAnimationFrame); } };
-  document.querySelector('.lz-rim').click(); await conta(500); const aperta = !!document.querySelector('.fig-zoom img');
+  const mo = new MutationObserver(l => cambi += l.filter(m => m.type !== 'attributes' || m.attributeName !== 'aria-label' && m.oldValue !== m.target.getAttribute(m.attributeName)).length); mo.observe(lz, { attributeOldValue: true, subtree: true, childList: true, attributes: true, characterData: true });
+  const conta = async ms => { t0 = performance.now(); while (performance.now() - t0 < ms) { for (const z of document.querySelectorAll('.fig-zoom, .lz-apre')) anim += z.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length; await new Promise(requestAnimationFrame); } };
+  const r = document.querySelector('.lz-rim'), giu = () => document.querySelector('.lz-apre'); if (giu()) { r.click(); await conta(300); } const via = !giu();
+  r.click(); await conta(500); const sotto = !!giu(); giu()?.click(); await conta(500); const aperta = via && sotto && !giu() && !!document.querySelector('.fig-zoom img');
   document.querySelector('.fig-zoom-chiudi').click(); await conta(400); mo.disconnect();
   return { aperta, chiusa: !document.querySelector('.fig-zoom'), fuoco: document.activeElement.className, anim, cambi, voce: __s.letture.length === v0[0] && __s.ev.length === v0[1] && __tts.active() }; }"""
 with sync_playwright() as pw:

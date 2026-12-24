@@ -57,5 +57,18 @@ const QuizPilota = (() => {
     }
     // Errore: feedback sobrio; la spiegazione dalle fonti la apre il quiz stesso (D3, K-21), non più un clic simulato qui
   }
-  return { disegna };
+  /** «Evidenzia selezione»: le parole scelte nella domanda diventano un tratto evidenziato, unito a quelli che tocca. false = niente da evidenziare, già detto. (24/12: da quiz-sessione.js, che è al tetto.) */
+  function evidenzia(root: HTMLElement | null, x?: VoceQuiz): boolean {
+    const p = root?.querySelector('.qz-domanda'), sel = window.getSelection();
+    if (!p || !sel?.rangeCount || sel.isCollapsed || !x) { avviso('Seleziona prima le parole nella domanda.'); return false; }
+    const range = sel.getRangeAt(0);
+    if (!p.contains(range.startContainer) || !p.contains(range.endContainer)) { avviso('Seleziona solo il testo della domanda.'); return false; }
+    const prima = document.createRange(); prima.selectNodeContents(p); prima.setEnd(range.startContainer, range.startOffset);
+    const da = prima.toString().length, a = da + range.toString().length;
+    x.evidenze = [...(x.evidenze || []), { da, a }].sort((u, v) => u.da - v.da).reduce<{ da: number; a: number }[]>((v, t) => {
+      const fine = v[v.length - 1]; if (fine && t.da <= fine.a) fine.a = Math.max(fine.a, t.a); else v.push({ ...t }); return v;
+    }, []);
+    sel.removeAllRanges(); return true;
+  }
+  return { evidenzia, disegna };
 })();

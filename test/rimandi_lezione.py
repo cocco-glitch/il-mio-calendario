@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         pg.evaluate("i => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lz-rim' + i, [1, 2, 3], { titolo: 'Rimandi ' + i, concetti: ['potenziale di membrana', 'pompa sodio potassio'] }))", i)
         salvato = "i => [...Stato.rec.values()].find(r => r.type === 'lezione' && r.titolo === 'Rimandi ' + i)?.schermate?.[0]?.testo || ''"
         pg.wait_for_function("i => !!(" + salvato + ")(i)", arg=i, timeout=15000); pg.wait_for_selector('.lz-dom .lz-q', timeout=15000)
-        r = pg.evaluate("i => ({ n: window.__n, t: (" + salvato + ")(i), v: document.querySelector('.lz-testo').innerText, l: [...document.querySelectorAll('.lz-testo .linguetta')].filter(x => !x.closest('.lz-fig')).map(x => x.textContent.trim()), w: document.documentElement.scrollWidth })", i)
+        r = pg.evaluate("i => ({ n: window.__n, t: (" + salvato + ")(i), v: document.querySelector('.lz-testo').innerText, l: [...document.querySelectorAll('.lz-testo .linguetta')].map(x => x.textContent.trim()), w: document.documentElement.scrollWidth })", i)
         ok(r['n'] == chiamate, f'{k} {nome}: chiamate {r["n"]}, attese {chiamate}')
         ok(FRASE in r['t'] and FRASE in r['v'] and '987 canali' not in r['t'], f'{k} {nome}: la frase resta sullo schermo e nel record («{r["t"]}»)')
         ok(len(r['l']) == (1 if nome == 'numero inventato' else 1 + linguetta), f'{k} {nome}: linguetta della frase {"sì" if linguetta else "no"} ({r["l"]})')

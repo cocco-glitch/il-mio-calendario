@@ -3,7 +3,6 @@
 const EditorDomanda = (() => {
   const LIV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
   const area = (v: string, righe = 2, ph = '') => h('textarea', { rows: righe, value: v, placeholder: ph }) as HTMLTextAreaElement;
-  const pulisci = (d: DomB): Partial<DomB> => { const c: any = { ...d }; delete c.id; delete c.sk; delete c.mod; delete c.nuova; return c; };
 
   /** focus: lista dei concetti della scheda (banca). Blocco 7: con ≥ 2 concetti l'editor offre «Concetto», che prevale sull'assegnazione automatica. */
   function apri(d0: DomB | null, sk: string, fatto: (d: DomB | null) => void, inBozza = false, focus = ''): void {
@@ -67,8 +66,8 @@ const EditorDomanda = (() => {
       return n;
     };
     const salvaRec = (r: Partial<ModQ>) => {
-      const base: ModQ = r0 && !r0.deleted ? r0 : { id: recId, type: 'modq', updatedAt: 0, qid: d.id, sk };
-      if (!base.originale && d0 && !d0.nuova) base.originale = pulisci(d0);
+      const base: ModQ = (d0 && Banca.modDi(d0)) || { id: recId, type: 'modq', updatedAt: 0, qid: d.id, sk };
+      if (!base.originale && d0 && !d0.nuova) base.originale = Banca.pulisci(d0);
       Stato.salva(Object.assign(base, r), true);
     };
     const f = foglio({
@@ -91,8 +90,8 @@ const EditorDomanda = (() => {
       salva: () => {
         const n = leggi(); if (!n) return false;
         if (inBozza) { fatto(n); return; }
-        if (nuova || (d0 && d0.nuova)) salvaRec({ nuova: true, campi: pulisci(n), nascosta: false });
-        else salvaRec({ campi: pulisci(n), nascosta: false });
+        if (nuova || (d0 && d0.nuova)) salvaRec({ nuova: true, campi: Banca.pulisci(n), nascosta: false });
+        else salvaRec({ campi: Banca.pulisci(n), nascosta: false });
         fatto({ ...n, mod: true, nuova: nuova || !!(d0 && d0.nuova) });
         avviso(nuova ? 'Domanda creata.' : 'Modifica salvata.');
       },
@@ -103,5 +102,30 @@ const EditorDomanda = (() => {
     for (const r of Banca.nascoste(sk)) { if (r.campi || r.nuova) Stato.salva(Object.assign(r, { nascosta: false }), true); else Stato.elimina(r.id); }
     fatto();
   }
-  return { apri, ripristina };
+  // ---------- «Era giusta» (07-quizapp.ts): la risposta si può ricordare? Mai se c'è un valore, se no un valore diverso sarebbe giusto per sempre ----------
+  /** C'è un valore: una cifra ovunque (CO2, x², ½), un numero a parole in italiano o in inglese, anche ordinale o frazione, oppure un romano di I, V e X (XII). «un» e «una» sono articoli. */
+  const UNITA_IT = 'un[oa]?|due|tre|quattro?|cinque?|sei|sette?|otto?|nove?', PAROLE = RegExp('^un[oa]$|(?<!\\p{L})(?!un[oa]?(?!\\p{L}))(?:(?:zero|dieci|(?:un|do|tre|quattor|quin|se)dici?|dici(?:as|an)?|(?:vent|(?:tr|quar|cinqu|sess|sett|ott|nov)ant|trent)[ia]?|cento?|mille?|mila|' + UNITA_IT + ')+(?:esim[oaie])?'
+    + '|(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|mezz|(?:tri|quadru|quintu|sestu|decu|centu)pl)[oaie]|metà'
+    + '|doppi[oae]?|pai[oa]|(?:dozz|dec|quindic|vent|trent|quarant|cinquant)in[ae]|(?:mili(?:on|ard)|biliard|bilion)[ei]|(?:centina|miglia)i[oa]?|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:-?fold)?|(?:(?:thir|four|fif|six|seven|eigh|nine)teen|twent|thirt|fort|fift|sixt|sevent|eight|ninet)(?:y|th|ieth)?'
+    + '|(?:hundred|thousand|[mbtr]+illion|dozen)(?:s|ths?)?|first|third|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf)ths?|hal(?:f|ves)|quarters?|twice|double|(?:tri|quadru|quintu|sextu)ple|pairs?)(?!\\p{L})', 'iu');
+  /** Potrebbe essere un romano, ma anche altro (vitamina C, cromosoma X, «vi»): vale come numero solo se ce n'è uno sia nella chiave sia nella risposta. «I ribosomi» e «i geni» sono articoli. */
+  const FORSE = /(?<!\p{L})(?!I \p{Ll})[IVXLCDM]+(?![\p{L}'’])|(?<!\p{L})(?!i \p{L})[ivx]+(?![\p{L}'’])|^[ivxlcdm]+$/u;
+  /** Due parole uguali a parte un prefisso di quantità, di verso o di contrario, italiano o inglese: bivalente e tetravalente, ipokaliemia e iperkaliemia, corpo e anticorpo. Nello stesso gruppo i prefissi che dicono la stessa cosa (biossido = diossido).
+   *  Davanti a vocale il prefisso perde la sua (monossido, oliguria); la consonante che raddoppia vale una (sovrapproduzione). */
+  const PREFISSI = ('mono uni|bi di|tri|tetra quadri|penta|esa hexa|epta hepta|octa otta|poli poly multi pluri|oligo|emi hemi semi|iper hyper|ipo hypo|intra intro endo|extra extro estro eso exo ecto|inter|pre ante antero|post postero retro|anti contro counter|pro|a an in il im ir un non|dis dys|ad af|ab ef e es ex|ana|cata|para|omo homo omeo homeo iso|etero hetero aniso|macro mega|micro|'
+    + 'sopra sovra super supra|sotto sub infra|auto|allo xeno|eu|de').split('|').map(g => g.split(' '));
+  const resto = (x: string) => x.replace(/[aeious]$/, '').replace(/^([^aeiou])\1/, '$1');
+  const parti = (t: string) => (t.normalize('NFD').replace(/[\u0300-\u036f-]/g, '').toLowerCase().match(/\p{L}+/gu) || [])
+    .map(w => [[-1, w] as [number, string], ...PREFISSI.flatMap((g, i) => g.flatMap(p => [p, ...p.length > 3 ? [p.replace(/[aeiou]$/, '(?=[aeiou])')] : []]).map(p => RegExp('^' + p).exec(w)?.[0]).filter(Boolean).map(p => [i, w.slice(p!.length)] as [number, string]))].map(([i, x]) => [i, resto(x)] as [number, string]).filter(x => x[1].length > 2)).filter(p => p.length);
+  const soloPrefisso = (x: string, y: string) => { const b = parti(y); return parti(x).some(p => b.some(q => p[0][1] !== q[0][1] && !p.some(([i, r]) => q.some(([k, z]) => i > -1 && i === k && r === z)) && p.some(([i, r]) => q.some(([k, z]) => i !== k && r === z)))); };
+  /** Parole di una serie chiusa (tempo, mesi, giorni, quantificatori), con i loro sinonimi IT ed EN: due diverse della stessa serie non si scambiano («decade» e «secolo», «both» e «neither»). */
+  const SERIE = ['minut|or[ae](?!\\p{L}) hour|giorn[oi](?!\\p{L}) day|settiman week|mes[ei](?!\\p{L}) month|trimestr|semestr|ann[oi](?!\\p{L}) year|lustr|decad decenn|secol[oi](?!\\p{L}) centur|millenn',
+    'gennaio january|febbraio february|marzo march|aprile april|maggio may|giugno june|luglio july|agosto august|settembre september|ottobre october|novembre november|dicembre december',
+    'luned monday|marted tuesday|mercoled wednesday|gioved thursday|venerd friday|sabat[oi] saturday|domenic[ah] sunday', 'entramb ambedue both|nessun neither none(?!\\p{L})|tutt[oaie](?!\\p{L}) all(?!\\p{L}) every(?!\\p{L})|either']
+    .map(s => s.split('|').map(g => RegExp('(?<!\\p{L})(?:' + g.replace(/ /g, '|') + ')\\p{L}{0,3}(?!\\p{L})', 'iu')));
+  const altraSerie = (x: string, y: string) => SERIE.some(s => { const [a, b] = [x, y].map(t => s.map((g, i) => g.test(t) ? i : '').join('')); return !!a && !!b && a !== b; });
+  /** «π» ovunque, «pi greco» da solo: un valore («e» contro «π» compreso). */
+  const COSTANTE = /π|^\s*(?:pi|pi greco)\s*$/iu;
+  const valore = (val: string, d: Pick<DomB, 'a'>): boolean => { const a = d.a || []; return [val, ...a].some(s => /\p{N}|(?<!\p{L})[IVX]{2,}(?!\p{L})/u.test(s) || PAROLE.test(s.normalize('NFC')) || /tré(?!\p{L})/iu.test(s) || COSTANTE.test(s)) || FORSE.test(val.trim()) && a.some(s => FORSE.test(s.trim())) || a.some(s => soloPrefisso(val, s) || altraSerie(val, s)); };
+  return { apri, ripristina, valore };
 })();

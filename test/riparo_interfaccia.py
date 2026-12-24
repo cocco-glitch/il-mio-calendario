@@ -103,10 +103,12 @@ with sync_playwright() as pw:
     pg.evaluate("() => { window.__ic = 0; const f = (id, et, fn) => { const b = document.createElement('button'); b.id = id; b.setAttribute('aria-label', et); b.style.cssText = 'position:fixed;left:100px;top:300px;width:60px;height:60px;z-index:99999'; b.onclick = fn; return b; }; document.body.append(f('ic2', 'Elimina', () => { window.__ic++; })); const d = document.createElement('dialog'); d.append(f('ic1', 'Chiudi', () => d.remove())); document.body.append(d); d.showModal(); }")
     pg.mouse.click(130, 330); pg.mouse.click(130, 330); ok(pg.evaluate("window.__ic") == 0 and pg.locator('#ic1').count() == 0, 'I-3 doppio tocco su un\'icona: il secondo non preme l\'icona sotto'); pg.evaluate("document.getElementById('ic2').remove()")
     pg.evaluate("() => { window.__v = ''; chiedi('Prima', [{ testo: 'Uno', valore: 'u' }]).then(() => chiedi('Quali pagine?', [{ testo: 'Inserisci', valore: 'i' }], '', '')).then(v => { window.__v = v; }); }")
+    pg.locator('.dialogo button', has_text='Uno').click(trial=True)   # 24/12: una conferma non sente il dito nei primi 400 ms; qui si aspetta che il pulsante sia attivo
     q = pg.locator('.dialogo button', has_text='Uno').bounding_box(); pg.mouse.click(q['x'] + 20, q['y'] + 20); i = pg.locator('.dialogo input'); i.wait_for(timeout=2000); i.fill('6-7')
     pg.locator('.dialogo button', has_text='Inserisci').click(); ok(attesa(pg.wait_for_function, "() => window.__v === '6-7'", timeout=1500), 'A-8 chi scrive fra due tocchi non viene bloccato')
     for ms in (40, 120, 300):   # Z-1: due domande di fila nello stesso punto, la seconda elimina
         pg.evaluate("() => { window.__v = ''; chiedi('Prima', [{ testo: 'Avanti', valore: 'a' }]).then(() => chiedi('Seconda', [{ testo: 'Elimina tutto', valore: 'x', pericolo: true }])).then(v => { window.__v = v; }); }")
+        pg.locator('.dialogo button', has_text='Avanti').click(trial=True)
         q = pg.locator('.dialogo button', has_text='Avanti').bounding_box(); x, y = q['x'] + 20, q['y'] + 20; pg.mouse.click(x, y); pg.wait_for_timeout(ms); pg.mouse.click(x, y)
         resta = pg.evaluate("window.__v") == '' and pg.locator('.dialogo button', has_text='Elimina tutto').count() == 1; pg.locator('.dialogo button', has_text='Elimina tutto').click()
         ok(resta and attesa(pg.wait_for_function, "() => window.__v === 'x'", timeout=1500), 'Z-1 doppio tocco a %d ms: «Elimina tutto» resta da confermare, poi si preme' % ms)

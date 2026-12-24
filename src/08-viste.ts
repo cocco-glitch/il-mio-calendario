@@ -619,9 +619,9 @@ function vistaCerca(): HTMLElement {
 
 // ---------- ALTRO (impostazioni base; l'editor completo arriva in Fase 4) ----------
 // v0.73: scheda Biblioteca (la pagina è nel chunk biblioteca-pagina.js)
-const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
+const vistaBiblioteca = () => { const d = h('div.pagina', null, typeof BibliotecaPagina === 'undefined' && h('section.card', null, scheletro('Carico'))); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
   .then(() => { const v = UI.bibVista, l = UI.bibLibro; if (v || l) { UI.bibVista = ''; UI.bibLibro = ''; Object.assign(BibliotecaPagina.stato, { vista: v || 'tutti', libro: l, tab: 'panoramica' }); BibliotecaPagina.monta(d); } })   // U-141 (R2): vista scelta dal tocco lungo
-  .catch(e => { d.textContent = e.message; }); return d; };
+  .catch(e => { console.warn('Biblioteca', e); d.replaceChildren(h('section.card', null, vuoto('Serve la connessione la prima volta.', 'Non disponibile', ['Riprova', disegna]))); }); return d; };
 function vistaAltro(): HTMLElement {
   const i = imp();
   const salvaImp = (mod: Partial<Impostazioni>) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };

@@ -79,7 +79,7 @@ with sync_playwright() as p:
         scritto = ('La membrana plasmatica separa la cellula; il trasporto attivo usa ATP.\nChe cosa fa la pompa sodio-potassio? :: scambia 3 Na+ con 2 K+'
                    if lingua == 'it' else 'Price elasticity measures how demand reacts to price.\nWhat is elastic demand? :: elasticity above 1')
         pg.fill('textarea[aria-label="Testo del richiamo"]', scritto)
-        pg.locator('button', has_text='Confronta').click()
+        pg.locator('button', has_text='Confronta').click(); pg.locator('.rich-esito li').first.wait_for(state='attached')   # 24/12: la regola arriva da un pezzo caricato al primo tocco
         righe = pg.locator('.foglio li').all_inner_texts()
         ok(any(r.startswith('✓') and cc[0] in r for r in righe), '«Confronta»: ✓ sul concetto scritto (%s)' % cc[0])
         ok(any(r.startswith('○') and cc[2] in r for r in righe), '«Confronta»: ○ sul concetto non scritto (%s)' % cc[2])

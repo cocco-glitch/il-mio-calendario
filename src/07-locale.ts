@@ -427,22 +427,8 @@ const Locale = (() => {
     const f = def && PLUGIN[def.pluginLocaleId]; if (!f) return null;
     try { return f({ scelta: taglia(c.scelta), corretta: taglia(c.corretta), domanda: taglia(c.domanda), opzioni: c.opzioni }); } catch (_) { return null; }
   }
-  /** Valuta una risposta aperta su una rubrica di punti chiave (sovrapposizione delle radici, pesata IDF tipo BM25). */
-  function rubrica(testo: string, punti: string[]): { punteggio: number; coperti: string[]; mancanti: string[] } {
-    const parole = (t: string) => n2(t).split(/\W+/).filter(w => w.length > 3 && !STOP.has(w)).map(radice);
-    const r = new Set(parole(testo)), docs = punti.map(p => new Set(parole(p)));
-    const df = new Map<string, number>(); docs.forEach(d => d.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
-    const idf = (w: string) => Math.log(1 + (punti.length - (df.get(w) || 0) + 0.5) / ((df.get(w) || 0) + 0.5));
-    const coperti: string[] = [], mancanti: string[] = [];
-    punti.forEach((p, i) => {
-      const ws = Array.from(docs[i]); if (!ws.length) { coperti.push(p); return; }
-      const tot = ws.reduce((s, w) => s + idf(w), 0), ok = ws.filter(w => r.has(w)).reduce((s, w) => s + idf(w), 0);
-      (tot && ok / tot >= 0.5 ? coperti : mancanti).push(p);
-    });
-    return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
-  }
 
   return { trattoFonte,
     didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
-    formula, damerau, diagnosticaPerArchetipo, rubrica};
+    formula, damerau, diagnosticaPerArchetipo, n2, STOP};
 })();

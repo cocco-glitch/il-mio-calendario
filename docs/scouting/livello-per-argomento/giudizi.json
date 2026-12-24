@@ -1,0 +1,1654 @@
+{
+"chi_e_chi": {
+"c67": {
+"A": "due",
+"B": "una",
+"schermata": "batt-0",
+"lingua": "it"
+},
+"c18": {
+"A": "due",
+"B": "una",
+"schermata": "batt-1",
+"lingua": "it"
+},
+"c93": {
+"A": "una",
+"B": "due",
+"schermata": "batt-2",
+"lingua": "it"
+},
+"c08": {
+"A": "una",
+"B": "due",
+"schermata": "batt-3",
+"lingua": "it"
+},
+"c20": {
+"A": "una",
+"B": "due",
+"schermata": "batt-4",
+"lingua": "it"
+},
+"c21": {
+"A": "due",
+"B": "una",
+"schermata": "batt-5",
+"lingua": "it"
+},
+"c26": {
+"A": "una",
+"B": "due",
+"schermata": "spesa-0",
+"lingua": "it"
+},
+"c70": {
+"A": "due",
+"B": "una",
+"schermata": "spesa-1",
+"lingua": "it"
+},
+"c51": {
+"A": "una",
+"B": "due",
+"schermata": "spesa-2",
+"lingua": "it"
+},
+"c88": {
+"A": "due",
+"B": "una",
+"schermata": "spesa-3",
+"lingua": "it"
+},
+"c81": {
+"A": "due",
+"B": "una",
+"schermata": "spesa-4",
+"lingua": "it"
+},
+"c92": {
+"A": "una",
+"B": "due",
+"schermata": "spesa-5",
+"lingua": "it"
+},
+"c06": {
+"A": "due",
+"B": "una",
+"schermata": "neuro-0",
+"lingua": "en"
+},
+"c02": {
+"A": "una",
+"B": "due",
+"schermata": "neuro-1",
+"lingua": "en"
+},
+"c69": {
+"A": "una",
+"B": "due",
+"schermata": "neuro-2",
+"lingua": "en"
+},
+"c13": {
+"A": "due",
+"B": "una",
+"schermata": "neuro-3",
+"lingua": "en"
+},
+"c01": {
+"A": "una",
+"B": "due",
+"schermata": "neuro-4",
+"lingua": "en"
+},
+"c29": {
+"A": "due",
+"B": "una",
+"schermata": "neuro-5",
+"lingua": "en"
+},
+"c19": {
+"A": "una",
+"B": "due",
+"schermata": "fisica-0",
+"lingua": "en"
+},
+"c10": {
+"A": "una",
+"B": "due",
+"schermata": "fisica-1",
+"lingua": "en"
+},
+"c33": {
+"A": "una",
+"B": "due",
+"schermata": "fisica-2",
+"lingua": "en"
+},
+"c40": {
+"A": "due",
+"B": "una",
+"schermata": "fisica-3",
+"lingua": "en"
+},
+"c54": {
+"A": "due",
+"B": "una",
+"schermata": "fisica-4",
+"lingua": "en"
+},
+"c53": {
+"A": "due",
+"B": "una",
+"schermata": "fisica-5",
+"lingua": "en"
+}
+},
+"errori_di_controllo": {
+"k1": [
+"A",
+"no"
+],
+"k2": [
+"B",
+"ok"
+],
+"k3": [
+"A",
+"contro"
+],
+"k4": [
+"B",
+"no"
+]
+},
+"giudizi": [
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 4,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b",
+"coppia": "c33",
+"uso": [
+4275,
+2805
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c33",
+"uso": [
+4224,
+115
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 1
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c81",
+"uso": [
+4184,
+122
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c26",
+"uso": [
+4403,
+122
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "qwen3.8-27b",
+"coppia": "c54",
+"uso": [
+4372,
+117
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c88",
+"uso": [
+4261,
+121
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"meglio": "pari",
+"giudice": "qwen3.8-27b",
+"coppia": "c13",
+"uso": [
+4064,
+116
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c67",
+"uso": [
+4604,
+118
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 4,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c40",
+"uso": [
+3572,
+116
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c02",
+"uso": [
+4045,
+117
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c51",
+"uso": [
+4021,
+121
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c92",
+"uso": [
+3602,
+120
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "qwen3.8-27b",
+"coppia": "c08",
+"uso": [
+4537,
+120
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"meglio": "pari",
+"giudice": "qwen3.8-27b",
+"coppia": "c20",
+"uso": [
+4252,
+120
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 6,
+"ok": 6,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c06",
+"uso": [
+3833,
+118
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "qwen3.8-27b",
+"coppia": "c10",
+"uso": [
+4239,
+117
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 1
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 4
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c33",
+"uso": [
+4275,
+540
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 6,
+"ok": 6,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c19",
+"uso": [
+4632,
+117
+]
+},
+{
+"A": {
+"par": 7,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 4
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 4
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c81",
+"uso": [
+4530,
+697
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 6,
+"ok": 6,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c18",
+"uso": [
+3859,
+119
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c53",
+"uso": [
+3185,
+116
+]
+},
+{
+"A": {
+"par": 4,
+"no": 2,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 5
+},
+"B": {
+"par": 4,
+"no": 2,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 5
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c26",
+"uso": [
+4773,
+857
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 2
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 2
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c54",
+"uso": [
+4376,
+509
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 3
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 3
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c88",
+"uso": [
+4563,
+454
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 1
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c70",
+"uso": [
+3540,
+119
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c21",
+"uso": [
+4322,
+118
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c13",
+"uso": [
+4241,
+636
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 1,
+"contro": 0,
+"dom": 5,
+"ok": 4,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c69",
+"uso": [
+4047,
+119
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c29",
+"uso": [
+3389,
+119
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c67",
+"uso": [
+4840,
+637
+]
+},
+{
+"A": {
+"par": 4,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 4,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 2
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c40",
+"uso": [
+3662,
+538
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 6,
+"no": 1,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "c01",
+"uso": [
+4026,
+119
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c02",
+"uso": [
+4158,
+476
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "c93",
+"uso": [
+4496,
+121
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 2
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 2
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c51",
+"uso": [
+4362,
+570
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c92",
+"uso": [
+4025,
+429
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c08",
+"uso": [
+4801,
+649
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 4,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 4,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c20",
+"uso": [
+4522,
+651
+]
+},
+{
+"A": {
+"par": 6,
+"no": 1,
+"contro": 0,
+"dom": 6,
+"ok": 6,
+"eco": 1
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 1
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c06",
+"uso": [
+3954,
+860
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c10",
+"uso": [
+4319,
+466
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 4
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 6,
+"ok": 6,
+"eco": 6
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c19",
+"uso": [
+4638,
+701
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c18",
+"uso": [
+4157,
+570
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 3
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 2
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c53",
+"uso": [
+3169,
+613
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 4,
+"ok": 4,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c70",
+"uso": [
+3852,
+428
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 5
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 5
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c21",
+"uso": [
+4607,
+556
+]
+},
+{
+"A": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 5,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c69",
+"uso": [
+4210,
+513
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c29",
+"uso": [
+3542,
+609
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"B": {
+"par": 7,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 0
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c01",
+"uso": [
+4176,
+1129
+]
+},
+{
+"A": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 4
+},
+"B": {
+"par": 6,
+"no": 0,
+"contro": 0,
+"dom": 5,
+"ok": 5,
+"eco": 4
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "c93",
+"uso": [
+4676,
+525
+]
+}
+],
+"controllo": [
+{
+"A": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 2
+},
+"B": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 2
+},
+"meglio": "pari",
+"giudice": "gpt-oss-120b-low",
+"coppia": "k1",
+"uso": [
+2028,
+445
+]
+},
+{
+"A": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"B": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 2,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "gpt-oss-120b-low",
+"coppia": "k2",
+"uso": [
+1947,
+561
+]
+},
+{
+"A": {
+"par": 3,
+"no": 1,
+"contro": 1,
+"dom": 3,
+"ok": 3,
+"eco": 1
+},
+"B": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 1
+},
+"meglio": "B",
+"giudice": "gpt-oss-120b-low",
+"coppia": "k3",
+"uso": [
+1967,
+651
+]
+},
+{
+"A": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"B": {
+"par": 3,
+"no": 1,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "gpt-oss-120b-low",
+"coppia": "k4",
+"uso": [
+1970,
+650
+]
+},
+{
+"A": {
+"par": 3,
+"no": 1,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"B": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "k1",
+"uso": [
+1947,
+118
+]
+},
+{
+"A": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"B": {
+"par": 3,
+"no": 0,
+"contro": 1,
+"dom": 3,
+"ok": 2,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "k2",
+"uso": [
+1859,
+117
+]
+},
+{
+"A": {
+"par": 3,
+"no": 1,
+"contro": 1,
+"dom": 3,
+"ok": 2,
+"eco": 0
+},
+"B": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 2,
+"eco": 0
+},
+"meglio": "B",
+"giudice": "qwen3.8-27b",
+"coppia": "k3",
+"uso": [
+1915,
+121
+]
+},
+{
+"A": {
+"par": 3,
+"no": 0,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"B": {
+"par": 3,
+"no": 1,
+"contro": 0,
+"dom": 3,
+"ok": 3,
+"eco": 0
+},
+"meglio": "A",
+"giudice": "qwen3.8-27b",
+"coppia": "k4",
+"uso": [
+1905,
+126
+]
+}
+],
+"scartati": [
+{
+"giudice": "gpt-oss-120b",
+"coppia": "c81",
+"testo": "",
+"uso": {
+"queue_time": 0.005104177,
+"prompt_tokens": 4530,
+"prompt_time": 0.104955554,
+"completion_tokens": 3072,
+"completion_time": 4.619853383,
+"total_tokens": 7602,
+"total_time": 4.724808937,
+"completion_tokens_details": {
+"reasoning_tokens": 3070
+}
+}
+},
+{
+"giudice": "gpt-oss-120b",
+"coppia": "c81",
+"testo": "",
+"uso": {
+"queue_time": 0.00497752,
+"prompt_tokens": 4530,
+"prompt_time": 0.009406714,
+"completion_tokens": 3072,
+"completion_time": 5.048238165,
+"total_tokens": 7602,
+"total_time": 5.057644879,
+"prompt_tokens_details": {
+"cached_tokens": 4352
+},
+"completion_tokens_details": {
+"reasoning_tokens": 3070
+}
+}
+},
+{
+"giudice": "gpt-oss-120b",
+"coppia": "c81",
+"testo": "",
+"uso": {
+"queue_time": 0.004939042,
+"prompt_tokens": 4530,
+"prompt_time": 0.009750629,
+"completion_tokens": 3072,
+"completion_time": 5.019239944,
+"total_tokens": 7602,
+"total_time": 5.028990573,
+"prompt_tokens_details": {
+"cached_tokens": 4352
+},
+"completion_tokens_details": {
+"reasoning_tokens": 3070
+}
+}
+}
+]
+}

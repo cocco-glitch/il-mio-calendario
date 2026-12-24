@@ -679,7 +679,7 @@ function indicatoreStudio(): HTMLElement | null {
 }
 
 /** Fase C (03/12): il foglio unico «＋ Crea» e gli «Strumenti avanzati» stanno nel chunk crea.js (al primo tocco). */
-function conCrea(f: () => void): void { caricaChunk('crea.js', () => typeof Crea !== 'undefined').then(f, () => avviso('Crea non disponibile: controlla la connessione.')); }
+function conCrea(f: () => void, no?: () => void): void { caricaChunk('crea.js', () => typeof Crea !== 'undefined').then(f, () => { no?.(); avviso('Crea non disponibile: controlla la connessione.'); }); }
 function apriCrea(cosa?: CosaCrea): void { conCrea(() => Crea.apri(cosa)); }
 
 // ---------- Vista STUDIO ----------

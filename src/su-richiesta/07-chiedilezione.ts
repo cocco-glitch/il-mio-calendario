@@ -24,7 +24,7 @@ const ChiediLezione = (() => {
     APP = 'Questa è una domanda sull’app, non sul libro: tieni premuto Wind e scegli «Scrivi».', DUBBIO = 'Non trovo nelle pagine una frase che confermi la risposta: meglio non dartela per certa.',
     FIGURE = 'Queste pagine sono immagini senza testo: non posso controllare una risposta sul libro.', NIENTE = 'Nel libro non ho trovato un passaggio su questo.',
     ASSENTE = 'Su questo dispositivo non ho il testo del libro: non posso cercare la risposta. Se il libro è su Drive, riapri la lezione con la rete.',
-    TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.', MONCA = 'Ho tolto l’ultima frase: si fermava a metà.',
+    TOLTA = 'Ho tolto una frase con un numero o un’unità che nelle pagine non trovo.', MONCA = 'Ho tolto l’ultima frase: si fermava a metà.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
   const piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
@@ -83,14 +83,6 @@ const ChiediLezione = (() => {
   const detto = (x: string) => x.replace(/(?<!\p{L})(?:non|né|anziché|invece di)(?!\p{L})(?:(?![.!?;:,(]\s|\s(?:ma|e|però|quindi|solo|meno|più|oltre)\s).)*|\d[\d.,]*(?=\s+(?:\p{L}+\s+)?(?:(?:è|sono)\s+)?(?:non|sbagliat|errat|fals))|(?<!\p{L})(?:dici|scrivi|detto|scritto|tu[oae]i?)\s(?:che\s\p{L}+\s)?-?\d[\d.,]*/giu, '');
   /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g», «superano la dose massima di 2 g»; il secondo numero sta nello stesso inciso, o subito dopo («…, che è 2 g», «…, 2 g»; non «…, 50 è il massimo»). */
   const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)(?:(?!\s(?:e|ed|ma|però|mentre|and|but)\s)(?:[^.!?;:,\d]|,(?=\s(?:\d(?!\S*\s(?:\p{L}+\s)?(?:è|sono)\s)|che\s(?!non)|cioè\s|which\s)))){0,45}?(-?\d+(?:[.,]\d+)*)/giu;
-  /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
-  const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
-  /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
-  const misura = (u: string): [string, number] | undefined => {
-    const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd'),
-      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/, /^(?:settiman[ae]|weeks?)$/].findIndex(y => y.test(x));
-    return i >= 0 ? ['t', [1, 60, 3600, 86400, 604800][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
-  };
   /** Un numero dato come risultato («sono 30», «vale circa 30», «it's 30»), e le parole con cui si chiede conferma. */
   const ESITO = '(?<!\\p{L})(?:è|sono|fa|fanno|vale|valgono|dà|danno|viene|esce|risult\\p{L}*|divent\\p{L}*|ottien\\p{L}*|is|are|be|it|it\'s|get|got|=)\\s+(?:(?!con|with|se|if)\\p{L}+\\s+)?-?\\d+(?:[.,]\\d+)*',
     CONFERMA = /(?<!\p{L})(?:vero|giust|corrett|esatt|conferm|torna|sbagli|(?:ok|no|right|correct|wrong)(?!\p{L}))/iu;
@@ -100,7 +92,7 @@ const ChiediLezione = (() => {
   function conti(j: any, testo: string, libro: string, scambi: { q: string; r: string }[] = [], domanda = ''): { si: string; no?: string; tuoi?: string[] } {
     const t = piatto(testo), miei = Numeri.numeri(t), si: string[] = [], scritti: string[][] = [], K: { e: string; v: number }[] = [];
     const centesimo = (x: string) => String(+(+x.replace(',', '.') / 100).toFixed(9));   // «40%» e «0,4» sono lo stesso numero, «0,4%» no
-    const cifre = (x: string) => piatto(x.toLowerCase().replace(/é/g, 'e').replace(Numeri.LETTERE, Numeri.inCifre).replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?(?:cent|100))/g, (x, a: string) => x + ' ' + centesimo(a)));
+    const cifre = (x: string) => piatto(Numeri.inCifre(x.toLowerCase()).replace(/é/g, 'e').replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?(?:cent|100))/g, (x, a: string) => x + ' ' + centesimo(a)));
     const pct = (n: { n: string; i: number }) => /^\s*(?:%|per ?cent)/.test(t.slice(n.i + n.n.length));
     const forme = (n: { l: string[] }) => n.l.map(y => y.replace('-', '')), valori = (x: string) => new Set(Numeri.numeri(x).flatMap(forme)), tutte = cifre([libro, domanda, ...scambi.map(x => x.q + '\n' + x.r)].join('\n')), noti = valori(tutte);
     const perc = Array.from(tutte.matchAll(/([\d.,]*\d)\s*(?:%|per ?(?:cent|100))/g), m => +m[1].replace(',', '.')), diP = (x = '') => Numeri.numeri(x).some(n => perc.some(v => torna(v, n.n)));
@@ -140,12 +132,13 @@ const ChiediLezione = (() => {
     const resta = detto(t.replace(CONFRONTO, (x, a: string, fra: string, b: string, trab: string, piu: string, c: string, i: number) => {
       const N = b ? [a, b, c] : [a, c]; if (!ha(a, lui) && !ha(c, lui) || !N.every(y => ha(y, lui) || ha(y, regge))) return x;
       // unità uguali o taciute: valgono le cifre; note e della stessa grandezza: si convertono; se no nessun giudizio
-      const U = [UNITA.exec(fra), UNITA.exec(t.slice(i + x.length))], M = U.map(u => u && !u[2] ? misura(u[1]) : undefined), noti = M[0] && M[1] && M[0][0] === M[1][0], nome = (u: RegExpExecArray) => u[1].toLowerCase().replace(/[aeios]+$/, '') + u[2];
+      const { UNITA, misura } = Numeri, U = [UNITA.exec(fra), UNITA.exec(t.slice(i + x.length))], M = U.map(u => u && !u[2] ? misura(u[1]) : undefined), noti = M[0] && M[1] && M[0][0] === M[1][0], nome = (u: RegExpExecArray) => u[1].toLowerCase().replace(/[aeios]+$/, '') + u[2];
       if (!noti && (U[0] && U[1] && nome(U[0]) !== nome(U[1]) || fra.includes(','))) return x;
       const uB = UNITA.exec(trab || ''), mB = uB && misura(uB[1]), v = (y: string, m?: [string, number] | null) => +(num(y) * (noti ? m![1] : 1)).toPrecision(9), A = v(a, M[0]), C = v(c, M[1]), non = /(?<!\p{L})non(?!\p{L})/iu;
       if ((b ? (A - v(b, mB || M[1])) * (A - C) < 0 : piu ? A > C : A < C) !== non.test(fra)) return ha(a, male) && /giust|corrett|esatt/i.test(t) ? x : ' ';   // «8890 è più di 500, quindi è giusto» non conferma 8890
       if (fra.replace(U[0]?.[0] || '', '').replace(/\sal di\s*$/i, '').replace(non, '').trim().split(/[\s'’]+/).length < 3) falso = x; return x;   // «82 anni la dose è meno di 50» non confronta 82
     })); if (falso) return { si: '', no: 'il confronto «' + falso + '» non è vero' };
+    const storta = Numeri.conversione(testo, libro); if (storta) return { si: '', no: 'la conversione «' + storta + '» non è vera' };
     const d = valori(resta), usati = valori(K.map(k => k.e).join(' ; ')), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
     const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Numeri.numeri(q).length === +n.n));
@@ -196,7 +189,7 @@ const ChiediLezione = (() => {
   /** Una domanda = una chiamata, due se la prima non passa i controlli; poi si dice che il libro non lo conferma. Senza AI, o con pagine senza testo, nessuna. */
   async function rispondi(c: CtxChiedi, livello: LivelloAI): Promise<RispostaChiedi> {
     if (!c.libro.some(p => una(p.testo).length > 50)) return { esito: 'manca', testo: c.libro.length ? FIGURE : ASSENTE };
-    const f = await Brani.di(c.file, c.mie.map(p => p.n)), dai = (x: RispostaChiedi): RispostaChiedi => { const u = Brani.usate(x.testo, f); return u.length ? { ...x, testo: Brani.scrivi(x.testo, u), fonti: u } : x; };
+    const f = await Brani.di(c.file, c.mie.map(p => p.n)), dai = (x: RispostaChiedi): RispostaChiedi => { const u = CitaFonte.usate(x.testo, f); return u.length ? { ...x, testo: CitaFonte.scrivi(x.testo, u), fonti: u } : x; };
     if (!IN_ARTEFATTO && !IA.unaChiave) { const x = passaggi(c.domanda, c.libro)[0] || passaggi(c.domanda, f)[0]; return x ? dai({ esito: 'passaggio', testo: 'Ne parla [p. ' + x.p.s + ']:\n\n«' + x.t + '»' }) : { esito: 'manca', testo: NIENTE }; }
     const oltre: PagChiedi[] = [...altre(c), ...passaggi(c.domanda, f, true).slice(0, 2).map(x => ({ ...x.p, testo: x.t }))]; let no = '', resto: RispostaChiedi | undefined;
     for (let k = 0; k < 2; k++) {
@@ -258,9 +251,9 @@ const ChiediLezione = (() => {
       try {
         const x = await io; if (g !== giro || !x) return;
         const pp = new Set([...x.testo.matchAll(CIT)].map(m => m[1].trim().toLowerCase()));
-        if (x.esito !== 'passaggio' && x.esito !== 'persona') scambi.push({ q, r: Brani.nudo(x) });   // come sta non serve alla domanda dopo, e il 112 sembrava un numero del libro
+        if (x.esito !== 'passaggio' && x.esito !== 'persona') scambi.push({ q, r: CitaFonte.nudo(x) });   // come sta non serve alla domanda dopo, e il 112 sembrava un numero del libro
         const f = x.fonti || [], da = pp.size ? f.length ? 'del libro e di un’altra tua fonte' : 'del libro' : 'di un’altra tua fonte';
-        mostra(q, h('div.lz-rt', null, ...Brani.linguette(o.righe(x.testo, pp), f)), pp.size || f.length ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio ' + da + ', non una risposta di Wind.' : 'Dalle pagine ' + da + '. La lezione non cambia.') : null,
+        mostra(q, h('div.lz-rt', null, ...CitaFonte.linguette(o.righe(x.testo, pp), f)), pp.size || f.length ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio ' + da + ', non una risposta di Wind.' : 'Dalle pagine ' + da + '. La lezione non cambia.') : null,
           tasti(...x.esito === 'libro' || x.esito === 'parte' ? [salva('Negli appunti', 'Salvato negli appunti', () => o.appunta(q, x.testo))] : [], ...x.esito === 'libro' ? [salva('Flashcard', 'Flashcard creata', () => o.carta(q, x.testo))] : []));
       } catch (e) { if (g === giro) mostra(q, h('p', null, 'Wind non è riuscito a rispondere: ' + IA.leggibile(e as Error) + '.'), tasti(btn('Prova di nuovo', () => void vai(q), '.neutro'))); }
     }

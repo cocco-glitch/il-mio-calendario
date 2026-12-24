@@ -56,7 +56,7 @@ def apri(b, w, h, **k):
     pg.evaluate(ns['LIBRO'], ['lz-bio', 'Fisiologia', 'Fisiologia', BIO])
     pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
     pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); }")
-    pg.wait_for_selector('.lz-dom .lz-q'); pg.wait_for_selector('.lz-voce'); pg.wait_for_selector('.lz-testo > .lz-fig'); pg.evaluate("() => __accendi()")
+    pg.wait_for_selector('.lz-dom .lz-q'); pg.wait_for_selector('.lz-voce'); pg.wait_for_selector('.lz-testo .lz-rim'); pg.evaluate("() => __accendi()")
     pg.wait_for_function("() => __s.letture.length === 1"); return ctx, pg
 
 def aspetta(pg, js, m, arg=None, ms=6000):
