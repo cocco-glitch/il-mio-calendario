@@ -1506,3 +1506,6 @@
 
 ## 08:38Z
 - verifica · D, F 8a273cbd (6g audio): SÌ. Mp3 incollati 238 s su 240 (erano 119); 90 minuti stereo da 89 MB in 25 s su computer; formati di prima non peggiorati. Limite raro: due mp3 di forma diversa con oltre il 2% di byte estranei, 119–120 s su 240 senza avviso, 4 casi su 4. Non provati: Groq, iPhone, iPad, Safari, unione con la 6e.
+
+## 08:39Z
+- verifica · D, E 81837639 e 466afafa: SÌ. Nome nella rispiegazione apre la figura giusta; a memoria finita le didascalie restano e le immagini tornano 2 su 2. Da fare (E): con getContext nullo o toDataURL in errore spariscono anche le didascalie.
