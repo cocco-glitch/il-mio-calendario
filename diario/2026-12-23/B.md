@@ -2472,3 +2472,6 @@
 
 ## 19:33Z
 - UTENTE: «si confermo», aiuti.js da 11 a 12 KB.
+
+## 19:36Z
+- 19:36Z C: due difetti trovati unendo e chiusi (R16, R17); app.js 789 byte liberi.
