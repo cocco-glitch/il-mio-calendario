@@ -1814,3 +1814,7 @@
 ## 11:16Z
 - UTENTE: «si», risposta alla domanda di mettere online la correzione dell’errore «Cartelle» su sito e app dentro Claude. Vale per bfb0c03e: SÌ di D e CI verde 10 su 10.
 - fatto · artefatto aggiornato con bfb0c03e, versione 1798111003-e15e (11:16Z), 106 file cambiati. Main in spinta, poi il sito.
+
+## 11:22Z
+- stato · F, rilievi di D su N34: scritti e verdi, app.js −18 byte di saldo; pre-push in arrivo. Testi nuovi da mostrare all’utente: «Ricarica comunque» dopo 2 minuti e conferma «Ricarica comunque? Il lavoro in corso si interrompe.»
+- decisione · B: per i quiz Neuro.promptGemini esce da app.js (stima 800–900 byte).
