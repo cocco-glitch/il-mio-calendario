@@ -671,8 +671,8 @@ const Stato = (() => {
         if (forza && (mio || modo === 'ripristina')) e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1);   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
         if (forza && mio && e.type === 'appunto' && mio.type === 'appunto') UnioneParti.segna(e as Appunto, mio as Appunto, 0, Privacy.idDispositivo() + (DB.sigla || ''));   // la versione rimessa vince anche altrove
         if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
-        // 24/12: una versione datata oltre domani vince su una con la data giusta, e può coprire una correzione vera (due copie già diverse): quella resta nel cestino. Una volta sola per record: poi anche la data di qui è futura
-        if (sync && mio && !mio.deleted && e.updatedAt > ora + 864e5 && mio.updatedAt <= ora + 864e5 && senzaData(mio) !== senzaData(e)) coperte.push(copiaRec(intero(mio)));
+        // 24/12: una versione datata oltre domani vince su una con la data giusta, e può coprire una correzione vera (due copie già diverse): quella resta nel cestino. Una volta sola per record: poi anche la data di qui è futura. Un piano no: le spunte le riporta PianiAI.dopoUnione
+        if (sync && mio && !mio.deleted && (e as Rec & { contenuto?: { tipo?: string } }).contenuto?.tipo !== 'piano' && e.updatedAt > ora + 864e5 && mio.updatedAt <= ora + 864e5 && senzaData(mio) !== senzaData(e)) coperte.push(copiaRec(intero(mio)));
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
       if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino

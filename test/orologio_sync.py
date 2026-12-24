@@ -4,7 +4,7 @@ versione vecchia sembrava sempre la più nuova. App vera su due dispositivi, Dri
 Le storie lunghe, le date assurde, la ricreazione di un eliminato e l'app non aggiornata sono in orologi.mjs."""
 import datetime, sys
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attendi_async
 from drive_finto import Drive, dispositivo, sync, a_mano
 srv, base = servi(); err = []; T = [0]
 def ok(c, m):
@@ -63,6 +63,11 @@ with sync_playwright() as p:
     for x in (a, c): a_mano(x); ora(x, 0)
     a.evaluate(CREA, [TIPI, 'Prima']); giro(a, c); c.evaluate(CAMBIA, [TIPI, 'Corretto']); ora(a, 8760); a.evaluate(CAMBIA, [TIPI, 'Sfasato']); giro(a, c)
     r = c.evaluate("""async T => { await new Promise(f => setTimeout(f, 500)); const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'), l = e ? await CopieLocali.leggi(e.k) : []; return Object.keys(T).filter(t => !['appunto', 'mappa', 'libro', 'progresso'].includes(t) && !l.some(r => r.id === 'x-' + t && r[T[t][0]] === 'Corretto')); }""", TIPI)
+    # un piano ricalcolato altrove no: le sue spunte le riporta PianiAI.dopoUnione, e la versione vecchia nel cestino sarebbe solo un piano da non rimettere. Un corso corretto a mano invece sì
+    PK = "async ([v]) => { for (const tipo of ['piano', 'step']) await Stato.salva({ id: 'pk-x-' + tipo, type: 'pacchetto', updatedAt: 0, contenuto: { formato: 'pacchetto-studio', tipo, id: 'x-' + tipo, titolo: v, aggiornato: ymd(new Date()), proprio: true, ...(tipo === 'piano' ? { giorni: [{ data: ymd(new Date()), voci: [] }] } : { step: 1, risorse: { libri: {}, quiz: {} }, materie: [{ m: 'Z', nome: 'Z', sottostep: [] }] }) } }); await Stato.scritto(); }"
+    ora(a, 0); a.evaluate(PK, ['Prima']); giro(a, c); c.evaluate(PK, ['Corretto']); ora(a, 8760); a.evaluate(PK, ['Sfasato']); giro(a, c)
+    q = lambda i: c.evaluate("async i => { const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return (await CopieLocali.leggi(e.k)).filter(r => r.id === i).map(r => r.contenuto.titolo); }", i)
+    ok(attendi_async(c, "async () => { const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return (await CopieLocali.leggi(e.k)).some(r => r.id === 'pk-x-step'); }") is None and q('pk-x-step') == ['Corretto'] and not q('pk-x-piano') and c.evaluate("() => Stato.prendi('pk-x-piano').contenuto.titolo") == 'Sfasato', 'nel cestino il corso corretto (%s), non il piano sostituito (%s)' % (q('pk-x-step'), q('pk-x-piano')))
     ok(not r, 'versione futura sopra una correzione di qui: la correzione è nel cestino locale; mancano %s' % r); a.context.close(); c.context.close()
     b.close()
 srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)
