@@ -2505,3 +2505,6 @@
 
 ## 19:53Z
 - 19:53Z C: N35 unita in locale sopra ffb960bb, test dopo il pre-push.
+
+## 19:55Z
+- 19:55Z A: primi numeri e schizzo di N53; chiesti a A schizzo su GitHub, prova su coppie mai viste, italiano ↔ inglese, OCR del libro intero.
