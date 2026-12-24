@@ -85,6 +85,13 @@ with sync_playwright() as p:
         for _, x in pezzi: inizi.append(t); t += x
         r = prova('incollati.mp3', 'audio/mpeg', b''.join(x for x, _ in pezzi), 20, 16000, inizi); attese = sum(int(x - .7) for _, x in pezzi)
         ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['sentite'] >= attese and abs(r['parti'][-1][1] - t) < .5, 'F incollati, %s: ritrovati %d secondi su %d, fine %.1f su %.1f (illeggibili %d, sbagliate %s)' % (nome, r['sentite'], attese, r['parti'][-1][1], t, r['chiuse'], r['male'][:3]))
+    # 24/12: fra i due c'è altro, oltre il 2% del file. Prima si decodificava, e la decodifica si ferma al primo: metà registrazione spariva senza avviso
+    id3 = lambda n: b'ID3\x03\x00\x00' + bytes([n >> 21, n >> 14 & 127, n >> 7 & 127, n & 127]) + bytes(i * 7 % 251 for i in range(n)); dm = dura(mp3)
+    for nome, x, y, dx, dy in (('22 + 48 kHz', n22, n48, d22, d48), ('48 mono + 44,1 stereo', n48, n44s, d48, d44), ('stessa forma', mp3, mp3, dm, dm)):
+        for n in (5000, 60000):
+            r = prova('copertina.mp3', 'audio/mpeg', x + id3(n) + y, 20, 16000, [0, dx]); attese = int(dx - .7) + int(dy - .7)
+            ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['sentite'] >= attese and abs(r['parti'][-1][1] - dx - dy) < .5, 'F incollati, %s, copertina di %d B in mezzo: ritrovati %d secondi su %d, fine %.1f su %.1f (sbagliate %s)' % (nome, n, r['sentite'], attese, r['parti'][-1][1], dx + dy, r['male'][:3]))
+    r = prova('guasto.mp3', 'audio/mpeg', n22 + bytes(5000) + n48, 20, 16000, [0, d22 + 5000 * d22 / len(n22)]); ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['sentite'] >= int(d22 - .7) + int(d48 - .7), 'F incollati, 22 + 48 kHz con 5 KB rovinati in mezzo: tutti e due, e il guasto conta come tempo (%d secondi, sbagliate %s)' % (r['sentite'], r['male'][:3]))
     tanti = mp3 * 130; intero = prova('tanti.mp3', 'audio/mpeg', tanti, 0, 600000); meta = len(tanti) // 2; rotto = tanti[:meta] + bytes(100000) + tanti[meta + 100000:]; r = prova('rotto.mp3', 'audio/mpeg', rotto, 0, 600000); f1, f2 = intero['parti'][-1][1], r['parti'][-1][1]
     ok(r['divisi'] and not r['chiuse'] and r['max'] <= 700000, 'F mp3 con 100 KB rovinati su %.1f MB: ogni parte si apre (%d illeggibili), nessuna enorme (%d B)' % (len(tanti) / 1e6, r['chiuse'], r['max'])); ok(abs(f1 - f2) < 1.5, 'F mp3 rovinato: orari giusti dopo il guasto (fine %.1f, intero %.1f)' % (f2, f1))
     r = prova('mezzo.mp3', 'audio/mpeg', mp3 + bytes(5000) + mp3, 0, 60000); ok(not r['divisi'] and not r['chiuse'], 'F perso più del 2%% del file: non si taglia, si decodifica tutto (parti %s)' % r['parti'])
