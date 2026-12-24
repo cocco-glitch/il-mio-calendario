@@ -2166,3 +2166,10 @@
 ## 15:08Z
 - D: SÌ a c57a1eee, a condizione della CI verde. Provato con 37 e 300 libri, sincronizzazione a scelta aperta, libro citato da piano e quiz. Due rilievi non bloccanti, 6g.1.g e 6g.1.h, ad A.
 - D: sospetto non verificato per i tre rossi di 86b9f7f7, 07-coda.ts:182 (vincoliAI mancante); passato a C.
+
+## 15:18Z
+- UTENTE: video della prova su iPhone. A 86,4 s, senza tocchi, la pagina salta in fondo e la figura non si vede.
+- Banco nuovo con WebKitGTK (diario/banchi): normale, la figura resta aperta; con la differenza riapplicata, stesso difetto del video; con la posizione assoluta, figura aperta anche col raddoppio. Passato a E con i requisiti e il test.
+- Misura della voce sul suo iPhone: dopo cancel, start a 36/46/49 ms (subito) e 258/384/259 ms (dopo 250 ms), parla 6 su 6.
+- Pagina di prova aggiornata: versione 1798125509-d106, cambia solo figura-voce.js.
+- C: testi di 6g.1.a e 6g.1.f approvati da me, ramo claude/aggiunta-drive, previsto 15:50Z.
