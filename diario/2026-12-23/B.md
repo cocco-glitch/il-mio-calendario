@@ -1916,3 +1916,8 @@
 ## 12:22Z
 - commit · C feb77a98 in locale, sopra 97d23cb7: N38, N33 e limite dei 150 al giorno; test ripasso_conto con 13 controlli rossi prima. app.js +461 byte: ci sta solo dopo i quiz di F (−310). 81f417f2 su GitHub, pre-push verde.
 - decisione · B: ordine «Prepara tutti», 6g, quiz (6h), ripasso finale, figure.
+
+## 12:25Z
+- verifica · F: nei completamenti una risposta giusta con l’apostrofo curvo risultava SBAGLIATA; bocciate anche «GABA A», «p<0,05», articoli e virgolette. 10 casi rossi, ora 127 su 127. Il revisore AI usava un confronto suo: su 115 casi difficili bocciava 47 giuste su 73 e accettava 12 sbagliate su 40; ora usa lo stesso giudice. Non provato su iPad vero.
+- decisione · B: nella 6h. F estende il giudice unico alle flashcard «Scrivi la risposta» e prova le coppie simili ma diverse (Na+/K+, D1/D2, ipo/iper).
+- verifica · F: «Esporta quiz» senza rete funziona se l’app è installata (corretto il limite detto prima).
