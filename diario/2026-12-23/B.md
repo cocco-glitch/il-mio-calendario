@@ -2433,3 +2433,6 @@
 
 ## 18:45Z
 - 18:45Z C: d7d44fea, tre commit sopra 87951863, pre-push in corso. Un libro misto ora dice «Su questo dispositivo»: promette di meno, mai di più.
+
+## 18:50Z
+- 18:49Z A: revisione di tutti i campi di un file nel cambio di versione: cinque sbagliati, tutti corretti in locale; indice, mappa e pagine lette erano già giusti. +255 B in app.js.
