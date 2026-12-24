@@ -692,7 +692,7 @@ const QuizApp = (() => {
     function registraRisultato(r: RisultatoQuiz): void {
       registrato = true;
       const mt = rec.info?.misto; if (mt) { r.rifatto = ripasso || !!mt.consegnato; mt.consegnato = true; }   // nello storico entra solo la prima consegna, anche dopo un riavvio
-      r.tentativo = rec.id;r.completo = !parziale && P.every(fatta);
+      r.tentativo = rec.id;r.completo = !parziale && P.every(fatta); if (parziale && !ripasso) r.verifica = true;   // chiuso prima: contano i concetti delle risposte date, non il punteggio né il ripasso della scheda
       if (!gen && !diagnostica) Cattura.salva(s.id, r);
       if (prova && info && info.fine) info.fine(r);   // U-073: la prova a freddo riceve il risultato (non salvato altrove)
       if (gen && !diagnostica && info && info.verifica) { r.verifica = true; if (info.focus) r.focus = info.focus; if (info.fine) info.fine(r); else Cattura.salva(s.id, r); }   // F1/F2 (S9): mini-verifica dei concetti

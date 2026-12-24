@@ -118,5 +118,20 @@ with sync_playwright() as p:
     pg.click('[data-az=chiudisess]'); giro(pg); ok('errate' not in pg.inner_text('dialog.dialogo-sfondo[open]'), 'E non dice che contano come errate'); pg.get_by_role('button', name='Vedi il risultato').click(); pg.wait_for_selector('.qz-punti')
     ok(pg.inner_text('.qz-punti').replace(' ', '') == '%d/%d' % (k + 1, k + 1), 'E il voto è sulle %d risposte date (%s)' % (k + 1, pg.inner_text('.qz-punti')))
     pg.click('[data-az=tutto]'); pg.wait_for_selector('.qz-domanda'); ok(pg.locator('.qz-metro span').count() == 11, 'E «Rifai tutto» le ripropone tutte')
+    # E2: su una scheda della banca, già studiata e con un ripasso in programma
+    STATO = "() => { const t = trovaScheda('C-3.1.1-1'), p = Studio.prog(t.s.id) || {}, m = Stato.prendi('mem-sub-' + t.k) || {}; return { punteggio: p.punteggio, data: p.data, due: m.due, n: m.n, nota: p.nota || '', concetti: Stato.tutti('memoria').filter(x => String(x.er || '').startsWith('con:') && !x.deleted).length }; }"
+    def scheda(chiudi):
+        pg = nuova(); pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')"); pg.evaluate("async () => { await caricaMotoreStudio(); const t = trovaScheda('C-3.1.1-1'); for (const x of Studio.schedeDi(t.pk.materie.flatMap(m => m.sottostep).find(s => s.k === t.k))) Studio.segna(x.id, { fatta: true, data: '2026-11-20', punteggio: 70 }); }"); prima = pg.evaluate(STATO)
+        pg.evaluate("() => { const n = Date.now; window.__p = 0; Date.now = () => n() + __p; const t = trovaScheda('C-3.1.1-1'); void QuizApp.apri(t.pk, t.m, t.micro, t.s, undefined, { modo: 'neuro' }); }"); pg.wait_for_selector('.qz-domanda'); giro(pg); tot = pg.evaluate("() => (" + ULT + ")().stato.P.length")
+        for k in range(tot):
+            pg.evaluate("k => { __p += k < 5 ? 20000 : 500; }", k); pg.evaluate("() => document.querySelector('[data-cert=\"2\"]')?.click()"); rispondi(pg, True)
+            stanco = pg.locator('[data-az=chiudisess]').count() == 1
+            if chiudi and stanco: break
+            pg.click('[data-az=avanti]') if k < tot - 1 else risultato(pg)
+        if chiudi: pg.click('[data-az=chiudisess]'); pg.get_by_role('button', name='Vedi il risultato').click()
+        pg.wait_for_selector('.qz-punti'); giro(pg); pg.wait_for_function("() => Stato.tutti('quizesito').some(x => String(x.id).startsWith('qfine-'))"); return prima, pg.evaluate(STATO), k + 1, tot, pg.locator('.qz-solido').count()
+    p0, p1, fatte, tot, solido = scheda(True); ok(fatte < tot and [p1[x] for x in ('punteggio', 'data', 'due', 'n')] == [p0[x] for x in ('punteggio', 'data', 'due', 'n')] and p0['due'], 'E2 chiusa dopo %d risposte giuste su %d: punteggio, data e ripasso della scheda restano (%s → %s)' % (fatte, tot, p0, p1))
+    ok('%d/%d' % (fatte, fatte) in p1['nota'] and p1['concetti'] > 0, 'E2 le risposte date contano per i loro concetti, e resta una nota (%s)' % p1['nota']); ok(solido == 0, 'E2 non dice «Tutto solido»')
+    p0, p1, fatte, tot, solido = scheda(False); ok(fatte == tot and p1['punteggio'] == 100 and p1['due'] > p0['due'], 'E2 controprova, quiz finito: il punteggio diventa 100 e il ripasso si sposta (%s → %s)' % (p0, p1))
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
