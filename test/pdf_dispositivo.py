@@ -96,6 +96,28 @@ with sync_playwright() as pw:
         if not guasti: ok(S['pill'] == ['Copio su Drive · 1 di 1 · %d%%' % x for x in (0, 42, 84)], 'percentuale a vista, e alla fine sparisce (%s)' % S['pill'])
         ctx.close()
 
+    # 24/12 (6g.1.t): l'app si chiude a metà copia. Il finto Drive tiene la sessione, come quello vero; la pagina nuova riprende da dove era arrivato
+    TIENI = "() => ({ sess: Object.fromEntries(Object.entries(__S.sess).map(([k, s]) => [k, { ...s, dati: Array.from(s.dati.slice(-3)), n: s.dati.length }])), file: __S.file, n: __S.n })"
+    RIDAI = "([x, resto]) => { Object.assign(__S, { file: x.file, n: x.n }); for (const [k, s] of Object.entries(x.sess)) { const b = new Uint8Array(s.n); for (let i = 0; i < s.n; i++) b[i] = i * 7 + (i >> 9); __S.sess[k] = { ...s, dati: b }; } __S.prima = resto; const v = Drive.firma; Drive.firma = (u, o) => __S.prima.length && /\\*/.test(o.headers?.['Content-Range'] || '') ? (__S.log.push('stato ' + __S.prima[0]), Promise.resolve(new Response('no', { status: __S.prima.shift() }))) : v(u, o); }"
+    COPIA = "async () => [await CopiaPdf.copiaTutti(), !!Stato.prendi('lib-g').pdf[0].drive]"; CHIAVI = "() => Object.keys(localStorage).filter(k => k.startsWith('imc-copia:')).length"
+    CARICA = "async () => { await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined'); PreparaTutti.libro = async () => undefined; }"
+    def chiusa(guasti, resto=(), prima=None):
+        ctx, pg = pagina(); pg.evaluate(LIBRO); pg.evaluate(FINTO, guasti); r = pg.evaluate(COPIA); s = pg.evaluate(TIENI); pg.evaluate('() => Stato.scritto()'); pg.close(run_before_unload=False); _, pg = pagina(ctx); pg.evaluate(CARICA); n = pg.evaluate(CHIAVI)
+        if prima: pg.evaluate(prima)
+        pg.evaluate(FINTO, []); pg.evaluate(RIDAI, [s, list(resto)]); return ctx, pg, r, n
+    INTERO = 'PUT bytes 0-4194303/10000000'
+    ctx, pg, r, n = chiusa([None, 'rete']); r2 = pg.evaluate(COPIA); l = pg.evaluate('() => __S.log'); f = pg.evaluate('() => __S.file')
+    ok(r == [1, False] and n == 1 and r2 == [0, True] and l == ['PUT bytes */10000000', 'PUT bytes 4194304-8388607/10000000', 'PUT bytes 8388608-9999999/10000000'] and len(f) == 1 and f[0]['hash'] == f[0]['vera'], 'app chiusa a metà copia: riaperta, continua dal secondo pezzo, byte identici (%s)' % l)
+    ok(pg.evaluate(CHIAVI) == 0, 'finita la copia, l’indirizzo del caricamento è cancellato'); ctx.close()
+    ctx, pg, r, n = chiusa([None, 'rete'], [503, 429]); r2 = [pg.evaluate(COPIA) for _ in range(3)]; l = pg.evaluate('() => __S.log')
+    ok(r2 == [[1, False], [1, False], [0, True]] and 'POST apre' not in l and INTERO not in l, 'Drive occupato (503, 429) quando si riprende: ciò che è già salito non si butta (%s)' % l); ctx.close()
+    ctx, pg, r, n = chiusa([None, 'rete'], [404]); r2 = pg.evaluate(COPIA); l = pg.evaluate('() => __S.log'); ok(r2 == [0, True] and l.count('POST apre') == 1 and INTERO in l and pg.evaluate(CHIAVI) == 0, 'dopo una settimana l’indirizzo è scaduto: da capo, e finisce (%s)' % l); ctx.close()
+    ctx, pg, r, n = chiusa([None, None, 'persa']); pg.evaluate("() => { const v = Drive.api; Drive.api = async (p, o) => /imcHash/.test(o.query?.q || '') ? { files: [] } : v(p, o); }"); r2 = pg.evaluate(COPIA); l = pg.evaluate('() => __S.log'); ok(r2 == [0, True] and l == ['PUT bytes */10000000'] and len(pg.evaluate('() => __S.file')) == 1, 'arrivato tutto, app chiusa prima di saperlo, ricerca di Drive in ritardo: nessun doppione (%s)' % l); ctx.close()
+    for nome, via in (('«Esci»', 'Privacy.pulisciLocalStorage(false)'), ('«Esci e cancella» e cambio di account', 'Privacy.pulisciLocalStorage(true)')):
+        ctx, pg, r, n = chiusa([None, 'rete'], prima='() => { ' + via + '; }'); ok(n == 1 and pg.evaluate(CHIAVI) == 0, nome + ': l’indirizzo del caricamento va via'); ctx.close()
+    ctx, pg, r, n = chiusa([None, 'rete']); pg.evaluate("() => { Drive.sottocartella = async () => 'cart-due'; }"); r2 = pg.evaluate(COPIA); l = pg.evaluate('() => __S.log'); ok(r2 == [0, True] and l[0] == 'POST apre' and not any('*/' in x for x in l), 'un altro account ha un’altra cartella: l’indirizzo del primo non si usa (%s)' % l); ctx.close()
+    ctx, pg, r, n = chiusa([None, 'rete']); t = pg.evaluate("async () => { await Stato.scritto(); return JSON.stringify([...Stato.rec.values()]); }"); ok('/upload/' not in t and 'imc-copia' not in t, 'l’indirizzo non sta nei dati che si sincronizzano'); ctx.close()
+
     # 24/12 (D): «Prepara» e la copia dopo la sincronizzazione sullo stesso libro, su un Drive che risponde 400 a un pezzo già arrivato: senza il turno unico fallivano tutte e due
     ctx, pg = pagina(); pg.evaluate(LIBRO); pg.evaluate(FINTO, []); r = pg.evaluate("""async () => { const passi = [], p = Stato.prendi('lib-g').pdf[0]; await Promise.all([Schermo.turno(() => CopiaPdf.copiaUno(Stato.prendi('lib-g'), p.id, (x, t) => passi.push(Math.round(x / t * 100)))), CopiaPdf.copiaTutti(true)]);
       return [__S.file.length, __S.log.length, passi, !!Stato.prendi('lib-g').pdf[0].drive]; }"""); ok(r == [1, 4, [0, 42, 84], True], '«Prepara» e copia insieme, Drive severo: un file solo, nessun pezzo mandato due volte, percentuale anche per chi prepara (%s)' % r); ctx.close()
