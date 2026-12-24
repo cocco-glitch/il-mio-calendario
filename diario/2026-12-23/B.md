@@ -2333,3 +2333,6 @@
 ## 17:03Z
 - F: 784e31d8, i due difetti di D corretti; 0 valori sbagliati imparati su 45, 16 parole normali su 16 ricordate. Sfuggono i prefissi: 6h.10.
 - CI 51626993676 su 8136f7c8 verde, superata dalla testa nuova.
+
+## 17:04Z
+- CI 51627733304 su eb1371c8 (N35) verde 10 su 10. Esce dopo la correzione del riavvio, unito da C.
