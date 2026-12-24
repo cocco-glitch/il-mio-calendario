@@ -1099,3 +1099,7 @@
 - commit · F e9a683de (microfono che si stacca) ed e94ed27f (due registrazioni), pre-push verde. Riprodotto prima: pillola a 10:04 con 3 s registrati, nessun avviso, «Fine» senza trascrizione. Trovato in più: l’elenco offriva di buttare la registrazione in corso.
 - verifica · F: test nuovo registra_microfono, casi A–I, più 13 test vicini verdi. Distacco e telefonata simulati in Chromium, mai su iPhone vero.
 - stato · D cerca perdite di audio; F passa a blindare la registrazione (3.3.i) in attesa della testa di C.
+
+## 03:23Z
+- commit · A 2ce11f61 spinta (contiene ff1d3094), pre-push verde in 862 s. C può fare la testa della 6; D prova f9278c8d + ff1d3094.
+- commit · A, coda locale: 0ca1681b (stessa domanda con risposta diversa, 10 rossi prima, 0 ora) e fa45cfd1 (domanda corretta su un dispositivo e ripassata sull’altro: prima 3 ripassi su 6, ora 6 su 6 nei 4 ordini). Non recupera i voti già persi così.

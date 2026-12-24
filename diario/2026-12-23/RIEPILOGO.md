@@ -42,6 +42,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 7d. ☐ Se il microfono si stacca, la registrazione riparte da sola come «parte 2», ma non se era in pausa. Ogni parte è una trascrizione a sé.
 
+7e. ☐ Flashcard aggiunta a mano: se domanda e risposta sono già nel mazzo, «Questa carta c'è già nel mazzo.»; stessa domanda con risposta diversa, nasce una seconda carta.
+
 **Figure e Drive (E)**
 8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
 9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
