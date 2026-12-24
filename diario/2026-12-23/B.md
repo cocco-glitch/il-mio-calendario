@@ -1744,3 +1744,7 @@
 ## 10:31Z
 - commit · C 8d7f8040 su GitHub (claude/prepara-tutti), pre-push verde in 426 s. CI dopo l’unione con il selettore di A.
 - verifica · C, riprodotto il rilievo di D: con un piano eliminato e rifatto tenendo le carte, lo stesso argomento ha due mazzi e il piano ne legge uno solo. Diventa N38, col ripasso finale.
+
+## 10:33Z
+- commit · A 9a4a6bf1 su GitHub (claude/fervent-rubin-eg8l0r), pre-push verde in 212 s, 42 test vicini verdi a mano. CI lanciata verso le 10:32Z, D avvisato. Foto rifatte da B per l’utente; pacchetto pronto, 2 file per l’artefatto.
+- nota · tutorial e novità di N36 non sono in questo commit: arrivano con l’unione di C.
