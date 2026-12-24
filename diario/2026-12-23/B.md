@@ -2237,3 +2237,7 @@
 ## 16:17Z
 - D: 53dee08b senza blocchi, verdetto finale su 14ce30d8. Rilievi 6h.1 (sigle col numero) e 6h.2 (editor con rete lenta) a F, nel giro di «Era giusta». Il test cartelle_vista cambiato è accettabile, ma non prova più che Wind dica quella novità.
 - D ora su 2cda5c52, poi 14ce30d8.
+
+## 16:19Z
+- UTENTE su ef1e1ac7: file caricati, forse uno mancante su 45; dopo «Fatto» schermo oscurato e app riavviata, «il problema persiste»; «relativamente soddisfatto», «andrei a raffinare queste due cose».
+- Tre ipotesi, nessuna provata. A C con precedenza su N35: ripresa dell’elenco, scatola nera, conto dei file, due prove. A D: lettura indipendente, senza le ipotesi.

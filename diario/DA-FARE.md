@@ -16,7 +16,9 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 ## ADESSO (si legge per prima; i dettagli stanno sotto, con lo stesso numero)
 **🔴 SUBITO: blocca l'utente mentre studia**
 - **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
-  - 6g.1.a `ONLINE` 24/12 16:08Z (`ef1e1ac7`, sito 110 file su 110 uguali, app dentro Claude 1798128123-fc77): da Drive «lavoro in corso», avanzamento, elenco dei mancanti. `da verificare` dall'utente: riaggiungere i 50 PDF di Fisica e di Biologia dalla PWA.
+  - 6g.1.a `ONLINE` 24/12 16:08Z (`ef1e1ac7`, sito 110 file su 110 uguali, app dentro Claude 1798128123-fc77): da Drive «lavoro in corso», avanzamento, elenco dei mancanti. **Provato dall'utente (24/12): 45 scelti, circa 44 entrati, ma l'app riparte ancora dopo «Fatto»** → 6g.1.n e 6g.1.o.
+  - 6g.1.n `in corso` (C, precedenza) **dopo «Fatto» lo schermo si oscura e l'app riparte**, anche con ef1e1ac7. Causa NON dimostrata: finestra di Google al tocco, sync con PDF grandi in attesa, o versione vecchia ancora aperta. Scatola nera degli ultimi passi per distinguerle; D cerca per conto suo.
+  - 6g.1.o `in corso` (C, precedenza) **un file su 45 forse mancante**: elenco dei file scelti salvato e ripreso alla riapertura; il messaggio finale dice se due PDF sono finiti nello stesso libro.
   - 6g.1.b `ONLINE` «Seleziona tutti (n)».
   - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
   - 6g.1.f `ONLINE` nomi quasi uguali: libri separati. Limite: due dispositivi, ordine diverso (6g.1.m).
