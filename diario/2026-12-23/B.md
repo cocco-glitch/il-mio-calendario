@@ -1513,3 +1513,6 @@
 ## 08:41Z
 - errore · C: dall’unione 52d8fee9 di A mancano da tutti.sh 5 test Python (stesso nome di un test Node): CI e pre-push di 6c, 6d e 6e non li hanno eseguiti. B ha controllato: solo quei 5.
 - verifica · B li ha eseguiti su una build pulita di 76793cf8: tutti e 5 verdi, 0 FAIL. La messa online della 6e prosegue. A li rimette nella 6f con un controllo fisso.
+
+## 08:43Z
+- fatto · A, in locale nella 6f: i 5 test sono tornati in elenco e verdi; nuovo controllo in cricchetti.mjs, rosso sulla lista di 76793cf8 e verde ora. I «pre-push verde» di 6c, 6d e 6e non comprendevano quei 5: li copre il giro a parte di B e C. La 6f aspetta solo bfaa3ea3 di C.
