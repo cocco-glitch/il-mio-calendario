@@ -116,7 +116,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 - **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. I dispositivi possono restare diversi fra loro anche se dicono «ok», compresi voti, quiz e ripristino da backup. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
 
-- **Ripasso spostato a mano:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
+- **Ripasso spostato a mano o con «Chiudi la giornata»:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
 
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

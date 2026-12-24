@@ -1312,3 +1312,8 @@
 
 ## 06:11Z
 - verifica · CI 51521827488 chiusa: 9 lavori verdi su 10, unico rosso cartelle_vista (parole tolte dalla guida). dati_cancellati e forma_dati verdi, WebKit verde.
+
+## 06:12Z
+- commit · C a55e1fcb su claude/piano-integro, pre-push verde (1.094 s), nessuna CI: N26 e N27 corretti, D3 rimesso, «In pari con i piani in corso». Va nella 6e.
+- verifica · C, «Chiudi la giornata» dalla schermata vera sulla versione 6: dopo «Ricalcola» 6 ripassi su 6 restavano nel giorno vecchio, ora 0. Con 200 sequenze a caso resta un caso: 121 minuti con 2 ore scritte (arrotondamento). App guastata in 5 punti: il test li vede tutti.
+- stato · 1.4: 21 righe della tabella «a mano» contano come non provate.

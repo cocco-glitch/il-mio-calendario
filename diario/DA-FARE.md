@@ -27,12 +27,12 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 6b. F `epic-mayer-d64pzp` **`e1ce2307`** (contiene la 6; voce che tace durante la registrazione, microfono che si stacca, una registrazione sola per volta): **CI 51507656101 tutta verde, D sì definitivo → pronta per l'ok. È quella da proporre.**
 6c. A `fervent-rubin-eg8l0r` **`8599dac0`, chiusa**: 6b + coda di A (dati cancellati, guida «?», frase a metà, appunto diviso, minuti per lezione, flashcard 5.10.b–h, mappe) + C `7482ed1b` (N23–N25) + `conFig` di E. Pre-push verde, **CI 51521827488 rossa** in `cartelle_vista`: A accorciando la guida ha tolto «cartelle e sottocartelle» (l'app funziona). D sì al resto. **6c e 6d diventano una versione sola.** `dati_cancellati`: causa del vecchio blocco mai trovata, 25 giri su 25 verdi.
 6d. A `58773b16` + correzione della guida = **6c + sincronizzazione (5.11)**: pre-push, poi D, poi una CI.
-6e. Da unire: A `0f371368` (ripassi con data futura, Anki, JSON «domanda»/«risposta», «Ripassa 20 carte» quando le nuove sono finite) + F (registrazioni lunghe, interruzioni, avvisi impilati) + C (N26, N27).
+6e. Da unire: A `0f371368` (ripassi con data futura, Anki, JSON «domanda»/«risposta», «Ripassa 20 carte» quando le nuove sono finite) + F (registrazioni lunghe, interruzioni, avvisi impilati) + C `a55e1fcb` (N26, N27).
    - **D sì** (C, `piano-numeri`, `63ba6b99`, pre-push verde; già online) N25 doppio tocco: fogli doppi 12 → 0 su 116 pulsanti di 9 schermate; il testo già scritto resta. Non provati i pulsanti dentro i menu. «Crea piano» no: con tocchi veri un modulo solo.
    - **D sì** (C, `piano-numeri`, `63ba6b99`, pre-push verde; già online) N23: dopo l'esame le voci restavano «in ritardo» per sempre e «Studia ora» le riproponeva. N24: «Nessun esame in arrivo» con l'esame di un piano fra 22 giorni. Frase falsa «In pari» corretta in `7482ed1b`, nella 6c, **D sì**; caso misto, dopo: «In pari con i piani in corso».
    - `aspetta` (domanda 13 del riepilogo) chi rifà un esame: appello nuovo segnato a mano e piano fermo alla data vecchia, niente dice di ricalcolare.
-   - `in corso` (C, dopo la 6c; già online) N26: un ripasso spostato a mano torna nel giorno sbagliato dopo «Ricalcola», sopra ad altro. 52 sequenze casuali su 200 prima, 0 dopo; da provare anche «Chiudi la giornata».
-   - `in corso` (C, dopo la 6c) N27: tolto «Senza mappe e carte», il secondo «Ricalcola» può dare per fatta l'Elaborazione mai fatta.
+   - `da verificare` (D; C `a55e1fcb`, nella 6e; già online) N26: un ripasso spostato a mano o con «Chiudi la giornata» torna nel giorno sbagliato dopo «Ricalcola» (6 su 6 sulla versione 6, 0 ora). Vale anche per gli spostamenti già salvati.
+   - `da verificare` (D; C `a55e1fcb`, nella 6e) N27: tolto «Senza mappe e carte», il secondo «Ricalcola» può dare per fatta l'Elaborazione mai fatta. Solo per i piani calcolati da ora.
 7. E `focused-dirac-bozn5q`, figure (4.1): aspetta la prova dell'utente sull'iPad
 D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
 
