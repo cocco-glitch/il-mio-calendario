@@ -979,3 +979,10 @@
 
 ## 01:49Z
 - commit · A 952c20c1 spinta, CI 51485857535 dalle 01:49Z. C la unisce subito in piano-dopo; D guarda il solo diff da 8fce9f19.
+
+## 01:50Z
+- commit · E 3f5758de (5.3), 03be0035 (bordo delle figure), testa 92adaf0e, pre-push verde, suite 215/215.
+- verifica · E, 5.3 su otto libri: numeri falsi composti accettati 120/120 → 4/120; frasi giuste respinte per i numeri a parole 151 → 0; nessun falso allarme in più, 72 spiegazioni vere senza cambi. Conversioni 20/20 storte viste, 42/42 giuste lasciate, ma scritte da E: D ne prova di sue.
+- verifica · E, figure: 120 casi con semi nuovi, 120 verdi.
+- verifica · A 952c20c1: pre-push verde (724 s). B ha riletto il diff: i test aspettano il testo e poi lo controllano, non sono più morbidi; in salvato_vero ora si pretende anche «…».
+- verifica · A, dati cancellati: la prima correzione avrebbe perso su disco un backup ripristinato; riscritta, 24 controlli verdi, 12 sul verso opposto. Non ancora committata.
