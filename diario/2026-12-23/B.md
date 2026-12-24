@@ -2039,3 +2039,7 @@
 - verifica · D su C 92ab5936: SÌ. 1.910 carte oltre l’esame: nessuna rivista più di una volta; 138 mai riviste, solo quando si salta il giorno prima dell’esame. Mostrare i conti non cambia nessun dato. Chi salta giorni trova un picco (caso peggiore 187 di turno in un giorno, più le scadute).
 - da fare · C, nel porto: frase del giorno stesso dell’esame; pillola che resta se si eliminano tutti i libri in coda.
 - limite · iPad e dati veri non provati.
+
+## 13:41Z
+- commit · A 029fd8d6 (6g finale: main 36142596 più C 81f417f2), pre-push verde al secondo giro autorizzato; la causa del primo rosso di velocità resta non dimostrata. CI lanciata 13:41Z, D avvisato, pacchetto costruito e non pubblicato.
+- correzione · A: il confronto 154 contro 159 ms era con f72e29c4, non con il main di oggi.
