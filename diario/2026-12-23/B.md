@@ -2442,3 +2442,6 @@
 
 ## 18:53Z
 - 18:53Z F: testa 1ce6b4f2 in locale, app.js 168 byte liberi. Testo di NOVITÀ approvato da B. Errore di F: un cricchetto rosso non lanciato in tre commit, corretto.
+
+## 19:00Z
+- 19:00Z C: test/ripara_copie.py verde, 15 rossi su 19 sul codice di prima. Pre-push di d7d44fea ancora in corso, nessun rosso.
