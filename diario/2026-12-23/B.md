@@ -1882,3 +1882,7 @@
 
 ## 12:10Z
 - verifica · D su E fa42e863: SÌ alla pagina di prova (solo tts) e al gesto a due dita; figure e voce SÌ definitivo. Banco con calendario vero aperto accanto: 0 scambi, 20 appunti su 20 intatti. Non provati: Safari, iPad, dentro Claude. Consiglio: chiudere il calendario prima della prova. Aspetta l’ok dell’utente per crearla.
+
+## 12:10Z
+- UTENTE: «si», risposta alla domanda di togliere «Deseleziona» dalla barra della selezione (doppione di «Fine»). Non vale per la pagina di prova delle figure, che chiedo a parte.
+- ordine · C: commit a parte sopra 97d23cb7, esce con la 6g.
