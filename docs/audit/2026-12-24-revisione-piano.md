@@ -25,10 +25,11 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N15 | bassa | il giorno dell'esame «Ricalcola» diceva «è passato» | corretto, `piano_campi` (trovato da D) |
 | N16 | media | «Preparazione» conta le voci del calendario come argomenti: con 16 argomenti dice «0 di 144 argomenti del programma» e stima su 144 (`07-preparazione.ts:101`, `:225`) | corretto, `piano_numeri`: 2 già studiati su 16, stima su 14, come «Ricalcola» |
 | N17 | media | due dispositivi senza rete ricalcolano insiemi diversi di piani (3 e 1): dopo l'unione 42 voci sovrapposte, giorno da 401′ con 6 ore, nessun avviso. Un «Ricalcola» le toglie tutte | dopo la sincronizzazione si avvisa, con «Ricalcola…» a un tocco, `piano_unione` |
-| N18 | media | «Schede dei corsi» con 0,5–1,5 ore e 120 minuti per argomento: «Piano creato» con 0 argomenti (trovato da D, già online) | corretto, `numeri_lingua`; anche «Crea piano» e «Ricalcola» rifiutano un piano senza lezioni, `piano_campi` |
+| N18 | media | «Schede dei corsi» con 0,5–1,5 ore e 120 minuti per argomento: «Piano creato» con 0 argomenti (trovato da D, già online) | corretto, `numeri_lingua`; anche «Crea piano» e «Ricalcola» rifiutano un piano senza lezioni, `piano_campi`; «Ricalcola» solo se non c'è niente di fatto né da fare, vedi N22 |
 | N19 | bassa | schede con «12,» o «abc»: i conti restavano quelli delle ore di prima (D) | corretto, `numeri_lingua` |
 | N20 | bassa | «Ricalcola»: la data messa a oggi tornava indietro senza dirlo (D) | corretto, `piano_campi` |
 | N21 | bassa | calendario col telefono girato e testo grande: fra mezzanotte e le 2 nessuna ora visibile (F) | corretto, `calendario_orizzontale` con orologio fissato |
+| N22 | alta | la correzione di N18 fermava «Ricalcola» anche a chi aveva già studiato una parte (7 fatti su 12, 5 fuori) e, con più piani, fermava tutti (D, mai online) | corretto, `ricalcola_studiati`: ci si ferma solo se niente è fatto o iniziato e nessuna voce ha un argomento; gli altri piani si salvano |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
 comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.

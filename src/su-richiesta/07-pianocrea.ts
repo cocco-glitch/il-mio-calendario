@@ -257,7 +257,7 @@ const PianoCrea = (() => {
           if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
           A.conAvvisi(r.piano); PianiAI.salvaPiano(r.piano); fatti.push(r);
         }
-        const vuoto = vuoti.length ? 'Per ' + vuoti.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.' : '';
+        const vuoto = vuoti.length ? ContiRicalcolo.nessuna(vuoti) : '';
         if (!fatti.length) { esito.textContent = vuoto ? 'Piano non creato. ' + vuoto : 'Piano non creato: riprova o cambia le ore.'; return; }
         creato = true; viaBozza();
         annuncia(fatti); if (vuoto) avviso(vuoto, 12000);
