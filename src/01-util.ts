@@ -236,9 +236,11 @@ const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: l’in
 
 /** 11/12 (allineamento della coda quiz): schermo acceso (Screen Wake Lock) condiviso da coda quiz, registrazione e simulazioni.
  *  `tieni(chi)` lo chiede, `tieni(chi, false)` lo lascia: l'ultimo che lascia lo rilascia. Il sistema lo toglie quando l'app va in
- *  sottofondo: al ritorno si richiede da solo. Senza supporto (o rifiutato) non cambia nulla. */
+ *  sottofondo: al ritorno si richiede da solo. Senza supporto (o rifiutato) non cambia nulla.
+ *  24/12 (N34): è anche il segno unico «lavoro in corso»: finché qualcuno tiene lo schermo (`occupato()`) l'app non si ricarica da sola.
+ *  `durante(lavoro)` lo tiene fino alla fine del lavoro, riuscito o no (PDF aggiunti, copia su Drive, «Prepara per Claude»). */
 const Schermo = (() => {
-  const chi = new Set<string>(); let blocco: Promise<any> | null = null;
+  const chi = new Set<string>(); let lavori = 0, blocco: Promise<any> | null = null;
   function tieni(c?: string, si = true): void {
     if (c) { if (si) chi.add(c); else chi.delete(c); }
     const wl = typeof navigator !== 'undefined' && (navigator as any).wakeLock, vecchio = blocco; if (!wl) return;
@@ -246,7 +248,8 @@ const Schermo = (() => {
     if (!document.hidden) blocco = (vecchio || Promise.resolve(null)).then(b => b && !b.released ? b : wl.request('screen')).catch(e => { console.warn('Schermo: acceso non concesso', e); return null; });
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && chi.size) tieni(); });
-  return { tieni };
+  const durante = <T>(p: Promise<T>): Promise<T> => { const c = 'lavoro' + ++lavori; tieni(c); return p.finally(() => tieni(c, false)); };
+  return { tieni, durante, occupato: () => chi.size > 0 };
 })();
 
 /** 17/12 (foto dell'utente da iPad: «Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing»):

@@ -76,7 +76,9 @@ const BibliotecaUI = (() => {
   }
   // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
   const versione = async (titolo: string) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
-  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione, dentro?: Dentro): Promise<Aggiunta> {
+  /** N34: finché legge e conserva i PDF è «lavoro in corso»: l'app non si ricarica da sola. */
+  const daDispositivo = (...a: Parameters<typeof conserva>): Promise<Aggiunta> => Schermo.durante(conserva(...a));
+  async function conserva(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione, dentro?: Dentro): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [] };
     for (const f of files) {
       const dati = new Uint8Array(await f.arrayBuffer());

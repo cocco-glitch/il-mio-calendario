@@ -26,7 +26,8 @@ function sandbox(risposte = [], memoria = {}) {
     claudeRuntime: () => ({ use: async c => (c === 'sample' ? sample : null) }),
     avviso: () => {}, h: () => ({}), riga: () => ({}),
   };
-  vm.createContext(ctx);
+  vm.createContext(ctx); vm.runInContext('let IB', ctx);   // N34: la firma della build, dichiarata in app.js
+ 
   // 20/12 voce 3: i nomi dei livelli di Claude stanno in app.js (un posto solo): la riga vera, non una copia
   vm.runInContext(readFileSync('dist/app.js', 'utf8').match(/const LIVELLI_CLAUDE[^;]*;/)[0], ctx);
   vm.runInContext(readFileSync('dist/artefatto.js', 'utf8') + '\n;globalThis.__A = Artefatto;', ctx);
