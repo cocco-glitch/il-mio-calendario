@@ -170,8 +170,12 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   /** Un solo avviso sul microfono: il nuovo toglie quello di prima. `ms` 0: resta finché non lo tocchi. */
   const basta = () => document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(a => { if (/^\S+ Il microfono /.test(a.dataset.testo || '')) a.remove(); });
   const dice = (t: string, ms = 0) => { basta(); avviso(t, ms); };
+  /** Manda nell'archivio quello che è ancora solo in memoria, senza aspettare il blocco da 10 s. */
+  const scrivi = () => { if (rec.state !== 'inactive') rec.requestData(); };
+  const ferma = () => { scrivi(); rec.pause(); };
   function avvia(s: MediaStream): void {
-    const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => (window as any).MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    // 24/12: fuori da Safari webm: in mp4 Chromium tiene in memoria un blocco intero in più (fino a 20 s persi se l'app si chiude, misurato)
+    const tipo = (/^Apple/.test(navigator.vendor) ? ['audio/mp4', 'audio/webm;codecs=opus'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']).find(t => (window as any).MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const r = new MediaRecorder(s, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32000 }), via = Date.now();
     const m: Reg = { id: 'reg-' + via, nome: base + (parti.length ? ' · parte ' + (parti.length + 1) : ''), tipo: r.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString() };
     const p: Parte = { m, pezzi: [], salvo: Promise.resolve(true), chiusa: new Promise(ok => { r.onstop = () => { s.getTracks().forEach(t => t.stop()); ok(); if (rec === r && !finito) void perso(Date.now() - via > 5000); }; }) };
@@ -181,7 +185,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     const t = s.getAudioTracks()[0], mia = () => rec === r && !finito && r.state !== 'inactive';
     t?.addEventListener('ended', () => { if (r.state !== 'inactive') r.stop(); });
     // interruzione breve (telefonata, un'altra app): si riprende nella stessa parte quando il microfono torna
-    t?.addEventListener('mute', () => { if (!mia() || muto) return; muto = true; if (r.state === 'recording') r.pause(); stato(); dice('⚠️ Il microfono è occupato, forse da una telefonata: ora non registro. Riparto da solo appena si libera.'); });
+    t?.addEventListener('mute', () => { if (!mia() || muto) return; muto = true; if (r.state === 'recording') ferma(); stato(); dice('⚠️ Il microfono è occupato, forse da una telefonata: ora non registro. Riparto da solo appena si libera.'); });
     t?.addEventListener('unmute', () => { if (!mia() || !muto) return; muto = false; if (!pausa) r.resume(); stato(); dice('🎙 Il microfono è libero' + (pausa ? ': tocca ▶ quando vuoi.' : ': registro di nuovo.'), 5000); });
     parti.push(p); inCorso.add(m.id); rec = r; r.start(10000);
   }
@@ -201,13 +205,13 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const tic = setInterval(segna, 500);
   const bPausa = h('button', { type: 'button', title: 'Pausa', 'aria-label': 'Pausa', onclick: async () => {
     if (staccato) { if (!await riparti(6000)) dice('⚠️ Il microfono non risponde: controlla che sia collegato e consentito, poi riprova.', 6000); return; }
-    pausa = !pausa; if (!muto) { if (pausa) rec.pause(); else rec.resume(); } stato(); } }, '⏸');
+    pausa = !pausa; if (!muto) { if (pausa) ferma(); else rec.resume(); } stato(); } }, '⏸');
   const pillola = h('div.audio-pillola', { role: 'status', 'aria-label': 'Registrazione in corso' }, punto, orologio,
     bPausa,
     h('button.audio-fine', { type: 'button', title: 'Fine e trascrivi', 'aria-label': 'Fine e trascrivi', onclick: () => fine(true) }, '⏹', h('span', null, 'Fine')),
     h('button', { type: 'button', title: 'Annulla la registrazione', 'aria-label': 'Annulla la registrazione', onclick: async () => { if (await chiedi('Annullare la registrazione?', [{ testo: 'Annulla e butta l\'audio', valore: 'si', pericolo: true }]) === 'si') { fine(false); avviso('Registrazione annullata.'); } } }, '🗑'));
   radice().appendChild(pillola);
-  const avvisoUscita = () => { if (document.hidden) avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
+  const avvisoUscita = () => { if (!document.hidden) return; scrivi(); avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
   document.addEventListener('visibilitychange', avvisoUscita);
   function fine(usa: boolean): void {
     if (finito) return; finito = true; Ascolta.muta = 0; inCorso.clear();

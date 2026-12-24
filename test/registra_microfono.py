@@ -6,6 +6,7 @@ e «Annulla» lasciava l'audio salvato.
 - E si stacca appena partito: non riprova all'infinito. F in pausa dello studente: non riparte da solo.
 - G interruzione breve (telefonata): non registra e lo dice, poi continua nella stessa parte; in pausa dello studente resta in pausa.
 - H il registratore si ferma da solo, a microfono buono: come A.
+- J telefonata, pausa dello studente e app in sottofondo: quello che si è detto fino a lì è già nell'archivio, non solo in memoria (il blocco normale arriva ogni 10 s).
 - I una seconda registrazione mentre la prima è aperta: non parte e lo dice; quella in corso non si può trascrivere né buttare dall'elenco. Finita, se ne può fare un'altra.
 Microfono finto di Chromium, distacco e telefonata simulati con gli eventi della traccia; trascrizione e AI sostituite in pagina. Mai provato su iPhone."""
 import os
@@ -78,6 +79,14 @@ with sync_playwright() as p:
     ctx, pg = reg(b); pg.evaluate("() => { __no = true; }"); tocca(pg, 'Fine e trascrivi'); pg.evaluate(APRI); tocca(pg, 'Registra ora'); pg.wait_for_function(DICE, arg='Microfono non consentito'); pg.evaluate("() => { __no = false; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, STATI, 'I microfono negato una volta: poi si può registrare', 'inactive,recording'); fine(ctx, pg, 'I')
     ctx, pg = reg(b); tocca(pg, 'Fine e trascrivi'); pg.evaluate("() => { window.__MR = MediaRecorder.prototype.start; MediaRecorder.prototype.start = () => { throw new DOMException('x', 'NotSupportedError'); }; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, DICE, 'I registratore che non parte: lo dice', 'non si può registrare'); ok(pg.evaluate("() => Ascolta.muta") == 0 and pg.locator('.audio-pillola:has(.audio-orologio)').count() == 0, 'I e non resta niente aperto')
     pg.evaluate("() => { MediaRecorder.prototype.start = __MR; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, "() => __rec.at(-1).state === 'recording'", 'I e dopo si può registrare'); fine(ctx, pg, 'I')
+    DURATA = """() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('pezzi').objectStore('pezzi').getAll(); q.onsuccess = () => ok(q.result); })).then(async p => { if (!p.length) return 0; const c = new AudioContext(); try { return (await c.decodeAudioData(await new Blob(p).arrayBuffer())).duration; } catch (e) { return 0; } finally { await c.close(); } })"""
+    for nome, gesto in (('telefonata', "() => __ev('mute')"), ('pausa dello studente', "() => document.querySelector('.audio-pillola [aria-label=Pausa]').click()"), ('app in sottofondo', "() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }")):
+        ctx, pg = reg(b, 0); dopo(pg, "() => document.querySelector('.audio-orologio').textContent >= '0:04'", 'J %s: registrati 4 secondi' % nome); pg.evaluate(gesto); s_ = 0
+        for _ in range(20):
+            s_ = pg.evaluate(DURATA)
+            if s_ >= 3: break
+            pg.evaluate("() => new Promise(r => setTimeout(r, 100))")
+        ok(s_ >= 3, 'J %s: già nell’archivio e si ascolta (%.1f s su almeno 4)' % (nome, s_)); fine(ctx, pg, 'J')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
