@@ -2095,3 +2095,6 @@
 ## 14:34Z
 - commit · F e833755d (6h sopra 029fd8d6, con E ce93043b e cb5bacf1, e i ritocchi «I grado» e COS-1), pre-push in corso, prevista su GitHub verso le 15:00Z; la CI parte da sola. app.js 1.632 byte liberi.
 - da guardare in CI · «primo disegno errori» 212 ms su 200 una volta; rimisurato 134–181 contro 133–145 della 6g.
+
+## 14:41Z
+- UTENTE: «avvisami quando la versione dei quiz è pronta da mettere online». Avviso in chat e sul telefono quando la 6h ha CI verde e sì di D. Non è un ok a mettere online.
