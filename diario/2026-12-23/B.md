@@ -1580,3 +1580,6 @@
 - verifica · F, in locale (6h, niente hash ancora): ripasso rigiocato dal registro uguale alla chiave giusta dall’inizio in 30.000 storie e circa 147.000 correzioni; registro incompleto 9.000 casi, mai una data più lontana; tre sabotaggi tutti rossi.
 - errore · F: correggere una chiave su un dispositivo cancellava una risposta data dopo sull’altro, 481 storie su 6.000 (vinceva la copia salvata per ultima). Ora vince la risposta più recente (StatQC.unisci, 6 righe).
 - stato · peso: +1.041 B in app.js, non ci sta sopra la 6f (306.349 su 307.200): dopo lo spostamento di E.
+
+## 09:32Z
+- commit · A, 6f f72e29c4 su claude/fervent-rubin-eg8l0r, pre-push verde in 1.936 s, 106 E2E e 0 rosse, prestazioni compreso. CI completa lanciata alle 09:31Z da B. D la prova in parallelo.
