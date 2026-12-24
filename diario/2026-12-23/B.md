@@ -2766,3 +2766,6 @@
 
 ## 23:10Z
 - UTENTE: anello nero no; verde riservato al «fatto» o spunta. G prepara la versione C.
+
+## 23:11Z
+- 23:11Z A: parole affini 8/13, 0 falsi; le altre due bocciate. Base dell'unione 060d450a.
