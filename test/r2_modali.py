@@ -80,7 +80,7 @@ with sync_playwright() as p:
         apri_evento(); pg.evaluate("disegna()"); giro(pg); pg.keyboard.press('Escape'); finche(pg, NIENTE('.foglio-sfondo'))
         ok(pg.evaluate("!!document.activeElement && document.activeElement.isConnected && document.activeElement.classList.contains('piu-testa')"), 'foglio chiuso dopo un ridisegno: il fuoco va al pulsante nuovo (%s)' % pg.evaluate("document.activeElement.tagName"))
         # Pillole (registrazione audio, coda in sottofondo): con un modale aperto restano sopra e toccabili, e sopravvivono alla chiusura.
-        r = pg.evaluate("""async () => { const p = h('button.audio-pillola', { type: 'button', onclick: () => { window.__pil = 1; } }, 'pillola'); radice().appendChild(p);
+        r = pg.evaluate("""async () => { const p = h('button.audio-pillola', { type: 'button', onclick: () => { window.__pil = 1; } }, 'pillola'); impila(p);
           const f = foglio({ titolo: 'Sopra', corpo: h('p', null, 'x') }); await new Promise(r => setTimeout(r, 400));
           const b = p.getBoundingClientRect(), sopra = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === p;
           f.chiudi(); const dopo = p.isConnected; p.remove(); return [sopra, dopo]; }""")

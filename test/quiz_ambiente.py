@@ -98,7 +98,7 @@ with sync_playwright() as p:
     assert next(x for x in stats if x[0] == 'sq-amb-fill')[2] == 1
     pg.get_by_role('button', name='Rivedi dubbi (1)', exact=True).click()
     rev = pg.get_by_role('dialog', name='Revisione dei dubbi')   # R2: anche il visore del quiz è un <dialog>
-    assert rev.locator('details').count() == 1
+    rev.locator('details').wait_for()   # uno solo (wait_for è rigoroso): il pannello lo riempie quiz-configura.js, caricato a parte
     rev.locator('summary').click()
     assert '<b>Chiarire il contesto</b>' in rev.inner_text()
     assert rev.locator('p b').count() == 0, 'la segnalazione è testo, mai HTML'

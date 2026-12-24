@@ -7,7 +7,7 @@
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 
-RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 class Muto(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Muto, directory=RADICE))

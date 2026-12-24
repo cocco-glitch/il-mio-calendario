@@ -51,6 +51,7 @@ fs.copyFileSync(path.join(SRC, '07-fsrs.ts'), path.join(TMP, 'fsrs.ts'));
 fs.copyFileSync(path.join(SRC, '07-testopdf.ts'), path.join(TMP, 'testopdf.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(TMP, 'indicepagine.ts'));   // blocco 2: indice BM25 per pagina   // blocco 1: punto unico di lettura dei PDF   // blocco 3: nucleo FSRS unico usato da Neuro
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
+for (const f of ['promptgemini', 'paccoquiz']) fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-' + f + '.ts'), path.join(TMP, f + '.ts'));   // 24/12: usciti da 07-neuro.ts
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));
@@ -58,7 +59,7 @@ fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-verificaprogramma.ts'), path.
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
@@ -80,6 +81,7 @@ vm.runInContext(JS_FSRS + '\n;this.Fsrs = Fsrs;', sandbox);
 vm.runInContext(JS_TPDF + '\n;this.TestoPdf = TestoPdf;', sandbox);
 vm.runInContext(JS_IDX + '\n;this.IndicePagine = IndicePagine;', sandbox);
 vm.runInContext(JS + '\n;this.Neuro = Neuro;', sandbox);
+for (const [f, n] of [['promptgemini', 'promptGemini'], ['paccoquiz', 'PaccoQuiz']]) vm.runInContext(fs.readFileSync(path.join(TMP, 'out', f + '.js'), 'utf8') + '\n;this.' + n + ' = ' + n + ';', sandbox);
 vm.runInContext(JS_PIAN + '\n;this.Pianificatore = Pianificatore;', sandbox);
 vm.runInContext(JS_MAPPA + '\n;this.MappaPiano = MappaPiano;', sandbox);
 vm.runInContext(JS_PROG + '\n;this.ProgrammaPiano = ProgrammaPiano;', sandbox);
@@ -137,9 +139,9 @@ t('ritenzione più alta (esame vicino) → intervallo non più lungo', () => { c
 t('errore standard → voto 1: stabilità non maggiore e ripasso entro 1 giorno', () => { const r = N.pianifica({ iv: 10, ease: 2.5, due: OGGI, reps: 4, d: 5, s: 10, ultimo: '2026-11-08' }, 2, false, OGGI); vero(r.s <= 10 && r.iv <= 2, 's=' + r.s + ' iv=' + r.iv); eq(r.reps, 0); });
 t('campi SM-2 conservati per i dispositivi con versioni precedenti (iv, ease, due, reps)', () => { const r = N.pianifica(prev, 2, true, OGGI); for (const k of ['iv', 'ease', 'due', 'reps']) vero(k in r, 'manca ' + k); eq(r.ease, 2.6); });
 t('Ripassi e Neuro usano lo stesso nucleo FSRS (nessuna seconda copia delle formule)', () => {
-  const m = leggi('07-memoria.ts'), n = leggi('07-neuro.ts'), q = leggi('07-quizapp.ts');
+  const m = leggi('07-memoria.ts'), n = leggi('07-neuro.ts'), q = leggi('07-rigioco.ts');
   vero(/= Fsrs;/.test(m) && !/W\[17\]/.test(m) && !/W\[17\]/.test(n), 'formule solo in 07-fsrs.ts');
-  vero(/Fsrs\.passo/.test(n) && /Ripassi\.ritenzione\(r\.ultima\)/.test(q) && /d: p\.d, s: p\.s, ultimo: p\.ultimo/.test(q), 'QuizApp salva lo stato FSRS');
+  vero(/Fsrs\.passo/.test(n) && /Ripassi\.ritenzione\(q\.ultima\)/.test(q) && /d: p\.d, s: p\.s, ultimo: p\.ultimo/.test(q) && !/W\[17\]/.test(q) && /Rigioco\.segna\(r,/.test(leggi('07-quizapp.ts')), 'QuizApp salva lo stato FSRS');
 });
 t('§4-F: sotto-step spuntato senza punteggio entra come «esposto» (nessun voto inventato)', () => {
   const m = leggi('07-memoria.ts'), c = leggi('07-coda.ts');
@@ -384,7 +386,7 @@ t('prompt micro con la frase citata: ≤ 120 parole e la fonte resta (variante L
 });
 t('budget di uscita del livello 2 = 350 token', () => eq(N.MAX_TOKEN_MICRO, 350));
 t('circuit breaker oltre 15 domande', () => { eq(N.serveBreaker(15), false); eq(N.serveBreaker(16), true); });
-t('prompt per Gemini con bloomLevel, distractorTypes e sourceRef', () => { const p = N.promptGemini({ argomento: 'enzimi', n: 30, stepId: 'B-2.1' }); for (const k of ['bloomLevel', 'distractorTypes', 'sourceRef', 'B-2.1', '30']) vero(p.includes(k), 'manca ' + k); });
+t('prompt per Gemini con bloomLevel, distractorTypes e sourceRef', () => { const p = sandbox.promptGemini({ argomento: 'enzimi', n: 30, stepId: 'B-2.1' }); for (const k of ['bloomLevel', 'distractorTypes', 'sourceRef', 'B-2.1', '30']) vero(p.includes(k), 'manca ' + k); });
 
 console.log('\n== BP3 §3 Creaquiz Leggero: parser, deduplica, cloze, template, export ==');
 const sporco = 'Ecco il quiz:\n```json\n[\n {"question": "Qual è il pH neutro?", "options": ["5", "7", "9", "11"], "answer": "B", "bloomLevel": 1,},\n {"domanda": "Gli enzimi abbassano…", "opzioni": ["la temperatura", "l\'energia di attivazione", "il pH", "la pressione"], "corretta": 1, "distractorTypes": {"0": "misconception", "2": "confusione_termine"}},\n {"question": "", "options": ["a", "b"]},\n]\n```';
@@ -437,10 +439,10 @@ t('template parametrici {{var:min:max:step}} e {{=espr}}', () => {
 t('export: filtri errori / illusioni / Bloom ≥ 3', () => {
   const dd = [{ id: '1', q: 'a', lv: 'Problema' }, { id: '2', q: 'b' }, { id: '3', q: 'c' }];
   const st = { 1: { n: 1, esito: true }, 2: { n: 1, esito: false }, 3: { n: 1, esito: true, neuro: { tag: ['illusione_competenza'] } } };
-  eq(N.daEsportare(dd, st, 'errori').map(x => x.id), ['2']); eq(N.daEsportare(dd, st, 'illusione').map(x => x.id), ['3']); eq(N.daEsportare(dd, st, 'bloom3').map(x => x.id), ['1']);
+  eq(sandbox.PaccoQuiz.daEsportare(dd, st, 'errori').map(x => x.id), ['2']); eq(sandbox.PaccoQuiz.daEsportare(dd, st, 'illusione').map(x => x.id), ['3']); eq(sandbox.PaccoQuiz.daEsportare(dd, st, 'bloom3').map(x => x.id), ['1']);
 });
 t('pacchetto .imcpack senza confidenceLog né statistiche', () => {
-  const p = N.pacchetto([{ ...vecchia, confidenceLog: [{ ts: 'x' }], gen: true }], { titolo: 'T', archetipo: 'stem_quantitativo', modalita: 'universita_triennale', oggi: OGGI });
+  const p = sandbox.PaccoQuiz.pacchetto([{ ...vecchia, confidenceLog: [{ ts: 'x' }], gen: true }], { titolo: 'T', archetipo: 'stem_quantitativo', modalita: 'universita_triennale', oggi: OGGI });
   eq(p.formato, 'imcpack-v1'); vero(!JSON.stringify(p).includes('confidenceLog') && !JSON.stringify(p).includes('"gen"'));
 });
 t('pipeline: bozza → pronta → verificata → bozza e copertura Bloom', () => {
@@ -488,7 +490,7 @@ t('schemaVersion invariata (retrocompatibile)', () => {   // U-138 (R1): un solo
   vero(/scaricaDati\('emergenza'/.test(m) && /scaricaDati\('backup'\)/.test(leggi('su-richiesta/07-backup.ts')), 'backup o emergenza non usano scaricaDati');
   for (const f of ['08-viste.ts', '09-main.ts', '06-drive.ts', 'su-richiesta/07-backup.ts']) vero(!/schemaVersion: \d/.test(leggi(f)), f + ': schemaVersion scritto a mano');
 });
-t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts'); for (const k of ['Neuro.pianifica', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });
+t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts') + leggi('07-rigioco.ts'); for (const k of ['Neuro.pianifica', 'Rigioco.segna(r,', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('U-075: Neuro.importa rilegge il .imcpack (per scheda e forma universale), «esatta» del Centro e ripara i distrattori doppi', () => {
   const imc = { formato: 'imcpack-v1', titolo: 'T', domande: { 'sk-a': [{ id: '1', t: 'mcq', q: 'Which enzyme unwinds the DNA double helix during replication?', o: ['Helicase', 'Ligase', 'Primase', 'Polymerase'] }],
@@ -1553,7 +1555,7 @@ await t('v0.58 Q2: QuizRifare.dovute — l\'illusione di oggi torna oggi, in tes
     { id: 'sq-4', sk: 'X-9-9', neuro: { due: '2026-11-01', tag: [] } },
     { id: 'sq-5', sk: 'C-1-1', deleted: true, neuro: { due: '2026-11-01', tag: [] } },
   ];
-  const sb = { console, Stato: { tutti: () => recs, prendi: () => null }, Dominio: { domandeDi: () => null }, trovaScheda: sk => sk === 'C-1-1' ? { pk: {}, m: 'C' } : null, ymd: () => OGGI };
+  const sb = { console, Stato: { tutti: () => recs, prendi: () => null }, Dominio: { domandeDi: () => null }, trovaScheda: sk => sk === 'C-1-1' ? { pk: {}, m: 'C' } : null, ymd: () => OGGI, Ripassi: { dovuta: (r, due, g) => !!due && due <= g } };   // senza esami; con l'esame: test/ripasso_finale.py
   vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(d, 'out', 'aq.js'), 'utf8') + '\n' + fs.readFileSync(path.join(d, 'out', 'qr.js'), 'utf8') + '\n;this.QuizRifare = QuizRifare;', sb);
   const ids = sb.QuizRifare.dovute(OGGI).map(s => s.id);
   eq(ids, ['sq-2', 'sq-1'], 'illusione prima, futuro/irrisolvibile/eliminato esclusi');
@@ -1866,7 +1868,7 @@ t('Pianificatore e interfaccia concatenati prima del quiz (uso solo a runtime)',
 
 t('v0.63: modalità prova del quiz in app senza statq né sessione (senza flag come prima)', () => {
   const q = leggi('07-quizapp.ts'), c = leggi('su-richiesta/07-centroui.ts');
-  vero(/const diagnostica=prova \|\| !!info\?\.diagnostica/.test(q) && /const annulla = diagnostica \? null : registraStat\(x\)/.test(q), 'prova e diagnostica saltano registraStat (statq, carte, piani)');
+  vero(/const diagnostica=prova \|\| !!info\?\.diagnostica/.test(q) && /const annulla = diagnostica \? null : registraStat\(x, gia\)/.test(q), 'prova e diagnostica saltano registraStat (statq, carte, piani)');
   vero(/if \(!gen && !diagnostica\) Cattura\.salva\(/.test(q), 'prova e diagnostica saltano Cattura.salva (sessione e progresso)');
   vero(/const prova = !!\(info && info\.prova\)/.test(q), 'flag facoltativo: senza info.prova tutto come prima');
   vero(/prova: true/.test(c), 'il Centro apre il quiz in prova');
@@ -1885,7 +1887,7 @@ t('v0.64: runner — codice in monospazio, rubrica confermata dall\'utente, ling
   const q = leggi('07-quizapp.ts'), dm = leggi('07-dominio.ts');
   vero(/qz-codice[^\n]{0,200}spellcheck="false"[^\n]{0,80}autocapitalize="off"/.test(q), 'textarea del codice: monospazio, niente correttore né maiuscole');
   vero(/data-voto="1"/.test(q) && /data-voto="0"/.test(q) && /Era giusta/.test(q) && /Era sbagliata/.test(q), 'pulsanti di conferma del voto');
-  vero(/if \(v\.auto\) r\.auto = true/.test(q), 'auto:true in statq solo se il voto è stato cambiato');
+  vero(/distr\(v\), v\.auto\)/.test(q) && /if \(auto\) q\.auto = true; else delete q\.auto/.test(leggi('07-rigioco.ts')), 'auto:true in statq solo se il voto è stato cambiato');
   const m = /linguaCodice\)\)\) d\.linguaCodice/.exec(dm); vero(!!m, 'normalizzaDomanda copia linguaCodice');
   const re = new RegExp(/\/(\^[^/]+\$)\/\.test\(str\(x\.linguaCodice\)\)/.exec(dm)[1]);
   vero(['python', 'c++', 'c#', 'en', 'it-IT'].every(x => re.test(x)) && !re.test('<script>'), 'regex: linguaggi e lingue sì, markup no');
@@ -1982,7 +1984,7 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');
   vero(/caricaChunk\('quiz-configura\.js', \(\) => typeof configuraQuizComposto/.test(leggi('su-richiesta/07-componiquiz.ts'))
     && nelChunk('quiz-configura.js', '07-configuraquiz.js') && /posto\.has\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
-  for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['07-quizapp.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
+  for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['su-richiesta/07-editordomanda.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
     const s = leggi(f);
     vero(re.test(s), f + ': percorso di studio senza la creazione');
     if (f === '07-cattura.ts') vero(!/conStrumentiQuiz\(|caricaStrumentiQuiz\(|caricaChunk\('strumenti-quiz\.js'/.test(s), f + ': nessun caricamento della creazione');
@@ -2389,7 +2391,7 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   // sottrazione: soglie in un posto solo, le copie usano Locale
   const tutti = fs.readdirSync(SRC).filter(f => f.endsWith('.ts')).map(f => [f, leggiS(f)]).concat(fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts')).map(f => ['su-richiesta/' + f, leggiS('su-richiesta/' + f)]));
   eq(tutti.filter(([, x]) => /rapporto:\s*1\.65|biasRapporto|function correttaLunga/.test(x)).map(([f]) => f), ['07-locale.ts'], 'soglie e regola solo in Locale');
-  vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('07-quizapp.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
+  vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-editordomanda.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
   vero(/Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-cervelloquiz.ts')) && /Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-domandelezione.ts')), 'stessa frase nel prompt del motore e della lezione');
   const lz = leggiS('su-richiesta/07-lezione.ts');
   vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');

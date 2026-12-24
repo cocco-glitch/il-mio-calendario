@@ -1,4 +1,10 @@
 [
+["2026-12-24", "Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra cosa è fatto prima di salvare, e si annulla. Dopo l’esame niente ritardi.", ["ricalcola", "paischede"]],
+["2026-12-23", "Biblioteca a cartelle e sottocartelle: tieni premuto e trascina.", ["bibcartelle"]],
+["2026-12-23", "Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».", ["bibviste", "bibcartelle"]],
+["2026-12-23", "Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.", ["lezione", "ascolta", "mascotte"]],
+["2026-12-23", "«Non ancora salvato»: la memoria è piena, l’app riprova.", ["copie"]],
+["2026-12-23", "Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge al leggio.", ["tuowind"]],
 ["2026-12-23", "«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.", ["ricalcola"]],
 ["2026-12-23", "Voce della lezione: se la cambi riparte da sé, dallo stesso paragrafo; a fine concetto tace, e c’è «Riascolta».", ["ascolta"]],
 ["2026-12-23", "Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.", ["bibviste"]],

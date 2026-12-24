@@ -13,10 +13,18 @@ const PdfPezzi = (() => {
     scheletro?: { id: string; tratti: [number, number][] } };   // tratti: [primo pezzo da 4 KB, quanti]
   const K = 4096;
   /** PDF letto a intervalli da pdf.js: `chiedi(da, a)` dà i byte richiesti (Blob locale nella PWA, scheletro e blocchi in Claude). */
-  async function intervalli(byte: number, chiedi: (da: number, a: number) => Promise<Uint8Array>, ko = (_: unknown) => { /* niente */ }) {
+  async function intervalli(byte: number, chiedi: (da: number, a: number) => Promise<Uint8Array>, ko = (_: unknown) => { /* niente */ }, passo = K) {
     const t = new (await caricaPdfJs()).PDFDataRangeTransport(byte, null);
     t.requestDataRange = (da: number, a: number) => void chiedi(da, Math.min(a, byte)).then(x => t.onDataRange(da, x), ko);
-    return TestoPdf.apri(new Uint8Array(0), { data: undefined, range: t, length: byte, rangeChunkSize: K, disableAutoFetch: true, disableStream: true });
+    return TestoPdf.apri(new Uint8Array(0), { data: undefined, range: t, length: byte, rangeChunkSize: passo, disableAutoFetch: true, disableStream: true });
+  }
+  /** N40 (24/12): testo di tutte le pagine leggendo il PDF a intervalli, mai intero in memoria. Un pezzo illeggibile è un errore, non un'attesa senza fine. */
+  async function testo(b: Blob, chiave: string): Promise<string[]> {
+    const gia = await TestoPdf.daCache(chiave, 'eol'); if (gia) return gia;
+    let no = (_: unknown): void => undefined; const guasto = new Promise<never>((_, x) => { no = x; });
+    const d = intervalli(b.size, async (da, a) => new Uint8Array(await b.slice(da, a).arrayBuffer()), no, 65536);
+    const leggi = async (doc: any) => { const v: string[] = []; for (let n = 1; n <= doc.numPages; n++) v.push(await TestoPdf.pagina(doc, n, 'eol')); await TestoPdf.inCache(chiave, 'eol', v); return v; };
+    try { return await Promise.race([d.then(leggi), guasto]); } finally { void d.then(x => TestoPdf.chiudi(x), () => undefined); }
   }
   const pre = (f: F) => 'pezzi-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
   const nomeI = (f: F) => pre(f) + '.json', nomeB = (f: F, n: number) => pre(f) + '.b' + n;
@@ -33,18 +41,22 @@ const PdfPezzi = (() => {
     return { i, file: x.id };
   }
   const lavori = new Map<string, Promise<void>>();
-  function prepara(f: F, b: Blob, nome = '', riprova = false): Promise<void> {
+  /** `chiesta` (24/12, N36): l'ha chiesta l'utente con «Prepara per Claude»: un guasto arriva a chi chiama. Prima finiva solo nel Registro e il libro risultava pronto senza figure. */
+  function prepara(f: F, b: Blob, nome = '', riprova = false, chiesta = false): Promise<void> {
     const k = pre(f), pendente = lavori.get(k);
-    if (pendente) return pendente;
-    const lavoro = taglia(f, b, nome, riprova).finally(() => lavori.delete(k));
+    if (pendente) return chiesta ? pendente.then(() => prepara(f, b, nome, riprova, true)) : pendente;
+    const lavoro = taglia(f, b, nome, riprova, chiesta).finally(() => lavori.delete(k));
     lavori.set(k, lavoro);
     return lavoro;
   }
-  async function taglia(f: F, b: Blob, nome: string, riprova: boolean): Promise<void> {
+  /** I blocchi di questa versione sono tutti su Drive? */
+  const completi = async (f: F, byte: number) => { const { i } = await leggi(f); return !!i?.completo && i.byte === byte; };
+  async function taglia(f: F, b: Blob, nome: string, riprova: boolean, chiesta: boolean): Promise<void> {
+    if (chiesta && !Drive.collegato) throw Error('NOLOGIN');
     if (IN_ARTEFATTO || !Drive.collegato || b.size <= opz.lim) return;
     const D = Drive.per();
     const k = 'imc-pezzi:' + f.id + '@' + f.modificato, prove = +(localStorage.getItem(k) || 0);
-    if (prove >= 3 && !riprova) return;
+    if (prove >= 3 && !riprova) { if (chiesta) throw Error('già provato 3 volte'); return; }
     try {
       let { i, file } = await leggi(f);
       if (i?.completo && i.byte === b.size) return;
@@ -70,6 +82,7 @@ const PdfPezzi = (() => {
       if (nome) avviso('PDF di «' + nome + '» pronto anche in Claude, con figure e formule.');
     } catch (e) {
       Registro.errore('pdf-pezzi', e, 'avviso', ['blocchi per Claude non preparati: ' + (nome || f.id)]);
+      if (chiesta) throw e;
       if (nome) avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Nella PWA apri «' + nome + '» in Biblioteca e tocca «Prepara per Claude».', 9000);
     }
   }
@@ -155,5 +168,5 @@ const PdfPezzi = (() => {
     for (const v of docs.values()) void v.then(x => TestoPdf.chiudi(x), () => undefined);
     docs.clear();
   }
-  return { prepara, pagina, indice, chiudi, opz };
+  return { testo, prepara, completi, pagina, indice, chiudi, opz };
 })();

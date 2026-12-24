@@ -40,6 +40,12 @@ def campi_mancanti():
             if ch in '{[(<': liv += 1
         righe = ' '.join(re.findall(r"type: '%s'[^\n]*(?:\n  schermate[^\n]*)?" % tipo[1], base))
         fuori += [tipo[1] + '.' + k for k in re.findall(r'(?:^|[;\n])\s*(\w+)\??\s*:', piatto) if k != 'type' and not re.search(r'\b%s:' % k, righe)]
+    # 24/12 (D, «unita»): anche ciò che sta dentro un piano intelligente, che non è un record
+    ai = base[base.index("id: 'pk-ai'"):].split("\n {")[0]
+    for nome in ('PkPianoAI', 'VincoliPianoAI', 'UnitaAI', 'VocePianoAI', 'StatoDeload', 'EsitoProgramma'):
+        m = re.search(r'\ninterface %s\b[^{]*\{' % nome, src); i, n = m.end(), 1
+        while n: n += {'{': 1, '}': -1}.get(src[i], 0); i += 1
+        fuori += [nome + '.' + k for k in re.findall(r'(?:^|[;\n])\s*(\w+)\??\s*:', re.sub(r'\{[^{}]*\}', '', re.sub(r'//.*', '', re.sub(r'/\*.*?\*/', '', src[m.end():i - 1], flags=re.S)))) if not re.search(r'\b%s:' % k, ai)]
     return tipi, fuori
 with sync_playwright() as p:
     n, f = campi_mancanti(); ok(n > 20 and not f, 'il campione ha tutti i campi dei %d tipi di record; mancano %s' % (n, f))
@@ -52,6 +58,12 @@ with sync_playwright() as p:
         if not modo: print('     ', len(recs), 'tipi e record sani')
         n, e = g.evaluate(GIRO, [recs, modo]); tot += n; ok(not e, '%s: %d copie, nessuna schermata cade %s' % (modo or 'dati sani', n, e[:4])); g.context.close()
     print('     ', tot, 'record rovinati')
+    g = apri(); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read()); ai = next(r for r in recs if r['id'] == 'pk-ai')
+    def senza(*via):
+        r = json.loads(json.dumps(ai)); o = r['contenuto']
+        for k in via[:-1]: o = o[k]
+        del o[via[-1]]; g.evaluate("r => { r.updatedAt = Date.now(); Stato.unisci([r], 'ripristina'); }", r); return g.evaluate("() => Studio.pkPiani().filter(p => p.id === 'ai-1').map(p => p.giorni[0].voci.length)[0]")
+    v = [senza('vincoliAI'), senza('vincoliAI', 'dataTarget'), senza('vincoliAI', 'maxOreGiorno'), senza('unita'), senza('giorni', 0, 'voci', 0, 't')]; ok(v == [1] * 5, 'piano intelligente senza vincoli, data, ore, unità o il titolo di una voce: si vede ancora, con la sua voce %s' % v); g.context.close()
     print('B · salvataggi rotti'); g = apri(); g.evaluate("async () => { await Stato.salva({ id: 'e', type: 'esame', updatedAt: 0, nome: 'Fisica', data: '2027-01-11' }); }")
     g.evaluate("async () => { const r = Stato.prendi('e'); r.data = undefined; window.__esito = await Stato.salva(r).then(() => 'salvato', e => e.message); }")   # lo stesso oggetto della memoria, come fa l'app
     ok(g.evaluate("() => Stato.prendi('e')?.data") == '2027-01-11' and g.evaluate("async () => (await DB.apri()).find(r => r.id === 'e').data") == '2027-01-11', 'esame salvato senza data: resta la versione di prima, qui e sul disco')

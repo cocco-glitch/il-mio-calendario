@@ -18,6 +18,7 @@ RETE_CHIUSA = os.environ.get('IMC_RETE_CHIUSA') == '1'
 
 def servi(radice=RADICE, host='127.0.0.1'):
     """Serve `radice` in HTTP/1.1 su host:porta libera, in un thread. Restituisce (srv, 'http://host:porta/')."""
+    if os.environ.get('IMC_TEST_DIST') and os.path.realpath(radice) == os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')): radice = RADICE   # 24/12: chi scriveva «dist» a mano ignorava IMC_TEST_DIST, e un confronto fra due build misurava due volte la stessa
     http.server.ThreadingHTTPServer.request_queue_size = 128   # Windows: coda più ampia per i caricamenti in parallelo
     gestore = type('Gestore', (http.server.SimpleHTTPRequestHandler,), {'protocol_version': 'HTTP/1.1', 'log_message': lambda *a: None})
     srv = http.server.ThreadingHTTPServer((host, 0), functools.partial(gestore, directory=radice))

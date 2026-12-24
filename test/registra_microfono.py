@@ -6,6 +6,11 @@ e «Annulla» lasciava l'audio salvato.
 - E si stacca appena partito: non riprova all'infinito. F in pausa dello studente: non riparte da solo.
 - G interruzione breve (telefonata): non registra e lo dice, poi continua nella stessa parte; in pausa dello studente resta in pausa.
 - H il registratore si ferma da solo, a microfono buono: come A.
+- J telefonata, pausa dello studente e app in sottofondo: quello che si è detto fino a lì è già nell'archivio, non solo in memoria (il blocco normale arriva ogni 10 s).
+- K un'altra scheda non può trascrivere né buttare la registrazione aperta qui, né quella che si sta trascrivendo; se questa scheda si chiude, l'altra la recupera.
+- L mentre si trascrive, il menu di questa scheda non la offre; finita la trascrizione sì.
+- M lezione in tre parti, app chiusa a metà: il menu ha una voce sola, che le trascrive tutte dall'inizio; «Butta» conta le lezioni e le toglie intere.
+- N permesso del microfono negato (il primo caso di chi installa l'app): lo dice, nessuna pillola, niente in archivio; dato il permesso si registra subito.
 - I una seconda registrazione mentre la prima è aperta: non parte e lo dice; quella in corso non si può trascrivere né buttare dall'elenco. Finita, se ne può fare un'altra.
 Microfono finto di Chromium, distacco e telefonata simulati con gli eventi della traccia; trascrizione e AI sostituite in pagina. Mai provato su iPhone."""
 import os
@@ -78,6 +83,45 @@ with sync_playwright() as p:
     ctx, pg = reg(b); pg.evaluate("() => { __no = true; }"); tocca(pg, 'Fine e trascrivi'); pg.evaluate(APRI); tocca(pg, 'Registra ora'); pg.wait_for_function(DICE, arg='Microfono non consentito'); pg.evaluate("() => { __no = false; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, STATI, 'I microfono negato una volta: poi si può registrare', 'inactive,recording'); fine(ctx, pg, 'I')
     ctx, pg = reg(b); tocca(pg, 'Fine e trascrivi'); pg.evaluate("() => { window.__MR = MediaRecorder.prototype.start; MediaRecorder.prototype.start = () => { throw new DOMException('x', 'NotSupportedError'); }; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, DICE, 'I registratore che non parte: lo dice', 'non si può registrare'); ok(pg.evaluate("() => Ascolta.muta") == 0 and pg.locator('.audio-pillola:has(.audio-orologio)').count() == 0, 'I e non resta niente aperto')
     pg.evaluate("() => { MediaRecorder.prototype.start = __MR; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, "() => __rec.at(-1).state === 'recording'", 'I e dopo si può registrare'); fine(ctx, pg, 'I')
+    DURATA = """() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('pezzi').objectStore('pezzi').getAll(); q.onsuccess = () => ok(q.result); })).then(async p => { if (!p.length) return 0; const c = new AudioContext(); try { return (await c.decodeAudioData(await new Blob(p).arrayBuffer())).duration; } catch (e) { return 0; } finally { await c.close(); } })"""
+    for nome, gesto in (('telefonata', "() => __ev('mute')"), ('pausa dello studente', "() => document.querySelector('.audio-pillola [aria-label=Pausa]').click()"), ('app in sottofondo', "() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }")):
+        ctx, pg = reg(b, 0); dopo(pg, "() => document.querySelector('.audio-orologio').textContent >= '0:04'", 'J %s: registrati 4 secondi' % nome); pg.evaluate(gesto); s_ = 0
+        for _ in range(20):
+            s_ = pg.evaluate(DURATA)
+            if s_ >= 3: break
+            pg.evaluate("() => new Promise(r => setTimeout(r, 100))")
+        ok(s_ >= 3, 'J %s: già nell’archivio e si ascolta (%.1f s su almeno 4)' % (nome, s_)); fine(ctx, pg, 'J')
+    OFFRE = "() => [...document.querySelectorAll('.dialogo button')].map(x => x.textContent).filter(t => /Trascrivi «|Butta/.test(t)).length"
+    def menu(pg, attese, m):   # quante voci «Trascrivi»/«Butta» offre il menu
+        pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); v = pg.evaluate(OFFRE); ok(v == attese, m + ' (%d voci)' % v); pg.locator('.dialogo').get_by_role('button', name='Annulla').click(); pg.wait_for_selector('.dialogo', state='detached')
+    ctx, pg = reg(b); tocca(pg, 'Pausa'); salvate(pg, ['L:true'], 'K registrazione aperta, in pausa'); p2 = ctx.new_page(); p2.goto(URL); p2.wait_for_selector('.tabbar'); menu(p2, 0, 'K l’altra scheda non la offre')
+    pg.evaluate("() => { const v = IA.trascrivi; IA.trascrivi = (...a) => new Promise(ok => { window.__via = () => ok(v(...a)); }); }"); tocca(pg, 'Fine e trascrivi'); pg.wait_for_function("() => !!window.__via"); menu(p2, 0, 'K né mentre si trascrive')
+    pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); ok(pg.evaluate(OFFRE) == 0, 'L mentre si trascrive il menu non la offre'); pg.locator('.dialogo').get_by_role('button', name='Annulla').click(); pg.wait_for_selector('.dialogo', state='detached')
+    pg.evaluate("() => __via()"); pg.wait_for_selector('.audio-pillola.pronta'); menu(pg, 2, 'L finita la trascrizione, il menu la offre'); menu(p2, 2, 'K e anche l’altra scheda'); ok(not pg.er, 'K nessun errore di pagina %s' % pg.er[:2]); ctx.close()
+    ctx, pg = reg(b); tocca(pg, 'Pausa'); salvate(pg, ['L:true'], 'K registrazione aperta'); p2 = ctx.new_page(); p2.goto(URL); p2.wait_for_selector('.tabbar'); pg.close(); menu(p2, 2, 'K scheda chiusa a metà: l’altra la recupera'); ctx.close()
+    def suona(pg): pg.wait_for_function("t => performance.now() > t + 2000", arg=pg.evaluate('performance.now()'))   # due secondi veri di audio nella parte
+    def tre(b):
+        ctx, pg = reg(b); pg.evaluate("() => __stacca()"); pg.wait_for_function(STATI, arg='inactive,recording'); suona(pg); pg.evaluate("() => { __piu += 60000; }"); pg.evaluate("() => __stacca()"); pg.wait_for_function(STATI, arg='inactive,inactive,recording'); suona(pg); tocca(pg, 'Pausa')
+        salvate(pg, ['L:true', 'L · parte 2:true', 'L · parte 3:true'], 'M tre parti salvate'); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); return ctx, pg
+    VOCI = "() => [...document.querySelectorAll('.dialogo button')].map(x => x.textContent.trim()).filter(t => /Trascrivi «|Butta/.test(t))"
+    ctx, pg = tre(b); v = pg.evaluate(VOCI); ok(len(v) == 2 and '3 parti' in v[0] and v[1] == 'Butta la registrazione salvata', 'M il menu: una voce per la lezione (%s)' % v)
+    pg.locator('.dialogo button', has_text='Trascrivi «').first.click(); dopo(pg, "() => __tr === 3 && document.querySelectorAll('.audio-pillola.pronta').length === 3", 'M le trascrive tutte e tre')
+    for k in (1, 2, 3):
+        pg.locator('.audio-pillola.pronta button').first.click(); tocca(pg, 'Aggiungi'); pg.wait_for_function("k => __md.length === k", arg=k); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    md = pg.evaluate("() => __md"); ok(['numero %d' % (k + 1) in x for k, x in enumerate(md)] == [True] * 3 and ['parte' in x.split('\n')[0] for x in md] == [False, True, True], 'M in ordine dall’inizio'); salvate(pg, [], 'M aggiunte tutte, l’archivio è vuoto'); fine(ctx, pg, 'M')
+    ctx, pg = tre(b); pg.locator('.dialogo button', has_text='Butta la registrazione').click(); tocca(pg, 'Butta, non si recupera'); salvate(pg, [], 'M «Butta» toglie la lezione intera'); fine(ctx, pg, 'M')
     b.close()
+    # N: rifiuto vero (NotAllowedError), non simulato. Serve il Chromium completo: quello ridotto risponde «non supportato» anche a permesso dato
+    b = p.chromium.launch(channel='chromium', args=['--use-fake-device-for-media-stream']); ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); ctx.add_init_script(SPIA)
+    pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.goto(URL); pg.wait_for_selector('.tabbar'); cdp = ctx.new_cdp_session(pg); profilo = cdp.send('Target.getTargetInfo')['targetInfo']['browserContextId']
+    def permesso(come): cdp.send('Browser.setPermission', {'permission': {'name': 'microphone'}, 'setting': come, 'origin': BASE.rstrip('/'), 'browserContextId': profilo})
+    permesso('denied'); ok(pg.evaluate("() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => '', e => e.name)") == 'NotAllowedError', 'N il browser nega davvero il microfono')
+    for k in (1, 2):   # due volte: dopo il primo rifiuto l'app non deve credersi in registrazione
+        pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); pg.evaluate(APRI); tocca(pg, 'Registra ora')
+        dopo(pg, DICE, 'N permesso negato, tocco %d: lo dice, e dice dove abilitarlo' % k, 'Microfono non consentito: abilitalo nelle impostazioni')
+        ok(pg.evaluate("() => __rec.length") == 0 and pg.evaluate(VISTE) == 0, 'N tocco %d: nessuna pillola che finge di registrare' % k)
+    salvate(pg, [], 'N niente in archivio')
+    permesso('granted'); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, STATI, 'N dato il permesso, registra senza riaprire l’app', 'recording'); ok(pg.evaluate(VISTE) == 1, 'N e la pillola c’è')
+    fine(ctx, pg, 'N'); b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

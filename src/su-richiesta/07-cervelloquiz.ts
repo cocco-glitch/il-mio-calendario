@@ -3,12 +3,23 @@
 // Scrittura in lotti da LOTTO_DOMANDE (5 opzioni, correzione passo-passo, ew, citazioni), controlli locali (FiltroQuiz.controlla, 07-filtroquiz.ts),
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
+/** Collegamenti e problemi non escono da ogni testo (4 coppie chiare, qualcosa da calcolare): dopo 2 lotti senza, il loro posto va a multiple e quelli in coda escono. */
+function ripiegoTipi(rip: RichiestaQuiz, domande: DomB[], q: QCreato, o: RichiestaQuiz, passo: (t: string) => void): RichiestaQuiz {
+  for (const [t, v, nome] of [['abbinamento', 'vuotiA', 'collegamenti'], ['num', 'vuotiP', 'problemi con calcolo']] as const) {
+    if (!chiesteTipo(o, t) || contaTipo(domande, t)) continue;
+    const k = contaTipo(q.domande, t); rip = { ...rip, [v]: (rip[v] || 0) + 1 };
+    if (rip[v]! >= 2) {
+      passo('Da queste pagine non escono ' + nome + ': scrivo multiple al loro posto…');
+      rip = { ...rip, nMcq: rip.nMcq + chiesteTipo(rip, t) - k, [CAMPO_TIPO[t]]: k }; q.daRivedere = (q.daRivedere || []).filter(x => tipoQuiz(x.domanda) !== t);
+    }
+    q.ripresa = rip;
+  }
+  return rip;
+}
 const CervelloQuiz = (() => {
   const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, daTogliere, convergenti, LUNGA, senzaPerche } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   // 06/12: risposta del revisore e link alla fonte stanno qui (servono solo al cervello; prima in app.js)
-  const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
-  function giustaR(v: string, a: string[]): boolean { const x = normR(v); return !!x && a.some(y => { const z = normR(y); return x === z || (/^-?\d+(\.\d+)?$/.test(x) && /^-?\d+(\.\d+)?$/.test(z) && Number(x) === Number(z)); }); }
 
   function linkFonte(fonti: Fonte[], f: string): string | undefined {
     const x = fonti.find(y => f && n2(f).includes(n2(y.nome))); if (!x || x.id === 'testo-incollato') return undefined;
@@ -236,6 +247,9 @@ const CervelloQuiz = (() => {
     const LIEVE = /\b(?:nessun\w*|senza|no[nt]?|without)\s+(?:[^\s,.;]+\s+){0,2}?(?:error|ambigu)\w*/gi;
     const nn = (x: string) => x.toLowerCase().replace(/[^a-z0-9à-ù]+/g, ' ').trim(), NEGA = /(?:^|[^a-zà-ù])(?:non|né|ma|invece|tuttavia|not|no|but|however|instead)(?![a-zà-ù])|errat|sbagliat|fals[aoei]|incorrett|wrong|incorrect/i;
     const elenco = ds.map((d, i) => (d.num ? i + ') [problema: numero e unità] ' + d.q : d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') ' + (d._cp ? CO.elenco(d, ordini[i]) : '[completamento] ' + d.q)) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
+    // 24/12: la risposta scritta la giudica lo stesso giudice del quiz (07-giudizioquiz.ts). Quello di qui bocciava «5 g», «H₂O» e «1 500» e lasciava passare Co per CO
+    const scritte = ds.filter(d => d.t !== 'mcq' && !d._cp && !d.num); let PS: typeof Problemi | undefined;   // unità e numeri solo se una chiave è un numero, come nel quiz
+    if (scritte.length) { await caricaChunk('quiz-sessione.js', () => typeof GiudizioQuiz !== 'undefined'); if (scritte.some(d => (d.a || []).some(GiudizioQuiz.numerica))) PS = await caricaProblemi(); }
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
       { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + (abb ? CO.CIECO : '') + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0, ...extra });
     const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>(), lievi = new Set<number>();
@@ -256,7 +270,7 @@ const CervelloQuiz = (() => {
       else if (d._cp) p.push(...CO.verdetto(d, x.risposta, ordini[i]));
       // M3: il risultato l'ha calcolato il codice; se il revisore ne trova un altro può aver sbagliato lui il conto: decide un secondo conto cieco (PR.riconta)
       else if (d.num) { const no = PR.cieco(x.risposta, d.num); if (no) p.push(no); }
-      else if (!giustaR(String(x.risposta || ''), d.a || [])) p.push('il revisore ha completato con «' + String(x.risposta || '').slice(0, 40) + '»: rendi la frase univoca o aggiungi la variante se corretta');
+      else if (typeof GiudizioQuiz === 'undefined' || !GiudizioQuiz.giusta(x.risposta, d, PS)) p.push('il revisore ha completato con «' + String(x.risposta || '').slice(0, 40) + '»: rendi la frase univoca o aggiungi la variante se corretta');
       // 09/12 (giudici sul collaudo v2: 2 buone su 4 sospese così): un'applicazione non confermata non è un difetto della domanda; fuori dai lotti per applicazione
       // la domanda resta e perde solo l'etichetta (non conta come coperta)
       if (d.applicazione && x.applicazione_verificata !== true) d.appNo = 1;

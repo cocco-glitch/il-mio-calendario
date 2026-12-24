@@ -177,7 +177,7 @@ r16_feedback 24 c
 pronta 1 c
 calibrazione 2 c
 r16_azioni 11 c
-prestazioni 14 c
+prestazioni 45 m
 r6_contenuti 3 c
 r15_buchi 19 c
 r15_ospite 2 c
@@ -580,7 +580,14 @@ piano_integro 45 m
 piano_due_dispositivi 30 m
 piano_sync_vera 25 m
 piano_carte_lontane 40 m
+ripasso_finale 15 m
 ripasso_flashcard 25 m
+carte_sostituite 45 m
+sostituite_ordini 35 m
+voti_tolti 12 m
+carta_annulla 25 m
+prepara_tutti 45 m
+prepara_guasti 65 m
 selettore_drive 40 m
 prova_isolata 12 m
 figura_voce_tardi 52 m
@@ -588,5 +595,9 @@ voce_annullata 60 m
 figura_voce_tocchi 58 m
 lezione_lettere 36 m
 figura_scivola 41 m
-voce_sospesa 52 m
+voce_sospesa 60 m
 voce_gesti 75 m
+bib_tutti 20 m
+tempi_verdetto 1 m
+libro_fonti_centro 10 m
+figura_sospesa 60 m

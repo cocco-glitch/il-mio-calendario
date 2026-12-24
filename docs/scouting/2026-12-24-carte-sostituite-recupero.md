@@ -44,3 +44,13 @@ Limiti: è un campione piccolo e scritto da chi ha scritto la regola. Non dice q
 ## Decisioni per l'utente
 1. Fare «Carte sostituite»? Consiglio: sì, prima dell'08/01/2027.
 2. La carta che ha preso il posto: togliere i voti ereditati e ripassarla oggi (consigliato), o lasciarla com'è?
+
+## Peso e file (stima, nessun codice scritto)
+| File | Che cosa | Peso stimato |
+|---|---|---|
+| `src/su-richiesta/07-importacarte.ts` (chunk `studio-verifica.js`, 13.881 B su 24 KB) | ricerca delle carte sospette, foglio con «Rimetti» e «Lascia così», voti ereditati | 1,2–1,6 KB, circa 60 righe |
+| `src/07-carte.ts` (`app.js`) | la voce nel menu, che carica il chunk | circa 100 B |
+| `src/su-richiesta/07-aiuti.ts` (4 B liberi) | voce del tutorial e riga NOVITA | circa 150 B, da togliere altrove |
+| `test/carte_sostituite.py` | le 11 carte della prova, più due dispositivi | nuovo |
+
+Il numero N nel menu va contato dal chunk: contarlo a ogni disegno di Flashcard costerebbe in `app.js`.

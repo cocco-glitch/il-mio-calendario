@@ -175,7 +175,7 @@ const AdattaPiano = (() => {
     const p = Studio.pkPiani().find(x => PianiAI.eAI(x) && x.giorni.some(g => g.voci.some(v => v.k === k))) as PkPianoAI | undefined;
     const v = p && voci(p).map(x => x.v).find(x => x.k === k);
     if (!p || !v || v.speciale) return;
-    const cor = lez ? correzioneLezione(lez, minuti) : undefined;
+    const cor = lez && typeof Uso !== 'undefined' ? correzioneLezione(lez, minuti) : undefined;
     if (cor) minuti = cor.minuti;
     const campo = h('input', { type: 'number', min: '1', max: '600', value: String(minuti), inputMode: 'numeric', 'aria-label': 'Minuti studiati' }) as HTMLInputElement;
     const chiudiCon = (finita: boolean) => {

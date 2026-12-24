@@ -105,3 +105,22 @@ const Calcolatrice = (() => {
   }
   return { monta, mostra };
 })();
+type SchedeQuiz = (nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void) => { barra: HTMLElement; avvia: () => void };
+/** Il pannello «Calcolo» del quiz: tasti e formule (24/12: il contenuto stava in quiz-sessione.js, al tetto di peso). */
+function pannelloCalcolo(d: HTMLElement, r: SessioneQuizRec, statoTasti: StatoCalcolatrice, schede: SchedeQuiz, salva: () => void, stato: HTMLElement): void {
+  // v0.72: di base la calcolatrice a tasti (tipo iPhone); «Formule» = righe con variabili e unità
+  const tasti = h('div'), formule = h('div');
+  const modi = schede('Modo di calcolo', [['tasti', 'Tasti'], ['formule', 'Formule']], 'imc-calcolo-modo', k => {
+    tasti.hidden = k !== 'tasti'; formule.hidden = k !== 'formule';
+    if (k === 'tasti' && !tasti.childElementCount) Calcolatrice.monta(tasti, statoTasti);
+  });
+  d.append(modi.barra, tasti, formule, stato); modi.avvia();
+  d = formule;
+  const campo = h('textarea', { rows: 7, 'aria-label': 'Espressioni di calcolo', value: r.calcolo,
+    placeholder: 'm = 2\nm*9,81 =', oninput: () => { r.calcolo = campo.value; salva(); } }) as HTMLTextAreaElement;
+  const esito = h('p.tenue.piccolo.calcolo-unita', { role: 'status', 'aria-live': 'polite' });
+  const unita = () => { const x = campo.selectionStart === campo.selectionEnd ? Unita.diagnosi(campo.value, campo.selectionStart) : null; esito.textContent = x?.errore ? 'Conversione non eseguita: ' + x.errore + '.' : ''; };
+  campo.addEventListener('input', unita); campo.addEventListener('click', unita);
+  d.append(h('p.tenue.piccolo', null, 'Scrivi un’espressione con = e premi Invio. Gradi; unità: «72 km/h in m/s =».'),
+    campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
+}

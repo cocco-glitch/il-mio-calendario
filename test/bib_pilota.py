@@ -42,7 +42,9 @@ with sync_playwright() as p:
     ok(pg.locator('.tendina-menu').count() == 0, 'Esc chiude il menu')
     pg.get_by_role('button', name='Seleziona').first.click()   # 09/12 (U-178): le caselle compaiono solo selezionando
     pg.locator('.bib-riga input').first.check(); pg.wait_for_timeout(150)
-    ok(pg.locator('.bib-sel button').count() == 3, 'la selezione dei libri resta (Sposta, Cestino, Deseleziona)')
+    tasti = pg.locator('.bib-sel button').all_inner_texts(); ok(tasti == ['Sposta in…', 'Prepara per Claude', 'Nel cestino'], 'la selezione dei libri resta, con «Prepara per Claude» (24/12, N36) e senza «Deseleziona», doppione di «Fine» (%s)' % tasti)
+    righe = pg.evaluate("() => { const b = document.querySelector('.bib-sel'), y = [...b.children].map(x => { const r = x.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }).sort((a, c) => a - c); return [y.filter((v, i) => !i || v - y[i - 1] > 12).length, b.scrollWidth <= b.clientWidth + 1]; }")
+    ok(righe[0] <= 2 and righe[1], 'a 360 px la barra della selezione sta in due righe (%s)' % righe)
     pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Biblioteca').click(); pg.wait_for_timeout(200)
     ok(pg.locator('.bib-sel').count() == 0, 'cambiare vista toglie la selezione, come prima')
     ai_libri(pg)

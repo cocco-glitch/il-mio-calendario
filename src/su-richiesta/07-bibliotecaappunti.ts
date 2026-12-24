@@ -12,7 +12,7 @@ async function PdfPerAppunti(): Promise<'dev' | { f: File; da: number; max: numb
     'PDF, slide, foto o testo dal dispositivo, oppure alcune pagine di un libro della Biblioteca.');
   let c = v == null ? null : pdf[+v];
   if (v === 'altro') {
-    const l = await scegliLibro('Da quale libro?'), suoi = l ? tutti.filter(t => t.l.id === l.id) : [];
+    const l = await caricaBibliotecaUI().then(() => Biblioteca.scegli('Da quale libro?')), suoi = l ? tutti.filter(t => t.l.id === l.id) : [];
     const k = suoi.length > 1 ? await chiedi('Quale file di «' + l!.nome + '»?', suoi.map((t, i) => ({ testo: t.x.nome, valore: String(i) }))) : '0';
     c = k == null ? null : suoi[+k] || null; if (!c) return null;
   }

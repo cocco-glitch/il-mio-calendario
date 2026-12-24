@@ -82,8 +82,8 @@ const LezioneVoce = (() => {
     // andare avanti (il tts non ha seek: si salta al paragrafo); frecce ←/→ da tastiera. Area di tocco alta 44 px.
     let tira = -1;
     const traccia = h('div.lz-traccia', { role: 'slider', tabindex: '0', 'aria-label': 'Paragrafo della lezione', 'aria-valuemin': '1',
-      onkeydown: (e: KeyboardEvent) => { const d = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 } as Record<string, number>)[e.key];
-        const k = d ? ilP() + d : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : -1; if (k < 0 && !d) return; e.preventDefault(); aP(k); } });
+      onkeydown: (e: KeyboardEvent) => { const k = /^Arrow[LD]/.test(e.key) ? ilP() - 1 : /^Arrow/.test(e.key) ? ilP() + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : NaN;   // sinistra e giù indietro, destra e su avanti
+        if (k === k) { e.preventDefault(); aP(k); } } });
     const sotto = (x: number) => { const k = [...traccia.children].findIndex(e => x < e.getBoundingClientRect().right); return k < 0 ? nP() - 1 : k; };
     const scegliP = (e: PointerEvent) => { tira = sotto(e.clientX); [...traccia.children].forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
     traccia.addEventListener('pointerdown', e => { if (!nP()) return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); });
@@ -220,16 +220,18 @@ const LezioneVoce = (() => {
         finally { if (g === giro) vivo = parla = false; }
       } else {
         locale = VoceStudio.disponibile();
-        // 24/12: schermo bloccato o telefonata: WebKit svuota la coda senza mandare eventi. Muta da 1,5 s mentre dovrebbe parlare: «Riprendi» su questo paragrafo, da sola non riparte. Conta solo dopo che la voce è partita (rete lenta)
+        // 24/12 (N40): schermo bloccato o telefonata: WebKit svuota la coda senza mandare eventi. Muta da 1,5 s mentre dovrebbe parlare: «Riprendi» su questo paragrafo, da sola non riparte. Conta solo dopo che la voce è partita (rete lenta). La frase persa non finisce mai: si spegne anche da sé
         let muti = -1e9; const veglia = setInterval(() => { if (g !== giro) clearInterval(veglia); else if (locale && (muti = speechSynthesis.speaking ? 0 : muti + +parla) > 4) sospendi(true); }, 300);
-        for (const r of dd) {
-          if (g !== giro) return false; suona(r.id, true); if (g !== giro) return false;
-          // la figura cresce o rientra prima che la voce riparta
-          if (r.gapBeforeMs === 900) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
-          try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
-          // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
-          if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
-        }
+        try {
+          for (const r of dd) {
+            if (g !== giro) return false; suona(r.id, true); if (g !== giro) return false;
+            // la figura cresce o rientra prima che la voce riparta
+            if (r.gapBeforeMs === 900) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
+            try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
+            // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
+            if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
+          }
+        } finally { clearInterval(veglia); }
       }
       if (g !== giro) return false;
       viaFig(true); rr.forEach(r => fatto.add(pre + r.id)); segno.set(pre, righe.length); cur = -1; evidenzia(null, true); lg?.fine(!attesa); disegna(); return true;   // finito il concetto Wind si volge alle domande; dopo una rispiegazione no

@@ -172,7 +172,7 @@ const StrumentiQuiz = (() => {
     }
     /** Misura e mappa già salvate nel record `libro` di questa materia, se c'è. */
     function daRecord(libro: LibroMP): LibroMP {
-      const rec = Stato.prendi<LibroRec>(Centro.idLibro(nomeMateria(), libro.nome));
+      const rec = Stato.prendi<LibroRec>(Centro.idLibro(nomeMateria(), libro.nome, libro.pdf));
       if (rec && !rec.deleted) { if (rec.lettura) libro.lettura = rec.lettura; libro.mappa = rec.mappa; }
       return libro;
     }
@@ -203,7 +203,7 @@ const StrumentiQuiz = (() => {
             const r = await misura(g, m => { esito.textContent = m; });
             g.libro.lettura = r.lettura; g.libro.mappa = r.mappa; delete g.libro.offset;
             // U-189: la misura resta in memoria fino ad «Avanti» del Centro (prima salvava subito un libro senza file, anche annullando)
-            const mat = nomeMateria(), prec = mat ? Stato.prendi<LibroRec>(Centro.idLibro(mat, g.libro.nome)) : null;
+            const mat = nomeMateria(), prec = mat ? Stato.prendi<LibroRec>(Centro.idLibro(mat, g.libro.nome, g.libro.pdf)) : null;
             if (prec && !prec.deleted) g.libro.mappa = Centro.libroDa(mat, g.libro, prec).mappa;   // una fonte B/C/D scelta prima resta
             esito.textContent = descrivi(g);
           } catch (e) { esito.textContent = '⚠️ ' + (e instanceof Error ? e.message : String(e)); }
@@ -227,14 +227,14 @@ const StrumentiQuiz = (() => {
     }
     function descrivi(g: GruppoLibroSQ): string {
       const r = g.libro.lettura, sim = !r ? '' : r.giudizio === 'testo pieno' ? '🟢' : r.giudizio === 'parziale' ? '🟡' : '🔴';
-      const rec = nomeMateria() ? Stato.prendi<LibroRec>(Centro.idLibro(nomeMateria(), g.libro.nome)) : null;
+      const rec = nomeMateria() ? Stato.prendi<LibroRec>(Centro.idLibro(nomeMateria(), g.libro.nome, g.libro.pdf)) : null;
       return (r ? sim + ' lettura ' + r.pct + '% (' + r.giudizio + ') · ' : '') + (rec && !rec.deleted ? Centro.descriviLibro(rec) : Centro.descriviMappa(g.libro.mappa || null));
     }
     /** Record `libro` aggiornato con il gruppo (misura compresa) e salvato; null senza materia. */
     function recordDi(g: GruppoLibroSQ): LibroRec | null {
       const mat = nomeMateria();
       if (!mat) return null;
-      const prec = Stato.prendi<LibroRec>(Centro.idLibro(mat, g.libro.nome)), nuovo = Centro.libroDa(mat, g.libro, prec);
+      const prec = Stato.prendi<LibroRec>(Centro.idLibro(mat, g.libro.nome, g.libro.pdf)), nuovo = Centro.libroDa(mat, g.libro, prec);
       if (!prec || JSON.stringify(prec) !== JSON.stringify(nuovo)) Stato.salva(nuovo, true);
       return nuovo;
     }

@@ -97,6 +97,47 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.prima = 1; }"); pg.locator(BIB).click(); pg.wait_for_function("() => !window.prima && document.querySelector('.tabbar')")
     avvisata(pg, 'mai a ciclo: dopo una ricarica inutile'); c.close(); s.srv.shutdown()
 
+    # D: a ogni caricamento app e moduli si scambiano di versione. Il limite è sulle ricariche da sole (una ogni 10 minuti), non sulla versione vista
+    for prima in (0, 1):
+        s, c = Sito(A), contesto(); giri = [prima]
+        def scambia(r):
+            f = r.request.url.split('?')[0].rsplit('/', 1)[1]
+            if f == 'app.js' and r.request.resource_type == 'script': giri.append(1 - giri[-1])
+            d = (A, B)[giri[-1] if f == 'app.js' else 1 - giri[-1]]
+            r.fulfill(path=os.path.join(d, f), content_type='text/javascript')
+        c.route(re.compile(r'/[\w-]+\.js(\?|$)'), scambia); pg = c.new_page();
+        pg.goto(s.url + 'index.html'); pg.wait_for_selector('.tabbar'); pg.locator(BIB).click()
+        pg.locator('#avvisi .avviso', has_text=FRASE).wait_for(); n = len(giri) - 1   # caricamenti di app.js
+        pg.locator(BIB).click(); pg.locator(BIB).click(); pg.locator('#avvisi .avviso', has_text=FRASE).wait_for()
+        ok(len(giri) - 1 == n == 2, 'versioni che si scambiano a ogni carico (inizio %s): una ricarica sola, poi la frase (%d)' % ('AB'[prima], len(giri) - 2))
+        if not prima:   # passati 10 minuti può riprovare
+            pg.evaluate("() => { window.vecchia = 1; const v = Date.now; Date.now = () => v() + 601000; document.querySelectorAll('.avviso').forEach(x => x.remove()); }"); pg.locator(BIB).click(); pg.wait_for_function('() => !window.vecchia')
+            ok(pg.evaluate("() => !window.vecchia"), 'dopo 10 minuti una ricarica da sola è di nuovo ammessa')
+        c.close(); s.srv.shutdown()
+
+    # D: memoria della scheda vietata → niente ricarica da sola (non si potrebbe contarla), ma la frase esce
+    s, c = Sito(A), contesto(); pg = pagina(c, s, False); s.esce(B)
+    pg.evaluate("() => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('vietato', 'SecurityError'); } })"); avvisata(pg, 'sessionStorage vietato'); c.close(); s.srv.shutdown()
+
+    # D: due schede, «Aggiorna» in una mentre l'altra lavora: quella resta, lo dice, e il lavoro finisce
+    s, c = Sito(A), contesto(); una = pagina(c, s, True); due = pagina(c, s, True)
+    for x in (una, due): x.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); Aggiornamento.collega(reg, navigator.serviceWorker); }")
+    due.evaluate("() => { Schermo.durante(new Promise(k => { window.fine = k; })).then(() => { window.finito = 1; }); }"); s.esce(B); una.evaluate(PASSA.replace('await new Promise(k => { const f', 'new Promise(k => { const f'))
+    una.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222'"); LAVORO = 'ricaricala appena finisce il lavoro in corso.'
+    due.locator('#avvisi .avviso', has_text=LAVORO).wait_for(); due.evaluate('() => fine()'); due.wait_for_function('() => window.finito && !Schermo.occupato()')
+    ok(due.evaluate('BUILD') == 'aaaaa111', 'due schede: «Aggiorna» in una non interrompe il lavoro dell’altra')
+    due.locator(BIB).click(); due.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); ok(not due.guasti, 'due schede: finito il lavoro, al primo tocco passa alla versione nuova'); c.close(); s.srv.shutdown()
+
+    # D: un lavoro che non finisce mai: dopo 2 minuti «Ricarica comunque», con conferma
+    s, c = Sito(A), contesto(); pg = pagina(c, s, False); s.esce(B); pg.evaluate("() => { Schermo.tieni('bloccato'); }")
+    pg.locator(BIB).click(); pg.locator('#avvisi .avviso', has_text=LAVORO).wait_for(); pg.locator(BIB).click()
+    ok(pg.locator('#avvisi .avviso-azione').count() == 0, 'lavoro bloccato: nei primi 2 minuti nessun pulsante')
+    pg.evaluate("() => { const v = Date.now; Date.now = () => v() + 121000; }"); pg.locator(BIB).click(); pg.locator('#avvisi .avviso-azione', has_text='Ricarica comunque').click()
+    d = pg.locator('dialog[open]'); d.wait_for(); testo = d.inner_text(); d.get_by_role('button', name='Annulla').click(); d.wait_for(state='detached')
+    ok('si interrompe' in testo and pg.evaluate('BUILD') == 'aaaaa111', 'lavoro bloccato: la conferma dice che il lavoro si interrompe; «Annulla» non ricarica')
+    pg.locator(BIB).click(); pg.locator('#avvisi .avviso-azione', has_text='Ricarica comunque').click(); d.get_by_role('button', name='Ricarica comunque').click()
+    pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); ok(not pg.guasti, 'lavoro bloccato: confermando si passa alla versione nuova'); c.close(); s.srv.shutdown()
+
     # due finestre: quella col timer resta com'è, l'altra si ricarica
     s, c = Sito(A), contesto(); una = pagina(c, s, True); due = pagina(c, s, True); s.esce(B); una.evaluate(PASSA)
     due.locator(BIB).click(); due.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')")
@@ -127,6 +168,25 @@ with sync_playwright() as p:
     s, c = Sito(A), contesto(); pg = pagina(c, s, False); pg.locator(BIB).click(); pg.wait_for_function("() => typeof BibliotecaUI !== 'undefined'")
     r = pg.evaluate("""async () => { const p = BibliotecaUI.daDispositivo([new File(['non un pdf'], 'a.pdf')], 'X', '').catch(() => 0), durante = Schermo.occupato() && !Aggiornamento.libero(); await p; return [durante, Schermo.occupato()]; }""")
     ok(r == [True, False], 'aggiunta di un PDF: «lavoro in corso» dall’inizio alla fine (%s)' % r); c.close(); s.srv.shutdown()
+
+    # «Prepara tutti per Claude» interrotta (N36): la pillola non trattiene l'aggiornamento e la coda sopravvive alla ricarica vera; con la coda al lavoro l'app non si ricarica
+    CODA = {'resta': ['l3', 'l4', 'l5'], 'tot': 5, 'err': [['l1', 'Lezione 1', 'PDF protetto da password']], 'ferma': 'La rete si è interrotta.'}
+    s, c = Sito(A), contesto(); pg = pagina(c, s, True); pg.evaluate("async q => { for (const id of q.resta) await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: id, materia: 'X', pdf: [{ nome: id + '.pdf', id: 'drv' + id }] }, true); await Stato.scritto(); localStorage.setItem('imc-prepara-claude', JSON.stringify(q)); }", CODA); pg.reload(); pg.locator('[data-prepara-pillola]').wait_for(timeout=9000); t = pg.locator('[data-prepara-pillola]').inner_text(); s.esce(B); pg.evaluate(PASSA)
+    ok('3 rimasti' in t and pg.evaluate('() => Aggiornamento.libero()'), 'coda interrotta, pillola a schermo: l’app è libera (%s)' % t.strip())
+    pg.locator(BIB).click(); pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); pg.locator('[data-prepara-pillola]').wait_for(timeout=9000)
+    ok(pg.evaluate("() => JSON.parse(localStorage.getItem('imc-prepara-claude'))") == CODA and '3 rimasti' in pg.locator('[data-prepara-pillola]').inner_text(), 'dopo la ricarica da sola la coda è intera: rimasti, errori e motivo, con la pillola'); c.close(); s.srv.shutdown()
+    # la coda vera: l2 finisce, l3 resta a metà (Drive non risponde). Dopo 2 minuti «Ricarica comunque»; poi «Riprendi» fa solo l3. I testi salvati si contano nel localStorage: passano la ricarica
+    FINTA = """async muta => { await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined'); await caricaFontiDrive(); window.serveGoogle = () => false; Object.defineProperty(Drive, 'collegato', { get: () => true, configurable: true }); Drive.api = async () => ({ modifiedTime: '2026-12-01T10:00:00Z', size: '10' });
+      FontiStudioDrive.leggibili = async ls => ({ n: ls.filter(l => localStorage['fatto-' + l.id]).length, di: ls.length, mancano: [] }); PdfCache.prendi = async id => muta && id === 'drv3' ? new Promise(() => 0) : new Uint8Array(10); TestoPdf.tutte = async () => ['Testo'];
+      FontiStudioDrive.salvaTesto = async f => { const k = 'fatto-l' + f.id.slice(3); localStorage[k] = +(localStorage[k] || 0) + 1; }; }"""
+    s, c = Sito(A), contesto(); pg = pagina(c, s, True); pg.evaluate(FINTA, True)
+    pg.evaluate("async () => { for (const n of [2, 3]) await Stato.salva({ id: 'l' + n, type: 'libro', updatedAt: 0, nome: 'Lezione ' + n, materia: 'X', pdf: [{ nome: n + '.pdf', id: 'drv' + n }] }, true); await Stato.scritto(); PreparaTutti.avvia(['l2', 'l3']); }")
+    pg.locator('[data-prepara-pillola].lavora', has_text='2 di 2').wait_for(timeout=9000); s.esce(B); pg.evaluate(PASSA); pg.locator(BIB).click()
+    pg.locator('#avvisi .avviso', has_text='appena finisce il lavoro in corso').wait_for(); ok(pg.evaluate('BUILD') == 'aaaaa111' and not pg.evaluate('() => Aggiornamento.libero()') and pg.locator('#avvisi .avviso-azione').count() == 0, 'coda al lavoro: l’app non si ricarica da sola')
+    pg.evaluate("() => { const v = Date.now; Date.now = () => v() + 121000; }"); pg.locator(BIB).click(); pg.locator('#avvisi .avviso-azione', has_text='Ricarica comunque').click(); pg.locator('dialog[open]').get_by_role('button', name='Ricarica comunque').click()
+    pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); pg.locator('[data-prepara-pillola]', has_text='1 rimasto').wait_for(timeout=9000); ok(not pg.guasti, 'coda al lavoro da oltre 2 minuti: «Ricarica comunque» passa alla versione nuova, con 1 rimasto')
+    pg.evaluate(FINTA, False); pg.evaluate("() => { const q = PreparaTutti.riquadro([]); q.style.cssText = 'position:fixed;top:90px;left:0;right:0;z-index:9'; document.body.append(q); }"); pg.locator('[data-prepara-tutti] .btn', has_text='Riprendi (1)').click(); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')")
+    r = pg.evaluate("() => [localStorage['fatto-l2'], localStorage['fatto-l3']]"); ok(r == ['1', '1'], '«Riprendi» dopo quella ricarica: ogni testo salvato una volta sola (%s)' % r); c.close(); s.srv.shutdown()
 
     # senza worker e senza rete: «Ricarica» non lascia una pagina bianca
     s, c = Sito(A), contesto(); pg = pagina(c, s, False); pg.evaluate(TIMER); s.esce(B); avvisata(pg, 'poi senza rete'); c.set_offline(True)

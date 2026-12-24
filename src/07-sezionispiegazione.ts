@@ -23,15 +23,29 @@ const chunkInArrivo: { [file: string]: Promise<void> | undefined } = {};
 let reteLenta = false;
 /** N34 (24/12, foto dell'utente: «Can't find variable: Cartelle»): una pagina rimasta in memoria riceveva i moduli della versione uscita dopo.
  *  Ogni modulo porta la firma della sua build (build.mjs la scrive in IB); se non è la nostra non si usa, e da lì in poi nessun altro si chiede. */
-let IB = '', altra = '';
-function altraBuild(): Promise<never> {
-  const K = 'imc-ricaricata', lavoro = Schermo.occupato(), t = 'L’app si è aggiornata: ' + (IN_ARTEFATTO ? 'chiudila e riaprila' : 'ricaricala') + (lavoro ? ' appena finisce il lavoro in corso.' : ' per aprire questa parte.');
-  // senza service worker app.js può restare 10 minuti nella cache del browser: si riprende dalla rete, se no si tornerebbe alla pagina vecchia. Senza rete non si ricarica: resterebbe bianca
-  const via = () => { document.body.inert = true; Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { document.body.inert = false; avviso('Serve la connessione per ricaricare.', 8000); }); };
-  if (!IN_ARTEFATTO && sessionStorage.getItem(K) !== altra && Aggiornamento.libero()) { sessionStorage.setItem(K, altra); via(); }   // da sola una volta per versione: mai a ciclo
+let IB = '', altra = '', occupataDal = 0;
+/** La frase, con «Ricarica». Durante un lavoro (Schermo) niente pulsante; se dopo 2 minuti è ancora occupata, «Ricarica comunque» con conferma: un lavoro bloccato non chiude la strada. */
+function avvisaBuild(): void {
+  const lavoro = Schermo.occupato(), ora = Date.now(), t = 'L’app si è aggiornata: ' + (IN_ARTEFATTO ? 'chiudila e riaprila' : 'ricaricala') + (lavoro ? ' appena finisce il lavoro in corso.' : ' per aprire questa parte.');
+  occupataDal = lavoro ? occupataDal || ora : 0;
+  const testo = lavoro ? 'Ricarica comunque' : 'Ricarica', az = IN_ARTEFATTO || lavoro && ora - occupataDal < 12e4 ? [] : [{ testo, fn: () => lavoro
+    ? void chiedi(testo + '?', [{ testo, valore: 'si', pericolo: true }], 'Il lavoro in corso si interrompe.').then(s => s && ricaricaBuild()) : ricaricaBuild() }];
   // dopo chi ha chiesto il modulo: il suo «serve la connessione» qui sarebbe falso, resta questa frase
-  else setTimeout(() => { document.querySelectorAll('.avviso').forEach(x => x.querySelector('button') || x.matches('.fisso') || x.remove()); avviso(t, 12000, undefined, IN_ARTEFATTO || lavoro ? undefined : [{ testo: 'Ricarica', fn: via }]); });
-  return Promise.reject(new Error(t));
+  setTimeout(() => { document.querySelectorAll('.avviso').forEach(x => x.querySelector('button') || x.matches('.fisso') || x.remove()); avviso(t, 12000, undefined, az); });
+}
+/** Senza service worker app.js può restare 10 minuti nella cache del browser: si riprende dalla rete, se no si tornerebbe alla pagina vecchia. Senza rete non si ricarica: resterebbe bianca. */
+function ricaricaBuild(): void {
+  document.body.inert = true;
+  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { document.body.inert = false; avviso('Serve la connessione per ricaricare.', 8000); });
+}
+/** Da sola al più ogni 10 minuti, qualunque sia la versione arrivata: mai a ciclo (D). Senza sessionStorage non si può contare: solo la frase. */
+function altraBuild(): Promise<never> {
+  try {
+    const K = 'imc-ricaricata', ora = Date.now();
+    if (!IN_ARTEFATTO && Aggiornamento.libero() && Math.abs(ora - +sessionStorage[K] || ora) > 6e5) { sessionStorage[K] = ora; ricaricaBuild(); }
+    else avvisaBuild();
+  } catch (_) { avvisaBuild(); /* memoria della scheda vietata */ }
+  return Promise.reject(new Error('L’app si è aggiornata: ricaricala.'));
 }
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   if (altra && !chunkInArrivo[file]) return altraBuild();

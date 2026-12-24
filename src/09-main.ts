@@ -486,7 +486,8 @@ async function avvia(): Promise<void> {
   avvisoNovita();
   setTimeout(() => void dbAudio().then(d => { if (!d) return; const c = d.transaction('reg').objectStore('reg').count();   // K-02: registrazione salvata e mai trascritta
     c.onsuccess = () => { if (c.result) avviso('🎙 Hai una lezione audio registrata e non ancora trascritta: la riprendi da un appunto con «🎙 Lezione audio».', 8000); }; }), 3000);
-  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani(); }, 2500);   // 04/12 motore unico B2
+  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani();
+    if (localStorage.getItem('imc-prepara-claude')) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.mostra(), () => undefined); }, 2500);   // 04/12 motore unico B2; 24/12 (N36): coda interrotta → «Riprendi»
   Drive.precarica();
   Timer.parti();
   Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));
@@ -538,6 +539,7 @@ async function avvia(): Promise<void> {
  * browser non cercava mai la versione nuova. Ora si cerca al ritorno sull'app (al massimo ogni 30 min) e a mano da Altro; dopo 5 min via, se l'app è libera, entra da sola.
  */
 const Aggiornamento = (() => {
+  let passata: (() => void) | null = null;   // la versione nuova è già attiva, ma qui c'era un lavoro in corso
   let inAttesa: ServiceWorker | null = null, chiesto: ServiceWorker | null = null, nuova = '', ricaricato = false, controllo = 0, registro: ServiceWorkerRegistration | null = null;
   /** Versione del worker in attesa ('' se non risponde: worker vecchio → si tratta come diversa). */
   function versioneDi(w: ServiceWorker): Promise<string> {
@@ -551,7 +553,7 @@ const Aggiornamento = (() => {
     });
   }
   /** Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
-  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
+  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
   /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
    *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
   function daSola(w: ServiceWorker, v: string): void {
@@ -588,7 +590,9 @@ const Aggiornamento = (() => {
       if (inAttesa && inAttesa === reg.waiting && ora - via > 3e5 && libero()) { daSola(inAttesa, nuova); return; }
       if (ora - vista > 18e5) { vista = ora; void reg.update().catch(() => { vista = 0; }); }   // senza rete: si riprova al ritorno dopo
     });
-    sw.addEventListener('controllerchange', () => { if (ricaricato) return; ricaricato = true; ricarica(); });
+    // N34 (D): «Aggiorna» toccato in un'altra scheda non interrompe il lavoro di questa. Resta la frase; i moduli nuovi li ferma caricaChunk
+    const passa = () => { if (ricaricato) return; if (Schermo.occupato()) { passata = passa; avvisaBuild(); return; } ricaricato = true; ricarica(); };
+    sw.addEventListener('controllerchange', passa);
     if (reg.waiting) segnala(reg, true);
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
@@ -607,7 +611,7 @@ const Aggiornamento = (() => {
     return h('div.card.agg-pronto', null,
       h('div.voce-titolo', null, 'Aggiornamento pronto' + etichetta(nuova)),
       h('div.tenue.piccolo', null, "L'app si riapre in un attimo; i dati restano dove sono."),
-      h('div.bottoni', null, h('button.btn', { onclick: () => w.postMessage('salta') }, 'Aggiorna')));
+      h('div.bottoni', null, h('button.btn', { onclick: () => passata ? passata() : w.postMessage('salta') }, 'Aggiorna')));
   }
   /** «Cerca aggiornamenti» in Altro (null senza app installata): dice sempre com'è andata. */
   function cerca(): HTMLElement | null {

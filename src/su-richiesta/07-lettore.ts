@@ -3,6 +3,10 @@
 // OCR della pagina (PDF scansionati). Fuori dalla barra: pagina prec./succ.; il resto nella tendina (regola menu).
 
 const Lettore = (() => {
+  /** R-8.2: perché le voci dell'indice nel lettore non si aprono senza corrispondenza, e come crearla.
+   *  `id` per l'aria-describedby delle voci ferme. */
+  const senzaMappa = (misura: boolean): HTMLElement => h('p.tenue.piccolo', { id: 'lt-perche' }, 'Le voci in grigio non si aprono: serve la corrispondenza delle pagine (numero stampato sul libro ↔ pagina del file). '
+  + (misura ? 'La sto calcolando da questo PDF: le voci si attivano da sole.' : 'Da questo PDF non si ricava (numeri di pagina non leggibili): si crea in ' + DOVE_MAPPA + ', con una pagina di riferimento.'));
   // K-18: con il prefisso dell'account i segnalibri vanno via al cambio account (prima «lettore-pagina» restava a chi entrava dopo)
   const CHIAVE = 'imc-lettore-pagina', VECCHIA = 'lettore-pagina';
   try { const v = localStorage.getItem(VECCHIA); if (v !== null) { if (localStorage.getItem(CHIAVE) === null) localStorage.setItem(CHIAVE, v); localStorage.removeItem(VECCHIA); } } catch (_) { /* memoria privata */ }

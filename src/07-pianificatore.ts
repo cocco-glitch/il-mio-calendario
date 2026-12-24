@@ -115,7 +115,7 @@ interface VocePianoAI extends VocePiano {
   ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; /** 157 fase 4: ultimo livello della sessione (unità brevi: L1–L4 insieme). */ livelloFino?: number; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
   /** 24/12: sessione di più livelli nata con «Senza mappe e carte»: L2 non è fatta. */
   senza2?: true;
-  /** 24/12: unico ripasso di un argomento con le carte tutte oltre l'esame: le sue carte tornano anche negli ultimi 3 giorni (Ripassi.finali). */
+  /** 24/12: unico ripasso di un argomento con le carte tutte oltre l'esame: le sue carte tornano anche negli ultimi 3 giorni (Ripassi.finali, 07-memoria.ts). */
   unico?: true;
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */
   isOffloading?: boolean; isDeload?: boolean;

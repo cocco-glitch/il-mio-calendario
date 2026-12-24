@@ -74,11 +74,16 @@ function unitaRifatta(radice: string, titolo: string, materia?: string): string 
 /** «piano~uid» dell'unità rifatta a cui va un quiz del piano di prima; '' se il suo piano c'è o non si sa. */
 const quizRifatto = (r: QCreato): string => r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '';
 /** R1 (22/12): per ogni unità di un piano intelligente, i suoi quiz e i suoi mazzi, compresi quelli del piano di prima (come in Materiali). */
+let matPiani = { ver: -1, m: new Map<string, Map<string, { quiz: QCreato[]; mazzi: string[] }>>() };   // una volta per piano finché i dati non cambiano: la leggono i menu
+/** 24/12 (N38): i mazzi di un argomento. Con un piano rifatto sono due, e contano insieme per scadenze, ripassi e «Flashcard». */
+const mazziArgomento = (p: PkPiano, uid = ''): string[] => materialiPiano(p as PkPianoAI).get(uid)?.mazzi || [mazzoPiano(p.id, uid)];
 function materialiPiano(p: PkPianoAI): Map<string, { quiz: QCreato[]; mazzi: string[] }> {
-  const pid = p.id.replace(/^ai-/, '') + '~', m = new Map(p.unita.map(u => [u.uid, { quiz: [] as QCreato[], mazzi: [mazzoPiano(p.id, u.uid)] }])), di = (u: string) => u.startsWith(pid) ? m.get(u.slice(pid.length)) : undefined;
+  if (matPiani.ver !== Stato.ver) matPiani = { ver: Stato.ver, m: new Map() };
+  const noto = matPiani.m.get(p.id); if (noto) return noto;
+  const pid = p.id.replace(/^ai-/, '') + '~', m = new Map((p.unita || []).map(u => [u.uid, { quiz: [] as QCreato[], mazzi: [mazzoPiano(p.id, u.uid)] }])), di = (u: string) => u.startsWith(pid) ? m.get(u.slice(pid.length)) : undefined;
   for (const r of CreaQuiz.tutti()) (r.pianoId === p.id ? m.get(ArchivioQuiz.uidDi(r) || '') : di(quizRifatto(r)))?.quiz.push(r);
   for (const z of Carte.mazzi()) if (z.padre) di(unitaRifatta(z.padre, z.nome))?.mazzi.push(z.id);
-  return m;
+  matPiani.m.set(p.id, m); return m;
 }
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
@@ -442,7 +447,7 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
 function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of l.pdf || []) if (p.id === id && p.drive) return p.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
 const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
-const conCopiaPdf = (): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(), () => -1);
+const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
   let fila: Promise<void> = Promise.resolve();
   const NOME = 'imc-pdf', MAX = IN_ARTEFATTO ? 6 : 10, CH = 'imc-pdf-uso';   // 16/12: nell'artefatto 6 (pezzi da 9 MB ≈ 54 MB, scelta dell'utente)
@@ -774,8 +779,8 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
         // 17/12 (allineamento del tasto «Prepara per Claude»): nella PWA i libri della Biblioteca passano dallo stesso percorso del tasto
         const libri = IN_ARTEFATTO || !Drive.collegato ? [] : Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.has(p.id || '') || ids.has(p.drive || '')));
         try {
-          if (libri.length) await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
-          for (const l of libri) await CopiaPdf.preparaLibro(l, s => { b.textContent = s; });
+          if (libri.length) await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined');
+          for (const l of libri) await PreparaTutti.libro(l, s => { b.textContent = s; });
           b.textContent = 'PDF del libro pronti anche offline' + (libri.length ? ' e in Claude' : '') + ' ✓';
           if (libri.length) avviso(b.textContent);   // il tasto può essere ridisegnato (versione salvata nel libro): l'esito resta a vista
         } catch (e) { b.textContent = 'PDF pronti offline; per Claude no: ' + (e instanceof Error ? e.message : e); avviso(b.textContent, 9000); }

@@ -133,7 +133,7 @@ const Appunti = (() => {
   /** Sezioni da ripassare oggi: scadute, oppure mai ripassate se l'appunto è di ieri o prima (un giorno di distanza aiuta il ricordo). */
   function daRipassare(a: Appunto, oggiK = ymd(new Date())) {
     const nato = a.creato || ymd(new Date(a.updatedAt || Date.now()));
-    return sezioni(a).filter(s => { const m = Stato.prendi<Memoria>(idMemS(a, s.id)); return m ? m.due <= oggiK : nato < oggiK; });
+    return sezioni(a).filter(s => { const m = Stato.prendi<Memoria>(idMemS(a, s.id)); return m ? Ripassi.dovuta(m, m.due, oggiK) : nato < oggiK; });
   }
   // U-181 (R22): stessa risposta finché non cambiano i dati (Stato.ver) o il giorno
   let daRipM: { v: number; g: string; l: Appunto[] } | null = null;

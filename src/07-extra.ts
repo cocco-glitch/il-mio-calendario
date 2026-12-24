@@ -193,13 +193,6 @@ function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, numbe
   }
   return out;
 }
-/** I minuti di oggi di una lezione da proporre in «Fine sessione»: quelli del registro o, se già corretti oggi, il numero corretto più quelli fatti da allora.
- *  La correzione è una sola per lezione e giorno: si riscrive. */
-function correzioneLezione(lez: string, minuti: number): { minuti: number; salva(m: number, k: string, titolo: string): void } {
-  lez = chiaviLezione()(lez); const g = ymd(new Date()), gia = correzioni().prendi(g, lez), id = gia?.lz ? gia.id : 'ses-' + g + '-' + lez, [sec, tim] = lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
-  const proposti = Math.round(gia ? +gia.minuti + Math.max(0, sec - (gia.lz ? +gia.lz[1] || 0 : sec)) / 60 : minuti);
-  return { minuti: proposti, salva: (m, k, titolo) => { if (m > 0 && (gia || m !== proposti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); } };
-}
 /** Per il ritmo del piano (AdattaPiano): minuti per chiave di voce, timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso), o il numero corretto a mano più quello che si
  *  fa dopo. 23/12: dalla lezione si toglie solo il tempo che il timer ha già dato a QUESTA voce; prima un timer nello stesso giorno la faceva saltare tutta. */
 function minutiPerVoce(salta?: (k: string, g: string) => boolean): Map<string, number> {
@@ -351,12 +344,6 @@ function argomentiMateria(m: string): HTMLElement | null {
   return d;
 }
 
-let corsiVisti = false;
-/** D5: corsi a schede senza un piano: gli argomenti di ogni materia (gli stessi di Progressi), aperti la prima volta; sotto, i pulsanti per fare un piano. */
-function corsiSenzaPiano(): (HTMLElement | null)[] {
-  const l = [...new Set(Studio.pkStep().flatMap(k => k.materie.map(m => materiaUnica(m.m))))]; if (!corsiVisti) l.forEach(m => argomentiAperti.add(m)); corsiVisti = true;
-  return [...l.map(m => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), argomentiMateria(m))), bottoniGeneratore()];
-}
 
 // ---------- Esami ----------
 function giorniA(data: string): number { return Math.round((daYmd(data).getTime() - oggi().getTime()) / 86400000); }
@@ -528,7 +515,6 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
     const fg = foglio({ titolo: 'Aggiungi un libro', corpo: h('div.modulo', null, m.el), senzaBozza: true, allaChiusura: () => ok(fatto) });
   });
 }
-/** U-052 (R10): un libro da tutta la Biblioteca in un foglio (per chi offre solo i più recenti); null se si chiude. */
 /** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
  *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
  *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe. */
@@ -579,25 +565,12 @@ function pagineArgomento(v: VoceIndice[], i: number, a: PaginaStampata, l?: Libr
 }
 /** R-8.2 (SCOUT 8, 20/12): dove si crea la corrispondenza delle pagine (numero stampato ↔ pagina del file), detto uguale ovunque. */
 const DOVE_MAPPA = 'Obiettivo → Fonti → ⚙️ Pagine';
-/** R-8.2: perché le voci dell'indice nel lettore non si aprono senza corrispondenza, e come crearla (qui: lettore.js è al tetto).
- *  `id` per l'aria-describedby delle voci ferme. */
-const senzaMappa = (misura: boolean): HTMLElement => h('p.tenue.piccolo', { id: 'lt-perche' }, 'Le voci in grigio non si aprono: serve la corrispondenza delle pagine (numero stampato sul libro ↔ pagina del file). '
-  + (misura ? 'La sto calcolando da questo PDF: le voci si attivano da sole.' : 'Da questo PDF non si ricava (numeri di pagina non leggibili): si crea in ' + DOVE_MAPPA + ', con una pagina di riferimento.'));
 /** 157 D4: con la mappa delle pagine e un solo PDF, le voci che cadono fuori dal file (altri volumi, appendici oltre la fine) restano fuori. */
 const testoIndiceLibro = (l: LibroRec) => {
   const t = (l.mappa && l.mappa.tratti || []).filter(x => /^\d+$/.test(String(x.stampDa))), n = l.pdf && l.pdf.length === 1 ? +(l.pdf[0].pagine || 0) : 0;
   const dentro = (p: PaginaStampata) => !t.length || !/^\d+$/.test(String(p)) || t.some(x => { const a = x.pdfDa + +p - +x.stampDa; return a >= Math.max(1, x.pdfDa) && a <= Math.min(x.pdfA, n || x.pdfA); });
   return (l.indice || []).filter(v => dentro(v.pagina)).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
 };
-function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
-  return new Promise(ok => {
-    const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });
-    let scelto: LibroRec | null = null;
-    const fg = foglio({ titolo, corpo: h('div.modulo', null, h('div.gruppo', null, riga('Libro', sel))), senzaBozza: true, etichettaSalva: 'Scegli',
-      salva: () => { scelto = Stato.prendi<LibroRec>(sel.value) || null; return !!scelto; }, allaChiusura: () => ok(scelto) });
-    sel.addEventListener('change', () => { if (sel.value) { scelto = Stato.prendi<LibroRec>(sel.value) || null; fg.chiudi(); } });
-  });
-}
 
 /** 22/12: con il corso vanno via anche i quiz importati che ci stanno dentro: prima ricomparivano da soli in «Step N · importati». */
 function eliminaCorso(pk: PkStep, dopo?: () => void): void {

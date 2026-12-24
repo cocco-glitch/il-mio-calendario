@@ -1,6 +1,8 @@
 # 06/12 (segnalazione dell'utente: quiz da 14 fermo a 8). Quiz 8 multiple + 6 completamenti, generato a lotti dalla coda.
 # A) i completamenti arrivano con lo spazio scritto «…» e la risposta come testo singolo: devono passare (prima: tutti scartati).
 # B) i completamenti non superano mai i controlli: il quiz arriva comunque a 14 (multiple al loro posto), senza pausa a 8/14.
+# C) 24/12: il revisore scrive la risposta giusta in un'altra forma («il fulcro», «fulcro.»): la giudica lo stesso giudice del quiz, nessuna domanda buona persa (prima: scartate).
+# D) il revisore risponde un'altra cosa: i completamenti restano fuori.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -21,7 +23,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_test')")
     pg.evaluate("""() => {
-      window._F = %r; window._chiamate = { genera: 0, revisione: 0 }; window._senzaSpazio = false;
+      window._F = %r; window._chiamate = { genera: 0, revisione: 0 }; window._senzaSpazio = false; window._revisore = ['fulcro'];
 %s      let k = 0;
       const fill = i => { const d = mcq(i); return { lv: 'Completamento', q: d.q.replace(': quale affermazione è corretta?', ': il punto fisso della leva si chiama …'), a: 'fulcro', show: 'fulcro', e: d.e, ew: ['confonde fulcro e resistenza'], r: d.r, cit: d.cit }; };
       window.fetch = async (u, o) => {
@@ -33,7 +35,7 @@ with sync_playwright() as p:
           const blocchi = us.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\\n\\n(?=\\d+\\))/);
           out = { esiti: blocchi.map(bl => { const i = +bl.match(/^(\\d+)\\)/)[1];
             const m = bl.match(/\\n\\s+([A-E])\\) Giusta/);
-            return { i, applicazione_verificata: true, risposta: /\\[completamento\\]/.test(bl) ? 'fulcro' : m ? m[1] : 'A', ambigua: false, errori_contenuto: '', errori_italiano: '' }; }) };
+            return { i, applicazione_verificata: true, risposta: /\\[completamento\\]/.test(bl) ? _revisore[i %% _revisore.length] : m ? m[1] : 'A', ambigua: false, errori_contenuto: '', errori_italiano: '' }; }) };
         } else { _chiamate.genera++; const nm = +((us.match(/Scrivi (\\d+) domande a risposta multipla/) || [])[1] || 0), nf = +((us.match(/(\\d+) completamenti/) || [])[1] || 0);
           out = { domande: Array.from({ length: nm }, () => mcq(k++)).concat(Array.from({ length: nf }, () => { const d = fill(k++); if (_senzaSpazio) d.q = d.q.replace(' …', ' qualcosa'); return d; })) }; }
         return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }] }), { status: 200 });
@@ -56,6 +58,10 @@ with sync_playwright() as p:
     r, fine = prova('leva B', True)
     ok(r and r['n'] == 14 and not r['ripresa'], 'B) completamenti sempre scartati: il quiz arriva a 14, multiple al loro posto (%s)' % r)
     ok(fine.startswith('14/14 pronte'), 'B) nessuna pausa a 8/14: «%s»' % fine)
+    pg.evaluate("_revisore = ['Il fulcro', 'fulcro.', '«fulcro»', 'un fulcro']"); g0 = pg.evaluate('_chiamate.genera'); r, fine = prova('leva C', False); g1 = pg.evaluate('_chiamate.genera') - g0
+    ok(r and r['n'] == 14 and r['fill'] == 6 and g1 <= 5, 'C) il revisore scrive «Il fulcro», «fulcro.»: 6 completamenti su 6, senza rifarli (%s, %d scritture)' % (r, g1))
+    pg.evaluate("_revisore = ['resistenza']"); r, fine = prova('leva D', False)
+    ok(r and r['fill'] == 0, 'D) il revisore risponde un’altra cosa: nessun completamento entra (%s)' % r)
     browser.close()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
 for e in err: print('  ' + e)

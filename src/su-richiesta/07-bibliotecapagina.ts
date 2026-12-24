@@ -17,8 +17,9 @@ const BibliotecaPagina = (() => {
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
   const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
-    const loc = l.pdf.some(locale), drv = l.pdf.some(suDrive);
-    return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : l.pdf.some(altrove) ? 'Su un altro dispositivo' : 'Solo metadati';
+    // 24/12 (D): «+ Drive» solo se ogni PDF ha la sua copia. Con `precedenti` la copia può essere della versione vecchia (6g.1.aa): non conta
+    const loc = l.pdf.some(locale), tutti = l.pdf.every(p => suDrive(p) || p.drive && !p.precedenti?.length);
+    return loc ? 'Su questo dispositivo' + (tutti ? ' + Drive' : '') : l.pdf.some(suDrive) ? 'Su Drive' : l.pdf.some(altrove) ? 'Su un altro dispositivo' : 'Solo metadati';
   }
   const sotto = (l: LibroRec) => [l.pdf.length + ' PDF', pagine(l) ? pagine(l) + ' pagine' : '', dove(l)].filter(Boolean).join(' · ');
   const conCestino = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdfCestino || []).length > 0);
@@ -39,7 +40,7 @@ const BibliotecaPagina = (() => {
     else if (aCartelle()) ls = ls.filter(l => Cartelle.di(l.id) === S.qui);
     if (v === 'libri' && S.filtro) ls = ls.filter(l => l.pdf.some(S.filtro === 'drive' ? suDrive : locale));
     if (v === 'recenti') return ls.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
-    return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it', { numeric: true }));   // «Lecture 2» prima di «Lecture 10», come cartelle e mazzi
   }
 
   const ridisegna = () => { if (radice && radice.isConnected) disegna(); };
@@ -48,10 +49,11 @@ const BibliotecaPagina = (() => {
   const fatto = (t: string, annulla?: () => Promise<void>) => { const prima = S.msg; let m: typeof S.msg = null; seSalvato(x => { if (S.msg !== (m || prima)) return; if (m) m.t = x; else m = S.msg = { t: x, annulla }; ridisegna(); }, t); };
   /** Cestino reversibile: `ids` per libro; i riferimenti didattici restano, «Annulla» rimette tutto com'era. */
   async function cestina(perLibro: Map<string, Set<string>>, descr: string): Promise<void> {
+    const qui = S.qui;
     const scritti = Array.from(perLibro, ([lid, ids]) => { const l = Stato.prendi<LibroRec>(lid); return l && Stato.salva(BibliotecaUI.cestinaPdf(l, ids, Date.now())); });
     fatto(descr + ' nel cestino. Si possono ripristinare; i file su Drive non si toccano.', async () => {
       const rimessi = Array.from(perLibro, ([lid, ids]) => { let l = Stato.prendi<LibroRec>(lid); ids.forEach(id => { l = l && BibliotecaUI.ripristinaPdf(l, id); }); return l && Stato.salva(l); });
-      fatto('Ripristinati.'); await Promise.all(rimessi);
+      S.qui = qui; fatto('Ripristinati.'); await Promise.all(rimessi);
     });
     await Promise.all(scritti);
   }
@@ -64,10 +66,22 @@ const BibliotecaPagina = (() => {
 
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (_, t) => { m.stato.textContent = t; });
-    foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
+    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (a, t) => { m.stato.textContent = t;
+      const ids = attivi().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).map(l => l.id);   // 24/12 (N36): appena aggiunti, si preparano da qui
+      m.el.querySelector('[data-aggiunti]')?.remove(); if (ids.length && !IN_ARTEFATTO) m.stato.after(h('div.bottoni', { 'data-aggiunti': '' }, btn('Preparali per Claude', () => { f.chiudi(); return prepara(ids); }))); });
+    const f = foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
   }
 
+  /** 24/12 (N36): la coda «Prepara tutti per Claude» (prepara-tutti.js), dalla cartella, dai libri selezionati e dopo «Aggiungi». */
+  const conPrepara = () => caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined');
+  const prepara = (ids: string[]) => conPrepara().then(() => { PreparaTutti.avvia(ids); fine(); ridisegna(); });
+  function perClaude(ls: LibroRec[]): HTMLElement {
+    const r = () => PreparaTutti.riquadro(ls); if (typeof PreparaTutti !== 'undefined') return r();
+    const d = h('div'); void conPrepara().then(() => { if (d.isConnected) d.replaceWith(r()); }, () => undefined); return d;
+  }
+  /** 24/12 (voce dell'utente: 37 PDF in una cartella, molti da togliere): «Seleziona tutti (N)» / «Togli tutti (N)» come nel selettore di Drive. Vale solo per ciò che si vede. */
+  const tutti = (vis: string[], scelti: Set<string>) => { const via = vis.every(x => scelti.has(x));
+    return h('button.btn-testo', { type: 'button', onclick: () => { if (scelti === S.scelti) S.seleziona = true; for (const x of vis) if (via) scelti.delete(x); else scelti.add(x); ridisegna(); } }, (via ? 'Togli' : 'Seleziona') + ' tutti (' + vis.length + ')'); };
   function rigaLibro(l: LibroRec): HTMLElement {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
@@ -100,14 +114,19 @@ const BibliotecaPagina = (() => {
     const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), parole = norm(S.cerca).split(/\s+/).filter(Boolean);
     const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
     const riq = dentro || trovate ? CartelleViste.riquadri(k, trovate) : null;
-    const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
-      btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
-    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
-      ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
+    const via = n - ls.filter(l => S.scelti.has(l.id)).length;   // scelti ma nascosti dalla ricerca o dal filtro
+    const giu = async () => { if (!via || await chiedi('Spostare nel cestino ' + plur(n, 'libro', 'libri') + '?',
+      [{ testo: 'Nel cestino', valore: '1', pericolo: true }], plur(via, 'non è visibile', 'non sono visibili') + ' in questo elenco.')) await cestinaLibri(); };
+    const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati') + (via ? ', ' + plur(via, 'non visibile qui', 'non visibili qui') : '')),
+      btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'),
+      IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'),
+      btn('Nel cestino', giu, 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
+    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), selezione() && ls.length ? [' · ', tutti(ls.map(l => l.id), S.scelti)] : null, ls.length || n ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
+      ls.length || n ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
       CartelleViste.percorso(k, dentro),
       h('div.bib-intesta', null, h('h2', null, menuViste()), dentro ? CartelleViste.testa(k) : conta),
-      riq, dentro && ls.length ? h('div.bib-intesta', null, conta) : null,
+      riq, dentro && ls.length ? h('div.bib-intesta', null, conta) : null, dentro && ls.length && !n && !IN_ARTEFATTO ? perClaude(ls) : null,
       ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : riq ? null : S.cerca ? vuoto('Nessun materiale trovato per «' + S.cerca + '».') : attivi().length ? vuoto(dentro ? 'Qui non c’è ancora niente. Tieni premuto un libro e scegli «Sposta in…», oppure tocca «＋ Aggiungi».' : 'Nessun libro in questa vista.') : vuoto('Tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.', 'Biblioteca vuota'),
       sel);
   }
@@ -145,17 +164,17 @@ const BibliotecaPagina = (() => {
       h('div.bib-azioni', null, h('button.btn.neutro', { type: 'button', onclick: () => conSospese(l, r => MappaLibro.riprendi(r)) }, 'Riprendi'),
         h('button.btn.pericolo', { type: 'button', onclick: () => void chiedi('Scartare le pagine sospese?', [{ testo: 'Scarta', valore: '1', pericolo: true }], 'Le pagine della versione nuova restano quelle misurate.').then(x => { if (x) conSospese(l, r => MappaLibro.scarta(r)); }) }, 'Scarta'))) : null;
   }
-  /** 17/12 (richiesta dell'utente): «Pronto per Claude» a parole e, nella PWA, il tasto che lo prepara (CopiaPdf.preparaLibro). */
+  /** 17/12 (richiesta dell'utente): «Pronto per Claude» a parole e, nella PWA, il tasto che lo prepara (PreparaTutti.libro). */
   function claude(l: LibroRec): HTMLElement | null {
     if (!l.pdf.some(p => p.id)) return null;
-    const st = h('span', { role: 'status', 'data-stato-claude': '' }, 'Controllo…'), cp = () => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
+    const st = h('span', { role: 'status', 'data-stato-claude': '' }, 'Controllo…'), cp = conPrepara;
     const b = IN_ARTEFATTO ? null : h('button.btn.neutro', { type: 'button', 'data-prepara-claude': '', onclick: async () => {
       if (serveGoogle()) return; b!.disabled = true;
-      try { await cp(); await CopiaPdf.preparaLibro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
+      try { await cp(); await PreparaTutti.libro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
       catch (e) { st.textContent = 'Non preparato: ' + (e instanceof Error ? e.message : e); } finally { b!.disabled = false; }
     } }, 'Prepara per Claude') as HTMLButtonElement;
     if (b && S.subito === l.id) { S.subito = ''; queueMicrotask(() => b.click()); }
-    void cp().then(() => CopiaPdf.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
+    void cp().then(() => PreparaTutti.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
       : IN_ARTEFATTO ? 'Non ancora: nella PWA apri questo libro e tocca «Prepara per Claude».' : 'Da preparare: in Claude i PDF oltre 10 MB si leggono solo così.'; }, () => { st.textContent = 'Stato non disponibile.'; });
     return scheda('Claude', st, b);
   }
@@ -181,9 +200,9 @@ const BibliotecaPagina = (() => {
   /** 04/12: argomento dell'indice → lettore alla sua pagina (pagina PDF dalla mappa; libro diviso in parti: la parte giusta). */
   const apriA = (l: LibroRec, pag: PaginaStampata) => apriLibroA(l, pag);   // blocco 3: una sola funzione, anche per la linguetta «p. N» delle mappe
   function fileParti(l: LibroRec): HTMLElement {
-    const n = Array.from(S.file).filter(id => l.pdf.some(p => p.id === id)).length;
+    const ids = l.pdf.flatMap(p => p.id || []), n = ids.filter(id => S.file.has(id)).length;
     return h('div.bib-lista', null,
-      h('p.tenue.piccolo', null, 'Qui le azioni valgono per i singoli file: gli altri PDF del libro restano dove sono.'),
+      h('p.tenue.piccolo', null, 'Qui le azioni valgono per i singoli file: gli altri PDF del libro restano dove sono.', ids.length > 1 ? [' ', tutti(ids, S.file)] : null),
       l.pdf.map((p, i) => {
         const c = h('input', { type: 'checkbox', 'aria-label': 'PDF ' + p.nome, disabled: !p.id, checked: !!p.id && S.file.has(p.id),
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;

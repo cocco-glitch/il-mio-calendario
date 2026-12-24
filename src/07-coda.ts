@@ -10,7 +10,7 @@ type SorgenteCoda = 'step' | 'carte' | 'quiz' | 'appunti' | 'piano' | 'concetti'
 interface ElemCoda {
   sorgente: SorgenteCoda; id: string; titolo: string; sotto: string;
   /** Quante cose conta in «Ripassa (N)» (carte e quiz sono raggruppati in un elemento). */
-  n: number; min: number; rischio: number; priorita: number;
+  n: number; min: number; /** minuti per farle tutte, se la voce ne propone 15 alla volta */ tutti?: number; rischio: number; priorita: number;
   materia?: string; k?: string; ids?: string[];
   /** Voce già pronta per Studia ora. */
   voce: VoceSessione; apri: () => void;
@@ -57,11 +57,11 @@ const CodaRipasso = (() => {
     }
     const out: ElemCoda[] = [];
     gruppi.forEach((gr, chiave) => {
-      const n = gr.voci.length, nuove = n - gr.scadute, min = Math.min(15, Math.max(2, Math.ceil(n * 0.2))), voci = gr.voci, ids = [...new Set(voci.map(x => x.c.id))];
+      const n = gr.voci.length, nuove = n - gr.scadute, tutti = Math.max(2, Math.ceil(n * 0.2)), min = Math.min(15, tutti), voci = gr.voci, ids = [...new Set(voci.map(x => x.c.id))];
       // 22/12: il ricordo è quello della carta più debole (Progressi mostra la media della materia): con più carte lo dice
       const sotto = [gr.scadute ? gr.scadute + ' da ripassare' : '', nuove ? nuove + ' nuove' : ''].filter(Boolean).join(' + ')
         + (gr.scadute ? ' · ' + (gr.scadute > 1 ? 'ricordo più basso: ' + Fsrs.fascia(gr.rMin) + (gr.rMin < Fsrs.RISCHIO ? ', a rischio' : '') : Fsrs.parola(gr.rMin)) : ''), titolo = '🃏 Flashcard · ' + gr.nome + ' (' + n + ')';
-      out.push({ sorgente: 'carte', id: 'carte:' + chiave, k: gr.k, materia: gr.k ? materiaDi(gr.k) : undefined, ids, n, min, rischio: gr.scadute ? 1 - gr.rMin : 0.05, priorita: 0,
+      out.push({ sorgente: 'carte', id: 'carte:' + chiave, k: gr.k, materia: gr.k ? materiaDi(gr.k) : undefined, ids, n, min, tutti, rischio: gr.scadute ? 1 - gr.rMin : 0.05, priorita: 0,
         titolo, sotto, voce: { tipo: 'carte', titolo, sotto, min, ids, k: gr.k }, apri: () => avviaCarte(undefined, titolo.replace(/^🃏 /, ''), { coda: voci.slice() }) });
     });
     return out;
@@ -98,7 +98,7 @@ const CodaRipasso = (() => {
   /** F2 (S9): concetti con la verifica scaduta (record 'con:', mai il ripiego), una mini-verifica per scheda: fino a 3 concetti × 3 domande. */
   function concetti(g: string): ElemCoda[] {
     const per = new Map<string, { et: string[]; r: number }>();
-    for (const m of Stato.tutti<Memoria & { sk?: string; etichetta?: string; ripiego?: boolean }>('memoria').filter(m => !m.deleted && String(m.er || '').startsWith('con:') && !m.ripiego && m.sk && m.etichetta && m.due <= g && m.ultimo)
+    for (const m of Stato.tutti<Memoria & { sk?: string; etichetta?: string; ripiego?: boolean }>('memoria').filter(m => !m.deleted && String(m.er || '').startsWith('con:') && !m.ripiego && m.sk && m.etichetta && Ripassi.dovuta(m, m.due, g) && m.ultimo)
       .sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0)) {
       const x = per.get(m.sk!) || { et: [], r: 1 }; if (x.et.length >= 3) continue;
       x.et.push(m.etichetta!); x.r = Math.min(x.r, Fsrs.recuperabilita(Math.max(0, (daDt(g).getTime() - daDt(m.ultimo!).getTime()) / 864e5), m.s)); per.set(m.sk!, x);
@@ -116,7 +116,7 @@ const CodaRipasso = (() => {
   }
   /** Fusione F5b (intervento 9): «A memoria» delle pagine di una scheda (record 'pag:', chunk rituali.js). */
   function pagine(g: string): ElemCoda[] {
-    return Stato.tutti<Memoria>('memoria').filter(m => !m.deleted && m.er.startsWith('pag:') && m.due <= g && m.ultimo !== g).flatMap(m => {
+    return Stato.tutti<Memoria>('memoria').filter(m => !m.deleted && m.er.startsWith('pag:') && Ripassi.dovuta(m, m.due, g) && m.ultimo !== g).flatMap(m => {
       const id = m.er.slice(4), t = trovaScheda(id); if (!t) return [];
       const r = recupera(m, g), titolo = '✍️ A memoria · ' + Studio.etichetta(t.k), sotto = t.s.titolo + ' · ' + pagTesto(Studio.intervalli(Studio.pagineSet(t.s.pagine))) + ' · ' + Fsrs.parola(r);
       return [{ sorgente: 'pagine' as SorgenteCoda, id: 'pag:' + id, k: t.k, materia: materiaDi(t.k), n: 1, min: 3, rischio: 1 - r, priorita: 0,
@@ -177,10 +177,13 @@ function widgetRipassa(): HTMLElement | null {
   const somma = (s: SorgenteCoda) => el.filter(e => e.sorgente === s).reduce((t, e) => t + e.n, 0);
   const nomi: [SorgenteCoda, string, string][] = [['step', 'ripasso', 'ripassi'], ['carte', 'carta', 'carte'], ['quiz', 'quiz', 'quiz'], ['appunti', 'appunto', 'appunti'], ['piano', 'dal piano', 'dal piano'], ['concetti', 'concetto', 'concetti'], ['pagine', 'pagina a memoria', 'pagine a memoria']];
   const pezzi = nomi.map(([s, uno, piu]) => { const n = somma(s); return n ? n + ' ' + (n === 1 ? uno : piu) : ''; }).filter(Boolean);
-  const min = el.reduce((t, e) => t + e.min, 0), N = el.reduce((t, e) => t + e.n, 0), MAX = 5, m0 = Math.max(1, Math.round(el[0].min)), fai = el.length > 1 ? 'Ripassa la prima' : 'Ripassa ora';
+  // 24/12 (N33): minuti veri, e quanti non stanno nelle ore del piano, che conta solo i suoi ripassi
+  const min = el.reduce((t, e) => t + (e.tutti || e.min), 0), piu = min - el.reduce((t, e) => t + (e.sorgente === 'piano' ? e.min : 0), 0),
+    ore = piu && Studio.pianiAttivi().some(p => PianiAI.eAI(p) && p.vincoliAI?.dataTarget > ymd(new Date())) ? ' in più delle ore del piano' : '';
+  const N = el.reduce((t, e) => t + e.n, 0), MAX = 5, m0 = Math.max(1, Math.round(el[0].min)), fai = el.length > 1 ? 'Ripassa la prima' : 'Ripassa ora';
   return h('section.card.ripassa', null,
     h('h2.card-titolo', null, 'Ripassa (' + N + ')'),
-    h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min, prima il più a rischio'),
+    h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min' + (ore && piu < min ? ' (' + piu + ore + ')' : ore) + ', prima il più a rischio'),
     el.slice(0, MAX).map(e => h('button.voce-lista', { onclick: () => e.apri() },
       h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, e.titolo), h('span.voce-sotto', null, e.sotto)), icona('dx', 18))),
     el.length > MAX ? h('div.tenue.piccolo', null, '+' + (el.length - MAX) + ' altri: li trovi in «Studia ora».') : null,
