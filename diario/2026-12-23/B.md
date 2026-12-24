@@ -990,3 +990,6 @@
 ## 01:52Z
 - correzione · 5.3, il «4 su 120» delle 01:50Z era un errore di misura: il numero falso usato (793, 87) c’era davvero nella pagina. Rifatto con falsi assenti dalla pagina: 0 su 120. Il codice non cambia.
 - verifica · E, numeri di una parola sola, solo misura: 0 falsi allarmi su 129 nelle spiegazioni vere (tutte in italiano, 4 fonti); prenderebbe il 63% degli errori IT e il 67% EN. Nessuna regola nuova stanotte.
+
+## 01:54Z
+- commit · C f9278c8d (piano-dopo) = 7453321d + A 952c20c1, senza conflitti, pre-push verde. CI 51486588666 dalle 01:54Z. Passata a F per l’unione e a D.
