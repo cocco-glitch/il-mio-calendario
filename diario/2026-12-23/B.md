@@ -2117,3 +2117,9 @@
 - UTENTE: 50 PDF di lezioni in Fisica: «quando premo fatto… schermo bianco, poi mi ritorna la home», 37 su 50 entrati, «la maggior parte sono quelli che non voglio»; anche con Biologia; «aggiungerei precisione a questo sistema con un po’ di urgenza». E poi: «un seleziona tutto a pagina per i file già presenti nella cartella».
 - misura · B, Chromium, main 029fd8d6: 50 PDF da 12 MB in 7,9 s, picco +137 MB, nessun accumulo. La causa sull’iPhone NON è dimostrata. La ricarica automatica è bloccata durante l’aggiunta (letto nel codice).
 - ordine · C testa unica ripasso finale + PDF grandi; D la prova per prima, la 6h aspetta; E misura su WebKitGTK; A «Seleziona tutti».
+
+## 14:52Z
+- UTENTE (N39): «Li ho scelti da Drive e il più grande peserà circa 4 MB. 6 massimo.» La memoria dei PDF grandi non spiega questo caso: da Drive l’aggiunta non scarica i file.
+- RIPRODOTTO da B con Drive finto: 50 file, sito aggiornato dopo l’apertura del selettore, tocco su «Fatto» → l’app si ricarica e torna a Oggi. Causa nel codice: l’aggiunta da Drive non è segnata come lavoro in corso (quella dal dispositivo sì). Con le versioni uguali 50 su 50.
+- LIMITE: nel banco entrano 0 libri, all’utente 37. Non è dimostrato che sia successo proprio questo. D cerca altre strade.
+- CORREZIONE a C, commit a parte sopra 029fd8d6; A continua «Seleziona tutti»; E torna alle figure. B aveva detto all’utente che durante l’aggiunta l’app non si ricarica: vale solo dal dispositivo, da correggere in chat.
