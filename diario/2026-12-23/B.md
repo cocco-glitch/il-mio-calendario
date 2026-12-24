@@ -1748,3 +1748,7 @@
 ## 10:33Z
 - commit · A 9a4a6bf1 su GitHub (claude/fervent-rubin-eg8l0r), pre-push verde in 212 s, 42 test vicini verdi a mano. CI lanciata verso le 10:32Z, D avvisato. Foto rifatte da B per l’utente; pacchetto pronto, 2 file per l’artefatto.
 - nota · tutorial e novità di N36 non sono in questo commit: arrivano con l’unione di C.
+
+## 10:37Z
+- commit · C fe55769e (claude/prepara-tutti = 8d7f8040 + 9a4a6bf1), in spinta. Giro intero verde col selettore vero e Drive finto: cartella, «Seleziona tutti (18)», «Aggiungi 18 file», «Preparali per Claude», 18 testi, 0 doppioni. Simulata solo la lettura dei PDF.
+- domanda per l’utente, aperta: ok alla ricerca su Drive (9a4a6bf1) se D e CI dicono sì.
