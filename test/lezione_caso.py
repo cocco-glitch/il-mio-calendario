@@ -4,6 +4,7 @@ dell'app spento e domanda a Wind in ordine casuale (semi fissi: lo stesso seme r
 - LezioneVoce.parla (lo leggono sync e ripresa degli errori) dice il vero; mai due letture insieme;
 - mentre parla un paragrafo ne è evidenziato uno solo, a lettura finita nessuno; in pausa Wind è fermo;
 - senza un salto dello studente nessun paragrafo è saltato o ripetuto: dopo un'interruzione si riparte da quello.
+I semi pari sono su iPad simulato, con paragrafi di più frasi e «per frase» acceso e spento a caso (A10).
 Lezione chiusa: non parla nessuno. Sul codice di 4c7e68a8 cadevano 23 giri su 25: ripresa dal paragrafo saltato, occhi in moto a voce ferma.
 Più giri a mano: GIRI=95 SEME=1 python3 test/lezione_caso.py. Voce e AI simulate, Chromium 360×780 su dist-artefatto."""
 import os, sys, random, json
@@ -21,6 +22,11 @@ STATO = """() => { const q = s => document.querySelector(s), v = q('.lz-voce'); 
     scheletro: !!q('.lz-testo .scheletro') || !lz.schermate[lz.pos].testo, qualimoto: [...(q('.lg')?.getAnimations({ subtree: true }) || []), ...(q('.lgo')?.getAnimations({ subtree: true }) || [])].filter(a => a.playState === 'running').map(a => [a.effect.target.getAttribute('class'), a.effect.getTiming().duration, a.currentTime, a.playbackRate, a.pending, JSON.stringify(a.effect.getKeyframes()[1].transform)].join(' ')), moto: [...(q('.lg')?.getAnimations({ subtree: true }) || []), ...(q('.lgo')?.getAnimations({ subtree: true }) || [])].filter(a => a.playState === 'running').length }; }"""
 CLIC = "s => { const e = document.querySelector(s); if (!e || e.disabled || e.getAttribute('aria-disabled') === 'true') return false; e.click(); return true; }"
 AZ = ['passo'] * 9 + ['pausa']*3 + ['avanti','avanti','indietro','riga','destra','sinistra','Home','End','livello','conc+','conc-','sbaglia','ritmo','voce','suono','spegni','scrivi','annulla','rapido']
+# iPad: solo lì c'è «per frase» (Ascolta.puoFrasi)
+IPAD = "(() => { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] === '-webkit-touch-callout' || s(...a); })(); localStorage.setItem('imc-voce-frasi', '%d')"
+AZ_IPAD, SAMPLE_IPAD = AZ + ['frasi'] + ['passo'] * 12, SAMPLE
+for x, y in (('dai gradienti degli ioni [p. 1].', 'dai gradienti degli ioni [p. 1]. Gli ioni sono cariche in moto [p. 1]. La membrana li separa [p. 1].'), ('lo rendono negativo [p. 2].', 'lo rendono negativo [p. 2]. Restano aperti a riposo [p. 2].'), ('crea la carica [p. 1].', 'crea la carica [p. 1]. Poi qualcuno esce [p. 1].')):
+    assert x in SAMPLE, x; SAMPLE_IPAD = SAMPLE_IPAD.replace(x, y)
 def calma(pg): pg.evaluate("() => new Promise(r => setTimeout(() => requestAnimationFrame(() => setTimeout(r, 0)), 60))")
 def fa(pg, a, rnd):
     if a=='passo': return pg.evaluate("() => !__pau && __passo()")
@@ -55,15 +61,19 @@ def controlla(s, prima, a):
         if len(s['ora'])!=1: g.append('parla un paragrafo ma ne sono evidenziati %d'%len(s['ora']))
     if not parla and s['moto'] and t=='Riprendi': g.append('non parla ma %d animazioni'%s['moto'])
     return g
+FRASI = []
 def giro(b, seme, passi=45, mascotte=True):
-    rnd=random.Random(seme); ctx=b.new_context(viewport={'width':360,'height':780},locale='it-IT',timezone_id='Europe/Rome',service_workers='block')
-    for x in (SAMPLE,TTS,SPIA,"localStorage.setItem('imc-mascotte', '%d'); localStorage.setItem('imc-ascolta', '1')"%mascotte): ctx.add_init_script(x)
+    ipad = seme % 2 == 0; rnd=random.Random(seme); ctx=b.new_context(viewport={'width':360,'height':780},locale='it-IT',timezone_id='Europe/Rome',service_workers='block')
+    for x in (*([IPAD % 1, SAMPLE_IPAD] if ipad else [SAMPLE]),TTS,SPIA,"localStorage.setItem('imc-mascotte', '%d'); localStorage.setItem('imc-ascolta', '1')"%mascotte): ctx.add_init_script(x)
     pg=ctx.new_page(); er=[]; pg.on('pageerror',lambda e: er.append(str(e))); pg.goto(base+'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
     pg.evaluate(LIBRO,['lz-bio','Fisiologia','Fisiologia',BIO]); pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }))")
     pg.wait_for_selector('.lz-dom .lz-q',timeout=15000); aspetta(pg,"() => !!document.querySelector('.lz-voce')"); pg.evaluate("() => __accendi()"); aspetta(pg,"() => __tts.active()")
     salto=False; storia=[]; guai=[]; prima=pg.evaluate(STATO)
     for i in range(passi):
-        a=rnd.choice(AZ); r=fa(pg,a,rnd); storia.append(a if r else '('+a+')'); calma(pg); s=pg.evaluate(STATO); g=controlla(s,prima,a)
+        a=rnd.choice(AZ_IPAD if ipad else AZ)
+        if ipad and not prima['suono'] and rnd.random() < .3: a = 'suono'   # se no metà giro passa ad audio spento
+        if ipad and prima['tasto'] != 'Pausa' and rnd.random() < .3: a = 'pausa'
+        r=fa(pg,a,rnd); storia.append(a if r else '('+a+')'); calma(pg); s=pg.evaluate(STATO); g=controlla(s,prima,a)
         for _ in range(8):   # un gesto già partito finisce entro 280 ms: si riguarda finché le proprietà tornano vere, al più ~0,8 s
             if not g: break
             calma(pg); s = pg.evaluate(STATO); g = controlla(s, prima, a)
@@ -83,13 +93,13 @@ def giro(b, seme, passi=45, mascotte=True):
     pg.evaluate("() => document.querySelector('.lz-nav').closest('.visore').querySelector('button').click()"); calma(pg)
     if pg.evaluate("() => __tts.active()"): guai.append(('chiusa','parla ancora',storia[-7:]))
     if er: guai.append(('errori',er[:2],storia[-7:]))
-    ctx.close(); return guai,storia
+    FRASI.extend(pg.evaluate("() => __r.filter(x => x[1].includes('.')).map(x => x[1])")); ctx.close(); return guai,storia
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(); da, n = int(os.environ.get('SEME', 1)), int(os.environ.get('GIRI', 8)); fatti = set()
     for k in range(da, da + n):
-        g, st = giro(b, k); fatti |= set(st); ok(not g, 'seme %d: %d tocchi, tutte le proprietà vere%s' % (k, len(st), ' — ' + json.dumps(g, ensure_ascii=False)[:900] if g else ''))
-    manca = {'pausa', 'avanti', 'indietro', 'riga', 'destra', 'End', 'livello', 'sbaglia', 'voce', 'suono', 'spegni', 'scrivi', 'rapido'} - fatti
-    ok(not manca, 'i comandi sono stati provati davvero (mancano: %s)' % sorted(manca)); b.close()
+        g, st = giro(b, k, 45 if k % 2 else 90); fatti |= set(st); ok(not g, 'seme %d: %d tocchi, tutte le proprietà vere%s' % (k, len(st), ' — ' + json.dumps(g, ensure_ascii=False)[:900] if g else ''))
+    manca = {'pausa', 'avanti', 'indietro', 'riga', 'destra', 'End', 'livello', 'sbaglia', 'voce', 'suono', 'spegni', 'scrivi', 'rapido', 'frasi'} - fatti
+    ok(not manca, 'i comandi sono stati provati davvero (mancano: %s)' % sorted(manca)); ok(len(FRASI) >= 15, 'su iPad si è letto davvero una frase alla volta (%d frasi dopo la prima)' % len(FRASI)); b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
