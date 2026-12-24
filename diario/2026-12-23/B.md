@@ -1951,3 +1951,8 @@
 ## 12:46Z
 - verifica · C: prepara_guasti rosso riprodotto ritardando il pezzo di 1,5 s; con l’attesa è verde. Commit di soli test sopra 97d23cb7, hash verso le 13:05Z. 829de5e2 fermato e da rispingere dopo.
 - testi · ripasso finale, foto a 360 px: «34 carte · circa 7 min in più delle ore del piano, prima il più a rischio»; «334 carte · 2 dal piano · circa 77 min (67 in più delle ore del piano), prima il più a rischio». Da mostrare all’utente prima dell’ok.
+
+## 12:46Z
+- commit · E 4f428555: pagina di prova con registro dettagliato, app identica a fa42e863. Aspetta D su isola.js e prova.js.
+- verifica · E: WebKitGTK 2.52 e 40 misure in Chromium: salto in fondo e frase saltata NON riprodotti; causa ancora ignota. Riprodotto solo un effetto voluto: con molta altezza, o tornando indietro, la figura è già tutta visibile e si accende solo il bordo.
+- ordine · E: una miniatura che arriva dopo 2 s non deve più impedire l’apertura (vale per l’app), prima il test rosso. pinoutikz: PMC7334483 peggiorava, corretto da E; 67 pagine su 825 articoli cambiano. In attesa.
