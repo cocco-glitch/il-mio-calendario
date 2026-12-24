@@ -585,4 +585,5 @@ selettore_drive 40 m
 prova_isolata 12 m
 figura_voce_tardi 52 m
 voce_annullata 60 m
-figura_voce_tocchi 36 m
+figura_voce_tocchi 58 m
+voce_sospesa 52 m
