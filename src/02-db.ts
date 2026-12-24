@@ -60,7 +60,7 @@ const DB = (() => {
   // C-5 (22/12): due schede della stessa app. Ognuna ha i dati in memoria: la prima riscriveva qui la sua versione vecchia sopra quella dell'altra.
   // Ora chi scrive lo dice alle altre, solo se ce ne sono; `sente` lo imposta Stato. Test: riparo_schede.py
   let canale: BroadcastChannel | null = null; try { canale = new BroadcastChannel(NOME); } catch (_) { /* assente o vietato: come prima */ }
-  type Voce = { r?: Rec[]; via?: string[]; svuota?: number; ciao?: number };
+  type Voce = { r?: Rec[]; via?: string[]; tolti?: true; svuota?: number; ciao?: number };
   /** Sigla di questa scheda se all'apertura ce n'era già un'altra: nei conteggi di UnioneParti due schede sono due mani, non lo stesso dispositivo. */
   let sigla = '', altre = false, sente: (v: Voce) => void = () => undefined;
   const annuncia = (v: Voce): void => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } };
@@ -81,13 +81,44 @@ const DB = (() => {
     clearTimeout(t); void tieni();
   }
 
+  // 24/12: il segno di una cancellazione da questo dispositivo: `t` = ultimo «cancella tutto» (`corso`: non ancora finito); `ids` = record di un altro account tolti, `n` = quando. Sta in
+  // localStorage perché il canale può mancare, e un messaggio partito prima arriva dopo: senza, un dato dell'account di prima tornava. Test: dati_cancellati.py
+  const K_VIA = 'imc-svuotato';
+  type Segno = { t?: number; corso?: true; n?: number; ids?: string[] };
+  const segno = (): Segno | null => { try { return JSON.parse(localStorage.getItem(K_VIA) || 'null'); } catch (_) { return null; } };
+  const aMeta = (s: Segno | null): boolean => !!s?.corso && Math.abs(Date.now() - s.t!) < 5000;   // oltre, chi cancellava è morto a metà: i dati ci sono ancora e si riparte
+  let vt = segno()?.t, vn = segno()?.n, superata = aMeta(segno());   // aperta mentre un'altra cancella: aspetta anche lei
+  const scriviSegno = (s: Segno): void => { try { localStorage.setItem(K_VIA, JSON.stringify(s)); vt = s.t; vn = s.n; } catch (_) { /* pieno: resta il canale */ } };
+  const ricarica = (s = segno()): void => sente({ svuota: aMeta(s) ? 5000 : 1 });   // a metà si smette solo di scrivere: ricaricata subito, rimetterebbe la copia d'emergenza. 5 s: se chi cancella muore
+  /** Una scheda rimasta indietro si mette in pari: dopo «cancella tutto» si ricarica, se no toglie i record tolti. Un segno che non si legge non cancella niente. */
+  function guarda(): boolean {
+    const s = segno(); if (!s) return false;
+    if (s.t !== vt) { vt = s.t; superata = true; ricarica(s); } else if (!superata && s.n !== vn) { vn = s.n; sente({ via: s.ids, tolti: true }); return true; }
+    return false;
+  }
+  /** Quali di `recs`, scritti forse da una scheda rimasta indietro, si possono tenere: non quelli tolti, finché sono di un altro account. */
+  function restano(recs: Rec[]): Rec[] {
+    guarda(); const ids = segno()?.ids; if (superata) return []; if (!ids?.length || !recs.length) return recs;
+    let io = ''; try { io = String(JSON.parse(localStorage.getItem('imc-email') || '""')).toLowerCase(); } catch (_) { /* nessuno */ }
+    return recs.filter(r => !(r.acc && ids.includes(r.id) && String(r.acc).toLowerCase() !== io));
+  }
+  /** Una scheda in pari può rimettere ciò che era stato tolto (un backup): da qui non è più tra i tolti. */
+  function daScrivere(recs: Rec[]): Rec[] {
+    if (guarda() || superata) return restano(recs);
+    const s = segno(); if (s?.ids?.length && restano(recs).length < recs.length) { const r = new Set(recs.map(x => x.id)); scriviSegno({ ...s, ids: s.ids.filter(i => !r.has(i)) }); }
+    return recs;
+  }
+  if (typeof addEventListener === 'function') addEventListener('storage', e => { if (e.key === K_VIA) guarda(); });
+  /** Prima e dopo aver cancellato: `ids`, o tutto. */
+  function segna(ids?: string[], corso?: true): void { const q = Date.now() + Math.random(), s = segno(); scriviSegno(ids ? { t: s?.t, n: q, ids: Array.from(new Set((s?.ids || []).concat(ids))) } : { t: q, corso }); }
+
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
   }
 
   return {
     get modo() { return modo; },
-    get sigla() { return sigla; }, annuncia, soli, lascia: () => lascia(), ascoltaAltre(f: (v: Voce) => void) { sente = f; },
+    get sigla() { return sigla; }, annuncia, soli, segna, guarda, restano, lascia: () => lascia(), ascoltaAltre(f: (v: Voce) => void) { sente = f; if (superata) ricarica(); },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 
@@ -133,11 +164,11 @@ const DB = (() => {
 
     /** Salva (inserisce o sovrascrive) uno o più record. */
     salva(lista: Rec[]): Promise<void> {
-      const recs = lista.map(intero);   // R1: sul disco e alle altre schede va il record com'era arrivato, non la versione ripulita per la vista
+      const recs = daScrivere(lista.map(intero)); if (superata) return Promise.resolve();   // R1: sul disco e alle altre schede va il record com'era arrivato, non la versione ripulita per la vista
       if (modo === 'idb' && idb) {
         annuncia({ r: recs });   // Z-3: subito, e di nuovo a scrittura finita: una scheda chiusa in mezzo salvava su disco senza dirlo alle altre
         // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
-        return scrivi(st => { for (const r of recs) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { annuncia({ r: recs }); });
+        return scrivi(st => { for (const r of restano(recs)) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { if (!superata) annuncia({ r: recs }); });
       }
       for (const r of recs) mem[r.id] = r;
       annuncia({ r: recs });

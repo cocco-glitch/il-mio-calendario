@@ -330,15 +330,16 @@ const Stato = (() => {
   const sospesi = new Map<string, number>();   // id → scritture IndexedDB avviate e non ancora confermate
   let uscendo = false, svuoto = false, spenta = false;   // spenta (C-17): un'altra scheda ha svuotato i dati, qui non si scrive più niente e si ricarica
   let mie = new Map<string, number>();   // 23/12: id → data delle voci che questa scheda ha nella copia (una più recente l'ha messa un'altra). Prima due schede a memoria piena se la cancellavano a vicenda
+  const restano = (l: Rec[]): Rec[] => DB.restano ? DB.restano(l) : l;   // 24/12: senza i record tolti di un altro account
   /** `via`: dati cancellati qui; escono dalla copia anche se li aveva messi un'altra scheda, se no tornerebbero alla riapertura. */
   const copiaEmergenza = (via: string[] | 'tutti' = []) => {
-    if (spenta) return;
+    DB.guarda?.(); if (spenta) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
       const nostre = new Map(Array.from(l.values(), r => [r.id, r.updatedAt || 0] as [string, number]));
       let em: Rec[] = []; try { em = JSON.parse(localStorage.getItem(K_EMERG) || '[]'); } catch (_) { /* illeggibile: si riscrive */ }
-      for (const r of Array.isArray(em) && via !== 'tutti' ? em : []) if (r?.id && !via.includes(r.id) && !((mie.get(r.id) ?? -1) >= (r.updatedAt || 0)) && !((l.get(r.id)?.updatedAt || 0) >= (r.updatedAt || 0))) l.set(r.id, r);
+      for (const r of Array.isArray(em) && via !== 'tutti' ? em : []) if (r?.id && !via.includes(r.id) && restano([r]).length && !((mie.get(r.id) ?? -1) >= (r.updatedAt || 0)) && !((l.get(r.id)?.updatedAt || 0) >= (r.updatedAt || 0))) l.set(r.id, r);
       if (l.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values(), intero))); else localStorage.removeItem(K_EMERG);
       mie = nostre;   // solo a copia scritta
     } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
@@ -347,7 +348,7 @@ const Stato = (() => {
     const esci = (on: boolean) => { uscendo = on; if (on && sospesi.size) copiaEmergenza(); };
     addEventListener('pagehide', () => esci(true), true); addEventListener('pageshow', () => esci(false), true);
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; DB.guarda?.(); if (daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
   }
   const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
@@ -376,7 +377,7 @@ const Stato = (() => {
     } catch (_) { /* non si legge: si riprova con quello che c'è */ }
   }
   async function riprova(): Promise<boolean> {
-    ferma(); if (daRitentare.size) await rileggi();
+    ferma(); DB.guarda?.(); if (daRitentare.size) await rileggi();
     if (spenta) return false;   // dati cancellati da un'altra scheda: non si riscrivono
     const lista = Array.from(daRitentare.values()); if (!lista.length) { aPosto(); return true; }
     try { await DB.salva(lista); } catch (_) { ritardo = Math.min(60000, ritardo * (ritardo < 10000 ? 5 : 2)); segnalaNonSalvati(); return false; }   // 2 s, 10 s, 20 s… fino a 60 s. DB.salva ha già scritto nel registro
@@ -391,11 +392,16 @@ const Stato = (() => {
     const via = () => { for (const r of recs) { const n = (sospesi.get(r.id) || 1) - 1; if (n) sospesi.set(r.id, n); else sospesi.delete(r.id); } };
     p.then(via, via);
     const q = p.catch(() => {
-      for (const r of recs) daRitentare.set(r.id, JSON.parse(JSON.stringify(rec.get(r.id) || r)));   // l'ultima versione in memoria
+      for (const r of restano(recs)) daRitentare.set(r.id, JSON.parse(JSON.stringify(rec.get(r.id) || r)));   // l'ultima versione in memoria
       copiaEmergenza(); segnalaNonSalvati(); programmaRitenta();
     });
     inCorso.add(q); q.then(() => inCorso.delete(q)); return q;
   };
+  /** 24/12: record di un altro account tolti da un'altra scheda: via anche da qui, dalle modifiche in attesa e dalla copia. Quelli dell'account di adesso restano. */
+  function tolti(ids: string[]): void {
+    const via = [rec, daRitentare, opachi].map(m => ids.filter(id => { const r = m.get(id); return r && !restano([r as Rec]).length && m.delete(id); }).length);
+    copiaEmergenza(); if (via.some(Boolean)) { ver++; gen++; notifica(); }
+  }
   let ver = 0, cacheVer = -1, gen = 0;                    // v0.17: versione dei dati e cache per tipo
   const perTipo = new Map<string, Rec[]>();
   const ascoltatori: Array<() => void> = [];
@@ -472,8 +478,8 @@ const Stato = (() => {
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
         if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
-        else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(v.r);
-        else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
+        else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(restano(v.r));
+        else if (v.tolti) tolti(v.via || []); else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
       const parti: Rec[] = [], disco = await DB.apri();
       for (const x of disco) if (x?.type === 'parte' && x.guasto === VERSIONE) guasti.set(x.da.id, x.updatedAt);
@@ -497,9 +503,9 @@ const Stato = (() => {
       try {
         const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]');
         mie = new Map((Array.isArray(em) ? em : []).map(x => [x?.id, x?.updatedAt || 0] as [string, number]));   // riassorbite: ora sono di questa scheda
-        const nuove = (Array.isArray(em) ? em : []).map(x => riparaRec(x)).filter((r): r is Rec => !!r && (!rec.has(r.id) || (r.updatedAt || 0) > (rec.get(r.id)!.updatedAt || 0)));
+        const nuove = restano(Array.isArray(em) ? em : []).map(x => riparaRec(x)).filter((r): r is Rec => !!r && (!rec.has(r.id) || (r.updatedAt || 0) > (rec.get(r.id)!.updatedAt || 0)));
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
-        if (nuove.length) { ver++; void ritenta(); } else localStorage.removeItem(K_EMERG);
+        if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
@@ -702,7 +708,7 @@ const Stato = (() => {
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
-      svuoto = true; DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
+      svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
       try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
@@ -710,10 +716,10 @@ const Stato = (() => {
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
         const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
       }
-      finally { DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
+      finally { DB.segna?.(); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(ids); ver++; gen++; await DB.rimuovi(ids.concat(ids.map(i => 'parte:' + i))); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { const via = ids.concat(ids.map(i => 'parte:' + i)); DB.segna?.(via); for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(ids); ver++; gen++; await DB.rimuovi(via); DB.segna?.(via); notifica(); },   // due segni: una scheda aperta in mezzo li ha riletti
   };
 })();
 

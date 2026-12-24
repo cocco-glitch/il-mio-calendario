@@ -37,7 +37,7 @@ const Privacy = (() => {
   // SENSIBILI = segreti e tracce dell'account (via anche con «Esci soltanto»); al cambio account o con
   // «Esci e cancella» va via tutto tranne le preferenze del dispositivo in TIENI.
   const SENSIBILI = ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave', 'imc-ai-uso', 'imc-gcal-inviati', 'imc-claude-chiave', 'imc-claude-uso'];
-  const TIENI = new Set([KDEV, 'imc-records', 'pref-mano', 'imc-quiz-modo']);
+  const TIENI = new Set([KDEV, 'imc-svuotato', 'imc-records', 'pref-mano', 'imc-quiz-modo']);
   /** Toglie da localStorage le chiavi dell'account. tutto=false: solo SENSIBILI. Restituisce quante ne ha tolte. */
   function pulisciLocalStorage(tutto: boolean): number {
     const via: string[] = [];
