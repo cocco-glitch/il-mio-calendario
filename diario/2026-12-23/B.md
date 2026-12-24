@@ -2228,5 +2228,8 @@
 - F: porto della 6h sopra ef1e1ac7. A: unisce dopo la prova dal vivo.
 
 ## 16:15Z
-- F: 14ce30d8 = 6h + voce dopo il blocco schermo, sopra ef1e1ac7.  restava accesa: chiusa in ogni uscita, con test sui timer.
+- F: 14ce30d8 = 6h + voce dopo il blocco schermo, sopra ef1e1ac7. Il controllo «veglia» restava acceso: chiuso in ogni uscita, con test sui timer.
 - «Era giusta» in locale: testi approvati da me, foto e ok dell’utente ancora da chiedere.
+
+## 16:15Z
+- CI 51619484422 su 53dee08b (6h): verde 10 su 10. Per la messa online vale quella su 14ce30d8.
