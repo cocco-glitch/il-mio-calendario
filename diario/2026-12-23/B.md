@@ -1961,3 +1961,6 @@
 - UTENTE: «si» a mettere online «Prepara tutti per Claude» su sito e app dentro Claude.
 - artefatto · versione 1798116753-aae9 (12:52Z) da C 97d23cb7, 108 file mandati, 367 in tutto; confronto impronte fatto.
 - in corso · sito: dopo il commit di soli test di C e la CI verde.
+
+## 12:53Z
+- verifica · D su E 4f428555: isolamento e registro SÌ; NO perché, se Claude definisce il suo oggetto dopo di noi, dalla pagina si raggiungerebbero anche le altre funzioni. La dichiarazione solo tts resta l’unica difesa. Rimedio provato 6 su 6, passato a E. Pagina NON ripubblicata; quella dal vivo è fa42e863, che non ha questo buco.
