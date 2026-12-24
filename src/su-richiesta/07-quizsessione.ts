@@ -70,6 +70,9 @@ const SessioneQuiz = (() => {
         if (n === revisione) { stato.textContent = 'Non salvato · riprova'; riprova.hidden = false; }
       });
     };
+    /** Pannelli col contenuto in quiz-configura.js (quiz-sessione.js è al tetto di peso): preso all'apertura, al tocco c'è già. */
+    const configura = () => caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u'), diConfigura = (d: HTMLElement, fai: () => void) => void configura().then(fai, (e: Error) => d.append('Non disponibile: ' + e.message));
+    configura().catch(() => undefined);
     const bottone = (testo: string, fai: () => void) => h('button.chip', { type: 'button', onclick: fai }, testo) as HTMLButtonElement;
     const corrente = () => ctx.leggi().P[ctx.leggi().cur];
     const segna = bottone('Segna', () => { const x = corrente(); x.segnata = !x.segnata; salva(); aggiorna(); });
@@ -125,11 +128,7 @@ const SessioneQuiz = (() => {
     const note = icona('📝', 'Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
     const svolgimento = bottone('Svolgimento', () => pannello('Svolgimento dell’esercizio', d => {
       const x = corrente(); if (!x || ctx.leggi().consegnato) { d.close(); return; }
-      const campo = h('textarea', { rows: 10, 'aria-label': 'Passaggi dello svolgimento', value: x.svolgimento || '', oninput: () => {
-        if (ctx.leggi().consegnato) { campo.readOnly = true; campo.value = x.svolgimento || ''; return; }
-        x.svolgimento = campo.value; salva();
-      } }) as HTMLTextAreaElement;
-      d.append(h('p.tenue.piccolo', null, 'Qui i passaggi; la risposta da consegnare va sotto la domanda.'), campo, stato);
+      diConfigura(d, () => pannelloSvolgimento(d, x, () => !!ctx.leggi().consegnato, salva, stato));
     }));
     const istruzioneOrale = h('p.tenue.piccolo.qz-essenziale', null, 'Rispondi a voce e annota i punti esposti. Rubrica alla consegna.');
     const statoTasti: StatoCalcolatrice = { espr: '', sopra: '', fatto: false, sci: false };
@@ -159,39 +158,12 @@ const SessioneQuiz = (() => {
         h('option', { value: '' }, 'Scegli il motivo'), ...nomiCause.map(t => h('option', { value: t }, t))) as HTMLSelectElement;
       sel.value = x.causa || ''; d.appendChild(sel);
     }
-    function riepilogo(soloDubbi = false): void {
-      const s = ctx.leggi();
-      pannello(soloDubbi ? 'Revisione dei dubbi' : 'Domande del quiz', d => {
-        s.P.forEach((x, i) => {
-          const dubbia = x.segnata || x.cert === 1 || x.cert === 2 || !!x.problema;
-          if (soloDubbi && !dubbia) return;
-          const et = (i + 1) + ' · ' + (x.annullata ? 'Annullata' : risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '') + ' · ' + testoPiano(x.d.q);
-          if (!s.finito) d.appendChild(bottone(et, () => { d.close(); ctx.vai(i); }));
-          else {
-            const det = h('details', null, h('summary', null, et),
-              h('p', null, x.picked === null ? 'Senza risposta' : x.ok ? 'Risposta corretta' : 'Risposta errata'),
-              h('p', null, 'Corretta: ' + (x.d.t === 'mcq' ? x.d.o![0] : x.d.show || 'Vedi rubrica')),
-              h('p', null, [x.d.e].flat().join('\n')));
-            if (x.problema) det.appendChild(h('p', null, 'Segnalazione locale · ' + x.problema.tipo + ': ' + x.problema.testo));
-            if (!x.ok && x.picked !== null) causa(x, det);
-            d.appendChild(det);
-          }
-        });
-      });
-    }
+    const riepilogo = (soloDubbi = false) => pannello(soloDubbi ? 'Revisione dei dubbi' : 'Domande del quiz', d => diConfigura(d, () => pannelloDomande(d, ctx.leggi(), soloDubbi, risposta, causa, i => { d.close(); ctx.vai(i); })));
     const naviga = bottone('Domande', () => riepilogo());
     const dubbi = bottone('Rivedi dubbi', () => riepilogo(true));
     const segnala = bottone('Segnala un problema', () => {
       const x = corrente(); if (!x) return;
-      pannello('Segnala un problema', d => {
-        const tipo = h('select', { 'aria-label': 'Tipo di problema' }, ...['Domanda ambigua', 'Risposta potenzialmente errata', 'Fonte o spiegazione', 'Altro']
-          .map(t => h('option', { value: t }, t))) as HTMLSelectElement;
-        const testo = h('textarea', { rows: 4, 'aria-label': 'Dettagli del problema', value: x.problema?.testo || '' }) as HTMLTextAreaElement;
-        tipo.value = x.problema?.tipo || 'Domanda ambigua';
-        d.append(h('p', null, 'Resta salvata in questo tentativo, solo su questo dispositivo.'), tipo, testo,
-          bottone('Salva segnalazione', () => { x.problema = { tipo: tipo.value, testo: testo.value.trim() }; salva(); d.close(); aggiorna(); }),
-          bottone('Rimuovi segnalazione', () => { delete x.problema; salva(); d.close(); aggiorna(); }));
-      });
+      pannello('Segnala un problema', d => diConfigura(d, () => pannelloSegnala(d, x, () => { salva(); d.close(); aggiorna(); })));
     });
     const evidenzia = bottone('Evidenzia selezione', () => {
       const p = root?.querySelector('.qz-domanda'), sel = window.getSelection(), x = corrente();
@@ -306,8 +278,7 @@ const SessioneQuiz = (() => {
     const applica = () => { if (!root) return; for (const k of [1, 2]) root.classList.toggle('qz-testo-' + k, pref.testo === k);
       root.classList.toggle('qz-senza-stat', pref.senzaStat); root.classList.toggle('qz-calmo', pref.calmo); };
     // K-15: il contenuto del pannello sta nel chunk quiz-configura (quiz-sessione.js è al tetto di 12 KB)
-    const lettura = bottone('Lettura', () => pannello('Preferenze di lettura', d => void caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u')
-      .then(() => pannelloLettura(d, pref, nuove => { pref = { ...pref, ...nuove }; localStorage.setItem('imc-quiz-preferenze', JSON.stringify(pref)); applica(); }))));
+    const lettura = bottone('Lettura', () => pannello('Preferenze di lettura', d => diConfigura(d, () => pannelloLettura(d, pref, nuove => { pref = { ...pref, ...nuove }; localStorage.setItem('imc-quiz-preferenze', JSON.stringify(pref)); applica(); }))));
     const apriAltri = (si: boolean) => { altri.hidden = !si; menu.setAttribute('aria-expanded', '' + si); localStorage.setItem('imc-quiz-strumenti', si ? '1' : ''); };
     const menu = icona('⋯', 'Strumenti', () => apriAltri(altri.hidden));
     menu.classList.add('qz-menu'); menu.setAttribute('aria-controls', 'qz-altri');
