@@ -885,3 +885,8 @@
 
 ## 00:47Z
 - correzione · F 817cbd20 contiene C fbedf98a, non 0a03fd34: l’app delle versioni 1–3 c’è tutta, manca solo il test lezione_invarianza corretto, che può cadere per caso. A 8fce9f19 li contiene entrambi: conviene mandare online quella.
+
+## 00:57Z
+- commit · E 61b76480, pre-push verde: secondo scarico a 90 s. Misurato in tempo vero, Drive simulato: blocco perso 90 s (un tocco), blocco da 190 s in 290 s (due tocchi, 2 scarichi): il conto di B torna. A 1 Mbit/s (96 s) il secondo parte 6 s prima della fine e non serve: accettato.
+- verifica · E, figure su casi casuali: 12 su 12 verdi, 6 rossi su 12 con un difetto messo apposta. Giro da 120 da fare.
+- stato · E: foto del quiz vecchia dopo aver sostituito il PDF (6.9), vista nel codice, da riprodurre anche su main.
