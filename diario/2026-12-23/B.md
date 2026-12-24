@@ -2508,3 +2508,6 @@
 
 ## 19:55Z
 - 19:55Z A: primi numeri e schizzo di N53; chiesti a A schizzo su GitHub, prova su coppie mai viste, italiano ↔ inglese, OCR del libro intero.
+
+## 19:56Z
+- UTENTE: «confermo», copia-pdf.js da 2 a 2,5 KB. Vale solo per il peso, non per la messa online di N35.
