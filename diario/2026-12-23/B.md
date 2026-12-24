@@ -2346,3 +2346,6 @@
 
 ## 17:15Z
 - D: seme 62 chiuso, stesso caso non raggiungibile. 130 simulazioni a due dispositivi, 0 problemi; «Seleziona tutti» + sposta dai pulsanti 23 su 23, Annulla giusto.
+
+## 17:20Z
+- F: 9e20f88b, prefissi in «Era giusta». Poi unione sopra 64c6dc31 e i test mancanti dei quiz (5.12.f).
