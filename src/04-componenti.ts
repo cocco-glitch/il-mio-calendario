@@ -95,6 +95,13 @@ function primoFuoco(d: HTMLElement, tit: HTMLElement): void {
   (af || tit).focus({ preventScroll: true });
 }
 
+type Unico = HTMLDialogElement & { via?: () => void };
+/** 24/12: con la rete lenta un secondo tocco, mentre il file della funzione arriva, apriva due fogli uguali uno sopra l'altro. Come in visore(): quello con la stessa
+ *  `chiave`, aperto da meno di 1 s, lascia il posto a questo. `via` lo chiude solo se non ci si è già scritto. Da chiamare prima di modale(). */
+function unico(d: Unico, chiave: string, via: () => void): void {
+  for (const x of document.querySelectorAll<Unico>('dialog[open]')) if (x.dataset.unico === chiave && Date.now() - +x.dataset.aperto! < 1000) x.via?.();
+  d.dataset.unico = chiave; d.dataset.aperto = String(Date.now()); d.via = via;
+}
 /** Foglio modale a tutta altezza su telefono, centrato su PC. */
 function foglio(opz: {
   titolo: string;
@@ -138,6 +145,7 @@ function foglio(opz: {
       opz.elimina ? h('div.foglio-piede', null, h('button.btn.pericolo', { type: 'button', onclick: () => opz.elimina!() }, 'Elimina')) : null,
     ),
   ) as HTMLDialogElement;
+  unico(sfondo, opz.titolo, () => { if (!sporco) chiudi(); });
   // Esc: senza modifiche chiude subito; con modifiche chiede, un attimo dopo (lo stesso Esc non deve chiudere anche «Salvare?»)
   const m = modale(sfondo, () => { if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); }, true);
   primoFuoco(sfondo, tit);
