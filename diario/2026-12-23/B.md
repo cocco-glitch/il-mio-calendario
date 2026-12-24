@@ -2091,3 +2091,7 @@
 - verifica · D su F 584ddc3c: SÌ se la CI della testa unita è verde. Sbagliate accettate 36 su 378 (prima 46; 33 sono solo maiuscole di un simbolo); giuste bocciate 64 su 181 (prima 90, prima ancora 109); banca vera, 484.543 incroci: 0 sbagliate nuove.
 - decisione · B: F corregge subito «I grado» scambiato per articolo e COS-1, SIN-1, KPA-1 in maiuscolo.
 - da fare · minori del giudice: «temperatura-5», «a typical», «aba» con apostrofo, 2x^2 contro 2x2; giuste bocciate «SARS CoV 2», «TNFα», «120/80 mmHg».
+
+## 14:34Z
+- commit · F e833755d (6h sopra 029fd8d6, con E ce93043b e cb5bacf1, e i ritocchi «I grado» e COS-1), pre-push in corso, prevista su GitHub verso le 15:00Z; la CI parte da sola. app.js 1.632 byte liberi.
+- da guardare in CI · «primo disegno errori» 212 ms su 200 una volta; rimisurato 134–181 contro 133–145 della 6g.
