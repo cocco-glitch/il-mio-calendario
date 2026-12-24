@@ -1267,3 +1267,7 @@
 ## 05:28Z
 - commit · C 7482ed1b sopra 63ba6b99, pre-push verde: Progressi dice «Esame passato, N step non fatti». Riletto da B: un’attesa cambiata in studio_decisioni (D3) è coerente con N23, ma il caso «nessun esame e 1 in ritardo» va rimesso. Entra nella 6c, che ora è chiusa.
 - errore · C, N26, già online: un ripasso spostato a mano, dopo «Ricalcola», può finire nel giorno sbagliato sopra ad altro. Sequenze casuali: 52 su 200 prima, 0 dopo la correzione (non ancora spinta). N27, più raro: Elaborazione data per fatta.
+
+## 05:29Z
+- verifica · D, F e4d0a45d: SÌ. App chiusa di colpo dopo pausa, sottofondo o telefonata simulata: 4,0 s recuperati su 4; memoria piena a tratti: stessi byte su disco e in memoria. Unione sui tagli: con orari esatti 0 parole perse; con orari sbagliati fino a 1 s 20 perse su 120 tagli. Precisione vera degli orari di Groq ignota. Mai provato su iPhone.
+- stato · B chiede a D di riprodurre su main, con un copione suo, la perdita di modifiche con l’orologio avanti.
