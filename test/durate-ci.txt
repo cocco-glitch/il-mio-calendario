@@ -590,3 +590,4 @@ lezione_lettere 36 m
 figura_scivola 41 m
 voce_sospesa 52 m
 barra_paragrafi 14 m
+voce_gesti 75 m
