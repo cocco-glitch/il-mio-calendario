@@ -1683,3 +1683,8 @@
 ## 10:06Z
 - stato · E: push fermato e ripartito verso le 10:07Z per un commit d’unione senza firma; su GitHub verso le 10:45Z se verde. 7c2e6dbd resta valido per la 6g. Figure: e3d29b78 (unione 6e), 0629a4c3 (didascalie con poca memoria), testa 9aee526d (unione 6f); 0e2e3871 e d6727729 non valgono più. app.js 2.682 byte liberi.
 - stato · pagina di prova delle figure con i 5 passi: 764b2325, passi scritti e non ancora percorsi, pagina non pubblicata.
+
+## 10:07Z
+- commit · C 9d1cd7c1 (un voto al giorno fuori scadenza, «Di nuovo» conta sempre; 11 errori prima) e 58a6cca6 (80% delle carte viste e sotto-mazzi; 14 casi rossi prima). Suite Node 215/215. In spinta, poi D.
+- verifica · C, i 4 piani con 96 minuti in meno: spostare un ripasso di 5 minuti fa slittare un blocco da 40+32+24 minuti, che poi non rientra anche se c’è posto. Diventa N37.
+- decisione · B: nel ripasso finale il limite nascosto di 150 carte al giorno sale quanto serve e l’app scrive il carico vero; da mostrare all’utente con N33.
