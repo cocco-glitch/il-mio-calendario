@@ -1057,3 +1057,8 @@
 
 ## 02:53Z
 - verifica · C, errore di Carte.riempi riprodotto anche su f9278c8d, IT ed EN («ventricolo destro/sinistro», «median/mean»). «Chiedi a Wind» e quiz del piano scrivono nello stesso mazzo dell’unità: possono togliersi le carte a vicenda (letto, non provato). Proposta uguale a quella di B: aggiungere è il comportamento normale, togliere solo chi passa l’elenco intero.
+
+## 02:56Z
+- verifica · D, Carte.riempi su main 91bee8f2, dal foglio «Nuova carta» a 360 px: carta con 9 ripassi sparita, la nuova nasce con 9 ripassi e scadenza 01/02/2027. 12 coppie nei due ordini: 20 su 24 perse, nessun avviso.
+- verifica · D, A 11d90be4: SÌ. Dati cancellati che tornano: prima 7 giri su 20, ora 0 su 28; 56 giri senza perdere nulla di scritto dopo. Residuo non bloccante solo per dispositivi senza account registrato e senza canale.
+- verifica · D, A 4c90b519: SÌ, 360 px ancora da leggere.
