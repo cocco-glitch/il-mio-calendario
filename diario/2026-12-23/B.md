@@ -1019,3 +1019,9 @@
 ## 02:31Z
 - verifica · D, C f9278c8d intera: SÌ per l’app, CI da rendere verde. 42 giri a caso di incroci (voce, domande, errori, aspetto, salvataggio), 0 difetti; 35 test vicini verdi.
 - verifica · D, lezione_figure_lente: verde a processore ×6, rossa a ×12 (C) e ×20 (D); la spiegazione arriva sempre. Causa probabile: scadenze accorciate e lavoro in tempo vero. «Blocchi provati: 0» non riprodotto: E deve spiegarlo. Non provato: figura che arriva con una domanda a Wind in attesa.
+
+## 02:39Z
+- commit · A 9489665f spinta, pre-push verde, CI 51492905395 in corso. Sopra, non spinti: 0a9d1b5f (frase a metà ovunque) e 5.8 (appunto diviso).
+- correzione · «0 falsi allarmi su 19.531» valeva quasi solo per l’italiano: 763c2ef1 da sola segnala circa 150 frasi giuste su 69.768 in inglese. Non va online senza 0a9d1b5f. F e D avvisati.
+- verifica · A, 5.8: copie_ripassi 7 rossi prima, 0 ora; due dispositivi 3+1+1 = 5 ripassi su tutti e due; Drive simulato. B chiede i casi «carte diverse con la stessa domanda» e «carta corretta dallo studente».
+- verifica · A, frase_meta: 12 rossi prima, 0 ora; AI simulata.

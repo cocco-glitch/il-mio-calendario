@@ -36,7 +36,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 6. ☐ Testi degli errori: «hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi» · «troppe richieste ravvicinate a Claude: riprova tra un minuto» · «non riesco a collegarmi: controlla la rete e riprova» · «La domanda ha N caratteri: Wind ne legge 600. Accorciala.»
 7. ☐ Testi del salvataggio: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.»
 
-7b. ☐ «Ho tolto l'ultima frase: si fermava a metà.» · etichetta «Wind. Tocca per chiedere, tieni premuto per le scorciatoie.» · un fumetto troppo lungo scorre al suo interno.
+7b. ☐ «Ho tolto l'ultima frase: si fermava a metà.» · «Testo dell'AI fermo a metà: 1 scartata e 1 accorciata.» · etichetta «Wind. Tocca per chiedere, tieni premuto per le scorciatoie.» · un fumetto troppo lungo scorre al suo interno.
 
 **Figure e Drive (E)**
 8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
