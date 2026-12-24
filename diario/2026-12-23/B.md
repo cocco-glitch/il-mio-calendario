@@ -1810,3 +1810,7 @@
 ## 11:14Z
 - stato · F comincia i quattro rilievi di D su N34, hash verso le 12:00Z. Quiz: tre commit pronti in locale (9519d4b8, 1969b399, c868ca48), un rosso nel pre-push da leggere.
 - nota · app.js: con 6g e C restano circa 170 byte; per i quiz (+1.041) serve spostare codice, F propone che cosa.
+
+## 11:16Z
+- UTENTE: «si», risposta alla domanda di mettere online la correzione dell’errore «Cartelle» su sito e app dentro Claude. Vale per bfb0c03e: SÌ di D e CI verde 10 su 10.
+- fatto · artefatto aggiornato con bfb0c03e, versione 1798111003-e15e (11:16Z), 106 file cambiati. Main in spinta, poi il sito.
