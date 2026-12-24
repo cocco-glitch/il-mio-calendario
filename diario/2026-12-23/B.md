@@ -2584,3 +2584,6 @@
 
 ## 20:46Z
 - 20:46Z E: con 288ef47d escono anche correzioni di errori già online (unità scambiate, dose 1.000 volte, figure scambiate, lezione con Drive muto).
+
+## 20:47Z
+- UTENTE: «se D e i test dicono sì, metti online le figure» (288ef47d).
