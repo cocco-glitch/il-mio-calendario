@@ -3,6 +3,7 @@
 - argomenti fatti (nessuno, 7, 12 su 12) o iniziati × esame fra 4 o 9 giorni × mezz'ora o 6 ore × tutti i giorni o solo la domenica:
   o si salva, e le spunte restano, o si dice perché e il piano resta uguale;
 - il caso di D: 7 fatti, 5 che non entrano, ore da 6 a 0,5: salva, tiene i ripassi e toglie il lavoro che non ci sta;
+- dove da fare resta solo il riposo, l'anteprima lo dice prima di «Conferma» («non entra nessun ripasso»), e solo lì;
 - niente fatto, ma una parte di lezione entra: si salva;
 - più piani, uno senza niente: lo si dice prima di confermare, gli altri si salvano, quello resta com'era; «Annulla» rimette tutto.
 Uso: python3 test/ricalcola_studiati.py"""
@@ -42,18 +43,24 @@ with sync_playwright() as pw:
 
     # 1. argomenti fatti e iniziati, con un piano solo
     casi = [(f, i, g, o, d) for f, i in ((0, 0), (0, 2), (7, 0), (12, 0)) for g in (4, 9) for o in ('0,5', '6') for d in (False, True) if not (g == 9 and o == '6' and not d)]
-    fermati, storti = [], []
+    fermati, storti, riposo = [], [], []
     for f, i, g, o, d in casi:
-        ctx, pg = pagina(); piani(pg, [BIO]); pg.evaluate(SEGNA, [f, i]); prima, sp = pg.evaluate(PIANO, 'ai-r1'), pg.evaluate(SPUNTE); apri(pg); prepara(pg, g, o, d); si, t = conferma(pg); c = pg.evaluate(CONTA, 'ai-r1'); caso = '%d fatti, %d iniziati, %d giorni, %s h%s' % (f, i, g, o, ', solo domenica' if d else '')
+        ctx, pg = pagina(); piani(pg, [BIO]); pg.evaluate(SEGNA, [f, i]); prima, sp = pg.evaluate(PIANO, 'ai-r1'), pg.evaluate(SPUNTE); apri(pg); prepara(pg, g, o, d); r = pg.locator('.ric-esito').inner_text(); si, t = conferma(pg); c = pg.evaluate(CONTA, 'ai-r1'); caso = '%d fatti, %d iniziati, %d giorni, %s h%s' % (f, i, g, o, ', solo domenica' if d else '')
         if not si:
             fermati.append(caso)
             if f or i or 'non entra nessuna lezione' not in t or pg.evaluate(PIANO, 'ai-r1') != prima: storti.append(caso + ': fermo, ' + t)
         elif pg.evaluate(SPUNTE) != sp or bool(sp) != bool(f + i) or (not f and not i and not c['voci']): storti.append(caso + ': salvato, %s' % c)
+        if si and (not c['voci']) != ('non entra nessun ripasso' in r): storti.append(caso + ': prima di confermare diceva altro, %s' % c)
+        if si and not c['voci']: riposo.append(caso)
         if (f, i, g, o, d) == (7, 0, 4, '0,5', False): ok(si and c['ripassi'] >= 7 and c['voci'] < 15, 'il caso di D: 7 fatti su 12, esame fra 4 giorni, da 6 a 0,5 ore: salva e tiene i ripassi (%s)' % c)
         if (f, i, g, o, d) == (0, 0, 4, '0,5', False): ok(si and c['voci'] > 0, 'niente fatto, ma una parte di lezione entra: salva (%s)' % c)
         ctx.close()
     ok(not storti, '%d casi con argomenti fatti o iniziati: salva con le spunte, o dice perché e non tocca il piano %s' % (len(casi), storti))
     ok(fermati and all(x.startswith('0 fatti, 0 iniziati') for x in fermati), 'si ferma solo chi non ha fatto niente e a cui non entra niente (%s)' % '; '.join(fermati))
+
+    ok(riposo, 'dove resta solo il riposo l’anteprima dice «non entra nessun ripasso», e solo lì (%s)' % '; '.join(riposo))
+    ctx, pg = pagina(); piani(pg, [BIO]); pg.evaluate(SEGNA, [7, 0]); apri(pg); prepara(pg, 2, '6', True); r = pg.locator('.ric-esito').inner_text(); foto(pg, 'studiati-riposo')
+    ok('in questi ultimi giorni il piano non mette argomenti nuovi, e non entra nessun ripasso' in r and 'Allarga giorni' not in r, 'esame fra 2 giorni: lo dice senza consigliare ore che non servirebbero'); ctx.close()
 
     # 2. due piani: in Biologia non entra niente, Economics si ricalcola
     ctx, pg = pagina(); piani(pg, [BIO, ECO]); a, b = pg.evaluate(PIANO, 'ai-r1'), pg.evaluate(PIANO, 'ai-r3'); apri(pg); prepara(pg, 4, '6', True); r = pg.locator('.ric-esito').inner_text(); foto(pg, 'studiati-due-piani')
