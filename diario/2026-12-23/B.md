@@ -1263,3 +1263,7 @@
 
 ## 05:24Z
 - commit · F 5b429dd9 sopra e4d0a45d, push in corso: m4a di 2 ore da 4,3 GB ed errore a 175 MB, mp3 di 2 ore da errore a 235 MB, 7 parti; 38 note su 38 al posto giusto. Secondo ascolto solo sulla parte dubbia (500 s invece di 6.382). File finti, Groq simulato. Testi e file nuovo da 3 KB: domanda 12 del riepilogo.
+
+## 05:28Z
+- commit · C 7482ed1b sopra 63ba6b99, pre-push verde: Progressi dice «Esame passato, N step non fatti». Riletto da B: un’attesa cambiata in studio_decisioni (D3) è coerente con N23, ma il caso «nessun esame e 1 in ritardo» va rimesso. Entra nella 6c, che ora è chiusa.
+- errore · C, N26, già online: un ripasso spostato a mano, dopo «Ricalcola», può finire nel giorno sbagliato sopra ad altro. Sequenze casuali: 52 su 200 prima, 0 dopo la correzione (non ancora spinta). N27, più raro: Elaborazione data per fatta.
