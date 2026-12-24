@@ -110,9 +110,10 @@ with sync_playwright() as p:
         pg.locator('#avvisi .avviso', has_text=FRASE).wait_for(); n = len(giri) - 1   # caricamenti di app.js
         pg.locator(BIB).click(); pg.locator(BIB).click(); pg.locator('#avvisi .avviso', has_text=FRASE).wait_for()
         ok(len(giri) - 1 == n == 2, 'versioni che si scambiano a ogni carico (inizio %s): una ricarica sola, poi la frase (%d)' % ('AB'[prima], len(giri) - 2))
-        if not prima:   # passati 10 minuti può riprovare
-            pg.evaluate("() => { window.vecchia = 1; const v = Date.now; Date.now = () => v() + 601000; document.querySelectorAll('.avviso').forEach(x => x.remove()); }"); pg.locator(BIB).click(); pg.wait_for_function('() => !window.vecchia')
-            ok(pg.evaluate("() => !window.vecchia"), 'dopo 10 minuti una ricarica da sola è di nuovo ammessa')
+        if not prima:   # passati 10 minuti può riprovare. Si sposta indietro il segno, non l'orologio: dopo la ricarica l'orologio tornerebbe indietro di 601 s e l'app si ricaricherebbe due volte
+            pg.evaluate("() => { window.vecchia = 1; sessionStorage['imc-ricaricata'] = Date.now() - 601000; document.querySelectorAll('.avviso').forEach(x => x.remove()); }"); pg.locator(BIB).click(); pg.wait_for_function("() => !window.vecchia && document.querySelector('.tabbar')")
+            pg.locator('#avvisi .avviso', has_text=FRASE).wait_for()   # la frase esce quando la seconda ricarica è negata: da qui il conto è definitivo
+            ok(len(giri) - 1 == n + 1, 'dopo 10 minuti una ricarica da sola è di nuovo ammessa, e una sola (%d)' % (len(giri) - 1 - n))
         c.close(); s.srv.shutdown()
 
     # D: memoria della scheda vietata → niente ricarica da sola (non si potrebbe contarla), ma la frase esce
