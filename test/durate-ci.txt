@@ -574,3 +574,17 @@ numeri_lingua 25 m
 piano_numeri 12 m
 piano_unione 20 m
 ricalcola_studiati 60 m
+piano_esami 25 m
+doppio_tocco 30 m
+piano_integro 45 m
+piano_due_dispositivi 30 m
+piano_sync_vera 25 m
+piano_carte_lontane 40 m
+ripasso_flashcard 25 m
+carte_sostituite 45 m
+sostituite_ordini 35 m
+voti_tolti 12 m
+carta_annulla 25 m
+prepara_tutti 45 m
+prepara_guasti 65 m
+selettore_drive 40 m

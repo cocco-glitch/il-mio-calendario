@@ -31,19 +31,22 @@ with sync_playwright() as p:
     pg.evaluate("((fs, t) => { window.serveGoogle = () => false; Drive.elencaCompleti = async id => fs[id] || []; Drive.scaricaTesto = async id => t[id]; Drive.scaricaBlob = async () => new Blob(['x'], {type: 'image/png'}); })(%s, %s)" % (json.dumps(FS), json.dumps(TESTI)))
 
     # --- formati ---
-    t = pg.evaluate("Carte.daTesto(%s)" % json.dumps(TSV))
+    pg.evaluate("() => caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined')")   # 24/12: l'import sta nel chunk, non più in app.js
+    t = pg.evaluate("ImportaCarte.daTesto(%s)" % json.dumps(TSV))
     ok(len(t) == 4 and t[0]['f'] == 'mitocondrio' and t[3]['f'] == '{{ATP}} è la moneta energetica', 'TSV Anki: 4 carte, cloze {{c1::}} normalizzato')
-    c = pg.evaluate("Carte.daTesto(%s)" % json.dumps(CSV))
+    c = pg.evaluate("ImportaCarte.daTesto(%s)" % json.dumps(CSV))
     ok(len(c) == 3 and c[1]['f'] == 'pH; acido' and c[1]['r'] == '< 7', 'CSV con ";" e virgolette')
-    m = pg.evaluate("Carte.daMarkdown(%s)" % json.dumps(MD))
+    m = pg.evaluate("ImportaCarte.daMarkdown(%s)" % json.dumps(MD))
     ok(len(m) == 2 and m[1]['r'].startswith('![grafico](curva.png)'), 'Markdown: "===" tra carte, "---" tra lati')
-    r = pg.evaluate("Carte.daMarkdown(%s)" % json.dumps(RN))
+    r = pg.evaluate("ImportaCarte.daMarkdown(%s)" % json.dumps(RN))
     ok(len(r) == 2 and r[1]['r'] == 'ΔU = Q − L', 'righe "domanda :: risposta"')
-    j = pg.evaluate("Carte.leggi('t.json', %s)" % json.dumps(JS))
+    j = pg.evaluate("ImportaCarte.leggi('t.json', %s)" % json.dumps(JS))
+    for rotto in ('[null, {"f": "Capitale?", "r": "Roma"}, 7, "x", [null]]', '{"cards": [{"f": "Heart?", "r": "Pump"}, null]}', '{"mazzo": null, "carte": {"f": "no"}}', 'null'):   # 24/12 (D): una voce rotta non ferma tutto il file
+        n = pg.evaluate("t => { try { return ImportaCarte.leggi('t.json', t).carte.length; } catch (e) { return e.message; } }", rotto); ok(n == (1 if '"r"' in rotto else 0), 'JSON con voci rotte: si leggono le altre %s → %s' % (rotto[:40], n))
     ok(j['nome'] == 'Termodinamica' and len(j['carte']) == 2, 'JSON a pacchetto')
 
     # --- import cartella Drive ---
-    res = pg.evaluate("Carte.importaCartellaDrive('cart', 'Flashcard')")
+    res = pg.evaluate("ImportaCarte.importaCartellaDrive('cart', 'Flashcard')")
     ok(res['carte'] == 8 and res['mazzi'] == 5, 'cartella Drive: %s' % res)
     sub = pg.evaluate("Carte.mazzi().find(m => m.nome.startsWith('Chimica')).sub")
     ok(sub == 'C2.2', 'sottocartella "Chimica 2.2.4" collegata a ' + str(sub))
@@ -51,7 +54,7 @@ with sync_playwright() as p:
     ok(img == 1, 'immagine della cartella → drive:ID')
     # reimport: niente duplicati, i ripassi restano
     pg.evaluate("Carte.valuta(Carte.voci()[0], 3)")
-    res2 = pg.evaluate("Carte.importaCartellaDrive('cart', 'Flashcard')")
+    res2 = pg.evaluate("ImportaCarte.importaCartellaDrive('cart', 'Flashcard')")
     ok(res2['carte'] == 0 and pg.evaluate("Carte.carte().length") == 8 and pg.evaluate("Carte.mazzi().length") == 5, 'reimport: nessun duplicato')
     ok(pg.evaluate("Stato.tutti('memoria').filter(m => m.er.startsWith('carta:')).length") == 1, 'il ripasso fatto resta')
 

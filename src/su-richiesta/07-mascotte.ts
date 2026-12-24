@@ -145,10 +145,10 @@ const Mascotte = (() => {
       try {
         const r = await IA.chiedi([{ role: 'system', content: 'Crea flashcard di studio fedeli alla pagina, in italiano. Rispondi SOLO con JSON {"carte":[{"f":fronte (domanda breve),"r":retro (risposta breve)}]}.' },
           { role: 'user', content: conPagina('Crea ' + Math.max(1, Math.min(30, a.n || 8)) + ' flashcard da questa pagina (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n\n' + ctx.pagina.testo, ctx) }], 'genera');
-        const carte = (((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) }));
+        const { carte, nota } = carteIntere((((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) })));
         if (!carte.length) throw Error('nessuna carta');
         const m = Carte.nuovoMazzo(ctx.pagina.libro + ' · p. ' + ctx.pagina.n), n = Carte.riempi(m.id, carte);
-        seSalvato(att, 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'); umore('felice');
+        seSalvato(att, 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).' + nota); umore('felice');
       } catch (e) { att.textContent = 'Non riesco a creare le flashcard: ' + IA.leggibile(e) + '.'; umore('confusa'); }
       return;
     }

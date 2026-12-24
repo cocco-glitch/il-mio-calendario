@@ -35,7 +35,7 @@ const StudiaOra = (() => {
         motivo: ill ? 'eri certo ma era sbagliato' : motivoCoda(e), gruppo: e.sorgente === 'step' ? 'step' : e.sorgente === 'appunti' ? 'appunti' : undefined });
     }
     const vg: VoceGiorno[] = [];
-    for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()]) for (const gp of p.giorni) for (const v of gp.voci) {
+    for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()]) if (!Studio.esamePassato(p)) for (const gp of p.giorni) for (const v of gp.voci) {
       const d = Studio.dataVoce(v, gp, p.id);
       if (d <= g && !v.speciale && p.modo !== 'raffinamento' && !v.isRipassoFSRS && !Studio.stepFatto(v.k, p))
         vg.push({ v, g: gp, p, spostata: d !== gp.data });

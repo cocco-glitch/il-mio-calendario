@@ -28,7 +28,7 @@ const LezioneVoce = (() => {
   /** Aggancia l'ascolto alla schermata della lezione: 🔊 nella barra; acceso, la barra con indietro, pausa, avanti e velocità. */
   /** `bar` = la barra di Wind (07-lezione.ts). Torna la pausa per «Chiedi a Wind»: il paragrafo (da 1), negativo se la voce era già così, 0 se è spenta; `perche` lo dice la barra; `mia`: riparte solo se l'aveva fermata lei. */
   function aggancia(v: Visore, lz: LezioneRec, bar: HTMLElement): (perche: string, mia?: boolean) => number {
-    const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
+    const corpo = v.corpo, chiave = chiaveLezione(lz);
     let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';   // detto: il testo che si legge; corretto (M1), si riparte da quello nuovo
     let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0, riacceso = false, zitto = false, locale = false;
     let righe: Riga[] = [], cur = -1, pre = '', lingua: 'it' | 'en' = 'it';

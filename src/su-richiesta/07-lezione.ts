@@ -103,8 +103,10 @@ const Lezione = (() => {
     dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
   };
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
-  /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Ogni chiamata di Wind passa di qui (se un file non è arrivato, riprova). */
-  const conTesto = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
+  /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Basta per leggere una lezione già scritta. */
+  const conTW = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
+  /** Ogni chiamata di Wind passa di qui: senza i controlli sui numeri (Numeri, ospite di studio-verifica.js) non parte, così niente passa per controllato. Se un file non è arrivato, riprova. */
+  const conTesto = () => Promise.all([caricaChunk('studio-verifica.js', () => typeof Numeri !== 'undefined'), conTW()]);
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const etichetta = (l: LibroRec, n: number) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
 
@@ -195,8 +197,8 @@ const Lezione = (() => {
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
-    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : fig[0] ? pazienza : 2e3, null));
-    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (fig[0]) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
+    const scansione = t.every(p => p.testo.trim().length < 50), conFig = !!fig.length, fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : conFig ? pazienza : 2e3, null));
+    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (conFig) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
     if (IN_ARTEFATTO) {
       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
       const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
@@ -316,13 +318,13 @@ const Lezione = (() => {
     let id = 'mz-lz-' + Carte.hash(lz.id);
     if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
     else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
-    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; Carte.riempi(id, v);
-    const c = Stato.prendi<Carta>(Carte.idDi(id, v)[0]); if (c) { c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c); }
+    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; const [c] = Carte.aggiungi(id, v);
+    c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c);
   }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
   /** Una chiamata `complex` per errore: il prompt sta in correggi.js con «C'è un errore?» (M1, 23/12). */
-  const conCor = () => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined');
+  const conCor = () => conTesto().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined'));
   const riparando = new Map<DomandaLezione, Promise<void>>(), ascoltaR = new Map<DomandaLezione, (t: string) => void>();
   /** L-B: nella PWA la rispiegazione è effimera: vive qui finché la lezione è aperta, mai nel record (né variante né sync). */
   const effimere = new WeakMap<DomandaLezione, { t: string; m: string }>();
@@ -330,14 +332,14 @@ const Lezione = (() => {
     let p = riparando.get(d);
     if (!p) {
       MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);   // concetto difficile: le spiegazioni dei simili ne tengono conto
-      p = conTesto().then(conCor).then(() => chiedi('ripara', [{ role: 'user', content: Correggi.rispiega(sc, d, memoria(sc, t), t.length ? pagineTesto(pagDi(sc, t), 6000) : '') }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
+      p = conCor().then(() => chiedi('ripara', [{ role: 'user', content: Correggi.rispiega(sc, d, memoria(sc, t), t.length ? pagineTesto(pagDi(sc, t), 6000) : '') }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
         const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
         if (!testo.trim()) throw Error('risposta vuota');
         if (!IN_ARTEFATTO) return void effimere.set(d, { t: testo.trim(), m: r.modello });
         let w: DomandaLezione | undefined;
         try { w = DomandeLezione.da({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
         if (w && Locale.lungheDaRiparare([w]).da.length) w.nonConta = true;   // L4-a: la variante non ha una chiamata in più
-        d.ripara = Locale.glosse(Locale.lettere(testo.trim())); d.rmod = r.modello;
+        d.ripara = Numeri.glosse(Numeri.lettere(testo.trim())); d.rmod = r.modello;
         if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
         void salva(lz);
       }).finally(() => riparando.delete(d));
@@ -574,9 +576,9 @@ const Lezione = (() => {
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     const da = performance.now(); setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
-    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
+    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(),
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
       const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
         if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
@@ -637,9 +639,8 @@ const Lezione = (() => {
     const ns = x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [], tu = tutte(), z = tu.find(q => q.piano === v.k)
       || tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k) && (!x || q.fileId === x.l.id && numeriOra(x.l, q, x.f.nome).join() === ns.join())) || (x && lezioneSu(x.l, ns)), id = z ? z.fileId : x?.l.id, n = z ? z.pagine : ns;
     if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
-    const c = id + ':' + n[0] + '-' + n[n.length - 1];
-    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
-      const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
+    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date()), l = z || tutte().find(q => q.piano === v.k), c = l ? chiaveLezione(l) : '';
+      const sec = lezioniStudiate(g).get(g)?.get(c)?.[0] || 0;
       if (typeof Ripresi !== 'undefined') await Ripresi.aperto;   // un foglio alla volta
       if (sec >= 60) await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
       if (sec >= 60 && richiamoLezione(v as VocePianoAI)) avviso('🧠 Lezione chiusa: ' + RICHIAMO_LEZIONE.min + ' minuti di richiamo a libro chiuso?', 10000, undefined, [{ testo: 'Richiamo', fn: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) }]); }, () => undefined);

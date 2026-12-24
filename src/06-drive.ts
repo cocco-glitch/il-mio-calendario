@@ -367,6 +367,8 @@ const Drive = (() => {
     let a = 0, b = 0; for (const r of Stato.esportaTutto()) if (r.type !== 'dispositivo' && r.type !== 'notifica') { const s = r.id + '|' + r.updatedAt; let x = 7; for (let i = 0; i < s.length; i++) x = Math.imul(x, 31) + s.charCodeAt(i) | 0; a = a + x | 0; b = b + Math.imul(x ^ x >>> 15, 0x5bd1e995) | 0; }
     return a.toString(36) + '.' + b.toString(36);
   }
+  /** Quando questo dispositivo ha finito l'ultimo invio a Drive (0 = mai, Drive in sola lettura, o una data futura: l'orologio di qui era avanti): ciò che è cambiato qui dopo non l'ha ancora visto nessuno. */
+  const ultimoInvio = (): number => { const s = LS.get<{ e?: string; f?: string; t?: number }>('spedito', {}); return s.f && s.e === stato.email.toLowerCase() && s.t! <= Date.now() ? s.t! : 0; };
   /** Quante modifiche di `prec` sono solo su questo dispositivo (almeno 1 se c'è una differenza). */
   function nonSpediti(prec: string): number {
     const s = LS.get<{ e?: string; f?: string; t?: number }>('spedito', {}), mia = s.e === prec.toLowerCase(), t = mia ? s.t || 0 : 1;   // 1 = i predefiniti di un dispositivo nuovo
@@ -431,9 +433,9 @@ const Drive = (() => {
           const f = await trovaFile('dati.json', idCartella('dati')); idDati = f ? f.id : ''; LS.set('idDati', idDati);
           continue;
         }
-        const suDrive = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
+        const suDrive = new Map(remoti.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
-        if (!invariato) Stato.unisci(remoti);
+        if (!invariato) Stato.unisci(remoti, 'unisci', true);
         if (Privacy.scollegato() === 'subito') {   // S1 (23/12): perso o rubato, da qui non parte più niente
           const f = idDati, dir = idCartella('dati');
           await Privacy.conAltrui().then(() => Altrui.scollega(f, dir, true), async () => {   // anche senza il chunk
@@ -577,7 +579,7 @@ const Drive = (() => {
     sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
-    per, nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
+    per, nonSpediti, ultimoInvio, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     omonimi, firmaDati, elencaTutti: elencaCompleti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },

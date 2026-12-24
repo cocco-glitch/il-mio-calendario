@@ -33,18 +33,22 @@ const PdfPezzi = (() => {
     return { i, file: x.id };
   }
   const lavori = new Map<string, Promise<void>>();
-  function prepara(f: F, b: Blob, nome = '', riprova = false): Promise<void> {
+  /** `chiesta` (24/12, N36): l'ha chiesta l'utente con «Prepara per Claude»: un guasto arriva a chi chiama. Prima finiva solo nel Registro e il libro risultava pronto senza figure. */
+  function prepara(f: F, b: Blob, nome = '', riprova = false, chiesta = false): Promise<void> {
     const k = pre(f), pendente = lavori.get(k);
-    if (pendente) return pendente;
-    const lavoro = taglia(f, b, nome, riprova).finally(() => lavori.delete(k));
+    if (pendente) return chiesta ? pendente.then(() => prepara(f, b, nome, riprova, true)) : pendente;
+    const lavoro = taglia(f, b, nome, riprova, chiesta).finally(() => lavori.delete(k));
     lavori.set(k, lavoro);
     return lavoro;
   }
-  async function taglia(f: F, b: Blob, nome: string, riprova: boolean): Promise<void> {
+  /** I blocchi di questa versione sono tutti su Drive? */
+  const completi = async (f: F, byte: number) => { const { i } = await leggi(f); return !!i?.completo && i.byte === byte; };
+  async function taglia(f: F, b: Blob, nome: string, riprova: boolean, chiesta: boolean): Promise<void> {
+    if (chiesta && !Drive.collegato) throw Error('NOLOGIN');
     if (IN_ARTEFATTO || !Drive.collegato || b.size <= opz.lim) return;
     const D = Drive.per();
     const k = 'imc-pezzi:' + f.id + '@' + f.modificato, prove = +(localStorage.getItem(k) || 0);
-    if (prove >= 3 && !riprova) return;
+    if (prove >= 3 && !riprova) { if (chiesta) throw Error('già provato 3 volte'); return; }
     try {
       let { i, file } = await leggi(f);
       if (i?.completo && i.byte === b.size) return;
@@ -70,6 +74,7 @@ const PdfPezzi = (() => {
       if (nome) avviso('PDF di «' + nome + '» pronto anche in Claude, con figure e formule.');
     } catch (e) {
       Registro.errore('pdf-pezzi', e, 'avviso', ['blocchi per Claude non preparati: ' + (nome || f.id)]);
+      if (chiesta) throw e;
       if (nome) avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Nella PWA apri «' + nome + '» in Biblioteca e tocca «Prepara per Claude».', 9000);
     }
   }
@@ -155,5 +160,5 @@ const PdfPezzi = (() => {
     for (const v of docs.values()) void v.then(x => TestoPdf.chiudi(x), () => undefined);
     docs.clear();
   }
-  return { prepara, pagina, indice, chiudi, opz };
+  return { prepara, completi, pagina, indice, chiudi, opz };
 })();

@@ -217,7 +217,7 @@ with sync_playwright() as p:
     pulisci()
 
     # 06-drive: selettore «Scegli dal Drive» con Drive guasto
-    pg.evaluate("() => { __finto(Drive, 'cerca', () => Promise.reject(new Error('Drive 500: backendError'))); scegliFileDrive({ titolo: 'Prova errori' }); }")
+    pg.evaluate("() => { __finto(Drive, 'api', () => Promise.reject(new Error('Drive 500: backendError'))); scegliFileDrive({ titolo: 'Prova errori' }); }")
     attendi("() => !!document.querySelector('.foglio .vuoto')")
     pg.locator('.foglio input').first.fill('leve'); pg.wait_for_timeout(800)
     t = pg.locator('.foglio .vuoto').first.inner_text() if pg.locator('.foglio .vuoto').count() else ''

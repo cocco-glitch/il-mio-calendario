@@ -12,9 +12,9 @@ const ts = createRequire(import.meta.url)('typescript');
 const reg = [], avv = [];
 const sb = { console, Registro: { errore: (a, e) => reg.push(e.message) }, avviso: x => avv.push(x), carattereWind: m => '\nCARATTERE(' + m + ')' };
 vm.createContext(sb);
-const cod = ['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
-vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.Locale = Locale; this.T = TestoWind;', sb);
-const { T, Locale } = sb;
+const cod = ['01-json.ts', '07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.Locale = Locale; this.Numeri = Numeri; this.T = TestoWind;', sb);
+const { T, Locale, Numeri } = sb;
 
 let ok = 0, ko = 0;
 const vero = (c, nome, r = '') => { if (c) { ok++; console.log('  ✓ ' + nome); } else { ko++; console.log('  ✗ ' + nome + (r ? ' — «' + String(r).slice(0, 400) + '»' : '')); } };
@@ -54,13 +54,13 @@ ug(T.perFrase('Vedi Fig. Rossa. Il sig. Rossi va via [p. 1].', x => x), 'Vedi Fi
 ug(T.piena('Anche se il libro non lo dice, le pagine non spiegano il motivo.'), '', 'due vuoti nella stessa frase: niente da salvare');
 
 console.log('B. LETTERE, GLOSSE, NUMERI DI FORMULA');
-ug(Locale.lettere('il fag\u043e lisa il batterio'), 'il fago lisa il batterio', 'biologia: «о» cirillica dentro una parola latina');
-ug(Locale.lettere('la parola мир vuol dire pace, λ è la lunghezza d\'onda'), 'la parola мир vuol dire pace, λ è la lunghezza d\'onda', 'parola russa e lettera greca restano');
-ug(Locale.glosse('il motore (motore) gira, il «lavoro» («lavoro») no'), 'il motore gira, il «lavoro» no', 'glossa uguale alla parola via');
-ug(Locale.glosse('un acido grasso (acido grasso, fatty acid) e le tetradi (tetradi)'), 'un acido grasso (fatty acid) e le tetradi', 'biologia: glossa doppia con la virgola, resta solo l\'originale');
-ug(Locale.lettere('v_o, x_0 e t_{0} con v_o² = 2'), 'v₀, x₀ e t₀ con v₀² = 2', 'fisica: pedice «_o» e «_0» dopo una lettera sola');
-ug(Locale.lettere('nome_o, x_01, riga_0 e H_2O'), 'nome_o, x_01, riga_0 e H_2O', 'informatica e chimica: gli altri trattini bassi restano');
-ug(Locale.glosse('la forza (force) è un vettore'), 'la forza (force) è un vettore', 'glossa diversa resta');
+ug(Numeri.lettere('il fag\u043e lisa il batterio'), 'il fago lisa il batterio', 'biologia: «о» cirillica dentro una parola latina');
+ug(Numeri.lettere('la parola мир vuol dire pace, λ è la lunghezza d\'onda'), 'la parola мир vuol dire pace, λ è la lunghezza d\'onda', 'parola russa e lettera greca restano');
+ug(Numeri.glosse('il motore (motore) gira, il «lavoro» («lavoro») no'), 'il motore gira, il «lavoro» no', 'glossa uguale alla parola via');
+ug(Numeri.glosse('un acido grasso (acido grasso, fatty acid) e le tetradi (tetradi)'), 'un acido grasso (fatty acid) e le tetradi', 'biologia: glossa doppia con la virgola, resta solo l\'originale');
+ug(Numeri.lettere('v_o, x_0 e t_{0} con v_o² = 2'), 'v₀, x₀ e t₀ con v₀² = 2', 'fisica: pedice «_o» e «_0» dopo una lettera sola');
+ug(Numeri.lettere('nome_o, x_01, riga_0 e H_2O'), 'nome_o, x_01, riga_0 e H_2O', 'informatica e chimica: gli altri trattini bassi restano');
+ug(Numeri.glosse('la forza (force) è un vettore'), 'la forza (force) è un vettore', 'glossa diversa resta');
 ug(T.ripulisci('La velocità è v = s / t (2.4) nel moto uniforme [p. 4].', [P(4, 'v = s / t (2.4)')]), 'La velocità è v = s / t nel moto uniforme [p. 4].', 'numero di formula tolto');
 
 console.log('C. CITAZIONI «…»');

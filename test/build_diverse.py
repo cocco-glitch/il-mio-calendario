@@ -169,6 +169,25 @@ with sync_playwright() as p:
     r = pg.evaluate("""async () => { const p = BibliotecaUI.daDispositivo([new File(['non un pdf'], 'a.pdf')], 'X', '').catch(() => 0), durante = Schermo.occupato() && !Aggiornamento.libero(); await p; return [durante, Schermo.occupato()]; }""")
     ok(r == [True, False], 'aggiunta di un PDF: «lavoro in corso» dall’inizio alla fine (%s)' % r); c.close(); s.srv.shutdown()
 
+    # «Prepara tutti per Claude» interrotta (N36): la pillola non trattiene l'aggiornamento e la coda sopravvive alla ricarica vera; con la coda al lavoro l'app non si ricarica
+    CODA = {'resta': ['l3', 'l4', 'l5'], 'tot': 5, 'err': [['l1', 'Lezione 1', 'PDF protetto da password']], 'ferma': 'La rete si è interrotta.'}
+    s, c = Sito(A), contesto(); pg = pagina(c, s, True); pg.evaluate("q => localStorage.setItem('imc-prepara-claude', JSON.stringify(q))", CODA); pg.reload(); pg.locator('[data-prepara-pillola]').wait_for(timeout=9000); t = pg.locator('[data-prepara-pillola]').inner_text(); s.esce(B); pg.evaluate(PASSA)
+    ok('3 rimasti' in t and pg.evaluate('() => Aggiornamento.libero()'), 'coda interrotta, pillola a schermo: l’app è libera (%s)' % t.strip())
+    pg.locator(BIB).click(); pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); pg.locator('[data-prepara-pillola]').wait_for(timeout=9000)
+    ok(pg.evaluate("() => JSON.parse(localStorage.getItem('imc-prepara-claude'))") == CODA and '3 rimasti' in pg.locator('[data-prepara-pillola]').inner_text(), 'dopo la ricarica da sola la coda è intera: rimasti, errori e motivo, con la pillola'); c.close(); s.srv.shutdown()
+    # la coda vera: l2 finisce, l3 resta a metà (Drive non risponde). Dopo 2 minuti «Ricarica comunque»; poi «Riprendi» fa solo l3. I testi salvati si contano nel localStorage: passano la ricarica
+    FINTA = """async muta => { await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined'); await caricaFontiDrive(); window.serveGoogle = () => false; Object.defineProperty(Drive, 'collegato', { get: () => true, configurable: true }); Drive.api = async () => ({ modifiedTime: '2026-12-01T10:00:00Z', size: '10' });
+      FontiStudioDrive.leggibili = async ls => ({ n: ls.filter(l => localStorage['fatto-' + l.id]).length, di: ls.length, mancano: [] }); PdfCache.prendi = async id => muta && id === 'drv3' ? new Promise(() => 0) : new Uint8Array(10); TestoPdf.tutte = async () => ['Testo'];
+      FontiStudioDrive.salvaTesto = async f => { const k = 'fatto-l' + f.id.slice(3); localStorage[k] = +(localStorage[k] || 0) + 1; }; }"""
+    s, c = Sito(A), contesto(); pg = pagina(c, s, True); pg.evaluate(FINTA, True)
+    pg.evaluate("async () => { for (const n of [2, 3]) await Stato.salva({ id: 'l' + n, type: 'libro', updatedAt: 0, nome: 'Lezione ' + n, materia: 'X', pdf: [{ nome: n + '.pdf', id: 'drv' + n }] }, true); await Stato.scritto(); PreparaTutti.avvia(['l2', 'l3']); }")
+    pg.locator('[data-prepara-pillola].lavora', has_text='2 di 2').wait_for(timeout=9000); s.esce(B); pg.evaluate(PASSA); pg.locator(BIB).click()
+    pg.locator('#avvisi .avviso', has_text='appena finisce il lavoro in corso').wait_for(); ok(pg.evaluate('BUILD') == 'aaaaa111' and not pg.evaluate('() => Aggiornamento.libero()') and pg.locator('#avvisi .avviso-azione').count() == 0, 'coda al lavoro: l’app non si ricarica da sola')
+    pg.evaluate("() => { const v = Date.now; Date.now = () => v() + 121000; }"); pg.locator(BIB).click(); pg.locator('#avvisi .avviso-azione', has_text='Ricarica comunque').click(); pg.locator('dialog[open]').get_by_role('button', name='Ricarica comunque').click()
+    pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); pg.locator('[data-prepara-pillola]', has_text='1 rimasto').wait_for(timeout=9000); ok(not pg.guasti, 'coda al lavoro da oltre 2 minuti: «Ricarica comunque» passa alla versione nuova, con 1 rimasto')
+    pg.evaluate(FINTA, False); pg.evaluate("() => { const q = PreparaTutti.riquadro([]); q.style.cssText = 'position:fixed;top:90px;left:0;right:0;z-index:9'; document.body.append(q); }"); pg.locator('[data-prepara-tutti] .btn', has_text='Riprendi (1)').click(); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')")
+    r = pg.evaluate("() => [localStorage['fatto-l2'], localStorage['fatto-l3']]"); ok(r == ['1', '1'], '«Riprendi» dopo quella ricarica: ogni testo salvato una volta sola (%s)' % r); c.close(); s.srv.shutdown()
+
     # senza worker e senza rete: «Ricarica» non lascia una pagina bianca
     s, c = Sito(A), contesto(); pg = pagina(c, s, False); pg.evaluate(TIMER); s.esce(B); avvisata(pg, 'poi senza rete'); c.set_offline(True)
     pg.locator('#avvisi .avviso-azione', has_text='Ricarica').click(); pg.locator('#avvisi .avviso', has_text='Serve la connessione per ricaricare.').wait_for()

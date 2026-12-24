@@ -292,7 +292,12 @@ const Studio = (() => {
   // ---------- Piano ----------
   // Chiavi degli spostamenti: 'sp-<k>' per il piano principale, 'sp-<idPiano>-<k>' per gli altri.
   const idSp = (k: string, pid = 'piano') => pid === 'piano' ? 'sp-' + k : 'sp-' + pid + '-' + k;
-  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp ? sp.data : g.data; }
+  /** 24/12 (N26): lo spostamento a mano vale per il calendario in cui è nato (`ric` = l'ora dell'ultimo «Ricalcola»): i ripassi tengono la chiave, e quello di prima
+   *  portava il ripasso nuovo nel giorno vecchio, sopra ad altro. Con «Annulla» torna il piano di prima, e lo spostamento con lui. Quelli salvati senza `ric`, prima
+   *  di oggi, valgono finché non si ricalcola: un salvataggio automatico del piano (dopo un quiz, giorno leggero, titolo) non li tocca (rilievo di D). */
+  const ricDi = (pid: string): number => (pkPianiM().find(p => p.id === pid) as PkPianoAI | undefined)?.ric || 0;
+  const valeSp = (sp: Rec, pid: string): boolean => sp.ric != null ? sp.ric === ricDi(pid) : sp.updatedAt >= ricDi(pid);
+  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp && valeSp(sp, pid) ? sp.data : g.data; }
   /**
    * Uno step è completato quando tutte le sue prioritarie sono fatte; nel piano di raffinamento
    * quando sono fatte anche tutte le schede di raffinamento. Senza pacchetto si spunta a mano.
@@ -311,15 +316,17 @@ const Studio = (() => {
     for (const p of [...pianiAttivi(), ...pianiVirtuali()]) for (const gg of p.giorni) for (const v of gg.voci) if (dataVoce(v, gg, p.id) === k) out.push({ v, g: gg, spostata: gg.data !== k, p });
     return out;
   }
-  /** Step (non speciali) con data già passata e non completati, in tutti i piani. */
+  /** 24/12 (N23): dal giorno dopo l'esame il lavoro rimasto non è più «in ritardo» né da recuperare; con una data nuova («Ricalcola») torna a esserlo. */
+  function esamePassato(p: PkPiano): boolean { const x = p as PkPiano & { generato?: { esame?: string } }, d = x.vincoliAI?.dataTarget || x.generato?.esame; return !!d && d < ymd(oggi()); }
+  /** Step (non speciali) con data già passata e non completati, in tutti i piani con l'esame ancora da dare. */
   function inRitardo(): VocePiano[] {
     const oggiK = ymd(oggi()), out: VocePiano[] = [];
-    for (const p of [...pianiAttivi(), ...pianiVirtuali()]) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && dataVoce(v, g, p.id) < oggiK && !stepFatto(v.k, p)) out.push(v);
+    for (const p of [...pianiAttivi(), ...pianiVirtuali()]) if (!esamePassato(p)) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && dataVoce(v, g, p.id) < oggiK && !stepFatto(v.k, p)) out.push(v);
     return out;
   }
   function sposta(k: string, data: string | null, pid = 'piano'): void {
     const id = idSp(k, pid);
-    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data });
+    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid) });
     else if (Stato.rec.get(id)) Stato.elimina(id);
   }
 
@@ -354,7 +361,7 @@ const Studio = (() => {
   }
 
   return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
-    dataVoce, stepFatto, vociDelGiorno, inRitardo, sposta, idQuiz, pdfPagina };
+    dataVoce, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
 })();
 
 // ---------- Visore a tutto schermo (quiz e PDF) ----------
@@ -651,9 +658,12 @@ function testoAvanzamento0(k: string, p: PkPiano): string {
 }
 function indicatoreStudio(): HTMLElement | null {
   if (!Studio.pkPiani().length) return null;
-  const r = Studio.inRitardo();
-  const ind = h('button.indicatore.' + (r.length ? 'ritardo' : 'pari'), { onclick: () => vaiStudio('piano') },
-    h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : 'In pari con il piano');
+  const r = Studio.inRitardo(), attivi = Studio.pianiAttivi();
+  // 24/12 (rilievo di D): solo piani con l'esame passato e lavoro rimasto: non si è «in pari». La stessa frase del Piano
+  const persi = !r.length && attivi.some(Studio.esamePassato) ? attivi.reduce((n, p) => n + (Studio.esamePassato(p) ? 1 : 0) * p.giorni.reduce((m, g) => m + g.voci.filter(v => !v.speciale && !Studio.stepFatto(v.k, p)).length, 0), 0) : 0;
+  const misto = persi && !attivi.every(Studio.esamePassato);   // un piano passato con lavoro rimasto e altri in regola: si parla solo di questi
+  const ind = h('button.indicatore' + (r.length ? '.ritardo' : persi && !misto ? '' : '.pari'), { onclick: () => vaiStudio('piano') },
+    h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : misto ? 'In pari con i piani in corso' : persi ? 'Esame passato, ' + persi + ' step non fatti' : 'In pari con il piano');
   // v0.10: ripianificazione in un tocco (solo piano principale) — v0.34: compatta, sulla stessa riga
   // redesign blocco 4: l'elenco degli step in ritardo si apre a richiesta («Quali»)
   const quali = r.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, r.map(v => Studio.etichetta(v.k)).join(', '))) : null;
@@ -764,8 +774,8 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
         // 17/12 (allineamento del tasto «Prepara per Claude»): nella PWA i libri della Biblioteca passano dallo stesso percorso del tasto
         const libri = IN_ARTEFATTO || !Drive.collegato ? [] : Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.has(p.id || '') || ids.has(p.drive || '')));
         try {
-          if (libri.length) await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
-          for (const l of libri) await CopiaPdf.preparaLibro(l, s => { b.textContent = s; });
+          if (libri.length) await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined');
+          for (const l of libri) await PreparaTutti.libro(l, s => { b.textContent = s; });
           b.textContent = 'PDF del libro pronti anche offline' + (libri.length ? ' e in Claude' : '') + ' ✓';
           if (libri.length) avviso(b.textContent);   // il tasto può essere ridisegnato (versione salvata nel libro): l'esito resta a vista
         } catch (e) { b.textContent = 'PDF pronti offline; per Claude no: ' + (e instanceof Error ? e.message : e); avviso(b.textContent, 9000); }
@@ -819,13 +829,13 @@ function righelloPiano(p: PkPiano): HTMLElement {
   const date = Array.from(giorni.keys()).sort(), N = date.length, i = date.filter(d => d <= oggiK).length;
   const breve = (d: string) => fmt(daYmd(d), { day: 'numeric', month: 'short' });
   const dove = !N ? 'Piano senza giorni' : oggiK < date[0] ? 'Inizia il ' + breve(date[0]) : oggiK > date[N - 1] ? 'Finito il ' + breve(date[N - 1]) : 'Giorno ' + i + ' di ' + N;
-  const stato = tardi.length ? 'In ritardo di ' + tardi.length + ' step' : oggiK < (date[0] || '') ? 'Non ancora iniziato' : 'In pari con il piano';
+  const dato = Studio.esamePassato(p), stato = dato ? 'Esame passato' + (tardi.length ? ', ' + tardi.length + ' step non fatti' : '') : tardi.length ? 'In ritardo di ' + tardi.length + ' step' : oggiK < (date[0] || '') ? 'Non ancora iniziato' : 'In pari con il piano';
   const principale = p.id === (Studio.pkPiano() || { id: '' }).id;
-  const rip = tardi.length && Ripianifica.fattibile(oggiK, p) ? h('button.btn-testo.ripianifica', { type: 'button', onclick: () => apriRipianifica(principale ? undefined : p) }, icona('ripeti', 16), 'Ripianifica') : null;
+  const rip = !dato && tardi.length && Ripianifica.fattibile(oggiK, p) ? h('button.btn-testo.ripianifica', { type: 'button', onclick: () => apriRipianifica(principale ? undefined : p) }, icona('ripeti', 16), 'Ripianifica') : null;
   return h('section.piano-righello', { 'aria-label': 'Andamento del piano' },
     h('div.righello-testa', null, h('strong', null, dove), N ? h('span.tenue', null, breve(date[0]) + ' → ' + breve(date[N - 1])) : null),
     barraRighello(p),
-    h('div.righello-stato', null, h('span.' + (tardi.length ? 'in-ritardo' : 'in-pari'), null, stato),
+    h('div.righello-stato', null, h('span.' + (dato ? 'tenue' : tardi.length ? 'in-ritardo' : 'in-pari'), null, stato),
       tardi.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, tardi.map(v => Studio.etichetta(v.k)).join(', '))) : null, rip));
 }
 /** Pagine del libro dello step per la linguetta della riga (firma «p. 42»): i primi due blocchi di pagine consecutive,
@@ -853,7 +863,7 @@ function vistaPiano(piano: PkPiano): HTMLElement {
       h('div.agenda-data', null, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, d === oggiK ? 'oggi' : fmt(g, { weekday: 'short' })), g.getDate() === 1 || d === date[0] || d === date[passate.length] ? h('span.agenda-mese', null, fmt(g, { month: 'short' })) : null),
       h('div.agenda-voci', null,
         voci.map(({ v, g: go }) => {
-          const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
+          const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK && !Studio.esamePassato(piano);
           if (tardi) nonFatti++;
           const menu = v.speciale ? null : MenuLungo.tendinaVoce(v, piano, go);   // U-056: le azioni nel ⋯, come il tocco prolungato
           const sim = voceAvviabile(v);   // U-056 allineamento: simulazioni, verifiche e revisioni si avviano al tocco, come in Oggi

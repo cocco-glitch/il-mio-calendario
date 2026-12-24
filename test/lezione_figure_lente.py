@@ -36,8 +36,9 @@ APRI = """async ([nome, conc, pag, salvato, scritta]) => { await caricaFontiStud
   new MutationObserver(() => { if (!window.__t1 && document.querySelector('.lz-testo p')) window.__t1 = performance.now(); }).observe(document.body, { subtree: true, childList: true }); }"""
 # le scadenze lunghe (10 s e oltre) durano un decimo: il resto resta in tempo vero
 # `__scadute` = le scadenze lunghe scattate, col momento: si controlla QUALE è scattata prima del testo, non quanti millisecondi sono passati
-CORTO = "(() => { const s = window.setTimeout; window.__scadute = []; window.setTimeout = (f, t, ...a) => t >= 1e4 ? s(((da, ...x) => { __scadute.push([t, performance.now(), da]); f(...x); }).bind(null, performance.now()), t / 10, ...a) : s(f, t, ...a); })()"
+CORTO = "(() => { const s = window.setTimeout; window.__scadute = []; window.setTimeout = (f, t, ...a) => t >= 2e3 ? s(((da, ...x) => { __scadute.push([t, performance.now(), da]); f(...x); }).bind(null, performance.now()), t >= 1e4 ? t / 10 : t, ...a) : s(f, t, ...a); })()"
 ATTESE = "() => __scadute.filter(x => [15e3, 45e3].includes(x[0]) && x[2] >= __t0 && x[1] <= (window.__t1 || 1e9)).map(x => x[0])"   # l'attesa delle figure è 15 s, quella delle scansioni 45; contano solo quelle partite con la lezione
+TUTTE = ATTESE.replace('[15e3, 45e3].includes(x[0]) && ', '')   # tutte quelle da 2 s in su: dove non c'è una figura deve scattare quella da 2 s prima del testo (24/12, D: con 9 o 12 s il test restava verde)
 
 def prova(L, modo, ms=0, entro=20, salvato=True, voce=False, scritta=False, corto=False, freddo=''):   # freddo: file che la prima volta tarda 4 s e poi cade; corto: torna subito, senza aspettare il testo
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.add_init_script(MASCOTTE_SPENTA); voce and ctx.add_init_script(TTS + "; localStorage.setItem('imc-ascolta', '1')"); ctx.add_init_script(CORTO)
@@ -61,7 +62,12 @@ with sync_playwright() as pw:
         for modo in ('mai', 'rifiuta', 'indice') if L is IT else ('rifiuta',):
             ctx, pg, x = prova(L, modo); ok(x[0] is not None and not pg.perr, 'A %s, %s: la spiegazione arriva (ms, figure mandate, letture: %s) %s' % (nome, modo, x, pg.perr[:1])); ctx.close()
         ctx, pg, x = prova(L, 'ok'); ok(x[0] is not None and x[1] == 1, 'B %s, blocco pronto: a Claude arriva la figura (%s)' % (nome, x)); ctx.close()
-    ctx, pg, x = prova((IT[0], IT[1], [IT[2][0], ['I tronchi si dividono e formano i fasci del plesso brachiale nel cavo ascellare.'], IT[2][2]], 'I fasci nascono dai tronchi [p. 2].'), 'mai'); s = pg.evaluate(ATTESE); ok(x[0] is not None and s == [], 'F nessuna didascalia: testo dopo %s ms, senza aspettare i 15 s (%s)' % (x[0], s)); ctx.close()
+    ctx, pg, x = prova((IT[0], IT[1], [IT[2][0], ['I tronchi si dividono e formano i fasci del plesso brachiale nel cavo ascellare.'], ['Il nervo mediano nasce da due fasci e scende lungo il braccio.', 'Figura 3.1 Il nervo mediano nel braccio']], 'I fasci nascono dai tronchi [p. 2].'), 'mai'); s = pg.evaluate(TUTTE); ok(x[0] is not None and 2000 in s and 15000 not in s, 'F nessuna didascalia: scatta l attesa da 2 s, non un altra (scadute: %s; testo dopo %s ms)' % (s, x[0]))
+    # G la pagina senza figura non accorcia l'attesa di quella dopo, che la figura ce l'ha. Prima scade anche l'attesa delle domande (la seconda da 2 s)
+    pg.wait_for_function("() => __scadute.filter(x => x[0] === 2e3 && x[2] >= __t0).length > 1", timeout=8000)
+    pg.evaluate("() => document.querySelector('dialog.visore[open]').dispatchEvent(new Event('cancel', { cancelable: true }))"); pg.wait_for_function("() => !document.querySelector('.lz')", timeout=8000)
+    pg.evaluate("() => { window.__t1 = 0; window.__t0 = performance.now(); Lezione.apri('ft', [3], { titolo: 'Dopo', concetti: ['nervo mediano'] }); }"); pg.wait_for_function("() => window.__t1", timeout=20000); s = pg.evaluate(ATTESE)
+    ok(s == [15000] and not pg.perr, 'G dopo una pagina senza figure, quella con la figura ha ancora 15 s (scadute: %s) %s' % (s, pg.perr[:1])); ctx.close()
     ctx, pg, x = prova(IT, 'rifiuta', entro=1, salvato=False); pg.wait_for_function("() => [...document.querySelectorAll('.visore button')].some(b => b.textContent === 'Prova di nuovo')", timeout=8000); ok(not pg.perr, 'E senza testo salvato, blocco rifiutato: errore con «Prova di nuovo»'); ctx.close()
     k, visti = 1, []
     while k < 12:

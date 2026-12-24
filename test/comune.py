@@ -78,6 +78,32 @@ def attesa(fn, *a, **k):
 attesa.errore = ''
 
 
+def guardia(pagina, secondi=60):
+    """24/12: `evaluate` e `close` di Playwright non hanno un tempo massimo: su una scheda che si ricarica possono restare appesi e il test muore dopo 600 s senza dire dove.
+    Dopo `secondi` nello stesso passo stampa riga, comando e ultimi caricamenti della pagina, e chiude con errore. Sta fuori dalla pagina: durante una ricarica lì dentro non gira niente."""
+    import sys, threading, time
+    g = guardia.__dict__
+    if 'passo' not in g:
+        g['passo'], g['pagine'] = None, []
+        def veglia():
+            while True:
+                time.sleep(1); p = g['passo']
+                if p and time.time() - p[0] > p[1]:
+                    print(' FAIL fermo da %d s alla riga %s: %s\n%s' % (p[1], p[2], p[3], '\n'.join('        %s: %s' % (k, ', '.join(l[-6:])) for k, l in g['pagine'][-6:])), flush=True); os._exit(1)
+        threading.Thread(target=veglia, daemon=True).start()
+    storia = []; g['pagine'].append((pagina.evaluate("() => document.title || location.pathname") + ' n. %d' % (len(g['pagine']) + 1), storia))
+    ora = lambda che: lambda *_: storia.append(time.strftime('%H:%M:%S ') + che)
+    for ev, che in (('framenavigated', 'ricaricata'), ('load', 'pronta'), ('crash', 'CADUTA'), ('close', 'chiusa')): pagina.on(ev, ora(che))
+    def avvolgi(nome, fn):
+        def f(*a, **k):
+            prima = g['passo']; g['passo'] = (time.time(), secondi, sys._getframe(1).f_lineno, nome + ' ' + str(a[0] if a else '')[:160])
+            try: return fn(*a, **k)
+            finally: g['passo'] = prima
+        return f
+    for nome in ('evaluate', 'close', 'wait_for_function'): setattr(pagina, nome, avvolgi(nome, getattr(pagina, nome)))
+    return pagina
+
+
 def gsi_pronto(pg, secondi=15):
     """19/12 (instabili p0_record_opachi & co.): con pg.clock.install() l'orologio finto muove i timer, ma la libreria Google
     (<script> gsi/client, servito dalla route finta) arriva in tempo REALE con il suo onload. aspetta() faceva 100 giri da

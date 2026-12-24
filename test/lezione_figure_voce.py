@@ -28,8 +28,9 @@ with sync_playwright() as pw:
     for come in ('pausa', 'spenta'):
         ctx, pg, _ = prova(LUNGA, 'tardi', voce=True, scritta=True); pg.wait_for_function("() => __s.sb > 0"); pg.evaluate("() => __accendi()"); pg.wait_for_function("() => __tts.active()"); pg.evaluate("() => { for (let i = 0; i < 4; i++) __passo(); }")
         pg.wait_for_function("() => [...document.querySelectorAll('.lz-testo > p')].indexOf(document.querySelector('.lz-testo p.ora')) === 3"); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2300")); pg.evaluate("() => __via()"); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2500"))
-        Y = "() => Math.round(document.querySelectorAll('.lz-testo > p')[3].getBoundingClientRect().top)"; y0 = pg.evaluate(Y)
-        pg.locator('.lz-voce [data-az=pausa]' if come == 'pausa' else '[data-az=ascolta]').click(); y0 = pg.evaluate(Y) if pg.evaluate(FIG) == 0 else y0; pg.wait_for_function("() => document.querySelectorAll('.lz-fig img').length === 1", timeout=8000); y1 = pg.evaluate(Y)
+        Y = "() => Math.round(document.querySelectorAll('.lz-testo > p')[3].getBoundingClientRect().top)"
+        # tocco e misura nello stesso istante: a voce spenta la barra si accorcia di 49 px subito, la figura entra dopo (24/12: misurando prima del tocco era rosso a caso)
+        y0 = pg.evaluate("s => { document.querySelector(s).click(); return (%s)(); }" % Y, '.lz-voce [data-az=pausa]' if come == 'pausa' else '[data-az=ascolta]'); pg.wait_for_function("() => document.querySelectorAll('.lz-fig img').length === 1", timeout=8000); y1 = pg.evaluate(Y)
         ok(abs(y1 - y0) <= 2 and 0 < y1 < 780 and not pg.perr, 'S %s: il paragrafo ascoltato resta dov è (%d → %d) %s' % (come, y0, y1, pg.perr[:1])); ctx.close()
     # T a voce spenta compare l'avviso; se poi le figure entrano da sole (voce accesa) l'avviso va via
     ctx, pg, _ = prova(IT, 'tardi', scritta=True); pg.wait_for_selector('.lz-testo p:not(.scheletro)'); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2300")); pg.evaluate("() => __via()")

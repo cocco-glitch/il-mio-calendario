@@ -255,6 +255,8 @@ const FiltroQuiz = (() => {
       if (k[0] === 'e' && d[k].length < 3) d[k] = d[k].flatMap((x: unknown) => typeof x === 'string' ? x.split(/\n+|\s+(?=(?:Il concetto|Passaggio \d+|In sintesi):)/).map(y => y.trim()).filter(Boolean) : [x]);   // 09/12: Gemini 3.5 scrive «Cosa chiede: … Il concetto: … Passaggio 1: …» in una frase
     }
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
+    // 24/12: passaggi e «perché» fermi a metà si accorciano alla parte intera; se non ne resta, li riscrive il revisore come quelli mancanti
+    for (const k of ['e', 'ew']) if (Array.isArray(d[k])) { d[k] = d[k].map((x: unknown) => typeof x === 'string' ? intera(x) : x); if (k === 'e') d.e = d.e.filter(Boolean); }
     // 09/12 (giudici v5): un «perché» scritto senza la sua opzione («: la costante è…», gpt-oss) riprende l'opzione al suo posto;
     // un «perché» che è un frammento di chiavi («applicazione0», «t0», Gemini) non è una spiegazione: manca, e va riscritto
     if (Array.isArray(d.ew) && Array.isArray(d.o)) d.ew = d.ew.map((x: unknown, k: number) => typeof x !== 'string' || /^[a-z_]+\d+$/i.test(x.trim()) ? ''
@@ -308,6 +310,7 @@ const FiltroQuiz = (() => {
       if (!Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 5 opzioni');
       else {
         if (new Set(d.o.map((x: string) => n2(x))).size < 5) p.push('opzioni uguali');
+        if (d.o.some(monca)) p.push('opzione ferma a metà: completala');
         if (correttaLunga(d.o) === 2) p.push('la corretta è la più lunga (marcatamente): accorciala o allunga i distrattori');
         if (d.o.slice(1).some((x: string) => n2(x).includes(n2(d.o[0])) && n2(d.o[0]).length > 3)) p.push('la corretta è contenuta in un distrattore');
         else if (equivalenti(d.o)) p.push('opzioni equivalenti: due opzioni dicono la stessa cosa (stesso valore o stessa formula con i termini in altro ordine)');

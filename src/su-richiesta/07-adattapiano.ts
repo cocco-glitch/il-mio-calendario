@@ -28,15 +28,14 @@ const AdattaPiano = (() => {
    *  lavoro svolto (non quella del ricalcolo: un altro dispositivo che ricalcola dopo vincerebbe sul segno «da fare»). Niente spunte scritte. */
   function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: Svolto[], prog: Prog[], oggi: string): Map<VocePianoAI, number> {
     const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, number>(), segni = segniDi(p, prog), giorno = (t: number) => ymd(new Date(t));
-    const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => Pianificatore.livelliDi(p.vincoliAI, 4).filter(i => i >= l && i <= (x.f || l));
+    const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => Pianificatore.livelliVoce(p.vincoliAI, l, x);
     grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
     const giuste = new Map<string, [number, number]>(), ultimo = new Map<string, number>(), l1 = new Map<string, number>(), gg = new Map<string, number[]>();
     for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
-      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue; ultimo.set(k, Math.max(ultimo.get(k) || 0, ...tt));
+      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (m.due) fatti[u + '~C'] = { data: m.due, quota: m.q! }; if (!tt.length) continue; ultimo.set(k, Math.max(ultimo.get(k) || 0, ...tt));
       const q = Math.min(1, tt.length / (l > 2 ? Math.max(5, m.tot) : m.tot));
       if (!sv[k] || sv[k].quota < q) sv[k] = { data: giorno(Math.max(...tt)), quota: q };
       if (l === 1) l1.set(u, Math.min(l1.get(u) || Infinity, ...tt)); if (l === 4) gg.set(k, tt.concat(gg.get(k) || []));
-      if (m.due) fatti[u + '~C'] = { data: m.due, quota: 0 };
       if (m.t === 'quiz') { const q = giuste.get(u) || [0, 0]; if (l === 3) giuste.set(u, [q[0] + (m.ok || 0), q[1] + m.tt.length]); }
     }
     giuste.forEach(([ok, n], u) => { if (ok < n * .6) fatti[u + '~D'] = { data: oggi, quota: 0 }; });
@@ -72,7 +71,7 @@ const AdattaPiano = (() => {
     const grup = new Map<string, LivelloSvolto>();
     for (const { v, g } of voci(p)) if (v.isRipassoFSRS && finita(v)) fatti[v.k.split('~').slice(2).join('~')] = { data: dataFatta(v.k, g.data), quota: 1 };
     for (const { v, g } of tutte) {
-      const c = v.uid + '~L' + v.livelloCognitivo, x = grup.get(c) || { tot: 0, fatto: 0, data: '', fin: 0, v: [] }, m = intera(v); x.f = v.livelloFino || x.f;
+      const c = v.uid + '~L' + v.livelloCognitivo, x = grup.get(c) || { tot: 0, fatto: 0, data: '', fin: 0, v: [] }, m = intera(v); x.f = v.livelloFino || x.f; x.s ||= v.senza2;
       if (v.intero) x.tot = (x.m = m) * v.intero[1]; else x.tot += m;   // le voci sono in ordine di data: vale la misura dell'ultimo ricalcolo
       // parte finita = tutti i suoi minuti; parte iniziata = minuti reali al tuo ritmo, mai oltre il 90%
       if (fatta(v)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; }

@@ -314,7 +314,7 @@ const Artefatto = (() => {
       await respira();
     }
     nuovi.push(...altri); if (!nuovi.length) return;
-    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi)); else Stato.unisci(nuovi);
+    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi, 'unisci', true)); else Stato.unisci(nuovi, 'unisci', true);
   }
   const leggi = async (r: Raccolta, nomi: string[]): Promise<Snap[]> => {
     const out: Snap[] = [];
@@ -401,7 +401,7 @@ const Artefatto = (() => {
   // «Google Drive» di chi guarda. Unico aggancio: Drive.firma (06-drive.ts), da cui passano api() e le letture dirette. Scrivere no.
   /** Risposta di un tool del connettore (contratto: `payload`, oppure `content` con testo o risorse incorporate). */
   type RispMcp = { payload?: unknown; content?: unknown[] };
-  type FileDrive = { id: string; title?: string; name?: string; mimeType?: string; modifiedTime?: string; fileSize?: string; size?: string; viewUrl?: string; webViewLink?: string; parentId?: string; parents?: string[] };
+  type FileDrive = { id: string; title?: string; name?: string; mimeType?: string; modifiedTime?: string; fileSize?: string; size?: string; viewUrl?: string; webViewLink?: string; parentId?: string; parents?: string[]; shortcutDetails?: object };
   type Mcp = { callTool(server: string, tool: string, input: object, opz?: object): Promise<RispMcp> };
   let mcp: Promise<Mcp | null> | null = null;
   const prendiMcp = (): Promise<Mcp | null> => { const c = claudeRuntime(); return !c ? Promise.resolve(null) : mcp || (mcp = conTempo(c.use('mcp') as Promise<Mcp | null>, 20e3)); };
@@ -480,7 +480,7 @@ const Artefatto = (() => {
   const traduci = (q: string): string => q.replace(/\bname\s+contains\b/g, 'title contains').replace(/\bname\s*(!?=)\s*/g, 'title $1 ')
     .replace(/'me'\s+in\s+owners/g, "owner = 'me'").replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");
   const daFile = (f: Partial<FileDrive>) => ({ id: f.id, name: f.title ?? f.name ?? '', mimeType: f.mimeType || '', modifiedTime: f.modifiedTime || '', size: f.fileSize ?? f.size,
-    webViewLink: f.viewUrl || f.webViewLink || 'https://drive.google.com/file/d/' + f.id + '/view', parents: f.parentId ? [f.parentId] : f.parents });
+    webViewLink: f.viewUrl || f.webViewLink || 'https://drive.google.com/file/d/' + f.id + '/view', parents: f.parentId ? [f.parentId] : f.parents, shortcutDetails: f.shortcutDetails });
   const json = (x: unknown): Response => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
   /** Una richiesta a www.googleapis.com/drive/v3 resa dal connettore, con la stessa Response che darebbe Google. */
   async function drive(indirizzo: string | URL, opz: RequestInit = {}): Promise<Response> {
@@ -497,7 +497,7 @@ const Artefatto = (() => {
         out.push(...(r.files || []).map(daFile)); token = r.nextPageToken || '';
       } while (token && out.length < voluti && ++giri < 10);
       if (/^name/.test(q.orderBy || '')) out.sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
-      return json({ files: out, nextPageToken: token && out.length >= voluti ? token : undefined });
+      return json({ files: out, nextPageToken: token || undefined });
     }
     if (m[2] || q.alt === 'media') return new Response(contenuto(await strumento('download_file_content', { fileId: id, ...(m[2] ? { exportMimeType: q.mimeType || 'text/plain' } : {}) }), q.mimeType || 'application/octet-stream'));
     return json(daFile(oggetto<FileDrive>(await strumento('get_file_metadata', { fileId: id, excludeContentSnippets: true }))));

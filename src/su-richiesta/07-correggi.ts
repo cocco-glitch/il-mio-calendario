@@ -52,7 +52,7 @@ const Correggi = (() => {
   const NEG = /(?<!\p{L})(?:non|né|nessun[oa]?|niente|nulla|mai|senza|neppure|nemmeno|neanche|not?|never|neither|nor|none|nothing|without|cannot)(?!\p{L})|n['’]t(?!\p{L})/giu;
   const VUOTE = new Set('di e ed o a in su da per con è sono che del dei al alla nel tra fra non ma se si of to and or is are the at by from with as but not on for'.split(' '));
   const TEMPI: Record<string, string> = { second: 's', sec: 's', minut: 'min', hour: 'h', or: 'h', giorn: 'd', day: 'd', di: 'd', week: 'w', settiman: 'w', month: 'm', mes: 'm', year: 'a', ann: 'a' };
-  const inCifre = (x: string) => x.replace(/\p{L}+/gu, w => { const n = /^un[oa]?$/i.test(w) ? undefined : Locale.NUMERI_PAROLA.get(w.toLowerCase()); return n === undefined ? w : String(n); });
+  const inCifre = (x: string) => x.replace(/\p{L}+/gu, w => { const n = /^un[oa]?$/i.test(w) ? undefined : Numeri.NUMERI_PAROLA.get(w.toLowerCase()); return n === undefined ? w : String(n); });
   // nomi delle unità, IT ed EN, e il loro simbolo: è lingua, non materia. «volte» non è «volt»
   const PREF: Record<string, string> = { chilo: 'k', kilo: 'k', etto: 'h', hecto: 'h', deci: 'd', centi: 'c', milli: 'm', micro: 'µ', nano: 'n', pico: 'p', mega: 'M', giga: 'G' };
   const UNITA: [string, string][] = [['g', 'gramm[oi]|grams?'], ['m', 'metr[oi]|met(?:er|re)s?'], ['L', 'litr[oi]|lit(?:er|re)s?'], ['mol', 'mol[ei]|moles?'], ['s', 'second[oi]|seconds?'], ['J', 'joules?'], ['W', 'watts?'], ['V', 'volts?'], ['A', 'amp[eè]res?'],
@@ -70,7 +70,7 @@ const Correggi = (() => {
   /** Ogni numero con la parola che lo segue («5 litri al minuto» → 5, litr, min); anche i numeri in lettere. */
   function misure(x: string): Misura[] {
     const t = inCifre(x.replace(CIT, '').replace(SIGLE, ' · ').replace(/\s*(?:per ?cento|percent)(?!\p{L})/giu, '%').replace(/(?<!\p{L})(?:mm|millimet\p{L}+)(?: di| of)? (?:hg|mercur\p{L}+)/giu, 'mmHg').replace(/€ ?(\d[\d.,]*)/g, '$1 €').replace(/(?:gradi|degrees?) (?=celsius|centigrad)/gi, '°').replace(/°(?:celsius|centigrad[oi]?)/gi, '°C'));
-    return Locale.numeri(t).map(({ n, i, l }) => {
+    return Numeri.numeri(t).map(({ n, i, l }) => {
       const m = t.slice(i + n.length).match(/^[\s\u00a0]*(?:([%‰]|°\p{L}?|[\p{L}Ω€$]+[²³]?)(?!\p{L}))?(?:\s*\/\s*|\s+(?:al|allo|alla|ogni|per|a|an|each|every)\s+|\s+all['’])?(\p{L}+)?/u)!;
       const u = m[1] && !VUOTE.has(m[1].toLowerCase()) ? m[1] : '', r = /\/|\s(?:al|allo|alla|ogni|per|an?|each|every)\s|all['’]/.test(m[0].slice(m[1] ? m[0].indexOf(m[1]) + m[1].length : 0)) ? m[2] : '';
       return { n, l, u: radice(u), r: radice(r), parola: u.length > 3 && !simbolo(u) };
@@ -138,7 +138,7 @@ const Correggi = (() => {
     // solo pagine date a Wind: ogni altra diventa quella della prova
     const pag = (x: string) => Rimandi.unifica(x).replace(CIT, c => et.has(Rimandi.num(c, true).toLowerCase()) ? c : ' [p. ' + v.p + ']');
     for (const x of (Array.isArray(o.frasi) ? o.frasi : []) as Record<string, unknown>[]) {
-      const da = frase(str(x?.prima), tt); let a = pag(Locale.glosse(Locale.lettere(str(x?.dopo))));
+      const da = frase(str(x?.prima), tt); let a = pag(Numeri.glosse(Numeri.lettere(str(x?.dopo))));
       if (!da || !a) { via.push('«prima» non è una frase della lezione'); continue; }
       if (da.match(CIT) && !a.match(CIT)) a = a.replace(/\s*([.!?…]*)$/, ' [p. ' + v.p + ']$1');
       const m = fuori(a, da, v.q) || (lungo(a, da) ? '«dopo» è troppo lungo: cambia solo l’errore' : ''); if (m) { via.push(m); continue; }

@@ -486,7 +486,8 @@ async function avvia(): Promise<void> {
   avvisoNovita();
   setTimeout(() => void dbAudio().then(d => { if (!d) return; const c = d.transaction('reg').objectStore('reg').count();   // K-02: registrazione salvata e mai trascritta
     c.onsuccess = () => { if (c.result) avviso('🎙 Hai una lezione audio registrata e non ancora trascritta: la riprendi da un appunto con «🎙 Lezione audio».', 8000); }; }), 3000);
-  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani(); }, 2500);   // 04/12 motore unico B2
+  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani();
+    if (localStorage.getItem('imc-prepara-claude')) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.mostra(), () => undefined); }, 2500);   // 04/12 motore unico B2; 24/12 (N36): coda interrotta → «Riprendi»
   Drive.precarica();
   Timer.parti();
   Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));
@@ -552,7 +553,7 @@ const Aggiornamento = (() => {
     });
   }
   /** Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
-  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
+  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
   /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
    *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
   function daSola(w: ServiceWorker, v: string): void {

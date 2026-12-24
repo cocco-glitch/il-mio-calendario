@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Seleziona', exact=True).click(); pg.locator('.bib-riga input[type=checkbox]').first.check(); pg.wait_for_selector('.bib-sel')
     sel = pg.locator('.bib-sel').inner_text()
     ok(not any(c in sel for c in '📁🗑') and '1 libro selezionato' in sel and 'Sposta in…' in sel, 'barra di selezione senza emoji (%r)' % sel.replace('\n', ' | '))
-    pg.get_by_role('button', name='Deseleziona').click()
+    pg.get_by_role('button', name='Fine', exact=True).click(); pg.wait_for_selector('.bib-sel', state='detached')
     ai_libri(pg, 'Campbell'); pg.locator('.bib-riga', has_text='Campbell').click(); pg.wait_for_selector('.bib-schede')
     sch = pg.locator('.bib-schede').inner_text()
     ok(sch.count('Campbell Biologia') <= 1 + sch.count('Campbell Biologia.pdf'), 'la panoramica non ripete il nome del libro (%d volte)' % sch.count('Campbell Biologia'))

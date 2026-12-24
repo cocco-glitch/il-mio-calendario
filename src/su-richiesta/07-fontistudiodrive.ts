@@ -27,12 +27,12 @@ const FontiStudioDrive=(()=>{
     }catch(e){console.warn('[FontiStudioDrive] testo non salvato su Drive',e);}
   }
   /** 16/12: libro oltre i 9 MB → anche i pezzi del PDF su Drive, così in Claude si apre il PDF vero (0 click, in sottofondo). */
-  async function pezzi(f: {id:string; modificato:string}, b: Blob, nome: string, riprova = false) {
-    if (b.size <= 9e6) return;
+  async function pezzi(f: {id:string; modificato:string}, b: Blob, nome: string, riprova = false): Promise<boolean> {
+    if (b.size <= 9e6) return true;
     try {
       await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined');
-      await PdfPezzi.prepara(f, b, nome, riprova);
-    } catch (e) { console.warn('[FontiStudioDrive] pezzi', e); }
+      await PdfPezzi.prepara(f, b, nome, riprova, true); return true;
+    } catch (e) { console.warn('[FontiStudioDrive] pezzi', e); return false; }
   }
   /** File di Drive di un PDF della Biblioteca: il suo id, o la copia su Drive di un PDF «locale-…» (intervento A). */
   const suDrive=(p:PdfLibro)=>p.id&&!p.id.startsWith('locale-')?p.id:p.drive;
@@ -55,11 +55,12 @@ const FontiStudioDrive=(()=>{
     const id=suDrive(p);if(IN_ARTEFATTO||!Drive.collegato||!id)return;
     try{
       const m=await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}) as {modifiedTime?:string};if(!m.modifiedTime)return;
-      const x=l&&Stato.prendi<LibroRec>(l.id);
-      if(x&&p.driveModificato!==m.modifiedTime)Stato.salva({...x,pdf:x.pdf.map(q=>q.nome===p.nome&&q.id===p.id?{...q,driveModificato:m.modifiedTime}:q)});
+      // 24/12 (N36): anche la grandezza e, a blocchi finiti, le figure: senza, un libro grande risultava pronto con il solo testo
+      const scrivi=(y:Partial<PdfLibro>)=>{const x=l&&Stato.prendi<LibroRec>(l.id),q=x&&x.pdf.find(q=>q.nome===p.nome&&q.id===p.id);if(x&&q&&JSON.stringify({...q,...y})!==JSON.stringify(q))Stato.salva({...x,pdf:x.pdf.map(z=>z===q?{...q,...y}:z)});};
+      scrivi({driveModificato:m.modifiedTime,byte:b.size});
       const f = { id, modificato: m.modifiedTime };
       await salvaSe(f, b, p.nome);
-      await pezzi(f, b, p.nome, riprova);
+      if(await pezzi(f, b, p.nome, riprova)&&b.size>9e6)scrivi({figure:m.modifiedTime});
     }catch(e){console.warn('[FontiStudioDrive] versione Drive non letta',e);}
   }
   // ---------- Intervento B (15/12): testo dei libri su Drive, per l'artefatto di Claude ----------
@@ -183,7 +184,7 @@ const FontiStudioDrive=(()=>{
   async function leggibili(libri:LibroRec[]):Promise<{n:number;di:number;mancano:LibroRec[]}>{
     const conPdf=libri.filter(l=>l.pdf.length);let nomi=new Set<string>();   // 17/12: anche quali mancano (Spazio li elenca)
     if(conPdf.some(l=>l.pdf.some(p=>p.driveModificato)))nomi=new Set(((await Drive.api('files',{query:{q:"name contains 'testo-' and trashed = false",fields:'files(id,name)',pageSize:'1000'}}) as {files?:{name:string}[]}).files || []).map(x=>x.name));
-    const mancano=conPdf.filter(l=>!l.pdf.every(p=>{const id=suDrive(p);return id&&p.driveModificato&&nomi.has(nomeParte({id,modificato:p.driveModificato},0));}));
+    const mancano=conPdf.filter(l=>!l.pdf.every(p=>{const id=suDrive(p);return id&&p.driveModificato&&nomi.has(nomeParte({id,modificato:p.driveModificato},0))&&(!(p.byte!>9e6)||p.figure===p.driveModificato);}));   // 24/12 (N36): oltre 9 MB anche le figure
     return {n:conPdf.length-mancano.length,di:conPdf.length,mancano};
   }
   return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili,dalLettore,scaricaLibro,perLettore,pagineLezione};

@@ -2,7 +2,7 @@
 - «a::b» senza spazi diventa una carta (prima ignorato, mentre «a :: b» sì);
 - i segnaposto dei modelli di appunto («domanda :: risposta», «simbolo :: significato», «{{formula}}», «{{…}}») non diventano carte;
 - un appunto nuovo da modello non crea nessuna carta finché non lo si riempie.
-Prima i tre lettori erano tre regex diverse (Appunti.estraiCarte, Neuro.cloze, Carte.daMarkdown)."""
+Prima i tre lettori erano tre regex diverse (Appunti.estraiCarte, Neuro.cloze, ImportaCarte.daMarkdown)."""
 import sys, json
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     nq = pg.evaluate("t => Neuro.cloze(t, { max: 50 }).map(d => d.q)", TESTO)
     ok(len(nq) == 3 and 'Cosa produce il mitocondrio?' in nq and not any('domanda' == q or 'simbolo' == q for q in nq),
        'quiz dagli appunti: le stesse 3 domande (%s)' % json.dumps(nq, ensure_ascii=False))
-    md = pg.evaluate("() => Carte.leggi('x.md', 'Capitale d\\'Italia::Roma\\nH2O :: acqua\\ndomanda :: risposta').carte.map(c => [c.f, c.r])")
+    md = pg.evaluate("async () => (await caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined'), ImportaCarte.leggi('x.md', 'Capitale d\\'Italia::Roma\\nH2O :: acqua\\ndomanda :: risposta')).carte.map(c => [c.f, c.r])")
     ok(md == [["Capitale d'Italia", 'Roma'], ['H2O', 'acqua']], 'import .md: «a::b» letto, segnaposto scartato (%s)' % json.dumps(md, ensure_ascii=False))
     # ogni modello di appunto, appena creato, non dà nessuna carta
     vuoti = pg.evaluate("() => MODELLI_APPUNTO.map(m => [m.id, Appunti.estraiCarte(m.testo).length])")
