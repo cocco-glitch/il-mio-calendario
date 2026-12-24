@@ -234,8 +234,9 @@ const Carte = (() => {
     const m = mem(v), oggiK = ymd(new Date()), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
     return [1, 2, 3, 4].map(g => g === 1 ? 0 : Ripassi.intervallo(forza(Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t).s), Ripassi.ritenzione(oggiK)));
   }
-  /** 4a (06/12): il modo (gira/scelta/scrivi) è il 5° elemento del log: «Scelta» è riconoscimento, la calibrazione di 4b lo separa dal richiamo. */
-  function valuta(v: Voce, g: number, sec?: number, mo?: ModoCarte): void {
+  /** Torna «Annulla» (24/12): la memoria com'era, e il voto fra i `tolti`, così non rientra da un altro dispositivo. Test: carta_annulla.py.
+   *  4a (06/12): il modo (gira/scelta/scrivi) è il 5° elemento del log: «Scelta» è riconoscimento, la calibrazione di 4b lo separa dal richiamo. */
+  function valuta(v: Voce, g: number, sec?: number, mo?: ModoCarte): { annulla: () => void } {
     const oggiK = ymd(new Date()), m = mem(v), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
     const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
     const iv = g === 1 ? 0 : Ripassi.intervallo(forza(st.s), Ripassi.ritenzione(oggiK));
@@ -244,6 +245,9 @@ const Carte = (() => {
     const l = m?.log || [], tolti = (Stato.rec.get(idMem(v)) as Memoria | undefined)?.tolti, voce = () => mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]; while ([...l.map(UnioneMem.chiave), ...tolti || []].includes(UnioneMem.chiave(voce()))) sec = (sec || 0) + 1;
     Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + viva(v.c).id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
       n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: l.concat([voce()] as any).slice(-50), ...(tolti ? { tolti } : {}) } as Memoria, true);
+    const era = m && { ...m }, k = UnioneMem.chiave(voce());
+    return { annulla() { const ora = mem(v); if (!ora) return;   // se nel frattempo è arrivato il voto di un altro dispositivo, quello resta
+      const z = era && ora.n === era.n + 1 ? era : UnioneMem.senza(ora, [k]); Stato.salva({ ...z, tolti: UnioneMem.tutti({ tolti: [k] } as Memoria, ora), deleted: !z.n && !era || undefined } as Memoria); } };
   }
   /**
    * v0.20.3: le domande sbagliate dei quiz diventano flashcard in automatico, nel mazzo «⚠️ Errori dei quiz»
@@ -406,14 +410,17 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   v.corpo.classList.add('carte-corpo');   // 15/12 redesign: margini come la testata, la carta non tocca i bordi
   v.corpo.append(h('div.carte-testa', null, sceltaModo), area);
 
+  // 24/12 (ok dell'utente): l'ultimo voto si annulla finché il ripasso è aperto; la carta torna girata, coi quattro voti pronti
+  const NOMI = ['Di nuovo', 'Difficile', 'Bene', 'Facile'], piede = h('div'); v.corpo.append(piede);
   const avanti = (g: number) => {
-    const x = coda[i]; esito({ g, gg: Carte.anteprima(x)[g - 1] }); if (!opz.libere?.has(x)) Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
+    const x = coda[i], era = [i, fatte, giuste], fila = coda.slice(), rip = ripetute.get(x.c.id) || 0; let voto: { annulla: () => void } | undefined; esito({ g, gg: Carte.anteprima(x)[g - 1] }); if (!opz.libere?.has(x)) voto = Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
     fatte++; if (g >= 3) giuste++;
     if (g === 1) { const n = (ripetute.get(x.c.id) || 0) + 1; ripetute.set(x.c.id, n); if (n <= 2) coda.splice(Math.min(coda.length, i + 4), 0, x); }
     i++; mostra();
+    piede.append(h('button.btn-testo.carte-annulla', { type: 'button', onclick: () => { voto?.annulla(); esito({ annulla: true }); [i, fatte, giuste] = era; coda.splice(0, coda.length, ...fila); ripetute.set(x.c.id, rip); mostra(true); } }, icona('ripeti', 16), 'Annulla «' + NOMI[g - 1] + '»'));
   };
-  function mostra(): void {
-    svuota(area); girata = false; t0 = Date.now();
+  function mostra(rivoto = false): void {
+    svuota(area); svuota(piede); sceltaModo.hidden = false; girata = false; t0 = Date.now();
     if (opz.fine && Date.now() > opz.fine) coda.length = i;
     svuota(contatore); contatore.append(rullo('carte', Math.min(i + 1, coda.length) + '/' + coda.length));   // 14/12 allineamento 3
     if (i >= coda.length) {
@@ -443,11 +450,11 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       leggi = () => [risp.textContent || '']; Ascolta.dici(leggi); };
     leggi = () => [fronte.textContent || '']; Ascolta.dici(leggi);
     const voti = () => {
-      const iv = Carte.anteprima(x), nomi = ['Di nuovo', 'Difficile', 'Bene', 'Facile'];
+      const iv = Carte.anteprima(x);
       const testoIv = (d: number) => d === 0 ? '<10 min' : d < 30 ? d + ' g' : d < 365 ? Math.round(d / 30) + ' mesi' : '1 anno+';
-      return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, nomi[g - 1]), h('small', null, testoIv(iv[g - 1])))));
+      return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, NOMI[g - 1]), h('small', null, testoIv(iv[g - 1])))));
     };
-    const giustaS = rispostaDi(c, x.rev), base = modo === 'auto' ? modoAuto(x) : modo;
+    const giustaS = rispostaDi(c, x.rev), base = rivoto ? 'gira' : modo === 'auto' ? modoAuto(x) : modo;
     const altreS = base === 'scelta' ? altreRisposte(c, x.rev, giustaS) : [];
     const modoQui: ModoCarte = base === 'scelta' && altreS.length < 2 ? 'gira' : base;   // poche carte simili: questa si gira
     modoOra = modoQui;   // 4a: nel log va il modo effettivo di questa carta
@@ -462,7 +469,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; dy = e.clientY - y0; carta.style.transform = 'translateX(' + dx / z + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
       const rilascia = () => { if (!x0) return; x0 = 0; carta.style.transform = ''; carta.classList.remove('verso-ok', 'verso-ko'); if (girata && Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) avanti(dx > 0 ? 3 : 1); };
       carta.addEventListener('pointerup', rilascia); carta.addEventListener('pointercancel', rilascia);
-      area.appendChild(sotto);
+      area.appendChild(sotto); if (rivoto) carta.click();
     } else if (modoQui === 'scelta') {
       const giusta = giustaS, opz = mescolaU([...altreS, giusta]);
       const forme = ['▲', '◆', '●', '■'];
