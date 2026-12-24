@@ -2218,3 +2218,7 @@
 ## 16:02Z
 - UTENTE: «certo» alla domanda di mettere online la correzione dei PDF da Drive con «Seleziona tutti» e aggiornare l’app dentro Claude.
 - App dentro Claude: 1798128123-fc77. Push di ef1e1ac7 su main in corso.
+
+## 16:07Z
+- C: 2cda5c52 su claude/libri-omonimi = ripasso finale + 6g.1.i + 6g.1.l. CI automatica all’arrivo, poi D. N35 a parte.
+- D: prima 53dee08b, poi 2cda5c52.
