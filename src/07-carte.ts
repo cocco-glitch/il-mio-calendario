@@ -131,12 +131,13 @@ const Carte = (() => {
       const t = c && g.find(x => chi(x) === chi(c)) || (c && liberi.some(x => chi(x) !== chi(liberi[0])) ? liberi.find(x => vicino(x.r, c.r)) : liberi[0]); if (t) prima.set(b, chi(t)); }
     return lista.map((x, i) => { const id = prima.get(basi[i]) === chi(x) ? basi[i] : suo(x); return visti.has(id) ? '' : (visti.add(id), id); });
   }
-  /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano); domanda corretta di poco = stessa storia (U-012). */
-  function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>): number {
+  /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano). `tutte` = la lista è il mazzo intero (appunto, file riletto): solo così una carta che non c'è più è stata
+   *  tolta, e una domanda corretta di poco ne prende la storia (U-012). 24/12: chi aggiunge una carta non lo dice; prima «Cos'è l'ipertensione?» cancellava «Cos'è l'ipotensione?» e ne prendeva i ripassi. */
+  function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>, tutte = false): number {
     let n = 0;
     const sost = (s: string) => !immagini ? s : s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto);
     const voci = lista.map(x => ({ f: sost(x.f), r: sost(x.r), tag: x.tag })), idl = idDi(idMazzo, voci), ids = new Set(idl);
-    const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
+    const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => tutte && c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
     for (const [k, x] of voci.entries()) {
       const { f, r } = x, id = idl[k]; if (!id) continue;
       const prima = Stato.prendi<Carta>(id);
@@ -169,7 +170,7 @@ const Carte = (() => {
     let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     const nomeM = d.nome || nome.replace(/\.(txt|csv|tsv|md|markdown|json)$/i, '');
     if (!m) m = nuovoMazzo(nomeM, padre, { fonte: { id, tipo: 'file' }, ...(d.micro ? collega(d.micro + ' ' + nomeM, percorso) : collega(nomeM, percorso)) });
-    return riempi(m.id, d.carte, immagini);
+    return riempi(m.id, d.carte, immagini, true);
   }
   /** Importa una cartella Drive: la cartella è un mazzo, le sottocartelle sotto-mazzi, ogni file un mazzo. */
   async function importaCartellaDrive(id: string, nome: string, padre?: string, percorso = ''): Promise<{ mazzi: number; carte: number }> {
@@ -505,11 +506,11 @@ function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
     elimina: c ? () => { Stato.elimina(c.id); } : undefined,
     salva: () => {
       if (!f.value.trim()) return;
-      if (c && Carte.hash(idMazzo + '|' + norm(c.f)) !== Carte.hash(idMazzo + '|' + norm(f.value))) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
+      if (c) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
       prima?.(); Carte.riempi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
       const id = 'cr-' + Carte.hash(idMazzo + '|' + norm(f.value.trim())), nc = Stato.prendi<Carta>(id);
       if (nc) { nc.inversa = inv.checked || undefined; Stato.salva(nc); }
-      if (!c) setTimeout(() => editorCarta(idMazzo), 50);   // pronta la prossima (creare deve essere veloce)
+      setTimeout(() => editorCarta(idMazzo), 50);   // pronta la prossima (creare deve essere veloce)
     } });
 }
 
