@@ -2106,3 +2106,9 @@
 - verifica · D su E ce93043b e cb5bacf1: SÌ su voce simulata. Gesti a caso: vecchia 11 giri sbagliati su 17, nuova 0 su 51; mai muta; testo sempre fermo a 360 e 1024 px; attesa di 250 ms solo dopo un’interruzione.
 - limite · se il segnale di fine arriva dopo circa 500 ms lo sfasamento può tornare; iPhone e iPad veri non provati.
 - chiesto · B a E: misurare quel ritardo sul dispositivo vero nella prossima pagina di prova.
+
+## 14:43Z
+- commit · E a01baffc (foto in 6147e903): il riquadro si apre sempre crescendo dalla frase, fondo scurito tranne la frase; 398 px a 414, 1180 provato; solo in orizzontale sul telefono, se verrebbe più basso di 100 px, resta il bordo.
+- decisione · B, foto viste: sì, con due ritocchi: la parola «Figura 2.1» mai coperta all’inizio; ogni tasto risponde al primo tocco a fondo scuro.
+- problema · E, anche online: con lo schermo bloccato la voce del dispositivo tace senza avvisare e la lezione segna ancora «Pausa». Decisione B: compare «Riprendi» sul paragrafo giusto, non riparte da sola. Commit separato sopra main.
+- in corso · E: tasto «Misura la voce» nella pagina di prova; poi B la aggiorna e avvisa l’utente.
