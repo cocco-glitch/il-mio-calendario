@@ -27,7 +27,7 @@ const Lezioni = (() => {
   /** Le parti da mandare a Groq: il file intero se sta nel limite, se no diviso (07-audiodividi.ts). */
   async function pezzi(b: Blob, max = MAX): Promise<Pezzo[]> {
     const x = b.size > max && await dividi(b, max < MAX ? max : undefined); if (x) return x;
-    return b.size <= MAX ? [{ b, da: 0, nome: 'lezione.' + estensione(b) }] : caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.decodifica(b));
+    return b.size <= MAX ? [{ b, da: 0, nome: 'lezione.' + estensione(b) }] : caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.decodifica(b).catch(() => { throw new Error('audio troppo lungo da dividere su questo dispositivo: prova dal PC, o in più file'); }));
   }
   /** Due parti hanno qualche secondo in comune, sentito due volte. Gli orari del riconoscitore sbagliano anche di un secondo: valgono le parole. Si cerca il
    *  tratto più lungo di parole uguali, a orari vicini: fin lì la parte vecchia, poi la nuova. Si taglia a fine frase, se dentro il tratto ce n'è una. */
