@@ -24,7 +24,18 @@ function tetto(inizio) {
 }
 
 const testi = sorgenti();
+// 24/12: ogni test di test/ gira davvero. In un'unione (52d8fee9) 5 test Python sono usciti da tutti.sh perché ne esiste uno Node con lo stesso nome,
+// e CI e pre-push non li hanno più eseguiti senza dirlo. I file che non sono test si scrivono qui, uno per uno.
+const NON_TEST = { PY: 'chiedi_comune comune comune_ricalcola drive_finto mock_cervello pdf_colonne_intercalate pdf_due_colonne rete_fornitori scimmia servi'.split(' '), MJS: ['analizza_indice', 'pilota-pagine'] };
+const TUTTI = fs.readFileSync(path.join(RADICE, 'test/tutti.sh'), 'utf8'), fuoriPosto = [];
+for (const [nome, est] of [['PY', '.py'], ['MJS', '.mjs']]) {
+  const lista = TUTTI.match(new RegExp('^' + nome + '="([^"]*)"', 'm'))[1].split(/\s+/).filter(Boolean), file = fs.readdirSync(path.join(RADICE, 'test')).filter(f => f.endsWith(est)).map(f => f.slice(0, -est.length)), no = NON_TEST[nome];
+  fuoriPosto.push(...file.filter(f => !lista.includes(f) && !no.includes(f)).map(f => f + est + ' non è in ' + nome), ...lista.filter(f => !file.includes(f)).map(f => f + est + ' non esiste'),
+    ...lista.filter((f, k) => lista.indexOf(f) !== k).map(f => f + est + ' due volte in ' + nome), ...no.filter(f => !file.includes(f) || lista.includes(f)).map(f => f + est + ': da togliere da NON_TEST'));
+}
+if (fuoriPosto.length) console.log('test/tutti.sh: ' + fuoriPosto.join(' · '));
 const misure = [
+  { nome: 'test fuori dagli elenchi di test/tutti.sh', tetto: 0, valore: fuoriPosto.length },
   { nome: '`any` in src/ (`as any` + `: any`)', tetto: tetto('`any` in `src/`'),
     valore: testi.reduce((n, t) => n + (t.match(/as any|: any/g) || []).length, 0) },
   { nome: 'righe > 400 caratteri in src/', tetto: tetto('Righe > 400 caratteri'),
