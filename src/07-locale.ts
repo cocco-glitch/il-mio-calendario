@@ -207,43 +207,58 @@ const Locale = (() => {
       } return out; };
     const l = storte(testo); return l.length ? l.find(x => !storte(libro, true).includes(x)) || '' : '';
   }
-  /** Ogni numero, in cifre o a parole, con la sua unità: `g` = grandezza («g», «g/t»; «?/t» per «72 battiti al minuto»; '' = forse una misura: in una tabella, «4 lunghe ore»; '-' = «4 motivi»), `k` = valore di uno.
-   *  Riconosce anche mesi, anni, i simboli SI con il prefisso (mA, kV), «al/per/pro/ogni», «/», «min⁻¹», e in «5-10 mg» il 5. */
+  /** Ogni numero, in cifre o a parole, con la sua unità, staccata da «al giorno», «/kg»… : `g` = grandezza con i suoi «per» («g», «g/t», «g/g/t»; «?/t» per «72 battiti al minuto»; «g/?» = un «per» che
+   *  non si conosce; '' = forse una misura: in una tabella, «4 lunghe ore»; '-' = «4 motivi»), `k` = valore di uno, `h` = valore della sola unità, `due` = vicino a uno ione con due cariche.
+   *  Riconosce anche mesi, anni, i simboli SI con il prefisso (mA, kV), e in «5-10 mg» il 5. */
   const misurati = (t: string) => {
     const di = (u?: string): [string, number] | undefined => {
-      // «msec», «millisecondi» → «ms»; maiuscole e minuscole contano: «ms» sono millisecondi, «mM» millimolare
+      // «msec», «millisecondi» → «ms»; maiuscole e minuscole contano: «ms» sono millisecondi, «mM» millimolare, «K» kelvin
       const x = (u || '').replace(/^(?:(m|n)(?:illi|ano)?|(?:µ|μ|micro))sec\p{L}*$/iu, (_, p?: string) => (p || 'µ').toLowerCase() + 's'), s = /^([pnµμmkMG]?)(V|A|W|Hz|J|Pa|mol|cal|eV|N|Eq|M|s)$/.exec(x);
-      const l = /^(?:(mes[ei]|months?)|ann[oi]|years?)$/i.exec(x), gr = /^(?:[°º˚◦]|gradi|degrees?)\s?(c|f)/i.exec(x);
-      return s ? [s[2] === 's' ? 't' : s[2], s[1] ? [1e-12, 1e-9, 1e-6, 1e-6, 1e-3, 1e3, 1e6, 1e9]['pnµμmkMG'.indexOf(s[1])] : 1] : l ? ['t', l[1] ? 2629800 : 31557600] : gr ? ['°' + gr[1].toLowerCase(), 1]
-        : /^mm\s?Hg$/.test(x) ? ['Pa', 133.322] : /^(?:%|per\s?cent)/i.test(x) ? ['pc', 1] : /^(?:I?U|UI|[Uu]nit(?:à|s?)(?!\p{L}).*|[Ii]nternational.*)$/u.test(x) ? ['ui', 1] : misura(x);
+      const l = /^(?:(mes[ei]|months?)|ann[oi]|years?)$/i.exec(x), gr = /^(?:[°º˚◦]|gradi|degrees?)\s?(c|f)/i.exec(x), aq = /^([cm])m\s?H(g|[2₂]O)$/.exec(x);
+      return s ? [s[2] === 's' ? 't' : s[2] === 'M' ? 'mol/l' : s[2], (s[1] ? [1e-12, 1e-9, 1e-6, 1e-6, 1e-3, 1e3, 1e6, 1e9]['pnµμmkMG'.indexOf(s[1])] : 1) / (s[2] === 'M' ? 1e6 : 1)] : l ? ['t', l[1] ? 2629800 : 31557600]
+        : gr ? ['°' + gr[1].toLowerCase(), 1] : /^(?:K|kelvin)$/.test(x) ? ['°k', 1] : aq ? ['Pa', (aq[1] === 'c' ? 10 : 1) * (aq[2] === 'g' ? 133.322 : 9.80665)]
+        : /^(?:%|per\s?cent)/i.test(x) ? ['pc', 1] : /^(?:I?U|UI|[Uu]nit(?:à|s?)(?!\p{L}).*|[Ii]nternational.*)$/u.test(x) ? ['ui', 1] : misura(x);
     };
+    // il periodo ha molti nomi: «al dì», «die», «daily», «annuo». Le lettere sole («/d», «/y») valgono solo dopo un «per»
+    const ogni = (w: string): [string, number] | undefined => { const i = [/^(?:d[iì]e?|d|q\.?d|giornalier.|quotidian.|daily)$/i, /^(?:orari.?|hourly|hr)$/i, /^(?:settimanal.|weekly|wk)$/i, /^(?:mensil.|monthly|mo)$/i, /^(?:annu\p{L}+|yearly|yr|y)$/iu].findIndex(y => y.test(w));
+      return i < 0 ? di(w) || di(w.toLowerCase()) : ['t', [86400, 3600, 604800, 2629800, 31557600][i]]; };
     return Array.from(t.toLowerCase().matchAll(MISURATI), m => {
       const n = /^\d/.test(m[0]) ? numeri(m[0].replace(/\s/g, ''))[0].l.map(Number) : [V.get(m[0]) ?? +inCifre(m[0])], i = m.index! + m[0].length;
-      const da = /^\s?(?:[-–−]|(?:a|o|to|or)\s)\s?\d+(?:[.,]\d+)*/.exec(t.slice(i))?.[0].length || 0, r = t.slice(i + da), a = NOME_UNITA.exec(r);
-      const b = a && /^(?:\s*\/\s*|\s(?:per|al|alla|ogni|an?|pro|each|every)\s|\s(?:al)?l['’])([\p{L}µ]+)(?!['’])|^[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.exec(r.slice(a[0].length)), A = di(a?.[1]);
-      // «9 g di cloruro di sodio per litro» è una concentrazione come «9 g/l»
-      const B = di(b?.[1] || b?.[2] || a && /^\s(?:di|of)\s\p{L}+(?:\s\p{L}+){0,3}?\s(?:per|al|ogni|an?|each|every)\s(\p{L}+)/u.exec(r.slice(a[0].length))?.[1] || '');
-      return { n, x: t.slice(m.index!, i + (a ? da + a[0].length : 0)), g: B ? (A?.[0] || '?') + '/' + B[0] : A ? b ? '' : A[0] : a && !r.split(/[^\p{L}µ]+/u, 5).some(di) ? '-' : '', k: (A?.[1] || 1) / (B?.[1] || 1) };
+      const da = /^\s?(?:[-–−]|(?:a|o|to|or)\s)\s?\d+(?:[.,]\d+)*/.exec(t.slice(i))?.[0].length || 0, r = t.slice(i + da), a = NOME_UNITA.exec(r), A = di(a?.[1]);
+      let g = A?.[0] || '?', h = A?.[1] || 1, k = h, c = a ? r.slice(a[0].length) : '', z = 0;
+      for (let p; z < 2 && (p = PER.exec(c)); z++) {
+        const w = p[1] || p[2] || p[3], B = ogni(w); if (!B && (z || /^\s(?:di|of|d['’])/.test(p[0]))) break;
+        g += '/' + (B?.[0] || '?'); k /= B?.[1] || 1; c = c.slice(p[0].length); if (!B) { z++; break; }
+      }
+      return { n, x: t.slice(m.index!, i + (a ? da + a[0].length : 0)), k, h,
+        g: A || z && g !== '?/?' ? g.split('/').map((x, i) => i ? '/' + x : x).sort((x, y) => +(x[0] === '/') - +(y[0] === '/') || (x < y ? -1 : 1)).join('') : a && !z && !r.split(/[^\p{L}µ]+/u, 5).some(di) ? '-' : '',
+        due: /^(?:mol|Eq)/.test(g) && DUE.test(t.slice(Math.max(0, m.index! - 60), i).split(CLAUSOLA).pop()! + r.slice(0, 60).split(CLAUSOLA)[0]) };
     });
   };
-  const NOME_UNITA = /^[\s-]?(mm\s?Hg|(?:[°º˚◦]\s?|(?:gradi|degrees?)\s)(?:celsius|centigrad[io]|fahrenheit|[CF](?!\p{L}))|%|per\s?cento?(?!\p{L})|(?:unità inter|international u)\p{L}+|[\p{L}µ]+)/iu;
+  const NOME_UNITA = /^[\s-]?([cm]m\s?H(?:g|[2₂]O)|(?:[°º˚◦]\s?|(?:gradi|degrees?)\s)(?:celsius|centigrad[io]|fahrenheit|[CF](?!\p{L}))|%|per\s?cento?(?!\p{L})|(?:unità inter|international u)\p{L}+|[\p{L}µ]+)/iu;
+  /** Un «per» dopo l'unità, anche dopo la sostanza («9 g di cloruro di sodio per litro»): «/kg», «al dì», «una volta al giorno», «in un anno»; «min⁻¹»; «daily», «giornalieri», «die». */
+  const PER_COSA = /(?:\s*\/\s*|\s(?:(?:una volta|once)\s)?(?:(?:per|al|alla|ogni|an?|pro|each|every|for each|in (?:una?|an?|one|each|ogni))\s|(?:al)?l['’]|in un['’]))([\p{L}µ]+)(?!['’])|[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.source,
+    PERIODO = /\s(?:once\s)?(die|q\.?d(?!\p{L})|daily|giornalier[aeio]|quotidian[aeio]|hourly|orari[ao]?|weekly|settimanal[ei]|monthly|mensil[ei]|yearly|annu(?:al(?:ly)?|[aeio]))(?!\p{L})/u.source,
+    PER = RegExp('^(?:\\s(?:di|of|d[\'’])\\s?\\p{L}+(?:\\s\\p{L}+){0,3}?)?(?:' + PER_COSA + '|' + PERIODO + ')', 'iu');
+  const CLAUSOLA = /[.,;:](?!\d)|[\n\t|()]|\s(?:e|ed|and|o|or)\s/, DUE = /(?<!\p{L})(?:(?:calci|magnesi)(?:o|um)|Ca|Mg)(?!\p{L})|(?:²|\b2)[⁺+⁻]/u;
   const MISURATI = RegExp('(?<![\\p{L}\\d]|\\d[.,])(?:[1-9]\\d{0,2}(?:[ \\u00a0\\u202f]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)*)|' + LETTERE.source, 'gu');
   type Misurato = ReturnType<typeof misurati>[number];
-  /** Quantità che si scambiano davvero con lo stesso numero: «10 UI» → «10 ml», «10 mg» → «10 ml», «37 °C» → «37 °F». Non mEq e mmol (uguali per gli ioni con una
-   *  carica sola) né grammi e millilitri, chili e litri (uguali per l'acqua). */
+  const testa = (q: Misurato) => q.g.split('/')[0];
+  /** Quantità che si scambiano davvero con lo stesso numero: «10 UI» → «10 ml», «10 mg» → «10 ml», «37 °C» → «37 °F». Non grammi e millilitri, chili e litri (uguali per l'acqua); mEq e mmol
+   *  solo vicino a uno ione con due cariche, dove 1 mmol sono 2 mEq (per gli altri sono uguali, o non si sa). */
   const scambiata = (q: Misurato, m: Misurato) => {
-    const [x, c] = q.g.split('/'), [y, d] = m.g.split('/'), Q = /^(?:ui|g|l|mol|Eq)$/;
-    return x !== y && c === d && (Q.test(x) && Q.test(y) ? !/^(?:mol|Eq){2}$/.test(x + y) && !(x === 'g' && y === 'l' && q.k === 1e3 * m.k || x === 'l' && y === 'g' && m.k === 1e3 * q.k) : x[0] === '°' && y[0] === '°');
+    const x = testa(q), y = testa(m), Q = /^(?:ui|g|l|mol|Eq)$/;
+    return x !== y && (Q.test(x) && Q.test(y) ? /^(?:mol|Eq){2}$/.test(x + y) ? q.due || m.due : !(x === 'g' && y === 'l' && q.h === 1e3 * m.h || x === 'l' && y === 'g' && m.h === 1e3 * q.h) : x[0] === '°' && y[0] === '°');
   };
-  /** «300 µg» dove il libro ha solo «300 mg», «5 minuti» per «5 ore», «al secondo» per «al minuto»: stesso numero e stessa grandezza, valore diverso; o due quantità
-   *  che si scambiano. Nel dubbio nessun giudizio: nella pagina lo stesso numero è anche senza unità, una sua misura vale altrettanto («120 minuti» per «2 ore»,
-   *  «98,6 °F» per «37 °C»), o c'è con quell'unità e un'altra coda («25 mg» per «25 mg/kg»). */
+  /** «300 µg» dove il libro ha solo «300 mg», «5 minuti» per «5 ore», «al secondo» per «al minuto»: stesso numero e stessa grandezza, valore diverso; o due quantità che si scambiano. L'unità si
+   *  confronta anche da sola: «25 mg al dì» per «25 µg/die» si vede comunque sia detto il periodo. Nel dubbio nessun giudizio: nella pagina lo stesso numero è anche senza unità, una sua misura
+   *  vale altrettanto («120 minuti» per «2 ore», «98,6 °F» per «37 °C»), o c'è con quell'unità e un altro «per» («25 mg» per «25 mg/kg»). */
   function altraUnita(testo: string, pagina: string): string[] {
-    const P = misurati(pagina), pari = (q: Misurato, m: Misurato) => q.n.some(y => m.n.some(z => q.g === m.g ? Math.abs(y * q.k - z * m.k) <= .05 * z * m.k
-      : q.g + m.g === '°c°f' ? Math.abs(y * 1.8 + 32 - z) < 1 : q.g + m.g === '°f°c' && Math.abs((y - 32) / 1.8 - z) < 1));
+    const P = misurati(pagina), GRADI: Record<string, (v: number) => number> = { '°c': v => v, '°f': v => (v - 32) / 1.8, '°k': v => v - 273.15 };
+    const pari = (q: Misurato, m: Misurato) => q.n.some(y => m.n.some(z => q.g === m.g ? Math.abs(y * q.k - z * m.k) <= .05 * z * m.k : !!GRADI[q.g] && !!GRADI[m.g] && Math.abs(GRADI[q.g](y) - GRADI[m.g](z)) < .6));
     return misurati(testo).filter(m => {
-      const p = m.g > '-' ? P.filter(q => q.n.some(y => m.n.includes(y))) : [], testa = m.g.split('/')[0];
-      return (p.some(q => q.g === m.g) || p.some(q => scambiata(q, m)) && !p.some(q => q.g.split('/')[0] === testa)) && p.every(q => q.g) && !P.some(q => pari(q, m));
+      const p = m.g > '-' ? P.filter(q => q.n.some(y => m.n.includes(y))) : [], x = testa(m), stessa = p.filter(q => testa(q) === x);
+      return (p.some(q => q.g === m.g) || (x !== '?' && stessa.length ? stessa.every(q => q.h !== m.h) : p.some(q => scambiata(q, m)))) && p.every(q => q.g) && !P.some(q => pari(q, m));
     }).map(m => m.x);
   }
   /** `pagine` (la lezione): quelle citate dal paragrafo decidono se le formule sono perse; senza, si guarda tutto il testo. */
