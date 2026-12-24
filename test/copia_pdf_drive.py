@@ -38,7 +38,8 @@ FINTO = r"""
       if (!sid) { const n = 's' + S.next++; S.sess[n] = JSON.parse(opz.body); S.sess[n].len = +opz.headers['X-Upload-Content-Length'];
         return new Response('', { status: 200, headers: { Location: 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=' + n } }); }
       const meta = S.sess[sid], by = Array.from(new Uint8Array(await new Response(opz.body).arrayBuffer())), fid = 'p' + S.next++;
-      S.files[fid] = { id: fid, name: meta.name, parents: meta.parents, appProperties: meta.appProperties, bin: by, dichiarati: meta.len, mimeType: 'application/pdf', modifiedTime: new Date().toISOString() };
+      S.files[fid] = { id: fid, name: meta.name, parents: meta.parents, appProperties: meta.appProperties, bin: by, dichiarati: meta.len, mimeType: 'application/pdf', modifiedTime: new Date().toISOString(),
+        sha256Checksum: Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(by))), x => x.toString(16).padStart(2, '0')).join('') };   // come Drive vero: l'impronta dei byte arrivati
       return risp({ id: fid });
     }
     if (u.pathname.startsWith('/upload/')) {

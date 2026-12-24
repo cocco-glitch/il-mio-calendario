@@ -81,6 +81,15 @@ const QuizFoto = (() => {
   /** Allineamento 1 (16/12, D2): registro d'uso R6a, solo aperture e mai testo: «foto» mostrata (una volta per domanda), «foto-apri»
    *  toccata (il tempo sulla pagina lo conta già il lettore, «let»). Serve a decidere il riepilogo «Pagine da rivedere». */
   const uso = (s: string, k: string) => void chunk('uso.js', () => typeof Uso !== 'undefined').then(ok => { if (ok) Uso.a(s, k, undefined, () => null); });
+  /** Allineamento 2 della 153 (17/12): la citazione è la didascalia `dida` della pagina n (stampata `et`): la figura ritagliata con la didascalia
+   *  intera; il tocco la apre grande, «Apri nel libro» chiama `apri`. null se la figura non si trova. */
+  async function figura(lib: LibroRec, n: number, et: string, dida: string, apri: (el: Element) => void): Promise<HTMLElement | null> {
+    await chunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'); if (typeof FigureLibro === 'undefined') return null;
+    const k = dida.replace(/\s+/g, '').slice(0, 12), f = (await FigureLibro.diPagina(lib, n))?.find(x => x.dida.replace(/\s+/g, '').startsWith(k)), u = f && await FigureLibro.ritaglio(lib, n, f); if (!u) return null;
+    const b: HTMLElement = h('button.qz-pag-b', { type: 'button', 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + et, onclick: () => FigureLibro.zoom(b, u, { dida: f.dida, s: et, apri: () => apri(b) }) },
+      h('img', { src: u, alt: 'Pagina ' + et + ' del libro, la parte della figura' }));
+    return h('figure.qz-pag', null, b, h('figcaption.tenue.piccolo', null, f.dida + ' · p. ' + et + ' · tocca per vederla grande'));
+  }
   /** La foto della domanda, o null (libro o PDF assente, citazione non ritrovata). */
   async function foto(d: DomB): Promise<HTMLElement | null> {
     const x = libroDi(d), c = chiavi(d); if (!x || !c) return null;
@@ -96,8 +105,8 @@ const QuizFoto = (() => {
       const apri = (el: Element) => { uso('foto-apri', d.id); const sg = PaginaLibro.segmento(x.lib, n);
         if (sg && (!sg.f.versione || el.dispatchEvent(new CustomEvent('qz-pagina', { bubbles: true, cancelable: true,
           detail: { libro: x.lib.id, fonte: { libro: x.lib.nome, file: sg.f.nome, versione: sg.f.versione, pagina: String(n - sg.base), numerazione: 'pdf' } } })))) void chunk('lettore.js', () => typeof Lettore !== 'undefined').then(ok => { if (ok) void Lettore.apri(x.lib, sg.f, n - sg.base); }); };
-      // allineamento 2 della 153 (17/12): la figura trovata sulla pagina (FigureLibro), che il tocco apre grande; se no, la fascia
-      const fg = dida && await chunk('figure-libro.js', () => typeof FigureLibro !== 'undefined') && await FigureLibro.fotoQuiz(x.lib, n, et, dida, apri);
+      // prima la figura trovata sulla pagina, se no la fascia
+      const fg = dida && await figura(x.lib, n, et, dida, apri);
       if (fg) return fg;
       if (dida) { const fa = await PaginaLibro.fascia(pg, dida); if (fa) { ab = [fa[0], Math.min(1, Math.max(fa[1], (p.r.y + 8) / H))]; lr = [0, 1]; ev = []; } }
       const u = await PaginaLibro.immagine(x.lib, n); if (!u) return null;
@@ -112,10 +121,11 @@ const QuizFoto = (() => {
   }
   const fatte = new Map<string, Promise<HTMLElement | null>>();
   /** Dopo la risposta: la foto sopra i tasti di navigazione, solo se il disegno della domanda è ancora quello (ogni disegno rifà
-   *  i nodi: un'altra domanda o un ridisegno la tolgono, e il ridisegno della stessa la rimette). Una ricerca per domanda. */
+   *  i nodi: un'altra domanda o un ridisegno la tolgono, e il ridisegno della stessa la rimette). Una ricerca per domanda, finché PDF e numeri di pagina del libro sono quelli. */
   function metti(app: HTMLElement, d: DomB): void {
     const cor = app.querySelector('.qz-cor');
-    let p = fatte.get(d.id); if (!p) { fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; })); void p.then(el => { if (el) uso('foto', d.id); }); }
+    const x = libroDi(d), k = d.id + JSON.stringify(x && [x.lib.pdf, x.lib.mappa]);
+    let p = fatte.get(k); if (!p) { fatte.set(k, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; })); void p.then(el => { if (el) uso('foto', d.id); else fatte.delete(k); }); }
     void p.then(el => {
       if (!el || !cor || !app.contains(cor) || app.querySelector('.qz-pag')) return;
       cor.append(el);

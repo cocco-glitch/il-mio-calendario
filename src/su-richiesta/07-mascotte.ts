@@ -54,6 +54,14 @@ const Mascotte = (() => {
   type Contesto = { dove: string; pagina?: { libro: string; n: number; testo: string; img?: string[]; nota?: string }; domanda?: string };
   const conPagina = (t: string, ctx: Contesto) => ctx.pagina?.img?.length
     ? [{ type: 'text', text: t }, ...ctx.pagina.img.map(url => ({ type: 'image_url', image_url: { url } }))] : t;
+  /** Allineamento 3 della 153 (17/12): pagina n del lettore con il testo `t`: con una didascalia, le figure ritagliate e la nota come nella
+   *  lezione; se no, o senza ritagli, la pagina intera dal lettore (solo con una figura vera). */
+  async function figure(l: { id: string; immagine: (soloFigure?: boolean) => Promise<string | null> }, n: number, t: string): Promise<{ img: string[]; nota?: string } | null> {
+    const d = Locale.didascalia(t), lib = d && Stato.prendi<LibroRec>(l.id), fg = lib && await caricaFigure().then(() => FigureLibro.perClaude(lib, [{ n, s: String(n), testo: t }]));
+    if (fg) return fg;
+    const u = await l.immagine(!!t.trim() && !d).catch(() => null);
+    return u ? { img: [u] } : null;
+  }
   async function contesto(): Promise<Contesto> {
     const c: Contesto = { dove: UI.scheda }, l = lettore();
     if (l) { try {
@@ -61,8 +69,7 @@ const Mascotte = (() => {
       const fine = new Promise<null>(ok => setTimeout(ok, 15e3, null)), n = l.pagina(), t = await Promise.race([l.testo(n).catch(() => ''), fine]) || '';
       if (l !== lettore() || n !== l.pagina()) return c;
       c.pagina = { libro: l.libro, n, testo: t.slice(0, 6000) }; c.dove = 'lettore PDF';
-      // allineamento 3 della 153 (17/12): le figure ritagliate della pagina (FigureLibro, come la lezione), se no la pagina intera
-      if (IN_ARTEFATTO) Object.assign(c.pagina, await Promise.race([caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null), fine]));
+      if (IN_ARTEFATTO) Object.assign(c.pagina, await Promise.race([figure(l, n, t).catch(() => null), fine]));
     } catch (_) { /* chiuso nel frattempo */ } }
     const q = document.querySelector<HTMLElement>('.qz-carta'), k = document.querySelector<HTMLElement>('.carte-area');
     if (q) { c.domanda = (q.innerText || '').slice(0, 1500); c.dove = 'quiz'; } else if (k) { c.domanda = (k.innerText || '').slice(0, 800); c.dove = 'flashcard'; }

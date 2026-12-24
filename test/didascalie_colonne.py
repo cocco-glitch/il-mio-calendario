@@ -37,11 +37,11 @@ with sync_playwright() as p:
       await caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined');
       const t = document.createElement('div'), f = document.createElement('div'), p = document.createElement('p'); t.className = 'lz-testo';
       p.textContent = 'La Figura 4.12 mostra la conduzione saltatoria.'; t.append(p); document.querySelector('main, body').prepend(t, f);
-      await FigureLibro.metti(f, t, Stato.prendi('dc-lib'), [{ n: 1, s: '1', testo: 'Nel neurone…\\nFigura 4.12cioè circa 15 volte maggiore della velocità di un assone\\n…' }]);
-      const b = t.querySelector('.lz-fig'); if (!b) return null; const s = b.querySelector('span').cloneNode(true); s.querySelector('.linguetta')?.remove(); return s.textContent.trim(); }""", pdf())
+      await FigureLibro.metti(t, Stato.prendi('dc-lib'), [{ n: 1, s: '1', testo: 'Nel neurone…\\nFigura 4.12cioè circa 15 volte maggiore della velocità di un assone\\n…' }]);
+      const b = t.querySelector('.lz-rim'); if (!b) return null; const s = b.fig.d.cloneNode(true); s.querySelector('.linguetta')?.remove(); return s.textContent.trim(); }""", pdf())
     ok(v == DIDA[0], 'lezione: la figura porta la didascalia intera, senza la colonna accanto (%r)' % v)
     if v:
-        pg.locator('.lz-testo .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom-dida')
+        pg.locator('.lz-testo .lz-rim').first.click(); pg.wait_for_selector('.fig-zoom-dida')
         z = pg.evaluate("() => ({ d: document.querySelector('.fig-zoom-dida').textContent, w: document.documentElement.scrollWidth })")
         ok(z['d'] == DIDA[0] and z['w'] <= 360, 'visore a 360 px: didascalia intera, niente scorrimento orizzontale (%s)' % z)
         pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
