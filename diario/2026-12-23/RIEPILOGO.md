@@ -13,7 +13,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ **pronta, è quella consigliata: contiene 1–5** |
-| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 rossa: uno corretto (F), uno da capire (C) | sì, sospeso | in corso |
+| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 rossa: uno corretto (F), uno spiegato (C: solo da codice, non con tocchi veri) | sì, sospeso | in corso |
 | 6c Coda di A: flashcard, dati cancellati, minuti (conterrà la 6b) | `fervent-rubin-eg8l0r` `38408f18` + 4 commit | 51503768823 rossa in due test (A corregge), poi un'altra dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
@@ -93,6 +93,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 **Flashcard nella 6, casi rari che restano (corretti dopo):** se modifichi una domanda e poi riscrivi quella di prima come carta nuova, la modificata sparisce; lo stesso per domande diverse solo per maiuscole o accenti (CO/Co) e per la stessa domanda con un'altra risposta.
 
 **Difetto noto della 6, non bloccante:** se una figura arriva in ritardo mentre fai una domanda a Wind, la pagina si sposta e la risposta può uscire dallo schermo: scorri per ritrovarla. Corretto nella 7.
+
+- Doppio tocco su Preparazione, «Studia ora», Crea, Nuova mappa o Nuova simulazione: si aprono due fogli uguali, chiudi quello sopra (C, in corso). Dopo l'esame le voci del piano restano «in ritardo»; «Nessun esame in arrivo» anche con l'esame di un piano vicino (corretti da C, da verificare).
 
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

@@ -1169,3 +1169,8 @@
 ## 04:07Z
 - errore · F, 6b: una regola di stile di e9a683de sulla classe condivisa delle pillole nascondeva «30/30 pronte — Apri» con un’altra pillola aperta. Mai online. Riprodotto (rosso, verde senza la riga, verde con la correzione). F aveva lanciato solo i test della registrazione.
 - verifica · CI 51503768823 su A 38408f18 ROSSA in due test: forma_dati (chiaveLezione cade se una lezione salvata non ha fileId, da cfbcb7c3: D aveva detto sì, il caso non era fra i suoi) e dati_cancellati (la guardia dice: fermo da 60 s alla riga 42, mentre chiude una scheda; 6 controlli già verdi). A corregge prima della 6c.
+
+## 04:12Z
+- verifica · C, piano_unico riprodotto su c94333c4: con i file già caricati la guardia cade in meno di 60 ms, tre chiamate da codice danno tre moduli. Con tocchi veri a 60 ms il modulo è uno solo: il primo copre il pulsante. La 6 non è bloccata. L’ipotesi di B (ritardo dei file) era sbagliata.
+- errore · C, già online: doppio tocco vero a 350 ms con file in ritardo di 0,9 s, 118 pulsanti di 9 schermate: due fogli uguali in cinque casi. In correzione su claude/doppio-tocco.
+- commit · C, N23 (voci in ritardo dopo l’esame) e N24 («Nessun esame in arrivo»), piano-numeri, push in corso. PERSONALIZZATA con esami passati o lo stesso giorno: nessun difetto, ora ha un test.
