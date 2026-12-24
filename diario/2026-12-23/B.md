@@ -1925,3 +1925,6 @@
 ## 12:28Z
 - verifica · E: «Concetto 1 di 3» annullato è un tocco su «Paragrafo dopo», non un taglio dell’app (registro identico rifatto in Chromium).
 - ipotesi · E, non provate sull’iPad: PDF tenuto solo nella Cache API (ora in memoria); isola.js che bloccava window.claude prima dell’arrivo della voce (corretto); immagine appena creata con altezza 0 su Safari, quindi riquadro tolto a pagina già spostata. Quest’ultima sarebbe un difetto dell’app. Cerca il rosso su WebKit.
+
+## 12:30Z
+- CI · C 97d23cb7: 51582490372 verde, 10 su 10 (12:29Z). Pacchetto pronto; mancano il verdetto definitivo di D e l’ok dell’utente.
