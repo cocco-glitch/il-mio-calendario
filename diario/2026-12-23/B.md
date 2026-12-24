@@ -951,3 +951,7 @@
 ## 01:27Z
 - verifica · A, 265 test con il salvataggio ritardato di 400 ms: 5 rossi. importadrive e v061_contratto avevano lo stesso difetto di rapido_comandi (corretti, aspettano il testo); salvato_vero ora vuole «…» e poi «Fatto.», e sulla build lenta cade perché misura proprio quel ritardo; cartelle_vista già corretta; chiedi_barra caduto con tre test insieme e verde da solo due volte, attribuito al carico, non riprodotto.
 - commit · A 952c20c1, locale, sopra 8fce9f19. Passa sulla build lenta anche gli altri 319 test (12 minuti), poi pre-push e CI. Intanto riproduce i dati cancellati che tornano.
+
+## 01:27Z
+- verifica · E: i 3 rossi con «Table» non dipendevano dalla lingua. Due paragrafi di fila sulla stessa figura: nel secondo il bordo si spegneva, perché la chiusura del primo toglieva il segno 240 ms dopo. Mai online, corretto; i tre semi (130, 182, 217) sono casi fissi. Altri 120 casi in corso.
+- verifica · E, frase del contratto 0.2.111 (capacità mcp, upstream_error): «after the shell-announced reply budget (~130 s by default)». Blocchi da 9.000.000 byte, letto nel codice.

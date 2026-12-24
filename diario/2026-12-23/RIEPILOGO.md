@@ -45,6 +45,9 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 3. ☐ **Dopo «C'è un errore?»** la voce resta in pausa (oggi) o riparte da sola?
 4. ☐ **Artefatto privato «Prova figure»** per provarle sull'iPad: va creato?
 
+5. ☐ **Libri a pezzi più piccoli (4.1.e):** con la rete sotto circa 0,74 Mbit/s un pezzo da 9 MB può non arrivare mai (conto su un limite letto nel contratto, non misurato). Consiglio: prima misurare sull'iPad, poi decidere; i libri già su Drive andrebbero ricaricati.
+6. ☐ Testo se Drive tace da 5 minuti: «Drive non risponde da 6 minuti. Se la rete è buona, chiudi l'app e riaprila; se è lenta, aspetta: può ancora arrivare».
+
 ## 5. Errori già online, corretti solo sui rami
 - Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.
 - «0,5» letto come 5 nel browser in inglese, anche nel tetto di spesa.
