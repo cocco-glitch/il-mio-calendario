@@ -724,6 +724,10 @@ const Stato = (() => {
 // e al primo tocco riparte da c = { legacy: { n, ok } }.
 type ContoQ = { n: number; ok: number; xn: number; xok: number };
 const StatQC = {
+  /** Risposte date in tutto, anche quelle poi annullate. */
+  date(r: any): number { return Object.values<any>(StatQC.conti(r)).reduce((n, y) => n + (y.n || 0), 0); },
+  /** Il voto della risposta data all'istante `ts` è cambiato (null = annullata): resta scritto, così vale anche dopo l'unione con una copia che ha ancora quello vecchio. */
+  corretta(r: any, ts: string, ok: boolean | null): void { const v = { ...r.vc, [ts]: [(r.vc?.[ts]?.[0] || 0) + 1, ok] }; r.vc = Object.fromEntries(Object.keys(v).sort().slice(-30).map(k => [k, v[k]])); },
   conti(r: any): Record<string, ContoQ> { if (!r.c) r.c = { legacy: { n: r.n || 0, ok: r.ok || 0, xn: 0, xok: 0 } }; return r.c; },
   mio(r: any, dev: string): ContoQ { const c = StatQC.conti(r); return c[dev] || (c[dev] = { n: 0, ok: 0, xn: 0, xok: 0 }); },
   ricalcola(r: any): void {
@@ -741,13 +745,19 @@ const StatQC = {
   unisci(a: any, b: any): any {
     if (!a.c || !b.c || a.deleted || b.deleted) return null;
     const chiave = (r: any) => JSON.stringify(StatQC.canon([r.ultima || '', !!r.esito, r.scelte || null, r.sk || '']));
-    const vince = (a.updatedAt || 0) !== (b.updatedAt || 0) ? ((a.updatedAt || 0) > (b.updatedAt || 0) ? a : b) : (chiave(a) >= chiave(b) ? a : b);
+    // 24/12: vale la copia con la risposta più recente (`tl`), non quella salvata per ultima: correggere una chiave non cancella ciò che si è risposto altrove. `vc`: voti corretti dopo.
+    // Se una delle due ha risposte date con l'app di prima (`tn` non torna con i conteggi) vale la regola di prima, l'ultima salvata
+    const vc: Record<string, [number, boolean | null]> = { ...a.vc }; for (const k in b.vc) if (!(vc[k]?.[0] >= b.vc[k][0])) vc[k] = b.vc[k];
+    const tl = (r: any) => r.tu && vc[r.tu]?.[1] !== null ? r.tl || 0 : 0, nuove = [a, b].every(r => r.tn === StatQC.date(r));
+    const vince = nuove && tl(a) !== tl(b) ? (tl(a) > tl(b) ? a : b) : (a.updatedAt || 0) !== (b.updatedAt || 0) ? ((a.updatedAt || 0) > (b.updatedAt || 0) ? a : b) : (chiave(a) >= chiave(b) ? a : b);
     const c: Record<string, ContoQ> = {};
     for (const k of Array.from(new Set(Object.keys(a.c).concat(Object.keys(b.c)))).sort()) {
       const x = a.c[k] || {}, y = b.c[k] || {}, m = (f: string) => Math.max(x[f] || 0, y[f] || 0);
       c[k] = { n: m('n'), ok: m('ok'), xn: m('xn'), xok: m('xok') };
     }
-    const r = { ...vince, c, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) }; StatQC.ricalcola(r); return r;
+    const r = { ...vince, c, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) }; StatQC.ricalcola(r); if (nuove) r.tn = StatQC.date(r);
+    for (const k of Object.keys(vc).sort()) { r.vc = vc; const ok = vc[k][1], t = (r.confidenceLog || []).find((x: any) => x.ts === k); if (t && t.corretto !== ok) Rigioco.rigioca(r, k, ok); if (r.tu === k && ok !== null) r.esito = ok; }
+    return r;
   },
 };
 

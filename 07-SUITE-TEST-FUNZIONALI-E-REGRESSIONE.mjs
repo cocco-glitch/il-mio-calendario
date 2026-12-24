@@ -137,9 +137,9 @@ t('ritenzione più alta (esame vicino) → intervallo non più lungo', () => { c
 t('errore standard → voto 1: stabilità non maggiore e ripasso entro 1 giorno', () => { const r = N.pianifica({ iv: 10, ease: 2.5, due: OGGI, reps: 4, d: 5, s: 10, ultimo: '2026-11-08' }, 2, false, OGGI); vero(r.s <= 10 && r.iv <= 2, 's=' + r.s + ' iv=' + r.iv); eq(r.reps, 0); });
 t('campi SM-2 conservati per i dispositivi con versioni precedenti (iv, ease, due, reps)', () => { const r = N.pianifica(prev, 2, true, OGGI); for (const k of ['iv', 'ease', 'due', 'reps']) vero(k in r, 'manca ' + k); eq(r.ease, 2.6); });
 t('Ripassi e Neuro usano lo stesso nucleo FSRS (nessuna seconda copia delle formule)', () => {
-  const m = leggi('07-memoria.ts'), n = leggi('07-neuro.ts'), q = leggi('07-quizapp.ts');
+  const m = leggi('07-memoria.ts'), n = leggi('07-neuro.ts'), q = leggi('07-rigioco.ts');
   vero(/= Fsrs;/.test(m) && !/W\[17\]/.test(m) && !/W\[17\]/.test(n), 'formule solo in 07-fsrs.ts');
-  vero(/Fsrs\.passo/.test(n) && /Ripassi\.ritenzione\(r\.ultima\)/.test(q) && /d: p\.d, s: p\.s, ultimo: p\.ultimo/.test(q), 'QuizApp salva lo stato FSRS');
+  vero(/Fsrs\.passo/.test(n) && /Ripassi\.ritenzione\(q\.ultima\)/.test(q) && /d: p\.d, s: p\.s, ultimo: p\.ultimo/.test(q) && !/W\[17\]/.test(q) && /Rigioco\.segna\(r,/.test(leggi('07-quizapp.ts')), 'QuizApp salva lo stato FSRS');
 });
 t('§4-F: sotto-step spuntato senza punteggio entra come «esposto» (nessun voto inventato)', () => {
   const m = leggi('07-memoria.ts'), c = leggi('07-coda.ts');
@@ -488,7 +488,7 @@ t('schemaVersion invariata (retrocompatibile)', () => {   // U-138 (R1): un solo
   vero(/scaricaDati\('emergenza'/.test(m) && /scaricaDati\('backup'\)/.test(leggi('su-richiesta/07-backup.ts')), 'backup o emergenza non usano scaricaDati');
   for (const f of ['08-viste.ts', '09-main.ts', '06-drive.ts', 'su-richiesta/07-backup.ts']) vero(!/schemaVersion: \d/.test(leggi(f)), f + ': schemaVersion scritto a mano');
 });
-t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts'); for (const k of ['Neuro.pianifica', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });
+t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts') + leggi('07-rigioco.ts'); for (const k of ['Neuro.pianifica', 'Rigioco.segna(r,', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('U-075: Neuro.importa rilegge il .imcpack (per scheda e forma universale), «esatta» del Centro e ripara i distrattori doppi', () => {
   const imc = { formato: 'imcpack-v1', titolo: 'T', domande: { 'sk-a': [{ id: '1', t: 'mcq', q: 'Which enzyme unwinds the DNA double helix during replication?', o: ['Helicase', 'Ligase', 'Primase', 'Polymerase'] }],
@@ -1866,7 +1866,7 @@ t('Pianificatore e interfaccia concatenati prima del quiz (uso solo a runtime)',
 
 t('v0.63: modalità prova del quiz in app senza statq né sessione (senza flag come prima)', () => {
   const q = leggi('07-quizapp.ts'), c = leggi('su-richiesta/07-centroui.ts');
-  vero(/const diagnostica=prova \|\| !!info\?\.diagnostica/.test(q) && /const annulla = diagnostica \? null : registraStat\(x\)/.test(q), 'prova e diagnostica saltano registraStat (statq, carte, piani)');
+  vero(/const diagnostica=prova \|\| !!info\?\.diagnostica/.test(q) && /const annulla = diagnostica \? null : registraStat\(x, gia\)/.test(q), 'prova e diagnostica saltano registraStat (statq, carte, piani)');
   vero(/if \(!gen && !diagnostica\) Cattura\.salva\(/.test(q), 'prova e diagnostica saltano Cattura.salva (sessione e progresso)');
   vero(/const prova = !!\(info && info\.prova\)/.test(q), 'flag facoltativo: senza info.prova tutto come prima');
   vero(/prova: true/.test(c), 'il Centro apre il quiz in prova');
@@ -1885,7 +1885,7 @@ t('v0.64: runner — codice in monospazio, rubrica confermata dall\'utente, ling
   const q = leggi('07-quizapp.ts'), dm = leggi('07-dominio.ts');
   vero(/qz-codice[^\n]{0,200}spellcheck="false"[^\n]{0,80}autocapitalize="off"/.test(q), 'textarea del codice: monospazio, niente correttore né maiuscole');
   vero(/data-voto="1"/.test(q) && /data-voto="0"/.test(q) && /Era giusta/.test(q) && /Era sbagliata/.test(q), 'pulsanti di conferma del voto');
-  vero(/if \(v\.auto\) r\.auto = true/.test(q), 'auto:true in statq solo se il voto è stato cambiato');
+  vero(/distr\(v\), v\.auto\)/.test(q) && /if \(auto\) q\.auto = true; else delete q\.auto/.test(leggi('07-rigioco.ts')), 'auto:true in statq solo se il voto è stato cambiato');
   const m = /linguaCodice\)\)\) d\.linguaCodice/.exec(dm); vero(!!m, 'normalizzaDomanda copia linguaCodice');
   const re = new RegExp(/\/(\^[^/]+\$)\/\.test\(str\(x\.linguaCodice\)\)/.exec(dm)[1]);
   vero(['python', 'c++', 'c#', 'en', 'it-IT'].every(x => re.test(x)) && !re.test('<script>'), 'regex: linguaggi e lingue sì, markup no');

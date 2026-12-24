@@ -18,7 +18,7 @@ return [
  { id: 'se', type: 'sessione', data: g(-1), inizio: '09:00', minuti: 30, m: 'Z', k: 'Z1.1', schedaId: 'S-1', titolo: 'x' },
  { id: 'so', type: 'sessioneora', inizio: T - 9e7, minuti: 25, obiettivo: 'auto', voci: [{ tipo: 'carte', titolo: 'x', sotto: 'y', min: 10, k: 'Z1.1', fatto: true }], esclusi: [{ titolo: 'a', perche: 'b' }], chiusa: T - 8.8e7, focus: 4 },
  { id: 'prog-Z1.1', type: 'progresso', fatta: true, data: g(-1), punteggio: 80, nota: 'x', deboli: [['Base', 1, 3]] },
- { id: 'sq-q1', type: 'statq', sk: 'S-1', n: 3, ok: 1, ultima: g(-1), esito: false, scelte: { 1: 2 }, c: { legacy: { n: 3, ok: 1, xn: 0, xok: 0 } }, confidenceLog: [] },
+ { id: 'sq-q1', type: 'statq', sk: 'S-1', n: 3, ok: 1, ultima: g(-1), esito: false, scelte: { 1: 2 }, c: { legacy: { n: 3, ok: 1, xn: 0, xok: 0 } }, confidenceLog: [], tu: '2026-12-20T10:00:00.000Z', tl: 1792490400000, tn: 3, da: { ts: '2026-12-20T10:00:00.000Z' }, vc: { '2026-12-20T10:00:00.000Z': [1, true] }, pr: { ts: '2026-12-20T10:00:00.000Z', ok: true } },
  { id: 'mq-q1', type: 'modq', qid: 'q1', sk: 'S-1', campi: { q: 'x' }, originale: { q: 'y' } },
  { id: 'pq-1', type: 'propq', sk: 'S-1', titolo: 't', campi: { q: 'x' }, quando: g(-1) },
  { id: 'do', type: 'domanda', schedaId: 'S-1', titolo: 'Z — Scheda uno', q: 'Quanto?', giusta: '4', volte: 2, giuste: 0, ultima: g(-1), esito: 'sbagliata' },
