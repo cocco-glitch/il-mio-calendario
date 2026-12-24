@@ -17,8 +17,8 @@ const RiparaPdf = (() => {
       const id = m.sha256Checksum === mia && !cestino ? p.drive! : await cerca(mia) || (dati && vera === mia ? await carica(dati, mia) : '');
       if (id) { ok = true; await segna(l.id, p, id, sua); }
     }
-    // byte vecchi sotto l'impronta nuova: si tolgono solo se sono di una versione che sta su Drive (la copia di prima, o quella di una voce)
-    if (vera && vera !== mia && (vera === sua && !cestino || await cerca(vera))) await c.delete(url(p));
+    // byte di un'altra versione sotto l'impronta nuova: se quella versione non sta su Drive tornano sotto la loro impronta (non si perde niente, «Esci» li conta), poi il nome del nuovo si libera
+    if (dati && vera !== mia && (vera === sua && !cestino || await cerca(vera) || await PdfCache.conserva('locale-' + vera, dati, vera))) await c.delete(url(p));
     if (ok) localStorage.setItem(KP + p.id, '1'); else visti.add(p.id!);   // senza i byte giusti non si richiede a ogni sincronizzazione
   }
   /** Scrive la copia giusta; quella di prima va alla versione di cui è davvero (se non si sa, all'unica possibile). `nome` in ogni voce = riparato. */
