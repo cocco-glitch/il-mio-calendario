@@ -1127,3 +1127,6 @@
 - verifica · D, C c94333c4: SÌ a CI verde. Flashcard: domande simili 20 danni su 24 → 0; diverse solo per segni o accenti 9 su 11 → 3. Restano casi rari già online: carta modificata e poi riscritta com’era, CO/Co, stessa domanda con altra risposta (0ca1681b di A, dopo la 6). Incrocio figura in ritardo × due flashcard da Wind: 0 difetti.
 - verifica · D, patch di E: SÌ per l’app; tre buchi nei test (attesa di 2 s non controllata), a E per la 7.
 - decisione · B: c94333c4 non cambia se la CI è verde; la patch di soli test va dopo.
+
+## 03:45Z
+- commit · F 1d39ae40 = C c94333c4 + ab1d13e1 + e9a683de + e94ed27f + un caso di test; pre-push verde in 209 s. CI 51503007340 dalle 03:44Z. Nella lista è la 6b.
