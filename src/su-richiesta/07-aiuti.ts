@@ -62,7 +62,7 @@ const Aiuti = (() => {
     { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz da un libro, fino a 3 per tipo. «Collegamento»: tocca una voce, poi la sua casella; ritoccata, si scioglie. «Con calcolo»: numero e unità; se sbagli, un passaggio alla volta. '
       + '«Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» o «Modifica» prima di rispondere annullano la domanda: 0 punti, resta da ripassare.' },
     { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) ha 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). In orizzontale: domanda a sinistra, risposte a destra.' },
-    { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
+    { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI. Se avevi ragione tu, tocca «Era giusta» (in Allenamento): il voto si corregge e da lì quella risposta vale; nei numeri, solo quella volta.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
     { id: 'daparte', dove: [], sel: '[data-da-parte]', testo: 'Dati che facevano cadere una schermata: l’app li tiene da parte, non li cancella. «Rimetti» li riporta.' },
     { id: 'scollega', dove: [], sel: '[data-scollega]', testo: 'Togli un dispositivo dal tuo account. «Salva e scollega» se è tuo; «Scollega subito» se è perso o rubato: cancella senza mandare niente.' },
@@ -188,10 +188,9 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
-    ['2026-12-24', 'Completamenti e flashcard: apostrofi, trattini e articoli non fanno più sbagliare, e una risposta incompleta non passa più.', ['quizstrumenti']],
+    ['2026-12-24', 'Completamenti e flashcard: apostrofi, trattini e articoli non fanno più sbagliare; una risposta incompleta non passa più. In Allenamento «Era giusta» corregge il voto.', ['perche']],
     ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara, un PDF alla volta. Se si interrompe, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
     ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
-    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
