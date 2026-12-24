@@ -2123,3 +2123,8 @@
 - RIPRODOTTO da B con Drive finto: 50 file, sito aggiornato dopo l’apertura del selettore, tocco su «Fatto» → l’app si ricarica e torna a Oggi. Causa nel codice: l’aggiunta da Drive non è segnata come lavoro in corso (quella dal dispositivo sì). Con le versioni uguali 50 su 50.
 - LIMITE: nel banco entrano 0 libri, all’utente 37. Non è dimostrato che sia successo proprio questo. D cerca altre strade.
 - CORREZIONE a C, commit a parte sopra 029fd8d6; A continua «Seleziona tutti»; E torna alle figure. B aveva detto all’utente che durante l’aggiunta l’app non si ricarica: vale solo dal dispositivo, da correggere in chat.
+
+## 14:54Z
+- A: «Seleziona tutti (n)» / «Togli tutti (n)» in Biblioteca, c57a1eee sopra 029fd8d6, su GitHub verso le 15:05Z. Solo ciò che si vede, mai le sottocartelle. Prove di A verdi; mancano D e test completi.
+- C metterà la correzione dell’aggiunta da Drive sopra c57a1eee: una testa e una CI sole, poi ok dell’utente.
+- In lista dopo: ordine coi numeri («Lecture 2» prima di «Lecture 10»), barra dei selezionati a testo 1,5, «Ripristina tutti» nel cestino (decide l’utente).
