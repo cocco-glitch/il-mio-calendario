@@ -125,10 +125,10 @@ const FigureLibro = (() => {
   const ritaglio = (lib: LibroRec, n: number, f: Fig, px = 1400) => PaginaLibro.una(f.box.join() + '|' + px + '|', lib, n, async q => {
     const pg = await q.doc.getPage(q.n) as Pg, v1 = pg.getViewport({ scale: 1 }), [l, t, r, b] = f.box, w = (r - l) * v1.width, hh = (b - t) * v1.height;
     const s = Math.min(px / w, 12, Math.sqrt(4e6 / (w * hh))), c = document.createElement('canvas');
-    c.width = w * s; c.height = hh * s;
-    await pg.render({ canvasContext: c.getContext('2d')!, viewport: pg.getViewport({ scale: s, offsetX: -l * v1.width * s, offsetY: -t * v1.height * s }) }).promise;
-    const u = c.toDataURL('image/jpeg', .85); return u[9] ? u : null;   // memoria finita (iPad): «data:,» non si tiene, resta la didascalia e si riprova
-  });
+    c.width = w * s; c.height = hh * s; const x = c.getContext('2d'); if (!x) return null;
+    await pg.render({ canvasContext: x, viewport: pg.getViewport({ scale: s, offsetX: -l * v1.width * s, offsetY: -t * v1.height * s }) }).promise;
+    const u = c.toDataURL('image/jpeg', .85); return u[9] ? u : null;   // memoria finita (iPad): «data:,», canvas nullo o un errore non si tengono, resta la didascalia e si riprova
+  }).catch(() => null);
   /** Figure trovate nella pagina n del libro (null: PDF assente). */
   const diPagina = (lib: LibroRec, n: number) => PaginaLibro.una('f|', lib, n, async q => trova(await q.doc.getPage(q.n), Locale.didascalia)).catch(() => null);
 
