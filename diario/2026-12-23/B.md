@@ -2377,3 +2377,8 @@
 
 ## 17:47Z
 - 17:47Z F: test dei casi mancanti dei quiz scritti (5.12.f), 26 verdi, 5 rossi tutti su «Vedi il risultato». Un doppio tocco su iPad verticale consegna l’esame a metà (6h.14). Sì di B alla correzione per tutte le conferme, 400 ms, commit a parte, fuori da 64c6dc31.
+
+## 17:51Z
+- 17:51Z A: 99d3232b sopra 64c6dc31, pre-push in corso. quiz_annullata: il test leggeva l’elenco prima che arrivasse quiz-configura.js. Dimostrato trattenendo il pezzo (5 su 5), non riprodotto senza trattenerlo (0 su 180): che sia stata quella la causa in CI è probabile, non misurato. prestazioni: la base si scarica in un passo prima che la rete si chiuda.
+- Rischio: Mese ed Errori a 183–194 ms sulla macchina di A, limite 200: un rosso «macchina lenta» in CI è possibile.
+- motore-piano resta in locale da A (c7587504), niente ramo nuovo.
