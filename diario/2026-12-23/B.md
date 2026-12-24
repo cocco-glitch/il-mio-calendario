@@ -2355,3 +2355,6 @@
 
 ## 17:23Z
 - D: SÌ a 64c6dc31 se la CI 51632205690 è verde. Libri di più PDF 6 su 6 identici dai pulsanti. Resta il libro fantasma di «Pagine» (6g.1.q).
+
+## 17:29Z
+- F: 9654f063 in locale; rubrica delle risposte aperte spostata in studio-verifica.js, app.js con 400 byte liberi. Comincia 5.12.f.
