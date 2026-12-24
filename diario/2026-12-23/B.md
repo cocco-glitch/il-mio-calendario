@@ -2418,3 +2418,6 @@
 
 ## 18:37Z
 - 18:37Z F: testa 6b86c3ec in locale. D e F non concordano sul pannello «Domande» vuoto: F lo riprova col percorso di D.
+
+## 18:38Z
+- 18:38Z A: conVersioni (01-util.ts:234) passa il campo drive della versione vecchia alla nuova. Decisione di B: davanti a motore-piano, N35 e figure; la versione unica non aspetta, perché il difetto c’è già e lei non lo crea.
