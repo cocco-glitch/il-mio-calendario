@@ -91,7 +91,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 18. ☐ **Peso delle figure automatiche:** unite alla 6e l'app supera il suo limite di 3 KB. E sposta i controlli sui numeri in un file già esistente, scaricato solo quando serve. L'alternativa più ordinata è un file nuovo, numeri.js, con limite di 6,5 KB, abbassando di altrettanto quello dell'app. Consiglio: per ora il file esistente, il file nuovo dopo l'11/01.
 
-19. ☐ **Ripassi che cadono dopo l'esame:** fuori dal piano, una scheda fatta bene due volte torna ad aprile e una carta «Facile» il 12/01. Nei giorni finali l'app può riproporli una volta: a) **tutti** (**consiglio**): ogni 100 carte circa 14 al giorno, 3 minuti; ogni 10 schede circa 14 minuti al giorno, per 7 giorni; b) solo quelli con ricordo previsto sotto il 95%: quasi gratis, ma ci si fida di una stima fatta su valori medi. Nessuna data salvata cambia.
+19. ☐ **Ripassi che cadono dopo l'esame:** fuori dal piano, una scheda fatta bene due volte torna ad aprile e una carta «Facile» il 12/01. Nei giorni finali l'app può riproporli una volta: a) **tutti** (**consiglio**): con l'esame fra 18 giorni i giorni finali sono 5: ogni 100 carte circa 20 al giorno, 4 minuti; ogni 10 schede circa 20 minuti al giorno; b) solo quelli con ricordo previsto sotto il 95%: quasi gratis, ma ci si fida di una stima fatta su valori medi. Nessuna data salvata cambia.
 
 ## 5. Errori già online, corretti solo sui rami
 

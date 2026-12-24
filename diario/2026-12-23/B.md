@@ -1455,3 +1455,6 @@
 - verifica · C, main 91bee8f2 e 6e uguali, dati inventati, oggi 24/12 ed esame 11/01. Nel piano: 4 ripassi per argomento prima dell’esame (ultimo il 2/01 a livello 3 e Personalizzata, 9–10/01 a 1 e 2), 1 con «Un solo ripasso», 0 con «Senza ripassi» e «Tutto compresso».
 - errore · C, già online: fuori dal piano, 100/100 due volte → 5/04/2027; flashcard «Facile» il 24/12 → 12/01, ricordo previsto all’esame 89%. Non vengono riproposte prima dell’esame. Il ricordo previsto usa parametri medi: stima debole.
 - decisione · B: proposta A (un ripasso nei giorni finali per tutti, senza cambiare le date salvate) scritta da C su un ramo a parte; si unisce solo dopo il sì dell’utente, domanda 19.
+
+## 08:10Z
+- correzione · C, costo della proposta A: i giorni finali oggi sono 5, non 7. Ogni 100 carte circa 20 al giorno (4 minuti), ogni 10 schede circa 2 al giorno (20 minuti).
