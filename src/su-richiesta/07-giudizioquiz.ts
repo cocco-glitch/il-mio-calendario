@@ -9,11 +9,13 @@ const GiudizioQuiz = (() => {
    *  virgolette o parentesi attorno a tutta la risposta, il trattino fra due lettere e gli spazi attorno a = < > non contano. La barra di ≠ e ∉ resta, il «!» del fattoriale e le parentesi di (0,1) anche. */
   const piana = (s: string, art?: RegExp) => String(s).normalize('NFD').replace(/[\u0300-\u0334\u0339-\u036f]/g, '').replace(/[‐-―−]/g, '-').replace(/[´`ʼ‘’′]/g, "'").replace(/[“”«»*]/g, '"').replace(/μ/g, 'µ')
     .replace(/(^|[^A-Za-z\d])(\d+)(?=[⁰¹²³⁴-⁹⁻])/g, '$1$2^').replace(/[⁰¹²³⁴-⁻₀-₋]/g, c => '0123456789+-'[SOPRA.indexOf(c) % 12]).replace(/([\p{L})])\^(?=\d)/gu, '$1')
-    .replace(/\s+/g, ' ').trim().replace(/>=/g, '≥').replace(/<=/g, '≤').replace(/ ?([/=<>≤≥]) ?/g, '$1').replace(/^([+-]) (?=\d)/, '$1').replace(/(?:(?<=\p{L}{2}) ?!+|[ .;:])+$/u, '').replace(/, (?=\p{L})/gu, ',').replace(/,/g, '.')
+    .replace(/\s+/g, ' ').trim().replace(/>=/g, '≥').replace(/<=/g, '≤').replace(/ ?([/=<>≤≥]) ?/g, '$1').replace(/^([+-]) (?=\d)/, '$1').replace(/(?:(?<=\p{L}{2}) ?!+|[ .;:])+$/u, '').replace(/, (?=\p{L}|[-+]?\d+\)$)/gu, ',').replace(/,/g, '.')
     .replace(/^(["']+) ?(.+?) ?\1$|^\((?![-+\d]+[.;][-+\d.; ]+\)$)([^()]+)\)$/, '$2$3').replace(/(\p{L}[aeiou])'(?= |$)/gu, '$1').replace(art || /^$/, '').replace(/(\p{L})-(?=\p{L})/gu, '$1 ');
   const GRECO: Record<string, string> = { α: 'alfa', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', λ: 'lambda', σ: 'sigma', τ: 'tau', χ: 'chi', ω: 'omega' };
+  /** Funzioni e unità: dopo, il trattino è un meno (cos-1, kPa-1), anche in maiuscolo. */
+  const FUNZIONE = /^((a|arc)?(sin|sen|cos|tan|tg|cot|sec|csc)h?|log|ln|exp|[kmcdnp]?(m|g|pa|j|w|v|hz|mol|ev|cal)|min|atm|bar|rad)$/i;
   /** La stessa risposta con le lettere greche a parole e senza il trattino fra una parola e un numero (IL-2, omega-3); mai dopo una lettera sola o una funzione (x-1, cos-1), né se comincia con un numero (5 MΩ). */
-  const forme = (s: string) => { const g = (t: string) => t.replace(/[α-ω]/g, c => GRECO[c] || c).replace(/alpha/gi, 'alfa'); return NUMERO.test(s) ? [s] : [s, g(s), g(s.replace(/(\p{L}{5,}|[A-Z]{2,}|alfa|beta)[- ](?=\d)/giu, (t, w) => /.{5}|alfa|beta/i.test(w) || w === w.toUpperCase() ? w : t))]; };
+  const forme = (s: string) => { const g = (t: string) => t.replace(/[α-ω]/g, c => GRECO[c] || c).replace(/alpha/gi, 'alfa'); return NUMERO.test(s) ? [s] : [s, g(s), g(s.replace(/(\p{L}{5,}|[A-Z]{2,}|alfa|beta)[- ](?=\d)/giu, (t, w) => FUNZIONE.test(w) ? t : /.{5}|alfa|beta/i.test(w) || w === w.toUpperCase() ? w : t))]; };
   /** Scritti tutti e due in alto o in basso, uno al contrario dell'altro: x² e x₂. «x2» da tastiera vale per tutti e due. */
   const posti = (s: string) => Array.from(s.matchAll(/(\^?)([\d⁰¹²³⁴-⁹₀-₉])/g), m => { const i = SOPRA.indexOf(m[2]); return m[1] || i >= 0 && i < 12 ? 1 : i < 0 ? 0 : -1; }), opposti = (x: string, y: string) => { const p = posti(y); return posti(x).some((n, i) => n * p[i] < 0); };
   const norma = (s: string) => piana(s).toLowerCase();
@@ -39,7 +41,7 @@ const GiudizioQuiz = (() => {
   /** true, false, oppure null: c'è un'unità che la domanda non chiede, quindi non si può giudicare (si chiede di toglierla, senza dire se il numero è giusto). */
   function giudica(val: string, d: Pick<DomB, 'a' | 'q'>, P?: typeof Problemi): boolean | null {
     const x = piana(val), chiavi = (d.a || []).filter(Boolean); if (!x) return false;
-    const nudo = piana(val, ART(d.q, 'i'));
+    const nudo = /^I /.test(x) ? x : piana(val, ART(d.q, 'i'));   // «I grado», «I banda»: I è un numero romano
     if (chiavi.some(r => { const y = piana(r); return !opposti(val, r) && [[x, y], [nudo, y], [x, piana(r, ART(d.q))]].some(([x, y]) => forme(x).some(x => forme(y).some(y => x.toLowerCase() === y.toLowerCase() && !altraCosa(x, y) && (x === y || !NUMERO.test(y) || !!P && !altraUnita(x, y, P))))); })) return true;
     if (!NUMERO.test(x) || /!$/.test(x)) return false;
     if (!P) return /^[+-]?[\d.]+ ?[a-z%°µ]/i.test(x) ? null : chiavi.some(r => +norma(r) === +x);   // quiz-problemi.js non è arrivato: un'unità non si può confrontare

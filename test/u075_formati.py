@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ED0 = "d => { Editor.apri(d, 'qc-u075', () => {}, true); Editor.apri(d, 'qc-u075', () => {}, true); }"; FIN = p0.locator('.foglio', has_text='Modifica domanda')
     p0.route('**/studio-verifica.js*', lambda r: r.abort()); p0.evaluate(ED0, D5); p0.locator('.avviso', has_text='Editor non disponibile').first.wait_for()
     ok(FIN.count() == 0, 'I0: senza il pezzo dell\'editor un avviso, nessuna finestra a metà')
-    p0.unroute('**/studio-verifica.js*'); p0.evaluate(ED0, D5); FIN.first.wait_for(); p0.wait_for_timeout(300)
+    p0.unroute('**/studio-verifica.js*'); p0.evaluate(ED0, D5); FIN.first.wait_for(); p0.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     ok(FIN.count() == 1 and FIN.locator('textarea').first.input_value() == D5['q'], 'I0: al tocco dopo l\'editor si apre, una volta sola con due tocchi (%d)' % FIN.count())
     c0.close()
 
