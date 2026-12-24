@@ -2608,3 +2608,6 @@
 
 ## 21:08Z
 - 21:08Z CI figure rossa su una prova: niente messa online. A ha chiuso r16_feedback (21807c64).
+
+## 21:09Z
+- UTENTE: «si»: figure online stanotte se cambia solo la prova, app identica a 288ef47d, test tutti verdi.
