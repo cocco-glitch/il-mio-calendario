@@ -1567,3 +1567,7 @@
 ## 09:12Z
 - stato · C, ripasso unico scritto in copia (claude/ripasso-unico, sopra ecadf1c5), non ancora provato: cade 6 giorni prima dell’esame (05/01), o nel primo giorno utile con ore.
 - decisione · B: nel codice di C chi ha già un ripasso del piano nella settimana finale non riceve le sue carte nel ripasso finale, ma all’utente era stato detto il contrario. Gli argomenti col ripasso unico le ricevono comunque, 1–3 giorni prima dell’esame. C deve provare anche che nel ripasso del piano le carte non ancora in scadenza si vedano.
+
+## 09:13Z
+- errore · C, letto nel codice e non ancora provato (N31): dalla voce «🔁 Ripasso», «Flashcard» apre la coda di oggi, quindi per un argomento con sole carte lontane si apre vuota. Restano quiz, mappa e timer. Vale già online e nella 6f.
+- decisione · carte degli argomenti col ripasso unico: 8, 9 e 10/01 in parti uguali, circa 7 minuti al giorno ogni 100 carte (stima, 12 s l’una), in più rispetto alle ore del piano.
