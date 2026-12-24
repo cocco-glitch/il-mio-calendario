@@ -130,12 +130,12 @@ const FontiStudioUI = (() => {
         const files=Array.from(file.files || []); if(!files.length)return;
         invalida();const mio=revisione,n=nomeLibro.value.trim();occupato(true);
         try {
-          stato.textContent='Leggo '+files.length+' PDF…';await caricaBibliotecaUI();
-          const a=await BibliotecaUI.daDispositivo(files,m,'',undefined,libro && (!n || n===libro.nome)?libro:{nome:n || files[0].name.replace(/\.pdf$/i,'')});
+          await caricaBibliotecaUI();
+          const a=await BibliotecaUI.daDispositivo(files,m,'',undefined,libro && (!n || n===libro.nome)?libro:{nome:n || files[0].name.replace(/\.pdf$/i,'')},stato);if(a.perche)avviso(a.perche,9000);
           let l=Stato.tutti<LibroRec>('libro').find(x=>!x.deleted && x.pdf.some(f=>f.id===a.ids[0]));
-          if(!valido() || !corpo.isConnected || mio!==revisione || !l){if(!l)stato.textContent=a.note.join('. ');return;}
+          if(!valido() || !corpo.isConnected || mio!==revisione || !l){if(!l)stato.textContent=a.note.join('. ') || a.perche || 'Nessun PDF aggiunto.';return;}
           const f=files.find(f=>f.name===l!.pdf[0].nome && !a.note.some(x=>x.startsWith(f.name+':')));   // file nuovo: mappa dalle etichette
-          if(f && l.fonte!=='mano' && l.pdf.length===1){const mappa=await TestoPdf.con(new Uint8Array(await f.arrayBuffer()),async doc=>MappaPagine.daEtichette(await doc.getPageLabels() || []));await salva(l={...l,mappa});}
+          if(f && l.fonte!=='mano' && l.pdf.length===1){const mappa=await caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.con(f,async doc=>MappaPagine.daEtichette(await doc.getPageLabels() || [])));await salva(l={...l,mappa});}
           libro=l;prepara(true,files[0].name);if(a.note.length)stato.textContent=a.note.join('. ');
         }catch(e){messaggio(e);}finally{occupato(false);}
       };

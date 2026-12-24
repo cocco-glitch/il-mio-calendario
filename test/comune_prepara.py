@@ -17,7 +17,8 @@ FINTO = """async ({ disco, rompi, ms }) => { window.__d = { testi: {}, pezzi: {}
   TestoPdf.tutte = async (f, k) => { await f(); await lento(); const id = /drv:(.+)@/.exec(k)[1]; if (__rompi[id] === 'pwd') { const e = new Error('No password given'); e.name = 'PasswordException'; throw e; } return ['Pagina ' + id]; };
   FontiStudioDrive.salvaTesto = async f => { await lento(); const n = 'testo-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8) + '.json'; __d.testi[n] = (__d.testi[n] || 0) + 1; };
   PdfPezzi.completi = async f => !!__d.pezzi[f.id]; PdfPezzi.prepara = async f => { await lento(); __d.pezzi[f.id] = (__d.pezzi[f.id] || 0) + 1; }; }"""
-LIBRI = """([n, cod, mat, pre, dev]) => { Stato.salva({ id: 'mat-' + cod, type: 'materia', updatedAt: 0, codice: cod, nome: mat }, true); for (let i = 1; i <= n; i++) { const k = String(i).padStart(2, '0');
+# dev = libri del dispositivo: byte veri nella cache, `dev` per file (24/12, N35: la copia su Drive li legge dalla cache a pezzi, non più da PdfCache.prendi)
+LIBRI = """async ([n, cod, mat, pre, dev]) => { Stato.salva({ id: 'mat-' + cod, type: 'materia', updatedAt: 0, codice: cod, nome: mat }, true); for (let i = 1; i <= n; i++) { const k = String(i).padStart(2, '0'); if (dev) await PdfCache.conserva('locale-h' + k, new Uint8Array(dev), 'h' + k);
   Stato.salva({ id: 'lib-' + pre + k, type: 'libro', updatedAt: 0, nome: pre + ' ' + k, materia: cod, fonte: 'auto', mappa: null, pdf: [dev ? { nome: pre + ' ' + k + '.pdf', id: 'locale-h' + k, versione: 'h' + k } : { nome: pre + ' ' + k + '.pdf', id: 'drv' + k, pagine: 40 }] }, true); } }"""
 CARTELLA = "() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); if (typeof BibliotecaPagina !== 'undefined') { BibliotecaPagina.stato.libro = ''; BibliotecaPagina.stato.qui = ''; BibliotecaPagina.stato.vista = 'tutti'; } vai('biblioteca'); }"
 RIQ = '[data-prepara-tutti]'

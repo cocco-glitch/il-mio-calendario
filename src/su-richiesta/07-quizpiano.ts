@@ -230,7 +230,7 @@ const QuizPiano = (() => {
       };
       const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
         const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
-        stato.textContent = 'Leggo ' + fs.length + ' PDF…'; await ui(); fatto(await BibliotecaUI.daDispositivo(fs, mat, ''));
+        await ui(); const r = await BibliotecaUI.daDispositivo(fs, mat, '', undefined, undefined, stato); if (r.perche) avviso(r.perche, 9000); fatto(r);
       }) }) as HTMLInputElement;
       corpo.append(indietro(), h('div.tenue.piccolo', null, 'Vanno nella Biblioteca' + (mat ? ' (' + (nomeMateria(mat) || mat) + ')' : '') + ' e restano pronti per altri quiz.'),
         h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, 'Dal dispositivo'),

@@ -33,7 +33,7 @@ const PreparaTutti = (() => {
       const nome = '«' + p0.nome + '»' + (ps.length > 1 ? ' (' + (i + 1) + '/' + ps.length + ')' : ''), qui = p0.id!.startsWith('locale-');
       if (qui && !p0.drive) {
         passo('Copio ' + nome + ' su Drive…'); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
-        await CopiaPdf.copiaUno(l, p0.id!).catch(e => { if (!/^\w+: PDF locale/.test(e)) throw e; });
+        await CopiaPdf.copiaUno(l, p0.id!, q => passo('Copio ' + nome + ' su Drive… ' + Math.round(q * 100) + '%')).catch(e => { if (!/^\w+: PDF locale/.test(e)) throw e; });
       }
       const p = libro(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = qui ? p.drive : p.id;
       if (!id) throw Object.assign(new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.'), { name: 'Altrove' });

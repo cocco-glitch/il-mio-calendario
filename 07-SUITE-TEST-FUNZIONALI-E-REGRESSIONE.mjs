@@ -1009,7 +1009,7 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   eq([v2.pdf[1].id, v2.pdf[1].precedenti, v2.pdf[0].precedenti, v2.risoluzioniStudio === lib.risoluzioniStudio], [['D9'][0], [{ id: 'D2', versione: 'v1', pagine: undefined, quando: 77 }], undefined, true], 'nuova versione: storico della sola versione sostituita, percorso conservato');
   eq(BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 1-300.pdf', id: 'D1', versione: 'v1', pagine: 300 }).pdf[0].precedenti, undefined, 'stesso file: nessuna versione nuova');
   vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
-  vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /spazio del dispositivo esaurito/.test(srcBibUI), 'blocco se in uso, Annulla, quota');
+  vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /Spazio del dispositivo esaurito/.test(leggi('su-richiesta/07-aggiungipdf.ts')), 'blocco se in uso, Annulla, quota');
   vero(nelChunk('biblioteca-ui.js', '07-bibliotecaui.js') && nelWorker('biblioteca-ui.js') && /await caricaBibliotecaUI\(\)/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
   const lib3 = L('lib-bio-p', 'Parti', [{ nome: 'p1.pdf', id: 'P1' }, { nome: 'p2.pdf', id: 'P2' }, { nome: 'p3.pdf', id: 'P3' }]);
   let x = BUI.cestinaPdf(lib3, new Set(['P1', 'P2']), 9); x = BUI.ripristinaPdf(BUI.ripristinaPdf(x, 'P1'), 'P2');

@@ -44,7 +44,7 @@ const BibliotecaUI = (() => {
    * U-036: il file è una parte di un libro diviso? Sì se il nome ha un intervallo di pagine credibile: con il numero di pagine
    * del PDF noto deve combaciare (±5%, almeno ±3); senza, almeno 10 pagine e non due anni («Storia 1914-1918»).
    */
-  type Aggiunta = { ids: string[]; note: string[] };
+  type Aggiunta = AggiuntaPdf;
   /**
    * Un file nella Biblioteca senza doppioni: stesso id → «già presente» (o ripristinato dal cestino); stesso titolo con
    * un file diverso → `nuovaVersione(titolo)` decide tra nuova versione (true), libro separato «Titolo (2)» (false)
@@ -77,24 +77,16 @@ const BibliotecaUI = (() => {
   // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
   const versione = async (titolo: string) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
   /** N34: finché legge e conserva i PDF è «lavoro in corso»: l'app non si ricarica da sola. */
-  const daDispositivo = (...a: Parameters<typeof conserva>): Promise<Aggiunta> => Schermo.durante(conserva(...a));
-  async function conserva(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione, dentro?: Dentro): Promise<Aggiunta> {
-    const out: Aggiunta = { ids: [], note: [] };
-    for (const f of files) {
-      const dati = new Uint8Array(await f.arrayBuffer());
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', dati)), x => x.toString(16).padStart(2, '0')).join(''), id = 'locale-' + hash;
-      const gia = giaPresente(libri(), id);
-      if (!gia || !await PdfCache.presente(id + '@' + hash)) {   // anche un doppione rimette i byte persi dalla cache
-        let ok = false; try { ok = await PdfCache.conserva(id, dati, hash); } catch (_) { /* quota superata */ }
-        if (!ok) throw new Error('«' + f.name + '» non salvato: spazio del dispositivo esaurito. Libera spazio (Cestino → Elimina per sempre) o usa Drive.');
-      }
-      const pagine = gia ? undefined : await TestoPdf.con(dati.slice(), async d => d.numPages as number);
-      await aggiungi(out, materia, cartella, { nome: f.name, id, versione: hash, pagine }, nuovaVersione, dentro);
-    }
-    return out;
+  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione, dentro?: Dentro, dove?: HTMLElement): Promise<Aggiunta> {
+    const out: Aggiunta = { ids: [], note: [], no: [] }, testa = h('b'), riga = h('div', { 'aria-live': 'off' }), barra = h('progress', { max: files.length, value: 0, 'aria-label': 'PDF aggiunti', style: { width: '100%', accentColor: 'var(--accento)' } }) as HTMLProgressElement;
+    dove?.replaceChildren(h('section.card', { style: { marginTop: '12px' } }, testa, riga, barra, h('p', null, 'Tieni l’app aperta: quelli finiti restano in Biblioteca.'),
+      h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => { out.annullato = true; riga.textContent = 'Annullo…'; } }, 'Annulla'))));
+    const dico = (i: number, t: string, q: number) => { testa.textContent = i + 1 + ' di ' + files.length + ' · «' + files[i].name.replace(/\.pdf$/i, '') + '»'; riga.textContent = t; barra.value = i + q * .9; };
+    await Schermo.durante(caricaChunk('lettore-file.js', () => typeof AggiungiPdf !== 'undefined').then(() => AggiungiPdf.conserva(files, out, pdf => aggiungi(out, materia, cartella, pdf, nuovaVersione, dentro), dico)));
+    dove?.replaceChildren(); return out;
   }
   async function daDrive(materia: string, cartella: string): Promise<Aggiunta> {
-    const out: Aggiunta = { ids: [], note: [] };
+    const out: Aggiunta = { ids: [], note: [], no: [] };
     if (serveGoogle()) return out;
     const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da Drive per la Biblioteca' });
     for (const f of sc) await aggiungi(out, materia, cartella, { nome: f.name, id: f.id }, versione);
@@ -138,8 +130,16 @@ const BibliotecaUI = (() => {
     const prova = (f: (m: string) => Promise<void>) => { const m = codiceMateria(mat.value); if (!m) { stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.'; return; } f(m).catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };
     const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async m => {
       const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
-      stato.textContent = 'Leggo ' + fs.length + ' PDF…'; fatto(await daDispositivo(fs, m, cartella), 'dal dispositivo');
+      await leggi(fs, m);
     }) }) as HTMLInputElement;
+    /** Legge i file e, se qualcuno resta fuori, dice quali e perché; «Riprova» solo dove può cambiare qualcosa. */
+    const leggi = async (fs: File[], m: string): Promise<void> => {
+      const a = await daDispositivo(fs, m, cartella, versione, undefined, stato), n = a.ids.length - a.note.length, k = a.no.length, ri = a.no.filter(x => x[2]).map(x => x[0]); fatto(a, 'dal dispositivo'); if (!k) return;
+      const pdf = n === 1 ? '1 PDF aggiunto' : n ? n + ' PDF aggiunti' : 'Nessun PDF aggiunto', altri = n ? ', ' + k + (k === 1 ? ' non aggiunto' : ' non aggiunti') : '';
+      stato.replaceChildren(h('section.card', { style: { marginTop: '12px' } }, h('b', null, a.annullato ? 'Annullato: ' + (n ? pdf : pdf.toLowerCase().replace('pdf', 'PDF')) + altri : pdf + altri), ...a.note.map(x => h('div', null, x + '.')),
+        ...a.annullato ? n ? [h('p', null, n === 1 ? 'Quello finito resta in Biblioteca.' : 'I ' + n + ' finiti restano in Biblioteca.')] : [] : a.no.map(([f, t]) => h('div.voce-lista', null, h('span.voce-corpo', null, h('span.voce-titolo', null, f.name), h('span.voce-sotto', null, t)))),
+        h('div.bottoni', null, ri.length && !a.annullato ? h('button.btn', { type: 'button', onclick: () => void leggi(ri, m) }, ri.length === 1 ? 'Riprova questo' : 'Riprova questi ' + ri.length) : null, h('button.btn.neutro', { type: 'button', onclick: () => stato.replaceChildren() }, 'Chiudi'))));
+    };
     return { stato, el: h('div', null, h('div.gruppo', null, riga('Materia', mat.el)), h('div.bottoni', null, file,
       h('button.btn', { type: 'button', onclick: () => prova(async () => file.click()) }, '📱 Dal dispositivo'),   // U-035: la materia prima di scegliere i file
       h('button.btn.neutro', { type: 'button', onclick: () => prova(async m => fatto(await daDrive(m, cartella), 'da Drive')) }, '☁️ Da Drive')), stato) };
@@ -228,5 +228,5 @@ const BibliotecaUI = (() => {
   const lezioniDi = (l: LibroRec, f: () => void) => { const n = Stato.tutti<LezioneRec>('lezione').filter(z => z.fileId === l.id && z.schermate?.length).length;
     return n ? h('div.bib-scheda', null, h('b', null, 'Lezioni'), h('span', null, n === 1 ? '1 lezione creata in Claude' : n + ' lezioni create in Claude'),
       h('button.btn-testo', { type: 'button', onclick: f }, 'Lezioni di questo libro (' + n + ')')) : null; };
-  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, liberaCache, giaPresente, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();

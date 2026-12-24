@@ -466,10 +466,10 @@ const PdfCache = (() => {
   async function cache(): Promise<Cache | null> { try { return await caches.open(NOME); } catch (_) { return null; } }
   async function presente(id: string): Promise<boolean> { const c = await cache(); return !!(c && await c.match(url(id))); }
   /** PDF scelto dal dispositivo: stessa cache versionata dei download, riprendibile senza account Google. */
-  async function conserva(id: string, dati: Uint8Array, versione: string): Promise<boolean> {
+  async function conserva(id: string, dati: Uint8Array | Blob, versione: string): Promise<boolean> {
     const c = await cache(); if (!c) return false;
     const k = chiave(id, versione), u = uso();
-    await c.put(url(k), new Response(dati.slice(0), { headers: { 'content-type': 'application/pdf' } }));
+    await c.put(url(k), new Response(dati instanceof Blob ? dati : dati.slice(0) as BodyInit, { headers: { 'content-type': 'application/pdf' } }));
     u[k] = adesso(u);
     for (const v of Object.keys(u)) if (v !== k && v.startsWith(id + '@')) { await c.delete(url(v)); delete u[v]; }   // versioni vecchie dello stesso file
     await sfratta(c, u); proteggi();
@@ -494,13 +494,14 @@ const PdfCache = (() => {
     const sorg = id.startsWith('locale-') ? copiaDrive(id) : id;   // intervento A: un PDF del dispositivo con la copia in «Biblioteca app» si riscarica da lì
     if (soloLocale || !sorg) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     let r: Response;   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
-    try { r = await D.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media'); }
+    const ab = new AbortController(); let t = 0; const vivo = () => { clearTimeout(t); t = setTimeout(() => ab.abort(new DOMException('', 'TimeoutError')), 6e4) as unknown as number; }; vivo();   // N35: 60 s senza un byte = rete ferma; la durata non conta
+    try { r = await D.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media', { signal: ab.signal }); }
     catch (e) { if (String((e as Error)?.message) === 'NOLOGIN') throw new Error('Accedi a Google per scaricare il PDF.'); throw e; }
     if (!r.ok || !r.body) throw new Error('Download non riuscito (' + r.status + ').');
     const tot = parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader();
     let fatti = 0;
-    for (;;) { const { done, value } = await lettore.read(); if (done) break; pezzi.push(value); fatti += value.length; if (avanz) avanz(fatti, tot); }
-    D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
+    for (;;) { const { done, value } = await lettore.read(); vivo(); if (done) break; pezzi.push(value); fatti += value.length; if (avanz) avanz(fatti, tot); }
+    clearTimeout(t); D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
     const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
     // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
     if (c) await (fila = fila.then(async () => {
