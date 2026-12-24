@@ -2775,3 +2775,6 @@
 
 ## 23:14Z
 - DIARIO G commit: 792c5288 anello C nel prototipo N59, B scartata, compiti della prova scritti. 23:14Z D: 13 su 13 sulle domande corrette.
+
+## 23:15Z
+- 23:15Z D: bf06064c SÌ con due difetti bassi; 02ee4500 contrari 0/40, giuste non trovate 3/40.
