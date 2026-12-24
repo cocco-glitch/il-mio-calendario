@@ -1309,3 +1309,6 @@
 ## 06:10Z
 - verifica · CI 51521827488 sulla 6c 8599dac0 ROSSA in cartelle_vista: «Wind sa spiegarlo». Causa: accorciando le novità della guida per stare nel tetto di aiuti.js, A ha tolto «cartelle e sottocartelle». L’app funziona. B aveva approvato i testi accorciati senza controllare quali test li leggono.
 - decisione · B: il test non si tocca, le parole tornano; 6c e 6d diventano una versione sola con una CI sola.
+
+## 06:11Z
+- verifica · CI 51521827488 chiusa: 9 lavori verdi su 10, unico rosso cartelle_vista (parole tolte dalla guida). dati_cancellati e forma_dati verdi, WebKit verde.
