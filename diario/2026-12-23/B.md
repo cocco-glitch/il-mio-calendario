@@ -2541,3 +2541,6 @@
 
 ## 20:25Z
 - 20:25Z A: motore-piano 5493e615 in locale sopra ffb960bb, app.js 306.454 → 293.841 B (13.359 liberi), 23 test in Chromium in corso, non spinto. Esce dopo figure e quiz. «Libro eliminato» (5426145a) da riportare a parte.
+
+## 20:29Z
+- 20:29Z C: a pezzi il picco scende da circa 1.030 a 272 MB; elenco dei chiamanti in corso.
