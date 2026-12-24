@@ -660,9 +660,10 @@ function indicatoreStudio(): HTMLElement | null {
   if (!Studio.pkPiani().length) return null;
   const r = Studio.inRitardo(), attivi = Studio.pianiAttivi();
   // 24/12 (rilievo di D): solo piani con l'esame passato e lavoro rimasto: non si è «in pari». La stessa frase del Piano
-  const persi = !r.length && attivi.length && attivi.every(Studio.esamePassato) ? attivi.reduce((n, p) => n + p.giorni.reduce((m, g) => m + g.voci.filter(v => !v.speciale && !Studio.stepFatto(v.k, p)).length, 0), 0) : 0;
-  const ind = h('button.indicatore' + (r.length ? '.ritardo' : persi ? '' : '.pari'), { onclick: () => vaiStudio('piano') },
-    h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : persi ? 'Esame passato, ' + persi + ' step non fatti' : 'In pari con il piano');
+  const persi = !r.length && attivi.some(Studio.esamePassato) ? attivi.reduce((n, p) => n + (Studio.esamePassato(p) ? 1 : 0) * p.giorni.reduce((m, g) => m + g.voci.filter(v => !v.speciale && !Studio.stepFatto(v.k, p)).length, 0), 0) : 0;
+  const misto = persi && !attivi.every(Studio.esamePassato);   // un piano passato con lavoro rimasto e altri in regola: si parla solo di questi
+  const ind = h('button.indicatore' + (r.length ? '.ritardo' : persi && !misto ? '' : '.pari'), { onclick: () => vaiStudio('piano') },
+    h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : misto ? 'In pari con i piani in corso' : persi ? 'Esame passato, ' + persi + ' step non fatti' : 'In pari con il piano');
   // v0.10: ripianificazione in un tocco (solo piano principale) — v0.34: compatta, sulla stessa riga
   // redesign blocco 4: l'elenco degli step in ritardo si apre a richiesta («Quali»)
   const quali = r.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, r.map(v => Studio.etichetta(v.k)).join(', '))) : null;

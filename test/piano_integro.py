@@ -11,7 +11,7 @@ Uso: python3 test/piano_integro.py [semi]"""
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi
-from comune_ricalcola import strumenti
+from comune_ricalcola import GIORNI, strumenti
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist'))
@@ -62,6 +62,11 @@ with sync_playwright() as pw:
         ok(r['mosso'][0] == r['d'] != r['mosso'][1] and r['rev'] and (r['dopo'] is None or r['dopo'][0] == r['dopo'][1]), 'N26 ripasso spostato a mano (%s): dopo il ricalcolo sta nel giorno del piano nuovo (%s)' % (c, r))
         if not vecchio: ok(r['annulla'][0] == r['d'], 'N26 rimesso il piano di prima, torna dove lo si era spostato')
         ctx.close()
+    # la via dello studente: «Chiudi la giornata» sposta a domani i ripassi non fatti, poi si ricalcola
+    ctx, pg = pagina(); piani(pg, L[:1]); pg.clock.set_fixed_time('2026-12-25T21:30:00+01:00'); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); apriChiusura(); }"); pg.locator('.foglio .widget-riga').first.wait_for()
+    chi = pg.evaluate("() => { const b = [...document.querySelectorAll('.foglio button.chip')].filter(x => /Sposta a domani/.test(x.textContent)).length; for (let i = 0; i < b; i++) [...document.querySelectorAll('.foglio button.chip')].find(x => /Sposta a domani/.test(x.textContent)).click(); return b; }"); pg.locator('.foglio-testa button.forte').click()
+    SP = "() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), l = p.giorni.flatMap(g => g.voci.map(v => [v, g])).filter(([v, g]) => v.isRipassoFSRS && Studio.dataVoce(v, g, p.id) !== g.data); return l.length; }"
+    m = pg.evaluate(SP); pg.clock.set_fixed_time('2026-12-26T08:00:00+01:00'); pg.evaluate("() => AdattaPiano.ricalcola(Studio.pkPiani().find(p => p.id === 'ai-r1'))"); d = pg.evaluate(SP); s = pg.evaluate(GIORNI)['sopra']; ok(chi > 0 and m > 0 and d == 0 and s == 0, '«Chiudi la giornata» ha spostato %d ripassi; dopo il ricalcolo %d nel giorno vecchio, %d sovrapposte' % (m, d, s)); ctx.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK'))
