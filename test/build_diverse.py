@@ -128,6 +128,17 @@ with sync_playwright() as p:
     r = pg.evaluate("""async () => { const p = BibliotecaUI.daDispositivo([new File(['non un pdf'], 'a.pdf')], 'X', '').catch(() => 0), durante = Schermo.occupato() && !Aggiornamento.libero(); await p; return [durante, Schermo.occupato()]; }""")
     ok(r == [True, False], 'aggiunta di un PDF: «lavoro in corso» dall’inizio alla fine (%s)' % r); c.close(); s.srv.shutdown()
 
+    # «Prepara tutti per Claude» interrotta (N36): la pillola non trattiene l'aggiornamento e la coda sopravvive alla ricarica vera; con la coda al lavoro l'app non si ricarica
+    CODA = {'resta': ['l3', 'l4', 'l5'], 'tot': 5, 'err': [['l1', 'Lezione 1', 'PDF protetto da password']], 'ferma': 'La rete si è interrotta.'}
+    s, c = Sito(A), contesto(); pg = pagina(c, s, True); pg.evaluate("q => localStorage.setItem('imc-prepara-claude', JSON.stringify(q))", CODA); pg.reload(); pg.locator('[data-prepara-pillola]').wait_for(timeout=9000); t = pg.locator('[data-prepara-pillola]').inner_text(); s.esce(B); pg.evaluate(PASSA)
+    ok('3 rimasti' in t and pg.evaluate('() => Aggiornamento.libero()'), 'coda interrotta, pillola a schermo: l’app è libera (%s)' % t.strip())
+    pg.locator(BIB).click(); pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); pg.locator('[data-prepara-pillola]').wait_for(timeout=9000)
+    ok(pg.evaluate("() => JSON.parse(localStorage.getItem('imc-prepara-claude'))") == CODA and '3 rimasti' in pg.locator('[data-prepara-pillola]').inner_text(), 'dopo la ricarica da sola la coda è intera: rimasti, errori e motivo, con la pillola'); c.close(); s.srv.shutdown()
+    s, c = Sito(A), contesto(); pg = pagina(c, s, True)
+    pg.evaluate("""async () => { await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined'); await caricaFontiDrive(); window.serveGoogle = () => false; FontiStudioDrive.leggibili = () => new Promise(() => 0); Drive.api = async () => ({ modifiedTime: '2026-12-01T10:00:00Z', size: '10' });
+      await Stato.salva({ id: 'l3', type: 'libro', updatedAt: 0, nome: 'Lezione 3', materia: 'X', pdf: [{ nome: 'a.pdf', id: 'drv3' }] }, true); PreparaTutti.avvia(['l3']); }"""); pg.locator('[data-prepara-pillola].lavora').wait_for(timeout=9000); s.esce(B); pg.evaluate(PASSA); pg.locator(BIB).click()
+    pg.locator('#avvisi .avviso', has_text='appena finisce il lavoro in corso').wait_for(); ok(pg.evaluate('BUILD') == 'aaaaa111' and not pg.evaluate('() => Aggiornamento.libero()'), 'coda al lavoro: l’app non si ricarica da sola'); c.close(); s.srv.shutdown()
+
     # senza worker e senza rete: «Ricarica» non lascia una pagina bianca
     s, c = Sito(A), contesto(); pg = pagina(c, s, False); pg.evaluate(TIMER); s.esce(B); avvisata(pg, 'poi senza rete'); c.set_offline(True)
     pg.locator('#avvisi .avviso-azione', has_text='Ricarica').click(); pg.locator('#avvisi .avviso', has_text='Serve la connessione per ricaricare.').wait_for()

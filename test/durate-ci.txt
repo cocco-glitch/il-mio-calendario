@@ -581,5 +581,6 @@ piano_due_dispositivi 30 m
 piano_sync_vera 25 m
 piano_carte_lontane 40 m
 ripasso_flashcard 25 m
-prepara_tutti 110 m
+prepara_tutti 45 m
+prepara_guasti 65 m
 selettore_drive 40 m
