@@ -46,3 +46,16 @@ Non esistono, e quindi non hanno test: spostare una carta in un altro mazzo, ann
 
 `Ripassi.letta` (`src/07-memoria.ts`), usata da `Stato.prendi` e `Stato.tutti`. Chi legge non vede i voti datati oltre domani; sincronizzazione, backup e unione lavorano sul record intero. Niente si cancella e niente si ridata, perché a sbagliare può essere l'orologio di adesso.
 Costo misurato con 5.000 carte e 30 voti l'una: il conto passa da 0,9 a 3,4 ms, la coda da 5,5 a 9,5 ms. La coda del giorno ora si calcola una volta per disegno (Oggi la chiede 4 volte): in tutto 9 ms contro i 14–17 di prima.
+
+## Annullare un voto: fattibilità, peso e file (nessun codice scritto)
+Provato in Chromium con due dispositivi e un Drive finto, rimettendo la memoria com'era prima del voto. `UnioneMem` riconosce già un voto tolto apposta (`mancanti`): la sincronizzazione non va toccata.
+
+| Caso | Dopo la sincronizzazione |
+|---|---|
+| voto non ancora inviato, voto già inviato, carta nuova | il voto tolto non torna, su tutti e due |
+| voto già inviato e l'altro dispositivo ha votato la stessa carta prima dell'annullamento | **si perde anche il voto dell'altro** |
+
+L'ultimo caso si restringe a pochi secondi se «Annulla» vale solo per l'ultimo voto e solo nella sessione aperta: è la proposta.
+- `src/07-carte.ts` (`app.js`): `valuta` restituisce la memoria di prima, `avanti` ricorda coda, conteggi e carta, un pulsante li rimette. Circa 12 righe, 250–350 B.
+- `src/su-richiesta/07-aiuti.ts` (4 B liberi): circa 100 B, da togliere altrove.
+- `test/carta_annulla.py`: i 4 modi, ultima carta della sessione, «Di nuovo» che aveva rimesso la carta in coda, ripasso libero, due dispositivi.
