@@ -83,6 +83,9 @@ with sync_playwright() as pw:
         riprendi(pg); dopo(pg, "n => __s.letture.length > n - 1 && __tts.active() && !__pau", 'G %s: premuto, legge' % nome, n); fine(ctx, pg, 'G')
     ctx, pg = lezione(b, extra=(SPIAREC, APPESA)); aperta(pg); pg.locator('.lz-chiedi input').fill('Quanti ioni?'); pg.locator('.lz-chiedi button').click(); b_ = pg.locator('.lz-azioni .btn', has_text='Riprendi dal paragrafo'); b_.wait_for(); ok(not pg.evaluate("() => LezioneVoce.parla"), 'G domanda a Wind: la voce resta zitta'); b_.click(); dopo(pg, "() => __tts.active() && !__pau", 'G «Riprendi dal paragrafo» lo chiede lo studente: legge'); fine(ctx, pg, 'G')
     ctx, pg = lezione(b, extra=(SPIAREC,)); aperta(pg); n = pg.evaluate(N); ferma_reg(pg); avanti(pg); zitta(pg, 'G registrazione finita, «Avanti»: aspetta «Riprendi»', n); riprendi(pg); dopo(pg, "() => __tts.active() && !__pau", 'G e «Riprendi» legge'); fine(ctx, pg, 'G')
+    for nome, gesto in (('«Annulla»', annulla), ('«Avanti»', avanti)):   # voluto (24/12): la pausa era della domanda e non si registra più
+        ctx, pg = lezione(b, extra=(SPIAREC, APPESA)); domanda(pg); registra(pg); n = pg.evaluate(N); ferma_reg(pg); zitta(pg, 'G domanda aperta, registrazione finita: ancora zitta', n); gesto(pg)
+        dopo(pg, "() => __tts.active() && !__pau", 'G poi %s: la voce riparte' % nome); fine(ctx, pg, 'G')
     parte = lambda pg: dopo(pg, DICE, 'G senza voce: «Riprendi»', 'Riprendi'); ctx, pg = lezione(b, extra=(SPIAREC, TARDI)); registra(pg); pg.evaluate("() => { __accendi(); __torna(); }"); n = pg.evaluate(N); avanti(pg); zitta(pg, 'G senza voce, poi torna, «Avanti»: zitta', n); fine(ctx, pg, 'G'); parte = parte0
     for seme in range(int(os.environ.get('SEME', 1)), int(os.environ.get('SEME', 1)) + int(os.environ.get('GIRI', 6))):
         rnd = random.Random(seme); ctx, pg = lezione(b, extra=(SPIAREC, APPESA)); (registra if seme % 2 else aperta)(pg); storia = []; n = pg.evaluate(N); male = ''
