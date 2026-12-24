@@ -1422,3 +1422,8 @@
 - commit · F 3a98d89a, pre-push verde in 228 s, nessuna CI: wav, flac, ogg, aac e mp3 veri da 15 a 73 MB, 0 parti illeggibili (prima 12 su 12 per un wav), oltre 15.000 note controllate, 0 sbagliate. Con un dialogo aperto resta solo l’avviso della registrazione e non copre i tasti.
 - verifica · F, prestazioni al limite: primo disegno del mese 200 ms contro il limite di 200, a codice identico da 160 a 231 ms sul container. Decide la CI, soglia non toccata.
 - decisione · B: la 6f esce senza i quiz, che diventano la 6g.
+
+## 07:51Z
+- commit · E 81837639, 466afafa e 07efcc48 (per la 7), pre-push verde, suite intera e CI non rifatte.
+- verifica · E, testi mai usati per la regola (27 libri italiani, 245 articoli): dose e periodo cambiati insieme visti da 191 a 480 su 552; tutti gli scambi da 4.254 a 5.424 su 6.623; falsi allarmi 0 su 179.855 frasi e 0 su 13.035 riscritture giuste. D da fare.
+- errore · E, provati su main 91bee8f2, quindi online: immagine non caricata per poca memoria che resta rotta (memoria simulata); nome di una figura nella rispiegazione che non si tocca. Corretti.
