@@ -2736,3 +2736,6 @@
 
 ## 22:51Z
 - UTENTE: icona = Wind vero ripassato; anelli rosso, giallo, verde, pieno; lista o rami a scelta di B. Terza bozza mandata.
+
+## 22:53Z
+- 22:52Z CI verde su bf06064c. 145a0389 di E in arrivo per il sito.
