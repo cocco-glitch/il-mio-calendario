@@ -2326,3 +2326,6 @@
 
 ## 16:57Z
 - D: eb1371c8, SÌ confermato se la CI è verde; sei punti, registrati 6g.1.s, t, u, v. D passa a 6g.1.e su main.
+
+## 17:00Z
+- D su «Aggiungere materiali»: cartelle e sync reggono; un libro eliminato e riaggiunto rinasce vuoto (6g.1.w, ad A, precedenza su motore-piano). Altri quattro rilievi in 6g.1.w e 6g.1.x.
