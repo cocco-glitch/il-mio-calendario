@@ -1644,3 +1644,7 @@
 
 ## 09:51Z
 - fatto · 6f ONLINE sul sito: main f72e29c4 (pre-push verde in 133 s), run 51559337840 verde, deployment 8817360697, 108 file su 108 uguali al pacchetto, 360 px senza errori.
+
+## 09:52Z
+- verifica · D, C 6c3c2c12 (N32): NO per un punto. Riaprendo «Flashcard» dello stesso ripasso nello stesso giorno ogni voto allontana ancora la carta: «Bene» 4 volte dal 05/01 al 09/03, «Facile» 4 volte al 24/12/2027. Il resto passa; studio_accensione B3 confermato più severo.
+- decisione · B: su una carta non in scadenza conta un voto al giorno; «Di nuovo» conta sempre. C lo corregge insieme all’80% e ai sotto-mazzi.
