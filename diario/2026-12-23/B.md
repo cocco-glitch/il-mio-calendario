@@ -1299,3 +1299,6 @@
 ## 06:06Z
 - verifica · D, 6c 8599dac0: SÌ se la CI 51521827488 chiude verde. 28 coppie con risposta diversa: 0 storie passate (il NO su 38408f18 è ritirato); 28 sequenze su due dispositivi e 36 giri a caso: 0 voti persi; 1.500 carte su 1.500; 300 giornate di minuti giuste. Costo previsto: 5 correzioni innocue ripartono da zero.
 - errore · D, non bloccanti: lezione con «piano» non testo (già online); mappa con carta ritoccata a mano, due risposte alla stessa domanda; pillole ancora sovrapposte finché non entra F.
+
+## 06:06Z
+- stato · 5.8 nell’elenco: il primo no di D è segnato come chiuso.
