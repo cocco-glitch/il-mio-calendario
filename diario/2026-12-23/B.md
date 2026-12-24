@@ -1980,3 +1980,8 @@
 
 ## 13:09Z
 - UTENTE: «si» al tasto «Era giusta» nei quiz con risposta scritta. Assegnato a F, ramo a parte, esce dopo la 6h: solo su risposte scritte segnate sbagliate, con «Annulla», voto e ripasso ricalcolati; sui numeri niente variante permanente se renderebbe giusto un valore diverso.
+
+## 13:11Z
+- verifica · D su E 08e783da: SÌ, 20 casi su 22 solo voce; gli altri 2 sono lo stesso caso improbabile e resta la dichiarazione della pagina. SÌ anche al commit di soli test 36142596.
+- artefatto · pagina privata «Prova delle figure», versione 1798117855-bda9: cambiati solo isola.js e prova.js, stessa app di fa42e863, permesso solo voce. Si aspetta l’esito dell’utente (registro da «Tempi misurati»).
+- limite · la pagina NON contiene ancora la correzione della miniatura in ritardo.
