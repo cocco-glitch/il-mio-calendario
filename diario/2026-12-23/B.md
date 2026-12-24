@@ -2183,3 +2183,6 @@
 
 ## 15:30Z
 - F: 53dee08b non ancora su GitHub, pre-push rosso su prestazioni (mese 203 ms contro 200). A turni alterni 6g 148 e 6h 147 ms (40 aperture, p = 0,95). Ok a UN rilancio, poi basta: rimedio = prova dei tempi di A. Previsto 15:56Z.
+
+## 15:31Z
+- C: correzione dell’aggiunta da Drive pronta in due commit, 5 test nuovi; sulla versione online il test dà app ricaricata e 0 libri, sulla nuova 50 su 50. Ripresa dopo una ricarica a metà: nessun doppione.
