@@ -382,39 +382,40 @@ const Lezione = (() => {
   /** `t` può arrivare vuoto (lezione già scritta, Drive lento o muto): la si legge lo stesso e `arriva` lo riempie. Chi scrive qualcosa di nuovo aspetta le pagine (`conPag`). */
   function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[], arriva: () => Promise<unknown>): void {
     const ok = new Set<string>(), conPag = <T>(f: () => Promise<T>): Promise<T> => t.length || !IN_ARTEFATTO ? f() : arriva().then(f);
-    const pos = h('p.lz-pos', { 'data-nota': typeof dubbioPdf !== 'undefined' && dubbioPdf(lz) }), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
+    const pos = h('p.lz-pos', { 'data-nota': typeof dubbioPdf !== 'undefined' && dubbioPdf(lz) }), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello');
     const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }),
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
-    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conPag(() => conCor().then(() => Correggi.apri(lz, lib, t, disegna))).catch(e => avviso(errore(e) + '.')) }, 'C’è un errore?')
+    const lato = h('div.lz-lato', null, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conPag(() => conCor().then(() => Correggi.apri(lz, lib, t, disegna))).catch(e => avviso(errore(e) + '.')) }, 'C’è un errore?')
       : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
     // 23/12 (disegno confermato dall'utente): la barra in cima, sempre lì: Wind, il campo «Chiedi a Wind…», l'audio e, a voce accesa, i suoi comandi
     const bar = h('div.lz-bar', { role: 'group', 'aria-label': 'Wind' }, h('div.lz-riga')); let viaRisposta = (): void => undefined;
     const radice = h('div.lz', null, bar, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
     v.corpo.append(radice);
     v.segnale.addEventListener('abort', libera);
-    /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
-     *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
-    let tFig = 0, viaAvviso = (): void => undefined; v.segnale.addEventListener('abort', () => viaAvviso());
-    const figure = (sc: SchermataLezione, da = performance.now()) => {
-      clearInterval(tFig); viaAvviso(); let udito: Element | null = null; const ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla,
-        chiede = () => v.corpo.querySelector('.lz-risp:not([hidden]), .lz-chiedi :focus');   // 24/12: con una domanda a Wind aperta le figure aspettano: spostavano la risposta e il punto a cui tornare
-      // Figure in ritardo: mai scartate, mai inserite mentre la voce parla (iPad: il ridisegno la interrompe). Entrano da sole alla prima pausa o a fine lettura;
-      // a voce spenta le fa entrare lo studente. Oltre 2 s = quanto le aspetta la voce (07-lezionevoce.ts)
-      const entra = (img: boolean, metti: () => void): void => {
-        if (chiede()) { tFig = setTimeout(() => v.segnale.aborted || entra(img, metti), 250); return; }
-        const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
-        const si = () => {   // il paragrafo ascoltato (anche a voce appena spenta) o, se non si vede, il primo che si legge resta dov'è
-          clearInterval(tFig); viaAvviso(); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...udito ? [udito] : [], ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
-          metti(); metti = () => {}; if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
-        if (!voce) {
-          const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
-          avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); viaAvviso = () => [...document.querySelectorAll<HTMLElement>('.avviso')].find(e => e.dataset.testo === x)?.click(); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
-        }
-        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !chiede()) { legge() || si(); if (typeof LezioneVoce != 'undefined') LezioneVoce.varco = si; } }, 250);
+    /** N49: i nomi delle figure diventano tasti appena i ritagli sono pronti. Mai mentre la voce parla (iPad: il ridisegno la interrompe): entrano nel
+     *  silenzio prima del paragrafo che ne nomina una (`varco`), in pausa o a fine lettura. Chi legge non perde il segno: il paragrafo in cima resta dov'è. */
+    let tFig = 0; const legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla, FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined;
+    /** Il nome toccato: apre la figura sotto il suo paragrafo, o sotto la riga del nome se il paragrafo è lungo; senza posto a tutto schermo. Toccato di nuovo la chiude.
+     *  Mentre la voce legge compare in un colpo solo: ogni ridisegno in più può interromperla (FERMA, 07-lezionevoce.ts). */
+    const tocca = (rim: Rim): void => {
+      const F = FV(), q = document.createRange(); if (F?.aperta === rim) return F.via();
+      if (![rim.closest('p, .lz-altre')!, rim].some(x => { q.selectNodeContents(x); return F?.apri(rim, q, !legge(), true); })) rim.fig!.grande(rim);
+    };
+    // un tocco fuori chiude la figura; su un tasto fa il tasto e la figura resta. Sul dialogo e non sul documento: iPhone non manda al documento il clic sul testo
+    const D = v.corpo.closest('dialog')!; D.addEventListener('click', e => { if (!(e.target as Element).closest('button, a, input, textarea')) FV()?.via(); }, { signal: v.segnale });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && FV()?.aperta && modaleInCima() === D) { e.preventDefault(); e.stopImmediatePropagation(); FV()!.via(); } }, { capture: true, signal: v.segnale });
+    const figure = (sc: SchermataLezione) => {
+      clearInterval(tFig); FV()?.chiudi();   // il testo cambia: la figura aperta non ha più il suo nome
+      caricaChunk('figura-voce.js', () => typeof FiguraVoce != 'undefined').catch(() => 0);   // il riquadro si prepara prima: il tocco non aspetta
+      const entra = (metti: () => void): void => {
+        const si = () => { clearInterval(tFig); const p = [...radice.querySelectorAll('p')].find(p => p.getBoundingClientRect().bottom > bar.getBoundingClientRect().bottom), a = p?.getBoundingClientRect().top;
+          metti(); metti = () => {}; if (p) v.corpo.scrollTop += p.getBoundingClientRect().top - a!; };
+        if (!legge()) return si();
+        tFig = window.setInterval(() => { if (v.segnale.aborted) clearInterval(tFig); else if (typeof LezioneVoce != 'undefined' && LezioneVoce.parla) LezioneVoce.varco = si; else si(); }, 250);
       };
-      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, entra), () => undefined); };
+      void fl().then(() => FigureLibro.metti(testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, tocca, entra), () => undefined); };
     const vai = (d: number) => {
       viaRisposta();
       if (lz.pos + d >= lz.schermate.length) {
@@ -531,7 +532,7 @@ const Lezione = (() => {
       arriva().then(() => { const x = window.setInterval(() => {
         const sc = lz.schermate[lz.pos]; if (v.segnale.aborted || ok.size) return clearInterval(x);
         if (typeof LezioneVoce != 'undefined' && LezioneVoce.parla || testo.querySelector('p.ora') || !sc.testo) return;
-        clearInterval(x); scrivi(sc, false); figure(sc, -1e9);   // chi legge a schermo le fa entrare con «Mostra»
+        clearInterval(x); scrivi(sc, false); figure(sc);
       }, 250); }, () => { if (!v.segnale.aborted) fonti.append(' ', h('button.btn-testo', { type: 'button', onclick: (e: Event) => { (e.target as HTMLElement).remove(); attendi(); } }, 'Prova di nuovo')); });
     };
     const disegna = (nuovo = false): void => {

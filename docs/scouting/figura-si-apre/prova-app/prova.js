@@ -13,7 +13,7 @@
   const fino = async f => { while (!f()) await new Promise(r => setTimeout(r, 100)); };
   await fino(() => typeof Stato !== 'undefined' && document.querySelector('.tabbar'));
   const tempi = [], t0 = performance.now(), nota = x => { tempi.push(((performance.now() - t0) / 1000).toFixed(2) + ' s  ' + x); };
-  // che cosa manca, detto dal registro e non dedotto: CSP, errori, PDF, miniature, voce di Claude, tocchi
+  // che cosa manca, detto dal registro e non dedotto: CSP, errori, PDF, ritagli, voce di Claude, tocchi
   const err = e => String(e?.name || '') + ' ' + String(e?.message || e).slice(0, 120);
   nota('build ' + BUILD + ', schermo ' + innerWidth + '×' + innerHeight + ', archivio delle copie del browser: ' + (window.CacheStorage ? 'c’è' : 'manca') + ', Claude: ' + (window.__isola?.claude || '?'));
   addEventListener('securitypolicyviolation', e => nota('BLOCCATO dalla CSP: ' + e.violatedDirective + ' ' + e.blockedURI.slice(0, 80)));
@@ -21,7 +21,7 @@
   const apriPdf = TestoPdf.apri; TestoPdf.apri = async (...a) => { nota('PDF: si apre'); try { const d = await apriPdf(...a); nota('PDF: aperto, ' + d.numPages + ' pagine'); return d; } catch (e) { nota('PDF: ERRORE ' + err(e)); throw e; } };
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.closest('.foglio-prova')) nota('tocco: ' + (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 40)); }, true);
   let mini = '';
-  new MutationObserver(() => { const f = [...document.querySelectorAll('.lz-fig')], x = f.length ? f.length + ' figure, ' + f.filter(e => e.querySelector('img')).length + ' con il disegno, ' + document.querySelectorAll('.lz-rim').length + ' nomi toccabili' : ''; if (x !== mini) { mini = x; nota('miniature: ' + (x || 'tolte')); } }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { const f = [...document.querySelectorAll('.lz-testo .lz-rim')], x = f.length ? 'figure pronte, nomi toccabili: ' + f.map(e => e.textContent + (e.fig?.i ? '' : ' (senza disegno)')).join(', ') : ''; if (x !== mini) { mini = x; if (x) nota(x); } }).observe(document.body, { childList: true, subtree: true });
   async function voce() {
     await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); if (!claudeRuntime()) { nota('voce di Claude: Claude non c’è'); return false; }
     await VoceStudio.pronta; const t = await VoceStudio.claude(); nota('voce di Claude: ' + (t ? 'pronta' : 'NON disponibile (tts nullo)')); return !!t;
@@ -40,10 +40,14 @@
     new MutationObserver(l => l.forEach(m => { for (const n of m.addedNodes) if (n.classList?.contains('lz-apre')) nota('figura aperta: ' + n.querySelector('.lz-dida').textContent.slice(0, 11)); for (const n of m.removedNodes) if (n.classList?.contains('lz-apre')) nota('figura tolta'); })).observe(document.body, { childList: true, subtree: true });
     // ogni apertura: dove stava la frase, quanto posto c'era, quanto si è scorso, che cosa è successo; poi che cosa si muove prima che si tolga
     const apre = FiguraVoce.apri, chiude = FiguraVoce.chiudi, T = () => document.querySelector('.lz-testo'), y = e => e ? Math.round(e.getBoundingClientRect().top) : '?', scorsi = () => [...document.querySelectorAll('dialog, dialog *')].filter(e => e.scrollTop).map(e => (e.className || e.tagName).toString().slice(0, 14) + ' ' + Math.round(e.scrollTop) + '/' + (e.scrollHeight - e.clientHeight)).join(', ') || 'niente';
-    FiguraVoce.apri = (rim, frase, calma) => { const r = frase.getBoundingClientRect(), nav = document.querySelector('.lz-nav'), min = [...document.querySelectorAll('.lz-fig')].map(e => { const b = e.getBoundingClientRect(); return Math.round(b.top) + '–' + Math.round(b.bottom); }).join(' ');
-      nota('apro ' + rim.textContent + ': frase ' + Math.round(r.top) + '–' + Math.round(r.bottom) + ' («' + frase.toString().slice(0, 18) + '…», ' + frase.toString().length + ' lettere), barra fino a ' + Math.round(document.querySelector('.lz-voce')?.getBoundingClientRect().bottom || 0) + ', testo ' + y(T()) + ', tasti sotto ' + y(nav) + ', miniatura ' + min + ', finestra ' + innerWidth + '×' + innerHeight + ' (visibile ' + Math.round(visualViewport?.height || 0) + ' da ' + Math.round(visualViewport?.offsetTop || 0) + '), scorsi: ' + scorsi());
-      apre(rim, frase, calma); const el = document.querySelector('.lz-apre'), i = el?.querySelector('img');
-      nota('→ ' + (el ? 'riquadro ' + el.offsetTop + '–' + (el.offsetTop + el.offsetHeight) + ', disegno alto ' + i.clientHeight + (i.complete ? '' : ' (non ancora caricato)') : document.querySelector('.lz-accesa') ? 'solo bordo' : 'niente') + ', frase ora ' + Math.round(frase.getBoundingClientRect().top) + ', scorsi: ' + scorsi()); };
+    // un tocco sul nome o fuori: la voce continua? Lo dice il registro, 2 secondi dopo
+    const stato = x => { const s = window.speechSynthesis, legge = () => typeof LezioneVoce !== 'undefined' && LezioneVoce.parla; if (!legge()) return nota('figura ' + x + ', voce ferma'); const n = tempi.length;
+      nota('figura ' + x + ' mentre la voce legge'); setTimeout(() => { const e = tempi.slice(n).filter(t => /errore|INTERRUZIONE|FINE FALSA/.test(t)).length; nota('2 s dopo: Wind legge ' + (legge() ? 'sì' : 'NO') + ', voce del dispositivo ' + (s?.speaking ? 'parla' : 'tace') + ', interruzioni o errori ' + e); }, 2000); };
+    FiguraVoce.apri = (rim, frase, calma, mia) => { const r = frase.getBoundingClientRect(), nav = document.querySelector('.lz-nav');
+      nota((mia ? 'apro col tocco ' : 'apro ') + rim.textContent + ': frase ' + Math.round(r.top) + '–' + Math.round(r.bottom) + ' («' + frase.toString().slice(0, 18) + '…», ' + frase.toString().length + ' lettere), barra fino a ' + Math.round(document.querySelector('.lz-voce')?.getBoundingClientRect().bottom || 0) + ', testo ' + y(T()) + ', tasti sotto ' + y(nav) + ', finestra ' + innerWidth + '×' + innerHeight + ' (visibile ' + Math.round(visualViewport?.height || 0) + ' da ' + Math.round(visualViewport?.offsetTop || 0) + '), scorsi: ' + scorsi());
+      const si = apre(rim, frase, calma, mia), el = document.querySelector('.lz-apre'), i = el?.querySelector('img');
+      nota('→ ' + (el ? 'riquadro ' + el.offsetTop + '–' + (el.offsetTop + el.offsetHeight) + ', disegno alto ' + i.clientHeight + (i.complete ? '' : ' (non ancora caricato)') : document.querySelector('.lz-accesa') ? 'solo il nome acceso' : 'niente') + ', frase ora ' + Math.round(frase.getBoundingClientRect().top) + ', scorsi: ' + scorsi()); if (mia) stato('aperta col tocco'); return si; };
+    const via = FiguraVoce.via; FiguraVoce.via = () => { const a = !!FiguraVoce.aperta; via(); if (a) stato('chiusa col tocco'); };
     FiguraVoce.chiudi = calma => { if (document.querySelector('.lz-apre, .lz-accesa')) nota('la voce la toglie' + (calma ? ' (nel silenzio)' : '')); chiude(calma); };
     let fermo = 0; document.addEventListener('scroll', e => { const t = e.target, n = t.scrollTop ?? scrollY; clearTimeout(fermo); fermo = setTimeout(() => { nota('scorrimento di ' + (t.className || t.nodeName).toString().slice(0, 14) + ' fino a ' + Math.round(n)); }, 120); }, true);
     addEventListener('resize', () => nota('finestra ' + innerWidth + '×' + innerHeight)); let trascina = false; document.addEventListener('touchmove', () => { if (!trascina) nota('dito trascinato'); trascina = true; }, { passive: true, capture: true }); document.addEventListener('touchend', () => { trascina = false; }, true);
@@ -75,7 +79,8 @@
     h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '0' } }, ...[
       ['Tieni l’iPad in orizzontale o l’iPhone in verticale, apri la lezione e tocca l’altoparlante (se compare «Accendi l’audio», tocca l’icona accanto)', 'Wind legge e la frase letta si evidenzia. Nessuna prima parola mangiata.'],
       ['Aspetta «La Figura 1.1»', 'La voce tace circa un secondo, lo schermo si scurisce e la figura si allarga sotto la frase, che resta in luce. Quando Wind smette di parlarne, rientra.'],
-      ['Alla Figura 1.2, toccala mentre è aperta', 'Si apre grande, a tutto schermo. La voce continua. Chiudila: sei allo stesso punto.'],
+      ['Mentre Wind legge, tocca il nome «Figura 1.2» nel testo', 'La figura si apre sotto il paragrafo e la voce continua. Tocca di nuovo il nome, o un punto vuoto: si chiude.'],
+      ['Riaprila e tocca la figura', 'Si apre grande, a tutto schermo. La voce continua. Chiudila: sei allo stesso punto.'],
       ['Alla Figura 1.3, trascina il dito sulla figura', 'La figura si toglie subito e la voce continua.'],
       ['Alla Figura 1.4, gira il dispositivo', 'La figura si toglie, il testo prende la nuova larghezza e niente resta fuori posto.'],
       ['Mentre Wind legge, tocca un altro paragrafo sulla barra', 'Il testo resta tutto a schermo. La voce legge quel paragrafo e lo schermo segna lo stesso numero.'],

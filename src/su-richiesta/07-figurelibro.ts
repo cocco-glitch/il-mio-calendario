@@ -1,10 +1,12 @@
 // =====================================================================
 // 07-figurelibro.ts — chunk figure-libro.js (153, 17/12/2026; decisioni D1–D3 dell'utente nella voce 153 dell'handoff).
 // Le figure di una pagina del libro, ritagliate una per una: dove sono (operator list di pdf.js), con la loro didascalia e il loro
-// numero; il ritaglio nitido; dove vanno nella lezione (la citata dopo il suo paragrafo, le altre in fondo); il visore sopra la
+// numero; il ritaglio nitido; da quale nome si aprono nella lezione (N49: solo lettere, niente miniature); il visore sopra la
 // lezione (zoom con due dita e +/−, «Chiudi» torna allo stesso punto); le figure da mandare a Claude.
 // Regola universale: solo struttura della pagina (disegni, testo corto vicino, didascalia per riga), nessuna parola di un libro.
 // =====================================================================
+/** Il nome di una figura nel testo (N49): `fig` è la figura che apre. */
+type Rim = HTMLElement & { fig?: { i: HTMLImageElement | null; d: HTMLElement; grande: (da: HTMLElement) => void } };
 const FigureLibro = (() => {
   type Box = [number, number, number, number];   // sinistra, alto, destra, basso (unità della pagina, dall'alto)
   type Vp = { width: number; height: number; convertToViewportPoint(x: number, y: number): number[] };
@@ -179,46 +181,44 @@ const FigureLibro = (() => {
   const dida = (d: string): (string | HTMLElement)[] => { const t = nominate(d)[0].testo; return [h('b', null, t), d.slice(t.length)]; };
   /** Voce 2 (23/12): «Figura 2.1» nel testo diventa un tasto. Le parole restano quelle: la voce e l'evidenziatore le leggono come prima
    *  (non è una linguetta, che la voce salta). */
-  function rimando(p: Element, sua: (r: { k: string }) => boolean, onclick: HTMLElement['onclick']): void {
+  function rimando(p: Element, sua: (r: { k: string }) => boolean, tasto: (testo: string, nome: string) => HTMLElement): boolean {
     // si legge il paragrafo intero: in «Figure 2.1 e 2.11» il secondo nome resta un nome anche quando il primo è già un tasto
-    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn: [Text, number][] = []; let z = 0;
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn: [Text, number][] = []; let z = 0, si = false;
     for (let n: Node | null; (n = w.nextNode()); z += (n as Text).length) if (!n.parentElement!.closest('button')) nn.push([n as Text, z]);
     for (const r of nominate(p.textContent!).filter(sua).reverse()) {
       const x = nn.find(([n, z]) => z <= r.i && r.i + r.testo.length <= z + n.length); if (!x) continue;
-      const c = x[0].splitText(r.i - x[1]), b = h('button.lz-rim', { type: 'button', 'aria-label': r.nome + ', mostra grande' }, r.testo);
-      b.onclick = onclick; c.splitText(r.testo.length); c.replaceWith(b);
+      const c = x[0].splitText(r.i - x[1]); c.splitText(r.testo.length); c.replaceWith(tasto(r.testo, r.nome)); si = true;
     }
+    return si;
   }
   /** I nomi delle figure diventano tasti nel testo e nella rispiegazione dopo un errore, che arriva dopo le figure: lì la lezione lo richiama. */
   let lega = () => {};
-  /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
-   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
-   *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. Tutto entra in un solo ridisegno, a miniature pronte; con `entra` il
-   *  momento lo sceglie chi chiama: riceve se c'è almeno un'immagine e la funzione che inserisce, che dopo una chiamata nuova non fa più niente. */
+  /** N49 (24/12/2026, utente: «lezione solo a lettere»): le figure non stanno nella pagina, si aprono dal loro nome nel testo («Figura 7.34»,
+   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1). Quelle che il testo non nomina: una riga sola in fondo, «Altre figure».
+   *  Senza ritaglio (PDF assente) il nome apre il libro alla pagina. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
+   *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. Tutto entra in un solo ridisegno, a ritagli pronti; con `entra` il
+   *  momento lo sceglie chi chiama (`tocca` = che cosa fa il nome toccato): riceve la funzione che inserisce, che dopo una chiamata nuova non fa più niente. */
   const cita = (p: Element, s: string) => [...p.querySelectorAll('.linguetta')].some(l => l.textContent!.match(/\w+/g)?.includes(s));
-  let pronte: Promise<(FigLz & { i: HTMLImageElement | null })[]>;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
-  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine, entra?: (img: boolean, metti: () => void) => void): Promise<void> {
+  let pronte: Promise<(FigLz & { i: HTMLImageElement | null })[]>;   // le figure del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
+  async function metti(testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine, tocca = (r: Rim) => r.fig!.grande(r), entra?: (metti: () => void) => void): Promise<void> {
     lega = () => {}; const g = ++giro, fs = await (pronte = delConcetto(lib, pagine).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
-    if (g !== giro) return; const legami: ((p: Element) => void)[] = [];
-    testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
-    const nomi = fs.map(f => nominate(f.dida)[0].k), kk = new Set([...didascalie(libro), ...nomi]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
+    if (g !== giro) return; const legami: ((p: Element) => boolean)[] = [], altre: (string | HTMLElement)[] = [];
+    const nomi = fs.map(f => nominate(f.dida)[0].k), kk = new Set([...didascalie(libro), ...nomi]), ps = [...testo.querySelectorAll(':scope > p')];
     for (const f of fs) {
-      const k = nomi[fs.indexOf(f)], apri = () => apriLibroA(lib, f.s), b = h('button.lz-fig', { type: 'button', 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, f.i,
-        h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
+      const k = nomi[fs.indexOf(f)], apri = () => apriLibroA(lib, f.s), fig = { i: f.i, d: h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)), grande: (da: HTMLElement) => zoom(da, f.i!.src, { ...f, apri }) };
       // «Figura 3b» senza una 3b in tutto il libro: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
       const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.has(r.k),
         // la stessa «Figura 2.1» in due PDF o capitoli: vale quella della pagina citata nel paragrafo. Se la citazione non ne indica una sola non si sceglie: il nome resta testo e le figure vanno in fondo, ognuna con la sua pagina
-        pari = fs.filter((_, j) => nomi[j] === k), mio = (x: Element) => !pari[1] || pari.every(o => cita(x, o.s) === (o === f)), p = ps.find(x => mio(x) && nominate(x.textContent!).some(sua));
-      // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
-      b.onclick = e => f.i ? zoom(e.currentTarget as HTMLElement, f.i.src, { ...f, apri }) : apri();
-      // senza immagine il nome resta testo
-      if (f.i) legami.push(x => mio(x) && rimando(x, sua, b.onclick));
-      let q: Element | undefined = p; while (q?.nextElementSibling?.matches('.lz-fig')) q = q.nextElementSibling;   // più figure sotto lo stesso paragrafo: nell'ordine del libro
-      q ? q.after(b) : fondi.push(b);
+        pari = fs.filter((_, j) => nomi[j] === k), mio = (x: Element) => !pari[1] || pari.every(o => cita(x, o.s) === (o === f)),
+        tasto = (testo: string, nome: string) => { const b: Rim = h('button.lz-rim', { type: 'button', 'aria-label': nome + (f.i ? ', apri la figura' : ', apri il libro a pagina ' + f.s),
+          onclick: () => f.i ? tocca(b) : apri() }, testo); b.fig = fig; return b; },
+        lego = (x: Element) => mio(x) && rimando(x, sua, tasto);
+      legami.push(lego);
+      if (!ps.filter(lego)[0]) { const n = nominate(f.dida)[0].nome + (pari[1] ? ' (p. ' + f.s + ')' : ''); altre.push(altre[0] ? ' · ' : 'Altre figure: ', tasto(n, n)); }
     }
-    fondo.replaceChildren(...fondi);
-    (lega = () => [...ps, ...document.querySelectorAll('.lz-ripara p')].forEach(p => legami.forEach(f => f(p))))(); };
-    fs[0] && entra && g === giro ? entra(fs.some(f => f.i), su) : su();
+    if (altre[0]) testo.append(h('div.lz-altre', null, ...altre));
+    (lega = () => document.querySelectorAll('.lz-ripara p').forEach(p => legami.forEach(f => f(p))))(); };
+    fs[0] && entra && g === giro ? entra(su) : su();
   }
 
   /** D2: la figura grande sopra la lezione (dentro il visore, che resta com'è): zoom con due dita, +/−, doppio tocco, rotella con
@@ -279,7 +279,7 @@ const FigureLibro = (() => {
     area.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); scala(s * Math.exp(-e.deltaY / 200)); }, { passive: false });
     sopra.append(el);
     chiudiB.focus({ preventScroll: true });
-    // nasce dalla miniatura: 220 ms di transform e opacità, niente con il movimento ridotto
+    // nasce dal nome o dal riquadro toccato: 220 ms di transform e opacità, niente con il movimento ridotto
     if (!vola()) return;
     el.animate([{ opacity: 0 }, { opacity: 1 }], su);
     void Promise.resolve((img as HTMLImageElement).decode?.()).catch(() => 0).then(() => {

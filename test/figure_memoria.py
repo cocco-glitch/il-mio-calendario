@@ -28,17 +28,17 @@ PREPARA = """async ([id, nome, pag, pa]) => { await caricaFontiStudio(); await P
   await Promise.all([Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: nome, fonte: 'auto', mappa: null, pdf: [{ nome: nome + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: 3 }] }),
     TestoPdf.inCache('bib:locale-' + id, 'eol', pag.map(r => r.join('\\n')))]); }"""
 APRI = "id => { Lezione.apri(id, [2], { titolo: 'Prova', concetti: ['primo concetto', 'secondo concetto'] }); }"
-DIDA = "() => [...document.querySelectorAll('.lz-fig')].map(f => [f.querySelector('.lz-dida').textContent, !!f.querySelector('img')])"
+DIDA = "() => [...new Set([...document.querySelectorAll('.lz-rim')].map(r => r.fig))].map(f => [f.d.textContent, !!f.i])"
 with sync_playwright() as pw:
     b = pw.chromium.launch(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     ctx.add_init_script(SAMPLE); ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
     pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
     def apri(id):
-        pg.evaluate(APRI, id); pg.wait_for_selector('.lz-fig', timeout=15000)
+        pg.evaluate(APRI, id); pg.wait_for_selector('.lz-rim', timeout=15000)
     def chiudi(): pg.evaluate("() => document.querySelector('.lz').closest('dialog').querySelector('[aria-label^=Chiudi], .visore-chiudi, .visore-testa button').click()"); pg.wait_for_selector('.lz', state='detached', timeout=5000)
     def foto():
         """Le figure a schermo appena c'è un'immagine; dopo 5 s, com'è la schermata: lo giudica il controllo."""
-        return pg.evaluate("async () => { for (let t = performance.now(); performance.now() - t < 5000 && !document.querySelector('.lz-fig img');) await new Promise(requestAnimationFrame); return (%s)(); }" % DIDA)
+        return pg.evaluate("async () => { for (let t = performance.now(); performance.now() - t < 5000 && !document.querySelector('.lz-rim')?.fig.i;) await new Promise(requestAnimationFrame); return (%s)(); }" % DIDA)
     # A
     TROVA = "async id => { const q = await PaginaLibro.pagina(Stato.prendi(id), 2); return (await FigureLibro.trova(await q.doc.getPage(q.n), Locale.didascalia)).length; }"
     pg.evaluate(PREPARA, ['fm-it', 'Anatomia', IT, ns['pdf'](IT)]); apri('fm-it'); x = foto(); n = pg.evaluate(TROVA, 'fm-it'); ok(x == [['Figura 2.1 I tronchi e i fasci p. 2', True]] and n == 1, 'A prima: la figura del PDF di partenza, trovata sulla pagina (%s, %s)' % (x, n)); chiudi()
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         if k == 'B': chiudi(); apri(id)
         else:
             for t in ('Avanti', 'Indietro'):
-                pg.evaluate("() => { const f = document.querySelector('.lz-fig'); f.dataset.vecchia = '1'; }"); pg.locator('.lz-nav button', has_text=t).click(); pg.wait_for_selector('.lz-fig:not([data-vecchia])', timeout=15000)
+                pg.evaluate("() => { const f = document.querySelector('.lz-rim'); f.dataset.vecchia = '1'; }"); pg.locator('.lz-nav button', has_text=t).click(); pg.wait_for_selector('.lz-rim:not([data-vecchia])', timeout=15000)
         x = foto(); ok(len(x) == 1 and x[0][1], '%s il PDF arriva dopo: la figura compare (%s)' % (k, x)); chiudi()
     # D
     pg.evaluate(PREPARA, ['fm-qz', 'Economia D', EN, None]); r = pg.evaluate("async pa => { const l = Stato.prendi('fm-qz'), a = await PaginaLibro.immagine(l, 2), s = !!await PaginaLibro.pagina(l, 2); await PdfCache.conserva('locale-fm-qz', new Uint8Array(pa), 'v1'); return [a, s, !!await PaginaLibro.immagine(l, 2), !!await PaginaLibro.pagina(l, 2)]; }", ns['pdf'](EN))

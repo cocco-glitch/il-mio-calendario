@@ -1,9 +1,9 @@
 """24/12/2026: le figure negli stati della lezione e del visore mai provati (voci 2.6, 2.7, 2.8, 4.7, 4.8, 4.9, 6.6, 6.8, 7.2 di SISTEMA-FIGURE.md).
-- L cambio di livello e ritorno: ogni figura una volta sola, sotto il paragrafo che la nomina nel testo di quel livello; rispiegazione dopo un errore: le figure restano, e il nome
+- L cambio di livello e ritorno: ogni figura dal paragrafo che la nomina nel testo di quel livello, le altre nella riga in fondo; rispiegazione dopo un errore: restano, e il nome
   scritto solo lì si tocca; chiusa e riaperta la lezione è uguale; senza rete, col PDF sul dispositivo, è uguale;
 - V visore: doppio tocco 1 ↔ 2,5, rotella con Ctrl, zoom fra 1 e 6, la figura trascinata non esce dal suo bordo, Tab e Maiusc+Tab girano fra i suoi pulsanti;
-- I immagine che non si carica (iPad con poca memoria: canvas vuoto): resta la didascalia, il tocco apre il libro, niente riquadri rotti;
-- M trenta figure in un concetto (la memoria ne tiene 24): tutte a schermo, ognuna la sua;
+- I immagine che non si carica (iPad con poca memoria: canvas vuoto): il nome apre il libro, niente riquadri rotti;
+- M trenta figure in un concetto (la memoria ne tiene 24): tutte toccabili, ognuna la sua;
 - C sei figure: a Claude al più 4 immagini, le altre dette come non viste.
 Simulati: window.claude (sample), PDF generato con reportlab. Uso: python3 test/figure_stati.py"""
 import io, os
@@ -30,30 +30,30 @@ SAMPLE = """window.__imm = []; window.claude = { use: async c => c !== 'sample' 
   const testo = /domande di verifica/.test(p) ? JSON.stringify({ domande: [{ q: 'Da dove nascono i fasci?', opts: ['Dai tronchi', 'Dalle ossa', 'Dai vasi'], giusta: 'Dai tronchi', spieg: 'Dai tronchi [p. 2].' }] })
     : /Rispiega SOLO/.test(p) ? 'Guarda la Figura 2.2 e segui il nervo mediano [p. 2].' : __liv === 'Dettagliato' ? 'Il nervo mediano è nella Figura 2.2 [p. 2].\\n\\nI tronchi formano i fasci, come mostra la Figura 2.1 [p. 2].' : 'I tronchi formano i fasci: li mostra la Figura 2.1 [p. 2].\\n\\nIl braccio segue il plesso [p. 2].';
   return { text: testo, modelTierApplied: o.modelTier, modelApplied: null }; } }; window.__liv = 'Medio';"""
-STATO = """() => { const q = [...document.querySelectorAll('.lz-testo.lz-corpo > *, .lz-spiega > *')], T = document.querySelector('.lz-testo'); const n = x => (/\\d+\\.\\d+/.exec(x.querySelector('.lz-dida').textContent) || [''])[0];
-  return { testo: [...T.children].map(x => x.matches('.lz-fig') ? n(x) : x.tagName === 'P' ? 'P' : '').filter(Boolean), fondo: [...document.querySelectorAll('.lz-figure .lz-fig')].map(n), img: [...document.querySelectorAll('.lz-fig')].map(x => !!x.querySelector('img')?.naturalWidth), tasti: [...document.querySelectorAll('.lz-rim')].map(x => x.textContent) }; }"""
+STATO = """() => { const n = r => (/\\d+\\.\\d+/.exec(r.fig.d.textContent) || [''])[0], rr = s => [...document.querySelectorAll(s)];
+  return { testo: [...document.querySelector('.lz-testo').children].filter(x => x.tagName === 'P').map(p => [...p.querySelectorAll('.lz-rim')].map(n).join()), fondo: rr('.lz-altre .lz-rim').map(n), riga: rr('.lz-altre').map(x => x.textContent), img: [...new Set(rr('.lz-rim').map(r => r.fig))].map(f => !!f.i?.naturalWidth), tasti: rr('.lz-rim').map(x => x.textContent) }; }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     ctx.add_init_script(SAMPLE); ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
     pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
     def apri(id, pagine='[2]'):
-        pg.evaluate("([id, p]) => { Lezione.apri(id, p, { titolo: 'Prova', concetti: ['tronchi e fasci'] }); }", [id, json.loads(pagine)]); pg.wait_for_selector('.lz-fig', timeout=15000)
+        pg.evaluate("([id, p]) => { Lezione.apri(id, p, { titolo: 'Prova', concetti: ['tronchi e fasci'] }); }", [id, json.loads(pagine)]); pg.wait_for_selector('.lz-testo .lz-rim', timeout=15000)
     def aspetta(c): return pg.evaluate("() => new Promise(ok => { const t = performance.now(), g = () => %s ? ok(true) : performance.now() - t > 6000 ? ok(false) : requestAnimationFrame(g); g(); })" % c)
     def chiudi(): pg.evaluate("() => document.querySelector('.lz').closest('dialog').querySelector('.visore-testa button').click()"); pg.wait_for_selector('.lz', state='detached', timeout=5000)
     def livello(nome, primo):
-        pg.evaluate("n => { __liv = n; }", nome); pg.get_by_role('button', name=nome, exact=True).click(); pg.wait_for_function("t => document.querySelector('.lz-testo p')?.textContent.startsWith(t) && document.querySelectorAll('.lz-fig img').length === 2", arg=primo, timeout=10000)
+        pg.evaluate("n => { __liv = n; }", nome); pg.get_by_role('button', name=nome, exact=True).click(); pg.wait_for_function("t => document.querySelector('.lz-testo p')?.textContent.startsWith(t) && document.querySelectorAll('.lz-testo .lz-rim').length === 2", arg=primo, timeout=10000)
     # ---------- L ----------
-    pg.evaluate(PREPARA, ['st', 'Anatomia', righe(DUE), libro(DUE)]); apri('st'); pg.wait_for_function("() => document.querySelectorAll('.lz-fig img').length === 2", timeout=10000); a = pg.evaluate(STATO)
-    ok(a['testo'][:2] == ['P', '2.1'] and a['fondo'] == ['2.2'] and all(a['img']) and a['tasti'] == ['Figura 2.1'], 'L livello Medio: la 2.1 sotto il suo paragrafo, la 2.2 in fondo (%s)' % a)
-    livello('Dettagliato', 'Il nervo mediano'); d = pg.evaluate(STATO); ok(d['testo'] == ['P', '2.2', 'P', '2.1'] and d['fondo'] == [] and all(d['img']), 'L livello Dettagliato: ognuna sotto il paragrafo nuovo, una volta sola (%s)' % d)
+    pg.evaluate(PREPARA, ['st', 'Anatomia', righe(DUE), libro(DUE)]); apri('st'); pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-rim').length === 2", timeout=10000); a = pg.evaluate(STATO)
+    ok(a['testo'] == ['2.1', ''] and a['fondo'] == ['2.2'] and a['riga'] == ['Altre figure: Figura 2.2'] and a['img'] == [True, True], 'L livello Medio: la 2.1 dal suo paragrafo, la 2.2 nella riga in fondo (%s)' % a)
+    livello('Dettagliato', 'Il nervo mediano'); d = pg.evaluate(STATO); ok(d['testo'] == ['2.2', '2.1'] and d['riga'] == [] and d['img'] == [True, True], 'L livello Dettagliato: ognuna dal paragrafo nuovo, nessuna riga in fondo (%s)' % d)
     livello('Medio', 'I tronchi'); z = pg.evaluate(STATO); ok(z == a, 'L tornati a Medio: come prima (%s)' % z)
     pg.get_by_role('button', name='Dalle ossa').click(); pg.wait_for_function("() => /segui il nervo/.test(document.querySelector('.lz-ripara')?.textContent || '')", timeout=10000); r = pg.evaluate(STATO)
     ok(r['testo'] == a['testo'] and r['fondo'] == a['fondo'] and r['img'] == a['img'], 'L rispiegazione dopo un errore: le figure restano dove sono (%s)' % r)
-    ok(r['tasti'].count('Figura 2.2') == 1, 'L la figura nominata solo nella rispiegazione si tocca (tasti: %s)' % r['tasti'])
-    chiudi(); apri('st'); pg.wait_for_function("() => document.querySelectorAll('.lz-fig img').length === 2", timeout=10000); z = pg.evaluate(STATO); ok(z['testo'] == a['testo'] and z['fondo'] == a['fondo'] and all(z['img']), 'L chiusa e riaperta: uguale (%s)' % z); chiudi()
-    ctx.set_offline(True); pg.evaluate("() => PaginaLibro.libera()"); apri('st'); pg.wait_for_function("() => document.querySelectorAll('.lz-fig img').length === 2", timeout=10000); z = pg.evaluate(STATO); ok(z['testo'] == a['testo'] and z['fondo'] == a['fondo'], 'L senza rete, col PDF sul dispositivo: uguale (%s)' % z); ctx.set_offline(False)
+    ok(r['tasti'].count('Figura 2.2') == 2 and pg.locator('.lz-ripara .lz-rim').count() == 1, 'L la figura nominata solo nella rispiegazione si tocca (tasti: %s)' % r['tasti'])
+    chiudi(); apri('st'); pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-rim').length === 2", timeout=10000); z = pg.evaluate(STATO); ok(z['testo'] == a['testo'] and z['fondo'] == a['fondo'] and all(z['img']), 'L chiusa e riaperta: uguale (%s)' % z); chiudi()
+    ctx.set_offline(True); pg.evaluate("() => PaginaLibro.libera()"); apri('st'); pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-rim').length === 2", timeout=10000); z = pg.evaluate(STATO); ok(z['testo'] == a['testo'] and z['fondo'] == a['fondo'], 'L senza rete, col PDF sul dispositivo: uguale (%s)' % z); ctx.set_offline(False)
     # ---------- V ----------
-    pg.locator('.lz-testo .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.wait_for_function("() => !document.getAnimations().some(x => x.playState === 'running' && x.effect.getTiming().iterations !== Infinity)")
+    pg.locator('.lz-testo > p .lz-rim').first.click(); pg.locator('.lz-apre').click(); pg.wait_for_selector('.fig-zoom img'); pg.wait_for_function("() => !document.getAnimations().some(x => x.playState === 'running' && x.effect.getTiming().iterations !== Infinity)")
     M = "() => { const m = getComputedStyle(document.querySelector('.fig-zoom img')).transform, x = m === 'none' ? new DOMMatrix() : new DOMMatrix(m); return [+x.a.toFixed(3), Math.round(x.e), Math.round(x.f)]; }"
     r = pg.evaluate("() => { const x = document.querySelector('.fig-zoom-tela').getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; }"); cx, cy = r[0] + r[2] / 2, r[1] + r[3] / 2
     pg.mouse.dblclick(cx, cy); s1 = pg.evaluate(M); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 400")); pg.mouse.dblclick(cx, cy); s2 = pg.evaluate(M); ok(s1[0] == 2.5 and s2 == [1, 0, 0], 'V doppio tocco: 2,5 volte, poi com era (%s, %s)' % (s1, s2))
@@ -70,19 +70,19 @@ with sync_playwright() as pw:
     pg.evaluate("() => { window.__td = HTMLCanvasElement.prototype.toDataURL; window.__gc = HTMLCanvasElement.prototype.getContext; }")
     for id_, come, guasto in (('rotta', '«data:,»', "toDataURL = () => 'data:,'"), ('rotta2', 'getContext nullo', "getContext = () => null"), ('rotta3', 'toDataURL in errore', "toDataURL = () => { throw new DOMException('memoria finita'); }")):   # 24/12 (D): gli ultimi due facevano sparire anche le didascalie
         pg.evaluate(PREPARA, [id_, 'Anatomia due', righe(DUE), libro(DUE)]); pg.evaluate("() => { HTMLCanvasElement.prototype.%s; }" % guasto); apri(id_); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1500"))
-        i = pg.evaluate("() => ({ rotte: [...document.querySelectorAll('.lz-fig img')].filter(x => !x.naturalWidth).length, dida: [...document.querySelectorAll('.lz-fig .lz-dida')].map(x => x.textContent.slice(0, 10)), tasti: document.querySelectorAll('.lz-rim').length })")
-        ok(i['rotte'] == 0 and i['dida'] == ['Figura 2.1', 'Figura 2.2'] and i['tasti'] == 0, 'I memoria finita, %s: restano le didascalie, niente riquadri rotti (%s)' % (come, i)); pg.evaluate("() => { HTMLCanvasElement.prototype.toDataURL = __td; HTMLCanvasElement.prototype.getContext = __gc; }"); chiudi()
-        apri(id_); ok(aspetta("[...document.querySelectorAll('.lz-fig img')].filter(x => x.naturalWidth).length === 2"), 'I %s: tornata la memoria e riaperta la lezione, le figure ci sono' % come); chiudi()
+        i = pg.evaluate("() => ({ rotte: document.querySelectorAll('.lz img').length, nomi: [...document.querySelectorAll('.lz-rim')].map(x => x.ariaLabel) })")
+        ok(i['rotte'] == 0 and i['nomi'] == ['Figura 2.1, apri il libro a pagina 2', 'Figura 2.2, apri il libro a pagina 2'], 'I memoria finita, %s: i nomi aprono il libro, niente riquadri rotti (%s)' % (come, i)); pg.evaluate("() => { HTMLCanvasElement.prototype.toDataURL = __td; HTMLCanvasElement.prototype.getContext = __gc; }"); chiudi()
+        apri(id_); ok(aspetta("[...document.querySelectorAll('.lz-rim')].filter(x => x.fig.i?.naturalWidth).length === 2"), 'I %s: tornata la memoria e riaperta la lezione, le figure ci sono' % come); chiudi()
     # ---------- M ----------
     pg.evaluate(PREPARA, ['tanti', 'Economics', righe(TRENTA), libro(TRENTA)]); pg.evaluate("async () => { const l = Stato.prendi('tanti'); await Stato.salva({ ...l, pdf: [{ ...l.pdf[0], pagine: 5 }] }); }")
-    t = pg.evaluate("""async pag => { const l = Stato.prendi('tanti'), D = document.createElement('dialog'), t = document.createElement('div'), f = document.createElement('div'); D.append(t, f); document.body.append(D); const giri = [];
-      for (let g = 0; g < 2; g++) { await FigureLibro.metti(f, t, l, pag.map((r, k) => ({ n: k + 1, s: String(k + 1), testo: r.join('\\n') }))); const o = [];
-        for (const e of f.querySelectorAll('.lz-fig')) { const i = e.querySelector('img'), c = document.createElement('canvas'); if (!i) { o.push([e.textContent, null]); continue; } c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let m = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 170 && d[k + 1] < 90 && d[k + 2] < 90) m = Math.max(m, (k / 4) % c.width); o.push([/\\d\\.\\d/.exec(e.textContent)[0], m / c.width]); } giri.push(o); } D.remove(); return giri; }""", righe(TRENTA))
+    t = pg.evaluate("""async pag => { const l = Stato.prendi('tanti'), D = document.createElement('dialog'), t = document.createElement('div'); D.append(t); document.body.append(D); const giri = [];
+      for (let g = 0; g < 2; g++) { t.replaceChildren(); await FigureLibro.metti(t, l, pag.map((r, k) => ({ n: k + 1, s: String(k + 1), testo: r.join('\\n') }))); const o = [];
+        for (const e of t.querySelectorAll('.lz-altre .lz-rim')) { const i = e.fig.i, c = document.createElement('canvas'); if (!i) { o.push([e.textContent, null]); continue; } c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let m = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 170 && d[k + 1] < 90 && d[k + 2] < 90) m = Math.max(m, (k / 4) % c.width); o.push([/\\d\\.\\d/.exec(e.textContent)[0], m / c.width]); } giri.push(o); } D.remove(); return giri; }""", righe(TRENTA))
     att = ['%d.%d' % (p, k) for p in range(1, 6) for k in range(1, 7)]
-    ok(all([x[0] for x in g] == att and all(x[1] for x in g) for g in t), 'M trenta figure: tutte a schermo, nell ordine del libro, anche la seconda volta (%s)' % [len(g) for g in t]); lar = [x[1] for x in t[0]]; ok([x[1] for x in t[1]] == lar and all(p <= q + .01 for p, q in zip(lar[:25], lar[1:26])), 'M ognuna mostra il suo disegno (barra rossa che cresce: %s…)' % [round(x, 2) for x in lar[:8]])
+    ok(all([x[0] for x in g] == att and all(x[1] for x in g) for g in t), 'M trenta figure: tutte nella riga in fondo, nell ordine del libro, anche la seconda volta (%s)' % [len(g) for g in t]); lar = [x[1] for x in t[0]]; ok([x[1] for x in t[1]] == lar and all(p <= q + .01 for p, q in zip(lar[:25], lar[1:26])), 'M ognuna mostra il suo disegno (barra rossa che cresce: %s…)' % [round(x, 2) for x in lar[:8]])
     # ---------- C ----------
     pg.evaluate(PREPARA, ['sei', 'Fisica', righe(SEI), libro(SEI)]); pg.evaluate("() => { __imm.length = 0; }"); apri('sei', '[1]'); c = pg.evaluate("() => __imm.find(x => x[0] > 0) || __imm[0]"); no = c[1].split('Altre figure che non vedi')[-1][:260] if 'Altre figure che non vedi' in c[1] else ''
     ok(c[0] == 4 and 'Figura 1.5' in no and 'Figura 1.6' in no and 'Figura 1.4' not in no, 'C sei figure: 4 immagini a Claude, la 1.5 e la 1.6 dette come non viste (%s, «%s»)' % (c[0], no[:120]))
-    ok(aspetta("document.querySelectorAll('.lz-fig img').length === 6"), 'C nella lezione invece si vedono tutte e sei')
+    ok(aspetta("document.querySelectorAll('.lz-rim').length === 6"), 'C nella lezione invece si aprono tutte e sei')
     ok(not perr, 'nessun errore di pagina %s' % perr[:2]); b.close()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))

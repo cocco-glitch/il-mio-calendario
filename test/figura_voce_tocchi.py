@@ -1,7 +1,7 @@
 """24/12/2026: figura aperta dalla voce con lo sfondo scurito.
 - T1 mentre cresce e mentre rientra il riquadro non copre mai le parole della frase (prima nasceva sopra «Figura 2.1», proprio mentre la voce lo dice);
 - T2 sotto lo sfondo scurito ogni tasto risponde al primo tocco: Pausa, frecce, barra, «Chiedi a Wind», altoparlante, Chiudi;
-- T3 un tocco sullo sfondo, dove non c'è un tasto, non fa partire niente;
+- T3 un tocco sullo sfondo, dove non c'è un tasto, chiude la figura e non fa partire altro (N49, 24/12: prima non faceva niente);
 - T4 schermo bloccato (o telefonata) a figura aperta: figura chiusa, sfondo normale, «Riprendi» sullo stesso paragrafo, niente riparte da sé (voce_sospesa.py ha gli altri casi).
 - T5 iPhone (24/12, video e prova dell'utente): Safari applicava lo scorrimento due volte, la pagina finiva in fondo e la figura si toglieva subito. Con la differenza riapplicata al
   fotogramma dopo la pagina torna al suo posto e la figura resta; se intanto c'è un dito che scorre, vince il dito.
@@ -37,12 +37,13 @@ with sync_playwright() as pw:
         # a meno di 24 px da un tasto il browser dà il tocco al tasto (il dito è largo): lì si parla di T2
         punti = pg.evaluate("""() => { const T = 'button, a, input, textarea, [role=slider], [role=button], label, summary, .lz-rim, .lz-apre', rr = [...document.querySelectorAll(T)].map(e => e.getBoundingClientRect()).filter(r => r.width), out = [];
           for (let y = 6; y < innerHeight; y += 14) for (let x = 6; x < innerWidth; x += 34) if (!rr.some(r => x > r.left - 24 && x < r.right + 24 && y > r.top - 24 && y < r.bottom + 24)) out.push([x, y]); return out; }""")
+        pg.touchscreen.tap(*punti[len(punti) // 2]); y = pg.evaluate(COSA)
         for q in punti[::max(1, len(punti) // 25)]: pg.touchscreen.tap(*q)
-        x = pg.evaluate(COSA); x[4] = p[4]; ok(len(punti) > 25 and x == p and not pg.perr, 'T3 %d×%d: %d punti dello sfondo, niente parte (%s → %s)' % (w, hh, len(punti), p, x)); ctx.close()
+        x = pg.evaluate(COSA); x[4] = y[4] = p[4]; ok(len(punti) > 25 and p[5] and x == y == p[:5] + [False] and not pg.perr, 'T3 %d×%d: %d punti dello sfondo, la figura si chiude e niente parte (%s → %s)' % (w, hh, len(punti), p, x)); ctx.close()
     ctx, pg = apri(IT, 414, 800, sistema=True); pg.evaluate("() => { __lento = 3000; const s = speechSynthesis, v = s.speak; s.speak = u => { v(u); window.__u = u; }; }"); aspetta(pg, APERTA, 30000); aspetta(pg, "() => speechSynthesis.speaking"); n = pg.evaluate("() => __dice.length")
     pg.evaluate("() => { __u.onend = __u.onerror = null; speechSynthesis.cancel(); }")   # WebKit svuota la coda senza dire niente
     chiusa = attesa(aspetta, pg, CHIUSA, 5000)
-    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1500")); x = pg.evaluate("() => [document.querySelector('.lz-voce-n').textContent, document.querySelector('[data-az=pausa]').textContent, document.querySelectorAll('.lz-apre, .lz-velo, .lz-posto').length, __dice.length]"); ok(chiusa and x == ['Paragrafo 2 di 3', 'Riprendi', 0, n] and not pg.perr, 'T4 schermo bloccato a figura aperta: %s, frasi %d %s' % (x, n, pg.perr[:1])); ctx.close()
+    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1500")); x = pg.evaluate("() => [document.querySelector('.lz-voce-n').textContent, document.querySelector('[data-az=pausa]').textContent, document.querySelectorAll('.lz-apre, .lz-velo, .lz-rim[aria-label*=chiudi]').length, __dice.length]"); ok(chiusa and x == ['Paragrafo 2 di 3', 'Riprendi', 0, n] and not pg.perr, 'T4 schermo bloccato a figura aperta: %s, frasi %d %s' % (x, n, pg.perr[:1])); ctx.close()
     # T5: qualunque sia il modo di scorrere, un fotogramma dopo la stessa differenza un'altra volta
     DOPPIO = "dito => { const v = FiguraVoce.apri, sc = () => [...document.querySelectorAll('dialog, dialog *')].find(e => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)); FiguraVoce.apri = (...x) => { const e = sc(), a = e.scrollTop; v(...x); const b = e.scrollTop; window.__salto = [a, b]; if (dito) document.dispatchEvent(new Event('touchmove', { bubbles: true })); requestAnimationFrame(() => { e.scrollTop += b - a; __salto.push(e.scrollTop); }); }; window.__su = () => sc().scrollTop; }"
     for L, w, hh in ((IT, 414, 720), (EN, 360, 640)):

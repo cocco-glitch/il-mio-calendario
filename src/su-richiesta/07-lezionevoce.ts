@@ -137,7 +137,7 @@ const LezioneVoce = (() => {
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic); clearTimeout(zitta);
       const parti = () => { if (c !== coda) return; H?.delete('lz-detto'); if (el) avanza(0);
         if (!FERMA && (el || finita && cur >= 0)) tic = setInterval(() => { if (parla && !fermo && suono) { const f = quota(), i = traccia.querySelector<HTMLElement>('.ora i'); avanza(f); if (i) i.style.transform = 'scaleX(' + f + ')'; lg?.punto(f); } }, 120); };
-      if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); }
+      if (el) { el.classList.add('ora'); if (!FV()?.mia) el.scrollIntoView?.({ block: 'nearest' }); }
       if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
     /** La durata si stima su ciò che si dice, non su ciò che è scritto: «½at²» sono 4 segni e 26 lettere. */
@@ -151,7 +151,7 @@ const LezioneVoce = (() => {
     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
     // onLine arriva col primo suono: per non ridisegnare sulla prima sillaba si passa avanti nel silenzio tra due frasi, quando onPosition
     // (~10 al secondo, non conta il silenzio) tace da 180 ms verso la fine stimata. Se il segnale manca decide onLine.
-    const viaFig = (calma = false) => { if (typeof FiguraVoce != 'undefined') FiguraVoce.chiudi(calma); };
+    const FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined, viaFig = (calma = false) => { if (!FV()?.mia) FV()?.chiudi(calma); };   // quella aperta dallo studente resta
     let dette: Riga[] = [], di = -1, zitta = 0, divise = false;   // divise: a frasi o con una figura; se no le righe sono i paragrafi, tenute solo per sentire il silenzio (figure in ritardo)
     function suona(id = '', calma = false): void {
       const j = dette.findIndex(r => r.id === id); if (j < 0) return linea(id); if (j === di) return;
@@ -165,7 +165,7 @@ const LezioneVoce = (() => {
       if (HL) avanza(quota()); else H?.set('lz-detto', new Highlight(r));
       // il riquadro sta sotto tutto ciò che si dirà della figura, non solo sotto la frase di adesso
       const g = dette[j].fig, q = r.cloneRange(); let z = j; while (g && dette[z + 1]?.fig === g) z++;
-      if (g && typeof Pronuncia != 'undefined' && typeof FiguraVoce != 'undefined') { Pronuncia.tratto(q, testi(pE), dice(dette.slice(j - k, j)), dice(dette.slice(j, z + 1))); FiguraVoce.apri(g, q, calma); }
+      if (g && typeof Pronuncia != 'undefined') { Pronuncia.tratto(q, testi(pE), dice(dette.slice(j - k, j)), dice(dette.slice(j, z + 1))); FV()?.apri(g, q, calma); }
     }
     function silenzio(e: { ms: number; id?: string }): void {
       const r = dette[di]; clearTimeout(zitta);
@@ -202,9 +202,9 @@ const LezioneVoce = (() => {
     /** Legge le righe dalla `da`; `true` se sono state dette tutte (nessun cambio, pausa, salto o spegnimento nel frattempo). */
     async function leggi(da: number, g: number): Promise<boolean> {
       cur = da; manca = ''; disegna(); const rr = righe.slice(da); di = -1;
-      dette = rr.flatMap((r, j) => { const ff = typeof Pronuncia == 'undefined' ? [r.text] : Pronuncia.frasi(r.text), pp = typeof FiguraVoce == 'undefined' ? ff.map((text): Partial<Riga> & { text: string } => ({ text })) : FiguraVoce.pezzi(r.id[0] === 'p' ? dove()[+r.id.slice(1)] : undefined, ff, perFrase);
+      dette = rr.flatMap((r, j) => { const ff = typeof Pronuncia == 'undefined' ? [r.text] : Pronuncia.frasi(r.text), pp = FV()?.pezzi(r.id[0] === 'p' ? dove()[+r.id.slice(1)] : undefined, ff, perFrase) || ff.map((text): Partial<Riga> & { text: string } => ({ text }));
         return (perFrase || pp.some(x => x.fig) ? pp : [{ text: r.text } as typeof pp[0]]).map((x, k) => ({ ...x, id: r.id + (k ? '.' + k : ''), gapBeforeMs: Math.max(x.gapBeforeMs || 0, k ? 300 : j ? 600 : 0) || undefined })); });
-      if (typeof FiguraVoce != 'undefined') FiguraVoce.rientri(dette);
+      FV()?.rientri(dette);
       divise = perFrase || dette.some(x => x.fig);
       if (dette.length > 90 || !divise && !dette.some(x => NOMINA.test(x.text))) { dette = []; divise = false; }   // il tts prende al massimo 100 righe: oltre, si torna ai paragrafi
       corpo.querySelector('.lz')?.classList.toggle('evid-voce', !!HL || divise);
@@ -225,7 +225,7 @@ const LezioneVoce = (() => {
         for (const r of dd) {
           if (g !== giro) return false; suona(r.id, true); if (g !== giro) return false;
           // la figura cresce o rientra prima che la voce riparta
-          if (typeof FiguraVoce != 'undefined' && r.gapBeforeMs === FiguraVoce.PAUSA) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
+          if (r.gapBeforeMs === 900) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
           try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
           // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
           if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
@@ -243,7 +243,7 @@ const LezioneVoce = (() => {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
       await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined); if (!tts && claudeRuntime()) conto.textContent = 'Preparo la voce…'; await prendi(); if (g !== giro) return;
-      // le miniature arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
+      // i ritagli arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
       if (NOMINA.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
       for (;;) {
         // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)

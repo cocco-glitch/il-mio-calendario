@@ -1997,7 +1997,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
    ogni tasto della lezione risponde al tocco entro 100 ms (la pressione di button:active, più breve); figure e opzioni si premono appena;
    con riduci movimento niente scala, solo l'opacità. Su iPhone e iPad :active vale grazie al touchstart del visore (visore()) */
 .lz button, .fig-zoom button { transition-duration: var(--mv-istante); }
-.lz .lz-fig:active, .lz .qz-opz-b:active { transform: scale(.985); }
+.lz .qz-opz-b:active { transform: scale(.985); }
 @media (prefers-reduced-motion: reduce) { .lz button:active:not(:disabled), .fig-zoom button:active { opacity: .7; } }
 /* 15/12 L2: verifica sotto la spiegazione con le opzioni, la spunta e la scossa del quiz (.qz-opz, .qz-appena: una sola interfaccia) */
 .lz-dom { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linea); }
@@ -2022,7 +2022,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
   .lz > .lz-testo { grid-row: 4; }
   .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
-  .lz-lato > .lz-dom:first-child, .lz-lato > .lz-figure:empty + .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
+  .lz-lato > .lz-dom:first-child, .lz-lato > .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
 }
 /* 22/12 telefono in orizzontale (780×360): il leggio è una colonna fissa a sinistra, il testo parte in alto a destra */
 @media (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
@@ -2068,15 +2068,9 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
   .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-riga > [data-az=ascolta] { grid-row: 4; grid-column: 3; } .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-column: 4; }
   .lz.ascolto > .lz-voce > .masc-tasto { width: 52px; height: 56px; }
 }
-/* 16/12 L5: le pagine con figura vicino alla spiegazione (contiguità): miniatura della pagina, didascalia e linguetta «p. N»; il tocco apre il libro lì */
-.lz-figure { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 12px; } .lz-figure:empty { display: none; }
-/* R (21/12, redesign approvato): la figura impaginata come nel libro, senza cornice di scheda: immagine su carta bianca con un filo,
-   didascalia sotto («Figura 2.1» in neretto, testo secondario) e la linguetta della pagina in coda */
-.lz-fig { display: grid; gap: 8px; justify-items: start; padding: 0; text-align: left; font: inherit; font-size: var(--t-1); line-height: 1.45; color: var(--tenue); background: none; border: 0; border-radius: var(--r-xs); }
-.lz-fig img { width: 100%; max-height: 320px; object-fit: contain; background: #fff; border: 1px solid var(--linea); border-radius: var(--r-xs); }
-.lz-fig b { font-weight: 600; color: var(--testo); } .lz-fig .linguetta { vertical-align: 1px; }
-.lz-fig:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 4px; }
-.lz-testo > .lz-fig { width: 100%; margin: 8px 0 16px; }
+/* N49 (24/12, utente: «lezione solo a lettere»): le figure si aprono dal nome nel testo; quelle che il testo non nomina, una riga in fondo */
+.lz-altre { margin: 4px 0 16px; font-size: var(--t-1); line-height: 1.9; color: var(--tenue); }
+.lz-dida b { font-weight: 600; } .lz-dida .linguetta { vertical-align: 1px; }
 /* Voce 2 (23/12, scelta B dell'utente): il nome della figura nel testo è un'azione, quindi sottolineato e nell'accento come «Chiudi»; il giallo
    resta alle pagine e alla voce. Sul paragrafo tutto giallo (senza evidenziatore a parole) prende il colore del testo: l'accento lì non garantisce 4,5:1 */
 .lz-rim { position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--accento-testo); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
@@ -2085,7 +2079,7 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
 .lz-apre { position: fixed; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 8px; font: inherit; font-size: var(--t-1); line-height: 1.45; text-align: left; color: var(--testo); background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); transform-origin: 0 0; overflow: hidden; box-shadow: var(--elev-3); }
 .lz-velo { position: fixed; z-index: 2; pointer-events: none; border-radius: var(--r-xs); outline: 100vmax solid rgba(40, 30, 14, .24); }   /* grande quanto la frase: scurisce tutto il resto, mai lei */
 .lz-apre img { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #fff; border-radius: var(--r-xs); } .lz-apre .lz-dida { flex: none; }
-.lz-posto { opacity: .25; } .lz-accesa img { border-color: transparent; outline: 2px solid var(--accento); }
+.lz-accesa { outline: 2px solid var(--accento); outline-offset: 2px; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
 .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;

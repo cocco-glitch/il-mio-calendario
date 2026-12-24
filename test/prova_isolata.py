@@ -38,7 +38,7 @@ with sync_playwright() as p:
         S = ctx.new_page(); S.goto(BASE + 'spia.html'); S.evaluate(SPIA); S.wait_for_function("() => __m.length > 0")   # la vera ha risposto: da qui sa di non essere sola
         prima = S.evaluate(TUTTO, PRE); ids = V.evaluate("() => [...Stato.rec.keys()].sort()"); S.evaluate("() => { __m.length = 0; }"); fuori.clear()
         P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e))); P.add_init_script(CLAUDE); P.goto(BASE + 'prova/index.html')
-        P.get_by_text('Apri la lezione', exact=True).click(timeout=30000); P.wait_for_selector('.lz-fig img', timeout=20000); P.evaluate("async () => { localStorage.setItem('imc-prova', 'finta'); await Stato.scritto(); }"); P.evaluate(FOTOGRAMMI)
+        P.get_by_text('Apri la lezione', exact=True).click(timeout=30000); P.wait_for_selector('.lz-testo .lz-rim', timeout=20000); P.evaluate("async () => { localStorage.setItem('imc-prova', 'finta'); await Stato.scritto(); }"); P.evaluate(FOTOGRAMMI)
         dopo = S.evaluate(TUTTO, PRE); ok(P.evaluate("() => !!Stato.prendi('prova-sinapsi') && !!Stato.prendi('lz-prova-sinapsi')"), 'A %s: la prova ha la sua lezione' % vera)
         ok(V.evaluate("() => [...Stato.rec.keys()].sort()") == ids and 'sinapsi' not in json.dumps([dopo['db'], dopo['cache'], dopo['ls']]) and dopo['ls'].get('imc-prova') is None, 'A %s: niente della prova nei dati veri (in memoria %s)' % (vera, [x for x in V.evaluate("() => [...Stato.rec.keys()]") if x not in ids]))
         m = S.evaluate("() => __m"); ok(m == [], 'A %s: la prova non dice niente sul canale vero (%s)' % (vera, [x[:80] for x in m[:3]]))
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         P.evaluate("async () => { await Stato.salva({ id: 'suo', type: 'appunto', updatedAt: 0, titolo: 'Suo', testo: 'x' }); await Stato.scritto(); }"); V.evaluate("() => Privacy.svuotaAccount()"); P.evaluate(FOTOGRAMMI); ok(P.evaluate("() => !!Stato.prendi('suo')") and not V.evaluate("() => !!Stato.prendi('vero1')"), 'E %s: «cancella tutto» nel calendario vero non tocca la prova' % vera); ctx.close()
     for nome, js in (('Cache API vietata', "CacheStorage.prototype.open = async () => { throw new DOMException('no', 'SecurityError'); };"), ('Cache API assente', "delete window.CacheStorage; Object.defineProperty(window, 'caches', { configurable: true, value: undefined });"), ('Claude arriva dopo', "setTimeout(() => Object.defineProperty(window, 'claude', { value: { use: async c => c === 'tts' ? { speak: async () => 0, stop() {} } : null } }), 0);")):
         ctx = b.new_context(locale='it-IT'); P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e))); P.add_init_script(js); P.goto(BASE + 'prova/index.html'); P.get_by_text('Apri la lezione', exact=True).click(timeout=30000)
-        try: P.wait_for_selector('.lz-fig img', timeout=10000); si = True
+        try: P.wait_for_selector('.lz-testo .lz-rim', timeout=10000); si = True
         except Exception: si = False
         if nome[-1] == 'a':   # la prova da sola: niente, neanche vuoto, con un nome del calendario vero
             P.evaluate("() => Privacy.svuotaAccount()"); S = ctx.new_page(); S.goto(BASE + 'spia.html'); x = S.evaluate("() => indexedDB.databases().then(a => a.map(d => d.name))"); ok(x and all(k.startswith(PRE) for k in x), 'E la prova da sola crea solo archivi suoi (%s)' % x)

@@ -26,12 +26,12 @@ with sync_playwright() as pw:
             ctx.close()
     ctx, pg, x = prova(IT, 'muto', salvato=False, scritta=True); r = pg.locator('.lz-fonti button', has_text='Prova di nuovo'); r.wait_for(timeout=30000)
     pg.evaluate("() => { const t = document.createElement('textarea'); t.id = 'mio'; t.value = 'a metà'; document.querySelector('.lz-dom').append(t); __poi = true; }"); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1100")); r.click()
-    pg.wait_for_function("() => document.querySelector('.lz-fonti').textContent.includes('Citazioni trovate: 2 su 2')", timeout=20000); m = pg.get_by_role('button', name='Mostra le figure', exact=True); m.wait_for(timeout=15000); m.click(); pg.wait_for_selector('.lz-testo .lz-fig img', timeout=8000)
+    pg.wait_for_function("() => document.querySelector('.lz-fonti').textContent.includes('Citazioni trovate: 2 su 2')", timeout=20000); pg.wait_for_selector('.lz-testo .lz-rim', timeout=15000)
     ok(pg.evaluate("() => document.getElementById('mio')?.value") == 'a metà' and not pg.perr, 'P Drive torna: citazioni controllate, la risposta a metà resta, figure con «Mostra» %s' % pg.perr[:1]); ctx.close()
     ctx, pg, x = prova(IT, 'ok', 5000, salvato=False, scritta=True, voce=True); pg.wait_for_function("() => __s.sb > 0"); pg.evaluate("() => __accendi()"); pg.wait_for_function("() => __tts.active()")
     prima = pg.evaluate(ST)['f']; pg.evaluate("() => { window.__mosso = 0; new MutationObserver(l => { if (LezioneVoce.parla) __mosso += l.filter(m => m.addedNodes.length).length; }).observe(document.querySelector('.lz-testo'), { childList: true }); }")
     pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => __t0 + 9000")); durante = pg.evaluate(ST)['f']; pg.evaluate("() => { while (__passo()); }")
-    pg.wait_for_function("() => document.querySelector('.lz-fonti').textContent.includes('Citazioni trovate: 2 su 2') && document.querySelector('.lz-testo .lz-fig img')", timeout=10000)
+    pg.wait_for_function("() => document.querySelector('.lz-fonti').textContent.includes('Citazioni trovate: 2 su 2') && document.querySelector('.lz-testo .lz-rim')", timeout=10000)
     ok(NC in prima and NC in durante and pg.evaluate("() => __mosso") == 0 and not pg.perr, 'Q voce accesa: testo fermo mentre legge, a fine lettura citazioni e figura %s' % pg.perr[:1]); ctx.close()
     # U le pagine arrivano a lezione chiusa, o dopo «Avanti»; «non controllate» non finisce mai nella lezione salvata
     SALVATA = "() => { const z = JSON.stringify(Lezione.tutte()); return z.includes('non controllate') || z.includes('mancano le pagine'); }"

@@ -1,10 +1,10 @@
 """24/12/2026: la figura che si apre da sé quando qualcosa cambia a metà (voci 5.8, 5.9, 5.10 e 6.7 di SISTEMA-FIGURE.md).
 - A la voce di Claude arriva mentre legge quella del sistema con la figura aperta: niente si muove e niente parla in due; acceso l'audio, Claude riprende dal paragrafo della figura, la voce del
   sistema tace e la figura è una sola. Anche se l'audio si accende mentre la figura sta crescendo;
-- B lezione chiusa con la figura aperta (tasto ed Esc), o mentre cresce: voce ferma, niente resta a schermo, niente errori; riaperta, la lezione è pulita e la figura si apre di nuovo. Le due voci;
+- B lezione chiusa con la figura aperta (tasto, o Esc due volte: la prima chiude la figura), o mentre cresce: voce ferma, niente resta a schermo, niente errori; riaperta, la lezione è pulita e la figura si apre di nuovo. Le due voci;
 - C velocità cambiata con la figura aperta: con Claude la figura resta e la lettura non ricomincia; con la voce del sistema riparte il paragrafo e niente si muove mentre parla.
-- D la stessa lezione, scritta in Claude, aperta nell'app installata (dist/): figura al suo posto, nome toccabile, visore, figura che si apre con la voce del telefono, chiusura pulita;
-  senza il PDF resta la didascalia e il nome non si tocca.
+- D la stessa lezione, scritta in Claude, aperta nell'app installata (dist/): nome toccabile, visore, figura che si apre con la voce del telefono, chiusura pulita;
+  senza il PDF il nome apre il libro alla pagina.
 - T dito trascinato sopra la figura aperta: si toglie, la voce continua, alla frase dopo non torna; un tremolio o due dita che ingrandiscono non la tolgono.
 Simulati: come in test/figura_voce.py, di cui usa l'impalcatura. Uso: python3 test/figure_voce_cambia.py"""
 import os
@@ -12,7 +12,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); _f = open(os.path.join(QUI, 'f
 PROVE = '''
     TARDI = """(() => { const v = window.setTimeout, u = window.claude.use; window.setTimeout = (f, ms, ...x) => v(f, ms === 15000 ? 300 : ms, ...x);
       const a = new Promise(ok => { window.__arriva = () => ok(window.__tts); }); window.claude.use = c => c === 'tts' ? a : u(c); })()"""
-    QUANTE = "() => ({ apre: document.querySelectorAll('.lz-apre').length, posto: document.querySelectorAll('.lz-posto').length, bordo: document.querySelectorAll('.lz-accesa').length, sis: speechSynthesis.speaking, claude: !!window.__tts?.active(), letture: window.__s?.letture.length || 0 })"
+    QUANTE = "() => ({ apre: document.querySelectorAll('.lz-apre').length, posto: document.querySelectorAll('.lz-rim[aria-label*=chiudi]').length, bordo: document.querySelectorAll('.lz-accesa').length, sis: speechSynthesis.speaking, claude: !!window.__tts?.active(), letture: window.__s?.letture.length || 0 })"
     def fermi(pg, ms): pg.evaluate("ms => new Promise(ok => { const t = performance.now(), g = () => performance.now() - t < ms ? requestAnimationFrame(g) : ok(); g(); })", ms)
     IN_FIGURA = "() => __dice.length > 0 && __dice.at(-1).t.includes('mostra come i tronchi')"
     una = lambda x: x['apre'] + x['bordo'] == 1 and x['posto'] == x['apre']
@@ -34,10 +34,12 @@ PROVE = '''
             if come != 'mentre cresce':
                 if sis: pg.evaluate("() => { __lento = 2500; }"); aspetta(pg, IN_FIGURA, 10000)
                 else: pg.evaluate("() => __passo()"); aspetta(pg, FERME)
-            pg.keyboard.press('Escape') if come == 'Esc' else pg.evaluate(CHIUDI)
+            if come == 'Esc':   # N49: il primo Esc chiude solo la figura
+                pg.keyboard.press('Escape'); x = pg.evaluate(QUANTE); ok(x['apre'] == 0 and pg.locator('.lz').count() == 1, 'B %s: il primo Esc chiude la figura, la lezione resta (%s)' % (voce, x)); pg.keyboard.press('Escape')
+            else: pg.evaluate(CHIUDI)
             aspetta(pg, "() => !document.querySelector('.lz')"); n = pg.evaluate("() => (window.__dice || []).length + (window.__s?.letture.length || 0)"); fermi(pg, 1300); x = pg.evaluate(QUANTE)
             m = pg.evaluate("() => (window.__dice || []).length + (window.__s?.letture.length || 0)"); ok([x['apre'], x['posto'], x['bordo'], x['sis'], x['claude'], m - n] == [0, 0, 0, False, False, 0] and not pg.perr, 'B %s, %s: niente resta e la voce tace (%s, %s)' % (voce, come, x, pg.perr[:2]))
-            pg.evaluate("() => { window.__lento = 150; const l = Lezione.tutte()[0]; Lezione.apri('" + ID + "', [2, 3], { titolo: 'Prova', concetti: ['fasci e figura'] }); }"); aspetta(pg, "() => !!document.querySelector('.lz-fig img')", 15000)
+            pg.evaluate("() => { window.__lento = 150; const l = Lezione.tutte()[0]; Lezione.apri('" + ID + "', [2, 3], { titolo: 'Prova', concetti: ['fasci e figura'] }); }"); aspetta(pg, "() => !!document.querySelector('.lz-testo .lz-rim')", 15000)
             if not sis: aspetta(pg, "() => __tts.active()", 10000); avanti_fino(pg, 'p1.1') if 'p1.1' in [z['id'] for z in pg.evaluate("() => __s.letture.at(-1).r")][1:] else None
             aspetta(pg, "() => !!document.querySelector('.lz-apre, .lz-accesa')", 20000); x = pg.evaluate(QUANTE); ok(una(x) and not pg.perr, 'B %s, %s: riaperta, la figura si apre di nuovo (%s, %s)' % (voce, come, x, pg.perr[:2])); ctx.close()
     # ---------- C ----------
@@ -54,12 +56,12 @@ PROVE = '''
         for x in (IPAD, VOCE, DICE, MASCOTTE_SPENTA): ctx.add_init_script(x)
         pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base2 + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
         pg.evaluate("l => Stato.salva(l)", lz); src_ = LIBRO_FIG if pdf_si else LIBRO_FIG.replace("await PdfCache.conserva('locale-ft', new Uint8Array(pa), 'v1');", ''); assert pdf_si or src_ != LIBRO_FIG
-        pg.evaluate(src_.replace('[2], {', '[2, 3], {'), [['\\n'.join(r) for r in IT['pag']], ns['pdf'](IT['pag'])]); aspetta(pg, "() => !!document.querySelector('.lz-testo .lz-fig, .lz-figure .lz-fig')", 20000)
-        x = pg.evaluate("() => ({ claude: !!window.claude, img: document.querySelectorAll('.lz-fig img').length, fig: document.querySelectorAll('.lz-fig').length, dopo: document.querySelector('.lz-fig').previousElementSibling?.textContent.includes('Figura 2.1') || false, nomi: document.querySelectorAll('.lz-rim').length })")
-        ok(x == {'claude': False, 'img': int(pdf_si), 'fig': 1, 'dopo': True, 'nomi': int(pdf_si)}, 'D app installata, PDF %s: figura o didascalia sotto il suo paragrafo (%s)' % ('sì' if pdf_si else 'no', x))
+        pg.evaluate(src_.replace('[2], {', '[2, 3], {'), [['\\n'.join(r) for r in IT['pag']], ns['pdf'](IT['pag'])]); aspetta(pg, "() => !!document.querySelector('.lz-rim')", 20000)
+        x = pg.evaluate("() => ({ claude: !!window.claude, img: !!document.querySelector('.lz-rim').fig.i, nome: document.querySelector('.lz-rim').ariaLabel, nomi: document.querySelectorAll('.lz-testo > p .lz-rim').length })")
+        ok(x == {'claude': False, 'img': pdf_si, 'nome': 'Figura 2.1, ' + ('apri la figura' if pdf_si else 'apri il libro a pagina 42'), 'nomi': 1}, 'D app installata, PDF %s: il nome apre la figura, o il libro (%s)' % ('sì' if pdf_si else 'no', x))
         if pdf_si:
             aspetta(pg, APERTA, 20000); aspetta(pg, IN_FIGURA, 10000); x = pg.evaluate(QUANTE); ok(una(x) and not pg.evaluate("() => __dice.some(d => d.muove)"), 'D con la voce del telefono la figura si apre e niente si muove mentre parla (%s)' % x)
-            pg.evaluate("() => document.querySelector('.lz-rim').click()"); pg.wait_for_selector('.fig-zoom img'); x = pg.evaluate("() => [document.querySelector('.fig-zoom').getAttribute('aria-label').slice(0, 10), document.querySelector('.fig-zoom img').naturalWidth > 200]"); ok(x == ['Figura 2.1', True], 'D il nome apre il visore (%s)' % x); pg.keyboard.press('Escape'); aspetta(pg, "() => !document.querySelector('.fig-zoom') && !!document.querySelector('.lz')")
+            pg.evaluate("() => { const r = document.querySelector('.lz-rim'); if (!document.querySelector('.lz-apre')) r.click(); document.querySelector('.lz-apre').click(); }"); pg.wait_for_selector('.fig-zoom img'); x = pg.evaluate("() => [document.querySelector('.fig-zoom').getAttribute('aria-label').slice(0, 10), document.querySelector('.fig-zoom img').naturalWidth > 200]"); ok(x == ['Figura 2.1', True], 'D dal nome al visore (%s)' % x); pg.keyboard.press('Escape'); aspetta(pg, "() => !document.querySelector('.fig-zoom') && !!document.querySelector('.lz')")
         else: aspetta(pg, "() => __dice.some(d => d.t.includes('mostra come i tronchi'))", 20000); ok(pg.evaluate("() => document.querySelectorAll('.lz-apre, .lz-accesa').length") == 0, 'D senza PDF la voce legge e nessun riquadro si apre')
         pg.evaluate(CHIUDI); aspetta(pg, "() => !document.querySelector('.lz')"); x = pg.evaluate(QUANTE); ok([x['apre'], x['posto'], x['bordo'], x['sis']] == [0, 0, 0, False] and not pg.perr, 'D chiusa: niente resta (%s, %s)' % (x, pg.perr[:2])); ctx.close()
     # ---------- T: il dito sopra la figura (24/12, visto percorrendo la prova per l'iPad: copre quasi tutto lo schermo e lì lo scorrimento non faceva niente) ----------

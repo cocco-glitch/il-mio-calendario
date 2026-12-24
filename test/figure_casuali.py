@@ -1,13 +1,14 @@
 """24/12/2026: figure e voce su lezioni a caso (4.3, proprietà scelte da D). Ogni caso inventa pagine, numeri simili (2.1, 12.1, 2.11, 1, 11; figure e tabelle con lo stesso
 numero), paragrafi, elenchi, intervalli, nomi che non esistono, schermo, lettura per paragrafo o per frase, e lungo la lettura pause, salti e scorrimenti.
 A ogni riga detta:
+- P0 ogni figura delle pagine si apre da un nome, nel testo o in «Altre figure»;
 - P1 la figura aperta (o accesa) è quella nominata, secondo un conto fatto qui e non nell'app;
 - P2 mai due insieme;
 - P3 mai un riquadro senza immagine o con meno di 100 px;
 - P4 a lettura finita, o a voce spenta, non resta niente;
 - P5 mentre la voce parla niente si muove.
 Le frasi portano una parola unica: dal testo detto si risale alla frase. Un caso si ripete con il suo numero: SEME=12. Un giro largo: SEME=1000 CASI=120 (circa 12 minuti).
-Semi fissi: 130, 182 e 217 erano rossi il 24/12 (due paragrafi di fila sulla stessa figura: nel secondo il bordo si spegneva); 1–5 coprono il resto.
+Semi fissi: 130, 182 e 217 erano rossi il 24/12 (due paragrafi di fila sulla stessa figura: nel secondo il segno si spegneva); 1–5 coprono il resto.
 Simulati come in figura_voce.py (lezione, voce di Claude, PDF vero di pdf.js). Uso: python3 test/figure_casuali.py"""
 import os, random
 FISSI = [130, 182, 217, 1, 2, 3, 4, 5]
@@ -39,7 +40,7 @@ def inventa(seme):
         par.append(' '.join(ff)[:-1] + ' [p. 42].')
     return dict(pag=pag, tx='\n\n'.join(par), nome='Prova'), atteso, r, (F, T), r.choice([(360, 780), (360, 780), (360, 640), (1180, 820), (820, 1180)]), r.random() < .4
 ORA = """() => { const r = __s.letture.at(-1)?.r.find(x => x.id === window.__ora), el = document.querySelectorAll('.lz-apre'), ac = document.querySelectorAll('.lz-accesa'), i = el[0]?.querySelector('img');
-  return { viva: __tts.active(), t: r?.text || '', n: el.length + ac.length, alta: i ? i.naturalWidth && i.clientHeight : null, dida: (el[0] || ac[0])?.querySelector('.lz-dida').textContent || '', posto: document.querySelectorAll('.lz-posto').length }; }"""
+  return { viva: __tts.active(), t: r?.text || '', n: el.length + ac.length, alta: i ? i.naturalWidth && i.clientHeight : null, dida: (el[0]?.querySelector('.lz-dida') || ac[0]?.fig.d)?.textContent || '', posto: document.querySelectorAll('.lz-rim[aria-label*=chiudi]').length }; }"""
 PASSA = "ms => new Promise(ok => { const t = performance.now(); (function f() { performance.now() - t < ms ? requestAnimationFrame(f) : ok(); })(); })"
 with sync_playwright() as pw:
     b = pw.chromium.launch(); primo, casi, righe, viste, scorse = int(os.environ.get('SEME', 0)), int(os.environ.get('CASI', 1)), 0, 0, 0
@@ -49,7 +50,7 @@ with sync_playwright() as pw:
         ctx = b.new_context(viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
         for x in [IPAD, SAMPLE, TTS, '(%s)(%s)' % (RISP, json.dumps(L['tx'])), MASCOTTE_SPENTA] + (["localStorage.setItem('imc-voce-frasi', '1')"] if frasi else []): ctx.add_init_script(x)
         pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
-        pg.evaluate(APRI_N, [['\n'.join(x) for x in L['pag']], ns['pdf'](L['pag']), L['tx']]); pg.wait_for_function("n => document.querySelectorAll('.lz-fig img').length === n", arg=len(L['pag']) - 1, timeout=20000); aspetta(pg, "() => __s.sb > 0")
+        pg.evaluate(APRI_N, [['\n'.join(x) for x in L['pag']], ns['pdf'](L['pag']), L['tx']]); pg.wait_for_function("n => new Set([...document.querySelectorAll('.lz-rim')].map(r => r.fig)).size === n", arg=len(L['pag']) - 1, timeout=20000); aspetta(pg, "() => __s.sb > 0")
         pg.evaluate("() => { __tts.onLine(e => { window.__ora = e.id; }); __accendi(); }"); aspetta(pg, "() => __s.letture.length > 0 && __tts.active()"); via, passi, storia = None, 0, []
         def guarda():
             """Confronta quello che si vede con la frase detta."""

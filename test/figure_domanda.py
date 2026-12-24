@@ -1,5 +1,5 @@
 """24/12/2026 (prova chiesta da D): una figura arriva in ritardo mentre una domanda a Wind è in attesa o la risposta è aperta.
-Lezione già scritta e lunga, si legge il quarto paragrafo; la figura sta sotto il primo. La domanda mette in pausa la voce, e la pausa fa entrare le figure.
+Lezione già scritta e lunga, si legge il quarto paragrafo; la figura è nominata nel primo. La domanda mette in pausa la voce, e la pausa fa entrare le figure.
 - N1 la domanda e la risposta non si spostano quando la figura entra;
 - N2 la figura non si perde: c'è, una volta sola;
 - N3 chiusa la risposta si torna dov'era il paragrafo, anche se sopra è entrata la figura; con la voce accesa la lettura riprende da lì.
@@ -11,7 +11,7 @@ LUNGA = IT[:3] + ('\\n\\n'.join(['La Figura 2.1 mostra i fasci [p. 2].'] + ['Il 
 # la risposta di Wind arriva quando lo decide la prova
 RISPOSTA = """() => { const u = window.claude.use; window.__chieste2 = 0; window.claude.use = async c => { const f = await u(c); return c !== 'sample' ? f : async (t, o) => { if (!JSON.stringify(t).includes('Perché i tronchi si dividono?')) return f(t, o);
   __chieste2++; await new Promise(ok => { window.__rispondi = ok; }); return { text: JSON.stringify({ esito: 'libro', risposta: 'I tronchi si dividono e formano i fasci [p. 2].', prove: [{ p: '2', frase: 'I tronchi si dividono e formano i fasci' }] }), modelTierApplied: o.modelTier, modelApplied: null }; }; }; }"""
-FIG = "() => document.querySelectorAll('.lz-fig img').length"
+FIG = "() => document.querySelectorAll('.lz-testo > p .lz-rim').length"
 DOVE = "() => { const r = e => e && Math.round(e.getBoundingClientRect().top), p = document.querySelectorAll('.lz-testo > p')[3]; return { box: r(document.querySelector('.lz-risp:not([hidden])')), par: r(p) }; }"
 PRONTA = "() => { const r = document.querySelector('.lz-risp .lz-rt'); return r && !r.querySelector('.scheletro') && /formano i fasci/.test(r.textContent); }"
 def passa(pg, ms): pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("ms => performance.now() + ms", ms))
@@ -35,8 +35,6 @@ with sync_playwright() as pw:
         ok(abs(fine['par'] - prima['par']) <= 4, 'N3 %s: chiusa la risposta il paragrafo torna dov era (%s → %s)' % (nome, prima['par'], fine['par']))
         if voce: ok(pg.evaluate("() => LezioneVoce.parla && document.querySelector('.lz-testo p.ora') === document.querySelectorAll('.lz-testo > p')[3]"), 'N3 %s: la lettura riprende da quel paragrafo' % nome)
         if voce: pg.locator('.lz-voce [data-az=pausa]').click()
-        else:
-            m = pg.get_by_role('button', name='Mostra le figure', exact=True); m.count() == 0 or m.click()
-        ok(pg.evaluate("() => new Promise(ok => { const t = performance.now(), g = () => document.querySelectorAll('.lz-fig img').length === 1 ? ok(true) : performance.now() - t > 4000 ? ok(false) : requestAnimationFrame(g); g(); })") and not pg.perr, 'N2 %s: la figura c è, una volta sola %s' % (nome, pg.perr[:1])); ctx.close()
+        ok(pg.evaluate("() => new Promise(ok => { const t = performance.now(), g = () => document.querySelectorAll('.lz-testo > p .lz-rim').length === 1 ? ok(true) : performance.now() - t > 4000 ? ok(false) : requestAnimationFrame(g); g(); })") and not pg.perr, 'N2 %s: la figura c è, una volta sola %s' % (nome, pg.perr[:1])); ctx.close()
     b0.close()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))

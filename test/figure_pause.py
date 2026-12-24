@@ -4,7 +4,7 @@ chiusura) cade in ogni momento (prima che si apra, mentre cresce, aperta in sile
 - K1 mai due figure, mai un movimento mentre la voce parla;
 - K2 in pausa, a voce spenta o a lettura interrotta niente si muove e la voce non riparte da sola;
 - K3 ripresa la lettura si arriva in fondo, e la figura non ancora detta si rivede;
-- K4 alla fine non resta niente: né riquadro, né posto vuoto, né bordo; 0 errori di pagina.
+- K4 alla fine non resta niente: né riquadro, né nome acceso o che dice «chiudi»; 0 errori di pagina.
 Di norma una scelta fissa di coppie; TUTTE=1 le prova tutte (132, circa 15 minuti), COPPIA=claude,rientra,pausa una sola. Simulati come in figura_voce.py. Uso: python3 test/figure_pause.py"""
 import os, sys, textwrap
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
@@ -32,7 +32,7 @@ PILOTA = """() => { const P = __tts.pause, R = __tts.resume, sp = __tts.speak; l
   __tts.speak = function (r, o) { fermo = false; window.__parla = false; window.__tace = 0; L = { r, id: '', t: 0 }; return sp.call(__tts, r, o); };
   let u = performance.now(); setInterval(() => { const n = performance.now(), d = n - u; u = n; if (!L?.id || fermo) return; if (!__tts.active()) { window.__parla = false; return; } L.t += d;
     const gap = L.r[L.r.findIndex(x => x.id === L.id) + 1]?.gapBeforeMs || 0; if (window.__parla && L.t > 500) { window.__parla = false; window.__tace = n; __pos(60000); } if (!window.__parla && L.t > 500 + gap) { L.t = -1e9; __passo(); } }, 10); }"""
-NIENTE = "() => document.querySelectorAll('.lz-apre, .lz-posto, .lz-accesa, .lz-velo').length"
+NIENTE = "() => document.querySelectorAll('.lz-apre, .lz-rim[aria-label*=chiudi], .lz-accesa, .lz-velo').length"
 FINITA = "c => c ? !__tts.active() && !__parla && document.querySelector('.lz-voce-n')?.textContent === 'Finito' : document.querySelector('.lz-voce-n')?.textContent === 'Finito' && __dice.at(-1).giu"
 DUEC = "() => { let gia = 0; const u = window.claude.use; window.claude.use = async c => { const f = await u(c); return c !== 'sample' ? f : async (t, o) => { const r = await f(t, o); if (!r.text.startsWith('{') && gia++) r.text = 'Il nervo mediano nasce da due fasci diversi [p. 42].'; return r; }; }; }"
 QUANDO = ['prima', 'cresce', 'aperta', 'voce', 'rientra', 'dopo']; GESTI = ['pausa', 'doppia', 'indietro', 'avanti', 'ritmo', 'frasi', 'spenta', 'fuori', 'tocco', 'concetto', 'chiudi']
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
         if gesto in ('pausa', 'spenta', 'fuori', 'tocco'):
             # K2: fermo davvero (la voce del sistema interrotta da fuori può ripartire dalla riga dopo: si guarda solo che si arrivi in fondo)
             if gesto in ('pausa', 'spenta'):
-                passa(pg, 350); k = "() => [document.querySelectorAll('.lz-apre').length, document.querySelectorAll('.lz-posto').length, window.__s ? __s.letture.length + (__riga || '') : __dice.length]"; a = pg.evaluate(k); passa(pg, 1300); c = pg.evaluate(k)
+                passa(pg, 350); k = "() => [document.querySelectorAll('.lz-apre').length, document.querySelectorAll('.lz-rim[aria-label*=chiudi]').length, window.__s ? __s.letture.length + (__riga || '') : __dice.length]"; a = pg.evaluate(k); passa(pg, 1300); c = pg.evaluate(k)
                 if a != c: note.append(('K2', a, c))
                 if gesto == 'spenta' and pg.evaluate(NIENTE): note.append(('K2 spenta', pg.evaluate(NIENTE)))
                 pg.evaluate("g => document.querySelector(g === 'pausa' ? '.lz-voce [data-az=pausa]' : '[data-az=ascolta]').click()", gesto)
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         if gesto == 'chiudi': passa(pg, 700)
         else: attesa(lambda: aspetta(pg, FINITA.replace('c =>', '() =>', 1).replace('c ?', 'true ?' if claude else 'false ?', 1), 25000)) or note.append(('K3 non arriva in fondo', pg.evaluate("() => [document.querySelector('.lz-voce [data-az=pausa]')?.textContent, document.querySelector('.lz-voce-n')?.textContent, window.__riga || __dice.at(-1)?.t]"))); passa(pg, 500)
         w = pg.evaluate("() => __w"); n = pg.evaluate(NIENTE)
-        if n: note.append(('K4 resta', n, pg.evaluate("() => [...document.querySelectorAll('.lz-apre, .lz-posto, .lz-accesa, .lz-velo')].map(x => x.className)")))
+        if n: note.append(('K4 resta', n, pg.evaluate("() => [...document.querySelectorAll('.lz-apre, .lz-rim[aria-label*=chiudi], .lz-accesa, .lz-velo')].map(x => x.className)")))
         if quando in ('prima', 'cresce', 'aperta') and gesto in ('pausa', 'doppia', 'indietro', 'ritmo', 'frasi', 'spenta') and not w['dopo']: note.append('K3 la figura non si rivede')
         ok(fatto and not w['guai'] and not note and not pg.perr, '%s %s' % (nome, (w.get('stato'), sorted(set(w['guai']))[:3], note, pg.perr[:1]))); ctx.close()
     b.close()
