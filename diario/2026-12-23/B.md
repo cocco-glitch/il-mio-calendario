@@ -2323,3 +2323,6 @@
 
 ## 16:56Z
 - A: 64c6dc31 = main + quiz e voce + prova dei tempi + libri di più PDF, senza N35. Pre-push in corso, CI automatica.
+
+## 16:57Z
+- D: eb1371c8, SÌ confermato se la CI è verde; sei punti, registrati 6g.1.s, t, u, v. D passa a 6g.1.e su main.
