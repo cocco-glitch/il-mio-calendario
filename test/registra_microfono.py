@@ -49,7 +49,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     ctx, pg = reg(b); pg.evaluate("() => __stacca()"); dopo(pg, STATI, 'A staccato: riparte da solo con un registratore nuovo', 'inactive,recording'); dopo(pg, DICE, 'A e lo dice', 'registro di nuovo (parte 2)')
     dopo(pg, "() => /^1:0[2-9]/.test(document.querySelector('.audio-orologio').textContent)", 'A l’orologio continua dai minuti già registrati')
-    tocca(pg, 'Fine e trascrivi'); dopo(pg, "() => __tr === 2 && document.querySelectorAll('.audio-pillola.pronta').length === 2", 'A «Fine» trascrive tutte e due le parti'); ok(pg.evaluate(VISTE) == 1, 'A una pillola alla volta')
+    tocca(pg, 'Fine e trascrivi'); dopo(pg, "() => __tr === 2 && document.querySelectorAll('.audio-pillola.pronta').length === 2", 'A «Fine» trascrive tutte e due le parti'); ok(pg.evaluate(VISTE) == 1, 'A una pillola alla volta'); pg.evaluate("() => { const x = document.createElement('div'); x.className = 'audio-pillola pronta'; x.id = 'altra'; document.querySelector('.audio-pillola').after(x); x.textContent = '30/30 pronte'; }"); ok(pg.evaluate("() => document.querySelector('#altra').checkVisibility()"), 'A la pillola di un altro strumento resta visibile'); pg.evaluate("() => document.querySelector('#altra').remove()")
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'registra_parti.png'))
     for k in (1, 2):
         pg.locator('.audio-pillola.pronta button').first.click(); tocca(pg, 'Aggiungi'); pg.wait_for_function("k => __md.length === k", arg=k); pg.wait_for_selector('.foglio-sfondo', state='detached')
