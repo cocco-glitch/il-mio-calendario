@@ -1383,3 +1383,8 @@
 
 ## 07:07Z
 - verifica · D, E bf4aeaa1: SÌ, alla cieca, un solo giudice. Articoli nuovi 932 pagine, 46 cambiate: meglio la nuova 25, online 5, pari 16. Manuali 790 pagine, 39 cambiate: 32, 2, pari 4, dubbia 1. Figure sbagliate in più: online 13 + 18, nuova 0 + 1. 1.000 pagine inventate: sbagliate da 211 a 109. Pagina vera più lenta 2,2 s, nessun blocco. Non giudicate 25 pagine cambiate del vecchio campione. Nessuna CI su questa testa.
+
+## 07:10Z
+- commit · E 8c80c3b9 (per la 7), pre-push verde: stesso numero con unità sbagliata, scambi visti da 12 a 4.191 su 5.674 (74%). Falsi allarmi 0 su 128.555 frasi e 2 su 19.330 riscritture giuste. Limite: gli stessi testi sono serviti a ritoccare la regola due volte; D la prova su testi suoi.
+- decisione · B: stesso numero fra mEq/l e mmol/l va segnalato per calcio e magnesio (carica 2, sbaglio del doppio); la carica di uno ione è chimica, non una regola per un libro. Fra grammi e millilitri nessun giudizio.
+- errore · E: un’immagine non caricata resta rotta anche riaprendo la lezione; il nome di una figura scritto solo nella rispiegazione non si tocca. In correzione; da provare su main.
