@@ -1231,5 +1231,8 @@
 - errore · C, nel primo pre-push: la pausa di «Inizia» scattava dopo qualsiasi tocco (rosso in sessione_operazioni); ora solo dopo «Inizia». Tastiera e clic senza puntatore passano subito, tocco a 500 ms funziona; VoiceOver vero non provato.
 
 ## 05:11Z
-- verifica · D, E 47b0c51c: abbinamento SÌ (134 PDF veri, 790 pagine: 11 cambiano, 10 meglio, 0 peggio; 1.000 pagine inventate: 46 meglio, 7 peggio). CONDIZIONE:  prova tutte le combinazioni e con 60 didascalie e 6 figure blocca l’app oltre 30 s (prima 12 ms). Mai online.
+- verifica · D, E 47b0c51c: abbinamento SÌ (134 PDF veri, 790 pagine: 11 cambiano, 10 meglio, 0 peggio; 1.000 pagine inventate: 46 meglio, 7 peggio). CONDIZIONE: cerca() prova tutte le combinazioni e con 60 didascalie e 6 figure blocca l’app oltre 30 s (prima 12 ms). Mai online.
 - decisione · B: bloccante. E corregge entro le 05:35Z, se no la 6c parte senza. A unisce intanto C 63ba6b99.
+
+## 05:11Z
+- correzione · nella riga delle 05:11Z sulla patch delle figure mancava il nome della funzione, cerca(): rimesso.
