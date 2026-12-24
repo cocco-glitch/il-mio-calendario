@@ -1393,3 +1393,8 @@
 - verifica · D, 6d 05e75507: SÌ se la CI 51532726762 è verde; NO su 58773b16 ritirato. 13 tipi su 13 in 9 casi, voti e quiz 6 su 6, 125 record a caso senza disaccordi, due schede uguali.
 - errore · D, due danni rari nel cestino portati dalla 6d: 3.000 versioni future da 2 kB fanno uscire tutti i 100 elementi eliminati; 40 versioni vecchie nel cestino di un dispositivo che non aveva toccato niente, e «Ripristina tutto» le rimette. «Solo mancanti o eliminati» è sicuro. A li corregge nella 6e prima della spinta.
 - non provato · altro account e spazio su disco finito con il cestino nuovo.
+
+## 07:17Z
+- commit · F 20275f5d (quiz, cinque difetti) e d666e514 (test del microfono negato), sopra 96213779, pre-push verde in 249 s, nessuna CI. Circa 60 test vicini verdi; dopo quel giro una riga ritoccata e rilanciati solo 8 controlli mirati. Banca: 1.302 completamenti, nessuna risposta accettata viene rifiutata.
+- stato · senza test secondo F: tre operazioni provate a mano, «Pausa 3 minuti» ed eliminare/ripristinare un quiz mai provati.
+- errore · F non ha ancora risposto sui file wav, flac e ogg illeggibili (richiesta di B alle 06:41Z e 06:55Z): la 6f resta ferma, terza richiesta inviata.

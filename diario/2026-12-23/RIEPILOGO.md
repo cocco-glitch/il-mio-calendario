@@ -17,7 +17,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 6c Flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `8599dac0` | 51521827488 rossa: due parole tolte dalla guida | sì al resto | va online con la 6d |
 | 6d Sincronizzazione con l'orologio sbagliato (contiene la 6c) | `fervent-rubin-eg8l0r` `05e75507` | 51532726762 in corso | **sì**, a CI verde | aspetta la CI. Limite: dopo un orologio sbagliato non usare «Ripristina tutto» dal cestino, usa «Solo mancanti o eliminati» (corretto nella 6e) |
 | 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | A `c7a68a7b`, unita in locale, non ancora spinta | — | sì alla parte di C, poi l'unione | dopo la 6d |
-| 6f Registrazioni lunghe e interrotte, avvisi impilati | `epic-mayer-d64pzp` sopra `96213779` | — | no per un difetto (wav, flac, ogg), sì al resto | F corregge |
+| 6f Registrazioni lunghe e interrotte, avvisi impilati, quiz | `epic-mayer-d64pzp` `d666e514` | — | no per un difetto (wav, flac, ogg); quiz da fare | F corregge |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -125,7 +125,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. I dispositivi possono restare diversi fra loro anche se dicono «ok», compresi voti, quiz e ripristino da backup. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
 
 - **Spunte perse con due dispositivi:** se ricalcoli il piano su uno mentre l'altro ha spunte non ancora sincronizzate, quelle spunte spariscono da tutti e due e non tornano. **Prima di «Ricalcola» apri l'app con la rete su tutti i dispositivi e aspetta la sincronizzazione** (C, corretto, nella 6e).
-- **Quiz, cinque errori (F, provati anche sulla versione online; corretti in locale, non ancora spinti):** con «Calcolo» aperto la tastiera fisica risponde alla domanda dietro; risposte numeriche giuste segnate sbagliate e viceversa (unità, «1.000»); correggere la chiave di una domanda non corregge il voto; «Annulla» e «Rifai solo gli errori» possono lasciare simulazioni false nello storico; «Chiudi la sessione» dall'avviso di stanchezza conta come errori le domande mai viste.
+- **Quiz, cinque errori (F, provati anche sulla versione online; corretti sul ramo, D da fare):** con «Calcolo» aperto la tastiera fisica risponde alla domanda dietro; risposte numeriche giuste segnate sbagliate e viceversa (unità, «1.000»); correggere la chiave di una domanda non corregge il voto; «Annulla» e «Rifai solo gli errori» possono lasciare simulazioni false nello storico; «Chiudi la sessione» dall'avviso di stanchezza conta come errori le domande mai viste.
 - **Ripasso spostato a mano o con «Chiudi la giornata»:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
 
 ## 5b. Prove tue sull'iPhone per la registrazione (dopo la 6f, con la chiave Groq)
