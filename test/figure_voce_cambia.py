@@ -5,6 +5,7 @@
 - C velocità cambiata con la figura aperta: con Claude la figura resta e la lettura non ricomincia; con la voce del sistema riparte il paragrafo e niente si muove mentre parla.
 - D la stessa lezione, scritta in Claude, aperta nell'app installata (dist/): figura al suo posto, nome toccabile, visore, figura che si apre con la voce del telefono, chiusura pulita;
   senza il PDF resta la didascalia e il nome non si tocca.
+- T dito trascinato sopra la figura aperta: si toglie, la voce continua, alla frase dopo non torna; un tremolio non la toglie.
 Simulati: come in test/figura_voce.py, di cui usa l'impalcatura. Uso: python3 test/figure_voce_cambia.py"""
 import os
 QUI = os.path.dirname(os.path.abspath(__file__)); _f = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
@@ -61,6 +62,16 @@ PROVE = '''
             pg.evaluate("() => document.querySelector('.lz-rim').click()"); pg.wait_for_selector('.fig-zoom img'); x = pg.evaluate("() => [document.querySelector('.fig-zoom').getAttribute('aria-label').slice(0, 10), document.querySelector('.fig-zoom img').naturalWidth > 200]"); ok(x == ['Figura 2.1', True], 'D il nome apre il visore (%s)' % x); pg.keyboard.press('Escape'); aspetta(pg, "() => !document.querySelector('.fig-zoom') && !!document.querySelector('.lz')")
         else: aspetta(pg, "() => __dice.some(d => d.t.includes('mostra come i tronchi'))", 20000); ok(pg.evaluate("() => document.querySelectorAll('.lz-apre, .lz-accesa').length") == 0, 'D senza PDF la voce legge e nessun riquadro si apre')
         pg.evaluate(CHIUDI); aspetta(pg, "() => !document.querySelector('.lz')"); x = pg.evaluate(QUANTE); ok([x['apre'], x['posto'], x['bordo'], x['sis']] == [0, 0, 0, False] and not pg.perr, 'D chiusa: niente resta (%s, %s)' % (x, pg.perr[:2])); ctx.close()
+    # ---------- T: il dito sopra la figura (24/12, visto percorrendo la prova per l'iPad: copre quasi tutto lo schermo e lì lo scorrimento non faceva niente) ----------
+    for nome, L, w, hh in (('360 px, anatomia', IT, 360, 780), ('iPad orizzontale, economia', EN, 1180, 820)):
+        ctx, pg = apri(L, w, hh, frasi=True); avanti_fino(pg, 'p1.2' if L is EN else 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); d = ctx.new_cdp_session(pg); d.send('Emulation.setTouchEmulationEnabled', {'enabled': True})
+        def dito(dy):
+            x, y = pg.evaluate("() => { const r = document.querySelector('.lz-apre').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy * k / 8}]}); pg.wait_for_timeout(16)
+            d.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); pg.wait_for_timeout(250)
+        dito(12); x = pg.evaluate(STATO); ok(x['n'] == 1, 'T %s: un dito che trema (12 px) non la toglie (%s)' % (nome, x['n']))
+        dito(-120); x = pg.evaluate(STATO); ok(x['n'] == 0 and x['posto'] == 0 and not x['visore'] and pg.evaluate("() => __tts.active()"), 'T %s: dito sulla figura, si toglie e la voce continua (%s)' % (nome, x))
+        pg.evaluate("() => __passo()"); pg.wait_for_timeout(300); x = pg.evaluate(STATO); ok(x['n'] == 0 and not pg.perr, 'T %s: alla frase dopo non torna (%s) %s' % (nome, x, pg.perr[:1])); ctx.close()
     srv2.shutdown()
     b.close()
 '''
