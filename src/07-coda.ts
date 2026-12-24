@@ -179,7 +179,7 @@ function widgetRipassa(): HTMLElement | null {
   const pezzi = nomi.map(([s, uno, piu]) => { const n = somma(s); return n ? n + ' ' + (n === 1 ? uno : piu) : ''; }).filter(Boolean);
   // 24/12 (N33): minuti veri, e quanti non stanno nelle ore del piano, che conta solo i suoi ripassi
   const min = el.reduce((t, e) => t + (e.tutti || e.min), 0), piu = min - el.reduce((t, e) => t + (e.sorgente === 'piano' ? e.min : 0), 0),
-    ore = piu && Studio.pianiAttivi().some(p => PianiAI.eAI(p) && p.vincoliAI.dataTarget > ymd(new Date())) ? ' in più delle ore del piano' : '';
+    ore = piu && Studio.pianiAttivi().some(p => PianiAI.eAI(p) && p.vincoliAI?.dataTarget > ymd(new Date())) ? ' in più delle ore del piano' : '';
   const N = el.reduce((t, e) => t + e.n, 0), MAX = 5, m0 = Math.max(1, Math.round(el[0].min)), fai = el.length > 1 ? 'Ripassa la prima' : 'Ripassa ora';
   return h('section.card.ripassa', null,
     h('h2.card-titolo', null, 'Ripassa (' + N + ')'),

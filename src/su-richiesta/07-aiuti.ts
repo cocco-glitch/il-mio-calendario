@@ -188,7 +188,7 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-24', 'Da Drive prendi una cartella intera con «Seleziona tutti»; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive']],
-    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima. Se ricordi bene, uno solo.', ['studiotre', 'ricalcola']],
+    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.', ['studiotre', 'ricalcola']],
     ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra cosa è fatto prima di salvare, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina.', ['bibcartelle']],
