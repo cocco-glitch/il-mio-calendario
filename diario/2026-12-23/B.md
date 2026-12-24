@@ -2819,3 +2819,6 @@
 
 ## 23:31Z
 - 23:31Z CI su 30eb8341 e 41beeeb6; pacchetto V pronto; e5777ca8 in pre-push.
+
+## 23:32Z
+- 23:31Z C: 21e4a045 in pre-push; per l'unione e5777ca8 + 21e4a045 + 30eb8341.
