@@ -550,7 +550,7 @@ const Lezione = (() => {
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
-    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
+    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
@@ -612,9 +612,8 @@ const Lezione = (() => {
     const ns = x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [], tu = tutte(), z = tu.find(q => q.piano === v.k)
       || tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k) && (!x || q.fileId === x.l.id && numeriOra(x.l, q, x.f.nome).join() === ns.join())) || (x && lezioneSu(x.l, ns)), id = z ? z.fileId : x?.l.id, n = z ? z.pagine : ns;
     if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
-    const c = id + ':' + n[0] + '-' + n[n.length - 1];
-    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
-      const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
+    const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date()), l = z || tutte().find(q => q.piano === v.k), c = l ? chiaveLezione(l) : '';
+      const sec = lezioniStudiate(g).get(g)?.get(c)?.[0] || 0;
       if (typeof Ripresi !== 'undefined') await Ripresi.aperto;   // un foglio alla volta
       if (sec >= 60) await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
       if (sec >= 60 && richiamoLezione(v as VocePianoAI)) avviso('🧠 Lezione chiusa: ' + RICHIAMO_LEZIONE.min + ' minuti di richiamo a libro chiuso?', 10000, undefined, [{ testo: 'Richiamo', fn: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) }]); }, () => undefined);

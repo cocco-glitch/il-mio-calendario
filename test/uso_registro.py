@@ -99,7 +99,7 @@ with sync_playwright() as pw:
       Stato.salva({ id: Lezione.idDi('uso-anat', [1, 2]), type: 'lezione', updatedAt: 0, v: 1, fileId: 'uso-anat', pagine: [1, 2], titolo: 'Anatomia', livello: 'media', pos: 0,
         schermate: [{ concetto: 'Cuore', pagine: [1], testo: 'Il cuore [p. 1].', livello: 'media', domande: [] }, { concetto: 'Valvole', pagine: [2], testo: 'Le valvole [p. 2].', livello: 'media', domande: [] }] }, true);
       void Lezione.apri('uso-anat', [1, 2]); }""")
-    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('lz:uso-anat:1-2')", timeout=8000)), 'lezione aperta → registrata con libro e pagine (uso-anat:1-2)')
+    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('lz:uso-anat:' + Lezione.idDi('uso-anat', [1, 2]))", timeout=8000)), 'lezione aperta → registrata con libro e id della lezione')
     pg.evaluate("() => document.querySelectorAll('dialog.visore').forEach(d => d.chiudi())")
     pg.evaluate("""async () => { await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); await caricaChunk('mappe-editor.js', () => typeof MappeEditor !== 'undefined');
       MappeEditor.apri(undefined, { titolo: 'Inference' }); }""")
