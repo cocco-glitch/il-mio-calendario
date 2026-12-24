@@ -2623,3 +2623,6 @@
 
 ## 21:22Z
 - 21:22Z F: 78254601 su GitHub ma superata; testa finale dopo l'hash di E.
+
+## 21:25Z
+- 21:25Z C: N54 pronto (1d51e889, locale), picco −35%; blindare materiali e piano 4,5–6 h, entro il 27.
