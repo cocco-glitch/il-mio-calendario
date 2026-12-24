@@ -2448,3 +2448,6 @@
 
 ## 19:05Z
 - 19:03Z d7d44fea su GitHub, CI partita. 48ecbe4f provato da B: sei figure per due misure, nessuna copre la frase, 0 errori con voce finta; pagina di prova aggiornata.
+
+## 19:07Z
+- 19:07Z A: aac112ee sopra d7d44fea, pre-push fino alle 19:26Z circa. Corretto anche il ritorno alla versione di prima. NOVITÀ approvata da B, la mette C.
