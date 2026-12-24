@@ -2590,3 +2590,6 @@
 
 ## 20:49Z
 - 20:49Z A: motore-piano e «libro eliminato» su GitHub (93689689), pre-push verde; esce dopo i quiz.
+
+## 20:50Z
+- 20:51Z decisione di B: niente codice spostato per far posto in app.js, si unisce il motore-piano.
