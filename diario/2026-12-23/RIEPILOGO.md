@@ -17,8 +17,9 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 6c Flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `8599dac0` | 51521827488 rossa: due parole tolte dalla guida | sì al resto | dentro la 6d |
 | **6d Sincronizzazione con l'orologio sbagliato — CONSIGLIATA** | `fervent-rubin-eg8l0r` `05e75507` | **51532726762 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6c**. Limite: dopo un orologio sbagliato non usare «Ripristina tutto» dal cestino, usa «Solo mancanti o eliminati» (corretto nella 6e) |
 | 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | `fervent-rubin-eg8l0r` `76793cf8` | **51540537705 tutta verde** | **sì** a spunte, ripassi e cestino; importazioni e dati rovinati entro le 09:35 italiane | da proporre al posto della 6d |
-| 6f Registrazioni lunghe e interrotte, avvisi impilati | F `96213779` + `3a98d89a` | — | no per un punto: mp3 di due registrazioni incollate | dopo la 6e |
-| 6g Quiz, cinque errori | `epic-mayer-d64pzp` `20275f5d` | — | no per tre difetti | F corregge |
+| 6f Argomenti finiti senza più ripassi dopo «Ricalcola» (N29) | C `d534f094` + A, da unire | — | dopo la 6e | dopo la 6e |
+| 6g Registrazioni lunghe e interrotte, avvisi impilati | F `96213779` + `3a98d89a` | — | no per un punto: mp3 di due registrazioni incollate | dopo la 6e |
+| 6h Quiz, cinque errori | `epic-mayer-d64pzp` `20275f5d` | — | no per tre difetti | F corregge |
 | 7 Figure automatiche, unità e dosi | `focused-dirac-bozn5q` `adfcf76d` | da lanciare dopo l'unione | sì a figure e dosi; da rifare dopo lo spostamento | **non ancora unibile:** l'app supera il limite di peso, E alleggerisce |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -83,7 +84,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 14. ☐ **Carte spazzatura:** hai mai usato «Aggiorna da Drive» su un mazzo nato da un solo file .md o .json? Se no, non serve altro. Se sì, A può riconoscerle (10 su 10 nelle prove) e proporti di toglierle.
 
-15. ☐ **Avvisi in basso, uno sopra l'altro**, con la registrazione sempre in fondo e un po' di spazio in più a fine pagina. Consiglio: sì. (nella 6f)
+15. ☐ **Avvisi in basso, uno sopra l'altro**, con la registrazione sempre in fondo e un po' di spazio in più a fine pagina. Consiglio: sì. (nella 6g)
 
 16. ☐ **Quiz, risposte numeriche:** se la domanda chiede solo un numero e aggiungi un'unità, «Scrivi solo il numero, senza unità.» e nessun voto finché non la togli. Consiglio: sì.
 
@@ -91,7 +92,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 18. ☐ **Peso delle figure automatiche:** unite alla 6e l'app supera il suo limite di 3 KB. E sposta i controlli sui numeri in un file già esistente, scaricato solo quando serve. L'alternativa più ordinata è un file nuovo, numeri.js, con limite di 6,5 KB, abbassando di altrettanto quello dell'app. Consiglio: per ora il file esistente, il file nuovo dopo l'11/01.
 
-19. ☐ **Ripassi che cadono dopo l'esame:** fuori dal piano, una scheda fatta bene due volte torna ad aprile e una carta «Facile» il 12/01. Nei giorni finali l'app può riproporli una volta: a) **tutti** (**consiglio**): con l'esame fra 18 giorni i giorni finali sono 5: ogni 100 carte circa 20 al giorno, 4 minuti; ogni 10 schede circa 20 minuti al giorno; b) solo quelli con ricordo previsto sotto il 95%: quasi gratis, ma ci si fida di una stima fatta su valori medi. Nessuna data salvata cambia.
+19. ☐ **Ripassi che cadono dopo l'esame:** fuori dal piano, una scheda fatta bene due volte torna ad aprile e una carta «Facile» il 12/01. Nei giorni finali l'app può riproporli una volta: a) **tutti** (**consiglio**): negli ultimi 7 giorni (4–10/01): ogni 100 carte circa 14 al giorno, 3 minuti; ogni 10 schede circa 14 minuti al giorno; b) solo quelli con ricordo previsto sotto il 95%: quasi gratis, ma ci si fida di una stima fatta su valori medi. Nessuna data salvata cambia.
 
 ## 5. Errori già online, corretti solo sui rami
 
@@ -129,11 +130,12 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 - **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. I dispositivi possono restare diversi fra loro anche se dicono «ok», compresi voti, quiz e ripristino da backup. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
 
+- **Argomenti finiti che restano senza ripassi:** se le loro flashcard scadono dopo l'esame, dopo «Ricalcola» il piano non mette più nessun ripasso prima dell'11/01. Controlla nel piano gli argomenti già finiti e rivedi da te quelli senza ripasso (C, corretto, nella 6f; su main letto nel codice, non ancora provato).
 - **Spunte perse con due dispositivi:** se ricalcoli il piano su uno mentre l'altro ha spunte non ancora sincronizzate, quelle spunte spariscono da tutti e due e non tornano. **Prima di «Ricalcola» apri l'app con la rete su tutti i dispositivi e aspetta la sincronizzazione** (C, corretto, nella 6e).
 - **Quiz, cinque errori (F, provati anche sulla versione online; corretti sul ramo in parte, D no per ora):** con «Calcolo» aperto la tastiera fisica risponde alla domanda dietro; risposte numeriche giuste segnate sbagliate e viceversa (unità, «1.000»); correggere la chiave di una domanda non corregge il voto; «Annulla» e «Rifai solo gli errori» possono lasciare simulazioni false nello storico; «Chiudi la sessione» dall'avviso di stanchezza conta come errori le domande mai viste.
 - **Ripasso spostato a mano o con «Chiudi la giornata»:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
 
-## 5b. Prove tue sull'iPhone per la registrazione (dopo la 6f, con la chiave Groq)
+## 5b. Prove tue sull'iPhone per la registrazione (dopo la 6g, con la chiave Groq)
 1. Registra 2 minuti; a metà fatti telefonare e rifiuta, poi blocca lo schermo 20 secondi. L'avviso conta ancora? Dopo «Fine» che cosa manca nel testo?
 2. Registra 1 minuto con le cuffie e staccale a metà: compare un avviso?
 3. Registra 1 minuto, a metà apri Memo Vocali, registra 5 secondi e torna: che cosa dice l'avviso?

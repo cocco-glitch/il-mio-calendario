@@ -1465,3 +1465,8 @@
 ## 08:19Z
 - verifica · D, 6e 76793cf8, parziale: SÌ. Spunte 0 perse su 122 argomenti (3 dispositivi, ±72 ore, 28 storie), 0 voci date per fatte; con un orologio avanti di un anno 0 su 48 in 12 storie e 1 su 31 in altre 8. Ripassi con data futura: 72 carte, 0 rinviate al 2028 (6d 16), 0 voti persi. Cestino: 100 eliminati su 100 con 8.000 versioni, 0 voci senza conflitto. 14 test del repo su 14.
 - errore · D, due casi rari non bloccanti: orologio di questo dispositivo avanti all’ultimo invio, correzione non inviata senza copia (sulla 6d la copia c’era); dispositivo avanti di un anno che ricalcola, da 50 voci a 4, recuperabili con «Ricalcola» sull’altro.
+
+## 08:22Z
+- errore · C, N29, GRAVE: per un argomento già finito il primo ripasso del piano prende la data della sua flashcard; se cade dopo l’esame, «Ricalcola» toglie tutti i ripassi (0 invece di 4, livelli 1, 2 e 3). Riga già in main, letta e non provata lì. Corretto in d534f094: 2–3 ripassi; 12 righe rosse → 0, suite Node 215 su 215.
+- correzione · righe delle 08:10Z: «nel piano 4 ripassi» valeva solo per argomenti senza flashcard; la finestra della proposta A è di 7 giorni (4–10/01), non 5: ogni 100 carte circa 14 al giorno, 3 minuti.
+- decisione · B: ordine nuovo. 6f = N29 + ultimoInvio di A; 6g = registrazioni; 6h = quiz.
