@@ -1608,3 +1608,7 @@
 ## 09:40Z
 - stato · C, N32 scritto su claude/ripasso-flashcard sopra 9f1c4b65, non ancora compilato né provato. Esce nella versione dopo il ripasso unico, per non far ripartire il pre-push. piano_ricetta A1 cambia in modo dichiarato (senza carte niente «Flashcard», scelta dell’utente).
 - domanda 22 · in Studio > Ripassa, toccare la voce 🔁 apre il piano e non le carte: lasciare o cambiare?
+
+## 09:40Z
+- commit · E 8b0b8d82, figlio di main 76793cf8, solo spostamento dei controlli sui numeri: app.js 304.491 (−2.029 B, 2.709 liberi). 107.772 confronti, 0 diversi. Trovato e corretto un guasto: con il solo spostamento su main la lezione non si apriva più. Suite intera e CI non fatte. In spinta dentro il suo ramo (f4d03348): si prende con cherry-pick.
+- ordine · su main: 6f f72e29c4, poi C 9f1c4b65, poi la 6g di A (spostamento di E, audio di F, commit piccoli, voti tolti, recupero delle carte se pronto). E torna alle figure.
