@@ -55,7 +55,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 8. ☐ **Flashcard corretta (5.9):** oggi, se cambi la risposta anche nel suo opposto («ipotensione» → «ipertensione»), i ripassi restano e la carta può tornare dopo settimane come se la sapessi. Tre strade: a) torna da ripassare **oggi**, la storia resta (**consiglio**: un ripasso in più anche per un refuso); b) l'app chiede ogni volta se era un errore o un refuso; c) resta com'è.
 
-9. ☐ **Carte già sparite:** vuoi che l'app cerchi fra le tue flashcard quelle sostituite per errore e te le proponga una per una con «Rimetti»? Consiglio: sì, dopo la messa online della correzione. Nessuno ha guardato i tuoi dati.
+9. ☐ **Carte già sparite.** L'errore è online dal **9 dicembre**. Le carte si recuperano per 30 giorni: le prime scadono l'**8 gennaio**, tre giorni prima dell'esame. a) Aggiungiamo in Flashcard «Carte sostituite (N)», con «Rimetti» e «Lascia così» una per una? Consiglio: **sì**, subito dopo la 6. b) La carta che ha preso il posto ha i ripassi dell'altra: toglierli e ripassarla oggi (**consiglio**) o lasciarla com'è? Nessuno ha guardato i tuoi dati, quindi non sappiamo se e quante ne hai perse. **Fino ad allora non usare «Cancella i dati»**: toglierebbe anche ciò che serve al recupero.
 
 ## 5. Errori già online, corretti solo sui rami
 

@@ -1080,3 +1080,6 @@
 ## 03:09Z
 - commit · A: ff1d3094 (flashcard, sostituisce 0c95ae60) da solo sopra 9489665f, pre-push in corso. C lo porta con cherry-pick, mai con l’unione: sotto c’è 11d90be4, sospesa.
 - verifica · A, dati_cancellati: 18 ripetizioni su 18 verdi, 6 insieme su 4 processori; blocco della CI non riprodotto, causa ancora ignota. suite-node di 0a9d1b5f corretto (215 su 215), solo in locale.
+
+## 03:11Z
+- verifica · A, recupero delle carte sostituite, solo dati finti: difetto nato l’08/12 (U-012), online dal 09/12 21:32Z con la 0.88.0. Domanda, risposta, mazzo e voti restano 30 giorni: prima scadenza 08/01/2027. Riconoscibili dall’istante (≤ 5 ms): 5 su 6 ritrovate, 0 falsi allarmi su 3; campione piccolo, vale come fattibilità. Domanda 9 del riepilogo.
