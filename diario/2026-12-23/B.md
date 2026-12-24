@@ -2669,3 +2669,6 @@
 
 ## 22:02Z
 - 22:02Z UTENTE: idea di unificare strumenti (cervello operativo) e fonti (cervello teorico) sotto Wind, con poche aree; registrata come N59, in discussione.
+
+## 22:02Z
+- 22:02Z D: contrari accettati 30 su 40 nel gruppo nascosto; NOVITÀ prometteva troppo, F corregge il testo.
