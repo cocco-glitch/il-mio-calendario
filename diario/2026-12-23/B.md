@@ -2430,3 +2430,6 @@
 
 ## 18:44Z
 - 18:44Z F: repo pulito, 6h.15 chiusa (2f18ec18). D aveva ragione su 64c6dc31; la correzione era già nella testa di F.
+
+## 18:45Z
+- 18:45Z C: d7d44fea, tre commit sopra 87951863, pre-push in corso. Un libro misto ora dice «Su questo dispositivo»: promette di meno, mai di più.
