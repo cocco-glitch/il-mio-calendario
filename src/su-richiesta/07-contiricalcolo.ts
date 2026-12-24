@@ -51,7 +51,7 @@ const ContiRicalcolo = (() => {
   /** Quello che si dice prima di confermare di un piano che si salva: ultimi giorni (`vicino`), o niente da fare fino all'esame. '' = c'è da fare. */
   function limiti(n: PkPianoAI, vicino: boolean): string {
     const s = soloRiposo(n), m = nomeMateria(n.vincoliAI.materiaCodice);
-    return vicino ? m + ': in questi ultimi giorni il piano non mette argomenti nuovi' + (s ? ', e non entra nessun ripasso.' : '.') : s ? m + ': fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.' : '';
+    return vicino ? m + ': in questi ultimi giorni il piano non mette argomenti nuovi' + (s ? ', e nei giorni scelti non entra nessun ripasso.' : '.') : s ? m + ': fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.' : '';
   }
   const nessuna = (nomi: string[]): string => 'Per ' + nomi.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.';
   /** Esame oltre 2 anni: spesso è un anno sbagliato. Si chiede, non si vieta. */

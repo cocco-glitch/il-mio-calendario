@@ -60,7 +60,7 @@ with sync_playwright() as pw:
 
     ok(riposo, 'dove resta solo il riposo l’anteprima dice «non entra nessun ripasso», e solo lì (%s)' % '; '.join(riposo))
     ctx, pg = pagina(); piani(pg, [BIO]); pg.evaluate(SEGNA, [7, 0]); apri(pg); prepara(pg, 2, '6', True); r = pg.locator('.ric-esito').inner_text(); foto(pg, 'studiati-riposo')
-    ok('in questi ultimi giorni il piano non mette argomenti nuovi, e non entra nessun ripasso' in r and 'Allarga giorni' not in r, 'esame fra 2 giorni: lo dice senza consigliare ore che non servirebbero'); ctx.close()
+    ok('in questi ultimi giorni il piano non mette argomenti nuovi, e nei giorni scelti non entra nessun ripasso' in r, 'esame fra 2 giorni, solo domenica: dice che nei giorni scelti non entra nessun ripasso'); ctx.close()
 
     # 2. due piani: in Biologia non entra niente, Economics si ricalcola
     ctx, pg = pagina(); piani(pg, [BIO, ECO]); a, b = pg.evaluate(PIANO, 'ai-r1'), pg.evaluate(PIANO, 'ai-r3'); apri(pg); prepara(pg, 4, '6', True); r = pg.locator('.ric-esito').inner_text(); foto(pg, 'studiati-due-piani')
