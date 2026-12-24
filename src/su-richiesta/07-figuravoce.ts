@@ -25,7 +25,7 @@ const FiguraVoce = (() => {
   // la pagina si è spostata (dito, rotella, tastiera): chi scorre sta leggendo altro, la figura si toglie e per questo passaggio non torna.
   // 24/12 (iPhone dell'utente): Safari applicava due volte `scrollBy`, la pagina finiva in fondo e la figura si toglieva subito. Ora la posizione è assoluta; se nei primi 300 ms
   // si sposta senza un dito, torna al suo posto, una volta sola
-  let dito = -1e9; for (const t of ['touchmove', 'wheel']) globalThis.document?.addEventListener(t, e => { dito = e.timeStamp; }, { capture: true, passive: true });
+  let dito = -1e9; for (const t of ['touchmove', 'wheel']) globalThis.addEventListener?.(t, e => { dito = e.timeStamp; });
   const via = () => { const r = su?.rim; if (r) { chiudi(); scartata = r; } }, mano = () => { const ora = performance.now(); if (!su?.sc || Math.abs(su.sc.scrollTop - su.y!) <= 24) return; if (ora < su.fino! && ora - dito > 1e3) { su.fino = 0; su.sc.scrollTop = su.y!; } else via(); };
   // telefono girato: le misure non valgono più, si toglie (la barra del browser che va e viene cambia solo l'altezza)
   const gira = () => { if (su?.el && su.w !== innerWidth) chiudi(); };
