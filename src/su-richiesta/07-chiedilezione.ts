@@ -27,9 +27,6 @@ const ChiediLezione = (() => {
     TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.', MONCA = 'Ho tolto l’ultima frase: si fermava a metà.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
-  /** 24/12: una frase che finisce con una preposizione, un articolo, una virgola o una parentesi aperta si è fermata a metà («restano due o tre gemme per»). Misurata su 19.531 frasi intere: nessuna segnalata.
-   *  Non «nei», «la», «una», «che»: possono chiudere una frase. Se si ferma su una parola piena la forma non lo dice. */
-  const META = /(?:[,;(\[]|(?<!\p{L})(?:(?!nei)(?:de|ne|su|da|a)(?:l(?:l[oae])?|i|gli)|di|da|in|con|per|tra|fra|il|gli|un|ed|the|of|and))\s*[.…]*$/u;
   const piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
   const forti = (domanda: string, libro: PagChiedi[]) => IndicePagine.copertura(IndicePagine.indice(libro, Locale), [domanda]).riscontri.filter(r => r.punteggio > 0 && r.classe !== 'richiamo');
   /** Le 2 pagine fuori dal concetto che parlano di più della domanda. */
@@ -167,8 +164,8 @@ const ChiediLezione = (() => {
     let t = String(j?.risposta || '').trim(); const manca = e === 'manca', solo: RispostaChiedi = { esito: 'manca', testo: MANCA };
     if (manca && !t) return solo;
     if (!/^(?:libro|parte|indizio|manca)$/.test(e) || !t) return { no: 'manca l\'esito o la risposta' };
-    if (!manca && META.test(t.replace(CIT, '').trim())) {   // si richiede; se no resta ciò che c'è prima, e lo dice (senza «Flashcard», che è solo per una risposta intera)
-      const su = t.slice(0, -TestoWind.frasi(t).pop()!.length).trim(), r = su ? leggi({ ...j, risposta: su }, c, oltre) : { no: '' };
+    if (!manca && monca(t)) {   // si richiede; se no resta ciò che c'è prima, e lo dice (senza «Flashcard», che è solo per una risposta intera)
+      const su = intera(t), r = su ? leggi({ ...j, risposta: su }, c, oltre) : { no: '' };
       return { no: 'l’ultima frase si ferma a metà: scrivila intera', resto: 'no' in r ? r.resto : r.esito === 'libro' ? { esito: 'parte', testo: r.testo + '\n\n' + MONCA } : r };
     }
     const R = IndicePagine.radici(Locale, c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));

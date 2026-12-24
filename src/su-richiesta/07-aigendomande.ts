@@ -26,6 +26,8 @@ const AIGenDomande = (() => {
     if (!Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x: any) => typeof x !== 'string' || !x.trim())) return 'servono 5 opzioni';
     if (new Set(d.o.map((x: string) => x.trim().toLowerCase())).size < 5) return 'opzioni uguali';
     if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) return 'manca un «perché è sbagliata»';
+    if (d.o.concat(d.ew).some(monca)) return 'un\'opzione o il suo «perché» si ferma a metà';
+    if (Array.isArray(d.e)) d.e = d.e.map((x: unknown) => intera(String(x))).filter(Boolean);
     if (!Array.isArray(d.e) || d.e.length < 2) return 'correzione troppo corta';
     if (esistenti.some(q => simile(q, d.q) >= 0.6)) return 'quasi uguale a una domanda già presente';
     return null;

@@ -676,10 +676,11 @@ async function aiDomande(a: Appunto, dopo: (righe: string[]) => void, fuoco?: { 
   if (!lista.length) { avviso('Nessuna domanda da questo testo: aggiungi definizioni o concetti e riprova.'); return; }   // 13/12, allineamento di FINALE.md
   mostraProposte(lista, dopo);
 }
-function mostraProposte(lista: { q: string; r: string }[], dopo: (righe: string[]) => void, altreAI?: () => void): void {
+function mostraProposte(proposte: { q: string; r: string }[], dopo: (righe: string[]) => void, altreAI?: () => void): void {
+  const { carte, nota } = carteIntere(proposte.map(x => ({ f: x.q, r: x.r }))), lista = carte.map(c => ({ q: c.f, r: c.r }));
   const scelte = lista.map(() => true);
   foglio({ titolo: '✨ Domande proposte', etichettaSalva: 'Aggiungi le scelte', corpo: h('div.modulo', null,
-    h('div.tenue.piccolo', null, (altreAI ? 'Ricavate dal testo senza AI. ' : '') + 'Tieni solo quelle utili: diventano righe «domanda :: risposta» in fondo all\'appunto, quindi flashcard. Puoi correggerle dopo.'),
+    h('div.tenue.piccolo', null, (altreAI ? 'Ricavate dal testo senza AI. ' : '') + 'Tieni solo quelle utili: diventano righe «domanda :: risposta» in fondo all\'appunto, quindi flashcard. Puoi correggerle dopo.' + nota),
     altreAI ? h('button.btn.neutro', { type: 'button', onclick: () => { document.querySelector('.foglio-sfondo')?.remove(); altreAI(); } }, '✨ Altre con l\'AI') : null,
     lista.map((x, i) => h('label.gen-arg', null, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { scelte[i] = (e.target as HTMLInputElement).checked; } }),
       h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, x.q), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, x.r))))),
