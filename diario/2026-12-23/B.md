@@ -934,3 +934,9 @@
 - verifica · D, «Chiedi a Wind» su A 8fce9f19: SÌ, nessuna regressione. 30 giri da 30 gesti, mai due domande insieme né risposte scambiate; numeri identici a main (residui noti: 13/15, 7/8); unità 680/680 vere passano, 0/690 false; guida «?» 22/22 interi.
 - decisione · D, B d’accordo: dopo «Annulla» la voce riparte solo se l’aveva fermata la domanda (uguale a main).
 - stato · tre difetti minori passati ad A, in fondo al treno. Non provato: AI vera, voce vera, iPhone e iPad veri.
+
+## 01:24Z
+- commit · E b7c0b47c, pre-push verde: patch 4.1.d rifatta. 190 s → 245, 200 → 265, 280 → 425, 600 → 1.238; un blocco perso 165, due 750 (funzioni vere, orologio finto). A D.
+- correzione · i 90 s di B diventano 135: il contratto del connettore dice che una chiamata viene chiusa dopo circa 130 s, e con 90 un blocco sano da 120 s non arrivava mai. Letto da E, non misurato su Claude vero.
+- verifica · E, 6.9 riprodotta anche su main 91bee8f2: già online; corretta in cf83a245. 120 casi casuali sulle figure: 117 verdi, 3 rossi con «Table» in inglese, da guardare.
+- verifica · E, 5.3: due errori riprodotti sui numeri scritti a parole.

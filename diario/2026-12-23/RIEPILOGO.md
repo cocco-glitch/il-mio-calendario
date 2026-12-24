@@ -36,7 +36,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 7. ☐ Testi del salvataggio: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.»
 
 **Figure e Drive (E)**
-8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Mai più di due scarichi insieme, il secondo dopo 90 s.
+8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
 9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
 
 ## 4. Domande, con il consiglio di B
@@ -54,6 +54,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Lezione ferma su «Wind scrive…» se Drive non risponde.
 - «Detta» mentre la lezione o il quiz leggono: il microfono si accende a voce accesa. Fino alla correzione tocca prima «Pausa».
 - Guida «?» con il testo ingrandito (1,25) su schermo piccolo: i fumetti escono a destra (A, in corso).
+- Sostituito il PDF di un libro, la foto di una domanda del quiz resta quella vecchia (corretto, nella 7).
+- Un numero inventato scritto a parole può passare i controlli (E, in corso).
 - Dati cancellati che un'altra scheda aperta può riscrivere (A, in corso).
 
 ## 6. Non provato da nessuno
