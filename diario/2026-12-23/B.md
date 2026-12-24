@@ -2397,3 +2397,7 @@
 ## 18:08Z
 - 18:07Z A: 99d3232b spinto, pre-push verde (1.026 s, 0 saltati). CI completa lanciata da B.
 - 6g.1.x: la regola automatica aveva tre buchi (trovati da A leggendo il codice); si tengono i due PDF e si chiede allo studente.
+
+## 18:13Z
+- 18:11Z E: 05449af6 (scivolamento e prima riga). Pagina di prova aggiornata da B, provata a 390×780 e 820×1180.
+- 18:12Z F: 6h.13, 6h.14, 6h.16 chiuse in locale (testa 94bd18d7), sopra l’unione. La rubrica assente bloccava l’avvio del quiz solo nel codice di oggi, mai online.
