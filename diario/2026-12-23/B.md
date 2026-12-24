@@ -820,3 +820,8 @@
 
 ## 00:02Z
 - verifica · CI 51466522696 su fbedf98a rossa solo in lezione_invarianza «2 riapre dove era (stato)». Verde in tre CI precedenti, una con lo stesso codice dell’app. decisione · B: niente rilancio finché non si sa se sbaglia il test o l’app; la cerca C (30–40 ripetizioni a CPU rallentata).
+
+## 00:06Z
+- verifica · D: F minuti di studio (8e9849b9) SÌ, 9 casi con orologio finto; C fbedf98a SÌ a CI verde; C 670b33a5 NO: Ricalcola rifiuta se gli argomenti sono fuori o già fatti (7 fatti + 5 fuori: 33 voci vecchie restano). Mai online.
+- correzione · l’ascolto lungo senza tocchi su main conta (10/10/10): il «prima 0» riferito all’utente vale solo per l’ascolto dopo un silenzio lungo, non in generale.
+- stato · D ha pronto il banco del salvataggio, tarato: su 68fd9537 trova la perdita in 10 giri su 24 senza canale.
