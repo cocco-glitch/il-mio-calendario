@@ -2233,3 +2233,7 @@
 
 ## 16:15Z
 - CI 51619484422 su 53dee08b (6h): verde 10 su 10. Per la messa online vale quella su 14ce30d8.
+
+## 16:17Z
+- D: 53dee08b senza blocchi, verdetto finale su 14ce30d8. Rilievi 6h.1 (sigle col numero) e 6h.2 (editor con rete lenta) a F, nel giro di «Era giusta». Il test cartelle_vista cambiato è accettabile, ma non prova più che Wind dica quella novità.
+- D ora su 2cda5c52, poi 14ce30d8.
