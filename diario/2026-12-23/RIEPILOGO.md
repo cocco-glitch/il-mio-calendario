@@ -12,7 +12,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 1–3 Piano: ultimi giorni, campi, virgola | `piano-numeri` `0a03fd34` | 51469571416 verde | sì | ☐ pronta |
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `8fce9f19` + correzione | 51476077147 rossa: un test legge troppo presto e una frase persa nelle novità | sì al salvataggio | in corso |
-| 6 Resto del piano | `piano-dopo` `3f24b945` | da lanciare | sì a `91675d69` | in corso |
+| 6 Resto del piano | `piano-dopo` `1d85d732` + correzione di A | 51478255678 in corso | sì a `91675d69` | in corso |
 | 7 Figure automatiche, lezione ferma | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -20,6 +20,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 ## 3. Decisioni prese di notte, da confermare
 **Piano (C)**
 1. ☐ Testi nuovi: «La data dell'esame deve essere da domani in poi: resta lun 11 gen.» · «Prima dell'esame non resta nessun giorno per gli argomenti: sposta la data, o riduci simulazioni, riserve e giorni finali.» · «Tetto non cambiato, resta 0,50 $: …» · «Biologia: fino all'esame non entra nessun ripasso. Allarga giorni, orari o ore.»
+1b. ☐ «I piani cambiati in due dispositivi o schede si accavallano in qualche giorno, o superano le ore che hai scritto.»
 2. ☐ Più piani: quello in cui non entra niente resta com'è, gli altri si ricalcolano. Può accavallarsi: l'app lo dice, non lo risolve.
 
 **Wind che legge (F)**

@@ -921,3 +921,7 @@
 - verifica · D, 61b76480: NO. Blocco oltre 195 s: mai aperto in 25 minuti simulati (su main 200 s, letto nel codice). Simulazione con banda divisa in parti uguali: il connettore vero non è verificato.
 - correzione · B: la scelta di 90 s ha abbassato la soglia del difetto (a 150 s sarebbe stata circa 225 s); la causa resta lo scarico dimenticato a 300 s.
 - decisione · B: la 6 parte senza la patch, che passa nella 7.
+
+## 01:09Z
+- commit · C 1d85d732 (piano-dopo) = 3f24b945 + A 8fce9f19, pre-push verde, 587 test in elenco, nessuno perso; 26 verdi in locale. CI 51478255678 in corso, partita prima del mio stop: attesi rossi rapido_comandi e cartelle_vista.
+- verifica · C, prova combinata (piano cambiato in due schede, memoria piena in una): resta la versione più recente, 0 modifiche in sospeso, un solo avviso.
