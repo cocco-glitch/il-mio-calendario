@@ -1937,3 +1937,9 @@
 - verifica · D su C 97d23cb7: SÌ definitivo. Mai un falso «pronto», 0 doppioni, un PDF alla volta, la coda va avanti coi nomi difficili. Limiti: Drive vero e iPad con PDF grandi non provati; dopo una ricarica con la coda ferma l’avviso ricompare solo aprendo la cartella; richiesta muta in N35.
 - ordine · C: prepara_guasti è instabile (5 rossi su 7 da D, il test non aspetta il pezzo): un commit di solo test sopra 97d23cb7, poi CI. Codice dell’app invariato.
 - aspetta l’utente · ok a mettere online «Prepara tutti per Claude».
+
+## 12:39Z
+- commit · C 829de5e2 (claude/ripasso-finale, sopra 97d23cb7), pre-push in corso: N38, N33 e limite. app.js +330 byte; aiuti.js a 1 byte dal tetto. Node 215/215, 54 test vicini. Da rifare: confronto sulle storie di D dopo N38.
+- da mostrare all’utente · limite: 150 scadute più tutte le carte di turno prima dell’esame (esempio di C: 200 scadute + 300 di turno il giorno prima = 450, prima 150).
+- ordine · C: prima il commit di solo test per prepara_guasti sopra 97d23cb7, poi storie, pillola dopo ricarica, N35.
+- aspetta l’utente · ok a «Prepara tutti per Claude», chiesto alle 12:35Z.
