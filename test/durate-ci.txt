@@ -589,3 +589,4 @@ figura_voce_tocchi 58 m
 lezione_lettere 36 m
 figura_scivola 41 m
 voce_sospesa 52 m
+barra_paragrafi 14 m
