@@ -2390,3 +2390,6 @@
 ## 17:53Z
 - 17:52Z D conferma per conto suo: quiz_annullata era il test, l’app non perde l’annullamento. 64c6dc31 è NO (CI rossa), si aspetta 99d3232b. Nuova voce bassa 6h.15.
 - C corregge: 15 test Python verdi, non 20; cinque prima degli ultimi ritocchi, li ripassa la CI.
+
+## 17:58Z
+- 17:58Z F: maiuscole nelle formule corrette (a31b4b80, locale). Il doppio tocco in Esame c’è già nella versione online. Nuova voce 6h.16 sulla rubrica assente.
