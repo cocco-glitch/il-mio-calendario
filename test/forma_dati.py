@@ -6,7 +6,7 @@
 - F: la versione da parte ha la sua chiave sul disco; due salvataggi insieme, uno buono e uno rotto; campi ignorati detti e mai persi; 350 record da parte.
 - D: i dati sani non cambiano di una virgola.
 Uso: python3 test/forma_dati.py"""
-import json, os, re
+import glob, json, os, re
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, attendi_async
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +25,24 @@ GIRO = """async ([base, modo]) => { const E = window.__E; E.length = 0; document
   for (const [s, v] of viste) { const i = E.length; try { if (s === 'cal') vai('cal', v); else if (s === 'studio') vaiStudio(v); else { if (s === 'altro') UI.altroSez = v || null; if (s === 'progressi') UI.progVista = v; vai(s); } } catch (e) { E.push('getta: ' + e.message + ' ' + String(e.stack).split('\\n')[1]); }
     for (let k = 0; k < 2; k++) await new Promise(r => requestAnimationFrame(() => setTimeout(r))); for (let j = i; j < E.length; j++) E[j] = s + '/' + (v || '') + ' ' + E[j]; }
   return [n, [...new Set(E)]]; }"""
+def campi_mancanti():
+    """24/12: ogni campo dichiarato in «interface … extends Rec» sta in almeno un record di forma_base.js. Un campo che non c'è non si può rovinare, e il difetto resta nascosto (il «piano» di una lezione, trovato da D)."""
+    src = '\n'.join(open(f, encoding='utf8').read() for f in sorted(glob.glob(os.path.join(QUI, '..', 'src', '**', '*.ts'), recursive=True))); base = open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read(); fuori = []; tipi = 0
+    for m in re.finditer(r'interface \w+ extends Rec(?:Acc)? \{', src):
+        i, n = m.end(), 1
+        while n: n += {'{': 1, '}': -1}.get(src[i], 0); i += 1
+        corpo = re.sub(r'//.*', '', re.sub(r'/\*.*?\*/', '', src[m.end():i - 1], flags=re.S)); tipo = re.search(r"type: '(\w+)'", corpo)
+        if not tipo or tipo[1] == 'impostazioni': continue   # le impostazioni hanno valori predefiniti e un giro loro
+        tipi += 1; piatto, liv = '', 0
+        for ch in corpo:
+            if ch in '}])>': liv -= 1
+            if not liv: piatto += ch
+            if ch in '{[(<': liv += 1
+        righe = ' '.join(re.findall(r"type: '%s'[^\n]*(?:\n  schermate[^\n]*)?" % tipo[1], base))
+        fuori += [tipo[1] + '.' + k for k in re.findall(r'(?:^|[;\n])\s*(\w+)\??\s*:', piatto) if k != 'type' and not re.search(r'\b%s:' % k, righe)]
+    return tipi, fuori
 with sync_playwright() as p:
+    n, f = campi_mancanti(); ok(n > 20 and not f, 'il campione ha tutti i campi dei %d tipi di record; mancano %s' % (n, f))
     b = p.chromium.launch()
     def apri(ctx=None):
         c = ctx or b.new_context(viewport={'width': 390, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', accept_downloads=True); c.route('https://**/*', lambda r: r.abort()); g = c.new_page(); g.set_default_timeout(20000); g.goto(URL); g.wait_for_selector('.tabbar'); return g

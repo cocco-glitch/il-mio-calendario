@@ -69,6 +69,7 @@ const CopieLocali = (() => {
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
    *  23/12 (R1, verifica di D): `versioni` = versioni di un record ancora vivo (da parte, rifiutate, coperte). Hanno la loro chiave (id, data e impronta) e la data
    *  d'ingresso, al più 3 per id: prima restava una copia per id, la più recente, e la risposta era «scritto» anche se la nuova era stata scartata.
+   *  24/12 (D): se manca spazio escono prima le versioni di record ancora vivi, poi gli eliminati: 3.000 versioni ne buttavano fuori 100 su 100.
    *  Una scrittura alla volta: due insieme leggevano lo stesso cestino e la seconda cancellava la prima. Fra due schede vale `giro`: si scrive solo
    *  se il cestino è ancora quello letto, nella stessa transazione, se no si rilegge. Vero solo se ogni nuovo arrivato è fra i tenuti. */
   type InCestino = Rec & { entrato?: number };
@@ -85,8 +86,11 @@ const CopieLocali = (() => {
       const m = new Map<string, InCestino>(), arrivati = new Set(nuovi.map(chiave)), quante = new Map<string, number>();
       for (const r of [...c ? await contenuto(c) : [], ...nuovi]) { const v = m.get(chiave(r)); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(chiave(r), r); }
       const l = Array.from(m.values()).sort((a, b) => eta(b) - eta(a)).filter(r => { if (!r.entrato) return true; const n = (quante.get(r.id) || 0) + 1; quante.set(r.id, n); return n <= 3; }), tenuti: Rec[] = [];
-      let byte = l.reduce((n, r) => n + (arrivati.has(chiave(r)) ? JSON.stringify(r).length : 0), 0);   // gli arrivati restano sempre: spazio a loro per primi
-      for (const r of l) { const b = arrivati.has(chiave(r)) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
+      const viva = (r: InCestino) => { const q = r.entrato ? Stato.rec.get(r.id) : undefined; return !!q && !q.deleted; }; let byte = 0;
+      for (const v of [false, true]) {   // gli arrivati restano sempre: nel loro gruppo, spazio a loro per primi
+        const g = l.filter(r => viva(r) === v); for (const r of g) if (arrivati.has(chiave(r))) byte += JSON.stringify(r).length;
+        for (const r of g) { const b = arrivati.has(chiave(r)) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
+      }
       const [dati, gz] = await comprimi(JSON.stringify(tenuti)), d = await apri(), restati = new Set(tenuti.map(chiave)); if (!d) return false;
       return await new Promise<boolean | null>(fine => {
         const t = d.transaction(ST, 'readwrite'), s = t.objectStore(ST), q = s.get(k); let mio = false;

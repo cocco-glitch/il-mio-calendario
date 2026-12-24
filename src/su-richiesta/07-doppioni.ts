@@ -16,7 +16,7 @@ const Doppioni = (() => {
     for (const f of l) {
       const m = f.mio && await Drive.firmaDati(f.id).catch(() => ''), j = await Drive.scaricaTesto(f.id).then(t => JSON.parse(t), () => null), r: Rec[] = Array.isArray(j) ? j : j?.records;
       if (!Array.isArray(r) || Number(j.schemaVersion) > SCHEMA_DATI) continue;
-      Stato.unisci(r.filter(x => !(x as RecAcc).acc || (x as RecAcc).acc === email.toLowerCase())); n++; if (m) dopo.push([f.id, m]);
+      Stato.unisci(r.filter(x => !(x as RecAcc).acc || (x as RecAcc).acc === email.toLowerCase()), 'unisci', true); n++; if (m) dopo.push([f.id, m]);
     }
     return { n, dopo };
   }

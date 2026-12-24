@@ -80,7 +80,7 @@ const CondividiMazzo = (() => {
     avviso('Scaricato «' + f.name + '». Il tuo compagno lo apre da Flashcard › Importa.', 9000);
   }
   function crea(m: MazzoFile, padre: string | undefined, segno?: string): number {
-    const z = Carte.nuovoMazzo(m.nome, padre, segno ? { condiviso: segno } : {}); let n = Carte.riempi(z.id, m.carte); const ids = Carte.idDi(z.id, m.carte);
+    const z = Carte.nuovoMazzo(m.nome, padre, segno ? { condiviso: segno } : {}); let n = Carte.riempi(z.id, m.carte, undefined, true); const ids = Carte.idDi(z.id, m.carte);
     for (const [k, c] of m.carte.entries()) if (c.inversa) { const x = Stato.prendi<Carta>(ids[k]); if (x) void Stato.salva({ ...x, inversa: true }, true); }
     for (const s of m.sotto) n += crea(s, z.id);
     return n;

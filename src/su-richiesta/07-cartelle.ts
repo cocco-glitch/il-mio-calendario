@@ -64,7 +64,7 @@ const Cartelle = (() => {
   const puo = (id: string, dove: string): boolean => (!dove || !!cartella(dove)) && !percorso(dove).some(c => c.id === id);
   /** L'unica scrittura per una cartella che nasce senza che nessuno l'abbia scelta: con la data più vecchia che c'è (vedi in testa). */
   function nasce(id: string, nome: string, mat?: string): void {
-    const acc = Privacy.accLocale(); Stato.unisci([{ id, type: 'cartella', updatedAt: (Stato.rec.get(id)?.updatedAt || 0) + 1, nome: mat ? '' : nome, ...(mat ? { mat } : {}), ...(acc ? { acc } : {}) }]);
+    const acc = Privacy.accLocale(); Stato.unisci([{ id, type: 'cartella', updatedAt: (Stato.rec.get(id)?.updatedAt || 0) + 1, nome: mat ? '' : nome, ...(mat ? { mat } : {}), ...(acc ? { acc } : {}) }], 'unisci', true);
   }
   /** Una cartella ricavata diventa un record: da qui esiste anche vuota. */
   function fissa(id: string): void { const c = cartella(id); if (c && !Stato.prendi(id)) nasce(id, c.nome, c.mat); }

@@ -168,7 +168,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
-| `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo | fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file) |
+| `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo, importacarte | fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) |
 | `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
 | `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione) |
@@ -231,6 +231,13 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 
 ### «Chiedi a Wind»: «Torna alla lezione» (23/12)
 Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`test/chiedi_barra.py`, gruppo N). Limite: col fuoco nella barra, trascinare la barra di scorrimento laterale non conta (solo computer).
+
+### I dati cancellati non tornano da un'altra scheda (24/12)
+- «Cancella i dati» e la rimozione dei record di un altro account lasciano un segno in localStorage (`imc-svuotato`, `src/02-db.ts`). Il canale fra le schede non basta: può mancare, e un avviso partito prima della cancellazione arriva dopo.
+- «Cancella tutto» segna due volte. All'inizio (`corso`) le altre schede smettono di scrivere; alla fine si ricaricano. Se chi cancella muore a metà, dopo 5 s il segno non vale più e si riparte coi dati che ci sono.
+- Per i record tolti si filtra solo ciò che arriva da una scheda rimasta indietro. Una scheda in pari può riscriverli (backup, ritorno all'account di prima): escono dal segno.
+- Un segno illeggibile o sparito non cancella niente. Test: `test/dati_cancellati.py`.
+- Limite: a memoria di localStorage piena il segno non si scrive e resta solo il canale, come prima.
 
 ### «Salvato» detto solo quando è vero (23/12)
 - Un messaggio che resta scritto dopo un salvataggio passa da `seSalvato(dove, testo)` (`src/04-componenti.ts`): `Stato.salva` a memoria piena non rifiuta, quindi aspettarlo non dice com'è andata. Chi parla subito dopo `Stato.salva` non lo aspetta: con un disco muto resterebbe zitto.

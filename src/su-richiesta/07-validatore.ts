@@ -131,6 +131,7 @@ const Validatore = (() => {
       else { lv[(L as number) - 1]++; if (q.livello !== 'L' + L) add('err', id, 'livello (' + String(q.livello) + ') non coincide con livelloCognitivo (' + L + ')'); }
       const o = q.opzioni;
       if (testo(q.domanda).trim().length < 10) add('err', id, 'domanda mancante o troppo breve');
+      if (monca(testo(q.spiegazione))) add('err', id, 'la spiegazione si ferma a metà: completala');
       if (RIF_TESTO.test(testo(q.domanda))) add('err', id, 'la domanda cita «il testo/la fonte»: riscrivila sull\'argomento, autonoma come in un esame');
       if (!mcq) {   // v0.64: i campi propri del tipo li controlla bloccanti(); qui solo ciò che vale per ogni domanda
         if (!testo(q.fonte).trim()) add('err', id, 'fonte mancante');
@@ -143,7 +144,7 @@ const Validatore = (() => {
       const esOk = Number.isInteger(q.esatta) && (q.esatta as number) >= 0 && (q.esatta as number) < P.opzioni;
       if (!Array.isArray(o) || o.length !== P.opzioni || o.some(x => typeof x !== 'string' || !x.trim())) add('err', id, 'servono esattamente ' + P.opzioni + ' opzioni testuali');
       else {
-        const op = o as string[];
+        const op = o as string[]; if (op.some(monca)) add('err', id, 'un\'opzione si ferma a metà: completala');
         if (new Set(op.map(normSem)).size < P.opzioni || doppioniSem(op)) add('err', id, new Set(op.map(x => x.trim().toLowerCase())).size < P.opzioni ? 'opzioni duplicate' : 'opzioni semanticamente duplicate');
         if (!esOk) add('err', id, 'esatta deve essere un intero da 0 a ' + (P.opzioni - 1));
         else {
@@ -261,6 +262,7 @@ const Validatore = (() => {
       if (q.tipo === 'completamento' && typeof q.domanda === 'string') { const d = q.domanda.replace(BUCHI, '___'); if (d !== q.domanda) { log.push(id + ': segnaposto del buco reso «___»'); q.domanda = d; } }
       if (q.tipo === 'ordinamento' && Array.isArray(q.elementi) && q.elementi.some(e => typeof e === 'string' && PREFISSO.test(e))) { log.push(id + ': tolti i prefissi di numerazione dagli elementi'); q.elementi = q.elementi.map(e => typeof e === 'string' ? e.replace(PREFISSO, '') : e); }
       for (const k of ['domanda', 'spiegazione', 'fonte', 'erroreTipico']) { const v = q[k]; if (typeof v === 'string' && v !== v.trim()) { log.push(id + ': tolti spazi superflui in «' + k + '»'); q[k] = v.trim(); } }
+      if (typeof q.spiegazione === 'string') { const s = intera(q.spiegazione); if (s && s !== q.spiegazione) { log.push(id + ': tolta dalla spiegazione l\'ultima frase, ferma a metà'); q.spiegazione = s; } }
       if (Array.isArray(q.opzioni) && q.opzioni.some(o => typeof o === 'string' && o !== o.trim())) { log.push(id + ': tolti spazi superflui nelle opzioni'); q.opzioni = q.opzioni.map(o => typeof o === 'string' ? o.trim() : o); }
       if (typeof q.livelloCognitivo === 'string' && /^L?[1-4]$/i.test(q.livelloCognitivo.trim())) { log.push(id + ': livelloCognitivo da testo a numero'); q.livelloCognitivo = Number(q.livelloCognitivo.trim().replace(/^L/i, '')); }
       if (typeof q.esatta === 'string' && /^[0-3]$/.test(q.esatta.trim())) { log.push(id + ': esatta da testo a numero'); q.esatta = Number(q.esatta.trim()); }

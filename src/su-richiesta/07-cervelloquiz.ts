@@ -176,7 +176,7 @@ const CervelloQuiz = (() => {
   }
   /** 07/12: classe di un motivo di bocciatura (per la misura). La patch di forma prima del revisore (fase A) è stata tolta: nell'A/B del 07/12
    *  costava 1,38× token per pronta (docs/scouting/2026-12-07-riparazione-quiz.md). */
-  const CLASSI: [RegExp, string][] = [[/^la corretta è la più lunga/, 'lunga'], [/^la corretta è contenuta/, 'contenuta'], [/opzioni uguali/, 'uguali'], [/4 «perché/, 'ew'],
+  const CLASSI: [RegExp, string][] = [[/^la corretta è la più lunga/, 'lunga'], [/^la corretta è contenuta/, 'contenuta'], [/opzioni uguali/, 'uguali'], [/ferma a metà/, 'metà'], [/4 «perché/, 'ew'],
     [/troppo corta/, 'passi'], [/servono 5 opzioni/, 'opzioni'], [/quasi uguale/, 'doppione'], [/citazione non trovata/, 'citazione'], [/testo mancante/, 'testo'],
     [/tipo sconosciuto/, 'tipo'], [/risposte accettate|non digitabile|manca lo spazio/, 'fill'], [/altra opzione|ha completato con/, 'rev-altra'],
     [/più risposte difendibili/, 'rev-ambigua'], [/^contenuto:/, 'rev-contenuto'], [/^italiano:/, 'rev-italiano'], [/^Correzione:/, 'rev-correzione'],
@@ -443,7 +443,7 @@ const CervelloQuiz = (() => {
    *  non si butta: va ai revisori con l'elenco «correggi» e il revisore delle correzioni restituisce i campi corretti nella stessa chiamata. Il filtro li
    *  ricontrolla. Un difetto di sostanza (citazione assente, doppione, testo mancante) resta scarto. */
   const FORMA = 'Difetti di forma non riparati dal revisore.';
-  const RIPARABILE = /^(?:la corretta è la più lunga|la corretta è contenuta|opzioni uguali|opzioni equivalenti|la corretta ha un formato|distrattori estremi|parole inglesi|servono 4 «perché|«perché è sbagliata» non corrisponde|riferimento al testo|correzione passo-passo troppo corta)/;
+  const RIPARABILE = /^(?:la corretta è la più lunga|la corretta è contenuta|opzioni uguali|opzioni equivalenti|la corretta ha un formato|distrattori estremi|parole inglesi|servono 4 «perché|«perché è sbagliata» non corrisponde|riferimento al testo|correzione passo-passo troppo corta|opzione ferma a metà)/;
   async function gruppo(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void, giro = 1): Promise<EsitoGruppo> {
     // 10/12 (collaudo notturno: 22 scritture per 24 pronte): nella coda, dopo un revisore caduto, le candidate già scritte tornano qui e si rifà solo la revisione
     const rip = c.riprendi; if (rip) { rip.modelli.forEach(m => c.modelli.add(m)); delete c.riprendi; }

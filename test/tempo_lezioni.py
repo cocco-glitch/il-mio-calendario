@@ -76,6 +76,20 @@ with sync_playwright() as p:
         ok(v == attesi, 'I ritmo, %s: %d (%s)' % (nome, attesi, v))
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2700, 1, 0]]), corr(30, 2400, 0, '09:41'), ses('v', G, '10:30', 45, k='Fis-1~L1')])
     ok(m(G, G) == 45, 'D bis correzione più recente da un dispositivo non aggiornato: vale quella (%s)' % m(G, G))
+    # L (24/12, 5.7): due lezioni sulle stesse pagine; le righe nuove hanno l'id, quelle di prima si riportano alla lezione solo se è una sola
+    L1, L2 = {**LEZ, 'materia': 'Fisiologia'}, {**LEZ, 'id': 'lz-2', 'materia': 'Economics', 'titolo': 'Markets', 'piano': 'Eco-1~L1'}
+    RITMO = "async () => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); const m = await AdattaPiano.minuti(); return ['Fis-1~L1', 'Eco-1~L1'].map(k => m.get(k) || 0); }"
+    vedi = lambda: [m(G, G), m(G, G, 'Fisiologia'), m(G, G, 'Economics'), *pg.evaluate(RITMO)]
+    pg.evaluate(PONI, [L1, L2, uso(G, [['lz', 'f1:lz-1', 540, 2400, 1, 0], ['lz', 'f1:lz-2', 600, 1200, 1, 0]])]); v = vedi()
+    ok(v == [60, 40, 20, 40, 20], 'L due lezioni con la stessa prima e ultima pagina: 40 e 20 minuti, ognuna alla sua materia e alla sua voce (%s)' % v)
+    pg.evaluate(PONI, [L1, uso(G, [['lz', 'f1:1-5', 540, 1200, 1, 0]], 'vecchio'), uso(G, [['lz', 'f1:lz-1', 700, 900, 1, 0]])]); v = vedi()
+    ok(v == [35, 35, 0, 35, 0], 'L il giorno dell’aggiornamento, 20 minuti con la chiave di prima + 15 con la nuova: una lezione sola (%s)' % v)
+    pg.evaluate(PONI, [L1, uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0], ['lz', 'f1:lz-1', 700, 1200, 1, 0]]), corr(30, 2400, 0)]); v = vedi()
+    ok(v == [50, 50, 0, 50, 0], 'L corretti a 30 con la chiave di prima, poi altri 20 con la nuova: 50 (%s)' % v)
+    pg.evaluate(PONI, [L1, L2, uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]])]); v = vedi()
+    ok(v[0] == 40 and v[1] + v[2] == 40 and v[3] + v[4] == 40, 'L riga di prima con due lezioni possibili: non si indovina, i 40 minuti restano 40 (%s)' % v)
+    lungo = 'x' * 70; pg.evaluate("async f => { localStorage.removeItem('imc-timer'); for (const r of Stato.tutti('uso')) Stato.elimina(r.id); const l = ['a', 'b'].map(i => ({ id: 'lz-1234567' + i, fileId: f, pagine: [1, 2] })); await caricaChunk('uso.js', () => typeof Uso !== 'undefined'); for (const x of l) { const d = document.createElement('div'); document.body.append(d); Uso.a('lz', chiaveLezione(x), d); d.remove(); } await Uso.salva(); }", lungo)
+    v = pg.evaluate("() => Stato.tutti('uso').flatMap(r => r.l).filter(x => x[0] === 'lz').map(x => x[1].slice(-11))"); ok(v == ['lz-1234567a', 'lz-1234567b'], 'L un id di libro lunghissimo non taglia l’id della lezione (%s)' % v)
     # E
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 600, 1, 0], ['let', 'f1', 600, 3000, 1, 0]]), uso(G, [['lz', 'f1:1-5', 700, 900, 1, 0]], 'y'), uso('2026-12-14', [['lz', 'f1:1-5', -1, 9000, 4]], 's', sett=1)])
     ok(m('2026-12-10', G) == 25, 'E due dispositivi 10 + 15; lettore e riassunti di settimana no (%s)' % m('2026-12-10', G))
