@@ -20,8 +20,9 @@ const Proteggi = (() => {
   const registrazioni = async () => ((await negozio<RegAudio[]>('readonly', r => r.getAll())) || []).filter(m => m && m.n > 0);
   const daCaricare = (m: RegAudio) => !m.drive || (m.driveN || 0) < m.n;
   async function pdfSoloQui(): Promise<number> {
+    const dubbi = new Set(Stato.tutti<LibroRec>('libro').flatMap(l => (l.pdf || []).filter(copiaDubbia).map(p => p.id)));   // 6g.1.aa: la copia può essere della versione vecchia
     try {   // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
-      return (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && !copiaDrive(id)).length;
+      return (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && (!copiaDrive(id) || dubbi.has(id))).length;
     } catch (_) { return 0; }
   }
   function immagini(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }

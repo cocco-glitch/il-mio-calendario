@@ -215,6 +215,8 @@ const mappaVecchia = (l: LibroRec): boolean => !!l.mappa?.tratti.length
   && (l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : versioneDopo(l));
 /** U-204: indice letto su una versione vecchia, oppure mappa ancora della versione vecchia (prima che la migrazione la sospenda). */
 const indiceVecchio = (l: LibroRec): boolean => !!(l.indice || []).length && versioneDopo(l) || mappaVecchia(l);
+/** 24/12 (6g.1.aa): un PDF del dispositivo sostituito quando la versione nuova ereditava `drive` da quella vecchia: la copia può non essere la sua. Le voci senza `nome` sono di allora. */
+const copiaDubbia = (p: PdfLibro): boolean => !!p.drive && !!p.id?.startsWith('locale-') && !!p.precedenti?.some(v => v.id?.startsWith('locale-') && !v.nome);
 /** U-204: lo stesso PDF in un'altra versione (id o versione diversi da quelli noti): la vecchia va in `precedenti` (max 5). */
 const versioneCambiata = (v: PdfLibro, pdf: PdfLibro): boolean => !!(v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
 /**

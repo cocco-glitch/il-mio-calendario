@@ -446,7 +446,7 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
 /** Intervento A (14/12): id della copia su Drive di un PDF scelto dal dispositivo («locale-…»), '' se non c'è. */
 function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of l.pdf || []) if (p.id === id && p.drive) return p.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
-const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
+const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && (!p.drive || copiaDubbia(p) || !!p.precedenti?.length && !localStorage.getItem('imc-pdf-provato:' + p.id))));
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
   let fila: Promise<void> = Promise.resolve();
