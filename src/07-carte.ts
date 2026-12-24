@@ -214,7 +214,7 @@ const Carte = (() => {
   /** Coda di oggi: carte scadute (prima le più a rischio) + nuove fino al limite, mescolate tra mazzi. */
   function coda(ids?: string[], oggiK = ymd(new Date()), richiesta = false): Voce[] {
     const tutte = voci(ids);
-    const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && x.m.due <= oggiK && x.m.ultimo !== oggiK)
+    const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && Ripassi.dovuta(x.m, x.m.due, oggiK) && x.m.ultimo !== oggiK)
       .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), forza(x.m!.s)) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);
     const giaNuove = Stato.tutti<Memoria>('memoria').filter(m => m.er.startsWith('carta:') && m.log && m.log[0] && m.log[0][0] === oggiK).length;
     const nuove = tutte.filter(v => !mem(v)).slice(0, Math.max(0, nuovePerGiorno(richiesta) - giaNuove));
@@ -231,7 +231,7 @@ const Carte = (() => {
   function conta(ids?: string[]): { nuove: number; ripasso: number; totale: number } {
     const oggiK = ymd(new Date()), tutte = voci(ids);
     let nuove = 0, ripasso = 0;
-    for (const v of tutte) { const m = mem(v); if (!m) nuove++; else if (m.due <= oggiK && m.ultimo !== oggiK) ripasso++; }
+    for (const v of tutte) { const m = mem(v); if (!m) nuove++; else if (Ripassi.dovuta(m, m.due, oggiK) && m.ultimo !== oggiK) ripasso++; }
     return { nuove: Math.min(nuove, nuovePerGiorno()), ripasso: Math.min(ripasso, ripassiPerGiorno()), totale: tutte.length };
   }
   /** Prossimo intervallo (giorni) per ogni voto, da scrivere sui tasti. */

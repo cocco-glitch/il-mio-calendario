@@ -15,7 +15,7 @@ const Materiali = (() => {
   let memo: { v: number; g: string; l: Materiale[]; interi: Materiale[]; u: Map<string, UnitaMat> } | null = null;
 
   /** Stessa regola di Oggi (QuizRifare.dovute): una domanda sbagliata oggi torna alla sua scadenza, non subito. Senza scadenza conta l'ultimo esito. */
-  const daRifare = (id: string, g = ymd(new Date())): boolean => { const s = Stato.prendi<StatQ>('sq-' + id); return !!s && !s.deleted && !!s.n && (s.neuro?.due ? s.neuro.due <= g : !s.esito); };
+  const daRifare = (id: string, g = ymd(new Date())): boolean => { const s = Stato.prendi<StatQ>('sq-' + id); return !!s && !s.deleted && !!s.n && (s.neuro?.due ? Ripassi.dovuta(s, s.neuro.due, g) : !s.esito); };
   /** Le unità dei piani intelligenti che esistono, con la loro prima voce di studio (serve ai legami che partono dalla voce). */
   function unita(): Map<string, UnitaMat> {
     const m = new Map<string, UnitaMat>();
@@ -36,7 +36,7 @@ const Materiali = (() => {
     }
     // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte
     const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number; mai: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
-    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0, mai: 0 }; c.tot++; if (!m) c.mai++; else if (m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
+    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0, mai: 0 }; c.tot++; if (!m) c.mai++; else if (Ripassi.dovuta(m, m.due, g) && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
     type Conto = { tot: number; ora: number; mai: number };
     const conto = (id: string): Conto => per.get(id) || { tot: 0, ora: 0, mai: 0 }, conFigli = (id: string): Conto => Carte.figli(id).map(f => conFigli(f.id)).reduce((a, b) => ({ tot: a.tot + b.tot, ora: a.ora + b.ora, mai: a.mai + b.mai }), conto(id));
     const mazzo = (m: Mazzo, c: Conto): Materiale => { const n = c.ora + c.mai; return { t: 'carte', id: m.id, u: mz.get(m.id) || unitaRifatta(m.padre || '', m.nome), tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,

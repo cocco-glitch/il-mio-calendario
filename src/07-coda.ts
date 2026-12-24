@@ -98,7 +98,7 @@ const CodaRipasso = (() => {
   /** F2 (S9): concetti con la verifica scaduta (record 'con:', mai il ripiego), una mini-verifica per scheda: fino a 3 concetti × 3 domande. */
   function concetti(g: string): ElemCoda[] {
     const per = new Map<string, { et: string[]; r: number }>();
-    for (const m of Stato.tutti<Memoria & { sk?: string; etichetta?: string; ripiego?: boolean }>('memoria').filter(m => !m.deleted && String(m.er || '').startsWith('con:') && !m.ripiego && m.sk && m.etichetta && m.due <= g && m.ultimo)
+    for (const m of Stato.tutti<Memoria & { sk?: string; etichetta?: string; ripiego?: boolean }>('memoria').filter(m => !m.deleted && String(m.er || '').startsWith('con:') && !m.ripiego && m.sk && m.etichetta && Ripassi.dovuta(m, m.due, g) && m.ultimo)
       .sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0)) {
       const x = per.get(m.sk!) || { et: [], r: 1 }; if (x.et.length >= 3) continue;
       x.et.push(m.etichetta!); x.r = Math.min(x.r, Fsrs.recuperabilita(Math.max(0, (daDt(g).getTime() - daDt(m.ultimo!).getTime()) / 864e5), m.s)); per.set(m.sk!, x);
@@ -116,7 +116,7 @@ const CodaRipasso = (() => {
   }
   /** Fusione F5b (intervento 9): «A memoria» delle pagine di una scheda (record 'pag:', chunk rituali.js). */
   function pagine(g: string): ElemCoda[] {
-    return Stato.tutti<Memoria>('memoria').filter(m => !m.deleted && m.er.startsWith('pag:') && m.due <= g && m.ultimo !== g).flatMap(m => {
+    return Stato.tutti<Memoria>('memoria').filter(m => !m.deleted && m.er.startsWith('pag:') && Ripassi.dovuta(m, m.due, g) && m.ultimo !== g).flatMap(m => {
       const id = m.er.slice(4), t = trovaScheda(id); if (!t) return [];
       const r = recupera(m, g), titolo = '✍️ A memoria · ' + Studio.etichetta(t.k), sotto = t.s.titolo + ' · ' + pagTesto(Studio.intervalli(Studio.pagineSet(t.s.pagine))) + ' · ' + Fsrs.parola(r);
       return [{ sorgente: 'pagine' as SorgenteCoda, id: 'pag:' + id, k: t.k, materia: materiaDi(t.k), n: 1, min: 3, rischio: 1 - r, priorita: 0,

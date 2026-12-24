@@ -22,7 +22,7 @@ const QuizRifare = (() => {
 
   /** Record statq con ripasso scaduto entro `giorno` (incluso), illusioni prima, poi i più vecchi. */
   function dovute(giorno = ymd(new Date())): StatQ[] {
-    return Stato.tutti<StatQ>('statq').filter(s => !s.deleted && s.neuro && s.neuro.due && s.neuro.due <= giorno && risolvibile(s))
+    return Stato.tutti<StatQ>('statq').filter(s => !s.deleted && s.neuro && Ripassi.dovuta(s, s.neuro.due, giorno) && risolvibile(s))
       .sort((a, b) => urgenza(a) - urgenza(b) || (a.neuro!.due < b.neuro!.due ? -1 : a.neuro!.due > b.neuro!.due ? 1 : 0));
   }
   const conta = (giorno?: string) => dovute(giorno).length;
@@ -62,5 +62,5 @@ const QuizRifare = (() => {
     QuizApp.apri(pk, r.materia, titolo, s, () => r.domande, { occh, titolo, chiudi, immagini: r.immagini });
   }
 
-  return { dovute, conta, minuti, domande, avvia, apriLista, MAX };
+  return { risolvibile, dovute, conta, minuti, domande, avvia, apriLista, MAX };
 })();
