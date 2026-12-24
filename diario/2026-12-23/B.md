@@ -1107,3 +1107,6 @@
 ## 03:24Z
 - errore · E, dalla prova chiesta da D: figura che arriva oltre 2 s dopo, con una domanda a Wind aperta; la risposta si sposta da 258 a −102 px su iPad verticale. C’è anche nella 6. Corretto sul ramo di E (figure_domanda, 5 rossi → 0).
 - decisione · B: resta nella 7, la 6 non si ferma. Serve un taglio in lezione.js (73 B in più, tetto a filo) e niente si perde.
+
+## 03:32Z
+- commit · C c94333c4 = f9278c8d + patch di E (5c5cfd9e) + ff1d3094 (86829f63) + riga in tutti.sh, pre-push verde. CI 51501147362 in corso. Base diretta da main 91bee8f2. D la guarda, F ci unisce la sua coda.
