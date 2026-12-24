@@ -1,7 +1,9 @@
 """Pezzi del quiz che arrivano in ritardo (24/12/2026, trovato da D): rete lenta al primo «Modifica», «Calcolo» o «Note rapide».
 - A l'editor di «Modifica» si apre solo se lo studente è ancora lì: non su un'altra domanda, non a quiz chiuso, non sopra un'altra finestra; se è rimasto, si apre una volta sola.
 - B i pannelli dicono «Carico…» finché il pezzo non c'è, poi il testo sparisce; se non arriva resta solo «Non disponibile».
+- C la Biblioteca non resta bianca: scheletro mentre arriva, messaggio e «Riprova» se non arriva.
 Servizi simulati: il pezzo trattenuto da Playwright. 360 px, nessuna AI."""
+import sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 srv, BASE = servi(); err = []
@@ -34,5 +36,19 @@ with sync_playwright() as p:
         ok(prima == [True, False] and dopo == [False, False], 'B «%s»: Carico… mentre arriva, poi via (%s → %s)' % (nome, prima, dopo))
         pg = quiz(pezzo); pg.click('.qz-strumenti [aria-label="%s"]' % nome); pg.wait_for_selector('.qz-pannello[open]'); pg.rotto = True; [r.abort() for r in pg.fermi]
         pg.wait_for_function("() => /Non disponibile/.test(document.querySelector('.qz-pannello[open]').textContent)", timeout=15000); x = pg.evaluate(CARICO); ok(x == [False, True], 'B «%s» senza rete: solo «Non disponibile» (%s)' % (nome, x))
+    # il percorso visto da D: domanda annullata, poi «Domande»
+    pg = quiz('quiz-configura.js'); pg.click('[data-az=fonti]'); pg.click('[data-az=fontisi]'); pg.click('.qz-strumenti button:has-text("Domande")'); pg.wait_for_selector('.qz-pannello[open]'); prima = pg.evaluate(CARICO)
+    if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1])
+    arriva(pg, 'pannelloDomande'); dopo = pg.evaluate(CARICO); ok(prima == [True, False] and dopo == [False, False], 'B «Domande» dopo una domanda annullata: Carico… mentre arriva, poi via (%s → %s)' % (prima, dopo))
+    for rete in (True, False):
+        for c in b.contexts: c.close()
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = c.new_page(); pg.fermi = []; pg.on('pageerror', lambda e: ok(False, 'errore di pagina %s' % e))
+        pg.route('**/biblioteca.js*', lambda r: pg.fermi.append(r) if rete else r.abort()); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate("vai('biblioteca')")
+        if rete:
+            pg.wait_for_function("() => /biblioteca/.test(location.hash + document.querySelector('.tabbar [aria-current]')?.textContent.toLowerCase())"); n = pg.locator('main .scheletro').count(); arriva(pg, 'Biblioteca'); pg.wait_for_function("() => typeof BibliotecaPagina !== 'undefined'"); pg.wait_for_function("() => !document.querySelector('main .scheletro') && document.querySelector('main').innerText.trim()"); ok(n > 0, 'C Biblioteca: scheletro mentre il pezzo arriva, poi la pagina (%d)' % n)
+        else:
+            pg.wait_for_function("() => document.querySelector('main').innerText.trim()", timeout=15000); t = pg.locator('main').inner_text(); ok('Non disponibile' in t and 'Serve la connessione la prima volta' in t and '.js' not in t, 'C Biblioteca senza rete: messaggio chiaro (%r)' % t[:90])
+            if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1].replace('.png', '_bib.png'))
+            pg.unroute('**/biblioteca.js*'); pg.evaluate("() => [...document.querySelectorAll('main button')].find(x => x.textContent === 'Riprova')?.click()"); pg.wait_for_function("() => typeof BibliotecaPagina !== 'undefined' && !document.querySelector('main .stato-vuoto button')?.textContent.includes('Riprova') && !document.querySelector('main .scheletro')"); ok(True, 'C «Riprova» con la rete tornata apre la Biblioteca')
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
