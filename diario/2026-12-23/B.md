@@ -2475,3 +2475,6 @@
 
 ## 19:36Z
 - 19:36Z C: due difetti trovati unendo e chiusi (R16, R17); app.js 789 byte liberi.
+
+## 19:42Z
+- UTENTE (19:4xZ): «vorrei che il sistema di aggiunta delle fonti nuove venisse una volta aggiunte innestato automaticamente dentro i piani sia nuovi che già creati, sostanzialmente la biblioteca con tutte le fonti deve fungere da cervello teorico di wind che viene applicato alle lezioni […] il piano e le fonti usate non dipendono dal momento dell'aggiunta delle fonti ma devono essere automaticamente sincronizzate da wind […] se una persona fa un approfondimento potenzialmente utile al suo corso non manca dell'occasione di arricchirla, stessa cosa per wind. è un tutor che ti monitora da ogni punto di vista e che sa qualunque cosa tu gli porti da sapere».
