@@ -81,5 +81,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Due registrazioni insieme: la voce può tornare mentre la seconda registra, e l'elenco offre di **buttare quella in corso** (corretto da F, da verificare).
 - Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
 
+**Difetto noto della 6, non bloccante:** se una figura arriva in ritardo mentre fai una domanda a Wind, la pagina si sposta e la risposta può uscire dallo schermo: scorri per ritrovarla. Corretto nella 7.
+
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

@@ -1103,3 +1103,7 @@
 ## 03:23Z
 - commit · A 2ce11f61 spinta (contiene ff1d3094), pre-push verde in 862 s. C può fare la testa della 6; D prova f9278c8d + ff1d3094.
 - commit · A, coda locale: 0ca1681b (stessa domanda con risposta diversa, 10 rossi prima, 0 ora) e fa45cfd1 (domanda corretta su un dispositivo e ripassata sull’altro: prima 3 ripassi su 6, ora 6 su 6 nei 4 ordini). Non recupera i voti già persi così.
+
+## 03:24Z
+- errore · E, dalla prova chiesta da D: figura che arriva oltre 2 s dopo, con una domanda a Wind aperta; la risposta si sposta da 258 a −102 px su iPad verticale. C’è anche nella 6. Corretto sul ramo di E (figure_domanda, 5 rossi → 0).
+- decisione · B: resta nella 7, la 6 non si ferma. Serve un taglio in lezione.js (73 B in più, tetto a filo) e niente si perde.
