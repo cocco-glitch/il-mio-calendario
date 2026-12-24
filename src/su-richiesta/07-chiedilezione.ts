@@ -24,9 +24,12 @@ const ChiediLezione = (() => {
     APP = 'Questa è una domanda sull’app, non sul libro: tieni premuto Wind e scegli «Scrivi».', DUBBIO = 'Non trovo nelle pagine una frase che confermi la risposta: meglio non dartela per certa.',
     FIGURE = 'Queste pagine sono immagini senza testo: non posso controllare una risposta sul libro.', NIENTE = 'Nel libro non ho trovato un passaggio su questo.',
     ASSENTE = 'Su questo dispositivo non ho il testo del libro: non posso cercare la risposta. Se il libro è su Drive, riapri la lezione con la rete.',
-    TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.',
+    TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.', MONCA = 'Ho tolto l’ultima frase: si fermava a metà.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
+  /** 24/12: una frase che finisce con una preposizione, un articolo, una virgola o una parentesi aperta si è fermata a metà («restano due o tre gemme per»). Misurata su 19.531 frasi intere: nessuna segnalata.
+   *  Non «nei», «la», «una», «che»: possono chiudere una frase. Se si ferma su una parola piena la forma non lo dice. */
+  const META = /(?:[,;(\[]|(?<!\p{L})(?:(?!nei)(?:de|ne|su|da|a)(?:l(?:l[oae])?|i|gli)|di|da|in|con|per|tra|fra|il|gli|un|ed|the|of|and))\s*[.…]*$/u;
   const piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
   const forti = (domanda: string, libro: PagChiedi[]) => IndicePagine.copertura(IndicePagine.indice(libro, Locale), [domanda]).riscontri.filter(r => r.punteggio > 0 && r.classe !== 'richiamo');
   /** Le 2 pagine fuori dal concetto che parlano di più della domanda. */
@@ -164,6 +167,10 @@ const ChiediLezione = (() => {
     let t = String(j?.risposta || '').trim(); const manca = e === 'manca', solo: RispostaChiedi = { esito: 'manca', testo: MANCA };
     if (manca && !t) return solo;
     if (!/^(?:libro|parte|indizio|manca)$/.test(e) || !t) return { no: 'manca l\'esito o la risposta' };
+    if (!manca && META.test(t.replace(CIT, '').trim())) {   // si richiede; se no resta ciò che c'è prima, e lo dice (senza «Flashcard», che è solo per una risposta intera)
+      const su = t.slice(0, -TestoWind.frasi(t).pop()!.length).trim(), r = su ? leggi({ ...j, risposta: su }, c, oltre) : { no: '' };
+      return { no: 'l’ultima frase si ferma a metà: scrivila intera', resto: 'no' in r ? r.resto : r.esito === 'libro' ? { esito: 'parte', testo: r.testo + '\n\n' + MONCA } : r };
+    }
     const R = IndicePagine.radici(Locale, c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));
     if (sua.length && e !== 'indizio') return manca ? solo : { no: 'la domanda è quella di una verifica ancora aperta: esito "indizio", senza la soluzione' };
     const prove = (Array.isArray(j.prove) ? j.prove : []).map((x: any) => dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)).filter(Boolean) as PagChiedi[], sue = [...new Set(prove.map(p => p.s))];
@@ -221,7 +228,7 @@ const ChiediLezione = (() => {
     const box = h('section.lz-risp', { hidden: true, 'aria-live': 'polite', 'aria-label': 'Risposta alla tua domanda' });
     let giro = 0, partita = 0, su = 0, par = 0, ultima: Promise<unknown> = Promise.resolve();
     // Wind arriva quando vuole (mascotte.js): appena c'è, sta nella barra
-    const wind = () => { const b = D.querySelector<HTMLElement>(':scope > .masc-tasto'); if (b) { b.style.cssText = ''; o.bar.prepend(b); } };
+    const wind = () => { const b = D.querySelector<HTMLElement>(':scope > .masc-tasto'); if (b) { b.style.cssText = ''; b.setAttribute('aria-label', 'Wind. Tocca per chiedere, tieni premuto per le scorciatoie.'); o.bar.prepend(b); } };
     const mo = new MutationObserver(wind); mo.observe(D, { childList: true }); wind();
     const metti = () => { if (largo.matches) o.lato.prepend(box); else o.bar.after(box); };
     metti(); largo.addEventListener('change', metti); o.v.segnale.addEventListener('abort', () => { chiudi(); mo.disconnect(); largo.removeEventListener('change', metti); });

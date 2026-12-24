@@ -48,6 +48,12 @@ with sync_playwright() as p:
     # F
     pg.locator('.lz-nav .btn', has_text='Avanti').click(); pg.locator('.lz-testo', has_text='due volte').wait_for(); ok(not pg.locator(RISP).is_visible() and pg.evaluate(DUE)[:2] == [1, True], 'F al concetto dopo la risposta va via, Wind resta nella barra')
     # G
+    # 24/12: risposta ferma a metà dentro un formato valido, due volte di fila: resta la frase intera, lo dice, e non si salva come flashcard; se la seconda è intera, vale quella
+    MEZZA = {**BENE, 'risposta': 'In inverno restano due o tre gemme per ramo [p. 2]. In estate restano due o tre gemme per'}; AZ = lambda: [x.strip() for x in pg.locator('.lz-azioni .btn').all_inner_texts()]
+    for due, atteso in ((MEZZA, False), (BENE, True)):
+        pg.evaluate('() => { window.__ch = []; }'); pg.evaluate('r => { window.__ris = r; }', [MEZZA, due]); pg.locator(CAMPO).fill('Quante gemme restano?'); pg.keyboard.press('Enter'); pg.wait_for_function('() => window.__ch.length === 2'); pg.locator('.lz-rt .linguetta').wait_for(); t = pg.locator('.lz-rt').inner_text()
+        ok('gemme per ramo' in t and 'In estate' not in t and ('fermava a metà' in t) != atteso and ('Flashcard' in AZ()) == atteso and 'Negli appunti' in AZ(), 'C risposta ferma a metà, poi %s: «%s» %s' % ('intera' if atteso else 'di nuovo a metà', t.replace('\n', ' ')[:120], AZ()))
+    ok(pg.locator('.masc-tasto').get_attribute('aria-label') == 'Wind. Tocca per chiedere, tieni premuto per le scorciatoie.', 'G il nome di Wind dice dove porta il tocco')
     pg.locator('.masc-tasto').click(); ok(pg.evaluate("() => document.activeElement.matches('.lz-chiedi input')") and not pg.locator('.masc-chat').count(), 'G un tocco su Wind porta al campo'); pg.locator('.masc-tasto').dispatch_event('contextmenu'); ok(attesa(pg.locator('.lungo-menu .lungo-voce').first.wait_for, timeout=3000), 'G tenendolo premuto ci sono le scorciatoie'); ok(not pg.errs, 'A–G nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
     # ---------- N: dov'eri, con gesti veri (23/12): rotella e dito, prima del campo, col campo attivo e a domanda cominciata ----------
     # Tocchi a coordinate: click() e tap() di Playwright portano prima l'elemento in vista e scorrono loro la lezione. Il dito passa da CDP, che su WebKit non c'è

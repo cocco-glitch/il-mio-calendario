@@ -34,6 +34,15 @@ const L = (c, j) => leggi(j, c, altre(c));
   const e = C(ECO, 'perché con il tetto si formano le code?'), r = L(e, { esito: 'libro', prove: [{ p: '90', frase: 'buyers want more units than sellers offer' }], risposta: 'Chi compra vuole più pezzi di quanti ne siano in vendita [p. 90].' });
   t(r.esito === 'libro' && r.testo.includes('[p. 90]'), 'libro in inglese, risposta in italiano');
 }
+{ // 24/12: una frase ferma a metà dentro un formato valido. Si richiede; se resta qualcosa prima, si mostra e lo dice, mai come risposta intera. Due materie, IT ed EN
+  const c = C(NAVI, 'a che serve la deriva della barca?'), prove = [{ p: '61', frase: 'La deriva impedisce alla barca di scarrocciare di lato' }], d = (r, esito = 'libro') => L(c, { esito, prove, risposta: r });
+  const e = C(ECO, 'perché con il tetto si formano le code?'), pe = [{ p: '90', frase: 'buyers want more units than sellers offer' }], g = r => L(e, { esito: 'libro', prove: pe, risposta: r });
+  for (const r of ['La deriva evita di scivolare per', 'La deriva evita di scivolare per [p. 61].', 'La deriva serve a tenere la rotta,', 'La deriva sta sotto lo scafo (', 'La deriva sta vicino alla…']) t(/si ferma a metà/.test(d(r).no) && !d(r).resto, 'a metà, senza niente prima: si richiede e non si mostra: ' + r + ' ' + JSON.stringify(d(r)));
+  t(/si ferma a metà/.test(g('Chi compra vuole più pezzi degli').no) && /si ferma a metà/.test(g('Si dice shortage of the').no), 'lo stesso, altra materia e parole inglesi');
+  const m = d('La deriva evita che la barca scivoli di lato [p. 61].\n\nSi alza nei fondali bassi per [p. 61]'); t(m.no && m.resto?.esito === 'parte' && m.resto.testo === 'La deriva evita che la barca scivoli di lato [p. 61].\n\nHo tolto l’ultima frase: si fermava a metà.', 'resta ciò che c’è prima, e lo dice: ' + JSON.stringify(m));
+  t(d('Serve a non scivolare. Pesa 7 chili [p. 61]. Si alza per').resto?.testo.includes('7') !== true, 'ciò che resta passa gli stessi controlli dei numeri');
+  for (const r of ['Evita che la barca scivoli di lato', 'È una lama verticale sotto lo scafo e di derive ce n’è una', 'Contro lo scarroccio c’è la deriva: serve a quello', 'Si toglie dai fondali bassi (la deriva mobile)', 'Dalle barche piccole a quelle con vitamina D']) t(d(r).esito === 'libro', 'intera, anche senza punto: ' + r + ' ' + JSON.stringify(d(r)));
+}
 { // conti (B, 23/12): un conto che torna resta, un numero inventato o un conto sbagliato no, e mai un moncone. Due materie, IT ed EN
   const STAT = { titolo: 'Campioni', concetto: 'Tempi di attesa', spiegazione: '', pagine: [{ s: '20', testo: 'L’incertezza della media si ottiene dividendo lo scarto per la radice del numero di prove. Con uno scarto di 15 secondi e 25 prove vale 3 secondi. Lo scarto invece non diminuisce quando le prove aumentano.' }] },
     CHEM = { titolo: 'Dilutions', concetto: 'Diluting a solution', spiegazione: '', pagine: [{ s: '8', testo: 'When water is added the amount of solute stays the same, so the concentration falls in proportion to the volume. A flask holds 250 millilitres of a solution containing 12 grams of salt.' }] };
