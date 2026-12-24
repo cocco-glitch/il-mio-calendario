@@ -47,8 +47,25 @@
     FiguraVoce.chiudi = calma => { if (document.querySelector('.lz-apre, .lz-accesa')) nota('la voce la toglie' + (calma ? ' (nel silenzio)' : '')); chiude(calma); };
     let fermo = 0; document.addEventListener('scroll', e => { const t = e.target, n = t.scrollTop ?? scrollY; clearTimeout(fermo); fermo = setTimeout(() => { nota('scorrimento di ' + (t.className || t.nodeName).toString().slice(0, 14) + ' fino a ' + Math.round(n)); }, 120); }, true);
     addEventListener('resize', () => nota('finestra ' + innerWidth + '×' + innerHeight)); let trascina = false; document.addEventListener('touchmove', () => { if (!trascina) nota('dito trascinato'); trascina = true; }, { passive: true, capture: true }); document.addEventListener('touchend', () => { trascina = false; }, true);
-    if (CSS.highlights) { const H = CSS.highlights, metti = H.set.bind(H); H.set = (k, h) => { const t = [...h].map(r => r.toString()).join(''); if (document.querySelector('.lz.ascolto')) nota('evidenzio: ' + (t ? '«' + t.slice(0, 20) + '…» ' + t.length + ' lettere' : 'VUOTO')); return metti(k, h); }; } else nota('questo browser non ha l’evidenziatore a parole');
-    if ('speechSynthesis' in window) { const s = speechSynthesis, v = s.speak.bind(s); s.speak = u => { const x = u.text.slice(0, 24); u.addEventListener('start', () => nota('voce del dispositivo, comincia: ' + x)); u.addEventListener('end', () => nota('voce del dispositivo, finisce')); u.addEventListener('error', e => nota('voce del dispositivo, errore: ' + e.error)); v(u); }; }
+    if (CSS.highlights) { const H = CSS.highlights, metti = H.set.bind(H); let prima = '-'; H.set = (k, h) => { const t = [...h].map(r => r.toString()).join(''), segue = prima && t.startsWith(prima); prima = t.slice(0, 2); if (!segue && document.querySelector('.lz.ascolto')) nota('evidenzio: ' + (t ? '«' + t.slice(0, 20) + '…» ' + t.length + ' lettere' : 'VUOTO')); return metti(k, h); }; } else nota('questo browser non ha l’evidenziatore a parole');
+    // ogni interruzione: quanto dopo comincia o finisce qualcosa, e che cosa segna lo schermo. Una fine subito dopo l'interruzione è quella della frase vecchia (07-voce.ts)
+    if ('speechSynthesis' in window) { const s = speechSynthesis, v = s.speak.bind(s), via = s.cancel.bind(s); let t0 = 0; const dopo = () => { const ms = Math.round(performance.now() - t0), n = document.querySelector('.lz-voce-n')?.textContent; return (t0 && ms < 3000 ? ', ' + ms + ' ms dopo l’interruzione' : '') + (n ? ', schermo «' + n + '»' : ''); };
+      s.cancel = () => { if (s.speaking) { t0 = performance.now(); nota('INTERRUZIONE' + dopo().replace(', 0 ms dopo l’interruzione', '')); } via(); };
+      s.speak = u => { if (u.misura) return v(u); if (u.text === ' ') { nota('FINE FALSA: la frase si ridice' + dopo()); return v(u); } const x = u.text.slice(0, 24); u.addEventListener('start', () => nota('voce del dispositivo, comincia: ' + x + dopo())); u.addEventListener('end', () => nota('voce del dispositivo, finisce' + dopo())); u.addEventListener('error', e => nota('voce del dispositivo, errore: ' + e.error + dopo())); v(u); }; }
+  }
+  // quanto tarda, su questo dispositivo, la fine di una frase interrotta: se ne fa partire subito un'altra, che la riceve al posto suo. Senza la frase nuova WebKit la scarta e non si vede
+  async function misuraVoce(b) {
+    const s = window.speechSynthesis, pausa = ms => new Promise(r => setTimeout(r, ms)); if (!s) { nota('misura: questo browser non ha la voce'); return; }
+    const voce = s.getVoices().find(x => /^it/i.test(x.lang)), dico = (t, su) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; if (voce) u.voice = voce; for (const k of ['start', 'end', 'error']) u['on' + k] = e => su(k + (e?.error ? ' ' + e.error : '')); s.speak(u); };
+    b.disabled = true;
+    for (const [n, attesa] of [0, 0, 0, 250, 250, 250].entries()) {
+      b.textContent = 'Misuro… ' + (n + 1) + ' di 6'; let t0 = 0; const ev = [], ms = () => Math.round(performance.now() - t0) + ' ms';
+      const partita = new Promise(ok => dico('Questa frase serve solo a misurare la voce, e si ferma prima di arrivare in fondo.', k => { if (t0) ev.push('vecchia ' + k + ' ' + ms()); else if (k === 'start') ok(true); }));
+      if (!await Promise.race([partita, pausa(3000)])) ev.push('la prima frase non ha mandato start'); await pausa(700);
+      t0 = performance.now(); s.cancel(); if (attesa) await pausa(attesa); const da = ms(); dico('Seconda frase di misura, lunga quanto basta per durare qualche secondo senza finire subito.', k => ev.push('nuova ' + k + ' ' + ms()));
+      await pausa(2300); nota('misura ' + (n + 1) + ', nuova frase detta dopo ' + da + ': ' + (ev.join(', ') || 'nessun evento') + ', parla: ' + (s.speaking ? 'sì' : 'no')); s.speak(Object.assign(new SpeechSynthesisUtterance(' '), { misura: true })); s.cancel(); await pausa(1200);   // dopo una fine falsa cancel() da solo non ferma la voce: serve una frase in coda
+    }
+    b.disabled = false; b.textContent = 'Voce misurata: ora copia i tempi'; scrivi(); elenco.parentElement.open = true;
   }
   const pag = h('div.foglio-prova', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Prova delle figure', style: { position: 'fixed', inset: '0', zIndex: 60, overflow: 'auto', background: 'var(--fondo, var(--sup))', color: 'var(--testo)', padding: '20px 16px 40px' } });
   const dice = h('p', { role: 'status', style: { margin: '0' } }, 'Voce di Claude: la cerco…');
@@ -56,14 +73,15 @@
   corpo.append(h('h1', { style: { fontSize: '24px', margin: '0' } }, 'Prova delle figure'),
     h('p', null, h('b', null, 'È una copia vuota dell’app: non vede e non tocca i tuoi dati.'), ' Dentro c’è solo una lezione di prova sulla sinapsi, con disegni fatti apposta.'),
     h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '0' } }, ...[
-      ['Tieni l’iPad in orizzontale, apri la lezione e tocca l’altoparlante (se compare «Accendi l’audio», tocca l’icona accanto)', 'Wind legge e la frase letta si evidenzia. Nessuna prima parola mangiata.'],
+      ['Tieni l’iPad in orizzontale o l’iPhone in verticale, apri la lezione e tocca l’altoparlante (se compare «Accendi l’audio», tocca l’icona accanto)', 'Wind legge e la frase letta si evidenzia. Nessuna prima parola mangiata.'],
       ['Aspetta «La Figura 1.1»', 'La voce tace circa un secondo, lo schermo si scurisce e la figura si allarga sotto la frase, che resta in luce. Quando Wind smette di parlarne, rientra.'],
       ['Alla Figura 1.2, toccala mentre è aperta', 'Si apre grande, a tutto schermo. La voce continua. Chiudila: sei allo stesso punto.'],
       ['Alla Figura 1.3, trascina il dito sulla figura', 'La figura si toglie subito e la voce continua.'],
-      ['Alla Figura 1.4, gira l’iPad', 'La figura si toglie, il testo prende la nuova larghezza e niente resta fuori posto.'],
+      ['Alla Figura 1.4, gira il dispositivo', 'La figura si toglie, il testo prende la nuova larghezza e niente resta fuori posto.'],
+      ['Mentre Wind legge, tocca un altro paragrafo sulla barra', 'Il testo resta tutto a schermo. La voce legge quel paragrafo e lo schermo segna lo stesso numero.'],
     ].map(([fai, vedi]) => h('li', null, h('b', null, fai), h('br'), 'Che cosa succede: ' + vedi))),
     h('p', { style: { margin: '0' } }, 'Se un passo va diversamente, scrivi in chat il suo numero e cosa hai visto.'),
-    dice, apri, h('details', null, h('summary', null, 'Tempi misurati'), h('p.tenue.piccolo', null, 'Restano su questo dispositivo. Servono a capire se la voce si taglia: copiali e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(elenco.textContent); b.textContent = 'Copiati'; } catch { getSelection().selectAllChildren(elenco); b.textContent = 'Selezionati: copiali a mano'; } } }, 'Copia'), elenco));
+    dice, apri, h('p', { style: { margin: '0' } }, 'Dopo la lezione, un’ultima cosa: tocca «Misura la voce» e aspetta 25 secondi. Sentirai frasi che si interrompono: è giusto così. Poi copia i tempi e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: e => void misuraVoce(e.currentTarget) }, 'Misura la voce'), h('details', null, h('summary', null, 'Tempi misurati'), h('p.tenue.piccolo', null, 'Restano su questo dispositivo. Servono a capire se la voce si taglia: copiali e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(elenco.textContent); b.textContent = 'Copiati'; } catch { getSelection().selectAllChildren(elenco); b.textContent = 'Selezionati: copiali a mano'; } } }, 'Copia'), elenco));
   pag.append(corpo); document.body.append(pag); const scrivi = () => { elenco.textContent = tempi.join('\n'); }; elenco.parentElement.addEventListener('toggle', scrivi);
   void voce().catch(e => { nota('voce di Claude: ERRORE ' + err(e)); }).then(si => { dice.textContent = si ? 'Voce di Claude: pronta.' : 'Voce di Claude non disponibile: legge la voce del dispositivo. La prova vale lo stesso.'; });
   try { await semina(); apri.disabled = false; apri.textContent = 'Apri la lezione'; } catch (e) { apri.textContent = 'La lezione non si prepara: ' + (e?.message || e); }

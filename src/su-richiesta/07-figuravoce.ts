@@ -26,7 +26,8 @@ const FiguraVoce = (() => {
   const via = () => { const r = su?.rim; if (r) { chiudi(); scartata = r; } }, mano = () => { if (su?.el && Math.abs(su.rim.getBoundingClientRect().top - su.y) > 24) via(); };
   // telefono girato: le misure non valgono più, si toglie (la barra del browser che va e viene cambia solo l'altezza)
   const gira = () => { if (su?.el && su.w !== innerWidth) chiudi(); };
-  const salto = (a: DOMRect, b: DOMRect) => 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ',' + a.height / b.height + ')';
+  // nasce dal nome della figura, ma da sotto la frase: partendo sopra le parole le copriva mentre la voce le dice
+  const salto = (a: DOMRect, b: DOMRect) => 'translateX(' + (a.left - b.left) + 'px) scale(' + a.width / b.width + ',' + a.height / b.height + ')';
   /** Apre la figura del rimando `rim` sotto la frase `frase`: il rettangolo delle parole si allarga. `calma`: siamo nel silenzio, si può animare. */
   function apri(rim: HTMLElement, frase: Range, calma: boolean): void {
     if (su?.rim === rim || scartata === rim) return; chiudi(calma);
