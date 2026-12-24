@@ -72,7 +72,7 @@ const SessioneQuiz = (() => {
     };
     /** Pannelli col contenuto in quiz-configura.js (quiz-sessione.js è al tetto di peso): preso all'apertura, al tocco c'è già. */
     const configura = () => caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u'), calcola = () => caricaChunk('quiz-calcolatrice.js', () => typeof pannelloCalcolo < 'u'), annota = () => caricaChunk('quiz-perche.js', () => typeof pannelloNota < 'u');
-    const no = (d: HTMLElement) => (e: Error) => d.append(h('p', null, 'Non disponibile: ' + e.message)), diConfigura = (d: HTMLElement, fai: () => void) => void configura().then(fai, no(d));
+    const no = (d: HTMLElement) => (e: Error) => d.append(h('p', null, 'Non disponibile: ' + e.message)), diConfigura = (d: HTMLElement, fai: () => void) => { d.ariaBusy = 'true'; void configura().finally(() => { d.ariaBusy = null; }).then(fai, no(d)); };
     configura().catch(() => undefined); calcola().catch(() => undefined);   // le note al tocco: quiz-perche.js serve solo dopo la risposta
     const bottone = (testo: string, fai: () => void) => h('button.chip', { type: 'button', onclick: fai }, testo) as HTMLButtonElement;
     const corrente = () => ctx.leggi().P[ctx.leggi().cur];

@@ -209,9 +209,6 @@ const QuizApp = (() => {
     const prova = !!(info && info.prova);
     const numeri = !!gen && !info?.statiche;   // U-028: esercizi a numeri (rigenerabili) solo se le domande non sono statiche
     const diagnostica=prova || !!info?.diagnostica;
-    try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
-    catch (e) { console.warn('Sessione quiz non disponibile', e); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
-    const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let appena: Voce | null = null;   // 14/12 effetti: la risposta appena data (evidenziatore, spunta, scossa una volta sola)
     let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
     const via = (f?: () => void) => () => { Ascolta.ferma(); if (f) f(); };
@@ -219,6 +216,11 @@ const QuizApp = (() => {
     const slAsc = h('span.asc-host', { 'aria-hidden': 'true' });   // L2: spazio del tasto audio di Claude, solo con l'ascolto acceso
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
+    // 24/12 (6h.18): il visore si apre al tocco e il pezzo arriva dopo; chi lo chiude intanto non se lo vede riaprire
+    try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
+    catch (e) { console.warn('Sessione quiz non disponibile', e); v.chiudi(); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
+    if (v.segnale.aborted) return;
+    const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
     try { dati = daSessione ? daSessione.dati : gen ? { domande: gen().map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
     catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); return; }
@@ -231,6 +233,7 @@ const QuizApp = (() => {
     if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica')) {
       await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined').catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
     }
+    if (v.segnale.aborted) return;
     if (!dati.domande.length) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, 'Nessuna domanda trovata.')); return; }
     // U-029: riaprire lo stesso quiz (dal piano, da «I miei quiz», dalla scheda) riprende la sessione non finita, se ha le stesse
     // domande di adesso (lette dalla banca o date): una domanda ripristinata, nascosta o un sottoinsieme diverso fanno un quiz nuovo

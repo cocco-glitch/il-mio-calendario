@@ -120,11 +120,10 @@ with sync_playwright() as p:
     BOZZA = "() => localStorage.getItem('imc-bozza-piano')"; prima = pg.evaluate(BOZZA)
     pg.locator('.pai-bozza button', has_text='Ricomincia').click(); an = pg.locator('.avviso', has_text='Bozza eliminata.').get_by_role('button', name='Annulla')
     ok(pg.evaluate(BOZZA) is None and an.count() == 1, '«Ricomincia» elimina la bozza e si può annullare')
-    if an.count():
-        an.click(); ok(pg.evaluate(BOZZA) == prima and pg.locator('.pai-bozza').count() == 1, '«Annulla» rimette la bozza e la sua riga')
-        pg.locator('.pai-bozza button', has_text='Ricomincia').click(); pg.evaluate("() => localStorage.setItem('imc-bozza-piano', '{\"quando\":1,\"blocchi\":[]}')")
-        an.click(); ok(pg.evaluate(BOZZA) == '{"quando":1,"blocchi":[]}' and not pg.locator('.pai-bozza').count(), 'una bozza nata dopo non viene coperta')
-        pg.evaluate("b => localStorage.setItem('imc-bozza-piano', b)", prima); apri(pg)
+    an.click(); ok(pg.evaluate(BOZZA) == prima and pg.locator('.pai-bozza').count() == 1, '«Annulla» rimette la bozza e la sua riga')
+    pg.locator('.pai-bozza button', has_text='Ricomincia').click(); pg.evaluate("() => localStorage.setItem('imc-bozza-piano', '{\"quando\":1,\"blocchi\":[]}')")
+    an.click(); ok(pg.evaluate(BOZZA) == '{"quando":1,"blocchi":[]}' and not pg.locator('.pai-bozza').count(), 'una bozza nata dopo non viene coperta')
+    pg.evaluate("b => localStorage.setItem('imc-bozza-piano', b)", prima); apri(pg)
     pg.locator('.pai-bozza button', has_text='Riprendi').click()
     ok(pg.locator('.pai-materia').count() == 2, 'bozza ripresa: 2 blocchi')
     nomi = [pg.locator('.pai-materia').nth(i).locator('input.campo-materia-nuova').input_value() for i in (0, 1)]
