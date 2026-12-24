@@ -50,11 +50,16 @@ const ACCENDI_AUDIO = 'Accendi l’audio: tocca l’icona in alto.';
 const Ascolta = {
   puo: (): boolean => !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
-  cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); Ascolta.tutti(); return s; },
-  dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => (Ascolta.ult = f, VoceStudio.dici(f()))).then(async r => {
+  cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (s) Ascolta.muta = 0; else Ascolta.ferma(); Ascolta.tutti(); return s; },
+  dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => Ascolta.zitta() ? undefined : (Ascolta.ult = f, VoceStudio.dici(f()))).then(async r => {
     // 23/12 (3.3): rifiutata perché l'audio dell'app Claude è spento: si dice, una volta per apertura (la lezione lo scrive nella barra)
     if (r === false && (await Ascolta.pronto, Ascolta.suono === false) && Ascolta.ult === f && Ascolta.el?.isConnected && Ascolta.avvisato !== Ascolta.el) { Ascolta.avvisato = Ascolta.el; avviso(ACCENDI_AUDIO, 6000); }
   }).catch(() => undefined); },
+  /** 24/12: chi apre il microfono (dettatura, registrazione in aula) o riascolta l'audio fa tacere chi legge; la lezione resta in pausa («Riprendi»). */
+  taci(): void { if (typeof LezioneVoce !== 'undefined') LezioneVoce.sospendi(true); if (Ascolta.ult && typeof VoceStudio !== 'undefined') VoceStudio.ferma(); },
+  /** 24/12: mentre si registra in aula niente parte a voce da sé (1; 2 = già detto con l'avviso). Torna 0 a registrazione finita o se la voce la chiede lo studente. */
+  muta: 0,
+  zitta(): boolean { if (Ascolta.muta === 1) { Ascolta.muta = 2; avviso('Sto registrando: la voce resta spenta.', 5000); } return !!Ascolta.muta; },
   ferma(): void { Ascolta.ult = null; if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); if (Ascolta.el) Ascolta.posto(null); } },   // 23/12: solo lo spazio di quiz e flashcard, non quello della lezione
   /** 20/12: l'ultima lettura di quiz e flashcard e il suono dell'host (undefined finché non si sa). Il tasto audio dell'app Claude parte
    *  spento su tablet e telefono: la lettura è rifiutata; acceso il suono (onSound) si rilegge la sola ultima, una volta, come la lezione. */

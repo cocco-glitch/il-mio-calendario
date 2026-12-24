@@ -218,19 +218,17 @@ const Mascotte = (() => {
       dettClaude = d;
     }, () => { /* non offerta qui */ });
   }
-  /** 24/12: prima del microfono la voce tace, se no detterebbe la lezione o la domanda che sta leggendo. La lezione resta in pausa («Riprendi»). */
-  const zitti = () => { if (typeof LezioneVoce !== 'undefined') LezioneVoce.sospendi(true); if (Ascolta.ult && typeof VoceStudio !== 'undefined') VoceStudio.ferma(); };
   function detta(): void {
     base = campo ? campo.value.replace(/\s+$/, '') : ''; fisso = '';
     if (dettClaude) {   // start() subito dal tocco, senza attese prima (contratto)
       const d = dettClaude;
       if (dettando) { d.stop().catch(() => segna(false)); return; }
-      zitti(); d.start().catch((e: { code?: string }) => { segna(false); if (e && e.code === 'not_granted') { dettClaude = null; if (!SR()) mic?.remove(); } });
+      Ascolta.taci(); d.start().catch((e: { code?: string }) => { segna(false); if (e && e.code === 'not_granted') { dettClaude = null; if (!SR()) mic?.remove(); } });
       return;
     }
     const R = SR(); if (!R) return;
     if (ascoltatore) { ascoltatore.stop(); return; }
-    zitti(); const r = new R(); r.lang = 'it-IT'; r.continuous = r.interimResults = true; ascoltatore = r; segna(true);
+    Ascolta.taci(); const r = new R(); r.lang = 'it-IT'; r.continuous = r.interimResults = true; ascoltatore = r; segna(true);
     r.onresult = e => metti(Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' '));
     r.onerror = e => avviso(/not-allowed|service/.test(e.error) ? 'Microfono negato: consentilo nelle impostazioni del browser.' : 'Non ti ho sentito: riprova o scrivi.');
     r.onend = () => { ascoltatore = null; segna(false); };

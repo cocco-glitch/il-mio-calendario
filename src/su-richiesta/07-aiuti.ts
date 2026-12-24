@@ -45,7 +45,7 @@ const Aiuti = (() => {
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo: «Tutti i libri» li elenca con la loro cartella, anche solo quelli su Drive o su questo dispositivo.' },
     { id: 'bibcartelle', dove: ['biblioteca'], sel: '.bc-cart', testo: 'Tieni premuto un libro o una cartella e trascinalo su un’altra: se resti fermo si apre, e puoi scendere o risalire dal percorso. Se lasci senza muoverti c’è il menu, con «Sposta in…». Eliminare una cartella tiene i libri.' },
     { id: 'biblezioni', dove: ['biblioteca'], sel: '[aria-label="Lezioni"] .bib-apri', testo: 'Le lezioni create in Claude: tocca per riprendere. Tieni premuto per ricominciare, ascoltarla o aprire il libro. Le parti vuote si completano in Claude. «Cerca…» filtra anche le lezioni; nella Panoramica di un libro ci sono solo le sue.' },
-    { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
+    { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio (la voce tace mentre registri) e altro.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
     { id: 'aspetto', dove: ['altro'], sel: '.apre', testo: 'Le righe con la freccia aprono le scelte.' },

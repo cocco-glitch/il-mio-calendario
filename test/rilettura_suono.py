@@ -36,6 +36,9 @@ QUIZ = """() => Stato.salva({ id: 'qc-rs', type: 'qcreato', updatedAt: 0, titolo
     e: 'Esce il potassio.', cit: [{ t: 'x', f: 'fisio.pdf, p. 11' }] }] }, true)"""
 APRI = "async () => { await caricaStrumentiQuiz(); CreaQuiz.apri(Stato.prendi('qc-rs')); }"
 STRAY = "() => document.querySelectorAll('.visore').forEach(v => { if (!v.querySelector('.qz-opz-b') && !v.querySelector('.carta')) v.remove(); })"
+COPERTI = """() => { const z = document.querySelector('#avvisi .avviso')?.getBoundingClientRect(); if (!z) return null; const d = [...document.querySelectorAll('dialog.visore')].at(-1);
+  return [...d.querySelectorAll('button, a, input, select, summary, .asc-host')].filter(e => e.checkVisibility() && !e.closest('#avvisi')).filter(e => { const r = e.getBoundingClientRect(); return r.bottom > z.top + 1 && r.top < z.bottom - 1 && r.right > z.left + 1 && r.left < z.right - 1; }).map(e => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24)); }"""
+LIBERO = "w => { if (innerWidth !== w || document.querySelector('#avvisi').getAnimations().length) return false; const c = (" + COPERTI + ")(); const z = document.querySelector('#avvisi .avviso').getBoundingClientRect(); return !!c && !c.length && z.top >= 0 && z.bottom <= innerHeight; }"
 AVVISI = "() => { window.__avv = []; const visti = new WeakSet(); new MutationObserver(() => document.querySelectorAll('#avvisi > *').forEach(n => { if (!visti.has(n) && /Accendi l.audio/.test(n.textContent || '')) { visti.add(n); __avv.push(n.textContent); } })).observe(document.body, { childList: true, subtree: true }); }"
 def avvisi(pg, n, m):
     try: pg.wait_for_function("n => __avv.length >= n", arg=n, timeout=4000)
@@ -56,6 +59,12 @@ with sync_playwright() as pw:
     ok(detto(pg) == [], 'A quiz: suono dell\'host spento → domanda rifiutata, niente detto')
     avvisi(pg, 1, 'D quiz: a suono spento dice di accendere l’audio')
     ok(pg.evaluate("() => { const z = [...document.querySelectorAll('#avvisi > *')].at(-1)?.getBoundingClientRect(), h = document.querySelector('.asc-host').getBoundingClientRect(); return !!z && (z.top >= h.bottom || z.bottom <= h.top) && z.right <= 360; }"), 'D quiz: l’avviso non copre l’icona e sta nei 360 px')
+    for w, hh in ((360, 780), (820, 1180), (1180, 820)):
+        pg.set_viewport_size({'width': w, 'height': hh})
+        try: pg.wait_for_function(LIBERO, arg=w, timeout=3000); libero = []
+        except Exception: libero = pg.evaluate(COPERTI) or ['avviso non a schermo']
+        ok(not libero, 'D quiz a %d px: l’avviso non copre nessun tasto %s' % (w, libero))
+    pg.set_viewport_size({'width': 360, 'height': 780})
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'accendi_audio_quiz.png'))
     pg.evaluate("() => __suono(true)")
     pg.wait_for_function("() => __detto.length >= 1", timeout=8000)

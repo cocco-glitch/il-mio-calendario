@@ -54,14 +54,14 @@ const LezioneVoce = (() => {
     let finito = false;
     const pausa = chip('pausa', () => {
       if (finito) return vaiA(0);
-      sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
+      sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) { suono = true; Ascolta.muta = 0; } if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
       if (f) { void f.call(tts).catch(riavvia); nota(); } else riavvia(); }, 'Pausa'); pausa.setAttribute('aria-pressed', 'false');
     const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = finito ? 'Riascolta' : fermo ? 'Riprendi' : 'Pausa'; ava.setAttribute('aria-disabled', String(finito)); };
     /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
     const vaiA = (j: number) => { const n = righe.length; if (!n || j < 0 || finito && j >= n) return;
       segno.set(pre, j); righe.slice(j).forEach(r => fatto.delete(pre + r.id));   // oltre l'ultima riga: questa lettura è finita
-      fermo = zitto = false; ritento = 0; riavvia(); };
+      Ascolta.muta = 0; fermo = zitto = false; ritento = 0; riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, (finito ? righe.length : Math.max(cur, 0)) + d));
     const nP = () => righe.filter(r => r.id[0] === 'p').length;
     /** Paragrafo che si sente (0…n−1): il titolo conta come il primo; a lettura finita n. */
@@ -239,6 +239,7 @@ const LezioneVoce = (() => {
       }
     }
     function riavvia(): void {
+      if (on && !fermo && Ascolta.zitta()) { fermo = true; sola = false; manca = 'Voce in pausa'; }   // 24/12: si registra in aula: riparte solo da «Riprendi»
       giro++; stop(); vivo = parla = finito = false; scrivi(); evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
       if (on && !fermo) void ciclo(giro); else disegna();
     }

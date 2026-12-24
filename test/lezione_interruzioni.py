@@ -6,7 +6,8 @@
 - D6 il disegno del leggio non arriva: la lezione legge lo stesso fino a «Finito».
 - E7 pagina ricaricata a metà: la lezione riparte dal titolo dello stesso concetto.
 - E9 risposte e testo dello stesso libro arrivati da un altro dispositivo mentre legge: la lettura in corso non si interrompe né si ripete.
-- E11 dettatura a Wind (tieni premuto Wind › «Detta») mentre la lezione legge: la voce tace prima del microfono e resta in pausa. Anche nel quiz.
+- E11 dettatura a Wind (tieni premuto Wind › «Detta») mentre la lezione legge: la voce tace prima del microfono e resta in pausa. Anche nel quiz. Nelle flashcard Wind non c'è:
+  lì la dettatura si avvia dal codice (Mascotte.apri con la voce) e la carta deve tacere lo stesso.
 Voce, dettatura e AI simulate, Chromium su dist-artefatto."""
 import os, random, re
 _p2 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lezione_caso.py')
@@ -33,6 +34,8 @@ def riprendi(pg): pg.locator('.lz-voce [data-az=pausa]').click()
 def foglio_voce(pg):
     pg.locator('[data-az="ascolta"]').click(button='right'); v = pg.locator('.lungo-menu').get_by_text('Scegli la voce'); pg.wait_for_function("() => performance.now() - lungoAppena > 600"); v.click(); s = pg.get_by_label('Voce per Ascolta'); s.wait_for(); return s
 def chiudi_foglio(pg): pg.locator('.foglio').get_by_role('button', name=re.compile('^(Chiudi|Annulla)$')).first.click(); pg.wait_for_selector('.foglio-sfondo', state='detached')
+CARTE = """() => { Stato.salva({ id: 'mz-in', type: 'mazzo', updatedAt: 0, nome: 'Mazzo', modoCarte: 'gira' }, true); const i = imp(); i.modoCarte = 'gira'; Stato.salva(i, true);
+  Carte.riempi('mz-in', [{ f: 'Che cosa fa la pompa?', r: 'Porta fuori 3 sodio.', tag: 't' }, { f: 'Dove nasce il plesso?', r: 'Dalle radici.', tag: 't' }]); avviaCarte(['mz-in'], 'Mazzo'); }"""
 def fine(ctx, pg, n): ok(not pg.er, n + ' nessun errore di pagina %s' % pg.er[:2]); ctx.close()
 
 with sync_playwright() as pw:
@@ -75,6 +78,9 @@ with sync_playwright() as pw:
     pg.evaluate("async () => { window.__mic = null; await caricaStrumentiQuiz(); CreaQuiz.apri(Stato.prendi('qc-in')); }"); pg.wait_for_selector('.qz-opz-b'); pg.wait_for_function("() => __tts.active()")
     pg.locator('dialog.con-wind:has(.qz-opz-b) .masc-tasto').click(button='right'); pg.wait_for_function("() => performance.now() - lungoAppena > 600"); pg.locator('.lungo-menu').get_by_text('Detta').click(); pg.wait_for_function("() => window.__mic")
     ok(pg.evaluate("() => __mic.parlava") is False, 'E11 anche nel quiz: al via del microfono la voce tace già'); fine(ctx, pg, 'E11 quiz')
+    ctx, pg = lezione(b, extra=(SR,)); pg.evaluate("() => document.querySelectorAll('dialog.visore').forEach(d => d.close())"); pg.wait_for_function("() => !__tts.active()"); pg.evaluate("() => document.querySelectorAll('.visore').forEach(x => x.remove())"); pg.evaluate(CARTE); pg.wait_for_selector('.carta'); pg.wait_for_function("() => __tts.active()")
+    ok(pg.locator('dialog:has(.carta) .masc-tasto').count() == 0, 'E11 nelle flashcard Wind non c’è'); pg.evaluate("() => { window.__mic = null; Mascotte.apri(undefined, true); }"); pg.wait_for_function("() => window.__mic")
+    ok(pg.evaluate("() => __mic.parlava") is False, 'E11 flashcard: al via del microfono la voce tace già'); fine(ctx, pg, 'E11 flashcard')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
