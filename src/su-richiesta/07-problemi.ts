@@ -77,7 +77,7 @@ const Problemi = (() => {
   }
 
   // ---------- completamento con una chiave numerica (24/12) ----------
-  const IT = ' il lo la gli le un una di del della dei delle che per con nel nella è sono si da al alla ', EN = ' the an of to in is are was were which what how with for by that has have ';
+  const IT = ' il lo la gli le un una di del della dei delle che per con nel nella è sono si da al alla ', EN = ' the an of to is are was were which what how with for by that has have ';
   /** «1.000»: mille in italiano, uno in inglese («1,000» al contrario). Nella chiave decide prima la forma gemella tra le accettate (1000, oppure 1,000); lingua incerta = vale solo scritta identica. */
   function valori(t: string, v: number[], l: number, chiavi: string[] = []): number[] {
     if (v.length < 2) return v;
@@ -105,6 +105,7 @@ const Problemi = (() => {
       const uk = k.u.trim(), attesa = uk || q0, b = nota_(attesa), suoi = valori(y, k.v, l, chiavi), pari = (f = 1, o = 0) => (r.v[1] && r.v[1] === k.v[1] ? suoi : sue).some(n => suoi.some(z => Math.abs(n * f + o - z) <= 1e-9 * Math.abs(z)));
       if (!us) { const c = nota_(q0); return (!uk || !!b && !!c && stesse(b, c) && b.f === c.f && b.o === c.o) && pari(); }
       if (attesa && us.toLowerCase() === attesa.toLowerCase() && !a) return pari();
+      if (GiudizioQuiz.stessaScritta(us, q, attesa)) return pari();
       if (a && b && attesa) return stesse(a, b) && (fisica(a) || a.f === b.f) && pari(a.f / b.f, (a.o - b.o) / b.f);
       if (uk) return false;
       if (!a && parole.includes(' ' + us.toLowerCase() + ' ')) return pari();   // «206 ossa», se la domanda parla di ossa
@@ -363,5 +364,5 @@ const Problemi = (() => {
       for (const x of Array.isArray(r.j?.soluzioni) ? r.j!.soluzioni as { i?: unknown; risposta?: unknown }[] : []) { const i = Number(x?.i), k = l.indexOf(i); if (k >= 0) { l.splice(k, 1); if (!cieco(testo(x.risposta), ds[i].num!)) esiti.get(i)!.shift(); } }
     } catch (_) { /* senza secondo conto il rilievo resta */ }
   }
-  return { TOLL, scritta, unita, leggi, cifre, conto, esamina, nota, manca, valuta, passiHtml, risposta, riga, regola, messaggi, schema, daAI, forma, prepara, cieco, riconta };
+  return { TOLL, scritta, nota_, unita, leggi, cifre, conto, esamina, nota, manca, valuta, passiHtml, risposta, riga, regola, messaggi, schema, daAI, forma, prepara, cieco, riconta };
 })();

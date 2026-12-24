@@ -129,34 +129,40 @@ const QuizApp = (() => {
 
   type Voce = VoceQuiz;
 
-  /** Toglie dalle statistiche una risposta già contata, anche dopo un riavvio (lo stato di prima è in `conto`). Se la domanda è stata rifatta nel frattempo si correggono solo i conteggi. */
+  const risposteDi = (q: StatQ) => Object.values(StatQC.conti(q)).reduce((n, y) => n + y.n, 0);
+  /** Toglie dalle statistiche una risposta già contata, anche dopo un riavvio (lo stato di prima è in `conto`). Se la domanda è stata rifatta dopo, qui o su un altro
+   *  dispositivo, si correggono solo i conteggi: i ripassi e i tentativi venuti dopo restano. */
   function togliConto(v: Voce): void {
     const c = v.conto, q = c && Stato.prendi<StatQ>('sq-' + v.d.id); if (!c || !q || q.deleted) return;
-    const y = StatQC.mio(q, Privacy.idDispositivo()), ultima = y.n === c.n; y.xn++; if (c.ok) y.xok++; StatQC.ricalcola(q);
-    if (ultima) for (const k of Object.keys({ esito: 1, ultima: 1, neuro: 1, confidenceLog: 1, auto: 1, scelte: 1 }) as (keyof typeof c.r)[]) if (c.r[k] === undefined) delete q[k]; else (q as any)[k] = c.r[k];
-    delete v.conto; Stato.salva(q, true);
+    const y = StatQC.mio(q, Privacy.idDispositivo()); y.xn++; if (c.ok) y.xok++;
+    if (risposteDi(q) === c.tot) for (const k of ['esito', 'ultima', 'neuro', 'confidenceLog', 'auto', 'scelte'] as const) if (c.r[k] === undefined) delete q[k]; else (q as any)[k] = c.r[k];
+    StatQC.ricalcola(q); delete v.conto; Stato.salva(q, true);
+  }
+  /** Il voto di questa risposta è cambiato, ma la domanda è stata rifatta dopo: cambiano il conteggio e quel solo tentativo. false = era l'ultima, si rifà da capo. */
+  function giraConto(v: Voce): boolean {
+    const c = v.conto, q = c && Stato.prendi<StatQ>('sq-' + v.d.id); if (!c || !q || q.deleted || risposteDi(q) === c.tot) return false;
+    const y = StatQC.mio(q, Privacy.idDispositivo()); c.ok = !!v.ok; if (c.ok) y.ok++; else y.xok++; StatQC.ricalcola(q);
+    if (q.confidenceLog) q.confidenceLog = q.confidenceLog.map(t => t.ts === c.ts ? { ...t, corretto: c.ok } : t);
+    Stato.salva(q, true); return true;
   }
   /** Registra la risposta (v0.48: nel contatore di questo dispositivo) e restituisce la funzione per annullarla. */
   function registraStat(v: Voce): () => void {
     if (v.consultataFonte) return () => {}; // Risultato nel tentativo, senza prova autonoma o passo FSRS.
     const id = 'sq-' + v.d.id, p = Stato.prendi<StatQ>(id), dev = Privacy.idDispositivo(), giusta = !!v.ok;
     const r: StatQ = p && !p.deleted ? p : { id, type: 'statq', updatedAt: 0, sk: v.d.sk, n: 0, ok: 0, ultima: '', esito: false, c: {} };
-    const esitoPrima = r.esito, ultimaPrima = r.ultima;
-    const x = StatQC.mio(r, dev); x.n++; v.conto = { n: x.n, ok: giusta, r: JSON.parse(JSON.stringify({ esito: esitoPrima, ultima: ultimaPrima, neuro: r.neuro, confidenceLog: r.confidenceLog, auto: r.auto, scelte: r.scelte })) }; if (giusta) x.ok++; StatQC.ricalcola(r);
+    const x = StatQC.mio(r, dev); x.n++; const ts = new Date().toISOString(); v.conto = { tot: risposteDi(r), ts, ok: giusta, r: JSON.parse(JSON.stringify({ esito: r.esito, ultima: r.ultima, neuro: r.neuro, confidenceLog: r.confidenceLog, auto: r.auto, scelte: r.scelte })) }; if (giusta) x.ok++; StatQC.ricalcola(r);
     r.ultima = ymd(new Date()); r.esito = giusta;
     // v0.54 (BP3 §1.2): calibrazione metacognitiva (solo se lo studente ha dichiarato la certezza)
-    const neuroPrima = r.neuro ? { ...r.neuro } : undefined, logPrima = r.confidenceLog ? r.confidenceLog.slice() : undefined, autoPrima = r.auto;
     if (v.auto) r.auto = true; else delete r.auto;
     if (v.cert) {
-      const t: TentativoN = { ts: new Date().toISOString(), corretto: giusta, livelloCertezza: v.cert, tempoRispostaMs: Math.max(0, Math.round(v.ms || 0)) };
+      const t: TentativoN = { ts, corretto: giusta, livelloCertezza: v.cert, tempoRispostaMs: Math.max(0, Math.round(v.ms || 0)) };
       r.confidenceLog = Neuro.aggiungiTentativo(r.confidenceLog, t);
       const p = Neuro.pianifica(r.neuro, v.cert, giusta, r.ultima, Ripassi.ritenzione(r.ultima));   // blocco 3: FSRS unico
       v.srs = p; v.caso = p.ultimoCaso;
       r.neuro = { iv: p.iv, ease: p.ease, due: p.due, reps: p.reps, ultimoCaso: p.ultimoCaso, d: p.d, s: p.s, ultimo: p.ultimo };
       if (p.tag && p.tag.length) r.neuro.tag = p.tag; if (p.daConsolidare) r.neuro.daConsolidare = true;
     }
-    let scelta = '';
-    if (!v.ok && v.d.t === 'mcq' && typeof v.picked === 'number') { const oi = v.ord[v.picked], o = v.d.dk ? v.d.dk[oi - 1] : v.d.o![oi]; scelta = o; r.scelte = Object.assign({}, r.scelte); r.scelte[o] = (r.scelte[o] || 0) + 1; }
+    if (!v.ok && v.d.t === 'mcq' && typeof v.picked === 'number') { const oi = v.ord[v.picked], o = v.d.dk ? v.d.dk[oi - 1] : v.d.o![oi]; r.scelte = Object.assign({}, r.scelte); r.scelte[o] = (r.scelte[o] || 0) + 1; }
     Stato.salva(r, true);
     // v0.55 (BP4 Stadio 5): illusione di competenza / risposta fortunata → anticipo L3/L4 nei piani ai_neuro (0 token)
     let annullaPiani: (() => void) | null = null, annullaFatica: (() => void) | null = null, carteNuove: string[] = [];
@@ -164,13 +170,7 @@ const QuizApp = (() => {
     // v0.56 (BP5 §4.2): dopo un errore, Burnout Circuit Breaker sui piani con intensità (0 token)
     if (!giusta) try { annullaFatica = PianiAI.controllaFatica(); } catch (_) { /* il quiz non si blocca */ }
     const annulla = () => {
-      const q = Stato.prendi<StatQ>(id); if (!q) return;
-      const y = StatQC.mio(q, dev); y.xn++; if (giusta) y.xok++; StatQC.ricalcola(q);
-      if (v.cert) { if (neuroPrima) q.neuro = neuroPrima; else delete q.neuro; if (logPrima) q.confidenceLog = logPrima; else delete q.confidenceLog; }
-      q.esito = esitoPrima; q.ultima = ultimaPrima;
-      if (autoPrima) q.auto = true; else delete q.auto;
-      if (scelta && q.scelte && q.scelte[scelta]) { q.scelte = Object.assign({}, q.scelte); q.scelte[scelta]--; if (!q.scelte[scelta]) delete q.scelte[scelta]; }
-      Stato.salva(q, true);
+      togliConto(v);
       // v0.57.1 (Q3): annulla anche la carta «trappola» appena creata e l'anticipo nei piani ai_neuro
       for (const c of carteNuove) Stato.elimina(c);
       if (annullaPiani) try { annullaPiani(); } catch (e) { console.warn('annulla piani', e); }
@@ -386,9 +386,12 @@ const QuizApp = (() => {
       const ok = nd.t === 'mcq' ? resta ? x.ord[x.picked as number] === 0 : x.ok : nd.t === 'fill' && !nd.num ? GiudizioQuiz.giusta(String(x.picked), nd, PR) : x.ok;
       if (ok === x.ok) return;
       salva(() => {
-        const f = annulli.get(x); if (f) f(); else togliConto(x);
-        const k = storia.findIndex(z => z.ms === (x.ms || 0) && z.ok === x.ok); if (k >= 0) storia.splice(k, 1);
-        x.ok = ok; delete x.caso; delete x.srs; delete x.avv; delete x.conto; chiudiOra(x, false);
+        const k = storia.findIndex(z => z.ms === (x.ms || 0) && z.ok === x.ok), f = annulli.get(x);
+        x.ok = ok; delete x.srs; delete x.avv;
+        if (giraConto(x)) { if (k >= 0) storia[k].ok = !!ok; if (x.cert) x.caso = Neuro.caso(x.cert, !!ok); return; }
+        if (f) f(); else togliConto(x);
+        if (k >= 0) storia.splice(k, 1);
+        delete x.caso; delete x.conto; chiudiOra(x, false);
       });
     }
     function modifica(x: Voce): void {

@@ -55,7 +55,13 @@ with sync_playwright() as p:
             ('Lavoro: …… J', ['-30'], '−30', True), ('Si moltiplica per ……', ['1/2'], '0,5', True), ('Si moltiplica per ……', ['0,5'], '1/2', True), ('Riduci la frazione: ……', ['1/2'], '2/4', False), ('Forza in dyne: ……', ['2e5'], '2·10⁵', True), ('Forza: ……', ['200000'], '2x10^5', True), ('Forza: ……', ['103'], '10³', False), ('Fattore: ……', ['1000'], '10³', True),
             ('Formula dell’acqua: ……', ['H2O'], 'H₂O', True), ('Formula dell’acqua: ……', ['H₂O'], 'h2o', True), ('Lo ione è ……', ['Ca²⁺'], 'Ca2+', True), ('Lo ione è ……', ['Na+'], 'Na-', False), ('Lo ione è ……', ['H⁺'], 'H', False), ('Il gas è ……', ['CO'], 'Co', False), ('Il gas è ……', ['CO'], 'co', True), ('Il genotipo è ……', ['Aa'], 'aa', False), ('Il genotipo è ……', ['Aa'], 'Aa', True), ('La molecola è ……', ['ATP'], 'Atp', True),
             ('Velocità: ……', ['3,5 m/s'], '3.5m/s', True), ('Velocità: ……', ['3,5 m/s'], '3.5 km/s', False), ('Velocità: ……', ['10 m/s'], '36 km/h', True), ('Velocità in m/s: ……', ['3,5 m/s'], '3,5', True), ('Velocità: ……', ['3,5 m/s'], '3,5', False), ('Divisione: ……', ['mitosi'], 'Mitosì', True), ('Divisione: ……', ['mitosi'], 'meiosi', False), ('Le ere: ……', ['5'], '5-6', False),
-            ('Il pH vale ……', ['7'], '7,0', True), ('Il pH vale ……', ['7'], '70', False), ('Frazione: ……', ['0,5'], '.5', True), ('Rapporto: ……', ['5'], '5/0', False), ('Costante: ……', ['0.512'], '0,512', True), ('Costante: ……', ['0.512'], '512', False)]
+            ('Il pH vale ……', ['7'], '7,0', True), ('Il pH vale ……', ['7'], '70', False), ('Frazione: ……', ['0,5'], '.5', True), ('Rapporto: ……', ['5'], '5/0', False), ('Costante: ……', ['0.512'], '0,512', True), ('Costante: ……', ['0.512'], '512', False),
+            # nomi che cominciano con una cifra (trovati da D): le maiuscole non contano, tranne tra due unità diverse
+            ('Il recettore è ……', ['5-HT2A'], '5-ht2a', True), ('I ribosomi batterici sono ……', ['70S'], '70s', True), ('La subunità minore è ……', ['30S'], '30s', True), ('Il metabolita è ……', ['2,3-BPG'], '2,3-bpg', True), ('La forma attiva è ……', ['1,25-diidrossicolecalciferolo'], '1,25-Diidrossicolecalciferolo', True), ('Il pigmento è ……', ['11-cis-retinale'], '11-Cis-retinale', True),
+            ('Il cariotipo è ……', ['47,XXY'], '47,xxy', True), ('Il cariotipo è ……', ['47,XXY'], '47,xyy', False), ('Il corredo è ……', ['2n'], '2N', True), ('The untranslated end is the ……', ["3' UTR"], "3' utr", True), ('Il recettore è ……', ['5-HT2A'], '5-ht2c', False), ('Dose: ……', ['5 mg'], '5 Mg', False), ('Dose: ……', ['5mg'], '5Mg', False), ('Potenza: ……', ['5 MW'], '5 mW', False), ('Concentrazione: ……', ['5 M'], '5 m', False), ('Dose: ……', ['5 mg'], '5 MG', True),
+            # l'unità scritta come nella domanda, o i gradi detti a parole
+            ('La temperatura è …… °C', ['37'], '37 gradi', True), ('La temperatura è …… °C', ['37'], '37 C', True), ('The temperature is …… °C', ['37'], '37 degrees', True), ('La temperatura è …… °F', ['98'], '98 C', False), ('La dose è …… mg al giorno', ['100'], '100 mg', True), ('La dose è …… mg al giorno', ['100'], '100 g', False), ('Il sodio è …… mEq/l', ['140'], '140 mEq/l', True), ('La frequenza è …… atti/min', ['16'], '16 atti/min', True), ('La dose è …… UI/kg', ['80'], '80 UI/kg', True),
+            ('La frequenza è …… battiti al minuto (bpm)', ['70'], '70 bpm', True), ('Il globulo misura …… micron', ['7'], '7 micron', True), ('Il momento è …… N m', ['5'], '5 N', False), ('Il simbolo è ……', ['Cu'], 'CU', True), ('Il simbolo è ……', ['In'], 'IN', True), ('Il simbolo è ……', ['Co'], 'CO', False), ('La pressione è ……', ['120/80'], '1,5', False), ('La pressione è ……', ['120/80'], '120 / 80', True), ('In 2 litri ci sono …… ml', ['2000'], '2.000 ml', True), ('Il risultato è ……', ['-5'], '- 5', True), ('Il processo si chiama ……', ['mitosi'], 'mitosi .', True)]
     def scrivi(pg, k): pg.fill('#qz-ans', casi[k][2]); pg.click('.qz-fill button[type=submit]'); giro(pg)
     pg = nuova(); male = []
     for k, (q, a, v, atteso) in enumerate(casi):
@@ -63,9 +69,10 @@ with sync_playwright() as p:
         if atteso is None:
             giro(pg)
             if pg.evaluate(SESS)['finito']: male.append((a[0], v, 'consegnata con l’unità di troppo'))
+        elif avv: male.append((a[0], v, 'avviso, ma si poteva giudicare'))
         else:
             pg.wait_for_selector('.qz-punti'); r = pg.evaluate(SESS)['p'][0]
-            if r[3] is not atteso or avv: male.append((a[0], v, r[3], 'avviso' if avv else ''))
+            if r[3] is not atteso: male.append((a[0], v, r[3]))
         if atteso is None and not avv: male.append((a[0], v, 'nessun avviso'))
         pg.evaluate("() => { document.querySelectorAll('.visore .visore-testa .btn-testo').forEach(x => x.click()); document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); }"); pg.wait_for_selector('.visore', state='detached')
     ok(not male, 'B %d risposte coi numeri giudicate bene; sbagliate: %s' % (len(casi), male))
@@ -90,6 +97,22 @@ with sync_playwright() as p:
     pg.evaluate(DA); pg.wait_for_selector('.qz-strumenti'); giro(pg); k = pg.evaluate("() => (" + ULT + ")().stato.P.findIndex(x => x.d.id === 'z1')"); [pg.click('[data-az=avanti]') for _ in range(k)]; pg.locator('.qz-opz-b', has_text='quella vera').click(); giro(pg); pg.evaluate("() => document.querySelector('.visore-testa .btn-testo').click()"); pg.wait_for_selector('.visore', state='detached')
     pg.evaluate("() => { const q = Stato.prendi('qc-voto'); Stato.salva({ ...q, domande: q.domande.map(d => d.id === 'z1' ? { ...d, o: ['quella vera', 'chiave sbagliata', ...d.o.slice(2)] } : d) }, true); }")
     pg.evaluate(DA); pg.wait_for_selector('.qz-strumenti'); giro(pg); s = pg.evaluate("() => { const x = (" + ULT + ")().stato.P.find(x => x.d.id === 'z1'); return [x.d.o[0], x.d.o[x.ord[x.risposta]]]; }"); ok(s == ['quella vera', 'quella vera'], 'C corretta a quiz chiuso: la ripresa usa la chiave nuova e la scelta resta la stessa (%s)' % s)
+
+    # C2 (trovato da D): dopo questa risposta la domanda è stata rifatta, su un altro dispositivo o in un altro quiz. Correggere la chiave cambia il voto di questa, non i ripassi fatti dopo
+    REC = "() => { const q = Stato.prendi('sq-z1'); return { n: q.n, ok: q.ok, log: (q.confidenceLog || []).length, esito: q.esito, neuro: JSON.stringify(q.neuro) }; }"
+    ALTRO = "() => { const q = Stato.prendi('sq-z1'), n = { ...q.neuro, reps: 6, due: '2027-01-20', s: 40, ultimoCaso: 'mastery' }; Stato.salva({ ...q, c: { ...q.c, telefono: { n: 6, ok: 6, xn: 0, xok: 0 } }, n: 7, ok: 6, esito: true, neuro: n, confidenceLog: [...q.confidenceLog, ...[1, 2, 3, 4, 5, 6].map(i => ({ ts: '2026-12-24T23:0' + i + ':00.000Z', corretto: true, livelloCertezza: 3, tempoRispostaMs: 4000 }))] }, true); }"
+    def sbaglia(pg): vaia(pg, 'z1'); pg.click('[data-cert="3"]'); t = pg.evaluate("() => { const x = [...document.querySelectorAll('.qz-opz-b')].find(x => !/giusta/.test(x.textContent)); const t = x.children[1].textContent; x.click(); return t; }"); giro(pg); return t
+    def vaia(pg, i):
+        for _ in range(pg.evaluate("i => (" + ULT + ")().stato.P.findIndex(x => x.d.id === i)", i)): pg.click('[data-az=avanti]')
+    for riavvio in (False, True):
+        pg = nuova(); apri(pg, 'neuro', [mc(1), mc(2)]); sc = sbaglia(pg)
+        if riavvio: riapri(pg, '.qz-verdetto')
+        pg.evaluate(ALTRO); p0 = pg.evaluate(REC); scambia(pg, sc); p1 = pg.evaluate(REC); n = 'dopo un riavvio' if riavvio else 'subito'
+        ok(p1 == {**p0, 'ok': 7}, 'C2 rifatta sul telefono, chiave corretta %s: una giusta in più, ripassi e tentativi come prima (%s → %s)' % (n, p0, p1)); ok('Corretto' in pg.inner_text('.qz-verdetto'), 'C2 %s: a schermo la risposta è giusta' % n)
+        scambia(pg, 'giusta1'); p2 = pg.evaluate(REC); ok(p2 == p0, 'C2 %s: rimessa la chiave di prima, tutto come prima (%s)' % (n, p2))
+    pg = nuova(); apri(pg, 'neuro', [mc(1), mc(2)]); sc = sbaglia(pg); primo = pg.evaluate("() => (" + ULT + ")().id"); pg.evaluate("() => document.querySelector('.visore-testa .btn-testo').click()"); pg.wait_for_selector('.visore', state='detached')
+    apri(pg, 'neuro', [mc(1), mc(3)]); vaia(pg, 'z1'); pg.click('[data-cert="3"]'); pg.locator('.qz-opz-b', has_text='giusta1').click(); giro(pg); p0 = pg.evaluate(REC); pg.evaluate("() => document.querySelector('.visore-testa .btn-testo').click()"); pg.wait_for_selector('.visore', state='detached')
+    pg.evaluate("id => SessioneQuiz.riprendi(id)", primo); pg.wait_for_selector('.qz-verdetto'); giro(pg); scambia(pg, sc); p1 = pg.evaluate(REC); ok(p0['log'] == 2 and p1 == {**p0, 'ok': p0['ok'] + 1}, 'C2 rifatta in un altro quiz: nessun tentativo o passo in più (%s → %s)' % (p0, p1))
 
     # D
     def sim():
