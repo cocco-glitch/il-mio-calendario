@@ -1903,3 +1903,8 @@
 ## 12:16Z
 - UTENTE: tempi copiati dalla pagina di prova. Voce del dispositivo, nessuna «figura aperta»; il paragrafo della Figura 1.1 letto intero in 15,4 s, senza pausa. Fra un paragrafo e l’altro circa 10 ms. «Concetto 1 di 3» annullato a 3,6 s e a 2,0 s, causa da capire.
 - verifica · B: il paragrafo non è stato diviso, quindi in quel momento la miniatura della 1.1 non c’era. Da capire se il disegno manca del tutto o arriva tardi. E indaga prima di pinoutikz.
+
+## 12:18Z
+- commit · A dc104e1d (91dd90ba più forma del piano), pre-push in corso. «Carte sostituite»: 364 ordini di rimessa, 337 sbagliati prima, 0 ora; 100 mazzi a caso, 142 storie sbagliate prima, 0 ora. La prova precedente «325 carte tutte giuste» NON valeva. Limite: due voti identici in tutto su due carte della stessa catena non si distinguono.
+- verifica · A: il rosso di v065_ecosistema veniva dal controllo sulla forma del piano; con dati veri non succedeva. Attese del test invariate.
+- ordine · A: unione finale con C 81f417f2 dopo la CI verde di 97d23cb7.
