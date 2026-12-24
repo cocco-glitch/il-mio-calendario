@@ -1665,3 +1665,8 @@
 - UTENTE: nella PWA ha caricato 200/250 MB di PDF di biologia in una cartella e «sta caricando da troppo».
 - verifica · B, 6f in Chromium su computer: un PDF da 240 MB in 1,6 s, otto da 30 MB in 2,2 s. Quindi sul dispositivo si ferma; causa non accertata, sospetto la memoria (circa 3 copie del file) o file non ancora scaricati da iCloud. La schermata non mostra avanzamento.
 - ordine · C, N35 dopo i tre commit piccoli.
+
+## 10:00Z
+- UTENTE: da Drive può solo cercare per nome, con circa 20 lezioni dai nomi particolari; chiede una scelta più immediata e un tasto unico per preparare tanti file per Claude.
+- verifica · B, codice online: senza scrivere niente il selettore mostra i 40 PDF modificati più di recente e se ne possono scegliere più di uno; mancano cartelle, «seleziona tutti» e preparazione in gruppo. I permessi per leggere le cartelle ci sono già.
+- ordine · A il selettore per cartelle, C la preparazione in gruppo dentro N35.
