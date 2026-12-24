@@ -33,6 +33,8 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N23 | media | dopo l'esame le voci non fatte restavano «in ritardo» per sempre in Oggi, Progressi e Piano (83 su 188 nella prova), e «Studia ora» le riproponeva (già online) | corretto dal giorno dopo l'esame, `piano_esami`; con una data nuova tornano da recuperare |
 | N24 | bassa | Progressi: «Nessun esame in arrivo» con l'esame di un piano fra 22 giorni, che Oggi e Preparazione mostravano (già online) | corretto, `piano_esami` |
 | N25 | media | rete lenta: un secondo tocco mentre il file arriva apriva due fogli uguali; 12 casi su 116 pulsanti (Preparazione, Studia ora, Crea, Prepara la giornata, Nuova mappa, Nuova simulazione, rituale, Problemi tecnici); «Inizia» toccato due volte apriva anche «Preparazione» (già online) | corretto in un punto solo (`unico()`), `doppio_tocco`; solo i pulsanti delle schermate principali, non i menu |
+| N26 | media | un ripasso spostato a mano (anche da «Chiudi la giornata») tiene la chiave dopo «Ricalcola»: lo spostamento vecchio lo portava nel giorno sbagliato, sopra ad altro; 52 sequenze casuali su 200 (già online) | corretto: lo spostamento vale per il calendario in cui è nato, `piano_integro` |
+| N27 | bassa | argomento breve (sessione L1–L4) finito con «Senza mappe e carte»; tolto il taglio, il secondo «Ricalcola» dava per fatta l'Elaborazione mai fatta (già online) | corretto per i piani calcolati da adesso, `piano_integro` |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
 comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.
@@ -73,8 +75,8 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | Voce | Esito |
 |---|---|
 | ritardo di 1, 7 e 15 giorni | verificata a mano: nessuna sovrapposizione, mai oltre le ore |
-| voce spostata a mano e poi ricalcolo | verificata a mano: nessuna voce doppia |
-| ricalcolare due volte non cambia niente | verificata, a mano |
+| voce spostata a mano e poi ricalcolo | errore N26: la prova a mano aveva guardato solo le lezioni |
+| ricalcolare due volte non cambia niente | errore N27; ora `piano_integro`, 200 sequenze |
 | proprietà su 260 piani a caso (62 con argomenti fuori) | 0 oltre le ore, 0 sovrapposizioni, 0 dopo l'esame o prima di oggi, 0 argomenti spariti, 0 casi con più ore e più argomenti fuori |
 | memoria piena | 1.4.a |
 | programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice |
