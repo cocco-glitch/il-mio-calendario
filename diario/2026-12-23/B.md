@@ -929,3 +929,8 @@
 ## 01:15Z
 - verifica · CI 51478255678 su C 1d85d732: rossi rapido_comandi e cartelle_vista (attesi, di A) e blocco_app in WebKit (scimmia, seme 3, passo 29): menu lungo di «Oggi» aperto dopo un doppio tocco. Verde in 6 CI precedenti; il codice del menu è uguale a main.
 - ipotesi · B, letta e non provata: ridisegno fra pointerdown e pointerup, il timer di 450 ms non si ferma. C la riproduce prima di correggere.
+
+## 01:22Z
+- verifica · D, «Chiedi a Wind» su A 8fce9f19: SÌ, nessuna regressione. 30 giri da 30 gesti, mai due domande insieme né risposte scambiate; numeri identici a main (residui noti: 13/15, 7/8); unità 680/680 vere passano, 0/690 false; guida «?» 22/22 interi.
+- decisione · D, B d’accordo: dopo «Annulla» la voce riparte solo se l’aveva fermata la domanda (uguale a main).
+- stato · tre difetti minori passati ad A, in fondo al treno. Non provato: AI vera, voce vera, iPhone e iPad veri.
