@@ -1524,3 +1524,7 @@
 ## 08:46Z
 - verifica · D, E adfcf76d (7): SÌ. E 70174cde e 28470db6 (controlli sui numeri fuori da app.js): NO per ora, lezione_domande rosso perché il test non carica il file nuovo; con quel caricamento passa tutto. app.js 825 kB contro 841, confronto approssimato.
 - ordine · E corregge il test e dice se lo spostamento va da solo sopra 76793cf8: serve ad A per il recupero delle carte. C deve dire quando arriva bfaa3ea3.
+
+## 08:48Z
+- errore · A, trovato prima del codice: con «Annulla» e nuovo voto, se il voto sbagliato era già su Drive, rientra su tutti e due i dispositivi (atteso 3-3-4, risultato 3-3-1-4). L’unione conta i voti mancanti invece di sapere quali. Correzione: campo facoltativo con i voti tolti; l’app vecchia lo ignora.
+- stato · stime di A senza pre-push (28–30 min l’uno): voti tolti 20 min, recupero 30, «Annulla» 20. app.js: ne servono circa 700 B, con la 6g ne restano 339; «Annulla» aspetta lo spostamento di E.
