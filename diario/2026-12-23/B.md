@@ -1305,3 +1305,7 @@
 
 ## 06:09Z
 - errore · D, su 8599dac0 (senza la 6d): con tre dispositivi e orologi a caso 27 record su 40 restano diversi dopo 3 giri completi di sincronizzazione, con stato «ok»; con orologi giusti 0 su 40. Riguarda anche voti delle flashcard, risposte ai quiz e ripristino da backup. Conta la differenza fra dispositivi: succede anche a +23 h e −23 h.
+
+## 06:10Z
+- verifica · CI 51521827488 sulla 6c 8599dac0 ROSSA in cartelle_vista: «Wind sa spiegarlo». Causa: accorciando le novità della guida per stare nel tetto di aiuti.js, A ha tolto «cartelle e sottocartelle». L’app funziona. B aveva approvato i testi accorciati senza controllare quali test li leggono.
+- decisione · B: il test non si tocca, le parole tornano; 6c e 6d diventano una versione sola con una CI sola.
