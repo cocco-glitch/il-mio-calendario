@@ -1,7 +1,8 @@
-"""Punti chiave cercati in una risposta scritta a parole (Locale.rubrica, 24/12/2026, revisione delle risposte scritte): risposta aperta del quiz.
+"""Punti chiave cercati in una risposta scritta a parole (Locale.rubrica, 24/12/2026, revisione delle risposte scritte): risposta aperta del quiz e «Confronta» del richiamo, stessa funzione.
 - A un punto fatto di sigle o numeri («pH 7,4», «DNA e RNA») va trovato per intero: prima risultava coperto anche da «boh» o dal campo vuoto.
 - B un numero diverso o una negazione in più o in meno → non trovato, in italiano e in inglese.
 - C le risposte giuste scritte con parole proprie restano trovate come prima.
+- D nel richiamo di fine lezione «Confronta» dice lo stesso.
 È una proposta: il voto resta allo studente. Più materie, due lingue, nessuna AI."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -24,5 +25,8 @@ with sync_playwright() as p:
     c = [(p, s) for p, s, _ in SIGLE]; si = trova(c); no = [x for x in c if x not in si]; ok(not no, 'A sigle e numeri che ci sono: non trovati %d su %d %s' % (len(no), len(c), no))
     r = trova(CONTRARI); ok(not r, 'B il contrario o un altro numero: trovati per sbaglio %d su %d %s' % (len(r), len(CONTRARI), r))
     si = trova(GIUSTE); no = [x for x in GIUSTE if x not in si]; ok(not no, 'C con parole proprie: non trovate %d su %d %s' % (len(no), len(GIUSTE), no))
+    pg.evaluate("async () => { await caricaChunk('richiamo.js', () => typeof RichiamoFinale !== 'undefined'); RichiamoFinale.lezione({ unita: [{ uid: 'u1', titolo: 'Cellula', concettiChiave: ['DNA', 'Test t', 'Reazione reversibile', 'Potenziale di membrana'] }] }, { uid: 'u1', t: 'Cellula', k: 'k1' }); }")
+    for testo, atteso in (('', '○○○○'), ('la reazione non è reversibile', '○○○○'), ('Il DNA. La reazione è reversibile. I potenziali di membrana.', '✓○✓✓')):
+        pg.fill('[aria-label="Testo del richiamo"]', testo); pg.click('.foglio button:has-text("Confronta")'); v = pg.evaluate("() => [...document.querySelectorAll('.rich-esito li:not(.piccolo)')].map(x => x.textContent[0]).join('')"); ok(v == atteso, 'D «Confronta» con «%s»: %s (atteso %s)' % (testo, v, atteso))
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
