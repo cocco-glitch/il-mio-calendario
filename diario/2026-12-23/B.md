@@ -965,3 +965,6 @@
 ## 01:33Z
 - verifica · D, patch di E b7c0b47c: SÌ a CI verde. 2.000 reti a caso, 0 casi senza apertura (con 61b76480 283 su 1.500); mai più di 3 scarichi vivi; paragrafo fermo a 706 px. Costo accettato da D e B: blocco perso in 74 s dopo «Prova di nuovo» (prima 15). Se il limite di 130 s è vero, un blocco più lento non si apre in nessuna versione.
 - decisione · B: la patch torna nella 6 (C), così la correzione della lezione ferma non aspetta le figure. Non provato: Claude vero, rete lenta vera.
+
+## 01:35Z
+- commit · F 5c8c8f2b, solo test: voce guasta che torna mentre si registra resta zitta; tolta la riga che la protegge il test è rosso. F è fermo, aspetta l’hash di piano-dopo.
