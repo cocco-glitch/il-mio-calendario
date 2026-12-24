@@ -1110,3 +1110,7 @@
 
 ## 03:32Z
 - commit · C c94333c4 = f9278c8d + patch di E (5c5cfd9e) + ff1d3094 (86829f63) + riga in tutti.sh, pre-push verde. CI 51501147362 in corso. Base diretta da main 91bee8f2. D la guarda, F ci unisce la sua coda.
+
+## 03:34Z
+- commit · A 38408f18, coda completa (frase a metà, appunto diviso, minuti per lezione, flashcard), pre-push in corso, poi CI. 6 rossi prima, 0 ora. app.js: +2.771 B su 952c20c1, 1.908 liberi; A prepara lo spostamento del codice di riserva.
+- verifica · dati_cancellati: 66 giri di A e 12 di D sullo stesso test, 0 blocchi: limite superiore al 95% circa 3,8% a giro (non 2,5%: i 56 giri di D erano di un altro banco). Causa ignota, ora c’è una guardia che dice il passo. 11d90be4 rientra se la CI di 38408f18 è verde.
