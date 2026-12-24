@@ -612,6 +612,7 @@ const Stato = (() => {
     },
     /** U-004: modifiche in attesa di essere salvate e nuovo tentativo a richiesta. */
     get nonSalvati(): number { return daRitentare.size; },
+    inAttesa: (id: string): boolean => daRitentare.has(id),
     ritenta,
     /** v0.56.1: si risolve quando tutte le scritture IndexedDB avviate finora sono confermate (oncomplete). */
     scritto(): Promise<void> { return Promise.all(Array.from(inCorso)).then(() => undefined); },

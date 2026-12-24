@@ -187,10 +187,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara, un PDF alla volta. Se si interrompe, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
+    ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
+    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.', ['studiotre', 'ricalcola']],
     ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
-    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
-    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
+    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra cosa è fatto prima di salvare, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
+    ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina.', ['bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

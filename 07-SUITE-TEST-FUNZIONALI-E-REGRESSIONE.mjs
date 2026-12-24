@@ -1553,7 +1553,7 @@ await t('v0.58 Q2: QuizRifare.dovute — l\'illusione di oggi torna oggi, in tes
     { id: 'sq-4', sk: 'X-9-9', neuro: { due: '2026-11-01', tag: [] } },
     { id: 'sq-5', sk: 'C-1-1', deleted: true, neuro: { due: '2026-11-01', tag: [] } },
   ];
-  const sb = { console, Stato: { tutti: () => recs, prendi: () => null }, Dominio: { domandeDi: () => null }, trovaScheda: sk => sk === 'C-1-1' ? { pk: {}, m: 'C' } : null, ymd: () => OGGI };
+  const sb = { console, Stato: { tutti: () => recs, prendi: () => null }, Dominio: { domandeDi: () => null }, trovaScheda: sk => sk === 'C-1-1' ? { pk: {}, m: 'C' } : null, ymd: () => OGGI, Ripassi: { dovuta: (r, due, g) => !!due && due <= g } };   // senza esami; con l'esame: test/ripasso_finale.py
   vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(d, 'out', 'aq.js'), 'utf8') + '\n' + fs.readFileSync(path.join(d, 'out', 'qr.js'), 'utf8') + '\n;this.QuizRifare = QuizRifare;', sb);
   const ids = sb.QuizRifare.dovute(OGGI).map(s => s.id);
   eq(ids, ['sq-2', 'sq-1'], 'illusione prima, futuro/irrisolvibile/eliminato esclusi');

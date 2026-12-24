@@ -80,7 +80,7 @@ const CentroUI = (() => {
     return { v, problemi, corr };
   }
   /** Libri del record con una mappa delle pagine utilizzabile: il primo serve alla verifica delle citazioni. */
-  const libriVerificabili = (r: CreazioneRec) => (r.fonti ? r.fonti.libri : []).map(l => Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, l.nome)))
+  const libriVerificabili = (r: CreazioneRec) => (r.fonti ? r.fonti.libri : []).map(l => Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, l.nome, l.pdf)))
     .filter((x): x is LibroRec => !!x && !x.deleted && x.fonte !== 'nessuna' && !!x.mappa && x.mappa.fonte !== 'nessuna' && x.mappa.tratti.length > 0);
   const pdfScelti = new Map<string, { file: Blob; versione: string }>();
   const validitaDrive = new Map<string, 'attesa' | 'valida' | 'cambiata' | 'non-disponibile'>();
@@ -181,7 +181,7 @@ const CentroUI = (() => {
   /** Libro con l'indice che conosce le pagine del microstep e un PDF da cui estrarre il testo. */
   function libroPer(r: CreazioneRec, ms: string): { libro: LibroRec; p: PagineMicro } | null {
     for (const l of r.fonti ? r.fonti.libri : []) {
-      const libro = Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, l.nome));
+      const libro = Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, l.nome, l.pdf));
       if (!libro || libro.deleted || !libro.indice || !libro.indice.length || !libro.pdf.length) continue;
       const p = Centro.pagineMicrostep(libro.indice, libro.mappa, ms);
       if (p && p.pdfDa !== null) return { libro, p };
@@ -194,7 +194,7 @@ const CentroUI = (() => {
   /** Senza indice del libro: IndicePagine cerca il microstep in tutto il testo (primo libro della materia con PDF). */
   async function trovaPagine(r: CreazioneRec, ms: string): Promise<{ trovate: PagineTrovate; testi: PaginaTestoIdx[] } | null> {
     for (const lf of r.fonti ? r.fonti.libri : []) {
-      const l = Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, lf.nome));
+      const l = Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, lf.nome, lf.pdf));
       if (!l || l.deleted || !l.pdf.length) continue;
       const testi = await testoLibroCentro(l);
       const sc = r.piano ? r.piano.schede.find(x => Centro.fonte(x) === ms) : undefined;
@@ -340,7 +340,7 @@ const CentroUI = (() => {
         const fv = fonti.valori();
         // Un record `libro` per ogni libro scelto (solo nomi e misure): la fonte scelta a mano resta (Centro.libroDa).
         for (const l of fv.libri) {
-          const prec = Stato.prendi<LibroRec>(Centro.idLibro(nome, l.nome)), nuovo = Centro.libroDa(nome, l, prec);
+          const prec = Stato.prendi<LibroRec>(Centro.idLibro(nome, l.nome, l.pdf)), nuovo = Centro.libroDa(nome, l, prec);
           if (!prec || JSON.stringify(prec) !== JSON.stringify(nuovo)) Stato.salva(nuovo, true);   // niente sync se non cambia
         }
         salva({ ...base, materia: codice, nomeMateria: nome, step: st, titolo: titolo.value.trim() || undefined, data: data.value || undefined,
@@ -570,7 +570,7 @@ const CentroUI = (() => {
           troncato: true, ultimoCompleto: ultimo, avvisi: [], errori: [] }, { perScheda: PER() });
       } else {
         const lst = bersaglio.map(n => delPiano(n)).filter((x): x is SchedaCentro => !!x);
-        const libri = (r.fonti ? r.fonti.libri : []).map(l => Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, l.nome))).filter((x): x is LibroRec => !!x);
+        const libri = (r.fonti ? r.fonti.libri : []).map(l => Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, l.nome, l.pdf))).filter((x): x is LibroRec => !!x);
         const pagine: Record<string, PagineMicro> = {}, daFonte = Centro.paginePer(libri, lst.map(Centro.fonte));   // fase 14: pagine del microstep d'origine
         for (const x of lst) { const f = Centro.fonte(x), tv = trovatePer.get(r.id + '|' + f), pg = daFonte[f] || (tv && tv.pagine); if (pg && !pagine[x.micro[0]]) pagine[x.micro[0]] = pg; }   // blocco 2
         const proprietario = Drive.eProprietario();

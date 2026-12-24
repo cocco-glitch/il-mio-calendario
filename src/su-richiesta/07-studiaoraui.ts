@@ -79,7 +79,7 @@ const StudiaOra = (() => {
     }
     // 6: consolidamento — sotto-step verificati in ≥ 2 giorni, stabilità < 21 g, non ancora scaduti
     for (const m of Stato.tutti<MemoriaV>('memoria')) {
-      if (!m.er.startsWith('sub:') || m.esposto || !(m.s < 21) || m.due <= g) continue;
+      if (!m.er.startsWith('sub:') || m.esposto || !(m.s < 21) || Ripassi.dovuta(m, m.due, g)) continue;
       const giorni = new Set((m.log || []).filter(l => l[1] > 0).map(l => l[0])); if (giorni.size < 2) continue;
       const k = m.er.slice(4), sc = Ripassi.schedaDaProporre(k); if (!sc) continue;
       out.push({ id: 'cons:' + k, livello: 6, ind: -m.s, metodo: 'quiz', min: MIN, gruppo: 'step', motivo: 'da fissare prima che si stabilizzi (stabilità ' + Math.round(m.s) + ' g)',
@@ -102,7 +102,7 @@ const StudiaOra = (() => {
     // 6 (blocco 6): concetti «in consolidamento» (padronanza 'con:'), una voce per scheda, con i concetti nel motivo
     const perScheda = new Map<string, { et: string[]; s: number }>();
     for (const m of Stato.tutti<MemoriaCon>('memoria')) {
-      if (!m.er.startsWith('con:') || m.deleted || m.ripiego || m.due <= g || Concetti.stato(m, g).stato !== 'in_consolidamento') continue;
+      if (!m.er.startsWith('con:') || m.deleted || m.ripiego || Ripassi.dovuta(m, m.due, g) || Concetti.stato(m, g).stato !== 'in_consolidamento') continue;
       const x = perScheda.get(m.sk) || { et: [], s: Infinity }; x.et.push(m.etichetta); x.s = Math.min(x.s, m.s); perScheda.set(m.sk, x);
     }
     for (const [sk, x] of perScheda) {

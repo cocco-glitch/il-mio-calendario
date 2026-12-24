@@ -12,11 +12,14 @@ const ContiRicalcolo = (() => {
     const albero = new Map<string, { due?: string; n: number; v: number }>();
     for (const v of Carte.voci()) { const m = Carte.mem(v); for (let id = v.c.mazzo, k = 0; id && k < 20; id = Stato.prendi<Mazzo>(id)?.padre || '', k++) {
       const c = albero.get(id) || { n: 0, v: 0 }; albero.set(id, c); c.n++; if (m) { c.v++; if (!(c.due! < m.due)) c.due = m.due; } } }
-    // l'argomento con le carte solo nei sotto-mazzi non è fra i materiali: qui porta solo scadenza e quota
-    const soli: Svolto[] = []; for (const p of Studio.pkPiani() as PkPianoAI[]) for (const x of p.unita || []) { const id = mazzoPiano(p.id, x.uid), a = albero.get(id); if (a?.due && !per.has(id)) soli.push({ t: 'carte', u: Materiali.di(p.id, x.uid), tt: [], tot: 0, due: a.due, q: a.v / a.n }); }
+    // scadenza e quota sono dell'argomento, non di un mazzo: un piano rifatto ne ha due, e le carte possono stare solo nei sotto-mazzi (24/12, N38)
+    const soli: Svolto[] = []; for (const p of Studio.pkPiani() as PkPianoAI[]) if (p.unita) for (const x of p.unita) {
+      const a = mazziArgomento(p, x.uid).flatMap(id => albero.get(id) || []), due = a.flatMap(y => y.due || []).sort()[0];
+      if (due) soli.push({ t: 'carte', u: Materiali.di(p.id, x.uid), tt: [], tot: 0, due, q: a.reduce((t, y) => t + y.v, 0) / a.reduce((t, y) => t + y.n, 0) });
+    }
     return soli.concat(l.filter(m => m.u && m.t !== 'app').map(({ t, id, u }) => {
-      let ok = 0; const c = per.get(id), a = albero.get(id), tt = t === 'lez' ? partiViste(Stato.prendi<LezioneRec>(id)!) : c ? c.tt : (ArchivioQuiz.quiz(id)?.domande || []).map(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); if (s?.n && s.esito) ok++; return s?.n ? quando(s.ultima, s) : 0; });
-      return { t, u, tt: tt.filter(Boolean), tot: tt.length, due: a?.due, q: a && a.v / a.n, ok };
+      let ok = 0; const c = per.get(id), tt = t === 'lez' ? partiViste(Stato.prendi<LezioneRec>(id)!) : c ? c.tt : (ArchivioQuiz.quiz(id)?.domande || []).map(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); if (s?.n && s.esito) ok++; return s?.n ? quando(s.ultima, s) : 0; });
+      return { t, u, tt: tt.filter(Boolean), tot: tt.length, ok };
     }));
   }
 

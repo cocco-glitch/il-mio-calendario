@@ -209,9 +209,9 @@ const Carte = (() => {
   }
   let pronta: { k: string; l: Voce[] } = { k: '', l: [] };
   function calcola(ids: string[] | undefined, oggiK: string, richiesta: boolean): Voce[] {
-    const tutte = voci(ids);
-    const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && x.m.due <= oggiK && x.m.ultimo !== oggiK)
-      .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), forza(x.m!.s)) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);
+    const tutte = voci(ids); let posti = ripassiPerGiorno();   // 24/12: il limite vale per le scadute; quelle di turno prima dell'esame entrano tutte, se no qualcuna non tornerebbe più
+    const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && Ripassi.dovuta(x.m, x.m.due, oggiK) && x.m.ultimo !== oggiK)
+      .map(x => ({ v: x.v, turno: x.m!.due > oggiK, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), forza(x.m!.s)) })).sort((a, b) => a.r - b.r).filter(x => x.turno || posti-- > 0).map(x => x.v);
     const nuove = tutte.filter(v => !mem(v)).slice(0, nuoveRimaste(oggiK, richiesta));
     // alternanza: una nuova ogni 3 ripassi; mai due carte di fila dello stesso mazzo se evitabile
     const out: Voce[] = []; let i = 0, j = 0;
@@ -225,15 +225,15 @@ const Carte = (() => {
   }
   /** 24/12 (N32): le carte di un argomento per il suo ripasso, sotto-mazzi compresi e anche non in scadenza: prima le scadute, poi le meno ricordate, in fondo le mai viste.
    *  Un mazzo eliminato non ne ha. I voti contano, uno al giorno se la carta non è in scadenza (avviaCarte). */
-  function diArgomento(id: string): Voce[] {
+  function diArgomento(ids: string[]): Voce[] {
     const g = ymd(new Date()), r = (v: Voce) => { const m = mem(v); return m?.ultimo ? Ripassi.recuperabilita(Math.max(0, giorni(m.ultimo, g)), forza(m.s)) - +(m.due <= g && m.ultimo !== g) : 2; };
-    return Stato.prendi(id) ? voci([id]).map(v => ({ v, r: r(v) })).sort((a, b) => a.r - b.r).map(x => x.v) : [];
+    const vivi = ids.filter(id => Stato.prendi(id)); return vivi.length ? voci(vivi).map(v => ({ v, r: r(v) })).sort((a, b) => a.r - b.r).map(x => x.v) : [];
   }
   function conta(ids?: string[]): { nuove: number; ripasso: number; totale: number } {
     const oggiK = ymd(new Date()), tutte = voci(ids);
-    let nuove = 0, ripasso = 0;
-    for (const v of tutte) { const m = mem(v); if (!m) nuove++; else if (m.due <= oggiK && m.ultimo !== oggiK) ripasso++; }
-    return { nuove: nuove && Math.min(nuove, nuoveRimaste(oggiK)), ripasso: Math.min(ripasso, ripassiPerGiorno()), totale: tutte.length };
+    let nuove = 0, ripasso = 0, turno = 0;
+    for (const v of tutte) { const m = mem(v); if (!m) nuove++; else if (Ripassi.dovuta(m, m.due, oggiK) && m.ultimo !== oggiK) m.due > oggiK ? turno++ : ripasso++; }
+    return { nuove: nuove && Math.min(nuove, nuoveRimaste(oggiK)), ripasso: turno + Math.min(ripasso, ripassiPerGiorno()), totale: tutte.length };
   }
   /** Prossimo intervallo (giorni) per ogni voto, da scrivere sui tasti. */
   function anteprima(v: Voce): number[] {
@@ -535,8 +535,6 @@ function creaMazzoPiano(pid: string, uid: string, titolo: string): string {
   if (!vivo(id)) Carte.nuovoMazzo(titolo, pa, { id });
   return id;
 }
-/** Flashcard scritte a mano per un'unità del piano: il mazzo nasce con la prima carta salvata, non se si annulla. */
-const scriviCarte = (pid: string, uid: string, titolo: string): void => editorCarta(mazzoPiano(pid, uid), undefined, () => { creaMazzoPiano(pid, uid, titolo); });
 
 /** 24/12: importare un mazzo e il suo menu «⋯» stanno in 07-importacarte.ts (studio-verifica.js): si usano di rado, app.js li portava a ogni avvio. */
 const conImporta = (fai: () => void) => void caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined').then(fai, (e: Error) => avviso('Non disponibile: ' + e.message));

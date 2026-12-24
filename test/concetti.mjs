@@ -310,7 +310,7 @@ t('S9 generalità: verifica su una materia mai vista (psichiatria), stessa regol
 t('S9 agganci: coda «concetti» (app.js), voce «concetti» in Studia ora, settimana finale, verifica senza punteggio', () => {
   const co = leggi('07-coda.ts'), so = leggi('su-richiesta/07-studiaoraui.ts'), qa = leggi('07-quizapp.ts'), ca = leggi('07-cattura.ts');
   vero(/'concetti'\]/.test(co.split('\n').find(l => l.includes('const ORDINE')) || '') && /apri: \(\) => conMotoreStudio\(\(\) => VerificaConcetti\.avvia\(sk, x\.et\)\)/.test(co), 'sorgente concetti nella coda unica, chunk del motore');
-  vero(/m\.due <= g && m\.ultimo/.test(co) && /!m\.ripiego/.test(co), 'solo scaduti e mai il ripiego');
+  vero(/Ripassi\.dovuta\(m, m\.due, g\) && m\.ultimo/.test(co) && /const dovuta = .*!!due && \(due <= g \|\| finali\(g\)\.has\(r\.id\)\)/.test(leggi('07-memoria.ts')) && /!m\.ripiego/.test(co), 'solo scaduti, o di turno nei 7 giorni prima dell’esame (24/12, scelta dell’utente), e mai il ripiego');
   vero(/if \(v\.tipo === 'concetti' && v\.id\) \{ VerificaConcetti\.avvia\(v\.id, v\.con \|\| \[\]\)/.test(so), 'eseguiVoce');
   vero(/\/\^FINALE-\|~FIN~\/\.test\(x\.v\.k\)/.test(so) && /d >= 1 && d <= 7/.test(so) && /VerificaConcetti\.perFinale\(/.test(so), 'settimana finale: voce del piano o esame tra 1 e 7 giorni');
   vero(/const diagnostica=prova \|\| !!info\?\.diagnostica;/.test(qa) && /if \(gen && !diagnostica && info && info\.verifica\) \{ r\.verifica = true;/.test(qa) && /if \(d\.verifica\) \{/.test(ca), 'QuizApp → Cattura con verifica; prove e diagnostiche escluse');

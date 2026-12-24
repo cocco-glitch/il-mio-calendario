@@ -41,9 +41,9 @@ const Crea = (() => {
       mappe: mappe.map(m => ({ id: m.id, titolo: m.titolo, voto: m.revisione ? m.revisione.voto : undefined })) };
   }
   function esegui(cosa: CosaCrea, f: FonteCrea): void {
-    if (f.k === 'altro') { void scegliLibro('Scegli il libro').then(l => { if (l) esegui(cosa, { k: 'libro', id: l.id, titolo: l.nome, sotto: '' }); }); return; }   // U-052
+    if (f.k === 'altro') { void caricaBibliotecaUI().then(() => Biblioteca.scegli('Scegli il libro')).then(l => { if (l) esegui(cosa, { k: 'libro', id: l.id, titolo: l.nome, sotto: '' }); }); return; }   // U-052
     const libro = f.id ? Stato.prendi<LibroRec>(f.id) : undefined, ap = f.id ? Stato.prendi<Appunto>(f.id) : undefined, mp = f.k === 'mappa' && f.id ? Stato.prendi<MappaRec>(f.id) : undefined;
-    if (cosa === 'mappe' && f.k === 'concetti') { void scegliLibro('Concetti di quale libro?').then(l => { if (l) { vai('appunti'); apriMappaConcetti(l.id); } }); return; }   // intervento 7
+    if (cosa === 'mappe' && f.k === 'concetti') { void caricaBibliotecaUI().then(() => Biblioteca.scegli('Concetti di quale libro?')).then(l => { if (l) { vai('appunti'); apriMappaConcetti(l.id); } }); return; }   // intervento 7
     if (cosa === 'mappe') { vai('appunti'); if (f.k === 'libro' && libro) apriMappaLibro(libro.id); else apriMappa(); return; }
     if (mp) { daMappa(cosa, mp); return; }
     if (cosa === 'quiz') {

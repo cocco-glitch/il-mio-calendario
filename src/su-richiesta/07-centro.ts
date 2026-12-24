@@ -341,14 +341,18 @@ const Centro = (() => {
   }
 
   /** «lib-biologia-campbell-biologia-2a-ed»: un record per libro e materia. */
-  const idLibro = (materia: string, nome: string) => FontiStudio.idLibro(materia, nome);
+  function idLibro(materia: string, nome: string, pdf: string[] = []): string {
+    const base = FontiStudio.idLibro(materia, nome); if (typeof Stato === 'undefined') return base;
+    const id = FontiStudio.idPer(materia, nome, nome + '.pdf', ...pdf), l = Stato.prendi<LibroRec>(base);
+    return !Stato.prendi(id) && l?.nome.toLowerCase() === nome.toLowerCase() ? base : id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
+  }
 
   /**
    * Libro trovato/scelto (e magari appena misurato) → record `libro`. Solo nomi e misure: mai PDF né testo.
    * Una fonte scelta dallo studente (B a mano, C indice, D nessuna) vince sulla misura automatica; ancore, indice e prova restano.
    */
   function libroDa(materia: string, l: LibroMP, prec?: LibroRec | null): LibroRec {
-    const base: LibroRec = prec && !prec.deleted ? { ...prec } : { id: idLibro(materia, l.nome), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
+    const base: LibroRec = prec && !prec.deleted ? { ...prec } : { id: idLibro(materia, l.nome, l.pdf), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
     base.nome = l.nome; base.materia = materia;
     base.pdf = l.pdf.map(nome => { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, noto = base.pdf.find(p => p.nome === nome);
       return { ...noto, nome, ...(sd ? { segmentoDa: sd } : {}) }; });

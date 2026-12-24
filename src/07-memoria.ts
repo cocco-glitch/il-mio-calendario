@@ -135,6 +135,48 @@ const Ripassi = (() => {
   const A_RISCHIO = Fsrs.RISCHIO;
   type ElemR = { s: number; ultimo?: string; esposto?: boolean };
   let perMat: { v: number; m: Map<string, ElemR[]> } = { v: -1, m: new Map() };
+  type MemEsame = MemoriaV & { sk?: string; ripiego?: boolean };
+  const diSk = (sk?: string) => { if (!sk) return undefined; const t = trovaScheda(sk); return t ? materiaDi(t.k) : PianiAI.materiaDiSk(sk); };
+  /** 22/12: argomento importato ed eliminato. */
+  const tolta = (r: MemEsame): boolean => { const x = r.er.slice(4); return r.er.startsWith('con:') ? ImportaDrive.tolto(r.sk || '') : ImportaDrive.tolto(x) || r.er[0] === 's' && !Studio.trovaSotto(x); };
+  /** Tipo e id di «tipo:id» (anche «carta:id:r» e «appunto:id:sezione»). */
+  const parti = (r: MemEsame) => String(r.er || '').split(':'), forza = (r: MemEsame) => /^carta/.test(r.er) ? Carte.forza(r.s) : r.s;
+  function materiaDiMem(r: MemEsame): string | undefined {
+    const [t, id] = parti(r), c = Stato.prendi(id), k = t === 'sub' ? id : t === 'carta' ? c && CodaRipasso.subCarta(c as Carta).k : t === 'appunto' && (c as Appunto)?.sub;
+    return k ? materiaDi(k) : t === 'pag' ? diSk(id) : t === 'con' && !r.ripiego ? diSk(r.sk) : undefined;
+  }
+  /** 24/12 (scelta dell'utente): chi ha la data di ripasso oltre l'esame non tornava più prima. Negli ultimi 7 giorni torna una volta: ogni giorno la
+   *  sua parte (quanti ne restano ÷ giorni rimasti), i più deboli prima; mai il giorno dell'esame. Si legge soltanto: nessuna data salvata cambia, e il risultato
+   *  dipende solo dai dati, quindi è uguale su ogni dispositivo. Un esame senza materia vale per tutte, come nella priorità della coda. */
+  let fin = { v: -1, g: '', s: new Set<string>() };
+  function finali(g: string): Set<string> {
+    if (fin.v === Stato.ver && fin.g === g) return fin.s;
+    const s = new Set<string>(), es = esamiNoti().filter(e => e.data >= g && e.data <= piu(g, 7)).sort((a, b) => a.data < b.data ? -1 : 1);
+    fin = { v: Stato.ver, g, s }; if (!es.length) return s;
+    const gruppi = new Map<string, { da: [number, string][]; oggi: number }>();
+    // le unità che il piano ripassa già in quei giorni (per mazzo, sotto-mazzi compresi): le loro carte e domande non raddoppiano.
+    // Con un ripasso unico (VocePianoAI.unico) tornano lo stesso, ma solo negli ultimi 3 giorni
+    const gia = new Map<string, string[]>(), soli = new Set<string>();
+    for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (v.isRipassoFSRS && v.uid) {
+      const d = Studio.dataVoce(v, x, p.id); if (d >= piu(g, -7) && d <= piu(g, 7)) for (const k of mazziArgomento(p, v.uid).flatMap(Carte.albero)) { gia.set(k, [...gia.get(k) || [], d]); if ((v as VocePianoAI).unico) soli.add(k); }
+    }
+    const metti = (tipo: string, id: string, r: { due?: string; ultimo?: string }, forza: number, mat = '', mazzo = '') => {
+      const e = es.find(e => !mat || !e.materie?.length || traMaterie(e.materie, mat))?.data; if (!e || e === g || r.due! < e) return;
+      const w = soli.has(mazzo) ? 3 : 7, da = piu(e, -w), k = tipo + w + e; if (w > 3 ? gia.get(mazzo)?.some(d => d >= da && d < e) : g < da) return;
+      const x = gruppi.get(k) || { da: [], oggi: 0 }; gruppi.set(k, x);
+      if (r.ultimo === g) x.oggi++; else if (r.ultimo! < da) x.da.push([recuperabilita(giorni(r.ultimo!, e), forza), id]);
+    };
+    const lontana = (r?: { due?: string; ultimo?: string; s?: number }) => r?.ultimo && r.due! >= es[0].data && r.s! > 0;
+    for (const r of Stato.tutti<MemEsame>('memoria')) if (lontana(r)) {
+      const [t, id] = parti(r), c = Stato.prendi<Carta>(id);
+      if (/^(carta|appunto)$/.test(t) ? c : t === 'pag' ? trovaScheda(id) : !tolta(r) && (t === 'con' ? !r.ripiego && r.sk : schedaDaProporre(id))) metti(t, r.id, r, forza(r), materiaDiMem(r), c?.mazzo);
+    }
+    for (const q of Stato.tutti<StatQ>('statq')) if (lontana(q.neuro) && QuizRifare.risolvibile(q)) { const c = Stato.prendi<QCreato>(q.sk); metti('quiz', q.id, q.neuro!, q.neuro!.s!, diSk(q.sk), c?.pianoId && c.uid && mazzoPiano(c.pianoId, c.uid)); }
+    gruppi.forEach((x, k) => x.da.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).slice(0, Math.max(0, Math.ceil((x.da.length + x.oggi) / giorni(g, k.slice(-10))) - x.oggi)).forEach(y => s.add(y[1])));
+    return s;
+  }
+  /** Da ripassare il giorno `g`: scaduto, o di turno prima dell'esame. */
+  const dovuta = (r: { id: string }, due: string | undefined, g: string): boolean => !!due && (due <= g || finali(g).has(r.id));
   /** Elementi FSRS di ogni materia, da tutte le fonti (decisione 1): sotto-step ('sub:'), flashcard ('carta:'), concetti ('con:', non i
    *  ripieghi), pagine a memoria ('pag:'), sezioni degli appunti ('appunto:') e domande dei quiz ('statq', anche dei piani AI con
    *  PianiAI.materiaDiSk). La materia scritta per nome («Biologia») va sul codice della card («BIO»). Rifatti solo se i dati cambiano. */
@@ -145,19 +187,11 @@ const Ripassi = (() => {
       if (!mat || !x.ultimo || !(x.s > 0)) return;
       const c = materiaUnica(mat), l = m.get(c); if (l) l.push(x); else m.set(c, [x]);
     };
-    const diSk = (sk?: string) => { if (!sk) return undefined; const t = trovaScheda(sk); return t ? materiaDi(t.k) : PianiAI.materiaDiSk(sk); };
-    for (const r of Stato.tutti<MemoriaV & { sk?: string; ripiego?: boolean }>('memoria')) {
-      if (r.deleted) continue;
-      const er = String(r.er || ''); let mat: string | undefined;
-      if (/^(sub|pag):/.test(er) && (ImportaDrive.tolto(er.slice(4)) || er[0] === 's' && !Studio.trovaSotto(er.slice(4))) || er.startsWith('con:') && ImportaDrive.tolto(r.sk || '')) continue;   // 22/12: argomento importato ed eliminato
-      if (er.startsWith('sub:')) mat = materiaDi(er.slice(4));
-      else if (er.startsWith('carta:')) { const c = Stato.prendi<Carta>(er.slice(6).replace(/:r$/, '')), k = c && !c.deleted ? CodaRipasso.subCarta(c).k : undefined; mat = k && materiaDi(k); }
-      else if (er.startsWith('con:')) mat = r.ripiego ? undefined : diSk(r.sk);
-      else if (er.startsWith('pag:')) mat = diSk(er.slice(4));
-      else if (er.startsWith('appunto:')) { const a = Stato.prendi<Appunto>(er.slice(8, er.lastIndexOf(':'))); mat = a && !a.deleted && a.sub ? materiaDi(a.sub) : undefined; }
-      metti(mat, { s: er.startsWith('carta:') ? Carte.forza(r.s) : r.s, ultimo: r.ultimo, esposto: !!r.esposto });
+    for (const r of Stato.tutti<MemEsame>('memoria')) {
+      if (/^(sub|pag|con):/.test(r.er) && tolta(r)) continue;
+      metti(materiaDiMem(r), { s: forza(r), ultimo: r.ultimo, esposto: !!r.esposto });
     }
-    for (const q of Stato.tutti<StatQ>('statq')) if (!q.deleted && q.neuro && q.neuro.s && q.neuro.ultimo) metti(diSk(q.sk), { s: q.neuro.s, ultimo: q.neuro.ultimo });
+    for (const q of Stato.tutti<StatQ>('statq')) if (q.neuro?.s) metti(diSk(q.sk), { s: q.neuro.s, ultimo: q.neuro.ultimo });
     perMat = { v: Stato.ver, m }; return m;
   }
   /** «Ricordi oggi» di una materia (o, con un giorno futuro, la previsione senza ripassi): media delle R, ogni elemento pesa 1 (decisione 2). */
@@ -182,7 +216,7 @@ const Ripassi = (() => {
   function delGiorno(giorno = ymd(new Date())) {
     const tutte = Stato.tutti<MemoriaV>('memoria').filter(m => m.er.startsWith('sub:') && schedaDaProporre(m.er.slice(4)));   // 23/12 (B-2): di un corso eliminato no, toglieva il posto ai ripassi veri
     const fatti = tutte.filter(m => m.ultimo === giorno && m.n > 1);
-    const scadute = tutte.filter(m => m.due <= giorno && m.ultimo !== giorno && m.ultimo)
+    const scadute = tutte.filter(m => dovuta(m, m.due, giorno) && m.ultimo !== giorno && m.ultimo)
       .map(m => ({ m, k: m.er.slice(4), r: recuperabilita(Math.max(0, giorni(m.ultimo!, giorno)), m.s), esposto: !!m.esposto }))
       .sort((a, b) => a.r - b.r);
     const posti = Math.max(0, quanteAlGiorno() - fatti.length);
@@ -203,7 +237,7 @@ const Ripassi = (() => {
     return { ...r, ...(g ? { ultima: g } : {}), neuro: p || { ...q.neuro, ultimo: piu(oggi, -1), due: oggi } };
   }
 
-  return { letta, W, voto, passo, recuperabilita, intervallo, ritenzione, registra, inizializza, mem, ricordo, ricordoMateria, materieConRicordo, A_RISCHIO, delGiorno, quanteAlGiorno, schedaDaProporre, dataApprendimento, MIN_SCHEDA };
+  return { dovuta, finali, letta, W, voto, passo, recuperabilita, intervallo, ritenzione, registra, inizializza, mem, ricordo, ricordoMateria, materieConRicordo, A_RISCHIO, delGiorno, quanteAlGiorno, schedaDaProporre, dataApprendimento, MIN_SCHEDA };
 })();
 
 /** Trova una scheda dei pacchetti dal suo id (per aprirla dai ripassi). */

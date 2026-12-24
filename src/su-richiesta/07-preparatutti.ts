@@ -5,7 +5,7 @@
 const PreparaTutti = (() => {
   const CH = 'imc-prepara-claude', PAUSE = [2000, 8000, 30000];
   type Coda = { resta: string[]; tot: number; err: [string, string, string][]; /** perché è ferma */ ferma?: string; /** libro fermo per la rete l'ultima volta */ rete?: string };
-  let c: Coda | null = null, gira = false, basta = false, passo = ''; const conti = new Map<string, { l: LibroRec[]; n: number }>();
+  let segue: unknown, c: Coda | null = null, gira = false, basta = false, passo = ''; const conti = new Map<string, { l: LibroRec[]; n: number }>();
   let privata = false;   // la memoria non si può scrivere: la coda resta solo qui, e non si rilegge
   const leggi = () => { if (!privata) try { c = JSON.parse(localStorage.getItem(CH) || 'null') as Coda | null; } catch (_) { /* privata o rovinata */ } }; leggi();
   const scrivi = () => { try { if (c) localStorage.setItem(CH, JSON.stringify(c)); else localStorage.removeItem(CH); } catch (_) { privata = true; } };
@@ -72,7 +72,7 @@ const PreparaTutti = (() => {
   function lavora(prima?: () => void): Promise<void> {
     if (gira) { prima?.(); mostra(); return Promise.resolve(); }
     const f = () => { leggi(); prima?.(); return Schermo.durante(corri()); }, L = navigator.locks;
-    return L ? L.request(CH, { ifAvailable: true }, async k => { if (k) await f(); else avviso('La preparazione per Claude va già avanti in un’altra scheda dell’app.', 7000); }) as Promise<void> : f();
+    return L ? L.request(CH, { ifAvailable: true }, async k => { if (k) await f(); else avviso('La preparazione va già avanti in un’altra scheda dell’app.', 7000); }) as Promise<void> : f();
   }
   async function corri(): Promise<void> {
     if (!c) return;
@@ -117,15 +117,21 @@ const PreparaTutti = (() => {
     return [h('b', null, fatti() + (fatti() === 1 ? ' pronto' : ' pronti') + ' per Claude, ' + c.err.length + ' no'), ...err,
       h('div.bottoni', null, tasto(c.err.length === 1 ? 'Riprova questo' : 'Riprova questi ' + c.err.length, () => { avvia(c!.err.map(x => x[0])); }, true), tasto('Chiudi', via))];
   }
-  /** Ridisegna il riquadro se è a schermo; altrove, mentre lavora o se è interrotta, la pillola. */
+  /** La pillola apre la cartella del primo libro rimasto, dove c'è il riquadro con «Riprendi»: in cima alla Biblioteca può non esserci. */
+  async function porta(): Promise<void> {
+    vai('biblioteca'); await caricaBibliotecaUI(); await caricaChunk('cartelle-viste.js', () => typeof CartelleViste !== 'undefined'); await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
+    if (c) { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', libro: '', qui: Cartelle.di(c.resta[0] || '') }); disegna(); }
+  }
+  /** Ridisegna il riquadro e, mentre lavora o se è interrotta, la pillola. Dove c'è il riquadro la nasconde lo stile: tolta da qui, uscendo dalla cartella non tornava. */
   function mostra(): void {
+    if (c?.resta.length && !gira && !c.resta.some(id => libro(id)?.pdf.some(p => p.id))) { c = null; scrivi(); }   // eliminati tutti i rimasti: niente da riprendere
     const q = document.querySelector<HTMLElement>('[data-prepara-tutti]');
     if (q && c) { svuota(q); q.append(...dentro().filter(Boolean) as Node[]); }
-    let p = document.querySelector<HTMLElement>('[data-prepara-pillola]'); const si = !q && c && (gira || c.resta.length);
+    let p = document.querySelector<HTMLElement>('[data-prepara-pillola]'); const si = c && (gira || c.resta.length);
     if (!si) { p?.remove(); return; }
-    if (!p) { p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => { p!.remove(); vai('biblioteca'); } }, h('span.audio-giro'), h('span.audio-stato')); impila(p); }
+    if (!p) { segue ||= Stato.ascolta(mostra); p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => void porta() }, h('span.audio-giro'), h('span.audio-stato')); impila(p); }
     p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + c!.resta.length + (c!.resta.length === 1 ? ' rimasto' : ' rimasti');
-    p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Tocca per aprire la Biblioteca.');
+    p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Tocca per aprire la cartella.');
   }
   /** Riquadro della cartella aperta: la coda, se c'è; se no il tasto col numero dei libri da preparare (una ricerca sola su Drive, ricordata). */
   function riquadro(libri: LibroRec[]): HTMLElement {
@@ -141,7 +147,7 @@ const PreparaTutti = (() => {
         h('p.tenue.piccolo', null, (gia ? (gia === 1 ? '1 è già pronto. ' : gia + ' sono già pronti. ') : '') + 'Copia i PDF su Drive e ne salva il testo: in Claude si leggono anche oltre 10 MB.')); };
     const noto = conti.get(k);
     if (noto) metti(noto);
-    else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti] stato non disponibile', e));
+    else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti]', e));
     return q;
   }
   return { avvia, riquadro, mostra, pronto, libro: (l: LibroRec, p?: (s: string) => void) => Schermo.durante(prepara(l, p)) };

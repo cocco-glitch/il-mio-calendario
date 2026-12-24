@@ -74,11 +74,16 @@ function unitaRifatta(radice: string, titolo: string, materia?: string): string 
 /** «piano~uid» dell'unità rifatta a cui va un quiz del piano di prima; '' se il suo piano c'è o non si sa. */
 const quizRifatto = (r: QCreato): string => r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '';
 /** R1 (22/12): per ogni unità di un piano intelligente, i suoi quiz e i suoi mazzi, compresi quelli del piano di prima (come in Materiali). */
+let matPiani = { ver: -1, m: new Map<string, Map<string, { quiz: QCreato[]; mazzi: string[] }>>() };   // una volta per piano finché i dati non cambiano: la leggono i menu
+/** 24/12 (N38): i mazzi di un argomento. Con un piano rifatto sono due, e contano insieme per scadenze, ripassi e «Flashcard». */
+const mazziArgomento = (p: PkPiano, uid = ''): string[] => materialiPiano(p as PkPianoAI).get(uid)?.mazzi || [mazzoPiano(p.id, uid)];
 function materialiPiano(p: PkPianoAI): Map<string, { quiz: QCreato[]; mazzi: string[] }> {
-  const pid = p.id.replace(/^ai-/, '') + '~', m = new Map(p.unita.map(u => [u.uid, { quiz: [] as QCreato[], mazzi: [mazzoPiano(p.id, u.uid)] }])), di = (u: string) => u.startsWith(pid) ? m.get(u.slice(pid.length)) : undefined;
+  if (matPiani.ver !== Stato.ver) matPiani = { ver: Stato.ver, m: new Map() };
+  const noto = matPiani.m.get(p.id); if (noto) return noto;
+  const pid = p.id.replace(/^ai-/, '') + '~', m = new Map((p.unita || []).map(u => [u.uid, { quiz: [] as QCreato[], mazzi: [mazzoPiano(p.id, u.uid)] }])), di = (u: string) => u.startsWith(pid) ? m.get(u.slice(pid.length)) : undefined;
   for (const r of CreaQuiz.tutti()) (r.pianoId === p.id ? m.get(ArchivioQuiz.uidDi(r) || '') : di(quizRifatto(r)))?.quiz.push(r);
   for (const z of Carte.mazzi()) if (z.padre) di(unitaRifatta(z.padre, z.nome))?.mazzi.push(z.id);
-  return m;
+  matPiani.m.set(p.id, m); return m;
 }
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
