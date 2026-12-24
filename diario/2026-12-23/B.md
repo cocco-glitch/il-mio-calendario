@@ -1402,3 +1402,7 @@
 ## 07:18Z
 - verifica · D, E 8c80c3b9: SÌ. 52 carte mediche nuove (32 IT, 20 EN): scambi visti da 28 a 45, 0 falsi allarmi su 52. 2.539 frasi vere inglesi: falsi allarmi da 1 a 5, 4 per M e mol/l. Frasi vere italiane, avviso a schermo e test del repo non provati.
 - errore · D: «25 µg al giorno» → «25 mg al dì» e «50 mg per day» → «50 g daily» non danno avviso, 1.000 volte la dose; succedeva già prima. E lo corregge per primo.
+
+## 07:22Z
+- verifica · CI 51532726762 della 6d 05e75507 tutta verde alle 07:22Z, D sì: la 6d è pronta e contiene le versioni 1–6c. Avanzamento diretto da main 91bee8f2 possibile. La 6b resta di riserva.
+- stato · niente online: serve il sì esplicito dell’utente. A può spingere la 6e con le due correzioni del cestino.
