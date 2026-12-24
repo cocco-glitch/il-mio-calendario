@@ -27,8 +27,9 @@ const Rubrica = (() => {
         if (w.length > 2 && !STOP.has(w) && !VUOTE.has(w) && !(num && typeof Problemi !== 'undefined' && Problemi.nota_(f))) out.push({ w, f, d, r, c }); d = ''; r = false; }
       num = false; }
     return out; };
-  /** Stessa parola in un'altra forma: cambia solo la desinenza («vinse» e «vinta», «attrae» e «attraggono»). «glucosio» e «glucagone», «proteine» e «protoni» no. */
-  const uguale = (a: string, b: string) => { let k = 0; while (k < a.length && a[k] === b[k]) k++; const [x, y] = [a.length - k, b.length - k].sort((p, q) => p - q); return k > 6 || k > 2 && (y < (k > 3 ? 4 : 3) || x < 2 && y < 6 || k > 3 && x < 3 && y < 5); };
+  /** Stessa parola in un'altra forma: cambia solo la desinenza («vinse» e «vinta», «attrae» e «attraggono»). «glucosio» e «glucagone», «proteine» e «protoni» no, e nemmeno una parola derivata («media» e «mediana», «norma» e «normale»). */
+  const uguale = (a: string, b: string) => { let k = 0; while (k < a.length && a[k] === b[k]) k++; const [x, y] = [a.length - k, b.length - k].sort((p, q) => p - q); 
+    return k > 6 || k > 2 && !(!x && /^(?:n[aei]|l[ei]|c[aoi]|che)$/.test((a.length < b.length ? b : a).slice(k))) && (y < (k > 3 ? 4 : 3) || x < 2 && y < 6 || k > 3 && x < 3 && y < 5); };
   const PARAGONE = ['maggior|superior|oltre|greater|higher|larger|above', 'minor|inferior|sotto|less|lower|smaller|below'].map(x => RegExp('^(?:' + x + ')')), lato = (w: string) => [...CONTRARI, PARAGONE].map(c => c.map(x => w.search(x) === 0)), sinonimi = (a: string, b: string) => { const y = lato(b); return lato(a).some((x, i) => x[0] && y[i][0] || x[1] && y[i][1]); };
   /** La risposta dice quasi tutto il punto, ma al posto di una sua parola ne ha un'altra: se sia un sinonimo o il contrario qui non si sa, lo decide lo studente. Torna la frase da mostrare. */
   const ORDINE = 'Le parole ci sono: controlla chi fa che cosa e verso dove.';
@@ -63,7 +64,8 @@ const Rubrica = (() => {
   const segni = (t: string, altro: string) => minuscolo(t, altro).replace(Numeri.LETTERE, y => { const n = Numeri.inCifre(y); return n === '1' || y === 'mila' ? y : n; }).normalize('NFKC').replace(/[−–]/g, '-').replace(/[’ʼ]/g, "'").replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/\s*([<>=≤≥→])\s*/g, ' $1 ');
   const numeri = (t: string): string[] => t.match(/(?<![\p{L}\d.])[-+]?\d+(?:\.\d+)?/gu) || [];
   /** L'unità scritta dopo il numero `n`, se è nota (Problemi, quiz-problemi.js: senza, le unità non si guardano). */
-  const unita = (t: string, n: string) => typeof Problemi === 'undefined' ? [] : Array.from(t.matchAll(/(?<![\p{L}\d.])([-+]?\d+(?:\.\d+)?)\s*([%°\p{L}µ][^\s,;:!?()]*)/gu)).filter(m => m[1] === n).map(m => { const u = m[2].replace(/\.$/, ''), q = Problemi.nota_(u); return q ? u.toLowerCase() + '|' + q.d + '|' + q.f + '|' + q.o : ''; }).filter(Boolean);
+  const unita = (t: string, n: string) => typeof Problemi === 'undefined' ? [] :
+    Array.from(t.matchAll(/(?<![\p{L}\d.])([-+]?\d+(?:\.\d+)?)\s*(?:(?:milion[ei]|miliard[oi]|[mb]illions?)\s+(?:di\s+|of\s+)?)?([%°\p{L}µ][^\s,;:!?()]*)/gu)).filter(m => m[1] === n).map(m => { const u = m[2].replace(/\.$/, ''), q = Problemi.nota_(u); return q ? u.toLowerCase() + '|' + q.d + '|' + q.f + '|' + q.o : ''; }).filter(Boolean);
   const stessa = (a: string, b: string) => { const [x, y] = [a, b].map(u => u.split('|')); return x[0] === y[0] || x.slice(1).join() === y.slice(1).join(); };   // «ML» e «mL», «mg» e «milligrammi»
   /** Valuta una risposta aperta su una rubrica di punti chiave (sovrapposizione delle radici, pesata IDF tipo BM25). 24/12: un punto di sole sigle o numeri si cerca per intero;
    *  se la frase che ne parla di più ha un altro numero, un'altra unità, il contrario, o una negazione in più o in meno, il punto non è trovato. */
