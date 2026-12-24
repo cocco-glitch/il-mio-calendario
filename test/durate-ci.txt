@@ -575,3 +575,6 @@ piano_unione 20 m
 ricalcola_studiati 60 m
 piano_esami 25 m
 doppio_tocco 30 m
+piano_integro 45 m
+piano_due_dispositivi 30 m
+piano_sync_vera 25 m

@@ -113,6 +113,8 @@ interface FattibilitaAI {
 interface FonteTesto { fileId: string; nome: string; pagine: string[]; numPagine?: number; coda?: string[]; codaDa?: number; ocr?: boolean; etichette?: Array<string | null> | null; /** 04/12: fonte sintetica dall'indice della Biblioteca. */ bib?: { voci: number; scarto?: number }; }
 interface VocePianoAI extends VocePiano {
   ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; /** 157 fase 4: ultimo livello della sessione (unità brevi: L1–L4 insieme). */ livelloFino?: number; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
+  /** 24/12: sessione di più livelli nata con «Senza mappe e carte»: L2 non è fatta. */
+  senza2?: true;
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */
   isOffloading?: boolean; isDeload?: boolean;
   /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
@@ -125,7 +127,7 @@ interface VocePianoAI extends VocePiano {
  *  delle parti finite (fin) e parti ancora da fare (v). */
 /** Lavoro svolto in un materiale dell'unità `u` («piano~uid»): quando (ms) ogni parte vista, risposta o carta vista, su `tot`; prima scadenza FSRS. */
 interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string; ok?: number }
-interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; fin: number; v: VocePianoAI[] }
+interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; s?: true; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
   formato: 'pacchetto-studio'; origine: 'ai_neuro'; proprio: true; vincoliAI: VincoliPianoAI; statoFattibilita: StatoFattibilita;
@@ -135,7 +137,7 @@ interface PkPianoAI extends PkPiano {
   /** Blocco 7 (facoltativo): avvisi di Copertura (doppioni, argomenti mancanti, ripetizioni) calcolati alla creazione, 0 token. */
   avvisiCopertura?: string[];
   /** 03/12 (facoltativi): numero di ricalcoli (rinnova le chiavi delle parti) e ritmo misurato dal timer (reali ÷ previsti). */
-  rev?: number; ritmo?: number;
+  rev?: number; ritmo?: number; /** ora dell'ultimo «Ricalcola» (dal 24/12) */ ric?: number;
   /** A3 (facoltativo): esito del programma d'esame (unità escluse, argomenti senza voce nell'indice). */
   programma?: EsitoProgramma;
   /** 156: gradino della scala con cui è nato il piano (cosa toglie, unità fuori in G6, compresse in G7) e le unità rimaste fuori. */
@@ -326,6 +328,8 @@ const Pianificatore = (() => {
 
   /** 156: livelli del piano fino all'obiettivo; con il taglio degli strumenti (G2+) senza il 2 (mappe e flashcard): restano lezione e quiz. */
   const livelliDi = (v: VincoliPianoAI, ob: number): number[] => [1, 2, 3, 4].slice(0, ob).filter(l => l !== 2 || !(v.taglio && v.taglio.strumenti));
+  /** 24/12 (N27): i livelli che una voce copre. Una sessione L1–L4 fatta con «Senza mappe e carte» non ha fatto L2: tolto il taglio, il secondo «Ricalcola» la dava per fatta e spariva. */
+  const livelliVoce = (v: VincoliPianoAI, l: number, x: { f?: number; s?: true }): number[] => livelliDi(v, 4).filter(i => i >= l && i <= (x.f || l) && !(i === 2 && x.s));
   /** 156: ripassi FSRS per unità (4; 1 in G4; 0 da G5). */
   const nRip = (v: VincoliPianoAI): number => v.taglio && v.taglio.ripassi != null ? v.taglio.ripassi : 4;
   /** 156 G7: fattore di compressione del livello l di un'unità (L1 lezione, gli altri quiz). */
@@ -757,6 +761,7 @@ const Pianificatore = (() => {
         const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
         const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
         const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
+        if (multi && strum && pref.liv < 2) vo.senza2 = true;
         if (pref.intero) vo.intero = pref.intero;
         // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
         if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
@@ -1146,7 +1151,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { quotaFatta, livelliDi, livelliVoce, daFare, NOMI_G, finestraFinale, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA, pulisci, clamp, scartoPagine, LOGICHE,
     // v0.56 (BP5)

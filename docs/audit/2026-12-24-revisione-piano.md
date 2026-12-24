@@ -2,6 +2,7 @@
 
 Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verificata** = provata e senza difetti nei casi indicati, non «senza difetti in assoluto».
 **Test** = resta un test nel repo; **a mano** = prova fatta stanotte con uno script, senza test nel repo.
+**24/12, dopo N26:** una prova a mano non basta (N26 stava in una riga «verificata a mano»). Le righe segnate **NON provata nel repo** vanno considerate aperte.
 
 ## Difetti trovati
 
@@ -33,6 +34,9 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N23 | media | dopo l'esame le voci non fatte restavano «in ritardo» per sempre in Oggi, Progressi e Piano (83 su 188 nella prova), e «Studia ora» le riproponeva (già online) | corretto dal giorno dopo l'esame, `piano_esami`; con una data nuova tornano da recuperare |
 | N24 | bassa | Progressi: «Nessun esame in arrivo» con l'esame di un piano fra 22 giorni, che Oggi e Preparazione mostravano (già online) | corretto, `piano_esami` |
 | N25 | media | rete lenta: un secondo tocco mentre il file arriva apriva due fogli uguali; 12 casi su 116 pulsanti (Preparazione, Studia ora, Crea, Prepara la giornata, Nuova mappa, Nuova simulazione, rituale, Problemi tecnici); «Inizia» toccato due volte apriva anche «Preparazione» (già online) | corretto in un punto solo (`unico()`), `doppio_tocco`; solo i pulsanti delle schermate principali, non i menu |
+| N26 | media | un ripasso spostato a mano (anche da «Chiudi la giornata») tiene la chiave dopo «Ricalcola»: lo spostamento vecchio lo portava nel giorno sbagliato, sopra ad altro; 52 sequenze casuali su 200 (già online) | corretto: lo spostamento vale per il calendario in cui è nato, `piano_integro`; quelli di prima dell'aggiornamento valgono fino al primo «Ricalcola» |
+| N27 | bassa | argomento breve (sessione L1–L4) finito con «Senza mappe e carte»; tolto il taglio, il secondo «Ricalcola» dava per fatta l'Elaborazione mai fatta (già online) | corretto per i piani calcolati da adesso, `piano_integro` |
+| N28 | alta | un dispositivo ricalcola mentre l'altro, senza rete, spunta degli argomenti: dopo la sincronizzazione le spunte sparivano da tutti e due, e un altro «Ricalcola» non le recuperava (già online) | corretto: chi ha ancora il piano di prima porta le spunte nelle voci nuove, `piano_due_dispositivi` e, sulla sincronizzazione vera con un Drive finto, `piano_sync_vera`; le spunte già perse non tornano. Serve che sia aggiornato il dispositivo che spunta: se ha ancora la versione di prima si perdono come oggi (provato con la versione 6 vera) |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
 comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.
@@ -41,29 +45,29 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 
 | Voce | Esito |
 |---|---|
-| 5 «Togli materia»; 7 «Ricomincia» | verificate, a mano |
+| 5 «Togli materia»; 7 «Ricomincia» | verificate, a mano — **NON provata nel repo** |
 | 8, 9, 10, 11 date, ore, giorni e orari al limite | errori corretti, test |
-| 13 obiettivo 1–4 | verificata a mano: ogni livello aggiunge ore e tipo di lavoro. Partenza verificata a mano: 43 h da zero, 23 ripasso, 15 raffinamento |
-| 17 impegno aggiunto dopo | verificata a mano: Ricalcola lo evita |
+| 13 obiettivo 1–4 | verificata a mano: ogni livello aggiunge ore e tipo di lavoro. Partenza verificata a mano: 43 h da zero, 23 ripasso, 15 raffinamento — **NON provata nel repo** |
+| 17 impegno aggiunto dopo | verificata a mano: Ricalcola lo evita — **NON provata nel repo** |
 | 21 esame lontano | errore N12 |
-| 22 Ricalcola alle 20:40; 23 cambio dell'ora | verificate, a mano |
-| 25 «Annulla» di «Da fare»; 26 «Mostra gli altri» | verificate, a mano |
+| 22 Ricalcola alle 20:40; 23 cambio dell'ora | verificate, a mano — **NON provata nel repo** |
+| 25 «Annulla» di «Da fare»; 26 «Mostra gli altri» | verificate, a mano — **NON provata nel repo** |
 | 27 taglio 5, poi 4, poi più ore | verificata a mano. Taglio 6 salvato, poi più ore: verificato a mano |
-| 29 data cambiata nel foglio | verificata, a mano |
-| 30 giorni, orari, sera, intensità | verificate una per una, a mano |
-| 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI: non provata |
+| 29 data cambiata nel foglio | verificata, a mano — **NON provata nel repo** |
+| 30 giorni, orari, sera, intensità | verificate una per una, a mano — **NON provata nel repo** |
+| 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI: non provata — **NON provata nel repo** |
 | 34 app chiusa durante la conferma | verificata, test (pagina sostituita, non processo ucciso) |
 | 36 200 argomenti | N11 |
 | 37 ripresa dalla pausa | N9 |
-| 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni |
+| 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni — **NON provata nel repo** |
 | 40 alleggerimento con ore condivise | N10 |
-| 43 esame passato | errori N13, N23, N24; provate Oggi, Piano, Agenda, Progressi, Preparazione, «Studia ora». Agenda e Preparazione senza difetti, a mano. «Prepara la giornata» resta anche a esame passato: non provato |
+| 43 esame passato | errori N13, N23, N24; provate Oggi, Piano, Agenda, Progressi, Preparazione, «Studia ora». Agenda e Preparazione senza difetti, a mano. «Prepara la giornata» resta anche a esame passato: non provato — **NON provata nel repo** |
 | Personalizzata con più piani: due o tre esami lo stesso giorno, o uno passato | verificata, `piano_esami`: al massimo 710′ su 720, 0 sovrapposte |
-| 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola |
-| 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre |
+| 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola — **NON provata nel repo** |
+| 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre — **NON provata nel repo** |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
-| 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori |
-| 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato |
+| 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori — **NON provata nel repo** |
+| 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato — **NON provata nel repo** |
 | 42 gruppo con un piano eliminato | verificata a mano: al Ricalcola dopo, quota e gruppo spariscono e il piano rimasto usa le sue ore |
 | 49 insiemi diversi di piani | errore N17 |
 | 12 Google Calendar vero, 51 Safari vero | non provate: servono un account e un dispositivo veri |
@@ -72,20 +76,20 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 
 | Voce | Esito |
 |---|---|
-| ritardo di 1, 7 e 15 giorni | verificata a mano: nessuna sovrapposizione, mai oltre le ore |
-| voce spostata a mano e poi ricalcolo | verificata a mano: nessuna voce doppia |
-| ricalcolare due volte non cambia niente | verificata, a mano |
+| ritardo di 1, 7 e 15 giorni | `piano_integro`: giorni che passano fra un'azione e l'altra |
+| voce spostata a mano e poi ricalcolo | errore N26: la prova a mano aveva guardato solo le lezioni |
+| ricalcolare due volte non cambia niente | errore N27; ora `piano_integro`, 200 sequenze |
 | proprietà su 260 piani a caso (62 con argomenti fuori) | 0 oltre le ore, 0 sovrapposizioni, 0 dopo l'esame o prima di oggi, 0 argomenti spariti, 0 casi con più ore e più argomenti fuori |
 | memoria piena | 1.4.a |
-| programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice |
-| AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo |
-| backup esportato, poi Ricalcola, poi «Unisci» | verificata a mano: resta il piano nuovo, 0 sovrapposizioni |
-| prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
-| libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia |
-| argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo |
+| programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice — **NON provata nel repo** |
+| AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo — **NON provata nel repo** |
+| backup esportato, poi Ricalcola, poi «Unisci» | `piano_due_dispositivi`: «Unisci», «Solo mancanti» e «Ripristina»; trovato N28 |
+| prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano — **NON provata nel repo** |
+| libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia — **NON provata nel repo** |
+| argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo — **NON provata nel repo** |
 | stessi numeri in tutte le schermate | «Ricalcola», Oggi, Piano e ora «Preparazione» concordano. «Rapporto» conta le unità del programma (`programma_verifica`). Wind: letto il codice, non riceve i numeri del piano, quindi non può dirli |
-| stessa voce da più punti | a mano: dal calendario (giorno e settimana) e dalla tessera «step di oggi» il tocco porta al piano giusto; da «Piano» si apre il menu della voce. Dopo la spunta Oggi e Piano danno 1/7 tutti e due. «Studia ora» non provato |
-| lettore di schermo | a mano, albero di accessibilità di Chromium sul foglio «Ricalcola»: tutti i comandi hanno nome e l'ordine è quello che si vede. Un lettore vero (VoiceOver) non provato |
+| stessa voce da più punti | a mano: dal calendario (giorno e settimana) e dalla tessera «step di oggi» il tocco porta al piano giusto; da «Piano» si apre il menu della voce. Dopo la spunta Oggi e Piano danno 1/7 tutti e due. «Studia ora» non provato — **NON provata nel repo** |
+| lettore di schermo | a mano, albero di accessibilità di Chromium sul foglio «Ricalcola»: tutti i comandi hanno nome e l'ordine è quello che si vede. Un lettore vero (VoiceOver) non provato — **NON provata nel repo** |
 | scansione | non provata |
 
 ## Domande di D su 84a4273f

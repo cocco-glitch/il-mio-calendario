@@ -292,7 +292,12 @@ const Studio = (() => {
   // ---------- Piano ----------
   // Chiavi degli spostamenti: 'sp-<k>' per il piano principale, 'sp-<idPiano>-<k>' per gli altri.
   const idSp = (k: string, pid = 'piano') => pid === 'piano' ? 'sp-' + k : 'sp-' + pid + '-' + k;
-  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp ? sp.data : g.data; }
+  /** 24/12 (N26): lo spostamento a mano vale per il calendario in cui è nato (`ric` = l'ora dell'ultimo «Ricalcola»): i ripassi tengono la chiave, e quello di prima
+   *  portava il ripasso nuovo nel giorno vecchio, sopra ad altro. Con «Annulla» torna il piano di prima, e lo spostamento con lui. Quelli salvati senza `ric`, prima
+   *  di oggi, valgono finché non si ricalcola: un salvataggio automatico del piano (dopo un quiz, giorno leggero, titolo) non li tocca (rilievo di D). */
+  const ricDi = (pid: string): number => (pkPianiM().find(p => p.id === pid) as PkPianoAI | undefined)?.ric || 0;
+  const valeSp = (sp: Rec, pid: string): boolean => sp.ric != null ? sp.ric === ricDi(pid) : sp.updatedAt >= ricDi(pid);
+  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp && valeSp(sp, pid) ? sp.data : g.data; }
   /**
    * Uno step è completato quando tutte le sue prioritarie sono fatte; nel piano di raffinamento
    * quando sono fatte anche tutte le schede di raffinamento. Senza pacchetto si spunta a mano.
@@ -321,7 +326,7 @@ const Studio = (() => {
   }
   function sposta(k: string, data: string | null, pid = 'piano'): void {
     const id = idSp(k, pid);
-    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data });
+    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid) });
     else if (Stato.rec.get(id)) Stato.elimina(id);
   }
 
@@ -655,9 +660,10 @@ function indicatoreStudio(): HTMLElement | null {
   if (!Studio.pkPiani().length) return null;
   const r = Studio.inRitardo(), attivi = Studio.pianiAttivi();
   // 24/12 (rilievo di D): solo piani con l'esame passato e lavoro rimasto: non si è «in pari». La stessa frase del Piano
-  const persi = !r.length && attivi.length && attivi.every(Studio.esamePassato) ? attivi.reduce((n, p) => n + p.giorni.reduce((m, g) => m + g.voci.filter(v => !v.speciale && !Studio.stepFatto(v.k, p)).length, 0), 0) : 0;
-  const ind = h('button.indicatore' + (r.length ? '.ritardo' : persi ? '' : '.pari'), { onclick: () => vaiStudio('piano') },
-    h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : persi ? 'Esame passato, ' + persi + ' step non fatti' : 'In pari con il piano');
+  const persi = !r.length && attivi.some(Studio.esamePassato) ? attivi.reduce((n, p) => n + (Studio.esamePassato(p) ? 1 : 0) * p.giorni.reduce((m, g) => m + g.voci.filter(v => !v.speciale && !Studio.stepFatto(v.k, p)).length, 0), 0) : 0;
+  const misto = persi && !attivi.every(Studio.esamePassato);   // un piano passato con lavoro rimasto e altri in regola: si parla solo di questi
+  const ind = h('button.indicatore' + (r.length ? '.ritardo' : persi && !misto ? '' : '.pari'), { onclick: () => vaiStudio('piano') },
+    h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : misto ? 'In pari con i piani in corso' : persi ? 'Esame passato, ' + persi + ' step non fatti' : 'In pari con il piano');
   // v0.10: ripianificazione in un tocco (solo piano principale) — v0.34: compatta, sulla stessa riga
   // redesign blocco 4: l'elenco degli step in ritardo si apre a richiesta («Quali»)
   const quali = r.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, r.map(v => Studio.etichetta(v.k)).join(', '))) : null;
