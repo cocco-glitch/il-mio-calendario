@@ -1054,3 +1054,6 @@
 ## 02:53Z
 - errore · GRAVE, già online: Carte.riempi con una carta sola tratta come tolte tutte le altre del mazzo; se la domanda differisce al più del 20% cancella la vecchia e ne eredita i ripassi. A: 3 su 3. B: confermato leggendo 07-carte.ts:135–152 su 91bee8f2.
 - decisione · B: correzione minima di A con precedenza, entra nella 6 con quella di E, una CI sola; D la riproduce prima su main. Nessun recupero sui dati veri senza l’utente.
+
+## 02:53Z
+- verifica · C, errore di Carte.riempi riprodotto anche su f9278c8d, IT ed EN («ventricolo destro/sinistro», «median/mean»). «Chiedi a Wind» e quiz del piano scrivono nello stesso mazzo dell’unità: possono togliersi le carte a vicenda (letto, non provato). Proposta uguale a quella di B: aggiungere è il comportamento normale, togliere solo chi passa l’elenco intero.
