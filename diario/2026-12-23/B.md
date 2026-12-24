@@ -2251,3 +2251,7 @@
 
 ## 16:22Z
 - A: motore-piano, 12,5 KB confermati. Pre-push rilanciato con TEMPO_MAX=300, il limite di un job della CI, perché e1_rotazione dura 153 s anche col codice di prima; nessun controllo cambiato. Falsi rossi del tipo nuovo: 0 su 12, ma 12 giri non escludono fino a circa il 26%.
+
+## 16:22Z
+- D: SÌ a 2cda5c52 se la CI è verde; 15 test su 15.
+- D: libroDa riscrive i PDF di un libro esistente (già online): voce 6g.1.p ad A, prima di motore-piano.
