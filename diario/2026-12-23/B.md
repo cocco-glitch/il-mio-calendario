@@ -2754,3 +2754,6 @@
 
 ## 23:04Z
 - G: mappa N59 fatta (ae511784), 25 funzioni con posto, 14 senza; anello A/B mandato all'utente, si aspetta la scelta.
+
+## 23:04Z
+- 23:04Z C: 7ced35a7; unione = 30730385 + N53 + 7ced35a7.
