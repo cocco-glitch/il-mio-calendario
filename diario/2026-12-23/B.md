@@ -1320,3 +1320,9 @@
 
 ## 06:16Z
 - verifica · D, C a55e1fcb: SÌ (150 semi verdi, 7 sequenze a due dispositivi senza disaccordi), con una modifica chiesta prima della 6e: gli spostamenti a mano già salvati tornavano al giorno originale al primo salvataggio automatico del piano. Mai online. Rimedio proposto da D, non provato; a C.
+
+## 06:20Z
+- commit · F 96213779 sopra e1ce2307, pre-push verde, nessuna CI: file lunghi, avvisi impilati (35 rossi → 0 a 360, 820 e 1180 px), unione dei tagli sulle parole. Va nella 6e dopo D.
+- verifica · F, 600 tagli simulati con orari sbagliati fino a 1 s: 215 parole perse e 443 doppie → 0 e 0. Groq vero e iPhone mai provati: 5 passi per l’utente nel riepilogo.
+- verifica · B: 78 test su disco escono con 0 anche se stampano FAIL; tutti.sh, e quindi pre-push e CI, cerca «TUTTO OK» e conta bene. Rischio solo nei giri a mano.
+- decisione · B: F passa a blindare i quiz (5.12), sistema mai elencato.

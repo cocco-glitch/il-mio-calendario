@@ -80,6 +80,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 14. ☐ **Carte spazzatura:** hai mai usato «Aggiorna da Drive» su un mazzo nato da un solo file .md o .json? Se no, non serve altro. Se sì, A può riconoscerle (10 su 10 nelle prove) e proporti di toglierle.
 
+15. ☐ **Avvisi in basso, uno sopra l'altro**, con la registrazione sempre in fondo e un po' di spazio in più a fine pagina. Consiglio: sì. (nella 6e)
+
 ## 5. Errori già online, corretti solo sui rami
 
 - **⚠️ PRIMA COSA DA SAPERE. Una flashcard nuova può cancellarne un'altra.** Se nello stesso mazzo c'è una domanda quasi uguale («Cos'è l'ipotensione?» e aggiungi «Cos'è l'ipertensione?»), la vecchia sparisce e la nuova ne prende i ripassi. Vale per «Nuova carta», «Chiedi a Wind», mappe e quiz del piano. **Fino alla messa online: non aggiungere carte singole con domande quasi uguali nello stesso mazzo; mettile in mazzi diversi.** D, sull'app online: 20 coppie su 24 perdono la carta, senza avviso. **1.500 carte simili aggiunte una alla volta: online ne restano 40, con la 6 1.498** (mancano Co/CO e Pésca/Pèsca, corrette nella 6c). Importare un file intero non perde nulla, in nessuna versione. Anche le carte da «Chiedi a Wind» e quelle dai quiz del piano finiscono nello stesso mazzo dell'unità e possono togliersi a vicenda (provato da C: su 4 carte ne restavano 2, ora 4). Le carte tolte restano recuperabili 30 giorni: A studia come.- Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.
@@ -117,6 +119,13 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. I dispositivi possono restare diversi fra loro anche se dicono «ok», compresi voti, quiz e ripristino da backup. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
 
 - **Ripasso spostato a mano o con «Chiudi la giornata»:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
+
+## 5b. Prove tue sull'iPhone per la registrazione (dopo la 6e, con la chiave Groq)
+1. Registra 2 minuti; a metà fatti telefonare e rifiuta, poi blocca lo schermo 20 secondi. L'avviso conta ancora? Dopo «Fine» che cosa manca nel testo?
+2. Registra 1 minuto con le cuffie e staccale a metà: compare un avviso?
+3. Registra 1 minuto, a metà apri Memo Vocali, registra 5 secondi e torna: che cosa dice l'avviso?
+4. Scrivi in un appunto mentre registri: «Fine» si vede sopra la tastiera?
+5. Carica un Memo Vocali di oltre 50 minuti: arriva in fondo? Vicino ai minuti 17, 34 e 51 mancano parole o si ripetono?
 
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.
