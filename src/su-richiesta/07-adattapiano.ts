@@ -219,7 +219,7 @@ const AdattaPiano = (() => {
     const prova = () => { attesa = 0;
       if (!conflitto(attivi())) return;
       if (document.hidden || document.querySelector('dialog[open]') || typeof LezioneVoce !== 'undefined' && LezioneVoce.parla || window.speechSynthesis?.speaking) { attesa = window.setTimeout(prova, 3000); return; }
-      dillo('Dopo la sincronizzazione i piani di due dispositivi si accavallano in qualche giorno, o superano le ore che hai scritto.', attivi()[0]); };
+      dillo('I piani cambiati in due dispositivi o schede si accavallano in qualche giorno, o superano le ore che hai scritto.', attivi()[0]); };
     attesa = window.setTimeout(prova, 3000);
   }
   const elimina = (p: PkPianoAI): Promise<void> => MazziPiani.eliminaPiano(p, disegna);
