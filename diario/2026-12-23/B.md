@@ -875,3 +875,6 @@
 - verifica · F, E11: «Detta» con la lezione che legge accende il microfono a voce accesa (voce e microfono simulati). Se sia già online è da provare su main 91bee8f2. Correzione in 07-mascotte.ts, in corso.
 - commit · F, locali: c5c7d11f («Accendi l’audio» in quiz e flashcard), 7c190cfa (unione di C 0a03fd34), nuovo test lezione_interruzioni.
 - verifica · F, prestazioni «mese»: mediana 169 e 168 ms su 6 giri alternati, ma anche il codice vecchio supera il limite 1 volta su 6 su questa macchina. Limiti non toccati.
+
+## 00:46Z
+- commit · A 8fce9f19 spinta (pre-push verde, 671 s), CI 51476077147 dalle 00:46Z.
