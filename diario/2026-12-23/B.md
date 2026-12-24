@@ -2724,3 +2724,6 @@
 
 ## 22:36Z
 - 22:33Z CI di 1f24a883 rossa su build_diverse; causa nel test, misurata; claude/quiz-pronti in preparazione.
+
+## 22:37Z
+- 22:40Z F si è fermato davanti a un ramo nuovo non autorizzato: giusto. Fermati anche i due push di B su rami nuovi; le correzioni passano da E e F.
