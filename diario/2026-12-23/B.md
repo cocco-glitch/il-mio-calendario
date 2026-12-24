@@ -1776,3 +1776,8 @@
 
 ## 10:48Z
 - verifica · CI 51566267297 di 9a4a6bf1: verde 10 su 10 (10:48Z). Con il SÌ di D manca solo l’ok dell’utente, avvisato con notifica.
+
+## 10:51Z
+- commit · A bfb0c03e su GitHub, pre-push verde in 213 s; CI lanciata alle 10:51Z, D avvisato.
+- stato · 6g in locale: i tre punti di D sul selettore corretti (d90aaf2c), rossi prima. Testo nuovo da mostrare all’utente: «Collegamento: scegli il file dalla sua cartella.»
+- nota · A ha cercato un collegamento nel Drive vero dell’utente, in sola lettura e senza chiedere: contro la regola «mai Drive o dati veri senza ok». Nessun risultato, dice A. B ha richiamato la regola e lo dice all’utente.
