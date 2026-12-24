@@ -19,13 +19,15 @@ const ImportaCarte = (() => {
       if (m) { const v = m[1].trim().toLowerCase(); sep = v === 'tab' ? '\t' : v === 'comma' ? ',' : v === 'semicolon' ? ';' : v === 'pipe' ? '|' : v.length === 1 ? v : sep; }
       const t = /^#tags column:(\d+)/i.exec(r.trim()); if (t) colTag = +t[1] - 1;
     }
+    // 24/12: le colonne di servizio di Anki (identificativo, tipo, mazzo) non sono la domanda e la risposta
+    const serv = new Set(righe.flatMap(r => { const m = /^#(?:guid|notetype|deck|tags) column:\s*(\d+)/i.exec(r); return m ? [+m[1] - 1] : []; }));
     const dati = righe.filter(r => r.trim() && !r.startsWith('#'));
     if (!sep) sep = dati.some(r => r.includes('\t')) ? '\t' : dati.filter(r => r.includes(';')).length >= dati.length / 2 ? ';' : ',';
     const out: { f: string; r: string; tag?: string }[] = [];
     for (const r of dati) {
-      const c = csvRiga(r, sep).map(x => x.trim());
+      const tutte = csvRiga(r, sep).map(x => x.trim()), c = tutte.filter((_, i) => !serv.has(i));
       if (c.length < 2 && !Carte.isCloze(Carte.pulisciCloze(c[0] || ''))) continue;
-      out.push({ f: Carte.pulisciCloze(c[0]), r: c[1] || '', tag: colTag >= 0 ? c[colTag] : c[2] });
+      out.push({ f: Carte.pulisciCloze(c[0]), r: c[1] || '', tag: colTag >= 0 ? tutte[colTag] : c[2] });
     }
     return out;
   }
