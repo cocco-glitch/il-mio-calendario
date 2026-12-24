@@ -16,7 +16,7 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 ## ADESSO (si legge per prima; i dettagli stanno sotto, con lo stesso numero)
 **🔴 SUBITO: blocca l'utente mentre studia**
 - **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
-  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà. **24/12 15:31Z: scritto (C `5727efd1`), ramo claude/aggiunta-drive, CI automatica all'arrivo, poi D.** **CI verde 10 su 10 su `ef1e1ac7` (51616408384); **D sì (15:56Z)**. `aspetta` l'ok dell'utente.**
+  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà. **24/12 15:31Z: scritto (C `5727efd1`), ramo claude/aggiunta-drive, CI automatica all'arrivo, poi D.** **CI verde 10 su 10 su `ef1e1ac7` (51616408384); **D sì (15:56Z)**. **Ok dell'utente («certo», 16:01Z).** App dentro Claude aggiornata (1798128123-fc77, 368 file verificati); sito: push in corso.**
   - 6g.1.b **D sì** «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa; manca la CI.
   - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
   - 6g.1.f `da fare` (C, commit separato dopo il primo; trovato da D, **già online**) due file diversi finiscono in un libro solo senza domanda, se i nomi differiscono per punteggiatura, accenti o lettere non latine (50 file → 17 o 25 libri). Id dei libri già presenti invariati; «50 PDF in n libri» quando si uniscono davvero. **Scritto (C), stesso ramo. Limite accettato: due dispositivi che aggiungono gli stessi file simili in ordine diverso prima di sincronizzarsi.**

@@ -2214,3 +2214,7 @@
 
 ## 16:00Z
 - A: 6g.1.g e h pronti in locale, escono dopo N39, senza riga di novità propria. Prova dei tempi: sui dati raccolti regola accettata (falsi 2%, +45 ms visti 98%), ma non dimostra di essere migliore; decide la prova dal vivo sotto carico, esito 16:30Z. motore-piano verso le 18:15Z.
+
+## 16:02Z
+- UTENTE: «certo» alla domanda di mettere online la correzione dei PDF da Drive con «Seleziona tutti» e aggiornare l’app dentro Claude.
+- App dentro Claude: 1798128123-fc77. Push di ef1e1ac7 su main in corso.
