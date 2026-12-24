@@ -2411,3 +2411,7 @@
 
 ## 18:23Z
 - UTENTE: «l’immagine adesso va molto bene funziona» (pagina di prova, 05449af6). Vale per aspetto e comportamento, non è un ok a metterla online. E prepara la testa sopra 87951863.
+
+## 18:36Z
+- 18:28Z: CI 51640736217 su 99d3232b verde 10 su 10. Vale come prova dei quiz; online va l’unione 87951863, con la sua CI.
+- 18:36Z A: disegno di 6g.1.x completo, misure con le funzioni vere. La domanda all’utente resta a B, dopo la messa online.
