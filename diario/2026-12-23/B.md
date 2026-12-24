@@ -1706,3 +1706,6 @@
 ## 10:10Z
 - UTENTE: «sì, confermo il file nuovo da 4 KB». Vale solo per il chunk prepara-tutti.js e il suo tetto; la messa online di N36 resta da chiedere con le foto.
 - commit · C 58a6cca6 su GitHub (claude/ripasso-flashcard), pre-push verde in 176 s. CI lanciata verso le 10:11Z, D avvisato: può uscire prima della 6g, con un ok a parte.
+
+## 10:13Z
+- UTENTE: «quando il sistema di ricerca drive e ricalcola è pronto per online avvertimi, stessa cosa per D». B avvisa (chat e notifica) quando la scelta da Drive (N36, A) e la versione nuova di Ricalcola (58a6cca6) sono pronte, e quando arriva ogni verdetto di D. Non è un ok a mettere online.
