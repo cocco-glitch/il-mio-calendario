@@ -65,13 +65,14 @@ PROVE = '''
     # ---------- T: il dito sopra la figura (24/12, visto percorrendo la prova per l'iPad: copre quasi tutto lo schermo e lì lo scorrimento non faceva niente) ----------
     for nome, L, w, hh in (('360 px, anatomia', IT, 360, 780), ('iPad orizzontale, economia', EN, 1180, 820)):
         ctx, pg = apri(L, w, hh, frasi=True); avanti_fino(pg, 'p1.2' if L is EN else 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); d = ctx.new_cdp_session(pg); d.send('Emulation.setTouchEmulationEnabled', {'enabled': True})
+        FOTOGRAMMI = "async n => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }"
         def dito(dy):
             x, y = pg.evaluate("() => { const r = document.querySelector('.lz-apre').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-            for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy * k / 8}]}); pg.wait_for_timeout(16)
-            d.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); pg.wait_for_timeout(250)
+            for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy * k / 8}]}); pg.evaluate(FOTOGRAMMI, 1)
+            d.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); pg.evaluate(FOTOGRAMMI, 20)
         dito(12); x = pg.evaluate(STATO); ok(x['n'] == 1, 'T %s: un dito che trema (12 px) non la toglie (%s)' % (nome, x['n']))
         dito(-120); x = pg.evaluate(STATO); ok(x['n'] == 0 and x['posto'] == 0 and not x['visore'] and pg.evaluate("() => __tts.active()"), 'T %s: dito sulla figura, si toglie e la voce continua (%s)' % (nome, x))
-        pg.evaluate("() => __passo()"); pg.wait_for_timeout(300); x = pg.evaluate(STATO); ok(x['n'] == 0 and not pg.perr, 'T %s: alla frase dopo non torna (%s) %s' % (nome, x, pg.perr[:1])); ctx.close()
+        q = pg.evaluate("() => [...CSS.highlights.get('lz-detto')][0].toString()"); pg.evaluate("() => __passo()"); pg.wait_for_function("q => [...(CSS.highlights.get('lz-detto') || [])].some(r => r.toString() !== q)", arg=q); pg.evaluate(FOTOGRAMMI, 20); x = pg.evaluate(STATO); ok(x['n'] == 0 and not pg.perr, 'T %s: alla frase dopo non torna (%s) %s' % (nome, x, pg.perr[:1])); ctx.close()
     srv2.shutdown()
     b.close()
 '''
