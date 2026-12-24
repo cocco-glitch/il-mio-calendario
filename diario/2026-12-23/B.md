@@ -2336,3 +2336,7 @@
 
 ## 17:04Z
 - CI 51627733304 su eb1371c8 (N35) verde 10 su 10. Esce dopo la correzione del riavvio, unito da C.
+
+## 17:10Z
+- D corregge: il libro intero era stato eliminato dal codice, non da un pulsante. Dalle schermate si ripristina, nessuna perdita. 6g.1.w scende a calma. Errore anche di B: avviso dato all’utente prima di verificare la strada. Regola nuova: ogni perdita di dati porta scritto «dai pulsanti» o «dal codice».
+- D: sync con Drive finto, 20 semi, nessuna perdita raggiungibile; seme 62 da capire.
