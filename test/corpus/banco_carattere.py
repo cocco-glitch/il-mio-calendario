@@ -1,6 +1,6 @@
 """Banco del carattere di Wind nella lezione (P, 20/12/2026), ripetibile. STRUMENTO di misura, non test della suite.
 Misura, per i 5 caratteri (Amichevole, Diretto, Coach, Professore, Ironico) su 4 fonti aperte di 4 materie in IT ed EN:
-- fedeltà a 0 token: Locale.fedele sul testo con carattere (quante spiegazioni l'app riscriverebbe senza carattere);
+- fedeltà a 0 token: Numeri.fedele sul testo con carattere (quante spiegazioni l'app riscriverebbe senza carattere);
 - due giudici ciechi di famiglie diverse da Claude (Groq gpt-oss-120b, Groq qwen3.8-27b): affermazioni non sostenute dalle pagine,
   analogie/battute fuori dai «Paragone:», svago (battute, aneddoti, rassicurazioni: dal 21/12 0 atteso nella lezione), carattere riconosciuto alla cieca tra 5 (caso = 20%), intensità 1-5; IC95% di Wilson.
 
@@ -96,14 +96,14 @@ def prepara(cartella):
 
 
 def fedelta(cartella, testi):
-    """Locale.fedele della build vera, nel browser, sul testo con carattere di ogni spiegazione."""
+    """Numeri.fedele della build vera, nel browser, sul testo con carattere di ogni spiegazione."""
     sys.path.insert(0, os.path.join(QUI, '..'))
     from playwright.sync_api import sync_playwright
     from comune import servi
     srv, base = servi(os.path.join(RAD, 'dist'))
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
-        out = [pg.evaluate("([t, s]) => Locale.fedele(t, s)", x) for x in testi]
+        out = [pg.evaluate("([t, s]) => Numeri.fedele(t, s)", x) for x in testi]
         b.close()
     srv.shutdown(); return out
 
