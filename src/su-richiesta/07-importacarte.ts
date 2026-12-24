@@ -42,7 +42,8 @@ const ImportaCarte = (() => {
   function daJson(txt: string): { nome?: string; micro?: string; carte: { f: string; r: string; tag?: string }[] } {
     const d = JSON.parse(txt);
     const arr = Array.isArray(d) ? d : (d.carte || d.cards || []);
-    return { nome: d.mazzo || d.nome, micro: d.micro, carte: arr.map((x: any) => ({ f: Carte.pulisciCloze(String(x.f ?? x.fronte ?? x.front ?? x.term ?? '')), r: String(x.r ?? x.retro ?? x.back ?? x.definition ?? ''), tag: x.tag })).filter((x: any) => x.f) };
+    const uno = (x: any, nomi: string[]) => { const m = new Map(Object.entries(x || {}).map(([k, v]) => [k.trim().toLowerCase(), v])); return String(nomi.map(n => m.get(n)).find(v => v != null) ?? ''); };   // i nomi che uno scrive da solo, maiuscole comprese
+    return { nome: d.mazzo || d.nome, micro: d.micro, carte: arr.map((x: any) => ({ f: Carte.pulisciCloze(uno(x, ['f', 'fronte', 'front', 'term', 'domanda', 'question'])), r: uno(x, ['r', 'retro', 'back', 'definition', 'risposta', 'answer']), tag: x.tag })).filter((x: any) => x.f) };
   }
   /** Legge un file qualsiasi (dal nome capisce il formato). */
   function leggi(nome: string, txt: string): { nome?: string; micro?: string; carte: { f: string; r: string; tag?: string }[] } {
