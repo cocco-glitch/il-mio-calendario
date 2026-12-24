@@ -2611,3 +2611,6 @@
 
 ## 21:09Z
 - UTENTE: «si»: figure online stanotte se cambia solo la prova, app identica a 288ef47d, test tutti verdi.
+
+## 21:13Z
+- 21:13Z D: figure, rosso il test e non l'app (645 px contro 640); motore-piano e libro eliminato SÌ, in attesa della CI unita.
