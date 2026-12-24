@@ -17,12 +17,13 @@ const CopiaPdf = (() => {
     return r.files?.find(f => f.sha256Checksum ? f.sha256Checksum === hash : !certa)?.id || '';
   }
   const rifiuto = async (r: Response) => new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
-  const PEZZO = 4194304, aperte = new Map<string, string>();   // caricamenti cominciati e non finiti (impronta + cartella → indirizzo dato da Drive), finché l'app è aperta
+  let pezzo = 4194304; const aperte = new Map<string, string>();   // caricamenti cominciati e non finiti (impronta + cartella → indirizzo dato da Drive), finché l'app è aperta
   type Avanza = (fatti: number, tot: number) => void;
   /** Caricamento a riprese (Drive v3), a pezzi da 4 MB: caduta la rete, la volta dopo si chiede a Drive dov'era arrivato e si continua (24/12, N35). Il file nasce solo
-   *  con l'ultimo pezzo: uno interrotto non lascia niente. Un pezzo ha 2 minuti; il file intero nessun limite. */
+   *  con l'ultimo pezzo: uno interrotto non lascia niente. Un pezzo ha 2 minuti, il file intero nessun limite; se scadono, dalla volta
+   *  dopo i pezzi sono la metà (minimo 256 KB, la misura di Drive): bastano 3 KB/s. */
   async function carica(D: typeof Drive, nome: string, dati: Blob, hash: string, cart: string, avanza?: Avanza): Promise<string> {
-    const k = hash + cart, N = dati.size, manda = (corpo: Blob | string, da = '*') => D.firma(aperte.get(k)!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) });
+    const k = hash + cart, N = dati.size, manda = (corpo: Blob | string, da = '*') => D.firma(aperte.get(k)!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) }).catch(e => { if (e?.name === 'TimeoutError') pezzo = Math.max(pezzo / 2, 262144); throw e; });
     // 308 = «continua»: in Range c'è l'ultimo byte arrivato
     const arrivati = (r: Response, se: number) => { const x = /-(\d+)$/.exec(r.headers.get('Range') || ''); return x ? +x[1] + 1 : se; };
     let da = 0, r: Response | null = null;
@@ -35,7 +36,7 @@ const CopiaPdf = (() => {
       aperte.set(k, dove); r = null;
     }
     while (!r?.ok) {
-      const a = Math.min(da + PEZZO, N); if (N > PEZZO) avanza?.(da, N);
+      const a = Math.min(da + pezzo, N); if (N > pezzo) avanza?.(da, N);
       r = await manda(dati.slice(da, a), da + '-' + (a - 1));
       if (r.status === 308) { const x = arrivati(r, a); if (x <= da) throw new Error('Drive 503: nessun byte arrivato'); da = x; }
       else if (!r.ok) { if (r.status < 500 && r.status !== 429 && r.status !== 401) aperte.delete(k); throw await rifiuto(r); }
