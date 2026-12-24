@@ -30,6 +30,13 @@ with sync_playwright() as p:
       await DB.salva(l); }""")
     x.reload(); x.wait_for_selector('.tabbar'); attendi_async(x, "async () => await (async () => !(await DB.apri()).some(r => r.type === 'parte'))()", timeout=15000)
     dentro = {i for i in x.evaluate(DENTRO) if i.startswith('p')}; ok(len(dentro) == 60, '(b) 60 versioni da parte scadute da 100 kB: tolte da parte solo dopo, e %d su 60 sono nel cestino' % len(dentro))
+    # 24/12 (D): spazio finito, 100 eliminati veri e 3.000 versioni di record vivi da 2 kB: escono prima le versioni
+    n = x.evaluate("""async () => { const T = Date.now(), l = Array.from({ length: 3000 }, (_, i) => ({ id: 'v' + i, type: 'task', updatedAt: T - 9e8, titolo: 'viva ' + i, note: 'x'.repeat(2000) }));
+      const conta = async () => { const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'), r = (await CopieLocali.leggi(c.k)).map(r => r.id); return [r.filter(i => i[0] === 'e').length, r.filter(i => i[0] === 'v').length]; };
+      Stato.unisci(l.map(r => ({ ...r, titolo: 'nuova', updatedAt: T })), 'unisci'); await Stato.scritto(); if (!Stato.prendi('v2999')) throw new Error('le versioni devono essere di record vivi');
+      await CopieLocali.cestino(Array.from({ length: 100 }, (_, i) => ({ id: 'e' + i, type: 'evento', updatedAt: T - 5e8, deleted: true, titolo: 'eliminato ' + i })));
+      const si = await CopieLocali.cestino(l, true), a = await conta(); await CopieLocali.cestino([{ id: 'ultimo', type: 'evento', updatedAt: T, deleted: true, titolo: 'u' }]); return [si, ...a, ...await conta()]; }""")
+    ok(n[:4] == [True, 100, 3000, 100] and 500 < n[4] < 3000, 'spazio finito: 100 eliminati su 100 restano, escono le versioni di record vivi %s' % n)
     # una scrittura che non riesce non toglie niente da parte
     x.evaluate("""async () => { const T = Date.now(); await DB.salva([{ id: 'q', type: 'appunto', updatedAt: T, titolo: 'sana', testo: '' },
       { id: 'parte:q', type: 'parte', updatedAt: T, dal: T - 31 * 864e5, da: { id: 'q', type: 'appunto', updatedAt: T - 40 * 864e5, titolo: 'vecchia', testo: 'x' } }]); }""")

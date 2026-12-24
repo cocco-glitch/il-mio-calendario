@@ -61,11 +61,18 @@ with sync_playwright() as p:
     # (i quattro tipi esclusi si uniscono campo per campo) le due versioni erano già diverse prima dell'aggiornamento: vince quella con la data futura, ma la correzione che copre resta nel cestino locale (rilievo di D)
     d = Drive(); a, c = dispositivo(b, base, d), dispositivo(b, base, d)
     for x in (a, c): a_mano(x); ora(x, 0)
-    a.evaluate(CREA, [TIPI, 'Prima']); giro(a, c); c.evaluate(CAMBIA, [TIPI, 'Corretto']); ora(a, 8760); a.evaluate(CAMBIA, [TIPI, 'Sfasato']); giro(a, c)
+    a.evaluate(CREA, [TIPI, 'Prima']); giro(a, c); ora(c, 0); c.evaluate(CAMBIA, [TIPI, 'Corretto']); ora(a, 8760); a.evaluate(CAMBIA, [TIPI, 'Sfasato']); giro(a, c)
     r = c.evaluate("""async T => { await new Promise(f => setTimeout(f, 500)); const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'), l = e ? await CopieLocali.leggi(e.k) : []; return Object.keys(T).filter(t => !['appunto', 'mappa', 'libro', 'progresso'].includes(t) && !l.some(r => r.id === 'x-' + t && r[T[t][0]] === 'Corretto')); }""", TIPI)
+    # senza conflitto niente cestino (rilievo di D): 40 note già inviate, l'altro le cambia con 3 giorni avanti, qui nessuno le tocca
+    d2 = Drive(); e, f = dispositivo(b, base, d2), dispositivo(b, base, d2)
+    for x in (e, f): a_mano(x); ora(x, 0)
+    NOTE = "async v => { for (let i = 0; i < 40; i++) await Stato.salva({ ...(Stato.prendi('n' + i) || { id: 'n' + i, type: 'task' }), titolo: v + i, updatedAt: 0 }); await Stato.scritto(); }"
+    f.evaluate(NOTE, 'Prima '); giro(f, e); ora(f, 0); sync(f); ora(e, 72); e.evaluate(NOTE, 'Dopo '); giro(e, f)
+    n = f.evaluate("async () => { await CopieLocali.cestino([], true); const c = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return [Array.from({ length: 40 }, (_, i) => Stato.prendi('n' + i).titolo).filter(t => t.startsWith('Dopo')).length, c ? (await CopieLocali.leggi(c.k)).filter(r => r.id[0] === 'n').length : 0]; }")
+    ok(n == [40, 0], '40 note cambiate da un dispositivo 3 giorni avanti, mai toccate qui: arrivano tutte e nel cestino non va niente %s' % n); e.context.close(); f.context.close()
     # un piano ricalcolato altrove no: le sue spunte le riporta PianiAI.dopoUnione, e la versione vecchia nel cestino sarebbe solo un piano da non rimettere. Un corso corretto a mano invece sì
     PK = "async ([v]) => { for (const tipo of ['piano', 'step']) await Stato.salva({ id: 'pk-x-' + tipo, type: 'pacchetto', updatedAt: 0, contenuto: { formato: 'pacchetto-studio', tipo, id: 'x-' + tipo, titolo: v, aggiornato: ymd(new Date()), proprio: true, ...(tipo === 'piano' ? { giorni: [{ data: ymd(new Date()), voci: [] }] } : { step: 1, risorse: { libri: {}, quiz: {} }, materie: [{ m: 'Z', nome: 'Z', sottostep: [] }] }) } }); await Stato.scritto(); }"
-    ora(a, 0); a.evaluate(PK, ['Prima']); giro(a, c); c.evaluate(PK, ['Corretto']); ora(a, 8760); a.evaluate(PK, ['Sfasato']); giro(a, c)
+    ora(a, 0); a.evaluate(PK, ['Prima']); giro(a, c); ora(c, 0); c.evaluate(PK, ['Corretto']); ora(a, 8760); a.evaluate(PK, ['Sfasato']); giro(a, c)
     q = lambda i: c.evaluate("async i => { const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return (await CopieLocali.leggi(e.k)).filter(r => r.id === i).map(r => r.contenuto.titolo); }", i)
     ok(attendi_async(c, "async () => { const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return (await CopieLocali.leggi(e.k)).some(r => r.id === 'pk-x-step'); }") is None and q('pk-x-step') == ['Corretto'] and not q('pk-x-piano') and c.evaluate("() => Stato.prendi('pk-x-piano').contenuto.titolo") == 'Sfasato', 'nel cestino il corso corretto (%s), non il piano sostituito (%s)' % (q('pk-x-step'), q('pk-x-piano')))
     ok(not r, 'versione futura sopra una correzione di qui: la correzione è nel cestino locale; mancano %s' % r); a.context.close(); c.context.close()
