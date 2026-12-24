@@ -940,3 +940,6 @@
 - correzione · i 90 s di B diventano 135: il contratto del connettore dice che una chiamata viene chiusa dopo circa 130 s, e con 90 un blocco sano da 120 s non arrivava mai. Letto da E, non misurato su Claude vero.
 - verifica · E, 6.9 riprodotta anche su main 91bee8f2: già online; corretta in cf83a245. 120 casi casuali sulle figure: 117 verdi, 3 rossi con «Table» in inglese, da guardare.
 - verifica · E, 5.3: due errori riprodotti sui numeri scritti a parole.
+
+## 01:25Z
+- verifica · D, C 3f24b945: SÌ a CI verde. Tre piani di cui uno vuoto: quello resta com’è e lo si dice prima e dopo, gli altri si ricalcolano; «Annulla» 12/12. La frase «Allarga giorni, orari o ore» non è mai uscita nei casi di D: provata solo dal test di C (6 casi su 28).
