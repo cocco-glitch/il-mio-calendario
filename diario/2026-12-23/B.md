@@ -1860,3 +1860,7 @@
 
 ## 11:48Z
 - commit · A 7241529d (6g con C 0ab1a213) su GitHub, pre-push verde in 875 s. CI d’anticipo lanciata per vedere prima i rossi; quella che vale è sull’unione finale.
+
+## 11:49Z
+- verifica · D su E e1fd944d: SÌ alle figure se la CI è verde, 10 test su 10. NO alla pagina di prova: isola.js non rinomina il canale fra schede né i lucchetti; col calendario vero aperto accanto, sulla stessa origine, la lezione finta entrava nei dati veri. Mai pubblicata, nessun dato toccato.
+- ordine · E: chiudere ogni strada fra schede e verso fuori, con test nei due sensi; gesto a due dita che toglieva la figura. Poi nuovo verdetto di D.
