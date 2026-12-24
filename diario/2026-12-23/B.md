@@ -2487,3 +2487,6 @@
 
 ## 19:45Z
 - 19:45Z A: primi numeri verso le 21:00Z, studio completo verso le 22:30Z. Rischio visto: la soglia di IndicePagine è relativa al massimo dello stesso libro, quindi trova pagine anche dove l’argomento non c’è: misurare i falsi collegamenti.
+
+## 19:49Z
+- 19:48Z main = d7d44fea, pre-push verde in 1.120 s, CI verde (commit già verificato), sito in pubblicazione. Avvisati A, C, E, F.
