@@ -2367,3 +2367,6 @@
 
 ## 17:33Z
 - CI 51632205690 su 64c6dc31: un rosso, prestazioni, commit di confronto non trovato. Rifatto da B con un clone a un commit: qui funziona, causa in CI ignota. Ad A tre tentativi e motivo scritto. Nessun rilancio a codice uguale.
+
+## 17:35Z
+- A corregge B: i rossi sono due, prestazioni e quiz_annullata. Il primo è sistematico, i test in CI passano da un proxy che rifiuta tutto; ripiego di B annullato, base scaricata prima dei test.
