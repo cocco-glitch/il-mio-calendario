@@ -1388,3 +1388,8 @@
 - commit · E 8c80c3b9 (per la 7), pre-push verde: stesso numero con unità sbagliata, scambi visti da 12 a 4.191 su 5.674 (74%). Falsi allarmi 0 su 128.555 frasi e 2 su 19.330 riscritture giuste. Limite: gli stessi testi sono serviti a ritoccare la regola due volte; D la prova su testi suoi.
 - decisione · B: stesso numero fra mEq/l e mmol/l va segnalato per calcio e magnesio (carica 2, sbaglio del doppio); la carica di uno ione è chimica, non una regola per un libro. Fra grammi e millilitri nessun giudizio.
 - errore · E: un’immagine non caricata resta rotta anche riaprendo la lezione; il nome di una figura scritto solo nella rispiegazione non si tocca. In correzione; da provare su main.
+
+## 07:15Z
+- verifica · D, 6d 05e75507: SÌ se la CI 51532726762 è verde; NO su 58773b16 ritirato. 13 tipi su 13 in 9 casi, voti e quiz 6 su 6, 125 record a caso senza disaccordi, due schede uguali.
+- errore · D, due danni rari nel cestino portati dalla 6d: 3.000 versioni future da 2 kB fanno uscire tutti i 100 elementi eliminati; 40 versioni vecchie nel cestino di un dispositivo che non aveva toccato niente, e «Ripristina tutto» le rimette. «Solo mancanti o eliminati» è sicuro. A li corregge nella 6e prima della spinta.
+- non provato · altro account e spazio su disco finito con il cestino nuovo.
