@@ -188,6 +188,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-24', 'Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.', ['quiztipi']],
+    ['2026-12-24', 'Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.', ['ascolta']],
     ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],
     ['2026-12-24', 'Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.', ['bibclaude']],
     ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
