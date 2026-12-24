@@ -1353,3 +1353,8 @@
 
 ## 06:41Z
 - verifica · D, F 96213779: NO per una regressione: wav, flac e ogg oltre 24 MB divisi in parti tutte illeggibili (8 su 8, 5 su 5, 9 su 9); su e4d0a45d si leggevano. Mai online. SÌ a m4a, mp4, mov, webm, mp3, unione sui tagli e avvisi impilati. Da migliorare: la pila copre i tasti dei dialoghi di conferma. F corregge prima dei quiz.
+
+## 06:45Z
+- commit · C aede655f su claude/piano-integro, pre-push verde, nessuna CI: N26, N27, N28. Sincronizzazione vera con Drive finto: versione 6 5 rossi, ora 0, anche unita alla 58773b16 di A. 60 sequenze a caso: nessun argomento mai toccato segnato come fatto.
+- verifica · C, limite: se spunta un dispositivo con la versione vecchia e l’altro ricalcola, le spunte si perdono come oggi. Consiglio: aggiornare tutti i dispositivi prima di «Ricalcola».
+- decisione · B: A prepara la 6e in locale e la spinge solo dopo la CI verde della 6d.

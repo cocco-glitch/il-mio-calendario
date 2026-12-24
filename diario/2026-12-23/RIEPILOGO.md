@@ -16,7 +16,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6** |
 | 6c Flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `8599dac0` | 51521827488 rossa: due parole tolte dalla guida | sì al resto | va online con la 6d |
 | 6d Sincronizzazione con l'orologio sbagliato (contiene la 6c) | `fervent-rubin-eg8l0r` `05e75507` | dopo il sì di D | in corso | in corso |
-| 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | A `0f371368` + C, da unire | — | — | in corso |
+| 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | A + C `aede655f`, unione in corso | — | in corso | dopo la 6d |
 | 6f Registrazioni lunghe e interrotte, avvisi impilati | `epic-mayer-d64pzp` sopra `96213779` | — | no per un difetto (wav, flac, ogg), sì al resto | F corregge |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
