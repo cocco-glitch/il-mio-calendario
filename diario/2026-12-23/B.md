@@ -2499,3 +2499,6 @@
 
 ## 19:52Z
 - 19:52Z N54 senza migrazione dei dati; stima dei tempi dopo la prima misura.
+
+## 19:53Z
+- 19:53Z D: banco dei dati rovinati pronto, si rilancia su ffb960bb.
