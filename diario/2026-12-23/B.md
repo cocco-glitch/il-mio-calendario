@@ -1631,3 +1631,6 @@
 - verifica · versione vecchia e nuova insieme: al massimo una scrittura per sincronizzazione, nessun ciclo. Limite: una carta mai ripassata e coperta due volte non si trova.
 - testi · due aggiunte: «Com’era prima.» dopo «Annulla» e la riga con una carta sola. Da dire all’utente.
 - stato · CI di 9f1c4b65 lanciata alle 09:48Z; C 6c3c2c12 (N32) su GitHub.
+
+## 09:49Z
+- UTENTE: «sì, ora la Biblioteca si apre» dopo aver chiuso e riaperto la PWA. Causa di N34 confermata sul dispositivo vero; la correzione di F resta prioritaria.
