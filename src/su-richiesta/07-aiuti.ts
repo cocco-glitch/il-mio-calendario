@@ -192,7 +192,7 @@ const Aiuti = (() => {
     ['2026-12-24', 'Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.', ['bibclaude']],
     ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
     ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
-    ['2026-12-24', 'Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano unità e contrari; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.', ['perche']],
+    ['2026-12-24', 'Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano numeri e unità; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.', ['perche']],
     ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
     ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
     ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.', ['studiotre', 'ricalcola']],
