@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     r = pg.evaluate('() => __s.letture[0].r')
     ok([(x['id'], x.get('gapBeforeMs'), x['text']) for x in r] == [('t', None, 'Concetto 1 di 2: potenziale di membrana.'),
         ('p0', 600, 'Il potenziale a riposo nasce dai gradienti degli ioni. Il potassio esce dai canali aperti, come si vede in Fig. 3 del libro. Per questo l\'interno resta negativo rispetto all\'esterno.'),
-        ('p1', 600, 'I canali del potassio lo rendono negativo. Quando si chiudono, la cellula si depolarizza un poco.'), ('q', 600, 'Ora le domande sullo schermo.')], 'B spento: una riga per paragrafo, come prima (%s)' % [x['id'] for x in r])
+        ('p1', 600, 'I canali del potassio lo rendono negativo. Quando si chiudono, la cellula si depolarizza un poco.')], 'B spento: una riga per paragrafo, come prima (%s)' % [x['id'] for x in r])
     pg.evaluate('() => __passo()'); aspetta(pg, ORA('Il potenziale'))
     ok(pg.evaluate(SFONDO) and pg.evaluate(HL) == '', 'B spento: evidenziato il paragrafo intero')
 
@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     ok(pg.locator('.lungo-voce').count() <= 6, 'C il menu del 🔊 resta entro 6 voci (%d)' % pg.locator('.lungo-voce').count())
     aspetta(pg, '() => performance.now() - lungoAppena > 520')   # lungo(): il clic subito dopo il tocco prolungato è ignorato
     voce.click(); aspetta(pg, '() => __s.letture.length === 2'); r = pg.evaluate('() => __s.letture[1].r')
-    ok([(x['id'], x.get('gapBeforeMs')) for x in r] == [('p0', None), ('p0.1', 300), ('p0.2', 300), ('p1', 600), ('p1.1', 300), ('q', 600)], 'C acceso: una riga per frase, dal paragrafo che si sentiva (%s)' % [(x['id'], x.get('gapBeforeMs')) for x in r])
+    ok([(x['id'], x.get('gapBeforeMs')) for x in r] == [('p0', None), ('p0.1', 300), ('p0.2', 300), ('p1', 600), ('p1.1', 300)], 'C acceso: una riga per frase, dal paragrafo che si sentiva (%s)' % [(x['id'], x.get('gapBeforeMs')) for x in r])
     ok(all(x.get('language') == 'it' for x in r) and '*' not in ''.join(x['text'] for x in r) and '[p' not in ''.join(x['text'] for x in r), 'C lingua su ogni riga, niente asterischi né pagine a voce')
     aspetta(pg, ORA('Il potenziale')); aspetta(pg, "() => CSS.highlights.has('lz-detto')"); h1 = pg.evaluate(HL)
     ok(piatto(h1) == piatto(P1[0]) and not pg.evaluate(SFONDO), 'C evidenziata solo la prima frase (%r)' % h1)
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
     ok(r[0] == 'p0', 'D ‹ torna all\'inizio del paragrafo prima (%s)' % r); aspetta(pg, ORA('Il potenziale'))
     pg.evaluate('() => { __passo(); __passo(); }')
     pg.evaluate('() => { document.querySelectorAll(".lungo-sfondo").forEach(x => x.remove()); Ascolta.mettiFrasi(false); }'); aspetta(pg, '() => __s.letture.length === 4'); aspetta(pg, ORA('Il potenziale'))
-    ok(pg.evaluate('() => __s.letture[3].r.map(x => x.id)') == ['p0', 'p1', 'q'] and pg.evaluate(SFONDO) and pg.evaluate(HL) == '', 'E spento a metà: riparte dallo stesso paragrafo, intero')
+    ok(pg.evaluate('() => __s.letture[3].r.map(x => x.id)') == ['p0', 'p1'] and pg.evaluate(SFONDO) and pg.evaluate(HL) == '', 'E spento a metà: riparte dallo stesso paragrafo, intero')
     pg.evaluate('() => { while (__passo()); }'); aspetta(pg, "() => !document.querySelector('.lz-testo p.ora')")
     ok(pg.evaluate(TRATTI) == [[False, 'scaleX(1)']] * 2 and pg.evaluate(HL) == '', 'D fine: tratti pieni, niente di evidenziato')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2]); ctx.close()
@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     ok(piatto(pg.evaluate(HL)) == piatto(P1[0]) and pg.evaluate('() => document.documentElement.scrollWidth <= 360'), 'E 360 px: prima frase evidenziata, niente scorrimento laterale')
     pg.evaluate("() => { Pronuncia.frasi = t => t.split(' ').flatMap(x => [x, x, x, x]); const n = __s.letture.length; Ascolta.mettiFrasi(false); Ascolta.mettiFrasi(true); }")
     aspetta(pg, ORA('Il potenziale')); r = pg.evaluate('() => __s.letture.at(-1).r.map(x => x.id)')
-    ok(r == ['p0', 'p1', 'q'] and pg.evaluate(SFONDO), 'E oltre 90 righe: paragrafi interi (%s)' % r[:5]); ok(not perr, 'nessun errore di pagina (%s)' % perr[:2]); ctx.close()
+    ok(r == ['p0', 'p1'] and pg.evaluate(SFONDO), 'E oltre 90 righe: paragrafi interi (%s)' % r[:5]); ok(not perr, 'nessun errore di pagina (%s)' % perr[:2]); ctx.close()
 
     ctx, pg, perr = apri(b, frasi=True, claude=False); aspetta(pg, '() => __dette.length === 1')
     for n in (2, 3): pg.evaluate('() => __fine()'); aspetta(pg, '() => __dette.length === %d' % n)
@@ -122,7 +122,7 @@ with sync_playwright() as pw:
     for ipad in (True, False):
         ctx, pg, perr = apri(b, ipad=ipad, frasi=not ipad)
         if not ipad:
-            ok(pg.evaluate('() => __s.letture[0].r.map(x => x.id)') == ['t', 'p0', 'p1', 'q'], 'F computer: righe a paragrafi anche con la scelta salvata')
+            ok(pg.evaluate('() => __s.letture[0].r.map(x => x.id)') == ['t', 'p0', 'p1'], 'F computer: righe a paragrafi anche con la scelta salvata')
             pg.locator('dialog[open] [data-az="ascolta"]').click(button='right'); pg.locator('.lungo-voce', has_text='Scegli la voce').wait_for(); ok(pg.locator('.lungo-voce', has_text='Evidenzia').count() == 0, 'F computer: la scelta non c\'è nel menu')
         pg.reload(); pg.wait_for_selector('.tabbar'); pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto'); pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio .riga', has_text='Velocità della voce').wait_for()
         riga = pg.locator('.foglio .riga', has_text='Evidenziatore della lezione')

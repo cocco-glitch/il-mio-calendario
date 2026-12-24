@@ -9,7 +9,7 @@ Esempi di due materie (biologia, storia) e due lingue (it, en): le regole sono d
 Servizi simulati: nessuna chiave AI, rete esterna chiusa, nessun account Google, download e scelta file di Playwright. 360 px."""
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, attendi_async, attesa
+from comune import servi, chiudi_rete, attendi_async, attesa, disco
 
 srv, BASE = servi()
 err = []
@@ -106,7 +106,8 @@ with sync_playwright() as p:
     riga = pg.locator(FG + ' .lista-drv').first.inner_text()
     ok(visto and 'sconosciuto' not in riga, 'I4: «Quiz già pronti» riconosce il .imcpack e offre «Importa come corso» (base: «Formato sconosciuto») — %r' % riga[:160])
     if visto:
-        btn.click()
+        disco(pg, 'pieno'); btn.click(); no = attesa(pg.locator(FG + ' .lista-drv', has_text='Non ancora salvato').wait_for, timeout=5000); disco(pg)   # 23/12: più scritture insieme, a disco pieno
+        ok(no and attesa(pg.locator(FG + ' .lista-drv', has_text='Lo trovi in Studio').wait_for, timeout=8000), 'a memoria piena non dice «Lo trovi in Studio»; appena salvato sì')
         ok(attesa(lambda: attendi_async(pg, "async () => Studio.pkStep().some(p => p.proprio && /Prova U-075/.test(p.titolo))")), 'I4: «Importa come corso» crea il corso del pacchetto (Studio, corso proprio «Prova U-075 · tutte»)')
     pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); }")
     cartella = tempfile.mkdtemp()

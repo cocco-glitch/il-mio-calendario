@@ -178,8 +178,9 @@ const BibliotecaUI = (() => {
       const toccati = libri().filter(l => !l.deleted && l.pdf.some(p => p.id && ids.has(p.id)));
       for (const l of toccati) void Stato.salva(cestinaPdf(l, ids, Date.now()));
       ids.forEach(id => scelti.delete(id)); disegna();
-      svuota(stato); stato.append(ids.size + ' PDF nel cestino; gli altri PDF dei libri restano. I file su Drive non si toccano. ',
-        h('button.btn.neutro', { type: 'button', onclick: () => { for (const l0 of toccati) { let l = Stato.prendi<LibroRec>(l0.id)!; ids.forEach(id => { l = ripristinaPdf(l, id); }); void Stato.salva(l); } ids.forEach(id => scelti.add(id)); stato.textContent = 'Ripristinati.'; disegna(); } }, '↶ Annulla')); };
+      const detto = h('span'); seSalvato(detto, ids.size + ' PDF nel cestino; gli altri PDF dei libri restano. I file su Drive non si toccano. ');
+      svuota(stato); stato.append(detto,
+        h('button.btn.neutro', { type: 'button', onclick: () => { for (const l0 of toccati) { let l = Stato.prendi<LibroRec>(l0.id)!; ids.forEach(id => { l = ripristinaPdf(l, id); }); void Stato.salva(l); } ids.forEach(id => scelti.add(id)); svuota(stato); seSalvato(stato, 'Ripristinati.'); disegna(); } }, '↶ Annulla')); };
     const sh = foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi', senzaBozza: true,
       corpo: h('div.modulo', null, cerca, lista, h('div.bottoni', null,
         h('button.btn.neutro', { type: 'button', onclick: butta }, '🗑 Nel cestino')),

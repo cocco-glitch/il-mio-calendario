@@ -5,7 +5,7 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url, apri_pieghe, attesa   # U-121(R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
+from comune import apri_pieghe, attesa, chiudi_rete, disco, ruolo_url, servi   # U-121(R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -69,7 +69,7 @@ try:
         cons = pg.evaluate("Stato.tutti('memoria').filter(m => m.er.startsWith('con:C-3.1.1-1|'))")
         ok(len(cons) >= 1 and sum(m['ver'][-1][2] for m in cons) == nq and all(m['n'] == 1 for m in cons), 'padronanza: %d concetti, %d risposte su %d' % (len(cons), sum(m['ver'][-1][2] for m in cons), nq))
         ok(any(not m.get('ripiego') for m in cons) and pg.locator('.qz-concetti').count() == 1 and 'Concetti verificati' in pg.inner_text('.qz-concetti'), 'concetti dal focus della banca e riga di stato nel riquadro (%s)' % (pg.inner_text('.qz-concetti') if pg.locator('.qz-concetti').count() else '—'))
-        pg.click('[data-fine=entrambi]'); pg.wait_for_timeout(400)
+        disco(pg, 'pieno'); pg.click('[data-fine=entrambi]'); pg.locator('.finequiz b', has_text='Non ancora salvato').wait_for(state='attached'); disco(pg); pg.locator('.finequiz b', has_text='1 carta creata').wait_for(state='attached')   # 23/12
         carte = pg.evaluate("Carte.carteDi('mz-errori')")
         ok(len(carte) == 1 and carte[0]['tag'] == 'illusione' and carte[0]['mazzo'] == 'mz-err-C3.1' and carte[0]['origine']['domande'] == [d0['id']], 'una carta per la domanda, nel mazzo dello step, con origine (%s)' % json.dumps(carte)[:200])
         if d0['t'] == 'mcq':

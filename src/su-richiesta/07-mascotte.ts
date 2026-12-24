@@ -29,8 +29,17 @@ const Mascotte = (() => {
   // 15/12 redesign (unslop, docs/REDESIGN-MASCOTTE.md): lo stile sta in public/style.css («Mascotte Wind»), non nel chunk.
   let vivo = false, faccia: Faccia = 'neutra', tLegge = 0;
   const tasti = new Set<HTMLElement>();
+  let vestito = ''; const chi = () => JSON.stringify(imp().aspettoWind || 0);   // l'aspetto che ha Wind in pagina
   function figura(): HTMLElement { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG;
-    d.append(h('img.m-anello', { src: 'wind-anello.png', alt: '', draggable: 'false' })); return d; }   // SVG fisso, nessun dato dell'utente
+    d.append(h('img.m-anello', { src: 'wind-anello.png', alt: '', draggable: 'false' })); vesti(d); return d; }   // SVG fisso, nessun dato dell'utente
+  /** 23/12: Wind come lo ha voluto lo studente (wind-aspetto.js); chi tiene lo standard non scarica né aspetta. Finché il file non c'è il posto resta
+   *  vuoto, senza il lampo dello standard; se manca o tarda oltre 4 s si vede lo standard. */
+  function vesti(m: HTMLElement): void {
+    if (!vestito) { vestito = chi(); Stato.ascolta(() => { if (vestito !== (vestito = chi())) document.querySelectorAll<HTMLElement>('.masc').forEach(vesti); }); }   // 23/12: scelto qui o arrivato da un altro dispositivo
+    if (!imp().aspettoWind && typeof WindAspetto === 'undefined') return;
+    const mostra = () => { m.style.opacity = ''; }; m.style.opacity = '0'; setTimeout(mostra, 4000);
+    void caricaChunk('wind-aspetto.js', () => typeof WindAspetto !== 'undefined').then(() => WindAspetto.vesti(m), () => undefined).then(mostra);
+  }
   function umore(f: Faccia): void { faccia = f; document.querySelectorAll('.masc').forEach(m => m.setAttribute('data-s', f)); }
   /** Il lettore dei PDF aperto, se c'è: la mascotte «vede» la sua pagina. */
   const lettore = () => typeof Lettore !== 'undefined' && document.querySelector('dialog.visore[open]') ? Lettore.ora() : null;
@@ -138,7 +147,7 @@ const Mascotte = (() => {
         const carte = (((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) }));
         if (!carte.length) throw Error('nessuna carta');
         const m = Carte.nuovoMazzo(ctx.pagina.libro + ' · p. ' + ctx.pagina.n), n = Carte.riempi(m.id, carte);
-        att.textContent = 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'; umore('felice');
+        seSalvato(att, 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'); umore('felice');
       } catch (e) { att.textContent = 'Non riesco a creare le flashcard: ' + IA.leggibile(e) + '.'; umore('confusa'); }
       return;
     }
@@ -156,9 +165,9 @@ const Mascotte = (() => {
       const m = messaggio('lei', '…'); umore('pensa');
       const r = await Assistente.leggi(f, r0);
       if (!r || r == 'foglio') { m.textContent = r ? 'Scegli nel foglio cosa fare.' : 'Non ho creato nulla.'; umore('neutra'); return; }
-      const rec = creaDaRapido(r); m.textContent = 'Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.'; umore('felice');
+      const rec = creaDaRapido(r), scrivi = (t: string) => { const s = h('span'); m.replaceChildren(s); seSalvato(s, t); }; scrivi('Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.'); umore('felice');
       const apri = (): void => { const a = Stato.prendi<Rec>(rec.id); if (a && !a.deleted) { if (a.type === 'task') apriTask(a as Task); else apriEvento(a as Evento); } };
-      m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'),
+      m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); scrivi('Annullato: «' + r.titolo + '» non c\'è più.'); } }, 'Annulla'),
         h('button.btn-testo', { type: 'button', onclick: apri }, 'Modifica'))); return;
     }
     if (!IA.unaChiave) { umore('confusa'); messaggio('lei', rispostaLocale(f)); return; }
@@ -287,5 +296,5 @@ const Mascotte = (() => {
   /** Interruttore (Altro › Studio e AI › Claude). */
   function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
   if (typeof document !== 'undefined' && mascotteAccesa()) accendi();   // fuori dal browser (test in Node) niente tasto
-  return { imposta, apri, invia, get accesa() { return vivo; } };
+  return { imposta, apri, invia, vesti, get accesa() { return vivo; } };
 })();

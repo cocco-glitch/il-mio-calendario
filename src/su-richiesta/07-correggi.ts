@@ -247,7 +247,7 @@ const Correggi = (() => {
   function apri(lz: LezioneRec, lib: LibroRec, tutte: PagCor[], ridisegna: () => void): void {
     const sc = lz.schermate[lz.pos], mie = tutte.filter(p => sc.pagine.includes(p.n)), t = mie.length ? mie : tutte;   // le vicine servono solo a leggere intera la frase di prova
     if (!t.length) { avviso('Il libro non è disponibile qui: senza le sue pagine Wind non può controllare, e non tira a indovinare.', 6000); return; }
-    document.querySelector<HTMLElement>('.lz-voce [data-az="pausa"][aria-pressed="false"]')?.click();   // la voce aspetta mentre si scrive
+    if (typeof LezioneVoce !== 'undefined') LezioneVoce.sospendi(true);   // la voce aspetta mentre si scrive, poi «Riprendi». Non si preme il tasto: a lettura finita è «Riascolta»
     const campo = h('textarea', { rows: 3, 'aria-label': 'Che cosa non torna?', oninput: () => bozze.set(sc, campo.value) }, bozze.get(sc) || '') as HTMLTextAreaElement, out = h('div.cor-esito', { 'aria-live': 'polite' });
     const btn = h('button.btn', { type: 'button', onclick: async () => {
       const x = campo.value.trim(); if (!x) { campo.focus(); return; }

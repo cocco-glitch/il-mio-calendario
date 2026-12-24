@@ -663,15 +663,15 @@
  ],
  "360 · altro › aspetto": [
   "button | Altro",
+  "button | Barra e vista iniziale: # su #",
   "button | Cerca",
   "button | Colore accento: Petrolio",
-  "button | Sezioni nella barra: # su #",
+  "button | Il tuo Wind: Standard",
   "button | Suggerimenti di questa schermata",
   "button | Suoni e voce: Attivi",
   "select | Animazioni Attive Ridotte",
   "select | Dimensione testo Piccolo Normale Grande Molto grande",
-  "select | Tema Automatico Chiaro Scuro",
-  "select | Vista iniziale Oggi Giorno Settimana Mese Agenda"
+  "select | Tema Automatico Chiaro Scuro"
  ],
  "360 · altro › studio": [
   "button | Altro",

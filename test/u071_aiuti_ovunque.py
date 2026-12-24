@@ -1,10 +1,12 @@
 """U-071 (09/12): il «?» dei suggerimenti c'era solo in Oggi e Studio, ma ogni scheda ha suggerimenti in ELENCO
 (Calendario, Promemoria, Appunti, Biblioteca, Cerca, Altro). Ora il «?» è nella testata di ogni scheda e apre i
 suggerimenti di quella schermata (o dice che non ce ne sono). I fumetti automatici restano solo in Oggi e Studio.
-A 360 px la testata non scorre di lato."""
+A 360 px la testata non scorre di lato.
+23/12 (5.1): il «?» spiega anche ciò che sta sotto il bordo dello schermo: ci porta lo schermo, un suggerimento alla volta. Prima lo saltava
+(in Statistiche il riquadro dei progressi, nel Calendario le azioni del piano e gli impegni)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import ruolo_url, servi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -26,6 +28,21 @@ with sync_playwright() as p:
         pg.wait_for_function("() => !!document.querySelector('.aiuto') || window.__avvisi.length > 0")
         esito = 'fumetto' if pg.locator('.aiuto').count() else ' '.join(pg.evaluate("() => window.__avvisi"))
         ok(not larga and (esito == 'fumetto' or 'non ci sono suggerimenti' in esito), '%s: «?» nella testata, risponde (%s), testata senza scorrimento' % (s, esito))
+
+    # ---------- 5.1: anche sotto il bordo ----------
+    TUTTI = """() => new Promise(r => conAiuti(r)).then(() => Aiuti.ELENCO.filter(a => a.dove.includes(UI.scheda)).filter(a => { const e = document.querySelector(a.sel), r = e && e.getBoundingClientRect(); return e && e.offsetParent && r.width && e.checkVisibility() && r.left >= 0 && r.right <= innerWidth; }).map(a => a.id))"""
+    ORA = """() => { const f = document.querySelector('.aiuto'), a = Aiuti.ELENCO.find(x => x.id === f.dataset.aiuto), e = document.querySelector(a.sel).getBoundingClientRect(), b = f.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(), fine = t.top > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t.top : innerHeight;
+      return { id: a.id, vista: e.top >= -1 && e.bottom <= fine + 1, dentro: b.top >= 0 && b.bottom <= innerHeight + 1 && b.left >= 0 && b.right <= innerWidth + 1, coperta: b.top < e.bottom - 1 && b.bottom > e.top + 1, conto: (f.querySelector('.aiuto-piede > span') || {}).textContent || '' }; }"""
+    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => !!Studio.pkPiano()")   # con un piano e un esame: più cose da spiegare
+    for lar, alt in ((360, 800), (390, 640), (844, 390)):
+        pg.set_viewport_size({'width': lar, 'height': alt}); sotto = 0
+        for s, vista in (('cal', ''), ('studio', 'statistiche'), ('studio', 'ripassa'), ('oggi', '')):
+            pg.evaluate("([s, v]) => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); if (v) { UI.studioVista = v; UI.studioSub = null; } vai(s); }", [s, vista]); pg.wait_for_function("s => UI.scheda === s && !!document.querySelector('.testata .aiuti-btn')", arg=s)
+            pg.evaluate("() => Stato.scritto().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))"); attesi = pg.evaluate(TUTTI); pg.locator('.testata .aiuti-btn').click(); pg.locator('.aiuto').wait_for(); visti = []
+            while pg.locator('.aiuto').count() and len(visti) < 20:
+                pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); x = pg.evaluate(ORA); visti.append(x); pg.locator('.aiuto button', has_text='Avanti' if len(visti) < len(attesi) else 'Ho capito').click(timeout=3000) if pg.locator('.aiuto button', has_text='Avanti' if len(visti) < len(attesi) else 'Ho capito').count() else pg.evaluate("() => document.querySelector('.aiuto').remove()")
+            male = [x for x in visti if not (x['vista'] and x['dentro']) or x['coperta']]
+            ok([x['id'] for x in visti] == attesi and not male, '%d×%d %s %s: spiegati tutti e %d, ognuno a schermo col suo fumetto accanto %s' % (lar, alt, s, vista, len(attesi), '' if not male and [x['id'] for x in visti] == attesi else (attesi, [x['id'] for x in visti], male)))
     b.close()
 
 print('U-071: %d controlli falliti' % len(err) if err else 'TUTTO OK U-071')

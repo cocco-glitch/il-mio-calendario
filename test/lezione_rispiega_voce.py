@@ -7,7 +7,7 @@ lo dice (__passo), quindi nessuna attesa fissa.
 - C a schermo il paragrafo della rispiegazione che si sente è evidenziato (.lz-ripara p.ora); dal 21/12 l'evidenziatore avanza con la voce;
     con la voce accesa la spiegazione della risposta (.qz-box .lz-testo) resta visibile (prima era nascosta come il testo del concetto).
 - D Pausa/Riprendi nella stessa frase e velocità dal vivo anche sulla rispiegazione (tts.pause/resume/setRate, nessuna lettura nuova).
-- E finita la rispiegazione, il concetto riprende dal paragrafo interrotto (p0, p1, q); la rispiegazione non si rilegge.
+- E finita la rispiegazione, il concetto riprende dal paragrafo interrotto (p0, p1); la rispiegazione non si rilegge.
 - F variante sbagliata: nessuna rispiegazione nuova, nessuna lettura.
 - G voce spenta: la rispiegazione resta solo a schermo; riaccesa la voce si legge il concetto, non la rispiegazione già scritta.
 - I (M1, 23/12) «C'è un errore?»: aperto il foglio la voce è in pausa; salvata la correzione, «Riprendi» legge la frase nuova, mai quella vecchia.
@@ -126,9 +126,9 @@ with sync_playwright() as pw:
     pg.evaluate("() => __passo()"); aspetta(pg, ORA + ".startsWith('Se gli ioni')")
     pg.evaluate("() => __passo()")
     pg.wait_for_function("n => __s.letture.length === n + 1", arg=n, timeout=8000)
-    ok([x.get('id') for x in ult(pg)] == ['p0', 'p1', 'q'], 'E il concetto riprende dal paragrafo interrotto (%s)' % [x.get('id') for x in ult(pg)])
+    ok([x.get('id') for x in ult(pg)] == ['p0', 'p1'], 'E il concetto riprende dal paragrafo interrotto (%s)' % [x.get('id') for x in ult(pg)])
     ok(pg.evaluate("() => document.querySelectorAll('.lz-ripara p.ora').length") == 0, 'E finita la rispiegazione, nessun suo paragrafo evidenziato')
-    for _ in range(3): pg.evaluate("() => __passo()")
+    for _ in range(2): pg.evaluate("() => __passo()")
     aspetta(pg, "() => !document.querySelector('.lz-traccia span.ora')")
 
     # F. variante sbagliata: niente rispiegazione, niente voce
@@ -176,6 +176,39 @@ with sync_playwright() as pw:
     pg.locator('.lz-voce [data-az="pausa"]').click(); pg.wait_for_function("n => __s.letture.length > n", arg=n, timeout=8000); r = [x['text'] for x in ult(pg)]
     ok(any('non porta fuori il sodio' in x for x in r) and not any('si ferma' in x for x in r), 'I «Riprendi» legge la frase corretta (%s)' % r[-2:])
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
+    # L (23/12, D e utente): finita la lettura la barra lo dice e non resta un «Pausa» che non fa niente. Un paragrafo saltato non si legge da sé dopo una rispiegazione
+    c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    for x in (SAMPLE, TTS, MASCOTTE_SPENTA): c2.add_init_script(x)
+    pg = c2.new_page(); e2 = []; pg.on('pageerror', lambda e: e2.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+    pg.evaluate(LIBRO, ['lz-bio', 'Fisiologia', 'Fisiologia', BIO]); pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
+    pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); }"); pg.wait_for_selector('.lz-dom .lz-q', timeout=15000)
+    aspetta(pg, "() => !!document.querySelector('.lz-voce')"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
+    BARRA = "() => { const t = document.querySelector('.lz-traccia'); return [document.querySelector('.lz-voce-n').textContent, document.querySelector('.lz-voce [data-az=pausa]').textContent, t.getAttribute('aria-valuetext'), t.getAttribute('aria-valuenow'), __tts.active() || LezioneVoce.parla || !!t.querySelector('.ora')]; }"   # l'ultimo: voce, stato detto agli altri (sync, ripresa errori) e barra, tutti fermi
+    FINE = ['Finito', 'Riascolta', 'Finito', '2', False]; tasto = lambda az: pg.locator('.lz-voce [data-az="%s"]' % az)
+    def arriva(js, n):
+        try: pg.wait_for_function(js, arg=n, timeout=6000); return True
+        except Exception as e: print('      ', str(e)[:80]); return False
+    def finito(m, n):
+        si = arriva("n => document.querySelector('.lz-voce-n').textContent === 'Finito' && !__tts.active()", n)
+        x = pg.evaluate(BARRA); ok(si and x == FINE and nlet(pg) == n, m + ' (%s, letture %d di %d)' % (x, nlet(pg), n))
+    def parte(m, attesi, n):
+        si = arriva("n => __s.letture.length === n && __tts.active()", n)
+        x = [r.get('id') for r in ult(pg)]; ok(si and x == attesi and nlet(pg) == n and pg.evaluate(BARRA)[1] == 'Pausa', m + ' (%s, letture %d di %d, %s)' % (x, nlet(pg), n, pg.evaluate(BARRA)[:2]))
+    pg.evaluate("() => __passo()"); aspetta(pg, "() => !!document.querySelector('.lz-testo p.ora')"); tasto('avanti').click(); parte('L «Paragrafo dopo» salta all\'ultimo', ['p1'], 2)
+    tasto('avanti').click(); finito('L sull\'ultimo «Paragrafo dopo» finisce la lettura, in silenzio', 2)
+    tasto('avanti').click(force=True); finito('L a lettura finita «Paragrafo dopo» non fa ripartire niente', 2)
+    pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dal colore').click(); parte('L risposta sbagliata a lettura finita: si sente la rispiegazione', ['p0', 'p1'], 3)
+    pg.evaluate("() => { while (__passo()); }"); finito('L finita la rispiegazione tace: i paragrafi saltati non si leggono da sé', 3)
+    tasto('indietro').click(); parte('L da «Finito», «Paragrafo prima» rilegge l\'ultimo', ['p1'], 4)
+    pg.locator('.lz-traccia').focus(); pg.keyboard.press('ArrowRight'); finito('L freccia → sull\'ultimo tratto: finito, come il tasto', 4)
+    pg.keyboard.press('ArrowLeft'); parte('L freccia ← da «Finito»: l\'ultimo paragrafo', ['p1'], 5)
+    pg.evaluate("() => { while (__passo()); }"); finito('L finita da sé', 5)
+    tasto('pausa').click(); parte('L «Riascolta» rilegge dall\'inizio', ['t', 'p0', 'p1'], 6)
+    pg.locator('.lz-traccia').focus(); pg.keyboard.press('End'); parte('L tasto Fine: salta all\'ultimo paragrafo', ['p1'], 7); pg.evaluate("() => LezioneVoce.sospendi()()"); parte('L interrotta dopo un salto, riparte da dove si era e non dal paragrafo saltato', ['p1'], 8)
+    pg.evaluate("() => { while (__passo()); }"); finito('L finita di nuovo', 8)
+    pg.locator('.lz-nav .btn', has_text='Avanti').click(); parte('L «Avanti»: il concetto dopo si legge', ['t', 'p0', 'p1'], 9)
+    pg.locator('.lz-nav .btn', has_text='Indietro').click(); finito('L tornando a un concetto già ascoltato dice «Finito»', 9)
+    ok(not e2, 'L nessun errore di pagina (%s)' % e2[:2]); c2.close()
     b.close()
 srv.shutdown()
 print('LEZIONE RISPIEGA VOCE: %d controlli falliti' % len(err) if err else 'TUTTO OK lezione rispiega voce')

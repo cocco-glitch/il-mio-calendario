@@ -92,8 +92,8 @@ const FineQuizUI = (() => {
   function esegui(s: SceltaFine, id: string, r: RisultatoQuiz, p: FineQuizP, el: HTMLElement): void {
     let n = 0;
     if (s === 'carte' || s === 'entrambi') n = crea(id, p.nuove).length;
-    svuota(el);
-    el.append(h('div', null, h('b', null, '✓ ' + (n ? n + (n === 1 ? ' carta creata' : ' carte create') : s === 'nota' ? 'Blocco note pronto' : 'Carte già presenti'))),
+    svuota(el); const detto = h('b'); seSalvato(detto, '✓ ' + (n ? n + (n === 1 ? ' carta creata' : ' carte create') : s === 'nota' ? 'Blocco note pronto' : 'Carte già presenti'));
+    el.append(h('div', null, detto),
       h('div.bottoni', null,
         s !== 'nota' ? h('button.btn', { type: 'button', onclick: () => avviaCarteDi(id) }, '🃏 Ripassale ora') : null,
         s !== 'carte' ? h('button.btn' + (s === 'nota' ? '' : '.neutro'), { type: 'button', onclick: () => apriNota(id, r) }, '📝 Apri il blocco note') : null),

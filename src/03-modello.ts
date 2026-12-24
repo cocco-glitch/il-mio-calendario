@@ -76,6 +76,8 @@ interface Impostazioni extends Rec {
   modoEsame?: 'auto' | 'no';
   /** 20/12 voce 3: carattere di Wind nella chat e nelle rispiegazioni (assente = amichevole). Sincronizzato con il record. */
   carattereWind?: 'amichevole' | 'diretto' | 'coach' | 'professore' | 'ironico';
+  /** 23/12: l'aspetto di Wind (07-windaspetto.ts); solo le differenze dallo standard, assente = standard. */
+  aspettoWind?: AspettoWind;
   tabNascoste?: string[];                // sezioni nascoste dalla barra
   nav?: 'auto' | 'basso';
   preset?: string;                       // nome dell'ultimo preset applicato
@@ -320,25 +322,32 @@ const Stato = (() => {
   // localStorage (riassorbita al riavvio da carica), compare un avviso fisso «N modifiche non salvate» e si ritenta da solo.
   // salva() continua a non rifiutare: 200 chiamate senza await darebbero errori non gestiti ovunque.
   const K_EMERG = 'imc-non-salvati';
-  let ritardo = 0, timerRitenta = 0;
-  const ferma = () => { if (typeof clearTimeout === 'function') clearTimeout(timerRitenta); };   // senza timer (sandbox dei test) niente tentativi automatici
+  let ritardo = 2000, timerRitenta = 0, tentativo: Promise<boolean> | null = null;
+  const ferma = () => { if (typeof clearTimeout === 'function') clearTimeout(timerRitenta); timerRitenta = 0; };   // senza timer (sandbox dei test) niente tentativi automatici
   // v0.80.1: ricaricando a metà scrittura l'appunto spariva. pagehide salvava, ma la transazione IndexedDB partita mentre la pagina
   // si scarica non arriva a oncomplete. Mentre si esce (pagehide o app in background) anche le scritture non ancora confermate
   // vanno nella copia d'emergenza, che è sincrona; carica() la riassorbe solo se più recente di IndexedDB.
   const sospesi = new Map<string, number>();   // id → scritture IndexedDB avviate e non ancora confermate
   let uscendo = false, svuoto = false, spenta = false;   // spenta (C-17): un'altra scheda ha svuotato i dati, qui non si scrive più niente e si ricarica
-  const copiaEmergenza = () => {
+  let mie = new Map<string, number>();   // 23/12: id → data delle voci che questa scheda ha nella copia (una più recente l'ha messa un'altra). Prima due schede a memoria piena se la cancellavano a vicenda
+  /** `via`: dati cancellati qui; escono dalla copia anche se li aveva messi un'altra scheda, se no tornerebbero alla riapertura. */
+  const copiaEmergenza = (via: string[] | 'tutti' = []) => {
     if (spenta) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
+      const nostre = new Map(Array.from(l.values(), r => [r.id, r.updatedAt || 0] as [string, number]));
+      let em: Rec[] = []; try { em = JSON.parse(localStorage.getItem(K_EMERG) || '[]'); } catch (_) { /* illeggibile: si riscrive */ }
+      for (const r of Array.isArray(em) && via !== 'tutti' ? em : []) if (r?.id && !via.includes(r.id) && !((mie.get(r.id) ?? -1) >= (r.updatedAt || 0)) && !((l.get(r.id)?.updatedAt || 0) >= (r.updatedAt || 0))) l.set(r.id, r);
       if (l.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values(), intero))); else localStorage.removeItem(K_EMERG);
+      mie = nostre;   // solo a copia scritta
     } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
   };
   if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
     const esci = (on: boolean) => { uscendo = on; if (on && sospesi.size) copiaEmergenza(); };
     addEventListener('pagehide', () => esci(true), true); addEventListener('pageshow', () => esci(false), true);
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
   }
   const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
@@ -346,17 +355,33 @@ const Stato = (() => {
     const n = daRitentare.size; if (!n) return;
     if (typeof avviso === 'function') avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo · tocca per riprovare', 0, () => void ritenta());
   }
+  /** 23/12: un tentativo solo in programma. Le scritture fallite insieme non allungano l'attesa (con 5 si arrivava a 60 s): la allunga solo un tentativo fallito. */
   function programmaRitenta(): void {
-    ferma(); if (typeof setTimeout !== 'function') return;
-    ritardo = Math.min(60000, ritardo ? ritardo * (ritardo < 10000 ? 5 : 2) : 2000);   // 2 s, 10 s, 20 s… fino a 60 s
+    if (timerRitenta || tentativo || typeof setTimeout !== 'function') return;
     timerRitenta = setTimeout(() => void ritenta(), ritardo) as unknown as number;
   }
-  async function ritenta(): Promise<boolean> {
-    ferma();
-    const lista = Array.from(daRitentare.values()); if (!lista.length) { ritardo = 0; segnalaNonSalvati(); return true; }
-    try { await DB.salva(lista); } catch (_) { segnalaNonSalvati(); programmaRitenta(); return false; }   // DB.salva ha già scritto nel registro
+  /** Niente più in attesa: via il timer, l'avviso e la nostra parte della copia d'emergenza; l'attesa torna a 2 s. */
+  function aPosto(): void { if (daRitentare.size) return; ferma(); ritardo = 2000; copiaEmergenza(); segnalaNonSalvati(); }
+  /** Mai due tentativi insieme: chi tocca «Riprova» durante uno aspetta quello. */
+  function ritenta(): Promise<boolean> {
+    return tentativo ||= riprova().finally(() => { tentativo = null; if (daRitentare.size) programmaRitenta(); });
+  }
+  /** 23/12: prima di riscrivere una voce rimasta in attesa si guarda se un'altra scheda ne ha messa una più recente sul disco o nella copia
+   *  (il suo messaggio può mancare, o non essere ancora arrivato se questa era ferma in secondo piano): si uniscono come sempre. */
+  async function rileggi(): Promise<void> {
+    try {
+      const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]'), l: Rec[] = (Array.isArray(em) ? em : []).concat(await Promise.all(Array.from(daRitentare.keys(), id => DB.uno(id))));
+      const piu = l.map(x => riparaRec(x)).filter((r): r is Rec => !!r && (daRitentare.get(r.id)?.updatedAt ?? Infinity) < (r.updatedAt || 0));
+      if (piu.length && !spenta) Stato.unisci(piu);
+    } catch (_) { /* non si legge: si riprova con quello che c'è */ }
+  }
+  async function riprova(): Promise<boolean> {
+    ferma(); if (daRitentare.size) await rileggi();
+    if (spenta) return false;   // dati cancellati da un'altra scheda: non si riscrivono
+    const lista = Array.from(daRitentare.values()); if (!lista.length) { aPosto(); return true; }
+    try { await DB.salva(lista); } catch (_) { ritardo = Math.min(60000, ritardo * (ritardo < 10000 ? 5 : 2)); segnalaNonSalvati(); return false; }   // 2 s, 10 s, 20 s… fino a 60 s. DB.salva ha già scritto nel registro
     for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
-    ritardo = 0; copiaEmergenza(); segnalaNonSalvati();
+    ritardo = 2000; copiaEmergenza(); segnalaNonSalvati();
     if (!daRitentare.size && typeof avviso === 'function') avviso('Modifiche salvate.');
     return !daRitentare.size;
   }
@@ -415,6 +440,7 @@ const Stato = (() => {
     for (const r of sostituiti) daRitentare.set(r.id, r);
     return DB.salva(lista).then(() => {
       for (const r of sostituiti) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
+      if (sostituiti.length) aPosto();
     });
   }
 
@@ -434,7 +460,8 @@ const Stato = (() => {
       const lista = Array.from(daRitentare.values());
       if (DB.modo === 'mem') return Promise.reject(new Error('archivio persistente non disponibile'));
       const p = DB.salva(lista).then(() => {
-        for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
+        const attesa = timerRitenta; for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
+        if (attesa) aPosto();
         notifica();
         if (typeof Drive !== 'undefined') Drive.programma();
       });
@@ -469,6 +496,7 @@ const Stato = (() => {
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
         const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]');
+        mie = new Map((Array.isArray(em) ? em : []).map(x => [x?.id, x?.updatedAt || 0] as [string, number]));   // riassorbite: ora sono di questa scheda
         const nuove = (Array.isArray(em) ? em : []).map(x => riparaRec(x)).filter((r): r is Rec => !!r && (!rec.has(r.id) || (r.updatedAt || 0) > (rec.get(r.id)!.updatedAt || 0)));
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
         if (nuove.length) { ver++; void ritenta(); } else localStorage.removeItem(K_EMERG);
@@ -677,7 +705,7 @@ const Stato = (() => {
       svuoto = true; DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
-      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati(); }
+      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
       catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
         const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
@@ -685,7 +713,7 @@ const Stato = (() => {
       finally { DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids.concat(ids.map(i => 'parte:' + i))); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(ids); ver++; gen++; await DB.rimuovi(ids.concat(ids.map(i => 'parte:' + i))); notifica(); },
   };
 })();
 

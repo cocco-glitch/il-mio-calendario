@@ -85,7 +85,8 @@ const PianiAI = (() => {
   function profiloSalvato(): ProfiloBiopsicologico | null {
     try { const x = localStorage.getItem(CHIAVE_PROFILO); return x ? Pianificatore.normalizzaProfilo(JSON.parse(x)) : null; } catch (_) { return null; }
   }
-  function salvaProfilo(p: ProfiloBiopsicologico): void { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); } catch (_) { /* memoria piena o privata */ } }
+  /** false = non salvato, e lo ha già detto: chi chiama non dice «aggiornato» (23/12). */
+  function salvaProfilo(p: ProfiloBiopsicologico): boolean { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); return true; } catch (_) { avviso('Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.', 8000); return false; } }
   /** D19 (06/12): il questionario a schede sta nel chunk profilo-studio.js; restituisce il profilo salvato, o null se chiuso senza salvare. */
   const chiediProfilo = (crea = false): Promise<ProfiloBiopsicologico | null> =>
     caricaChunk('profilo-studio.js', () => typeof ProfiloStudio !== 'undefined').then(() => ProfiloStudio.apri(crea), () => { avviso('Profilo non disponibile: controlla la connessione.'); return null; });

@@ -149,7 +149,7 @@ const DiagnosiIndice = (() => {
       salva: () => {
         const ok = scelte.filter(s => s.c && s.c.checked).map(s => s.p); if (!ok.length) return false;
         const r = Stato.prendi<LibroRec>(l.id) || l, prima = r.indice || [];
-        void Stato.salva({ ...r, indice: applica(prima, ok) }).then(() => fatto(prima, ok.length));
+        void Stato.salva({ ...r, indice: applica(prima, ok) }); fatto(prima, ok.length);   // 23/12: chi lo dice (seSalvato) aspetta la scrittura
       } });
     const ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa), p0 = ps.find(x => x.id === l.indicePdf) || ps[0];
     const docs = new Map<string, any>(), tot = seg ? ps.reduce((s, x) => Math.max(s, (x.segmentoDa || 1) - 1 + (x.pagine || 0)), 0) : p0 && p0.pagine || 0;
