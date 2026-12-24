@@ -59,7 +59,7 @@ CONNETTORE = """([pdf, testi, troppo]) => { window.__c = { chiamate: [], files: 
     throw new Error('strumento non simulato: ' + tool); } } };
 }"""
 LOC = 'locale-' + '8814ee1b' * 8
-PIANO = """async ([conLibro, loc]) => { await caricaFontiStudio(); await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto();
+PIANO = """async ([conLibro, loc]) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await caricaFontiStudio(); await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto();
   if (conLibro) Stato.salva({ id: 'lib-bio', type: 'libro', updatedAt: 0, nome: 'Fasano', materia: 'Biologia', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Fasano bio.pdf', id: 'pdfG', ...(loc ? { precedenti: [{ id: loc, quando: 1 }] } : {}) }] }, true);
   const fonte = conLibro ? { fileId: loc || 'pdfG', nomeFile: 'Fasano bio.pdf' } : { fileId: loc || 'pdfE', nomeFile: loc === 'senza-nome' ? undefined : 'Mankiw economics.pdf' };

@@ -20,7 +20,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-CREA = """async () => {
+CREA = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
   await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
   const M = (d) => ({ fonte: 'auto-stampati', tratti: [{ pdfDa: d, pdfA: 900, stampDa: 1 }], affidabilita: 'stimata' });
   Stato.salva({ id: 'lib-neuro-old', type: 'libro', updatedAt: 0, nome: 'Atlante (vecchio)', materia: 'Neuro', fonte: 'auto', mappa: M(15), pdf: [],

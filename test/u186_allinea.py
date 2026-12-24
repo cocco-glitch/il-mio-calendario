@@ -20,7 +20,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 # crea e salva un piano AI senza wizard (stesso pianificatore), finestre tutti i giorni
-CREA = """async ([pid, da, a, lim, ore, capitoli, giorni]) => {
+CREA = """async ([pid, da, a, lim, ore, capitoli, giorni]) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, giorni)), livelloPartenza: 'da_zero',
     livelloObiettivo: 1, giorniFinale: 0, maxOreGiorno: ore, livelloIntensita: 3, ...(lim ? { limiteSera: lim } : {}),

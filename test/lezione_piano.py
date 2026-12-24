@@ -54,7 +54,7 @@ FINTI = """async ([nome, testo, mod]) => {
   Stato.salva({ id: 'lib-mankiw', type: 'libro', updatedAt: 0, nome: 'Principles of Economics', materia: 'Economics', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Econ-1.pdf', id: 'pdfE1', versione: 'b'.repeat(64), pagine: 100 }, { nome: 'Econ-2.pdf', id: 'pdfE2', versione: 'c'.repeat(64), pagine: 80, segmentoDa: 101 }] }, true);
 }"""
-CREA = """async () => { await Studio.pronto();
+CREA = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await Studio.pronto();
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: 'Potenziale di membrana', prereq: [], densita: 3, minutiBase: 90, concettiChiave: [], fileId: 'pdfG', nomeFile: 'Manuale.pdf', pagine: [1, 3] },
     { uid: 'U2', titolo: 'Market equilibrium', prereq: [], densita: 3, minutiBase: 90, concettiChiave: [], fileId: 'pdfE2', nomeFile: 'Econ-2.pdf', pagine: [1, 2] },
@@ -226,7 +226,7 @@ with sync_playwright() as pw:
     # PDF e indice), le pagine passano per la mappa del libro. Italiano: neuroanatomia, stampata 1 = PDF 15, e un libro vecchio della
     # stessa materia con il PDF solo nel cestino a cui puntano le fonti del piano (non va scelto). Inglese: microeconomia in due PDF,
     # stampata 1 = PDF 11, unità nella seconda parte.
-    ix = pg.evaluate("""async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined');
+    ix = pg.evaluate("""async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined');
       const M = (d, s) => ({ fonte: 'auto-stampati', tratti: [{ pdfDa: d, pdfA: 900, stampDa: s }], affidabilita: 'stimata' });
       Stato.salva({ id: 'lib-neuro-old', type: 'libro', updatedAt: 0, nome: 'Atlante di neuroanatomia', materia: 'Neuro', fonte: 'auto', mappa: M(15, 1), pdf: [],
         pdfCestino: [{ nome: 'Atlante.pdf', id: 'locale-vecchio', pagine: 300, via: 1 }], indice: [{ capitolo: '3.2 Il talamo', pagina: 40 }] }, true);

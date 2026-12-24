@@ -47,7 +47,11 @@ function altraBuild(): Promise<never> {
   } catch (_) { avvisaBuild(); /* memoria della scheda vietata */ }
   return Promise.reject(new Error('L’app si è aggiornata: ricaricala.'));
 }
+/** 24/12: i pezzi dei piani (piano-adatta, piano-crea, piano-mappa) usano il calcolo di motore-piano.js: arriva sempre prima di loro. */
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
+  return /^piano-[acm]/.test(file) ? scaricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined').then(() => scaricaChunk(file, pronto)) : scaricaChunk(file, pronto);
+}
+function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
   if (altra && !chunkInArrivo[file]) return altraBuild();
   if (pronto() && !chunkInArrivo[file]) return Promise.resolve();
   return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
