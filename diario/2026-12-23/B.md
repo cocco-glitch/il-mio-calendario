@@ -1702,3 +1702,7 @@
 
 ## 10:09Z
 - fatto · 9f1c4b65 ONLINE sul sito: pre-push verde in 156 s, run 51562307382 verde, deployment 8817704500, 108 file su 108 uguali al pacchetto, 360 px senza errori.
+
+## 10:10Z
+- UTENTE: «sì, confermo il file nuovo da 4 KB». Vale solo per il chunk prepara-tutti.js e il suo tetto; la messa online di N36 resta da chiedere con le foto.
+- commit · C 58a6cca6 su GitHub (claude/ripasso-flashcard), pre-push verde in 176 s. CI lanciata verso le 10:11Z, D avvisato: può uscire prima della 6g, con un ok a parte.
