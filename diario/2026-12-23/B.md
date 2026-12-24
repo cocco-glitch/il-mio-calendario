@@ -2837,3 +2837,6 @@
 
 ## 23:46Z
 - 23:45Z C: 25f080bc locale = 30eb8341 + 86e33fc1, 2 conflitti di elenco, app.js 298.394/307.200. Attesa e5777ca8; negazioni di F fino alle 00:40Z, poi pre-push.
+
+## 23:51Z
+- 23:50Z D: chiuse 8 voci da verificare; 5.3.d resta come nota bassa; aperte 1.4.d e 4.1.c.
