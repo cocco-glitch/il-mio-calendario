@@ -113,7 +113,7 @@ with sync_playwright() as p:
       const r = [...document.querySelectorAll('[data-giornata] [data-giorno]')].map(x => x.dataset.giorno); return r.length > 0 && r.every(x => d.has(x)); }""", piano), 'G-2: si apre «Prepara la giornata» sulle giornate del piano del libro')
     pg.keyboard.press('Escape'); pg.wait_for_selector('[data-giornata]', state='detached', timeout=5000)
     apri_libro('lib-e')
-    ok(pg.locator('[data-bib=prepara]').count() == 0 and 'Nessun piano usa ancora questo libro' in pg.locator('.bib-dettaglio').inner_text(), 'D: senza piano niente «Prepara», solo «Crea piano»')
+    ok(pg.locator('[data-bib=prepara]').count() == 0 and 'Non c’è ancora un piano di Chimica' in pg.locator('.bib-dettaglio').inner_text(), 'D: senza piano niente «Prepara», solo «Crea piano»')
     pg.locator('[data-bib=piano]').click(); pg.wait_for_selector('.foglio', timeout=10000); pg.wait_for_timeout(300)
     sel = pg.evaluate("() => { const s = document.querySelector('[aria-label=\"Libro della Biblioteca del piano\"]'); return s && (s.value || (s.querySelector('[aria-checked=true], .attivo') || {}).textContent); }")
     ok(sel in ('lib-e', 'Libro senza piano'), 'D: «Crea piano» apre il piano proprio su quel libro (%s)' % sel)

@@ -303,7 +303,7 @@ const Lezione = (() => {
   /** 23/12 «Chiedi a Wind»: la domanda dello studente sulla schermata i, con le pagine del concetto e il resto del libro (07-chiedilezione.ts). Non scrive niente nella lezione. */
   const chiediWind = (lz: LezioneRec, t: PagLz[], i: number, domanda: string, scambi: { q: string; r: string }[] = []) => conTesto().then(() => caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined')).then(() => {
     const sc = lz.schermate[i], libro = libroDi.get(lz.id) || t;
-    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, aperte: sc.domande.filter(d => !d.esiti?.length), scambi, domanda }, livelloAI('domande'));
+    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, aperte: sc.domande.filter(d => !d.esiti?.length), scambi, domanda, file: lz.fileId }, livelloAI('domande'));
   });
   /** «Chiedi a Wind», «Negli appunti»: un appunto solo per lezione, le risposte una sotto l'altra. «Flashcard»: nel mazzo dell'unità del piano (lo stesso di «Flashcard» in
    *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
@@ -318,7 +318,7 @@ const Lezione = (() => {
     let id = 'mz-lz-' + Carte.hash(lz.id);
     if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
     else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
-    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; const [c] = Carte.aggiungi(id, v);
+    const v = [{ f: q, r: r + (/\[pp?\./.test(r) ? '\n\nDal libro «' + nomeLibro(lz) + '».' : '') }]; const [c] = Carte.aggiungi(id, v);
     c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c);
   }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus

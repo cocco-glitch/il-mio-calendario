@@ -58,5 +58,25 @@ const BibliotecaViste = (() => {
           btn('Elimina per sempre', () => elimina(l, p), 'Elimina per sempre ' + p.nome))))));
   }
 
-  return { lezioni, vistaLezioni, cestino };
+  // 24/12 (N53): gli argomenti del piano di cui parla una fonte, con le sue pagine (legami.js)
+  const pagine = (l: LibroRec, ns: number[]) => (ns.length > 1 ? 'pp. ' : 'p. ') + Studio.intervalli(new Set(ns.map(n => n - (pdfDiPagina(l, n)?.base || 0) + '')));
+  const leggi = (l: LibroRec, n: number) => { const x = pdfDiPagina(l, n); if (x) BibliotecaPagina.leggi(l, x.f, n - x.base); };
+  const aperti = new Set<string>();   // il ridisegno non chiude l'elenco
+  const vedi = (k: string, t: string, v: Figlio[]) => h('details', { open: aperti.has(k), ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) aperti.add(k); else aperti.delete(k); } }, h('summary.btn-testo', null, t), ...v);
+  const argomentiDi = (k: string, v: RigaLegame[], conNome = false) => vedi(k, 'Vedi gli argomenti', v.map(x => h('button.voce-lista', { type: 'button', onclick: () => leggi(x.l, x.n[0]) },
+    h('span.voce-corpo', null, h('span.voce-titolo', null, x.t), h('span.voce-sotto', null, (conNome ? '«' + x.l.nome + '», ' : '') + pagine(x.l, x.n))))));
+  /** 24/12 (N53, ok dell'utente): dopo un'aggiunta un avviso solo, per un PDF come per cinquanta; «Vedi» apre il riepilogo. */
+  function riepilogo(n: number, r: { l: LibroRec; che?: string; v: RigaLegame[] }[]): void {
+    const di = (e: string) => r.filter(x => x.che === e), si = di('si'), v = si.flatMap(x => x.v), no = di('no').length, img = di('immagini'), righe = (k: number, uno: string, piu: string) => k ? h('span', null, plurale(k, uno, piu)) : null;
+    const t = si.length ? plurale(si.length, 'fonte collegata', 'fonti collegate') + ' a ' + plurale(new Set(v.map(x => x.k)).size, 'argomento', 'argomenti') + '. Ore e date del piano non cambiano.' : '', T = no ? 'Per ' + plurale(no, 'fonte', 'fonti') + ' non ho trovato un argomento del piano.' : '';
+    const riquadro = (tit: string, ...c: Figlio[]) => c.some(x => x) ? h('div.bib-scheda', null, h('b', null, tit), ...c) : null;
+    avviso(t || T || 'Ho guardato i PDF aggiunti.', 9000, undefined, [{ testo: 'Vedi', fn: () => void foglio({ titolo: plurale(n, 'PDF aggiunto', 'PDF aggiunti'), corpo: h('div.modulo.bib-schede', null,
+      riquadro('Argomenti del piano', t, t && argomentiDi('*', v, true)),
+      riquadro('Solo in Biblioteca', T && h('span', null, T + (no > 1 ? ' Restano nelle loro cartelle.' : ' Resta nella sua cartella.')), righe(di('en').length + di('it').length, 'fonte è in un’altra lingua: per ora Wind non la collega.', 'fonti sono in un’altra lingua: per ora Wind non le collega.')),
+      riquadro('Da leggere', righe(img.length, 'PDF è fatto di sole immagini: Wind non può ancora leggerlo.', 'PDF sono fatti di sole immagini: Wind non può ancora leggerli.'),
+        img.length ? vedi('i', img.length > 1 ? 'Vedi i ' + img.length + ' PDF' : 'Vedi il PDF', img.map(x => h('div.bib-sotto', null, x.l.nome))) : null,
+        righe(di('testo').length, 'PDF è su Drive: lo guardo dopo «Prepara per Claude».', 'PDF sono su Drive: li guardo dopo «Prepara tutti per Claude».'))) }) }]);
+  }
+
+  return { lezioni, vistaLezioni, cestino, argomentiDi, riepilogo };
 })();
