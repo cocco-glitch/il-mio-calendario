@@ -2203,3 +2203,7 @@
 - N39 ef1e1ac7: CI verde 10 su 10. Manca D.
 - 6h 53dee08b su GitHub, CI partita 15:55Z. F prepara il porto sopra ef1e1ac7 con la correzione della voce muta dopo il blocco schermo.
 - N49: schizzi 414 e 1180 mandati all’utente. Scelte di dettaglio: scorrere il testo chiude la figura, senza PDF il nome apre il libro alla pagina.
+
+## 15:56Z
+- D: SÌ a ef1e1ac7. 50 su 50 in tutti i casi di interruzione; libri, piano, lezione e carta già esistenti identici. Su main la ricarica viene chiesta a 5 libri entrati. Tre rilievi in lista: 6g.1.i, l, m.
+- Chiesto l’ok all’utente.

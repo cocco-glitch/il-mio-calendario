@@ -16,12 +16,15 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 ## ADESSO (si legge per prima; i dettagli stanno sotto, con lo stesso numero)
 **🔴 SUBITO: blocca l'utente mentre studia**
 - **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
-  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà. **24/12 15:31Z: scritto (C `5727efd1`), ramo claude/aggiunta-drive, CI automatica all'arrivo, poi D.** **CI verde 10 su 10 su `ef1e1ac7` (51616408384); manca D, poi avviso e `ok`.**
+  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà. **24/12 15:31Z: scritto (C `5727efd1`), ramo claude/aggiunta-drive, CI automatica all'arrivo, poi D.** **CI verde 10 su 10 su `ef1e1ac7` (51616408384); **D sì (15:56Z)**. `aspetta` l'ok dell'utente.**
   - 6g.1.b **D sì** «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa; manca la CI.
   - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
   - 6g.1.f `da fare` (C, commit separato dopo il primo; trovato da D, **già online**) due file diversi finiscono in un libro solo senza domanda, se i nomi differiscono per punteggiatura, accenti o lettere non latine (50 file → 17 o 25 libri). Id dei libri già presenti invariati; «50 PDF in n libri» quando si uniscono davvero. **Scritto (C), stesso ramo. Limite accettato: due dispositivi che aggiungono gli stessi file simili in ordine diverso prima di sincronizzarsi.**
   - 6g.1.g `in corso` (A, testi approvati, esce dopo N39) la scelta sopravvive a una nuova ricerca: «Nel cestino» agisce anche sui libri nascosti. Dirlo nella barra, conferma se ce ne sono.
   - 6g.1.h `in corso` (A, con 6g.1.g) cartella svuotata e poi «Annulla»: si resta fuori dalla cartella.
+  - 6g.1.i `da fare` (C, prima di N35) la ricerca di un libro per nome usa ancora l'id corto (07-centroui.ts, 07-strumentiquiz.ts): con nomi quasi uguali può trovare, e forse riscrivere, il libro sbagliato. Prova con test.
+  - 6g.1.l `da fare` (C) memoria del dispositivo piena: l'esito conta come aggiunti libri non salvati.
+  - 6g.1.m `da fare`, con calma: due dispositivi, stessi file quasi omonimi in ordine diverso → un PDF in due libri dopo la sync.
   - 6g.1.d poi: una CI, D, avviso all'utente → `ok`.
   - 6g.1.e `da fare` appena online: **blindare «aggiungere materiali»** (C, D con un elenco suo): dispositivo, Drive, file dentro un libro, doppioni e nomi uguali, copia su Drive, «Prepara tutti», rete assente, accesso scaduto, app chiusa a metà.
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
