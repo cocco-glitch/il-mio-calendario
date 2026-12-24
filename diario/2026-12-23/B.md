@@ -1892,3 +1892,6 @@
 
 ## 12:11Z
 - UTENTE: «sì, crea la pagina di prova delle figure». Vale per la pagina privata da fa42e863, solo voce; non per portare le figure nel calendario.
+
+## 12:12Z
+- fatto · pagina privata «Prova delle figure» creata da fa42e863, slug 3833e27e-52b1-4c7b-a3c3-dde90f732764, versione 1798114372-1ee3, solo tts. 135 file: tolti la banca di quiz e l’OCR, che la prova non usa. Riprovata in locale così ridotta: 0 errori, figura 1.1 aperta da sola. Aspetta l’esito dell’utente sull’iPad.
