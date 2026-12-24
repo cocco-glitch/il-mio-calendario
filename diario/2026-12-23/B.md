@@ -943,3 +943,7 @@
 
 ## 01:25Z
 - verifica · D, C 3f24b945: SÌ a CI verde. Tre piani di cui uno vuoto: quello resta com’è e lo si dice prima e dopo, gli altri si ricalcolano; «Annulla» 12/12. La frase «Allarga giorni, orari o ore» non è mai uscita nei casi di D: provata solo dal test di C (6 casi su 28).
+
+## 01:26Z
+- verifica · C: ipotesi di B confermata in Chromium con clic veri (ridisegno fra pressione e rilascio, menu dopo 450 ms). Difetto già online. Che sia la causa di quel rosso in WebKit è molto probabile, non osservato.
+- commit · C c469e744 e 4a415bda (piano-dopo), pre-push verde, CI non lanciata. Corretti anche: più Esc per chiudere il menu; tocco breve che apriva il menu a pagina occupata (riprodotto solo con eventi messi in fila a mano). Limite: per i libri il test nuovo passava anche prima, non dimostra la correzione.

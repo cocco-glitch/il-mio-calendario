@@ -22,8 +22,8 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
    - `da fare` (A, in fondo al treno; già online) guida «?» con testo 1,25 su schermo piccolo: tutti i fumetti escono a destra. Stesso controllo su menu, tendine, avvisi e fogli.
    - `da fare` (A, in fondo al treno) risposta di Wind con la frase a metà: non salvarla come flashcard senza avviso. Etichetta di Wind nella lezione: porta alla domanda, non alla chat.
    - `da fare` (A, commit a parte, in fondo al treno; già online) cancellati tutti i dati, un'altra scheda aperta con una modifica in attesa può riscriverla: senza canale fra le schede, e con `togliLocale` sempre. Dopo un cambio account tornerebbe un dato dell'account di prima.
-6. C `piano-dopo` `1d85d732` = `3f24b945` + A `8fce9f19`: CI 51478255678 rossa: 2 di A già corretti e `blocco_app` in WebKit (vedi sotto); poi il commit nuovo di A e la CI buona. **D sì a `3f24b945`**. La patch di E (4.1.d) passa nella 7
-   - `in corso` (C, forse già online) dopo un doppio tocco rapido sulla barra il menu delle scorciatoie può aprirsi da solo: se la schermata si ridisegna a dito premuto, il timer non si ferma. Ipotesi di B da riprodurre; poi gli altri «tieni premuto».
+6. C `piano-dopo` `1d85d732` = `3f24b945` + A `8fce9f19`: CI 51478255678 rossa: 2 di A già corretti e `blocco_app` in WebKit (vedi sotto); testa ora `c469e744`; poi il commit nuovo di A e la CI buona. **D sì a `3f24b945`**. La patch di E (4.1.d) passa nella 7
+   - `da verificare` (D, CI in WebKit) `c469e744`: il menu «tieni premuto» si apriva da solo se la schermata si ridisegnava a dito premuto (**già online**, riprodotto in Chromium); e servivano più Esc per chiuderlo. Cartelle, voce, Wind e penna controllati.
 7. E `focused-dirac-bozn5q`, figure (4.1): aspetta la prova dell'utente sull'iPad
 D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
 
