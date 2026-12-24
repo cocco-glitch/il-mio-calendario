@@ -239,8 +239,10 @@ const Carte = (() => {
     const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
     const iv = g === 1 ? 0 : Ripassi.intervallo(forza(st.s), Ripassi.ritenzione(oggiK));
     const d = daDt(oggiK); d.setDate(d.getDate() + iv);
+    // 24/12: due voti della stessa carta non hanno mai la stessa chiave (un secondo in più): annullarne uno non toglie l'altro (UnioneMem)
+    const l = m?.log || [], tolti = (Stato.rec.get(idMem(v)) as Memoria | undefined)?.tolti, voce = () => mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]; while ([...l.map(UnioneMem.chiave), ...tolti || []].includes(UnioneMem.chiave(voce()))) sec = (sec || 0) + 1;
     Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + viva(v.c).id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
-      n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
+      n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: l.concat([voce()] as any).slice(-50), ...(tolti ? { tolti } : {}) } as Memoria, true);
   }
   /**
    * v0.20.3: le domande sbagliate dei quiz diventano flashcard in automatico, nel mazzo «⚠️ Errori dei quiz»

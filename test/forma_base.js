@@ -12,7 +12,7 @@ return [
  { id: 'mat-Z', type: 'materia', codice: 'Z', nome: 'Zoologia', breve: 'Zoo', colore: '#aa3355', archetipo: 'BIO' },
  { id: 'mz', type: 'mazzo', nome: 'Mazzo', sub: 'Z1.1', micro: 'M1' },
  { id: 'ca', type: 'carta', mazzo: 'mz', f: 'fronte', r: 'retro', tipo: 'base', tag: 'x', ctx: 'c', concetto: 'somma', origine: { domande: ['q1'], scheda: 'S-1' } },
- { id: 'mem-carta:ca', type: 'memoria', er: 'carta:ca', d: 5, s: 3, due: g(0), ultimo: g(-3), n: 2, lapsi: 0, log: [[g(-3), 3, 2, 5, 'gira']] },
+ { id: 'mem-carta:ca', type: 'memoria', tolti: ['["2026-12-01",1,null,4]'], er: 'carta:ca', d: 5, s: 3, due: g(0), ultimo: g(-3), n: 2, lapsi: 0, log: [[g(-3), 3, 2, 5, 'gira']] },
  { id: 'es', type: 'esame', nome: 'Esame', data: g(20), ora: '09:00', materie: ['Z'], nota: 'n' },
  { id: 'gi-' + g(0), type: 'giorno', data: g(0), sonno: 7, focus: 3, spostati: [], nota: 'n', energia: 3, intenzione: 'x' },
  { id: 'se', type: 'sessione', data: g(-1), inizio: '09:00', minuti: 30, m: 'Z', k: 'Z1.1', schedaId: 'S-1', titolo: 'x' },
