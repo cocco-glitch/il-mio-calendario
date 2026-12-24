@@ -2382,3 +2382,7 @@
 - 17:51Z A: 99d3232b sopra 64c6dc31, pre-push in corso. quiz_annullata: il test leggeva l’elenco prima che arrivasse quiz-configura.js. Dimostrato trattenendo il pezzo (5 su 5), non riprodotto senza trattenerlo (0 su 180): che sia stata quella la causa in CI è probabile, non misurato. prestazioni: la base si scarica in un passo prima che la rete si chiuda.
 - Rischio: Mese ed Errori a 183–194 ms sulla macchina di A, limite 200: un rosso «macchina lenta» in CI è possibile.
 - motore-piano resta in locale da A (c7587504), niente ramo nuovo.
+
+## 17:53Z
+- 17:52Z C: 3ccd126d. I numeri a 250 MB dati prima (1.564, 917, 939) NON valgono: il Drive finto del banco dichiarava 5 MB per ogni file. Validi: 160 MB, tre giri, pagina 949, 1.224, 916 → 715, 730, 722 MB; con il processo di rete media 1.513 → 1.220.
+- Decisione di B: una versione sola, C unisce 99d3232b di A sopra la sua testa; CI completa sull’unione. Testi approvati da B, da mostrare all’utente: «Aspetto la copia su Drive…», «Su questo dispositivo + Drive».
