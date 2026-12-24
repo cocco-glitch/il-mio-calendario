@@ -13,6 +13,19 @@
   const fino = async f => { while (!f()) await new Promise(r => setTimeout(r, 100)); };
   await fino(() => typeof Stato !== 'undefined' && document.querySelector('.tabbar'));
   const tempi = [], t0 = performance.now(), nota = x => { tempi.push(((performance.now() - t0) / 1000).toFixed(2) + ' s  ' + x); };
+  // che cosa manca, detto dal registro e non dedotto: CSP, errori, PDF, miniature, voce di Claude, tocchi
+  const err = e => String(e?.name || '') + ' ' + String(e?.message || e).slice(0, 120);
+  nota('schermo ' + innerWidth + '×' + innerHeight + ', archivio delle copie del browser: ' + (window.CacheStorage ? 'c’è' : 'manca') + ', Claude: ' + (window.__isola?.claude || '?'));
+  addEventListener('securitypolicyviolation', e => nota('BLOCCATO dalla CSP: ' + e.violatedDirective + ' ' + e.blockedURI.slice(0, 80)));
+  addEventListener('error', e => e.message && nota('errore: ' + e.message.slice(0, 120))); addEventListener('unhandledrejection', e => nota('errore: ' + err(e.reason)));
+  const apriPdf = TestoPdf.apri; TestoPdf.apri = async (...a) => { nota('PDF: si apre'); try { const d = await apriPdf(...a); nota('PDF: aperto, ' + d.numPages + ' pagine'); return d; } catch (e) { nota('PDF: ERRORE ' + err(e)); throw e; } };
+  document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.closest('.foglio-prova')) nota('tocco: ' + (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 40)); }, true);
+  let mini = '';
+  new MutationObserver(() => { const f = [...document.querySelectorAll('.lz-fig')], x = f.length ? f.length + ' figure, ' + f.filter(e => e.querySelector('img')).length + ' con il disegno, ' + document.querySelectorAll('.lz-rim').length + ' nomi toccabili' : ''; if (x !== mini) { mini = x; nota('miniature: ' + (x || 'tolte')); } }).observe(document.body, { childList: true, subtree: true });
+  async function voce() {
+    await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); if (!claudeRuntime()) { nota('voce di Claude: Claude non c’è'); return false; }
+    await VoceStudio.pronta; const t = await VoceStudio.claude(); nota('voce di Claude: ' + (t ? 'pronta' : 'NON disponibile (tts nullo)')); return !!t;
+  }
   async function semina() {
     await caricaFontiStudio();
     const pdf = new Uint8Array(await (await fetch('prova-sinapsi.pdf')).arrayBuffer());
@@ -28,6 +41,7 @@
     if ('speechSynthesis' in window) { const s = speechSynthesis, v = s.speak.bind(s); s.speak = u => { const x = u.text.slice(0, 24); u.addEventListener('start', () => nota('voce del dispositivo, comincia: ' + x)); u.addEventListener('end', () => nota('voce del dispositivo, finisce')); u.addEventListener('error', e => nota('voce del dispositivo, errore: ' + e.error)); v(u); }; }
   }
   const pag = h('div.foglio-prova', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Prova delle figure', style: { position: 'fixed', inset: '0', zIndex: 60, overflow: 'auto', background: 'var(--fondo, var(--sup))', color: 'var(--testo)', padding: '20px 16px 40px' } });
+  const dice = h('p', { role: 'status', style: { margin: '0' } }, 'Voce di Claude: la cerco…');
   const corpo = h('div', { style: { maxWidth: '640px', margin: '0 auto', display: 'grid', gap: '14px' } }), elenco = h('pre', { style: { whiteSpace: 'pre-wrap', margin: '0', fontSize: '13px' } }), apri = h('button.btn', { type: 'button', disabled: true }, 'Preparo la lezione…');
   corpo.append(h('h1', { style: { fontSize: '24px', margin: '0' } }, 'Prova delle figure'),
     h('p', null, h('b', null, 'È una copia vuota dell’app: non vede e non tocca i tuoi dati.'), ' Dentro c’è solo una lezione di prova sulla sinapsi, con disegni fatti apposta.'),
@@ -39,8 +53,9 @@
       ['Alla Figura 1.4, gira l’iPad', 'La figura si toglie, il testo prende la nuova larghezza e niente resta fuori posto.'],
     ].map(([fai, vedi]) => h('li', null, h('b', null, fai), h('br'), 'Che cosa succede: ' + vedi))),
     h('p', { style: { margin: '0' } }, 'Se un passo va diversamente, scrivi in chat il suo numero e cosa hai visto.'),
-    apri, h('details', null, h('summary', null, 'Tempi misurati'), h('p.tenue.piccolo', null, 'Restano su questo dispositivo. Servono a capire se la voce si taglia: copiali e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(elenco.textContent); b.textContent = 'Copiati'; } catch { getSelection().selectAllChildren(elenco); b.textContent = 'Selezionati: copiali a mano'; } } }, 'Copia'), elenco));
-  pag.append(corpo); document.body.append(pag);
+    dice, apri, h('details', null, h('summary', null, 'Tempi misurati'), h('p.tenue.piccolo', null, 'Restano su questo dispositivo. Servono a capire se la voce si taglia: copiali e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(elenco.textContent); b.textContent = 'Copiati'; } catch { getSelection().selectAllChildren(elenco); b.textContent = 'Selezionati: copiali a mano'; } } }, 'Copia'), elenco));
+  pag.append(corpo); document.body.append(pag); const scrivi = () => { elenco.textContent = tempi.join('\n'); }; elenco.parentElement.addEventListener('toggle', scrivi);
+  void voce().catch(e => { nota('voce di Claude: ERRORE ' + err(e)); }).then(si => { dice.textContent = si ? 'Voce di Claude: pronta.' : 'Voce di Claude non disponibile: legge la voce del dispositivo. La prova vale lo stesso.'; });
   try { await semina(); apri.disabled = false; apri.textContent = 'Apri la lezione'; } catch (e) { apri.textContent = 'La lezione non si prepara: ' + (e?.message || e); }
   apri.onclick = async () => { pag.style.display = 'none'; document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove());
     await caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined); misura();

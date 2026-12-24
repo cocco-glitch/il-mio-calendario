@@ -4,6 +4,7 @@ pagina, senza app, guarda gli archivi veri e ascolta il canale.
 - A la prova si riempie e si usa: nei dati veri (memoria, database, archivio locale, copie dei PDF) non arriva niente, e sul canale non passa niente;
 - B il calendario vero salva: la prova non lo riceve. Un cambio nell'archivio locale vero non le fa arrivare l'evento;
 - C lucchetti, database, copie e service worker della prova hanno un nome loro o non ci sono;
+- E «cancella tutto» in una delle due non tocca l'altra. Senza la Cache API del browser (iPad dentro Claude, 24/12) la prova ha le sue figure lo stesso; Claude che si presenta dopo: la voce c'è;
 - D di Claude la prova usa solo la voce: dati, connettori, AI, file e utente non sono raggiungibili; la rete solo verso la sua cartella.
 Due calendari veri: quello del sito (dist/) e quello di Claude (dist-artefatto/). Uso: python3 test/prova_isolata.py"""
 import json, os, subprocess, tempfile
@@ -25,13 +26,14 @@ TUTTO = """async pre => { const o = { db: {}, suoi: [], cache: {}, suoiCache: []
   for (const k of await caches.keys()) k.startsWith(pre) ? o.suoiCache.push(k) : o.cache[k] = (await (await caches.open(k)).keys()).map(r => r.url);
   o.lucchetti = (await navigator.locks.query()).held.map(l => l.name); return o; }"""
 CLAUDE = "window.__chiesti = []; window.claude = { use: async c => { __chiesti.push(c); return c === 'tts' ? { finta: true } : new Proxy({}, { get: (t, k) => k === 'then' ? undefined : async () => { __chiesti.push(c + '.' + String(k)); return null; } }); } };"
+pieni = lambda x: {k: v for k, v in x['db'].items() if v != '[]'}   # il calendario vero crea da sé, dopo l'avvio, l'archivio vuoto delle registrazioni
 FOTOGRAMMI = "async () => { for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame); }"
 srv, BASE = servi(T)
 with sync_playwright() as p:
     b = p.chromium.launch()
     for vera in ('sito', 'claude'):
         ctx = b.new_context(locale='it-IT'); fuori = []; ctx.on('request', lambda r: fuori.append(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
-        V = ctx.new_page(); V.goto(BASE + vera + '/index.html'); V.wait_for_selector('.tabbar'); V.evaluate("async () => { await Stato.salva({ id: 'vero1', type: 'appunto', updatedAt: 0, titolo: 'Appunto vero', testo: 'mio' }); await Stato.scritto(); }")
+        V = ctx.new_page(); V.goto(BASE + vera + '/index.html'); V.wait_for_selector('.tabbar'); V.evaluate("async () => { await Stato.salva({ id: 'vero1', type: 'appunto', updatedAt: 0, titolo: 'Appunto vero', testo: 'mio' }); await Stato.scritto(); await (await caches.open('imc-pdf')).put('/__pdf/vero', new Response('vero')); }")
         S = ctx.new_page(); S.goto(BASE + 'spia.html'); S.evaluate(SPIA); S.wait_for_function("() => __m.length > 0")   # la vera ha risposto: da qui sa di non essere sola
         prima = S.evaluate(TUTTO, PRE); ids = V.evaluate("() => [...Stato.rec.keys()].sort()"); S.evaluate("() => { __m.length = 0; }"); fuori.clear()
         P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e))); P.add_init_script(CLAUDE); P.goto(BASE + 'prova/index.html')
@@ -48,11 +50,20 @@ with sync_playwright() as p:
         ok(P.evaluate("() => [...Stato.rec.keys()].filter(k => k.startsWith('vero'))") == [] and P.evaluate("() => __ev") == 0 and P.evaluate("() => localStorage.getItem('imc-spia')") is None, 'B %s: la prova non riceve i dati veri né gli eventi dell archivio (%s)' % (vera, P.evaluate("() => [[...Stato.rec.keys()].filter(k => k.startsWith('vero')), __ev]")))
         nuovi = [x for x in dopo['lucchetti'] if not x.startswith(PRE)]; ok(sorted(nuovi) == sorted(prima['lucchetti']) and any(x.startswith(PRE) for x in dopo['lucchetti']), 'C %s: i lucchetti della prova hanno un nome loro (%s)' % (vera, dopo['lucchetti']))
         ok(set(dopo['db']) == set(prima['db']) and set(dopo['cache']) == set(prima['cache']) and dopo['suoi'], 'C %s: database e copie con un nome loro (%s, %s)' % (vera, dopo['suoi'], dopo['suoiCache']))
-        x = P.evaluate("async () => [(await indexedDB.databases()).length, (await caches.keys()).length, await navigator.locks.query().then(q => q.held.length), await navigator.serviceWorker.register('sw.js').then(() => 'registrato', () => 'no'), (await navigator.serviceWorker.getRegistrations()).length]")
-        ok(x[0] == x[1] == x[2] == 0 and x[3:] == ['no', 0], 'C %s: la prova non elenca gli archivi veri e non installa il service worker (%s)' % (vera, x))
+        x = P.evaluate("async () => [(await indexedDB.databases()).length, await (await caches.open('imc-pdf')).match('/__pdf/vero') ? 1 : 0, await navigator.locks.query().then(q => q.held.length), await navigator.serviceWorker.register('sw.js').then(() => 'registrato', () => 'no'), (await navigator.serviceWorker.getRegistrations()).length]")
+        ok(x[0] == x[1] == x[2] == 0 and x[3:] == ['no', 0], 'C %s: la prova non vede gli archivi veri e non installa il service worker (%s)' % (vera, x))
         x = P.evaluate("async () => { const o = {}; for (const c of ['db', 'mcp', 'sample', 'downloads', 'user', 'dictation', 'tts']) o[c] = !!await claude.use(c); return o; }"); q = P.evaluate("() => [...new Set(__chiesti)]")
         ok([k for k, v in x.items() if v] == ['tts'] and set(q) <= {'tts'}, 'D %s: di Claude solo la voce (dati %s, chiesti %s)' % (vera, x, q))
         x = P.evaluate("async () => { const o = []; for (const u of ['https://www.googleapis.com/', 'https://api.anthropic.com/', 'https://ntfy.sh/']) o.push(await fetch(u, { mode: 'no-cors' }).then(() => 'passa', () => 'fermato')); return o; }"); csp = P.evaluate("() => document.querySelector('meta[http-equiv=Content-Security-Policy]').content")
-        ok('http' not in csp and set(x) == {'fermato'} and not fuori, 'D %s: niente rete fuori dalla sua cartella (%s, %s)' % (vera, x, fuori[:2])); ok(not perr, 'D %s: nessun errore di pagina %s' % (vera, perr[:2])); ctx.close()
+        ok('http' not in csp and set(x) == {'fermato'} and not fuori, 'D %s: niente rete fuori dalla sua cartella (%s, %s)' % (vera, x, fuori[:2])); ok(not perr, 'D %s: nessun errore di pagina %s' % (vera, perr[:2]))
+        prima = S.evaluate(TUTTO, PRE); P.evaluate("() => Privacy.svuotaAccount()"); P.evaluate(FOTOGRAMMI); d = S.evaluate(TUTTO, PRE); ok(pieni(d) == pieni(prima) and d['ls'] == prima['ls'] and d['cache'] == prima['cache'], 'E %s: «cancella tutto» nella prova non tocca i dati veri' % vera)
+        P.evaluate("async () => { await Stato.salva({ id: 'suo', type: 'appunto', updatedAt: 0, titolo: 'Suo', testo: 'x' }); await Stato.scritto(); }"); V.evaluate("() => Privacy.svuotaAccount()"); P.evaluate(FOTOGRAMMI); ok(P.evaluate("() => !!Stato.prendi('suo')") and not V.evaluate("() => !!Stato.prendi('vero1')"), 'E %s: «cancella tutto» nel calendario vero non tocca la prova' % vera); ctx.close()
+    for nome, js in (('Cache API vietata', "CacheStorage.prototype.open = async () => { throw new DOMException('no', 'SecurityError'); };"), ('Cache API assente', "delete window.CacheStorage; Object.defineProperty(window, 'caches', { configurable: true, value: undefined });"), ('Claude arriva dopo', "setTimeout(() => Object.defineProperty(window, 'claude', { value: { use: async c => c === 'tts' ? { speak: async () => 0, stop() {} } : null } }), 0);")):
+        ctx = b.new_context(locale='it-IT'); P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e))); P.add_init_script(js); P.goto(BASE + 'prova/index.html'); P.get_by_text('Apri la lezione', exact=True).click(timeout=30000)
+        try: P.wait_for_selector('.lz-fig img', timeout=10000); si = True
+        except Exception: si = False
+        if nome[-1] == 'a':   # la prova da sola: niente, neanche vuoto, con un nome del calendario vero
+            P.evaluate("() => Privacy.svuotaAccount()"); S = ctx.new_page(); S.goto(BASE + 'spia.html'); x = S.evaluate("() => indexedDB.databases().then(a => a.map(d => d.name))"); ok(x and all(k.startswith(PRE) for k in x), 'E la prova da sola crea solo archivi suoi (%s)' % x)
+        ok(si and not perr and (nome[0] != 'C' or nome[1] == 'a' or P.evaluate("() => VoceStudio.claude().then(Boolean)")), 'E %s: le figure ci sono%s %s' % (nome, ' e la voce di Claude risponde' if nome[1] == 'l' else '', perr[:1])); ctx.close()
     b.close()
 srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
