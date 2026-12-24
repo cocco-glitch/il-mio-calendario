@@ -1712,3 +1712,7 @@
 
 ## 10:14Z
 - UTENTE: «se D e i test dicono sì, metti online Ricalcola». Vale per 58a6cca6, sito e artefatto, solo con CI 10 su 10 verde e SÌ di D su quell’hash. Un hash diverso chiede un ok nuovo.
+
+## 10:15Z
+- commit · A, N36 cf888cef: selettore di Drive con «Recenti» e «Cartelle», «Seleziona tutti», grandezza, scorciatoie; drive-pwa.js 3.198 byte su 3.584. Prove con Drive simulato verdi; non provato sul Drive vero né dentro Claude. Foto nella chat di A.
+- ordine · B: N36 va sopra 58a6cca6, che esce prima; poi D e CI.
