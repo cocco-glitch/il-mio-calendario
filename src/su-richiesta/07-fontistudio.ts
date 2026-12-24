@@ -10,6 +10,15 @@ interface RisoluzioneFonteStudio {
 const FontiStudio = (() => {
   const slugLibro = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const idLibro = (materia: string, nome: string) => 'lib-' + slugLibro(materia) + '-' + slugLibro(nome);
+  /** N39 (24/12, D): `idLibro` tiene solo lettere latine senza accenti e cifre: «Lez 1.2» e «Lez 1_2», «Società» e «societa», due titoli in greco avevano lo stesso id e finivano in un libro solo, in
+   *  silenzio. È lo stesso libro se ha quel nome, un PDF con quel nome di file (anche rinominato) o nessun PDF; se no un id col nome esatto, uguale su ogni dispositivo. Gli id di oggi non cambiano.
+   *  Unica regola: la usano Biblioteca, Centro e strumenti quiz (24/12, 6g.1.i: il Centro cercava con l'id corto, e scelto «Lez 1-2» riscriveva nome e PDF di «Lez 1.2»). */
+  function idPer(materia: string, nome: string, ...file: string[]): string {
+    const n = (x: string) => x.normalize('NFC').replace(/\s+/g, ' ').trim(), base = idLibro(materia, nome);
+    for (let k = 0, id = base; ; id = base + '~' + sha256Hex(n(nome) + (k++ || '')).slice(0, 8)) {
+      const l = Stato.prendi<LibroRec>(id), f = l && [...l.pdf, ...l.pdfCestino || []]; if (!f || !f.length || n(l!.nome) === n(nome) || f.some(p => file.some(x => n(p.nome) === n(x)))) return id;
+    }
+  }
   function intervalli(testo: string, file: string): IntervalloFonteStudio[] {
     const out = testo.split(/[,;\n]+/).filter(x => x.trim()).map(x => {
       const m = /^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/.exec(x);
@@ -105,5 +114,5 @@ const FontiStudio = (() => {
   /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
   const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
   /** 16/12 (lezione L4): intervalli confermati (pagine dei file) → pagine del libro; una sola conversione per Studia, lezione e padronanza. */
-  return { risolvi, daIndice, conferma, firma, idLibro, intervalli, normalizza, paginaCitata, copertura, recenti };
+  return { risolvi, daIndice, conferma, firma, idLibro, idPer, intervalli, normalizza, paginaCitata, copertura, recenti };
 })();
