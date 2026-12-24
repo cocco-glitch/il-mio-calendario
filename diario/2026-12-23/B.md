@@ -2282,3 +2282,6 @@
 
 ## 16:36Z
 - CI 51622842037 su 2cda5c52 finita; pacchetto pubO pronto. Chiesto all’utente l’ok per sito e app dentro Claude.
+
+## 16:36Z
+- F: flashcard a due buchi, risposta aperta e «Confronta» corretti in locale; contrari e numeri sbagliati accettati 0 su 13, giuste perse 0 su 17, frasi scritte da F. Trovato «n-1» contro «n - 1»: sì di B a correggerlo se non fa passare risposte sbagliate.
