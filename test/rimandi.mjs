@@ -11,9 +11,9 @@ import { fileURLToPath } from 'node:url';
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const ts = createRequire(import.meta.url)('typescript');
 const sb = { console }; vm.createContext(sb);
-for (const [f, n] of [['01-json.ts', 'JsonAI'], ['07-rimandi.ts', 'Rimandi'], ['07-locale.ts', 'Locale'], ['su-richiesta/07-indicepagine.ts', 'IndicePagine'], ['su-richiesta/07-testowind.ts', 'TestoWind']])
+for (const [f, n] of [['01-json.ts', 'JsonAI'], ['07-rimandi.ts', 'Rimandi'], ['07-locale.ts', 'Locale'], ['su-richiesta/07-numeri.ts', 'Numeri'], ['su-richiesta/07-indicepagine.ts', 'IndicePagine'], ['su-richiesta/07-testowind.ts', 'TestoWind']])
   if (fs.existsSync(path.join(SRC, f))) vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.' + n + ' = ' + n + ';', sb);
-const { Locale, TestoWind } = sb, R = sb.Rimandi || {};
+const { Numeri, TestoWind } = sb, R = sb.Rimandi || {};
 
 let ok = 0, ko = 0;
 const t = (nome, f, atteso) => {
@@ -21,7 +21,7 @@ const t = (nome, f, atteso) => {
   if (JSON.stringify(r) === JSON.stringify(atteso)) { ok++; console.log('  ✓ ' + nome); } else { ko++; console.log('  ✗ ' + nome + ' — ottenuto ' + JSON.stringify(r) + ', atteso ' + JSON.stringify(atteso)); }
 };
 const IT = [{ n: 42, s: '42', testo: 'Il cuore batte 70 volte al minuto a riposo.' }], EN = [{ n: 7, s: '7', testo: 'GDP grew by 25% that year.' }];
-const fed = (x, p) => Locale.fedele(x, p.map(y => y.testo).join('\n'), p);
+const fed = (x, p) => Numeri.fedele(x, p.map(y => y.testo).join('\n'), p);
 
 console.log('FEDELE: un rimando non è un numero del testo, in qualunque forma');
 for (const c of ['[p. 42]', '[pp. 42-43]', '[pp. 42, 43]', '[pag. 42]', '[pagg. 42-43]', '[pagina 42]', '(p. 42)', '(pag. 42)', '(pp. 42–43)', '(vedi p. 42)', '[S1 p. 42]', '[S1, p. 42]', '[S9 pp. 42-43]', '[A p. 42]', '[slide 12]', '[S1 slide 12]', '[Slide p. 12]', '[Dispensa, p. 42]', '[[Dispensa, p. 42]]', '[[S1, p. 12]]', '[p. xii]', '(p. xii)'])

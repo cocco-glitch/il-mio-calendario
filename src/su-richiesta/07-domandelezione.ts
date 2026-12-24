@@ -11,7 +11,7 @@ const DomandeLezione = (() => {
    *  ripara), opzioni senza doppioni in ordine stabile dall'impronta (la giusta non sempre in testa), poi il «perché…?» libero. */
   const ordina = (q: string, op: string[]) => op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1);
   function da(j: unknown): DomandaLezione[] {
-    const o = ogg(j), out: DomandaLezione[] = [], str = (x: unknown) => Locale.lettere(typeof x === 'string' ? x : '');   // 22/12 notte: «v_o» → «v₀», lettere cirilliche
+    const o = ogg(j), out: DomandaLezione[] = [], str = (x: unknown) => Numeri.lettere(typeof x === 'string' ? x : '');   // 22/12 notte: «v_o» → «v₀», lettere cirilliche
     for (const x of lista(o?.domande).map(ogg)) {
       if (!x || out.length >= 5) continue;
       const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(y => y && !monca(y)))), g = str(x.giusta).trim();

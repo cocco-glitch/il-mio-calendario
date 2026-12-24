@@ -8,7 +8,7 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
 - E lezione: il prompt della rispiegazione dopo un errore finisce con il carattere scelto e mantiene «Usa SOLO le pagine».
 - F nomeModello (ora in app.js, un solo elenco dei livelli di Claude): «claude-complex» → «Claude · Avanzato».
 - H revisione della mappa (chunk mappe-revisione.js, voce 3b): il sistema chiude con il carattere scelto e chiede ancora SOLO i brani.
-- I (P, 20/12) Locale.fedele a 0 token, su più materie e lingue (fisiologia IT, economia EN): numeri delle pagine (segno e separatori
+- I (P, 20/12) Numeri.fedele a 0 token, su più materie e lingue (fisiologia IT, economia EN): numeri delle pagine (segno e separatori
     a parte, ordinali «1°» esclusi, [p. N] escluso) e ogni paragrafo con la sua pagina, tranne Paragone, Ti serve sapere, Qui lascio fuori.
 - M (21/12 «lezione senza battute», aggiornata il 22/12 notte: l'utente vuole «una personalità marcata») spiegazione della lezione: ogni carattere ha
     UNA cosa che nota per prima e si sente in OGNI paragrafo; niente battute, aneddoti o incoraggiamenti staccati dal contenuto; Paragone a sé.
@@ -115,7 +115,7 @@ with sync_playwright() as pw:
     ok(lz.startswith('\nCARATTERE DI WIND NELLA LEZIONE (Professore). Nota per primo') and lz in sp and '*Paragone: …*' in lz and sp.index(lz) < sp.index('[p. 1]'), 'J spiegazione della lezione: profilo Professore e regola «*Paragone: …*», prima delle pagine')
     n1 = pg.evaluate("() => window.__sp_p.filter(p => p.includes('«potenziale di membrana»')).length")
     ok(n1 == 1, 'J testo fedele: una sola chiamata per la schermata (%d)' % n1)
-    # I: Locale.fedele su più materie e lingue
+    # I: Numeri.fedele su più materie e lingue
     FED = [('fisiologia IT ok', 'Il potenziale di riposo vale circa -70 mV; la pompa porta fuori 3 ioni sodio e dentro 2 potassio.',
             'A riposo il neurone sta a circa −70 mV [p. 41].\n\nLa pompa: 3 Na+ fuori, 2 K+ dentro [pp. 41-42].\n\n*Paragone: un buttafuori che fa uscire tre persone.*', ''),
            ('fisiologia IT numero inventato', 'Il potenziale di riposo vale circa -70 mV.', 'A riposo vale −90 mV [p. 41].', 'numeri non nelle pagine: −90'),
@@ -126,7 +126,7 @@ with sync_playwright() as pw:
            ('economia IT numeri in lettere nelle pagine', 'La spesa pubblica era circa dieci per cento del PIL, venti anni dopo il doppio.', 'Circa il 10% del PIL; 20 anni dopo il doppio [p. 12].', ''),
            ('economia EN paragrafo senza pagina', 'GDP grew by 2.5% in 2019.', 'GDP grew 2.5% in 2019 [p. 7].\n\nThat is a lot of growth for one year.', '1 paragrafi senza pagina')]
     for nome, fonti, testo, atteso in FED:
-        r = pg.evaluate("([t, f]) => Locale.fedele(t, f)", [testo, fonti])
+        r = pg.evaluate("([t, f]) => Numeri.fedele(t, f)", [testo, fonti])
         ok(r == atteso, f'I {nome}: «{r}»')
     # K (sul 2° concetto: il 1° ha la memoria dell'errore di E, «ha sbagliato», che il campione finto prende per una rispiegazione): numero inventato → una sola nuova chiamata con lo stesso carattere e i numeri da togliere; motivo nel registro
     pg.evaluate("() => { document.querySelectorAll('dialog').forEach(x => x.remove()); window.__modo = 'inventa'; window.__sp_p = []; }")
