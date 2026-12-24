@@ -2675,3 +2675,6 @@
 
 ## 22:04Z
 - UTENTE: «sì, le schermate e i testi vanno bene» per N53; solo aspetto.
+
+## 22:06Z
+- 22:06Z E: correzioni 4 e 1 finite in locale, push fermo fino a pubblicazione chiusa.
