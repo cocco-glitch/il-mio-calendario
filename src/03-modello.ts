@@ -159,13 +159,13 @@ const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gca
  */
 type Forma = RegExp | '' | 0 | Forma[] | { [campo: string]: Forma };
 const T_ = /^/, GG_ = /^\d{4}-\d{2}-\d{2}/, SUB_: Forma = { 'n+': '', 'microstep+': [{ 'schede+': [{ pagine: T_ }] }] };
-const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+': '', 'testo+': '', mano: { 't+': [T_] } };
+const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+': '', 'testo+': '', creato: GG_, mano: { 't+': [T_] } };
 const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^([DWMY]|DAILY|WEEKLY|MONTHLY|YEARLY)$/i, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_ }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
-  statq: { 'sk+': '' }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  cartella: { 'nome+': '' }, posto: { 'dove+': '' }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
+  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
