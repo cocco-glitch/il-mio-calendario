@@ -1275,3 +1275,8 @@
 ## 05:29Z
 - commit · E fba6acff, pre-push verde: patch conFig per la 6c (dopo F), caso G rosso senza e verde con. lezione.js 43 B liberi. acea3061 nella 7: una didascalia non ne scavalca un’altra.
 - verifica · E, 110 PDF, 1.158 pagine con didascalie: 15 cambiano, 6 corrette, 7 non mostrano più il disegno di un’altra figura, 1 uguale, 1 perde mezza figura. Non chiude i rilievi di D (molte didascalie, articoli a due colonne).
+
+## 05:30Z
+- commit · A 8599dac0 = 6c chiusa (52d8fee9 + C 7482ed1b + conFig di E + patch di soli test). Pre-push in corso, poi una CI.
+- verifica · A, orologio avanti: perdita riprodotta su main 91bee8f2 (3 giorni e 1 anno, 2 su 2), quindi è online. Correzione f1506265 sul ramo di lavoro: orologi.mjs 11 rossi → 0 su 30, orologio_sync.py 4 → 0. Date assurde, tre dispositivi e modifiche contemporanee provate; manca la modifica sul dispositivo non aggiornato.
+- verifica · A, mazzi esportati e reimportati: stesse carte. Corretto il file di Anki con le prime colonne tecniche.

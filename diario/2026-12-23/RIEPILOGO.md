@@ -14,7 +14,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ pronta, di riserva: contiene 1–5 |
 | **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6** |
-| 6c Coda di A: flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `52d8fee9`, in locale | la prima rossa in due test, corretti; una nuova dopo l'unione | in corso | in corso |
+| 6c Coda di A: flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `8599dac0`, chiusa | la prima rossa in due test, corretti; una nuova dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -111,7 +111,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - **Secondo registratore (Memo Vocali): file sotto i 24 MB, circa 50 minuti.** Sopra, l'app li apre interi: 60 minuti usano 2,9 GB di memoria sul computer, probabilmente troppi per un iPhone; 120 minuti non passano nemmeno sul computer (F, in correzione).
 - **Limite di Groq da controllare:** l'app dice «fino a ~8 ore al giorno», ma non è verificato. Il numero vero si legge in console.groq.com, sezione Limits.
 
-- **Orologio avanti di oltre un giorno su un dispositivo:** le correzioni fatte sull'altro possono sparire alla sincronizzazione, e le carte votate finiscono lontane nel tempo. Per ora: data e ora automatiche su tutti i dispositivi (A, in correzione).
+- **Orologio avanti di oltre un giorno su un dispositivo:** le correzioni fatte sull'altro spariscono alla sincronizzazione (provato sulla versione online, 2 volte su 2), e le carte votate finiscono lontane nel tempo. Per ora: data e ora automatiche su tutti i dispositivi (A, in correzione).
 
 - **Ripasso spostato a mano:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
 
