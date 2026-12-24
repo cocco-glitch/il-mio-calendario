@@ -1070,3 +1070,9 @@
 
 ## 03:03Z
 - commit · F ab1d13e1 sopra 9d04fa57, push in corso: con la registrazione aperta la voce riparte solo se la chiede lo studente. Altri due casi trovati (domanda a Wind già aperta, poi «Annulla» o «Avanti»). 10 casi uno per uno e 46 semi verdi, 15 test vicini verdi. A D. Ora il microfono che si stacca.
+
+## 03:04Z
+- commit · A 0c95ae60 (flashcard simili cancellate), si applica pulito su f9278c8d: 15 rossi prima, 0 ora, 34 controlli con le coppie di D; 12 test vicini verdi. Pre-push intero e CI non fatti. Compresa «Modifica carta», che poteva creare un doppione da zero.
+- verifica · CI 51492905395 su A 9489665f ROSSA: gruppo 6, dati_cancellati fermo a 600 s senza una riga. 11d90be4 sospesa, causa ignota.
+- errore · A, 0a9d1b5f rompe suite-node: pre-push rosso, niente spinto. In correzione.
+- decisione · B: A spinge prima 0c95ae60 da solo; la 6 prende solo quello e la correzione di E. La testa unica di F aspetta.
