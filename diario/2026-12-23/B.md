@@ -2309,3 +2309,7 @@
 ## 16:48Z
 - 2cda5c52 ONLINE: main 16:46Z, CI 51627874871 verde, deployment 8825577193, sito 110 su 110, 360 px 0 errori; app dentro Claude 1798130373-143c, 368 su 368.
 - eb1371c8 (N35) su GitHub.
+
+## 16:50Z
+- C, WebKitGTK: N35 non riduce il picco, ritirata l’ipotesi che curi il riavvio. Le misure in Chromium non valevano per Safari. Copia e coda insieme 1.564 MB, separate 917 e 322.
+- Decisione B: esce prima «un lavoro pesante alla volta»; N35 dopo; unione di A sopra 2cda5c52 senza N35.
