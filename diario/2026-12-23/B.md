@@ -1067,3 +1067,6 @@
 - verifica · D, E 3f5758de: SÌ. Nove fonti nuove, 4.567 frasi: inventati a parole che passano 225/225 → 3/225; 0 respinte nuove. Parte inglese piccola (119 frasi). Casi suoi scritti prima della regola: 28 frasi false su 39 passano ancora (32 su main), quasi tutte numeri di una parola o unità cambiate; 11 giuste su 40 respinte (calcoli non scritti nel libro).
 - errore · già online: unità cambiata con lo stesso numero («trecento microgrammi» per milligrammi) non vista. A E, prima di 4.3, misura e poi regola (5.3.c).
 - verifica · D, A 4c90b519: SÌ pieno, a 360×640 con testo 1,25 da 25 su 25 fuori a 0.
+
+## 03:03Z
+- commit · F ab1d13e1 sopra 9d04fa57, push in corso: con la registrazione aperta la voce riparte solo se la chiede lo studente. Altri due casi trovati (domanda a Wind già aperta, poi «Annulla» o «Avanti»). 10 casi uno per uno e 46 semi verdi, 15 test vicini verdi. A D. Ora il microfono che si stacca.
