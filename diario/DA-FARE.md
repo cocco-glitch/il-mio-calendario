@@ -25,12 +25,12 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
 - **6h quiz** (F `53dee08b`, su GitHub verso le 15:27Z): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
 - **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): **CI ROSSA** (51607840026): con dati veri Studio › Ripassa non mostra il contenuto; non è online. `in corso` (C, dopo 6g.1.a), poi testa nuova, CI, D → `ok`. Da unire sopra la testa di N39.
-- **4 figure ingrandite** (E `ba2d407d`): pagina di prova aggiornata il 24/12 alle 15:03Z (versione 1798124586-dca9), utente avvisato → **avvisare l'utente** → prova su iPad.
+- **4 figure ingrandite** (E `ba2d407d`): pagina di prova aggiornata il 24/12 alle 15:03Z (versione 1798124586-dca9), utente avvisato. **Utente, 15:06Z: «stesso glitch»**, da capire: attesi «Tempi misurati», dispositivo e che cosa si vede; il difetto NON è risolto sul dispositivo vero → **avvisare l'utente** → prova su iPad.
 - **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola.
 **🟡 POI: già decise**
 - **N41 «Era giusta»** nei quiz scritti (F): foto a 360 px e testi → `ok`.
 - **N42 ordine dei libri coi numeri**, «Lecture 2» prima di «Lecture 10» (A).
-- **N43 prova dei tempi con la base nello stesso giro** (A): **approvata dall'utente**; 200 ms invariati, nessun secondo giro.
+- **N43 prova dei tempi con la base nello stesso giro** (A): **approvata dall'utente**; 200 ms invariati, nessun secondo giro. Comprende: i test rispettano la cartella indicata (IMC_TEST_DIST) e «primo disegno errori» della 6g da rimisurare (oggi non si esclude +30%).
 - **N44 calcolo dei piani in motore-piano.js**, limite 14 KB (A): **approvata dall'utente**; prima la prova che piani e Ricalcola restano identici → `ok` a parte.
 - **N38** due mazzi per lo stesso argomento (C) · **N37** blocchi L2–L4 rimasti fuori in Ricalcola (C).
 - **N45 schizzo**: elenco con caselle e peso prima di aggiungere, «Togli questi N» dopo (C): schizzo all'utente, niente codice.

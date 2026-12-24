@@ -2158,3 +2158,7 @@
 ## 15:05Z
 - CI 51607840026 su 86b9f7f7 rossa: mazzi_piani, u142_adesso, v059_coda. Rifatti due in locale: rossi uguale. Con dati vuoti la schermata si apre. A C, dopo l’urgenza di Drive. Main 029fd8d6 aveva la CI verde 10 su 10.
 - D salta 86b9f7f7 e passa a c57a1eee.
+
+## 15:06Z
+- UTENTE: «stesso glitch», poco dopo l’aggiornamento della pagina di prova. File serviti riletti: uguali a quelli costruiti. E cerca le strade rimaste, niente correzioni alla cieca.
+- A: il confronto dei tempi usato per la 6g non era valido (6g contro se stessa). Rifatto: Mese 6g/main 1,01 (IC95% 0,91–1,12); Errori 1,04 (0,92–1,30), quindi un rallentamento fino al 30% su Errori non si esclude.
