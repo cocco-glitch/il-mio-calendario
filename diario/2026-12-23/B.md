@@ -1600,3 +1600,7 @@
 
 ## 09:37Z
 - verifica · D, 6f f72e29c4: SÌ. Unione pulita, 25 piani su 25 uguali a bfaa3ea3; N31 contro la 6e su 128 casi mai peggio; ultimoInvio 4 su 4 e 13 correzioni su 13 conservate; i 5 test tornati in elenco verdi. Non provati: Drive vero, iPhone, iPad, dispositivo vecchio insieme a uno nuovo. Manca solo la CI 51556130641.
+
+## 09:39Z
+- commit · C 9f1c4b65 = f72e29c4 + 003d574c (ripasso unico, N31, N30), in spinta con i controlli completi, non ancora su GitHub. app.js +266 B, 585 liberi: non serve lo spostamento di E. La riga in NOVITA va col ripasso finale.
+- stato · ripasso finale 0fa36420 solo in locale, riparte dopo. N33: l’app dichiara al massimo 15 minuti di carte per gruppo, anche quando sono 29.
