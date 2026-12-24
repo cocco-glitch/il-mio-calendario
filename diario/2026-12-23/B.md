@@ -1989,3 +1989,7 @@
 ## 13:11Z
 - decisione · B: prima in Allenamento, poi in Esame come lavoro a parte (lì va rifatto il risultato già salvato). Sui numeri cambia solo il voto di quella volta. Stima di F: circa 1 ora, 250–350 byte in app.js; testi e foto all’utente prima dell’ok.
 - limite · due varianti diverse aggiunte alla stessa domanda su due dispositivi senza rete: ne resta una (già così per «Modifica»).
+
+## 13:12Z
+- verifica · C: ripasso finale 92ab5936 (con 36142596 e la pillola), pre-push in corso. Storie di D dopo N38: 73 piani, 0 peggiori, ripassi, minuti e argomenti invariati.
+- decisione · B: via al codice di N35 (caricamento di PDF grandi: percentuale, Annulla, errori per file, circa un terzo della memoria attesa, limite di inattività su Drive). Impronta del file invariata, rilettura dalla cache prima di dire «aggiunto». Testi e foto all’utente prima dell’ok.
