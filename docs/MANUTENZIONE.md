@@ -112,6 +112,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
 | `ricalcola.js` | ricalcola | 23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica |
+| `motore-piano.js` | motorepiano | 24/12 (ok utente, 14 KB): calcolo dei piani uscito da 07-pianificatore.ts; si carica prima di piano-crea, piano-adatta e piano-mappa (lo fa caricaChunk) |
 | `piano-crea.js` | contiricalcolo, pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
 | `piano-schede.js` | pianoschede | I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi) |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |

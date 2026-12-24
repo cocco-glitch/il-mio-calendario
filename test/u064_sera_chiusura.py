@@ -13,7 +13,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 # piano AI con studio ogni giorno 15–19 (stesso schema di u186_allinea)
-CREA = """async (pid) => {
+CREA = """async (pid) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 20)), livelloPartenza: 'da_zero',
     livelloObiettivo: 1, giorniFinale: 0, maxOreGiorno: 4, livelloIntensita: 3,

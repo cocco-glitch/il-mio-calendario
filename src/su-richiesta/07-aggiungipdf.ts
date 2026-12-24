@@ -1,7 +1,8 @@
 // 07-aggiungipdf.ts — 24/12/2026 (N35, richiesta dell'utente: aggiunta dei PDF lenta su iPad). I PDF scelti dal dispositivo entrano nella Biblioteca (chunk lettore-file.js).
 // Prima ogni file stava in memoria da 3 a 4 volte insieme (byte, copia per la cache, copia per pdf.js e il suo lavoro): 903 MB per un PDF da 240. Ora si legge a pezzi da 8 MB.
 // Dove va il PDF (doppioni, versioni, parti) lo decide BibliotecaUI.aggiungi. Test: test/pdf_dispositivo.py
-interface AggiuntaPdf { ids: string[]; note: string[]; /** file rimasti fuori: perché, e se ha senso riprovare */ no: [File, string, boolean][]; annullato?: boolean; /** da Drive: i nomi rimasti fuori per un errore a metà */ rimasti?: string[]; /** in Biblioteca ma non sul dispositivo: memoria piena */ persi?: number; /** i file rimasti fuori, in una frase */ perche?: string }
+interface AggiuntaPdf { ids: string[]; note: string[]; /** file rimasti fuori: perché, e se ha senso riprovare */ no: [File, string, boolean][]; annullato?: boolean; /** da Drive: i nomi rimasti fuori per un errore a metà */ rimasti?: string[];
+  /** in Biblioteca ma non sul dispositivo: memoria piena */ persi?: number; /** note su PDF aggiunti a un libro uscito dal cestino */ tornati?: number; /** i file rimasti fuori, in una frase */ perche?: string }
 const AggiungiPdf = (() => {
   const PIENO = 'Spazio del dispositivo esaurito: svuota il Cestino o usa Drive';
   /** N35 (24/12): un PDF alla volta, con l'avanzamento a `dico`. Un file che non va non ferma gli altri (lo spazio finito sì); «Annulla» tiene i finiti. Un libro nasce solo a file salvato e riletto. */

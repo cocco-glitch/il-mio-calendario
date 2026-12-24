@@ -595,3 +595,5 @@ tempi_verdetto 1 m
 voce_sospesa 60 m
 libro_fonti_centro 10 m
 pdf_sostituito 24 m
+motore_piano 18 m
+libro_eliminato 10 m

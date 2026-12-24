@@ -48,7 +48,7 @@ LETTORE = "async () => { document.querySelectorAll('dialog[open]').forEach(d => 
 NUM = "n => new RegExp('^' + n + ' \\\\/ 6').test(document.querySelector('.pdf-num')?.textContent || '')"
 CHIUDI = "() => { [...document.querySelectorAll('dialog.visore')].forEach(d => d.querySelector('.visore-testa .btn-testo')?.click()); document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.foglio-sfondo, .lungo-sfondo').forEach(x => x.remove()); }"
 LZ_APERTA = "() => /Concetto 1 di 2/.test(document.querySelector('.lz-pos')?.textContent || '')"
-CREA_PIANO = """async () => { await Studio.pronto(); const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+CREA_PIANO = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await Studio.pronto(); const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: 'Pompa', prereq: [], densita: 3, minutiBase: 90, concettiChiave: [], fileId: 'pdfAL', nomeFile: 'Fis.pdf', pagine: [1, 3] }];
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
     finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: 6 };

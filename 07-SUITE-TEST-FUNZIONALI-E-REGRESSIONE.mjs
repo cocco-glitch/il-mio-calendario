@@ -53,13 +53,14 @@ fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
 for (const f of ['promptgemini', 'paccoquiz']) fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-' + f + '.ts'), path.join(TMP, f + '.ts'));   // 24/12: usciti da 07-neuro.ts
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-motorepiano.ts'), path.join(TMP, 'motorepiano.ts'));   // 24/12: il calcolo dei piani è il chunk motore-piano.js
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-verificaprogramma.ts'), path.join(TMP, 'verificaprogramma.ts'));   // 157 fase 3: chunk piano-crea.js   // A3: chunk piano-programma.js   // 02/12: chunk piano-mappa.js
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'motorepiano.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
@@ -68,7 +69,7 @@ const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
 const JS_TPDF = fs.readFileSync(path.join(TMP, 'out', 'testopdf.js'), 'utf8');
 const JS_IDX = fs.readFileSync(path.join(TMP, 'out', 'indicepagine.js'), 'utf8');
 const JS = fs.readFileSync(path.join(TMP, 'out', 'neuro.js'), 'utf8');
-const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8');
+const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8') + fs.readFileSync(path.join(TMP, 'out', 'motorepiano.js'), 'utf8');
 const JS_MAPPA = fs.readFileSync(path.join(TMP, 'out', 'mappapiano.js'), 'utf8');
 const JS_PROG = fs.readFileSync(path.join(TMP, 'out', 'programmapiano.js'), 'utf8');
 const JS_VERP = fs.readFileSync(path.join(TMP, 'out', 'verificaprogramma.js'), 'utf8');
@@ -1010,7 +1011,7 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   const v2 = BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 301-600.pdf', id: 'D9', versione: 'v2' }, 77);
   eq([v2.pdf[1].id, v2.pdf[1].precedenti, v2.pdf[0].precedenti, v2.risoluzioniStudio === lib.risoluzioniStudio], [['D9'][0], [{ id: 'D2', versione: 'v1', pagine: undefined, quando: 77, nome: v2.pdf[1].nome }], undefined, true], 'nuova versione: storico della sola versione sostituita, percorso conservato');
   eq(BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 1-300.pdf', id: 'D1', versione: 'v1', pagine: 300 }).pdf[0].precedenti, undefined, 'stesso file: nessuna versione nuova');
-  vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
+  vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /liberaCache = [^\n]*PdfCache\.libera\(id\)/.test(srcBibUI) && /async function libera\(id: string\): Promise<void> \{\s*if \(!id\.startsWith\('locale-'\)\) return;/.test(leggi('07-studio.ts')), 'cache liberata solo per file locali non più citati; Drive mai toccato');
   vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /Spazio del dispositivo esaurito/.test(leggi('su-richiesta/07-aggiungipdf.ts')), 'blocco se in uso, Annulla, quota');
   vero(nelChunk('biblioteca-ui.js', '07-bibliotecaui.js') && nelWorker('biblioteca-ui.js') && /await caricaBibliotecaUI\(\)/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
   const lib3 = L('lib-bio-p', 'Parti', [{ nome: 'p1.pdf', id: 'P1' }, { nome: 'p2.pdf', id: 'P2' }, { nome: 'p3.pdf', id: 'P3' }]);

@@ -559,6 +559,16 @@ const PdfCache = (() => {
     if (!avanza) return undefined;
     return filePdf(await PdfCache.prendi(id, avanza, id.startsWith('locale-') ? versione : undefined));
   }
+  /** Byte locali di un PDF del dispositivo eliminato per sempre: tutte le versioni in cache. I file su Drive non si toccano mai. */
+  async function libera(id: string): Promise<void> {
+    if (!id.startsWith('locale-')) return;
+    try {
+      const c = await caches.open(NOME), u = uso(), suo = (k: string) => k === id || k.startsWith(id + '@');
+      for (const x of await nomi(c)) if (suo(decodeURIComponent(x.slice(url('').length)))) await c.delete(x);
+      for (const k of Object.keys(u)) if (suo(k)) delete u[k];
+      segna(u);
+    } catch (_) { /* cache non disponibile: niente da liberare */ }
+  }
   /** SHA-256 letto a pezzi: l'id dei PDF del dispositivo. */
   const impronta = (s: ReadableStream<Uint8Array>, n: number): Promise<string> => caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined').then(() => improntaPdf(s, n));
   /** Un PDF a pezzi già in cache prende il nome di un'altra versione (fonti: da data di Drive a impronta), un pezzo alla volta. */
@@ -567,7 +577,7 @@ const PdfCache = (() => {
     let ok = false; await registra(c, id, k, async () => { for (const n of [...Array.from({ length: Math.ceil(N / PEZZO_PDF) }, (_, j) => String(j)), 'ok']) await c.put(url(k + '#' + n), (await c.match(url(v + '#' + n)))!); ok = true; });
     return ok;
   }
-  return { prendi, intero, impronta, ribattezza, presente, conserva, blob, opz };
+  return { prendi, intero, libera, impronta, ribattezza, presente, conserva, blob, opz };
 })();
 
 /** 03/12 T7: i PDF (schede, file dello studio, Studia ora) si aprono nel lettore della Biblioteca (chunk lettore.js). */

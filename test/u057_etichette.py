@@ -25,7 +25,7 @@ def una_volta(s):
     ore = re.findall(r'\b\d{2}:\d{2}\b', s or ''); mins = re.findall(r'\b\d+ min\b', s or '')
     return len(mins) == 1 and len(ore) <= 2 and len(set(ore)) == len(ore)
 
-CREA = """async (titoloISO) => {
+CREA = """async (titoloISO) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [1, 2, 3, 4].map(i => ({ uid: 'C' + i, titolo: 'Legami chimici e geometria molecolare ' + i, prereq: i > 1 ? ['C' + (i - 1)] : [], densita: 3, minutiBase: 120, concettiChiave: [] }));
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
