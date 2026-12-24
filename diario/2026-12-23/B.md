@@ -2043,3 +2043,7 @@
 ## 13:41Z
 - commit · A 029fd8d6 (6g finale: main 36142596 più C 81f417f2), pre-push verde al secondo giro autorizzato; la causa del primo rosso di velocità resta non dimostrata. CI lanciata 13:41Z, D avvisato, pacchetto costruito e non pubblicato.
 - correzione · A: il confronto 154 contro 159 ms era con f72e29c4, non con il main di oggi.
+
+## 13:41Z
+- ordine · E: punto 1 (testo che sparisce) circa 15 min, punto 2 (schermo avanti di uno dopo un tocco sulla barra) circa 40 min, in due commit separati provati sopra main 36142596; poi figura già visibile e revisione della voce del dispositivo, tempi dopo il punto 2. Miniatura in ritardo salvata in locale (b18521bf), non spinta.
+- aspetta · utente: domanda 12 rifatta il 24/12 alle 13:41Z (tre testi e file nuovo da 3 KB per le registrazioni lunghe). Nessuna risposta ancora.
