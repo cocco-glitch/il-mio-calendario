@@ -1330,3 +1330,8 @@
 ## 06:21Z
 - errore · C, N28, GRAVE e già online: un dispositivo ricalcola il piano, l’altro senza rete spunta 3 argomenti; dopo l’unione le spunte spariscono da tutti e due e un altro «Ricalcola» non le recupera (le voci nuove hanno una chiave nuova). Corretto: 12 controlli rossi → 0, 100 sequenze a caso; rete e Drive simulati. Le spunte già perse non tornano.
 - decisione · B: la 6e diventa A + C, senza F, per far uscire prima N28; F passa nella 6f. Consiglio all’utente: sincronizzare tutti i dispositivi prima di «Ricalcola».
+
+## 06:22Z
+- commit · A 58773b16 (6d) spinto, pre-push verde (1.430 s); sopra afac2afc, guida corretta: pre-push in corso, 20 test su 20 che leggono la guida verdi, ora sempre nel pre-push quando cambia 07-aiuti.ts.
+- verifica · A, tre dispositivi con orologi a caso, 40 semi: 168 record, 0 disaccordi (sulla 6c 8 su 35 nei primi 9 semi). Voti di una carta 6 e 6 (erano 3 e 3); eliminazione, ripristino e copie vecchie uguali su tutti e due.
+- errore · A riproduce k.replace con «piano» non testo: 4 modi su 7. Correzione nella 6e.
