@@ -17,7 +17,7 @@ const BibliotecaPagina = (() => {
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
   const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
-    const loc = l.pdf.some(locale), drv = l.pdf.some(suDrive);
+    const loc = l.pdf.some(locale), drv = l.pdf.some(p => suDrive(p) || locale(p) && p.drive);   // anche la copia di un PDF del dispositivo
     return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : l.pdf.some(altrove) ? 'Su un altro dispositivo' : 'Solo metadati';
   }
   const sotto = (l: LibroRec) => [l.pdf.length + ' PDF', pagine(l) ? pagine(l) + ' pagine' : '', dove(l)].filter(Boolean).join(' · ');
