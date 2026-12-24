@@ -1625,3 +1625,9 @@
 ## 09:48Z
 - verifica · CI completa della 6f 51556130641: verde, 10 su 10. SÌ di D: condizioni dell’utente soddisfatte.
 - fatto · artefatto aggiornato a 1798105675-1727 (solo app.js; 366 file su 366 confrontati). main portato a f72e29c4 in locale, pre-push in corso, poi sito e confronto.
+
+## 09:48Z
+- commit · A, in locale: 4ebe549f voti tolti, a6085043 recupero delle carte (60 mazzi, 325 rimesse, 96 «Annulla», 0 errori, 0 falsi allarmi), f4be8fbb «Annulla» (trovato e corretto: falsava la «Serie migliore»). Vanno nella 6g, sopra C 6c3c2c12; manca E 8b0b8d82, non ancora su GitHub. Circa un’ora da quando arriva.
+- verifica · versione vecchia e nuova insieme: al massimo una scrittura per sincronizzazione, nessun ciclo. Limite: una carta mai ripassata e coperta due volte non si trova.
+- testi · due aggiunte: «Com’era prima.» dopo «Annulla» e la riga con una carta sola. Da dire all’utente.
+- stato · CI di 9f1c4b65 lanciata alle 09:48Z; C 6c3c2c12 (N32) su GitHub.
