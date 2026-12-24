@@ -2727,3 +2727,6 @@
 
 ## 22:37Z
 - 22:40Z F si è fermato davanti a un ramo nuovo non autorizzato: giusto. Fermati anche i due push di B su rami nuovi; le correzioni passano da E e F.
+
+## 22:42Z
+- UTENTE: bozza dei mattoncini approvata come idea; chiede calendario, icona a bussola, rami. Seconda bozza mandata.

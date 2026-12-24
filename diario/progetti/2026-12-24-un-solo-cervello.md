@@ -37,3 +37,10 @@ Barra a 5 voci: **Home, Studio, Biblioteca, Wind, Impostazioni**. Calendario int
 
 ## Passi
 1. 28/12–10/01, solo tempi morti: schizzo cliccabile con dati finti. 2. Dopo l'11/01: l'utente lo prova. 3. Prova con 5 studenti che non conoscono l'app: 5 compiti (inizia una sessione da 25 minuti; trova la lezione di un argomento; che cosa manca al piano; chiedi una cosa a Wind; aggiungi un PDF), si contano riusciti, secondi e tocchi, contro l'app di oggi. 4. Stima dei tempi e codice a pezzi.
+
+## Seconda bozza, 24/12 sera (parole dell'utente e proposta)
+- Utente: la bozza «va molto bene»; ha dimenticato il calendario, va rimesso; l'icona di Wind deve far capire la bussola (rosa dei venti); più attenzione a fatto e non fatto per giorni e orari, meno invadente di adesso; blocchi lunghi a lista; materiali e voci del giorno a rami, come nelle mappe concettuali.
+- Regola proposta da B: rami solo sotto un elemento solo e fino a circa 7 voci; oltre, lista. Rami in tre punti: giorno in Home, giorno in Calendario, materiale di un argomento. Lista per materie, blocchi, argomenti, Biblioteca.
+- Barra: Home, Calendario, Studio, Biblioteca, Wind. Impostazioni diventa l'ingranaggio in alto (6 voci non ci stanno): cambia quello che l'utente aveva detto, da confermare.
+- Segni: fatto = colore della materia e testo attenuato; adesso = bordo; da fare = grigio; rimasto indietro = tratteggio, niente rosso. Anello intorno al giorno = quota fatta.
+- Icona: A bussola con il viso (consigliata da B), B rosa dei venti. `aspetta` l'utente.
