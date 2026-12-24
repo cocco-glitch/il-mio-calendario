@@ -20,14 +20,6 @@ const FigureLibro = (() => {
   const vuoto = (a: Box, b: Box, i: number) => Math.max(0, a[i] - b[i + 2], b[i] - a[i + 2]);   // spazio fra due riquadri: 0 in orizzontale, 1 in verticale
   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
-  const memo = new Map<string, Promise<unknown>>();
-  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce; «PDF assente» non si ricorda. */
-  function una<T>(k: string, lib: LibroRec, n: number, f: () => Promise<T>): Promise<T> {
-    if (typeof PaginaLibro != 'undefined') k += PaginaLibro.chiave(lib, n);
-    let p = memo.get(k) as Promise<T> | undefined;
-    if (!p) { memo.set(k, p = f()); const via = () => memo.delete(k); p.then(x => x ?? via(), via); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
-    return p;
-  }
 
   /** Scatole dei disegni (tracciati dipinti e immagini) sotto la matrice corrente, nello spazio della pagina dall'alto. */
   async function scatole(pg: Pg, v: Vp): Promise<{ b: Box; img: boolean }[]> {
@@ -130,18 +122,15 @@ const FigureLibro = (() => {
   }
 
   /** Il ritaglio della figura in JPEG, largo `px` (la scala non passa 12 e il disegno 4 milioni di pixel). */
-  const ritaglio = (lib: LibroRec, n: number, f: Fig, px = 1400) => una(f.box.join() + '|' + px + '|', lib, n, async () => {
-    const q = await PaginaLibro.pagina(lib, n); if (!q) return null;
+  const ritaglio = (lib: LibroRec, n: number, f: Fig, px = 1400) => PaginaLibro.una(f.box.join() + '|' + px + '|', lib, n, async q => {
     const pg = await q.doc.getPage(q.n) as Pg, v1 = pg.getViewport({ scale: 1 }), [l, t, r, b] = f.box, w = (r - l) * v1.width, hh = (b - t) * v1.height;
     const s = Math.min(px / w, 12, Math.sqrt(4e6 / (w * hh))), c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(hh * s));
+    c.width = w * s; c.height = hh * s;
     await pg.render({ canvasContext: c.getContext('2d')!, viewport: pg.getViewport({ scale: s, offsetX: -l * v1.width * s, offsetY: -t * v1.height * s }) }).promise;
-    return c.toDataURL('image/jpeg', .85);
+    const u = c.toDataURL('image/jpeg', .85); return u[9] ? u : null;   // memoria finita (iPad): «data:,» non si tiene, resta la didascalia e si riprova
   });
   /** Figure trovate nella pagina n del libro (null: PDF assente). */
-  const diPagina = (lib: LibroRec, n: number) => una('f|', lib, n, async () => {
-    const q = await PaginaLibro.pagina(lib, n); return q ? trova(await q.doc.getPage(q.n), Locale.didascalia) : null;
-  }).catch(() => null);
+  const diPagina = (lib: LibroRec, n: number) => PaginaLibro.una('f|', lib, n, async q => trova(await q.doc.getPage(q.n), Locale.didascalia)).catch(() => null);
 
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
    *  libro). Didascalia nel testo ma nessuna figura trovata sulla pagina: la fascia della pagina, come prima (voce 128). */

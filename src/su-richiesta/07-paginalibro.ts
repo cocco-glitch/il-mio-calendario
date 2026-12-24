@@ -24,6 +24,13 @@ const PaginaLibro = (() => {
     // allineamento 1 del PDF in pezzi (16/12): nell'artefatto, senza il PDF intero, la pagina dal suo pezzo su Drive
     return paginaAPezzi(sg.f, n - sg.base);
   }
+  const memo = new Map<string, Promise<unknown>>();
+  /** Lavoro sulla pagina n del PDF, con una memoria piccola per le figure (07-figurelibro.ts): al più 24 voci (ritagli in JPEG), la più vecchia esce; un esito vuoto (PDF assente, immagine non riuscita) non si ricorda. */
+  function una<T>(k: string, lib: LibroRec, n: number, f: (q: { doc: DocPdf; n: number }) => Promise<T | null>): Promise<T | null> {
+    k += chiave(lib, n); let p = memo.get(k) as Promise<T | null> | undefined;
+    if (!p) { memo.set(k, p = pagina(lib, n).then(q => q && f(q))); const via = () => memo.delete(k); p.then(x => x ?? via(), via); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
+    return p;
+  }
   /** JPEG della pagina (una volta per pagina); `soloFigure`: null se la pagina non ha una figura vera. `aperta`: il documento che il
    *  chiamante ha già aperto (il lettore, allineamento R5 4): stessa memoria, nessuna seconda copia del PDF. */
   function immagine(lib: LibroRec, n: number, soloFigure = false, aperta?: { doc: DocPdf; n: number }): Promise<string | null> {
@@ -92,5 +99,5 @@ const PaginaLibro = (() => {
     for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x));
     aperti.clear(); immagini.clear();
   }
-  return { segmento, chiave, pagina, immagine, righe, fascia, ritaglia, libera };
+  return { segmento, chiave, una, pagina, immagine, righe, fascia, ritaglia, libera };
 })();

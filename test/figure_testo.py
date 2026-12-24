@@ -87,9 +87,9 @@ with sync_playwright() as pw:
     H = pg.evaluate("() => window.__H"); ok(len(H) == 2 and all(x['chiudi'] and x['fondo'] == 'rgba(0, 0, 0, 0)' and x['linea'] == x['lineaOra'] == 'underline' and x['parole'] >= 4.5 and x['paragrafo'] >= 4.5 for x in H), f'H colore di «Chiudi», senza fondo, sottolineato anche sotto il giallo della voce ({H})')
     ok(all(c[0] >= 4.5 for c in cr), f'G contrasto nei due temi {cr}'); perr = pg.perr[:]
     # I: nodi staccati e ritaglio finto (PaginaLibro.immagine): si prova la regola che lega nome e figura, didascalia per didascalia
-    LETTERE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, vZ = document.body.append; const out = [];
+    LETTERE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, vU = PaginaLibro.una, vZ = document.body.append; const out = [];
       const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-      PaginaLibro.immagine = async () => px; PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
+      PaginaLibro.immagine = async () => px; PaginaLibro.una = async (k, l, n, f) => f(await PaginaLibro.pagina(l, n)); PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
       try { for (const [k, [dd, ps, altre]] of casi.entries()) {
         const testo = document.createElement('div'), fondo = document.createElement('div'), dentro = document.createElement('div'); dentro.append(testo, fondo); document.querySelector('.lz').append(dentro);
         ps.forEach(x => { const p = document.createElement('p'); p.textContent = x; testo.append(p); });
@@ -97,7 +97,7 @@ with sync_playwright() as pw:
         const apre = [];
         for (const b of testo.querySelectorAll('.lz-rim')) { b.click(); await new Promise(r => setTimeout(r)); const z = document.querySelector('.fig-zoom'); apre.push([b.textContent, z.getAttribute('aria-label')]); z.remove(); }
         out.push({ apre, gruppi: [...testo.querySelectorAll(':scope > p')].map(p => { const g = []; for (let q = p.nextElementSibling; q?.matches('.lz-fig'); q = q.nextElementSibling) g.push(q.querySelector('.lz-dida').textContent.replace(/ p\\. \\d+$/, '')); return g; }), num: [...dentro.querySelectorAll('.lz-fig')].map(x => x.querySelector('.lz-dida b').textContent.replace(/^[^ ]+ /, '')), dide: [...dentro.querySelectorAll('.lz-dida')].map(x => x.textContent.replace(/ p\\. \\d+$/, '')), parole: [...testo.querySelectorAll(':scope > p')].map(p => p.textContent).join('|') === ps.join('|') }); dentro.remove(); }
-      } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; } return out; }"""
+      } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; PaginaLibro.una = vU; } return out; }"""
     A, B, TRE = 'Figura 3a Cellula animale', 'Figura 3b Cellula vegetale', 'Figura 3 Il miocardio'
     LET = [('3a e 3b: ognuna la sua', [A, B], ['La Figura 3b e la Figura 3a a confronto.', 'Nella fig. 3B e nella Figura 3(a).'], [['Figura 3b', B], ['Figura 3a', A], ['fig. 3B', B], ['Figura 3(a)', A]]),
            ('fra parentesi, anche con lo spazio', [A, B], ['Figura 3 (a) e figure 3 (B).'], [['Figura 3 (a)', A], ['figure 3 (B)', B]]),
@@ -123,14 +123,14 @@ with sync_playwright() as pw:
         ok(x['apre'] == att and x['parole'] and sorted(x['dide']) == sorted(dd) and all(any(n in d for d in dd) for n in x['num']), f'I {nome} ({x})')
     gg = [(c[0], g, [d for d in c[1] if d in g]) for c, x in zip(LET, xs) for g in x['gruppi'] if len(g) > 1]
     ok(len(gg) >= 3 and all(g == att for _, g, att in gg), f'J due figure sotto lo stesso paragrafo stanno nell\'ordine del libro ({[(n, g) for n, g, a in gg if g != a] or len(gg)})')
-    DOPPIE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, out = []; const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-      PaginaLibro.immagine = async () => px; PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
+    DOPPIE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, vU = PaginaLibro.una, out = []; const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+      PaginaLibro.immagine = async () => px; PaginaLibro.una = async (k, l, n, f) => f(await PaginaLibro.pagina(l, n)); PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
       try { for (const [k, [dd, ps]] of casi.entries()) { const testo = document.createElement('div'), fondo = document.createElement('div'); document.querySelector('.lz').append(testo, fondo);
         ps.forEach(([t, l]) => { const p = document.createElement('p'); p.textContent = t + ' '; if (l) { const s = document.createElement('span'); s.className = 'linguetta'; s.textContent = l; p.append(s); } testo.append(p); });
         const pag = dd.map(([s, d], j) => ({ n: j + 1, s, testo: d })); await FigureLibro.metti(fondo, testo, { id: 'dop' + k, pdf: [] }, pag); await new Promise(r => setTimeout(r)); const o = [];
         for (const p of testo.querySelectorAll(':scope > p')) { const q = p.nextElementSibling, b = p.querySelector('.lz-rim'); let ap = null; if (b) { b.click(); await new Promise(r => setTimeout(r)); const z = document.querySelector('.fig-zoom'); ap = z.getAttribute('aria-label'); z.remove(); }
           o.push([ap, q?.matches('.lz-fig') ? q.querySelector('.lz-dida').textContent.replace(/ p\\. [^ ]+$/, '') : null]); }
-        out.push([o, fondo.querySelectorAll('.lz-fig').length]); testo.remove(); fondo.remove(); } } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; } return out; }"""
+        out.push([o, fondo.querySelectorAll('.lz-fig').length]); testo.remove(); fondo.remove(); } } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; PaginaLibro.una = vU; } return out; }"""
     U, V = 'Figura 2.1 Il fegato', 'Figura 2.1 Il rene'; E1, E2 = 'Figure 1 Supply', 'Figure 1 Demand'
     DOP = [('IT, ogni paragrafo cita la sua pagina', [['12', U], ['80', V]], [['La Figura 2.1 mostra i lobi.', 'p. 12'], ['La Figura 2.1 mostra i calici.', 'p. 80']], [[[U, U], [V, V]], 0]),
            ('IT, paragrafi nell ordine opposto', [['12', U], ['80', V]], [['La Figura 2.1 mostra i calici.', 'p. 80'], ['La Figura 2.1 mostra i lobi.', 'p. 12']], [[[V, V], [U, U]], 0]),
