@@ -53,13 +53,14 @@ fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
 for (const f of ['promptgemini', 'paccoquiz']) fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-' + f + '.ts'), path.join(TMP, f + '.ts'));   // 24/12: usciti da 07-neuro.ts
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-motorepiano.ts'), path.join(TMP, 'motorepiano.ts'));   // 24/12: il calcolo dei piani è il chunk motore-piano.js
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-verificaprogramma.ts'), path.join(TMP, 'verificaprogramma.ts'));   // 157 fase 3: chunk piano-crea.js   // A3: chunk piano-programma.js   // 02/12: chunk piano-mappa.js
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'motorepiano.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
@@ -68,7 +69,7 @@ const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
 const JS_TPDF = fs.readFileSync(path.join(TMP, 'out', 'testopdf.js'), 'utf8');
 const JS_IDX = fs.readFileSync(path.join(TMP, 'out', 'indicepagine.js'), 'utf8');
 const JS = fs.readFileSync(path.join(TMP, 'out', 'neuro.js'), 'utf8');
-const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8');
+const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8') + fs.readFileSync(path.join(TMP, 'out', 'motorepiano.js'), 'utf8');
 const JS_MAPPA = fs.readFileSync(path.join(TMP, 'out', 'mappapiano.js'), 'utf8');
 const JS_PROG = fs.readFileSync(path.join(TMP, 'out', 'programmapiano.js'), 'utf8');
 const JS_VERP = fs.readFileSync(path.join(TMP, 'out', 'verificaprogramma.js'), 'utf8');

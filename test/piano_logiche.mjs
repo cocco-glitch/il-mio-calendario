@@ -28,7 +28,7 @@ vm.createContext(sb);
 const carica = (f, nome) => vm.runInContext(ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.' + nome + ' = ' + nome + ';', sb);
 carica('01-json.ts', 'JsonAI'); vm.runInContext(ts.transpileModule(leggi('01-righecarta.ts'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, sb);
 carica('07-fsrs.ts', 'Fsrs'); carica('07-testopdf.ts', 'TestoPdf'); carica('su-richiesta/07-indicepagine.ts', 'IndicePagine'); carica('07-neuro.ts', 'Neuro');
-carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
+carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-motorepiano.ts', 'MotorePiano'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
 const P = sb.Pianificatore, M = sb.MappaPiano;
 
 // ---------- libri di prova: 6 capitoli × 4 sezioni, ogni capitolo torna sugli stessi 4 argomenti ----------

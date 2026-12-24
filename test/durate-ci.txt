@@ -703,3 +703,5 @@ wind_spazio 4 m
 figura_sospesa 60 m
 pdf_sostituito 24 m
 ripara_copie 13 m
+motore_piano 18 m
+libro_eliminato 10 m

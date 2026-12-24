@@ -17,7 +17,7 @@ def ok(c, m):
 LENTO = """(() => { const f = window.fetch.bind(window);
   window.fetch = (u, o) => String(u).includes('studio/indice.json') ? new Promise(r => setTimeout(r, 1000)).then(() => f(u, o)) : f(u, o); })()"""
 VOCI = "() => Studio.pkPiani().find(p => p.id === 'ai-chi').giorni.flatMap(g => g.voci.filter(v => !v.speciale && v.min).map(v => g.data + ' ' + (v.ora || '') + ' ' + v.min)).sort()"
-CREA = """async () => { await Studio.pronto();
+CREA = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await Studio.pronto();
   const oggi = new Date(), k = d => ymd(d), mat = 'C'; oggi.setHours(0, 0, 0, 0);
   const U = [1, 2, 3, 4].map(i => ({ uid: mat + i, titolo: mat + ' ' + i, prereq: i > 1 ? [mat + (i - 1)] : [], densita: 3, minutiBase: 120, concettiChiave: [] }));
   const v = { materiaCodice: mat, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: k(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,

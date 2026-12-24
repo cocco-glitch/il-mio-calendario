@@ -27,6 +27,8 @@ const BibliotecaUI = (() => {
   const eliminaPdf = (l: LibroRec, id: string, quando = Date.now()): LibroRec => UnioneLibro.segna({ ...l, pdfCestino: (l.pdfCestino || []).filter(p => p.id !== id) }, id, true, quando);
   /** Un id di file è ancora citato da un libro (attivo, nel cestino o tra le versioni precedenti)? Allora i byte restano. */
   const citato = (libri: LibroRec[], id: string) => libri.some(l => [...(l.pdf || []), ...(l.pdfCestino || [])].some(p => p.id === id || (p.precedenti || []).some(v => v.id === id)));
+  /** Tutti i libri, anche quelli eliminati interi: dal Cestino tornano, e i loro byte servono. */
+  const tutti = () => Array.from(Stato.rec.values()).filter(r => r.type === 'libro') as LibroRec[];
   /** Stesso file già nella Biblioteca (id uguale), attivo o nel cestino. */
   function giaPresente(libri: LibroRec[], id: string): { libro: LibroRec; cestino: boolean } | null {
     for (const l of libri) if (!l.deleted) {
@@ -44,7 +46,7 @@ const BibliotecaUI = (() => {
    * U-036: il file è una parte di un libro diviso? Sì se il nome ha un intervallo di pagine credibile: con il numero di pagine
    * del PDF noto deve combaciare (±5%, almeno ±3); senza, almeno 10 pagine e non due anni («Storia 1914-1918»).
    */
-  type Aggiunta = { ids: string[]; note: string[]; /** rimasti fuori per un errore a metà */ no?: string[]; /** in Biblioteca ma non sul dispositivo: memoria piena */ persi?: number };
+  type Aggiunta = { ids: string[]; note: string[]; /** rimasti fuori per un errore a metà */ no?: string[]; /** in Biblioteca ma non sul dispositivo: memoria piena */ persi?: number; /** note su PDF aggiunti a un libro uscito dal cestino */ tornati?: number };
   /**
    * Un file nella Biblioteca senza doppioni: stesso id → «già presente» (o ripristinato dal cestino); stesso titolo con
    * un file diverso → `nuovaVersione(titolo)` decide tra nuova versione (true), libro separato «Titolo (2)» (false)
@@ -63,14 +65,18 @@ const BibliotecaUI = (() => {
     await caricaFontiStudio();
     let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, nome, pdf.nome);
     // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
-    const parte = parteDi(pdf.nome, pdf.pagine), idP = parte ? FontiStudio.idPer(materia, parte.libro, pdf.nome) : '', base = parte && Stato.prendi<LibroRec>(idP);
+    const parte = parteDi(pdf.nome, pdf.pagine), idP = parte ? FontiStudio.idPer(materia, parte.libro, pdf.nome) : '', base = parte && FontiStudio.conCestino(idP);
     if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || FontiStudio.idPer(materia, nome, pdf.nome); }
     else if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idP; pdf = { ...pdf, segmentoDa: parte.da }; }
-    const prec = Stato.prendi<LibroRec>(lid);
+    // 24/12 (D): il libro è nel cestino, intero: torna com'era (prima ne nasceva uno vuoto con lo stesso id, e i suoi dati si perdevano)
+    const tolto = Stato.prendi(lid) ? undefined : FontiStudio.eliminato(lid), suo = tolto && giaPresente([tolto], pdf.id!), prec = tolto || Stato.prendi<LibroRec>(lid);
+    const torna = () => out.note.push(pdf.nome + ': «' + tolto!.nome + '» era nel cestino, ripristinato com’era');
+    if (suo) { await Stato.salva(suo.cestino ? ripristinaPdf(tolto!, pdf.id!) : tolto!); torna(); out.ids.push(pdf.id!); return; }
     const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
-    if (nv === null) { await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
-    if (!nv) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
-    await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, '', pdf, Date.now()));
+    if (nv === null) { if (!citato(tutti(), pdf.id!)) await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
+    if (!nv) { nome = nomeLibero(id => Stato.esiste(id), materia, nome); lid = idLibro(materia, nome); }
+    await Stato.salva(unisci(FontiStudio.conCestino(lid), lid, materia, nome, '', pdf, Date.now()));
+    if (tolto && nv) { torna(); out.tornati = (out.tornati || 0) + 1; }
     out.ids.push(pdf.id!);
     if (cartella) await Cartelle.sposta([lid], cartella);
   }
@@ -133,7 +139,7 @@ const BibliotecaUI = (() => {
     if (await chiedi('Eliminare per sempre «' + p.nome + '»?', [{ testo: 'Elimina', valore: 's', pericolo: true }], 'Non si può annullare.' + (p.id!.startsWith('locale-') ? ' La copia sul dispositivo viene cancellata.' : ' Il file su Drive resta dov’è.')) !== 's') return false;
     const dopo = eliminaPdf(l, p.id!);
     await Stato.salva(dopo);
-    const resto = libri().map(x => x.id === l.id ? dopo : x);
+    const resto = tutti().map(x => x.id === l.id ? dopo : x);
     for (const id of [p.id!, ...(p.precedenti || []).map(v => v.id!).filter(Boolean)]) if (!citato(resto, id)) await liberaCache(id);
     msg('«' + p.nome + '» eliminato per sempre.'); return true;
   }
@@ -145,7 +151,7 @@ const BibliotecaUI = (() => {
     if (materia && !mats.some(o => stessaMateria(o[0], materia))) mats.unshift([materia, nomeMateria(materia)]);
     const mat = campoMateria(mats, materia, materiaPerNome, true);   // U-035: niente prima materia scelta in silenzio
     const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? (cartella ? 'Vanno in «' + Cartelle.nome(cartella) + '». ' : '') + 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
-    const fatto = (a: Aggiunta, da: string) => { const n = a.ids.length - a.note.length, k = libri().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).length;   // «Trattato 1-20», «21-40»: più PDF in un libro, e si dice
+    const fatto = (a: Aggiunta, da: string) => { const n = a.ids.length - a.note.length + (a.tornati || 0), k = libri().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).length;   // «Trattato 1-20», «21-40»: più PDF in un libro, e si dice
       dopo(a, [a.persi
         ? n - a.persi + ' PDF salvat' + (n - a.persi === 1 ? 'o' : 'i') + ' su ' + n + ': la memoria del dispositivo è piena. ' + (a.persi === 1 ? 'L’altro si perde' : 'Gli altri ' + a.persi + ' si perdono') + ' se chiudi l’app: libera spazio.'
         : n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + (k < n && !a.note.length ? ', in ' + k + (k === 1 ? ' libro' : ' libri') : '') + '.' : '', ...a.note.map(x => x + '.'), fuori(a)].filter(Boolean).join(' ')); };
