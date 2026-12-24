@@ -588,7 +588,7 @@ const Lezione = (() => {
         t.push(...mie);
       };
       // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
-      const arriva = () => p ||= (da => leggi().catch(e => { p = null; throw typeof Artefatto != 'undefined' && Artefatto.muto > da ? Error('Drive non ha risposto in tempo') : e; }))(performance.now());
+      const arriva = () => p ||= (da => leggi().catch(e => { p = null; throw typeof Artefatto != 'undefined' && Artefatto.muto > da ? Error(Artefatto.fermo) : e; }))(performance.now());
       const k = o.concetto ? lz.schermate.findIndex(s => Concetti.slug(s.concetto) === Concetti.slug(o.concetto!)) : -1;
       if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
       // già scritta: si apre anche senza le pagine (Drive lento, muto o senza rete), dopo 2 s al massimo

@@ -402,7 +402,7 @@ const Artefatto = (() => {
   /** Risposta di un tool del connettore (contratto: `payload`, oppure `content` con testo o risorse incorporate). */
   type RispMcp = { payload?: unknown; content?: unknown[] };
   type FileDrive = { id: string; title?: string; name?: string; mimeType?: string; modifiedTime?: string; fileSize?: string; size?: string; viewUrl?: string; webViewLink?: string; parentId?: string; parents?: string[] };
-  type Mcp = { callTool(server: string, tool: string, input: object): Promise<RispMcp> };
+  type Mcp = { callTool(server: string, tool: string, input: object, opz?: object): Promise<RispMcp> };
   let mcp: Promise<Mcp | null> | null = null;
   const prendiMcp = (): Promise<Mcp | null> => { const c = claudeRuntime(); return !c ? Promise.resolve(null) : mcp || (mcp = conTempo(c.use('mcp') as Promise<Mcp | null>, 20e3)); };
   const SPIEGA: Record<string, string> = { server_not_connected: 'Google Drive non è collegato a Claude: collegalo dai connettori di Claude e riprova',
@@ -410,38 +410,49 @@ const Artefatto = (() => {
   /** 23/12 (D): una lettura senza risposta non lascia più ferma la schermata che la aspetta (lezione, lettore, quiz, chat): 60 s per un contenuto (al più 10 MB),
    *  20 s per elenchi e metadati. Le scritture no: scadute qui, su Drive potrebbero essere riuscite. `scadute`: chi richiede subito la stessa cosa (un secondo
    *  tentativo interno) non aspetta un altro minuto. */
-  type Viva = { r: Promise<RispMcp>; vecchia: Promise<unknown>; basta: () => void };
-  /** Quando parte il secondo scarico dello stesso blocco. Prima: un blocco perso si recupera prima. Dopo: uno solo lento finisce prima (due insieme vanno a metà velocità). */
-  const SECONDO_SCARICO = 90e3;
-  const scadute = new Map<string, number>(), vive = new Map<string, Viva[]>(); let muto = 0;
-  /** Un contenuto: chi lo chiede mentre sta già arrivando si riattacca a quello, anche dopo una scadenza («Prova di nuovo»): su rete lenta un secondo scarico
-   *  dimezza la velocità del primo. Se è persa o solo lenta da qui non si vede: quando ha SECONDO_SCARICO, o fallisce, se ne chiede un'altra e vale la prima che arriva.
-   *  Mai più di due vive, per quante volte si prema; una non conta più dopo 5 minuti, o se intanto è rimasto muto anche un elenco (Drive tutto fermo). */
-  function scarica(k: string, chiedi: () => Promise<RispMcp>, serve: () => boolean): Promise<RispMcp> {
-    const tutte = () => vive.get(k) || [], l = tutte(), mai = new Promise<never>(() => undefined);
-    const nuova = () => {
-      let v = 0; const r = chiedi(), via = () => { x.basta(); vive.set(k, tutte().filter(y => y !== x)); }, f = setTimeout(() => via(), 300e3),
-        x: Viva = { r, vecchia: new Promise(ok => { v = setTimeout(ok, SECONDO_SCARICO); }), basta: () => { clearTimeout(v); clearTimeout(f); } };
-      vive.set(k, [...tutte(), x]); r.catch(via); return r;
+  type Viva = { da: number; /** i momenti di ALTRI, contati da qui */ quando: Promise<number>[]; ferma: AbortController; persa: Promise<unknown> };
+  type Blocco = { vive: Viva[]; r?: RispMcp; arrivata: Promise<RispMcp>; ok: (r: RispMcp) => void };
+  /** Quanti secondi ha il primo scarico di un blocco quando partono il secondo e il terzo; mai un quarto. Il secondo recupera un blocco perso; a 135 s, perché la
+   *  piattaforma chiude da sé una chiamata senza risposta dopo circa 130 (contratto di `mcp`): prima, i due si dimezzano la velocità e un blocco sano da 120 s non arriva
+   *  mai. Il terzo solo se i primi due tacciono da molto: a 12 minuti ha già finito da sé ogni blocco che da solo ne chiede fino a 7. */
+  const ALTRI = [0, 135e3, 720e3];
+  const scadute = new Map<string, number>(), blocchi = new Map<string, Blocco>(); let muto = 0, fermo = '';
+  /** Un contenuto: chi lo chiede mentre sta già arrivando si riattacca a quello, anche dopo una scadenza («Prova di nuovo»). Persa o solo lenta, da qui non si vede:
+   *  ⭐ uno scarico sano deve sempre poter finire, quindi nessuno si ferma né si dimentica prima che uno arrivi (24/12, D: dimenticati, occupavano ancora la rete e
+   *  sopra i 195 s il PDF non si apriva mai). Arrivato uno, gli altri si annullano, e se nessuno lo aspettava resta 5 minuti per il prossimo tocco. `cache: false`: due richieste uguali non diventano una sola. */
+  function scarica(k: string, chiedi: (o: object) => Promise<RispMcp>, serve: () => boolean): Promise<RispMcp> {
+    let B = blocchi.get(k)!; const mai = new Promise<never>(() => undefined);
+    if (!B) { let ok!: Blocco['ok']; const arrivata = new Promise<RispMcp>(y => { ok = y; }); blocchi.set(k, B = { vive: [], arrivata, ok }); }
+    const via = () => { if (blocchi.get(k) === B) blocchi.delete(k); }, nuova = () => {
+      const ferma = new AbortController(), r = chiedi({ cache: false, signal: ferma.signal });
+      const x: Viva = { da: performance.now(), quando: ALTRI.map(q => new Promise(ok => setTimeout(() => ok(1), q))), ferma, persa: r.then(() => mai, () => { B.vive = B.vive.filter(y => y !== x); }) };
+      B.vive.push(x); r.then(y => { B.ok(B.r = y); setTimeout(via, 300e3); for (const z of B.vive) if (z !== x) z.ferma.abort(); }, () => 0);
+      return Promise.race([B.arrivata, r]);
     };
-    if (!l[0]) return nuova();
-    if (!scadute.has(k)) return l[0].r;
-    const altra = Promise.race([l[l.length - 1].vecchia, Promise.all(l.map(x => x.r.then(() => mai, () => 0)))]).then(() => serve() && !tutte()[1] ? nuova() : mai);
-    return Promise.race([...l.map(x => x.r.catch(() => mai)), altra]);
+    const segui = (): Promise<RispMcp> => {
+      const l = B.vive; if (!l[0]) return nuova();
+      const poi = Promise.race([l[0].quando[l.length] || mai, Promise.all(l.map(x => x.persa)).then(() => 0)]).then(t => { if (B.r || !serve()) return mai; if (t && B.vive.length === l.length) nuova().catch(() => 0); return segui(); });
+      return Promise.race([B.arrivata, poi]);
+    };
+    return B.r ? B.arrivata : segui();
   }
   async function strumento(nome: string, input: object): Promise<RispMcp> {
     const m = await prendiMcp();
     if (!m) throw errore('Il connettore Google Drive non è disponibile in questa pagina', { codice: 'assente' });
-    let t = 0, finita = false; const k = nome + JSON.stringify(input), file = /^download/.test(nome), gia = scadute.get(k), chiedi = () => m.callTool('Google Drive', nome, input),
+    let t = 0, finita = false; const k = nome + JSON.stringify(input), file = /^download/.test(nome), gia = scadute.get(k), chiedi = (o?: object) => m.callTool('Google Drive', nome, input, o),
       s = file ? gia ? 120e3 : 60e3 : /^(search|get)/.test(nome) ? 20e3 : 0;
     try {
       if (gia && performance.now() - gia < 1e3) throw { code: 'muto' };
       const r = file ? scarica(k, chiedi, () => !finita) : chiedi();
-      const x = await (s ? Promise.race([r, new Promise<never>((_, no) => { t = setTimeout(() => { r.catch(() => 0); scadute.set(k, muto = performance.now()); if (!file) vive.clear(); no({ code: 'muto' }); }, s); })]) : r);
-      scadute.delete(k); vive.get(k)?.forEach(y => y.basta()); vive.delete(k); return x;
+      const scade = (no: (e: object) => void) => {
+        r.catch(() => 0); scadute.set(k, muto = performance.now()); const min = Math.floor((muto - (blocchi.get(k)?.vive[0]?.da ?? muto)) / 60e3);
+        fermo = min < 5 ? '' : 'Drive non risponde da ' + min + ' minuti. Se la rete è buona, chiudi l’app e riaprila; se è lenta, aspetta: può ancora arrivare'; no({ code: 'muto' });
+      };
+      const x = await (s ? Promise.race([r, new Promise<never>((_, no) => { t = setTimeout(scade, s, no); })]) : r);
+      scadute.delete(k); blocchi.delete(k); fermo = ''; return x;
     }
     catch (e) { const c = String((e as { code?: string })?.code || ''), t = String((e as Error)?.message || c || e);   // P-13.1 (SCOUT 13): niente errore tecnico in inglese
-      throw errore(SPIEGA[c] || (/no reply|request failed/i.test(t) ? 'Claude non ha risposto: riprovo tra 10 minuti' : 'Drive ha rifiutato la richiesta: ' + t.slice(0, 160)), { codice: c }); }
+      throw errore(c === 'muto' && fermo || SPIEGA[c] || (/no reply|request failed/i.test(t) ? 'Claude non ha risposto: riprovo tra 10 minuti' : 'Drive ha rifiutato la richiesta: ' + t.slice(0, 160)), { codice: c }); }
     finally { finita = true; clearTimeout(t); }
   }
   /** Risposta del connettore → oggetto: `payload` se c'è, altrimenti il primo testo JSON. */
@@ -511,5 +522,7 @@ const Artefatto = (() => {
   // ponte parte 1: poi i dati scritti dalla PWA su Drive (Ponte, in fonti-drive.js)
   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
 
-  return { /** Quando Drive ha lasciato una lettura senza risposta l'ultima volta (performance.now(); 0 = mai). */ get muto(): number { return muto; }, prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: CAPIENZA };
+  return { /** Quando Drive ha lasciato una lettura senza risposta l'ultima volta (performance.now(); 0 = mai). */ get muto(): number { return muto; },
+    /** Perché, in parole. */ get fermo(): string { return fermo || 'Drive non ha risposto in tempo'; },
+    prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: CAPIENZA };
 })();
