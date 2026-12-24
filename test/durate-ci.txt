@@ -583,3 +583,4 @@ ripasso_flashcard 25 m
 carte_sostituite 25 m
 voti_tolti 12 m
 carta_annulla 25 m
+selettore_drive 40 m
