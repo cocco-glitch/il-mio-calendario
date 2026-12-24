@@ -20,7 +20,7 @@ const Aiuti = (() => {
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi, in cima gli scaduti. Da 5 voci in su se ne vedono 3: «Altri N nel calendario» apre il giorno. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz. ' +
-      'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
+      'Un argomento di poche pagine fa tutti i livelli (L1–L4) in una sessione: mappa e quiz sono nel suo menu.' },
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa».' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro.' },
@@ -156,11 +156,14 @@ const Aiuti = (() => {
       h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
     cont.appendChild(b);   // dentro #app: il prossimo disegna() lo toglie da solo
     // 23/12 (5.1): «?» spiega anche ciò che sta sotto il bordo; se il fumetto non ci sta né sopra né sotto (telefono in orizzontale), l'àncora va in alto
-    const q = el.getBoundingClientRect(), alto = b.offsetHeight + 20;
+    const q = el.getBoundingClientRect(), alto = b.offsetHeight * z + 20;
     if (!ancora(a) || (q.top < alto && q.bottom + alto > innerHeight)) el.scrollIntoView({ block: 'start', inline: 'nearest' });
+    // 24/12: non ci sta ancora (testo «Molto grande»): sul lato più ampio, col testo che scorre dentro
+    const q2 = el.getBoundingClientRect(), troppo = alto + 8 - Math.max(q2.top, innerHeight - q2.bottom), p = b.firstElementChild as HTMLElement;
+    if (troppo > 0) { p.style.overflow = 'auto'; p.style.maxHeight = p.offsetHeight - troppo / zoomDi(p) + 'px'; }
     const metti = () => {
       if (!b.isConnected || !el.isConnected) { stacca(); if (a.dove.includes(UI.scheda)) rifai?.(k); return; }   // 22/12: tolto da un ridisegno, non da te (chiudi() stacca prima)
-      const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
+      const r = el.getBoundingClientRect(), w = b.offsetWidth * z, hh = b.offsetHeight * z;   // 24/12: in #app offsetWidth è senza l'ingrandimento del testo
       const sotto = r.bottom + 12 + hh < innerHeight - 8, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
       b.classList.toggle('sotto', sotto); b.classList.toggle('sopra', !sotto);
       b.style.left = x / z + 'px'; b.style.top = Math.max(8, sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';   // 21/12: un fumetto alto non esce mai dal bordo in alto
