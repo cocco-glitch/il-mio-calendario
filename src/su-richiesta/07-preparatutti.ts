@@ -10,17 +10,18 @@ const PreparaTutti = (() => {
   const leggi = () => { if (!privata) try { c = JSON.parse(localStorage.getItem(CH) || 'null') as Coda | null; } catch (_) { /* privata o rovinata */ } }; leggi();
   const scrivi = () => { try { if (c) localStorage.setItem(CH, JSON.stringify(c)); else localStorage.removeItem(CH); } catch (_) { privata = true; } };
   const libro = (id: string) => Stato.prendi<LibroRec>(id), nome = (id: string) => libro(id)?.nome || 'Libro eliminato';
-  const eRete = (t: string) => !navigator.onLine || /Failed to fetch|Load failed|NetworkError|network|timed out|aborted|rate|quota|Drive 5\d\d|\b(429|50[0234])\b/i.test(t);
-  /** Motivo a parole di un errore; `f` = vale per tutti, la coda si ferma. */
+  /** Motivo a parole di un errore; `f` = vale per tutti, la coda si ferma; `r` = passa da sé, si riprova. Decide il tipo o il codice in testa al messaggio, mai parole
+   *  cercate in tutta la frase (24/12, D): c'è il nome del file, e «Capitolo 401.pdf» diceva «Accedi di nuovo» e teneva ferma la coda. */
   function motivo(e: unknown): { t: string; f?: boolean; r?: boolean } {
-    const t = String((e as Error)?.message || e), n = (e as Error)?.name || '';
-    if (/NOLOGIN|Accedi a Google|\b401\b/.test(t)) return { t: 'Accedi di nuovo a Google, poi tocca «Riprendi».', f: true };
-    if (/storage ?quota/i.test(t)) return { t: 'Drive è pieno: libera spazio, poi tocca «Riprendi».', f: true };
-    if (eRete(t)) return { t: 'La rete si è interrotta.', f: true, r: true };
-    if (/password/i.test(n + t)) return { t: 'PDF protetto da password' };
-    if (/InvalidPDF|MissingPDF/i.test(n)) return { t: 'Il file non è un PDF leggibile' };
-    if (/\b404\b/.test(t)) return { t: 'Non c’è più su Drive' };
-    if (/altro dispositivo|non più in cache/.test(t)) return { t: 'È solo su un altro dispositivo: preparalo da lì' };
+    const t = String((e as Error)?.message || e), n = (e as Error)?.name || '', k = +(/^[a-z ]+\(?(\d{3})\b/i.exec(t)?.[1] || 0);
+    if (n === 'Altrove' || t.startsWith('PDF locale')) return { t: 'È solo su un altro dispositivo: preparalo da lì' };
+    if (k === 401 || /^(NOLOGIN|Accedi a Google)/.test(t)) return { t: 'Accedi di nuovo a Google, poi tocca «Riprendi».', f: true };
+    if (k === 403 && /storage ?quota/i.test(t)) return { t: 'Drive è pieno: libera spazio, poi tocca «Riprendi».', f: true };
+    if (k === 429 || k === 403 && /\brate|ratelimit|quota/i.test(t)) return { t: 'Drive chiede di aspettare: riprova tra qualche minuto.', f: true, r: true };
+    if (!navigator.onLine || k > 499 || /^(Timeout|Abort|Network)Error$/.test(n) || /^(Failed to fetch|Load failed|NetworkError|network error|The (network|internet))/i.test(t)) return { t: 'La rete si è interrotta.', f: true, r: true };
+    if (n === 'PasswordException') return { t: 'PDF protetto da password' };
+    if (/^(Invalid|Missing)PDF/.test(n)) return { t: 'Il file non è un PDF leggibile' };
+    if (k) return { t: k === 403 ? 'Non hai il permesso di leggere questo file su Drive.' : k === 404 ? 'Non c’è più su Drive' : 'Drive ha rifiutato il file (errore ' + k + ').' };
     return { t: t.slice(0, 120) };
   }
   /** 17/12 (richiesta dell'utente): «Prepara per Claude» in chiaro e con gli errori a vista (24/12 da copia-pdf.js). Ogni PDF: copia su Drive se è solo sul
@@ -32,10 +33,10 @@ const PreparaTutti = (() => {
       const nome = '«' + p0.nome + '»' + (ps.length > 1 ? ' (' + (i + 1) + '/' + ps.length + ')' : ''), qui = p0.id!.startsWith('locale-');
       if (qui && !p0.drive) {
         passo('Copio ' + nome + ' su Drive…'); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
-        await CopiaPdf.copiaUno(l, p0.id!).catch(e => { if (!/cache/.test(e)) throw e; });
+        await CopiaPdf.copiaUno(l, p0.id!).catch(e => { if (!/^\w+: PDF locale/.test(e)) throw e; });
       }
       const p = libro(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = qui ? p.drive : p.id;
-      if (!id) throw new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.');
+      if (!id) throw Object.assign(new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.'), { name: 'Altrove' });
       const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime,size' } }) as { modifiedTime?: string; size?: string };
       if (!m.modifiedTime) throw new Error('Drive non dà la versione di ' + nome + '.');
       const f = { id, modificato: m.modifiedTime }, byte = +(m.size || 0), grande = byte > 9e6;
@@ -61,21 +62,21 @@ const PreparaTutti = (() => {
   const pronto = (l: LibroRec) => caricaFontiDrive().then(() => FontiStudioDrive.leggibili([l])).then(r => r.di > 0 && r.n === r.di);
   /** Una fila sola per la coda, il tasto del singolo libro e il sottofondo dopo «Aggiungi»: un PDF alla volta in memoria. */
   let fila: Promise<unknown> = Promise.resolve();
-  function prepara(l: LibroRec, p: (s: string) => void = () => undefined): Promise<void> { const r = Schermo.durante(fila.then(() => fai(libro(l.id) || l, p))); fila = r.catch(() => undefined); return r; }
+  function prepara(l: LibroRec, p: (s: string) => void = () => undefined): Promise<void> { const r = fila.then(() => fai(libro(l.id) || l, p)); fila = r.catch(() => undefined); return r; }
   const attendi = (ms: number) => new Promise(r => setTimeout(r, ms));
   async function uno(l: LibroRec): Promise<void> {
     for (let i = 0; ; i++) try { return await prepara(l, t => { passo = t.replace(/( di)? «[^»]*»/, ''); mostra(); }); }
-      catch (e) { if (!motivo(e).r || i >= PAUSE.length || basta) throw e; passo = 'Rete assente, riprovo…'; mostra(); await attendi(PAUSE[i]); }
+      catch (e) { if (!motivo(e).r || i >= PAUSE.length || basta) throw e; passo = 'Non risponde, riprovo tra poco…'; mostra(); await attendi(PAUSE[i]); }
   }
   /** 24/12 (D): una scheda sola per volta (due insieme facevano file doppi su Drive). `prima` cambia la coda dopo averla riletta: un'altra scheda può averla portata avanti. */
   function lavora(prima?: () => void): Promise<void> {
     if (gira) { prima?.(); mostra(); return Promise.resolve(); }
-    const f = () => { leggi(); prima?.(); return corri(); }, L = navigator.locks;
+    const f = () => { leggi(); prima?.(); return Schermo.durante(corri()); }, L = navigator.locks;
     return L ? L.request(CH, { ifAvailable: true }, async k => { if (k) await f(); else avviso('La preparazione per Claude va già avanti in un’altra scheda dell’app.', 7000); }) as Promise<void> : f();
   }
   async function corri(): Promise<void> {
     if (!c) return;
-    gira = true; basta = false; delete c.ferma; Schermo.tieni('claude'); mostra();
+    gira = true; basta = false; delete c.ferma; mostra();
     try {
       while (c && c.resta.length && !basta) {
         const id = c.resta[0], l = libro(id); passo = 'Preparo…'; mostra();
@@ -90,7 +91,7 @@ const PreparaTutti = (() => {
       }
       if (c && basta) c.ferma = 'L’hai fermata tu.';
     } catch (e) { if (c) c.ferma = motivo(e).t; }
-    gira = false; Schermo.tieni('claude', false); conti.clear();
+    gira = false; conti.clear();
     if (c && !c.resta.length && !c.err.length) { avviso(c.tot === 1 ? '1 libro pronto per Claude.' : c.tot + ' libri pronti per Claude.', 7000); c = null; }
     scrivi(); mostra(); if (UI.scheda === 'biblioteca') disegna();
   }
@@ -143,5 +144,5 @@ const PreparaTutti = (() => {
     else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti] stato non disponibile', e));
     return q;
   }
-  return { avvia, riquadro, mostra, pronto, libro: prepara };
+  return { avvia, riquadro, mostra, pronto, libro: (l: LibroRec, p?: (s: string) => void) => Schermo.durante(prepara(l, p)) };
 })();
