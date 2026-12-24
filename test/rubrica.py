@@ -3,7 +3,7 @@
 - B un numero diverso o una negazione in più o in meno → non trovato, in italiano e in inglese.
 - C le risposte giuste scritte con parole proprie restano trovate come prima.
 - D nel richiamo di fine lezione «Confronta» dice lo stesso.
-- E la regola sta in studio-verifica.js: il quiz con domande aperte la carica prima di partire; se non arriva lo dice, non resta a metà.
+- E la regola sta in studio-verifica.js: il quiz con domande aperte la carica prima di partire; se non arriva il quiz parte lo stesso, senza proposta di voto.
 È una proposta: il voto resta allo studente. Più materie, due lingue, nessuna AI."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -36,7 +36,10 @@ with sync_playwright() as p:
         pg.evaluate("d => { Stato.salva({ id: 'qc-rb', type: 'qcreato', updatedAt: 0, titolo: 'Prova', materia: 'x', argomento: 'x', cosa: 'mix', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true); CreaQuiz.tentativo(CreaQuiz.tutti().find(r => r.id === 'qc-rb'), undefined, 'neuro', () => {}); }", D)
         if rete:
             pg.click('[data-cert="2"]'); pg.fill('#qz-ans', 'boh'); pg.click('.qz-fill button[type=submit]'); pg.wait_for_selector('.qz-voto'); x = pg.inner_text('.qz-voto'); ok('Coperti 0/2' in x and 'proposta: sbagliata' in x, 'E dal quiz: «boh» non copre niente (%s)' % x.split(chr(10))[0])
-        else: x = pg.locator('.visore .vuoto', has_text='Quiz non disponibile'); x.wait_for(); ok(x.count() == 1 and pg.locator('#qz-ans').count() == 0, 'E pezzo mai arrivato: il quiz lo dice e non parte')
+        else:   # B, 24/12: senza la rubrica il quiz parte lo stesso e non propone «sbagliata»: mostra la risposta modello e decide chi studia
+            pg.wait_for_selector('[data-cert="2"]'); pg.click('[data-cert="2"]'); pg.fill('#qz-ans', 'pH 7,4 e tampone bicarbonato'); pg.click('.qz-fill button[type=submit]'); pg.wait_for_selector('.qz-voto'); x = pg.inner_text('.qz-voto')
+            ok('sbagliata' not in x.split('Confronta')[0] and '0/' not in x and 'tampone bicarbonato' in x and pg.locator('[data-voto].on').count() == 0, 'E pezzo mai arrivato: il quiz parte, nessuna proposta, si vede la risposta modello (%s)' % ' | '.join(x.split(chr(10)))[:160])
+            pg.click('[data-voto="1"]'); pg.wait_for_selector('#qz-why'); y = pg.evaluate("() => Stato.tutti('statq').map(x => [x.n, x.ok])"); ok(y == [[1, 1]], 'E pezzo mai arrivato: vale il voto dato (%s)' % y)
         c.close()
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

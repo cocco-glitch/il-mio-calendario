@@ -229,8 +229,7 @@ const QuizApp = (() => {
       dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };
     }
     if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica')) {
-      try { await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined'); }
-      catch (_) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, 'Quiz non disponibile: serve la connessione la prima volta.')); return; }
+      await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined').catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
     }
     if (!dati.domande.length) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, 'Nessuna domanda trovata.')); return; }
     // U-029: riaprire lo stesso quiz (dal piano, da «I miei quiz», dalla scheda) riprende la sessione non finita, se ha le stesse
@@ -334,10 +333,10 @@ const QuizApp = (() => {
       let o = '<form class="qz-fill qz-rub" autocomplete="off"><textarea id="qz-ans" rows="' + (cod ? 8 : 5) + '"' + ta + (chiusa ? ' disabled' : '') + '>' + (chiusa ? esc(x.picked) : '') + '</textarea>'
         + (chiusa ? '' : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Valutata sui punti chiave, senza AI: poi confermi tu il voto.</p>') + '</form>';
       if (x.daConf && x.voto) { const k = x.voto.coperti.length, n = k + x.voto.mancanti.length;
-        o += '<div class="qz-box qz-voto" role="group" aria-label="Conferma il voto"><p><b>Coperti ' + k + '/' + n + ' punti chiave</b> · proposta: ' + (x.prop ? 'giusta' : 'sbagliata') + '</p>'
+        o += '<div class="qz-box qz-voto" role="group" aria-label="Conferma il voto">' + (x.prop === undefined ? '' : '<p><b>Coperti ' + k + '/' + n + ' punti chiave</b> · proposta: ' + (x.prop ? 'giusta' : 'sbagliata') + '</p>')
           + (x.voto.mancanti.length ? '<p class="tenue piccolo">Non trovati: ' + x.voto.mancanti.map(fmt).join('; ') + '</p>' : '')
           + '<p class="tenue piccolo">Confronta con la risposta modello e decidi tu:</p><p class="' + (cod ? 'qz-codice' : '') + '">' + (cod ? esc(d.show) : fmt(d.show)) + '</p>'
-          + '<div class="chips"><button type="button" class="chip' + (x.prop ? ' on' : '') + '" data-voto="1">✓ Era giusta</button><button type="button" class="chip' + (x.prop ? '' : ' on') + '" data-voto="0">✗ Era sbagliata</button></div></div>'; }
+          + '<div class="chips"><button type="button" class="chip' + (x.prop ? ' on' : '') + '" data-voto="1">✓ Era giusta</button><button type="button" class="chip' + (x.prop === false ? ' on' : '') + '" data-voto="0">✗ Era sbagliata</button></div></div>'; }
       return o;
     }
     /** Numero giusto o no, ma con un'unità che la domanda non chiede: si dice prima di giudicare. */
@@ -612,7 +611,8 @@ const QuizApp = (() => {
         if (d.t === 'sequenza') { const sc = leggiLista(val); x.ok = sc.length === (d.sequenzaOk || []).length && sc.every((t, k) => t === d.sequenzaOk![k]); }
         else if (d.t === 'abbinamento') { const sc = leggiLista(val); x.ok = (d.coppieOk || []).every((c, k) => sc[k] === c[1]); }
         else if (d.t === 'risposta_aperta_rubrica') {   // v0.64: proposta della rubrica; il voto lo conferma l'utente (confermaVoto)
-          const r = typeof Rubrica !== 'undefined' ? Rubrica.valuta(val, d.rubricaPunti || []) : { punteggio: 0, coperti: [], mancanti: [] }; x.voto = { coperti: r.coperti, mancanti: r.mancanti }; x.prop = r.punteggio >= 0.6; x.daConf = true; x.ok = null;
+          const r = typeof Rubrica !== 'undefined' ? Rubrica.valuta(val, d.rubricaPunti || []) : null;
+          x.voto = { coperti: r?.coperti || [], mancanti: r?.mancanti || [] }; x.prop = r ? r.punteggio >= 0.6 : undefined; x.daConf = true; x.ok = null;
           return;
         }
         else if (d.num) { const r = PR.valuta(val, d.num); x.ok = r.ok; x.avv = r.motivo; }
@@ -622,7 +622,7 @@ const QuizApp = (() => {
     /** v0.64: voto confermato → FSRS e statq; auto:true solo se diverso da quello proposto. */
     function confermaVoto(x: Voce, ok: boolean): void {
       if (!x.daConf) return;
-      x.daConf = false; x.ok = ok; x.auto = ok !== x.prop;
+      x.daConf = false; x.ok = ok; x.auto = x.prop !== undefined && ok !== x.prop;
       chiudi(x);
       if (consegnato) consegna();
     }
