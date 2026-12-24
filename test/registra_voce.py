@@ -5,10 +5,14 @@
 - D «Riprendi» premuto mentre si registra: legge, e continua anche al concetto dopo (l'ha chiesto lo studente).
 - E «Trascrizione pronta» aperta sopra la lezione che legge: ascoltando l'audio la voce tace e resta in pausa.
 - F la voce non c'era (lezione ferma con «Riprendi») e quella di Claude torna: da sola riparte, ma non mentre si registra.
+- G a registrazione aperta (anche in pausa) l'app non fa ripartire la voce da sé: «Avanti», «Annulla» della domanda a Wind, livello, errore, velocità, foglio «Voce»,
+  audio dell'app; lezione aperta dopo, che leggeva, in pausa per una domanda o senza voce. La chiede solo lo studente («Riprendi», «Riprendi dal paragrafo»).
+  Poi a caso, sei semi (SEME e GIRI per altri). Finita la registrazione, «Avanti» non riaccende la voce messa in pausa da lei: aspetta «Riprendi».
 Microfono finto di Chromium; voce, trascrizione e AI simulate; dist-artefatto."""
 import os, re
 _p3 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lezione_interruzioni.py')
 exec(open(_p3, encoding='utf-8').read().split('\nwith sync_playwright() as pw:')[0].replace('__file__', '_p3'))
+parte0 = parte
 SPIAREC = "(() => { const M = window.MediaRecorder; window.__rec = []; window.MediaRecorder = class extends M { constructor(...a) { super(...a); __rec.push(this); } start(...a) { this.parlava = __tts.active() && !__pau; super.start(...a); } }; })()"
 FINTI = """async () => { await caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined'); Spiega.pronta = async () => true; Spiega.chat = async () => ({ dubbi: [], termini: [], correzioni: [] });
   IA.trascrivi = async () => ({ segments: [{ start: 0, end: 1, text: 'Oggi parliamo della membrana cellulare.', avg_logprob: -0.1 }] });
@@ -61,6 +65,38 @@ with sync_playwright() as pw:
             zitta(pg, 'F mentre si registra: tornata la voce, resta zitta', n); dopo(pg, DICE, 'F e offre ancora «Riprendi»', 'Riprendi')
             ferma_reg(pg); riprendi(pg); dopo(pg, "n => __s.letture.length === n + 1 && __tts.active()", 'F finita la registrazione «Riprendi» legge', n)
         fine(ctx, pg, 'F')
+    parte = parte0; APPESA = "(() => { const u = window.claude.use; window.claude.use = async c => { const f = await u(c); return c === 'sample' && f ? (...a) => window.__appesa ? new Promise(() => {}) : f(...a) : f; }; })()"
+    def in_pausa(pg): pg.locator('.audio-pillola [aria-label=Pausa]').click(); pg.wait_for_function("() => __rec.at(-1).state === 'paused'")
+    def domanda(pg): pg.evaluate("() => { window.__appesa = true; }"); pg.locator('.lz-chiedi input').fill('Quanti ioni?'); pg.locator('.lz-chiedi button').click(); pg.locator('.lz-azioni .btn', has_text='Annulla').wait_for()
+    def annulla(pg): pg.locator('.lz-azioni .btn', has_text='Annulla').click(); pg.wait_for_function("() => !document.querySelector('.lz-azioni')")
+    def avanti(pg): pg.evaluate(AVANTI); pg.wait_for_function("() => Lezione.tutte()[0].pos === 1")
+    def dopo_reg(pg, gesti):
+        registra(pg)
+        for g in gesti: g(pg)
+    aperta = lambda pg: (via_tutto(pg), registra(pg), riapri(pg), calma(pg))
+    def voce_foglio(pg): foglio_voce(pg).select_option('airy'); chiudi_foglio(pg)
+    casi = (('aperta dopo, «Avanti»', aperta, (avanti,)), ('aperta dopo, registrazione in pausa, «Avanti»', aperta, (in_pausa, avanti)), ('aperta dopo, domanda e «Annulla»', aperta, (domanda, annulla)), ('aperta dopo, domanda e «Avanti»', aperta, (domanda, avanti)),
+        ('leggeva, «Avanti»', registra, (avanti,)), ('leggeva, domanda e «Annulla»', registra, (domanda, annulla)), ('in pausa per una domanda, «Annulla»', lambda pg: (domanda(pg), registra(pg)), (annulla,)), ('in pausa per una domanda, «Avanti»', lambda pg: (domanda(pg), registra(pg)), (avanti,)),
+        ('aperta dopo, voce cambiata', aperta, (voce_foglio,)), ('leggeva, voce cambiata', registra, (voce_foglio,)))
+    for nome, prima_, gesti in casi:
+        ctx, pg = lezione(b, extra=(SPIAREC, APPESA)); prima_(pg); n = pg.evaluate(N); [g(pg) for g in gesti]; zitta(pg, 'G %s: zitta' % nome, n); dopo(pg, DICE, 'G %s: «Riprendi»' % nome, 'Riprendi')
+        riprendi(pg); dopo(pg, "n => __s.letture.length > n - 1 && __tts.active() && !__pau", 'G %s: premuto, legge' % nome, n); fine(ctx, pg, 'G')
+    ctx, pg = lezione(b, extra=(SPIAREC, APPESA)); aperta(pg); pg.locator('.lz-chiedi input').fill('Quanti ioni?'); pg.locator('.lz-chiedi button').click(); b_ = pg.locator('.lz-azioni .btn', has_text='Riprendi dal paragrafo'); b_.wait_for(); ok(not pg.evaluate("() => LezioneVoce.parla"), 'G domanda a Wind: la voce resta zitta'); b_.click(); dopo(pg, "() => __tts.active() && !__pau", 'G «Riprendi dal paragrafo» lo chiede lo studente: legge'); fine(ctx, pg, 'G')
+    ctx, pg = lezione(b, extra=(SPIAREC,)); aperta(pg); n = pg.evaluate(N); ferma_reg(pg); avanti(pg); zitta(pg, 'G registrazione finita, «Avanti»: aspetta «Riprendi»', n); riprendi(pg); dopo(pg, "() => __tts.active() && !__pau", 'G e «Riprendi» legge'); fine(ctx, pg, 'G')
+    parte = lambda pg: dopo(pg, DICE, 'G senza voce: «Riprendi»', 'Riprendi'); ctx, pg = lezione(b, extra=(SPIAREC, TARDI)); registra(pg); pg.evaluate("() => { __accendi(); __torna(); }"); n = pg.evaluate(N); avanti(pg); zitta(pg, 'G senza voce, poi torna, «Avanti»: zitta', n); fine(ctx, pg, 'G'); parte = parte0
+    for seme in range(int(os.environ.get('SEME', 1)), int(os.environ.get('SEME', 1)) + int(os.environ.get('GIRI', 6))):
+        rnd = random.Random(seme); ctx, pg = lezione(b, extra=(SPIAREC, APPESA)); (registra if seme % 2 else aperta)(pg); storia = []; n = pg.evaluate(N); male = ''
+        if seme % 3 == 0: in_pausa(pg)
+        for _ in range(25):
+            a = rnd.choice(['conc+', 'conc+', 'conc-', 'livello', 'sbaglia', 'ritmo', 'voce', 'suono', 'scrivi', 'domanda', 'annulla'])
+            if a == 'domanda': pg.evaluate("() => { window.__appesa = true; const i = document.querySelector('.lz-chiedi input'); i.value = 'Quanti?'; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.form.requestSubmit(); }"); r = True
+            elif a == 'annulla': r = pg.evaluate("() => { const x = [...document.querySelectorAll('.lz-azioni .btn')].find(e => e.textContent === 'Annulla'); x?.click(); return !!x; }")
+            else:
+                if a in ('livello', 'sbaglia'): pg.evaluate("() => { window.__appesa = false; }")
+                r = fa(pg, a, rnd)
+            storia.append(a if r else '(' + a + ')'); calma(pg)
+            if pg.evaluate("n => __s.letture.length !== n || __tts.active() && !__pau", n): male = 'parla dopo ' + ', '.join(storia[-6:]); break
+        ok(not male, 'G seme %d: 25 tocchi a registrazione aperta, sempre zitta %s' % (seme, male)); fine(ctx, pg, 'G seme %d' % seme)
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
