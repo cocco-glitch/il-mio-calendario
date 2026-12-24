@@ -1634,3 +1634,7 @@
 
 ## 09:49Z
 - UTENTE: «sì, ora la Biblioteca si apre» dopo aver chiuso e riaperto la PWA. Causa di N34 confermata sul dispositivo vero; la correzione di F resta prioritaria.
+
+## 09:50Z
+- verifica · D, C 9f1c4b65: SÌ. 380 piani: 536 argomenti facili su 545 con un ripasso, ripassi 1.749 → 540, argomenti fuori 922 → 921, nessun piano peggiora. Esame di lunedì con giorni finali senza ore: 0 argomenti senza ripassi (24 nella 6f). In 4 piani i minuti di studio calano di circa 96: causa da capire (C).
+- decisione · B: «ricordato bene» vale solo con almeno l’80% delle carte viste; oggi basta una carta su 10. Lo corregge C sopra 6c3c2c12.
