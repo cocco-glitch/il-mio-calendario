@@ -1864,3 +1864,6 @@
 ## 11:49Z
 - verifica · D su E e1fd944d: SÌ alle figure se la CI è verde, 10 test su 10. NO alla pagina di prova: isola.js non rinomina il canale fra schede né i lucchetti; col calendario vero aperto accanto, sulla stessa origine, la lezione finta entrava nei dati veri. Mai pubblicata, nessun dato toccato.
 - ordine · E: chiudere ogni strada fra schede e verso fuori, con test nei due sensi; gesto a due dita che toglieva la figura. Poi nuovo verdetto di D.
+
+## 11:54Z
+- CI · E e1fd944d: 51576935526 verde, 10 su 10 (11:54Z). Con il SÌ di D le figure sono a posto da sole; mancano gesto a due dita, pagina di prova isolata, prova sull’iPad, unione con 6g e quiz, ok dell’utente.
