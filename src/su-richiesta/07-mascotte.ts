@@ -57,11 +57,12 @@ const Mascotte = (() => {
   async function contesto(): Promise<Contesto> {
     const c: Contesto = { dove: UI.scheda }, l = lettore();
     if (l) { try {
-      const n = l.pagina(), t = await l.testo(n).catch(() => '');
+      // 23/12 (D): la pagina di un PDF a blocchi può non arrivare da Drive: 15 s come nella lezione, poi la domanda parte senza
+      const fine = new Promise<null>(ok => setTimeout(ok, 15e3, null)), n = l.pagina(), t = await Promise.race([l.testo(n).catch(() => ''), fine]) || '';
       if (l !== lettore() || n !== l.pagina()) return c;
       c.pagina = { libro: l.libro, n, testo: t.slice(0, 6000) }; c.dove = 'lettore PDF';
       // allineamento 3 della 153 (17/12): le figure ritagliate della pagina (FigureLibro, come la lezione), se no la pagina intera
-      if (IN_ARTEFATTO) Object.assign(c.pagina, await caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null));
+      if (IN_ARTEFATTO) Object.assign(c.pagina, await Promise.race([caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null), fine]));
     } catch (_) { /* chiuso nel frattempo */ } }
     const q = document.querySelector<HTMLElement>('.qz-carta'), k = document.querySelector<HTMLElement>('.carte-area');
     if (q) { c.domanda = (q.innerText || '').slice(0, 1500); c.dove = 'quiz'; } else if (k) { c.domanda = (k.innerText || '').slice(0, 800); c.dove = 'flashcard'; }

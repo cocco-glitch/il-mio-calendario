@@ -188,19 +188,25 @@ const Lezione = (() => {
   }
   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
    *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
+  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: 15 s (il criterio per la prima
+   *  pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), poi si scrive senza. Scaduti una volta, le richieste dopo aspettano 2 s finché una
+   *  figura non torna ad arrivare. Pagine scansionate: l'immagine è il testo, 45 s come le richieste a Drive (06-drive.ts), poi l'errore con «Prova di nuovo». */
+  let pazienza = 15e3;
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
+    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : pazienza, null));
+    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { pazienza = r ? 15e3 : 2e3; return r && r[0]; });
     if (IN_ARTEFATTO) {
       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
-      const pc = await fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t)), () => null);
+      const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
       if (pc) return [{ type: 'text', text: fa(pc.nota) }, ...pc.img.map(u => ({ type: 'image_url', image_url: { url: u } }))];
       const altre = pagDi(sc, t).filter(p => !fig.includes(p));
       fig.push(...altre.slice(0, 2 - fig.length));
     }
-    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n, !didascalia(p.testo)) : null));
+    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? entro(figura(lib, p.n, !didascalia(p.testo))) : null));
     const si = fig.filter((_, k) => img[k]), no = fig.filter((p, k) => !img[k] && didascalia(p.testo));
-    if (!si.length && fig.length && t.every(p => p.testo.trim().length < 50)) throw Error('Immagine della pagina non disponibile');
+    if (!si.length && fig.length && scansione) throw Error('Immagine della pagina non disponibile');
     const pp = (x: PagLz[]) => x.map(p => '[p. ' + p.s + ']').join(', ');
     const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
       + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
@@ -402,7 +408,24 @@ const Lezione = (() => {
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
-    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
+    let tFig = 0, viaAvviso = (): void => undefined; v.segnale.addEventListener('abort', () => viaAvviso());
+    const figure = (sc: SchermataLezione) => {
+      clearInterval(tFig); viaAvviso(); let udito: Element | null = null; const da = performance.now(), ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla;
+      // Figure in ritardo: mai scartate, mai inserite mentre la voce parla (iPad: il ridisegno la interrompe). Entrano da sole alla prima pausa o a fine lettura;
+      // a voce spenta le fa entrare lo studente. Oltre 2 s = quanto le aspetta la voce (07-lezionevoce.ts)
+      const entra = (img: boolean, metti: () => void) => {
+        const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
+        const si = () => {   // il paragrafo ascoltato (anche a voce appena spenta) o, se non si vede, il primo che si legge resta dov'è
+          clearInterval(tFig); viaAvviso(); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...udito ? [udito] : [], ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
+          metti(); if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
+        if (voce && !legge()) return si();
+        if (!voce) {
+          const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
+          avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); viaAvviso = () => [...document.querySelectorAll<HTMLElement>('.avviso')].find(e => e.dataset.testo === x)?.click(); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
+        }
+        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge()) si(); }, 250);
+      };
+      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), entra), () => undefined); };
     const vai = (d: number) => {
       viaRisposta();
       if (lz.pos + d >= lz.schermate.length) {
@@ -550,6 +573,7 @@ const Lezione = (() => {
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+    const da = performance.now(); setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
@@ -574,7 +598,8 @@ const Lezione = (() => {
       if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
       st.remove(); mostra(v, lz, lib, t);
     } catch (e) {
-      st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
+      // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
+      st.textContent = 'Non riesco a preparare la lezione: ' + (typeof Artefatto != 'undefined' && Artefatto.muto > da ? Artefatto.fermo : errore(e)) + '.';
       v.corpo.append(h('button.btn.neutro', { type: 'button', onclick: () => { v.chiudi(); void apri(libroId, pag, o); } }, 'Prova di nuovo'));
     }
   }

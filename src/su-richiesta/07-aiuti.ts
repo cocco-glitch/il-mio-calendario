@@ -183,7 +183,7 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla.', ['ricalcola', 'paischede']],
     ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova. Il «?» spiega anche ciò che sta sotto.', ['copie']],
-    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; se cambi voce riparte dallo stesso paragrafo, e c’è «Riascolta»; in pausa i minuti non contano; tocca «Figura 2.1» per vederla grande.', ['lezione', 'ascolta', 'mascotte']],
+    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambiando voce riprende dal paragrafo, con «Riascolta»; in pausa i minuti non contano; tocca «Figura 2.1» per ingrandirla. Figure in ritardo: «Mostra».', ['lezione', 'ascolta', 'mascotte']],
     ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],
     ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco solo, da filtrare per Drive o dispositivo. Cartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
