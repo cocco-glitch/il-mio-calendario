@@ -1,6 +1,7 @@
 """24/12/2026: il verdetto della prova dei tempi (comune_base.verdetto, usato da prestazioni.py). Misure vere di «primo disegno mese» del 24/12, senza browser:
 stesso codice su macchina libera, su macchina 1,75 volte più lenta (CPU 7x) e app rallentata apposta di 45 ms, che la prova di prima (solo < 200 ms) dava verde."""
 import os, shutil, socket, subprocess, sys, tempfile
+for k in [k for k in os.environ if k.startswith('GIT_')]: del os.environ[k]   # lanciato da un gancio di git: qui sotto si fanno repo di prova, mai comandi su quello vero
 import comune_base
 from comune_base import verdetto, LIMITE, RAPPORTO
 err = []
