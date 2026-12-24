@@ -2101,3 +2101,8 @@
 
 ## 14:41Z
 - UTENTE: «avvisami quando le figure ingrandite sono pronte da provare». Avviso in chat e sul telefono quando la nuova pagina di prova è aggiornata, dopo che B ha visto foto e sequenza a 414 e 1180. Da chiedere in quella prova: le due righe di «Tempi misurati» sulla voce di Claude (quella che comincia con «schermo» e quella che comincia con «voce di Claude:»).
+
+## 14:42Z
+- verifica · D su E ce93043b e cb5bacf1: SÌ su voce simulata. Gesti a caso: vecchia 11 giri sbagliati su 17, nuova 0 su 51; mai muta; testo sempre fermo a 360 e 1024 px; attesa di 250 ms solo dopo un’interruzione.
+- limite · se il segnale di fine arriva dopo circa 500 ms lo sfasamento può tornare; iPhone e iPad veri non provati.
+- chiesto · B a E: misurare quel ritardo sul dispositivo vero nella prossima pagina di prova.
