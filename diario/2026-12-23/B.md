@@ -2072,3 +2072,8 @@
 ## 14:08Z
 - UTENTE: «sì, metti online la 6g e aggiorna l’app».
 - online · B: app in Claude 1798121281-9236 (14:08Z), 368 file, 109 cambiati, da 029fd8d6. Sito: push su main in corso, verifica dopo la pubblicazione.
+
+## 14:17Z
+- commit · E ce93043b (in ascolto il testo resta tutto a schermo) e cb5bacf1 (voce e schermo allineati): causa letta in WebKit, 22 casi su 23 rossi prima, 0 ora; dopo un tocco la voce parte circa 250 ms più tardi. Passati a F per la 6h e a D. iPhone vero non provato.
+- decisione · B: la figura si apre sempre, «solo bordo» sparisce; in verticale serve anche il fondo scurito, perché più 12% non basta. Foto e sequenza a B prima.
+- da fare · E, dopo la revisione della voce: barra dei paragrafi a 1024 px, 19 px a tratto con 9 paragrafi, troppo stretta per il dito.
