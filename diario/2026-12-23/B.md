@@ -1740,3 +1740,7 @@
 
 ## 10:31Z
 - fatto · 58a6cca6 ONLINE sul sito: run 51565863875 verde, deployment 8818152283, 108 file su 108 uguali al pacchetto, 360 px senza errori. Utente avvisato con notifica.
+
+## 10:31Z
+- commit · C 8d7f8040 su GitHub (claude/prepara-tutti), pre-push verde in 426 s. CI dopo l’unione con il selettore di A.
+- verifica · C, riprodotto il rilievo di D: con un piano eliminato e rifatto tenendo le carte, lo stesso argomento ha due mazzi e il piano ne legge uno solo. Diventa N38, col ripasso finale.
