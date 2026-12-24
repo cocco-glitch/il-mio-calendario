@@ -2806,3 +2806,7 @@
 
 ## 23:24Z
 - 23:24Z D: sigillo eea80577…, 80 righe, limiti dichiarati.
+
+## 23:26Z
+- UTENTE: «puoi alzare i limiti di peso se consigliato e se necessario», «puoi anche caricare sul drive», se i file restano integri.
+- Regola di B: un tetto si alza solo dopo aver provato a spostare o accorciare, del minimo, con il motivo scritto; decide B, non le altre sessioni. Restano fuori: cancellazioni, N59, lavori nuovi, rami nuovi.
