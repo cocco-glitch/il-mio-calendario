@@ -6,7 +6,7 @@ Cosa gira:
   1. tipi (`tsc --noEmit`), in parallelo al resto;
   2. con `test/tutti.sh` (SOLO=...), che fa la build e giudica ogni test come in CI:
      suite Node, tutti i test .mjs, i cricchetti statici veloci;
-  3. gli E2E scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s: il totale misurato resta sotto 3 min):
+  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s: il totale misurato resta sotto 3 min):
      prima i test toccati nel diff, poi quelli con più punti. Punti di un test per un file sorgente cambiato:
        - 3 per ogni commit della storia recente che ha cambiato insieme il file e il test (co-modifica);
        - 2 se il test nomina il file (es. «07-calpilota.ts» nella docstring);
@@ -34,6 +34,8 @@ ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
+# File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
+LEGATI = {'07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
 
@@ -115,6 +117,7 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
             pass
     punti, perche = Counter(), defaultdict(list)
     toccati = [t for t in py if 'test/' + t + '.py' in file]
+    toccati += sorted({t for f in file for t in LEGATI.get(os.path.basename(f), []) if t in py and t not in toccati})
     sorgenti = [f for f in file if not f.startswith('test/') and CODICE.match(f)]
     co = comodifiche(fino) if sorgenti else {}
     rarita = lambda k: math.log(len(testi) / k) / math.log(len(testi)) if k else 0   # 1 = indizio unico, 0 = lo hanno tutti
@@ -184,7 +187,7 @@ def main():
     print(f'  fissi: tipi e suite Node + {len(mjs)} .mjs (in parallelo), build, {", ".join(STATICI)} (~{t_fissi:.0f} s)')
     print(f'  E2E scelti: {len(e2e)} (~{speso:.0f} s in CI) su {len(py)}')
     for t in e2e:
-        motivo = 'toccato nel diff' if t in toccati else '; '.join(perche[t][:2]) or 'nomi in comune'
+        motivo = ('toccato nel diff' if 'test/' + t + '.py' in file else 'sempre, con questi file') if t in toccati else '; '.join(perche[t][:2]) or 'nomi in comune'
         print(f'    {t:28} {dur.get(t, 20):>4.0f} s  {punti[t]:5.1f} p  {motivo}{"  (non bloccante)" if t in nb else ""}')
     if elenco:
         return 0

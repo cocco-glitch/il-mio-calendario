@@ -480,8 +480,10 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       const giusta = rispostaDi(c, x.rev);
       const campo = h('input.carte-campo', { type: 'text', placeholder: 'Scrivi la risposta…', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }) as HTMLInputElement;
       // 24/12: giudica lo stesso giudice dei completamenti. Prima bastava il 60% della chiave: «è reversibile» passava per «non è reversibile». Senza il pezzo, solo la risposta identica
-      const prob = caricaProblemi().catch(() => null), verifica = async () => {
-        const P = await prob; if (girata || !campo.isConnected) return;
+      let P: typeof Problemi | undefined; const tasto = h('button.btn', { type: 'submit', disabled: true }, 'Verifica') as HTMLButtonElement, pronto = () => { tasto.disabled = false; };   // il tasto aspetta il giudice, al massimo 4 s: l'esito arriva col tocco, non dopo
+      caricaProblemi().then(p => { P = p; }).then(pronto, pronto); setTimeout(pronto, 4000);
+      const verifica = () => {
+        if (girata) return;
         const ok = P && typeof GiudizioQuiz !== 'undefined' ? GiudizioQuiz.giudica(campo.value, { a: [giusta.replace(/!\[[^\]]*\]\([^)]*\)|\*\*|__|`/g, '')], q: x.rev ? '' : c.f.replace(/\{\{.+?\}\}/g, '……') }, P) === true : normRisp(campo.value) === normRisp(giusta);
         gira(); campo.disabled = true; campo.classList.add(ok ? 'giusta' : 'sbagliata');
         area.appendChild(h('div.bottoni', null,
@@ -489,7 +491,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
           ok ? null : h('button.btn.neutro', { onclick: () => avanti(3) }, 'Era giusta')));
         esito({ ok });
       };
-      const form = h('form.carte-scrivi', { onsubmit: (e: Event) => { e.preventDefault(); void verifica(); } }, campo, h('button.btn', { type: 'submit' }, 'Verifica'));
+      const form = h('form.carte-scrivi', { onsubmit: (e: Event) => { e.preventDefault(); if (!tasto.disabled) verifica(); } }, campo, tasto);
       area.appendChild(form); setTimeout(() => campo.focus(), 50);
     }
   }

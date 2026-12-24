@@ -28,5 +28,13 @@ with sync_playwright() as p:
     male = [(x[1] or x[0], x[2]) for x, y in zip(CASI, r) if not x[3] and y]; ok(not male, 'B: una risposta diversa non passa (%d; accettate %s)' % (sum(not x[3] for x in CASI), male))
     k = next(i for i, x in enumerate(CASI) if not x[3]); si = scrivi(k, 'non lo so'); era = g.locator('.carte-area > .bottoni button', has_text='Era giusta'); ok(not si and era.count() == 1, 'C: data sbagliata, resta «Era giusta»')
     era.click(); g.wait_for_function("k => Stato.tutti('memoria').some(m => m.er === 'carta:cs-' + k)", arg=k); v = g.evaluate("k => Stato.tutti('memoria').find(m => m.er === 'carta:cs-' + k).log.map(x => x[1])", k); ok(v == [3], 'C: col tocco vale «Bene» (voti %s)' % v)
-    g.context.close(); b.close()
+    # D: il giudice arriva dopo la carta (rete lenta) o non arriva: il tasto lo aspetta, l'esito compare col tocco e mai dopo
+    SUBITO = "() => { const t = document.querySelector('.carte-scrivi button'); if (t.disabled) return 'spento'; t.click(); return document.querySelector('.carte-campo').className; }"
+    for nome, attesa in (('lento', 1500), ('mai arrivato', None)):
+        c = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT'); chiudi_rete(c, forza=True); g = c.new_page(); g.set_default_timeout(8000); fermi = []
+        g.route('**/quiz-problemi.js*', lambda r: fermi.append(r)); g.goto(ruolo_url(BASE + 'index.html', 'owner')); g.wait_for_selector('.tabbar'); g.evaluate(METTI, [list(x[:2]) for x in CASI]); g.evaluate(APRI, 'cs-8'); g.locator('.carte-campo').fill('2·10⁵' if attesa else '2*10^5')
+        g.wait_for_function("() => typeof GiudizioQuiz !== 'undefined'"); g.wait_for_timeout(attesa or 1500); x = g.evaluate(SUBITO); g.keyboard.press('Enter'); ok(x == 'spento' and g.locator('.carte-campo:disabled').count() == 0, 'D giudice %s: il tasto aspetta, neanche Invio dà un voto (%s)' % (nome, x))
+        if attesa: fermi[0].continue_()
+        g.wait_for_function("() => !document.querySelector('.carte-scrivi button').disabled"); x = g.evaluate(SUBITO); ok('giusta' in x.split(), 'D giudice %s: poi l’esito arriva col tocco (%s)' % (nome, x)); g.context.close()
+    b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
