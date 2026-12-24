@@ -7,7 +7,9 @@ const ContiRicalcolo = (() => {
    *  non da modifiche dopo; `ok` = risposte giuste. */
   function svolti(l: { t: string; id: string; u: string }[]): Svolto[] {
     const quando = (g: string | undefined, r: Rec) => g ? Math.min(r.updatedAt, daYmd(g).getTime() + 864e5 - 1) : 0, per = new Map<string, { tt: number[]; due?: string }>();
-    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tt: [] }; c.tt.push(m ? quando(m.ultimo, m) : 0); if (m && !(c.due! < m.due)) c.due = m.due; per.set(v.c.mazzo, c); }
+    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tt: [] }; c.tt.push(m ? quando(m.ultimo, m) : 0); per.set(v.c.mazzo, c); }
+    // la scadenza più vicina, sotto-mazzi compresi (24/12): prima il piano vedeva solo le carte messe nel mazzo dell'argomento
+    for (const v of Carte.voci()) { const m = Carte.mem(v); if (m) for (let id = v.c.mazzo, n = 0; id && n < 20; id = Stato.prendi<Mazzo>(id)?.padre || '', n++) { const c = per.get(id); if (c && !(c.due! < m.due)) c.due = m.due; } }
     return l.filter(m => m.u && m.t !== 'app').map(({ t, id, u }) => {
       let ok = 0; const c = per.get(id), tt = t === 'lez' ? partiViste(Stato.prendi<LezioneRec>(id)!) : c ? c.tt : (ArchivioQuiz.quiz(id)?.domande || []).map(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); if (s?.n && s.esito) ok++; return s?.n ? quando(s.ultima, s) : 0; });
       return { t, u, tt: tt.filter(Boolean), tot: tt.length, due: c?.due, ok };

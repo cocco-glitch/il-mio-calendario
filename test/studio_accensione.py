@@ -40,7 +40,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("() => UI.matCerca") == '' and pg.locator('.sn-elenco .voce-lista').count() > 0, 'A4 Appunti da un ingresso vecchio: la ricerca di prima è azzerata')
     # B3
     pg.evaluate("() => { UI.progVista = 'ora'; vai('progressi'); }"); pg.wait_for_selector('.sn [role=tablist]'); pg.evaluate("() => conAiuti(() => Aiuti.mostra(), true)")
-    pg.wait_for_selector('.aiuto, #avvisi .avviso'); t = pg.evaluate("() => document.querySelector('.aiuto')?.textContent || ''"); ok('punto più debole' in t and 'Esami' in t, 'B3 «?» in Progressi spiega Ora, Memoria ed Esami (%s)' % t[:60]); pg.keyboard.press('Escape')
+    pg.wait_for_selector('.aiuto'); t = pg.evaluate("() => document.querySelector('.aiuto')?.textContent || ''"); ok('punto più debole' in t and 'Esami' in t, 'B3 «?» in Progressi spiega Ora, Memoria ed Esami (%s)' % t[:60]); pg.keyboard.press('Escape')
     # B3b (CI 51079306598): un ridisegno (un chunk arrivato tardi, una sync) toglieva il suggerimento aperto dal «?» e nessuno lo riapriva
     AI = "() => document.querySelector('.aiuto')?.dataset.aiuto || ''"
     pg.evaluate("() => { vai('oggi'); Aiuti.mostra(); }"); pg.locator('.aiuto .btn', has_text='Avanti').click(); sec = pg.evaluate(AI); subito = pg.evaluate("() => { disegna(); return document.querySelectorAll('.aiuto').length; }")
