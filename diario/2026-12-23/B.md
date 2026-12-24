@@ -2050,3 +2050,6 @@
 
 ## 13:42Z
 - UTENTE: «sì, confermo i tre testi e il file da 3 KB». Domanda 12 chiusa: testi di trascrizione, registrazione in corso e collegamento di Drive; audio-dividi.js con tetto 3 KB. NON è un ok a mettere online la 6g: servono CI verde, D e un sì a parte.
+
+## 13:43Z
+- verifica · D su F e652deaa, solo il tasto «Verifica»: SÌ (giudice pronto, lento 2,5 e 9 s, mai arrivato; doppio Invio e doppio tocco). Le coppie di risposte si rifanno sul prossimo commit di F. D passa ora alla 6g 029fd8d6, poi al banco della voce.
