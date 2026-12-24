@@ -2393,3 +2393,7 @@
 
 ## 17:58Z
 - 17:58Z F: maiuscole nelle formule corrette (a31b4b80, locale). Il doppio tocco in Esame c’è già nella versione online. Nuova voce 6h.16 sulla rubrica assente.
+
+## 18:08Z
+- 18:07Z A: 99d3232b spinto, pre-push verde (1.026 s, 0 saltati). CI completa lanciata da B.
+- 6g.1.x: la regola automatica aveva tre buchi (trovati da A leggendo il codice); si tengono i due PDF e si chiede allo studente.
