@@ -49,12 +49,12 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 5.5 | Miniature in ritardo | `figura_voce` G13 |
 | 5.6 | iPad: aprirla a mano non interrompe la voce | `lezione_ferma` F5 |
 | 5.7 | Voce vera sul dispositivo: parole tagliate | mai provata |
-| 5.8 | Schermo ruotato con la figura aperta. **Errore confermato** (D), mai online: il riquadro teneva le misure vecchie. Corretto sul ramo: si toglie e alla frase dopo riprende le misure. Velocità cambiata con la figura aperta: mai provata | `figura_voce` G17 |
+| 5.8 | Schermo ruotato con la figura aperta. **Errore confermato** (D), mai online: il riquadro teneva le misure vecchie. Corretto sul ramo: si toglie e alla frase dopo riprende le misure. Velocità cambiata con la figura aperta | `figura_voce` G17, `figure_voce_cambia` C |
 | 5.12 | Telefono in orizzontale, con la mascotte spenta. **Errore confermato** (D), mai online: riquadro con l'immagine alta 0 px. Corretto sul ramo: sotto 100 px di immagine si accende solo il bordo | `figura_voce` G17 |
 | 5.13 | «Figura 3b» quando c'è solo la 3: tocco e voce aprono la stessa | `figura_voce` G18 |
 | 5.14 | Figura nell'ultimo paragrafo, senza altre righe dopo: rientra | `figura_voce` G19 |
-| 5.9 | Avanti con la figura aperta: niente resta. Lezione chiusa con la figura aperta: mai provata | `figura_voce` G16 |
-| 5.10 | Voce di Claude che arriva mentre legge quella del sistema | mai provata con le figure |
+| 5.9 | Avanti con la figura aperta: niente resta. Lezione chiusa con la figura aperta o mentre cresce, e riaperta | `figura_voce` G16, `figure_voce_cambia` B |
+| 5.10 | Voce di Claude che arriva mentre legge quella del sistema | `figure_voce_cambia` A |
 | 5.11 | Pausa premuta nei 900 ms di silenzio, con le due voci simulate: la voce non riparte e niente si muove; alla ripresa la figura si riapre, o si accende il bordo se la miniatura è già tutta visibile | `figura_voce` G15 |
 | 5.15 | Due paragrafi di fila sulla stessa figura: nel secondo il bordo della miniatura si spegneva 240 ms dopo. **Errore confermato** (E, casi a caso), mai online. Corretto: a fine animazione si toglie solo il proprio segno | `figure_casuali`, semi 130, 182, 217 |
 | 5.16 | Numeri simili (2.1, 12.1, 2.11, 1, 11), stesso numero per figura e tabella, elenchi, intervalli, nomi che non esistono, IT e EN, con pause, salti e scorrimenti: le 5 proprietà di D su lezioni inventate | `figure_casuali`: 8 semi fissi; giri larghi con `SEME` e `CASI` |
@@ -80,7 +80,7 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 6.5 | PDF arrivato dopo l'apertura della lezione. **Errore confermato** su e7735b2d: la figura non compariva neanche riaprendo la lezione, e nel quiz mancava la foto. Corretto sul ramo | `figure_memoria` B, C, D |
 | 6.8 | Senza rete, con il PDF già sul dispositivo | `figure_stati` L |
 | 6.6 | Più di 24 ritagli in memoria | `figure_stati` M: 30 figure |
-| 6.7 | Lezione nell'app installata (PWA): i test delle figure nella lezione girano sull'artefatto | mai provata; `didascalie_colonne` vi prova solo una miniatura isolata |
+| 6.7 | Lezione nell'app installata (PWA): i test delle figure nella lezione girano sull'artefatto | `figure_voce_cambia` D: con e senza PDF |
 | 6.9 | Foto del quiz già mostrata, poi PDF sostituito: la foto di quella domanda restava la vecchia fino al riavvio. **Errore confermato** (E) anche su main 91bee8f2, già online. Corretto: si tiene per domanda, PDF e numeri di pagina | `figure_memoria` F |
 | 6.20 | PDF assente, su Drive senza rete, arrivato, sostituito, tolto, tornato × miniatura, visore a mano, foto del quiz, immagine per Claude, immagine per Wind: sempre la stessa figura e del PDF giusto (21×26), IT ed EN. **Verificata** | `figure_pdf_cambia` |
 | | **7. Chi altro usa le figure** | |

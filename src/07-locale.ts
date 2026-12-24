@@ -240,7 +240,7 @@ const Locale = (() => {
   const PER_COSA = /(?:\s*\/\s*|\s(?:(?:una volta|once)\s)?(?:(?:per|al|alla|ogni|an?|pro|each|every|for each|in (?:una?|an?|one|each|ogni))\s|(?:al)?l['’]|in un['’]))([\p{L}µ]+)(?!['’])|[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.source,
     PERIODO = /\s(?:once\s)?(die|q\.?d(?!\p{L})|daily|giornalier[aeio]|quotidian[aeio]|hourly|orari[ao]?|weekly|settimanal[ei]|monthly|mensil[ei]|yearly|annu(?:al(?:ly)?|[aeio]))(?!\p{L})/u.source,
     PER = RegExp('^(?:\\s(?:di|of|d[\'’])\\s?\\p{L}+(?:\\s\\p{L}+){0,3}?)?(?:' + PER_COSA + '|' + PERIODO + ')', 'iu');
-  const CLAUSOLA = /[.,;:](?!\d)|[\n\t|()]|\s(?:e|ed|and|o|or)\s/, DUE = /(?<!\p{L})(?:(?:calci|magnesi)(?:o|um)|Ca|Mg)(?!\p{L})|(?:²|\b2)[⁺+⁻]/u;
+  const CLAUSOLA = /[.,;:](?!\d)|[\n\t|()]|\s(?:ed?|and|or?|con|with)\s/, DUE = /(?<!\p{L})(?:(?:calci|magnesi)(?:o|um)|Ca|Mg)(?!\p{L})|(?:²|\b2)[⁺+⁻]/u;
   const MISURATI = RegExp('(?<![\\p{L}\\d]|\\d[.,])(?:[1-9]\\d{0,2}(?:[ \\u00a0\\u202f]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)*)|' + LETTERE.source, 'gu');
   type Misurato = ReturnType<typeof misurati>[number];
   const testa = (q: Misurato) => q.g.split('/')[0];
