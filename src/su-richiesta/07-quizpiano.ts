@@ -10,7 +10,7 @@ interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?:
 
 const QuizPiano = (() => {
   /** Le etichette di pagina del PDF; in Claude, oltre 10 MB, dai blocchi (PdfPezzi); senza blocchi null. */
-  async function etichettePdf(b:Promise<Blob>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
+  async function etichettePdf(b:Promise<FilePdf>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
   const MAX_PAGINE = 40, misure = new WeakMap<object, MappaPag | null>();
   const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
   // U-052 (R10): l'unica sorgente; la materia si riconosce anche tra codice e nome (prima «FIS» ≠ «Fisica»: tutti i libri)

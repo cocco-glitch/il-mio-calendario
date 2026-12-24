@@ -18,6 +18,28 @@ interface PaginaTestoPdf {
   cleanup?: () => unknown;
 }
 
+/** N54 (24/12): un PDF grande di Drive tenuto in cache a pezzi da 4 MB. Si legge a intervalli come un Blob (`size`, `slice(da, a).arrayBuffer()`): in memoria stanno al più 3 pezzi.
+ *  WebKit, 160 MB: scaricarlo intero portava la pagina a circa 1.030 MB, a pezzi a 270. */
+const PEZZO_PDF = 4194304;
+class PdfAPezzi {
+  private vivi = new Map<number, Promise<Uint8Array>>();
+  constructor(readonly size: number, private readonly pezzo: (j: number) => Promise<Uint8Array>) { /* campi */ }
+  private prendi(j: number): Promise<Uint8Array> {
+    const m = this.vivi, q = m.get(j) || this.pezzo(j); m.delete(j); m.set(j, q); q.catch(() => m.delete(j));
+    for (const k of m.keys()) if (m.size > 3) m.delete(k);
+    return q;
+  }
+  async byte(da: number, a: number): Promise<Uint8Array> {
+    a = Math.min(a, this.size); const o = new Uint8Array(Math.max(0, a - da));
+    for (let j = Math.floor(da / PEZZO_PDF); j * PEZZO_PDF < a; j++) { const b = await this.prendi(j), i = j * PEZZO_PDF, x = Math.max(da, i); o.set(b.subarray(x - i, a - i), x - da); }
+    return o;
+  }
+  stream(): ReadableStream<Uint8Array> { let da = 0; return new ReadableStream({ pull: async x => { if (da >= this.size) x.close(); else { x.enqueue(await this.byte(da, da + PEZZO_PDF)); da += PEZZO_PDF; } } }); }
+  slice(da = 0, a = this.size) { return { arrayBuffer: () => this.byte(da, a).then(x => x.buffer as ArrayBuffer), blob: () => this.byte(da, a).then(x => new Blob([x as unknown as BlobPart])) }; }
+}
+type FilePdf = Blob | PdfAPezzi;
+/** Ciò che dà PdfCache.prendi, come file. */
+const filePdf = (x: Uint8Array | PdfAPezzi): FilePdf => x instanceof PdfAPezzi ? x : new Blob([x as unknown as BlobPart]);
 const TestoPdf = (() => {
   /** Righe di una pagina: un elemento va a capo quando la sua y differisce di oltre 2 punti dalla precedente. */
   function righe(items: ElementoTestoPdf[]): string[] {
@@ -74,7 +96,8 @@ const TestoPdf = (() => {
   }
   /** Apre un PDF (Blob, File, ArrayBuffer o byte) con pdf.js, sempre senza eval. `o` al posto dei byte: lettura a intervalli
    *  (PdfPezzi, 16/12: range, length…); isEvalSupported viene dopo, quindi nessuna opzione lo riaccende. */
-  async function apri(dati: Blob | ArrayBuffer | Uint8Array, o?: object) {
+  async function apri(dati: FilePdf | ArrayBuffer | Uint8Array, o?: object): Promise<any> {
+    if (dati instanceof PdfAPezzi) return caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.apri(dati));   // N54
     const L = await caricaPdfJs();
     const data = dati instanceof Uint8Array ? dati : new Uint8Array(dati instanceof ArrayBuffer ? dati : await dati.arrayBuffer());
     return L.getDocument({ data, ...o, isEvalSupported: false }).promise;
@@ -83,7 +106,7 @@ const TestoPdf = (() => {
     try { if (doc && typeof doc.destroy === 'function') await doc.destroy(); } catch (e) { console.warn('[TestoPdf] chiusura del PDF', e); }
   }
   /** Apre, esegue `fn` e chiude SEMPRE il documento, anche in caso di errore. */
-  async function con<T>(dati: Blob | ArrayBuffer | Uint8Array, fn: (doc: Awaited<ReturnType<typeof apri>>) => Promise<T>): Promise<T> {
+  async function con<T>(dati: FilePdf | ArrayBuffer | Uint8Array, fn: (doc: Awaited<ReturnType<typeof apri>>) => Promise<T>): Promise<T> {
     const doc = await apri(dati);
     try { return await fn(doc); } finally { await chiudi(doc); }
   }
@@ -120,7 +143,7 @@ const TestoPdf = (() => {
     catch (e) { console.warn('[TestoPdf] cache non scritta (spazio?)', e); }
   }
   /** Testo di TUTTE le pagine; con una chiave (id@versione o sha256 del file) la seconda volta non riapre il PDF. */
-  async function tutte(dati: Blob | ArrayBuffer | Uint8Array | (() => Promise<Blob>), chiave: string | null, modo: ModoTestoPdf = 'eol', avanza?: (fatte: number, tot: number) => void): Promise<string[]> {
+  async function tutte(dati: FilePdf | ArrayBuffer | Uint8Array | (() => Promise<FilePdf | Uint8Array>), chiave: string | null, modo: ModoTestoPdf = 'eol', avanza?: (fatte: number, tot: number) => void): Promise<string[]> {
     if (chiave) { const c = await daCache(chiave, modo); if (c) return c; }
     const pagine = await con(typeof dati === 'function' ? await dati() : dati, async doc => {
       const out: string[] = [];

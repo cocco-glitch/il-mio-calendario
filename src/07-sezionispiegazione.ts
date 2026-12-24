@@ -151,7 +151,7 @@ async function testoPdfAlPosto(p:PdfLibro,e:unknown):Promise<string[]>{await car
 /** 17/12: il PDF o, se in Claude non arriva dal connettore (oltre 10 MB), le pagine ('eol') del testo salvato della stessa versione. */
 function pdfOTesto<T>(b:Promise<T>,p:PdfLibro,passo?:(s:string)=>void):Promise<T|string[]>{return b.catch(e=>{passo?.('Leggo «'+p.nome+'» dal testo salvato…');return testoPdfAlPosto(p,e);});}
 /** Testo ('spazi', come pdf.js) delle pagine da..a di un PDF o del suo testo salvato ('eol'). */
-function pagineDi(b:Blob|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
+function pagineDi(b:FilePdf|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
   const out:Array<[number,string]>=[];
   if(Array.isArray(b)){for(let i=da;i<=Math.min(a,b.length);i++)out.push([i,TestoPdf.spaziDaEol(b[i-1]||'')]);return Promise.resolve(out);}
   return TestoPdf.con(b,async d=>{for(let i=da;i<=Math.min(a,d.numPages);i++){passo?.('Leggo pagina '+i+'…');out.push([i,await TestoPdf.pagina(d,i)]);}return out;});

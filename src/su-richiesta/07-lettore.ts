@@ -35,7 +35,7 @@ const Lettore = (() => {
       try {
         const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
         if (!IN_ARTEFATTO && Drive.collegato) {
-          const b = new Blob([dati as unknown as BlobPart]);
+          const b = filePdf(dati);
           void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined);
         }
         doc = await TestoPdf.apri(dati);

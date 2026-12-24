@@ -19,13 +19,19 @@ const PdfPezzi = (() => {
     return TestoPdf.apri(new Uint8Array(0), { data: undefined, range: t, length: byte, rangeChunkSize: passo, disableAutoFetch: true, disableStream: true });
   }
   /** N35 (24/12): apre un PDF del dispositivo leggendo solo i pezzi che servono, mai il file intero, e lo chiude. Un pezzo illeggibile è un errore, non un'attesa senza fine. */
-  async function con<T>(b: Blob, fn: (doc: any) => Promise<T>): Promise<T> {
-    let no = (_: unknown): void => undefined; const guasto = new Promise<never>((_, x) => { no = x; });
-    const d = intervalli(b.size, async (da, a) => new Uint8Array(await b.slice(da, a).arrayBuffer()), no, 65536);
+  async function con<T>(b: FilePdf, fn: (doc: any) => Promise<T>): Promise<T> {
+    let no = (_: unknown): void => undefined; const guasto = new Promise<never>((_, x) => { no = x; }); guasto.catch(() => undefined);
+    const d = apri(b, no);
     try { return await Promise.race([d.then(fn), guasto]); } finally { void d.then(x => TestoPdf.chiudi(x), () => undefined); }
   }
+  /** N54: documento letto a intervalli. Un pezzo che non arriva chiude il documento: pdf.js aspetterebbe quei byte per sempre, chi legge deve avere un errore. */
+  function apri(b: FilePdf, ko = (_: unknown) => { /* niente */ }): Promise<any> {
+    let no = (_: unknown): void => undefined; const guasto = new Promise<never>((_, x) => { no = x; }); guasto.catch(() => undefined);
+    const d = intervalli(b.size, async (da, a) => new Uint8Array(await b.slice(da, a).arrayBuffer()), e => { ko(e); no(e); void d.then(x => TestoPdf.chiudi(x), () => undefined); }, 65536);
+    return Promise.race([d, guasto]);
+  }
   /** N40 (24/12): testo di tutte le pagine leggendo il PDF a intervalli; resta nella cache di TestoPdf. */
-  async function testo(b: Blob, chiave: string): Promise<string[]> {
+  async function testo(b: FilePdf, chiave: string): Promise<string[]> {
     const gia = await TestoPdf.daCache(chiave, 'eol'); if (gia) return gia;
     const v = await con(b, async doc => { const v: string[] = []; for (let n = 1; n <= doc.numPages; n++) v.push(await TestoPdf.pagina(doc, n, 'eol')); return v; });
     await TestoPdf.inCache(chiave, 'eol', v); return v;
@@ -44,9 +50,10 @@ const PdfPezzi = (() => {
     if (i.id !== f.id || i.modificato !== f.modificato || !Array.isArray(i.blocchi) || !(i.blocco > 0)) throw Error('Indice PDF non valido per questa versione');
     return { i, file: x.id };
   }
+  const fetta = async (b: FilePdf, da: number, a: number): Promise<Blob> => b instanceof PdfAPezzi ? b.slice(da, a).blob() : b.slice(da, a);
   const lavori = new Map<string, Promise<void>>();
   /** `chiesta` (24/12, N36): l'ha chiesta l'utente con «Prepara per Claude»: un guasto arriva a chi chiama. Prima finiva solo nel Registro e il libro risultava pronto senza figure. */
-  function prepara(f: F, b: Blob, nome = '', riprova = false, chiesta = false): Promise<void> {
+  function prepara(f: F, b: FilePdf, nome = '', riprova = false, chiesta = false): Promise<void> {
     const k = pre(f), pendente = lavori.get(k);
     if (pendente) return chiesta ? pendente.then(() => prepara(f, b, nome, riprova, true)) : pendente;
     const lavoro = taglia(f, b, nome, riprova, chiesta).finally(() => lavori.delete(k));
@@ -55,7 +62,7 @@ const PdfPezzi = (() => {
   }
   /** I blocchi di questa versione sono tutti su Drive? */
   const completi = async (f: F, byte: number) => { const { i } = await leggi(f); return !!i?.completo && i.byte === byte; };
-  async function taglia(f: F, b: Blob, nome: string, riprova: boolean, chiesta: boolean): Promise<void> {
+  async function taglia(f: F, b: FilePdf, nome: string, riprova: boolean, chiesta: boolean): Promise<void> {
     if (chiesta && !Drive.collegato) throw Error('NOLOGIN');
     if (IN_ARTEFATTO || !Drive.collegato || b.size <= opz.lim) return;
     const D = Drive.per();
@@ -69,7 +76,7 @@ const PdfPezzi = (() => {
       const cart = await D.sottocartella('Pezzi');
       if (!i || i.byte !== b.size || i.blocco !== opz.lim) i = { formato: FORMATO, id: f.id, modificato: f.modificato, byte: b.size, blocco: opz.lim, blocchi: [], completo: false };
       for (let j = i.blocchi.length; j * i.blocco < b.size; j++) {
-        i.blocchi.push(await D.carica(nomeB(f, j + 1), cart, b.slice(j * i.blocco, (j + 1) * i.blocco), 'application/octet-stream'));
+        i.blocchi.push(await D.carica(nomeB(f, j + 1), cart, await fetta(b, j * i.blocco, (j + 1) * i.blocco), 'application/octet-stream'));
         i.completo = (j + 1) * i.blocco >= b.size;
         file = await D.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);   // avanzamento dopo ogni blocco: si riprende da qui
         localStorage.setItem(k, '0');
@@ -78,7 +85,7 @@ const PdfPezzi = (() => {
         const sc = await scheletro(b).catch(e => { console.warn('[PdfPezzi] scheletro non calcolato', e); return null; });
         if (sc) {
           i.pagine = sc.pagine;
-          i.scheletro = { id: await D.carica(pre(f) + '.s', cart, new Blob(sc.tratti.map(([c, n]) => b.slice(c * K, (c + n) * K))), 'application/octet-stream'), tratti: sc.tratti };
+          i.scheletro = { id: await D.carica(pre(f) + '.s', cart, new Blob(await Promise.all(sc.tratti.map(([c, n]) => fetta(b, c * K, (c + n) * K)))), 'application/octet-stream'), tratti: sc.tratti };
           file = await D.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
         }
       }
@@ -91,7 +98,7 @@ const PdfPezzi = (() => {
     }
   }
   /** Pezzi da 4 KB che pdf.js legge per aprire il documento e le pagine prima e ultima (dal Blob locale, senza caricarlo tutto). */
-  async function scheletro(b: Blob): Promise<{ pagine: number; tratti: [number, number][] }> {
+  async function scheletro(b: FilePdf): Promise<{ pagine: number; tratti: [number, number][] }> {
     const usati = new Set<number>();
     const doc = await intervalli(b.size, async (da, a) => {
       for (let c = Math.floor(da / K); c * K < a; c++) usati.add(c);
@@ -135,7 +142,7 @@ const PdfPezzi = (() => {
     const blocco = (j: number): Promise<Uint8Array> => {
       let q = vivi.get(j);
       if (q) { vivi.delete(j); vivi.set(j, q); return q; }
-      q = PdfCache.prendi(i.blocchi[j], undefined, f.modificato);
+      q = PdfCache.intero(i.blocchi[j], undefined, f.modificato);
       q.catch(() => vivi.delete(j)); vivi.set(j, q);
       for (const v of vivi.keys()) if (vivi.size > 3) vivi.delete(v);
       return q;
@@ -144,7 +151,7 @@ const PdfPezzi = (() => {
     const dove = new Map<number, number>();
     let pos = 0;
     for (const [c, n] of i.scheletro?.tratti || []) for (let x = 0; x < n; x++, pos += K) dove.set(c + x, pos);
-    const sch = i.scheletro ? await PdfCache.prendi(i.scheletro.id, undefined, f.modificato).catch(() => null) : null;
+    const sch = i.scheletro ? await PdfCache.intero(i.scheletro.id, undefined, f.modificato).catch(() => null) : null;
     // un blocco rifiutato da Drive: pdf.js aspetterebbe quei byte per sempre, quindi chi ha chiesto il documento deve saperlo
     let rotto = (_: unknown): void => undefined; const guasto = new Promise<never>((_, no) => { rotto = no; }); guasto.catch(() => undefined);
     const d = intervalli(i.byte, async (da, a) => {
@@ -172,5 +179,5 @@ const PdfPezzi = (() => {
     for (const v of docs.values()) void v.then(x => TestoPdf.chiudi(x), () => undefined);
     docs.clear();
   }
-  return { con, testo, prepara, completi, pagina, indice, chiudi, opz };
+  return { apri, con, testo, prepara, completi, pagina, indice, chiudi, opz };
 })();

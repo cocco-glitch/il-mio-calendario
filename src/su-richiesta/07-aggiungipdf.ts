@@ -7,7 +7,7 @@ const AggiungiPdf = (() => {
   /** N35 (24/12): un PDF alla volta, con l'avanzamento a `dico`. Un file che non va non ferma gli altri (lo spazio finito sì); «Annulla» tiene i finiti. Un libro nasce solo a file salvato e riletto. */
   const AP = 'imc-aggiungo';
   async function giro(files: File[], out: AggiuntaPdf, entra: (pdf: PdfLibro) => Promise<void>, dico: (i: number, testo: string, quota: number) => void): Promise<AggiuntaPdf> {
-    const { citato, giaPresente, liberaCache } = BibliotecaUI, { libri } = Biblioteca;
+    await caricaBibliotecaUI(); const { citato, giaPresente, liberaCache } = BibliotecaUI, { libri } = Biblioteca;
     const orfano = async (id: string | null) => { if (id && !citato(libri(), id)) await liberaCache(id); localStorage.removeItem(AP); };
     await orfano(localStorage.getItem(AP));   // app chiusa a metà: i byte senza libro
     for (const [i, f] of files.entries()) {

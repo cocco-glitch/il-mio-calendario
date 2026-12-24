@@ -52,9 +52,10 @@ const Biblioteca = (() => {
   const libri = () => Stato.tutti<LibroRec>('libro');
   const pdfDi = (id: string) => { for (const l of libri()) for (const p of l.pdf || []) if (p.id === id) return p; return undefined; };
   /** Il PDF di un materiale: dalla cache del dispositivo («locale-…») o da Drive. */
-  async function file(id: string): Promise<{ blob: Blob; nome: string }> {
+  async function file(id: string): Promise<{ blob: FilePdf; nome: string }> {
     const p = pdfDi(id);   // U-051: anche Drive passa da PdfCache (una sola copia, versione = modifiedTime)
-    return { blob: new Blob([await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined) as unknown as BlobPart]), nome: p ? p.nome : id };
+    const x = await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined);
+    return { blob: filePdf(x), nome: p ? p.nome : id };
   }
   /** Testo delle pagine utili all'indice (spostata qui da MappaPiano: legge anche i PDF del dispositivo). */
   type Controllo = { fermo(): boolean; passo(t: string): void };
