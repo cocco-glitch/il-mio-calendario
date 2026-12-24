@@ -1497,3 +1497,6 @@
 - UTENTE: «sì a tutte e tre, metti online la 6e e aggiorna l’app». OK a 76793cf8 su sito e artefatto, e alle tre aggiunte: ripasso finale (19a), recupero delle carte sostituite (9), «Annulla» per l’ultimo voto (10).
 - stato · artefatto aggiornato a 1798101228-769e: 45 file, 366 su 366 uguali alla build di 76793cf8. main portato a 76793cf8 in locale, pre-push in corso.
 - commit · C: bfaa3ea3 (6f, push in corso) ed ecadf1c5 (N30, sotto-mazzi, dopo la 6f).
+
+## 08:34Z
+- verifica · A su main 91bee8f2: con il titolo di una voce del piano mancante, null o numero, Mese, Giorno e Agenda non si disegnano; Oggi regge. Corretto nella 6g: nessun errore, il piano resta visibile. «Ricalcola» su un piano senza data d’esame dà errore e lascia il piano vecchio.
