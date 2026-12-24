@@ -1165,3 +1165,7 @@
 ## 04:06Z
 - verifica · D, 1.500 carte realistiche: import da file o da Drive 1.500 su 1.500 su main, c94333c4 e 38408f18; aggiunte una alla volta 40 su main, 1.498 sulla 6 (Co/CO, Pésca/Pèsca), 1.500 su 38408f18. Le 63 sparite venivano dalle aggiunte a gruppetti. SÌ di D alla 6 confermato: il consiglio di metterla online torna valido.
 - verifica · D, su 38408f18: assistente 5 su 5 e piano_unico 2 su 2 verdi; i due rossi della 6b non riprodotti.
+
+## 04:07Z
+- errore · F, 6b: una regola di stile di e9a683de sulla classe condivisa delle pillole nascondeva «30/30 pronte — Apri» con un’altra pillola aperta. Mai online. Riprodotto (rosso, verde senza la riga, verde con la correzione). F aveva lanciato solo i test della registrazione.
+- verifica · CI 51503768823 su A 38408f18 ROSSA in due test: forma_dati (chiaveLezione cade se una lezione salvata non ha fileId, da cfbcb7c3: D aveva detto sì, il caso non era fra i suoi) e dati_cancellati (la guardia dice: fermo da 60 s alla riga 42, mentre chiude una scheda; 6 controlli già verdi). A corregge prima della 6c.
