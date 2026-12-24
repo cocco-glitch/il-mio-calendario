@@ -73,6 +73,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 11. ☐ **Avviso per l'orologio sbagliato:** «Alcuni ripassi hanno una data futura (24/12/2027): l'orologio di questo dispositivo era avanti. Non contano, e quelle carte tornano alla data giusta.» Consiglio: sì.
 
+12. ☐ **Registrazioni lunghe, testi e peso:** «Trascrizione con autocorrezione, gratis con Groq entro il suo limite di minuti.» al posto di «fino a ~8 ore al giorno»; «Stai registrando una lezione: tocca «Fine» prima.» se provi a uscire o cancellare i dati. Un file nuovo da 3 KB (audio-dividi.js), scaricato solo quando serve; un altro scende da 10 a 8,5 KB. Consiglio: sì.
+
 ## 5. Errori già online, corretti solo sui rami
 
 - **⚠️ PRIMA COSA DA SAPERE. Una flashcard nuova può cancellarne un'altra.** Se nello stesso mazzo c'è una domanda quasi uguale («Cos'è l'ipotensione?» e aggiungi «Cos'è l'ipertensione?»), la vecchia sparisce e la nuova ne prende i ripassi. Vale per «Nuova carta», «Chiedi a Wind», mappe e quiz del piano. **Fino alla messa online: non aggiungere carte singole con domande quasi uguali nello stesso mazzo; mettile in mazzi diversi.** D, sull'app online: 20 coppie su 24 perdono la carta, senza avviso. **1.500 carte simili aggiunte una alla volta: online ne restano 40, con la 6 1.498** (mancano Co/CO e Pésca/Pèsca, corrette nella 6c). Importare un file intero non perde nulla, in nessuna versione. Anche le carte da «Chiedi a Wind» e quelle dai quiz del piano finiscono nello stesso mazzo dell'unità e possono togliersi a vicenda (provato da C: su 4 carte ne restavano 2, ora 4). Le carte tolte restano recuperabili 30 giorni: A studia come.- Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.

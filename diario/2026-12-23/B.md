@@ -1260,3 +1260,6 @@
 - errore · A, perdita di dati: con un dispositivo avanti di oltre un giorno, la correzione fatta poi sull’altro sparisce su tutti e due. Provato con un evento su 52d8fee9 e Drive finto: 3 giorni e 1 anno, 2 su 2; 3 minuti e 1 giorno, nessuna perdita. Su main solo letto. Causa: Stato.unisci riporta la data futura ad «adesso» a ogni sincronizzazione.
 - decisione · B: sì a scrivere la correzione solo sul ramo di lavoro di A, testa separata dopo la 6c, prima riprodotta su main e poi rivista per intero da D. Prove chieste: record eliminati, date assurde, tre dispositivi con una versione vecchia, modifiche contemporanee, scritture su Drive.
 - verifica · A, prototipo per i voti con data futura: 50 carte su 50 ritrovate, tre voti veri dopo uno falso danno gli stessi numeri di chi non l’ha avuto.
+
+## 05:24Z
+- commit · F 5b429dd9 sopra e4d0a45d, push in corso: m4a di 2 ore da 4,3 GB ed errore a 175 MB, mp3 di 2 ore da errore a 235 MB, 7 parti; 38 note su 38 al posto giusto. Secondo ascolto solo sulla parte dubbia (500 s invece di 6.382). File finti, Groq simulato. Testi e file nuovo da 3 KB: domanda 12 del riepilogo.
