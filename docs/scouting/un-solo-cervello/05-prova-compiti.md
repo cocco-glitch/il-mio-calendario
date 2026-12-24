@@ -55,7 +55,7 @@ I limiti (60 secondi, due tocchi oltre il minimo) sono scelte nostre, non soglie
 1. **L'utente**, per primo. Ha già visto le bozze, quindi il suo giro serve a correggere i compiti e il disegno: **non entra nel conto**.
 2. **Cinque studenti** che non hanno mai visto l'app né le bozze, sul loro telefono, ciascuno da solo.
 
-Non si raccolgono nomi né registrazioni: le schede sono S1…S5. Metà parte con l'anello A e metà con il B (3 e 2): basta a sentire i commenti, non a decidere quale sia migliore.
+Non si raccolgono nomi né registrazioni: le schede sono S1…S5. Si usa l'anello scelto dall'utente (A o C); la versione B, in nero, è scartata.
 
 ## Limiti
 
