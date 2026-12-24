@@ -34,8 +34,10 @@ const Appunti = (() => {
   }
   /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
   function sincronizzaCarte(a: Appunto): [number, number] {
-    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie
-    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = new Set(o ? estraiCarte(o.testo).map(x => norm(x.f)) : []), lista = estraiCarte(a.testo).filter(x => !gia.has(norm(x.f))), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
+    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie. 24/12: due carte diverse possono avere la stessa domanda (`nota` = la carta c'è già, di qua o di là)
+    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = o ? estraiCarte(o.testo) : [], mazzoDi = (id: string) => 'mz-ap-' + id.replace(/^ap-/, ''), idM = mazzoDi(a.id);
+    const nota = (x: { f: string; r: string }) => { let si = false; Stato.rec.forEach(r => { const c = r as Carta; if (r.type === 'carta' && c.f && (c.mazzo === idM || c.mazzo === mazzoDi(a.alt!)) && Carte.stessa(c, x) && (c.mazzo === idM || !Carte.ancora(c, gia))) si = true; }); return si; };
+    const lista = estraiCarte(a.testo).filter(x => { const l = gia.filter(y => norm(y.f) === norm(x.f)); return !l.length || !l.some(y => Carte.stessa(y, x)) && nota(x); });
     const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
     if (!Stato.prendi<Mazzo>('mz-appunti')) Stato.salva({ id: 'mz-appunti', type: 'mazzo', updatedAt: 0, nome: '📝 Dagli appunti' } as Mazzo, true);
@@ -46,6 +48,10 @@ const Appunti = (() => {
     const nuove = Carte.riempi(idM, lista, undefined, true);
     const idl = Carte.idDi(idM, lista), ids = new Set(idl);
     for (const [k, x] of lista.entries()) { const c = Stato.prendi<Carta>(idl[k]); if (c && c.ctx !== (x.ctx || undefined)) { c.ctx = x.ctx || undefined; Stato.salva(c, true); } }
+    const altri = new Map<string, { f: string; r: string }[]>();   // le altre copie di questo appunto, anche eliminate: da lì può essere arrivata una riga
+    if (a.alt) altri.set(mazzoDi(a.alt), gia);
+    Stato.rec.forEach(r => { const b = r as Appunto; if (b.type === 'appunto' && b.alt && b.id !== a.id && (b.alt === a.id || b.alt === a.alt)) altri.set(mazzoDi(b.id), b.deleted || b.alt === a.id ? [] : estraiCarte(b.testo)); });
+    if (altri.size) Carte.daCopie(idM, lista, altri);
     let tolte = 0; for (const id of prima) if (!ids.has(id) && Stato.prendi(id)) { Stato.elimina(id); tolte++; }   // U-012: le riscritte le ha già passate riempi
     Stato.notifica();
     return [nuove, tolte];

@@ -92,6 +92,24 @@ const Carte = (() => {
     return { carte: daTesto(txt) };
   }
 
+  type Riga = { f: string; r: string };
+  /** Stessa domanda e stessa risposta, o corretta di poco. */
+  const stessa = (a: Riga, b: Riga) => norm(a.f) === norm(b.f) && (a.r === b.r || vicino(a.r, b.r));
+  /** La carta c ha ancora la sua riga in quel testo: le somiglia, o porta il suo id (risposta riscritta altrove, la carta si aggiorna al prossimo salvataggio). */
+  const ancora = (c: Carta, righe: Riga[]) => righe.some(y => stessa(c, y)) || idDi(c.mazzo, righe).includes(c.id);
+  /** 24/12 (V-3): un appunto diviso in due copie ha due mazzi; la riga passata dall'una all'altra è la stessa carta e porta con sé i ripassi. La memoria resta anche se la carta di là
+   *  è già stata tolta: si ritrova così anche la storia di chi è già ripartito da zero (i due pezzi si uniscono, solo se domanda e risposta sono identiche). `altri` = mazzi delle altre copie → righe
+   *  che lì ci sono ancora. Vale `stessa`, o la domanda corretta con la stessa risposta (U-012); mai la storia di una carta che qui ha già la sua riga; con più candidate non si indovina. */
+  function daCopie(idMazzo: string, lista: Riga[], altri: Map<string, Riga[]>): void {
+    const la: Carta[] = [], idl = idDi(idMazzo, lista), sua = (c: Riga, x: Riga) => c.r === x.r && norm(c.f) === norm(x.f);
+    Stato.rec.forEach(r => { const c = r as Carta, via = r.type === 'carta' && c.f && altri.get(c.mazzo); if (via && ['', '-r'].some(v => Stato.prendi('mem-cr-' + c.id + v)) && !ancora(c, via)) la.push(c); });
+    if (la.length) lista.forEach((x, k) => {
+      const a = Stato.prendi<Carta>(idl[k]), l = la.filter(c => sua(c, x) || (stessa(c, x) || !!x.r && c.r === x.r && riscritta(c.f, x.f)) && !lista.some(y => sua(c, y))), e = l.filter(c => sua(c, x)), c = (e.length ? e : l)[0];
+      if (!a || !c || (e.length || l.length) > 1) return;
+      for (const v of e.length ? ['', '-r'] : []) { const m = Stato.prendi<Memoria>('mem-cr-' + c.id + v), n = m && Stato.prendi<Memoria>('mem-cr-' + a.id + v), u = n && UnioneMem.unisci({ ...m!, id: n.id, er: n.er }, n); if (u) { Stato.salva(u, true); Stato.elimina(m!.id); } }
+      eredita(c, a); la.splice(la.indexOf(c), 1);
+    });
+  }
   /** Collega un mazzo a un microstep/sotto-step dal nome (es. "2.2.4 Calore" o "Chimica 2.2"). */
   function collega(nome: string, percorso = ''): { sub?: string; micro?: string } {
     const m = /(?:^|\s)(\d+\.\d+(?:\.\d+)?)(?=\s|$|[-_·])/.exec(nome); if (!m) return {};
@@ -287,7 +305,7 @@ const Carte = (() => {
     const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
     if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
   }
-  return { idDi, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { idDi, stessa, ancora, daCopie, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
