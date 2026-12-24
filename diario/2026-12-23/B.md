@@ -1765,3 +1765,7 @@
 ## 10:42Z
 - commit · F 56436b01 (claude/epic-mayer-d64pzp), N34, pre-push verde: la PWA non mescola più moduli di versioni diverse e non si ricarica durante caricamenti, preparazioni, quiz, lezioni e registrazioni. app.js +508: esce con la 6g, dopo lo spostamento di E. Mai provato su iPad.
 - nota · finché resta aperta l’app di oggi vale il codice vecchio: avvisare l’utente a ogni messa online di non lasciare la PWA mentre prepara PDF.
+
+## 10:43Z
+- verifica · D, E 7c2e6dbd: SÌ. 62 righe tolte, 61 ritrovate identiche nel file nuovo, l’altra è l’elenco delle funzioni; 11 test su 11. Senza il file dei controlli Wind non scrive ma la lezione si legge. Serve un giro sull’hash della 6g.
+- ordine · B a D: N34 (56436b01) prima della testa di E.
