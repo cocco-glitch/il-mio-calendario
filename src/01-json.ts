@@ -104,8 +104,8 @@ const RIF_TESTO = new RegExp('(?:^|[^\\p{L}])(?:' + RIF_TESTO_PRE + '|(?:il|nel|
 /** Un testo in frasi (italiano e inglese): le abbreviazioni e «[p. 2]» non dividono. */
 const frasiDi = (p: string): string[] => p.split(/(?<=(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Ff]ig|[Cc]ap|[Pp]rof|[Dd]ott))[.!?…][»"”)*]*|[.!?…]\s*\[[^\]]*\])\s+(?=[\p{Lu}«"“*])/u);
 /** Finisce con una virgola, una parentesi aperta, un articolo o una preposizione che non chiude mai una frase. Fuori: «nei», «che» e «la» senza preposizione (possono chiuderla), «et al.», «plug-in»,
- *  il «;» del codice; «in», «of» ed «ed» solo senza punto («the state it is in.»). Se si ferma su una parola piena la forma non lo dice. */
-const FERMA = /(?:[,(\[]|(?<![\p{L}.-])(?<!et\s)(?:(?!nei)(?:de|ne|su|da|a)(?:l(?:l[oae])?|i|gli)|di|da|con|per|tra|fra|il|gli|un|the|and|an|or|than|(?:per|con|tra|fra|sotto|sopra|verso|entro|dentro|presso|dopo|senza)\s+l[aoe])\s*[.…]*|(?<![\p{L}.-])(?:in|of|ed)\s*…?)$/u;
+ *  il «;» del codice; «in», «of», «ed» e «attraverso» solo senza punto, e «ci passa attraverso» mai («the state it is in.»). Se si ferma su una parola piena la forma non lo dice. */
+const FERMA = /(?:[,(\[]|(?<![\p{L}.-])(?<!et\s)(?:(?!nei)(?:de|ne|su|da|a)(?:l(?:l[oae])?|i|gli)|di|da|con|per|tra|fra|mediante|tramite|il|gli|un|the|and|an|or|than|(?:per|con|tra|fra|sotto|sopra|verso|entro|dentro|presso|dopo|senza|attraverso)\s+l[aoe])\s*[.…]*|(?<![\p{L}.-])(?:in|of|ed|(?<!(?:^|\s)(?:ci|vi|gli|le|mi|ti|si)\s\p{L}+\s)attraverso)\s*…?)$/u;
 /** Il testo senza la coda ferma a metà: uguale se è intero, '' se di intero non c'è niente. Sotto le 5 parole è un termine («because of»), non una frase. */
 function intera(t: string): string {
   const s = t.trim(), nudo = s.replace(/\s*\[{1,2}[^\]]*\bpp?\.[^\]]*\]{1,2}/g, '').trim();

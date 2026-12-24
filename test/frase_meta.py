@@ -7,8 +7,8 @@ srv, BASE = servi(); err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-INTERI = ['Le gemme si tolgono a fine inverno.', 'The state that it is in.', 'Lo hanno mostrato Rossi et al.', 'because of', 'in spite of', 'Installa di nuovo l’ultimo plug-in', 'int totale = prezzo + iva ;', 'I tilacoidi sono dentro il cloroplasto [p. 12].', 'Il pH scende sotto 7']
-MONCHI = [('Restano due o tre gemme per', ''), ('La fase luminosa sta nei tilacoidi. Il ciclo di Calvin avviene nello', 'La fase luminosa sta nei tilacoidi.'), ('Cosa chiede: il prezzo massimo.\nIl concetto: il tetto sta sotto il', 'Cosa chiede: il prezzo massimo.'),
+INTERI = ['La luce che entra nell’occhio ci passa attraverso', 'Il filtro lascia che l’acqua ci scorra attraverso.', 'Le gemme si tolgono a fine inverno.', 'The state that it is in.', 'Lo hanno mostrato Rossi et al.', 'because of', 'in spite of', 'Installa di nuovo l’ultimo plug-in', 'int totale = prezzo + iva ;', 'I tilacoidi sono dentro il cloroplasto [p. 12].', 'Il pH scende sotto 7']
+MONCHI = [('Il glucosio entra nella cellula attraverso', ''), ('Entra nella cellula. Il sodio passa attraverso la', 'Entra nella cellula.'), ('Il prezzo si forma sul mercato mediante', ''), ('Restano due o tre gemme per', ''), ('La fase luminosa sta nei tilacoidi. Il ciclo di Calvin avviene nello', 'La fase luminosa sta nei tilacoidi.'), ('Cosa chiede: il prezzo massimo.\nIl concetto: il tetto sta sotto il', 'Cosa chiede: il prezzo massimo.'),
           ('A price ceiling creates a shortage. Buyers want more units than', 'A price ceiling creates a shortage.'), ('La vela è formata da randa, fiocco e (', ''), ('Si pota due volte [p. 2]. La seconda volta si accorciano i rami dei [p. 3]', 'Si pota due volte [p. 2].'), ('the membrane is mostly made of', '')]
 with sync_playwright() as p:
     b = p.chromium.launch()
