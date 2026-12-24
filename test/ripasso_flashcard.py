@@ -1,6 +1,7 @@
 """24/12/2026 (N32, scelta dell'utente): «Flashcard» di una voce di ripasso del piano apre le carte di QUELL'argomento, anche non in scadenza. Dati inventati, servizi spenti.
 Prima portava alla coda di oggi, con le carte di altri argomenti, e c'era anche senza carte.
 - solo le carte dell'argomento e dei sotto-mazzi: prima le scadute, poi le meno ricordate, in fondo le mai viste; minuti veri della voce nel sottotitolo;
+- una carta non in scadenza prende un voto al giorno: riaprendo, o votata prima altrove o su un altro dispositivo, «Difficile», «Bene» e «Facile» non la spostano più, «Di nuovo» sì; dal giorno dopo conta di nuovo;
 - senza carte, o col mazzo eliminato, il tasto non c'è; un'altra materia, in inglese, uguale;
 - i voti contano («Di nuovo» riporta la carta, «Facile» la allontana) e non cambiano le voci del piano; finiti i minuti si può continuare.
 Uso: python3 test/ripasso_flashcard.py"""
@@ -49,6 +50,26 @@ with sync_playwright() as pw:
         while pg.locator('.carta .fronte').count(): viste.append(pg.locator('.carta .fronte').inner_text().strip()); pg.locator('.carte-mostra').click(); pg.locator('.voto-3').click()
         ok(sorted(viste) == ['Fronte debole', 'Fronte nuova'] and not pg.locator('.carte-fine button', has_text='Continua').count(), n + 'restano la mai vista e quella sbagliata, poi la sessione finisce (%s)' % viste)
         ok(pg.evaluate(PIANO) == prima, n + 'le voci del piano non cambiano'); ctx.close()
+    # ---------- un voto al giorno sulle carte non in scadenza ----------
+    def voto(pg, g, quando='2026-12-24T09:00:00+01:00'):
+        pg.clock.set_fixed_time(quando); pg.evaluate("() => __a().f()"); pg.locator('.carta .fronte').wait_for(timeout=4000); pg.locator('.carte-mostra').click(); t = pg.locator('.voto-%d small' % g).inner_text(); pg.locator('.voto-%d' % g).click(); pg.locator('.carte-fine, .carta .fronte').first.wait_for()
+        f = pg.locator('.carte-fine').inner_text() if pg.locator('.carte-fine').count() else ''; pg.evaluate("() => { const b = [...document.querySelectorAll('.visore button')].find(b => /Chiudi/.test(b.textContent + (b.getAttribute('aria-label') || ''))); b && b.click(); }"); pg.wait_for_function("() => !document.querySelector('.carte-area')"); return t, f
+    for nome, g in (('Difficile', 2), ('Bene', 3), ('Facile', 4)):
+        ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror ' + str(e)))
+        pg.clock.install(time='2026-12-14T09:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar'); pg.evaluate("() => Stato.salva({ ...imp(), modoCarte: 'gira' })")
+        pg.evaluate(CREA, ['BIO', 'Biologia', 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': 4, 'livelloIntensita': 2, 'personalizzata': True}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-24T09:00:00+01:00')
+        pg.evaluate(CARTE, [['una', 'U1', 0, '2027-01-05', 12]]); pg.evaluate(VOCE, 'U1'); voto(pg, g); d1 = pg.evaluate(MEM, 'una')
+        t, fine = voto(pg, g); d2 = pg.evaluate(MEM, 'una'); voto(pg, g); d3 = pg.evaluate(MEM, 'una')
+        ok(d1 == d2 == d3 and d1[0] > '2026-12-24', '«%s» aperto tre volte lo stesso giorno: la data resta quella del primo voto (%s, %s, %s)' % (nome, d1[0], d2[0], d3[0]))
+        ok('non hanno spostato' in fine and t == '=', '«%s» la seconda volta: il tasto dice «=» e la fine lo spiega (%s)' % (nome, t))
+        voto(pg, 1); d4 = pg.evaluate(MEM, 'una'); ok(d4[0] <= '2026-12-25', '«Di nuovo» conta anche dopo «%s» (%s)' % (nome, d4[0]))
+        voto(pg, 3); d5 = pg.evaluate(MEM, 'una'); ok(d5[0] > d4[0], 'dopo un errore la carta è in scadenza: «Bene» conta (%s)' % d5[0])
+        voto(pg, 3, '2026-12-24T23:59:00+01:00'); d6 = pg.evaluate(MEM, 'una'); voto(pg, 3, '2026-12-25T00:01:00+01:00'); d7 = pg.evaluate(MEM, 'una'); ok(d6 == d5 and d7[1] == '2026-12-25' and d7[0] > d5[0], 'passata la mezzanotte conta di nuovo (%s, %s)' % (d6[0], d7)); ctx.close()
+    # votata prima da un'altra parte: in Studio › Ripassa (Carte.valuta) o su un altro dispositivo (record arrivato dalla sincronizzazione)
+    ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.clock.install(time='2026-12-14T09:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => Stato.salva({ ...imp(), modoCarte: 'gira' })"); pg.evaluate(CREA, ['HIS', 'Modern History', 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': 4, 'livelloIntensita': 2, 'personalizzata': True}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-24T09:00:00+01:00')
+    pg.evaluate(CARTE, [['qui', 'U1', 0, '2026-12-23', 12]]); pg.evaluate("() => Carte.valuta(Carte.coda()[0], 3)"); pg.evaluate(VOCE, 'U1'); a = pg.evaluate(MEM, 'qui'); voto(pg, 4); b = pg.evaluate(MEM, 'qui'); ok(a == b, 'votata prima in Studio › Ripassa: «Facile» non la sposta (%s, %s)' % (a[0], b[0]))
+    pg.evaluate("() => { const m = Stato.prendi('mem-cr-ca-qui'); Stato.unisci ? Stato.unisci([{ ...m, due: '2027-01-20', ultimo: '2026-12-24', updatedAt: Date.now() + 1 }]) : Stato.rec.set(m.id, { ...m, due: '2027-01-20', updatedAt: Date.now() + 1 }); }"); a = pg.evaluate(MEM, 'qui'); voto(pg, 4); b = pg.evaluate(MEM, 'qui'); ok(a == b, 'votata oggi su un altro dispositivo: «Facile» non la sposta (%s, %s)' % (a[0], b[0])); ctx.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]
