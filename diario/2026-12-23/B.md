@@ -2007,3 +2007,6 @@
 
 ## 13:20Z
 - CI · F 53ffd301: 51590694281 completed failure.
+
+## 13:21Z
+- CI · F 53ffd301: 51590694281 ROSSA, 9 su 10. carte e carte_risposta: in «Scrivi la risposta» una risposta breve giusta risulta sbagliata, e l’errore non viene riconosciuto. Causa da accertare (giudice non ancora caricato, oppure risposta breve con spiegazione bocciata). Il sì di D decade. La 6h non esce finché non è verde; quella online non è toccata.
