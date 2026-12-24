@@ -1973,3 +1973,7 @@
 ## 13:03Z
 - commit · F 53ffd301 (claude/epic-mayer-d64pzp, 9 commit sopra 1cbcf2ab), pre-push verde; CI anticipata lanciata. Saldo app.js −231 byte. Un giudice solo per completamenti, revisore AI e flashcard. Non provati: iPad e Safari veri, AI vera per il revisore. Da portare sulla testa della 6g.
 - ordine · D: coppie sue sul giudice, due conti separati (sbagliate accettate, giuste bocciate), voti vecchi invariati.
+
+## 13:06Z
+- commit · E 08e783da: isolamento corretto (8 casi rossi su 10 prima, 10 su 10 ora), solo docs/ e test/. Si ripubblica dopo il sì di D.
+- verifica · E: miniatura arrivata oltre i 2 s: correzione scritta, 9 su 9, non ancora spinta. Corretta anche l’apertura sul primo suono quando il paragrafo comincia col nome della figura. lezione-voce a 6 byte dal tetto.
