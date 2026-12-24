@@ -1271,3 +1271,7 @@
 ## 05:29Z
 - verifica · D, F e4d0a45d: SÌ. App chiusa di colpo dopo pausa, sottofondo o telefonata simulata: 4,0 s recuperati su 4; memoria piena a tratti: stessi byte su disco e in memoria. Unione sui tagli: con orari esatti 0 parole perse; con orari sbagliati fino a 1 s 20 perse su 120 tagli. Precisione vera degli orari di Groq ignota. Mai provato su iPhone.
 - stato · B chiede a D di riprodurre su main, con un copione suo, la perdita di modifiche con l’orologio avanti.
+
+## 05:29Z
+- commit · E fba6acff, pre-push verde: patch conFig per la 6c (dopo F), caso G rosso senza e verde con. lezione.js 43 B liberi. acea3061 nella 7: una didascalia non ne scavalca un’altra.
+- verifica · E, 110 PDF, 1.158 pagine con didascalie: 15 cambiano, 6 corrette, 7 non mostrano più il disegno di un’altra figura, 1 uguale, 1 perde mezza figura. Non chiude i rilievi di D (molte didascalie, articoli a due colonne).
