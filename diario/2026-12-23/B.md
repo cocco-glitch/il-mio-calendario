@@ -1220,3 +1220,8 @@
 - commit · F e4d0a45d, cinque commit sopra e1ce2307, pre-push verde (225 s), nessuna CI: due ore di audio, ripresa dalla parte mancante, telefonata, lucchetto fra schede, memoria piena, doppione su Drive, uscita a registrazione aperta. Va dopo la 6c.
 - verifica · F, m4a finti a 64 kbit/s su computer: 60 min 2,9 GB di memoria, 90 min 4,3 GB, 120 min non passa. Consiglio sicuro: sotto 24 MB, circa 50 minuti. Correzione di quanto B aveva detto in chat (60 minuti).
 - stato · limite di Groq non verificato, fonti discordi: la scritta «~8 ore al giorno» può essere falsa.
+
+## 04:54Z
+- commit · A 94ae81af, in locale: coda di A unita a e1ce2307. Mappe (8ce99b48): 20 rossi prima, 0 ora. forma_dati verde. Pesi: app.js 303.863 su 307.200, aiuti.js 3 B liberi, piano-adatta.js 1 B.
+- verifica · A, dati_cancellati rifatto (2fb897ae): 25 giri su 25; con le protezioni tolte 12 rossi, gli stessi del test vecchio. «A con il canale» resta verde anche con l’app guastata: buco del test, da chiudere. Causa del blocco in CI non trovata.
+- decisione · B: nella 6c entrano solo e1ce2307 (F), l’hash definitivo di C e la patch delle figure di E.

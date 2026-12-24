@@ -14,7 +14,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ pronta, di riserva: contiene 1–5 |
 | **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6** |
-| 6c Coda di A: flashcard, dati cancellati, minuti (conterrà la 6b) | `fervent-rubin-eg8l0r` `38408f18` + 4 commit | 51503768823 rossa in due test (A corregge), poi un'altra dopo l'unione | in corso | in corso |
+| 6c Coda di A: flashcard, dati cancellati, minuti, mappe, doppio tocco, tabelle (contiene la 6b) | `fervent-rubin-eg8l0r` `94ae81af`, in locale | la prima rossa in due test, corretti; una nuova dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -45,6 +45,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 7d. ☐ Se il microfono si stacca, la registrazione riparte da sola come «parte 2», ma non se era in pausa. Ogni parte è una trascrizione a sé.
 
 7f. ☐ «Elimina» su una carta: chiude il foglio e dice «Carta eliminata.» con «Annulla».
+7g. ☐ Mappe: cambiando il testo di un rettangolo, la sua flashcard viene sostituita e riparte da zero; quella di prima è recuperabile. Nella guida «?» righe delle novità più corte. (nella 6c)
 
 7e. ☐ Flashcard aggiunta a mano: se domanda e risposta sono già nel mazzo, «Questa carta c'è già nel mazzo.»; stessa domanda con risposta diversa, nasce una seconda carta.
 
