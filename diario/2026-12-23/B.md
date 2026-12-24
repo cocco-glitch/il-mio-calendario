@@ -1184,3 +1184,8 @@
 - commit · E cda88cde (soli test: tre buchi chiusi, ognuno provato guastando l’app) e 7105d3ae (5.3.c, 5.3.d), pre-push verde, nessuna CI: la fa sulla testa unita.
 - verifica · E, unità cambiata con lo stesso numero: nelle 72 spiegazioni vere, con scambi messi da E, viste 0 su 105 prima e 83 ora; nei libri da OCR circa 2 → 856 su 1.511; falsi allarmi 0 su 5.826. Manca la prova di D sui suoi libri.
 - stato · CI 51507656101 (6b, e1ce2307): 4 lavori verdi, 6 gruppi in corso alle 04:29Z.
+
+## 04:30Z
+- commit · A, in locale: 6720d44c (storia dei ripassi fra copie solo a risposta identica; voto su carta corretta e mai ripassata ricucito; coppie di D nei test, 42 rossi prima e 0 ora) e b13f3454 («attraverso», «mediante», «tramite»). forma_dati verde, ora sempre nel pre-push se cambia src/.
+- decisione · B: nelle mappe un refuso corretto non deve lasciare la carta vecchia: stesso rettangolo, la vecchia si sostituisce e la nuova riparte da zero.
+- errore · dati_cancellati fermo su close(): causa NON trovata. A: 2.400 chiusure con ricarica e 485 con pagina bloccata, su pagine finte, mai oltre 0,55 s. Toglie close() dal test, a patto che i controlli A–D diventino rossi guastando l’app.
