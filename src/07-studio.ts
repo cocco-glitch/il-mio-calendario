@@ -530,10 +530,15 @@ const PdfCache = (() => {
       const buf = new Uint8Array(spezza ? PEZZO_PDF : 0); let n = 0;
       const metti = async () => { await c!.put(url(k + '#' + j++), new Response(buf.slice(0, n))).catch(e => { throw Object.assign(new Error('memoria piena'), { piena: e }); }); n = 0; vivo(); };
       if (spezza) await registra(c!, id, k, async () => { await c!.delete(url(k + '#ok')); });
+      // l'impronta si calcola mentre i pezzi arrivano (quelli già in cache si rileggono): rileggere tutto alla fine costava 2 s per 160 MB
+      let x: ReadableStreamDefaultController<Uint8Array>; const suo = id.startsWith('locale-'), imp = suo && spezza ? impronta(new ReadableStream({ start(y) { x = y; } }), tot) : null; imp?.catch(() => undefined);
+      const conta = async (v: Uint8Array) => { if (!imp) return; x.enqueue(v); while (x.desiredSize! < -8) await new Promise(ok => setTimeout(ok, 5)); };   // la rete più veloce del calcolo non riempie la memoria
+      if (imp) for (let i = 0; i < j; i++) { const g = await c!.match(url(k + '#' + i)); await conta(new Uint8Array(await g!.arrayBuffer())); vivo(); }
       for (;;) {
         const { done, value } = await lettore.read(); vivo(); if (done) break;
         fatti += value.length; if (avanz) avanz(fatti, tot);
         if (!spezza) { pezzi.push(value); continue; }
+        await conta(value);
         for (let o = 0; o < value.length;) { const q = Math.min(PEZZO_PDF - n, value.length - o); buf.set(value.subarray(o, o + q), n); n += q; o += q; if (n === PEZZO_PDF) await metti(); }
       }
       if (spezza && tot && fatti !== tot) throw new TypeError('network error');   // rete caduta senza dirlo: i pezzi restano, si riprende da lì
@@ -541,7 +546,8 @@ const PdfCache = (() => {
       clearTimeout(t); D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
       const pdf = spezza ? aPezzi(c!, k, fatti) : null;
       // 24/12: l'id di un PDF del dispositivo è la sua impronta: una copia che non torna è di un altro file (la versione di prima). Non si apre al suo posto e non entra in cache col suo nome
-      if (id.startsWith('locale-') && await impronta(pdf ? pdf.stream() : new ReadableStream({ start(x) { for (const p of pezzi) x.enqueue(p); x.close(); } }), fatti) !== id.slice(7)) { if (pdf) await togli(c!, k); throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.'); }
+      if (imp) x!.close();
+      if (suo && await (imp || impronta(new ReadableStream({ start(x) { for (const p of pezzi) x.enqueue(p); x.close(); } }), fatti)) !== id.slice(7)) { if (pdf) await togli(c!, k); throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.'); }
       if (pdf) { await registra(c!, id, k, () => c!.put(url(k + '#ok'), new Response(String(fatti)))); return pdf; }
       const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
       if (c) await registra(c, id, k, () => c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } })));
