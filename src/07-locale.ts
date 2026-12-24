@@ -182,9 +182,9 @@ const Locale = (() => {
   const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
   /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
   const misura = (u: string): [string, number] | undefined => {
-    const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd'),
-      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/, /^(?:settiman[ae]|weeks?)$/].findIndex(y => y.test(x));
-    return i >= 0 ? ['t', [1, 60, 3600, 86400, 604800][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
+    const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd').replace(/^nano/, 'n'),
+      m = /^([nµmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/, /^(?:settiman[ae]|weeks?)$/].findIndex(y => y.test(x));
+    return i >= 0 ? ['t', [1, 60, 3600, 86400, 604800][i]] : m ? [m[2], m[1] ? [1e-3, 1, 1e3, 1e4, 1e5, 1e9]['nµmcdk'.indexOf(m[1])] : 1e6] : undefined;
   };
   /** «900 mg sono 9 g»: due misure della stessa grandezza legate da «sono», «=», «cioè», che non sono uguali. Nel dubbio nessun giudizio: più pezzi («3 compresse
    *  da 500 mg sono 1,5 g»), una sostanza che cambia («1 kg di carne sono 700 g»), la scala di una carta, una frase che la dice sbagliata, o la stessa nel libro. */
@@ -210,21 +210,41 @@ const Locale = (() => {
   /** Ogni numero, in cifre o a parole, con la sua unità: `g` = grandezza («g», «g/t»; «?/t» per «72 battiti al minuto»; '' = forse una misura: in una tabella, «4 lunghe ore»; '-' = «4 motivi»), `k` = valore di uno.
    *  Riconosce anche mesi, anni, i simboli SI con il prefisso (mA, kV), «al/per/pro/ogni», «/», «min⁻¹», e in «5-10 mg» il 5. */
   const misurati = (t: string) => {
-    const di = (u?: string): [string, number] | undefined => { const x = u || '', s = /^([pnµμmkMG]?)(V|A|W|Hz|J|Pa|mol|cal|eV|N)$/.exec(x), l = /^(?:(mes[ei]|months?)|ann[oi]|years?)$/i.exec(x);
-      return s ? [s[2], s[1] ? [1e-12, 1e-9, 1e-6, 1e-6, 1e-3, 1e3, 1e6, 1e9]['pnµμmkMG'.indexOf(s[1])] : 1] : l ? ['t', l[1] ? 2629800 : 31557600] : misura(x); };
+    const di = (u?: string): [string, number] | undefined => {
+      // «msec», «millisecondi» → «ms»; maiuscole e minuscole contano: «ms» sono millisecondi, «mM» millimolare
+      const x = (u || '').replace(/^(?:(m|n)(?:illi|ano)?|(?:µ|μ|micro))sec\p{L}*$/iu, (_, p?: string) => (p || 'µ').toLowerCase() + 's'), s = /^([pnµμmkMG]?)(V|A|W|Hz|J|Pa|mol|cal|eV|N|Eq|M|s)$/.exec(x);
+      const l = /^(?:(mes[ei]|months?)|ann[oi]|years?)$/i.exec(x), gr = /^(?:[°º˚◦]|gradi|degrees?)\s?(c|f)/i.exec(x);
+      return s ? [s[2] === 's' ? 't' : s[2], s[1] ? [1e-12, 1e-9, 1e-6, 1e-6, 1e-3, 1e3, 1e6, 1e9]['pnµμmkMG'.indexOf(s[1])] : 1] : l ? ['t', l[1] ? 2629800 : 31557600] : gr ? ['°' + gr[1].toLowerCase(), 1]
+        : /^mm\s?Hg$/.test(x) ? ['Pa', 133.322] : /^(?:%|per\s?cent)/i.test(x) ? ['pc', 1] : /^(?:I?U|UI|[Uu]nit(?:à|s?)(?!\p{L}).*|[Ii]nternational.*)$/u.test(x) ? ['ui', 1] : misura(x);
+    };
     return Array.from(t.toLowerCase().matchAll(MISURATI), m => {
       const n = /^\d/.test(m[0]) ? numeri(m[0].replace(/\s/g, ''))[0].l.map(Number) : [V.get(m[0]) ?? +inCifre(m[0])], i = m.index! + m[0].length;
-      const da = /^\s?(?:[-–−]|(?:a|o|to|or)\s)\s?\d+(?:[.,]\d+)*/.exec(t.slice(i))?.[0].length || 0, r = t.slice(i + da), a = /^[\s-]?([\p{L}µ]+)/u.exec(r);
-      const b = a && /^(?:\s*\/\s*|\s(?:per|al|alla|ogni|an?|pro|each|every)\s|\sall['’])([\p{L}µ]+)(?!['’])|^[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.exec(r.slice(a[0].length)), A = di(a?.[1]), B = di(b?.[1] || b?.[2]);
+      const da = /^\s?(?:[-–−]|(?:a|o|to|or)\s)\s?\d+(?:[.,]\d+)*/.exec(t.slice(i))?.[0].length || 0, r = t.slice(i + da), a = NOME_UNITA.exec(r);
+      const b = a && /^(?:\s*\/\s*|\s(?:per|al|alla|ogni|an?|pro|each|every)\s|\s(?:al)?l['’])([\p{L}µ]+)(?!['’])|^[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.exec(r.slice(a[0].length)), A = di(a?.[1]);
+      // «9 g di cloruro di sodio per litro» è una concentrazione come «9 g/l»
+      const B = di(b?.[1] || b?.[2] || a && /^\s(?:di|of)\s\p{L}+(?:\s\p{L}+){0,3}?\s(?:per|al|ogni|an?|each|every)\s(\p{L}+)/u.exec(r.slice(a[0].length))?.[1] || '');
       return { n, x: t.slice(m.index!, i + (a ? da + a[0].length : 0)), g: B ? (A?.[0] || '?') + '/' + B[0] : A ? b ? '' : A[0] : a && !r.split(/[^\p{L}µ]+/u, 5).some(di) ? '-' : '', k: (A?.[1] || 1) / (B?.[1] || 1) };
     });
   };
+  const NOME_UNITA = /^[\s-]?(mm\s?Hg|(?:[°º˚◦]\s?|(?:gradi|degrees?)\s)(?:celsius|centigrad[io]|fahrenheit|[CF](?!\p{L}))|%|per\s?cento?(?!\p{L})|(?:unità inter|international u)\p{L}+|[\p{L}µ]+)/iu;
   const MISURATI = RegExp('(?<![\\p{L}\\d]|\\d[.,])(?:[1-9]\\d{0,2}(?:[ \\u00a0\\u202f]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)*)|' + LETTERE.source, 'gu');
-  /** «300 µg» dove il libro ha solo «300 mg», «5 minuti» per «5 ore», «al secondo» per «al minuto»: stesso numero e stessa grandezza, valore diverso. Nel dubbio
-   *  nessun giudizio: nella pagina lo stesso numero è anche senza unità, o una sua misura vale altrettanto («120 minuti» per «2 ore»). */
+  type Misurato = ReturnType<typeof misurati>[number];
+  /** Quantità che si scambiano davvero con lo stesso numero: «10 UI» → «10 ml», «10 mg» → «10 ml», «37 °C» → «37 °F». Non mEq e mmol (uguali per gli ioni con una
+   *  carica sola) né grammi e millilitri, chili e litri (uguali per l'acqua). */
+  const scambiata = (q: Misurato, m: Misurato) => {
+    const [x, c] = q.g.split('/'), [y, d] = m.g.split('/'), Q = /^(?:ui|g|l|mol|Eq)$/;
+    return x !== y && c === d && (Q.test(x) && Q.test(y) ? !/^(?:mol|Eq){2}$/.test(x + y) && !(x === 'g' && y === 'l' && q.k === 1e3 * m.k || x === 'l' && y === 'g' && m.k === 1e3 * q.k) : x[0] === '°' && y[0] === '°');
+  };
+  /** «300 µg» dove il libro ha solo «300 mg», «5 minuti» per «5 ore», «al secondo» per «al minuto»: stesso numero e stessa grandezza, valore diverso; o due quantità
+   *  che si scambiano. Nel dubbio nessun giudizio: nella pagina lo stesso numero è anche senza unità, una sua misura vale altrettanto («120 minuti» per «2 ore»,
+   *  «98,6 °F» per «37 °C»), o c'è con quell'unità e un'altra coda («25 mg» per «25 mg/kg»). */
   function altraUnita(testo: string, pagina: string): string[] {
-    const P = misurati(pagina);
-    return misurati(testo).filter(m => { const p = m.g > '-' ? P.filter(q => q.n.some(y => m.n.includes(y))) : []; return p.some(q => q.g === m.g) && p.every(q => q.g) && !P.some(q => q.g === m.g && q.n.some(y => m.n.some(z => Math.abs(y * q.k - z * m.k) <= .05 * z * m.k))); }).map(m => m.x);
+    const P = misurati(pagina), pari = (q: Misurato, m: Misurato) => q.n.some(y => m.n.some(z => q.g === m.g ? Math.abs(y * q.k - z * m.k) <= .05 * z * m.k
+      : q.g + m.g === '°c°f' ? Math.abs(y * 1.8 + 32 - z) < 1 : q.g + m.g === '°f°c' && Math.abs((y - 32) / 1.8 - z) < 1));
+    return misurati(testo).filter(m => {
+      const p = m.g > '-' ? P.filter(q => q.n.some(y => m.n.includes(y))) : [], testa = m.g.split('/')[0];
+      return (p.some(q => q.g === m.g) || p.some(q => scambiata(q, m)) && !p.some(q => q.g.split('/')[0] === testa)) && p.every(q => q.g) && !P.some(q => pari(q, m));
+    }).map(m => m.x);
   }
   /** `pagine` (la lezione): quelle citate dal paragrafo decidono se le formule sono perse; senza, si guarda tutto il testo. */
   function fedele(testo: string, fonti: string, pagine?: { s: string; testo: string }[]): string {
