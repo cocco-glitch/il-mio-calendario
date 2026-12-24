@@ -4,7 +4,7 @@ import http.server, os, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drive_finto import Drive, dispositivo, crea, cambia, vede
-DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+DIST = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=DIST, **k)
     def log_message(s, *a): pass

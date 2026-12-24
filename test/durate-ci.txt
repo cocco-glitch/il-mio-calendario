@@ -177,7 +177,7 @@ r16_feedback 24 c
 pronta 1 c
 calibrazione 2 c
 r16_azioni 11 c
-prestazioni 14 c
+prestazioni 45 m
 r6_contenuti 3 c
 r15_buchi 19 c
 r15_ospite 2 c
@@ -589,3 +589,4 @@ prepara_tutti 45 m
 prepara_guasti 65 m
 selettore_drive 40 m
 bib_tutti 20 m
+tempi_verdetto 1 m

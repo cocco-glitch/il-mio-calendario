@@ -7,21 +7,24 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, RADICE
+from comune_base import base, verdetto, PAGINE
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
-srv, _ = servi(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','dist'))
+srv, _ = servi()
 srv.RequestHandlerClass.log_message=lambda *a:None
 # R15 U-120 (06/12): un solo campione oscillava col carico della macchina (8 giri in serie: «oggi» 52–122 ms; con 3 processi
 # di carico 4 giri rossi su 6, fino a 173 ms contro 130). Le soglie NON cambiano; cambia lo stimatore:
-#  - TENTATIVI pagine nuove (dati ricaricati da zero): le misure che esistono una volta sola per pagina (unione, primo disegno
-#    di Mese ed Errori) si giudicano sulla mediana dei TENTATIVI valori;
-#  - viste e salvataggio (nei primi CON_VISTE tentativi): un giro di riscaldamento non misurato, poi CAMPIONI misure per
+#  - PAGINE pagine nuove (dati ricaricati da zero): le misure che esistono una volta sola per pagina (unione, primo disegno
+#    di Mese ed Errori) si giudicano sulla mediana dei PAGINE valori;
+#  - viste e salvataggio (nelle prime CON_VISTE pagine): un giro di riscaldamento non misurato, poi CAMPIONI misure per
 #    tentativo; si giudica la mediana di tutti i campioni (15).
 #  Nessuna ripetizione «solo se fallisce»: ripetere solo i rossi e tenere il primo verde abbasserebbe di fatto la soglia
 #  (un'app lenta passerebbe con probabilità p + (1−p)·p² > p); la mediana sempre calcolata è più severa con un'app lenta
 #  (p³ + 3p²(1−p) < p se p < ½) e più stabile con una veloce.
-import statistics
-TENTATIVI, CON_VISTE, CAMPIONI = 5, 3, 5
+# 24/12: i primi disegni di Mese ed Errori si confrontano con la base (origin/main) misurata nello stesso giro, PAGINE pagine a testa in ordine alternato a caso
+# (comune_base.py). Il limite resta 200 ms e non c'è un secondo giro: il rosso dice se è l'app (oltre 1,25 volte la base) o la macchina (oltre 200 anche la base).
+import random, statistics
+CON_VISTE, CAMPIONI = 3, 5
 CARICA = """(()=>{const t0=performance.now(), R=[], P=k=>Studio.schedeDi(Studio.trovaSotto(k).sub);
       for (const pk of Studio.pkStep()) for (const m of pk.materie) for (const s of m.sottostep) Studio.schedeDi(s).forEach((x,i)=>R.push({id:'prog-'+x.id,type:'progresso',updatedAt:1,fatta:true,data:'2026-11-'+String(10+i%18).padStart(2,'0'),punteggio:50+(i*7)%50,deboli:[['Sbarramento',3,4],['Trabocchetto',1,3]]}));
       for(let i=0;i<600;i++)R.push({id:'dom-x'+i,type:'domanda',updatedAt:1,schedaId:'C-2.1.1-1',titolo:'t',q:'Domanda '+i+' sul tema numero '+i,giusta:'r',volte:1+i%3,giuste:0,ultima:'2026-12-01',esito:'sbagliata'});
@@ -35,17 +38,18 @@ PRIMO = "(()=>{const t=performance.now();%s;document.body.offsetHeight;return Ma
 VISTE = [('oggi',"vai('oggi')"),('agenda',"vai('cal','agenda')"),('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')"),('statistiche',"UI.studioVista='statistiche';vai('studio')"),('esami',"UI.studioVista='esami';vai('studio')"),('altro',"vai('altro')")]
 BUDGET = {'oggi': 130, 'agenda': 230, 'mese': 350, 'errori': 450, 'statistiche': 350}
 mis, errs = {}, []   # mis: nome → valori in ms
-def tentativo(b, n):
+DIST_BASE, NOME_BASE = base(); srv_b = servi(DIST_BASE)[0] if DIST_BASE else None
+def tentativo(b, n, vecchia=False):
     ctx = b.new_context(bypass_csp=True, viewport={'width':390,'height':844},locale='it-IT',timezone_id='Europe/Rome')
-    pg = ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg = ctx.new_page(); vecchia or pg.on('pageerror',lambda e:errs.append(str(e)))
     ctx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate',{'rate':4})
     pg.clock.install(time='2026-12-20T21:00:00+01:00')
-    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html'%srv.server_address[1], 'owner')); pg.wait_for_function("() => (Studio.pkStep().length>=3)")
-    t = pg.evaluate(CARICA); mis.setdefault('unione', []).append(t[1])
-    if n == 0: print('record caricati:', t[0])
+    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html'%(srv_b if vecchia else srv).server_address[1], 'owner')); pg.wait_for_function("() => (Studio.pkStep().length>=3)")
+    t = pg.evaluate(CARICA); mis.setdefault('unione base' if vecchia else 'unione', []).append(t[1])
+    if n == 0 and not vecchia: print('record caricati:', t[0])
     for nome, js in [('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')")]:
-        mis.setdefault('primo ' + nome, []).append(pg.evaluate(PRIMO % js))
-    if n >= CON_VISTE: ctx.close(); return
+        mis.setdefault(('base ' if vecchia else 'primo ') + nome, []).append(pg.evaluate(PRIMO % js))
+    if vecchia or n >= CON_VISTE: ctx.close(); return
     for nome, js in VISTE:   # riscaldamento: un giro non misurato
         pg.evaluate("(()=>{%s;disegna()})()" % js)
     for nome, js in VISTE:
@@ -58,24 +62,28 @@ def tentativo(b, n):
     ctx.close()
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for n in range(TENTATIVI): tentativo(b, n)
+    for n in range(PAGINE):
+        for vecchia in random.Random(n).sample([False, True], 2):
+            if DIST_BASE or not vecchia: tentativo(b, n, vecchia)
 med = lambda k: round(statistics.median(mis[k]))
 ok(med('unione') < 500, 'unione + memoria < 500 ms (mediana %d su %s)' % (med('unione'), mis['unione']))
 for nome in ('mese', 'errori'):
-    k = 'primo ' + nome; ok(med(k) < 200, 'primo disegno %s < 200 ms (mediana %d su %s)' % (nome, med(k), mis[k]))
+    k, vecchie = 'primo ' + nome, mis.get('base ' + nome, []); v, m = verdetto(mis[k], vecchie)
+    ok(v, 'primo disegno %s < 200 ms e al più 1,25 volte la base: %s (mediana %d su %s; base %s %s su %s)' % (nome, m, med(k), mis[k], NOME_BASE, med('base ' + nome) if vecchie else '-', vecchie))
+ok(DIST_BASE or not os.environ.get('CI'), 'in CI la base c’è sempre (%s)' % NOME_BASE)
 for nome, js in VISTE:
     print('%-12s %4d ms  campioni=%s' % (nome, med(nome), mis[nome]))
     if nome in BUDGET: ok(med(nome) < BUDGET[nome], '%s < %d ms (mediana %d)' % (nome, BUDGET[nome], med(nome)))
 ok(med('salvataggio') < 80, 'salvataggio su Oggi < 80 ms (mediana %d su %s)' % (med('salvataggio'), mis['salvataggio']))
 print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
-kb = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'app.js'), 'rb').read(), 9)) / 1024
+kb = len(gzip.compress(open(os.path.join(RADICE, 'app.js'), 'rb').read(), 9)) / 1024
 ok(kb <= 300, 'app.js gzip <= 300 KB (%d KB)' % kb)   # 09/12: 306 → 305 (filtro dei quiz in quiz-cervello.js); 305 → 300, l'editor a penna in mano-editor.js (intervento G)
 # Audit 17/12 n. 18 (19/12): avvio a freddo su rete lenta, come lo vede il telefono la prima volta (niente cache né service worker).
 #  Rete 1,6 Mbps / 150 ms e CPU 4x come nell'audit; file serviti in gzip come da GitHub Pages (il server di prova non comprime:
 #  app.js in chiaro sono ~780 KB e la misura non direbbe niente). Primo contenuto = 'first-contentful-paint'.
 #  Prima dello scheletro statico in index.html: 2.492 ms (mediana di 5), app pronta 2.656 ms. Dopo: 316 ms, app pronta 2.683 ms.
 #  Soglia 1.000 ms (obiettivo dell'audit, «circa 1 s»): margine per macchine CI più lente.
-_DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+_DIST = RADICE
 _GZ = {}
 class _Gzip(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -143,7 +151,7 @@ TETTI = (('prepara-tutti.js', 4), ('ricalcola.js', 8), ('wind-aspetto.js', 7), (
 #   onPosition; la divisione in frasi sta in Locale con le altre regole di lingua (app.js). Se la prova non piace si toglie e il tetto torna a 5.
 # 22/12 (vale solo con l'ok dell'utente): pronuncia.js nuovo, tetto 7 KB: esce da studio-verifica.js, a voce accesa si scaricano ~8 KB in meno
 for nome, tetto in TETTI:
-  kc = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', nome), 'rb').read(), 9)) / 1024
+  kc = len(gzip.compress(open(os.path.join(RADICE, nome), 'rb').read(), 9)) / 1024
   ok(kc <= tetto, '%s gzip <= %g KB (%.1f KB)' % (nome, tetto, kc))
 # 21/12 (utente, «sì a tutto»: L-B + redesign R; tetti dal mini-prompt «lezione.js 14 KB, lezione-voce.js 5 KB»): lezione.js 12 → 14 KB (posaWind,
 #   riga delle fonti), lezione-voce.js 4 → 5 KB (evidenziatore che avanza con la voce). Provato prima a togliere: niente di morto nei due chunk.

@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 from comune import ruolo_url   # K-12: proprietario locale esplicito (?ruolo=owner)
 
 
-root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+root = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
 server.RequestHandlerClass.log_message = lambda *_: None

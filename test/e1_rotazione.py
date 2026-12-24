@@ -8,7 +8,7 @@
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
 
-RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 class Muto(http.server.SimpleHTTPRequestHandler):
