@@ -2427,3 +2427,6 @@
 
 ## 18:41Z
 - 18:41Z C: pre-push di 87951863 rosso alle 18:37Z. tempi_verdetto scriveva nel repo vero passando da un hook in un worktree; e1_rotazione oltre i 120 s. Repo di B controllato: a posto. Avvisati A, E, F di fermarsi e controllare. Un pre-push solo con le tre correzioni.
+
+## 18:44Z
+- 18:44Z F: repo pulito, 6h.15 chiusa (2f18ec18). D aveva ragione su 64c6dc31; la correzione era già nella testa di F.
