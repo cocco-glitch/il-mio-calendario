@@ -40,6 +40,10 @@ with sync_playwright() as p:
             for n in (363, 364, 365, 366, 400): ora(g, n); out.append(g.evaluate(VEDI, f))
             g.context.close(); return [[x['due'], x['s'], x['inCoda']] for x in out], out[-1]
         (n0, _), (n1, u1), (n2, u2) = giro(0), giro(1), giro(2); ok(n0 == n1 == n2 and u1['n'] == 6 and u2['n'] == 7, 'A falso, poi tre voti veri, poi il tempo raggiunge la data falsa: numeri uguali a chi non l’ha avuto %s' % (n0 if n0 == n1 == n2 else (n0, n1, n2)))
+        # limite noto, accettato (24/12): mai più rivotata per un anno intero, quando il tempo raggiunge la data falsa il voto torna credibile. Prima di quel giorno no
+        g = nuovo(); ora(g, -5); g.evaluate(TESTO, f + ' :: ' + r); g.evaluate(VOTA, [f]); ora(g, 365); g.evaluate(VOTA, [f]); q = []
+        for n in (0, 200, 363, 365): ora(g, n); q.append(g.evaluate(VEDI, f)['inCoda'])
+        ok(q == [True, True, True, False], 'A limite noto: mai rivotata, resta da ripassare fino al giorno della data falsa, poi salta %s' % q); g.context.close()
         # «Ripeti» con l'orologio avanti: l'aveva dimenticata, torna oggi; con «Bene» torna alla sua data
         for g, atteso in ((1, True), (3, False)):
             pg = nuovo(); ora(pg, -2); pg.evaluate(TESTO, f + ' :: ' + r); pg.evaluate(VOTA, [f]); ora(pg, 365); pg.evaluate(VOTA, [f, g]); ora(pg, 0); v = pg.evaluate("() => { const m = Carte.mem({ c: Carte.carte()[0], rev: false }); return [m.due, m.ultimo, Carte.coda().length]; }"); ok(v[1] == '2026-12-22' and (v[2] == 1) == atteso and v[0] < '2027-01-10', 'A voto falso «%s»: %s' % ('Ripeti' if g == 1 else 'Bene', v)); pg.context.close()
