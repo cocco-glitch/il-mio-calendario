@@ -2840,3 +2840,6 @@
 
 ## 23:51Z
 - 23:50Z D: chiuse 8 voci da verificare; 5.3.d resta come nota bassa; aperte 1.4.d e 4.1.c.
+
+## 23:51Z
+- 23:51Z CI di N53: 1 rosso, inventario; ad A la causa. Niente nuovo lancio a codice uguale.
