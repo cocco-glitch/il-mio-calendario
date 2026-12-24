@@ -1571,3 +1571,7 @@
 ## 09:13Z
 - errore · C, letto nel codice e non ancora provato (N31): dalla voce «🔁 Ripasso», «Flashcard» apre la coda di oggi, quindi per un argomento con sole carte lontane si apre vuota. Restano quiz, mappa e timer. Vale già online e nella 6f.
 - decisione · carte degli argomenti col ripasso unico: 8, 9 e 10/01 in parti uguali, circa 7 minuti al giorno ogni 100 carte (stima, 12 s l’una), in più rispetto alle ore del piano.
+
+## 09:29Z
+- UTENTE: «avvisami quando la 6f è pronta da mettere online». Non è l’ok alla messa online: serve il suo sì dopo pre-push di A, CI completa e verdetto di D.
+- stato · B: attesa automatica del ramo di A; all’arrivo di f72e29c4 parte la CI completa.
