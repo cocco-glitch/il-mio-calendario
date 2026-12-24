@@ -1829,3 +1829,7 @@
 
 ## 11:31Z
 - verifica · B: test/prepara_tutti.py su 0ab1a213 TUTTO OK, sei foto a 2x mandate all’utente. Domanda aperta con le foto: togliere «Deseleziona», doppione di «Fine».
+
+## 11:31Z
+- commit · F 1cbcf2ab: quattro rilievi di D su N34, app.js −18 byte, pre-push verde.
+- decisione · B: esce insieme a «Prepara tutti» (C lo prende con cherry-pick), perché toccano la stessa logica e basta una CI.
