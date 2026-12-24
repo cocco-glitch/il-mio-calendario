@@ -101,5 +101,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 - Pillole in basso una sopra l'altra: se un quiz è pronto mentre registri, tocca «Apri» o chiudila per ritrovare «Fine». Niente audio perso (F).
 
+- **Secondo registratore (Memo Vocali): file sotto i 24 MB, circa 50 minuti.** Sopra, l'app li apre interi: 60 minuti usano 2,9 GB di memoria sul computer, probabilmente troppi per un iPhone; 120 minuti non passano nemmeno sul computer (F, in correzione).
+- **Limite di Groq da controllare:** l'app dice «fino a ~8 ore al giorno», ma non è verificato. Il numero vero si legge in console.groq.com, sezione Limits.
+
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

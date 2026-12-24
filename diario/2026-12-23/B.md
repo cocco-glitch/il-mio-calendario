@@ -1215,3 +1215,8 @@
 
 ## 04:53Z
 - stato · riepilogo allineato: la versione consigliata è una sola, la 6b.
+
+## 04:53Z
+- commit · F e4d0a45d, cinque commit sopra e1ce2307, pre-push verde (225 s), nessuna CI: due ore di audio, ripresa dalla parte mancante, telefonata, lucchetto fra schede, memoria piena, doppione su Drive, uscita a registrazione aperta. Va dopo la 6c.
+- verifica · F, m4a finti a 64 kbit/s su computer: 60 min 2,9 GB di memoria, 90 min 4,3 GB, 120 min non passa. Consiglio sicuro: sotto 24 MB, circa 50 minuti. Correzione di quanto B aveva detto in chat (60 minuti).
+- stato · limite di Groq non verificato, fonti discordi: la scritta «~8 ore al giorno» può essere falsa.
