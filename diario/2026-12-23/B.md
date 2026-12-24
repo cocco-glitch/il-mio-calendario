@@ -2706,3 +2706,6 @@
 
 ## 22:23Z
 - 22:23Z A: 0c1b760e in pre-push; preventivo della prova ridotta 310.000 token.
+
+## 22:30Z
+- 22:30Z C: bf06064c su GitHub; CI lanciata. 6g.1.t ad A.
