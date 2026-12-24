@@ -2030,3 +2030,7 @@
 
 ## 13:35Z
 - CI · C 92ab5936 (ripasso finale): 51593208732 verde, 10 su 10 (13:35Z). Mancano il verdetto di D, l’unione con 6g e 6h, foto e ok dell’utente.
+
+## 13:36Z
+- UTENTE: «avevo toccato la barra per cambiare paragrafo».
+- correzione · B: il paragrafo 2 non è stato saltato dall’app, l’ha saltato il tocco. Il difetto è che dopo il salto lo schermo va avanti di uno rispetto alla voce e segna come letto un paragrafo ancora in lettura.
