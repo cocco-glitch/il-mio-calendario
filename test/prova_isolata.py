@@ -5,6 +5,7 @@ pagina, senza app, guarda gli archivi veri e ascolta il canale.
 - B il calendario vero salva: la prova non lo riceve. Un cambio nell'archivio locale vero non le fa arrivare l'evento;
 - C lucchetti, database, copie e service worker della prova hanno un nome loro o non ci sono;
 - E «cancella tutto» in una delle due non tocca l'altra. Senza la Cache API del browser (iPad dentro Claude, 24/12) la prova ha le sue figure lo stesso; Claude che si presenta dopo: la voce c'è;
+- F e solo la voce, comunque scriva il suo nome (assegnazione, valore, getter, Reflect, defineProperties);
 - D di Claude la prova usa solo la voce: dati, connettori, AI, file e utente non sono raggiungibili; la rete solo verso la sua cartella.
 Due calendari veri: quello del sito (dist/) e quello di Claude (dist-artefatto/). Uso: python3 test/prova_isolata.py"""
 import json, os, subprocess, tempfile
@@ -65,5 +66,15 @@ with sync_playwright() as p:
         if nome[-1] == 'a':   # la prova da sola: niente, neanche vuoto, con un nome del calendario vero
             P.evaluate("() => Privacy.svuotaAccount()"); S = ctx.new_page(); S.goto(BASE + 'spia.html'); x = S.evaluate("() => indexedDB.databases().then(a => a.map(d => d.name))"); ok(x and all(k.startswith(PRE) for k in x), 'E la prova da sola crea solo archivi suoi (%s)' % x)
         ok(si and not perr and (nome[0] != 'C' or nome[1] == 'a' or P.evaluate("() => VoceStudio.claude().then(Boolean)")), 'E %s: le figure ci sono%s %s' % (nome, ' e la voce di Claude risponde' if nome[1] == 'l' else '', perr[:1])); ctx.close()
+    # F Claude che si presenta dopo di noi, in ogni modo in cui si può scrivere quel nome: resta solo la voce (24/12, rilievo di D: con defineProperty tornavano db, mcp e il resto)
+    OSP = "window.__chiesti = []; const osp = { use: async c => { __chiesti.push(c); return { speak: async () => 0, stop() {} }; } };"
+    for nome, js in (('assegnazione', "window.claude = osp"), ('valore', "Object.defineProperty(window, 'claude', { value: osp })"), ('getter', "Object.defineProperty(window, 'claude', { configurable: true, get: () => osp })"),
+                     ('Reflect', "Reflect.defineProperty(window, 'claude', { value: osp })"), ('defineProperties', "Object.defineProperties(window, { claude: { value: osp } })")):
+        for quando, poi in (('subito dopo', "queueMicrotask(() => { %s; });"), ('ad app avviata', "addEventListener('load', () => setTimeout(() => { %s; }, 300));")):
+            ctx = b.new_context(locale='it-IT', service_workers='block'); P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e)))
+            P.route('**/isola.js', lambda r: r.fulfill(content_type='text/javascript', body=open(os.path.join(R, 'dist-prova-figure', 'isola.js'), encoding='utf8').read() + '\n{ ' + OSP + (poi % js) + ' }'))
+            P.goto(BASE + 'prova/index.html'); P.wait_for_function("() => window.claude && typeof Stato !== 'undefined'", timeout=20000)
+            x = P.evaluate("async () => { const o = []; for (const c of ['db', 'mcp', 'sample', 'downloads', 'user', 'dictation', 'tts']) if (await claude.use(c)) o.push(c); return [o, [...new Set(__chiesti)]]; }")
+            ok(x == [['tts'], ['tts']] and not perr, 'F Claude %s, con %s: solo la voce %s %s' % (quando, nome, x, perr[:1])); ctx.close()
     b.close()
 srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

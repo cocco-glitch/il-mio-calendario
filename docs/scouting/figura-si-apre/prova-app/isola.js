@@ -23,10 +23,14 @@
   metti(window, 'SharedWorker', undefined);
   // di Claude solo la voce, che l'host sia già pronto o arrivi dopo; se il nome è bloccato si copre `use` sull'oggetto
   const solo = c => c && { use: async x => x === 'tts' ? c.use(x) : null }, c = window.claude; let claude = solo(c);
-  // `configurable`: se Claude definisce il suo nome dopo di noi, un nome bloccato gli darebbe errore e la voce non arriverebbe mai. Lì la difesa è la dichiarazione della pagina: solo tts
+  // `configurable`: se Claude definisce il suo nome dopo di noi, un nome bloccato gli darebbe errore e la voce non arriverebbe mai. Per questo si coprono anche i modi di definirlo
   window.__isola = { claude: c ? 'già presente' : 'non ancora presente' };
   try { Object.defineProperty(window, 'claude', { configurable: true, get: () => claude, set: v => { claude = solo(v); } }); }
   catch { const usa = c.use.bind(c); if (!Reflect.set(c, 'use', async x => x === 'tts' ? usa(x) : null)) throw Error('window.claude bloccato'); }
+  // (24/12, rilievo e rimedio di D: con defineProperty tornavano db, mcp, user, sample, downloads). Se l'host avesse messo da parte defineProperty prima di noi, resta la dichiarazione della pagina: solo tts
+  const copri = p => p && ('value' in p ? { ...p, value: solo(p.value) } : p.get ? { ...p, get: () => solo(p.get.call(window)) } : p);
+  for (const O of [Object, Reflect]) { const def = O.defineProperty; O.defineProperty = (o, k, p) => def(o, k, o === window && k === 'claude' ? copri(p) : p); }
+  const tutte = Object.defineProperties; Object.defineProperties = (o, ps) => tutte(o, o === window && ps && 'claude' in ps ? { ...ps, claude: copri(ps.claude) } : ps);
 } catch (e) {   // isolamento a metà: la prova non parte, mai un'app scoperta accanto ai dati veri
   window.stop(); document.documentElement.innerHTML = '<body><p id="ferma">La prova si è fermata prima di partire: qui non può restare separata dal calendario vero. Scrivilo in chat.</p></body>'; throw e;
 } })();
