@@ -1895,3 +1895,7 @@
 
 ## 12:12Z
 - fatto · pagina privata «Prova delle figure» creata da fa42e863, slug 3833e27e-52b1-4c7b-a3c3-dde90f732764, versione 1798114372-1ee3, solo tts. 135 file: tolti la banca di quiz e l’OCR, che la prova non usa. Riprovata in locale così ridotta: 0 errori, figura 1.1 aperta da sola. Aspetta l’esito dell’utente sull’iPad.
+
+## 12:13Z
+- commit · C 97d23cb7 su GitHub, pre-push verde; CI lanciata alle 12:12Z. Pacchetto sito e artefatto già costruito (non pubblicato).
+- commit · C 81f417f2 (claude/senza-deseleziona): «Deseleziona» tolto, «Fine» presente anche con una ricerca senza risultati; 5 controlli in più. Limite: col testo a 1,25 su uno schermo basso la barra può coprire «Fine» finché non si scorre.
