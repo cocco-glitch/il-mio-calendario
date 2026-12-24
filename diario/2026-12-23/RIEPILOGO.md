@@ -68,7 +68,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - «Detta» mentre la lezione o il quiz leggono: il microfono si accende a voce accesa. Fino alla correzione tocca prima «Pausa».
 - Guida «?» con il testo ingrandito (1,25) su schermo piccolo: i fumetti escono a destra (corretto, in fondo al treno).
 - Sostituito il PDF di un libro, la foto di una domanda del quiz resta quella vecchia (corretto, nella 7).
-- Un numero inventato scritto a parole passava i controlli (120 su 120; corretto nella 7: 0). Resta il limite dei numeri di una parola sola: «tre» al posto di «due» passa ancora.
+- Un numero inventato scritto a parole passava i controlli (120 su 120; corretto nella 7: 0). Resta il limite dei numeri di una parola sola: «tre» al posto di «due» passa ancora. **Passa anche un'unità sbagliata con il numero giusto** («300 microgrammi» per «300 milligrammi»; E ci lavora). Dosi e unità: sempre controllate sul libro.
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
 - «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto quasi tutto; D ha trovato un caso rimasto, F lo chiude).
 - **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (F, da fare).** Attenzione: il tempo sulla pillola continua ad avanzare anche a microfono fermo, quindi non dice nulla. Se dopo «Fine» non parte la trascrizione: Lezione audio › «↻ Trascrivi…» dovrebbe avere l'audio fino al distacco (letto nel codice, non provato).
