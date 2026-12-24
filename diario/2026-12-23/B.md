@@ -2575,3 +2575,6 @@
 
 ## 20:40Z
 - 20:39Z F: 7 prove da scrivere sulla voce, 0 su registrazione e quiz. Da portare all'utente: 3.3.b, 3.3.o, minuti di studio gonfiati prima della correzione.
+
+## 20:42Z
+- 20:42Z F: minuti gonfiati solo con la voce di Claude, 20–24/12; correzione solo a mano.
