@@ -2,7 +2,7 @@
 La riparazione dei libri già colpiti (07-riparapdf.ts), nel giro di copia dopo la sincronizzazione. Dati inventati, Drive finto che non sa cancellare né sovrascrivere (se ci si prova, è un errore).
 - R1 byte giusti: sale il nuovo, la copia vecchia va alla versione vecchia, il libro torna «+ Drive», il secondo giro non chiede niente; R2 e R8 cache sporca (byte vecchi con l'impronta nuova): non sale niente, i byte sbagliati si tolgono;
 - R3 copia senza impronta leggibile, una o due versioni; R4 due sostituzioni di fila; R5 rete che cade; R6 copia già giusta; R7 il nuovo è già su Drive; R9 copia normale con byte di un'altra versione; R10 «Esci» lo conta; R11 byte rovinati;
-- R12-R14 etichetta giusta su un file sbagliato: conta il contenuto.
+- R12-R14 etichetta giusta su un file sbagliato: conta il contenuto; R15 sostituito mentre la copia sale.
 Uso: python3 test/ripara_copie.py"""
 import os
 from playwright.sync_api import sync_playwright
@@ -55,6 +55,7 @@ with sync_playwright() as pw:
     a, pg, c = giro({'cache': 1, 'senzaNome': False}); ok(a['su'] == 0 and 'drive' not in a['p'], 'R9 copia normale con byte di un’altra versione: non si carica (%s)' % a['p'].get('drive')); c.close()
     a, pg, c = giro({'drive': 'V'}, cade='meta'); n = pg.evaluate("async () => { await Privacy.conProteggi(); return (await Proteggi.soloQui()).pdf; }"); ok(n == 1, 'R10 «Esci e cancella» lo conta fra i PDF solo su questo dispositivo (%s)' % n); c.close()
     a, pg, c = giro({'drive': 'V', 'cache': -1}); ok(ferma(a, 'V') and a['byte'] == 1, 'R11 byte rovinati che su Drive non ci sono: non salgono e non si cancellano'); c.close()
+    a, pg, c = giro({'v': 1}, prima="() => { const p = Drive.firma; Drive.firma = async (u, o) => { if (o.method === 'PUT') { const l = Stato.prendi('lib-a'), x = l.pdf[0]; await Stato.salva({ ...l, pdf: [{ nome: x.nome, id: 'locale-altra', versione: 'altra', precedenti: [{ id: x.id, versione: x.versione, nome: x.nome, quando: 1 }] }] }); } return p(u, o); }; }"); ok(vecchi(a) == ['nuova-s1'] and 'drive' not in a['p'], 'R15 sostituito mentre saliva: la copia resta scritta nella versione vecchia (%s)' % vecchi(a)); c.close()
     for muta in (False, True):   # D: il secondo dispositivo ha caricato per primo: su Drive l'etichetta del nuovo copre il contenuto del vecchio
         a, b, pg, c = giro({'drive': 'V'}, 2, prima="() => { __S.file.X = { imcHash: __h[2], vera: __h[1], muta: %s }; }" % str(muta).lower()); ok(giusta(a) and a['su'] == 1 and 'X' in a['file'] and not b['partito'], 'R12 etichetta giusta su un file sbagliato%s: il nuovo sale lo stesso (%s)' % (', senza SHA-256 di Drive' if muta else '', a['p'].get('drive'))); c.close()
         a, pg, c = giro({'drive': 'X', 'copiaDi': 2}, prima="() => { Object.assign(__S.file.X, { vera: __h[1], muta: %s }); }" % str(muta).lower()); ok(giusta(a) and a['su'] == 1 and vecchi(a) == [None if muta else 'X'], 'R13 il libro è collegato proprio a quel file%s: sale il nuovo, il vecchio va alla versione di cui è il contenuto (%s)' % (', senza SHA-256 di Drive' if muta else '', vecchi(a))); c.close()

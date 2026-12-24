@@ -43,6 +43,8 @@ const CopiaPdf = (() => {
     // 24/12 (6g.1.aa): l'impronta si ricalcola prima di caricare. Byte di un'altra versione con l'etichetta giusta sarebbero creduti buoni per sempre
     if (!id) { await conImpronta(); if (await improntaPdf(dati.stream(), dati.size) !== hash) throw new Error('PDF locale di un’altra versione: seleziona di nuovo il file dal dispositivo.'); id = await carica(D, p.nome, dati, hash, cart); }
     const ora = Stato.prendi<LibroRec>(l.id), q = ora && (ora.pdf || []).find(x => x.id === p.id);
+    // sostituito mentre saliva: la copia è della versione che ora sta fra i precedenti
+    const v = !q && ora?.pdf.flatMap(x => x.precedenti || []).find(x => x.id === p.id && !x.drive); if (v) { v.drive = id; Stato.salva(ora!); }
     if (!ora || !q || q.drive) return 0;
     q.drive = id; Stato.salva(ora); return dati.size;
   }
@@ -54,24 +56,23 @@ const CopiaPdf = (() => {
     for (;;) { await navigator.locks?.request('imc-prepara-claude', { mode: 'shared' }, () => undefined); if (subito || !Schermo.occupato()) return; await new Promise(k => setTimeout(k, 1000)); if (subito) return; }
   }
   const conImpronta = () => caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined');
-  const attesa = () => subito ? undefined : Promise.race([libera(), new Promise<void>(k => { sveglia = k; })]);
+  const attesa = () => Promise.race([libera(), new Promise<void>(k => { sveglia = k; })]);
   /** 6g.1.aa: prima di copiare, i PDF sostituiti la cui copia può essere della versione vecchia. */
   async function ripara(D: typeof Drive): Promise<void> {
-    if (!Stato.tutti<LibroRec>('libro').some(l => l.pdf?.some(p => p.precedenti?.length))) return;
     await caricaFontiDrive(); const v = RiparaPdf.lista(); if (!v.length) return;
     await conImpronta(); const cart = await D.sottocartella('Biblioteca app');
-    for (const { l, p } of v) try { await attesa(); await Schermo.durante(turno(() => RiparaPdf.uno(l, p, D, h => giaSuDrive(D, h, cart, true), (b, h) => carica(D, p.nome, b, h, cart)))); }
+    for (const { l, p } of v) try { if (!subito) await attesa(); await Schermo.durante(turno(() => RiparaPdf.uno(l, p, D, h => giaSuDrive(D, h, cart, true), (b, h) => carica(D, p.nome, b, h, cart)))); }
       catch (e) { console.warn('CopiaPdf: «' + p.nome + '» da ricontrollare', e); }
   }
   async function giro(): Promise<number> {
-    if (!IN_ARTEFATTO && Drive.collegato) await ripara(Drive.per()).catch(e => console.warn('[CopiaPdf]', e));
+    if (!IN_ARTEFATTO && Drive.collegato && Stato.tutti<LibroRec>('libro').some(l => l.pdf?.some(p => p.precedenti?.length))) await ripara(Drive.per()).catch(e => console.warn('[CopiaPdf]', e));
     const lista = daCopiare(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
     let fatti = 0;
     for (const { l, p } of lista) {
       try {
         // 24/12 (D): la preparazione in sottofondo passa dalla fila di PreparaTutti, un PDF alla volta. Prima 5 PDF appena aggiunti si lavoravano, e stavano in memoria, tutti insieme
-        await attesa();
+        if (!subito) await attesa();
         if (await Schermo.durante(turno(() => copia(D, l, p))) > 9e6) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
         fatti++;
       } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }
