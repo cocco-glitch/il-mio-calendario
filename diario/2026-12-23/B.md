@@ -1427,3 +1427,6 @@
 - commit · E 81837639, 466afafa e 07efcc48 (per la 7), pre-push verde, suite intera e CI non rifatte.
 - verifica · E, testi mai usati per la regola (27 libri italiani, 245 articoli): dose e periodo cambiati insieme visti da 191 a 480 su 552; tutti gli scambi da 4.254 a 5.424 su 6.623; falsi allarmi 0 su 179.855 frasi e 0 su 13.035 riscritture giuste. D da fare.
 - errore · E, provati su main 91bee8f2, quindi online: immagine non caricata per poca memoria che resta rotta (memoria simulata); nome di una figura nella rispiegazione che non si tocca. Corretti.
+
+## 07:56Z
+- verifica · D, F 3a98d89a: wav, flac, ogg e aac oltre 24 MB leggibili, dialoghi a posto. NO per un punto: un mp3 di due registrazioni incollate con frequenze diverse perde in silenzio la seconda metà (119 s su 240; su 96213779 239). Mai online. F corregge.
