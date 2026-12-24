@@ -2340,3 +2340,6 @@
 ## 17:10Z
 - D corregge: il libro intero era stato eliminato dal codice, non da un pulsante. Dalle schermate si ripristina, nessuna perdita. 6g.1.w scende a calma. Errore anche di B: avviso dato all’utente prima di verificare la strada. Regola nuova: ogni perdita di dati porta scritto «dai pulsanti» o «dal codice».
 - D: sync con Drive finto, 20 semi, nessuna perdita raggiungibile; seme 62 da capire.
+
+## 17:14Z
+- A: 64c6dc31 spinto, CI e D in corso. 7a08deeb in locale (libro eliminato). Motore-piano: prove di rete verdi, confronto in corso; testa nuova claude/motore-piano.
