@@ -5,6 +5,7 @@ Un PDF pesante alla volta in tutta l'app: la copia (dopo la sincronizzazione) e 
 - V10 «Prepara» e la copia dopo la sincronizzazione sullo stesso libro, nella stessa scheda e in due: un file solo su Drive (24/12, D: online ne nascevano 2, 4 giri su 4);
 - V11 col vero pdf.js: il testo di un PDF grande letto a intervalli è uguale a quello letto intero, resta nella cache, e un pezzo illeggibile dà un errore invece di un'attesa senza fine;
 - V12 (6g.1.p) un libro con tre PDF, preparato mentre parte la copia: tre file su Drive, tre PDF nel libro;
+- V13 (24/12, D) «Su questo dispositivo + Drive» solo se ogni PDF del libro ha la sua copia: tre parti con 0, 1, 2 o 3 copie, un PDF sostituito, un libro misto;
 - V9 app chiusa con la copia in attesa: riparte alla sincronizzazione dopo; mentre aspetta l'app è libera di aggiornarsi.
 Uso: python3 test/un_lavoro_alla_volta.py"""
 import base64, os
@@ -69,6 +70,15 @@ with sync_playwright() as pw:
     c, pg = app(n=0, grandi=3); pg.evaluate(DISCO); pg.evaluate("async () => { const ps = [1, 2, 3].map(i => Stato.prendi('lib-g' + i).pdf[0]); await Stato.salva({ ...Stato.prendi('lib-g1'), pdf: ps }, true); for (const i of [2, 3]) await Stato.salva({ ...Stato.prendi('lib-g' + i), deleted: true }, true); }")
     pg.evaluate(PREPARA); pg.wait_for_function("() => __r.includes('copia+')"); pg.evaluate('() => conCopiaPdf(true)'); pg.wait_for_function('() => __f && !Schermo.occupato()'); r = [pg.evaluate(SU), pg.evaluate("() => Stato.prendi('lib-g1').pdf.map(p => [p.id, p.drive])"), pg.evaluate('() => __ins')]
     ok(r == [{'g1': 1, 'g2': 1, 'g3': 1}, [['locale-g%d' % i, 'copia-g%d' % i] for i in (1, 2, 3)], 1], 'V12 un libro con tre PDF: ognuno copiato una volta, uno alla volta, e nel libro restano tutti e tre (%s)' % r); c.close()
+
+    # V13 (24/12, D): «+ Drive» è una promessa sui dati, vale solo se ogni PDF del libro ha la SUA copia
+    c, pg = app(grandi=0, n=0); pg.evaluate("""async () => { Stato.salva({ id: 'mat-BIO', type: 'materia', updatedAt: 0, codice: 'BIO', nome: 'Biologia' }, true); await caricaBibliotecaUI(); const L = (nome, pdf) => Stato.salva({ id: 'lib-' + nome, type: 'libro', updatedAt: 0, nome, materia: 'BIO', fonte: 'auto', mappa: null, pdf }, true);
+      let k = 0; const p = async (x = {}) => { const v = 'v' + ++k; await PdfCache.conserva('locale-' + v, new Uint8Array(10), v); return { nome: v + '.pdf', id: 'locale-' + v, versione: v, pagine: 5, ...x }; }, su = { drive: 'copia' }, d = { nome: 'd.pdf', id: 'drv9', pagine: 5 };
+      for (const n of [0, 1, 2, 3]) L('Copie' + n, [await p(n > 0 ? su : {}), await p(n > 1 ? su : {}), await p(n > 2 ? su : {})]);
+      L('Sostituito', [await p({ ...su, precedenti: [{ id: 'locale-vecchio', versione: 'vecchio' }] })]); L('Misto', [await p(), d]); L('MistoCopiato', [await p(su), d]); L('SoloDrive', [d]); await Stato.scritto(); }""")
+    pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); vai('biblioteca'); }"); pg.locator('.bc-cart', has_text='Biologia').first.click(); pg.locator('.bib-riga').nth(7).wait_for()
+    r = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('.bib-riga')].map(x => [/(Copie\\d|Sostituito|MistoCopiato|Misto|SoloDrive)/.exec(x.textContent)[1], /Su .*Drive|Su questo dispositivo/.exec(x.textContent)[0]]))"); q, t = 'Su questo dispositivo', 'Su questo dispositivo + Drive'
+    ok(r == {'Copie0': q, 'Copie1': q, 'Copie2': q, 'Copie3': t, 'Sostituito': q, 'Misto': q, 'MistoCopiato': t, 'SoloDrive': 'Su Drive'}, 'V13 «+ Drive» solo se ogni PDF del libro ha la sua copia (%s)' % r); c.close()
 
     c = br.new_context(service_workers='block'); pg = c.new_page(); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate("() => caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined')")
     r = pg.evaluate("""async s => { const b = new Blob([Uint8Array.from(atob(s), x => x.charCodeAt(0))]), i = await TestoPdf.tutte(b, null, 'eol'), a = await PdfPezzi.testo(b, 'drv:v11@1'), c = await TestoPdf.daCache('drv:v11@1', 'eol');
