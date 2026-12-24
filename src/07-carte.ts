@@ -22,7 +22,8 @@ interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?:
   /** mazzo di un piano eliminato che l'utente ha scelto di tenere (MazziPiani, 21/12): non lo si chiede più, su nessun dispositivo */ tenuto?: boolean; }
 interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string; tipo: 'base' | 'cloze'; inversa?: boolean; tag?: string; ctx?: string;
   /** blocco 5–6: concetto, domande del quiz da cui è nata e impronta del testo generato (diversa = modificata dall'utente). */
-  concetto?: string; origine?: { domande: string[]; scheda?: string }; gen?: string; /** carta di una mappa: mappa/rettangolo */ nodo?: string; /** sulla carta eliminata perché la domanda è stata corretta: l'id di quella che ne ha preso i ripassi */ verso?: string; }
+  concetto?: string; origine?: { domande: string[]; scheda?: string }; gen?: string; /** carta di una mappa: mappa/rettangolo */ nodo?: string; /** sulla carta eliminata perché la domanda è stata corretta: l'id di quella che ne ha preso i ripassi */ verso?: string;
+  /** 24/12, carte sostituite per errore (ImportaCarte.tolte): quando è stata tolta, e che cosa ha deciso l'utente (r = rimessa, l = lasciata così) */ sost?: number; esito?: 'r' | 'l'; }
 type ModoCarte = 'gira' | 'scelta' | 'scrivi';
 
 const Carte = (() => {
@@ -283,7 +284,7 @@ const Carte = (() => {
     const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
     if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
   }
-  return { idDi, stessa, stessaRisposta, ancora, daCopie, viva, ricuci, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, pulisciCloze, collega, riempi, aggiungi, nuovoMazzo, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { idDi, riscritta, stessa, stessaRisposta, ancora, daCopie, viva, ricuci, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, pulisciCloze, collega, riempi, aggiungi, nuovoMazzo, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
@@ -539,6 +540,7 @@ function vistaCarte(): HTMLElement {
   const nuovoMazzo = async () => { const n = await chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', ''); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } };
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     MazziPiani.sezione(disegna),   // 21/12: mazzi di piani eliminati, «Tieni» o «Elimina»
+    [...Stato.rec.values()].some(r => { const c = r as Carta; return c.type === 'carta' && c.deleted && c.f && !c.verso && !c.esito; }) ? rigaDa('studio-verifica.js', () => typeof ImportaCarte !== 'undefined', () => ImportaCarte.rigaTolte()) : null,
     h('section.card', null,
       // U-101 (09/12): niente pulsante pieno disattivato. Senza mazzi l'azione piena è «＋ Nuovo mazzo»; senza carte per oggi una riga che lo dice
       tot.nuove + tot.ripasso ? h('button.btn.studia-ora', { onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, icona('play', 18), 'Ripassa ' + (tot.nuove + tot.ripasso) + ' carte')
@@ -550,12 +552,11 @@ function vistaCarte(): HTMLElement {
     h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', null, 'Mazzi'),
         radici.length ? h('button.btn-testo', { onclick: nuovoMazzo }, icona('piu', 16), 'Nuovo mazzo') : null),
       radici.length ? radici.flatMap(m => riga(m, 0)) : vuoto('Creane uno con «＋ Nuovo mazzo» o importa da Drive (file o cartelle), da Anki o da Quizlet.', 'Nessun mazzo')),
-    Carte.carte().length ? rigaTaratura() : null);
+    Carte.carte().length ? rigaDa('taratura.js', () => typeof Taratura !== 'undefined', () => Taratura.riga()) : null);
 }
-/** M4: il posto della taratura si riempie da solo quando arriva il file; senza rete non c'è niente da dire. */
-function rigaTaratura(): HTMLElement {
-  const p = h('div'), metti = () => { const r = typeof Taratura !== 'undefined' ? Taratura.riga() : null; if (r && p.isConnected) p.replaceWith(r); };
-  void caricaChunk('taratura.js', () => typeof Taratura !== 'undefined').then(metti, () => undefined); return p;
+/** Il posto di una riga che sta in un altro file: si riempie da solo quando arriva; senza rete non c'è niente da dire. */
+function rigaDa(file: string, pronto: () => boolean, fai: () => HTMLElement | null): HTMLElement {
+  const p = h('div', { hidden: true }); void caricaChunk(file, pronto).then(() => { const r = fai(); if (r && p.isConnected) p.replaceWith(r); }, () => undefined); return p;
 }
 
 function vistaMazzo(m: Mazzo): HTMLElement {

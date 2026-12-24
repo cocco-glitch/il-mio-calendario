@@ -590,6 +590,8 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .visore-corpo.carte-corpo { padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); }
 .carte-testa { display: flex; justify-content: center; margin-bottom: 10px; }
 .carte-modi { width: 100%; max-width: 360px; }
+.sostituita { padding: 14px 0; border-bottom: 1px solid var(--linea); }
+.sostituita .bottoni { margin-top: 10px; }
 .carte-contatore { margin-left: auto; font-weight: 600; color: var(--tenue); font-variant-numeric: tabular-nums; }
 .carte-area { display: flex; flex-direction: column; gap: 12px; align-items: stretch; max-width: 560px; margin: 0 auto; width: 100%; }
 .carta-mazzo { text-align: center; }
