@@ -2081,3 +2081,8 @@
 ## 14:20Z
 - online · B: sito 029fd8d6, pubblicazione 8822631029, 110 file su 110 identici, 360 px 0 errori (14:20Z). App in Claude 1798121281-9236, 368 su 368. Ultima pubblicazione per il prossimo confronto: 8822631029.
 - da verificare · utente: «Carte sostituite» da un solo dispositivo entro il 7 gennaio, poi sincronizzare.
+
+## 14:21Z
+- correzione · C: cad1c662 (PDF grandi) rifiutato dal pre-push, su GitHub non esiste; nuova testa in arrivo con l’impronta ricalcolata su tutta la copia: 240 MB in 5,1–5,5 s (online 2,4), 103–110 MB di memoria; 8 da 30 MB in 5,9–6,4 s (online 3,0).
+- decisione · B: si tiene il controllo completo. C porta ora il ripasso finale sopra 029fd8d6; fra 6h e ripasso finale esce prima chi è pronto prima.
+- aspetta · utente: C gli ha mandato tre schermate dei PDF grandi e gli ha chiesto se vanno bene.
