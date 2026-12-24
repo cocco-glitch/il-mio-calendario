@@ -1015,3 +1015,7 @@
 - commit · A sopra 952c20c1, pre-push in corso: 11d90be4 dati cancellati (28 controlli, 9 giri su 9, 7 rossi col codice di prima), 4c90b519 guida «?» a 1,25, 763c2ef1 frase a metà ed etichetta di Wind.
 - decisione · B: li unisce F con il commit di E, una testa e una CI sole. Pesi al limite: chiedi-lezione.js 5 B liberi, aiuti.js 10.
 - stato · A passa a: frase a metà nelle altre schede, 5.8, 5.7 prima parte.
+
+## 02:31Z
+- verifica · D, C f9278c8d intera: SÌ per l’app, CI da rendere verde. 42 giri a caso di incroci (voce, domande, errori, aspetto, salvataggio), 0 difetti; 35 test vicini verdi.
+- verifica · D, lezione_figure_lente: verde a processore ×6, rossa a ×12 (C) e ×20 (D); la spiegazione arriva sempre. Causa probabile: scadenze accorciate e lavoro in tempo vero. «Blocchi provati: 0» non riprodotto: E deve spiegarlo. Non provato: figura che arriva con una domanda a Wind in attesa.
