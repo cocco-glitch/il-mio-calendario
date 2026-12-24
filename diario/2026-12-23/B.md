@@ -2293,3 +2293,6 @@
 ## 16:39Z
 - UTENTE: «si» alla messa online di 2cda5c52 (ripasso finale, nomi quasi uguali, memoria piena), sito e app dentro Claude.
 - App dentro Claude aggiornata: versione 1798130373-143c. Push su main avviato, sito da confrontare.
+
+## 16:40Z
+- F: 8df1eac0 in locale, «n-1» uguale a «n - 1»; 24.535 prove, 0 sbagliate accettate, 0 giuste bocciate. Restano «n-k» e «1 - alfa»: 6h.8.
