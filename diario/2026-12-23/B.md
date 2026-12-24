@@ -2703,3 +2703,6 @@
 
 ## 22:23Z
 - 22:23Z C: 7ced35a7; «Ricalcola» sistema le sovrapposizioni già presenti.
+
+## 22:23Z
+- 22:23Z A: 0c1b760e in pre-push; preventivo della prova ridotta 310.000 token.
