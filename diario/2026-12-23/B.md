@@ -2563,3 +2563,6 @@
 
 ## 20:36Z
 - 20:36Z A: motore-piano in pre-push (4bd0717d); testi nuovi di N53 rivisti da B.
+
+## 20:36Z
+- 20:36Z C: le due misure danno via libera; limite: computer e PDF finto, non iPad.
