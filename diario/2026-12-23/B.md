@@ -837,3 +837,6 @@
 ## 00:22Z
 - commit · A 5826f3d5 (locale) = 8b8d6ed5 + C 0a03fd34 + attesa del test corretta (cricchetto_deboli rosso sul pre-push di 8b8d6ed5, nessun errore nell’app). Pre-push riparte; poi CI lì. Il salvataggio ora sono quattro commit: 5826f3d5 e8971fcc a7e96e58 3752d482.
 - decisione · B: CI su 5826f3d5 senza aspettare F; la correzione di F si unisce sopra con una seconda CI.
+
+## 00:23Z
+- verifica · CI 51469571416 su C 0a03fd34 tutta verde, D sì a fbedf98a (dopo cambia solo un test): PRONTA per l’ok, contiene 84a4273f e 2408bef6. Base del confronto: main 91bee8f2.
