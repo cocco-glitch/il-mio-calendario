@@ -2484,3 +2484,6 @@
 
 ## 19:44Z
 - UTENTE: «approvo sia i 3 punti dove mi contesti sia l'opzione A» (N53). Non è ancora un ok al codice.
+
+## 19:45Z
+- 19:45Z A: primi numeri verso le 21:00Z, studio completo verso le 22:30Z. Rischio visto: la soglia di IndicePagine è relativa al massimo dello stesso libro, quindi trova pagine anche dove l’argomento non c’è: misurare i falsi collegamenti.
