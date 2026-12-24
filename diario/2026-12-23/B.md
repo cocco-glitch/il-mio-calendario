@@ -2017,3 +2017,8 @@
 
 ## 13:28Z
 - online · main 36142596 (spinta 13:26Z, run 51594576962 verde), sito aggiornato 13:28Z, deployment 8821598715: 109 file su 109 uguali al pacchetto, 360 px con 0 errori. App dentro Claude 1798116753-aae9 (12:52Z).
+
+## 13:30Z
+- commit · F e652deaa su GitHub, pre-push verde. Causa: «Verifica» si poteva premere prima che il giudice fosse caricato (40–100 ms; con rete lenta il tasto sembrava morto). Ora si attiva quando è pronto, al massimo dopo 4 s. 3 rossi prima, 0 dopo; attese dei test invariate. CI sulla prossima testa, coi ritocchi al giudice (stima di F 40–50 minuti).
+- commit · F e5310487 in locale: «Era giusta» in Allenamento, 556 byte; serve spostare l’editor di «Modifica» fuori da app.js. Corretto anche: nei quiz creati in app le correzioni di «Modifica» si perdevano rifacendo il quiz.
+- da fare · «Nascondi domanda»: nei quiz creati in app la domanda ritorna rifacendolo; serve un posto per ripristinarla.
