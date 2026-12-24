@@ -404,12 +404,12 @@ const QuizApp = (() => {
       app.querySelector<HTMLElement>('.qz-era button')?.focus({ preventScroll: true });
     }
     function modifica(x: Voce): void {
-      Editor.apri(x.d, x.d.sk || s.id, nd => {
+      Editor.con(() => { if (P[cur] === x && !finito) Editor.apri(x.d, x.d.sk || s.id, nd => {
         const k = dati.domande.indexOf(x.d);
         if (!nd) { if (k >= 0) dati.domande.splice(k, 1); P.splice(P.indexOf(x), 1); if (!P.length) { finito = true; } else if (cur >= P.length) cur = P.length - 1; disegnaQ(); return; }
         if (k >= 0) dati.domande[k] = nd;
         cambia(x, nd); disegnaQ();
-      }, false, dati.focus || '');
+      }, false, dati.focus || ''); });
     }
     const differita = () => mq === 'esame' && !consegnato;
     // F4 (fusione, B19): «perché è giusta?» su ~1 giusta su 5 (scelta fissa per domanda); riquadro e tasti nel chunk quiz-perche.js
@@ -841,9 +841,10 @@ const QuizApp = (() => {
   return { apri, stat, esporta, modo };
 })();
 
-/** Q2: editor di una domanda (modifica, nascondi, ripristina l'originale, nuova): 07-editordomanda.ts, arriva al primo uso; con due tocchi si apre una volta sola. */
+/** Q2: editor di una domanda (modifica, nascondi, ripristina l'originale, nuova): 07-editordomanda.ts, arriva al primo uso; con due tocchi si apre una volta sola, e solo se sopra c'è ancora la stessa finestra. */
 const Editor = (() => {
   let n = 0;
-  const con = (fai: () => void) => { const k = ++n; void caricaChunk('studio-verifica.js', () => typeof EditorDomanda !== 'undefined').then(() => { if (k === n) fai(); }, () => avviso('Editor non disponibile: controlla la connessione.')); };
-  return { apri: (...a: Parameters<typeof EditorDomanda.apri>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.apri(...a); }), ripristina: (...a: Parameters<typeof EditorDomanda.ripristina>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.ripristina(...a); }) };
+  const sopra = () => [...document.querySelectorAll('dialog[open], .foglio-sfondo')].pop();
+  const con = (fai: () => void) => { const k = ++n, s = sopra(); void caricaChunk('studio-verifica.js', () => typeof EditorDomanda !== 'undefined').then(() => { if (k === n && s === sopra()) fai(); }, () => avviso('Editor non disponibile: controlla la connessione.')); };
+  return { con, apri: (...a: Parameters<typeof EditorDomanda.apri>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.apri(...a); }), ripristina: (...a: Parameters<typeof EditorDomanda.ripristina>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.ripristina(...a); }) };
 })();

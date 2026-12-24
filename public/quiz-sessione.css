@@ -23,6 +23,7 @@
 }
 .qz-pannello::backdrop { background: var(--bg); opacity: .55; }
 .qz-pannello-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qz-pannello:has(> .qz-pannello-testa:last-child)::after { content: 'Carico…'; color: var(--tenue); }
 .qz-pannello h2 { font-size: var(--t-3); margin: 0; }
 .qz-pannello textarea { display: block; width: 100%; margin: 12px 0; padding: 12px; resize: vertical; }
 .qz-pannello .chip { min-height: 44px; padding: 8px 12px; margin: 4px; white-space: normal; }

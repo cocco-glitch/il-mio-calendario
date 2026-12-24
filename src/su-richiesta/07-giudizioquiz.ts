@@ -12,10 +12,10 @@ const GiudizioQuiz = (() => {
     .replace(/\s+/g, ' ').trim().replace(/>=/g, '≥').replace(/<=/g, '≤').replace(/ ?([/=<>≤≥]) ?/g, '$1').replace(/^([+-]) (?=\d)/, '$1').replace(/(?:(?<=\p{L}{2}) ?!+|[ .;:])+$/u, '').replace(/, (?=\p{L}|[-+]?\d+\)$)/gu, ',').replace(/,/g, '.')
     .replace(/^(["']+) ?(.+?) ?\1$|^\((?![-+\d]+[.;][-+\d.; ]+\)$)([^()]+)\)$/, '$2$3').replace(/(\p{L}[aeiou])'(?= |$)/gu, '$1').replace(art || /^$/, '').replace(/(\p{L})-(?=\p{L})/gu, '$1 ');
   const GRECO: Record<string, string> = { α: 'alfa', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', λ: 'lambda', σ: 'sigma', τ: 'tau', χ: 'chi', ω: 'omega' };
-  /** Funzioni e unità: dopo, il trattino è un meno (cos-1, kPa-1), anche in maiuscolo. */
-  const FUNZIONE = /^((a|arc)?(sin|sen|cos|tan|tg|cot|sec|csc)h?|log|ln|exp|[kmcdnp]?(m|g|pa|j|w|v|hz|mol|ev|cal)|min|atm|bar|rad)$/i;
+  /** Dopo una funzione il trattino è sempre un meno (COS-60 non è COS60); dopo un'unità solo davanti a un esponente, 1–3 (kPa-1): PM-10, MG-63 e MIN-6 sono sigle. */
+  const FUNZIONE = /^((a|arc)?(sin|sen|cos|tan|tg|cot|csc)h?|log|ln|exp)$/i, UNITA = /^([kmcdnp]?(m|g|pa|j|w|v|hz|mol|ev|cal)|min|sec|atm|bar|rad)$/i;
   /** La stessa risposta con le lettere greche a parole e senza il trattino fra una parola e un numero (IL-2, omega-3); mai dopo una lettera sola o una funzione (x-1, cos-1), né se comincia con un numero (5 MΩ). */
-  const forme = (s: string) => { const g = (t: string) => t.replace(/[α-ω]/g, c => GRECO[c] || c).replace(/alpha/gi, 'alfa'); return NUMERO.test(s) ? [s] : [s, g(s), g(s.replace(/(\p{L}{5,}|[A-Z]{2,}|alfa|beta)[- ](?=\d)/giu, (t, w) => FUNZIONE.test(w) ? t : /.{5}|alfa|beta/i.test(w) || w === w.toUpperCase() ? w : t))]; };
+  const forme = (s: string) => { const g = (t: string) => t.replace(/[α-ω]/g, c => GRECO[c] || c).replace(/alpha/gi, 'alfa'); return NUMERO.test(s) ? [s] : [s, g(s), g(s.replace(/(\p{L}{5,}|[A-Z]{2,}|alfa|beta)[- ](?=(\d[\d.]*))/giu, (t, w, n) => FUNZIONE.test(w) || UNITA.test(w) && /^[1-3]$/.test(n) ? t : /.{5}|alfa|beta/i.test(w) || w === w.toUpperCase() ? w : t))]; };
   /** Scritti tutti e due in alto o in basso, uno al contrario dell'altro: x² e x₂. «x2» da tastiera vale per tutti e due. */
   const posti = (s: string) => Array.from(s.matchAll(/(\^?)([\d⁰¹²³⁴-⁹₀-₉])/g), m => { const i = SOPRA.indexOf(m[2]); return m[1] || i >= 0 && i < 12 ? 1 : i < 0 ? 0 : -1; }), opposti = (x: string, y: string) => { const p = posti(y); return posti(x).some((n, i) => n * p[i] < 0); };
   const norma = (s: string) => piana(s).toLowerCase();
