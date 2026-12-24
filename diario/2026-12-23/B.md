@@ -1648,3 +1648,6 @@
 ## 09:52Z
 - verifica · D, C 6c3c2c12 (N32): NO per un punto. Riaprendo «Flashcard» dello stesso ripasso nello stesso giorno ogni voto allontana ancora la carta: «Bene» 4 volte dal 05/01 al 09/03, «Facile» 4 volte al 24/12/2027. Il resto passa; studio_accensione B3 confermato più severo.
 - decisione · B: su una carta non in scadenza conta un voto al giorno; «Di nuovo» conta sempre. C lo corregge insieme all’80% e ai sotto-mazzi.
+
+## 09:52Z
+- commit · E 7c2e6dbd sostituisce 8b0b8d82 (anche frase_meta doveva caricare il file nuovo; app e byte uguali). In spinta insieme a 0e2e3871 (main 6e nel suo ramo) e d6727729 (figure con poca memoria: le didascalie restano, le immagini tornano). Oltre 200 test, ora non precisa. La 6g di A lo aspetta.
