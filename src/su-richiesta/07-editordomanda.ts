@@ -102,5 +102,13 @@ const EditorDomanda = (() => {
     for (const r of Banca.nascoste(sk)) { if (r.campi || r.nuova) Stato.salva(Object.assign(r, { nascosta: false }), true); else Stato.elimina(r.id); }
     fatto();
   }
-  return { apri, ripristina };
+  // ---------- «Era giusta» (07-quizapp.ts): la risposta si può ricordare? Mai se c'è un valore, se no un valore diverso sarebbe giusto per sempre ----------
+  /** C'è un valore: una cifra ovunque (CO2, x², ½), un numero a parole in italiano o in inglese, anche ordinale o frazione, oppure un romano di I, V e X (XII). «un» e «una» sono articoli. */
+  const UNITA_IT = 'un[oa]?|due|tre|quattro?|cinque?|sei|sette?|otto?|nove?', PAROLE = RegExp('^un[oa]$|(?<!\\p{L})(?!un[oa]?(?!\\p{L}))(?:(?:zero|dieci|(?:un|do|tre|quattor|quin|se)dici?|dici(?:as|an)?|(?:vent|(?:tr|quar|cinqu|sess|sett|ott|nov)ant|trent)[ia]?|cento?|mille?|mila|' + UNITA_IT + ')+(?:esim[oaie])?'
+    + '|(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|mezz|tripl)[oaie]|metà|doppi[oae]?|dozzin[ae]|(?:mili(?:on|ard)|biliard|bilion)[ei]|(?:centina|miglia)i[oa]?|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:-?fold)?|(?:(?:thir|four|fif|six|seven|eigh|nine)teen|twent|thirt|fort|fift|sixt|sevent|eight|ninet)(?:y|th|ieth)?'
+    + '|(?:hundred|thousand|[mbtr]+illion|dozen)(?:s|ths?)?|first|third|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf)ths?|hal(?:f|ves)|quarters?|twice|double|triple)(?!\\p{L})', 'iu');
+  /** Potrebbe essere un romano, ma anche altro (vitamina C, cromosoma X, «vi»): vale come numero solo se ce n'è uno sia nella chiave sia nella risposta. «I ribosomi» e «i geni» sono articoli. */
+  const FORSE = /(?<!\p{L})(?!I \p{Ll})[IVXLCDM]+(?![\p{L}'’])|(?<!\p{L})(?!i \p{L})[ivx]+(?![\p{L}'’])|^[ivxlcdm]+$/u;
+  const valore = (val: string, d: Pick<DomB, 'a'>): boolean => { const a = d.a || []; return [val, ...a].some(s => /\p{N}|(?<!\p{L})[IVX]{2,}(?!\p{L})/u.test(s) || PAROLE.test(s.normalize('NFC')) || /tré(?!\p{L})/iu.test(s)) || FORSE.test(val.trim()) && a.some(s => FORSE.test(s.trim())); };
+  return { apri, ripristina, valore };
 })();

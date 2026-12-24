@@ -387,19 +387,24 @@ const QuizApp = (() => {
       });
     }
     // 24/12 (sì dell'utente) «Era giusta»: sotto un completamento segnato sbagliato, in Allenamento. A parole la risposta entra fra le accettate della domanda
-    // (record dell'utente, come «Modifica»); con un numero cambia solo questo voto, se no un valore diverso sarebbe giusto per sempre.
+    // (record dell'utente, come «Modifica»); con un valore (cifre, numeri a parole o romani, nella chiave o nella risposta) cambia solo questo voto, se no un valore diverso sarebbe giusto per sempre.
     const puoEra = (x: Voce) => x.ok === false && x.d.t === 'fill' && mq !== 'esame' && !GiudizioQuiz.esclusa(String(x.picked), x.d);
-    function era(x: Voce): void {
+    /** Lo dice studio-verifica.js, chiesto quando compare il tasto; se entro 2 s non c'è, cambia solo il voto. */
+    const valore = (t: string, d: DomB) => Promise.race([Editor.carica().then(() => typeof EditorDomanda === 'undefined' || EditorDomanda.valore(t, d)), new Promise<boolean>(f => setTimeout(f, 2000, true))]).catch(() => true);
+    async function era(x: Voce): Promise<void> {
       if (x.era ? !x.ok : !puoEra(x)) return;
-      const d = x.d, t = String(x.picked), si = !x.era;
+      const d = x.d, t = String(x.picked), si = !x.era, voto = si ? !!(d.num || d.gen) || await valore(t, d) : !x.era!.t;
+      if (si && (x.era || !puoEra(x) || x.d !== d || finito || v.segnale.aborted)) return;   // intanto un altro tocco, «Modifica» o la fine
       salva(() => {
-        if (si ? d.num || d.gen || d.a!.some(GiudizioQuiz.numerica) : !x.era!.t) { correggi(x, si); if (si) x.era = {}; return; }
+        if (voto) { correggi(x, si); if (si) x.era = {}; return; }
         const id = 'mq-' + d.id, r = Banca.modDi(d), a0 = r?.campi?.a || d.a!, campi = { ...r?.campi, a: si ? a0.concat(t) : a0.filter(y => y !== t) }, nd: DomB = { ...d, ...campi, mod: true }, k = dati.domande.indexOf(d);
-        if (!si && x.era!.nuovo && Object.keys(campi).length < 2) { Stato.elimina(id); delete nd.mod; }
+        // il record si toglie solo se era nato con questo tocco e le risposte tornano quelle di partenza: un altro dispositivo può averne aggiunta una
+        if (!si && (!r || x.era!.nuovo && Object.keys(campi).length < 2 && JSON.stringify(campi.a) === JSON.stringify(r.originale?.a))) { if (r) Stato.elimina(id); delete nd.mod; }
         else Stato.salva({ ...(r || { id, type: 'modq', updatedAt: 0, qid: d.id, sk: d.sk || s.id, originale: Banca.pulisci(d) }), campi } as ModQ, true);
         if (k >= 0) dati.domande[k] = nd;
         cambia(x, nd); if (si) x.era = { t, nuovo: !r };
       });
+      if (P[cur] !== x) return;
       disegnaQ(); esito.textContent = si ? 'Corretto.' : 'Annullato: la risposta torna sbagliata.';
       app.querySelector<HTMLElement>('.qz-era button')?.focus({ preventScroll: true });
     }
@@ -465,7 +470,7 @@ const QuizApp = (() => {
       let s2 = bannerCaso(x) + (x.avv ? '<div class="qz-avviso">' + fmt(x.avv) + '</div>' : '') + '<div class="qz-box" id="qz-why"><span class="qz-etich">Correzione passo-passo</span><p class="qz-verdetto ' + (x.ok ? 'ok' : 'ko') + '">'
         + (x.ok ? 'Corretto.' : parte ? 'Non corretto. Prova a rifarlo un passaggio alla volta.' : mc ? 'Non corretto: la risposta giusta è ' + L[corretta(x)] + '.' : 'Non corretto: la risposta attesa è «' + fmt(d.show) + '».') + '</p>'
         + (x.ok && x.era ? '<div class="qz-era"><p class="tenue piccolo">' + (x.era.t ? 'Segnata giusta. «' + esc(x.era.t) + '» ora è fra le risposte accettate di questa domanda.' : 'Segnata giusta solo per questa volta: la risposta attesa non cambia.') + '</p><button type="button" class="chip" data-az="eraannulla">Annulla</button></div>'
-          : puoEra(x) ? '<div class="qz-era"><button type="button" class="chip" data-az="eragiusta">Era giusta</button></div>' : '')
+          : puoEra(x) ? (Editor.carica().catch(() => {}), '<div class="qz-era"><button type="button" class="chip" data-az="eragiusta">Era giusta</button></div>') : '')
         + (simbolo ? '<p class="tenue piccolo">Si scrive «' + esc(simbolo) + '», con la maiuscola.</p>' : '')
         + (d.num ? PR.passiHtml(d.num, x.ok ? 9 : x.visti || 0, fmt) : passiDi(d, mc && ew.some(Boolean)));
       if (!x.ok && mc && typeof x.picked === 'number' && ew[x.ord[x.picked] - 1]) s2 += '<div class="qz-perche"><b>Perché la tua risposta è sbagliata</b><p>Hai scelto «' + fmt(d.o![x.ord[x.picked]]) + '»: ' + fmt(ew[x.ord[x.picked] - 1]) + '</p></div>';
@@ -782,7 +787,7 @@ const QuizApp = (() => {
       else if (az === 'errori') nuovo(P.map((y, k) => y.ok ? -1 : dati.domande.indexOf(y.d)).filter(k => k >= 0), true);
       else if (az === 'tutto') { if (numeri) dati.domande = gen!(); nuovo(dati.domande.map((_, k) => k), false); }
       else if (az === 'modifica') modifica(x);
-      else if (az === 'eragiusta' || az === 'eraannulla') era(x);
+      else if (az === 'eragiusta' || az === 'eraannulla') void era(x);
       else if (az === 'nuova') Editor.apri(null, s.id, nd => { if (nd) { dati.domande.push(nd); avviso('Domanda aggiunta: comparirà quando rifai il quiz.'); } });
       else if (az === 'ripristina') Editor.ripristina(s.id, () => avviso('Ripristinate: rifai il quiz per vederle.'));
     });
@@ -845,6 +850,7 @@ const QuizApp = (() => {
 const Editor = (() => {
   let n = 0;
   const sopra = () => [...document.querySelectorAll('dialog[open], .foglio-sfondo')].pop();
-  const con = (fai: () => void) => { const k = ++n, s = sopra(); void caricaChunk('studio-verifica.js', () => typeof EditorDomanda !== 'undefined').then(() => { if (k === n && s === sopra()) fai(); }, () => avviso('Editor non disponibile: controlla la connessione.')); };
-  return { con, apri: (...a: Parameters<typeof EditorDomanda.apri>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.apri(...a); }), ripristina: (...a: Parameters<typeof EditorDomanda.ripristina>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.ripristina(...a); }) };
+  const carica = () => caricaChunk('studio-verifica.js', () => typeof EditorDomanda !== 'undefined');
+  const con = (fai: () => void) => { const k = ++n, s = sopra(); void carica().then(() => { if (k === n && s === sopra()) fai(); }, () => avviso('Editor non disponibile: controlla la connessione.')); };
+  return { carica, con, apri: (...a: Parameters<typeof EditorDomanda.apri>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.apri(...a); }), ripristina: (...a: Parameters<typeof EditorDomanda.ripristina>) => con(() => { if (typeof EditorDomanda !== 'undefined') EditorDomanda.ripristina(...a); }) };
 })();
