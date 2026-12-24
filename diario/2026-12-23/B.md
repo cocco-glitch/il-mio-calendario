@@ -2133,3 +2133,7 @@
 - A, prova dei tempi: versione nuova e base misurate nello stesso giro, 200 ms invariati, rosso anche se il rapporto supera 1,25. B: sì, ma senza secondo giro ammesso. Esce dopo N39.
 - A, peso: il calcolo del piano in un pezzo a parte (motore-piano.js, limite 14 KB) toglie 12,5 KB ad app.js. Serve il sì dell’utente; prima A prova che creare un piano e Ricalcola danno lo stesso risultato di oggi. Niente codice fino ad allora.
 - Tutorial in un pezzo a parte: no per ora.
+
+## 14:55Z
+- UTENTE: «approvo le proposte di A». Vale per la prova dei tempi e per il calcolo dei piani in motore-piano.js (limite 14 KB). Non è un ok alla messa online.
+- Condizione di B: stessi piani e stesso Ricalcola di oggi a parità di dati, provati prima della testa. Escono dopo N39.
