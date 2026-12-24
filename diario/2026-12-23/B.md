@@ -1430,3 +1430,7 @@
 
 ## 07:56Z
 - verifica · D, F 3a98d89a: wav, flac, ogg e aac oltre 24 MB leggibili, dialoghi a posto. NO per un punto: un mp3 di due registrazioni incollate con frequenze diverse perde in silenzio la seconda metà (119 s su 240; su 96213779 239). Mai online. F corregge.
+
+## 07:56Z
+- commit · A 76793cf8 (6e) spinto, pre-push verde in 1.773 s; contiene la 6d e C aede655f. CI 51540537705 avviata da B alle 07:56Z, D in parallelo.
+- commit · A 89330731 (6f) in locale, non spinto: senza conflitti; cambierà con la correzione di F sulle registrazioni incollate. audio-dividi.js ha 1 byte libero su 3.072: limite non toccato.
