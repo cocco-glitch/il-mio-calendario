@@ -6,6 +6,7 @@ e «Annulla» lasciava l'audio salvato.
 - E si stacca appena partito: non riprova all'infinito. F in pausa dello studente: non riparte da solo.
 - G interruzione breve (telefonata): non registra e lo dice, poi continua nella stessa parte; in pausa dello studente resta in pausa.
 - H il registratore si ferma da solo, a microfono buono: come A.
+- I una seconda registrazione mentre la prima è aperta: non parte e lo dice; quella in corso non si può trascrivere né buttare dall'elenco. Finita, se ne può fare un'altra.
 Microfono finto di Chromium, distacco e telefonata simulati con gli eventi della traccia; trascrizione e AI sostituite in pagina. Mai provato su iPhone."""
 import os
 from playwright.sync_api import sync_playwright
@@ -70,6 +71,13 @@ with sync_playwright() as p:
     tocca(pg, 'Pausa'); pg.evaluate("() => { __ev('mute'); __ev('unmute'); }"); ok(pg.evaluate("() => __rec[0].state") == 'paused', 'G in pausa dello studente resta in pausa'); tocca(pg, 'Riprendi a registrare'); dopo(pg, STATI, 'G «▶» riprende', 'recording')
     pg.evaluate("() => __ev('mute')"); tocca(pg, 'Fine e trascrivi'); dopo(pg, "() => __tr === 1", 'G «Fine» durante la telefonata trascrive'); fine(ctx, pg, 'G')
     ctx, pg = reg(b); pg.evaluate("() => __rec[0].stop()"); dopo(pg, STATI, 'H registratore fermo da solo: riparte', 'inactive,recording'); dopo(pg, DICE, 'H e lo dice', 'parte 2'); fine(ctx, pg, 'H')
+    ctx, pg = reg(b); pg.evaluate("() => __stacca()"); pg.wait_for_function(STATI, arg='inactive,recording'); salvate(pg, ['L:true'], 'I la parte 1 è salvata'); pg.evaluate(APRI); tasto = pg.get_by_role('button', name='Registra ora'); tasto.wait_for()
+    ok(pg.get_by_role('button', name='Trascrivi «').count() == 0 and pg.get_by_role('button', name='Butta la registrazione').count() == 0, 'I la registrazione in corso non è fra quelle da trascrivere o buttare'); tasto.click()
+    dopo(pg, DICE, 'I seconda registrazione: lo dice', 'Stai già registrando'); ok(pg.evaluate("() => [__rec.length, document.querySelectorAll('.audio-pillola').length]") == [2, 1], 'I e non parte'); ok(pg.evaluate("() => Ascolta.muta > 0"), 'I la voce resta spenta')
+    tocca(pg, 'Fine e trascrivi'); dopo(pg, "() => document.querySelectorAll('.audio-pillola.pronta').length === 2", 'I la prima si trascrive intera'); pg.evaluate(APRI); tasto.click(); dopo(pg, STATI, 'I finita la prima, se ne può fare un’altra', 'inactive,inactive,recording'); fine(ctx, pg, 'I')
+    ctx, pg = reg(b); pg.evaluate("() => { __no = true; }"); tocca(pg, 'Fine e trascrivi'); pg.evaluate(APRI); tocca(pg, 'Registra ora'); pg.wait_for_function(DICE, arg='Microfono non consentito'); pg.evaluate("() => { __no = false; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, STATI, 'I microfono negato una volta: poi si può registrare', 'inactive,recording'); fine(ctx, pg, 'I')
+    ctx, pg = reg(b); tocca(pg, 'Fine e trascrivi'); pg.evaluate("() => { window.__MR = MediaRecorder.prototype.start; MediaRecorder.prototype.start = () => { throw new DOMException('x', 'NotSupportedError'); }; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, DICE, 'I registratore che non parte: lo dice', 'non si può registrare'); ok(pg.evaluate("() => Ascolta.muta") == 0 and pg.locator('.audio-pillola:has(.audio-orologio)').count() == 0, 'I e non resta niente aperto')
+    pg.evaluate("() => { MediaRecorder.prototype.start = __MR; }"); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, "() => __rec.at(-1).state === 'recording'", 'I e dopo si può registrare'); fine(ctx, pg, 'I')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

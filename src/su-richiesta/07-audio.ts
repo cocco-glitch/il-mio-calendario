@@ -127,10 +127,12 @@ const Registrazioni = (() => {
   return { aggiungi, elenco, audio, elimina };
 })();
 
+/** 24/12: le parti della registrazione aperta. Una sola alla volta (due mescolavano pillole e voce); quella in corso non si trascrive né si butta dall'elenco. */
+const inCorso = new Set<string>();
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
 async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
   if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000); return; }
-  const salvate = await Registrazioni.elenco();   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
+  const salvate = (await Registrazioni.elenco()).filter(m => !inCorso.has(m.id));   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
     ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),
     ...(salvate.length ? [{ testo: '🗑 Butta ' + (salvate.length > 1 ? 'le ' + salvate.length + ' registrazioni salvate' : 'la registrazione salvata'), valore: 'butta', pericolo: true }] : [])],
@@ -146,10 +148,11 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     inp.click(); return;
   }
   if (s !== 'reg') return;
+  if (inCorso.size) { avviso('Stai già registrando: tocca «Fine» prima di iniziarne un\'altra.', 6000); return; }
   if (!navigator.mediaDevices || !(window as any).MediaRecorder) { avviso('Questo browser non registra audio: usa «Carica un file» (es. dal registratore di iPhone).', 6000); return; }
   const microfono = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } as any });
-  let st: MediaStream;
-  try { st = await microfono(); } catch (_) { avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
+  let st: MediaStream; inCorso.add('');   // già mentre chiede il microfono
+  try { st = await microfono(); } catch (_) { inCorso.clear(); avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
   // 24/12: il microfono può staccarsi (cuffie tolte, un'altra app, il sistema): il registratore si ferma da solo. Prima la pillola contava ancora e «Fine» non
   // trascriveva niente. Ora una registrazione è fatta di parti, una per ogni volta che il microfono riparte (due file audio non si possono incollare).
   type Parte = { m: Reg; pezzi: Blob[]; salvo: Promise<boolean>; chiusa: Promise<void> };
@@ -180,7 +183,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     // interruzione breve (telefonata, un'altra app): si riprende nella stessa parte quando il microfono torna
     t?.addEventListener('mute', () => { if (!mia() || muto) return; muto = true; if (r.state === 'recording') r.pause(); stato(); dice('⚠️ Il microfono è occupato, forse da una telefonata: ora non registro. Riparto da solo appena si libera.'); });
     t?.addEventListener('unmute', () => { if (!mia() || !muto) return; muto = false; if (!pausa) r.resume(); stato(); dice('🎙 Il microfono è libero' + (pausa ? ': tocca ▶ quando vuoi.' : ': registro di nuovo.'), 5000); });
-    parti.push(p); rec = r; r.start(10000);
+    parti.push(p); inCorso.add(m.id); rec = r; r.start(10000);
   }
   /** Il registratore si è fermato da solo. `prova`: si riparte subito col microfono che c'è (non se è durato meno di 5 s: si staccherebbe all'infinito). */
   async function perso(prova: boolean): Promise<void> {
@@ -191,7 +194,8 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   async function riparti(ms = 0): Promise<boolean> {
     let s: MediaStream; try { s = await microfono(); } catch (_) { return false; }
     if (finito || !staccato) { s.getTracks().forEach(t => t.stop()); return true; }
-    staccato = pausa = false; avvia(s); stato(); dice('⚠️ Il microfono si era staccato: registro di nuovo (parte ' + parti.length + '). L\'audio di prima è salvato.', ms); return true;
+    try { avvia(s); } catch (e) { console.warn('registratore', e); s.getTracks().forEach(t => t.stop()); return false; }
+    staccato = pausa = false; stato(); dice('⚠️ Il microfono si era staccato: registro di nuovo (parte ' + parti.length + '). L\'audio di prima è salvato.', ms); return true;
   }
   Schermo.tieni('registrazione');   // 11/12: richiesto di nuovo al ritorno nell'app (prima si perdeva alla prima uscita)
   const tic = setInterval(segna, 500);
@@ -206,10 +210,10 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const avvisoUscita = () => { if (document.hidden) avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
   document.addEventListener('visibilitychange', avvisoUscita);
   function fine(usa: boolean): void {
-    if (finito) return; finito = true; Ascolta.muta = 0;
+    if (finito) return; finito = true; Ascolta.muta = 0; inCorso.clear();
     clearInterval(tic); document.removeEventListener('visibilitychange', avvisoUscita); pillola.remove(); Schermo.tieni('registrazione', false);
     basta();
-    if (rec.state !== 'inactive') rec.stop();
+    if (rec && rec.state !== 'inactive') rec.stop();
     const D = Drive.collegato ? Drive.per() : null;
     void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine; 3 s se il registratore non dice di essersi fermato
       await Promise.race([p.chiusa, new Promise(r => setTimeout(r, 3000))]); await p.salvo;
@@ -217,7 +221,8 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     } })();
   }
   Ascolta.muta = 1; Ascolta.taci();   // 24/12: la voce dell'app finirebbe nella registrazione, e si sentirebbe in aula
-  avvia(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', parti[0].m.id, undefined, () => finito ? null : rec.state === 'recording' || 'pausa'), () => undefined);   // R6a B: lezione in aula
+  try { avvia(st); } catch (e) { console.warn('registratore', e); st.getTracks().forEach(t => t.stop()); fine(false); avviso('Questo microfono non si può registrare qui: usa «Carica un file».', 6000); return; }
+  void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', parti[0].m.id, undefined, () => finito ? null : rec.state === 'recording' || 'pausa'), () => undefined);   // R6a B: lezione in aula
   avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
 
   async function elabora(b: Blob, nome: string, id?: string, D = Drive.collegato ? Drive.per() : null): Promise<void> {   // D: l'account di quando nasce la trascrizione
