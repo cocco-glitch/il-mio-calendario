@@ -1908,3 +1908,7 @@
 - commit · A dc104e1d (91dd90ba più forma del piano), pre-push in corso. «Carte sostituite»: 364 ordini di rimessa, 337 sbagliati prima, 0 ora; 100 mazzi a caso, 142 storie sbagliate prima, 0 ora. La prova precedente «325 carte tutte giuste» NON valeva. Limite: due voti identici in tutto su due carte della stessa catena non si distinguono.
 - verifica · A: il rosso di v065_ecosistema veniva dal controllo sulla forma del piano; con dati veri non succedeva. Attese del test invariate.
 - ordine · A: unione finale con C 81f417f2 dopo la CI verde di 97d23cb7.
+
+## 12:21Z
+- UTENTE: la miniatura della 1.1 compare ed è evidenziata; la prima volta che la voce la nomina la pagina salta in fondo alla lezione e non si apre niente, dalla seconda in poi la frase viene saltata.
+- verifica · B: escluse in Chromium immagine in ritardo e altezze 520, 620 e 820. Tre ipotesi a E (si richiude subito per uno spostamento del testo, ramo del bordo dopo lo scorrimento, misura sbagliata del testo su Safari); da provare in WebKit.
