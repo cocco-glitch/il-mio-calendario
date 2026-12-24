@@ -148,7 +148,7 @@ const Ripassi = (() => {
     if (er.startsWith('appunto:')) { const a = Stato.prendi<Appunto>(id.slice(0, id.lastIndexOf(':'))); return a && !a.deleted && a.sub ? materiaDi(a.sub) : undefined; }
     return undefined;
   }
-  /** 24/12 (variante A, in attesa dell'utente): chi ha la data di ripasso oltre l'esame non tornava più prima. Negli ultimi 7 giorni torna una volta: ogni giorno la
+  /** 24/12 (scelta dell'utente): chi ha la data di ripasso oltre l'esame non tornava più prima. Negli ultimi 7 giorni torna una volta: ogni giorno la
    *  sua parte (quanti ne restano ÷ giorni rimasti), i più deboli prima; mai il giorno dell'esame. Si legge soltanto: nessuna data salvata cambia, e il risultato
    *  dipende solo dai dati, quindi è uguale su ogni dispositivo. Un esame senza materia vale per tutte, come nella priorità della coda. */
   const FINALI = 7;

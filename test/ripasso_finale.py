@@ -1,4 +1,4 @@
-"""24/12/2026, variante A (in attesa dell'utente): ciò che ha la data di ripasso oltre l'esame torna una volta negli ultimi 7 giorni. Dati inventati, servizi spenti.
+"""24/12/2026, ripasso finale (scelta dell'utente): ciò che ha la data di ripasso oltre l'esame torna una volta negli ultimi 7 giorni. Dati inventati, servizi spenti.
 - 100, 300 e 1.000 carte: ognuna una volta, parti uguali ogni giorno, le più deboli prima, niente prima dei 7 giorni, il giorno dell'esame e dopo;
 - stesso elenco su due dispositivi (record in ordine diverso) e alla riapertura; un giorno saltato si ridistribuisce; già vista in quei giorni non torna;
 - si legge soltanto: nessun record cambia; esame spostato o tolto, tutto come prima; esame senza materia vale per tutte, di un'altra materia no, di due conta il primo;
