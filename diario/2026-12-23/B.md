@@ -1826,3 +1826,6 @@
 ## 11:29Z
 - commit · C 0ab1a213 su GitHub (pre-push verde in 464 s); unione con bfb0c03e in 3e38150d, in spinta. Segno «lavoro in corso» provato su coda, tasto singolo e sottofondo. app.js 1.942 byte liberi.
 - ordine · C aggiunge un test per libero() con la coda interrotta; poi CI e D. Ripasso finale con N38 e N33 sopra questa testa; la 6g esce prima.
+
+## 11:31Z
+- verifica · B: test/prepara_tutti.py su 0ab1a213 TUTTO OK, sei foto a 2x mandate all’utente. Domanda aperta con le foto: togliere «Deseleziona», doppione di «Fine».
