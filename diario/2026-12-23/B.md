@@ -1114,3 +1114,7 @@
 ## 03:34Z
 - commit · A 38408f18, coda completa (frase a metà, appunto diviso, minuti per lezione, flashcard), pre-push in corso, poi CI. 6 rossi prima, 0 ora. app.js: +2.771 B su 952c20c1, 1.908 liberi; A prepara lo spostamento del codice di riserva.
 - verifica · dati_cancellati: 66 giri di A e 12 di D sullo stesso test, 0 blocchi: limite superiore al 95% circa 3,8% a giro (non 2,5%: i 56 giri di D erano di un altro banco). Causa ignota, ora c’è una guardia che dice il passo. 11d90be4 rientra se la CI di 38408f18 è verde.
+
+## 03:40Z
+- errore · F, già online, riprodotto in Chromium: registrazione oltre 24 MB (circa 105 minuti a 32 kbit/s) apre tutto in memoria (1,6 GB) e dà «file troppo grande da dividere», zero chiamate a Groq. L’audio resta salvato. Su iPhone non provato. Precedenza a F.
+- commit · F: unione con C c94333c4 in locale, pre-push in corso, poi CI.

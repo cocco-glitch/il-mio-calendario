@@ -78,6 +78,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
 - «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto quasi tutto; D ha trovato un caso rimasto, F lo chiude).
 - **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (corretto da F, da verificare).** Attenzione: il tempo sulla pillola continua ad avanzare anche a microfono fermo, quindi non dice nulla. Se dopo «Fine» non parte la trascrizione: Lezione audio › «↻ Trascrivi…» dovrebbe avere l'audio fino al distacco (letto nel codice, non provato).
+- **Una registrazione oltre circa 105 minuti non si trascrive** («file troppo grande da dividere»); l'audio resta salvato (F, in corso). **Fino alla correzione: ferma e ricomincia ogni ora**, per esempio durante la pausa.
 - Due registrazioni insieme: la voce può tornare mentre la seconda registra, e l'elenco offre di **buttare quella in corso** (corretto da F, da verificare).
 - Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
 

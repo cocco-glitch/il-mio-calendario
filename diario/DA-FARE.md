@@ -77,6 +77,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - 3.3.g `da verificare` (D) `e9a683de`, **già online:** microfono che si stacca mentre registri: orologio che andava avanti (10:04 con 3 s registrati), nessun avviso, «Fine» senza trascrizione. Ora avviso subito e «parte 2» da sola; se il microfono manca, «Ferma» e ▶ riprova. Da provare su iPhone vero: telefonata, cuffie.
   - 3.3.h `da verificare` (D) `e94ed27f`, già online: due registrazioni insieme, la seconda ora non parte. Trovato lì: l'elenco offriva di **buttare quella in corso**; ora mostra solo quelle finite.
   - 3.3.i `in corso` (F) **Blindare la registrazione**: app chiusa, memoria finita, Groq che cade o limite raggiunto, cambio account, due ore di audio.
+  - 3.3.l `in corso` (F, precedenza) **già online: oltre circa 105 minuti la registrazione non si trascrive** (sopra 24 MB apre tutto in memoria, 1,6 GB, poi «file troppo grande da dividere»). L'audio resta salvato. Correzione: cambiare parte prima del limite; una via anche per le registrazioni già salvate.
   - 3.3.e `da verificare` (D) test fissi in `6c8b3c9c`: D7, E2, C7, C8, D6, E7, E9, A8, B8, A10 verdi.
   - Trovati da D: aspetto di Wind da un altro dispositivo e frecce nelle scelte uniche corretti in `8e9849b9`, `da verificare` (D). Resta: stile e colore cambiati su due dispositivi senza rete, vale solo l'ultimo.
 
