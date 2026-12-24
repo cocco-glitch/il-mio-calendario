@@ -44,7 +44,7 @@ const CopiaPdf = (() => {
           Stato.salva(ora);
           if (dati.length > 9e6) {
             const blob = new Blob([dati as unknown as BlobPart]);
-            void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(ora, q, blob, false))
+            void Schermo.durante(caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(ora, q, blob, false)))
               .catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
           }
         }
@@ -55,7 +55,7 @@ const CopiaPdf = (() => {
     return lista.length - fatti;
   }
   /** Copia i PDF che mancano (un giro alla volta); restituisce quanti restano solo su questo dispositivo. */
-  function copiaTutti(): Promise<number> { return corsa || (corsa = giro().finally(() => { corsa = null; })); }
+  function copiaTutti(): Promise<number> { return corsa || (corsa = Schermo.durante(giro()).finally(() => { corsa = null; })); }
   /** 17/12 (richiesta dell'utente): «Prepara per Claude» della Biblioteca, in chiaro e con gli errori a vista. Ogni PDF: copia su Drive
    *  se è solo sul dispositivo, testo salvato (quello che leggono giornata, quiz e lettore in Claude), oltre 9 MB i blocchi delle figure. */
   async function preparaLibro(l: LibroRec, passo: (s: string) => void): Promise<void> {
@@ -84,5 +84,5 @@ const CopiaPdf = (() => {
   }
   /** Tutti i PDF del libro hanno su Drive il testo della loro versione (una ricerca sola). */
   const pronto = (l: LibroRec) => caricaFontiDrive().then(() => FontiStudioDrive.leggibili([l])).then(r => r.di > 0 && r.n === r.di);
-  return { copiaTutti, daCopiare, preparaLibro, pronto };
+  return { copiaTutti, daCopiare, preparaLibro: (l: LibroRec, passo: (s: string) => void) => Schermo.durante(preparaLibro(l, passo)), pronto };
 })();

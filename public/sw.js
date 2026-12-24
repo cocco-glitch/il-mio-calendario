@@ -68,6 +68,14 @@ self.addEventListener('fetch', e => {
     e.waitUntil(rete.catch(() => null));
     return;
   }
+  // N34 (24/12): un modulo si dà solo alla pagina della stessa build (?v=…&b=build). A una pagina più vecchia di questo worker si risponde con la
+  // firma di qui (caricaChunk propone di ricaricare); alle app uscite prima, che non mandano b, con l'avviso già pronto. Pagina più nuova → rete.
+  const qui = CACHE.slice(4), b = url.searchParams.get('b') || '';
+  if (url.searchParams.has('v') && b < qui) {
+    e.respondWith(new Response(b ? 'IB="' + qui.slice(-4) + '"' : 'avviso("L’app si è aggiornata: ricaricala per aprire questa parte.",12000,void 0,[{testo:"Ricarica",fn:()=>location.reload()}])', { headers: { 'content-type': 'text/javascript; charset=utf-8' } }));
+    return;
+  }
+  if (b > qui) return;
   // K-09: il ripiego su index.html solo per una navigazione: un .js che manca, offline, riceve un errore di rete, non una pagina HTML
   if (e.request.mode === 'navigate') {
     e.respondWith(dallaCache().then(r => r || fetch(e.request).catch(() => caches.open(CACHE).then(c => c.match('index.html')))));
