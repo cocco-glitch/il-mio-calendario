@@ -30,6 +30,13 @@ with sync_playwright() as pw:
                 r[due] = pg.evaluate(PROVA, due); ctx.close()
             ok(all(r.values()) and all(d < '2027-01-11' for l in r.values() for d in l), '%s: ripassi prima dell’esame con ogni scadenza %s' % (tit, [len(l) for l in r.values()]))
             ok(all(r[d] and r[d][0] >= '2027-01-05' for d in ('2027-01-11', '2027-01-12', '2027-03-01')), '%s: carte oltre l’esame, il ripasso cade nell’ultima settimana' % tit)
+    # sotto-mazzi (anche di secondo grado): il piano legge la scadenza più vicina, ovunque sia la carta
+    SOTTO = """([liv, due]) => { let padre = creaMazzoPiano('ai-r1', 'U1', 'U1'); const z = Stato.prendi(padre); for (let i = 0; i < liv; i++) { Stato.salva({ ...z, id: 'mz-s' + i, updatedAt: 0, nome: 's' + i, padre }); padre = 'mz-s' + i; }
+      Stato.salva({ id: 'ca-s', type: 'carta', updatedAt: 0, mazzo: padre, f: 'f', r: 'r', tipo: 'base' }); Stato.salva({ id: 'mem-cr-ca-s', type: 'memoria', updatedAt: 0, er: 'carta:ca-s', d: 5, s: 5, due, ultimo: '2026-12-23', n: 2, lapsi: 0, log: [] }); }"""
+    for giu, principale, sotto, atteso in ((1, '2027-03-01', '2026-12-29', '2026-12-29'), (2, '2027-03-01', '2026-12-29', '2026-12-29'), (1, '2026-12-29', '2027-03-01', '2026-12-29'), (1, '2027-03-01', '2027-04-01', '2027-01-05')):
+        ctx, pg = pagina(); pg.evaluate(CREA, ['BIO', 'Biologia', 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': 4, 'livelloIntensita': 2, 'personalizzata': True}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00')
+        pg.evaluate(SOTTO, [giu, sotto]); l = pg.evaluate(PROVA, principale); ctx.close()
+        ok(l and l[0] == atteso, 'mazzo al %s, sotto-mazzo di grado %d al %s: il primo ripasso è il %s %s' % (principale, giu, sotto, atteso, l))
     # il de-load parte da solo dopo gli errori (rilevatore vero, nessun tasto premuto) e ricalcola: anche lì i ripassi restano
     ERRORI = """() => { Drive.primaFatta = true; const id = 'qc-er'; Stato.salva({ id, type: 'qcreato', updatedAt: 0, titolo: 'q', materia: 'BIO', creato: '2026-12-01T08:00:00Z', domande: [1, 2, 3, 4, 5, 6].map(i => ({ id: id + '-' + i, sk: id, t: 'fill', lv: 'Completamento', q: 'a' + i, a: ['1'], show: '1', e: 'b' })) });
       for (let i = 1; i <= 6; i++) Stato.salva({ id: 'sq-' + id + '-' + i, type: 'statq', updatedAt: 0, sk: id, n: 6, ok: 5, esito: false, ultima: '2026-12-23', confidenceLog: [1, 2, 3, 4, 5].map(() => ({ ts: '2026-12-10T10:00:00Z', corretto: true, livelloCertezza: 2 })).concat([{ ts: '2026-12-23T07:00:00Z', corretto: false, livelloCertezza: 2 }]) });
