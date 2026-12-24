@@ -906,3 +906,6 @@
 ## 01:01Z
 - verifica · A: causa di rapido_comandi confermata (con 400 ms di ritardo cade 3 volte su 3). Con il disco muto il messaggio dice «…» invece di restare vuoto. 265 test in prova con lo stesso ritardo.
 - verifica · B: CI 51476077147 ha un SECONDO rosso, gruppo 5, cartelle_vista «Wind sa spiegarlo», non casuale: accorciando le novità (ccc57122) è sparita «cartelle e sottocartelle». Si rimette la frase, il test non si tocca. A aveva letto la CI prima che il gruppo 5 finisse.
+
+## 01:02Z
+- verifica · A (locale): frase «cartelle e sottocartelle» rimessa, aiuti.js 11.161/11.264 B; cartelle_vista, mascotte_novita e rapido_comandi verdi, l’ultimo 3 su 3 anche rallentato. Giro lento: 27 test su 265, nessun rosso finora.
