@@ -19,12 +19,13 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
   - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà.
   - 6g.1.b `da verificare` (D) «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa.
   - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
+  - 6g.1.f `da fare` (C, commit separato dopo il primo; trovato da D, **già online**) due file diversi finiscono in un libro solo senza domanda, se i nomi differiscono per punteggiatura, accenti o lettere non latine (50 file → 17 o 25 libri). Id dei libri già presenti invariati; «50 PDF in n libri» quando si uniscono davvero.
   - 6g.1.d poi: una CI, D, avviso all'utente → `ok`.
   - 6g.1.e `da fare` appena online: **blindare «aggiungere materiali»** (C, D con un elenco suo): dispositivo, Drive, file dentro un libro, doppioni e nomi uguali, copia su Drive, «Prepara tutti», rete assente, accesso scaduto, app chiusa a metà.
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
-- **6h quiz** (F `e833755d`): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
+- **6h quiz** (F `53dee08b`, su GitHub verso le 15:27Z): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
 - **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): CI in corso, D → `ok`. Da unire sopra la testa di N39.
-- **4 figure ingrandite** (E): testa unica → pagina di prova aggiornata → **avvisare l'utente** → prova su iPad.
+- **4 figure ingrandite** (E `ba2d407d`): pagina di prova aggiornata il 24/12 → **avvisare l'utente** → prova su iPad.
 - **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola.
 **🟡 POI: già decise**
 - **N41 «Era giusta»** nei quiz scritti (F): foto a 360 px e testi → `ok`.
@@ -37,7 +38,7 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 **⏳ ASPETTA L'UTENTE**
 - «Carte sostituite» (5.10.f): **entro il 07/01**, da un dispositivo solo.
 - **N48** «Ripristina tutti» nel cestino: sì o no.
-- Prova di «Prepara tutti» su 2–3 PDF; domande aperte del RIEPILOGO, poche alla volta.
+- Domande aperte del RIEPILOGO, poche alla volta. («Prepara tutti»: **provato dall'utente il 24/12 su Biologia, 30–31 file insieme, «è stato un successo»**.)
 **⚪ DOPO L'ESAME**: gruppo 7, poi il gruppo 8 (personalità di Wind), sempre ultimo.
 
 ## Notte 23→24/12 (overnight: l'utente dorme, nessuna domanda, niente messa online, niente Drive)
@@ -230,3 +231,6 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - **Misura:** minuti studiati di seguito e lezioni finite, insieme alle risposte giuste nei giorni dopo. Se sale solo il gradimento, lo si dice.
 - **Fermi:** cambia il tono, mai i fatti; se la risposta è sbagliata lo dice nella prima frase; Wind non si finge una persona.
 - **Passi:** 8.1 schizzo e frasi d'esempio all'utente (**chiesto da lui il 23/12: «mostrami lo schizzo della personalità quando arriva il suo turno»**; niente codice prima del suo sì) → 8.2 prova alla cieca (mescolato si riconosce? i fatti restano uguali?) → 8.3 codice → 8.4 `ok` → 8.5 blindare.
+- **8.6 Wind che si adatta (utente, 24/12; dopo l'esame):** oltre alle personalità scelte, un'opzione in cui Wind si adatta allo studente: come scrive, che domande fa nelle lezioni e in chat, punteggiatura, dialetto (siciliano, romagnolo, milanese, romano…), orari e uso dell'app. Non ricrea gli errori: si adatta nel lessico e nella personalità, «a braccetto» con quella dell'utente. La gerarchia di 8 resta.
+  - **Paletti proposti da B, da discutere con l'utente:** si adatta il modo di parlare, mai i fatti, i termini tecnici o la correzione degli errori; profilo leggibile, correggibile e cancellabile, spento finché non lo si accende; calcolo sul dispositivo dove si può; dialetto a dosi, con prova alla cieca di chi lo parla.
+  - **Passi:** schizzo → profilo a 0 token (lunghezza delle frasi, registro, parole ricorrenti, orari) → prova alla cieca adattato contro standard, su gradimento E risposte giuste dopo giorni → codice.

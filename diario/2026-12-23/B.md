@@ -2144,3 +2144,9 @@
 
 ## 14:58Z
 - Handoff su Drive riscritto (§1 stato, §2 lista a quattro urgenze con gli stessi numeri), 17.798 byte. Id nuovo 1047nwEkC6gMtWQrJphsNQO7IMdbYM_mU; il precedente resta come «(vecchio 24-12 a)».
+
+## 15:02Z
+- UTENTE: «Prepara tutti» provato su Biologia, 30–31 file insieme: «è stato un successo». Prova chiusa.
+- UTENTE: Wind che si adatta allo studente (lessico, tono, dialetto, abitudini), opzione in più nel gruppo 8, dopo l’esame. In lista come 8.6.
+- D su N39: 37 compatibile con un’interruzione a metà; trovata una fusione silenziosa di file diversi (6g.1.f, a C).
+- F: testa della 6h ora 53dee08b (corretto un test, app identica). E: figure pronte in ba2d407d.
