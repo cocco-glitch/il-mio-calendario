@@ -1,6 +1,6 @@
 // 07-giudizioquiz.ts — 24/12: la risposta scritta di un completamento è giusta? Un posto solo, senza AI (chunk quiz-sessione.js, sempre caricato prima di un quiz).
 // Numeri e unità li giudica Problemi.scritta (quiz-problemi.js, caricato se una chiave comincia con un numero).
-// Regole sulla lingua e sulla forma, mai su una fonte. Test: test/quiz_voto.py (gruppo B).
+// Regole sulla lingua e sulla forma, mai su una fonte. Test: test/quiz_voto_scritto.py e test/quiz_coppie.py.
 const GiudizioQuiz = (() => {
   const SOPRA = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉₊₋';
   /** L'articolo davanti non cambia la risposta, se dopo c'è uno spazio («an-aerobic» non è «aerobic»). Dalla chiave si toglie solo se minuscolo («La minore» è un nome); «a» solo se la domanda è in inglese e davanti a una parola (banda A; «a tipica» è «atipica» staccata). */
@@ -49,5 +49,9 @@ const GiudizioQuiz = (() => {
   }
   /** Voto quando non si può più chiedere (tempo scaduto): la domanda non diceva l'unità, quindi conta il numero. */
   const giusta = (val: string, d: Pick<DomB, 'a' | 'q'>, P?: typeof Problemi): boolean => !!(giudica(val, d, P) ?? giudica(P ? val.slice(0, val.lastIndexOf(P.leggi(val)!.u)) : /^[^a-z%°µμ]*/i.exec(val)![0], d, P));
-  return { norma, numerica, giudica, giusta, stessaScritta };
+  /** La domanda dice già che questa risposta è sbagliata: è fra virgolette nella spiegazione dell'errore, oppure è fra le opzioni sbagliate. */
+  const esclusa = (val: string, d: DomB): boolean => giusta(val, { q: d.q, a: (d.o || []).slice(1).concat([...[d.ew || [], d.erroreTipico || ''].flat().join(' ').matchAll(/[«“"]([^«»“”"]+)[»”"]/g)].map(m => m[1])) });
+  /** Il simbolo (1–2 lettere: Mg, K) da ricordare con la maiuscola, se manca nella risposta. Non se lo spazio apre la frase: lì la maiuscola è della frase; «No» non è un simbolo. */
+  const simbolo = (val: string, d: DomB): string => /(^|[.?!])\s*(…|\.{4})/.test(d.q) ? '' : (d.a || []).find(r => /^[A-Z][a-z]?$/.test(r) && (!r[1] || FORMULA.test(r)) && r.toLowerCase() === val.trim()) || '';
+  return { norma, numerica, giudica, giusta, esclusa, stessaScritta, simbolo };
 })();

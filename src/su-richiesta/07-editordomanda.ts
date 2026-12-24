@@ -3,7 +3,6 @@
 const EditorDomanda = (() => {
   const LIV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
   const area = (v: string, righe = 2, ph = '') => h('textarea', { rows: righe, value: v, placeholder: ph }) as HTMLTextAreaElement;
-  const pulisci = (d: DomB): Partial<DomB> => { const c: any = { ...d }; delete c.id; delete c.sk; delete c.mod; delete c.nuova; return c; };
 
   /** focus: lista dei concetti della scheda (banca). Blocco 7: con ≥ 2 concetti l'editor offre «Concetto», che prevale sull'assegnazione automatica. */
   function apri(d0: DomB | null, sk: string, fatto: (d: DomB | null) => void, inBozza = false, focus = ''): void {
@@ -67,8 +66,8 @@ const EditorDomanda = (() => {
       return n;
     };
     const salvaRec = (r: Partial<ModQ>) => {
-      const base: ModQ = r0 && !r0.deleted ? r0 : { id: recId, type: 'modq', updatedAt: 0, qid: d.id, sk };
-      if (!base.originale && d0 && !d0.nuova) base.originale = pulisci(d0);
+      const base: ModQ = (d0 && Banca.modDi(d0)) || { id: recId, type: 'modq', updatedAt: 0, qid: d.id, sk };
+      if (!base.originale && d0 && !d0.nuova) base.originale = Banca.pulisci(d0);
       Stato.salva(Object.assign(base, r), true);
     };
     const f = foglio({
@@ -91,8 +90,8 @@ const EditorDomanda = (() => {
       salva: () => {
         const n = leggi(); if (!n) return false;
         if (inBozza) { fatto(n); return; }
-        if (nuova || (d0 && d0.nuova)) salvaRec({ nuova: true, campi: pulisci(n), nascosta: false });
-        else salvaRec({ campi: pulisci(n), nascosta: false });
+        if (nuova || (d0 && d0.nuova)) salvaRec({ nuova: true, campi: Banca.pulisci(n), nascosta: false });
+        else salvaRec({ campi: Banca.pulisci(n), nascosta: false });
         fatto({ ...n, mod: true, nuova: nuova || !!(d0 && d0.nuova) });
         avviso(nuova ? 'Domanda creata.' : 'Modifica salvata.');
       },
