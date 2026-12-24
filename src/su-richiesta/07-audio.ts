@@ -27,6 +27,23 @@ const Lezioni = (() => {
     const x = b.size > max && await dividi(b, max < MAX ? max : undefined); if (x) return x;
     return b.size <= MAX ? [{ b, da: 0, nome: 'lezione.' + estensione(b) }] : caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.decodifica(b));
   }
+  /** Due parti hanno qualche secondo in comune, sentito due volte. Gli orari del riconoscitore sbagliano anche di un secondo: valgono le parole. Si cerca il
+   *  tratto più lungo di parole uguali, a orari vicini: fin lì la parte vecchia, poi la nuova. Si taglia a fine frase, se dentro il tratto ce n'è una. */
+  function unisci(out: Segmento[], nuovi: Segmento[], da: number): void {
+    const di = (x: Segmento) => x.t.split(/\s+/), piana = (y: string) => y.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const parole = (l: Segmento[], z: number) => l.flatMap((x, i) => x.e < da - 3 || x.s > z ? [] : di(x).map((w, k, v) => ({ w: piana(w), i, k, t: x.s + (x.e - x.s) * k / v.length, fine: k === v.length - 1 })));
+    const A = parole(out, Infinity), B = parole(nuovi, da + SOPRA + 3); let voto = 0, fa = 0, fb = 0, n = 0, prima: number[] = [];
+    A.forEach((a, i) => { prima = B.map((b, j) => { const r = a.w && a.w === b.w ? (prima[j - 1] || 0) + 1 : 0, v = r - Math.abs(a.t - b.t); if (r > 2 && v > voto) { voto = v; fa = i; fb = j; n = r; } return r; }); });
+    if (n) {
+      const q = Math.max(0, Array.from({ length: n }, (_, x) => x).findIndex(x => B[fb - x].fine)), a = A[fa - q], b = B[fb - q];
+      out.length = a.i + 1; out[a.i] = { ...out[a.i], t: di(out[a.i]).slice(0, a.k).concat(di(nuovi[b.i])[b.k]).join(' ') };   // l'ultima parola con la punteggiatura della parte nuova
+      nuovi.splice(0, b.i + 1, ...(b.fine ? [] : [{ ...nuovi[b.i], s: b.t, t: di(nuovi[b.i]).slice(b.k + 1).join(' ') }]));
+      return;
+    }
+    // niente in comune (silenzio, voce lontana): decidono gli orari, e nel dubbio si tiene
+    if (out[out.length - 1].s > da + .5) out.pop();
+    const t = out.length ? out[out.length - 1].e : 0; while (nuovi.length && nuovi[0].e < t + .3) nuovi.shift();
+  }
   async function trascrivi(b: Blob, prompt: string, modello: string, passo: (t: string) => void, gia: Gia, nota: () => void, solo?: Segmento[]): Promise<Segmento[]> {
     const ps = await pezzi(b, solo && 2 << 20), out: Segmento[] = [], ultima = (t: number) => { let i = ps.length - 1; while (i && ps[i].da > t) i--; return i; };
     // secondo ascolto: solo le parti (~8 minuti) coi punti dubbi, non tutta la lezione; una frase a cavallo le prende tutte e due
@@ -37,13 +54,7 @@ const Lezioni = (() => {
       const k = modello + ' ' + (i + 1) + '/' + ps.length, sg = gia[k] || await whisper(ps[i].b, ps[i].nome, modello, prompt + (out.length ? ' ' + out.slice(-3).map(x => x.t).join(' ') : ''));
       if (!gia[k]) { gia[k] = sg; nota(); }
       const nuovi = sg.map(x => ({ ...x, s: x.s + ps[i].da, e: x.e + ps[i].da }));
-      if (i && out.length) {   // secondi in comune: la frase sul taglio vale dalla parte nuova, dov'è intera; nel dubbio si tiene, poi si tolgono le parole ripetute
-        if (out[out.length - 1].s > ps[i].da + .5) out.pop();
-        const t = out.length ? out[out.length - 1].e : 0; while (nuovi.length && nuovi[0].e < t + .3) nuovi.shift();
-        while (nuovi.length && out.length && out[out.length - 1].s >= nuovi[0].s - .01) out.pop();
-        if (nuovi.length && out.length) { const w = (y: string) => y.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), a = w(out[out.length - 1].t), b = nuovi[0].t.split(/\s+/);
-          for (let n = Math.min(a.length, b.length); n; n--) if (a.slice(-n).join(' ') === w(b.slice(0, n).join(' ')).join(' ')) { nuovi[0] = { ...nuovi[0], t: b.slice(n).join(' ') }; break; } }
-      }
+      if (i && out.length) unisci(out, nuovi, ps[i].da);
       out.push(...nuovi);
     }
     return out.filter(x => x.t);
@@ -105,7 +116,7 @@ const Lezioni = (() => {
     seg.forEach((x, i) => { if (!cur) da = x.s; cur += (cur ? ' ' : '') + x.t; if (x.e - da > 60 || i === seg.length - 1) { par.push('[' + mmss(da) + '] ' + cur); cur = ''; } });
     return '## Lezione audio · ' + titolo + '\n' + par.join('\n\n') + '\n';
   }
-  return { processa, inMarkdown, mmss, dividi, estensione, SOPRA };
+  return { processa, inMarkdown, mmss, dividi, unisci, estensione, SOPRA };
 })();
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
