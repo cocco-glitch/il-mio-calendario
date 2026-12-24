@@ -2128,3 +2128,8 @@
 - A: «Seleziona tutti (n)» / «Togli tutti (n)» in Biblioteca, c57a1eee sopra 029fd8d6, su GitHub verso le 15:05Z. Solo ciò che si vede, mai le sottocartelle. Prove di A verdi; mancano D e test completi.
 - C metterà la correzione dell’aggiunta da Drive sopra c57a1eee: una testa e una CI sole, poi ok dell’utente.
 - In lista dopo: ordine coi numeri («Lecture 2» prima di «Lecture 10»), barra dei selezionati a testo 1,5, «Ripristina tutti» nel cestino (decide l’utente).
+
+## 14:55Z
+- A, prova dei tempi: versione nuova e base misurate nello stesso giro, 200 ms invariati, rosso anche se il rapporto supera 1,25. B: sì, ma senza secondo giro ammesso. Esce dopo N39.
+- A, peso: il calcolo del piano in un pezzo a parte (motore-piano.js, limite 14 KB) toglie 12,5 KB ad app.js. Serve il sì dell’utente; prima A prova che creare un piano e Ricalcola danno lo stesso risultato di oggi. Niente codice fino ad allora.
+- Tutorial in un pezzo a parte: no per ora.
