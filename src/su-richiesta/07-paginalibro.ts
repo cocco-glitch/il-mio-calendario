@@ -99,5 +99,11 @@ const PaginaLibro = (() => {
     for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x));
     aperti.clear(); immagini.clear();
   }
-  return { segmento, chiave, una, pagina, immagine, righe, fascia, ritaglia, libera };
+  /** La fascia della figura con la didascalia `d` in immagine; se la fascia non si trova, la pagina intera. */
+  async function conDida(lib: LibroRec, n: number, d: string): Promise<string | null> {
+    const u = await immagine(lib, n); if (!u) return null;
+    const q = await pagina(lib, n), f = q && await fascia(await q.doc.getPage(q.n), d).catch(() => null);
+    return f ? ritaglia(u, f) : u;
+  }
+  return { segmento, chiave, una, pagina, immagine, righe, fascia, ritaglia, conDida, libera };
 })();

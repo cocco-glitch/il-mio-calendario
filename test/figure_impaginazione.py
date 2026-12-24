@@ -6,6 +6,7 @@ Ogni disegno del PDF di prova ha un colore suo: si ritaglia ciò che l'app mostr
 - C pagina ruotata nel PDF (90°, 180°, 270°) o rifilata (CropBox): stesso abbinamento;
 - D figura su due pagine, con «(continua)»: ogni pagina mostra la sua parte;
 - E didascalia dentro il riquadro; didascalia di una tabella di solo testo, non riconosciuta, sopra un'altra tabella: niente disegno di un'altra.
+- G disegni piccoli con la didascalia: si mostrano; di una tabella con la sola testa colorata si mostra tutta la tabella, mai la testa da sola.
 Italiano ed inglese, più materie. Uso: python3 test/figure_impaginazione.py"""
 import io, os, subprocess, sys
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
@@ -88,6 +89,32 @@ def scavalca(c):
         for k in range(8): c.rect(x + 18 * k, 560, 12, 40 + 5 * k, fill=1, stroke=0)
     corpo(c, 500, IT)
 CASI += [('E didascalia dentro il riquadro: è la sua, quella sotto non la sposta sul disegno sopra', foglio(dentro), {'8.1': 'rosso'}), ('E la didascalia di una tabella di solo testo non scavalca quella dopo', foglio(scavalca), {'9.2': 'blu'})]
+# G (24/12, dai manuali veri): un disegno piccolo, fra lo 0,6 e l'1,2% della pagina, è una figura se ha la didascalia; vicino a una tabella può essere la sola testa colorata: si mostra tutta la tabella
+def minuto(c, x, y, col, largo=90, alto=50): c.setFillColorRGB(*col); [c.rect(x + k * largo / 8, y - alto, largo / 8 - 2, alto * (.5 + .07 * k), fill=1, stroke=0) for k in range(8)]
+def piccole(nomi, testo):
+    def f(c): corpo(c, 790, testo); minuto(c, 240, 720, ROSSO); dida(c, 652, nomi[0]); corpo(c, 600, testo); minuto(c, 240, 520, BLU); dida(c, 452, nomi[1]); corpo(c, 400, testo)
+    return f
+def intestata(nome, testo, chiusa, lato=False):   # testa colorata, sei righe di solo testo, poi il filetto che chiude la tabella oppure niente fino alla didascalia dopo
+    def f(c):
+        corpo(c, 790, testo); x = 160 if lato else 60; dida(c, 700 if lato else 720, nome); minuto(c, x, 708, ROSSO, 170, 26); c.setFillColorRGB(0, 0, 0); c.setFont('Helvetica', 9)
+        for k in range(6): c.drawString(x, 640 - 24 * k, '%d,%d     %d,%d' % (k, k, k + 1, k))
+        if chiusa: c.line(x, 505, x + 170, 505)
+        else: dida(c, 480, nome.split()[0] + ' 4.9 ' + nome.split(' ', 2)[2])
+        corpo(c, 440, testo)
+    return f
+CASI += [('G due figure piccole (circuiti)', foglio(piccole(['Figure 4.1 A transistor symbol', 'Figure 4.2 The same symbol, mirrored'], EN)), {'4.1': 'rosso', '4.2': 'blu'}), ('G due figure piccole (biologia)', foglio(piccole(['Figura 4.1 Il neurone', 'Figura 4.2 La sinapsi'], IT)), {'4.1': 'rosso', '4.2': 'blu'}),
+         ('G tabella con la sola testa colorata, chiusa da un filetto', foglio(intestata('Tabella 4.3 Redditi per fascia', IT, True)), {'4.3': 'rosso'}), ('G table with only its header coloured, closed by a rule', foglio(intestata('Table 4.3 Doses by age', EN, True)), {'4.3': 'rosso'}),
+         ('G tabella senza filetto in fondo: fino alla didascalia dopo', foglio(intestata('Tabella 4.3 Redditi per fascia', IT, False)), {'4.3': 'rosso'}), ('G table with its caption on the side', foglio(intestata('Table 4.3 Doses', EN, True, True)), {'4.3': 'rosso'})]
+# H (24/12, dai manuali veri): foto fra metà e quattro quinti della pagina, con la didascalia: si mostra. Se sopra l'immagine c'è il testo della pagina è uno sfondo, non una figura
+def foto(c, col, x, y, w, h):
+    i = Image.new('RGB', (100, 100), tuple(int(255 * v) for v in col)); b = io.BytesIO(); i.save(b, 'PNG'); b.seek(0); c.drawImage(ImageReader(b), x, y, w, h)
+def grande(nome, testo, alto):
+    def f(c): foto(c, ROSSO, 45, 790 - alto, 505, alto); dida(c, 770 - alto, nome); corpo(c, 740 - alto, testo)
+    return f
+def sfondo(nome, testo):
+    def f(c): foto(c, (.93, .95, .9), 30, 200, 535, 600); corpo(c, 780, testo, 6); disegno(c, 660, BLU); dida(c, 522, nome); corpo(c, 490, testo, 6); corpo(c, 380, testo, 6)
+    return f
+CASI += [('H foto al 60% della pagina (anatomia)', foglio(grande('Figura 7.1 Il cranio visto di lato', IT, 600)), {'7.1': 'rosso'}), ('H foto al 75% (history)', foglio(grande('Figure 7.1 The harbour in 1890', EN, 700)), {'7.1': 'rosso'}), ('H sfondo colorato sotto il testo: conta la figura, non lo sfondo', foglio(sfondo('Figura 7.2 I prezzi nel tempo', IT)), {'7.2': 'blu'})]
 CASI += [('B scansione senza testo', foglio(scansione(False)), {}), ('B scansione con testo OCR', foglio(scansione(True)), {})]
 PROVA = """async ([id, nome, pa, npag]) => { await PdfCache.conserva('locale-' + id, new Uint8Array(pa), 'v1');
   await Stato.salva({ id, type: 'libro', nome, materia: nome, fonte: 'auto', mappa: null, updatedAt: Date.now(), pdf: [{ nome: nome + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: npag }] }); const l = Stato.prendi(id), out = [];
@@ -123,7 +150,9 @@ with sync_playwright() as pw:
     pg.evaluate("async () => { await caricaFontiStudio(); await caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined'); await caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'); await caricaPdfJs(); }")
     for k, (nome, pa, attesi) in enumerate(CASI):
         r = pg.evaluate(PROVA, ['fi-%d' % k, 'Libro %d' % k, pa, 1])[0]
-        if nome.startswith('B'): ok(r['box'] == [] and not perr, '%s: nessun ritaglio inventato (%s) %s' % (nome, r, perr[:1]))
+        if not attesi: ok(r['box'] == [] and not perr, '%s: nessun ritaglio inventato (%s) %s' % (nome, r, perr[:1]))
+        elif nome.startswith('G tab'): x = r['box'][0] if len(r['box']) == 1 else [0] * 5; fondo = 842 * x[4]; ok(giusto(r['v'], attesi) and 337 <= fondo <= 365 and 842 * x[2] > 120 and not perr, '%s: la tabella intera, dalla testa all ultima riga (fino a %d pt, l ultima riga è a 322) %s %s' % (nome, fondo, r, perr[:1]))
+        elif nome.startswith('H'): x = r['box'][0][1:] if len(r['box']) == 1 else [0] * 4; ok(giusto(r['v'], attesi) and (x[3] - x[1] >= .6 if 'foto' in nome else 0 < x[3] - x[1] < .25) and not perr, '%s: ritaglio alto %.2f della pagina (%s) %s' % (nome, x[3] - x[1], r, perr[:1]))
         else: ok(giusto(r['v'], attesi) and not perr, '%s: ogni didascalia con la sua (%s) %s' % (nome, r['v'], perr[:1]))
     def alta(c): corpo(c, 780, IT); disegno(c, 720, ROSSO, 300); dida(c, 405, 'Figura 5.1 Il ciclo completo'); corpo(c, 370, IT)
     def bassa(c): disegno(c, 790, BLU, 300); dida(c, 475, 'Figura 5.1 (continua)'); corpo(c, 440, IT)
