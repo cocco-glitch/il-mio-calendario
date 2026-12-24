@@ -849,3 +849,6 @@
 - commit · F 817cbd20, testa finale, pre-push verde, CI 51472844624. Da non usare come ritorno: 5bb95209, f8fc5c28 (un controllo rosso ciascuno).
 - correzione · la decisione 7 delle 23:59Z è RITIRATA: un test esistente fissa «salvata la correzione la voce resta in pausa». Domanda (mattino): dopo «C’è un errore?» la voce riparte da sola o resta in pausa (oggi)?
 - verifica · F, prestazioni rosso una volta (mese 213 ms su 200), rifatto 185 e 149: rumore della macchina.
+
+## 00:30Z
+- verifica · D, 91675d69: SÌ a CI verde. Il no è chiuso; 8 prove con più piani, «Annulla» 8/8; N17 senza falsi allarmi; data rimessa a oggi detta. Non provato: tre piani di cui uno vuoto, due dispositivi veri, suite intera. Ora F 817cbd20.
