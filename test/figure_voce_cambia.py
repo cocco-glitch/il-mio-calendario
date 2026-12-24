@@ -5,7 +5,7 @@
 - C velocità cambiata con la figura aperta: con Claude la figura resta e la lettura non ricomincia; con la voce del sistema riparte il paragrafo e niente si muove mentre parla.
 - D la stessa lezione, scritta in Claude, aperta nell'app installata (dist/): figura al suo posto, nome toccabile, visore, figura che si apre con la voce del telefono, chiusura pulita;
   senza il PDF resta la didascalia e il nome non si tocca.
-- T dito trascinato sopra la figura aperta: si toglie, la voce continua, alla frase dopo non torna; un tremolio non la toglie.
+- T dito trascinato sopra la figura aperta: si toglie, la voce continua, alla frase dopo non torna; un tremolio o due dita che ingrandiscono non la tolgono.
 Simulati: come in test/figura_voce.py, di cui usa l'impalcatura. Uso: python3 test/figure_voce_cambia.py"""
 import os
 QUI = os.path.dirname(os.path.abspath(__file__)); _f = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
@@ -70,6 +70,11 @@ PROVE = '''
             x, y = pg.evaluate("() => { const r = document.querySelector('.lz-apre').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
             for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy * k / 8}]}); pg.evaluate(FOTOGRAMMI, 1)
             d.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); pg.evaluate(FOTOGRAMMI, 20)
+        x, y = pg.evaluate("() => { const r = document.querySelector('.lz-apre').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); P = lambda *q: [{'x': a, 'y': c, 'id': i} for i, (a, c) in enumerate(q)]
+        d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': P((x, y))}); d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': P((x, y), (x + 30, y + 30))})
+        for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': P((x - 6 * k, y - 8 * k), (x + 30 + 6 * k, y + 30 + 8 * k))}); pg.evaluate(FOTOGRAMMI, 1)
+        d.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': P((x - 48, y - 64))}); d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': P((x - 48, y - 110))}); d.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); pg.evaluate(FOTOGRAMMI, 20)
+        x = pg.evaluate(STATO); ok(x['n'] == 1, 'T %s: due dita che si allargano, e poi una sola che si muove, non la tolgono (%s, pagina ingrandita %.1f volte)' % (nome, x['n'], pg.evaluate('() => visualViewport.scale'))); d.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1}); pg.evaluate(FOTOGRAMMI, 5)
         dito(12); x = pg.evaluate(STATO); ok(x['n'] == 1, 'T %s: un dito che trema (12 px) non la toglie (%s)' % (nome, x['n']))
         dito(-120); x = pg.evaluate(STATO); ok(x['n'] == 0 and x['posto'] == 0 and not x['visore'] and pg.evaluate("() => __tts.active()"), 'T %s: dito sulla figura, si toglie e la voce continua (%s)' % (nome, x))
         q = pg.evaluate("() => [...CSS.highlights.get('lz-detto')][0].toString()"); pg.evaluate("() => __passo()"); pg.wait_for_function("q => [...(CSS.highlights.get('lz-detto') || [])].some(r => r.toString() !== q)", arg=q); pg.evaluate(FOTOGRAMMI, 20); x = pg.evaluate(STATO); ok(x['n'] == 0 and not pg.perr, 'T %s: alla frase dopo non torna (%s) %s' % (nome, x, pg.perr[:1])); ctx.close()

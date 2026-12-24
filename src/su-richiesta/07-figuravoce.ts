@@ -42,7 +42,7 @@ const FiguraVoce = (() => {
     const el = h('button.lz-apre', { type: 'button', 'aria-label': 'Tieni aperta: ' + mini.querySelector('.lz-dida')!.textContent }, h('img', { src: mini.querySelector('img')!.src, alt: '' }), h('span.lz-dida', null, ...[...mini.querySelector('.lz-dida')!.childNodes].map(n => n.cloneNode(true)))) as HTMLElement;
     el.style.cssText = 'left:' + (col.left - 4) + 'px;top:' + alto + 'px;width:' + (col.width + 8) + 'px;height:' + (giu - alto) + 'px'; el.onclick = () => { chiudi(); rim.click(); };
     // il riquadro sta fuori da ciò che scorre e copre quasi tutto: il dito trascinato (o la rotella) lì sopra vale come lo scorrimento del testo
-    let y0 = 0; const passivo = { passive: true }; el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, passivo);
+    let y0 = 0; const passivo = { passive: true }; el.addEventListener('touchstart', e => { y0 = e.touches[1] ? NaN : e.touches[0].clientY; }, passivo);   // due dita ingrandiscono: NaN = questo gesto non la toglie, neanche quando ne resta uno
     el.addEventListener('touchmove', e => { if (Math.abs(e.touches[0].clientY - y0) > 24) via(); }, passivo); el.addEventListener('wheel', via, passivo);
     D.append(el); if (el.querySelector('img')!.clientHeight < 100) { el.remove(); bordo(); return; }   // telefono in orizzontale, didascalia lunga: senza posto per l'immagine niente riquadro
     mini.classList.add('lz-posto'); document.addEventListener('scroll', mano, true); window.addEventListener('resize', gira); su = { el, rim, mini, y: rim.getBoundingClientRect().top, w: innerWidth };
