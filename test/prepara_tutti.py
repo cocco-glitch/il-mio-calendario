@@ -2,6 +2,7 @@
 - la cartella dice quanti sono da preparare e quanti pronti (una ricerca sola su Drive); un PDF alla volta, mai due insieme in memoria; avanzamento, poi il conto finale;
 - un PDF protetto e uno sparito non fermano gli altri: nome, motivo e «Riprova questi»; rete caduta, accesso scaduto e Drive pieno fermano la coda, senza segnare errori a tutti;
 - app chiusa a metà: alla riapertura «Riprendi», niente rifatto e nessun doppione su Drive; «Ferma»; dai libri selezionati e dopo «Aggiungi»; cambiando pagina resta la pillola;
+- guasti di rete veri sulle sole figure di un PDF grande (rilievo di D): mai «pronto» senza figure; scansione senza testo: lo dice;
 - PDF solo sul dispositivo: copiato una volta; 360 px, testo 1,25.
 Uso: python3 test/prepara_tutti.py"""
 import json, os
@@ -29,7 +30,7 @@ FINTO = """async ({ disco, rompi, ms }) => { window.__d = { testi: {}, pezzi: {}
   PdfCache.prendi = async (id, av) => { __d.scarichi[id] = (__d.scarichi[id] || 0) + 1; __ora++; __max = Math.max(__max, __ora); try { av && av(3, 10); await lento(); guasto('byte-' + id); return new Uint8Array(12e6 / 1000 | 0); } finally { setTimeout(() => __ora--, 0); } };
   TestoPdf.tutte = async (f, k) => { await f(); await lento(); const id = /drv:(.+)@/.exec(k)[1]; if (__rompi[id] === 'pwd') { const e = new Error('No password given'); e.name = 'PasswordException'; throw e; } return ['Pagina ' + id]; };
   FontiStudioDrive.salvaTesto = async f => { await lento(); const n = 'testo-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8) + '.json'; __d.testi[n] = (__d.testi[n] || 0) + 1; };
-  PdfPezzi.prepara = async f => { await lento(); __d.pezzi[f.id] = (__d.pezzi[f.id] || 0) + 1; }; }"""
+  PdfPezzi.completi = async f => !!__d.pezzi[f.id]; PdfPezzi.prepara = async f => { await lento(); __d.pezzi[f.id] = (__d.pezzi[f.id] || 0) + 1; }; }"""
 LIBRI = """([n, cod, mat, pre, dev]) => { Stato.salva({ id: 'mat-' + cod, type: 'materia', updatedAt: 0, codice: cod, nome: mat }, true); for (let i = 1; i <= n; i++) { const k = String(i).padStart(2, '0');
   Stato.salva({ id: 'lib-' + pre + k, type: 'libro', updatedAt: 0, nome: pre + ' ' + k, materia: cod, fonte: 'auto', mappa: null, pdf: [dev ? { nome: pre + ' ' + k + '.pdf', id: 'locale-h' + k, versione: 'h' + k } : { nome: pre + ' ' + k + '.pdf', id: 'drv' + k, pagine: 40 }] }, true); } }"""
 CARTELLA = "() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); if (typeof BibliotecaPagina !== 'undefined') { BibliotecaPagina.stato.libro = ''; BibliotecaPagina.stato.qui = ''; BibliotecaPagina.stato.vista = 'tutti'; } vai('biblioteca'); }"
@@ -46,6 +47,11 @@ with sync_playwright() as pw:
         return ctx, pg
     def apri(pg, mat='Biologia'): pg.evaluate(CARTELLA); pg.locator('.bc-cart', has_text=mat).first.click(); pg.locator('.bib-riga').first.wait_for()
     def aspetta(pg, t, ms=30000): pg.wait_for_function("t => new RegExp(t).test((document.querySelector('[data-prepara-tutti]') || {}).textContent || '')", arg=t, timeout=ms)
+    def scorri(pg, parola):   # fa passare le attese fra un tentativo e l'altro, a orologio finto
+        for _ in range(40):
+            if parola in testo(pg): break
+            pg.clock.run_for(4000); pg.evaluate("() => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); })")
+        aspetta(pg, parola, 3000)
     stretto = "() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('[data-prepara-tutti] button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && b.scrollWidth <= b.clientWidth + 1; })"
 
     # A. venti libri, due già pronti, uno protetto, uno sparito; italiano e inglese, testo 1 e 1,25
@@ -75,11 +81,9 @@ with sync_playwright() as pw:
     # C. la rete cade: riprova da sola; se resta giù la coda si ferma e nessun libro è segnato come sbagliato
     ctx, pg = pagina(n=5, rompi={'byte-drv03': {'t': 'Failed to fetch', 'volte': 1}}); pg.clock.install(); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, 'riprovo'); pg.clock.run_for(2500); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')", timeout=9000); ok(len(pg.evaluate("() => __d.testi")) == 5, 'rete giù per un momento: riprova da sola e finisce'); ctx.close()
     ctx, pg = pagina(n=5, rompi={'byte-drv03': {'t': 'Load failed', 'volte': 99}}); pg.clock.install(); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click()
-    for _ in range(2): aspetta(pg, 'riprovo'); pg.clock.run_for(9000)
-    aspetta(pg, 'interrotta'); t = testo(pg); ok('La rete si è interrotta' in t and '2 pronti, 3 rimasti' in t and ' no' not in t.replace('non', ''), 'rete giù a lungo: ferma, 3 rimasti, nessun errore segnato (%s)' % t.replace('\n', ' ')[:110])
+    scorri(pg, 'interrotta'); t = testo(pg); ok('La rete si è interrotta' in t and '2 pronti, 3 rimasti' in t and ' no' not in t.replace('non', ''), 'rete giù a lungo: ferma, 3 rimasti, nessun errore segnato (%s)' % t.replace('\n', ' ')[:110])
     pg.locator(RIQ + ' .btn', has_text='Riprendi').click()
-    for _ in range(2): aspetta(pg, 'riprovo'); pg.clock.run_for(9000)
-    aspetta(pg, '1 no'); t = testo(pg); ok('4 pronti per Claude, 1 no' in t and 'Lezione 03' in t, 'se è sempre lo stesso libro, alla seconda passa oltre (%s)' % t.replace('\n', ' ')[:90]); ctx.close()
+    scorri(pg, '1 no'); t = testo(pg); ok('4 pronti per Claude, 1 no' in t and 'Lezione 03' in t, 'se è sempre lo stesso libro, alla seconda passa oltre (%s)' % t.replace('\n', ' ')[:90]); ctx.close()
     for guasto, frase in (('NOLOGIN', 'Accedi di nuovo a Google'), ("The user's Drive storage quota has been exceeded", 'Drive è pieno')):
         ctx, pg = pagina(n=4, rompi={'drv02': guasto}); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, 'interrotta'); t = testo(pg); ok(frase in t and '1 pronto, 3 rimasti' in t, '«%s»: ferma e lo dice (%s)' % (guasto[:20], t.replace('\n', ' ')[:110])); ctx.close()
 
@@ -109,6 +113,44 @@ with sync_playwright() as pw:
     b.click(); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude') && /18 libri pronti per Claude/.test(document.querySelector('#avvisi').textContent)", timeout=60000); t = [x['name'] for x in d.f.values() if x['name'].startswith('testo-')]
     ok(len(t) == 18 and len(set(t)) == 18, 'giro intero: 18 testi sul Drive, nessun doppione (%d)' % len(t)); apri(pg); aspetta(pg, 'Tutti pronti per Claude'); ok(pg.evaluate("() => Stato.tutti('libro').filter(l => l.pdf[0].driveModificato).length") == 18, 'giro intero: la cartella dice «Tutti pronti per Claude»')
     ok(not pg.errori, 'giro intero: nessun errore JS %s' % pg.errori); pg.context.close()
+    # G. guasti veri di rete (rilievo di D): PDF da 9,5 MB, si rompe solo il caricamento delle figure («pezzi-…»). Mai «pronto» senza figure; poi «Riprendi» le completa senza rileggere il testo
+    class Guasto(Drive):
+        def __init__(s): super().__init__(); s.rotto = None; s.fatti = 0
+        def chiama(s, metodo, url, corpo):
+            if '/upload/' in url and '"pezzi-' in corpo[:300]:
+                if s.rotto: return list(s.rotto)
+                s.fatti += 1
+            return super().chiama(metodo, url, corpo)
+    for tit, rotto, frase in (('Drive pieno', (403, '{"error":{"code":403,"message":"The user\'s Drive storage quota has been exceeded."}}'), 'Drive è pieno'), ('accesso scaduto', (401, 'no'), 'Accedi di nuovo a Google'), ('guasto di Drive', (500, 'backendError'), 'La rete si è interrotta')):
+        d = Guasto(); d.rotto = rotto
+        for i in range(1, 3): d.f['g%d' % i] = {'id': 'g%d' % i, 'name': 'Grande %d.pdf' % i, 'parents': ['root'], 'mimeType': PDF, 'modifiedTime': '2026-12-01T10:00:00Z', 'size': '9500000'}
+        pg = dispositivo(br, BASE, d); pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("async () => { await Drive.sincronizza(false); window.__letti = 0; window.__scesi = 0; PdfCache.prendi = async () => { __scesi++; return new Uint8Array(9500000).fill(65); }; TestoPdf.tutte = async f => { await f(); __letti++; return ['Testo']; }; window.serveGoogle = () => false; const vero = setTimeout; window.setTimeout = (f, t, ...a) => vero(f, [2000, 8000, 30000].includes(t) ? 20 : t, ...a); }")
+        pg.evaluate("() => { Stato.salva({ id: 'mat-BIO', type: 'materia', updatedAt: 0, codice: 'BIO', nome: 'Biologia' }, true); for (const i of [1, 2]) Stato.salva({ id: 'lib-g' + i, type: 'libro', updatedAt: 0, nome: 'Grande ' + i, materia: 'BIO', fonte: 'auto', mappa: null, pdf: [{ nome: 'Grande ' + i + '.pdf', id: 'g' + i, pagine: 40 }] }, true); }")
+        apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, 'interrotta', 60000); t = testo(pg); ok(frase in t and '0 pronti, 2 rimasti' in t, 'figure non caricate, %s: si ferma e lo dice (%s)' % (tit, t.replace('\n', ' ')[:95]))
+        ok(pg.evaluate("async () => (await FontiStudioDrive.leggibili(Stato.tutti('libro'))).mancano.map(l => l.nome)") == ['Grande 1', 'Grande 2'], '%s: con il solo testo il libro non è «pronto»' % tit)
+        d.rotto = None; l0 = pg.evaluate("() => __letti"); pg.locator(RIQ + ' .btn', has_text='Riprendi').click(); pg.wait_for_function("() => /2 libri pronti per Claude/.test(document.querySelector('#avvisi').textContent)", timeout=60000)
+        idx = [json.loads(x['body']) for x in d.f.values() if x['name'].startswith('pezzi-') and x['name'].endswith('.json')]; ok(len(idx) == 2 and all(x['completo'] and len(x['blocchi']) == 2 for x in idx) and pg.evaluate("() => __letti") == l0 + 1, '%s passato: «Riprendi» completa le figure dei 2 libri e rilegge solo il testo che mancava' % tit)
+        apri(pg); aspetta(pg, 'Tutti pronti'); s0, f0 = pg.evaluate("() => __scesi"), d.fatti; pg.evaluate("() => PreparaTutti.avvia(['lib-g1', 'lib-g2'])"); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')", timeout=30000); ok(pg.evaluate("() => __scesi") == s0 and d.fatti == f0, '%s: rifatto su libri pronti non riscarica né ricarica niente' % tit); pg.context.close()
+    # memoria del dispositivo non scrivibile (navigazione privata, piena): la coda vale finché l'app è aperta
+    ctx, pg = pagina(n=3); pg.evaluate("() => { const v = Storage.prototype.setItem; Storage.prototype.setItem = function (k, x) { if (k === 'imc-prepara-claude') throw new Error('QuotaExceededError'); return v.call(this, k, x); }; }"); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); pg.wait_for_function("() => /3 libri pronti per Claude/.test(document.querySelector('#avvisi').textContent)", timeout=15000); ok(len(pg.evaluate("() => __d.testi")) == 3, 'memoria del dispositivo non scrivibile: la coda finisce lo stesso'); ctx.close()
+    # H. scansione senza testo: non è «pronta»
+    ctx, pg = pagina(n=3); pg.evaluate("() => { const t = TestoPdf.tutte, s = FontiStudioDrive.salvaTesto; TestoPdf.tutte = async (f, k) => /drv02@/.test(k) ? [' ', ''] : t(f, k); FontiStudioDrive.salvaTesto = async (f, p) => p.some(x => x.trim()) ? s(f, p) : undefined; }"); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, '1 no'); t = testo(pg); ok('2 pronti per Claude, 1 no' in t and 'Scansione senza testo' in t, 'scansione senza testo: lo dice (%s)' % t.replace('\n', ' ')[:130]); ctx.close()
+    # I. (D) due cartelle, la ricerca della prima in ritardo: il tasto prepara i libri che mostra
+    ctx, pg = pagina(n=3); pg.evaluate(LIBRI, [0, 'HIS', 'Modern History', 'x', 0]); pg.evaluate("() => { for (const i of [1, 2]) Stato.salva({ id: 'lib-his' + i, type: 'libro', updatedAt: 0, nome: 'Lecture ' + i, materia: 'HIS', fonte: 'auto', mappa: null, pdf: [{ nome: 'Lecture ' + i + '.pdf', id: 'his' + i, pagine: 9 }] }, true); Stato.notifica(); const v = FontiStudioDrive.leggibili; window.__lente = []; FontiStudioDrive.leggibili = async ls => { const r = await v(ls); if (ls.length === 3 && !window.__via) await new Promise(ok => __lente.push(ok)); return r; }; }")
+    apri(pg); pg.wait_for_function("() => __lente.length"); apri(pg, 'Modern History'); aspetta(pg, r'Prepara tutti per Claude \(2\)'); pg.evaluate("async () => { __via = true; __lente.forEach(f => f()); for (let i = 0; i < 20; i++) await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); }"); t = testo(pg); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click()
+    pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude') && Object.keys(__d.testi).length >= 2", timeout=15000); r = sorted({k.split('-')[1] for k in pg.evaluate("() => Object.keys(__d.testi)")}); ok('(2)' in t and r == ['his1', 'his2'], 'risposta in ritardo di un’altra cartella: si preparano solo i 2 mostrati (%s)' % r); ctx.close()
+    # J. (D) troppe richieste non è «Drive pieno»: si aspetta e si riprova; Drive pieno durante la copia di un PDF del dispositivo ferma la coda
+    for msg in ('Drive 429: {"error":{"message":"Quota exceeded for quota metric \'Queries\'"}}', 'Drive 403: {"error":{"message":"Rate of requests for user exceed configured project quota"}}', 'Drive 403: User Rate Limit Exceeded'):
+        ctx, pg = pagina(n=3, rompi={'byte-drv02': {'t': msg, 'volte': 2}}); pg.evaluate("() => { const v = setTimeout; window.setTimeout = (f, t, ...a) => v(f, [2000, 8000, 30000].includes(t) ? 20 : t, ...a); }"); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); pg.wait_for_function("() => /3 libri pronti/.test(document.querySelector('#avvisi').textContent) || /pieno|interrotta/.test((document.querySelector('[data-prepara-tutti]') || {}).textContent)", timeout=9000); ok(len(pg.evaluate("() => __d.testi")) == 3, 'troppe richieste (%s…): riprova e finisce, senza dire «pieno»' % msg[:9]); ctx.close()
+    ctx, pg = pagina(n=3, dev=1); pg.evaluate("() => { const v = Drive.firma; Drive.firma = async (u, o) => o && o.method === 'POST' ? new Response('{\"error\":{\"code\":403,\"message\":\"The user\\'s Drive storage quota has been exceeded.\"}}', { status: 403 }) : v(u, o); }"); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, 'interrotta'); t = testo(pg); ok('Drive è pieno' in t and '3 rimasti' in t, 'Drive pieno copiando i PDF del dispositivo: si ferma, non li segna uno per uno (%s)' % t.replace('\n', ' ')[:90]); ctx.close()
+    # K. (D) cinque PDF grandi del dispositivo appena aggiunti: la copia di sottofondo li prepara uno alla volta e usa i byte che ci sono già
+    ctx, pg = pagina(n=5, dev=1, ms=5); pg.evaluate("""() => { window.__versioni = []; let vivi = 0; window.__insieme = 0; const p = PdfCache.prendi; PdfCache.prendi = async (id, av, v, solo) => { __versioni.push([id, v]); await p(id, av, v, solo); return new Uint8Array(9500000); };
+      const t = TestoPdf.tutte; TestoPdf.tutte = async (f, k) => { vivi++; __insieme = Math.max(__insieme, vivi); try { return await t(f, k); } finally { vivi--; } }; }""")
+    pg.evaluate("() => CopiaPdf.copiaTutti()"); pg.wait_for_function("() => Object.keys(__d.testi).length === 5", timeout=30000); ok(pg.evaluate("() => __insieme") == 1, 'sottofondo dopo «Aggiungi»: 5 PDF grandi, uno alla volta (%d insieme)' % pg.evaluate("() => __insieme"))
+    v = pg.evaluate("() => __versioni"); ok(v and all(x[1] == x[0][7:] for x in v), 'i PDF del dispositivo si leggono sempre dalla copia che c’è già, mai riscaricati (%s)' % v[-1:]); ctx.close()
+    # L. (D) due schede: una sola prepara
+    ctx, pg = pagina(n=6, ms=80); c2, p2 = pagina(n=0, ms=80, ctx=ctx); p2.wait_for_function("() => Stato.tutti('libro').length >= 6 || true"); apri(pg); aspetta(pg, 'Prepara tutti'); ids = pg.evaluate("() => Stato.tutti('libro').filter(l => /^Lezione/.test(l.nome)).map(l => l.id)"); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, '2 di 6')
+    p2.evaluate("async ids => { await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined'); PreparaTutti.avvia(ids); }", ids); p2.locator('#avvisi', has_text='altra scheda').wait_for(timeout=5000); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')", timeout=20000); ok(len(pg.evaluate("() => __d.testi")) == 6 and p2.evaluate("() => Object.keys(__d.testi).length") == 0, 'due schede: la seconda lo dice e non prepara niente, la prima finisce i 6'); ctx.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]

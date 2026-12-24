@@ -27,6 +27,7 @@ const Aiuti = (() => {
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
       + ' Nel lettore, senza corrispondenza le voci sono grigie: si calcola da sola dal PDF, se ha i numeri di pagina, se no in Obiettivo → Fonti → ⚙️ Pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
+    { id: 'sceglidrive', dove: [], sel: '[aria-label="Dove cercare"]', testo: 'File da Drive: «Cartelle» si apre come su Drive, «Seleziona tutti» prende i file della cartella aperta. La scelta resta se cambi cartella.' },
     { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. «I miei dati» elenca i libri da preparare.' },
     { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa nasce dall’indice: sotto i titoli scrivi tu i concetti. Tieni premuto per ricostruirla a memoria, farla dai concetti dei quiz o vuota.' },
     { id: 'mappapagina', dove: [], sel: '.mp-nodo button.linguetta', testo: 'Tocca la linguetta gialla e il libro si apre a quella pagina. Il bordo colorato dice come vanno i quiz lì (legenda in basso).' },
@@ -184,9 +185,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Biblioteca: da Drive prendi una cartella intera con «Seleziona tutti»; «Prepara tutti per Claude» la prepara, un PDF alla volta. Se si interrompe, «Riprendi».', ['bibclaude']],
+    ['2026-12-24', 'Biblioteca: da Drive prendi una cartella intera con «Seleziona tutti»; «Prepara tutti per Claude» la prepara, un PDF alla volta. Se si interrompe, «Riprendi».', ['bibclaude', 'sceglidrive']],
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
-    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.', ['lezione', 'ascolta', 'mascotte']],
     ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');

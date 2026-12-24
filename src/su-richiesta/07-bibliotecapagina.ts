@@ -155,17 +155,17 @@ const BibliotecaPagina = (() => {
       h('div.bib-azioni', null, h('button.btn.neutro', { type: 'button', onclick: () => conSospese(l, r => MappaLibro.riprendi(r)) }, 'Riprendi'),
         h('button.btn.pericolo', { type: 'button', onclick: () => void chiedi('Scartare le pagine sospese?', [{ testo: 'Scarta', valore: '1', pericolo: true }], 'Le pagine della versione nuova restano quelle misurate.').then(x => { if (x) conSospese(l, r => MappaLibro.scarta(r)); }) }, 'Scarta'))) : null;
   }
-  /** 17/12 (richiesta dell'utente): «Pronto per Claude» a parole e, nella PWA, il tasto che lo prepara (CopiaPdf.preparaLibro). */
+  /** 17/12 (richiesta dell'utente): «Pronto per Claude» a parole e, nella PWA, il tasto che lo prepara (PreparaTutti.libro). */
   function claude(l: LibroRec): HTMLElement | null {
     if (!l.pdf.some(p => p.id)) return null;
-    const st = h('span', { role: 'status', 'data-stato-claude': '' }, 'Controllo…'), cp = () => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
+    const st = h('span', { role: 'status', 'data-stato-claude': '' }, 'Controllo…'), cp = conPrepara;
     const b = IN_ARTEFATTO ? null : h('button.btn.neutro', { type: 'button', 'data-prepara-claude': '', onclick: async () => {
       if (serveGoogle()) return; b!.disabled = true;
-      try { await cp(); await CopiaPdf.preparaLibro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
+      try { await cp(); await PreparaTutti.libro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
       catch (e) { st.textContent = 'Non preparato: ' + (e instanceof Error ? e.message : e); } finally { b!.disabled = false; }
     } }, 'Prepara per Claude') as HTMLButtonElement;
     if (b && S.subito === l.id) { S.subito = ''; queueMicrotask(() => b.click()); }
-    void cp().then(() => CopiaPdf.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
+    void cp().then(() => PreparaTutti.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
       : IN_ARTEFATTO ? 'Non ancora: nella PWA apri questo libro e tocca «Prepara per Claude».' : 'Da preparare: in Claude i PDF oltre 10 MB si leggono solo così.'; }, () => { st.textContent = 'Stato non disponibile.'; });
     return scheda('Claude', st, b);
   }

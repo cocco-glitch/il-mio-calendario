@@ -774,8 +774,8 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
         // 17/12 (allineamento del tasto «Prepara per Claude»): nella PWA i libri della Biblioteca passano dallo stesso percorso del tasto
         const libri = IN_ARTEFATTO || !Drive.collegato ? [] : Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.has(p.id || '') || ids.has(p.drive || '')));
         try {
-          if (libri.length) await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
-          for (const l of libri) await CopiaPdf.preparaLibro(l, s => { b.textContent = s; });
+          if (libri.length) await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined');
+          for (const l of libri) await PreparaTutti.libro(l, s => { b.textContent = s; });
           b.textContent = 'PDF del libro pronti anche offline' + (libri.length ? ' e in Claude' : '') + ' ✓';
           if (libri.length) avviso(b.textContent);   // il tasto può essere ridisegnato (versione salvata nel libro): l'esito resta a vista
         } catch (e) { b.textContent = 'PDF pronti offline; per Claude no: ' + (e instanceof Error ? e.message : e); avviso(b.textContent, 9000); }
