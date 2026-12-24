@@ -2478,3 +2478,6 @@
 
 ## 19:42Z
 - UTENTE (19:4xZ): «vorrei che il sistema di aggiunta delle fonti nuove venisse una volta aggiunte innestato automaticamente dentro i piani sia nuovi che già creati, sostanzialmente la biblioteca con tutte le fonti deve fungere da cervello teorico di wind che viene applicato alle lezioni […] il piano e le fonti usate non dipendono dal momento dell'aggiunta delle fonti ma devono essere automaticamente sincronizzate da wind […] se una persona fa un approfondimento potenzialmente utile al suo corso non manca dell'occasione di arricchirla, stessa cosa per wind. è un tutor che ti monitora da ogni punto di vista e che sa qualunque cosa tu gli porti da sapere».
+
+## 19:43Z
+- 19:42Z F: dc3c46d5 = quiz + d7d44fea; circa 660 test su 684, 5 rossi «l’app non parte entro 30 s» da rifare da soli. Domanda aperta all’utente: N53, argomenti nuovi A o B.
