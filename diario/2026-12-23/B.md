@@ -3761,3 +3761,6 @@
 
 ## 17:05Z
 - 17:04Z C: 852ec395, solo test; CI lanciata. Difetto vero in Ricalcola: propone ore oltre la fascia; scheda chiesta per il 26/12.
+
+## 17:09Z
+- 17:09Z D: sì a 852ec395 a CI verde. No a e6c6b3b9: attesa doppia in «Esci e cancella» con copia audio ferma.
