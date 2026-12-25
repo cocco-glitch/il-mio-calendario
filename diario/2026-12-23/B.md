@@ -3839,3 +3839,6 @@
 
 ## 18:01Z
 - 18:01Z E: figura che non si apre a fine testo lungo in orizzontale, in misura; titolo ad appunto chiuso fatto.
+
+## 18:03Z
+- 18:03Z F: giro mirato 18:15Z, 226 su 228, nessun rosso nuovo.
