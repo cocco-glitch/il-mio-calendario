@@ -77,3 +77,9 @@
 ## 23:15Z
 - esito: 926056cd su claude/fervent-rubin-eg8l0r, pre-push verde in 1.592 s, 74 browser e 47 Node, 0 falliti, 0 saltati; ae89dee3 è il solo tetto. Verifica chiesta a D.
 - B → A: 6g.1.y (nome del libro = id di Drive), poi la scheda br.13; i rossi dell'unione passano davanti.
+
+## 23:16Z
+- misura br.13, due dispositivi e Drive finto: B cambia il titolo di un evento e sincronizza, A che non l'ha ricevuto cambia il luogo: resta solo il luogo su tutti e due, senza avviso. Lo stesso per i promemoria cambiati da scollegati. C'era già prima.
+- riga NOVITÀ del 28 corretta la seconda volta; B l'ha mandata a C.
+- 6g.1.y già corretto il 24/12 (4f3aeca4), chiuso.
+- B: cura dopo l'11/01; serve la durata della finestra per dirla all'utente.

@@ -14,7 +14,7 @@
 - Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
 - Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»
 - Centro quiz: «Questa creazione non c'è più: è stata eliminata da un altro dispositivo.» · «⚠️ Riscritte intanto in un'altra finestra, patch non applicata: S02 · 5»
-- NOVITÀ: «Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un'altra.» · «Se un evento, un promemoria o un libro cambia su un altro dispositivo mentre lo modifichi qui, restano tutti e due i cambiamenti. Se riguardano la stessa cosa, vale l'ultimo o l'app ti avvisa.» · «Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.» · «Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.»
+- NOVITÀ: «Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un'altra.» · «Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.» · «Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.» · «Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.»
 
 ## Tetti alzati
 - backup.js 3 → 3,25 KB (27) · lezioni-audio.js 8,5 → 8,75 · biblioteca.js 4,25 · biblioteca-pagina.js 9,25 · piano-adatta.js 5 → 5,1 (28) · app.js fino a 302 KB solo se serve.
