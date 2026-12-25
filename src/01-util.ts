@@ -125,9 +125,9 @@ const GIORNI_BREVI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 function maiuscola(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 function dataLunga(d: Date): string { return maiuscola(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })); }
 function dataBreve(d: Date): string { return fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }); }
-/** "Oggi", "Domani", "Ieri" oppure data breve. */
-function dataRelativa(d: Date): string {
-  const diff = Math.round((inizioGiorno(d).getTime() - oggi().getTime()) / 86400000);
+/** "Oggi", "Domani", "Ieri" oppure data breve, contati da `da` (adesso; per una notifica, da quando suona). */
+function dataRelativa(d: Date, da = new Date()): string {
+  const diff = Math.round((inizioGiorno(d).getTime() - inizioGiorno(da).getTime()) / 86400000);
   if (diff === 0) return 'Oggi';
   if (diff === 1) return 'Domani';
   if (diff === -1) return 'Ieri';
