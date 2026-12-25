@@ -726,7 +726,7 @@ esci_cancella 130 m
 pesi_chunk 1 m
 svuota_account 90 m
 libro_piano 25 m
-cambio_account 60 m
+cambio_account 125 m
 fogli_corso 25 m
 annulla_altrove 28 m
 audio_perdite 101 m

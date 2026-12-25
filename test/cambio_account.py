@@ -277,6 +277,20 @@ def residui(b, ms, esce):
     disco = s.a.evaluate("async () => (await DB.apri()).filter(r => /RESTO/.test(r.titolo || '')).map(r => r.acc || 'nessuno')"); vede = s.a.evaluate("() => Stato.esporta().filter(r => /RESTO/.test(r.titolo || '')).length")
     ok(r[2] == 'due@example.com' and not disco and not vede and 'RESTO' not in s.su('due'), t + ': di UNO non resta niente, né qui né nel Drive di DUE (disco: %s, DUE vede: %d, Drive di DUE: %d)' % ({x: disco.count(x) for x in set(disco)}, vede, s.su('due').count('RESTO'))); s.c.close()
 @caso
+def residui_appunto(b):
+    """La strada senza niente di forzato (D): nella seconda finestra un appunto scritto coi tasti e non ancora salvato. Si salva al blocco, quindi il primo no viene da sé. Restano finti il ritardo e i salvataggi in sottofondo."""
+    for ms in (1000, 3000):
+        s = Caso(b); s.uno_dentro(); d = s.apri(); d.evaluate("() => { sessionStorage.senza = 1; window.__senzaRete = true; " + LENTA % ms + " window.__vecchia = 1; }"); crea(d, 'ap', 'RESTO appunto', 'appunto', testo=''); s.a.wait_for_function("() => !!Stato.prendi('ap')")
+        s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+        s.a.evaluate("() => { sessionStorage.no = sessionStorage.si = 0; const v = Stato.svuotaLocale; Stato.svuotaLocale = async function (...a) { const r = await v.apply(this, a); sessionStorage[r ? 'si' : 'no']++; return r; }; }")
+        d.evaluate("() => { apriAppunto(Stato.prendi('ap')); window.__n = 0; setInterval(() => { void Stato.salva({ id: 'w' + window.__n++, type: 'appunto', updatedAt: 0, titolo: 'RESTO di UNO', testo: '' }); }, 60); }"); d.locator('.appunto-testo').click(); d.keyboard.type('scritto a mano')
+        s.a.evaluate("() => { sessionStorage.chi = 'due'; window.__qui = 1; void Privacy.esci(true); }"); s.a.wait_for_function("() => typeof Drive !== 'undefined' && !window.__qui && !!document.querySelector('.tabbar')", timeout=60000); n = s.a.evaluate('() => [+sessionStorage.no, +sessionStorage.si]'); s.pronta(s.a)
+        d.wait_for_function("() => !window.__vecchia && !!document.querySelector('.tabbar')", timeout=30000); s.a.reload(); s.pronta(s.a); r = s.entra('due')
+        for _ in range(2): s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+        disco = s.a.evaluate("async () => (await DB.apri()).filter(r => /RESTO/.test(r.titolo || '')).length")
+        ok(r[2] == 'due@example.com' and n[0] >= 1 and n[1] == 1 and not disco and 'RESTO' not in s.su('due'), 'esci e poi DUE, appunto non salvato, finestra lenta %d ms: tentativi [no, sì] %s, sul disco %d, nel Drive di DUE %d' % (ms, n, disco, s.su('due').count('RESTO')))
+        ok('scritto a mano' in s.su('uno'), 'e il testo dell\'appunto è nel Drive di UNO'); s.c.close()
+@caso
 def residui_uscita(b): [residui(b, ms, True) for ms in (1000, 3000, 10000)]
 @caso
 def residui_cambio(b): [residui(b, ms, False) for ms in (1000, 3000, 10000)]
