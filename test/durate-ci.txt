@@ -654,7 +654,7 @@ orologio_ripassi 3 m
 orologio_storie 25 m
 orologio_sync 24 m
 p156_appunti_docx 6 m
-p156_ricalcola 4 m
+p156_ricalcola 8 m
 p156_wizard 8 m
 p8_lapidi_magre 16 m
 pacchetti_data.mjs 1 m
