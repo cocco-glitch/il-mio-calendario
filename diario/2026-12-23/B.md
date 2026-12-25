@@ -3293,3 +3293,6 @@
 
 ## 08:54Z
 - 08:54Z E: quattro modi di perdere una registrazione, riprodotti sul codice online; correzioni in corso. Utente avvisato con il rimedio.
+
+## 08:55Z
+- 08:55Z E: con la memoria piena si perde l'audio ma il testo torna; gravità media.
