@@ -50,3 +50,9 @@
 - correzione: su 43e0b30d i test sono 34, tutti verdi, nessuno escluso; contava la riga «FINITO» del registro.
 - blocco: 4d4e1a7b di F non è ancora su GitHub.
 - limiti scritti prima del codice: T1 0 tocchi persi e 0 doppi su 200 per caso; T2 ridisegno nei tre istanti; T3 ordine degli eventi di Safari simulato, click in ritardo o assente; T4 scorrere, tenere premuto, trascinare e tocco annullato non scattano; T5 due tocchi rapidi non saltano la conferma e il tocco non finisce sull'elemento comparso sotto il dito; T6 tastiera e lettore di schermo come oggi; T7 test rosso sulla base.
+
+## 23:40Z
+- blocco: u036_libro_diviso rosso su 43e0b30d e 926056cd, 3 su 3 da solo, verde su e0913806; nasce da dce44d45. D corregge il suo SÌ: il test non era nella sua lista.
+- B: letto test e codice. L'intestazione del test dice già che «Storia 1914-1918» sono due anni; la riga 83 li voleva come pagine. Vale la regola nuova; si aggiorna l'attesa in modo esplicito, senza togliere controlli e con un caso in più («1801-2100» accanto a «1501-1800» resta pagine).
+- B: fermata la partenza automatica di 24ec27d0; attesa dei test completi rilanciata su qualunque testa nuova.
+- D: regressione del 26 iniziata sui file pubblicati, in copia locale.
