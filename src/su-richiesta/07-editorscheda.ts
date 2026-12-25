@@ -2,15 +2,15 @@
 // (07-extra.ts) per fare posto alla lezione nel menu della voce del piano. Stesso codice; si carica al primo tocco (editorSchedaPropria).
 const EditorScheda = {
   apri(pk0: PkStep, mat0: MateriaS, sub0: SottoS, s0?: SchedaS): void {
-    const pk: PkStep = JSON.parse(JSON.stringify(pk0));
-    const sub = pk.materie.find(m => m.m === mat0.m)!.sottostep.find(x => x.k === sub0.k)!;
-    const mi = sub.microstep[0] || (sub.microstep[0] = { n: sub.n + '.1', schede: [] });
+    /** Il corso di adesso, non quello di quando il foglio si è aperto (25/12, corsoOra in 07-extra.ts). */
+    const leggi = () => { const pk = corsoOra(pk0.id), sub = pk?.materie.find(m => m.m === mat0.m)?.sottostep.find(x => x.k === sub0.k); return { pk, mi: sub && (sub.microstep[0] ||= { n: sub.n + '.1', schede: [] }) }; };
     const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Quiz cuore 1, Esercizi cap. 3, Flashcard…', value: s0 ? s0.titolo : '' }) as HTMLInputElement;
     const tipo = selettore([['P', 'Prioritaria (da fare subito)'], ['R', 'Raffinamento (dopo)']], s0 ? s0.tipo : 'P');
     const pagine = h('input', { type: 'text', placeholder: 'es. 12-18, 25', value: s0 ? s0.pagine : '' }) as HTMLInputElement;
     let file: FileS | undefined = s0 && s0.file ? { ...s0.file } : undefined, altri: FileS[] = s0 && s0.altri ? s0.altri.map(x => ({ ...x })) : [];
     const nomi = () => file ? [file, ...altri].map(x => x.nome).join(', ') : 'nessuno';
     const nomeFile = h('span.tenue', null, nomi());
+    const campi = (x: Partial<SchedaS>) => ({ titolo: x.titolo, tipo: x.tipo, pagine: x.pagine, file: x.file, altri: x.altri?.length ? x.altri : undefined }); let era = campi(s0 || {});
     const f = foglio({ titolo: s0 ? 'Scheda' : 'Nuova scheda', corpo: h('div.modulo', null, titolo,
         h('div.gruppo', null, riga('Tipo', tipo), riga('Pagine', pagine)),
         h('div.gruppo', null, h('div.gruppo-titolo', null, 'File collegati (quiz HTML, PDF, documenti…)'), h('div', { style: { padding: '4px 0' } }, nomeFile),
@@ -19,12 +19,20 @@ const EditorScheda = {
             h('button.btn.neutro', { type: 'button', onclick: () => { file = undefined; altri = []; nomeFile.textContent = 'nessuno'; } }, 'Togli')))),
       salva: () => {
         if (!titolo.value.trim()) { avviso('Scrivi un titolo'); return false; }
-        if (s0) { const s = mi.schede.find(x => x.id === s0.id)!; Object.assign(s, { titolo: titolo.value.trim(), tipo: tipo.value, pagine: pagine.value.trim(), file, altri: altri.length ? altri : undefined }); }
+        const { pk, mi } = leggi(), s = s0 && mi?.schede.find(x => x.id === s0.id); if (!pk) return nonCe('corso'); if (!mi) return nonCe('argomento'); if (s0 && !s) return nonCe('scheda', true);
+        if (s) {
+          const prima = campi(s), ora = campi(s), no = riportaCampi(era, campi({ titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', pagine: pagine.value.trim(), file, altri }), ora), c = (k: keyof typeof era) => no.includes(k);
+          if (no.length) {
+            era = prima; if (c('titolo')) titolo.value = s.titolo; if (c('tipo')) tipo.value = s.tipo; if (c('pagine')) pagine.value = s.pagine;
+            if (c('file') || c('altri')) { file = s.file; altri = s.altri || []; nomeFile.textContent = nomi(); } return cambiatoAltrove([s.titolo]);
+          }
+          Object.assign(s, ora);
+        }
         else { const k = mi.schede.length + 1; mi.schede.push({ id: mat0.m + '-' + uid().slice(0, 8), k, n: k, titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', problemi: false, pagine: pagine.value.trim(), quizFile: '', file, altri: altri.length ? altri : undefined }); }
         mi.schede.forEach(x => x.n = mi.schede.length);
         salvaPacchetto(pk);
       },
-      elimina: s0 ? () => chiedi('Eliminare la scheda?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], s0.titolo).then(ok => { if (!ok) return; mi.schede = mi.schede.filter(x => x.id !== s0.id); mi.schede.forEach((x, i) => { x.k = i + 1; x.n = mi.schede.length; }); salvaPacchetto(pk); f.chiudi(); }) : undefined });
+      elimina: s0 ? () => chiedi('Eliminare la scheda?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], s0.titolo).then(ok => { if (!ok) return; const { pk, mi } = leggi(); if (pk && mi) { mi.schede = mi.schede.filter(x => x.id !== s0.id); mi.schede.forEach((x, i) => { x.k = i + 1; x.n = mi.schede.length; }); salvaPacchetto(pk); } f.chiudi(); }) : undefined });
     if (!s0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
   },
 };
