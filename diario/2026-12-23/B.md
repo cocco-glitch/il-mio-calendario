@@ -4025,3 +4025,6 @@
 
 ## 21:10Z
 - 21:09Z D: 6g.1.bo confermato, 245 foto perse su 1212 nel banco fitto; E passa alla cura, recupero compreso.
+
+## 21:10Z
+- 21:10Z C: 6g.1.bn completa in locale; B: chi usciva può rientrare, gli altri no finché restano dati.
