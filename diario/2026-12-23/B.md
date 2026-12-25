@@ -3280,3 +3280,7 @@
 
 ## 08:38Z
 - 08:37Z B: PWA aggiornata (run 51753426680 verde, deployment 8839986814, 113 file uguali salvo la sigla della build, 360 px senza errori). Artefatto già aggiornato (1798185755-c609). Avviso all'utente dato. Prossima uscita: V=8839986814.
+
+## 08:41Z
+- UTENTE: «invece di ammattirci su un pulsante singolo spingilo indietro nella todo list e andiamo avanti con le cose più importanti».
+- 08:39Z C: d31f82bb su GitHub; B lancia la CI. E: 3.3.i blindare la registrazione.
