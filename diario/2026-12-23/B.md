@@ -3277,3 +3277,6 @@
 
 ## 08:36Z
 - 08:36Z G: 46b74371, 55 funzioni su 55 nella bozza; trovati 11 pulsanti a fine quiz e una voce doppia, da risolvere col progetto.
+
+## 08:38Z
+- 08:37Z B: PWA aggiornata (run 51753426680 verde, deployment 8839986814, 113 file uguali salvo la sigla della build, 360 px senza errori). Artefatto già aggiornato (1798185755-c609). Avviso all'utente dato. Prossima uscita: V=8839986814.
