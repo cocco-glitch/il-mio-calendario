@@ -4019,3 +4019,6 @@
 
 ## 21:08Z
 - 21:08Z D: limiti F1-F10 per 6g.1.bo prima della cura; sì a 7b8746d6 (Calendario girato).
+
+## 21:08Z
+- UTENTE: «si» (uscita del 26 con la cura delle foto, CI verde e sì di D; sei testi del 27). Chiede lo stato della lista e dei cervelli di Wind.
