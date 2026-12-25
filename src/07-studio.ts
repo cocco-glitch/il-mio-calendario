@@ -751,6 +751,8 @@ function voceAvviabile(v: VocePiano): boolean {
 const avviaProva = (p: PkPiano, v: VocePiano): void => conMotoreStudio(() => ComponiQuiz.daVoce(p, v));
 /** Il quiz cumulativo della settimana finale: è studio, ma non ha un segno «fatto». */
 const eCumulativo = (v: VocePiano): boolean => /^FINALE-|~FIN~/.test(v.k) && !voceAvviabile(v);
+/** Lavoro da fare? Le voci del piano lo sono tutte, tranne riposo, riserva, buffer, de-load e il giorno dell'esame: un tipo nuovo si vede, non sparisce. */
+const eStudio = (v: VocePiano): boolean => !v.speciale || !/^(RISERVA|ESAME-)|~(BUF|DELOAD)~/.test(v.k) && !/^[^\p{L}]*riposo/iu.test(v.t);
 const nomeProva = (v: VocePiano): string => eRevisione(v) ? 'Revisione' : /^VER/.test(v.k) ? 'Verifica' : eCumulativo(v) ? 'Quiz cumulativo' : 'Simulazione';
 const eRevisione = (v: VocePiano): boolean => /^REV-/.test(v.k) || /^🔍/.test(v.t);
 const simDelPiano = (pid: string): SimulazioneApp[] => Simulazioni.tutte().filter(s => !s.deleted && (s as SimulazioneApp).piano === pid) as SimulazioneApp[];
@@ -761,13 +763,15 @@ function materiaProva(p: PkPiano): string {
   const l = new Set(p.vincoliAI ? [p.vincoliAI.materiaCodice] : p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k))));
   return l.size === 1 ? nomeMateria([...l][0]) : '';
 }
+/** Come si chiama in Oggi e al mattino: «Simulazione · Fisiologia»; le altre voci (secondo giro, ripasso importato, argomento scritto a mano…) col loro titolo. */
+const etichettaProva = ({ v, p }: VoceGiorno): string => voceAvviabile(v) || eCumulativo(v) ? nomeProva(v) + ' · ' + (materiaProva(p) || p.titolo) : v.t.replace(/^[^\p{L}\p{N}]+/u, '');
 type VoceOggi = VoceGiorno & { prova: boolean; fatto?: boolean };
-/** 26/12 (6g.1.bt): lo studio di oggi per tessera, Agenda e «Adesso»: gli step più simulazioni, verifiche, revisioni e quiz cumulativo (non riposo, riserva, buffer…).
- *  `fatto` di una prova = il record della sua simulazione; di una revisione = gli errori rivisti oggi, `undefined` se non c'è niente da rivedere; il quiz cumulativo è sempre `undefined`: si vede, non si conta. */
+/** 26/12 (6g.1.bt): lo studio di oggi per tessera, Agenda e «Adesso»: gli step più le voci speciali che sono studio (`eStudio`). Dip e offloading no: carte a richiesta.
+ *  `fatto` di una prova = il record della sua simulazione; di una revisione = gli errori rivisti oggi, `undefined` se non c'è niente da rivedere; le altre speciali sono sempre `undefined`: si vedono, non si contano. */
 function studioDiOggi(): VoceOggi[] {
-  return Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale || voceAvviabile(x.v) || eCumulativo(x.v)).map(x => {
+  return Studio.vociDelGiorno(oggi()).filter(x => eStudio(x.v) && !DIP.test(x.v.k)).map(x => {
     const { p, v } = x, u = v.speciale && eRevisione(v) ? ultimaSim(p.id) : undefined;
-    return { ...x, prova: !!v.speciale, fatto: !!Studio.svolta(v, p) || u?.rivista?.g === ymd(oggi()) || (v.speciale && (eCumulativo(v) || eRevisione(v) && (u?.rivista || !u?.errate!.length)) ? undefined : false) };
+    return { ...x, prova: !!v.speciale, fatto: !!Studio.svolta(v, p) || u?.rivista?.g === ymd(oggi()) || (v.speciale && (!voceAvviabile(v) || eRevisione(v) && (u?.rivista || !u?.errate!.length)) ? undefined : false) };
   });
 }
 /** G-4 (16/12, scelta dell'utente): «🃏 Dip» e «🃏 Offloading» del piano AI aprono le flashcard degli argomenti di quel giorno
@@ -778,12 +782,15 @@ function carteDelGiorno(pid: string, g?: { voci: VocePiano[] }): void {
   const u = ci(di(g?.voci || [])), ids = u.length ? u : ci([mazzoPiano(pid), ...di(p?.unita || [])]);   // 25/12 (N38): anche il mazzo del piano di prima
   if (ids.length) avviaCarte(ids, u.length ? 'Argomenti del giorno' : 'Flashcard del piano', { richiesta: true }); else avviso('Nessuna flashcard del piano: creale con «Prepara la giornata».', 5000);
 }
-const apriProva = (x: VoceGiorno): void => voceAvviabile(x.v) ? avviaProva(x.p, x.v) : vaiStudio('piano', { piano: x.p.id });
+function apriVoceGiorno(x: VoceGiorno): void {
+  const t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
+  if (voceAvviabile(x.v)) avviaProva(x.p, x.v); else if (DIP.test(x.v.k)) carteDelGiorno(x.p.id, x.g); else if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id });
+}
 /** Riga "blocco studio" per Oggi / calendario. */
 function rigaStudio(x: VoceGiorno): HTMLElement {
-  const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
+  const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p);
   const sim = voceAvviabile(x.v), pag = x.v.speciale ? '' : pagineStep(x.v.k);   // allineamento al Piano (14/12): le pagine in linguetta
-  const riga = lungo(h('button.voce-lista', { onclick: () => { if (DIP.test(x.v.k)) carteDelGiorno(x.p.id, x.g); else if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else apriProva(x); } },
+  const riga = lungo(h('button.voce-lista', { onclick: () => apriVoceGiorno(x) },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(x.v)),
       h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''),

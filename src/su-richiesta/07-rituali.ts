@@ -112,7 +112,7 @@ const Rituali = (() => {
         h('div.tenue.piccolo', null, 'Decidere prima quando e dove rende più probabile cominciare davvero.'),
         fasce ? h('div.tenue.piccolo', null, fasce) : null,
         h('div.gruppo-titolo', null, 'Dal piano oggi'),
-        daFare.length ? h('div.gruppo', null, daFare.filter(x => x.prova).map(x => h('div.widget-riga', null, h('span.nome', null, nomeProva(x.v) + ' · ' + (materiaProva(x.p) || x.p.titolo), x.v.min && h('div.tenue.piccolo', null, x.v.min + ' min')))), voci.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.v.k), h('div.tenue.piccolo', null, x.v.t)),
+        daFare.length ? h('div.gruppo', null, daFare.filter(x => x.prova).map(x => h('div.widget-riga', null, h('span.nome', null, etichettaProva(x), x.v.min && h('div.tenue.piccolo', null, x.v.min + ' min')))), voci.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.v.k), h('div.tenue.piccolo', null, x.v.t)),
           voci.length > 3 && x === ultima ? chipDi(sposta === x.v.k, sposta === x.v.k ? '→ domani' : 'Sposta a domani', () => { sposta = sposta === x.v.k ? '' : x.v.k; }, disegna) : null)))
           : h('div.tenue.piccolo', null, 'Niente di nuovo dal piano: giornata da ripassi e consolidamento.'),
         voci.length > 3 ? h('div.tenue.piccolo', null, voci.length + ' step in un giorno sono tanti: se l’energia è bassa, sposta l’ultimo a domani.') : null,
