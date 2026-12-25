@@ -4022,3 +4022,6 @@
 
 ## 21:08Z
 - UTENTE: «si» (uscita del 26 con la cura delle foto, CI verde e sì di D; sei testi del 27). Chiede lo stato della lista e dei cervelli di Wind.
+
+## 21:10Z
+- 21:09Z D: 6g.1.bo confermato, 245 foto perse su 1212 nel banco fitto; E passa alla cura, recupero compreso.
