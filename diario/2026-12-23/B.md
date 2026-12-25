@@ -3791,3 +3791,6 @@
 
 ## 17:28Z
 - 17:28Z F: sette giri con l'orologio spostato, fine verso le 21:30Z; B anticipa 11/01 e 10/01.
+
+## 17:28Z
+- 17:28Z E: attesa di «Esci e cancella» tornata a circa 120 s; figure: 71 guasti, 18 non visti.
