@@ -3347,3 +3347,6 @@
 
 ## 09:56Z
 - 09:56Z D: SÌ a 117d08f7 e 285bd4e9 sui loro diff; verdetto finale sulla testa di C.
+
+## 09:59Z
+- 09:59Z E: 1–6 pronti sopra F; elenco «Registrazioni salvate» alle 10:45Z.
