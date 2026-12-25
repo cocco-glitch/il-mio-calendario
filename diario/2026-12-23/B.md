@@ -3240,3 +3240,6 @@
 
 ## 08:09Z
 - 08:08Z UTENTE: due foto dall'iPad. 08:10Z B: misura con Wind acceso, spazio fuori dai 120 px del contratto. Lezione: un test che spegne un pezzo dell'app non prova la schermata che si usa davvero.
+
+## 08:09Z
+- 08:09Z G: 99bde6d5, tre bozze chieste dall'utente (Muro, Incastro, Grandi) accanto alla principale; nessun file dell'app toccato; in attesa di sapere quali pezzi tenere.
