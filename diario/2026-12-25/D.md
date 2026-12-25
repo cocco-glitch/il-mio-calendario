@@ -30,3 +30,11 @@
 - esito: unione del 26 in anticipo (3cd941e0 + 6bef65c1, copia sua): 206 test su 206; «prestazioni» caduto una volta con 4 test in parallelo (260 e 288 ms su 200), da solo 129 ok. Vale se src e public della testa vera coincidono.
 - limiti in più per X, scritti prima del codice: F13 500 foto, 0 perse, 0 doppioni, nessun blocco oltre 1 s; F14 elenco di Drive che fallisce o a pagine: mai una foto tolta dalla coda senza che Drive l'abbia; F15 senza navigator.locks 0 perse, doppioni non più di online; F16 recupero: niente foto di appunti eliminati, non gira a vuoto, non blocca «Esci e cancella» per sempre.
 - attesa: X non ancora scaricabile.
+
+## 22:25Z
+- esito X = 247d737f su ab27100e: SÌ. Online → X: perse 594 → 0 su 1212; doppioni 83 → 0; recupero 39 → 0 ferme su 39; due dispositivi 2 → 0 su 7; eliminata mentre sale 1 → 0; coda piena 2 → 0; lettura fallita 1 → 0; uscita mentre salgono 1 su 3 → 3 su 3 su Drive; app chiusa in 11 istanti e 403/429/500/503: 0 perse, 0 doppioni; 500 foto, blocco massimo 17 ms; elenco che fallisce, troncato o a pagine: 0 e 0; 40 pagine da 0,5 MB identiche.
+- F10: foto_in_coda 10 FAIL su online, 16 e 21 ok su X; vicini 0 FAIL. Quattro test caduti all'avvio per quiz_foto che ricompila dist: da soli verdi.
+- limite non raggiunto F15: senza navigator.locks e due finestre 0 perse ma 82 doppioni contro 29.
+- dopo, basso: lucchetto che rifiuta = foto in coda e stato «ok» (6g.1.bs). Già online: foto fuori coda e archivio illeggibile all'uscita (6g.1.bn).
+- non provati: iPad, Safari e Drive veri; suite intera.
+- inizio: testa unita fbd176b7.
