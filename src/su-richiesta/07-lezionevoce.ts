@@ -30,7 +30,7 @@ const LezioneVoce = (() => {
   /** `bar` = la barra di Wind (07-lezione.ts). Torna la pausa per «Chiedi a Wind»: il paragrafo (da 1), negativo se la voce era già così, 0 se è spenta; `perche` lo dice la barra; `mia`: riparte solo se l'aveva fermata lei. */
   function aggancia(v: Visore, lz: LezioneRec, bar: HTMLElement): (perche: string, mia?: boolean) => number {
     const corpo = v.corpo, chiave = chiaveLezione(lz);
-    let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';   // detto: il testo che si legge; corretto (M1), si riparte da quello nuovo
+    let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '', capo: Element | null = null;   // detto: il testo che si legge, quello a schermo (`capo` = il suo primo paragrafo). Ridisegnato e corretto (M1), si riparte da quello nuovo
     let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0, riacceso = false, zitto = false, locale = false;
     let righe: Riga[] = [], cur = -1, pre = '', lingua: 'it' | 'en' = 'it';
     // 23/12 (tocchi a caso, lezione_caso): `fatto` = che cosa è stato detto (la barra); `segno` = a che riga si è, per ogni testo (n righe: finito). Prima si ripartiva
@@ -39,10 +39,13 @@ const LezioneVoce = (() => {
     legge = () => on && !fermo && suono && cur >= 0;
     const sveglia = () => attese.splice(0).forEach(f => f());
     // rispiegazioni: `lette` anche quelle già scritte quando la voce si accende (restano solo a schermo); `dove` = paragrafi letti
-    const lette = new WeakSet<DomandaLezione>(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d));
+    // 25/12: ciò che arriva da un altro dispositivo mentre si legge (UnioneLz.accogli) entra al primo ridisegno: la voce segue lo schermo, non i dati
+    const aSchermo = (d: DomandaLezione): ArrayLike<Element> => [...corpo.querySelectorAll('.lz-q')].find(q => q.firstChild?.textContent!.endsWith(d.q))?.querySelectorAll('.lz-ripara>.qz-etich~p') || [];
+    const testoOra = () => { const p = corpo.querySelector('.lz-testo p'); if (p !== capo) { capo = p; detto = lz.schermate[lz.pos]?.testo; } return detto; };
+    const lette = new WeakSet<DomandaLezione>(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d) && aSchermo(d).length);
     let dove = (): ArrayLike<Element> => [], attesa: DomandaLezione | undefined;
     const mo = new MutationObserver(() => {
-      const d = lz.pos !== pos || lz.livello !== liv || !!detto && lz.schermate[pos]?.testo !== detto || on && !fermo && nuova();
+      const d = lz.pos !== pos || lz.livello !== liv || !!detto && detto !== testoOra() || on && !fermo && nuova();
       if (d && d !== attesa) { if (d !== true) attesa = d; cur = -1; riavvia(); } else sveglia();
     });
     for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { tocco = Date.now(); }, { capture: true, signal: v.segnale });
@@ -65,7 +68,7 @@ const LezioneVoce = (() => {
       segno.set(pre, j); righe.slice(j).forEach(r => fatto.delete(pre + r.id));   // oltre l'ultima riga: questa lettura è finita
       Ascolta.muta = 0; fermo = zitto = false; ritento = 0; riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, (finito ? righe.length : Math.max(cur, 0)) + d));
-    const nP = () => righe.filter(r => r.id[0] === 'p').length;
+    const paragrafi = () => righe.filter(r => r.id[0] === 'p'), nP = () => paragrafi().length;
     /** Paragrafo che si sente (0…n−1): il titolo conta come il primo; a lettura finita n. */
     const ilP = () => { if (finito) return nP(); const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : 0; };
     const aP = (k: number) => vaiA(k >= nP() ? righe.length : righe.findIndex(r => r.id === 'p' + Math.max(0, k)));
@@ -74,33 +77,31 @@ const LezioneVoce = (() => {
     // 18/12: la velocità è una sola (Ascolta.metti), anche dal 🔊 tenuto premuto e da Altro › Aspetto; L2: dal vivo con setRate
     const rit = chip('ritmo', () => Ascolta.metti(), Ascolta.nomeRitmo(), 'Velocità della voce');
     let perFrase = Ascolta.frasi();
-    const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (perFrase !== Ascolta.frasi()) { perFrase = !perFrase; if (on) riavvia(); } else if (tts?.setRate && vivo) void tts.setRate(Ascolta.ritmo()).catch(() => undefined); else if (parla) riavvia(); };
-    document.addEventListener('imc:ritmo', suRitmo, { signal: v.segnale });
+    document.addEventListener('imc:ritmo', () => { rit.textContent = Ascolta.nomeRitmo(); if (perFrase !== Ascolta.frasi()) { perFrase = !perFrase; if (on) riavvia(); } else if (tts?.setRate && vivo) void tts.setRate(Ascolta.ritmo()).catch(() => undefined); else if (parla) riavvia(); }, { signal: v.segnale });
     // L1 (20/12): lo spazio del tasto audio dell'host (app Claude): lì e non nell'angolo in basso, sopra i tasti di figure e visori
     const slot = h('span.lz-voce-host', { 'aria-hidden': 'true' });
     // L2: barra «come nei video»: un tratto per paragrafo, pieno quando è stato detto; tocca o trascina per tornare indietro o
     // andare avanti (il tts non ha seek: si salta al paragrafo); frecce ←/→ da tastiera. Area di tocco alta 44 px.
     let tira = -1;
     const traccia = h('div.lz-traccia', { role: 'slider', tabindex: '0', 'aria-label': 'Paragrafo della lezione', 'aria-valuemin': '1',
+      onpointerdown: (e: PointerEvent) => { if (!nP()) return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); },
+      onpointermove: (e: PointerEvent) => { if (tira >= 0) scegliP(e); },
+      onpointerup: () => { if (tira < 0) return; const k = tira; tira = -1; aP(k); },
+      onpointercancel: () => { tira = -1; disegna(); },
       onkeydown: (e: KeyboardEvent) => { const k = /^Arrow[LD]/.test(e.key) ? ilP() - 1 : /^Arrow/.test(e.key) ? ilP() + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : NaN;   // sinistra e giù indietro, destra e su avanti
         if (k === k) { e.preventDefault(); aP(k); } } });
-    const sotto = (x: number) => { const k = [...traccia.children].findIndex(e => x < e.getBoundingClientRect().right); return k < 0 ? nP() - 1 : k; };
-    const scegliP = (e: PointerEvent) => { tira = sotto(e.clientX); [...traccia.children].forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
-    traccia.addEventListener('pointerdown', e => { if (!nP()) return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); });
-    traccia.addEventListener('pointermove', e => { if (tira >= 0) scegliP(e); });
-    traccia.addEventListener('pointerup', () => { if (tira < 0) return; const k = tira; tira = -1; aP(k); });
-    traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
+    const scegliP = (e: PointerEvent) => { const l = [...traccia.children], n = l.findIndex(x => e.clientX < x.getBoundingClientRect().right); tira = n < 0 ? nP() - 1 : n; l.forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
     // R (21/12, punto 3 di B): la barra ha una forma sola a ogni larghezza; i tratti hanno l'etichetta visibile «Paragrafo k di n»
     const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
     const pezzi = [conto, ind, pausa, ava, rit, slot, traccia];   // a voce accesa entrano nella barra di Wind, sopra il campo
 
     /** Disegna la barra a paragrafi: pieni i detti, quello che si sente riempito per la parte `f` (0–1). */
     function disegna(f = 0): void {
-      const ps = righe.filter(r => r.id[0] === 'p');
+      const ps = paragrafi();
       if (traccia.childElementCount !== ps.length) traccia.replaceChildren(...ps.map(() => h('span', null, h('i'))));
       ps.forEach((r, k) => { const s = traccia.children[k] as HTMLElement, ora = righe[cur]?.id === r.id;
         if (tira < 0) s.classList.remove('scelto'); s.classList.toggle('ora', ora); (s.firstChild as HTMLElement).style.transform = 'scaleX(' + (fatto.has(pre + r.id) ? 1 : ora ? f : 0) + ')'; });
-      if (tira < 0) { nota(); }
+      if (tira < 0) nota();
     }
     /** Che cosa dice la barra sopra i tasti. */
     let prepara = false;   // 25/12: si aspetta la voce di Claude. Scritto una volta sola sullo schermo, lo copriva chi chiamava nota() dopo (Wind al leggio): «Paragrafo 0 di 0» per 15 s
@@ -122,11 +123,11 @@ const LezioneVoce = (() => {
     /** Quanto del paragrafo è già detto; con le righe divise (`dette`): i pezzi di prima più la parte di quello che si sente. */
     const quota = () => { const f = Math.max(0, Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (durata * 62))), r = dette[di]; if (!r) return f;
       const p = r.id.split('.')[0], somma = (a: Riga[]) => a.reduce((s, x) => s + (x.id.split('.')[0] === p ? x.text.length : 0), 0); return (somma(dette.slice(0, di)) + f * r.text.length) / somma(dette); };
-    const testi = (p: Element) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), a: Text[] = [];
+    const testi = (p: Element) => { const w = document.createTreeWalker(p, 4 /* SHOW_TEXT */), a: Text[] = [];
       for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement?.closest('.linguetta')) a.push(n as Text); return a; };
     function avanza(f: number, pEl = pE): void {
       if (!HL || !pEl) return;
-      const nodi = testi(pEl), r = document.createRange(); let resto = Math.round(nodi.reduce((s, n) => s + n.length, 0) * f); r.setStart(pEl, 0); r.setEnd(pEl, pEl.childNodes.length);
+      const nodi = testi(pEl), r = document.createRange(); let resto = Math.round(nodi.reduce((s, n) => s + n.length, 0) * f); r.selectNodeContents(pEl);
       for (const n of nodi) { if (resto <= n.length) { const k = n.data.indexOf(' ', resto); r.setEnd(n, k < 0 ? n.length : k); break; } resto -= n.length; }
       HL.set('lz-detto', new Highlight(r));
     }
@@ -161,12 +162,12 @@ const LezioneVoce = (() => {
       di = j; if (!k || righe[cur]?.id !== p) linea(p);
       dura(dette[j]); t0 = performance.now(); if (!dette[j].fig) viaFig(calma);
       if (!pE || !divise) return;
-      const r = document.createRange(), dice = (d: Riga[]) => d.map(x => x.text).join(); r.selectNodeContents(pE);
-      if (typeof Pronuncia != 'undefined') Pronuncia.tratto(r, testi(pE), dice(dette.slice(j - k, j)), dette[j].text);
+      const r = document.createRange(), dice = (a: number, b: number) => dette.slice(a, b).map(x => x.text).join(); r.selectNodeContents(pE);
+      if (typeof Pronuncia != 'undefined') Pronuncia.tratto(r, testi(pE), dice(j - k, j), dette[j].text);
       if (HL) avanza(quota()); else H?.set('lz-detto', new Highlight(r));
       // il riquadro sta sotto tutto ciò che si dirà della figura, non solo sotto la frase di adesso
       const g = dette[j].fig, q = r.cloneRange(); let z = j; while (g && dette[z + 1]?.fig === g) z++;
-      if (g && typeof Pronuncia != 'undefined') { Pronuncia.tratto(q, testi(pE), dice(dette.slice(j - k, j)), dice(dette.slice(j, z + 1))); FV()?.apri(g, q, calma); }
+      if (g && typeof Pronuncia != 'undefined') { Pronuncia.tratto(q, testi(pE), dice(j - k, j), dice(j, z + 1)); FV()?.apri(g, q, calma); }
     }
     function silenzio(e: { ms: number; id?: string }): void {
       const r = dette[di]; clearTimeout(zitta);
@@ -244,17 +245,17 @@ const LezioneVoce = (() => {
      *  Prima la rispiegazione nuova (i suoi paragrafi, senza domanda né variante), poi il resto del concetto da dove era rimasto. */
     async function ciclo(g: number): Promise<void> {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
-      if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
+      if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
       await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined);
       if (g === giro && !tts && claudeRuntime()) { prepara = true; manca = ''; nota(); } await prendi(); prepara = false; if (g !== giro) return nota();
       // i ritagli arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
       if (NOMINA.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
       for (;;) {
         // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)
-        const d = attesa = nuova(), t = d ? d.ripara! : sc.testo;
+        const d = attesa = nuova(), t = d ? d.ripara! : testoOra();
         lingua = d ? 'it' : VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' '));
         pre = d ? d.q : i + L + ':';
-        dove = () => d ? corpo.querySelectorAll('.lz-q')[sc.domande.indexOf(d)]?.querySelectorAll('.lz-ripara>.qz-etich~p') || [] : corpo.querySelectorAll('.lz-testo p');
+        dove = () => d ? aSchermo(d) : corpo.querySelectorAll('.lz-testo p');
         righe = t.split(/\n\s*\n/).filter(x => x.trim()).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text);
         if (!d) righe = [{ id: 't', text: Ascolta.titolo(lingua, i + 1, N, sc.concetto) }, ...righe];
         const da = segno.get(pre) || 0;
@@ -265,7 +266,7 @@ const LezioneVoce = (() => {
     function riavvia(): void {
       varco = undefined;
       if (on && !fermo && Ascolta.zitta()) { fermo = true; sola = false; manca = 'Voce in pausa'; }   // 24/12: si registra in aula: riparte solo da «Riprendi»
-      giro++; stop(); vivo = parla = finito = false; scrivi(); viaFig(); evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
+      giro++; stop(); vivo = parla = finito = false; scrivi(); viaFig(); evidenzia(); pos = lz.pos; liv = lz.livello; testoOra();
       if (on && !fermo) void ciclo(giro); else disegna();
     }
     function spegni(): void {
