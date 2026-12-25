@@ -40,3 +40,11 @@
 - commit 1d127c62 (R3, esame senza data) e 1548bf16 (R4, «Riprendi quiz» prende anche le domande aggiunte dopo): rosso prima, verde dopo; vicini verdi, cricchetti 6 su 6, app.js 307.173.
 - fermato: percorso della Biblioteca, è una scelta voluta con un controllo suo; B chiude 5.4 lasciandolo com'è.
 - inizio: R1, note ed evidenziazioni col metodo dei guasti.
+
+## 22:49Z
+- spinta di 1548bf16 riuscita, pre-push verde; ora 250b1451.
+- prova R1, 12 casi × 3 giri, limiti prima (sha256 33257e5ee9bfbff6): reggono domanda corretta o nascosta, quiz eliminato col foglio aperto, due finestre, due dispositivi, memoria piena, pezzo che non arriva, penna, ripresa.
+- commit 9a2387eb MEDIA: «Salva come appunto» riscriveva un altro appunto, 3 su 3; vicini 10 su 10. e475b7f6: testo di R3.
+- bassi in lista: segno che copre altre parole, nota dopo «Ricomincia». Limite: chiudendo l'app nell'istante dell'ultima lettera mancano 2 lettere, 2 giri su 3; dopo 50 ms c'è tutto.
+- non provati: Safari, iPad, due finestre senza navigator.locks.
+- B → E: R2 e la giornata nell'app dentro Claude.
