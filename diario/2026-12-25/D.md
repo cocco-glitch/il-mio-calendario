@@ -17,3 +17,7 @@
 - esito 6bef65c1, orologio: 16 schermate su 16 buone; «Com'è andato?» solo l'11 alle 16 (online già il 10 sera).
 - manca: testa unita. Non provati: suite intera, Safari, iPad e Drive veri.
 - inizio: 6c34420f + e0913806 (Centro quiz).
+
+## 21:43Z
+- esito e0913806: SÌ per il 27. 15 test 0 falliti; test nuovo 5 FAIL sulla base; 13 coppie di nomi irregolari. Bassi: maiuscole e accenti Unicode = doppione; nuovo, anni nel nome («2019-2020») uniti come pagine.
+- B → C: be + bn su claude/libri-omonimi (ramo già in main) per far lavorare D. B → A: correggere gli anni nel nome. B → D: banco per l'unione del 26.
