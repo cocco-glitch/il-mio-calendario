@@ -111,8 +111,9 @@ const Allegati = (() => {
     const a = Stato.prendi<ConMano>(id); if (!a || !a.mano || !haIncorporate(a.mano)) return false;
     const m = a.mano, copia: Mano = { ...m, im: (m.im || []).map(x => ({ ...x })) };
     if (!await esternalizzaMano(copia)) return false;
-    const r = Stato.prendi<ConMano>(id); if (!r) return false;
-    r.mano = copia; Stato.salva(r, true);
+    // 25/12: si cambiano solo le immagini, nel foglio di adesso: un tratto fatto intanto spariva
+    const r = Stato.prendi<ConMano>(id), nuovo = new Map((m.im || []).map((x, i) => [x.s, copia.im![i].s])); if (!r?.mano) return false;
+    r.mano = { ...r.mano, im: (r.mano.im || []).map(x => ({ ...x, s: nuovo.get(x.s) || x.s })) }; Stato.salva(r, true);
     return true;
   }
 

@@ -3,6 +3,7 @@
 - S2 eliminato mentre sale: non torna;
 - S4 mentre sale cambiano titolo, tratti a mano e foto: restano, e la copia risulta da aggiornare; S5 due copie dello stesso appunto partite insieme: un file solo;
 - S6 la rete cade fra l'immagine e il testo: non risulta copiato, e il giro dopo riusa la stessa immagine; S7 modifica arrivata dall'altro dispositivo mentre sale: resta, e risulta da aggiornare;
+- S3 foglio a mano con un'immagine incorporata: un tratto fatto mentre l'immagine si sposta in archivio resta, e l'immagine è alleggerita.
 Il ponte (Claude → PWA) lo prova ponte.mjs, C21. Drive finto, dati inventati. Uso: python3 test/scritto_intanto.py"""
 import os
 from playwright.sync_api import sync_playwright
@@ -31,5 +32,7 @@ with sync_playwright() as p:
     ok(r == 'errore' and c.evaluate(stato, 'giu')[4] and len(file('Diffusione.png')) == 1, 'S6 rete caduta fra immagine e testo: lo dice, e non risulta copiato', r); c.evaluate("() => Appunti.suDrive(Stato.prendi('giu'))"); r = [len(file('Diffusione.md')), len(file('Diffusione.png')), c.evaluate(stato, 'giu')[4]]; ok(r == [1, 1, False], 'S6 al giro dopo: un file per ciascuno, copiato', r)
     crea(c, 'alt', 'Enzimi', 'appunto', testo='di qua'); tutto_su(c); e = dispositivo(b, BASE, d); a_mano(e); sync(e); c.evaluate(FERMA); c.evaluate(manda, 'alt'); c.wait_for_function('() => !!window.__via'); e.evaluate("() => Stato.salva({ ...Stato.prendi('alt'), testo: 'di qua e di là' })"); tutto_su(e); sync(c)
     c.evaluate('() => { __via(); return __f; }'); r = c.evaluate(stato, 'alt'); ok(r[1] == 'di qua e di là' and r[4], 'S7 modifica dell’altro dispositivo mentre la copia sale: resta, e la copia è da aggiornare', r); tutto_su(c); sync(e); r = e.evaluate("() => { const a = Stato.prendi('alt'); return [a.testo, !!a.drive]; }"); ok(r == ['di qua e di là', True], 'S7 e sull’altro dispositivo è uguale', r); ok(not e.errori, 'S7 nessun errore di pagina', e.errori[:2])
-    ok(not c.errori, 'nessun errore di pagina', c.errori[:2]); b.close()
+    r = c.evaluate("""async () => { const im = 'data:image/png;base64,' + 'A'.repeat(4000); await Stato.salva({ id: 'ap2', type: 'appunto', updatedAt: 0, titolo: 'M', testo: '', mano: { v: 1, w: 100, h: 100, t: [], im: [{ s: im, x: 0, y: 0, w: 10, h: 10 }] } });
+      const f = Allegati.alleggerisci('ap2'), a = Stato.prendi('ap2'); await Stato.salva({ ...a, mano: { ...a.mano, t: ['TRATTO'] } }); await f; await Allegati.alleggerisci('ap2'); const m = Stato.prendi('ap2').mano; return [m.t, m.im.length, m.im[0].s.startsWith('data:')]; }""")
+    ok(r == [['TRATTO'], 1, False], 'S3 tratto fatto mentre l’immagine si alleggerisce: ci sono tutti e due', r); ok(not c.errori, 'nessun errore di pagina', c.errori[:2]); b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); raise SystemExit(1 if err else 0)
