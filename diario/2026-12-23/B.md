@@ -3770,3 +3770,6 @@
 
 ## 17:10Z
 - 17:10Z C: la quarta può uscire senza i tre commit di E sull'audio, se la correzione tarda oltre le 18:30Z.
+
+## 17:11Z
+- UTENTE: «sì, confermo tutte e tre» (pulsante «Ho capito», frasi di Ricalcola, nessun pulsante sul ripasso finale).
