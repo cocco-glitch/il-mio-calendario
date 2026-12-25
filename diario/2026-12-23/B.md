@@ -3213,3 +3213,6 @@
 
 ## 07:41Z
 - 07:41Z E e B: pagina di prova aggiornata. 07:38Z C: testa finale f06d58c0 su GitHub, CI in corso.
+
+## 07:44Z
+- 07:44Z E: 3 rossi su 11 sul codice di oggi, 28 su 28 con la correzione; da chiedere all'utente.
