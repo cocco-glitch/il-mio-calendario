@@ -3836,3 +3836,6 @@
 
 ## 17:58Z
 - 17:58Z C: Ricalcola pronta in locale per il 26/12; tetto di piano-crea.js a 12,75 KB (B); tre testi all'utente.
+
+## 18:01Z
+- 18:01Z E: figura che non si apre a fine testo lungo in orizzontale, in misura; titolo ad appunto chiuso fatto.
