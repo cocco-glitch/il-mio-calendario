@@ -24,10 +24,14 @@ const FontiStudio = (() => {
    *  Unica regola: la usano Biblioteca, Centro e strumenti quiz (24/12, 6g.1.i: il Centro cercava con l'id corto, e scelto «Lez 1-2» riscriveva nome e PDF di «Lez 1.2»). */
   const esatto = (x: string) => x.normalize('NFC').replace(/\s+/g, ' ').trim(), coda = (x: string) => '~' + sha256Hex(x).slice(0, 8), suoi = (id: string) => { const l = conCestino(id); return l && [...l.pdf, ...l.pdfCestino || []]; };
   const eLui = (id: string, nome: string, file: string[]): boolean => { const f = suoi(id); return !!f && (!f.length && !id.includes('~') || esatto(conCestino(id)!.nome) === esatto(nome) || f.some(p => file.some(x => esatto(p.nome) === esatto(x)))); };
-  /** I libri nati con questo nome, con qualunque coda: prima i vivi, poi quelli nel Cestino. */
+  /** 6g.1.q (25/12): la Biblioteca passa il codice della materia («ECO»), il Centro il nome («Economia»), e lo stesso libro nasceva due volte. Gli id con cui può essere nato: prima quello chiesto. */
+  const basi = (materia: string, nome: string): string[] => [...new Set([materia, nomeMateria(materia), ...codiciMaterie(), ...Stato.tutti<LibroRec>('libro').map(l => l.materia)]
+    .filter(m => m === materia || stessaMateria(m, materia)).map(m => idLibro(m, nome)))];
+  /** I libri nati con questo nome, con qualunque coda: prima i vivi, poi quelli nel Cestino. Quelli nati con l'altro modo di dire la materia solo se con questo non ce n'è di vivi: chi ha già i due libri continua a usare lo stesso. */
   function omonimi(materia: string, nome: string, ...file: string[]): string[] {
-    const base = idLibro(materia, nome), c = Array.from(Stato.rec.keys()).filter(id => (id + '~').startsWith(base + '~') && eLui(id, nome, file)).sort(), vivo = (id: string) => !!Stato.prendi(id);
-    return [...c.filter(vivo), ...c.filter(id => !vivo(id))];
+    const di = (b: string[]) => Array.from(Stato.rec.keys()).filter(id => b.some(x => (id + '~').startsWith(x + '~')) && eLui(id, nome, file)).sort(), vivo = (id: string) => !!Stato.prendi(id);
+    const [base, ...altre] = basi(materia, nome), suoi = di([base]), vivi = suoi.filter(vivo), gli = vivi.length ? [] : di(altre);
+    return [...vivi, ...gli.filter(vivo), ...suoi.filter(id => !vivo(id)), ...gli.filter(id => !vivo(id))];
   }
   /** 25/12 (D, difetto alto): con l'id dal solo nome, due PDF diversi chiamati «Lezione 1.pdf» e aggiunti su due dispositivi diventavano un libro solo. `pdf` = l'id del file che entra ('' = si cerca soltanto):
    *  un libro NUOVO nasce con la sua impronta nell'id (lo stesso file ha lo stesso id ovunque); uno che c'è si trova come prima, per nome. Due omonimi vivi: non si sa quale dei due, e non si tocca nessuno. */
@@ -145,5 +149,5 @@ const FontiStudio = (() => {
   /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
   const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
   /** 16/12 (lezione L4): intervalli confermati (pagine dei file) → pagine del libro; una sola conversione per Studia, lezione e padronanza. */
-  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, omonimi, esatto, dalPiano, intervalli, normalizza, citato, paginaCitata, copertura, recenti };
+  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, basi, omonimi, esatto, dalPiano, intervalli, normalizza, citato, paginaCitata, copertura, recenti };
 })();
