@@ -179,6 +179,12 @@ t('microstep = concetto più debole; un concetto non verificato impedisce «cons
     const sl = C.matrice('C-1', 'R', 'reazione chimica, trasformazione fisica', [D('s1', 'reazione chimica', 'Slide UD3.1, slide 3'), D('s2', 'reazione chimica 2', 'Slide UD3.1, slide 5')], [], '2026-11-21', L);
     eq(sl[0].pagine, ['Slide UD3.1 slide 3, 5']);
   });
+  t('25/12: un libro che ha cambiato titolo sta su una riga sola, col titolo di adesso; gli altri restano', () => {
+    const ora = r => r.libro === '1AbC-x_Y' || r.versione === 'sha-a' ? 'Storia' : r.libro, q = (id, f, sourceRef) => ({ ...D(id, 'Il ciclo di Krebs ' + id, f), sourceRef });
+    const l = [q('a', '1AbC-x_Y, p. 12'), q('b', 'Storia, p. 14'), q('c', 'Vecchio titolo, p. 9', { libro: 'Vecchio titolo', versione: 'sha-a' }), q('d', 'Cell Biology, cap. 2, p. 3', { libro: 'Cell Biology', versione: 'sha-b' })];
+    eq(C.matrice('B-1', 'M', 'ciclo di Krebs, glicolisi', l, [], '2026-11-21', L, ora)[0].pagine, ['Storia pp. 9, 12, 14', 'Cell Biology p. 3']);
+    eq(C.matrice('B-1', 'M', 'ciclo di Krebs, glicolisi', l, [], '2026-11-21', L)[0].pagine.length, 4, 'senza il libro resta il titolo scritto');
+  });
   t('A108: ogni riga della matrice conserva le domande assegnate, per aprire la pagina da cui derivano', () => {
     eq(M.map(x => x.ids), [['g1', 'g2', 'g3'], ['k1'], [], [], ['f1'], ['x1']]);
   });

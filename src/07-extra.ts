@@ -480,6 +480,12 @@ function libriScelta(opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' }
   return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (s === 'pdf' ? pdf(l) : s === 'indice' ? ind(l) : pdf(l) || ind(l)))
     .sort((a, b) => testa(a) - testa(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
 }
+/** 25/12: il titolo che ha ADESSO il libro di una citazione. Le domande tengono quello di allora, che in un libro nato da un piano era l'id di Drive:
+ *  si ritrova dall'id del PDF o dalla versione (l'impronta dei byte). Se non si trova, o c'è ancora un libro con quel titolo, resta com'è. */
+function titoloCitato(r: SourceRefN): string {
+  const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted);
+  return ls.some(l => l.nome === r.libro) ? r.libro! : ls.find(l => (l.pdf || []).some(p => !!p.id && p.id === r.libro || !!r.versione && p.versione === r.versione))?.nome || r.libro || '';
+}
 /** U-052 (R10): l'unico selettore dei libri. Parte da `vuota` (mai un libro scelto in silenzio), raggruppa per materia (quella
  *  del contesto prima) e in fondo «＋ Aggiungi un libro…» apre l'ingresso della Biblioteca: il libro aggiunto diventa la scelta.
  *  Chi lo usa ascolta `change` con addEventListener (la voce «Aggiungi» non arriva mai). */
