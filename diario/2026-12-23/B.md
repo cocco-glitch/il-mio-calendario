@@ -3779,3 +3779,6 @@
 
 ## 17:12Z
 - 17:12Z C confronta i testi della quarta con la versione urgente: tre testi di E, tutti già approvati (13:58Z e 15:04Z). Nessun testo nuovo da chiedere.
+
+## 17:16Z
+- 17:16Z D: sì a ef900443 (A); soglie per F e per «Salva su Drive» scritte prima.
