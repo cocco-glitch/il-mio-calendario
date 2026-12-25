@@ -2921,3 +2921,6 @@
 
 ## 01:03Z
 - 01:03Z F: N61 curata, pre-push in corso.
+
+## 01:03Z
+- 01:03Z A: strada d) su carta; niente costruito, serve il sì dell'utente.
