@@ -88,7 +88,7 @@ def scavalca(c):
     for x in (60, 260):
         for k in range(8): c.rect(x + 18 * k, 560, 12, 40 + 5 * k, fill=1, stroke=0)
     corpo(c, 500, IT)
-CASI += [('E didascalia dentro il riquadro: è la sua, quella sotto non la sposta sul disegno sopra', foglio(dentro), {'8.1': 'rosso'}), ('E la didascalia di una tabella di solo testo non scavalca quella dopo', foglio(scavalca), {'9.2': 'blu'})]
+CASI += [('E didascalia dentro il riquadro: è la sua, quella sotto non la sposta sul disegno sopra', foglio(dentro), {'8.1': 'rosso', '8.2': None}), ('E la didascalia di una tabella di solo testo non scavalca quella dopo', foglio(scavalca), {'9.2': 'blu', '9.1': None})]
 # G (24/12, dai manuali veri): un disegno piccolo, fra lo 0,6 e l'1,2% della pagina, è una figura se ha la didascalia; vicino a una tabella può essere la sola testa colorata: si mostra tutta la tabella
 def minuto(c, x, y, col, largo=90, alto=50): c.setFillColorRGB(*col); [c.rect(x + k * largo / 8, y - alto, largo / 8 - 2, alto * (.5 + .07 * k), fill=1, stroke=0) for k in range(8)]
 def piccole(nomi, testo):
@@ -104,7 +104,7 @@ def intestata(nome, testo, chiusa, lato=False):   # testa colorata, sei righe di
     return f
 CASI += [('G due figure piccole (circuiti)', foglio(piccole(['Figure 4.1 A transistor symbol', 'Figure 4.2 The same symbol, mirrored'], EN)), {'4.1': 'rosso', '4.2': 'blu'}), ('G due figure piccole (biologia)', foglio(piccole(['Figura 4.1 Il neurone', 'Figura 4.2 La sinapsi'], IT)), {'4.1': 'rosso', '4.2': 'blu'}),
          ('G tabella con la sola testa colorata, chiusa da un filetto', foglio(intestata('Tabella 4.3 Redditi per fascia', IT, True)), {'4.3': 'rosso'}), ('G table with only its header coloured, closed by a rule', foglio(intestata('Table 4.3 Doses by age', EN, True)), {'4.3': 'rosso'}),
-         ('G tabella senza filetto in fondo: fino alla didascalia dopo', foglio(intestata('Tabella 4.3 Redditi per fascia', IT, False)), {'4.3': 'rosso'}), ('G table with its caption on the side', foglio(intestata('Table 4.3 Doses', EN, True, True)), {'4.3': 'rosso'})]
+         ('G tabella senza filetto in fondo: fino alla didascalia dopo', foglio(intestata('Tabella 4.3 Redditi per fascia', IT, False)), {'4.3': 'rosso', '4.9': None}), ('G table with its caption on the side', foglio(intestata('Table 4.3 Doses', EN, True, True)), {'4.3': 'rosso'})]
 # H (24/12, dai manuali veri): foto fra metà e quattro quinti della pagina, con la didascalia: si mostra. Se sopra l'immagine c'è il testo della pagina è uno sfondo, non una figura
 def foto(c, col, x, y, w, h):
     i = Image.new('RGB', (100, 100), tuple(int(255 * v) for v in col)); b = io.BytesIO(); i.save(b, 'PNG'); b.seek(0); c.drawImage(ImageReader(b), x, y, w, h)
@@ -115,6 +115,36 @@ def sfondo(nome, testo):
     def f(c): foto(c, (.93, .95, .9), 30, 200, 535, 600); corpo(c, 780, testo, 6); disegno(c, 660, BLU); dida(c, 522, nome); corpo(c, 490, testo, 6); corpo(c, 380, testo, 6)
     return f
 CASI += [('H foto al 60% della pagina (anatomia)', foglio(grande('Figura 7.1 Il cranio visto di lato', IT, 600)), {'7.1': 'rosso'}), ('H foto al 75% (history)', foglio(grande('Figure 7.1 The harbour in 1890', EN, 700)), {'7.1': 'rosso'}), ('H sfondo colorato sotto il testo: conta la figura, non lo sfondo', foglio(sfondo('Figura 7.2 I prezzi nel tempo', IT)), {'7.2': 'blu'})]
+# I (24/12, da 4.034 pagine di articoli e manuali veri): figure vicine, ognuna con la sua didascalia dentro la stessa cornice o a pochi punti: si separano. La stessa didascalia scritta due volte
+# (copia nascosta per l'accessibilità) non è una seconda figura; i pannelli in colonna di una figura sola restano insieme anche se accanto se ne separano altre due
+def barre(c, x, y, col, largo=170, alto=100): c.setFillColorRGB(*col); [c.rect(x + k * largo / 8, y - alto, largo / 8 - 2, alto * (.5 + .07 * k), fill=1, stroke=0) for k in range(8)]
+def nome_a(c, x, y, t, nascosta=False):
+    r = c.beginText(x, y); r.setFont('Helvetica', 9); r.setTextRenderMode(3 if nascosta else 0); c.setFillColorRGB(0, 0, 0); r.textLine(t); c.drawText(r)
+def cornici(nomi, testo, colonna):   # due riquadri con lo sfondo chiaro che si toccano quasi (6 pt): uno sotto l'altro o affiancati
+    def f(c):
+        corpo(c, 790, testo)
+        for k, col in enumerate((ROSSO, BLU)):
+            x, y = (60, 730 - 156 * k) if colonna else (60 + 246 * k, 730); c.setFillColorRGB(.95, .95, .95); c.rect(x, y - 150, 480 if colonna else 240, 150, fill=1, stroke=0); barre(c, x + 20, y - 10, col); nome_a(c, x + 20, y - 135, nomi[k])
+        corpo(c, 380, testo)
+    return f
+def ripetuta(nomi, testo):   # due pannelli uno sull'altro, la copia nascosta fra i due e la didascalia visibile che tocca quello sotto
+    def f(c): corpo(c, 790, testo); barre(c, 60, 730, ROSSO); nome_a(c, 60, 618, nomi, True); barre(c, 60, 614, ROSSO); nome_a(c, 60, 507, nomi); corpo(c, 460, testo)
+    return f
+def pannelli3(nomi, testo):   # a sinistra due figure, a destra una figura sola di tre pannelli in colonna
+    def f(c):
+        barre(c, 60, 780, ROSSO, 200, 110); nome_a(c, 60, 655, nomi[0]); barre(c, 60, 645, BLU, 200, 110); nome_a(c, 60, 520, nomi[1])
+        for k in range(3): barre(c, 272, 780 - 96 * k, VERDE, 200, 84)
+        nome_a(c, 272, 488, nomi[2]); corpo(c, 450, testo)
+    return f
+def affiancate(nomi, testo):   # la prima didascalia finisce a 10 pt dall'inizio della seconda, sulla stessa riga: sono due (SIstyle, articoli)
+    def f(c):
+        corpo(c, 790, testo); barre(c, 60, 730, ROSSO); barre(c, 300, 730, BLU); c.setFont('Helvetica', 9); w = c.stringWidth(nomi[0], 'Helvetica', 9)
+        nome_a(c, 290 - w, 612, nomi[0]); nome_a(c, 300, 612, nomi[1]); corpo(c, 560, testo)
+    return f
+CASI += [('I cornici %s (%s)' % (d, m), foglio(cornici(n, t, d == 'in colonna')), {'9.3': 'rosso', '9.4': 'blu'}) for d in ('in colonna', 'affiancate') for m, n, t in (('economia', ['Figura 9.3 La domanda', 'Figura 9.4 I redditi'], IT), ('biology', ['Figure 9.3 The cell', 'Figure 9.4 The nucleus'], EN))]
+CASI += [('I didascalia ripetuta di nascosto (%s): una figura intera' % m, foglio(ripetuta(n, t)), {'9.5': 'rosso'}) for m, n, t in (('chimica', 'Figura 9.5 Le due reazioni a confronto', IT), ('law', 'Figure 9.5 The two courts compared', EN))]
+CASI += [('I pannelli in colonna accanto a due figure (%s)' % m, foglio(pannelli3(n, t)), {'9.6': 'rosso', '9.7': 'blu', '9.8': 'verde'}) for m, n, t in (('fisica', ['Figura 9.6 La massa', 'Figura 9.7 La carica', 'Figura 9.8 Tre misure'], IT), ('history', ['Figure 9.6 The port', 'Figure 9.7 The mill', 'Figure 9.8 Three towns'], EN))]
+CASI += [('I didascalie sulla stessa riga (%s)' % m, foglio(affiancate(n, t)), {'9.1': 'rosso', '9.2': 'blu'}) for m, n, t in (('statistica', ['Figura 9.1 La media sale piano nel tempo', 'Figura 9.2 La varianza scende'], IT), ('geology', ['Figure 9.1 The older rocks lie below', 'Figure 9.2 The younger rocks'], EN))]
 CASI += [('B scansione senza testo', foglio(scansione(False)), {}), ('B scansione con testo OCR', foglio(scansione(True)), {})]
 PROVA = """async ([id, nome, pa, npag]) => { await PdfCache.conserva('locale-' + id, new Uint8Array(pa), 'v1');
   await Stato.salva({ id, type: 'libro', nome, materia: nome, fonte: 'auto', mappa: null, updatedAt: Date.now(), pdf: [{ nome: nome + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: npag }] }); const l = Stato.prendi(id), out = [];
@@ -137,10 +167,14 @@ PAGINE = [
     [('F1.1', 52, 128), ('1.1', 149), ('1.2', 182), ('T', 198, 234), ('F1.3', 246, 340), ('1.3', 362), ('F', 386, 497), ('F', 558, 671)],
     [('F1.1', 52, 142), ('1.1', 161), ('1.2', 193), ('T', 214, 274), ('F1.3', 335, 425), ('1.3', 447), ('F', 461, 552), ('F1.5', 573, 648), ('1.5', 670)],
     [('1.1', 60), ('T', 81, 105), ('F1.2', 118, 240), ('1.2', 257), ('F', 284, 354), ('F1.4', 383, 485), ('1.4', 503), ('1.5', 535), ('T', 554, 578)]]
-def giusto(v, attesi):   # il colore atteso c'è, e gli altri due insieme non arrivano a un decimo
-    v = dict(v)
+def giusto(r, attesi):   # il colore atteso c'è, e gli altri due insieme non arrivano a un decimo. None (24/12): didascalia senza disegno, nessun ritaglio ma la pagina si vede (prima spariva)
+    v = dict(r['v'])
+    if {x[0] for x in r['box']} != {n for n, col in attesi.items() if col}: return False
     for num, col in attesi.items():
         c = v.get(num)
+        if not col:
+            if not c: return False
+            continue
         if not c or c[col] < 200 or sum(x for k, x in c.items() if k != col) > c[col] / 10: return False
     return len(v) == len(attesi)
 with sync_playwright() as pw:
@@ -151,9 +185,10 @@ with sync_playwright() as pw:
     for k, (nome, pa, attesi) in enumerate(CASI):
         r = pg.evaluate(PROVA, ['fi-%d' % k, 'Libro %d' % k, pa, 1])[0]
         if not attesi: ok(r['box'] == [] and not perr, '%s: nessun ritaglio inventato (%s) %s' % (nome, r, perr[:1]))
-        elif nome.startswith('G tab'): x = r['box'][0] if len(r['box']) == 1 else [0] * 5; fondo = 842 * x[4]; ok(giusto(r['v'], attesi) and 337 <= fondo <= 365 and 842 * x[2] > 120 and not perr, '%s: la tabella intera, dalla testa all ultima riga (fino a %d pt, l ultima riga è a 322) %s %s' % (nome, fondo, r, perr[:1]))
-        elif nome.startswith('H'): x = r['box'][0][1:] if len(r['box']) == 1 else [0] * 4; ok(giusto(r['v'], attesi) and (x[3] - x[1] >= .6 if 'foto' in nome else 0 < x[3] - x[1] < .25) and not perr, '%s: ritaglio alto %.2f della pagina (%s) %s' % (nome, x[3] - x[1], r, perr[:1]))
-        else: ok(giusto(r['v'], attesi) and not perr, '%s: ogni didascalia con la sua (%s) %s' % (nome, r['v'], perr[:1]))
+        elif nome.startswith('G tab'): x = r['box'][0] if len(r['box']) == 1 else [0] * 5; fondo = 842 * x[4]; ok(giusto(r, attesi) and 337 <= fondo <= 365 and 842 * x[2] > 120 and not perr, '%s: la tabella intera, dalla testa all ultima riga (fino a %d pt, l ultima riga è a 322) %s %s' % (nome, fondo, r, perr[:1]))
+        elif 'ripetuta' in nome: x = r['box'][0][1:] if len(r['box']) == 1 else [0] * 4; ok(giusto(r, attesi) and x[3] - x[1] > .24 and not perr, '%s: tutti e due i pannelli, alta %.2f della pagina (%s) %s' % (nome, x[3] - x[1], r, perr[:1]))
+        elif nome.startswith('H'): x = r['box'][0][1:] if len(r['box']) == 1 else [0] * 4; ok(giusto(r, attesi) and (x[3] - x[1] >= .6 if 'foto' in nome else 0 < x[3] - x[1] < .25) and not perr, '%s: ritaglio alto %.2f della pagina (%s) %s' % (nome, x[3] - x[1], r, perr[:1]))
+        else: ok(giusto(r, attesi) and not perr, '%s: ogni didascalia con la sua (%s) %s' % (nome, r['v'], perr[:1]))
     def alta(c): corpo(c, 780, IT); disegno(c, 720, ROSSO, 300); dida(c, 405, 'Figura 5.1 Il ciclo completo'); corpo(c, 370, IT)
     def bassa(c): disegno(c, 790, BLU, 300); dida(c, 475, 'Figura 5.1 (continua)'); corpo(c, 440, IT)
     r = pg.evaluate(PROVA, ['fi-due', 'Libro due', due(alta, bassa), 2]); ok(len(r[0]['v']) == len(r[1]['v']) == 1 and r[0]['v'][0][1]['rosso'] > 200 > r[0]['v'][0][1]['blu'] and r[1]['v'][0][1]['blu'] > 200 > r[1]['v'][0][1]['rosso'], 'D figura su due pagine: ogni pagina mostra la sua parte (%s)' % [x['v'] for x in r])
@@ -174,7 +209,7 @@ with sync_playwright() as pw:
         corpo(c, 790, EN, 2)
         for x, col in ((320, BLU), (60, ROSSO)): c.setFillColorRGB(*col); [c.rect(x + 25 * k, 600, 18, 60 + 9 * k, fill=1, stroke=0) for k in range(7)]
         dida(c, 555, 'Figure 7.1 Demand rises when incomes go up a lot'); c.drawString(330, 555, 'Figure 7.2 Supply falls'); corpo(c, 520, EN)
-    r = pg.evaluate(PROVA, ['fi-vic', 'Vicine', foglio(vicine), 1])[0]['v']; ok(giusto(r, {'7.1': 'rosso', '7.2': 'blu'}), 'H due figure affiancate, ognuna con la sua didascalia: restano due (%s)' % r)
+    r = pg.evaluate(PROVA, ['fi-vic', 'Vicine', foglio(vicine), 1])[0]; ok(giusto(r, {'7.1': 'rosso', '7.2': 'blu'}), 'H due figure affiancate, ognuna con la sua didascalia: restano due (%s)' % r['v'])
     # Z quanto lavoro fa: si contano le distanze e gli elementi letti, non i millisecondi (in CI ballano)
     r = pg.evaluate(LAVORO); ok(r['figure'] == 6 and r['letture'] < 60 * 6 * 400, 'Z 60 didascalie e 6 figure: %s letture dei riquadri, senza provare tutte le combinazioni' % r)
     ok(not perr, 'nessun errore di pagina %s' % perr[:2]); b.close()
