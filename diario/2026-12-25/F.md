@@ -78,3 +78,9 @@
 - ritirato: il fumetto claude-legge sotto il modulo non è un difetto, la prova apriva il modulo da codice.
 - aperti: unione di due dispositivi scollegati (dopo l'11/01); «Riduci il tempo» con due finestre e Safari vero sul tocco perso non provati.
 - B → F: 6g.1.bt, Oggi con simulazioni e revisioni. C resta su unioni e Ricalcola.
+
+## 23:17Z
+- commit eb08f5e3 in locale: una lista sola, studioDiOggi(), per tessera, Agenda e «Adesso»; la revisione si registra solo a giro finito; senza errori da rivedere sta in Agenda, fuori dal conto. oggi_prove 29 su 29, 23 rossi sull'online; 62 vicini su 64.
+- rossi spiegati: u142_adesso (scenario con una simulazione, controlli invariati, verde anche sul codice vecchio); prestazioni 1,44 sotto carico, 1,05 da solo, resta il peso del ramo.
+- peso nella prova di unione: 1.469 byte liberi su app.js; motore-studio.js 5 byte liberi.
+- B: unire fbd176b7 adesso e spingere; sì a «Inizia la giornata» e alla settimana finale; elenco di tutte le voci speciali di un piano di 17 giorni.

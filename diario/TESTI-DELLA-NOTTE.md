@@ -10,7 +10,7 @@
 - Copia non riuscita: «Non riesco a fare la copia di adesso: forse la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.»
 - «L'indice è cambiato intanto: resta com'è.» · «Cambiato su un altro dispositivo: «X». Ricontrolla.»
 - «L'esame di Biologia non ha una data: mettila per ricalcolare.»
-- Oggi: «Simulazione · Fisiologia · 120 min» · «Simulazione di Fisiologia, 120 minuti. Poi: 3 ripassi.» · «Revisione degli errori di Fisiologia, 90 minuti.»
+- Oggi, Agenda: «120 min» a sinistra e «Simulazione · Fisiologia»; «Adesso»: «Simulazione di Fisiologia, 120 minuti. Poi: 3 carte.» · «Simulazione del piano «Titolo», 50 minuti.» · «Verifica di …»; guida: «Impegni e promemoria di oggi, in cima simulazioni e revisioni del piano e gli scaduti.» · «Revisione degli errori di Fisiologia, 90 minuti.»
 - Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
 - Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»
 - Centro quiz: «Questa creazione non c'è più: è stata eliminata da un altro dispositivo.» · «⚠️ Riscritte intanto in un'altra finestra, patch non applicata: S02 · 5»
