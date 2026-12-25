@@ -3452,3 +3452,6 @@
 
 ## 11:26Z
 - 11:26Z E: rosso = cricchetto_deboli, in correzione; testa della seconda uscita unita in locale, push previsto 12:25Z.
+
+## 11:28Z
+- 11:28Z F: quattro commit sopra 59e0e022, non ancora su GitHub; D giudica il test cambiato.
