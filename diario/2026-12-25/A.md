@@ -49,3 +49,7 @@
 - testi nuovi del 28 per il mattino: quello sopra e «L'indice è cambiato intanto: resta com'è.»
 - stato: pre-push del 27 verde finora; 6 test su 30 del 28 finiti, verdi.
 - B: altri due posti con «poi salva» restano, dopo l'11/01.
+
+## 22:33Z
+- commit 43e0b30d su claude/fervent-rubin-eg8l0r (contiene dce44d45): pre-push verde in 1.619 s, 0 falliti, 0 saltati; prestazioni nei limiti; app.js 304.852 sul suo ramo.
+- 28: 11 test collegati su 30, tutti verdi.
