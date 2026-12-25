@@ -51,7 +51,7 @@
   "ricalcola.js": {"moduli": ["07-ricalcola.js"], "nota": "23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica"},
   "motore-piano.js": {"moduli": ["07-motorepiano.js"], "nota": "24/12 (ok utente, 14 KB): calcolo dei piani uscito da 07-pianificatore.ts; si carica prima di piano-crea, piano-adatta e piano-mappa (lo fa caricaChunk)"},
   "piano-crea.js": {"moduli": ["07-contiricalcolo.js", "07-pianocrea.js", "07-verificaprogramma.js"], "nota": "08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco"},
-  "piano-schede.js": {"moduli": ["07-pianoschede.js"], "nota": "I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi)"},
+  "piano-schede.js": {"moduli": ["07-generapiano.js", "07-pianoschede.js"], "nota": "I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi); 25/12: anche il calcolo del piano, uscito da app.js"},
   "ai-claude.js": {"moduli": ["07-aiclaude.js"], "nota": "notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso"},
   "lezione.js": {"moduli": ["07-lezione.js"], "nota": "15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind»"},
   "testo-wind.js": {"moduli": ["07-brani.js", "07-domandelezione.js", "07-testowind.js"], "nota": "prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js)"},

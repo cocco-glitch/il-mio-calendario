@@ -1,7 +1,7 @@
 // 07-pianoschede.ts — «Crea piano» che parte dalle schede dei corsi (chunk piano-schede.js, caricato da PianiAI.apri solo se ci sono schede).
 // I4 (23/12/2026, ok dell'utente): un solo modulo di creazione. Via la scelta a tre e la procedura in 5 passaggi («Genera un piano»):
 // data, ore e giorni sono i campi di «Crea piano»; qui ci sono «Parti da» e ciò che serve solo alle schede, piegato con i valori di sempre.
-// Il piano lo costruisce Generatore.genera, invariato: i piani gen-… già creati si rigenerano uguali (test/piano_unico.py).
+// Il piano lo costruisce GeneraPiano.genera, invariato: i piani gen-… già creati si rigenerano uguali (test/piano_unico.py).
 const PianoSchede = (() => {
   type Campi = { corpo: HTMLElement; data: HTMLInputElement; ore: HTMLInputElement; giorni: HTMLInputElement[]; conti: typeof ContiRicalcolo };
   type Parte = { attiva: () => boolean; crea: (sh: { chiudi: () => void }) => void };
@@ -54,13 +54,13 @@ const PianoSchede = (() => {
         si('riposo', 'Vigilia di riposo', 'Il sonno prima dell’esame consolida più di un’ultima nottata.'), si('secondoGiro', 'Secondo giro sui deboli', 'Gli argomenti deboli tornano almeno 7 giorni dopo: ripetizione distanziata.')),
       piega(h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Nome', nome), riga('Inizio', inizio), riga('Minuti per argomento', minArg))), avvisi, pieAnt);
 
-    const genera = () => { raccogli(); const r = Generatore.genera({ ...o }); if (typeof SessioneStudioUI !== 'undefined') SessioneStudioUI.metodiPiano(r.piano); return r; };
+    const genera = () => { raccogli(); const r = GeneraPiano.genera({ ...o }); if (typeof SessioneStudioUI !== 'undefined') SessioneStudioUI.metodiPiano(r.piano); return r; };
     const quantiArg = (p: PkPiano) => p.giorni.reduce((a, g) => a + g.voci.filter(x => !x.speciale || /^TXT-/.test(x.k)).length, 0);
     /** Un argomento dura più della giornata: il piano nascerebbe senza argomenti. */
-    const troppoPoco = () => Generatore.capienza(o) ? '' : 'Con ' + (o.ore === 1 ? '1 ora' : scriviNumero(o.ore) + ' ore') + ' al giorno e ' + o.minArg + ' minuti per argomento non entra nessun argomento: alza le ore, o abbassa i minuti per argomento in Avanzate.';
+    const troppoPoco = () => GeneraPiano.capienza(o) ? '' : 'Con ' + (o.ore === 1 ? '1 ora' : scriviNumero(o.ore) + ' ore') + ' al giorno e ' + o.minArg + ' minuti per argomento non entra nessun argomento: alza le ore, o abbassa i minuti per argomento in Avanzate.';
     function aggiorna(): void {
       if (!attiva || !c.data.value || !o.inizio) return;   // data in corso di scrittura
-      const r = genera(), p = r.piano, nArg = quantiArg(p), n = Generatore.capienza(o);
+      const r = genera(), p = r.piano, nArg = quantiArg(p), n = GeneraPiano.capienza(o);
       sopra?.querySelectorAll('button').forEach(x => { const s = x.dataset.esame === o.esame; x.classList.toggle('attivo', s); x.setAttribute('aria-pressed', String(s)); });
       notaTipo.textContent = o.modo === 'raffinamento' ? 'Uno step è completo quando hai rifatto le sbagliate e fatto le schede di raffinamento.' : 'Uno step è completo quando hai fatto tutte le prioritarie.';
       const ore = c.conti.campi({ ore: c.ore.value, giorni: 1 });   // «12,» o «abc»: niente conti con le ore di prima
@@ -100,7 +100,7 @@ const PianoSchede = (() => {
         const vecchio = Studio.pkPiani().find(x => x.id === vecchioId); p.id = vecchioId;
         if (vecchio) { p.giorni = vecchio.giorni.filter(g => g.data < oggiK).concat(p.giorni.filter(g => g.data >= oggiK)); p.giorni.forEach((g, i) => g.n = i + 1); }
       }
-      Generatore.salva(p); sh.chiudi();
+      GeneraPiano.salva(p); sh.chiudi();
       const ini = p.giorni.length ? p.giorni[0].data : '', fin = p.giorni.length ? p.giorni[p.giorni.length - 1].data : '';
       const sovr = Studio.pianiAttivi().filter(x => x.id !== p.id && (x.modo || '') === (p.modo || '') && x.giorni.some(g => g.data >= ini && g.data <= fin));
       if (sovr.length) setTimeout(() => chiedi('Nascondere ' + sovr.map(x => '«' + x.titolo + '»').join(', ') + '?', [{ testo: 'Sì, nascondi', valore: 'si' }],
