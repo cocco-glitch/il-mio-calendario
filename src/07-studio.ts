@@ -746,7 +746,11 @@ function barra(fatte: number, tot: number, colore?: string): HTMLElement {
 function voceAvviabile(v: VocePiano): boolean {
   return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t));
 }
-const avviaProva = (p: PkPiano, v: VocePiano): void => conMotoreStudio(() => ComponiQuiz.daVoce(p, v));
+/** L'unico avvio di simulazioni, verifiche e revisioni. Una revisione senza simulazione (nei piani a 16-18 giorni capita, a D−5) offre di farla: prima era un avviso e basta. */
+function avviaProva(p: PkPiano, v: VocePiano): void {
+  if (!eRevisione(v) || ultimaSim(p.id)) conMotoreStudio(() => ComponiQuiz.daVoce(p, v));
+  else avviso('Per questo piano non hai ancora fatto una simulazione: qui rivedrai i suoi errori.', 8000, undefined, [{ testo: 'Fai la simulazione', fn: () => avviaProva(p, { k: 'SIM', t: '📝 Simulazione d’esame', speciale: true }) }]);
+}
 /** Il quiz cumulativo della settimana finale: è studio, ma non ha un segno «fatto». */
 const eCumulativo = (v: VocePiano): boolean => /^FINALE-|~FIN~/.test(v.k) && !voceAvviabile(v);
 /** Lavoro da fare? Le voci del piano lo sono tutte, tranne riposo, riserva, buffer, de-load e il giorno dell'esame: un tipo nuovo si vede, non sparisce. */

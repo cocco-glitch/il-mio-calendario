@@ -171,7 +171,7 @@ const ComponiQuiz = (() => {
   /** Revisione degli errori dell'ultima simulazione del piano (correzione ritardata): solo le sbagliate, in Allenamento. */
   async function revisione(piano: string, voce?: string): Promise<void> {
     const s = ultimaSim(piano);
-    if (!s) { avviso('Nessuna simulazione in app per questo piano: fai prima la simulazione, poi qui rivedi gli errori.', 6000); return; }
+    if (!s) return;   // lo dice e offre di farla avviaProva (07-studio.ts), l'unico che arriva qui
     await rivediSimulazione(s, voce);
   }
 

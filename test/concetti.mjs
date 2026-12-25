@@ -369,7 +369,10 @@ t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferm
   vero(/ComponiQuiz\.apri\(\{ tipo: 'deboli' \}\)/.test(pu) && /ComponiQuiz\.apri\(\{ tipo: 'cumulativo' \}\)/.test(pu), 'ingresso dalla vista padronanza');
   // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano; 26/12: e un solo avvio (avviaProva)
   vero(/function voceAvviabile\(v: VocePiano\)[^{]*\{\s*return !!v\.speciale && \(\/\^\(SIM\|VERIFICA\|REV-\)\/\.test\(v\.k\)/.test(st) && /const sim = voceAvviabile\(x\.v\)/.test(st) && /const sim = voceAvviabile\(v\)/.test(st)
-    && /const avviaProva = [^\n]*=> conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(p, v\)\);/.test(st) && /if \(voceAvviabile\(x\.v\)\) avviaProva\(x\.p, x\.v\)/.test(st) && /if \(sim\) avviaProva\(piano, v\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
+    && /function avviaProva\(p: PkPiano, v: VocePiano\)[^}]*conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(p, v\)\)/.test(st) && /if \(voceAvviabile\(x\.v\)\) avviaProva\(x\.p, x\.v\)/.test(st) && /if \(sim\) avviaProva\(piano, v\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
+  // 26/12: un secondo avvio scritto altrove salterebbe il «Fai la simulazione» e il segno «fatto»
+  const avvii = [SRC, path.join(SRC, 'su-richiesta')].flatMap(d => fs.readdirSync(d).filter(n => n.endsWith('.ts')).map(n => fs.readFileSync(path.join(d, n), 'utf8'))).join('\n').match(/ComponiQuiz\.(daVoce|revisione)\b/g) || [];
+  vero(avvii.length === 1, 'un solo avvio di SIM e REV in tutta l’app (trovati ' + avvii.length + ')');
   vero(JSON.parse(fs.readFileSync(path.join(SRC, '..', 'chunks.json'), 'utf8')).chunk['motore-studio.js'].moduli.includes('07-componiquiz.js'), 'nel chunk del motore');
 });
 
