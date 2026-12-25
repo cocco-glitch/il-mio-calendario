@@ -752,3 +752,4 @@ avvisi_lontani 19 m
 piano_rigenera_uguale 28 m
 avvisi_rovinati 3 m
 notifiche_giorno 8 m
+avvisi_testo 4 m
