@@ -3977,3 +3977,6 @@
 
 ## 20:48Z
 - 20:48Z A: d771c479 su GitHub, entra nel 26.
+
+## 20:49Z
+- 20:49Z F: lezione girata senza fondo coperto; N71 per dopo l'11/01; u188_piano_avanzate rosso una volta, da spiegare.
