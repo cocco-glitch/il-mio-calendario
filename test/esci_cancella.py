@@ -129,10 +129,12 @@ with sync_playwright() as p:
     # X19: primo tentativo annullato, secondo riuscito, e la seconda finestra è lenta a ricaricarsi (dietro, il browser rallenta i timer): ciò che aveva tenuto da parte tornava sul disco svuotato.
     # X20: sempre annullato: ciò che aveva tenuto da parte c'è ancora
     LENTA = "{ const v = window.setTimeout; window.setTimeout = (f, ms, ...a) => v(f, ms === 1 ? 700 : ms, ...a); }"
-    for n, ultimo in (('X19', 'f'), ('X20', '() => false')):
-        d, pg = app(); due = seconda(d, pg, LENTA); due.evaluate(OGNI % 60); due.wait_for_function('() => sessionStorage.n > 5')
+    # Salva solo da quando è ferma: se salvasse anche prima, con un invio lento «Esci» si fermerebbe (giusto) senza mai provare a cancellare, e qui non si proverebbe niente
+    for n, ultimo, giri in (('X19', 'f', 2), ('X20', '() => false', 6)):
+        d, pg = app(); due = seconda(d, pg, LENTA); due.evaluate((OGNI % 60).replace('setInterval(() => {', 'setInterval(() => { if (!document.body.inert) return;'))
         pg.evaluate("() => { const v = Stato.svuotaLocale; window.__k = 0; Stato.svuotaLocale = function (f, ...a) { return v.call(this, __k++ ? %s : () => false, ...a); }; }" % ultimo); pg.evaluate(ESCI); fine(pg); ricaricata(due, pg); due.evaluate('() => Stato.scritto()')
         disco = set(due.evaluate("async () => (await DB.apri()).filter(r => /^w\\d/.test(r.id)).map(r => r.id)")); tutti = {'w%d' % k for k in range(due.evaluate('() => +sessionStorage.n'))}
+        k = pg.evaluate('() => __k'); ok(k == giri and len(tutti) > 3, n + ' il caso c’è stato: %d tentativi, %d modifiche nella finestra ferma' % (k, len(tutti)))
         if n == 'X19' and tutti - set(d.record()): attesa(lambda: due.wait_for_function("() => document.body.innerText.includes('non salvat')", timeout=6000)); ok(due.evaluate("() => document.body.innerText.includes('non salvat')"), 'X19 e ciò che non è arrivato su Drive si dice (%d modifiche)' % len(tutti - set(d.record())))
         if n == 'X19': ok(pg.evaluate('() => [__k, __via]') == [2, 1] and not disco, 'X19 al secondo tentativo si cancella: la finestra lenta non rimette niente sul disco', [pg.evaluate('() => [__k, __via]'), len(disco), len(tutti)])
         else:
