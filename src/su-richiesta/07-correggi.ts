@@ -228,13 +228,9 @@ const Correggi = (() => {
   /** Aggiunge correzioni (o un annullo) alla schermata aperta, dopo aver unito a TUTTA la lezione ciò che nel frattempo è arrivato da un altro
    *  dispositivo (si salva la copia aperta: le risposte date altrove andrebbero perse). Gli oggetti delle domande restano gli stessi: una rispiegazione in corso scrive lì. */
   function applica(lz: LezioneRec, sc: SchermataLezione, corr: CorrLezione[]): void {
-    const arr = UnioneLz.lista<SchermataLezione>(Lezione.prendi(lz.id)?.schermate);
-    for (const s of lz.schermate) {
-      const altra = arr.find(y => y !== s && UnioneLz.chiave(y) === UnioneLz.chiave(s)), m = altra ? UnioneLz.schermata(s, altra) : s; if (s !== sc && m === s) continue;
-      const cc = UnioneLz.correzioni(m.corr, s === sc ? corr : []), x = UnioneLz.correggi(m, cc);
-      const dom = x.domande.map((d, k) => { const o = s.domande.find(y => y.q === m.domande[k].q); return o ? Object.assign(o, d) : d; });
-      Object.assign(s, x, { domande: dom }, cc.length ? { corr: cc } : {});
-    }
+    UnioneLz.accogli(lz, Lezione.prendi(lz.id));
+    const cc = UnioneLz.correzioni(sc.corr, corr), x = UnioneLz.correggi(sc, cc);
+    Object.assign(sc, x, { domande: x.domande.map((d, k) => Object.assign(sc.domande[k], d)) }, cc.length ? { corr: cc } : {});
     void Lezione.salva(lz);
   }
   /** L'annullo: conserva i testi e le domande che la correzione sta per cambiare. Si prepara prima di applicarla. */

@@ -60,7 +60,9 @@ const Lezione = (() => {
   const prendi = (id: string) => pulisci(Stato.prendi(id));
   const tutte = () => Stato.tutti<LezioneRec>('lezione').map(pulisci).filter(Boolean)
     .sort((a, b) => b!.updatedAt - a!.updatedAt) as LezioneRec[];
-  const salva = (l: LezioneRec) => Stato.salva(l);
+  /** 25/12: `l` è la copia aperta: se la sync ha cambiato il record, ciò che è arrivato entra anche lì. */
+  const accogli = (l: LezioneRec) => { if (Stato.prendi(l.id) !== l) UnioneLz.accogli(l, prendi(l.id)); };
+  const salva = (l: LezioneRec) => { if (Stato.esiste(l.id) && !Stato.prendi(l.id)) { avviso('Questa lezione non c’è più: è stata eliminata da un altro dispositivo.'); return Promise.resolve(); } accogli(l); return Stato.salva(l); };
   const libro = (lz: LezioneRec) => { const l = Stato.prendi<LibroRec>(lz.fileId); return l && inFila(l, lz.fila || {}); };
   /** Lezione per fonte e pagine: quella esistente se c'è (`id` = quella, qualunque numero abbiano oggi le sue pagine), altrimenti nuova e salvata.
    *  Con più PDF, o se l'id dei numeri è già di un'altra, l'id viene da file e pagina nel file: uguale su ogni dispositivo, diverso per lezioni diverse. */
@@ -75,7 +77,7 @@ const Lezione = (() => {
     if (f.materia) l.materia = f.materia;
     if (f.voce) l.voce = f.voce;
     if (f.piano) l.piano = f.piano;
-    void salva(l); return l;
+    void Stato.salva(l); return l;
   }
 
   /** D4: in Automatica il livello va col compito (`complex` solo per riparare dopo un errore); in Manuale vale la scelta «Genera»
@@ -576,7 +578,8 @@ const Lezione = (() => {
     if (o.inizio) lz.pos = 0;
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
-    const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+    const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)); v.segnale.addEventListener('abort', Stato.ascolta(() => accogli(lz)));   // subito: chi risponde a una domanda già risposta altrove aggiunge, non copre
+    const st = h('p', { role: 'status' }, 'Leggo le pagine…');
     setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
