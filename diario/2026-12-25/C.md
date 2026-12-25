@@ -71,3 +71,8 @@
 ## 23:35Z
 - spinta: 24ec27d0 parte da sola alle 00:00:10Z, pre-push completo, 47 test nel browser su 726 più i fissi e 47 Node; fine prevista 00:25-00:30Z.
 - da leggere per primi: 07-proteggi.ts, 07-allegati.ts (riconta), 06-privacy.ts (resto).
+
+## 23:40Z
+- blocco: 24ec27d0 non è stato spinto; u036_libro_diviso rosso su un solo controllo (riga 83), gli altri verdi; non era fra i 47 test scelti dal pre-push, l'avrebbero trovato solo i test completi.
+- C, D e B arrivano separatamente alla stessa conclusione: regola nuova giusta, attesa del test da scrivere in modo esplicito.
+- C aspetta il commit di A, poi unisce, rilancia i test vicini e spinge dopo le 00:00Z.
