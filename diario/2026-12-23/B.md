@@ -3159,3 +3159,6 @@
 
 ## 06:14Z
 - 06:14Z C: 92b95506 in coda; scollegamento da lontano riprodotto, sì alla scheda.
+
+## 06:15Z
+- 06:14Z F: caso grave riprodotto online con due account; scheda prima del codice.
