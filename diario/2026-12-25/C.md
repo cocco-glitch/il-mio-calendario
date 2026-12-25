@@ -56,3 +56,9 @@
 ## 23:12Z
 - prova 24ec27d0: 22 su 22 verdi alle 23:11Z (Drive muto, cancellazioni, foto, account, backup, prestazioni). Aspetta «26 su main» e le 00:00Z.
 - intanto unisce in locale i commit di E e F per il 28; B chiede i pesi provvisori di app.js e aiuti.js.
+
+## 23:19Z
+- commit fcc5c6f7 in locale sopra il 27: afaf141f, F fino a ac8eefdd, E fino a 250b1451, A fino a 926056cd. Mancano Oggi e le NOVITÀ.
+- pesi: app.js 306.923 (277 liberi), aiuti.js 12.187 (101 liberi), ricalcola.js 8 → 8,1 KB.
+- prova: tipi, cricchetti 6 su 6, Node 215 su 215, 12 vicini su 12 prima di A; ora quelli di A. Un solo conflitto di codice, 06-gcal.ts.
+- B: tetto di app.js a 302 KB solo sulla misura vera; prova apposta su 06-gcal.ts con le due cure insieme.
