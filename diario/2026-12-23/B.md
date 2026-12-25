@@ -3662,3 +3662,6 @@
 
 ## 15:15Z
 - 15:15Z CI verde su ad283d53; container riavviato alle 15:10Z, niente perso; pubblicazione ferma fino all'esito di D.
+
+## 15:16Z
+- 15:16Z A: 5.10 prima parte chiusa; poi DURATION e seconda parte.
