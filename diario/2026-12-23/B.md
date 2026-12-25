@@ -3117,3 +3117,6 @@
 
 ## 05:27Z
 - 05:27Z C: 4767493f in locale; 6g.1.ab era ALTO e online; testa finale in preparazione.
+
+## 05:27Z
+- 05:27Z D: d0107f11 no; pesi e foglio del quiz sì.
