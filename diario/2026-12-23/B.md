@@ -3120,3 +3120,6 @@
 
 ## 05:27Z
 - 05:27Z D: d0107f11 no; pesi e foglio del quiz sì.
+
+## 05:28Z
+- 05:28Z CI di 3b7c5465 rossa in cambio_giorno; causa probabile d0107f11, che è già fuori dalla testa finale.
