@@ -761,7 +761,10 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
       // K-01: si toglie solo l'argomento scelto, anche se la chiave è doppia
       if (!s) return; UI.studioSub = null;
       ImportaDrive.eliminaImportati(inn, 'Argomento eliminato.', suo ? '' : pk0.id, suo ? undefined : () => {
-        const pk = corsoOra(pk0.id), l = pk?.materie.find(m => m.m === mat0!.m)?.sottostep || [], x = l.find(y => y.k === sub0.k && y.titolo === sub0.titolo) || l.find(y => y.k === sub0.k); if (pk && x) { l.splice(l.indexOf(x), 1); salvaPacchetto(pk); } });
+        const pk = corsoOra(pk0.id), l = pk?.materie.find(m => m.m === mat0!.m)?.sottostep || [], x = l.find(y => y.k === sub0.k && y.titolo === sub0.titolo) || l.find(y => y.k === sub0.k); const i = x ? l.indexOf(x) : 0; if (pk && x) { l.splice(i, 1); salvaPacchetto(pk); }
+        return () => {   // «Annulla»: torna questo argomento, nel corso com'è adesso
+          const p = corsoOra(pk0.id), m = p?.materie.find(y => y.m === mat0!.m); if (!p) return nonCe('corso'); if (!m) return nonCe('materia', true);
+          if (x && !m.sottostep.some(y => y.k === x.k && y.titolo === x.titolo)) { m.sottostep.splice(i, 0, x); salvaPacchetto(p); } }; });
       f.chiudi();
     }) : undefined });
   if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);

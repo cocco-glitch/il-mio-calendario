@@ -173,8 +173,8 @@ const QuizApp = (() => {
       if (!solo) rivota(v, null);
       // v0.57.1 (Q3): annulla anche la carta «trappola» appena creata e l'anticipo nei piani ai_neuro
       for (const c of carteNuove) Stato.elimina(c);
+      if (annullaFatica) try { annullaFatica(); } catch (e) { console.warn('annulla fatica', e); }   // a ritroso: è venuta dopo l'anticipo
       if (annullaPiani) try { annullaPiani(); } catch (e) { console.warn('annulla piani', e); }
-      if (annullaFatica) try { annullaFatica(); } catch (e) { console.warn('annulla fatica', e); }
     };
     // v0.37: un distrattore scelto 2 volte diventa una flashcard «trappola» (domanda → giusta + perché quella sbagliata non va)
     if (!v.ok && v.d.t === 'mcq' && typeof v.picked === 'number' && !v.d.gen) {

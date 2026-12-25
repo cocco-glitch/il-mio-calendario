@@ -195,13 +195,14 @@ const ImportaDrive = (() => {
   const quante = (l: InnestoRec[]) => { const n = l.reduce((s, x) => s + (x.banche || []).reduce((t, sk) => { const r = Stato.prendi<BancaImcRec>('bq-' + sk); return t + (r?.domande || []).filter(d => r!.pk === x.id || String(d.id).startsWith('q-drv-')).length; }, 0), 0); return n ? plurale(n, 'domanda', 'domande') : ''; };
   /** Che cosa sparisce, per la conferma. */
   const perdita = (l: InnestoRec[]): string => { const q = quante(l); return (q ? 'Con ' + (l.length > 1 ? 'loro' : 'lui') + (q[0] === '1' && q[1] === ' ' ? ' sparisce ' : ' spariscono ') + q + '. ' : '') + 'Punteggi e statistiche restano. Puoi annullare subito dopo.'; };
-  /** Toglie gli innesti (e il corso `pid`, se c'è) con «Annulla», che rimette argomenti, domande e giorno com'erano. */
-  function eliminaImportati(l: InnestoRec[], testo: string, pid = '', cambia?: () => void): void {
-    const ids = l.flatMap(x => [x.id, ...(x.banche || []).map(sk => 'bq-' + sk), ...(x.spostato ? [x.spostato === 'piano' ? 'sp-' + x.k : 'sp-' + x.spostato + '-' + x.k] : [])]).concat(pid ? 'pk-' + pid : []);
+  /** Toglie gli innesti (e il corso `pid`, se c'è) con «Annulla», che rimette argomenti, domande e giorno com'erano. `cambia` tocca un corso che resta e torna
+   *  come si disfa: rimettere il corso intero coprirebbe ciò che è arrivato intanto da un altro dispositivo (25/12). */
+  function eliminaImportati(l: InnestoRec[], testo: string, pid = '', cambia?: () => () => unknown): void {
+    const ids = l.flatMap(x => [x.id, ...(x.banche || []).map(sk => 'bq-' + sk), ...(x.spostato ? [x.spostato === 'piano' ? 'sp-' + x.k : 'sp-' + x.spostato + '-' + x.k] : [])]).concat(pid && !cambia ? 'pk-' + pid : []);
     const copie = ids.map(id => Stato.prendi(id)).filter((r): r is Rec => !!r).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const x of l) rimuovi(x.k);
-    cambia?.(); if (pid && !cambia) Stato.elimina('pk-' + pid);
-    avviso(testo, 10000, undefined, [{ testo: 'Annulla', fn: () => { for (const c of copie) Stato.salva(c, true); Stato.notifica(); avviso('Ripristinato.'); } }]);
+    const disfa = cambia?.(); if (pid && !cambia) Stato.elimina('pk-' + pid);
+    avviso(testo, 10000, undefined, [{ testo: 'Annulla', fn: () => { for (const c of copie) Stato.salva(c, true); const si = disfa?.(); Stato.notifica(); if (si !== false) avviso('Ripristinato.'); } }]);
   }
   /** L'argomento («B3.3») o la scheda («B-3.3.1-2») era in un quiz importato che è stato eliminato e non sta in nessun corso: i suoi punteggi
    *  restano salvati ma non contano più in ricordo, punti deboli ed errori. Reimportandolo tornano. */
