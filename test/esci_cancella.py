@@ -3,6 +3,7 @@
 - X2 modifica fatta con la domanda aperta e X5 mentre i PDF si copiano: su Drive prima di cancellare, e il libro sa della sua copia; X3 e X6 lo stesso, ma poi la rete cade: non si cancella niente;
 - X7 niente PDF e niente domanda: modifica mentre l'ultima sincronizzazione carica (il caso più comune); X8 modifica da una seconda finestra con la domanda aperta, X9 mentre i PDF si copiano;
 - X10 la seconda finestra scrive nell'ultimo istante, dopo il controllo: la cancellazione si ferma, si rispedisce e poi si cancella; X11 cambia in continuazione: dopo 6 giri non si cancella e si dice;
+- X14 il disco non si rilegge: non si cancella e si dice, senza riprovare a vuoto;
 - X12 un PDF aggiunto dopo il sì alla domanda: si richiede; X13 il motivo detto è quello vero (Drive pieno); X4 senza rete «Da Drive» dice che manca la connessione.
 Uso: python3 test/esci_cancella.py"""
 import json, os
@@ -82,6 +83,10 @@ with sync_playwright() as p:
     # X13
     d, pg = app(); pg.evaluate(SALVA, 'y'); d.prima = lambda m, u, c: (403, json.dumps({'error': {'code': 403, 'message': "The user's Drive storage quota has been exceeded.", 'errors': [{'reason': 'storageQuotaExceeded'}]}})) if u.startswith('/upload/') else None
     pg.evaluate(ESCI); fine(pg); a = [x for x in pg.evaluate('() => __avvisi') if 'on cancello nulla' in x]; ok(pg.evaluate('() => __via') == 0 and a and 'non raggiungibile' not in a[0], 'X13 Drive pieno: non si cancella, e il motivo è quello (%s)' % (a[:1] or ''), pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')); pg.context.close()
+
+    # X14: il disco non si rilegge
+    d, pg = app(); pg.evaluate("() => { window.__letture = 0; DB.apri = async () => { __letture++; throw new Error('disco'); }; }"); pg.evaluate(ESCI); fine(pg); a = [x for x in pg.evaluate('() => __avvisi') if 'NON sono stati cancellati' in x]
+    ok(pg.evaluate('() => [__via, __letture, document.body.inert, !!Stato.prendi("impostazioni")]') == [0, 1, False, True] and a and not [x for x in pg.evaluate('() => __avvisi') if 'dispositivo: .' in x], 'X14 il disco non si legge: non si cancella, si dice, un tentativo solo', [pg.evaluate('() => [__via, __letture]'), a[:1]]); pg.context.close()
 
     # X4
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT'); ctx.route('**/*google*/**', lambda r: r.abort()); pg = ctx.new_page(); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => { Drive.login = () => { window.__login = (window.__login || 0) + 1; }; }")

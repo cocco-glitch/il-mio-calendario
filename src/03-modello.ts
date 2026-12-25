@@ -726,18 +726,19 @@ const Stato = (() => {
      *  Con un no non si cancella niente e torna false. */
     async svuotaLocale(seSi?: () => boolean): Promise<boolean> {
       const segno = DB.segno?.() || null;
+      const nonSvuotato = (): never => { const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m); };
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
       if (seSi) {
         const disco = DB.modo === 'idb' ? await DB.apri().catch(() => null) : [], nuovi = disco?.filter(r => r.type !== 'parte' && !opachi.has(r.id) && !(rec.get(r.id)?.updatedAt! >= (r.updatedAt || 0)));
         if (nuovi?.length) this.unisci(nuovi, 'unisci', true);
-        if (!disco || !seSi()) { DB.rinuncia?.(segno); svuoto = false; notifica(); return false; }
+        if (!disco || !seSi()) { DB.rinuncia?.(segno); svuoto = false; notifica(); if (!disco) nonSvuotato(); return false; }   // un disco che non si legge è un errore, non un «no»: chi riprova girerebbe a vuoto
       }
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
       try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
       catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
-        const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
+        nonSvuotato();
       }
       finally { DB.segna?.(); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
       return true;
