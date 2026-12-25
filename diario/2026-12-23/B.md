@@ -3821,3 +3821,6 @@
 
 ## 17:48Z
 - 17:48Z C: quarta pronta, 29a994fc, 34 commit; spinge a CI verde dell'urgente.
+
+## 17:50Z
+- 17:49Z E: 0e31fde0 per il 26/12; figure 64 guasti su 71.
