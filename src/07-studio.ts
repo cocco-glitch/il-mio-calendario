@@ -412,7 +412,9 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
 function conWind<T extends { corpo: HTMLElement }>(v: T): T { v.corpo.closest('dialog')?.classList.add('con-wind'); return v; }
 function serveGoogle(): boolean {
   if (Drive.pronto) return false;
-  Drive.login(); avviso('Accedi a Google, poi tocca di nuovo.'); return true;
+  if (navigator.onLine === false) avviso(maiuscola(IA.leggibile('')) + '.');   // 25/12: senza rete l'accesso non serve a niente
+  else { Drive.login(); avviso('Accedi a Google, poi tocca di nuovo.'); }
+  return true;
 }
 /** Apre una mini-app quiz HTML dentro l'app, in un iframe isolato (sandbox). Il file su Drive non viene modificato. */
 async function apriQuiz(pk: PkStep, m: string, micro: string, s: SchedaS, cb?: (d: RisultatoQuiz) => void): Promise<void> {
