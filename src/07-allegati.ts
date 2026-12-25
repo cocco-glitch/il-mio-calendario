@@ -132,7 +132,9 @@ const Allegati = (() => {
    *  25/12: esce dalla coda solo ciò che Drive ha confermato, uno alla volta, rileggendola nel momento in cui si scrive: riscritta com'era all'inizio, perdeva per sempre le foto
    *  aggiunte durante l'invio (5 scelte insieme: 3 su Drive). Quelle arrivate intanto partono nello stesso giro.
    *  Una finestra alla volta: due insieme caricavano ogni foto due volte. Chi trova occupato lascia fare all'altra: ciò che manca resta in coda. Test: foto_in_coda.py */
-  const caricaInAttesa = async (): Promise<number> => navigator.locks ? navigator.locks.request('imc-allegati', { ifAvailable: true }, l => l ? invia() : 0) as Promise<number> : invia();
+  async function caricaInAttesa(): Promise<number> {   // lucchetto che non c'è o rifiutato: si invia senza; caduto a invio partito: non si ricomincia
+    let mio = false; try { return await navigator.locks.request('imc-allegati', { ifAvailable: true }, l => { mio = true; return l ? invia() : 0; }) as number; } catch (e) { if (mio) throw e; return invia(); }
+  }
   async function invia(): Promise<number> {
     if (typeof Drive === 'undefined' || !Drive.stato.email || !await riconta()) return 0;
     const D = Drive.per(), cart = await D.sottocartella(CARTELLA), viste = new Set<string>(), t0 = Date.now(); let n = 0, rif: string | undefined;
