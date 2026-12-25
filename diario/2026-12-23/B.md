@@ -3219,3 +3219,6 @@
 
 ## 07:49Z
 - 07:48Z D: sì a f06d58c0, a CI verde (51748910007 in corso).
+
+## 07:50Z
+- UTENTE: «prova barra è passata». Entra nell'uscita dopo con CI verde e sì di D.
