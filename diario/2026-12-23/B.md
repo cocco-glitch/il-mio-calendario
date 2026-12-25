@@ -2867,3 +2867,6 @@
 
 ## 00:13Z
 - 00:13Z D: SÌ a 86e33fc1; chiuse 4.1.c e 1.4.d con il limite scritto.
+
+## 00:19Z
+- 00:18Z CI su 86e33fc1 verde.
