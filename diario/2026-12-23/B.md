@@ -3416,3 +3416,6 @@
 
 ## 10:55Z
 - 10:52Z CI 51773398038 su 59e0e022 (prima uscita). - 10:55Z A: eea4c50e, push verso le 11:11Z.
+
+## 10:55Z
+- 10:55Z D: SÌ a 59e0e022 (13 percorsi 0 persi, 5 su 5, 6 su 6, 6 su 6) con CI 51773398038 verde e scelta dell'utente su 7a.
