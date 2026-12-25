@@ -3467,3 +3467,6 @@
 
 ## 11:34Z
 - 11:34Z E: 15d6d40f in pre-push; CI in attesa del ramo. - C: prova della terza, un solo conflitto (tutti.sh).
+
+## 11:37Z
+- 11:37Z D: nessuna perdita su main 59e0e022; resta il blocco di 5 s alla riapertura.
