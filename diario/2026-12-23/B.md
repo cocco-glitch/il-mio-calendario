@@ -3189,3 +3189,6 @@
 
 ## 07:07Z
 - UTENTE: «sì, se i test sono verdi metti online e aggiorna l'app». Condizioni: CI verde e sì di D. Domande 3, 4 e 5 ancora aperte.
+
+## 07:14Z
+- UTENTE: «avvisami quando è online»: messaggio e notifica quando sito e app dentro Claude sono aggiornati e verificati.
