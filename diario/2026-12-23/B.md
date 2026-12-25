@@ -3180,3 +3180,6 @@
 
 ## 06:43Z
 - 06:43Z E e D: 4 peggioramenti su 51, regola abbandonata.
+
+## 06:55Z
+- 06:53Z CI rossa in un test su N60; riprodotta, F corregge, poi testa e CI nuove.
