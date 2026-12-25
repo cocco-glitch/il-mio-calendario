@@ -408,10 +408,10 @@ function riportaCampi<T extends object>(era: T, mio: T, ora: T): (keyof T)[] {
 /** Dopo un conflitto il foglio mostra `ora` in TUTTI i campi: se ne restasse uno vecchio, il secondo «Salva» lo prenderebbe per scritto qui (rilievo di D, 25/12).
  *  Il foglio resta aperto con il motivo: `return nonCe(…)`. */
 const nonCe = (che: string, a = false): false => { avviso((a ? 'Questa ' : 'Questo ') + che + ' non c’è più: è ' + (a ? 'stata eliminata' : 'stato eliminato') + ' da un altro dispositivo.', 8000); return false; };
-/** `nomi`: il nome della cosa, o [nome, campi] se si sa quali. */
-const cambiatoAltrove = (nomi: (string | [string, PropertyKey[]])[]): false => {
+/** `nomi`: il nome della cosa, o [nome, campi] se si sa quali. `salva` falso: un gesto senza foglio, non c'è niente da salvare (28/12). */
+const cambiatoAltrove = (nomi: (string | [string, PropertyKey[]])[], salva = true): false => {
   avviso('Cambiato su un altro dispositivo: ' + nomi.map(x => { const [n, l] = [x].flat() as [string, string[]?], c = (l || []).map(nomeCampo).filter(Boolean); return '«' + n + '»' + (c.length ? ' (' + c.join(', ') + ')' : ''); }).join(', ')
-    + '. Ricontrolla, poi salva.', 8000); return false; };
+    + '. Ricontrolla' + (salva ? ', poi salva.' : '.'), 8000); return false; };
 /** «Qui avevi scritto» (25/12, sì dell'utente): dopo un conflitto il campo mostra com'è ora, e il testo scritto qui resta in cima al foglio finché non si salva o si chiude.
  *  Chiave = campo, oppure «campo:materia» nel foglio del corso. Un campo senza nome qui non si mostra. */
 const QUI = new WeakMap<Element, Record<string, unknown>>(), corpoAperto = () => [...document.querySelectorAll('dialog[open] .foglio-corpo')].pop() as HTMLElement | undefined;
