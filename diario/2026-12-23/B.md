@@ -3803,3 +3803,6 @@
 
 ## 17:32Z
 - 17:32Z E: durata legata alla lunghezza del testo; proposta di dire in quale appunto è finita la pagina.
+
+## 17:35Z
+- 17:35Z D: rosso di ricalcola_esame confermato anche online; altri 65 test sui piani verdi a quest'ora.
