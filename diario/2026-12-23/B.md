@@ -3389,3 +3389,6 @@
 
 ## 10:37Z
 - UTENTE: «si a tutte» (seconda uscita: foto, cinque testi e messa online con CI verde e sì di D; terza: frase e due righe NOVITÀ).
+
+## 10:43Z
+- 10:43Z D: SÌ a c69811bd; 7a 11 su 16 a 40 ms, 0 a 300 ms e 2 s, persona 12 su 12.
