@@ -3500,3 +3500,6 @@
 
 ## 12:16Z
 - 12:16Z A: 31a56023; commit 2 entro le 13:15Z.
+
+## 12:17Z
+- 12:16Z C: residui all’altro account, 4 su 4 col ritardo forzato; correzione 0 su 4. Seconda uscita = 15d6d40f + patch di C.
