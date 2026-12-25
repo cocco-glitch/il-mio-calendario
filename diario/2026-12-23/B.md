@@ -3153,3 +3153,6 @@
 
 ## 06:06Z
 - 06:06Z F: de7c00a6 spinto; prende il cambio di account.
+
+## 06:11Z
+- 06:11Z E: push fermo per la macchina lenta, non per il codice; la testa finale parte senza.
