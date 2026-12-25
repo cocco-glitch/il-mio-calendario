@@ -107,7 +107,8 @@ const FontiStudio = (() => {
     if (!p || p.pdfDa === null || p.pdfA === null) { out.motivi.push('confini PDF incompleti: conferma la corrispondenza delle pagine e la fine del capitolo'); return out; }
     const seg = inFila(l).pdf.map(f => ({...f, base:(f.segmentoDa || 1)-1})).sort((a,b) => a.base-b.base);
     seg.forEach((f,i) => {
-      const da = Math.max(p.pdfDa!,f.base+1), a = Math.min(p.pdfA!,seg[i+1]?.base ?? p.pdfA!);
+      // 26/12: mai oltre la fine del file, se si sa: tolta una parte del libro, le sue pagine finivano su quella prima
+      const da = Math.max(p.pdfDa!,f.base+1), a = Math.min(p.pdfA!,seg[i+1]?.base ?? p.pdfA!,f.pagine ? f.base+f.pagine : 1e9);
       if (da <= a) out.intervalli.push({file:f.nome,da:da-f.base,a:a-f.base});
     });
     if (!out.intervalli.length) out.motivi.push('nessun segmento PDF per l’intervallo');
