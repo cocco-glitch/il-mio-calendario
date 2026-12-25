@@ -752,3 +752,4 @@ foto_in_coda 45 m
 foto_recupero 55 m
 figura_voce_orizzontale 170 m
 cartella_propria 15 m
+parte_mancante 6 m
