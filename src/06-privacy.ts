@@ -52,15 +52,15 @@ const Privacy = (() => {
   }
   // 27/12 (6g.1.bn, trovato da E): un archivio che non si svuotava passava per vuoto, e le registrazioni di un account finivano nel Drive di quello dopo. Ora ognuno dice se è vuoto davvero;
   // se no resta il segno KRESTO («ora impronta», di chi usciva): si ritenta alla riapertura, e finché c'è può rientrare solo lui. Ciò che è nato dopo quell'ora non si tocca.
-  /** Svuota un archivio IndexedDB, salvo le chiavi `tieni`. true = fatto. Non deleteDatabase: un'altra scheda aperta lo bloccherebbe lasciando i dati intatti. */
-  const vuota = (nome: string, tieni?: (k: string) => boolean): Promise<boolean> => new Promise(ok => {
+  /** Svuota un archivio IndexedDB, salvo `tieni`, chieste a transazione aperta (una foto può entrare in coda un attimo prima). true = fatto. Non deleteDatabase: un'altra scheda aperta lo bloccherebbe lasciando i dati intatti. */
+  const vuota = (nome: string, tieni?: () => string[]): Promise<boolean> => new Promise(ok => {
     if (typeof indexedDB === 'undefined') return ok(true);
     try {
       const rq = indexedDB.open(nome); let nuovo = false; rq.onupgradeneeded = () => { nuovo = true; rq.transaction!.abort(); };   // non c'era: resta com'era
       rq.onerror = () => ok(nuovo); rq.onblocked = () => ok(false);
       rq.onsuccess = () => { const d = rq.result, n = Array.from(d.objectStoreNames), fine = (si: boolean) => { d.close(); ok(si); }; if (!n[0]) return fine(true);
         try { const t = d.transaction(n, 'readwrite'); t.oncomplete = () => fine(true); t.onerror = t.onabort = () => fine(false);
-          for (const x of n) { const s = t.objectStore(x); if (!tieni) s.clear(); else { const q = s.getAllKeys(); q.onsuccess = () => q.result.forEach(k => { if (!tieni(String(k))) s.delete(k); }); } } } catch (_) { fine(false); } };
+          for (const x of n) { const s = t.objectStore(x); if (!tieni) s.clear(); else { const q = s.getAllKeys(); q.onsuccess = () => { const mie = tieni(); q.result.forEach(k => { if (!mie.includes(String(k).split('|')[0])) s.delete(k); }); }; } } } catch (_) { fine(false); } };
     } catch (_) { ok(false); }
   });
   /** Un archivio che non si apre più si butta intero: senza, dopo un guasto per sempre non si entrerebbe mai. */
@@ -79,10 +79,10 @@ const Privacy = (() => {
     if (!da) try { localStorage.setItem(KRESTO, Date.now() + ' ' + (accLocale() ? hashEmail(accLocale()) : '')); } catch (_) { /* pieno: come senza segno */ }
     if (!da) await Allegati.svuota();   // anche ciò che ha in memoria
     let si = false; for (let i = 0; i < 2 && !si; i++) {
-      const foto = new Set(da ? Allegati.attesa() : []), reg = new Set<string>(); let letto = !da;
-      if (da) { await conProteggi(); const l = await Proteggi.negozio<RegAudio[]>('readonly', r => r.getAll()); l?.forEach(m => { if (Date.parse(m.quando) > da) reg.add(m.id); }); letto = !!l; }
+      const reg: string[] = []; let letto = !da;
+      if (da) { await conProteggi(); const l = await Proteggi.negozio<RegAudio[]>('readonly', r => r.getAll()); l?.forEach(m => { if (Date.parse(m.quando) > da) reg.push(m.id); }); letto = !!l; }
       if (!letto) continue;   // forse c'è una lezione nata dopo: non si butta niente alla cieca
-      si = (await Promise.all([vuotaCache(!!da), ...([['imc-coda-quiz'], ['imc-allegati', foto], ['imc-audio', reg]] as [string, Set<string>?][]).map(async ([n, s]) => await vuota(n, s?.size ? k => s.has(k.split('|')[0]) : undefined) || i > 0 && !s?.size && await butta(n))])).every(Boolean);
+      si = (await Promise.all([vuotaCache(!!da), ...([['imc-coda-quiz'], ['imc-allegati', da ? Allegati.attesa : undefined], ['imc-audio', da ? () => reg : undefined]] as [string, (() => string[])?][]).map(async ([n, s]) => await vuota(n, s) || i > 0 && !s?.()[0] && await butta(n))])).every(Boolean);
     }
     if (si) localStorage.removeItem(KRESTO); return si;
   }

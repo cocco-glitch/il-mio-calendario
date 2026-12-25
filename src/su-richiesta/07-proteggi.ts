@@ -21,8 +21,8 @@ const Proteggi = (() => {
   const togli = async (id: string) => !!await negozio('readwrite', (r, p) => { r.delete(id); p.delete(IDBKeyRange.bound(id + '|', id + '|~')); });
   /** 27/12 (6g.1.bn, D): prima di cancellare «non ho potuto leggere» valeva «vuoto», e una registrazione mai copiata spariva senza domanda. Si riprova una volta, poi ci si ferma e si dice. */
   const NON_LETTO = 'Non riesco a leggere tutto quello che c’è su questo dispositivo: non cancello nulla. Chiudi e riapri l’app, poi riprova.';
-  async function leggi<T>(f: () => Promise<T | undefined> | T | undefined): Promise<T> {
-    for (let i = 0; i < 2; i++) try { const x = await f(); if (x !== undefined) return x; } catch (e) { console.warn('Proteggi: lettura', e); }
+  async function leggi<T>(f: () => Promise<T | undefined | null>): Promise<T> {
+    for (let i = 0; i < 2; i++) try { const x = await f(); if (x != null) return x; } catch (e) { console.warn('Proteggi: lettura', e); }
     throw Error(NON_LETTO);
   }
   const registrazioni = async () => (await leggi(() => negozio<RegAudio[]>('readonly', r => r.getAll()))).filter(m => m && m.n > 0);
@@ -32,7 +32,7 @@ const Proteggi = (() => {
     // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
     return typeof caches === 'undefined' ? 0 : leggi(async () => (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && (!copiaDrive(id) || dubbi.has(id))).length);
   }
-  const immagini = () => leggi(() => { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : undefined; });
+  const immagini = () => leggi(() => Allegati.riconta(true));
   async function soloQui(): Promise<{ audio: number; img: number; pdf: number }> {
     const [reg, pdf, img] = await Promise.all([registrazioni(), pdfSoloQui(), immagini()]);
     return { audio: reg.filter(daCaricare).length + document.querySelectorAll('.solo-mem').length, img, pdf };

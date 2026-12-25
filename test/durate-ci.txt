@@ -761,3 +761,5 @@ drive_muto_uscita 170 m
 letture_fallite 75 m
 pdf_non_letto 15 m
 vuoto_davvero 45 m
+foto_in_coda 45 m
+foto_recupero 55 m

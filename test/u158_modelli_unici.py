@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.evaluate("() => { imp().aiutiVisti = ['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'lungoappunto', 'lungopiu', 'apstrumenti']; }")
+    pg.evaluate("() => { imp().aiutiVisti = ['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'claude-legge', 'lungoappunto', 'lungopiu', 'apstrumenti']; }")
     pg.locator('.tabbar button', has_text='Appunti').click()
     pg.get_by_role('button', name='Nuovo appunto', exact=True).click(); pg.wait_for_selector('.appunto-modelli > summary')
 

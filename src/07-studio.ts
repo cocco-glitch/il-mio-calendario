@@ -188,8 +188,13 @@ const Studio = (() => {
       const pacchi = await Promise.all(nomi.map(f => fetch('studio/' + f, { cache: 'no-cache' }).then(p => p.ok ? p.json() : null).catch(() => null)));
       for (const p of pacchi) if (p) {
         importa(p, true);
-        // 25/12: data corretta nella base. Solo a chi non l'ha mai toccata (l'editor scrive sempre `materie`), con l'ora di prima + 1 ms: una scelta a mano, anche non ancora spedita, vince
-        for (const e of p.esami || []) { const r = Stato.prendi<Esame>(e.id); if (r && r.data === e.era && r.nome === e.nome && !r.ora && !r.nota && !r.materie) Stato.unisci([{ ...r, data: e.data, ora: e.ora, updatedAt: r.updatedAt + 1 } as Rec]); }
+        // 25/12: data corretta nella base (`era`). Il controllo si fa UNA volta per account, qualunque sia l'esito (record `migrazione`, viaggia con la sync): dopo, il giorno
+        // lo decide solo l'utente, anche se rimette quello di prima (rilievo di D). Tocca il record com'era in partenza, con la sua ora + 1 ms: una scelta a mano non ancora spedita vince
+        for (const e of p.esami || []) {
+          const id = 'mig-' + e.id, r = Stato.prendi<Esame>(e.id); if (!e.era || Stato.rec.has(id)) continue;
+          if (r && r.data === e.era && r.nome === e.nome && !r.ora && !r.nota && !r.materie) Stato.unisci([{ ...r, data: e.data, ora: e.ora, updatedAt: r.updatedAt + 1 } as Rec]);
+          void Stato.salva({ id, type: 'migrazione', updatedAt: 0, ambito: 'data-esame' } as Rec, true);
+        }
       }
     } catch (_) { /* offline o anteprima */ }
   }

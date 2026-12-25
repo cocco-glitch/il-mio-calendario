@@ -32,7 +32,7 @@ with sync_playwright() as p:
         vuoto = pg.evaluate("() => Studio.pkStep().length === 0")
         ok(vuoto, '%s: all\'apertura i pacchetti del sito non sono ancora arrivati' % cosa)
         if cosa == 'Studia ora':
-            pg.evaluate("() => { imp().aiutiVisti = ['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'restringi']; apriStudiaOra(); }")
+            pg.evaluate("() => { imp().aiutiVisti = ['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'claude-legge', 'restringi']; apriStudiaOra(); }")
             pg.get_by_role('dialog', name='Studia ora', exact=True).wait_for()
             pg.wait_for_function("() => !!document.querySelector('[aria-label=\"Materia della sessione\"]')")
             o = pg.evaluate(OPZIONI)

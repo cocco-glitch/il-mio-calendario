@@ -195,6 +195,7 @@ const Aiuti = (() => {
     ['2026-12-26', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
     ['2026-12-26', 'Gli avvisi suonano anche se li hai messi fino a 4 settimane prima dell’evento. E sul telefono «oggi» e «domani» sono giusti rispetto a quando arriva la notifica.', ['avvisi']],
     ['2026-12-26', 'Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.', ['pianoaltro']],
+    ['2026-12-25', 'Foto negli appunti: ora arrivano tutte su Drive, anche se ne aggiungi altre mentre l’app le copia. Quelle rimaste indietro partono da sole.', ['apstrumenti']],
     ['2026-12-25', 'Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.', ['scollega']],
     ['2026-12-25', 'Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».', ['apstrumenti']],
     ['2026-12-25', 'Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.', ['quiavevi']],
@@ -203,7 +204,6 @@ const Aiuti = (() => {
     ['2026-12-25', 'Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.', ['avvisi']],
     ['2026-12-25', 'Lezione audio: le registrazioni salvate stanno in un elenco, e ognuna si trascrive, si scarica o si butta da sola. Puoi registrare anche senza la chiave Groq.', ['apstrumenti']],
     ['2026-12-25', 'Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.', ['scollega']],
-    ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
