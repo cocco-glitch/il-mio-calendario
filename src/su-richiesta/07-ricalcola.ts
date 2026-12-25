@@ -67,7 +67,7 @@ const Ricalcola = (() => {
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
     const passato = (x: EsitoR) => x.r.data <= oggi, senza = (r: RigaR) => r.data === oggi && !r.p.vincoliAI.dataTarget,   // 26/12: diceva «è oggi» anche quando la data non c'è
-      dettoPassato = (x: EsitoR) => 'L’esame di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + (senza(x.r) ? ' non ha una data: per ricalcolare mettila.' : x.r.data === oggi ? ' è oggi: non c’è più niente da ricalcolare. Se è spostato metti la data nuova.' : ' è passato: per ricalcolare metti la data nuova.');
+      dettoPassato = (x: EsitoR) => 'L’esame di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + (senza(x.r) ? ' non ha una data: mettila per ricalcolare.' : x.r.data === oggi ? ' è oggi: non c’è più niente da ricalcolare. Se è spostato metti la data nuova.' : ' è passato: per ricalcolare metti la data nuova.');
     const vicino = (x: EsitoR) => x.fuori[0] && Pianificatore.chiuso(x.n, oggi);
     /** 24/12: un piano in cui non entra niente resta com'è e non ferma gli altri. */
     const restano = (e: EsitoR[]) => e.filter(x => !vicino(x) && x.fuori[0] && ContiRicalcolo.vuoto(x.r, x.n));
