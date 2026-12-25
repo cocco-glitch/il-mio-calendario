@@ -186,7 +186,11 @@ const Studio = (() => {
       // un pacchetto che non arriva non ferma più gli altri
       const nomi = await r.json() as string[];
       const pacchi = await Promise.all(nomi.map(f => fetch('studio/' + f, { cache: 'no-cache' }).then(p => p.ok ? p.json() : null).catch(() => null)));
-      for (const p of pacchi) if (p) importa(p, true);
+      for (const p of pacchi) if (p) {
+        importa(p, true);
+        // 25/12: data corretta nella base. Solo a chi non l'ha mai toccata (l'editor scrive sempre `materie`), con l'ora di prima + 1 ms: una scelta a mano, anche non ancora spedita, vince
+        for (const e of p.esami || []) { const r = Stato.prendi<Esame>(e.id); if (r && r.data === e.era && r.nome === e.nome && !r.ora && !r.nota && !r.materie) Stato.unisci([{ ...r, data: e.data, ora: e.ora, updatedAt: r.updatedAt + 1 } as Rec]); }
+      }
     } catch (_) { /* offline o anteprima */ }
   }
   /** v0.26: il secondo account non deve ereditare il programma del sito caricato prima dell'accesso. */
