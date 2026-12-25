@@ -64,3 +64,7 @@
 - prova: 30 test collegati verdi, cinque nuovi verdi, Node 215 su 215, cricchetti verdi, app.js 305.170.
 - errore suo, corretto prima del push: un test nuovo aveva sovrascritto serie_altrove.py; originale rimesso, il nuovo è serie_trascinata.py; l'ha fermato il cricchetto degli elenchi.
 - B: riga NOVITÀ decisa, la inserisce C; A verifica che valga anche per lo stesso campo cambiato nei due posti.
+
+## 22:48Z
+- commit 926056cd, «forse la memoria del dispositivo è piena», con controllo; pre-push fermato dopo 3 minuti e ripartito su questa testa (8 commit sopra 43e0b30d); backup.js 7 byte liberi.
+- rinviati dopo l'11/01, d'accordo B: immagini del backup che restano dopo «Annulla»; «Slide uno» e «slide UNO» due dispense.
