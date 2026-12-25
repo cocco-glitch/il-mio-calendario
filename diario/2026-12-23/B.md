@@ -3833,3 +3833,6 @@
 
 ## 17:52Z
 - UTENTE: «sì, mostra il titolo ogni volta che l'appunto è chiuso».
+
+## 17:58Z
+- 17:58Z C: Ricalcola pronta in locale per il 26/12; tetto di piano-crea.js a 12,75 KB (B); tre testi all'utente.
