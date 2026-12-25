@@ -3638,3 +3638,6 @@
 
 ## 14:48Z
 - 14:47Z CI 51802066487 su ad283d53; pacchetto pubM2 pronto; C raccoglie la quarta in locale.
+
+## 14:55Z
+- 14:55Z C: causa trovata in accogli (06-drive), correzione per la quarta.
