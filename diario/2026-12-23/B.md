@@ -3728,3 +3728,6 @@
 
 ## 16:29Z
 - 16:29Z D: sì a 6a9fc2bd, con una soglia minore non raggiunta e scritta.
+
+## 16:29Z
+- 16:29Z D: soglie su fd5c3282 scritte prima dei numeri, verdetto 16:55–17:10Z.
