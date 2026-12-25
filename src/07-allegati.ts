@@ -27,20 +27,20 @@ const Allegati = (() => {
   const rifDi = (dataUrl: string) => PREFISSO + hash(dataUrl);
   const nomeFile = (rif: string) => rif.slice(PREFISSO.length).replace(/[^a-z0-9]/gi, '') + '.img';
 
-  const db = idbCache<IDBDatabase | null>(() => new Promise(ok => {
-      try {
-        const rq = indexedDB.open(NOME_DB, 1);
-        rq.onupgradeneeded = () => { rq.result.createObjectStore('img'); };
-        rq.onsuccess = () => ok(rq.result);
-        rq.onerror = () => { console.warn('Allegati: IndexedDB non disponibile', rq.error); ok(null); };
-        rq.onblocked = () => ok(null);
-      } catch (e) { console.warn('Allegati: IndexedDB non disponibile', e); ok(null); }
+  // 25/12: un'apertura fallita è un errore, non un archivio vuoto: idbCache ci riprova la volta dopo (null restava per tutta la sessione)
+  const conn = idbCache<IDBDatabase>(() => new Promise((ok, ko) => {
+      const rq = indexedDB.open(NOME_DB, 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore('img'); };
+      rq.onsuccess = () => ok(rq.result);
+      rq.onerror = rq.onblocked = () => ko(rq.error);
     }), 'img');
-  async function leggiIdb(rif: string): Promise<string | undefined> {
-    const d = await db(); if (!d) return undefined;
+  const db = () => conn().catch(e => { console.warn('Allegati: IndexedDB non disponibile', e); return null; });
+  /** undefined = non c'è; null = non si è potuto leggere: può esserci, e non vale come sparita. */
+  async function leggiIdb(rif: string): Promise<string | undefined | null> {
+    const d = await db(); if (!d) return null;
     return new Promise(ok => {
-      try { const rq = d.transaction('img').objectStore('img').get(rif); rq.onsuccess = () => ok(typeof rq.result === 'string' ? rq.result : undefined); rq.onerror = () => ok(undefined); }
-      catch (e) { console.warn('Allegati: lettura fallita', e); ok(undefined); }
+      try { const rq = d.transaction('img').objectStore('img').get(rif); rq.onsuccess = () => ok(typeof rq.result === 'string' ? rq.result : undefined); rq.onerror = () => ok(null); }
+      catch (e) { console.warn('Allegati: lettura fallita', e); ok(null); }
     });
   }
   async function scriviIdb(rif: string, dataUrl: string): Promise<boolean> {
@@ -54,15 +54,16 @@ const Allegati = (() => {
   }
 
   function attesa(): string[] { try { const v = JSON.parse(localStorage.getItem(CHIAVE_ATTESA) || '[]'); return Array.isArray(v) ? v.filter(eRif) : []; } catch (_) { return []; } }
-  function salvaAttesa(l: string[]): void { try { localStorage.setItem(CHIAVE_ATTESA, JSON.stringify([...new Set(l)])); } catch (e) { console.warn('Allegati: coda non salvata', e); } }
+  /** false = memoria piena: la coda è rimasta com'era. */
+  function salvaAttesa(l: string[]): boolean { try { localStorage.setItem(CHIAVE_ATTESA, JSON.stringify([...new Set(l)])); return true; } catch (e) { console.warn('Allegati: coda non salvata', e); return false; } }
 
-  /** Mette un data-URL nell'archivio. Ritorna il riferimento, o null se l'archivio non è scrivibile. */
+  /** Mette un data-URL nell'archivio e in coda per Drive. Ritorna il riferimento, o null se non è riuscito: chi chiama tiene l'immagine com'è (nel record, che va su Drive da sé). */
   async function metti(dataUrl: string): Promise<string | null> {
     const rif = rifDi(dataUrl);
     if (mem.get(rif) === dataUrl) return rif;
     if (!await scriviIdb(rif, dataUrl)) return null;
-    mem.set(rif, dataUrl); salvaAttesa([...attesa(), rif]);
-    return rif;
+    if (!salvaAttesa([...attesa(), rif])) return null;
+    mem.set(rif, dataUrl); return rif;
   }
 
   /** Data-URL già in memoria (sincrono, per il disegno). */
@@ -124,19 +125,22 @@ const Allegati = (() => {
     return n;
   }
 
-  /** Carica su Drive gli allegati in attesa (solo file nuovi: niente sovrascritture né eliminazioni). */
-  async function caricaInAttesa(): Promise<number> {
-    const l = attesa(); if (!l.length || typeof Drive === 'undefined' || !Drive.stato.email) return 0;
-    const D = Drive.per(), cart = await D.sottocartella(CARTELLA);
-    const resto: string[] = []; let n = 0;
-    for (const rif of l) {
+  /** Carica su Drive gli allegati in attesa (solo file nuovi: niente sovrascritture né eliminazioni).
+   *  25/12: esce dalla coda solo ciò che Drive ha confermato, uno alla volta, rileggendola nel momento in cui si scrive: riscritta com'era all'inizio, perdeva per sempre le foto
+   *  aggiunte durante l'invio (5 scelte insieme: 3 su Drive). Quelle arrivate intanto partono nello stesso giro.
+   *  Una finestra alla volta: due insieme caricavano ogni foto due volte. Chi trova occupato lascia fare all'altra: ciò che manca resta in coda. Test: foto_in_coda.py */
+  const caricaInAttesa = async (): Promise<number> => navigator.locks ? navigator.locks.request('imc-allegati', { ifAvailable: true }, l => l ? invia() : 0) as Promise<number> : invia();
+  async function invia(): Promise<number> {
+    if (!attesa().length || typeof Drive === 'undefined' || !Drive.stato.email) return 0;
+    const D = Drive.per(), cart = await D.sottocartella(CARTELLA), viste = new Set<string>(); let n = 0, rif: string | undefined;
+    while (rif = attesa().find(r => !viste.has(r))) {
+      viste.add(rif);
       try {
-        const dato = mem.get(rif) || await leggiIdb(rif);
-        if (!dato) continue;                                   // sparito in locale: niente da caricare
-        if (!await D.trovaFile(nomeFile(rif), cart)) { await D.carica(nomeFile(rif), cart, dato, 'text/plain'); n++; }
-      } catch (e) { console.warn('Allegati: upload rimandato', e); resto.push(rif); }
+        const dato = mem.get(rif) || await leggiIdb(rif); if (dato === null) continue;   // non letta: resta in coda
+        if (dato && !await D.trovaFile(nomeFile(rif), cart)) { await D.carica(nomeFile(rif), cart, dato, 'text/plain'); n++; }
+        salvaAttesa(attesa().filter(r => r !== rif));   // su Drive, o non più su questo dispositivo
+      } catch (e) { console.warn('Allegati: upload rimandato', e); }
     }
-    salvaAttesa(resto);
     return n;
   }
 
