@@ -53,6 +53,21 @@ with sync_playwright() as p:
     ny.evaluate("(t) => importaIcs(t)", ics)
     ev = ny.evaluate("() => Stato.tutti('evento').filter(e => e.titolo === 'Lezione estiva').map(e => e.inizio)")
     ok(ev == ['2026-07-15T03:00'], 'le 9 di Roma sono le 3 a New York (%s)' % ev)
+    # 25/12: i nomi di fuso di Windows (Outlook). Le 12 di là, qui a Roma, d'inverno (11/01/2027) e d'estate (12/07/2027): ore attese scritte a mano
+    WIN = [('W. Europe', '11 12:00', '12 12:00'), ('Romance', '11 12:00', '12 12:00'), ('Central Europe', '11 12:00', '12 12:00'), ('Central European', '11 12:00', '12 12:00'), ('GMT', '11 13:00', '12 13:00'),
+           ('E. Europe', '11 11:00', '12 11:00'), ('FLE', '11 11:00', '12 11:00'), ('GTB', '11 11:00', '12 11:00'), ('Eastern', '11 18:00', '12 18:00'), ('Central', '11 19:00', '12 19:00'), ('Mountain', '11 20:00', '12 20:00'), ('Pacific', '11 21:00', '12 21:00'),
+           ('Tokyo', '11 04:00', '12 05:00'), ('China', '11 05:00', '12 06:00'), ('India', '11 07:30', '12 08:30'), ('AUS Eastern', '11 02:00', '12 04:00')]
+    NOMI = [(n + ' Standard Time', i, e) for n, i, e in WIN] + [('GMT', '11 13:00', '12 14:00'), ('Fuso Inventato Standard Time', '11 12:00', '12 12:00'), ('constructor Standard Time', '11 12:00', '12 12:00'), ('Eastern', '11 12:00', '12 12:00')]
+    def importa_win(q):
+        righe = ['BEGIN:VCALENDAR']
+        for k, (n, _, _) in enumerate(NOMI):
+            for s, g in (('i', '20270111'), ('e', '20270712')):
+                righe += ['BEGIN:VEVENT', 'UID:w%d%s@x' % (k, s), 'DTSTART;TZID=%s:%sT120000' % ('"' + n + '"' if k % 2 else n, g), 'DTEND;TZID=%s:%sT133000' % (n, g), 'SUMMARY:W%d%s' % (k, s), 'END:VEVENT']
+        q.evaluate("() => { document.getElementById('avvisi').textContent = ''; UI.altroSez = 'calendario'; vai('altro'); }"); q.locator('input[accept^=".ics"]').set_input_files({'name': 'outlook.ics', 'mimeType': 'text/calendar', 'buffer': '\r\n'.join(righe + ['END:VCALENDAR']).encode()})
+        q.get_by_role('button', name='Nessuna categoria').click(); q.wait_for_function("() => document.getElementById('avvisi').textContent.includes('outlook.ics')")
+        return q.evaluate("() => Object.fromEntries(Stato.tutti('evento').filter(e => /^W\\d+[ie]$/.test(e.titolo)).map(e => [e.titolo, [e.inizio.slice(8).replace('T', ' '), (new Date(e.fine) - new Date(e.inizio)) / 6e4]]))")
+    r = importa_win(pg)
+    for k, (n, i, e) in enumerate(NOMI): ok(r['W%di' % k] == [i, 90] and r['W%de' % k] == [e, 90], 'fuso «%s»: le 12 di là sono il %s d’inverno e il %s d’estate (%s, %s)' % (n, i, e, r['W%di' % k], r['W%de' % k]))
     ok(not js, 'nessun errore JS fuori Roma: %s' % js[:2])
     b.close()
 print('TUTTO OK' if not err else 'FALLITI: %d' % len(err))

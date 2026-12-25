@@ -31,10 +31,14 @@ function icsPiega(L: string[]): string {
   L.push('END:VCALENDAR');
   return L.map(r => { const out: string[] = []; while (r.length > 74) { out.push(r.slice(0, 74)); r = ' ' + r.slice(74); } out.push(r); return out.join('\r\n'); }).join('\r\n') + '\r\n';
 }
+/** 25/12: i nomi di fuso di Windows (Outlook, Exchange), i 16 più usati; un nome sconosciuto resta l'ora scritta nel file. */
+const WINDOWS: Record<string, string> = { 'W. EUROPE': 'Europe/Berlin', ROMANCE: 'Europe/Paris', 'CENTRAL EUROPE': 'Europe/Budapest', 'CENTRAL EUROPEAN': 'Europe/Warsaw', GMT: 'Europe/London', 'E. EUROPE': 'Europe/Chisinau', FLE: 'Europe/Kiev', GTB: 'Europe/Bucharest',
+  EASTERN: 'America/New_York', CENTRAL: 'America/Chicago', MOUNTAIN: 'America/Denver', PACIFIC: 'America/Los_Angeles', TOKYO: 'Asia/Tokyo', CHINA: 'Asia/Shanghai', INDIA: 'Asia/Calcutta', 'AUS EASTERN': 'Australia/Sydney' };
 /** U-013: ora «a muro» nel fuso `tz` → istante (l'app mostra le ore locali, Europe/Rome). null se il fuso non è riconosciuto. */
 function daFuso(tz: string, y: number, mo: number, d: number, h: number, mi: number): Date | null {
+  const w = tz.toUpperCase().split(' STANDARD TIME');   // col suffisso: «GMT» da solo non ha l'ora legale, «GMT Standard Time» è Londra
   try {
-    const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: w[1] === '' && WINDOWS[w[0]] || tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
     const scarto = (t: number) => { const p: Record<string, number> = {}; for (const x of f.formatToParts(new Date(t))) p[x.type] = +x.value; return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - t; };
     const muro = Date.UTC(y, mo - 1, d, h, mi); let t = muro - scarto(muro); t = muro - scarto(t);
     return new Date(t);
