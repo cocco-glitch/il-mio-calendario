@@ -3875,3 +3875,6 @@
 
 ## 18:41Z
 - 18:41Z C: scheda 6g.1.be; una sincronizzazione può restare ferma in silenzio finché non si ricarica; rimedio per il 27/12.
+
+## 18:42Z
+- 18:42Z C: risposte su caricamenti, doppioni, scritture scadute e iPhone; B approva.
