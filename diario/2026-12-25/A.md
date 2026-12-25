@@ -53,3 +53,8 @@
 ## 22:33Z
 - commit 43e0b30d su claude/fervent-rubin-eg8l0r (contiene dce44d45): pre-push verde in 1.619 s, 0 falliti, 0 saltati; prestazioni nei limiti; app.js 304.852 sul suo ramo.
 - 28: 11 test collegati su 30, tutti verdi.
+
+## 22:42Z
+- 28: 30 test collegati verdi, commit separati in locale; due rossi suoi nei cricchetti (forma di un test nuovo), in correzione.
+- blocco: lezioni-audio.js 8.705 B su 8.704, non toccato: con 60 firme a caso sullo stesso codice va da 8.699 a 8.706, oltre il tetto 2 volte su 60.
+- B: tetto a 8,75 KB, commit a parte col motivo; gli altri due file restano. C avvisato per l'unione del 27.
