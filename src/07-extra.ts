@@ -535,13 +535,18 @@ function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f:
   const eliminato = () => (Array.from(Stato.rec.values()) as LibroRec[]).some(l => l.type === 'libro' && (l.deleted ? JSON.stringify(l).includes(JSON.stringify(id)) : (l.pdfVia?.[id] || 0) > 0));
   return sua.length || !eliminato() ? x[0] : undefined;
 }
+/** 25/12 (D): titolo o materia cambiati qui prima della prima sincronizzazione (l'id `base`, da FontiStudio.idLibro, dice com'era nato), o un indice scritto a mano (senza data di lettura): riunirlo li perderebbe in silenzio, restano due libri. */
+function ritoccato(l: LibroRec, g: LibroRec, base: string): boolean {
+  const s = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), i = l.indice || [], k = g.indice || [];
+  return 'lib-' + s(l.materia) + '-' + s(l.nome) !== base && !(l.nome === g.nome && stessaMateria(l.materia, g.materia)) || !!i.length && !l.indiceIl && !!k.length && JSON.stringify(i) !== JSON.stringify(k);
+}
 /** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti
  *  doppi. Resta quello di Drive, che riceve letture, pagine confermate e cartella; il nuovo va via senza passare dal Cestino. Solo se è certo: lo stesso file (id del PDF), l'unico del libro nuovo, che
  *  Drive non ha mai visto (`visti`) e che nessun altro elemento salvato cita. Se no restano due. */
 async function riunisciLibri(vivi: Set<string>, visti: Map<string, number>): Promise<void> {
   const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), coppie = libri.flatMap(l => { const m = /^(.+)~([0-9a-f]{8})$/.exec(l.id), p = l.pdf?.[0];
     if (!m || !p?.id || l.pdf.length > 1 || l.pdfCestino?.length || visti.has(l.id) || sha256Hex(p.id).slice(0, 8) !== m[2]) return [];
-    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g ? [[l, g] as const] : []; });
+    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g && !ritoccato(l, g, m[1]) ? [[l, g] as const] : []; });
   if (!coppie.length) return;
   const miei = (r: Rec) => coppie.some(([l]) => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id), via: string[] = [];
   const altri = Array.from(Stato.rec.values()).filter(r => !miei(r)).map(r => JSON.stringify(r, (k, x) => k === 'libro' && Array.isArray(x) ? undefined : x)).join('\n');   // il libro scritto in un piano ha anche gli id dei PDF: segue quello che resta
