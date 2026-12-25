@@ -3686,3 +3686,6 @@
 
 ## 15:32Z
 - UTENTE chiede quanto manca della lista: conto a mano registrato, pulizia stasera.
+
+## 15:36Z
+- 15:35Z F: tre difetti della barra trovati a mano, correzione approvata per la quarta. I guasti non li vedevano.
