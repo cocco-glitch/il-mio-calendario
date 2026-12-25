@@ -15,7 +15,10 @@ PREPARA = """async che => { const ha = x => che === x || che === 'tutti'; await 
   if (ha('pdf')) { const x = new Uint8Array(3000).fill(7), h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', x)), y => y.toString(16).padStart(2, '0')).join(''); await PdfCache.conserva('locale-' + h, x, h); await Stato.salva({ id: 'l', type: 'libro', updatedAt: 0, nome: 'L', pdf: [{ nome: 'L.pdf', id: 'locale-' + h, versione: h }] }); }
   window.__apri = dbAudio; window.__cache = caches.open.bind(caches); const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (k !== 'imc-allegati-attesa') return get.call(this, k); if (guasto('img')) throw new DOMException('no', 'SecurityError'); return ha('img') ? '["foto"]' : '[]'; };
   window.__n = {}; window.__rotto = ''; window.__quale = 0; window.guasto = t => { if (__rotto !== t && __rotto !== 'tutti') return false; __n[t] = (__n[t] || 0) + 1; return !__quale || __n[t] === __quale; };
-  window.dbAudio = async () => guasto('audio') ? null : __apri(); caches.open = async n => { if (n === 'imc-pdf' && guasto('pdf')) throw new DOMException('no', 'UnknownError'); return __cache(n); }; }"""
+  // tre modi: l'archivio non si apre; si apre ma la lettura è negata; la transazione si annulla
+  window.__modo = 0; const rompi = d => { const v = d.transaction.bind(d); d.transaction = (n, m) => { const t = v(n, m); if (__modo === 1) { t.objectStore = () => { throw new DOMException('no', 'UnknownError'); }; } else queueMicrotask(() => t.abort()); return t; }; return d; };
+  window.dbAudio = async () => !guasto('audio') ? __apri() : __modo ? rompi(await __apri()) : null;
+  caches.open = async n => { const c = await __cache(n); if (n !== 'imc-pdf' || !guasto('pdf')) return c; if (!__modo) throw new DOMException('no', 'UnknownError'); return { keys: async () => { if (__modo === 1) throw new DOMException('no', 'UnknownError'); await 0; throw new DOMException('no', 'AbortError'); } }; }; }"""
 RESTA = """async () => { const d = await __apri(), n = await new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => { d.close(); ok(q.result); }; }), c = (await (await __cache('imc-pdf')).keys()).filter(r => r.url.includes('locale-')).length; return [n, c, !!Stato.prendi('mio')]; }"""
 NOMI = {'audio': '1 registrazione audio', 'pdf': '1 PDF', 'img': '1 immagine', 'tutti': '1 registrazione audio, 1 immagine, 1 PDF'}
 STRADE = {'uscita': "() => Privacy.esci(true)", 'cambio di account': "() => Privacy.primaDiUnire('altra@prova.it')", '«Salva e scollega»': "() => Altrui.scollega('', '')"}
@@ -28,13 +31,13 @@ with sync_playwright() as p:
     for strada, js in STRADE.items():
         for che in ('audio', 'pdf', 'img', 'tutti'):
             perse, zitte, casi = [], [], 0
-            for quale in range(0, 9):   # 0 = tutte
-                g = nuova(che); g.evaluate("([r, q]) => { __n = {}; __rotto = r; __quale = q; window.__fine = 0; window.__testo = ''; }", [che, quale])
+            for modo, quale in [(0, q) for q in range(0, 9)] + [(m, q) for m in (1, 2) for q in ((0, 1, 2, 5) if che != 'img' else ())]:   # 0 = tutte; l'elenco delle immagini sta in localStorage: un modo solo
+                g = nuova(che); g.evaluate("([r, q, m]) => { __n = {}; __modo = m; __rotto = r; __quale = q; window.__fine = 0; window.__testo = ''; }", [che, quale, modo])
                 g.evaluate("() => { const f = %s; f().then(x => { __testo = String(x || ''); }, e => { __testo = e.message; }).finally(() => { __fine = 1; }); }" % js)
                 attesa(lambda: g.wait_for_function("() => window.__fine || document.querySelector('.dialogo')", timeout=20000))   # se la pagina se n'è andata si vede sotto, nella conta
                 try: r, detto, dlg, n = g.evaluate(RESTA), g.evaluate("() => __testo + ' ' + __a.join(' ')"), g.evaluate("() => document.querySelector('.dialogo')?.innerText || ''"), g.evaluate('() => __n')
                 except Exception: r, detto, dlg, n = 'pagina ricaricata: dati cancellati', '', '', {}
-                casi += 1; caso = ('la n. %d' % quale if quale else 'tutte')
+                casi += 1; caso = ('la n. %d' % quale if quale else 'tutte') + ', modo %d' % modo
                 if n and max(n.values()) >= max(quale, 1): scattate.add((strada, che, quale))
                 if r != [int(che in ('audio', 'tutti')), int(che in ('pdf', 'tutti')), True]: perse.append((caso, r))
                 elif not quale and FRASE not in detto: zitte.append((caso, detto, dlg))
@@ -42,6 +45,12 @@ with sync_playwright() as p:
                 g.context.close()
             ok(not perse, '%s, letture che falliscono (%s): niente cancellato senza domanda in %d casi' % (strada, che, casi), perse); ok(not zitte, '%s (%s): se non legge lo dice, altrimenti elenca ciò che è solo qui' % (strada, che), zitte[:3])
     ok(all((s, c, q) in scattate for s in STRADE for c in ('audio', 'pdf', 'img', 'tutti') for q in (0, 1)), 'i guasti sono scattati davvero in ogni strada e per ogni archivio (%d diversi)' % len(scattate), sorted(scattate)[:20])
+    # L3, L5: chi non ha niente da perdere esce come prima, anche se una lettura fallisce una volta; e non ci mette di più
+    tempi = {}
+    for quale in (None, 1, 2, 3, 4, 5):
+        g = nuova('niente'); g.evaluate("q => { __n = {}; __quale = q || 0; __rotto = q ? 'tutti' : ''; sessionStorage.t0 = Date.now(); window.__p = 1; const v = Privacy.svuotaAccount; void Privacy.esci(true); }", quale)
+        f = attesa(lambda: g.wait_for_function("() => !window.__p && !!document.querySelector('.tabbar')", timeout=15000)); tempi[quale] = g.evaluate("() => performance.timeOrigin - Number(sessionStorage.t0)") if f else None; r = f and g.evaluate("() => [!!Stato.prendi('mio'), Drive.collegato, !!localStorage.getItem('imc-da-vuotare')]"); ok(r == [False, False, False], 'niente da perdere%s: esce al primo colpo, senza domande né residui' % (', lettura n. %d fallita una volta' % quale if quale else ''), r); g.context.close()
+    print('       tempi di uscita in ms:', {k or 'senza guasti': round(v or -1) for k, v in tempi.items()}); ok(all(v is not None and v - tempi[None] < 500 for v in tempi.values()), 'un nuovo tentativo costa meno di mezzo secondo', tempi)
     g = nuova(); g.evaluate("() => { __rotto = 'tutti'; void Privacy.esci(true); }"); g.wait_for_selector('#avvisi .avviso:has-text("Non riesco a leggere")'); r = g.wait_for_function("() => { const a = document.querySelector('#avvisi .avviso'); if (!a || a.getAnimations({ subtree: true }).some(x => x.playState === 'running')) return null; const q = a.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return [q.left >= 0 && q.right <= innerWidth, q.top >= 0 && q.bottom <= t.top + 1]; }").json_value(); ok(r == [True, True], 'avviso intero a 360 px, sopra la barra', r)
     if os.environ.get('IMC_FOTO'): g.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'non-leggo.png'))
     b.close()

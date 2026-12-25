@@ -19,7 +19,7 @@
 interface Dispositivo extends Rec { type: 'dispositivo'; nome: string; ua: string; primo: string; ultimo: string; /** true = salva su Drive e scollega; 'subito' = cancella senza spedire (S1) */ revocato?: boolean | 'subito'; /** quando ha cancellato i dati: lo scrive lui, dopo averlo fatto */ vuoto?: string; /** quando è stato chiesto di scollegarlo */ chiesto?: string; }
 
 const Privacy = (() => {
-  const KLOC = 'imc-accLocale', KDEV = 'imc-dispositivo', KVIA = 'imc-svuota';
+  const KLOC = 'imc-accLocale', KDEV = 'imc-dispositivo', KVIA = 'imc-svuota', KRESTO = 'imc-da-vuotare';
   const accLocale = (): string => { try { return JSON.parse(localStorage.getItem(KLOC) || '""'); } catch (_) { return ''; } };
   const setAcc = (e: string) => { try { localStorage.setItem(KLOC, JSON.stringify(e.toLowerCase())); } catch (_) { /* */ } };
   function idDispositivo(): string {
@@ -37,7 +37,7 @@ const Privacy = (() => {
   // SENSIBILI = segreti e tracce dell'account (via anche con «Esci soltanto»); al cambio account o con
   // «Esci e cancella» va via tutto tranne le preferenze del dispositivo in TIENI.
   const SENSIBILI = ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave', 'imc-ai-uso', 'imc-gcal-inviati', 'imc-claude-chiave', 'imc-claude-uso'];
-  const TIENI = new Set([KDEV, 'imc-svuotato', 'imc-records', 'pref-mano', 'imc-quiz-modo']);
+  const TIENI = new Set([KDEV, KRESTO, 'imc-svuotato', 'imc-records', 'pref-mano', 'imc-quiz-modo']);
   /** Toglie da localStorage le chiavi dell'account. tutto=false: solo SENSIBILI. Restituisce quante ne ha tolte. */
   function pulisciLocalStorage(tutto: boolean): number {
     const via: string[] = [];
@@ -50,11 +50,47 @@ const Privacy = (() => {
     } catch (e) { console.warn('Privacy: localStorage non pulito', e); }
     return via.length;
   }
-  /** Cancella anche i PDF dei libri in Cache Storage (sono file del Drive dell'account precedente). */
-  async function pulisciCache(): Promise<void> {
-    try { if (typeof caches !== 'undefined') await caches.delete('imc-pdf'); } catch (e) { console.warn('Privacy: cache PDF non cancellata', e); }
-    try { if (typeof caches !== 'undefined') await caches.delete('imc-testo-pdf'); } catch (e) { console.warn('Privacy: cache del testo PDF non cancellata', e); }   // blocco 2 (TestoPdf.tutte)
+  // 27/12 (6g.1.bn, trovato da E): un archivio che non si svuotava passava per vuoto, e le registrazioni di un account finivano nel Drive di quello dopo. Ora ognuno dice se è vuoto davvero;
+  // se no resta il segno KRESTO («ora impronta», di chi usciva): si ritenta alla riapertura, e finché c'è può rientrare solo lui. Ciò che è nato dopo quell'ora non si tocca.
+  /** Svuota un archivio IndexedDB, salvo le chiavi `tieni`. true = fatto. Non deleteDatabase: un'altra scheda aperta lo bloccherebbe lasciando i dati intatti. */
+  const vuota = (nome: string, tieni?: (k: string) => boolean): Promise<boolean> => new Promise(ok => {
+    if (typeof indexedDB === 'undefined') return ok(true);
+    try {
+      const rq = indexedDB.open(nome); let nuovo = false; rq.onupgradeneeded = () => { nuovo = true; rq.transaction!.abort(); };   // non c'era: resta com'era
+      rq.onerror = () => ok(nuovo); rq.onblocked = () => ok(false);
+      rq.onsuccess = () => { const d = rq.result, n = Array.from(d.objectStoreNames), fine = (si: boolean) => { d.close(); ok(si); }; if (!n[0]) return fine(true);
+        try { const t = d.transaction(n, 'readwrite'); t.oncomplete = () => fine(true); t.onerror = t.onabort = () => fine(false);
+          for (const x of n) { const s = t.objectStore(x); if (!tieni) s.clear(); else { const q = s.getAllKeys(); q.onsuccess = () => q.result.forEach(k => { if (!tieni(String(k))) s.delete(k); }); } } } catch (_) { fine(false); } };
+    } catch (_) { ok(false); }
+  });
+  /** Un archivio che non si apre più si butta intero: senza, dopo un guasto per sempre non si entrerebbe mai. */
+  const butta = (nome: string): Promise<boolean> => new Promise(ok => { try { const q = indexedDB.deleteDatabase(nome); q.onsuccess = () => ok(true); q.onerror = q.onblocked = () => ok(false); } catch (_) { ok(false); } });
+  /** I PDF dei libri e il loro testo in Cache Storage (sono file del Drive dell'account precedente). */
+  async function vuotaCache(dopo: boolean): Promise<boolean> {
+    if (typeof caches === 'undefined') return true;
+    try {
+      await caches.delete('imc-testo-pdf'); if (!dopo) await caches.delete('imc-pdf');   // blocco 2 (TestoPdf.tutte)
+      else { const c = await caches.open('imc-pdf'), miei = Stato.tutti<LibroRec>('libro').flatMap(l => elencoDi(l.pdf).map(p => p.id)); for (const r of await c.keys()) if (!miei.includes(decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0])) await c.delete(r); }
+      return !await caches.has('imc-testo-pdf') && (dopo || !await caches.has('imc-pdf'));
+    } catch (e) { console.warn('Privacy: PDF non cancellati', e); return false; }
   }
+  /** Gli archivi fuori da Stato. `da` = si sta ritentando una cancellazione di quell'ora. */
+  async function resto(da = 0): Promise<boolean> {
+    if (!da) try { localStorage.setItem(KRESTO, Date.now() + ' ' + (accLocale() ? hashEmail(accLocale()) : '')); } catch (_) { /* pieno: come senza segno */ }
+    if (!da) await Allegati.svuota();   // anche ciò che ha in memoria
+    let si = false; for (let i = 0; i < 2 && !si; i++) {
+      const foto = new Set(da ? Allegati.attesa() : []), reg = new Set<string>(); let letto = !da;
+      if (da) { await conProteggi(); const l = await Proteggi.negozio<RegAudio[]>('readonly', r => r.getAll()); l?.forEach(m => { if (Date.parse(m.quando) > da) reg.add(m.id); }); letto = !!l; }
+      if (!letto) continue;   // forse c'è una lezione nata dopo: non si butta niente alla cieca
+      si = (await Promise.all([vuotaCache(!!da), ...([['imc-coda-quiz'], ['imc-allegati', foto], ['imc-audio', reg]] as [string, Set<string>?][]).map(async ([n, s]) => await vuota(n, s?.size ? k => s.has(k.split('|')[0]) : undefined) || i > 0 && !s?.size && await butta(n))])).every(Boolean);
+    }
+    if (si) localStorage.removeItem(KRESTO); return si;
+  }
+  /** Se una cancellazione ha lasciato qualcosa ritenta. true = non resta niente, o è di chi sta entrando (`e`): i residui sono suoi, il segno si toglie. */
+  const pulito = async (e = ''): Promise<boolean> => !localStorage.getItem(KRESTO) || solo(async () => {
+    const [t, chi] = (localStorage.getItem(KRESTO) || '').split(' '); if (!+t || await resto(+t)) return true;
+    if (!e || chi !== hashEmail(e)) return false; localStorage.removeItem(KRESTO); return true;
+  });
   /** Tutto ciò che appartiene all'account precedente, su questo dispositivo. `seSi`: ultimo controllo; `poi`: dopo si ricarica la pagina (Stato.svuotaLocale); false = non si è cancellato niente. */
   const svuotaAccount = (seSi?: () => boolean, poi = false): Promise<boolean> => solo(() => svuota(seSi, poi)).catch(e => { if (poi && localStorage.getItem(KVIA)) location.reload(); throw e; });   // errore a dati già cancellati: riaprendo si finisce (qui non si salva più niente)
   /** Una cancellazione alla volta fra tutte le finestre: la seconda si ricarica mentre la prima finisce, vedeva il segno e ricominciava da capo. Se il browser non ha i lucchetti si va avanti senza. */
@@ -66,43 +102,25 @@ const Privacy = (() => {
     const segna = () => { try { localStorage.setItem(KVIA, String(Date.now())); } catch (_) { /* pieno: come senza segno */ } return true; };
     if (!seSi) segna();
     try { if (!await Stato.svuotaLocale(seSi && (() => seSi() && segna()), poi)) return false; } catch (e) { localStorage.removeItem(KVIA); throw e; }
-    await pulisciCache(); if (typeof Allegati !== 'undefined') await Allegati.svuota();
-    // P0-A: la coda quiz è solo locale. Va eliminata al cambio account anche se il chunk
-    // strumenti-quiz non è mai stato caricato in questa sessione.
-    if (typeof CodaQuiz !== 'undefined') await CodaQuiz.svuotaTutto();
-    else await new Promise<void>(ok => {
-      try {
-        // Non usare deleteDatabase: un'altra scheda aperta lo bloccherebbe lasciando i dati intatti.
-        const rq = indexedDB.open('imc-coda-quiz');
-        rq.onupgradeneeded = () => {
-          if (!rq.result.objectStoreNames.contains('lavori')) rq.result.createObjectStore('lavori', { keyPath: ['account', 'id'] });
-          if (!rq.result.objectStoreNames.contains('lease')) rq.result.createObjectStore('lease', { keyPath: 'account' });
-        };
-        rq.onsuccess = () => {
-          const d = rq.result, tx = d.transaction(['lavori', 'lease'], 'readwrite');
-          tx.objectStore('lavori').clear(); tx.objectStore('lease').clear();
-          const fine = () => { d.close(); ok(); }; tx.oncomplete = fine; tx.onerror = fine; tx.onabort = fine;
-        };
-        rq.onerror = () => ok(); rq.onblocked = () => ok();
-      } catch (_) { ok(); }
-    });
-    const da = await dbAudio();   // K-02: registrazioni audio dell'account precedente (clear, non deleteDatabase: vedi sopra)
-    if (da) await new Promise<void>(ok => { try { const t = da.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').clear(); t.objectStore('pezzi').clear(); t.oncomplete = t.onerror = t.onabort = () => { da.close(); ok(); }; } catch (_) { ok(); } });
+    const ridotto = DB.modo !== 'idb' && localStorage.getItem(KVIA); await resto();
     pulisciLocalStorage(true); if (typeof Drive !== 'undefined' && Drive.dimenticaCartelle) Drive.dimenticaCartelle();
+    if (ridotto) localStorage.setItem(KVIA, ridotto);   // «Archivio ridotto»: l'archivio grande non si apre, e potrebbe avere ancora i dati. Si finisce quando si riapre
     return true;
   }
   /** All'avvio, prima di mostrare qualcosa: finisce una cancellazione interrotta. Se dopo il segno qualcuno ha scritto (una finestra con la versione di prima) non si cancella più niente.
    *  Poi si è fuori: Drive ha già in memoria l'account di prima, e la sincronia riporterebbe qui tutto (anche dopo «Esci e cancella» interrotto). */
   async function finisci(): Promise<void> {
-    if (localStorage.getItem(KVIA)) await solo(async () => {
+    if (localStorage.getItem(KVIA) && DB.modo === 'idb') await solo(async () => {
       const t = localStorage.getItem(KVIA); if (!t) return;   // l'ha finita l'altra finestra
       if (Stato.esportaTutto().some(r => (r.updatedAt || 0) > +t)) { localStorage.removeItem(KVIA); return; }
       try { await svuota(); Drive.logout(); } catch (_) { localStorage.setItem(KVIA, t); }   // l'ha già detto Stato.svuotaLocale: si riprova alla prossima apertura
     });
+    await pulito();
   }
   /** Chiamata appena si conosce l'account del login, PRIMA di unire i dati remoti. true = c'era un altro account e si è svuotato: chi chiama ricarica la pagina (25/12: timer, bozze e fogli di prima finivano nel Drive del nuovo). */
   async function primaDiUnire(email: string): Promise<boolean> {
     const e = email.toLowerCase(), prec = accLocale();
+    if (!await pulito(e)) throw Error('Non riesco a cancellare tutti i dati dell’account di prima da questo dispositivo: per ora può entrare solo quell’account. Chiudi e riapri l’app, poi riprova. Se non basta: Altro › Dati e backup, «Cancella i dati da qui».');
     let svuotato = false;
     if (prec && prec !== e) {
       await conProteggi(); fermaTocchi(true);

@@ -57,3 +57,9 @@ Una copia grande che si ammutolisce a metà aspetta il limite del suo caricament
 ## G20 (6g.1.bn): letture locali fallite
 «Non ho potuto leggere» non vale mai «vuoto»: si riprova una volta, poi non si cancella e lo si dice. `test/letture_fallite.py`: tre strade che cancellano, quattro archivi, ogni lettura che fallisce da sola o tutte: 108 casi, 0 cancellazioni. Sul codice di prima: 15 casi con dati cancellati senza domanda.
 «Cancella i dati da qui» (senza account) non si ferma: lì la domanda dice già che si perde tutto, ed è la via d'uscita se un archivio è rotto per sempre.
+
+## W1-W4 (6g.1.bn, rilievi di E): vuoto davvero
+Se foto, coda quiz, audio o PDF non si svuotavano, l'errore si ingoiava e l'account dopo li trovava: la lezione di UNO finiva nel Drive di DUE. Ora ogni archivio dice se è vuoto davvero.
+Se no resta il segno `imc-da-vuotare`, con l'ora e l'impronta di chi usciva: si ritenta alla riapertura e all'accesso, e finché c'è può rientrare solo lui (i residui sono suoi). Senza impronta non entra nessuno. Ciò che nasce dopo quell'ora (lezioni, PDF dei libri nuovi, foto in attesa) non si tocca.
+In «Archivio ridotto» resta il segno `imc-svuota`: si finisce quando l'archivio grande si riapre. `test/vuoto_davvero.py`.
+Niente vicolo cieco: «Cancella i dati da qui» funziona senza accesso; un archivio IndexedDB che non si apre più si butta intero. Resta un caso solo: la cache dei PDF rotta per sempre, dove servono le impostazioni del browser (cancella i dati del sito).

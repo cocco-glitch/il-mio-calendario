@@ -1,7 +1,7 @@
 """26/12/2026 (6g.1.be): Drive che non risponde. Prima una richiesta senza limite restava appesa per sempre: la sincronizzazione restava su «Sincronizzo…» finché non si ricaricava, «Esci e cancella» non diceva niente.
 Le prove G1-G19 e le soglie sono in docs/architettura/drive-muto.md, scritte prima del codice: 0 modifiche perse, 0 doppioni, 0 richieste vive interrotte. Drive finto, dati inventati.
 I tempi sono accelerati 20 volte (VERI=1: coi limiti veri, solo G1 e G13, salvo la copia lenta; dura circa 8 minuti). I secondi scritti sono quelli per chi usa l'app. GIRI=30 per i casi a istanti casuali (qui 3).
-G10 (cambio account), G12 (PDF del lettore) e G19 sono in fondo. Uso: python3 test/drive_muto.py [G1 G2 …]"""
+G10 (cambio account), G12 (PDF del lettore) e G19 sono in fondo. Uso: python3 test/drive_muto.py [G1 G2 … | tutte]; senza niente il primo terzo, gli altri due in drive_muto_dati.py e drive_muto_uscita.py"""
 import json, os, random, sys
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -10,7 +10,8 @@ import base64, hashlib, re, drive_finto
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio_interrotto.py'), encoding='utf-8') as x: q = x.read()
 GIS = drive_finto.GIS; exec(q[q.index('GIS = GIS.replace('):q.index('N = 3; BYTE')]); drive_finto.GIS = GIS   # le registrazioni coi loro byte: il Drive finto di audio_interrotto.py
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
-K = 1 if os.environ.get('VERI') else 20; GIRI = int(os.environ.get('GIRI') or 3); SOLO = sys.argv[1:] or (['G1', 'G13'] if K == 1 else [])
+K = 1 if os.environ.get('VERI') else 20; GIRI = int(os.environ.get('GIRI') or 3); GRUPPI = {'drive_muto': ['G1', 'G2', 'G3', 'G4', 'G16', 'G17'], 'drive_muto_dati': ['G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G18', 'G19'], 'drive_muto_uscita': ['G12', 'G13', 'G14', 'G15']}   # tre file, per la CI: le stesse prove in tre gruppi
+SOLO = sys.argv[1:] or (['G1', 'G13'] if K == 1 else GRUPPI[globals().get('GRUPPO', 'drive_muto')]); SOLO = [] if SOLO == ['tutte'] else SOLO
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]), flush=True)
     if not c: err.append(m)

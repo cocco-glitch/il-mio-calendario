@@ -105,8 +105,9 @@ const Backup = (() => {
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {
     await Privacy.conProteggi(); const a = await Proteggi.aperta().catch(() => ''); if (a) { avviso(a, 6000); return; }
+    const cosa = await Proteggi.soloQui().then(q => { const l = Proteggi.elenco(q); return l && ' Solo qui ci sono anche: ' + l + '.'; }, () => ' Foto, registrazioni e PDF non si riescono a leggere: se ce ne sono, si perdono.');
     const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
-      'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.');
+      'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.' + cosa);
     if (s === 'bk') await esporta();
     else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
   }
