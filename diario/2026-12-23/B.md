@@ -3156,3 +3156,6 @@
 
 ## 06:11Z
 - 06:11Z E: push fermo per la macchina lenta, non per il codice; la testa finale parte senza.
+
+## 06:14Z
+- 06:14Z C: 92b95506 in coda; scollegamento da lontano riprodotto, sì alla scheda.
