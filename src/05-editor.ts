@@ -162,12 +162,15 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine
       const r = raccogli();
       if (!r) return false;
       if (!era) { Stato.salva(r); return; }
-      if (!serie) return salvaCampi(era, r, 'evento', x => x.titolo, x => apriEvento(x));
+      // di una serie si salvano i campi; lo spostamento dell'occorrenza toccata resta nel foglio
+      const { inizio, fine, exdate } = era, salvaEv = (scrivi?: (r: Evento) => unknown) => salvaCampi(era, serie ? { ...r, inizio, fine, exdate } : r, 'evento', x => x.titolo,
+        x => serie ? apriEvento(x, occ, { inizio: daDt(r.inizio), fine: daDt(r.fine) }) : apriEvento(x), scrivi);
+      if (!serie || rimetto) return salvaEv();
       // Evento ricorrente: solo questa occorrenza o tutta la serie?
       chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }]).then(scelta => {
         if (!scelta) return;
-        const orig = Stato.prendi<Evento>(era.id), { inizio, fine, exdate } = era;
-        const si = salvaCampi(era, { ...r, inizio, fine, exdate }, 'evento', x => x.titolo, x => apriEvento(x, occ, { inizio: daDt(r.inizio), fine: daDt(r.fine) }), ora => {
+        const orig = Stato.prendi<Evento>(era.id);
+        const si = salvaEv(ora => {
         if (scelta === 'uno') Serie.stacca(orig!, occ!.chiave, { ...ora, inizio: r.inizio, fine: r.fine });   // U-014: modulo Serie
         else {
           // tutta la serie: i campi del modulo, poi lo spostamento dell'occorrenza toccata (anche i giorni della settimana)

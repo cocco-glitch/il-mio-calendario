@@ -631,7 +631,7 @@ function vistaAltro(): HTMLElement {
   // 25/12: solo il campo toccato, sulla categoria di adesso (può essere cambiata su un altro dispositivo)
   const salvaCat = (c: Categoria, m: Partial<Categoria>, rimetti: (r: Categoria) => void): void => {
     const r = Stato.prendi<Categoria>(c.id), ora = r && copiaDi(r); if (!ora) { nonCe('categoria', true); return; }
-    if (riportaCampi(c, { ...c, ...m }, ora).length) { Object.assign(c, ora); rimetti(ora); cambiatoAltrove([ora.nome]); return; }
+    const no = riportaCampi(c, { ...c, ...m }, ora); if (no.length) { Object.assign(c, ora); rimetti(ora); cambiatoAltrove([[ora.nome, no]]); return; }
     Object.assign(c, m); Stato.salva(ora); };
   const cats = categorie().map(c0 => copiaDi(c0)).map(c => h('div.cat-riga', null,
     h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { const el = e.target as HTMLInputElement; salvaCat(c, { colore: el.value }, r => { el.value = r.colore; }); } }),

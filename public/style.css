@@ -362,6 +362,8 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 .titolo-grande { font-size: 20px; font-weight: 600; width: 100%; background: var(--sup) !important; padding: 13px 14px !important; }
 .gruppo { background: var(--sup); border-radius: var(--raggio); padding: 6px 14px; display: flex; flex-direction: column; }
 .gruppo.tenue { padding: 12px 14px; font-size: 14px; }
+.qui-avevi { padding-bottom: 12px; gap: 8px; }
+.qui-testo { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.4em; overflow-y: auto; }
 .gruppo-titolo { font-size: 13px; font-weight: 600;  color: var(--tenue); padding: 6px 0 4px; display: flex; justify-content: space-between; align-items: center; }
 .gruppo > textarea, .gruppo > select, .gruppo > input, .gruppo > .chips { margin: 4px 0 8px; }
 .gruppo > select, .gruppo > input[type=text] { width: 100%; }
