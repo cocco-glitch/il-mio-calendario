@@ -91,7 +91,7 @@ const SessioneQuiz = (() => {
       toccoFuori(d, () => d.close(), e => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
       document.body.appendChild(d); d.showModal();
     }
-    const mostraNota = (x: VoceQuiz, indice: number) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, indice, schede, salva, stato, bottone, seSalvato), no(d)));
+    const mostraNota = (x: VoceQuiz) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, schede, salva, stato, bottone, seSalvato), no(d)));
     /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. 144 allineamento 1: sono `.segmenti` (scivolo dell'evidenza). */
     function schede(nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void): { barra: HTMLElement; avvia: () => void } {
       const barra = h('div.segmenti.qz-schede', { role: 'tablist', 'aria-label': nome });
@@ -106,7 +106,7 @@ const SessioneQuiz = (() => {
     }
     const conNota = (x: VoceQuiz) => !!x.nota?.trim() || !!(x.notaMano && !manoVuota(x.notaMano));
     const icona = (simbolo: string, nome: string, fai: () => void) => h('button.chip.qz-icona', { type: 'button', 'aria-label': nome, title: nome, onclick: fai }, simbolo) as HTMLButtonElement;
-    const note = icona('📝', 'Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
+    const note = icona('📝', 'Note rapide', () => mostraNota(corrente()));
     const svolgimento = bottone('Svolgimento', () => pannello('Svolgimento dell’esercizio', d => {
       const x = corrente(); if (!x || ctx.leggi().consegnato) { d.close(); return; }
       diConfigura(d, () => pannelloSvolgimento(d, x, () => !!ctx.leggi().consegnato, salva, stato));
@@ -280,7 +280,7 @@ const SessioneQuiz = (() => {
       const g = (t: string, ...x: HTMLElement[]) => x.some(e => !e.hidden) ? [h('span.qz-gruppo', null, t), ...x] : x;
       altri.replaceChildren(...g('Domanda', ...(s.finito ? [] : [segna]), evidenzia, cancellaEvidenze, segnala),
         ...g('Rivedi', dubbi, ...(s.finito && s.P.some(x => conNota(x)) ? [bottone('Rivedi note', () => pannello('Note del quiz', d => {
-          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
+          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x); })); });
         }))] : [])), ...g('Fonti', libro, citazione), aiutoFonte, ...g('Vista', pulito, lettura, guida), media, stato);
     }
     aggiorna();
