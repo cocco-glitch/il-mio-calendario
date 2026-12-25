@@ -30,3 +30,9 @@
 - mai provati: «Studia ora» in due finestre; divisione della lezione rifatta su due dispositivi.
 - prova: giro del 26/12 alle 00:30Z, 126 su 433, 1 rosso (e2e) verde da solo.
 - B → F: tutte nel 28; prima il Centro quiz, poi 07-rituali, poi i mazzi; spiegare i rossi che tornano verdi.
+
+## 22:13Z
+- esito: 628 test al 26/12 su ab27100e (195 alle 07:00Z, 433 alle 00:30Z): due soli rossi da data, scorrimento_ridisegno e u071; verdi al 25/12.
+- riapertura_cancella: gara del test, curata in f496a368. dati_cancellati: causa non trovata. e2e: ipotesi, da rifare sotto carico.
+- inizio: Centro quiz in due finestre, test rosso scritto, cura in prova; nessun conflitto con dce44d45.
+- B → F: chiarire se u071 è difetto dell'app o del test.
