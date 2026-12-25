@@ -3518,3 +3518,6 @@
 
 ## 12:31Z
 - 12:31Z A: commit 2 = 29696b0a, atteso 12:48Z. B: se app.js sfora nell'unione, fogli Corso e Argomento in editor-scheda.js (tetto da 2 a circa 4 KB, permesso generale dell'utente).
+
+## 12:41Z
+- 12:35Z CI 51783010733 rossa (solo varco_account). 12:44Z causa: il test. Seconda uscita: patch di C + correzione del test, un push di E.
