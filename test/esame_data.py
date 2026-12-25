@@ -3,6 +3,7 @@ A chi parte da zero trova l'11 alle 11:00; un solo record per esame;
 B chi ha già il 10 mai toccato passa all'11 da solo, una volta, e la correzione arriva su Drive;
 C chi l'ha cambiato (data, ora, nota, nome, materie) o eliminato resta com'è; un salvataggio dall'editor senza cambiare niente è una scelta;
 D due dispositivi: una data scelta a mano prima della correzione, e non ancora spedita, vince; niente doppioni;
+E «Com'è andato»: con l'ora si chiede 4 ore dopo l'inizio (tre prove da 50 minuti e le pause), non a metà delle prove.
 Simulati: Google e Drive (test/drive_finto.py), orologio della pagina. Dati inventati."""
 import sys
 from playwright.sync_api import sync_playwright
@@ -51,5 +52,10 @@ with sync_playwright() as p:
     crea(vec, 'e-v', 'dal vecchio'); tutto_su(vec); prima = d.record()[ID]['data']; sync(nuo); nuo.evaluate('() => Studio.caricaDalSito()'); tutto_su(nuo); crea(vec, 'e-v2', 'ancora'); tutto_su(vec); sync(nuo)
     r = [prima, d.record()[ID]['data'], nuo.evaluate(LEGGI, ID), vec.evaluate(LEGGI, ID)]; ok(r == ['2027-01-10', '2027-01-11', GIUSTO, GIUSTO], 'D dati.json di un dispositivo ancora vecchio: la correzione vale per tutti e due', r); vec.context.close(); nuo.context.close()
 
+    CHIEDE = "() => { const q = esameDaChiedere(); return q ? q.e.nome : null; }"; IERI = "() => { for (const e of Stato.tutti('esame')) Stato.elimina(e.id); return Stato.salva({ id: 'es-x', type: 'esame', updatedAt: 0, nome: 'Anatomia', data: '2027-01-11', ora: '%s' || undefined }); }"
+    OROLOGIO = "{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}"
+    for quando, ora, atteso in (('2027-01-11T09:00:00+01:00', '11:00', None), ('2027-01-11T13:30:00+01:00', '11:00', None), ('2027-01-11T15:05:00+01:00', '11:00', 'Anatomia'), ('2027-01-11T17:30:00+01:00', '', None), ('2027-01-11T18:05:00+01:00', '', 'Anatomia')):
+        c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c.add_init_script(OROLOGIO % quando); g = c.new_page(); g.goto(base + 'index.html'); g.wait_for_selector('.tabbar'); g.evaluate(IERI % ora)
+        r = g.evaluate(CHIEDE); ok(r == atteso, 'E alle %s, esame %s: %s' % (quando[11:16], 'alle ' + ora if ora else 'senza ora', 'chiede com\'è andato' if atteso else 'non lo chiede ancora'), r); c.close()
     b.close()
 print('TUTTO OK' if not err else 'FALLITI: %d' % len(err)); sys.exit(bool(err))
