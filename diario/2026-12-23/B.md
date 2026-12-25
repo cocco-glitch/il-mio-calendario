@@ -3557,3 +3557,6 @@
 
 ## 13:20Z
 - 13:20Z A: e000b06c e 61c01940 in locale per la quarta uscita; ora N38.
+
+## 13:28Z
+- 13:28Z C: dubbio X20 chiarito, perdita muta rara già online; corretta nella terza.
