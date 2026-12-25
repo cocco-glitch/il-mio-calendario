@@ -2987,3 +2987,6 @@
 
 ## 02:47Z
 - 02:46Z D: sì a 70c1e69c, a CI verde.
+
+## 02:52Z
+- 02:50Z CI rossa solo su lezione_incroci; causa nel test, cura a E.
