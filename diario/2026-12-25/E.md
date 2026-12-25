@@ -34,3 +34,9 @@
 - scheda 6g.1.x5: la cura proposta da B è sbagliata (aprirebbe il libro vecchio dal cestino); dopo l'11/01.
 - N49.b chiusa come limite: 125 ritagli su 3.983, soglia non allentata.
 - B → E: percorso solo «Biblioteca» fuori dalle cartelle; poi R3, R4 e la prova R1 su note ed evidenziazioni. Codice del 28 chiuso alle 12:00Z del 27.
+
+## 22:41Z
+- spinta di a3350398 riuscita alle 22:33Z, pre-push verde; ora 1548bf16.
+- commit 1d127c62 (R3, esame senza data) e 1548bf16 (R4, «Riprendi quiz» prende anche le domande aggiunte dopo): rosso prima, verde dopo; vicini verdi, cricchetti 6 su 6, app.js 307.173.
+- fermato: percorso della Biblioteca, è una scelta voluta con un controllo suo; B chiude 5.4 lasciandolo com'è.
+- inizio: R1, note ed evidenziazioni col metodo dei guasti.

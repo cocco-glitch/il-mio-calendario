@@ -101,8 +101,8 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 ## RESTI delle voci chiuse (25/12, da G): piccoli, non perderli
 - R1 `in corso` note ed evidenziazioni: mai provate col metodo dei fogli aperti (da 6g.1.al). **E, prova col metodo dei guasti, per il 28.**
 - R2 `da fare` file orfano in «Biblioteca app» se un libro si elimina a metà copia: esito non scritto (da 6g.1.v).
-- R3 `da fare` senza data il testo dice «L’esame di … è oggi» (da N50). **E, 28/12.**
-- R4 `da fare`, bassa «Riprendi quiz» in Oggi lascia il quiz com’era (da 5.12.y). **E, 28/12.**
+- R3 `da verificare` senza data il testo dice «L’esame di … è oggi» (da N50). **E, 28/12.** **22:41Z E: 1d127c62; testo deciso da B: «L’esame di Biologia non ha una data: mettila per ricalcolare.»**
+- R4 `da verificare`, bassa «Riprendi quiz» in Oggi lascia il quiz com’era (da 5.12.y). **E, 28/12.** **22:41Z E: 1548bf16.**
 - R5 `da fare` VoiceOver mai provato sui quiz (da 6h.14): serve un dispositivo vero.
 - R6 `da fare`, bassa 3 frasi storte su 14 non viste nelle conversioni (da 5.3.d).
 - R7 `dire all’utente` se ci sono copie doppie di un PDF su Drive (6g.1.s) e di sincronizzare tutti i dispositivi prima di importare un .ics (6g.1.av).
@@ -184,7 +184,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 
 ## 5. Resti di cose già online, senza sessione
 - 5.2 `da fare` Errori di contenuto nelle lezioni salvate, da correggere con «C'è un errore?» e il libro davanti (utente): Moto parabolico (la pendenza della tangente dà la velocità), Mutazioni genomiche (trisomia = un cromosoma in più), Raft (Src acilata), ECG/EEG/EMG (elettromiografia). Da controllare: anticodone della selenocisteina, «massimo 40 kb».
-- 5.4 `in corso` Biblioteca: percorso sopra «Tutti i libri» e «Recenti»; fuoco dopo il filtro. **22:31Z E: metà «fuoco» fatta, 29a7e2cc; percorso: fuori dalle cartelle resta solo «Biblioteca», deciso da B (28/12), da riferire al mattino.**
+- 5.4 `da verificare` Biblioteca: percorso sopra «Tutti i libri» e «Recenti»; fuoco dopo il filtro. **22:31Z E: metà «fuoco» fatta, 29a7e2cc; percorso: fuori dalle cartelle resta solo «Biblioteca», deciso da B (28/12), da riferire al mattino.** **22:41Z percorso CHIUSO, resta com’è: è una scelta voluta (4670104a, un tocco riporta alla cartella di prima, con un controllo). Fuoco: 29a7e2cc, 28/12.**
 - 5.5 `da verificare` Il test `rituali` rosso una volta sola (22/12), causa non trovata; dimensione testo massima e «Cerca aggiornamenti» sui dispositivi veri (utente).
 - 5.6 `da fare` Evidenziatore a frasi: oggi in prova e spento; giudizio dell'utente, poi accenderlo o toglierlo.
 - 5.7 **D sì** alla prima parte (`cfbcb7c3`, nella 6c) Minuti della lezione per id (due lezioni con gli stessi numeri si confondono); «Rimetti solo questo» nel cestino, da proporre; misura del richiamo a fine lezione, dal 26/12.
