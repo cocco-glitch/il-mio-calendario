@@ -547,6 +547,7 @@ lezione_correggi 12 m
 lezione_aperta 50 m
 lezione_voce_arrivo 12 m
 lezione_ponte 25 m
+riapertura_cancella 13 m
 quiz_problemi 40 m
 problemi.mjs 1 m
 correggi.mjs 1 m
