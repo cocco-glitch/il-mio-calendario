@@ -3767,3 +3767,6 @@
 
 ## 17:10Z
 - 17:09Z C: scheda delle frasi di Ricalcola, aspetta l'utente. Quarta 530559a6 in locale.
+
+## 17:10Z
+- 17:10Z C: la quarta può uscire senza i tre commit di E sull'audio, se la correzione tarda oltre le 18:30Z.
