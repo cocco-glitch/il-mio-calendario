@@ -66,7 +66,8 @@ const Ricalcola = (() => {
     const T = () => Math.min(14, Math.max(.5, Math.round((leggiNumero(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
-    const passato = (x: EsitoR) => x.r.data <= oggi, dettoPassato = (x: EsitoR) => 'L’esame di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + (x.r.data === oggi ? ' è oggi: non c’è più niente da ricalcolare. Se è spostato metti la data nuova.' : ' è passato: per ricalcolare metti la data nuova.');
+    const passato = (x: EsitoR) => x.r.data <= oggi, senza = (r: RigaR) => r.data === oggi && !r.p.vincoliAI.dataTarget,   // 26/12: diceva «è oggi» anche quando la data non c'è
+      dettoPassato = (x: EsitoR) => 'L’esame di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + (senza(x.r) ? ' non ha una data: per ricalcolare mettila.' : x.r.data === oggi ? ' è oggi: non c’è più niente da ricalcolare. Se è spostato metti la data nuova.' : ' è passato: per ricalcolare metti la data nuova.');
     const vicino = (x: EsitoR) => x.fuori[0] && Pianificatore.chiuso(x.n, oggi);
     /** 24/12: un piano in cui non entra niente resta com'è e non ferma gli altri. */
     const restano = (e: EsitoR[]) => e.filter(x => !vicino(x) && x.fuori[0] && ContiRicalcolo.vuoto(x.r, x.n));
@@ -155,8 +156,8 @@ const Ricalcola = (() => {
           avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,
-          e.map(x => { const cod = x.n.vincoliAI.materiaCodice, d = h('input', { type: 'date', value: x.r.data, min: domani, 'aria-label': 'Data dell’esame, ' + nomeMateria(cod), onchange: async () => { if (d.value > oggi && await ContiRicalcolo.lontana(d.value)) { x.r.data = d.value; occ = undefined; rifai(); } else {
-              if (d.value <= oggi) avviso('La data dell’esame deve essere da domani in poi: resta ' + dataBreve(daYmd(x.r.data)) + '.'); d.value = x.r.data; } } }) as HTMLInputElement;
+          e.map(x => { const cod = x.n.vincoliAI.materiaCodice, d = h('input', { type: 'date', value: senza(x.r) ? '' : x.r.data, min: domani, 'aria-label': 'Data dell’esame, ' + nomeMateria(cod), onchange: async () => { if (d.value > oggi && await ContiRicalcolo.lontana(d.value)) { x.r.data = d.value; occ = undefined; rifai(); } else {
+              if (d.value <= oggi) avviso('La data dell’esame deve essere da domani in poi' + (senza(x.r) ? '.' : ': resta ' + dataBreve(daYmd(x.r.data)) + '.')); d.value = senza(x.r) ? '' : x.r.data; } } }) as HTMLInputElement;
             return h('label.ric-piano', { style: { '--c': coloreMateria(cod) } }, h('i'), h('span', null, h('b', null, nomeMateria(cod)), h('small', null, 'Esame ', d)), h('span.ric-ore', null, di(x) ? oreIt(di(x)) : h('small', null, 'non domani'), piu || !di(x) ? null : h('small', null, ' domani'))); }),
           altri ? h('div.ric-piano', null, h('i'), h('span', null, h('b', null, 'Altri piani'), h('small', null, 'Corsi e piani a schede: occupano già una parte delle tue ore')), h('span.ric-ore', null, oreIt(altri))) : null),
         nf && !andato ? piega('fuori', 'Fuori', nf, elenco(e.flatMap(x => x.fuori.map(u => arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)))))) : null,
