@@ -3056,3 +3056,6 @@
 
 ## 04:39Z
 - 04:39Z A: d9b7e0d4 in pre-push; tre bozze per la guida.
+
+## 04:43Z
+- 04:43Z C: 79252c6b in locale, aspetta i testi dell'utente; 1dd56c61 spinto.
