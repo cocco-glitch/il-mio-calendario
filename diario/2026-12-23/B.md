@@ -3053,3 +3053,6 @@
 
 ## 04:38Z
 - 04:38Z D: sì al caso 3 su 1dd56c61; CI lanciata; N37 aspetta il suo giudizio.
+
+## 04:39Z
+- 04:39Z A: d9b7e0d4 in pre-push; tre bozze per la guida.
