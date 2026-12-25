@@ -3737,3 +3737,6 @@
 
 ## 16:33Z
 - 16:33Z E: e6c6b3b9 su GitHub; il primo tentativo fermato dal controllo sulle righe lunghe, corretto senza toccare il tetto.
+
+## 16:42Z
+- UTENTE: «si a entrambe» (uscita urgente fd5c3282 con CI verde e sì di D; riga NOVITÀ per la quarta).
