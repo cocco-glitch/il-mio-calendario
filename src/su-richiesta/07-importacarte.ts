@@ -56,6 +56,7 @@ const ImportaCarte = (() => {
   /** Importa un file Drive come mazzo (o aggiorna il mazzo che già lo rappresenta). */
   async function importaFileDrive(id: string, nome: string, padre?: string, immagini?: Map<string, string>, percorso = ''): Promise<number> {
     const txt = await Drive.scaricaTesto(id);
+    if (padre && !Stato.prendi(padre)) return 0;   // 26/12: cartella eliminata altrove mentre scaricava: il file non lascia un mazzo senza padre
     const d = leggi(nome, txt);
     let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     const nomeM = d.nome || nome.replace(/\.(txt|csv|tsv|md|markdown|json)$/i, '');
