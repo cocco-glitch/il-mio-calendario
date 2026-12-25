@@ -3488,3 +3488,6 @@
 
 ## 12:05Z
 - 12:04Z C: test corretto; trovato un difetto vero, 6g.1.ao, online.
+
+## 12:07Z
+- 12:07Z D: SÌ a 03f98033; note ed evidenziazioni a voce due dispositivi non provate.
