@@ -1203,8 +1203,16 @@ function taskScaduto(t: Task): boolean {
   const d = daDt(t.scadenza);
   return t.scadenza.length > 10 ? d < new Date() : d < oggi();
 }
+/** 28/12: il promemoria com'è adesso. L'elenco o il menu aperto tengono quello di prima: salvarlo perdeva ciò che era arrivato da un altro dispositivo, e uno eliminato ricompariva.
+ *  null = eliminato, o già spuntato altrove (un ricorrente è già alla scadenza dopo): lo si dice e non si tocca. Test: test/promemoria_altrove.py */
+function taskAdesso(t: Task): Task | null {
+  const c = Stato.prendi<Task>(t.id); if (!c) { if (!Stato.esiste(t.id)) return t; nonCe('promemoria'); return null; }
+  if (!c.fatto === !t.fatto && (!c.rrule || c.scadenza === t.scadenza)) return c;
+  cambiatoAltrove([[c.titolo, [!c.fatto === !t.fatto ? 'scadenza' : 'fatto']]], false); return null;
+}
 /** Spunta un promemoria; se è ricorrente lo sposta alla prossima scadenza. */
-function spuntaTask(t: Task): void {
+function spuntaTask(era: Task): void {
+  const t = taskAdesso(era); if (!t) return;
   // U-108 (R16): «fatto» e lo spostamento della scadenza di un ricorrente si annullano dall'avviso (prima: nessun ritorno)
   if (!t.fatto && typeof avviso === 'function') { const prima: Task = JSON.parse(JSON.stringify(t));
     setTimeout(() => { const dopo = copiaDi(t); avviso(t.fatto ? 'Fatto: ' + t.titolo : 'Prossima scadenza: ' + etichettaScadenza(t), 6000, undefined, [{ testo: 'Annulla', fn: () => { if (disfaRec(t.id, prima, dopo, true, false)) return; if (Stato.prendi(t.id)) annullatoTranne(); else nonCe('promemoria'); } }]); }); }
