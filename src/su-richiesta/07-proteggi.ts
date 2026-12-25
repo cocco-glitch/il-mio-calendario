@@ -8,7 +8,7 @@
 // - caricaAudio(): a ogni sincronizzazione le registrazioni salvate vanno in «Calendario personale/Lezioni audio» (si spegne in I miei dati);
 //   una registrazione cresciuta dopo il caricamento si ricarica sullo stesso file.
 // =====================================================================
-type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number; mis?: number; viva?: number };   // mis: byte confermati da Drive
+type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number; mis?: number; viva?: number; agg?: boolean };   // mis: byte confermati da Drive; agg: testo già nell'appunto, aspetta solo la copia
 const Proteggi = (() => {
   const negozio = async <T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> => {
     const d = await dbAudio(); if (!d) return undefined;
@@ -17,6 +17,8 @@ const Proteggi = (() => {
       catch (_) { d.close(); ok(undefined); }
     });
   };
+  /** Toglie una registrazione da qui, coi suoi pezzi. true se è riuscito. */
+  const togli = async (id: string) => !!await negozio('readwrite', (r, p) => { r.delete(id); p.delete(IDBKeyRange.bound(id + '|', id + '|~')); });
   const registrazioni = async () => ((await negozio<RegAudio[]>('readonly', r => r.getAll())) || []).filter(m => m && m.n > 0);
   const daCaricare = (m: RegAudio) => !m.drive || !m.mis || (m.driveN || 0) < m.n;   // 25/12: senza misura (le vecchie) può essere a 0 byte: si controlla
   async function pdfSoloQui(): Promise<number> {
@@ -85,28 +87,16 @@ const Proteggi = (() => {
 
   let inCorso: Promise<number> | null = null;
   /** Carica su Drive le registrazioni salvate (nuove o cresciute). Restituisce quante ne ha caricate; mai nell'artefatto né se spento. */
-  function caricaAudio(): Promise<number> {
-    if (IN_ARTEFATTO || !Drive.collegato || (imp() && imp().audioSuDrive === false)) return Promise.resolve(0);
-    return inCorso || (inCorso = (async () => {
-      let fatte = 0, D = Drive.per();
-      try {
-        const reg = (await registrazioni()).filter(daCaricare); if (!reg.length) return 0;
-        const cart = await D.sottocartella('Lezioni audio');
-        for (const m of reg) try {   // uno che Drive rifiuta non ferma gli altri
-          const z = await negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~')));
-          if (!z || z.length < m.n) continue;   // 25/12: cancellata nel frattempo, o archivio che non si legge: 0 byte prendevano il posto della copia buona
-          const b = new Blob(z, { type: m.tipo });
-          // si rimanda solo se su Drive ce n'è meno che qui; un file cestinato o eliminato si rifà. Senza misura si riprova più tardi
-          const su = m.drive && await D.api('files/' + m.drive, { query: { fields: 'size,trashed' } }).catch(e => { if (/^Drive 404/.test(e.message)) return { trashed: 1 }; throw e; }), c = su && !su.trashed; if (c && !su.size) continue;
-          const est = (m.tipo.split('/')[1] || 'm4a').split(';')[0], nome = (m.nome + ' ' + m.quando.slice(0, 16).replace('T', ' ')).replace(/[\\/:*?"<>|]/g, '-') + '.' + est;
-          const id = c && +su.size >= b.size ? m.drive : await D.carica(nome, cart, b, m.tipo, c ? m.drive : undefined);
-          // rilegge la scheda: la registrazione può essere cresciuta mentre caricavo (driveN = blocchi effettivamente caricati)
-          await negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio | undefined; if (x) r.put({ ...x, drive: id, driveN: Math.max(x.driveN || 0, m.n), mis: b.size }, m.id); }; });
-          fatte++;
-        } catch (e) { console.warn(e); }
-      } catch (e) { console.warn(e); }
-      return fatte;
-    })().finally(() => { inCorso = null; }));
+  /** Le manda su Drive (AudioDrive). `solo`: quella, chiesta dallo studente, anche col caricamento automatico spento. */
+  async function caricaAudio(solo?: string): Promise<number> {
+    if (IN_ARTEFATTO || !Drive.collegato || !solo && imp()?.audioSuDrive === false) return 0;
+    if (solo) await inCorso;
+    return inCorso ||= (async () => {
+      const D = Drive.per(), giro = async () => { const reg = (await registrazioni()).filter(m => solo ? m.id === solo : m.agg || daCaricare(m)); if (!reg.length) return 0;
+        await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); return AudioDrive.carica(D, reg); };
+      // una finestra alla volta: due insieme caricavano due file. In automatico chi trova occupato lascia fare all'altra
+      return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
+    })().catch(e => { console.warn(e); return 0; }).finally(() => { inCorso = null; });
   }
-  return { get inCorso() { return inCorso; }, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

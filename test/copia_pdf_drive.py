@@ -31,6 +31,7 @@ FINTO = r"""
     if (u.pathname.endsWith('/userinfo')) return risp({ email: 'cocco.haloa@gmail.com' });
     const m = u.pathname.match(/\/files\/?([^/]*)$/);
     const id = m && m[1];
+    if (id === 'generateIds') return risp({ ids: ['r' + S.next++] });   // 25/12: l'id riservato prima di creare il file (registrazioni)
     if (u.pathname.startsWith('/upload/') && u.searchParams.get('uploadType') === 'resumable') {
       if (S.rotto) return new Response('rotto', { status: 500 });
       S.sess = S.sess || {};
@@ -45,8 +46,8 @@ FINTO = r"""
     if (u.pathname.startsWith('/upload/')) {
       const fd = opz.body; const meta = JSON.parse(await fd.get('metadata').text()); const file = fd.get('file');
       const testo = await file.text();
-      const fid = id || ('f' + S.next++);
-      S.files[fid] = { ...(S.files[fid] || {}), id: fid, name: meta.name, parents: meta.parents || (S.files[fid] || {}).parents, body: testo, mimeType: file.type, modifiedTime: new Date().toISOString() };
+      const fid = id || meta.id || ('f' + S.next++);
+      S.files[fid] = { ...(S.files[fid] || {}), id: fid, name: meta.name, parents: meta.parents || (S.files[fid] || {}).parents, body: testo, size: String(file.size), mimeType: file.type, modifiedTime: new Date().toISOString() };
       return risp({ id: fid, name: meta.name });
     }
     if (!id) {

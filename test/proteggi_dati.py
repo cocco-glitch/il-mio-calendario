@@ -35,8 +35,9 @@ FINTI = """() => {
   Drive.sincronizza = async () => { Drive.stato.sync = 'ok'; };
   Drive.logout = () => { window.__uscito = true; };
   Drive.sottocartella = async n => 'cart-' + n;
-  Drive.api = async p => ({ size: String((__up.filter((x, i) => p === 'files/' + (x.idEs || 'aud' + (i + 1))).pop() || { peso: 0 }).peso) });   // la misura del file su Drive
-  Drive.carica = async (nome, parent, b, mime, idEs) => { if (__rompi) throw new Error('rete assente'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null }); return idEs || 'aud' + __up.length; };
+  window.__ris = 0;   // come Drive: l'id si riserva prima (files/generateIds), poi il file nasce con quello; un id senza file risponde 404
+  Drive.api = async p => { if (p === 'files/generateIds') return { ids: ['aud' + ++__ris] }; const x = __up.filter(x => p === 'files/' + x.id).pop(); if (!x) throw new Error('Drive 404: File not found'); return { size: String(x.peso) }; };
+  Drive.carica = async (nome, parent, b, mime, idEs, idNuovo) => { if (__rompi) throw new Error('rete assente'); if (!idEs && !idNuovo) throw new Error('creato senza id riservato'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null, id: idEs || idNuovo }); return idEs || idNuovo; };
 }"""
 
 with sync_playwright() as p:
