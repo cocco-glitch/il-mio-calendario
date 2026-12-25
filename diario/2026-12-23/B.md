@@ -3338,3 +3338,6 @@
 
 ## 09:43Z
 - 09:43Z F: be243522 e 285bd4e9 al posto di ecf388ef e ccefdb42.
+
+## 09:45Z
+- UTENTE: «sì, vanno bene lo schizzo e la frase». E parte col codice.
