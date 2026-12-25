@@ -3521,3 +3521,6 @@
 
 ## 12:41Z
 - 12:35Z CI 51783010733 rossa (solo varco_account). 12:44Z causa: il test. Seconda uscita: patch di C + correzione del test, un push di E.
+
+## 12:42Z
+- 12:41Z D: 9 su 12 senza forzare il rifiuto; verdetto sul commit nuovo 15 minuti dopo l'arrivo.
