@@ -3734,3 +3734,6 @@
 
 ## 16:33Z
 - 16:32Z C: «Salva su Drive» di un appunto può perdere il testo scritto durante la copia; tre cure in locale per la quarta.
+
+## 16:33Z
+- 16:33Z E: e6c6b3b9 su GitHub; il primo tentativo fermato dal controllo sulle righe lunghe, corretto senza toccare il tetto.
