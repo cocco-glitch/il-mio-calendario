@@ -4001,3 +4001,6 @@
 
 ## 21:03Z
 - 21:03Z C: 6g.1.bn corretta in locale, 15 su 108 → 0; 6g.1.be coi tempi veri a posto.
+
+## 21:04Z
+- 21:04Z D: NO a 3cd941e0, un caso su 39; F corregge. Uscita del 26 la mattina.
