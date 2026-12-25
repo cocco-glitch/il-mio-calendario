@@ -4,6 +4,9 @@ Regola (D): una rete lenta ma viva non finisce mai peggio di prima. La richiesta
 - B il pezzo arriva dopo l'avviso (21,5 e 26 s): si apre da sola e l'avviso se ne va, con una richiesta sola. - O la scheda «Adesso» di Oggi, non toccata: nessun avviso, si riempie da sola.
 - E pannello del quiz: avviso, «Riprova» e la calcolatrice c'è. G avviso sparito: un altro tocco sulla stessa funzione lo rimostra; la seconda richiesta parte solo da «Riprova».
 - P un pezzo chiesto appena arriva quello toccato (la fila) conta come toccato, ma solo per l'avviso dei 20 s; un precaricamento partito da un timer mai, nemmeno subito dopo.
+- R l'avviso resta finché il pezzo manca (prima spariva dopo circa 8 s e restava la pagina vuota), si può chiudere con un tocco, e se ne va quando il pezzo arriva.
+  Anche dopo un «Riprova» a vuoto: si ridice, e se lo si chiude un altro tocco lo rimostra.
+  D due pezzi fermi: ne arriva uno, l'avviso resta per l'altro, e «Riprova» richiede solo quello che manca.
 - S sospensione: orologio che salta o app nascosta non contano; i 20 s ripartono. - F rifiutato subito: «Serve la connessione la prima volta»; se cade una copia sola si aspetta l'altra.
 Server vero (accetta e tace), non una rotta di Playwright: il blocco delle richieste uguali è del browser. Tempo dell'app accorciato di 10 volte: 20 s → 2 s."""
 import functools, http.server, os, sys, threading
@@ -81,6 +84,23 @@ with sync_playwright() as p:
     if arriva(pg, MUTA, 'G l’avviso'): pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); pg.locator('.tabbar button', has_text='Oggi').click(); bib(pg)
     if arriva(pg, MUTA, 'G avviso sparito: un altro tocco lo rimostra'): ok(chieste.count('biblioteca.js') == 1, 'G nessuna seconda richiesta senza «Riprova» (%d)' % chieste.count('biblioteca.js')); riprova(pg)
     arriva(pg, APERTA, 'G «Riprova» apre'); pg.context.close()
+
+    pg = pagina('biblioteca.js', 1, True); bib(pg); pg.clock.run_for(22000); ok(pg.evaluate(MUTA), 'R a 20 s lo dice')
+    pg.clock.run_for(120000); ok(pg.evaluate(MUTA), 'R due minuti dopo l’avviso c’è ancora, con la pagina vuota (%s)' % pg.evaluate(MAIN)); ok(chieste.count('biblioteca.js') == 1, 'R nessuna richiesta in più (%d)' % chieste.count('biblioteca.js'))
+    apri_tutto.set(); arriva(pg, APERTA, 'R il pezzo arriva: si apre'); ok(pg.evaluate(ZITTO), 'R e l’avviso se ne va'); pg.context.close()
+    pg = pagina('biblioteca.js', 1); bib(pg)
+    if arriva(pg, MUTA, 'R l’avviso, da chiudere'): pg.locator('#avvisi .avviso', has_text='La rete non risponde').click(position={'x': 12, 'y': 12}); ok(pg.evaluate(ZITTO) and chieste.count('biblioteca.js') == 1, 'R toccato si chiude, senza riprovare')
+    pg.context.close()
+    pg = pagina('biblioteca.js', 2); bib(pg)
+    if arriva(pg, MUTA, 'R tace due volte: l’avviso'):
+        riprova(pg); pg.wait_for_function(ZITTO); arriva(pg, MUTA, 'R «Riprova» a vuoto: lo ridice'); pg.locator('#avvisi .avviso', has_text='La rete non risponde').click(position={'x': 12, 'y': 12}); pg.locator('.tabbar button', has_text='Oggi').click(); bib(pg)
+        arriva(pg, MUTA, 'R chiuso, un altro tocco lo rimostra'); ok(chieste.count('biblioteca.js') == 2, 'R due richieste (%d)' % chieste.count('biblioteca.js'))
+    pg.context.close()
+    lento['voce-studio.js'] = 5; pg = pagina('biblioteca.js', 1); bib(pg); pg.evaluate("() => { void caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); }")
+    if arriva(pg, MUTA, 'D due pezzi fermi: l’avviso'):
+        arriva(pg, "() => typeof VoceStudio !== 'undefined'", 'D ne arriva uno'); pg.evaluate('() => new Promise(r => setTimeout(r, 300))'); ok(pg.evaluate(MUTA), 'D l’avviso resta per l’altro')
+        if pg.evaluate(MUTA): riprova(pg); arriva(pg, APERTA, 'D «Riprova» apre'); ok(chieste.count('biblioteca.js') == 2 and pg.evaluate(ZITTO), 'D richiesto solo quello che manca, avviso via')
+    lento.clear(); pg.context.close()
 
     pg = pagina('biblioteca.js', 1, True); bib(pg); pg.clock.run_for(15000); pg.clock.fast_forward(3600000); pg.clock.run_for(15000)
     ok(pg.evaluate(ZITTO), 'S un’ora in tasca a metà attesa: nessun avviso, si riparte da capo'); pg.clock.run_for(7000); ok(pg.evaluate(MUTA), 'S 20 s svegli dopo il risveglio: lo dice'); pg.context.close()
