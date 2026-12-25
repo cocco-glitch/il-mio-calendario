@@ -3902,3 +3902,6 @@
 
 ## 19:21Z
 - 19:20Z E: «Riprova» fuori posto era un difetto dell'app; corretto in 46f85531.
+
+## 19:26Z
+- 19:25Z C: ab27100e su GitHub, pre-push verde; CI lanciata da B.
