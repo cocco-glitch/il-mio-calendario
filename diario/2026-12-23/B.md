@@ -3824,3 +3824,6 @@
 
 ## 17:50Z
 - 17:49Z E: 0e31fde0 per il 26/12; figure 64 guasti su 71.
+
+## 17:50Z
+- 17:50Z A: 5.10 seconda parte finita, f0d43798. N65 ad A: scheda per alleggerire app.js.
