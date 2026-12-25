@@ -4028,3 +4028,6 @@
 
 ## 21:10Z
 - 21:10Z C: 6g.1.bn completa in locale; B: chi usciva può rientrare, gli altri no finché restano dati.
+
+## 21:12Z
+- 21:12Z D: 6g.1.bo, numeri rimisurati: 594 foto perse su 1212, 50 sequenze su 60.
