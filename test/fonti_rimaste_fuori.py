@@ -1,7 +1,7 @@
 """27/12/2026: «Cerca materiale su Drive» del Centro quiz lasciava fuori dei file senza dirlo (più di 200 in una cartella, più di 6 cartelle, più di 40 per nome, le sottocartelle), mostrava 25 dispense
 ma le usava tutte, perdeva la seconda parte di un libro scritta a mano, e un nome scritto a mano finiva oltre i 12 che il prompt cita.
 Dai comandi veri: Centro, passo 1, ricerca, spunte, «Avanti», prompt del passo 2. Drive finto a pagine, dati inventati, IT ed EN. Uso: python3 test/fonti_rimaste_fuori.py"""
-import json, os, re, tempfile, time
+import json, os, re, tempfile, time, unicodedata
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -78,6 +78,14 @@ with sync_playwright() as p:
         r = avanti(pg, z); lib = [[x['nome'], x['pdf'], x.get('segmenti')] for x in r['f']['libri']]
         ok(lib == [[LIB, [LIB + ' 1-300.pdf', LIB + ' 301-600.pdf', LIB + ' 601-900.pdf'], True]] and LIB + ' (3 PDF' in r['t'], '%s, prima parte da Drive e altre due a mano: un libro con tre parti (%s)' % (L, lib))
         z = cerca(pg, MAT, [('c0', MAT, 'root', 1), ('p1', LIB + ' 1-300.pdf', 'c0', 0)]); z.get_by_label('Usa ' + LIB).uncheck(); r = avanti(pg, z); ok(r['f']['libri'] == [], '%s, tolta la spunta al libro: non entra (%s)' % (L, r['f']['libri']))
+        # 3b. (D) gli anni di un'edizione non sono pagine; le parti oltre pagina 1800 sì, se continuano le altre. Maiuscole e accenti scritti in due modi: lo stesso libro, col nome di Drive
+        ACC = {'it': 'Società', 'en': 'Résumé'}[L]; NFD = unicodedata.normalize('NFD', ACC); E = LIB + ' 2019-2020'; G = [LIB + ' %s.pdf' % x for x in ('1501-1800', '1801-1950', '1951-2100')]
+        for che, drv, mano, att in (('edizione su Drive, pagine a mano', [E + '.pdf'], [LIB + ' 1-300.pdf'], [[LIB, [LIB + ' 1-300.pdf']], [E, [E + '.pdf']]]), ('pagine su Drive, edizione a mano', [LIB + ' 1-300.pdf'], [E + '.pdf'], [[LIB, [LIB + ' 1-300.pdf']], [E, [E + '.pdf']]]),
+                                    ('tutti e due su Drive', [LIB + ' 1-300.pdf', E + '.pdf'], [], [[LIB, [LIB + ' 1-300.pdf']], [E, [E + '.pdf']]]), ('due edizioni', [E + '.pdf', LIB + ' 2021-2022.pdf'], [], [[E, [E + '.pdf']], [LIB + ' 2021-2022', [LIB + ' 2021-2022.pdf']]]),
+                                    ('trattato oltre pagina 1800, tutto su Drive', G[::-1], [], [[LIB, G]]), ('trattato oltre pagina 1800, il seguito a mano', G[:1], G[:0:-1], [[LIB, G]]),
+                                    ('maiuscole diverse', [LIB + ' 1-300.pdf'], [LIB.lower() + ' 1-300.PDF', LIB.upper() + ' 301-600.pdf'], [[LIB, [LIB + ' 1-300.pdf', LIB.upper() + ' 301-600.pdf']]]), ('accenti in due modi', [ACC + ' 1-300.pdf'], [NFD + ' 1-300.pdf', NFD + ' 301-600.pdf'], [[ACC, [ACC + ' 1-300.pdf', NFD + ' 301-600.pdf']]])):
+            z = cerca(pg, MAT, [('c0', MAT, 'root', 1)] + [('p%d' % i, n, 'c0', 0) for i, n in enumerate(drv)]); z.locator('.fonti details').evaluate('x => { x.open = true; }'); z.locator('.fonti textarea').fill('\n'.join(mano))
+            r = avanti(pg, z); lib = sorted([x['nome'], x['pdf']] for x in r['f']['libri']); seg = 'a segmenti' in r['t']; ok(lib == sorted(att) and seg == any(re.search(r' (1-300|1501-1800)', f) for _, fs in att for f in fs) and all(n + ' (%d PDF' % len(fs) in r['t'] for n, fs in att), '%s, %s: nel prompt %s' % (L, che, lib))
         # 4. misurata solo la prima parte: le pagine già misurate sul libro intero restano; se il libro è nuovo, vale la misura fatta
         P1 = os.path.join(TMP, LIB + ' 1-24.pdf'); ns['pdf_libro'](P1); parti = [LIB + ' 1-24.pdf', LIB + ' 25-48.pdf']; INTERO = {'fonte': 'auto-testo', 'affidabilita': 'esatta', 'tratti': [{'pdfDa': 8, 'pdfA': 24, 'stampDa': 1}, {'pdfDa': 25, 'pdfA': 48, 'stampDa': 101}]}
         for gia in (True, False):

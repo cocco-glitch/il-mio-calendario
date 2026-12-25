@@ -53,8 +53,16 @@ const MasterPrompt = (() => {
     return [...out];
   }
   /** U-036: fonte unica in MappaPagine (caricato prima di strumenti-quiz.js). */
-  const segmentoDa = (nome: string): number | null => MappaPagine.segmentoDa(nome);
-  const nomeLibro = (nome: string): string => MappaPagine.nomeLibro(nome);
+  /** 27/12 (rilievo di D): «Atlante 2019-2020.pdf» è un'edizione, non le pagine 2019-2020: si univa ad «Atlante 1-300.pdf» in un libro solo. Fra 1800 e 2100 sono pagine solo se
+   *  continuano un'altra parte dello stesso libro (`altri`: «1501-1800», «1801-2100»). La Biblioteca (parteDi) lo sa dalle pagine del file, qui c'è solo il nome. */
+  function pagine(nome: string, altri: string[]): number | null {
+    const g = MappaPagine.segmento(nome); if (!g || g[0] < 1800 || g[1] > 2100) return g && g[0];
+    return altri.some(x => { const q = MappaPagine.segmento(x); return q && q[0] < g[0] && (q[1] === g[0] - 1 || q[1] === g[0]) && ugNome(MappaPagine.nomeLibro(x)) === ugNome(MappaPagine.nomeLibro(nome)) && pagine(x, altri) !== null; }) ? g[0] : null;
+  }
+  /** Per confrontare due nomi, mai da mostrare: maiuscole e accenti scritti in due modi (nomi che arrivano da un Mac) sono lo stesso nome. */
+  const ugNome = (x: string) => x.normalize('NFC').toLowerCase();
+  const segmentoDa = (nome: string, altri: string[] = []): number | null => pagine(nome, altri);
+  const nomeLibro = (nome: string, altri: string[] = []): string => MappaPagine.segmento(nome) && pagine(nome, altri) === null ? nome.replace(/\.pdf$/i, '') : MappaPagine.nomeLibro(nome);
   /** Numero di pagina stampato in testa o in coda alla pagina (righe brevi), se c'è. */
   function numeroStampato(t: string): number[] {
     const righe = String(t || '').split(/\n+/).map(r => r.trim()).filter(Boolean);
@@ -114,7 +122,7 @@ const MasterPrompt = (() => {
 
   // ---------- leggibilità → istruzioni ----------
   function rigaLibro(l: LibroMP): string {
-    const segs = l.segmenti || l.pdf.some(p => segmentoDa(p) !== null);
+    const segs = l.segmenti || l.pdf.some(p => segmentoDa(p, l.pdf) !== null);
     const parti = [' - ' + l.nome + ' (' + l.pdf.length + ' PDF' + (segs ? ' a segmenti: il numero nel nome è la pagina PDF assoluta di inizio' : '') + ').'];
     const tratti = l.mappa && l.mappa.tratti.length ? l.mappa.tratti : typeof l.offset === 'number' ? [{ pdfDa: l.offset + 1, pdfA: MappaPagine.APERTO, stampDa: 1 }] : [];
     if (tratti.length) parti.push('Pagine (misurate dall\'app): ' + tratti.map(t => {
@@ -435,5 +443,5 @@ const MasterPrompt = (() => {
     return { testo, materiale };
   }
 
-  return { paginaLeggibile, indiceLettura, pagineCampione, segmentoDa, nomeLibro, numeroStampato, stimaOffset, slug, prossimo, RANGE_SCHEDE, SEQUENZA_LIVELLI, CHIAVI_V3, regolaArchetipo, costruisci, costruisciPiano, costruisciSchede, promptSchede };
+  return { paginaLeggibile, indiceLettura, pagineCampione, segmentoDa, nomeLibro, ugNome, numeroStampato, stimaOffset, slug, prossimo, RANGE_SCHEDE, SEQUENZA_LIVELLI, CHIAVI_V3, regolaArchetipo, costruisci, costruisciPiano, costruisciSchede, promptSchede };
 })();
