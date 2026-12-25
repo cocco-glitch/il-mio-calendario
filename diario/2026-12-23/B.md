@@ -3207,3 +3207,6 @@
 
 ## 07:31Z
 - 07:31Z C: 2a51fa35 (92b95506 + D-8), impronte uguali; CI in attesa della spinta. F ha due rossi da chiarire: lezione_cambiavoce, lezione_interruzioni.
+
+## 07:36Z
+- 07:36Z C: 2a51fa35 superata; f06d58c0 (stesso codice, due attese fisse del test tolte), pre-push ripartito. F: 253 test, nessun rosso dovuto a D-8.
