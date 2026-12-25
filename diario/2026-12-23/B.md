@@ -3815,3 +3815,6 @@
 
 ## 17:39Z
 - 17:39Z C: 6c89e52a, solo test; CI lanciata. «Esci e cancella»: nessun rallentamento misurabile (circa 190 ms, 10 giri).
+
+## 17:46Z
+- 17:46Z D: sì a 6c89e52a, a CI verde.
