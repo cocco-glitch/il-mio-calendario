@@ -943,7 +943,10 @@ async function spostaOccorrenza(o: Occ, deltaInizio: number, deltaFine: number):
   if (nuovaF <= nuovoI) return;
   const ev = Stato.prendi<Evento>(o.ev.id); if (!ev) return;
   if (!ev.rrule) { ev.inizio = dtStr(nuovoI); ev.fine = dtStr(nuovaF); Stato.salva(ev); avviso('Spostato: ' + ev.titolo + ' · ' + dataBreve(nuovoI) + ' ' + hm(nuovoI) + '–' + hm(nuovaF)); return; }
-  const s = await chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }], ev.titolo);
-  if (s === 'uno') Serie.stacca(ev, o.chiave, { inizio: dtStr(nuovoI), fine: dtStr(nuovaF) });   // U-014: modulo Serie
-  else if (s === 'tutti') Serie.sposta(ev, deltaInizio, ridim ? deltaFine : deltaInizio);
+  const era = copiaDi(ev), s = await chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }], ev.titolo); if (!s) return;
+  // 28/12: con la domanda aperta può arrivare una modifica da un altro dispositivo. Si sposta la serie com'è adesso; se intanto sono cambiati orari o ripetizione, il gesto era su un'altra serie. Test: test/serie_trascinata.py
+  const c = Stato.prendi<Evento>(ev.id); if (!c) { nonCe('evento'); return; }
+  const no = (['inizio', 'fine', 'rrule', 'exdate'] as (keyof Evento)[]).filter(k => testoCampo(era[k]) !== testoCampo(c[k])); if (no.length) { cambiatoAltrove([[c.titolo, no]], false); return; }
+  if (s === 'uno') Serie.stacca(c, o.chiave, { inizio: dtStr(nuovoI), fine: dtStr(nuovaF) });   // U-014: modulo Serie
+  else Serie.sposta(c, deltaInizio, ridim ? deltaFine : deltaInizio);
 }
