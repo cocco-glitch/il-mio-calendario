@@ -3710,3 +3710,6 @@
 
 ## 16:08Z
 - 16:08Z C: causa di 6g.1.at; B propone un'uscita a parte coi due commit di C, da chiedere all'utente.
+
+## 16:11Z
+- 16:11Z D: definizioni di persa, muto, falso e leggibile scritte prima della misura.
