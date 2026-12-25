@@ -143,12 +143,14 @@ with sync_playwright() as p:
     chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
     ENTRA = "async e => { localStorage.setItem('imc-email', JSON.stringify(e)); await Privacy.primaDiUnire(e); localStorage.setItem('imc-email', JSON.stringify(e)); return Privacy.accLocale(); }"
-    # il controllo «c'è qualcosa solo qui?» (Proteggi) ha il suo test: qui risponde sempre sì
-    pg.evaluate("async () => { await Privacy.conProteggi(); Proteggi.cambio = async () => {}; }")
+    # il controllo «c'è qualcosa solo qui?» ha il suo test (cambio_account): qui risponde sempre «niente», nelle due domande che fa (Proteggi.cambio prima, Drive.nonSpediti all'ultimo momento, 25/12)
+    pg.evaluate("async () => { await Privacy.conProteggi(); Proteggi.cambio = async () => {}; Drive.nonSpediti = () => 0; }")
     pg.evaluate(ENTRA, 'a@example.com')
     pg.evaluate("() => { for (const i of [1, 2]) Stato.salva({ id: 'du-a' + i, type: 'appunto', updatedAt: 0, titolo: 'Segreto di A ' + i, testo: 'testo di A' }, true); }")
     pg.evaluate("async () => { await CopieLocali.giornaliera(); Stato.elimina('du-a2'); const r = Stato.rec.get('du-a2'); r.updatedAt = Date.now() - 40 * 864e5; await Stato.snellisci(); }")
     ok(pg.evaluate(ELE)[0][1] == 1, 'A: una copia del giorno e un elemento nel cestino')
+    r = pg.evaluate("async () => { Drive.nonSpediti = () => 1; try { await Privacy.primaDiUnire('b@example.com'); return 'entra'; } catch (e) { return e.message; } finally { Drive.nonSpediti = () => 0; } }")
+    ok('NON sono stati cancellati' in r and pg.evaluate("() => [Privacy.accLocale(), !!Stato.prendi('du-a1')]") == ['a@example.com', True], 'all\'ultimo momento qualcosa di A è solo qui: B è fermato e i dati di A restano (%s)' % r)
     ok(pg.evaluate(ENTRA, 'b@example.com') == 'b@example.com' and pg.evaluate("() => !Stato.esportaTutto().some(r => r.id.startsWith('du-a'))"), 'entra B: i dati di A non sono più qui')
     pg.evaluate("() => Stato.salva({ id: 'du-b1', type: 'appunto', updatedAt: 0, titolo: 'Di B', testo: 'x' }, true)")
     for modo in ('Solo mancanti o eliminati', 'Ripristina tutto'):
@@ -192,7 +194,7 @@ with sync_playwright() as p:
         ok(pg.evaluate(VIVI) == ['testo di A'] * 2 and 'altro account' not in t, '%s: copia del giorno e cestino rimettono tutto, senza nota (%s)' % (nome, pg.evaluate(VIVI)))
         if nome != 'artefatto':   # poi accede un altro account: i record di A rimessi qui non entrano nei suoi dati
             ripristina(pg, False, 'Ripristina tutto')
-            pg.evaluate("async () => { await Privacy.conProteggi(); Proteggi.cambio = async () => {}; }"); pg.evaluate(ENTRA, 'b@example.com')
+            pg.evaluate("async () => { await Privacy.conProteggi(); Proteggi.cambio = async () => {}; Drive.nonSpediti = () => 0; }"); pg.evaluate(ENTRA, 'b@example.com')
             dati = pg.evaluate("() => JSON.stringify(Stato.esportaTutto())")
             ok('di A' not in dati and 'a@example.com' not in dati, 'copia di A ripristinata senza account, poi accede B: nessun record di A nei suoi dati né in ciò che va su Drive')
             ok(pg.evaluate("async () => { const l = await CopieLocali.elenco(); let n = 0; for (const c of l) n += (await CopieLocali.daRipristinare(c))[0].filter(r => r.acc === 'a@example.com').length; return n; }") == 0, 'e B non può rimetterli nemmeno dalle copie')
