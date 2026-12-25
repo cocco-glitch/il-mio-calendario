@@ -10,3 +10,8 @@
 - esito: N54 già online dal 24/12; resta G12 per il 27.
 - limiti di D: L2, L3, L4, L5 coperti (38-57 ms contro 42); L1 manca sulle modifiche per cambio account e scollegamento; L6 da rifare su ab27100e.
 - prossimo: L1, L6, G12, testa del 27; davanti passa l'unione del 26.
+
+## 21:41Z
+- prova L6 su ab27100e: letture_fallite 14 rossi, vuoto_davvero 12 rossi; sul codice nuovo tutti verdi, tre modi di guasto.
+- inizio: unione locale 3cd941e0 + 6dc07397 + 6bef65c1, non spinta.
+- nota: nel 27 anche 6c34420f, e0913806, 6g.1.bq e R10 se confermato. Circa metà dei 22 test, nessun rosso.
