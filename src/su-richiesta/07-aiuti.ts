@@ -192,7 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-25', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
+    ['2026-12-26', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
     ['2026-12-26', 'Gli avvisi suonano anche se li hai messi fino a 4 settimane prima dell’evento. E sul telefono «oggi» e «domani» sono giusti rispetto a quando arriva la notifica.', ['avvisi']],
     ['2026-12-26', 'Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.', ['pianoaltro']],
     ['2026-12-25', 'Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.', ['scollega']],
