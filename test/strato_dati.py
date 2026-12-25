@@ -84,7 +84,7 @@ with sync_playwright() as p:
     rif = pg.evaluate("Allegati.metti(%s)" % json.dumps(IMG))
     pg.evaluate("(r) => { Stato.salva({ id: 'ap-img', type: 'appunto', updatedAt: 0, titolo: 'Con immagine', testo: '', mano: { t: [], h: 1414, sf: 'bianco', im: [{ s: r, x: 0, y: 0, w: 10, h: 10 }] } }); Stato.salva({ id: 'ev-b1', type: 'evento', updatedAt: 0, titolo: 'Originale', inizio: '2026-12-10T10:00', fine: '2026-12-10T11:00', categoria: 'cat-studio' }); return Stato.scritto(); }", rif)
     pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_timeout(300)
-    ok('Il backup contiene' in pg.inner_text('main') and 'Non contiene le chiavi AI' in pg.inner_text('main'), 'U-007: riga «cosa contiene» in Altro › I miei dati')
+    ok('Il backup contiene' in pg.inner_text('main') and 'Non contiene le chiavi AI, i PDF della Biblioteca né le registrazioni audio.' in pg.inner_text('main'), 'U-007: riga «cosa contiene» in Altro › I miei dati')
     with pg.expect_download() as dl:
         pg.get_by_role('button', name='Esporta backup').click()
     percorso = dl.value.path(); dati = json.load(open(percorso, encoding='utf-8'))

@@ -37,6 +37,7 @@ with sync_playwright() as p:
         btn.click(); pg.wait_for_selector('dialog[open]')
         t = pg.inner_text('dialog[open]')
         ok('si perdono' in t and 'backup' in t.lower(), 'l\'avviso dice che senza Drive i dati si perdono e propone il backup: %s' % t.replace('\n', ' ')[:200])
+        ok('Il backup non contiene i PDF della Biblioteca né le registrazioni audio.' in t, 'la conferma dice che cosa il backup non salva (25/12)')
         with pg.expect_navigation(timeout=20000):
             pg.locator('dialog[open] button', has_text='Cancella i dati').click()
         pg.wait_for_selector('.tabbar')

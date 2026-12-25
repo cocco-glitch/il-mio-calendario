@@ -673,7 +673,7 @@ function vistaAltro(): HTMLElement {
   const sezDati = scheda('I miei dati',
       h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), boxSpazio,
       anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null,
-      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca. Una copia automatica al giorno resta anche su questo dispositivo.'),   // U-007, P0-5
+      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI, i PDF della Biblioteca né le registrazioni audio. Una copia automatica al giorno resta anche su questo dispositivo.'),   // U-007, P0-5
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         // 22/12 (regola dei menu): con «Chiedi protezione» i tasti erano 6; i due modi di importare stanno in un menu solo
