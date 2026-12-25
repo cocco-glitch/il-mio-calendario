@@ -3204,3 +3204,6 @@
 
 ## 07:24Z
 - UTENTE: «sì, pubblica anche la schermata e le frasi nuove». Riga NOVITÀ sulle pagine: B la considera compresa e glielo dice.
+
+## 07:31Z
+- 07:31Z C: 2a51fa35 (92b95506 + D-8), impronte uguali; CI in attesa della spinta. F ha due rossi da chiarire: lezione_cambiavoce, lezione_interruzioni.
