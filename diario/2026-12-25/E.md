@@ -28,3 +28,9 @@
 - prova: parte_mancante 14 rossi prima, verdi dopo (Fisiologia, Microeconomics); 9 vicini su 9 e 3 .mjs. app.js 307.176 su 307.200.
 - resta: file senza numerazione con uno nel cestino, tutti i numeri si spostano (6g.1.x5); quiz «Automatica» con libro mancante (6g.1.x6).
 - inizio: scheda, poi N49.b.
+
+## 22:31Z
+- commit in spinta, testa a3350398: a3350398 lucchetto rifiutato (6 vicini su 6), 6c5cac60 quiz «Automatica» e capitolo nella parte tolta (6 su 6), 29a7e2cc fuoco dopo un filtro, 5a718f50 scheda dei file senza numerazione; fc9c6405 già su GitHub.
+- scheda 6g.1.x5: la cura proposta da B è sbagliata (aprirebbe il libro vecchio dal cestino); dopo l'11/01.
+- N49.b chiusa come limite: 125 ritagli su 3.983, soglia non allentata.
+- B → E: percorso solo «Biblioteca» fuori dalle cartelle; poi R3, R4 e la prova R1 su note ed evidenziazioni. Codice del 28 chiuso alle 12:00Z del 27.
