@@ -500,7 +500,8 @@ const PdfCache = (() => {
   /** U-003: chiede al browser di non cancellare da solo la cache quando lo spazio scarseggia. */
   function proteggi(): void { try { const sm = navigator.storage as StorageManager | undefined; if (sm && sm.persist) void sm.persisted().then(p => p || sm.persist()); } catch (_) { /* non supportato */ } }
   async function cache(): Promise<Cache | null> { try { return await caches.open(NOME); } catch (_) { return null; } }
-  async function presente(id: string): Promise<boolean> { const c = await cache(); return !!c && (!!await c.match(url(id)) || await completo(c, id) > 0); }
+  /** undefined = non si riesce a leggere: «non lo so» non è «non c'è» (R10). */
+  async function presente(id: string): Promise<boolean | undefined> { try { const c = await caches.open(NOME); return !!await c.match(url(id)) || await completo(c, id) > 0; } catch (_) { return undefined; } }
   /** PDF scelto dal dispositivo: stessa cache versionata dei download, riprendibile senza account Google. */
   async function conserva(id: string, dati: Uint8Array | Blob, versione: string): Promise<boolean> {
     const c = await cache(); if (!c) return false;

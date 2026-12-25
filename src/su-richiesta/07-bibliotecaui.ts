@@ -192,7 +192,7 @@ const BibliotecaUI = (() => {
           ultimo = v.libro;
           const c = h('input', { type: 'checkbox', 'aria-label': 'PDF ' + v.pdf, checked: scelti.has(v.id), onchange: () => { if (c.checked) scelti.add(v.id); else scelti.delete(v.id); } }) as HTMLInputElement;
           const dove = h('span.tenue', null, v.id.startsWith('locale-') ? ' · 📱 dispositivo, versione ' + (v.versione || '').slice(0, 8) : ' · ☁️ Drive');
-          if (v.id.startsWith('locale-')) void PdfCache.presente(v.id + '@' + v.versione).then(ok => { if (!ok) dove.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
+          if (v.id.startsWith('locale-')) void PdfCache.presente(v.id + '@' + v.versione).then(ok => { if (ok === false) dove.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
           lista.append(h('label', { style: { display: 'block', marginLeft: delLibro.length > 1 ? '1.5em' : '' } }, c, ' 📄 ' + v.titolo + (v.pdf.replace(/\.pdf$/i, '') !== v.titolo ? ' (' + v.pdf + ')' : '') + (v.pagine ? ' · ' + v.pagine + ' pag.' : ''), dove));
         }
       }

@@ -212,7 +212,7 @@ const BibliotecaPagina = (() => {
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;
         const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : altrove(p) ? 'Su un altro dispositivo' : 'Su Drive',
           (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
-        if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (!ok) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
+        if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (ok === false) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
         return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato),
           p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e: Event) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);
       }),
@@ -322,7 +322,7 @@ const BibliotecaPagina = (() => {
   function monta(el: HTMLElement): void {
     radice = el; disegna(); CartelleViste.gesto(el, K); void legami().then(() => Legami.tutti(), () => undefined);
     const qui = attivi().flatMap(l => l.pdf).filter(p => p.id?.startsWith('locale-') && !assenti.has(p.id));
-    void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
+    void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok !== false || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
   }
 
   return { monta, filtra, leggi, stato: S };
