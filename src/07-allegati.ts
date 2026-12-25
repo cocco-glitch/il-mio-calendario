@@ -128,8 +128,7 @@ const Allegati = (() => {
       const citate = Stato.tutti<ConMano>('appunto').flatMap(a => a.mano?.im?.map(x => x.s) || []), mie = citate.filter(r => qui.includes(r));
       oltre = []; if (!salvaAttesa([...inCoda(), ...mie])) oltre = mie; else if (mie[0] || !qui[0]) localStorage.setItem(CONTATE, '1');   // foto e nessun appunto: forse non si sono ancora letti
     }
-    if (certo) JSON.parse(localStorage.getItem(CHIAVE_ATTESA) || '[]');   // la coda stessa non si legge: errore, non zero
-    return attesa().length;
+    return Math.max(attesa().length, certo ? JSON.parse(localStorage.getItem(CHIAVE_ATTESA) || '[]').length : 0);   // `attesa` dà vuota una coda che non si legge: chi cancella la rilegge, e un errore è un errore
   }
 
   /** Carica su Drive gli allegati in attesa (solo file nuovi: niente sovrascritture né eliminazioni).
