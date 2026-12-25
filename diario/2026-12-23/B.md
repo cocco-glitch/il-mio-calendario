@@ -3860,3 +3860,6 @@
 
 ## 18:20Z
 - UTENTE: «si» (tre testi di Ricalcola; spazio vuoto in fondo al testo con l'iPad in orizzontale).
+
+## 18:27Z
+- 18:27Z C: quarta 29a994fc su GitHub; CI lanciata da B; D parte da 9917f3cf.
