@@ -3653,3 +3653,6 @@
 
 ## 15:04Z
 - 15:04Z D: SÌ ad ad283d53; perdita muta già online a carico estremo e «Salva e scollega» mentre si scrive: a C per la quarta.
+
+## 15:05Z
+- 15:05Z D rimette il fermo su ad283d53: due prove nuove, soglie fissate prima; nessuna messa online prima dell'esito.
