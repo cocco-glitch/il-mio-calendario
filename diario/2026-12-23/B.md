@@ -3274,3 +3274,6 @@
 
 ## 08:33Z
 - 08:33Z G: 58a40293; UTENTE nella chat di G: «molto bene». Aspetto e carattere di Wind passano nell'area Wind; solo docs.
+
+## 08:36Z
+- 08:36Z G: 46b74371, 55 funzioni su 55 nella bozza; trovati 11 pulsanti a fine quiz e una voce doppia, da risolvere col progetto.
