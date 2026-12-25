@@ -83,20 +83,24 @@ const Backup = (() => {
       { testo: 'Ripristina tutto', valore: 'ripristina', pericolo: true }],
       'Backup ' + quando(data) + ': ' + riepilogo(recs) + (nImg ? ', ' + immagini(nImg) : '') + nota + '. Qui ora: ' + qui + ' elementi.\n\n' +
       (cestino ? '' : '«Unisci»: per ogni elemento vince la versione più recente.\n') + '«Solo mancanti o eliminati»: rimette ciò che qui non c’è più, il resto non cambia.\n' +
-      '«Ripristina tutto»: riporta ogni elemento com’era nel backup, anche sopra modifiche più recenti, qui o su altri dispositivi. Ciò che hai creato dopo resta.');
+      '«Ripristina tutto»: riporta com’era tutto ciò che è nel backup, anche sopra modifiche più recenti, fatte qui o su altri dispositivi. Restano ciò che hai creato dopo e le risposte ai quiz. Se copre qualcosa, prima l’app fa una copia di adesso.' +
+      (cestino ? '' : '\n\nSu un telefono nuovo scegli «Ripristina tutto» o «Unisci»: con «Solo mancanti» le impostazioni non tornano.'));
     if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina') return;
-    const img = await metti(allegati);
+    let copia = false; const conta = () => Riepilogo.conta(recs, scelta), img = await metti(allegati);
     if (scelta === 'ripristina' && Stato.tutti('posto').concat(Stato.tutti('cartella')).length) { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'); recs = recs.concat(Cartelle.comEra(recs)); }
-    const c = Riepilogo.conta(recs, scelta);   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
+    // 27/12: la copia di com'è adesso, prima di coprire anche un elemento solo; se non riesce si chiede
+    if (scelta === 'ripristina' && conta().aggiornati && !(copia = await CopieLocali.primaDiRipristinare()) && await chiedi('Copia non riuscita', [{ testo: 'Ripristina lo stesso', valore: 'si', pericolo: true }],
+      'Non riesco a fare la copia di adesso: la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.') !== 'si') return;
+    const c = conta();   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
     applicaTema();
-    avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.', 8000);
+    avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.' + (copia ? ' Com’era prima: in «Copie automatiche».' : ''), 8000);
   }
   /** P0-5 audit 17/12: le copie automatiche di questo dispositivo (03-copielocali.ts), dalla più recente; «Ripristina…» chiede come per un backup. */
   async function copie(): Promise<void> {
     const l = await CopieLocali.elenco();
     const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null,
-      h('p.tenue.piccolo', null, 'Una al giorno (ultime 7), una prima di ogni grande unione (ultime 3) e il cestino: solo su questo dispositivo, senza immagini.'),
+      h('p.tenue.piccolo', null, 'Una al giorno (ultime 7), una prima di ogni grande unione e di ogni ripristino (ultime 3) e il cestino: solo su questo dispositivo, senza immagini.'),
       l.length ? l.map(c => h('div.riga-copia', null,
         h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + c.nota),
         h('button.btn.neutro', { type: 'button', onclick: async () => { const [r, nota] = await CopieLocali.daRipristinare(c); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), nota, c.tipo === 'cestino'); } }, 'Ripristina…')))

@@ -2,18 +2,18 @@
 // 03-copielocali.ts — P0-5 audit di solidità (17/12/2026, ok dell'utente): copie automatiche dei dati SU QUESTO DISPOSITIVO,
 // anche senza Google Drive. Prima, senza Drive, l'unica difesa era il backup a mano: se il browser svuotava IndexedDB
 // (Safari lo fa dopo 7 giorni senza visite ai siti non installati) o un'unione sbagliata sovrascriveva tutto, non c'era ritorno.
-// - una copia al giorno (le ultime 7) e una prima di ogni unione che cambia almeno 20 elementi (le ultime 3);
+// - una copia al giorno (le ultime 7), una prima di ogni unione che cambia almeno 20 elementi (le ultime 3) e una prima di ogni ripristino che copre qualcosa (le ultime 3);
 // - database IndexedDB a parte («imc-copie»), così una copia non sparisce insieme ai dati se si svuota l'archivio principale;
 // - testo JSON compresso con CompressionStream (gzip) dove c'è, salvato come ArrayBuffer (i Blob in IndexedDB su Safari vecchi danno guai);
 // - record compresi quelli messi da parte (Stato.esportaTutto); le immagini dei fogli restano nel loro archivio, non si copiano.
 // Il ripristino passa da Altro › I miei dati › «Copie automatiche» (chunk backup.js), con la stessa scelta del backup.
 // =====================================================================
-interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string; giro?: string }
+interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'ripristino' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string; giro?: string }
 /** Record con il proprietario (Privacy) e il motivo di una lapide (Studio.togliSito). */
 type RecAcc = Rec & { acc?: string; tolto?: string };
 const CopieLocali = (() => {
-  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, cestino: 1 }, CESTINO = 4e6,
-    NOTA = { giorno: '', unione: ', prima di un’unione', cestino: ' eliminati, o sostituiti da un’altra versione' };   // dopo «N elementi» nell'elenco (backup.js)
+  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, ripristino: 3, cestino: 1 }, CESTINO = 4e6,
+    NOTA = { giorno: '', unione: ', prima di un’unione', ripristino: ', prima di un ripristino', cestino: ' eliminati, o sostituiti da un’altra versione' };   // dopo «N elementi» nell'elenco (backup.js)
   const apri = idbCache<IDBDatabase | null>(() => new Promise<IDBDatabase | null>(ok => {
     try {
       const r = indexedDB.open(NOME, 1);
@@ -45,7 +45,8 @@ const CopieLocali = (() => {
     // C-10 (22/12): la copia del giorno più piena non esce (per 60 giorni) se quelle che restano ne hanno meno della metà: dopo un archivio perso
     // sette giorni di copie quasi vuote la buttavano via
     const l = (await elenco()).filter(c => c.tipo === tipo), restano = Math.max(0, ...l.slice(0, TETTO[tipo]).map(c => c.n)), via = l.slice(TETTO[tipo]);
-    const piena = tipo === 'giorno' ? via.filter(c => c.n > 2 * restano && c.quando > Date.now() - 60 * 864e5).sort((a, b) => b.n - a.n)[0] : undefined, vecchie = via.filter(c => c !== piena);
+    // 27/12: di una serie di ripristini resta anche la prima copia delle ultime 24 ore: è com'era prima di tutti i tentativi
+    const piena = tipo === 'giorno' ? via.filter(c => c.n > 2 * restano && c.quando > Date.now() - 60 * 864e5).sort((a, b) => b.n - a.n)[0] : tipo === 'ripristino' ? via.filter(c => c.quando > Date.now() - 864e5).pop() : undefined, vecchie = via.filter(c => c !== piena);
     for (const c of vecchie) await richiesta('readwrite', s => s.delete(c.k), null);
     return true;
   }
@@ -64,6 +65,11 @@ const CopieLocali = (() => {
   }
   /** Chiamata da Stato.unisci con la fotografia di PRIMA (già in testo: i record si modificano sul posto dopo). */
   function primaDiUnire(testo: string, n: number): void { void scrivi('unione', testo, n, 'u-' + Date.now()); }
+  /** 27/12 (trovato da G): prima di «Ripristina tutto», anche per un elemento solo. Si rilegge e si confronta: false = non c'è, o non è uguale (memoria piena). Ciò che cambia intanto entra: si rifà. */
+  async function primaDiRipristinare(): Promise<boolean> {
+    const k = 'r-' + Date.now(); for (let i = 0; i < 9; i++) { const v = Stato.ver, l = Stato.esportaTutto(), t = JSON.stringify(l); if (!await scrivi('ripristino', t, elementi(l), k) || JSON.stringify(await leggi(k).catch(() => 0)) !== t) return false; if (v === Stato.ver) return true; }
+    return false;
+  }
   /** P8 (21/12): il cestino delle lapidi magre (Stato.snellisci), UNA copia che cresce con i record interi prima di alleggerirli.
    *  Tetto: 4 MB di testo prima della compressione; oltre, escono per primi i record eliminati da più tempo (updatedAt più basso),
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
@@ -141,5 +147,5 @@ const CopieLocali = (() => {
     setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
     setInterval(() => void giornaliera(), 3600000);
   }
-  return { giornaliera, primaDiUnire, cestino, adotta, elenco, leggi, daRipristinare, avvia };
+  return { giornaliera, primaDiUnire, primaDiRipristinare, cestino, adotta, elenco, leggi, daRipristinare, avvia };
 })();

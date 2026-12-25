@@ -765,3 +765,5 @@ vuoto_davvero 45 m
 foto_in_coda 45 m
 foto_recupero 55 m
 fonti_rimaste_fuori 41 m
+fonti_rimaste_fuori 48 m
+ripristina_copia 49 m

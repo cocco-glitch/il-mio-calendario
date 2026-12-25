@@ -704,7 +704,7 @@ const Stato = (() => {
       let inviato: number | undefined; const cambiati: Rec[] = [], coperte: Rec[] = [], spostate: Memoria[] = [], piani = new Map<string, Rec>();   // piani: com'erano qui prima, per AdattaPiano.dopoUnione
       const ora = Date.now(), limite = sync ? 0 : ora + 86400000;   // U-045: in un file importato una data oltre domani torna adesso. Nella sync no (24/12): rifatta a ogni lettura, la versione vecchia vinceva sempre su chi l'aveva corretta
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
-      const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
+      const prima = esterni.length >= 20 && modo !== 'ripristina' && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»; quella del ripristino la fa chi lo chiede (07-backup.ts)
       for (const x of esterni) {
         const y = (x as Rec | null)?.type === 'parte' ? x.da as Rec : x;   // da un'altra scheda, o da un file di backup
         let e = riparaRec(y, limite);
