@@ -2879,3 +2879,6 @@
 
 ## 00:24Z
 - 00:24Z A: 16afc66b locale; entra nell'unione di C; D lo rivede lì.
+
+## 00:25Z
+- 00:25Z C: 28 su 28 su 09146772; 20281ed7 con l'avviso per le versioni vecchie. Mancano: testo legami, indirizzo in memoria, omonimi, teste di A e F.
