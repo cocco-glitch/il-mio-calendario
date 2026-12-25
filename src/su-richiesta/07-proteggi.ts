@@ -47,19 +47,27 @@ const Proteggi = (() => {
       + 'Rientra con ' + prec + ' per salvarle su Drive, poi cambia account; per buttarle, rientra ed esci con «Esci e cancella i dati da qui».');
   }
 
+  /** Manda a Drive le ultime modifiche. Se una sincronizzazione è già partita la si aspetta (al massimo 2 minuti): `sincronizza` torna subito, e «in corso» sembrava «non raggiungibile». */
+  async function spedisci(): Promise<void> {
+    for (let i = 0; i < 480 && Drive.stato.sync === 'incorso'; i++) await new Promise(r => setTimeout(r, 250));
+    try { await Drive.sincronizza(false); } catch (e) { console.warn(e); }
+  }
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
   async function esci(cancella: boolean): Promise<void> {
     if (registra()) { avviso(registra(), 6000); return; }
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
-    try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
+    await spedisci();
     // U-009: con la sincronizzazione non riuscita le ultime modifiche sono solo qui: «Esci e cancella» si ferma
-    if (cancella && Drive.collegato && Drive.stato.sync !== 'ok') { avviso('⚠️ Drive non raggiungibile: non cancello nulla.', 9000); return; }
+    const fermo = () => { const no = Drive.collegato && Drive.stato.sync !== 'ok'; if (no) avviso('⚠️ Drive non raggiungibile: non cancello nulla.', 9000); return no; };
+    if (cancella && fermo()) return;
     if (cancella) {
       if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
       if (Drive.collegato) await caricaAudio();
       const q = await soloQui(), cosa = elenco(q);
       if (cosa && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
         'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
+      // 25/12 (6g.1.ab): copiando i PDF o con la domanda aperta qualcosa può essere cambiato: su Drive anche quello, prima di cancellare
+      if (Drive.collegato && modifiche(Drive.stato.email)) { await spedisci(); if (fermo()) return; }
       await Privacy.svuotaAccount();
     } else { const e = Privacy.accLocale(), m = e && modifiche(e); if (m) avviso('Solo su questo dispositivo: ' + m + '. Rientra con ' + e + ' per salvarle su Drive.', 9000); Privacy.pulisciLocalStorage(false); }
     Drive.logout();
@@ -83,7 +91,7 @@ const Proteggi = (() => {
           const n0 = m.n; await negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio | undefined; if (x) r.put({ ...x, drive: id, driveN: Math.max(x.driveN || 0, n0) }, m.id); }; });
           fatte++;
         }
-      } catch (e) { console.warn('[Proteggi] audio', e); }
+      } catch (e) { console.warn(e); }
       return fatte;
     })().finally(() => { inCorso = null; }));
   }

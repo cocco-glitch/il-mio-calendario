@@ -715,3 +715,4 @@ chiedi_fonti 16 m
 piano_libro_fisso 20 m
 libri_due_dispositivi 40 m
 materiali_strade 30 m
+esci_cancella 15 m
