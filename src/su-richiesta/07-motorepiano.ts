@@ -410,7 +410,9 @@ const MotorePiano = (() => {
       return out;
     };
     // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
-    const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
+    /** 28/12 (F): D−5 e D−2 sono revisione solo se la simulazione del giorno prima c'è (`c`) o è già passata: con la settimana finale di 5 giorni D−6 restava fuori, e a D−5 non c'era niente da rivedere. */
+    const rivede = (g: GiornoCapacita, c: (d: string) => unknown) => { const n = diff(g.data, v.dataTarget), d = piu(g.data, -1); return (n === 5 || n === 2) && d >= fin.inizio && (d < o.oggi || !!c(d)); };
+    const cum = lavoro.filter(g => g.data >= fin.inizio && ![3, 6].includes(diff(g.data, v.dataTarget)) && !rivede(g, d => lavoro.some(x => x.data === d)));
     let finali: UnitaAI[] = [];
     /** La data va bene per il compito: niente argomenti nuovi nella settimana finale (blocco 6), L3 e L4 qualche giorno dopo la lezione. */
     const nelGiorno = (c: Compito, d: string): boolean => {
@@ -492,7 +494,7 @@ const MotorePiano = (() => {
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
       let restoFin = tetto - (usato.get(g.data) || 0);
       if (g.data >= fin.inizio && restoFin >= 30) {
-        const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2, i = cum.indexOf(g);
+        const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = rivede(g, d => voci.get(d)?.some(x => /^📝/.test(x.t))), i = cum.indexOf(g);
         const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
         if (metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
           t: sim ? '📝 Simulazione d\'esame (D−' + dm + ')' : dopoSim ? '🔍 Revisione degli errori della simulazione' : '📚 Settimana finale: quiz cumulativo + ripassi',

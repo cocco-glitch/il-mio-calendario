@@ -136,6 +136,22 @@ await t('R7 quiz andato male (sotto il 60%): almeno 2 ripassi con qualunque tagl
   const u = LIBRI.BIO(20), base = { ...fatte(u.slice(0, 4), [1, 3]), 'U1~D': { data: OGGI, quota: 0 } };
   for (const g of [4, 5, 7]) { const r = await crea('BIO', u, { maxOreGiorno: 4, gradino: g, oreFisse: true }, base), n = x => voci(r.piano).filter(v => v.uid === x && v.isRipassoFSRS).length; vero(n('U1') >= 2 && n('U2') === (g === 4 ? 1 : 0), 'gradino ' + g + ': U1 ' + n('U1') + ', U2 ' + n('U2')); }
 });
+await t('R8 settimana finale: mai una revisione degli errori senza la simulazione il giorno prima, da 7 a 40 giorni; se la simulazione è di ieri, ieri è già passato e la revisione resta', async () => {
+  const male = []; let rev = 0, sim = 0, piani = 0;
+  const fins = r => r.piano.giorni.flatMap(g => g.voci.filter(v => /~FIN~/.test(v.k)).map(v => [g.data, v])), giorno = n => sb.ymd(sb.piuGiorni(sb.daYmd(OGGI), n));
+  for (const cod of ['BIO', 'ECO']) for (const n of [3, 12]) for (const ore of [1.5, 4, 8]) for (const libero of [[], [0], [2, 5]]) for (let g = 7; g <= 40; g++) {
+    const data = giorno(g), r = await crea(cod, LIBRI[cod](n), { maxOreGiorno: ore, dataTarget: data, giorniFinale: P.giorniFinaleDi(OGGI, data), finestreSettimanali: [1, 2, 3, 4, 5, 6, 0].filter(x => !libero.includes(x)).map(x => ({ giornoSettimana: x, oraInizio: '08:00', oraFine: '23:00' })) }); if (!r.piano) continue;
+    piani++; const l = fins(r), s = new Set(l.filter(([, v]) => /^📝/.test(v.t)).map(([d]) => d)); sim += s.size;
+    for (const [d, v] of l) if (/^🔍/.test(v.t)) { rev++; if (!s.has(sb.ymd(sb.piuGiorni(sb.daYmd(d), -1)))) male.push([cod, n, ore, 'liberi ' + libero, g + ' giorni', d].join(' ')); }
+  }
+  vero(piani > 600 && rev > 300 && sim > 300, 'la prova copre abbastanza: ' + [piani, rev, sim]); eq(male.length, 0, 'revisioni senza simulazione su ' + piani + ' piani (es. ' + male.slice(0, 3) + ')');
+  // ricalcolo a D−5: la simulazione era ieri (settimana finale di 6) o non c'era (di 5)
+  const tipo = async f => fins(await crea('BIO', LIBRI.BIO(3), { maxOreGiorno: 8, dataTarget: giorno(5), giorniFinale: f, gradino: 1 }, fatte(LIBRI.BIO(3), [1, 2, 3, 4])))[0][1].t.slice(0, 2);
+  eq([await tipo(6), await tipo(5)], ['🔍', '📚'], 'oggi a D−5');
+  // il giorno in più prende la sua parte di argomenti: niente lo stesso set due volte
+  const x = fins(await crea('ECO', LIBRI.ECO(6), { maxOreGiorno: 8, dataTarget: giorno(16), giorniFinale: 5 })).filter(([, v]) => /Set finale di/.test(v.d)).map(([, v]) => (v.d.match(/Chapter \d+/g) || []).sort());
+  vero(x.length >= 2 && x[0].length > 0 && !x[0].some(y => x[1].includes(y)), 'D−5 e D−4 su argomenti diversi: ' + JSON.stringify(x));
+});
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
 });
