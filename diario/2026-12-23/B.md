@@ -3656,3 +3656,6 @@
 
 ## 15:05Z
 - 15:05Z D rimette il fermo su ad283d53: due prove nuove, soglie fissate prima; nessuna messa online prima dell'esito.
+
+## 15:06Z
+- 15:06Z C: causa confermata dal codice, cura in commit isolato sopra ad283d53.
