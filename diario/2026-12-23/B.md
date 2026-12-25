@@ -3938,3 +3938,6 @@
 
 ## 20:16Z
 - 20:15Z B: quarta online, main ab27100e, sito identico al pacchetto (116 file). Prossima: uscita del 26, con ok a parte.
+
+## 20:17Z
+- 20:17Z D: quarta verificata sul sito, codice identico alla sua build. Comincia da e02e1bc7.
