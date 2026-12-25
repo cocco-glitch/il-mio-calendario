@@ -22,3 +22,6 @@
 ## 21:34Z
 - B → F: prima scorrimento_ridisegno, commit applicabile su ab27100e; cercare altri rossi dal 26.
 - B → E: se X parte dopo le 23:00Z deve contenere quel commit.
+
+## 21:38Z
+- B: 43 voci chiuse in archivio (elenco di G), resti R9-R12 in lista.
