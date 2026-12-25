@@ -4,12 +4,14 @@
 - C la voce di Claude arriva mentre legge quella del dispositivo, a suo audio spento: «Paragrafo dopo» e «Riascolta» si sentono lo stesso, con quella del dispositivo;
 - D in pausa si passa al concetto dopo: la barra non resta quella del concetto di prima, «Riprendi» parte dal concetto a schermo, e il concetto di prima riprende da dove era;
 - E concetto dopo ancora da scrivere, o non arrivato per la rete: la barra non dice «Finito» né un paragrafo, i suoi tasti non toccano il concetto di prima; senza testo non c'è «Pausa», c'è «Prova di nuovo»;
-- F un paragrafo fatto della sola citazione: «Paragrafo k di n», barra e voce indicano lo stesso paragrafo, e dalla barra si raggiungono tutti. D, E, F con le due voci.
+- F un paragrafo fatto della sola citazione: «Paragrafo k di n», barra e voce indicano lo stesso paragrafo, e dalla barra si raggiungono tutti. D, E, F con le due voci;
+- G Wind al leggio: audio spento dall'app Claude mentre legge, in un attimo è fermo e a bocca chiusa; con «riduci movimento» non si muove mai; «Riascolta» subito dopo la fine, mentre legge non si volge alle domande, e nemmeno finita una rispiegazione;
+- H il paragrafo che si sente è sempre nello schermo, anche in uno basso (360×520): entra da sé quando la voce ci arriva. Con le due voci.
 Simulati: Claude, voci, PDF. Uso: python3 test/voce_blindata.py [gruppi, per esempio AC]"""
 import os, sys
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'voce_host.py'), encoding='utf8').read()
 exec(compile(_s[_s.index('import '):_s.index('\nwith sync_playwright() as pw:')], 'voce_host.py', 'exec'))   # libro, lezione, voce di Claude finta e pagina: le stesse di voce_host.py
-GRUPPI = sys.argv[1] if len(sys.argv) > 1 else 'ABCDEF'
+GRUPPI = sys.argv[1] if len(sys.argv) > 1 else 'ABCDEFGH'
 RIP = 'Immagina due stanze con la gente tutta da una parte: è la differenza che crea la carica [p. 1].\n\nSe gli ioni fossero uguali ai due lati non ci sarebbe potenziale [p. 2].'
 SAMPLE = SAMPLE.replace("if (p.includes('domande di verifica'))", "if (p.includes('ha sbagliato')) t = %s; else if (p.includes('domande di verifica'))" % json.dumps(RIP)); assert 'ha sbagliato' in SAMPLE
 # la voce finta tiene anche testo e lingua di ogni riga
@@ -26,7 +28,7 @@ TTS = TTS.replace("window.__fine =", "window.__riga = id => fuori('line', { line
 ORA = "() => ({ n: document.querySelector('.lz-voce-n').textContent, tratti: document.querySelectorAll('.lz-traccia span').length, ora: [...document.querySelectorAll('.lz-traccia span')].findIndex(s => s.classList.contains('ora')) + 1, p: document.querySelector('.lz-testo p.ora')?.textContent || '' })"
 NAV = "t => [...document.querySelectorAll('.lz-nav .btn')].find(x => x.textContent.includes(t)).click()"
 # il concetto 2 aspetta che il test dica «scritto» o «rete caduta»
-LENTO = SAMPLE.replace("  else t = 'La pompa", "  else { await new Promise((r, n) => { window.__scrivi = r; window.__cade = () => n(Object.assign(new Error('rete'), { code: 'network' })); }); t = 'La pompa").replace("si ferma [p. 3].';", "si ferma [p. 3].'; }"); assert LENTO.count('__scrivi') == 1 and "si ferma [p. 3].'; }" in LENTO
+LENTO = SAMPLE.replace("  else t = 'La pompa", "  else { await new Promise((r, n) => { window.__scrivi = r; window.__cade = () => { window.__scrivi = null; n(Object.assign(new Error('rete'), { code: 'network' })); }; }); t = 'La pompa").replace("si ferma [p. 3].';", "si ferma [p. 3].'; }"); assert LENTO.count('__scrivi') == 2 and "si ferma [p. 3].'; }" in LENTO
 def con(sample, modo, extra=''):
     """Pagina con un altro sample; poi si torna a quello di sempre."""
     global SAMPLE
@@ -102,6 +104,37 @@ with sync_playwright() as pw:
         ctx, pg = con(SOLA, {'use': 9e6}, CORTI + SIS); pg.evaluate(APRI)
         for k in (1, 2, 3): y = prova(pg, "() => __sis.at(-1)?.[0].startsWith('%s')" % DETTI[k - 1]); x = pg.evaluate(ORA); ok(y and x['n'] == 'Paragrafo %d di 3' % k and x['p'].startswith(DETTI[k - 1]), 'F voce del dispositivo, paragrafo %d (%s)' % (k, x))
         ctx.close()
+    if 'G' in GRUPPI:
+        VIVE = "() => [...document.querySelector('.lg').getAnimations({ subtree: true }), ...document.querySelector('.lgo').getAnimations({ subtree: true })].filter(a => a.playState === 'running').length"; BOCCA = "() => document.querySelector('.lg').dataset.b"; FACCE = "() => { window.__facce = []; new MutationObserver(() => __facce.push(document.querySelector('.lg').dataset.f)).observe(document.querySelector('.lg'), { attributes: true, attributeFilter: ['data-f'] }); }"
+        def con_wind(fermo=False):
+            global MASCOTTE_SPENTA
+            prima, MASCOTTE_SPENTA = MASCOTTE_SPENTA, "localStorage.setItem('imc-mascotte', '1')"
+            try: ctx, pg = pagina(b, {'evento': 1})
+            finally: MASCOTTE_SPENTA = prima
+            if fermo: pg.emulate_media(reduced_motion='reduce')
+            pg.evaluate(APRI); aspetta(pg, "() => !!__s.slot && !!document.querySelector('.lg')", 15000); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1"); pg.evaluate("() => __riga('p0')"); return ctx, pg
+        ctx, pg = con_wind(); ok(prova(pg, "() => (%s)() !== undefined && (%s)() > 0" % (BOCCA, VIVE)), 'G mentre la voce legge Wind muove bocca e corpo')
+        pg.evaluate("() => __s.spegni()"); ok(prova(pg, "() => document.querySelector('.lz-voce-n').textContent === 'Accendi l’audio'") and prova(pg, "() => (%s)() === undefined && (%s)() === 0" % (BOCCA, VIVE)), 'G audio spento: Wind è fermo, a bocca chiusa (bocca %s, %d movimenti)' % (pg.evaluate(BOCCA), pg.evaluate(VIVE))); ctx.close()
+        ctx, pg = con_wind(True); q = "() => document.querySelector('.lz-traccia .ora i')?.style.transform.match(/[\\d.]+/)?.[0] > .3"; letto = prova(pg, q)
+        ok(letto and pg.evaluate(BOCCA) is None and pg.evaluate(VIVE) == 0, 'G «riduci movimento»: la barra avanza, Wind resta fermo (barra %s, bocca %s, %d movimenti)' % (letto, pg.evaluate(BOCCA), pg.evaluate(VIVE))); ctx.close()
+        ctx, pg = con_wind(); pg.evaluate(FACCE); pg.evaluate("() => __fine()"); aspetta(pg, "() => document.querySelector('.lz-voce-n').textContent === 'Finito'"); pg.evaluate(AZ, 'pausa'); aspetta(pg, "() => __s.letture.length === 2"); pg.evaluate("() => __riga('p0')")
+        pg.evaluate("() => new Promise(r => setTimeout(r, 1500))"); f = pg.evaluate("() => __facce"); ok('chiede' not in f and pg.evaluate("() => LezioneVoce.parla"), 'G «Riascolta» subito dopo la fine: Wind legge, non guarda le domande (%s)' % f)   # 1,1 s dopo la fine si volgerebbe
+        ctx.close()
+        ctx, pg = con_wind(); pg.evaluate(FACCE); pg.evaluate("() => __fine()"); ok(prova(pg, "() => __facce.includes('chiede')"), 'G finito e basta: alle domande si volge')
+        pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dal colore').click(); aspetta(pg, "() => __s.letture.length === 2 && __s.righe[1][0].text.startsWith('Immagina')", 15000); pg.evaluate("() => __riga('p0')"); pg.evaluate("() => { __facce.length = 0; __fine(); }"); aspetta(pg, "() => document.querySelector('.lz-voce-n').textContent === 'Finito'")
+        pg.evaluate("() => new Promise(r => setTimeout(r, 1500))"); f = pg.evaluate("() => __facce"); ok('chiede' not in f, 'G finita una rispiegazione non si volge alle domande (%s)' % f); ctx.close()
+    if 'H' in GRUPPI:
+        LUNGO = SAMPLE.replace('Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].', '\\n\\n'.join('Paragrafo %s. ' % x + 'La membrana separa le cariche e i gradienti spingono gli ioni in una direzione precisa. ' * 3 + '[p. 1].' for x in ('uno', 'due', 'tre', 'quattro'))); assert 'Paragrafo tre' in LUNGO
+        DENTRO = "() => { const p = document.querySelector('.lz-testo p.ora'), r = p.getBoundingClientRect(), v = p.closest('.visore-corpo').getBoundingClientRect(); return [p.textContent.slice(0, 14), Math.round(r.top - v.top), Math.round(v.bottom - r.bottom)]; }"
+        for voce in ('Claude', 'dispositivo'):
+            ctx, pg = con(LUNGO, {'evento': 1}) if voce == 'Claude' else con(LUNGO, {'use': 9e6}, 'window.__lungo = 1e6;' + CORTI + SIS); pg.set_viewport_size({'width': 360, 'height': 520}); pg.evaluate(APRI); aspetta(pg, "() => !!document.querySelector('.lz-dom .lz-q')", 15000)
+            if voce == 'Claude': aspetta(pg, "() => !!__s.slot"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1")
+            else: aspetta(pg, "() => __sis.length === 1")
+            for k, x in enumerate(('uno', 'due', 'tre', 'quattro')):
+                if voce == 'Claude': pg.evaluate("i => __riga('p' + i)", k)
+                else: aspetta(pg, "() => !!speechSynthesis.u"); pg.evaluate("() => { const s = speechSynthesis, u = s.u; s.u = null; u.onend(); }")
+                y = prova(pg, "() => document.querySelector('.lz-testo p.ora')?.textContent.startsWith('Paragrafo %s')" % x) and prova(pg, "() => { const [, su, giu] = (%s)(); return su >= 0 && giu >= 0; }" % DENTRO); ok(y, 'H %s, paragrafo %s: nello schermo (%s)' % (voce, x, pg.evaluate(DENTRO)))
+            ctx.close()
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)
