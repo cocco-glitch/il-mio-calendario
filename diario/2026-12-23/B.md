@@ -3443,3 +3443,6 @@
 
 ## 11:17Z
 - 11:15Z CI 51773398038 verde su 59e0e022. 11:17Z artefatto 1798197419-6d0c; main in corso.
+
+## 11:18Z
+- 11:18Z F: 622f6b0f in spinta; blocco alla riapertura riprodotto.
