@@ -375,7 +375,7 @@ function controllaAvvisi(): void {
   try { const v = parseInt(localStorage.getItem(CHIAVE) || '', 10); if (v) ultimo = Math.max(v, adesso - 12 * 3600000); } catch (_) { /* niente */ }
   try { localStorage.setItem(CHIAVE, String(adesso)); } catch (_) { /* niente */ }
 
-  for (const o of occorrenzeTra(new Date(ultimo - 86400000), new Date(adesso + 3 * 86400000))) {
+  for (const o of occorrenzeTra(new Date(ultimo - 86400000), new Date(adesso + avantiAvvisi(3)))) {
     if (o.fine.getTime() < adesso) continue; // già finito: inutile avvisare
     for (const min of o.ev.promemoria || []) {
       const scatto = o.inizio.getTime() - min * 60000;

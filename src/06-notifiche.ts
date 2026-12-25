@@ -69,7 +69,7 @@ const Notifiche = (() => {
     const fine = adesso + FINESTRA, T = tipi(), i = imp(), out: Da[] = [];
     const metti = (d: Da) => { d.at = fuoriSilenzio(d.at); if (d.at > adesso + 15000 && d.at <= fine) out.push(d); };
     if (T.promemoria) {
-      for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + 86400000))) {
+      for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + avantiAvvisi(1)))) {
         const priv = privata(o.ev.categoriaId);
         for (const min of o.ev.promemoria || []) {
           // K-03: il testo si calcola sull'orario vero di invio (dopo il silenzio): «tra 15 min», «iniziato alle 7:00», «era alle 23:30 del 12/11».
