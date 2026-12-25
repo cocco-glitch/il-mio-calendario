@@ -3704,3 +3704,6 @@
 
 ## 15:56Z
 - 15:56Z D: regressione breve su main ad283d53, 16 file di test, 0 falliti. Soglie per cura di C, 6g.1.at e import .ics scritte prima del codice.
+
+## 16:08Z
+- 16:07Z C: 6a9fc2bd, 0 giri muti su 76 sotto carico (misura sua); D rifà con giri nuovi.
