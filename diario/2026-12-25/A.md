@@ -73,3 +73,7 @@
 - prova con due dispositivi e Drive finto: campi diversi, restano tutti e due i cambiamenti; stesso campo, di solito l'app avvisa con «Ricontrolla.».
 - la riga di B era falsa in due casi: «Rimanda a domani» con la data cambiata altrove (vince domani, senza dirlo); evento trascinato con l'orario cambiato durante il gesto (vince il gesto).
 - B: cambia la riga, non il codice; mandata a C la frase di A.
+
+## 23:15Z
+- esito: 926056cd su claude/fervent-rubin-eg8l0r, pre-push verde in 1.592 s, 74 browser e 47 Node, 0 falliti, 0 saltati; ae89dee3 è il solo tetto. Verifica chiesta a D.
+- B → A: 6g.1.y (nome del libro = id di Drive), poi la scheda br.13; i rossi dell'unione passano davanti.
