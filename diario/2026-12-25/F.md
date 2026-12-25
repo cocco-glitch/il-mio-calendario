@@ -36,3 +36,9 @@
 - riapertura_cancella: gara del test, curata in f496a368. dati_cancellati: causa non trovata. e2e: ipotesi, da rifare sotto carico.
 - inizio: Centro quiz in due finestre, test rosso scritto, cura in prova; nessun conflitto con dce44d45.
 - B → F: chiarire se u071 è difetto dell'app o del test.
+
+## 22:16Z
+- correzione: u071 è un difetto vero (telefono in orizzontale, Mese e Agenda, ultimo impegno in parte dietro la barra), curato in 7b8746d6; «sbaglia il test» vale solo per scorrimento_ridisegno.
+- esito e2e: 33 su 33 verdi sotto carico, rosso non riprodotto; causa provata a mano: ridisegno col dito giù (disegnaDaDati), il tocco non apre. Che sia la causa di quel rosso è probabile, non dimostrato.
+- prova: Centro quiz 7 su 7, 6 rossi su ab27100e; curato anche «Applica le patch».
+- B → F: cura del tocco nel 28 con cinque paletti e un tempo massimo di attesa.
