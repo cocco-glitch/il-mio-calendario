@@ -3258,3 +3258,6 @@
 
 ## 08:24Z
 - 08:24Z B: prova del tasto audio pronta per l'iPad; impronte uguali, isolamento verde. Sito: GitHub rifà i test completi su main, elenco in ritardo.
+
+## 08:24Z
+- 08:21Z F: caso 3 provato, serve solo dirlo nel messaggio. C non ha ancora spinto: chiesto perché.
