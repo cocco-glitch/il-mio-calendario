@@ -4046,3 +4046,6 @@
 
 ## 21:22Z
 - 21:22Z C: 6g.1.bn, cinque punti chiusi in locale; tre testi per l'utente.
+
+## 21:25Z
+- UTENTE: «sì, vanno bene tutti e quattro i testi» (NOVITÀ delle foto; tre frasi di 6g.1.bn).
