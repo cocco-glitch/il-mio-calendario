@@ -452,14 +452,15 @@ const Stato = (() => {
   /** Un'altra scheda sta cancellando i dati. 25/12 (7a): prima di dirle «vai» non si tocca più niente qui, si salva ciò che è aperto (come alla chiusura della pagina) e si scrive ciò che è in sospeso: così
    *  chi cancella lo rilegge dal disco e lo spedisce. Ciò che si salva dopo il «vai» (solo lavori in sottofondo) si tiene da parte: se la cancellazione si annulla si scrive, se no alla riapertura si dice.
    *  Subito a svuotamento finito; se quella scheda muore a metà si ricarica dopo 5 s. */
-  let ferma0: Promise<void> | null = null; const scartati = new Map<string, Rec>();
+  let ferma0: Promise<void> | null = null, caricata = false, conta = true; const scartati = new Map<string, Rec>();
   /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
   function scarta(l: Rec[]): void {
     for (const r of l) scartati.set(r.id, r);
-    const n = [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length;
+    const n = !conta ? 0 : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length;
     try { if (n) sessionStorage.setItem('imc-scartati', String(n)); else sessionStorage.removeItem('imc-scartati'); } catch (_) { /* vietato: niente avviso */ }
   }
   function fermati(ms: number, resta?: boolean): void {
+    if (!ferma0) conta = caricata;   // fermata mentre si apriva: di chi studia non c'è ancora niente, solo i pacchetti che l'app carica da sé (D: «7 modifiche non salvate», falso)
     if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
     ferma0 ||= (async () => {
       if (spenta) return DB.lascia();
@@ -554,6 +555,7 @@ const Stato = (() => {
         ver++;
         await DB.salva(nuovi);
       }
+      caricata = true;
     },
 
     /** Tutti i record non eliminati di un tipo, senza le vecchie schede archiviate (VecchieSchede); `interi` = anche quelle, per chi cerca un

@@ -79,8 +79,8 @@ with sync_playwright() as p:
         ok(q == 1 and nel == [] and v == ([], []), 'F %s: a cancellazione in corso l\'altra scheda non riscrive, nemmeno dalla copia; una aperta in mezzo neanche (%s, poi %s)' % (n, nel, v))
 
         c, a, d = due(); attende(d, 'z-1'); a.evaluate(SALVA, ['z-8', 'sul disco']); a.evaluate("() => localStorage.setItem('imc-svuotato', JSON.stringify({ t: Date.now(), corso: true }))"); via(a); via(d); e = apri(c)   # chi cancellava è morto prima di cancellare
-        e.evaluate('() => { window.__vecchia = true; }'); r = attesa(e.wait_for_function, '() => !window.__vecchia && typeof Stato !== "undefined" && Stato.rec.size > 0', timeout=9000); e.evaluate('Stato.scritto()'); e.evaluate(SALVA, ['z-9', 'dopo']); v = dopo(c, e)
-        ok(r and v == (['z-1', 'z-8', 'z-9'],) * 2, 'F %s: chi cancellava muore a metà: dopo 5 s si riparte, senza perdere niente (%s)' % (n, v))
+        r = e.evaluate('() => !document.body.inert && !DB.segno().corso'); e.evaluate('Stato.scritto()'); e.evaluate(SALVA, ['z-9', 'dopo']); v = dopo(c, e)   # 25/12: subito, prima dopo 5 s e con una ricarica (riapertura_cancella.py)
+        ok(r and v == (['z-1', 'z-8', 'z-9'],) * 2, 'F %s: chi cancellava muore a metà: si riparte subito, senza perdere niente (%s)' % (n, v))
 
         # Verso opposto: ciò che si scrive DOPO la cancellazione, o che non si può giudicare, non si butta mai
         def tolto():
