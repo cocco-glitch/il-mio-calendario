@@ -3271,3 +3271,6 @@
 ## 08:30Z
 - 08:29Z UTENTE: «non appare» (tasto audio nella pagina di prova). B: pagina minima 721cbfb9, senza codice dell'app, per vedere dove Claude mette il tasto.
 - 08:30Z C: d31f82bb, nove commit sopra f06d58c0; due gare nei test di svuota_account corrette, nessun dato perso nell'app.
+
+## 08:33Z
+- 08:33Z G: 58a40293; UTENTE nella chat di G: «molto bene». Aspetto e carattere di Wind passano nell'area Wind; solo docs.
