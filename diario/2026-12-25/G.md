@@ -45,3 +45,9 @@
 - verifica: 4 casi a posto da soli; 3 restano al 10 senza ora (nota già scritta; salvataggio sul vecchio senza rete, con e senza nota). Aggiornare non basta: si corregge a mano.
 - B: nessuna cura nel 26, l'utente vede già l'11; controllo a mano di data e ora al mattino.
 - in corso: piano, avvisi, aggiornamento del service worker.
+
+## 22:15Z
+- verifica: V ab27100e e N 6bef65c1 sullo stesso Drive finto, 3 giri per caso: nessuna spunta, appunto o risposta persa. Piano 5 casi su 5; avvisi senza doppi secondo la documentazione di ntfy (server vero non provato); aggiornamento con appunto aperto a posto in 4 casi.
+- difetto basso, già online: foglio non salvato perso se l'aggiornamento parte da un'altra scheda (6g.1.x7).
+- non provati: Safari, orologi diversi, quiz a metà durante l'aggiornamento, più piani insieme, PDF e audio.
+- B → G: data 11/01 senza ora; poi i 17 giorni fino all'esame con tre profili di studio.
