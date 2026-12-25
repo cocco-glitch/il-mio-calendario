@@ -8,7 +8,7 @@
   "src/08-viste.ts › importaIcs": 1,
   "src/su-richiesta/07-archivioquizcerca.ts › CodaQuizUI": 1,
   "src/su-richiesta/07-backup.ts › Riepilogo": 2,
-  "src/su-richiesta/07-biblioteca.ts › MappaLibro": 3,
+  "src/su-richiesta/07-biblioteca.ts › MappaLibro": 2,
   "src/su-richiesta/07-biblioteca.ts › MappaPagine": 2,
   "src/su-richiesta/07-bibliotecapagina.ts › IndiceArgomenti": 5,
   "src/su-richiesta/07-bibliotecapagina.ts › MappaConcetti": 1,
@@ -45,7 +45,6 @@
   "src/su-richiesta/07-ponte.ts › Riepilogo": 1,
   "src/su-richiesta/07-preparazione.ts › Concetti": 1,
   "src/su-richiesta/07-preparazione.ts › VerificaConcetti": 1,
-  "src/su-richiesta/07-quizfoto.ts › FigureLibro": 1,
   "src/su-richiesta/07-quizfoto.ts › Lettore": 1,
   "src/su-richiesta/07-quizfoto.ts › PaginaLibro": 6,
   "src/su-richiesta/07-quizfoto.ts › Uso": 1,
@@ -55,7 +54,6 @@
   "src/su-richiesta/07-richiamo.ts › StudiaOra": 1,
   "src/su-richiesta/07-risultatoquiz.ts › ComponiQuiz": 1,
   "src/su-richiesta/07-studiaoraui.ts › SessioneStudioUI": 1,
-  "src/su-richiesta/07-studioverificaui.ts › FontiStudio": 2,
   "src/su-richiesta/07-verificaprogramma.ts › ProgrammaPiano": 3
  }
 }
