@@ -2873,3 +2873,6 @@
 
 ## 00:21Z
 - 00:20Z D: e5777ca8 SÌ sul codice, NO a un testo; correzioni a C nell'unione.
+
+## 00:22Z
+- 00:21Z A trova un effetto della sua 6g.1.y: PDF sbagliato con un libro omonimo. Blocca l'unione finché non è corretto.
