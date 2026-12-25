@@ -4034,3 +4034,6 @@
 
 ## 21:12Z
 - 21:12Z F: causa di u188 (e u200): il fumetto «claude-legge» aperto fa aspettare «Avanzate».
+
+## 21:13Z
+- UTENTE: «sì, metti online le foto da sole, e sì è quello» (uscita a parte per 6g.1.bo; terzo cervello = conosce e si adatta).
