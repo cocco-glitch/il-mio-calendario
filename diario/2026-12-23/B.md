@@ -2963,3 +2963,6 @@
 
 ## 01:58Z
 - 01:58Z A: causa trovata; non ferma l'uscita.
+
+## 01:59Z
+- 01:59Z D trova la citazione per titolo; 44469a91 non esce.
