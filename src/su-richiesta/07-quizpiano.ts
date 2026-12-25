@@ -20,7 +20,7 @@ const QuizPiano = (() => {
     let fine = 0;
     const seg = inFila(l).pdf.filter(f => f.id).map(f => { const base = f.segmentoDa ? f.segmentoDa - 1 : fine; fine = base + (f.pagine || 1e4); return { f, base, fine }; }).sort((x, y) => x.base - y.base);   // 23/12: inFila può mettere per primo il PDF dell'indice
     return seg.flatMap(({ f, base, fine: ultima }, i) => {
-      const d = Math.max(da, base + 1), b = Math.min(a, seg[i + 1] ? seg[i + 1].base : ultima);
+      const d = Math.max(da, base + 1), b = Math.min(a, seg[i + 1] ? seg[i + 1].base : ultima, ultima);
       return d <= b ? [{ id: f.id!, nome: f.nome, da: d - base, a: b - base }] : [];
     });
   }
@@ -264,7 +264,7 @@ const QuizPiano = (() => {
     const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
     // 04/12 (A2): dalla voce dell'indice della Biblioteca si va diretti alla conferma (pagine dalla mappa del libro)
     const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
-    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else inizio(); }); else inizio();   // mai un foglio vuoto
+    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else { inizio(); stato.textContent = 'Non trovo nel PDF le pagine di «' + c.t + '»: scegli un altro modo.'; } }); else inizio();   // mai un foglio vuoto, e il perché (26/12)
   }
   return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo, daVoceIndice } };
 })();
