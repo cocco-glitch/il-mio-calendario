@@ -3746,3 +3746,6 @@
 
 ## 16:56Z
 - 16:54Z CI rossa su fd5c3282 (p156_ricalcola). 16:58Z B: causa provata con l'orologio spostato, stesso esito sulla versione online; non pubblicata, C corregge il test.
+
+## 16:57Z
+- 16:57Z A: seconda parte di 5.10 finita, 16 buchi nei test chiusi, nessun difetto dell'app.
