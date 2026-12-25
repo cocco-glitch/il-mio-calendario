@@ -1,7 +1,7 @@
 """26/12/2026: mazzi in due finestre. «Rinomina» e l'importazione di una cartella di Drive salvavano la copia del mazzo presa prima dell'attesa: un mazzo eliminato
 altrove tornava, e ciò che era cambiato intanto («Tieni», il nome) andava perso.
 - M1 rinomina: il resto cambiato altrove resta, il nome è quello scritto qui; - M2 rinomina di un mazzo eliminato altrove: non torna, e lo dice;
-- M3 cartella di Drive in importazione: il nome cambiato altrove resta; - M4 cartella eliminata a metà importazione: non torna e non crea sotto-mazzi orfani;
+- M3 cartella di Drive in importazione: il nome cambiato altrove resta; - M4 cartella eliminata a metà importazione: non torna e non crea sotto-mazzi orfani, nemmeno se sparisce mentre si scarica un file;
 - M5 «Aggiorna da Drive» su un mazzo eliminato mentre scarica: nessuna carta orfana, e lo dice. Drive finto. Uso: python3 test/mazzi_due_finestre.py"""
 import os
 from playwright.sync_api import sync_playwright
@@ -32,6 +32,10 @@ with sync_playwright() as p:
     a, z = due(fonte={'id': 'dr1', 'tipo': 'cartella'}); a.evaluate(IMP); a.wait_for_function('() => !!window.__via'); altrove(z, a, "async () => { await Stato.salva({ ...Stato.prendi('mz-x'), nome: 'Rinominato' }); }", "() => Stato.prendi('mz-x').nome === 'Rinominato'")
     a.evaluate('async () => { __via(); await __f; }'); r = [pari(a, z), a.evaluate("() => !!Stato.prendi('mz-x').fonte.agg")]; ok(sorted(m[0] for m in r[0]['mazzi']) == ['Due', 'Rinominato', 'Uno'] and r[1], 'M3 cartella importata: il nome cambiato altrove resta', r); a.context.close()
     a, z = due(fonte={'id': 'dr1', 'tipo': 'cartella'}); a.evaluate(IMP); a.wait_for_function('() => !!window.__via'); altrove(z, a, *ELIMINA); a.evaluate('async () => { __via(); await __f; }'); r = pari(a, z); ok(r == {'mazzi': [], 'carte': 0}, 'M4 cartella eliminata a metà: non torna, nessun sotto-mazzo orfano', r); a.context.close()
+    # come M4, ma il mazzo sparisce mentre si scarica un file: nella radice, o in una sottocartella (secondo controllo di A, 26/12)
+    for dove, voci in (('nella radice', "[{ id: 'f1', name: 'Uno.txt', mimeType: 'text/plain' }]"), ('in una sottocartella', "id === 'dr1' ? [{ id: 'sub', name: 'Sotto', mimeType: 'application/vnd.google-apps.folder' }] : [{ id: 'f1', name: 'Uno.txt', mimeType: 'text/plain' }]")):
+        a, z = due(fonte={'id': 'dr1', 'tipo': 'cartella'}); a.evaluate('() => { window.__ferma = true; Drive.elencaCompleti = async id => %s; }' % voci); a.evaluate(IMP); a.wait_for_function('() => !!window.__via'); z.wait_for_function("n => Stato.tutti('mazzo').length === n", arg=pari(a, z)['mazzi'].__len__())
+        z.evaluate("() => { for (const id of Carte.albero('mz-x')) Stato.elimina(id); }"); a.wait_for_function("() => !Stato.tutti('mazzo').length"); a.evaluate('async () => { __via(); await __f; }'); r = pari(a, z); ok(r == {'mazzi': [], 'carte': 0}, 'M4 eliminata mentre si scarica un file ' + dove + ': nessun mazzo senza padre', r); a.context.close()
     a, z = due(fonte={'id': 'f1', 'tipo': 'file', 'est': 'txt'}); a.evaluate("() => { window.__ferma = true; opzioniMazzo(Stato.prendi('mz-x')); }"); a.get_by_text('Aggiorna da Drive').first.click(); a.wait_for_function('() => !!window.__via'); altrove(z, a, *ELIMINA); a.evaluate('() => { __via(); }')
     a.wait_for_function("() => /non c’è più|carte nuove|Già aggiornato/.test(document.getElementById('avvisi').textContent)"); r = [pari(a, z), a.inner_text('#avvisi')]; ok(r[0] == {'mazzi': [], 'carte': 0} and 'non c’è più' in r[1], 'M5 «Aggiorna da Drive» su un mazzo eliminato intanto: nessuna carta orfana, e lo dice', r); b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); raise SystemExit(1 if err else 0)
