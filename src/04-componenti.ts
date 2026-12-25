@@ -280,6 +280,11 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
 }
+/** Avviso che resta finché `p` non è finita, se dura più di 2 secondi (25/12: «Esci e cancella» con una copia lenta sembrava ferma). */
+const avvisoFinche = <T>(p: Promise<T>, testo: string): Promise<T> => {
+  const t = setTimeout(avviso, 2e3, testo, 0);
+  return p.finally(() => { clearTimeout(t); for (const x of Array.from(zonaAvvisi().children)) if ((x as HTMLElement).dataset.testo === testo) x.remove(); });
+};
 /** 23/12 (voce 43): dice `si` solo quando ciò che si è appena salvato è sul disco. Stato.salva non rifiuta a memoria piena (avvisa e ritenta), quindi chi lo
  *  aspetta non sa com'è andata. Disco che rifiuta, o muto da 4 s: «Non ancora salvato», che si corregge appena la scrittura riesce.
  *  `dove`: l'elemento (se intanto ci scrive qualcun altro non si tocca più) o una funzione. */

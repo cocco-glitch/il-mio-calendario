@@ -34,20 +34,24 @@ const AudioDrive = (() => {
   type Prove = Record<string, { v: number; t: number; via?: 1; sf?: 1 }>;
   const K = 'imc-audio-prova', leggi = (): Prove => { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (_) { return {}; } };
   const cambia = (f: (s: Prove) => void) => { const s = leggi(); f(s); try { if (Object.keys(s).length) localStorage.setItem(K, JSON.stringify(s)); else localStorage.removeItem(K); } catch (_) { /* si copia lo stesso */ } return s; };
-  /** `subito`: l'ha chiesto chi studia («Riprova», «Aggiungi», «Esci»): niente attesa. */
-  async function carica(D: typeof Drive, reg: RegAudio[], subito = false): Promise<number> {
+  let tentate = new Set<string>(), fine = -1e9;
+  /** `solo`: l'ha chiesto chi studia («Riprova», «Aggiungi»: quella; «Esci»: '' = tutte), niente attesa. Chi esce ha appena aspettato il giro in corso: quelle
+   *  tentate lì e non riuscite non si ricominciano (D, 25/12: con la rete muta l'attesa raddoppiava), solo quelle che il giro aveva saltato. */
+  async function carica(D: typeof Drive, reg: RegAudio[], solo?: string): Promise<number> {
+    const subito = solo !== undefined, k = (m: RegAudio) => m.id + m.n; if (solo === '' && performance.now() - fine < 5e3) reg = reg.filter(m => !tentate.has(k(m)));
+    if (!reg[0]) return 0; tentate = new Set();
     let fatte = 0; const ora = Date.now(), cart = await D.sottocartella('Lezioni audio');
     const s = cambia(o => { for (const [id, x] of Object.entries(o)) { if (x.via && !x.sf) { x.v++; x.t = ora; } delete x.via; delete x.sf; if (!x.v || !subito && !reg.some(m => m.id === id)) delete o[id]; } }), v = (m: RegAudio) => s[m.id]?.v || 0;
     for (const m of [...reg].sort((a, b) => v(a) - v(b))) {   // le sospette per ultime
       const da = ora - (s[m.id]?.t || 0); if (!subito && v(m) > 1 && da >= 0 && da < (v(m) > 2 ? 864e5 : 36e5)) continue;   // da < 0: orologio spostato indietro, l'attesa non si allunga
       const segno = () => cambia(o => { const x = o[m.id] ||= { v: 0, t: 0 }; x.via = 1; if (document.hidden) x.sf = 1; else delete x.sf; }), chiusa = () => cambia(o => { if (o[m.id]) o[m.id].sf = 1; });
-      segno(); document.addEventListener('visibilitychange', segno); addEventListener('pagehide', chiusa);
+      tentate.add(k(m)); segno(); document.addEventListener('visibilitychange', segno); addEventListener('pagehide', chiusa);
       try {   // una che Drive rifiuta non ferma le altre
         if (await una(D, cart, m)) { fatte++; cambia(o => { delete o[m.id]; }); if (m.agg) await Proteggi.togli(m.id); }   // R3 (sì dell'utente): testo già nell'appunto e copia confermata adesso
       } catch (e) { console.warn(e); }
       finally { document.removeEventListener('visibilitychange', segno); removeEventListener('pagehide', chiusa); cambia(o => { const x = o[m.id]; if (x) { delete x.via; delete x.sf; if (!x.v) delete o[m.id]; } }); }
     }
-    return fatte;
+    fine = performance.now(); return fatte;
   }
   return { carica };
 })();
