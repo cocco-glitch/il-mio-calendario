@@ -21,3 +21,7 @@
 ## 21:43Z
 - esito e0913806: SÌ per il 27. 15 test 0 falliti; test nuovo 5 FAIL sulla base; 13 coppie di nomi irregolari. Bassi: maiuscole e accenti Unicode = doppione; nuovo, anni nel nome («2019-2020») uniti come pagine.
 - B → C: be + bn su claude/libri-omonimi (ramo già in main) per far lavorare D. B → A: correggere gli anni nel nome. B → D: banco per l'unione del 26.
+
+## 21:44Z
+- prova: modifiche di 7b8746d6, d771c479, a55d2a61, 3901f9f9, 01bc2c67 contro 3cd941e0: 0 righe perse in src, public, genera.mjs; due differenze volute.
+- prova: 7b8746d6..6bef65c1 si applica su 3cd941e0 senza conflitti (copia sua), build e cricchetti 6/6; test in corso, validi se la testa di C è uguale in src e public.
