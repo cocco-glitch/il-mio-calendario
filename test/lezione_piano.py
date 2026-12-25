@@ -17,7 +17,7 @@ Servizi simulati al confine: Drive (cerca, scaricaTesto, api), PdfCache.prendi (
 Uso: python3 test/lezione_piano.py"""
 import os, re, json, subprocess, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, FERMO, attesa
+from comune import artefatto, servi, ruolo_url, FERMO, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -199,10 +199,10 @@ with sync_playwright() as pw:
       const f = QuizPiano.automatica(p, v, 'C'); return f && f.tratti.map(x => [x.id, x.da, x.a]); }""", v1['k'])
     ok(tr == [['pdfG', 1, 3]], 'B4 il quiz della voce prende le pagine 1–3 del PDF dell\'unità (%s)' % tr)
     LETTURE = re.compile(r"""tutti(?:<[^>]*>)?\(\s*["'`]lezione["'`]\s*\)|\bLezione\.|["'`]lz-""")   # 23/12: i file serviti hanno le virgolette doppie; con i soli apici il controllo passava senza vedere niente
-    ok(LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', 'lezione.js'), encoding='utf-8').read()), 'B4 la ricerca riconosce davvero una lettura delle lezioni (in lezione.js c\'è)')
+    ok(LETTURE.search(open(os.path.join(artefatto(), 'lezione.js'), encoding='utf-8').read()), 'B4 la ricerca riconosce davvero una lettura delle lezioni (in lezione.js c\'è)')
     quiz = ['quiz-piano.js', 'quiz-cervello.js', 'quiz-cantiere.js', 'quiz-fatti.js', 'quiz-collega.js', 'quiz-configura.js', 'quiz-perche.js', 'crea.js']
-    trov = [f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f)) and LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', f), encoding='utf-8').read())]
-    ok(len([f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f))]) >= 6 and not trov,
+    trov = [f for f in quiz if os.path.exists(os.path.join(artefatto(), f)) and LETTURE.search(open(os.path.join(artefatto(), f), encoding='utf-8').read())]
+    ok(len([f for f in quiz if os.path.exists(os.path.join(artefatto(), f))]) >= 6 and not trov,
        'B4 i moduli che scrivono e scelgono le domande non leggono le lezioni salvate (%s)' % (trov or 'nessuno'))
 
     # ---------- 17/12 allineamento 2–4: lo stesso PDF con un altro id (piano fatto in Claude da un PDF del dispositivo) ----------
