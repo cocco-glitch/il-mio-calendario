@@ -3701,3 +3701,6 @@
 
 ## 15:54Z
 - 15:54Z E: push della quarta partito; figure 14 visti su 17, nessun difetto.
+
+## 15:56Z
+- 15:56Z D: regressione breve su main ad283d53, 16 file di test, 0 falliti. Soglie per cura di C, 6g.1.at e import .ics scritte prima del codice.
