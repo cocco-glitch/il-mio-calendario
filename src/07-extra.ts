@@ -395,6 +395,18 @@ function salvaPacchetto(pk: PkStep): void {
   if (pk.id.startsWith('drv-ud-')) return;
   pk.materie = pk.materie.filter(m => !m.sottostep.length || m.sottostep.some(x => !x.innesto)).map(m => ({ ...m, sottostep: m.sottostep.filter(x => !x.innesto).map(x => x.microstep.some(z => z.innesto) ? { ...x, microstep: x.microstep.filter(z => !z.innesto) } : x) }));
   pk.aggiornato = ymd(new Date()); const r = pacchettoRec(pk) || { id: 'pk-' + pk.id, type: 'pacchetto', updatedAt: 0 } as Rec; r.contenuto = pk; r.deleted = false; Stato.salva(r); }
+/** 25/12 (rilievo di D): i fogli di un corso lavorano su una copia, e intanto il corso può cambiare su un altro dispositivo. Al «Salva» si riparte da quello di
+ *  adesso (`corsoOra`) e ci si riporta solo ciò che è scritto qui (`riportaCampi`). Ciò che è stato eliminato non torna. Test: test/fogli_corso.py */
+const corsoOra = (id: string): PkStep | undefined => { const p = Studio.pkStep().find(x => x.id === id); return p && JSON.parse(JSON.stringify(p)); };
+/** Porta in `ora` i campi di `mio` diversi da `era`. Torna quelli cambiati anche altrove, in un altro modo: restano com'erano. */
+function riportaCampi<T extends object>(era: T, mio: T, ora: T): (keyof T)[] {
+  return (Object.keys(mio) as (keyof T)[]).filter(k => {
+    const [a, b, c] = [era, mio, ora].map(x => JSON.stringify(x[k])); if (a === b || b === c) return false;
+    if (a === c) ora[k] = mio[k]; return a !== c; });
+}
+/** Il foglio resta aperto con il motivo: `return nonCe(…)`. */
+const nonCe = (che: string, a = false): false => { avviso((a ? 'Questa ' : 'Questo ') + che + ' non c’è più: è ' + (a ? 'stata eliminata' : 'stato eliminato') + ' da un altro dispositivo.', 8000); return false; };
+const cambiatoAltrove = (nomi: string[]): false => { avviso('Cambiato su un altro dispositivo: «' + nomi.join('», «') + '». Ricontrolla, poi salva.', 8000); return false; };
 /** K-08: `anche` = codici già scelti e non ancora salvati (le materie nuove dell'editor del corso). */
 function nuovoCodice(nome: string, anche: string[] = []): string {
   const usati = new Set([...tutteLeSchede().map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...anche]);
@@ -662,7 +674,8 @@ function eliminaCorso(pk: PkStep, dopo?: () => void): void {
     if (!s) return; UI.studioStep = ''; UI.studioSub = null; ImportaDrive.eliminaImportati(l, 'Corso eliminato' + (l.length ? ' con ' + n : '') + '.', via ? '' : pk.id); dopo?.(); });
 }
 function editorCorso(pk0?: PkStep): void {
-  const pk: PkStep = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
+  let pk: PkStep = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
+  let era: PkStep = JSON.parse(JSON.stringify(pk));
   const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Anatomia I, Inglese B2, Patente…', value: pk.titolo }) as HTMLInputElement;
   const descr = h('textarea', { rows: 2, placeholder: 'Descrizione (facoltativa)', value: pk.descrizione || '' }) as HTMLTextAreaElement;
   const zonaMat = h('div'), colori = new Map<string, string>();   // K-08: i record `materia` si scrivono solo con «Salva»
@@ -676,6 +689,25 @@ function editorCorso(pk0?: PkStep): void {
       h('button.btn-ico', { 'aria-label': 'Togli materia', onclick: () => { if (m.sottostep.length) { avviso('Prima togli gli argomenti di questa materia.'); return; } pk.materie.splice(i, 1); disegnaMat(); } }, icona('x', 18)))));
   }
   disegnaMat();
+  /** Il corso di adesso con le modifiche di qui; `false` = non si salva, e il foglio mostra com'è ora. */
+  function riporta(): boolean {
+    const p = corsoOra(pk.id), prima = corsoOra(pk.id); if (!p || !prima) return nonCe('corso');
+    const T = (x: PkStep) => ({ titolo: x.titolo, descrizione: x.descrizione }), ora = T(p), no: string[] = riportaCampi(T(era), T(pk), ora).length ? [p.titolo] : [], di = (x: PkStep, m: MateriaS) => x.materie.find(y => y.m === m.m);
+    Object.assign(p, ora); let piena = false;
+    for (const m of pk.materie) {
+      const e = di(era, m), o = di(p, m), M = (x: MateriaS) => ({ nome: x.nome, libro: x.libro });
+      if (!e) {   // nuova qui: se il codice è già preso da una materia arrivata intanto, ne prende un altro
+        if (o && norm(o.nome) === norm(m.nome)) continue;
+        if (o) { const c = nuovoCodice(m.nome, p.materie.concat(pk.materie).map(x => x.m)); if (colori.has(m.m)) colori.set(c, colori.get(m.m)!); colori.delete(m.m); m.m = c; }
+        p.materie.push(m);
+      } else if (o) { const x = M(o); if (riportaCampi(M(e), M(m), x).length) no.push(o.nome); Object.assign(o, x); }
+      else if (JSON.stringify(M(e)) !== JSON.stringify(M(m))) no.push(m.nome);   // rinominata qui, tolta altrove
+    }
+    p.materie = p.materie.filter(o => { if (di(pk, o) || !di(era, o)) return true; piena ||= !!o.sottostep.length; return !!o.sottostep.length; });
+    pk = p; if (!no.length && !piena) return true;
+    era = prima; titolo.value = pk.titolo; descr.value = pk.descrizione || ''; disegnaMat();
+    if (piena) { avviso('Prima togli gli argomenti di questa materia.'); return false; } return cambiatoAltrove(no);
+  }
   const nuovaMat = h('input', { type: 'text', placeholder: '+ Materia (es. Anatomia) e Invio', onkeydown: (e: KeyboardEvent) => {
     if (e.key !== 'Enter' || !nuovaMat.value.trim()) return;
     const nome = nuovaMat.value.trim(), c = codice(nome);
@@ -687,9 +719,9 @@ function editorCorso(pk0?: PkStep): void {
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Descrizione'), descr)),
     salva: () => {
       if (!titolo.value.trim()) { avviso('Dai un nome al corso'); return false; }
-      if (nuovaMat.value.trim()) { const nome = nuovaMat.value.trim(); pk.materie.push({ m: codice(nome), nome, libro: '', sottostep: [] }); }
+      if (nuovaMat.value.trim()) { const nome = nuovaMat.value.trim(); pk.materie.push({ m: codice(nome), nome, libro: '', sottostep: [] }); nuovaMat.value = ''; }
       if (!pk.materie.length) { avviso('Aggiungi almeno una materia'); return false; }
-      pk.titolo = titolo.value.trim(); pk.descrizione = descr.value.trim() || undefined;
+      pk.titolo = titolo.value.trim(); pk.descrizione = descr.value.trim() || undefined; if (pk0 && !riporta()) return false;
       for (const m of pk.materie) { const r = Stato.prendi<MateriaRec>('mat-' + m.m);   // K-08: nuove, rinominate o ricolorate
         if (!r || r.deleted || r.nome !== m.nome || colori.has(m.m)) Stato.salva({ ...r, id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: colori.get(m.m) || r && r.colore || coloreMateria(m.m), deleted: undefined } as MateriaRec); }
       salvaPacchetto(pk); UI.studioStep = pk.id; if (studioNuovo()) vaiStudio('schede'); else { UI.studioVista = 'schede'; UI.studioScorri = 'schede'; }
@@ -699,19 +731,24 @@ function editorCorso(pk0?: PkStep): void {
 }
 
 function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
-  const pk: PkStep = JSON.parse(JSON.stringify(pk0));
-  const matSel = selettore(pk.materie.map(m => [m.m, m.nome] as [string, string]), mat0 ? mat0.m : pk.materie[0].m);
+  const matSel = selettore(pk0.materie.map(m => [m.m, m.nome] as [string, string]), mat0 ? mat0.m : pk0.materie[0].m);
   if (sub0) matSel.disabled = true;
   const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Argomento (es. Apparato cardiovascolare)', value: sub0 ? sub0.titolo : '' }) as HTMLInputElement;
   const inn = sub0 ? ImportaDrive.nelCorso(pk0, sub0.k) : [], suo = sub0?.innesto ? inn[0] : undefined;   // 22/12: `suo` = argomento nato da un import, vive nell'innesto
-  const data = h('input', { type: 'date', value: suo ? suo.data : sub0 && sub0.data || '' }) as HTMLInputElement;
+  const data = h('input', { type: 'date', value: suo ? suo.data : sub0 && sub0.data || '' }) as HTMLInputElement, scritto = () => ({ titolo: titolo.value.trim(), data: data.value || undefined }); let era = scritto();
   const f = foglio({ titolo: sub0 ? 'Argomento' : 'Nuovo argomento', corpo: h('div.modulo', null, titolo,
       h('div.gruppo', null, riga('Materia', matSel), riga('Giorno nel piano', data), h('div.tenue.piccolo', { style: { paddingBottom: '10px' } }, 'Con una data, l\'argomento compare nel calendario e conta per "in pari / in ritardo".'))),
     salva: () => {
       if (!titolo.value.trim()) { avviso('Scrivi l\'argomento'); return false; }
-      if (suo) { if (!data.value) { avviso('Scegli il giorno: un argomento importato sta sempre nel piano.'); return false; } ImportaDrive.ritocca(suo, titolo.value.trim(), data.value); return; }
-      const mat = pk.materie.find(m => m.m === matSel.value)!;
-      if (sub0) { const s = mat.sottostep.find(x => x.k === sub0.k)!; s.titolo = titolo.value.trim(); s.data = data.value || undefined; s.posizione = data.value ? dataLunga(daYmd(data.value)) : ''; }
+      if (suo) { if (!data.value) { avviso('Scegli il giorno: un argomento importato sta sempre nel piano.'); return false; } }
+      const pk = corsoOra(pk0.id), mat = pk?.materie.find(m => m.m === matSel.value), x = suo ? Stato.prendi<InnestoRec>(suo.id) : sub0 && mat?.sottostep.find(y => y.k === sub0.k);
+      if (!pk) return nonCe('corso'); if (sub0 && !x) return nonCe('argomento'); if (!mat) return nonCe('materia', true);
+      if (x) {
+        const ora = { titolo: x.titolo, data: x.data || undefined }, prima = { ...ora }, no = riportaCampi(era, scritto(), ora);
+        if (no.length) { era = prima; if (no.includes('titolo')) titolo.value = prima.titolo; if (no.includes('data')) data.value = prima.data || ''; return cambiatoAltrove([prima.titolo]); }
+        if (suo) { ImportaDrive.ritocca(x as InnestoRec, ora.titolo, ora.data!); return; }
+        Object.assign(x, ora, { posizione: ora.data ? dataLunga(daYmd(ora.data)) : '' });
+      }
       else {
         // K-01: numero = massimo esistente + 1 (con «lunghezza + 1», dopo un'eliminazione nasceva una chiave doppia)
         const n = '1.' + (Math.max(0, ...mat.sottostep.map(x => parseInt(String(x.n).split('.')[1], 10) || 0)) + 1), k = mat.m + n;
@@ -723,7 +760,8 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
     elimina: sub0 ? () => chiedi('Eliminare l\'argomento?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], Studio.sigla(sub0.k) + ' · ' + sub0.titolo + '. ' + ImportaDrive.perdita(inn)).then(s => {
       // K-01: si toglie solo l'argomento scelto, anche se la chiave è doppia
       if (!s) return; UI.studioSub = null;
-      ImportaDrive.eliminaImportati(inn, 'Argomento eliminato.', suo ? '' : pk.id, suo ? undefined : () => { const mat = pk.materie.find(m => m.m === mat0!.m)!; const i = mat.sottostep.findIndex(x => x.k === sub0.k && x.titolo === sub0.titolo); mat.sottostep.splice(i >= 0 ? i : mat.sottostep.findIndex(x => x.k === sub0.k), 1); salvaPacchetto(pk); });
+      ImportaDrive.eliminaImportati(inn, 'Argomento eliminato.', suo ? '' : pk0.id, suo ? undefined : () => {
+        const pk = corsoOra(pk0.id), l = pk?.materie.find(m => m.m === mat0!.m)?.sottostep || [], x = l.find(y => y.k === sub0.k && y.titolo === sub0.titolo) || l.find(y => y.k === sub0.k); if (pk && x) { l.splice(l.indexOf(x), 1); salvaPacchetto(pk); } });
       f.chiudi();
     }) : undefined });
   if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
