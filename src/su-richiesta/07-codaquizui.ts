@@ -356,7 +356,7 @@ const CodaQuizUI = (() => {
     }
     const pdfDelPiano = (id: string): PdfLibro | undefined => {
       const nome = [...unitaPiano.values()].find(u => u.micro.fileId === id)?.micro.nomeFile || pianoScelto?.unita.find(u => u.fileId === id)?.nomeFile;
-      return pdfDelLibro(id, nome)?.f || (nome ? { nome } : undefined);   // 17/12: stesso helper della lezione dal piano
+      return pdfDelLibro(id, nome, pianoScelto?.vincoliAI.materiaCodice)?.f || (nome ? { nome } : undefined);   // 17/12: stesso helper della lezione dal piano
     };
     const avvia = async () => {
       if (occupato) return;

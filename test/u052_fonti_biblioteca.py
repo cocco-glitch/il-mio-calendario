@@ -75,6 +75,11 @@ with sync_playwright() as p:
     v = pg.evaluate("n => (" + CON + ")(n).map(l => [l.pdf.length, (l.pdf[0].precedenti || []).length])", 'Manuale.pdf')
     ok(v == [[1, 1]], 'nuova versione nello stesso libro, la vecchia tenuta in «precedenti» (%s)' % v)
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'u052-fonti-360.png')) if os.path.isdir(os.path.join(QUI, 'artifacts')) else None
+    # 25/12: due libri col titolo del manuale del corso: nessuno è già scelto, li sceglie lo studente; con uno solo sì
+    prima = lambda: pg.evaluate("async n => { await caricaFontiStudio(); const t = trovaScheda('C-3.1.1-1'), v = t.pk.risorse.libri[t.m]; t.pk.risorse.libri[t.m] = { ...v, nome: 'Manuale' }; FontiStudioUI.apri(t.pk, t.m, t.micro, t.s); if (v) t.pk.risorse.libri[t.m] = v; else delete t.pk.risorse.libri[t.m]; const x = [...document.querySelectorAll('[aria-label=\"Libro da studiare\"]')].pop().value; [...document.querySelectorAll('dialog.visore[open]')].pop().close(); return x; }", 0)
+    altro = lambda id, n: pg.evaluate("([id, n, m]) => Stato.salva({ id, type: 'libro', updatedAt: 0, nome: n, materia: m, fonte: 'auto', mappa: null, pdf: [{ nome: n + '.pdf', id: 'altro-' + id, versione: 'v', pagine: 9 }] }, true)", [id, n, m])
+    altro('lib-altro-titolo', 'Atlas'); uno = prima(); altro('lib-omonimo', 'Manuale'); due = prima(); pg.evaluate("async () => { Stato.elimina('lib-omonimo'); Stato.elimina('lib-altro-titolo'); await Stato.scritto(); }")
+    ok(bib and uno == bib[0][0] and due == '', 'Fonti: il manuale del corso è già scelto se è uno solo (%s), con due omonimi no (%r)' % (uno, due))
     br.close()
 srv.shutdown()
 if err: raise SystemExit('\n'.join('FAIL ' + e for e in err))

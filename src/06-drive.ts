@@ -438,6 +438,7 @@ const Drive = (() => {
         const suDrive = new Map(remoti.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti, 'unisci', true);
+        await riunisciLibri(invariato && base ? new Set(base.agg.keys()) : new Set(remoti.filter(r => !r.deleted).map(r => r.id)), invariato && base ? base.agg : suDrive);   // anche se Drive non è cambiato: una lettura dell'indice finita tardi riscrive il libro già riunito
         if (Privacy.scollegato() === 'subito') {   // S1 (23/12): perso o rubato, da qui non parte più niente
           const f = idDati, dir = idCartella('dati');
           await Privacy.conAltrui().then(() => Altrui.scollega(f, dir, true), async () => {   // anche senza il chunk

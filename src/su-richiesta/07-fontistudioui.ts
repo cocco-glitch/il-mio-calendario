@@ -57,7 +57,7 @@ const FontiStudioUI = (() => {
       const corpo = h('div.modulo.fonti-prepara'); v.corpo.appendChild(corpo);
       // U-052 I2: libri e selettore della Biblioteca (materia per codice o per nome; «＋ Aggiungi un libro…» in fondo)
       const libri = libriScelta({materia:m,serve:'uno'}).filter(l=>stessaMateria(l.materia,m));
-      if(primaApertura){libro=libri.find(l=>l.nome===pk.risorse.libri[m]?.nome) || (libri.length===1?libri[0]:undefined);primaApertura=false;}
+      if(primaApertura){const suoi=libri.filter(l=>l.nome===pk.risorse.libri[m]?.nome);libro=suoi.length===1?suoi[0]:libri.length===1?libri[0]:undefined;primaApertura=false;}
       const selezione = campoLibro(()=>libriScelta({materia:m,serve:'uno'}),libro?.id || '',{vuota:'Nuovo libro dai PDF',materia:m,etichetta:'Libro da studiare'});
       selezione.addEventListener('change',() => {libro=Stato.prendi<LibroRec>(selezione.value); prepara();});
       const nomeLibro=h('input',{type:'text',value:libro?.nome || '',placeholder:'Nome del libro','aria-label':'Nome del libro per i PDF'}) as HTMLInputElement;
@@ -239,7 +239,7 @@ const FontiStudioUI = (() => {
       scrivi();
       const lz=(o:{livello?:LivelloLezione;inizio?:boolean;ascolta?:boolean}={})=>void(async()=>{try{await registra();await caricaChunk('lezione.js',()=>typeof Lezione!=='undefined');if(!valido())return;
         const d=await Banca.scheda(pk,m,micro,scheda,true).catch(()=>null);await Lezione.daStudia(l,ns,scheda,d?.focus,{...o,alChiudi:scrivi});}catch(e){messaggio(e);}})();
-      note.append(h('h2',null,scheda.titolo),num,...(opz.citazione?[h('p.piccolo',null,'Pagina citata · '+opz.citazione.libro+' · '+opz.citazione.pagina)]:[]),h('div.bottoni',null,
+      note.append(h('h2',null,scheda.titolo),num,...(opz.citazione?[h('p.piccolo',null,'Pagina citata · '+l.nome+' · '+opz.citazione.pagina)]:[]),h('div.bottoni',null,
         h('button.chip',{'aria-label':'Pagina precedente',onclick:()=>{i=Math.max(0,i-1);void mostra().catch(messaggio);}},'←'),
         h('button.chip',{'aria-label':'Pagina successiva',onclick:()=>{i=Math.min(pagine.length-1,i+1);void mostra().catch(messaggio);}},'→'),segna),
         h('div.chips',null,h('button.chip',{'aria-label':'Riduci zoom PDF',onclick:()=>{zoom=Math.max(0.5,zoom-0.25);void mostra().catch(messaggio);}},'−'),

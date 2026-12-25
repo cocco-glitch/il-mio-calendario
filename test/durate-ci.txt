@@ -713,3 +713,4 @@ abbina.mjs 1 m
 legami 30 m
 chiedi_fonti 16 m
 piano_libro_fisso 20 m
+libri_due_dispositivi 40 m

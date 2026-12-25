@@ -480,6 +480,12 @@ function libriScelta(opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' }
   return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (s === 'pdf' ? pdf(l) : s === 'indice' ? ind(l) : pdf(l) || ind(l)))
     .sort((a, b) => testa(a) - testa(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
 }
+/** 25/12: il titolo che ha ADESSO il libro di una citazione. Le domande tengono quello di allora, che in un libro nato da un piano era l'id di Drive:
+ *  si ritrova dall'id del PDF o dalla versione (l'impronta dei byte). Se non si trova, o c'è ancora un libro con quel titolo, resta com'è. */
+function titoloCitato(r: SourceRefN): string {
+  const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted);
+  return ls.some(l => l.nome === r.libro) ? r.libro! : ls.find(l => (l.pdf || []).some(p => !!p.id && p.id === r.libro || !!r.versione && p.versione === r.versione))?.nome || r.libro || '';
+}
 /** U-052 (R10): l'unico selettore dei libri. Parte da `vuota` (mai un libro scelto in silenzio), raggruppa per materia (quella
  *  del contesto prima) e in fondo «＋ Aggiungi un libro…» apre l'ingresso della Biblioteca: il libro aggiunto diventa la scelta.
  *  Chi lo usa ascolta `change` con addEventListener (la voce «Aggiungi» non arriva mai). */
@@ -517,11 +523,34 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
 }
 /** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
  *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
- *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe. */
-function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | undefined {
+ *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe.
+ *  25/12 (D): per nome, prima fra i libri della materia del piano, se è uno solo. In un'altra materia (o scritta in due modi) solo se è l'unico della Biblioteca e il libro del piano non risulta
+ *  eliminato: il piano di Diritto con «slides.pdf» eliminato apriva quello di Biologia. Meglio nessun libro che le pagine di un altro. */
+function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f: PdfLibro } | undefined {
   const n = (x: string) => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
-  return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
+  const suo = c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)); if (suo || !nome) return suo;
+  const o = c.filter(x => x.f.id && n(x.f.nome) === n(nome)), attivi = (l: typeof o) => { const v = l.filter(x => (x.l.pdf || []).includes(x.f)); return v.length ? v : l; };
+  const sua = attivi(o.filter(x => stessaMateria(x.l.materia, materia))), x = sua.length ? sua : attivi(o); if (x.length !== 1) return undefined;
+  const eliminato = () => (Array.from(Stato.rec.values()) as LibroRec[]).some(l => l.type === 'libro' && (l.deleted ? JSON.stringify(l).includes(JSON.stringify(id)) : (l.pdfVia?.[id] || 0) > 0));
+  return sua.length || !eliminato() ? x[0] : undefined;
+}
+/** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti
+ *  doppi. Resta quello di Drive, che riceve letture, pagine confermate e cartella; il nuovo va via senza passare dal Cestino. Solo se è certo: lo stesso file (id del PDF), l'unico del libro nuovo, che
+ *  Drive non ha mai visto (`visti`) e che nessun altro elemento salvato cita. Se no restano due. */
+async function riunisciLibri(vivi: Set<string>, visti: Map<string, number>): Promise<void> {
+  const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), coppie = libri.flatMap(l => { const m = /^(.+)~([0-9a-f]{8})$/.exec(l.id), p = l.pdf?.[0];
+    if (!m || !p?.id || l.pdf.length > 1 || l.pdfCestino?.length || visti.has(l.id) || sha256Hex(p.id).slice(0, 8) !== m[2]) return [];
+    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g ? [[l, g] as const] : []; });
+  if (!coppie.length) return;
+  const miei = (r: Rec) => coppie.some(([l]) => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id), via: string[] = [];
+  const altri = Array.from(Stato.rec.values()).filter(r => !miei(r)).map(r => JSON.stringify(r, (k, x) => k === 'libro' && Array.isArray(x) ? undefined : x)).join('\n');   // il libro scritto in un piano ha anche gli id dei PDF: segue quello che resta
+  for (const [l, g] of coppie) if (!altri.includes(l.id)) {
+    const u = UnioneLibro.unisci({ ...l, id: g.id, updatedAt: 0 }, g), c = Stato.prendi('posto-' + l.id); if (!u) continue;
+    Stato.unisci([u, ...(c && !Stato.rec.has('posto-' + g.id) ? [{ ...c, id: 'posto-' + g.id }] : [])], 'unisci', true);
+    via.push(...Array.from(Stato.rec.values()).filter(r => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id).map(r => r.id));
+  }
+  if (via.length) await Stato.togliLocale(via);
 }
 /** Il PDF di una fonte del piano come tratto: id e nome di quello della Biblioteca, se c'è (quiz della voce). */
 /** 25/12 (caso 3, rilievo di D): il libro da cui è nato un piano fatto da un indice, scritto una volta: id del libro, poi quelli dei suoi PDF
@@ -553,7 +582,7 @@ function fissaLibri(): number {
 function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: string; pagine?: number[] } | undefined): { l: LibroRec; f: PdfLibro; base: number; da: number; a: number } | undefined {
   if (!r || !r.fileId) return undefined;
   const P = r.pagine || [], da = P[0], a = P[P.length - 1] ?? da;
-  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile); return x && { ...x, base: ((inFila(x.l).pdf.find(f => f.id === x.f.id) || x.f).segmentoDa || 1) - 1, da, a }; }
+  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile, p?.vincoliAI?.materiaCodice); return x && { ...x, base: ((inFila(x.l).pdf.find(f => f.id === x.f.id) || x.f).segmentoDa || 1) - 1, da, a }; }
   const v = (p as PkPianoAI | undefined)?.vincoliAI, fisso = v && (v.libro || Stato.prendi<LibroPianoRec>('lp-' + p!.id)?.libro);
   let l = fisso ? [Stato.prendi<LibroRec>(fisso[0]), ...fisso.slice(1).map(id => pdfDelLibro(id)?.l)].find(libroVivo) : (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(libroVivo);
   if (!l && v && !fisso) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
