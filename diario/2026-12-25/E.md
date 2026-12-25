@@ -16,3 +16,9 @@
 ## 21:54Z
 - stima corretta: 22 minuti invece di 4, il pre-push ha scelto 52 test (55 file di codice nell'unione); 11 su 52 finiti, nessun rosso; fine 22:07-22:10Z.
 - 6g.1.x3 preso per il 28: legge i chiamanti, prove a spinta finita.
+
+## 22:08Z
+- esito: pre-push verde in 1.323 s, 52 test E2E; X = 247d737f su GitHub alle 22:07Z, ramo a 8de1ef6b.
+- commit 8f63e460 (limiti della coda in docs/MANUTENZIONE.md), solo sul suo ramo, non spinto.
+- inizio: 6g.1.x3, cura e prova scritte, rosso e verde in corso.
+- B: X verso claude/aggiunta-drive e i test completi; a D il via su X da sola; a C l'unione locale del 26.
