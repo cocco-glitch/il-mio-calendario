@@ -3374,3 +3374,6 @@
 
 ## 10:22Z
 - 10:22Z C: c69811bd su GitHub, pre-push verde; CI lanciata da B, D comincia.
+
+## 10:23Z
+- 10:23Z F: 07-lezione.ts:63 confermato, media; correzione nella terza uscita.
