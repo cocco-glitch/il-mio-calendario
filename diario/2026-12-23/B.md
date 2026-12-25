@@ -3800,3 +3800,6 @@
 
 ## 17:32Z
 - 17:31Z E: 8945eddd, attesa corretta; a D.
+
+## 17:32Z
+- 17:32Z E: durata legata alla lunghezza del testo; proposta di dire in quale appunto è finita la pagina.
