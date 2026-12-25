@@ -3296,3 +3296,6 @@
 
 ## 08:55Z
 - 08:55Z E: con la memoria piena si perde l'audio ma il testo torna; gravità media.
+
+## 09:01Z
+- UTENTE: «si va bene» a tre richieste: misure in «Lezioni audio» (sola lettura), frase «Dati e backup», frase sulla trascrizione. Esito: la cartella non esiste.
