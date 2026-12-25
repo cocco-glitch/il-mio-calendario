@@ -3311,3 +3311,6 @@
 
 ## 09:12Z
 - 09:12Z C: rosso di zerotoken spiegato, 8a130975 in locale; A consegna «Libro e pagine» 09:45Z. Testa finale di C verso 10:15Z.
+
+## 09:16Z
+- 09:15Z F: tre commit pronti in locale, push in corso; p8 spiegato. C unisce.
