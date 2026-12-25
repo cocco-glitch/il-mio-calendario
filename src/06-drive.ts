@@ -277,10 +277,12 @@ const Drive = (() => {
 
   /** Carica (crea o aggiorna) un file; contenuto testo o Blob. Ritorna l'id. */
   async function carica(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<string> {
-    return (await caricaMeta(nome, parent, contenuto, mime, idEsistente)).id;
+    const r = await caricaMeta(nome, parent, contenuto, mime, idEsistente), n = (contenuto as Blob).size;
+    if (n >= 0 && r.size && +r.size !== n) throw new Error('Copia incompleta su Drive: ' + r.size + ' byte su ' + n);   // 25/12: chi chiama non la segna come salvata, e ci riprova
+    return r.id;
   }
   /** U-182 (R22): come carica, ma restituisce anche version e modifiedTime (la firma del file appena scritto). */
-  async function caricaMeta(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<{ id: string; version?: string; modifiedTime?: string }> {
+  async function caricaMeta(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<{ id: string; size?: string; version?: string; modifiedTime?: string }> {
     const meta = idEsistente ? { name: nome } : { name: nome, parents: [parent] };
     const form = new FormData();
     form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));

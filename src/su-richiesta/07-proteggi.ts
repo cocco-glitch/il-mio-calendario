@@ -8,7 +8,7 @@
 // - caricaAudio(): a ogni sincronizzazione le registrazioni salvate vanno in «Calendario personale/Lezioni audio» (si spegne in I miei dati);
 //   una registrazione cresciuta dopo il caricamento si ricarica sullo stesso file.
 // =====================================================================
-type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number };
+type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number; mis?: number };   // mis: byte confermati da Drive
 const Proteggi = (() => {
   const negozio = async <T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> => {
     const d = await dbAudio(); if (!d) return undefined;
@@ -18,7 +18,7 @@ const Proteggi = (() => {
     });
   };
   const registrazioni = async () => ((await negozio<RegAudio[]>('readonly', r => r.getAll())) || []).filter(m => m && m.n > 0);
-  const daCaricare = (m: RegAudio) => !m.drive || (m.driveN || 0) < m.n;
+  const daCaricare = (m: RegAudio) => !m.drive || !m.mis || (m.driveN || 0) < m.n;   // 25/12: senza misura (le vecchie) può essere a 0 byte: si controlla
   async function pdfSoloQui(): Promise<number> {
     const dubbi = new Set(Stato.tutti<LibroRec>('libro').flatMap(l => elencoDi(l.pdf).filter(copiaDubbia).map(p => p.id)));   // 6g.1.aa: la copia può essere della versione vecchia
     try {   // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
@@ -87,17 +87,21 @@ const Proteggi = (() => {
       try {
         const reg = (await registrazioni()).filter(daCaricare); if (!reg.length) return 0;
         const cart = await D.sottocartella('Lezioni audio');
-        for (const m of reg) {
-          const b = new Blob((await negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~')))) || [], { type: m.tipo });
+        for (const m of reg) try {   // uno che Drive rifiuta non ferma gli altri
+          const z = await negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~')));
+          if (!z || z.length < m.n) continue;   // 25/12: cancellata nel frattempo, o archivio che non si legge: 0 byte prendevano il posto della copia buona
+          const b = new Blob(z, { type: m.tipo });
+          // si rimanda solo se su Drive ce n'è meno che qui; un file cestinato o eliminato si rifà. Senza misura si riprova più tardi
+          const su = m.drive && await D.api('files/' + m.drive, { query: { fields: 'size,trashed' } }).catch(e => { if (/^Drive 404/.test(e.message)) return { trashed: 1 }; throw e; }), c = su && !su.trashed; if (c && !su.size) continue;
           const est = (m.tipo.split('/')[1] || 'm4a').split(';')[0], nome = (m.nome + ' ' + m.quando.slice(0, 16).replace('T', ' ')).replace(/[\\/:*?"<>|]/g, '-') + '.' + est;
-          const id = await D.carica(nome, cart, b, m.tipo || 'audio/mp4', m.drive);
+          const id = c && +su.size >= b.size ? m.drive : await D.carica(nome, cart, b, m.tipo, c ? m.drive : undefined);
           // rilegge la scheda: la registrazione può essere cresciuta mentre caricavo (driveN = blocchi effettivamente caricati)
-          const n0 = m.n; await negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio | undefined; if (x) r.put({ ...x, drive: id, driveN: Math.max(x.driveN || 0, n0) }, m.id); }; });
+          await negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio | undefined; if (x) r.put({ ...x, drive: id, driveN: Math.max(x.driveN || 0, m.n), mis: b.size }, m.id); }; });
           fatte++;
-        }
+        } catch (e) { console.warn(e); }
       } catch (e) { console.warn(e); }
       return fatte;
     })().finally(() => { inCorso = null; }));
   }
-  return { registra, modifiche, soloQui, elenco, cambio, esci, caricaAudio, pdfSoloQui, immagini };
+  return { get inCorso() { return inCorso; }, registra, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

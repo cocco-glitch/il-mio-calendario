@@ -145,7 +145,7 @@ const Registrazioni = (() => {
   const segna = (id: string, gia: Gia) => fai('readwrite', r => { const q = r.get(id); q.onsuccess = () => { if (q.result) r.put({ ...q.result, gia }, id); }; });
   const elenco = async () => ((await fai<Reg[]>('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
   const audio = async (m: Reg) => new Blob((await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
-  const elimina = (id: string) => fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); });
+  const elimina = async (id: string) => { if (typeof Proteggi !== 'undefined') await Proteggi.inCorso; return fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); }); };   // 25/12: prima finisce la copia su Drive
   return { aggiungi, segna, elenco, audio, elimina };
 })();
 

@@ -35,6 +35,7 @@ FINTI = """() => {
   Drive.sincronizza = async () => { Drive.stato.sync = 'ok'; };
   Drive.logout = () => { window.__uscito = true; };
   Drive.sottocartella = async n => 'cart-' + n;
+  Drive.api = async p => ({ size: String((__up.filter((x, i) => p === 'files/' + (x.idEs || 'aud' + (i + 1))).pop() || { peso: 0 }).peso) });   // la misura del file su Drive
   Drive.carica = async (nome, parent, b, mime, idEs) => { if (__rompi) throw new Error('rete assente'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null }); return idEs || 'aud' + __up.length; };
 }"""
 
