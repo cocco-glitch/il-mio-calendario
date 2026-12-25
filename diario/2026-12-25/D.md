@@ -45,3 +45,8 @@
 - esito 43e0b30d: SÌ per il 27, da solo. Copia completa con 36, 2.500 e 6.000 elementi. Bassi: 3,1 s senza avviso a 30 MB; messaggio sempre «memoria piena».
 - B → D: chiarire 35 test contro 34 su 34; poi 4d4e1a7b di F.
 - non provati: iPad, Safari, Drive, Google e ntfy veri, memoria davvero piena, suite intera da D.
+
+## 22:45Z
+- correzione: su 43e0b30d i test sono 34, tutti verdi, nessuno escluso; contava la riga «FINITO» del registro.
+- blocco: 4d4e1a7b di F non è ancora su GitHub.
+- limiti scritti prima del codice: T1 0 tocchi persi e 0 doppi su 200 per caso; T2 ridisegno nei tre istanti; T3 ordine degli eventi di Safari simulato, click in ritardo o assente; T4 scorrere, tenere premuto, trascinare e tocco annullato non scattano; T5 due tocchi rapidi non saltano la conferma e il tocco non finisce sull'elemento comparso sotto il dito; T6 tastiera e lettore di schermo come oggi; T7 test rosso sulla base.
