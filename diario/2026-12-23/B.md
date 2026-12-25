@@ -3252,3 +3252,6 @@
 
 ## 08:17Z
 - UTENTE: «sì, la disposizione va bene, mandami il link per l'iPad».
+
+## 08:20Z
+- 08:20Z G: f440bc78, blocchi scomponibili (piano → oggi → argomento → materiali → crea/studia); prova-scomponi.js 20 su 20, prova.js 15 su 15; non provati telefono vero, Safari, lettore di schermo; solo docs.
