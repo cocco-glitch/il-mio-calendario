@@ -27,10 +27,10 @@ const Proteggi = (() => {
       return (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && (!copiaDrive(id) || dubbi.has(id))).length;
     } catch (_) { return 0; }
   }
-  function immagini(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }
+  function immagini(): number { try { return JSON.parse(localStorage.getItem('imc-allegati-attesa')!).length || 0; } catch (_) { return 0; } }
   async function soloQui(): Promise<{ audio: number; img: number; pdf: number }> {
-    const [reg, pdf] = await Promise.all([registrazioni(), pdfSoloQui()]);
-    return { audio: reg.filter(daCaricare).length + document.querySelectorAll('.solo-mem').length, img: immagini(), pdf };
+    const [reg, pdf, foto] = await Promise.all([registrazioni(), pdfSoloQui(), Allegati.riconta()]);
+    return { audio: reg.filter(daCaricare).length + document.querySelectorAll('.solo-mem').length, img: Math.max(immagini(), foto), pdf };
   }
   const n = (k: number, uno: string, piu: string) => k + ' ' + (k === 1 ? uno : piu);
   /** «2 registrazioni audio, 1 immagine» (vuoto se non c'è niente). */
