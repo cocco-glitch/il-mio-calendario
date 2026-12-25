@@ -13,7 +13,7 @@ interface StatoQuiz { P: VoceQuiz[]; cur: number; ripasso: boolean; apertaX: boo
   mq: 'neuro' | 'esame'; storia: { ms: number; ok: boolean }[]; faticaOn: boolean; faticaZitta: number; consegnato?: boolean;
   /** 25/12: domande nascoste durante il quiz, con la loro risposta: ripristinate, tornano com'erano */ tolte?: VoceQuiz[]; }
 type FormatoEsameQ = 'quiz' | 'orale' | 'scritta';
-interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti: number; piano?: string; voce?: string; focus?: [string, string][];
+interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti: number; piano?: string; voce?: string; /** revisione: la simulazione di cui si rivedono gli errori */ rivede?: string; focus?: [string, string][];
   /** già consegnata: rifarla non aggiunge simulazioni allo storico */ consegnato?: boolean; penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }
 interface InfoQuiz { occh: string; titolo: string; chiudi?: () => void; immagini?: Record<string, string>; modo?: 'neuro' | 'esame'; diagnostica?:boolean;
   prova?: boolean; verifica?: boolean; focus?: string; fine?: (r: RisultatoQuiz) => void; ferma?: (f: () => void) => void;

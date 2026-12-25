@@ -328,6 +328,12 @@ const Studio = (() => {
     // 23/12: riconosciuta da «Ricalcola» (VocePianoAI.mat = quando): vale finché l'utente, dopo, non la rimette da fare
     let s = svolte.get(p); if (!s) svolte.set(p, s = new Map(p.giorni.flatMap(g => g.voci.map(v => [v.k, (v as VocePianoAI).mat || 0] as [string, number])))); return (s.get(k) || 0) > (r?.updatedAt || 0);
   }
+  /** Giorno in cui una voce è stata svolta, '' se non lo è. Simulazioni e revisioni non hanno la spunta: vale il record della simulazione, di quel piano. */
+  function svolta(v: VocePiano, p: PkPiano): string {
+    if (stepFatto(v.k, p)) return prog('step-' + v.k)?.data || ymd(oggi());
+    for (const s of simDelPiano(p.id)) { if (s.voce === v.k) return s.data; if (s.rivista?.k === v.k) return s.rivista.g; }
+    return '';
+  }
   function segnaStepAMano(k: string, p: PkPiano, si: boolean): void { segna(p.modo === 'raffinamento' ? 'step-raff-' + k : 'step-' + k, { fatta: si }); }
   function vociDelGiorno(g: Date): VoceGiorno[] {
     const k = ymd(g), out: VoceGiorno[] = [];
@@ -383,7 +389,7 @@ const Studio = (() => {
   }
 
   return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
-    dataVoce, oraVoce, conOra, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
+    dataVoce, oraVoce, conOra, stepFatto, svolta, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
 })();
 
 // ---------- Visore a tutto schermo (quiz e PDF) ----------
@@ -738,6 +744,25 @@ function barra(fatte: number, tot: number, colore?: string): HTMLElement {
 function voceAvviabile(v: VocePiano): boolean {
   return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t));
 }
+const avviaProva = (p: PkPiano, v: VocePiano): void => conMotoreStudio(() => ComponiQuiz.daVoce(p, v));
+const eRevisione = (v: VocePiano): boolean => /^REV-/.test(v.k) || /^🔍/.test(v.t);
+const simDelPiano = (pid: string): SimulazioneApp[] => Simulazioni.tutte().filter(s => !s.deleted && (s as SimulazioneApp).piano === pid) as SimulazioneApp[];
+/** L'ultima simulazione in app del piano: è quella che «Revisione» riapre. */
+const ultimaSim = (pid: string): SimulazioneApp | undefined => simDelPiano(pid).find(s => s.errate);
+/** Materia di una prova; '' se il piano ne ha più d'una. */
+function materiaProva(p: PkPiano): string {
+  const l = new Set(p.vincoliAI ? [p.vincoliAI.materiaCodice] : p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k))));
+  return l.size === 1 ? nomeMateria([...l][0]) : '';
+}
+type VoceOggi = VoceGiorno & { prova: boolean; fatto?: boolean };
+/** 26/12 (6g.1.bt): lo studio di oggi per tessera, Agenda e «Adesso»: gli step più simulazioni, verifiche e revisioni (non riposo, riserva, buffer…).
+ *  `fatto` di una prova = il record della sua simulazione; di una revisione = gli errori rivisti oggi, `undefined` se non c'è niente da rivedere (non si conta). */
+function studioDiOggi(): VoceOggi[] {
+  return Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale || voceAvviabile(x.v)).map(x => {
+    const { p, v } = x, u = v.speciale && eRevisione(v) ? ultimaSim(p.id) : undefined;
+    return { ...x, prova: !!v.speciale, fatto: !!Studio.svolta(v, p) || u?.rivista?.g === ymd(oggi()) || (v.speciale && eRevisione(v) && (u?.rivista || !u?.errate!.length) ? undefined : false) };
+  });
+}
 /** G-4 (16/12, scelta dell'utente): «🃏 Dip» e «🃏 Offloading» del piano AI aprono le flashcard degli argomenti di quel giorno
  *  (mazzi di «Prepara la giornata»), se no quelle di tutto il piano. Il ripasso è «a richiesta»: anche le carte non ancora scadute. */
 const DIP = /~(DIP|OFF)~/;
@@ -750,7 +775,7 @@ function carteDelGiorno(pid: string, g?: { voci: VocePiano[] }): void {
 function rigaStudio(x: VoceGiorno): HTMLElement {
   const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
   const sim = voceAvviabile(x.v), pag = x.v.speciale ? '' : pagineStep(x.v.k);   // allineamento al Piano (14/12): le pagine in linguetta
-  const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (DIP.test(x.v.k)) { carteDelGiorno(x.p.id, x.g); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
+  const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { avviaProva(x.p, x.v); return; } if (DIP.test(x.v.k)) { carteDelGiorno(x.p.id, x.g); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(x.v)),
       h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''),
@@ -1003,7 +1028,7 @@ function vistaPiano(piano: PkPiano): HTMLElement {
           return h('div.voce-lista.task' + (fatto ? '.fatto' : '') + (nu?.scelta ? '.scelta' : ''), null,
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? segnoSpunta() : ''),
-            lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (DIP.test(v.k)) carteDelGiorno(piano.id, go); else if (t) { UI.studioSub = v.k; disegna(); } else if (nu) nu.apri(); else menu?.click(); } },
+            lungo(h('button.voce-corpo', { onclick: () => { if (sim) avviaProva(piano, v); else if (DIP.test(v.k)) carteDelGiorno(piano.id, go); else if (t) { UI.studioSub = v.k; disegna(); } else if (nu) nu.apri(); else menu?.click(); } },
               h('span.voce-titolo', null, nu ? nu.tit : Studio.nomeVoce(v)),
               // redesign: l'urgenza in testa, a parole (prima «in ritardo» stava in fondo e la riga lo tagliava); le pagine in linguetta
               h('span.voce-sotto', null, tardi ? h('span.in-ritardo', null, 'In ritardo') : null, tardi ? ' · ' : '', [nu?.liv, sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano))].filter(Boolean).join(' · '),

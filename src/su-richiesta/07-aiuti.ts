@@ -18,7 +18,7 @@ const Aiuti = (() => {
     { id: 'ripresi', dove: [], sel: '.ripresi', testo: 'Finita una lezione, fino a 3 domande che avevi sbagliato e c’entrano, anche di altre materie. Rispondi a mente e segna «La sapevo» o no: vale anche per la sua flashcard. Le sceglie Claude; se non c’è un legame vero, niente.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
-    { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi, in cima gli scaduti. Da 5 voci in su se ne vedono 3: «Altri N nel calendario» apre il giorno. Tieni premuta una riga per le azioni.' },
+    { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi, in cima simulazioni e revisioni del piano e gli scaduti. Da 5 voci in su se ne vedono 3: «Altri N nel calendario» apre il giorno. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz. ' +
       'Un argomento breve fa tutti i livelli (L1–L4) in una sessione: mappa e quiz sono nel suo menu.' },
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa».' },
@@ -192,6 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.', ['agendaoggi', 'adesso', 'oggipiega']],
     ['2026-12-25', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
     ['2026-12-25', 'Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.', ['scollega']],
     ['2026-12-25', 'Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».', ['apstrumenti']],
@@ -203,7 +204,6 @@ const Aiuti = (() => {
     ['2026-12-25', 'Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.', ['scollega']],
     ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
-    ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

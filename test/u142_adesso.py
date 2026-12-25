@@ -80,7 +80,9 @@ def apri(b, quando):
     pg.clock.install(time=quando)
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => Studio.pkStep().length >= 1", timeout=20000)
-    return ctx, pg, errori
+    # 26/12 (6g.1.bt): una simulazione del piano prevista oggi viene prima di tutto (oggi_prove.py); qui si guarda la sessione, quindi risulta già fatta
+    pg.evaluate("""() => { for (const x of Studio.vociDelGiorno(oggi())) if (voceAvviabile(x.v)) Stato.salva({ id: 'sim-' + x.v.k, type: 'simulazione', updatedAt: 0, data: ymd(oggi()), ora: '06:00', fileId: 'app', nome: x.v.t, minuti: 9, limite: 9, piano: x.p.id, voce: x.v.k, errate: [] }); }""")
+    ricarica(pg); return ctx, pg, errori
 
 def ricarica(pg):
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => Studio.pkStep().length >= 1", timeout=20000)
