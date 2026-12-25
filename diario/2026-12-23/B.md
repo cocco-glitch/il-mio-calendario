@@ -3350,3 +3350,6 @@
 
 ## 09:59Z
 - 09:59Z E: 1–6 pronti sopra F; elenco «Registrazioni salvate» alle 10:45Z.
+
+## 10:00Z
+- 10:00Z A: 009c84c0; fermo su p8, già corretto da F (B non l'aveva avvisato). C aspetta la patch fino alle 10:10Z.
