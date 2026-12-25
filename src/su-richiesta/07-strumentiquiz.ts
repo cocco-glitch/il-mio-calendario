@@ -156,11 +156,13 @@ const StrumentiQuiz = (() => {
       const nome = nomeMateria();
       if (!nome) { avviso('Scegli o scrivi la materia.'); return; }
       stato.textContent = 'Cerco su Drive…'; elenco.textContent = '';
-      const visti = new Map<string, FileDrvSQ>();
-      const aggiungi = (fs: FileDrvSQ[]) => fs.forEach(f => { if (f.mimeType !== 'application/vnd.google-apps.folder' && !visti.has(f.id)) visti.set(f.id, f); });
+      const visti = new Map<string, FileDrvSQ>(), CARTELLA = 'application/vnd.google-apps.folder', lasciati: string[] = []; let fuori = false;
+      /** I primi `max` file; gli altri si contano: restano fuori solo se non arrivano da un'altra ricerca. */
+      const aggiungi = (fs: FileDrvSQ[], max = 1e9) => fs.filter(f => f.mimeType !== CARTELLA).forEach((f, i) => { if (i >= max) lasciati.push(f.id); else if (!visti.has(f.id)) visti.set(f.id, f); });
       try {
-        aggiungi(await Drive.cerca(nome));
-        for (const c of (await Drive.cercaCartelle(nome)).slice(0, 6)) aggiungi((await Drive.elencaCompleti(c.id)).slice(0, 200));
+        aggiungi(await Drive.cerca(nome, '', false, 41), 40);   // il 41° dice solo che ce ne sono altri
+        const cartelle = await Drive.cercaCartelle(nome), lette = cartelle.slice(0, 6); fuori = cartelle.length > 6;
+        for (const c of lette) { const fs = await Drive.elencaCompleti(c.id); aggiungi(fs, 200); if (fs.some(f => f.mimeType === CARTELLA && !lette.some(x => x.id === f.id))) fuori = true; }   // le sottocartelle non si leggono: si dice
         for (const t of ['syllabus', 'programma', 'appell']) aggiungi((await Drive.cerca(t)).filter(f => new RegExp(MasterPrompt.slug(nome).slice(0, 5), 'i').test(MasterPrompt.slug(f.name)) || /syllabus/i.test(f.name)));
       } catch (e) { stato.textContent = '⚠️ Ricerca non riuscita: ' + (e instanceof Error ? e.message : String(e)); return; }
       const fs = [...visti.values()], c = classifica(fs);
@@ -168,6 +170,7 @@ const StrumentiQuiz = (() => {
       gruppi = [...c.libri.entries()].map(([nomeL, files]) => gruppoLibro(nomeL, files));
       scelti.clear(); [...altri.slide, ...altri.guide, ...altri.quiz, ...altri.indici].forEach(f => scelti.add(f.id));
       stato.textContent = fs.length ? 'Trovati ' + fs.length + ' file: togli la spunta a quelli da non usare e misura i libri.' : 'Nessun file trovato con il nome della materia: il prompt chiederà all\'AI di cercarli.';
+      if (fuori || lasciati.some(id => !visti.has(id))) { stato.textContent += ' Su Drive c\'è altro, rimasto fuori: se ti serve, scrivi i nomi dei file più sotto, in «Fonti senza Drive».'; aMano.open = true; }
       disegnaElenco();
     }
     /** Misura e mappa già salvate nel record `libro` di questa materia, se c'è. */
@@ -214,12 +217,12 @@ const StrumentiQuiz = (() => {
       });
       const sez = (titolo: string, xs: FileDrvSQ[], nota?: string) => {
         if (!xs.length) return;
-        elenco.appendChild(h('p', null, h('b', null, titolo), nota ? h('span.piccolo.tenue', null, ' ' + nota) : null));
-        xs.slice(0, 25).forEach(f => {
+        const conto = h('span.piccolo.tenue', { role: 'status' }), conta = () => { conto.textContent = xs.length > 25 ? ' ' + xs.filter(f => scelti.has(f.id)).length + ' scelti su ' + xs.length + ', compresi quelli non mostrati' : ''; }; conta();
+        elenco.append(...aBlocchi('fonti' + titolo, nomeMateria() + xs.length, [{ voci: xs, sezione: () => { const s = h('div', null, h('p', null, h('b', null, titolo), nota ? h('span.piccolo.tenue', null, ' ' + nota) : null, conto)); return [s, s]; } }], f => {
           const c = h('input', { type: 'checkbox', checked: scelti.has(f.id) || undefined, 'aria-label': 'Usa ' + f.name }) as HTMLInputElement;
-          c.addEventListener('change', () => { if (c.checked) scelti.add(f.id); else scelti.delete(f.id); });
-          elenco.appendChild(h('label.riga-tra.piccolo', null, f.name, c));
-        });
+          c.addEventListener('change', () => { if (c.checked) scelti.add(f.id); else scelti.delete(f.id); conta(); });
+          return h('label.riga-tra.piccolo', null, f.name, c);
+        }, { primo: 25, passo: 100 }));
       };
       sez('🎞️ Slide e dispense', altri.slide); sez('🧭 Syllabus e appelli', altri.guide); sez('📑 Indici', altri.indici);
       sez('🧩 Quiz già fatti', altri.quiz, '(l\'AI non li duplicherà)');
@@ -361,21 +364,25 @@ const StrumentiQuiz = (() => {
       return classifica(fs);
     }
     function valori(): FontiSQ {
-      const m = daIncollate(), nomi = (xs: FileDrvSQ[], tutti = false) => xs.filter(f => tutti || scelti.has(f.id)).map(f => f.name);
+      // prima i nomi scritti a mano (il prompt ne cita 12 per tipo e conta gli altri), ognuno una volta sola
+      const m = daIncollate(), nomi = (t: keyof typeof altri) => [...new Set([...m.altri[t], ...altri[t].filter(f => scelti.has(f.id))].map(f => f.name))];
       const libriMan: LibroMP[] = [...m.libri.entries()].map(([nome, files]) => daRecord({ nome, pdf: files.map(f => f.name) }));
-      const libriDrv = gruppi.filter(g => g.usa).map(g => g.libro), visti = new Set(libriDrv.map(l => l.nome));
+      // le parti scritte a mano di un libro trovato su Drive si aggiungono alle sue, in ordine di pagina (prima sparivano)
+      const seg = (n: string) => MasterPrompt.segmentoDa(n) || 0, libriDrv = gruppi.filter(g => g.usa).map(({ libro: l }) => {
+        const pdf = [...new Set([...l.pdf, ...(m.libri.get(l.nome) || []).map(f => f.name)])];
+        return pdf.length === l.pdf.length ? l : { ...l, pdf: pdf.sort((a, b) => seg(a) - seg(b)), segmenti: pdf.some(seg) };
+      }), visti = new Set(libriDrv.map(l => l.nome));
       return { libri: [...libriDrv, ...libriMan.filter(l => !visti.has(l.nome))],
-        slide: [...nomi(altri.slide), ...nomi(m.altri.slide, true)], guide: [...nomi(altri.guide), ...nomi(m.altri.guide, true)],
-        indici: [...nomi(altri.indici), ...nomi(m.altri.indici, true)], quiz: [...nomi(altri.quiz), ...nomi(m.altri.quiz, true)],
+        slide: nomi('slide'), guide: nomi('guide'), indici: nomi('indici'), quiz: nomi('quiz'),
         vietati: [...altri.vietati, ...m.altri.vietati].map(f => f.name) };
     }
     const nomiNoti = () => [...gruppi.flatMap(g => g.files), ...altri.slide, ...altri.guide, ...altri.quiz, ...altri.indici, ...altri.vietati].map(f => f.name)
       .concat(incollate.value.split('\n').map(x => x.trim()).filter(Boolean));
+    const aMano = h('details', { open: (!Drive.pronto && !!iniziali) || undefined }, h('summary', null, '📎 Fonti senza Drive (nomi dei file da allegare all\'AI)'),
+      h('p.piccolo.tenue', null, 'Scrivi un nome per riga o scegli i file: l\'app legge solo il nome, i file li alleghi tu alla chat dell\'AI.'), incollate, chipFile(daFile, 'Scegli i file'),
+      h('p.piccolo.tenue', null, 'Misura le pagine di un libro dal dispositivo: l\'app legge i numeri di pagina del PDF qui (il file non viene salvato né inviato).'), chipFile(daPdf, 'Scegli i PDF')) as HTMLDetailsElement;
     const el = h('div.fonti', null,
-      h('button.btn.neutro', { type: 'button', onclick: () => { cercaDrive(); } }, '🔎 Cerca materiale su Drive'), stato, elenco,
-      h('details', { open: (!Drive.pronto && !!iniziali) || undefined }, h('summary', null, '📎 Fonti senza Drive (nomi dei file da allegare all\'AI)'),
-        h('p.piccolo.tenue', null, 'Scrivi un nome per riga o scegli i file: l\'app legge solo il nome, i file li alleghi tu alla chat dell\'AI.'), incollate, chipFile(daFile, 'Scegli i file'),
-        h('p.piccolo.tenue', null, 'Misura le pagine di un libro dal dispositivo: l\'app legge i numeri di pagina del PDF qui (il file non viene salvato né inviato).'), chipFile(daPdf, 'Scegli i PDF')));
+      h('button.btn.neutro', { type: 'button', onclick: () => { cercaDrive(); } }, '🔎 Cerca materiale su Drive'), stato, elenco, aMano);
     return { el, valori, nomiNoti };
   }
   /** Regole del dossier di una materia/step (se lo step non ha risposte: tutta la materia) e controllo privacy. */

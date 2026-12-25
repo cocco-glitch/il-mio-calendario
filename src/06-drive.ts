@@ -309,13 +309,13 @@ const Drive = (() => {
   }
   /** Elenco completo (tutte le pagine) dei file di una cartella. */
   /** Cerca file nel Drive (sola lettura): per nome, opzionalmente per tipo. Più recenti prima. */
-  async function cerca(testo: string, mime?: string, miei = false): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
+  async function cerca(testo: string, mime?: string, miei = false, quanti = 40): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
     // v0.18: con mime = cartella cerca solo cartelle (import di mazzi), altrimenti solo file
     let q = "trashed = false";
     q += mime ? " and mimeType = '" + mime + "'" : " and mimeType != 'application/vnd.google-apps.folder'";
     if (testo.trim()) q += " and name contains '" + testo.trim().replace(/\\/g, '').replace(/'/g, "\\'") + "'";
     if (miei) q += " and 'me' in owners";   // C-15 (22/12): i file del ponte condivisi da un altro account non sono i miei
-    const r = await api('files', { query: { q, fields: 'files(id,name,mimeType,webViewLink,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '40' } });
+    const r = await api('files', { query: { q, fields: 'files(id,name,mimeType,webViewLink,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '' + quanti } });
     return r.files || [];
   }
   /** v0.18: contenuto di una cartella con tipo e data (sottocartelle incluse), per importare i mazzi. */
