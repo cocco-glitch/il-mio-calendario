@@ -3314,3 +3314,6 @@
 
 ## 09:16Z
 - 09:15Z F: tre commit pronti in locale, push in corso; p8 spiegato. C unisce.
+
+## 09:18Z
+- 09:17Z D su d31f82bb: disco illeggibile SÌ, tabelle SÌ, «Elimina per sempre» 5 su 8, «Libro e pagine» NO fino alla correzione di A.
