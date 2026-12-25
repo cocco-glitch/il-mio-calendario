@@ -4,6 +4,7 @@
 - M3 lo stesso file con un altro nome o già in un'altra materia: «già presente», nessun doppione; M4 «Annulla» alla domanda: quel file non entra e non lascia byte, i successivi sì;
 - M5 rete che cade nel selettore di Drive: lo dice, e chiudendo l'app torna libera.
 - M6 il file cambia sul dispositivo mentre si aggiunge: motivo in italiano e «Riprova», non «network error»; M7 riaggiunta una parte di un libro eliminato intero: il libro torna con tutte le sue parti, che si aprono.
+- M8 «Elimina per sempre»: ciò che cambia nel libro con la domanda aperta resta (indice, copia su Drive di un altro PDF); un PDF ripristinato nel frattempo, o che ora serve a un piano, non si elimina.
 Limite: un file già aggiunto da Drive e poi dal dispositivo non si riconosce uguale (di Drive non c'è l'impronta): si chiede. Uso: python3 test/materiali_strade.py"""
 import io, json, os, re, tempfile
 from urllib.parse import parse_qs, urlparse
@@ -84,6 +85,16 @@ with sync_playwright() as p:
     MET = "async bs => { const pdf = []; for (const [i, b] of bs.entries()) { const u = new Uint8Array(b), h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', u)), x => x.toString(16).padStart(2, '0')).join(''); await PdfCache.conserva('locale-' + h, u, h); pdf.push({ nome: 'Trattato ' + (i * 20 + 1) + '-' + (i * 20 + 20) + '.pdf', id: 'locale-' + h, versione: h, pagine: 20, segmentoDa: i * 20 + 1 }); } await Stato.salva({ id: Biblioteca.idLibro('Storia', 'Trattato'), type: 'libro', updatedAt: 0, nome: 'Trattato', materia: 'Storia', fonte: 'auto', mappa: null, pdf }); Stato.elimina(Biblioteca.idLibro('Storia', 'Trattato')); await Stato.scritto(); }"
     pg.evaluate(MET, [list(x['buffer']) for x in parti]); _, s = dispo(pg, [{**parti[1], 'name': 'Trattato 21-40.pdf'}]); r = pg.evaluate(LIBRI); a = pg.evaluate("async () => { const l = Stato.tutti('libro')[0]; return Promise.all((l?.pdf || []).map(p => PdfCache.blob(p.id, p.versione).then(b => !!b && b.size > 0))); }")
     ok(r == [['Trattato', 3, 0]] and a == [True] * 3 and 'ripristinato com’era' in s, 'M7 una parte sola riaggiunta: il libro torna intero e ogni parte ha i suoi byte', [r, a, s]); pg.context.close()
+    # M8
+    LIBRO = "() => Stato.salva({ id: 'lib-e', type: 'libro', updatedAt: 0, nome: 'Trattato', materia: 'Storia', fonte: 'auto', mappa: null, pdf: [{ nome: 'Resta.pdf', id: 'pdf-r', versione: 'r', pagine: 9 }], pdfCestino: [{ nome: 'Via.pdf', id: 'pdf-v', versione: 'v', pagine: 9, via: 1 }] })"
+    CAMBIA = {'altro': "async () => { const l = Stato.prendi('lib-e'); await Stato.salva({ ...l, indice: [{ capitolo: 'Uno', pagina: 1 }], indiceIl: Date.now(), pdf: l.pdf.map(p => ({ ...p, drive: 'copia-r' })) }); }",
+      'ripristinato': "async () => { await Stato.salva(BibliotecaUI.ripristinaPdf(Stato.prendi('lib-e'), 'pdf-v')); }", 'serve': "async () => { await Stato.salva({ id: 'ap-1', type: 'appunto', updatedAt: 0, titolo: 'Cita', testo: 'x', fonte: 'pdf-v' }); }"}
+    for n, fai in CAMBIA.items():
+        pg = app(); pg.evaluate("async () => { await caricaBibliotecaUI(); }"); pg.evaluate(LIBRO); pg.evaluate("() => { const l = Stato.prendi('lib-e'); window.__m = ''; window.__r = null; BibliotecaUI.eliminaPerSempre(l, l.pdfCestino[0], t => { window.__m = t; }).then(r => { window.__r = r; }); }")
+        t = pg.locator('.dialogo button', has_text='Elimina'); t.wait_for(); pg.evaluate(fai); t.click(); pg.wait_for_function('() => window.__r !== null'); r = pg.evaluate("() => { const l = Stato.prendi('lib-e'); return [__r, l.pdf.map(p => [p.id, p.drive || '']), (l.pdfCestino || []).map(p => p.id), (l.indice || []).length, __m]; }")
+        att = {'altro': [True, [['pdf-r', 'copia-r']], [], 1], 'ripristinato': [False, [['pdf-r', ''], ['pdf-v', '']], [], 0], 'serve': [False, [['pdf-r', '']], ['pdf-v'], 0]}[n]
+        if n == 'ripristinato': r[1] = sorted(r[1])
+        ok(r[:4] == att and (n != 'serve' or 'serve ancora' in r[4]), 'M8 «Elimina per sempre», con la domanda aperta: ' + {'altro': 'indice e copia dell’altro PDF restano', 'ripristinato': 'ripristinato, quindi non si elimina', 'serve': 'ora serve, quindi non si elimina'}[n], r); pg.context.close()
     b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
