@@ -775,4 +775,4 @@ libro_altrove 53 m
 serie_trascinata 13 m
 promemoria_altrove 13 m
 pdf_registro 12 m
-gcal_interrotto 9 m
+gcal_interrotto 60 m
