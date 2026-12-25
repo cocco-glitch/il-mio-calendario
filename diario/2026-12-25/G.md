@@ -55,3 +55,11 @@
 ## 22:16Z
 - verifica (limite prima dei numeri, sha256 7efdb59206793838): 11/01 messo a mano senza ora: dopo l'aggiornamento la data resta e l'ora resta vuota, 3 su 3. Piano e Ricalcola identici, avviso «Domani» giusto, «Com'è andato?» dalle 18 invece che dalle 15.
 - gravità bassa, nessuna cura; consiglio facoltativo al mattino. In corso: i 17 giorni fino all'esame.
+
+## 22:32Z
+- scena: 26/12 → 12/01, 6bef65c1, tre piani (10, 8, 8 argomenti da 160'), Personalizzata 10 ore, sei «Ricalcola», tre profili (tutto, 60%, un giorno saltato su 4); limiti prima dei numeri (sha256 7d1d9ecbbca67aa9, aggiunta f88170f3a5e12fdd).
+- verifica: nessun argomento fatto perso; massimo 561', 578', 561' su 600'; niente dopo le 11:00 dell'11/01; ripassi minimi rispettati; 0 errori; apertura 185→228 ms. Argomenti finiti l'11/01: 26, 19, 26 su 26.
+- rosso 1b: simulazioni e revisioni fatte escono dal piano dopo Ricalcola, spunta salva.
+- trovati: Oggi non nomina simulazioni e revisioni dell'8 e 9/01 (MEDIO); testo di Ricalcola con tutto fatto; «già fatti» conta le lezioni.
+- non provati: PDF e lezioni veri, dito, impegni in calendario, altre ore, iPhone, i dati veri dell'utente.
+- B → C: cure per il 28. B → G: giornata piena a 12 ore, poi la stessa scena sulla testa del 28.
