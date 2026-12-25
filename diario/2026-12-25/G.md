@@ -39,3 +39,9 @@
 - a posto: 07-calpilota, 07-progpilota, 07-lettore. Tolto dal conto un caso del lettore inventato da G; R9 rifatto con un criterio corretto dopo i numeri.
 - non provati: Safari, frequenza reale, orologi diversi, due compilazioni senza sincronizzare in mezzo.
 - B → F: R1-R4 in un commit per il 28. B → G: due versioni dell'app insieme (vecchia e nuova) sullo stesso Drive finto.
+
+## 22:07Z
+- limiti prima dei numeri (sha256 e821ce625b13f0f5); V ab27100e, N 6bef65c1, 3 giri per caso.
+- verifica: 4 casi a posto da soli; 3 restano al 10 senza ora (nota già scritta; salvataggio sul vecchio senza rete, con e senza nota). Aggiornare non basta: si corregge a mano.
+- B: nessuna cura nel 26, l'utente vede già l'11; controllo a mano di data e ora al mattino.
+- in corso: piano, avvisi, aggiornamento del service worker.
