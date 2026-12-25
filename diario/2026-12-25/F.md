@@ -42,3 +42,9 @@
 - esito e2e: 33 su 33 verdi sotto carico, rosso non riprodotto; causa provata a mano: ridisegno col dito giù (disegnaDaDati), il tocco non apre. Che sia la causa di quel rosso è probabile, non dimostrato.
 - prova: Centro quiz 7 su 7, 6 rossi su ab27100e; curato anche «Applica le patch».
 - B → F: cura del tocco nel 28 con cinque paletti e un tempo massimo di attesa.
+
+## 22:33Z
+- commit cf7dc75d (Centro quiz in due finestre, 7 su 7, 6 rossi su ab27100e): si rigeneravano domande già pronte; «Applica le patch» rimetteva le 18 vecchie; scheda interrotta che risultava «arrivata» dopo «Verifica le citazioni».
+- commit 4d4e1a7b (tocco perso, +236 byte su app.js): massimo 1,5 s, un ridisegno solo dopo il click, nessuna attesa se il dito si sposta oltre 10 px; dito_giu 13 su 13, 7 rossi prima; 72 su 74 al primo giro, scimmia senza blocchi in 6 semi.
+- aperto: lezione_lettore rosso una volta con 5 test insieme; B chiede 20 giri con e senza la cura. Safari non provato.
+- spinta in corso; inizio 07-rituali.
