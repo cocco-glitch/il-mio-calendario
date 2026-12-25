@@ -3620,3 +3620,6 @@
 
 ## 14:30Z
 - 14:30Z E: push di 43112266 partito; frase di «Butta» a copia in corso da chiedere all'utente.
+
+## 14:31Z
+- 14:31Z B: sì alla scheda 3.3.i.e di E, quarta uscita.
