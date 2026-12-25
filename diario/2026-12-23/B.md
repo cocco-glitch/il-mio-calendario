@@ -3011,3 +3011,6 @@
 
 ## 04:04Z
 - 04:04Z A: proposta di etichetta; sì di B alla regola, testo all'utente.
+
+## 04:04Z
+- 04:04Z D: nessuna regressione stanotte; tre difetti vecchi sui nomi uguali, ad A e C.
