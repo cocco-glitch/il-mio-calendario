@@ -11,3 +11,7 @@
 - B → D: testa X (F1–F12); intanto punti 2–6 su 3cd941e0; testa unita del 26; limiti per il 27.
 - B → A: esito di e0913806; N60; 6g.1.q; 6g.1.bi/ax se aperti; N62.
 - B → G: inventario in sola lettura delle etichette vecchie di DA-FARE.
+
+## 21:30Z
+- B: errore mio, avevo dato ad A e F sette voci già online (etichette vecchie in lista); verificati i 12 hash trovati da G.
+- B → A e F: al loro posto cercare in tutta l'app lo schema della foto persa (leggo la lista, aspetto, riscrivo intera). A: sincronizzazione, Drive, Biblioteca, code, piani, calendario. F: lezioni, quiz, flashcard, audio, appunti. Prima la tabella, poi B sceglie le cure per il 27.
