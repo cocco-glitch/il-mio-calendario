@@ -3647,3 +3647,6 @@
 
 ## 15:03Z
 - UTENTE «si a tutto»: testo di «Butta» a copia in corso, testo con «Riprova», riga NOVITÀ. La messa online della quarta va chiesta.
+
+## 15:04Z
+- 15:04Z D ferma ad283d53; C cerca causa e cura; nessuna messa online finché D non scrive.
