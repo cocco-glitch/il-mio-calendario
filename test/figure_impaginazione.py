@@ -6,6 +6,7 @@ Ogni disegno del PDF di prova ha un colore suo: si ritaglia ciò che l'app mostr
 - C pagina ruotata nel PDF (90°, 180°, 270°) o rifilata (CropBox): stesso abbinamento;
 - D figura su due pagine, con «(continua)»: ogni pagina mostra la sua parte;
 - E didascalia dentro il riquadro; didascalia di una tabella di solo testo, non riconosciuta, sopra un'altra tabella: niente disegno di un'altra.
+- I figure vicine con la didascalia ognuna, didascalia ripetuta di nascosto, pannelli in colonna; L rimandi a capo riga («Figura 2.2 mostra…»), che non sono didascalie.
 - G disegni piccoli con la didascalia: si mostrano; di una tabella con la sola testa colorata si mostra tutta la tabella, mai la testa da sola.
 Italiano ed inglese, più materie. Uso: python3 test/figure_impaginazione.py"""
 import io, os, subprocess, sys
@@ -167,6 +168,8 @@ PAGINE = [
     [('F1.1', 52, 128), ('1.1', 149), ('1.2', 182), ('T', 198, 234), ('F1.3', 246, 340), ('1.3', 362), ('F', 386, 497), ('F', 558, 671)],
     [('F1.1', 52, 142), ('1.1', 161), ('1.2', 193), ('T', 214, 274), ('F1.3', 335, 425), ('1.3', 447), ('F', 461, 552), ('F1.5', 573, 648), ('1.5', 670)],
     [('1.1', 60), ('T', 81, 105), ('F1.2', 118, 240), ('1.2', 257), ('F', 284, 354), ('F1.4', 383, 485), ('1.4', 503), ('1.5', 535), ('T', 554, 578)]]
+FRASI = ['Figura 2.2 mostra come cambia la pressione.', 'Figure 2.3 shows how demand falls.', 'Tabella 4.1, riportata sopra, elenca i redditi.', 'Table 1.1 through Table 1.3 list the laws.', 'Figura 1.2 nella pagina 8.', 'Figure 3.3 (left) illustrates a small harbour.', 'Figure 3 shows the cell.']
+DIDE = ['Figura 2.1Il cuore', 'Figura 19.18cioè circa la metà', 'Figure 7.3whereas prices rise', 'Figura 2.1 - La domanda', 'FIGURA 2.1', 'Fig. 2.1. Il neurone', 'Figure 2-1 The harbour', 'Table 3', 'Tabella 1.2: i redditi', 'Figura 2.1b Il ventricolo', 'Figure 2.1A The left side', 'TABELLA 2.1COSTI', 'Figura 5.1 (continua)', 'Table 5.1 (continued)', 'Tabella 5.1 (segue)', 'Figure 2.1 (a) The heart; (b) the lungs', 'Figura 2.1 (Fonte: archivio)']
 def giusto(r, attesi):   # il colore atteso c'è, e gli altri due insieme non arrivano a un decimo. None (24/12): didascalia senza disegno, nessun ritaglio ma la pagina si vede (prima spariva)
     v = dict(r['v'])
     if {x[0] for x in r['box']} != {n for n, col in attesi.items() if col}: return False
@@ -210,6 +213,10 @@ with sync_playwright() as pw:
         for x, col in ((320, BLU), (60, ROSSO)): c.setFillColorRGB(*col); [c.rect(x + 25 * k, 600, 18, 60 + 9 * k, fill=1, stroke=0) for k in range(7)]
         dida(c, 555, 'Figure 7.1 Demand rises when incomes go up a lot'); c.drawString(330, 555, 'Figure 7.2 Supply falls'); corpo(c, 520, EN)
     r = pg.evaluate(PROVA, ['fi-vic', 'Vicine', foglio(vicine), 1])[0]; ok(giusto(r, {'7.1': 'rosso', '7.2': 'blu'}), 'H due figure affiancate, ognuna con la sua didascalia: restano due (%s)' % r['v'])
+    # L (25/12) frasi che cominciano col nome di una figura: rimandi, non didascalie («Figura 2.2 mostra…» passava: il numero si leggeva «2», seguito da un punto). Le didascalie incollate dal PDF restano
+    r = pg.evaluate("x => x.map(t => !!Locale.didascalia(t))", FRASI + DIDE); ok(not any(r[:len(FRASI)]) and all(r[len(FRASI):]), 'L rimandi e didascalie distinti: sbagliati %s' % [t for t, v in zip(FRASI + DIDE, r) if v != (t in DIDE)])
+    def frasi(c): corpo(c, 790, IT); disegno(c, 730, ROSSO); dida(c, 595, 'Figura 2.1 Il cuore'); c.setFont('Helvetica', 10); [c.drawString(60, 560 - 13 * k, t) for k, t in enumerate(FRASI)]
+    r = pg.evaluate(PROVA, ['fi-frasi', 'Frasi', foglio(frasi), 1])[0]; ok(giusto(r, {'2.1': 'rosso'}), 'L pagina con una figura e %d rimandi a capo riga: solo la figura (%s)' % (len(FRASI), [x[0] for x in r['v']]))
     # Z quanto lavoro fa: si contano le distanze e gli elementi letti, non i millisecondi (in CI ballano)
     r = pg.evaluate(LAVORO); ok(r['figure'] == 6 and r['letture'] < 60 * 6 * 400, 'Z 60 didascalie e 6 figure: %s letture dei riquadri, senza provare tutte le combinazioni' % r)
     ok(not perr, 'nessun errore di pagina %s' % perr[:2]); b.close()
