@@ -13,7 +13,7 @@ const StudioVerificaUI=(()=>{
     v.corpo.appendChild(stato);
     const vivo=()=>v.corpo.isConnected && account===localStorage.getItem('imc-email');
     try{
-      await caricaMotoreStudio();
+      await caricaMotoreStudio(); await conMappe();
       const letto=Stato.prendi<LibroRec>(libroId);if(!letto)throw Error('Libro non più disponibile.');const l:LibroRec=letto;
       const r=FontiStudio.risolvi(l,{chiave,titolo:s.titolo});if(r.stato!=='confermato')throw Error(r.motivi.join(' '));
       const firma=FontiStudio.firma(l,r.intervalli),pagine:PaginaVerificaStudio[]=[];

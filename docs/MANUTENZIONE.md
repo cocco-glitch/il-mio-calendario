@@ -72,7 +72,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 <!-- mappa-chunk: generata da chunks.json con `node scripts/mappa-chunk.mjs`; la suite la controlla -->
 | File in `dist/` | Moduli (`src/su-richiesta/07-…`) | Nota |
 |---|---|---|
-| `motore-studio.js` | qualitafontestudio, componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, paccoquiz, padronanzaui, quizesporta, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
+| `motore-studio.js` | abbina, citafonte, componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, paccoquiz, padronanzaui, quizesporta, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
 | `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
@@ -117,7 +117,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `piano-schede.js` | pianoschede | I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi) |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
-| `testo-wind.js` | domandelezione, testowind | prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js) |
+| `testo-wind.js` | brani, domandelezione, testowind | prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js) |
 | `correggi.js` | correggi | 23/12 (M1): «C'è un errore?» nella lezione, controllo sul libro e correzione di flashcard; anche il prompt della rispiegazione (uscito da lezione.js) |
 | `chiedi-lezione.js` | chiedilezione, mosselezione | 23/12 (utente): «Chiedi a Wind» durante la lezione; controlli della risposta e barra in cima alla lezione (campo, riquadro); movimenti della figura; caricato con lezione.js |
 | `ripresi.js` | ripresi | 23/12 (utente): «Ripresi dai tuoi errori» a fine lezione; caricato da lezione.js all'ultima schermata |
@@ -147,11 +147,12 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `indice-libro.js` | indicelibro | 04/12: indice ad argomenti (Biblioteca, Strumenti quiz) |
 | `indice-segnalibri.js` | indicesegnalibri | 157 (18/12, utente «approvo»): indice di riserva dai segnalibri del PDF, solo quando le pagine d'indice non danno argomenti |
 | `diagnosi-indice.js` | diagnosiindice | 04/12: «Ripara errori» dell'indice, al primo uso |
-| `cartelle.js` | cartelle | 23/12 (bozza provata dall'utente): cartelle della Biblioteca, dove sta ogni materiale; caricato con biblioteca-ui.js |
+| `cartelle.js` | cartelle, letturapdf | 24/12 N53: anche il registro del PDF in lettura (LetturaPdf). 23/12 (bozza provata dall'utente): cartelle della Biblioteca, dove sta ogni materiale; caricato con biblioteca-ui.js |
 | `trascina.js` | trascina | 23/12 (gesto provato dall'utente sull'iPad): tieni premuto e trascina nelle cartelle della Biblioteca; caricato dopo la pagina, non al tocco (iOS) |
 | `cartelle-viste.js` | cartelleviste | 23/12 (bozza provata dall'utente): riquadri delle cartelle, percorso e «Sposta in…»; caricato con la pagina della Biblioteca |
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |
+| `legami.js` | legami | 24/12 N53 pezzo 1 (utente via B): a quali argomenti dei piani serve una fonte della Biblioteca, scheda «Nelle lezioni di Wind» e riepilogo dopo un'aggiunta; caricato con la pagina della Biblioteca, tetto 3 KB |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
 | `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |
 | `biblioteca-appunti.js` | bibliotecaappunti, importaappunti | 22/12: anche l'import degli appunti da Drive (da app.js, pieno). U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
@@ -162,7 +163,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-piano.js` | quizpiano |  |
 | `quiz-cervello.js` | filtroquiz, cervelloquiz | 09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js |
 | `quiz-cantiere.js` | cantierequiz | 12/12: variante L, L1–L5 (domande fatte in locale, 0 token), solo con la variante L |
-| `mappe.js` | mappe | 14/12 mappe concettuali: modello, disegno, miniature della lista, mappa dentro un appunto (Lettura, Sposta), Riporta; alla lista con mappe o al primo «Nuova mappa» |
+| `mappe.js` | mappe, qualitafontestudio | 25/12: ospita QualitaFonteStudio (quiz e N53 insieme riempivano motore-studio.js, e studio-verifica.js è pieno): la chiede chi la usa, con conMappe; 14/12 mappe concettuali: modello, disegno, miniature della lista, mappa dentro un appunto (Lettura, Sposta), Riporta; alla lista con mappe o al primo «Nuova mappa» |
 | `mappe-editor.js` | mappeeditor | 14/12 mappe concettuali: l'editor a tutto schermo (rettangoli, zoom, annulla), dopo mappe.js, solo quando si apre una mappa |
 | `mappe-revisione.js` | mapperevisione | 14/12 mappe blocco 4: revisione della mascotte (giudizi dell'AI sui brani del libro, voto in trentesimi calcolato in locale, note da accettare o scartare), al primo «Revisione» |
 | `mappe-mano.js` | mappemano | 14/12 mappe sul foglio a mano: fascia riservata, scrittura che scende a blocco, Sposta; dopo mappe.js e mano-editor.js, solo se il foglio ha una mappa o se ne collega una |

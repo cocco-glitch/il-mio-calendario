@@ -13,31 +13,36 @@ const CopiaPdf = (() => {
     return r.files?.find(f => f.sha256Checksum ? f.sha256Checksum === hash : !certa)?.id || '';
   }
   const rifiuto = async (r: Response) => new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
-  let pezzo = 4194304; const aperte = new Map<string, string>();   // caricamenti cominciati e non finiti (impronta + cartella → indirizzo dato da Drive), finché l'app è aperta
+  let pezzo = 4194304;
+  // Un caricamento cominciato e non finito: «imc-copia:» + impronta + cartella → indirizzo dato da Drive, che vale una settimana. 24/12 (6g.1.t): resta sul dispositivo, così un libro
+  // grande riprende anche dopo aver chiuso l'app. È un segreto dell'account: mai in Stato o nei log, via con ogni uscita (06-privacy.ts); la cartella tiene separati due account.
   type Avanza = (fatti: number, tot: number) => void;
   /** Caricamento a riprese (Drive v3), a pezzi da 4 MB: caduta la rete, la volta dopo si chiede a Drive dov'era arrivato e si continua (24/12, N35). Il file nasce solo
    *  con l'ultimo pezzo: uno interrotto non lascia niente. Un pezzo ha 2 minuti, il file intero nessun limite; se scadono, dalla volta
    *  dopo i pezzi sono la metà (minimo 256 KB, la misura di Drive): bastano 3 KB/s. */
   async function carica(D: typeof Drive, nome: string, dati: Blob, hash: string, cart: string, avanza?: Avanza): Promise<string> {
-    const k = hash + cart, N = dati.size, manda = (corpo: Blob | string, da = '*') => D.firma(aperte.get(k)!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) }).catch(e => { if (e?.name === 'TimeoutError') pezzo = Math.max(pezzo / 2, 262144); throw e; });
+    const k = 'imc-copia:' + hash + cart, N = dati.size, via = () => localStorage.removeItem(k); let dove: string | null | void = localStorage.getItem(k);
+    const manda = (corpo: Blob | string, da = '*') => D.firma(dove!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) }).catch(e => { if (e?.name === 'TimeoutError') pezzo = Math.max(pezzo / 2, 262144); throw e; });
     // 308 = «continua»: in Range c'è l'ultimo byte arrivato
     const arrivati = (r: Response, se: number) => { const x = /-(\d+)$/.exec(r.headers.get('Range') || ''); return x ? +x[1] + 1 : se; };
+    // un guasto di passaggio non butta ciò che è già salito; ogni altro rifiuto sì (dopo una settimana Drive risponde 404)
+    const cade = (r: Response) => { if (/^4(?!01|29)/.test(r.status + '')) dove = via(); return rifiuto(r); };
     let da = 0, r: Response | null = null;
-    if (aperte.has(k)) { r = await manda(''); if (r.status === 308) da = arrivati(r, 0); else if (!r.ok) aperte.delete(k); }   // scaduta: da capo
-    if (!aperte.has(k)) {
+    if (dove) { r = await manda(''); if (r.status === 308) da = arrivati(r, 0); else if (!r.ok) { const e = await cade(r); if (dove) throw e; } }
+    if (!dove) {
       const ini = await D.firma('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', signal: AbortSignal.timeout?.(6e4),
         headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/pdf', 'X-Upload-Content-Length': String(N) },
         body: JSON.stringify({ name: nome, parents: [cart], mimeType: 'application/pdf', appProperties: { imcHash: hash } }) });
-      const dove = ini.ok ? ini.headers.get('Location') : ''; if (!dove) throw await rifiuto(ini);
-      aperte.set(k, dove); r = null;
+      dove = ini.ok ? ini.headers.get('Location') : ''; if (!dove) throw await rifiuto(ini);
+      try { localStorage.setItem(k, dove); } catch (_) { /* memoria piena: la volta dopo ricomincia */ }
     }
     while (!r?.ok) {
       const a = Math.min(da + pezzo, N); if (N > pezzo) avanza?.(da, N);
       r = await manda(dati.slice(da, a), da + '-' + (a - 1));
       if (r.status === 308) { const x = arrivati(r, a); if (x <= da) throw new Error('Drive 503: nessun byte arrivato'); da = x; }
-      else if (!r.ok) { if (r.status < 500 && r.status !== 429 && r.status !== 401) aperte.delete(k); throw await rifiuto(r); }
+      else if (!r.ok) throw await cade(r);
     }
-    aperte.delete(k); return (await r.json()).id;
+    via(); return (await r.json()).id;
   }
   /** Copia un PDF e scrive l'id nel libro. Restituisce la grandezza se la copia è nuova, se no 0. */
   async function copia(D: typeof Drive, l: LibroRec, p: PdfLibro, avanza?: Avanza): Promise<number> {

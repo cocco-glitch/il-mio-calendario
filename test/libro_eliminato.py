@@ -89,7 +89,14 @@ with sync_playwright() as p:
     # E6: l'indice letto per un piano
     pg.evaluate("id => Stato.elimina(id)", lid); pg.evaluate("""async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); PdfCache.prendi = async () => new Uint8Array(1); TestoPdf.con = async (_, f) => f({ numPages: 24, getPageLabels: async () => null }); TestoPdf.pagina = async (_, n) => 'Pagina ' + n + ' con testo a sufficienza per non sembrare una scansione.'; }""")
     e6 = pg.evaluate("async () => { try { const f = await Biblioteca.leggiFonte('drv1', false, undefined, undefined, 'STO'); return f && f.nome; } catch (e) { return String(e); } }")
-    ok(e6 == 'drv1' and not pg.evaluate(VIVO, lid) and pg.evaluate(DATI, lid) == prima, 'E6 indice letto per un piano: il libro eliminato resta nel cestino, intero (%s)' % e6); ctx.close()
+    ok(e6 == 'drv1' and not pg.evaluate(VIVO, lid) and pg.evaluate(DATI, lid) == prima, 'E6 indice letto per un piano: il libro eliminato resta nel cestino, intero (%s)' % e6)
+    # 6g.1.y (24/12): un PDF di Drive fuori dalla Biblioteca, letto per un piano: il libro prende il nome del file, mai l'id; un libro che ha già quel nome, vivo o nel cestino, non si tocca
+    LEGGI = "async ([id, m]) => { await Biblioteca.leggiFonte(id, false, undefined, undefined, m); return Stato.tutti('libro').filter(l => l.pdf.some(p => p.id === id)).map(l => [l.nome, l.pdf[0].nome]); }"
+    TITOLI = "() => Stato.tutti('libro').map(l => l.nome + ' ' + l.pdf.map(p => p.id)).sort()"
+    pg.evaluate("() => { const v = Drive.api; window.__nomi = { drvA: 'Istologia: tessuti.pdf', drvB: 'Contract Law.pdf', drvC: 'Storia moderna.pdf', drvD: 'Early modern Europe.pdf' }; Drive.api = async (u, o) => { const n = __nomi[u.replace('files/', '')]; if (o?.query?.fields !== 'name') return v(u, o); if (!n) throw new Error('Drive 404'); return { name: n }; }; }")
+    r = [pg.evaluate(LEGGI, ['drvA', 'BIO']), pg.evaluate(LEGGI, ['drvB', 'DIR'])]; ok(r == [[['Istologia: tessuti', 'Istologia: tessuti.pdf']], [['Contract Law', 'Contract Law.pdf']]], '6g.1.y il libro nato da un piano ha il nome del file (%s)' % r)
+    t = pg.evaluate(TITOLI); r = [pg.evaluate(LEGGI, [x, 'STO']) for x in ('drvC', 'drvD', 'drvZ')]
+    ok(r == [[], [], []] and pg.evaluate(TITOLI) == t and pg.evaluate(DATI, lid) == prima and not pg.evaluate(VIVO, lid), '6g.1.y stesso nome di un libro nel cestino o vivo, o Drive che non risponde: nessun libro toccato e nessuno col nome di un id (%s)' % r); ctx.close()
 
     # E5, E7, E8, E11
     ctx, pg = pagina(); f = pdf('Principles of Microeconomics.pdf', 'Supply and demand.'); _, m = aggiungi(pg, f, 'Economia'); chiudi(m); lid = unico(pg); pg.evaluate(RICCO, [lid, {}]); prima = pg.evaluate(DATI, lid); pg.evaluate("id => Stato.elimina(id)", lid)

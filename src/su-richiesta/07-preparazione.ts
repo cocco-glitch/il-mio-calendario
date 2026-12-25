@@ -196,7 +196,7 @@ const Preparazione = (() => {
         const conta = h('button.btn.neutro', { type: 'button', onclick: async () => {
           conta.setAttribute('disabled', ''); esito.textContent = 'Controllo le attestazioni locali…';
           try {
-            await caricaMotoreStudio();
+            await conMappe();   // QualitaFonteStudio sta lì
             if (!attuale(n)) return;
             const confermate = new Map<string, Set<string>>();
             for (const [sk, qs] of domande) confermate.set(sk, new Set(qs.filter(q => q.verificaStudio
