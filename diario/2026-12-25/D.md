@@ -25,3 +25,8 @@
 ## 21:44Z
 - prova: modifiche di 7b8746d6, d771c479, a55d2a61, 3901f9f9, 01bc2c67 contro 3cd941e0: 0 righe perse in src, public, genera.mjs; due differenze volute.
 - prova: 7b8746d6..6bef65c1 si applica su 3cd941e0 senza conflitti (copia sua), build e cricchetti 6/6; test in corso, validi se la testa di C è uguale in src e public.
+
+## 22:04Z
+- esito: unione del 26 in anticipo (3cd941e0 + 6bef65c1, copia sua): 206 test su 206; «prestazioni» caduto una volta con 4 test in parallelo (260 e 288 ms su 200), da solo 129 ok. Vale se src e public della testa vera coincidono.
+- limiti in più per X, scritti prima del codice: F13 500 foto, 0 perse, 0 doppioni, nessun blocco oltre 1 s; F14 elenco di Drive che fallisce o a pagine: mai una foto tolta dalla coda senza che Drive l'abbia; F15 senza navigator.locks 0 perse, doppioni non più di online; F16 recupero: niente foto di appunti eliminati, non gira a vuoto, non blocca «Esci e cancella» per sempre.
+- attesa: X non ancora scaricabile.
