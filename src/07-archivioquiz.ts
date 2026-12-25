@@ -86,8 +86,8 @@ const ArchivioQuiz = (() => {
     }
     for (const b of Stato.tutti<BancaImcRec>('bancaimc')) if (!b.deleted) for (const d of scheda(b.sk) || []) out.push({ d, origine: d.nuova ? 'aggiunta' : 'importato', sk: b.sk, titolo: trovaScheda(b.sk)?.s.titolo || b.sk });
     // domande aggiunte a mano alle schede della banca pubblicata (quelle dei pacchetti sono già sopra)
-    for (const m of Stato.tutti<ModQ>('modq')) if (!m.deleted && m.nuova && !m.nascosta && m.campi && !Dominio.domandeDi(m.sk))
-      out.push({ d: { ...(m.campi as DomB), id: m.qid, sk: m.sk, mod: true, nuova: true }, origine: 'aggiunta', sk: m.sk, titolo: trovaScheda(m.sk)?.s.titolo || m.sk });
+    for (const m of Stato.tutti<ModQ>('modq')) if (!m.deleted && m.nuova && !m.nascosta && m.campi && !Dominio.domandeDi(m.sk) && !qcreato(m.sk)?.domande.some(d => d.id === m.qid))
+      out.push({ d: { ...(m.campi as DomB), id: m.qid, sk: m.sk, mod: true, nuova: true }, origine: 'aggiunta', sk: m.sk, titolo: trovaScheda(m.sk)?.s.titolo || (Stato.rec.get(m.sk) as QCreato | undefined)?.titolo || m.sk });
     return out;
   }
   return { scheda, locali, quiz: qcreato, quizTutti, uidDi, salvaQuiz, migra, pronto, interni: { indice, firmaDi } };
