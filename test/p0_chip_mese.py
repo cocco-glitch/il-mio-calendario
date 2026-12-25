@@ -7,7 +7,7 @@ I1 (23/12/2026, scelta dell'utente): nel Mese niente puntini, che coprivano due 
 «Chi 3.1») resta vietato in un altro modo: a 360 px i codici degli argomenti devono stare interi. In Settimana i puntini restano."""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, giorno_con_piano, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -24,7 +24,7 @@ TITOLI = ['Ripasso di fisiologia cardiovascolare', 'Esercitazione di statistica'
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
-    chiudi_rete(ctx, forza=True)
+    chiudi_rete(ctx, forza=True); giorno_con_piano(ctx)
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
