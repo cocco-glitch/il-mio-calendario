@@ -3482,3 +3482,6 @@
 
 ## 11:57Z
 - 11:57Z C: unione di prova (A fino a eea4c50e + cinque commit di F), 13 test su 13 verdi, solo tutti.sh in conflitto; lezione.js 31 B liberi. Mancano 073d2683, 03f98033, 15d6d40f.
+
+## 11:59Z
+- 11:59Z A: due rossi nel pre-push, uno suo (corretto), uno senza causa (6g.1.an, a C).
