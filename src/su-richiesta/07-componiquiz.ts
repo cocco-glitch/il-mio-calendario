@@ -13,7 +13,7 @@ interface CandidatoQuiz { sk: string; etichette: string[]; materia: string; r: n
 interface OpzComposto { tipo: TipoComposto; materie: string[]; n: number; esame: boolean; minuti: number; titolo?: string; piano?: string; voce?: string;
   /** U-073: simulazione d'esame anche senza un piano (ingressi generali). */ sim?: boolean;
   strumenti?: StrumentiQ; penalita?: number; formato?: FormatoEsameQ; step?: string; micro?: string; }
-interface SimulazioneApp extends Simulazione { piano?: string; voce?: string; errate?: [string, string][]; /** revisione degli errori finita: giorno e voce del piano */ rivista?: { g: string; k?: string }; }
+interface SimulazioneApp extends Simulazione { piano?: string; voce?: string; errate?: [string, string][]; /** errori rivisti fino in fondo: il giorno e, se aperta dal piano, la voce */ rivista?: { g: string; k?: string }; }
 
 const ComponiQuiz = (() => {
   const ORD: StatoConcetto[] = ['da_studiare', 'da_consolidare', 'in_consolidamento', 'consolidato', 'non_verificato'];
@@ -135,6 +135,9 @@ const ComponiQuiz = (() => {
             minuti: Math.round((Date.now() - inizio) / 60000), limite: o.minuti, piano: o.piano, voce: o.voce, errate } as SimulazioneApp);
           annulli.push(() => Stato.elimina(id));
         }
+        const riv = o.rivede && r.completo ? Stato.prendi<SimulazioneApp>(o.rivede) : undefined;
+        if (riv && !riv.deleted) { const prima = riv.rivista; Stato.salva({ ...riv, rivista: { g: ymd(new Date()), k: o.voce } });
+          annulli.push(() => { const s = Stato.prendi<SimulazioneApp>(riv.id); if (s && !s.deleted) Stato.salva({ ...s, rivista: prima }); }); }
         avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · tocca per annullare', 8000,
           () => { annulli.forEach(f => f()); avviso('Annullato: risultato non salvato.'); });
       } });
@@ -166,13 +169,13 @@ const ComponiQuiz = (() => {
   }
 
   /** Revisione degli errori dell'ultima simulazione del piano (correzione ritardata): solo le sbagliate, in Allenamento. */
-  async function revisione(piano: string): Promise<void> {
-    const s = Stato.tutti<SimulazioneApp>('simulazione').filter(x => !x.deleted && x.piano === piano && x.errate).sort((a, b) => a.data + a.ora < b.data + b.ora ? 1 : -1)[0];
+  async function revisione(piano: string, voce?: string): Promise<void> {
+    const s = ultimaSim(piano);
     if (!s) { avviso('Nessuna simulazione in app per questo piano: fai prima la simulazione, poi qui rivedi gli errori.', 6000); return; }
-    await rivediSimulazione(s);
+    await rivediSimulazione(s, voce);
   }
 
-  async function rivediSimulazione(s: SimulazioneApp): Promise<void> {
+  async function rivediSimulazione(s: SimulazioneApp, voce?: string): Promise<void> {
     if (!s.errate?.length) { avviso('🎉 Nessun errore nella simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ': ripassa le carte di oggi.', 6000); return; }
     const per = new Map<string, string[]>(); for (const [sk, id] of s.errate!) { const l = per.get(sk) || []; l.push(id); per.set(sk, l); }
     const gruppi: DomB[][] = [], immagini: Record<string, string> = {}, focus = new Map<string, string>();
@@ -183,7 +186,7 @@ const ComponiQuiz = (() => {
     }
     const lista = intreccia(gruppi, Infinity);
     if (!lista.length) { avviso('⚠️ Domande della simulazione non disponibili (serve la connessione la prima volta).', 6000); return; }
-    apriMisto(lista, immagini, focus, { occh: '🔍 Revisione degli errori · simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ' · ' + lista.length + ' domande', titolo: s.nome, esame: false, minuti: 0 });
+    apriMisto(lista, immagini, focus, { occh: '🔍 Revisione degli errori · simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ' · ' + lista.length + ' domande', titolo: s.nome, esame: false, minuti: 0, rivede: s.id, voce });
   }
 
   /** Foglio «Componi un quiz» (anche per la simulazione: modo Esame, tutte le materie del piano, domande e minuti a scelta). */
@@ -198,7 +201,7 @@ const ComponiQuiz = (() => {
 
   /** Voce speciale del piano: SIM e VERIFICA → simulazione in app, REV/revisione → errori della simulazione (18/12: niente più file Drive). */
   function daVoce(p: PkPiano, v: VocePiano): void {
-    if (/^REV-/.test(v.k) || /^🔍/.test(v.t)) { void revisione(p.id); return; }
+    if (eRevisione(v)) { void revisione(p.id, v.k); return; }
     const g = (p as PianoGen).generato, materie = g && g.argomenti ? Array.from(new Set(g.argomenti.map(k => materiaDi(k)))).filter(Boolean) : [];
     apri({ tipo: 'cumulativo', esame: true, n: 27, materie, piano: p.id, voce: v.k, titolo: v.t.replace(/^\S+\s/, '') });
   }

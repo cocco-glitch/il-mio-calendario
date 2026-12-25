@@ -41,8 +41,8 @@ function widgetStudiaOra(): HTMLElement {
   caricaMotoreStudio().then(() => setTimeout(() => {   // dopo il disegno: Oggi resta nel budget dei tempi
     if (!riassunto.isConnected) return;
     const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto; riassunto.title = a.riassunto;
-    if (!a.minuti) riassunto.remove();   // 19/12: «Niente in scadenza…» non portava a nessuna azione: lo dice già «Studio libero»
-    durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
+    if (!a.minuti && !a.prova) riassunto.remove();   // 19/12: «Niente in scadenza…» non portava a nessuna azione: lo dice già «Studio libero»
+    durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti && !a.prova) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
   // 19/12 (Oggi ≤ 719 px): «Inizia/Chiudi la giornata» sta nella riga del titolo; l'intenzione del mattino resta una riga sua
   const rit = rigaRituali(), inTesta = rit?.classList.contains('rituale');
