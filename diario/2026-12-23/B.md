@@ -3267,3 +3267,7 @@
 
 ## 08:27Z
 - UTENTE: «si vanno bene e queste sono le foto della nuova barra» (iPhone).
+
+## 08:30Z
+- 08:29Z UTENTE: «non appare» (tasto audio nella pagina di prova). B: pagina minima 721cbfb9, senza codice dell'app, per vedere dove Claude mette il tasto.
+- 08:30Z C: d31f82bb, nove commit sopra f06d58c0; due gare nei test di svuota_account corrette, nessun dato perso nell'app.
