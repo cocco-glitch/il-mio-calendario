@@ -57,12 +57,14 @@ const Banca = (() => {
   /** R5 (16/12, spazio in app.js): l'estrazione dal quiz HTML è in quiz-estrai.js, solo al primo download di una scheda. */
   const estraiDaHtml = async (html: string, sk: string) => { await caricaChunk('quiz-estrai.js', () => typeof estraiQuizHtml !== 'undefined'); return estraiQuizHtml(html, sk); };
 
+  /** Domande scritte dall'utente e rimaste fra le modifiche, che in `qui` non ci sono: quelle di una scheda, e quelle aggiunte a un quiz creato in app prima del 25/12 (si leggono, non si spostano). */
+  const aggiunte = (sk: string, qui: DomB[]) => Stato.tutti<ModQ>('modq').filter(r => r.sk === sk && r.nuova && !r.nascosta && !r.deleted && r.campi && !qui.some(d => d.id === r.qid))
+    .map(r => ({ ...(r.campi as DomB), id: r.qid, sk, mod: true, nuova: true }) as DomB);
   /** Q2: applica le modifiche dell'utente (record 'modq'): campi cambiati, domande nascoste, domande nuove. */
   function applica(domande: DomB[], sk: string): DomB[] {
     const mod = new Map<string, ModQ>(); for (const r of Stato.tutti<ModQ>('modq')) if (r.sk === sk && !r.deleted) mod.set(r.qid, r);
     const out = domande.map(d => { const r = mod.get(d.id); return r ? (r.nascosta ? null : { ...d, ...r.campi, id: d.id, sk, mod: true } as DomB) : d; }).filter(Boolean) as DomB[];
-    for (const r of mod.values()) if (r.nuova && !r.nascosta && r.campi) out.push({ ...(r.campi as DomB), id: r.qid, sk, mod: true, nuova: true });
-    return out;
+    return [...out, ...aggiunte(sk, out)];
   }
   const firma = (d: Partial<DomB>) => JSON.stringify([d.q, d.o, d.a, d.show, d.e, d.ew]);
   const pulisci = (d: DomB): Partial<DomB> => { const c: any = { ...d }; delete c.id; delete c.sk; delete c.mod; delete c.nuova; return c; };
@@ -126,7 +128,7 @@ const Banca = (() => {
     salvaCopia(K, JSON.stringify(r));
     return { domande: applica(r.domande, s.id), immagini: r.immagini, fonte: 'estratta' };
   }
-  return { carica, scheda, estraiDaHtml, applica, conMod, modDi, firma, pulisci, nascosta, nascoste, potaCopie, salvaCopia };
+  return { carica, scheda, estraiDaHtml, applica, aggiunte, conMod, modDi, firma, pulisci, nascosta, nascoste, potaCopie, salvaCopia };
 })();
 
 const AVV_CERT = 'Prima dimmi quanto sei sicuro (1, 2 o 3).';
@@ -232,7 +234,8 @@ const QuizApp = (() => {
     await Promise.race([foglio, new Promise(r => setTimeout(r, 1000))]); if (v.segnale.aborted) return;
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
-    try { dati = daSessione ? daSessione.dati : gen ? { domande: gen().filter(d => prova || !Banca.nascosta(d)).map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
+    const intero = (l: DomB[]) => l.length === ArchivioQuiz.quiz(s.id)?.domande.length ? [...l, ...Banca.aggiunte(s.id, l)] : l;   // un quiz creato in app aperto tutto, non «Domande 6–10»
+    try { dati = daSessione ? daSessione.dati : gen ? { domande: intero(gen()).filter(d => prova || !Banca.nascosta(d)).map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
     catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); return; }
     let PR: typeof Problemi;
     if (dati.domande.some(d => d.num || d.rubricaPunti?.some(x => /\d/.test(x)) || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta

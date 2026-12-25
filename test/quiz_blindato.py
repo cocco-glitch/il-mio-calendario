@@ -3,7 +3,7 @@ Domande scritte qui, niente AI né rete. Uso: python3 test/quiz_blindato.py [let
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
-srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZWG')
+srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZWGQ')
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:300]))
     if not c: err.append(m)
@@ -219,5 +219,21 @@ with sync_playwright() as p:
         # quiz a metà qui, domanda aggiunta altrove: si continua, con la nuova in fondo
         g = quiz('neuro', [mc('g1'), mc('g2')]); va(g, 'g1'); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g)
         g.evaluate("async () => { const q = ArchivioQuiz.quiz('qc-p'); await ArchivioQuiz.salvaQuiz({ ...q, domande: [...q.domande, { ...q.domande[0], id: 'q-u-altrove', q: 'Da un altro?' }] }); }"); torna(g); r = g.evaluate("() => " + ULT + ".stato.P.map(x => [x.d.id, x.ok])"); ok(sorted(map(str, r)) == sorted(map(str, [['g1', False], ['g2', None], ['q-u-altrove', None]])) and r[-1][0] == 'q-u-altrove', 'G quiz a metà e domanda aggiunta altrove: si continua, la nuova è in fondo', r)
+    if 'Q' in GR:   # domande aggiunte prima del 25/12 a un quiz creato in app, rimaste fuori: il quiz le legge, i dati non si toccano
+        AGG = "(q, altro) => ({ id: 'mq-q-u-x', type: 'modq', updatedAt: 0, qid: 'q-u-x', sk: 'qc-p', nuova: true, nascosta: false, campi: { t: 'mcq', lv: 'Applicativo', q, o: ['giusta', 'bi', 'ci', 'di', 'ei'], ew: ['', '', '', ''], e: 'perché' }, ...altro })"
+        metti = lambda g, q='Rimasta fuori?', altro={}: g.evaluate("async ([q, a]) => { await Stato.salva((" + AGG + ")(q, a), true); await Stato.scritto(); }", [q, altro])
+        QUI = "() => " + ULT + ".stato.P.map(x => [x.d.q, x.ok])"; CERCA = "() => ArchivioQuiz.locali().filter(x => x.d.id === 'q-u-x').map(x => [x.origine, x.titolo])"
+        DATI = "() => JSON.stringify([Stato.prendi('mq-q-u-x'), Stato.prendi('qc-p').domande.map(d => d.id), Stato.tutti('qdom').map(d => d.id).sort()])"
+        def torna(g): g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); apri(g)
+        due = lambda: quiz('neuro', [mc('q1'), mc('q2')])
+        g = due(); va(g, 'q1'); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); metti(g); a = g.evaluate(DATI); torna(g); r = [sorted(map(str, g.evaluate(QUI))), g.evaluate(QUI)[-1][0], g.evaluate(CERCA), g.evaluate(DATI) == a]
+        ok(r == [sorted(map(str, [['Domanda q1?', False], ['Domanda q2?', None], ['Rimasta fuori?', None]])), 'Rimasta fuori?', [['aggiunta', 'Quiz di prova']], True], 'Q quiz a metà: continua e in fondo c’è la domanda rimasta fuori; in Cerca una volta, col titolo del quiz; dati intatti', r)
+        va(g, 'q-u-x'); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); r = g.evaluate("async () => [QuizRifare.dovute().map(x => x.id).includes('sq-q-u-x'), (await QuizRifare.domande()).domande.filter(d => d.id === 'q-u-x').length]"); ok(r == [True, 1], 'Q sbagliata con certezza: torna fra i quiz da rifare', r)
+        g.click('[data-az=modifica]'); g.wait_for_selector('.ed-opz input'); g.locator('.foglio textarea').first.fill('Ritoccata?'); g.locator('.foglio-testa .btn-testo.forte').click(); g.wait_for_selector('.foglio', state='detached'); torna(g); r = [x[0] for x in g.evaluate(QUI)]; ok(sorted(r) == ['Domanda q1?', 'Domanda q2?', 'Ritoccata?'], 'Q modificata nel quiz: vale la modifica, una volta sola', r)
+        metti(g, 'Ritoccata?', {'nascosta': True}); torna(g); r = [[x[0] for x in g.evaluate(QUI)], g.evaluate(CERCA) + g.evaluate("() => Banca.applica([], 'qc-p')"), g.evaluate("() => QuizRifare.dovute().map(x => x.id)")]; ok(sorted(r[0]) == ['Domanda q1?', 'Domanda q2?'] and r[1] == [] and 'sq-q-u-x' not in r[2], 'Q nascosta: fuori dal quiz, da Cerca e dai quiz da rifare', r)
+        g = due(); metti(g); g.evaluate("() => { document.querySelector('.visore .visore-testa button').click(); CreaQuiz.tentativo(ArchivioQuiz.quiz('qc-p'), ArchivioQuiz.quiz('qc-p').domande.slice(0, 1), 'esame'); }"); g.wait_for_function("() => " + ULT + ".info.modo === 'esame'"); r = g.evaluate(QUI); ok([x[0] for x in r] == ['Domanda q1?'], 'Q solo una parte del quiz: la domanda rimasta fuori non ci entra', r)
+        g = quiz('neuro', [mc('q1'), mc('q-u-x')]); metti(g); g.evaluate("() => { for (const x of Stato.tutti('quizsessione')) Stato.elimina(x.id); }"); torna(g); r = [sorted(x[0] for x in g.evaluate(QUI)), len(g.evaluate("() => ArchivioQuiz.locali().filter(x => x.d.id === 'q-u-x')"))]; ok(len(r[0]) == 2 and r[1] == 1, 'Q già dentro il quiz: nessun doppione, né nel quiz né in Cerca', r)
+        g = due(); metti(g); g.evaluate("async () => { await Stato.elimina('qc-p'); await Stato.scritto(); }"); r = [g.evaluate(CERCA), g.evaluate("() => QuizRifare.dovute().map(x => x.id)")]; g.evaluate("async () => { const r = JSON.parse(JSON.stringify(Stato.rec.get('qc-p'))); delete r.deleted; await Stato.salva(r); await ArchivioQuiz.migra(); }"); torna(g); r.append(sorted(x[0] for x in g.evaluate(QUI)))
+        ok(r == [[['aggiunta', 'Quiz di prova']], [], ['Domanda q1?', 'Domanda q2?', 'Rimasta fuori?']], 'Q quiz eliminato: in Cerca resta col titolo; ripristinato il quiz, la domanda c’è', r)
     b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)
