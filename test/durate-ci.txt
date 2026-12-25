@@ -329,7 +329,7 @@ chunk_guardie_casi.mjs 5 m
 inventario_casi 1 m
 cricchetto_deboli 2 m
 tetto_lotti 1 c
-r14_serie_ics 1 c
+r14_serie_ics 8 m
 u036_libro_diviso 2 c
 u031_quiz_ricalcola 1 c
 u193_seconda_pausa 1 c
