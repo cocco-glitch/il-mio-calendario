@@ -62,3 +62,8 @@
 - commit ac8eefdd, mazzi e cartella Drive (07-importacarte.ts): mazzo eliminato altrove non torna; nome cambiato altrove resta; cartella eliminata a metà importazione, si ferma; carte senza mazzo dopo «Aggiorna da Drive» curate. 5 su 5, 5 rossi su ab27100e, 13 vicini verdi.
 - inizio: «Studia ora» in due finestre.
 - B: chiesti i testi esatti nuovi.
+
+## 22:52Z
+- prova «Studia ora», stessa sessione in due finestre: attività segnate nelle due restano tutte e due; attività esclusa si aggiorna nell'altra; chiusa in una si chiude nell'altra e un tocco dopo non la riapre. Nessuna cura.
+- non provati: due dispositivi scollegati; «Riduci il tempo» mentre l'altra finestra segna.
+- inizio: fumetto claude-legge sotto il modulo, solo se bastano poche righe.
