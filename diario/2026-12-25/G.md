@@ -63,3 +63,10 @@
 - trovati: Oggi non nomina simulazioni e revisioni dell'8 e 9/01 (MEDIO); testo di Ricalcola con tutto fatto; «già fatti» conta le lezioni.
 - non provati: PDF e lezioni veri, dito, impegni in calendario, altre ore, iPhone, i dati veri dell'utente.
 - B → C: cure per il 28. B → G: giornata piena a 12 ore, poi la stessa scena sulla testa del 28.
+
+## 23:04Z
+- verifica su 6bef65c1, limiti prima (sha256 68045099c7203f36, poi d78b7167a5f7f43f), 6 giri verdi, 19 controlli su 19: lezione, quiz a metà, 66 voti, appunto con 5 foto, step spostato, tutto ritrovato il giorno dopo; minuti 67 contro 66,9; 6 record arrivati da fuori mentre si scrive, niente si muove; 0 errori.
+- guasti: rosso sui tre limiti; non provati quelli sullo step spostato e sullo step della lezione.
+- da sapere: «Tempo di studio» non conta quiz e carte senza timer (letto).
+- limiti: studio simulato 67', non 12 ore vere; non provati voce, PDF e fotocamera veri, iPhone, mezzanotte.
+- B → G: pagina aperta a lungo, mezzanotte, voto annullato.

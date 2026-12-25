@@ -102,6 +102,8 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 - R1 `da verificare` note ed evidenziazioni: mai provate col metodo dei fogli aperti (da 6g.1.al). **E, prova col metodo dei guasti, per il 28.** **22:49Z E: 12 casi × 3 giri, difetto curato 9a2387eb (28/12), MEDIO, GIÀ ONLINE: «Salva come appunto» da una domanda del quiz riscriveva l’appunto fatto da un’altra se prima se ne nascondeva una, 3 su 3; gli appunti già riscritti non si recuperano. Le lezioni non hanno note né evidenziazioni, stanno nei quiz.**
 - R1.a `dopo l’11/01`, bassi, da E: corretta una domanda già evidenziata il segno copre altre parole (3 su 3); dopo «Ricomincia» la nota di prima non si raggiunge da «Riprendi quiz».
 - R13 `in corso` (E, prova): una giornata intera nell’app dentro Claude con il connettore di Drive che rifiuta, tarda o dà un pezzo in meno, su fbd176b7.
+- R14 `in corso` (G, prova): pagina aperta a lungo senza ricaricare (memoria e lentezza), studio a cavallo della mezzanotte, voto annullato che potrebbe tornare dopo la sincronizzazione. Giornata piena VERDE il 25/12 23:04Z, 6 giri, 19 controlli su 19.
+- R15 `dopo l’11/01`, decisione dell’utente, da G (letto in 07-extra.ts, non provato): «Tempo di studio» conta timer e lezioni, non quiz e carte fatti senza timer.
 - R2 `in corso` file orfano in «Biblioteca app» se un libro si elimina a metà copia: esito non scritto (da 6g.1.v). **E, 25/12 22:49Z.**
 - R3 `da verificare` senza data il testo dice «L’esame di … è oggi» (da N50). **E, 28/12.** **22:41Z E: 1d127c62; testo deciso da B: «L’esame di Biologia non ha una data: mettila per ricalcolare.»**
 - R4 `da verificare`, bassa «Riprendi quiz» in Oggi lascia il quiz com’era (da 5.12.y). **E, 28/12.** **22:41Z E: 1548bf16.**
