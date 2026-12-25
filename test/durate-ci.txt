@@ -773,3 +773,4 @@ parte_mancante 6 m
 bib_fuoco 5 m
 libro_altrove 53 m
 serie_trascinata 13 m
+promemoria_altrove 13 m

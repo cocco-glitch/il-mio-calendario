@@ -220,7 +220,7 @@ const MenuLungo = {
     { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o || { ev, inizio: daDt(ev.inizio), fine: daDt(ev.fine), chiave: '' }) },
     { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(ev, o) }],
   task: (t: Task): (VoceLungo | null)[] => [{ t: t.fatto ? 'Segna da fare' : 'Segna fatto', ic: 'spunta', f: () => spuntaTask(t) },
-    t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { Stato.salva({ ...t, scadenza: ymd(piuGiorni(oggi(), 1)) + (t.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + t.titolo); } },
+    t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { const c = taskAdesso(t); if (!c) return; Stato.salva({ ...c, scadenza: ymd(piuGiorni(oggi(), 1)) + (c.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + c.titolo); } },
     { t: 'Modifica', ic: 'matita', f: () => apriTask(t) }, { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaTask(t) }],
   nuovo: (g?: Date): VoceLungo[] => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
     { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) },
