@@ -555,8 +555,8 @@ const Lezione = (() => {
       ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, ...em(r)))); });
       conPag(() => genera(lz, t, i)).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
         ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
-        mod.textContent = ''; testo.replaceChildren(...IN_ARTEFATTO ? [h('p', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
-          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
+        mod.textContent = ''; testo.replaceChildren(...IN_ARTEFATTO ? [h('p.lz-no', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
+          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p.lz-no', null, SENZA + '.')]);
       });
     };
     disegna(); attendi(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»
