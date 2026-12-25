@@ -3989,3 +3989,6 @@
 
 ## 20:52Z
 - 20:51Z D: 6g.1.bn, danno raro ma già online; nel 27. E: N49.d finito, 71 guasti su 71 visti dai test.
+
+## 20:54Z
+- 20:54Z D: sì ad A d771c479; aspetta la testa unita del 26.
