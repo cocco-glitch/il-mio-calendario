@@ -3171,3 +3171,6 @@
 
 ## 06:29Z
 - 06:30Z B: CI su 92b95506; D verifica; altre due correzioni di C pronte in locale per l'uscita dopo.
+
+## 06:36Z
+- 06:37Z E: cura 1 passata a C; cura 4 in giudizio alla cieca.
