@@ -1,36 +1,47 @@
-# N59 · Blocchi che si scompongono
+# N59 · La mappa che si scompone
 
-25/12/2026. Che cosa ha chiesto l'utente: da 3 a 5 riquadri per ogni voce della barra, uno principale; toccandone uno si scompone, dal grande al piccolo (piano → oggi → argomento → materiali → crea o studia); il più intuitivo possibile, elegante, con la tonalità del prototipo principale.
+25/12/2026. Che cosa ha chiesto l'utente, in tre passi:
+1. da 3 a 5 riquadri per ogni voce della barra, uno principale, che si scompongono dal grande al piccolo, con la tonalità del prototipo principale;
+2. dentro ci devono stare **tutte le funzioni dell'app**, compattate in pochi tasti;
+3. il tratto principale è la **ramificazione a mo' di mappa concettuale** della prima bozza.
 
-Si prova in `prototipo/scomponi.html`. Le tre bozze precedenti (Muro, Incastro, Grandi) sono scartate: avevano letto «mattoncini» come uno stile. Restano nella storia di Git, commit 99bde6d5.
+Si prova in `prototipo/scomponi.html`. Le tre bozze colorate (Muro, Incastro, Grandi) sono scartate: commit 99bde6d5. La versione a soli blocchi, senza rami: commit f440bc78.
 
 ## Regole del disegno
 
-1. Ogni area mostra da 3 a 5 blocchi, uno solo grande: quello da usare adesso. Più in basso al massimo 8.
-2. Un blocco dice sempre il suo stato, così spesso non serve aprirlo.
-3. Toccarlo lo apre nei suoi pezzi, che nascono dal punto toccato (280 ms, fermi con «riduci movimento»).
-4. Dal secondo livello in poi il percorso è scritto in alto e ogni passo si tocca. Indietro sale di un livello.
-5. Il blocco grande ha il pulsante per agire subito: non si è obbligati a scendere fino in fondo.
-6. Tratteggiato vuol dire che manca o è rimasto indietro; bordo sottile con spunta verde vuol dire fatto.
+1. Ogni schermata è un **tronco** scuro, che dice a che punto sei, con i suoi **rami**. Uno solo è grande: quello da usare adesso.
+2. Due disegni soli. **A due lati** per scegliere (piano, argomento, materiali, impostazioni). **In fila** per le cose che hanno un ordine (ore, giorni, argomenti di un blocco): è il disegno della prima bozza.
+3. Toccando un ramo, quello diventa il tronco. Gli antenati restano in alto, legati dalla linea, e si toccano per tornare.
+4. Il ramo prende il colore della materia. Tratteggiato vuol dire che manca o è rimasto indietro.
+5. Da 3 a 5 blocchi nella prima schermata di ogni area, al massimo 6 nelle scelte più in basso (6 anche nell'ingranaggio).
+6. Tenendo premuto un blocco si vedono i suoi rami senza entrarci. È una scorciatoia, mai l'unica via.
+7. I comandi rari stanno in un foglio in fondo al ramo, coi nomi dell'app; quelli pericolosi per ultimi e in rosso.
 
-## I livelli
+## I rami
 
-| Area | Blocchi (il primo è il principale) | Si apre in |
+| Area | Primo livello (il primo è il principale) | Dentro |
 |---|---|---|
-| Home | Adesso, Oggi, Esame, Rimaste indietro | argomento, giornata, piano, ritardi |
-| Calendario | Settimana, Oggi, Domani, Mese, Da fare | giorni → cose del giorno → argomento |
-| Studio | Piano, Materie, Da rifare, Crea | Oggi, Prossimi giorni, Indietro, Come vai, Cambia il piano → argomento → Lezione, Quiz, Flashcard, Appunti e mappa, Libri → crea, rifai, leggi |
-| Biblioteca | Riprendi, una per cartella, Aggiungi | libri → leggi, argomenti, mappa, piano, prepara |
-| Wind | Chiedi a Wind, le chat recenti | chat |
+| Home | Adesso, Oggi, Esame, Rimaste indietro | giornata con sonno e chiusura; simulazione, appelli, modalità esame, com'è andato |
+| Calendario | Settimana, Oggi, Domani, Mese, Da fare | vista a ore, agenda, vai a una data |
+| Studio | Piano, Materie, Ripassa, Materiali, Crea | come vai, cambia il piano; da rifare, su misura, mazzi; appunti e mappe, quiz, lezioni, archivio; avanzate |
+| Biblioteca | Riprendi, una per cartella, Elenchi | leggi, argomenti, indice, mappa, crea da qui, gestisci |
+| Wind | Chiedi, due chat recenti, Tutte le chat, Il tuo Wind | aspetto, carattere, voce |
+| Ingranaggio | Come si usa, Aspetto, Studio, AI e chiavi, Avvisi, Dati e copie | tutte le impostazioni |
 
-## Che cosa cambia rispetto a scelte già fatte dall'utente
+Con più di tre cartelle la Biblioteca le raccoglie in un blocco «Cartelle».
 
-- La giornata non è più ad albero: è a blocchi.
-- Gli argomenti di un blocco non sono più una lista a gruppi: sono blocchi, i fatti in fondo.
-- Restano: cinque voci nella barra, anello verde con la spunta, appunti dentro Studio, chat di Wind.
+## Quanto è completo
 
-## Punto debole
+- Le 39 funzioni di `01-mappa-comandi.md` che chiedono un posto ce l'hanno tutte (le altre 2, dentro i quiz e dentro i fogli, non cambiano). Più 13 nominate solo dalla guida dell'app (ripara indice, modalità esame, dispositivi…). L'elenco è `COP` in `prototipo/funzioni.js`.
+- `prova-scomponi.js` ci arriva solo toccando, partendo dalla barra: al massimo 4 tocchi.
+- `prova-nomi.js` confronta i singoli nomi. È un confronto a parole, quindi grossolano: segnala anche i comandi che hanno solo cambiato nome (Progressi → Come vai, Inbox → Senza data, Usato da → Argomenti, Animazioni → Movimento).
+- «Ha un posto» non vuol dire «funziona»: nel prototipo molti comandi in fondo ai rami si fermano con un avviso.
+- Fuori dal conto: i comandi dentro il lettore PDF, la lezione e la fine del quiz, mai inventariati.
 
-Arrivare al quiz di un argomento passando dal piano costa 5 tocchi dalla barra. Lo stesso argomento si apre in 2 dalla riga con l'ora nel blocco del piano, quindi il quiz in 3. Con più di 5 cartelle in Biblioteca la prima schermata supera i 5 blocchi: nell'app vera servirà un blocco «Tutte le cartelle».
+## Rispetto alle scelte già fatte
 
-Prova: `node prova-scomponi.js` (416 percorsi aperti, misure in 4 formati).
+Tornano la giornata a rami e gli argomenti in fila, come l'utente aveva deciso. Restano cinque voci nella barra, l'anello verde con la spunta, gli appunti dentro Studio, la chat di Wind. Cambia una cosa: l'aspetto e il carattere di Wind passano dalle impostazioni all'area Wind.
+
+## Prima della prova con le persone
+
+Se si sceglie questa versione, i tocchi minimi in `05-prova-compiti.md` vanno ricontati prima di cominciare.
