@@ -3986,3 +3986,6 @@
 
 ## 20:51Z
 - 20:51Z A: il prompt cita solo 12 nomi per tipo; i nomi scritti a mano passeranno per primi (27/12).
+
+## 20:52Z
+- 20:51Z D: 6g.1.bn, danno raro ma già online; nel 27. E: N49.d finito, 71 guasti su 71 visti dai test.
