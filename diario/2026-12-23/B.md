@@ -3320,3 +3320,6 @@
 
 ## 09:25Z
 - 09:25Z E: 514629f7 e 177b7017 pronti sopra d31f82bb; elenco delle operazioni con i test; altri cinque punti aperti.
+
+## 09:29Z
+- 09:28Z A: «Libro e pagine» pronto, hash 09:55Z; elenco dello stesso schema altrove, sei perdono dati, uno è un vicolo cieco.
