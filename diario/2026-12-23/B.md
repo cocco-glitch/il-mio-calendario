@@ -3323,3 +3323,6 @@
 
 ## 09:29Z
 - 09:28Z A: «Libro e pagine» pronto, hash 09:55Z; elenco dello stesso schema altrove, sei perdono dati, uno è un vicolo cieco.
+
+## 09:31Z
+- UTENTE: «si a tutti» (due frasi di «Libro e pagine», riga NOVITÀ del cambio di account, elenco «Registrazioni salvate»).
