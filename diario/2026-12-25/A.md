@@ -43,3 +43,9 @@
 - correzione: voce 7, con due finestre si aggiusta da sé; il guasto è la copia che si ferma a metà.
 - stato: pre-push del 27 (43e0b30d) a metà, 0 rossi.
 - B → A: tre comportamenti sì; frase senza «poi salva» dove non c'è niente da salvare.
+
+## 22:23Z
+- decisione: «Cambiato su un altro dispositivo: «X» (…). Ricontrolla.» in un commit a parte prima delle cure 3 e 4, col test.
+- testi nuovi del 28 per il mattino: quello sopra e «L'indice è cambiato intanto: resta com'è.»
+- stato: pre-push del 27 verde finora; 6 test su 30 del 28 finiti, verdi.
+- B: altri due posti con «poi salva» restano, dopo l'11/01.
