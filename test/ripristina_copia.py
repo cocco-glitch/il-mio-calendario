@@ -58,7 +58,8 @@ with sync_playwright() as p:
         pg, t = nuova(); scrivi(pg, DOPO); pg.evaluate("() => { const v = window.DecompressionStream; window.DecompressionStream = function (f) { throw new Error('copia rovinata'); }; }"); scegli(pg, t)
         try: a = pg.get_by_role('button', name='Ripristina lo stesso'); a.wait_for(timeout=5000); c = True
         except Exception: c = False
-        ok(c and testo(pg) == DOPO, L + ', R4 copia scritta ma illeggibile: chiede prima di coprire', testo(pg)); pg.context.close()
+        ok(c and testo(pg) == DOPO, L + ', R4 copia scritta ma illeggibile: chiede prima di coprire', testo(pg))
+        ok(pg.get_by_text('forse la memoria del dispositivo è piena').count() == 1, L + ', R4 la causa non è certa, e la domanda non la dà per certa'); pg.context.close()
         # R5
         pg, t = nuova(); scrivi(pg, DOPO); pg.evaluate("s => { const v = CopieLocali.primaDiUnire; let n = 0; const C = CompressionStream; window.CompressionStream = function (f) { if (!n++) void Stato.salva({ ...Stato.prendi('e1'), titolo: s }); return new C(f); }; }", TIT); scegli(pg, t); esito(pg)
         c = pg.evaluate("async () => { const c = (await CopieLocali.elenco()).filter(c => c.tipo === 'ripristino'); return [c.length, c[0] && (await CopieLocali.leggi(c[0].k)).find(r => r.id === 'e1')?.titolo, Stato.prendi('e1').titolo]; }"); ok(c == [1, TIT, 'T1'], L + ', R5 cambiato mentre si fa la copia: è nella copia', c); pg.context.close()
