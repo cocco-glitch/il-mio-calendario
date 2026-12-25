@@ -56,3 +56,9 @@
 - decisioni: stesso campo cambiato nei due posti, vale quello toccato qui; l'ora proposta e mai toccata non copre; ripasso tolto apposta resta tolto.
 - resta: due dispositivi scollegati, record del giorno intero, unione dopo l'11/01.
 - inizio: mazzi e cartella Drive.
+
+## 22:52Z
+- esito: c9c437f1 su GitHub, pre-push verde in 177 s; hash e limiti mandati a D.
+- commit ac8eefdd, mazzi e cartella Drive (07-importacarte.ts): mazzo eliminato altrove non torna; nome cambiato altrove resta; cartella eliminata a metà importazione, si ferma; carte senza mazzo dopo «Aggiorna da Drive» curate. 5 su 5, 5 rossi su ab27100e, 13 vicini verdi.
+- inizio: «Studia ora» in due finestre.
+- B: chiesti i testi esatti nuovi.
