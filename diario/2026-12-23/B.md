@@ -3743,3 +3743,6 @@
 
 ## 16:49Z
 - 16:49Z D: sì a fd5c3282 a condizione della CI verde; tutte le soglie raggiunte.
+
+## 16:56Z
+- 16:54Z CI rossa su fd5c3282 (p156_ricalcola). 16:58Z B: causa provata con l'orologio spostato, stesso esito sulla versione online; non pubblicata, C corregge il test.
