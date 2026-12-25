@@ -1,7 +1,7 @@
 """U-036: un libro diviso in più file («Titolo 1-3.pdf», «Titolo 4-6.pdf») aggiunto alla Biblioteca dal dispositivo diventa
 UN libro «Titolo» con due parti; la seconda parte ha segmentoDa = 4, quindi «Apri a pagina 5» apre la parte 2 alla sua pagina 2.
 Casi che restano separati: un nome con due anni («Storia 1914-1918.pdf»), un intervallo che non combacia con le pagine del PDF,
-un libro intero già presente con lo stesso nome base. Modulo unico: MasterPrompt.segmentoDa è MappaPagine.segmentoDa.
+un libro intero già presente con lo stesso nome base. Modulo unico: MasterPrompt.segmentoDa è MappaPagine.segmentoDa, tranne due anni nel nome.
 Rosso sulla base 7c90854: i due file diventano due libri senza segmentoDa."""
 import os
 from playwright.sync_api import sync_playwright
@@ -77,11 +77,16 @@ with sync_playwright() as p:
     ok([x['nome'] for x in lib] == ['Fisica', 'Fisica 1-14'] and lib[0]['pdf'] == [['Fisica.pdf', None, 12]],
        'un libro intero con lo stesso nome non riceve la parte: resta separata (%s)' % lib)
 
-    # 5) fonte unica: MasterPrompt usa MappaPagine
+    # 5) fonte unica: MasterPrompt usa MappaPagine. Solo per due anni decide lui (27/12): qui c'è il nome e non le pagine del file, quindi sono pagine solo se continuano un'altra parte dello stesso libro
     pg.evaluate("caricaStrumentiQuiz()")
     pg.wait_for_function("() => typeof MasterPrompt !== 'undefined'", timeout=15000)
-    uguale = pg.evaluate("""() => ['Fasano 301-350.pdf', 'Biologia.pdf', 'Cap 50-10.pdf', 'Storia 1914-1918.pdf'].every(n => MasterPrompt.segmentoDa(n) === MappaPagine.segmentoDa(n) && MasterPrompt.nomeLibro(n) === MappaPagine.nomeLibro(n))""")
+    uguale = pg.evaluate("""() => ['Fasano 301-350.pdf', 'Biologia.pdf', 'Cap 50-10.pdf'].every(n => MasterPrompt.segmentoDa(n) === MappaPagine.segmentoDa(n) && MasterPrompt.nomeLibro(n) === MappaPagine.nomeLibro(n))""")
     ok(uguale, 'MasterPrompt.segmentoDa/nomeLibro coincidono con MappaPagine (un solo modulo)')
+    due = pg.evaluate("""() => [MasterPrompt, MappaPagine].map(m => ['Storia 1914-1918.pdf', 'Storia 1801-2100.pdf'].map(n => [m.segmentoDa(n), m.nomeLibro(n)]))""")
+    ok(due[0] == [[None, 'Storia 1914-1918'], [None, 'Storia 1801-2100']], 'due anni nel nome, da soli: nessun segmento e il nome resta intero (%s)' % due[0])
+    ok(due[1] == [[1914, 'Storia'], [1801, 'Storia']], 'MappaPagine legge i numeri e basta: a scartare gli anni pensa chi la usa (%s)' % due[1])
+    segue = pg.evaluate("""() => { const l = ['Storia 1501-1800.pdf', 'Storia 1801-2100.pdf']; return l.map(n => [MasterPrompt.segmentoDa(n, l), MasterPrompt.nomeLibro(n, l)]); }""")
+    ok(segue == [[1501, 'Storia'], [1801, 'Storia']], '«1801-2100» accanto a «1501-1800»: sono pagine, un libro solo (%s)' % segue)
 
     # 6) la pagina del libro mostra le parti
     pg.evaluate("vai('biblioteca'); 0")
