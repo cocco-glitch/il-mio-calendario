@@ -3395,3 +3395,6 @@
 
 ## 10:43Z
 - 10:43Z D, soglie fissate prima del codice. Registrazioni: R1 0 perse salvo gesto esplicito; R2 0 file incompleti su Drive segnati salvati (byte per byte); R3 copia locale tenuta finché Drive non è completo; R4 ogni fallimento detto, si riprova senza doppioni. Fogli: A1 0 modifiche altrui perse; A2 0 eliminati che ricompaiono; A3 «Annulla» tocca solo il proprio gesto. Regressione: non peggio di c69811bd. Limite noto di E contro R1: 0,4–2,7 s se si comincia a registrare durante la cancellazione.
+
+## 10:44Z
+- 10:43Z A: 166aecba spinto, pre-push verde.
