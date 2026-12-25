@@ -3575,3 +3575,6 @@
 
 ## 13:43Z
 - 13:40Z CI 51790910856 su 53e21a68 VERDE 10 su 10; manca D. 13:43Z C: terza pronta in locale sopra 53e21a68, aspetta il quinto di E.
+
+## 13:48Z
+- 13:48Z E: 581bca7e in locale per la terza; nuovo sospetto 3.3.i.d.
