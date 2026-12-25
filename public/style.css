@@ -2049,7 +2049,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz > .lz-bar { grid-row: 1; } .lz > .lz-pos { grid-row: 2; } .lz > .lz-livelli { grid-row: 3; } .lz > .lz-nav { grid-row: 5; margin-top: 12px; }
   /* le zone che scorrono lasciano 4 px per l'ombra dell'evidenziatore (p.ora), senza scorrimento laterale */
   .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
-  .lz > .lz-testo { grid-row: 4; }
+  .lz > .lz-testo { grid-row: 4; } .lz.ascolto > .lz-testo::after { content: ""; display: block; height: 70%; }   /* 25/12 (ok dell'utente): a voce accesa anche l'ultima frase sale in cima e la sua figura ha posto sotto */
   .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
   body:has(#pillole > *) .visore-corpo:has(> .lz)::after { content: none; } body:has(#pillole > *) .lz { height: calc(100% - var(--pila, 52px) - 76px); }   /* 24/12: qui scorrono le colonne: si accorciano, invece di allungare la pagina */
   .lz-lato > .lz-dom:first-child, .lz-lato > .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
