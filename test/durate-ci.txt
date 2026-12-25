@@ -748,3 +748,4 @@ quiz_blindato 75 m
 quiz_blindato 110 m
 quiz_blindato 125 m
 foto_in_coda 45 m
+foto_recupero 55 m
