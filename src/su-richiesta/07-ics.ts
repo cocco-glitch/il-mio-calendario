@@ -40,7 +40,7 @@ function daFuso(tz: string, y: number, mo: number, d: number, h: number, mi: num
     return new Date(t);
   } catch { return null; }
 }
-interface VoceIcs { todo: boolean; alarms: number[]; uid?: string; titolo?: string; luogo?: string; note?: string; stato?: string; priorita?: number; inizio?: string; tutto?: boolean; fine?: string; dura?: string;
+interface VoceIcs { todo: boolean; alarms: number[]; uid?: string; titolo?: string; luogo?: string; note?: string; stato?: string; priorita?: number; inizio?: string; tutto?: boolean; fine?: string; dura?: string; allarme: string[]; avviso?: string;
   due?: { s: string; tutto: boolean }; recid?: string; exdate?: string[]; rrule?: Ricorrenza; }
 interface EsitoIcs { nuovi: number; aggiornati: number; invariati: number; conservati: number; eccezioni: number; attivita: number; }
 /** Importa VEVENT e VTODO da un file .ics. U-013 (R14): lo stesso UID aggiorna l'evento solo se qui non è stato modificato dopo l'ultimo
@@ -59,12 +59,14 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
   };
   const voci: VoceIcs[] = []; let ev: VoceIcs | null = null, allarme = false;
   for (const riga of righe) {
-    if (riga === 'BEGIN:VEVENT' || riga === 'BEGIN:VTODO') { ev = { todo: riga === 'BEGIN:VTODO', alarms: [] as number[] }; continue; }
+    if (riga === 'BEGIN:VEVENT' || riga === 'BEGIN:VTODO') { ev = { todo: riga === 'BEGIN:VTODO', alarms: [] as number[], allarme: [] }; allarme = false; continue; }
     if (!ev) continue;
     if (riga === 'END:VEVENT' || riga === 'END:VTODO') { voci.push(ev); ev = null; continue; }
     if (riga === 'BEGIN:VALARM' || riga === 'END:VALARM') { allarme = riga[0] === 'B'; continue; }
     const i = riga.indexOf(':'); if (i < 0) continue;
     const chiave = riga.slice(0, i).toUpperCase(), val = riga.slice(i + 1), nome = chiave.split(';')[0];
+    // 25/12: di un allarme conta solo TRIGGER. La sua DESCRIPTION prendeva il posto delle note, il suo UID quello dell'evento: con lo stesso UID d'allarme, di due eventi ne restava uno
+    if (allarme && nome !== 'TRIGGER') { if (nome === 'UID') ev.allarme.push(val); else if (nome === 'SUMMARY') ev.avviso = de(val); continue; }
     if (nome === 'UID') ev.uid = val;
     else if (nome === 'SUMMARY') ev.titolo = de(val);
     else if (nome === 'LOCATION') ev.luogo = de(val) || undefined;
@@ -73,7 +75,7 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     else if (nome === 'PRIORITY') ev.priorita = +val;
     else if (nome === 'DTSTART') { const d = leggiData(chiave, val); ev.inizio = d.s; ev.tutto = d.tutto; }
     else if (nome === 'DTEND') ev.fine = leggiData(chiave, val).s;
-    else if (nome === 'DURATION') { if (!allarme) ev.dura = val; }   // quella di un allarme dice ogni quanto si ripete
+    else if (nome === 'DURATION') ev.dura = val;
     else if (nome === 'DUE') ev.due = leggiData(chiave, val);
     else if (nome === 'RECURRENCE-ID') ev.recid = leggiData(chiave, val).s.slice(0, 10);
     else if (nome === 'TRIGGER') { const m = val.match(/-?P(T(\d+)H)?(T?(\d+)M)?(\d+)?D?/); const ore = val.match(/(\d+)H/), min = val.match(/(\d+)M/), gg = val.match(/(\d+)D/); if (m) ev.alarms.push((gg ? +gg[1] * 1440 : 0) + (ore ? +ore[1] * 60 : 0) + (min ? +min[1] : 0)); }
@@ -100,6 +102,13 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     else if (!prima.ics || impronta(campi(prima)) !== prima.ics) esito.conservati++;   // cambiato qui dopo l'import (o evento dell'app): resta com'è
     else { Stato.salva({ ...prima, ...e, exdate: [...new Set([...(prima.exdate || []), ...(e.exdate || [])])], categoriaId: categoriaId || prima.categoriaId, checklist: prima.checklist, ics: imp }, true); esito.aggiornati++; }
   };
+  /** L'id di una voce. Chi ha importato prima del 25/12 può averla sotto l'UID di un suo allarme: si riusa quella solo se inizio e titolo tornano, una volta sola; nel dubbio nasce una voce nuova. */
+  const usati = new Set<string>(), idVoce = (v: VoceIcs, quando = '', coda = ''): string => {
+    const k = idDi(v.uid) + coda, id = Stato.prendi(k) ? k : v.allarme.map(u => idDi(u) + coda).find(a => {
+      const p = usati.has(a) ? undefined : Stato.prendi<Rec & { titolo?: string; inizio?: string; scadenza?: string }>(a);
+      return p && (p.inizio || p.scadenza || '') === quando && [v.titolo || '(senza titolo)', v.avviso].includes(p.titolo); }) || k;
+    usati.add(id); return id;
+  };
   const evento = (v: VoceIcs, id: string): Evento => {
     // 25/12: una fine prima dell'inizio vale come una fine che manca. Si confronta nell'ora di qui, a fusi già convertiti: un volo Tokyo 17:00 – Los Angeles 10:00 è giusto
     const ini = v.inizio || '', n = v.tutto ? 10 : 16, [, w, g, o, m, s] = (/^\+?P(?:(\d{1,4})W)?(?:(\d{1,4})D)?(?:T(?:(\d{1,6})H)?(?:(\d{1,6})M)?(?:(\d{1,6})S)?)?$/.exec(v.dura || '') || []).map(x => +x || 0);
@@ -110,15 +119,16 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     return { id, type: 'evento', updatedAt: 0, titolo: v.titolo || '(senza titolo)', inizio: v.tutto ? ini + 'T00:00' : ini, fine, tuttoIlGiorno: !!v.tutto,
       luogo: v.luogo, note: v.note, categoriaId, rrule: v.rrule, exdate: v.exdate, promemoria: v.alarms, checklist: [] };
   };
-  for (const v of voci.filter(x => !x.todo && x.inizio && !x.recid)) scrivi(evento(v, idDi(v.uid)));
+  const serie = new Map<string, string>();   // UID del file → id qui
+  for (const v of voci.filter(x => !x.todo && x.inizio && !x.recid)) { const e = evento(v, ''); e.id = idVoce(v, e.inizio); if (v.uid) serie.set(v.uid, e.id); scrivi(e); }
   for (const v of voci.filter(x => !x.todo && x.recid)) {   // occorrenze modificate o annullate di una serie (dopo le serie)
-    const serie = Stato.prendi<Evento>(idDi(v.uid)), annullata = v.stato === 'CANCELLED' || !v.inizio;   // conta una volta sola: al reimport è «già uguale»
-    if (serie && serie.rrule) { if (annullata && !(serie.exdate || []).includes(v.recid!)) esito.eccezioni++; Serie.escludi(serie, v.recid!); }
-    if (!annullata) scrivi({ ...evento(v, idDi(v.uid) + '-' + v.recid!.replace(/-/g, '')), rrule: undefined, exdate: undefined, serieId: serie ? serie.id : undefined }, 'eccezioni');
+    const s = Stato.prendi<Evento>(serie.get(v.uid || '') || idDi(v.uid)), annullata = v.stato === 'CANCELLED' || !v.inizio;   // conta una volta sola: al reimport è «già uguale»
+    if (s && s.rrule) { if (annullata && !(s.exdate || []).includes(v.recid!)) esito.eccezioni++; Serie.escludi(s, v.recid!); }
+    if (!annullata) { const e = evento(v, ''); scrivi({ ...e, id: idVoce(v, e.inizio, '-' + v.recid!.replace(/-/g, '')), rrule: undefined, exdate: undefined, serieId: s ? s.id : undefined }, 'eccezioni'); }
   }
   for (const v of voci.filter(x => x.todo && x.titolo)) {
-    const id = idDi(v.uid); if (Stato.prendi(id)) continue;   // attività già importata: le modifiche fatte qui restano
     const p = v.priorita || 0, sc = v.due || (v.inizio ? { s: v.inizio, tutto: v.tutto } : null);
+    const id = idVoce(v, sc?.s); if (Stato.prendi(id)) continue;   // attività già importata: le modifiche fatte qui restano
     Stato.salva({ id, type: 'task', updatedAt: 0, titolo: v.titolo!, scadenza: sc && sc.s || undefined, priorita: p === 0 ? 0 : p <= 4 ? 3 : p === 5 ? 2 : 1,
       fatto: v.stato === 'COMPLETED', note: v.note, categoriaId } as Task, true);
     esito.attivita++;
