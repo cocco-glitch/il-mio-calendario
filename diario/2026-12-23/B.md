@@ -3506,3 +3506,6 @@
 
 ## 12:24Z
 - 12:24Z F: 5.12.w, basso; correzione in locale.
+
+## 12:25Z
+- 12:25Z A: commit 2 in pre-push; attenzione al peso di app.js nell'unione.
