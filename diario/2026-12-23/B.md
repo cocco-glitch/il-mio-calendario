@@ -3464,3 +3464,6 @@
 
 ## 11:33Z
 - UTENTE: «si» ai sei testi della terza uscita e al riquadro «Qui avevi scritto» con «Rimetti il mio». Non è un ok alla messa online.
+
+## 11:34Z
+- 11:34Z E: 15d6d40f in pre-push; CI in attesa del ramo. - C: prova della terza, un solo conflitto (tutti.sh).
