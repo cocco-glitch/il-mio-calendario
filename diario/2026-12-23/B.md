@@ -3671,3 +3671,6 @@
 
 ## 15:17Z
 - 15:17Z C: riprodotta senza carico nelle due versioni, cura verde 8 su 8; entra nella quarta.
+
+## 15:20Z
+- 15:19Z E: 4.1.e misurato, serve il tempo reale dell'utente; ora le figure col metodo dei guasti.
