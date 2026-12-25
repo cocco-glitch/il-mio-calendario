@@ -52,3 +52,7 @@
 - decisione: la prima condizione, approvata da B, era sbagliata; «già fatti» conta le lezioni; ora servono anche mappe, carte e quiz.
 - prova: 8 rossi prima, verdi ora; Ricalcola 11 su 11; Node 215 su 215; app.js 306.324; piano-adatta.js 5,1 KB, sì di B.
 - 27: 24ec27d0 ferma, 22 prove vicine quasi finite, nessun rosso.
+
+## 23:12Z
+- prova 24ec27d0: 22 su 22 verdi alle 23:11Z (Drive muto, cancellazioni, foto, account, backup, prestazioni). Aspetta «26 su main» e le 00:00Z.
+- intanto unisce in locale i commit di E e F per il 28; B chiede i pesi provvisori di app.js e aiuti.js.
