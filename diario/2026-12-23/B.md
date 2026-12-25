@@ -2876,3 +2876,6 @@
 
 ## 00:22Z
 - 00:21Z A trova un effetto della sua 6g.1.y: PDF sbagliato con un libro omonimo. Blocca l'unione finché non è corretto.
+
+## 00:24Z
+- 00:24Z A: 16afc66b locale; entra nell'unione di C; D lo rivede lì.
