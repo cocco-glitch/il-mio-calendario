@@ -63,11 +63,11 @@ VOCE = re.search(r'^TTS = """(.*?)"""', open(os.path.join(RAD, 'test', 'lezione_
 ;(() => { const u = window.claude.use; window.claude.use = c => c === 'tts' ? Promise.resolve(window.__tts) : u(c); localStorage.setItem('imc-ascolta', '1'); })()"""
 PRENDI = "id => JSON.parse(JSON.stringify(Stato.rec.get(id) || null))"
 
-def pagina(b, url, tema='light', scala=1, sample=True, voce=False):
+def pagina(b, url, tema='light', scala=1, sample=True, voce=False):   # voce 'lenta': una promessa sola per tutti, come l'host: l'app chiede il tts anche 2 s dopo l'avvio (09-main.ts) e una promessa per richiesta lasciava la prima appesa
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', color_scheme=tema)
     chiudi_rete(ctx, forza=True)
     if sample: ctx.add_init_script(SAMPLE)
-    if voce: ctx.add_init_script(VOCE if voce != 'lenta' else VOCE.replace('Promise.resolve(window.__tts)', 'new Promise(r => { window.__arriva = () => r(window.__tts); })'))
+    if voce: ctx.add_init_script(VOCE if voce != 'lenta' else VOCE.replace('Promise.resolve(window.__tts)', '(window.__una ??= new Promise(r => { window.__arriva = () => r(window.__tts); }))'))
     ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e)))
     pg.goto(url + 'index.html'); pg.wait_for_selector('.tabbar')
     if scala != 1: pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", str(scala))
@@ -203,6 +203,12 @@ with sync_playwright() as pw:
     pg.evaluate("() => { __accendi(); __arriva(); }"); pg.wait_for_function("() => __s.sb > 0"); pg.wait_for_function(FERMO)
     ok(pg.evaluate("() => __s.letture.length") == 0 and not pg.evaluate("() => LezioneVoce.parla"), 'R foglio aperto mentre la voce si prepara: arrivata, aspetta')
     pg.keyboard.press('Escape'); pg.locator('.cor').wait_for(state='detached'); pg.locator('.lz-voce [data-az=pausa]').click(); dopo(pg, "() => __tts.active() && __s.letture.at(-1).r[0].id === 't'", 'R e «Riprendi» comincia dal titolo'); ok(not pg.perr, 'R voce lenta: nessun errore %s' % pg.perr[:2]); pg.context.close()
+
+    # 25/12 (rosso in CI 51694393644): Wind al leggio arrivato dopo la scritta la copriva con «Paragrafo 0 di 0» per 15 s
+    pg = pagina(b, base, voce='lenta'); ferme = []; pg.route('**/leggio.js*', lambda r: ferme.append(r)); apri(pg, 'l-anat'); SCR = "() => document.querySelector('.lz-voce-n')?.textContent"
+    pg.wait_for_function("() => document.querySelector('.lz-voce-n')?.textContent === 'Preparo la voce…'"); ferme[0].continue_(); pg.wait_for_function("() => typeof Leggio !== 'undefined'"); pg.wait_for_function(FERMO)
+    t = pg.evaluate(SCR); ok(t == 'Preparo la voce…', 'R Wind arriva dopo: la barra dice ancora che la voce si prepara (%s)' % t)
+    pg.evaluate("() => { __accendi(); __arriva(); }"); dopo(pg, "() => __tts.active() && /^Paragrafo 1 di 2$/.test(document.querySelector('.lz-voce-n').textContent)", 'R la voce arriva: «Paragrafo 1 di 2»'); ok(not pg.perr, 'R Wind tardi: nessun errore %s' % pg.perr[:2]); pg.context.close()
 
     # G: PWA: nessun tasto, una riga che dice dove si corregge
     pg = pagina(b, base2, sample=False); pg.evaluate("l => { void Lezione.apri(l, [1, 2]); }", 'l-anat'); pg.locator('.lz-fonti-riga').wait_for()
