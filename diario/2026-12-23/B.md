@@ -4004,3 +4004,6 @@
 
 ## 21:04Z
 - 21:04Z D: NO a 3cd941e0, un caso su 39; F corregge. Uscita del 26 la mattina.
+
+## 21:04Z
+- 21:04Z A: 6c34420f in locale per il 27; cinque testi da approvare.
