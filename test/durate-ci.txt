@@ -624,7 +624,8 @@ cricchetto_popup 1 m
 cursori_accento 2 m
 dati_cancellati 39 m
 didascalie_colonne 2 m
-era_giusta 171 m
+era_giusta 62 m
+era_giusta_valori.mjs 1 m
 figure_testo 9 m
 frase_meta 3 m
 indice_segnalibri 2 m
