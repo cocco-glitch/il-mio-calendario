@@ -3932,3 +3932,6 @@
 
 ## 20:06Z
 - 20:05Z E: e02e1bc7 su GitHub, 2844ae1f approvato da B.
+
+## 20:11Z
+- UTENTE: «si confermo» (due righe NOVITÀ, «7 giorni prima», 9 e 10 gennaio nel piano di partenza).
