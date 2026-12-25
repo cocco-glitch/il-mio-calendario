@@ -3956,3 +3956,6 @@
 
 ## 20:27Z
 - 20:27Z F: difetto dell'app già online (N70), entra nel 26; sera del 10/01: 624 su 628.
+
+## 20:28Z
+- UTENTE: legge «11 gennaio» nell'app.
