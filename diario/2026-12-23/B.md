@@ -3626,3 +3626,6 @@
 
 ## 14:33Z
 - 14:33Z A: a5901b2d in locale; DURATION dopo il primo giro di 5.10.
+
+## 14:33Z
+- 14:33Z E: 43112266 su GitHub, verde; manca l'unione di C.
