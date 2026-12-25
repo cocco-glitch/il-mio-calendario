@@ -3668,3 +3668,6 @@
 
 ## 15:16Z
 - 15:16Z D: prova 2, 30 su 30 salvate in entrambe le versioni; prova 1 fino alle 15:45Z.
+
+## 15:17Z
+- 15:17Z C: riprodotta senza carico nelle due versioni, cura verde 8 su 8; entra nella quarta.
