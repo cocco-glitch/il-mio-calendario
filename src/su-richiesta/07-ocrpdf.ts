@@ -63,8 +63,8 @@ const OcrPdf = (() => {
     const wp = await workerVerificato();
     // createWorker ingoia i suoi errori e non si chiude mai: un file che manca lo dice solo `errorHandler` (26/12: prima 2 minuti d'attesa, sempre, nell'app dentro Claude, che non ha le lingue); per il resto si rinuncia dopo 2 minuti
     let w: Awaited<ReturnType<typeof Tesseract.createWorker>>;
-    try { w = await new Promise((si, no) => { const ko = () => no(new Error('motore OCR non avviato')); setTimeout(ko, 120000);
-      Tesseract.createWorker(LINGUE, 1, { workerPath: wp, workerBlobURL: false, corePath: url('core'), langPath: url('lang'), errorHandler: ko }).then(si, ko); }); }
+    let ko = (): void => undefined; const fermo = new Promise<never>((_, no) => { ko = () => no(new Error('motore OCR non avviato')); setTimeout(ko, 120000); }); fermo.catch(() => undefined);
+    try { w = await Promise.race([Tesseract.createWorker(LINGUE, 1, { workerPath: wp, workerBlobURL: false, corePath: url('core'), langPath: url('lang'), errorHandler: ko }), fermo]); }
     finally { URL.revokeObjectURL(wp); }
     try {
       return await fn(async (pdf, n) => {
