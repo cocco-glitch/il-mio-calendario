@@ -25,3 +25,7 @@
 
 ## 21:38Z
 - B: 43 voci chiuse in archivio (elenco di G), resti R9-R12 in lista.
+
+## 21:46Z
+- B: X va su claude/aggiunta-drive (ramo già in main) passando dal pre-push, poi test completi; a D l'hash per il verdetto su X da sola.
+- B: poi app dentro Claude, main, sito.
