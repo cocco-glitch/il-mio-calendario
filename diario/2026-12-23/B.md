@@ -3788,3 +3788,6 @@
 
 ## 17:25Z
 - 17:25Z D: sì a e01047f4 (F). Mancano le parti di C e la testa unita.
+
+## 17:28Z
+- 17:28Z F: sette giri con l'orologio spostato, fine verso le 21:30Z; B anticipa 11/01 e 10/01.
