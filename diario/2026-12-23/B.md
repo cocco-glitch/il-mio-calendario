@@ -3086,3 +3086,6 @@
 
 ## 05:02Z
 - 05:02Z E: cura 1 sì (8 su 9 meglio, 0 peggio); cura 4 no con la soglia scritta prima (1 peggio su 42).
+
+## 05:05Z
+- 05:05Z F: 3b7c5465 spinto, nessun rallentamento; CI lanciata.
