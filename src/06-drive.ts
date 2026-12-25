@@ -135,12 +135,12 @@ const Drive = (() => {
   /** 23/12 (trovato da D): un token vale solo dopo aver chiesto a Google di chi è, ogni volta. login_hint è un suggerimento: scegliendo un altro
    *  account nella finestra di Google, i dati di questo dispositivo finivano nel Drive di quell'account. L'unica strada che assegna `token`. */
   async function accogli(r: { access_token: string; expires_in: number; scope?: string }): Promise<boolean> {
-    let e = ''; scarto = 'rete';
+    let e = '';
     try {
       const x = await fetch(GOOGLE_API + '/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token }, signal: AbortSignal.timeout?.(15e3) });
       if (x.ok) e = String((await x.json()).email || '').trim(); 
       if (!e) scarto = x.status >= 500 ? 'guasto' : 'ignoto';
-    } catch (_) { return false; }
+    } catch (_) { scarto = 'rete'; return false; }   // solo se fallisce: messo prima, la sync dell'account appena uscito lo leggeva e diceva «Rete assente» con la rete buona
     if (!e || uscito) return false;
     if (stato.email && e.toLowerCase() !== stato.email.toLowerCase()) { scarto = 'altro'; avviso(ALTRO_ACCOUNT, 8000); return false; }
     token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; silenziosi.forEach(f => f(true)); silenziosi.clear(); return true;

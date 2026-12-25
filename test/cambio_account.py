@@ -285,6 +285,15 @@ def scritto_durante_invio(b):
     s.a.evaluate("() => { const a = Stato.prendi('vecchio'); a.testo = 'ULTIMO di UNO'; void Stato.salva(a); __via(); }"); s.a.wait_for_function(FERMO, timeout=20000); s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
     s.a.evaluate('() => Drive.logout()'); s.entra('due'); s.fine('modifica scritta durante l\'invio')
 @caso
+def rete_falsa(b):
+    """25/12: UNO esce con la sync a metà, DUE entra e Google risponde piano: per un istante si leggeva «Rete assente» con la rete buona. Se la rete manca davvero si deve ancora dire."""
+    s = Caso(b); s.uno_dentro(); s.a.evaluate("""() => { sessionStorage.stati = ''; Drive.ascolta(() => { sessionStorage.stati += Drive.stato.sync + ' ' + Drive.stato.messaggio + '|'; }); const v = window.fetch, tieni = n => new Promise(r => { window[n] = r; });
+      window.fetch = async (u, o) => { u = String(u); if (u.includes('/userinfo')) await tieni('__google'); else if (u.includes('googleapis') && !window.__una) { window.__una = 1; await tieni('__drive'); } return v(u, o); }; void Drive.sincronizza(false); }""")
+    s.a.wait_for_function('() => !!window.__drive'); s.a.evaluate("() => { Drive.logout(); sessionStorage.chi = __chi = 'due'; window.__qui = 1; Drive.login(); }"); s.a.wait_for_function('() => !!window.__google')
+    s.a.evaluate("async () => { __drive(); for (let i = 0; i < 20; i++) await new Promise(r => requestAnimationFrame(r)); }"); ok(s.a.evaluate('() => !!window.__google && Drive.stato.email') == '' and 'Rete assente' not in s.a.evaluate('() => sessionStorage.stati'), 'la sync di UNO finisce mentre Google controlla DUE: niente «Rete assente» (%s)' % s.a.evaluate('() => sessionStorage.stati'))
+    s.a.evaluate('() => __google()'); s.a.wait_for_function("() => typeof Drive !== 'undefined' && !window.__qui && Drive.stato.sync === 'ok' && Drive.stato.email === 'due@example.com'", timeout=20000); ok(not s.errori, 'e DUE entra'); s.c.close()
+    s = Caso(b); s.a.evaluate("() => { const v = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/userinfo')) throw new TypeError('Failed to fetch'); return v(u, o); }; }"); r = s.entra('uno'); ok(r[0] == 'offline' and 'Rete assente' in r[1] and not r[2], 'Google non raggiungibile davvero: si dice (%s)' % r[1]); s.c.close()
+@caso
 def residui_appunto(b):
     """La strada senza niente di forzato (D): nella seconda finestra un appunto scritto coi tasti e non ancora salvato. Si salva al blocco, quindi il primo no viene da sé. Restano finti il ritardo e i salvataggi in sottofondo."""
     for ms in (1000, 3000):
