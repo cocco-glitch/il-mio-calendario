@@ -206,7 +206,7 @@ function normRec(chiave: string, testo: string): string {
 }
 
 /** 25/12: l'avviso delle modifiche perse mentre un'altra finestra cancellava i dati: lo chiude solo chi lo legge. */
-const PERSE = '[data-testo*="un’altra finestra"]';
+const PERSE = '[data-testo*="da un’altra finestra"]';
 /** U-204: un PDF del libro ha avuto una versione nuova dopo la lettura dell'indice. */
 const versioneDopo = (l: LibroRec): boolean => l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
 /**
