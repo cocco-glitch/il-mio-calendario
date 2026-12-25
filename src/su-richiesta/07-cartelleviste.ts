@@ -14,7 +14,10 @@ const CartelleViste = (() => {
   const conto = (id: string, libri: LibroRec[]): [number, number] => [Cartelle.dentro(id).length, libri.filter(l => Cartelle.di(l.id) === id).length];
 
   /** Apre una cartella; il fuoco va sul titolo, se no da tastiera si ripartiva dall'inizio della pagina. */
-  const entra = (c: CtxCartelle, id: string) => { c.vai(id); document.querySelector<HTMLElement>('.bib-centro .bv-viste')?.focus({ preventScroll: true }); };
+  /** La pagina si ridisegna: il fuoco torna sul comando appena usato (26/12: dopo una vista o il filtro andava perso, e da tastiera si ripartiva da capo). */
+  const fuoco = (s = '.bv-viste', n = 300): void => { const b = document.querySelector<HTMLElement>('.bib-centro ' + s); if (b) b.focus({ preventScroll: true });
+    else if (n && document.activeElement === document.body) requestAnimationFrame(() => fuoco(s, n - 1)); };   // «Nel cestino» e «Lezioni» si disegnano quando arriva il loro pezzo; chi intanto è andato altrove ci resta
+  const entra = (c: CtxCartelle, id: string) => { c.vai(id); fuoco(); };
   /** Percorso in alto, fino alla cartella che contiene quella aperta (`dentro` falso, da un'altra vista: fino alla cartella da cui si è partiti): ogni passo porta lì, e ci si può lasciare un materiale. */
   function percorso(c: CtxCartelle, dentro = true): HTMLElement | null {
     if (!c.qui) return null;
@@ -25,12 +28,12 @@ const CartelleViste = (() => {
   }
   /** Il titolo della pagina è il menu delle viste (07-bibliotecapagina.ts, pieno). */
   function titolo(t: string, l: [string, string, number | null][], ora: string, scegli: (k: string) => void): HTMLElement {
-    const b = tendina(t + ' ▾', () => l.map(([k, x, n]) => ({ testo: x + (n != null ? ' · ' + n : ''), attiva: ora === k, azione: () => scegli(k) })), 'Vista: ' + t + '. Cambia vista'); b.classList.add('bv-viste'); return b;
+    const b = tendina(t + ' ▾', () => l.map(([k, x, n]) => ({ testo: x + (n != null ? ' · ' + n : ''), attiva: ora === k, azione: () => { scegli(k); fuoco(); } })), 'Vista: ' + t + '. Cambia vista'); b.classList.add('bv-viste'); return b;
   }
   const POSTI: [string, string][] = [['drive', 'Su Drive'], ['dispositivo', 'Su questo dispositivo']];
   /** Solo in «Tutti i libri»: dove sono i file. Acceso si legge e si toglie con la ✕; ogni altra vista lo spegne (D: nel menu del titolo sembrava che le cartelle fossero sparite). */
   function filtro(st: { filtro: string }, rid: () => void): (HTMLElement | string)[] {
-    const metti = (k: string) => { st.filtro = k; rid(); }, x = POSTI.find(p => p[0] === st.filtro); if (x) return [h('button.btn-testo.bc-filtro', { type: 'button', 'aria-label': 'Togli il filtro ' + x[1], onclick: () => metti('') }, x[1] + ' ✕'), ' · '];
+    const metti = (k: string) => { st.filtro = k; rid(); fuoco('.bc-filtro'); }, x = POSTI.find(p => p[0] === st.filtro); if (x) return [h('button.btn-testo.bc-filtro', { type: 'button', 'aria-label': 'Togli il filtro ' + x[1], onclick: () => metti('') }, x[1] + ' ✕'), ' · '];
     const b = tendina('Dove sono i file ▾', () => POSTI.map(([k, t]) => ({ testo: t, azione: () => metti(k) })), 'Dove sono i file'); b.classList.add('btn-testo', 'bc-filtro'); return [b, ' · '];
   }
   const voci = (id: string, c: CtxCartelle): VoceLungo[] => [{ t: 'Rinomina', ic: 'matita', f: () => void rinomina(id, c) }, { t: 'Sposta in…', ic: 'cartella', f: () => sposta([id], c) },

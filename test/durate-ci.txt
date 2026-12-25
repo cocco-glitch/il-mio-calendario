@@ -772,3 +772,4 @@ ripristina_copia 49 m
 figura_voce_orizzontale 170 m
 cartella_propria 15 m
 parte_mancante 6 m
+bib_fuoco 5 m
