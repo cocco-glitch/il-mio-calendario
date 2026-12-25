@@ -3950,3 +3950,6 @@
 
 ## 20:24Z
 - 20:23Z A: tre voci vecchie sull'elenco di Drive chiuse; trovato il taglio muto del Centro quiz (6g.1.bj).
+
+## 20:24Z
+- 20:24Z C: 5166fbf8 in locale; codice di Drive muto b08e59c2 in locale per il 27.
