@@ -51,18 +51,47 @@ function altraBuild(): Promise<never> {
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   return /^piano-[acm]/.test(file) ? scaricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined').then(() => scaricaChunk(file, pronto)) : scaricaChunk(file, pronto);
 }
+/** N60 (25/12): se la rete accetta la richiesta e non risponde mai, né onload né onerror arrivano, e lo scheletro restava per sempre. La richiesta NON si abbandona:
+ *  una rete lenta ma viva riempie da sé ciò che aspettava (rilievo di D). Dopo 20 s di app in primo piano, se il pezzo l'ha chiesto un tocco, un avviso con «Riprova»
+ *  (di nuovo a un altro tocco); una seconda copia parte solo da lì, mai da un ridisegno. 20 s sono un calcolo: il pezzo più pesante (99 KB) a 50 kbit/s ne chiede circa 16. */
+const SCADENZA = 20, RETE_MUTA = 'La rete non risponde, riprova tra poco.', ritocco: { [file: string]: () => void } = {};
+/** I pezzi in fila dopo uno chiesto da un tocco (biblioteca.js, poi la sua pagina) contano come toccati. */
+let fineTocco = -1e3;
 function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
-  if (altra && !chunkInArrivo[file]) return altraBuild();
-  if (pronto() && !chunkInArrivo[file]) return Promise.resolve();
-  return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
-    const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD;
+  let tocco = !!navigator.userActivation?.isActive || performance.now() - fineTocco < 500;
+  if (chunkInArrivo[file]) { if (tocco) ritocco[file]?.(); return chunkInArrivo[file]!; }
+  if (altra) return altraBuild();
+  if (pronto()) return Promise.resolve();
+  return chunkInArrivo[file] = new Promise<void>((ok, ko) => {
+    const copie = new Set<HTMLScriptElement>(); let n = 0, giro = 0, muta = false;
+    const chiudi = () => { clearInterval(giro); delete ritocco[file]; if (muta) chiudiAvviso(RETE_MUTA); };
+    const riprova = () => { if (muta) { chiudi(); muta = false; chiedi(); } };
+    const cade = (s: HTMLScriptElement, perche: string, detto: string, liv: 'avviso' | 'errore') => { copie.delete(s); s.remove(); Registro.errore('modulo', file + ' ' + perche, liv); if (copie.size) return; chiudi(); delete chunkInArrivo[file]; ko(mancante(detto)); };
+    /** Conta solo il tempo di app sveglia e visibile: dopo il blocco schermo si riparte da capo. */
+    const conta = () => { let s = 0, prima = performance.now(); giro = window.setInterval(() => {
+      const ora = performance.now(); s = document.hidden || ora - prima > 3000 ? 0 : s + 1; prima = ora;
+      if (s < SCADENZA) return;
+      clearInterval(giro); muta = true; if (tocco) dillo();
+    }, 1000); };
+    const dillo = () => { Registro.errore('modulo', file + ' senza risposta', 'avviso'); avviso(RETE_MUTA, 20000, undefined, [{ testo: 'Riprova', fn: riprova }]); };
+    const chiedi = () => {
+      const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD + (n ? '&t=' + n : ''); n++; copie.add(s);   // con lo stesso indirizzo il browser aspetta la richiesta ferma, senza mandarne un'altra
+      // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
+      s.onload = () => {
+        const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; chiudi(); delete chunkInArrivo[file]; altraBuild().catch(ko); return; }
+        if (!pronto()) { cade(s, 'arrivato senza il modulo atteso', 'modulo non valido: ' + file, 'errore'); return; }
+        copie.delete(s); const via = document.implementation.createHTMLDocument(''); copie.forEach(x => via.adoptNode(x));   // le altre copie, se arrivano, non si eseguono: uno script passato a un altro documento resta fermo
+        if (tocco) fineTocco = performance.now();
+        chiudi(); ok();
+      };
+      s.onerror = () => cade(s, 'non caricato', 'serve la connessione la prima volta', navigator.onLine === false ? 'avviso' : 'errore');
+      document.head.appendChild(s); conta();
+    };
+    ritocco[file] = () => { tocco = true; if (muta) dillo(); };
     // 23/12 (D-8): con la rete lenta il tocco sembrava caduto nel vuoto. Una volta sola, e solo dopo un tocco recente (non per i precaricamenti)
-    const tocco = navigator.userActivation?.isActive; setTimeout(() => { if (tocco && !reteLenta && !pronto() && s.isConnected) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
-    // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
-    s.onload = () => { const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; delete chunkInArrivo[file]; altraBuild().catch(ko); return; } if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(mancante('modulo non valido: ' + file)); };
-    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(mancante('serve la connessione la prima volta')); };
-    document.head.appendChild(s);
-  }));
+    setTimeout(() => { if (tocco && !reteLenta && !pronto() && copie.size) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
+    chiedi();
+  });
 }
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 /** NB-3 (10/12): «🔊 Ascolta» per quiz e flashcard, voce del sistema (chunk voce-studio.js). Preferenza del dispositivo, non sincronizzata. */

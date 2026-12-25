@@ -171,6 +171,7 @@ ondata0_dati 9 c
 ondata0_quiz 3 c
 allineamento_0751 5 c
 registro_errori 7 c
+rete_muta 32 m
 strato_dati 12 c
 r1_archivio 8 c
 r16_feedback 24 c

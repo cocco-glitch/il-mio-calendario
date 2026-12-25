@@ -192,6 +192,7 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
     ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
+    ['2026-12-25', 'Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».', ['avvisi']],
     ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
     ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
     ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
@@ -201,7 +202,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],
     ['2026-12-24', 'Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.', ['bibclaude']],
     ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
-    ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
