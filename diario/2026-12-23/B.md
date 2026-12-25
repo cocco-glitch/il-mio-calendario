@@ -2894,3 +2894,6 @@
 
 ## 00:36Z
 - 00:36Z A: 6976d87e; a C il via per unione finale e push.
+
+## 00:37Z
+- 00:37Z F: scheda N60; e1b6512a pronta.
