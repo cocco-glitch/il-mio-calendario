@@ -2,14 +2,12 @@
 // 05-editor.ts — Fogli di creazione/modifica: evento, promemoria, nota.
 // ============================================================
 
-const PROMEMORIA_OPZ: [number, string][] = [
-  [0, "All'ora dell'evento"], [5, '5 minuti prima'], [10, '10 minuti prima'], [30, '30 minuti prima'],
-  [60, '1 ora prima'], [120, '2 ore prima'], [1440, '1 giorno prima'], [2880, '2 giorni prima'],
-];
+/** «7 giorni prima», «1 ora prima»; un conto non tondo resta in minuti. */
 function testoPromemoria(min: number): string {
-  const t = PROMEMORIA_OPZ.find(p => p[0] === min);
-  return t ? t[1] : min + ' minuti prima';
+  if (min === 0) return "All'ora dell'evento";
+  return (min >= 1440 && min % 1440 === 0 ? plurale(min / 1440, 'giorno', 'giorni') : min >= 60 && min % 60 === 0 ? plurale(min / 60, 'ora', 'ore') : plurale(min, 'minuto', 'minuti')) + ' prima';
 }
+const PROMEMORIA_OPZ = [0, 5, 10, 30, 60, 120, 1440, 2880].map((m): [number, string] => [m, testoPromemoria(m)]);
 
 /** Apre l'editor evento. `occ` = occorrenza toccata (per le serie); `preset` = nuovo evento. */
 function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine?: Date; tuttoIlGiorno?: boolean; titolo?: string }): void {
