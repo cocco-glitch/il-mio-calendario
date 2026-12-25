@@ -22,3 +22,9 @@
 - commit 8f63e460 (limiti della coda in docs/MANUTENZIONE.md), solo sul suo ramo, non spinto.
 - inizio: 6g.1.x3, cura e prova scritte, rosso e verde in corso.
 - B: X verso claude/aggiunta-drive e i test completi; a D il via su X da sola; a C l'unione locale del 26.
+
+## 22:11Z
+- commit fc9c6405 (28/12) e 8f63e460 (documento); B: spingi sul tuo ramo.
+- prova: parte_mancante 14 rossi prima, verdi dopo (Fisiologia, Microeconomics); 9 vicini su 9 e 3 .mjs. app.js 307.176 su 307.200.
+- resta: file senza numerazione con uno nel cestino, tutti i numeri si spostano (6g.1.x5); quiz «Automatica» con libro mancante (6g.1.x6).
+- inizio: scheda, poi N49.b.
