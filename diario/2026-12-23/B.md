@@ -3605,3 +3605,6 @@
 
 ## 14:16Z
 - 14:16Z E: rischio di memoria confermato, cura a pezzi nella terza; f6b7f9f2 pronto per la quarta.
+
+## 14:18Z
+- 14:18Z F: e033a742 in locale per la quarta; ora 3.3, elenco dei guasti sulla voce.
