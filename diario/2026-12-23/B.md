@@ -2939,3 +2939,6 @@
 
 ## 01:27Z
 - 01:27Z D: sì a tutto tranne omonimi; sì alle figure.
+
+## 01:29Z
+- 01:28Z F: 5d7b0a66; N60 in locale.
