@@ -64,7 +64,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine
   const note = h('textarea', { rows: 4, placeholder: 'Note (markdown: **grassetto**, - elenco, # titolo)', value: ev.note || '' }) as HTMLTextAreaElement;
 
   // Promemoria multipli
-  const prom = new Set<number>(ev.promemoria || []), sommAltri = h('summary');
+  const prom = new Set(minutiAvvisi(ev)), sommAltri = h('summary');
   const zonaProm = h('div.chips');
   const selProm = selettore([['', '+ Aggiungi avviso'] as [string, string]].concat(PROMEMORIA_OPZ.map(p => [String(p[0]), p[1]] as [string, string])), '', () => {
     if (selProm.value !== '') { prom.add(parseInt(selProm.value, 10)); selProm.value = ''; disegnaProm(); }
