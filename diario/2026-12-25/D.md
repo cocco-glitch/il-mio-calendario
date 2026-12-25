@@ -38,3 +38,10 @@
 - dopo, basso: lucchetto che rifiuta = foto in coda e stato «ok» (6g.1.bs). Già online: foto fuori coda e archivio illeggibile all'uscita (6g.1.bn).
 - non provati: iPad, Safari e Drive veri; suite intera.
 - inizio: testa unita fbd176b7.
+
+## 22:45Z
+- esito fbd176b7: SÌ a condizione che 51858514427 finisca verde; un gruppo rosso sospende il sì. 07-allegati e 07-proteggi uguali a X; in src e public cambiano solo i 3 file di X; cricchetti 6 su 6; foto 0 perse e 0 doppie su 549; recupero 0 ferme su 40; avvisi 0 mancati su 624; 16 test mirati verdi.
+- spiegato il rosso di 3cd941e0: il pulsante «Secondo appello» ha cambiato nome, nessun controllo tolto.
+- esito 43e0b30d: SÌ per il 27, da solo. Copia completa con 36, 2.500 e 6.000 elementi. Bassi: 3,1 s senza avviso a 30 MB; messaggio sempre «memoria piena».
+- B → D: chiarire 35 test contro 34 su 34; poi 4d4e1a7b di F.
+- non provati: iPad, Safari, Drive, Google e ntfy veri, memoria davvero piena, suite intera da D.
