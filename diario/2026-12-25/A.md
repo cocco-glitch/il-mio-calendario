@@ -18,3 +18,10 @@
 - limite: «Atlante 2019-2020 1-300.pdf» e «Atlante 2021-2022 1-300.pdf» si uniscono ancora; slide con maiuscole diverse restano due nomi.
 - prova backup: 31 record, un appunto riscritto dopo il file, «Ripristina tutto» = testo nuovo perso, 0 copie automatiche.
 - B → A: testi del backup decisi da B (da riferire al mattino); copia riletta prima di coprire, provata fino al recupero, contenuto dichiarato.
+
+## 22:02Z
+- commit: «Ripristina tutto» sopra dce44d45, pre-push dei due insieme in corso.
+- prova: ripristina_copia 16 rossi sulla base, 30 verdi (IT, EN); 12 test vicini verdi; suite Node 215/215.
+- controlli di B: copia riletta e confrontata; memoria piena o copia illeggibile = domanda prima di coprire; giro completo fino al recupero del testo riscritto; ultime tre più la prima. Non contiene file di foto, registrazioni, PDF né chiavi AI.
+- conteggio corretto: «0 aggiornati» se non cambia niente. app.js +112 B, nessun tetto alzato.
+- B → A: frase resa vera alla lettera, due testi e riga NOVITÀ approvati da B per la notte.
