@@ -35,8 +35,8 @@ function avvisaBuild(): void {
 }
 /** Senza service worker app.js può restare 10 minuti nella cache del browser: si riprende dalla rete, se no si tornerebbe alla pagina vecchia. Senza rete non si ricarica: resterebbe bianca. */
 function ricaricaBuild(): void {
-  document.body.inert = true;
-  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { document.body.inert = false; avviso('Serve la connessione per ricaricare.', 8000); });
+  fermaTocchi(true);
+  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { fermaTocchi(false); avviso('Serve la connessione per ricaricare.', 8000); });
 }
 /** Da sola al più ogni 10 minuti, qualunque sia la versione arrivata: mai a ciclo (D). Senza sessionStorage non si può contare: solo la frase. */
 function altraBuild(): Promise<never> {

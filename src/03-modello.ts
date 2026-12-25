@@ -463,7 +463,7 @@ const Stato = (() => {
     if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
     ferma0 ||= (async () => {
       if (spenta) return DB.lascia();
-      const fine = Date.now() + 700; document.body.inert = true; dispatchEvent(new Event('pagehide')); uscendo = false;   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
+      const fine = Date.now() + 700; fermaTocchi(true); salvaAperti();   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
       do await Promise.all(Array.from(inCorso)); while (inCorso.size && Date.now() < fine);
       spenta = true; await Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
     })();
@@ -753,6 +753,10 @@ const Stato = (() => {
     /** 25/12 (6g.1.ab): `seSi` si chiede all'ultimo, con le altre schede già ferme e il disco riletto (ciò che hanno scritto può non essere arrivato qui): fra il sì e la cancellazione non c'è nessuna attesa.
      *  Con un no non si cancella niente e torna false. */
     async svuotaLocale(seSi?: () => boolean): Promise<boolean> {
+      if (typeof document !== 'undefined') { fermaTocchi(true); try { if (seSi) salvaAperti(); return await this.svuotaFermi(seSi); } finally { fermaTocchi(false); } }   // 25/12: anche l'appunto aperto conta nell'ultimo controllo
+      return this.svuotaFermi(seSi);
+    },
+    async svuotaFermi(seSi?: () => boolean): Promise<boolean> {
       const segno = DB.segno?.() || null;
       const nonSvuotato = (): never => { const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m); };
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
@@ -764,7 +768,7 @@ const Stato = (() => {
       DB.segna?.(undefined, true, true);   // una scheda che non ha finito in tempo da qui in poi non scrive più: lo rilegge dentro ogni sua scrittura
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
-      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
+      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); if (typeof document !== 'undefined') chiudiAperti(); }
       catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
         nonSvuotato();
