@@ -1,0 +1,33 @@
+{
+ "valori": [
+  "pH 7,4|pH 6,4", "circa 120|circa 180", "≥ 65|≥ 45", "~37 °C|~39 °C", "p < 0,05|p < 0,5", "il 1861|il 1870",
+  "tra 60 e 100|tra 40 e 60", "$3 trillion|$5 trillion", "due|tre", "two|three", "due|3", "XII|X",
+  "ottanta per cento|novanta per cento", "√2|√3", "CO2|CO3", "HbA1c|HbA2", "x²|x³", "sangue|sangue al 5%",
+  "ventuno|ventidue", "milleottocentosessantuno|millenovecento", "ventitré|trentatré", "twenty-one|thirty-one", "nineteen|ninety", "primo|secondo",
+  "the first|the third", "dodicesimo|ventesimo", "la metà|un terzo", "doppio legame|triplo legame", "half|a quarter", "duemila|tremila",
+  "un mese|sei mesi", "one million|one billion", "V|X", "secolo V|secolo x", "C|D", "Luigi XIV|Luigi XVI",
+  "xii|xi", "uno|zero", "fase I|fase v", "½|¼", "Ⅻ|Ⅹ", "diciassettesimo secolo|diciottesimo secolo",
+  "ventiquattresimo|undicesimo", "uno|nessuno", "fivefold|tenfold", "bivalente|tetravalente", "diossido di carbonio|monossido di carbonio", "iperkaliemia|ipokaliemia",
+  "hypertension|hypotension", "spazio intracellulare|spazio extracellulare", "endocitosi|esocitosi", "presynaptic|postsynaptic", "imposte bimestrali|imposta trimestrale", "reversibile|irreversibile",
+  "aerobico|anaerobico", "nervo afferente|nervo efferente", "abduzione|adduzione", "anabolismo|catabolismo", "corpo|anticorpo", "omozigote|eterozigote",
+  "macroeconomia|microeconomia", "anti-inflammatory|pro-inflammatory", "I ribosomi|I poliribosomi", "poliuria|oliguria", "monarchy|diarchy", "inspirazione|espirazione",
+  "sovrapproduzione|sottoproduzione", "implicit|explicit", "quadruplo|quintuplo", "quadruple|quintuple", "un paio|una decina", "una decina|un paio",
+  "decade|secolo", "decennio|secolo", "decade|century", "both|neither", "entrambi|nessuno", "lunedì|martedì",
+  "Monday|Friday", "gennaio|febbraio", "March|May", "giorni|mesi", "weeks|days", "e|π",
+  "π|e", "pi greco|e", "decuplo|sestuplo", "centuplo|decuplo", "una ventina|una trentina", "a pair|a couple of dozen",
+  "millennio|secolo", "semestre|trimestre", "year|month", "ore|minuti", "ogni anno|ogni mese", "dal lunedì al venerdì|dal lunedì al sabato",
+  "fine agosto|fine luglio", "December|November", "sabato|domenica", "all|none", "tutti|nessuno", "Neither parent|Both parents",
+  "2π|2e", "√π|√e", "quindicina|decina", "millennium|century", "Luigi XIV|il Re Sole"
+ ],
+ "parole": [
+  "mancanza di ossigeno|carenza di ossigeno", "vitamina C|acido ascorbico", "I ribosomi|I granuli di Palade", "L’inflazione|L’aumento dei prezzi", "ventricolo|camera del cuore", "una proteina|un polipeptide",
+  "the heart|a cardiac muscle", "i geni|i tratti di DNA", "D’Annunzio|D’Annunzio Gabriele", "diabete|malattia del glucosio", "often|frequently", "dovere|obbligo",
+  "tremore|tremito", "novità|innovazione", "nonna|madre del padre", "il mitocondrio|il condrioma", "biossido|diossido", "univalente|monovalente",
+  "polisaccaride|carboidrato complesso", "ipertensione|pressione alta", "exocytosis|release of vesicles", "prevenzione|profilassi", "antidoto|contravveleno", "direzione|verso",
+  "dispnea|fame d’aria", "proteina|protide", "March|a spring month", "e|base dei logaritmi naturali", "coppia|partner", "entrambi|ambedue",
+  "decennio|decade", "mese|periodo mestruale", "secolo|epoca lunga", "maggiore|più grande", "Augusto|Ottaviano", "the mayor|the head of the city",
+  "marzapane|dolce di mandorle", "giornale|quotidiano", "annuale|che torna ciascuna volta", "alla fine|al termine", "allele|variante del gene", "orario|programma",
+  "secolare|laico", "paese|nazione", "epitelio|tessuto di rivestimento", "energia|capacità di compiere lavoro", "tuttavia|però", "eterno|senza fine",
+  "apparato|insieme di organi", "sabbatico|di riposo", "acido ascorbico|vitamina C"
+ ]
+}

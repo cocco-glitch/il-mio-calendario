@@ -1,12 +1,12 @@
 """«Era giusta» nei quiz (24/12/2026, sì dell'utente): sotto un completamento segnato sbagliato, in Allenamento, la risposta scritta si segna giusta con un tocco.
 - A parole: voto, statistiche e ripasso come se fosse stata giusta dall'inizio, e la prossima volta quella risposta vale; la domanda di partenza non si tocca. B «Annulla» rimette tutto.
-- C numeri (chiave numerica, problema con calcolo): cambia solo il voto di quella volta. M vale per ogni valore, nella chiave o nella risposta: cifre ovunque, numeri a parole (italiano e inglese), numeri romani (trovato da D); e per due parole uguali a parte un prefisso di quantità, di verso o di contrario (bivalente e tetravalente); per due parole diverse di una serie chiusa (tempo, mesi, giorni, «both» e «neither»). Limite: «lunedì» e «il giorno dopo la domenica» vale solo quella volta. D doppio tocco.
+- C numeri (chiave numerica, problema con calcolo): cambia solo il voto di quella volta. M (qui 13 casi, tutti gli altri in era_giusta_valori.mjs) vale per ogni valore, nella chiave o nella risposta: cifre ovunque, numeri a parole (italiano e inglese), numeri romani (trovato da D); e per due parole uguali a parte un prefisso di quantità, di verso o di contrario (bivalente e tetravalente); per due parole diverse di una serie chiusa (tempo, mesi, giorni, «both» e «neither»). Limite: «lunedì» e «il giorno dopo la domenica» vale solo quella volta. D doppio tocco.
 - N «Annulla» non cancella la variante aggiunta intanto da un altro dispositivo (trovato da D). E riavvio a metà: il voto resta, «Annulla» funziona ancora.
 - F dove il tasto non c'è: prima di rispondere, multiple, Esame, risposta che la domanda dice sbagliata. G due dispositivi: una correzione sola. H con «Modifica» in mezzo.
 - L simboli: «mg» per «Mg» è giusto, con il suggerimento della maiuscola.
 - I quiz creati in app: ciò che si corregge durante il quiz vale anche quando lo si rifà (prima si perdeva); se la domanda è stata riscritta dopo, vince la più nuova.
 Domande scritte qui (più materie, italiano e inglese); nessuna AI."""
-import os, sys
+import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner')
@@ -100,21 +100,10 @@ with sync_playwright() as p:
         ok('Corretto' in verdetto(pg) and (atteso in v if atteso else 'Si scrive' not in v), 'L «%s» per «%s»: giusta, %s' % (t, a, atteso or 'nessun suggerimento'))
 
     # M: una sola app, tutte le domande in fila. Il voto cambia sempre; la risposta si ricorda solo se non c'è un valore
-    VALORI = ['pH 7,4|pH 6,4', 'circa 120|circa 180', '≥ 65|≥ 45', '~37 °C|~39 °C', 'p < 0,05|p < 0,5', 'il 1861|il 1870', 'tra 60 e 100|tra 40 e 60', '$3 trillion|$5 trillion', 'due|tre', 'two|three', 'due|3', 'XII|X', 'ottanta per cento|novanta per cento', '√2|√3', 'CO2|CO3', 'HbA1c|HbA2',
-              'x²|x³', 'sangue|sangue al 5%', 'ventuno|ventidue', 'milleottocentosessantuno|millenovecento', 'ventitré|trentatré', 'twenty-one|thirty-one', 'nineteen|ninety', 'primo|secondo', 'the first|the third', 'dodicesimo|ventesimo', 'la metà|un terzo', 'doppio legame|triplo legame', 'half|a quarter', 'duemila|tremila', 'un mese|sei mesi', 'one million|one billion',
-              'V|X', 'secolo V|secolo x', 'C|D', 'Luigi XIV|Luigi XVI', 'xii|xi', 'uno|zero', 'fase I|fase v', '½|¼', 'Ⅻ|Ⅹ', 'diciassettesimo secolo|diciottesimo secolo', 'ventiquattresimo|undicesimo', 'uno|nessuno', 'fivefold|tenfold',
-              'bivalente|tetravalente', 'diossido di carbonio|monossido di carbonio', 'iperkaliemia|ipokaliemia', 'hypertension|hypotension', 'spazio intracellulare|spazio extracellulare', 'endocitosi|esocitosi', 'presynaptic|postsynaptic', 'imposte bimestrali|imposta trimestrale', 'reversibile|irreversibile', 'aerobico|anaerobico', 'nervo afferente|nervo efferente', 'abduzione|adduzione', 'anabolismo|catabolismo', 'corpo|anticorpo', 'omozigote|eterozigote', 'macroeconomia|microeconomia', 'anti-inflammatory|pro-inflammatory', 'I ribosomi|I poliribosomi', 'poliuria|oliguria', 'monarchy|diarchy', 'inspirazione|espirazione', 'sovrapproduzione|sottoproduzione', 'implicit|explicit',
-        'quadruplo|quintuplo', 'quadruple|quintuple', 'un paio|una decina', 'una decina|un paio', 'decade|secolo', 'decennio|secolo', 'decade|century',
-        'both|neither', 'entrambi|nessuno', 'lunedì|martedì', 'Monday|Friday', 'gennaio|febbraio', 'March|May', 'giorni|mesi',
-        'weeks|days', 'e|π', 'π|e', 'pi greco|e', 'decuplo|sestuplo', 'centuplo|decuplo', 'una ventina|una trentina',
-        'a pair|a couple of dozen', 'millennio|secolo', 'semestre|trimestre', 'year|month', 'ore|minuti', 'ogni anno|ogni mese', 'dal lunedì al venerdì|dal lunedì al sabato',
-        'fine agosto|fine luglio', 'December|November', 'sabato|domenica', 'all|none', 'tutti|nessuno', 'Neither parent|Both parents', '2π|2e',
-        '√π|√e', 'quindicina|decina', 'millennium|century']
-    PAROLE = ['mancanza di ossigeno|carenza di ossigeno', 'vitamina C|acido ascorbico', 'I ribosomi|I granuli di Palade', 'L’inflazione|L’aumento dei prezzi', 'ventricolo|camera del cuore', 'una proteina|un polipeptide', 'the heart|a cardiac muscle', 'i geni|i tratti di DNA', 'D’Annunzio|D’Annunzio Gabriele', 'diabete|malattia del glucosio', 'often|frequently', 'dovere|obbligo', 'tremore|tremito', 'novità|innovazione', 'nonna|madre del padre', 'il mitocondrio|il condrioma', 'biossido|diossido', 'univalente|monovalente', 'polisaccaride|carboidrato complesso', 'ipertensione|pressione alta', 'exocytosis|release of vesicles', 'prevenzione|profilassi', 'antidoto|contravveleno', 'direzione|verso', 'dispnea|fame d’aria', 'proteina|protide',
-        'March|a spring month', 'e|base dei logaritmi naturali', 'coppia|partner', 'entrambi|ambedue', 'decennio|decade', 'mese|periodo mestruale', 'secolo|epoca lunga',
-        'maggiore|più grande', 'Augusto|Ottaviano', 'the mayor|the head of the city', 'marzapane|dolce di mandorle', 'giornale|quotidiano', 'annuale|che torna ciascuna volta', 'alla fine|al termine',
-        'allele|variante del gene', 'orario|programma', 'secolare|laico', 'paese|nazione', 'epitelio|tessuto di rivestimento', 'energia|capacità di compiere lavoro', 'tuttavia|però',
-        'eterno|senza fine', 'apparato|insieme di organi', 'sabbatico|di riposo']
+    # Tutti i valori (156) passano dalla regola vera in test/era_giusta_valori.mjs; qui 13, almeno uno per ogni ramo della regola: il collegamento fra regola, tasto e memoria
+    VALORI = ['CO2|CO3', 'Luigi XIV|Luigi XVI', 'due|tre', 'ventitré|trentatré', 'e|π', 'V|X', 'iperkaliemia|ipokaliemia', 'both|neither']
+    PAROLE = ['vitamina C|acido ascorbico', 'I ribosomi|I granuli di Palade', 'D’Annunzio|D’Annunzio Gabriele', 'often|frequently', 'entrambi|ambedue']
+    TUTTI = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'era_giusta_valori.json'), encoding='utf-8')); ok(set(VALORI) <= set(TUTTI['valori']) and set(PAROLE) <= set(TUTTI['parole']), 'M casi presi dall’elenco intero')
     T = [(x.split('|'), si) for l, si in ((VALORI, False), (PAROLE, True)) for x in l]; pg = nuova([fi(100 + k, [a], 'Prova numero-%d: si scrive ……' % k) for k, ((a, _), _) in enumerate(T)]); apri(pg); male, voti = [], 0
     for _ in T:
         k = int(pg.inner_text('.qz-domanda').split('numero-')[1].split(':')[0]); (a, t), si = T[k]; rispondi(pg, t); pg.locator(ERA).click(); pg.wait_for_selector(ANN); giro(pg); voti += 'Corretto' in verdetto(pg)
