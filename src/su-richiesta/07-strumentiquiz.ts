@@ -277,12 +277,14 @@ const StrumentiQuiz = (() => {
       let rec = recordDi(g);
       if (!rec) { avviso('Scegli o scrivi la materia.'); return; }
       const riga = h('p', { role: 'status', 'aria-live': 'polite' });
-      const salva = (r: LibroRec) => { rec = r; Stato.salva(r, true); riga.textContent = Centro.descriviLibro(r); disegnaAncore(); sceltaFonte?.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach(x => { x.checked = x.value === r.fonte; }); };   // U-150 (R2): i radio A–D seguono la fonte vera
+      // 25/12: `f` lavora sul libro di adesso, non su quello di quando il foglio si è aperto (può essere cambiato o eliminato su un altro dispositivo)
+      const salva = (f: (r: LibroRec) => LibroRec): boolean => { const r0 = Stato.prendi<LibroRec>(rec!.id); if (!r0) return nonCe('libro'); const r = rec = f(r0); Stato.salva(r, true);
+        riga.textContent = Centro.descriviLibro(r); disegnaAncore(); sceltaFonte?.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach(x => { x.checked = x.value === r.fonte; }); return true; };   // U-150 (R2): i radio A–D seguono la fonte vera
       riga.textContent = Centro.descriviLibro(rec);
       const FONTI: Array<[LibroRec['fonte'], string]> = [['auto', 'A · 📏 automatica (misura del PDF)'], ['mano', 'B · ✍️ guidata: leggo io i numeri stampati'], ['indice', 'C · 📑 dall’indice del libro'], ['nessuna', 'D · ⚪ senza numeri di pagina (capitoli e paragrafi)']];
       const sceltaFonte = h('fieldset', null, h('legend', null, 'Da dove prendo le pagine'), ...FONTI.map(([v, t]) => {
         const r = h('input', { type: 'radio', name: 'fonte-pagine', value: v, checked: rec!.fonte === v || undefined }) as HTMLInputElement;
-        r.addEventListener('change', () => { if (r.checked) salva(MappaLibro.conFonte(rec!, v)); });
+        r.addEventListener('change', () => { if (r.checked) salva(r => MappaLibro.conFonte(r, v)); });
         return h('label.riga', null, r, ' ' + t);
       }));
       // --- B guidata ---
@@ -305,16 +307,16 @@ const StrumentiQuiz = (() => {
         h('div.riga', null, stampata, h('button.chip', { type: 'button', 'aria-label': 'Aggiungi ancora', onclick: () => {
           const p = Number(pagPdf.value), s = stampata.value.trim();
           if (!(p >= 1) || !s) { avviso('Scrivi la pagina del PDF e il numero stampato.'); return; }
-          salva(MappaLibro.conAncore(rec!, { pdf: p, stampata: s })); stampata.value = '';
+          if (salva(r => MappaLibro.conAncore(r, { pdf: p, stampata: s }))) stampata.value = '';
         } }, '➕ Aggiungi ancora')),
         righeB, h('button.chip', { type: 'button', 'aria-label': 'Salva le ancore scritte', onclick: () => {
-          let r = rec!, n = 0;
+          const l: { stampata: string; pdf: number }[] = [];
           for (const t of righeB.value.split('\n')) {
             const m = /^\s*(?:pagina|pag\.?|p\.?)?\s*([0-9]+|[ivxlcdm]+)\s*=\s*(?:pdf\s*)?([0-9]+)\s*$/i.exec(t);
-            if (m) { r = MappaLibro.conAncore(r, { stampata: m[1], pdf: Number(m[2]) }); n++; }
+            if (m) l.push({ stampata: m[1], pdf: Number(m[2]) });
           }
-          if (!n) { avviso('Nessuna riga «pagina N = PDF M» riconosciuta.'); return; }
-          salva(r); righeB.value = '';
+          if (!l.length) { avviso('Nessuna riga «pagina N = PDF M» riconosciuta.'); return; }
+          if (salva(r => l.reduce(MappaLibro.conAncore, r))) righeB.value = '';
         } }, '💾 Salva righe'), elencoAncore);
       // --- C indice ---
       const testoIndice = area('Incolla qui l’indice del libro (una voce per riga, con il numero di pagina)', 5);
@@ -325,7 +327,7 @@ const StrumentiQuiz = (() => {
           await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');   // 04/12: stessa pulizia della Biblioteca (solo argomenti)
           const v = IndiceArgomenti.daTesto(testoIndice.value);
           if (!v.length) { notaC.textContent = 'Nessuna voce con numero di pagina riconosciuta.'; return; }
-          salva({ ...rec!, indice: v }); seSalvato(notaC, v.length + ' voci dell’indice salvate.');
+          if (salva(r => ({ ...r, indice: v }))) seSalvato(notaC, v.length + ' voci dell’indice salvate.');
         } }, '📑 Leggi indice'), notaC);
       // --- prova a 3 pagine ---
       const sezProva = h('div');
@@ -342,7 +344,7 @@ const StrumentiQuiz = (() => {
           return { c, inp };
         });
         sezProva.appendChild(h('button.btn', { type: 'button', 'aria-label': 'Conferma la prova', onclick: () => {
-          salva(MappaLibro.conProva(rec!, campi.map(x => ({ pdf: x.c.pdf, stampata: x.c.stampata, letta: x.inp.value })), ymd(new Date())));
+          salva(r => MappaLibro.conProva(r, campi.map(x => ({ pdf: x.c.pdf, stampata: x.c.stampata, letta: x.inp.value })), ymd(new Date())));
           sezProva.textContent = '';
         } }, '✅ Conferma prova'));
       };

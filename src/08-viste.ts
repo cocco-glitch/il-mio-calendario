@@ -628,10 +628,15 @@ function vistaAltro(): HTMLElement {
 
   // U-173: niente due categorie con lo stesso nome (nel menu dell'evento non si distinguevano)
   const catDoppia = (n: string, id = ''): boolean => { const c = categorie().find(x => x.id !== id && x.nome.trim().toLocaleLowerCase() === n.toLocaleLowerCase()); if (c) avviso('La categoria «' + c.nome + '» c’è già.'); return !!c; };
-  const cats = categorie().map(c => h('div.cat-riga', null,
-    h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { c.colore = (e.target as HTMLInputElement).value; Stato.salva(c); } }),
-    h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const el = e.target as HTMLInputElement, v = el.value.trim(); if (!v) return; if (catDoppia(v, c.id)) { el.value = c.nome; return; } c.nome = v; Stato.salva(c); } }),
-    h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + c.nome + '» nel calendario', checked: c.visibile, onchange: (e: Event) => { c.visibile = (e.target as HTMLInputElement).checked; Stato.salva(c); } }), h('span')),
+  // 25/12: solo il campo toccato, sulla categoria di adesso (può essere cambiata su un altro dispositivo)
+  const salvaCat = (c: Categoria, m: Partial<Categoria>, rimetti: (r: Categoria) => void): void => {
+    const r = Stato.prendi<Categoria>(c.id), ora = r && copiaDi(r); if (!ora) { nonCe('categoria', true); return; }
+    if (riportaCampi(c, { ...c, ...m }, ora).length) { Object.assign(c, ora); rimetti(ora); cambiatoAltrove([ora.nome]); return; }
+    Object.assign(c, m); Stato.salva(ora); };
+  const cats = categorie().map(c0 => copiaDi(c0)).map(c => h('div.cat-riga', null,
+    h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { const el = e.target as HTMLInputElement; salvaCat(c, { colore: el.value }, r => { el.value = r.colore; }); } }),
+    h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const el = e.target as HTMLInputElement, v = el.value.trim(); if (!v) return; if (catDoppia(v, c.id)) { el.value = c.nome; return; } salvaCat(c, { nome: v }, r => { el.value = r.nome; }); } }),
+    h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + c.nome + '» nel calendario', checked: c.visibile, onchange: (e: Event) => { const el = e.target as HTMLInputElement; salvaCat(c, { visibile: el.checked }, r => { el.checked = r.visibile; }); } }), h('span')),
     h('button.btn-ico', { 'aria-label': 'Elimina categoria ' + c.nome, onclick: () => chiedi('Eliminare la categoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], c.nome + ' — gli eventi restano, senza categoria.').then(s => { if (s) Stato.elimina(c.id); }) }, icona('x', 18)),
   ));
   const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];

@@ -521,7 +521,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
 // ---------- Viste ----------
 /** `prima` = da fare al primo salvataggio (il mazzo che nasce con la carta). */
 function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
-  const f = h('textarea.campo', { rows: 3, placeholder: 'Fronte (domanda). Completamento: scrivi {{parola}} per nasconderla.' }, c ? c.f : '') as HTMLTextAreaElement;
+  const era = c && baseDi(c), f = h('textarea.campo', { rows: 3, placeholder: 'Fronte (domanda). Completamento: scrivi {{parola}} per nasconderla.' }, c ? c.f : '') as HTMLTextAreaElement;
   const r = h('textarea.campo', { rows: 3, placeholder: 'Retro (risposta). Immagini: ![](https://…)' }, c ? c.r : '') as HTMLTextAreaElement;
   const inv = h('input', { type: 'checkbox', checked: !!(c && c.inversa) }) as HTMLInputElement;
   const fg = foglio({ titolo: c ? 'Modifica carta' : 'Nuova carta', corpo: h('div.modulo', null, f, r,
@@ -529,7 +529,7 @@ function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
     elimina: c ? () => { fg.chiudi(); eliminaConAnnulla([c.id], 'Carta eliminata.'); } : undefined,
     salva: () => {
       if (!f.value.trim()) return;
-      if (c) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
+      if (c) return salvaCampi(era!, { ...era!, f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }, 'flashcard', x => testoPiano(x.f).slice(0, 60), x => editorCarta(idMazzo, x));
       prima?.(); const v = Stato.ver, [nc] = Carte.aggiungi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
       if (Stato.ver === v) avviso('Questa carta c’è già nel mazzo.');
       if (inv.checked && !nc.inversa) { nc.inversa = true; Stato.salva(nc); }
