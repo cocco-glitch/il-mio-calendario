@@ -1,0 +1,23 @@
+# Testi e scelte decisi da B nella notte 25→26/12, da riferire all'utente
+
+## Uscita del 27
+- Foglio del backup: «Ripristina tutto»: riporta com'era tutto ciò che è nel backup, anche sopra modifiche più recenti, fatte qui o su altri dispositivi. Restano ciò che hai creato dopo e le risposte ai quiz. Se copre qualcosa, prima l'app fa una copia di adesso.
+- «Com'era prima: in «Copie automatiche».» · «, prima di un ripristino» · «Su un telefono nuovo scegli «Ripristina tutto» o «Unisci»: con «Solo mancanti» le impostazioni non tornano.»
+- NOVITÀ: «Backup: «Ripristina tutto» fa prima una copia di com'è adesso. Se cambi idea, la ritrovi in «Copie automatiche».»
+- La parola «immagini» resta in «Solo qui ci sono anche…».
+
+## Uscita del 28
+- Copia non riuscita: «Non riesco a fare la copia di adesso: forse la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.»
+- «L'indice è cambiato intanto: resta com'è.» · «Cambiato su un altro dispositivo: «X». Ricontrolla.»
+- «L'esame di Biologia non ha una data: mettila per ricalcolare.»
+- Oggi: «Simulazione · Fisiologia · 120 min» · «Simulazione di Fisiologia, 120 minuti. Poi: 3 ripassi.» · «Revisione degli errori di Fisiologia, 90 minuti.»
+- Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
+- Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»
+- Centro quiz: «Questa creazione non c'è più: è stata eliminata da un altro dispositivo.» · «⚠️ Riscritte intanto in un'altra finestra, patch non applicata: S02 · 5»
+- NOVITÀ: «Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un'altra.» · «Se un evento, un promemoria o un libro cambia su un altro dispositivo mentre lo modifichi qui, restano tutti e due i cambiamenti. Se riguardano la stessa cosa, vale l'ultimo o l'app ti avvisa.» · «Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.» · «Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.»
+
+## Tetti alzati
+- backup.js 3 → 3,25 KB (27) · lezioni-audio.js 8,5 → 8,75 · biblioteca.js 4,25 · biblioteca-pagina.js 9,25 (28) · app.js fino a 302 KB solo se serve.
+
+## Rinviati a dopo l'11/01
+- 6g.1.x5 due file senza numeri di pagina · N49.b · br.13 unione di due dispositivi scollegati · G12 · avviso durante la copia di 30 MB · R1.a.

@@ -67,3 +67,8 @@
 - prova «Studia ora», stessa sessione in due finestre: attività segnate nelle due restano tutte e due; attività esclusa si aggiorna nell'altra; chiusa in una si chiude nell'altra e un tocco dopo non la riapre. Nessuna cura.
 - non provati: due dispositivi scollegati; «Riduci il tempo» mentre l'altra finestra segna.
 - inizio: fumetto claude-legge sotto il modulo, solo se bastano poche righe.
+
+## 22:53Z
+- testi: mazzi «Questo mazzo non c’è più: è stato eliminato da un altro dispositivo.»; Centro quiz «Questa creazione non c’è più…» e «⚠️ Riscritte intanto in un’altra finestra, patch non applicata: S02 · 5»; rituali e tocco perso nessuna frase nuova.
+- limite: cartella eliminata a metà della prima importazione, l'avviso conta anche il mazzo tolto.
+- B: elenco di testi, tetti e rinvii in diario/TESTI-DELLA-NOTTE.md.
