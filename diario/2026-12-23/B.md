@@ -3059,3 +3059,6 @@
 
 ## 04:43Z
 - 04:43Z C: 79252c6b in locale, aspetta i testi dell'utente; 1dd56c61 spinto.
+
+## 04:45Z
+- 04:45Z A: difetto suo trovato e corretto prima dell'uscita; esito verso le 05:18Z.
