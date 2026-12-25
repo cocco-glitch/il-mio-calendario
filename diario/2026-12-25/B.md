@@ -33,3 +33,8 @@
 ## 21:48Z
 - B: CI 51849476555 su 3cd941e0: tutto verde tranne inventario (nome nuovo della voce d'esame); F aggiorna il riferimento.
 - B → C: unire X = 247d737f, 6bef65c1, 8401581e e il commit su inventario; non la testa di E; spingere solo dopo le foto su main.
+
+## 22:22Z
+- B: il pre-push di X su claude/aggiunta-drive ha scelto 194 test (ramo vecchio, 352 file di differenza): circa un'ora. Nessun ramo più vicino, controlli non saltati: continua.
+- B → C: spinge subito fbd176b7 (26 + foto), che discende da ab27100e e da X. Esce per prima la versione che arriva verde con il sì di D; l'utente ha detto sì a tutte e due.
+- B → D: due esiti separati, X e testa unita.
