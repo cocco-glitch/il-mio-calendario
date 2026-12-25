@@ -1,10 +1,13 @@
 """25/12/2026, data d'esame sbagliata nella base: il secondo appello è lunedì 11/01/2027 alle 11:00, l'app diceva domenica 10.
 A chi parte da zero trova l'11 alle 11:00; un solo record per esame;
+B chi ha già il 10 mai toccato passa all'11 da solo, una volta, e la correzione arriva su Drive;
+C chi l'ha cambiato (data, ora, nota, nome, materie) o eliminato resta com'è; un salvataggio dall'editor senza cambiare niente è una scelta;
+D due dispositivi: una data scelta a mano prima della correzione, e non ancora spedita, vince; niente doppioni;
 Simulati: Google e Drive (test/drive_finto.py), orologio della pagina. Dati inventati."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi
-from drive_finto import Drive, dispositivo, sync, tutto_su, a_mano
+from drive_finto import Drive, dispositivo, sync, tutto_su, a_mano, crea
 srv, base = servi(); err = []; ID = 'esame-appello-2'
 def ok(c, m, r=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → %s' % (r,)))
@@ -25,6 +28,28 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     d = Drive(); a = dispositivo(b, base, d); sync(a); a.wait_for_function(SITO, timeout=15000); a.evaluate('() => Studio.caricaDalSito()')
     r = [a.evaluate(LEGGI, ID), a.evaluate(LEGGI, 'esame-appello-1'), a.evaluate(QUANTI)]; ok(r == [GIUSTO, '2026-12-10||Primo appello semestre filtro|', 1], 'A da zero: secondo appello l\'11/01 alle 11:00, il primo resta il 10/12, nessun doppione', r); ok(not a.errori, 'A nessun errore di pagina', a.errori[:2]); a.context.close()
+
+    d, a = con(b, VEC); r = [a.evaluate(LEGGI, ID), a.evaluate(QUANTI)]; ok(r == [GIUSTO, 1], 'B il 10 mai toccato passa all\'11 alle 11:00', r)
+    tutto_su(a); r = d.record().get(ID, {}); ok((r.get('data'), r.get('ora')) == ('2027-01-11', '11:00'), 'B la correzione arriva su Drive', r)
+    t = a.evaluate("i => Stato.rec.get(i).updatedAt", ID); ricarica(a); ok(a.evaluate("i => Stato.rec.get(i).updatedAt", ID) == t, 'B una volta sola: alla riapertura non si riscrive')
+    a.evaluate("async () => { const r = Stato.prendi('esame-appello-2'); await Stato.salva({ ...r, data: '2027-01-10', materie: [] }, false, r); }"); ricarica(a); r = a.evaluate(LEGGI, ID); ok(r.startswith('2027-01-10|'), 'B se poi lo riporta lui al 10, resta al 10', r); ok(not a.errori, 'B nessun errore di pagina', a.errori[:2]); a.context.close()
+
+    for nome, x, atteso in (('data scelta a mano', {'data': '2027-01-12'}, '2027-01-12||'), ('ora aggiunta', {'ora': '09:00'}, '2027-01-10|09:00|'), ('nota aggiunta', {'nota': 'Aula 3'}, '2027-01-10||'), ('nome cambiato', {'nome': 'Secondo appello, Roma'}, '2027-01-10||'), ('salvato dall\'editor uguale', {'materie': []}, '2027-01-10||'), ('eliminato', {'deleted': True}, 'eliminato')):
+        d, a = con(b, {**VEC, **x}); r = a.evaluate(LEGGI, ID); ok(r.startswith(atteso), 'C %s: non si tocca' % nome, r); a.context.close()
+
+    # D: il telefono ha scelto il 12 senza rete; il tablet corregge da solo l'esame mai toccato e spedisce per primo; poi il telefono torna in rete
+    d = Drive(); tel = dispositivo(b, base, d); tab = dispositivo(b, base, d)
+    for x in (tel, tab): a_mano(x); sync(x); x.wait_for_function(SITO, timeout=15000); x.evaluate("async r => { Stato.rec.delete(r.id); Stato.unisci([r]); await Stato.scritto(); }", VEC)
+    tel.evaluate("async () => { const r = Stato.prendi('esame-appello-2'), prima = JSON.parse(JSON.stringify(r)); await Stato.salva({ ...r, data: '2027-01-12', materie: [] }, false, prima); }")
+    tab.evaluate('() => Studio.caricaDalSito()'); r = tab.evaluate(LEGGI, ID); ok(r == GIUSTO, 'D il tablet corregge da solo', r)
+    sync(tab); sync(tel); sync(tab); r = [tel.evaluate(LEGGI, ID).split('|')[0], tab.evaluate(LEGGI, ID).split('|')[0], tel.evaluate(QUANTI), tab.evaluate(QUANTI)]; ok(r == ['2027-01-12', '2027-01-12', 1, 1], 'D la data scelta a mano vince anche se arriva dopo, un esame solo', r)
+    tab.evaluate('() => Studio.caricaDalSito()'); tel.evaluate('() => Studio.caricaDalSito()'); ok(tab.evaluate(LEGGI, ID).startswith('2027-01-12') and tel.evaluate(LEGGI, ID).startswith('2027-01-12'), 'D e resta quella'); tel.context.close(); tab.context.close()
+
+    # D: un dispositivo con l'app vecchia non corregge, e rispedisce i suoi dati prima e dopo
+    d = Drive(); vec = dispositivo(b, base, d); nuo = dispositivo(b, base, d)
+    for x in (vec, nuo): a_mano(x); sync(x); x.wait_for_function(SITO, timeout=15000); x.evaluate("async r => { Stato.rec.delete(r.id); Stato.unisci([r]); await Stato.scritto(); }", VEC)
+    crea(vec, 'e-v', 'dal vecchio'); tutto_su(vec); prima = d.record()[ID]['data']; sync(nuo); nuo.evaluate('() => Studio.caricaDalSito()'); tutto_su(nuo); crea(vec, 'e-v2', 'ancora'); tutto_su(vec); sync(nuo)
+    r = [prima, d.record()[ID]['data'], nuo.evaluate(LEGGI, ID), vec.evaluate(LEGGI, ID)]; ok(r == ['2027-01-10', '2027-01-11', GIUSTO, GIUSTO], 'D dati.json di un dispositivo ancora vecchio: la correzione vale per tutti e due', r); vec.context.close(); nuo.context.close()
 
     b.close()
 print('TUTTO OK' if not err else 'FALLITI: %d' % len(err)); sys.exit(bool(err))

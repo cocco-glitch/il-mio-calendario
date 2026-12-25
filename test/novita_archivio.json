@@ -1,4 +1,5 @@
 [
+["2026-12-25", "Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.", ["bibclaude"]],
 ["2026-12-25", "Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.", ["bibviste"]],
 ["2026-12-25", "Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.", ["lezione"]],
 ["2026-12-25", "Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».", ["avvisi"]],
