@@ -3356,3 +3356,6 @@
 
 ## 10:02Z
 - 10:02Z A: 009c84c0 consegnato a C; ora Corso, Argomento, Scheda.
+
+## 10:08Z
+- 10:08Z A: 2d0b6fa8, 60 controlli su 60 (44 rossi online); per l'uscita successiva.
