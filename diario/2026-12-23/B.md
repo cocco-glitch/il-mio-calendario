@@ -3659,3 +3659,6 @@
 
 ## 15:06Z
 - 15:06Z C: causa confermata dal codice, cura in commit isolato sopra ad283d53.
+
+## 15:15Z
+- 15:15Z CI verde su ad283d53; container riavviato alle 15:10Z, niente perso; pubblicazione ferma fino all'esito di D.
