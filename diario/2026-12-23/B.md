@@ -3020,3 +3020,6 @@
 
 ## 04:06Z
 - 04:06Z D: 8 casi, nessuno nato stanotte; ordine 1, 2, 3, 4, 5.
+
+## 04:07Z
+- 04:07Z A: scheda; sì di B con tre prove in più (dispositivo appena installato, segno ~, Centro).
