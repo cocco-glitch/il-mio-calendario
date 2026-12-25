@@ -3890,3 +3890,6 @@
 
 ## 18:55Z
 - 18:54Z CI su 29a994fc rossa per audio_copia_chiusa (bordo di «Riprova»).
+
+## 18:56Z
+- 18:56Z F: 616 su 618 alle 17:30Z, nessun rosso nuovo. C: a597cbf8 pronto in locale.
