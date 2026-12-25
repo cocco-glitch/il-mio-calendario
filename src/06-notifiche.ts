@@ -71,7 +71,7 @@ const Notifiche = (() => {
     if (T.promemoria) {
       for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + avantiAvvisi(1)))) {
         const priv = privata(o.ev.categoriaId);
-        for (const min of o.ev.promemoria || []) {
+        for (const min of minutiAvvisi(o.ev)) {
           // K-03: il testo si calcola sull'orario vero di invio (dopo il silenzio): «tra 15 min», «iniziato alle 7:00», «era alle 23:30 del 12/11».
           // Che un evento nel silenzio arrivi comunque alla fine del silenzio è una scelta già presa (test f1): resta.
           const at = fuoriSilenzio(o.inizio.getTime() - min * 60000), resta = Math.round((o.inizio.getTime() - at) / 60000);

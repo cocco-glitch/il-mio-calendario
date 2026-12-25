@@ -750,3 +750,4 @@ quiz_blindato 125 m
 guasti_ripassi2 5 m
 avvisi_lontani 19 m
 piano_rigenera_uguale 28 m
+avvisi_rovinati 7 m
