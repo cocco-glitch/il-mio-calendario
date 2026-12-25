@@ -3719,3 +3719,6 @@
 
 ## 16:22Z
 - 16:22Z A: ef900443 su GitHub; regressione sui doppioni nel passaggio, accettata e da dire all'utente.
+
+## 16:25Z
+- 16:25Z C: cura delle modifiche durante l'invio pronta, fd5c3282; CI da lanciare appena sale.
