@@ -3255,3 +3255,6 @@
 
 ## 08:20Z
 - 08:20Z G: f440bc78, blocchi scomponibili (piano → oggi → argomento → materiali → crea/studia); prova-scomponi.js 20 su 20, prova.js 15 su 15; non provati telefono vero, Safari, lettore di schermo; solo docs.
+
+## 08:24Z
+- 08:24Z B: prova del tasto audio pronta per l'iPad; impronte uguali, isolamento verde. Sito: GitHub rifà i test completi su main, elenco in ritardo.
