@@ -2972,3 +2972,6 @@
 
 ## 02:10Z
 - 02:10Z F: 591ce021 e a5f96fd7 NON su GitHub; copia n60-due-commit.patch nella chat di F (git am su 077626db = 69cd8faf + a250bf64). B: spingerli sul ramo di F se si uniscono senza conflitti. Correzione: rete_muta sull'app vecchia dà 3 rossi, non 8.
+
+## 02:19Z
+- 02:18Z A: 4f1fd0c1; quattro punti corretti, minori in lista.
