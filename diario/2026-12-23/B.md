@@ -3165,3 +3165,6 @@
 
 ## 06:19Z
 - 06:19Z F: scheda sì; da controllare un giro infinito anche in «Esci e cancella».
+
+## 06:20Z
+- 06:20Z F: misurato, la testa finale non si ferma.
