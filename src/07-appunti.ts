@@ -86,18 +86,28 @@ const Appunti = (() => {
     eliminaConAnnulla([...Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo);
   }
   /** Copia Markdown su Drive (crea o aggiorna lo stesso file). */
-  async function suDrive(a: Appunto): Promise<void> {
-    const D = Drive.per(), cart = await D.sottocartella('Appunti');
+  const salgono = new Map<string, Promise<void>>();
+  /** Una copia alla volta per appunto: due di seguito, partite insieme, facevano nascere due file su Drive. */
+  function suDrive(a: Appunto): Promise<void> {
+    const p = (salgono.get(a.id) || Promise.resolve()).catch(() => undefined).then(() => copiaSu(Stato.prendi<Appunto>(a.id) || a)); salgono.set(a.id, p);
+    return p.finally(() => { if (salgono.get(a.id) === p) salgono.delete(a.id); });
+  }
+  async function copiaSu(a0: Appunto): Promise<void> {
+    if (a0.deleted) return;
+    // 25/12: si manda una copia di com'è adesso. Alla fine si segna solo «copiato» sull'appunto di allora: prima si risalvava quello vecchio, e ciò che si era scritto mentre saliva spariva
+    const a: Appunto = JSON.parse(JSON.stringify(a0)), h = impronta(a), D = Drive.per(), cart = await D.sottocartella('Appunti');
     const nome = (a.titolo || 'Appunto').replace(/[\\/:*?"<>|]/g, '-') + '.md';
     const corpo = '# ' + a.titolo + '\n\n' + (a.sub ? '_Step: ' + Studio.etichetta(a.sub) + (a.micro ? ' · ' + a.micro : '') + '_\n\n' : '') + a.testo + '\n' + (a.riassunto ? '\n---\n**Riassunto:** ' + a.riassunto + '\n' : '');
     if (!manoVuota(a.mano)) {   // v0.31: anche la pagina a mano, come PNG
       await disegnoMano(); await caricaImmaginiMano(a.mano!); const png = await (await fetch(immagineMano(a.mano!, 1400))).blob();
       a.manoPng = await D.carica(nome.replace(/\.md$/, '.png'), cart, png, 'image/png', a.manoPng);
+      const r = Stato.prendi<Appunto>(a.id); if (r && !r.deleted && r.manoPng !== a.manoPng) { r.manoPng = a.manoPng; Stato.salva(r); }   // subito: se il testo poi non sale, il giro dopo riusa questo file
     }
     const id = await D.carica(nome, cart, corpo + (a.manoPng ? '\n![Pagina a mano](' + nome.replace(/\.md$/, '.png') + ')\n' : ''), 'text/markdown', a.drive && a.drive.id);
-    a.drive = { id, agg: Date.now(), h: Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : '')) }; Stato.salva(a);
+    const r = Stato.prendi<Appunto>(a.id); if (!r || r.deleted) return;
+    r.drive = { id, agg: Date.now(), h }; Stato.salva(r);
   }
-  const impronta = (a: Appunto) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
+  const impronta = (a: Appunto) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length + (a.mano.im?.length ? JSON.stringify(a.mano.im.map(i => [i.x, i.y, i.w, i.h])) : '') : ''));
   const daSalvareSuDrive = (a: Appunto) => !a.drive || a.drive.h !== impronta(a);
   // ---------- Fase 2: sezioni Cornell e ripasso dell'appunto ----------
   /** Divide l'appunto in sezioni (dai titoli); spunti = titolo + domande «::» + righe che finiscono con «?». */
