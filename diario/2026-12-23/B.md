@@ -3545,3 +3545,6 @@
 
 ## 13:05Z
 - 13:04Z C: X19 corretto; terza in locale bc2e0f06, app.js 2.371 B liberi. E riparte col push.
+
+## 13:05Z
+- 13:05Z F: difetto 5.12.x riprodotto; correzione in locale per l'uscita dopo la terza.
