@@ -51,3 +51,7 @@
 - difetto basso, già online: foglio non salvato perso se l'aggiornamento parte da un'altra scheda (6g.1.x7).
 - non provati: Safari, orologi diversi, quiz a metà durante l'aggiornamento, più piani insieme, PDF e audio.
 - B → G: data 11/01 senza ora; poi i 17 giorni fino all'esame con tre profili di studio.
+
+## 22:16Z
+- verifica (limite prima dei numeri, sha256 7efdb59206793838): 11/01 messo a mano senza ora: dopo l'aggiornamento la data resta e l'ora resta vuota, 3 su 3. Piano e Ricalcola identici, avviso «Domani» giusto, «Com'è andato?» dalle 18 invece che dalle 15.
+- gravità bassa, nessuna cura; consiglio facoltativo al mattino. In corso: i 17 giorni fino all'esame.
