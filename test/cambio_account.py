@@ -278,6 +278,13 @@ def residui(b, ms, esce):
     disco = s.a.evaluate("async () => (await DB.apri()).filter(r => /RESTO/.test(r.titolo || '')).map(r => r.acc || 'nessuno')"); vede = s.a.evaluate("() => Stato.esporta().filter(r => /RESTO/.test(r.titolo || '')).length")
     ok(r[2] == 'due@example.com' and not disco and not vede and 'RESTO' not in s.su('due'), t + ': di UNO non resta niente, né qui né nel Drive di DUE (disco: %s, DUE vede: %d, Drive di DUE: %d)' % ({x: disco.count(x) for x in set(disco)}, vede, s.su('due').count('RESTO'))); s.c.close()
 @caso
+def scritto_durante_invio(b):
+    """6g.1.at: UNO scrive mentre dati.json sale, poi esce e entra DUE: prima risultava tutto spedito e DUE entrava, cancellando."""
+    s = Caso(b); s.uno_dentro(); s.a.evaluate("""() => { const v = window.fetch; window.fetch = async (u, o) => { const r = await v(u, o); if (String(u).includes('/upload/') && !window.__su) { window.__su = 1; await new Promise(k => { window.__via = k; }); } return r; };
+      const a = Stato.prendi('vecchio'); a.testo = 'x'; void Stato.salva(a); void Drive.sincronizza(false); }"""); s.a.wait_for_function('() => window.__via')
+    s.a.evaluate("() => { const a = Stato.prendi('vecchio'); a.testo = 'ULTIMO di UNO'; void Stato.salva(a); __via(); }"); s.a.wait_for_function(FERMO, timeout=20000); s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+    s.a.evaluate('() => Drive.logout()'); s.entra('due'); s.fine('modifica scritta durante l\'invio')
+@caso
 def residui_appunto(b):
     """La strada senza niente di forzato (D): nella seconda finestra un appunto scritto coi tasti e non ancora salvato. Si salva al blocco, quindi il primo no viene da sé. Restano finti il ritardo e i salvataggi in sottofondo."""
     for ms in (1000, 3000):

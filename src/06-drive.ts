@@ -463,11 +463,13 @@ const Drive = (() => {
         if (idDati && firma && giro < 3 && await firmaDati(idDati) !== firma) continue;
         if (testoRemoto) await backupSeServe(testoRemoto);
         const testo = JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA, salvatoIl: new Date().toISOString(), records: miei });
+        // 25/12 (6g.1.at): fotografati adesso, come `testo`. I record sono vivi: chi scrive durante l'invio cambiava qui l'ora, e la versione nuova risultava già su Drive
+        const inviati = new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen = Stato.generazione;
         const nuovo = !idDati, scritto = await caricaMeta('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
         stesso(0); idDati = scritto.id;
         LS.set('idDati', idDati);
         // U-182: Drive ora contiene esattamente «miei»; senza version/modifiedTime nella risposta il prossimo sync è completo
-        noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
+        noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: inviati, gen, email: stato.email } : null;
         if (nuovo && giro < 3 && (doppi = await ritrova()).length) { noto = null; continue; }   // un altro l'ha creato nello stesso momento
         break;
       }
