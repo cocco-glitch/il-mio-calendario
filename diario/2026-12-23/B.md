@@ -3425,3 +3425,6 @@
 
 ## 10:56Z
 - 10:56Z D, soglie fissate senza aprire ba49cef7. LEZIONE: L1 0 perdite dopo la sincronizzazione; L2 la posizione non torna indietro; L3 a voce accesa niente interruzioni, salti o ripetizioni; L4 eliminata altrove non ricompare e si dice; L5 PWA e artefatto come L1 e L4. RETE: N1 resta finché manca, poi sparisce, mai due; N2 non copre niente a 360 px, anche a 1,25; N3 mai con rete buona. RIAPERTURA: B1 al massimo 1 s muto; B2 0 persi e nessun falso «modifiche non salvate» (imc-svuotato, 02-db.ts:89). Ordine di D: regressione prima uscita, seconda, terza.
+
+## 10:57Z
+- UTENTE: «si tutte» (frase corretta; limite 7a accettato e messa online di 59e0e022 con CI verde; «Annullato, tranne…»; «Aggiungi» tiene l'audio fino alla copia su Drive).
