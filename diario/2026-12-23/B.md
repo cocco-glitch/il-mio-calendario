@@ -2924,3 +2924,6 @@
 
 ## 01:03Z
 - 01:03Z A: strada d) su carta; niente costruito, serve il sì dell'utente.
+
+## 01:03Z
+- 01:03Z B corregge la sua risposta a E: le guardie restano solo se D dice sì.
