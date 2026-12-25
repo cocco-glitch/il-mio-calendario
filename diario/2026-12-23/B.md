@@ -3695,3 +3695,6 @@
 
 ## 15:50Z
 - 15:50Z terza uscita online: sito 8846046595 (116 su 116), app dentro Claude 1798212591-448b, main ad283d53. Quarta: via libera ai push di A, C, E, F; cura 6g.1.as per prima.
+
+## 15:50Z
+- 15:50Z A: eventi con UID lunghi simili si fondono; correzione approvata per la quarta.
