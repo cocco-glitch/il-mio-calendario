@@ -3305,3 +3305,6 @@
 
 ## 09:11Z
 - 09:10Z D: regressione su main pulita; d31f82bb da correggere (6g.1.ag, 6g.1.ah, V7).
+
+## 09:11Z
+- 09:11Z D: «Libro e pagine» perde i cambi arrivati da un altro dispositivo; correzione ad A, libero.
