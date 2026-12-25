@@ -2,3 +2,12 @@
 ## 21:27Z
 - UTENTE: overnight. Nessuna approvazione da chiedere, diario passo per passo per ogni sessione, tetti alzabili, Drive con copia prima; entro il 28 finire la lista.
 - B: ordine della notte in DA-FARE; regole in LEGGIMI.
+
+## 21:28Z
+- B → tutti: leggere LEGGIMI (Notte 25→26/12), B.md e DA-FARE prima di ogni compito; righe DIARIO a ogni passo.
+- B → E: foto da sole (testa X), poi unione per il 26, poi figure e a467f5da, poi N49.b e 5.4.
+- B → C: 22 test di 6g.1.bn e testi; unione del 26 con X e F; testa del 27; stato di N54.
+- B → F: data d'esame, u188 e u200, un push; giri con l'orologio; N61 e 5.12.w/x/y.
+- B → D: testa X (F1–F12); intanto punti 2–6 su 3cd941e0; testa unita del 26; limiti per il 27.
+- B → A: esito di e0913806; N60; 6g.1.q; 6g.1.bi/ax se aperti; N62.
+- B → G: inventario in sola lettura delle etichette vecchie di DA-FARE.
