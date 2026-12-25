@@ -19,18 +19,23 @@ const Proteggi = (() => {
   };
   /** Toglie una registrazione da qui, coi suoi pezzi. true se è riuscito. */
   const togli = async (id: string) => !!await negozio('readwrite', (r, p) => { r.delete(id); p.delete(IDBKeyRange.bound(id + '|', id + '|~')); });
-  const registrazioni = async () => ((await negozio<RegAudio[]>('readonly', r => r.getAll())) || []).filter(m => m && m.n > 0);
+  /** 27/12 (6g.1.bn, D): prima di cancellare «non ho potuto leggere» valeva «vuoto», e una registrazione mai copiata spariva senza domanda. Si riprova una volta, poi ci si ferma e si dice. */
+  const NON_LETTO = 'Non riesco a leggere tutto quello che c’è su questo dispositivo: non cancello nulla. Chiudi e riapri l’app, poi riprova.';
+  async function leggi<T>(f: () => Promise<T | undefined> | T | undefined): Promise<T> {
+    for (let i = 0; i < 2; i++) try { const x = await f(); if (x !== undefined) return x; } catch (e) { console.warn('Proteggi: lettura', e); }
+    throw Error(NON_LETTO);
+  }
+  const registrazioni = async () => (await leggi(() => negozio<RegAudio[]>('readonly', r => r.getAll()))).filter(m => m && m.n > 0);
   const daCaricare = (m: RegAudio) => !m.drive || !m.mis || (m.driveN || 0) < m.n;   // 25/12: senza misura (le vecchie) può essere a 0 byte: si controlla
   async function pdfSoloQui(): Promise<number> {
     const dubbi = new Set(Stato.tutti<LibroRec>('libro').flatMap(l => elencoDi(l.pdf).filter(copiaDubbia).map(p => p.id)));   // 6g.1.aa: la copia può essere della versione vecchia
-    try {   // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
-      return (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && (!copiaDrive(id) || dubbi.has(id))).length;
-    } catch (_) { return 0; }
+    // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
+    return typeof caches === 'undefined' ? 0 : leggi(async () => (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && (!copiaDrive(id) || dubbi.has(id))).length);
   }
-  function immagini(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }
+  const immagini = () => leggi(() => { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : undefined; });
   async function soloQui(): Promise<{ audio: number; img: number; pdf: number }> {
-    const [reg, pdf] = await Promise.all([registrazioni(), pdfSoloQui()]);
-    return { audio: reg.filter(daCaricare).length + document.querySelectorAll('.solo-mem').length, img: immagini(), pdf };
+    const [reg, pdf, img] = await Promise.all([registrazioni(), pdfSoloQui(), immagini()]);
+    return { audio: reg.filter(daCaricare).length + document.querySelectorAll('.solo-mem').length, img, pdf };
   }
   const n = (k: number, uno: string, piu: string) => k + ' ' + (k === 1 ? uno : piu);
   /** «2 registrazioni audio, 1 immagine» (vuoto se non c'è niente). */
@@ -61,7 +66,8 @@ const Proteggi = (() => {
     try { await Drive.sincronizza(false); } catch (e) { console.warn(e); }
   }
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
-  async function esci(cancella: boolean): Promise<void> {
+  const esci = (cancella: boolean) => esci0(cancella).catch(e => { if (e?.message !== NON_LETTO) throw e; avviso(NON_LETTO, 12000); });
+  async function esci0(cancella: boolean): Promise<void> {
     const a = cancella ? await aperta() : registra(); if (a) { avviso(a, 6000); return; }
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
     const manca = () => Drive.collegato ? modifiche(Drive.stato.email) : '';

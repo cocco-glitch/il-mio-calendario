@@ -14,7 +14,7 @@ const Spazio = (() => {
   async function disegna(box: HTMLElement): Promise<void> {
     const sm = navigator.storage as StorageManager | undefined;
     await Privacy.conProteggi();   // intervento D: un solo conteggio di ciò che è solo qui (Proteggi.soloQui)
-    const [st, prot, solo] = await Promise.all([sm && sm.estimate ? sm.estimate().catch(() => null) : null, sm && sm.persisted ? sm.persisted().catch(() => false) : false, Proteggi.soloQui()]);
+    const [st, prot, solo] = await Promise.all([sm && sm.estimate ? sm.estimate().catch(() => null) : null, sm && sm.persisted ? sm.persisted().catch(() => false) : false, Proteggi.soloQui().catch(() => ({ audio: 0, img: 0, pdf: 0 }))]);   // non letto: qui si mostra soltanto, chi cancella si ferma
     const nPdf = solo.pdf, nAtt = solo.img, righe: Node[] = [];
     if (st && st.quota) {
       const f = Math.min(1, (st.usage || 0) / st.quota), [parola, colore] = stato(f);

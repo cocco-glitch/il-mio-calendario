@@ -50,3 +50,10 @@ Ogni caso almeno una volta coi limiti veri, il resto coi tempi accorciati. Se un
 
 Con 0 difetti su n prove il limite superiore al 95% è circa 3/n: 30 prove a istanti casuali escludono difetti oltre il 10%, non quelli più rari.
 Il caso su un iPhone vero non si può provare qui: sospensione e secondo piano sono simulati fermando o rallentando i timer.
+
+## Limite accettato
+Una copia grande che si ammutolisce a metà aspetta il limite del suo caricamento, 120 s più 50 s per MB: con 10 MB oltre 10 minuti, più dei 3 minuti. Il browser non dice quanti byte sono saliti, quindi non si distingue da una copia lenta. L'avviso resta a schermo. Accettato da D e B.
+
+## G20 (6g.1.bn): letture locali fallite
+«Non ho potuto leggere» non vale mai «vuoto»: si riprova una volta, poi non si cancella e lo si dice. `test/letture_fallite.py`: tre strade che cancellano, quattro archivi, ogni lettura che fallisce da sola o tutte: 108 casi, 0 cancellazioni. Sul codice di prima: 15 casi con dati cancellati senza domanda.
+«Cancella i dati da qui» (senza account) non si ferma: lì la domanda dice già che si perde tutto, ed è la via d'uscita se un archivio è rotto per sempre.
