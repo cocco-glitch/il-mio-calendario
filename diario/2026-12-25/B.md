@@ -46,3 +46,7 @@
 ## 22:41Z
 - B: fbd176b7 su GitHub, test completi lanciati alle 22:37Z, fine circa 23:05Z; a D la richiesta del verdetto sulla testa unita.
 - B: pacchetto T2 preparato in locale (374 file, 117 cambiati, nessuno tolto), non pubblicato.
+
+## 22:59Z
+- B, controllo delle 22:59Z: niente di fermo. 26 con le foto nei test completi (4 parti verdi, 6 in corso, nessun rosso); 27 pronto in locale da C; 28: F su GitHub, A nel pre-push, E in spinta, Oggi a F.
+- prossimo controllo fra due ore.
