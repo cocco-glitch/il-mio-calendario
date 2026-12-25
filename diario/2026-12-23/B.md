@@ -3593,3 +3593,6 @@
 
 ## 14:06Z
 - 14:05Z F: 5.12 chiusa in locale; ora le domande già sparite, poi 3.3 voce.
+
+## 14:11Z
+- 14:10Z A: 051ede7c in locale (quarta); sì di B ai due difetti vicini.
