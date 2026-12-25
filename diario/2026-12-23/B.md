@@ -3722,3 +3722,6 @@
 
 ## 16:25Z
 - 16:25Z C: cura delle modifiche durante l'invio pronta, fd5c3282; CI da lanciare appena sale.
+
+## 16:29Z
+- 16:28Z fd5c3282 su GitHub; CI in corso; pacchetto pubN2 pronto, aspetta il sì dell'utente, la CI e D.
