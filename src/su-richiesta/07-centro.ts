@@ -359,7 +359,7 @@ const Centro = (() => {
     const base: LibroRec = prec && !prec.deleted ? { ...prec } : tolto ? { ...tolto, pdf: [], pdfCestino: [...(tolto.pdfCestino || []), ...tolto.pdf.filter(p => p.id).map((p, pos) => ({ ...p, via: tolto.updatedAt || 0, pos }))] }
       : { id: id || idLibro(materia, l.nome, l.pdf), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
     const lista = base.pdf.slice(), parte = lista.some(p => p.id && !l.pdf.includes(p.nome));
-    for (const nome of l.pdf) { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, i = lista.findIndex(p => p.nome === nome), x = { ...lista[i], nome, ...(sd ? { segmentoDa: sd } : {}) };
+    for (const nome of l.pdf) { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome, l.pdf) : null, i = lista.findIndex(p => p.nome === nome), x = { ...lista[i], nome, ...(sd ? { segmentoDa: sd } : {}) };
       if (i < 0) lista.push(x); else if (!lista[i].id) lista[i] = x; }
     if (lista.length > base.pdf.length && lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));   // U-036: parti in ordine di pagina
     base.pdf = lista;

@@ -76,7 +76,7 @@ const StrumentiQuiz = (() => {
       const passo = (m: string) => avanza(pre + m);
       const r = f.file ? await misuraPdf(f.file, passo) : await Drive.scaricaBlob(f.id).then(b => misuraPdf(b, passo), e => misuraSalvata(f, e, passo));
       if (!lettura || r.lettura.pct < lettura.pct) lettura = r.lettura;
-      segmenti.push({ mappa: r.mappa, base: g.libro.segmenti ? (MasterPrompt.segmentoDa(f.name) || 1) - 1 : 0 });
+      segmenti.push({ mappa: r.mappa, base: g.libro.segmenti ? (MasterPrompt.segmentoDa(f.name, g.libro.pdf) || 1) - 1 : 0 });
     }
     return { lettura, mappa: Centro.unisciSegmenti(segmenti) };
   }
@@ -118,9 +118,9 @@ const StrumentiQuiz = (() => {
 
   // ================== RACCOLTA FONTI (v0.63: condivisa da «🧠 Prompt quiz» e dal Centro di creazione) ==================
   /** Nomi di un file → categoria (libro, slide, guide, indici, quiz, vietati). Solo nomi: niente contenuto. */
-  function classifica(fs: FileDrvSQ[]): { libri: Map<string, FileDrvSQ[]>; altri: Record<'slide' | 'guide' | 'quiz' | 'vietati' | 'indici', FileDrvSQ[]> } {
+  function classifica(fs: FileDrvSQ[], altriNomi: string[] = []): { libri: Map<string, FileDrvSQ[]>; altri: Record<'slide' | 'guide' | 'quiz' | 'vietati' | 'indici', FileDrvSQ[]> } {
     const altri = { slide: [] as FileDrvSQ[], guide: [] as FileDrvSQ[], quiz: [] as FileDrvSQ[], vietati: [] as FileDrvSQ[], indici: [] as FileDrvSQ[] };
-    const libri = new Map<string, FileDrvSQ[]>();
+    const libri = new Map<string, FileDrvSQ[]>(), chiavi = new Map<string, string>(), tutti = [...altriNomi, ...fs.map(f => f.name)];
     for (const f of fs) {
       const n = f.name, pdf = /\.pdf$/i.test(n) || f.mimeType === 'application/pdf';
       if (vietato(n)) altri.vietati.push(f);
@@ -128,7 +128,7 @@ const StrumentiQuiz = (() => {
       else if (RE_INDICE.test(n)) altri.indici.push(f);
       else if (RE_GUIDE.test(n)) altri.guide.push(f);
       else if (RE_SLIDE.test(n) || /presentation|powerpoint/i.test(f.mimeType)) altri.slide.push(f);
-      else if (pdf) { const k = MasterPrompt.nomeLibro(n); libri.set(k, (libri.get(k) || []).concat(f)); }
+      else if (pdf) { const k0 = MasterPrompt.nomeLibro(n, tutti), u = MasterPrompt.ugNome(k0), k = chiavi.get(u) || k0; chiavi.set(u, k); libri.set(k, (libri.get(k) || []).concat(f)); }
       else altri.slide.push(f);
     }
     return { libri, altri };
@@ -181,15 +181,15 @@ const StrumentiQuiz = (() => {
     }
     /** PDF dello stesso libro → gruppo (segmenti in ordine). */
     function gruppoLibro(nomeL: string, files: FileDrvSQ[]): GruppoLibroSQ {
-      const fs = files.slice().sort((a, b) => (MasterPrompt.segmentoDa(a.name) || 0) - (MasterPrompt.segmentoDa(b.name) || 0));
-      return { usa: true, files: fs, libro: daRecord({ nome: nomeL, pdf: fs.map(f => f.name), segmenti: fs.some(f => MasterPrompt.segmentoDa(f.name) !== null) }) };
+      const nomi = files.map(f => f.name), da = (f: FileDrvSQ) => MasterPrompt.segmentoDa(f.name, nomi), fs = files.slice().sort((a, b) => (da(a) || 0) - (da(b) || 0));
+      return { usa: true, files: fs, libro: daRecord({ nome: nomeL, pdf: fs.map(f => f.name), segmenti: fs.some(f => da(f) !== null) }) };
     }
     /** PDF scelti dal dispositivo (ospite o senza Drive): misurati qui sul telefono; il file non viene salvato né inviato. */
     const daPdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Scegli i PDF del libro da misurare' }) as HTMLInputElement;
     daPdf.addEventListener('change', () => {
       const fs: FileDrvSQ[] = Array.from(daPdf.files || []).map((file, i) => ({ id: 'loc-' + i + '-' + file.name, name: file.name, mimeType: 'application/pdf', file }));
       daPdf.value = '';
-      for (const [nomeL, files] of classifica(fs).libri) gruppi = gruppi.filter(g => g.libro.nome !== nomeL).concat(gruppoLibro(nomeL, files));
+      for (const [nomeL, files] of classifica(fs).libri) gruppi = gruppi.filter(g => MasterPrompt.ugNome(g.libro.nome) !== MasterPrompt.ugNome(nomeL)).concat(gruppoLibro(nomeL, files));
       disegnaElenco();
     });
     function disegnaElenco(): void {
@@ -244,7 +244,7 @@ const StrumentiQuiz = (() => {
     const blobLibro = new Map<string, Blob>();
     /** Pagina PDF assoluta del libro → canvas (sceglie il segmento giusto; il file resta sul dispositivo). */
     async function disegnaPagina(g: GruppoLibroSQ, pdf: number, tela: HTMLCanvasElement, nota: HTMLElement): Promise<void> {
-      const conBase = g.files.map(f => ({ f, base: g.libro.segmenti ? (MasterPrompt.segmentoDa(f.name) || 1) - 1 : 0 })).sort((a, b) => a.base - b.base);
+      const conBase = g.files.map(f => ({ f, base: g.libro.segmenti ? (MasterPrompt.segmentoDa(f.name, g.libro.pdf) || 1) - 1 : 0 })).sort((a, b) => a.base - b.base);
       const x = conBase.filter(c => c.base < pdf).pop();
       if (!x) { nota.textContent = 'Apri tu il PDF alla pagina ' + pdf + ' e leggi il numero stampato.'; tela.hidden = true; return; }
       nota.textContent = 'Carico la pagina ' + pdf + '…';
@@ -361,18 +361,18 @@ const StrumentiQuiz = (() => {
     /** Nomi scritti a mano o scelti da file → stesse categorie della ricerca su Drive. */
     function daIncollate(): ReturnType<typeof classifica> {
       const fs = incollate.value.split('\n').map(x => x.trim()).filter(Boolean).map((name, i) => ({ id: 'man-' + i, name, mimeType: '' }));
-      return classifica(fs);
+      return classifica(fs, gruppi.filter(g => g.usa).flatMap(g => g.libro.pdf));
     }
     function valori(): FontiSQ {
       // prima i nomi scritti a mano (il prompt ne cita 12 per tipo e conta gli altri), ognuno una volta sola
       const m = daIncollate(), nomi = (t: keyof typeof altri) => [...new Set([...m.altri[t], ...altri[t].filter(f => scelti.has(f.id))].map(f => f.name))];
       const libriMan: LibroMP[] = [...m.libri.entries()].map(([nome, files]) => daRecord({ nome, pdf: files.map(f => f.name) }));
       // le parti scritte a mano di un libro trovato su Drive si aggiungono alle sue, in ordine di pagina (prima sparivano)
-      const seg = (n: string) => MasterPrompt.segmentoDa(n) || 0, libriDrv = gruppi.filter(g => g.usa).map(({ libro: l }) => {
-        const pdf = [...new Set([...l.pdf, ...(m.libri.get(l.nome) || []).map(f => f.name)])];
+      const { ugNome, segmentoDa } = MasterPrompt, mano = new Map([...m.libri].map(([n, f]) => [ugNome(n), f] as const)), libriDrv = gruppi.filter(g => g.usa).map(({ libro: l }) => {
+        const pdf = [...new Map([...(mano.get(ugNome(l.nome)) || []).map(f => f.name), ...l.pdf].map(n => [ugNome(n), n] as const)).values()], seg = (n: string) => segmentoDa(n, pdf) || 0;   // due volte lo stesso nome: vale quello di Drive
         return pdf.length === l.pdf.length ? l : { ...l, pdf: pdf.sort((a, b) => seg(a) - seg(b)), segmenti: pdf.some(seg) };
-      }), visti = new Set(libriDrv.map(l => l.nome));
-      return { libri: [...libriDrv, ...libriMan.filter(l => !visti.has(l.nome))],
+      }), visti = new Set(libriDrv.map(l => ugNome(l.nome)));
+      return { libri: [...libriDrv, ...libriMan.filter(l => !visti.has(ugNome(l.nome)))],
         slide: nomi('slide'), guide: nomi('guide'), indici: nomi('indici'), quiz: nomi('quiz'),
         vietati: [...altri.vietati, ...m.altri.vietati].map(f => f.name) };
     }
