@@ -3878,3 +3878,6 @@
 
 ## 18:42Z
 - 18:42Z C: risposte su caricamenti, doppioni, scritture scadute e iPhone; B approva.
+
+## 18:43Z
+- 18:43Z C: confermato, solo la ricarica sblocca; nessuna modifica persa.
