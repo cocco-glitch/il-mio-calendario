@@ -3863,3 +3863,6 @@
 
 ## 18:27Z
 - 18:27Z C: quarta 29a994fc su GitHub; CI lanciata da B; D parte da 9917f3cf.
+
+## 18:32Z
+- 18:32Z F: nessun altro test sui piani dipende dalla sera; correzioni di C verdi in 10 momenti diversi.
