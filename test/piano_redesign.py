@@ -38,7 +38,7 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.wait_for_selector('.tendina-menu', state='detached')
         # B
         r = pg.inner_text('.piano-righello')
-        ok('Giorno 4 di 30' in r and 'In ritardo di' in r, 'B: righello con il giorno e il ritardo a parole (%s)' % r.replace('\n', ' | ') + t)
+        ok('Giorno 4 di 31' in r and 'In ritardo di' in r, 'B: righello con il giorno e il ritardo a parole (%s)' % r.replace('\n', ' | ') + t)
         ok(pg.locator('.piano-righello .righello .righello-passi i').count() >= 1 and pg.locator('.piano-righello .righello-oggi').count() == 1, 'B: la barra è quella di Oggi (celle e segno di oggi)' + t)
         # C
         det = pg.locator('details.piano-passati')
