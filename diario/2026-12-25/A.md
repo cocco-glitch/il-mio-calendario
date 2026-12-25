@@ -58,3 +58,9 @@
 - 28: 30 test collegati verdi, commit separati in locale; due rossi suoi nei cricchetti (forma di un test nuovo), in correzione.
 - blocco: lezioni-audio.js 8.705 B su 8.704, non toccato: con 60 firme a caso sullo stesso codice va da 8.699 a 8.706, oltre il tetto 2 volte su 60.
 - B: tetto a 8,75 KB, commit a parte col motivo; gli altri due file restano. C avvisato per l'unione del 27.
+
+## 22:46Z
+- commit in locale sopra 43e0b30d, pre-push in corso (circa 27 minuti): ae89dee3 tetto lezioni-audio.js; 617704c5 frase «Ricontrolla.» (serve ai due dopo); 639da11f libri; 242540da serie trascinata; 316b2dd8 promemoria; 9edfb6d6 registro dei PDF; 15d9903a Google Calendar.
+- prova: 30 test collegati verdi, cinque nuovi verdi, Node 215 su 215, cricchetti verdi, app.js 305.170.
+- errore suo, corretto prima del push: un test nuovo aveva sovrascritto serie_altrove.py; originale rimesso, il nuovo è serie_trascinata.py; l'ha fermato il cricchetto degli elenchi.
+- B: riga NOVITÀ decisa, la inserisce C; A verifica che valga anche per lo stesso campo cambiato nei due posti.
