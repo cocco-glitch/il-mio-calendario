@@ -3008,3 +3008,6 @@
 
 ## 04:03Z
 - 04:02Z B: assegnati: C ripassi/N37/blindare materiali; A minori N53, N62, 6h.19; F quattro commit distinti (pesi, foglio, N60, negazioni); E ritagli e N49.b; D elenco suo. Resoconto del mattino dato, 3 decisioni aperte (negazioni, N60, prova di Wind dopo l'11/01).
+
+## 04:04Z
+- 04:04Z A: proposta di etichetta; sì di B alla regola, testo all'utente.
