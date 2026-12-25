@@ -90,3 +90,8 @@
 - si vedono in Oggi: simulazione 8/01, revisione 6 e 9/01 (contate), quiz cumulativo 7/01 (visto, non contato). Non si vedono: buffer, dip, offloading, riposo, riserva, de-load, esame.
 - restavano fuori pur essendo studio: secondo giro, ripasso importato, argomento scritto a mano; B li vuole nel 28.
 - pesi uniti al 26: app.js 1.158 liberi, motore-studio.js 22, rituali.js 345.
+
+## 23:48Z
+- blocco risolto: il push di 99f11e7a è stato fermato dal pre-push (test/concetti.mjs cercava nel sorgente l'avvio di SIM e REV); controllo aggiornato, stessa pretesa, A la verifica. Secondo push in corso.
+- commit: ogni voce del piano è studio tranne riposo, riserva, buffer, de-load, esame. 118 giorni di 5 piani: 22 sbagliati prima, 0 ora; 63 vicini su 63; app.js 1.088 liberi.
+- difetto trovato: con 16 o 18 giorni all'esame la settimana finale comincia da una revisione senza simulazione (6/01 per l'11/01). B: a C, quel giorno diventa quiz cumulativo, solo piani nuovi o ricalcolati.
