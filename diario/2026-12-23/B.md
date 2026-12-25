@@ -3959,3 +3959,6 @@
 
 ## 20:28Z
 - UTENTE: legge «11 gennaio» nell'app.
+
+## 20:32Z
+- UTENTE: «11 gennaio per tutte e tre» in Ricalcola. Domanda sulla data chiusa.
