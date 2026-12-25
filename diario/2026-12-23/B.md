@@ -4037,3 +4037,6 @@
 
 ## 21:13Z
 - UTENTE: «sì, metti online le foto da sole, e sì è quello» (uscita a parte per 6g.1.bo; terzo cervello = conosce e si adatta).
+
+## 21:17Z
+- 21:17Z E: coda corretta in locale, recupero in corso, hash atteso verso le 21:50Z.
