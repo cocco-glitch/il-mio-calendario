@@ -3407,3 +3407,6 @@
 
 ## 10:46Z
 - 10:46Z E: R4 doppioni, R2 solo lunghezza, R3 con «Aggiungi» non rette; difetti di prima, audio non perso nei primi due.
+
+## 10:49Z
+- 10:49Z C: 59e0e022 sopra c69811bd, solo la frase; u072 rosso prima, verde ora, e sempre nel pre-push. CI automatica appena sale.
