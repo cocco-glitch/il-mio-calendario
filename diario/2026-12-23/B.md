@@ -3794,3 +3794,6 @@
 
 ## 17:28Z
 - 17:28Z E: attesa di «Esci e cancella» tornata a circa 120 s; figure: 71 guasti, 18 non visti.
+
+## 17:31Z
+- 17:30Z CI su 852ec395 rossa: solo ricalcola_esame, dipende dall'ora, uguale online. Non pubblicata; C corregge il test, F cerca gli altri.
