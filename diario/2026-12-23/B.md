@@ -3731,3 +3731,6 @@
 
 ## 16:29Z
 - 16:29Z D: soglie su fd5c3282 scritte prima dei numeri, verdetto 16:55–17:10Z.
+
+## 16:33Z
+- 16:32Z C: «Salva su Drive» di un appunto può perdere il testo scritto durante la copia; tre cure in locale per la quarta.
