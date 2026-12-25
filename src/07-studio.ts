@@ -505,8 +505,14 @@ const PdfCache = (() => {
     return N;
   }
   const aPezzi = (c: Cache, k: string, N: number) => new PdfAPezzi(N, async j => { const r = await c.match(url(k + '#' + j)); if (!r) throw new Error('PDF non più intero in cache: riaprilo.'); return new Uint8Array(await r.arrayBuffer()); });
-  async function sfratta(c: Cache, u: Record<string, number>): Promise<void> {
-    for (const vecchio of Object.keys(u).filter(k => !k.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) { await togli(c, vecchio); delete u[vecchio]; }
+  /** 28/12: toglie file e riga. Il registro si legge e si scrive senza attese in mezzo: tenerlo in mano durante un'attesa cancellava la riga di un PDF salvato intanto,
+   *  che senza rete non si apriva più (e se era a pezzi, sopra i 20 MB, veniva tolto). Test: test/pdf_registro.py */
+  async function via(c: Cache, k: string): Promise<void> { await togli(c, k); const u = uso(); delete u[k]; segna(u); }
+  /** `k` è appena entrato: la sua riga, poi via le versioni vecchie dello stesso file (`nuda` = anche quella senza versione) e i PDF di Drive oltre il tetto. */
+  async function entrato(c: Cache, id: string, k: string, nuda = false): Promise<void> {
+    let u = uso(); u[k] = adesso(u); segna(u);
+    for (const v of Object.keys(u)) if (v !== k && (nuda && v === id || v.startsWith(id + '@'))) await via(c, v);
+    u = uso(); for (const v of Object.keys(u).filter(x => !x.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) await via(c, v);
   }
   /** U-003: chiede al browser di non cancellare da solo la cache quando lo spazio scarseggia. */
   function proteggi(): void { try { const sm = navigator.storage as StorageManager | undefined; if (sm && sm.persist) void sm.persisted().then(p => p || sm.persist()); } catch (_) { /* non supportato */ } }
@@ -516,12 +522,9 @@ const PdfCache = (() => {
   /** PDF scelto dal dispositivo: stessa cache versionata dei download, riprendibile senza account Google. */
   async function conserva(id: string, dati: Uint8Array | Blob, versione: string): Promise<boolean> {
     const c = await cache(); if (!c) return false;
-    const k = chiave(id, versione), u = uso();
+    const k = chiave(id, versione);
     await c.put(url(k), new Response(dati instanceof Blob ? dati : dati.slice(0) as BodyInit, { headers: { 'content-type': 'application/pdf' } }));
-    u[k] = adesso(u);
-    for (const v of Object.keys(u)) if (v !== k && v.startsWith(id + '@')) { await togli(c, v); delete u[v]; }   // versioni vecchie dello stesso file
-    await sfratta(c, u); proteggi();
-    segna(u); return true;
+    await entrato(c, id, k); proteggi(); return true;
   }
   /** U-051: versione di un PDF di Drive = il suo modifiedTime (una chiamata leggera, ricordata per la sessione); senza rete
    *  o senza accesso, l'ultima versione già in cache. Così lettore, Biblioteca, quiz e fonti usano una sola chiave. */
@@ -540,9 +543,7 @@ const PdfCache = (() => {
   async function intero(id: string, avanz?: Avanza, versione?: string, soloLocale = false): Promise<Uint8Array> { const x = await PdfCache.prendi(id, avanz, versione, soloLocale); return x instanceof PdfAPezzi ? x.byte(0, x.size) : x; }
   const registra = (c: Cache, id: string, k: string, f: () => Promise<unknown>): Promise<void> => fila = fila.then(async () => {   // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
     try {
-      await f(); const u = uso(); u[k] = adesso(u);
-      for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await togli(c, v); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
-      await sfratta(c, u); segna(u);
+      await f(); await entrato(c, id, k, true);   // U-051: la versione vecchia non resta accanto alla nuova
     } catch (e) { segnalaPiena(e, 'il PDF scaricato'); /* lo uso senza salvarlo */ }
   });
   /** Il PDF da aprire: intero se è piccolo; oltre 20 MB, da Drive, a pezzi (TestoPdf.apri li legge a intervalli). Lo scarico interrotto riprende dai pezzi che ci sono. */
@@ -632,9 +633,9 @@ const PdfCache = (() => {
   async function libera(id: string): Promise<void> {
     if (!id.startsWith('locale-')) return;
     try {
-      const c = await caches.open(NOME), u = uso(), suo = (k: string) => k === id || k.startsWith(id + '@');
+      const c = await caches.open(NOME), suo = (k: string) => k === id || k.startsWith(id + '@');
       for (const x of await nomi(c)) if (suo(decodeURIComponent(x.slice(url('').length)))) await c.delete(x);
-      for (const k of Object.keys(u)) if (suo(k)) delete u[k];
+      const u = uso(); for (const k of Object.keys(u)) if (suo(k)) delete u[k];
       segna(u);
     } catch (_) { /* cache non disponibile: niente da liberare */ }
   }
