@@ -72,5 +72,11 @@ with sync_playwright() as pw:
 
     s = nuova({'agg': True}); s.due_volte(); ok(s.qui()[1] == BYTE and s.segno() == {'reg-1': 2}, 'J dopo «Aggiungi»: in attesa, l’audio resta qui'); s.elenco(1); t = s.a.locator('.reg-riga').inner_text(); ok('Testo già nell’appunto. ' + TESTO in t and 'Trascrivi' not in t, 'J la riga (%s)' % t.replace('\n', ' '))
     s.a.get_by_role('button', name='Riprova').click(); s.a.wait_for_selector('.foglio-sfondo', state='detached'); ok(s.qui()[0] is None and salva(s) == [True], 'J «Riprova»: copia confermata, e solo allora si toglie'); s.chiudi('J')
+
+    # «Butta» durante la copia: lo dice; a copia ferma dice che è solo qui
+    PERSO, QUI_SOLO = 'La copia su Drive non è finita: se butti ora, l’audio può andare perso.', 'L’audio è solo su questo dispositivo: non si recupera.'
+    def butta(s): s.a.locator('.reg-riga').get_by_role('button', name='Butta').click(); q = s.a.locator('.dialogo', has_text='Buttare'); q.wait_for(); t = q.inner_text(); q.get_by_role('button', name='Annulla').click(); q.wait_for(state='detached'); return t
+    s = nuova({'agg': True}); s.parte(); s.elenco(1); t = butta(s); ok('Il testo è già nell’appunto. ' + PERSO in t and QUI_SOLO not in t, 'L «Butta» durante la copia (%s)' % t.replace('\n', ' ')); s.chiudi('L in corso')
+    s = nuova({'agg': True}); s.due_volte(); s.elenco(1); t = butta(s); ok(QUI_SOLO in t and PERSO not in t, 'L «Butta» a copia ferma (%s)' % t.replace('\n', ' ')); s.chiudi('L ferma')
     b.close()
 print('TUTTO OK' if not err else 'FALLITI: %d' % len(err)); raise SystemExit(bool(err))

@@ -7,6 +7,8 @@ const ElencoAudio = (() => {
   const giaDentro = (x: Reg[]) => x.every(m => m.agg);   // aspettano solo la copia su Drive: non si trascrivono, se no il testo entra due volte
   /** Copie su Drive morte a metà due volte o più (AudioDrive): non ripartono subito da sole. */
   const ferme = (x: Reg[]) => { try { const s = imp().audioSuDrive === false ? {} : JSON.parse(localStorage.getItem('imc-audio-prova') || '{}'); return x.filter(m => s[m.id]?.v > 1 && (m.agg || Proteggi.daCaricare(m))); } catch (_) { return []; } };
+  /** La copia su Drive è in corso adesso, da questa finestra. */
+  const inCopia = (x: Reg[]) => { try { const s = JSON.parse(localStorage.getItem('imc-audio-prova') || '{}'); return !!Proteggi.inCorso && x.some(m => s[m.id]?.via); } catch (_) { return false; } };
   /** La lezione com'è adesso: null se intanto un'altra finestra l'ha buttata o la sta trascrivendo. */
   const ancora = async (x: Reg[]) => (await libere(await Registrazioni.elenco())).find(y => y[0].id === x[0].id) || null;
 
@@ -19,7 +21,7 @@ const ElencoAudio = (() => {
       await scaricaAudio(l);
     }
     async function butta(x: Reg[]): Promise<void> {
-      const s = await chiedi('Buttare «' + nomeDi(x) + '»?', [{ testo: 'Butta', valore: 'si', pericolo: true }], (giaDentro(x) && x.some(Proteggi.daCaricare) ? 'Il testo è già nell’appunto. L’audio è solo su questo dispositivo: non si recupera.' : sotto(x) + '. ' + (x.some(Proteggi.daCaricare) ? 'È solo su questo dispositivo: non si recupera.' : 'Da qui si cancella; la copia su Drive resta.')));
+      const s = await chiedi('Buttare «' + nomeDi(x) + '»?', [{ testo: 'Butta', valore: 'si', pericolo: true }], (giaDentro(x) && x.some(Proteggi.daCaricare) ? 'Il testo è già nell’appunto. ' + (inCopia(x) ? 'La copia su Drive non è finita: se butti ora, l’audio può andare perso.' : 'L’audio è solo su questo dispositivo: non si recupera.') : sotto(x) + '. ' + (x.some(Proteggi.daCaricare) ? 'È solo su questo dispositivo: non si recupera.' : 'Da qui si cancella; la copia su Drive resta.')));
       if (s !== 'si') return;
       const y = await ancora(x); if (y) { let si = true; for (const m of y) si = await Proteggi.togli(m.id) && si;   // subito, senza aspettare una copia in corso (fino a minuti): quella ha già i suoi byte, e arriva intera o non arriva
          if (si) avviso('Audio buttato.'); }
