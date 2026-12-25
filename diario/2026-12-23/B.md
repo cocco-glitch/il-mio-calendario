@@ -3842,3 +3842,6 @@
 
 ## 18:03Z
 - 18:03Z F: giro mirato 18:15Z, 226 su 228, nessun rosso nuovo.
+
+## 18:04Z
+- 18:04Z A: scheda per alleggerire app.js; B approva solo il blocco 2, gli altri dopo l'11/01.
