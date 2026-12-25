@@ -100,3 +100,8 @@
 - 6c5cac60: NO, 46 su 60; con la parte 2 o 3 tolta il capitolo prende pagine che non esistono nel PDF rimasto (mai contenuto di un'altra parte). Due limiti provati (07-fontistudio.ts:110, 07-quizpiano.ts:24): 60 su 60.
 - 9a2387eb: 5 su 6; due domande con lo stesso id si riscrivono, sulla base no; raro, solo file importati. Cura di una riga: 6 su 6.
 - B: le cure a E con due prove in più; A passa a a3350398, poi Oggi.
+
+## 23:44Z
+- commit 97b97570, solo test/u036_libro_diviso.py, sopra 43e0b30d: tre nomi uguali nei due moduli, «Storia 1914-1918» atteso esplicito, «1801-2100» accanto a «1501-1800» resta pagine. Senza dce44d45 rosso, con tutto verde; pre-push 127 s.
+- in corso: 135 test vicini in serie sul codice del 27, scelti per funzione usata e non più per file.
+- secondo controllo a3350398 (lucchetto delle foto): SÌ; 0 perse in tutti i casi, doppioni identici in 3 casi col lucchetto rifiutato, gravità bassa. Cura per uno dei tre, facoltativa.
