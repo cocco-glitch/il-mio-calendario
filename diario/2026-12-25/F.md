@@ -17,3 +17,9 @@
 ## 21:52Z
 - commit 8401581e ora su GitHub, pre-push verde in 170 s; archiviounico 17 su 17 otto volte su otto con carico 12: il rosso di prima era il suo carico.
 - inizio: causa del rosso a caso di inventario (Altro > Studio e AI).
+
+## 22:02Z
+- commit fdfb3fba su GitHub, pre-push verde in 130 s. Causa: «Studio e AI» si piega con un pezzo caricato a parte e il test leggeva i nomi troppo presto; app a posto. Prima 13 su 32, ora 36 su 36; riferimento con i nomi veri e 7 comandi in più.
+- blocco: giro del 26/12 fermato dal limite di tempo a 195 test su 628: 192 verdi, 3 rossi verdi rifatti da soli.
+- inizio: i 433 mancanti su ab27100e alle 00:30Z del 26, fine prevista 22:40Z; finora noti solo scorrimento_ridisegno e u071.
+- inizio: «leggo, aspetto, riscrivo», 55 punti; sospetti Centro quiz, mazzi, «Prepara tutti», stesso quiz in due finestre.
