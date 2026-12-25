@@ -3317,3 +3317,6 @@
 
 ## 09:18Z
 - 09:17Z D su d31f82bb: disco illeggibile SÌ, tabelle SÌ, «Elimina per sempre» 5 su 8, «Libro e pagine» NO fino alla correzione di A.
+
+## 09:25Z
+- 09:25Z E: 514629f7 e 177b7017 pronti sopra d31f82bb; elenco delle operazioni con i test; altri cinque punti aperti.
