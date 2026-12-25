@@ -2990,3 +2990,6 @@
 
 ## 02:52Z
 - 02:50Z CI rossa solo su lezione_incroci; causa nel test, cura a E.
+
+## 03:04Z
+- 03:04Z A: suite intera con spia, 718 ok, 2 rossi spiegati in parte; elenco in N62.
