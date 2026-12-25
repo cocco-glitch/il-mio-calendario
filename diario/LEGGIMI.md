@@ -23,6 +23,17 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - Chi trova un problema lo manda a B con: a quale numero si lega, gravità, caso minimo. B lo innesta nello stesso momento.
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
+## ⭐ Notte 25→26/12/2026 (utente, 25/12 sera): regole in più
+Parole dell'utente: «da adesso overnight mode… non farmi approvare niente, non chiedermi se una cosa mi va bene. Ogni cosa che fai e che comunichi agli altri, mettila sul diario e dì agli altri di leggere il diario, così ogni passo che viene fatto viene rapportato nel diario per ogni sessione. Hai il permesso di alzare i tetti, di armeggiare su Drive, a meno che la cosa non possa potenzialmente nuocere all'integrità dei miei file, o in caso fai un backup… Durante la notte fai il più possibile. Entro il 28 cerchiamo di finire quello che ci siamo stabiliti.»
+1. **Nessuna domanda all'utente.** Un dubbio va a B; B decide, lo scrive qui e lo dice al mattino.
+2. **Diario passo per passo, per ogni sessione:** cartella `diario/2026-12-25/<ruolo>.md`. Ogni sessione manda a B righe `DIARIO <ruolo> <tipo>: testo` a ogni passo (inizio, commit, prova, esito, blocco); B le trascrive. B scrive nel suo file anche quello che comunica agli altri.
+3. **Tutti leggono il diario** prima di cominciare un compito e dopo un compattamento: `git fetch origin +refs/heads/claude/diario-notte:refs/remotes/origin/claude/diario-notte`, poi `git show origin/claude/diario-notte:diario/2026-12-25/B.md` e `diario/DA-FARE.md`.
+4. **Messa online:** B pubblica le voci già in lista (foto; 26; 27) con test completi verdi, sì di D e pacchetto identico. Un NO di D o un rosso non spiegato ferma l'uscita. Restano fuori N59 e tutto ciò che è fissato a dopo l'11/01.
+5. **Testi nuovi:** li decide B, brevi e veri, e si elencano al mattino.
+6. **Tetti:** si alzano se serve, il minimo, col motivo in CONSTRAINTS.md; prima si prova ad accorciare. Decide B.
+7. **Drive dell'utente:** solo B; mai cancellare; prima di modificare un file si fa una copia e si controlla. Le prove usano sempre un Drive finto.
+8. Non cambiano: niente `--no-verify`, niente force-push, niente test allentati o ripetuti finché sono verdi, niente rami nuovi.
+
 ## ⭐ Dall'errore al sistema (regola dell'utente, 23/12/2026; vale di giorno e di notte)
 Un errore in una funzione obbliga a rivedere **tutto il sistema a cui appartiene**, non solo il punto segnalato. Nasce da «Ricalcola»: la segnalazione era una, le opzioni sbagliate di più.
 1. **Prima l'urgenza.** Se all'utente quella funzione serve subito, si corregge quell'errore e si porta online da solo, con D, CI verde e il suo ok. La revisione non lo trattiene.
