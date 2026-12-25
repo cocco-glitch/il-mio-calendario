@@ -29,7 +29,8 @@ const AggiungiPdf = (() => {
         localStorage.removeItem(AP);
       } catch (e) {
         await orfano(nuovo); if (out.annullato) { out.no.push(...files.slice(i).map(f => [f, 'Annullato', true] as [File, string, boolean])); break; }
-        const t = String((e as Error)?.message || e), n = (e as Error)?.name || '', pieno = t === PIENO;
+        const perso = await f.slice(0, 1).arrayBuffer().then(() => 0, () => 1);   // spostato o cambiato mentre si leggeva: a volte il browser dice solo «network error»
+        const t = perso ? ILLEGGIBILE : String((e as Error)?.message || e), n = (e as Error)?.name || '', pieno = t === PIENO;
         out.no.push(...(pieno ? files.slice(i) : [f]).map(f => [f, n === 'PasswordException' ? 'PDF protetto da password' : /^(Invalid|Missing)PDF/.test(n) ? 'Il file non è un PDF leggibile' : /^Not(Readable|Found)/.test(n) ? ILLEGGIBILE : t, !/^(Password|Invalid|Missing)/.test(n) && !!f.size] as [File, string, boolean]));
         if (pieno) break;
       }

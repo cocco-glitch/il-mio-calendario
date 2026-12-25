@@ -3,8 +3,9 @@
     maiuscole diverse nel titolo = due libri, senza domande; M2 lo stesso da Drive;
 - M3 lo stesso file con un altro nome o già in un'altra materia: «già presente», nessun doppione; M4 «Annulla» alla domanda: quel file non entra e non lascia byte, i successivi sì;
 - M5 rete che cade nel selettore di Drive: lo dice, e chiudendo l'app torna libera.
+- M6 il file cambia sul dispositivo mentre si aggiunge: motivo in italiano e «Riprova», non «network error»; M7 riaggiunta una parte di un libro eliminato intero: il libro torna con tutte le sue parti, che si aprono.
 Limite: un file già aggiunto da Drive e poi dal dispositivo non si riconosce uguale (di Drive non c'è l'impronta): si chiede. Uso: python3 test/materiali_strade.py"""
-import io, json, os, re
+import io, json, os, re, tempfile
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 from reportlab.pdfgen import canvas
@@ -15,9 +16,11 @@ srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirnam
 def ok(c, m, dato=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → %s' % (dato,)))
     if not c: err.append(m)
-def pdf(t):
-    b = io.BytesIO(); c = canvas.Canvas(b, invariant=1); c.drawString(72, 700, t); c.showPage(); c.save(); return b.getvalue()
-f = lambda n, t: {'name': n, 'mimeType': 'application/pdf', 'buffer': pdf(t)}
+def pdf(t, pagine=1):
+    b = io.BytesIO(); c = canvas.Canvas(b, invariant=1)
+    for _ in range(pagine): c.drawString(72, 700, t); c.showPage()
+    c.save(); return b.getvalue()
+f = lambda n, t, pagine=1: {'name': n, 'mimeType': 'application/pdf', 'buffer': pdf(t, pagine)}
 class Drv(Drive):
     """Gli elenchi del selettore: i file o le cartelle dentro una cartella."""
     def chiama(s, metodo, url, corpo):
@@ -65,6 +68,22 @@ with sync_playwright() as p:
     # M5
     pg = app(['Lezione 1.pdf']); pg.evaluate(MODULO); pg.locator('#prova .btn', has_text='Da Drive').click(); t = pg.get_by_role('tab', name='Cartelle'); t.wait_for(); pg.evaluate('() => { window.__senzaRete = true; }'); t.click(); pg.get_by_text('Connessione assente o instabile').first.wait_for()
     ok(pg.get_by_role('button', name='Riprova').count() == 1, 'M5 rete caduta nel selettore: lo dice, con «Riprova»'); pg.keyboard.press('Escape'); fine(pg); ok(pg.evaluate('() => !Schermo.occupato()') and pg.evaluate(LIBRI) == [], 'M5 chiuso senza scegliere: l’app è libera'); pg.context.close()
+    # M6: un file vero su disco, riscritto mentre l'app lo legge
+    pg = app(); via = os.path.join(tempfile.mkdtemp(), 'Dispensa.pdf'); open(via, 'wb').write(pdf('prima') + b'%' * 9000000); pg.evaluate(MODULO)
+    pg.evaluate("async () => { await caricaChunk('lettore-file.js', () => typeof AggiungiPdf !== 'undefined'); const v = PdfCache.conserva; PdfCache.conserva = async (...a) => { window.__fermo = 1; await new Promise(r => { window.__via = r; }); return v(...a); }; }")
+    pg.locator('#prova input[type=file]').set_input_files(via); pg.wait_for_function('() => window.__fermo'); open(via, 'wb').write(pdf('dopo') + b'%' * 5000000); pg.evaluate('() => __via()'); s = fine(pg)
+    pg.locator('#prova .btn', has_text='Riprova questo').wait_for(); s = pg.locator('#prova [aria-live=polite]').inner_text().replace('\n', ' '); ok('Non riesco a leggerlo' in s and 'network' not in s.lower() and pg.evaluate(LIBRI) == [], 'M6 file cambiato a metà: motivo in italiano, niente libro', s); pg.context.close()
+
+    # il file sparisce proprio all'inizio: sopra i 10 MB (letto a pezzi) il browser a volte dice solo «network error», qui sempre
+    pg = app(); open(via, 'wb').write(pdf('prima') + b'%' * 12000000); pg.evaluate(MODULO); pg.evaluate("() => { Blob.prototype.stream = () => new ReadableStream({ async start(c) { window.__fermo = 1; await new Promise(r => { window.__via = r; }); c.error(new TypeError('network error')); } }); }")
+    pg.locator('#prova input[type=file]').set_input_files(via); pg.wait_for_function('() => window.__fermo'); os.remove(via); pg.evaluate('() => __via()'); fine(pg); pg.locator('#prova .btn', has_text='Riprova questo').wait_for(); s = pg.locator('#prova [aria-live=polite]').inner_text().replace('\n', ' ')
+    ok('Non riesco a leggerlo' in s and 'network' not in s.lower(), 'M6 file sparito all’inizio: motivo in italiano', s); pg.context.close()
+
+    # M7
+    pg = app(); parti = [f('x.pdf', 'parte %d' % i, 20) for i in range(3)]; pg.evaluate('() => caricaBibliotecaUI()')
+    MET = "async bs => { const pdf = []; for (const [i, b] of bs.entries()) { const u = new Uint8Array(b), h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', u)), x => x.toString(16).padStart(2, '0')).join(''); await PdfCache.conserva('locale-' + h, u, h); pdf.push({ nome: 'Trattato ' + (i * 20 + 1) + '-' + (i * 20 + 20) + '.pdf', id: 'locale-' + h, versione: h, pagine: 20, segmentoDa: i * 20 + 1 }); } await Stato.salva({ id: Biblioteca.idLibro('Storia', 'Trattato'), type: 'libro', updatedAt: 0, nome: 'Trattato', materia: 'Storia', fonte: 'auto', mappa: null, pdf }); Stato.elimina(Biblioteca.idLibro('Storia', 'Trattato')); await Stato.scritto(); }"
+    pg.evaluate(MET, [list(x['buffer']) for x in parti]); _, s = dispo(pg, [{**parti[1], 'name': 'Trattato 21-40.pdf'}]); r = pg.evaluate(LIBRI); a = pg.evaluate("async () => { const l = Stato.tutti('libro')[0]; return Promise.all((l?.pdf || []).map(p => PdfCache.blob(p.id, p.versione).then(b => !!b && b.size > 0))); }")
+    ok(r == [['Trattato', 3, 0]] and a == [True] * 3 and 'ripristinato com’era' in s, 'M7 una parte sola riaggiunta: il libro torna intero e ogni parte ha i suoi byte', [r, a, s]); pg.context.close()
     b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
