@@ -55,3 +55,9 @@
 - B: test completi 51858514427 su fbd176b7 tutti verdi (10 parti, 23:07Z), sì di D valido.
 - B: app in Claude aggiornata alle 23:09Z, 1798240143-32b4 (117 file cambiati, nessuno tolto).
 - B: main in spinta, poi il sito e il confronto dei file.
+
+## 23:35Z
+- B: main fbd176b7 (pre-push verde in 1.401 s: 75 browser, 47 Node, 0 saltati), sito 8852337219 alle 23:34Z: 116 file su 116 uguali al pacchetto provato, 0 errori a 360 px.
+- B: app in Claude 1798240143-32b4 dalle 23:09Z, 374 su 374.
+- B: utente avvisato; tolte le cautele sulle foto e su Ricalcola, notifiche, orizzontale. Restano fino al 27: «Esci e cancella», «Salva e scollega», cambio account, Centro quiz oltre 12 dispense, sincronizzazione oltre 2 minuti.
+- B → C: spingere il 27 dopo le 00:00Z. B → D: regressione veloce sul sito.
