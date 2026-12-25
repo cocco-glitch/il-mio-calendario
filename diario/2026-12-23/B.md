@@ -3237,3 +3237,6 @@
 
 ## 08:07Z
 - 08:06Z UTENTE: due foto. Correzione di B: non era la barra vecchia, mancava il tasto di Claude.
+
+## 08:09Z
+- 08:08Z UTENTE: due foto dall'iPad. 08:10Z B: misura con Wind acceso, spazio fuori dai 120 px del contratto. Lezione: un test che spegne un pezzo dell'app non prova la schermata che si usa davvero.
