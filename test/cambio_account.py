@@ -261,6 +261,26 @@ def finestra_su_uno(b, sorda):
 def seconda_su_uno(b): finestra_su_uno(b, False)
 @caso
 def seconda_sorda(b): finestra_su_uno(b, True)
+# --- 25/12 (6g.1.ao): un annullamento, poi la cancellazione riuscita, con la seconda finestra che si ricarica tardi (dietro, il browser rallenta i timer) e intanto salva da sola:
+# rimetteva sul disco svuotato ciò che aveva tenuto da parte. Le modifiche fatte dopo l'uscita non portano il nome dell'account: chi entra dopo le avrebbe prese per sue
+LENTA = "{ const v = window.setTimeout; window.setTimeout = (f, ms, ...a) => v(f, ms === 1 || ms === 5000 ? %d : ms, ...a); }"
+def residui(b, ms, esce):
+    s = Caso(b); s.uno_dentro(); d = s.apri(); d.evaluate("() => { sessionStorage.senza = 1; window.__senzaRete = true; " + LENTA % ms + " window.__n = 0; window.__t = setInterval(() => { void Stato.salva({ id: 'w' + window.__n++, type: 'appunto', updatedAt: 0, titolo: 'RESTO di UNO', testo: '' }); }, 60); window.__vecchia = 1; }"); d.wait_for_function('() => window.__n > 3')
+    s.a.evaluate("() => { const v = Stato.svuotaLocale; window.__k = 0; Stato.svuotaLocale = function (f, ...a) { return v.call(this, __k++ ? () => true : () => false, ...a); }; Proteggi.cambio = async () => undefined; }")   # il primo no è forzato; poi si lascia passare, per guardare solo i residui
+    t = '%s, finestra lenta %d ms' % ('esci e poi DUE' if esce else 'cambio diretto', ms)
+    if esce: s.a.evaluate("() => { sessionStorage.chi = 'due'; void Privacy.svuotaAccount(() => true).then(() => Privacy.svuotaAccount(() => true, true)).then(() => { Drive.logout(); location.reload(); }); }"); s.a.wait_for_function("() => typeof Drive !== 'undefined' && !window.__k && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)
+    else: s.a.evaluate('() => Drive.logout()'); s.entra('due')
+    d.wait_for_function("() => !window.__vecchia && !!document.querySelector('.tabbar')", timeout=30000)
+    if esce: s.entra('due')
+    s.a.reload(); s.pronta(s.a); r = s.entra('due')
+    for _ in range(2): s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+    disco = s.a.evaluate("async () => (await DB.apri()).filter(r => /RESTO/.test(r.titolo || '')).map(r => r.acc || 'nessuno')"); vede = s.a.evaluate("() => Stato.esporta().filter(r => /RESTO/.test(r.titolo || '')).length")
+    ok(r[2] == 'due@example.com' and not disco and not vede and 'RESTO' not in s.su('due'), t + ': di UNO non resta niente, né qui né nel Drive di DUE (disco: %s, DUE vede: %d, Drive di DUE: %d)' % ({x: disco.count(x) for x in set(disco)}, vede, s.su('due').count('RESTO'))); s.c.close()
+@caso
+def residui_uscita(b): [residui(b, ms, True) for ms in (1000, 3000, 10000)]
+@caso
+def residui_cambio(b): [residui(b, ms, False) for ms in (1000, 3000, 10000)]
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for n, f in CASI.items():

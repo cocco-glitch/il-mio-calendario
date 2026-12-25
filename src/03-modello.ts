@@ -468,7 +468,9 @@ const Stato = (() => {
       spenta = true; await Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
     })();
     const p = ferma0; setTimeout(() => void p.then(async () => {
-      if (resta) { DB.inPari?.(); const l = [...daRitentare.values(), ...scartati.values()]; scartati.clear(); if (await DB.salva(l).then(() => 1, () => 0)) scarta([]); else scarta(l); }
+      // 25/12: annullata, ma nel frattempo (qui i timer sono lenti: finestra dietro) si è ricominciato: chi cancella non ci aspetta più. A metà decide il suo messaggio; se ha finito non si riscrive niente
+      const s = DB.segno?.(); if (resta && s?.corso) return;
+      if (resta && (!s || s.resta)) { DB.inPari?.(); const l = [...daRitentare.values(), ...scartati.values()]; scartati.clear(); if (await DB.salva(l).then(() => 1, () => 0)) scarta([]); else scarta(l); }
       location.reload();
     }), ms);
   }
