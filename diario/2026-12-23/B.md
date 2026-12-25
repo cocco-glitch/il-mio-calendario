@@ -3971,3 +3971,6 @@
 
 ## 20:41Z
 - 20:41Z B: 6g.1.be resta fuori da GitHub finché il 26 non è online.
+
+## 20:46Z
+- 20:46Z F: sei commit in push per il 26; 25/12 sera sulla quarta, 390 test su 628 senza rossi.
