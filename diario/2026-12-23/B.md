@@ -4031,3 +4031,6 @@
 
 ## 21:12Z
 - 21:12Z D: 6g.1.bo, numeri rimisurati: 594 foto perse su 1212, 50 sequenze su 60.
+
+## 21:12Z
+- 21:12Z F: causa di u188 (e u200): il fumetto «claude-legge» aperto fa aspettare «Avanzate».
