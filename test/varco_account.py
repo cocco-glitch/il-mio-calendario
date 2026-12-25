@@ -11,7 +11,7 @@ srv, base = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirnam
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-GIS = """window.__chi=sessionStorage.chi||'uno'; window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(){ const t=__chi; setTimeout(()=>this.callback({access_token:t,expires_in:3600,scope:'https://www.googleapis.com/auth/drive.readonly'}),0)}}),revoke:(t,c)=>c&&c()}}};
+GIS = """window.__chi=sessionStorage.chi||'uno'; window.google={accounts:{oauth2:{initTokenClient:()=>(window.__pronto=1,{requestAccessToken(){ const t=__chi; setTimeout(()=>this.callback({access_token:t,expires_in:3600,scope:'https://www.googleapis.com/auth/drive.readonly'}),0)}}),revoke:(t,c)=>c&&c()}}};
 const vera=window.fetch; window.__n=0; window.__ferma=0; window.__corso=0;
 window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o);
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').slice(0,3e5).text()}); else if(typeof c!=='string') c='(byte) '+new TextDecoder().decode(new Uint8Array(c.buffer||c).slice(0,200));
@@ -60,7 +60,7 @@ with sync_playwright() as p:
                 return due[t].chiama(m, u, c)
             c = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c.route('https://**/*', lambda r: r.abort()); c.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); c.expose_function('__drv', chiama); c.add_init_script(GIS)
             q = c.new_page(); pe = []; q.on('pageerror', lambda e: pe.append(str(e))); q.goto(base + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q)
-            q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); await caricaFontiDrive(); window.__ponte = { ...Ponte }; Ponte.forse = async () => 'spento'; Drive.precarica(); await new Promise(k => setTimeout(k)); Drive.login(); }")
+            q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); await caricaFontiDrive(); window.__ponte = { ...Ponte }; Ponte.forse = async () => 'spento'; Drive.precarica(); }"); q.wait_for_function('() => window.__pronto'); q.evaluate('() => { Drive.login(); }')   # 25/12 (rosso in CI 51783010733): prima che lo script di Google sia arrivato, login() chiede solo di toccare di nuovo
             q.wait_for_function("() => Drive.stato.email === 'uno@example.com' && Drive.stato.sync === 'ok'", timeout=20000); crea(q, 'di-uno', 'MARCA-UNO evento')
             if nome == 'copia di un PDF': q.evaluate("async () => { await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); window.__copia = CopiaPdf.copiaTutti; CopiaPdf.copiaTutti = async () => 0; await PdfCache.conserva('locale-x', new TextEncoder().encode('MARCA-UNO pdf'), 'v1'); await Stato.salva({ id: 'lib', type: 'libro', updatedAt: 0, nome: 'MARCA-UNO', fonte: 'auto', mappa: null, pdf: [{ nome: 'MARCA-UNO.pdf', id: 'locale-x', versione: 'v1', pagine: 1 }] }); }")
             if nome == 'ponte, lettura da Claude':   # un invio di Claude nella cartella di UNO
@@ -72,7 +72,7 @@ with sync_playwright() as p:
             if not q.evaluate('() => __ferma'): esiti.add(q.evaluate('() => __fine')); c.close(); break   # l'operazione ha meno richieste di così
             passi += 1; q.evaluate("() => { Drive.logout(); __chi = sessionStorage.chi = 'due'; Drive.login(); const t = setInterval(() => { if (Drive.stato.email === 'due@example.com') { clearInterval(t); __via(); } }); }")
             # DUE entra, oppure è fermato perché qui c'è qualcosa di solo UNO (immagini e PDF non ancora su Drive): vanno bene tutti e due
-            q.wait_for_function("() => typeof Drive !== 'undefined' && Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok' || /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio)", timeout=20000); entrato = q.evaluate('() => !!Drive.stato.email'); dentro += entrato; suoi = set(due['uno'].f)
+            q.wait_for_function("() => typeof Drive !== 'undefined' && Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok' || typeof Drive !== 'undefined' && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio)", timeout=20000); entrato = q.evaluate('() => !!Drive.stato.email'); dentro += entrato; suoi = set(due['uno'].f)
             q.evaluate('() => window.__via?.()'); q.wait_for_function('() => (!window.__via || __fine) && __corso === 0', timeout=30000); q.evaluate('() => new Promise(r => setTimeout(r, 60))'); q.wait_for_function('() => __corso === 0')
             for t, m, u, corpo in log:
                 if t == 'due' and ('MARCA' in corpo or 'cal-uno' in u or re.search(r'\b(' + '|'.join(suoi) + r')\b', u + corpo)): male.append('%d %s %s' % (passo, m, u.split('googleapis.com')[1][:50]))
