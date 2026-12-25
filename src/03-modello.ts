@@ -167,14 +167,14 @@ const FORMA_REC: Record<string, Forma> = {
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue
   'pacchetto piano ai': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, 't+': '', uid: T_, ora: T_, min: 0, livelloCognitivo: 0, livelloFino: 0, sorgenteRef: { 'fileId+': '', 'nomeFile+': '', 'pagine+': [0] }, intero: DUE_ }] }],
     'unita+': [UNITA_], unitaFuori: [UNITA_], lezioniFuori: [T_], avvisiBio: [T_], avvisiCopertura: [T_], esami: [{}], deload: { da: GG_, 'fino!': GG_ }, gradino: { fuori: [T_], compresse: [T_] }, programma: { 'escluse+': [T_], 'nonTrovati+': [T_], 'tenute+': [T_], voci: [{ 'unita+': [T_] }] },
-    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], profiloBio: { rmeq: [] }, taglio: {} } } },
+    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], libro: [T_], profiloBio: { rmeq: [] }, taglio: {} } } },
   'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
 };
 const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);

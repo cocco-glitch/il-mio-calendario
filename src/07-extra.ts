@@ -524,19 +524,40 @@ function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | 
   return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
 }
 /** Il PDF di una fonte del piano come tratto: id e nome di quello della Biblioteca, se c'è (quiz della voce). */
+/** 25/12 (caso 3, rilievo di D): il libro da cui è nato un piano fatto da un indice, scritto una volta: id del libro, poi quelli dei suoi PDF
+ *  (lo ritrovano se il libro cambia id). Nel piano dal wizard; per i piani di prima in un record a parte, perché riscrivere il piano
+ *  all'avvio coprirebbe una modifica fatta su un altro dispositivo. Un libro scritto e sparito = nessun libro, mai un altro. */
+interface LibroPianoRec extends Rec { type: 'libropiano'; piano: string; libro: string[] }
+const idsLibro = (id = '') => { const l = Stato.prendi<LibroRec>(id); return l ? [id, ...(l.pdf || []).map(f => f.id!).filter(Boolean)] : undefined; };
+const libroVivo = (l?: LibroRec | null): l is LibroRec => !!l && !l.deleted && (l.pdf || []).some(f => f.id);
+const conIndice = (v: VincoliPianoAI) => Stato.tutti<LibroRec>('libro').filter(x => libroVivo(x) && (x.indice || []).length && stessaMateria(x.materia, v.materiaCodice));
+/** Piani creati prima del 25/12: il libro si scrive solo se è certo, cioè una fonte viva del piano o l'unico il cui indice ha titolo E pagina di
+ *  almeno 8 unità su 10, con ogni altro libro della materia sotto 2 su 10. Se no non si scrive niente. In MIGRAZIONI: dopo il primo sync. */
+function fissaLibri(): number {
+  if (!migrazioniPronte()) return 0;
+  const T = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(introduzione\)$/, '').replace(/^\s*\d[\d.]*\s+/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); let n = 0;
+  for (const r of Stato.tutti<LibroPianoRec>('libropiano')) if (Stato.rec.get('pk-' + r.piano)?.deleted) Stato.elimina(r.id);
+  for (const r of Stato.tutti<Rec & { contenuto?: PkPianoAI }>('pacchetto')) {
+    const p = r.contenuto, v = p?.vincoliAI, U = (p?.unita || []).filter(u => u.fileId === 'indice' && u.pagine); if (!p || !v || v.libro || !U.length || Stato.esiste('lp-' + p.id)) continue;
+    const c = conIndice(v).map(l => { const s = new Set(l.indice!.map(i => +i.pagina + T(i.capitolo))); return { l, q: U.filter(u => s.has(u.pagine![0] + T(u.titolo))).length / U.length }; }).sort((a, b) => b.q - a.q);
+    const l = (v.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(libroVivo) || (c[0]?.q >= 0.8 && !(c[1]?.q > 0.2) ? c[0].l : undefined);
+    if (l) { void Stato.salva({ id: 'lp-' + p.id, type: 'libropiano', updatedAt: 0, piano: p.id, libro: idsLibro(l.id) } as LibroPianoRec, true); n++; }
+  }
+  return n;
+}
 /** 17/12 (video dell'utente): la fonte di un'unità o voce del piano nella Biblioteca: libro, PDF e pagine DEL PDF (`base` + da–a = pagine
  *  dall'inizio del libro, come Lezione.dalPiano). Un piano nato da un indice (incollato, o quello già mappato in Biblioteca) ha fileId
- *  'indice' e pagine STAMPATE: il libro è quello del piano (una sua fonte con PDF vivo, se no l'unico libro della sua materia con PDF e
+ *  'indice' e pagine STAMPATE: il libro è quello scritto (LibroPianoRec), se no una fonte del piano con PDF vivo, se no l'unico libro della sua materia con PDF e
  *  indice, a parità quello con una voce a quella pagina) e le pagine passano per la mappa del libro. Un solo punto per lezione, quiz,
  *  mappa dell'unità e minuti. */
 function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: string; pagine?: number[] } | undefined): { l: LibroRec; f: PdfLibro; base: number; da: number; a: number } | undefined {
   if (!r || !r.fileId) return undefined;
   const P = r.pagine || [], da = P[0], a = P[P.length - 1] ?? da;
   if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile); return x && { ...x, base: ((inFila(x.l).pdf.find(f => f.id === x.f.id) || x.f).segmentoDa || 1) - 1, da, a }; }
-  const vivo = (l?: LibroRec): l is LibroRec => !!l && !l.deleted && (l.pdf || []).some(f => f.id), v = (p as PkPianoAI | undefined)?.vincoliAI;
-  let l = (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(vivo);
-  if (!l && v) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
-    const c = Stato.tutti<LibroRec>('libro').filter(x => vivo(x) && (x.indice || []).length && stessaMateria(x.materia, v.materiaCodice));
+  const v = (p as PkPianoAI | undefined)?.vincoliAI, fisso = v && (v.libro || Stato.prendi<LibroPianoRec>('lp-' + p!.id)?.libro);
+  let l = fisso ? [Stato.prendi<LibroRec>(fisso[0]), ...fisso.slice(1).map(id => pdfDelLibro(id)?.l)].find(libroVivo) : (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(libroVivo);
+  if (!l && v && !fisso) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
+    const c = conIndice(v);
     const pp = new Set([da, ...((p as PkPianoAI).unita || []).filter(u => u.fileId === 'indice' && u.pagine).map(u => u.pagine![0])]);
     const voti = c.map(x => new Set(x.indice!.map(i => Number(i.pagina)).filter(n => pp.has(n))).size), m = Math.max(0, ...voti);
     l = m && voti.indexOf(m) === voti.lastIndexOf(m) ? c[voti.indexOf(m)] : undefined; }

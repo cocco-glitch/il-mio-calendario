@@ -231,6 +231,7 @@ const PianoCrea = (() => {
             esito.textContent = 'Per ' + nomeMateria(vs[i].materiaCodice) + ' mi serve l’indice: incollalo nel suo blocco, un capitolo per riga, e tocca di nuovo Crea.';
             const d = b.indice.closest('details') as HTMLDetailsElement | null; if (d) d.open = true; b.indice.focus(); b.indice.scrollIntoView({ block: 'center' }); return;
           }
+          if (b.indice.value) vs[i].libro = idsLibro(b.libro?.value);   // da qui il piano apre solo questo
           stime.push(r);
         }
         if (blocchi.length > 1) {   // ore condivise: il totale si divide secondo le ore che servono a ogni materia, poi si ristima
