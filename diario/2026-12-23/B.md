@@ -3509,3 +3509,6 @@
 
 ## 12:25Z
 - 12:25Z A: commit 2 in pre-push; attenzione al peso di app.js nell'unione.
+
+## 12:27Z
+- 12:27Z C: 6 su 6 a zero; E la spinge sul suo ramo.
