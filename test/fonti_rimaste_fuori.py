@@ -65,7 +65,10 @@ with sync_playwright() as p:
         for i in range(righe.count()): righe.nth(i).locator('input').set_checked(i < 3)
         c3 = conto(); r = avanti(pg, z); nel = sorted(set(re.findall(r'dispensa [a-z]+[-0-9]+\.pdf', r['t']))); ok(len(r['f']['slide']) == len(nel) == 3 and c3.startswith('3 scelti su 200') and 'e altri' not in r['t'].split('Slide e dispense')[1].split('\n')[0], '%s, tolte 197 spunte: «%s», nel prompt %s' % (L, c3, nel))
         # quanti nomi a mano passano: 12 per tipo, i primi della lista (testo del prompt fermo)
-        z = cerca(pg, MAT, cartella(MAT, 200)); z.locator('.fonti details').evaluate('x => { x.open = true; }'); mano = ['Slide mia %d.pdf' % i for i in range(1, 16)]; z.locator('.fonti textarea').fill('\n'.join(mano)); r = avanti(pg, z); nel = [m for m in mano if '«%s»' % m in r['t']]
+        z = cerca(pg, MAT, cartella(MAT, 200)); z.locator('.fonti details').evaluate('x => { x.open = true; }'); mano = ['Slide mia %d.pdf' % i for i in range(1, 16)]; ta = z.locator('.fonti textarea'); dodici = z.get_by_text("L'AI legge i primi 12 nomi di ogni tipo: metti in cima quelli che contano."); v = []
+        for x in ([], mano[:12], mano[:12] + ['Trattato %s.pdf' % c for c in 'abcde'], mano[:13], mano[:12], mano): ta.fill('\n'.join(x)); v.append(dodici.count())
+        ok(v == [0, 0, 0, 1, 0, 1], '%s, il limite dei 12 si dice solo quando i nomi a mano di un tipo sono di più, libri esclusi (%s)' % (L, v))
+        r = avanti(pg, z); nel = [m for m in mano if '«%s»' % m in r['t']]
         ok(nel == mano[:12] and 'e altri 203' in r['t'], '%s, 15 nomi a mano e 200 da Drive: nel prompt i primi %d' % (L, len(nel)))
         # 3. i nomi scritti a mano: nel prompt anche con tante dispense, una volta sola, e le parti di un libro insieme
         for n in (3, 60, 300):

@@ -148,7 +148,7 @@ const StrumentiQuiz = (() => {
     const daFile = h('input', { type: 'file', multiple: true, 'aria-label': 'Scegli i file delle fonti dal dispositivo (si usa solo il nome)' }) as HTMLInputElement;
     daFile.addEventListener('change', () => {
       const nomi = Array.from(daFile.files || []).map(f => f.name), gia = new Set(incollate.value.split('\n').map(x => x.trim()).filter(Boolean));
-      incollate.value = [...gia, ...nomi.filter(n => !gia.has(n))].join('\n'); daFile.value = '';
+      incollate.value = [...gia, ...nomi.filter(n => !gia.has(n))].join('\n'); daFile.value = ''; diciDodici();
     });
 
     async function cercaDrive(): Promise<void> {
@@ -378,8 +378,11 @@ const StrumentiQuiz = (() => {
     }
     const nomiNoti = () => [...gruppi.flatMap(g => g.files), ...altri.slide, ...altri.guide, ...altri.quiz, ...altri.indici, ...altri.vietati].map(f => f.name)
       .concat(incollate.value.split('\n').map(x => x.trim()).filter(Boolean));
+    // il prompt cita 12 nomi per tipo (non i libri) e conta gli altri: si dice solo quando quelli scritti a mano sono di più
+    const dodici = h('p.piccolo.tenue', { role: 'status' }), diciDodici = () => { const { slide, guide, indici, quiz } = daIncollate().altri; dodici.textContent = [slide, guide, indici, quiz].some(x => x.length > 12) ? 'L\'AI legge i primi 12 nomi di ogni tipo: metti in cima quelli che contano.' : ''; };
+    incollate.addEventListener('input', diciDodici); diciDodici();
     const aMano = h('details', { open: (!Drive.pronto && !!iniziali) || undefined }, h('summary', null, '📎 Fonti senza Drive (nomi dei file da allegare all\'AI)'),
-      h('p.piccolo.tenue', null, 'Scrivi un nome per riga o scegli i file: l\'app legge solo il nome, i file li alleghi tu alla chat dell\'AI.'), incollate, chipFile(daFile, 'Scegli i file'),
+      h('p.piccolo.tenue', null, 'Scrivi un nome per riga o scegli i file: l\'app legge solo il nome, i file li alleghi tu alla chat dell\'AI.'), incollate, dodici, chipFile(daFile, 'Scegli i file'),
       h('p.piccolo.tenue', null, 'Misura le pagine di un libro dal dispositivo: l\'app legge i numeri di pagina del PDF qui (il file non viene salvato né inviato).'), chipFile(daPdf, 'Scegli i PDF')) as HTMLDetailsElement;
     const el = h('div.fonti', null,
       h('button.btn.neutro', { type: 'button', onclick: () => { cercaDrive(); } }, '🔎 Cerca materiale su Drive'), stato, elenco, aMano);
