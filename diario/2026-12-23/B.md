@@ -3566,3 +3566,6 @@
 
 ## 13:29Z
 - 13:31Z E: cambio_account era il test; «Butta» senza attesa. A: 5.10 con la prova dei guasti.
+
+## 13:35Z
+- 13:35Z F: tabella dei guasti; terzo difetto 5.12.y, correzione in locale.
