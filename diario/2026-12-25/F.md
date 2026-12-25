@@ -48,3 +48,11 @@
 - commit 4d4e1a7b (tocco perso, +236 byte su app.js): massimo 1,5 s, un ridisegno solo dopo il click, nessuna attesa se il dito si sposta oltre 10 px; dito_giu 13 su 13, 7 rossi prima; 72 su 74 al primo giro, scimmia senza blocchi in 6 semi.
 - aperto: lezione_lettore rosso una volta con 5 test insieme; B chiede 20 giri con e senza la cura. Safari non provato.
 - spinta in corso; inizio 07-rituali.
+
+## 22:46Z
+- prova lezione_lettore, 20 giri per versione, 5 insieme: con 4d4e1a7b 0 su 20, senza 0 su 20. Il primo confronto (4 su 10 contro 0) aveva il banco sbagliato: i giri ricompilavano la stessa cartella. Limite: esclude solo oltre il 14% circa (IC95%).
+- blocco risolto: pre-push di cf7dc75d e 4d4e1a7b fermato da un test non registrato in tutti.sh; riparte da una copia pulita, su GitHub c'è ancora fdfb3fba.
+- commit rituali R1–R4 (07-rituali.ts, 417 byte liberi su 6 KB): 11 su 11, 4 rossi su ab27100e, 38 test del giorno verdi.
+- decisioni: stesso campo cambiato nei due posti, vale quello toccato qui; l'ora proposta e mai toccata non copre; ripasso tolto apposta resta tolto.
+- resta: due dispositivi scollegati, record del giorno intero, unione dopo l'11/01.
+- inizio: mazzi e cartella Drive.
