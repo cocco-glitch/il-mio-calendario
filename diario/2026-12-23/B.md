@@ -3249,3 +3249,6 @@
 
 ## 08:16Z
 - 08:16Z E: 25 su 25 entro i 120 px; limite: il tasto vero non è ancora stato visto lì.
+
+## 08:17Z
+- UTENTE: «sì, la disposizione va bene, mandami il link per l'iPad».
