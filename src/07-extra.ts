@@ -529,6 +529,23 @@ function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | 
   const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
   return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
 }
+/** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti
+ *  doppi. Resta quello di Drive, che riceve letture, pagine confermate e cartella; il nuovo va via senza passare dal Cestino. Solo se è certo: lo stesso file (id del PDF), l'unico del libro nuovo, che
+ *  Drive non ha mai visto (`visti`) e che nessun altro elemento salvato cita. Se no restano due. */
+async function riunisciLibri(vivi: Set<string>, visti: Map<string, number>): Promise<void> {
+  const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), coppie = libri.flatMap(l => { const m = /^(.+)~([0-9a-f]{8})$/.exec(l.id), p = l.pdf?.[0];
+    if (!m || !p?.id || l.pdf.length > 1 || l.pdfCestino?.length || visti.has(l.id) || sha256Hex(p.id).slice(0, 8) !== m[2]) return [];
+    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g ? [[l, g] as const] : []; });
+  if (!coppie.length) return;
+  const miei = (r: Rec) => coppie.some(([l]) => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id), via: string[] = [];
+  const altri = Array.from(Stato.rec.values()).filter(r => !miei(r)).map(r => JSON.stringify(r)).join('\n');
+  for (const [l, g] of coppie) if (!altri.includes(l.id)) {
+    const u = UnioneLibro.unisci({ ...l, id: g.id, updatedAt: 0 }, g), c = Stato.prendi('posto-' + l.id); if (!u) continue;
+    Stato.unisci([u, ...(c && !Stato.rec.has('posto-' + g.id) ? [{ ...c, id: 'posto-' + g.id }] : [])], 'unisci', true);
+    via.push(...Array.from(Stato.rec.values()).filter(r => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id).map(r => r.id));
+  }
+  if (via.length) await Stato.togliLocale(via);
+}
 /** Il PDF di una fonte del piano come tratto: id e nome di quello della Biblioteca, se c'è (quiz della voce). */
 /** 17/12 (video dell'utente): la fonte di un'unità o voce del piano nella Biblioteca: libro, PDF e pagine DEL PDF (`base` + da–a = pagine
  *  dall'inizio del libro, come Lezione.dalPiano). Un piano nato da un indice (incollato, o quello già mappato in Biblioteca) ha fileId

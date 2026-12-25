@@ -1,0 +1,96 @@
+"""25/12/2026 (difetto alto trovato da D): due PDF DIVERSI con lo stesso nome, aggiunti su due dispositivi prima della sincronizzazione, diventavano un libro solo e il piano del primo apriva
+le pagine del secondo. Materie diverse, IT e EN. Simulati: Drive e l'accesso; «Aggiungi» e la sincronizzazione sono quelli veri.
+- T1 file diversi: due libri sui due dispositivi; piano, lezione, pagine confermate e copia su Drive restano ciascuno sul suo; tre sincronizzazioni dopo non riscrivono niente;
+- T2 lo stesso file sui due dispositivi: un libro solo; T3 nuova edizione da un dispositivo: si chiede, e resta lo stesso libro; «libro diverso» con lo stesso file sui due: un solo «(2)»;
+- T4 un dispositivo con i libri già salvati (id di prima) e uno appena installato che aggiunge gli stessi PDF prima della prima sincronizzazione: restano quelli di prima, con cartella e letture
+  del nuovo; se una lezione è già legata al libro nuovo restano due; un altro file con quel nome resta un libro a parte; niente rinasce;
+- T5 due omonimi e un terzo file: libro a parte «(2)», senza domande; T6 il Centro con due omonimi non scrive su nessuno dei due.
+Uso: python3 test/libri_due_dispositivi.py"""
+import base64, json, os, tempfile
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url
+QUI = os.path.dirname(os.path.abspath(__file__)); srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')); err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+src = open(os.path.join(QUI, 'sync.py'), encoding='utf8').read(); FINTO = src[src.index('FINTO = r"""') + 12:]; FINTO = FINTO[:FINTO.index('"""')]
+src = open(os.path.join(QUI, 'v063_centro.py'), encoding='utf8').read(); ns = {}; exec(src[src.index('def pdf_libro'):src.index('PDF = os.path')], ns)
+D = tempfile.mkdtemp()
+def pdf(testo):
+    f = os.path.join(D, 'x.pdf'); ns['pdf_libro'](f, {3: [testo]})
+    with open(f, 'rb') as x: return base64.b64encode(x.read()).decode()
+CARICA = "async () => { await caricaBibliotecaUI(); await caricaFontiStudio(); await caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined'); await caricaChunk('strumenti-quiz.js', () => typeof Centro !== 'undefined'); }"
+# «Aggiungi» dal dispositivo: torna l'id del PDF, il libro in cui è finito e le note
+AGG = "async ([nome, b, mat, cart]) => { const f = new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], nome, { type: 'application/pdf' }), a = await BibliotecaUI.daDispositivo([f], mat, cart || ''); const l = Stato.tutti('libro').find(l => l.pdf.some(p => p.id === a.ids[0])); return { pdf: a.ids[0], libro: l && l.id, nome: l && l.nome, note: a.note }; }"
+LIBRI = "() => Stato.tutti('libro').map(l => ({ id: l.id, nome: l.nome, pdf: l.pdf.map(p => p.id), prec: l.pdf.flatMap(p => (p.precedenti || []).map(v => v.id)) })).sort((a, b) => a.id < b.id ? -1 : 1)"
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def banco():
+        """Due (o più) dispositivi e un Drive finto."""
+        drive = {'files': {}, 'next': 1, 'log': []}
+        def acceso(nome):
+            c = b.new_context(bypass_csp=True, service_workers='block', viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome')
+            for u in ('**/accounts.google.com/**', '**/apis.google.com/**'): c.route(u, lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
+            x = c.new_page(); x.on('pageerror', lambda e: err.append(nome + ' pageerror: ' + str(e))); x.add_init_script('window.__drive = ' + json.dumps(drive) + ';' + FINTO); x.goto(BASE + 'index.html'); x.wait_for_selector('.tabbar'); x.evaluate(CARICA); return x
+        def sync(x):
+            x.evaluate("d => { Object.assign(window.__drive, d); window.__drive.log = []; }", drive); x.evaluate("() => Drive.sincronizza(true)"); x.wait_for_function("() => Drive.stato.sync === 'ok'")
+            d = x.evaluate("() => window.__drive"); drive.update(files=d['files'], next=d['next']); return sum('/upload/' in l and 'resumable' not in l for l in d['log'])   # le scritture dei dati; «resumable» = la copia dei PDF, che il Drive finto non riceve e l'app ritenta
+        return acceso, sync, drive
+    def scegli(x, arg, bottone):
+        """«Aggiungi» che si aspetta la domanda: tocca il pulsante e torna l'esito."""
+        x.evaluate("a => { window.__a = (" + AGG + ")(a); }", arg); x.get_by_role('button', name=bottone, exact=True).click(timeout=8000); return x.evaluate("() => window.__a")
+
+    # T1
+    acceso, sync, drive = banco(); A = acceso('A'); C = acceso('B'); suo = {}
+    LEGA = """async ([k, r, mat]) => { const l = Stato.prendi(r.libro); await Stato.salva({ ...FontiStudio.conferma(l, 'P' + k, [{ file: l.pdf[0].nome, da: 2, a: 4 }], Date.now()), pdf: [{ ...l.pdf[0], drive: 'copia-' + k }] });
+      await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await Stato.salva({ id: 'lz-' + k, type: 'lezione', v: 1, updatedAt: 0, fileId: r.libro, pagine: [2, 3], titolo: k, schermate: [], pos: 0 }); await Stato.scritto(); }"""
+    for mat, nome in (('Biologia', 'Lezione 1.pdf'), ('Modern History', 'Week 1 - Reading.pdf')):
+        for x, chi in ((A, 'a'), (C, 'b')):
+            k = chi + mat[0]; r = suo[k] = x.evaluate(AGG, [nome, pdf('Testo ' + k), mat]); x.evaluate(LEGA, [k, r, mat])
+    for x in (A, C, A, C): sync(x)
+    for x, chi in ((A, 'A'), (C, 'B')):
+        l = x.evaluate(LIBRI); ok(len(l) == 4 and all(len(q['pdf']) == 1 and not q['prec'] for q in l), 'T1 %s: quattro file diversi, quattro libri, nessuna «versione precedente» (%s)' % (chi, [(q['nome'], len(q['prec'])) for q in l]))
+        r = x.evaluate("""s => Object.entries(s).filter(([k, r]) => { const d = pdfDelLibro(r.pdf), z = Stato.prendi(Stato.prendi('lz-' + k).fileId), l = d && d.l; return !(d && d.f.id === r.pdf && z && z.id === l.id && z.pdf[0].id === r.pdf && l.risoluzioniStudio && l.risoluzioniStudio['P' + k] && l.pdf[0].drive === 'copia-' + k); }).map(x => x[0])""", suo)
+        ok(r == [], 'T1 %s: piano, lezione, pagine confermate e copia su Drive restano ciascuno sul suo PDF (sbagliati: %s)' % (chi, r))
+    prima = A.evaluate(LIBRI); fermi = [sync(x) for x in (A, C, A)]; ok(fermi == [0, 0, 0] and prima == A.evaluate(LIBRI) == C.evaluate(LIBRI), 'T1 tre sincronizzazioni dopo: niente si riscrive (%s)' % fermi)
+
+    # T2, T3
+    stesso = pdf('Uguale'); a, c = A.evaluate(AGG, ['Dispensa.pdf', stesso, 'Storia']), C.evaluate(AGG, ['Dispensa.pdf', stesso, 'Storia'])
+    for x in (A, C, A, C): sync(x)
+    n = [len([l for l in x.evaluate(LIBRI) if a['pdf'] in l['pdf']]) for x in (A, C)]; ok(a['libro'] == c['libro'] and n == [1, 1], 'T2 lo stesso file sui due dispositivi: un libro solo (%s)' % n)
+    v = scegli(C, ['Dispensa.pdf', pdf('Edizione due'), 'Storia'], 'È una nuova versione')
+    for x in (C, A): sync(x)
+    r = [[l for l in x.evaluate(LIBRI) if l['nome'].startswith('Dispensa')] for x in (A, C)]; ok(r[0] == r[1] == [{'id': a['libro'], 'nome': 'Dispensa', 'pdf': [v['pdf']], 'prec': [a['pdf']]}], 'T3 nuova edizione da un dispositivo: stesso libro, quella di prima fra le precedenti (%s)' % r[0])
+    due = pdf('Un altro libro'); d = [scegli(x, ['Dispensa.pdf', due, 'Storia'], 'È un libro diverso') for x in (A, C)]
+    for x in (A, C, A): sync(x)
+    r = [[l['nome'] for l in x.evaluate(LIBRI) if l['nome'].startswith('Dispensa')] for x in (A, C)]; ok(d[0]['libro'] == d[1]['libro'] and sorted(r[0]) == sorted(r[1]) == ['Dispensa', 'Dispensa (2)'], 'T3 «libro diverso», lo stesso sui due: un solo «(2)» (%s)' % r)
+    A.context.close(); C.context.close()
+
+    # T4: i libri di prima hanno l'id dal solo nome
+    acceso, sync, drive = banco(); A = acceso('A'); testi = {n: pdf(n) for n in ('Anatomia.pdf', 'Cell Biology.pdf', 'Diritto privato.pdf', 'Slides.pdf')}; altro = pdf('altre slides')
+    VECCHI = "async v => { for (const [n, b] of v) { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)), h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', u)), x => x.toString(16).padStart(2, '0')).join(''), t = n.replace('.pdf', ''); await Stato.salva({ id: FontiStudio.idLibro('Medicina', t), type: 'libro', updatedAt: 0, nome: t === 'Anatomia' ? 'Il mio atlante' : t, materia: 'Medicina', fonte: 'auto', mappa: null, indice: [{ capitolo: 'Uno', pagina: 3 }], pdf: [{ nome: n, id: 'locale-' + h, versione: h, pagine: 24 }] }); } await Stato.scritto(); }"
+    A.evaluate(VECCHI, list(testi.items())); sync(A); prima = A.evaluate(LIBRI)
+    C = acceso('B'); cart = C.evaluate("async () => { const c = await Cartelle.crea('Primo semestre'); return c; }"); n = {}
+    for k, t in testi.items(): n[k] = C.evaluate(AGG, [k, altro if k == 'Slides.pdf' else t, 'Medicina', cart if k == 'Cell Biology.pdf' else ''])
+    C.evaluate("async id => { const l = Stato.prendi(id); await Stato.salva(FontiStudio.conferma(l, 'P1', [{ file: l.pdf[0].nome, da: 2, a: 4 }], Date.now())); }", n['Cell Biology.pdf']['libro'])
+    C.evaluate("async id => { await Stato.salva({ id: 'lz-x', type: 'lezione', v: 1, updatedAt: 0, fileId: id, pagine: [2, 3], titolo: 'x', schermate: [], pos: 0 }); await Stato.scritto(); }", n['Diritto privato.pdf']['libro'])
+    sync(C); su = json.dumps(drive); sync(A); sync(C); r = [x.evaluate(LIBRI) for x in (A, C)]; ids = [l['id'] for l in r[1]]
+    ok(r[0] == r[1] and all(any(l == q for q in r[1]) for l in prima) and len(ids) == 6, 'T4 i quattro libri di prima restano; in più solo quello con una lezione e l’altro file (%s)' % [l['nome'] for l in r[1]])
+    ok(not any(n[k]['libro'] in su for k in ('Anatomia.pdf', 'Cell Biology.pdf')) and not C.evaluate("ids => ids.some(id => Stato.rec.has(id) || Stato.rec.has('posto-' + id))", [n[k]['libro'] for k in ('Anatomia.pdf', 'Cell Biology.pdf')]), 'T4 i doppioni non sono mai arrivati su Drive, né restano nel Cestino')
+    r = C.evaluate("([id, c]) => { const l = Stato.prendi(id); return [!!(l.risoluzioniStudio || {}).P1, l.indice.length, Cartelle.di(id) === c]; }", ['lib-medicina-cell-biology', cart]); ok(r == [True, 1, True], 'T4 pagine confermate e cartella scelte sul dispositivo nuovo passano al libro di prima, che tiene il suo indice (%s)' % r)
+    ok(C.evaluate("() => Stato.prendi(Stato.prendi('lz-x').fileId)?.pdf[0].id") == n['Diritto privato.pdf']['pdf'], 'T4 la lezione già legata al libro nuovo lo trova ancora')
+    C.reload(); C.wait_for_selector('.tabbar'); C.evaluate(CARICA); r = [C.evaluate(LIBRI) == A.evaluate(LIBRI), sync(C), sync(A), sync(C)]; ok(r[0] and r[2:] == [0, 0], 'T4 riaperta l’app: niente rinasce, niente si riscrive (%s)' % r); A.context.close(); C.context.close()
+
+    # T5, T6: un dispositivo solo
+    ctx = b.new_context(bypass_csp=True, service_workers='block', viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate(CARICA)
+    pg.evaluate("async () => { for (const r of Stato.tutti('libro')) { Stato.elimina(r.id); Stato.rec.delete(r.id); } }")
+    MET = "async ([id, nome, mat, pid, pagine, x]) => { await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: nome.replace('.pdf', ''), materia: mat, fonte: 'auto', mappa: null, pdf: [{ nome, id: pid, versione: 'v' + pid, pagine }], ...x }); }"
+    for i in '12': pg.evaluate(MET, ['lib-fisica-lab-1~0000000' + i, 'Lab 1.pdf', 'Fisica', 'locale-' + i, 10 + int(i), {}])
+    r = pg.evaluate(AGG, ['Lab 1.pdf', pdf('terzo'), 'Fisica']); ok(r['nome'] == 'Lab 1 (2)' and len(pg.evaluate(LIBRI)) == 3 and not any(l['prec'] for l in pg.evaluate(LIBRI)), 'T5 due omonimi e un terzo file: libro a parte «Lab 1 (2)», senza domande (%s)' % r['nome'])
+    prima = pg.evaluate("() => JSON.stringify(Stato.tutti('libro').filter(l => /~0000000/.test(l.id)))")
+    CENTRO = "async ([mat, l]) => { const prec = Stato.prendi(Centro.idLibro(mat, l.nome, l.pdf)), n = Centro.libroDa(mat, l, prec); if (!prec || JSON.stringify(prec) !== JSON.stringify(n)) await Stato.salva(n, true); return n.id; }"
+    l = {'nome': 'Lab 1', 'pdf': ['Lab 1.pdf'], 'mappa': {'fonte': 'auto-etichette', 'affidabilita': 'esatta', 'tratti': [{'pdfDa': 5, 'pdfA': 9, 'stampDa': 1}]}}; r = [pg.evaluate(CENTRO, ['Fisica', l]) for _ in 'ab']
+    ok(r[0] == r[1] and '~0000000' not in r[0] and pg.evaluate("() => JSON.stringify(Stato.tutti('libro').filter(l => /~0000000/.test(l.id)))") == prima, 'T6 Centro con due omonimi: la misura non finisce su nessuno dei due, e si ritrova (%s)' % r[0])
+    b.close()
+print('\n' + ('TUTTO OK' if not err else '%d FALLITI\n%s' % (len(err), '\n'.join(' - ' + e for e in err))))
+raise SystemExit(1 if err else 0)
