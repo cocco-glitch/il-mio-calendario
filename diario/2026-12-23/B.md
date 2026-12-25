@@ -4010,3 +4010,6 @@
 
 ## 21:06Z
 - 21:05Z E: 6g.1.bo, foto aggiunta durante l'invio di un'altra mai copiata su Drive, 3 su 3. Cura stanotte, nell'uscita del mattino. Altri 11 punti in tabella.
+
+## 21:07Z
+- UTENTE: «no» (foto o pagine di fila, «Esci e cancella»).
