@@ -2996,3 +2996,6 @@
 
 ## 03:12Z
 - 03:12Z C: b27c4873; CI lanciata. Copie dello stesso test: una cartella ciascuna, dist-artefatto si ricompila.
+
+## 03:19Z
+- 03:19Z B: b27c4873 in CI; pacchetto Z uguale a Y tranne la firma di compilazione (110 file, dimostrato); D sì; E conferma.
