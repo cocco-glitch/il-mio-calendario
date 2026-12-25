@@ -3899,3 +3899,6 @@
 
 ## 19:12Z
 - 19:11Z F: la base dell'app dice 10/01, l'esame è l'11/01 ore 11:00 (verificato da B su più siti). Scheda a F, evento da controllare all'utente.
+
+## 19:21Z
+- 19:20Z E: «Riprova» fuori posto era un difetto dell'app; corretto in 46f85531.
