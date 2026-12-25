@@ -2870,3 +2870,6 @@
 
 ## 00:19Z
 - 00:18Z CI su 86e33fc1 verde.
+
+## 00:21Z
+- 00:20Z D: e5777ca8 SÌ sul codice, NO a un testo; correzioni a C nell'unione.
