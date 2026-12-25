@@ -3485,3 +3485,6 @@
 
 ## 11:59Z
 - 11:59Z A: due rossi nel pre-push, uno suo (corretto), uno senza causa (6g.1.an, a C).
+
+## 12:05Z
+- 12:04Z C: test corretto; trovato un difetto vero, 6g.1.ao, online.
