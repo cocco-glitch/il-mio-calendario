@@ -4,10 +4,12 @@
 - C Drive riceve meno byte di quelli mandati: non è salvata, si rimanda sullo stesso file. D una registrazione segnata salvata ma mai misurata (le vecchie):
   si legge la misura su Drive. A 0 byte o più corta si rimanda sullo stesso file; uguale o più lunga non si tocca; cestinata o eliminata si rifà; misura illeggibile, si riprova più tardi; qui incompleta, niente.
 - E un file che Drive rifiuta non ferma gli altri.
+- F «Aggiungi» con la memoria piena, o a un appunto eliminato mentre si trascriveva: il testo non c'è, e lo dice; l'audio resta, e si trascrive in un altro appunto. Prima diceva «Trascrizione aggiunta» e cancellava l'audio.
+- G appunto chiuso ma ancora lì, o memoria che si libera subito dopo: il testo c'è, e l'audio si cancella come sempre.
 Drive finto con le sue misure, in pagina; nessuna rete."""
 import json, os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attendi_async, attesa
 QUI = os.path.dirname(os.path.abspath(__file__)); srv, BASE = servi(os.path.join(QUI, '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner')
 err = []
 def ok(c, m):
@@ -44,6 +46,31 @@ with sync_playwright() as p:
     ctx, pg = pagina(); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'aud1', 'driveN': 3}]); pg.evaluate("() => { __muto = true; return Proteggi.caricaAudio(); }"); ok(pg.evaluate('__file') == {'aud1': 2000} and solo(pg) == 1, 'D misura che non si legge: niente cambia, resta da controllare'); pg.evaluate("() => { __muto = false; return Proteggi.caricaAudio(); }"); ok(pg.evaluate('__file') == {'aud1': 3000} and solo(pg) == 0, 'D e la volta dopo si sistema')
     pg.evaluate(METTI, ['reg-2', 2, {'n': 3, 'drive': 'aud2', 'driveN': 3}]); pg.evaluate("() => { __file.aud2 = 10; return Proteggi.caricaAudio(); }"); ok(pg.evaluate('__file')['aud2'] == 10 and solo(pg) == 1, 'D qui incompleta: su Drive non si tocca'); fine(ctx, pg, 'D misura')
     ctx, pg = pagina(); pg.evaluate("() => { __file.via = 1; }"); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'via', 'driveN': 1}]); pg.evaluate(METTI, ['reg-2', 2, {}]); pg.evaluate("() => { __no = 'via'; return Proteggi.caricaAudio(); }"); s = pg.evaluate(SCHEDE); ok(s['reg-2'].get('drive') and solo(pg) == 1, 'E il file rifiutato non ferma l’altro (%s)' % pg.evaluate('__inv')); fine(ctx, pg, 'E')
+    PIENA = "() => { window.__piena = true; const pu = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { if (__piena && this.transaction.db.name !== 'imc-audio') throw new DOMException('piena', 'QuotaExceededError'); return pu.apply(this, a); }; }"
+    def lezione(caso):
+        ctx, pg = pagina(); pg.evaluate("() => { Stato.salva({ id: 'ap-1', type: 'appunto', updatedAt: 0, titolo: 'Cellula', testo: 'Inizio' }); Stato.salva({ id: 'ap-2', type: 'appunto', updatedAt: 0, titolo: 'Altro', testo: 'Due' }); window.chiediDrive = () => {}; Spiega.pronta = async () => true; Spiega.chat = async () => ({}); IA.trascrivi = async () => ({ segments: [{ start: 0, end: 9, text: 'La membrana cellulare.' }] }); return Stato.scritto(); }")
+        pg.evaluate(METTI, ['reg-1', 3, {}]); trascrivi(pg, 'ap-1')
+        if caso != 'piena': pg.locator('.visore button').first.click(); pg.wait_for_function("() => !document.querySelector('.visore')")
+        if caso == 'eliminato': pg.evaluate("() => Stato.elimina('ap-1')")
+        if caso in ('piena', 'libera'): pg.evaluate(PIENA)
+        pg.locator('.audio-pillola.pronta button').click(); pg.get_by_role('button', name='Aggiungi', exact=True).click()
+        if caso == 'libera': pg.evaluate("() => new Promise(r => setTimeout(r, 800)).then(() => { __piena = false; })")
+        return ctx, pg
+    def trascrivi(pg, ap):
+        pg.evaluate("id => apriAppunto(Stato.prendi(id))", ap); pg.wait_for_selector('.visore textarea', state='attached'); pg.evaluate("() => audioAppunto()"); pg.locator('.dialogo button', has_text='Trascrivi «').click(); pg.locator('.audio-pillola.pronta').wait_for()
+    AVV = "t => document.querySelector('#avvisi').textContent.includes(t)"; TESTO = "id => (Stato.tutti('appunto').find(a => a.id === id) || {}).testo || ''"
+    def dice(pg, t):
+        try: pg.wait_for_function(AVV, arg=t, timeout=9000); return True
+        except Exception: return False
+    for caso in ('piena', 'eliminato'):
+        ctx, pg = lezione(caso); ok(dice(pg, 'Non ho potuto aggiungere il testo a questo appunto. L\'audio resta salvato: aprine un altro e tocca «') and dice(pg, 'Lezione audio».'), 'F %s: dice che il testo non è stato aggiunto (%s)' % (caso, pg.inner_text('#avvisi').replace('\n', ' ')[:120])); ok(not pg.evaluate(AVV, 'Trascrizione aggiunta'), 'F %s: e non «Trascrizione aggiunta»' % caso)
+        ok('reg-1' in pg.evaluate(SCHEDE), 'F %s: l’audio resta' % caso)
+        if caso == 'piena': pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); __piena = false; }"); pg.locator('.visore button').first.click(); pg.wait_for_function("() => !document.querySelector('.visore')"); ok(attesa(trascrivi, pg, 'ap-2'), 'F piena: da un altro appunto «Lezione audio» lo ritrova e lo trascrive')
+        else:
+            trascrivi(pg, 'ap-2'); pg.locator('.audio-pillola.pronta button').click(); pg.get_by_role('button', name='Aggiungi', exact=True).click(); ok(dice(pg, 'Trascrizione aggiunta') and 'membrana' in pg.evaluate(TESTO, 'ap-2'), 'F e si aggiunge a un altro appunto')
+        fine(ctx, pg, 'F ' + caso)
+    for caso in ('chiuso', 'libera'):
+        ctx, pg = lezione(caso); ok(dice(pg, 'Trascrizione aggiunta') and 'membrana' in pg.evaluate(TESTO, 'ap-1'), 'G %s: il testo è nell’appunto' % caso); ok(attesa(lambda: attendi_async(pg, '() => (' + SCHEDE + ')().then(x => !Object.keys(x).length)', timeout=5000)), 'G %s: e l’audio si cancella' % caso); fine(ctx, pg, 'G ' + caso)
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

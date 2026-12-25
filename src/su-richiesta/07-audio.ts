@@ -163,7 +163,7 @@ async function libere(l: Reg[]): Promise<Reg[][]> {
   return [...g.values()].filter(x => !x.some(presa));
 }
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
-async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
+async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: Aggiungi): Promise<void> {
   if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000); return; }
   const salvate = await libere(await Registrazioni.elenco());   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
@@ -302,7 +302,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
           if (c.ok) { MemoriaIA.nota('audio', 'correzione', d.prima, d.dopo); for (const w of d.dopo.split(/\s+/)) if (w.length > 5) MemoriaIA.nota('audio', 'termine', w.replace(/[.,;:!?]/g, ''), null, .5); }
           else MemoriaIA.smentisci('audio', 'correzione', d.prima);
         }
-        const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; }); aggiungi(Lezioni.inMarkdown(seg, nome)); if (id) void Registrazioni.elimina(id); setTimeout(() => URL.revokeObjectURL(url), 60000); } });
+        const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; }); void Promise.resolve(aggiungi(Lezioni.inMarkdown(seg, nome), !!id)).then(si => { if (id && si !== false) void Registrazioni.elimina(id); }); setTimeout(() => URL.revokeObjectURL(url), 60000); } });
     void fs2;
   }
 }

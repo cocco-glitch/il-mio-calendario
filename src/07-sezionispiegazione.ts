@@ -256,8 +256,10 @@ function dbAudio(): Promise<IDBDatabase | null> {
     } catch (_) { ok(null); }
   });
 }
+/** Mette il testo nell'appunto. false = non c'è riuscita, e lo ha già detto: l'audio (`salvo`: è nell'archivio) non si cancella. */
+type Aggiungi = (md: string, salvo: boolean) => void | Promise<boolean>;
 /** 27/11: la lezione audio sta nel chunk lezioni-audio.js (~6 KB fuori da app.js), caricato al primo uso. */
-function lezioneAudio(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): void {
+function lezioneAudio(contesto: { titolo: string; step: string; testo: string }, aggiungi: Aggiungi): void {
   caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => lezioneAudioUI(contesto, aggiungi), (e: Error) => avviso('⚠️ Lezione audio non disponibile: ' + e.message));
 }
 function conMotoreStudio(fn: () => void): void {
