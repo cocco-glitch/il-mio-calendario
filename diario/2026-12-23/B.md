@@ -3698,3 +3698,6 @@
 
 ## 15:50Z
 - 15:50Z A: eventi con UID lunghi simili si fondono; correzione approvata per la quarta.
+
+## 15:54Z
+- 15:54Z E: push della quarta partito; figure 14 visti su 17, nessun difetto.
