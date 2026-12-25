@@ -450,6 +450,7 @@ const QuizApp = (() => {
           if (attuale.t0) { segnaMs(attuale); delete attuale.t0; }
           consegnato = true;
           for (const x of P) if (x.risposta !== undefined && x.picked === null) {
+            x.cert = null;   // in Esame la certezza non conta, nemmeno se scelta prima di cambiare modalità
             valuta(x, x.risposta);
             if (x.picked !== null && !x.daConf) chiudiOra(x, false);
           }
@@ -609,7 +610,6 @@ const QuizApp = (() => {
         disegnaQ(); return;
       }
       if (mq === 'neuro' && !x.cert) { avviso(AVV_CERT); const c = app.querySelector('.qz-cert'); if (c) c.scrollIntoView({ block: 'nearest' }); return; }
-      if (mq !== 'neuro') x.cert = null;
       segnaMs(x);
       valuta(x, val);
       if (x.picked === null) return;

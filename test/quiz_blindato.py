@@ -1,0 +1,146 @@
+"""Guasti che nessun altro test dei quiz vedeva (5.12, 25/12/2026): trovati rompendo apposta una riga alla volta e guardando quale test diventa rosso. A 360 px, con i pulsanti dell'app, da «I miei quiz».
+Domande scritte qui, niente AI né rete. Uso: python3 test/quiz_blindato.py [lettere dei gruppi]"""
+import json, os, sys
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url
+srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFZ')
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:300]))
+    if not c: err.append(m)
+ULT = "Stato.tutti('quizsessione').sort((a, b) => b.updatedAt - a.updatedAt)[0]"
+STQ = "() => Stato.tutti('statq').filter(x => !x.deleted).map(x => [x.id, x.n, x.ok, x.neuro ? x.neuro.ultimoCaso || 'ripasso' : null, !!x.auto]).sort()"
+def dom(i, t, **k): return {'id': i, 'sk': 'qc-p', 't': t, 'lv': 'Applicativo', 'q': 'Domanda %s?' % i, 'show': '', 'e': 'perché', **k}
+def mc(i): return dom(i, 'mcq', o=['giusta', 'bi', 'ci', 'di'], ew=['no', 'no', 'no'])
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def apri(g, attendi='.qz-domanda'): g.locator('.tabbar button', has_text='Studio').click(); g.click('button[aria-label="Altro in Studio"]'); g.get_by_role('menuitem', name='I miei quiz').click(); g.locator('.qc-riga .voce-lista').click(); g.wait_for_selector(attendi)
+    def quiz(modo, domande):
+        for v in b.contexts: v.close()
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True); c.add_init_script("localStorage.setItem('imc-quiz-modo', '%s'); { const n = Date.now; window.__p = 0; Date.now = () => n() + __p; }" % modo)
+        g = c.new_page(); g.set_default_timeout(8000); g.on('pageerror', lambda e: ok(False, 'errore di pagina', e)); g.goto(URL); g.wait_for_selector('.tabbar')
+        g.evaluate("async d => { await Stato.salva({ id: 'qc-p', type: 'qcreato', updatedAt: 0, titolo: 'Quiz di prova', materia: 'Storia', argomento: 'x', cosa: 'mcq', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true); await ArchivioQuiz.migra(); await Stato.scritto(); }", domande)
+        apri(g); return g
+    def certo(g, k=3): g.click('[data-cert="%d"]' % k)
+    def verdetto(g): g.wait_for_selector('.qz-verdetto'); return g.evaluate("() => " + ULT + ".stato.P[" + ULT + ".stato.cur].ok")
+
+    def riavvia(g, attendi='.qz-domanda'):   # app chiusa e riaperta, poi «Riprendi quiz»
+        g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); g.locator('.tabbar button', has_text='Oggi').click(); g.locator('.adesso-quiz', has_text='Riprendi quiz').click(); g.wait_for_selector(attendi)
+    def va(g, i):   # alla domanda `i`, con «Indietro» e «Avanti»
+        for _ in range(9):
+            d = g.evaluate("i => { const s = " + ULT + ".stato; return s.P.findIndex(x => x.d.id === i) - s.cur; }", i)
+            if not d: return
+            t = g.inner_text('.qz-domanda'); g.click('[data-az=%s]' % ('avanti' if d > 0 else 'prec')); g.wait_for_function("t => document.querySelector('.qz-domanda')?.innerText !== t", arg=t)
+    def avviso(g, t): return g.wait_for_function("t => [...document.querySelectorAll('#avvisi .avviso')].some(x => x.textContent.includes(t))", arg=t)
+    def consegna(g):   # dall'ultima domanda, anche con domande vuote
+        va(g, g.evaluate("() => " + ULT + ".stato.P.at(-1).d.id")); g.click('[data-az=avanti]')
+
+    if 'S' in GR:   # sequenza: tutti gli elementi giusti, ma nell'ordine sbagliato
+        FASI = ['Profase', 'Metafase', 'Anafase', 'Telofase']
+        for ordine, giusto in ((FASI, True), ([FASI[1], FASI[0], *FASI[2:]], False), ([*FASI[:2], FASI[3], FASI[2]], False)):
+            g = quiz('neuro', [dom('s1', 'sequenza', sequenzaOk=FASI)]); certo(g)
+            for x in ordine: g.locator('[data-seq]', has_text=x).click()
+            r = verdetto(g); s = g.evaluate(STQ); ok(r is giusto and s[0][1:3] == [1, int(giusto)] and g.locator('.qz-seq li.ko').count() == (0 if giusto else 2), 'S ordine %s: %s, nel voto e nelle statistiche' % (' '.join(x[:3] for x in ordine), 'giusta' if giusto else 'sbagliata'), [r, s])
+    if 'A' in GR:   # risposta aperta: la proposta e il voto dato
+        PUNTI = ['La Rivoluzione francese comincia nel 1789', 'Il Terzo Stato rappresenta la maggioranza della popolazione', 'La monarchia era indebitata']
+        def aperta(testo):
+            g = quiz('neuro', [dom('a1', 'risposta_aperta_rubrica', rubricaPunti=PUNTI, show='. '.join(PUNTI))]); certo(g); g.fill('#qz-ans', testo); g.click('.qz-fill button[type=submit]'); g.wait_for_selector('[data-voto]'); return g
+        for n, prop in ((0, 'sbagliata'), (1, 'sbagliata'), (2, 'giusta'), (3, 'giusta')):
+            g = aperta('. '.join(PUNTI[:n]) or 'Non ricordo'); t = g.inner_text('.qz-voto'); ok('Coperti %d/3' % n in t and 'proposta: ' + prop in t, 'A %d punti su 3: proposta «%s»' % (n, prop), t[:90])
+        for n, voto, auto in ((1, 1, True), (3, 0, True), (3, 1, False), (0, 0, False)):   # «auto»: chi studia ha deciso diverso dalla proposta
+            g = aperta('. '.join(PUNTI[:n]) or 'Non ricordo'); g.click('[data-voto="%d"]' % voto); r = verdetto(g); s = g.evaluate(STQ)
+            ok(r is bool(voto) and s[0][1:3] == [1, voto] and s[0][4] is auto, 'A proposta «%s», voto «%s»: vale il voto%s' % ('giusta' if n > 1 else 'sbagliata', 'giusta' if voto else 'sbagliata', ', segnato come diverso' if auto else ''), [r, s])
+    if 'C' in GR:   # la certezza vale solo in Allenamento
+        cambia = lambda g: g.evaluate("() => document.querySelector('[data-az=modo]').click()")
+        g = quiz('neuro', [mc('c1')]); certo(g); cambia(g); g.wait_for_function("() => !document.querySelector('.qz-cert')")
+        g.locator('.qz-opz-b', has_text='bi').click(); g.click('[data-az=avanti]'); g.wait_for_selector('.qz-punti'); s = g.evaluate(STQ); ok(s == [['sq-c1', 1, 0, None, False]] and g.locator('.qz-neuro.ko').count() == 0, 'C detta in Allenamento, poi Esame: non conta (nessuna «illusione di competenza»)', s)
+        g = quiz('esame', [mc('c1')]); cambia(g); g.wait_for_selector('.qz-cert'); g.locator('.qz-opz-b', has_text='bi').click(); avviso(g, 'Prima dimmi quanto sei sicuro'); r = g.evaluate(STQ); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); s = g.evaluate(STQ)
+        ok(r == [] and s == [['sq-c1', 1, 0, 'illusione_competenza', False]], 'C da Esame ad Allenamento prima di rispondere: la certezza si chiede e conta', [r, s])
+        g = quiz('neuro', [mc('c1'), mc('c2')]); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); g.click('[data-az=avanti]'); cambia(g); avviso(g, 'La modalità'); r = g.evaluate("() => { const x = " + ULT + ".stato.P[0]; return [x.cert, x.caso]; }"); s = g.evaluate(STQ)
+        ok(r == [3, 'illusione_competenza'] and s[0][3] == 'illusione_competenza', 'C già risposta con certezza: cambiare modalità dopo non la tocca', [r, s])
+    fill = lambda i: dom(i, 'fill', q='La capitale d’Italia è ……', a=['Roma'], show='Roma', ew=[])
+    if 'V' in GR:   # «Verifica» a vuoto: si chiede di scrivere, non è un errore
+        for vuoto in ('', '   '):
+            g = quiz('neuro', [fill('f1')]); certo(g); g.fill('#qz-ans', vuoto); g.click('.qz-fill button[type=submit]'); avviso(g, 'Scrivi una risposta.'); r = [g.locator('.qz-verdetto').count(), g.evaluate(STQ)]
+            g.fill('#qz-ans', 'roma'); g.click('.qz-fill button[type=submit]'); ok(r == [0, []] and verdetto(g) is True and g.evaluate(STQ)[0][1:3] == [1, 1], 'V risposta %s: non conta, poi si risponde' % ('vuota' if not vuoto else 'di soli spazi'), r)
+    if 'M' in GR:   # la modalità si cambia solo a quiz non cominciato
+        g = quiz('neuro', [mc('m1'), mc('m2')]); certo(g); g.locator('.qz-opz-b', has_text='giusta').click(); verdetto(g); g.click('[data-az=avanti]'); g.evaluate("() => document.querySelector('[data-az=modo]').click()"); avviso(g, 'La modalità')
+        r = g.evaluate("() => [" + ULT + ".stato.mq, !!document.querySelector('.qz-cert')]"); ok(r == ['neuro', True], 'M dopo la prima risposta la modalità non cambia', r)
+    if 'T' in GR:   # Esame: testo scritto e poi cancellato = domanda senza risposta
+        g = quiz('esame', [fill('t1'), mc('t2')]); va(g, 't1'); g.fill('#qz-ans', 'Roma'); g.fill('#qz-ans', ''); va(g, 't2'); g.locator('.qz-opz-b', has_text='giusta').click(); consegna(g); g.get_by_role('button', name='Vedi il risultato').last.click(); g.wait_for_selector('.qz-punti')
+        s = [x[:3] for x in g.evaluate(STQ)]; ok(g.inner_text('.qz-punti').replace(' ', '') == '1/2' and s == [['sq-t2', 1, 1]] and '1 omesse' in g.inner_text('.qz-esito-esame'), 'T testo cancellato: omessa, non la risposta di prima', [s, g.inner_text('.qz-esito-esame')[:200]])
+    if 'R' in GR:   # app chiusa subito dopo la risposta: la risposta c'è e non si può ridare (sarebbe contata due volte)
+        g = quiz('neuro', [mc('r1'), mc('r2')]); i = g.evaluate("() => " + ULT + ".stato.P[0].d.id"); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); g.wait_for_selector('.qz-verdetto')
+        # subito, senza chiudere la pagina con garbo: se il sistema uccide l'app nessun salvataggio d'uscita parte
+        r = g.evaluate("async i => { await Stato.scritto(); const d = await DB.apri(), s = d.filter(x => x.type === 'quizsessione')[0]; return [s.stato.P[0].ok, d.find(x => x.id === 'sq-' + i)?.n]; }", i); ok(r == [False, 1], 'R appena data è già sul disco, insieme alla statistica', r)
+        for k in 'abcd': g.keyboard.press(k)
+        ok([x[:3] for x in g.evaluate(STQ)] == [['sq-' + i, 1, 0]], 'R i tasti A–D dopo la risposta non rispondono di nuovo', g.evaluate(STQ)); riavvia(g)
+        r = [g.locator('.qz-opz-b:not([disabled])').count(), g.evaluate("() => " + ULT + ".stato.P[0].ok"), [x[:3] for x in g.evaluate(STQ)]]; ok(r == [0, False, [['sq-' + i, 1, 0]]], 'R risposta data, app chiusa subito: alla ripresa c’è, non si ridà, contata una volta', r)
+    if 'E' in GR:   # Esame consegnato con una risposta aperta da votare: le altre sono già corrette
+        P1 = 'La monarchia era indebitata'; g = quiz('esame', [mc('e1'), fill('e2'), dom('e3', 'risposta_aperta_rubrica', rubricaPunti=[P1], show=P1)])
+        va(g, 'e1'); g.locator('.qz-opz-b', has_text='bi').click(); va(g, 'e2'); g.fill('#qz-ans', 'Milano'); va(g, 'e3'); g.fill('#qz-ans', P1); consegna(g); g.wait_for_selector('[data-voto]')
+        for q in ('subito', 'app chiusa e ripresa'):
+            if q != 'subito': riavvia(g)
+            va(g, 'e2'); e = g.locator('[data-az=eragiusta]').count(); va(g, 'e1'); r = [g.locator('.qz-opz-b:not([disabled])').count(), e]; ok(r == [0, 0], 'E consegnato, %s: le risposte non si cambiano più e «Era giusta» non c’è' % q, r); va(g, 'e3')
+        g.click('[data-voto="1"]'); g.wait_for_selector('.qz-punti'); s = [x[:3] for x in g.evaluate(STQ)]; ok(g.inner_text('.qz-punti').replace(' ', '') == '1/3' and s == [['sq-e1', 1, 0], ['sq-e2', 1, 0], ['sq-e3', 1, 1]], 'E votata l’aperta: 1/3, ogni domanda contata una volta', s)
+    if 'I' in GR:   # quiz ripreso, finito, «Rifai solo gli errori»: ci sono proprio le domande sbagliate
+        g = quiz('neuro', [mc('i1'), mc('i2'), mc('i3')]); va(g, 'i2'); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); riavvia(g)
+        for q in ('i1', 'i3'): va(g, q); certo(g); g.locator('.qz-opz-b', has_text='giusta').click(); verdetto(g)
+        consegna(g); g.wait_for_selector('.qz-punti'); g.click('[data-az=errori]'); g.wait_for_selector('.qz-domanda'); r = g.evaluate("() => " + ULT + ".stato.P.map(x => x.d.id)"); ok(r == ['i2'], 'I dopo una ripresa «Rifai solo gli errori» ripropone la sbagliata', r)
+    if 'P' in GR:   # quale quiz si riprende: mai uno finito, di un altro modo o di un altro account
+        g = quiz('neuro', [mc('p1')]); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); consegna(g); g.wait_for_selector('.qz-punti'); g.evaluate('() => Stato.scritto()'); g.reload(); g.wait_for_selector('.tabbar'); apri(g, '.qz-domanda, .qz-punti'); r = [g.locator('.qz-punti').count(), g.locator('.qz-opz-b:not([disabled])').count()]; ok(r == [0, 4], 'P quiz finito e riaperto: si ricomincia, non si vede il risultato di prima', r)
+        g = quiz('neuro', [mc('p1')]); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); g.evaluate('() => Stato.scritto()')
+        r = g.evaluate("() => { const r = " + ULT + ", ids = ['p1'], t = m => SessioneQuiz.aperta(r.scheda.id, r.micro, m, ids)?.id === r.id; return [t(undefined), t('esame')]; }"); ok(r == [True, False], 'P iniziato in un modo, aperto in Esame: non lo riprende', r)
+        r = g.evaluate("async () => { const r = JSON.parse(JSON.stringify(" + ULT + ")), id = r.id; await Stato.salva({ ...r, acc: 'altro@example.com' }); const a = [!!SessioneQuiz.leggi(id), !!SessioneQuiz.aperta(r.scheda.id, r.micro, undefined, ['p1'])]; await Stato.salva({ ...r, acc: '' }); return [...a, !!SessioneQuiz.leggi(id)]; }"); ok(r == [False, False, True], 'P quiz lasciato a metà da un altro account: non si riprende', r)
+    if 'O' in GR:   # il tempo di una domanda è la somma delle volte che la si guarda, senza quello passato sulle altre
+        g = quiz('neuro', [mc('o1'), mc('o2')]); passa = lambda s: g.evaluate('s => { __p += s * 1000; }', s); va(g, 'o1'); passa(40); va(g, 'o2'); passa(300); va(g, 'o1'); passa(20); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g)
+        r = g.evaluate("() => " + ULT + ".stato.P.find(x => x.d.id === 'o1').ms / 1000"); ok(60 <= r < 90, 'O 40 s, poi 5 minuti su un’altra domanda, poi 20 s: contano 60 s', r)
+    if 'N' in GR:   # «Annulla» sul risultato: tornano com'erano le risposte, l'esito e la scheda
+        TUTTO = "() => [Stato.tutti('statq').filter(x => !x.deleted && x.n - (x.xn || 0) > 0).map(x => [x.id, x.n, x.ok]), Stato.tutti('quizesito').filter(x => !x.deleted).length, Studio.prog('qc-p')?.punteggio ?? null]"
+        g = quiz('neuro', [mc('n1'), mc('n2')]); prima = g.evaluate(TUTTO)
+        for t in ('bi', 'giusta'): certo(g); g.locator('.qz-opz-b', has_text=t).click(); verdetto(g); g.click('[data-az=avanti]')
+        g.wait_for_selector('.qz-punti'); fatto = g.evaluate(TUTTO); g.locator('#avvisi .avviso button.avviso-azione', has_text='Annulla').last.click(); avviso(g, 'Annullato'); dopo = g.evaluate(TUTTO)
+        ok(len(fatto[0]) == 2 and fatto[1] and fatto[2] == 50 and dopo == prima, 'N risultato annullato: niente risposte contate, esito e punteggio tolti', [prima, fatto, dopo])
+    SPIA = "() => { window.__p2 = []; PianiAI.dopoQuiz = (sk, c) => { __p2.push(c); return () => __p2.push('tolto ' + c); }; }"
+    CARTE = "() => Stato.tutti('carta').filter(x => !x.deleted && /Trappola/.test(x.f)).length"
+    def sbaglia(g, t='bi'): certo(g); g.locator('.qz-opz-b', has_text=t).click(); verdetto(g)
+    if 'K' in GR:   # stesso errore due volte: carta «trappola»; certo e sbagliato: il piano lo sa. Se il voto poi cambia o il risultato si annulla, spariscono tutti e due
+        for come in ('annulla il risultato', 'corregge la chiave'):
+            g = quiz('neuro', [mc('k1')]); sbaglia(g); una = g.evaluate(CARTE); consegna(g); g.wait_for_selector('.qz-punti'); g.click('[data-az=tutto]'); g.wait_for_selector('.qz-domanda'); g.evaluate(SPIA); sbaglia(g); due = [g.evaluate(CARTE), g.evaluate('() => __p2.slice()')]
+            ok(una == 0 and due == [1, ['illusione_competenza']], 'K secondo errore uguale: una carta «trappola» e il piano avvisato', [una, due])
+            if come[0] == 'a': consegna(g); g.wait_for_selector('.qz-punti'); g.locator('#avvisi .avviso button.avviso-azione', has_text='Annulla').last.click(); avviso(g, 'Annullato')
+            else:
+                g.click('[data-az=modifica]'); g.wait_for_selector('.ed-opz input'); g.evaluate("() => { const i = [...document.querySelectorAll('.ed-opz input')], k = i.findIndex(x => x.value === 'bi'); i[k].value = i[0].value; i[0].value = 'bi'; }"); g.locator('.foglio-testa .btn-testo.forte').click(); g.wait_for_function("() => " + ULT + ".stato.P[0].ok === true")
+            r = [g.evaluate(CARTE), g.evaluate('() => __p2')]; ok(r == [0, ['illusione_competenza', 'tolto illusione_competenza']], 'K chi studia %s: via la carta e il ritocco al piano' % come, r)
+    if 'L' in GR:   # «Rifai solo gli errori» fatti giusti: il punteggio della scheda resta quello del quiz intero
+        g = quiz('neuro', [mc('l1'), mc('l2')]); sbaglia(g); g.click('[data-az=avanti]'); sbaglia(g, 'giusta'); consegna(g); g.wait_for_selector('.qz-punti'); g.click('[data-az=errori]'); g.wait_for_selector('.qz-domanda'); sbaglia(g, 'giusta'); consegna(g); g.wait_for_selector('.qz-punti')
+        r = [g.inner_text('.qz-punti').replace(' ', ''), g.evaluate("() => Studio.prog('qc-p').punteggio")]; ok(r == ['1/1', 50], 'L errori rifatti giusti: 1/1, ma la scheda resta al 50%', r)
+    if 'X' in GR:   # Esame con penalità: giusta +1, errata −0,5, omessa 0
+        g = quiz('neuro', [mc('x0')]); g.reload(); g.wait_for_selector('.tabbar')
+        g.evaluate("d => { const t = trovaScheda('C-3.1.1-1'); void QuizApp.apri(t.pk, t.m, 'prova', { ...t.s, id: 'x-esame' }, () => d, { occh: 'Esame', titolo: 'Penalità', statiche: true, modo: 'esame', verifica: true, misto: { occh: 'Esame', titolo: 'Penalità', esame: true, penalita: 0.5 } }); }", [mc('x1'), mc('x2'), mc('x3'), mc('x4')]); g.wait_for_selector('.qz-domanda')
+        for q, t in (('x1', 'giusta'), ('x2', 'giusta'), ('x3', 'bi')): va(g, q); g.locator('.qz-opz-b', has_text=t).click()
+        consegna(g); g.get_by_role('button', name='Vedi il risultato').last.click(); g.wait_for_selector('.qz-esito-esame'); t = g.inner_text('.qz-esito-esame'); ok('Punteggio: 1,5 di 4' in t and '2 giuste · 1 errate · 1 omesse' in t, 'X penalità 0,5: 2 giuste, 1 errata, 1 omessa = 1,5 su 4', t[:200])
+    if 'D' in GR:   # lo stesso tentativo registrato due volte (pagina ridisegnata, ripresa): vale la prima
+        g = quiz('neuro', [mc('d1')]); r = g.evaluate("() => { const e = (t, pct) => { Cattura.salva('qc-p', { imc: 'quiz-risultato', tentativo: t, pct, giuste: pct / 50, totale: 2, livelli: [], errori: false, sbagliate: [] }); return Studio.prog('qc-p').punteggio; }; return [e('t1', 50), e('t1', 100), e('t2', 100)]; }"); ok(r == [50, 50, 100], 'D stesso tentativo due volte: vale la prima, un tentativo nuovo conta', r)
+    if 'U' in GR:   # «Annulla» rimette ciò che c'era PRIMA, non lo zero: punteggio, errori aperti e memoria di una scheda già fatta
+        g = quiz('neuro', [mc('u1')]); r = g.evaluate('''async () => { const sk = 'C-3.1.1-1', t = trovaScheda(sk), stato = () => [Studio.prog(sk)?.punteggio ?? null, Domande.tutte().filter(x => x.schedaId === sk).map(x => [x.q, x.volte, x.esito]).sort(), JSON.stringify(Stato.prendi('mem-sub-' + t.k)?.r ?? null)];
+          const fai = (n, pct, sb) => Cattura.salva(sk, { imc: 'quiz-risultato', tentativo: n, pct, giuste: pct / 10, totale: 10, livelli: [], errori: false, sbagliate: sb.map(q => [q, 'giusta', '']) });
+          const zero = stato(); fai('a', 60, ['Uno?']); if (!Stato.prendi('mem-sub-' + t.k)) Stato.salva({ id: 'mem-sub-' + t.k, type: 'memoria', updatedAt: 0, er: 'sub:' + t.k, r: 1 }, true); const prima = stato(), via = fai('b', 90, ['Uno?', 'Due?']); Stato.salva({ ...Stato.prendi('mem-sub-' + t.k), r: 7 }, true); const dopo = stato(); via(); return [zero, prima, dopo, stato()]; }''')
+        ok(r[1][0] == 60 and r[2][0] == 90 and len(r[2][1]) == 2 and r[1] != r[2] and r[3] == r[1], 'U scheda al 60%, quiz al 90% annullato: tornano 60%, errori aperti e memoria di prima', r)
+        r = g.evaluate('''() => { const sk = 'C-3.1.1-2', via = Cattura.salva(sk, { imc: 'quiz-risultato', tentativo: 'c', pct: 40, giuste: 4, totale: 10, livelli: [], errori: false, sbagliate: [['Tre?', 'sì', '']] }); via(); return [Studio.prog(sk)?.punteggio ?? null, Domande.tutte().filter(x => x.schedaId === sk).length]; }'''); ok(r == [None, 0], 'U primo quiz della scheda annullato: né punteggio né errori aperti', r)
+        r = g.evaluate('''() => { const sk = 'C-3.1.1-2', e = (n, pct, errori) => Cattura.salva(sk, { imc: 'quiz-risultato', tentativo: n, pct, giuste: 1, totale: 1, livelli: [], errori, sbagliate: [] }); e('d', 40, false); e('e', 100, true); return Studio.prog(sk).punteggio; }'''); ok(r == 40, 'U errori rifatti al 100%: la scheda resta al 40%', r)
+    if 'F' in GR:   # quiz da rifare: solo le scadute, prima quelle «sicuro ma sbagliato», e solo quelle scelte
+        g = quiz('neuro', [mc('f%d' % i) for i in range(1, 6)]); r = g.evaluate('''async () => { const g = n => ymd(piuGiorni(new Date(), n)), s = (i, due, tag) => Stato.salva({ id: 'sq-f' + i, type: 'statq', updatedAt: 0, sk: 'qc-p', n: 1, ok: 0, neuro: { due: g(due), tag } }, true);
+          s(1, -5, []); s(2, -1, ['illusione_competenza']); s(3, 0, []); s(4, 1, []); s(5, 9, ['illusione_competenza']); const id = l => l.map(x => x.id.replace('sq-', '')); return [id(QuizRifare.dovute()), QuizRifare.conta(), id((await QuizRifare.domande()).domande), id((await QuizRifare.domande(10, new Set(['sq-f3']))).domande), id((await QuizRifare.domande(2)).domande)]; }''')
+        ok(r == [['f2', 'f1', 'f3'], 3, ['f2', 'f1', 'f3'], ['f3'], ['f2', 'f1']], 'F da rifare: solo le scadute, «sicuro ma sbagliato» prima, poi le più vecchie; se ne scelgo una, solo quella', r)
+    if 'Z' in GR:   # archivio dei quiz creati: tolta, riscritta, id doppio, modifica fatta nel quiz
+        g = quiz('neuro', [mc('w1'), mc('w2'), mc('w3')]); r = g.evaluate('''async () => { const q = () => JSON.parse(JSON.stringify(ArchivioQuiz.quiz('qc-p'))), nel = async () => { await Stato.scritto(); const d = await DB.apri(); return d.filter(x => x.type === 'qdom' && x.quiz === 'qc-p' && !x.deleted).map(x => [x.d.id, x.d.q]).sort(); }, out = [];
+          let x = q(); x.domande = x.domande.filter(d => d.id !== 'w2'); await ArchivioQuiz.salvaQuiz(x); out.push(await nel());
+          x = q(); x.domande[0].q = 'Riscritta?'; await ArchivioQuiz.salvaQuiz(x); out.push(await nel());
+          x = q(); x.domande.push({ ...x.domande[1], q: 'Stesso id?' }); await ArchivioQuiz.salvaQuiz(x); out.push(await nel()); return out; }''')
+        ok(r[0] == [['w1', 'Domanda w1?'], ['w3', 'Domanda w3?']], 'Z domanda tolta: via anche dal disco', r[0]); ok(r[1][:1] == [['w1', 'Riscritta?']], 'Z domanda riscritta: sul disco c’è la nuova', r[1]); ok(len(r[2]) == 3 and ['w3', 'Stesso id?'] in r[2], 'Z due domande con lo stesso id: restano tutte e due', r[2])
+        g.reload(); g.wait_for_selector('.tabbar'); r = g.evaluate("() => ArchivioQuiz.quiz('qc-p').domande.map(d => d.q)"); ok(r == ['Riscritta?', 'Domanda w3?', 'Stesso id?'], 'Z dopo un riavvio le domande sono quelle', r)
+        g = quiz('neuro', [mc('w1')]); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); g.click('[data-az=modifica]'); g.wait_for_selector('.ed-opz input'); t = g.locator('.foglio textarea').first; t.fill('Testo corretto da me?'); g.locator('.foglio-testa .btn-testo.forte').click(); avviso(g, 'Modifica salvata')
+        LEGGI = "() => { const d = ArchivioQuiz.quiz('qc-p').domande[0]; return Banca.conMod({ ...d }).q; }"; g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); uno = g.evaluate(LEGGI)
+        g.evaluate("async () => { const x = JSON.parse(JSON.stringify(ArchivioQuiz.quiz('qc-p'))); x.domande[0].q = 'Rigenerata dopo?'; await ArchivioQuiz.salvaQuiz(x); }"); r = [uno, g.evaluate(LEGGI)]; ok(r == ['Testo corretto da me?', 'Rigenerata dopo?'], 'Z la modifica fatta nel quiz vale dopo un riavvio; se poi la domanda è riscritta vince la più nuova', r)
+    b.close()
+srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)
