@@ -81,3 +81,8 @@
 - commit dc1f3dec = 24ec27d0 + 97b97570, solo il test; niente del 28. u036, fonti_rimaste_fuori e libro_fonti_centro verdi.
 - spinta automatica alle 00:00:10Z, pre-push completo, fine 00:25-00:30Z.
 - prova in corso: 237 test vicini che il pre-push non sceglie; un rosso ferma la spinta.
+
+## 23:58Z
+- commit in locale per il 28 (07-motorepiano.ts): una revisione degli errori esiste solo se il giorno prima c'è la simulazione, altrimenti quiz cumulativo con la sua parte di argomenti. Copre anche D-2 e il giorno di simulazione libero.
+- prova: da 7 a 40 giorni, 422 revisioni sbagliate in 1.138 piani → 0; 1.520 piani a confronto, nessun orario, minuto o giorno cambia; le voci fatte non si muovono.
+- la spinta del 27 aspetta le 00:00Z.
