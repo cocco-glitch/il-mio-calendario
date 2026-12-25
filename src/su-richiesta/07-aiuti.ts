@@ -69,6 +69,7 @@ const Aiuti = (() => {
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI. Avevi ragione? In Allenamento tocca «Era giusta»: il voto si corregge e da lì quella risposta vale. Con un numero, anche a parole, solo quella volta.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
     { id: 'daparte', dove: [], sel: '[data-da-parte]', testo: 'Dati che facevano cadere una schermata: l’app li tiene da parte, non li cancella. «Rimetti» li riporta.' },
+    { id: 'quiavevi', dove: [], sel: '.qui-avevi', testo: 'Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.' },
     { id: 'scollega', dove: [], sel: '[data-scollega]', testo: 'Togli un dispositivo dal tuo account. «Salva e scollega» se è tuo; «Scollega subito» se è perso o rubato: cancella senza mandare niente.' },
     { id: 'blocco14', dove: [], sel: '[data-blocco]', testo: 'Per un telefono perso: dopo 14 giorni senza un accesso a Google l’app nasconde i dati finché non entri. Avvisa 3 giorni prima.' },
     { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la didascalia.' },
@@ -191,6 +192,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.', ['quiavevi']],
+    ['2026-12-25', 'Lezione audio: col caricamento su Drive acceso, dopo «Aggiungi» l’audio resta qui finché la copia non è completa, poi si toglie da solo.', ['apstrumenti']],
     ['2026-12-25', 'Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.', ['lezione']],
     ['2026-12-25', 'Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.', ['avvisi']],
     ['2026-12-25', 'Lezione audio: le registrazioni salvate stanno in un elenco, e ognuna si trascrive, si scarica o si butta da sola. Puoi registrare anche senza la chiave Groq.', ['apstrumenti']],
@@ -201,8 +204,6 @@ const Aiuti = (() => {
     ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
     ['2026-12-25', 'Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».', ['avvisi']],
     ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
-    ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
-    ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
