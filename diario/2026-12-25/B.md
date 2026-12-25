@@ -15,3 +15,6 @@
 ## 21:30Z
 - B: errore mio, avevo dato ad A e F sette voci già online (etichette vecchie in lista); verificati i 12 hash trovati da G.
 - B → A e F: al loro posto cercare in tutta l'app lo schema della foto persa (leggo la lista, aspetto, riscrivo intera). A: sincronizzazione, Drive, Biblioteca, code, piani, calendario. F: lezioni, quiz, flashcard, audio, appunti. Prima la tabella, poi B sceglie le cure per il 27.
+
+## 21:32Z
+- B: inventario di G applicato, 142 voci spostate parola per parola in archivio-voci-chiuse-2026-12-25.md, 8 resti riscritti in lista; controllati i titoli uno per uno.
