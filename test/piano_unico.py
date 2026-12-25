@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # ---------- passare da un modo all'altro non perde niente ----------
     pg.fill('[aria-label="Indice del libro"] >> visible=true', '1 Cellula ..... 1\n2 Tessuti ..... 20'); libro = pg.evaluate(CAMPI)
     parti(pg, 'Schede'); schede = pg.evaluate(CAMPI)
-    ok(not pg.locator('.pai-materia').is_visible() and pg.locator('.pai-schede').is_visible() and schede[0] == '2027-01-10' and schede[1] == '6', 'dalle schede: la data è quella del prossimo appello, 6 ore (%s)' % schede)
+    ok(not pg.locator('.pai-materia').is_visible() and pg.locator('.pai-schede').is_visible() and schede[0] == '2027-01-11' and schede[1] == '6', 'dalle schede: la data è quella del prossimo appello, 6 ore (%s)' % schede)
     parti(pg, 'Libro'); ok(pg.evaluate(CAMPI) == libro and 'Tessuti' in pg.input_value('[aria-label="Indice del libro"] >> visible=true'), 'tornando al libro: indice, data, ore e giorni sono quelli di prima')
     pg.fill('[aria-label="Ore al giorno"]', '4'); parti(pg, 'Schede'); parti(pg, 'Libro'); ok(pg.evaluate(CAMPI)[1] == '4', 'le ore cambiate a mano restano')
     parti(pg, 'Schede'); pg.click('.pai-giorni label:has-text("Dom")'); pg.fill('[aria-label="Ore al giorno"]', '2'); pg.wait_for_function("() => /^1 argomento al giorno/.test(document.querySelector('.gen-resa').textContent)")
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     pg.click('.foglio-testa .forte'); ok(pg.evaluate("() => !!document.querySelector('dialog[open] .pai-schede') && !Studio.pkPiani().some(p => /^gen-/.test(p.id))"), 'senza argomenti non si crea niente e il modulo resta aperto')
     pg.click('.pai-quali button:has-text("Tutti")'); pg.click('.foglio-testa .forte'); pg.wait_for_function("() => Studio.pkPiani().some(p => /^gen-/.test(p.id))")
     g = pg.evaluate("() => Studio.pkPiani().find(p => /^gen-/.test(p.id)).generato")
-    ok(g['ore'] == 2 and 0 not in g['giorniSett'] and len(g['giorniSett']) == 6 and g['esame'] == '2027-01-10' and g['titolo'].endswith('appello semestre filtro'), 'il piano nasce con data, ore e giorni del modulo (%s h, giorni %s, «%s»)' % (g['ore'], g['giorniSett'], g['titolo']))
+    ok(g['ore'] == 2 and 0 not in g['giorniSett'] and len(g['giorniSett']) == 6 and g['esame'] == '2027-01-11' and g['titolo'].endswith('appello semestre filtro'), 'il piano nasce con data, ore e giorni del modulo (%s h, giorni %s, «%s»)' % (g['ore'], g['giorniSett'], g['titolo']))
     # ---------- piani già creati: rigenerati identici ----------
     pg = pagina()
     pg.evaluate("o => { const r = Generatore.genera(o); r.piano.id = 'gen-vecchio'; Generatore.salva(r.piano); return caricaMotoreStudio().then(caricaControlliSessione); }", VECCHIO)

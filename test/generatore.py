@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
-    # i due appelli (10/12 e 10/01) arrivano dal pacchetto del piano; Chi 2.2 con punteggi bassi, Bio 1.1 alto
+    # i due appelli (10/12 e 11/01) arrivano dal pacchetto del piano; Chi 2.2 con punteggi bassi, Bio 1.1 alto
     pg.evaluate("""() => {
       for (const s of Studio.schedeDi(Studio.trovaSotto('C2.2').sub).filter(s => s.tipo === 'P')) Studio.segna(s.id, { fatta: true, punteggio: 35 });
       for (const s of Studio.schedeDi(Studio.trovaSotto('B1.1').sub).filter(s => s.tipo === 'P')) Studio.segna(s.id, { fatta: true, punteggio: 95 });
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
     azione_piano(pg, 'Crea piano'); pg.click('.pai-parti button:has-text("Schede dei corsi")'); pg.wait_for_selector('.pai-schede:visible')   # I4: un solo modulo
     pg.screenshot(path='test/gen-esame.png')
-    ok(pg.input_value('.pai-riga-data input') == '2027-01-10' and pg.input_value('.pai-schede input[type=date]') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 10/01')
+    ok(pg.input_value('.pai-riga-data input') == '2027-01-11' and pg.input_value('.pai-schede input[type=date]') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 11/01')
     ok(pg.input_value('.pai-schede label:has-text("Tipo") select') == 'raffinamento', 'proposta: modo raffinamento')
     pg.click('.pai-schede summary:has-text("Argomenti")'); pg.wait_for_selector('.gen-arg:visible')
     n_arg = pg.locator('.gen-arg input:checked').count()
