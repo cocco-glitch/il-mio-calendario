@@ -191,6 +191,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.', ['lezione']],
     ['2026-12-25', 'Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.', ['avvisi']],
     ['2026-12-25', 'Lezione audio: le registrazioni salvate stanno in un elenco, e ognuna si trascrive, si scarica o si butta da sola. Puoi registrare anche senza la chiave Groq.', ['apstrumenti']],
     ['2026-12-25', 'Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.', ['scollega']],
@@ -202,7 +203,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
     ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
     ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
-    ['2026-12-24', 'Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.', ['bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

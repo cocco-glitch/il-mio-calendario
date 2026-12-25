@@ -920,6 +920,18 @@ const UnioneLz = {
     if (!(Number(v.pos) < sch.length) || base !== sv) r.pos = base === sv ? 0 : Math.min(Number(a.pos) || 0, sch.length - 1);
     return r;
   },
+  /** 25/12: `l` è la copia che una lezione aperta sta usando, `c` il record com'è adesso. Se intanto la sync l'ha cambiato, ciò che è arrivato entra in `l`: salvarla com'era lo toglieva da qui e da Drive.
+   *  Si aggiornano gli stessi oggetti, perché la schermata aperta li tiene in mano. */
+  accogli(l: LezioneRec, c: LezioneRec | null): void {
+    const u = c && UnioneLz.unisci(l, c); if (!u) return;
+    const dentro = <T extends object>(x: T, y: T): T => { if (x !== y) { for (const k of Object.keys(x)) if (!(k in y)) delete (x as Rec & T)[k as keyof T]; Object.assign(x, y); } return x; };
+    const mie = l.schermate, sch = u.schermate.map(s => {
+      const m = mie.find(x => UnioneLz.chiave(x) === UnioneLz.chiave(s)); if (!m) return s;
+      const dd = m.domande, nuove = s.domande.map(d => { const x = dd.find(y => y.q === d.q); return x ? dentro(x, d) : d; });
+      return Object.assign(dentro(m, s), { domande: nuove });
+    });
+    const i = sch.indexOf(mie[l.pos]); dentro(l, { ...u, schermate: sch }); if (i >= 0) l.pos = i;   // divisa in altro modo: si resta sul concetto aperto
+  },
 };
 
 // ---------- 22/12: impostazioni e schede fatte unite campo per campo ----------
