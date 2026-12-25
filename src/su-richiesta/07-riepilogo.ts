@@ -4,6 +4,8 @@
 type ContoUnione = { nuovi: number; aggiornati: number; presenti: number; saltati: number };
 const Riepilogo = (() => {
   const senzaData = (r: Rec): string => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
+  /** 27/12: gli stessi valori. Gli orari dei campi (`mt`) e i tutorial già visti delle impostazioni non sono un cambiamento: «Ripristina tutto» diceva «1 aggiornato» senza che cambiasse niente. */
+  const nudo = (r: Rec) => UnioneCampi.testo({ ...r, updatedAt: 0, acc: 0, mt: 0, aiutiVisti: 0 }), uguali = (a: Rec, b: Rec) => senzaData(a) === senzaData(b) || a.type === 'impostazioni' && nudo(a) === nudo(b);
   /** Da chiamare prima di Stato.unisci(recs, modo). Nuovi: qui non c'erano (le lapidi di cose mai viste non contano). Aggiornati: l'unione li
    *  cambia. Già presenti: uguali, o lasciati com'erano da «Solo mancanti». Saltati: con «Unisci», quelli modificati qui dopo. */
   function conta(recs: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci', sync = false): ContoUnione {
@@ -18,8 +20,8 @@ const Riepilogo = (() => {
       if (!m) { if (!e.deleted) c.nuovi++; continue; }
       const ue = e.updatedAt || 0, um = m.updatedAt || 0;
       // 22/12: ripassi e libri si uniscono (unisciRec): conta ciò che ne esce, se no un ripasso aggiunto risultava «saltato»
-      const u = modo === 'unisci' ? unisciRec(m, e) : null;
-      if (senzaData(e) === senzaData(m)) c.presenti++;
+      const u = modo === 'unisci' ? unisciRec(m, e) : e.type === 'statq' && m.type === 'statq' ? StatQC.unisci(m as StatQ, e as StatQ) : null;   // le risposte ai quiz si sommano in ogni modo
+      if (uguali(e, m) || modo !== 'unisci' && u && StatQC.uguali(u, m)) c.presenti++;
       else if (u && senzaData(u) !== senzaData(m)) c.aggiornati++;
       else if (modo === 'ripristina' || (modo === 'mancanti' ? !!m.deleted && !e.deleted : ue > um)) c.aggiornati++;
       else if (modo === 'unisci' && um > ue) c.saltati++;
