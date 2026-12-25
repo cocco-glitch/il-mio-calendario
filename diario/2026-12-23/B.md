@@ -3917,3 +3917,6 @@
 
 ## 19:44Z
 - 19:43Z D: SÌ a N65; NO a 328b702c per una riga; trovato «domani» sbagliato nelle notifiche sul telefono, già online. A corregge.
+
+## 19:45Z
+- 19:45Z A: 6g.1.x misurato, 24 casi su 24 senza perdite; due correzioni sulle notifiche verso le 20:50Z.
