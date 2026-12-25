@@ -5,6 +5,8 @@ const ElencoAudio = (() => {
   const nomeDi = (x: Reg[]) => x[0].app || x[0].nome;
   const sotto = (x: Reg[]) => quando(x[0]) + ' · ' + durata(Math.max(1, Math.round(x.reduce((n, m) => n + (m.ms || m.n * 1e4), 0) / 6e4))).trim().replace(' h 0', ' h ') + (x.length > 1 ? ' · ' + x.length + ' parti' : '');
   const giaDentro = (x: Reg[]) => x.every(m => m.agg);   // aspettano solo la copia su Drive: non si trascrivono, se no il testo entra due volte
+  /** Copie su Drive morte a metà due volte o più (AudioDrive): non ripartono subito da sole. */
+  const ferme = (x: Reg[]) => { try { const s = imp().audioSuDrive === false ? {} : JSON.parse(localStorage.getItem('imc-audio-prova') || '{}'); return x.filter(m => s[m.id]?.v > 1 && (m.agg || Proteggi.daCaricare(m))); } catch (_) { return []; } };
   /** La lezione com'è adesso: null se intanto un'altra finestra l'ha buttata o la sta trascrivendo. */
   const ancora = async (x: Reg[]) => (await libere(await Registrazioni.elenco())).find(y => y[0].id === x[0].id) || null;
 
@@ -23,6 +25,11 @@ const ElencoAudio = (() => {
          if (si) avviso('Audio buttato.'); }
       await disegna();
     }
+    async function riprova(x: Reg[]): Promise<void> {
+      let si = true; for (const m of ferme(x)) si = !!await Proteggi.caricaAudio(m.id) && si;
+      if (!si) Drive.avvisa(new Error('caricamento non riuscito'), () => void riprova(x), 'Audio non salvato su Drive. ');
+      if (zona.isConnected) await disegna();
+    }
     async function disegna(): Promise<void> {
       await Privacy.conProteggi(); const l = await libere(await Registrazioni.elenco()), chiave = await chiaveGroq();
       if (!l.length) { f.chiudi(); return; }
@@ -31,7 +38,7 @@ const ElencoAudio = (() => {
       zona.replaceChildren(chiave ? h('p.tenue.piccolo', null, 'Il testo va nell’appunto aperto. Ogni registrazione resta qui finché non la aggiungi o la butti.')
         : h('div.reg-chiave', null, h('p.piccolo', null, 'Per trascrivere serve la chiave Groq, gratuita. L’audio intanto resta salvato.'),
           h('button.btn', { type: 'button', onclick: (e: Event) => (e.currentTarget as HTMLElement).replaceWith(IA.campoChiave('groq', true, () => { if (IA.chiave('groq')) void disegna(); })) }, 'Inserisci la chiave')),
-      ...l.map(x => h('div.lp-riga.reg-riga', null, h('strong', null, nomeDi(x)), h('p.tenue.piccolo', null, sotto(x), h('br'), giaDentro(x) ? 'Testo già nell’appunto. ' + (imp().audioSuDrive === false ? 'Solo su questo dispositivo.' : 'Si toglie da qui quando la copia è su Drive.') : x.some(Proteggi.daCaricare) ? 'Solo su questo dispositivo' : 'Copia anche su Drive'),
+      ...l.map(x => h('div.lp-riga.reg-riga', null, h('strong', null, nomeDi(x)), h('p.tenue.piccolo', null, sotto(x), h('br'), giaDentro(x) ? 'Testo già nell’appunto. ' : '', ferme(x).length ? ['La copia su Drive si è interrotta più volte: l’audio resta qui. ', h('button.btn-testo', { type: 'button', 'aria-label': 'Riprova la copia di «' + nomeDi(x) + '»', onclick: (e: Event) => { (e.currentTarget as HTMLButtonElement).disabled = true; void riprova(x); } }, 'Riprova')] : giaDentro(x) ? (imp().audioSuDrive === false ? 'Solo su questo dispositivo.' : 'Si toglie da qui quando la copia è su Drive.') : x.some(Proteggi.daCaricare) ? 'Solo su questo dispositivo' : 'Copia anche su Drive'),
         h('div', null, chiave && !giaDentro(x) ? tasto('Trascrivi', x, async () => { const y = await ancora(x); if (!y) { await disegna(); return; } f.chiudi(); trascrivi(y.filter(m => !m.agg)); }, '.attivo') : null,
           tasto('Scarica', x, () => void scarica(x)), tasto('Butta', x, () => void butta(x), '.reg-butta')))));
     }
