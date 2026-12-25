@@ -3683,3 +3683,6 @@
 
 ## 15:30Z
 - 15:30Z F: gruppi S, M e V chiusi; nessun difetto; ora E e casi limite.
+
+## 15:32Z
+- UTENTE chiede quanto manca della lista: conto a mano registrato, pulizia stasera.

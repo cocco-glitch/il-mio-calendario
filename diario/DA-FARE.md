@@ -14,6 +14,7 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 8. **Niente vive solo nel diario o in chat** (utente, 24/12: «sennò vanno perse»): ogni richiesta, problema o proposta approvata entra qui nello stesso commit, con numero, urgenza e chi la fa. Prima di dare un lavoro a una sessione si guarda «ADESSO».
 
 ## ADESSO (si legge per prima; i dettagli stanno sotto, con lo stesso numero)
+- INV `da fare` (B, stasera 25/12, anticipato dal 27) togliere dalla lista le voci chiuse o online: circa 140 righe hanno ancora un’etichetta, molte vecchie. Conto a mano delle 15:35Z: 12 pronte in locale per la QUARTA, 4 in lavorazione per la QUARTA, 3 revisioni in corso, circa 10 piccole libere, circa 12 che aspettano l’utente, circa 11 dopo l’11/01.
 **🔴 SUBITO: blocca l'utente mentre studia**
 - **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
   - 6g.1.a `ONLINE` 24/12 16:08Z (`ef1e1ac7`, sito 110 file su 110 uguali, app dentro Claude 1798128123-fc77): da Drive «lavoro in corso», avanzamento, elenco dei mancanti. **Provato dall'utente (24/12): 45 scelti, circa 44 entrati, ma l'app riparte ancora dopo «Fatto»** → 6g.1.n e 6g.1.o.
