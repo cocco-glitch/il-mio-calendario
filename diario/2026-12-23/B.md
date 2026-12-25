@@ -2855,3 +2855,6 @@
 
 ## 00:03Z
 - 00:03Z D: rosso di quiz_pezzi_lenti nel test; trovato N60, rete muta = scheletro per sempre.
+
+## 00:03Z
+- 00:04Z B: scaricaChunk senza scadenza anche in 145a0389.
