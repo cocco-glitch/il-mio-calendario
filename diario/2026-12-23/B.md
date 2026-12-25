@@ -2936,3 +2936,6 @@
 
 ## 01:23Z
 - 01:23Z D trova un danno nuovo; B ferma l'uscita.
+
+## 01:27Z
+- 01:27Z D: sì a tutto tranne omonimi; sì alle figure.
