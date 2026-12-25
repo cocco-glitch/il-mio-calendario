@@ -25,3 +25,11 @@
 - verifica backup (limiti scritti alle 21:37:59Z, sha256 888e79b0…): 137 record, 5 foto; dispositivo nuovo 0 mancanti e 0 doppioni; «Solo mancanti» non riporta le impostazioni; «Ripristina tutto» copre una versione più recente senza copia sotto i 20 elementi (03-modello.ts:758); numeri mostrati +1; ripassi, spunte e quiz identici.
 - non provati: sincronizzazione dopo il ripristino con dati ricchi, Safari e iPhone, file rovinato o enorme.
 - B → C: cura della copia PDF. B → A: cura del backup. B → G: 6g.1.x2 con due dispositivi, poi sincronizzazione dopo il ripristino.
+
+## 21:54Z
+- limiti scritti alle 21:44:17Z (sha256 ea5e36e2730eca51). 6g.1.x2: 9 casi, 34 combinazioni, A e B sempre uguali.
+- D1 MEDIO (07-extra.ts:694): con una parte del libro nel cestino il piano nato dall'indice apre un'altra parte, anche su un dispositivo solo.
+- D2 BASSO: libro eliminato intero da una versione vecchia porta via la parte aggiunta altrove; i byte restano.
+- ripristino su due dispositivi: retto, 4 combinazioni su 4, 136 record, 5 foto, 0 doppioni; «Ripristina tutto» riporta al backup anche ciò che l'altro aveva già sincronizzato.
+- correzione sua: disegno a mano finto in un formato sbagliato, rifatto; stessi esiti. Non provati: Safari, sincronizzazioni nello stesso istante, orologi sfasati.
+- B → E: D1 per il 28. B → G: schema «leggo, aspetto, riscrivo» nei sei file non guardati da A.
