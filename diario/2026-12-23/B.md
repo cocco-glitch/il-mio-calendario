@@ -3198,3 +3198,6 @@
 
 ## 07:17Z
 - 07:17Z F: 20d01d0c passato a C per la testa finale.
+
+## 07:23Z
+- 07:23Z A: due commit locali, passati a C.
