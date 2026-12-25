@@ -3908,3 +3908,6 @@
 
 ## 19:27Z
 - 19:27Z F: scheda N67, B approva A, B, C; D all'utente. N69: riapertura_cancella può dare un rosso falso, F lo corregge subito.
+
+## 19:37Z
+- 19:28Z D: SÌ ad ab27100e, a CI verde. 19:37Z A: 01bc2c67 su GitHub.
