@@ -78,7 +78,7 @@ const Aiuti = (() => {
     { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera quiz e flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella sceglie tutta la giornata; la freccia apre i suoi argomenti, da scegliere uno per uno.' },
     { id: 'condividi', dove: ['studio'], sel: '[data-mazzo-altro]', testo: '⋯ › «Condividi o esporta» manda il mazzo in un file: solo le carte, senza voti, date o email. Chi lo riceve lo apre da Importa.' },
-    { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
+    { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Libro e pagine: scegli il libro del piano e correggi le pagine degli argomenti. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
     { id: 'studionuova', dove: ['studio'], sel: '[aria-label="Piano e Materiali"]', testo: 'Tocca una voce del Piano per passo e materiali. In Materiali, col filtro Appunti, tieni premuto + per una mappa.' },
     { id: 'prognuova', dove: ['progressi'], sel: '.sn [role=tablist]', testo: 'Ora: il punto più debole e ogni materia. Memoria: ricordo e tempo di studio. Esami: date e voti.' },
@@ -191,6 +191,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
     ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
     ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
@@ -202,7 +203,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.', ['quiztipi']],
     ['2026-12-24', 'Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.', ['ascolta']],
     ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],
-    ['2026-12-24', 'Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.', ['bibclaude']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

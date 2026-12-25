@@ -614,6 +614,21 @@ function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: str
   const f = fs.find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || fs[0], base = (f.segmentoDa || 1) - 1;
   return { l, f, base, da: A - base, a: B - base };
 }
+/** 25/12 (caso 7, rilievo di D): il PDF di un'unità è stato sostituito dopo la nascita del piano (o l'ultimo «Libro e pagine») e ha un altro numero
+ *  di pagine: [prima, ora]. Un file del dispositivo ha l'impronta nell'id, uno di Drive tiene lo stesso id: lì vale la data (nell'id del piano). */
+function pdfCambiato(p: PkPiano, r?: { fileId?: string; nomeFile?: string; pagine?: number[] }): [number | undefined, number | undefined] | undefined {
+  try {   // si chiama da calendario e agenda: un libro rovinato in memoria non deve farli cadere
+  const v = (p as PkPianoAI).vincoliAI, x = v && r ? fonteUnita(p, r) : undefined, l = x?.f.precedenti; if (!l?.length) return undefined;
+  const dopo = Math.max(parseInt(p.id.slice(3, 11), 36) || 0, v!.viste || 0), q = r!.fileId !== 'indice' && r!.fileId !== x!.f.id ? l.find(y => y.id === r!.fileId) : r!.fileId!.startsWith('locale-') ? undefined : l.find(y => y.quando > dopo);
+  return q && (!q.pagine || q.pagine !== x!.f.pagine) ? [q.pagine, x!.f.pagine] : undefined;
+  } catch (_) { return undefined; }
+}
+const libroPiano = (p: PkPiano, poi?: () => void): void => void caricaChunk('libro-piano.js', () => typeof LibroPiano !== 'undefined').then(() => LibroPiano.apri(p.id, poi)).catch((e: Error) => avviso(e.message));
+/** Lezione e quiz nuovi su pagine da controllare passano prima da «Libro e pagine»; dopo «Salva» la voce ha le pagine corrette. */
+function conPagine(p: PkPiano, v: VocePiano, fai: (p: PkPiano, v: VocePiano) => void): void {
+  if (!pdfCambiato(p, v.sorgenteRef)) { fai(p, v); return; }
+  libroPiano(p, () => { const n = Studio.pkPiani().find(x => x.id === p.id) || p; fai(n, n.giorni.flatMap(g => g.voci).find(x => x.k === v.k) || v); });
+}
 /** Il tratto di PDF di un'unità del piano per il quiz della voce (pagine del file); senza libro, quello che il piano sa. */
 const trattoUnita = (p: PkPiano | undefined, u: { fileId: string; nomeFile?: string; pagine: number[] }) => { const x = fonteUnita(p, u);
   return { id: x ? x.f.id! : u.fileId, nome: x ? x.f.nome : u.nomeFile || 'PDF del piano', da: x ? x.da : u.pagine[0], a: x ? x.a : u.pagine[1] }; };

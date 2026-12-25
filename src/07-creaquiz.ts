@@ -223,7 +223,8 @@ const CreaQuiz = (() => {
   }
   /** 03/12: il «Quiz» del piano è il foglio nuovo (chunk quiz-piano.js): domande pronte, poi i modi per crearne. */
   function dalPiano(p: PkPiano, v: VocePiano): void {
-    qp(() => QuizPiano.apri(p, v));
+    const apri = (x: PkPiano, y: VocePiano) => qp(() => QuizPiano.apri(x, y));   // un quiz già pronto si apre subito; il foglio delle pagine solo se deve nascere
+    if (quizUnita(p, v as VocePianoAI).length || sessioniDalPiano(p, v).some(x => x.domande.length)) apri(p, v); else conPagine(p, v, apri);
   }
   /** 03/12 (S1): da Crea e dall'assistente si entra nello stesso foglio del piano, non più nel vecchio «Crea un quiz». */
   const qp = (f: () => void) => conFontiStudio(() => caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(f, () => avviso('Quiz non disponibile: controlla la connessione.')));
