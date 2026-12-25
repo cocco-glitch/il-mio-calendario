@@ -3335,3 +3335,6 @@
 
 ## 09:38Z
 - 09:38Z C: a48bdaa7 in locale; unisce F, poi A; testa finale prevista verso le 10:20Z.
+
+## 09:43Z
+- 09:43Z F: be243522 e 285bd4e9 al posto di ecf388ef e ccefdb42.
