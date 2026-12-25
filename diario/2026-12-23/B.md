@@ -2912,3 +2912,6 @@
 
 ## 01:02Z
 - 01:01Z A si ferma da solo a 5 domande su 40: stima sbagliata di circa 4 volte. B conferma lo stop; scelta all'utente al mattino.
+
+## 01:02Z
+- 01:02Z D: 3 condizioni su 4 su e1b6512a; non esce stanotte, decide l'utente.
