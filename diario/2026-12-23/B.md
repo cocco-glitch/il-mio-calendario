@@ -3284,3 +3284,6 @@
 ## 08:41Z
 - UTENTE: «invece di ammattirci su un pulsante singolo spingilo indietro nella todo list e andiamo avanti con le cose più importanti».
 - 08:39Z C: d31f82bb su GitHub; B lancia la CI. E: 3.3.i blindare la registrazione.
+
+## 08:49Z
+- 08:49Z E: tre commit locali pronti (9e2cd545, 9e879897, bc9d53c5), mai spinti; ora 3.3.i.
