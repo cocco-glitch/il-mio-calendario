@@ -103,9 +103,9 @@ const LezioneVoce = (() => {
       if (tira < 0) { nota(); }
     }
     /** Che cosa dice la barra sopra i tasti. */
-    let prepara = false;   // 25/12: si aspetta la voce di Claude. Scritto una volta sola sullo schermo, lo copriva chi chiamava nota() dopo (Wind al leggio): «Paragrafo 0 di 0» per 15 s
+    // 25/12: senza paragrafi la prima lettura non è cominciata: la voce si prepara. Prima la scritta si metteva una volta sola e la copriva chi chiamava nota() dopo (Wind al leggio): «Paragrafo 0 di 0» per 15 s
     function nota(): void {
-      const n = nP(), k = Math.min(ilP() + 1, n), e = finito ? 'Finito' : !suono ? 'Accendi l’audio' : manca || (prepara ? 'Preparo la voce…' : n ? 'Paragrafo ' + k + ' di ' + n : '');
+      const n = nP(), k = Math.min(ilP() + 1, n), e = finito ? 'Finito' : !suono ? 'Accendi l’audio' : manca || (n ? 'Paragrafo ' + k + ' di ' + n : fermo ? '' : 'Preparo la voce…');
       for (const [x, y] of [['max', n], ['now', k], ['text', e]]) traccia.setAttribute('aria-value' + x, String(y));
       if (conto.textContent !== e) conto.textContent = e;
       lg?.legge(legge(), fermo);
@@ -245,8 +245,7 @@ const LezioneVoce = (() => {
     async function ciclo(g: number): Promise<void> {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
-      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined);
-      if (g === giro && !tts && claudeRuntime()) { prepara = true; manca = ''; nota(); } await prendi(); prepara = false; if (g !== giro) return nota();
+      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined); nota(); await prendi(); if (g !== giro) return;
       // i ritagli arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
       if (NOMINA.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
       for (;;) {
