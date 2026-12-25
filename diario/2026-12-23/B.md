@@ -3162,3 +3162,6 @@
 
 ## 06:15Z
 - 06:14Z F: caso grave riprodotto online con due account; scheda prima del codice.
+
+## 06:19Z
+- 06:19Z F: scheda sì; da controllare un giro infinito anche in «Esci e cancella».
