@@ -3168,3 +3168,6 @@
 
 ## 06:20Z
 - 06:20Z F: misurato, la testa finale non si ferma.
+
+## 06:29Z
+- 06:30Z B: CI su 92b95506; D verifica; altre due correzioni di C pronte in locale per l'uscita dopo.
