@@ -2,6 +2,7 @@
 Prima finivano nell'editor chiuso: se nel frattempo l'appunto era cambiato o riaperto ne nasceva una seconda copia «(altra versione…)», e se era stato eliminato tornava da solo.
 Ora vanno nell'appunto com'è adesso, una volta sola: chiuso, in un'altra sezione, cambiato, riaperto (scritto, disegnato, parole non ancora salvate), nuovo e vuoto.
 Le pagine vanno sotto a ciò che è scritto a penna. Eliminato: resta eliminato e lo dice; «Annulla» prima che il file sia pronto lo riporta, e il file entra. Due file scelti insieme: tutti e due.
+Con un altro appunto aperto l'avviso dice in quale è finito il file (frase dell'utente, 25/12): una o più pagine, file di testo, senza titolo, titolo lungo a 360 px, due appunti con lo stesso titolo.
 Memoria piena: lo dice, e le pagine ci sono ancora appena si libera. Anche con un PDF vero da più di 20 MB. Dai pulsanti dell'app; lettura della foto finta, nessuna rete."""
 import io, os, random
 from playwright.sync_api import sync_playwright
@@ -63,5 +64,24 @@ with sync_playwright() as p:
         if tipo != 'testo' and caso in ('chiuso', 'altra sezione', 'cambiato', 'eliminato e annullato', 'due file'): ok(x['y'][0] >= 700, n + 'la pagina va sotto a ciò che è scritto a penna (y %d, tratto fino a 700)' % x['y'][0])
         pg.reload(); pg.wait_for_selector('.tabbar'); ok(pg.evaluate(STATO) == l, n + 'ricaricando l’app c’è ancora tutto')
         ok(not pg.er, n + 'nessun errore di pagina %s' % pg.er[:2]); ctx.close()
+    # con un altro appunto aperto: l'avviso dice dove è finito il file
+    tre = io.BytesIO(); im = [Image.new('RGB', (400, 300), c) for c in ('red', 'green', 'blue')]; im[0].save(tre, 'PDF', save_all=True, append_images=im[1:])
+    FILE['tre pagine'] = ('cellula.pdf', 'application/pdf', tre.getvalue()); L1 = 'Il ciclo cellulare e i suoi punti di controllo nelle cellule eucariotiche animali e vegetali ' * 2; L2 = 'Supply' * 40; L3 = 'E' * 58 + '🧠🧠 and the rest of a long title'
+    for nome, tipo, tit, tit2, dopo, atteso in [
+            ('una pagina', 'pdf', 'Cellula', 'Supply and demand', 'altro', '📎 1 pagina inserita in «Cellula».'), ('titolo inglese', 'pdf', 'Supply and demand', 'Cellula', 'altro', '📎 1 pagina inserita in «Supply and demand».'),
+            ('tre pagine', 'tre pagine', 'Cellula', 'Altro', 'altro', '📎 3 pagine inserite in «Cellula».'), ('foto con testo', 'foto', 'Cellula', 'Altro', 'altro', '📎 1 pagina inserita in «Cellula» · testo copiato sotto.'),
+            ('file di testo', 'testo', 'Cellula', 'Altro', 'altro', "✓ Testo di «cellula» aggiunto all'appunto «Cellula»"), ('senza titolo', 'pdf', '', 'Altro', 'altro', '📎 1 pagina inserita in «Riga.».'), ('senza titolo, solo a penna', 'pdf', None, 'Altro', 'altro', '📎 1 pagina inserita in «Appunto».'),
+            ('stesso titolo', 'pdf', 'Cellula', 'Cellula', 'altro', '📎 1 pagina inserita in «Cellula».'), ('titolo lungo', 'pdf', L1, 'Altro', 'altro', '📎 1 pagina inserita in «' + L1[:59].rstrip() + '…».'),
+            ('titolo lungo di una parola', 'testo', L2, 'Altro', 'altro', "✓ Testo di «cellula» aggiunto all'appunto «" + L2[:59] + '…»'), ('titolo lungo con emoji al taglio', 'pdf', L3, 'Altro', 'altro', '📎 1 pagina inserita in «' + 'E' * 58 + '🧠…».'),
+            ('nessun altro aperto', 'pdf', 'Cellula', 'Altro', 'niente', '📎 1 pagina inserita.'), ('riaperto lo stesso', 'pdf', 'Cellula', 'Altro', 'stesso', '📎 1 pagina inserita.')]:
+        n = 'dove, %s: ' % nome; ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); pg = ctx.new_page(); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
+        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(FERMI); pg.evaluate("t => t.forEach((titolo, i) => Appunti.salva({ id: 'ap-' + (i + 1), type: 'appunto', updatedAt: 0, titolo: titolo || '', testo: titolo === null ? '' : 'Riga.', creato: '2026-12-25', ...(titolo === null && { mano: { t: [codTratto('#1f2a44', 2, 'b', [[60, 300, .5], [200, 700, .5]])], h: 1400, sf: 'righe' } }) }))", [tit, tit2])
+        pg.evaluate("() => apriAppunto(Stato.prendi('ap-1'))"); pg.locator('dialog.visore').wait_for(); f, mime, dati = FILE[tipo]
+        pg.locator('.appunto input[type=file]').set_input_files([{'name': f, 'mimeType': mime, 'buffer': dati}]); pg.wait_for_function('() => __chiesti > 0'); pg.locator('dialog.visore .visore-testa .btn-testo').click(); pg.wait_for_function("() => !document.querySelector('dialog.visore')")
+        if dopo != 'niente': pg.evaluate("id => apriAppunto(Stato.prendi(id))", 'ap-2' if dopo == 'altro' else 'ap-1'); pg.locator('dialog.visore').wait_for()
+        pg.evaluate('() => __vai()'); attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(a => /inserit|aggiunto/.test(a.dataset.testo))", timeout=15000))
+        r = pg.evaluate("() => { const a = [...document.querySelectorAll('.avviso')].find(a => /inserit|aggiunto/.test(a.dataset.testo)); if (!a) return {}; const q = a.getBoundingClientRect(); return { t: a.dataset.testo, dentro: q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight && a.scrollWidth <= a.clientWidth, alto: Math.round(q.height) }; }")
+        ok(r.get('t') == atteso, n + 'l’avviso è quello atteso (%r)' % r.get('t')); ok(r.get('dentro') and r['alto'] <= 160, n + 'a 360 px sta tutto nello schermo (%s px)' % r.get('alto'))
+        l = {x['id']: x for x in pg.evaluate(STATO)}; ok(len(l) == 2 and l['ap-2']['testo'] == 'Riga.' and not l['ap-2']['y'] and (l['ap-1']['y'] or 'Testo del file.' in l['ap-1']['testo']), n + 'il file è nell’appunto che lo aveva chiesto, non nell’altro'); ok(not er, n + 'nessun errore di pagina %s' % er[:2]); ctx.close()
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else 'FALLITI: %d' % len(err)); raise SystemExit(bool(err))

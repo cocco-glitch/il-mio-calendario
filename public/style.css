@@ -430,7 +430,7 @@ body:has(#pillole.su-tastiera > *) #avvisi#avvisi#avvisi { bottom: calc(var(--ta
   :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
   :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
 }
-.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; transform-origin: calc(var(--ox, 50% * var(--scala, 1)) / var(--scala, 1)) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
+.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; overflow-wrap: anywhere; transform-origin: calc(var(--ox, 50% * var(--scala, 1)) / var(--scala, 1)) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
 @keyframes avviso-nasce { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 
 /* ---------- PC / tablet largo: barra laterale al posto della tab bar ---------- */
