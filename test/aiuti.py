@@ -3,7 +3,7 @@
 # fuori da app.js. Nei test automatici i fumetti non si aprono da soli (qui si accendono con window.__aiutiAuto). 0 chiamate esterne.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attesa
+from comune import servi, ruolo_url, attesa, MASCOTTE_SPENTA
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -52,6 +52,13 @@ with sync_playwright() as p:
         pg.evaluate("() => { window.__dopo = 0; const d = Aiuti.dopo; Aiuti.dopo = (...x) => { d(...x); window.__dopo++; }; disegna(); }")
         pg.wait_for_function("() => window.__dopo > 0"); ok(pg.locator('.aiuto').count() == 0, 'chiuso dall’utente: un ridisegno non ne apre un altro nella stessa visita')
     ctx.close()
+
+    # 1c) 25/12 (N72): visti gli altri di Oggi, tocca a «claude-legge», sul campo rapido. I test che aprono altro da Oggi lo danno per già visto: qui si controlla che esca davvero
+    ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true"); ctx.add_init_script(MASCOTTE_SPENTA)
+    pg = ctx.new_page(); pg.goto(URL); pg.wait_for_selector('input.rapido')
+    pg.evaluate("() => conAiuti(async () => { const i = imp(); i.aiutiVisti = Aiuti.ELENCO.map(a => a.id).filter(x => x !== 'claude-legge'); await Stato.salva(i, true); document.querySelectorAll('.aiuto').forEach(x => x.remove()); vai('cal'); vai('oggi'); })")
+    ok(attesa(lambda: pg.wait_for_selector('.aiuto[data-aiuto="claude-legge"]', timeout=5000)) and 'Scrivi un promemoria' in pg.inner_text('.aiuto'), 'Oggi, visti gli altri: esce il suggerimento del campo rapido')
+    ok(chiuso(pg, lambda i: pg.locator('.aiuto button', has_text='Ho capito').click()) == 'claude-legge' and pg.locator('.aiuto').count() == 0, 'e «Ho capito» lo chiude e lo segna'); ctx.close()
 
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))

@@ -28,7 +28,7 @@ with sync_playwright() as p:
         pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
         # gli aiuti di Oggi si segnano come visti: Aiuti.uno non apre un fumetto se ce n'è già un altro aperto
         pg.evaluate("() => { imp().aiutiVisti = ELENCO_OGGI; document.querySelectorAll('.aiuto').forEach(a => a.remove()); apriStudiaOra(); }"
-                    .replace('ELENCO_OGGI', "['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica']"))
+                    .replace('ELENCO_OGGI', "['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'claude-legge']"))
         foglio = pg.get_by_role('dialog', name='Studia ora', exact=True); foglio.wait_for()
         det = foglio.locator('.studia-restringi')
         ok(det.count() == 1 and not det.evaluate('d => d.open'), '%d: «Restringi» c\'è ed è chiuso all\'apertura' % larg)
