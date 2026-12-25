@@ -3201,3 +3201,6 @@
 
 ## 07:23Z
 - 07:23Z A: due commit locali, passati a C.
+
+## 07:24Z
+- UTENTE: «sì, pubblica anche la schermata e le frasi nuove». Riga NOVITÀ sulle pagine: B la considera compresa e glielo dice.
