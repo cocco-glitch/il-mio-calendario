@@ -52,7 +52,7 @@ const BibliotecaUI = (() => {
    * un file diverso → `nuovaVersione(titolo)` decide tra nuova versione (true), libro separato «Titolo (2)» (false)
    * e niente (null, U-202: Annulla o Esc non aggiungono il file e ne tolgono i byte dalla cache).
    */
-  type Versione = (titolo: string) => boolean | null | Promise<boolean | null>;
+  type Versione = (titolo: string, ha?: number, questo?: number) => boolean | null | Promise<boolean | null>;
   /** `dentro` (U-052 I2, Studia › fonti): il libro dove vanno i file, già esistente (con id) o nuovo (solo nome); niente ricerca delle parti. */
   type Dentro = { id?: string; nome: string; materia?: string };
   async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: Versione, dentro?: Dentro): Promise<void> {
@@ -73,7 +73,7 @@ const BibliotecaUI = (() => {
     const torna = () => out.note.push(pdf.nome + ': «' + tolto!.nome + '» era nel cestino, ripristinato com’era');
     if (suo) { await Stato.salva(suo.cestino ? ripristinaPdf(tolto!, pdf.id!) : tolto!); torna(); out.ids.push(pdf.id!); return; }
     // 25/12 (6g.1.e): «Lez.PDF», spazi doppi o accenti scritti in un altro modo: due file diversi finivano nello stesso libro senza la domanda
-    const era = prec?.pdf.find(p => p.id && titolo(p.nome) === titolo(pdf.nome)), nv = era ? await nuovaVersione(nome) : !!prec || !FontiStudio.omonimi(materia, nome, pdf.nome).some(id => Stato.prendi(id));   // 25/12: due omonimi vivi, «nuova versione» di quale? Libro a parte
+    const era = prec?.pdf.find(p => p.id && titolo(p.nome) === titolo(pdf.nome)), nv = era ? await nuovaVersione(nome, era.pagine, pdf.pagine) : !!prec || !FontiStudio.omonimi(materia, nome, pdf.nome).some(id => Stato.prendi(id));   // 25/12: due omonimi vivi, «nuova versione» di quale? Libro a parte
     if (nv === null) { if (!citato(tutti(), pdf.id!)) await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
     if (era && nv) pdf = { ...pdf, nome: era.nome };   // la versione nuova prende il posto di quella: il nome del file fa da chiave
     if (!nv) { nome = nomeLibero(b => [...Stato.rec.keys()].some(id => (id + '~').startsWith(b + '~')), materia, nome); lid = FontiStudio.idPer(materia, nome, pdf.id!); }
@@ -83,7 +83,9 @@ const BibliotecaUI = (() => {
     if (cartella) await Cartelle.sposta([lid], cartella);
   }
   // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
-  const versione = async (titolo: string) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
+  // 25/12: le pagine dei due file, se si sanno per entrambi e sono diverse (di un file nuovo da Drive non si sanno, e non si scarica per contarle)
+  const versione: Versione = async (titolo, ha = 0, questo = 0) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }],
+    (ha && questo && ha !== questo ? 'Quello che hai ha ' + plurale(ha, 'pagina', 'pagine') + ', questo ' + questo + '. ' : '') + 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
   /** N34: finché legge e conserva i PDF è «lavoro in corso»: l'app non si ricarica da sola. */
   async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione, dentro?: Dentro, dove?: HTMLElement): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [], no: [] }, testa = h('b'), riga = h('div', { 'aria-live': 'off' }), barra = h('progress', { max: files.length, value: 0, 'aria-label': 'PDF aggiunti', style: { width: '100%', accentColor: 'var(--accento)' } }) as HTMLProgressElement;
