@@ -191,7 +191,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-25', 'Se su un dispositivo entra un altro account Google, prima salva o chiudi ciò che hai aperto: poi l’app toglie da qui i dati di prima e si ricarica.', ['scollega']],
+    ['2026-12-25', 'Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.', ['scollega']],
     ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
     ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
