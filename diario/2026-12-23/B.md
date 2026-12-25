@@ -3953,3 +3953,6 @@
 
 ## 20:24Z
 - 20:24Z C: 5166fbf8 in locale; codice di Drive muto b08e59c2 in locale per il 27.
+
+## 20:27Z
+- 20:27Z F: difetto dell'app già online (N70), entra nel 26; sera del 10/01: 624 su 628.
