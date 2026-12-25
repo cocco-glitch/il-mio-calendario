@@ -41,7 +41,7 @@ const Aiuti = (() => {
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
     { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre da sé, un dito la toglie.'
-      + ' Tocca il nome di una figura per aprirla tu; quelle non nominate sono in fondo, in «Altre figure».'
+      + ' Tocca il nome di una figura per aprirla tu; quelle non nominate sono in fondo, in «Altre figure». Se il ritaglio non riesce vedi la pagina intera.'
       + ' La barra (o ‹ ›) cambia paragrafo; Pausa riprende dalla stessa frase. In Claude «Accendi l’audio»: tocca l’icona accanto; «Preparo la voce…»: aspetta; «Riprendi»: si è fermata. Tieni premuto per voce (poi la lezione riparte da sé), velocità e, su iPhone e iPad, evidenziatore per frase.' },
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
@@ -190,6 +190,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
     ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
     ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
     ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
@@ -201,7 +202,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
     ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
     ['2026-12-24', 'Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano numeri e unità; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.', ['perche']],
-    ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

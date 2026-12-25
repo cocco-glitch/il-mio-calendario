@@ -17,38 +17,38 @@ const FigureLibro = (() => {
   /** Una figura trovata: numero, didascalia intera e riquadro in frazioni della pagina. */
   type Fig = { num: string; dida: string; box: Box };
   /** Una figura della lezione (il numero sta nella didascalia, lo legge `nominate`): pagina del libro, e il ritaglio se il PDF c'è (`img` null = solo la didascalia). */
-  type FigLz = { dida: string; n: number; s: string; img: Promise<string | null> | null };
+  type FigLz = { dida: string; s: string; img: Promise<string | null> | null };
   type PagLz = { n: number; s: string; testo: string };
+  type Pezzo = { b: Box; n: number };   // n: quanti tracciati (un'immagine vale 6: basta da sola a fare una figura; 0 = etichetta)
   const vuoto = (a: Box, b: Box, i: number) => Math.max(0, a[i] - b[i + 2], b[i] - a[i + 2]);   // spazio fra due riquadri: 0 in orizzontale, 1 in verticale
+  const via = (a: Box, b: Box) => vuoto(a, b, 0) + vuoto(a, b, 1);   // 0 = si toccano o si sovrappongono
   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
-  const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 
   /** Scatole dei disegni (tracciati dipinti e immagini) sotto la matrice corrente, nello spazio della pagina dall'alto. */
-  async function scatole(pg: Pg, v: Vp): Promise<{ b: Box; img: boolean }[]> {
-    const O = (await caricaPdfJs()).OPS as Record<string, number>, { fnArray: fn, argsArray: ar } = await pg.getOperatorList();
-    const IMG = new Set(Object.keys(O).filter(k => /^paint(Inline)?Image/.test(k)).map(k => O[k]));   // le 7 operazioni che dipingono un'immagine (non la maschera di un colore pieno)
-    const out: { b: Box; img: boolean }[] = [], pila: number[][] = []; let m = [1, 0, 0, 1, 0, 0];
-    const metti = (xs: number[], ys: number[], img: boolean) => {
-      out.push({ b: xs.map((x, i): Box => { const [a, b] = v.convertToViewportPoint(m[0] * x + m[2] * ys[i] + m[4], m[1] * x + m[3] * ys[i] + m[5]); return [a, b, a, b]; }).reduce(unisci), img });
+  async function scatole(pg: Pg, v: Vp): Promise<Pezzo[]> {
+    const P = await caricaPdfJs(), U = P.Util as { transform(m: number[], n: number[]): number[]; applyTransform(p: number[], m: number[]): [number, number] }, { fnArray: fn, argsArray: ar } = await pg.getOperatorList();
+    const nome = Object.fromEntries(Object.entries(P.OPS).map(([k, x]) => [x, k]));   // numero dell'operazione → nome
+    const out: Pezzo[] = [], pila: number[][] = []; let m = [1, 0, 0, 1, 0, 0];
+    const metti = (xs: number[], ys: number[], n: number) => {
+      out.push({ b: xs.map((x, i): Box => { const [a, b] = v.convertToViewportPoint(...U.applyTransform([x, ys[i]], m)); return [a, b, a, b]; }).reduce(unisci), n });
     };
     for (let i = 0; i < fn.length; i++) {
-      const f = fn[i], a = ar[i];
-      if (f === O.save) pila.push(m);
-      else if (f === O.restore) m = pila.pop() || m;
-      else if (f === O.transform) m = mul(m, a as number[]);
-      else if (f === O.paintFormXObjectBegin) { pila.push(m); if (Array.isArray(a[0]) && a[0].length === 6) m = mul(m, a[0] as number[]); }
-      else if (f === O.paintFormXObjectEnd) m = pila.pop() || m;
-      else if (IMG.has(f)) metti([0, 1, 0, 1], [0, 0, 1, 1], true);
-      else if (f === O.constructPath && ![O.clip, O.eoClip, O.endPath].includes(fn[i + 1])) {   // un tracciato di ritaglio (W n) non si vede
+      const f = nome[fn[i]], a = ar[i];
+      if (f === 'save') pila.push(m);
+      else if (f === 'restore' || f === 'paintFormXObjectEnd') m = pila.pop() || m;
+      else if (f === 'transform') m = U.transform(m, a as number[]);
+      else if (f === 'paintFormXObjectBegin') { pila.push(m); if ((a[0] as number[])?.length === 6) m = U.transform(m, a[0] as number[]); }
+      else if (/^paint(Inline)?Image/.test(f)) metti([0, 1, 0, 1], [0, 0, 1, 1], 6);   // le 7 operazioni che dipingono un'immagine (non la maschera di un colore pieno)
+      else if (f === 'constructPath' && !/clip|endPath/i.test(nome[fn[i + 1]])) {   // un tracciato di ritaglio (W n) non si vede
         // i punti del tracciato, anche quelli di controllo delle curve (pdf.js non mette le curve nel suo minMax)
         const ops = a[0] as number[], c = a[1] as number[], xs: number[] = [], ys: number[] = []; let k = 0;
         for (const o of ops) {
-          const n = o === O.rectangle ? 4 : o === O.curveTo ? 6 : o === O.curveTo2 || o === O.curveTo3 ? 4 : o === O.moveTo || o === O.lineTo ? 2 : 0;
-          if (o === O.rectangle) for (const j of [0, 1, 2, 3]) xs.push(c[k] + (j & 1) * c[k + 2]), ys.push(c[k + 1] + (j >> 1) * c[k + 3]);
+          const p = nome[o], n = p === 'closePath' ? 0 : /To$/.test(p) ? p === 'curveTo' ? 6 : 2 : 4;   // 4: rettangolo, curveTo2, curveTo3
+          if (p === 'rectangle') for (const j of [0, 1, 2, 3]) xs.push(c[k] + (j & 1) * c[k + 2]), ys.push(c[k + 1] + (j >> 1) * c[k + 3]);
           else for (let j = 0; j < n; j += 2) xs.push(c[k + j]), ys.push(c[k + j + 1]);
           k += n;
         }
-        if (xs[0] != null) metti(xs, ys, false);
+        if (xs[0] != null) metti(xs, ys, 1);
       }
     }
     return out;
@@ -58,69 +58,79 @@ const FigureLibro = (() => {
    *  figura se ha un'immagine o almeno 6 tracciati e non è minuscolo; ogni riga che comincia con una didascalia (`dida`, per riga) va al
    *  gruppo più vicino (sopra, sotto o a lato), con le righe che la continuano. Pagina tutta immagine (scansione): nessuna. */
   async function trova(pg: Pg, dida: (s: string) => string | undefined): Promise<Fig[]> {
-    const v = pg.getViewport({ scale: 1 }), W = v.width, H = v.height, area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]);
+    const v = pg.getViewport({ scale: 1 }), W = v.width, H = v.height, area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]) / W / H;   // frazione della pagina
     const tutte = await scatole(pg, v);
-    if (tutte.some(x => x.img && area(x.b) >= .8 * W * H)) return [];
-    const sc = tutte.filter(x => area(x.b) < .5 * W * H);
+    if (tutte.some(x => x.n > 1 && area(x.b) >= .8)) return [];
     const { ls } = await PaginaLibro.righe(pg as unknown as Parameters<typeof PaginaLibro.righe>[0], true) as { ls: Riga[] };
-    const bx = (r: Riga): Box => [r.a, r.y - r.h, r.z, r.y + .25 * r.h], hs = ls.map(r => r.h).sort((a, b) => a - b), hm = hs[hs.length >> 1] || 10;
+    const bx = (r: Riga): Box => [r.a, r.y - r.h, r.z, r.y + .25 * r.h], hs = ls.map(r => r.h).sort((a, b) => a - b), hm = hs[hs.length >> 1];
+    // oltre metà pagina un tracciato è il fondo; un'immagine è una foto, se sopra non c'è il testo della pagina
+    const sc = tutte.filter(({ b, n }) => area(b) < .5 || n > 1 && !ls.filter(r => r.s.length > 30 && !via(bx(r), b))[3]);
     // didascalie, ciascuna con le righe sotto che la continuano (stesso margine sinistro, interlinea normale, corpo non più grande)
     const usate = new Set<Riga>(), dd = ls.filter(r => dida(r.s)).map(r => {
       const rr = [r]; usate.add(r);
-      for (let u = r, k = 0; k < 5; k++) {
+      for (let u = r; rr.length < 6;) {
         const x = ls.find(q => !usate.has(q) && q.y > u.y && q.y - u.y <= 2 * u.h && Math.abs(q.a - r.a) < 8 && q.h <= r.h + 1 && !dida(q.s));
         if (!x) break; rr.push(u = x); usate.add(x);
       }
-      return { rr, b: rr.map(bx).reduce(unisci) };
+      return { rr, k: r.s.slice(0, 12), t: /^\W*t/i.test(r.s), b: rr.map(bx).reduce(unisci) };
     });
     // etichette: testo corto e non più grande del corpo, che non è didascalia (fa da ponte fra i pezzi di un disegno)
     const et = ls.filter(r => !usate.has(r) && r.s.trim().length <= 30 && r.h <= 1.5 * hm).map(bx);
-    type Pezzo = { b: Box; img: boolean; n: number };
-    const insieme = (xx: Pezzo[], k: (x: Pezzo, i: number) => string | number) => {
-      const m = new Map<string | number, Pezzo>(); xx.forEach((x, i) => { const c = k(x, i), g = m.get(c); m.set(c, g ? { b: unisci(g.b, x.b), img: g.img || x.img, n: g.n + x.n } : x); }); return [...m.values()];
+    const perChiave = (xx: Pezzo[], k: (x: Pezzo, i: number) => string | number) => {
+      const m: Record<string, Pezzo[]> = {}; xx.forEach((x, i) => { const c = '_' + k(x, i); (m[c] = m[c] || []).push(x); }); return Object.values(m);   // «_»: chiavi nell'ordine d'arrivo, non numerico
     };
-    // una pagina può avere centinaia di migliaia di tracciati: prima si uniscono quelli con i bordi negli stessi quadretti da 9 pt (di certo vicini); poi, dall'alto,
-    // ogni pezzo si confronta solo con quelli che cominciano entro 18 pt dalla sua fine
-    const nodi = [...insieme(sc.map(x => ({ ...x, n: 1 })), x => x.b.map(z => z / 9 | 0).join()), ...et.map(b => ({ b, img: false, n: 0 }))].sort((a, b) => a.b[1] - b.b[1]), pa = nodi.map((_, i) => i);
-    const radice = (i: number) => { while (pa[i] !== i) i = pa[i] = pa[pa[i]]; return i; };   // senza ricorsione: su una catena lunga lo stack finiva
-    for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length && nodi[j].b[1] <= nodi[i].b[3] + 18; j++)
-      if (nodi[i].n + nodi[j].n && vuoto(nodi[i].b, nodi[j].b, 0) <= 18 && vuoto(nodi[i].b, nodi[j].b, 1) <= 18) pa[radice(i)] = radice(j);
-    const figure = insieme(nodi, (_, i) => radice(i)).filter(g => Math.min(g.b[2] - g.b[0], g.b[3] - g.b[1]) >= 20 && area(g.b) >= .012 * W * H && (g.img || g.n >= 6));
+    const uno = (xx: Pezzo[]) => xx.reduce((g, x) => ({ b: unisci(g.b, x.b), n: g.n + x.n }));
+    // una pagina può avere centinaia di migliaia di tracciati: prima si uniscono quelli con i bordi negli stessi quadretti da 9 pt (di certo vicini)
+    const nodi = [...perChiave(sc, x => x.b.map(z => z / 9 | 0).join()).map(uno), ...et.map(b => ({ b, n: 0 }))].sort((a, b) => a.b[1] - b.b[1]);
+    const vale = ({ b, n }: Pezzo) => Math.min(b[2] - b[0], b[3] - b[1]) >= 20 && area(b) >= .006 && n >= 6;
+    // i pannelli di una figura sola, uno sotto l'altro senza didascalie in mezzo, restano insieme anche dopo la separazione
+    const colonna = (gg: Pezzo[], s: number) => gg.reduce((oo: Pezzo[], g) => {
+      const i = oo.findIndex(o => Math.min(o.n, g.n) > 5 && !vuoto(o.b, g.b, 0) && vuoto(o.b, g.b, 1) <= s && !dd.some(d => !via(d.b, unisci(o.b, g.b))));
+      if (i < 0) oo.push(g); else oo[i] = uno([oo[i], g]); return oo;
+    }, []);
+    // poi, dall'alto, ogni pezzo si confronta solo con quelli che cominciano entro `s` pt dalla sua fine. Un gruppo che contiene due didascalie diverse (non la
+    // copia nascosta che molti PDF hanno per l'accessibilità) sono due figure vicine, come le cornici affiancate di molte riviste: si rifà con metà distanza (24/12)
+    const gruppi = (xx: Pezzo[], s: number): Pezzo[] => {
+      const pa = xx.map((_, i) => i), radice = (i: number) => { while (pa[i] !== i) i = pa[i] = pa[pa[i]]; return i; };   // senza ricorsione: su una catena lunga lo stack finiva
+      xx.forEach((x, i) => { for (let j = i, y; (y = xx[++j]) && y.b[1] <= x.b[3] + s;) if (x.n + y.n && vuoto(x.b, y.b, 0) <= s && vuoto(x.b, y.b, 1) <= s) pa[radice(i)] = radice(j); });
+      return perChiave(xx, (_, i) => radice(i)).flatMap(yy => { const g = uno(yy), q = s > 3 && dd.filter(d => !via(d.b, g.b)).some((d, _, [e]) => d.k !== e.k) ? colonna(gruppi(yy, s / 2), s).filter(vale) : []; return q[0] ? q : g; });   // spezzato in briciole: resta intero
+    };
+    const figure = gruppi(nodi, 18).filter(vale);
     // Una didascalia per figura, entro un quinto della pagina, dalla coppia più vicina. In una pagina le didascalie dello stesso tipo (figure o tabelle) stanno tutte
     // dalla stessa parte, sopra o sotto; a lato e dentro valgono sempre. Senza questa regola, in colonna, quella della tabella dopo poteva prendersi la tabella prima (24/12).
     // Si provano le quattro combinazioni e si tiene quella che ne sistema di più, più da vicino; quasi a parità (20 pt) vale l'uso: sotto le figure, sopra le tabelle.
     // Una didascalia non ne scavalca un'altra per arrivare a un disegno. I disegni affiancati a quello preso sono altri pannelli della stessa figura
-    type Coppia = { d: typeof dd[0]; gg: Pezzo[]; b: Box; x: number };
-    const L = .2 * H, vicine = dd.flatMap(d => figure.map((g): Coppia => ({ d, gg: [g], b: g.b, x: vuoto(d.b, g.b, 0) + vuoto(d.b, g.b, 1) }))).filter(({ d: { b: d }, b: g, x }) => x < L && !(x && dd.some(({ b }) => {
+    // tabella (24/12): se è disegnata solo la testa (niente oltre 40 pt dall'inizio, senza contare le etichette) il riquadro si allunga fino alla riga che la chiude
+    // (stessi bordi) o, se non c'è, fino alla didascalia dopo nella colonna o al fondo della pagina: mai mezza tabella
+    const alta = (g: Box) => nodi.some(x => x.n && !via(x.b, g) && x.b[3] > g[1] + 40);
+    for (const { b: d, rr, t: tab } of dd) {
+      const g = figure.filter(g => g.b[3] > rr[0].y && via(g.b, d) < 40).sort((p, q) => via(p.b, d) - via(q.b, d))[0]; if (!g || !tab || alta(g.b)) continue;
+      const [l, t, r, z] = g.b, fondi = [...perChiave(nodi.filter(({ b, n }) => n && b[3] - b[1] < 4), x => x.b[1] | 0).map(uno).filter(({ b }) => b[0] < l + 9 && b[2] > r - 9), ...dd.filter(({ b }) => !vuoto(b, g.b, 0))];
+      nodi.push({ b: g.b = [l, Math.max(t, d[1] - 2), r, Math.min(H, ...fondi.map(x => x.b[1]).filter(y => y > z))], n: 1 });
+    }
+    type Coppia = { d: typeof dd[0]; g: Pezzo; b: Box; x: number };
+    const vicine = dd.flatMap(d => figure.map((g): Coppia => ({ d, g, b: g.b, x: via(d.b, g.b) }))).filter(({ d: { b: d, t }, b: g, x }) => x < .2 * H && (!t || alta(g)) && !(x && dd.some(({ b }) => {
       const e = b[1] + b[3], m = d[1] + d[3]; return !vuoto(b, d, 0) && (m < e && e < 2 * g[3] || 2 * g[1] < e && e < m);
     }))).sort((a, b) => a.x - b.x || a.d.b[1] - b.d.b[1]);
     let scelte: Coppia[] = [], meglio = 1e9;
     for (const figSopra of [0, 1]) for (const tabSotto of [0, 1]) {
-      const c: Coppia[] = [], lato = vicine.filter(({ d: { b: d, rr }, b: g }) => {
-        const m = d[1] + d[3], sopra = /^\W*t/i.test(rr[0].s) ? !tabSotto : figSopra;
+      const c: Coppia[] = [], lato = vicine.filter(({ d: { b: d, t }, b: g }) => {
+        const m = d[1] + d[3], sopra = t ? !tabSotto : figSopra;
         return (sopra ? m < g[1] + g[3] : m > g[1] + g[3]) || !vuoto(d, g, 1) && (vuoto(d, g, 0) || 2 * g[1] < m && m < 2 * g[3]);
       });
       // ogni didascalia guarda solo il disegno più vicino dalla sua parte: se è di un'altra resta senza, mai uno più lontano (costa 30 pt: di solito sono due disegni
       // che si toccano, non si cambia parte per questo). Poi i pannelli rimasti liberi
-      const preso = (q: Coppia) => c.some(o => o.gg.includes(q.gg[0]));
+      const presi: Pezzo[] = [];
       let costo = 20 * (figSopra + tabSotto);
-      for (const q of lato) if (lato.find(o => o.d === q.d) === q) { costo += q.x - L; if (preso(q)) costo += 30; else c.push({ ...q }); }
-      for (const q of lato) { const o = c.find(o => o.d === q.d); if (o && !preso(q) && !vuoto(o.b, q.b, 1) && !vuoto(q.d.b, q.b, 0)) { o.gg = [...o.gg, ...q.gg]; o.b = unisci(o.b, q.b); } }
+      for (const q of lato) if (lato.find(o => o.d === q.d) === q) { costo += q.x - .2 * H; if (presi.includes(q.g)) costo += 30; else presi.push(q.g), c.push({ ...q }); }
+      for (const q of lato) { const o = c.find(o => o.d === q.d); if (o && !presi.includes(q.g) && !vuoto(o.b, q.b, 1) && !vuoto(q.d.b, q.b, 0)) presi.push(q.g), o.b = unisci(o.b, q.b); }
       if (costo < meglio) { meglio = costo; scelte = c; }
     }
-    const out: Fig[] = [];
-    // 6 pt di margine attorno al disegno
-    for (const { d, b: g } of scelte) {
-      const lati = [W, H, W, H], b = g.map((z, i) => i < 2 ? Math.max(0, z - 6) : Math.min(lati[i], z + 6));
-      // il margine non entra nella didascalia
-      for (const i of [0, 1]) {
-        if (d.b[i] >= g[i + 2] - 1) b[i + 2] = Math.min(b[i + 2], d.b[i] - 1);
-        if (d.b[i + 2] <= g[i] + 1) b[i] = Math.max(b[i], d.b[i + 2] + 1);
-      }
+    return scelte.map(({ d, b: g }): Fig => {
       const s = d.rr.map(r => r.s.trim()).join(' ');
-      out.push({ num: nominate(s)[0].num, dida: dida(s) || s, box: b.map((z, i) => z / lati[i]) as Box });
-    }
-    return out.sort((a, b) => a.box[1] - b.box[1]);
+      // 6 pt di margine attorno al disegno, che non entra nella didascalia (`q` = quanto la didascalia sta oltre quel lato)
+      return { num: nominate(s)[0].num, dida: dida(s) || s, box: g.map((z, i) => { const v = i < 2 ? -1 : 1, q = (d.b[(i + 2) % 4] - z) * v; return Math.max(0, Math.min(1, (z + v * (q < -1 ? 6 : Math.min(6, q - 1))) / (i % 2 ? H : W))); }) as Box };
+    }).sort((a, b) => a.box[1] - b.box[1]);
   }
 
   /** Il ritaglio della figura in JPEG, largo `px` (la scala non passa 12 e il disegno 4 milioni di pixel). */
@@ -135,19 +145,17 @@ const FigureLibro = (() => {
   const diPagina = (lib: LibroRec, n: number) => PaginaLibro.una('f|', lib, n, async q => trova(await q.doc.getPage(q.n), Locale.didascalia)).catch(() => null);
 
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
-   *  libro). Didascalia nel testo ma nessuna figura trovata sulla pagina: la fascia della pagina, come prima (voce 128). */
+   *  libro). Didascalia nel testo ma figura non trovata: la fascia della pagina (voce 128) o, se nella pagina se ne trova un'altra,
+   *  la pagina intera (24/12: prima spariva; la fascia poteva mostrare l'altra). Non se quel nome ha già una figura trovata: è una frase che comincia con «Table 2. …». */
   async function delConcetto(lib: LibroRec, pagine: PagLz[]): Promise<FigLz[]> {
-    const out: FigLz[] = []; if (typeof PaginaLibro == 'undefined') return out;
-    for (const p of pagine.filter(x => Locale.didascalia(x.testo))) {
-      const fs = await diPagina(lib, p.n);
-      if (fs?.[0]) { for (const f of fs) out.push({ dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) }); continue; }
-      const d = Locale.didascalia(p.testo)!;
-      out.push({ dida: d, n: p.n, s: p.s, img: fs && PaginaLibro.immagine(lib, p.n).then(async u => {
-        if (!u) return null; const q = await PaginaLibro.pagina(lib, p.n), f = q && await PaginaLibro.fascia(await q.doc.getPage(q.n), d).catch(() => null);
-        return f ? PaginaLibro.ritaglia(u, f) : u;
-      }) });
+    const k = (d: string) => nominate(d)[0].k, out: { d: string; p: PagLz; f?: Fig; x?: Fig }[] = [];
+    for (const p of pagine) {
+      const dd = p.testo.split('\n').flatMap(r => Locale.didascalia(r) || []); if (!dd[0]) continue;
+      const fs = await diPagina(lib, p.n) || []; for (const f of fs) out.push({ d: f.dida, p, f });
+      for (const d of dd) if (!out.some(o => o.p === p && k(o.d) === k(d))) out.push({ d, p, x: fs[0] });
     }
-    return out;
+    return out.filter(o => o.f || !out.some(x => x.f && k(x.d) === k(o.d)))
+      .map(({ d, p, f, x }) => ({ dida: d, s: p.s, img: f ? ritaglio(lib, p.n, f) : PaginaLibro.conDida(lib, p.n, d, x) }));
   }
 
   let giro = 0;
@@ -290,13 +298,13 @@ const FigureLibro = (() => {
   /** D3: a Claude le figure ritagliate del concetto (al più 4, larghe 800 px) con la nota che le elenca; oltre la quarta, o senza
    *  ritaglio, solo la didascalia. null se non c'è nessun ritaglio (resta la strada delle pagine intere). */
   async function perClaude(lib: LibroRec, pagine: PagLz[]): Promise<{ nota: string; img: string[] } | null> {
-    const fs: { f: Fig; p: PagLz }[] = [];
-    for (const p of pagine.filter(x => Locale.didascalia(x.testo))) for (const f of await diPagina(lib, p.n) || []) fs.push({ f, p });
-    const img = (await Promise.all(fs.slice(0, 4).map(x => ritaglio(lib, x.p.n, x.f, 800).catch(() => null)))), si = fs.filter((_, k) => img[k]), no = fs.filter((_, k) => !img[k]);
+    const fs: (Fig & { n: number; s: string })[] = [];
+    for (const p of pagine.filter(x => Locale.didascalia(x.testo))) for (const f of await diPagina(lib, p.n) || []) fs.push({ ...f, n: p.n, s: p.s });
+    const img = await Promise.all(fs.slice(0, 4).map(x => ritaglio(lib, x.n, x, 800))), si = fs.filter((_, k) => img[k]), no = fs.filter((_, k) => !img[k]);
     if (!si.length) return null;
-    const el = (x: typeof fs) => x.map(y => y.f.dida + ' [p. ' + y.p.s + ']').join('; '), es = si[0];
+    const el = (x: typeof fs) => x.map(y => y.dida + ' [p. ' + y.s + ']').join('; '), es = si[0];
     return { img: img.filter(Boolean) as string[], nota: '\nLe immagini allegate sono le figure ritagliate dalle pagine, in quest\'ordine: ' + el(si)
-      + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.f.num + '» [p. ' + es.p.s + ']; se non servono, ignorale.'
+      + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.num + '» [p. ' + es.s + ']; se non servono, ignorale.'
       + (no.length ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
   }
   return { trova, metti, pronte: () => pronte, perClaude, zoom, lega: () => lega(), diPagina, ritaglio };

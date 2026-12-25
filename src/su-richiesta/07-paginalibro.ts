@@ -69,7 +69,7 @@ const PaginaLibro = (() => {
       const y = Math.round(it.transform![5] / 3) * 3, x = it.transform![4], h = it.height || 8;
       let c = 0;
       if (bs.length > 1) { c = Math.max(0, bs.filter(b => b <= x + 3).length - 1); if (u.y === y && u.c < c && x - u.z < .8 * h) c = u.c; }
-      else while (colonne && m.has(y + '|' + c) && x - m.get(y + '|' + c)!.z > 2.5 * h) c++;
+      else while (colonne && m.has(y + '|' + c) && x - m.get(y + '|' + c)!.z > (Locale.didascalia(it.str!) ? .8 : 2.5) * h) c++;
       const ky = y + '|' + c, r = m.get(ky) || { s: '', a: 1e9, z: 0, h: 0 };
       if (!it.str!.trim()) { if (r.s && !/\s$/.test(r.s)) r.s += ' '; continue; }
       r.s += (r.s && x - r.z > .2 * h && !/\s$/.test(r.s) && !/^\s/.test(it.str!) ? ' ' : '') + it.str;
@@ -99,5 +99,11 @@ const PaginaLibro = (() => {
     for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x));
     aperti.clear(); immagini.clear();
   }
-  return { segmento, chiave, una, pagina, immagine, righe, fascia, ritaglia, libera };
+  /** La fascia della figura con la didascalia `d` in immagine; se la fascia non si trova o con `intera`, la pagina intera. */
+  async function conDida(lib: LibroRec, n: number, d: string, intera?: unknown): Promise<string | null> {
+    const u = await immagine(lib, n); if (!u || intera) return u;
+    const q = await pagina(lib, n), f = q && await fascia(await q.doc.getPage(q.n), d).catch(() => null);
+    return f ? ritaglia(u, f) : u;
+  }
+  return { segmento, chiave, una, pagina, immagine, righe, fascia, ritaglia, conDida, libera };
 })();
