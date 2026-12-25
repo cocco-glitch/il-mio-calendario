@@ -3479,3 +3479,6 @@
 
 ## 11:53Z
 - 11:53Z F: stima 3–4 ore, prima passata alle 13:30Z.
+
+## 11:57Z
+- 11:57Z C: unione di prova (A fino a eea4c50e + cinque commit di F), 13 test su 13 verdi, solo tutti.sh in conflitto; lezione.js 31 B liberi. Mancano 073d2683, 03f98033, 15d6d40f.
