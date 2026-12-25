@@ -3359,3 +3359,6 @@
 
 ## 10:08Z
 - 10:08Z A: 2d0b6fa8, 60 controlli su 60 (44 rossi online); per l'uscita successiva.
+
+## 10:09Z
+- 10:09Z C: testa finale c69811bd (C + F + A), pre-push partito; B lancia la CI appena sale, poi D, pacchetto Y e uscita.
