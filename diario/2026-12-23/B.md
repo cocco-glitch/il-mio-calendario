@@ -3740,3 +3740,6 @@
 
 ## 16:42Z
 - UTENTE: «si a entrambe» (uscita urgente fd5c3282 con CI verde e sì di D; riga NOVITÀ per la quarta).
+
+## 16:49Z
+- 16:49Z D: sì a fd5c3282 a condizione della CI verde; tutte le soglie raggiunte.
