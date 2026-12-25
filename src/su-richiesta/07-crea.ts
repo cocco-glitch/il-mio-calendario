@@ -37,7 +37,7 @@ const Crea = (() => {
     const tutti = libriScelta(), libri = tutti.slice(0, tutti.length > 6 ? 5 : 6);   // U-052: l'unica sorgente (prima anche i PDF senza id)
     const appunti = Stato.tutti<Appunto>('appunto').filter(a => !a.deleted && a.testo.trim()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
     const mappe = Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.nodi.some(n => n.padre !== null && n.t.trim())).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
-    return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia), indice: !!(l.indice || []).length })), appunti, altri: tutti.length > libri.length,
+    return { piani, libri: libri.map(l => ({ id: l.id, nome: nomiLibri(tutti)(l), materia: nomeMateria(l.materia), indice: !!(l.indice || []).length })), appunti, altri: tutti.length > libri.length,
       mappe: mappe.map(m => ({ id: m.id, titolo: m.titolo, voto: m.revisione ? m.revisione.voto : undefined })) };
   }
   function esegui(cosa: CosaCrea, f: FonteCrea): void {
