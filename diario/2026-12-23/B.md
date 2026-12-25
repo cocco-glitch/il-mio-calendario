@@ -3308,3 +3308,6 @@
 
 ## 09:11Z
 - 09:11Z D: «Libro e pagine» perde i cambi arrivati da un altro dispositivo; correzione ad A, libero.
+
+## 09:12Z
+- 09:12Z C: rosso di zerotoken spiegato, 8a130975 in locale; A consegna «Libro e pagine» 09:45Z. Testa finale di C verso 10:15Z.
