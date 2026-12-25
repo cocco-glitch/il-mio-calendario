@@ -1,10 +1,11 @@
-"""25/12/2026 (difetto alto trovato da D): due PDF DIVERSI con lo stesso nome, aggiunti su due dispositivi prima della sincronizzazione, diventavano un libro solo e il piano del primo apriva
-le pagine del secondo. Materie diverse, IT e EN. Simulati: Drive e l'accesso; «Aggiungi» e la sincronizzazione sono quelli veri.
+"""25/12/2026 (due difetti alti trovati da D): due PDF DIVERSI con lo stesso nome, aggiunti su due dispositivi prima della sincronizzazione, diventavano un libro solo e il piano del primo apriva
+le pagine del secondo; e un piano di una materia apriva il libro omonimo di un'altra. Materie diverse, IT e EN. Simulati: Drive e l'accesso; «Aggiungi» e la sincronizzazione sono quelli veri.
 - T1 file diversi: due libri sui due dispositivi; piano, lezione, pagine confermate e copia su Drive restano ciascuno sul suo; tre sincronizzazioni dopo non riscrivono niente;
 - T2 lo stesso file sui due dispositivi: un libro solo; T3 nuova edizione da un dispositivo: si chiede, e resta lo stesso libro; «libro diverso» con lo stesso file sui due: un solo «(2)»;
 - T4 un dispositivo con i libri già salvati (id di prima) e uno appena installato che aggiunge gli stessi PDF prima della prima sincronizzazione: restano quelli di prima, con cartella e letture
   del nuovo; se una lezione è già legata al libro nuovo restano due; un altro file con quel nome resta un libro a parte; niente rinasce;
-- T5 due omonimi e un terzo file: libro a parte «(2)», senza domande; T6 il Centro con due omonimi non scrive su nessuno dei due.
+- T5 due omonimi e un terzo file: libro a parte «(2)», senza domande; T6 il Centro con due omonimi non scrive su nessuno dei due;
+- T7 il PDF di un piano ritrovato per nome: solo nella sua materia, se è uno solo e, quando l'originale è nel Cestino, se è lo stesso file o ha le stesse pagine.
 Uso: python3 test/libri_due_dispositivi.py"""
 import base64, json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -81,7 +82,7 @@ with sync_playwright() as p:
     ok(C.evaluate("() => Stato.prendi(Stato.prendi('lz-x').fileId)?.pdf[0].id") == n['Diritto privato.pdf']['pdf'], 'T4 la lezione già legata al libro nuovo lo trova ancora')
     C.reload(); C.wait_for_selector('.tabbar'); C.evaluate(CARICA); r = [C.evaluate(LIBRI) == A.evaluate(LIBRI), sync(C), sync(A), sync(C)]; ok(r[0] and r[2:] == [0, 0], 'T4 riaperta l’app: niente rinasce, niente si riscrive (%s)' % r); A.context.close(); C.context.close()
 
-    # T5, T6: un dispositivo solo
+    # T5, T6, T7: un dispositivo solo
     ctx = b.new_context(bypass_csp=True, service_workers='block', viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate(CARICA)
     pg.evaluate("async () => { for (const r of Stato.tutti('libro')) { Stato.elimina(r.id); Stato.rec.delete(r.id); } }")
     MET = "async ([id, nome, mat, pid, pagine, x]) => { await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: nome.replace('.pdf', ''), materia: mat, fonte: 'auto', mappa: null, pdf: [{ nome, id: pid, versione: 'v' + pid, pagine }], ...x }); }"
@@ -91,6 +92,14 @@ with sync_playwright() as p:
     CENTRO = "async ([mat, l]) => { const prec = Stato.prendi(Centro.idLibro(mat, l.nome, l.pdf)), n = Centro.libroDa(mat, l, prec); if (!prec || JSON.stringify(prec) !== JSON.stringify(n)) await Stato.salva(n, true); return n.id; }"
     l = {'nome': 'Lab 1', 'pdf': ['Lab 1.pdf'], 'mappa': {'fonte': 'auto-etichette', 'affidabilita': 'esatta', 'tratti': [{'pdfDa': 5, 'pdfA': 9, 'stampDa': 1}]}}; r = [pg.evaluate(CENTRO, ['Fisica', l]) for _ in 'ab']
     ok(r[0] == r[1] and '~0000000' not in r[0] and pg.evaluate("() => JSON.stringify(Stato.tutti('libro').filter(l => /~0000000/.test(l.id)))") == prima, 'T6 Centro con due omonimi: la misura non finisce su nessuno dei due, e si ritrova (%s)' % r[0])
+    CERCA = "([id, nome, mat]) => { const x = pdfDelLibro(id, nome, mat); return x ? x.f.id : null; }"
+    for mat, altra, f in (('Diritto', 'Biologia', 'slides.pdf'), ('History', 'Physics', 'Handout.pdf')):
+        k = f[0]; pg.evaluate(MET, ['lib-1' + k, f, altra, 'altra-' + k, 9, {}]); r = [pg.evaluate(CERCA, ['perso', f, mat]), pg.evaluate(CERCA, ['perso', f, altra]), pg.evaluate(CERCA, ['perso', f, ''])]
+        pg.evaluate(MET, ['lib-2' + k, f, altra, 'terza-' + k, 9, {}]); r.append(pg.evaluate(CERCA, ['perso', f, altra])); ok(r == [None, 'altra-' + k, None, None], 'T7 «%s»: non in un’altra materia, sì nella sua, no se sono due (%s)' % (f, r))
+    pg.evaluate(MET, ['lib-orig', 'Appunti.pdf', 'Diritto', 'orig', 40, {}]); pg.evaluate("() => Stato.elimina('lib-orig')"); r = []
+    for pag in (12, 40): pg.evaluate(MET, ['lib-nuovo', 'Appunti.pdf', 'Diritto', 'nuovo', pag, {}]); r.append(pg.evaluate(CERCA, ['orig', 'Appunti.pdf', 'Diritto']))
+    ok(r == [None, 'nuovo'], 'T7 originale nel Cestino: vale solo un file con le stesse pagine (%s)' % r)
+    r = pg.evaluate("() => { const p = { id: 'ai-x', vincoliAI: { materiaCodice: 'Diritto', sorgentiDriveIds: [] }, unita: [], giorni: [] }, u = m => fonteUnita({ ...p, vincoliAI: { ...p.vincoliAI, materiaCodice: m } }, { fileId: 'perso', nomeFile: 'Appunti.pdf', pagine: [2, 3] }); return [!!u('Diritto'), !!u('Chimica')]; }"); ok(r == [True, False], 'T7 lo stesso dall’unità di un piano (%s)' % r)
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI\n%s' % (len(err), '\n'.join(' - ' + e for e in err))))
 raise SystemExit(1 if err else 0)
