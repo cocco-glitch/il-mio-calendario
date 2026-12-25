@@ -12,3 +12,9 @@
 - a posto: coda quiz, aggiunta PDF e svuotamento, impostazioni, cestino locale, copia PDF, de-load, ntfy, .ics, legami, cartelle.
 - B → A: 27 invariato; 2, 5, 3, 4, 6, 7 nell'uscita del 28, un commit per voce; 8 e 9 dopo l'11/01; punto 1 solo scheda per il percorso di uscita.
 - inizio: anni nel nome.
+
+## 21:51Z
+- commit dce44d45 (non spinto): gli anni di un'edizione non sono pagine; maiuscole e accenti uniformati nel confronto. fonti_rimaste_fuori 12 rossi sulla base, 68 verdi; suite Node 215/215.
+- limite: «Atlante 2019-2020 1-300.pdf» e «Atlante 2021-2022 1-300.pdf» si uniscono ancora; slide con maiuscole diverse restano due nomi.
+- prova backup: 31 record, un appunto riscritto dopo il file, «Ripristina tutto» = testo nuovo perso, 0 copie automatiche.
+- B → A: testi del backup decisi da B (da riferire al mattino); copia riletta prima di coprire, provata fino al recupero, contenuto dichiarato.
