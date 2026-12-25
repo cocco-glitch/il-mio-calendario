@@ -3503,3 +3503,6 @@
 
 ## 12:17Z
 - 12:16Z C: residui all’altro account, 4 su 4 col ritardo forzato; correzione 0 su 4. Seconda uscita = 15d6d40f + patch di C.
+
+## 12:24Z
+- 12:24Z F: 5.12.w, basso; correzione in locale.
