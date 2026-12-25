@@ -460,6 +460,8 @@ const Stato = (() => {
     try { if (n) sessionStorage.setItem('imc-scartati', String(n)); else sessionStorage.removeItem('imc-scartati'); } catch (_) { /* vietato: niente avviso */ }
   }
   function fermati(ms: number, resta?: boolean): void {
+    // approvata dall'utente il 25/12: solo se l'attesa si sente (all'apertura se n'è già andato mezzo secondo a cercare le altre finestre). La toglie la ricarica
+    if (!ferma0 && ms >= 5000) setTimeout(() => avviso('Un’altra finestra sta cancellando i dati da questo dispositivo: aspetta qualche secondo, questa si ricarica da sola.', 0), caricata ? 800 : 300);
     if (!ferma0) conta = caricata;   // fermata mentre si apriva: di chi studia non c'è ancora niente, solo i pacchetti che l'app carica da sé (D: «7 modifiche non salvate», falso)
     if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
     ferma0 ||= (async () => {

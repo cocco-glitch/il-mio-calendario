@@ -2,6 +2,7 @@
 e a volte avvisava «7 modifiche non salvate»: erano i pacchetti che l'app carica da sé.
 - U una finestra sola, segno lasciato 0, 1 e 3 s prima: si usa subito, i dati ci sono, ciò che si salva resta, niente ricariche né avvisi; V chiusa davvero durante la cancellazione (bloccata un attimo prima di svuotare);
 - D due finestre, l'altra sta cancellando davvero: quella appena aperta aspetta e non scrive, a cancellazione finita si ricarica vuota, senza falsi avvisi.
+- F l'attesa si spiega: «Un'altra finestra sta cancellando…» entro 1 s, a chi apre in quel momento e a chi era già aperto, intera a 360 px anche col testo grande; alla ricarica non c'è più; mai se si riparte subito;
 - M una modifica vera non si nasconde mai: scritta in una finestra già aperta dopo che l'altra ha cominciato a svuotare, alla ricarica si dice; rimasta nella copia d'emergenza (disco guasto) e riaperta
   durante una cancellazione che poi muore, torna al suo posto.
 Dati inventati, niente rete. Uso: python3 test/riapertura_cancella.py"""
@@ -16,11 +17,11 @@ def ok(c, m, d=''):
 SPIA = "(() => { const S = sessionStorage; S.aperta = +(S.aperta || 0) + 1; let u = 0; const f = t => { if (document.body?.inert) S.ferma = +(S.ferma || 0) + (u ? t - u : 0); u = t; requestAnimationFrame(f); }; requestAnimationFrame(f); })()"
 SALVA = "async i => { await Stato.salva({ id: i, type: 'appunto', updatedAt: 0, titolo: i, testo: 'x' }); await Stato.scritto(); }"
 DISCO = "async () => (await DB.apri()).map(r => r.id).filter(i => i.startsWith('ap-')).sort()"
-VISTO = "() => [Math.round(sessionStorage.ferma || 0), +sessionStorage.aperta, sessionStorage.getItem('imc-scartati'), [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).filter(t => /non salvat/.test(t))]"
+VISTO = "() => [Math.round(sessionStorage.ferma || 0), +sessionStorage.aperta, sessionStorage.getItem('imc-scartati'), [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).filter(t => /non salvat|altra finestra/.test(t))]"
 BLOCCA = "() => { const v = DB.svuota; DB.svuota = async p => { window.__li = true; await new Promise(r => { window.__via = r; }); await v(p); }; window.__fine = Stato.svuotaLocale(); }"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    def nuovo(): k = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); k.add_init_script(MASCOTTE_SPENTA + ';' + SPIA); return k
+    def nuovo(): k = b.new_context(viewport={'width': 360, 'height': 780}, device_scale_factor=2 if os.environ.get('IMC_FOTO') else 1, locale='it-IT', service_workers='block'); k.add_init_script(MASCOTTE_SPENTA + ';' + SPIA); return k
     def apri(k):
         g = k.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.goto(ruolo_url(BASE + 'index.html', 'owner')); g.wait_for_selector('.tabbar'); return g
     def pronta(g, m, attesi):
@@ -42,6 +43,22 @@ with sync_playwright() as p:
     g.evaluate("() => { __via(); return __fine; }"); h.wait_for_function("() => !window.__prima && typeof Stato !== 'undefined' && Stato.rec.size > 0", timeout=9000); h.wait_for_selector('.tabbar')
     r = [h.evaluate(DISCO), h.evaluate("() => document.body.inert"), h.evaluate(VISTO)[1:]]; ok(r == [[], False, [2, None, []]], 'D l’altra finestra cancella davvero: questa aspetta, non scrive, si ricarica vuota e non dà falsi avvisi', r)
     h.evaluate(SALVA, 'ap-3'); r = h.evaluate(DISCO); ok(r == ['ap-3'], 'D e da lì si salva come sempre', r); k.close()
+    # F
+    FRASE = 'Un’altra finestra sta cancellando i dati da questo dispositivo: aspetta qualche secondo, questa si ricarica da sola.'
+    LEGGE = "() => [...document.querySelectorAll('#avvisi .avviso')].filter(x => /altra finestra/.test(x.textContent)).map(x => { const q = x.getBoundingClientRect(); return [x.textContent.includes(%r), q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight, x.scrollWidth <= x.clientWidth + 1, Math.round(q.height)]; })" % FRASE
+    corpo = {}
+    for caso in ('si apre adesso', 'era già aperta'):
+        for grande in (1, 1.25):
+            k = nuovo(); g = apri(k); g.evaluate("t => { const i = Stato.prendi('impostazioni'); return Stato.salva({ ...i, scala: t }).then(() => Stato.scritto()); }", grande)
+            if caso != 'si apre adesso': h = apri(k)
+            g.evaluate(BLOCCA); g.wait_for_function("() => !!window.__li")
+            if caso == 'si apre adesso': h = apri(k)
+            h.wait_for_function("() => document.body.inert"); h.evaluate('() => { window.__prima = true; }')
+            h.wait_for_function("() => /altra finestra/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=4000); r = h.evaluate(LEGGE); f = h.evaluate(VISTO)[0]
+            corpo[grande] = r[0][3]; ok([x[:3] for x in r] == [[True, True, True]] and f < 1500, 'F %s, testo %s: la frase c’è, una sola, intera a 360 px' % (caso, grande), [r, f])
+            if os.environ.get('IMC_FOTO'): h.screenshot(animations='disabled', path=os.path.join(os.environ['IMC_FOTO'], 'attesa-%s-%s.png' % ('apre' if 'adesso' in caso else 'aperta', grande)))
+            g.evaluate("() => { __via(); return __fine; }"); h.wait_for_function("() => !window.__prima && typeof Stato !== 'undefined' && Stato.rec.size > 0", timeout=9000); h.wait_for_selector('.tabbar'); ok(h.evaluate(LEGGE) == [], 'F %s, testo %s: alla ricarica non c’è più' % (caso, grande)); k.close()
+    ok(corpo[1.25] > corpo[1], 'F col testo grande l’avviso è davvero più alto', corpo)
     k = nuovo(); g = apri(k); h = apri(k); h.evaluate("() => { window.__prima = true; }"); g.evaluate(BLOCCA); g.wait_for_function("() => !!window.__li"); h.wait_for_function("() => document.body.inert")
     r = h.evaluate("async () => { const l = navigator.locks; while ((await l.query()).held.filter(x => /-scheda$/.test(x.name)).length > 1) await new Promise(f => requestAnimationFrame(f)); await Stato.salva({ id: 'ap-7', type: 'appunto', updatedAt: 0, titolo: 'mio', testo: 'scritto da me' }).catch(() => 0); return sessionStorage.getItem('imc-scartati'); }"); ok(r == '1', 'M scritta in una finestra già aperta: contata', r)
     g.evaluate("() => { __via(); return __fine; }"); h.wait_for_function("() => !window.__prima && [...document.querySelectorAll('#avvisi .avviso')].some(x => /1 modifica non salvata/.test(x.textContent))", timeout=9000); ok(True == h.evaluate("() => !Stato.prendi('ap-7')"), 'M e alla ricarica si dice «1 modifica non salvata»'); k.close()
