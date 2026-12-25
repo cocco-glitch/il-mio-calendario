@@ -524,15 +524,16 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
 /** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
  *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
  *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe.
- *  25/12 (D, difetto alto): per nome solo nella materia del piano e se è uno solo: il piano di Diritto con «slides.pdf» eliminato apriva quello di Biologia. E se
- *  l'originale è in un libro nel Cestino, solo lo stesso file o uno con le stesse pagine. Meglio nessun libro che le pagine di un altro. */
+ *  25/12 (D): per nome, prima fra i libri della materia del piano, se è uno solo. In un'altra materia (o scritta in due modi) solo se è l'unico della Biblioteca e il libro del piano non risulta
+ *  eliminato: il piano di Diritto con «slides.pdf» eliminato apriva quello di Biologia. Meglio nessun libro che le pagine di un altro. */
 function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f: PdfLibro } | undefined {
   const n = (x: string) => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
   const suo = c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)); if (suo || !nome) return suo;
-  const o = c.filter(x => x.f.id && n(x.f.nome) === n(nome) && stessaMateria(x.l.materia, materia)), vivi = o.filter(x => (x.l.pdf || []).includes(x.f)), [x, altro] = vivi.length ? vivi : o; if (!x || altro) return undefined;
-  const era = (Array.from(Stato.rec.values()) as LibroRec[]).filter(l => l.type === 'libro' && l.deleted).flatMap(l => [...l.pdf || [], ...l.pdfCestino || []]).find(f => f.id === id);
-  return !era || era.versione && era.versione === x.f.versione || era.pagine && era.pagine === x.f.pagine ? x : undefined;
+  const o = c.filter(x => x.f.id && n(x.f.nome) === n(nome)), attivi = (l: typeof o) => { const v = l.filter(x => (x.l.pdf || []).includes(x.f)); return v.length ? v : l; };
+  const sua = attivi(o.filter(x => stessaMateria(x.l.materia, materia))), x = sua.length ? sua : attivi(o); if (x.length !== 1) return undefined;
+  const eliminato = () => (Array.from(Stato.rec.values()) as LibroRec[]).some(l => l.type === 'libro' && (l.deleted ? JSON.stringify(l).includes(JSON.stringify(id)) : (l.pdfVia?.[id] || 0) > 0));
+  return sua.length || !eliminato() ? x[0] : undefined;
 }
 /** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti
  *  doppi. Resta quello di Drive, che riceve letture, pagine confermate e cartella; il nuovo va via senza passare dal Cestino. Solo se è certo: lo stesso file (id del PDF), l'unico del libro nuovo, che

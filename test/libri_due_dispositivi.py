@@ -5,7 +5,7 @@ le pagine del secondo; e un piano di una materia apriva il libro omonimo di un'a
 - T4 un dispositivo con i libri già salvati (id di prima) e uno appena installato che aggiunge gli stessi PDF prima della prima sincronizzazione: restano quelli di prima, con cartella e letture
   del nuovo; se una lezione è già legata al libro nuovo restano due; un altro file con quel nome resta un libro a parte; niente rinasce;
 - T5 due omonimi e un terzo file: libro a parte «(2)», senza domande; T6 il Centro con due omonimi non scrive su nessuno dei due;
-- T7 il PDF di un piano ritrovato per nome: solo nella sua materia, se è uno solo e, quando l'originale è nel Cestino, se è lo stesso file o ha le stesse pagine.
+- T7 il PDF di un piano ritrovato per nome: quello della sua materia, se è uno; di un'altra solo se è l'unico della Biblioteca e il libro del piano non risulta eliminato.
 Uso: python3 test/libri_due_dispositivi.py"""
 import base64, json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -94,12 +94,14 @@ with sync_playwright() as p:
     ok(r[0] == r[1] and '~0000000' not in r[0] and pg.evaluate("() => JSON.stringify(Stato.tutti('libro').filter(l => /~0000000/.test(l.id)))") == prima, 'T6 Centro con due omonimi: la misura non finisce su nessuno dei due, e si ritrova (%s)' % r[0])
     CERCA = "([id, nome, mat]) => { const x = pdfDelLibro(id, nome, mat); return x ? x.f.id : null; }"
     for mat, altra, f in (('Diritto', 'Biologia', 'slides.pdf'), ('History', 'Physics', 'Handout.pdf')):
-        k = f[0]; pg.evaluate(MET, ['lib-1' + k, f, altra, 'altra-' + k, 9, {}]); r = [pg.evaluate(CERCA, ['perso', f, mat]), pg.evaluate(CERCA, ['perso', f, altra]), pg.evaluate(CERCA, ['perso', f, ''])]
-        pg.evaluate(MET, ['lib-2' + k, f, altra, 'terza-' + k, 9, {}]); r.append(pg.evaluate(CERCA, ['perso', f, altra])); ok(r == [None, 'altra-' + k, None, None], 'T7 «%s»: non in un’altra materia, sì nella sua, no se sono due (%s)' % (f, r))
-    pg.evaluate(MET, ['lib-orig', 'Appunti.pdf', 'Diritto', 'orig', 40, {}]); pg.evaluate("() => Stato.elimina('lib-orig')"); r = []
-    for pag in (12, 40): pg.evaluate(MET, ['lib-nuovo', 'Appunti.pdf', 'Diritto', 'nuovo', pag, {}]); r.append(pg.evaluate(CERCA, ['orig', 'Appunti.pdf', 'Diritto']))
-    ok(r == [None, 'nuovo'], 'T7 originale nel Cestino: vale solo un file con le stesse pagine (%s)' % r)
-    r = pg.evaluate("() => { const p = { id: 'ai-x', vincoliAI: { materiaCodice: 'Diritto', sorgentiDriveIds: [] }, unita: [], giorni: [] }, u = m => fonteUnita({ ...p, vincoliAI: { ...p.vincoliAI, materiaCodice: m } }, { fileId: 'perso', nomeFile: 'Appunti.pdf', pagine: [2, 3] }); return [!!u('Diritto'), !!u('Chimica')]; }"); ok(r == [True, False], 'T7 lo stesso dall’unità di un piano (%s)' % r)
+        k = f[0]; pg.evaluate(MET, ['lib-1' + k, f, altra, 'altra-' + k, 9, {}]); r = [pg.evaluate(CERCA, ['perso', f, m]) for m in (altra, mat, '')]
+        for q, via in (('intero', "async ([id, f, m]) => { await Stato.salva({ id: 'lib-o', type: 'libro', updatedAt: 0, nome: f, materia: m, fonte: 'auto', mappa: null, pdf: [{ nome: f, id, pagine: 40 }] }); Stato.elimina('lib-o'); }"),
+                       ('per sempre', "async ([id, f, m]) => { await Stato.salva({ id: 'lib-p', type: 'libro', updatedAt: 0, nome: 'Altro ' + f, materia: m, fonte: 'auto', mappa: null, pdf: [], pdfVia: { [id]: Date.now() } }); }")):
+            pg.evaluate(via, [q + k, f, mat]); r += [pg.evaluate(CERCA, [q + k, f, mat]), pg.evaluate(CERCA, [q + k, f, altra])]
+        ok(r == ['altra-' + k] * 3 + [None, 'altra-' + k] * 2, 'T7 «%s»: unico in Biblioteca si apre anche da un’altra materia, ma non se il libro del piano è stato eliminato (%s)' % (f, r))
+        pg.evaluate(MET, ['lib-2' + k, f, mat, 'sua-' + k, 9, {}]); r = [pg.evaluate(CERCA, ['perso', f, m]) for m in (mat, altra, 'Chimica')]
+        pg.evaluate(MET, ['lib-3' + k, f, mat, 'terza-' + k, 9, {}]); r.append(pg.evaluate(CERCA, ['perso', f, mat])); ok(r == ['sua-' + k, 'altra-' + k, None, None], 'T7 «%s»: due in materie diverse, vale quello della materia del piano; due nella stessa, nessuno (%s)' % (f, r))
+    r = pg.evaluate("() => { const p = { id: 'ai-x', vincoliAI: { materiaCodice: 'Diritto', sorgentiDriveIds: [] }, unita: [], giorni: [] }, u = m => fonteUnita({ ...p, vincoliAI: { ...p.vincoliAI, materiaCodice: m } }, { fileId: 'interos', nomeFile: 'slides.pdf', pagine: [2, 3] })?.f.id || null; return [u('Biologia'), u('Diritto'), u('Chimica')]; }"); ok(r == ['altra-s', None, None], 'T7 lo stesso dall’unità di un piano (%s)' % r)
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI\n%s' % (len(err), '\n'.join(' - ' + e for e in err))))
 raise SystemExit(1 if err else 0)

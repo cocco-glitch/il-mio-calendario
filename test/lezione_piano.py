@@ -49,7 +49,7 @@ FINTI = """async ([nome, testo, mod]) => {
   Drive.scaricaTesto = async id => __f.files.find(f => f.id === id).testo;
   Drive.api = async (p, o) => { const t = /name contains '([^']*)'/.exec(o.query.q)[1]; return { files: __f.files.filter(f => f.name.includes(t)) }; };
   PdfCache.prendi = async () => { throw new Error('Drive non ha restituito il contenuto del file'); };
-  Stato.salva({ id: 'lib-guyton', type: 'libro', updatedAt: 0, nome: 'Guyton', materia: 'C', fonte: 'auto', mappa: null,
+  Stato.salva({ id: 'lib-guyton', type: 'libro', updatedAt: 0, nome: 'Guyton', materia: 'Fisiologia', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Manuale.pdf', id: 'pdfG', versione: 'a'.repeat(64), pagine: 3, driveModificato: mod }] }, true);
   Stato.salva({ id: 'lib-mankiw', type: 'libro', updatedAt: 0, nome: 'Principles of Economics', materia: 'Economics', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Econ-1.pdf', id: 'pdfE1', versione: 'b'.repeat(64), pagine: 100 }, { nome: 'Econ-2.pdf', id: 'pdfE2', versione: 'c'.repeat(64), pagine: 80, segmentoDa: 101 }] }, true);
@@ -107,9 +107,6 @@ with sync_playwright() as pw:
       v.sorgenteRef.fileId = rif[0]; v.sorgenteRef.nomeFile = rif[1]; await Lezione.dalPiano(p, v);
       const a = [...document.querySelectorAll('.avviso')].map(x => x.textContent).join(' | '), d = !!document.querySelector('dialog.visore[open]');
       document.querySelectorAll('dialog[open]').forEach(d => d.close()); return [a, d]; }"""
-    # 25/12 (D): lo stesso nome di file in un libro di un'altra materia non è il PDF del piano
-    r = pg.evaluate("async () => { const l = Stato.prendi('lib-guyton'); await Stato.salva({ ...l, materia: 'Fisiologia' }, true); }") or pg.evaluate(ALTRO_ID, ['U1', ['locale-9f3a', 'Manuale.pdf'], ''])
-    ok('non è nella Biblioteca' in r[0] and not r[1], 'B1 PDF con lo stesso nome ma di un’altra materia: non si apre, e si dice (%s)' % r); pg.evaluate("async () => { const l = Stato.prendi('lib-guyton'); await Stato.salva({ ...l, materia: 'C' }, true); }")
     for nome_c, arg in (('italiano, solo il nome del file', ['U1', ['locale-9f3a', 'Manuale.pdf'], '']),
                         ('inglese, id della copia su Drive', ['U2', ['drvE2', 'Econ-2.pdf'], 'drvE2'])):
         r = pg.evaluate(ALTRO_ID, arg)
