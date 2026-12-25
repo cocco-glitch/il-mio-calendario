@@ -3494,3 +3494,6 @@
 
 ## 12:12Z
 - 12:11Z E: 15d6d40f; CI, pacchetto K2 e D partiti.
+
+## 12:14Z
+- 12:14Z D: su 15d6d40f, verdetto verso le 13:00Z.
