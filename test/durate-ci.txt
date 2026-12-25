@@ -739,15 +739,12 @@ fogli_altrove 62 m
 qui_avevi 120 m
 serie_altrove 60 m
 guasti_ripassi 12 m
-guasti_ripassi2 5 m
 audio_interrotto 40 m
 audio_appunto_riaperto 30 m
 perdita_muta 32 m
 scritto_intanto 14 m
 audio_copia_chiusa 36 m
 file_appunto_chiuso 90 m
-quiz_blindato 75 m
-quiz_blindato 110 m
 quiz_blindato 125 m
 guasti_ripassi2 5 m
 avvisi_lontani 19 m
