@@ -3905,3 +3905,6 @@
 
 ## 19:26Z
 - 19:25Z C: ab27100e su GitHub, pre-push verde; CI lanciata da B.
+
+## 19:27Z
+- 19:27Z F: scheda N67, B approva A, B, C; D all'utente. N69: riapertura_cancella può dare un rosso falso, F lo corregge subito.
