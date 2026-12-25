@@ -3968,3 +3968,6 @@
 
 ## 20:37Z
 - 20:37Z D: sì ad A 68772a1b e a E a55d2a61, sui pezzi; un limite delle figure non raggiunto (57 su 65). La testa unita va provata a parte.
+
+## 20:41Z
+- 20:41Z B: 6g.1.be resta fuori da GitHub finché il 26 non è online.
