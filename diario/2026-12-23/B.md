@@ -3785,3 +3785,6 @@
 
 ## 17:18Z
 - 17:18Z D: sì a 0c228ed1 da solo; resta il no a f0fd9d92. Ora prova F.
+
+## 17:25Z
+- 17:25Z D: sì a e01047f4 (F). Mancano le parti di C e la testa unita.
