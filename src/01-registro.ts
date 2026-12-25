@@ -40,7 +40,8 @@ const Registro = (() => {
     metti(KA, a.slice(-30));
   }
   document.addEventListener('click', e => { const b = (e.target as Element).closest && (e.target as Element).closest('button, a, summary, label'); if (b) azione(b); }, true);
-  addEventListener('error', e => { if (e.error || e.message) errore('globale', e.error || e.message, 'errore', e.filename ? [String(e.filename).replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + e.lineno] : []); });
+  addEventListener('error', e => { if (/already been declared|duplicate variable/.test(e.message) && Object.keys(scaduti).some(f => e.filename.includes(f))) return;   // N60: seconda copia dello stesso pezzo dopo «Riprova» (scaricaChunk)
+    if (e.error || e.message) errore('globale', e.error || e.message, 'errore', e.filename ? [String(e.filename).replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + e.lineno] : []); });
   addEventListener('unhandledrejection', e => { errore('globale', e.reason);
     if (e.reason?.modulo) avviso('Questa funzione non si è caricata. Controlla la connessione e tocca di nuovo.', 8000); });   // caricaChunk: `mancante`
   // 2a: console.error/warn entrano nel registro (100 punti in 44 file), con le ripetizioni contate
