@@ -9,6 +9,8 @@ from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, attesa, FERMO
 
 srv, BASE = servi()
+# 25/12: giorno fissato (15/12). Con la data vera, dal 26/12 il piano rimasto era più corto delle 3 schermate che servono qui
+GIORNO = "{const D=Date,k=D.parse('2026-12-15T10:00:00+01:00')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}"
 FAIL = []
 def ok(cond, msg):
     print(('ok   ' if cond else 'FAIL ') + msg)
@@ -36,7 +38,7 @@ MISURA = """() => new Promise(fine => {
 with sync_playwright() as p:
     b = p.chromium.launch()
     for nome, js in VISTE.items():
-        ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx)
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx); ctx.add_init_script(GIORNO)
         # come Safari: niente scroll anchoring
         ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '* { overflow-anchor: none !important }'; document.head.appendChild(s); })")
         pg = ctx.new_page()
@@ -51,7 +53,7 @@ with sync_playwright() as p:
         ctx.close()
     # 22/12: «Da rifare» impagina le righe fuori schermo dopo il primo fotogramma (.dr-prima). La stima non deve restare: qui si salta
     # subito in fondo, senza far passare le righe sullo schermo, e il ridisegno deve trovare le stesse altezze
-    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx)
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx); ctx.add_init_script(GIORNO)
     ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '* { overflow-anchor: none !important }'; document.head.appendChild(s); })")
     pg = ctx.new_page(); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("() => Studio.pkStep().length >= 3")
     n = pg.evaluate("""() => { const R = tutteLeSchede().map((x, i) => ({ id: 'prog-' + x.s.id, type: 'progresso', updatedAt: 1, fatta: true, data: '2026-11-10', punteggio: 40, nota: i % 3 ? '' : 'Nota di prova abbastanza lunga da andare a capo su due righe' }));
