@@ -3716,3 +3716,6 @@
 
 ## 16:13Z
 - 16:13Z A: ef900443 in push; import .ics 80 su 80; revisione flashcard e ripassi 51 su 89.
+
+## 16:22Z
+- 16:22Z A: ef900443 su GitHub; regressione sui doppioni nel passaggio, accettata e da dire all'utente.
