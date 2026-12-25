@@ -3195,3 +3195,6 @@
 
 ## 07:14Z
 - UTENTE: «sì, vanno bene la schermata, le frasi e il tasto audio». Assegnati a C, A, F, E; messa online di «Libro e pagine» da chiedere.
+
+## 07:17Z
+- 07:17Z F: 20d01d0c passato a C per la testa finale.
