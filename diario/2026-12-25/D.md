@@ -10,3 +10,10 @@
 - limite: «Salva» senza modifiche su un dispositivo non aggiornato può riportare il 10 (6 combinazioni su 6 di quel tipo).
 - esito 3cd941e0, punto 3 buono: cambio di concetto, segno di lettura, parole evidenziate (8 su 8).
 - inizio: Ricalcola con banco proprio, schermate con l'orologio spostato.
+
+## 21:39Z
+- esito 3cd941e0, Ricalcola: 28 piani, 0 ore oltre la fascia (online 4 su 28), 4543 voci nuove, 0 fuori fascia, 0 sovrapposte, 0 dal giorno dell'esame in poi; ricalcola_fascia 9 FAIL su ab27100e, 68 ok sulla testa. La prima versione del banco non vedeva il difetto: valgono solo questi numeri.
+- trovato (6g.1.bq): «Offloading attivo» spuntate spariscono dal piano dopo Ricalcola; già online, bassa.
+- esito 6bef65c1, orologio: 16 schermate su 16 buone; «Com'è andato?» solo l'11 alle 16 (online già il 10 sera).
+- manca: testa unita. Non provati: suite intera, Safari, iPad e Drive veri.
+- inizio: 6c34420f + e0913806 (Centro quiz).
