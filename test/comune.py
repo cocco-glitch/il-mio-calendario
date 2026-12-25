@@ -159,6 +159,11 @@ def azione_piano(pg, testo):
 # mascotte spenta dall'utente (imc-mascotte = '0'), che è quello in cui il campo esiste; non tocca una scelta già fatta.
 MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) localStorage.setItem('imc-mascotte', '0'); } catch (e) {}"
 
+# 25/12/2026: il piano di partenza finisce il 09/01/2027. Chi misura l'aspetto delle sue voci (codici nel Mese, azioni in Agenda) dal 10 non ne trovava più:
+# l'orologio della pagina parte da un giorno che ne ha. Solo per prove di aspetto: chi prova le date se le sceglie da sé.
+def giorno_con_piano(ctx, quando='2026-12-25T10:00:00+01:00'):
+    ctx.add_init_script("{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}" % quando)
+
 # 21/12/2026 (O2 di C, ok dell'utente): attese «animazioni finite». Un'animazione infinita (spinner .btn[aria-busy], .audio-giro, Wind in
 # mano o in ascolto, rimbalzo) non finisce mai: aspettarla dava un timeout. Un'animazione «both/forwards» finita resta in getAnimations()
 # come «finished»: contare la lunghezza non bastava. Si aspetta che nessuna animazione FINITA sia ancora in corso.
