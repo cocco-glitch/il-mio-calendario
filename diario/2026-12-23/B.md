@@ -3071,3 +3071,6 @@
 
 ## 04:56Z
 - 04:56Z D: NO a N37 con più piani; B lo toglie dall'uscita, il caso 3 resta.
+
+## 04:57Z
+- 04:57Z A: cda162b5 (etichette, aspetta l'utente) e 786ef467 (soli test).
