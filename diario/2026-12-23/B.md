@@ -3032,3 +3032,6 @@
 
 ## 04:16Z
 - 04:16Z E: tre ritagli e la riga corta; risposta verso le 06:15Z.
+
+## 04:24Z
+- 04:23Z F: 136 ms su 130 per «Oggi»; prima misura +16,5 ms, IC da -12 a +39, non conclusiva.
