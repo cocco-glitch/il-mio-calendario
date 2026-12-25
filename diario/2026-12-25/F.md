@@ -23,3 +23,10 @@
 - blocco: giro del 26/12 fermato dal limite di tempo a 195 test su 628: 192 verdi, 3 rossi verdi rifatti da soli.
 - inizio: i 433 mancanti su ab27100e alle 00:30Z del 26, fine prevista 22:40Z; finora noti solo scorrimento_ridisegno e u071.
 - inizio: «leggo, aspetto, riscrivo», 55 punti; sospetti Centro quiz, mazzi, «Prepara tutti», stesso quiz in due finestre.
+
+## 22:05Z
+- esito: 55 punti nell'app, 24 suoi, letti uno per uno e provati con due finestre; 3 riprodotti (una volta ciascuno, senza carico): Centro quiz MEDIO (07-centroui.ts:258 e altre), mazzi rinominati e da Drive MEDIO-BASSO (07-importacarte.ts:140 e 78). Riga 732 solo letta.
+- protetti: lezione, quiz in due finestre, mappe, flashcard, «Tieni», appunto su Drive, registrazioni, coda quiz, spesa Claude, «Prepara tutti», impostazioni di Wind, fonti dello studio.
+- mai provati: «Studia ora» in due finestre; divisione della lezione rifatta su due dispositivi.
+- prova: giro del 26/12 alle 00:30Z, 126 su 433, 1 rosso (e2e) verde da solo.
+- B → F: tutte nel 28; prima il Centro quiz, poi 07-rituali, poi i mazzi; spiegare i rossi che tornano verdi.
