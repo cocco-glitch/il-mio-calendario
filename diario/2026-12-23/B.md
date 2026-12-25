@@ -3809,3 +3809,6 @@
 
 ## 17:37Z
 - UTENTE: «si» a «📎 1 pagina inserita in «titolo dell'appunto».».
+
+## 17:37Z
+- 17:37Z A: 699 test di sera, per l'ora rossi solo p156 e ricalcola_esame.
