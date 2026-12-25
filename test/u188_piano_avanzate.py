@@ -20,7 +20,7 @@ VISIBILI = """() => { const d = document.querySelector('details.pai-avanzate'); 
   return [...d.querySelectorAll('select, input:not([type=hidden]), textarea')].filter(e => vis(e) && !e.closest('details:not([open]) > :not(summary)'))
     .map(e => e.getAttribute('aria-label') || e.type); }"""
 SOMMARIO = "() => document.querySelector('details.pai-indice > summary')?.textContent || ''"
-OGGI = "['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica']"
+OGGI = "['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'claude-legge']"
 
 with sync_playwright() as p:
     b = p.chromium.launch()
