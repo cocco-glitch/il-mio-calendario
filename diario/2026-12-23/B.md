@@ -3935,3 +3935,6 @@
 
 ## 20:11Z
 - UTENTE: «si confermo» (due righe NOVITÀ, «7 giorni prima», 9 e 10 gennaio nel piano di partenza).
+
+## 20:16Z
+- 20:15Z B: quarta online, main ab27100e, sito identico al pacchetto (116 file). Prossima: uscita del 26, con ok a parte.
