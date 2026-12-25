@@ -2852,3 +2852,6 @@
 
 ## 00:01Z
 - 00:01Z A: causa trovata e provata; N53 scagionata. Diff a F per la versione dei quiz.
+
+## 00:03Z
+- 00:03Z D: rosso di quiz_pezzi_lenti nel test; trovato N60, rete muta = scheletro per sempre.
