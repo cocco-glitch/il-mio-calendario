@@ -3872,3 +3872,6 @@
 
 ## 18:37Z
 - 18:37Z C: stima sul recupero delle modifiche scartate; B la mette dopo l'11/01, sola visione e copia.
+
+## 18:41Z
+- 18:41Z C: scheda 6g.1.be; una sincronizzazione può restare ferma in silenzio finché non si ricarica; rimedio per il 27/12.
