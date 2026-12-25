@@ -3854,3 +3854,6 @@
 
 ## 18:13Z
 - 18:12Z F: giro delle 19:30Z, nessun rosso nuovo.
+
+## 18:14Z
+- 18:14Z E: figure non aperte nell'ultimo paragrafo con l'iPad in orizzontale (10 su 64), già online; rimedio per il 26/12. Causa dei 4 test instabili: cartella condivisa.
