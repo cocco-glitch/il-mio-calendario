@@ -3261,3 +3261,6 @@
 
 ## 08:24Z
 - 08:21Z F: caso 3 provato, serve solo dirlo nel messaggio. C non ha ancora spinto: chiesto perché.
+
+## 08:26Z
+- 08:26Z F: registrazioni fuori dal backup, senza avviso; testo da approvare. «Esci e cancella» interrotto corretto in locale.
