@@ -3461,3 +3461,6 @@
 
 ## 11:32Z
 - 11:31Z PRIMA USCITA ONLINE: 59e0e022, 114 file del sito e 372 dell'artefatto uguali al pacchetto. D: regressione su main.
+
+## 11:33Z
+- UTENTE: «si» ai sei testi della terza uscita e al riquadro «Qui avevi scritto» con «Rimetti il mio». Non è un ok alla messa online.
