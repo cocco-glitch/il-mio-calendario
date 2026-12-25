@@ -4,3 +4,9 @@
 - esito: difetto dell'app, basso: «claude-legge» resta sotto il modulo del piano.
 - blocco: inventario rosso sul suo ramo; scorrimento_ridisegno rosso dalle 00:00Z del 26 anche su ab27100e. In correzione, solo test.
 - inizio: poi giri con l'orologio e tabella «leggo, aspetto, riscrivo».
+
+## 21:48Z
+- commit 8401581e: scorrimento_ridisegno, un file, pre-push verde 7 su 7; verde alle 21:50Z, 23:30Z, 00:10Z, 09:00Z.
+- esito: inventario, nome nuovo in Agenda («… · 11:00», ora una volta sola), riferimento da aggiornare; cade anche a caso (1 su 18 su ab27100e, 5 su 18 sulla testa): causa in ricerca.
+- prova: giro completo alle 26/12 07:00Z su ab27100e, 628 test, primo passaggio verso le 22:20Z.
+- nota: se la CI delle foto passa le 00:00Z servono 8401581e e 7b8746d6.
