@@ -3725,3 +3725,6 @@
 
 ## 16:29Z
 - 16:28Z fd5c3282 su GitHub; CI in corso; pacchetto pubN2 pronto, aspetta il sì dell'utente, la CI e D.
+
+## 16:29Z
+- 16:29Z D: sì a 6a9fc2bd, con una soglia minore non raggiunta e scritta.
