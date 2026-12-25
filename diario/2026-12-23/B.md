@@ -3371,3 +3371,6 @@
 
 ## 10:20Z
 - 10:20Z A: 12 casi rossi su f06d58c0; 1–11 ad A, 12 a F, dopo la spinta dei due commit pronti.
+
+## 10:22Z
+- 10:22Z C: c69811bd su GitHub, pre-push verde; CI lanciata da B, D comincia.
