@@ -106,14 +106,15 @@ const Biblioteca = (() => {
    * libro diviso, non con «Scelgo io le pagine». Restituisce il libro salvato, o null se non c'era niente da misurare o i numeri non si leggono.
    */
   async function misuraLettore(l: LibroRec, pdf: PdfLibro, d: any, chiuso: () => boolean): Promise<LibroRec | null> {
-    const r = Stato.prendi<LibroRec>(l.id) || l;
-    if (r.mappa?.tratti.length || r.fonte === 'nessuna' || pdf.segmentoDa || !pdf.id || pdf.id !== (r.indicePdf || (r.pdf.find(x => x.id) || {} as PdfLibro).id)) return null;
+    const r = Stato.prendi<LibroRec>(l.id);
+    if (!r || r.mappa?.tratti.length || r.fonte === 'nessuna' || pdf.segmentoDa || !pdf.id || pdf.id !== (r.indicePdf || (r.pdf.find(x => x.id) || {} as PdfLibro).id)) return null;
     const m = await misura(d, await etichette(d), { fermo: chiuso, passo: () => undefined });
     return m && !chiuso() ? salvaMappa(r, x => MappaLibro.conMisura(x, m)) : null;
   }
+  /** 28/12: si riparte sempre dal libro com'è adesso. Salvare la copia presa prima dell'attesa faceva ricomparire su tutti i dispositivi un libro eliminato intanto. Test: test/libro_altrove.py */
   async function salvaMappa(l: LibroRec, cambia: (r: LibroRec) => LibroRec): Promise<LibroRec> {
-    const r = cambia(Stato.prendi<LibroRec>(l.id) || l);
-    await Stato.salva(r); return r;
+    const c = Stato.prendi<LibroRec>(l.id); if (!c) { nonCe('libro'); return l; }
+    const r = cambia(c); await Stato.salva(r); return r;
   }
   async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo, out?: Map<string, MappaPag | null>, materia = ''): Promise<FonteTesto | null> {
     // 04/12: indice già estratto e mappa delle pagine → i piani lo usano così (pagine del PDF), senza riaprire il file
@@ -168,17 +169,19 @@ const Biblioteca = (() => {
     return f;
   }
   /** Argomenti dell'indice (chunk indice-libro.js) e, se il PDF ha i numeri di pagina, mappa delle pagine, salvati sul libro. */
-  async function salvaIndice(l: LibroRec, id: string, f: FonteTesto, stampati?: MappaPag | null): Promise<VoceIndice[]> {
+  async function salvaIndice(l: LibroRec, id: string, f: FonteTesto, stampati?: MappaPag | null, era = JSON.stringify(l.indice)): Promise<VoceIndice[] | null> {
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
     let out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);   // la pagina d'indice ha già ≥ 3 righe: bastano anche 2 argomenti
     // U-204: rileggendo l'indice dopo una versione nuova del PDF si rimisura anche la mappa (prima restava quella vecchia)
-    const r = Stato.prendi<LibroRec>(l.id) || l;
+    let r = Stato.prendi<LibroRec>(l.id) || l;
     // 157: indice illeggibile → segnalibri del PDF (chunk indice-segnalibri.js, solo qui)
     if (!out.length && !f.bib) { await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined'); const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa; out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp));
       // R3 (20/12): senza mappa le pagine dei segnalibri SONO pagine del PDF (un PDF senza etichette ha solo i numeri del lettore):
       // la mappa «pagina = pagina» si salva con l'indice, così nessuno chiede «A che pagina del PDF inizia?» su un numero già del PDF
       if (!mp && out.length && f.numPagine) stampati = IndiceSegnalibri.paginePdf(f.numPagine); }
     if (!out.length) return [];
+    // 28/12: la lettura dura secondi. Si riparte dal libro com'è adesso; null = eliminato, o indice cambiato intanto (pagine corrette a mano): resta com'è
+    r = Stato.prendi<LibroRec>(l.id)!; if (!r || JSON.stringify(r.indice) !== era) return null;
     const m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
     await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);
     return out;
@@ -190,11 +193,12 @@ const Biblioteca = (() => {
    * la mappa pagina stampata → pagina PDF: quiz, piani e lettore li riusano senza ricaricare il PDF.
    */
   async function estraiIndice(l: LibroRec, ctl?: Controllo): Promise<VoceIndice[]> {
+    const era = JSON.stringify(l.indice);
     for (const p of l.pdf || []) {
       if (!p.id) continue;
       const f = await leggiFonte(p.id, true, ctl, mis); ferma(ctl);   // interrotto: niente salvataggio a metà
-      const out = f ? await salvaIndice(l, p.id, f, mis.get(p.id)) : [];
-      if (out.length) return out;
+      const out = f ? await salvaIndice(l, p.id, f, mis.get(p.id), era) : [];
+      if (!out || out.length) return out || [];
     }
     return [];
   }

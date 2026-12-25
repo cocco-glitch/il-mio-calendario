@@ -755,3 +755,4 @@ notifiche_giorno 8 m
 avvisi_testo 4 m
 fonti_rimaste_fuori 48 m
 ripristina_copia 49 m
+libro_altrove 53 m
