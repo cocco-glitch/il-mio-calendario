@@ -3947,3 +3947,6 @@
 
 ## 20:20Z
 - 20:20Z E: a55d2a61 su GitHub, 101 test verdi con cinque insieme; ora i 7 guasti.
+
+## 20:24Z
+- 20:23Z A: tre voci vecchie sull'elenco di Drive chiuse; trovato il taglio muto del Centro quiz (6g.1.bj).
