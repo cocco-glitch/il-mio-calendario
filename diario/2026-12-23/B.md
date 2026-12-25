@@ -3243,3 +3243,6 @@
 
 ## 08:09Z
 - 08:09Z G: 99bde6d5, tre bozze chieste dall'utente (Muro, Incastro, Grandi) accanto alla principale; nessun file dell'app toccato; in attesa di sapere quali pezzi tenere.
+
+## 08:11Z
+- 08:12Z E: la pagina di prova poteva perdere la voce se Claude arrivava 300 ms dopo; causa sull'iPhone non accertata.
