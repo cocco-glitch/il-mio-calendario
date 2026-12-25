@@ -2915,3 +2915,6 @@
 
 ## 01:02Z
 - 01:02Z D: 3 condizioni su 4 su e1b6512a; non esce stanotte, decide l'utente.
+
+## 01:02Z
+- 01:02Z didascalie 34/34; guardie 3 a 3, restano.
