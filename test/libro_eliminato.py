@@ -89,7 +89,19 @@ with sync_playwright() as p:
     # E6: l'indice letto per un piano
     pg.evaluate("id => Stato.elimina(id)", lid); pg.evaluate("""async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); PdfCache.prendi = async () => new Uint8Array(1); TestoPdf.con = async (_, f) => f({ numPages: 24, getPageLabels: async () => null }); TestoPdf.pagina = async (_, n) => 'Pagina ' + n + ' con testo a sufficienza per non sembrare una scansione.'; }""")
     e6 = pg.evaluate("async () => { try { const f = await Biblioteca.leggiFonte('drv1', false, undefined, undefined, 'STO'); return f && f.nome; } catch (e) { return String(e); } }")
-    ok(e6 == 'drv1' and not pg.evaluate(VIVO, lid) and pg.evaluate(DATI, lid) == prima, 'E6 indice letto per un piano: il libro eliminato resta nel cestino, intero (%s)' % e6); ctx.close()
+    ok(e6 == 'drv1' and not pg.evaluate(VIVO, lid) and pg.evaluate(DATI, lid) == prima, 'E6 indice letto per un piano: il libro eliminato resta nel cestino, intero (%s)' % e6)
+    # 6g.1.y (24/12): un PDF di Drive fuori dalla Biblioteca, letto per un piano: il libro prende il nome del file, mai l'id; un libro che ha già quel nome, vivo o nel cestino, non si tocca
+    LEGGI = "async ([id, m]) => { await Biblioteca.leggiFonte(id, false, undefined, undefined, m); return Stato.tutti('libro').filter(l => l.pdf.some(p => p.id === id)).map(l => [l.nome, l.pdf[0].nome]); }"
+    TITOLI = "() => Stato.tutti('libro').map(l => l.nome + ' ' + l.pdf.map(p => p.id)).sort()"
+    pg.evaluate("() => { const v = Drive.api; window.__nomi = { drvA: 'Istologia: tessuti.pdf', drvB: 'Contract Law.pdf', drvC: 'Storia moderna.pdf', drvD: 'Early modern Europe.pdf' }; Drive.api = async (u, o) => { const n = __nomi[u.replace('files/', '')]; if (o?.query?.fields !== 'name') return v(u, o); if (!n) throw new Error('Drive 404'); return { name: n }; }; }")
+    r = [pg.evaluate(LEGGI, ['drvA', 'BIO']), pg.evaluate(LEGGI, ['drvB', 'DIR'])]; ok(r == [[['Istologia: tessuti', 'Istologia: tessuti.pdf']], [['Contract Law', 'Contract Law.pdf']]], '6g.1.y il libro nato da un piano ha il nome del file (%s)' % r)
+    # il nome è già di un altro libro, eliminato (drvC, Storia moderna) o vivo (drvD, Early modern Europe): quello resta com'è, questo nasce a parte e il piano ne prende le pagine, non quelle dell'altro
+    t = pg.evaluate(TITOLI); r = [pg.evaluate(LEGGI, [x, 'STO']) for x in ('drvC', 'drvD', 'drvZ')]; ora = pg.evaluate(TITOLI)
+    ok(r == [[['Storia moderna', 'Storia moderna.pdf']], [['Early modern Europe', 'Early modern Europe.pdf']], []] and set(t) < set(ora) and len(ora) == len(t) + 2 and pg.evaluate(DATI, lid) == prima and not pg.evaluate(VIVO, lid), '6g.1.y nome già preso, da un libro nel cestino o vivo: quello non si tocca, il nuovo nasce a parte; Drive che non risponde: nessun libro col nome di un id (%s)' % r)
+    FONTE = "ids => ids.map(([id, nome]) => { const x = fonteUnita({ vincoliAI: { sorgentiDriveIds: [id] } }, { fileId: id, nomeFile: nome, pagine: [3, 5] }); return x ? x.f.id : null; })"
+    r = pg.evaluate(FONTE, [['drvC', 'Storia moderna.pdf'], ['drvD', 'Early modern Europe.pdf'], ['drv2', 'Early modern Europe.pdf']]); ok(r == ['drvC', 'drvD', 'drv2'], '6g.1.y due file con lo stesso nome: l’unità del piano apre il suo PDF, non l’altro (%s)' % r)
+    pg.evaluate("() => { const l = Stato.tutti('libro').find(x => x.pdf.some(p => p.id === 'drvD')); return Stato.salva({ ...l, preferito: true }).then(() => Stato.elimina(l.id)); }"); pg.evaluate(LEGGI, ['drvD', 'STO']); r = pg.evaluate("() => Stato.tutti('libro').filter(x => x.pdf.some(p => p.id === 'drvD')).map(x => !!x.preferito)")
+    ok(r == [True] and len(pg.evaluate(TITOLI)) == len(ora), '6g.1.y eliminato e riletto per un altro piano: torna lui coi suoi dati, non un terzo (%s)' % r); ctx.close()
 
     # E5, E7, E8, E11
     ctx, pg = pagina(); f = pdf('Principles of Microeconomics.pdf', 'Supply and demand.'); _, m = aggiungi(pg, f, 'Economia'); chiudi(m); lid = unico(pg); pg.evaluate(RICCO, [lid, {}]); prima = pg.evaluate(DATI, lid); pg.evaluate("id => Stato.elimina(id)", lid)

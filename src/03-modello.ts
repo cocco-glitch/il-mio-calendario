@@ -167,7 +167,7 @@ const FORMA_REC: Record<string, Forma> = {
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },

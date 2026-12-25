@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dalle pagine del libro e lo salvi in appunti o flashcard. Rifà i conti; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, e lo salvi in appunti o flashcard. Rifà i conti; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
@@ -24,11 +24,13 @@ const Aiuti = (() => {
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa».' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro.' },
+    { id: 'legami', dove: ['biblioteca'], sel: '[data-legami]', testo: 'Aggiungi una dispensa: l’app cerca di quali argomenti del piano parla, e «Chiedi a Wind» la usa. Ore e date non cambiano. Se leggendo un PDF l’app si chiude, la volta dopo lo salta: «Riprova» è nella sua scheda.' +
+      ' Se piano e dispensa sono in inglese, fai la domanda in inglese. Con un piano in italiano una dispensa in inglese non si collega.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
       + ' Nel lettore, senza corrispondenza le voci sono grigie: si calcola da sola dal PDF, se ha i numeri di pagina, se no in Obiettivo → Fonti → ⚙️ Pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
     { id: 'sceglidrive', dove: [], sel: '[aria-label="Dove cercare"]', testo: 'File da Drive: «Cartelle» si apre come su Drive, «Seleziona tutti» prende i file della cartella aperta.' },
-    { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. «I miei dati» elenca i libri da preparare.' },
+    { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. Se chiudi l’app a metà copia, di solito riprende da dov’era. «I miei dati» elenca i libri da preparare.' },
     { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa nasce dall’indice: sotto i titoli scrivi tu i concetti. Tieni premuto per ricostruirla a memoria, farla dai concetti dei quiz o vuota.' },
     { id: 'mappapagina', dove: [], sel: '.mp-nodo button.linguetta', testo: 'Tocca la linguetta gialla e il libro si apre a quella pagina. Il bordo colorato dice come vanno i quiz lì.' },
     { id: 'mapparevisione', dove: [], sel: '.mr-voto', testo: 'Voto di prova dai giudizi di Wind. Tocca il concetto per trovarlo, la linguetta per la pagina. Accetta corregge, Scarta lascia com’è. Il tratto a sinistra indica le note aperte.' },
@@ -57,7 +59,7 @@ const Aiuti = (() => {
     { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
     { id: 'claude-legge', dove: ['oggi'], sel: 'input.rapido', testo: 'Scrivi un promemoria o un evento come lo diresti. Con Claude lo legge lui; se la lettura veloce capisce altro, scegli tu.' },
     { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Spegni» toglie la Modalità esame: tornano le carte nuove anche negli ultimi 3 giorni. La riaccendi da Altro › Studio e AI.' },
-    { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi.' },
+    { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi, in un’ora libera e senza passare le ore che hai scritto.' },
     { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra: dove sei e come tornare. Vale anche il tasto Indietro del telefono.' },
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
     { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz da un libro, fino a 3 per tipo. «Collegamento»: tocca una voce, poi la sua casella; ritoccata, si scioglie. «Con calcolo»: numero e unità; se sbagli, un passaggio alla volta. '
@@ -188,6 +190,10 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
+    ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
+    ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
+    ['2026-12-24', 'Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.', ['bibcartelle']],
     ['2026-12-24', 'Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.', ['quiztipi']],
     ['2026-12-24', 'Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.', ['ascolta']],
     ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],
@@ -196,8 +202,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
     ['2026-12-24', 'Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano numeri e unità; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.', ['perche']],
     ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
-    ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
-    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.', ['studiotre', 'ricalcola']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

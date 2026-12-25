@@ -52,9 +52,10 @@ const Biblioteca = (() => {
   const libri = () => Stato.tutti<LibroRec>('libro');
   const pdfDi = (id: string) => { for (const l of libri()) for (const p of l.pdf || []) if (p.id === id) return p; return undefined; };
   /** Il PDF di un materiale: dalla cache del dispositivo («locale-…») o da Drive. */
-  async function file(id: string): Promise<{ blob: Blob; nome: string }> {
+  async function file(id: string): Promise<{ blob: FilePdf; nome: string }> {
     const p = pdfDi(id);   // U-051: anche Drive passa da PdfCache (una sola copia, versione = modifiedTime)
-    return { blob: new Blob([await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined) as unknown as BlobPart]), nome: p ? p.nome : id };
+    const x = await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined);
+    return { blob: filePdf(x), nome: p ? p.nome : id };
   }
   /** Testo delle pagine utili all'indice (spostata qui da MappaPiano: legge anche i PDF del dispositivo). */
   type Controllo = { fermo(): boolean; passo(t: string): void };
@@ -137,7 +138,7 @@ const Biblioteca = (() => {
       return { fileId: id, nome: p!.nome, numPagine: p!.pagine, pagine: [righe.join('\n')], bib: { voci: l.indice!.length, scarto: t && isFinite(+t.stampDa) ? t.pdfDa - +t.stampDa : undefined } };
     };
     const l0 = pronto(); if (l0) return sintetico(l0.mappa && l0.mappa.tratti.length ? l0 : await assicuraMappa(l0, ctl));
-    const { blob, nome } = await file(id);
+    let { blob, nome } = await file(id);
     let pagine: string[] = [], coda: string[] = [], numPagine = 0, codaDa = 0, ocr = false, etichette: Array<string | null> | null = null, stampati: MappaPag | null = null;
     await TestoPdf.con(blob, async pdf => {
       try { etichette = await pdf.getPageLabels(); } catch (_) { /* PDF senza numeri di pagina */ }
@@ -157,7 +158,11 @@ const Biblioteca = (() => {
     });
     const f: FonteTesto = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette }; if (out) out.set(id, stampati);
     // 04/12 (intervento 5): un PDF del piano fuori dalla Biblioteca ci entra (stessa materia): un solo lettore d'indice per tutti
-    if (!p && materia && !dalPdf) { await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, t, nome); await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id); }
+    // 24/12 (6g.1.y): un PDF di Drive qui ha solo il suo id, e il libro nasceva con quello per nome: il nome lo dice Drive, se non risponde il libro non nasce (lo farà la lettura dopo).
+    // Se un libro con quel nome c'è già, anche nel cestino, non si tocca (due file con lo stesso nome non sono per forza lo stesso libro): questo nasce a parte, se no il piano prenderebbe le pagine dell'altro
+    if (!p && materia && !dalPdf && (id.startsWith('locale-') || (nome = (await Drive.api('files/' + id, { query: { fields: 'name' } }).catch(() => ({}))).name))) {
+      await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), C = FontiStudio.conCestino, o = FontiStudio.idPer(materia, t, nome), lid = C(o) ? o + '-' + id : o; f.nome = nome; await Stato.salva(unisci(C(lid), lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id);
+    }
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
     const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
     if (lib) try { await salvaIndice(lib, id, f, stampati); const l1 = pronto(); if (l1) return sintetico(l1); } catch (e) { console.warn('[biblioteca] indice', e); }
@@ -224,5 +229,14 @@ const Biblioteca = (() => {
     });
   }
 
-  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli };
+  /**
+   * U-165 (qui e non in biblioteca-pagina.js, al tetto di 8 KB): con una ricerca della Biblioteca che non sta tutta nel
+   * titolo, il primo argomento dell'indice che la contiene, per la riga del libro.
+   */
+  function capitolo(l: LibroRec, cerca: string): string {
+    const n = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
+    const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
+    return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
+  }
+  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli, capitolo };
 })();

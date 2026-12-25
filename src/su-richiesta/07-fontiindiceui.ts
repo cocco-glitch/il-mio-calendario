@@ -153,7 +153,7 @@ const FontiIndiceUI = (() => {
               stato.textContent='Pagine cercate: '+pagine+' · risultati: '+trovati;
             }
           };
-          let dati:Uint8Array|undefined,salvato:string[]|undefined;
+          let dati:Uint8Array|PdfAPezzi|undefined,salvato:string[]|undefined;
           try{dati=await PdfCache.prendi(f.id,undefined,f.versione,true);}catch(e){await caricaFontiDrive();salvato=await FontiStudioDrive.alPosto(f,e);}
           if(salvato){const t=salvato;dalTesto.push(f.nome);await scorri(t.length,async n=>t[n-1] || '',async()=>[]);}
           else await TestoPdf.con(dati!,doc=>scorri(doc.numPages,n=>TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione),n=>elementiStrutturati(doc,n)));

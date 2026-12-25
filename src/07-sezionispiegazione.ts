@@ -49,20 +49,35 @@ function altraBuild(): Promise<never> {
 }
 /** 24/12: i pezzi dei piani (piano-adatta, piano-crea, piano-mappa) usano il calcolo di motore-piano.js: arriva sempre prima di loro. */
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
-  return /^piano-[acm]/.test(file) ? scaricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined').then(() => scaricaChunk(file, pronto)) : scaricaChunk(file, pronto);
+  const fine = performance.now() + SCADENZA;   // una sola per tutta la catena
+  return /^piano-[acm]/.test(file) ? scaricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined', fine).then(() => scaricaChunk(file, pronto, fine)) : scaricaChunk(file, pronto, fine);
 }
-function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
+/** N60 (25/12): se la rete accetta la richiesta e non risponde mai, né onload né onerror arrivano: lo scheletro restava per sempre, senza «Riprova».
+ *  20 s sono un CALCOLO, non una misura: il pezzo più pesante dopo app.js (strumenti-quiz.js, 99 KB compressi) a 50 kbit/s ne chiede circa 16. */
+const SCADENZA = 20e3;
+/** Quante volte un pezzo è scaduto: «Riprova» usa un indirizzo diverso. Con lo stesso, il browser non manda una seconda richiesta e aspetta quella ferma. */
+const scaduti: { [file: string]: number } = {}, giunto: { [file: string]: () => void } = {};
+/** Perché un pezzo non c'è, detto allo studente: la rete accesa che tace non è la connessione che manca. */
+const nonArriva = (e: unknown): string => (e as { lenta?: number })?.lenta ? 'la rete non risponde, riprova tra poco' : 'serve la connessione la prima volta';
+function scaricaChunk(file: string, pronto: () => boolean, fine: number): Promise<void> {
   if (altra && !chunkInArrivo[file]) return altraBuild();
   if (pronto() && !chunkInArrivo[file]) return Promise.resolve();
-  return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
-    const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD;
+  if (chunkInArrivo[file]) return chunkInArrivo[file]!;
+  const mio = new Promise<void>((ok, ko) => {
+    const s = document.createElement('script'), n = scaduti[file]; s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD + (n ? '&t=' + n : '');
+    /** Il posto si libera solo se è ancora di questa richiesta: una vecchia che fallisce tardi non tocca quella nuova. */
+    const libera = () => { clearTimeout(scade); if (chunkInArrivo[file] === mio) delete chunkInArrivo[file]; };
+    // La richiesta scaduta resta aperta: se il file arriva dopo, vale lo stesso (anche per chi sta già riprovando) e «Riprova» apre subito.
+    const scade = setTimeout(() => { if (pronto()) return ok(); libera(); scaduti[file] = (n || 0) + 1; Registro.errore('modulo', file + ' senza risposta', 'avviso'); ko(Object.assign(mancante('la rete non risponde, riprova tra poco'), { lenta: 1 })); }, Math.max(0, fine - performance.now()));
+    giunto[file] = () => { clearTimeout(scade); ok(); };
     // 23/12 (D-8): con la rete lenta il tocco sembrava caduto nel vuoto. Una volta sola, e solo dopo un tocco recente (non per i precaricamenti)
     const tocco = navigator.userActivation?.isActive; setTimeout(() => { if (tocco && !reteLenta && !pronto() && s.isConnected) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
     // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
-    s.onload = () => { const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; delete chunkInArrivo[file]; altraBuild().catch(ko); return; } if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(mancante('modulo non valido: ' + file)); };
-    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(mancante('serve la connessione la prima volta')); };
+    s.onload = () => { const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; libera(); altraBuild().catch(ko); return; } if (pronto()) { giunto[file](); return; } libera(); s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(mancante('modulo non valido: ' + file)); };
+    s.onerror = () => { libera(); s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(mancante('serve la connessione la prima volta')); };
     document.head.appendChild(s);
-  }));
+  });
+  return chunkInArrivo[file] = mio;
 }
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 /** NB-3 (10/12): «🔊 Ascolta» per quiz e flashcard, voce del sistema (chunk voce-studio.js). Preferenza del dispositivo, non sincronizzata. */
@@ -155,13 +170,11 @@ async function testoPdfAlPosto(p:PdfLibro,e:unknown):Promise<string[]>{await car
 /** 17/12: il PDF o, se in Claude non arriva dal connettore (oltre 10 MB), le pagine ('eol') del testo salvato della stessa versione. */
 function pdfOTesto<T>(b:Promise<T>,p:PdfLibro,passo?:(s:string)=>void):Promise<T|string[]>{return b.catch(e=>{passo?.('Leggo «'+p.nome+'» dal testo salvato…');return testoPdfAlPosto(p,e);});}
 /** Testo ('spazi', come pdf.js) delle pagine da..a di un PDF o del suo testo salvato ('eol'). */
-function pagineDi(b:Blob|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
+function pagineDi(b:FilePdf|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
   const out:Array<[number,string]>=[];
   if(Array.isArray(b)){for(let i=da;i<=Math.min(a,b.length);i++)out.push([i,TestoPdf.spaziDaEol(b[i-1]||'')]);return Promise.resolve(out);}
   return TestoPdf.con(b,async d=>{for(let i=da;i<=Math.min(a,d.numPages);i++){passo?.('Leggo pagina '+i+'…');out.push([i,await TestoPdf.pagina(d,i)]);}return out;});
 }
-/** Le etichette di pagina del PDF; in Claude, oltre 10 MB, dai blocchi (PdfPezzi); senza blocchi null. */
-async function etichettePdf(b:Promise<Blob>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
 /** 17/12: pagina n di un PDF di Drive dai blocchi da 9 MB che la PWA prepara (PdfPezzi): il documento vero di pdf.js, aperto a intervalli,
  *  con etichette e immagine. Solo in Claude; null se il libro non ha i blocchi. Il documento resta di PdfPezzi: chi lo usa non lo chiude. */
 function paginaAPezzi(p:PdfLibro,n:number):Promise<{doc:Awaited<ReturnType<typeof TestoPdf.apri>>;n:number}|null>{return IN_ARTEFATTO?caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.pagina(p,n),()=>null):Promise.resolve(null);}

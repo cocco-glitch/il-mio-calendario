@@ -570,6 +570,9 @@ ricalcola_anteprima 80 m
 piano_blindato 25 m
 ricalcola_ore 75 m
 piano_campi 20 m
+piano_vita 20 m
+piano_foglio 16 m
+piano_crea_casi 15 m
 numeri_lingua 25 m
 piano_numeri 12 m
 piano_unione 20 m
@@ -706,3 +709,8 @@ ripara_copie 13 m
 motore_piano 18 m
 libro_eliminato 10 m
 lezione_incroci 20 m
+abbina.mjs 1 m
+legami 30 m
+chiedi_fonti 16 m
+quiz_foglio 14 m
+rete_muta 20 m

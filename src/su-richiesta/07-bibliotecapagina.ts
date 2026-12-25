@@ -66,7 +66,7 @@ const BibliotecaPagina = (() => {
 
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (a, t) => { m.stato.textContent = t;
+    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.materia(d), d, (a, t) => { m.stato.textContent = t; if (a.ids.length) void legami().then(() => Legami.dopo(a.ids)).catch(e => console.warn('[Legami]', e));
       const ids = attivi().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).map(l => l.id);   // 24/12 (N36): appena aggiunti, si preparano da qui
       m.el.querySelector('[data-aggiunti]')?.remove(); if (ids.length && !IN_ARTEFATTO) m.stato.after(h('div.bottoni', { 'data-aggiunti': '' }, btn('Preparali per Claude', () => { f.chiudi(); return prepara(ids); }))); });
     const f = foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
@@ -89,7 +89,7 @@ const BibliotecaPagina = (() => {
     return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), { 'data-ogg': l.id }, selezione() ? c : null,
       lungo(h('button.bib-apri', { type: 'button', onclick: () => apri(l, 'panoramica') },
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
-        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, (aCartelle() ? '' : 'in ' + cartellaDi(l) + ' · ') + sotto(l) + BibliotecaUI.capitolo(l, S.cerca)))),
+        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, (aCartelle() ? '' : 'in ' + cartellaDi(l) + ' · ') + sotto(l) + Biblioteca.capitolo(l, S.cerca)))),
         // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
         () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Sposta in…', ic: 'cartella', f: () => CartelleViste.sposta([l.id], K()) },
           { t: 'Seleziona', ic: 'spunta', f: () => { S.seleziona = true; S.scelti.add(l.id); ridisegna(); } },
@@ -109,7 +109,7 @@ const BibliotecaPagina = (() => {
     if (S.qui && !Cartelle.cartella(S.qui)) S.qui = '';
     // L-C (21/12): «Lezioni» e «Nel cestino» stanno in biblioteca-viste.js, caricato alla scelta della vista
     if (S.vista === 'cestino' || S.vista === 'lezioni') { const d = h('section.bib-centro'), k = S.vista;
-      void caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined').then(() => { if (!d.isConnected) return; const s = k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C); s.prepend(CartelleViste.percorso(K(), false) || ''); d.replaceWith(s); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
+      void viste().then(() => { if (!d.isConnected) return; const s = k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C); s.prepend(CartelleViste.percorso(K(), false) || ''); d.replaceWith(s); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
       return d; }
     const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), parole = norm(S.cerca).split(/\s+/).filter(Boolean);
     const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
@@ -134,19 +134,23 @@ const BibliotecaPagina = (() => {
   /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
   /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio; da G-2 con «Prepara la giornata». I piani sono quelli di «Usato da» (`usi`). */
-  function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): HTMLElement {
+  function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): Figlio[] {
     const p = piani[piani.length - 1];
-    return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'),
-      h('div.bib-azioni', null,
-        p ? tastoGiornata(p.id, { 'data-bib': 'prepara' }) : null,   // G-2 (16/12, scelta dell'utente): lo stesso tasto del piano in Studio
-        h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano'),
-        // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
-        (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
-          () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
-            { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
-            { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
-            { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null));
+    // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
+    const mappa = (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
+      () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
+        { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
+        { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
+        { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null;
+    // 24/12 (N53, ok dell'utente): un libro che nessun piano usa dice a quali argomenti serve (legami.js), al posto di «Nessun piano usa ancora questo libro»
+    if (!p) return [conLegami(() => Legami.scheda(l)), mappa && scheda('Studio', h('div.bib-azioni', null, mappa))];
+    return [scheda('Studio', h('span', null, 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '')),
+      h('div.bib-azioni', null, tastoGiornata(p.id, { 'data-bib': 'prepara' }),   // G-2 (16/12, scelta dell'utente): lo stesso tasto del piano in Studio
+        h('button.btn.neutro', { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, 'Crea un altro piano'), mappa))];
   }
+  const viste = () => caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined');
+  const legami = () => Promise.all([viste(), caricaChunk('legami.js', () => typeof Legami !== 'undefined')]);
+  const conLegami = (r: () => HTMLElement): HTMLElement => { if (typeof Legami !== 'undefined' && typeof BibliotecaViste !== 'undefined') return r(); const d = h('div'); void legami().then(() => { if (d.isConnected) d.replaceWith(r()); }, () => undefined); return d; };
   const conMappa = () => conMappaConcetti();   // funzione, non costante: i test Node caricano il chunk senza app.js
   /** Allineamento 2 (10/12): segni di padronanza nella scheda Indice, con lo stesso calcolo della mappa (chunk caricato una volta, poi ridisegno). */
   let padPronta = false;
@@ -184,7 +188,7 @@ const BibliotecaPagina = (() => {
       indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null,
       sospese(l),
       claude(l),
-      studioDelLibro(l, u.piani),
+      ...studioDelLibro(l, u.piani),
       BibliotecaUI.lezioniDi(l, () => scegli('lezioni', l.id)),
       scheda('Cartella', h('span', null, Cartelle.percorso(Cartelle.di(l.id)).map(c => c.nome).join(' › ') || 'Biblioteca'), h('button.btn-testo', { type: 'button', onclick: () => CartelleViste.sposta([l.id], K()) }, 'Sposta in…')),   // 15/12: nome e materia sono già nella testata
       // U-189: un PDF senza id non è su Drive: è solo il nome salvato
@@ -309,10 +313,10 @@ const BibliotecaPagina = (() => {
     el.append(h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
   }
   function monta(el: HTMLElement): void {
-    radice = el; disegna(); CartelleViste.gesto(el, K);
+    radice = el; disegna(); CartelleViste.gesto(el, K); void legami().then(() => Legami.tutti(), () => undefined);
     const qui = attivi().flatMap(l => l.pdf).filter(p => p.id?.startsWith('locale-') && !assenti.has(p.id));
     void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
   }
 
-  return { monta, filtra, stato: S };
+  return { monta, filtra, leggi, stato: S };
 })();

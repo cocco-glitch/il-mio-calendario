@@ -27,7 +27,7 @@ interface SpecificaGenerazioneQuiz {
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
 /** Una fonte del piano per la coda: id stabile, il PDF del libro (nome, versione, copia su Drive) e come scaricarlo (17/12). */
-interface FonteQuiz { id: string; pdf: PdfLibro; scarica: () => Promise<Blob>; }
+interface FonteQuiz { id: string; pdf: PdfLibro; scarica: () => Promise<FilePdf>; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean;
   /** 14/12 fusione F2: con più passi in parallelo (avanzaN), l'esito di ognuno. */ tutti?: EsitoPassoCodaQuiz[]; }
 interface DipendenzeRunnerQuiz {
@@ -122,11 +122,14 @@ const CodaQuizRunner = (() => {
   }
   async function estraiPdf(file: File, id?: string): Promise<DocumentoPdfQuiz> {
     if (!file || !/\.pdf$/i.test(file.name || '')) throw new Error('scegli un PDF');
+    return documento(file, file.name, id);
+  }
+  async function documento(b: FilePdf, nome: string, id?: string): Promise<DocumentoPdfQuiz> {
     const pagine: PaginaSorgenteQuiz[] = [];
-    await TestoPdf.con(file, async doc => {
+    await TestoPdf.con(b, async doc => {
       for (let n = 1; n <= doc.numPages; n++) pagine.push({ n, testo: await TestoPdf.pagina(doc, n, 'spazi') });   // formato invariato: entra nell'hash `versione`
     });
-    return { id: id || file.name, nome: file.name, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
+    return { id: id || nome, nome, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
   }
   async function creaPianoDaPdf(account: string, file: File, o: SpecificaGenerazioneQuiz, piano: PianoQuantitaQuiz): Promise<LavoroQuiz[]> {
     const d = await estraiPdf(file);
@@ -145,14 +148,14 @@ const CodaQuizRunner = (() => {
    *  l'ultimo separatore dà esattamente 'spazi' (TestoPdf.formatta), quindi la stessa `versione` della PWA. */
   async function documentoDaFonte(v: FonteQuiz): Promise<DocumentoPdfQuiz> {
     const nome = v.pdf.nome.replace(/\.pdf$/i, '') + '.pdf';
-    let b: Blob;
+    let b: FilePdf;
     try { b = await v.scarica(); }
     catch (e) {
       await caricaFontiDrive();
       const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
       return { id: v.id, nome, versione: 'sha256:' + sha256Hex(pagine.map(x => x.testo).join('\n')), pagine };
     }
-    return estraiPdf(new File([b], nome, { type: 'application/pdf' }), v.id);
+    return documento(b, nome, v.id);
   }
   /** A1: PDF già noti (es. le fonti Drive di un piano AI) con il loro id stabile: le unità li ritrovano per fileId. */
   async function creaPianoDaFileConId(account: string, voci: FonteQuiz[], o: SpecificaGenerazioneQuiz, piano: PianoQuantitaQuiz): Promise<LavoroQuiz[]> {

@@ -302,7 +302,11 @@ const Studio = (() => {
    *  di oggi, valgono finché non si ricalcola: un salvataggio automatico del piano (dopo un quiz, giorno leggero, titolo) non li tocca (rilievo di D). */
   const ricDi = (pid: string): number => (pkPianiM().find(p => p.id === pid) as PkPianoAI | undefined)?.ric || 0;
   const valeSp = (sp: Rec, pid: string): boolean => sp.ric != null ? sp.ric === ricDi(pid) : sp.updatedAt >= ricDi(pid);
-  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp && valeSp(sp, pid) ? sp.data : g.data; }
+  const spDi = (k: string, pid: string): Rec | undefined => { const sp = Stato.prendi<Rec>(idSp(k, pid)); return sp && valeSp(sp, pid) ? sp : undefined; };
+  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { return spDi(v.k, pid)?.data || g.data; }
+  /** 24/12 (1.4.f): l'ora di una voce spostata, se nel giorno nuovo la sua era occupata (la sceglie `sposta`). Chi mostra o conta gli orari passa di qui. */
+  const oraVoce = (v: VocePiano, pid = 'piano'): string | undefined => spDi(v.k, pid)?.ora || v.ora;
+  const conOra = (v: VocePiano, pid: string): VocePiano => { const ora = oraVoce(v, pid); return ora === v.ora ? v : { ...v, ora }; };
   /**
    * Uno step è completato quando tutte le sue prioritarie sono fatte; nel piano di raffinamento
    * quando sono fatte anche tutte le schede di raffinamento. Senza pacchetto si spunta a mano.
@@ -318,7 +322,7 @@ const Studio = (() => {
   function segnaStepAMano(k: string, p: PkPiano, si: boolean): void { segna(p.modo === 'raffinamento' ? 'step-raff-' + k : 'step-' + k, { fatta: si }); }
   function vociDelGiorno(g: Date): VoceGiorno[] {
     const k = ymd(g), out: VoceGiorno[] = [];
-    for (const p of [...pianiAttivi(), ...pianiVirtuali()]) for (const gg of p.giorni) for (const v of gg.voci) if (dataVoce(v, gg, p.id) === k) out.push({ v, g: gg, spostata: gg.data !== k, p });
+    for (const p of [...pianiAttivi(), ...pianiVirtuali()]) for (const gg of p.giorni) for (const v of gg.voci) if (dataVoce(v, gg, p.id) === k) out.push({ v: conOra(v, p.id), g: gg, spostata: gg.data !== k, p });
     return out;
   }
   /** 24/12 (N23): dal giorno dopo l'esame il lavoro rimasto non è più «in ritardo» né da recuperare; con una data nuova («Ricalcola») torna a esserlo. */
@@ -329,10 +333,14 @@ const Studio = (() => {
     for (const p of [...pianiAttivi(), ...pianiVirtuali()]) if (!esamePassato(p)) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && dataVoce(v, g, p.id) < oggiK && !stepFatto(v.k, p)) out.push(v);
     return out;
   }
-  function sposta(k: string, data: string | null, pid = 'piano'): void {
+  /** `ora`: assente = la cerca (nei piani intelligenti la prima libera del giorno, se la sua è occupata); con un valore, anche vuoto, si tiene quello («Annulla»). */
+  function sposta(k: string, data: string | null, pid = 'piano', ora?: string): void {
     const id = idSp(k, pid);
-    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid) });
-    else if (Stato.rec.get(id)) Stato.elimina(id);
+    if (data) { if (ora == null) ora = PianiAI.oraLibera(k, data, pid); Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid), ...(ora ? { ora } : {}) }); }
+    else {   // rimessa al suo giorno: se intanto la sua ora l'ha presa un'altra voce, la prima libera di quel giorno
+      const g = ora == null && Stato.rec.get(id) && pkPiani().find(p => p.id === pid)?.giorni.find(g => g.voci.some(v => v.k === k)), o = g && PianiAI.oraLibera(k, g.data, pid);
+      if (o) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data: (g as GiornoPiano).data, ric: ricDi(pid), ora: o }); else if (Stato.rec.get(id)) Stato.elimina(id);
+    }
   }
 
   // ---------- Risorse su Drive ----------
@@ -366,7 +374,7 @@ const Studio = (() => {
   }
 
   return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
-    dataVoce, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
+    dataVoce, oraVoce, conOra, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
 })();
 
 // ---------- Visore a tutto schermo (quiz e PDF) ----------
@@ -446,7 +454,18 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
 /** Intervento A (14/12): id della copia su Drive di un PDF scelto dal dispositivo («locale-…»), '' se non c'è. 24/12: anche di una versione sostituita o nel cestino («Esci e cancella» le contava come «solo qui»). */
 function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of [...elencoDi(l.pdf), ...elencoDi(l.pdfCestino)]) for (const x of [p, ...elencoDi(p.precedenti)]) if (x.id === id && x.drive) return x.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
-const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && elencoDi(l.pdf).some(p => delDispositivo(p.id) && (!p.drive || copiaDubbia(p) || !!p.precedenti?.length && !localStorage.getItem('imc-pdf-provato:' + p.id))));
+const pdfMaiVisto = (p: { id?: string }): boolean => !localStorage.getItem('imc-pdf-provato:' + p.id);   // mai controllato su questo dispositivo
+type SenzaCopia = { l: LibroRec; p: PdfLibro & { /** 6g.1.x: versione sostituita prima di essere copiata */ vecchia?: boolean } };
+/** PDF del dispositivo senza copia su Drive (solo libri non eliminati). Prima quelli di adesso, poi le versioni sostituite: con poco spazio su Drive passa ciò che serve. */
+const pdfSenzaCopia = (): SenzaCopia[] => Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => elencoDi(l.pdf).flatMap((p): SenzaCopia['p'][] => [p, ...elencoDi(p.precedenti).map(v => ({ ...v, nome: v.nome || p.nome, vecchia: true }))])
+  .filter(p => delDispositivo(p.id) && !p.drive).map(p => ({ l, p }))).sort((a, b) => +!!a.p.vecchia - +!!b.p.vecchia);
+const pdfDaCopiare = (): boolean => pdfSenzaCopia().some(({ p }) => !p.vecchia || pdfMaiVisto(p)) || Stato.tutti<LibroRec>('libro').some(l => !l.deleted && elencoDi(l.pdf).some(p => delDispositivo(p.id) && (copiaDubbia(p) || !!p.precedenti?.length && pdfMaiVisto(p))));
+/** 24/12: Drive pieno mentre si copia: true = ci si ferma, gli altri fallirebbero uguale. Lo dice una volta all'ora; niente è segnato come copiato, i PDF restano qui e si riprova alla prossima copia. */
+let pienoIl = 0;
+function drivePieno(e: unknown, p: SenzaCopia['p']): boolean {
+  if (!/storage ?quota/i.test(String((e as Error)?.message))) return false;
+  if (Date.now() - pienoIl > 36e5) { pienoIl = Date.now(); avviso((p.vecchia ? 'Una versione vecchia di ' : '') + '«' + p.nome + '» resta solo su questo dispositivo: lo spazio di Google Drive è pieno. Libera spazio e riprova.', 9000); } return true;
+}
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
   let fila: Promise<void> = Promise.resolve();
@@ -458,65 +477,158 @@ const PdfCache = (() => {
   /** U-003: i PDF scelti dal dispositivo sono l'unica copia: non escono mai per far posto ad altri (solo le copie di Drive si possono riscaricare). */
   /** Istante d'uso strettamente crescente: due PDF salvati nello stesso millisecondo non hanno più lo stesso posto nell'ordine LRU. */
   const adesso = (u: Record<string, number>) => Math.max(Date.now(), ...Object.values(u).map(x => x + 1));
+  // ---------- N54: pezzi. Stessa cache e chiave «id@versione#n», così Privacy, liberaCache ed «Esci» li riconoscono anche nelle versioni vecchie dell'app; «#ok» = finito, con la grandezza ----------
+  const opz = { soglia: 20e6 }, nomi = async (c: Cache) => new Set((await c.keys()).map(r => r.url));
+  /** Toglie un PDF, intero o a pezzi. */
+  async function togli(c: Cache, k: string): Promise<void> { await c.delete(url(k)); for (const x of await nomi(c)) if (x.startsWith(url(k) + '%23')) await c.delete(x); }
+  /** Grandezza di un PDF a pezzi, 0 se non è finito o se il sistema ne ha buttato via anche uno solo: non si apre monco. */
+  async function completo(c: Cache, k: string): Promise<number> {
+    const r = await c.match(url(k + '#ok')); if (!r) return 0;
+    const N = +await r.text(), q = await nomi(c); for (let j = 0; j * PEZZO_PDF < N; j++) if (!q.has(url(k + '#' + j))) return 0;
+    return N;
+  }
+  const aPezzi = (c: Cache, k: string, N: number) => new PdfAPezzi(N, async j => { const r = await c.match(url(k + '#' + j)); if (!r) throw new Error('PDF non più intero in cache: riaprilo.'); return new Uint8Array(await r.arrayBuffer()); });
   async function sfratta(c: Cache, u: Record<string, number>): Promise<void> {
-    for (const vecchio of Object.keys(u).filter(k => !k.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) { await c.delete(url(vecchio)); delete u[vecchio]; }
+    for (const vecchio of Object.keys(u).filter(k => !k.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) { await togli(c, vecchio); delete u[vecchio]; }
   }
   /** U-003: chiede al browser di non cancellare da solo la cache quando lo spazio scarseggia. */
   function proteggi(): void { try { const sm = navigator.storage as StorageManager | undefined; if (sm && sm.persist) void sm.persisted().then(p => p || sm.persist()); } catch (_) { /* non supportato */ } }
   async function cache(): Promise<Cache | null> { try { return await caches.open(NOME); } catch (_) { return null; } }
-  async function presente(id: string): Promise<boolean> { const c = await cache(); return !!(c && await c.match(url(id))); }
+  async function presente(id: string): Promise<boolean> { const c = await cache(); return !!c && (!!await c.match(url(id)) || await completo(c, id) > 0); }
   /** PDF scelto dal dispositivo: stessa cache versionata dei download, riprendibile senza account Google. */
-  async function conserva(id: string, dati: Uint8Array, versione: string): Promise<boolean> {
+  async function conserva(id: string, dati: Uint8Array | Blob, versione: string): Promise<boolean> {
     const c = await cache(); if (!c) return false;
     const k = chiave(id, versione), u = uso();
-    await c.put(url(k), new Response(dati.slice(0), { headers: { 'content-type': 'application/pdf' } }));
+    await c.put(url(k), new Response(dati instanceof Blob ? dati : dati.slice(0) as BodyInit, { headers: { 'content-type': 'application/pdf' } }));
     u[k] = adesso(u);
-    for (const v of Object.keys(u)) if (v !== k && v.startsWith(id + '@')) { await c.delete(url(v)); delete u[v]; }   // versioni vecchie dello stesso file
+    for (const v of Object.keys(u)) if (v !== k && v.startsWith(id + '@')) { await togli(c, v); delete u[v]; }   // versioni vecchie dello stesso file
     await sfratta(c, u); proteggi();
     segna(u); return true;
   }
   /** U-051: versione di un PDF di Drive = il suo modifiedTime (una chiamata leggera, ricordata per la sessione); senza rete
    *  o senza accesso, l'ultima versione già in cache. Così lettore, Biblioteca, quiz e fonti usano una sola chiave. */
   const versioni = new Map<string, string>();
+  /** La data del file adesso, chiesta a Drive; '' se non risponde. */
+  const dataDrive = async (id: string): Promise<string> => { try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'); return r.ok && (await r.json()).modifiedTime || ''; } catch (_) { return ''; /* offline o senza accesso */ } };
   async function versioneDrive(id: string, u: Record<string, number>, rete: boolean): Promise<string | undefined> {
     if (versioni.has(id)) return versioni.get(id);
-    if (rete) try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'), m = r.ok ? await r.json() : null; if (m && m.modifiedTime) { versioni.set(id, m.modifiedTime); return m.modifiedTime; } } catch (_) { /* offline o senza accesso */ }
+    const d = rete && await dataDrive(id); if (d) { versioni.set(id, d); return d; }
     const k = Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])[0], v = k ? k.slice(id.length + 1) : undefined;
     if (rete && v !== undefined) versioni.set(id, v);   // metadati non disponibili: una volta per sessione, non a ogni apertura
     return v;
   }
-  async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
-    const D = Drive.per(), c = await cache(), u = uso();
+  type Avanza = (fatti: number, tot: number) => void;
+  /** Il PDF con tutti i byte in memoria. Chi lo apre soltanto usa `prendi`. */
+  async function intero(id: string, avanz?: Avanza, versione?: string, soloLocale = false): Promise<Uint8Array> { const x = await PdfCache.prendi(id, avanz, versione, soloLocale); return x instanceof PdfAPezzi ? x.byte(0, x.size) : x; }
+  const registra = (c: Cache, id: string, k: string, f: () => Promise<unknown>): Promise<void> => fila = fila.then(async () => {   // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
+    try {
+      await f(); const u = uso(); u[k] = adesso(u);
+      for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await togli(c, v); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
+      await sfratta(c, u); segna(u);
+    } catch (e) { segnalaPiena(e, 'il PDF scaricato'); /* lo uso senza salvarlo */ }
+  });
+  /** Il PDF da aprire: intero se è piccolo; oltre 20 MB, da Drive, a pezzi (TestoPdf.apri li legge a intervalli). Lo scarico interrotto riprende dai pezzi che ci sono. */
+  async function prendi(id: string, avanz?: Avanza, versione?: string, soloLocale = false, sciolto = false): Promise<Uint8Array | PdfAPezzi> {
+    await (pulizia ||= spazza()); let lascia = (): void => undefined;
+    if (navigator.locks) await new Promise<void>(ok => { navigator.locks.request(LK, { mode: 'shared' }, () => new Promise<void>(f => { lascia = f; ok(); })).catch(() => ok()); });
+    try { return await prendi0(id, avanz, versione, soloLocale, sciolto); } finally { lascia(); }
+  }
+  const LK = 'imc-pdf-pezzi'; let pulizia: Promise<void> | null = null;
+  /** 24/12 (rilievo di D): pezzi che il registro non conosce più (li lascia una versione vecchia dell'app, che sfratta senza saperne). Una volta per sessione, solo se
+   *  nessuna scheda sta scaricando (lucchetto): si riscaricano sempre, i byte del dispositivo non sono mai a pezzi. */
+  async function spazza(): Promise<void> {
+    const c = await cache(); if (!c || !navigator.locks) return;
+    await navigator.locks.request(LK, { ifAvailable: true }, async l => {
+      const u = uso(); if (!l || !Object.keys(u).length) { pulizia = null; return; }
+      for (const x of await nomi(c)) { const n = decodeURIComponent(x.slice(url('').length)), i = n.lastIndexOf('#'); if (i > 0 && !(n.slice(0, i) in u)) await c.delete(x); }
+    }).catch(() => undefined);
+  }
+  async function prendi0(id: string, avanz?: Avanza, versione?: string, soloLocale = false, sciolto = false): Promise<Uint8Array | PdfAPezzi> {
+    const D = Drive.per(), c = await cache(), u = uso(), chiesta = versione;
     if (versione === undefined && !id.startsWith('locale-')) versione = await versioneDrive(id, u, !soloLocale && navigator.onLine);
-    const k = chiave(id, versione);
+    const k = chiave(id, versione), usato = () => { const v = uso(); v[k] = adesso(v); segna(v); };   // 16/12: registro fresco, letto e scritto senza attese
+    const N = c && await completo(c, k); if (N) { usato(); await c.delete(url(k)); return aPezzi(c, k, N); }   // anche intero: l'aveva riscaricato una versione vecchia dell'app
     const vecchia = c && await c.match(url(k));
-    if (vecchia) { const v = uso(); v[k] = adesso(v); segna(v); return new Uint8Array(await vecchia.arrayBuffer()); }   // 16/12: registro fresco, letto e scritto senza attese
+    if (vecchia) { usato(); return new Uint8Array(await vecchia.arrayBuffer()); }
     const sorg = id.startsWith('locale-') ? copiaDrive(id) : id;   // intervento A: un PDF del dispositivo con la copia in «Biblioteca app» si riscarica da lì
     if (soloLocale || !sorg) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
-    let r: Response;   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
-    try { r = await D.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media'); }
-    catch (e) { if (String((e as Error)?.message) === 'NOLOGIN') throw new Error('Accedi a Google per scaricare il PDF.'); throw e; }
-    if (!r.ok || !r.body) throw new Error('Download non riuscito (' + r.status + ').');
-    const tot = parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader();
-    let fatti = 0;
-    for (;;) { const { done, value } = await lettore.read(); if (done) break; pezzi.push(value); fatti += value.length; if (avanz) avanz(fatti, tot); }
-    D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
-    // 24/12: l'id di un PDF del dispositivo è la sua impronta: una copia che non torna è di un altro file (la versione di prima). Non si apre al suo posto e non entra in cache col suo nome
-    if (id.startsWith('locale-') && await caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined').then(() => improntaPdf(new ReadableStream({ start(k) { for (const p of pezzi) k.enqueue(p); k.close(); } }), fatti)) !== id.slice(7)) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
-    const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
-    // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
-    if (c) await (fila = fila.then(async () => {
-      try {
-        await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
-        const u = uso(); u[k] = adesso(u);
-        for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await c.delete(url(v)); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
-        await sfratta(c, u);
-        segna(u);
-      } catch (e) { segnalaPiena(e, 'il PDF scaricato'); /* lo uso senza salvarlo */ }
-    }));
-    return tutto;
+    // pezzi già arrivati di fila (l'ultimo si rifà: può essere quello corto della fine)
+    const puo = c && versione !== undefined && !IN_ARTEFATTO && !sciolto; let j = 0; if (puo) { const q = await nomi(c); while (q.has(url(k + '#' + j))) j++; j = Math.max(0, j - 1); }
+    // 24/12 (rilievo di D): il file su Drive può essere cambiato a scarico interrotto: si riprende solo se la data è quella del primo pezzo, se no da capo (mai pezzi di due versioni).
+    // Le copie dei PDF del dispositivo le controlla l'impronta
+    let data = chiesta === undefined && versione || '';
+    if (j && sorg === id) {
+      const era = (await c!.match(url(k + '#0')))?.headers.get('x-data'), ora = await dataDrive(id); if (!ora) throw new TypeError('network error');   // senza la data non si sa: i pezzi restano, si riprova
+      if (ora !== era) { await togli(c!, k); if (chiesta === undefined) { versioni.set(id, ora); return prendi0(id, avanz, undefined, soloLocale); } j = 0; }
+      data = ora;
+    }
+    const ab = new AbortController(); let t = 0; const vivo = () => { clearTimeout(t); t = setTimeout(() => ab.abort(new DOMException('', 'TimeoutError')), 6e4) as unknown as number; }; vivo();   // N35: 60 s senza un byte = rete ferma; la durata non conta
+    const chiedi = (da: number) => D.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media', { signal: ab.signal, ...(da ? { headers: { Range: 'bytes=' + da + '-' } } : {}) });   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
+    try {
+      let r: Response;
+      try { r = await chiedi(j * PEZZO_PDF).catch(e => { if (!j || (e as Error)?.name !== 'TypeError') throw e; return chiedi(j = 0); }); }
+      catch (e) { if (String((e as Error)?.message) === 'NOLOGIN') throw new Error('Accedi a Google per scaricare il PDF.'); throw e; }
+      if (!r.ok || !r.body) throw new Error('Download non riuscito (' + r.status + ').');
+      if (r.status !== 206) j = 0;   // da capo: Drive ha mandato tutto
+      let fatti = j * PEZZO_PDF; const tot = fatti + parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader(), spezza = !!puo && (j > 0 || tot > opz.soglia);
+      const buf = new Uint8Array(spezza ? PEZZO_PDF : 0); let n = 0;
+      const metti = async () => { await c!.put(url(k + '#' + j++), new Response(buf.slice(0, n), { headers: { 'x-data': data } })).catch(e => { throw Object.assign(new Error('memoria piena'), { piena: e }); }); n = 0; vivo(); };
+      if (spezza && !data && sorg === id) data = await dataDrive(id);
+      if (spezza) await registra(c!, id, k, async () => { await c!.delete(url(k + '#ok')); });
+      // l'impronta si calcola mentre i pezzi arrivano (quelli già in cache si rileggono): rileggere tutto alla fine costava 2 s per 160 MB
+      let x: ReadableStreamDefaultController<Uint8Array>; const suo = id.startsWith('locale-'), imp = suo && spezza ? impronta(new ReadableStream({ start(y) { x = y; } }), tot) : null; imp?.catch(() => undefined);
+      const conta = async (v: Uint8Array) => { if (!imp) return; x.enqueue(v); while (x.desiredSize! < -8) await new Promise(ok => setTimeout(ok, 5)); };   // la rete più veloce del calcolo non riempie la memoria
+      if (imp) for (let i = 0; i < j; i++) { const g = await c!.match(url(k + '#' + i)); await conta(new Uint8Array(await g!.arrayBuffer())); vivo(); }
+      for (;;) {
+        const { done, value } = await lettore.read(); vivo(); if (done) break;
+        fatti += value.length; if (avanz) avanz(fatti, tot);
+        if (!spezza) { pezzi.push(value); continue; }
+        await conta(value);
+        for (let o = 0; o < value.length;) { const q = Math.min(PEZZO_PDF - n, value.length - o); buf.set(value.subarray(o, o + q), n); n += q; o += q; if (n === PEZZO_PDF) await metti(); }
+      }
+      if (spezza && tot && fatti !== tot) throw new TypeError('network error');   // rete caduta senza dirlo: i pezzi restano, si riprende da lì
+      if (n) await metti();
+      clearTimeout(t); D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
+      const pdf = spezza ? aPezzi(c!, k, fatti) : null;
+      // 24/12: l'id di un PDF del dispositivo è la sua impronta: una copia che non torna è di un altro file (la versione di prima). Non si apre al suo posto e non entra in cache col suo nome
+      if (imp) x!.close();
+      if (suo && await (imp || impronta(new ReadableStream({ start(x) { for (const p of pezzi) x.enqueue(p); x.close(); } }), fatti)) !== id.slice(7)) { if (pdf) await togli(c!, k); throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.'); }
+      if (pdf) { await registra(c!, id, k, () => c!.put(url(k + '#ok'), new Response(String(fatti)))); return pdf; }
+      const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
+      if (c) await registra(c, id, k, () => c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } })));
+      return tutto;
+    } catch (e) {
+      const piena = (e as { piena?: unknown })?.piena; if (!piena) throw e;
+      ab.abort(); await togli(c!, k); segnalaPiena(piena, 'il PDF scaricato'); return prendi(id, avanz, versione, soloLocale, true);   // senza spazio: intero, senza salvarlo
+    } finally { clearTimeout(t); }
   }
-  return { prendi, presente, conserva };
+  /** N35, N40: un PDF del dispositivo come file, senza il doppione intero di `prendi` (Uint8Array). Con `avanza`, se qui non c'è lo dà `prendi` (Drive), anche a pezzi. */
+  async function blob(id: string, versione?: string): Promise<Blob | undefined>;
+  async function blob(id: string, versione: string | undefined, avanza: Avanza): Promise<FilePdf>;
+  async function blob(id: string, versione?: string, avanza?: Avanza): Promise<FilePdf | undefined> {
+    const c = id.startsWith('locale-') && await cache(), r = c && await c.match(url(chiave(id, versione))); if (r) return r.blob();
+    if (!avanza) return undefined;
+    return filePdf(await PdfCache.prendi(id, avanza, id.startsWith('locale-') ? versione : undefined));
+  }
+  /** Byte locali di un PDF del dispositivo eliminato per sempre: tutte le versioni in cache. I file su Drive non si toccano mai. */
+  async function libera(id: string): Promise<void> {
+    if (!id.startsWith('locale-')) return;
+    try {
+      const c = await caches.open(NOME), u = uso(), suo = (k: string) => k === id || k.startsWith(id + '@');
+      for (const x of await nomi(c)) if (suo(decodeURIComponent(x.slice(url('').length)))) await c.delete(x);
+      for (const k of Object.keys(u)) if (suo(k)) delete u[k];
+      segna(u);
+    } catch (_) { /* cache non disponibile: niente da liberare */ }
+  }
+  /** SHA-256 letto a pezzi: l'id dei PDF del dispositivo. */
+  const impronta = (s: ReadableStream<Uint8Array>, n: number): Promise<string> => caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined').then(() => improntaPdf(s, n));
+  /** Un PDF a pezzi già in cache prende il nome di un'altra versione (fonti: da data di Drive a impronta), un pezzo alla volta. */
+  async function ribattezza(id: string, da: string, a: string): Promise<boolean> {
+    const c = await cache(), v = chiave(id, da), k = chiave(id, a), N = c && await completo(c, v); if (!N) return false;
+    let ok = false; await registra(c, id, k, async () => { for (const n of [...Array.from({ length: Math.ceil(N / PEZZO_PDF) }, (_, j) => String(j)), 'ok']) await c.put(url(k + '#' + n), (await c.match(url(v + '#' + n)))!); ok = true; });
+    return ok;
+  }
+  return { prendi, intero, libera, impronta, ribattezza, presente, conserva, blob, opz };
 })();
 
 /** 03/12 T7: i PDF (schede, file dello studio, Studia ora) si aprono nel lettore della Biblioteca (chunk lettore.js). */
@@ -594,14 +706,16 @@ function apriSposta(v: VocePiano, g: GiornoPiano, p: PkPiano): void {
   const attuale = Studio.dataVoce(v, g, p.id);
   const data = h('input', { type: 'date', value: attuale }) as HTMLInputElement;
   const riserve = p.giorni.filter(x => x.voci.some(y => /^RISERVA/.test(y.k)) || x.nota && /leggero/i.test(x.nota));
+  /** Se prende un'altra ora lo dice: nel giorno scelto la sua era occupata. */
+  const metti = (d: string | null) => { Studio.sposta(v.k, d, p.id); const v0 = p.giorni.flatMap(x => x.voci).find(x => x.k === v.k) || v, o = Studio.oraVoce(v0, p.id); if (o && o !== v0.ora) avviso('L’ora di prima (' + v0.ora + ') non è libera: spostato alle ' + o + ' del ' + dataBreve(daYmd(d || g.data)) + '.', 6000); };
   const f = foglio({
     titolo: 'Sposta ' + Studio.sigla(v.k),
     corpo: h('div.modulo', null,
       h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, v.t), h('div.tenue.piccolo', null, 'Nel piano: ' + dataLunga(daYmd(g.data)))),
       h('div.gruppo', null, riga('Nuovo giorno', data),
         h('div.chips', { style: { margin: '4px 0 10px' } }, riserve.map(r => h('button.chip', { onclick: () => { data.value = r.data; } }, fmt(daYmd(r.data), { day: 'numeric', month: 'short' }) + (r.voci[0].speciale ? ' · ' + r.voci[0].t : ' · leggero'))))),
-      attuale !== g.data ? h('button.btn.neutro', { onclick: () => { Studio.sposta(v.k, null, p.id); f.chiudi(); } }, 'Rimetti al giorno del piano') : null),
-    salva: () => { if (data.value) Studio.sposta(v.k, data.value === g.data ? null : data.value, p.id); },
+      attuale !== g.data ? h('button.btn.neutro', { onclick: () => { metti(null); f.chiudi(); } }, 'Rimetti al giorno del piano') : null),
+    salva: () => { if (data.value) metti(data.value === g.data ? null : data.value); },
   });
 }
 
@@ -858,7 +972,7 @@ function vistaPiano(piano: PkPiano): HTMLElement {
   const oggiK = ymd(oggi()), lista = h('div.agenda.piano-lista');
   // raggruppo per data effettiva (tenendo conto degli spostamenti)
   const perData = new Map<string, { v: VocePiano; g: GiornoPiano }[]>();
-  for (const g of piano.giorni) { if (!perData.has(g.data)) perData.set(g.data, []); for (const v of g.voci) { const d = Studio.dataVoce(v, g, piano.id); if (!perData.has(d)) perData.set(d, []); perData.get(d)!.push({ v, g }); } }
+  for (const g of piano.giorni) { if (!perData.has(g.data)) perData.set(g.data, []); for (const v of g.voci) { const d = Studio.dataVoce(v, g, piano.id); if (!perData.has(d)) perData.set(d, []); perData.get(d)!.push({ v: Studio.conOra(v, piano.id), g }); } }
   const date = Array.from(perData.keys()).sort();
   // Redesign Piano (14/12, scelta dell'utente): i giorni passati stanno in una riga che si apre; la lista parte da oggi.
   // Se il piano è tutto passato restano aperti (non c'è un «da oggi»).

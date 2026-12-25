@@ -59,6 +59,10 @@ const Cartelle = (() => {
   const nome = (id: string): string => cartella(id)?.nome || 'Biblioteca';
   /** Dal primo livello fino a `id` compresa. */
   function percorso(id: string): Cartella[] { const r: Cartella[] = []; for (let c = cartella(id); c; c = cartella(c.padre)) r.unshift(c); return r; }
+  /** La materia della cartella `id`: la sua, o quella della più vicina sopra; '' = nessuna. */
+  const materia = (id: string): string => percorso(id).reverse().find(c => c.mat)?.mat || '';
+  /** La materia della cartella in cui sta il libro, se non è la sua. */
+  const altra = (l: LibroRec): string => { const m = materia(di(l.id)); return m && !stessaMateria(m, l.materia) ? m : ''; };
   const dentro = (id: string): Cartella[] => Array.from(vista().nodi.values()).filter(c => !c.via && c.padre === id).sort(ord);
   const tutte = (): Cartella[] => Array.from(vista().nodi.values()).filter(c => !c.via).sort(ord);
   const puo = (id: string, dove: string): boolean => (!dove || !!cartella(dove)) && !percorso(dove).some(c => c.id === id);
@@ -101,5 +105,5 @@ const Cartelle = (() => {
     const vivi = recs.filter(r => r && !r.deleted), nel = new Set(vivi.map(r => r.id)), { mat } = vista(), ric = new Set((vivi.filter(r => r.type === 'libro') as LibroRec[]).map(l => idRicavata(l, mat)));
     return [...Stato.tutti<PostoRec>('posto').filter(p => { const o = p.id.slice(6); return nel.has(o) || ric.has(o); }), ...Stato.tutti<CartellaRec>('cartella').filter(c => ric.has(c.id))].filter(r => !nel.has(r.id)).map(r => ({ ...r, deleted: true }));
   }
-  return { cartella, di, nome, percorso, dentro, puo, sposta, crea, rinomina, elimina, tutte, comEra };
+  return { cartella, di, nome, percorso, materia, altra, dentro, puo, sposta, crea, rinomina, elimina, tutte, comEra };
 })();
