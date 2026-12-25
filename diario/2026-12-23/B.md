@@ -3611,3 +3611,6 @@
 
 ## 14:22Z
 - 14:22Z D conferma la misura di E; il blocco dei tentativi ripetuti va nella quarta (3.3.i.e).
+
+## 14:27Z
+- 14:26Z F: elenco 3.3 fissato prima delle prove, approvato da B.
