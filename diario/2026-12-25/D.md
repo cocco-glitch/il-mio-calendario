@@ -56,3 +56,9 @@
 - B: letto test e codice. L'intestazione del test dice già che «Storia 1914-1918» sono due anni; la riga 83 li voleva come pagine. Vale la regola nuova; si aggiorna l'attesa in modo esplicito, senza togliere controlli e con un caso in più («1801-2100» accanto a «1501-1800» resta pagine).
 - B: fermata la partenza automatica di 24ec27d0; attesa dei test completi rilanciata su qualunque testa nuova.
 - D: regressione del 26 iniziata sui file pubblicati, in copia locale.
+
+## 23:43Z
+- 26 online: 385 file scaricati uguali alla build di fbd176b7; aggiornamento da ab27100e 3 su 3, entra alla seconda apertura; foto 0 perse e 0 doppie su 356; date 26/12-12/1 e 360 px 16 su 16. Non provati: app in Claude, iPad, Safari, Drive veri.
+- 4d4e1a7b (tocco perso): SÌ. Simulato 198 persi su 200 → 0; coi tocchi veri di Chromium online 0 persi su 275, quindi sull'iPad resta un'ipotesi.
+- 926056cd (8 commit di A): SÌ; 51 test, u036 rosso noto, pdf_sostituito rosso 1 su 13 non spiegato.
+- B: pdf_sostituito va spiegato prima del 28 (A); la frase sul tocco perso si scrive come protezione, non come guasto accertato.
