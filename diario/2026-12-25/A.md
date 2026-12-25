@@ -68,3 +68,8 @@
 ## 22:48Z
 - commit 926056cd, «forse la memoria del dispositivo è piena», con controllo; pre-push fermato dopo 3 minuti e ripartito su questa testa (8 commit sopra 43e0b30d); backup.js 7 byte liberi.
 - rinviati dopo l'11/01, d'accordo B: immagini del backup che restano dopo «Annulla»; «Slide uno» e «slide UNO» due dispense.
+
+## 22:48Z
+- prova con due dispositivi e Drive finto: campi diversi, restano tutti e due i cambiamenti; stesso campo, di solito l'app avvisa con «Ricontrolla.».
+- la riga di B era falsa in due casi: «Rimanda a domani» con la data cambiata altrove (vince domani, senza dirlo); evento trascinato con l'orario cambiato durante il gesto (vince il gesto).
+- B: cambia la riga, non il codice; mandata a C la frase di A.
