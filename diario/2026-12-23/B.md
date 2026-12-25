@@ -2960,3 +2960,6 @@
 
 ## 01:58Z
 - 01:57Z C: 44469a91; CI lanciata.
+
+## 01:58Z
+- 01:58Z A: causa trovata; non ferma l'uscita.
