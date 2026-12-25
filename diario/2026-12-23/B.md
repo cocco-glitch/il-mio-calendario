@@ -3386,3 +3386,6 @@
 
 ## 10:37Z
 - 10:37Z F: avviso per intero (lezione.js 30 B liberi); corretto anche il salto a un altro concetto se la lezione altrove è divisa in altro modo; 66 test vicini ripartiti. L'eliminazione arriva solo da 07-altrui.ts (pulisci): caso raro.
+
+## 10:37Z
+- UTENTE: «si a tutte» (seconda uscita: foto, cinque testi e messa online con CI verde e sì di D; terza: frase e due righe NOVITÀ).
