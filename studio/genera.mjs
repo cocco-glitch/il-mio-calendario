@@ -100,7 +100,7 @@ const piano = { formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'pi
   g('12-09', 0, [s('RIPOSO', 'Riposo', 'Defaticamento pre-esame.')]),
 ] };
 // Esami: l'app crea i record 'esame' (conto alla rovescia) se non esistono già.
-piano.esami = [{ id: 'esame-appello-1', nome: 'Primo appello semestre filtro', data: '2026-12-10' }, { id: 'esame-appello-2', nome: 'Secondo appello semestre filtro', data: '2027-01-10' }];
+piano.esami = [{ id: 'esame-appello-1', nome: 'Primo appello semestre filtro', data: '2026-12-10' }, { id: 'esame-appello-2', nome: 'Secondo appello semestre filtro', data: '2027-01-11', ora: '11:00' }];   // 25/12: era segnato un giorno prima
 // Copertura del syllabus ufficiale (dal piano): m, ud, argomento, stato (E = schede esistenti, I = integrazione, N = da creare), step, quando.
 const COP = `
 C|UD1|Atomo, numero atomico/massa, isotopi, cenni NMR|E|1.1|Dom 25/10
