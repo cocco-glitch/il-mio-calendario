@@ -84,6 +84,12 @@ with sync_playwright() as p:
     for che, js, atteso in (('rifiutato subito', "() => Promise.reject(new DOMException('no', 'SecurityError'))", 1), ('caduto a invio partito', "async (n, o, f) => { await f({ name: n }); throw new DOMException('no', 'AbortError'); }", 1)):
         d, pg = app(); pg.evaluate(FERMA); pg.evaluate('s => Allegati.metti(s)', FINTA(20)); pg.evaluate("f => { const v = navigator.locks.request.bind(navigator.locks); window.__giri = 0; navigator.locks.request = (n, ...a) => n === 'imc-allegati' ? (__giri++, eval(f)(n, ...a)) : v(n, ...a); }", '(' + js + ')')
         sync(pg); ok(len(su(d)) == atteso and coda(pg) == 0 and pg.evaluate('() => __giri') == 1, 'G lucchetto %s: la foto sale, una volta sola' % che, [su(d), coda(pg), pg.evaluate('() => __giri')]); pg.context.close()
+
+    # H (26/12): i file per leggere il testo non arrivano (nell'app dentro Claude non ci sono mai; nel browser, la prima volta senza rete): la foto entra lo stesso e subito
+    d, pg = app(); pg.evaluate(FERMA); pg.context.route('**/lang/*', lambda r: r.fulfill(status=404, body='')); pg.evaluate("""async () => { await editorMano();
+      await Stato.salva({ id: 'ap-3', type: 'appunto', updatedAt: 0, titolo: 'Cellula', testo: 'Prima riga.', creato: '2026-12-25', mano: { t: [], h: 1400, sf: 'righe' } }); apriAppunto(Stato.prendi('ap-3')); }""")
+    pg.locator('.appunto input[type=file]').set_input_files([foto('green')]); r = attesa(lambda: pg.wait_for_function("() => (Stato.prendi('ap-3').mano.im || []).length === 1", timeout=20000))
+    ok(r and pg.evaluate("() => Stato.prendi('ap-3').testo.trim()") == 'Prima riga.', 'H senza lettura del testo la foto entra entro 20 s, il testo resta quello', pg.evaluate("() => [(Stato.prendi('ap-3').mano.im || []).length, Stato.prendi('ap-3').testo, [...document.querySelectorAll('.avviso')].map(x => x.innerText)]")); pg.context.close()
     b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
