@@ -3,13 +3,14 @@
 - un secondo giro non ricarica nulla; un altro dispositivo riscarica i byte dalla copia;
 - la stessa impronta già su Drive non crea un doppione (appProperties.imcHash);
 - «Esci e cancella» con un PDF non copiabile chiede prima di perderlo; «Annulla» non cancella nulla;
+- mentre la copia sale (25/12): il libro si rinomina, riceve un altro PDF, si elimina, perde quel PDF, lo sostituisce, o cambia sull'altro dispositivo: niente si perde e niente torna;
 - il misuratore dello spazio non lo conta più come «solo su questo dispositivo» dopo la copia.
 Drive finto (fetch e GIS simulati) come in sync.py, con il caricamento a riprese.
 """
 import os, sys, http.server, json
 from playwright.sync_api import sync_playwright
 from comune import servi, attesa
-RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -105,6 +106,30 @@ with sync_playwright() as p:
     a.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }"); a.wait_for_selector('.spazio')
     ok('solo su questo dispositivo' not in a.inner_text('.spazio'), 'il misuratore non lo conta più come «solo qui»')
     stato_drive.update(a.evaluate('window.__drive'))
+
+    # mentre la copia sale il libro cambia: il PUT arriva a Drive, la risposta resta ferma finché il libro non è cambiato
+    a.evaluate("() => { const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (window.__ferma && String(u).includes('upload_id')) { window.__ferma = 0; await new Promise(k => { window.__via = k; }); } return r; }; }")
+    MENTRE = "(async () => { const p = (id) => ({ nome: 'altro.pdf', id: 'drive-' + id, versione: 'v' }), x = JSON.parse(JSON.stringify(Stato.prendi(l))); %s })()"
+    def mentre(lid, seme, cosa):
+        a.evaluate("() => { window.__via = null; window.__ferma = 1; }"); h = a.evaluate(METTI, [lid, 'Libro ' + lid, seme]); a.evaluate("() => { window.__f = conCopiaPdf(); }"); a.wait_for_function('() => !!window.__via', timeout=15000)
+        assert a.evaluate(DRIVE, lid) == '', 'la copia è già segnata prima della risposta'
+        a.evaluate("async (l) => { await " + MENTRE % cosa + "; await Stato.scritto(); __via(); await __f; await Stato.scritto(); }", lid)
+        su = [k for k, v in a.evaluate('window.__drive.files').items() if (v.get('appProperties') or {}).get('imcHash') == h]; return h, su, a.evaluate("l => Stato.rec.get(l) || null", lid)
+    h, su, l = mentre('m-nome', 11, "x.nome = 'Rinominato'; x.materia = 'Altra'; await Stato.salva(x);")
+    ok(len(su) == 1 and [l['nome'], l['materia'], l['pdf'][0].get('drive')] == ['Rinominato', 'Altra', su[0]], 'libro rinominato mentre la copia sale: nome e materia restano, la copia è segnata')
+    h, su, l = mentre('m-altro', 13, "x.pdf.push(p('m')); x.pdf[0].nome = 'nuovo nome.pdf'; await Stato.salva(x);")
+    ok(len(su) == 1 and [y['nome'] for y in l['pdf']] == ['nuovo nome.pdf', 'altro.pdf'] and [y.get('drive') for y in l['pdf']] == [su[0], None], 'altro PDF aggiunto e questo rinominato: ci sono tutti e due, la copia è solo del suo')
+    h, su, l = mentre('m-via', 17, "Stato.elimina(l);")
+    ok(len(su) == 1 and (l is None or l.get('deleted') is True) and a.evaluate("() => !Stato.tutti('libro').some(x => x.id === 'm-via')"), 'libro eliminato mentre la copia sale: non torna')
+    h, su, l = mentre('m-tolto', 19, "x.pdf = [p('n')]; await Stato.salva(x);")
+    ok([y['nome'] for y in l['pdf']] == ['altro.pdf'] and not l['pdf'][0].get('drive'), 'PDF tolto dal libro: non torna, e il suo posto non prende la copia di un altro')
+    h, su, l = mentre('m-nuovo', 23, "const v = x.pdf[0]; x.pdf = [{ ...p('q'), precedenti: [{ id: v.id, versione: v.versione, nome: v.nome, quando: Date.now() }] }]; await Stato.salva(x);")
+    ok(len(su) == 1 and not l['pdf'][0].get('drive') and l['pdf'][0]['precedenti'][0].get('drive') == su[0], 'PDF sostituito: la copia va alla versione di prima, non alla nuova')
+    h, su, l = mentre('m-lontano', 29, "x.nome = 'Da un altro dispositivo'; x.updatedAt = Date.now() + 5; Stato.unisci([x], 'unisci', true);")
+    ok(len(su) == 1 and [l['nome'], l['pdf'][0].get('drive')] == ['Da un altro dispositivo', su[0]], 'modifica arrivata dall’altro dispositivo: resta, e la copia è segnata')
+    a.evaluate("() => Drive.sincronizza(false)"); a.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=10000)
+    d = a.evaluate("() => { const f = Object.values(window.__drive.files).find(x => x.name === 'dati.json'); return Object.fromEntries(JSON.parse(f.body).records.map(r => [r.id, r])); }")
+    ok(d['m-nome']['nome'] == 'Rinominato' and bool(d['m-nome']['pdf'][0].get('drive')) and len(d['m-altro']['pdf']) == 2 and bool(d['m-altro']['pdf'][0].get('drive')), 'e tutto questo arriva anche su Drive')
 
     # B: un altro dispositivo riscarica i byte dalla copia
     bb = dispositivo('B')
