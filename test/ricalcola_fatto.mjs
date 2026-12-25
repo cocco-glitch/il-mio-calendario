@@ -6,6 +6,7 @@
 //   «Segna da fare» vince; sessione unita (unità brevi) con la sola lezione fatta: resta da L2 in poi.
 // - R6 i ripassi delle unità già studiate: sparsi, dal più dimenticato, e la sequenza riparte da quello saltato.
 // - R5 un'unità finita non occupa ore nella stima, nemmeno senza il livello 2, e non compare mai tra quelle «fuori».
+// - N37 un quiz (livello 2) già sbloccato non resta fuori calendario se in un giorno c'è il posto, anche in mezzo alla giornata.
 // Biologia in italiano (catena di prerequisiti) ed economia in inglese (capitoli indipendenti). Dati inventati, nessuna rete.
 // Uso: node test/ricalcola_fatto.mjs   (codice di uscita 1 se qualcosa fallisce; ultima riga «Ricalcola N/N»)
 import fs from 'node:fs';
@@ -135,6 +136,21 @@ await t('R7 quiz andato male (sotto il 60%): almeno 2 ripassi con qualunque tagl
   const f = {}; sb.AdattaPiano.conSvolto(PIANO(), f, new Map(), [{ ...qz('U1', 10), ok: 5 }, { ...qz('U2', 10), ok: 6 }, { ...qz('U3', 10), ok: 0 }, lz('U4', 4)], [], OGGI); eq(Object.keys(f).filter(k => /~D$/.test(k)), ['U1~D', 'U3~D']);
   const u = LIBRI.BIO(20), base = { ...fatte(u.slice(0, 4), [1, 3]), 'U1~D': { data: OGGI, quota: 0 } };
   for (const g of [4, 5, 7]) { const r = await crea('BIO', u, { maxOreGiorno: 4, gradino: g, oreFisse: true }, base), n = x => voci(r.piano).filter(v => v.uid === x && v.isRipassoFSRS).length; vero(n('U1') >= 2 && n('U2') === (g === 4 ? 1 : 0), 'gradino ' + g + ': U1 ' + n('U1') + ', U2 ' + n('U2')); }
+});
+// N37 (rilievo di D): il riempimento andava solo avanti nella giornata; un quiz sbloccato più tardi restava fuori con mezz'ora libera nel giorno. Margini larghi: 30% del giorno, calo di dopo pranzo di ogni cronotipo.
+const MISTE = { BIO: 'Argomento ', ECO: 'Chapter ' }, unita37 = (cod, n, k) => Array.from({ length: n }, (_, i) => ({ uid: 'M' + (i + 1), titolo: MISTE[cod] + (i + 1), prereq: i && (i * k) % 3 === 0 ? ['M' + i] : [], densita: 1 + (i * k + 1) % 5, minutiBase: [40, 80, 120, 160, 240][(i * i + k) % 5], concettiChiave: [] }));
+for (const cod of ['BIO', 'ECO']) await t('N37 ' + cod + ': nessun quiz sbloccato resta fuori con il posto libero nel giorno', async () => {
+  const md = s => +s.slice(0, 2) * 60 + +s.slice(3), liberi = [], fine = P.finestraFinale(ESAME, P.giorniFinaleDi(OGGI, ESAME)).fineNuovi; let provati = 0;
+  for (const k of cod === 'BIO' ? [1, 2, 4] : [5, 7, 8]) for (const ore of [1.5, 2, 3, 6]) for (const n of [13, 20]) for (const [oraInizio, oraFine] of [['09:00', '19:00'], ['11:00', '16:00']]) {
+    const u = unita37(cod, n, k), fin = (a, b) => [0, 1, 2, 3, 4, 5, 6].map(giornoSettimana => ({ giornoSettimana, oraInizio: a, oraFine: b })), o = { livelloIntensita: 1, personalizzata: undefined, limiteSera: undefined, livelloObiettivo: 3, profiloBio: { cronotipo: 'serotino', oreSonnoMedie: '7-9', bloccoMin: 45 }, gradino: 1 };
+    const r = await crea(cod, u, { ...o, maxOreGiorno: ore, finestreSettimanali: fin(oraInizio, oraFine) }), tutto = await crea(cod, u, { ...o, maxOreGiorno: 10, livelloIntensita: 3, personalizzata: true, dataTarget: '2027-06-30', finestreSettimanali: fin('08:00', '21:00') });
+    if (!r.piano || !tutto.piano) continue; provati++;
+    const quiz = (p, x) => voci(p).filter(v => v.uid === x && v.livelloCognitivo === 2 && !v.isRipassoFSRS), gg = r.piano.giorni.filter(g => g.data <= fine && g.voci.some(v => v.livelloCognitivo));
+    for (const x of u) { const serve = quiz(tutto.piano, x.uid)[0], l1 = gg.filter(g => g.voci.some(v => v.uid === x.uid && v.livelloCognitivo === 1 && !v.isRipassoFSRS)).pop(); if (!serve || !l1 || quiz(r.piano, x.uid).length) continue;
+      for (const g of gg.filter(y => y.data > l1.data)) { const min = g.voci.filter(v => v.ora && !v.isBuffer).reduce((s, v) => s + v.min, 0); if (min + serve.min > ore * 60 * 0.7) continue;
+        const occ = g.voci.filter(v => v.ora && !v.isBuffer && !v.isOffloading).map(v => [md(v.ora) - 15, md(v.ora) + v.min + 15]).concat([[750, 930]]);
+        for (let s = md(oraInizio); s + serve.min <= md(oraFine); s += 5) if (!occ.some(([a, b]) => s < b && s + serve.min > a)) { liberi.push([k, ore + ' h', n, oraInizio, x.uid, serve.min + '′', g.data, s].join(' ')); s = 9999; } } } }
+  vero(provati >= 20, 'piani provati: ' + provati); eq(liberi.length, 0, 'quiz fuori con il posto libero (' + liberi.slice(0, 3).join('; ') + ')');
 });
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
