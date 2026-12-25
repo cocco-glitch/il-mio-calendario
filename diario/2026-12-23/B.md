@@ -3713,3 +3713,6 @@
 
 ## 16:11Z
 - 16:11Z D: definizioni di persa, muto, falso e leggibile scritte prima della misura.
+
+## 16:13Z
+- 16:13Z A: ef900443 in push; import .ics 80 su 80; revisione flashcard e ripassi 51 su 89.
