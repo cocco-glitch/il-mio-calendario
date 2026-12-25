@@ -3401,3 +3401,6 @@
 
 ## 10:44Z
 - 10:44Z CI su c69811bd: u072 rosso, il percorso nella frase non diceva «I miei dati». Test giusto, testo da correggere (C).
+
+## 10:45Z
+- 10:45Z E: quarto commit 80e518df al posto di 0096d095; pre-push in corso.
