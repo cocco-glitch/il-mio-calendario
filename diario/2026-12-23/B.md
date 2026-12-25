@@ -2933,3 +2933,6 @@
 
 ## 01:16Z
 - 01:16Z C: 69cd8faf su GitHub; CI lanciata.
+
+## 01:23Z
+- 01:23Z D trova un danno nuovo; B ferma l'uscita.
