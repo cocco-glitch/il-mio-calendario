@@ -87,7 +87,7 @@ const Aiuti = (() => {
     { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
     { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova». Le «Chiavi gratuite» sono nella riga chiusa.' },
     { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono qui sotto.' },
-    { id: 'avvisi', dove: [], sel: '#avvisi .avviso', testo: 'Gli avvisi in basso si chiudono da soli in 3–6 secondi (8 con un pulsante come «Annulla») o toccandoli. Non coprono mai il pulsante principale. Ne vedi uno alla volta. I promemoria 🔔 e le scadenze restano finché non li tocchi.' },
+    { id: 'avvisi', dove: [], sel: '#avvisi .avviso', testo: 'Gli avvisi in basso si chiudono da soli in 3–6 secondi (8 con un pulsante come «Annulla») o toccandoli. Non coprono mai il pulsante principale. Ne vedi uno alla volta. I promemoria 🔔 e le scadenze restano finché non li tocchi; «La rete non risponde» anche, finché quella parte dell’app non arriva.' },
     { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte, tutto il piano. Se non c\'è niente da studiare, dice perché e propone: «Togli il filtro», «Anticipa» la prossima voce o un quiz sul libro.' },
     // 156 (17/12): Crea piano con più materie, file del programma, bozza e scala dei gradini (anche in Ricalcola)
     { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, unità meno importanti) e dice le ore che servono e che hai; il consigliato è il primo che ci sta. In «↻ Ricalcola» i tagli restano nelle ore che hai scritto. Con l’esame vicino la settimana finale si accorcia: il 30 % dei giorni rimasti, da 2 a 7, dalla data dell’esame.' },
@@ -191,6 +191,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.', ['avvisi']],
     ['2026-12-25', 'Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.', ['scollega']],
     ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
@@ -202,7 +203,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
     ['2026-12-24', 'Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.', ['bibcartelle']],
     ['2026-12-24', 'Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.', ['quiztipi']],
-    ['2026-12-24', 'Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
