@@ -120,18 +120,20 @@ const BibliotecaUI = (() => {
   const citatoDa = (id: string | string[]) => { const q = ([] as string[]).concat(id).map(x => '"' + x + '"'); return q.length ? [...Stato.rec.values()].filter(r => { if (r.deleted || r.type === 'libro') return false; const t = JSON.stringify(r); return q.some(x => t.includes(x)); }) : []; };
   /** Eliminazione definitiva: bloccata se il PDF serve ancora (pagine confermate, letture, piani salvati). Vero se eliminato. */
   async function eliminaPerSempre(l: LibroRec, p: PdfLibro, msg: (t: string) => void): Promise<boolean> {
+    const file = () => [p.id!, ...(p.precedenti || []).map(v => v.id!).filter(Boolean)];   // con le versioni precedenti: si cancellano insieme, quindi conta anche chi cita quelle
     const serve = () => {
-      const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(p.id!).length;
-      if (usi.length || piani) { msg('«' + p.nome + '» serve ancora a ' + [usi.length ? usi.length + (usi.length > 1 ? ' passi' : ' passo') + ' del percorso di studio' : '', piani ? piani + (piani > 1 ? ' piani o elementi salvati' : ' piano o elemento salvato') : ''].filter(Boolean).join(' e ') + ': ripristinalo, oppure sostituiscilo con una nuova versione.'); return true; }
+      const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(file()).length;
+      if (usi.length || piani) { msg('«' + p.nome + '» serve ancora a ' + [usi.length ? plurale(usi.length, 'passo', 'passi') + ' del percorso di studio' : '', piani ? plurale(piani, 'piano o elemento salvato', 'piani o elementi salvati') : ''].filter(Boolean).join(' e ') + ': ripristinalo, oppure sostituiscilo con una nuova versione.'); return true; }
       return false;
     };
     if (serve()) return false;
     if (await chiedi('Eliminare per sempre «' + p.nome + '»?', [{ testo: 'Elimina', valore: 's', pericolo: true }], 'Non si può annullare.' + (p.id!.startsWith('locale-') ? ' La copia sul dispositivo viene cancellata.' : ' Il file su Drive resta dov’è.')) !== 's') return false;
-    l = Stato.prendi<LibroRec>(l.id) || l; if (!l.pdfCestino?.some(x => x.id === p.id) || serve()) return false;   // 25/12: il libro com'è adesso, non com'era prima della domanda
-    const dopo = eliminaPdf(l, p.id!);
-    await Stato.salva(dopo);
-    const resto = tutti().map(x => x.id === l.id ? dopo : x);
-    for (const id of [p.id!, ...(p.precedenti || []).map(v => v.id!).filter(Boolean)]) if (!citato(resto, id)) await liberaCache(id);
+    // 25/12: il libro com'è adesso, non com'era prima della domanda. Eliminato intanto (qui o altrove) non si riscrive: ricompariva
+    const ora = Stato.prendi<LibroRec>(l.id), q = ora?.pdfCestino?.find(x => x.id === p.id); if (!q) return false;
+    l = ora!; p = q; if (serve()) return false;
+    await Stato.salva(eliminaPdf(l, p.id!));
+    const resto = tutti();
+    for (const id of file()) if (!citato(resto, id)) await liberaCache(id);
     msg('«' + p.nome + '» eliminato per sempre.'); return true;
   }
 
