@@ -49,6 +49,21 @@ with sync_playwright() as p:
         ok(len(meta) == 4 and d.vedi() == sorted(set('Evento %d' % i for i in range(6)) - set(meta)), nome + ': gli eventi copiati e poi eliminati spariscono da Google, gli altri arrivano', [meta, d.vedi()])
         n = d.scritti; A.evaluate(ALLINEA); ok(d.scritti == n, nome + ': poi niente si rimanda', d.scritti - n)
 
+    # 28/12: le due cure insieme. Google diventa muto proprio fra «segnato» e «mandato» (tempo massimo vero, 45 s, 30 volte più veloce): la copia si ferma lì, poi si riprende
+    MUTO = """a => { const t = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = ms => t(ms / 30); const v = window.fetch; window.__n = 0; window.__muto = a; window.__chieste = 0;
+      window.fetch = async (u, o = {}) => { if (!String(u).includes('/calendar/v3/') || !__muto || o.method !== __muto.metodo || (!__muto.giu && ++__n < __muto.dopo)) return v(u, o);
+        __muto.giu = true; __chieste++; if (__muto.arriva) await v(u, o); return new Promise((ok, ko) => { const s = o.signal; if (s.aborted) ko(s.reason); s.addEventListener('abort', () => ko(s.reason)); }); }; }"""
+    PIANO = "async () => { await Stato.salva({ id: 'pk-g', type: 'pacchetto', updatedAt: 0, contenuto: { tipo: 'piano', id: 'pg', titolo: 'Piano di prova', giorni: [0, 1, 2].map(i => ({ data: ymd(piuGiorni(oggi(), i + 1)), voci: [{ k: 'X' + i, t: 'Blocco ' + i, min: 30, ora: '10:00' }] })) } }); }"
+    for metodo in ('PUT', 'POST'):
+        for arriva in (False, True):
+            for dopo in (1, 4, 6):
+                d, A = nuovo(4); caso = '%s muto alla %dª, %s' % (metodo, dopo, 'arrivato ma senza risposta' if arriva else 'mai arrivato'); A.evaluate(PIANO); A.evaluate(MUTO, {'metodo': metodo, 'dopo': dopo, 'arriva': arriva})
+                A.evaluate(ACCENDI.replace('i.gcal = true;', 'i.gcal = i.gcalStudio = true;')); meta = d.vedi(); chieste = A.evaluate('() => __chieste'); A.evaluate('() => { __muto = null; }')
+                tolti = [x for x in meta if x.startswith('Evento')][-1:]; A.evaluate("async t => { for (const e of Stato.tutti('evento')) if (t.includes(e.titolo)) Stato.elimina(e.id); if (t[1]) Stato.elimina('pk-g'); await Stato.scritto(); }", tolti + ['piano'] * (dopo == 6))   # l'ultimo evento arrivato si elimina prima di riprendere; fermi sui blocchi, anche il piano
+                A.evaluate(ALLINEA); v = d.vedi(); atteso = sorted(['Evento %d' % i for i in range(4) if 'Evento %d' % i not in tolti] + ['Blocco %d' % i for i in range(3) if dopo < 6]); n = d.scritti; A.evaluate(ALLINEA)
+                corto = lambda l: sorted(x.split(' · ')[-1] for x in l if '🎓' not in x);   # gli esami noti dell'app dipendono dalla data di oggi
+                ok(chieste == 1 and corto(v) == corto(atteso), caso + ': si ferma alla prima, ripreso non manca e non resta niente', [chieste, len(meta), v]); ok(d.scritti == n and len(v) == len(set(v)), caso + ': nessun doppione, e poi niente si rimanda', [d.scritti - n, v]); A.context.close()
+
     # due finestre: B finisce dopo e non copre ciò che ha segnato A
     d, A = nuovo(3); A.evaluate(ACCENDI); B = dispositivo(b, BASE, d, ctx=A.context); B.wait_for_function("() => imp().gcal && Stato.prendi('ev2')"); a_mano(B); B.evaluate('() => { GCal.programma = () => {}; }')
     cambia(B, 'ev2', titolo='Evento 2 spostato')
