@@ -33,7 +33,7 @@ TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
 SEMPRE = ('forma_dati', 'v065_ecosistema')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui)
-STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
+STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
