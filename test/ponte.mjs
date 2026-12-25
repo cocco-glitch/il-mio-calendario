@@ -297,6 +297,12 @@ await t('C1 l\'artefatto manda solo ciò che è cambiato in Claude (1 modificato
   eq([x.formato, x.parte, x.parti, x.records.map(r => r.id).sort()], ['imc-ponte-claude-1', 0, 1, ['e1', 'l1', 'n1']]);
   eq(await a.P.versoPwa(dopo(7)), 0, 'niente di nuovo: nessun file'); eq(claudeF().length, 1);
 });
+await t('C21 25/12: ciò che si scrive in Claude mentre il file parte va al giro dopo (il record è lo stesso oggetto che la schermata cambia)', async () => {
+  const { a } = await coppia(), n = rec('n1', dopo(3), { type: 'appunto', testo: 'prima parte' }), vera = JSON.stringify; a.salva(n); let una = 0;
+  JSON.stringify = function (...x) { const r = vera.apply(this, x); if (x[0]?.formato === 'imc-ponte-claude-1' && !una++) { n.testo = 'prima parte e il resto'; n.updatedAt = dopo(4); } return r; };
+  try { eq(await a.P.versoPwa(dopo(5)), 1); } finally { JSON.stringify = vera; }
+  eq(una > 0, true, 'il caso è avvenuto'); eq(await a.P.versoPwa(dopo(6)), 1, 'la versione nuova parte'); vero(claudeF().some(f => f.testo.includes('e il resto')), 'ed è quella giusta');
+});
 await t('C2 la PWA unisce alla sync e lo dice coi 4 numeri; l\'artefatto, letta la lista `uniti`, sposta i file in «_cestino app»; un secondo giro non trova nulla', async () => {
   const { p, a } = await coppia();
   a.salva(rec('e1', dopo(3), { titolo: 'Lezione di fisiologia spostata alle 10' })); a.salva(rec('n1', dopo(4), { type: 'appunto', testo: 'Il nefrone filtra il plasma.' }));

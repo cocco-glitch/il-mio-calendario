@@ -60,6 +60,22 @@ with sync_playwright() as p:
         tutto = 'Il nervo vago scende nel collo.'; c.keyboard.type(tutto[8:], delay=60); uscito(c); c.keyboard.type(' dopo'); c.evaluate("() => new Promise(r => { const f = performance.now() + 2000, g = () => performance.now() > f ? r() : requestAnimationFrame(g); g(); })")
         r = (d.record().get('ap') or {}).get('testo'); q = c.evaluate("async () => [document.querySelectorAll('dialog[open]').length, (await DB.apri()).filter(r => r.type === 'appunto').length, document.body.inert]")
         ok(q == [0, 0, False] and (r == tutto if modo is True else r != tutto), 'V9 (%s) appunto aperto mentre si scrive: %s, e qui non resta' % ('salva' if modo is True else 'subito', 'su Drive c’è tutto' if modo is True else 'non parte'), [r, q]); x.context.close(); c.context.close()
+    # V10 (6g.1.at): si cambia ancora mentre dati.json sale, sullo stesso record che la schermata ha in mano: la versione nuova risultava già su Drive e non partiva più
+    CAMBIA = "() => { const a = Stato.prendi('ap'); a.testo = 'inizio e fine'; void Stato.salva(a); __v(); }"
+    DATI = LENTO.replace("includes('/upload/')", "includes('/upload/') && String(x[0]).includes(JSON.parse(localStorage.getItem('imc-idDati') || '0') || '?')"); assert DATI != LENTO   # proprio dati.json, non il backup del giorno
+    for modo in ('sync', 'elimina', 'esci', 'scollega'):
+        if modo == 'scollega': d, x, c = coppia()
+        else: d, x = Drive(), None; c = dispositivo(b, BASE, d); a_mano(c); sync(c); c.wait_for_function("() => !!Stato.prendi('pk-piano-raffinamento') && !!Stato.prendi('pk-step-3')"); tutto_su(c)   # i pacchetti del sito, arrivati dopo l'accesso, farebbero partire un invio in più
+        crea(c, 'ap', 'L', 'appunto', testo='inizio')
+        if modo != 'scollega': tutto_su(c); c.evaluate("() => { const a = Stato.prendi('ap'); a.testo = 'inizio e'; void Stato.salva(a); }")   # il giro breve: Drive già letto, backup di oggi già fatto
+        c.evaluate(DATI); c.evaluate("() => { void %s; }" % ('Privacy.esci(true)' if modo == 'esci' else 'Drive.sincronizza(false)')); c.wait_for_function('() => window.__f', timeout=20000)
+        c.evaluate("() => { void Stato.elimina('ap'); __v(); }" if modo == 'elimina' else CAMBIA)
+        if modo in ('sync', 'elimina'):
+            c.wait_for_function("() => Drive.stato.sync !== 'incorso'"); ok(c.evaluate('() => Drive.nonSpediti(Drive.stato.email)') > 0, 'V10 (%s) cambiato durante l’invio: risulta ancora da spedire' % modo); sync(c); r = d.record()['ap']
+            ok(r.get('deleted') if modo == 'elimina' else r.get('testo') == 'inizio e fine', 'V10 (%s) e alla sync dopo è su Drive' % modo, r); d.log.clear(); sync(c); sync(c); ok(invii(d) == 0, 'V10 (%s) poi, senza modifiche, nessun invio in più' % modo, invii(d))
+        else:
+            uscito(c); r = d.record()['ap'].get('testo'); ok(r == 'inizio e fine', 'V10 (%s) scritto durante l’invio: è su Drive prima di cancellare' % modo, r)
+        c.context.close(); x and x.context.close()
     d, x, c = coppia('subito'); crea(c, 'segreto', 'x'); sync(c); uscito(c); ok('segreto' not in d.record() and vede(c, 'segreto') is None, 'V8 «Scollega subito»: niente parte, si svuota lo stesso'); x.context.close(); c.context.close()
     b.close()
 srv.shutdown()

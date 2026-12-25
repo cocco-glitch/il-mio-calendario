@@ -608,7 +608,8 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   function inserisci(l: { s: string; w: number; h: number }[]): void {
     if (!l.length) return; salvaStoria();
     let y = Math.round(pag.scrollTop / scala) + 20;
-    const occ = (m.im || []).reduce((mx, a) => Math.max(mx, a.y + a.h), 0);
+    // 25/12: appunto già chiuso mentre il file si preparava: nessuno guarda, quindi sotto a tutto, mai sopra ciò che è scritto
+    const occ = Math.max(0, ...(m.im || []).map(a => a.y + a.h), ...(pag.isConnected ? [] : [...(m.mp || []).map(a => a.y + a.h), ...m.t.flatMap(x => decodTratto(x).p.map(q => q[1]))]));
     if (occ > y) y = occ + 20;
     m.im = m.im || [];
     for (const x of l) { const w = LARG - 80, hh = Math.round(w * x.h / x.w); m.im.push({ s: x.s, x: 40, y, w, h: hh }); if (fm) fm.libera([], [m.im.length - 1]); y = m.im[m.im.length - 1].y + hh + 24; }

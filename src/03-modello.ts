@@ -370,7 +370,7 @@ const Stato = (() => {
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; DB.guarda?.(); if (daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
   }
-  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
+  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '') && !x.matches(PERSE)) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
     togliAvviso();
     const n = daRitentare.size; if (!n) return;
@@ -462,12 +462,23 @@ const Stato = (() => {
   /** Un'altra scheda sta cancellando i dati. 25/12 (7a): prima di dirle «vai» non si tocca più niente qui, si salva ciò che è aperto (come alla chiusura della pagina) e si scrive ciò che è in sospeso: così
    *  chi cancella lo rilegge dal disco e lo spedisce. Ciò che si salva dopo il «vai» (solo lavori in sottofondo) si tiene da parte: se la cancellazione si annulla si scrive, se no alla riapertura si dice.
    *  Subito a svuotamento finito; se quella scheda muore a metà si ricarica dopo 5 s. */
-  let ferma0: Promise<void> | null = null, caricata = false, conta = true, /** non salvate di prima della ricarica, ancora da mostrare */ daDire = 0; const scartati = new Map<string, Rec>();
+  let ferma0: Promise<void> | null = null, caricata = false, conta = true, /** non salvate di prima della ricarica, ancora da mostrare */ daDire = 0, prima: [string, number][] = []; const scartati = new Map<string, Rec>();
+  // subito, non in `carica`: una finestra fermata mentre si apre azzerava il conto senza averlo letto
+  try { daDire = Number(sessionStorage.getItem('imc-scartati')) || 0; prima = JSON.parse(sessionStorage.getItem('imc-scartati-id') || '[]'); } catch (_) { /* vietato */ }
   /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
   function scarta(l: Rec[]): void {
     for (const r of l) scartati.set(r.id, r);
-    const n = daDire + (!conta ? 0 : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length);
-    try { if (n) sessionStorage.setItem('imc-scartati', String(n)); else sessionStorage.removeItem('imc-scartati'); } catch (_) { /* vietato: niente avviso */ }
+    const via = !conta ? [] : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso'), n = daDire + via.length;
+    try {   // `-id`: quali, perché alla riapertura si tolgono quelle che sul disco ci sono arrivate
+      if (n) { sessionStorage.setItem('imc-scartati', String(n)); sessionStorage.setItem('imc-scartati-id', JSON.stringify([...prima, ...via.map(r => [r.id, r.updatedAt || 0])])); } else ['imc-scartati', 'imc-scartati-id'].forEach(k => sessionStorage.removeItem(k));
+    } catch (_) { /* vietato: niente avviso */ }
+  }
+  /** Come è finita una scrittura a finestra ferma: ciò che non è sul disco resta da parte. Dopo 3 s chi cancella può aver già riletto il disco: scritto o no, si tiene. */
+  function esito(lista: Rec[], si: boolean): void {
+    if (!ferma0) return; const s = DB.segno?.();
+    if (!si || s?.corso && Date.now() - s.t! > 2900) return scarta(lista);
+    for (const r of lista) if ((sospesi.get(r.id) || 0) < 2 && scartati.get(r.id) === r) scartati.delete(r.id);
+    scarta([]);
   }
   function fermati(ms: number, resta?: boolean): void {
     // approvata dall'utente il 25/12: solo se l'attesa si sente (all'apertura se n'è già andato mezzo secondo a cercare le altre finestre). La toglie la ricarica
@@ -477,26 +488,33 @@ const Stato = (() => {
     ferma0 ||= (async () => {
       if (spenta) return DB.lascia();
       const fine = Date.now() + 700; fermaTocchi(true); salvaAperti();   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
-      do await Promise.all(Array.from(inCorso)); while (inCorso.size && Date.now() < fine);
-      spenta = true; await Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
+      const scritte = () => Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]);   // mai senza limite: col disco lento restava ferma e chi cancella andava avanti
+      do await scritte(); while (inCorso.size && Date.now() < fine);
+      spenta = true; await scritte();
+      // ciò che è ancora in coda si tiene da parte finché non si sa com'è finito: la pagina può ricaricarsi prima
+      scarta([...daRitentare.values(), ...Array.from(sospesi.keys(), id => rec.get(id)!).filter(Boolean)]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
     })();
-    const p = ferma0; setTimeout(() => void p.then(async () => {
+    // uno alla volta: l'annullamento arriva due volte (canale e localStorage), e il secondo ricaricava mentre il primo scriveva ancora
+    setTimeout(() => { ferma0 = ferma0!.then(async () => {
       // 25/12: annullata, ma nel frattempo (qui i timer sono lenti: finestra dietro) si è ricominciato: chi cancella non ci aspetta più. A metà decide il suo messaggio; se ha finito non si riscrive niente
-      const s = DB.segno?.(); if (resta && s?.corso) return;
-      if (resta && (!s || s.resta)) {
-        DB.inPari?.(); let l = [...daRitentare.values(), ...scartati.values()];
-        for (let i = 0; l.length && i < 5; i++) { scartati.clear(); if (!await DB.salva(l).then(() => 1, () => 0)) { scarta(l); break; } l = [...scartati.values()]; }   // anche ciò che è nato mentre si scriveva
-        scarta([]);
+      for (const r of daRitentare.values()) if (resta && !scartati.has(r.id)) scartati.set(r.id, r);
+      for (let i = 0; i < 5; i++) {   // anche ciò che è nato mentre si scriveva
+        const s = DB.segno?.(); if (resta && s?.corso) { scarta([]); return; }
+        const l = [...scartati.values()]; if (!resta || s && !s.resta || !l.length) break;
+        DB.inPari?.(); const si = await Promise.race([DB.salva(l).catch(() => null), new Promise<null>(ok => setTimeout(() => ok(null), 5000))]), d = DB.segno?.(); if (si === null) break;   // disco che non risponde: si ricarica lo stesso, e alla riapertura si guarda che cosa c'è
+        // tolte solo se scritte davvero, e prima che un altro tentativo rileggesse il disco
+        if (si && (!d || d.resta)) for (const r of l) if (scartati.get(r.id) === r) scartati.delete(r.id);
       }
-      location.reload();
-    }), ms);
+      scarta([]); location.reload();
+    }); }, ms);
   }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
     if (spenta) { if (ferma0) scarta(lista); return Promise.resolve(); }   // senza `ferma0` è questa la scheda che ha cancellato
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const r of sostituiti) daRitentare.set(r.id, r);
-    return DB.salva(lista).then(() => {
+    return DB.salva(lista).then(si => {
+      esito(lista, si);
       for (const r of sostituiti) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
       if (sostituiti.length) aPosto();
     });
@@ -517,7 +535,8 @@ const Stato = (() => {
       gruppo = null; const g = guastoGruppo as Error | null;
       const lista = Array.from(daRitentare.values());
       if (DB.modo === 'mem') return Promise.reject(new Error('archivio persistente non disponibile'));
-      const p = DB.salva(lista).then(() => {
+      const p = DB.salva(lista).then(si => {
+        esito(lista, si);
         const attesa = timerRitenta; for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
         if (attesa) aPosto();
         notifica();
@@ -560,12 +579,11 @@ const Stato = (() => {
         if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
       try {
-        const n = daDire = Number(sessionStorage.getItem('imc-scartati')) || 0;
-        // 25/12: il conto si toglie solo dopo averlo mostrato a qualcuno: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
-        const mostra = () => {
+        const n = daDire = Math.max(0, daDire - prima.filter(([id, t]) => (rec.get(id)?.updatedAt || 0) >= t).length); prima = []; scarta([]);
+        // 25/12: resta a schermo, e il conto si toglie, solo quando chi legge lo chiude: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
+        const letto = () => { daDire = 0; scarta([]); }, mostra = () => {
           if (document.hidden) { document.addEventListener('visibilitychange', mostra, { once: true }); return; }
-          avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 15000);
-          setTimeout(() => { daDire = 0; scarta([]); }, 4000);
+          avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 0, letto, [{ testo: 'Ho capito', fn: letto }]);
         };
         if (n) setTimeout(mostra, 1500);
       } catch (_) { /* privata */ }

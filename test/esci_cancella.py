@@ -116,8 +116,7 @@ with sync_playwright() as p:
     for ms in (5, 20, 40, 40, 60, 90):
         d, pg = app(); due = seconda(d, pg); due.evaluate(OGNI % ms); due.wait_for_function('() => sessionStorage.n > 5'); pg.evaluate(ESCI); fine(pg); via = pg.evaluate('() => __via')
         ricaricata(due, pg)
-        if via: due.wait_for_function('() => !sessionStorage.getItem("imc-scartati")')
-        else: due.evaluate('() => { clearInterval(window.__t); }')   # mai provato a cancellare: scrive ancora
+        if not via: due.evaluate('() => { clearInterval(window.__t); }')   # mai provato a cancellare: scrive ancora
         due.evaluate('() => Stato.scritto()'); disco = set(due.evaluate("async () => (await DB.apri()).filter(r => /^w\\d/.test(r.id)).map(r => r.id)")); su = set(d.record()); tutti = {'w%d' % k for k in range(due.evaluate('() => +sessionStorage.n'))}; persi = tutti - su - disco
         if persi and via: attesa(lambda: due.wait_for_function("() => document.body.innerText.includes('non salvat')", timeout=6000))
         detto = due.evaluate("() => document.body.innerText.includes('non salvat')") if via else any('on cancello nulla' in x for x in pg.evaluate('() => __avvisi'))

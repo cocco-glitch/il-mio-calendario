@@ -1,7 +1,9 @@
 """156 (17/12), riscritto il 23/12 con l'anteprima di «Ricalcola» (schizzo approvato, design/ricalcola/): se le ore non bastano i tagli stanno
 nello stesso foglio, dentro le ore scritte; quello che tiene più argomenti è consigliato; niente si salva prima di «Conferma».
 Il taglio scelto resta nei vincoli: il ricalcolo senza anteprima (de-load) lo riapplica, l'anteprima dopo no, lo segna soltanto.
-Gli argomenti fuori restano nel piano con i minuti originali e tornano se c'è tempo. «Gradino N» e «Cambia gradino» non sono più voci a sé."""
+Gli argomenti fuori restano nel piano con i minuti originali e tornano se c'è tempo. «Gradino N» e «Cambia gradino» non sono più voci a sé.
+25/12: le ore che servono dipendono dall'ora (oggi conta solo per ciò che ne resta): lo stesso piano dava «13 ore» fino alle 15:00 UTC e «nemmeno 14» dalle 15:30, e il test
+era rosso solo di sera. Ora l'orologio è fissato: mattino (tutto il giro) e sera (che cosa dice l'app)."""
 import os, re, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, conferma_ricalcolo, ricalcolo_pronto
@@ -15,9 +17,10 @@ def ok(c, m):
 INDICE = lambda n: '\n'.join('%d Argomento %d ..... %d' % (i + 1, i + 1, 1 + i * 12) for i in range(n))
 P = "Studio.pkPiani().find(p => p.id === UI.studioPiano)"
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+OROLOGIO = "{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}"
+def fino_ai_tagli(b, quando, caso=''):
+    """Crea il piano e lo ricalcola con 10 giorni e 2 ore al giorno, all'ora scritta (UTC): il foglio coi tagli resta aperto."""
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', timezone_id='UTC'); ctx.add_init_script(OROLOGIO % quando)
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -38,14 +41,24 @@ with sync_playwright() as p:
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
     pg.wait_for_function("() => !document.querySelector('.pai-base') && UI.studioPiano", timeout=60000)
     p0 = pg.evaluate("() => { const p = %s; return { g: p.gradino || null, n: p.unita.length, m: p.unita.map(u => u.minutiBase) }; }" % P)
-    ok(p0['g'] is None and p0['n'] == 30, 'piano che ci sta, senza gradino (%s unità)' % p0['n'])
+    ok(p0['g'] is None and p0['n'] == 30, caso + 'piano che ci sta, senza gradino (%s unità)' % p0['n'])
 
     # l'esame si avvicina (tra 10 giorni) e le ore sono poche: il ricalcolo apre l'anteprima coi tagli, non un vicolo cieco
     r1 = pg.evaluate("""async () => { const p = %s; p.vincoliAI = { ...p.vincoliAI, maxOreGiorno: 2, dataTarget: ymd(piuGiorni(new Date(), 10)) }; Stato.salva(p);
       document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove());
       await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); return AdattaPiano.ricalcola(p); }""" % P)
     ricalcolo_pronto(pg)
-    ok(r1 is False and pg.locator('.foglio').count() == 1 and pg.locator('.pai-gradino').count() >= 2, 'non ci sta: un foglio solo, con i tagli (%d)' % pg.locator('.pai-gradino').count())
+    ok(r1 is False and pg.locator('.foglio').count() == 1 and pg.locator('.pai-gradino').count() >= 2, caso + 'non ci sta: un foglio solo, con i tagli (%d)' % pg.locator('.pai-gradino').count())
+    return ctx, pg, errors
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    # la sera: di oggi non resta abbastanza, e nemmeno la giornata più lunga fa entrare tutto. L'app lo dice e non offre ore che non bastano; i tagli restano quelli delle 2 ore
+    ctx, pg, errors = fino_ai_tagli(b, '2026-12-25T17:00:00Z', 'sera: ')
+    ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0, 'sera: i tagli restano nelle 2 ore scritte')
+    ok(pg.locator('.ric-serve').inner_text().startswith('Nemmeno 14 ore al giorno bastano') and pg.locator('.ric-serve button').count() == 0, 'sera: dice che nemmeno 14 ore bastano, senza un «Passa a» che non risolve (%s)' % pg.locator('.ric-serve').inner_text().replace('\n', ' '))
+    ok(not errors, 'sera: nessun errore di pagina (%s)' % errors[:2]); ctx.close()
+    ctx, pg, errors = fino_ai_tagli(b, '2026-12-25T09:00:00Z')
     ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0 and pg.locator('.ric-serve button', has_text='Passa a').count() == 1,
        'i tagli restano nelle 2 ore scritte; alzare le ore è una scelta a parte (%s)' % pg.locator('.ric-serve').inner_text().replace('\n', ' '))
     n = [int((re.match(r'(\d+)', t) or [0, 0])[1]) if 'fuori' in t else 0 for t in pg.locator('.pai-gradino .pai-g-ore').all_inner_texts()]

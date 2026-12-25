@@ -2,6 +2,7 @@
 diverso segnato come salvato, R3 da qui non si cancella prima, R4 si riprova senza doppioni).
 Punti: prima di partire, a metà, sull'ultimo pezzo, dopo l'ultimo pezzo ma prima della risposta. Modi: cade la rete, oppure l'app si chiude lì e si riapre.
 «Butta» durante una copia: subito, e su Drive niente a metà.
+«Esci e cancella» con una copia che non risponde: si aspetta una volta sola e lo si dice.
 Dopo ogni interruzione: l'audio è ancora qui, byte per byte; non risulta salvato; riprovando su Drive c'è UN file, identico.
 L'audio non passa mai intero in memoria; senza l'impronta di Drive, da qui non si toglie.
 Drive finto in Python (sopravvive all'app chiusa), con le regole di Google: un caricamento multipart entra tutto o niente, un id già usato risponde 409."""
@@ -106,5 +107,21 @@ with sync_playwright() as pw:
     # uscita e cambio di account: chi aspetta è solo qui
     s = Prova(b); s.a.evaluate(METTI, ['reg-1', N, {}]); s.d.dove = 'inizio'; s.a.evaluate(AGGIUNTA, 'reg-1'); s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.locator('.dialogo', has_text='1 registrazione audio').wait_for(timeout=20000); ok(s.qui()[1] == BYTE, '«Esci e cancella» con una che aspetta: chiede prima, e non ha cancellato'); s.chiudi('esci')
     s = Prova(b); s.a.evaluate(METTI, ['reg-1', N, {}]); s.d.dove = 'inizio'; s.a.evaluate(AGGIUNTA, 'reg-1'); s.entra('due'); r, by = s.qui(); ok(by == BYTE and 'reg' not in ' '.join(s.due['due'].f) and s.a.evaluate('() => Drive.stato.email') != 'due@example.com', 'cambio di account con una che aspetta: DUE non entra e l’audio resta'); s.chiudi('cambio')
+    # «Esci e cancella» con una copia che non risponde (D, 25/12: 242 s invece di 121): si aspetta quella in corso e basta, non si ricomincia da capo; intanto si vede perché si aspetta.
+    # Il limite di tempo dell'app (120 s) qui è 4 s; la rete finta lo rispetta, come quella vera
+    LIMITE = "() => { const t = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = ms => t(ms >= 12e4 ? 4000 : ms); const v = window.fetch; window.fetch = (u, o = {}) => o.signal ? Promise.race([v(u, o), new Promise((_, no) => o.signal.addEventListener('abort', () => no(o.signal.reason)))]) : v(u, o); }"
+    ATTESA_DRIVE = "() => [...document.querySelectorAll('.avviso')].filter(x => x.textContent.includes('Aspetto la copia su Drive…')).length"
+    for altra in (False, True):   # con un'altra registrazione che il giro automatico salta (in attesa dopo due chiusure dell'app): quella si prova, una volta
+        t = 'esci con la copia appesa' + (', e una in attesa' if altra else ''); s = Prova(b); s.a.evaluate(LIMITE); s.a.evaluate(METTI, ['reg-1', N, {}])
+        if altra: s.a.evaluate(METTI, ['reg-2', N, {}]); s.a.evaluate("() => localStorage.setItem('imc-audio-prova', JSON.stringify({ 'reg-2': { v: 2, t: Date.now() } }))")
+        s.d.dove, s.d.come = 'metà', -1; s.a.evaluate("() => { void Privacy.conProteggi().then(() => Proteggi.caricaAudio()); }")
+        for _ in range(100):
+            if s.d.appeso: break
+            s.a.evaluate("() => new Promise(r => setTimeout(r, 50))")
+        if altra: s.d.dove = ''
+        s.a.evaluate("() => { void Privacy.esci(true); }"); detto = attesa(lambda: s.a.wait_for_function(ATTESA_DRIVE, timeout=3500))
+        if not attesa(lambda: s.a.locator('.dialogo', has_text='1 registrazione audio').wait_for(timeout=15000)): ok(False, t + ': la domanda su ciò che è solo qui (invii appesi %d)' % s.d.appeso); s.c.close(); continue
+        ok(s.d.appeso == 1, t + ': la copia scaduta non si ricomincia (%d invii appesi)' % s.d.appeso); ok(detto, t + ': mentre aspetta lo dice'); ok(s.a.evaluate(ATTESA_DRIVE) == 0, t + ': con la domanda aperta l’avviso non c’è più')
+        ok(s.qui()[1] == BYTE and len(s.d.vivi()) == altra, t + ': l’audio è ancora qui%s' % (', e l’altra è arrivata su Drive (%d)' % len(s.d.vivi()) if altra else '')); s.chiudi(t)
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d' % len(err)); sys.exit(1 if err else 0)

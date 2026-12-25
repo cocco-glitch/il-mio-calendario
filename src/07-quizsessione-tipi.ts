@@ -10,7 +10,8 @@ interface VoceQuiz { d: DomB; ord: number[]; picked: number | string | null; ok:
   daConf?: boolean; prop?: boolean; auto?: boolean; bozza?: string; /** abbinamento: per ogni voce a sinistra la casella collegata a destra (indice in coppieOk, −1 = nessuna); `abb` = testi delle sessioni di prima del 22/12 */ legami?: number[]; abb?: string[]; segnata?: boolean; nota?: string; notaMano?: Mano; appunto?: string; indice?: number; consultataFonte?: boolean;
   /** 22/12: spiegazione aperta prima di rispondere; `picked` e `ok` restano null: 0 punti, nessun voto alla memoria */ annullata?: boolean; risposta?: number | string; evidenze?: { da: number; a: number }[]; problema?: { tipo: string; testo: string }; causa?: string; svolgimento?: string; }
 interface StatoQuiz { P: VoceQuiz[]; cur: number; ripasso: boolean; apertaX: boolean; finito: boolean; registrato: boolean;
-  mq: 'neuro' | 'esame'; storia: { ms: number; ok: boolean }[]; faticaOn: boolean; faticaZitta: number; consegnato?: boolean; }
+  mq: 'neuro' | 'esame'; storia: { ms: number; ok: boolean }[]; faticaOn: boolean; faticaZitta: number; consegnato?: boolean;
+  /** 25/12: domande nascoste durante il quiz, con la loro risposta: ripristinate, tornano com'erano */ tolte?: VoceQuiz[]; }
 type FormatoEsameQ = 'quiz' | 'orale' | 'scritta';
 interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti: number; piano?: string; voce?: string; focus?: [string, string][];
   /** già consegnata: rifarla non aggiunge simulazioni allo storico */ consegnato?: boolean; penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }

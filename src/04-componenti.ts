@@ -266,8 +266,9 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   const conAzioni = !!(azioni && azioni.length), ora = Date.now();
   for (const x of Array.from(zona.children) as HTMLElement[]) if (!x.classList.contains('fisso') && ora - Number(x.dataset.nato || 0) >= 1500 && (conAzioni || !x.querySelector('.avviso-azione'))) x.remove();
   // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con un pulsante, per ultimi quelli senza scadenza
-  const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
-  while (zona.children.length >= 2) via().remove();
+  const altri = () => Array.from(zona.children).filter(x => !x.matches(PERSE));   // quello delle modifiche perse non conta fra i 2: a memoria piena gli altri lo toglievano prima che lo si leggesse
+  const via = () => altri().find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || altri().find(x => !x.classList.contains('fisso')) || altri()[0];
+  while (altri().length >= 2) via().remove();
   const via1 = () => { el.remove(); liberaPrincipali(); };
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, 'data-nato': String(ora), onclick: () => { via1(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast
@@ -279,6 +280,11 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
 }
+/** Avviso che resta finché `p` non è finita, se dura più di 2 secondi (25/12: «Esci e cancella» con una copia lenta sembrava ferma). */
+const avvisoFinche = <T>(p: Promise<T>, testo: string): Promise<T> => {
+  const t = setTimeout(avviso, 2e3, testo, 0);
+  return p.finally(() => { clearTimeout(t); for (const x of Array.from(zonaAvvisi().children)) if ((x as HTMLElement).dataset.testo === testo) x.remove(); });
+};
 /** 23/12 (voce 43): dice `si` solo quando ciò che si è appena salvato è sul disco. Stato.salva non rifiuta a memoria piena (avvisa e ritenta), quindi chi lo
  *  aspetta non sa com'è andata. Disco che rifiuta, o muto da 4 s: «Non ancora salvato», che si corregge appena la scrittura riesce.
  *  `dove`: l'elemento (se intanto ci scrive qualcun altro non si tocca più) o una funzione. */
