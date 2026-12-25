@@ -25,25 +25,25 @@ with sync_playwright() as p:
         pg.wait_for_function("(s) => UI.scheda === s && !!document.querySelector('.testata .aiuti-btn')", arg=s)
         larga = pg.evaluate("() => { const t = document.querySelector('.testata'); return t.scrollWidth > t.clientWidth + 1; }")
         pg.locator('.testata .aiuti-btn').click()
-        pg.wait_for_function("() => !!document.querySelector('.aiuto') || window.__avvisi.length > 0")
-        esito = 'fumetto' if pg.locator('.aiuto').count() else ' '.join(pg.evaluate("() => window.__avvisi"))
+        esito = pg.wait_for_function("() => document.querySelector('.aiuto') ? 'fumetto' : window.__avvisi.join(' ')").json_value()   # 25/12: atteso e letto insieme
         ok(not larga and (esito == 'fumetto' or 'non ci sono suggerimenti' in esito), '%s: «?» nella testata, risponde (%s), testata senza scorrimento' % (s, esito))
 
     # ---------- 5.1: anche sotto il bordo ----------
     TUTTI = """() => new Promise(r => conAiuti(r)).then(() => Aiuti.ELENCO.filter(a => a.dove.includes(UI.scheda)).filter(a => { const e = document.querySelector(a.sel), r = e && e.getBoundingClientRect(); return e && e.offsetParent && r.width && e.checkVisibility() && r.left >= 0 && r.right <= innerWidth; }).map(a => a.id))"""
-    ORA = """() => { const f = document.querySelector('.aiuto'), a = Aiuti.ELENCO.find(x => x.id === f.dataset.aiuto), e = document.querySelector(a.sel).getBoundingClientRect(), b = f.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(), fine = t.top > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t.top : innerHeight;
-      return { id: a.id, vista: e.top >= -1 && e.bottom <= fine + 1, dentro: b.top >= 0 && b.bottom <= innerHeight + 1 && b.left >= 0 && b.right <= innerWidth + 1, coperta: b.top < e.bottom - 1 && b.bottom > e.top + 1, conto: (f.querySelector('.aiuto-piede > span') || {}).textContent || '' }; }"""
+    ORA = """u => { const f = document.querySelector('.aiuto'); if (!f || f.dataset.aiuto === u) return false; const a = Aiuti.ELENCO.find(x => x.id === f.dataset.aiuto), e = document.querySelector(a.sel).getBoundingClientRect(), b = f.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(), fine = t.top > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t.top : innerHeight;
+      return { id: a.id, btn: f.querySelector('.btn').textContent, vista: e.top >= -1 && e.bottom <= fine + 1, dentro: b.top >= 0 && b.bottom <= innerHeight + 1 && b.left >= 0 && b.right <= innerWidth + 1, coperta: b.top < e.bottom - 1 && b.bottom > e.top + 1, conto: (f.querySelector('.aiuto-piede > span') || {}).textContent || '' }; }"""
     pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => !!Studio.pkPiano()")   # con un piano e un esame: più cose da spiegare
     # 24/12: anche con la dimensione del testo: a «Molto grande» il fumetto (300 px × 1,25 = 375) usciva a destra su un telefono da 360 e tagliava «Tutorial»
     for lar, alt, scala in ((360, 800, 1), (390, 640, 1), (844, 390, 1), (360, 640, 1.25), (412, 915, 1.25), (844, 390, 1.25), (360, 640, .9)):
         pg.set_viewport_size({'width': lar, 'height': alt}); sotto = 0; pg.evaluate("x => { const i = Stato.prendi('impostazioni'); i.scala = x; Stato.salva(i); applicaTema(); }", scala)
         for s, vista in (('cal', ''), ('studio', 'statistiche'), ('studio', 'ripassa'), ('oggi', '')):
             pg.evaluate("([s, v]) => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); if (v) { UI.studioVista = v; UI.studioSub = null; } vai(s); }", [s, vista]); pg.wait_for_function("s => UI.scheda === s && !!document.querySelector('.testata .aiuti-btn')", arg=s)
-            pg.evaluate("() => Stato.scritto().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))"); attesi = pg.evaluate(TUTTI); pg.locator('.testata .aiuti-btn').click(); pg.locator('.aiuto').wait_for(); visti = []
-            while pg.locator('.aiuto').count() and len(visti) < 20:
-                pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); x = pg.evaluate(ORA); visti.append(x); pg.locator('.aiuto button', has_text='Avanti' if len(visti) < len(attesi) else 'Ho capito').click(timeout=3000) if pg.locator('.aiuto button', has_text='Avanti' if len(visti) < len(attesi) else 'Ho capito').count() else pg.evaluate("() => document.querySelector('.aiuto').remove()")
+            pg.evaluate("() => Stato.scritto().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))"); attesi = pg.evaluate(TUTTI); pg.locator('.testata .aiuti-btn').click(); visti = []
+            while len(visti) < 20:   # 25/12: posizione e pulsante letti insieme, sul fumetto dopo l'ultimo visto; un ridisegno in mezzo lo riapre uguale
+                pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); x = pg.wait_for_function(ORA, arg=visti[-1]['id'] if visti else '').json_value(); visti.append(x); pg.locator('.aiuto button.btn').click(timeout=3000)
+                if x['btn'] == 'Ho capito': break
             male = [x for x in visti if not (x['vista'] and x['dentro']) or x['coperta']]
-            ok([x['id'] for x in visti] == attesi and not male, '%d×%d testo %s %s %s: spiegati tutti e %d, ognuno a schermo col suo fumetto accanto %s' % (lar, alt, scala, s, vista, len(attesi), '' if not male and [x['id'] for x in visti] == attesi else (attesi, [x['id'] for x in visti], male)))
+            ok([x['id'] for x in visti] == attesi and not male and pg.locator('.aiuto').count() == 0, '%d×%d testo %s %s %s: spiegati tutti e %d, ognuno a schermo col suo fumetto accanto %s' % (lar, alt, scala, s, vista, len(attesi), '' if not male and [x['id'] for x in visti] == attesi else (attesi, [x['id'] for x in visti], male)))
     b.close()
 
 print('U-071: %d controlli falliti' % len(err) if err else 'TUTTO OK U-071')
