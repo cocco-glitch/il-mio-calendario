@@ -3428,3 +3428,6 @@
 
 ## 10:57Z
 - UTENTE: «si tutte» (frase corretta; limite 7a accettato e messa online di 59e0e022 con CI verde; «Annullato, tranne…»; «Aggiungi» tiene l'audio fino alla copia su Drive).
+
+## 10:58Z
+- 10:58Z E: pre-push dei 4 commit ancora in corso; regole di R3 e tre testi da approvare.
