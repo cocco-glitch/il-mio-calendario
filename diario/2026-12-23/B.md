@@ -3038,3 +3038,6 @@
 
 ## 04:26Z
 - 04:25Z C: 7bf8a05f in pre-push con caso 3 e N37 corretto.
+
+## 04:27Z
+- 04:27Z C: schizzo del caso 7 con la scelta del libro a mano.
