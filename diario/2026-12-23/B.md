@@ -3353,3 +3353,6 @@
 
 ## 10:00Z
 - 10:00Z A: 009c84c0; fermo su p8, già corretto da F (B non l'aveva avvisato). C aspetta la patch fino alle 10:10Z.
+
+## 10:02Z
+- 10:02Z A: 009c84c0 consegnato a C; ora Corso, Argomento, Scheda.
