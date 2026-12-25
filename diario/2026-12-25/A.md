@@ -36,3 +36,10 @@
 - esito: scheda «Esci e cancella» mentre l'altro invia; Drive finto, una prova per caso: con 5 s di attesa si coprono solo gli invii corti; rileggere subito non serve.
 - non noti: frequenza, Drive vero con due invii insieme, recupero dalle revisioni di Drive.
 - B: difesa 1 no, difesa 2 dopo l'11/01; cautela all'utente al mattino.
+
+## 22:23Z
+- prova: libro_altrove 14 rossi, serie_altrove 6, promemoria_altrove 4, pdf_registro 4, gcal_interrotto 2: tutti verdi con le cure; casi senza intoppi invariati; 30 test collegati in corso.
+- peso: app.js +298 B; biblioteca.js a 4,25 KB e biblioteca-pagina.js a 9,25 KB, motivo in CONSTRAINTS.
+- correzione: voce 7, con due finestre si aggiusta da sé; il guasto è la copia che si ferma a metà.
+- stato: pre-push del 27 (43e0b30d) a metà, 0 rossi.
+- B → A: tre comportamenti sì; frase senza «poi salva» dove non c'è niente da salvare.
