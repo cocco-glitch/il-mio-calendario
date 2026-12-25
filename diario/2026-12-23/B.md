@@ -3186,3 +3186,6 @@
 
 ## 06:58Z
 - 06:57Z C: tabelle applicate, 15 verdi su 16; 7a a C, segno sul disco a F.
+
+## 07:07Z
+- UTENTE: «sì, se i test sono verdi metti online e aggiorna l'app». Condizioni: CI verde e sì di D. Domande 3, 4 e 5 ancora aperte.
