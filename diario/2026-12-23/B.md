@@ -3404,3 +3404,6 @@
 
 ## 10:45Z
 - 10:45Z E: quarto commit 80e518df al posto di 0096d095; pre-push in corso.
+
+## 10:46Z
+- 10:46Z E: R4 doppioni, R2 solo lunghezza, R3 con «Aggiungi» non rette; difetti di prima, audio non perso nei primi due.
