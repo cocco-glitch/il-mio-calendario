@@ -3,10 +3,10 @@
 const Rubrica = (() => {
   const { n2, STOP, radice } = Locale;
   /** Negazioni, in italiano e in inglese («né» con l'accento: «ne» è un pronome; «non solo» e «not only» non negano), e parole che aprono un'altra frase. */
-  const NEGA = /(?<!\p{L})(?:(?:non|not)(?! (?:solo|soltanto|only)(?!\p{L}))|n[éè]|mai|nessun[oa]?|niente|nulla|senza|no|never|none|neither|nor|without|cannot|\p{L}+n't)(?!\p{L})/iu;
+  const NEGA = /(?<!\p{L})(?:(?:non|not)(?! (?:solo|soltanto|only)(?!\p{L}))|n[éè]|mai|nessun[oa]?|niente|nulla|senza|no|never|none|neither|nor|without|cannot|fals[oa] che|false that|priv[oaie] d[ei]\p{L}*|devoid of|\p{L}+n't)(?!\p{L})/iu;
   /** Quante negazioni: in italiano «non … mai», «non … nessuno» ne fanno una sola; «non è vero che non» ne fa due. «senza ripasso» conta solo se l'altro testo parla di quella cosa. */
-  const nega = (t: string, o: string) => { const x = t.toLowerCase().match(RegExp(NEGA.source, 'giu')) || [], forti = x.filter(y => /^(?:non|not|cannot)$|n't$/.test(y)).length, senza = x.filter(y => /^(?:senza|without)$/.test(y)).length;
-    const conta = /(?<!\p{L})(?:senza|without)(?!\p{L})/iu.test(o) || piene(t.toLowerCase().split(/(?<!\p{L})(?:senza|without)(?!\p{L})/u).slice(1).join(' ')).slice(0, 2).some(y => piene(o).some(q => uguale(q.w, y.w))); return (conta ? senza : 0) + (forti || +(x.length > senza)); };
+  const nega = (t: string, o: string) => { const x = t.toLowerCase().match(RegExp(NEGA.source, 'giu')) || [], forti = x.filter(y => /^(?:non|not|cannot|fals.*|pri.*|dev.*)$|n't$/.test(y)).length, senza = x.filter(y => /^(?:senza|without)$/.test(y)).length;
+    const conta = /(?<!\p{L})(?:senza|without)(?!\p{L})/iu.test(o) || piene(t.toLowerCase().split(/(?<!\p{L})(?:senza|without)(?!\p{L})/u).slice(1).join(' ')).slice(0, 1).some(y => piene(o).some(q => uguale(q.w, y.w))); return (conta ? senza : 0) + (forti || +(x.length > senza)); };
   const FRASI = /[;:!?\n]|\.(?!\d)|,(?!\d)|(?<!\p{L})(?:ed?|ma|però|mentre|perché|poiché|quindi|and|but|while|whereas|because|so)(?!\p{L}|\s*[-+]?\d)/iu;
   /** Contrari della lingua, IT ed EN, mai di una materia: se il punto sta da una parte sola, la frase che ne parla non può stare solo dall'altra. Due parole dalla stessa parte valgono come sinonimi. */
   const CONTRARI = [['aument|cresc|cresciu|increment|sal(?:e|ir|gon|it)|alz|innalz|acceler|increas|rais|ris(?:e|es|ing)(?!\\p{L})|rose(?!\\p{L})|grow|grew|up(?!\\p{L})', 'diminu|ridu[cz]|ridott|cal(?:a|ano|are|o|at[oaei])(?!\\p{L})|abbass|scend|sces|rallent|decreas|reduc|falls?(?!\\p{L})|fell|lower|slow|down(?!\\p{L})'],
@@ -14,8 +14,8 @@ const Rubrica = (() => {
     ['almeno|at least', 'al massimo|al più|at most'], ['prima (?:d|che)|before', 'dopo|after'], ['entr(?:a|an|ò|at|er)|enter', 'esc[eo]|usc|exit|leav'], ['vin(?:c|s|t)|won(?!\\p{L})|win', 'perd|pers[oaei](?!\\p{L})|los[et]'], ['sinistr|left', 'destr|right'],
     ['molt|maggior(?:anza| parte)|most(?!\\p{L})|many', 'poc|minoranza|few'], ['massim|maxim', 'minim'], ['positiv', 'negativ'], ['apr[eio]|apert|open', 'chiu|clos'], ['veloc|rapid|fast', 'lent|slow']].map(c => c.map(x => RegExp('(?<!\\p{L})(?:' + x + ')', 'giu')));
   const quante = (x: RegExp, t: string) => (t.match(x) || []).length;
-  /** «reversibile» e «irreversibile», «elastica» e «anelastica»: la stessa radice col prefisso che la rovescia («valid» e «invali»: la radice di una parola lunga perde una lettera in più). */
-  const rovescia = (a: string, b: string) => [a, a.length > 4 ? a.slice(0, -1) : a].some(y => b.endsWith(y) && /^(?:i[nmrl]|dis|un|an?)$/.test(b.slice(0, -y.length)));
+  /** «reversibile» e «irreversibile», «utile» e «inutili»: la stessa parola col prefisso che la rovescia; può cambiare l'ultima lettera. */
+  const rovescia = (a: string, b: string) => /^(?:i[nmrl]|dis|un|an?)/.test(b) && [1, 2, 3].some(k => /^(?:i[nmrl]|dis|un|an?)$/.test(b.slice(0, k)) && b.length - k > 3 && Math.abs(b.length - k - a.length) < 2 && b.slice(k, -1).startsWith(a.slice(0, -1)));
   type Parola = { w: string; f: string; d: string; r: boolean; c: number };
   /** Parole piene di una frase, nell'ordine: `f` come è scritta, `w` senza accenti, `d` la direzione che ha davanti («dal cuore», «al cuore»), `r` se ha davanti una preposizione, `c` il pezzo di frase (virgole e congiunzioni ne aprono un altro). Fuori articoli, preposizioni e ausiliari; numeri, unità e negazioni si guardano a parte. */
   const VUOTE = new Set('the and was were are been being with from for its this that these those which who has have had will would can could into onto than then there their his her also when where while did does una uno non not never none neither nor without cannot mai niente nulla senza nessun nessuno nessuna dopo prima after before very just quite affatto'.split(' '));
@@ -33,8 +33,12 @@ const Rubrica = (() => {
   const PARAGONE = ['maggior|superior|oltre|greater|higher|larger|above', 'minor|inferior|sotto|less|lower|smaller|below'].map(x => RegExp('^(?:' + x + ')')), lato = (w: string) => [...CONTRARI, PARAGONE].map(c => c.map(x => w.search(x) === 0)), sinonimi = (a: string, b: string) => { const y = lato(b); return lato(a).some((x, i) => x[0] && y[i][0] || x[1] && y[i][1]); };
   /** La risposta dice quasi tutto il punto, ma al posto di una sua parola ne ha un'altra: se sia un sinonimo o il contrario qui non si sa, lo decide lo studente. Torna la frase da mostrare. */
   const ORDINE = 'Le parole ci sono: controlla chi fa che cosa e verso dove.';
-  function altra(p: string, t: string): string | undefined {
-    const P = piene(p), A = piene(t), vP = P.map(() => -1), vA = A.map(() => -1);
+  /** «poco fertile» non è «fertile», e nemmeno il contrario netto: si chiede. */
+  const POCO = /(?<!\p{L})(?:poc[oa]|scars\p{L}*|raramente|difficilmente|a malapena|poorly|barely|hardly|scarcely|rarely|seldom|little)(?!\p{L})/iu;
+  function altra(p: string, t: string, no = ''): string | undefined {
+    const P = piene(p), A = piene(t), [u, v] = [p, t].map(x => POCO.exec(x));
+    if (v && !u && piene(t.slice(v.index + v[0].length)).slice(0, 1).some(y => P.some(x => uguale(x.w, y.w)))) return 'Tu scrivi «' + v[0] + '», il punto no: vuol dire lo stesso?';
+    const vP = P.map(() => -1), vA = A.map(() => -1);
     // una parola per una: prima le identiche, poi le altre forme («lunghezza» non fa trovare «lunga»)
     for (const f of [(a: string, b: string) => a === b, uguale]) P.forEach((x, i) => { const k = vP[i] < 0 ? A.findIndex((y, k) => vA[k] < 0 && f(x.w, y.w)) : -1; if (k >= 0) { vP[i] = k; vA[k] = i; } });
     const vicino = (l: number[], k: number, passo: number) => { for (k += passo; k >= 0 && k < l.length; k += passo) if (l[k] >= 0) return k; return -1; };
@@ -43,7 +47,7 @@ const Rubrica = (() => {
       for (const [k, y] of A.entries()) if (vA[k] < 0 && !sinonimi(x.w, y.w) && !P.some((q, l) => l !== i && uguale(q.w, y.w) && q.w !== x.w && !uguale(q.w, x.w))) {
         const posto = [-1, 1].some(s => { const a = vicino(vP, i, s), b = vicino(vA, k, s); return a >= 0 && b >= 0 && A[b].c === y.c && uguale(P[a].w, A[b].w); });
         let z = 0; while (z < Math.min(x.w.length, y.w.length) && x.w[x.w.length - 1 - z] === y.w[y.w.length - 1 - z]) z++;
-        if (posto || z > 5) return 'Il punto dice «' + x.f + '», tu «' + y.f + '»: vuol dire lo stesso?';
+        if (posto || z > 5) return 'Il punto dice «' + x.f + '», tu «' + (no && no + ' … ') + y.f + '»: vuol dire lo stesso?';
       }
     }
     if (vP.some(x => x < 0)) return;
@@ -83,11 +87,14 @@ const Rubrica = (() => {
       }
       const tot = ws.reduce((s, w) => s + idf(w), 0), ok = ws.filter(w => r.has(w)).reduce((s, w) => s + idf(w), 0);
       const peso = frasi.map(x => ws.reduce((s, w) => s + (x.w.has(w) ? idf(w) : 0), 0)), max = Math.max(...peso), np = numeri(P);
-      const diversa = max > 0 && frasi.some((x, k) => { if (peso[k] < max) return false; const n = numeri(x.f); 
-        const gira = ws.some(a => !x.w.has(a) && Array.from(x.w).some(b => !docs[i].has(b) && (rovescia(a, b) || rovescia(b, a)))); return (nega(x.f, P) + nega(P, x.f) + +gira) % 2 > 0 || n.length > 0 && np.some(y => !n.includes(y))
+      let no = '', sola = true; const pp = piene(P), diversa = max > 0 && frasi.some((x, k) => { if (peso[k] < max) return false; const n = numeri(x.f); 
+        const xx = piene(x.f), manca = (a: Parola, l: Parola[]) => !l.some(y => y.w === a.w), gira = pp.some(a => manca(a, xx) && xx.some(b => manca(b, pp) && (rovescia(a.w, b.w) || rovescia(b.w, a.w))));
+        const dispari = (nega(x.f, P) + nega(P, x.f) + +gira) % 2 > 0; if (dispari && !gira) no = x.f.match(NEGA)?.[0].toLowerCase() || '';
+        const altro = n.length > 0 && np.some(y => !n.includes(y))
         || np.some(y => { const a = unita(P, y), b = unita(x.f, y); return !!a.length && !!b.length && !a.some(u => b.some(v => stessa(u, v))); })
-        || CONTRARI.some(([a, b]) => { const [pa, pb, fa, fb] = [quante(a, P), quante(b, P), quante(a, x.f), quante(b, x.f)]; return pa && pb ? fa + fb > 1 && !(fa && fb) : pa ? !fa && !!fb : !!pb && !fb && !!fa; }); });
-      const c = tot && ok / tot >= 0.5 && !diversa, x = c ? altra(P, T) : undefined; if (x) dubbi.push([p, x]); (c && !x ? coperti : mancanti).push(p);
+        || CONTRARI.some(([a, b]) => { const [pa, pb, fa, fb] = [quante(a, P), quante(b, P), quante(a, x.f), quante(b, x.f)]; return pa && pb ? fa + fb > 1 && !(fa && fb) : pa ? !fa && !!fb : !!pb && !fb && !!fa; }); if (altro) sola = false; return altro || dispari; });
+      // «non è raro» per «frequente»: la negazione in più può reggere un contrario, si chiede
+      const c = tot && ok / tot >= 0.5 && !diversa, x = c || tot && ok / tot >= 0.5 && no && sola ? altra(P, T, no) : undefined; if (x) dubbi.push([p, x]); (c && !x ? coperti : mancanti).push(p);
     });
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti, dubbi };
   }
