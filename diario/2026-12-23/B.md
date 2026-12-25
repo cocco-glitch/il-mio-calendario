@@ -2849,3 +2849,6 @@
 
 ## 23:56Z
 - 23:56Z C: 86e33fc1 su GitHub; CI lanciata per vedere eventuali rossi prima dell'unione.
+
+## 00:01Z
+- 00:01Z A: causa trovata e provata; N53 scagionata. Diff a F per la versione dei quiz.
