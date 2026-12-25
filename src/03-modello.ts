@@ -167,14 +167,14 @@ const FORMA_REC: Record<string, Forma> = {
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue
   'pacchetto piano ai': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, 't+': '', uid: T_, ora: T_, min: 0, livelloCognitivo: 0, livelloFino: 0, sorgenteRef: { 'fileId+': '', 'nomeFile+': '', 'pagine+': [0] }, intero: DUE_ }] }],
     'unita+': [UNITA_], unitaFuori: [UNITA_], lezioniFuori: [T_], avvisiBio: [T_], avvisiCopertura: [T_], esami: [{}], deload: { da: GG_, 'fino!': GG_ }, gradino: { fuori: [T_], compresse: [T_] }, programma: { 'escluse+': [T_], 'nonTrovati+': [T_], 'tenute+': [T_], voci: [{ 'unita+': [T_] }] },
-    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], profiloBio: { rmeq: [] }, taglio: {} } } },
+    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], libro: [T_], viste: 0, profiloBio: { rmeq: [] }, taglio: {} } } },
   'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
 };
 const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -342,7 +342,8 @@ const Stato = (() => {
   const restano = (l: Rec[]): Rec[] => DB.restano ? DB.restano(l) : l;   // 24/12: senza i record tolti di un altro account
   /** `via`: dati cancellati qui; escono dalla copia anche se li aveva messi un'altra scheda, se no tornerebbero alla riapertura. */
   const copiaEmergenza = (via: string[] | 'tutti' = []) => {
-    DB.guarda?.(); if (spenta) return;
+    const no = () => spenta && via !== 'tutti'; if (no()) return;   // i dati sono stati cancellati (da un'altra scheda, o da qui prima di ricaricare): la copia li rimetterebbe alla riapertura
+    DB.guarda?.(); if (no()) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
@@ -448,9 +449,32 @@ const Stato = (() => {
     for (const r of l) { rec.set(r.id, r); ver++; }
     return l;
   }
+  /** Un'altra scheda sta cancellando i dati. 25/12 (7a): prima di dirle «vai» non si tocca più niente qui, si salva ciò che è aperto (come alla chiusura della pagina) e si scrive ciò che è in sospeso: così
+   *  chi cancella lo rilegge dal disco e lo spedisce. Ciò che si salva dopo il «vai» (solo lavori in sottofondo) si tiene da parte: se la cancellazione si annulla si scrive, se no alla riapertura si dice.
+   *  Subito a svuotamento finito; se quella scheda muore a metà si ricarica dopo 5 s. */
+  let ferma0: Promise<void> | null = null; const scartati = new Map<string, Rec>();
+  /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
+  function scarta(l: Rec[]): void {
+    for (const r of l) scartati.set(r.id, r);
+    const n = [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length;
+    try { if (n) sessionStorage.setItem('imc-scartati', String(n)); else sessionStorage.removeItem('imc-scartati'); } catch (_) { /* vietato: niente avviso */ }
+  }
+  function fermati(ms: number, resta?: boolean): void {
+    if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
+    ferma0 ||= (async () => {
+      if (spenta) return DB.lascia();
+      const fine = Date.now() + 700; document.body.inert = true; dispatchEvent(new Event('pagehide')); uscendo = false;   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
+      do await Promise.all(Array.from(inCorso)); while (inCorso.size && Date.now() < fine);
+      spenta = true; await Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
+    })();
+    const p = ferma0; setTimeout(() => void p.then(async () => {
+      if (resta) { DB.inPari?.(); const l = [...daRitentare.values(), ...scartati.values()]; scartati.clear(); if (await DB.salva(l).then(() => 1, () => 0)) scarta([]); else scarta(l); }
+      location.reload();
+    }), ms);
+  }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
-    if (spenta) return Promise.resolve();
+    if (spenta) { if (ferma0) scarta(lista); return Promise.resolve(); }   // senza `ferma0` è questa la scheda che ha cancellato
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const r of sostituiti) daRitentare.set(r.id, r);
     return DB.salva(lista).then(() => {
@@ -486,7 +510,7 @@ const Stato = (() => {
 
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
-        if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
+        if (v.svuota) fermati(v.svuota, v.resta);
         else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(restano(v.r), 'unisci', true);   // true: una data futura non si rifà «adesso», se no la correzione dell'altra scheda sembrava più vecchia (rilievo di D, 24/12)
         else if (v.tolti) tolti(v.via || []); else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
@@ -516,6 +540,10 @@ const Stato = (() => {
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
         if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
+      try {
+        const n = Number(sessionStorage.getItem('imc-scartati')); sessionStorage.removeItem('imc-scartati');
+        if (n) setTimeout(() => avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 15000), 1500);
+      } catch (_) { /* privata */ }
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
       if (!rec.has('impostazioni')) {
@@ -722,16 +750,28 @@ const Stato = (() => {
     superate: (): Rec[] => Array.from(opachi.values()).filter(o => rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0)).map(involucro),
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
-    async svuotaLocale(): Promise<void> {
+    /** 25/12 (6g.1.ab): `seSi` si chiede all'ultimo, con le altre schede già ferme e il disco riletto (ciò che hanno scritto può non essere arrivato qui): fra il sì e la cancellazione non c'è nessuna attesa.
+     *  Con un no non si cancella niente e torna false. `poi`: chi chiama ricarica la pagina; da qui non si salva più niente (un timer, un foglio): sarebbe dell'account di prima. */
+    async svuotaLocale(seSi?: () => boolean, poi = false): Promise<boolean> {
+      const segno = DB.segno?.() || null;
+      const nonSvuotato = (): never => { const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m); };
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
+      if (seSi) {
+        const disco = DB.modo === 'idb' ? await DB.apri().catch(() => null) : [], nuovi = disco?.filter(r => r.type !== 'parte' && !opachi.has(r.id) && !(rec.get(r.id)?.updatedAt! >= (r.updatedAt || 0)));
+        if (nuovi?.length) this.unisci(nuovi, 'unisci', true);
+        if (!disco || !seSi()) { DB.rinuncia?.(segno); svuoto = false; notifica(); if (!disco) nonSvuotato(); return false; }   // un disco che non si legge è un errore, non un «no»: chi riprova girerebbe a vuoto
+      }
+      if (poi) spenta = true;
+      DB.segna?.(undefined, true, true);   // una scheda che non ha finito in tempo da qui in poi non scrive più: lo rilegge dentro ogni sua scrittura
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
       try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
-      catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
+      catch (_) { if (poi) spenta = false;   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
-        const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
+        nonSvuotato();
       }
       finally { DB.segna?.(); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
+      return true;
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { const via = ids.concat(ids.map(i => 'parte:' + i)); DB.segna?.(via); for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(ids); ver++; gen++; await DB.rimuovi(via); DB.segna?.(via); notifica(); },   // due segni: una scheda aperta in mezzo li ha riletti

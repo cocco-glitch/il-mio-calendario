@@ -38,7 +38,7 @@ APRI = "(id) => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').f
 
 def ricalcola(pg, pid):
     pg.evaluate(APRI, pid); pg.wait_for_selector('[aria-label="Altre azioni del piano"]')
-    pg.get_by_role('button', name='Altre azioni del piano').first.click(); pg.wait_for_selector('.tendina-menu')
+    pg.get_by_role('button', name='Altre azioni del piano').first.click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
     pg.locator('.tendina-menu button', has_text='Ricalcola').first.click()
     ricalcolo_pronto(pg)
     rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)

@@ -44,7 +44,11 @@ const Altrui = (() => {
   async function scollega(file: string, dir: string, subito = false): Promise<string> {
     const io = Privacy.idDispositivo();
     if (!subito) { const manca = await daSalvare(); if (manca) return manca; }
-    await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
+    // 25/12: l'ultimo controllo è dentro la cancellazione, come in «Esci e cancella»; se qualcosa è cambiato si rispedisce. «Subito» butta via tutto, di proposito
+    const e = Drive.stato.email; document.body.inert = true;
+    const P = typeof Proteggi !== 'undefined' ? Proteggi : null;   // c'è: lo carica daSalvare; se mancasse non si svuota
+    try { if (!await Privacy.svuotaAccount(subito ? undefined : () => !!P && !Drive.nonSpediti(e) && !P.registra())) return P?.modifiche(e) || 'la registrazione in corso'; } finally { document.body.inert = false; }
+    localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
     Blocco.svuotato(); await conferma(io, file, dir);
     Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati. Se vedi ancora un programma di studio, è quello pubblicato nel sito.', 12000); return '';
   }

@@ -3,6 +3,7 @@ Regola (D): una rete lenta ma viva non finisce mai peggio di prima. La richiesta
 - A Biblioteca toccata: avviso; «Riprova» apre con la prima richiesta ancora ferma (indirizzo diverso: con lo stesso il browser non ne manda una seconda). C la prima copia arriva dopo: non si esegue, nessun errore.
 - B il pezzo arriva dopo l'avviso (21,5 e 26 s): si apre da sola e l'avviso se ne va, con una richiesta sola. - O la scheda «Adesso» di Oggi, non toccata: nessun avviso, si riempie da sola.
 - E pannello del quiz: avviso, «Riprova» e la calcolatrice c'è. G avviso sparito: un altro tocco sulla stessa funzione lo rimostra; la seconda richiesta parte solo da «Riprova».
+- P un pezzo chiesto appena arriva quello toccato (la fila) conta come toccato, ma solo per l'avviso dei 20 s; un precaricamento partito da un timer mai, nemmeno subito dopo.
 - S sospensione: orologio che salta o app nascosta non contano; i 20 s ripartono. - F rifiutato subito: «Serve la connessione la prima volta»; se cade una copia sola si aspetta l'altra.
 Server vero (accetta e tace), non una rotta di Playwright: il blocco delle richieste uguali è del browser. Tempo dell'app accorciato di 10 volte: 20 s → 2 s."""
 import functools, http.server, os, sys, threading
@@ -13,12 +14,13 @@ err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-FOTO = os.environ.get('IMC_FOTO', ''); ferma = {}; chieste = []; apri_tutto = threading.Event()
+FOTO = os.environ.get('IMC_FOTO', ''); ferma = {}; lento = {}; chieste = []; apri_tutto = threading.Event()
 class Server(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def do_GET(self):
         f = self.path.split('?')[0].lstrip('/')
+        if f in lento: apri_tutto.wait(lento[f])   # rete lenta ma viva
         if f in ferma:
             chieste.append(f)
             if ferma[f] > 0: ferma[f] -= 1; apri_tutto.wait(60)
@@ -84,6 +86,16 @@ with sync_playwright() as p:
     ok(pg.evaluate(ZITTO), 'S un’ora in tasca a metà attesa: nessun avviso, si riparte da capo'); pg.clock.run_for(7000); ok(pg.evaluate(MUTA), 'S 20 s svegli dopo il risveglio: lo dice'); pg.context.close()
     pg = pagina('biblioteca.js', 1, True); bib(pg); pg.evaluate("() => Object.defineProperty(document, 'hidden', { get: () => !!window.__via, configurable: true })"); pg.evaluate('__via = 1'); pg.clock.run_for(60000); pg.evaluate('__via = 0')
     pg.clock.run_for(15000); ok(pg.evaluate(ZITTO), 'S app nascosta per 60 s: non conta'); pg.clock.run_for(7000); ok(pg.evaluate(MUTA), 'S 20 s in primo piano: lo dice'); pg.context.close()
+
+    # Il tocco vale 50 ms: quando si chiede il pezzo dopo non c'è più, come con una rete lenta
+    BREVE = "Object.defineProperty(navigator, 'userActivation', { value: { get isActive() { return !!window.__dito; } } }); addEventListener('click', () => { window.__dito = 1; setTimeout(() => { window.__dito = 0; }, 50); }, true)"
+    LENTA = "() => document.querySelector('#avvisi')?.innerText.includes('Rete lenta') || false"
+    lento['biblioteca.js'] = .4; pg = pagina('biblioteca-pagina.js', 1); pg.evaluate(BREVE); inizio = pg.evaluate('() => performance.now()'); bib(pg)
+    arriva(pg, MUTA, 'P in fila: il tocco ha chiesto biblioteca.js, è la sua pagina a non arrivare: lo dice'); ok(chieste == ['biblioteca-pagina.js'], 'P è ferma proprio la pagina %s' % chieste); lento.clear(); pg.wait_for_function('t => performance.now() > t + 5500', arg=inizio); ok(not pg.evaluate(LENTA), 'P in fila: a 4 s non dice «Rete lenta», lì serve un tocco vero'); pg.context.close()
+    for ms in (0, 100, 400):   # un precaricamento che parte da un timer poco dopo l'arrivo di un pezzo toccato
+        pg = pagina('cartelle.js', 1, True); pg.evaluate(BREVE); pg.evaluate("""ms => { window.__dito = 1; const p = caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); window.__dito = 0;
+          return p.then(() => { setTimeout(() => { window.__pre = 1; caricaChunk('cartelle.js', () => false).catch(() => 0); }, ms); }); }""", ms); pg.clock.run_for(500)
+        ok(pg.evaluate('() => window.__pre') == 1, 'P precaricamento partito dopo %d ms' % ms); pg.clock.run_for(6000); ok(not pg.evaluate(LENTA), 'P precaricamento dopo %d ms: a 4 s non dice nulla' % ms); pg.clock.run_for(20000); ok(pg.evaluate(ZITTO), 'P precaricamento dopo %d ms: nemmeno a 20 s' % ms); pg.context.close()
 
     pg = pagina('nessuno', 0); pg.route('**/biblioteca.js*', lambda r: r.abort()); bib(pg)
     arriva(pg, "() => /Serve la connessione la prima volta/.test(document.querySelector('main').innerText)", 'F rifiutato: resta la frase della connessione'); pg.context.close()

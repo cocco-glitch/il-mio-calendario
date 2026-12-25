@@ -175,7 +175,7 @@ const QuizPiano = (() => {
       if (typeof IndiceArgomenti === 'undefined') { void prova(() => caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined').then(() => indice(argomento))); return; }
       svuota(corpo);
       const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });   // U-156: argomento non trovato, detto (sparisce cambiando libro o ricerca)
-      const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
+      const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
       const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } }) as HTMLInputElement;
       // parole dell'argomento (≥ 4 lettere): il capitolo che le contiene tutte, se no quello con più parole in comune
       const parole = nq(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
@@ -197,7 +197,7 @@ const QuizPiano = (() => {
     function manuale(scelto?: string): void {
       const ls = libriDi(mat); if (!ls.length) { aggiungi(); return; }
       svuota(corpo); stato.textContent = '';   // R1: come alle righe 111 e 155; dopo «Aggiungi PDF» restava «Leggo N PDF…»
-      const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), scelto || primo(ls), () => nota());
+      const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]), scelto || primo(ls), () => nota());
       const num = (eti: string) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }) as HTMLInputElement, da = num('Dalla pagina'), a = num('Alla pagina');
       const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value)!;
       // allineamento 2 (11/12): la misura in memoria vale per QUELL'elenco di PDF del record (un salvataggio, quindi una versione nuova,

@@ -7,6 +7,7 @@ Ogni disegno del PDF di prova ha un colore suo: si ritaglia ciò che l'app mostr
 - D figura su due pagine, con «(continua)»: ogni pagina mostra la sua parte;
 - E didascalia dentro il riquadro; didascalia di una tabella di solo testo, non riconosciuta, sopra un'altra tabella: niente disegno di un'altra.
 - I figure vicine con la didascalia ognuna, didascalia ripetuta di nascosto, pannelli in colonna; L rimandi a capo riga («Figura 2.2 mostra…»), che non sono didascalie.
+- M tabella con la testa rigata e le righe di solo testo: il ritaglio arriva al filetto che la chiude.
 - G disegni piccoli con la didascalia: si mostrano; di una tabella con la sola testa colorata si mostra tutta la tabella, mai la testa da sola.
 Italiano ed inglese, più materie. Uso: python3 test/figure_impaginazione.py"""
 import io, os, subprocess, sys
@@ -217,6 +218,17 @@ with sync_playwright() as pw:
     r = pg.evaluate("x => x.map(t => !!Locale.didascalia(t))", FRASI + DIDE); ok(not any(r[:len(FRASI)]) and all(r[len(FRASI):]), 'L rimandi e didascalie distinti: sbagliati %s' % [t for t, v in zip(FRASI + DIDE, r) if v != (t in DIDE)])
     def frasi(c): corpo(c, 790, IT); disegno(c, 730, ROSSO); dida(c, 595, 'Figura 2.1 Il cuore'); c.setFont('Helvetica', 10); [c.drawString(60, 560 - 13 * k, t) for k, t in enumerate(FRASI)]
     r = pg.evaluate(PROVA, ['fi-frasi', 'Frasi', foglio(frasi), 1])[0]; ok(giusto(r, {'2.1': 'rosso'}), 'L pagina con una figura e %d rimandi a capo riga: solo la figura (%s)' % (len(FRASI), [x[0] for x in r['v']]))
+    # M (25/12) tabella con la testa rigata, righe di solo testo e un filetto in fondo: il ritaglio arriva al filetto che la chiude, non alla fine della testa; mai dentro la tabella dopo
+    def rigata(c, y, col, celle, righe=12):   # y dall'alto: tre filetti di testa, le righe, il filetto in fondo (a y + 52 + 14 * righe)
+        c.setStrokeColorRGB(*col); c.setLineWidth(1)
+        for v in (y, y + 22, y + 46, y + 52 + 14 * righe): [c.line(60 + 133 * k, 842 - v, 193 + 133 * k, 842 - v) for k in range(3)]
+        c.setFillColorRGB(0, 0, 0); c.setFont('Helvetica', 9)
+        for v in [y + 15, y + 38] + [y + 60 + 14 * k for k in range(righe)]: [c.drawString(70 + 133 * k, 842 - v, celle[k]) for k in range(3)]
+    for nome, testo, dd, celle in (('italiano, economia', IT, ('Tabella 8.1 Imposte per reddito', 'Tabella 8.2 Consumi'), ('reddito medio', '12,5', '0,8')), ('English, medicine', EN, ('Table 8.1 Dose by age group', 'Table 8.2 Outcomes'), ('adult patients', '12.5', '0.8'))):
+        def una(c): corpo(c, 790, testo, 2); dida(c, 730, dd[0]); rigata(c, 120, ROSSO, celle); corpo(c, 460, testo)
+        r = pg.evaluate(PROVA, ['fi-m1' + nome[:2], 'Rigata', foglio(una), 1])[0]['box']; ok(len(r) == 1 and 336 <= 842 * r[0][4] <= 352, 'M %s: la tabella arriva al filetto che la chiude (340 pt; ritaglio fino a %s)' % (nome, [round(842 * x[4]) for x in r]))
+        def coppia(c): corpo(c, 790, testo, 2); dida(c, 730, dd[0]); rigata(c, 120, ROSSO, celle, 8); dida(c, 842 - 322, dd[1]); rigata(c, 332, BLU, celle, 8)
+        r = sorted(pg.evaluate(PROVA, ['fi-m2' + nome[:2], 'Rigate', foglio(coppia), 1])[0]['box']); ok(len(r) == 2 and 280 <= 842 * r[0][4] <= 300 and 492 <= 842 * r[1][4] <= 508, 'M %s: due tabelle, ognuna fino al suo filetto (%s)' % (nome, [[round(842 * v) for v in (x[2], x[4])] for x in r]))
     # Z quanto lavoro fa: si contano le distanze e gli elementi letti, non i millisecondi (in CI ballano)
     r = pg.evaluate(LAVORO); ok(r['figure'] == 6 and r['letture'] < 60 * 6 * 400, 'Z 60 didascalie e 6 figure: %s letture dei riquadri, senza provare tutte le combinazioni' % r)
     ok(not perr, 'nessun errore di pagina %s' % perr[:2]); b.close()

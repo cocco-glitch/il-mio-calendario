@@ -418,6 +418,7 @@ const MIGRAZIONI: [string, () => unknown][] = [
   ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
   ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
+  ['libro dei piani nati da un indice (25/12)', () => fissaLibri()],
   ['mappe delle pagine di versioni vecchie dei PDF (U-204)', () => sospendiMappeVecchie()],
   ['domande dei quiz creati in app in record propri (D5 a)', () => ArchivioQuiz.migra().catch(e => Registro.errore('avvio', e, 'avviso', ['domande dei quiz: migrazione rimandata']))],
 ];
@@ -443,7 +444,7 @@ function eseguiMigrazioni(): void {
 async function avvia(): Promise<void> {
   zonaAvvisi();   // U-067
   if (mascotteAccesa()) caricaChunk('mascotte.js', () => typeof Mascotte < 'u').catch(() => 0);   // 15/12 (utente): mascotte predefinita
-  await Stato.carica();
+  await Stato.carica(); await Privacy.finisci();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto
   // R1 allineamento (06/12): ricontrollo allo scadere, l'archivio completo può essere tornato nel frattempo (DB.apri da Cattura)
@@ -552,8 +553,9 @@ const Aggiornamento = (() => {
       } catch (e) { console.warn('Aggiornamento: versione non leggibile', e); clearTimeout(t); ok(''); }
     });
   }
-  /** Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
-  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
+  /** C'è qualcosa di aperto o di scritto, che si vede: mai i lavori in sottofondo (Privacy.primaDiUnire lo dice all'utente, che deve poterlo chiudere). Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
+  const aperto = (): boolean => !!document.querySelector('.foglio-sfondo, .visore, dialog[open]') || Array.from(document.querySelectorAll<HTMLTextAreaElement>('textarea, .rapido')).some(x => x.value);
+  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !aperto() && !document.querySelector('.audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
   /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
    *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
   function daSola(w: ServiceWorker, v: string): void {
@@ -627,7 +629,7 @@ const Aggiornamento = (() => {
       this.disabled = false;
     } }, 'Cerca aggiornamenti');
   }
-  return { collega, libero, riga, cerca, etichetta, pronto: () => !!inAttesa };
+  return { collega, libero, aperto, riga, cerca, etichetta, pronto: () => !!inAttesa };
 })();
 
 avvia().catch(async err => {

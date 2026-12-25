@@ -30,7 +30,8 @@ const Aiuti = (() => {
       + ' Nel lettore, senza corrispondenza le voci sono grigie: si calcola da sola dal PDF, se ha i numeri di pagina, se no in Obiettivo → Fonti → ⚙️ Pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
     { id: 'sceglidrive', dove: [], sel: '[aria-label="Dove cercare"]', testo: 'File da Drive: «Cartelle» si apre come su Drive, «Seleziona tutti» prende i file della cartella aperta.' },
-    { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. Se chiudi l’app a metà copia, di solito riprende da dov’era. «I miei dati» elenca i libri da preparare.' },
+    { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF.'
+      + ' «Prepara tutti per Claude» lo fa per la cartella aperta. Se chiudi l’app a metà copia, di solito riprende da dov’era. «I miei dati» elenca i libri da preparare.' },
     { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa nasce dall’indice: sotto i titoli scrivi tu i concetti. Tieni premuto per ricostruirla a memoria, farla dai concetti dei quiz o vuota.' },
     { id: 'mappapagina', dove: [], sel: '.mp-nodo button.linguetta', testo: 'Tocca la linguetta gialla e il libro si apre a quella pagina. Il bordo colorato dice come vanno i quiz lì.' },
     { id: 'mapparevisione', dove: [], sel: '.mr-voto', testo: 'Voto di prova dai giudizi di Wind. Tocca il concetto per trovarlo, la linguetta per la pagina. Accetta corregge, Scarta lascia com’è. Il tratto a sinistra indica le note aperte.' },
@@ -40,7 +41,7 @@ const Aiuti = (() => {
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe stanno qui, prima degli appunti. Tieni premuta una mappa per portarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre da sé, un dito la toglie.'
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre da sé, un dito la toglie. Se non hai sentito un paragrafo, non è segnato letto.'
       + ' Tocca il nome di una figura per aprirla tu; quelle non nominate sono in fondo, in «Altre figure». Se il ritaglio non riesce vedi la pagina intera.'
       + ' La barra (o ‹ ›) cambia paragrafo; Pausa riprende dalla stessa frase. In Claude «Accendi l’audio»: tocca l’icona accanto; «Preparo la voce…»: aspetta; «Riprendi»: si è fermata. Tieni premuto per voce (poi la lezione riparte da sé), velocità e, su iPhone e iPad, evidenziatore per frase.' },
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
@@ -77,11 +78,11 @@ const Aiuti = (() => {
     { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera quiz e flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella sceglie tutta la giornata; la freccia apre i suoi argomenti, da scegliere uno per uno.' },
     { id: 'condividi', dove: ['studio'], sel: '[data-mazzo-altro]', testo: '⋯ › «Condividi o esporta» manda il mazzo in un file: solo le carte, senza voti, date o email. Chi lo riceve lo apre da Importa.' },
-    { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
+    { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Libro e pagine: scegli il libro del piano e correggi le pagine degli argomenti. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
     { id: 'studionuova', dove: ['studio'], sel: '[aria-label="Piano e Materiali"]', testo: 'Tocca una voce del Piano per passo e materiali. In Materiali, col filtro Appunti, tieni premuto + per una mappa.' },
     { id: 'prognuova', dove: ['progressi'], sel: '.sn [role=tablist]', testo: 'Ora: il punto più debole e ogni materia. Memoria: ricordo e tempo di studio. Esami: date e voti.' },
-    { id: 'studiotre', dove: ['studio'], sel: '[aria-label="Sezioni di Studio"]', testo: 'Studio ha tre viste: Ripassa (flashcard, poi le schede da rifare e le domande sbagliate), Piano e Progressi (esami, numeri, argomenti di ogni materia).' },
+    { id: 'studiotre', dove: ['studio'], sel: '[aria-label="Sezioni di Studio"]', testo: 'Studio ha tre viste: Ripassa (flashcard, poi le schede da rifare e le domande sbagliate), Piano e Progressi (esami, numeri, argomenti di ogni materia). Prima di un esame, nei 7 giorni prima, tornano anche i ripassi che scadrebbero dopo.' },
     { id: 'esitoesame', dove: ['studio'], sel: '.esame-voto', testo: 'Dopo un esame l’app chiede in Oggi com’è andato: 5 domande, il voto anche dopo, in trentesimi o decimi. Lo riapri da qui. Il piano non cambia da solo.' },
     { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
     { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova». Le «Chiavi gratuite» sono nella riga chiusa.' },
@@ -190,18 +191,18 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-25', 'Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».', ['avvisi']],
+    ['2026-12-25', 'Se su un dispositivo entra un altro account Google, prima salva o chiudi ciò che hai aperto: poi l’app toglie da qui i dati di prima e si ricarica.', ['scollega']],
+    ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
+    ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
+    ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
     ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
+    ['2026-12-25', 'Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».', ['avvisi']],
     ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
     ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
     ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
     ['2026-12-24', 'Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.', ['bibcartelle']],
     ['2026-12-24', 'Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.', ['quiztipi']],
     ['2026-12-24', 'Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.', ['ascolta']],
-    ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],
-    ['2026-12-24', 'Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.', ['bibclaude']],
-    ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
-    ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

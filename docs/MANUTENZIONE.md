@@ -152,6 +152,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `cartelle-viste.js` | cartelleviste | 23/12 (bozza provata dall'utente): riquadri delle cartelle, percorso e «Sposta in…»; caricato con la pagina della Biblioteca |
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |
+| `libro-piano.js` | libropiano | 25/12 casi 3 e 7 (D, via B): «Libro e pagine» di un piano già creato; al primo tocco, tetto 3 KB |
 | `legami.js` | legami | 24/12 N53 pezzo 1 (utente via B): a quali argomenti dei piani serve una fonte della Biblioteca, scheda «Nelle lezioni di Wind» e riepilogo dopo un'aggiunta; caricato con la pagina della Biblioteca, tetto 3 KB |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
 | `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |

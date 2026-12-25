@@ -86,6 +86,7 @@ with sync_playwright() as p:
 
     # ---------- E ----------
     m = pg.evaluate("Privacy.primaDiUnire('b@y.it').then(() => 'procede', e => e.message)")
+    ok(m.endswith('Se non puoi più rientrare: Altro › Dati e backup › «Cancella i dati da qui».'), 'E e dice come uscirne se quell\'account non c\'è più: …%s' % m[-90:])
     ok('a@x.it' in m and '1 registrazione audio' in m and 'Rientra con a@x.it' in m, 'E cambio di account fermato, con l\'account precedente e cosa c\'è: %s' % m[:170])
     ok(pg.evaluate("!!Stato.prendi('task-d')") and pg.evaluate(REG, 'r2') is not None and pg.evaluate("Privacy.accLocale()") == 'a@x.it', 'E dati, registrazione e account del dispositivo restano')
 

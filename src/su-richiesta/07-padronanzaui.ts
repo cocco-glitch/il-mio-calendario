@@ -33,7 +33,7 @@ const PadronanzaUI = (() => {
     let b: Awaited<ReturnType<typeof Banca.scheda>>;
     try { b = await Banca.scheda(t.pk, t.m, t.micro, t.s); } catch (e) { console.warn('Padronanza: banca', e); sk.replaceWith(stato); stato.textContent = 'Domande non disponibili: resta l\'elenco dei concetti verificati.'; return; }
     const righe = Concetti.matrice(t.s.id, t.s.titolo, b.focus || '', b.domande.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
-      spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: (d as DomB & { concetto?: string }).concetto, cit: d.cit })), Stato.tutti<MemoriaCon>('memoria'), giorno, Locale);
+      spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: (d as DomB & { concetto?: string }).concetto, cit: d.cit, sourceRef: d.sourceRef })), Stato.tutti<MemoriaCon>('memoria'), giorno, Locale, titoloCitato);
     // A108: concetto → pagina citata da una sua domanda (stesso controllo di libro, file e versione del quiz)
     const rif = (x: RigaMatrice) => b.domande.find(d => x.ids.includes(d.id) && d.sourceRef)?.sourceRef;
     async function pagina(r: SourceRefN): Promise<void> {

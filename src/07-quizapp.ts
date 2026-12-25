@@ -503,7 +503,7 @@ const QuizApp = (() => {
       if (!x.caso || x.caso === 'standard') return '';
       const d = x.d, mc = d.t === 'mcq', oi = mc && typeof x.picked === 'number' ? x.ord[x.picked] : null;
       const giustaT = mc ? d.o![0] : String(d.show || (d.a || [''])[0]), tuaT = oi != null ? d.o![oi] : String(x.picked || '');
-      const rif = d.sourceRef ? [d.sourceRef.libro, d.sourceRef.capitolo && 'cap. ' + d.sourceRef.capitolo].filter(Boolean).join(', ') : '';
+      const rif = d.sourceRef ? [titoloCitato(d.sourceRef), d.sourceRef.capitolo && 'cap. ' + d.sourceRef.capitolo].filter(Boolean).join(', ') : '';
       const pag = d.sourceRef && d.sourceRef.pagina ? ' <span class="linguetta" title="Pagina del libro">p. ' + esc(String(d.sourceRef.pagina)) + '</span>' : '';   // R13 A: la pagina come linguetta
       const dove = rif || d.r || Neuro.stepDi(d) || '';
       if (x.caso === 'illusione_competenza') {

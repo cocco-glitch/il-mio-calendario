@@ -55,10 +55,11 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
  *  una rete lenta ma viva riempie da sé ciò che aspettava (rilievo di D). Dopo 20 s di app in primo piano, se il pezzo l'ha chiesto un tocco, un avviso con «Riprova»
  *  (di nuovo a un altro tocco); una seconda copia parte solo da lì, mai da un ridisegno. 20 s sono un calcolo: il pezzo più pesante (99 KB) a 50 kbit/s ne chiede circa 16. */
 const SCADENZA = 20, RETE_MUTA = 'La rete non risponde, riprova tra poco.', ritocco: { [file: string]: () => void } = {};
-/** I pezzi in fila dopo uno chiesto da un tocco (biblioteca.js, poi la sua pagina) contano come toccati. */
-let fineTocco = -1e3;
+/** La fila: chi aspettava un pezzo toccato (biblioteca.js) e appena arriva ne chiede un altro (la sua pagina) lo fa prima del prossimo timer: quello conta come toccato, ma solo
+ *  per l'avviso dei 20 s. Un precaricamento parte da un timer e non ci entra; con un tempo (500 ms) ci entrava, e diceva «Rete lenta» senza un tocco (D-8). */
+let filaToccata = false;
 function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
-  let tocco = !!navigator.userActivation?.isActive || performance.now() - fineTocco < 500;
+  const toccato = !!navigator.userActivation?.isActive; let tocco = toccato || filaToccata;
   if (chunkInArrivo[file]) { if (tocco) ritocco[file]?.(); return chunkInArrivo[file]!; }
   if (altra) return altraBuild();
   if (pronto()) return Promise.resolve();
@@ -81,7 +82,7 @@ function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
         const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; chiudi(); delete chunkInArrivo[file]; altraBuild().catch(ko); return; }
         if (!pronto()) { cade(s, 'arrivato senza il modulo atteso', 'modulo non valido: ' + file, 'errore'); return; }
         copie.delete(s); const via = document.implementation.createHTMLDocument(''); copie.forEach(x => via.adoptNode(x));   // le altre copie, se arrivano, non si eseguono: uno script passato a un altro documento resta fermo
-        if (tocco) fineTocco = performance.now();
+        if (tocco) { filaToccata = true; setTimeout(() => { filaToccata = false; }); }
         chiudi(); ok();
       };
       s.onerror = () => cade(s, 'non caricato', 'serve la connessione la prima volta', navigator.onLine === false ? 'avviso' : 'errore');
@@ -89,7 +90,7 @@ function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
     };
     ritocco[file] = () => { tocco = true; if (muta) dillo(); };
     // 23/12 (D-8): con la rete lenta il tocco sembrava caduto nel vuoto. Una volta sola, e solo dopo un tocco recente (non per i precaricamenti)
-    setTimeout(() => { if (tocco && !reteLenta && !pronto() && copie.size) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
+    setTimeout(() => { if (toccato && !reteLenta && !pronto() && copie.size) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
     chiedi();
   });
 }
@@ -217,7 +218,11 @@ function apriLezione(id:string,pp:number[],lz?:string):void{caricaChunk('lezione
 const AZIONE_LEZIONE=():string=>'- lezione {da,a} = '+(IN_ARTEFATTO?'lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
   :'riprende la lezione già creata in Claude sulle pagine da-a del libro aperto\n');
 function lezioneDi(libroId:string,da:number,a=da):LezioneRec|undefined{const l=Stato.prendi<LibroRec>(libroId);return l&& Stato.tutti<LezioneRec>('lezione').filter(x=>!x.deleted&&x.fileId===libroId&&x.schermate?.length&&numeriOra(l,x).some(n=>n>=da&&n<=a)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];}
-function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
+/** 25/12 (caso 7): una lezione nuova su pagine da controllare passa prima da «Libro e pagine» (conPagine). */
+function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{
+  if(k==='dalPiano'){const [p,v]=a as Parameters<(typeof Lezione)['dalPiano']>;if(!Stato.tutti<LezioneRec>('lezione').some(q=>q.piano===v.k))return conPagine(p,v,(x,y)=>versoLezione('dalPiano',x,y));}
+  versoLezione(k,...a);}
+function versoLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
 /** 24/12: la verifica dello studio sta in strumenti-quiz.js (studio-verifica.js era al suo tetto). */
 function caricaStudioVerifica():Promise<void>{return caricaStrumentiQuiz();}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }

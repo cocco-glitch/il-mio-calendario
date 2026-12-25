@@ -24,7 +24,8 @@ def ok(c, m):
 
 FINTO = r"""
 (() => {
-  const S = window.__drive = { files: {}, next: 1, log: [], hook: null };
+  const S = window.__drive = { files: {}, next: 1, log: [], hook: null, ...JSON.parse(sessionStorage.drive || '{}') };
+  addEventListener('pagehide', () => { sessionStorage.drive = JSON.stringify({ files: S.files, next: S.next }); });   // il Drive finto resta anche se la pagina si ricarica (7a)
   window.google = { accounts: { oauth2: {
     initTokenClient: (o) => ({ requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
@@ -120,9 +121,10 @@ with sync_playwright() as p:
     pg.evaluate(sincr); c = conta()
     ok(c['giu'] == 0, '6: poi la firma letta col download torna buona (%s)' % c)
 
-    # 7a. un'altra scheda ha cambiato l'account dei dati locali: qui si svuota e si riscarica, mai senza unire
+    # 7a. un'altra scheda ha cambiato l'account dei dati locali: qui si svuota, la pagina si ricarica (25/12) e si riscarica, mai senza unire
     pg.evaluate("() => localStorage.setItem('imc-accLocale', JSON.stringify('altro@example.com'))")
-    pg.evaluate(sincr); c = conta()
+    pg.evaluate('() => { window.__prima = 1; window.__drive.log = []; void Drive.sincronizza(false); }')
+    pg.wait_for_function("() => !window.__prima && typeof Drive !== 'undefined' && Drive.stato.sync === 'ok'", timeout=15000); c = conta()
     ok(c['giu'] >= 1 and pg.evaluate("!!Stato.prendi('t1') && !!Stato.prendi('altro')"), '7: dati locali di un altro account: sync completo, i dati tornano da Drive (%s)' % c)
     sparsi = pg.evaluate("Object.values(window.__drive.files).filter(f => !(f.parents || []).some(Boolean) && f.mimeType !== 'application/vnd.google-apps.folder').map(f => f.name)")
     ok(pg.evaluate("Object.values(window.__drive.files).filter(f => f.name === 'dati.json').length") == 1 and not sparsi, '7: nessun dati.json doppio né file nella radice di Drive (%s)' % sparsi)

@@ -396,8 +396,8 @@ const Drive = (() => {
           throw new Error('Questa app è privata: l\'account ' + email + ' non è autorizzato.');
         }
         // v0.44 privacy: se su questo dispositivo c'erano i dati di un altro account, si cancellano PRIMA di unire
-        await Privacy.primaDiUnire(email);
-        stato.email = email; LS.set('email', stato.email);
+        const via = await Privacy.primaDiUnire(email);
+        stato.email = email; LS.set('email', stato.email); if (via) { location.reload(); return; }
         if (typeof Studio !== 'undefined') { if (hh !== HASH_PROPRIETARIO) Studio.togliSito(); else Studio.caricaDalSito(); }
       }
       const stesso = legato();   // uscito o cambiato account a metà: niente di ciò che segue è suo
@@ -428,16 +428,12 @@ const Drive = (() => {
         stesso(0);   // «Esci» durante il download: i dati dell'account di prima non rientrano, e primaDiUnire('') non svuota
         // 2. unisco (vince l'updatedAt più alto, per record)
         // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
-        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) {
-          // 08/12 (trovato con U-182): i dati locali erano di un altro account (es. un'altra scheda) e lo svuotamento ha
-          // dimenticato cartelle e dati.json; prima si creavano dati.json e backup nella radice di Drive. Li ritrovo e riparto.
-          await preparaCartelle();
-          const f = await trovaFile('dati.json', idCartella('dati')); idDati = f ? f.id : ''; LS.set('idDati', idDati);
-          continue;
-        }
+        // i dati locali erano di un altro account (es. un'altra scheda): svuotati, si riparte da capo
+        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) { LS.set('email', stato.email); location.reload(); return; }
         const suDrive = new Map(remoti.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti, 'unisci', true);
+        await riunisciLibri(invariato && base ? new Set(base.agg.keys()) : new Set(remoti.filter(r => !r.deleted).map(r => r.id)), invariato && base ? base.agg : suDrive);   // anche se Drive non è cambiato: una lettura dell'indice finita tardi riscrive il libro già riunito
         if (Privacy.scollegato() === 'subito') {   // S1 (23/12): perso o rubato, da qui non parte più niente
           const f = idDati, dir = idCartella('dati');
           await Privacy.conAltrui().then(() => Altrui.scollega(f, dir, true), async () => {   // anche senza il chunk
@@ -474,12 +470,15 @@ const Drive = (() => {
         break;
       }
       if (uniti) await Doppioni.rinomina(solaLettura ? [] : daRinominare);
+      const segnaSpedito = () => LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });   // Drive ha confermato: qui sopra ogni errore esce prima
+      if (!solaLettura) segnaSpedito();   // 25/12: prima dello scollegamento, che guarda ciò che è cambiato da allora. In sola lettura resta l'ultima impronta buona
       if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) {
         await Privacy.conAltrui(); const manca = await Altrui.scollega(idDati, idCartella('dati')); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
+        if (manca && nonSpediti(stato.email)) programma();   // qualcosa è cambiato mentre si scollegava: fra 3 secondi si rispedisce
         return;
       }
       Blocco.entrato();
-      LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });
+      segnaSpedito();
       applicaTema();
       if (solaLettura) {
         cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");

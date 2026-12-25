@@ -35,6 +35,10 @@ interface VincoliPianoAI {
   gradino?: number; taglio?: TaglioPiano;
   /** 23/12 («Ricalcola»): i gradini tagliano dentro le ore scritte, senza allargare la giornata; `giornata` = le ore sono di tutti i piani attivi insieme. */
   oreFisse?: boolean; giornata?: boolean;
+  /** 25/12: piano nato dall'indice di un libro della Biblioteca: id del libro, poi dei suoi PDF (fonteUnita). */
+  libro?: string[];
+  /** 25/12: ultima volta che le pagine sono state controllate in «Libro e pagine». */
+  viste?: number;
   /** Piani-equità (18/12): wizard a più materie, parte (0–1) dei minuti liberi del giorno che spetta a questa materia, in proporzione alle
    *  ore che le servono, e i pid dei piani creati insieme (lei compresa). I minuti liberi si contano senza le sessioni del gruppo, così
    *  l'ordine di creazione non conta. Prima, dal gradino 3, ogni materia aveva tutta la giornata e la prima prendeva quasi tutto. */

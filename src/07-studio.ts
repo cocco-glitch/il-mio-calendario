@@ -412,7 +412,9 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
 function conWind<T extends { corpo: HTMLElement }>(v: T): T { v.corpo.closest('dialog')?.classList.add('con-wind'); return v; }
 function serveGoogle(): boolean {
   if (Drive.pronto) return false;
-  Drive.login(); avviso('Accedi a Google, poi tocca di nuovo.'); return true;
+  if (navigator.onLine === false) avviso(maiuscola(IA.leggibile('')) + '.');   // 25/12: senza rete l'accesso non serve a niente
+  else { Drive.login(); avviso('Accedi a Google, poi tocca di nuovo.'); }
+  return true;
 }
 /** Apre una mini-app quiz HTML dentro l'app, in un iframe isolato (sandbox). Il file su Drive non viene modificato. */
 async function apriQuiz(pk: PkStep, m: string, micro: string, s: SchedaS, cb?: (d: RisultatoQuiz) => void): Promise<void> {
@@ -766,7 +768,7 @@ function testoAvanzamento0(k: string, p: PkPiano): string {
   if (p.origine === 'ai_neuro') {   // v0.55 (BP4): fonte e ancoraggio; ora e durata le mette `sottoVoce` (U-057)
     const v = p.giorni.reduce<VocePiano | undefined>((r, g) => r || g.voci.find(x => x.k === k), undefined);
     const r = v && v.sorgenteRef, lib = r && r.fileId === 'indice' ? fonteUnita(p, r)?.l.nome : '';   // 17/12: piano dall'indice → il libro, pagine stampate
-    if (v) return [r && r.pagine.length ? (lib || r.nomeFile || 'fonte') + ' ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
+    if (v) return [r && r.pagine.length ? (lib || r.nomeFile || 'fonte') + ' ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]) : '', r && pdfCambiato(p, r) ? 'da controllare' : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
   }
   const t = Studio.trovaSotto(k);
   if (!t) return p.modo === 'raffinamento' ? 'schede in preparazione' : 'schede da creare';

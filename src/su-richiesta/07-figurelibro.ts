@@ -102,11 +102,18 @@ const FigureLibro = (() => {
     // Una didascalia non ne scavalca un'altra per arrivare a un disegno. I disegni affiancati a quello preso sono altri pannelli della stessa figura
     // tabella (24/12): se è disegnata solo la testa (niente oltre 40 pt dall'inizio, senza contare le etichette) il riquadro si allunga fino alla riga che la chiude
     // (stessi bordi) o, se non c'è, fino alla didascalia dopo nella colonna o al fondo della pagina: mai mezza tabella
+    // Dal 25/12 anche da un filetto in mezzo: finché sotto ci sono righe con almeno tre celle si va al filetto dopo, se le celle arrivano fin lì. Non con la didascalia ripetuta di nascosto
+    const filetti = perChiave(sc.filter(({ b }) => b[3] - b[1] < 4), x => x.b[1] | 0).map(uno);
     const alta = (g: Box) => nodi.some(x => x.n && !via(x.b, g) && x.b[3] > g[1] + 40);
-    for (const { b: d, rr, t: tab } of dd) {
-      const g = figure.filter(g => g.b[3] > rr[0].y && via(g.b, d) < 40).sort((p, q) => via(p.b, d) - via(q.b, d))[0]; if (!g || !tab || alta(g.b)) continue;
-      const [l, t, r, z] = g.b, fondi = [...perChiave(nodi.filter(({ b, n }) => n && b[3] - b[1] < 4), x => x.b[1] | 0).map(uno).filter(({ b }) => b[0] < l + 9 && b[2] > r - 9), ...dd.filter(({ b }) => !vuoto(b, g.b, 0))];
-      nodi.push({ b: g.b = [l, Math.max(t, d[1] - 2), r, Math.min(H, ...fondi.map(x => x.b[1]).filter(y => y > z))], n: 1 });
+    const celle = (b: Box, y: number, z: number) => ls.some(r => r.y - r.h > y && r.y - r.h < z && ls.filter(q => Math.abs(q.y - r.y) < 3 && q.a > b[0] - 9 && q.z < b[2] + 9 && !usate.has(q)).length > 2);
+    for (const { b: d, rr, t: tab, k } of dd) {
+      const g = figure.filter(g => g.b[3] > rr[0].y && via(g.b, d) < 40).sort((p, q) => via(p.b, d) - via(q.b, d))[0]; if (!g || !tab) continue;
+      const [l, t, r, z] = g.b, ff = filetti.filter(({ b }) => b[0] < l + 9 && b[2] > r - 9).map(x => x.b[1]);
+      const sotto = (y: number) => Math.min(H, ...[...ff, ...dd.filter(({ b }) => !vuoto(b, g.b, 0)).map(x => x.b[1])].filter(q => q > y));
+      let su = t, giu = z;
+      if (!alta(g.b)) su = Math.max(t, d[1] - 2), giu = sotto(z);
+      for (let y; !dd.some(e => e.k === k && e.rr !== rr) && celle(g.b, giu - 3, giu + 3 * hm) && ff.includes(y = sotto(giu + 3)) && celle(g.b, y - 2.5 * hm, y - .5 * hm);) giu = y;
+      if (su !== t || giu !== z) nodi.push({ b: g.b = [l, su, r, giu], n: 1 });
     }
     type Coppia = { d: typeof dd[0]; g: Pezzo; b: Box; x: number };
     const vicine = dd.flatMap(d => figure.map((g): Coppia => ({ d, g, b: g.b, x: via(d.b, g.b) }))).filter(({ d: { b: d, t }, b: g, x }) => x < .2 * H && (!t || alta(g)) && !(x && dd.some(({ b }) => {

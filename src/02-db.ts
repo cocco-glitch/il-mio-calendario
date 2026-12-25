@@ -60,7 +60,7 @@ const DB = (() => {
   // C-5 (22/12): due schede della stessa app. Ognuna ha i dati in memoria: la prima riscriveva qui la sua versione vecchia sopra quella dell'altra.
   // Ora chi scrive lo dice alle altre, solo se ce ne sono; `sente` lo imposta Stato. Test: riparo_schede.py
   let canale: BroadcastChannel | null = null; try { canale = new BroadcastChannel(NOME); } catch (_) { /* assente o vietato: come prima */ }
-  type Voce = { r?: Rec[]; via?: string[]; tolti?: true; svuota?: number; ciao?: number };
+  type Voce = { r?: Rec[]; via?: string[]; tolti?: true; svuota?: number; /** la cancellazione si è annullata: i dati ci sono ancora */ resta?: true; ciao?: number };
   /** Sigla di questa scheda se all'apertura ce n'era già un'altra: nei conteggi di UnioneParti due schede sono due mani, non lo stesso dispositivo. */
   let sigla = '', altre = false, sente: (v: Voce) => void = () => undefined;
   const annuncia = (v: Voce): void => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } };
@@ -84,16 +84,17 @@ const DB = (() => {
   // 24/12: il segno di una cancellazione da questo dispositivo: `t` = ultimo «cancella tutto» (`corso`: non ancora finito); `ids` = record di un altro account tolti, `n` = quando. Sta in
   // localStorage perché il canale può mancare, e un messaggio partito prima arriva dopo: senza, un dato dell'account di prima tornava. Test: dati_cancellati.py
   const K_VIA = 'imc-svuotato';
-  type Segno = { t?: number; corso?: true; n?: number; ids?: string[] };
+  type Segno = { t?: number; corso?: true; /** adesso si svuota davvero: più niente da aspettare */ vai?: true; resta?: true; n?: number; ids?: string[] };
   const segno = (): Segno | null => { try { return JSON.parse(localStorage.getItem(K_VIA) || 'null'); } catch (_) { return null; } };
   const aMeta = (s: Segno | null): boolean => !!s?.corso && Math.abs(Date.now() - s.t!) < 5000;   // oltre, chi cancellava è morto a metà: i dati ci sono ancora e si riparte
   let vt = segno()?.t, vn = segno()?.n, superata = aMeta(segno());   // aperta mentre un'altra cancella: aspetta anche lei
   const scriviSegno = (s: Segno): void => { try { localStorage.setItem(K_VIA, JSON.stringify(s)); vt = s.t; vn = s.n; } catch (_) { /* pieno: resta il canale */ } };
-  const ricarica = (s = segno()): void => sente({ svuota: aMeta(s) ? 5000 : 1 });   // a metà si smette solo di scrivere: ricaricata subito, rimetterebbe la copia d'emergenza. 5 s: se chi cancella muore
+  const ricarica = (s = segno()): void => sente({ svuota: aMeta(s) ? 5000 : 1, resta: s?.resta });   // a metà si smette solo di scrivere: ricaricata subito, rimetterebbe la copia d'emergenza. 5 s: se chi cancella muore
   /** Una scheda rimasta indietro si mette in pari: dopo «cancella tutto» si ricarica, se no toglie i record tolti. Un segno che non si legge non cancella niente. */
   function guarda(): boolean {
     const s = segno(); if (!s) return false;
-    if (s.t !== vt) { vt = s.t; superata = true; ricarica(s); } else if (!superata && s.n !== vn) { vn = s.n; sente({ via: s.ids, tolti: true }); return true; }
+    // 25/12 (7a): se la cancellazione è appena cominciata c'è ancora tempo per scrivere ciò che è in sospeso: `soli` di là aspetta 3 s il nostro lucchetto. Da `lascia` in poi non si scrive più
+    if (s.t !== vt) { vt = s.t; superata = !(s.corso && !s.vai && Math.abs(Date.now() - s.t!) < 2500); ricarica(s); } else if (!superata && s.n !== vn) { vn = s.n; sente({ via: s.ids, tolti: true }); return true; }
     return false;
   }
   /** Quali di `recs`, scritti forse da una scheda rimasta indietro, si possono tenere: non quelli tolti, finché sono di un altro account. */
@@ -110,7 +111,11 @@ const DB = (() => {
   }
   if (typeof addEventListener === 'function') addEventListener('storage', e => { if (e.key === K_VIA) guarda(); });
   /** Prima e dopo aver cancellato: `ids`, o tutto. */
-  function segna(ids?: string[], corso?: true): void { const q = Date.now() + Math.random(), s = segno(); scriviSegno(ids ? { t: s?.t, n: q, ids: Array.from(new Set((s?.ids || []).concat(ids))) } : { t: q, corso }); }
+  function segna(ids?: string[], corso?: true, vai?: true): void { const q = Date.now() + Math.random(), s = segno(); scriviSegno(ids ? { t: s?.t, n: q, ids: Array.from(new Set((s?.ids || []).concat(ids))) } : { t: q, corso, vai }); }
+  /** Cancellazione fermata prima di cominciare: torna il segno di prima, e le altre schede (che avevano smesso di scrivere) si ricaricano coi dati al loro posto. */
+  function rinuncia(s: Segno | null): void { scriviSegno({ ...s, resta: true }); annuncia({ svuota: 1, resta: true }); }
+  /** Per una scheda fermata, dopo una rinuncia: da qui può scrivere di nuovo. */
+  function inPari(): void { vt = segno()?.t; superata = false; }
 
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
@@ -118,7 +123,7 @@ const DB = (() => {
 
   return {
     get modo() { return modo; },
-    get sigla() { return sigla; }, annuncia, soli, segna, guarda, restano, lascia: () => lascia(), ascoltaAltre(f: (v: Voce) => void) { sente = f; if (superata) ricarica(); },
+    get sigla() { return sigla; }, annuncia, soli, segno, segna, rinuncia, inPari, guarda, restano, lascia: () => { vt = segno()?.t; superata = true; lascia(); }, ascoltaAltre(f: (v: Voce) => void) { sente = f; if (superata) ricarica(); },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 

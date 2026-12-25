@@ -225,16 +225,19 @@ const PianiAI = (() => {
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null,
       // 16/12 notte (utente): «Prepara la giornata», quiz e flashcard delle giornate scelte (giornata.js); tieni premuto per oggi, domani, tutto il piano
-      tastoGiornata(p.id), avvisoCarico(p));
+      tastoGiornata(p.id), avvisoCarico(p),
+      p.unita.some(u => pdfCambiato(p, u)) ? h('div.pai-carico', { role: 'note' }, h('p', null, icona('avvertenza', 18), ' Il PDF è cambiato: controlla le pagine.'),
+        h('button.btn-testo', { type: 'button', onclick: () => libroPiano(p) }, 'Controlla')) : null);
   }
   /** Redesign Piano (14/12): le azioni dei piani AI entrano nel menu unico «⋯ Altre azioni del piano» (menuPiano, 07-generatore). */
   function voci(p: PkPianoAI): VoceTendina[] {
     const nas = Studio.nascosto(p.id), cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
     return [
-        cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); } } : null,
-        p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => programma(p) } : null,
+        // 25/12: una voce sola per programma e copertura: «Gestisci» non supera mai 7 voci
+        cop || p.programma && p.programma.applicato ? { testo: p.programma?.applicato ? '📋 Programma d’esame' : '🕳 ' + cop + ' avvisi di copertura', azione: () => programma(p) } : null,
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); if (nas) adatta(A => A.ripreso(p)); } },
         // voce 4c (ok utente): una voce sola per «Ore e livello» e «Ricalcola da oggi»; il foglio ha anche l'«Ordine» dei materiali
+        { testo: '📖 Libro e pagine…', azione: () => libroPiano(p) },
         { testo: '↻ Ricalcola…', azione: () => adatta(A => A.modifica(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];
   }
@@ -288,12 +291,13 @@ const PianiAI = (() => {
   /** 157 allineamento 3: la finestra «Programma d’esame» (dal piano e dall’avviso di Crea piano) con il rapporto voce per voce:
    *  verificata (pagina e frase citata), da controllare (trovata dall’app, non da Claude), non trovata. Prima stava in AdattaPiano. */
   function programma(p: PkPianoAI): void {
-    const g = p.programma; if (!g) return;
+    const g = p.programma, c = p.avvisiCopertura || [], cop = c.length ? c.length + ' avvisi di copertura\n' + c.join('\n') : '';
+    if (!g?.applicato) { if (cop) void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], c.join('\n')); return; }
     const v = g.voci || [], n = (s: string) => v.filter(x => x.stato === s).length, a = n('assente');
     void chiedi('Programma d’esame', [{ testo: 'Ho capito', valore: 'ok' }], (v.length ? n('verificata') + ' verificate, ' + n('trovata') + ' da controllare, ' + a + ' non trovat' + (a === 1 ? 'a' : 'e') + '\n'
       + v.map(x => '• ' + x.voce + ': ' + (x.stato === 'assente' ? 'non trovata nel libro' : (x.stato === 'verificata' ? 'verificata' : 'da controllare') + ', p. ' + x.pagina + (x.citazione ? ' «' + x.citazione.slice(0, 90) + '»' : ''))).join('\n') + '\n' : '')
       + 'In programma: ' + g.tenute.length + ' unità.' + (g.escluse.length ? '\nFuori programma (non pianificate): ' + g.escluse.join(' · ') : '')
-      + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
+      + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : '') + (cop && '\n\n' + cop));
   }
 
   /** 22/12: con questa data non si crea un piano: lo dice e risponde true. Con una data passata rispondeva «Le ore non bastano» e proponeva di togliere unità. */
