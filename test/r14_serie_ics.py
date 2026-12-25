@@ -52,7 +52,8 @@ with sync_playwright() as p:
     pg.evaluate("caricaChunk('ics.js', () => typeof importaIcs !== 'undefined')")
     ok(pg.evaluate("typeof importaIcs") == 'function', 'U-013: ics.js caricato su richiesta (non è in app.js)')
     e1 = pg.evaluate("ics => importaIcs(ics)", ICS)
-    r = pg.evaluate("""() => { const s = Stato.prendi('ics-corsouniit'), ec = Stato.tutti('evento').filter(e => e.serieId === 'ics-corsouniit'), ny = Stato.tutti('evento').find(e => e.titolo === 'Call New York'), t = Stato.tutti('task').find(x => x.titolo === 'Consegna relazione');
+    pg.evaluate("() => { window.CORSO = Stato.tutti('evento').find(e => e.titolo === 'Anatomia').id; }")   # l'id dato al primo import: i successivi devono tornare qui
+    r = pg.evaluate("""() => { const s = Stato.prendi(CORSO), ec = Stato.tutti('evento').filter(e => e.serieId === CORSO), ny = Stato.tutti('evento').find(e => e.titolo === 'Call New York'), t = Stato.tutti('task').find(x => x.titolo === 'Consegna relazione');
       return { titolo: s && s.titolo, rrule: !!(s && s.rrule), exdate: s && s.exdate, ecc: ec.map(e => e.titolo + '@' + e.inizio), ny: ny && ny.inizio, task: t && [t.scadenza, t.priorita, t.fatto] }; }""")
     ok(r['titolo'] == 'Anatomia' and r['rrule'] and sorted(r['exdate']) == ['2026-12-14', '2026-12-21'], 'U-013: la serie resta tale; RECURRENCE-ID e CANCELLED diventano eccezioni (%s)' % r)
     ok(r['ecc'] == ['Anatomia (recupero)@2026-12-15T14:00'], 'U-013: l\'occorrenza modificata è un evento staccato con serieId (%s)' % r['ecc'])
@@ -62,9 +63,9 @@ with sync_playwright() as p:
     # U-013: reimport. Invariato → niente; modificato qui → resta com'è; cambiato solo nel file → aggiornato
     e2 = pg.evaluate("ics => importaIcs(ics)", ICS)
     ok(e2['nuovi'] == 0 and e2['aggiornati'] == 0 and e2['eccezioni'] == 0 and e2['invariati'] >= 2, 'U-013: reimport identico non tocca nulla (%s)' % e2)
-    pg.evaluate("() => { const s = Stato.prendi('ics-corsouniit'); s.titolo = 'Anatomia — aula 3'; s.note = 'portare atlante'; Stato.salva(s); }")
+    pg.evaluate("() => { const s = Stato.prendi(CORSO); s.titolo = 'Anatomia — aula 3'; s.note = 'portare atlante'; Stato.salva(s); }")
     e3 = pg.evaluate("ics => importaIcs(ics.replace('SUMMARY:Anatomia\\r\\n', 'SUMMARY:Anatomia umana\\r\\n'))", ICS)
-    r = pg.evaluate("() => [Stato.prendi('ics-corsouniit').titolo, Stato.prendi('ics-corsouniit').note]")
+    r = pg.evaluate("() => [Stato.prendi(CORSO).titolo, Stato.prendi(CORSO).note]")
     ok(r == ['Anatomia — aula 3', 'portare atlante'] and e3['conservati'] == 1, 'U-013: evento modificato nell\'app non sovrascritto dal reimport (%s, %s)' % (r, e3))
     e4 = pg.evaluate("ics => importaIcs(ics.replace('SUMMARY:Call New York', 'SUMMARY:Call New York (spostata)'))", ICS)
     ok(pg.evaluate("Stato.tutti('evento').some(e => e.titolo === 'Call New York (spostata)')") and e4['aggiornati'] == 1, 'U-013: evento non toccato qui → aggiornato dal file (%s)' % e4)

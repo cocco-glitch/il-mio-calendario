@@ -65,7 +65,7 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
   for (const riga of righe) {
     if (riga === 'BEGIN:VEVENT' || riga === 'BEGIN:VTODO') { ev = { todo: riga === 'BEGIN:VTODO', alarms: [] as number[], allarme: [] }; allarme = false; continue; }
     if (!ev) continue;
-    if (riga === 'END:VEVENT' || riga === 'END:VTODO') { voci.push(ev); ev = null; continue; }
+    if (riga === 'END:VEVENT' || riga === 'END:VTODO') { ev.uid ||= uid(); voci.push(ev); ev = null; continue; }
     if (riga === 'BEGIN:VALARM' || riga === 'END:VALARM') { allarme = riga[0] === 'B'; continue; }
     const i = riga.indexOf(':'); if (i < 0) continue;
     const chiave = riga.slice(0, i).toUpperCase(), val = riga.slice(i + 1), nome = chiave.split(';')[0];
@@ -97,7 +97,9 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
   }
   const esito: EsitoIcs = { nuovi: 0, aggiornati: 0, invariati: 0, conservati: 0, eccezioni: 0, attivita: 0 };
   // un .ics esportato da questa app torna sullo stesso evento (niente doppioni)
-  const idDi = (u: unknown) => { const p = String(u || '').match(/^([0-9a-f-]{36}|ics-[A-Za-z0-9-]+)@il-mio-calendario$/); return p ? p[1] : 'ics-' + String(u || uid()).replace(/[^a-zA-Z0-9-]/g, '').slice(0, 60); };
+  // 25/12: prima l'id erano i primi 60 caratteri dell'UID senza i segni (`prima25`): UID lunghi di Outlook uguali all'inizio, o diversi solo per un segno, finivano in un evento solo
+  const pulito = (u: string) => u.replace(/[^a-zA-Z0-9-]/g, ''), prima25 = (u: string) => 'ics-' + pulito(u).slice(0, 60);
+  const idDi = (u: string) => { const p = u.match(/^([0-9a-f-]{36}|ics-[A-Za-z0-9-]+)@il-mio-calendario$/); return p ? p[1] : 'ics-' + pulito(u).slice(-40) + '-' + impronta(u); };
   const campi = (e: Evento) => JSON.stringify([e.titolo, e.inizio, e.fine, e.tuttoIlGiorno, e.luogo || '', e.note || '', e.rrule || null, e.promemoria || []]);
   const scrivi = (e: Evento, nuovo: 'nuovi' | 'eccezioni' = 'nuovi') => {
     const prima = Stato.prendi<Evento>(e.id), imp = impronta(campi(e));
@@ -106,12 +108,17 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     else if (!prima.ics || impronta(campi(prima)) !== prima.ics) esito.conservati++;   // cambiato qui dopo l'import (o evento dell'app): resta com'è
     else { Stato.salva({ ...prima, ...e, exdate: [...new Set([...(prima.exdate || []), ...(e.exdate || [])])], categoriaId: categoriaId || prima.categoriaId, checklist: prima.checklist, ics: imp }, true); esito.aggiornati++; }
   };
-  /** L'id di una voce. Chi ha importato prima del 25/12 può averla sotto l'UID di un suo allarme: si riusa quella solo se inizio e titolo tornano, una volta sola; nel dubbio nasce una voce nuova. */
-  const usati = new Set<string>(), idVoce = (v: VoceIcs, quando = '', coda = ''): string => {
-    const k = idDi(v.uid) + coda, id = Stato.prendi(k) ? k : v.allarme.map(u => idDi(u) + coda).find(a => {
-      const p = usati.has(a) ? undefined : Stato.prendi<Rec & { titolo?: string; inizio?: string; scadenza?: string }>(a);
-      return p && (p.inizio || p.scadenza || '') === quando && [v.titolo || '(senza titolo)', v.avviso].includes(p.titolo); }) || k;
-    usati.add(id); return id;
+  /** L'id di una voce. Chi ha importato prima del 25/12 può averla sotto l'id di allora, o sotto quello di un suo allarme: si riusa, una volta sola, se inizio e titolo tornano
+   *  (basta uno dei due se quell'id viene da un UID intero e in questo file è di uno solo); nel dubbio nasce una voce nuova. */
+  const dati = new Map<string, string>(), usati = new Set<string>(), solo = (u: string) => pulito(u).length < 61 && !voci.some(x => x.uid !== u && prima25(x.uid!) === prima25(u));
+  const idVoce = (v: VoceIcs, quando = '', coda = ''): string => {
+    const u = v.uid!, k = idDi(u) + coda; let id = dati.get(u + coda);
+    const torna = (a: string, uno: boolean) => {
+      const p = usati.has(a) ? undefined : Stato.prendi<Rec & { titolo?: string; inizio?: string; scadenza?: string }>(a); if (!p) return false;
+      const q = (p.inizio || p.scadenza || '') === quando, t = [v.titolo || '(senza titolo)', v.avviso].includes(p.titolo); return uno ? q || t : q && t;
+    };
+    if (!id) { id = Stato.prendi(k) ? k : torna(prima25(u) + coda, solo(u)) ? prima25(u) + coda : v.allarme.map(a => prima25(a) + coda).find(a => torna(a, false)) || k; dati.set(u + coda, id); usati.add(id); }
+    return id;
   };
   const evento = (v: VoceIcs, id: string): Evento => {
     // 25/12: una fine prima dell'inizio vale come una fine che manca. Si confronta nell'ora di qui, a fusi già convertiti: un volo Tokyo 17:00 – Los Angeles 10:00 è giusto
@@ -123,10 +130,9 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     return { id, type: 'evento', updatedAt: 0, titolo: v.titolo || '(senza titolo)', inizio: v.tutto ? ini + 'T00:00' : ini, fine, tuttoIlGiorno: !!v.tutto,
       luogo: v.luogo, note: v.note, categoriaId, rrule: v.rrule, exdate: v.exdate, promemoria: v.alarms, checklist: [] };
   };
-  const serie = new Map<string, string>();   // UID del file → id qui
-  for (const v of voci.filter(x => !x.todo && x.inizio && !x.recid)) { const e = evento(v, ''); e.id = idVoce(v, e.inizio); if (v.uid) serie.set(v.uid, e.id); scrivi(e); }
+  for (const v of voci.filter(x => !x.todo && x.inizio && !x.recid)) { const e = evento(v, ''); e.id = idVoce(v, e.inizio); scrivi(e); }
   for (const v of voci.filter(x => !x.todo && x.recid)) {   // occorrenze modificate o annullate di una serie (dopo le serie)
-    const s = Stato.prendi<Evento>(serie.get(v.uid || '') || idDi(v.uid)), annullata = v.stato === 'CANCELLED' || !v.inizio;   // conta una volta sola: al reimport è «già uguale»
+    const u = v.uid!, s = Stato.prendi<Evento>(dati.get(u) || idDi(u)) || (solo(u) ? Stato.prendi<Evento>(prima25(u)) : undefined), annullata = v.stato === 'CANCELLED' || !v.inizio;   // conta una volta sola: al reimport è «già uguale»
     if (s && s.rrule) { if (annullata && !(s.exdate || []).includes(v.recid!)) esito.eccezioni++; Serie.escludi(s, v.recid!); }
     if (!annullata) { const e = evento(v, ''); scrivi({ ...e, id: idVoce(v, e.inizio, '-' + v.recid!.replace(/-/g, '')), rrule: undefined, exdate: undefined, serieId: s ? s.id : undefined }, 'eccezioni'); }
   }
