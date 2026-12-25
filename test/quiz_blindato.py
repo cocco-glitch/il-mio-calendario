@@ -1,6 +1,6 @@
 """Guasti che nessun altro test dei quiz vedeva (5.12, 25/12/2026): trovati rompendo apposta una riga alla volta e guardando quale test diventa rosso. A 360 px, con i pulsanti dell'app, da «I miei quiz».
 Domande scritte qui, niente AI né rete. Uso: python3 test/quiz_blindato.py [lettere dei gruppi]"""
-import json, os, sys
+import json, os, re, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
 srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZWGQ')
@@ -232,6 +232,11 @@ with sync_playwright() as p:
         def appunto(g, i, t): va(g, i); g.locator('[aria-label="Note rapide"]').first.click(); g.locator('dialog.qz-pannello textarea').fill(t); g.get_by_role('button', name='Salva come appunto').click(); g.get_by_role('button', name='Chiudi pannello').click(); g.locator('dialog.qz-pannello').wait_for(state='detached'); g.evaluate("() => Stato.scritto()")
         g = quiz('neuro', [mc('g1'), mc('g2'), mc('g3')]); P = g.evaluate("() => " + ULT + ".stato.P.map(x => x.d.id)"); appunto(g, P[1], 'nota uno'); g.evaluate("q => Stato.salva({ id: 'mq-' + q, type: 'modq', updatedAt: 0, qid: q, sk: 'qc-p', nascosta: true, nuova: false }, true)", P[0]); torna(g); appunto(g, P[2], 'nota due')
         r = g.evaluate("() => Stato.tutti('appunto').filter(a => !a.deleted).map(a => a.testo).sort()"); ok(r == ['nota due', 'nota uno'], 'R1 due appunti da due domande, una nascosta in mezzo: il primo resta', r)
+        # R1b (26/12, trovato da A) due domande con lo stesso id (da un file importato): due appunti; la stessa domanda premuta due volte: uno solo
+        VIVI = "() => Stato.tutti('appunto').filter(a => !a.deleted).map(a => a.testo).sort()"
+        g = quiz('neuro', [mc('g1'), {**mc('g1'), 'q': 'Altra domanda, stesso id?'}]); n0 = g.evaluate(VIVI); r = g.evaluate("() => " + ULT + ".stato.P.map(x => x.d.id)"); ok(r == ['g1', 'g1'], 'R1b il quiz ha due domande con lo stesso id', r)
+        for i, t in ((0, 'gemella uno'), (1, 'gemella due')): i and g.get_by_role('button', name=re.compile('^Avanti|^Salta')).first.click(); g.locator('[aria-label="Note rapide"]').first.click(); g.locator('dialog.qz-pannello textarea').fill(t); g.evaluate("() => { const b = [...document.querySelectorAll('dialog.qz-pannello button')].find(x => x.textContent === 'Salva come appunto'); b.click(); b.click(); }"); g.get_by_role('button', name='Chiudi pannello').click(); g.locator('dialog.qz-pannello').wait_for(state='detached')
+        g.evaluate("() => Stato.scritto()"); r = g.evaluate(VIVI); ok(sorted(set(r) - set(n0)) == ['gemella due', 'gemella uno'] and len(r) == len(n0) + 2, 'R1b due domande con lo stesso id: due appunti; due tocchi sulla stessa: uno solo', [n0, r])
     if 'Q' in GR:   # domande aggiunte prima del 25/12 a un quiz creato in app, rimaste fuori: il quiz le legge, i dati non si toccano
         AGG = "(q, altro) => ({ id: 'mq-q-u-x', type: 'modq', updatedAt: 0, qid: 'q-u-x', sk: 'qc-p', nuova: true, nascosta: false, campi: { t: 'mcq', lv: 'Applicativo', q, o: ['giusta', 'bi', 'ci', 'di', 'ei'], ew: ['', '', '', ''], e: 'perché' }, ...altro })"
         metti = lambda g, q='Rimasta fuori?', altro={}: g.evaluate("async ([q, a]) => { await Stato.salva((" + AGG + ")(q, a), true); await Stato.scritto(); }", [q, altro])

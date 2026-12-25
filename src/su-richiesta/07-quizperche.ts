@@ -53,7 +53,8 @@ function pannelloNota(d: HTMLElement, r: SessioneQuizRec, x: VoceQuiz, schede: S
   const promuovi = bottone('Salva come appunto', () => {
     if (vuota()) { avviso('Scrivi prima la nota.'); return; }
     if (x.appunto && Stato.prendi<Appunto>(x.appunto)) { avviso('Appunto già creato: le modifiche alla nota rapida non lo sovrascrivono.'); return; }
-    const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + x.d.id;   // 26/12: col posto nel quiz, tolta una domanda prima, un'altra prendeva lo stesso id e riscriveva l'appunto
+    const t = trovaScheda(x.d.sk); let id = 'ap-' + r.id + '-' + x.d.id;   // 26/12: col posto nel quiz, tolta una domanda prima, un'altra prendeva lo stesso id e riscriveva l'appunto
+    if (Stato.prendi(id)) id += '-' + uid();   // due domande con lo stesso id (file importati): un appunto vivo non si riscrive mai
     salva(() => {
       const a = Appunti.nuovo({ id, titolo: 'Dal quiz · ' + (t ? t.s.titolo : r.scheda.titolo), testo: campo.value,
         ...(x.notaMano && !manoVuota(x.notaMano) ? { mano: x.notaMano } : {}), ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}),
