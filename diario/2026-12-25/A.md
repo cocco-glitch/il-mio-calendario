@@ -83,3 +83,9 @@
 - riga NOVITÀ del 28 corretta la seconda volta; B l'ha mandata a C.
 - 6g.1.y già corretto il 24/12 (4f3aeca4), chiuso.
 - B: cura dopo l'11/01; serve la durata della finestra per dirla all'utente.
+
+## 23:24Z
+- scheda br.13, Drive finto, base 926056cd: 17 tipi di record su 17 si uniscono interi e perdono il primo cambiamento, senza avviso.
+- tempi: qui → Drive 3,0-3,1 s; ritorno sull'app → arrivato 0,1 s, più la rete; tutti e due aperti e l'altro non toccato: non arriva (90 s), l'app non rilegge Drive da sola.
+- prototipo di 4 righe (+145 B): 10 tipi su 10, ma rompe 2 controlli di orologio_sync; non pronto, dopo l'11/01.
+- B: il consiglio dato prima all'utente era insufficiente, si corregge. A salva la scheda in docs/schede, poi secondo controllo su c9c437f1, ac8eefdd e Oggi di F; D resta su 26, 27, tocco perso, A e 06-gcal.ts.
