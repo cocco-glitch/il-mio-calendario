@@ -72,7 +72,7 @@ const Proteggi = (() => {
         if (i && manca()) await spedisci();
         const { sync, messaggio } = Drive.stato; if (Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) { no(messaggio || 'Drive non raggiungibile'); return; }   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
         if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
-        if (Drive.collegato) await caricaAudio();
+        if (Drive.collegato) await caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia
         const q = await soloQui(), cosa = elenco(q);
         if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
           'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
@@ -90,10 +90,10 @@ const Proteggi = (() => {
   /** Le manda su Drive (AudioDrive). `solo`: quella, chiesta dallo studente, anche col caricamento automatico spento. */
   async function caricaAudio(solo?: string): Promise<number> {
     if (IN_ARTEFATTO || !Drive.collegato || !solo && imp()?.audioSuDrive === false) return 0;
-    if (solo) await inCorso;
+    if (solo !== undefined) await inCorso;   // anche '': il giro automatico salta quelle in attesa
     return inCorso ||= (async () => {
       const D = Drive.per(), giro = async () => { const reg = (await registrazioni()).filter(m => solo ? m.id === solo : m.agg || daCaricare(m)); if (!reg.length) return 0;
-        await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); return AudioDrive.carica(D, reg); };
+        await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); return AudioDrive.carica(D, reg, solo !== undefined); };
       // una finestra alla volta: due insieme caricavano due file. In automatico chi trova occupato lascia fare all'altra
       return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
     })().catch(e => { console.warn(e); return 0; }).finally(() => { inCorso = null; });
