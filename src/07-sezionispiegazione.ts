@@ -112,6 +112,8 @@ const Ascolta = {
     onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void } | null>),
   /** 22/12: come si dice un testo (chunk pronuncia.js); se il chunk non arriva si legge com'è scritto. */
   pronuncia: (): Promise<void> => caricaChunk('pronuncia.js', () => typeof Pronuncia !== 'undefined').catch(() => undefined),
+  /** La prima riga della lezione letta (qui e non in lezione-voce.js, che è al tetto). */
+  titolo: (l: 'it' | 'en', k: number, n: number, t: string): string => (l === 'en' ? 'Concept ' + k + ' of ' : 'Concetto ' + k + ' di ') + n + ': ' + t + '.',
   detto: (t: string, l: 'it' | 'en'): string => typeof Pronuncia === 'undefined' ? t : Pronuncia.detto(t, l),
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },

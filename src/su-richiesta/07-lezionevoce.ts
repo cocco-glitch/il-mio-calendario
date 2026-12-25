@@ -253,10 +253,10 @@ const LezioneVoce = (() => {
         // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)
         const d = attesa = nuova(), t = d ? d.ripara! : sc.testo;
         lingua = d ? 'it' : VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' '));
-        const en = lingua === 'en'; pre = d ? d.q : i + L + ':';
+        pre = d ? d.q : i + L + ':';
         dove = () => d ? corpo.querySelectorAll('.lz-q')[sc.domande.indexOf(d)]?.querySelectorAll('.lz-ripara>.qz-etich~p') || [] : corpo.querySelectorAll('.lz-testo p');
         righe = t.split(/\n\s*\n/).filter(x => x.trim()).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text);
-        if (!d) righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' }, ...righe];
+        if (!d) righe = [{ id: 't', text: Ascolta.titolo(lingua, i + 1, N, sc.concetto) }, ...righe];
         const da = segno.get(pre) || 0;
         if (da < righe.length && !await leggi(da, g)) return;
         if (d) lette.add(d); else if (!nuova()) { finito = true; cur = -1; scrivi(); disegna(); return; }
