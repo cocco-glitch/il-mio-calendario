@@ -202,7 +202,12 @@ const Drive = (() => {
     if (!t || !token) throw new Error('NOLOGIN');
     // 16/12: tempo massimo solo per le richieste brevi; mai per caricare o scaricare un file (un PDF grande ci mette minuti: «Fetch is aborted»)
     // e la risposta: ciò che UNO ha chiesto non arriva a DUE, nemmeno se l'account cambia mentre il contenuto sta scendendo (D: appunti, pacchetti e chiavi AI)
-    const r = stesso(await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } }));
+    // 26/12 (6g.1.be): con Drive muto le richieste senza limite restavano appese per sempre, e la sync con loro. Un corpo di testo fino a 64 KB (cartelle, eventi) ha i suoi 45 s
+    // (vuole 1,4 KB/s in salita); non «crea calendario», che rifatto ne creerebbe un altro. Chi scarica si ferma dopo un minuto senza un byte, non per la durata
+    const giu = !opz.signal && (u.searchParams.has('alt') || u.pathname.endsWith('/export')) ? battito() : null, c = opz.body;
+    const breve = !c || typeof c === 'string' && c.length <= 65536 && !u.pathname.endsWith('/calendars');
+    let r = stesso(await fetch(u.toString(), { signal: giu ? giu.signal : breve ? AbortSignal.timeout?.(45e3) : undefined, ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } }).catch(e => { giu?.basta(); throw e; }));
+    if (giu) { giu.vivo(); if (r.body) r = new Response(r.body.pipeThrough(new TransformStream({ transform(x, y) { giu.vivo(); y.enqueue(x); }, flush: giu.basta })), r); else giu.basta(); }
     if (r.status === 401) token = '';
     for (const k of ['json', 'text', 'blob'] as const) { const v = r[k]; if (v) r[k] = () => v.call(r).then(stesso); }
     return r;
@@ -499,7 +504,7 @@ const Drive = (() => {
     } catch (e: any) {
       const m = String(e && e.message || e);
       if (m === 'NOLOGIN') senzaToken();
-      else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
+      else if (m.includes('Failed to fetch') || scaduta(e)) cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally {
       inCorso = false; if (stato.sync !== 'ok') finePrima();   // riuscita: la chiude l'unione del ponte (sopra)

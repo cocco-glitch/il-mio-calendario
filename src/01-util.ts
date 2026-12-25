@@ -205,6 +205,14 @@ function normRec(chiave: string, testo: string): string {
   const n = norm(testo); NORM_REC.set(chiave, { t: testo, n }); return n;
 }
 
+/** 26/12 (6g.1.be): chi riceve a pezzi non ha un limite di durata: si ferma dopo un minuto (60-70 s) senza un byte. Conta battiti da 10 s e non un timer solo: il telefono in tasca ferma
+ *  i timer, e al ritorno uno di 60 s scattava prima che arrivassero i byte in coda; così una pausa, anche di un'ora, vale un battito. */
+function battito(): { signal: AbortSignal; vivo: () => void; basta: () => void } {
+  const ab = new AbortController(), t = setInterval(() => { if (++n > 6) { basta(); ab.abort(new DOMException('', 'TimeoutError')); } }, 1e4), basta = () => clearInterval(t); let n = 0;
+  return { signal: ab.signal, vivo: () => { n = 0; }, basta };
+}
+/** Una richiesta finita per tempo scaduto (il Safari vecchio dice AbortError). */
+const scaduta = (e: unknown): boolean => /^(Timeout|Abort)Error$/.test((e as Error)?.name || '');
 /** 25/12: l'avviso delle modifiche perse mentre un'altra finestra cancellava i dati: lo chiude solo chi lo legge. */
 const PERSE = '[data-testo*="da un’altra finestra"]';
 /** U-204: un PDF del libro ha avuto una versione nuova dopo la lettura dell'indice. */

@@ -56,23 +56,30 @@ const Proteggi = (() => {
 
   /** Manda a Drive le ultime modifiche. Se una sincronizzazione è già partita la si aspetta (al massimo 2 minuti): `sincronizza` torna subito, e «in corso» sembrava «non raggiungibile». */
   async function spedisci(): Promise<void> {
-    for (let i = 480; i-- && Drive.stato.sync === 'incorso';) await new Promise(r => setTimeout(r, 250));
+    const era = Drive.stato.sync === 'incorso'; for (let i = 480; i-- && Drive.stato.sync === 'incorso';) await new Promise(r => setTimeout(r, 250));
+    if (era && Drive.stato.sync === 'offline') return;   // 26/12: appena scaduta: non si ricomincia
     try { await Drive.sincronizza(false); } catch (e) { console.warn(e); }
   }
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
   async function esci(cancella: boolean): Promise<void> {
     const a = cancella ? await aperta() : registra(); if (a) { avviso(a, 6000); return; }
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
-    await spedisci();
+    const manca = () => Drive.collegato ? modifiche(Drive.stato.email) : '';
+    /** Tutto ciò che aspetta la rete, con un avviso solo. Torna il motivo se Drive non risponde: allora PDF e audio non si provano. */
+    const manda = (i: number) => avvisoFinche((async () => {
+      if (!i || manca()) await spedisci();
+      const { sync, messaggio } = Drive.stato; if (!cancella || Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) return messaggio || 'Drive non raggiungibile';   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
+      if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
+      await caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
+    })(), 'Aspetto la copia su Drive…');
+    let male = await manda(0);
     if (cancella) {
       // 25/12 (6g.1.ab, D): si guardano i dati, non lo stato: finché qualcosa di qui non è su Drive (cambiato durante l'invio, la copia dei PDF o la domanda, anche da un'altra finestra) si rispedisce.
       // L'ultimo sguardo è dentro la cancellazione, con le altre finestre ferme e questa che non si tocca
-      const manca = () => Drive.collegato ? modifiche(Drive.stato.email) : '', no = (m: string) => avviso('⚠️ ' + m.replace(/\.?$/, '. ') + 'Non cancello nulla.', 9000); let detto = '';
+      const no = (m: string) => avviso('⚠️ ' + m.replace(/\.?$/, '. ') + 'Non cancello nulla.', 9000); let detto = '';
       for (let i = 0; i < 6; i++) {
-        if (i && manca()) await spedisci();
-        const { sync, messaggio } = Drive.stato; if (Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) { no(messaggio || 'Drive non raggiungibile'); return; }   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
-        if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
-        await avvisoFinche(caricaAudio(''), 'Aspetto la copia su Drive…');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
+        if (i) male = await manda(i);
+        if (male) { no(male); return; }
         const q = await soloQui(), cosa = elenco(q);
         if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
           'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
@@ -90,13 +97,13 @@ const Proteggi = (() => {
   /** Le manda su Drive (AudioDrive). `solo`: quella, chiesta dallo studente, anche col caricamento automatico spento. */
   async function caricaAudio(solo?: string): Promise<number> {
     if (IN_ARTEFATTO || !Drive.collegato || !solo && imp()?.audioSuDrive === false) return 0;
-    if (solo !== undefined) await inCorso;   // anche '': il giro automatico salta quelle in attesa
+    if (solo !== undefined && (await inCorso)! < 0 && !solo) return 0;   // anche '': il giro automatico salta quelle in attesa
     return inCorso ||= (async () => {
       const D = Drive.per(), giro = async () => { const reg = (await registrazioni()).filter(m => solo ? m.id === solo : m.agg || daCaricare(m)); if (!reg.length) return 0;
         await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); return AudioDrive.carica(D, reg, solo); };
       // una finestra alla volta: due insieme caricavano due file. In automatico chi trova occupato lascia fare all'altra
       return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
-    })().catch(e => { console.warn(e); return 0; }).finally(() => { inCorso = null; });
+    })().catch(e => { console.warn(e); return scaduta(e) ? -1 : 0; }).finally(() => { inCorso = null; });   // -1: Drive muto, chi esce non ricomincia
   }
   return { get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

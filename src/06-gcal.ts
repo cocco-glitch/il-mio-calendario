@@ -87,7 +87,7 @@ const GCal = (() => {
   /** Intervento 2 (06/12): errori del calendario nel registro; «non collegato», rete assente e 401/403 sono stati, non guasti. */
   function annota(e: any, dove = ''): void {
     const m = String(e && e.message || e);
-    if (m === 'NOLOGIN' || /Failed to fetch/.test(m) || e?.status === 401 || e?.status === 403) return;
+    if (m === 'NOLOGIN' || /Failed to fetch/.test(m) || scaduta(e) || e?.status === 401 || e?.status === 403) return;
     Registro.errore('calendario', e, 'avviso', dove ? [dove] : []);
   }
   let corrente: Promise<number> | null = null;
@@ -120,7 +120,7 @@ const GCal = (() => {
             n++;
           }
           nuovi[r.id] = f;
-        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'evento non copiato'); }
+        } catch (e: any) { if (e.status === 401 || e.status === 403 || scaduta(e)) throw e; annota(e, 'evento non copiato'); }
       }
       // Blocchi del piano di studio (un evento per voce, id derivato da piano+step: stabile).
       const vivi = new Set<string>();
@@ -140,7 +140,7 @@ const GCal = (() => {
           try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
           catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
           nuovi[chiave] = 1; (nuovi as any)['f:' + chiave] = firma; n++;
-        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'blocco del piano non copiato'); }
+        } catch (e: any) { if (e.status === 401 || e.status === 403 || scaduta(e)) throw e; annota(e, 'blocco del piano non copiato'); }
       }
       // Studio disattivato (o voce sparita): tolgo i blocchi copiati prima
       for (const chiave of Object.keys(nuovi)) if (chiave.startsWith('piano:') && !vivi.has(chiave)) {
