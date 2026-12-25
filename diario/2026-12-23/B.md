@@ -2951,3 +2951,6 @@
 
 ## 01:40Z
 - 01:38Z CI 69cd8faf: solo u195, preesistente; a C la correzione del test.
+
+## 01:48Z
+- 01:47Z F: misure dell'attesa; sì di B.
