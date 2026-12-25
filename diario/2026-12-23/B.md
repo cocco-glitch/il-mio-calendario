@@ -3210,3 +3210,6 @@
 
 ## 07:36Z
 - 07:36Z C: 2a51fa35 superata; f06d58c0 (stesso codice, due attese fisse del test tolte), pre-push ripartito. F: 253 test, nessun rosso dovuto a D-8.
+
+## 07:41Z
+- 07:41Z E e B: pagina di prova aggiornata. 07:38Z C: testa finale f06d58c0 su GitHub, CI in corso.
