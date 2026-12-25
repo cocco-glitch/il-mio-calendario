@@ -3584,3 +3584,6 @@
 
 ## 13:54Z
 - 13:54Z D: SÌ a 20e5c4eb; difetto 6g.1.aq ad A, prima di 5.10.
+
+## 13:56Z
+- 13:57Z E: push di b42c97e2 e 581bca7e partito; 3.3.i.d corretto in locale.
