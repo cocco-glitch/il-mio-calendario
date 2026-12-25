@@ -18,3 +18,7 @@
 
 ## 21:32Z
 - B: inventario di G applicato, 142 voci spostate parola per parola in archivio-voci-chiuse-2026-12-25.md, 8 resti riscritti in lista; controllati i titoli uno per uno.
+
+## 21:34Z
+- B → F: prima scorrimento_ridisegno, commit applicabile su ab27100e; cercare altri rossi dal 26.
+- B → E: se X parte dopo le 23:00Z deve contenere quel commit.
