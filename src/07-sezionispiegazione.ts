@@ -256,6 +256,12 @@ function dbAudio(): Promise<IDBDatabase | null> {
     } catch (_) { ok(null); }
   });
 }
+/** 24/12: quali registrazioni si stanno facendo o trascrivendo, anche in un'altra scheda: il segno è un lucchetto del browser, che cade da solo se la scheda muore.
+ *  Senza lucchetti vale l'ora dell'ultimo blocco. */
+async function audioPreso(): Promise<(m: { id: string; viva?: number }) => boolean> {
+  const q = await navigator.locks?.query().catch(() => null);
+  return m => q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000;
+}
 /** Mette il testo nell'appunto. false = non c'è riuscita, e lo ha già detto: l'audio (`salvo`: è nell'archivio) non si cancella. */
 type Aggiungi = (md: string, salvo: boolean) => void | Promise<boolean>;
 /** 27/11: la lezione audio sta nel chunk lezioni-audio.js (~6 KB fuori da app.js), caricato al primo uso. */

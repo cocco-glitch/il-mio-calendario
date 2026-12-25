@@ -157,8 +157,7 @@ const occupa = (id: string) => { if (inCorso.has(id)) return; let via = () => {}
 const libera = (id: string) => { inCorso.get(id)?.(); inCorso.delete(id); };
 /** Le lezioni salvate e libere, dalla più recente; ognuna con le sue parti dalla prima. Una parte occupata occupa la lezione. */
 async function libere(l: Reg[]): Promise<Reg[][]> {
-  const q = await navigator.locks?.query().catch(() => null);
-  const presa = (m: Reg) => inCorso.has(m.id) || (q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000), g = new Map<string, Reg[]>();
+  const p = await audioPreso(), presa = (m: Reg) => inCorso.has(m.id) || p(m), g = new Map<string, Reg[]>();
   for (const m of l) { const k = m.lez || m.id; g.set(k, [m, ...(g.get(k) || [])]); }
   return [...g.values()].filter(x => !x.some(presa));
 }
@@ -268,7 +267,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   async function elabora(b: Blob, nome: string, id?: string, D = Drive.collegato ? Drive.per() : null, gia: Gia = {}, salvo = true): Promise<void> {   // D: l'account di quando nasce la trascrizione
     // la trascrizione lavora in sottofondo (pillola), poi un avviso apre la revisione
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora.lez-parte', { role: 'status' }, h('span.audio-giro'), stato);
-    impila(pill); if (id) occupa(id);
+    impila(pill); if (id) occupa(id); pill.classList.toggle('solo-mem', !salvo);
     try {
       const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; }, gia, () => { if (id) void Registrazioni.segna(id, gia); });
       try { Tocco.clic(1); } catch (_) { /* */ } if (navigator.vibrate) navigator.vibrate([10, 60, 10]);

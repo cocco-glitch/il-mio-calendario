@@ -8,7 +8,7 @@
 // - caricaAudio(): a ogni sincronizzazione le registrazioni salvate vanno in «Calendario personale/Lezioni audio» (si spegne in I miei dati);
 //   una registrazione cresciuta dopo il caricamento si ricarica sullo stesso file.
 // =====================================================================
-type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number; mis?: number };   // mis: byte confermati da Drive
+type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number; mis?: number; viva?: number };   // mis: byte confermati da Drive
 const Proteggi = (() => {
   const negozio = async <T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> => {
     const d = await dbAudio(); if (!d) return undefined;
@@ -28,7 +28,7 @@ const Proteggi = (() => {
   function immagini(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }
   async function soloQui(): Promise<{ audio: number; img: number; pdf: number }> {
     const [reg, pdf] = await Promise.all([registrazioni(), pdfSoloQui()]);
-    return { audio: reg.filter(daCaricare).length, img: immagini(), pdf };
+    return { audio: reg.filter(daCaricare).length + document.querySelectorAll('.solo-mem').length, img: immagini(), pdf };
   }
   const n = (k: number, uno: string, piu: string) => k + ' ' + (k === 1 ? uno : piu);
   /** «2 registrazioni audio, 1 immagine» (vuoto se non c'è niente). */
@@ -37,10 +37,15 @@ const Proteggi = (() => {
 
   /** 24/12: con una registrazione aperta non si cancella e non si cambia account: il resto della lezione andrebbe perso. '' = si può. */
   const registra = () => document.querySelector('.audio-orologio') ? 'Stai registrando una lezione: tocca «Fine» prima.' : '';
+  /** 25/12: anche in un'altra finestra, che si ricaricherebbe perdendo la lezione. */
+  async function aperta(): Promise<string> {
+    const presa = await audioPreso();
+    return registra() || ((await registrazioni()).some(presa) ? 'Una lezione audio è ancora in corso, qui o in un’altra finestra: finiscila prima.' : '');
+  }
   const modifiche = (e: string) => { const m = Drive.nonSpediti(e); return m ? n(m, 'modifica', 'modifiche') : ''; };
   /** Un account diverso da `prec` sta entrando: se qualcosa del precedente esiste solo qui, si ferma (nessuna cancellazione). */
   async function cambio(prec: string): Promise<void> {
-    if (registra()) throw Error(registra());
+    const a = await aperta(); if (a) throw Error(a);
     // C-2 (22/12): anche le modifiche mai arrivate su Drive (offline, o fatte dopo «Esci soltanto»): prima si cancellavano senza dirlo
     const cosa = [modifiche(prec), elenco(await soloQui())].filter(Boolean).join(', ');
     if (cosa) throw Error('Solo su questo dispositivo ci sono cose di ' + prec + ' (' + cosa + '): cambiando account andrebbero perse. '
@@ -54,7 +59,7 @@ const Proteggi = (() => {
   }
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
   async function esci(cancella: boolean): Promise<void> {
-    if (registra()) { avviso(registra(), 6000); return; }
+    const a = cancella ? await aperta() : registra(); if (a) { avviso(a, 6000); return; }
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
     await spedisci();
     if (cancella) {
@@ -103,5 +108,5 @@ const Proteggi = (() => {
       return fatte;
     })().finally(() => { inCorso = null; }));
   }
-  return { get inCorso() { return inCorso; }, registra, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { get inCorso() { return inCorso; }, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

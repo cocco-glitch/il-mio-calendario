@@ -6,7 +6,11 @@
 - E un file che Drive rifiuta non ferma gli altri.
 - F «Aggiungi» con la memoria piena, o a un appunto eliminato mentre si trascriveva: il testo non c'è, e lo dice; l'audio resta, e si trascrive in un altro appunto. Prima diceva «Trascrizione aggiunta» e cancellava l'audio.
 - G appunto chiuso ma ancora lì, o memoria che si libera subito dopo: il testo c'è, e l'audio si cancella come sempre.
-Drive finto con le sue misure, in pagina; nessuna rete."""
+- H una finestra registra, o trascrive, e nell'altra si cancellano i dati, si esce, si cambia account o arriva «Scollega»: si ferma e lo dice, e la lezione continua. Prima la finestra che registrava si ricaricava e l'audio spariva.
+- I audio rimasto solo in memoria (dispositivo pieno): «Esci e cancella» e il cambio di account lo contano. Prima si perdeva senza una domanda.
+- M app chiusa nell'istante di «Fine»: la registrazione resta.
+Limite dichiarato (F ed E, ok di B): se un'altra finestra comincia a registrare mentre qui si stanno già cancellando i dati, si ricarica e perde l'audio appena iniziato (misurati 0,4–2,7 s in 3 prove).
+Drive finto con le sue misure, in pagina; microfono finto di Chromium; nessuna rete."""
 import json, os, re
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, attendi_async, attesa
@@ -25,7 +29,7 @@ DRIVE = """() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undef
     const n = Math.max(0, (await f.arrayBuffer()).byteLength - __taglia); __inv.push([id, n]); __file[id] = n; return new Response(JSON.stringify({ id, name: 'x', size: String(n) }), { headers: { 'content-type': 'application/json' } }); }; })"""
 SCHEDE = "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').getAll(); q.onsuccess = () => { d.close(); ok(Object.fromEntries(q.result.map(r => [r.id, r]))); }; }))"
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     def pagina():
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); ctx.route('**/*.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); pg.add_init_script('window.__drive = ' + json.dumps({'files': {}, 'next': 1, 'log': []}) + ';' + FINTO)
         pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=10000); pg.evaluate(DRIVE); return ctx, pg
@@ -42,7 +46,7 @@ with sync_playwright() as p:
     for nome, su, inv, dopo in (('a 0 byte', 0, 1, 3000), ('più corta', 2999, 1, 3000), ('uguale', 3000, 0, 3000), ('più lunga', 3500, 0, 3500)):
         ctx, pg = pagina(); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'aud1', 'driveN': 3}]); pg.evaluate("n => { __file.aud1 = n; }", su); a = solo(pg); pg.evaluate("() => Proteggi.caricaAudio()"); f = pg.evaluate('__file'); ok(a == 1 and f == {'aud1': dopo} and len(pg.evaluate('__inv')) == inv and solo(pg) == 0, 'D su Drive %s: %s (%s)' % (nome, 'si rimanda sullo stesso file' if inv else 'non si tocca', f)); pg.evaluate("() => Proteggi.caricaAudio()"); ok(len(pg.evaluate('__inv')) == inv, 'D %s: e poi basta' % nome); fine(ctx, pg, 'D ' + nome)
     for nome, js in (('nel cestino', "() => { __file.aud1 = 'cestino'; }"), ('eliminata', "() => { delete __file.aud1; }")):
-        ctx, pg = pagina(); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'aud1', 'driveN': 3}]); pg.evaluate(js); pg.evaluate("() => Proteggi.caricaAudio()"); f = pg.evaluate('__file'); ok(f.get('nuovo0') == 3000 and pg.evaluate(SCHEDE)['reg-1']['drive'] == 'nuovo0' and solo(pg) == 0, 'D su Drive %s: si rifà la copia (%s)' % (nome, f)); fine(ctx, pg, 'D ' + nome)
+        ctx, pg = pagina(); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'aud1', 'driveN': 3}]); pg.evaluate(js); pg.evaluate("() => Proteggi.caricaAudio()"); f = pg.evaluate('__file'); ok(f.get('nuovo0') == 3000 and pg.evaluate(SCHEDE)['reg-1']['drive'] == 'nuovo0' and solo(pg) == 0, 'D su Drive %s: si rifà la copia (%s)' % (nome, f)); pg.evaluate("() => { __file.nuovo0 = 'cestino'; return Proteggi.caricaAudio(); }"); ok(len(pg.evaluate('__inv')) == 1, 'D %s: una volta sola, anche se si cestina la nuova' % nome); fine(ctx, pg, 'D ' + nome)
     ctx, pg = pagina(); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'aud1', 'driveN': 3}]); pg.evaluate("() => { __muto = true; return Proteggi.caricaAudio(); }"); ok(pg.evaluate('__file') == {'aud1': 2000} and solo(pg) == 1, 'D misura che non si legge: niente cambia, resta da controllare'); pg.evaluate("() => { __muto = false; return Proteggi.caricaAudio(); }"); ok(pg.evaluate('__file') == {'aud1': 3000} and solo(pg) == 0, 'D e la volta dopo si sistema')
     pg.evaluate(METTI, ['reg-2', 2, {'n': 3, 'drive': 'aud2', 'driveN': 3}]); pg.evaluate("() => { __file.aud2 = 10; return Proteggi.caricaAudio(); }"); ok(pg.evaluate('__file')['aud2'] == 10 and solo(pg) == 1, 'D qui incompleta: su Drive non si tocca'); fine(ctx, pg, 'D misura')
     ctx, pg = pagina(); pg.evaluate("() => { __file.via = 1; }"); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'via', 'driveN': 1}]); pg.evaluate(METTI, ['reg-2', 2, {}]); pg.evaluate("() => { __no = 'via'; return Proteggi.caricaAudio(); }"); s = pg.evaluate(SCHEDE); ok(s['reg-2'].get('drive') and solo(pg) == 1, 'E il file rifiutato non ferma l’altro (%s)' % pg.evaluate('__inv')); fine(ctx, pg, 'E')
@@ -71,6 +75,27 @@ with sync_playwright() as p:
         fine(ctx, pg, 'F ' + caso)
     for caso in ('chiuso', 'libera'):
         ctx, pg = lezione(caso); ok(dice(pg, 'Trascrizione aggiunta') and 'membrana' in pg.evaluate(TESTO, 'ap-1'), 'G %s: il testo è nell’appunto' % caso); ok(attesa(lambda: attendi_async(pg, '() => (' + SCHEDE + ')().then(x => !Object.keys(x).length)', timeout=5000)), 'G %s: e l’audio si cancella' % caso); fine(ctx, pg, 'G ' + caso)
+    AI = "() => { Spiega.pronta = async () => true; Spiega.chat = async () => ({}); IA.trascrivi = async () => { if (window.__attendi) await __attendi; if (window.__cade) throw new Error('Rete caduta'); return { segments: [{ start: 0, end: 9, text: 'La membrana cellulare.' }] }; }; }"
+    CONTO = "() => { localStorage.setItem('imc-accLocale', JSON.stringify('a@x.it')); Drive.nonSpediti = () => 0; Drive.stato.email = 'a@x.it'; Drive.stato.sync = 'ok'; Drive.sincronizza = async () => { Drive.stato.sync = 'ok'; }; Drive.logout = () => {}; window.__sv = 0; const v = Privacy.svuotaAccount; Privacy.svuotaAccount = async (...a) => { __sv++; return v(...a); }; }"
+    SU = "() => dbAudio().then(d => new Promise(ok => { const t = d.transaction('reg', 'readwrite'), r = t.objectStore('reg'), q = r.getAll(); q.onsuccess = () => q.result.forEach(x => r.put({ ...x, drive: 'aud1', driveN: x.n, mis: 9e9 }, x.id)); t.oncomplete = () => { d.close(); ok(); }; }))"
+    def lezione_mic(prima=''):
+        ctx, pg = pagina(); ctx.grant_permissions(['microphone']); pg.evaluate(AI); pg.evaluate(CONTO); pg.evaluate(prima or '() => 0'); pg.evaluate("() => { const M = window.MediaRecorder; window.MediaRecorder = class extends M { constructor(...a) { super(...a); window.__r = this; } }; lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}); }"); pg.get_by_role('button', name='Registra ora').click()
+        pg.wait_for_function("() => window.__r?.state === 'recording'"); pg.evaluate("() => new Promise(ok => { const t = performance.now(), g = () => performance.now() - t > 1200 ? (__r.addEventListener('dataavailable', () => setTimeout(ok, 200), { once: true }), __r.requestData()) : requestAnimationFrame(g); g(); })"); return ctx, pg
+    FERMA = 'Una lezione audio è ancora in corso'
+    for che in ('registra', 'trascrive'):
+        ctx, pg = lezione_mic()
+        if che == 'trascrive': pg.evaluate("() => { window.__attendi = new Promise(r => { window.__via = r; }); }"); pg.get_by_role('button', name='Fine e trascrivi').click(); pg.wait_for_selector('.audio-pillola.lavora')
+        pg.evaluate(SU); p2 = ctx.new_page(); p2.goto(URL); p2.wait_for_selector('.tabbar'); p2.evaluate("() => Privacy.conProteggi()"); p2.evaluate(CONTO); p2.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())")
+        e = p2.evaluate("() => Privacy.primaDiUnire('b@y.it').then(() => 'passa', e => e.message)"); ok(FERMA in e, 'H %s di là, cambio di account: si ferma (%s)' % (che, e[:90]))
+        for n, js in (('Esci e cancella', "() => { void Privacy.esci(true); }"), ('Cancella i dati', "() => { void caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.cancellaQui()); }")):
+            p2.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); p2.evaluate(js); ok(dice(p2, FERMA) and not p2.locator('.dialogo').count(), 'H %s di là, «%s»: si ferma e lo dice' % (che, n)); p2.keyboard.press('Escape')
+        e = p2.evaluate("() => Privacy.conAltrui().then(() => Altrui.scollega('', ''))"); ok(e == 'la registrazione in corso', 'H %s di là, «Salva e scollega»: aspetta (%s)' % (che, e))
+        s = pg.evaluate(SCHEDE); ok(p2.evaluate('() => window.__sv') == 0 and len(s) == 1 and (pg.evaluate("() => window.__r?.state") == 'recording' if che == 'registra' else pg.locator('.audio-pillola.lavora').count() == 1), 'H %s: niente cancellato, di là si va avanti' % che)
+        fine(ctx, pg, 'H ' + che)
+    ctx, pg = lezione_mic(); pg.evaluate("() => { window.__cade = 1; const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { const r = p.apply(this, a), t = this.transaction; if (window.__no2 && this.name === 'pezzi') r.addEventListener('success', () => t.abort()); return r; }; window.__no2 = true; }"); pg.get_by_role('button', name='Fine e trascrivi').click(); pg.locator('.audio-pillola.errore', has_text='solo in memoria').wait_for(timeout=9000); pg.evaluate(SU)
+    e = pg.evaluate("() => Privacy.primaDiUnire('b@y.it').then(() => 'passa', e => e.message)"); ok('1 registrazione audio' in e, 'I solo in memoria, cambio di account: si ferma (%s)' % e[:110])
+    pg.evaluate("() => { void Privacy.esci(true); }"); ok(attesa(lambda: pg.locator('.dialogo', has_text='1 registrazione audio').wait_for(timeout=6000)), 'I «Esci e cancella» chiede, e dice che cosa si perde'); ok(pg.evaluate('() => window.__sv') == 0 and pg.locator('.audio-pillola.errore').count() == 1, 'I niente cancellato, l’audio si può ancora scaricare'); fine(ctx, pg, 'I')
+    ctx, pg = lezione_mic(); pg.evaluate("() => { __r.requestData = () => {}; document.querySelector('.audio-fine').click(); location.reload(); }"); pg.wait_for_function("() => typeof window.__r === 'undefined' && !!document.querySelector('.tabbar')"); s = pg.evaluate(SCHEDE); ok(len(s) == 1 and list(s.values())[0]['n'] >= 1, 'M app chiusa nell’istante di «Fine»: la registrazione c’è (%s)' % [x['n'] for x in s.values()]); fine(ctx, pg, 'M')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
