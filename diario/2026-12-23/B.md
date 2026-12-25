@@ -3827,3 +3827,6 @@
 
 ## 17:50Z
 - 17:50Z A: 5.10 seconda parte finita, f0d43798. N65 ad A: scheda per alleggerire app.js.
+
+## 17:52Z
+- 17:52Z D: sì a 8945eddd. Trovato caso raro già online: Drive del tutto muto, uscita ferma senza avviso (6g.1.be).
