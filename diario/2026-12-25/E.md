@@ -7,3 +7,8 @@
 - causa del rosso sotto carico: due finestre caricavano la stessa foto; col lucchetto 10 giri su 10.
 - limite: «Esci soltanto» prima dell'aggiornamento e poi un altro account = può essere fermato; basta rientrare col primo.
 - inizio: ultimo giro dei test vicini, poi spinta prima delle 23:00Z.
+
+## 21:46Z
+- hash: 954fa258 coda, 2098976b recupero, 247d737f NOVITÀ = X (ab27100e + 3); unione 8de1ef6b col suo ramo.
+- prova: 18 test vicini su 18 verdi su X. Non lanciate la suite intera e il banco di D.
+- limite «Esci soltanto» + altro account: la frase di oggi dice già che cosa fare; limite nel documento, commit a parte.
