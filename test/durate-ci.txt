@@ -545,6 +545,9 @@ unione_parti 20 m
 altro_account 20 m
 lezione_correggi 12 m
 lezione_aperta 50 m
+lezione_voce_arrivo 12 m
+lezione_ponte 25 m
+riapertura_cancella 18 m
 quiz_problemi 40 m
 problemi.mjs 1 m
 correggi.mjs 1 m

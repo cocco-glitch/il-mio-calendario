@@ -117,13 +117,24 @@ const DB = (() => {
   /** Per una scheda fermata, dopo una rinuncia: da qui può scrivere di nuovo. */
   function inPari(): void { vt = segno()?.t; superata = false; }
 
+  /** 25/12 (D): aperta poco dopo una cancellazione lasciata a metà. Se nessun'altra finestra ha il lucchetto, chi cancellava è morto: si riparte subito coi dati che ci sono (prima: 5 s ferma, senza dire
+   *  perché). La pagina di prima può lasciarlo un attimo dopo: si riguarda per 0,4 s. Con un'altra finestra, o senza lucchetti, si aspetta lei. Test: riapertura_cancella.py */
+  async function attendi(): Promise<void> {
+    for (let i = 0; i < 5; i++) {
+      const q = await navigator.locks?.query().catch(() => null); if (!q) break;
+      if ([...q.held || [], ...q.pending || []].filter(x => x.name === LK).length < 2) { scriviSegno({ ...segno(), corso: undefined }); superata = false; return; }
+      await new Promise(ok => setTimeout(ok, 100));
+    }
+    ricarica();
+  }
+
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
   }
 
   return {
     get modo() { return modo; },
-    get sigla() { return sigla; }, annuncia, soli, segno, segna, rinuncia, inPari, guarda, restano, lascia: () => { vt = segno()?.t; superata = true; lascia(); }, ascoltaAltre(f: (v: Voce) => void) { sente = f; if (superata) ricarica(); },
+    get sigla() { return sigla; }, annuncia, soli, segno, segna, rinuncia, inPari, guarda, restano, lascia: () => { vt = segno()?.t; superata = true; lascia(); }, ascoltaAltre(f: (v: Voce) => void) { sente = f; },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 
@@ -132,6 +143,7 @@ const DB = (() => {
       // R1 allineamento (06/12): una sola connessione. Se IndexedDB è già aperto (Cattura.riprendiConsolidamenti rilegge
       // ciò che ha scritto un'altra finestra) rileggo dalla stessa: niente seconda connessione, tentativi o riassorbimento ripetuti.
       if (idb && modo === 'idb') return leggi();   // se all'avvio getAll era fallito (modo 'ls') si riprova ad aprire
+      if (superata) await attendi();
       try {
         // U-005 (R1, 06/12): tre tentativi prima di ripiegare (un'apertura bloccata o lenta all'avvio non è un guasto)
         for (let i = 0; ; i++) {
