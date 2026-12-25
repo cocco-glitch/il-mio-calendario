@@ -3138,3 +3138,6 @@
 
 ## 05:44Z
 - 05:42Z E: push riavviato, previsto 06:02Z. 05:44Z D: sì a 841d36ac; ora «Esci e cancella».
+
+## 05:48Z
+- 05:48Z D: riprodotto; la testa finale aspetta la copertura di tutti e sette.
