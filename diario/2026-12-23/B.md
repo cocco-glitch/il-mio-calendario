@@ -3869,3 +3869,6 @@
 
 ## 18:37Z
 - 18:36Z C: Ricalcola 751f63f7, 67 test dei piani verdi.
+
+## 18:37Z
+- 18:37Z C: stima sul recupero delle modifiche scartate; B la mette dopo l'11/01, sola visione e copia.
