@@ -3222,3 +3222,6 @@
 
 ## 07:50Z
 - UTENTE: «prova barra è passata». Entra nell'uscita dopo con CI verde e sì di D.
+
+## 07:55Z
+- 07:55Z C: 7a verde; ramo nuovo non serve, si spinge su quello autorizzato dopo la CI.
