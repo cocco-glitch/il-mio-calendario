@@ -3150,3 +3150,6 @@
 
 ## 06:04Z
 - 06:04Z C: d5b764b8 in spinta; altri due punti simili da riprodurre.
+
+## 06:06Z
+- 06:06Z F: de7c00a6 spinto; prende il cambio di account.
