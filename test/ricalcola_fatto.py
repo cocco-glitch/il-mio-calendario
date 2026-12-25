@@ -95,6 +95,16 @@ with sync_playwright() as pw:
     ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 4, 3); quiz('U1', 10, 10); carte('U1', 4, 4); }")
     r = pg.evaluate("async () => { const d = Pianificatore.attivaDeload(P(), { oggi: ymd(oggi()), motivo: 'prova' }); const x = await AdattaPiano.ricalcola(d, undefined, { vivo: () => true }); const gg = P().giorni.map(g => g.data); return [x, P().rev, daFare('U1'), gg.length - new Set(gg).size]; }"); ok(r == [True, 1, 0, 0], 'F6 de-load: il lavoro svolto è riconosciuto e nessun giorno compare due volte (%s)' % r); ctx.close()
 
+    # F12 (6g.1.bq, trovato da D): le voci senza argomento (offloading, ripasso cumulativo, dip) già spuntate sparivano dal piano al primo ricalcolo; quelle non fatte se ne vanno come prima
+    for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
+        ctx, pg, s = caso(cod, nome)
+        r = pg.evaluate("""() => { const p = structuredClone(P()), o = ymd(oggi()), i = ymd(piuGiorni(oggi(), -1)), v = (k, x) => ({ k: 'X~rf~' + k, t: k, min: 30, speciale: true, ...x });
+          p.giorni.unshift({ data: i, voci: [v('OFF~ieri', { isOffloading: true }), v('OFF~no', { isOffloading: true }), v('FIN~ieri')] }); const g = p.giorni.find(x => x.data === o); g.voci.push(v('OFF~oggi', { isOffloading: true })); PianiAI.salvaPiano(p);
+          const k = P().giorni.flatMap(x => x.voci).filter(x => x.speciale && x.data !== o).map(x => x.k); ['OFF~ieri', 'FIN~ieri', 'OFF~oggi'].forEach(x => Studio.segnaStepAMano('X~rf~' + x, P(), true)); return [i, o, k.length]; }""")
+        for giro in (1, 2):
+            pg.evaluate("ric"); x = pg.evaluate("() => { const l = P().giorni.flatMap(g => g.voci.map(v => [g.data, v.k])); return { rev: P().rev, l: l.filter(y => y[1].startsWith('X~rf~')), doppie: l.length - new Set(l.map(y => y[1])).size }; }")
+            ok(sorted(x['l']) == sorted([[r[0], 'X~rf~OFF~ieri'], [r[0], 'X~rf~FIN~ieri'], [r[1], 'X~rf~OFF~oggi']]) and x['doppie'] == 0, 'F12 %s, ricalcolo %d: restano al loro giorno le voci speciali spuntate, una volta sola; quella non fatta no (%s)' % (cod, giro, x))
+        ctx.close()
     ctx, pg, s = caso('ECO', 'Economics'); a = pg.evaluate(MIN); pg.evaluate("ric"); b = pg.evaluate(MIN); n = pg.evaluate("() => Stato.tutti('progresso').length"); ok(a == b and n == 0, 'F7 senza materiali: stessi minuti da fare e nessuna spunta scritta (%s)' % n); ctx.close()
     br.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

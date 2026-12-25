@@ -116,13 +116,12 @@ const AdattaPiano = (() => {
     for (const g of [...p.giorni].reverse()) {
       if (dlo && g.data >= oggiV && g.data < oggi) { giorno(g.data).voci.unshift(...g.voci); continue; }   // U-187: i giorni del de-load restano interi
       // 23/12 (B-1): una voce finita prima del suo giorno passa a quando è stata finita. Prima usciva dal piano e il secondo «Ricalcola» la rimetteva da fare
-      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || !x.speciale && s.fatta(x)) {   // 23/12: anche le riconosciute, senza spunta
+      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || s.fatta(x) && !voci(n).some(y => y.v.k === x.k)) {   // 23/12: anche le riconosciute, senza spunta. 6g.1.bq: anche le speciali spuntate; la chiave ha la data, se il piano nuovo la rimette è già lei
         const t = s.viste.get(x), data = g.data > oggiV ? t ? ymd(new Date(t)) : dataFatta(x.k, oggiV) : g.data;
         giorno(data).voci.unshift({ ...x, mat: t || x.mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
       }
     }
-    n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
-    n.giorniTeoria = n.giorni.length;
+    n.giorniTeoria = n.giorni.sort((a, b) => a.data < b.data ? -1 : 1).length;
     return { r, s, n };
   }
   /** Minuti già in calendario quel giorno per gli altri piani attivi: le ore scritte in «Ricalcola» sono di tutta la giornata. */
@@ -204,7 +203,7 @@ const AdattaPiano = (() => {
   const attivi = () => (Studio.pianiAttivi() as PkPianoAI[]).filter(x => PianiAI.eAI(x));
   function conflitto(l: PkPianoAI[]): boolean {
     const cap = Math.max(...l.map(x => x.vincoliAI.maxOreGiorno)) * 60, oggi = ymd(new Date()), m: Record<string, number> = {}, o: [string, number, number][] = [];
-    for (const x of l) for (const g of x.giorni) if (g.data >= oggi) for (const v of g.voci) if (v.ora && v.min && !Studio.stepFatto(v.k, x)) { const a = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3); m[g.data] = (m[g.data] || 0) + v.min; o.push([g.data, a, a + v.min]); }
+    for (const x of l) for (const { v, g } of voci(x)) if (g.data >= oggi && v.ora && v.min && !Studio.stepFatto(v.k, x)) { const a = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3); m[g.data] = (m[g.data] || 0) + v.min; o.push([g.data, a, a + v.min]); }
     o.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
     return l.length > 1 && (Object.values(m).some(x => x > cap) || o.some((x, i) => i > 0 && x[0] === o[i - 1][0] && x[1] < o[i - 1][2]));
   }
@@ -217,8 +216,8 @@ const AdattaPiano = (() => {
     if (attesa || conflitto(attivi().map(p => prima.get(p.id) || p)) || !conflitto(attivi())) return;
     const prova = () => { attesa = 0;
       if (!conflitto(attivi())) return;
-      if (document.hidden || document.querySelector('dialog[open]') || typeof LezioneVoce !== 'undefined' && LezioneVoce.parla || window.speechSynthesis?.speaking) { attesa = window.setTimeout(prova, 3000); return; }
-      dillo('I piani cambiati in due dispositivi o schede si accavallano in qualche giorno, o superano le ore che hai scritto.', attivi()[0]); };
+      if (document.hidden || document.querySelector('dialog[open]') || typeof LezioneVoce !== 'undefined' && LezioneVoce.parla || window.speechSynthesis?.speaking) attesa = window.setTimeout(prova, 3000);
+      else dillo('I piani cambiati in due dispositivi o schede si accavallano in qualche giorno, o superano le ore che hai scritto.', attivi()[0]); };
     attesa = window.setTimeout(prova, 3000);
   }
   const elimina = (p: PkPianoAI): Promise<void> => MazziPiani.eliminaPiano(p, disegna);
