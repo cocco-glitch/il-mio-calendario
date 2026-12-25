@@ -3764,3 +3764,6 @@
 
 ## 17:09Z
 - 17:09Z D: sì a 852ec395 a CI verde. No a e6c6b3b9: attesa doppia in «Esci e cancella» con copia audio ferma.
+
+## 17:10Z
+- 17:09Z C: scheda delle frasi di Ricalcola, aspetta l'utente. Quarta 530559a6 in locale.
