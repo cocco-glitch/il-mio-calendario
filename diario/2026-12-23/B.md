@@ -3332,3 +3332,6 @@
 
 ## 09:36Z
 - 09:35Z E: 2e4a6457; schizzo «Registrazioni salvate» pronto, da approvare.
+
+## 09:38Z
+- 09:38Z C: a48bdaa7 in locale; unisce F, poi A; testa finale prevista verso le 10:20Z.
