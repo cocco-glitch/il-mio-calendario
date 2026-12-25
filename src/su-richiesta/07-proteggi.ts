@@ -99,5 +99,5 @@ const Proteggi = (() => {
       return fatte;
     })().finally(() => { inCorso = null; }));
   }
-  return { registra, soloQui, elenco, cambio, esci, caricaAudio, pdfSoloQui, immagini };
+  return { registra, modifiche, soloQui, elenco, cambio, esci, caricaAudio, pdfSoloQui, immagini };
 })();

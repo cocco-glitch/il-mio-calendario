@@ -475,12 +475,15 @@ const Drive = (() => {
         break;
       }
       if (uniti) await Doppioni.rinomina(solaLettura ? [] : daRinominare);
+      const segnaSpedito = () => LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });   // Drive ha confermato: qui sopra ogni errore esce prima
+      if (!solaLettura) segnaSpedito();   // 25/12: prima dello scollegamento, che guarda ciò che è cambiato da allora. In sola lettura resta l'ultima impronta buona
       if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) {
         await Privacy.conAltrui(); const manca = await Altrui.scollega(idDati, idCartella('dati')); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
+        if (manca && nonSpediti(stato.email)) programma();   // qualcosa è cambiato mentre si scollegava: fra 3 secondi si rispedisce
         return;
       }
       Blocco.entrato();
-      LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });
+      segnaSpedito();
       applicaTema();
       if (solaLettura) {
         cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");
