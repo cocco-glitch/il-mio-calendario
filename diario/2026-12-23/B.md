@@ -3962,3 +3962,6 @@
 
 ## 20:32Z
 - UTENTE: «11 gennaio per tutte e tre» in Ricalcola. Domanda sulla data chiusa.
+
+## 20:37Z
+- 20:37Z C: testa del 26 4660c84c in locale; 6g.1.be 18 prove su 19 verdi.
