@@ -21,14 +21,14 @@ const BibliotecaUI = (() => {
   function usiPdf(l: LibroRec, nome: string): string[] {
     const r = Object.entries(l.risoluzioniStudio || {}).filter(([, v]) => (v.intervalli || []).some(i => i.file === nome)).map(([k]) => k);
     const le = Object.entries(l.lettureStudio || {}).filter(([, v]) => v && v.ultima && v.ultima.file === nome).map(([k]) => k);
-    return Array.from(new Set([...r, ...le]));
+    return [...new Set([...r, ...le])];
   }
   /** Eliminazione definitiva di un PDF dal cestino del libro (mai dai PDF attivi). */
   const eliminaPdf = (l: LibroRec, id: string, quando = Date.now()): LibroRec => UnioneLibro.segna({ ...l, pdfCestino: (l.pdfCestino || []).filter(p => p.id !== id) }, id, true, quando);
   /** Un id di file è ancora citato da un libro (attivo, nel cestino o tra le versioni precedenti)? Allora i byte restano. */
   const citato = (libri: LibroRec[], id: string) => libri.some(l => [...(l.pdf || []), ...(l.pdfCestino || [])].some(p => p.id === id || (p.precedenti || []).some(v => v.id === id)));
   /** Tutti i libri, anche quelli eliminati interi: dal Cestino tornano, e i loro byte servono. */
-  const tutti = () => Array.from(Stato.rec.values()).filter(r => r.type === 'libro') as LibroRec[];
+  const tutti = () => [...Stato.rec.values()].filter(r => r.type === 'libro') as LibroRec[];
   /** Stesso file già nella Biblioteca (id uguale), attivo o nel cestino. */
   function giaPresente(libri: LibroRec[], id: string): { libro: LibroRec; cestino: boolean } | null {
     for (const l of libri) if (!l.deleted) {
@@ -76,7 +76,7 @@ const BibliotecaUI = (() => {
     const era = prec?.pdf.find(p => p.id && titolo(p.nome) === titolo(pdf.nome)), nv = era ? await nuovaVersione(nome) : !!prec || !FontiStudio.omonimi(materia, nome, pdf.nome).some(id => Stato.prendi(id));   // 25/12: due omonimi vivi, «nuova versione» di quale? Libro a parte
     if (nv === null) { if (!citato(tutti(), pdf.id!)) await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
     if (era && nv) pdf = { ...pdf, nome: era.nome };   // la versione nuova prende il posto di quella: il nome del file fa da chiave
-    if (!nv) { nome = nomeLibero(b => Array.from(Stato.rec.keys()).some(id => (id + '~').startsWith(b + '~')), materia, nome); lid = FontiStudio.idPer(materia, nome, pdf.id!); }
+    if (!nv) { nome = nomeLibero(b => [...Stato.rec.keys()].some(id => (id + '~').startsWith(b + '~')), materia, nome); lid = FontiStudio.idPer(materia, nome, pdf.id!); }
     await Stato.salva(unisci(FontiStudio.conCestino(lid), lid, materia, nome, '', pdf, Date.now()));
     if (tolto && nv) { torna(); out.tornati = (out.tornati || 0) + 1; }
     out.ids.push(pdf.id!);
@@ -102,7 +102,7 @@ const BibliotecaUI = (() => {
     const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da Drive per la Biblioteca' });
     await Schermo.durante((async () => {
       for (const [i, f] of sc.entries()) try { dico?.(i, sc.length); await aggiungi(out, materia, cartella, { nome: f.name, id: f.id }, versione); }
-        catch (e) { console.warn('[Biblioteca] aggiunta da Drive', e); out.rimasti = sc.slice(i).filter(x => !out.ids.includes(x.id)).map(x => x.name); break; }
+        catch (e) { console.warn(e); out.rimasti = sc.slice(i).filter(x => !out.ids.includes(x.id)).map(x => x.name); break; }
     })());
     return salvati(out);
   }
@@ -115,7 +115,7 @@ const BibliotecaUI = (() => {
 
   /** Elementi salvati (piani, quiz, appunti…) che citano l'id del file. */
   /** Audit 17/12 n. 10: più id in una passata (usiLibro serializzava ogni record una volta per PDF). */
-  const citatoDa = (id: string | string[]) => { const q = ([] as string[]).concat(id).map(x => '"' + x + '"'); return q.length ? Array.from(Stato.rec.values()).filter(r => { if (r.deleted || r.type === 'libro') return false; const t = JSON.stringify(r); return q.some(x => t.includes(x)); }) : []; };
+  const citatoDa = (id: string | string[]) => { const q = ([] as string[]).concat(id).map(x => '"' + x + '"'); return q.length ? [...Stato.rec.values()].filter(r => { if (r.deleted || r.type === 'libro') return false; const t = JSON.stringify(r); return q.some(x => t.includes(x)); }) : []; };
   /** Eliminazione definitiva: bloccata se il PDF serve ancora (pagine confermate, letture, piani salvati). Vero se eliminato. */
   async function eliminaPerSempre(l: LibroRec, p: PdfLibro, msg: (t: string) => void): Promise<boolean> {
     const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(p.id!).length;
@@ -145,8 +145,7 @@ const BibliotecaUI = (() => {
       if (!detto && !stato.isConnected) { detto = true; avviso('Aggiungo ancora i PDF, ' + (n + 1) + ' di ' + tot + '. Ti avviso quando ho finito.', 6000); } }); fatto(a, 'da Drive'); if (!stato.isConnected && a.ids.length + (a.rimasti?.length || 0)) avviso(stato.textContent!, 12000); };
     const prova = (f: (m: string) => Promise<void>) => { const m = codiceMateria(mat.value); if (!m) { stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.'; return; } f(m).catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };
     const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async m => {
-      const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
-      await leggi(fs, m);
+      const fs = [...file.files || []]; file.value = ''; if (fs.length) await leggi(fs, m);
     }) }) as HTMLInputElement;
     /** Legge i file e, se qualcuno resta fuori, dice quali e perché; «Riprova» solo dove può cambiare qualcosa. */
     const leggi = async (fs: File[], m: string): Promise<void> => {
@@ -189,34 +188,34 @@ const BibliotecaUI = (() => {
         }
       }
       // 21/12 (allineamento L-C, ok utente): il Cestino doppio è uscito dal foglio; Ripristina ed Elimina stanno nella vista «Nel cestino»
-      const via = Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted).length + libri().reduce((n, l) => n + (l.pdfCestino || []).length, 0);
+      const via = [...Stato.rec.values()].filter(r => r.type === 'libro' && r.deleted).length + libri().reduce((n, l) => n + (l.pdfCestino || []).length, 0);
       cestino.textContent = via ? '🗑 ' + via + ' nel cestino: si ripristinano in Biblioteca, vista «Nel cestino».' : '';
     }
-    const butta = () => { const ids = new Set(Array.from(scelti).filter(id => pdfDi(id))); if (!ids.size) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
+    const butta = () => { const ids = new Set([...scelti].filter(id => pdfDi(id))); if (!ids.size) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
       const toccati = libri().filter(l => !l.deleted && l.pdf.some(p => p.id && ids.has(p.id)));
       for (const l of toccati) void Stato.salva(cestinaPdf(l, ids, Date.now()));
       ids.forEach(id => scelti.delete(id)); disegna();
       const detto = h('span'); seSalvato(detto, ids.size + ' PDF nel cestino; gli altri PDF dei libri restano. I file su Drive non si toccano. ');
       svuota(stato); stato.append(detto,
         h('button.btn.neutro', { type: 'button', onclick: () => { for (const l0 of toccati) { let l = Stato.prendi<LibroRec>(l0.id)!; ids.forEach(id => { l = ripristinaPdf(l, id); }); void Stato.salva(l); } ids.forEach(id => scelti.add(id)); svuota(stato); seSalvato(stato, 'Ripristinati.'); disegna(); } }, '↶ Annulla')); };
-    const sh = foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi', senzaBozza: true,
+    foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi', senzaBozza: true,
       corpo: h('div.modulo', null, cerca, lista, h('div.bottoni', null,
         h('button.btn.neutro', { type: 'button', onclick: butta }, '🗑 Nel cestino')),
         mod.el, cestino, h('div.tenue.piccolo', null, 'I PDF restano sul dispositivo o su Drive; al piano serve solo l’indice.')),
       salva: () => {
         if (!campo) return;
-        const ids = Array.from(scelti).filter(id => pdfDi(id) || (!id.startsWith('locale-') && !citato(libri(), id)));   // niente PDF nel cestino
+        const ids = [...scelti].filter(id => pdfDi(id) || (!id.startsWith('locale-') && !citato(libri(), id)));   // niente PDF nel cestino
         campo.value = ids.join(', '); campo.dispatchEvent(new Event('input'));
         avviso('📚 ' + ids.length + ' PDF nel piano.');
       } });
-    void sh; disegna();
+    disegna();
   }
 
   /** 06/12: cosa usa un libro (passi, elementi salvati, piani AI); qui e non in biblioteca-pagina.js, che era al tetto di 8 KB. */
   function usiLibro(l: LibroRec): { passi: string[]; elementi: Rec[]; piani: PkPianoAI[] } {
-    const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map<string, Rec>();
+    const passi = [...new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])], el = new Map<string, Rec>();
     citatoDa([...l.pdf, ...(l.pdfCestino || [])].map(p => p.id!).filter(Boolean)).forEach(r => el.set(r.id, r));
-    const elementi = Array.from(el.values());
+    const elementi = [...el.values()];
     const piani = elementi.filter(r => r.type === 'pacchetto' && (r as any).contenuto?.origine === 'ai_neuro').map(r => (r as any).contenuto as PkPianoAI)
       .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
     return { passi, elementi, piani };
