@@ -3707,3 +3707,6 @@
 
 ## 16:08Z
 - 16:07Z C: 6a9fc2bd, 0 giri muti su 76 sotto carico (misura sua); D rifà con giri nuovi.
+
+## 16:08Z
+- 16:08Z C: causa di 6g.1.at; B propone un'uscita a parte coi due commit di C, da chiedere all'utente.
