@@ -84,3 +84,9 @@
 - rossi spiegati: u142_adesso (scenario con una simulazione, controlli invariati, verde anche sul codice vecchio); prestazioni 1,44 sotto carico, 1,05 da solo, resta il peso del ramo.
 - peso nella prova di unione: 1.469 byte liberi su app.js; motore-studio.js 5 byte liberi.
 - B: unire fbd176b7 adesso e spingere; sì a «Inizia la giornata» e alla settimana finale; elenco di tutte le voci speciali di un piano di 17 giorni.
+
+## 23:36Z
+- commit locali: 99f11e7a (unione, in spinta), a403fa49 (mazzi, 2 rossi poi 7 su 7), d8e5afde («Inizia la giornata» e quiz cumulativo, 6 rossi poi 35 su 35; 63 vicini su 63).
+- si vedono in Oggi: simulazione 8/01, revisione 6 e 9/01 (contate), quiz cumulativo 7/01 (visto, non contato). Non si vedono: buffer, dip, offloading, riposo, riserva, de-load, esame.
+- restavano fuori pur essendo studio: secondo giro, ripasso importato, argomento scritto a mano; B li vuole nel 28.
+- pesi uniti al 26: app.js 1.158 liberi, motore-studio.js 22, rituali.js 345.
