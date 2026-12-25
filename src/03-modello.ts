@@ -342,6 +342,7 @@ const Stato = (() => {
   const restano = (l: Rec[]): Rec[] => DB.restano ? DB.restano(l) : l;   // 24/12: senza i record tolti di un altro account
   /** `via`: dati cancellati qui; escono dalla copia anche se li aveva messi un'altra scheda, se no tornerebbero alla riapertura. */
   const copiaEmergenza = (via: string[] | 'tutti' = []) => {
+    if (spenta && via !== 'tutti') return;   // un'altra scheda ha cancellato i dati: la copia li rimetterebbe alla riapertura
     DB.guarda?.(); if (spenta) return;
     try {
       const l = new Map(daRitentare);
@@ -448,9 +449,32 @@ const Stato = (() => {
     for (const r of l) { rec.set(r.id, r); ver++; }
     return l;
   }
+  /** Un'altra scheda sta cancellando i dati. 25/12 (7a): prima di dirle «vai» non si tocca più niente qui, si salva ciò che è aperto (come alla chiusura della pagina) e si scrive ciò che è in sospeso: così
+   *  chi cancella lo rilegge dal disco e lo spedisce. Ciò che si salva dopo il «vai» (solo lavori in sottofondo) si tiene da parte: se la cancellazione si annulla si scrive, se no alla riapertura si dice.
+   *  Subito a svuotamento finito; se quella scheda muore a metà si ricarica dopo 5 s. */
+  let ferma0: Promise<void> | null = null; const scartati = new Map<string, Rec>();
+  /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
+  function scarta(l: Rec[]): void {
+    for (const r of l) scartati.set(r.id, r);
+    const n = [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length;
+    try { if (n) sessionStorage.setItem('imc-scartati', String(n)); else sessionStorage.removeItem('imc-scartati'); } catch (_) { /* vietato: niente avviso */ }
+  }
+  function fermati(ms: number, resta?: boolean): void {
+    if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
+    ferma0 ||= (async () => {
+      if (spenta) return DB.lascia();
+      const fine = Date.now() + 700; document.body.inert = true; dispatchEvent(new Event('pagehide')); uscendo = false;   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
+      do await Promise.all(Array.from(inCorso)); while (inCorso.size && Date.now() < fine);
+      spenta = true; await Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
+    })();
+    const p = ferma0; setTimeout(() => void p.then(async () => {
+      if (resta) { DB.inPari?.(); const l = [...daRitentare.values(), ...scartati.values()]; scartati.clear(); if (await DB.salva(l).then(() => 1, () => 0)) scarta([]); else scarta(l); }
+      location.reload();
+    }), ms);
+  }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
-    if (spenta) return Promise.resolve();
+    if (spenta) { scarta(lista); return Promise.resolve(); }
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const r of sostituiti) daRitentare.set(r.id, r);
     return DB.salva(lista).then(() => {
@@ -486,7 +510,7 @@ const Stato = (() => {
 
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
-        if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
+        if (v.svuota) fermati(v.svuota, v.resta);
         else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(restano(v.r), 'unisci', true);   // true: una data futura non si rifà «adesso», se no la correzione dell'altra scheda sembrava più vecchia (rilievo di D, 24/12)
         else if (v.tolti) tolti(v.via || []); else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
@@ -516,6 +540,10 @@ const Stato = (() => {
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
         if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
+      try {
+        const n = Number(sessionStorage.getItem('imc-scartati')); sessionStorage.removeItem('imc-scartati');
+        if (n) setTimeout(() => avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 15000), 1500);
+      } catch (_) { /* privata */ }
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
       if (!rec.has('impostazioni')) {
@@ -733,6 +761,7 @@ const Stato = (() => {
         if (nuovi?.length) this.unisci(nuovi, 'unisci', true);
         if (!disco || !seSi()) { DB.rinuncia?.(segno); svuoto = false; notifica(); if (!disco) nonSvuotato(); return false; }   // un disco che non si legge è un errore, non un «no»: chi riprova girerebbe a vuoto
       }
+      DB.segna?.(undefined, true, true);   // una scheda che non ha finito in tempo da qui in poi non scrive più: lo rilegge dentro ogni sua scrittura
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
       try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }

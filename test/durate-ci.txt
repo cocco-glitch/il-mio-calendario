@@ -718,6 +718,6 @@ chiedi_fonti 16 m
 piano_libro_fisso 20 m
 libri_due_dispositivi 40 m
 materiali_strade 40 m
-esci_cancella 90 m
+esci_cancella 120 m
 pesi_chunk 1 m
 svuota_account 90 m

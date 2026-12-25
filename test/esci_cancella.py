@@ -3,12 +3,13 @@
 - X2 modifica fatta con la domanda aperta e X5 mentre i PDF si copiano: su Drive prima di cancellare, e il libro sa della sua copia; X3 e X6 lo stesso, ma poi la rete cade: non si cancella niente;
 - X7 niente PDF e niente domanda: modifica mentre l'ultima sincronizzazione carica (il caso più comune); X8 modifica da una seconda finestra con la domanda aperta, X9 mentre i PDF si copiano;
 - X10 la seconda finestra scrive nell'ultimo istante, dopo il controllo: la cancellazione si ferma, si rispedisce e poi si cancella; X11 cambia in continuazione: dopo 6 giri non si cancella e si dice;
+- X15 seconda finestra con un appunto aperto e non ancora salvato, X16 che salva di continuo, X17 fermata per una cancellazione poi annullata: niente sparisce senza dirlo;
 - X14 il disco non si rilegge: non si cancella e si dice, senza riprovare a vuoto;
 - X12 un PDF aggiunto dopo il sì alla domanda: si richiede; X13 il motivo detto è quello vero (Drive pieno); X4 senza rete «Da Drive» dice che manca la connessione.
 Uso: python3 test/esci_cancella.py"""
 import json, os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import attesa, servi
 from drive_finto import Drive, dispositivo
 
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
@@ -87,6 +88,25 @@ with sync_playwright() as p:
     # X14: il disco non si rilegge
     d, pg = app(); pg.evaluate("() => { window.__letture = 0; DB.apri = async () => { __letture++; throw new Error('disco'); }; }"); pg.evaluate(ESCI); fine(pg); a = [x for x in pg.evaluate('() => __avvisi') if 'NON sono stati cancellati' in x]
     ok(pg.evaluate('() => [__via, __letture, document.body.inert, !!Stato.prendi("impostazioni")]') == [0, 1, False, True] and a and not [x for x in pg.evaluate('() => __avvisi') if 'dispositivo: .' in x], 'X14 il disco non si legge: non si cancella, si dice, un tentativo solo', [pg.evaluate('() => [__via, __letture]'), a[:1]]); pg.context.close()
+
+    # X15: nella seconda finestra un appunto aperto, col testo appena scritto e non ancora salvato
+    d, pg = app(); due = dispositivo(b, BASE, d, ctx=pg.context); due.evaluate("() => { window.__senzaRete = true; }"); due.evaluate("async () => { await Stato.salva({ id: 'ap-x', type: 'appunto', updatedAt: 0, titolo: 'Lezione', testo: 'prima' }); await Stato.scritto(); apriAppunto(Stato.prendi('ap-x')); }")
+    t = due.locator('.visore textarea, dialog textarea').first; t.wait_for(); pg.wait_for_function("() => !!Stato.prendi('ap-x')"); pg.evaluate("async () => { await Drive.sincronizza(false); }")
+    pg.evaluate("() => { const v = DB.soli; DB.soli = async () => { window.__stop = 1; await v(); }; }"); t.fill('prima e anche questo'); pg.evaluate("() => { window.__fine = 0; Privacy.esci(true).catch(() => 0).finally(() => { window.__fine = 1; }); }"); fine(pg)
+    r = (d.record().get('ap-x') or {}).get('testo'); ok(pg.evaluate('() => __via') == 1 and r == 'prima e anche questo', 'X15 seconda finestra, appunto aperto non ancora salvato: il testo è su Drive', r); pg.context.close()
+    # X16: la seconda finestra salva di continuo (ogni 5 ms): niente sparisce senza dirlo; X17: se la cancellazione si annulla, ciò che è arrivato dopo lo stop resta sul disco
+    OGNI = "() => { sessionStorage.n = 0; window.__t = setInterval(() => { const k = 'w' + sessionStorage.n++; void Stato.salva({ id: k, type: 'task', updatedAt: 0, titolo: k }); }, %d); }"
+    for ms in (5, 20, 40, 40, 60, 90):
+        d, pg = app(); due = dispositivo(b, BASE, d, ctx=pg.context); due.evaluate("() => { window.__senzaRete = true; }"); due.evaluate(OGNI % ms); due.wait_for_function('() => sessionStorage.n > 5'); pg.evaluate(ESCI); fine(pg); via = pg.evaluate('() => __via')
+        if via: due.wait_for_function("() => !window.__t && !!document.querySelector('.tabbar')", timeout=20000); due.wait_for_function('() => !sessionStorage.getItem("imc-scartati")')
+        else: due.evaluate('() => { clearInterval(window.__t); }')
+        due.evaluate('() => Stato.scritto()'); disco = set(due.evaluate("async () => (await DB.apri()).filter(r => /^w\\d/.test(r.id)).map(r => r.id)")); su = set(d.record()); tutti = {'w%d' % k for k in range(due.evaluate('() => +sessionStorage.n'))}; persi = tutti - su - disco
+        if persi and via: attesa(lambda: due.wait_for_function("() => document.body.innerText.includes('non salvat')", timeout=6000))
+        detto = due.evaluate("() => document.body.innerText.includes('non salvat')") if via else any('on cancello nulla' in x for x in pg.evaluate('() => __avvisi'))
+        ok(not persi and (via or detto) and not (via and disco) or bool(via and persi and detto), 'X16 salva ogni %d ms: %s, %d modifiche, %d non salvate%s' % (ms, 'cancellato' if via else 'non cancellato e detto', len(tutti), len(persi), ', e si dice' if persi else ''), [via, len(disco), detto]); pg.context.close()
+    d, pg = app(); due = dispositivo(b, BASE, d, ctx=pg.context); due.evaluate("() => { window.__senzaRete = true; }")
+    pg.evaluate("() => { const v = DB.soli; DB.soli = async () => { await v(); window.__ferma = 1; await new Promise(r => { window.__va = r; }); }; window.__no = Stato.svuotaLocale(() => false).then(x => { window.__esito = x; }); }"); pg.wait_for_function('() => window.__ferma'); due.evaluate("() => { sessionStorage.stop = 1; void Stato.salva({ id: 'dopo-stop', type: 'task', updatedAt: 0, titolo: 'x' }); window.__era = 1; }"); b1 = due.evaluate('() => document.body.inert')
+    pg.evaluate('() => __va()'); pg.wait_for_function('() => window.__esito === false'); due.wait_for_function("() => !window.__era && !!document.querySelector('.tabbar')", timeout=20000); ok(b1 and due.evaluate("() => !!Stato.prendi('dopo-stop')") and not due.evaluate('() => document.body.inert'), 'X17 cancellazione annullata: la seconda finestra non si toccava, e ciò che ha salvato dopo lo stop c’è ancora', [b1, due.evaluate("() => !!Stato.prendi('dopo-stop')")]); pg.context.close()
 
     # X4
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT'); ctx.route('**/*google*/**', lambda r: r.abort()); pg = ctx.new_page(); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => { Drive.login = () => { window.__login = (window.__login || 0) + 1; }; }")
