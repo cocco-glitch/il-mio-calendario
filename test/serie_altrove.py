@@ -2,6 +2,8 @@
 serie delle 9, qui 11:00, di là 14:00 → 16:00, un'ora mai scritta da nessuno. Inizio e fine ora vanno insieme, come un campo solo. Dai pulsanti, 360 px, due serie inventate (IT, EN), rete chiusa.
 - S1 ora cambiata qui e di là: niente salvato, il foglio lo dice e mostra la ripetizione com'è ora; il secondo «Salva» senza altro non la sposta; S2 «Rimetti il mio» riporta l'ora e il giorno scritti qui;
 - S3 lo stesso se qui cambia solo la durata, o solo il giorno; S4 qui solo il titolo: non chiede, e la ripetizione staccata prende l'ora (e il giorno) di adesso, non quella di prima;
+- S7 la ripetizione toccata è stata eliminata di là: con «Solo questo evento» non ricompare; se è stata staccata, il salvataggio va su quella, senza doppioni;
+- S8 evento singolo, qui l'inizio e di là la fine: chiede, e non si salva mai una fine prima dell'inizio, nemmeno se si salva prima e si sincronizza dopo; S9 eventi già salvati così (o arrivati da un file): ogni vista si apre;
 - S5 la stessa ora sui due: resta quella; S6 cambio dell'ora legale: spostando di una settimana la serie resta alla sua ora.
 Uso: python3 test/serie_altrove.py"""
 import os
@@ -62,5 +64,31 @@ with sync_playwright() as pw:
             pg = apri(da); metti(pg, 'date', 0, a); salva(pg); chiuso(pg); r = tutti(pg); ok(r == [S(i + 'T09:00', i + 'T10:00')], 'S6 dal %s al %s: la serie resta alle 9' % (da, a), r); pg.context.close()
         pg = apri('2027-03-22'); metti(pg, 'date', 0, '2027-03-30'); pg.evaluate(DILA, [300, 300, None]); salva(pg); s = detto(pg); ok(s and campi(pg) == ['2027-03-22', '14:00', '2027-03-22', '15:00'], 'S6 e se di là cambia l’ora, chiede', tutti(pg)); pg.context.close()
         pg = apri('2027-04-05'); metti(pg, 'time', 0, '11:00'); salva(pg); chiuso(pg); r = tutti(pg); ok(r == [S('2027-01-11T11:00', '2027-01-11T12:00')], 'S6 una ripetizione dopo il cambio dell’ora: 11:00 anche a gennaio', r); pg.context.close()
+        # S7: qui il titolo, «Solo questo evento»
+        STACCA = "c => { const viva = Stato.rec.get('ev1'), r = JSON.parse(JSON.stringify(viva)); r.exdate = c.via; r.updatedAt = Date.now() + 5; if (r.mt) r.mt = undefined; Stato.unisci([r, ...c.figli.map((f, i) => ({ ...r, rrule: undefined, exdate: undefined, serieId: 'ev1', id: 'ev-s' + i, ...f }))], 'unisci', true); }"
+        via = {'via': ['2027-01-25'], 'figli': []}; LA = {'inizio': '2027-01-25T16:00', 'fine': '2027-01-25T17:00'}
+        def titolo(c): pg = apri(); pg.locator('.foglio .titolo-grande').fill('Aula nuova'); pg.evaluate(STACCA, c); salva(pg, 'Solo questo evento'); return pg
+        def frase(pg, f):
+            try: pg.wait_for_function("f => document.getElementById('avvisi').textContent.includes(f)", arg=f, timeout=4000); return True
+            except Exception: return False
+        SER = S('2027-01-11T09:00', '2027-01-11T10:00', '2027-01-25')
+        pg = titolo(via); f = frase(pg, 'Questo evento non c’è più: è stato eliminato da un altro dispositivo.'); r = tutti(pg); ok(f and r == [SER] and pg.locator('.foglio').count() == 1, 'S7 ripetizione eliminata di là: non ricompare, il foglio lo dice', r); pg.context.close()
+        pg = titolo({**via, 'figli': [LA]}); chiuso(pg); r = tutti(pg); ok(r == [SER, ['Aula nuova', *LA.values(), False, '']], 'S7 ripetizione staccata di là alle 16: il titolo va su quella, nessun doppione', r); pg.context.close()
+        pg = titolo({**via, 'figli': [{**LA, 'titolo': 'Di là'}]}); f = frase(pg, 'Cambiato su un altro dispositivo: «Di là» (titolo). Ricontrolla, poi salva.'); r = tutti(pg); ok(f and r == [SER, ['Di là', *LA.values(), False, '']] and campi(pg)[1] == '16:00', 'S7 staccata e col titolo cambiato: si apre quella, con l’avviso', r)
+        if f: pg.locator('.qui-avevi button', has_text='Rimetti il mio').click(); pg.wait_for_function("() => document.querySelector('.foglio .titolo-grande')?.value === 'Aula nuova'"); pg.locator('.foglio-testa button', has_text='Salva').last.click(); chiuso(pg); r = tutti(pg); ok(r == [SER, ['Aula nuova', *LA.values(), False, '']], 'S7 «Rimetti il mio» e «Salva» valgono sulla staccata', r)
+        pg.context.close()
+        pg = titolo({'via': ['2027-01-25', '2027-02-01'], 'figli': [{'inizio': '2027-02-01T16:00', 'fine': '2027-02-01T17:00'}]}); f = frase(pg, 'Questo evento non c’è più'); r = tutti(pg); ok(f and sorted(x[0] for x in r) == [nome, nome], 'S7 eliminata questa e staccata un’altra: quella non si tocca', r); pg.context.close()
+        # S8, S9
+        def uno(): pg = apri(); pg.keyboard.press('Escape'); chiuso(pg); pg.evaluate("e => { Stato.salva({ ...e, id: 'ev2', titolo: 'Solo', rrule: undefined }, true); Stato.elimina('ev1'); apriEvento(Stato.prendi('ev2')); }", EV); pg.locator('.foglio').wait_for(); return pg
+        FINE = "f => { const r = JSON.parse(JSON.stringify(Stato.rec.get('ev2'))); r.fine = f; r.updatedAt = Date.now() + 5; r.mt = undefined; Stato.unisci([r], 'unisci', true); }"
+        su = lambda pg: pg.locator('.foglio-testa button', has_text='Salva').last.click()
+        for di_la, che in (('2027-01-11T09:45', 'finirebbe prima dell’inizio'), ('2027-01-11T12:00', 'andrebbe d’accordo')):
+            pg = uno(); metti(pg, 'time', 0, '09:50'); metti(pg, 'time', 1, '10:00'); pg.evaluate(FINE, di_la); su(pg); f = detto(pg); r = tutti(pg); ok(f and r == [['Solo', '2027-01-11T09:00', di_la, False, '']] and campi(pg)[1::2] == ['09:00', di_la[11:]], 'S8 evento singolo, qui l’inizio e di là la fine (%s): chiede' % che, r)
+            if f: pg.locator('.qui-avevi button', has_text='Rimetti il mio').click(); pg.wait_for_function("() => document.querySelector('.foglio input[type=time]')?.value === '09:50'"); su(pg); chiuso(pg); r = tutti(pg); ok(r == [['Solo', '2027-01-11T09:50', '2027-01-11T10:00', False, '']], 'S8 «Rimetti il mio» rimette tutti e due', r)
+            pg.context.close()
+        pg = uno(); metti(pg, 'time', 0, '09:50'); metti(pg, 'time', 1, '10:00'); prima = pg.evaluate("() => JSON.parse(JSON.stringify(Stato.rec.get('ev2')))"); su(pg); chiuso(pg); pg.evaluate("r => { r.fine = '2027-01-11T09:45'; r.updatedAt = Date.now() + 5; Stato.unisci([r], 'unisci', true); }", prima); r = tutti(pg); ok(r[0][1] <= r[0][2], 'S8 salvato qui e di là, poi la sincronizzazione: mai la fine prima dell’inizio', r)
+        pg.evaluate("() => { const r = Stato.prendi('ev2'); r.inizio = '2026-12-25T15:00'; r.fine = '2026-12-25T14:00'; Stato.salva(r); }")
+        for v in ('oggi', 'giorno', 'settimana', 'mese', 'agenda'): pg.evaluate("v => v === 'oggi' ? vai('oggi') : vai('cal', v, oggi())", v); ok('Solo' in pg.locator('main, #app, body').first.inner_text(), 'S9 fine prima dell’inizio, vista «%s»: si apre e lo mostra' % v)
+        pg.context.close()
     b.close()
 print('\n%s' % ('TUTTO OK' if not err else '%d FALLITI' % len(err))); raise SystemExit(1 if err else 0)

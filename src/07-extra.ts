@@ -453,7 +453,7 @@ function salvaCampi<T extends Rec>(era: T, mio: T, che: string, nome: (r: T) => 
   if (rimetto) { const r = { ...mio, ...rimetto }; BASE.set(r, era); ricontrolla('', () => riapri(r)); return; }
   if (serie) c = serie(c);
   const ora = copiaDi(c); let no = riportaCampi(era, mio, ora);
-  if (serie) {   // la ripetizione di una serie: inizio e fine insieme, se no l'ora di qui si mescola con quella di là
+  if (che === 'evento') {   // inizio e fine insieme: se no l'ora di qui si mescola con quella di là, e la fine può finire prima dell'inizio
     const T = ['inizio', 'fine'] as (keyof T)[], diversi = (a: T, b: T) => T.some(k => a[k] !== b[k]);
     if (diversi(era, mio) && diversi(era, c) && diversi(mio, c)) { for (const k of T) ora[k] = c[k]; no = [...no.filter(k => !T.includes(k)), ...T]; }
   }
