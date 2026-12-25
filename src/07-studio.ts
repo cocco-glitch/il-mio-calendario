@@ -462,9 +462,9 @@ const pdfSenzaCopia = (): SenzaCopia[] => Stato.tutti<LibroRec>('libro').filter(
 const pdfDaCopiare = (): boolean => pdfSenzaCopia().some(({ p }) => !p.vecchia || pdfMaiVisto(p)) || Stato.tutti<LibroRec>('libro').some(l => !l.deleted && elencoDi(l.pdf).some(p => delDispositivo(p.id) && (copiaDubbia(p) || !!p.precedenti?.length && pdfMaiVisto(p))));
 /** 24/12: Drive pieno mentre si copia: true = ci si ferma, gli altri fallirebbero uguale. Lo dice una volta all'ora; niente è segnato come copiato, i PDF restano qui e si riprova alla prossima copia. */
 let pienoIl = 0;
-function drivePieno(e: unknown, nome: string): boolean {
+function drivePieno(e: unknown, p: SenzaCopia['p']): boolean {
   if (!/storage ?quota/i.test(String((e as Error)?.message))) return false;
-  if (Date.now() - pienoIl > 36e5) { pienoIl = Date.now(); avviso('«' + nome + '» resta solo su questo dispositivo: lo spazio di Google Drive è pieno. Libera spazio e riprova.', 9000); } return true;
+  if (Date.now() - pienoIl > 36e5) { pienoIl = Date.now(); avviso((p.vecchia ? 'Una versione vecchia di ' : '') + '«' + p.nome + '» resta solo su questo dispositivo: lo spazio di Google Drive è pieno. Libera spazio e riprova.', 9000); } return true;
 }
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {

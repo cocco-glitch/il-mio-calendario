@@ -85,7 +85,7 @@ const CopiaPdf = (() => {
         if (!subito) await attesa();
         if (await Schermo.durante(Schermo.turno(() => copia(D, l, p, (x, t) => mostra(i, x, t)))) > 9e6 && !p.vecchia) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf]', e));
         fatti++;
-      } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); if (drivePieno(e, p.nome)) break; }
+      } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); if (drivePieno(e, p)) break; }
     }
     pill.remove(); if (fatti) avviso(fatti + ' PDF della Biblioteca ' + (fatti === 1 ? 'copiato' : 'copiati') + ' su Drive.');
     return lista.length - fatti;
