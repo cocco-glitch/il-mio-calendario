@@ -3776,3 +3776,6 @@
 
 ## 17:11Z
 - UTENTE: «se D e i test dicono sì, metti online la quarta».
+
+## 17:12Z
+- 17:12Z C confronta i testi della quarta con la versione urgente: tre testi di E, tutti già approvati (13:58Z e 15:04Z). Nessun testo nuovo da chiedere.
