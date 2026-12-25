@@ -3797,3 +3797,6 @@
 
 ## 17:31Z
 - 17:30Z CI su 852ec395 rossa: solo ricalcola_esame, dipende dall'ora, uguale online. Non pubblicata; C corregge il test, F cerca gli altri.
+
+## 17:32Z
+- 17:31Z E: 8945eddd, attesa corretta; a D.
