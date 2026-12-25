@@ -59,7 +59,7 @@ with sync_playwright() as p:
     # 23/12 (D): selezionare il testo della nota e rilasciare fuori dal pannello del quiz non lo chiude; né premere fuori e rilasciare dentro
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); chiudi_rete(ctx, forza=True); ctx.add_init_script(MASCOTTE_SPENTA)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: js.append(str(e))); pg.goto(URL); pg.wait_for_function(PRONTO); pg.evaluate("async () => { " + QUIZ + "document.querySelector('.visore [title=\"Note rapide\"]').click(); }")
-    d = pg.locator('dialog.qz-pannello'); d.wait_for(); pg.wait_for_function(FERMO); q = d.locator('textarea').bounding_box(); dentro, fuori = (q['x'] + 30, q['y'] + 30), (180, 12)
+    d = pg.locator('dialog.qz-pannello'); d.wait_for(); pg.wait_for_function("() => [...document.styleSheets].some(s => /quiz-sessione[.]css/.test(s.href || ''))", timeout=15000); pg.wait_for_function(FERMO); q = d.locator('textarea').bounding_box(); dentro, fuori = (q['x'] + 30, q['y'] + 30), (180, 12)
     for nome, da, a in (('da dentro a fuori', dentro, fuori), ('da fuori a dentro', fuori, dentro)):
         pg.evaluate("() => { window.__clic = 0; document.addEventListener('click', () => { window.__clic = 1; }, { capture: true, once: true }); }")
         pg.mouse.move(*da); pg.mouse.down(); pg.mouse.move(*a, steps=4); pg.mouse.up(); pg.wait_for_function('() => window.__clic'); ok(pg.evaluate("() => !!document.querySelector('dialog.qz-pannello')?.open"), 'pannello delle note, tocco %s: resta aperto' % nome)
