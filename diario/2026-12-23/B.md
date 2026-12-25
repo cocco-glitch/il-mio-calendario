@@ -3644,3 +3644,6 @@
 
 ## 15:01Z
 - 15:01Z E: f0fd9d92 per la quarta; servono tre sì dell'utente.
+
+## 15:03Z
+- UTENTE «si a tutto»: testo di «Butta» a copia in corso, testo con «Riprova», riga NOVITÀ. La messa online della quarta va chiesta.
