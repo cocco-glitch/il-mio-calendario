@@ -99,8 +99,12 @@ with sync_playwright() as p:
     st = pg.evaluate("(() => { Stato.salva({ id: 'n-x', type: 'nota', updatedAt: 0, titolo: 't', testo: '', tag: [] }); return Stato.prendi('n-x').acc; })()")
     ok(st == 'seconda.persona@example.com', 'ogni salvataggio porta l\'account: %s' % st)
     dv = pg.evaluate('''async () => { const id = Privacy.idDispositivo(); await Privacy.dispositivo('seconda.persona@example.com'); const d = Stato.prendi(id);
-      let uscito = false; const lo = Drive.logout; Drive.logout = () => { uscito = true; }; d.revocato = true; Stato.salva(d); const r = Privacy.scollegato(); if (r) { await Privacy.conAltrui(); await Altrui.scollega('', ''); } Drive.logout = lo;
-      return [!!d, r, uscito, Stato.esporta().length]; }''')
-    ok(dv[0] and dv[1] is True and dv[2] and dv[3] == 5, 'dispositivo scollegato: alla riapertura cancella tutto ed esce (%s)' % dv)
+      let uscito = 0; const lo = Drive.logout, ns = Drive.nonSpediti; Drive.logout = () => { uscito++; }; d.revocato = true; Stato.salva(d); const r = Privacy.scollegato(); await Privacy.conAltrui();
+      const prima = Stato.esporta().length, manca = await Altrui.scollega('', ''), dopo = [uscito, Stato.esporta().length, !!Stato.prendi('n-x'), document.body.inert];
+      Drive.nonSpediti = () => 0; const fine = await Altrui.scollega('', ''); Drive.nonSpediti = ns; Drive.logout = lo;   // tutto spedito: la seconda volta finisce
+      return { d: !!d, r, prima, manca, dopo, fine, uscito, resta: Stato.esporta().length }; }''')
+    # 25/12: qui Drive non c'è, quindi n-x non è mai partita. Prima si cancellava lo stesso; il giro intero con la rete è in svuota_account.py (V3-V7)
+    ok(dv['d'] and dv['r'] is True and 'modific' in dv['manca'] and dv['dopo'] == [0, dv['prima'], True, False], 'dispositivo scollegato con qualcosa non spedito: non cancella, non esce e dice che cosa manca (%s)' % dv)
+    ok(dv['fine'] == '' and dv['uscito'] == 1 and dv['resta'] == 5, 'dispositivo scollegato e tutto spedito: cancella tutto ed esce (%s)' % dv)
 print('\n'.join(e for e in err if e.startswith('pageerror'))[:1500]); print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
