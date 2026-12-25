@@ -3806,3 +3806,6 @@
 
 ## 17:35Z
 - 17:35Z D: rosso di ricalcola_esame confermato anche online; altri 65 test sui piani verdi a quest'ora.
+
+## 17:37Z
+- UTENTE: «si» a «📎 1 pagina inserita in «titolo dell'appunto».».
