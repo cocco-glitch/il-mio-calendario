@@ -343,8 +343,8 @@ const Centro = (() => {
   /** «lib-biologia-campbell-biologia-2a-ed»: un record per libro e materia. */
   function idLibro(materia: string, nome: string, pdf: string[] = []): string {
     const base = FontiStudio.idLibro(materia, nome); if (typeof Stato === 'undefined') return base;
-    const id = FontiStudio.idPer(materia, nome, '', nome + '.pdf', ...pdf), l = Stato.prendi<LibroRec>(base);
-    return !Stato.prendi(id) && l?.nome.toLowerCase() === nome.toLowerCase() ? base : id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
+    const id = FontiStudio.idPer(materia, nome, '', nome + '.pdf', ...pdf);
+    return !Stato.prendi(id) && FontiStudio.basi(materia, nome).find(b => Stato.prendi<LibroRec>(b)?.nome.toLowerCase() === nome.toLowerCase()) || id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
   }
 
   /**

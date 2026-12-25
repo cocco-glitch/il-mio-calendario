@@ -446,12 +446,18 @@ function quiAvevi(v: Record<string, unknown>, rimetti: (v: Record<string, unknow
   c.prepend(el); c.scrollTop = 0;
 }
 /** Lo stesso per i fogli di un solo record (evento, promemoria, esame, carta…). `era` = com'era all'apertura (`baseDi`), `mio` = com'è scritto qui. true = salvato;
- *  false = eliminato altrove, il foglio resta; undefined = stesso campo cambiato altrove: si riapre com'è ora, con il resto scritto qui. Test: test/fogli_altrove.py */
+ *  false = eliminato altrove, il foglio resta; `serie` = la ripetizione toccata, com'è ora; undefined = stesso campo cambiato altrove: si riapre com'è ora, con il resto scritto qui. Test: test/fogli_altrove.py */
 const BASE = new WeakMap<object, Rec>(), copiaDi = <T>(x: T): T => JSON.parse(JSON.stringify(x)), baseDi = <T extends Rec>(r: T): T => copiaDi((BASE.get(r) || r) as T);
-function salvaCampi<T extends Rec>(era: T, mio: T, che: string, nome: (r: T) => string, riapri: (r: T) => void, scrivi: (r: T) => unknown = r => Stato.salva(r)): boolean | undefined {
-  const c = Stato.prendi<T>(mio.id); if (!c) return nonCe(che, che === 'flashcard');
+function salvaCampi<T extends Rec>(era: T, mio: T, che: string, nome: (r: T) => string, riapri: (r: T) => void, scrivi: (r: T) => unknown = r => Stato.salva(r), serie?: (r: T) => T): boolean | undefined {
+  let c = Stato.prendi<T>(mio.id); if (!c) return nonCe(che, che === 'flashcard');
   if (rimetto) { const r = { ...mio, ...rimetto }; BASE.set(r, era); ricontrolla('', () => riapri(r)); return; }
-  const ora = copiaDi(c), no = riportaCampi(era, mio, ora); if (!no.length) { scrivi(ora); return true; }
+  if (serie) c = serie(c);
+  const ora = copiaDi(c); let no = riportaCampi(era, mio, ora);
+  if (che === 'evento') {   // inizio e fine insieme: se no l'ora di qui si mescola con quella di là, e la fine può finire prima dell'inizio
+    const T = ['inizio', 'fine'] as (keyof T)[], diversi = (a: T, b: T) => T.some(k => a[k] !== b[k]);
+    if (diversi(era, mio) && diversi(era, c) && diversi(mio, c)) { for (const k of T) ora[k] = c[k]; no = [...no.filter(k => !T.includes(k)), ...T]; }
+  }
+  if (!no.length) { scrivi(ora); return true; }
   BASE.set(ora, copiaDi(c)); ricontrolla(nome(ora), () => riapri(ora), no, scrittoQui(mio, no));
 }
 /** Riapre il foglio, già «da salvare», e dice perché. «Rimetti il mio» ripassa da «Salva» con `rimetto`: chi salva riapre il foglio com'è scritto adesso più quei campi, senza salvare. */

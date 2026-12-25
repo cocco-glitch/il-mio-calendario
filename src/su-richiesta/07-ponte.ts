@@ -154,6 +154,7 @@ const Ponte = (() => {
     if (!cartella || !v) throw Error(NESSUNO);
     const recs = Stato.esporta().map(intero).filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
     if (!recs.length) return 0;
+    const n = { ...m }; for (const r of recs) n[r.id] = u(r);   // 25/12: adesso, non a invio finito: i record sono vivi, e ciò che si scriveva intanto risultava già mandato
     // 17/12 (iPad): il connettore rifiuta un input troppo grande («tool input is too large») ben sotto i 10 MB dei file. Misura ignota:
     // si parte da 1 MB, a ogni rifiuto si rifà la serie con parti grandi la metà di quella rifiutata, e la misura buona si ricorda.
     // Una serie interrotta resta senza p1 (scritta per ultima): la PWA la ignora.
@@ -174,9 +175,8 @@ const Ponte = (() => {
         ricorda(KO, { s: ((leggi(KO).s || []) as string[]).concat(serie).slice(-50) });   // 23/12: serie interrotta, la PWA la ignora: i suoi file si spostano nel cestino
         if (!TRASPORTO.test(String((e as Error)?.message || e)) || lim < 1024 || ++tentativi >= 10) throw e; lim = Math.min(lim, s) >> 1; }
     }
-    for (const r of recs) m[r.id] = u(r);
-    for (const id in m) if ((v[id] ?? -1) >= m[id]) delete m[id];   // la PWA le ha già: la lista resta corta
-    ricorda(KB, { b: lim }); ricorda(KU, { t: ora }); ricorda(KM, m); Scambio.segna('m', recs.length, ora);
+    for (const id in n) if ((v[id] ?? -1) >= n[id]) delete n[id];   // la PWA le ha già: la lista resta corta
+    ricorda(KB, { b: lim }); ricorda(KU, { t: ora }); ricorda(KM, n); Scambio.segna('m', recs.length, ora);
     return recs.length;
   }
   /** PWA: unisce in una volta le serie complete scritte da Claude e non ancora unite (per id vince l'updatedAt più alto), con un solo avviso.

@@ -180,17 +180,18 @@ const DB = (() => {
     },
 
     /** Salva (inserisce o sovrascrive) uno o più record. */
-    salva(lista: Rec[]): Promise<void> {
-      const recs = daScrivere(lista.map(intero)); if (superata) return Promise.resolve();   // R1: sul disco e alle altre schede va il record com'era arrivato, non la versione ripulita per la vista
+    /** 25/12 (perdita_muta.py): `false` = non ha scritto, un'altra finestra sta cancellando: chi chiama lo deve sapere, se no la modifica sparisce in silenzio. */
+    salva(lista: Rec[]): Promise<boolean> {
+      const recs = daScrivere(lista.map(intero)); let scritto = true; if (superata) return Promise.resolve(false);   // R1: sul disco e alle altre schede va il record com'era arrivato, non la versione ripulita per la vista
       if (modo === 'idb' && idb) {
         annuncia({ r: recs });   // Z-3: subito, e di nuovo a scrittura finita: una scheda chiusa in mezzo salvava su disco senza dirlo alle altre
         // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
-        return scrivi(st => { for (const r of restano(recs)) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { if (!superata) annuncia({ r: recs }); });
+        return scrivi(st => { const l = restano(recs); scritto = !superata; for (const r of l) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { if (!superata) annuncia({ r: recs }); return scritto; });
       }
       for (const r of recs) mem[r.id] = r;
       annuncia({ r: recs });
       if (modo === 'ls') { try { scriviLs(); } catch (e) { Registro.errore('salvataggio', e, 'errore', ['archivio locale (localStorage) non salvato']); return Promise.reject(e); } }
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
 
     /** S-1 (23/12): svuota TUTTO l'archivio e rimette `p`, in una transazione sola (o tutto o niente). Per id non bastava: ciò che un'altra scheda

@@ -329,7 +329,8 @@ chunk_guardie_casi.mjs 5 m
 inventario_casi 1 m
 cricchetto_deboli 2 m
 tetto_lotti 1 c
-r14_serie_ics 1 c
+r14_serie_ics 8 m
+ics_allarmi 140 m
 u036_libro_diviso 2 c
 u031_quiz_ricalcola 1 c
 u193_seconda_pausa 1 c
@@ -600,6 +601,8 @@ selettore_drive 40 m
 prova_isolata 12 m
 figura_voce_tardi 52 m
 voce_annullata 60 m
+voce_blindata 50 m
+figura_voce_tocchi 58 m
 figura_voce_tocchi 100 m
 lezione_lettere 36 m
 figura_scivola 41 m
@@ -607,7 +610,8 @@ voce_sospesa 60 m
 voce_gesti 75 m
 bib_tutti 20 m
 tempi_verdetto 1 m
-libro_fonti_centro 10 m
+libro_fonti_centro 30 m
+vincoli_mancanti 26 m
 # 24/12: le voci che mancavano, misurate su questa macchina in un giro intero (3 gruppi insieme). Senza durata, era_giusta (171 s) valeva 20 s e il pre-push la fermava a 120.
 aggiunta_drive 22 m
 aiuti_dopo_sync 3 m
@@ -654,7 +658,7 @@ orologio_ripassi 3 m
 orologio_storie 25 m
 orologio_sync 24 m
 p156_appunti_docx 6 m
-p156_ricalcola 4 m
+p156_ricalcola 8 m
 p156_wizard 8 m
 p8_lapidi_magre 16 m
 pacchetti_data.mjs 1 m
@@ -682,7 +686,7 @@ rilettura_suono 3 m
 rimandi.mjs 1 m
 rimandi_lezione 1 m
 ripassi_spostati 36 m
-ripasso_conto 18 m
+ripasso_conto 28 m
 rubrica 4 m
 salvataggi_lotto 3 m
 scarichi_lenti.mjs 1 m
@@ -726,16 +730,25 @@ esci_cancella 130 m
 pesi_chunk 1 m
 svuota_account 90 m
 libro_piano 25 m
-cambio_account 125 m
+cambio_account 130 m
 fogli_corso 25 m
 annulla_altrove 28 m
 audio_perdite 101 m
 registrazioni_salvate 43 m
 fogli_altrove 62 m
 qui_avevi 120 m
+serie_altrove 60 m
+guasti_ripassi 12 m
 audio_interrotto 40 m
 audio_appunto_riaperto 30 m
+perdita_muta 32 m
+scritto_intanto 14 m
 audio_copia_chiusa 36 m
 file_appunto_chiuso 90 m
+quiz_blindato 75 m
+quiz_blindato 110 m
+quiz_blindato 125 m
+foto_in_coda 45 m
+foto_recupero 55 m
 figura_voce_orizzontale 170 m
 cartella_propria 15 m

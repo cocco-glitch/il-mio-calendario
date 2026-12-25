@@ -145,7 +145,7 @@ const Studio = (() => {
   const memo = <T>(f: () => T) => { let v = -1, x: T; return () => { if (v !== Stato.ver) { x = f(); v = Stato.ver; } return x; }; };
   const pkStepM = memo(() => ImportaDrive.applicaCorsi(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'step').sort((a, b) => a.step - b.step) as PkStep[]));   // v0.58.2: + innesti Drive
   function pkStep(): PkStep[] { return pkStepM().slice(); }
-  const pkPianiM = memo(() => ImportaDrive.applicaPiani(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'piano').sort((a, b) => (a.giorni[0] || { data: '' }).data < (b.giorni[0] || { data: '' }).data ? -1 : 1) as PkPiano[]));   // v0.58.2: + innesti Drive
+  const pkPianiM = memo(() => ImportaDrive.applicaPiani(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'piano').map(conVincoli).sort((a, b) => (a.giorni[0] || { data: '' }).data < (b.giorni[0] || { data: '' }).data ? -1 : 1) as PkPiano[]));   // v0.58.2: + innesti Drive
   function pkPiani(): PkPiano[] { return pkPianiM().slice(); }
   /** v0.20.1: piani visibili in Oggi, calendario, ritardi e ripassi (quelli nascosti restano solo nella vista Piano). */
   const nascosto = (id: string) => ((imp() as any).pianiNascosti || []).includes(id);
@@ -733,8 +733,8 @@ function voceAvviabile(v: VocePiano): boolean {
  *  (mazzi di «Prepara la giornata»), se no quelle di tutto il piano. Il ripasso è «a richiesta»: anche le carte non ancora scadute. */
 const DIP = /~(DIP|OFF)~/;
 function carteDelGiorno(pid: string, g?: { voci: VocePiano[] }): void {
-  const ci = (ids: string[]) => [...new Set(ids)].filter(k => Carte.carteDi(k).some(c => !c.deleted)), u = ci((g?.voci || []).flatMap(v => v.uid ? [mazzoPiano(pid, v.uid)] : []));
-  const ids = u.length ? u : ci([mazzoPiano(pid)]);
+  const ci = (ids: string[]) => [...new Set(ids)].filter(k => Carte.carteDi(k).some(c => !c.deleted)), p = Studio.pkPiani().find(x => x.id === pid) as PkPianoAI | undefined, di = (l: { uid?: string }[]) => l.flatMap(v => p && v.uid ? mazziArgomento(p, v.uid) : []);
+  const u = ci(di(g?.voci || [])), ids = u.length ? u : ci([mazzoPiano(pid), ...di(p?.unita || [])]);   // 25/12 (N38): anche il mazzo del piano di prima
   if (ids.length) avviaCarte(ids, u.length ? 'Argomenti del giorno' : 'Flashcard del piano', { richiesta: true }); else avviso('Nessuna flashcard del piano: creale con «Prepara la giornata».', 5000);
 }
 /** Riga "blocco studio" per Oggi / calendario. */

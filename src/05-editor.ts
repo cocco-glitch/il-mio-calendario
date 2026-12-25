@@ -154,7 +154,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine
     return ev;
   }
 
-  const serie = !!(esistente && esistente.rrule && occ);
+  const serie = !!(esistente && esistente.rrule && occ), gia = Stato.tutti('evento').map(e => e.id);
   const f = foglio({
     titolo: nuovo ? 'Nuovo evento' : 'Evento',
     corpo,
@@ -162,21 +162,27 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine
       const r = raccogli();
       if (!r) return false;
       if (!era) { Stato.salva(r); return; }
-      // di una serie si salvano i campi; lo spostamento dell'occorrenza toccata resta nel foglio
-      const { inizio, fine, exdate } = era, salvaEv = (scrivi?: (r: Evento) => unknown) => salvaCampi(era, serie ? { ...r, inizio, fine, exdate } : r, 'evento', x => x.titolo,
-        x => serie ? apriEvento(x, occ, { inizio: daDt(r.inizio), fine: daDt(r.fine) }) : apriEvento(x), scrivi);
+      // 25/12 (D): di una serie si confronta la ripetizione toccata, com'era e com'è ora. Prima lo spostamento scritto qui si sommava alla serie spostata altrove: 11:00 qui e 14:00 di là → 16:00
+      let S = era, O = occ!; const min = (x: string, y: string) => (Date.parse(y + 'Z') - Date.parse(x + 'Z')) / 6e4, sua = (): Evento => ({ ...S, inizio: dtStr(O.inizio), fine: dtStr(O.fine) });   // minuti d'orologio: l'ora legale non conta
+      const adesso = (c: Evento): Evento => {
+        const g = min(era.inizio.slice(0, 10) + 'T00:00', c.inizio.slice(0, 10) + 'T00:00') / 1440; S = copiaDi(c);
+        O = { ev: S, chiave: ymd(piuGiorni(daYmd(occ!.chiave), g)), inizio: piuMinutiOrologio(occ!.inizio, min(era.inizio, c.inizio)), fine: piuMinutiOrologio(occ!.fine, min(era.fine, c.fine)) }; return sua(); };
+      const riapri = (x: Evento) => { const y = { ...x, inizio: S.inizio, fine: S.fine }; BASE.set(y, S); apriEvento(y, O, { inizio: daDt(x.inizio), fine: daDt(x.fine) }); };
+      const qui = serie ? sua() : era, salvaEv = (scrivi?: (r: Evento) => unknown) => salvaCampi(qui, serie ? { ...r, exdate: era.exdate } : r, 'evento', x => x.titolo, serie ? riapri : x => apriEvento(x), scrivi, serie ? adesso : undefined);
       if (!serie || rimetto) return salvaEv();
       // Evento ricorrente: solo questa occorrenza o tutta la serie?
       chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }]).then(scelta => {
         if (!scelta) return;
-        const orig = Stato.prendi<Evento>(era.id);
+        const c = Stato.prendi<Evento>(era.id);
+        if (c && scelta === 'uno' && adesso(c) && c.exdate?.includes(O.chiave)) {   // tolta dalla serie altrove: eliminata, o staccata (allora si salva su quella, se è l'unica)
+          const d = Stato.tutti<Evento>('evento').filter(e => e.serieId === era.id && !gia.includes(e.id));
+          return void (d.length !== 1 || c.exdate.length - (era.exdate || []).length !== 1 ? nonCe('evento') : salvaCampi(qui, { ...r, id: d[0].id, rrule: era.rrule, exdate: era.exdate }, 'evento', x => x.titolo, x => apriEvento(x)) !== false && f.chiudi());
+        }
         const si = salvaEv(ora => {
-        if (scelta === 'uno') Serie.stacca(orig!, occ!.chiave, { ...ora, inizio: r.inizio, fine: r.fine });   // U-014: modulo Serie
-        else {
+          if (scelta === 'uno') Serie.stacca(Stato.prendi<Evento>(era.id)!, O.chiave, ora);   // U-014: modulo Serie
           // tutta la serie: i campi del modulo, poi lo spostamento dell'occorrenza toccata (anche i giorni della settimana)
-          const dI = Math.round((daDt(r.inizio).getTime() - occ!.inizio.getTime()) / 6e4), dF = Math.round((daDt(r.fine).getTime() - occ!.fine.getTime()) / 6e4);
-          Serie.sposta(ora, dI, dF);
-        } });
+          else Serie.sposta({ ...ora, inizio: S.inizio, fine: S.fine }, min(dtStr(O.inizio), ora.inizio), min(dtStr(O.fine), ora.fine));
+        });
         if (si !== false) f.chiudi();
       });
       return false;

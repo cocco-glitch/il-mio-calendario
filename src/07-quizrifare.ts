@@ -14,9 +14,9 @@ const QuizRifare = (() => {
    *  o «Elimina» la sua statq resta, con lo storico, ma non conta più tra le dovute. Le schede del proprietario si leggono
    *  solo in modo asincrono: per loro basta la scheda. */
   const risolvibile = (s: StatQ) => {
-    if (!s.sk) return false;
+    const m = Stato.prendi<ModQ>('mq-' + s.id.slice(3)); if (!s.sk || m?.nascosta) return false;
     const l = ArchivioQuiz.scheda(s.sk);   // U-030 A1: quiz creati in app e pacchetti dalla facciata (domande nascoste escluse)
-    return l ? l.some(d => 'sq-' + d.id === s.id) : !!trovaScheda(s.sk);
+    return l ? !!m?.nuova || l.some(d => 'sq-' + d.id === s.id) : !!trovaScheda(s.sk);
   };
   const urgenza = (s: StatQ) => s.neuro && s.neuro.tag && s.neuro.tag.includes('illusione_competenza') ? 0 : 1;
 
@@ -44,7 +44,7 @@ const QuizRifare = (() => {
         else lista = [];
         cache.set(s.sk, lista);
       }
-      const d = lista.find(x => 'sq-' + x.id === s.id);
+      const d = [...lista, ...Banca.aggiunte(s.sk, lista)].find(x => 'sq-' + x.id === s.id);
       if (d) { out.push(d); if (!materia) { const qc = qcreato(s.sk), t = trovaScheda(s.sk); materia = qc ? qc.materia : t ? t.m : s.sk.split('-')[0]; } }
     }
     return { domande: out, immagini: imm, materia };

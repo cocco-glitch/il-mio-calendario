@@ -69,9 +69,9 @@ const LezioneVoce = (() => {
       Ascolta.muta = 0; fermo = zitto = false; ritento = 0; riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, (finito ? righe.length : Math.max(cur, 0)) + d));
     const paragrafi = () => righe.filter(r => r.id[0] === 'p'), nP = () => paragrafi().length;
-    /** Paragrafo che si sente (0…n−1): il titolo conta come il primo; a lettura finita n. */
-    const ilP = () => { if (finito) return nP(); const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : 0; };
-    const aP = (k: number) => vaiA(k >= nP() ? righe.length : righe.findIndex(r => r.id === 'p' + Math.max(0, k)));
+    /** Paragrafo che si sente (0…n−1), per posto nella barra: un paragrafo di sola citazione non si dice, quindi l'id non è il posto (25/12). Il titolo conta come il primo; a lettura finita n. */
+    const ilP = () => { if (finito) return nP(); return Math.max(0, paragrafi().indexOf(righe[cur])); };
+    const aP = (k: number) => vaiA(Math.max(0, k) + righe.length - nP());   // prima dei paragrafi c'è al più il titolo
     const ind = chip('indietro', () => salta(-1), icona('sx', 18), 'Paragrafo prima');
     const ava = chip('avanti', () => salta(1), icona('dx', 18), 'Paragrafo dopo');
     // 18/12: la velocità è una sola (Ascolta.metti), anche dal 🔊 tenuto premuto e da Altro › Aspetto; L2: dal vivo con setRate
@@ -266,8 +266,9 @@ const LezioneVoce = (() => {
     function riavvia(): void {
       varco = undefined;
       if (on && !fermo && Ascolta.zitta()) { fermo = true; sola = false; manca = 'Voce in pausa'; }   // 24/12: si registra in aula: riparte solo da «Riprendi»
-      giro++; stop(); vivo = parla = finito = false; scrivi(); viaFig(); evidenzia(); pos = lz.pos; liv = lz.livello; testoOra();
-      if (on && !fermo) void ciclo(giro); else disegna();
+      giro++; stop(); vivo = parla = finito = false; scrivi(); viaFig(); evidenzia(); if (pos !== lz.pos || liv !== lz.livello) righe = [], cur = -1;   // 25/12: la barra non resta quella del concetto di prima (e i suoi tasti non ne cambiano il segno)
+      pos = lz.pos; liv = lz.livello; testoOra();
+      disegna(); if (on && !fermo) void ciclo(giro);
     }
     function spegni(): void {
       giro++; stop(); viaFig(); void restituisci(tts); mo.disconnect(); Schermo.tieni('lezione-voce', false);

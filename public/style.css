@@ -419,6 +419,10 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
+/* 25/12: «N modifiche non salvate… un’altra finestra» resta finché non lo si tocca: in una lezione o in un quiz coprirebbe le risposte, quindi aspetta che si chiudano */
+.visore .avviso[data-testo*="da un’altra finestra"] { display: none; }
+/* e insieme a lui si vede un solo altro avviso, il più nuovo; quello di prima torna quando il nuovo se ne va */
+#avvisi:has([data-testo*="da un’altra finestra"]) .avviso:not([data-testo*="da un’altra finestra"]):has(~ .avviso:not([data-testo*="da un’altra finestra"])) { display: none; }
 body:has(#pillole > *) #avvisi#avvisi { bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pila, 52px)); }   /* 24/12: sopra tutta la pila delle pillole, che ne copriva il testo */
 body:has(#timer-barra):not(:has(.visore)):has(#pillole > *) #avvisi#avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 82px * var(--scala, 1) + var(--pila, 52px)); }
 body:has(#pillole.su-tastiera > *) #avvisi#avvisi#avvisi { bottom: calc(var(--tastiera) + 16px + var(--pila, 52px)); }
@@ -1964,6 +1968,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
    e a destra lo spazio del tasto audio di Claude; riga 3: i tratti dei paragrafi (area di tocco 44 px) */
 .lz-voce { position: relative; display: grid; grid-template-columns: repeat(4, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
 .lz-voce-n { grid-column: 1 / -1; font-size: var(--t-1); color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lz:has(.lz-no) > .lz-voce > [data-az] { visibility: hidden; }   /* 25/12: il testo non è arrivato, non c'è niente da leggere: c'è «Prova di nuovo» */
 .lz-voce .lz-voce-host { grid-column: 6; justify-self: end; width: 44px; height: 44px; }   /* L1: qui l'app Claude disegna il suo tasto audio (tts.soundButton) */
 .asc-host { flex: none; display: inline-block; width: 40px; height: 40px; vertical-align: middle; }   /* L2: qui l'app Claude disegna il suo tasto audio in quiz e flashcard */
 .asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */

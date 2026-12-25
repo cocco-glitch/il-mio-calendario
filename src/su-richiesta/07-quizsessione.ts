@@ -9,11 +9,14 @@ const SessioneQuiz = (() => {
   }
   /** U-029: sessione non finita dello stesso quiz (scheda, micro, modo) su questo dispositivo: riaprire il quiz la riprende
    *  invece di ripartire da 1 con un tentativo nuovo. `ids`: le domande del quiz adesso; con altre domande (un sottoinsieme
-   *  come «Domande 6–10», una domanda ripristinata o nascosta) è un altro quiz. */
+   *  come «Domande 6–10») è un altro quiz. Nascoste e ripristinate non contano (25/12): mai ripartire da zero in silenzio. */
   function aperta(scheda: string, micro: string, modo?: string, ids?: readonly string[]): SessioneQuizRec | undefined {
-    const stesse = (r: SessioneQuizRec) => !ids || (r.dati.domande.length === ids.length && r.dati.domande.every(d => ids.includes(d.id)));
+    const stesse = (r: SessioneQuizRec) => {
+      const l = [...r.dati.domande, ...(r.stato.tolte || []).map(x => x.d)].filter(d => !Banca.nascosta(d)).map(d => d.id);
+      return !ids || l.every(d => ids.includes(d)) && ids.every(d => l.includes(d) || /^q-u-/.test(d) || Stato.esiste('mq-' + d));
+    };
     const r = Stato.tutti<SessioneQuizRec>('quizsessione').filter(r => !r.deleted && r.versione === 1 && r.dispositivo === Privacy.idDispositivo() && propria(r)
-      && r.scheda?.id === scheda && r.micro === micro && !r.info?.misto && Array.isArray(r.stato?.P) && r.stato.P.length > 0 && !r.stato.finito
+      && r.scheda?.id === scheda && r.micro === micro && !r.info?.misto && Array.isArray(r.stato?.P) && r.stato.P.length + (r.stato.tolte?.length || 0) > 0 && !r.stato.finito
       && (r.info?.modo || '') === (modo || '') && stesse(r)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
     return r ? copia(r) : undefined;
   }

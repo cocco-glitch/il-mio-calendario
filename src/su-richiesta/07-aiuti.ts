@@ -192,6 +192,9 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Foto negli appunti: ora arrivano tutte su Drive, anche se ne aggiungi altre mentre l’app le copia. Quelle rimaste indietro partono da sole.', ['apstrumenti']],
+    ['2026-12-25', 'Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.', ['scollega']],
+    ['2026-12-25', 'Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».', ['apstrumenti']],
     ['2026-12-25', 'Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.', ['quiavevi']],
     ['2026-12-25', 'Lezione audio: col caricamento su Drive acceso, dopo «Aggiungi» l’audio resta qui finché la copia non è completa, poi si toglie da solo.', ['apstrumenti']],
     ['2026-12-25', 'Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.', ['lezione']],
@@ -201,9 +204,6 @@ const Aiuti = (() => {
     ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
     ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
-    ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
-    ['2026-12-25', 'Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».', ['avvisi']],
-    ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

@@ -1,6 +1,7 @@
 """24/12/2026 (N38 e N33): il ripasso conta tutte le carte dell'argomento e dice i minuti veri. Dati inventati, servizi spenti.
 - N38, piano eliminato tenendo le carte e rifatto: i mazzi dell'argomento sono due. Scadenza più vicina dei due, viste e totali sommati, stesso piano qualunque sia l'ordine;
   «Flashcard» apre le carte di tutti e due; le carte del mazzo di prima non raddoppiano nei 7 giorni finali se il piano le ripassa già due volte;
+  25/12: anche la voce «Dip» del piano e «Argomenti andati male» dopo l'esame, col piano di prima eliminato dal suo dialogo; carte e mazzi restano identici;
 - N33, riquadro «Ripassa» di Oggi (struttura nuova): minuti di tutte le carte, non i 15 di una sessione, e quanti sono in più delle ore del piano; due righe a 360 px; senza piani, o a esame passato, come prima;
 - limite di 150 ripassi al giorno: vale per le scadute; quelle di turno prima dell'esame entrano tutte.
 Uso: python3 test/ripasso_conto.py"""
@@ -48,6 +49,27 @@ with sync_playwright() as pw:
     ctx, pg = pagina('2026-12-23', 'BIO', 'Biologia', ('ai-old', 'ai-r1')); pg.evaluate("() => { const f = window.quiz; for (const u of ['U1']) f(u, 6, 6); }"); r = pg.evaluate(DUE, ['2027-03-01', '2027-03-01']); n = {}
     for g in range(4, 11): pg.clock.set_fixed_time('2027-01-%02dT09:00:00+01:00' % g); n[g] = pg.evaluate("() => Carte.coda().filter(v => /^ca-[vn]/.test(v.c.id) && Carte.mem(v)).length")
     ok(len(r['rip']) == 2 and not any(n.values()), 'due ripassi nel piano: le carte dei due mazzi non raddoppiano nei giorni finali (%s, %s)' % (r['rip'], n)); ctx.close()
+
+    # ---------- N38 (25/12): anche «Dip» e «Argomenti andati male». Il piano di prima si elimina dal suo dialogo, tenendo le carte ----------
+    for cod, nome in (('BIO', 'Biologia'), ('HIS', 'Modern History')):
+        ctx, pg = pagina('2026-12-23', cod, nome)
+        for q in ('ai-old', 'ai-r1'): pg.evaluate(CREA, [cod, nome, 16, 19, {'gradino': 1}, q])   # 6 ore al giorno: ha le voci «Dip»
+        pg.evaluate("""() => { const T = Studio.pkPiani().find(p => p.id === 'ai-r1').unita; for (const pid of ['ai-old', 'ai-r1']) for (const u of T) { const mz = creaMazzoPiano(pid, u.uid, u.titolo); for (let i = 0; i < 2; i++) Stato.salva({ id: ['ca', pid, u.uid, i].join('_'), type: 'carta', updatedAt: 0, mazzo: mz, f: [pid, u.uid, i].join(' '), r: 'r', tipo: 'base' }, true); } }""")
+        carte0 = pg.evaluate("() => JSON.stringify([...Stato.rec.values()].filter(r => r.type === 'carta' || r.type === 'mazzo').sort((a, b) => a.id < b.id ? -1 : 1))")
+        pg.evaluate("() => { vai('oggi'); vaiStudio('piano'); PianiAI.voci(Studio.pkPiani().find(p => p.id === 'ai-old')).find(x => x && /Elimina il piano/.test(x.testo)).azione(); }"); pg.get_by_role('button', name='Elimina il piano', exact=True).last.click(); pg.wait_for_function("() => !Studio.pkPiani().some(p => p.id === 'ai-old')")
+        # «Dip»: un tocco sulla voce del giorno, in Studio › Piano
+        d = pg.evaluate("""() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), g = p.giorni.find(g => g.voci.some(v => /~DIP~/.test(v.k)) && g.voci.some(v => v.uid)); window.__coda = []; const a = avviaCarte; avviaCarte = (ids, t, o = {}) => { __coda.push([t, (o.coda || Carte.coda(ids, undefined, o.richiesta)).map(v => v.c.id), ids ? Carte.voci(ids).map(v => v.c.id) : []]); return a(ids, t, o); };
+          return { data: g.data, uid: [...new Set(g.voci.map(v => v.uid).filter(Boolean))], k: g.voci.find(v => /~DIP~/.test(v.k)).t }; }""")
+        pg.clock.set_fixed_time(d['data'] + 'T09:00:00+01:00'); pg.evaluate("() => { vai('altro'); vaiStudio('piano'); }"); b = pg.locator('button.voce-lista, button.voce-corpo', has_text='Dip post-prandiale').first
+        b.click(); pg.locator('.carta .fronte').wait_for(timeout=5000); t, l, _ = pg.evaluate("() => __coda.pop()"); atteso = sorted('ca_%s_%s_%d' % (q, u, i) for q in ('ai-old', 'ai-r1') for u in d['uid'] for i in (0, 1))
+        ok(t == 'Argomenti del giorno' and sorted(l) == atteso, '%s: «Dip» apre le carte dei due mazzi di ogni argomento del giorno (%d su %d)' % (nome, len(l), len(atteso))); pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove())")
+        pg.evaluate("() => { carteDelGiorno('ai-r1', { voci: [] }); document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); }"); t, _, l = pg.evaluate("() => __coda.pop()"); ok(t == 'Flashcard del piano' and len(l) == len(set(l)) == 64, '%s: senza argomenti quel giorno, le carte di tutto il piano, dei due mazzi, una volta sola (%d)' % (nome, len(l)))
+        # «Argomenti andati male»: dal questionario del dopo esame
+        pg.clock.set_fixed_time('2027-01-11T20:00:00+01:00'); pg.evaluate("async () => { await caricaChunk('esito.js', () => typeof Esito !== 'undefined'); Esito.apri(esamiTutti().find(e => e.pianoId === 'ai-r1')); }"); f = pg.locator('.foglio').last
+        f.get_by_role('group', name='Quali argomenti sono usciti?').get_by_role('button', name=nome + ' 1', exact=True).click(); f.get_by_role('button', name='Male', exact=True).click(); pg.locator('.foglio-testa button.forte').last.click()
+        x = pg.locator('dialog, .foglio').last; x.get_by_text('Vuoi riprendere l’argomento andato male?').wait_for(timeout=5000); detto = x.inner_text(); x.get_by_role('button', name='Ripassa adesso').click(); pg.locator('.carta .fronte').wait_for(timeout=5000); t, l, _ = pg.evaluate("() => __coda.pop()")
+        ok(sorted(l) == sorted('ca_%s_U1_%d' % (q, i) for q in ('ai-old', 'ai-r1') for i in (0, 1)) and '4 flashcard' in detto, '%s: «Argomenti andati male» conta e apre le carte dei due mazzi (%s)' % (nome, l))
+        ok(carte0 == pg.evaluate("() => JSON.stringify([...Stato.rec.values()].filter(r => r.type === 'carta' || r.type === 'mazzo').sort((a, b) => a.id < b.id ? -1 : 1))"), nome + ': carte e mazzi identici a prima'); ctx.close()
 
     # ---------- N33: la frase di Oggi ----------
     ctx, pg = pagina('2026-12-23'); pg.evaluate(SPARSE, [100, '2026-12-22', '2026-12-10', 'a']); a = pg.evaluate(RIGA); ok(a[0] == '100 carte · circa 20 min, prima il più a rischio', 'senza piani: minuti veri, nient’altro (%s)' % a); ctx.close()
