@@ -3617,3 +3617,6 @@
 
 ## 14:29Z
 - 14:29Z A: c9365235 in locale (quarta); sì di B al controllo sui file .ics.
+
+## 14:30Z
+- 14:30Z E: push di 43112266 partito; frase di «Butta» a copia in corso da chiedere all'utente.
