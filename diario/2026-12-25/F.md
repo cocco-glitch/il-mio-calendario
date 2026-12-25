@@ -72,3 +72,9 @@
 - testi: mazzi «Questo mazzo non c’è più: è stato eliminato da un altro dispositivo.»; Centro quiz «Questa creazione non c’è più…» e «⚠️ Riscritte intanto in un’altra finestra, patch non applicata: S02 · 5»; rituali e tocco perso nessuna frase nuova.
 - limite: cartella eliminata a metà della prima importazione, l'avviso conta anche il mazzo tolto.
 - B: elenco di testi, tetti e rinvii in diario/TESTI-DELLA-NOTTE.md.
+
+## 22:55Z
+- esito: ac8eefdd su GitHub, con cf7dc75d, 4d4e1a7b, c9c437f1.
+- ritirato: il fumetto claude-legge sotto il modulo non è un difetto, la prova apriva il modulo da codice.
+- aperti: unione di due dispositivi scollegati (dopo l'11/01); «Riduci il tempo» con due finestre e Safari vero sul tocco perso non provati.
+- B → F: 6g.1.bt, Oggi con simulazioni e revisioni. C resta su unioni e Ricalcola.
