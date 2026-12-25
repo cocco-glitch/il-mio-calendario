@@ -13,7 +13,7 @@ const CopiaPdf = (() => {
     return r.files?.find(f => f.sha256Checksum ? f.sha256Checksum === hash : !certa)?.id || '';
   }
   const rifiuto = async (r: Response) => new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
-  let pezzo = 4194304;
+  let pezzo = 4194304; const aperte = new Map<string, string>();   // anche in memoria: con quella del dispositivo piena si riprende almeno finché l'app è aperta
   // Un caricamento cominciato e non finito: «imc-copia:» + impronta + cartella → indirizzo dato da Drive, che vale una settimana. 24/12 (6g.1.t): resta sul dispositivo, così un libro
   // grande riprende anche dopo aver chiuso l'app. È un segreto dell'account: mai in Stato o nei log, via con ogni uscita (06-privacy.ts); la cartella tiene separati due account.
   type Avanza = (fatti: number, tot: number) => void;
@@ -21,7 +21,7 @@ const CopiaPdf = (() => {
    *  con l'ultimo pezzo: uno interrotto non lascia niente. Un pezzo ha 2 minuti, il file intero nessun limite; se scadono, dalla volta
    *  dopo i pezzi sono la metà (minimo 256 KB, la misura di Drive): bastano 3 KB/s. */
   async function carica(D: typeof Drive, nome: string, dati: Blob, hash: string, cart: string, avanza?: Avanza): Promise<string> {
-    const k = 'imc-copia:' + hash + cart, N = dati.size, via = () => localStorage.removeItem(k); let dove: string | null | void = localStorage.getItem(k);
+    const k = 'imc-copia:' + hash + cart, N = dati.size, via = () => { aperte.delete(k); localStorage.removeItem(k); }; let dove: string | null | void = localStorage.getItem(k) || aperte.get(k);
     const manda = (corpo: Blob | string, da = '*') => D.firma(dove!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) }).catch(e => { if (e?.name === 'TimeoutError') pezzo = Math.max(pezzo / 2, 262144); throw e; });
     // 308 = «continua»: in Range c'è l'ultimo byte arrivato
     const arrivati = (r: Response, se: number) => { const x = /-(\d+)$/.exec(r.headers.get('Range') || ''); return x ? +x[1] + 1 : se; };
@@ -34,7 +34,7 @@ const CopiaPdf = (() => {
         headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/pdf', 'X-Upload-Content-Length': String(N) },
         body: JSON.stringify({ name: nome, parents: [cart], mimeType: 'application/pdf', appProperties: { imcHash: hash } }) });
       dove = ini.ok ? ini.headers.get('Location') : ''; if (!dove) throw await rifiuto(ini);
-      try { localStorage.setItem(k, dove); } catch (_) { /* memoria piena: la volta dopo ricomincia */ }
+      aperte.set(k, dove); try { localStorage.setItem(k, dove); } catch (_) { /* memoria piena: resta in `aperte` */ }
     }
     while (!r?.ok) {
       const a = Math.min(da + pezzo, N); if (N > pezzo) avanza?.(da, N);
