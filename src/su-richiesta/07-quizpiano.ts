@@ -29,7 +29,8 @@ const QuizPiano = (() => {
     const r = FontiStudio.daIndice(l, i), q = MappaPagine.dallIndice(l.indice!, l.mappa, l.indice![i].capitolo);
     let t = r.intervalli.map(x => ({ id: (l.pdf.find(f => f.nome === x.file) || {} as PdfLibro).id!, nome: x.file, da: x.da, a: x.a })).filter(x => x.id);
     // 04/12: l'ultimo argomento non ha fine nell'indice: le sue prime 20 pagine (si correggono nel passo Conferma)
-    if (!t.length && q && q.pdfDa) t = tratti(l, q.pdfDa, q.pdfDa + 19);
+    // 26/12: solo se l'inizio c'è: con quella parte del libro tolta proponeva le pagine di un'altra
+    if (!t.length && q && q.pdfDa && tratti(l, q.pdfDa, q.pdfDa)[0]) t = tratti(l, q.pdfDa, q.pdfDa + 19);
     return t.length ? { titolo: l.indice![i].capitolo, tratti: t } : null;
   }
   /** 04/12 (M1): pagine non trovate → mappa misurata dal PDF o una domanda, mai un vicolo cieco. */
@@ -44,7 +45,8 @@ const QuizPiano = (() => {
   function automatica(p: PkPiano | undefined, v: VocePiano | undefined, mat: string, tit = v ? v.t : ''): FonteQuizPiano | null {
     const u = p && v && ((p as PkPianoAI).unita || []).find(x => x.uid === (v as VocePianoAI).uid);
     // 17/12: il PDF della Biblioteca anche se il piano lo conosce con un altro id
-    if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [trattoUnita(p, u as Required<UnitaAI>)] };   // anche dall'indice: pagine stampate → PDF
+    // anche dall'indice: pagine stampate → PDF. 26/12: libro o parte che non c'è più = niente proposta (diceva «Indice» e poi si fermava): si sceglie dall'indice dei libri, o a mano
+    if (u && u.fileId && u.pagine) { const t = trattoUnita(p, u as Required<UnitaAI>); return t.id === 'indice' ? null : { titolo: u.titolo, tratti: [t] }; }
     const t = nq(tit);
     for (const l of libriDi(mat)) {
       const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
@@ -264,5 +266,5 @@ const QuizPiano = (() => {
     const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
     if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else inizio(); }); else inizio();   // mai un foglio vuoto
   }
-  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo } };
+  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo, daVoceIndice } };
 })();

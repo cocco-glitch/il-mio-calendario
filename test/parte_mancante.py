@@ -1,7 +1,8 @@
 """Libro in due parti, piano nato dall'indice, una parte nel cestino della Biblioteca o eliminata (26/12/2026, trovato da G). Prima si prendeva l'altra parte, con pagine negative (−10…−8): il lettore
 apriva la parte sbagliata a pagina 1 senza dirlo, e il quiz riceveva quelle pagine.
 - A parte nel cestino: lettore, lezione, quiz e «Libro e pagine» usano ancora quella, con le pagine giuste; B parte eliminata per sempre: nessun libro, e la lezione non si apre sull'altra;
-- C ciò che andava bene non cambia: un solo PDF (anche con una pagina oltre la fine), parti senza numero di pagine, due file senza numerazione, unità senza pagine.
+- C ciò che andava bene non cambia: un solo PDF (anche con una pagina oltre la fine), parti senza numero di pagine, due file senza numerazione, unità senza pagine;
+- D «Quiz» della voce con la parte eliminata: «Automatica» cerca nell'indice (prima proponeva «Indice» e poi si fermava), e un capitolo di quella parte non prende le pagine dell'altra.
 Due materie, italiano e inglese; 360 px. Uso: python3 test/parte_mancante.py"""
 import os, re
 from playwright.sync_api import sync_playwright
@@ -35,6 +36,14 @@ with sync_playwright() as p:
                 ('parti senza numero di pagine', [nudo(P1, 'pagine')], [], [500, 501], ['p1', 500, 501]), ('due file senza numerazione', [nudo(P1, 'segmentoDa'), nudo(P2, 'segmentoDa')], [], [13, 14], ['p2', 3, 4]), ('due file senza numerazione, oltre la fine', [nudo(P1, 'segmentoDa'), nudo(P2, 'segmentoDa')], [], [90, 91], ['p1', 90, 91])):
             r = f(pdf, cestino, pag); ok(r == atteso, 'C %s, %s' % (nome, che), r)
         r = pg.evaluate("() => { const x = fonteUnita(__p, { fileId: 'indice', pagine: [] }); return x ? x.l.nome : null; }"); ok(r == nome, 'C %s, unità senza pagine: il libro si trova ancora' % nome, r)
+        # ---------- D ----------
+        VOCE = "{ k: 'k1', uid: 'U1', t: 'Capitolo', livelloCognitivo: 1 }"; f([P2], [], [3, 5])
+        pg.evaluate("async () => { await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); const l = Stato.prendi(__p.vincoliAI.libro[0]); l.indice = [{ capitolo: '1 Capitolo', pagina: 3 }, { capitolo: '2 Seguito', pagina: 11 }]; l.mappa = { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 20, stampDa: '1' }] }; await Stato.salva(l, true); await caricaFontiStudio(); }")
+        pg.evaluate("() => void QuizPiano.apri(__p, " + VOCE + ")"); riga = pg.locator('dialog[open] .gruppo button', has_text='Automatica'); riga.wait_for(); t = riga.inner_text()
+        ok('Indice' not in t and 'nell’indice dei tuoi libri' in t, 'D %s, parte eliminata: «Automatica» cerca nell’indice, non propone un PDF che non c’è' % nome, t)
+        riga.click(); pg.locator('dialog[open]', has_text='1 Capitolo').wait_for(); r = pg.locator('dialog[open]').last.inner_text(); ok('1 Capitolo' in r and 'Vol 11-20' not in r, 'D %s: il tocco apre l’elenco degli argomenti, non le pagine dell’altra parte' % nome, r); pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+        r = pg.evaluate("() => { const l = Stato.prendi(__p.vincoliAI.libro[0]); return [0, 1].map(i => QuizPiano.interni.daVoceIndice(l, i)?.tratti.map(x => [x.id, x.da, x.a]) || null); }"); ok(r == [None, [['p2', 1, 10]]], 'D %s: il capitolo della parte che manca non prende le pagine dell’altra; quello della parte rimasta resta' % nome, r)
+        f([P2], [P1], [3, 5]); r = pg.evaluate("() => QuizPiano.automatica(__p, " + VOCE + ", __p.vincoliAI.materiaCodice).tratti.map(x => [x.id, x.da, x.a])"); ok(r == [['p1', 3, 5]], 'D %s, parte nel cestino: «Automatica» la usa' % nome, r)
     c.close(); b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
