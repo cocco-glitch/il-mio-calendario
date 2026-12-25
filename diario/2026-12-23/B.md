@@ -3782,3 +3782,6 @@
 
 ## 17:16Z
 - 17:16Z D: sì a ef900443 (A); soglie per F e per «Salva su Drive» scritte prima.
+
+## 17:18Z
+- 17:18Z D: sì a 0c228ed1 da solo; resta il no a f0fd9d92. Ora prova F.
