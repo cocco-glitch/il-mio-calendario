@@ -101,10 +101,15 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 ## RESTI delle voci chiuse (25/12, da G): piccoli, non perderli
 - R1 `in corso` note ed evidenziazioni: mai provate col metodo dei fogli aperti (da 6g.1.al). **E, prova col metodo dei guasti, per il 28.** **22:49Z E: 12 casi × 3 giri, difetto curato 9a2387eb (28/12), MEDIO, GIÀ ONLINE: «Salva come appunto» da una domanda del quiz riscriveva l’appunto fatto da un’altra se prima se ne nascondeva una, 3 su 3; gli appunti già riscritti non si recuperano. Le lezioni non hanno note né evidenziazioni, stanno nei quiz.** **23:34Z A: 5 su 6; regressione rara, due domande con lo stesso id (solo da file importati) si riscrivono; cura di una riga, a E.**
 - R1.a `dopo l’11/01`, bassi, da E: corretta una domanda già evidenziata il segno copre altre parole (3 su 3); dopo «Ricomincia» la nota di prima non si raggiunge da «Riprendi quiz».
-- R13 `in corso` (E, prova): una giornata intera nell’app dentro Claude con il connettore di Drive che rifiuta, tarda o dà un pezzo in meno, su fbd176b7.
+- R13 `in corso` (E, prova): una giornata intera nell’app dentro Claude con il connettore di Drive che rifiuta, tarda o dà un pezzo in meno, su fbd176b7. **23:37Z tre difetti, sotto; il resto regge, da rifare tre volte.**
+  - R13.a `da verificare` (E 5525f37a, 28/12), GRAVE, GIÀ ONLINE nell’app dentro Claude: una foto aggiunta a un appunto non entra mai (manca il motore che legge il testo, dopo 122 s errore e foto persa); sul sito succede solo se quei file non arrivano. CAUTELA: fino al 28 le foto si aggiungono dal sito.
+  - R13.b `da verificare` (E f29ce320, 28/12), GRAVE, GIÀ ONLINE ovunque: la risposta scritta al «Perché…?» in lezione restava solo se Wind la correggeva; persa 9 su 9 con Claude che rifiuta o muto, o chiudendo prima di «Controlla».
+  - R13.c `da verificare` (E 1e8bfbbf, 28/12), MEDIO: PDF con un pezzo mancante = pagina bianca senza messaggio.
+  - R13.d `in corso` (E, 28/12): foto aggiunta nell’app dentro Claude resta su quel dispositivo; due testi decisi da B.
+  - R13.e `dopo l’11/01`: lettore fermo 100 s su «Apro il PDF…» e lezione 200 s su «Wind divide le pagine…» senza dire che la rete è lenta; «Chiudi» funziona.
 - R14 `in corso` (G, prova): pagina aperta a lungo senza ricaricare (memoria e lentezza), studio a cavallo della mezzanotte, voto annullato che potrebbe tornare dopo la sincronizzazione. Giornata piena VERDE il 25/12 23:04Z, 6 giri, 19 controlli su 19.
 - R15 `dopo l’11/01`, decisione dell’utente, da G (letto in 07-extra.ts, non provato): «Tempo di studio» conta timer e lezioni, non quiz e carte fatti senza timer.
-- R2 `in corso` file orfano in «Biblioteca app» se un libro si elimina a metà copia: esito non scritto (da 6g.1.v). **E, 25/12 22:49Z.**
+- R2 `fatto` file orfano in «Biblioteca app» se un libro si elimina a metà copia: esito non scritto (da 6g.1.v). **E, 25/12 22:49Z.** **23:37Z E: 3 giri, il libro non torna, 1 file resta in «Biblioteca app», 0 doppioni. Bassi, dopo l’11/01: l’avviso «1 PDF copiato» anche se eliminato; un libro grande continua a caricare gli altri pezzi (letto).**
 - R3 `da verificare` senza data il testo dice «L’esame di … è oggi» (da N50). **E, 28/12.** **22:41Z E: 1d127c62; testo deciso da B: «L’esame di Biologia non ha una data: mettila per ricalcolare.»**
 - R4 `da verificare`, bassa «Riprendi quiz» in Oggi lascia il quiz com’era (da 5.12.y). **E, 28/12.** **22:41Z E: 1548bf16.**
 - R5 `da fare` VoiceOver mai provato sui quiz (da 6h.14): serve un dispositivo vero.

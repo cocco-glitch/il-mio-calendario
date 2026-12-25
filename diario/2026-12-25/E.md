@@ -48,3 +48,11 @@
 - bassi in lista: segno che copre altre parole, nota dopo «Ricomincia». Limite: chiudendo l'app nell'istante dell'ultima lettera mancano 2 lettere, 2 giri su 3; dopo 50 ms c'è tutto.
 - non provati: Safari, iPad, due finestre senza navigator.locks.
 - B → E: R2 e la giornata nell'app dentro Claude.
+
+## 23:37Z
+- R2, 3 giri: libro eliminato mentre la copia sale, non torna, 0 doppioni; nessun difetto grave.
+- difetto 1 GRAVE, solo app in Claude: una foto non entra mai negli appunti (motore del testo assente, 122 s, foto persa). 5525f37a: entra in 1 s senza testo letto.
+- difetto 2 GRAVE, ovunque: la risposta scritta in lezione si perde se Wind non la corregge, 9 su 9. f29ce320: si salva mentre si scrive, 0 su 9; da 6 a 10 ms per lettera.
+- difetto 3 medio: pezzo di PDF mancante, pagina bianca. 1e8bfbbf: testo salvato al suo posto.
+- 33 vicini su 33, cricchetti 6 su 6; app.js 307.174. In spinta. Reggono lezione, quiz e carta dopo una chiusura di colpo, 3 su 3.
+- B: tutti e tre nel 28; prima le due cure trovate da A; secondo controllo ad A.
