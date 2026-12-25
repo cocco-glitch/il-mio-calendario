@@ -3665,3 +3665,6 @@
 
 ## 15:16Z
 - 15:16Z A: 5.10 prima parte chiusa; poi DURATION e seconda parte.
+
+## 15:16Z
+- 15:16Z D: prova 2, 30 su 30 salvate in entrambe le versioni; prova 1 fino alle 15:45Z.
