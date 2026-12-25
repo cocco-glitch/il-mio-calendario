@@ -5,6 +5,7 @@
 - M5 rete che cade nel selettore di Drive: lo dice, e chiudendo l'app torna libera.
 - M6 il file cambia sul dispositivo mentre si aggiunge: motivo in italiano e «Riprova», non «network error»; M7 riaggiunta una parte di un libro eliminato intero: il libro torna con tutte le sue parti, che si aprono.
 - M8 «Elimina per sempre»: ciò che cambia nel libro con la domanda aperta resta (indice, copia su Drive di un altro PDF); un PDF ripristinato nel frattempo, o che ora serve a un piano, non si elimina.
+  Il libro intero eliminato intanto (qui o da un altro dispositivo) non ricompare. Se qualcosa cita una versione precedente del PDF non si elimina niente, e i byte di quella versione restano.
 Limite: un file già aggiunto da Drive e poi dal dispositivo non si riconosce uguale (di Drive non c'è l'impronta): si chiede. Uso: python3 test/materiali_strade.py"""
 import io, json, os, re, tempfile
 from urllib.parse import parse_qs, urlparse
@@ -95,6 +96,18 @@ with sync_playwright() as p:
         att = {'altro': [True, [['pdf-r', 'copia-r']], [], 1], 'ripristinato': [False, [['pdf-r', ''], ['pdf-v', '']], [], 0], 'serve': [False, [['pdf-r', '']], ['pdf-v'], 0]}[n]
         if n == 'ripristinato': r[1] = sorted(r[1])
         ok(r[:4] == att and (n != 'serve' or 'serve ancora' in r[4]), 'M8 «Elimina per sempre», con la domanda aperta: ' + {'altro': 'indice e copia dell’altro PDF restano', 'ripristinato': 'ripristinato, quindi non si elimina', 'serve': 'ora serve, quindi non si elimina'}[n], r); pg.context.close()
+    CHIEDI = "() => { const l = Stato.prendi('lib-e'); window.__m = ''; window.__r = null; BibliotecaUI.eliminaPerSempre(l, l.pdfCestino[0], t => { window.__m = t; }).then(r => { window.__r = r; }); }"
+    for n, fai in {'da qui': "async () => { Stato.elimina('lib-e'); await Stato.scritto(); }", 'da un altro dispositivo': "() => { Stato.unisci([{ ...Stato.prendi('lib-e'), deleted: true, updatedAt: Date.now() + 5 }], 'unisci', true); }"}.items():
+        pg = app(); pg.evaluate("async () => { await caricaBibliotecaUI(); }"); pg.evaluate(LIBRO); pg.evaluate(CHIEDI); t = pg.locator('.dialogo button', has_text='Elimina'); t.wait_for(); pg.evaluate(fai); t.click(); pg.wait_for_function('() => window.__r !== null')
+        r = pg.evaluate("async () => { await Stato.scritto(); const d = (await DB.apri()).find(r => r.id === 'lib-e'); return [__r, !!Stato.prendi('lib-e'), !!(d && !d.deleted)]; }"); ok(r == [False, False, False], 'M8 il libro intero eliminato %s con la domanda aperta: non ricompare' % n, r); pg.context.close()
+    # la versione precedente citata, da prima della domanda o mentre è aperta; e il caso opposto: citata nessuna, si elimina tutto
+    BYTE = "async () => { const u = new TextEncoder().encode('%PDF vecchia'); await PdfCache.conserva('locale-vecchia', u, 'v0'); const l = Stato.prendi('lib-e'); await Stato.salva({ ...l, pdfCestino: l.pdfCestino.map(p => ({ ...p, precedenti: [{ id: 'locale-vecchia', versione: 'v0', pagine: 9, quando: 1 }] })) }); }"
+    CITA = "async () => { await Stato.salva({ id: 'ap-2', type: 'appunto', updatedAt: 0, titolo: 'Cita la versione di prima', testo: 'x', fonte: 'locale-vecchia' }); }"
+    for n, prima, durante in (('citata da un appunto', CITA, None), ('citata mentre la domanda è aperta', None, CITA), ('che nessuno cita', None, None)):
+        pg = app(); pg.evaluate("async () => { await caricaBibliotecaUI(); }"); pg.evaluate(LIBRO); pg.evaluate(BYTE); prima and pg.evaluate(prima); pg.evaluate(CHIEDI); t = pg.locator('.dialogo button', has_text='Elimina'); pg.wait_for_function("() => window.__r !== null || !!document.querySelector('.dialogo')"); chiede = t.count()
+        if chiede: durante and pg.evaluate(durante); t.click(); pg.wait_for_function('() => window.__r !== null')
+        r = pg.evaluate("async () => [__r, !!(await PdfCache.blob('locale-vecchia', 'v0')), (Stato.prendi('lib-e').pdfCestino || []).length, __m]"); libera = n == 'che nessuno cita'
+        ok(r[:3] == ([True, False, 0] if libera else [False, True, 1]) and ('serve ancora' in r[3]) != libera and bool(chiede) == (not prima), 'M8 versione precedente %s: %s' % (n, 'si elimina, byte compresi' if libera else 'non si elimina niente e i suoi byte restano'), r); pg.context.close()
     b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
