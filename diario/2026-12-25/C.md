@@ -2,3 +2,11 @@
 ## 21:32Z
 - testi a, b, c nel codice; b dice «immagini» come l'elenco già in uso (scelta di B, da riferire all'utente).
 - prova: 3 test vicini su 22 finiti, 3 verdi (drive_muto, audio_copia_chiusa, perdita_muta). drive_muto dura 493 s: B chiede di dividerlo senza togliere prove.
+
+## 21:35Z
+- prova: 6 test vicini su 22 finiti, 6 verdi.
+- commit: 80e9f9a7 in locale (be + bn sopra 3cd941e0), tre testi approvati.
+- prova: drive_muto diviso in tre file, stesse prove, circa 3 minuti l'uno.
+- esito: N54 già online dal 24/12; resta G12 per il 27.
+- limiti di D: L2, L3, L4, L5 coperti (38-57 ms contro 42); L1 manca sulle modifiche per cambio account e scollegamento; L6 da rifare su ab27100e.
+- prossimo: L1, L6, G12, testa del 27; davanti passa l'unione del 26.
