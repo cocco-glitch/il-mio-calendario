@@ -5,6 +5,7 @@
 - E «Scarica»: sul telefono foglio «Condividi» con l'audio intero; se rifiuta, lo scarico normale; se lo chiudi, niente. Sul computer lo scarico. Audio illeggibile: lo dice, mai un file vuoto.
 - F senza chiave Groq (anche con Drive che non risponde): si registra lo stesso, l'elenco c'è, niente «Trascrivi»; «Inserisci la chiave» la chiede lì, e poi «Trascrivi» compare. Con la sola chiave Claude è uguale.
 - G registrando da un appunto la registrazione ne tiene il nome e la durata vera.
+- I testo già nell'appunto, l'audio aspetta la copia su Drive: lo dice, niente «Trascrivi» (non si aggiunge due volte), «Butta» avverte che è l'unica copia.
 - H tasti da 44 px, niente fuori dallo schermo a 320, 360 e 1180 px, chiaro e scuro; il foglio scorre fino all'ultima riga.
 Prima: solo le due più recenti, «Butta» le cancellava tutte, e senza chiave erano irraggiungibili. Microfono, condivisione e trascrizione finti; nessuna rete."""
 import os, re
@@ -46,6 +47,11 @@ with sync_playwright() as p:
     for k, n in (('Lezione 23', 2), ('Sinapsi', 1), ('La membrana', 0)):
         tasto(pg, k, 'Butta'); pg.locator('dialog .dialogo').last.get_by_role('button', name='Butta').click(); quante(pg, n)
     pg.wait_for_selector('.foglio-sfondo', state='detached'); ok(pg.evaluate(CI) == ['', 0], 'B tolta l’ultima, il foglio si chiude'); fine(ctx, pg, 'B')
+
+    ctx, pg = pagina([['reg-1', 6, {'quando': '2026-12-25T08:15:00Z', 'app': 'Sinapsi', 'agg': True}], ['reg-2', 6, {'quando': '2026-12-24T08:15:00Z', 'app': 'Midollo'}]]); elenco(pg, 2); r = pg.evaluate(RIGHE)
+    ok(r[0][2:] == ['Testo già nell’appunto. Si toglie da qui quando la copia è su Drive.', 'Scarica', 'Butta'], 'I chi aspetta la copia lo dice, senza «Trascrivi» (%s)' % r[0][2:]); ok(r[1][2:] == ['Solo su questo dispositivo', 'Trascrivi', 'Scarica', 'Butta'], 'I l’altra è come sempre (%s)' % r[1][2:])
+    pg.keyboard.press('Escape'); pg.evaluate("() => Stato.salva({ ...imp(), audioSuDrive: false })"); elenco(pg, 2); ok(pg.evaluate(RIGHE)[0][2] == 'Testo già nell’appunto. Solo su questo dispositivo.', 'I col caricamento spento (%s)' % pg.evaluate(RIGHE)[0][2])
+    tasto(pg, 'Sinapsi', 'Butta'); d = pg.locator('dialog .dialogo').last; d.wait_for(); t = d.inner_text(); ok('Il testo è già nell’appunto. L’audio è solo su questo dispositivo: non si recupera.' in t, 'I «Butta» avverte che è l’unica copia (%s)' % t.replace('\n', ' ')); d.get_by_role('button', name='Butta').click(); quante(pg, 1); ok(pg.evaluate(CI) == ['reg-2', 6], 'I e toglie solo quella'); fine(ctx, pg, 'I')
 
     ctx, pg = pagina(); elenco(pg, 4); tasto(pg, 'Sinapsi', 'Trascrivi'); pg.locator('.audio-pillola.pronta').wait_for(); ok(pg.evaluate("() => [...new Set(__tr)]") == ['reg-1.'] and not pg.locator('.foglio-sfondo').count(), 'C trascrive quella toccata, e il foglio si chiude (%s)' % pg.evaluate('__tr')); ok(pg.evaluate(CI)[0].count('reg') == 5, 'C e resta salvata finché non la aggiungi'); fine(ctx, pg, 'C')
 

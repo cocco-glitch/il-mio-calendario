@@ -123,7 +123,7 @@ const Lezioni = (() => {
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
  *  o la butti: una trascrizione fallita o l'app chiusa non la perdono più. «🎙 Lezione audio» la ripropone. */
-type Reg = { id: string; nome: string; tipo: string; n: number; quando: string; viva?: number; lez?: string; gia?: Gia; app?: string; ms?: number; drive?: string };   // lez: la prima parte della stessa lezione; app: l'appunto da cui è nata; ms: durata
+type Reg = { id: string; nome: string; tipo: string; n: number; quando: string; viva?: number; lez?: string; gia?: Gia; app?: string; ms?: number; drive?: string; agg?: boolean };   // lez: la prima parte della stessa lezione; app: l'appunto da cui è nata; ms: durata
 const Registrazioni = (() => {
   let dbc: (() => Promise<IDBDatabase | null>) | null = null;
   const db = () => (dbc ||= idbCache(dbAudio, 'reg'))();   // 17/12: riaperta se iPadOS chiude la connessione mentre registri; creata al primo uso
@@ -146,7 +146,13 @@ const Registrazioni = (() => {
   const elenco = async () => ((await fai<Reg[]>('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
   const audio = async (m: Reg) => new Blob((await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
   const elimina = async (id: string) => { if (typeof Proteggi !== 'undefined') await Proteggi.inCorso; return fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); }); };   // 25/12: prima finisce la copia su Drive
-  return { aggiungi, segna, elenco, audio, elimina };
+  /** Il testo è nell'appunto: con la copia su Drive accesa l'audio resta finché non è confermata, poi si toglie da solo (AudioDrive). Se no si toglie subito. */
+  const aggiunta = async (id: string) => {
+    if (IN_ARTEFATTO || !Drive.collegato || imp().audioSuDrive === false) return elimina(id);
+    await fai('readwrite', r => { const q = r.get(id); q.onsuccess = () => { if (q.result) r.put({ ...q.result, agg: true }, id); }; });
+    await Privacy.conProteggi(); return Proteggi.caricaAudio(id);
+  };
+  return { aggiungi, segna, elenco, audio, elimina, aggiunta };
 })();
 
 /** 24/12: registrazioni che si stanno facendo o trascrivendo: non si trascrivono né si buttano dal menu, neanche da un'altra scheda. Il segno per le altre schede è
@@ -295,7 +301,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
       h('div.tenue.piccolo', null, r.seg.length + ' frasi · ' + Lezioni.mmss(r.seg[r.seg.length - 1].e) + ' di audio · ' + r.corr.length + ' correzioni dell\'AI (togli la spunta per tenere l\'originale; ▶ per riascoltare).'),
       player, lista,
       h('button.btn.neutro', { type: 'button', onclick: async function su(): Promise<void> { try {   // intervento D: la registrazione salvata va sullo stesso file del caricamento automatico (niente doppione)
-        if (id && imp().audioSuDrive !== false) { await Privacy.conProteggi(); await Proteggi.caricaAudio(); if ((await Proteggi.soloQui()).audio) throw new Error('caricamento non riuscito'); }
+        if (id && Drive.collegato) { await Privacy.conProteggi(); if (!await Proteggi.caricaAudio(id)) throw new Error('caricamento non riuscito'); }
         else { const A = D || Drive.per(), c = await A.sottocartella('Lezioni audio'); await A.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4'); }
         avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».'); } catch (e) { Drive.avvisa(e, su, 'Audio non salvato su Drive. '); } } }, '☁︎ Salva anche l\'audio su Drive')),
       salva: () => {
@@ -304,7 +310,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
           if (c.ok) { MemoriaIA.nota('audio', 'correzione', d.prima, d.dopo); for (const w of d.dopo.split(/\s+/)) if (w.length > 5) MemoriaIA.nota('audio', 'termine', w.replace(/[.,;:!?]/g, ''), null, .5); }
           else MemoriaIA.smentisci('audio', 'correzione', d.prima);
         }
-        const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; }); void Promise.resolve(aggiungi(Lezioni.inMarkdown(seg, nome), !!id)).then(si => { if (id && si !== false) void Registrazioni.elimina(id); }); setTimeout(() => URL.revokeObjectURL(url), 60000); } });
+        const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; }); void Promise.resolve(aggiungi(Lezioni.inMarkdown(seg, nome), !!id)).then(si => { if (id && si !== false) void Registrazioni.aggiunta(id); }); setTimeout(() => URL.revokeObjectURL(url), 60000); } });
     void fs2;
   }
 }

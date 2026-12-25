@@ -81,6 +81,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `wind-aspetto.js` | windaspetto | 23/12: aspetto di Wind scelto dallo studente (stile, colori, accessori); solo se ne ha scelto uno o apre «Il tuo Wind» |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
+| `audio-drive.js` | audiodrive | 25/12 3.3.i (soglie di D): la copia delle registrazioni su Drive, con id chiesto prima e impronta; uscita da proteggi.js, caricata solo se c'è qualcosa da mandare, tetto 2 KB |
 | `registrazioni.js` | registrazioni | 25/12 3.3.i (schizzo ok utente via B): «Registrazioni salvate (N)» di «Lezione audio»: trascrivi, scarica o butta una per una; al primo tocco, tetto 2 KB |
 | `audio-dividi.js` | audiodividi | 24/12: divide un audio lungo senza decodificarlo; uscito da lezioni-audio.js, solo oltre 24 MB o per riascoltare i punti dubbi |
 | `quiz-sessione.js` | quizsessione, risultatoquiz, unita, giudizioquiz |  |
