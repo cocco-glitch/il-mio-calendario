@@ -14,7 +14,7 @@ const QuizRifare = (() => {
    *  o «Elimina» la sua statq resta, con lo storico, ma non conta più tra le dovute. Le schede del proprietario si leggono
    *  solo in modo asincrono: per loro basta la scheda. */
   const risolvibile = (s: StatQ) => {
-    if (!s.sk) return false;
+    if (!s.sk || Stato.prendi<ModQ>('mq-' + s.id.slice(3))?.nascosta) return false;
     const l = ArchivioQuiz.scheda(s.sk);   // U-030 A1: quiz creati in app e pacchetti dalla facciata (domande nascoste escluse)
     return l ? l.some(d => 'sq-' + d.id === s.id) : !!trovaScheda(s.sk);
   };

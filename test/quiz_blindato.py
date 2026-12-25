@@ -3,7 +3,7 @@ Domande scritte qui, niente AI né rete. Uso: python3 test/quiz_blindato.py [let
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
-srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFZ')
+srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZ')
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:300]))
     if not c: err.append(m)
@@ -132,6 +132,35 @@ with sync_playwright() as p:
         g = quiz('neuro', [mc('f%d' % i) for i in range(1, 6)]); r = g.evaluate('''async () => { const g = n => ymd(piuGiorni(new Date(), n)), s = (i, due, tag) => Stato.salva({ id: 'sq-f' + i, type: 'statq', updatedAt: 0, sk: 'qc-p', n: 1, ok: 0, neuro: { due: g(due), tag } }, true);
           s(1, -5, []); s(2, -1, ['illusione_competenza']); s(3, 0, []); s(4, 1, []); s(5, 9, ['illusione_competenza']); const id = l => l.map(x => x.id.replace('sq-', '')); return [id(QuizRifare.dovute()), QuizRifare.conta(), id((await QuizRifare.domande()).domande), id((await QuizRifare.domande(10, new Set(['sq-f3']))).domande), id((await QuizRifare.domande(2)).domande)]; }''')
         ok(r == [['f2', 'f1', 'f3'], 3, ['f2', 'f1', 'f3'], ['f3'], ['f2', 'f1']], 'F da rifare: solo le scadute, «sicuro ma sbagliato» prima, poi le più vecchie; se ne scelgo una, solo quella', r)
+    if 'H' in GR:   # «Nascondi domanda» in un quiz creato in app: non torna, e il quiz a metà resta dov'era
+        VOCI = "() => " + ULT + ".stato.P.map(x => [x.d.id, x.ok ?? x.risposta ?? null]).sort()"
+        def nascondi(g, risposta=True):
+            g.click('[data-az=modifica]')
+            if not risposta: g.click('[data-az=fontisi]')   # prima di rispondere avvisa e annulla la domanda
+            g.wait_for_selector('.ed-opz input'); g.get_by_role('button', name='Nascondi domanda').click(); g.get_by_role('button', name='Nascondi', exact=True).click(); avviso(g, 'Domanda nascosta')
+        def riapri(g, attendi='.qz-domanda'): g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); apri(g, attendi)
+        def risp(g, *q):
+            for i in q: va(g, i); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g)
+        altrove = lambda g, i, n: g.evaluate("async ([i, n]) => { await Stato.salva({ ...(Stato.prendi('mq-' + i) || { id: 'mq-' + i, type: 'modq', updatedAt: 0, qid: i, sk: 'qc-p' }), nascosta: n }, true); await Stato.scritto(); }", [i, n])   # come arriva dalla sincronizzazione
+        tre = lambda: quiz('neuro', [mc('h1'), mc('h2'), mc('h3')])
+        for come in ('dopo averla risposta', 'senza averla risposta'):
+            g = tre(); risp(g, 'h1', *(['h2'] if come[0] == 'd' else [])); va(g, 'h2'); nascondi(g, come[0] == 'd'); riapri(g); r = g.evaluate(VOCI); g.reload(); g.wait_for_selector('.tabbar'); g.locator('.tabbar button', has_text='Oggi').click(); g.locator('.adesso-quiz', has_text='Riprendi quiz').click(); g.wait_for_selector('.qz-domanda')
+            ok(r == g.evaluate(VOCI) == [['h1', False], ['h3', None]], 'H nascosta %s: riaperto dall’elenco e da Oggi resta fuori, le altre risposte ci sono' % come, [r, g.evaluate(VOCI)])
+        g.evaluate("() => Stato.salva({ id: 'sq-h2', type: 'statq', updatedAt: 0, sk: 'qc-p', n: 1, ok: 0, neuro: { due: '2026-01-01', tag: [] } }, true)"); r = g.evaluate("() => QuizRifare.dovute().map(x => x.id)"); ok('sq-h2' not in r, 'H la nascosta non è fra i quiz da rifare', r)
+        risp(g, 'h3'); consegna(g); g.wait_for_selector('.qz-punti'); g.click('[data-az=ripristina]'); avviso(g, 'Ripristinate'); g.click('[data-az=tutto]'); g.wait_for_selector('.qz-domanda'); r = [x[0] for x in g.evaluate(VOCI)]; ok(r == ['h1', 'h2', 'h3'], 'H «Ripristina» dal risultato e «Rifai tutto»: tornano tutte e tre', r)
+        for via in ('elenco', 'Oggi'):   # nascosta su un altro dispositivo col quiz a metà qui, poi ripristinata: torna con la risposta che aveva
+            g = tre(); risp(g, 'h1', 'h2'); altrove(g, 'h2', True); (riapri if via == 'elenco' else riavvia)(g); a = g.evaluate(VOCI); altrove(g, 'h2', False); (riapri if via == 'elenco' else riavvia)(g); r = [a, g.evaluate(VOCI), [x[:3] for x in g.evaluate(STQ)]]
+            ok(r == [[['h1', False], ['h3', None]], [['h1', False], ['h2', False], ['h3', None]], [['sq-h1', 1, 0], ['sq-h2', 1, 0]]], 'H da %s: nascosta altrove esce, ripristinata torna con la sua risposta, niente contato due volte' % via, r)
+        g = tre(); risp(g, 'h1')   # tutte nascoste, una alla volta
+        for i in ('h1', 'h2', 'h3'): va(g, i); nascondi(g, i == 'h1')
+        g.wait_for_function("() => !document.querySelector('.qz-domanda')"); a = g.evaluate("() => Studio.prog('qc-p')?.punteggio ?? null"); riapri(g, '.visore .vuoto button'); t = g.inner_text('.visore .vuoto'); g.click('.visore .vuoto button'); g.wait_for_selector('.qz-domanda'); r = g.evaluate(VOCI)
+        ok(a is None and '(3)' in t and r == [['h1', False], ['h2', None], ['h3', None]], 'H tutte nascoste: nessun voto registrato, «Ripristina» le riporta con la risposta data', [a, t, r])
+        g = tre(); risp(g, 'h1', 'h2'); altrove(g, 'h2', True)   # quiz a metà lasciato dalla versione di prima: la nascosta era già stata tolta dalla sessione, senza metterla da parte
+        g.evaluate("async () => { const r = JSON.parse(JSON.stringify(" + ULT + ")); r.stato.P = r.stato.P.filter(x => x.d.id !== 'h2'); r.dati.domande = r.dati.domande.filter(d => d.id !== 'h2'); r.stato.P.forEach(x => { x.indice = r.dati.domande.findIndex(d => d.id === x.d.id); }); r.stato.cur = 0; delete r.stato.tolte; await Stato.salva(r, true); }")
+        riapri(g); a = g.evaluate(VOCI); g.evaluate("() => { Stato.elimina('mq-h2'); }"); riapri(g); r = [a, g.evaluate(VOCI)]; ok(r == [[['h1', False], ['h3', None]], [['h1', False], ['h2', None], ['h3', None]]], 'H quiz a metà della versione di prima: riprende, e la ripristinata si aggiunge', r)
+        g = quiz('esame', [mc('h1'), mc('h2'), mc('h3')])   # Esame: la risposta data ma non consegnata
+        for i in ('h1', 'h2'): va(g, i); g.locator('.qz-opz-b', has_text='bi').click()
+        altrove(g, 'h2', True); riapri(g); a = len(g.evaluate(VOCI)); altrove(g, 'h2', False); riapri(g); r = [a, [x for x in g.evaluate(VOCI) if x[1] is not None]]; ok(r[0] == 2 and [x[0] for x in r[1]] == ['h1', 'h2'], 'H Esame: anche le risposte non consegnate tornano', r)
     if 'Z' in GR:   # archivio dei quiz creati: tolta, riscritta, id doppio, modifica fatta nel quiz
         g = quiz('neuro', [mc('w1'), mc('w2'), mc('w3')]); r = g.evaluate('''async () => { const q = () => JSON.parse(JSON.stringify(ArchivioQuiz.quiz('qc-p'))), nel = async () => { await Stato.scritto(); const d = await DB.apri(); return d.filter(x => x.type === 'qdom' && x.quiz === 'qc-p' && !x.deleted).map(x => [x.d.id, x.d.q]).sort(); }, out = [];
           let x = q(); x.domande = x.domande.filter(d => d.id !== 'w2'); await ArchivioQuiz.salvaQuiz(x); out.push(await nel());
