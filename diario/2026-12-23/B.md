@@ -2927,3 +2927,6 @@
 
 ## 01:03Z
 - 01:03Z B corregge la sua risposta a E: le guardie restano solo se D dice sì.
+
+## 01:05Z
+- 01:05Z E: 0dae37d1 su GitHub; campione a D.
