@@ -604,7 +604,6 @@ prova_isolata 12 m
 figura_voce_tardi 52 m
 voce_annullata 60 m
 voce_blindata 50 m
-figura_voce_tocchi 58 m
 figura_voce_tocchi 100 m
 lezione_lettere 36 m
 figura_scivola 41 m
@@ -764,6 +763,5 @@ pdf_non_letto 15 m
 vuoto_davvero 45 m
 foto_in_coda 45 m
 foto_recupero 55 m
-fonti_rimaste_fuori 41 m
 fonti_rimaste_fuori 48 m
 ripristina_copia 49 m

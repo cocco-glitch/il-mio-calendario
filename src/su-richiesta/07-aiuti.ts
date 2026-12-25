@@ -192,6 +192,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-27', 'Backup: «Ripristina tutto» fa prima una copia di com’è adesso. Se cambi idea, la ritrovi in «Copie automatiche».', ['copie']],
+    ['2026-12-27', 'Crea quiz: se la ricerca su Drive lascia fuori dei file te lo dice, e puoi vedere e togliere tutti quelli trovati.', ['step']],
     ['2026-12-26', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
     ['2026-12-26', 'Gli avvisi suonano anche se li hai messi fino a 4 settimane prima dell’evento. E sul telefono «oggi» e «domani» sono giusti rispetto a quando arriva la notifica.', ['avvisi']],
     ['2026-12-26', 'Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.', ['pianoaltro']],
@@ -202,8 +204,6 @@ const Aiuti = (() => {
     ['2026-12-25', 'Lezione audio: col caricamento su Drive acceso, dopo «Aggiungi» l’audio resta qui finché la copia non è completa, poi si toglie da solo.', ['apstrumenti']],
     ['2026-12-25', 'Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.', ['lezione']],
     ['2026-12-25', 'Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.', ['avvisi']],
-    ['2026-12-25', 'Lezione audio: le registrazioni salvate stanno in un elenco, e ognuna si trascrive, si scarica o si butta da sola. Puoi registrare anche senza la chiave Groq.', ['apstrumenti']],
-    ['2026-12-25', 'Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.', ['scollega']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
