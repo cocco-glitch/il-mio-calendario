@@ -3141,3 +3141,6 @@
 
 ## 05:48Z
 - 05:48Z D: riprodotto; la testa finale aspetta la copertura di tutti e sette.
+
+## 05:50Z
+- 05:50Z F: una causa sola per D e per la CI; rimedio più semplice, in pre-push.
