@@ -3123,3 +3123,6 @@
 
 ## 05:28Z
 - 05:28Z CI di 3b7c5465 rossa in cambio_giorno; causa probabile d0107f11, che è già fuori dalla testa finale.
+
+## 05:30Z
+- 05:30Z F: limite 06:30Z per N60.
