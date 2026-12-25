@@ -3635,3 +3635,6 @@
 
 ## 14:44Z
 - 14:44Z C: ad283d53 in pre-push; CI finale in attesa (bry225hqd).
+
+## 14:48Z
+- 14:47Z CI 51802066487 su ad283d53; pacchetto pubM2 pronto; C raccoglie la quarta in locale.
