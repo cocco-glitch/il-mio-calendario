@@ -3183,3 +3183,6 @@
 
 ## 06:55Z
 - 06:53Z CI rossa in un test su N60; riprodotta, F corregge, poi testa e CI nuove.
+
+## 06:58Z
+- 06:57Z C: tabelle applicate, 15 verdi su 16; 7a a C, segno sul disco a F.
