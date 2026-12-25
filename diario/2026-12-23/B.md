@@ -3234,3 +3234,6 @@
 
 ## 08:05Z
 - UTENTE: «si e no»: sì alla frase delle modifiche non salvate; no, il tasto audio non era in alto a destra. La barra nuova esce dalla prossima uscita.
+
+## 08:07Z
+- 08:06Z UTENTE: due foto. Correzione di B: non era la barra vecchia, mancava il tasto di Claude.
