@@ -39,3 +39,10 @@
 - prova 27: con l'archivio illeggibile, 4 foto su 10 perse senza domanda in «Esci e cancella», cambio account e «Salva e scollega»; rosso su fbd176b7, verde ora. Una prima stesura perdeva una foto se falliva una sola lettura: presa da letture_fallite, corretta.
 - aperto: esci_cancella fuori tempo una volta sotto carico, poi 4 su 4 verdi; lo sta ripetendo.
 - prossimo: unione di 43e0b30d, poi i tre punti di G.
+
+## 22:50Z
+- commit 27 in locale 24ec27d0, discende da fbd176b7; app.js 306.221 su 307.200; backup.js 3 → 3,25 KB; tipi, cricchetti 6 su 6, Node 215 su 215; 22 prove vicine in corso.
+- mascotte_novita rosso fino alle 00:00Z (righe con data 27/12): non si tocca, si spinge dopo.
+- esci_cancella: rosso per una stesura intermedia sua, corretta, 6 su 6.
+- schizzo Oggi: una funzione sola per tessera, Agenda e «Adesso», con simulazioni e revisioni; simulazione fatta = c'è il suo record.
+- B: sì ai tre punti e ai testi, tre condizioni (mai «in ritardo», una sola in «Adesso», niente «0 su N» eterno); G12 dopo l'11/01; app.js fino a 302 KB solo se serve.
