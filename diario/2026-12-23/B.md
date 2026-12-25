@@ -3614,3 +3614,6 @@
 
 ## 14:27Z
 - 14:26Z F: elenco 3.3 fissato prima delle prove, approvato da B.
+
+## 14:29Z
+- 14:29Z A: c9365235 in locale (quarta); sì di B al controllo sui file .ics.
