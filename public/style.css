@@ -451,6 +451,7 @@ body:has(#pillole.su-tastiera > *) #avvisi#avvisi#avvisi { bottom: calc(var(--ta
   .testata-azioni:has(.solo-pc) .solo-pc { display: grid; } #app:has(.solo-pc) .fab { display: none; }
   .pagina.cal { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(150px, 24%); gap: 6px 8px; padding-top: 2px; }
   .pagina.cal > :last-child { grid-column: 1 / -1; }
+  .pagina.cal:has(.giorno-sel, .agenda) { height: auto; } .pagina.cal :is(.giorno-sel, .agenda) { margin-bottom: 12px; padding-bottom: 0; }   /* 25/12: alta quanto il contenuto, o l'ultimo impegno resta dietro la barra */
   .cal-barra { flex-flow: row wrap; gap: 6px 8px; } .cal-nav { flex: 1 1 230px; } .cal-titolo { font-size: 16px; white-space: nowrap; } .cal-barra .segmenti { flex: 1 1 236px; }
   .gr-giorno { flex-direction: row; justify-content: center; gap: 6px; padding: 4px 0; min-height: 36px; } .gr-scroll { padding-bottom: 12px; }
   .gr-fascia:not(:has(.gr-fascia-col ~ .gr-fascia-col)) { max-height: 62px; overflow-y: auto; }   /* Giorno: tante voci «tutto il giorno» scorrono, le ore restano */
