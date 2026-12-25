@@ -95,3 +95,8 @@
 - secondo controllo c9c437f1 (rituali): SÌ, 11 casi su 11, 4 rossi sulla base; foglio aperto alle 23:58 e salvato alle 00:02 ora resta nel suo giorno.
 - secondo controllo ac8eefdd (mazzi): 6 su 9; cartella eliminata altrove durante lo scaricamento di un file lascia un mazzo senza padre, 3 su 3; cura di una riga provata, 9 su 9.
 - B: la riga a F col test esteso; A passa a 9a2387eb e 6c5cac60 di E, poi Oggi.
+
+## 23:35Z
+- 6c5cac60: NO, 46 su 60; con la parte 2 o 3 tolta il capitolo prende pagine che non esistono nel PDF rimasto (mai contenuto di un'altra parte). Due limiti provati (07-fontistudio.ts:110, 07-quizpiano.ts:24): 60 su 60.
+- 9a2387eb: 5 su 6; due domande con lo stesso id si riscrivono, sulla base no; raro, solo file importati. Cura di una riga: 6 su 6.
+- B: le cure a E con due prove in più; A passa a a3350398, poi Oggi.
