@@ -3680,3 +3680,6 @@
 
 ## 15:30Z
 - 15:28Z D sì finale; 15:29Z app dentro Claude 1798212591-448b; main ad283d53 in push. A: note perse importando .ics con allarmi, cura nella quarta.
+
+## 15:30Z
+- 15:30Z F: gruppi S, M e V chiusi; nessun difetto; ora E e casi limite.
