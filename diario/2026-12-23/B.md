@@ -3434,3 +3434,6 @@
 
 ## 10:59Z
 - 10:59Z F: difetto introdotto da 25932139, trovato prima di uscire; commit in arrivo.
+
+## 11:11Z
+- 11:11Z A: testi per Ricalcola su più piani e foglio «Pagine».
