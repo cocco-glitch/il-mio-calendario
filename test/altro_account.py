@@ -106,15 +106,15 @@ with sync_playwright() as p:
     ok(q.evaluate("() => Drive.logout() || Drive.firma('https://www.googleapis.com/drive/v3/files').then(() => 'partita', e => e.message)") == 'NOLOGIN', 'senza un account collegato non parte niente'); ok(not q.errori, 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
     # 12. la sync intera di UNO è a metà (dentro ogni sua richiesta, una alla volta), «Esci soltanto» ed entra DUE
     for passo in PASSI or range(1, 20):   # PASSI=4,4,4: solo questi, tante volte quante sono scritti (per misurare un rosso raro sotto carico)
-        q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false); }""", passo)
-        try: q.wait_for_function('() => window.__ferma', timeout=2500)
-        except Exception: q.context.close(); break   # la sync ha meno richieste di così
+        q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false).finally(() => { window.__finita = 1; }); }""", passo)
+        q.wait_for_function('() => window.__ferma || window.__finita', timeout=20000)   # 25/12: prima 2,5 s e poi basta: una macchina lenta sembrava una sync con meno richieste
+        if not q.evaluate('() => window.__ferma'): q.context.close(); break   # la sync ha meno richieste di così
         q.evaluate("() => { Drive.logout(); __chi = sessionStorage.chi = 'due'; Drive.login(); setTimeout(() => __via(), 60); }")
         # due esiti giusti: UNO aveva già spedito tutto e DUE è dentro, oppure qui resta qualcosa di solo UNO e DUE è fermato con la spiegazione
         q.wait_for_function("() => typeof Drive !== 'undefined' && (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
         dentro = q.evaluate('() => !!Drive.stato.email'); salvo = 'Segreto di UNO' in corpi('uno') if dentro else q.evaluate("() => !!Stato.prendi('di-uno')")
         dove = 'sync di UNO ferma alla richiesta %d, poi DUE (%s): ' % (passo, 'entra' if dentro else 'è fermato e gli si dice perché')
         ok('Segreto di UNO' not in corpi('due'), dove + 'nel suo Drive niente di UNO'); ok(salvo, dove + 'UNO non perde nulla'); ok(not q.errori, dove + 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
-    if not PASSI: ok(3 < passo < 19, 'provate tutte le %d richieste della sync' % (passo - 1))
+    if not PASSI: ok(8 < passo < 19, 'provate tutte le %d richieste della sync (almeno 8)' % (passo - 1))
     ok(not altro.log and not altro.f, 'nel Drive dell’altro account: nessuna richiesta, nessun file'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); b.close()
 print('ERRORI: %d' % len(errori) if errori else 'TUTTO OK'); sys.exit(1 if errori else 0)

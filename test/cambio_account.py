@@ -10,7 +10,7 @@ srv, base = servi(); err = []; SOLO = sys.argv[1:]
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-GIS = """window.__chi=sessionStorage.chi||'uno'; window.__senzaRete=!!sessionStorage.senza; window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(){const t=__chi;setTimeout(()=>this.callback({access_token:t,expires_in:3600}),0)}}),revoke:(t,c)=>c&&c()}}};
+GIS = """window.__chi=sessionStorage.chi||'uno'; window.__senzaRete=!!sessionStorage.senza; window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(){const t=__chi;window.__risposto=0;setTimeout(async()=>{await this.callback({access_token:t,expires_in:3600});window.__risposto=1},0)}}),revoke:(t,c)=>c&&c()}}};
 const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o); if(window.__senzaRete) throw new TypeError('Failed to fetch');
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').text()});
  const h=new Headers(o.headers||{}).get('Authorization')||''; const [st,t]=await __drv(h.replace('Bearer ',''),o.method||'GET',u,String(c)); return new Response(t,{status:st,headers:{'content-type':'application/json'}}); };"""
@@ -29,7 +29,7 @@ class Caso:
         q = s.c.new_page(); q.on('pageerror', lambda e: s.errori.append(str(e))); q.goto(base + 'index.html'); return s.pronta(q)
     def entra(s, chi, q=None):
         q = q or s.a; q.evaluate("c => { __chi = sessionStorage.chi = c; window.__qui = 1; Drive.stato.messaggio = '…'; Drive.login(); }", chi)
-        q.wait_for_function("() => typeof Drive !== 'undefined' && (window.__qui ? Drive.stato.sync !== 'incorso' && Drive.stato.messaggio !== '…' : Drive.stato.sync === 'ok')", timeout=20000)
+        q.wait_for_function("() => typeof Drive !== 'undefined' && (window.__qui ? window.__risposto && Drive.stato.sync !== 'incorso' && Drive.stato.messaggio !== '…' : Drive.stato.sync === 'ok')", timeout=20000)
         if not q.evaluate('() => window.__qui'): s.pronta(q); q.wait_for_function(FERMO, timeout=20000)   # DUE è entrato: la pagina si è ricaricata
         return q.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio, Drive.stato.email]')
     def uno_dentro(s):
@@ -51,6 +51,7 @@ class Caso:
         ok(testo in s.su('uno') or qui and chi != 'due@example.com', t + ': la modifica non si perde (dentro: %s, qui: %s, Drive di UNO: %s)' % (chi or 'nessuno', qui, testo in s.su('uno')))
         if not chi and qui:
             s.entra('uno'); s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000); ok(testo in s.su('uno'), t + ': UNO rientra e la modifica parte')
+        else: ok(testo in s.su('uno'), t + ': UNO non deve rientrare, la modifica è già nel suo Drive')   # il controllo c'è sempre: prima spariva
         ok(not s.errori, t + ': nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 CREA = "Stato.salva({ id: 'ultimo', type: 'appunto', updatedAt: 0, titolo: 'ULTIMO di UNO', testo: '' })"
 CASI = {}
