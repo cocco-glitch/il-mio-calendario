@@ -3326,3 +3326,6 @@
 
 ## 09:31Z
 - UTENTE: «si a tutti» (due frasi di «Libro e pagine», riga NOVITÀ del cambio di account, elenco «Registrazioni salvate»).
+
+## 09:35Z
+- 09:35Z F: 117d08f7 spinto; ecf388ef e ccefdb42 verso le 09:51Z.
