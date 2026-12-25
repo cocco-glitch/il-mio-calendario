@@ -45,9 +45,10 @@ const Altrui = (() => {
     const io = Privacy.idDispositivo();
     if (!subito) { const manca = await daSalvare(); if (manca) return manca; }
     // 25/12: l'ultimo controllo è dentro la cancellazione, come in «Esci e cancella»; se qualcosa è cambiato si rispedisce. «Subito» butta via tutto, di proposito
-    const e = Drive.stato.email; document.body.inert = true;
     const P = typeof Proteggi !== 'undefined' ? Proteggi : null;   // c'è: lo carica daSalvare; se mancasse non si svuota
-    try { if (!await Privacy.svuotaAccount(subito ? undefined : () => !!P && !Drive.nonSpediti(e) && !P.registra())) return P?.modifiche(e) || 'la registrazione in corso'; } finally { document.body.inert = false; }
+    const e = Drive.stato.email; if (!subito) { salvaAperti(); if (Drive.nonSpediti(e)) return P?.modifiche(e) || 'una modifica'; }   // l'appunto aperto: prima si spedisce, senza fermare chi scrive
+    fermaTocchi(true);
+    try { if (!await Privacy.svuotaAccount(subito ? undefined : () => !!P && !Drive.nonSpediti(e) && !P.registra())) return P?.modifiche(e) || 'la registrazione in corso'; } finally { fermaTocchi(false); }
     localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
     Blocco.svuotato(); await conferma(io, file, dir);
     Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati. Se vedi ancora un programma di studio, è quello pubblicato nel sito.', 12000); return '';

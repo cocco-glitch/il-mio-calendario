@@ -94,6 +94,12 @@ with sync_playwright() as p:
     t = due.locator('.visore textarea, dialog textarea').first; t.wait_for(); pg.wait_for_function("() => !!Stato.prendi('ap-x')"); pg.evaluate("async () => { await Drive.sincronizza(false); }")
     pg.evaluate("() => { const v = DB.soli; DB.soli = async () => { window.__stop = 1; await v(); }; }"); t.fill('prima e anche questo'); pg.evaluate("() => { window.__fine = 0; Privacy.esci(true).catch(() => 0).finally(() => { window.__fine = 1; }); }"); fine(pg)
     r = (d.record().get('ap-x') or {}).get('testo'); ok(pg.evaluate('() => __via') == 1 and r == 'prima e anche questo', 'X15 seconda finestra, appunto aperto non ancora salvato: il testo è su Drive', r); pg.context.close()
+    # X18 (rilievo di D): si continua a scrivere coi tasti mentre l'altra finestra aspetta 2 s in più: l'appunto è un modale, `inert` sul body non lo fermava. Ciò che è entrato nella casella è su Drive
+    for _ in range(3):
+        d, pg = app(); due = dispositivo(b, BASE, d, ctx=pg.context); due.evaluate("() => { window.__senzaRete = true; }"); due.evaluate("async () => { await Stato.salva({ id: 'ap-y', type: 'appunto', updatedAt: 0, titolo: 'Lezione', testo: '' }); await Stato.scritto(); apriAppunto(Stato.prendi('ap-y')); addEventListener('input', e => { sessionStorage.v = e.target.value; }, true); }")
+        pg.wait_for_function("() => !!Stato.prendi('ap-y')"); pg.evaluate("async () => { await Drive.sincronizza(false); }"); due.locator('.appunto-testo').click(); due.keyboard.type('Il nervo')
+        pg.evaluate("() => { const v = DB.soli; DB.soli = async () => { await v(); const f = Date.now() + 2000; await new Promise(r => { const g = () => Date.now() > f ? r() : setTimeout(g, 20); g(); }); }; }"); pg.evaluate(ESCI); due.keyboard.type(' vago scende nel collo e nel torace', delay=60); fine(pg)
+        due.wait_for_selector('.tabbar'); v = due.evaluate('() => sessionStorage.v'); r = (d.record().get('ap-y') or {}).get('testo'); ok(pg.evaluate('() => __via') == 1 and r == v and v.startswith('Il nervo'), 'X18 si scrive coi tasti durante l’attesa: su Drive c’è ciò che si vedeva', [r, v]); pg.context.close()
     # X16: la seconda finestra salva di continuo (ogni 5 ms): niente sparisce senza dirlo; X17: se la cancellazione si annulla, ciò che è arrivato dopo lo stop resta sul disco
     OGNI = "() => { sessionStorage.n = 0; window.__t = setInterval(() => { const k = 'w' + sessionStorage.n++; void Stato.salva({ id: k, type: 'task', updatedAt: 0, titolo: k }); }, %d); }"
     for ms in (5, 20, 40, 40, 60, 90):

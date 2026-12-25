@@ -105,14 +105,14 @@ const Privacy = (() => {
     const e = email.toLowerCase(), prec = accLocale();
     let svuotato = false;
     if (prec && prec !== e) {
-      await conProteggi(); document.body.inert = true;
+      await conProteggi(); fermaTocchi(true);
       try {
         for (let i = 0; !svuotato; i++) {   // un no all'ultimo controllo: si riguarda, e `cambio` dice che cosa c'è
           if (Aggiornamento.aperto()) throw Error('Prima di cambiare account salva o chiudi quello che hai aperto.');
           await Proteggi.cambio(prec); if (i > 5) throw Error('I dati su questo dispositivo NON sono stati cancellati. Riprova.');   // ogni volta qualcosa cambia: non si gira per sempre
           svuotato = await svuotaAccount(() => !Drive.nonSpediti(prec) && !Proteggi.registra() && !Aggiornamento.aperto(), true);
         }
-      } finally { document.body.inert = false; }
+      } finally { fermaTocchi(false); }
     }   // D: si ferma se qualcosa del precedente è solo qui
     else if (!prec) {
       // dispositivo di una versione precedente: tolgo i record marcati con un altro account

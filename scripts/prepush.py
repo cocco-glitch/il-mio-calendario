@@ -37,7 +37,9 @@ STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese',
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
-LEGATI = {'07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+# 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
+ESCE = ['zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
+LEGATI = {'06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
 

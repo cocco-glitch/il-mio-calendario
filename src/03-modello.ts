@@ -463,7 +463,7 @@ const Stato = (() => {
     if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
     ferma0 ||= (async () => {
       if (spenta) return DB.lascia();
-      const fine = Date.now() + 700; document.body.inert = true; dispatchEvent(new Event('pagehide')); uscendo = false;   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
+      const fine = Date.now() + 700; fermaTocchi(true); salvaAperti();   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
       do await Promise.all(Array.from(inCorso)); while (inCorso.size && Date.now() < fine);
       spenta = true; await Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
     })();
@@ -753,6 +753,10 @@ const Stato = (() => {
     /** 25/12 (6g.1.ab): `seSi` si chiede all'ultimo, con le altre schede già ferme e il disco riletto (ciò che hanno scritto può non essere arrivato qui): fra il sì e la cancellazione non c'è nessuna attesa.
      *  Con un no non si cancella niente e torna false. `poi`: chi chiama ricarica la pagina; da qui non si salva più niente (un timer, un foglio): sarebbe dell'account di prima. */
     async svuotaLocale(seSi?: () => boolean, poi = false): Promise<boolean> {
+      if (typeof document !== 'undefined') { fermaTocchi(true); try { if (seSi) salvaAperti(); return await this.svuotaFermi(seSi, poi); } finally { fermaTocchi(false); } }   // 25/12: anche l'appunto aperto conta nell'ultimo controllo
+      return this.svuotaFermi(seSi, poi);
+    },
+    async svuotaFermi(seSi?: () => boolean, poi = false): Promise<boolean> {
       const segno = DB.segno?.() || null;
       const nonSvuotato = (): never => { const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m); };
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
@@ -765,7 +769,7 @@ const Stato = (() => {
       DB.segna?.(undefined, true, true);   // una scheda che non ha finito in tempo da qui in poi non scrive più: lo rilegge dentro ogni sua scrittura
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
-      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
+      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); if (typeof document !== 'undefined') chiudiAperti(); }
       catch (_) { if (poi) spenta = false;   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
         nonSvuotato();
@@ -913,6 +917,18 @@ const UnioneLz = {
     const r = { ...v, schermate: sch };
     if (!(Number(v.pos) < sch.length) || base !== sv) r.pos = base === sv ? 0 : Math.min(Number(a.pos) || 0, sch.length - 1);
     return r;
+  },
+  /** 25/12: `l` è la copia che una lezione aperta sta usando, `c` il record com'è adesso. Se intanto la sync l'ha cambiato, ciò che è arrivato entra in `l`: salvarla com'era lo toglieva da qui e da Drive.
+   *  Si aggiornano gli stessi oggetti, perché la schermata aperta li tiene in mano. */
+  accogli(l: LezioneRec, c: LezioneRec | null): void {
+    const u = c && UnioneLz.unisci(l, c); if (!u) return;
+    const dentro = <T extends object>(x: T, y: T): T => { if (x !== y) { for (const k of Object.keys(x)) if (!(k in y)) delete (x as Rec & T)[k as keyof T]; Object.assign(x, y); } return x; };
+    const mie = l.schermate, sch = u.schermate.map(s => {
+      const m = mie.find(x => UnioneLz.chiave(x) === UnioneLz.chiave(s)); if (!m) return s;
+      const dd = m.domande, nuove = s.domande.map(d => { const x = dd.find(y => y.q === d.q); return x ? dentro(x, d) : d; });
+      return Object.assign(dentro(m, s), { domande: nuove });
+    });
+    const i = sch.indexOf(mie[l.pos]); dentro(l, { ...u, schermate: sch }); if (i >= 0) l.pos = i;   // divisa in altro modo: si resta sul concetto aperto
   },
 };
 

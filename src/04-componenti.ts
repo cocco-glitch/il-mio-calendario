@@ -41,6 +41,20 @@ function modaleInCima(): HTMLDialogElement | null {
   try { m = document.querySelectorAll<HTMLDialogElement>('dialog:modal'); } catch (_) { m = document.querySelectorAll<HTMLDialogElement>('dialog[open]'); }
   return m.length ? m[m.length - 1] : null;
 }
+/** 25/12 (rilievo di D): la pagina non si tocca finché si cancellano i dati. `inert` sul body non vale per un modale già aperto: chi scriveva in un appunto continuava, e quel testo
+ *  andava perso. Si conta: chi ferma e chi chiama possono fermare tutti e due. */
+let fermi = 0, fuocoFermo: HTMLElement | null = null;
+function fermaTocchi(si: boolean): void {
+  if (si && !fermi) fuocoFermo = document.activeElement as HTMLElement | null;
+  fermi = Math.max(0, fermi + (si ? 1 : -1)); for (const x of [document.body, ...Array.from(document.querySelectorAll('dialog'))]) x.inert = !!fermi;
+  if (si) (document.activeElement as HTMLElement | null)?.blur(); else if (!fermi && fuocoFermo?.isConnected) fuocoFermo.focus({ preventScroll: true });
+}
+/** Ciò che è scritto e non ancora salvato (l'appunto aperto) va in Stato, subito. Il disco non si aspetta: chi spedisce legge da Stato, e con un'altra finestra che scrive senza sosta la coda non finisce mai. */
+const salvaAperti = (): void => { dispatchEvent(new Event('imc-salva')); };
+/** A dati cancellati: ciò che è aperto li riguarda, e si risalverebbe. Senza il lavoro di chiusura dei visori (`via`); avvisi e pillole restano. */
+function chiudiAperti(): void {
+  for (const d of Array.from(document.querySelectorAll<Unico>('dialog[open]')).reverse()) { d.via?.(); if (d.isConnected) { document.body.append(...Array.from(d.querySelectorAll('#avvisi, #pillole'))); d.remove(); } }
+}
 /** 04/12: dove si appendono fogli, menu e avvisi. R2: dentro il modale in cima (fuori sarebbe inerte e sotto);
  *  in schermo intero (lettore PDF) l'elemento a schermo intero, se il modale in cima lo contiene. */
 const radice = (): HTMLElement => {
@@ -83,6 +97,7 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void, fuori?: 
   // i modali stanno nel body (il top layer li ordina): dentro un altro modale sparirebbero con lui (es. visore aperto da un foglio che poi si chiude)
   document.body.appendChild(d);
   try { d.showModal(); } catch (e) { console.warn('modale: showModal non disponibile', e); d.setAttribute('open', ''); }
+  d.inert = !!fermi;
   // pillole (registrazione, lavoro in sottofondo) e avvisi già a schermo (il foglio può arrivare dopo l'avviso, 23/12): restano sopra e toccabili.
   // Non in un dialogo di scelta: gli avvisi coprirebbero le risposte; tornano in cima quando si chiude
   d.append(...Array.from(document.querySelectorAll('#pillole:not(:empty)' + (d.matches('.dialogo-sfondo') ? '' : ', #avvisi:not(:empty)')))); liberaPresto();

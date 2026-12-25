@@ -349,11 +349,12 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   titolo.addEventListener('input', modifica); testo.addEventListener('input', modifica); riass.addEventListener('input', modifica);
   // U-006: si salva subito se l'app va in background o la pagina si chiude (prima: persa l'ultima frase scritta entro 1,5 s)
   const salvaUscita = () => {
-    if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); removeEventListener('pagehide', salvaUscita); return; }
+    if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); return; }
     if (cambiato) { clearTimeout(timer); salvaOra(true); }
   };
   const suVisibilita = () => { if (document.visibilityState === 'hidden') salvaUscita(); };
-  document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); addEventListener('pagehide', salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
+  v.segnale.addEventListener('abort', () => clearTimeout(timer));   // chiuso perché i dati si sono cancellati: non si risalva dopo
+  document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); for (const e of ['pagehide', 'imc-salva']) addEventListener(e, salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
   function fine(): void {
     clearTimeout(timer); const r = salvaOra(true);
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto

@@ -69,9 +69,9 @@ const Proteggi = (() => {
         const q = await soloQui(), cosa = elenco(q);
         if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
           'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
-        detto = cosa; if (manca()) continue;
-        document.body.inert = true;
-        try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { document.body.inert = false; }
+        detto = cosa; salvaAperti(); if (manca()) continue;
+        fermaTocchi(true);
+        try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
       }
       no('Solo su questo dispositivo: ' + (manca() || registra())); return;
     } else { const e = Privacy.accLocale(), m = e && modifiche(e); if (m) avviso('Solo su questo dispositivo: ' + m + '. Rientra con ' + e + ' per salvarle su Drive.', 9000); Privacy.pulisciLocalStorage(false); }

@@ -35,8 +35,8 @@ function avvisaBuild(): void {
 }
 /** Senza service worker app.js può restare 10 minuti nella cache del browser: si riprende dalla rete, se no si tornerebbe alla pagina vecchia. Senza rete non si ricarica: resterebbe bianca. */
 function ricaricaBuild(): void {
-  document.body.inert = true;
-  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { document.body.inert = false; avviso('Serve la connessione per ricaricare.', 8000); });
+  fermaTocchi(true);
+  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { fermaTocchi(false); avviso('Serve la connessione per ricaricare.', 8000); });
 }
 /** Da sola al più ogni 10 minuti, qualunque sia la versione arrivata: mai a ciclo (D). Senza sessionStorage non si può contare: solo la frase. */
 function altraBuild(): Promise<never> {
@@ -55,6 +55,8 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
  *  una rete lenta ma viva riempie da sé ciò che aspettava (rilievo di D). Dopo 20 s di app in primo piano, se il pezzo l'ha chiesto un tocco, un avviso con «Riprova»
  *  (di nuovo a un altro tocco); una seconda copia parte solo da lì, mai da un ridisegno. 20 s sono un calcolo: il pezzo più pesante (99 KB) a 50 kbit/s ne chiede circa 16. */
 const SCADENZA = 20, RETE_MUTA = 'La rete non risponde, riprova tra poco.', ritocco: { [file: string]: () => void } = {};
+/** I pezzi fermi di cui si è detto. L'avviso è uno solo: resta finché ne manca uno (prima spariva dopo 8 s, o all'arrivo del primo), e «Riprova» li richiede tutti. */
+const muti = new Map<string, () => void>();
 /** La fila: chi aspettava un pezzo toccato (biblioteca.js) e appena arriva ne chiede un altro (la sua pagina) lo fa prima del prossimo timer: quello conta come toccato, ma solo
  *  per l'avviso dei 20 s. Un precaricamento parte da un timer e non ci entra; con un tempo (500 ms) ci entrava, e diceva «Rete lenta» senza un tocco (D-8). */
 let filaToccata = false;
@@ -65,8 +67,8 @@ function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
   if (pronto()) return Promise.resolve();
   return chunkInArrivo[file] = new Promise<void>((ok, ko) => {
     const copie = new Set<HTMLScriptElement>(); let n = 0, giro = 0, muta = false;
-    const chiudi = () => { clearInterval(giro); delete ritocco[file]; if (muta) chiudiAvviso(RETE_MUTA); };
-    const riprova = () => { if (muta) { chiudi(); muta = false; chiedi(); } };
+    const chiudi = () => { clearInterval(giro); delete ritocco[file]; if (muti.delete(file) && !muti.size) chiudiAvviso(RETE_MUTA); };
+    const riprova = () => { if (muta) { muti.delete(file); muta = false; chiedi(); } };   // `ritocco` resta: se tace ancora e l'avviso si chiude, un altro tocco lo rimostra
     const cade = (s: HTMLScriptElement, perche: string, detto: string, liv: 'avviso' | 'errore') => { copie.delete(s); s.remove(); Registro.errore('modulo', file + ' ' + perche, liv); if (copie.size) return; chiudi(); delete chunkInArrivo[file]; ko(mancante(detto)); };
     /** Conta solo il tempo di app sveglia e visibile: dopo il blocco schermo si riparte da capo. */
     const conta = () => { let s = 0, prima = performance.now(); giro = window.setInterval(() => {
@@ -74,7 +76,7 @@ function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
       if (s < SCADENZA) return;
       clearInterval(giro); muta = true; if (tocco) dillo();
     }, 1000); };
-    const dillo = () => { Registro.errore('modulo', file + ' senza risposta', 'avviso'); avviso(RETE_MUTA, 20000, undefined, [{ testo: 'Riprova', fn: riprova }]); };
+    const dillo = () => { Registro.errore('modulo', file + ' senza risposta', 'avviso'); muti.set(file, riprova); avviso(RETE_MUTA, 0, undefined, [{ testo: 'Riprova', fn: () => muti.forEach(f => f()) }]); };
     const chiedi = () => {
       const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD + (n ? '&t=' + n : ''); n++; copie.add(s);   // con lo stesso indirizzo il browser aspetta la richiesta ferma, senza mandarne un'altra
       // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato

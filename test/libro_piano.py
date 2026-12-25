@@ -3,7 +3,9 @@ Fisiologia (italiano) e Microeconomics (inglese); PDF del dispositivo (id nuovo 
 - L1 PDF sostituito con altre pagine: avviso nel piano e «da controllare» sulle voci; stesse pagine, o sostituito prima del piano: niente;
 - L2 correggere, valori impossibili rifiutati, «Salva»: unità e voci puntano al PDF di adesso, l'avviso sparisce, giorni e ore non cambiano; «Annulla» non tocca niente;
 - L3 la lezione e il quiz da una voce da controllare apre prima il foglio: «Vai avanti con le pagine di adesso», oppure «Salva» e poi la lezione con le pagine corrette; se la lezione c'è già si apre lei;
-- L4 scelta del libro a mano per un piano nato dall'indice e senza un libro certo; L5 «Gestisci» mai oltre 7 voci; testo 1,25 dentro i 360 px.
+- L4 scelta del libro a mano per un piano nato dall'indice e senza un libro certo; L5 «Gestisci» mai oltre 7 voci; testo 1,25 dentro i 360 px;
+- L6 il piano cambia su un altro dispositivo mentre il foglio è aperto (rilievo di D): ricalcolato, resta quello nuovo con la riga corretta qui; eliminato, non torna;
+  righe non toccate, comprese quelle «da controllare», restano come sono arrivate; un argomento toccato in tutti e due, o tolto, si rilegge prima di salvare; il libro cambiato altrove resta.
 Limite: un file di Drive cambiato con le stesse pagine non si segnala. Uso: python3 test/libro_piano.py"""
 import io, os
 from reportlab.pdfgen import canvas
@@ -93,7 +95,37 @@ with sync_playwright() as p:
     pg, pid = apri(EN, DISP, 1.25); avviso(pg).locator('button').click(); pg.locator('.lp-riga').first.wait_for(); f = pg.evaluate("() => [...document.querySelectorAll('.foglio *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className)"); ok(not f, 'L5 testo 1,25: niente esce dai 360 px', f)
     campo(pg, 'Da pagina, Elasticity').fill('25'); pg.evaluate("async () => { await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); Lettore.apri = async (l, f, n) => { window.__v = [l && l.id, f.id, n]; }; }"); pg.get_by_label('Vedi Elasticity').click(); pg.wait_for_function('() => window.__v')
     ok(pg.evaluate('() => __v') == ['lb', 'locale-bbb', 25] and campo(pg, 'Da pagina, Elasticity').input_value() == '25', 'L2 «Vedi» apre il PDF di adesso alla pagina scritta, e il foglio resta', pg.evaluate('() => __v')); prima = pg.evaluate(LEGGI, pid); pg.locator('.foglio-testa button', has_text='Annulla').click(); ok(pg.evaluate(LEGGI, pid) == prima, 'L2 «Annulla»: il piano resta com’era'); pg.context.close()
-    b.close()
+
+    # L6: `altrove` fa arrivare una versione più nuova del piano (o la lapide), con lo stesso punto d'ingresso della sincronizzazione
+    ALTROVE = """([id, f]) => { const r = JSON.parse(JSON.stringify(Stato.rec.get('pk-' + id))); r.updatedAt = Date.now() + 5; if (f === 'via') { delete r.contenuto; r.deleted = true; } else { new Function('p', 'U', f)(r.contenuto, k => r.contenuto.unita.find(u => u.uid === k)); r.contenuto.aggiornato = new Date(r.updatedAt).toISOString(); } Stato.unisci([r], 'unisci', true); }"""
+    PIANO_ORA = "id => { const p = Stato.prendi('pk-' + id)?.contenuto; return p ? { rev: p.rev || 0, nota: p.giorni[0].voci[0]?.t, u: Object.fromEntries(p.unita.map(u => [u.uid, [u.fileId, ...u.pagine]])) } : null; }"
+    RICALCOLA = "p.rev = (p.rev || 0) + 3; p.giorni[0].voci[0].t = 'Ricalcolato altrove'; "; CAMBIA = "Object.assign(U('%s'), { fileId: '%s', pagine: [%d, %d] });"
+    male = lambda pg: pg.locator('.lp-male').inner_text(); chiuso = lambda pg: pg.locator('.lp-riga').first.wait_for(state='detached', timeout=5000)
+    risposta = lambda pg: pg.wait_for_function("() => { const m = document.querySelector('.lp-male'); return !m || m.textContent; }")   # il foglio ha detto qualcosa, o si è chiuso
+    def foglio(m, o=DISP):
+        pg, pid = apri(m, o); avviso(pg).locator('button').click(); pg.locator('.lp-riga').first.wait_for(); return pg, pid
+    for m in (IT, EN):
+        t1, t2, t3 = m[2]
+        pg, pid = foglio(m); campo(pg, 'Da pagina, ' + t2).fill('30'); pg.evaluate(ALTROVE, [pid, RICALCOLA + CAMBIA % ('U3', 'locale-bbb', 70, 90)]); salva(pg); chiuso(pg); r = pg.evaluate(PIANO_ORA, pid)
+        ok(r['rev'] == 3 and r['nota'] == 'Ricalcolato altrove', 'L6 %s: ricalcolato altrove, resta il piano nuovo' % m[1], r)
+        ok(r['u'] == {'U1': ['locale-bbb', 1, 20], 'U2': ['locale-bbb', 30, 40], 'U3': ['locale-bbb', 70, 90]}, 'L6 la riga corretta qui entra, quella cambiata altrove resta', r['u']); pg.context.close()
+        pg, pid = foglio(m); campo(pg, 'Da pagina, ' + t2).fill('30'); pg.evaluate(ALTROVE, [pid, 'via']); salva(pg); risposta(pg)
+        ok(pg.evaluate(PIANO_ORA, pid) is None, 'L6 %s: eliminato altrove, non torna' % m[1], pg.evaluate(PIANO_ORA, pid)); ok(pg.locator('.lp-male').count() == 1 and male(pg) == 'Questo piano non c’è più: è stato eliminato da un altro dispositivo.', 'L6 e il foglio lo dice'); pg.context.close()
+        pg, pid = foglio(m); campo(pg, 'Da pagina, ' + t1).fill('5'); campo(pg, 'Da pagina, ' + t2).fill('30'); pg.evaluate(ALTROVE, [pid, CAMBIA % ('U2', 'locale-bbb', 25, 45)]); salva(pg); risposta(pg)
+        ok(pg.locator('.lp-male').count() == 1 and male(pg) == 'Cambiato su un altro dispositivo: «%s». Ricontrolla, poi salva.' % t2 and pg.evaluate(PIANO_ORA, pid)['u']['U2'] == ['locale-bbb', 25, 45], 'L6 stesso argomento nei due dispositivi: niente salvato, il foglio lo dice', pg.evaluate(PIANO_ORA, pid))
+        ok(pg.locator('.lp-riga').count() == 3 and [campo(pg, 'Da pagina, ' + t).input_value() for t in (t1, t2)] == ['5', '25'], 'L6 si vedono le pagine di adesso; le altre scritte qui restano')
+        if os.environ.get('FOTO'): pg.screenshot(path=os.path.join(os.environ['FOTO'], 'cambiato-%s.png' % m[0]))
+        campo(pg, 'Da pagina, ' + t2).fill('28'); salva(pg); chiuso(pg); r = pg.evaluate(PIANO_ORA, pid)['u']; ok(r['U1'] == ['locale-bbb', 5, 20] and r['U2'] == ['locale-bbb', 28, 45], 'L6 dopo il controllo si salva', r)
+        pg.context.close()
+        pg, pid = foglio(m); campo(pg, 'Da pagina, ' + t3).fill('50'); pg.evaluate(ALTROVE, [pid, "p.unita = p.unita.filter(u => u.uid !== 'U3'); p.giorni.forEach(g => { g.voci = g.voci.filter(v => v.uid !== 'U3'); });"]); salva(pg); risposta(pg)
+        ok(pg.locator('.lp-male').count() == 1 and t3 in male(pg) and 'U3' not in pg.evaluate(PIANO_ORA, pid)['u'], 'L6 argomento toccato e tolto altrove: detto, non torna', pg.evaluate(PIANO_ORA, pid)); pg.context.close()
+    # il libro: cambiato altrove e non toccato qui resta; scelto qui mentre il piano cambiava altrove si ricontrolla
+    SCEGLI = "p.vincoliAI.libro = ['lb2', 'pdfD']; p.unita.forEach(u => { u.fileId = 'pdfD'; u.nomeFile = 'Altro.pdf'; });"
+    pg, pid = foglio(IT); pg.evaluate(ALTROVE, [pid, SCEGLI]); salva(pg); chiuso(pg); ok(pg.evaluate(APRE, pid) == ['lb2'], 'L6 libro cambiato altrove, qui non toccato: resta quello', pg.evaluate(APRE, pid)); pg.context.close()
+    pg, pid = foglio(EN); pg.get_by_label('Libro del piano').select_option('lb2'); pg.evaluate(ALTROVE, [pid, CAMBIA % ('U1', 'locale-bbb', 3, 9)]); salva(pg); risposta(pg)
+    ok(pg.locator('.lp-male').count() == 1 and EN[2][0] in male(pg) and pg.evaluate(APRE, pid) == ['lb'], 'L6 libro scelto qui, un argomento cambiato altrove: prima si ricontrolla', pg.evaluate(APRE, pid))
+    salva(pg); chiuso(pg); ok(pg.evaluate(APRE, pid) == ['lb2'], 'L6 poi il libro scelto vale per tutti', pg.evaluate(APRE, pid))
+    pg.context.close(); b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
 raise SystemExit(1 if err else 0)

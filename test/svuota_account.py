@@ -37,19 +37,29 @@ with sync_playwright() as p:
     FERMA = "async () => { await Privacy.conAltrui(); const v = Stato.svuotaLocale; Stato.svuotaLocale = async function (...x) { if (!window.__f) { window.__f = 1; await new Promise(k => { window.__v = k; }); } return v.apply(this, x); }; }"
     LENTO = "() => { const v = window.fetch; window.fetch = async (...x) => { const r = await v(...x); if (String(x[0]).includes('/upload/') && !window.__f) { window.__f = 1; await new Promise(k => { window.__v = k; }); } return r; }; }"
     for n, come, due in (('a', LENTO, False), ('b', FERMA, False), ('c', FERMA, True)):
-        d, x, c = coppia(); w = dispositivo(b, BASE, d, ctx=c.context) if due else None
-        if w: w.add_init_script('window.__senzaRete = true;'); w.evaluate("() => { window.__senzaRete = true; }")   # anche dopo che si è ricaricata: se no si scollega pure lei, e questa finestra si ricarica mentre la si guarda
-        c.evaluate(come); crea(c, 'prima', 'x'); c.evaluate("() => { void Drive.sincronizza(false); }"); c.wait_for_function('() => window.__f', timeout=20000); crea(w or c, 'tardi', 'x'); c.evaluate('() => __v()'); uscito(c)
-        ok({'prima', 'tardi'} <= set(d.record()) and vede(c, 'tardi') is None, 'V3 (%s) «Salva e scollega»: la modifica dell’ultimo istante è su Drive, poi si svuota' % n, ['tardi' in d.record(), vede(c, 'tardi')]); x.context.close(); c.context.close()
+        try:
+            d, x, c = coppia(); w = dispositivo(b, BASE, d, ctx=c.context) if due else None
+            if w: w.add_init_script('window.__senzaRete = true;'); w.evaluate("() => { window.__senzaRete = true; }")   # anche dopo che si è ricaricata: se no si scollega pure lei, e questa finestra si ricarica mentre la si guarda
+            c.evaluate(come); crea(c, 'prima', 'x'); c.evaluate("() => { void Drive.sincronizza(false); }"); c.wait_for_function('() => window.__f', timeout=20000); crea(w or c, 'tardi', 'x'); c.evaluate('() => __v()'); uscito(c)
+            ok({'prima', 'tardi'} <= set(d.record()) and vede(c, 'tardi') is None, 'V3 (%s) «Salva e scollega»: la modifica dell’ultimo istante è su Drive, poi si svuota' % n, ['tardi' in d.record(), vede(c, 'tardi')]); x.context.close(); c.context.close()
+        except Exception as e: ok(False, 'V3 (%s) si è fermata prima della fine' % n, str(e)[:160])   # ogni caso da solo: senza la correzione V3 si fermava qui e V7 non girava mai
     d, x, c = coppia(base=BASE2); crea(c, 'solo', 'x'); d.log.clear(); sync(c); n = c.evaluate('() => Drive.collegato'); ok(not n and 'solo' in d.record() and vede(c, 'solo') is None, 'V4 dispositivo fermo: scollegato al primo giro%s' % (' (lo chiede l’app di prima)' if vecchia else ''), [n, 'solo' in d.record()]); x.context.close(); c.context.close()
     d, x, c = coppia(); c.evaluate("() => { let n = 0; const v = Stato.svuotaLocale; Stato.svuotaLocale = async function (...a) { void Stato.salva({ id: 'n' + n++, type: 'task', updatedAt: 0, titolo: 'x' }); await Stato.scritto(); window.__n = n; return v.apply(this, a); }; }"); d.log.clear(); c.evaluate("() => { void Drive.sincronizza(false); }"); c.wait_for_function('() => window.__n >= 2', timeout=30000); q = invii(d); n = c.evaluate('() => __n')
     ok(q <= 3 * n + 2 and c.evaluate("() => !!Stato.prendi('n0') && Drive.collegato"), 'V5 cambia di continuo: un invio ogni 3 secondi circa, niente perso (%d invii in %d giri)' % (q, n), c.evaluate('() => Drive.stato.messaggio')); x.context.close(); c.context.close()
     d, x, c = coppia(); crea(c, 'solo', 'x'); era = c.evaluate("() => localStorage.getItem('imc-spedito')"); d.prima = lambda m, u, k: (500, 'guasto') if u.startswith('/upload/') else None; sync(c)
     ok(vede(c, 'solo') is not None and c.evaluate("() => localStorage.getItem('imc-spedito')") == era and c.evaluate('() => Drive.nonSpediti(Drive.stato.email)') > 0, 'V6 invio non riuscito: non si svuota e niente risulta spedito'); d.prima = None; sync(c); uscito(c); ok('solo' in d.record(), 'V6 al giro dopo parte e si scollega'); x.context.close(); c.context.close()
-    d, x, c = coppia(); c.evaluate(FERMA); crea(c, 'solo', 'x'); c.evaluate("() => { void Drive.sincronizza(false); }"); c.wait_for_function('() => window.__f', timeout=20000); crea(c, 'tardi', 'x')
-    # 25/12: alla riapertura l'app spedisce e si scollega da sola: con gli invii fermi finché non si è guardato, il controllo non dipende da chi arriva prima
-    d.prima = lambda m, u, k: (500, 'guasto') if u.startswith('/upload/') else None; c.reload(); c.wait_for_selector('.tabbar'); qui = vede(c, 'solo') is not None and vede(c, 'tardi') is not None; d.prima = None
-    c.evaluate("() => { void Drive.sincronizza(true); }"); uscito(c); ok(qui and {'solo', 'tardi'} <= set(d.record()) and vede(c, 'solo') is None, 'V7 app chiusa prima di svuotare: riaperta c’è tutto, poi si spedisce e si scollega', [qui, 'tardi' in d.record()]); x.context.close(); c.context.close()
+    try:
+        d, x, c = coppia(); c.evaluate(FERMA); crea(c, 'solo', 'x'); c.evaluate("() => { void Drive.sincronizza(false); }"); c.wait_for_function('() => window.__f', timeout=20000); crea(c, 'tardi', 'x')
+        # 25/12: alla riapertura l'app spedisce e si scollega da sola: con gli invii fermi finché non si è guardato, il controllo non dipende da chi arriva prima
+        d.prima = lambda m, u, k: (500, 'guasto') if u.startswith('/upload/') else None; c.reload(); c.wait_for_selector('.tabbar'); qui = vede(c, 'solo') is not None and vede(c, 'tardi') is not None; d.prima = None
+        c.evaluate("() => { void Drive.sincronizza(true); }"); uscito(c); ok(qui and {'solo', 'tardi'} <= set(d.record()) and vede(c, 'solo') is None, 'V7 app chiusa prima di svuotare: riaperta c’è tutto, poi si spedisce e si scollega', [qui, 'tardi' in d.record()]); x.context.close(); c.context.close()
+    except Exception as e: ok(False, 'V7 si è fermata prima della fine', str(e)[:160])   # ogni caso da solo: senza la correzione V3 si fermava qui e V7 non girava mai
+    # V9 (25/12, rilievo di D): si scrive in un appunto, coi tasti, mentre un altro dispositivo ha chiesto lo scollegamento
+    for modo in (True, 'subito'):
+        d, x, c = coppia(modo); crea(c, 'ap', 'Lezione', 'appunto', testo=''); c.evaluate("() => { apriAppunto(Stato.prendi('ap')); }"); t = c.locator('.appunto-testo'); t.click(); c.keyboard.type('Il nervo'); c.evaluate("() => { void Drive.sincronizza(false); }")
+        tutto = 'Il nervo vago scende nel collo.'; c.keyboard.type(tutto[8:], delay=60); uscito(c); c.keyboard.type(' dopo'); c.evaluate("() => new Promise(r => { const f = performance.now() + 2000, g = () => performance.now() > f ? r() : requestAnimationFrame(g); g(); })")
+        r = (d.record().get('ap') or {}).get('testo'); q = c.evaluate("async () => [document.querySelectorAll('dialog[open]').length, (await DB.apri()).filter(r => r.type === 'appunto').length, document.body.inert]")
+        ok(q == [0, 0, False] and (r == tutto if modo is True else r != tutto), 'V9 (%s) appunto aperto mentre si scrive: %s, e qui non resta' % ('salva' if modo is True else 'subito', 'su Drive c’è tutto' if modo is True else 'non parte'), [r, q]); x.context.close(); c.context.close()
     d, x, c = coppia('subito'); crea(c, 'segreto', 'x'); sync(c); uscito(c); ok('segreto' not in d.record() and vede(c, 'segreto') is None, 'V8 «Scollega subito»: niente parte, si svuota lo stesso'); x.context.close(); c.context.close()
     b.close()
 srv.shutdown()
