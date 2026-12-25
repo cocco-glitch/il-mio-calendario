@@ -13,3 +13,7 @@
 
 ## 21:48Z
 - rettifica: 8401581e NON è su GitHub; pre-push rosso per archiviounico.mjs (22,9 ms contro 20), 7-8 browser suoi accesi; gli altri 46 test Node verdi. Rimisura a macchina scarica, poi un nuovo push; soglia non toccata, niente --no-verify.
+
+## 21:52Z
+- commit 8401581e ora su GitHub, pre-push verde in 170 s; archiviounico 17 su 17 otto volte su otto con carico 12: il rosso di prima era il suo carico.
+- inizio: causa del rosso a caso di inventario (Altro > Studio e AI).
