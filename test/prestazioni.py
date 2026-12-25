@@ -23,6 +23,8 @@ srv.RequestHandlerClass.log_message=lambda *a:None
 #  (p³ + 3p²(1−p) < p se p < ½) e più stabile con una veloce.
 # 24/12: i primi disegni di Mese ed Errori si confrontano con la base (origin/main) misurata nello stesso giro, PAGINE pagine a testa in ordine alternato a caso
 # (comune_base.py). Il limite resta 200 ms e non c'è un secondo giro: il rosso dice se è l'app (oltre 1,25 volte la base) o la macchina (oltre 200 anche la base).
+# 25/12: anche «Oggi», in tutte le pagine e non più in 3: 15 campioni di 3 pagine non sono 15 misure indipendenti, e bastavano 2 pagine lente su 3 per un rosso (136 ms con
+#  l'app uguale: 0 ms di differenza su 120 giri). Il tetto resta 130 ms; in più vede un'app 1,5 volte più lenta (99% delle volte a macchina ferma), che prima passava.
 import random, statistics
 CON_VISTE, CAMPIONI = 3, 5
 CARICA = """(()=>{const t0=performance.now(), R=[], P=k=>Studio.schedeDi(Studio.trovaSotto(k).sub);
@@ -49,11 +51,13 @@ def tentativo(b, n, vecchia=False):
     if n == 0 and not vecchia: print('record caricati:', t[0])
     for nome, js in [('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')")]:
         mis.setdefault(('base ' if vecchia else 'primo ') + nome, []).append(pg.evaluate(PRIMO % js))
-    if vecchia or n >= CON_VISTE: ctx.close(); return
     for nome, js in VISTE:   # riscaldamento: un giro non misurato
         pg.evaluate("(()=>{%s;disegna()})()" % js)
-    for nome, js in VISTE:
-        mis.setdefault(nome, []).extend(pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();%s;disegna();r.push(Math.round(performance.now()-t))}return r})()" % (CAMPIONI, js)))
+    misura = lambda js: pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();%s;disegna();r.push(Math.round(performance.now()-t))}return r})()" % (CAMPIONI, js))
+    mis.setdefault('base oggi' if vecchia else 'oggi', []).append(statistics.median(misura(VISTE[0][1])))   # un valore per pagina
+    if vecchia or n >= CON_VISTE: ctx.close(); return
+    for nome, js in VISTE[1:]:
+        mis.setdefault(nome, []).extend(misura(js))
     pg.evaluate("vai('oggi')")
     mis.setdefault('salvataggio', []).extend(pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();Stato.salva({id:'task-prova-tempi-'+i,type:'task',updatedAt:0,titolo:'Prova tempi '+i,fatto:false});disegna();r.push(Math.round(performance.now()-t))}return r})()" % CAMPIONI))
     if n == 0:
@@ -73,7 +77,10 @@ for nome in ('mese', 'errori'):
 ok(DIST_BASE or not os.environ.get('CI'), 'in CI la base c’è sempre (%s)' % NOME_BASE)
 for nome, js in VISTE:
     print('%-12s %4d ms  campioni=%s' % (nome, med(nome), mis[nome]))
-    if nome in BUDGET: ok(med(nome) < BUDGET[nome], '%s < %d ms (mediana %d)' % (nome, BUDGET[nome], med(nome)))
+    if nome == 'oggi':
+        vecchie = mis.get('base oggi', []); v, m = verdetto(mis[nome], vecchie, BUDGET[nome], 8)
+        ok(v, 'oggi < %d ms e non più lenta della base in 8 pagine su 10: %s (mediana %d su %s; base %s %s su %s)' % (BUDGET[nome], m, med(nome), mis[nome], NOME_BASE, med('base oggi') if vecchie else '-', vecchie))
+    elif nome in BUDGET: ok(med(nome) < BUDGET[nome], '%s < %d ms (mediana %d)' % (nome, BUDGET[nome], med(nome)))
 ok(med('salvataggio') < 80, 'salvataggio su Oggi < 80 ms (mediana %d su %s)' % (med('salvataggio'), mis['salvataggio']))
 print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
 kb = len(gzip.compress(open(os.path.join(RADICE, 'app.js'), 'rb').read(), 9)) / 1024
