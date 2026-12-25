@@ -3383,3 +3383,6 @@
 
 ## 10:31Z
 - 10:31Z F: 18 controlli rossi online, verdi con la correzione; perdita definitiva provata con tre dispositivi.
+
+## 10:37Z
+- 10:37Z F: avviso per intero (lezione.js 30 B liberi); corretto anche il salto a un altro concetto se la lezione altrove è divisa in altro modo; 66 test vicini ripartiti. L'eliminazione arriva solo da 07-altrui.ts (pulisci): caso raro.
