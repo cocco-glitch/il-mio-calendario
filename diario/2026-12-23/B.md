@@ -3329,3 +3329,6 @@
 
 ## 09:35Z
 - 09:35Z F: 117d08f7 spinto; ecf388ef e ccefdb42 verso le 09:51Z.
+
+## 09:36Z
+- 09:35Z E: 2e4a6457; schizzo «Registrazioni salvate» pronto, da approvare.
