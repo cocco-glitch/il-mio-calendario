@@ -3896,3 +3896,6 @@
 
 ## 19:11Z
 - 19:11Z A: 328b702c (avvisi di .ics) su GitHub; blocco 2 in pre-push. E parte ora sul rosso della quarta.
+
+## 19:12Z
+- 19:11Z F: la base dell'app dice 10/01, l'esame è l'11/01 ore 11:00 (verificato da B su più siti). Scheda a F, evento da controllare all'utente.
