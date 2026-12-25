@@ -3023,3 +3023,6 @@
 
 ## 04:07Z
 - 04:07Z A: scheda; sì di B con tre prove in più (dispositivo appena installato, segno ~, Centro).
+
+## 04:10Z
+- 04:10Z D: casi 2 e 4 non raggiungibili dai pulsanti; caso 3 ristretto; caso 7 misurato.
