@@ -3473,3 +3473,6 @@
 
 ## 11:48Z
 - 11:48Z F: 916c337e su GitHub, 03f98033 in spinta; D parte da qui in attesa di E.
+
+## 11:52Z
+- 11:52Z F: 03f98033. Negazioni (b5418f7f): sì dell’utente 07:07Z coi limiti dichiarati. Verso delle proposizioni dopo l’11/01. F su 5.12.
