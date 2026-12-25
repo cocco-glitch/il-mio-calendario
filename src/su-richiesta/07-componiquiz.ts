@@ -13,7 +13,7 @@ interface CandidatoQuiz { sk: string; etichette: string[]; materia: string; r: n
 interface OpzComposto { tipo: TipoComposto; materie: string[]; n: number; esame: boolean; minuti: number; titolo?: string; piano?: string; voce?: string;
   /** U-073: simulazione d'esame anche senza un piano (ingressi generali). */ sim?: boolean;
   strumenti?: StrumentiQ; penalita?: number; formato?: FormatoEsameQ; step?: string; micro?: string; }
-interface SimulazioneApp extends Simulazione { piano?: string; voce?: string; errate?: [string, string][]; }
+interface SimulazioneApp extends Simulazione { piano?: string; voce?: string; errate?: [string, string][]; /** revisione degli errori finita: giorno e voce del piano */ rivista?: { g: string; k?: string }; }
 
 const ComponiQuiz = (() => {
   const ORD: StatoConcetto[] = ['da_studiare', 'da_consolidare', 'in_consolidamento', 'consolidato', 'non_verificato'];

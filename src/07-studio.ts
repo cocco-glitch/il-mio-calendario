@@ -328,6 +328,12 @@ const Studio = (() => {
     // 23/12: riconosciuta da «Ricalcola» (VocePianoAI.mat = quando): vale finché l'utente, dopo, non la rimette da fare
     let s = svolte.get(p); if (!s) svolte.set(p, s = new Map(p.giorni.flatMap(g => g.voci.map(v => [v.k, (v as VocePianoAI).mat || 0] as [string, number])))); return (s.get(k) || 0) > (r?.updatedAt || 0);
   }
+  /** Giorno in cui una voce è stata svolta, '' se non lo è. Una simulazione non ha la spunta: vale il suo record. */
+  function svolta(v: VocePiano, p: PkPiano): string {
+    if (stepFatto(v.k, p)) return prog('step-' + v.k)?.data || ymd(oggi());
+    for (const s of simDelPiano(p.id)) { if (s.voce === v.k) return s.data; if (s.rivista?.k === v.k) return s.rivista.g; }
+    return '';
+  }
   function segnaStepAMano(k: string, p: PkPiano, si: boolean): void { segna(p.modo === 'raffinamento' ? 'step-raff-' + k : 'step-' + k, { fatta: si }); }
   function vociDelGiorno(g: Date): VoceGiorno[] {
     const k = ymd(g), out: VoceGiorno[] = [];
@@ -382,7 +388,7 @@ const Studio = (() => {
     return { id, pagina: ass - primo + 1, nome: L.nome + ' p. ' + pagLibro };
   }
 
-  return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
+  return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, svolta, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
     dataVoce, oraVoce, conOra, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
 })();
 
@@ -734,6 +740,8 @@ function apriSposta(v: VocePiano, g: GiornoPiano, p: PkPiano): void {
 function barra(fatte: number, tot: number, colore?: string): HTMLElement {
   return h('div.barra-av', { role: 'progressbar', 'aria-valuenow': String(fatte), 'aria-valuemax': String(tot) }, h('div', { style: { transform: 'scaleX(' + (tot ? fatte / tot : 0).toFixed(3) + ')', background: colore || 'var(--accento)' } }));
 }
+/** Le simulazioni svolte nell'app per questo piano. */
+const simDelPiano = (pid: string): SimulazioneApp[] => Simulazioni.tutte().filter(s => !s.deleted && (s as SimulazioneApp).piano === pid) as SimulazioneApp[];
 /** Voce speciale che si avvia al tocco, in Oggi e nel Piano. v0.11: apre la simulazione; fase 12 (27/11): SIM in app (o da Drive),
  *  REV e la revisione del Pianificatore riaprono le sbagliate. U-056 allineamento (08/12): un solo criterio per le due viste. */
 function voceAvviabile(v: VocePiano): boolean {

@@ -95,6 +95,24 @@ with sync_playwright() as pw:
     ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 4, 3); quiz('U1', 10, 10); carte('U1', 4, 4); }")
     r = pg.evaluate("async () => { const d = Pianificatore.attivaDeload(P(), { oggi: ymd(oggi()), motivo: 'prova' }); const x = await AdattaPiano.ricalcola(d, undefined, { vivo: () => true }); const gg = P().giorni.map(g => g.data); return [x, P().rev, daFare('U1'), gg.length - new Set(gg).size]; }"); ok(r == [True, 1, 0, 0], 'F6 de-load: il lavoro svolto è riconosciuto e nessun giorno compare due volte (%s)' % r); ctx.close()
 
+    # F13 (28/12, trovato da G): con tutto fatto diceva «Ci sta tutto. Servono 2 h…» o «non entra nessun ripasso»; con le sole lezioni fatte i quiz restano, e non deve dire che è finita
+    FRASI = "() => [document.querySelector('.ric-frase').innerText.replace(/\\s+/g, ' ').trim(), document.querySelector('.ric-esito > section').innerText, document.documentElement.scrollWidth]"
+    for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
+        for livelli, togli, atteso in [([1, 2, 3, 4], False, 'Hai già fatto tutto: fino all’esame restano solo i ripassi.'), ([1, 2, 3, 4], True, 'Hai già fatto tutto.'), ([1], False, 'Ci sta tutto. Servono'), ([], False, 'Ci sta tutto. Servono')]:
+            ctx, pg, s = caso(cod, nome, 5, 20); pg.evaluate("([l, togli]) => { for (const g of P().giorni) for (const v of g.voci) if (v.uid && (v.isRipassoFSRS ? togli : l.includes(v.livelloCognitivo))) Studio.segnaStepAMano(v.k, P(), true); if (togli) { const f = AdattaPiano.prepara; AdattaPiano.prepara = async (...a) => { const x = await f(...a); x.n?.giorni.forEach(g => { g.voci = g.voci.filter(v => !v.isRipassoFSRS || Studio.stepFatto(v.k, x.n)); }); return x; }; } }", [livelli, togli])
+            pg.evaluate("() => AdattaPiano.modifica(P())"); ricalcolo_pronto(pg); f = pg.evaluate(FRASI)
+            ok((f[0] == atteso if livelli == [1, 2, 3, 4] else f[0].startswith(atteso)) and ('non entra nessun ripasso' not in f[1]) and f[2] == 360, 'F13 %s, fatti i livelli %s%s: «%s»' % (cod, livelli, ', nessun ripasso rimasto' if togli else '', f[0][:70])); ctx.close()
+
+    # F14 (28/12, trovato da G): una simulazione svolta nell'app non ha la spunta, ha il suo record (e lì sta anche la revisione dei suoi errori): resta nel piano al giorno in cui è stata fatta; quella mai svolta no
+    for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
+        ctx, pg, s = caso(cod, nome)
+        r = pg.evaluate("""() => { const p = structuredClone(P()), i = ymd(piuGiorni(oggi(), -1)), d = ymd(piuGiorni(oggi(), 3)), v = k => ({ k: 'X~rf~FIN~' + k, t: '📝 Simulazione d\\'esame', min: 120, speciale: true });
+          p.giorni.unshift({ data: i, voci: [v('ieri'), v('saltata'), v('altrui')] }); p.giorni.find(g => g.data === ymd(oggi())).voci.push(v('rivista')); p.giorni.find(g => g.data === d).voci.push(v('anticipo')); PianiAI.salvaPiano(p);
+          for (const [k, data, piano] of [['ieri', i, p.id], ['anticipo', ymd(oggi()), p.id], ['altrui', i, 'ai-altro']]) Stato.salva({ id: 'sim-' + k, type: 'simulazione', updatedAt: 0, data, ora: '10:00', fileId: 'app', nome: 'x', totale: 10, giuste: 7, pct: 70, piano, voce: 'X~rf~FIN~' + k, ...(k === 'ieri' ? { rivista: { g: ymd(oggi()), k: 'X~rf~FIN~rivista' } } : {}) }, true); return [i, ymd(oggi())]; }""")
+        for giro in (1, 2):
+            pg.evaluate("ric"); x = pg.evaluate("() => P().giorni.flatMap(g => g.voci.filter(v => v.k.startsWith('X~rf~')).map(v => [g.data, v.k.slice(9)]))")
+            ok(sorted(x) == sorted([[r[0], 'ieri'], [r[1], 'anticipo'], [r[1], 'rivista']]), 'F14 %s, ricalcolo %d: le simulazioni svolte restano al giorno in cui le hai fatte (%s)' % (cod, giro, x))
+        ctx.close()
     # F12 (6g.1.bq, trovato da D): le voci senza argomento (offloading, ripasso cumulativo, dip) già spuntate sparivano dal piano al primo ricalcolo; quelle non fatte se ne vanno come prima
     for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
         ctx, pg, s = caso(cod, nome)

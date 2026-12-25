@@ -116,9 +116,9 @@ const AdattaPiano = (() => {
     for (const g of [...p.giorni].reverse()) {
       if (dlo && g.data >= oggiV && g.data < oggi) { giorno(g.data).voci.unshift(...g.voci); continue; }   // U-187: i giorni del de-load restano interi
       // 23/12 (B-1): una voce finita prima del suo giorno passa a quando è stata finita. Prima usciva dal piano e il secondo «Ricalcola» la rimetteva da fare
-      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || s.fatta(x) && !voci(n).some(y => y.v.k === x.k)) {   // 23/12: anche le riconosciute, senza spunta. 6g.1.bq: anche le speciali spuntate; la chiave ha la data, se il piano nuovo la rimette è già lei
-        const t = s.viste.get(x), data = g.data > oggiV ? t ? ymd(new Date(t)) : dataFatta(x.k, oggiV) : g.data;
-        giorno(data).voci.unshift({ ...x, mat: t || x.mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
+      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || (x.speciale ? Studio.svolta(x, p) : s.fatta(x)) && !voci(n).some(y => y.v.k === x.k)) {   // 23/12: anche le riconosciute, senza spunta. 6g.1.bq: anche le speciali spuntate; la chiave ha la data, se il piano nuovo la rimette è già lei
+        const t = s.viste.get(x);
+        giorno(g.data > oggiV ? t ? ymd(new Date(t)) : Studio.svolta(x, p) || oggiV : g.data).voci.unshift({ ...x, mat: t || x.mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
       }
     }
     n.giorniTeoria = n.giorni.sort((a, b) => a.data < b.data ? -1 : 1).length;

@@ -8,8 +8,6 @@ const Ricalcola = (() => {
   const DEBOLI = ', tranne 2 brevi per quelli sotto il 60% di risposte giuste.';
   const TAGLI: Record<number, string> = { 2: 'Senza mappe e carte: restano lezioni e quiz.', 4: 'Un solo ripasso per argomento' + DEBOLI, 5: 'Senza ripassi' + DEBOLI + ' Si dimentica prima.',
     6: 'I più importanti, senza ripassi' + DEBOLI, 7: 'Lezioni e quiz più corti, senza ripassi' + DEBOLI };
-  /** Le lezioni entrano, qualche quiz o mappa no. */
-  const monco = (x: EsitoR) => / · (Elaborazione|Applicazione|Transfer)/.test(x.n.nota || '');
   const BLOCCO = 45, oreIt = (m: number) => { const x = Math.round(m / 5) * 5; return x < 60 ? x + ' min' : Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + pad2(x % 60) : ''); };
   const unita = (p: PkPianoAI) => (p.unita || []).concat(p.unitaFuori || []);
 
@@ -107,7 +105,7 @@ const Ricalcola = (() => {
         if (!await va(b)) return null; while (b - a > 1) { const m = (a + b) >> 1; if (await va(m)) b = m; else a = m; } return [b / 2, si!]; };
       if (!e.some(vicino)) {
         for (const larga of [false, true]) for (let L = L0; L < 5 && !serve; L++) { const x = await cerca(larga ? 0 : T() - (L > L0 ? .5 : 0), larga, L); if (!vivo()) return; if (!x) continue;
-          serve = { o: x[0], L, larga, quiz: !x[1].some(monco), pieno: ContiRicalcolo.pieno(x[1].map(y => y.n)), corti: fascia(larga, Math.min) < x[0] }; }
+          serve = { o: x[0], L, larga, quiz: !x[1].some(ContiRicalcolo.monco), pieno: ContiRicalcolo.pieno(x[1].map(y => y.n)), corti: fascia(larga, Math.min) < x[0] }; }
         if (!serve) { const x = e.find(y => y.fuori[0])!; serve = { o: 0, finale: fuori(await prova(0, 14, true, 4, true)) ? '' : ContiRicalcolo.finale(x.r.data, x.n) }; }
       }
       if (vivo()) disegna();
@@ -134,7 +132,7 @@ const Ricalcola = (() => {
           h('button.btn-testo', { type: 'button', 'aria-label': (rim ? 'Lascia come fatto: ' : 'Rimetti da fare: ') + u.titolo, onclick: () => { rim ? x.r.rim.delete(u.uid) : x.r.rim.add(u.uid); rifai(); } }, rim ? 'Annulla' : 'Da fare'));
         if (rim) fatti.push([-1, el]); else if (fatto) fatti.push([w.peggio, el]); else iniziati.push(el);
       }
-      const somma = (l: EsitoR[]) => l.reduce((t, y) => t + y.ore, 0), nf = fuori(e), num = (n: number, t: string) => h('div', null, h('strong', null, n), h('span', null, t)), servono = somma(e), hai = e.reduce((t, x) => t + x.disp, 0), h1 = (x: number) => Math.round(x) + '\u00a0h', parziale = !nf && e.some(monco);
+      const somma = (l: EsitoR[]) => l.reduce((t, y) => t + y.ore, 0), nf = fuori(e), num = (n: number, t: string) => h('div', null, h('strong', null, n), h('span', null, t)), servono = somma(e), hai = e.reduce((t, x) => t + x.disp, 0), h1 = (x: number) => Math.round(x) + '\u00a0h', parziale = !nf && e.some(ContiRicalcolo.monco), finiti = e.filter(ContiRicalcolo.finito);
       const avvisi = +liv.value === 4 || T() > 7 ? AdattaPiano.guardia(4, T(), prof(), ContiRicalcolo.coda(e.map(x => x.n), T())).avvisi : [];
       const di = (x: EsitoR) => (x.n.giorni.find(g => g.data === domani)?.voci || []).reduce((t, v) => t + (v.min || 0), 0), tot = e.reduce((t, x) => t + di(x), 0), altri = Math.min(T() * 60, PianiAI.minutiAltriPiani(domani));
       const tempo = (x: { e: EsitoR[] }) => somma(x.e) / Math.max(1, somma(base));
@@ -151,9 +149,9 @@ const Ricalcola = (() => {
       const fermi = restano(e), andato = e.find(passato);   // esame oggi o già passato: solo la data da cambiare, niente numeri
       svuota(esito); esito.append(...[
         andato ? h('section.card', null, h('p.ric-frase', null, dettoPassato(andato))) : h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),
-          h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ' prima dei ripassi finali'
-            + (servono <= hai && e.some(x => !vicino(x) && (x.fuori.length || monco(x))) ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'),
-          e.filter(x => !fermi.includes(x)).map(x => { const t = ContiRicalcolo.limiti(x.n, !!vicino(x)); return t ? h('p.tenue', null, t) : null; }), fermi[0] ? h('p.tenue', null, dettoVuoti(fermi, fermi.length < e.length)) : null,
+          !e[finiti.length] ? h('p.ric-frase', null, h('b', null, ContiRicalcolo.tuttoFatto(e))) : h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ' prima dei ripassi finali'
+            + (servono <= hai && e.some(x => !vicino(x) && (x.fuori.length || ContiRicalcolo.monco(x))) ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'),
+          e.filter(x => !fermi.includes(x) && !finiti.includes(x)).map(x => { const t = ContiRicalcolo.limiti(x.n, !!vicino(x)); return t ? h('p.tenue', null, t) : null; }), fermi[0] ? h('p.tenue', null, dettoVuoti(fermi, fermi.length < e.length)) : null,
           avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,

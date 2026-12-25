@@ -82,6 +82,11 @@ const ContiRicalcolo = (() => {
    *  generale non contano, i ripassi e mezza lezione sì. */
   const soloRiposo = (n: PkPianoAI): boolean => !n.giorni.some(g => g.data >= ymd(new Date()) && g.voci.some(v => v.uid && !Studio.stepFatto(v.k, n)));
   const vuoto = (r: RigaR, n: PkPianoAI): boolean => !Object.values(r.s!.fatti).some(f => f.quota > 0) && soloRiposo(n);
+  /** 28/12 (G): lezioni e quiz tutti fatti. Non basta «0 argomenti restano», che conta le lezioni: con i quiz da fare direbbe il falso. */
+  /** Le lezioni entrano, qualche quiz o mappa no. */
+  const monco = (x: EsitoR) => / · (Elaborazione|Applicazione|Transfer)/.test(x.n.nota || '');
+  const finito = (x: EsitoR): boolean => { const { r, n } = x, l = r.p.giorni.flatMap(g => g.voci).filter(v => v.uid && !v.isRipassoFSRS && !v.speciale); return !x.fuori[0] && !monco(x) && !!l[0] && l.every(v => r.s!.fatta(v)) && !n.giorni.some(g => g.voci.some(v => v.uid && !v.isRipassoFSRS && !r.s!.fatta(v))); };
+  const tuttoFatto = (l: EsitoR[]): string => 'Hai già fatto tutto' + (l.every(x => soloRiposo(x.n)) ? '.' : ': fino all’esame restano solo i ripassi.');
   /** Quello che si dice prima di confermare di un piano che si salva: ultimi giorni (`vicino`), o niente da fare fino all'esame. '' = c'è da fare. */
   function limiti(n: PkPianoAI, vicino: boolean): string {
     const s = soloRiposo(n), m = nomeMateria(n.vincoliAI.materiaCodice);
@@ -91,5 +96,5 @@ const ContiRicalcolo = (() => {
   /** Esame oltre 2 anni: spesso è un anno sbagliato. Si chiede, non si vieta. */
   const lontana = async (d: string): Promise<boolean> => giorniA(d) <= 730 || await chiedi('L’esame è il ' + fmt(daYmd(d), { day: 'numeric', month: 'long', year: 'numeric' }) + '?',
     [{ testo: 'Sì, la data è giusta', valore: 'si' }], 'Mancano più di due anni: il piano avrà ' + giorniA(d) + ' giorni.') === 'si';
-  return { svolti, perche, coda, pieno, fascia, oreP, sale, serve, passa, finale, campi, lontana, vuoto, limiti, nessuna };
+  return { svolti, perche, coda, pieno, fascia, oreP, sale, serve, passa, finale, campi, lontana, vuoto, limiti, nessuna, monco, finito, tuttoFatto };
 })();
