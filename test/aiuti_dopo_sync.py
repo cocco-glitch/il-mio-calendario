@@ -76,8 +76,8 @@ with sync_playwright() as p:
     pg.wait_for_function("() => window.__attese > 0", timeout=5000)
     ok(pg.locator('.aiuto').count() == 0, 'sync non finita: il fumetto aspetta')
     pg.evaluate("() => Drive.finePrima()")
-    pg.wait_for_selector('.aiuto', timeout=5000)
-    ok(pg.locator('.aiuto').count() == 1, 'sync finita: il fumetto del primo uso compare (uno solo)')
+    n = pg.wait_for_function("() => document.querySelectorAll('.aiuto').length", timeout=5000).json_value()   # 25/12: attesa e conto in un passo solo
+    ok(n == 1, 'sync finita: il fumetto del primo uso compare (uno solo: %d)' % n)
     ok(not pe, 'nessun errore nella pagina %s' % pe[:2])
     ctx.close()
 
