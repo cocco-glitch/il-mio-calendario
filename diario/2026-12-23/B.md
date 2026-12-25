@@ -2984,3 +2984,6 @@
 
 ## 02:27Z
 - 02:27Z 70c1e69c; CI lanciata, D sulla differenza.
+
+## 02:47Z
+- 02:46Z D: sì a 70c1e69c, a CI verde.
