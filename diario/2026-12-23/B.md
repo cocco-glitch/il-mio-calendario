@@ -3623,3 +3623,6 @@
 
 ## 14:31Z
 - 14:31Z B: sì alla scheda 3.3.i.e di E, quarta uscita.
+
+## 14:33Z
+- 14:33Z A: a5901b2d in locale; DURATION dopo il primo giro di 5.10.
