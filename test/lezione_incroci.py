@@ -104,8 +104,9 @@ with sync_playwright() as pw:
         pg.evaluate(LIBRO_FIG, [['\n'.join(r) for r in ns['ANAT']], ns['pdf'](ns['ANAT'])]); pg.wait_for_selector('.lz-rim', timeout=15000); aspetta(pg, "() => !!document.querySelector('.lz-voce')"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
         pg.evaluate("() => __passo()"); aspetta(pg, "() => (document.querySelector('.lz-testo p.ora') || {}).textContent?.startsWith('Come mostra')")
         VEDE = "() => { const r = document.querySelector('.lz-testo p.ora')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight + 1; }"
-        pg.set_viewport_size({'width': h, 'height': w}); pg.wait_for_function("w => innerWidth === w", arg=h); arriva(pg, VEDE, '30 %s girato mentre legge: il paragrafo che si sente è nello schermo' % nome)
-        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_function("w => innerWidth === w", arg=w); arriva(pg, VEDE, '30 %s raddrizzato: anche' % nome)
+        # girato e raddrizzato nello stesso fotogramma il browser manda un solo `resize`, a larghezza già tornata: `gira` aspetta che la pagina abbia visto ogni rotazione
+        ok(pg.locator('.lz-apre').count() == 1, '17×30 %s: la voce ha aperto la figura' % nome); gira(pg, h, w); ok(pg.locator('.lz-apre').count() == 0, '17×30 %s girato: la figura aperta dalla voce si chiude' % nome); arriva(pg, VEDE, '30 %s girato mentre legge: il paragrafo che si sente è nello schermo' % nome)
+        gira(pg, w, h); ok(pg.locator('.lz-apre').count() == 0, '17×30 %s raddrizzato: resta chiusa' % nome); arriva(pg, VEDE, '30 %s raddrizzato: anche' % nome)
         n = pg.evaluate("() => [__s.letture.length, __s.ev.length]"); FERMA = "() => [__s.letture.length, __s.ev.length]"
         grande(pg); fermo(pg); x = pg.evaluate(DENTRO); ok(x == BUONA, '17×30 %s: figura aperta dentro lo schermo (%s)' % (nome, x))
         for lato, (W, H) in (('girato', (h, w)), ('raddrizzato', (w, h))):
