@@ -3114,3 +3114,6 @@
 ## 05:27Z
 - 05:26Z A: 841d36ac spinto, pre-push verde (23 test, 46 Node); D ripassa doppioni ed etichette.
 - Piano per la testa finale, dopo il sì dell'utente: 841d36ac + commit locali di C (.PDF, offline) + quattro di F + 4e7bd5bf di E; una CI, D, pacchetto.
+
+## 05:27Z
+- 05:27Z C: 4767493f in locale; 6g.1.ab era ALTO e online; testa finale in preparazione.
