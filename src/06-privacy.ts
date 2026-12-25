@@ -87,7 +87,9 @@ const Privacy = (() => {
   async function primaDiUnire(email: string): Promise<boolean> {
     const e = email.toLowerCase(), prec = accLocale();
     let svuotato = false;
-    if (prec && prec !== e) { await conProteggi(); await Proteggi.cambio(prec); await svuotaAccount(); svuotato = true; }   // D: si ferma se qualcosa del precedente è solo qui
+    if (prec && prec !== e) {   // D: `cambio` si ferma, con un errore, se qualcosa del precedente è solo qui. 25/12: anche se è cambiato fra il controllo e la cancellazione: si ricontrolla lì dentro
+      await conProteggi(); do await Proteggi.cambio(prec); while (!await svuotaAccount(() => !Drive.nonSpediti(prec) && !Proteggi.registra())); svuotato = true;
+    }
     else if (!prec) {
       // dispositivo di una versione precedente: tolgo i record marcati con un altro account
       const altrui = Stato.esporta().filter(r => (r as any).acc && (r as any).acc !== e).map(r => r.id).concat(Stato.daParteAltrui(e));
