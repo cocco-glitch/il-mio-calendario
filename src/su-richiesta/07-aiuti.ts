@@ -190,6 +190,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».', ['avvisi']],
     ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
     ['2026-12-24', 'Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.', ['legami', 'lezione']],
     ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.', ['ripianifica']],
@@ -201,7 +202,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.', ['bibclaude']],
     ['2026-12-24', 'La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.', ['bibclaude']],
     ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
-    ['2026-12-24', 'Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano numeri e unità; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.', ['perche']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
