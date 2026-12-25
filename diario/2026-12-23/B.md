@@ -3041,3 +3041,6 @@
 
 ## 04:27Z
 - 04:27Z C: schizzo del caso 7 con la scelta del libro a mano.
+
+## 04:30Z
+- 04:30Z F: 40 giri non bastano per la regola scritta prima; altri 80.
