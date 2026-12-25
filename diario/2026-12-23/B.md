@@ -3174,3 +3174,6 @@
 
 ## 06:36Z
 - 06:37Z E: cura 1 passata a C; cura 4 in giudizio alla cieca.
+
+## 06:40Z
+- 06:39Z D: sì a tutto tranne «Esci e cancella» (un percorso nuovo, molto raro); decide l'utente.
