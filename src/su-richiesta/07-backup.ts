@@ -90,7 +90,7 @@ const Backup = (() => {
     if (scelta === 'ripristina' && Stato.tutti('posto').concat(Stato.tutti('cartella')).length) { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'); recs = recs.concat(Cartelle.comEra(recs)); }
     // 27/12: la copia di com'è adesso, prima di coprire anche un elemento solo; se non riesce si chiede
     if (scelta === 'ripristina' && conta().aggiornati && !(copia = await CopieLocali.primaDiRipristinare()) && await chiedi('Copia non riuscita', [{ testo: 'Ripristina lo stesso', valore: 'si', pericolo: true }],
-      'Non riesco a fare la copia di adesso: la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.') !== 'si') return;
+      'Non riesco a fare la copia di adesso: forse la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.') !== 'si') return;
     const c = conta();   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
     applicaTema();
