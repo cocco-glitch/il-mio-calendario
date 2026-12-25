@@ -62,3 +62,8 @@
 - pesi: app.js 306.923 (277 liberi), aiuti.js 12.187 (101 liberi), ricalcola.js 8 → 8,1 KB.
 - prova: tipi, cricchetti 6 su 6, Node 215 su 215, 12 vicini su 12 prima di A; ora quelli di A. Un solo conflitto di codice, 06-gcal.ts.
 - B: tetto di app.js a 302 KB solo sulla misura vera; prova apposta su 06-gcal.ts con le due cure insieme.
+
+## 23:31Z
+- prova gcal_interrotto (342a7639, in locale): Google muto fra «segnato» e «mandato», 12 casi, nessun evento doppio, perso o rimasto; coi guasti 11 rossi senza la cura di A, 10 senza quella di C.
+- prova: 14 test vicini ai commit di A verdi.
+- stato: 27 fermo a 24ec27d0, aspetta «26 su main» e Oggi di F.
