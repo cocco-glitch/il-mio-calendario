@@ -3026,3 +3026,6 @@
 
 ## 04:10Z
 - 04:10Z D: casi 2 e 4 non raggiungibili dai pulsanti; caso 3 ristretto; caso 7 misurato.
+
+## 04:12Z
+- 04:12Z C: N37 ffd0749c in locale; caso 3 approvato, 60–90 minuti.
