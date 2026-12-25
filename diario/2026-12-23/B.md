@@ -3812,3 +3812,6 @@
 
 ## 17:37Z
 - 17:37Z A: 699 test di sera, per l'ora rossi solo p156 e ricalcola_esame.
+
+## 17:39Z
+- 17:39Z C: 6c89e52a, solo test; CI lanciata. «Esci e cancella»: nessun rallentamento misurabile (circa 190 ms, 10 giri).
