@@ -2861,3 +2861,6 @@
 
 ## 00:04Z
 - 00:04Z A: e5777ca8 su GitHub, pre-push verde; 6976d87e in pre-push fino alle 00:36Z circa. Causa di quiz_pezzi_lenti confermata da A: 6 ms di scheletro fra due letture. A C e D le teste.
+
+## 00:13Z
+- 00:12Z C: 09146772, 28 e2e di incrocio in corso; mancano le due teste con i soli test.
