@@ -225,13 +225,15 @@ const BibliotecaPagina = (() => {
   async function estrai(l: LibroRec, b: HTMLButtonElement): Promise<void> {
     // 04/12 (blocco su iPad): una sola estrazione alla volta, avanzamento e «Interrompi» nel messaggio della pagina
     if (estraendo) { avviso('Sto già estraendo un indice: aspetta o tocca «Interrompi».'); return; }
-    const prima = l.indice; estraendo = true; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
+    const prima = l.indice, era = JSON.stringify(prima); estraendo = true; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
     let v: VoceIndice[] = [], fermo = false, errore = '';
     const testo = (t: string) => 'Estraggo l’indice di «' + l.nome + '»: ' + t;
     S.msg = { t: testo('apro il PDF…'), ferma: () => { fermo = true; const m = document.querySelector('.bib-msg span'); if (m) m.textContent = 'Mi fermo dopo questa pagina…'; } }; ridisegna();
     const ctl = { fermo: () => fermo, passo: (t: string) => { const m = document.querySelector('.bib-msg span'); if (m && !fermo) m.textContent = testo(t); } };
     try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) { console.warn('[biblioteca] indice', e); errore = e instanceof Error ? e.message : String(e); } } finally { estraendo = false; }
     if (fermo) { S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' }; ridisegna(); return; }
+    const q = Stato.prendi<LibroRec>(l.id);   // 28/12: eliminato, o indice cambiato durante la lettura
+    if (!q || !v.length && JSON.stringify(q.indice) !== era) { S.msg = null; ridisegna(); if (q) avviso('L’indice è cambiato intanto: resta com’è.', 6000); else nonCe('libro'); return; }
     const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
     if (v.length) { fatto('Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), prima && prima.length ? rimettiIndice(l.id, prima) : undefined); return; }
     S.msg = errore ? { t: (navigator.onLine === false ? 'Sei offline: ' : '') + 'non sono riuscito a leggere il PDF (' + errore + '). L’indice di prima non è cambiato: riprova.' }
