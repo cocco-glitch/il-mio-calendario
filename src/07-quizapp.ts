@@ -821,7 +821,9 @@ const QuizApp = (() => {
       else if (az === 'tutto') { if (numeri) dati.domande = gen!(); nuovo(dati.domande.map((_, k) => k), false); }
       else if (az === 'modifica') modifica(x);
       else if (az === 'eragiusta' || az === 'eraannulla') void era(x);
-      else if (az === 'nuova') Editor.apri(null, s.id, nd => { if (nd) { dati.domande.push(nd); avviso('Domanda aggiunta: comparirà quando rifai il quiz.'); } });
+      else if (az === 'nuova') Editor.apri(null, s.id, nd => { if (nd) {
+        const q = ArchivioQuiz.quiz(s.id); if (q) void ArchivioQuiz.salvaQuiz({ ...q, domande: [...q.domande, nd] });   // 25/12: in un quiz creato in app entra nel quiz (prima restava fuori)
+        dati.domande.push(nd); avviso('Domanda aggiunta: comparirà quando rifai il quiz.'); } }, !!ArchivioQuiz.quiz(s.id));
       else if (az === 'ripristina') Editor.ripristina(s.id, () => { accorda(); avviso('Ripristinate: rifai il quiz per vederle.'); });
     });
     app.addEventListener('submit', ev => {
