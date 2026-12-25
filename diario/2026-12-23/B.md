@@ -2903,3 +2903,6 @@
 
 ## 00:57Z
 - 00:52Z CI quiz rossa su lezione_correggi; riprodotto da B anche sulla versione online (4 serie da 14 con tempi: 1 rosso ciascuna). N61 a F.
+
+## 00:57Z
+- 00:57Z E: 0f99260f in pre-push, uscita dopo l'unione di C.
