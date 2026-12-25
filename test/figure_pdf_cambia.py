@@ -2,7 +2,8 @@
 In ogni stato si chiede la stessa Figura 2.1 a tutti i suoi usi: miniatura della lezione, visore grande aperto a mano, foto del quiz, immagine per Claude nella lezione, immagine per Wind nel lettore.
 - S1 PDF assente (sul dispositivo) o su Drive senza rete: nessuna immagine in nessun uso, la didascalia resta, nessun errore e nessuna attesa senza fine;
 - S2 PDF arrivato, S3 sostituito (stesso nome), S5 tornato quello di prima: tutti gli usi mostrano la figura e la didascalia di quel PDF, mai di un altro;
-- S4 PDF tolto dal libro: nessun uso mostra più la figura.
+- S4 PDF tolto dal libro: nessun uso mostra più la figura;
+- S6 lo stesso file con una versione nuova (su Drive il file aggiornato tiene il suo id): tutti gli usi mostrano quella nuova.
 Italiano (anatomia, PDF sul dispositivo) e inglese (economia, PDF su Drive). Le immagini si riconoscono da quanto sono scure: i due PDF hanno barre diverse.
 Simulati: window.claude senza Drive, PDF di test/lezione_figure.py. Uso: python3 test/figure_pdf_cambia.py"""
 import os, re
@@ -31,7 +32,7 @@ with sync_playwright() as pw:
     pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { await caricaFontiStudio(); await Promise.all([caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'), caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined'), caricaFigure()]); }")
     for caso, nome, pre, PP, tA, tB, cita in CASI:
-        lib, A, B = 'fc-' + nome, pagine(PP, tA), pagine(PP, tB); stato = lambda i, p, pa=None: pg.evaluate(STATO, [lib, nome, i and pre + i, 'v-' + (i or ''), p, pa]); usi = lambda p: pg.evaluate(USI, [lib, nome, p, cita])
+        lib, A, B = 'fc-' + nome, pagine(PP, tA), pagine(PP, tB); stato = lambda i, p, pa=None, ver='v-': pg.evaluate(STATO, [lib, nome, i and pre + i, ver + (i or ''), p, pa]); usi = lambda p: pg.evaluate(USI, [lib, nome, p, cita])
         niente = lambda r: [r[k] for k in ('lezione', 'mano', 'claude', 'wind', 'quiz')] == [None] * 5
         stessa = lambda r, t: len({r[k] for k in ('lezione', 'mano', 'quiz')}) == 1 and all(isinstance(r[k], int) and abs(r[k] - r['lezione']) <= 3 for k in ('claude', 'wind')) and all(t in r[k] for k in ('dida', 'manoDida', 'claudeNota', 'quizDida'))
         corto = lambda r: {k: v for k, v in r.items() if 'Nota' not in k and 'Dida' not in k}
@@ -40,5 +41,6 @@ with sync_playwright() as pw:
         stato('b', B, ns2['pdf'](B)); r = usi(B); ok(stessa(r, tB) and abs(r['lezione'] - a['lezione']) > 5, 'S3 %s: PDF sostituito, tutti gli usi mostrano il nuovo (%s)' % (caso, corto(r)))
         stato('', B); r = usi(B); ok(niente(r) and not r['scaduto'], 'S4 %s: PDF tolto, nessuna immagine (%s)' % (caso, corto(r)))
         stato('a', A); r = usi(A); ok(stessa(r, tA) and r['lezione'] == a['lezione'], 'S5 %s: tornato il PDF di prima, torna la sua figura (%s)' % (caso, corto(r)))
+        stato('a', B, ns2['pdf'](B), 'v2-'); r = usi(B); ok(stessa(r, tB) and abs(r['lezione'] - a['lezione']) > 5, 'S6 %s: stesso file, versione nuova, tutti gli usi mostrano la nuova (%s)' % (caso, corto(r)))
     ok(not perr, '0 errori di pagina %s' % perr[:2]); b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

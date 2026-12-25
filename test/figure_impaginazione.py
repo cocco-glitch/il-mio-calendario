@@ -8,6 +8,8 @@ Ogni disegno del PDF di prova ha un colore suo: si ritaglia ciò che l'app mostr
 - E didascalia dentro il riquadro; didascalia di una tabella di solo testo, non riconosciuta, sopra un'altra tabella: niente disegno di un'altra.
 - I figure vicine con la didascalia ognuna, didascalia ripetuta di nascosto, pannelli in colonna; L rimandi a capo riga («Figura 2.2 mostra…»), che non sono didascalie.
 - M tabella con la testa rigata e le righe di solo testo: il ritaglio arriva al filetto che la chiude.
+- N didascalia senza il suo disegno: non prende quello di un'altra né uno lontano, e non si fonde con la didascalia sopra. Aperta, mostra la pagina intera, non una striscia; un'immagine rovinata non toglie le altre.
+- O didascalia a 3 pt dal disegno: resta fuori dal ritaglio.
 - G disegni piccoli con la didascalia: si mostrano; di una tabella con la sola testa colorata si mostra tutta la tabella, mai la testa da sola.
 Italiano ed inglese, più materie. Uso: python3 test/figure_impaginazione.py"""
 import io, os, subprocess, sys
@@ -229,6 +231,39 @@ with sync_playwright() as pw:
         r = pg.evaluate(PROVA, ['fi-m1' + nome[:2], 'Rigata', foglio(una), 1])[0]['box']; ok(len(r) == 1 and 336 <= 842 * r[0][4] <= 352, 'M %s: la tabella arriva al filetto che la chiude (340 pt; ritaglio fino a %s)' % (nome, [round(842 * x[4]) for x in r]))
         def coppia(c): corpo(c, 790, testo, 2); dida(c, 730, dd[0]); rigata(c, 120, ROSSO, celle, 8); dida(c, 842 - 322, dd[1]); rigata(c, 332, BLU, celle, 8)
         r = sorted(pg.evaluate(PROVA, ['fi-m2' + nome[:2], 'Rigate', foglio(coppia), 1])[0]['box']); ok(len(r) == 2 and 280 <= 842 * r[0][4] <= 300 and 492 <= 842 * r[1][4] <= 508, 'M %s: due tabelle, ognuna fino al suo filetto (%s)' % (nome, [[round(842 * v) for v in (x[2], x[4])] for x in r]))
+    # N (25/12, guasti N49.d) una didascalia il cui disegno sta altrove (pagina accanto, tabella di solo testo) non si prende quello di un'altra, né un disegno lontano; e non si fonde con quella sopra
+    DIDE_DI = """async id => { const q = await PaginaLibro.pagina(Stato.prendi(id), 1); return (await FigureLibro.trova(await q.doc.getPage(q.n), Locale.didascalia)).map(x => x.dida); }"""
+    NOMI = """async ([id, rotta]) => { const l = Stato.prendi(id), q = await PaginaLibro.pagina(l, 1), pagina = await q.doc.getPage(q.n), testo = (await PaginaLibro.righe(pagina, true)).ls.map(r => r.s).join('\\n'), v0 = PaginaLibro.conDida;
+          if (rotta) PaginaLibro.conDida = async () => 'data:image/jpeg;base64,AAAA'; const D = document.createElement('dialog'), t = document.createElement('div'); D.append(t); document.body.append(D);
+          try { await FigureLibro.metti(t, l, [{ n: 1, s: '1', testo }]); } catch (e) { return { errore: e.name }; } finally { PaginaLibro.conDida = v0; D.remove(); }
+          return Object.fromEntries([...t.querySelectorAll('.lz-altre .lz-rim')].map(b => [/\\d+\\.\\d+/.exec(b.fig.d.textContent)[0], b.fig.i && b.fig.i.naturalWidth && +(b.fig.i.naturalHeight / b.fig.i.naturalWidth).toFixed(2)])); }"""
+    for lingua, testo, n1, n2 in (('italiano, storia', IT, 'Figura 7.1 Il porto prima della guerra a sinistra e dopo la guerra a destra', 'Figura 7.2 Il mulino'), ('English, biology', EN, 'Figure 7.1 The cell before the division on the left, after it on the right', 'Figure 7.2 The nucleus')):
+        def orfana(c):   # due pannelli, il destro più basso, la didascalia larga e subito sotto quella di una figura che sta in un'altra pagina
+            corpo(c, 790, testo, 2)
+            for x, giu, col in ((60, 612, ROSSO), (320, 600, BLU)): c.setFillColorRGB(*col); [c.rect(x + 25 * k, giu, 18, 60 + 9 * k, fill=1, stroke=0) for k in range(7)]
+            nome_a(c, 60, 580, n1); nome_a(c, 60, 566, n2); corpo(c, 520, testo)
+        i = 'fi-n1' + lingua[:2]; r = pg.evaluate(PROVA, [i, 'Orfana', foglio(orfana), 1])[0]; v = dict(r['v'])
+        ok(len(r['box']) == 1 and v.get('7.1') and min(v['7.1']['rosso'], v['7.1']['blu']) > 2000, 'N %s: i due pannelli restano alla 7.1, la 7.2 senza disegno non ne prende uno (%s)' % (lingua, r))
+        d = pg.evaluate(DIDE_DI, i); ok(len(d) == 1 and n2[:10] not in d[0] and d[0].startswith(n1[:10]), 'N %s: la didascalia della 7.1 non si porta dietro la 7.2 (%s)' % (lingua, d))
+        def lontana(c):   # disegno con didascalia, un disegno senza didascalia, e 200 pt più in basso una didascalia sola
+            corpo(c, 820, testo, 1); disegno(c, 790, ROSSO, 80); nome_a(c, 60, 692, n1[:26]); disegno(c, 600, BLU, 90); corpo(c, 470, testo); nome_a(c, 60, 296, n2); corpo(c, 250, testo)
+        r = pg.evaluate(PROVA, ['fi-n2' + lingua[:2], 'Lontana', foglio(lontana), 1])[0]; ok(giusto(r, {'7.1': 'rosso', '7.2': None}), 'N %s: una didascalia sola non prende il disegno a un quarto di pagina (%s)' % (lingua, r))
+        # aperta dal nome: nella pagina c'è un'altra figura, quindi la pagina intera e mai una striscia, che potrebbe mostrare l'altra (guasto 1.17). Un'immagine che non si apre lascia al loro posto le altre (2.20)
+        r = pg.evaluate(NOMI, ['fi-n2' + lingua[:2], False]); ok(r.get('7.2') == 1.41 and r.get('7.1') and r['7.1'] < 1, 'N %s: la 7.2 senza disegno apre la pagina intera, la 7.1 il suo ritaglio (alto/largo %s)' % (lingua, r))
+        r = pg.evaluate(NOMI, ['fi-n2' + lingua[:2], True]); ok((r.get('7.1') or 9) < 1 and '7.2' in r, 'N %s: l’immagine rovinata della 7.2 non toglie la 7.1 (%s)' % (lingua, r))
+    # una frase della pagina dopo che comincia come una didascalia («Figure 7.1. The values…») non aggiunge una seconda figura con lo stesso nome
+    INSIEME = """async id => { const l = Stato.prendi(id), pp = []; for (const n of [1, 2]) { const q = await PaginaLibro.pagina(l, n); pp.push({ n, s: String(n), testo: (await PaginaLibro.righe(await q.doc.getPage(q.n), true)).ls.map(r => r.s).join('\\n') }); }
+      const D = document.createElement('dialog'), t = document.createElement('div'); D.append(t); document.body.append(D); await FigureLibro.metti(t, l, pp); const v = [...t.querySelectorAll('.lz-altre .lz-rim')].map(x => x.textContent), dida = pp[1].testo.split('\\n').filter(r => Locale.didascalia(r)).length; D.remove(); return { v, dida }; }"""
+    for lingua, testo, nome, frase in (('italiano, chimica', IT, 'Figura 7.1 Le due reazioni', 'Figura 7.1. I valori sono medie di tre prove.'), ('English, economics', EN, 'Figure 7.1 The two markets', 'Figure 7.1. Values are means of three years.')):
+        def prima(c): corpo(c, 790, testo); disegno(c, 700, ROSSO); dida(c, 560, nome); corpo(c, 500, testo)
+        def poi(c): corpo(c, 790, testo); c.drawString(60, 700, frase); corpo(c, 660, testo)
+        i = 'fi-n3' + lingua[:2]; pg.evaluate(PROVA, [i, 'Insieme', due(prima, poi), 2]); r = pg.evaluate(INSIEME, i)
+        ok(r['dida'] == 1 and r['v'] == [' '.join(nome.split()[:2])], 'N %s: la frase della pagina dopo non è una seconda figura (%s)' % (lingua, r))
+    # O (guasti N49.d) didascalia a 3 pt dal disegno: il ritaglio non la taglia a metà. Punti dall'alto; corpo 9: la riga va da 9 pt sopra a 2 pt sotto la sua base
+    for lingua, testo, n1, n2 in (('italiano, fisica', IT, 'Figura 7.1 La molla', 'Tabella 7.2 Le masse'), ('English, law', EN, 'Figure 7.1 The appeals', 'Table 7.2 The courts')):
+        def stretta(c): corpo(c, 800, testo, 2); disegno(c, 740, ROSSO); nome_a(c, 60, 608, n1); nome_a(c, 60, 446, n2); tabella(c, 440, BLU); corpo(c, 300, testo)
+        i = 'fi-o' + lingua[:2]; pg.evaluate(PROVA, [i, 'Stretta', foglio(stretta), 1]); r = pg.evaluate("async id => { const q = await PaginaLibro.pagina(Stato.prendi(id), 1); return Object.fromEntries((await FigureLibro.trova(await q.doc.getPage(q.n), Locale.didascalia)).map(x => [x.num, [x.box[1] * 842, x.box[3] * 842]])); }", i)
+        ok(len(r) == 2 and 221.5 <= r['7.1'][1] <= 225 and 398 <= r['7.2'][0] <= 402.5, 'O %s: il ritaglio si ferma prima della didascalia, sotto e sopra (%s)' % (lingua, r))
     # Z quanto lavoro fa: si contano le distanze e gli elementi letti, non i millisecondi (in CI ballano)
     r = pg.evaluate(LAVORO); ok(r['figure'] == 6 and r['letture'] < 60 * 6 * 400, 'Z 60 didascalie e 6 figure: %s letture dei riquadri, senza provare tutte le combinazioni' % r)
     ok(not perr, 'nessun errore di pagina %s' % perr[:2]); b.close()
