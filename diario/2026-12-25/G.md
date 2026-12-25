@@ -8,3 +8,11 @@
 - trovato: N49.a (48ecbe4f) è nella storia di main ma tolta da 32829890, non è online.
 - trovato: «frase a metà», 763c2ef1 online senza il compagno 0a9d1b5f: da verificare.
 - stato: nessuna scrittura nel repo.
+
+## 21:36Z
+- verifica: «frase a metà» online con 0c6fa21d e b13f3454; 0 falsi su 50 IT e 0 su 50 EN col punto, 4 su 50 EN senza punto (finiscono con «in», «of»); 17 tronche viste su 20. Prova non alla cieca. Residuo basso, dopo l'11/01.
+- verifica: 48 righe senza etichetta (non 28): 37 chiuse, 9 con una coda, 2 titoli.
+- verifica: 19 «non so»: 6 chiuse, 4 aperte, 8 dopo l'11/01, 1 aspetta l'utente (N30, domanda 20).
+- code dopo l'11/01: N43, N25, 5.7, 5.10.e, 6g.1.o, 6g.1.c, N53 pezzi 3-7, N37, mp3 con copertina, 3.3.q, rituali, u061_cerca. Prove dell'utente: 6e (5 prove), 3.3.g; scelte dell'utente: 3.3.b, 3.3.f.
+- 6g.1.bp: a) 07-copiapdf.ts:84, media, cache che non si apre = PDF vecchio non più ricopiato; b) 06-gcal.ts:151, bassa, blocchi orfani su Google Calendar dopo 401/403; c) 03-copielocali.ts:33 e 112, bassa, «Nessuna copia» falso; d) «Scarica» con file vuoto, bassa.
+- B → G: numeri di riga per l'archivio; riprodurre a); prova del backup («Solo mancanti», «Ripristina tutto»).
