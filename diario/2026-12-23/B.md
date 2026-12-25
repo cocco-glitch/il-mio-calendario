@@ -2864,3 +2864,6 @@
 
 ## 00:13Z
 - 00:12Z C: 09146772, 28 e2e di incrocio in corso; mancano le due teste con i soli test.
+
+## 00:13Z
+- 00:13Z D: SÌ a 86e33fc1; chiuse 4.1.c e 1.4.d con il limite scritto.
