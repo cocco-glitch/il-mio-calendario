@@ -19,3 +19,9 @@
 
 ## 21:38Z
 - stato: riproduzione di 07-copiapdf.ts:84 e prova del backup, su copia di ab27100e fuori dal repo.
+
+## 21:42Z
+- verifica: 07-copiapdf.ts:84 confermato in Chromium; con «Salva e scollega» (07-altrui.ts:70) la versione vecchia di un PDF si cancella senza avviso.
+- verifica backup (limiti scritti alle 21:37:59Z, sha256 888e79b0…): 137 record, 5 foto; dispositivo nuovo 0 mancanti e 0 doppioni; «Solo mancanti» non riporta le impostazioni; «Ripristina tutto» copre una versione più recente senza copia sotto i 20 elementi (03-modello.ts:758); numeri mostrati +1; ripassi, spunte e quiz identici.
+- non provati: sincronizzazione dopo il ripristino con dati ricchi, Safari e iPhone, file rovinato o enorme.
+- B → C: cura della copia PDF. B → A: cura del backup. B → G: 6g.1.x2 con due dispositivi, poi sincronizzazione dopo il ripristino.
