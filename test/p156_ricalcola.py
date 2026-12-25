@@ -76,7 +76,7 @@ with sync_playwright() as p:
     conferma_ricalcolo(pg)
     ok(pg.evaluate("() => { const p = %s; return [!!p.gradino, p.vincoliAI.gradino || 0, p.unita.length, (p.unitaFuori || []).length]; }" % P) == [False, 0, 30, 0], 'piano intero: 30 unità, nessun taglio')
     pg.evaluate("() => { UI.studioVista = 'piano'; vai('studio'); }")
-    pg.get_by_role('button', name='Altre azioni del piano').first.click(); pg.wait_for_selector('.tendina-menu')
+    pg.get_by_role('button', name='Altre azioni del piano').first.click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
     ok(pg.locator('.tendina-menu button', has_text='Gradino').count() == 0, '«Gradino N» non è più una voce del menu')
     pg.keyboard.press('Escape')
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
