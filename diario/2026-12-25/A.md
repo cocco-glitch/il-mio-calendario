@@ -89,3 +89,9 @@
 - tempi: qui → Drive 3,0-3,1 s; ritorno sull'app → arrivato 0,1 s, più la rete; tutti e due aperti e l'altro non toccato: non arriva (90 s), l'app non rilegge Drive da sola.
 - prototipo di 4 righe (+145 B): 10 tipi su 10, ma rompe 2 controlli di orologio_sync; non pronto, dopo l'11/01.
 - B: il consiglio dato prima all'utente era insufficiente, si corregge. A salva la scheda in docs/schede, poi secondo controllo su c9c437f1, ac8eefdd e Oggi di F; D resta su 26, 27, tocco perso, A e 06-gcal.ts.
+
+## 23:29Z
+- commit 587c5eb1, solo documento: docs/schede/2026-12-26-unione-per-campo.md.
+- secondo controllo c9c437f1 (rituali): SÌ, 11 casi su 11, 4 rossi sulla base; foglio aperto alle 23:58 e salvato alle 00:02 ora resta nel suo giorno.
+- secondo controllo ac8eefdd (mazzi): 6 su 9; cartella eliminata altrove durante lo scaricamento di un file lascia un mazzo senza padre, 3 su 3; cura di una riga provata, 9 su 9.
+- B: la riga a F col test esteso; A passa a 9a2387eb e 6c5cac60 di E, poi Oggi.
