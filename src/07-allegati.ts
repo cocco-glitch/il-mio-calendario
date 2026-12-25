@@ -13,7 +13,7 @@ const Allegati = (() => {
   const PREFISSO = 'imc-img:';
   const NOME_DB = 'imc-allegati';
   const CARTELLA = 'Allegati app';
-  const CHIAVE_ATTESA = 'imc-allegati-attesa';
+  const CHIAVE_ATTESA = 'imc-allegati-attesa', CONTATE = 'imc-allegati-contate';
   const mem = new Map<string, string>();          // rif → data-URL (cache di sessione)
   const inArrivo = new Map<string, Promise<string>>();
 
@@ -27,22 +27,23 @@ const Allegati = (() => {
   const rifDi = (dataUrl: string) => PREFISSO + hash(dataUrl);
   const nomeFile = (rif: string) => rif.slice(PREFISSO.length).replace(/[^a-z0-9]/gi, '') + '.img';
 
-  const db = idbCache<IDBDatabase | null>(() => new Promise(ok => {
-      try {
-        const rq = indexedDB.open(NOME_DB, 1);
-        rq.onupgradeneeded = () => { rq.result.createObjectStore('img'); };
-        rq.onsuccess = () => ok(rq.result);
-        rq.onerror = () => { console.warn('Allegati: IndexedDB non disponibile', rq.error); ok(null); };
-        rq.onblocked = () => ok(null);
-      } catch (e) { console.warn('Allegati: IndexedDB non disponibile', e); ok(null); }
+  // 25/12: un'apertura fallita è un errore, non un archivio vuoto: idbCache ci riprova la volta dopo (null restava per tutta la sessione)
+  const conn = idbCache<IDBDatabase>(() => new Promise((ok, ko) => {
+      const rq = indexedDB.open(NOME_DB, 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore('img'); };
+      rq.onsuccess = () => ok(rq.result);
+      rq.onerror = rq.onblocked = () => ko(rq.error);
     }), 'img');
-  async function leggiIdb(rif: string): Promise<string | undefined> {
-    const d = await db(); if (!d) return undefined;
+  const db = () => conn().catch(e => { console.warn('Allegati', e); return null; });
+  /** undefined = non c'è; null = non si è potuto leggere: può esserci, e non vale come sparita. */
+  async function leggi<T>(chiedi: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
+    const d = await db(); if (!d) return null;
     return new Promise(ok => {
-      try { const rq = d.transaction('img').objectStore('img').get(rif); rq.onsuccess = () => ok(typeof rq.result === 'string' ? rq.result : undefined); rq.onerror = () => ok(undefined); }
-      catch (e) { console.warn('Allegati: lettura fallita', e); ok(undefined); }
+      try { const rq = chiedi(d.transaction('img').objectStore('img')); rq.onsuccess = () => ok(rq.result); rq.onerror = () => ok(null); }
+      catch (e) { console.warn('Allegati', e); ok(null); }
     });
   }
+  const leggiIdb = (rif: string): Promise<string | undefined | null> => leggi(s => s.get(rif));
   async function scriviIdb(rif: string, dataUrl: string): Promise<boolean> {
     const d = await db(); if (!d) return false;
     return new Promise(ok => {
@@ -53,16 +54,21 @@ const Allegati = (() => {
     });
   }
 
-  function attesa(): string[] { try { const v = JSON.parse(localStorage.getItem(CHIAVE_ATTESA) || '[]'); return Array.isArray(v) ? v.filter(eRif) : []; } catch (_) { return []; } }
-  function salvaAttesa(l: string[]): void { try { localStorage.setItem(CHIAVE_ATTESA, JSON.stringify([...new Set(l)])); } catch (e) { console.warn('Allegati: coda non salvata', e); } }
+  let oltre: string[] = [];   // foto da ricontare che nella memoria piena non ci stanno: in coda finché l'app è aperta, poi si ricontano
+  function inCoda(): string[] { try { return JSON.parse(localStorage.getItem(CHIAVE_ATTESA) || '[]').filter(eRif); } catch (_) { localStorage.removeItem(CONTATE); return []; } }   // rovinata: si riconta
+  const attesa = (): string[] => [...new Set([...inCoda(), ...oltre])];
+  /** Restano in coda solo queste; si legge adesso: un'altra foto può esserci entrata un attimo fa. */
+  const tieni = (si: (r: string) => boolean): void => { oltre = oltre.filter(si); salvaAttesa(inCoda().filter(si)); };
+  /** false = memoria piena: la coda è rimasta com'era. */
+  function salvaAttesa(l: string[]): boolean { try { localStorage.setItem(CHIAVE_ATTESA, JSON.stringify([...new Set(l)])); return true; } catch (_) { return false; } }
 
-  /** Mette un data-URL nell'archivio. Ritorna il riferimento, o null se l'archivio non è scrivibile. */
+  /** Mette un data-URL nell'archivio e in coda per Drive. Ritorna il riferimento, o null se non è riuscito: chi chiama tiene l'immagine com'è (nel record, che va su Drive da sé). */
   async function metti(dataUrl: string): Promise<string | null> {
     const rif = rifDi(dataUrl);
     if (mem.get(rif) === dataUrl) return rif;
     if (!await scriviIdb(rif, dataUrl)) return null;
-    mem.set(rif, dataUrl); salvaAttesa([...attesa(), rif]);
-    return rif;
+    if (!salvaAttesa([...inCoda(), rif])) return null;
+    mem.set(rif, dataUrl); return rif;
   }
 
   /** Data-URL già in memoria (sincrono, per il disegno). */
@@ -92,27 +98,14 @@ const Allegati = (() => {
     return p;
   }
 
-  /** Sostituisce i data-URL di un foglio a mano con riferimenti. true se ha cambiato qualcosa. */
-  async function esternalizzaMano(m: Mano | undefined): Promise<boolean> {
-    if (!m || !m.im || !m.im.length) return false;
-    let cambiato = false;
-    for (const x of m.im) {
-      if (typeof x.s !== 'string' || !x.s.startsWith('data:')) continue;
-      const rif = await metti(x.s);
-      if (rif) { x.s = rif; cambiato = true; }
-    }
-    return cambiato;
-  }
-
   type ConMano = Rec & { mano?: Mano };
   const haIncorporate = (m: Mano | undefined) => !!(m && m.im && m.im.some(x => typeof x.s === 'string' && x.s.startsWith('data:')));
   /** Alleggerisce un record (appunto con foglio a mano): data-URL → riferimenti, poi salva. */
   async function alleggerisci(id: string): Promise<boolean> {
-    const a = Stato.prendi<ConMano>(id); if (!a || !a.mano || !haIncorporate(a.mano)) return false;
-    const m = a.mano, copia: Mano = { ...m, im: (m.im || []).map(x => ({ ...x })) };
-    if (!await esternalizzaMano(copia)) return false;
+    const a = Stato.prendi<ConMano>(id), nuovo = new Map<string, string>(); if (!haIncorporate(a?.mano)) return false;
+    for (const { s } of [...a!.mano!.im!]) if (typeof s === 'string' && s.startsWith('data:')) { const rif = await metti(s); if (rif) nuovo.set(s, rif); }
     // 25/12: si cambiano solo le immagini, nel foglio di adesso: un tratto fatto intanto spariva
-    const r = Stato.prendi<ConMano>(id), nuovo = new Map((m.im || []).map((x, i) => [x.s, copia.im![i].s])); if (!r?.mano) return false;
+    const r = Stato.prendi<ConMano>(id); if (!nuovo.size || !r?.mano) return false;
     r.mano = { ...r.mano, im: (r.mano.im || []).map(x => ({ ...x, s: nuovo.get(x.s) || x.s })) }; Stato.salva(r, true);
     return true;
   }
@@ -124,25 +117,41 @@ const Allegati = (() => {
     return n;
   }
 
-  /** Carica su Drive gli allegati in attesa (solo file nuovi: niente sovrascritture né eliminazioni). */
-  async function caricaInAttesa(): Promise<number> {
-    const l = attesa(); if (!l.length || typeof Drive === 'undefined' || !Drive.stato.email) return 0;
-    const D = Drive.per(), cart = await D.sottocartella(CARTELLA);
-    const resto: string[] = []; let n = 0;
-    for (const rif of l) {
-      try {
-        const dato = mem.get(rif) || await leggiIdb(rif);
-        if (!dato) continue;                                   // sparito in locale: niente da caricare
-        if (!await D.trovaFile(nomeFile(rif), cart)) { await D.carica(nomeFile(rif), cart, dato, 'text/plain'); n++; }
-      } catch (e) { console.warn('Allegati: upload rimandato', e); resto.push(rif); }
+  /** 25/12, recupero: fino a oggi una foto poteva uscire dalla coda senza essere su Drive. Una volta per dispositivo tornano in coda tutte quelle citate negli appunti che sono qui;
+   *  ne escono quando Drive dice che le ha. Senza rete restano in coda, così «solo su questo dispositivo» le conta (Proteggi.soloQui). Non toglie e non cambia niente. Ritorna quante aspettano. */
+  async function riconta(): Promise<number> {
+    attesa(); const qui = IN_ARTEFATTO || localStorage.getItem(CONTATE) ? null : await leggi(s => s.getAllKeys());
+    if (qui) {   // se non si è letto, si riprova la prossima volta
+      const citate = Stato.tutti<ConMano>('appunto').flatMap(a => a.mano?.im?.map(x => x.s) || []), mie = citate.filter(r => qui.includes(r));
+      oltre = []; if (!salvaAttesa([...inCoda(), ...mie])) oltre = mie; else if (mie[0] || !qui[0]) localStorage.setItem(CONTATE, '1');   // foto e nessun appunto: forse non si sono ancora letti
     }
-    salvaAttesa(resto);
+    return attesa().length;
+  }
+
+  /** Carica su Drive gli allegati in attesa (solo file nuovi: niente sovrascritture né eliminazioni).
+   *  25/12: esce dalla coda solo ciò che Drive ha confermato, uno alla volta, rileggendola nel momento in cui si scrive: riscritta com'era all'inizio, perdeva per sempre le foto
+   *  aggiunte durante l'invio (5 scelte insieme: 3 su Drive). Quelle arrivate intanto partono nello stesso giro.
+   *  Una finestra alla volta: due insieme caricavano ogni foto due volte. Chi trova occupato lascia fare all'altra: ciò che manca resta in coda. Test: foto_in_coda.py */
+  const caricaInAttesa = async (): Promise<number> => navigator.locks ? navigator.locks.request('imc-allegati', { ifAvailable: true }, l => l ? invia() : 0) as Promise<number> : invia();
+  async function invia(): Promise<number> {
+    if (typeof Drive === 'undefined' || !Drive.stato.email || !await riconta()) return 0;
+    const D = Drive.per(), cart = await D.sottocartella(CARTELLA), viste = new Set<string>(), t0 = Date.now(); let n = 0, rif: string | undefined;
+    if (attesa().length > 5) { const su = new Set((await D.elencaTutti(cart)).map(f => f.name)); tieni(r => !su.has(nomeFile(r))); }   // tante: un elenco solo, non una domanda per foto
+    while (rif = attesa().find(r => !viste.has(r))) {
+      if (Date.now() - t0 > 6e4) { Drive.programma(); break; }   // tante da mandare: ogni minuto passano anche gli appunti
+      viste.add(rif);
+      try {
+        const dato = mem.get(rif) || await leggiIdb(rif); if (dato === null) continue;   // non letta: resta in coda
+        if (dato && !await D.trovaFile(nomeFile(rif), cart)) { await D.carica(nomeFile(rif), cart, dato, 'text/plain'); n++; }
+        tieni(r => r !== rif);   // su Drive, o non più su questo dispositivo
+      } catch (e) { console.warn('Allegati: upload rimandato', e); }
+    }
     return n;
   }
 
   /** Logout / cambio account: l'archivio locale appartiene all'account precedente. */
   async function svuota(): Promise<void> {
-    mem.clear(); inArrivo.clear(); salvaAttesa([]);
+    mem.clear(); inArrivo.clear(); oltre = []; salvaAttesa([]);
     const d = await db(); if (!d) return;
     await new Promise<void>(ok => {
       try { const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').clear(); tx.oncomplete = () => ok(); tx.onerror = () => ok(); tx.onabort = () => ok(); }
@@ -150,5 +159,5 @@ const Allegati = (() => {
     });
   }
 
-  return { eRif, rifDi, metti, subito, risolvi, alleggerisci, migra, caricaInAttesa, svuota, attesa, CARTELLA };
+  return { eRif, rifDi, metti, subito, risolvi, alleggerisci, migra, caricaInAttesa, riconta, svuota, attesa, CARTELLA };
 })();

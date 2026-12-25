@@ -116,7 +116,7 @@ function rigaOcc(o: Occ, giorno?: Date): HTMLElement {
         tot ? ' · ' + fatte + '/' + tot + ' ✓' : null),
     ),
     o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null,
-    (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null,
+    minutiAvvisi(o.ev).length ? h('span.tenue', null, icona('campana', 16)) : null,
     (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null,
   ), () => MenuLungo.evento(o.ev, o), o.ev.titolo);
 }

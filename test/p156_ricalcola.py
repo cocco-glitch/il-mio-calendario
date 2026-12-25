@@ -56,7 +56,7 @@ with sync_playwright() as p:
     # la sera: di oggi non resta abbastanza, e nemmeno la giornata più lunga fa entrare tutto. L'app lo dice e non offre ore che non bastano; i tagli restano quelli delle 2 ore
     ctx, pg, errors = fino_ai_tagli(b, '2026-12-25T17:00:00Z', 'sera: ')
     ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0, 'sera: i tagli restano nelle 2 ore scritte')
-    ok(pg.locator('.ric-serve').inner_text().startswith('Nemmeno 14 ore al giorno bastano') and pg.locator('.ric-serve button').count() == 0, 'sera: dice che nemmeno 14 ore bastano, senza un «Passa a» che non risolve (%s)' % pg.locator('.ric-serve').inner_text().replace('\n', ' '))
+    ok(pg.locator('.ric-serve').inner_text().strip() == 'Non basta il tempo per le lezioni nuove: finiscono il 27 dicembre, poi 7 giorni sono per il ripasso finale. Sposta l’esame o togli qualcosa.' and pg.locator('.ric-serve button').count() == 0, 'sera: il limite sono i giorni del ripasso finale, e lo dice senza un pulsante che non risolve (%s)' % pg.locator('.ric-serve').inner_text().replace('\n', ' '))
     ok(not errors, 'sera: nessun errore di pagina (%s)' % errors[:2]); ctx.close()
     ctx, pg, errors = fino_ai_tagli(b, '2026-12-25T09:00:00Z')
     ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0 and pg.locator('.ric-serve button', has_text='Passa a').count() == 1,

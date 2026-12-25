@@ -1175,6 +1175,11 @@ function occorrenzeTra(da: Date, a: Date): Occ[] {
   }
   return out.sort((x, y) => x.inizio.getTime() - y.inizio.getTime() || (x.ev.titolo < y.ev.titolo ? -1 : 1));
 }
+/** 26/12 (D): gli avvisi di un evento, in minuti prima dell'inizio. Da un file o da Drive può arrivare una forma sbagliata («domani», 30, true): valgono solo i numeri di un vero elenco,
+ *  se no un evento solo fermava gli avvisi di tutti, il suo foglio non si apriva e l'esportazione .ics falliva. Chi legge `promemoria` passa da qui. */
+const minutiAvvisi = (e: Evento): number[] => Array.isArray(e.promemoria) ? e.promemoria.filter(Number.isFinite) : [];
+/** 26/12: quanto avanti guardare per gli avvisi, in ms: `giorni`, o di più se un evento avvisa prima (al più 4 settimane). Con la finestra fissa un avviso a 5 giorni non suonava mai. */
+const avantiAvvisi = (giorni: number) => Math.max(giorni * 1440, Math.min(40320, Stato.tutti<Evento>('evento').reduce((m, e) => Math.max(m, ...minutiAvvisi(e)), 0)) + 1) * 60000;
 function occorrenzeDelGiorno(g: Date): Occ[] {
   const da = inizioGiorno(g), a = piuGiorni(da, 1);
   return occorrenzeTra(da, a).filter(o => o.fine > da || stessoGiorno(o.inizio, da));

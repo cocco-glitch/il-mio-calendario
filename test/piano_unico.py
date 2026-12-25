@@ -18,7 +18,7 @@ VECCHIO = {'titolo': 'Storia', 'esame': '2027-01-20', 'inizio': '2026-12-01', 'm
   'simulazioni': 4, 'finale': 3, 'riposo': False, 'secondoGiro': False}
 # il piano atteso, senza passare dal modulo: stesse opzioni, inizio da oggi, giorni passati del vecchio piano
 ATTESO = """id => { const v = Studio.pkPiani().find(p => p.id === id), t = ymd(new Date()), g = v.generato;
-  const r = Generatore.genera({ ...g, inizio: g.inizio < t ? t : g.inizio, argomenti: g.argomenti.filter(k => /^TXT-/.test(k) || !Studio.stepFatto(k, v)) }).piano;
+  const r = GeneraPiano.genera({ ...g, inizio: g.inizio < t ? t : g.inizio, argomenti: g.argomenti.filter(k => /^TXT-/.test(k) || !Studio.stepFatto(k, v)) }).piano;
   SessioneStudioUI.metodiPiano(r); return { gen: r.generato, giorni: v.giorni.filter(x => x.data < t).concat(r.giorni.filter(x => x.data >= t)).map((x, i) => ({ ...x, n: i + 1 })) }; }"""
 PIANO = "id => { const p = Studio.pkPiani().find(p => p.id === id); return { gen: p.generato, giorni: p.giorni }; }"
 RIGENERA = "id => { vociPiano(Studio.pkPiani().find(p => p.id === id)).find(v => v && /Rigenera/.test(v.testo)).azione(); }"
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     ok(g['ore'] == 2 and 0 not in g['giorniSett'] and len(g['giorniSett']) == 6 and g['esame'] == '2027-01-11' and g['titolo'].endswith('appello semestre filtro'), 'il piano nasce con data, ore e giorni del modulo (%s h, giorni %s, «%s»)' % (g['ore'], g['giorniSett'], g['titolo']))
     # ---------- piani già creati: rigenerati identici ----------
     pg = pagina()
-    pg.evaluate("o => { const r = Generatore.genera(o); r.piano.id = 'gen-vecchio'; Generatore.salva(r.piano); return caricaMotoreStudio().then(caricaControlliSessione); }", VECCHIO)
+    pg.evaluate("async o => { await caricaChunk('piano-schede.js', () => typeof GeneraPiano !== 'undefined'); const r = GeneraPiano.genera(o); r.piano.id = 'gen-vecchio'; GeneraPiano.salva(r.piano); return caricaMotoreStudio().then(caricaControlliSessione); }", VECCHIO)
     atteso = pg.evaluate(ATTESO, 'gen-vecchio'); pg.evaluate(RIGENERA, 'gen-vecchio'); pg.wait_for_selector('.pai-schede'); pg.wait_for_function(FERMO)
     t = pg.inner_text('dialog[open]')
     ok('Rigenera il piano' in t and 'Sostituisci' in t and not pg.locator('.pai-parti').is_visible(), 'rigenera: stesso modulo, già compilato, senza «Parti da»')

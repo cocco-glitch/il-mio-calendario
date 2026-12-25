@@ -10,13 +10,13 @@ pagina, senza app, guarda gli archivi veri e ascolta il canale.
 Due calendari veri: quello del sito (dist/) e quello di Claude (dist-artefatto/). Uso: python3 test/prova_isolata.py"""
 import json, os, subprocess, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import artefatto, servi
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); err = []
 def ok(c, t):
     print(('  ok  ' if c else ' FAIL ') + t); c or err.append(t)
 for x in ('build-artefatto.mjs', 'docs/scouting/figura-si-apre/prova-app/prepara.mjs'): subprocess.run(['node', x], cwd=R, check=True, stdout=subprocess.DEVNULL)
 T = tempfile.mkdtemp(); PRE = 'prova-figure:'
-for a, b in (('sito', 'dist'), ('claude', 'dist-artefatto'), ('prova', 'dist-prova-figure')): os.symlink(os.path.join(R, b), os.path.join(T, a))
+for a, b in (('sito', 'dist'), ('claude', 'dist-artefatto'), ('prova', 'dist-prova-figure')): os.symlink(artefatto() if a == 'claude' else os.path.join(R, b), os.path.join(T, a))
 open(os.path.join(T, 'spia.html'), 'w').write('<!doctype html><title>spia</title>')
 SPIA = "() => { window.__m = []; window.__c = new BroadcastChannel('il-mio-calendario'); __c.onmessage = e => __m.push(JSON.stringify(e.data)); __c.postMessage({ ciao: 1 }); }"
 # tutto ciò che c'è negli archivi dell'origine, diviso fra nomi della prova e nomi veri

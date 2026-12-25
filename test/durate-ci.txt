@@ -581,6 +581,7 @@ ricalcola_fatto.mjs 13 m
 ricalcola_anteprima 80 m
 piano_blindato 25 m
 ricalcola_ore 75 m
+ricalcola_fascia 60 m
 piano_campi 20 m
 piano_vita 20 m
 piano_foglio 16 m
@@ -750,6 +751,14 @@ perdita_muta 32 m
 scritto_intanto 14 m
 audio_copia_chiusa 36 m
 file_appunto_chiuso 90 m
-quiz_blindato 75 m
-quiz_blindato 110 m
 quiz_blindato 125 m
+guasti_ripassi2 5 m
+avvisi_lontani 19 m
+piano_rigenera_uguale 28 m
+figura_voce_orizzontale 170 m
+avvisi_rovinati 3 m
+notifiche_giorno 8 m
+cartella_propria 15 m
+avvisi_testo 4 m
+foto_in_coda 45 m
+foto_recupero 55 m

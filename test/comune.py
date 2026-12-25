@@ -8,7 +8,7 @@
   il blocco vede solo ciò che nessun finto ha servito. pdf.js da cdnjs passa se il gancio PDFJS_DIR lo serve in locale.
 - ruolo_url(url, ruolo): K-12, aggiunge `ruolo=ospite|owner` all'indirizzo (vale solo su 127.0.0.1/localhost/file:).
 """
-import os, http.server, threading, functools
+import atexit, functools, glob, http.server, os, secrets, shutil, subprocess, tempfile, threading, time
 from urllib.parse import urlsplit
 
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')  # IMC_TEST_DIST: prova una build fatta altrove (09/12)
@@ -16,8 +16,29 @@ LOCALI = ('127.0.0.1', '127.0.0.2', 'localhost', '[::1]')
 RETE_CHIUSA = os.environ.get('IMC_RETE_CHIUSA') == '1'
 
 
+# 25/12: ogni test ha la sua build dell'artefatto. build-artefatto.mjs cancella e riscrive la cartella: con dist-artefatto/ in comune, due test insieme se la toglievano a
+# vicenda. La cartella nasce alla prima build e si cancella alla fine, anche se il test cade; quella di un test ucciso (nessuna uscita) la toglie il primo che passa dopo 6 ore
+_ARTEFATTO = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist-artefatto'))
+if not os.environ.get('IMC_ARTEFATTO_QUI'):   # c'è già: test lanciato da un altro test, usa la sua
+    def _eta(d):
+        try: return time.time() - os.path.getmtime(d)
+        except FileNotFoundError: return 0   # l'ha appena tolta il suo test: niente da fare
+    for _d in glob.glob(os.path.join(tempfile.gettempdir(), 'imc-artefatto-*')):
+        if _eta(_d) > 6 * 3600: shutil.rmtree(_d, ignore_errors=True)
+    os.environ['IMC_ARTEFATTO_QUI'] = os.path.join(tempfile.gettempdir(), 'imc-artefatto-%d-%s' % (os.getpid(), secrets.token_hex(6)))
+    atexit.register(shutil.rmtree, os.environ['IMC_ARTEFATTO_QUI'], ignore_errors=True)
+
+
+def artefatto():
+    """La build dell'artefatto di questo test (la fa, se manca)."""
+    d = os.environ['IMC_ARTEFATTO_QUI']
+    if not os.path.exists(os.path.join(d, 'index.html')): subprocess.run(['node', 'build-artefatto.mjs'], cwd=os.path.dirname(_ARTEFATTO), check=True, capture_output=True)
+    return d
+
+
 def servi(radice=RADICE, host='127.0.0.1'):
-    """Serve `radice` in HTTP/1.1 su host:porta libera, in un thread. Restituisce (srv, 'http://host:porta/')."""
+    """Serve `radice` in HTTP/1.1 su host:porta libera, in un thread. Restituisce (srv, 'http://host:porta/'). dist-artefatto/ diventa la build di questo test."""
+    if os.path.realpath(radice) == _ARTEFATTO: radice = artefatto()
     if os.environ.get('IMC_TEST_DIST') and os.path.realpath(radice) == os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')): radice = RADICE   # 24/12: chi scriveva «dist» a mano ignorava IMC_TEST_DIST, e un confronto fra due build misurava due volte la stessa
     http.server.ThreadingHTTPServer.request_queue_size = 128   # Windows: coda più ampia per i caricamenti in parallelo
     gestore = type('Gestore', (http.server.SimpleHTTPRequestHandler,), {'protocol_version': 'HTTP/1.1', 'log_message': lambda *a: None})
