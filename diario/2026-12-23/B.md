@@ -3650,3 +3650,6 @@
 
 ## 15:04Z
 - 15:04Z D ferma ad283d53; C cerca causa e cura; nessuna messa online finché D non scrive.
+
+## 15:04Z
+- 15:04Z D: SÌ ad ad283d53; perdita muta già online a carico estremo e «Salva e scollega» mentre si scrive: a C per la quarta.
