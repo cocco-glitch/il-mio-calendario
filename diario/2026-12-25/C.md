@@ -33,3 +33,9 @@
 - decisione: fermato il pre-push di 80e9f9a7 (41 su 216, nessun rosso), testa superata; il 27 è unito in locale sopra fbd176b7.
 - nota: foto fuori coda e archivio illeggibile già coperto nel 27 da riconta(true); scrive la prova rossa.
 - B: test completi pronti a partire appena arriva.
+
+## 22:48Z
+- esito: 26 su GitHub, fbd176b7 verificato alle 22:41Z; pre-push verde, 44 browser e 47 Node, 0 saltati.
+- prova 27: con l'archivio illeggibile, 4 foto su 10 perse senza domanda in «Esci e cancella», cambio account e «Salva e scollega»; rosso su fbd176b7, verde ora. Una prima stesura perdeva una foto se falliva una sola lettura: presa da letture_fallite, corretta.
+- aperto: esci_cancella fuori tempo una volta sotto carico, poi 4 su 4 verdi; lo sta ripetendo.
+- prossimo: unione di 43e0b30d, poi i tre punti di G.
