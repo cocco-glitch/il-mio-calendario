@@ -46,7 +46,8 @@ def pulisci(pg):
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .tendina-menu').forEach(e => e.remove()); document.querySelectorAll('dialog[open]').forEach(d => d.close())")
 
 def schermata(pg, chiave, inv, tendine=True):
-    pg.wait_for_timeout(250)
+    # 24/12 (rosso in CI 51686654779): a freddo la Biblioteca si apre in 240-290 ms, quanto l'attesa fissa: si aspetta che lo scheletro («Carico») lasci il posto alla pagina
+    pg.wait_for_function("() => !document.querySelector('main .scheletro')", timeout=15000); pg.wait_for_timeout(250)
     for a in pg.evaluate(AFFOLLATI, '.visore' if chiave.endswith(('quiz domanda', 'quiz dopo scelta')) else 'main'):
         AVVISI.append(chiave + ' · ' + a)
     inv[chiave] = pg.evaluate(RACCOGLI, 'main') + [dict(c, zona='testata') for c in pg.evaluate(RACCOGLI, 'header')]
