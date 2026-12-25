@@ -15,3 +15,9 @@
 - prova L6 su ab27100e: letture_fallite 14 rossi, vuoto_davvero 12 rossi; sul codice nuovo tutti verdi, tre modi di guasto.
 - inizio: unione locale 3cd941e0 + 6dc07397 + 6bef65c1, non spinta.
 - nota: nel 27 anche 6c34420f, e0913806, 6g.1.bq e R10 se confermato. Circa metà dei 22 test, nessun rosso.
+
+## 21:50Z
+- esito: 22 test vicini a be e bn, 22 verdi; errore di sintassi in fondo al registro = tutti.sh modificato mentre girava, ora bash -n pulito.
+- spinta: 21:51Z su claude/libri-omonimi, 80e9f9a7 (be + bn sopra 3cd941e0), solo per D; fine prevista 22:20Z.
+- esito: unione locale 3cd941e0 + 6dc07397 + 6bef65c1: 0 conflitti, tipi, pesi, cricchetti e suite 215 su 215.
+- inizio: unione con X e 8401581e, peso di app.js per primo; spinta solo dopo le foto su main. Poi R10, 6g.1.bq, G12.
