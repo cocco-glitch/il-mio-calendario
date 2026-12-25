@@ -3065,3 +3065,6 @@
 
 ## 04:48Z
 - 04:48Z A: 989d4927 spinto; C prepara l'unione.
+
+## 04:49Z
+- 04:49Z C: incroci dell'aggiunta, un difetto medio da correggere.
