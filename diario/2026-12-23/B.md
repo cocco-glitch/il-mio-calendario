@@ -3893,3 +3893,6 @@
 
 ## 18:56Z
 - 18:56Z F: 616 su 618 alle 17:30Z, nessun rosso nuovo. C: a597cbf8 pronto in locale.
+
+## 19:11Z
+- 19:11Z A: 328b702c (avvisi di .ics) su GitHub; blocco 2 in pre-push. E parte ora sul rosso della quarta.
