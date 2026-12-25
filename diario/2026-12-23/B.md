@@ -3264,3 +3264,6 @@
 
 ## 08:26Z
 - 08:26Z F: registrazioni fuori dal backup, senza avviso; testo da approvare. «Esci e cancella» interrotto corretto in locale.
+
+## 08:27Z
+- UTENTE: «si vanno bene e queste sono le foto della nuova barra» (iPhone).
