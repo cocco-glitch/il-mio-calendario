@@ -3914,3 +3914,6 @@
 
 ## 19:39Z
 - 19:39Z C: ff6e07cb in locale; D ha fissato i limiti per avvisi e piani.
+
+## 19:44Z
+- 19:43Z D: SÌ a N65; NO a 328b702c per una riga; trovato «domani» sbagliato nelle notifiche sul telefono, già online. A corregge.
