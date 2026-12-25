@@ -28,6 +28,12 @@ const FontiStudio = (() => {
       const l = conCestino(id), f = l && [...l.pdf, ...l.pdfCestino || []]; if (!f || !f.length || n(l!.nome) === n(nome) || f.some(p => file.some(x => n(p.nome) === n(x)))) return id;
     }
   }
+  /** Il libro di un PDF letto per un piano e non ancora in Biblioteca (`file` = il suo nome su Drive, o l'id se Drive non risponde). L'id nasce da quello del file, come nelle versioni prima del 25/12,
+   *  mai dal nome (D): su due dispositivi due file omonimi diventavano un libro solo, e un piano apriva le pagine dell'altro. Dal cestino torna com'era, col suo nome. */
+  function dalPiano(materia: string, id: string, file: string, pagine: number): LibroRec {
+    const lid = idLibro(materia, id), c = conCestino(lid), nome = c?.pdf.concat(c.pdfCestino || []).find(x => x.id === id)?.nome || file;
+    return Biblioteca.unisci(c, lid, materia, c && c.nome !== id ? c.nome : file.replace(/\.pdf$/i, ''), '', { nome, id, pagine } as PdfLibro);
+  }
   function intervalli(testo: string, file: string): IntervalloFonteStudio[] {
     const out = testo.split(/[,;\n]+/).filter(x => x.trim()).map(x => {
       const m = /^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/.exec(x);
@@ -123,5 +129,5 @@ const FontiStudio = (() => {
   /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
   const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
   /** 16/12 (lezione L4): intervalli confermati (pagine dei file) → pagine del libro; una sola conversione per Studia, lezione e padronanza. */
-  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, intervalli, normalizza, paginaCitata, copertura, recenti };
+  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, dalPiano, intervalli, normalizza, paginaCitata, copertura, recenti };
 })();

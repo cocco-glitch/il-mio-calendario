@@ -118,6 +118,9 @@ const Biblioteca = (() => {
   async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo, out?: Map<string, MappaPag | null>, materia = ''): Promise<FonteTesto | null> {
     // 04/12: indice già estratto e mappa delle pagine → i piani lo usano così (pagine del PDF), senza riaprire il file
     let p = pdfDi(id); const mio = (x: LibroRec) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
+    // 6g.1.y: un PDF di Drive qui ha solo il suo id: il nome del libro lo dice Drive. Se non risponde vale l'id, e il nome arriva alla lettura dopo (anche per i libri nati prima del 25/12)
+    const piano = materia && !dalPdf, nudo = libri().find(l => l.nome === id), vero: string = piano && (nudo || !p) && !id.startsWith('locale-') && (await Drive.api('files/' + id, { query: { fields: 'name' } }).catch(() => 0)).name || id;
+    if (nudo && vero !== id) await salvaMappa(nudo, l => ({ ...l, nome: vero.replace(/\.pdf$/i, '') }));
     // 04/12 (M2): un libro con l'indice salvato usa SEMPRE quello (mai il vecchio lettore dei piani); la mappa si completa qui
     const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && mio(x));
     // l'indice salvato ha solo argomenti (2.1, 2.2): il capitolo «2» si rimette in testa ai suoi, per «Solo capitoli» dei piani
@@ -138,11 +141,11 @@ const Biblioteca = (() => {
       return { fileId: id, nome: p!.nome, numPagine: p!.pagine, pagine: [righe.join('\n')], bib: { voci: l.indice!.length, scarto: t && isFinite(+t.stampDa) ? t.pdfDa - +t.stampDa : undefined } };
     };
     const l0 = pronto(); if (l0) return sintetico(l0.mappa && l0.mappa.tratti.length ? l0 : await assicuraMappa(l0, ctl));
-    let { blob, nome } = await file(id);
+    const { blob, nome } = await file(id);
     let pagine: string[] = [], coda: string[] = [], numPagine = 0, codaDa = 0, ocr = false, etichette: Array<string | null> | null = null, stampati: MappaPag | null = null;
     await TestoPdf.con(blob, async pdf => {
       try { etichette = await pdf.getPageLabels(); } catch (_) { /* PDF senza numeri di pagina */ }
-      if (p ? !p.segmentoDa : materia && !dalPdf) stampati = await misura(pdf, etichette, ctl);
+      if (p ? !p.segmentoDa : piano) stampati = await misura(pdf, etichette, ctl);
       const N = numPagine = pdf.numPages;   // lotti da 4; «righe»: una voce d'indice per riga
       const lotto = (a: number) => { ferma(ctl); if (ctl) ctl.passo('pagina ' + a + ' di ' + N); return Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe'))); };
       for (let a = 1; a <= Math.min(N, 40); a += 4) {
@@ -158,11 +161,7 @@ const Biblioteca = (() => {
     });
     const f: FonteTesto = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette }; if (out) out.set(id, stampati);
     // 04/12 (intervento 5): un PDF del piano fuori dalla Biblioteca ci entra (stessa materia): un solo lettore d'indice per tutti
-    // 24/12 (6g.1.y): un PDF di Drive qui ha solo il suo id, e il libro nasceva con quello per nome: il nome lo dice Drive, se non risponde il libro non nasce (lo farà la lettura dopo).
-    // Se un libro con quel nome c'è già, anche nel cestino, non si tocca (due file con lo stesso nome non sono per forza lo stesso libro): questo nasce a parte, se no il piano prenderebbe le pagine dell'altro
-    if (!p && materia && !dalPdf && (id.startsWith('locale-') || (nome = (await Drive.api('files/' + id, { query: { fields: 'name' } }).catch(() => ({}))).name))) {
-      await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), C = FontiStudio.conCestino, o = FontiStudio.idPer(materia, t, nome), lid = C(o) ? o + '-' + id : o; f.nome = nome; await Stato.salva(unisci(C(lid), lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id);
-    }
+    if (!p && piano) { await caricaFontiStudio(); await Stato.salva(FontiStudio.dalPiano(materia, id, vero, numPagine)); p = pdfDi(id); f.nome = p!.nome; }
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
     const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
     if (lib) try { await salvaIndice(lib, id, f, stampati); const l1 = pronto(); if (l1) return sintetico(l1); } catch (e) { console.warn('[biblioteca] indice', e); }
