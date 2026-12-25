@@ -2993,3 +2993,6 @@
 
 ## 03:04Z
 - 03:04Z A: suite intera con spia, 718 ok, 2 rossi spiegati in parte; elenco in N62.
+
+## 03:12Z
+- 03:12Z C: b27c4873; CI lanciata. Copie dello stesso test: una cartella ciascuna, dist-artefatto si ricompila.
