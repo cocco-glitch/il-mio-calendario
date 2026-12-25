@@ -37,6 +37,9 @@ with sync_playwright() as p:
             try: ics = pg.evaluate("async () => { await conIcs(); return esportaIcs(); }")
             except Exception as e: ics = 'ERRORE ' + str(e)[:80]
             ok(ics.count('BEGIN:VEVENT') == 2 and ics.count('BEGIN:VALARM') == 1 + len(valgono) and ics.count('TRIGGER:-PT30M') == 1 + valgono.count(30), n + 'l’esportazione .ics riesce (%r)' % ics[:40])
+        # Google accetta da 0 a 40320 minuti (4 settimane), al più cinque avvisi: i negativi si scartano, quelli oltre valgono 4 settimane
+        for forma, valgono in (([-30, 30], [30]), ([-1], []), ([40320, 40321, 50000, 10], [40320, 10]), ([-5, 0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4])):
+            pg.evaluate(METTI, [forma, TIT, ROTTO]); r = pg.evaluate(GCAL); ok(r == [{TIT: [30], ROTTO: valgono}, ''], '%s, %s: a Google Calendar arriva %s (%s)' % (L, forma, valgono, r))
         # il foglio dell'evento rovinato si apre dal calendario e, salvato, è a posto
         for forma in ('"domani"', '30'):
             pg.evaluate(METTI, [json.loads(forma), TIT, ROTTO])

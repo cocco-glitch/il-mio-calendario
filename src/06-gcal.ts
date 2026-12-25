@@ -64,7 +64,7 @@ const GCal = (() => {
     if (r.type === 'evento') {
       const e = r as Evento;
       const corpo: any = { id: idGoogle(e.id), summary: e.titolo, location: e.luogo || undefined, description: (e.note || '') + '\n\n(da Il mio calendario)',
-        reminders: { useDefault: false, overrides: minutiAvvisi(e).slice(0, 5).map(m => ({ method: 'popup', minutes: m })) } };
+        reminders: { useDefault: false, overrides: [...new Set(minutiAvvisi(e).filter(m => m >= 0).map(m => Math.min(40320, m)))].slice(0, 5).map(m => ({ method: 'popup', minutes: m })) } };   // Google accetta da 0 a 40320 minuti (4 settimane): fuori di lì può rifiutare l'evento intero
       if (e.tuttoIlGiorno) { corpo.start = { date: e.inizio.slice(0, 10) }; corpo.end = { date: ymd(piuGiorni(daYmd(e.fine), 1)) }; }
       else { corpo.start = { dateTime: dtG(e.inizio), timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtG(e.fine), timeZone: 'Europe/Rome' }; }
       const rec: string[] = [];
