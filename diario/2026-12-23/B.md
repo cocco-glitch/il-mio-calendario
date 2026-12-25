@@ -3228,3 +3228,6 @@
 
 ## 08:02Z
 - 08:01Z CI 51748910007 verde, 10 gruppi su 10. 08:02Z artefatto 1798185755-c609 da f06d58c0. Main in salita (bkt3ii5uy).
+
+## 08:03Z
+- 08:02Z F: cambio di account verde sulla base vecchia; consegna a C verso le 08:45Z.
