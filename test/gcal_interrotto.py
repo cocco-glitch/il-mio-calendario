@@ -1,0 +1,59 @@
+"""28/12/2026 (voce 7): copia su Google Calendar interrotta a metà, o fatta da due finestre.
+Il registro di ciò che è stato copiato si scriveva solo alla fine: un evento già copiato e poi eliminato nell'app restava per sempre su Google.
+Google Calendar finto: nessuna rete, dati inventati."""
+import json, os, sys
+from urllib.parse import unquote
+from playwright.sync_api import sync_playwright
+from comune import servi
+from drive_finto import Drive, dispositivo, tutto_su, a_mano, crea, cambia
+
+srv, BASE = servi(os.environ.get('IMC_TEST_DIST', os.path.abspath('dist')))
+err = []
+def ok(c, m, x=''):
+    print('  ok  ' + m if c else '  FAIL %s %s' % (m, x), flush=True)
+    if not c: err.append(m)
+
+class DriveCal(Drive):
+    """Drive finto più Google Calendar. `stop(metodo, quanti)`: None, oppure lo stato da rispondere; `dopo` = l'evento si scrive ma la risposta non torna."""
+    def __init__(s): super().__init__(); s.cal = {}; s.stop = None; s.dopo = None; s.scritti = 0
+    def chiama(s, metodo, url, corpo):
+        if '/calendar/v3/' not in url: return super().chiama(metodo, url, corpo)
+        p = [unquote(x) for x in url.split('/calendar/v3/')[1].split('?')[0].split('/')]
+        if p == ['calendars']: i = 'cal%d' % (len(s.cal) + 1); s.cal[i] = {}; return [200, json.dumps({'id': i})]
+        if len(p) == 2: return [200, json.dumps({'id': p[1]})] if p[1] in s.cal else [404, '{}']
+        ev = s.cal[p[1]]; st = s.stop and s.stop(metodo, len(ev))
+        if st: return [st, 'no']
+        if metodo == 'DELETE': return [200, '{}'] if ev.pop(p[3], None) else [404, '{}']
+        c = json.loads(corpo)
+        if metodo == 'PUT' and p[3] not in ev: return [404, '{}']
+        ev[c['id']] = c; s.scritti += 1; return [401, 'scaduto'] if s.dopo and s.dopo(len(ev)) else [200, '{}']
+    def vedi(s): return sorted(e['summary'] for c in s.cal.values() for e in c.values())
+ACCENDI = "async () => { GCal.programma = () => {}; const i = imp(); i.gcal = true; await Stato.salva(i, true); await GCal.allinea().catch(e => { window.__e = String(e); }); }"
+ALLINEA = "async () => { await GCal.allinea(); }"
+
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--no-sandbox'])
+    def nuovo(n):
+        d = DriveCal(); A = dispositivo(b, BASE, d)
+        for i in range(n): crea(A, 'ev%d' % i, 'Evento %d' % i)
+        tutto_su(A); a_mano(A); return d, A
+    def elimina(A, *ids): A.evaluate("async l => { l.forEach(i => Stato.elimina(i)); await Stato.scritto(); }", list(ids))
+
+    d, A = nuovo(6); A.evaluate(ACCENDI); ok(d.vedi() == ['Evento %d' % i for i in range(6)], 'senza intoppi: tutti gli eventi su Google', d.vedi())
+    n = d.scritti; A.evaluate(ALLINEA); ok(d.scritti == n, 'senza intoppi: la seconda volta non rimanda niente', d.scritti - n)
+    cambia(A, 'ev3', titolo='Evento 3 spostato'); elimina(A, 'ev0'); A.evaluate(ALLINEA); ok(d.scritti == n + 1 and d.vedi() == ['Evento 1', 'Evento 2', 'Evento 3 spostato', 'Evento 4', 'Evento 5'], 'senza intoppi: parte solo ciò che è cambiato', [d.scritti - n, d.vedi()])
+
+    for nome, attr, f in (('l’accesso scade dopo 4 eventi', 'stop', lambda m, n: 401 if n >= 4 and m != 'GET' else None), ('l’evento arriva ma la risposta no', 'dopo', lambda n: n >= 4)):
+        d, A = nuovo(6); setattr(d, attr, f); A.evaluate(ACCENDI); meta = d.vedi(); setattr(d, attr, None)
+        copiati = A.evaluate("t => Stato.tutti('evento').filter(e => t.includes(e.titolo)).map(e => e.id)", meta); elimina(A, *copiati); A.evaluate(ALLINEA)
+        ok(len(meta) == 4 and d.vedi() == sorted(set('Evento %d' % i for i in range(6)) - set(meta)), nome + ': gli eventi copiati e poi eliminati spariscono da Google, gli altri arrivano', [meta, d.vedi()])
+        n = d.scritti; A.evaluate(ALLINEA); ok(d.scritti == n, nome + ': poi niente si rimanda', d.scritti - n)
+
+    # due finestre: B finisce dopo e non copre ciò che ha segnato A
+    d, A = nuovo(3); A.evaluate(ACCENDI); B = dispositivo(b, BASE, d, ctx=A.context); B.wait_for_function("() => imp().gcal && Stato.prendi('ev2')"); a_mano(B); B.evaluate('() => { GCal.programma = () => {}; }')
+    cambia(B, 'ev2', titolo='Evento 2 spostato')
+    B.evaluate("() => { const v = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/calendar/v3/') && (o || {}).method === 'PUT') { window.__qui = 1; while (!window.__via) await new Promise(k => setTimeout(k, 10)); } return v(u, o); }; GCal.allinea().finally(() => { window.__f = 1; }); }")
+    B.wait_for_function('() => window.__qui'); crea(A, 'evN', 'Esame'); A.evaluate(ALLINEA); B.evaluate('() => { window.__via = 1; }'); B.wait_for_function('() => window.__f')
+    elimina(A, 'evN'); A.evaluate(ALLINEA); ok(d.vedi() == ['Evento 0', 'Evento 1', 'Evento 2 spostato'], 'due finestre: un evento copiato da una ed eliminato sparisce da Google', d.vedi())
+    b.close()
+print('\nTUTTO OK' if not err else '\n%d FALLITI' % len(err)); sys.exit(1 if err else 0)

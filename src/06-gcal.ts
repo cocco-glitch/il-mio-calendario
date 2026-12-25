@@ -105,6 +105,9 @@ const GCal = (() => {
       // Il valore è −updatedAt−1 per un record fuori dallo specchio: cambiare categoria manda solo le differenze (prima una chiamata per evento)
       const cal = encodeURIComponent(await calendario(chiama)), vecchi = inviati(), giaInviati = tutto ? {} : vecchi, nuovi: Record<string, number> = { ...vecchi, '~v2': 1 };
       const del = (g: string) => chiama('calendars/' + cal + '/events/' + g, { method: 'DELETE' }).catch((e: any) => { if (e.status !== 404 && e.status !== 410) throw e; });
+      // 28/12: il registro si aggiorna a ogni evento, non alla fine: con l'app chiusa a metà, un evento già copiato e poi eliminato restava per sempre su Google. Si segna PRIMA di mandare
+      // (.5 = forse c'è: si rimanda, e se il record sparisce si toglie). Una riga alla volta sul registro di adesso, che può avere scritto un'altra finestra. Test: test/gcal_interrotto.py
+      const riga = (k: string, v: any) => { D.per(); const m = inviati(); m[k] = v; salvaInviati(m); };
       let n = 0;
       for (const r of Stato.esporta()) {
         if (r.type !== 'evento' && r.type !== 'task') continue;
@@ -115,11 +118,12 @@ const GCal = (() => {
           if (migra) await del(idVecchio(r.id));
           if (!corpo) { if (vecchi[r.id] !== undefined || tutto) await del(gid); }
           else {
+            if (vecchi[r.id] === undefined) riga(r.id, .5);
             try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
             catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
             n++;
           }
-          nuovi[r.id] = f;
+          nuovi[r.id] = f; riga(r.id, f);
         } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'evento non copiato'); }
       }
       // Blocchi del piano di studio (un evento per voce, id derivato da piano+step: stabile).
@@ -133,21 +137,23 @@ const GCal = (() => {
         const firma = data + '|' + ora + '|' + v.t + (vo.ora ? '|' + dur : '');
         if (giaInviati[chiave] !== undefined && (nuovi as any)['f:' + chiave] === firma) continue;
         const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + Studio.nomeVoce(v);
+        if (vecchi[chiave] === undefined) riga(chiave, 1);   // senza firma: si rimanda finché non è arrivato
         const corpo: any = { id: gid, summary: titolo, description: (v.d || g.nota || '') + '\n\n(dal ' + p.titolo + ' — Il mio calendario)' };
         if (ora) { const i = data + 'T' + ora; corpo.start = { dateTime: i + ':00', timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtStr(piuMinuti(daDt(i), dur)) + ':00', timeZone: 'Europe/Rome' }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         else { corpo.start = { date: data }; corpo.end = { date: ymd(piuGiorni(daYmd(data), 1)) }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         try {
           try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
           catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
-          nuovi[chiave] = 1; (nuovi as any)['f:' + chiave] = firma; n++;
+          nuovi[chiave] = 1; (nuovi as any)['f:' + chiave] = firma; riga('f:' + chiave, firma); n++;
         } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'blocco del piano non copiato'); }
       }
       // Studio disattivato (o voce sparita): tolgo i blocchi copiati prima
+      const tolti: string[] = [];
       for (const chiave of Object.keys(nuovi)) if (chiave.startsWith('piano:') && !vivi.has(chiave)) {
         await del(hashHex(chiave));
-        delete nuovi[chiave]; delete (nuovi as any)['f:' + chiave];
+        tolti.push(chiave, 'f:' + chiave);
       }
-      salvaInviati(nuovi);
+      const m = { ...inviati(), ...nuovi }; for (const k of tolti) delete m[k]; salvaInviati(m);
       return n;
     } finally { /* niente */ }
   }
