@@ -101,9 +101,17 @@ const FontiStudio = (() => {
     if (!out.intervalli.length) out.motivi.push('nessun segmento PDF per l’intervallo');
     return out;
   }
+  /** Il libro e il file di una citazione: per id, titolo o id del PDF. Un libro nato da un piano aveva per titolo l'id di Drive, e le domande scritte allora citano quello (25/12, D). */
+  const cita=(l:LibroRec,r:SourceRefN)=>!!r.libro && (l.id===r.libro || l.nome.trim().toLowerCase()===r.libro.trim().toLowerCase() || l.pdf.some(p=>p.id===r.libro));
+  const suo=(f:PdfLibro,r:SourceRefN)=>f.nome===r.file || !!f.id && f.id===r.file;
+  /** Il libro che contiene la pagina citata; `id` = quello già aperto dal quiz. Fra libri con lo stesso titolo decide la versione del PDF (l'impronta dei suoi byte): se non basta non si sceglie a caso. */
+  function citato(r:SourceRefN,id?:string):LibroRec {
+    const ls=Stato.tutti<LibroRec>('libro').filter(l=>!l.deleted && (l.id===id || cita(l,r))),v=ls.length>1?ls.filter(l=>!!r.versione && l.pdf.some(f=>f.versione===r.versione && (!r.file || suo(f,r)))):ls;
+    if(v.length!==1)throw Error('Identifica un solo libro corrispondente alla citazione.');return v[0];
+  }
   function paginaCitata(l:LibroRec,r:SourceRefN):{file:string;pagina:number} {
-    if(!r.libro || (r.libro!==l.id && slugLibro(r.libro)!==slugLibro(l.nome)))throw Error('Il libro citato non corrisponde al manuale selezionato.');
-    const fs=l.pdf.filter(f=>!r.file || f.nome===r.file),f=fs[0];
+    if(!r.libro || (!cita(l,r) && slugLibro(r.libro)!==slugLibro(l.nome)))throw Error('Il libro citato non corrisponde al manuale selezionato.');
+    const fs=l.pdf.filter(f=>!r.file || suo(f,r)),f=fs[0];
     if(fs.length!==1 || !f.id || !f.versione)throw Error('Identifica il file PDF della citazione.');
     if(!r.versione)throw Error('Citazione senza versione: verifica l’edizione e le pagine nel libro; nessun salto automatico.');
     if(r.versione!==f.versione)throw Error('La citazione appartiene a un’altra versione del PDF.');
@@ -129,5 +137,5 @@ const FontiStudio = (() => {
   /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
   const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
   /** 16/12 (lezione L4): intervalli confermati (pagine dei file) → pagine del libro; una sola conversione per Studia, lezione e padronanza. */
-  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, dalPiano, intervalli, normalizza, paginaCitata, copertura, recenti };
+  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, dalPiano, intervalli, normalizza, citato, paginaCitata, copertura, recenti };
 })();

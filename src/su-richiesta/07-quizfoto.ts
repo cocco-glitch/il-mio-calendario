@@ -53,9 +53,11 @@ const QuizFoto = (() => {
   function libroDi(d: DomB): { lib: LibroRec; f?: PdfLibro } | null {
     const q = typeof ArchivioQuiz !== 'undefined' ? ArchivioQuiz.quiz(d.sk) : null, ids = (q && q.fonti || []).map(f => f.id), r = d.sourceRef || {};
     const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf && l.pdf.length);
-    for (const l of libri) { const f = l.pdf.find(f => (!!f.id && ids.includes(f.id)) || (!!r.file && f.nome === r.file)); if (f) return { lib: l, f }; }
-    const nome = (r.libro || '').trim().toLowerCase(), l = nome ? libri.find(x => x.id === r.libro || x.nome.trim().toLowerCase() === nome) : undefined;
-    return l ? { lib: l } : null;
+    const di = libri.flatMap(lib => { const f = lib.pdf.find(f => !!f.id && (ids.includes(f.id) || f.id === r.file) || !!r.file && f.nome === r.file); return f ? [{ lib, f }] : []; });
+    // 25/12: due libri con lo stesso titolo o lo stesso nome di file: decide la versione del PDF; se non basta, nessuna foto invece di quella dell'altro
+    if (di.length) return (di.length > 1 && r.versione ? di.find(x => x.f.versione === r.versione) : di[0]) || null;
+    const nome = (r.libro || '').trim().toLowerCase(), ls = nome ? libri.filter(x => x.id === r.libro || x.nome.trim().toLowerCase() === nome || x.pdf.some(p => p.id === r.libro)) : [];
+    return ls.length === 1 ? { lib: ls[0] } : null;
   }
   /** Il numero di pagina di un riferimento: «cx-07f0, p. 2» → 2, «pp. 12–14» → 12, «119» → 119, «Pagina 12» → 12. */
   function numero(e: string): number {

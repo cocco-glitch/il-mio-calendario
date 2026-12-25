@@ -3,9 +3,8 @@
  *  15/12 (voce 113, peso di app.js): spostata qui da 07-sezionispiegazione.ts, l'unico chiamante è la vista Padronanza (motore-studio.js, pieno), che carica prima questo chunk. */
 async function apriPaginaCitata(pk: Parameters<typeof FontiStudioUI.apri>[0], m: Parameters<typeof FontiStudioUI.apri>[1], micro: Parameters<typeof FontiStudioUI.apri>[2], sc: Parameters<typeof FontiStudioUI.apri>[3], r: SourceRefN): Promise<void> {
   await caricaFontiStudio();
-  const l = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.id === r.libro || l.nome.trim().toLowerCase() === r.libro?.trim().toLowerCase()));
-  if (l.length !== 1) throw Error('Identifica un solo libro corrispondente alla citazione.');
-  FontiStudio.paginaCitata(l[0], r); FontiStudioUI.apri(pk, m, micro, sc, { libro: l[0].id, citazione: r });
+  const l = FontiStudio.citato(r);
+  FontiStudio.paginaCitata(l, r); FontiStudioUI.apri(pk, m, micro, sc, { libro: l.id, citazione: r });
 }
 const StudioVerificaUI=(()=>{
   async function apri(pk:PkStep,m:string,micro:string,s:SchedaS,libroId:string,chiave:string):Promise<void>{

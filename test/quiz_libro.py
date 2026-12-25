@@ -55,6 +55,16 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Riprendi quiz',exact=False).click();pg.locator('.qz-libro canvas').wait_for(timeout=20000)
     ok(pg.input_value('#qz-ans')=='prima bozza','reload: bozza e pannello libro ripristinati nello stesso tentativo')
     ok(pg.locator('.qz-libro').get_by_label('Pagina PDF corrente').inner_text().startswith('6'),'reload conserva anche il contesto della pagina citata')
+    # 25/12 (D): la domanda cita il libro col titolo di allora (l'id del suo PDF: un libro nato da un piano), poi col titolo che ora ha anche un altro libro. Dal quiz e dalla Padronanza
+    pg.evaluate("()=>{const l=Stato.tutti('libro')[0];window.altro={...structuredClone(l),id:'lib-omonimo',pdf:[{...l.pdf[0],id:'altro-pdf',versione:'altri-byte'}]};}");altro=pg.evaluate('()=>altro')
+    for caso,cambia in (('col titolo di prima',"q.sourceRef.libro=l.pdf[0].id;q.sourceRef.file=l.pdf[0].id"),('con due libri omonimi',"q.sourceRef.libro=l.nome;q.sourceRef.file=l.pdf[0].nome")):
+        pg.evaluate('() => Stato.scritto()');pg.reload();pg.wait_for_selector('.tabbar')   # a quiz chiuso: aperto, riscriverebbe la sua copia della sessione; e poi di nuovo, perché «Riprendi quiz» tiene quella letta al disegno
+        pg.evaluate("async o=>{const r=structuredClone(Stato.tutti('quizsessione')[0]),q=r.dati.domande[0],l=Stato.tutti('libro').find(x=>x.id!=='lib-omonimo');"+cambia+";const m=structuredClone(Stato.prendi('mq-lib-q'));m.campi.sourceRef={...q.sourceRef};for(const x of r.stato.P)if(x.d)x.d.sourceRef={...q.sourceRef};await Stato.salva(m,true);delete r.citazioneAperta;r.libroAperto=false;if(o)await Stato.salva(o,true);await Stato.salva(r,true);await Stato.scritto();}",altro if 'omonimi' in caso else None)
+        pg.reload();pg.wait_for_selector('.tabbar');pg.get_by_role('button',name='Riprendi quiz',exact=False).click();pg.get_by_role('button',name='Apri pagina citata',exact=True).click()
+        ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('.qz-libro [aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('6 · ') && document.querySelector('.qz-libro').textContent.includes('Pagina citata · '+Stato.tutti('quizsessione')[0].dati.domande[0].sourceRef.libro))",timeout=8000)),'citazione '+caso+': il quiz apre la pagina giusta')
+        r=pg.evaluate("async()=>{await caricaStudioVerifica();const t=trovaScheda('C-3.1.1-1'),q=Stato.tutti('quizsessione')[0].dati.domande[0],v=FontiStudioUI.apri;let dove='';FontiStudioUI.apri=(...a)=>{dove=a[4].libro;};try{await apriPaginaCitata(t.pk,t.m,t.micro,t.s,q.sourceRef);}catch(e){dove=e.message;}FontiStudioUI.apri=v;return dove===Stato.tutti('libro').find(x=>x.id!=='lib-omonimo').id||dove;}")
+        ok(r is True,'citazione '+caso+': anche dalla Padronanza (%s)'%r)
+    pg.evaluate("async()=>{Stato.elimina('lib-omonimo');await Stato.scritto();}")
     pg.set_viewport_size({'width':360,'height':800});pg.wait_for_function('() => (document.documentElement.scrollWidth<=innerWidth)')
     ok(pg.locator('.qz-libro').bounding_box()['width']<=360,'mobile: pannello PDF contenuto nello schermo')
     pg.screenshot(path=os.path.join(QUI,'artifacts','quiz-libro-mobile.png'))

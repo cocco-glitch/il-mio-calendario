@@ -179,11 +179,9 @@ const SessioneQuiz = (() => {
       const x=corrente(),rif=x?.d.sourceRef;if(!x || !rif)return;
       try{
         await caricaFontiStudio();if(!root?.isConnected || corrente()!==x)return;
-        const id=r.info?.fontiStudio?.[x.d.sk]?.libro;
-        const libri=Stato.tutti<LibroRec>('libro').filter(l=>l.id===id || l.id===rif.libro || l.nome.trim().toLowerCase()===rif.libro?.trim().toLowerCase());
-        if(libri.length!==1)throw Error('Identifica un solo libro corrispondente alla citazione.');
-        FontiStudio.paginaCitata(libri[0],rif);
-        chiudiLibro(false);r.citazioneAperta={domanda:x.d.id,libro:libri[0].id,fonte:{...rif}};apriLibro();
+        const l=FontiStudio.citato(rif,r.info?.fontiStudio?.[x.d.sk]?.libro);
+        FontiStudio.paginaCitata(l,rif);
+        chiudiLibro(false);r.citazioneAperta={domanda:x.d.id,libro:l.id,fonte:{...rif}};apriLibro();
       }catch(e){avviso(e instanceof Error?e.message:String(e));}
     }
     const aiutoFonte=h('span.tenue.piccolo');
