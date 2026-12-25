@@ -3,7 +3,7 @@ Domande scritte qui, niente AI né rete. Uso: python3 test/quiz_blindato.py [let
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
-srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZ')
+srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZG')
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:300]))
     if not c: err.append(m)
@@ -180,5 +180,23 @@ with sync_playwright() as p:
         g = quiz('neuro', [mc('w1')]); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); g.click('[data-az=modifica]'); g.wait_for_selector('.ed-opz input'); t = g.locator('.foglio textarea').first; t.fill('Testo corretto da me?'); g.locator('.foglio-testa .btn-testo.forte').click(); avviso(g, 'Modifica salvata')
         LEGGI = "() => { const d = ArchivioQuiz.quiz('qc-p').domande[0]; return Banca.conMod({ ...d }).q; }"; g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); uno = g.evaluate(LEGGI)
         g.evaluate("async () => { const x = JSON.parse(JSON.stringify(ArchivioQuiz.quiz('qc-p'))); x.domande[0].q = 'Rigenerata dopo?'; await ArchivioQuiz.salvaQuiz(x); }"); r = [uno, g.evaluate(LEGGI)]; ok(r == ['Testo corretto da me?', 'Rigenerata dopo?'], 'Z la modifica fatta nel quiz vale dopo un riavvio; se poi la domanda è riscritta vince la più nuova', r)
+    if 'G' in GR:   # «Aggiungi una domanda» in un quiz creato in app: entra nel quiz
+        IDS = "() => ArchivioQuiz.quiz('qc-p').domande.map(d => d.q)"
+        def aggiungi(g, t):
+            g.click('[data-az=nuova]'); g.wait_for_selector('.ed-opz input'); g.locator('.foglio textarea').first.fill(t)
+            for k, x in enumerate(['giusta', 'bi', 'ci', 'di', 'ei']): g.locator('.ed-opz input').nth(k).fill(x)
+            g.locator('.foglio-testa .btn-testo.forte').click(); g.wait_for_selector('.foglio', state='detached')
+        def finito(g): certo(g); g.locator('.qz-opz-b', has_text='giusta').click(); verdetto(g); consegna(g); g.wait_for_selector('.qz-punti')
+        def torna(g): g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); apri(g)
+        g = quiz('neuro', [mc('g1')]); finito(g); aggiungi(g, 'Aggiunta uno?'); g.click('[data-az=tutto]'); g.wait_for_selector('.qz-domanda'); a = g.evaluate("() => " + ULT + ".stato.P.length"); torna(g)
+        r = [a, g.evaluate("() => " + ULT + ".stato.P.map(x => x.d.q).sort()"), g.evaluate(IDS), g.evaluate("() => ArchivioQuiz.locali().filter(x => x.d.q === 'Aggiunta uno?').map(x => [x.origine, x.titolo])"), g.evaluate("() => Stato.tutti('modq').length")]
+        ok(r == [2, ['Aggiunta uno?', 'Domanda g1?'], ['Domanda g1?', 'Aggiunta uno?'], [['miei', 'Quiz di prova']], 0], 'G domanda aggiunta: nel «Rifai tutto», nel quiz riaperto e in Cerca una volta sola', r)
+        # due dispositivi aggiungono insieme, poi si sincronizzano nei due versi
+        FUORI, DENTRO = "() => JSON.parse(JSON.stringify(Stato.esporta()))", "async d => { Stato.unisci(d); await ArchivioQuiz.migra(); await Stato.scritto(); }"
+        g = quiz('neuro', [mc('g1')]); base = g.evaluate(FUORI); finito(g); aggiungi(g, 'Da A?'); da_a = g.evaluate(FUORI); g = quiz('neuro', [mc('g1')]); g.evaluate(DENTRO, base); finito(g); aggiungi(g, 'Da B?'); da_b = g.evaluate(FUORI)
+        g.evaluate(DENTRO, da_a); r = [sorted(g.evaluate(IDS))]; g = quiz('neuro', [mc('g1')]); g.evaluate(DENTRO, da_a); g.evaluate(DENTRO, da_b); r.append(sorted(g.evaluate(IDS))); ok(r == [['Da A?', 'Da B?', 'Domanda g1?']] * 2, 'G due dispositivi aggiungono insieme: restano tutte e tre, nei due versi', r)
+        # quiz a metà qui, domanda aggiunta altrove: si continua, con la nuova in fondo
+        g = quiz('neuro', [mc('g1'), mc('g2')]); va(g, 'g1'); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g)
+        g.evaluate("async () => { const q = ArchivioQuiz.quiz('qc-p'); await ArchivioQuiz.salvaQuiz({ ...q, domande: [...q.domande, { ...q.domande[0], id: 'q-u-altrove', q: 'Da un altro?' }] }); }"); torna(g); r = g.evaluate("() => " + ULT + ".stato.P.map(x => [x.d.id, x.ok])"); ok(sorted(map(str, r)) == sorted(map(str, [['g1', False], ['g2', None], ['q-u-altrove', None]])) and r[-1][0] == 'q-u-altrove', 'G quiz a metà e domanda aggiunta altrove: si continua, la nuova è in fondo', r)
     b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)

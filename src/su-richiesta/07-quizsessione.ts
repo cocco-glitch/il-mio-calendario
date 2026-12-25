@@ -13,7 +13,7 @@ const SessioneQuiz = (() => {
   function aperta(scheda: string, micro: string, modo?: string, ids?: readonly string[]): SessioneQuizRec | undefined {
     const stesse = (r: SessioneQuizRec) => {
       const l = [...r.dati.domande, ...(r.stato.tolte || []).map(x => x.d)].filter(d => !Banca.nascosta(d)).map(d => d.id);
-      return !ids || l.every(d => ids.includes(d)) && ids.every(d => l.includes(d) || Stato.esiste('mq-' + d));
+      return !ids || l.every(d => ids.includes(d)) && ids.every(d => l.includes(d) || /^q-u-/.test(d) || Stato.esiste('mq-' + d));
     };
     const r = Stato.tutti<SessioneQuizRec>('quizsessione').filter(r => !r.deleted && r.versione === 1 && r.dispositivo === Privacy.idDispositivo() && propria(r)
       && r.scheda?.id === scheda && r.micro === micro && !r.info?.misto && Array.isArray(r.stato?.P) && r.stato.P.length + (r.stato.tolte?.length || 0) > 0 && !r.stato.finito
