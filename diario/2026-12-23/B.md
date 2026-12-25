@@ -3398,3 +3398,6 @@
 
 ## 10:44Z
 - 10:43Z A: 166aecba spinto, pre-push verde.
+
+## 10:44Z
+- 10:44Z CI su c69811bd: u072 rosso, il percorso nella frase non diceva «I miei dati». Test giusto, testo da correggere (C).
