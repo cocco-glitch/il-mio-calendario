@@ -7,6 +7,7 @@ Orologio all'8 e al 9/01, con 1 e 3 piani, dati inventati, servizi spenti.
 - P7 quiz cumulativo della settimana finale: riga in Agenda, fuori dal conto e da «Adesso», ma la tessera non dice «niente oggi»; P8 «Inizia la giornata» elenca le stesse prove;
 - P9 regola generale: in ogni giorno di ogni piano (AI di 17 e 28 giorni, generato con secondo giro e argomenti scritti a mano, del sito, ripasso importato), se il Piano mostra del lavoro Oggi non dice
   «niente oggi» e il suo nome è in Agenda (dip e offloading solo nella tessera: carte a richiesta); se non ce n'è, lo dice;
+- P10 revisione senza simulazione: il tocco offre di fare la simulazione, invece di un avviso e basta;
 - P6 riposo, riserva, buffer e simili restano fuori; le prove dei giorni passati non sono «in ritardo»; a 360 px niente scorre di lato.
 Uso: python3 test/oggi_prove.py [cartella per le foto]"""
 import re, sys
@@ -94,6 +95,18 @@ with sync_playwright() as pw:
     pg = pagina(1, '2027-01-05'); fuori = pg.evaluate("""() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), g = p.giorni.find(g => g.data === ymd(oggi())) || p.giorni[0]; g.data = ymd(oggi()); g.voci = [['RISERVA-1', '🛟 Riserva'], ['RIPOSO', '😌 Riposo'], ['FIS~r1~BUF~1', '🧩 Buffer'],
       ['FIS~r1~DELOAD~1', '🛌 De-load'], ['FIS~r1~DIP~1', '🃏 Dip'], ['FIS~r1~OFF~1', '🃏 Offloading']].map(([k, t]) => ({ k, t, min: 30, speciale: true })); Stato.salva({ id: 'x', type: 'nota', updatedAt: 0, testo: 'x' }); return Studio.vociDelGiorno(oggi()).length; }""")
     x = vista(pg); ok(fuori == 6 and conta(x) is None and not x['agenda'], 'riposo, riserva, buffer, de-load, dip e offloading restano fuori', (fuori, x)); pg.context.close()
+
+    # ---------- P10: revisione senza simulazione (piani a 16-18 giorni, D−5): il tocco non finisce in un vicolo cieco ----------
+    pg = pagina(1, '2027-01-09', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3"); pg.evaluate("ids => { for (const p of Studio.pkPiani()) if (p.id !== 'ai-r1') Studio.nascondiPiano(p.id, true); }"); x = vista(pg)
+    ok(x['tessera'].startswith('1 in programma') and 'Revisione' not in x['adesso'], 'revisione senza simulazione: si vede, non si conta, «Adesso» non la propone', x)
+    esiti = []
+    for dove in ('Agenda', 'Piano'):
+        oggi(pg)
+        if dove == 'Piano': pg.locator('.og-tessera').last.click()
+        pg.locator('.agenda-oggi .voce-lista' if dove == 'Agenda' else '#piano-oggi .voce-corpo:has-text("Revisione degli errori")').first.click()
+        try: pg.get_by_role('button', name='Fai la simulazione').click(timeout=5000); pg.wait_for_selector('.foglio >> text=Inizia la simulazione', timeout=6000); esiti.append(1)
+        except Exception as e: esiti.append(str(e)[:80])
+    ok(esiti == [1, 1], 'dalla revisione senza simulazione si apre la simulazione di quel piano, da Oggi e dal Piano', esiti); pg.context.close()
 
     # ---------- P9: tutti i giorni di tutti i piani ----------
     pg = pagina(1, '2026-12-14', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3 && Studio.pkPiani().length >= 2")
