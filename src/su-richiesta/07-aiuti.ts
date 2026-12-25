@@ -191,6 +191,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-25', 'Se su un dispositivo entra un altro account Google, prima salva o chiudi ciò che hai aperto: poi l’app toglie da qui i dati di prima e si ricarica.', ['scollega']],
     ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
     ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
@@ -202,7 +203,6 @@ const Aiuti = (() => {
     ['2026-12-24', 'Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.', ['bibcartelle']],
     ['2026-12-24', 'Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.', ['quiztipi']],
     ['2026-12-24', 'Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.', ['ascolta']],
-    ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

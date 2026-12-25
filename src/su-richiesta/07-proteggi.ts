@@ -71,7 +71,7 @@ const Proteggi = (() => {
           'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
         detto = cosa; salvaAperti(); if (manca()) continue;
         fermaTocchi(true);
-        try { if (await Privacy.svuotaAccount(() => !manca() && !registra())) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
+        try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
       }
       no('Solo su questo dispositivo: ' + (manca() || registra())); return;
     } else { const e = Privacy.accLocale(), m = e && modifiche(e); if (m) avviso('Solo su questo dispositivo: ' + m + '. Rientra con ' + e + ' per salvarle su Drive.', 9000); Privacy.pulisciLocalStorage(false); }

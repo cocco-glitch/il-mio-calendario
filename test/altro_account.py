@@ -92,26 +92,26 @@ with sync_playwright() as p:
     # 11. (D, ALTO) una richiesta di UNO aspetta il token, «Esci», entra DUE: non deve partire con il token di DUE. Google qui risponde solo quando si vuole (__zitto)
     ZITTO = "{ const f = google.accounts.oauth2.initTokenClient; google.accounts.oauth2.initTokenClient = (...a) => { const c = f(...a), v = c.requestAccessToken; c.requestAccessToken = function (o) { if (window.__zitto) { __chieste.push(o); return; } v.call(this, o); }; return c; }; }"
     def coppia():
-        due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500; c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); c2.expose_function('__drv', chiama2); c2.add_init_script(GIS + ZITTO)
+        due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500; c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); c2.expose_function('__drv', chiama2); c2.add_init_script(GIS + ZITTO + "if (sessionStorage.chi) window.__chi = sessionStorage.chi;")   # quando DUE prende il posto di UNO la pagina si ricarica (25/12)
         q = c2.new_page(); q.errori = []; q.on('pageerror', lambda e: q.errori.append(str(e))); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q)
         q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); __chi = 'uno'; __dura = 60; await new Promise(k => setTimeout(k)); }"); return q
-    def entra2(q, chi): q.evaluate("c => { __zitto = 0; __chi = c; __dura = 3600; Drive.login(); }", chi); q.wait_for_function("c => Drive.stato.email === c + '@example.com' && Drive.stato.sync === 'ok'", arg=chi, timeout=20000)
+    def entra2(q, chi): q.evaluate("c => { __zitto = 0; __chi = sessionStorage.chi = c; __dura = 3600; Drive.login(); }", chi); q.wait_for_function("c => typeof Drive !== 'undefined' && Drive.stato.email === c + '@example.com' && Drive.stato.sync === 'ok'", arg=chi, timeout=20000)
     corpi = lambda k: json.dumps([x.get('body', '') + x.get('name', '') for x in due[k].f.values()])
     q = coppia(); q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function("() => Drive.stato.email === 'uno@example.com' && Drive.stato.sync !== 'incorso'", timeout=20000)
     q.evaluate('async () => { __zitto = 1; await new Promise(r => setTimeout(r, 400)); __chieste.length = 0; }')   # i rinnovi già partiti per UNO arrivano: da qui il token è scaduto e Google tace
     q.evaluate("""() => { __zitto = 1; const f = new FormData(); f.append('metadata', new Blob(['{"name":"file-di-uno"}'])); f.append('file', new Blob(['DATI DI UNO']));
-      window.__esito = ''; Drive.firma('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body: f }).then(r => { __esito = 'partita ' + r.status; }, e => { __esito = e.message; }); }""")
-    q.wait_for_function('() => __chieste.length >= 1'); q.evaluate('() => Drive.logout()'); entra2(q, 'due'); q.wait_for_function('() => !!__esito', timeout=25000)
-    ok(q.evaluate('() => __esito') == 'NOLOGIN' and 'DATI DI UNO' not in corpi('due') and 'file-di-uno' not in corpi('due'), 'un file di UNO in attesa, «Esci», entra DUE: non parte (%s)' % q.evaluate('() => __esito'))
+      sessionStorage.esito = ''; Drive.firma('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body: f }).then(r => { sessionStorage.esito = 'partita ' + r.status; }, e => { sessionStorage.esito = e.message; }); }""")
+    q.wait_for_function('() => __chieste.length >= 1'); q.evaluate('() => Drive.logout()'); entra2(q, 'due'); q.wait_for_function('() => !!sessionStorage.esito', timeout=25000)
+    ok(q.evaluate('() => sessionStorage.esito') == 'NOLOGIN' and 'DATI DI UNO' not in corpi('due') and 'file-di-uno' not in corpi('due'), 'un file di UNO in attesa, «Esci», entra DUE: non parte (%s)' % q.evaluate('() => sessionStorage.esito'))
     ok(q.evaluate("() => Drive.logout() || Drive.firma('https://www.googleapis.com/drive/v3/files').then(() => 'partita', e => e.message)") == 'NOLOGIN', 'senza un account collegato non parte niente'); ok(not q.errori, 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
     # 12. la sync intera di UNO è a metà (dentro ogni sua richiesta, una alla volta), «Esci soltanto» ed entra DUE
     for passo in PASSI or range(1, 20):   # PASSI=4,4,4: solo questi, tante volte quante sono scritti (per misurare un rosso raro sotto carico)
         q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false); }""", passo)
         try: q.wait_for_function('() => window.__ferma', timeout=2500)
         except Exception: q.context.close(); break   # la sync ha meno richieste di così
-        q.evaluate("() => { Drive.logout(); __chi = 'due'; Drive.login(); }"); q.evaluate('() => new Promise(r => setTimeout(r, 60))'); q.evaluate('() => __via()')
+        q.evaluate("() => { Drive.logout(); __chi = sessionStorage.chi = 'due'; Drive.login(); setTimeout(() => __via(), 60); }")
         # due esiti giusti: UNO aveva già spedito tutto e DUE è dentro, oppure qui resta qualcosa di solo UNO e DUE è fermato con la spiegazione
-        q.wait_for_function("() => (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
+        q.wait_for_function("() => typeof Drive !== 'undefined' && (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
         dentro = q.evaluate('() => !!Drive.stato.email'); salvo = 'Segreto di UNO' in corpi('uno') if dentro else q.evaluate("() => !!Stato.prendi('di-uno')")
         dove = 'sync di UNO ferma alla richiesta %d, poi DUE (%s): ' % (passo, 'entra' if dentro else 'è fermato e gli si dice perché')
         ok('Segreto di UNO' not in corpi('due'), dove + 'nel suo Drive niente di UNO'); ok(salvo, dove + 'UNO non perde nulla'); ok(not q.errori, dove + 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
