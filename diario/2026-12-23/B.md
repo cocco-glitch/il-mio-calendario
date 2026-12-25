@@ -3476,3 +3476,6 @@
 
 ## 11:52Z
 - 11:52Z F: 03f98033. Negazioni (b5418f7f): sì dell’utente 07:07Z coi limiti dichiarati. Verso delle proposizioni dopo l’11/01. F su 5.12.
+
+## 11:53Z
+- 11:53Z F: stima 3–4 ore, prima passata alle 13:30Z.
