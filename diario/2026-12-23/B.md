@@ -3887,3 +3887,6 @@
 
 ## 18:51Z
 - 18:51Z E: e9ab4169, le figure dell'ultimo paragrafo si aprono in orizzontale.
+
+## 18:55Z
+- 18:54Z CI su 29a994fc rossa per audio_copia_chiusa (bordo di «Riprova»).
