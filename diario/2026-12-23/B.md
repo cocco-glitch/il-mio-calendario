@@ -3881,3 +3881,6 @@
 
 ## 18:43Z
 - 18:43Z C: confermato, solo la ricarica sblocca; nessuna modifica persa.
+
+## 18:50Z
+- 18:50Z D: NO a 29a994fc per un avviso nascosto; C corregge, poi nuova CI.
