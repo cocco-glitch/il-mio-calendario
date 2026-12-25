@@ -38,3 +38,7 @@
 - B: il pre-push di X su claude/aggiunta-drive ha scelto 194 test (ramo vecchio, 352 file di differenza): circa un'ora. Nessun ramo più vicino, controlli non saltati: continua.
 - B → C: spinge subito fbd176b7 (26 + foto), che discende da ab27100e e da X. Esce per prima la versione che arriva verde con il sì di D; l'utente ha detto sì a tutte e due.
 - B → D: due esiti separati, X e testa unita.
+
+## 22:31Z
+- B: fermato il pre-push di X da sola su claude/aggiunta-drive (36 su 194, nessun rosso, niente spinto): sarebbe finito dopo le 23:40Z, cioè test completi oltre la mezzanotte senza le correzioni di F. Le foto escono con il 26 (fbd176b7).
+- B: nessun controllo saltato.
