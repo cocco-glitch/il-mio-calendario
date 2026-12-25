@@ -43,12 +43,13 @@ def base():
     open(os.path.join(casa, 'pronta'), 'w').close(); return os.path.join(casa, 'dist'), c[:8]
 
 
-def verdetto(nuove, vecchie):
-    """(verde?, motivo). Mai verde da LIMITE in su. Senza base vale solo il limite. Le liste sono a coppie: stesso giro, stessa posizione.
-    Il rapporto è la mediana dei rapporti di ogni coppia, non il rapporto delle mediane: due pagine vicine nel tempo trovano la macchina nelle stesse condizioni."""
+def verdetto(nuove, vecchie, limite=LIMITE, coppie=0):
+    """(verde?, motivo). Mai verde da `limite` in su. Senza base vale solo il limite. Le liste sono a coppie: stesso giro, stessa posizione.
+    Il rapporto è la mediana dei rapporti di ogni coppia, non il rapporto delle mediane: due pagine vicine nel tempo trovano la macchina nelle stesse condizioni.
+    `coppie` (25/12, «Oggi»): il rallentamento è rosso solo se si ripete in almeno `coppie` coppie (8 su 10: test del segno); il limite vale comunque."""
     n = statistics.median(nuove)
-    if not vecchie: return n < LIMITE, 'solo il limite, senza base'
+    if not vecchie: return n < limite, 'solo il limite, senza base'
     b = statistics.median(vecchie); r = statistics.median(x / y for x, y in zip(nuove, vecchie, strict=True))
-    if r > RAPPORTO: return False, 'RALLENTAMENTO: %.2f volte la base' % r
-    if n < LIMITE: return True, '%.2f volte la base' % r
-    return False, 'macchina lenta, misura non valida (anche la base è oltre il limite)' if b >= LIMITE else 'oltre il limite, con la base sotto ma vicina: %.2f volte la base' % r
+    if r > RAPPORTO and sum(x > y for x, y in zip(nuove, vecchie)) >= coppie: return False, 'RALLENTAMENTO: %.2f volte la base' % r
+    if n < limite: return True, '%.2f volte la base' % r
+    return False, 'macchina lenta, misura non valida (anche la base è oltre il limite)' if b >= limite else 'oltre il limite, con la base sotto%s: %.2f volte la base' % ('' if r > RAPPORTO else ' ma vicina', r)
