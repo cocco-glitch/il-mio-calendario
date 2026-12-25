@@ -3629,3 +3629,6 @@
 
 ## 14:33Z
 - 14:33Z E: 43112266 su GitHub, verde; manca l'unione di C.
+
+## 14:42Z
+- 14:42Z D: SÌ a 43112266; prova c83fe23a per fogli, lezione e riapertura.
