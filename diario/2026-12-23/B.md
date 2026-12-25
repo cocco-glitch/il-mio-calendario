@@ -3216,3 +3216,6 @@
 
 ## 07:44Z
 - 07:44Z E: 3 rossi su 11 sul codice di oggi, 28 su 28 con la correzione; da chiedere all'utente.
+
+## 07:49Z
+- 07:48Z D: sì a f06d58c0, a CI verde (51748910007 in corso).
