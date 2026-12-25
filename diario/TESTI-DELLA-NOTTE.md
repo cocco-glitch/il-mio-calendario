@@ -17,7 +17,7 @@
 - NOVITÀ: «Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un'altra.» · «Se un evento, un promemoria o un libro cambia su un altro dispositivo mentre lo modifichi qui, restano tutti e due i cambiamenti. Se riguardano la stessa cosa, vale l'ultimo o l'app ti avvisa.» · «Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.» · «Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.»
 
 ## Tetti alzati
-- backup.js 3 → 3,25 KB (27) · lezioni-audio.js 8,5 → 8,75 · biblioteca.js 4,25 · biblioteca-pagina.js 9,25 (28) · app.js fino a 302 KB solo se serve.
+- backup.js 3 → 3,25 KB (27) · lezioni-audio.js 8,5 → 8,75 · biblioteca.js 4,25 · biblioteca-pagina.js 9,25 · piano-adatta.js 5 → 5,1 (28) · app.js fino a 302 KB solo se serve.
 
 ## Rinviati a dopo l'11/01
 - 6g.1.x5 due file senza numeri di pagina · N49.b · br.13 unione di due dispositivi scollegati · G12 · avviso durante la copia di 30 MB · R1.a.

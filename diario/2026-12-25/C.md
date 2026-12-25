@@ -46,3 +46,9 @@
 - esci_cancella: rosso per una stesura intermedia sua, corretta, 6 su 6.
 - schizzo Oggi: una funzione sola per tessera, Agenda e «Adesso», con simulazioni e revisioni; simulazione fatta = c'è il suo record.
 - B: sì ai tre punti e ai testi, tre condizioni (mai «in ritardo», una sola in «Adesso», niente «0 su N» eterno); G12 dopo l'11/01; app.js fino a 302 KB solo se serve.
+
+## 23:07Z
+- commit afaf141f in locale sopra 24ec27d0 (28): Ricalcola tiene le simulazioni svolte; testi «Hai già fatto tutto…».
+- decisione: la prima condizione, approvata da B, era sbagliata; «già fatti» conta le lezioni; ora servono anche mappe, carte e quiz.
+- prova: 8 rossi prima, verdi ora; Ricalcola 11 su 11; Node 215 su 215; app.js 306.324; piano-adatta.js 5,1 KB, sì di B.
+- 27: 24ec27d0 ferma, 22 prove vicine quasi finite, nessun rosso.
