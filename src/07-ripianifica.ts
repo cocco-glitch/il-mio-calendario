@@ -89,15 +89,18 @@ const Ripianifica = (() => {
    *  Basta un modo: «presto» e «leggeri» scelgono fra gli stessi giorni liberi, quindi trovano posto per gli stessi casi. */
   const fattibile = (oggiK = ymd(new Date()), p: PkPiano | null = Studio.pkPiano()): boolean => proponi('presto', oggiK, p).some(x => !!x.a);
 
-  function applica(prop: { k: string; a: string | null; buffer?: string }[], p: PkPiano = Studio.pkPiano()!): () => void {
-    const prima = prop.map(x => ({ k: x.k, sp: Stato.prendi<Rec>(p.id === 'piano' ? 'sp-' + x.k : 'sp-' + p.id + '-' + x.k) }));
-    for (const x of prop) if (x.a) Studio.sposta(x.k, x.a, p.id);
+  function applica(prop: { k: string; a: string | null; buffer?: string }[], p: PkPiano = Studio.pkPiano()!): () => boolean {
+    const sp = (k: string) => Stato.prendi<Rec>(p.id === 'piano' ? 'sp-' + k : 'sp-' + p.id + '-' + k), dove = (k: string) => { const r = sp(k); return r ? r.data + ' ' + (r.ora || '') : ''; };
+    const prima = prop.filter(x => x.a).map(x => { const s = sp(x.k); Studio.sposta(x.k, x.a, p.id); return { k: x.k, sp: s, mio: dove(x.k) }; });
     // v0.55: i buffer usati spariscono dal piano ai_neuro (annullabile: si rimette il piano di prima)
     const usati = prop.filter(x => x.a && x.buffer).map(x => x.buffer!), c = usati.length ? Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto : null, pianoPrima: PkPianoAI | null = c ? JSON.parse(JSON.stringify(c)) : null, n = pianoPrima && Pianificatore.consumaBuffer(pianoPrima, usati);
     if (n) PianiAI.salvaPiano(n);
     return () => {
-      for (const x of prima) Studio.sposta(x.k, x.sp && !x.sp.deleted ? x.sp.data : null, p.id, x.sp?.ora || '');
-      if (pianoPrima) PianiAI.rimetti(pianoPrima, n!);
+      // 25/12 (rilievo di D): piano cambiato o eliminato → resta tutto com'è, con un avviso solo; una voce spostata ancora, qui o altrove, resta dov'è
+      if (!Studio.pkPiani().some(x => x.id === p.id)) return nonCe('piano');
+      if (pianoPrima && !PianiAI.rimetti(pianoPrima, n!)) return false;
+      for (const x of prima) if (dove(x.k) === x.mio) Studio.sposta(x.k, x.sp && !x.sp.deleted ? x.sp.data : null, p.id, x.sp?.ora || '');
+      return true;
     };
   }
 
@@ -142,6 +145,6 @@ function apriRipianifica(piano?: PkPiano): void {
     const prop = (corpo as any)._prop as ReturnType<typeof Ripianifica.proponi>;
     if (!prop.some(x => x.a)) return;
     const annulla = Ripianifica.applica(prop, pp!);
-    avviso('Spostati ' + prop.filter(x => x.a).length + ' step · tocca per annullare', 8000, () => { annulla(); avviso('Spostamenti annullati.'); });
+    avviso('Spostati ' + prop.filter(x => x.a).length + ' step · tocca per annullare', 8000, () => { if (annulla()) avviso('Spostamenti annullati.'); });
   } });
 }

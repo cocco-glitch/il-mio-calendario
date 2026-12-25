@@ -21,10 +21,10 @@ const EditorScheda = {
         if (!titolo.value.trim()) { avviso('Scrivi un titolo'); return false; }
         const { pk, mi } = leggi(), s = s0 && mi?.schede.find(x => x.id === s0.id); if (!pk) return nonCe('corso'); if (!mi) return nonCe('argomento'); if (s0 && !s) return nonCe('scheda', true);
         if (s) {
-          const prima = campi(s), ora = campi(s), no = riportaCampi(era, campi({ titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', pagine: pagine.value.trim(), file, altri }), ora), c = (k: keyof typeof era) => no.includes(k);
+          const prima = campi(s), ora = campi(s), no = riportaCampi(era, campi({ titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', pagine: pagine.value.trim(), file, altri }), ora);
           if (no.length) {
-            era = prima; if (c('titolo')) titolo.value = s.titolo; if (c('tipo')) tipo.value = s.tipo; if (c('pagine')) pagine.value = s.pagine;
-            if (c('file') || c('altri')) { file = s.file; altri = s.altri || []; nomeFile.textContent = nomi(); } return cambiatoAltrove([s.titolo]);
+            era = prima; titolo.value = ora.titolo!; tipo.value = ora.tipo!; pagine.value = ora.pagine || '';
+            file = ora.file; altri = ora.altri || []; nomeFile.textContent = nomi(); return cambiatoAltrove([s.titolo]);
           }
           Object.assign(s, ora);
         }

@@ -19,7 +19,7 @@ CORSO = """([titolo, cod, mat, arg, scheda]) => { const s = (k, t) => ({ k, n: k
     materie: [{ m: cod, nome: mat, libro: '', sottostep: [s(cod + '1.1', arg)] }, { m: 'ZZ', nome: 'Zoologia', libro: '', sottostep: [] }] } }); }"""
 # una versione più nuova del corso (o la lapide), dallo stesso punto d'ingresso della sincronizzazione; p = corso, m = prima materia, s = primo argomento
 ALTROVE = """f => { const r = JSON.parse(JSON.stringify(Stato.rec.get('pk-corso-p'))); r.updatedAt = Date.now() + 5; if (f === 'via') { delete r.contenuto; r.deleted = true; } else { const p = r.contenuto, m = p.materie[0]; new Function('p', 'm', 's', f)(p, m, m.sottostep[0]); } Stato.unisci([r], 'unisci', true); }"""
-ORA = """() => { const p = Stato.prendi('pk-corso-p')?.contenuto; return p ? { t: p.titolo, d: p.descrizione || '', m: p.materie.map(m => [m.m, m.nome]), a: p.materie[0].sottostep.map(s => [s.k, s.titolo, s.data || '']), s: (p.materie[0].sottostep[0]?.microstep[0].schede || []).map(x => [x.titolo, x.pagine]) } : null; }"""
+ORA = """() => { const p = Stato.prendi('pk-corso-p')?.contenuto; return p ? { t: p.titolo, d: p.descrizione || '', m: p.materie.map(m => [m.m, m.nome]), a: p.materie[0].sottostep.map(s => [s.k, s.titolo, s.data || '']), s: (p.materie[0].sottostep[0]?.microstep[0].schede || []).map(x => [x.titolo, x.pagine]), f: (x => x ? [x.tipo, x.file?.nome || ''] : [])(p.materie[0].sottostep[0]?.microstep[0].schede[0]) } : null; }"""
 P = "const p = Studio.pkStep().find(x => x.id === 'corso-p'), m = p.materie[0], s = m.sottostep[0]; "
 APRI = {'corso': 'editorCorso(p)', 'argomento': 'editorSottostep(p, m, s)', 'nuovo argomento': 'editorSottostep(p)', 'scheda': 'editorSchedaPropria(p, m, s, s.microstep[0].schede[0])', 'nuova scheda': 'editorSchedaPropria(p, m, s)'}
 ALTRO_ARG = "m.sottostep.push({ ...JSON.parse(JSON.stringify(s)), k: m.m + '1.2', n: '1.2', titolo: 'Altrove' }); "
@@ -66,6 +66,15 @@ with sync_playwright() as pw:
             if os.environ.get('FOTO') and cod == 'FI': pg.screenshot(path=os.path.join(os.environ['FOTO'], 'corso-%s.png' % f))
             if not aperto(pg): pg.context.close(); continue
             ok(titolo(pg).input_value() == 'Di là', 'F3 %s: si vede com’è ora' % f, titolo(pg).input_value()); titolo(pg).fill('Deciso qui'); r = salva(pg); ok(i(r) == 'Deciso qui', 'F3 %s: il secondo «Salva» vale' % f, r); pg.context.close()
+        # F3, due campi (rilievo di D su 166aecba): il conflitto è su uno; ciò che è cambiato solo di là si vede subito, e il secondo «Salva» senza toccare niente non lo riporta indietro
+        GIORNO = '.foglio input[type=date]'; PAG = '.foglio input[placeholder^="es. 12-18"]'
+        for f, campo, qui, cambia, visti, i, atteso in (
+            ('corso', '.foglio .titolo-grande', 'Di qua', "p.titolo = 'Di là'; p.descrizione = 'Descritto altrove'; m.nome = 'Rinominata';", {'.foglio .titolo-grande': 'Di là'}, lambda r: [r['t'], r['d'], r['m'][0][1]], ['Di là', 'Descritto altrove', 'Rinominata']),
+            ('argomento', GIORNO, '2027-01-11', "s.data = '2027-01-20'; s.titolo = 'Titolo di là';", {'.foglio .titolo-grande': 'Titolo di là', GIORNO: '2027-01-20'}, lambda r: r['a'][0][1:], ['Titolo di là', '2027-01-20']),
+            ('scheda', PAG, '7-8', "Object.assign(s.microstep[0].schede[0], { pagine: '3-4', titolo: 'Titolo di là', tipo: 'R', file: { id: 'f1', nome: 'Altrove.pdf' } });", {'.foglio .titolo-grande': 'Titolo di là', PAG: '3-4', '.foglio select': 'R'}, lambda r: [r['s'][0], r['f']], [['Titolo di là', '3-4'], ['R', 'Altrove.pdf']])):
+            pg = apri(c, f); pg.locator(campo).first.fill(qui); altrove(pg, cambia); r = salva(pg, False); v = {k: pg.locator(k).first.input_value() for k in visti} if aperto(pg) else None
+            ok(v == visti and i(r) == atteso, 'F3 %s, due campi: dopo l’avviso il foglio mostra tutto com’è ora' % f, [v, r]); r = salva(pg); ok(i(r) == atteso, 'F3 %s, due campi: il secondo «Salva» senza toccare niente non riporta indietro niente' % f, r); pg.context.close()
+        pg = apri(c, 'argomento', 'Titolo di qui'); pg.locator(GIORNO).fill('2027-01-11'); altrove(pg, "s.data = '2027-01-20';"); salva(pg, False); r = salva(pg); ok(r['a'][0][1:] == ['Titolo di qui', '2027-01-20'], 'F3 argomento: ciò che ho scritto qui e non è in conflitto resta scritto', r['a']); pg.context.close()
         # F4
         pg = apri(c, 'nuovo argomento', 'Nuovo qui'); altrove(pg, ALTRO_ARG); r = salva(pg); ok([x[1] for x in r['a']] == [arg, 'Altrove', 'Nuovo qui'] and len({x[0] for x in r['a']}) == 3, 'F4 un argomento nuovo per parte: tutti e due, con codici diversi', r['a']); pg.context.close()
         pg = apri(c, 'corso'); k = pg.locator('.foglio input[placeholder^="+ Materia"]'); k.fill('Anatomia'); k.press('Enter'); mio = pg.evaluate("() => nuovoCodice('Anatomia')"); altrove(pg, "p.materie.push({ m: '%s', nome: 'Antropologia', libro: '', sottostep: [] });" % mio); r = salva(pg)

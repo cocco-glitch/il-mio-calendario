@@ -404,7 +404,8 @@ function riportaCampi<T extends object>(era: T, mio: T, ora: T): (keyof T)[] {
     const [a, b, c] = [era, mio, ora].map(x => JSON.stringify(x[k])); if (a === b || b === c) return false;
     if (a === c) ora[k] = mio[k]; return a !== c; });
 }
-/** Il foglio resta aperto con il motivo: `return nonCe(…)`. */
+/** Dopo un conflitto il foglio mostra `ora` in TUTTI i campi: se ne restasse uno vecchio, il secondo «Salva» lo prenderebbe per scritto qui (rilievo di D, 25/12).
+ *  Il foglio resta aperto con il motivo: `return nonCe(…)`. */
 const nonCe = (che: string, a = false): false => { avviso((a ? 'Questa ' : 'Questo ') + che + ' non c’è più: è ' + (a ? 'stata eliminata' : 'stato eliminato') + ' da un altro dispositivo.', 8000); return false; };
 const cambiatoAltrove = (nomi: string[]): false => { avviso('Cambiato su un altro dispositivo: «' + nomi.join('», «') + '». Ricontrolla, poi salva.', 8000); return false; };
 /** K-08: `anche` = codici già scelti e non ancora salvati (le materie nuove dell'editor del corso). */
@@ -745,7 +746,7 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
       if (!pk) return nonCe('corso'); if (sub0 && !x) return nonCe('argomento'); if (!mat) return nonCe('materia', true);
       if (x) {
         const ora = { titolo: x.titolo, data: x.data || undefined }, prima = { ...ora }, no = riportaCampi(era, scritto(), ora);
-        if (no.length) { era = prima; if (no.includes('titolo')) titolo.value = prima.titolo; if (no.includes('data')) data.value = prima.data || ''; return cambiatoAltrove([prima.titolo]); }
+        if (no.length) { era = prima; titolo.value = ora.titolo; data.value = ora.data || ''; return cambiatoAltrove([prima.titolo]); }
         if (suo) { ImportaDrive.ritocca(x as InnestoRec, ora.titolo, ora.data!); return; }
         Object.assign(x, ora, { posizione: ora.data ? dataLunga(daYmd(ora.data)) : '' });
       }
