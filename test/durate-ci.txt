@@ -136,6 +136,7 @@ v061_contratto 3 c
 v062_dossier 1 c
 v063_centro 7 c
 centro_due_finestre 8 c
+dito_giu 6 c
 v064_ai 7 c
 v0642_codaquiz 5 c
 v065_router 1 c
