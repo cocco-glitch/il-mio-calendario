@@ -769,3 +769,6 @@ foto_in_coda 45 m
 foto_recupero 55 m
 fonti_rimaste_fuori 48 m
 ripristina_copia 49 m
+figura_voce_orizzontale 170 m
+cartella_propria 15 m
+parte_mancante 6 m

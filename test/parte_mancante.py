@@ -1,0 +1,41 @@
+"""Libro in due parti, piano nato dall'indice, una parte nel cestino della Biblioteca o eliminata (26/12/2026, trovato da G). Prima si prendeva l'altra parte, con pagine negative (−10…−8): il lettore
+apriva la parte sbagliata a pagina 1 senza dirlo, e il quiz riceveva quelle pagine.
+- A parte nel cestino: lettore, lezione, quiz e «Libro e pagine» usano ancora quella, con le pagine giuste; B parte eliminata per sempre: nessun libro, e la lezione non si apre sull'altra;
+- C ciò che andava bene non cambia: un solo PDF (anche con una pagina oltre la fine), parti senza numero di pagine, due file senza numerazione, unità senza pagine.
+Due materie, italiano e inglese; 360 px. Uso: python3 test/parte_mancante.py"""
+import os, re
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url
+
+srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
+def ok(c, m, dato=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → %s' % (dato,)))
+    if not c: err.append(m)
+# una fonte per volta: il libro com'è, il piano nato dall'indice con un'unità a pagine `pag`; il ritorno è [PDF, prima, ultima], o null
+FONTE = """async ([mat, nome, pdf, cestino, pag]) => { const id = 'libro-' + mat; await Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: mat, fonte: 'nessuna', mappa: null, indice: [{ capitolo: '1', pagina: 1 }], pdf, pdfCestino: cestino.map(x => ({ ...x, via: 1 })) }, true);
+  const p = window.__p = { id: 'ai-prova-' + mat, titolo: nome, vincoliAI: { materiaCodice: mat, sorgentiDriveIds: [], libro: [id] }, unita: [{ uid: 'U1', titolo: 'Capitolo', fileId: 'indice', nomeFile: 'Indice', pagine: pag }], giorni: [] };
+  const x = fonteUnita(p, p.unita[0]); return x ? [x.f.id, x.da, x.a] : null; }"""
+P1, P2, P3 = ({'nome': 'Vol %d-%d.pdf' % (a, a + 9), 'id': 'p%d' % k, 'versione': str(k) * 64, 'pagine': 10, 'segmentoDa': a} for k, a in ((1, 1), (2, 11), (3, 21)))
+SOLO = {'nome': 'Intero.pdf', 'id': 'pS', 'versione': 's' * 64, 'pagine': 30}
+nudo = lambda f, *via: {k: v for k, v in f.items() if k not in via}
+
+with sync_playwright() as p:
+    b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); chiudi_rete(c, forza=True)
+    pg = c.new_page(); pg.on('pageerror', lambda e: err.append('pageerror ' + str(e))); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    for mat, nome in (('FIS', 'Fisiologia'), ('MIC', 'Microeconomics')):
+        f = lambda pdf, cestino, pag: pg.evaluate(FONTE, [mat, nome, pdf, cestino, pag])
+        r = f([P2], [P1], [3, 5]); ok(r == ['p1', 3, 5], 'A %s, parte 1 nel cestino: pagine 3–5 della parte 1' % nome, r)
+        r = pg.evaluate("() => { const x = trattoUnita(__p, __p.unita[0]); return [x.id, x.da, x.a]; }"); ok(r == ['p1', 3, 5], 'A %s: il quiz riceve le stesse' % nome, r)
+        r = f([P1, P3], [P2], [13, 14]); ok(r == ['p2', 3, 4], 'A %s, parte di mezzo nel cestino' % nome, r); r = f([P2], [P1], [13, 14]); ok(r == ['p2', 3, 4], 'A %s: le pagine della parte rimasta restano sue' % nome, r)
+        for pdf, pag, che in (([P2], [3, 5], 'prima'), ([P1, P3], [13, 14], 'di mezzo'), ([P1], [13, 14], 'ultima')):
+            r = f(pdf, [], pag); ok(r is None, 'B %s, parte %s eliminata: nessun libro, non un’altra parte' % (nome, che), r)
+        f([P2], [], [3, 5]); pg.evaluate("async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); void Lezione.dalPiano(__p, { k: 'k1', uid: 'U1', t: 'Capitolo', sorgenteRef: __p.unita[0] }); }")
+        detto = pg.get_by_text(re.compile('Da completare in Claude')); detto.first.wait_for(); ok(not pg.locator('dialog[open]').count(), 'B %s: la lezione non si apre su un’altra parte, lo dice un avviso' % nome); detto.first.evaluate('x => x.closest("[role]").replaceChildren()')
+        for che, pdf, cestino, pag, atteso in (('un solo PDF', [SOLO], [], [3, 5], ['pS', 3, 5]), ('un solo PDF, pagina oltre la fine', [SOLO], [], [40, 42], ['pS', 40, 42]), ('un solo PDF e una parte vecchia nel cestino', [SOLO], [P1], [3, 5], ['pS', 3, 5]),
+                ('parti senza numero di pagine', [nudo(P1, 'pagine')], [], [500, 501], ['p1', 500, 501]), ('due file senza numerazione', [nudo(P1, 'segmentoDa'), nudo(P2, 'segmentoDa')], [], [13, 14], ['p2', 3, 4]), ('due file senza numerazione, oltre la fine', [nudo(P1, 'segmentoDa'), nudo(P2, 'segmentoDa')], [], [90, 91], ['p1', 90, 91])):
+            r = f(pdf, cestino, pag); ok(r == atteso, 'C %s, %s' % (nome, che), r)
+        r = pg.evaluate("() => { const x = fonteUnita(__p, { fileId: 'indice', pagine: [] }); return x ? x.l.nome : null; }"); ok(r == nome, 'C %s, unità senza pagine: il libro si trova ancora' % nome, r)
+    c.close(); b.close()
+srv.shutdown()
+print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
+raise SystemExit(bool(err))
