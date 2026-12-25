@@ -27,3 +27,9 @@
 - prova: app.js 304.961 su 307.200, nessun tetto alzato; tipi, pesi, cricchetti 6/6, suite 215/215, 19 vicini su 19.
 - commit per il 27: 907d0e31 (6g.1.bq, 4 rossi prima), 90186001 (R10, 3 rossi prima); vicini 21 su 21.
 - stato: pre-push di 80e9f9a7 per D ancora in corso; porta il 27 sopra fbd176b7.
+
+## 22:28Z
+- spinta: fbd176b7 su claude/un-lavoro-alla-volta, 22:27Z; 38 test browser su 718 più i fissi e 47 Node; fine 22:38-22:42Z.
+- decisione: fermato il pre-push di 80e9f9a7 (41 su 216, nessun rosso), testa superata; il 27 è unito in locale sopra fbd176b7.
+- nota: foto fuori coda e archivio illeggibile già coperto nel 27 da riconta(true); scrive la prova rossa.
+- B: test completi pronti a partire appena arriva.
