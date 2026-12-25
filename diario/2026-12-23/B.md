@@ -3548,3 +3548,6 @@
 
 ## 13:05Z
 - 13:05Z F: difetto 5.12.x riprodotto; correzione in locale per l'uscita dopo la terza.
+
+## 13:09Z
+- 13:09Z E: push di 53e21a68, fine attesa 13:16Z; dubbio X20 a C e D.
