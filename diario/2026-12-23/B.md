@@ -3290,3 +3290,6 @@
 
 ## 08:51Z
 - 08:51Z F: unito sopra d31f82bb, 165 controlli 2 su 2; varco_account da adattare; consegna 09:15Z. Frase 1: la voce del menu è «Dati e backup», non «I miei dati»: da chiedere all'utente.
+
+## 08:54Z
+- 08:54Z E: quattro modi di perdere una registrazione, riprodotti sul codice online; correzioni in corso. Utente avvisato con il rimedio.
