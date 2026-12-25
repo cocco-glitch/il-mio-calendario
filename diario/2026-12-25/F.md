@@ -10,3 +10,6 @@
 - esito: inventario, nome nuovo in Agenda («… · 11:00», ora una volta sola), riferimento da aggiornare; cade anche a caso (1 su 18 su ab27100e, 5 su 18 sulla testa): causa in ricerca.
 - prova: giro completo alle 26/12 07:00Z su ab27100e, 628 test, primo passaggio verso le 22:20Z.
 - nota: se la CI delle foto passa le 00:00Z servono 8401581e e 7b8746d6.
+
+## 21:48Z
+- rettifica: 8401581e NON è su GitHub; pre-push rosso per archiviounico.mjs (22,9 ms contro 20), 7-8 browser suoi accesi; gli altri 46 test Node verdi. Rimisura a macchina scarica, poi un nuovo push; soglia non toccata, niente --no-verify.
