@@ -397,9 +397,9 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const aggiungiDomande = (r: string[]) => void allega('## Domande\n' + r.join('\n')).then(si => si ? avviso('🃏 ' + r.length + ' domande aggiunte.') : nonAggiunto('Domande'));
   const nonAggiunto = (nome: string) => avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);
   appuntoAperto = { id: ap.id, segnale: v.segnale, allega };
-  /** « «titolo»» se adesso è aperto un altro appunto: l'avviso dice dov'è finito il file (frase dell'utente, 25/12). Senza titolo: «Appunto», come nell'elenco. */
+  /** « «titolo»» se adesso l'appunto non è a schermo: l'avviso dice dov'è finito il file (frase dell'utente, 25/12). Senza titolo: «Appunto», come nell'elenco. */
   const altrove = (): string => {
-    if (!appuntoAperto || appuntoAperto.segnale.aborted || appuntoAperto.id === ap.id) return '';
+    if (appuntoAperto?.id === ap.id && !appuntoAperto.segnale.aborted) return '';
     const t = [...(Stato.prendi<Appunto>(ap.id) || ap).titolo.trim() || 'Appunto'];
     return ' «' + (t.length > 60 ? t.slice(0, 59).join('').trimEnd() + '…' : t.join('')) + '»';
   };
@@ -518,7 +518,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       if (!await allega(r.testo.trim() && '## Dal file: ' + nome + '\n' + r.testo.trim(), r.pagine)) { nonAggiunto(nome); return; }
       const crea = r.testo.trim() ? () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, aggiungiDomande, { nome, testo: r.testo }) : undefined;
       const dove = altrove();
-      avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (dove && ' in' + dove) + (r.testo.trim() ? ' · testo copiato sotto' : '') + (v.segnale.aborted ? '.' : '. Scrivici sopra con la penna.'), 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
+      avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (dove && ' in' + dove) + (r.testo.trim() ? ' · testo copiato sotto' : '') + (dove ? '.' : '. Scrivici sopra con la penna.'), 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
     } catch (e: any) { avviso('Non riesco ad aprire «' + nome + '»: ' + (e && e.message || e), 8000); }
   }
   // F (09/12): gli strumenti dell'appunto stanno nel ⋯ della barra della penna (prima 5 pulsanti in più in una barra che scorreva)
