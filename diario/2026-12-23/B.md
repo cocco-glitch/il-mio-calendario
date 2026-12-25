@@ -3050,3 +3050,6 @@
 
 ## 04:36Z
 - 04:35Z A: elenco 6h.19; secondo pre-push partito alle 04:36Z.
+
+## 04:38Z
+- 04:38Z D: sì al caso 3 su 1dd56c61; CI lanciata; N37 aspetta il suo giudizio.
