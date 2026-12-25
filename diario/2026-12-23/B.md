@@ -3017,3 +3017,6 @@
 
 ## 04:05Z
 - 04:04Z C: i ripassi oltre l'11/01 sono già gestiti su main; serve un «Ricalcola» dell'utente.
+
+## 04:06Z
+- 04:06Z D: 8 casi, nessuno nato stanotte; ordine 1, 2, 3, 4, 5.
