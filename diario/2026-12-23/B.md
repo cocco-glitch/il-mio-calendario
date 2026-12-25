@@ -3569,3 +3569,6 @@
 
 ## 13:35Z
 - 13:35Z F: tabella dei guasti; terzo difetto 5.12.y, correzione in locale.
+
+## 13:40Z
+- 13:40Z E: b42c97e2 in locale, si spinge dopo la seconda.
