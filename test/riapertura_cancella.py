@@ -3,12 +3,13 @@ e a volte avvisava «7 modifiche non salvate»: erano i pacchetti che l'app cari
 - U una finestra sola, segno lasciato 0, 1 e 3 s prima: si usa subito, i dati ci sono, ciò che si salva resta, niente ricariche né avvisi; V chiusa davvero durante la cancellazione (bloccata un attimo prima di svuotare);
 - D due finestre, l'altra sta cancellando davvero: quella appena aperta aspetta e non scrive, a cancellazione finita si ricarica vuota, senza falsi avvisi.
 - F l'attesa si spiega: «Un'altra finestra sta cancellando…» entro 1 s, a chi apre in quel momento e a chi era già aperto, intera a 360 px anche col testo grande; alla ricarica non c'è più; mai se si riparte subito;
+- N il conto «modifiche non salvate» si toglie solo dopo averlo mostrato: resta se la finestra si ricarica di nuovo o sta dietro un'altra;
 - M una modifica vera non si nasconde mai: scritta in una finestra già aperta dopo che l'altra ha cominciato a svuotare, alla ricarica si dice; rimasta nella copia d'emergenza (disco guasto) e riaperta
   durante una cancellazione che poi muore, torna al suo posto.
 Dati inventati, niente rete. Uso: python3 test/riapertura_cancella.py"""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, MASCOTTE_SPENTA
+from comune import attesa, servi, ruolo_url, MASCOTTE_SPENTA
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:300]))
@@ -62,6 +63,15 @@ with sync_playwright() as p:
     k = nuovo(); g = apri(k); h = apri(k); h.evaluate("() => { window.__prima = true; }"); g.evaluate(BLOCCA); g.wait_for_function("() => !!window.__li"); h.wait_for_function("() => document.body.inert")
     r = h.evaluate("async () => { const l = navigator.locks; while ((await l.query()).held.filter(x => /-scheda$/.test(x.name)).length > 1) await new Promise(f => requestAnimationFrame(f)); await Stato.salva({ id: 'ap-7', type: 'appunto', updatedAt: 0, titolo: 'mio', testo: 'scritto da me' }).catch(() => 0); return sessionStorage.getItem('imc-scartati'); }"); ok(r == '1', 'M scritta in una finestra già aperta: contata', r)
     g.evaluate("() => { __via(); return __fine; }"); h.wait_for_function("() => !window.__prima && [...document.querySelectorAll('#avvisi .avviso')].some(x => /1 modifica non salvata/.test(x.textContent))", timeout=9000); ok(True == h.evaluate("() => !Stato.prendi('ap-7')"), 'M e alla ricarica si dice «1 modifica non salvata»'); k.close()
+    # N: il conto delle modifiche non salvate non si perde prima di averlo mostrato (rilievo di E, X20 sotto carico)
+    NON = "() => [...document.querySelectorAll('#avvisi .avviso')].some(x => /2 modifiche non salvate/.test(x.textContent))"
+    k = nuovo(); g = apri(k); h = apri(k); h.evaluate("() => { sessionStorage.setItem('imc-scartati', '2'); window.__prima = true; location.reload(); }"); h.wait_for_function("() => !window.__prima && typeof Stato !== 'undefined' && Stato.rec.size > 0 && !!document.querySelector('.tabbar')")
+    h.evaluate("() => { window.__prima = true; }"); g.evaluate("() => Stato.svuotaLocale(() => false)"); h.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=9000)
+    ok(attesa(lambda: h.wait_for_function(NON, timeout=5000)), 'N ricaricata di nuovo prima di mostrarlo: l’avviso c’è lo stesso', h.evaluate(VISTO)); ok(attesa(lambda: h.wait_for_function("() => !sessionStorage.getItem('imc-scartati')", timeout=8000)), 'N e dopo averlo mostrato il conto si toglie'); h.reload(); h.wait_for_selector('.tabbar')
+    h.wait_for_function("() => performance.now() > 3000"); ok(not h.evaluate(NON), 'N alla riapertura dopo non si ripete'); k.close()
+    k = nuovo(); k.add_init_script("Object.defineProperty(document, 'hidden', { get: () => !!sessionStorage.dietro, configurable: true })"); h = apri(k); h.evaluate("() => { sessionStorage.setItem('imc-scartati', '2'); sessionStorage.dietro = 1; window.__prima = true; location.reload(); }")
+    h.wait_for_function("() => !window.__prima && performance.now() > 3000 && !!document.querySelector('.tabbar')"); r = [h.evaluate(NON), h.evaluate("() => sessionStorage.getItem('imc-scartati')")]; h.evaluate("() => { delete sessionStorage.dietro; document.dispatchEvent(new Event('visibilitychange')); }")
+    ok(r == [False, '2'] and attesa(lambda: h.wait_for_function(NON, timeout=3000)), 'N finestra dietro un’altra: l’avviso aspetta che la si guardi', r); k.close()
     k = nuovo(); g = apri(k); h = apri(k)
     for x in (g, h): x.evaluate("() => { const v = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const t = v.apply(this, a); if (a[1] === 'readwrite') t.abort(); return t; }; }")
     h.evaluate("async () => { await Stato.salva({ id: 'ap-8', type: 'appunto', updatedAt: 0, titolo: 'mio', testo: 'scritto da me' }).catch(() => 0); }"); r = [h.evaluate("() => (localStorage.getItem('imc-non-salvati') || '').includes('ap-8')"), g.evaluate(DISCO)]; ok(r == [True, []], 'M la modifica è solo nella copia d’emergenza', r)

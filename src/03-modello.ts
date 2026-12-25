@@ -452,11 +452,11 @@ const Stato = (() => {
   /** Un'altra scheda sta cancellando i dati. 25/12 (7a): prima di dirle «vai» non si tocca più niente qui, si salva ciò che è aperto (come alla chiusura della pagina) e si scrive ciò che è in sospeso: così
    *  chi cancella lo rilegge dal disco e lo spedisce. Ciò che si salva dopo il «vai» (solo lavori in sottofondo) si tiene da parte: se la cancellazione si annulla si scrive, se no alla riapertura si dice.
    *  Subito a svuotamento finito; se quella scheda muore a metà si ricarica dopo 5 s. */
-  let ferma0: Promise<void> | null = null, caricata = false, conta = true; const scartati = new Map<string, Rec>();
+  let ferma0: Promise<void> | null = null, caricata = false, conta = true, /** non salvate di prima della ricarica, ancora da mostrare */ daDire = 0; const scartati = new Map<string, Rec>();
   /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
   function scarta(l: Rec[]): void {
     for (const r of l) scartati.set(r.id, r);
-    const n = !conta ? 0 : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length;
+    const n = daDire + (!conta ? 0 : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso').length);
     try { if (n) sessionStorage.setItem('imc-scartati', String(n)); else sessionStorage.removeItem('imc-scartati'); } catch (_) { /* vietato: niente avviso */ }
   }
   function fermati(ms: number, resta?: boolean): void {
@@ -473,7 +473,11 @@ const Stato = (() => {
     const p = ferma0; setTimeout(() => void p.then(async () => {
       // 25/12: annullata, ma nel frattempo (qui i timer sono lenti: finestra dietro) si è ricominciato: chi cancella non ci aspetta più. A metà decide il suo messaggio; se ha finito non si riscrive niente
       const s = DB.segno?.(); if (resta && s?.corso) return;
-      if (resta && (!s || s.resta)) { DB.inPari?.(); const l = [...daRitentare.values(), ...scartati.values()]; scartati.clear(); if (await DB.salva(l).then(() => 1, () => 0)) scarta([]); else scarta(l); }
+      if (resta && (!s || s.resta)) {
+        DB.inPari?.(); let l = [...daRitentare.values(), ...scartati.values()];
+        for (let i = 0; l.length && i < 5; i++) { scartati.clear(); if (!await DB.salva(l).then(() => 1, () => 0)) { scarta(l); break; } l = [...scartati.values()]; }   // anche ciò che è nato mentre si scriveva
+        scarta([]);
+      }
       location.reload();
     }), ms);
   }
@@ -546,8 +550,14 @@ const Stato = (() => {
         if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
       try {
-        const n = Number(sessionStorage.getItem('imc-scartati')); sessionStorage.removeItem('imc-scartati');
-        if (n) setTimeout(() => avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 15000), 1500);
+        const n = daDire = Number(sessionStorage.getItem('imc-scartati')) || 0;
+        // 25/12: il conto si toglie solo dopo averlo mostrato a qualcuno: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
+        const mostra = () => {
+          if (document.hidden) { document.addEventListener('visibilitychange', mostra, { once: true }); return; }
+          avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 15000);
+          setTimeout(() => { daDire = 0; scarta([]); }, 4000);
+        };
+        if (n) setTimeout(mostra, 1500);
       } catch (_) { /* privata */ }
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
