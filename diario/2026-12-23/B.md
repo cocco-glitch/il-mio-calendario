@@ -3608,3 +3608,6 @@
 
 ## 14:18Z
 - 14:18Z F: e033a742 in locale per la quarta; ora 3.3, elenco dei guasti sulla voce.
+
+## 14:22Z
+- 14:22Z D conferma la misura di E; il blocco dei tentativi ripetuti va nella quarta (3.3.i.e).
