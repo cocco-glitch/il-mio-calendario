@@ -733,8 +733,8 @@ function voceAvviabile(v: VocePiano): boolean {
  *  (mazzi di «Prepara la giornata»), se no quelle di tutto il piano. Il ripasso è «a richiesta»: anche le carte non ancora scadute. */
 const DIP = /~(DIP|OFF)~/;
 function carteDelGiorno(pid: string, g?: { voci: VocePiano[] }): void {
-  const ci = (ids: string[]) => [...new Set(ids)].filter(k => Carte.carteDi(k).some(c => !c.deleted)), u = ci((g?.voci || []).flatMap(v => v.uid ? [mazzoPiano(pid, v.uid)] : []));
-  const ids = u.length ? u : ci([mazzoPiano(pid)]);
+  const ci = (ids: string[]) => [...new Set(ids)].filter(k => Carte.carteDi(k).some(c => !c.deleted)), p = Studio.pkPiani().find(x => x.id === pid) as PkPianoAI | undefined, di = (l: { uid?: string }[]) => l.flatMap(v => p && v.uid ? mazziArgomento(p, v.uid) : []);
+  const u = ci(di(g?.voci || [])), ids = u.length ? u : ci([mazzoPiano(pid), ...di(p?.unita || [])]);   // 25/12 (N38): anche il mazzo del piano di prima
   if (ids.length) avviaCarte(ids, u.length ? 'Argomenti del giorno' : 'Flashcard del piano', { richiesta: true }); else avviso('Nessuna flashcard del piano: creale con «Prepara la giornata».', 5000);
 }
 /** Riga "blocco studio" per Oggi / calendario. */
