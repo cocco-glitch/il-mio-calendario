@@ -61,7 +61,7 @@ with sync_playwright() as p:
         if caso == 'libera': pg.evaluate("() => new Promise(r => setTimeout(r, 800)).then(() => { __piena = false; })")
         return ctx, pg
     def trascrivi(pg, ap):
-        pg.evaluate("id => apriAppunto(Stato.prendi(id))", ap); pg.wait_for_selector('.visore textarea', state='attached'); pg.evaluate("() => audioAppunto()"); pg.locator('.dialogo button', has_text='Trascrivi «').click(); pg.locator('.audio-pillola.pronta').wait_for()
+        pg.evaluate("id => apriAppunto(Stato.prendi(id))", ap); pg.wait_for_selector('.visore textarea', state='attached'); pg.evaluate("() => audioAppunto()"); pg.locator('.dialogo button', has_text='Registrazioni salvate').click(); pg.locator('.reg-riga').get_by_role('button', name='Trascrivi').click(); pg.locator('.audio-pillola.pronta').wait_for()
     AVV = "t => document.querySelector('#avvisi').textContent.includes(t)"; TESTO = "id => (Stato.tutti('appunto').find(a => a.id === id) || {}).testo || ''"
     def dice(pg, t):
         try: pg.wait_for_function(AVV, arg=t, timeout=9000); return True

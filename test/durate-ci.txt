@@ -726,3 +726,4 @@ cambio_account 60 m
 fogli_corso 25 m
 annulla_altrove 28 m
 audio_perdite 101 m
+registrazioni_salvate 43 m

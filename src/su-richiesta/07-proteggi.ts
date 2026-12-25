@@ -108,5 +108,5 @@ const Proteggi = (() => {
       return fatte;
     })().finally(() => { inCorso = null; }));
   }
-  return { get inCorso() { return inCorso; }, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { get inCorso() { return inCorso; }, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

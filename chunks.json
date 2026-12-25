@@ -16,6 +16,7 @@
   "wind-aspetto.js": {"moduli": ["07-windaspetto.js"], "nota": "23/12: aspetto di Wind scelto dallo studente (stile, colori, accessori); solo se ne ha scelto uno o apre «Il tuo Wind»"},
   "suoni.js": {"moduli": ["07-suoni.js"], "nota": "D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono"},
   "lezioni-audio.js": {"moduli": ["07-audio.js"], "nota": "27/11: lezione audio, caricata al primo uso (lezioneAudio)"},
+  "registrazioni.js": {"moduli": ["07-registrazioni.js"], "nota": "25/12 3.3.i (schizzo ok utente via B): «Registrazioni salvate (N)» di «Lezione audio»: trascrivi, scarica o butta una per una; al primo tocco, tetto 2 KB"},
   "audio-dividi.js": {"moduli": ["07-audiodividi.js"], "nota": "24/12: divide un audio lungo senza decodificarlo; uscito da lezioni-audio.js, solo oltre 24 MB o per riascoltare i punti dubbi"},
   "quiz-sessione.js": {"moduli": ["07-quizsessione.js", "07-risultatoquiz.js", "07-unita.js", "07-giudizioquiz.js"]},
   "quiz-configura.js": {"moduli": ["07-configuraquiz.js"]},
