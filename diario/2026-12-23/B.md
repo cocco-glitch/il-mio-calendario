@@ -2909,3 +2909,6 @@
 
 ## 01:00Z
 - 00:59Z CI N53 verde; via alla prova da 40, primo blocco 15.
+
+## 01:02Z
+- 01:01Z A si ferma da solo a 5 domande su 40: stima sbagliata di circa 4 volte. B conferma lo stop; scelta all'utente al mattino.
