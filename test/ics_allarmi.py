@@ -2,6 +2,7 @@
 Prima la DESCRIPTION dell'allarme prendeva il posto delle note e il suo UID quello dell'evento: di più eventi con lo stesso UID d'allarme ne restava uno.
 - note, titolo, durata e identità restano dell'evento, i promemoria si leggono ancora; anche per serie, occorrenze spostate, attività e per il file esportato da qui;
 - UID lunghi uguali nei primi 60 caratteri (Outlook) o diversi solo per un segno: eventi, serie e attività restano separati, in qualunque ordine e anche da file diversi;
+- quando suona: settimane, giorni, ore e secondi si leggono tutti; un avviso dopo l'inizio (l'app non ne ha) suona all'inizio, mai prima; un file già importato si corregge, se il promemoria non è stato cambiato qui;
 - chi aveva già importato (evento sotto l'id di allora o sotto l'UID dell'allarme): stesso inizio e stesso titolo → si aggiorna quello e la nota torna; se no nasce un evento nuovo, mai due eventi in uno.
 Uso: python3 test/ics_allarmi.py"""
 import os, re
@@ -121,6 +122,18 @@ with sync_playwright() as p:
             ok(len(r) == attesi and [B if 'rin' in nome else A, '11T16:00' if 'spo' in nome else '11T10:00'] in [x[:2] for x in r], '%s, già importato e %s nel file: %s (%s)' % (L, nome, 'si aggiorna' if attesi == 1 else 'nel dubbio uno nuovo, quello di prima resta', [x[:2] for x in r]))
         pg = apri(); importa(pg, voce('s@x', A, '10', 'n', SERIE)); invecchia(pg, 's@x'); importa(pg, voce('s@x', A, '10', 'n', 'STATUS:CANCELLED', SPOST, giorno='20270118'))
         ok(pg.evaluate(VEDI) == ['01-11T10:00', '01-25T10:00'], '%s, serie già importata, un file con la sola occorrenza annullata: sparisce quella (%s)' % (L, pg.evaluate(VEDI)))
+
+        # 26/12: quando suona. L'app conta i minuti prima dell'inizio
+        QUANDO = [('-PT15M', [15]), ('-P1W', [10080]), ('-P2W', [20160]), ('-P5W', [40320]), ('-P1D', [1440]), ('-P1DT2H30M', [1590]), ('-PT900S', [15]), ('-P0DT0H15M0S', [15]), ('PT0S', [0]), ('-PT0M', [0]), ('PT15M', [0]), ('+PT15M', [0]), ('PT9H', [0]), ('P1D', [0]), ('19760401T005545Z', [])]
+        def suona(pg, *v): importa(pg, *v); return {x[0]: x[3] for x in pg.evaluate(EV)}
+        tutti = [voce('t%d@x' % i, '%s %02d' % (A, i), allarmi=[allarme(trigger=t)]) for i, (t, _) in enumerate(QUANDO)]
+        pg = apri(); r = suona(pg, *tutti); male = [(t, m, r.get('%s %02d' % (A, i))) for i, (t, m) in enumerate(QUANDO) if r.get('%s %02d' % (A, i)) != m]
+        ok(not male, '%s, %d forme di avviso, ognuna al suo momento (%s)' % (L, len(QUANDO), male)); ok(suona(pg, *tutti) == r and len(r) == len(QUANDO), '%s, avvisi: reimportato, niente cambia' % L)
+        r = suona(apri(), voce('z@x', A, allarmi=[allarme(trigger='PT5M'), allarme(trigger='PT10M'), allarme(trigger='-P1W')])); ok(r[A] == [0, 10080], '%s, due avvisi dopo l’inizio ne fanno uno solo all’inizio (%s)' % (L, r))
+        # importato con l'app di prima (0 invece di una settimana, 15 prima invece che dopo): si corregge se qui non è stato cambiato
+        pg = apri(); due = [voce('p@x', A, allarmi=[allarme(trigger='-P1W')]), voce('q@x', B, allarmi=[allarme(trigger='PT15M')])]; importa(pg, *due)
+        pg.evaluate("([t, mio]) => { for (const e of Stato.tutti('evento')) { e.promemoria = [e.titolo === t ? 0 : 15]; e.ics = impronta(JSON.stringify([e.titolo, e.inizio, e.fine, e.tuttoIlGiorno, e.luogo || '', e.note || '', e.rrule || null, e.promemoria])); if (e.titolo !== t) e.promemoria = [mio]; Stato.salva(e, true); } }", [A, 60])
+        r = suona(pg, *due); ok(r == {A: [10080], B: [60]}, '%s, già importato con l’avviso sbagliato: si corregge; quello cambiato da te resta (%s)' % (L, r))
 
         # nati qui: identità invariata, esportando e reimportando nello stesso posto o altrove
         pg = apri(); pg.evaluate("t => { Stato.salva({ id: '11111111-2222-4333-8444-555555555555', type: 'evento', updatedAt: 0, titolo: t, inizio: '2027-01-11T10:00', fine: '2027-01-11T11:00', tuttoIlGiorno: false, note: 'mia', promemoria: [10], checklist: [] }); }", A)

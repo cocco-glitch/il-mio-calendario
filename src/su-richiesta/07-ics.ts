@@ -82,7 +82,8 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     else if (nome === 'DURATION') ev.dura = val;
     else if (nome === 'DUE') ev.due = leggiData(chiave, val);
     else if (nome === 'RECURRENCE-ID') ev.recid = leggiData(chiave, val).s.slice(0, 10);
-    else if (nome === 'TRIGGER') { const m = val.match(/-?P(T(\d+)H)?(T?(\d+)M)?(\d+)?D?/); const ore = val.match(/(\d+)H/), min = val.match(/(\d+)M/), gg = val.match(/(\d+)D/); if (m) ev.alarms.push((gg ? +gg[1] * 1440 : 0) + (ore ? +ore[1] * 60 : 0) + (min ? +min[1] : 0)); }
+    // 26/12: «-P1W» valeva 0 e un avviso dopo l'inizio («PT15M») diventava 15 minuti prima. Dopo l'inizio l'app non avvisa: suona all'inizio. Al più 4 settimane, il massimo di Google Calendar
+    else if (nome === 'TRIGGER') { if (/^[+-]?P/.test(val)) { const n = (u: string) => +(val.match('(\\d+)' + u) || [])[1] || 0, m = val[0] === '-' ? Math.min(40320, n('W') * 10080 + n('D') * 1440 + n('H') * 60 + n('M') + Math.round(n('S') / 60)) : 0; if (!ev.alarms.includes(m)) ev.alarms.push(m); } }
     else if (nome === 'EXDATE') ev.exdate = (ev.exdate || []).concat(val.split(',').map(x => leggiData(chiave, x).s.slice(0, 10)));
     else if (nome === 'RRULE') {
       const p: Record<string, string> = {}; val.split(';').forEach(x => { const [k, v] = x.split('='); p[k] = v; });
