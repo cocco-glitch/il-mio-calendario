@@ -3431,3 +3431,6 @@
 
 ## 10:58Z
 - 10:58Z E: pre-push dei 4 commit ancora in corso; regole di R3 e tre testi da approvare.
+
+## 10:59Z
+- 10:59Z F: difetto introdotto da 25932139, trovato prima di uscire; commit in arrivo.
