@@ -36,7 +36,8 @@ Con più di tre cartelle la Biblioteca le raccoglie in un blocco «Cartelle».
 - `prova-scomponi.js` ci arriva solo toccando, partendo dalla barra: al massimo 4 tocchi.
 - `prova-nomi.js` confronta i singoli nomi. È un confronto a parole, quindi grossolano: segnala anche i comandi che hanno solo cambiato nome (Progressi → Come vai, Inbox → Senza data, Usato da → Argomenti, Animazioni → Movimento).
 - «Ha un posto» non vuol dire «funziona»: nel prototipo molti comandi in fondo ai rami si fermano con un avviso.
-- Fuori dal conto: i comandi dentro il lettore PDF, la lezione e la fine del quiz, mai inventariati.
+- Lettore PDF, lezione e fine del quiz: inventario in `09-dentro-lettore-lezione-quiz.md`, rami aggiunti. Fine del quiz e lezione stanno a 5 tocchi.
+- Fuori dal conto: i comandi mentre si risponde a un quiz e dentro i fogli, che non cambiano.
 
 ## Rispetto alle scelte già fatte
 
