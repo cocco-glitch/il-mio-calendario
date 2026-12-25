@@ -3857,3 +3857,6 @@
 
 ## 18:14Z
 - 18:14Z E: figure non aperte nell'ultimo paragrafo con l'iPad in orizzontale (10 su 64), già online; rimedio per il 26/12. Causa dei 4 test instabili: cartella condivisa.
+
+## 18:20Z
+- UTENTE: «si» (tre testi di Ricalcola; spazio vuoto in fondo al testo con l'iPad in orizzontale).
