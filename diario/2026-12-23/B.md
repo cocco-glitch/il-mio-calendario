@@ -3110,3 +3110,7 @@
 
 ## 05:25Z
 - 05:25Z E: 4e7bd5bf in push; barra dei paragrafi misurata, proposta da mostrare.
+
+## 05:27Z
+- 05:26Z A: 841d36ac spinto, pre-push verde (23 test, 46 Node); D ripassa doppioni ed etichette.
+- Piano per la testa finale, dopo il sì dell'utente: 841d36ac + commit locali di C (.PDF, offline) + quattro di F + 4e7bd5bf di E; una CI, D, pacchetto.
