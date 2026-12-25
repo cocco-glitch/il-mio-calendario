@@ -3758,3 +3758,6 @@
 
 ## 17:01Z
 - 17:01Z C: quarta unita in locale b84ab2af, 22 commit; manca F. Uscita urgente: sollecitato il commit di soli test.
+
+## 17:05Z
+- 17:04Z C: 852ec395, solo test; CI lanciata. Difetto vero in Ricalcola: propone ore oltre la fascia; scheda chiesta per il 26/12.
