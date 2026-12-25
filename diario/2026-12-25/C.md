@@ -67,3 +67,7 @@
 - prova gcal_interrotto (342a7639, in locale): Google muto fra «segnato» e «mandato», 12 casi, nessun evento doppio, perso o rimasto; coi guasti 11 rossi senza la cura di A, 10 senza quella di C.
 - prova: 14 test vicini ai commit di A verdi.
 - stato: 27 fermo a 24ec27d0, aspetta «26 su main» e Oggi di F.
+
+## 23:35Z
+- spinta: 24ec27d0 parte da sola alle 00:00:10Z, pre-push completo, 47 test nel browser su 726 più i fissi e 47 Node; fine prevista 00:25-00:30Z.
+- da leggere per primi: 07-proteggi.ts, 07-allegati.ts (riconta), 06-privacy.ts (resto).
