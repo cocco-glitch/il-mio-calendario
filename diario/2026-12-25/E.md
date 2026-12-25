@@ -56,3 +56,10 @@
 - difetto 3 medio: pezzo di PDF mancante, pagina bianca. 1e8bfbbf: testo salvato al suo posto.
 - 33 vicini su 33, cricchetti 6 su 6; app.js 307.174. In spinta. Reggono lezione, quiz e carta dopo una chiusura di colpo, 3 su 3.
 - B: tutti e tre nel 28; prima le due cure trovate da A; secondo controllo ad A.
+
+## 23:59Z
+- commit 43e21a3e: libro in più parti, nessun capitolo prende pagine che il PDF non ha; 14 rossi → 0; un capitolo senza pagine lo dice.
+- commit e1a8071f: due domande con lo stesso id fanno due appunti; due tocchi sulla stessa ne fanno uno.
+- commit 34b5f5e2: seconda metà di 5525f37a, vanno insieme.
+- verifica: 84 vicini su 84, Node 215 su 215, cricchetti 6 su 6. Due spinte fermate dal pre-push e corrette; i tre commit della giornata sono su GitHub solo da adesso.
+- adesso: quattro verifiche sulla risposta della lezione, i testi della foto, tre giri della giornata.

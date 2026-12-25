@@ -13,6 +13,7 @@
 - Oggi, Agenda: «120 min» a sinistra e «Simulazione · Fisiologia»; «Adesso»: «Simulazione di Fisiologia, 120 minuti. Poi: 3 carte.» · «Simulazione del piano «Titolo», 50 minuti.» · «Verifica di …»; guida: «Impegni e promemoria di oggi, in cima simulazioni e revisioni del piano e gli scaduti.» · «Revisione degli errori di Fisiologia, 90 minuti.»
 - Piano: a 16–18 giorni dall’esame il giorno D−5 diventa quiz cumulativo invece di una revisione senza simulazione (decisione di B, solo piani nuovi o ricalcolati).
 - NOVITÀ: «Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.»
+- Quiz su un capitolo senza pagine: «Non trovo nel PDF le pagine di «…»: scegli un altro modo.»
 - Oggi: «Quiz cumulativo · Fisiologia» · tessera «3 / in programma» quando c’è solo studio che non si conta.
 - Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
 - Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»
