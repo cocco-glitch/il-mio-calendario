@@ -3572,3 +3572,6 @@
 
 ## 13:40Z
 - 13:40Z E: b42c97e2 in locale, si spinge dopo la seconda.
+
+## 13:43Z
+- 13:40Z CI 51790910856 su 53e21a68 VERDE 10 su 10; manca D. 13:43Z C: terza pronta in locale sopra 53e21a68, aspetta il quinto di E.
