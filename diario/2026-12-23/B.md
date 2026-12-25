@@ -3752,3 +3752,6 @@
 
 ## 16:58Z
 - 16:57Z F: e01047f4 per la quarta; 72 guasti su 72. Nuovo lavoro N64: test che dipendono da ora e giorno.
+
+## 16:58Z
+- N64 scritto in cima alla lista.
