@@ -51,7 +51,6 @@ const SessioneQuiz = (() => {
     // ⭐ Regola menu + tutorial (03/12): fuori restano Calcolo, Note, Tempo e Domande; il resto nel pannello «Strumenti», aperto o chiuso come l'hai lasciato.
     const altri = h('div.qz-strumenti.qz-altri.chips', { id: 'qz-altri' });
     const proprietario = account();
-    if (!document.querySelector('[data-quiz-sessione]')) document.head.appendChild(h('link', { rel: 'stylesheet', href: 'quiz-sessione.css', 'data-quiz-sessione': '1' }));
     let dentro = false, revisione = 0;
     const salva = (fai?: () => void) => {
       if (dentro) { fai?.(); return; }

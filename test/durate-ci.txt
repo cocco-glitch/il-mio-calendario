@@ -661,6 +661,7 @@ programma_verifica 3 m
 quiz_collega 5 m
 quiz_coppie 4 m
 quiz_pezzi_lenti 16 m
+quiz_foglio 14 m
 quiz_pulsanti 57 m
 quiz_rigioco 18 m
 quiz_voto 73 m

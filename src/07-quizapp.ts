@@ -204,6 +204,14 @@ const QuizApp = (() => {
 
   /** gen: Q3, esercizi generati (nessun salvataggio sulla scheda, «Rifai tutto» = numeri nuovi).
    *  info.prova (v0.63, Centro di creazione): prova della scheda prima dell'import — nessuno statq, nessuna sessione, nessuna carta. */
+  /** 25/12: il foglio di stile del quiz parte insieme a quiz-sessione.js, non dopo: la domanda usciva senza stile e poi saltava (0,4 s in 4G lenta, 2 s su una rete pessima).
+   *  Chi apre lo aspetta al massimo 1 s, poi disegna lo stesso. Non arrivato: la volta dopo si richiede, con un indirizzo diverso (quello di prima può essere ancora fermo). */
+  let fogli = 0;
+  function foglioQuiz(): Promise<unknown> {
+    const c = document.querySelector<HTMLLinkElement>('[data-quiz-sessione]'); if (c?.sheet) return Promise.resolve(); c?.remove();
+    const l = h('link', { rel: 'stylesheet', href: 'quiz-sessione.css' + (fogli++ ? '?t=' + fogli : ''), 'data-quiz-sessione': '1' }) as HTMLLinkElement;
+    return new Promise(ok => { l.onload = ok; l.onerror = () => { l.remove(); ok(0); }; document.head.appendChild(l); });
+  }
   async function apri(pk: PkStep, m: string, micro: string, s: SchedaS, gen?: () => DomB[], info?: InfoQuiz): Promise<void> {
     rulli.delete('qz-dom');   // 14/12 allineamento 3: un quiz nuovo parte da 1 senza scorrere
     const prova = !!(info && info.prova);
@@ -217,9 +225,10 @@ const QuizApp = (() => {
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
     // 24/12 (6h.18): il visore si apre al tocco e il pezzo arriva dopo; chi lo chiude intanto non se lo vede riaprire
+    const foglio = foglioQuiz();
     try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
     catch (e) { console.warn('Sessione quiz non disponibile', e); v.chiudi(); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
-    if (v.segnale.aborted) return;
+    await Promise.race([foglio, new Promise(r => setTimeout(r, 1000))]); if (v.segnale.aborted) return;
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
     try { dati = daSessione ? daSessione.dati : gen ? { domande: gen().map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
