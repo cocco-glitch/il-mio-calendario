@@ -3515,3 +3515,6 @@
 
 ## 12:31Z
 - 12:31Z D: 15d6d40f mai peggio dell'online; R3 e R4 non raggiunte, vanno nella terza.
+
+## 12:31Z
+- 12:31Z A: commit 2 = 29696b0a, atteso 12:48Z. B: se app.js sfora nell'unione, fogli Corso e Argomento in editor-scheda.js (tetto da 2 a circa 4 KB, permesso generale dell'utente).
