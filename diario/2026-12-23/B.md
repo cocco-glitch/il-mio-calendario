@@ -3884,3 +3884,6 @@
 
 ## 18:50Z
 - 18:50Z D: NO a 29a994fc per un avviso nascosto; C corregge, poi nuova CI.
+
+## 18:51Z
+- 18:51Z E: e9ab4169, le figure dell'ultimo paragrafo si aprono in orizzontale.
