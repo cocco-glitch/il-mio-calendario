@@ -1,0 +1,20 @@
+html{overflow-x:clip}main.entra:has(>.sc){animation:none}
+.sc{display:flex;flex-direction:column;gap:12px;min-width:0}
+.passi{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;color:var(--tenue);margin:-8px 0 -8px -6px}.passi button{min-height:44px;min-width:44px;padding:0 6px;font-size:.9375rem;color:var(--accento);font-weight:500}
+.stato .barra{margin-top:6px}.stato small{font-size:.9375rem}
+.bks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bk{position:relative;background:var(--sup2);border-radius:16px;display:flex;flex-direction:column;min-width:0;min-height:116px}
+.apri{flex:1;display:flex;flex-direction:column;gap:6px;width:100%;padding:14px;border-radius:16px;min-height:44px}.apri .tx{margin-top:auto;display:block;width:100%}.apri b{display:block;font-size:1.0625rem;line-height:1.25}.apri .k{display:flex;align-items:center;gap:6px}.apri .seme{width:10px;height:10px;border-radius:3px;flex:none}.ico{color:var(--accento)}
+.apri:active{background:var(--acc-bg)}
+.bk.cap{grid-column:1/-1;background:var(--sup);box-shadow:var(--ombra);border-radius:20px;min-height:148px}.cap .apri{padding:18px 18px 14px;border-radius:20px;gap:8px}.cap .apri b{font:500 min(1.8125rem,34px)/1.12 N}.cap .apri .tx>small{font-size:.9375rem;margin-top:4px}.cap .k{font-size:.9375rem}.cap .barra{margin-top:12px;height:8px}
+.cap>.via{padding:0 18px 18px}.cap>.via .btn{min-height:48px}.cap>.via .scelte button{min-height:48px}.cap>.sett{padding:0 10px 14px}.apri.w{flex-direction:row;align-items:center;gap:14px}.apri.w img{height:76px;flex:none}.apri.w .tx{margin:0}
+.bk:not(.cap):has(.tk) .k{padding-right:32px}
+.bk.trat{background:none;border:1.5px dashed var(--muto)}.bk.trat .apri{padding:12.5px}.bk.fatto{background:none;box-shadow:var(--ombra)}.bk.fatto b{color:var(--tenue);font-weight:500}
+.ang{position:absolute;right:12px;bottom:2px}.bk:has(.ang) .tx{padding-right:56px}
+.tk{position:absolute;right:2px;top:0;width:44px;height:44px;display:grid;place-items:center}.tk i{width:24px;height:24px;border-radius:50%;border:2px solid var(--muto);display:grid;place-items:center;background:var(--sup)}.tk.si i{background:var(--fatto);border-color:var(--fatto);color:var(--bg)}
+.pzi{display:flex;flex-wrap:wrap;gap:3px}.pzi i{width:16px;height:8px;border-radius:2.5px;background:var(--pista)}.pzi .f{background:var(--fatto)}.pzi .m{background:linear-gradient(90deg,var(--fatto) 50%,var(--pista) 50%)}.cap .pzi i{width:28px;height:10px;border-radius:3px}
+.ora{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 10px 10px;padding:10px 12px;background:var(--acc-bg);border-radius:12px;min-height:60px}.ora time{font:500 1.375rem/1 N}.ora span{flex:1 1 8rem;min-width:0}.ora b{display:block;font-weight:600;line-height:1.25}.ora small{color:var(--testo)}
+@media(max-width:759px){.bks:has(>.cap)>.bk:last-child:nth-child(even),.bks:not(:has(>.cap))>.bk:last-child:nth-child(odd){grid-column:1/-1;min-height:84px}}
+@media(min-width:760px){.bks:has(>.cap)>.bk:last-child:nth-child(even){grid-column:span 2}.bks{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.bk{min-height:140px}.bk.cap{grid-column:span 2;grid-row:span 2;min-height:292px}.sc>.due,.sc>.btn{max-width:560px}}
+/* «＋» resta dove si aggiunge un impegno: Home, Calendario e un suo giorno */
+#app:has(.passi) [data-a=nuovo],#app:has(nav [data-a="vai:home"][aria-current]) [aria-label=Indietro]~[data-a=nuovo]{display:none}.cap>.tk{right:8px;top:8px}.cap:has(>.tk) .k{padding-right:40px}
