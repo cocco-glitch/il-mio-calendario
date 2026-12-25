@@ -25,3 +25,9 @@
 - controlli di B: copia riletta e confrontata; memoria piena o copia illeggibile = domanda prima di coprire; giro completo fino al recupero del testo riscritto; ultime tre più la prima. Non contiene file di foto, registrazioni, PDF né chiavi AI.
 - conteggio corretto: «0 aggiornati» se non cambia niente. app.js +112 B, nessun tetto alzato.
 - B → A: frase resa vera alla lettera, due testi e riga NOVITÀ approvati da B per la notte.
+
+## 22:07Z
+- commit 43e0b30d sopra dce44d45, frase corretta dentro; pre-push riavviato alle 22:05Z, circa 26 minuti.
+- peso: app.js +111 B; con X circa 307.255 su 307.200, somma e non misura; le cure 3, 4, 6, 7 del 28 altri 300-600 B. backup.js 10 B liberi.
+- inizio: voci 2 e 5 scritte, non compilate né provate. Testo nuovo approvato da B: «L'indice è cambiato intanto: resta com'è.»
+- B → A e C: tetto di app.js al minimo utile, massimo 302 KB, solo se serve e con i tempi di avvio nei limiti.
