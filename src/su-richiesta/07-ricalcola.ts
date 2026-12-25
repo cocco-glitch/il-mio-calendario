@@ -171,17 +171,20 @@ const Ricalcola = (() => {
       const senza = !unita(p0).some(u => u.arg); if (senza && ord.s.value !== 'corso' && !chiesto) { chiesto = true; await ord.prima(); if (unita(p0).some(u => u.arg)) { rifai(); return conferma(); } }   // le etichette dell'AI cambiano l'ordine, non i numeri
       // un altro dispositivo ha cambiato un piano mentre l'anteprima era aperta: si rifà il conto, non si copre
       const ora = (r: RigaR) => Studio.pkPiani().find(x => x.id === r.p.id) as PkPianoAI | undefined;
-      if (e.some(x => ora(x.r)?.aggiornato !== x.r.p.aggiornato)) { for (const r of tutti) r.p = ora(r) || r.p; avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
+      if (e.some(x => ora(x.r)?.aggiornato !== x.r.p.aggiornato)) {
+        if (!ora(tutti[0])) { nonCe('piano'); sh.chiudi(); return; }
+        for (const r of [...tutti]) { const p = ora(r); if (p) r.p = p; else tutti.splice(tutti.indexOf(r), 1); } avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
       e = e.filter(x => !fermi.includes(x));
-      const copie = e.map(x => JSON.stringify(x.r.p)), ids = e.flatMap(x => { const pid = x.r.p.id.replace(/^ai-/, ''), di = x.r.p.giorni.flatMap(g => g.voci); return [...x.r.rim].flatMap(u => [1, 2, 3, 4].map(l => 'step-' + x.r.p.vincoliAI.materiaCodice + '~' + pid + '~' + u + '~L' + l).concat(di.filter(v => v.uid === u && !v.isRipassoFSRS).map(v => 'step-' + v.k))); });
-      const segni = ids.map(id => JSON.stringify(Stato.prendi('prog-' + id) || null));
+      const copie = e.map(x => JSON.stringify(x.r.p)), idsDi = e.map(x => { const pid = x.r.p.id.replace(/^ai-/, ''), di = x.r.p.giorni.flatMap(g => g.voci); return [...x.r.rim].flatMap(u => [1, 2, 3, 4].map(l => 'step-' + x.r.p.vincoliAI.materiaCodice + '~' + pid + '~' + u + '~L' + l).concat(di.filter(v => v.uid === u && !v.isRipassoFSRS).map(v => 'step-' + v.k))); }), ids = idsDi.flat();
+      const segni = new Map(ids.map(id => [id, JSON.stringify(Stato.prendi('prog-' + id) || null)]));
       // true = sul dispositivo. Se no l'avviso fisso «N modifiche non salvate» ritenta da solo: qui non si dice «fatto»
       const scrivi = (f: () => void) => Stato.atomico(f).then(() => true, er => { console.warn('Ricalcola', er); return false; }), NON = ', ma non ancora salvato sul dispositivo: lascia aperta l’app.';
       const salvo = await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !x.n.nota) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } });
       sh.chiudi(); window.disegna();
       const resto = fermi[0] ? ' ' + dettoVuoti(fermi, true) : '';
-      avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' + resto : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => void scrivi(() => {
-        ids.forEach((id, i) => { const r = JSON.parse(segni[i]) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); }); for (const c of copie) PianiAI.salvaPiano(JSON.parse(c)); }).then(si => { window.disegna(); avviso(si ? 'Piani rimessi com’erano.' : 'Rimesso com’era' + NON); }) }]);
+      avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' + resto : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => { let tutti = true; void scrivi(() => e.forEach((x, i) => {   // le spunte tornano solo con il loro piano
+        if (!PianiAI.rimetti(JSON.parse(copie[i]), x.n)) { tutti = false; return; }
+        for (const id of idsDi[i]) { const r = JSON.parse(segni.get(id)!) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); } })).then(si => { window.disegna(); if (!si) avviso('Rimesso com’era' + NON); else if (tutti) avviso('Piani rimessi com’erano.'); }); } }]);
     }
     ore.oninput = () => { if (campi()) { nota.textContent = ''; rifai(); return; } const l = livPer(+liv.value, T()); if (l !== +liv.value) { liv.value = String(l); nota.textContent = 'Per ' + oreP(T()) + ' al giorno l’intensità passa a «' + AdattaPiano.configPer(l, T()).nome + '».'; } rifai(); };
     liv.onchange = () => { livello = true; const c = AdattaPiano.configPer(+liv.value, T()).oreRealiMax; if (T() > c) ore.value = scriviNumero(c); nota.textContent = ''; rifai(); };

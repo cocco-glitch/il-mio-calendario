@@ -93,11 +93,11 @@ const Ripianifica = (() => {
     const prima = prop.map(x => ({ k: x.k, sp: Stato.prendi<Rec>(p.id === 'piano' ? 'sp-' + x.k : 'sp-' + p.id + '-' + x.k) }));
     for (const x of prop) if (x.a) Studio.sposta(x.k, x.a, p.id);
     // v0.55: i buffer usati spariscono dal piano ai_neuro (annullabile: si rimette il piano di prima)
-    const usati = prop.filter(x => x.a && x.buffer).map(x => x.buffer!), pianoPrima = usati.length ? JSON.parse(JSON.stringify(p)) : null;
-    if (pianoPrima) { const n = Pianificatore.consumaBuffer(p, usati); n.aggiornato = new Date().toISOString(); Studio.importa(n); }
+    const usati = prop.filter(x => x.a && x.buffer).map(x => x.buffer!), c = usati.length ? Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto : null, pianoPrima: PkPianoAI | null = c ? JSON.parse(JSON.stringify(c)) : null, n = pianoPrima && Pianificatore.consumaBuffer(pianoPrima, usati);
+    if (n) PianiAI.salvaPiano(n);
     return () => {
       for (const x of prima) Studio.sposta(x.k, x.sp && !x.sp.deleted ? x.sp.data : null, p.id, x.sp?.ora || '');
-      if (pianoPrima) { pianoPrima.aggiornato = new Date().toISOString(); Studio.importa(pianoPrima); }
+      if (pianoPrima) PianiAI.rimetti(pianoPrima, n!);
     };
   }
 
@@ -108,7 +108,7 @@ const giornoBreve = (k: string) => { const d = daDt(k); return ['Dom', 'Lun', 'M
 
 /** Foglio con anteprima e conferma. */
 function apriRipianifica(piano?: PkPiano): void {
-  const pp = piano && (piano as any).giorni ? piano : Studio.pkPiano();
+  let pp = piano && (piano as any).giorni ? piano : Studio.pkPiano();
   let modo: 'presto' | 'leggeri' = 'leggeri';
   const corpo = h('div.modulo');
   const disegnaProp = () => {
@@ -135,7 +135,10 @@ function apriRipianifica(piano?: PkPiano): void {
   // 24/12 (rilievo di D): nessuno trova posto, un elenco di «nessun posto» senza uscita. Nei piani intelligenti l'uscita è «Ricalcola», con la sua anteprima
   const ric = !puo && PianiAI.eAI(pp) && Ripianifica.inRitardo(ymd(new Date()), pp).length ? pp : null;
   foglio({ titolo: ric ? 'Ripianifica' : 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : ric ? 'Ricalcola il piano' : 'Chiudi', salva: () => {
-    if (ric) { PianiAI.adatta(A => A.modifica(ric)); return; }
+    // 25/12 (rilievo di D): il piano può essere cambiato su un altro dispositivo mentre l'anteprima era aperta: si rifà il conto, non si copre
+    const ora = Studio.pkPiani().find(x => x.id === pp?.id); if (!ora) return nonCe('piano');
+    if (ora.aggiornato !== pp!.aggiornato) { pp = ora; disegnaProp(); avviso('Un piano è cambiato intanto: ho rifatto il conto.'); return false; }
+    if (ric) { PianiAI.adatta(A => A.modifica(ora as PkPianoAI)); return; }
     const prop = (corpo as any)._prop as ReturnType<typeof Ripianifica.proponi>;
     if (!prop.some(x => x.a)) return;
     const annulla = Ripianifica.applica(prop, pp!);

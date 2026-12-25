@@ -75,6 +75,14 @@ const PianiAI = (() => {
   function salvaPiano(p: PkPianoAI, auto = false): boolean {
     const era = Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto; if (era && (p.rev || 0) > (era.rev || 0)) p.ric = Math.max(Date.now(), (era.ric || 0) + 1);   // 24/12: quando è stato ricalcolato (Studio.dataVoce); cresce anche se l'orologio torna indietro
     p.aggiornato = new Date(Math.max(Date.now(), (Date.parse(era?.aggiornato || '') || 0) + 1)).toISOString(); return Studio.importa(p, false, !auto); }
+  const adesso = (id: string) => Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + id)?.contenuto;
+  /** 25/12 (rilievo di D): «Annulla» rimette la copia di prima solo se il piano è ancora quello scritto da qui (`mio`). Se intanto è cambiato o è stato
+   *  eliminato su un altro dispositivo resta com'è, e lo si dice. Test: test/annulla_altrove.py */
+  function rimetti(copia: PkPianoAI, mio: PkPianoAI): boolean {
+    const ora = adesso(copia.id), nudo = (p: PkPianoAI) => ({ ...p, aggiornato: '', ric: 0 }); if (!ora) return nonCe('piano');
+    if (!StatQC.uguali(nudo(ora), nudo(mio))) { avviso('Il piano è cambiato intanto: resta com’è.', 6000); return false; }
+    return salvaPiano(copia);
+  }
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
@@ -114,17 +122,17 @@ const PianiAI = (() => {
   // ---------- hook post-quiz (Stadio 5, 0 token) ----------
   /** v0.57.1 (Q3): restituisce una funzione che rimette i piani com'erano prima dell'anticipo («Annulla» del quiz). */
   function dopoQuiz(sk: string, caso: string): () => void {
-    const oggi = ymd(new Date()), prima: PkPianoAI[] = [];
+    const oggi = ymd(new Date()), prima: [PkPianoAI, PkPianoAI][] = [];
     if (!Drive.primaFatta) return () => undefined;   // C2: prima della sync dell'avvio niente ritocchi automatici
     for (const p of pianiAI()) {
       if (Studio.nascosto(p.id)) continue;
       const copia = JSON.parse(JSON.stringify(p)) as PkPianoAI;
       const r = Pianificatore.hookIpercorrezione(p, { oggi, sk, caso, materia: materiaDiSk(sk) }, occApp(oggi, ymd(piuGiorni(new Date(), 3)), p.id));   // allineamento 3
       if (!r) continue;
-      salvaPiano(r.piano, true); prima.push(copia);
+      salvaPiano(r.piano, true); prima.push([copia, r.piano]);
       avviso('🧠 ' + (caso === 'illusione_competenza' ? 'Illusione di competenza' : 'Risposta fortunata') + ': anticipo l\'applicazione dal ' + r.da.slice(8, 10) + '/' + r.da.slice(5, 7) + ' al ' + r.a.slice(8, 10) + '/' + r.a.slice(5, 7) + '.', 6000);
     }
-    return () => { for (const p of prima) salvaPiano(p); };
+    return () => { for (const x of prima) rimetti(...x); };
   }
 
   // ---------- v0.56 (BP5 §4.2): Burnout Circuit Breaker, 0 token ----------
@@ -154,12 +162,12 @@ const PianiAI = (() => {
   }
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {
-    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true; const daFare: PkPianoAI[] = [];
+    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(), mio = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true; const daFare: PkPianoAI[] = [];
     if (!Drive.primaFatta) return () => undefined;   // C2
     for (const p0 of pianiAI()) {
       let p: PkPianoAI = p0;
       const agg = Pianificatore.aggiornaDeload(p, oggi);
-      if (agg) { prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(agg, true); p = agg; if (!agg.deload!.attivo) avviso('🌱 De-load finito: torno al livello ' + agg.livelloIntensita + '.', 5000); }
+      if (agg) { prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(agg, true); mio.set(p0.id, p = agg); if (!agg.deload!.attivo) avviso('🌱 De-load finito: torno al livello ' + agg.livelloIntensita + '.', 5000); }
       if (!p.livelloIntensita || Studio.nascosto(p.id) || (p.deload && p.deload.attivo)) continue;
       stats = stats || statqConMateria();
       const f = Pianificatore.monitoraAffaticamento(stats, { oggi, materia: p.vincoliAI.materiaCodice });
@@ -171,8 +179,8 @@ const PianiAI = (() => {
       daFare.push(d);
     }
     // 24/12 (N10): uno alla volta. Insieme, ognuno vedeva gli orari vecchi dell'altro: voci sovrapposte e giorni oltre le ore scritte
-    if (daFare.length) void adatta(async A => { for (const d of daFare) await A.ricalcola(d, undefined, { vivo: () => vivo }).catch(e => { console.warn('De-load', e); }); });
-    return () => { vivo = false; prima.forEach(p => salvaPiano(p)); };
+    if (daFare.length) void adatta(async A => { for (const d of daFare) await A.ricalcola(d, undefined, { vivo: () => vivo && adesso(d.id)?.aggiornato === d.aggiornato }).then(si => { if (si) mio.set(d.id, adesso(d.id)!); }).catch(e => { console.warn('De-load', e); }); });
+    return () => { vivo = false; prima.forEach((p, id) => { const m = mio.get(id); if (m) rimetti(p, m); }); };
   }
 
   /** 18/12 (scouting tetto-analitico-persona, scelta B): lo studio analitico (L1 lezione + L3 quiz elaborativi, senza ripassi né offloading)
@@ -306,5 +314,5 @@ const PianiAI = (() => {
       : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
     if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
-  return { oraLibera, dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  return { oraLibera, dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, rimetti, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();
