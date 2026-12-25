@@ -3287,3 +3287,6 @@
 
 ## 08:49Z
 - 08:49Z E: tre commit locali pronti (9e2cd545, 9e879897, bc9d53c5), mai spinti; ora 3.3.i.
+
+## 08:51Z
+- 08:51Z F: unito sopra d31f82bb, 165 controlli 2 su 2; varco_account da adattare; consegna 09:15Z. Frase 1: la voce del menu è «Dati e backup», non «I miei dati»: da chiedere all'utente.
