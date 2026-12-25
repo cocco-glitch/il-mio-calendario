@@ -14,7 +14,7 @@ def ok(c, m, r=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → %s' % (r,)))
     if not c: err.append(m)
 VEC = {'id': ID, 'type': 'esame', 'updatedAt': 1796000000000, 'nome': 'Secondo appello semestre filtro', 'data': '2027-01-10', 'daSito': True}
-SITO = "() => Stato.prendi('pk-piano-raffinamento') && Stato.rec.get('esame-appello-1')"
+SITO = "() => Stato.rec.get('pk-piano-raffinamento') && Stato.rec.get('esame-appello-1')"
 LEGGI = "i => { const r = Stato.rec.get(i); return r ? r.deleted ? 'eliminato' : [r.data, r.ora || '', r.nome, r.nota || ''].join('|') : null; }"
 QUANTI = "() => Stato.tutti('esame').filter(e => /Secondo appello/.test(e.nome)).length"
 GIUSTO = '2027-01-11|11:00|Secondo appello semestre filtro|'
@@ -34,6 +34,24 @@ with sync_playwright() as p:
     tutto_su(a); r = d.record().get(ID, {}); ok((r.get('data'), r.get('ora')) == ('2027-01-11', '11:00'), 'B la correzione arriva su Drive', r)
     t = a.evaluate("i => Stato.rec.get(i).updatedAt", ID); ricarica(a); ok(a.evaluate("i => Stato.rec.get(i).updatedAt", ID) == t, 'B una volta sola: alla riapertura non si riscrive')
     a.evaluate("async () => { const r = Stato.prendi('esame-appello-2'); await Stato.salva({ ...r, data: '2027-01-10', materie: [] }, false, r); }"); ricarica(a); r = a.evaluate(LEGGI, ID); ok(r.startswith('2027-01-10|'), 'B se poi lo riporta lui al 10, resta al 10', r); ok(not a.errori, 'B nessun errore di pagina', a.errori[:2]); a.context.close()
+
+    # il pacchetto del piano è cambiato: chi ha quello vecchio lo riceve una volta, poi non si risalva più
+    d = Drive(); a = dispositivo(b, base, d); sync(a); a.wait_for_function(SITO, timeout=15000); V = "() => { const r = Stato.prendi('pk-piano'); return [r.updatedAt, r.contenuto.aggiornato > '2026-12-19', r.contenuto.esami[1].data]; }"
+    a.evaluate("async () => { const r = Stato.prendi('pk-piano'), c = JSON.parse(JSON.stringify(r.contenuto)); c.aggiornato = '2026-12-19'; c.esami[1] = { id: c.esami[1].id, nome: c.esami[1].nome, data: '2027-01-10' }; await Stato.salva({ ...r, contenuto: c }); }")
+    r0 = a.evaluate(V); ricarica(a); r1 = a.evaluate(V); ricarica(a); r2 = a.evaluate(V); ok(r0[1:] == [False, '2027-01-10'] and r1[0] > r0[0] and r1[1:] == [True, '2027-01-11'] and r2 == r1, 'B il pacchetto vecchio si aggiorna una volta sola', [r0, r1, r2]); a.context.close()
+
+    # i piani di partenza sono archiviati con le «Vecchie schede» (22/12): qui si rendono visibili, se no non si vede né questo né altro
+    # il piano di raffinamento allungato di un giorno (scheda D): chi ha quello vecchio tiene spunte, spostamenti, piano nascosto o eliminato
+    RAFF = "() => { const r = Stato.rec.get('pk-piano-raffinamento'), p = Studio.pkPiani().find(x => x.id === 'piano-raffinamento'), q = k => { for (const g of p.giorni) for (const v of g.voci) if (v.k === k) return Studio.dataVoce(v, g, p.id) + (Studio.stepFatto(k, p) ? ' fatta' : ''); }; return r.deleted ? 'eliminato' : [q('R12'), q('R14'), q('R13'), q('C1.1'), Studio.pianiAttivi().includes(p)]; }"
+    for caso, fai, atteso in (
+        ('mai toccato', '', ['2027-01-08', '2027-01-09', '2027-01-10', '2026-12-11', True]),
+        ('riposo e ripasso spuntati', "const p = Studio.pkPiani().find(x => x.id === 'piano-raffinamento'); for (const k of ['R12', 'R13']) Studio.segnaStepAMano(k, p, true);", ['2027-01-08 fatta', '2027-01-09', '2027-01-10 fatta', '2026-12-11', True]),
+        ('voci spostate a mano', "Studio.sposta('C1.1', '2027-01-03', 'piano-raffinamento'); Studio.sposta('R13', '2027-01-07', 'piano-raffinamento');", ['2027-01-08', '2027-01-09', '2027-01-07', '2027-01-03', True]),
+        ('piano nascosto', "Studio.nascondiPiano('piano-raffinamento', true);", ['2027-01-08', '2027-01-09', '2027-01-10', '2026-12-11', False]),
+        ('piano eliminato', "Stato.elimina('pk-piano-raffinamento');", 'eliminato')):
+        d = Drive(); a = dispositivo(b, base, d); sync(a); a.wait_for_function(SITO, timeout=15000)
+        a.evaluate("async () => { const i = imp(); i.vecchieSchede = 'visibili'; await Stato.salva(i); const r = Stato.prendi('pk-piano-raffinamento'), c = JSON.parse(JSON.stringify(r.contenuto)), v = c.giorni.find(g => g.voci[0].k === 'R13').voci; c.giorni = c.giorni.filter(g => g.data < '2027-01-09').concat({ data: '2027-01-09', n: 30, voci: v }); c.aggiornato = '2026-12-19'; await Stato.salva({ ...r, contenuto: c }); %s await Stato.scritto(); }" % fai)
+        ricarica(a); r = a.evaluate(RAFF); ricarica(a); ok(r == atteso and a.evaluate(RAFF) == r, 'B raffinamento, ' + caso, r); a.context.close()
 
     for nome, x, atteso in (('data scelta a mano', {'data': '2027-01-12'}, '2027-01-12||'), ('ora aggiunta', {'ora': '09:00'}, '2027-01-10|09:00|'), ('nota aggiunta', {'nota': 'Aula 3'}, '2027-01-10||'), ('nome cambiato', {'nome': 'Secondo appello, Roma'}, '2027-01-10||'), ('salvato dall\'editor uguale', {'materie': []}, '2027-01-10||'), ('eliminato', {'deleted': True}, 'eliminato')):
         d, a = con(b, {**VEC, **x}); r = a.evaluate(LEGGI, ID); ok(r.startswith(atteso), 'C %s: non si tocca' % nome, r); a.context.close()

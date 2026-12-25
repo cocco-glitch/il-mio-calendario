@@ -231,14 +231,14 @@ piano.copertura = COP.trim().split('\n').map(r => { const [m, ud, a, st, step, q
 scriviPacchetto('piano.json', piano); indice.push('piano.json');
 console.log('  copertura syllabus: ' + piano.copertura.length + ' argomenti');
 
-// ---------- Piano di raffinamento 10/12 → 10/01 (dal PDF "Piano di raffinamento Claude") ----------
+// ---------- Piano di raffinamento 10/12 → 11/01 (dal PDF "Piano di raffinamento Claude") ----------
 const T = {}; for (const g of piano.giorni) for (const x of g.voci) if (!x.speciale) T[x.k] = x.t;
 Object.assign(T, { C1_1: 0 });
 const TS = { 'C1.1': 'Atomo, isotopi, orbitali e configurazione elettronica', 'B1.1': 'Acqua, gruppi funzionali, carboidrati e lipidi', 'F1.1': 'Grandezze, SI, conversioni, analisi dimensionale, errori',
   'C1.2': 'Tavola periodica, proprietà periodiche, numero di ossidazione e nomenclatura', 'B1.2': 'Amminoacidi, proteine ed enzimi', 'F1.2': 'Vettori, trigonometria, prodotto scalare e vettoriale',
   'C1.3': 'Legame chimico, ibridazione, geometria e interazioni deboli', 'B1.3': 'Acidi nucleici, cromatina e virus', 'F2.1': 'Cinematica', 'C2.1': 'Stati della materia e gas', 'B2.1': 'La cellula: procarioti, eucarioti, membrane, organelli' };
 const tt = k => TS[k] || T[k];
-// Appelli: 10/12/2026 e 10/01/2027 (date date dall'utente l'11/11). Il raffinamento parte il giorno dopo il primo appello.
+// Appelli: 10/12/2026 e 11/01/2027 (il secondo era segnato il 10 fino al 25/12). Il raffinamento parte il giorno dopo il primo appello.
 const RAF = [['12-11', 'C1.1 B1.1 F1.1'], ['12-12', 'C1.2 B1.2 F1.2'], ['12-13', 'C1.3 B1.3 F2.1'], ['12-14', 'C2.1 B2.1 F2.2'], ['12-15', 'C2.2 B2.2 F2.3'], ['12-16', 'C2.3 B2.3 F2.4'],
   ['12-17', 'C3.1 B3.1 F3.1'], ['12-18', 'C3.2 B3.2 F3.2'], ['12-19', 'C3.3 B3.3 F3.3'], ['12-20', 'C4.1 B3.4 F3.4'], ['12-21', 'C4.2 B4.1 F3.5'], ['12-22', 'C4.3 B4.2 F4.1'],
   ['12-23', 'C5.1 B4.3 F4.2'], ['12-24', 'C5.2 B5.1 F4.3'], ['12-25', 'C5.3 B6.1 F4.4'], ['12-26', 'B6.2']];
@@ -247,13 +247,14 @@ const SPEC = [['12-27', 'Secondo giro Chimica', 'Errori ricorrenti e calcoli (mo
   ['12-30', 'Secondo giro Fisica', 'Meccanica, fluidi e termodinamica (problemi).'], ['12-31', 'Secondo giro Fisica', 'Elettromagnetismo, onde, radiazioni (problemi). Giorno più leggero.'],
   ['01-01', 'Simulazione globale 1', 'A tempo.'], ['01-02', 'Revisione simulazione 1', 'Rifai le schede sbagliate.'], ['01-03', 'Simulazione globale 2', 'A tempo.'], ['01-04', 'Revisione simulazione 2', 'Rifai le schede sbagliate.'],
   ['01-05', 'Sprint punti deboli', 'Le tre materie, solo ciò che è ancora sbagliato.'], ['01-06', 'Simulazione globale 3', 'A tempo.'], ['01-07', 'Revisione simulazione 3', 'Rifai le schede sbagliate.'],
-  ['01-08', 'Ripasso formule e schemi', 'Tabelle di Chimica, Biologia, Fisica. Ripasso leggero.'], ['01-09', 'Riposo pre-appello', 'Defaticamento: niente teoria nuova.']];
+  ['01-08', 'Ripasso formule e schemi', 'Tabelle di Chimica, Biologia, Fisica. Ripasso leggero.'], ['01-09', 'Ripasso formule e schemi', 'Tabelle di Chimica, Biologia, Fisica. Ripasso leggero.', 'R14'],
+  ['01-10', 'Riposo pre-appello', 'Defaticamento: niente teoria nuova.', 'R13']];   // la chiave resta alla voce, non al giorno: ci sono legati spunte e spostamenti
 let ng = 0;
-const raff = { formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'piano-raffinamento', modo: 'raffinamento', titolo: 'Piano di raffinamento 11/12 → 09/01', aggiornato: OGGI, giorniTeoria: 30,
-  nota: 'Tra il primo appello (10/12) e il secondo (10/01). Fase 1 · PRIORITÀ: rifai le schede da rifare e rileggi le pagine. Fase 2 · RAFFINA: schede di raffinamento.',
+const raff = { formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'piano-raffinamento', modo: 'raffinamento', titolo: 'Piano di raffinamento 11/12 → 10/01', aggiornato: OGGI, giorniTeoria: 31,
+  nota: 'Tra il primo appello (10/12) e il secondo (11/01). Fase 1 · PRIORITÀ: rifai le schede da rifare e rileggi le pagine. Fase 2 · RAFFINA: schede di raffinamento.',
   giorni: [
     ...RAF.map(([d, ks]) => ({ data: '2026-' + d, n: ++ng, voci: ks.split(' ').map(k => ({ k, t: tt(k) })) })),
-    ...SPEC.map(([d, t, desc], i) => ({ data: (d.startsWith('01') ? '2027-' : '2026-') + d, n: ++ng, voci: [{ k: 'R' + i, t, d: desc, speciale: true }] })),
+    ...SPEC.map(([d, t, desc, k], i) => ({ data: (d.startsWith('01') ? '2027-' : '2026-') + d, n: ++ng, voci: [{ k: k || 'R' + i, t, d: desc, speciale: true }] })),
   ] };
 for (const g of raff.giorni) for (const v of g.voci) if (!v.t) throw new Error('titolo mancante ' + v.k);
 scriviPacchetto('piano-raffinamento.json', raff); indice.push('piano-raffinamento.json');
