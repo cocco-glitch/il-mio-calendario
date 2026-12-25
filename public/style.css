@@ -1964,6 +1964,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
    e a destra lo spazio del tasto audio di Claude; riga 3: i tratti dei paragrafi (area di tocco 44 px) */
 .lz-voce { position: relative; display: grid; grid-template-columns: repeat(4, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
 .lz-voce-n { grid-column: 1 / -1; font-size: var(--t-1); color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lz:has(.lz-no) > .lz-voce > [data-az] { visibility: hidden; }   /* 25/12: il testo non è arrivato, non c'è niente da leggere: c'è «Prova di nuovo» */
 .lz-voce .lz-voce-host { grid-column: 6; justify-self: end; width: 44px; height: 44px; }   /* L1: qui l'app Claude disegna il suo tasto audio (tts.soundButton) */
 .asc-host { flex: none; display: inline-block; width: 40px; height: 40px; vertical-align: middle; }   /* L2: qui l'app Claude disegna il suo tasto audio in quiz e flashcard */
 .asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */
