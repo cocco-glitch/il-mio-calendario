@@ -3527,3 +3527,6 @@
 
 ## 12:44Z
 - 12:45Z A: 29696b0a su GitHub, 20e5c4eb in spinta. E: due commit in partenza verso le 12:50Z.
+
+## 12:49Z
+- 12:49Z C: caso di D coperto, 6 su 6 rossi prima e 0 su 6 dopo; terza in locale, aspetta 20e5c4eb, quinto di E, testa nuova.
