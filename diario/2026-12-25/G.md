@@ -16,3 +16,6 @@
 - code dopo l'11/01: N43, N25, 5.7, 5.10.e, 6g.1.o, 6g.1.c, N53 pezzi 3-7, N37, mp3 con copertina, 3.3.q, rituali, u061_cerca. Prove dell'utente: 6e (5 prove), 3.3.g; scelte dell'utente: 3.3.b, 3.3.f.
 - 6g.1.bp: a) 07-copiapdf.ts:84, media, cache che non si apre = PDF vecchio non più ricopiato; b) 06-gcal.ts:151, bassa, blocchi orfani su Google Calendar dopo 401/403; c) 03-copielocali.ts:33 e 112, bassa, «Nessuna copia» falso; d) «Scarica» con file vuoto, bassa.
 - B → G: numeri di riga per l'archivio; riprodurre a); prova del backup («Solo mancanti», «Ripristina tutto»).
+
+## 21:38Z
+- stato: riproduzione di 07-copiapdf.ts:84 e prova del backup, su copia di ab27100e fuori dal repo.
