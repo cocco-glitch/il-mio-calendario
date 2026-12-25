@@ -21,3 +21,9 @@
 - spinta: 21:51Z su claude/libri-omonimi, 80e9f9a7 (be + bn sopra 3cd941e0), solo per D; fine prevista 22:20Z.
 - esito: unione locale 3cd941e0 + 6dc07397 + 6bef65c1: 0 conflitti, tipi, pesi, cricchetti e suite 215 su 215.
 - inizio: unione con X e 8401581e, peso di app.js per primo; spinta solo dopo le foto su main. Poi R10, 6g.1.bq, G12.
+
+## 22:22Z
+- commit fbd176b7 in locale: 3cd941e0 + F (fdfb3fba) + X (247d737f). Conflitti solo negli elenchi; NOVITÀ a 12.
+- prova: app.js 304.961 su 307.200, nessun tetto alzato; tipi, pesi, cricchetti 6/6, suite 215/215, 19 vicini su 19.
+- commit per il 27: 907d0e31 (6g.1.bq, 4 rossi prima), 90186001 (R10, 3 rossi prima); vicini 21 su 21.
+- stato: pre-push di 80e9f9a7 per D ancora in corso; porta il 27 sopra fbd176b7.
