@@ -439,21 +439,6 @@ const MotorePiano = (() => {
       }
       return meglio > g.finestre[0][0] ? meglio : null;
     }
-    /** La voce di calendario di un compito, senza orario. */
-    function voceDi(pref: Compito): VocePianoAI {
-      const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
-      const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
-      const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
-      if (multi && strum && pref.liv < 2) vo.senza2 = true;
-      if (pref.intero) vo.intero = pref.intero;
-      // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
-      if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
-        : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;
-      // 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): richiamo libero negli ultimi minuti della lezione, dentro i suoi minuti
-      if (pref.liv === 1 && !multi && pref.min >= RICHIAMO_LEZIONE.da) vo.d = 'Ultimi ' + RICHIAMO_LEZIONE.min + '′: chiudi il libro e scrivi 3–5 concetti e una domanda d’esame (⋯ › Richiamo).';
-      return vo;
-    }
-    const capRaggiunto = new Set<string>();   // giorni in cui lo sforzo analitico è al massimo
     for (const g of lavoro) {
       const tetto = tettoG = Math.floor(g.minuti * (1 - f.bufferPct));
       if (bio && v.profiloBio && !cursore.has(g.data)) { const s = inizioNelPicco(g, tetto); if (s != null) cursore.set(g.data, s); }
@@ -469,7 +454,7 @@ const MotorePiano = (() => {
         const [n, ...poi] = r.poi; if (n) ripassi.push({ ...n, data: piu(g.data, n.gg - r.gg), w: r.w, poi });
       }
       // 2) compiti: alterna «nuovo» (L1–L2) e «profondo» (L3–L4)
-      let profondo = false, nDip = 0;
+      let profondo = false, capRaggiunto = false, nDip = 0;
       for (let giri = 0; giri < 200; giri++) {
         const resto = tetto - (usato.get(g.data) || 0); if (resto < (davanti ? 10 : 30)) break;   // secondo giro: anche una parte corta (24′) entra nei minuti rimasti
         if (bio) {   // BP5 §1.3: se il cursore cade nel dip post-prandiale, solo flashcard a bassa frizione e cue Cornell
@@ -481,7 +466,7 @@ const MotorePiano = (() => {
           }
         }
         const pronti = coda.filter(c => c.min <= resto && pronto(c, g.data) && (!bio || !eAnal(c.liv) || (anal.get(g.data) || 0) + c.min <= capAnal));
-        if (bio && coda.some(c => eAnal(c.liv) && pronto(c, g.data) && (anal.get(g.data) || 0) + c.min > capAnal)) capRaggiunto.add(g.data);
+        if (bio && coda.some(c => eAnal(c.liv) && pronto(c, g.data) && (anal.get(g.data) || 0) + c.min > capAnal)) capRaggiunto = true;
         if (!pronti.length) break;
         // D19: nella fascia migliore del cronotipo prima i compiti analitici (L1, L3), fuori dalla fascia prima L2 e L4; le ore restano le stesse
         const ora = bio ? posto(g, 15) : null, nelPicco = ora != null && picchi.some(([a, b]) => ora >= a && ora < b);
@@ -490,13 +475,22 @@ const MotorePiano = (() => {
         const aff = (c: Compito) => lg === 'argomento' ? c.u.arg === prima!.arg : c.u.arg !== prima!.arg && c.u.sezione === prima!.sezione;
         const pool = prima && (lg === 'argomento' || lg === 'misto') && pronti.some(aff) ? pronti.filter(aff) : pronti;
         const pref = davanti && pronti.find(c => c.liv === 1) || pool.find(c => (c.liv >= 3) === profondo && adatto(c)) || pool.find(adatto) || pool.find(c => (c.liv >= 3) === profondo) || pool[0];
-        const vo = voceDi(pref);
+        const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
+        const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
+        const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
+        if (multi && strum && pref.liv < 2) vo.senza2 = true;
+        if (pref.intero) vo.intero = pref.intero;
+        // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
+        if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
+          : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;
+        // 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): richiamo libero negli ultimi minuti della lezione, dentro i suoi minuti
+        if (pref.liv === 1 && !multi && pref.min >= RICHIAMO_LEZIONE.da) vo.d = 'Ultimi ' + RICHIAMO_LEZIONE.min + '′: chiudi il libro e scrivi 3–5 concetti e una domanda d’esame (⋯ › Richiamo).';
         if (!metti(g, vo, pref.min)) { coda.splice(coda.indexOf(pref), 1); coda.push(pref); break; }
         coda.splice(coda.indexOf(pref), 1); profondo = !profondo; prima = pref.u;
         chiudi(pref, g.data);
       }
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
-      const restoFin = tetto - (usato.get(g.data) || 0);
+      let restoFin = tetto - (usato.get(g.data) || 0);
       if (g.data >= fin.inizio && restoFin >= 30) {
         const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2, i = cum.indexOf(g);
         const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
@@ -504,27 +498,14 @@ const MotorePiano = (() => {
           t: sim ? '📝 Simulazione d\'esame (D−' + dm + ')' : dopoSim ? '🔍 Revisione degli errori della simulazione' : '📚 Settimana finale: quiz cumulativo + ripassi',
           d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : (set.length ? 'Set finale di ' + set.map(u => u.titolo).join(', ') + (strum ? ': richiamo attivo dei micro-step deboli e quiz cumulativo. ' : ': note, flashcard prioritarie, richiamo attivo dei micro-step deboli e quiz cumulativo. ') : '') + 'Ripassi in scadenza e lacune; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90))) finali = []; else if (i >= 0) finali = set;
       } else if (cum.includes(g)) finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
-    }
-    if (!davanti && coda.some(c => c.liv === 1)) return compilaTimelineNeuro(unita0, v, f, seg, o, true);
-    // 25/12 (N37): il giro qui sopra va solo avanti nel giorno e nel calendario, e lasciava fuori quiz e mappe con il posto libero (75 piani su 600). Ciò che resta entra nel primo
-    // buco che lo tiene, dopo il livello prima e con la sua pausa: mai oltre le ore scritte, niente di già messo si sposta
-    for (const c of coda.filter(c => c.liv > 1).sort((a, b) => a.liv - b.liv || a.parte - b.parte)) for (const g of lavoro) {
-      if (!pronto(c, g.data) || (usato.get(g.data) || 0) + c.min > Math.floor(g.minuti * (1 - f.bufferPct)) || eAnal(c.liv) && (anal.get(g.data) || 0) + c.min > capAnal) continue;
-      const vv = voci.get(g.data)!, ora0 = vv.length ? minDi(vv[0].ora!) : 0;   // prima dell'ora d'inizio (scelta dal cronotipo) solo se dopo non c'è posto
-      let da = 0; voci.forEach((l, d) => l.forEach(x => { if (x.uid === c.u.uid && !x.isRipassoFSRS && d >= g.data) da = Math.max(da, d > g.data ? 1440 : minDi(x.ora!) + x.min! + pausaBio); }));
-      const occ = vv.map(x => { const a = minDi(x.ora!), p = x.livelloCognitivo && !x.isRipassoFSRS ? pausaBio : 0; return [a - p, a + x.min! + p]; }); if (bio && conCalo(g)) occ.push(DIP);
-      const ini = [da, ...g.finestre.map(w => w[0]), ...occ.map(x => x[1])].filter(s => s >= da && g.finestre.some(([a, b]) => s >= a && s + c.min <= Math.min(b, lim)) && !occ.some(([a, b]) => s < b && s + c.min > a)).sort((a, b) => +(a < ora0) - +(b < ora0) || a - b)[0]; if (ini == null) continue;
-      vv.push({ ...voceDi(c), ora: hhmm(ini), min: c.min }); vv.sort((a, b) => a.ora! < b.ora! ? -1 : 1); usato.set(g.data, (usato.get(g.data) || 0) + c.min); cursore.set(g.data, Math.max(cursore.get(g.data) || 0, ini + c.min + pausaBio)); if (eAnal(c.liv)) anal.set(g.data, (anal.get(g.data) || 0) + c.min);
-      coda.splice(coda.indexOf(c), 1); chiudi(c, g.data); break;
-    }
-    for (const g of lavoro) {
       // 2b) BP5 §1.1: oltre l'hard cap analitico → Offloading Attivo Multi-Modale
-      const restoFin = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
-      if (bio && capRaggiunto.has(g.data) && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: strum ? '❓ Offloading attivo: micro-quiz sugli argomenti già studiati' : '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1]).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
+      restoFin = tetto - (usato.get(g.data) || 0);
+      if (bio && capRaggiunto && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: strum ? '❓ Offloading attivo: micro-quiz sugli argomenti già studiati' : '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1]).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
       // 3) buffer per imprevisti (consumati da Ripianifica e dall'hook post-quiz)
       const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
       if (f.bufferPct > 0 && buf >= 20) metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
     }
+    if (!davanti && coda.some(c => c.liv === 1)) return compilaTimelineNeuro(unita0, v, f, seg, o, true);
     // giorno leggero (target−1): solo ripassi e riposo attivo, massimo 60 minuti
     const leg = giorni.find(g => g.leggero); tettoG = 0;
     if (leg) {
