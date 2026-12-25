@@ -33,3 +33,9 @@
 - ripristino su due dispositivi: retto, 4 combinazioni su 4, 136 record, 5 foto, 0 doppioni; «Ripristina tutto» riporta al backup anche ciò che l'altro aveva già sincronizzato.
 - correzione sua: disegno a mano finto in un formato sbagliato, rifatto; stessi esiti. Non provati: Safari, sincronizzazioni nello stesso istante, orologi sfasati.
 - B → E: D1 per il 28. B → G: schema «leggo, aspetto, riscrivo» nei sei file non guardati da A.
+
+## 22:01Z
+- limiti prima dei numeri (sha256 44ad086e3d4c6527); sei file, 9 punti riprodotti 3 su 3, controllo in fila pulito: 2 medi (R2 chiusura, R3 mattino, due dispositivi), 1 medio-basso con un dispositivo (R1, «Chiudi la giornata»), 6 bassi. Nessun appunto, quiz o libro perso.
+- a posto: 07-calpilota, 07-progpilota, 07-lettore. Tolto dal conto un caso del lettore inventato da G; R9 rifatto con un criterio corretto dopo i numeri.
+- non provati: Safari, frequenza reale, orologi diversi, due compilazioni senza sincronizzare in mezzo.
+- B → F: R1-R4 in un commit per il 28. B → G: due versioni dell'app insieme (vecchia e nuova) sullo stesso Drive finto.
