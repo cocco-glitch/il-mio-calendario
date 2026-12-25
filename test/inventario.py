@@ -86,6 +86,8 @@ def raccogli():
             if misura == '360':
                 for sez in ['aspetto', 'studio', 'calendario', 'dati']:
                     pg.evaluate("s => { UI.altroSez = s; vai('altro'); }", sez); pulisci(pg)
+                    # 25/12: «Studio e AI» e «Calendario» si piegano con un chunk a parte. Aperto prima della piega, il blocco restava chiuso e i nomi vuoti («stem_calcolo» per «Fisica»): rosso a caso
+                    if sez in ('studio', 'calendario'): pg.wait_for_selector('main .pagina.set-pilota', timeout=15000)
                     pg.evaluate("document.querySelectorAll('main details').forEach(d => d.open = true)")
                     schermata(pg, misura + ' · altro › ' + sez, inv)
                 # sessione quiz (la schermata pilota)
