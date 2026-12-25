@@ -3231,3 +3231,6 @@
 
 ## 08:03Z
 - 08:02Z F: cambio di account verde sulla base vecchia; consegna a C verso le 08:45Z.
+
+## 08:05Z
+- UTENTE: «si e no»: sì alla frase delle modifiche non salvate; no, il tasto audio non era in alto a destra. La barra nuova esce dalla prossima uscita.
