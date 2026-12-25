@@ -3674,3 +3674,6 @@
 
 ## 15:20Z
 - 15:19Z E: 4.1.e misurato, serve il tempo reale dell'utente; ora le figure col metodo dei guasti.
+
+## 15:22Z
+- 15:22Z E: elenco N49.d approvato, impronta f3f79005….
