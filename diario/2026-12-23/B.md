@@ -3689,3 +3689,6 @@
 
 ## 15:36Z
 - 15:35Z F: tre difetti della barra trovati a mano, correzione approvata per la quarta. I guasti non li vedevano.
+
+## 15:49Z
+- 15:49Z A: allarmi d4936acf e fusi 36909938 pronti per la quarta; gravità alzata, si perdevano anche eventi interi.
