@@ -220,7 +220,7 @@ const StudiaOraUI = (() => {
     const poi = pezzi.length ? '. Poi: ' + pezzi.join(' + ') : '';
     if (px) {
       const rev = eRevisione(px.v), m = px.v.min || (rev ? 0 : Simulazioni.minutiPredefiniti()), mat = materiaProva(px.p);
-      return { minuti: m, prova: px, riassunto: (rev ? 'Revisione degli errori' : /^VER/.test(px.v.k) ? 'Verifica' : 'Simulazione') + (mat ? ' di ' + mat : ' del piano «' + px.p.titolo + '»') + (m ? ', ' + plurale(m, 'minuto', 'minuti') : '') + (poi && poi + '.' || '.') };
+      return { minuti: m, prova: px, riassunto: nomeProva(px.v) + (rev ? ' degli errori' : '') + (mat ? ' di ' + mat : ' del piano «' + px.p.titolo + '»') + (m ? ', ' + plurale(m, 'minuto', 'minuti') : '') + (poi && poi + '.' || '.') };
     }
     return { minuti, riassunto: prima!.titolo + (argomento ? ' · ' + argomento : '') + ' · ' + (prima!.motivo || 'attività prevista') + poi };
   }

@@ -95,7 +95,7 @@ const Rituali = (() => {
     prossima.setMinutes(prossima.getMinutes() < 30 ? 30 : 60, 0, 0);
     const ora = h('input.campo', { type: 'time', value: g.ora || String(prossima.getHours()).padStart(2, '0') + ':' + String(prossima.getMinutes()).padStart(2, '0'), 'aria-label': 'Quando inizi a studiare' }) as HTMLInputElement;
     const campi = () => ({ sonno: sonno || undefined, energia: energia || undefined, ora: ora.value || undefined, dove: dove || undefined }), era = campi();
-    const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale && x.p.modo !== 'raffinamento' && !Studio.stepFatto(x.v.k, x.p));
+    const daFare = studioDiOggi().filter(x => !x.fatto && x.p.modo !== 'raffinamento'), voci = daFare.filter(x => !x.prova);   // 26/12 (6g.1.bt): anche le prove; «Sposta a domani» resta degli step
     const corpo = h('div.modulo');
     const disegna = () => {
       svuota(corpo);
@@ -112,7 +112,7 @@ const Rituali = (() => {
         h('div.tenue.piccolo', null, 'Decidere prima quando e dove rende più probabile cominciare davvero.'),
         fasce ? h('div.tenue.piccolo', null, fasce) : null,
         h('div.gruppo-titolo', null, 'Dal piano oggi'),
-        voci.length ? h('div.gruppo', null, voci.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.v.k), h('div.tenue.piccolo', null, x.v.t)),
+        daFare.length ? h('div.gruppo', null, daFare.filter(x => x.prova).map(x => h('div.widget-riga', null, h('span.nome', null, nomeProva(x.v) + ' · ' + (materiaProva(x.p) || x.p.titolo), x.v.min && h('div.tenue.piccolo', null, x.v.min + ' min')))), voci.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.v.k), h('div.tenue.piccolo', null, x.v.t)),
           voci.length > 3 && x === ultima ? chipDi(sposta === x.v.k, sposta === x.v.k ? '→ domani' : 'Sposta a domani', () => { sposta = sposta === x.v.k ? '' : x.v.k; }, disegna) : null)))
           : h('div.tenue.piccolo', null, 'Niente di nuovo dal piano: giornata da ripassi e consolidamento.'),
         voci.length > 3 ? h('div.tenue.piccolo', null, voci.length + ' step in un giorno sono tanti: se l’energia è bassa, sposta l’ultimo a domani.') : null,

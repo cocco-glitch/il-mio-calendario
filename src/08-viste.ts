@@ -176,8 +176,8 @@ function vistaOggi(): HTMLElement {
 }
 
 const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
-/** Gli step di oggi: [fatti, tutti, da quanti piani]. */
-function stepDiOggi(): [number, number, number] { const v = studioDiOggi().filter(x => x.fatto !== undefined); return [v.filter(x => x.fatto).length, v.length, new Set(v.map(x => x.p.id)).size]; }
+/** Gli step di oggi: [fatti, tutti, da quanti piani, anche quelli che non si contano]. */
+function stepDiOggi(): [number, number, number, number] { const tutte = studioDiOggi(), v = tutte.filter(x => x.fatto !== undefined); return [v.filter(x => x.fatto).length, v.length, new Set(v.map(x => x.p.id)).size, tutte.length]; }
 /** «Studio unico»: «Fisiologia, esame tra 20 giorni · 0 di 2 step oggi · 1 in ritardo» (D3), e si va al Piano. Senza niente da dire non c'è.
  *  Ogni pezzo va a capo intero, col suo puntino. */
 function statoStudio(): HTMLElement | null {
@@ -201,7 +201,7 @@ function avvisiOggi(): (HTMLElement | null)[] {
 function riepilogoOggi(): HTMLElement {
   const es = esameVicino();
   const rip = CodaRipasso.conta();
-  const [fatte, step] = stepDiOggi();
+  const [fatte, step, , previste] = stepDiOggi();
   const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
   // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
   const tessera = (k: string, cifra: string, eti: string, f: () => void, pieno = 0, sotto: HTMLElement | null = null, aria = '') => h('button.og-tessera', { type: 'button', onclick: f, ...(aria ? { 'aria-label': aria, title: aria } : {}) },
@@ -218,7 +218,7 @@ function riepilogoOggi(): HTMLElement {
       : tessera('esame', '—', 'nessun esame', () => vaiStudio('esami')),
     tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
     step ? tessera('step', fatte + '/' + step, 'step di oggi', () => vaiStudio('piano'), fatte / step, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
-      : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
+      : tessera('step', previste ? String(previste) : '—', previste ? 'in programma' : Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
     ...avvisiOggi());
 }
 
@@ -227,9 +227,9 @@ function riepilogoOggi(): HTMLElement {
 function agendaOggi(g: Date): HTMLElement {
   // 26/12 (6g.1.bt): simulazioni, verifiche e revisioni del piano per prime (l'elenco è corto); fatte, in fondo
   const prove = studioDiOggi().filter(x => x.prova), prova = (x: VoceOggi) => {
-    const et = (eRevisione(x.v) ? 'Revisione' : /^VER/.test(x.v.k) ? 'Verifica' : 'Simulazione') + ' · ' + (materiaProva(x.p) || x.p.titolo);
-    return riga({ ora: x.v.min ? x.v.min + ' min' : '', peso: 0, el: lungo(h('button.voce-lista', { onclick: () => avviaProva(x.p, x.v) }, h('span.barra', { style: { background: 'var(--tenue)' } }),
-      h('span.voce-corpo', null, h('span.voce-titolo', null, (x.fatto ? '✓ ' : '') + et))), () => MenuLungo.esame(), et) });
+    const et = nomeProva(x.v) + ' · ' + (materiaProva(x.p) || x.p.titolo);
+    return riga({ ora: x.v.min ? x.v.min + ' min' : '', peso: 0, el: lungo(h('button.voce-lista', { onclick: () => apriProva(x) }, h('span.barra', { style: { background: 'var(--tenue)' } }),
+      h('span.voce-corpo', null, h('span.voce-titolo', null, (x.fatto ? '✓ ' : '') + et))), () => voceAvviabile(x.v) ? MenuLungo.esame() : [], et) });
   };
   const k = ymd(g), aperti = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza);
   const scaduti = aperti.filter(t => taskScaduto(t) && t.scadenza!.slice(0, 10) !== k).sort(ordinaTask);

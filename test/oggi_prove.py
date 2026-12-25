@@ -4,6 +4,7 @@ Orologio all'8 e al 9/01, con 1 e 3 piani, dati inventati, servizi spenti.
 - P1 tessera, P2 Agenda (una riga ciascuna, prima dei promemoria, il tocco la apre), P3 «Adesso» ne nomina una sola e «Inizia» la apre;
 - P4 simulazione fatta = il suo record: si conta e non si propone più; di un altro piano non vale; annullata, torna da fare;
 - P5 revisione: senza simulazione, senza errori o già rivista ieri non si conta («0 su N» per sempre) e «Adesso» non la propone; finita davvero si segna da sé, chiusa a metà no;
+- P7 quiz cumulativo della settimana finale: riga in Agenda, fuori dal conto e da «Adesso», ma la tessera non dice «niente oggi»; P8 «Inizia la giornata» elenca le stesse prove;
 - P6 riposo, riserva, buffer e simili restano fuori; le prove dei giorni passati non sono «in ritardo»; a 360 px niente scorre di lato.
 Uso: python3 test/oggi_prove.py [cartella per le foto]"""
 import re, sys
@@ -17,7 +18,7 @@ def ok(c, m, x=''):
     if not c: err.append(m)
 TRE = [('FIS', 'Fisiologia', 'ai-r1'), ('BIO', 'Biologia', 'ai-r2'), ('CHI', 'Chimica', 'ai-r3')]
 MAT = "l => { for (const [c, n] of l) Stato.salva({ id: 'mat-' + c, type: 'materia', updatedAt: 0, codice: c, nome: n }); }"
-VISTA = """() => ({ tessera: [...document.querySelectorAll('.og-tessera')].at(-1).innerText.replace(/\\s+/g, ' '), agenda: [...document.querySelectorAll('.ag-riga')].map(r => { const t = r.querySelector('.voce-titolo').textContent.trim(); return /^(✓ )?(Simulazione|Revisione|Verifica) · /.test(t) ? t + ' · ' + r.querySelector('.ag-ora').textContent : t; }),
+VISTA = """() => ({ tessera: [...document.querySelectorAll('.og-tessera')].at(-1).innerText.replace(/\\s+/g, ' '), agenda: [...document.querySelectorAll('.ag-riga')].map(r => { const t = r.querySelector('.voce-titolo').textContent.trim(); return /^(✓ )?(Simulazione|Revisione|Verifica|Quiz cumulativo) · /.test(t) ? t + ' · ' + r.querySelector('.ag-ora').textContent : t; }),
   righe: [...document.querySelectorAll('.ag-riga')].map(r => Math.round(r.getBoundingClientRect().height)),
   adesso: (document.querySelector('.adesso-riassunto') || {}).title || '', bottone: document.querySelector('.studia-ora').textContent, durata: (document.querySelector('.adesso-testa') || {}).textContent || '', largo: document.documentElement.scrollWidth <= innerWidth })"""
 SIM = "([piano, voce, data, errate, id]) => { Stato.salva({ id, type: 'simulazione', updatedAt: 0, data, ora: '10:00', fileId: 'app', nome: 'Sim', pct: 50, giuste: 1, totale: 2, minuti: 9, limite: 9, piano, voce, errate }); }"
@@ -72,10 +73,25 @@ with sync_playwright() as pw:
             pg.evaluate("c => Stato.salva({ ...Stato.prendi('sim-0'), rivista: undefined, errate: [['s', 'd']], ...c })", campo); y = vista(pg); esiti.append((conta(y), 'errori di Fisiologia' in y['adesso']))
         ok(esiti == [((1, passi + n), False)] + [((0, passi + n - 1) if passi + n - 1 else None, False)] * 2, '9/01, %d piani: rivista oggi conta 1; rivista ieri o senza errori non si conta' % n, esiti); pg.context.close()
 
+    # ---------- P7: quiz cumulativo, 7/01; P8: «Inizia la giornata» ----------
+    MATTINO = "() => { conRituali(R => R.apriMattino()); }"
+    def mattino(pg):
+        oggi(pg); pg.evaluate(MATTINO); pg.wait_for_selector('.foglio >> text=Dal piano oggi'); return pg.locator('.foglio .modulo').last.inner_text().split('Dal piano oggi')[-1].replace('\n', ' ')
+    pg = pagina(3, '2027-01-07'); x = vista(pg); ok([a for a in x['agenda'] if 'cumulativo' in a] == ['Quiz cumulativo · %s · 90 min' % m for _, m, _ in TRE] and x['largo'], '7/01: il quiz cumulativo ha la sua riga in Agenda', x)
+    ok(x['tessera'].startswith('3 in programma') and 'umulativo' not in x['adesso'], '7/01: la tessera dice «3 in programma», mai «niente oggi»; «Adesso» non lo propone', x)
+    if FOTO: pg.screenshot(path='%s/oggi_7gen_3.png' % FOTO)
+    try: pg.locator('.agenda-oggi .voce-lista').first.click(timeout=4000); pg.wait_for_function("() => UI.scheda === 'studio'", timeout=4000); dove = pg.evaluate("() => UI.studioPiano")
+    except Exception as e: dove = str(e)[:60]
+    ok(dove == 'ai-r1', '7/01: il tocco apre il suo piano', dove)
+    m = mattino(pg); ok(all('Quiz cumulativo · ' + n in m for _, n, _ in TRE) and 'Niente di nuovo' not in m, '7/01: «Inizia la giornata» elenca il quiz cumulativo', m); pg.context.close()
+    pg = pagina(3, '2027-01-08'); m = mattino(pg); ok(all('Simulazione · %s 120 min' % n in m for _, n, _ in TRE) and 'Niente di nuovo' not in m and 'Sposta a domani' not in m, '8/01: «Inizia la giornata» elenca le tre simulazioni', m)
+    if FOTO: pg.screenshot(path='%s/mattino_8gen_3.png' % FOTO)
+    pg.evaluate(SIM, ['ai-r1', pg.evaluate(FIN, ['ai-r1', '2027-01-08']), '2027-01-08', [], 'sim-m']); m = mattino(pg); ok('Fisiologia' not in m and 'Simulazione · Biologia' in m, '8/01: quella fatta non c’è più', m); pg.context.close()
+
     # ---------- P6: le voci che non sono prove ----------
     pg = pagina(1, '2027-01-05'); fuori = pg.evaluate("""() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), g = p.giorni.find(g => g.data === ymd(oggi())) || p.giorni[0]; g.data = ymd(oggi()); g.voci = [['RISERVA-1', '🛟 Riserva'], ['RIPOSO', '😌 Riposo'], ['FIS~r1~BUF~1', '🧩 Buffer'],
-      ['FIS~r1~DELOAD~1', '🛌 De-load'], ['FIS~r1~DIP~1', '🃏 Dip'], ['FIS~r1~OFF~1', '🃏 Offloading'], ['FIS~r1~FIN~1', '📚 Settimana finale']].map(([k, t]) => ({ k, t, min: 30, speciale: true })); Stato.salva({ id: 'x', type: 'nota', updatedAt: 0, testo: 'x' }); return Studio.vociDelGiorno(oggi()).length; }""")
-    x = vista(pg); ok(fuori == 7 and conta(x) is None and not x['agenda'], 'riposo, riserva, buffer, de-load, dip, offloading e ripasso cumulativo restano fuori', (fuori, x)); pg.context.close()
+      ['FIS~r1~DELOAD~1', '🛌 De-load'], ['FIS~r1~DIP~1', '🃏 Dip'], ['FIS~r1~OFF~1', '🃏 Offloading']].map(([k, t]) => ({ k, t, min: 30, speciale: true })); Stato.salva({ id: 'x', type: 'nota', updatedAt: 0, testo: 'x' }); return Studio.vociDelGiorno(oggi()).length; }""")
+    x = vista(pg); ok(fuori == 6 and conta(x) is None and not x['agenda'], 'riposo, riserva, buffer, de-load, dip e offloading restano fuori', (fuori, x)); pg.context.close()
 
     # ---------- P5: il giro vero ----------
     pg = pagina(1, '2027-01-09', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3")
