@@ -40,7 +40,7 @@ const QuizPerche = (() => {
   return { box, azione };
 })();
 /** Il pannello «Note rapide» del quiz: a tastiera o a penna. */
-function pannelloNota(d: HTMLElement, r: SessioneQuizRec, x: VoceQuiz, indice: number, schede: SchedeQuiz, salva: (fai?: () => void) => void, stato: HTMLElement, bottone: (testo: string, fai: () => void) => HTMLButtonElement, seSalvato: (b: HTMLButtonElement, testo: string) => void): void {
+function pannelloNota(d: HTMLElement, r: SessioneQuizRec, x: VoceQuiz, schede: SchedeQuiz, salva: (fai?: () => void) => void, stato: HTMLElement, bottone: (testo: string, fai: () => void) => HTMLButtonElement, seSalvato: (b: HTMLButtonElement, testo: string) => void): void {
   const campo = h('textarea', { rows: 8, 'aria-label': 'Nota della domanda', value: x.nota || '',
     oninput: () => { x.nota = campo.value; salva(); } }) as HTMLTextAreaElement;
   // v0.72: nota anche a penna (stessa pagina degli appunti a mano), modo ricordato sul dispositivo
@@ -53,7 +53,7 @@ function pannelloNota(d: HTMLElement, r: SessioneQuizRec, x: VoceQuiz, indice: n
   const promuovi = bottone('Salva come appunto', () => {
     if (vuota()) { avviso('Scrivi prima la nota.'); return; }
     if (x.appunto && Stato.prendi<Appunto>(x.appunto)) { avviso('Appunto già creato: le modifiche alla nota rapida non lo sovrascrivono.'); return; }
-    const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + indice;
+    const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + x.d.id;   // 26/12: col posto nel quiz, tolta una domanda prima, un'altra prendeva lo stesso id e riscriveva l'appunto
     salva(() => {
       const a = Appunti.nuovo({ id, titolo: 'Dal quiz · ' + (t ? t.s.titolo : r.scheda.titolo), testo: campo.value,
         ...(x.notaMano && !manoVuota(x.notaMano) ? { mano: x.notaMano } : {}), ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}),
