@@ -3177,3 +3177,6 @@
 
 ## 06:40Z
 - 06:39Z D: sì a tutto tranne «Esci e cancella» (un percorso nuovo, molto raro); decide l'utente.
+
+## 06:43Z
+- 06:43Z E e D: 4 peggioramenti su 51, regola abbandonata.
