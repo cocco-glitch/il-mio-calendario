@@ -3014,3 +3014,6 @@
 
 ## 04:04Z
 - 04:04Z D: nessuna regressione stanotte; tre difetti vecchi sui nomi uguali, ad A e C.
+
+## 04:05Z
+- 04:04Z C: i ripassi oltre l'11/01 sono già gestiti su main; serve un «Ricalcola» dell'utente.
