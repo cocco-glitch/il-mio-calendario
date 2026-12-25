@@ -3368,3 +3368,6 @@
 
 ## 10:17Z
 - 10:17Z A: fefd0db1, 44 su 44; spinta unica sopra c69811bd.
+
+## 10:20Z
+- 10:20Z A: 12 casi rossi su f06d58c0; 1–11 ad A, 12 a F, dopo la spinta dei due commit pronti.
