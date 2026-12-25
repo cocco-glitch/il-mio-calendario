@@ -21,7 +21,8 @@ with sync_playwright() as p:
         c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = c.new_page(); pg.fermi = []; pg.rotto = False; pg.on('pageerror', lambda e: ok(False, 'errore di pagina %s' % e))
         pg.route('**/' + pezzo + '*', lambda r: r.abort() if pg.rotto else pg.fermi.append(r)); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
         pg.evaluate("d => Stato.salva({ id: 'qc-pl', type: 'qcreato', updatedAt: 0, titolo: 'Prova', materia: 'x', argomento: 'x', cosa: 'mix', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true)", D)
-        pg.evaluate("() => { CreaQuiz.tentativo(CreaQuiz.tutti().find(r => r.id === 'qc-pl'), undefined, 'neuro', () => {}); }"); pg.wait_for_selector('.qz-strumenti'); return pg
+        pg.evaluate("() => { CreaQuiz.tentativo(CreaQuiz.tutti().find(r => r.id === 'qc-pl'), undefined, 'neuro', () => {}); }"); pg.wait_for_selector('.qz-strumenti')
+        pg.wait_for_function("() => [...document.styleSheets].some(s => /quiz-sessione[.]css/.test(s.href || ''))", timeout=15000); return pg   # «Carico…» è scritto in quiz-sessione.css, che arriva 20-40 ms dopo il quiz: letto prima non c'è
     def arriva(pg, globale):   # il pezzo trattenuto arriva: si aspetta che ci sia e due disegni
         for r in pg.fermi: r.continue_()
         pg.fermi.clear(); pg.wait_for_function("() => typeof %s !== 'undefined'" % globale); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
@@ -41,16 +42,20 @@ with sync_playwright() as p:
     pg = quiz('quiz-configura.js'); pg.click('[data-az=fonti]'); pg.click('[data-az=fontisi]'); pg.click('.qz-strumenti button:has-text("Domande")'); pg.wait_for_selector('.qz-pannello[open]'); prima = pg.evaluate(CARICO)
     if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1])
     BUSY = "() => document.querySelector('.qz-pannello[open]').getAttribute('aria-busy')"; busy = [pg.evaluate(BUSY)]; arriva(pg, 'pannelloDomande'); dopo = pg.evaluate(CARICO); busy.append(pg.evaluate(BUSY)); ok(busy == ['true', None] and prima == [True, False] and dopo == [False, False], 'B «Domande» dopo una domanda annullata: Carico… mentre arriva, poi via (%s → %s)' % (prima, dopo))
+    def quando(pg, cond):   # testo della pagina nel momento in cui la condizione è vera: in due passi un ridisegno in mezzo (all'avvio: messaggio, scheletro per pochi ms, messaggio) dava ''. Al più 15 s, poi il testo com'è
+        try: return pg.wait_for_function("() => { const t = document.querySelector('main').innerText; return (%s) && t; }" % cond, timeout=15000).json_value()
+        except Exception: return pg.locator('main').inner_text()
     for rete in (True, False):
         for c in b.contexts: c.close()
         c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = c.new_page(); pg.fermi = []; pg.on('pageerror', lambda e: ok(False, 'errore di pagina %s' % e))
-        pg.route('**/biblioteca.js*', lambda r: pg.fermi.append(r) if rete else r.abort()); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate("vai('biblioteca')")
+        pg.route('**/biblioteca.js*', lambda r: pg.fermi.append(r) if rete else r.continue_() if pg.evaluate('!!window.rete') else r.abort()); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate("vai('biblioteca')")
         if rete:
             pg.wait_for_function("() => /biblioteca/.test(location.hash + document.querySelector('.tabbar [aria-current]')?.textContent.toLowerCase())"); n = pg.locator('main .scheletro').count(); arriva(pg, 'Biblioteca'); pg.wait_for_function("() => typeof BibliotecaPagina !== 'undefined'"); pg.wait_for_function("() => !document.querySelector('main .scheletro') && document.querySelector('main').innerText.trim()"); ok(n > 0, 'C Biblioteca: scheletro mentre il pezzo arriva, poi la pagina (%d)' % n)
         else:
-            pg.wait_for_function("() => document.querySelector('main').innerText.trim()", timeout=15000); t = pg.locator('main').inner_text(); ok('Non disponibile' in t and 'Serve la connessione la prima volta' in t and '.js' not in t, 'C Biblioteca senza rete: messaggio chiaro (%r)' % t[:90])
+            t = quando(pg, "/Non disponibile/.test(t)"); ok('Non disponibile' in t and 'Serve la connessione la prima volta' in t and '.js' not in t, 'C Biblioteca senza rete: messaggio chiaro (%r)' % t[:90])
             if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1].replace('.png', '_bib.png'))
-            pg.unroute('**/biblioteca.js*'); pg.evaluate("() => [...document.querySelectorAll('main button')].find(x => x.textContent === 'Riprova')?.click()"); pg.wait_for_function("() => typeof BibliotecaPagina !== 'undefined' && !document.querySelector('main .stato-vuoto button')?.textContent.includes('Riprova') && !document.querySelector('main .scheletro')"); t = pg.locator('main').inner_text(); ok('Non disponibile' not in t and 'Aggiungi' in t, 'C «Riprova» con la rete tornata apre la Biblioteca (%r)' % t[:60])
+            # la rete torna nell'istante del tocco: tornata prima, l'app si riprende da sola al primo ridisegno e il tasto non c'è più
+            pg.wait_for_function("() => { const x = [...document.querySelectorAll('main button')].find(x => x.textContent === 'Riprova'); if (x) { window.rete = 1; x.click(); } return !!x; }", timeout=15000); t = quando(pg, "typeof BibliotecaPagina !== 'undefined' && /Aggiungi/.test(t) && !/Riprova/.test(t) && !document.querySelector('main .scheletro')"); ok('Non disponibile' not in t and 'Aggiungi' in t, 'C «Riprova» con la rete tornata apre la Biblioteca (%r)' % t[:60])
     # D (6h.18): il tocco che avvia un quiz o apre «I miei quiz» si vede subito, e non apre due volte
     VIS = "() => [...document.querySelectorAll('dialog.visore[open]')].map(d => d.dataset.titolo + ' | ' + (d.querySelector('.scheletro') ? 'scheletro' : d.querySelector('.visore-corpo').innerText.trim().slice(0, 40)))"
     def studio(pezzo):
