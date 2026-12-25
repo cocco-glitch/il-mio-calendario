@@ -3773,3 +3773,6 @@
 
 ## 17:11Z
 - UTENTE: «sì, confermo tutte e tre» (pulsante «Ho capito», frasi di Ricalcola, nessun pulsante sul ripasso finale).
+
+## 17:11Z
+- UTENTE: «se D e i test dicono sì, metti online la quarta».
