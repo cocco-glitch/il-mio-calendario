@@ -5,6 +5,8 @@ Orologio all'8 e al 9/01, con 1 e 3 piani, dati inventati, servizi spenti.
 - P4 simulazione fatta = il suo record: si conta e non si propone più; di un altro piano non vale; annullata, torna da fare;
 - P5 revisione: senza simulazione, senza errori o già rivista ieri non si conta («0 su N» per sempre) e «Adesso» non la propone; finita davvero si segna da sé, chiusa a metà no;
 - P7 quiz cumulativo della settimana finale: riga in Agenda, fuori dal conto e da «Adesso», ma la tessera non dice «niente oggi»; P8 «Inizia la giornata» elenca le stesse prove;
+- P9 regola generale: in ogni giorno di ogni piano (AI di 17 e 28 giorni, generato con secondo giro e argomenti scritti a mano, del sito, ripasso importato), se il Piano mostra del lavoro Oggi non dice
+  «niente oggi» e il suo nome è in Agenda (dip e offloading solo nella tessera: carte a richiesta); se non ce n'è, lo dice;
 - P6 riposo, riserva, buffer e simili restano fuori; le prove dei giorni passati non sono «in ritardo»; a 360 px niente scorre di lato.
 Uso: python3 test/oggi_prove.py [cartella per le foto]"""
 import re, sys
@@ -92,6 +94,26 @@ with sync_playwright() as pw:
     pg = pagina(1, '2027-01-05'); fuori = pg.evaluate("""() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), g = p.giorni.find(g => g.data === ymd(oggi())) || p.giorni[0]; g.data = ymd(oggi()); g.voci = [['RISERVA-1', '🛟 Riserva'], ['RIPOSO', '😌 Riposo'], ['FIS~r1~BUF~1', '🧩 Buffer'],
       ['FIS~r1~DELOAD~1', '🛌 De-load'], ['FIS~r1~DIP~1', '🃏 Dip'], ['FIS~r1~OFF~1', '🃏 Offloading']].map(([k, t]) => ({ k, t, min: 30, speciale: true })); Stato.salva({ id: 'x', type: 'nota', updatedAt: 0, testo: 'x' }); return Studio.vociDelGiorno(oggi()).length; }""")
     x = vista(pg); ok(fuori == 6 and conta(x) is None and not x['agenda'], 'riposo, riserva, buffer, de-load, dip e offloading restano fuori', (fuori, x)); pg.context.close()
+
+    # ---------- P9: tutti i giorni di tutti i piani ----------
+    pg = pagina(1, '2026-12-14', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3 && Studio.pkPiani().length >= 2")
+    pg.evaluate(CREA, ['BIO', 'Biologia', 6, 17, {'dataTarget': '2026-12-31', 'maxOreGiorno': 6}, 'ai-r2'])
+    pg.evaluate("""async () => { await caricaChunk('piano-schede.js', () => typeof GeneraPiano !== 'undefined'); const o = { titolo: 'Storia', esame: '2027-01-05', inizio: '2026-12-15', modo: 'teoria', argomenti: ['C1.1', 'B1.1', 'TXT-1', 'TXT-2'], testi: { 'TXT-1': 'Rinascimento', 'TXT-2': 'Riforma' },
+      deboliPrima: false, giorniSett: [0, 1, 2, 3, 4, 5, 6], ore: 2, minArg: 120, riservaOgni: 5, simulazioni: 1, finale: 2, riposo: true, secondoGiro: true }, p = GeneraPiano.genera(o).piano; p.id = 'gen-p9';
+      p.giorni.push({ data: '2027-01-20', voci: [{ k: 'RIP-C1.1-7', t: '🔁 Ripasso Atomi C1.1 (7 giorni)', speciale: true, isRipassoFSRS: true }] }, { data: '2027-01-21', voci: [{ k: 'G2-C1.1', t: '🔁 Secondo giro · Chi 1.1', min: 120, speciale: true }] }); Studio.importa(p); }""")
+    # l'oracolo sta qui, scritto a mano dai titoli dei piani, non preso dall'app
+    NIENTE = re.compile(r'^\W*(Riposo|Riserva|Buffer|De-load)', re.I); CARTE = re.compile(r'^\W*(Dip post|Offloading)', re.I); pulito = lambda t: re.sub(r'^\W+', '', t)
+    piani = [p for p in pg.evaluate("() => Studio.pkPiani().map(p => p.id)")]; tipi, storti, giorni = set(), [], 0
+    for pid in piani:
+        pg.evaluate("ids => { for (const [x, via] of ids) Studio.nascondiPiano(x, via); }", [[x, x != pid] for x in piani])
+        for g in pg.evaluate("id => [...new Set(Studio.pkPiani().find(p => p.id === id).giorni.map(g => g.data))]", pid):
+            pg.clock.set_fixed_time(g + 'T09:00:00+01:00'); pg.evaluate("() => { UI.data = new Date(); vai('oggi'); }"); x = pg.evaluate(VISTA); voci = pg.evaluate("() => Studio.vociDelGiorno(oggi()).map(x => [x.v.t, !!x.v.speciale])"); giorni += 1
+            lavoro = [(t, s) for t, s in voci if not (s and NIENTE.match(t))]; righe = [t for t, s in lavoro if s and not CARTE.match(t)]; tipi |= {pulito(t).split(' ')[0] for t in righe}; tutte = pg.evaluate("() => studioDiOggi().filter(x => x.prova).length")
+            detta = 'niente oggi' in x['tessera'] or 'nessun piano' in x['tessera']
+            if detta == bool(lavoro) or tutte != len(righe) or (righe and not x['agenda']): storti.append((pid, g, x['tessera'], [t for t, _ in lavoro][:3], x['agenda'][:3]))
+    ok(giorni > 80 and not storti, 'in %d giorni di %d piani Oggi non è mai vuota se il Piano ha del lavoro, e lo dice se non ce n’è' % (giorni, len(piani)), storti[:3] + [len(storti)])
+    ok({'Rinascimento', 'Secondo', 'Ripasso', 'Simulazione', 'Settimana'} <= tipi, 'fra le voci provate ci sono argomento a mano, secondo giro, ripasso importato, simulazione e settimana finale', tipi)
+    pg.clock.set_fixed_time('2027-01-20T09:00:00+01:00'); pg.evaluate("ids => { for (const x of ids) Studio.nascondiPiano(x, x !== 'gen-p9'); }", piani); x = vista(pg); ok(x['agenda'] == ['Ripasso Atomi C1.1 (7 giorni)'] and x['tessera'].startswith('1 in programma') and x['largo'], 'ripasso importato: col suo titolo, visto e non contato', x); pg.context.close()
 
     # ---------- P5: il giro vero ----------
     pg = pagina(1, '2027-01-09', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3")

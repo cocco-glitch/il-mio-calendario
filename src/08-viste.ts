@@ -177,7 +177,7 @@ function vistaOggi(): HTMLElement {
 
 const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
 /** Gli step di oggi: [fatti, tutti, da quanti piani, anche quelli che non si contano]. */
-function stepDiOggi(): [number, number, number, number] { const tutte = studioDiOggi(), v = tutte.filter(x => x.fatto !== undefined); return [v.filter(x => x.fatto).length, v.length, new Set(v.map(x => x.p.id)).size, tutte.length]; }
+function stepDiOggi(): [number, number, number, number] { const v = studioDiOggi().filter(x => x.fatto !== undefined); return [v.filter(x => x.fatto).length, v.length, new Set(v.map(x => x.p.id)).size, Studio.vociDelGiorno(oggi()).filter(x => eStudio(x.v)).length]; }
 /** «Studio unico»: «Fisiologia, esame tra 20 giorni · 0 di 2 step oggi · 1 in ritardo» (D3), e si va al Piano. Senza niente da dire non c'è.
  *  Ogni pezzo va a capo intero, col suo puntino. */
 function statoStudio(): HTMLElement | null {
@@ -227,8 +227,8 @@ function riepilogoOggi(): HTMLElement {
 function agendaOggi(g: Date): HTMLElement {
   // 26/12 (6g.1.bt): simulazioni, verifiche e revisioni del piano per prime (l'elenco è corto); fatte, in fondo
   const prove = studioDiOggi().filter(x => x.prova), prova = (x: VoceOggi) => {
-    const et = nomeProva(x.v) + ' · ' + (materiaProva(x.p) || x.p.titolo);
-    return riga({ ora: x.v.min ? x.v.min + ' min' : '', peso: 0, el: lungo(h('button.voce-lista', { onclick: () => apriProva(x) }, h('span.barra', { style: { background: 'var(--tenue)' } }),
+    const et = etichettaProva(x);
+    return riga({ ora: x.v.min ? x.v.min + ' min' : '', peso: 0, el: lungo(h('button.voce-lista', { onclick: () => apriVoceGiorno(x) }, h('span.barra', { style: { background: 'var(--tenue)' } }),
       h('span.voce-corpo', null, h('span.voce-titolo', null, (x.fatto ? '✓ ' : '') + et))), () => voceAvviabile(x.v) ? MenuLungo.esame() : [], et) });
   };
   const k = ymd(g), aperti = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza);
