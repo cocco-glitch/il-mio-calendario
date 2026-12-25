@@ -100,9 +100,9 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
     else { Stato.salva({ ...prima, ...e, exdate: [...new Set([...(prima.exdate || []), ...(e.exdate || [])])], categoriaId: categoriaId || prima.categoriaId, checklist: prima.checklist, ics: imp }, true); esito.aggiornati++; }
   };
   const evento = (v: VoceIcs, id: string): Evento => {
-    const ini = v.inizio || ''; let fine = v.fine || ini;
-    if (v.tutto) fine = ymd(piuGiorni(daYmd(fine), v.fine && v.fine > ini ? -1 : 0)) + 'T23:59';
-    else if (!v.fine) fine = dtStr(piuMinuti(daDt(ini), 60));
+    // 25/12: una fine prima dell'inizio vale come una fine che manca. Si confronta nell'ora di qui, a fusi già convertiti: un volo Tokyo 17:00 – Los Angeles 10:00 è giusto
+    const ini = v.inizio || '', f = (v.fine || '').slice(0, v.tutto ? 10 : 16), dopo = f > ini;
+    const fine = v.tutto ? ymd(piuGiorni(daYmd(dopo ? f : ini), dopo ? -1 : 0)) + 'T23:59' : f >= ini ? f : dtStr(piuMinuti(daDt(ini), 60));
     return { id, type: 'evento', updatedAt: 0, titolo: v.titolo || '(senza titolo)', inizio: v.tutto ? ini + 'T00:00' : ini, fine, tuttoIlGiorno: !!v.tutto,
       luogo: v.luogo, note: v.note, categoriaId, rrule: v.rrule, exdate: v.exdate, promemoria: v.alarms, checklist: [] };
   };

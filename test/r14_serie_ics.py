@@ -72,6 +72,29 @@ with sync_playwright() as p:
     pg.evaluate("Stato.salva({ id: '11111111-2222-4333-8444-555555555555', type: 'evento', updatedAt: 0, titolo: 'Mio esame', inizio: '2026-12-20T09:00', fine: '2026-12-20T12:00', tuttoIlGiorno: false, checklist: [] })")
     e5 = pg.evaluate("() => importaIcs('BEGIN:VCALENDAR\\nBEGIN:VEVENT\\nUID:11111111-2222-4333-8444-555555555555@il-mio-calendario\\nDTSTART:20261220T080000Z\\nSUMMARY:Sostituito\\nEND:VEVENT\\nEND:VCALENDAR')")
     ok(pg.evaluate("Stato.prendi('11111111-2222-4333-8444-555555555555').titolo") == 'Mio esame' and e5['conservati'] == 1, 'U-013: UID di un evento dell\'app in un file esterno non lo sovrascrive (%s)' % e5)
+    # 25/12: una fine prima dell'inizio vale come una fine che manca (un'ora; un giorno se dura tutto il giorno). Si guarda l'ora di qui, a fusi convertiti. Dal pulsante, con un file vero
+    ROMA, NY, TOKYO, LA, GIORNO = 'TZID=Europe/Rome:', 'TZID=America/New_York:', 'TZID=Asia/Tokyo:', 'TZID=America/Los_Angeles:', 'VALUE=DATE:'
+    CASI = [('girato', ROMA + '20270111T100000', ROMA + '20270111T090000', '11T10:00', '11T11:00'), ('girato, la sera', ROMA + '20270111T233000', ROMA + '20270111T220000', '11T23:30', '12T00:30'),
+        ('senza fine', ROMA + '20270111T100000', None, '11T10:00', '11T11:00'), ('fine uguale', ROMA + '20270111T100000', ROMA + '20270111T100000', '11T10:00', '11T10:00'),
+        ('passa la mezzanotte', ROMA + '20270111T220000', ROMA + '20270112T013000', '11T22:00', '12T01:30'),
+        ('volo Tokyo-Los Angeles, atterra «prima»', TOKYO + '20270111T170000', LA + '20270111T100000', '11T09:00', '11T19:00'), ('volo Roma-New York', ROMA + '20270111T120000', NY + '20270111T150000', '11T12:00', '11T21:00'),
+        ('volo New York-Roma, di notte', NY + '20270111T200000', ROMA + '20270112T090000', '12T02:00', '12T09:00'), ('girato, ma non sembra', NY + '20270111T100000', ROMA + '20270111T150000', '11T16:00', '11T17:00'),
+        ('un giorno', GIORNO + '20270111', GIORNO + '20270112', '11T00:00', '11T23:59'), ('due giorni', GIORNO + '20270111', GIORNO + '20270113', '11T00:00', '12T23:59'), ('un giorno, senza fine', GIORNO + '20270111', None, '11T00:00', '11T23:59'),
+        ('un giorno, girato', GIORNO + '20270111', GIORNO + '20270109', '11T00:00', '11T23:59'), ('un giorno, fine con l’ora', GIORNO + '20270111', ROMA + '20270111T100000', '11T00:00', '11T23:59')]
+    LEGGI = "t => Stato.tutti('evento').filter(e => e.titolo.startsWith(t)).map(e => [e.titolo, e.inizio.slice(8), e.fine.slice(8)])"
+    def file(l, casi): return '\r\n'.join(['BEGIN:VCALENDAR'] + [r for i, c in enumerate(casi) for r in ['BEGIN:VEVENT', 'UID:%s%d@uni.it' % (l[:2], i), 'DTSTART;' + c[1]] + (['DTEND;' + c[2]] if c[2] else []) + ['SUMMARY:%s: %s' % (l, c[0]), 'END:VEVENT']] + ['END:VCALENDAR'])
+    def importa(nome, testo):
+        pg.evaluate("() => { document.getElementById('avvisi').textContent = ''; UI.altroSez = 'calendario'; vai('altro'); }"); pg.locator('input[accept^=".ics"]').set_input_files({'name': nome, 'mimeType': 'text/calendar', 'buffer': testo.encode()})
+        pg.get_by_role('button', name='Nessuna categoria').click(); pg.wait_for_function("n => document.getElementById('avvisi').textContent.includes('Da ' + n)", arg=nome); return pg.evaluate("() => document.getElementById('avvisi').textContent")
+    for l in ('Chimica', 'Contract law'):
+        a = importa(l + '.ics', file(l, CASI)); r = {x[0]: x[1:] for x in pg.evaluate(LEGGI, l)}
+        ok(len(r) == len(CASI) and '%d nuovi' % len(CASI) in a, '%s: nessun evento scartato (%d, %s)' % (l, len(r), a))
+        for n, _, _, i, f in CASI: ok(r.get(l + ': ' + n) == [i, f], '%s, %s: %s – %s (%s)' % (l, n, i, f, r.get(l + ': ' + n)))
+        a = importa(l + '.ics', file(l, CASI)); ok('%d già uguali' % len(CASI) in a, '%s: reimportato, niente cambia (%s)' % (l, a))
+        # importato con l'app di prima (fine girata, impronta di allora) e mai toccato: il reimport lo raddrizza; toccato qui: resta com'è
+        pg.evaluate("t => { for (const e of Stato.tutti('evento').filter(e => e.titolo === t + ': girato' || e.titolo === t + ': un giorno, girato')) { e.fine = e.tuttoIlGiorno ? '2027-01-09T23:59' : '2027-01-11T09:00'; e.ics = impronta(JSON.stringify([e.titolo, e.inizio, e.fine, e.tuttoIlGiorno, e.luogo || '', e.note || '', e.rrule || null, e.promemoria || []])); if (e.tuttoIlGiorno) e.note = 'mia'; Stato.salva(e, true); } }", l)
+        a = importa(l + '.ics', file(l, CASI)); r = {x[0]: x[1:] for x in pg.evaluate(LEGGI, l)}
+        ok(r[l + ': girato'] == ['11T10:00', '11T11:00'] and r[l + ': un giorno, girato'][1] == '09T23:59' and '1 aggiornato' in a and '1 non sovrascritto' in a, '%s: già importato girato → raddrizzato; se modificato qui resta (%s)' % (l, a))
     b.close()
 srv.shutdown()
 print('\n'.join(e for e in err if e.startswith('pageerror'))[:1500]); print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
