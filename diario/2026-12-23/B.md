@@ -3998,3 +3998,6 @@
 
 ## 21:00Z
 - 21:00Z F: 7b8746d6 su GitHub; u188_piano_avanzate instabile, causa cercata.
+
+## 21:03Z
+- 21:03Z C: 6g.1.bn corretta in locale, 15 su 108 → 0; 6g.1.be coi tempi veri a posto.
