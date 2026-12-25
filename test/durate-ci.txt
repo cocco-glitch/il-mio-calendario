@@ -741,3 +741,4 @@ audio_interrotto 40 m
 audio_appunto_riaperto 30 m
 perdita_muta 32 m
 scritto_intanto 6 m
+file_appunto_chiuso 90 m
