@@ -19,7 +19,7 @@ Le righe nuove sono state provate rosse col loro guasto due volte su due. Q1 era
 - «Nessuno» vuol dire nessuno dei 35 test più vicini. Gli altri ~65 sono stati provati solo su C18, l'unico senza un test nuovo: lo vede `ripassi_spostati`. Qualche riga nuova può quindi ripetere un test che c'è già.
 - R28 non si raggiunge con dati normali (dopo un ripasso la data è sempre da domani in poi): la riga lo fissa per dati insoliti.
 - È un guasto per punto, scelto a mano: 112 su 112 non vuol dire «nessun errore possibile».
-- Fuori da qui: ripassi delle domande dei quiz (5.12) e seconda parte (tetti del giorno, unione fra dispositivi, carte modificate o nate da errori, mazzi di un piano eliminato, ripasso finale).
+- Fuori da qui: ripassi delle domande dei quiz (5.12). La seconda parte (tetti del giorno, unione fra dispositivi, carte modificate o nate da errori, mazzi dei piani, ripasso finale) è in fondo.
 
 | Guasto | Operazione | Che cosa succederebbe | Chi lo vede |
 |---|---|---|---|
@@ -135,3 +135,115 @@ Le righe nuove sono state provate rosse col loro guasto due volte su due. Q1 era
 | K3 | concetti | due quiz lo stesso giorno: due ripassi | `concetti.mjs` (Suite Node: esegue il calcolo), `guasti_ripassi` riga K3 |
 | K4 | concetti | giorni passati ignorati | `orologio_ripassi`, `guasti_ripassi` riga K4 |
 | K5 | concetti | due voti lo stesso giorno nel registro | `concetti.mjs` (Suite Node: esegue il calcolo), `guasti_ripassi` riga K5 |
+
+# Seconda parte: tetti, unione fra dispositivi, carte modificate, mazzi dei piani, ripasso finale
+
+**Metodo:** come sopra. 89 guasti sigillati prima di provarli (sha256 `6c84771c…a12a0`, 25/12 15:23Z). Ognuno provato con i test più vicini alla sua operazione.
+N1 come scritto non compilava: `if (!nuovi.length || v) return v;` è diventato `if (nuovi.length < 1e9) return v;`, stesso danno (vince l'ultimo dispositivo).
+I 16 non visti dai più vicini sono poi passati per tutta la suite, messi insieme in una sola build: 699 test Python (`prestazioni` esclusa), 47 Node e la Suite Node. Ogni test Python rosso è stato riprovato con un guasto alla volta.
+
+| | Guasti |
+|---|---|
+| Già visti dai test più vicini | 73 |
+| Visti solo da un altro test della suite, ora anche da `test/guasti_ripassi2.py` | 6 (T3, B2, Z6, Z7, Z8, Z9) |
+| Non visti da nessun test Python, ora coperti da `test/guasti_ripassi2.py` | 10 (T2, T14, N17, N19, E3, X7, X8, B3, Z1, Z11) |
+| Scoperti | 0 |
+
+Le righe nuove sono rosse col loro guasto due volte su due e verdi senza. Nessun difetto dell'app trovato. B2 e B3 fanno diventare rosso anche `finequiz.mjs`, ma quello legge il testo del codice: non vale come «visto».
+
+**Limiti**
+- Con 16 guasti nella stessa build due potrebbero compensarsi: improbabile, non escluso.
+- «A schermo o nascosto» è un giudizio letto dal codice, non una prova con persone.
+- È un guasto per punto, scelto a mano: 89 su 89 non vuol dire «nessun errore possibile».
+
+| Guasto | Operazione | Che cosa succederebbe | Chi lo vede | Si noterebbe? (solo i 16) |
+|---|---|---|---|---|
+| T1 | carte nuove | le nuove già viste oggi non si contano: altre 20 a ogni giro | `carte_operazioni` |  |
+| T2 | carte nuove | i ripassi di oggi tolgono posto alle nuove | **nessuno dei più vicini** → `guasti_ripassi2` riga T2 | nascosto: oggi le carte nuove sono meno, senza dirlo |
+| T3 | carte nuove | carte nuove a 3 giorni dall'esame | **nessuno dei più vicini** (nella suite: `finequiz`) → `guasti_ripassi2` riga T3 | a schermo: carte nuove a ridosso dell’esame |
+| T4 | carte nuove | ripasso chiesto a mano: nessuna carta prima dell'esame | `carte_richiesta` |  |
+| T5 | carte nuove | limite scelto dall'utente ignorato | `carte_operazioni` |  |
+| T6 | ripassi | limite scelto dall'utente ignorato | `guasti_ripassi` |  |
+| T7 | ripassi | nessun tetto ai ripassi | `guasti_ripassi` |  |
+| T8 | ripassi | prima dell'esame il tetto lascia fuori carte di turno | `ripasso_conto` |  |
+| T9 | conto | il conto promette nuove oltre il limite | `carte_operazioni` |  |
+| T10 | conto | il conto promette ripassi oltre il tetto | `ripasso_conto` |  |
+| T11 | conto | il conto dimentica le carte di turno prima dell'esame | `ripasso_conto` |  |
+| T12 | coda pronta | dopo un voto la coda resta quella di prima | `carte_operazioni` |  |
+| T13 | coda pronta | a mezzanotte la coda resta quella di ieri | `cambio_giorno` |  |
+| T14 | argomenti | il tetto riparte dopo ogni ripasso fatto | **nessuno dei più vicini** → `guasti_ripassi2` riga T14 | a schermo: fatto un ripasso ne compare un altro |
+| T15 | argomenti | un argomento appena studiato conta come ripasso fatto | `f2` |  |
+| N1 | voti mancanti | vince l'ultimo: il voto dell'altro dispositivo sparisce | `memoria_unione` |  |
+| N2 | annullati | un voto annullato torna | `memoria_unione` |  |
+| N3 | un voto al giorno | argomenti: due voti lo stesso giorno contati due volte | `memoria_unione` |  |
+| N4 | voti uguali | i voti in comune si contano due volte | `memoria_unione` |  |
+| N5 | log tagliato | voti vecchi contati due volte | `memoria_unione` |  |
+| N6 | due account | ripassi di due account mescolati | `memoria_unione` |  |
+| N7 | base | si riparte dalla copia sbagliata | `voti_tolti` |  |
+| N8 | conteggio | numero di ripassi fermo dopo l'unione | `memoria_unione` |  |
+| N9 | data | un giorno dopo, dopo l'unione | `memoria_unione` |  |
+| N10 | data | la data non segue i voti uniti | `memoria_unione` |  |
+| N11 | data | dimenticata altrove: non torna subito | `memoria_unione` |  |
+| N12 | invio | l'unione non riparte verso l'altro dispositivo | `memoria_unione` |  |
+| N13 | voti tolti | il voto annullato rientra dall'altra copia | `voti_tolti` |  |
+| N14 | voti tolti | annullato l'unico voto: il voto dell'altro si perde | `voti_tolti` |  |
+| N15 | voti tolti | voto tolto ancora nel conteggio | `voti_tolti` |  |
+| N16 | voti tolti | tolto un voto, la data è quella dell'ultimo ripasso | `voti_tolti` |  |
+| N17 | voti credibili | voti con l'orologio sbagliato tornano con l'unione | **nessuno dei più vicini** → `guasti_ripassi2` riga N17 | nascosto: la data del prossimo ripasso è sbagliata |
+| N18 | ordine | voti uniti non in ordine di data | `memoria_unione` |  |
+| N19 | argomenti | schede usate altrove dimenticate: si ripropone la stessa | **nessuno dei più vicini** → `guasti_ripassi2` riga N19 | nascosto: torna la stessa scheda invece di una nuova |
+| N20 | concetti | verifiche dell'altro dispositivo perse | `memoria_unione` |  |
+| N21 | argomenti | corretto il voto di oggi, si riparte dallo stato sbagliato | `memoria_unione` |  |
+| N22 | log unito | storia dei voti tagliata a 5 | `memoria_unione` |  |
+| X1 | domanda corretta | corretta la domanda, i ripassi si perdono | `ripassi_spostati` |  |
+| X2 | carta inversa | corretta la domanda, si perdono i ripassi del verso inverso | `carte` |  |
+| X3 | carta inversa | corretta la domanda, il verso inverso sparisce | `carte` |  |
+| X4 | legame | l'altro dispositivo vota la carta di prima: voto perso | `ripassi_spostati` |  |
+| X5 | arrivo tardivo | ripassi arrivati sull'id di prima persi | `ripassi_spostati` |  |
+| X6 | arrivo tardivo | chi ha più ripassi li perde nell'unione | `ripassi_spostati` |  |
+| X7 | inversa in arrivo | ripassi del verso inverso finiscono sul dritto | **nessuno dei più vicini** → `guasti_ripassi2` riga X7 | nascosto: la carta riparte da un’altra storia |
+| X8 | riscrittura | una carta diversa eredita i ripassi | **nessuno dei più vicini** → `guasti_ripassi2` riga X8 | nascosto: una carta mai studiata risulta già nota |
+| X9 | riscrittura | refuso corretto: si riparte da zero | `ripassi_spostati` |  |
+| X10 | risposta | domanda simile con un'altra risposta: eredita i ripassi | `ripassi_spostati` |  |
+| X11 | riscrivere da capo | domanda salvata a metà: si riparte da zero | `ripassi_spostati` |  |
+| X12 | risposta riscritta | risposta riscritta da capo: si riparte da zero | `condividi_mazzo` |  |
+| X13 | aggiunta a mano | una carta aggiunta cancella la simile | `carta_aggiunta` |  |
+| X14 | carta rimessa | una carta nuova prende i ripassi di un'altra eliminata | `carta_aggiunta` |  |
+| X15 | seconda risposta | seconda risposta alla stessa domanda: carta non creata | `carta_aggiunta` |  |
+| X16 | verso legame | la carta corretta non si ritrova dall'id di prima | `ripassi_spostati` |  |
+| B1 | carta da un errore | lo stesso errore riscrive la carta | `domande` |  |
+| B2 | carta da un errore | due errori sullo stesso concetto: due carte | **nessuno dei più vicini** (nella suite: `fogli_altrove`) → `guasti_ripassi2` riga B2 | a schermo: due carte sullo stesso concetto |
+| B3 | impostazione | «mai» ignorato: carte create lo stesso | **nessuno dei più vicini** → `guasti_ripassi2` riga B3 | a schermo: carte che avevi detto di non volere |
+| B4 | mazzo | errori di argomenti diversi in un mazzo solo | `finequiz` |  |
+| B5 | ripasso degli errori | mazzo degli errori senza argomento: fuori dal ripasso prima dell'esame | `domande` |  |
+| Z1 | id del mazzo | due argomenti con lo stesso mazzo | **nessuno dei più vicini** → `guasti_ripassi2` riga Z1 | a schermo: carte di un altro argomento nel mazzo |
+| Z2 | elimina il piano | «Elimina il piano» elimina anche i mazzi | `mazzi_piani` |  |
+| Z3 | elimina il piano | carte lasciate senza mazzo | `mazzi_piani` |  |
+| Z4 | mazzi rimasti | «Tieni» non vale: si richiede sempre | `mazzi_piani` |  |
+| Z5 | mazzi rimasti | propone di eliminare i mazzi di un piano vivo | `mazzi_piani` |  |
+| Z6 | argomento eliminato | mazzo eliminato: si ripassano tutte le carte | **nessuno dei più vicini** (nella suite: `ripasso_flashcard`) → `guasti_ripassi2` riga Z6 | a schermo: tornano carte di un mazzo eliminato |
+| Z7 | argomento | ripasso dell'argomento: le scadute non vengono prima | **nessuno dei più vicini** (nella suite: `ripasso_flashcard`) → `guasti_ripassi2` riga Z7 | nascosto: l’ordine sembra normale |
+| Z8 | piano rifatto | due argomenti con lo stesso titolo: mazzo al piano sbagliato | **nessuno dei più vicini** (nella suite: `studio_materie`) → `guasti_ripassi2` riga Z8 | a schermo: carte sotto l’argomento sbagliato |
+| Z9 | piano rifatto | mazzo passato a un piano di un'altra materia | **nessuno dei più vicini** (nella suite: `studio_materie`) → `guasti_ripassi2` riga Z9 | a schermo: carte di un’altra materia |
+| Z10 | piano rifatto | piano rifatto: le carte di prima fuori dai ripassi dell'argomento | `ripasso_conto` |  |
+| Z11 | mazzo del piano | il mazzo si rifà a ogni apertura: nome e scelte persi | **nessuno dei più vicini** → `guasti_ripassi2` riga Z11 | a schermo: il nome dato da te sparisce |
+| E1 | finestra | il ripasso finale parte 2 giorni prima | `ripasso_finale` |  |
+| E2 | giorno dell'esame | carte in più il giorno dell'esame | `ripasso_finale` |  |
+| E3 | già in programma | torna anche chi ha già una data prima dell'esame | **nessuno dei più vicini** → `guasti_ripassi2` riga E3 | nascosto: più carte nel ripasso finale, senza un perché |
+| E4 | già ripassate | ripassata nei 7 giorni prima: torna di nuovo | `ripasso_finale` |  |
+| E5 | parte del giorno | ogni ripasso fatto ne fa comparire un altro | `ripasso_finale` |  |
+| E6 | parte del giorno | tutte il primo giorno invece che divise | `ripasso_finale` |  |
+| E7 | parte del giorno | poche carte: non tornano prima dell'esame | `ripasso_finale` |  |
+| E8 | ordine | prima le più forti | `ripasso_finale` |  |
+| E9 | materia | carte di un'altra materia prima dell'esame | `ripasso_finale` |  |
+| E10 | esame senza materia | esame senza materia: nessun ripasso finale | `ripasso_finale` |  |
+| E11 | piano | carte già ripassate dal piano: doppie | `ripasso_finale` |  |
+| E12 | ripasso unico | ripasso unico: non torna negli ultimi 3 giorni | `ripasso_finale` |  |
+| E13 | memoria pronta | dopo un voto l'elenco del giorno resta quello di prima | `ripasso_finale` |  |
+| E14 | tipi | flashcard e appunti fuori dal ripasso finale | `ripasso_finale` |  |
+| E15 | domande dei quiz | domande dei quiz fuori dal ripasso finale | `ripasso_finale` |  |
+| H1 | un voto al giorno | riaprendo il ripasso ogni «Bene» allontana la carta | `carta_annulla` |  |
+| H2 | un voto al giorno | un errore nello stesso giorno non conta | `carta_annulla` |  |
+| H3 | «Di nuovo» | dimenticata: non torna nella sessione | `carta_annulla` |  |
+| H4 | annulla | annullato «Di nuovo»: la carta resta doppia in coda | `carta_annulla` |  |
+| H5 | annulla | «Annulla» torna indietro ma il voto resta | `carta_annulla` |  |
