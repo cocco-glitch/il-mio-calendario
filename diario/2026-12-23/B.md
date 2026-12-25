@@ -4016,3 +4016,6 @@
 
 ## 21:07Z
 - 21:07Z A RIPARTENZA: ramo claude/fervent-rubin-eg8l0r, testa attesa e0913806 (6c34420f + e0913806, Centro quiz, per il 27), pre-push in corso; se il remoto è ancora d771c479 guardare la causa. File: src/su-richiesta/07-strumentiquiz.ts, 07-aiuti.ts voce step, test/fonti_rimaste_fuori.py. Aspetta il sì dell'utente su cinque testi; NOVITÀ la mette C. Dopo l'11/01: sottocartelle, 6g.1.bm, 6g.1.bl, conto «Cerco…», collegamenti in «Recenti», blocchi 1 e 3 di SPAZIO-APP.md, ora ripetuta nelle notifiche, «nuova versione / libro diverso».
+
+## 21:08Z
+- 21:08Z D: limiti F1-F10 per 6g.1.bo prima della cura; sì a 7b8746d6 (Calendario girato).
