@@ -3911,3 +3911,6 @@
 
 ## 19:37Z
 - 19:28Z D: SÌ ad ab27100e, a CI verde. 19:37Z A: 01bc2c67 su GitHub.
+
+## 19:39Z
+- 19:39Z C: ff6e07cb in locale; D ha fissato i limiti per avvisi e piani.
