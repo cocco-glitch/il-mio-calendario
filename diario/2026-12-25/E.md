@@ -12,3 +12,7 @@
 - hash: 954fa258 coda, 2098976b recupero, 247d737f NOVITÀ = X (ab27100e + 3); unione 8de1ef6b col suo ramo.
 - prova: 18 test vicini su 18 verdi su X. Non lanciate la suite intera e il banco di D.
 - limite «Esci soltanto» + altro account: la frase di oggi dice già che cosa fare; limite nel documento, commit a parte.
+
+## 21:54Z
+- stima corretta: 22 minuti invece di 4, il pre-push ha scelto 52 test (55 file di codice nell'unione); 11 su 52 finiti, nessun rosso; fine 22:07-22:10Z.
+- 6g.1.x3 preso per il 28: legge i chiamanti, prove a spinta finita.
