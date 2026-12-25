@@ -192,6 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-26', 'Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.', ['pianoaltro']],
     ['2026-12-25', 'Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.', ['scollega']],
     ['2026-12-25', 'Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».', ['apstrumenti']],
     ['2026-12-25', 'Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.', ['quiavevi']],
@@ -203,7 +204,6 @@ const Aiuti = (() => {
     ['2026-12-25', 'Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.', ['pianoaltro']],
     ['2026-12-25', 'Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.', ['bibclaude']],
     ['2026-12-25', 'Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.', ['bibviste']],
-    ['2026-12-25', 'Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.', ['lezione']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
