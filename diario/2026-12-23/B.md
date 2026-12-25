@@ -3587,3 +3587,6 @@
 
 ## 13:56Z
 - 13:57Z E: push di b42c97e2 e 581bca7e partito; 3.3.i.d corretto in locale.
+
+## 14:03Z
+- UTENTE «si tutte»: riquadro e sua riga, riga sull'audio, terza uscita online con CI verde e sì di D, frase «Appunto eliminato: …» (quarta).
