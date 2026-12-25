@@ -1,10 +1,11 @@
-"""25/12/2026 (6g.1.ab): «Esci e cancella» non butta via ciò che cambia mentre esce, e aspetta la sincronizzazione già partita. 360 px, Drive finto, dati inventati.
-- X1 una sincronizzazione è già in corso: si aspetta che finisca, poi si esce; prima diceva «Drive non raggiungibile» con Drive che rispondeva;
-- X2 una modifica fatta mentre la domanda è aperta (o durante la copia dei PDF) arriva su Drive prima di cancellare; X3 se in quel momento la rete cade non si cancella niente;
-- X5 lo stesso mentre i PDF si copiano, e il libro sa della sua copia;
-- X4 senza rete «Da Drive» dice che manca la connessione, non «Accedi a Google»; con la rete e senza accesso resta la richiesta di accedere.
+"""25/12/2026 (6g.1.ab, difetto ALTO confermato da D): «Esci e cancella» non butta via ciò che cambia mentre esce. 360 px, Drive finto, dati inventati. La cancellazione è quella vera; si ferma solo la ricarica.
+- X1 sincronizzazione già in corso: si aspetta, poi si esce (prima: «Drive non raggiungibile» con Drive che rispondeva);
+- X2 modifica fatta con la domanda aperta e X5 mentre i PDF si copiano: su Drive prima di cancellare, e il libro sa della sua copia; X3 e X6 lo stesso, ma poi la rete cade: non si cancella niente;
+- X7 niente PDF e niente domanda: modifica mentre l'ultima sincronizzazione carica (il caso più comune); X8 modifica da una seconda finestra con la domanda aperta, X9 mentre i PDF si copiano;
+- X10 la seconda finestra scrive nell'ultimo istante, dopo il controllo: la cancellazione si ferma, si rispedisce e poi si cancella; X11 cambia in continuazione: dopo 6 giri non si cancella e si dice;
+- X12 un PDF aggiunto dopo il sì alla domanda: si richiede; X13 il motivo detto è quello vero (Drive pieno); X4 senza rete «Da Drive» dice che manca la connessione.
 Uso: python3 test/esci_cancella.py"""
-import os
+import json, os
 from playwright.sync_api import sync_playwright
 from comune import servi
 from drive_finto import Drive, dispositivo
@@ -15,14 +16,16 @@ def ok(c, m, dato=''):
     if not c: err.append(m)
 SALVA = "async id => { await Stato.salva({ id, type: 'task', updatedAt: 0, titolo: id }); await Stato.scritto(); }"
 # l'uscita ricarica la pagina: la si ferma per leggere com'è finita
-SPIA = "() => { window.__via = 0; window.__avvisi = []; const v = Privacy.svuotaAccount; Privacy.svuotaAccount = async (...a) => { window.__via++; return 0; }; Drive.logout = () => { throw new Error('fine'); }; const a = window.avviso; new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => __avvisi.push(n.textContent || '')))).observe(document.body, { childList: true, subtree: true }); }"
+# `__via` = cancellazioni finite; Drive.logout ferma tutto prima della ricarica
+SPIA = """() => { window.__via = 0; window.__avvisi = []; const v = Stato.svuotaLocale; Stato.svuotaLocale = async function (...a) { const r = await v.apply(this, a); if (r !== false) window.__via++; return r; }; Drive.logout = () => { throw new Error('fine'); };
+  new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => __avvisi.push(n.textContent || '')))).observe(document.body, { childList: true, subtree: true }); }"""
 ESCI = "() => { window.__fine = 0; Privacy.esci(true).catch(() => 0).finally(() => { window.__fine = 1; }); }"
 
 with sync_playwright() as p:
     b = p.chromium.launch()
     def app():
         d = Drive(); pg = dispositivo(b, BASE, d); pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => Drive.sincronizza(true)"); pg.wait_for_function("() => Drive.stato.sync === 'ok'"); pg.evaluate("async () => { await caricaChunk('proteggi.js', () => typeof Proteggi !== 'undefined'); }"); pg.evaluate(SPIA); return d, pg
-    male = lambda pg: [x for x in pg.evaluate('() => __avvisi') if 'Drive non raggiungibile' in x]
+    male = lambda pg: [x for x in pg.evaluate('() => __avvisi') if 'on cancello nulla' in x]
 
     # X1
     d, pg = app(); pg.evaluate("() => { const v = window.fetch; window.__lento = 700; window.fetch = async (...a) => { if (String(a[0]).includes('googleapis')) await new Promise(r => setTimeout(r, __lento)); return v(...a); }; }")
@@ -43,6 +46,42 @@ with sync_playwright() as p:
       await Drive.sincronizza(false); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); CopiaPdf.copiaTutti = async () => { window.__copia = 1; await new Promise(r => { window.__via2 = r; }); const l = Stato.prendi('lib-x'); l.pdf[0].drive = 'copia-1'; await Stato.salva(l); return 0; }; }""")
     pg.evaluate(ESCI); pg.wait_for_function('() => window.__copia'); pg.evaluate(SALVA, 'tardi-copia'); pg.evaluate('() => __via2()'); pg.wait_for_function('() => __fine === 1', timeout=60000); r = d.record()
     ok(pg.evaluate('() => __via') == 1 and 'tardi-copia' in r, 'X5 modifica fatta mentre i PDF si copiano: su Drive prima di cancellare', sorted(r)); ok((r.get('lib-x') or {}).get('pdf', [{}])[0].get('drive') == 'copia-1', 'X5 anche il libro sa della sua copia su Drive', r.get('lib-x')); pg.context.close()
+
+    DOMANDA = "() => localStorage.setItem('imc-allegati-attesa', '[{}]')"   # un'immagine che non sale: la domanda compare
+    COPIA = """async () => { const h = 'a'.repeat(64); await Stato.salva({ id: 'lib-x', type: 'libro', updatedAt: 0, nome: 'Dispensa', materia: 'Storia', fonte: 'auto', mappa: null, pdf: [{ nome: 'Dispensa.pdf', id: 'locale-' + h, versione: h, pagine: 3 }] }); await Stato.scritto();
+      await Drive.sincronizza(false); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); CopiaPdf.copiaTutti = async () => { if (Stato.prendi('lib-x').pdf[0].drive) return 0; window.__copia = 1; await new Promise(r => { window.__via2 = r; }); if (window.__senzaRete) return 1; const l = Stato.prendi('lib-x'); l.pdf[0].drive = 'copia-1'; await Stato.salva(l); return 0; }; }"""
+    fine = lambda pg: pg.wait_for_function('() => __fine === 1', timeout=90000)
+    conferma = lambda pg: pg.locator('.dialogo button', has_text='Esci e cancellale')
+    # X6: copia, modifica, poi la rete cade
+    d, pg = app(); pg.evaluate(COPIA); pg.evaluate(ESCI); pg.wait_for_function('() => window.__copia'); pg.evaluate(SALVA, 'tardi'); pg.evaluate("() => { window.__senzaRete = true; __via2(); }"); pg.wait_for_function("() => __fine === 1 || !!document.querySelector('.dialogo')", timeout=60000)
+    if conferma(pg).is_visible(): conferma(pg).click()
+    fine(pg); ok(pg.evaluate('() => __via') == 0 and pg.evaluate("() => !!Stato.prendi('tardi')") and any('on cancello nulla' in x for x in pg.evaluate('() => __avvisi')), 'X6 modifica durante la copia, poi la rete cade: non si cancella niente, e si dice', [pg.evaluate('() => __via'), pg.evaluate('() => __avvisi')[-2:]]); pg.context.close()
+    # X7
+    d, pg = app(); pg.evaluate(SALVA, 'prima'); pg.evaluate("""() => { const v = window.fetch; window.fetch = async (...a) => { const su = String(a[0]).includes('/upload/') && !window.__su; if (su) { window.__su = 1; const r = await v(...a); await new Promise(ok => { window.__libera = ok; }); return r; } return v(...a); }; }""")
+    pg.evaluate(ESCI); pg.wait_for_function('() => window.__libera'); pg.evaluate(SALVA, 'tardi'); pg.evaluate('() => __libera()'); fine(pg); ok(pg.evaluate('() => __via') == 1 and 'tardi' in d.record(), 'X7 senza PDF e senza domanda, modifica durante l’ultimo caricamento: su Drive prima di cancellare', [pg.evaluate('() => __via'), 'tardi' in d.record()]); pg.context.close()
+    # X8, X9: seconda finestra
+    for n in ('X8', 'X9'):
+        d, pg = app(); due = dispositivo(b, BASE, d, ctx=pg.context); due.evaluate("() => { window.__senzaRete = true; }")   # non spedisce lei: conta solo ciò che fa la prima
+        pg.evaluate(DOMANDA if n == 'X8' else COPIA); pg.evaluate(ESCI)
+        if n == 'X8': conferma(pg).wait_for()
+        else: pg.wait_for_function('() => window.__copia')
+        due.evaluate(SALVA, 'due'); conferma(pg).click() if n == 'X8' else pg.evaluate('() => __via2()'); fine(pg)
+        ok(pg.evaluate('() => __via') == 1 and 'due' in d.record(), n + ' modifica dalla seconda finestra ' + ('con la domanda aperta' if n == 'X8' else 'durante la copia') + ': su Drive prima di cancellare', [pg.evaluate('() => __via'), 'due' in d.record()]); pg.context.close()
+    # X10: scrive sul disco dopo il controllo, e la prima finestra non ne riceve notizia
+    d, pg = app(); due = dispositivo(b, BASE, d, ctx=pg.context); due.evaluate("() => { window.__senzaRete = true; }")
+    pg.evaluate("""() => { const v = DB.soli; window.__giri = 0; DB.soli = async () => { await v(); if (__giri++) return; await new Promise((ok, no) => { const q = indexedDB.open('il-mio-calendario'); q.onsuccess = () => { const d = q.result, n = [...d.objectStoreNames].find(x => /rec/.test(x)) || d.objectStoreNames[0], t = d.transaction(n, 'readwrite'); t.objectStore(n).put({ id: 'ultimo', type: 'task', titolo: 'ultimo', updatedAt: Date.now() + 1 }); t.oncomplete = () => { d.close(); ok(); }; t.onerror = no; }; q.onerror = no; }); }; }""")
+    pg.evaluate(ESCI); fine(pg); ok(pg.evaluate('() => [__via, __giri]') == [1, 2] and 'ultimo' in d.record(), 'X10 scritta nell’ultimo istante: ci si ferma, si rispedisce, poi si cancella', [pg.evaluate('() => [__via, __giri]'), 'ultimo' in d.record()])
+    ok(pg.evaluate("() => !Stato.prendi('ultimo')"), 'X10 alla fine il dispositivo è vuoto'); pg.context.close()
+    # X11
+    d, pg = app(); pg.evaluate("() => { let n = 0; const v = Drive.sincronizza; Drive.sincronizza = async (...a) => { await v(...a); await Stato.salva({ id: 'n' + n++, type: 'task', updatedAt: 0, titolo: 'x' }); }; }"); pg.evaluate(ESCI); fine(pg)
+    ok(pg.evaluate('() => __via') == 0 and any('modific' in x and 'on cancello nulla' in x for x in pg.evaluate('() => __avvisi')) and not pg.evaluate('() => document.body.inert'), 'X11 cambia di continuo: non si cancella, si dice e l’app si usa ancora', [pg.evaluate('() => __via'), pg.evaluate('() => __avvisi')[-2:]]); pg.context.close()
+    # X12
+    d, pg = app(); pg.evaluate(DOMANDA); pg.evaluate(ESCI); conferma(pg).wait_for(); pg.evaluate("() => { localStorage.setItem('imc-allegati-attesa', '[{},{}]'); }"); pg.evaluate(SALVA, 'x'); conferma(pg).click(); pg.wait_for_function("() => __fine === 1 || /2 immagini/.test(document.querySelector('.dialogo')?.innerText || '')", timeout=30000)
+    if pg.evaluate('() => !__fine'): pg.locator('.dialogo button.btn.neutro', has_text='Annulla').click()
+    fine(pg); ok(pg.evaluate('() => __via') == 0, 'X12 qualcosa in più solo qui dopo il sì: si richiede, e «Annulla» non cancella'); pg.context.close()
+    # X13
+    d, pg = app(); pg.evaluate(SALVA, 'y'); d.prima = lambda m, u, c: (403, json.dumps({'error': {'code': 403, 'message': "The user's Drive storage quota has been exceeded.", 'errors': [{'reason': 'storageQuotaExceeded'}]}})) if u.startswith('/upload/') else None
+    pg.evaluate(ESCI); fine(pg); a = [x for x in pg.evaluate('() => __avvisi') if 'on cancello nulla' in x]; ok(pg.evaluate('() => __via') == 0 and a and 'non raggiungibile' not in a[0], 'X13 Drive pieno: non si cancella, e il motivo è quello (%s)' % (a[:1] or ''), pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')); pg.context.close()
 
     # X4
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT'); ctx.route('**/*google*/**', lambda r: r.abort()); pg = ctx.new_page(); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => { Drive.login = () => { window.__login = (window.__login || 0) + 1; }; }")

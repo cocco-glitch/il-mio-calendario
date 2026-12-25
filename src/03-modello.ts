@@ -722,8 +722,16 @@ const Stato = (() => {
     superate: (): Rec[] => Array.from(opachi.values()).filter(o => rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0)).map(involucro),
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
-    async svuotaLocale(): Promise<void> {
+    /** 25/12 (6g.1.ab): `seSi` si chiede all'ultimo, con le altre schede già ferme e il disco riletto (ciò che hanno scritto può non essere arrivato qui): fra il sì e la cancellazione non c'è nessuna attesa.
+     *  Con un no non si cancella niente e torna false. */
+    async svuotaLocale(seSi?: () => boolean): Promise<boolean> {
+      const segno = DB.segno?.() || null;
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
+      if (seSi) {
+        const disco = DB.modo === 'idb' ? await DB.apri().catch(() => null) : [], nuovi = disco?.filter(r => r.type !== 'parte' && !opachi.has(r.id) && !(rec.get(r.id)?.updatedAt! >= (r.updatedAt || 0)));
+        if (nuovi?.length) this.unisci(nuovi, 'unisci', true);
+        if (!disco || !seSi()) { DB.rinuncia?.(segno); svuoto = false; notifica(); return false; }
+      }
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
       try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
@@ -732,6 +740,7 @@ const Stato = (() => {
         const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
       }
       finally { DB.segna?.(); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
+      return true;
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { const via = ids.concat(ids.map(i => 'parte:' + i)); DB.segna?.(via); for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(ids); ver++; gen++; await DB.rimuovi(via); DB.segna?.(via); notifica(); },   // due segni: una scheda aperta in mezzo li ha riletti

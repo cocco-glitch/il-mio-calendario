@@ -55,9 +55,10 @@ const Privacy = (() => {
     try { if (typeof caches !== 'undefined') await caches.delete('imc-pdf'); } catch (e) { console.warn('Privacy: cache PDF non cancellata', e); }
     try { if (typeof caches !== 'undefined') await caches.delete('imc-testo-pdf'); } catch (e) { console.warn('Privacy: cache del testo PDF non cancellata', e); }   // blocco 2 (TestoPdf.tutte)
   }
-  /** Tutto ciò che appartiene all'account precedente, su questo dispositivo. */
-  async function svuotaAccount(): Promise<void> {
-    await Stato.svuotaLocale(); pulisciLocalStorage(true); await pulisciCache(); if (typeof Allegati !== 'undefined') await Allegati.svuota();
+  /** Tutto ciò che appartiene all'account precedente, su questo dispositivo. `seSi`: ultimo controllo (Stato.svuotaLocale); false = non si è cancellato niente. */
+  async function svuotaAccount(seSi?: () => boolean): Promise<boolean> {
+    if (!await Stato.svuotaLocale(seSi)) return false;
+    pulisciLocalStorage(true); await pulisciCache(); if (typeof Allegati !== 'undefined') await Allegati.svuota();
     // P0-A: la coda quiz è solo locale. Va eliminata al cambio account anche se il chunk
     // strumenti-quiz non è mai stato caricato in questa sessione.
     if (typeof CodaQuiz !== 'undefined') await CodaQuiz.svuotaTutto();
@@ -80,6 +81,7 @@ const Privacy = (() => {
     const da = await dbAudio();   // K-02: registrazioni audio dell'account precedente (clear, non deleteDatabase: vedi sopra)
     if (da) await new Promise<void>(ok => { try { const t = da.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').clear(); t.objectStore('pezzi').clear(); t.oncomplete = t.onerror = t.onabort = () => { da.close(); ok(); }; } catch (_) { ok(); } });
     if (typeof Drive !== 'undefined' && Drive.dimenticaCartelle) Drive.dimenticaCartelle();
+    return true;
   }
   /** Chiamata appena si conosce l'account del login, PRIMA di unire i dati remoti. */
   async function primaDiUnire(email: string): Promise<boolean> {

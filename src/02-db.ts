@@ -111,6 +111,8 @@ const DB = (() => {
   if (typeof addEventListener === 'function') addEventListener('storage', e => { if (e.key === K_VIA) guarda(); });
   /** Prima e dopo aver cancellato: `ids`, o tutto. */
   function segna(ids?: string[], corso?: true): void { const q = Date.now() + Math.random(), s = segno(); scriviSegno(ids ? { t: s?.t, n: q, ids: Array.from(new Set((s?.ids || []).concat(ids))) } : { t: q, corso }); }
+  /** Cancellazione fermata prima di cominciare: torna il segno di prima, e le altre schede (che avevano smesso di scrivere) si ricaricano coi dati al loro posto. */
+  function rinuncia(s: Segno | null): void { scriviSegno(s || {}); annuncia({ svuota: 1 }); }
 
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
@@ -118,7 +120,7 @@ const DB = (() => {
 
   return {
     get modo() { return modo; },
-    get sigla() { return sigla; }, annuncia, soli, segna, guarda, restano, lascia: () => lascia(), ascoltaAltre(f: (v: Voce) => void) { sente = f; if (superata) ricarica(); },
+    get sigla() { return sigla; }, annuncia, soli, segno, segna, rinuncia, guarda, restano, lascia: () => lascia(), ascoltaAltre(f: (v: Voce) => void) { sente = f; if (superata) ricarica(); },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 
