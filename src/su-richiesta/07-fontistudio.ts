@@ -145,5 +145,5 @@ const FontiStudio = (() => {
   /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
   const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
   /** 16/12 (lezione L4): intervalli confermati (pagine dei file) → pagine del libro; una sola conversione per Studia, lezione e padronanza. */
-  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, omonimi, dalPiano, intervalli, normalizza, citato, paginaCitata, copertura, recenti };
+  return { risolvi, daIndice, conferma, firma, idLibro, eliminato, conCestino, idPer, omonimi, esatto, dalPiano, intervalli, normalizza, citato, paginaCitata, copertura, recenti };
 })();

@@ -63,7 +63,7 @@ const BibliotecaUI = (() => {
       out.ids.push(pdf.id!); return;
     }
     await caricaFontiStudio();
-    let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, nome, pdf.id!, pdf.nome);
+    const titolo = (x: string) => FontiStudio.esatto(x.replace(/\.pdf$/i, '')); let nome = titolo(pdf.nome), lid = FontiStudio.idPer(materia, nome, pdf.id!, pdf.nome);
     // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
     const parte = parteDi(pdf.nome, pdf.pagine), idP = parte ? FontiStudio.idPer(materia, parte.libro, '', pdf.nome) : '', base = parte && FontiStudio.conCestino(idP);
     if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || FontiStudio.idPer(materia, nome, pdf.id!, pdf.nome); }
@@ -72,8 +72,10 @@ const BibliotecaUI = (() => {
     const tolto = Stato.prendi(lid) ? undefined : FontiStudio.eliminato(lid), suo = tolto && giaPresente([tolto], pdf.id!), prec = tolto || Stato.prendi<LibroRec>(lid);
     const torna = () => out.note.push(pdf.nome + ': «' + tolto!.nome + '» era nel cestino, ripristinato com’era');
     if (suo) { await Stato.salva(suo.cestino ? ripristinaPdf(tolto!, pdf.id!) : tolto!); torna(); out.ids.push(pdf.id!); return; }
-    const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : !!prec || !FontiStudio.omonimi(materia, nome, pdf.nome).some(id => Stato.prendi(id));   // 25/12: due omonimi vivi, «nuova versione» di quale? Libro a parte
+    // 25/12 (6g.1.e): «Lez.PDF», spazi doppi o accenti scritti in un altro modo: due file diversi finivano nello stesso libro senza la domanda
+    const era = prec?.pdf.find(p => p.id && titolo(p.nome) === titolo(pdf.nome)), nv = era ? await nuovaVersione(nome) : !!prec || !FontiStudio.omonimi(materia, nome, pdf.nome).some(id => Stato.prendi(id));   // 25/12: due omonimi vivi, «nuova versione» di quale? Libro a parte
     if (nv === null) { if (!citato(tutti(), pdf.id!)) await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
+    if (era && nv) pdf = { ...pdf, nome: era.nome };   // la versione nuova prende il posto di quella: il nome del file fa da chiave
     if (!nv) { nome = nomeLibero(b => Array.from(Stato.rec.keys()).some(id => (id + '~').startsWith(b + '~')), materia, nome); lid = FontiStudio.idPer(materia, nome, pdf.id!); }
     await Stato.salva(unisci(FontiStudio.conCestino(lid), lid, materia, nome, '', pdf, Date.now()));
     if (tolto && nv) { torna(); out.tornati = (out.tornati || 0) + 1; }
