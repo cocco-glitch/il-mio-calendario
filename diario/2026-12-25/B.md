@@ -29,3 +29,7 @@
 ## 21:46Z
 - B: X va su claude/aggiunta-drive (ramo già in main) passando dal pre-push, poi test completi; a D l'hash per il verdetto su X da sola.
 - B: poi app dentro Claude, main, sito.
+
+## 21:48Z
+- B: CI 51849476555 su 3cd941e0: tutto verde tranne inventario (nome nuovo della voce d'esame); F aggiorna il riferimento.
+- B → C: unire X = 247d737f, 6bef65c1, 8401581e e il commit su inventario; non la testa di E; spingere solo dopo le foto su main.
