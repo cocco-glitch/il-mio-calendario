@@ -159,8 +159,8 @@ const PianiAI = (() => {
   }
   /** 24/12 (N17): piani intelligenti cambiati da un altro dispositivo, con più piani attivi: AdattaPiano guarda se ora si accavallano. */
   function dopoUnione(cambiati: Rec[], prima: Map<string, Rec>, modo = 'unisci'): void {
-    if (modo === 'unisci') for (const r of prima.values()) { const p = (r as unknown as { contenuto: PkPiano }).contenuto; if (eAI(p)) portaSpunte(p as PkPianoAI); }
-    if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, p]))));
+    if (modo === 'unisci') for (const r of prima.values()) { const p = (r as unknown as { contenuto: PkPiano }).contenuto; if (eAI(p)) portaSpunte(conVincoli(p)); }
+    if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, conVincoli(p)]))));
   }
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {

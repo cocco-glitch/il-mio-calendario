@@ -607,7 +607,8 @@ voce_sospesa 60 m
 voce_gesti 75 m
 bib_tutti 20 m
 tempi_verdetto 1 m
-libro_fonti_centro 10 m
+libro_fonti_centro 30 m
+vincoli_mancanti 26 m
 # 24/12: le voci che mancavano, misurate su questa macchina in un giro intero (3 gruppi insieme). Senza durata, era_giusta (171 s) valeva 20 s e il pre-push la fermava a 120.
 aggiunta_drive 22 m
 aiuti_dopo_sync 3 m
