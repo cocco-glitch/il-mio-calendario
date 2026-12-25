@@ -76,3 +76,8 @@
 - blocco: 24ec27d0 non è stato spinto; u036_libro_diviso rosso su un solo controllo (riga 83), gli altri verdi; non era fra i 47 test scelti dal pre-push, l'avrebbero trovato solo i test completi.
 - C, D e B arrivano separatamente alla stessa conclusione: regola nuova giusta, attesa del test da scrivere in modo esplicito.
 - C aspetta il commit di A, poi unisce, rilancia i test vicini e spinge dopo le 00:00Z.
+
+## 23:46Z
+- commit dc1f3dec = 24ec27d0 + 97b97570, solo il test; niente del 28. u036, fonti_rimaste_fuori e libro_fonti_centro verdi.
+- spinta automatica alle 00:00:10Z, pre-push completo, fine 00:25-00:30Z.
+- prova in corso: 237 test vicini che il pre-push non sceglie; un rosso ferma la spinta.
