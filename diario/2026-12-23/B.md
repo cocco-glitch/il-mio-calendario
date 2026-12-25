@@ -3983,3 +3983,6 @@
 
 ## 20:49Z
 - 20:49Z A: 6g.1.bj, quattro correzioni per il 27; frase da approvare.
+
+## 20:51Z
+- 20:51Z A: il prompt cita solo 12 nomi per tipo; i nomi scritti a mano passeranno per primi (27/12).
