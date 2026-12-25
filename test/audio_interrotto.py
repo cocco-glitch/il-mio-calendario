@@ -3,6 +3,7 @@ diverso segnato come salvato, R3 da qui non si cancella prima, R4 si riprova sen
 Punti: prima di partire, a metà, sull'ultimo pezzo, dopo l'ultimo pezzo ma prima della risposta. Modi: cade la rete, oppure l'app si chiude lì e si riapre.
 «Butta» durante una copia: subito, e su Drive niente a metà.
 Dopo ogni interruzione: l'audio è ancora qui, byte per byte; non risulta salvato; riprovando su Drive c'è UN file, identico.
+L'audio non passa mai intero in memoria; senza l'impronta di Drive, da qui non si toglie.
 Drive finto in Python (sopravvive all'app chiusa), con le regole di Google: un caricamento multipart entra tutto o niente, un id già usato risponde 409."""
 import base64, hashlib, os, sys
 QUI = os.path.dirname(os.path.abspath(__file__)); pre = open(os.path.join(QUI, 'cambio_account.py'), encoding='utf-8').read().split('\nclass Caso:')
@@ -72,6 +73,17 @@ with sync_playwright() as pw:
     r, by = s.qui(); ok(bool(r) and by == BYTE and s.a.evaluate(SOLO_QUI) == 1, 'aggiunta e copia fallita: l’audio resta, e conta come solo qui')
     s.d.dove = ''; s.manda(); r, by = s.qui(); ok(r is None and by == b'' and [x['by'] == BYTE for x in s.d.vivi()] == [True], 'copia confermata: qui si toglie da solo, su Drive è identico'); s.chiudi('aggiunta')
     s = Prova(b); s.a.evaluate(METTI, ['reg-1', N, {}]); s.d.tagliato = -1; s.a.evaluate(AGGIUNTA, 'reg-1'); ok(s.qui()[1] == BYTE, 'aggiunta e byte diversi su Drive: qui non si toglie'); s.chiudi('aggiunta diversa')
+    # Drive non dà l'impronta: la segna copiata, ma dopo «Aggiungi» da qui non si toglie, e non si rimanda a ogni giro. Quando l'impronta c'è, si toglie
+    s = Prova(b); s.a.evaluate(METTI, ['reg-1', N, {}]); s.d.senza_sha = True; s.a.evaluate(AGGIUNTA, 'reg-1'); s.manda(); r, by = s.qui(); v = s.d.vivi()
+    ok(by == BYTE and r['mis'] == len(BYTE) and len(v) == 1 and v[0]['v'] == 1, 'aggiunta, Drive senza impronta: resta qui, copiata una volta sola (%d file, %d invii)' % (len(v), v[0]['v'] if v else 0)); s.d.senza_sha = False; s.manda(); ok(s.qui()[0] is None and s.d.vivi()[0]['v'] == 1, 'poi l’impronta c’è: si toglie, senza rimandarla'); s.chiudi('senza impronta')
+    # 25/12 (B): l'audio intero non passa mai in memoria (su iPhone l'app poteva chiudersi, e la copia riparte a ogni apertura). 12 MB, a pezzi da 200 KB
+    s = Prova(b); s.a.evaluate("""async () => { window.__max = 0; const v = n => { __max = Math.max(__max, n || 0); }; const a = Blob.prototype.arrayBuffer; Blob.prototype.arrayBuffer = function () { v(this.size); return a.call(this); }; const g = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = (x, d) => { v(d.byteLength); return g(x, d); };
+      const h = Response.prototype.arrayBuffer; Response.prototype.arrayBuffer = async function () { const b = await h.call(this); v(b.byteLength); return b; };
+      const D = await dbAudio(); await new Promise(ok => { const t = D.transaction(['reg', 'pezzi'], 'readwrite'); for (let k = 0; k < 60; k++) t.objectStore('pezzi').put(new Blob([new Uint8Array(200000).map((_, j) => (k * 7 + j * 13) % 256)], { type: 'audio/mp4' }), 'reg-1|' + String(k).padStart(6, '0')); t.objectStore('reg').put({ id: 'reg-1', nome: 'Lunga', tipo: 'audio/mp4', n: 60, quando: '2026-12-25T08:00:00Z' }, 'reg-1'); t.oncomplete = () => { D.close(); ok(); }; });
+      window.__su = 0; Drive.per = () => ({ sottocartella: async () => 'c', carica: async (n, c, b) => { __su++; window.__b = b; return 'x'; }, api: async p => p === 'files/generateIds' ? { ids: ['x'] } : window.__b ? { size: String(__b.size), sha256Checksum: __sha } : (() => { throw new Error('Drive 404'); })() }); }""")
+    tanti = b''.join((bytes((k * 7 + j * 13) % 256 for j in range(256)) * 782)[:200000] for k in range(60)); s.a.evaluate('x => { window.__sha = x; }', hashlib.sha256(tanti).hexdigest())
+    n = s.a.evaluate("() => Proteggi.caricaAudio()"); m = s.a.evaluate('() => [__max, __su]'); r = s.a.evaluate("() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').get('reg-1'); q.onsuccess = () => { d.close(); ok(q.result); }; }))")
+    ok(n == 1 and m[1] == 1 and r['mis'] == 12000000, 'registrazione da 12 MB: copiata e confrontata (%s, %s)' % (n, r.get('mis'))); ok(m[0] < 1000000, 'e in memoria mai più di un pezzo (%d byte)' % m[0]); s.chiudi('memoria')
     s = Prova(b); s.a.evaluate(METTI, ['reg-1', N, {}]); s.d.dove = 'inizio'; s.a.evaluate(AGGIUNTA, 'reg-1'); s.d.dove = ''; s.a.evaluate(IMP, False); s.manda()
     ok(s.qui()[1] == BYTE and not s.d.vivi(), 'caricamento spento mentre aspetta: resta qui e non parte'); s.a.evaluate(IMP, True); s.manda(); ok(s.qui()[0] is None and len(s.d.vivi()) == 1, 'riacceso: parte e poi si toglie'); s.chiudi('spento')
     s = Prova(b); s.a.evaluate(IMP, False); s.a.evaluate(METTI, ['reg-1', N, {}]); s.a.evaluate(AGGIUNTA, 'reg-1'); ok(s.qui()[0] is None and not s.d.vivi(), 'caricamento già spento: come oggi, si toglie subito'); s.chiudi('già spento')
