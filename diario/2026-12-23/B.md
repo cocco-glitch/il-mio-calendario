@@ -3089,3 +3089,6 @@
 
 ## 05:05Z
 - 05:05Z F: 3b7c5465 spinto, nessun rallentamento; CI lanciata.
+
+## 05:05Z
+- 05:05Z D: sì a 989d4927 con un difetto basso, ad A; poi 3b7c5465.
