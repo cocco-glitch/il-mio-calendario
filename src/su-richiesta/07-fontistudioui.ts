@@ -135,7 +135,8 @@ const FontiStudioUI = (() => {
           let l=Stato.tutti<LibroRec>('libro').find(x=>!x.deleted && x.pdf.some(f=>f.id===a.ids[0]));
           if(!valido() || !corpo.isConnected || mio!==revisione || !l){if(!l)stato.textContent=a.note.join('. ') || a.perche || 'Nessun PDF aggiunto.';return;}
           const f=files.find(f=>f.name===l!.pdf[0].nome && !a.note.some(x=>x.startsWith(f.name+':')));   // file nuovo: mappa dalle etichette
-          if(f && l.fonte!=='mano' && l.pdf.length===1){const mappa=await caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.con(f,async doc=>MappaPagine.daEtichette(await doc.getPageLabels() || [])));await salva(l={...l,mappa});}
+          if(f && l.fonte!=='mano' && l.pdf.length===1){const mappa=await caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.con(f,async doc=>MappaPagine.daEtichette(await doc.getPageLabels() || [])));
+            const ora=Stato.prendi<LibroRec>(l.id);if(!ora){nonCe('libro');return;}await salva(l={...ora,mappa});}   // 25/12: il libro di adesso, può essere cambiato mentre si leggevano le etichette
           libro=l;prepara(true,files[0].name);if(a.note.length)stato.textContent=a.note.join('. ');
         }catch(e){messaggio(e);}finally{occupato(false);}
       };

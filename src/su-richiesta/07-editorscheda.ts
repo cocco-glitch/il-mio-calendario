@@ -3,7 +3,7 @@
 const EditorScheda = {
   apri(pk0: PkStep, mat0: MateriaS, sub0: SottoS, s0?: SchedaS): void {
     /** Il corso di adesso, non quello di quando il foglio si è aperto (25/12, corsoOra in 07-extra.ts). */
-    const leggi = () => { const pk = corsoOra(pk0.id), sub = pk?.materie.find(m => m.m === mat0.m)?.sottostep.find(x => x.k === sub0.k); return { pk, mi: sub && (sub.microstep[0] ||= { n: sub.n + '.1', schede: [] }) }; };
+    const gemelli = omonimiDi(mat0, sub0), leggi = () => { const pk = corsoOra(pk0.id), sub = qualeArgomento(pk?.materie.find(m => m.m === mat0.m)?.sottostep, sub0.k, sub0.titolo, gemelli); return { pk, mi: sub && (sub.microstep[0] ||= { n: sub.n + '.1', schede: [] }) }; };
     const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Quiz cuore 1, Esercizi cap. 3, Flashcard…', value: s0 ? s0.titolo : '' }) as HTMLInputElement;
     const tipo = selettore([['P', 'Prioritaria (da fare subito)'], ['R', 'Raffinamento (dopo)']], s0 ? s0.tipo : 'P');
     const pagine = h('input', { type: 'text', placeholder: 'es. 12-18, 25', value: s0 ? s0.pagine : '' }) as HTMLInputElement;
@@ -21,10 +21,12 @@ const EditorScheda = {
         if (!titolo.value.trim()) { avviso('Scrivi un titolo'); return false; }
         const { pk, mi } = leggi(), s = s0 && mi?.schede.find(x => x.id === s0.id); if (!pk) return nonCe('corso'); if (!mi) return nonCe('argomento'); if (s0 && !s) return nonCe('scheda', true);
         if (s) {
-          const prima = campi(s), ora = campi(s), no = riportaCampi(era, campi({ titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', pagine: pagine.value.trim(), file, altri }), ora);
+          const prima = campi(s), ora = campi(s), qui = campi({ titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', pagine: pagine.value.trim(), file, altri }), no = riportaCampi(era, qui, ora);
           if (no.length) {
-            era = prima; titolo.value = ora.titolo!; tipo.value = ora.tipo!; pagine.value = ora.pagine || '';
-            file = ora.file; altri = ora.altri || []; nomeFile.textContent = nomi(); return cambiatoAltrove([s.titolo]);
+            const v = scrittoQui(qui, no), metti = (v: Partial<SchedaS>) => {
+              if ('titolo' in v) titolo.value = v.titolo!; if ('tipo' in v) tipo.value = v.tipo!; if ('pagine' in v) pagine.value = v.pagine || '';
+              if ('file' in v) file = v.file; if ('altri' in v) altri = v.altri || []; nomeFile.textContent = nomi(); };
+            era = prima; metti(ora); quiAvevi(v, metti); return cambiatoAltrove([[s.titolo, no]]);
           }
           Object.assign(s, ora);
         }

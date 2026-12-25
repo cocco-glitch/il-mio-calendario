@@ -78,11 +78,13 @@ const PianiAI = (() => {
   const adesso = (id: string) => Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + id)?.contenuto;
   /** 25/12 (rilievo di D): «Annulla» rimette la copia di prima solo se il piano è ancora quello scritto da qui (`mio`). Se intanto è cambiato o è stato
    *  eliminato su un altro dispositivo resta com'è, e lo si dice. Test: test/annulla_altrove.py */
-  function rimetti(copia: PkPianoAI, mio: PkPianoAI): boolean {
-    const ora = adesso(copia.id), nudo = (p: PkPianoAI) => ({ ...p, aggiornato: '', ric: 0 }); if (!ora) return nonCe('piano');
-    if (!StatQC.uguali(nudo(ora), nudo(mio))) { avviso('Il piano è cambiato intanto: resta com’è.', 6000); return false; }
+  function rimetti(copia: PkPianoAI, mio: PkPianoAI, zitto = false): boolean {
+    const ora = adesso(copia.id), nudo = (p: PkPianoAI) => ({ ...p, aggiornato: '', ric: 0 }); if (!ora) return zitto ? false : nonCe('piano');
+    if (!StatQC.uguali(nudo(ora), nudo(mio))) { if (!zitto) avviso('Il piano è cambiato intanto: resta com’è.', 6000); return false; }
     return salvaPiano(copia);
   }
+  /** «Annulla» su più piani, se solo una parte torna: un avviso solo, con i nomi (rilievo di D, 25/12). */
+  const diRimessi = (si: string[], no: string[]): void => avviso((si.length ? 'Rimessi com’erano: ' + si.join(', ') + '. ' : '') + 'Cambiati o eliminati intanto, non toccati: ' + no.join(', ') + '.', 9000);
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
@@ -314,5 +316,5 @@ const PianiAI = (() => {
       : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
     if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
-  return { oraLibera, dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, rimetti, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  return { oraLibera, dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, rimetti, diRimessi, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

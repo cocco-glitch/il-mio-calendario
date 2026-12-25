@@ -398,28 +398,68 @@ function salvaPacchetto(pk: PkStep): void {
 /** 25/12 (rilievo di D): i fogli di un corso lavorano su una copia, e intanto il corso può cambiare su un altro dispositivo. Al «Salva» si riparte da quello di
  *  adesso (`corsoOra`) e ci si riporta solo ciò che è scritto qui (`riportaCampi`). Ciò che è stato eliminato non torna. Test: test/fogli_corso.py */
 const corsoOra = (id: string): PkStep | undefined => { const p = Studio.pkStep().find(x => x.id === id); return p && JSON.parse(JSON.stringify(p)); };
+const testoCampo = (x: unknown): string => x == null || x === '' || Array.isArray(x) && !x.length ? '' : UnioneCampi.testo(x);
 /** Porta in `ora` i campi di `mio` diversi da `era`. Torna quelli cambiati anche altrove, in un altro modo: restano com'erano. Vuoto, assente e [] sono lo stesso. */
 function riportaCampi<T extends object>(era: T, mio: T, ora: T): (keyof T)[] {
-  const t = (x: unknown) => x == null || x === '' || Array.isArray(x) && !x.length ? '' : UnioneCampi.testo(x);
   return (Object.keys({ ...era, ...mio }) as (keyof T)[]).filter(k => {
-    const [a, b, c] = [era, mio, ora].map(x => t(x[k])); if (a === b || b === c || UnioneCampi.fuori.has(k as string)) return false;
+    const [a, b, c] = [era, mio, ora].map(x => testoCampo(x[k])); if (a === b || b === c || UnioneCampi.fuori.has(k as string)) return false;
     if (a === c) ora[k] = mio[k]; return a !== c; });
 }
 /** Dopo un conflitto il foglio mostra `ora` in TUTTI i campi: se ne restasse uno vecchio, il secondo «Salva» lo prenderebbe per scritto qui (rilievo di D, 25/12).
  *  Il foglio resta aperto con il motivo: `return nonCe(…)`. */
 const nonCe = (che: string, a = false): false => { avviso((a ? 'Questa ' : 'Questo ') + che + ' non c’è più: è ' + (a ? 'stata eliminata' : 'stato eliminato') + ' da un altro dispositivo.', 8000); return false; };
-const cambiatoAltrove = (nomi: string[]): false => { avviso('Cambiato su un altro dispositivo: «' + nomi.join('», «') + '». Ricontrolla, poi salva.', 8000); return false; };
+/** `nomi`: il nome della cosa, o [nome, campi] se si sa quali. */
+const cambiatoAltrove = (nomi: (string | [string, PropertyKey[]])[]): false => {
+  avviso('Cambiato su un altro dispositivo: ' + nomi.map(x => { const [n, l] = [x].flat() as [string, string[]?], c = (l || []).map(nomeCampo).filter(Boolean); return '«' + n + '»' + (c.length ? ' (' + c.join(', ') + ')' : ''); }).join(', ')
+    + '. Ricontrolla, poi salva.', 8000); return false; };
+/** «Qui avevi scritto» (25/12, sì dell'utente): dopo un conflitto il campo mostra com'è ora, e il testo scritto qui resta in cima al foglio finché non si salva o si chiude.
+ *  Chiave = campo, oppure «campo:materia» nel foglio del corso. Un campo senza nome qui non si mostra. */
+const QUI = new WeakMap<Element, Record<string, unknown>>(), corpoAperto = () => [...document.querySelectorAll('dialog[open] .foglio-corpo')].pop() as HTMLElement | undefined;
+let rimetto: Record<string, unknown> | undefined;
+const CAMPI: Record<string, string> = { titolo: 'titolo', nome: 'nome', data: 'giorno', ora: 'ora', inizio: 'inizio', fine: 'fine', tuttoIlGiorno: 'tutto il giorno', luogo: 'luogo', categoriaId: 'categoria', rrule: 'ripetizione',
+  promemoria: 'avvisi', checklist: 'checklist', allegati: 'allegati', scadenza: 'scadenza', priorita: 'priorità', note: 'note', nota: 'note', materie: 'materie', descrizione: 'descrizione', libro: 'libro', pagine: 'pagine',
+  tipo: 'tipo', file: 'file', altri: 'altri file', f: 'fronte', r: 'retro', inversa: 'carta inversa', q: 'domanda', o: 'opzioni', a: 'risposte', show: 'risposta mostrata', ew: 'errori spiegati', e: 'correzione', lv: 'livello', concetto: 'concetto', colore: 'colore', visibile: 'visibile' };
+const nomeCampo = (k: PropertyKey): string => CAMPI[String(k).split(':')[0]] || '';
+function diciCampo(k: string, x: any): string {
+  if (!testoCampo(x)) return '(vuoto)';
+  if (typeof x === 'boolean') return x ? 'sì' : 'no';
+  if (k === 'categoriaId') return categorie().find(c => c.id === x)?.nome || '';
+  if (k === 'priorita') return ['Nessuna', 'Bassa', 'Media', 'Alta'][x];
+  if (k === 'rrule') return testoRicorrenza(x);
+  if (/^\d{4}-\d\d-\d\d/.test(x)) return dataLunga(daYmd(x.slice(0, 10))) + ' ' + x.slice(0, 4) + (x[10] ? ', ' + x.slice(11, 16) : '');
+  if (k === 'tipo') return x === 'P' ? 'Prioritaria' : 'Raffinamento';
+  return [x].flat().map(y => k === 'promemoria' ? testoPromemoria(y) : k === 'materie' ? nomeMateria(y) : y.testo || y.nome || y).join('\n');
+}
+/** Ciò che va nel riquadro: i campi in conflitto adesso, più quelli di un conflitto di prima non ancora rimessi. Va letto prima di cambiare il foglio. */
+function scrittoQui(mio: object, no: PropertyKey[]): Record<string, unknown> {
+  const c = corpoAperto(), m = mio as Record<string, unknown>, v = { ...(c && QUI.get(c)) };
+  for (const k in v) if (testoCampo(v[k]) === testoCampo(m[k])) delete v[k];
+  no.forEach(k => { v[k as string] = m[k as string]; }); return v;
+}
+/** Il riquadro in cima al foglio aperto. «Rimetti il mio» riporta quei campi e non salva. */
+function quiAvevi(v: Record<string, unknown>, rimetti: (v: Record<string, unknown>) => void): void {
+  const c = corpoAperto(), l = Object.keys(v).filter(nomeCampo); if (!c) return;
+  c.querySelector('.qui-avevi')?.remove(); QUI.delete(c); if (!l.length) return; QUI.set(c, v);
+  const el = h('div.gruppo.qui-avevi', { role: 'group', 'aria-label': 'Qui avevi scritto' }, h('div.gruppo-titolo', null, 'Qui avevi scritto'),
+    l.map(k => { const m = k.split(':')[1]; return h('div', null, h('div.tenue.piccolo', null, maiuscola(nomeCampo(k)) + (m ? ' · ' + nomeMateria(m) : '')), h('div.qui-testo', { tabindex: 0 }, diciCampo(k, v[k]))); }),
+    h('button.btn.neutro', { type: 'button', onclick: () => { el.remove(); QUI.delete(c); rimetti(v); c.closest('dialog')?.querySelector<HTMLElement>('.foglio-testa .forte')?.focus(); } }, 'Rimetti il mio'));
+  c.prepend(el); c.scrollTop = 0;
+}
 /** Lo stesso per i fogli di un solo record (evento, promemoria, esame, carta…). `era` = com'era all'apertura (`baseDi`), `mio` = com'è scritto qui. true = salvato;
  *  false = eliminato altrove, il foglio resta; undefined = stesso campo cambiato altrove: si riapre com'è ora, con il resto scritto qui. Test: test/fogli_altrove.py */
 const BASE = new WeakMap<object, Rec>(), copiaDi = <T>(x: T): T => JSON.parse(JSON.stringify(x)), baseDi = <T extends Rec>(r: T): T => copiaDi((BASE.get(r) || r) as T);
 function salvaCampi<T extends Rec>(era: T, mio: T, che: string, nome: (r: T) => string, riapri: (r: T) => void, scrivi: (r: T) => unknown = r => Stato.salva(r)): boolean | undefined {
   const c = Stato.prendi<T>(mio.id); if (!c) return nonCe(che, che === 'flashcard');
-  const ora = copiaDi(c); if (!riportaCampi(era, mio, ora).length) { scrivi(ora); return true; }
-  BASE.set(ora, copiaDi(c)); ricontrolla(nome(ora), () => riapri(ora));
+  if (rimetto) { const r = { ...mio, ...rimetto }; BASE.set(r, era); ricontrolla('', () => riapri(r)); return; }
+  const ora = copiaDi(c), no = riportaCampi(era, mio, ora); if (!no.length) { scrivi(ora); return true; }
+  BASE.set(ora, copiaDi(c)); ricontrolla(nome(ora), () => riapri(ora), no, scrittoQui(mio, no));
 }
-/** Riapre il foglio, già «da salvare», e dice perché. */
-function ricontrolla(nome: string, riapri: () => void): void {
-  setTimeout(() => { riapri(); [...document.querySelectorAll('dialog[open] .foglio-corpo')].pop()?.dispatchEvent(new Event('change', { bubbles: true })); cambiatoAltrove([nome]); }, 50);
+/** Riapre il foglio, già «da salvare», e dice perché. «Rimetti il mio» ripassa da «Salva» con `rimetto`: chi salva riapre il foglio com'è scritto adesso più quei campi, senza salvare. */
+function ricontrolla(nome: string, riapri: () => void, no: PropertyKey[] = [], v?: Record<string, unknown>): void {
+  setTimeout(() => {
+    riapri(); const c = corpoAperto(); c?.dispatchEvent(new Event('change', { bubbles: true })); if (!v) return;
+    quiAvevi(v, x => { rimetto = x; try { c!.closest('dialog')!.querySelector<HTMLElement>('.foglio-testa .forte')!.click(); } finally { rimetto = undefined; } }); cambiatoAltrove([[nome, no]]);
+  }, 50);
 }
 /** «Annulla» su un record: torna `prima` (null = non c'era) solo se è ancora com'era subito `dopo`; con `campi` tornano i soli campi rimasti così. false = cambiato o eliminato intanto. */
 function disfaRec(id: string, prima: Rec | null | undefined, dopo: Rec | null | undefined, campi = false, zitto = true): boolean {
@@ -428,6 +468,14 @@ function disfaRec(id: string, prima: Rec | null | undefined, dopo: Rec | null | 
   if (!prima) { Stato.elimina(id); return true; }
   const ora = copiaDi(campi ? c : prima), no = campi && riportaCampi(dopo!, prima, ora).length; void Stato.salva(ora, zitto, copiaDi(c)); return !no;
 }
+/** K-01 (rilievo di D, 25/12): due argomenti possono avere la stessa chiave. Si riconosce il proprio dal titolo di quando il foglio si è aperto; se altrove è stato
+ *  rinominato, è quello col titolo che non c'era. undefined = non c'è più, null = non si sa quale sia. */
+function qualeArgomento(l: SottoS[] = [], k: string, titolo: string, altri: string[]): SottoS | undefined | null {
+  const c = l.filter(y => y.k === k), nuovi = c.filter(y => !altri.includes(y.titolo)); return c.find(y => y.titolo === titolo) || (nuovi.length > 1 ? null : nuovi[0]);
+}
+/** K-01: numero = massimo esistente + 1 (con «lunghezza + 1», dopo un'eliminazione nasceva una chiave doppia). */
+const numeroNuovo = (m: MateriaS) => { const n = '1.' + (Math.max(0, ...m.sottostep.map(x => parseInt(String(x.n).split('.')[1], 10) || 0)) + 1); return { k: m.m + n, n }; };
+const omonimiDi = (m: MateriaS | undefined, s: SottoS) => (m?.sottostep || []).filter(y => y.k === s.k && y.titolo !== s.titolo).map(y => y.titolo);
 const annullatoTranne = (): void => avviso('Annullato, tranne ciò che intanto è cambiato.', 6000);
 /** K-08: `anche` = codici già scelti e non ancora salvati (le materie nuove dell'editor del corso). */
 function nuovoCodice(nome: string, anche: string[] = []): string {
@@ -714,20 +762,26 @@ function editorCorso(pk0?: PkStep): void {
   /** Il corso di adesso con le modifiche di qui; `false` = non si salva, e il foglio mostra com'è ora. */
   function riporta(): boolean {
     const p = corsoOra(pk.id), prima = corsoOra(pk.id); if (!p || !prima) return nonCe('corso');
-    const T = (x: PkStep) => ({ titolo: x.titolo, descrizione: x.descrizione }), ora = T(p), no: string[] = riportaCampi(T(era), T(pk), ora).length ? [p.titolo] : [], di = (x: PkStep, m: MateriaS) => x.materie.find(y => y.m === m.m);
-    Object.assign(p, ora); let piena = false;
+    const T = (x: PkStep) => ({ titolo: x.titolo, descrizione: x.descrizione }), ora = T(p), di = (x: PkStep, m: MateriaS) => x.materie.find(y => y.m === m.m);
+    const no: [string, PropertyKey[]][] = [], mio: Record<string, unknown> = T(pk), via: string[] = [], c0 = riportaCampi(T(era), T(pk), ora) as string[]; let piena = false;
+    Object.assign(p, ora); if (c0.length) no.push([p.titolo, c0]);
     for (const m of pk.materie) {
       const e = di(era, m), o = di(p, m), M = (x: MateriaS) => ({ nome: x.nome, libro: x.libro });
       if (!e) {   // nuova qui: se il codice è già preso da una materia arrivata intanto, ne prende un altro
         if (o && norm(o.nome) === norm(m.nome)) continue;
         if (o) { const c = nuovoCodice(m.nome, p.materie.concat(pk.materie).map(x => x.m)); if (colori.has(m.m)) colori.set(c, colori.get(m.m)!); colori.delete(m.m); m.m = c; }
         p.materie.push(m);
-      } else if (o) { const x = M(o); if (riportaCampi(M(e), M(m), x).length) no.push(o.nome); Object.assign(o, x); }
-      else if (JSON.stringify(M(e)) !== JSON.stringify(M(m))) no.push(m.nome);   // rinominata qui, tolta altrove
+      } else if (o) {
+        const x = M(o), c = riportaCampi(M(e), M(m), x); if (c.length) no.push([o.nome, c]); Object.assign(o, x);
+        mio['nome:' + m.m] = m.nome; mio['libro:' + m.m] = m.libro; via.push(...c.map(k => k + ':' + m.m)); }
+      else if (JSON.stringify(M(e)) !== JSON.stringify(M(m))) no.push([m.nome, []]);   // rinominata qui, tolta altrove
     }
     p.materie = p.materie.filter(o => { if (di(pk, o) || !di(era, o)) return true; piena ||= !!o.sottostep.length; return !!o.sottostep.length; });
     pk = p; if (!no.length && !piena) return true;
-    era = prima; titolo.value = pk.titolo; descr.value = pk.descrizione || ''; disegnaMat();
+    const v = scrittoQui(mio, [...c0, ...via]), metti = (v: Record<string, unknown>) => {
+      for (const k in v) { const [c, m] = k.split(':') as ['nome', string], x = String(v[k] || ''), y = pk.materie.find(y => y.m === m); if (y) y[c] = x; else if (k === 'titolo') titolo.value = x; else if (k === 'descrizione') descr.value = x; }
+      disegnaMat(); };
+    era = prima; metti({ titolo: pk.titolo, descrizione: pk.descrizione }); quiAvevi(v, metti);
     if (piena) { avviso('Prima togli gli argomenti di questa materia.'); return false; } return cambiatoAltrove(no);
   }
   const nuovaMat = h('input', { type: 'text', placeholder: '+ Materia (es. Anatomia) e Invio', onkeydown: (e: KeyboardEvent) => {
@@ -757,23 +811,24 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
   if (sub0) matSel.disabled = true;
   const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Argomento (es. Apparato cardiovascolare)', value: sub0 ? sub0.titolo : '' }) as HTMLInputElement;
   const inn = sub0 ? ImportaDrive.nelCorso(pk0, sub0.k) : [], suo = sub0?.innesto ? inn[0] : undefined;   // 22/12: `suo` = argomento nato da un import, vive nell'innesto
+  const altri = sub0 ? omonimiDi(mat0, sub0) : [], quale = (m?: MateriaS) => qualeArgomento(m?.sottostep, sub0!.k, sub0!.titolo, altri);
   const data = h('input', { type: 'date', value: suo ? suo.data : sub0 && sub0.data || '' }) as HTMLInputElement, scritto = () => ({ titolo: titolo.value.trim(), data: data.value || undefined }); let era = scritto();
   const f = foglio({ titolo: sub0 ? 'Argomento' : 'Nuovo argomento', corpo: h('div.modulo', null, titolo,
       h('div.gruppo', null, riga('Materia', matSel), riga('Giorno nel piano', data), h('div.tenue.piccolo', { style: { paddingBottom: '10px' } }, 'Con una data, l\'argomento compare nel calendario e conta per "in pari / in ritardo".'))),
     salva: () => {
+      const metti = (v: { titolo?: string; data?: string }) => { if ('titolo' in v) titolo.value = v.titolo || ''; if ('data' in v) data.value = v.data || ''; };
       if (!titolo.value.trim()) { avviso('Scrivi l\'argomento'); return false; }
       if (suo) { if (!data.value) { avviso('Scegli il giorno: un argomento importato sta sempre nel piano.'); return false; } }
-      const pk = corsoOra(pk0.id), mat = pk?.materie.find(m => m.m === matSel.value), x = suo ? Stato.prendi<InnestoRec>(suo.id) : sub0 && mat?.sottostep.find(y => y.k === sub0.k);
-      if (!pk) return nonCe('corso'); if (sub0 && !x) return nonCe('argomento'); if (!mat) return nonCe('materia', true);
+      const pk = corsoOra(pk0.id), mat = pk?.materie.find(m => m.m === matSel.value), x = suo ? Stato.prendi<InnestoRec>(suo.id) : sub0 && quale(mat);
+      if (!pk) return nonCe('corso'); if (x === null) return cambiatoAltrove([sub0!.titolo]); if (sub0 && !x) return nonCe('argomento'); if (!mat) return nonCe('materia', true);
       if (x) {
         const ora = { titolo: x.titolo, data: x.data || undefined }, prima = { ...ora }, no = riportaCampi(era, scritto(), ora);
-        if (no.length) { era = prima; titolo.value = ora.titolo; data.value = ora.data || ''; return cambiatoAltrove([prima.titolo]); }
+        if (no.length) { const v = scrittoQui(scritto(), no); era = prima; metti(ora); quiAvevi(v, metti); return cambiatoAltrove([[prima.titolo, no]]); }
         if (suo) { ImportaDrive.ritocca(x as InnestoRec, ora.titolo, ora.data!); return; }
         Object.assign(x, ora, { posizione: ora.data ? dataLunga(daYmd(ora.data)) : '' });
       }
       else {
-        // K-01: numero = massimo esistente + 1 (con «lunghezza + 1», dopo un'eliminazione nasceva una chiave doppia)
-        const n = '1.' + (Math.max(0, ...mat.sottostep.map(x => parseInt(String(x.n).split('.')[1], 10) || 0)) + 1), k = mat.m + n;
+        const { k, n } = numeroNuovo(mat);
         mat.sottostep.push({ k, n, titolo: titolo.value.trim(), posizione: data.value ? dataLunga(daYmd(data.value)) : '', data: data.value || undefined, microstep: [{ n: n + '.1', schede: [] }] });
         UI.studioSub = k;
       }
@@ -781,12 +836,16 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
     },
     elimina: sub0 ? () => chiedi('Eliminare l\'argomento?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], Studio.sigla(sub0.k) + ' · ' + sub0.titolo + '. ' + ImportaDrive.perdita(inn)).then(s => {
       // K-01: si toglie solo l'argomento scelto, anche se la chiave è doppia
-      if (!s) return; UI.studioSub = null;
+      const ora = () => { const pk = corsoOra(pk0.id), m = pk?.materie.find(m => m.m === mat0!.m); return { pk, m, x: suo ? undefined : quale(m) }; };
+      if (!s) return; if (ora().x === null) { cambiatoAltrove([sub0.titolo]); return; } UI.studioSub = null;
       ImportaDrive.eliminaImportati(inn, 'Argomento eliminato.', suo ? '' : pk0.id, suo ? undefined : () => {
-        const pk = corsoOra(pk0.id), l = pk?.materie.find(m => m.m === mat0!.m)?.sottostep || [], x = l.find(y => y.k === sub0.k && y.titolo === sub0.titolo) || l.find(y => y.k === sub0.k); const i = x ? l.indexOf(x) : 0; if (pk && x) { l.splice(i, 1); salvaPacchetto(pk); }
+        const { pk, m, x } = ora(), l = m?.sottostep || [], i = x ? l.indexOf(x) : 0, gemelli = x ? omonimiDi(m, x) : []; if (pk && x) { l.splice(i, 1); salvaPacchetto(pk); }
         return () => {   // «Annulla»: torna questo argomento, nel corso com'è adesso
           const p = corsoOra(pk0.id), m = p?.materie.find(y => y.m === mat0!.m); if (!p) return nonCe('corso'); if (!m) return nonCe('materia', true);
-          if (x && !m.sottostep.some(y => y.k === x.k && y.titolo === x.titolo)) { m.sottostep.splice(i, 0, x); salvaPacchetto(p); } }; });
+          if (x && !m.sottostep.some(y => y.k === x.k && y.titolo === x.titolo)) {
+            // la chiave la tiene chi torna (la seguono memoria, appunti, mazzi e giorni del piano); chi intanto è nato altrove con la stessa ne prende una nuova
+            const nuovo = m.sottostep.find(y => y.k === x.k && !gemelli.includes(y.titolo)); if (nuovo) { Object.assign(nuovo, numeroNuovo(m)); nuovo.microstep.forEach((y, j) => { y.n = nuovo.n + '.' + (j + 1); }); }
+            m.sottostep.splice(i, 0, x); salvaPacchetto(p); } }; });
       f.chiudi();
     }) : undefined });
   if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
