@@ -3299,3 +3299,6 @@
 
 ## 09:01Z
 - UTENTE: «si va bene» a tre richieste: misure in «Lezioni audio» (sola lettura), frase «Dati e backup», frase sulla trascrizione. Esito: la cartella non esiste.
+
+## 09:10Z
+- 09:10Z CI 51757001289 su d31f82bb ROSSA: zerotoken (dispositivo scollegato da lontano non si scollega se ci sono cose non spedite: a C, causa da provare) e p8_lapidi_magre a 600 s (già corretto da F in locale, da confermare). Niente rilanci.
