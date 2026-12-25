@@ -2882,3 +2882,6 @@
 
 ## 00:25Z
 - 00:25Z C: 28 su 28 su 09146772; 20281ed7 con l'avviso per le versioni vecchie. Mancano: testo legami, indirizzo in memoria, omonimi, teste di A e F.
+
+## 00:30Z
+- 00:30Z F: fe04f8db su GitHub, CI lanciata.
