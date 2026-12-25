@@ -3590,3 +3590,6 @@
 
 ## 14:03Z
 - UTENTE «si tutte»: riquadro e sua riga, riga sull'audio, terza uscita online con CI verde e sì di D, frase «Appunto eliminato: …» (quarta).
+
+## 14:06Z
+- 14:05Z F: 5.12 chiusa in locale; ora le domande già sparite, poi 3.3 voce.
