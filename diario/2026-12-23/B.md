@@ -3246,3 +3246,6 @@
 
 ## 08:11Z
 - 08:12Z E: la pagina di prova poteva perdere la voce se Claude arrivava 300 ms dopo; causa sull'iPhone non accertata.
+
+## 08:16Z
+- 08:16Z E: 25 su 25 entro i 120 px; limite: il tasto vero non è ancora stato visto lì.
