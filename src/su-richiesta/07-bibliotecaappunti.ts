@@ -6,7 +6,7 @@ async function PdfPerAppunti(): Promise<'dev' | { f: File; da: number; max: numb
   // U-052 (R10): l'unica sorgente; al massimo 5 scelte, poi «Un altro libro…» con tutta la Biblioteca (prima i 6 PDF più recenti e basta)
   const tutti = libriScelta().flatMap(l => l.pdf.filter(x => x.id).map(x => ({ l, x }))), pdf = tutti.slice(0, tutti.length > 5 ? 4 : 5);
   if (!pdf.length) return 'dev';
-  const nome = (c: { l: LibroRec; x: PdfLibro }) => c.l.nome + (c.l.pdf.length > 1 ? ' · ' + c.x.nome.replace(/\.pdf$/i, '') : '');
+  const nome = (c: { l: LibroRec; x: PdfLibro }) => nomiLibri(libriScelta())(c.l) + (c.l.pdf.length > 1 ? ' · ' + c.x.nome.replace(/\.pdf$/i, '') : '');
   const v = await chiedi('Cosa inserisco?', [{ testo: 'Un file dal dispositivo', valore: 'dev' }, ...pdf.map((c, i) => ({ testo: nome(c), valore: String(i) })),
     ...(tutti.length > pdf.length ? [{ testo: 'Un altro libro della Biblioteca…', valore: 'altro' }] : [])],
     'PDF, slide, foto o testo dal dispositivo, oppure alcune pagine di un libro della Biblioteca.');

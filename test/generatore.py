@@ -62,7 +62,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Studio.pianiAttivi().map(p => p.id).includes('piano-raffinamento')") is False and pg.evaluate("Studio.pkPiani().some(p => p.id === 'piano-raffinamento')"), 'nascosto, non cancellato')
     pg.evaluate("UI.studioPiano = 'piano-raffinamento'; disegna()"); pg.wait_for_timeout(150)
     # redesign Piano (14/12): «Mostra di nuovo» sta nel ⋯ unico «Altre azioni del piano»
-    pg.get_by_role('button', name='Altre azioni del piano').click(); pg.wait_for_selector('.tendina-menu')
+    pg.get_by_role('button', name='Altre azioni del piano').click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
     ok(pg.locator('text=Piano nascosto').count() == 1 and pg.locator('.tendina-menu button', has_text='Mostra di nuovo').count() == 1, 'vista Piano: avviso + «Mostra di nuovo»')
     pg.keyboard.press('Escape'); pg.wait_for_selector('.tendina-menu', state='detached')
     pg.evaluate("UI.studioPiano = Studio.pkPiani().find(p => /^gen-/.test(p.id)).id; disegna()"); pg.wait_for_timeout(150)

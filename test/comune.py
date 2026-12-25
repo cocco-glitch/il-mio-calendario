@@ -144,10 +144,12 @@ def scegli_materia(pg, dentro, nome):
 
 def azione_piano(pg, testo):
     """Redesign Piano (14/12): le azioni del piano stanno nel menu unico «⋯ Altre azioni del piano».
-    Senza piano resta il pulsante «＋ Crea piano» dello stato vuoto."""
+    Senza piano resta il pulsante «＋ Crea piano» dello stato vuoto.
+    25/12 (N62): si tocca il bordo del pulsante, qui e nei test che chiudono un foglio e toccano subito sotto. Playwright tocca il centro, e due tocchi in 500 ms a meno di 24 px sono un doppio
+    tocco: l'app scarta apposta il secondo (08-lungo.ts, A-8), e il test è rosso solo quando la macchina è veloce."""
     menu = pg.get_by_role('button', name='Altre azioni del piano')
     if menu.count():
-        menu.first.click(); pg.wait_for_selector('.tendina-menu')
+        menu.first.click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
         pg.locator('.tendina-menu button', has_text=testo).first.click()
     else:
         pg.locator('button', has_text=testo).first.click()

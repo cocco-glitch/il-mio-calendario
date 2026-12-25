@@ -6,7 +6,8 @@ le pagine del secondo; e un piano di una materia apriva il libro omonimo di un'a
   del nuovo; se una lezione è già legata al libro nuovo restano due; un altro file con quel nome resta un libro a parte; niente rinasce;
 - T5 due omonimi e un terzo file: libro a parte «(2)», senza domande; T6 il Centro con due omonimi non scrive su nessuno dei due;
 - T7 il PDF di un piano ritrovato per nome: quello della sua materia, se è uno; di un'altra solo se è l'unico della Biblioteca e il libro del piano non risulta eliminato.
-- T8 il libro scritto in un piano (vincoliAI.libro o record libropiano) non impedisce la riunione, e il piano segue il libro che resta.
+- T8 il libro scritto in un piano (vincoliAI.libro o record libropiano) non impedisce la riunione, e il piano segue il libro che resta;
+- T9 come T4, ma sul dispositivo nuovo titolo, materia o indice a mano sono cambiati prima della prima sincronizzazione: restano due libri, la modifica non si perde, e un piano fatto su quel libro apre il suo.
 Uso: python3 test/libri_due_dispositivi.py"""
 import base64, json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -89,7 +90,7 @@ with sync_playwright() as p:
 
     # T8 (unione con «il libro scritto nel piano»): il libro del dispositivo nuovo si riunisce a quello di Drive anche se un piano lo ha scritto dentro, e il piano segue quello che resta
     acceso, sync, drive = banco(); A = acceso('A'); testi = {n: pdf(n) for n in ('Istologia.pdf', 'World History.pdf')}; A.evaluate(VECCHI, list(testi.items())); sync(A); prima = A.evaluate(LIBRI); C = acceso('B')
-    PIANO = """async ([id, pid, dentro]) => { const l = Stato.prendi(id); await Stato.salva({ ...l, indice: [{ capitolo: '1 Uno', pagina: 1 }] }); const ref = { fileId: 'indice', nomeFile: 'Indice incollato', pagine: [1, 3] }, u = { uid: 'U1', titolo: 'Uno', prereq: [], densita: 3, minutiBase: 30, concettiChiave: [], ...ref };
+    PIANO = """async ([id, pid, dentro]) => { const l = Stato.prendi(id); await Stato.salva({ ...l, indice: [{ capitolo: '1 Uno', pagina: 1 }], indiceIl: Date.now() }); const ref = { fileId: 'indice', nomeFile: 'Indice incollato', pagine: [1, 3] }, u = { uid: 'U1', titolo: 'Uno', prereq: [], densita: 3, minutiBase: 30, concettiChiave: [], ...ref };
       const v = { materiaCodice: l.materia, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(new Date(), 20)), livelloPartenza: 'da_zero', livelloObiettivo: 2, finestreSettimanali: [{ giornoSettimana: 1, oraInizio: '09:00', oraFine: '12:00' }], maxOreGiorno: 2, ...(dentro ? { libro: idsLibro(id) } : {}) };
       PianiAI.salvaPiano({ formato: 'pacchetto-studio', tipo: 'piano', id: pid, titolo: pid, aggiornato: '', origine: 'ai_neuro', proprio: true, giorniTeoria: 1, statoFattibilita: 'ottimale', capienza: 3, unita: [u], vincoliAI: v, giorni: [{ data: ymd(piuGiorni(new Date(), 1)), n: 1, voci: [{ k: 'M~' + pid + '~U1~L1', t: 'Uno', uid: 'U1', livelloCognitivo: 1, ora: '09:00', min: 30, sorgenteRef: ref }] }] });
       if (!dentro) await Stato.salva({ id: 'lp-' + pid, type: 'libropiano', updatedAt: 0, piano: pid, libro: idsLibro(id) }); await Stato.scritto(); }"""
@@ -100,6 +101,19 @@ with sync_playwright() as p:
     r = [x.evaluate(LIBRI) for x in (A, C)]; ok(r[0] == r[1] and [l['id'] for l in r[0]] == [l['id'] for l in prima], 'T8 restano i due libri di Drive, nessun doppione (%s)' % [l['id'] for l in r[1]])
     att = [['ai-t80', 'lib-medicina-istologia'], ['ai-t81', 'lib-medicina-world-history']]; r = [x.evaluate(APRE) for x in (A, C)]; ok(r == [att, att], 'T8 su tutti e due i dispositivi i piani aprono il libro rimasto (%s)' % r)
     fermi = [sync(x) for x in (A, C, A)]; ok(fermi == [0, 0, 0], 'T8 poi niente si riscrive (%s)' % fermi); A.context.close(); C.context.close()
+
+    # T9: sul dispositivo nuovo il libro è stato ritoccato prima della prima sincronizzazione
+    acceso, sync, drive = banco(); A = acceso('A'); C = acceso('B'); testi = {n: pdf('T9 %d' % i) for i, n in enumerate(('Fisiologia.pdf', 'Cell Biology.pdf', 'Statistica.pdf', 'Pharmacology x² ﬁnal.pdf', 'Anatomia.pdf'))}
+    A.evaluate(VECCHI, list(testi.items())); A.evaluate("async () => { await Stato.salva({ ...Stato.tutti('libro').find(l => l.nome.startsWith('Pharma')), nome: 'Farmaci' }); await Stato.scritto(); }"); sync(A); n = {k: C.evaluate(AGG, [k, t, 'Medicina']) for k, t in testi.items()}
+    C.evaluate("""async v => { for (const [id, x] of v) await Stato.salva({ ...Stato.prendi(id), ...x }); await Stato.scritto(); }""", [[n[k]['libro'], x] for k, x in (('Fisiologia.pdf', {'nome': 'Fisiologia renale'}), ('Cell Biology.pdf', {'materia': 'Genetics'}),
+        ('Statistica.pdf', {'indice': [{'capitolo': 'Scritto a mano', 'pagina': 8}]}), ('Anatomia.pdf', {'nome': 'Il mio atlante'}))])
+    suoi = [n[k]['libro'] for k in ('Fisiologia.pdf', 'Pharmacology x² ﬁnal.pdf')]
+    for i, id in enumerate(suoi): C.evaluate(PIANO, [id, 'ai-t8%d' % i, i == 0])   # incrocio con T8: un piano sul libro col titolo cambiato, uno sul libro non toccato
+    for x in (C, A, C, A): sync(x)
+    r = [sorted([l['nome'], x.evaluate("id => Stato.prendi(id).materia", l['id']), x.evaluate("id => (Stato.prendi(id).indice || []).map(v => v.capitolo).join()", l['id'])] for l in x.evaluate(LIBRI)) for x in (A, C)]
+    ok(r[0] == r[1] == sorted([[k, 'Medicina', 'Uno'] for k in ('Fisiologia', 'Cell Biology', 'Statistica', 'Il mio atlante')] + [['Farmaci', 'Medicina', '1 Uno'], ['Fisiologia renale', 'Medicina', '1 Uno'], ['Cell Biology', 'Genetics', ''], ['Statistica', 'Medicina', 'Scritto a mano']]),
+       'T9 titolo, materia o indice a mano cambiati: due libri, niente si perde; non toccato (anche se su Drive ha un altro titolo), o con lo stesso titolo di Drive: uno solo (%s)' % r[1])
+    r = [x.evaluate(APRE) for x in (A, C)]; ok(r[0] == r[1] == [['ai-t80', suoi[0]], ['ai-t81', 'lib-medicina-pharmacology-x2-final']], 'T9 il piano sul libro col titolo cambiato apre il suo, quello sul libro riunito apre quello rimasto (%s)' % r[1]); A.context.close(); C.context.close()
 
     # T5, T6, T7: un dispositivo solo
     ctx = b.new_context(bypass_csp=True, service_workers='block', viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate(CARICA)

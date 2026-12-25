@@ -122,6 +122,21 @@ with sync_playwright() as p:
     else:
         ok('Biology old edition' in voci, '📎: il libro vecchio è raggiungibile (voci: %s)' % voci[:8])
     ok(len(voci) <= 7, '📎: al massimo 6 scelte più Annulla nel dialogo (%d)' % len(voci))
+    # 6. (25/12, D) due libri con lo stesso titolo si distinguono, sempre allo stesso modo: pagine, se no nome del file, se no il numero in ordine di id
+    pulisci(pg)
+    O = [['lib-o1', 'Storia moderna', 'STO', 'a.pdf', 120], ['lib-o2', 'Storia moderna', 'STO', 'b.pdf', 80], ['lib-o3', 'Handbook', 'BIO', 'handbook-2025.pdf', 50], ['lib-o4', 'Handbook', 'BIO', 'old notes.pdf', 50],
+         ['lib-o7', 'Week 1', 'FIS', 'Week 1.pdf', 9], ['lib-o5', 'Week 1', 'FIS', 'Week 1.pdf', 9], ['lib-o6', 'Week 1', 'FIS', 'other.pdf', 9], ['lib-o8', 'Week 1 (2)', 'FIS', 'x.pdf', 9], ['lib-o9', 'Slides', 'CHIM', '1AbCdEfGhIjKlMnOpQrStUvWxYz012345', 0], ['lib-oa', 'Slides', 'CHIM', 'slides-due.pdf', 7], ['lib-ob', 'Unico', 'CHIM', 'c.pdf', 7]]
+    pg.evaluate("async l => { for (const [id, nome, materia, file, pagine] of l) await Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia, fonte: 'auto', mappa: null, pdf: [{ nome: file, id: file.includes('.') ? 'locale-' + id : file, versione: 'v', ...(pagine ? { pagine } : {}) }] }); }", O)
+    ETI = "() => { const s = campoLibro(libriScelta, ''); return Object.fromEntries([...s.options].filter(o => o.value.startsWith('lib-o')).map(o => [o.value, o.textContent])); }"
+    e = pg.evaluate(ETI); atteso = {'lib-o1': 'Storia moderna · 120 pagine', 'lib-o2': 'Storia moderna · 80 pagine', 'lib-o3': 'Handbook · handbook-2025.pdf', 'lib-o4': 'Handbook · old notes.pdf', 'lib-o5': 'Week 1', 'lib-o6': 'Week 1 (3)', 'lib-o7': 'Week 1 (4)',
+        'lib-o8': 'Week 1 (2)', 'lib-o9': 'Slides', 'lib-oa': 'Slides (2)', 'lib-ob': 'Unico'}
+    ok(e == atteso, 'omonimi: pagine, poi nome del file, poi un numero libero (%s)' % {k: v for k, v in e.items() if atteso.get(k) != v})
+    pg.evaluate("async () => { for (const id of ['lib-o5', 'lib-o9', 'lib-o2']) await Stato.salva({ ...Stato.prendi(id) }); }"); ok(pg.evaluate(ETI) == atteso, 'omonimi: aprendone uno l’ordine cambia, il nome no')
+    ok(pg.evaluate("() => { const n = nomiLibri(['lib-o7', 'lib-ob'].map(id => Stato.prendi(id))), m = nomiLibri(['lib-o7', 'lib-o6'].map(id => Stato.prendi(id))); return [n(Stato.prendi('lib-o7')), m(Stato.prendi('lib-o7')), m(Stato.prendi('lib-o6'))]; }") == ['Week 1', 'Week 1 (4)', 'Week 1 (3)'], 'omonimi: da solo in elenco resta «Week 1»; in un altro elenco il numero è lo stesso')
+    pg.evaluate("() => apriCrea('quiz')"); pg.wait_for_selector('dialog[open] .voce-lista'); t = pg.evaluate("() => [...document.querySelectorAll('dialog[open] .voce-lista .voce-titolo')].map(x => x.textContent)")
+    ok('Week 1' in t and 'Slides' in t and 'Storia moderna · 80 pagine' in t and pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), 'omonimi: anche in Crea › Quiz, a 360 px (%s)' % t[:7]); pulisci(pg)
+    pg.evaluate("() => { caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => { window.__bibr = Biblioteca.perAppunti(); }); }"); pg.wait_for_selector('dialog button', state='visible'); t = pg.evaluate("() => [...document.querySelectorAll('dialog button')].map(x => x.textContent.trim())")
+    ok({'Storia moderna · 80 pagine', 'Slides', 'Week 1'} <= set(t) and pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), 'omonimi: anche nel 📎 degli Appunti, a 360 px (%s)' % t); pulisci(pg)
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
     b.close()
 srv.shutdown()

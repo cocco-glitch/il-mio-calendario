@@ -77,7 +77,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => CopieLocali.cestino(['p8-ev', 'p8-ap', 'p8-ca', 'p8-qz'].map(id => ({ ...Stato.rec.get(id), testo: 'ripreso dal cestino', titolo: 'Dal cestino ' + id,
       inizio: '2026-10-01T09:00', fine: '2026-10-01T10:00', f: 'F', r: 'R', updatedAt: Stato.rec.get(id).updatedAt - 1 })))""")
     pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }")
-    pg.get_by_role('button', name='Copie automatiche').click()
+    pg.get_by_role('button', name='Copie automatiche').click(position={'x': 10, 'y': 10})
     pg.wait_for_selector('.riga-copia')
     riga = pg.locator('.riga-copia').filter(has_text='eliminati, o sostituiti da un’altra versione')
     ok(riga.count() == 1, 'la riga del cestino dice «eliminati, o sostituiti da un’altra versione»')
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     # nel cestino «Unisci» non c'è (non ripristinerebbe nulla); nelle altre copie sì
     pg.evaluate("() => CopieLocali.giornaliera()"); pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.altroSez = 'dati'; vai('altro'); }")
     def scelte(testo):
-        pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia'); intro = pg.locator('dialog[open]').last.inner_text()
+        pg.get_by_role('button', name='Copie automatiche').click(position={'x': 10, 'y': 10}); pg.wait_for_selector('.riga-copia'); intro = pg.locator('dialog[open]').last.inner_text()
         riga = pg.locator('.riga-copia').filter(has_text='eliminati, o sostituiti da un’altra versione') if testo else pg.locator('.riga-copia').filter(has_not_text='eliminati, o sostituiti da un’altra versione')
         riga.first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name='Ripristina tutto').wait_for()
         v = pg.locator('dialog[open] button').all_inner_texts(); t = pg.locator('dialog[open]').last.inner_text(); pg.keyboard.press('Escape'); pg.wait_for_selector('dialog[open]', state='detached'); return v, t, intro
@@ -153,7 +153,7 @@ with sync_playwright() as p:
     pg.evaluate("() => Stato.salva({ id: 'du-b1', type: 'appunto', updatedAt: 0, titolo: 'Di B', testo: 'x' }, true)")
     for modo in ('Solo mancanti o eliminati', 'Ripristina tutto'):
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); UI.altroSez = 'dati'; vai('altro'); }")
-        pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia')
+        pg.get_by_role('button', name='Copie automatiche').click(position={'x': 10, 'y': 10}); pg.wait_for_selector('.riga-copia')
         ok(pg.locator('.riga-copia').filter(has_text='eliminati, o sostituiti da un’altra versione').count() == 0, 'B: il cestino di A non è in elenco')
         pg.locator('.riga-copia').first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name=modo).wait_for()
         t = pg.locator('dialog[open]').last.inner_text()
@@ -171,7 +171,7 @@ with sync_playwright() as p:
     # ---- senza account noto (PWA dopo «Esci e cancella», artefatto) la barriera non vale: sono i dati dell'utente ----
     def ripristina(pg, cestino, modo='Solo mancanti o eliminati'):
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); UI.altroSez = 'dati'; vai('altro'); }")
-        pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia')
+        pg.get_by_role('button', name='Copie automatiche').click(position={'x': 10, 'y': 10}); pg.wait_for_selector('.riga-copia')
         f = dict(has_text='eliminati, o sostituiti da un’altra versione') if cestino else dict(has_not_text='eliminati, o sostituiti da un’altra versione')
         pg.locator('.riga-copia').filter(**f).first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name=modo).wait_for()
         t = pg.locator('dialog[open]').last.inner_text(); pg.get_by_role('button', name=modo).click(); pg.wait_for_selector('#avvisi .avviso'); return t + pg.locator('#avvisi').inner_text()

@@ -486,6 +486,19 @@ function titoloCitato(r: SourceRefN): string {
   const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted);
   return ls.some(l => l.nome === r.libro) ? r.libro! : ls.find(l => (l.pdf || []).some(p => !!p.id && p.id === r.libro || !!r.versione && p.versione === r.versione))?.nome || r.libro || '';
 }
+/** 25/12 (D): due libri con lo stesso titolo nello stesso elenco si distinguono: «Storia · 120 pagine», se no il nome del file, se no «Storia» e «Storia (2)». Si confrontano tutti gli omonimi
+ *  della Biblioteca in ordine di id: l'etichetta è la stessa in ogni elenco e su ogni dispositivo. Un nome di file che è un id di Drive, o il titolo stesso, non dice niente: si passa al numero. */
+function nomiLibri(ls: LibroRec[]): (l: LibroRec) => string {
+  const tutti = libriScelta({ serve: 'uno' }).sort((a, b) => a.id < b.id ? -1 : 1), conta = (n: string) => ls.filter(l => l.nome === n).length;
+  const pagine = (l: LibroRec) => { const n = (l.pdf || []).map(p => p.pagine || NaN).reduce((a, b) => a + b, 0); return n > 0 ? plurale(n, 'pagina', 'pagine') : ''; };
+  const file = (l: LibroRec) => { const n = l.pdf?.[0]?.nome || ''; return n === l.pdf?.[0]?.id || !/\.pdf$/i.test(n) || n.replace(/\.pdf$/i, '') === l.nome ? '' : n; };
+  return l => {
+    if (conta(l.nome) < 2) return l.nome;
+    const x = tutti.filter(y => y.nome === l.nome), diversi = (f: (y: LibroRec) => string) => new Set(x.map(f).filter(Boolean)).size === x.length ? ' · ' + f(l) : '', dopo = diversi(pagine) || diversi(file); if (dopo) return l.nome + dopo;
+    let k = x.findIndex(y => y.id === l.id); if (k < 1) return l.nome;
+    for (let n = 2; ; n++) { const e = l.nome + ' (' + n + ')'; if (!tutti.some(y => y.nome === e) && !--k) return e; }
+  };
+}
 /** U-052 (R10): l'unico selettore dei libri. Parte da `vuota` (mai un libro scelto in silenzio), raggruppa per materia (quella
  *  del contesto prima) e in fondo «＋ Aggiungi un libro…» apre l'ingresso della Biblioteca: il libro aggiunto diventa la scelta.
  *  Chi lo usa ascolta `change` con addEventListener (la voce «Aggiungi» non arriva mai). */
@@ -493,7 +506,7 @@ function campoLibro(fonte: () => LibroRec[], valore: string, opz: { vuota?: stri
   const AGG = '__aggiungi__', sel = h('select', { 'aria-label': opz.etichetta || 'Libro' }) as HTMLSelectElement;
   let prima = '';
   const riempi = (v: string) => {
-    const ls = fonte(), gr = new Map<string, LibroRec[]>(), op = (l: LibroRec) => h('option', { value: l.id }, l.nome);
+    const ls = fonte(), gr = new Map<string, LibroRec[]>(), nome = nomiLibri(ls), op = (l: LibroRec) => h('option', { value: l.id }, nome(l));
     for (const l of ls) { const k = nomeMateria(l.materia) || l.materia || 'Senza materia'; gr.set(k, [...(gr.get(k) || []), l]); }
     sel.replaceChildren(h('option', { value: '' }, opz.vuota || 'Scegli il libro…'),
       ...(gr.size > 1 ? Array.from(gr, ([g, x]) => h('optgroup', { label: g }, ...x.map(op))) : ls.map(op)), h('option', { value: AGG }, '＋ Aggiungi un libro…'));
@@ -535,13 +548,18 @@ function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f:
   const eliminato = () => (Array.from(Stato.rec.values()) as LibroRec[]).some(l => l.type === 'libro' && (l.deleted ? JSON.stringify(l).includes(JSON.stringify(id)) : (l.pdfVia?.[id] || 0) > 0));
   return sua.length || !eliminato() ? x[0] : undefined;
 }
+/** 25/12 (D): titolo o materia cambiati qui prima della prima sincronizzazione (l'id `base`, da FontiStudio.idLibro, dice com'era nato), o un indice scritto a mano (senza data di lettura): riunirlo li perderebbe in silenzio, restano due libri. */
+function ritoccato(l: LibroRec, g: LibroRec, base: string): boolean {
+  const s = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), i = l.indice || [], k = g.indice || [];
+  return 'lib-' + s(l.materia) + '-' + s(l.nome) !== base && !(l.nome === g.nome && stessaMateria(l.materia, g.materia)) || !!i.length && !l.indiceIl && !!k.length && JSON.stringify(i) !== JSON.stringify(k);
+}
 /** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti
  *  doppi. Resta quello di Drive, che riceve letture, pagine confermate e cartella; il nuovo va via senza passare dal Cestino. Solo se è certo: lo stesso file (id del PDF), l'unico del libro nuovo, che
  *  Drive non ha mai visto (`visti`) e che nessun altro elemento salvato cita. Se no restano due. */
 async function riunisciLibri(vivi: Set<string>, visti: Map<string, number>): Promise<void> {
   const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), coppie = libri.flatMap(l => { const m = /^(.+)~([0-9a-f]{8})$/.exec(l.id), p = l.pdf?.[0];
     if (!m || !p?.id || l.pdf.length > 1 || l.pdfCestino?.length || visti.has(l.id) || sha256Hex(p.id).slice(0, 8) !== m[2]) return [];
-    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g ? [[l, g] as const] : []; });
+    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g && !ritoccato(l, g, m[1]) ? [[l, g] as const] : []; });
   if (!coppie.length) return;
   const miei = (r: Rec) => coppie.some(([l]) => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id), via: string[] = [];
   const altri = Array.from(Stato.rec.values()).filter(r => !miei(r)).map(r => JSON.stringify(r, (k, x) => k === 'libro' && Array.isArray(x) ? undefined : x)).join('\n');   // il libro scritto in un piano ha anche gli id dei PDF: segue quello che resta
