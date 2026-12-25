@@ -230,6 +230,16 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
   }
   return v;
 }
+/** N50 (25/12): seconda difesa, per chi legge i piani (Studio.pkPiani, PianiAI.dopoUnione). Un piano intelligente senza vincoli, o a metà, li riceve vuoti con la stessa forma di qui sopra, su una copia:
+ *  se no ne bastava uno per bloccare «Ricalcola» di tutti. La materia si rilegge dalle chiavi delle voci («BIO~piano~U1~L1»): vuota, dopo «Ricalcola» le voci nuove finivano in una materia finta, «X».
+ *  La data dell'esame non si indovina: la chiede «Ricalcola». */
+function conVincoli<P>(p: P): P {
+  const c = p as P & { origine?: string; vincoliAI?: unknown }, v = c.vincoliAI; if (c.origine !== 'ai_neuro') return p;
+  const f = ((FORMA_REC['pacchetto piano ai'] as Record<string, Record<string, Forma>>)['contenuto!'])['vincoliAI+'] as Record<string, Forma>;
+  if (eOggetto(v) && v.materiaCodice && Object.keys(f).every(k => k.slice(-1) !== '+' || v[k.slice(0, -1)] != null)) return p;
+  const x = inForma(eOggetto(v) ? { ...v } : {}, f, true) as VincoliPianoAI, k = (p as unknown as PkPiano).giorni.flatMap(g => g.voci).find(y => y.k.includes('~'))?.k;
+  if (!x.materiaCodice && k) x.materiaCodice = k.split('~')[0]; return { ...p, vincoliAI: x };
+}
 const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'mazzo', 'carta']);   // tipi con questi campi tutti di testo
 const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'colore'];
 /** Mappa: un solo centro, e nessun ramo o legame appeso a un nodo che non c'è. Vero se c'è da riattaccare qualcosa. */

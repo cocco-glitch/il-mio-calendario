@@ -145,7 +145,7 @@ const Studio = (() => {
   const memo = <T>(f: () => T) => { let v = -1, x: T; return () => { if (v !== Stato.ver) { x = f(); v = Stato.ver; } return x; }; };
   const pkStepM = memo(() => ImportaDrive.applicaCorsi(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'step').sort((a, b) => a.step - b.step) as PkStep[]));   // v0.58.2: + innesti Drive
   function pkStep(): PkStep[] { return pkStepM().slice(); }
-  const pkPianiM = memo(() => ImportaDrive.applicaPiani(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'piano').sort((a, b) => (a.giorni[0] || { data: '' }).data < (b.giorni[0] || { data: '' }).data ? -1 : 1) as PkPiano[]));   // v0.58.2: + innesti Drive
+  const pkPianiM = memo(() => ImportaDrive.applicaPiani(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'piano').map(conVincoli).sort((a, b) => (a.giorni[0] || { data: '' }).data < (b.giorni[0] || { data: '' }).data ? -1 : 1) as PkPiano[]));   // v0.58.2: + innesti Drive
   function pkPiani(): PkPiano[] { return pkPianiM().slice(); }
   /** v0.20.1: piani visibili in Oggi, calendario, ritardi e ripassi (quelli nascosti restano solo nella vista Piano). */
   const nascosto = (id: string) => ((imp() as any).pianiNascosti || []).includes(id);
