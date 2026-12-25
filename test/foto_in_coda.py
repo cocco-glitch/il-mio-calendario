@@ -3,6 +3,7 @@ La coda si leggeva all'inizio dell'invio e alla fine si riscriveva com'era: una 
 «Sincronizzato», un riquadro grigio vuoto sugli altri dispositivi, e «Esci e cancella» buttava l'unica copia senza chiedere.
 - A due foto dal pulsante 📎, la seconda mentre la prima sale; A2 la seconda da un'altra finestra; B la lettura dal dispositivo fallisce, o l'archivio non si apre: la foto resta in coda, «Esci» la conta, e sale appena si può;
 - C memoria del dispositivo piena: la foto non risulta mai «in coda» se non c'è, resta nell'appunto e va su Drive con lui; D la rete cade a metà: le altre partono dopo, nessun doppione;
+- G il browser rifiuta il lucchetto fra le finestre: si invia lo stesso, una volta sola;
 - E dati cancellati durante l'invio: la coda dell'account di prima non torna; F una foto che sul dispositivo non c'è più esce dalla coda.
 360 px, Drive finto, foto inventate, lettura del testo finta. Uso: python3 test/foto_in_coda.py"""
 import io, os
@@ -78,6 +79,11 @@ with sync_playwright() as p:
 
     # F
     d, pg = app(); pg.evaluate(FERMA); pg.evaluate("() => localStorage.setItem('imc-allegati-attesa', JSON.stringify(['imc-img:maivista']))"); sync(pg); ok(coda(pg) == 0 and not su(d), 'F una foto che qui non c’è più esce dalla coda', [coda(pg), su(d)]); pg.context.close()
+
+    # G: il browser ha i lucchetti ma li rifiuta; o il lucchetto cade quando l'invio è già partito
+    for che, js, atteso in (('rifiutato subito', "() => Promise.reject(new DOMException('no', 'SecurityError'))", 1), ('caduto a invio partito', "async (n, o, f) => { await f({ name: n }); throw new DOMException('no', 'AbortError'); }", 1)):
+        d, pg = app(); pg.evaluate(FERMA); pg.evaluate('s => Allegati.metti(s)', FINTA(20)); pg.evaluate("f => { const v = navigator.locks.request.bind(navigator.locks); window.__giri = 0; navigator.locks.request = (n, ...a) => n === 'imc-allegati' ? (__giri++, eval(f)(n, ...a)) : v(n, ...a); }", '(' + js + ')')
+        sync(pg); ok(len(su(d)) == atteso and coda(pg) == 0 and pg.evaluate('() => __giri') == 1, 'G lucchetto %s: la foto sale, una volta sola' % che, [su(d), coda(pg), pg.evaluate('() => __giri')]); pg.context.close()
     b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
