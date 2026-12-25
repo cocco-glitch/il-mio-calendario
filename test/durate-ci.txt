@@ -683,7 +683,7 @@ rilettura_suono 3 m
 rimandi.mjs 1 m
 rimandi_lezione 1 m
 ripassi_spostati 36 m
-ripasso_conto 18 m
+ripasso_conto 28 m
 rubrica 4 m
 salvataggi_lotto 3 m
 scarichi_lenti.mjs 1 m

@@ -89,7 +89,7 @@ const Esito = (() => {
   /** Solo una proposta: apre le flashcard di quegli argomenti, anche non scadute. Il piano non si tocca. */
   async function proponi(e: EsameNoto, male: [string, string, ComeAndato][]): Promise<void> {
     const ids = new Set(male.map(u => u[0])); if (!ids.size) return;
-    const mazzi = new Set(e.pianoId ? [...ids].flatMap(u => Carte.albero(mazzoPiano(e.pianoId!, u))) : []);
+    const p = Studio.pkPiani().find(x => x.id === e.pianoId), mazzi = new Set(p ? [...ids].flatMap(u => mazziArgomento(p, u)).flatMap(Carte.albero) : []);
     const coda = Carte.voci().filter(v => mazzi.has(v.c.mazzo) || ids.has(CodaRipasso.subCarta(v.c).k || ''));
     if (!coda.length) { avviso('Su questi argomenti non hai flashcard: le crei da «Crea».'); return; }
     if (await chiedi('Vuoi riprendere ' + (ids.size === 1 ? 'l’argomento andato male' : 'i ' + ids.size + ' argomenti andati male') + '?', [{ testo: 'Ripassa adesso', valore: 'si' }], plurale(coda.length, 'flashcard', 'flashcard') + '. Il piano non cambia.') === 'si') {
