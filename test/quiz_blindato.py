@@ -3,7 +3,7 @@ Domande scritte qui, niente AI né rete. Uso: python3 test/quiz_blindato.py [let
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
-srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZG')
+srv, BASE = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner'); err, GR = [], (sys.argv[1] if len(sys.argv) > 1 else 'SACVMTREIPONKLXDUFHZWG')
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:300]))
     if not c: err.append(m)
@@ -180,6 +180,26 @@ with sync_playwright() as p:
         g = quiz('neuro', [mc('w1')]); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); g.click('[data-az=modifica]'); g.wait_for_selector('.ed-opz input'); t = g.locator('.foglio textarea').first; t.fill('Testo corretto da me?'); g.locator('.foglio-testa .btn-testo.forte').click(); avviso(g, 'Modifica salvata')
         LEGGI = "() => { const d = ArchivioQuiz.quiz('qc-p').domande[0]; return Banca.conMod({ ...d }).q; }"; g.evaluate("() => Stato.scritto()"); g.reload(); g.wait_for_selector('.tabbar'); uno = g.evaluate(LEGGI)
         g.evaluate("async () => { const x = JSON.parse(JSON.stringify(ArchivioQuiz.quiz('qc-p'))); x.domande[0].q = 'Rigenerata dopo?'; await ArchivioQuiz.salvaQuiz(x); }"); r = [uno, g.evaluate(LEGGI)]; ok(r == ['Testo corretto da me?', 'Rigenerata dopo?'], 'Z la modifica fatta nel quiz vale dopo un riavvio; se poi la domanda è riscritta vince la più nuova', r)
+    if 'W' in GR:   # ciò che si legge a schermo dice il vero. L'ordine delle opzioni a schermo è mescolato: la giusta non sta in A
+        NO = {'bi': 'motivo di bi', 'ci': 'motivo di ci', 'di': 'motivo di di'}; W = {**mc('w1'), 'ew': list(NO.values()), 'sourceRef': {'titolo': 'Manuale', 'pagina': 42}, 'cit': [{'t': 'Brano uno', 'f': 'Fonte uno', 'l': 'javascript:alert(1)'}, {'t': 'Brano due', 'f': 'Fonte due', 'l': 'https://example.org/due'}]}
+        a_posto = lambda g, t: g.evaluate("t => 'ABCD'[[...document.querySelectorAll('.qz-opz-b')].findIndex(x => x.children[1].firstChild.textContent === t)]", t)
+        for _ in range(8):   # finché la giusta non è in A, se no la lettera del verdetto non proverebbe niente
+            g = quiz('neuro', [W, mc('w2')]); va(g, 'w1')
+            if a_posto(g, 'giusta') != 'A': break
+        prima = g.locator('[data-az=prec]').is_disabled() == (g.evaluate('() => ' + ULT + '.stato.cur') == 0); certo(g); g.locator('.qz-opz-b', has_text='bi').click(); verdetto(g); let = a_posto(g, 'giusta')
+        r = [g.inner_text('.qz-verdetto'), g.locator('.qz-opz-b.ok').inner_text(), g.locator('.qz-opz-b.ko').inner_text(), g.locator('.qz-opz-b:not([disabled])').count()]
+        ok(let != 'A' and 'la risposta giusta è %s.' % let in r[0] and 'giusta' in r[1] and 'Risposta corretta' in r[1] and 'bi' in r[2] and 'la tua risposta' in r[2] and r[3] == 0, 'W errore: lettera della giusta, la giusta e la tua segnate, opzioni ferme', [let, r])
+        per = g.locator('.qz-perche', has_text='Perché la tua').inner_text(); g.locator('.qz-altre summary').click(); alt = g.locator('.qz-altre p').all_inner_texts(); ok('motivo di bi' in per and sorted(alt) == sorted('%s) «%s» — %s' % (a_posto(g, k), k, NO[k]) for k in ('ci', 'di')), 'W il perché è quello dell’opzione scelta; le altre con la loro lettera, senza la tua', [per, alt])
+        r = g.locator('.qz-contrasto p').all_inner_texts()[:2]; ok(r[0].split()[-1] == 'bi' and r[1].split()[-1] == 'giusta', 'W «sicuro ma sbagliato»: la tua e la corretta non scambiate', r)
+        r = [g.inner_text('.qz-punteggio'), g.get_attribute('.qz-metro', 'aria-label')]; g.wait_for_selector('.qz-spiega'); l = g.locator('.qz-spiega a').evaluate_all('l => l.map(x => x.getAttribute("href"))'); ok(r[1] == '0 corrette, 1 sbagliate, 1 da fare' and l == ['https://example.org/due'] and g.locator('.qz-qtesta .linguetta').inner_text() == 'p. 42', 'W conti detti a parole, pagina del libro, solo collegamenti sicuri', [r, l])
+        va(g, 'w2'); certo(g); g.locator('.qz-opz-b', has_text='giusta').click(); verdetto(g); i = g.evaluate("() => " + ULT + ".stato.cur"); r = [g.inner_text('.qz-verdetto'), g.inner_text('.qz-punteggio').split()[-1], g.inner_text('[data-az=avanti]'), g.locator('[data-az=prec]').is_disabled(), g.evaluate("() => document.querySelector('.qz-stat').textContent")]
+        ok(prima and r[0] == 'Corretto.' and r[1] == '1' and r[2] == ('Vedi il risultato' if i == 1 else 'Avanti ▶') and r[3] == (i == 0) and str(i + 1) in r[4].split('di')[0], 'W risposta giusta: verdetto, punteggio, numero della domanda e pulsanti', r)
+        g = quiz('neuro', [mc('w3')])   # suggerimento: toglie due sbagliate, mai la giusta
+        for _ in range(2): g.click('[data-az=aiuto]')
+        r = g.evaluate("() => [...document.querySelectorAll('.qz-opz-b')].filter(x => x.disabled && x.classList.contains('escluso')).map(x => x.children[1].textContent)"); ok(len(r) == 2 and 'giusta' not in r and g.locator('[data-az=aiuto]').is_disabled(), 'W due suggerimenti: due sbagliate barrate e spente, mai la giusta', r)
+        g = quiz('neuro', [fill('w4')]); certo(g); g.fill('#qz-ans', '<img src=x onerror="window.__xss=1">Milano'); g.click('.qz-fill button[type=submit]'); verdetto(g); r = [g.inner_text('.qz-verdetto'), g.locator('.qz-cor img').count(), g.evaluate('() => window.__xss')]; ok('«Roma»' in r[0] and r[1:] == [0, None], 'W completamento sbagliato: dice la risposta attesa; ciò che si scrive resta testo', r)
+        g = quiz('esame', [W, mc('w2')]); va(g, 'w1'); g.locator('.qz-opz-b', has_text='bi').click(); g.wait_for_selector('.qz-opz-b.on')
+        r = [g.locator('.qz-opz-b.on').inner_text(), g.locator('.qz-app').locator('.qz-metro .ok, .qz-metro .ko, .qz-verdetto, .linguetta, [data-az=fonti], [data-az=modifica], [data-az=aiuto], .qz-punteggio').count(), g.get_attribute('.qz-metro', 'aria-label')]; ok('bi' in r[0] and 'Scelta salvata' in r[0] and r[1] == 0 and r[2].startswith('Domanda '), 'W Esame: si vede la scelta, niente che dica se è giusta', r)
     if 'G' in GR:   # «Aggiungi una domanda» in un quiz creato in app: entra nel quiz
         IDS = "() => ArchivioQuiz.quiz('qc-p').domande.map(d => d.q)"
         def aggiungi(g, t):
