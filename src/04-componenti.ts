@@ -266,8 +266,9 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   const conAzioni = !!(azioni && azioni.length), ora = Date.now();
   for (const x of Array.from(zona.children) as HTMLElement[]) if (!x.classList.contains('fisso') && ora - Number(x.dataset.nato || 0) >= 1500 && (conAzioni || !x.querySelector('.avviso-azione'))) x.remove();
   // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con un pulsante, per ultimi quelli senza scadenza
-  const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
-  while (zona.children.length >= 2) via().remove();
+  const altri = () => Array.from(zona.children).filter(x => !x.matches(PERSE));   // quello delle modifiche perse non conta fra i 2: a memoria piena gli altri lo toglievano prima che lo si leggesse
+  const via = () => altri().find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || altri().find(x => !x.classList.contains('fisso')) || altri()[0];
+  while (altri().length >= 2) via().remove();
   const via1 = () => { el.remove(); liberaPrincipali(); };
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, 'data-nato': String(ora), onclick: () => { via1(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast

@@ -360,7 +360,7 @@ const Stato = (() => {
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; DB.guarda?.(); if (daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
   }
-  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
+  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '') && !x.matches(PERSE)) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
     togliAvviso();
     const n = daRitentare.size; if (!n) return;
@@ -570,11 +570,10 @@ const Stato = (() => {
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
       try {
         const n = daDire = Math.max(0, daDire - prima.filter(([id, t]) => (rec.get(id)?.updatedAt || 0) >= t).length); prima = []; scarta([]);
-        // 25/12: il conto si toglie solo dopo averlo mostrato a qualcuno: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
-        const mostra = () => {
+        // 25/12: resta a schermo, e il conto si toglie, solo quando chi legge lo chiude: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
+        const letto = () => { daDire = 0; scarta([]); }, mostra = () => {
           if (document.hidden) { document.addEventListener('visibilitychange', mostra, { once: true }); return; }
-          avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 15000);
-          setTimeout(() => { daDire = 0; scarta([]); }, 4000);
+          avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 0, letto, [{ testo: 'Ho capito', fn: letto }]);
         };
         if (n) setTimeout(mostra, 1500);
       } catch (_) { /* privata */ }
