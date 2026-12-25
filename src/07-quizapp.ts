@@ -227,7 +227,7 @@ const QuizApp = (() => {
     // 24/12 (6h.18): il visore si apre al tocco e il pezzo arriva dopo; chi lo chiude intanto non se lo vede riaprire
     const foglio = foglioQuiz();
     try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
-    catch (e) { console.warn('Sessione quiz non disponibile', e); v.chiudi(); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
+    catch (e) { console.warn('Sessione quiz non disponibile', e); v.chiudi(); avviso('Quiz non disponibile: ' + nonArriva(e) + '.'); return; }
     await Promise.race([foglio, new Promise(r => setTimeout(r, 1000))]); if (v.segnale.aborted) return;
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };

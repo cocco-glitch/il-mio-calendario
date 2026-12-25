@@ -22,7 +22,7 @@ const Simulazioni = (() => {
  *  locali delle schede studiate, senza Google. 18/12 (Fase 1): tolte le simulazioni da file HTML su Drive (record vecchi conservati). */
 function nuovaSimulazione(): void {
   void caricaMotoreStudio().then(() => ComponiQuiz.apri({ tipo: 'cumulativo', esame: true, n: 27, sim: true }))
-    .catch(e => { console.warn('Simulazione', e); avviso('Simulazione non disponibile: serve la connessione la prima volta.'); });
+    .catch(e => { console.warn('Simulazione', e); avviso('Simulazione non disponibile: ' + nonArriva(e) + '.'); });
 }
 
 /** U-026: la prossima simulazione del piano (entro 90 giorni), letta dal piano vero e non scritta fissa. */

@@ -10,7 +10,7 @@ const Assistente = (() => {
   const carica = (): Promise<void> => caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
   /** Mostra le azioni capite e le esegue (nel chunk); se il chunk non arriva lo dice, senza perdere la frase in silenzio. */
   const chiedi = (frase: string): Promise<void> => carica().then(() => AssistenteAI.chiedi(frase),
-    () => avviso('L\'assistente non si è caricato: serve la connessione la prima volta.', 10000, undefined, [{ testo: 'Riprova', fn: () => { void chiedi(frase); } }]));
+    e => avviso('L\'assistente non si è caricato: ' + nonArriva(e) + '.', 10000, undefined, [{ testo: 'Riprova', fn: () => { void chiedi(frase); } }]));
   /** Traduce la frase in azioni con l'AI (nel chunk). */
   const capisci = (frase: string): Promise<AzioneA[]> => carica().then(() => AssistenteAI.capisci(frase));
   /** 15/12 (voce 113): eventi e promemoria li legge Claude (nel chunk); senza Claude o rete, o se il chunk non arriva, la lettura locale. */

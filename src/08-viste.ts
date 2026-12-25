@@ -621,7 +621,7 @@ function vistaCerca(): HTMLElement {
 // v0.73: scheda Biblioteca (la pagina è nel chunk biblioteca-pagina.js)
 const vistaBiblioteca = () => { const d = h('div.pagina', null, typeof BibliotecaPagina === 'undefined' && h('section.card', null, scheletro('Carico'))); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
   .then(() => { const v = UI.bibVista, l = UI.bibLibro; if (v || l) { UI.bibVista = ''; UI.bibLibro = ''; Object.assign(BibliotecaPagina.stato, { vista: v || 'tutti', libro: l, tab: 'panoramica' }); BibliotecaPagina.monta(d); } })   // U-141 (R2): vista scelta dal tocco lungo
-  .catch(e => { console.warn('Biblioteca', e); d.replaceChildren(h('section.card', null, vuoto('Serve la connessione la prima volta.', 'Non disponibile', ['Riprova', disegna]))); }); return d; };
+  .catch(e => { console.warn('Biblioteca', e); d.replaceChildren(h('section.card', null, vuoto(nonArriva(e).replace(/^./, c => c.toUpperCase()) + '.', 'Non disponibile', ['Riprova', disegna]))); }); return d; };
 function vistaAltro(): HTMLElement {
   const i = imp();
   const salvaImp = (mod: Partial<Impostazioni>) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };
@@ -639,7 +639,7 @@ function vistaAltro(): HTMLElement {
     onkeydown: invioSalva(t => catDoppia(t) || Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: t, colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length })) }) as HTMLInputElement;
 
   // U-007 (R1, 06/12): esportazione con le immagini e importazione con riepilogo e scelta (D16) nel chunk backup.js
-  const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
+  const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, e => avviso('Backup non disponibile: ' + nonArriva(e) + '.'));
   // trasferimento sicuro (21/12): lo stesso campo file per «Importa backup» e «Prendi da Claude» (`daClaude` dice quale dei due)
   let daClaude = false;
   const fileImport = h('input', { type: 'file', multiple: true, accept: '.json,application/json', style: { display: 'none' }, onchange: () => {
@@ -795,7 +795,7 @@ function erroreGC(err: unknown): void {
   else avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato. ' + m, 8000);
 }
 /** 08/12 (U-013): import ed export .ics stanno nel chunk ics.js, caricato al primo uso. */
-const conIcs = () => caricaChunk('ics.js', () => typeof importaIcs !== 'undefined').catch(e => { avviso('File .ics non disponibili: serve la connessione la prima volta.'); throw e; });
+const conIcs = () => caricaChunk('ics.js', () => typeof importaIcs !== 'undefined').catch(e => { avviso('File .ics non disponibili: ' + nonArriva(e) + '.'); throw e; });
 function sezioneCalendari(salva: SalvaImp): HTMLElement {
   const i = imp(), cats = new Set(i.gcalCategorie || []);
   const fileIcs = h('input', { type: 'file', multiple: true, accept: '.ics,text/calendar', style: { display: 'none' }, onchange: () => {
