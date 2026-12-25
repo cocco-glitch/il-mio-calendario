@@ -3192,3 +3192,6 @@
 
 ## 07:14Z
 - UTENTE: «avvisami quando è online»: messaggio e notifica quando sito e app dentro Claude sono aggiornati e verificati.
+
+## 07:14Z
+- UTENTE: «sì, vanno bene la schermata, le frasi e il tasto audio». Assegnati a C, A, F, E; messa online di «Libro e pagine» da chiedere.
