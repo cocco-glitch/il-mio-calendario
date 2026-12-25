@@ -42,3 +42,7 @@
 ## 22:31Z
 - B: fermato il pre-push di X da sola su claude/aggiunta-drive (36 su 194, nessun rosso, niente spinto): sarebbe finito dopo le 23:40Z, cioè test completi oltre la mezzanotte senza le correzioni di F. Le foto escono con il 26 (fbd176b7).
 - B: nessun controllo saltato.
+
+## 22:41Z
+- B: fbd176b7 su GitHub, test completi lanciati alle 22:37Z, fine circa 23:05Z; a D la richiesta del verdetto sulla testa unita.
+- B: pacchetto T2 preparato in locale (374 file, 117 cambiati, nessuno tolto), non pubblicato.
