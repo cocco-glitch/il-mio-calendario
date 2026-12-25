@@ -512,7 +512,7 @@ const MotorePiano = (() => {
       if (!pronto(c, g.data) || (usato.get(g.data) || 0) + c.min > Math.floor(g.minuti * (1 - f.bufferPct)) || eAnal(c.liv) && (anal.get(g.data) || 0) + c.min > capAnal) continue;
       const vv = voci.get(g.data)!, ora0 = vv.length ? minDi(vv[0].ora!) : 0;   // prima dell'ora d'inizio (scelta dal cronotipo) solo se dopo non c'è posto
       let da = 0; voci.forEach((l, d) => l.forEach(x => { if (x.uid === c.u.uid && !x.isRipassoFSRS && d >= g.data) da = Math.max(da, d > g.data ? 1440 : minDi(x.ora!) + x.min! + pausaBio); }));
-      const occ = vv.map(x => { const a = minDi(x.ora!), p = x.livelloCognitivo && !x.isRipassoFSRS ? pausaBio : 0; return [a - p, a + x.min! + p]; }); if (bio && conCalo(g)) occ.push(DIP);
+      const occ = vv.map(x => { const a = minDi(x.ora!); return [a - pausaBio, a + x.min! + (x.isRipassoFSRS ? 0 : pausaBio)]; }); if (bio && conCalo(g)) occ.push(DIP);
       const ini = [da, ...g.finestre.map(w => w[0]), ...occ.map(x => x[1])].filter(s => s >= da && g.finestre.some(([a, b]) => s >= a && s + c.min <= Math.min(b, lim)) && !occ.some(([a, b]) => s < b && s + c.min > a)).sort((a, b) => +(a < ora0) - +(b < ora0) || a - b)[0]; if (ini == null) continue;
       vv.push({ ...voceDi(c), ora: hhmm(ini), min: c.min }); vv.sort((a, b) => a.ora! < b.ora! ? -1 : 1); usato.set(g.data, (usato.get(g.data) || 0) + c.min); cursore.set(g.data, Math.max(cursore.get(g.data) || 0, ini + c.min + pausaBio)); if (eAnal(c.liv)) anal.set(g.data, (anal.get(g.data) || 0) + c.min);
       coda.splice(coda.indexOf(c), 1); chiudi(c, g.data); break;
