@@ -45,9 +45,11 @@ const Esito = (() => {
     avviso(voto ? 'Te lo richiedo fra una settimana. Lo aggiungi quando vuoi da Progressi › Esami passati.' : 'Te lo richiedo domani.');
   }
   const DIFF = ['Non l’avevo studiato', 'Lo sapevo ma non mi è venuto', 'Ho confuso due cose simili', 'Non ho capito la domanda', 'Poco tempo', 'Agitazione', 'Niente di particolare'];
-  function apri(e: EsameNoto, soloVoto = false): void {
+  function apri(e: EsameNoto, soloVoto = false, da?: EsitoEsame): void {
     scatta();
-    const x = nuovo(e), arg: ArgEsame[] = fotoDi(e)?.arg || argomenti(e), usciti = new Map((x.usciti || []).map(u => [u[0], u])), diff = new Set(x.difficolta || []), v0 = x.voto;
+    const x = da ? copiaDi(da) : nuovo(e), era = baseDi(da || x), cera = !!Stato.prendi(x.id);
+    const scrivi = () => { if (cera || Stato.prendi(x.id)) return salvaCampi(era, x, 'questionario', () => maiuscola(nomeEsame(e)), y => apri(e, soloVoto, y)); void Stato.salva(x); return true; };
+    const arg: ArgEsame[] = fotoDi(e)?.arg || argomenti(e), usciti = new Map((x.usciti || []).map(u => [u[0], u])), diff = new Set(x.difficolta || []), v0 = x.voto;
     let scala: '' | '30' | '10' | 'no' = !v0 ? '' : v0 === 'no' ? 'no' : v0.scala === 30 ? '30' : '10', lode = !!v0 && v0 !== 'no' && !!v0.lode, num = v0 && v0 !== 'no' ? scriviNumero(v0.n) : '';
     const chip = (testo: string, si: () => boolean, f: () => void) => { const b = h('button.chip', { type: 'button', onclick: () => { f(); corpo.querySelectorAll('.chip').forEach(c => c.dispatchEvent(new Event('agg'))); corpo.dispatchEvent(new Event('change', { bubbles: true })); } }, testo);
       const agg = () => { b.classList.toggle('attivo', si()); b.setAttribute('aria-pressed', String(si())); }; b.addEventListener('agg', agg); agg(); return b; };
@@ -71,7 +73,7 @@ const Esito = (() => {
         gruppo('Che cosa ti ha messo in difficoltà?', h('div.chips', null, DIFF.map((t, i) => chip(t, () => diff.has(t), () => { if (diff.has(t)) diff.delete(t); else { if (i === 6) diff.clear(); else diff.delete(DIFF[6]); diff.add(t); } }))))],
       gruppo('Che voto hai preso?', h('div.chips', null, ([['Non lo so ancora', ''], ['In trentesimi', '30'], ['In decimi', '10'], ['Non superato', 'no']] as [string, typeof scala][]).map(([t, k]) => chip(t, () => scala === k, () => { if (scala !== k) { scala = k; num = ''; lode = false; } disegnaVoto(); }))), voto),
       soloVoto ? null : h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { f.chiudi(); rimanda(e); } }, 'Più tardi'),
-        h('button.btn-testo', { type: 'button', onclick: () => { x.stato = 'saltato'; delete x.finoA; void Stato.salva(x); f.chiudi(); avviso('Saltato. Lo riapri da Progressi › Esami passati.'); } }, 'Salta questo esame')));
+        h('button.btn-testo', { type: 'button', onclick: () => { x.stato = 'saltato'; delete x.finoA; const si = scrivi(); if (si !== false) f.chiudi(); if (si) avviso('Saltato. Lo riapri da Progressi › Esami passati.'); } }, 'Salta questo esame')));
     disegnaCome(); disegnaVoto();
     const no = (t: string) => { avviso(errore = t); return false; }; let errore = '';
     const f = foglio({ titolo: soloVoto ? 'Voto' : 'Com’è andato?', corpo, salva: () => {
@@ -80,7 +82,7 @@ const Esito = (() => {
       if (scala === '10' && !(n >= 0 && n <= 10)) return no('In decimi il voto va da 0 a 10.');
       if (scala === '') delete x.voto; else x.voto = scala === 'no' ? 'no' : { scala: +scala as 30 | 10, n, ...(lode ? { lode: true as const } : {}) };
       if (!soloVoto) { x.usciti = [...usciti.values()]; x.difficolta = [...diff]; x.stato = 'fatto'; }
-      chiudiAvviso(errore); delete x.finoA; void Stato.salva(x); avviso(testoVoto(x) ? 'Salvato: ' + testoVoto(x) + '.' : 'Salvato. Il voto lo aggiungi quando lo sai.');
+      chiudiAvviso(errore); delete x.finoA; const si = scrivi(); if (!si) return si; avviso(testoVoto(x) ? 'Salvato: ' + testoVoto(x) + '.' : 'Salvato. Il voto lo aggiungi quando lo sai.');
       if (!soloVoto) setTimeout(() => void proponi(e, [...usciti.values()].filter(u => u[2] === 'male')), 0);
     } });
   }

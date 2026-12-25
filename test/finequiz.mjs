@@ -151,7 +151,7 @@ t('Carte.daErrori rispetta carteAuto (mai) e migra carteDaErrori === false; il p
 });
 t('Cattura.salva: aggancio al chunk solo per quiz interi con dettagli o carteAuto auto; annulli aggiunti eseguiti', () => {
   const s = leggi('07-cattura.ts');
-  vero(/FineQuizUI\.dopo\(id, d, f => \{ dopo\.push\(f\); \}\)/.test(s) && /for \(const f of dopo\) f\(\);/.test(s));
+  vero(/FineQuizUI\.dopo\(id, d, f => \{ dopo\.push\(f\); \}\)/.test(s) && /const si = \[annullaDom\(\), \.\.\.dopo\.map\(f => f\(\)\), /.test(s));
   // S9: il ramo «verifica» (mini-verifica dei concetti) chiama il chunk per la padronanza; il ramo «errori» mai
   const ramoErr = s.slice(s.indexOf('} else if (d.errori) {'), s.indexOf('} else {', s.indexOf('} else if (d.errori) {')));
   const ramoVer = s.slice(s.indexOf('if (d.verifica) {'), s.indexOf('} else if (d.errori) {'));

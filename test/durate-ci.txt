@@ -725,3 +725,4 @@ libro_piano 25 m
 cambio_account 60 m
 fogli_corso 25 m
 annulla_altrove 28 m
+fogli_altrove 62 m

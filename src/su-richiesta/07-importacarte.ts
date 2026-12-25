@@ -212,12 +212,13 @@ const ImportaCarte = (() => {
   function apriTolte(): void {
     const lista = h('div'), testo = (s: string) => testoPiano(s.replace(/\{\{(.+?)\}\}/g, '[$1]')).slice(0, 200);
     const fs = foglio({ titolo: 'Carte sostituite', senzaBozza: true, corpo: h('div', null, h('p.tenue.piccolo', null, 'Aggiungendo una carta simile, l’app toglieva quella che avevi già. «Rimetti» la riporta con i suoi ripassi; l’altra resta e torna da ripassare oggi.'), lista) });
-    const fatto = (msg: string, annulla: () => Promise<void>) => { disegna(); if (tolte().length) mostra(); else fs.chiudi(); avviso(msg, 10000, undefined, [{ testo: 'Annulla', fn: () => void annulla().then(() => { disegna(); if (lista.isConnected) mostra(); avviso('Com’era prima.'); }) }]); };
-    const una = (t: Tolta) => { const { c, voti, al } = t, n = voti[0].length + voti[1].length;
+    const rifai = () => { disegna(); if (tolte().length) mostra(); else fs.chiudi(); };
+    const fatto = (msg: string, annulla: () => Promise<void>) => { rifai(); avviso(msg, 10000, undefined, [{ testo: 'Annulla', fn: () => void annulla().then(() => { disegna(); if (lista.isConnected) mostra(); avviso('Com’era prima.'); }) }]); };
+    const una = (t: Tolta) => { const { c, voti, al } = t, n = voti[0].length + voti[1].length, viva = () => !!Stato.prendi(c.id);   // 25/12: rimessa intanto su un altro dispositivo: niente da decidere, e «Lascia così» non la rielimina
       return h('section.sostituita', null, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, testo(c.f)), c.r ? h('div', null, testo(c.r)) : null,
         h('div.tenue.piccolo', null, Stato.prendi<Mazzo>(c.mazzo)!.nome + ' · tolta ' + il(new Date(quando(c))) + ' · ' + (n ? plurale(n, 'ripasso', 'ripassi') : 'mai ripassata')), al ? h('div.tenue.piccolo', null, 'Al suo posto: «' + testo(al.f) + '»') : null,
-        h('div.bottoni', null, h('button.btn', { type: 'button', 'aria-label': 'Rimetti: ' + testo(c.f), onclick: () => void rimetti(t).then(a => fatto('Carta rimessa.', a)) }, 'Rimetti'),
-          h('button.btn.neutro', { type: 'button', 'aria-label': 'Lascia così: ' + testo(c.f), onclick: () => { const segna = (esito?: 'l') => Stato.salva({ ...copia(c), sost: quando(c), esito } as Carta, true); void segna('l').then(() => fatto('Resta com’è.', () => segna())); } }, 'Lascia così'))); };
+        h('div.bottoni', null, h('button.btn', { type: 'button', 'aria-label': 'Rimetti: ' + testo(c.f), onclick: () => { if (viva()) rifai(); else void rimetti(t).then(a => fatto('Carta rimessa.', a)); } }, 'Rimetti'),
+          h('button.btn.neutro', { type: 'button', 'aria-label': 'Lascia così: ' + testo(c.f), onclick: () => { const segna = async (esito?: 'l') => { if (!viva()) await Stato.salva({ ...copia(c), sost: quando(c), esito } as Carta, true); }; if (viva()) rifai(); else void segna('l').then(() => fatto('Resta com’è.', () => segna())); } }, 'Lascia così'))); };
     const mostra = () => lista.replaceChildren(...tolte().map(una)); mostra();
   }
   return { rigaTolte, tolte, rimetti, apri, opzioni, leggi, daTesto, daMarkdown, importaFileDrive, importaCartellaDrive, aggiornaDaDrive };

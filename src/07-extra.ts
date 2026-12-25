@@ -369,7 +369,7 @@ function vistaEsami(): HTMLElement {
     h('button.btn-testo.esame-nuovo', { onclick: () => editorEsame() }, icona('piu', 16), 'Aggiungi esame o appello'));   // 15/12: un solo primario per vista (la simulazione)
 }
 function editorEsame(es?: Esame): void {
-  const e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };
+  const era = es && baseDi(es), e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };
   const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Primo appello', value: e.nome }) as HTMLInputElement;
   const data = h('input', { type: 'date', value: e.data }) as HTMLInputElement;
   const ora = h('input', { type: 'time', value: e.ora || '' }) as HTMLInputElement;
@@ -380,7 +380,7 @@ function editorEsame(es?: Esame): void {
       h('div.gruppo', null, riga('Data', data), riga('Ora', ora)),
       codici.length ? h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie'), h('div.chips', { style: { margin: '4px 0 10px' } }, codici.map(m => { const b = h('button.chip' + (scelte.has(m) ? '.attivo' : ''), { type: 'button', onclick: () => { scelte.has(m) ? scelte.delete(m) : scelte.add(m); b.classList.toggle('attivo', scelte.has(m)); } }, nomeMateria(m)); return b; }))) : null,
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Note'), nota)),
-    salva: () => { if (!nome.value.trim() || !data.value) { avviso('Nome e data'); return false; } e.nome = nome.value.trim(); e.data = data.value; e.ora = ora.value || undefined; e.nota = nota.value || undefined; e.materie = Array.from(scelte); Stato.salva(e); },
+    salva: () => { if (!nome.value.trim() || !data.value) { avviso('Nome e data'); return false; } e.nome = nome.value.trim(); e.data = data.value; e.ora = ora.value || undefined; e.nota = nota.value || undefined; e.materie = Array.from(scelte); if (era) return salvaCampi(era, e, 'esame', x => x.nome, editorEsame); Stato.salva(e); },
     elimina: es ? () => eliminaEsame(e, f.chiudi) : undefined });
   if (!es) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) nome.focus(); }, 50);
 }
@@ -398,16 +398,37 @@ function salvaPacchetto(pk: PkStep): void {
 /** 25/12 (rilievo di D): i fogli di un corso lavorano su una copia, e intanto il corso può cambiare su un altro dispositivo. Al «Salva» si riparte da quello di
  *  adesso (`corsoOra`) e ci si riporta solo ciò che è scritto qui (`riportaCampi`). Ciò che è stato eliminato non torna. Test: test/fogli_corso.py */
 const corsoOra = (id: string): PkStep | undefined => { const p = Studio.pkStep().find(x => x.id === id); return p && JSON.parse(JSON.stringify(p)); };
-/** Porta in `ora` i campi di `mio` diversi da `era`. Torna quelli cambiati anche altrove, in un altro modo: restano com'erano. */
+/** Porta in `ora` i campi di `mio` diversi da `era`. Torna quelli cambiati anche altrove, in un altro modo: restano com'erano. Vuoto, assente e [] sono lo stesso. */
 function riportaCampi<T extends object>(era: T, mio: T, ora: T): (keyof T)[] {
-  return (Object.keys(mio) as (keyof T)[]).filter(k => {
-    const [a, b, c] = [era, mio, ora].map(x => JSON.stringify(x[k])); if (a === b || b === c) return false;
+  const t = (x: unknown) => x == null || x === '' || Array.isArray(x) && !x.length ? '' : UnioneCampi.testo(x);
+  return (Object.keys({ ...era, ...mio }) as (keyof T)[]).filter(k => {
+    const [a, b, c] = [era, mio, ora].map(x => t(x[k])); if (a === b || b === c || UnioneCampi.fuori.has(k as string)) return false;
     if (a === c) ora[k] = mio[k]; return a !== c; });
 }
 /** Dopo un conflitto il foglio mostra `ora` in TUTTI i campi: se ne restasse uno vecchio, il secondo «Salva» lo prenderebbe per scritto qui (rilievo di D, 25/12).
  *  Il foglio resta aperto con il motivo: `return nonCe(…)`. */
 const nonCe = (che: string, a = false): false => { avviso((a ? 'Questa ' : 'Questo ') + che + ' non c’è più: è ' + (a ? 'stata eliminata' : 'stato eliminato') + ' da un altro dispositivo.', 8000); return false; };
 const cambiatoAltrove = (nomi: string[]): false => { avviso('Cambiato su un altro dispositivo: «' + nomi.join('», «') + '». Ricontrolla, poi salva.', 8000); return false; };
+/** Lo stesso per i fogli di un solo record (evento, promemoria, esame, carta…). `era` = com'era all'apertura (`baseDi`), `mio` = com'è scritto qui. true = salvato;
+ *  false = eliminato altrove, il foglio resta; undefined = stesso campo cambiato altrove: si riapre com'è ora, con il resto scritto qui. Test: test/fogli_altrove.py */
+const BASE = new WeakMap<object, Rec>(), copiaDi = <T>(x: T): T => JSON.parse(JSON.stringify(x)), baseDi = <T extends Rec>(r: T): T => copiaDi((BASE.get(r) || r) as T);
+function salvaCampi<T extends Rec>(era: T, mio: T, che: string, nome: (r: T) => string, riapri: (r: T) => void, scrivi: (r: T) => unknown = r => Stato.salva(r)): boolean | undefined {
+  const c = Stato.prendi<T>(mio.id); if (!c) return nonCe(che, che === 'flashcard');
+  const ora = copiaDi(c); if (!riportaCampi(era, mio, ora).length) { scrivi(ora); return true; }
+  BASE.set(ora, copiaDi(c)); ricontrolla(nome(ora), () => riapri(ora));
+}
+/** Riapre il foglio, già «da salvare», e dice perché. */
+function ricontrolla(nome: string, riapri: () => void): void {
+  setTimeout(() => { riapri(); [...document.querySelectorAll('dialog[open] .foglio-corpo')].pop()?.dispatchEvent(new Event('change', { bubbles: true })); cambiatoAltrove([nome]); }, 50);
+}
+/** «Annulla» su un record: torna `prima` (null = non c'era) solo se è ancora com'era subito `dopo`; con `campi` tornano i soli campi rimasti così. false = cambiato o eliminato intanto. */
+function disfaRec(id: string, prima: Rec | null | undefined, dopo: Rec | null | undefined, campi = false, zitto = true): boolean {
+  const nudo = (r?: Rec | null) => r ? UnioneCampi.testo({ ...r, updatedAt: 0, mt: 0, np: 0, acc: 0 }) : '', c = Stato.prendi<Rec>(id), d = nudo(dopo); if (d === nudo(prima)) return true;
+  if (!c || nudo(c) !== d && !(campi && prima)) return !c && !prima;
+  if (!prima) { Stato.elimina(id); return true; }
+  const ora = copiaDi(campi ? c : prima), no = campi && riportaCampi(dopo!, prima, ora).length; void Stato.salva(ora, zitto, copiaDi(c)); return !no;
+}
+const annullatoTranne = (): void => avviso('Annullato, tranne ciò che intanto è cambiato.', 6000);
 /** K-08: `anche` = codici già scelti e non ancora salvati (le materie nuove dell'editor del corso). */
 function nuovoCodice(nome: string, anche: string[] = []): string {
   const usati = new Set([...tutteLeSchede().map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...anche]);

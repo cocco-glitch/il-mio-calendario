@@ -12,11 +12,11 @@ function testoPromemoria(min: number): string {
 }
 
 /** Apre l'editor evento. `occ` = occorrenza toccata (per le serie); `preset` = nuovo evento. */
-function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tuttoIlGiorno?: boolean; titolo?: string }): void {
+function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine?: Date; tuttoIlGiorno?: boolean; titolo?: string }): void {
   const nuovo = !esistente;
   const base = preset ? preset.inizio : new Date();
   let iniz0: Date, fine0: Date;
-  if (occ) { iniz0 = occ.inizio; fine0 = occ.fine; }
+  if (occ) { iniz0 = preset?.inizio || occ.inizio; fine0 = preset?.fine || occ.fine; }
   else if (esistente) { iniz0 = daDt(esistente.inizio); fine0 = daDt(esistente.fine); }
   else {
     iniz0 = new Date(base);
@@ -26,7 +26,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     }
     fine0 = piuMinuti(iniz0, 60);
   }
-  const ev: Evento = esistente ? JSON.parse(JSON.stringify(esistente)) : {
+  const era = esistente && baseDi(esistente), ev: Evento = esistente ? JSON.parse(JSON.stringify(esistente)) : {
     id: uid(), type: 'evento', updatedAt: 0, titolo: preset && preset.titolo || '', inizio: '', fine: '',
     tuttoIlGiorno: !!(preset && preset.tuttoIlGiorno), categoriaId: categorie()[0] ? categorie()[0].id : undefined,
     promemoria: [], checklist: [],
@@ -161,18 +161,20 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     salva: () => {
       const r = raccogli();
       if (!r) return false;
-      if (!serie) { Stato.salva(r); return; }
+      if (!era) { Stato.salva(r); return; }
+      if (!serie) return salvaCampi(era, r, 'evento', x => x.titolo, x => apriEvento(x));
       // Evento ricorrente: solo questa occorrenza o tutta la serie?
       chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }]).then(scelta => {
         if (!scelta) return;
-        const orig = Stato.prendi<Evento>(esistente!.id)!;
-        if (scelta === 'uno') Serie.stacca(orig, occ!.chiave, r);   // U-014: modulo Serie
+        const orig = Stato.prendi<Evento>(era.id), { inizio, fine, exdate } = era;
+        const si = salvaCampi(era, { ...r, inizio, fine, exdate }, 'evento', x => x.titolo, x => apriEvento(x, occ, { inizio: daDt(r.inizio), fine: daDt(r.fine) }), ora => {
+        if (scelta === 'uno') Serie.stacca(orig!, occ!.chiave, { ...ora, inizio: r.inizio, fine: r.fine });   // U-014: modulo Serie
         else {
           // tutta la serie: i campi del modulo, poi lo spostamento dell'occorrenza toccata (anche i giorni della settimana)
           const dI = Math.round((daDt(r.inizio).getTime() - occ!.inizio.getTime()) / 6e4), dF = Math.round((daDt(r.fine).getTime() - occ!.fine.getTime()) / 6e4);
-          Serie.sposta({ ...r, inizio: orig.inizio, fine: orig.fine, exdate: orig.exdate }, dI, dF);
-        }
-        f.chiudi();
+          Serie.sposta(ora, dI, dF);
+        } });
+        if (si !== false) f.chiudi();
       });
       return false;
     },
@@ -211,7 +213,7 @@ function eliminaTask(t: Task, poi?: () => void): void {
 /** Editor promemoria/task. */
 function apriTask(esistente?: Task, preset?: { scadenza?: string; titolo?: string }): void {
   const nuovo = !esistente;
-  const t: Task = esistente ? JSON.parse(JSON.stringify(esistente)) : {
+  const era = esistente && baseDi(esistente), t: Task = esistente ? JSON.parse(JSON.stringify(esistente)) : {
     id: uid(), type: 'task', updatedAt: 0, titolo: preset && preset.titolo || '', priorita: 0, fatto: false,
     scadenza: preset ? preset.scadenza : undefined,
   };
@@ -240,6 +242,7 @@ function apriTask(esistente?: Task, preset?: { scadenza?: string; titolo?: strin
       t.categoriaId = cat.value || undefined;
       t.rrule = t.scadenza ? rip.valore() : undefined;
       t.note = note.value;
+      if (era) return salvaCampi(era, t, 'promemoria', x => x.titolo, apriTask);
       Stato.salva(t);
     },
     elimina: nuovo ? undefined : () => eliminaTask(t, f.chiudi),

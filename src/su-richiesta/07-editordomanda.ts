@@ -8,7 +8,7 @@ const EditorDomanda = (() => {
   function apri(d0: DomB | null, sk: string, fatto: (d: DomB | null) => void, inBozza = false, focus = ''): void {
     const nuova = !d0;
     const d: DomB = d0 ? JSON.parse(JSON.stringify(d0)) : { id: 'q-u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sk, t: 'mcq', lv: 'Applicativo', q: '', o: ['', '', '', '', ''], ew: ['', '', '', ''], e: '' };
-    const recId = 'mq-' + d.id, r0 = Stato.prendi<ModQ>(recId);
+    const recId = 'mq-' + d.id, r0 = Stato.prendi<ModQ>(recId), campi0 = JSON.stringify(r0?.campi);
     const tipo = h('select', null, [['mcq', 'Risposta multipla'], ['fill', 'Completamento']].map(([v, n]) => h('option', { value: v, selected: d.t === v }, n))) as HTMLSelectElement;
     tipo.disabled = !nuova;
     const liv = h('select', null, LIV.map(l => h('option', { value: l, selected: d.lv === l }, l))) as HTMLSelectElement;
@@ -88,8 +88,15 @@ const EditorDomanda = (() => {
           } }, d0 && d0.nuova ? 'Elimina domanda' : 'Nascondi domanda'))),
       etichettaSalva: 'Salva',
       salva: () => {
-        const n = leggi(); if (!n) return false;
+        let n = leggi(); if (!n) return false;
         if (inBozza) { fatto(n); return; }
+        const r = Stato.prendi<ModQ>(recId);
+        if (JSON.stringify(r?.campi) !== campi0) {   // 25/12: cambiata su un altro dispositivo mentre il foglio era aperto
+          if (!r && r0?.nuova) return nonCe('domanda', true);
+          const righe = (c: Partial<DomB>) => ({ ...c, e: [c.e || ''].flat().join('\n') }), ora = righe(r?.campi || r0?.originale || Banca.pulisci(d)), no = riportaCampi(righe(Banca.pulisci(d)), righe(Banca.pulisci(n)), ora);
+          const e = ora.e.split('\n'); n = { ...ora, e: e.length > 1 ? e : e[0], id: d.id, sk: d.sk } as DomB;
+          if (no.length) { const y = { ...n, mod: true, ...(d0?.nuova ? { nuova: true } : {}) }; ricontrolla(testoPiano(n.q).slice(0, 60), () => apri(y, sk, fatto, inBozza, focus)); return; }
+        }
         if (nuova || (d0 && d0.nuova)) salvaRec({ nuova: true, campi: Banca.pulisci(n), nascosta: false });
         else salvaRec({ campi: Banca.pulisci(n), nascosta: false });
         fatto({ ...n, mod: true, nuova: nuova || !!(d0 && d0.nuova) });

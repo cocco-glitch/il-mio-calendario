@@ -233,25 +233,32 @@ const BibliotecaPagina = (() => {
     try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) { console.warn('[biblioteca] indice', e); errore = e instanceof Error ? e.message : String(e); } } finally { estraendo = false; }
     if (fermo) { S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' }; ridisegna(); return; }
     const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
-    if (v.length) { fatto('Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), prima && prima.length ? async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); } : undefined); return; }
+    if (v.length) { fatto('Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), prima && prima.length ? rimettiIndice(l.id, prima) : undefined); return; }
     S.msg = errore ? { t: (navigator.onLine === false ? 'Sei offline: ' : '') + 'non sono riuscito a leggere il PDF (' + errore + '). L’indice di prima non è cambiato: riprova.' }
       : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
     ridisegna();
   }
+  /** «Annulla» sull'indice: solo se è ancora quello scritto adesso (25/12: può essere cambiato su un altro dispositivo). Test: test/fogli_altrove.py */
+  function rimettiIndice(id: string, prima: VoceIndice[]): () => Promise<void> {
+    const dopo = copiaDi(Stato.prendi<LibroRec>(id)!);
+    return async () => { if (!disfaRec(id, { ...dopo, indice: prima } as LibroRec, dopo, true, false)) annullatoTranne(); S.msg = null; ridisegna(); };
+  }
   /** 04/12: pagina di un argomento scritta a mano (voce ⚠ o «Correggi una pagina»), con «Annulla». */
   async function correggi(l: LibroRec, i: number): Promise<void> {
-    const prima = l.indice || [], x = prima[i]; if (!x) return;
+    const x = (l.indice || [])[i]; if (!x) return;
     const r = await chiedi('Pagina di «' + x.capitolo + '»', [{ testo: 'Salva', valore: '' }], 'Il numero stampato sul libro, come nell’indice (es. 35 o xii).', String(x.pagina));
     if (r == null) return;
+    const q = Stato.prendi<LibroRec>(l.id); if (!q) { nonCe('libro'); return; }   // 25/12: l'indice di adesso, non quello di quando si è aperto il dialogo
+    const prima = q.indice || []; if (prima[i]?.capitolo !== x.capitolo || prima[i].pagina !== x.pagina) { cambiatoAltrove([x.capitolo]); return; }
     const t = r.trim(), e = IndiceArgomenti.controllaPagina(prima, i, t); if (e) return avviso(e);   // U-166
     const nuovo = prima.slice(); nuovo[i] = { ...x, pagina: /^\d+$/.test(t) ? +t : t };
-    const scritto = Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: nuovo });
-    fatto('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });
+    const scritto = Stato.salva({ ...q, indice: nuovo });
+    fatto('«' + x.capitolo + '» ora comincia a p. ' + t + '.', rimettiIndice(l.id, prima));
     await scritto;
   }
   /** 04/12: «Ripara errori» (chunk diagnosi-indice.js): solo le voci sbagliate, cercate nelle pagine vere del PDF. */
   const ripara = (l: LibroRec) => void caricaChunk('diagnosi-indice.js', () => typeof DiagnosiIndice !== 'undefined').then(() => DiagnosiIndice.apri(l, (prima, n) =>
-    fatto('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); })), () => avviso('Riparazione non disponibile: controlla la connessione.'));
+    fatto('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', rimettiIndice(l.id, prima))), () => avviso('Riparazione non disponibile: controlla la connessione.'));
   const IX = { l: '', cerca: '', solo: false, corr: false };
   function indice(l: LibroRec): HTMLElement {
     const v = l.indice || [], c = IndiceArgomenti.controlla(v), fonti: Record<string, string> = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };

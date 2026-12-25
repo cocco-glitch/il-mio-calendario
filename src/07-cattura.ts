@@ -91,8 +91,8 @@ const Cattura = (() => {
     const t = trovaScheda(id), idMem = t ? 'mem-sub-' + t.k : '';
     const m0 = idMem ? Stato.prendi<Rec>(idMem) : undefined, primaMem = m0 ? JSON.parse(JSON.stringify(m0)) : null;
     const quanto = d.giuste != null && d.totale != null ? d.giuste + '/' + d.totale : d.pct + '%';
-    const annullaDom = typeof Domande !== 'undefined' ? Domande.registra(id, t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : id, d) : () => { /* niente */ }; // v0.16
-    const dopo: (() => void)[] = [];   // blocco 5: annulli aggiunti dal foglio «Fine quiz» (carte create in automatico)
+    const annullaDom = typeof Domande !== 'undefined' ? Domande.registra(id, t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : id, d) : () => true; // v0.16
+    const dopo: (() => unknown)[] = [];   // blocco 5: annulli aggiunti dal foglio «Fine quiz» (carte create in automatico)
     let testo: string;
     const assistite = d.dettagli?.some(e => e.consultataFonte);
     if (assistite) {
@@ -116,17 +116,16 @@ const Cattura = (() => {
       }).catch(e => console.warn('fine quiz', e));
       testo = '✅ Salvato ' + d.pct + '% (' + quanto + ')' + (typeof Freddo !== 'undefined' ? Freddo.confronto(id, d.pct) : '') + (d.debole ? ' · punto debole: ' + d.debole : '');
     }
+    const com = ['prog-' + id, idMem].map(x => { const r = Stato.prendi<Rec>(x); return r && copiaDi(r); });
     let ritirato = false;
     const annulla = () => {
       if (ritirato) return;
       ritirato = true;
       if (chiave) Stato.elimina(chiave);
       ritiraRisposte?.();
-      annullaDom();
-      for (const f of dopo) f();
-      if (primaProg) Stato.salva(primaProg, false, Studio.prog(id)); else Stato.elimina('prog-' + id);
-      if (idMem && JSON.stringify(Stato.prendi(idMem) || null) !== JSON.stringify(primaMem)) { if (primaMem) Stato.salva(primaMem); else if (Stato.prendi<Rec>(idMem)) Stato.elimina(idMem); }
-      if (!muto) avviso('Annullato: risultato non salvato.');
+      // 25/12: ciò che intanto è cambiato su un altro dispositivo resta com'è, e lo si dice
+      const si = [annullaDom(), ...dopo.map(f => f()), disfaRec('prog-' + id, primaProg, com[0], true, false), !idMem || disfaRec(idMem, primaMem, com[1], false, false)];
+      if (!muto) { if (si.includes(false)) annullatoTranne(); else avviso('Annullato: risultato non salvato.'); }
     };
     if (!muto) avviso(testo + ' · tocca per annullare', 8000, annulla);
     return annulla;
