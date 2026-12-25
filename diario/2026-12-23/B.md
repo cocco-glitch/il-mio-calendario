@@ -3512,3 +3512,6 @@
 
 ## 12:27Z
 - 12:27Z C: 6 su 6 a zero; E la spinge sul suo ramo.
+
+## 12:31Z
+- 12:31Z D: 15d6d40f mai peggio dell'online; R3 e R4 non raggiunte, vanno nella terza.
