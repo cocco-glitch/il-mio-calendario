@@ -3068,3 +3068,6 @@
 
 ## 04:49Z
 - 04:49Z C: incroci dell'aggiunta, un difetto medio da correggere.
+
+## 04:56Z
+- 04:56Z D: NO a N37 con più piani; B lo toglie dall'uscita, il caso 3 resta.
