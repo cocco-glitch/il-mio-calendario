@@ -31,3 +31,8 @@
 - peso: app.js +111 B; con X circa 307.255 su 307.200, somma e non misura; le cure 3, 4, 6, 7 del 28 altri 300-600 B. backup.js 10 B liberi.
 - inizio: voci 2 e 5 scritte, non compilate né provate. Testo nuovo approvato da B: «L'indice è cambiato intanto: resta com'è.»
 - B → A e C: tetto di app.js al minimo utile, massimo 302 KB, solo se serve e con i tempi di avvio nei limiti.
+
+## 22:07Z
+- esito: scheda «Esci e cancella» mentre l'altro invia; Drive finto, una prova per caso: con 5 s di attesa si coprono solo gli invii corti; rileggere subito non serve.
+- non noti: frequenza, Drive vero con due invii insieme, recupero dalle revisioni di Drive.
+- B: difesa 1 no, difesa 2 dopo l'11/01; cautela all'utente al mattino.
