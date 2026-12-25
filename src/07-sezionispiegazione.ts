@@ -187,7 +187,8 @@ const AZIONE_LEZIONE=():string=>'- lezione {da,a} = '+(IN_ARTEFATTO?'lezione con
   :'riprende la lezione già creata in Claude sulle pagine da-a del libro aperto\n');
 function lezioneDi(libroId:string,da:number,a=da):LezioneRec|undefined{const l=Stato.prendi<LibroRec>(libroId);return l&& Stato.tutti<LezioneRec>('lezione').filter(x=>!x.deleted&&x.fileId===libroId&&x.schermate?.length&&numeriOra(l,x).some(n=>n>=da&&n<=a)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];}
 function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
-function caricaStudioVerifica():Promise<void>{return caricaImportaQuiz().then(()=>caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined'));}
+/** 24/12: la verifica dello studio sta in strumenti-quiz.js (studio-verifica.js era al suo tetto). */
+function caricaStudioVerifica():Promise<void>{return caricaStrumentiQuiz();}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
 function conFontiStudio(fn: () => void): void { caricaFontiStudio().then(fn, (e: Error) => avviso('Fonti non disponibili: ' + e.message, 6000)); }
 /** v0.61: attendibile (ImportaQuiz.apri usa il Validatore unico che sta lì). Carica prima il motore (IndicePagine). */

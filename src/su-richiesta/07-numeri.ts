@@ -98,14 +98,14 @@ const Numeri = (() => {
     return Array.from(t.toLowerCase().matchAll(MISURATI), m => {
       const n = /^\d/.test(m[0]) ? numeri(m[0].replace(/\s/g, ''))[0].l.map(Number) : [V.get(m[0]) ?? +inCifre(m[0])], i = m.index! + m[0].length;
       const da = /^\s?(?:[-–−]|(?:a|o|to|or)\s)\s?\d+(?:[.,]\d+)*/.exec(t.slice(i))?.[0].length || 0, r = t.slice(i + da), a = NOME_UNITA.exec(r), A = di(a?.[1]);
-      let g = A?.[0] || '?', h = A?.[1] || 1, k = h, c = a ? r.slice(a[0].length) : '', z = 0;
+      const c0 = a ? r.slice(a[0].length) : ''; let g = A?.[0] || '?', h = A?.[1] || 1, k = h, c = c0, z = 0;
       for (let p; z < 2 && (p = PER.exec(c)); z++) {
         const w = p[1] || p[2] || p[3], B = ogni(w); if (!B && (z || /^\s(?:di|of|d['’])/.test(p[0]))) break;
         g += '/' + (B?.[0] || '?'); k /= B?.[1] || 1; c = c.slice(p[0].length); if (!B) { z++; break; }
       }
       return { n, x: t.slice(m.index!, i + (a ? da + a[0].length : 0)), k, h,
         g: A || z && g !== '?/?' ? g.split('/').map((x, i) => i ? '/' + x : x).sort((x, y) => +(x[0] === '/') - +(y[0] === '/') || (x < y ? -1 : 1)).join('') : a && !z && !r.split(/[^\p{L}µ]+/u, 5).some(di) ? '-' : '',
-        due: /^(?:mol|Eq)/.test(g) && DUE.test(t.slice(Math.max(0, m.index! - 60), i).split(CLAUSOLA).pop()! + r.slice(0, 60).split(CLAUSOLA)[0]) };
+        due: /^(?:mol|Eq)/.test(g) && dueCariche(t.slice(Math.max(0, m.index! - 60), m.index!).replace(/\(([^()]*)\)/g, ' $1 ').replace(/\s*[:(]\s*$/, ' ').split(CLAUSOLA).pop()!, c0.slice(0, 60).split(CLAUSOLA)[0]) };
     });
   };
   const NOME_UNITA = /^[\s-]?([cm]m\s?H(?:g|[2₂]O)|(?:[°º˚◦]\s?|(?:gradi|degrees?)\s)(?:celsius|centigrad[io]|fahrenheit|[CF](?!\p{L}))|%|per\s?cento?(?!\p{L})|(?:unità inter|international u)\p{L}+|[\p{L}µ]+)/iu;
@@ -113,7 +113,12 @@ const Numeri = (() => {
   const PER_COSA = /(?:\s*\/\s*|\s(?:(?:una volta|once)\s)?(?:(?:per|al|alla|ogni|an?|pro|each|every|for each|in (?:una?|an?|one|each|ogni))\s|(?:al)?l['’]|in un['’]))([\p{L}µ]+)(?!['’])|[\s·.]?(\p{L}{1,3})\s?(?:⁻¹|\^?[−–-]1)(?!\d)/u.source,
     PERIODO = /\s(?:once\s)?(die|q\.?d(?!\p{L})|daily|giornalier[aeio]|quotidian[aeio]|hourly|orari[ao]?|weekly|settimanal[ei]|monthly|mensil[ei]|yearly|annu(?:al(?:ly)?|[aeio]))(?!\p{L})/u.source,
     PER = RegExp('^(?:\\s(?:di|of|d[\'’])\\s?\\p{L}+(?:\\s\\p{L}+){0,3}?)?(?:' + PER_COSA + '|' + PERIODO + ')', 'iu');
-  const CLAUSOLA = /[.,;:](?!\d)|[\n\t|()]|\s(?:ed?|and|or?|con|with)\s/, DUE = /(?<!\p{L})(?:(?:calci|magnesi)(?:o|um)|Ca|Mg)(?!\p{L})|(?:²|\b2)[⁺+⁻]/u;
+  const CLAUSOLA = /[.,;:](?!\d)|[\n\t|()]|\s(?:ed?|and|or?|con|with)\s/, DUE = /(?<!\p{L})(?:(?:[Cc]alci|[Mm]agnesi)(?:o|um)|Ca|Mg)(?!\p{L})|(?:²|\b2)[⁺+⁻]/u,
+    UNA = '(?<!\\p{L})(?:(?:potassi|sodi|liti|lithi|ammoni)(?:o|um)|(?:K|Na|Li|Cl)[⁺+⁻−-])(?!\\p{L})';
+  const UNA_PRIMA = RegExp(UNA + '(?:\\s\\p{L}+(?:ide|ate|uro|ato))?\\s*[:=]?\\s*$', 'iu'), UNA_DOPO = RegExp('^(?:/\\p{L}+)?\\s(?:di|of)\\s(?:\\p{L}+\\s(?:di\\s)?)?' + UNA, 'iu');
+  /** La misura è di uno ione con due cariche? `prima` e `dopo` = le parole della stessa frase ai suoi lati. Vicino ce n'è uno: sì, salvo che la misura sia attaccata a uno ione con una carica
+   *  sola («cloruro di potassio 40 mEq prima di calcio», «40 mEq di potassio»). Nel dubbio sì: meglio un falso allarme che una dose doppia lasciata passare. */
+  const dueCariche = (prima: string, dopo: string) => DUE.test(prima + ' ' + dopo) && !(/^(?:\/\p{L}+)?\s(?:di|of)\s/iu.test(dopo) ? !DUE.test(UNA_DOPO.exec(dopo)?.[0] || 'Ca') : UNA_PRIMA.test(prima));
   const MISURATI = RegExp('(?<![\\p{L}\\d]|\\d[.,])(?:[1-9]\\d{0,2}(?:[ \\u00a0\\u202f]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)*)|' + LETTERE.source, 'gu');
   type Misurato = ReturnType<typeof misurati>[number];
   const testa = (q: Misurato) => q.g.split('/')[0];

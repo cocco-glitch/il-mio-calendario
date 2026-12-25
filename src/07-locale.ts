@@ -226,8 +226,9 @@ const Locale = (() => {
   // ---------- didascalie (struttura del libro, IT/EN) ----------
   /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
    *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori.
+   *  25/12: «Figura 2.2 mostra…» è un rimando (il numero si legge intero, mai «2» seguito da un punto); il testo incollato a un numero a punti («2.1Il cuore») e «2.1 (continua)», «2.1 (a) Il…» restano didascalie.
    *  L5 (16/12): l'unica regola delle pagine con figura, per la lezione e per Wind nel lettore (qui da lettore.js dal 20/12). */
-  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
+  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:(?:[.\-–]\d+)*[a-z]?(?=\s*(?:[.–-](?!\d)|[:—|])|\s+[A-ZÀ-Ý]|$)|(?:[.\-–]\d+)+(?:[a-z]{2}|[A-ZÀ-Ý]['’]?[A-Za-zÀ-ÿ]|[A-Z](?=[.:]|\s+[A-ZÀ-Ý]|$)|\s*\((?:cont|segue|[A-ZÀ-Ý][a-zà-ÿ]|[A-Za-z]\)\s*[A-ZÀ-Ý])))/;
   /** 20 (voce 128): i crediti dell'immagine («Image credit: …», «(Credit: …)», «Fonte: …», «Photo: …») non sono la didascalia. */
   const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
   /** R2 (didascalie a due colonne, 20/12): un'etichetta attaccata senza spazio a una parola minuscola («Figura 19.18cioè circa…»,

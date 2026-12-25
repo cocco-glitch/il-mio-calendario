@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
         pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(CONTA)
         if mute: pg.evaluate("async () => { await caricaFigure(); FigureLibro.pronte = () => { window.__attesa = performance.now(); return new Promise(() => {}); }; }")
-        if lente: pg.evaluate("async () => { await caricaFigure(); const v = PaginaLibro.immagine; window.__chieste = 0; const a = new Promise(ok => { window.__via = ok; }); FigureLibro.perClaude = async () => ({ img: [], nota: '' }); const m = FigureLibro.metti; FigureLibro.metti = (...x) => { PaginaLibro.immagine = async (...y) => { __chieste++; await a; return v(...y); }; return m(...x); }; }")
+        if lente: pg.evaluate("async () => { await caricaFigure(); const v = PaginaLibro.conDida; window.__chieste = 0; const a = new Promise(ok => { window.__via = ok; }); FigureLibro.perClaude = async () => ({ img: [], nota: '' }); const m = FigureLibro.metti; FigureLibro.metti = (...x) => { PaginaLibro.conDida = async (...y) => { __chieste++; await a; return v(...y); }; return m(...x); }; }")
         pg.evaluate(LIBRO_FIG.replace("'Anatomia'", json.dumps(L['nome'])).replace('[2], {', '[2, 3], {').replace("concetti: ['fasci e figura']", "concetti: ['fasci e figura', 'secondo concetto']" if due else "concetti: ['fasci e figura']"), [['\n'.join(r) for r in L['pag']], ns['pdf'](L['pag'])])
         if sistema: return ctx, pg
         pg.wait_for_selector('.lz-testo .lz-rim', timeout=20000)
