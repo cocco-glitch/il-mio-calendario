@@ -96,3 +96,7 @@
 ## 06:07Z
 - commit d750b03f su claude/un-lavoro-alla-volta, 06:07Z; pre-push verde in 17 minuti, 182 su 182.
 - non è la testa che esce: aspetta il tempo massimo di A.
+
+## 06:33Z
+- commit 74fd32b4, locale, sopra d750b03f: 843aa7b0 e 257e58e9. Pre-push completo dalle 06:33Z, spinta prevista 06:50-06:55Z.
+- verifica: guasto_una_volta 3 su 3; la CSP ammette l'indirizzo con ?n= (letto nella regola).
