@@ -3,7 +3,8 @@ Al risveglio riscriveva i dati di UNO e avvisava l'altra, che li salvava come su
 A cambio di account: niente di UNO a DUE (Drive, schermo, Cerca, copie, backup), si dice, e UNO al rientro la ripristina dai tasti, uguale carattere per carattere; B «Cancella i dati»: non torna niente,
 si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima;
 F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account;
-H scritte fra l'ultima rilettura e lo svuotamento, e cancellazione annullata.
+H scritte fra l'ultima rilettura e lo svuotamento, e cancellazione annullata;
+I dopo una cancellazione, una finestra che non riesce ad aprire l'archivio (ripiego su localStorage) e una normale si sentono ancora.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
 import os, sys
 from comune_account import *
@@ -98,6 +99,14 @@ def bordo(b):
     ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'H'); ok(attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)) and '2 modifiche' in ferma.evaluate(DETTO), 'H scritte troppo tardi: si dice (%s)' % ferma.evaluate(DETTO)); sincro(s, ferma); ok('di UNO' not in s.su('due') and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'H e sono nel cestino di UNO, non da DUE'); s.c.close()
     s, ferma = due(b, 3600); s.a.evaluate("() => { const v = DB.apri; DB.apri = async function () { const r = await v.apply(DB); await new Promise(ok => setTimeout(ok, 2500)); return r; }; }"); s.a.evaluate(CHIEDI); no = s.a.evaluate("() => Stato.svuotaLocale(() => false, 'cambio')")
     ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'H annullata:'); t = ferma.evaluate(DISCO, True); ok(not no and 'NUOVO di UNO' in t and 'RISCRITTO di UNO' in t and ferma.evaluate(DETTO) == '' and ferma.evaluate('() => DB.epoca') == 0, 'H cancellazione annullata: le modifiche restano, nessun avviso, epoca di prima'); ok(not s.errori, 'H nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+@caso
+def archivio_ridotto(b):
+    """26/12: dopo una cancellazione chi stava in localStorage non sapeva l'epoca: ogni avviso, nei due versi, era scartato fino alla ricarica (6 su 6)."""
+    s = Caso(b); s.a.evaluate("async () => { await Privacy.svuotaAccount(); }"); s.a.reload(); s.pronta(s.a); q = s.c.new_page()
+    q.add_init_script("{ const o = indexedDB.open.bind(indexedDB); indexedDB.open = (n, ...a) => { if (n !== 'il-mio-calendario') return o(n, ...a); const r = { error: new DOMException('rotto', 'UnknownError') }; setTimeout(() => r.onerror?.(new Event('error')), 5); return r; }; }")
+    q.goto(base + 'index.html'); s.pronta(q); ok(q.evaluate('() => DB.modo') == 'ls' and s.a.evaluate('() => DB.epoca') > 0, 'I una finestra in archivio ridotto, e c’è già stata una cancellazione'); ok(q.evaluate('() => DB.epoca') == s.a.evaluate('() => DB.epoca'), 'I sanno la stessa epoca')
+    for x, y, i in ((q, s.a, 'da-ridotta'), (s.a, q, 'da-normale')): crea(x, i, i); ok(attesa(lambda: y.wait_for_function('i => !!Stato.prendi(i)', arg=i, timeout=5000)), 'I l’altra finestra la vede subito (%s)' % i)
+    s.a.evaluate('() => Stato.scritto()'); ok('"da-ridotta"' in s.a.evaluate(DISCO, True), 'I e quella normale la mette nell’archivio'); s.c.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch()

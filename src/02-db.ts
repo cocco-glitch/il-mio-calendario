@@ -89,11 +89,11 @@ const DB = (() => {
   // 24/12: il segno di una cancellazione da questo dispositivo: `t` = ultimo «cancella tutto» (`corso`: non ancora finito); `ids` = record di un altro account tolti, `n` = quando. Sta in
   // localStorage perché il canale può mancare, e un messaggio partito prima arriva dopo: senza, un dato dell'account di prima tornava. Test: dati_cancellati.py
   const K_VIA = 'imc-svuotato';
-  type Segno = { t?: number; corso?: true; /** adesso si svuota davvero: più niente da aspettare */ vai?: true; resta?: true; n?: number; ids?: string[] };
+  type Segno = { t?: number; corso?: true; /** adesso si svuota davvero: più niente da aspettare */ vai?: true; resta?: true; n?: number; ids?: string[]; /** l'epoca, per chi non riesce ad aprire l'archivio (R44): senza, scartava ogni avviso e i suoi erano scartati */ ep?: number };
   const segno = (): Segno | null => { try { return JSON.parse(localStorage.getItem(K_VIA) || 'null'); } catch (_) { return null; } };
   const aMeta = (s: Segno | null): boolean => !!s?.corso && Math.abs(Date.now() - s.t!) < 5000;   // oltre, chi cancellava è morto a metà: i dati ci sono ancora e si riparte
   let vt = segno()?.t, vn = segno()?.n, superata = aMeta(segno());   // aperta mentre un'altra cancella: aspetta anche lei
-  const scriviSegno = (s: Segno): void => { try { localStorage.setItem(K_VIA, JSON.stringify(s)); vt = s.t; vn = s.n; } catch (_) { /* pieno: resta il canale */ } };
+  const scriviSegno = (s: Segno): void => { try { localStorage.setItem(K_VIA, JSON.stringify({ ...s, ep })); vt = s.t; vn = s.n; } catch (_) { /* pieno: resta il canale */ } };
   const ricarica = (s = segno()): void => sente({ svuota: aMeta(s) ? 5000 : 1, resta: s?.resta });   // a metà si smette solo di scrivere: ricaricata subito, rimetterebbe la copia d'emergenza. 5 s: se chi cancella muore
   /** Una scheda rimasta indietro si mette in pari: dopo «cancella tutto» si ricarica, se no toglie i record tolti. Un segno che non si legge non cancella niente. */
   function guarda(): boolean {
@@ -173,7 +173,7 @@ const DB = (() => {
         } catch (e) { Registro.errore('archivio', e, 'avviso', ['dati del ripiego in localStorage non riassorbiti: restano lì']); }
         return tutti;
       } catch (e) {
-        letta();
+        ep ??= segno()?.ep; letta();
         Registro.errore('archivio', e, 'avviso', ['IndexedDB non disponibile: ripiego su localStorage']);   // accorgimento 6
         try {
           const txt = localStorage.getItem(CHIAVE_LS);
