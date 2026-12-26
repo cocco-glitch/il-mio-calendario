@@ -2,6 +2,7 @@
 «Nessuna scheda studiata in queste materie», e con altre schede studiate faceva domande di altre materie sotto il nome «Simulazione · Fisiologia».
 - S1 domande dai quiz con quel `pianoId`, alternate per argomento, nessuna doppia, niente nascoste o da rivedere; tre piani insieme non si mescolano; niente scelta delle materie;
 - S2 meno di quelle chieste: parte e dice quante; S3 nessuna: lo dice e porta a «Prepara la giornata»;
+- S10 «Annulla» toglie simulazione, padronanza, note e carte; S11 Orale o Scritta senza domande adatte: l'avviso fa partire il quiz;
 - S9 per completare, prima i quiz creati senza piano (o di un piano eliminato) della stessa materia: Storia, senza materia, di un altro piano, eliminati e copie restano fuori; dentro quelli dell'argomento fuori calendario e del piano rifatto;
 - S4 le schede del sito solo per completare, solo studiate e solo della stessa materia (codici diversi, «BIO» e «B»);
 - S5 chiusa a metà e ripresa dopo un riavvio, consegnata: una simulazione sola, il quiz di partenza non cambia; il 9 si rivedono esattamente le sbagliate, sul telefono e su un altro dispositivo;
@@ -135,6 +136,23 @@ with sync_playwright() as pw:
         r = rivedi(pg); ok(r[0] == sbagliate and '08/01' in r[1], '9/01: esattamente le sbagliate dell’8', r)
         due = pagina('', piani=[]); due.evaluate("t => { for (const r of JSON.parse(t)) Stato.salva(r); }", copia); r = rivedi(due); ok(r[0] == sbagliate, '9/01 su un altro dispositivo: le stesse', r); due.context.close()
     prova('S5: chiusa a metà, ripresa, consegnata, rivista', s5); pg.context.close()
+
+    # ---------- S10: le statistiche per domanda (statq) NON tornano: succede in ogni quiz misto, da prima (07-quizapp.ts, info.fine senza `ritira`); in lista, qui non si controlla ----------
+    pg = pagina('2027-01-08', piani=TRE[:1]); pg.evaluate(QUIZ, ['ai-r1', 0, 4, 'Fisiologia'])
+    TUTTO = "() => JSON.stringify([...Stato.rec.values()].filter(r => !r.deleted && /^(simulazione|memoria|progresso|domanda|carta|mazzo|qcreato|qdom)$/.test(r.type)).map(r => { const { updatedAt, ...x } = r; return x; }).filter(r => !(r.type === 'progresso' && !r.fatta && r.punteggio == null && !r.nota)).sort((a, b) => a.id < b.id ? -1 : 1))"
+    def s10():
+        prima = pg.evaluate(TUTTO); foglio(pg, 'Simulazione · Fisiologia'); inizia(pg, 4)
+        for k, giusta in enumerate((True, False, True, False)):
+            if k: pg.click('[data-az=avanti]')
+            scegli(giusta)
+        pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.wait_for_function("() => Stato.tutti('simulazione').length === 1 && Stato.tutti('memoria').some(m => !m.deleted && /^qc-/.test(m.sk || ''))", timeout=8000); dopo = pg.evaluate(TUTTO)
+        pg.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => !Stato.tutti('simulazione').some(s => !s.deleted)", timeout=6000)
+        fine = pg.evaluate(TUTTO); ok(dopo != prima and fine == prima, '«Annulla»: simulazione, padronanza, note e carte tornano com’erano', [(x['id'], x.get('type')) for x in __import__('json').loads(fine) if x not in __import__('json').loads(prima)])
+    def s11():
+        for tipo in ('Orale', 'Scritta'):
+            va(pg, '2027-01-08'); pg.evaluate("() => document.querySelectorAll('.visore-testa button').forEach(b => /Chiudi/.test(b.textContent) && b.click())"); foglio(pg, 'Simulazione · Fisiologia'); pg.click('.foglio .segmenti button:has-text("%s")' % tipo); pg.click('.foglio button:has-text("Inizia la simulazione")')
+            pg.get_by_role('button', name='Fai il quiz').click(timeout=6000); pg.wait_for_selector('.qz-domanda', timeout=8000); l = pg.evaluate(ULTIMA); ok(len(l) == 4 and "Simulazione d'esame" in pg.text_content('.qz-occhiello'), '%s senza domande adatte: «Fai il quiz» apre la simulazione a quiz' % tipo, l)
+    prova('S10: annulla', s10); prova('S11: Orale e Scritta', s11); pg.context.close()
 
     # ---------- S7 ----------
     pg = pagina('2027-01-07', piani=TRE[:2]); pg.evaluate(QUIZ, ['ai-r1', 0, 2, 'Fisiologia']); pg.evaluate(QUIZ, ['ai-r2', 0, 6, 'Biologia'])
