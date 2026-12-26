@@ -178,3 +178,8 @@
 - 13:20Z D: valgono i testi nuovi. B12 eventi in Mese e Settimana, promemoria anche in Da fare, senza data compresi. B15 puntini = minimo tra 3 ed eventi + promemoria, studio escluso; esame = quadrato pieno con i puntini degli altri impegni; etichetta col numero vero. B16 «Vedi a ore» funzionante da giorno e settimana; 20 eventi lontani raggiunti 20 su 20 da mese, «vai a una data» e Cerca; unica perdita ammessa l'elenco unico di più mesi.
 - Effetto noto, non un NO: nel mese un giorno con 3 impegni e uno con 9 sembrano uguali.
 - D aspetta 60ca45a8.
+
+## 13:27Z
+- 13:27Z D: B12 e B14 riscritte con la regola unica del conto. B12 studio 151 giorni su 151: conto = attività della regola di Oggi; contenuto = tutte le voci di vociDelGiorno, le non contate in «Altro del piano»; piani a esame passato presenti, «non fatte». B14 anello = blocco = intestazione della mappa, 100%.
+- 60ca45a8: ciò che manca in Studio si segnala per la testa dopo, non è un NO. L'atteso D lo ricalcola dai record con codice suo.
+- D aspetta 60ca45a8.
