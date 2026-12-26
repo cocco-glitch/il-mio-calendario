@@ -23,3 +23,9 @@
 - verifica: 110 righe di avvisi lette, scritture rallentate a 5 s, 3 giri uguali. 8 punti perdono dati se si chiude subito, 7 solo oltre circa 5 MB in attesa e uno (audio) fino a 10 s; sotto i 5 MB 0 perdite. Il più serio è il ponte: la serie resta segnata come presa.
 - B: ponte e testo del PDF lungo a E, backup a C, per il 28; il resto dopo l'11/01.
 - non provati: Safari, iPad, localStorage già quasi pieno.
+
+## 01:46Z
+- commit su GitHub: 888f78f8 (PDF oltre 20 pagine: «Inserisco le prime 20…») e fd231f1d (il ponte segna i dati come letti solo a scrittura finita, nei due versi: prima 300 persi su 300, ora 0; 0 doppi; memoria piena detta e poi recuperata).
+- decisione: tetto fonti-drive.js da 9 a 9,25 KB, ok di B, solo quel file.
+- backup a C con le prove rosse; altri 5 punti in scheda per dopo l'11/01.
+- B, 01:46Z: codice del 28 chiuso, C unisce e spinge; A riprova.

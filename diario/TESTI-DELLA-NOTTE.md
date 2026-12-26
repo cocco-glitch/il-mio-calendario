@@ -22,6 +22,7 @@
 - NOVITÀ: «Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.»
 - Simulazione orale o scritta: «Nessuna domanda è adatta alla prova orale.» + pulsante «Fai il quiz»
 - PDF lungo in un appunto: «Inserisco le prime 20 pagine su 40…» al posto di «Inserite…»
+- Dati da Claude a memoria piena: «Dati ricevuti, ma non ancora salvati su questo dispositivo.»
 - Oggi: «Quiz cumulativo · Fisiologia» · tessera «3 / in programma» quando c’è solo studio che non si conta.
 - Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
 - Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»
