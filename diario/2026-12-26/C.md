@@ -1,0 +1,6 @@
+
+## 00:08Z
+- spinta: dc1f3dec partita alle 00:00:14Z, 48 test browser, 7 finiti alle 00:08Z, 0 rossi; fine 00:28-00:35Z.
+- prova ricalcola_fatto F15: piano del 24 e 25/12 ricalcolato il 28/12 con 3 lezioni e un quiz fatti; le voci fatte restano al loro giorno; 6 e 7/01 cumulativo, 8/01 simulazione, 9/01 revisione.
+- commit 28 in locale: 6 commit di E fino a 34b5f5e2 e 97b97570, senza conflitti; app.js 306.924, aiuti.js 12.186, lezione.js 12.783.
+- 31 dei 237 vicini finiti prima della spinta, 0 rossi.
