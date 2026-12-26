@@ -233,3 +233,7 @@
 ## 19:34Z
 - 19:34Z C: sul caso vero dell'utente la cura cancella simulazioni (87 → 116). Ritirata. La versione nuova resta migliore di quella online anche lì.
 - Rimedio vero: 8 gennaio libero, sei ore per tre simulazioni.
+
+## 19:38Z
+- 19:37Z C: ritirata la cura, anche la variante fa sparire 2 simulazioni in più nel caso dell'utente. Proposta una frase che dice la durata, senza motivo.
+- B → C, ordine: prove perse in silenzio, R49, frase.
