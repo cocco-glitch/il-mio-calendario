@@ -119,6 +119,10 @@ Scelte di partenza:
 - **App uccisa di colpo** (SIGKILL: nessun evento, la copia non parte): si perde il blocco in scrittura, intero e mai a metà. 40 uccisioni durante la scrittura di 200 record: 32 tutti nuovi, 8 tutti vecchi, 0 a metà.
 - **Per quanto:** dal tocco alla conferma, 60 scritture per riga, Chromium su Linux: 1–20 record 3–4 ms di mediana (massimo 12), 200 record 19 (25); a processore 6 volte più lento 21–23 (53) e 54 (82). Non misurato su un telefono vero, né con la corrente che manca.
 
+### Unioni e pre-push (26/12/2026, regola di B)
+- **Nessuna unione senza CI verde su quel commit esatto.** Il pre-push sceglie solo le prove legate ai file cambiati: 67 prove rosse in CI su 83 (stima, coi suoi limiti) erano fuori dalla sua scelta. Un verde del ramo prima dell'unione non vale per il commit dell'unione.
+- In `LEGATI` (`scripts/prepush.py`) solo legami diretti, dimostrati da un rosso. Misura e alternative scartate: `docs/audit/2026-12-26-ci-rosse-e-prepush.md`.
+
 ## Eccezioni
 | ID | Regola | Dove | Motivo | Scadenza |
 |---|---|---|---|---|
