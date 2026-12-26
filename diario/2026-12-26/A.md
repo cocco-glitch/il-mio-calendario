@@ -18,3 +18,9 @@
 - a403fa49 (mazzi): SÌ, 9 su 9.
 - per F: controllo «prova a freddo» obbligatorio; margine di motore-studio.js.
 - difetti già online: «Annulla» dopo simulazione o misto lascia i conteggi delle domande (3 su 3): a F per il 28 se è una riga; minuti fino alla riapertura e revisione senza quiz: dopo l'11/01.
+
+## 01:08Z
+- esito su 5e290a2a: SÌ. 17 casi suoi, 0 rossi nuovi: cumulativo finito, a metà, dopo mezzanotte, rifatto e annullato, in anticipo con piano ricalcolato, due piani della stessa materia, materie dal nome simile tutte fuori.
+- i tre controlli cambiati da F: confermati; col comportamento di prima 3 rossi su 3.
+- pesi: app.js 306.391 B, motore-studio.js 33 B liberi, simula-piano.js 2.251.
+- ora: d31c4bbc di E appena è su GitHub.
