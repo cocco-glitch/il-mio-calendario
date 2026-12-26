@@ -225,3 +225,6 @@
 ## 15:05Z
 - 15:01Z G: 60ca45a8 spinto, pre-push verde in 6.980 s, 424 ok, 0 falliti, 1 saltato, più 47 Node. eefd51ac unisce main 78095470, solo in locale; src e public identici ad a91d638c.
 - B: CI su 60ca45a8 come primo segnale; sì alla spinta di eefd51ac dopo Node, base e prestazioni; suite intera a interruttore spento in CI. G comincia lo schizzo della Biblioteca, senza codice.
+
+## 15:07Z
+- 15:08Z G: su eefd51ac 47 Node su 47, base 215 su 215, prestazioni complete verdi (app.js 300 KB su 301). Spinta dalle 15:20Z, dopo la CI di 60ca45a8.
