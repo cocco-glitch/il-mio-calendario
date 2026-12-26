@@ -130,3 +130,6 @@
 ## 10:39Z
 - UTENTE: «a me come layout piaceva molto questo: https://claude.ai/artifact/JeyRqXtTza4ce9urptBFCG».
 - B: confronto bozza e Home vera a 360 px; nove differenze a G (N59.10). La pagina di prova aspetta queste correzioni.
+
+## 10:43Z
+- F: pre-push rosso per tre attese fisse nella prova nuova, corretto; 491e0406 sostituisce 6ae16338. Due rossi da capire: ocr_locale e riparo_schede (da soli verdi, 1 su 1).
