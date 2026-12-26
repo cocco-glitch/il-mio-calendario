@@ -149,3 +149,7 @@
 ## 11:42Z
 - fatto: schizzo completato (dentro «Il piano», due piani con etichetta, riga «Prepara la giornata», tre correzioni), commit locale 36298839; 54 aperture su 54 col pannello sopra la barra. Non verificato: iPhone, WebKit, VoiceOver, testo grande.
 - B: il sì dell'utente c'è, codice partito. Accettato: la riga «Prepara la giornata» può spingere le quattro radici sotto la barra.
+
+## 11:43Z
+- inizio: 11:43Z, codice di Studio a mappa. Stima: foto 12:20Z, prove e tabella 12:50Z, spinta esclusa.
+- attesa: spinta di sicurezza 2db5b9b4, 81 prove su circa 393 alle 11:42Z, 0 rosse; a questo ritmo finisce verso le 15:00Z, non alle 12:40Z.
