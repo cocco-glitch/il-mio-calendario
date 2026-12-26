@@ -299,3 +299,6 @@
 
 ## 21:22Z
 - UTENTE: «si» alla riga delle Novità sulle chat lunghe. Mandata a C, legata a 82b1c156.
+
+## 21:44Z
+- UTENTE: «si» a «Non chiudere l'app finché non hai liberato spazio.» nell'avviso di memoria piena. Mandata a F con la condizione della prova.
