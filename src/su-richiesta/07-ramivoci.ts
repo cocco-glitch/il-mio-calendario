@@ -1,0 +1,71 @@
+// 07-ramivoci.ts — N59.10 (26/12/2026): le voci del piano nel layout nuovo. Chunk rami-voci.js, chiesto da rami.js prima dell'area che lo usa.
+// Come si chiama un'attività, il suo blocco, e il livello di un argomento coi suoi materiali: uguali da dovunque ci si arrivi (Home, Studio, Calendario).
+// Solo lettura: decidono Studio, MenuLungo e StudioNuovo.
+const RamiVoci = (() => {
+  const { apri } = RamiPezzi;
+  const pulito = (t: string) => t.replace(/^[^\p{L}\p{N}]+/u, '');
+
+  // ---------- Voci del piano ----------
+  type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
+  const chiave = (x: V) => 'v|' + x.p.id + '|' + x.v.k;
+  const tutte = (): V[] => [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()].flatMap(p => p.giorni.flatMap(g => g.voci.map(v => ({ v, g, p }))));
+  /** «Bio · L1 Comprensione · Legami chimici 1 (1/2)» → titolo e livello su due righe. */
+  function nomi(x: V): [string, string] {
+    if (x.v.speciale) return [etichettaProva({ ...x, spostata: false }), ''];
+    const n = Studio.nomeVoce(x.v), m = /^[^·]+· (L\d[^·]*) · (.+)$/.exec(n);
+    return m ? [m[2], m[1].replace(/^L\d+ /, '')] : ripasso(x.v.t);
+  }
+  /** «🔁 Ripasso 2 · Legami chimici» → l'argomento, che è ciò che si cerca con gli occhi, e sotto che è un ripasso. */
+  function ripasso(t: string): [string, string] { const p = pulito(t), m = /^(Ripasso(?: \d+)?|Prova a freddo) · (.+)$/.exec(p), c = /^(Flashcard) · (.+) \(\d+\)$/.exec(p); return m ? [m[2], m[1]] : c ? [c[2], c[1]] : [p, '']; }
+  const minuti = (n?: number) => n ? n + '\u00a0min' : '';
+  const unisci = (...l: (string | number | undefined | false | null)[]) => l.filter(Boolean).join(', ');
+  const materia = (x: V) => x.v.speciale ? '' : nomeMateria(materiaDi(x.v.k));
+  /** Le voci con le schede nel pacchetto si segnano da sole, dai loro quiz: come nel Piano, lì la spunta a mano non c'è. */
+  const spunta = (x: V, fatto: boolean) => x.v.speciale || Studio.trovaSotto(x.v.k) ? undefined : { fatto, f: () => Studio.segnaStepAMano(x.v.k, x.p, !fatto) };
+  function bVoce(x: V & { fatto?: boolean }, o: Partial<Blocco59> = {}): Blocco59 {
+    const [t, liv] = nomi(x), fatto = !!x.fatto;
+    return { t, k: x.v.ora || minuti(x.v.min), s: fatto ? unisci(materia(x), 'fatto') : unisci(materia(x), liv.toLowerCase(), x.v.ora && minuti(x.v.min)), c: x.v.speciale ? undefined : coloreChiave(x.v.k), spunta: spunta(x, fatto), ok: fatto && !spunta(x, fatto), stile: fatto ? 'fatto' : undefined,
+      f: x.v.speciale ? () => apriVoceGiorno({ ...x, spostata: false }) : apri(chiave(x)), menu: () => x.v.speciale ? voceAvviabile(x.v) ? MenuLungo.esame() : [] : MenuLungo.voce(x.v, x.p, x.g), ...o };
+  }
+
+  // ---------- L'argomento ----------
+  /** Lezione, quiz, flashcard, appunti, libri. Per i piani dal libro li sa StudioNuovo (la stessa funzione del foglio della voce); per i corsi a schede valgono le azioni di MenuLungo.voce. */
+  type T = TipoMat | 'lib';
+  const TIPI: [T, string, string, RegExp][] = [['lez', 'Lezione', 'ai', /ezione/], ['quiz', 'Quiz', 'quiz', /^Quiz|omand|quiz/], ['carte', 'Flashcard', 'carte', /^Flashcard|cart[ae]$/], ['app', 'Appunti e mappa', 'appunti', /appunto|mappa/i], ['lib', 'Libri', 'libri', /^Studia/]];
+  const trova = (id: string) => tutte().find(y => chiave(y) === id);
+  let guasto = false;
+  function materiali(x: V) {
+    if (!x.v.uid || !PianiAI.eAI(x.p) || guasto) return null;
+    if (typeof StudioNuovo === 'undefined') { caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(disegnaDaDati, () => { guasto = true; disegnaDaDati(); }); return null; }
+    return StudioNuovo.materialiVoce(x.v as VocePianoAI, x.p as PkPianoAI, x.g);
+  }
+  function livVoce(id: string): Livello59 | null {
+    const x = trova(id); if (!x || x.v.speciale) return null;
+    const [t] = nomi(x), fatto = Studio.stepFatto(x.v.k, x.p), d = Studio.dataVoce(x.v, x.g, x.p.id), ora = Studio.conOra(x.v, x.p.id).ora, sp = spunta(x, fatto), m = materiali(x);
+    const corto = (s: string) => s.replace(' su ' + x.v.t, '');   // il menu ripete il nome dell'argomento, qui è già in testata
+    const az = MenuLungo.voce(x.v, x.p, x.g), sposta = az.find(a => a.t === 'Sposta'), fai = az.filter(a => a !== sposta && !/^Avvia timer/.test(a.t));
+    const [ct, cs, ce, cf] = m ? m.n || ['Tutto a posto', 'I ripassi arrivano da soli in Oggi', 'Vedi nel piano', () => apriVoceGiorno({ ...x, spostata: false })] : fai[0] ? [corto(fai[0].t), maiuscola(corto(fai[0].sotto || '')), 'Comincia', fai[0].f] : [t, '', 'Apri', () => apriVoceGiorno({ ...x, spostata: false })];
+    const tipo = TIPI.find(y => y[3].test(ct))?.[0], dentro = (k: T) => apri('m|' + k + '|' + id), ha = (k: T) => m && k !== 'lib' ? m.l.filter(y => y.t === k) : [];
+    const rami = TIPI.filter(y => y[0] !== tipo).map(([k, n, ic, re]): Blocco59 | null => {
+      const l = ha(k), a = az.find(y => re.test(y.t)), manca = { t: n, ic, s: 'Da creare', stile: 'tratteggio' as const };
+      if (k === 'lib') return m?.libro ? { t: n, ic, s: m.libro.nome, f: m.libro.apri } : a ? { t: n, ic, s: 'Le pagine da leggere', f: a.f } : { ...manca, s: 'Nessuno collegato', f: () => vai('biblioteca') };
+      if (l.length) return { t: n, ic, s: l.length > 1 ? l.length + ' da aprire' : maiuscola(l[0].sotto.split(' · ')[0]), f: dentro(k) };
+      if (m && k === 'app') return { ...manca, f: dentro(k) };
+      const crea = m ? m.manca[k][2] : k === 'carte' && !a ? () => vaiStudio('carte') : a?.f; return !crea ? null : !m && a && !/^Nuovo/.test(a.t) ? { t: n, ic, s: a.sotto?.includes(t) ? '' : maiuscola(a.sotto || corto(a.t).replace('Appunto: ', '')), f: a.f } : { ...manca, f: crea }; });
+    // ciò che non è uno dei rami (il capo toglie il suo: «Costruisci la mappa» in alto non deve far sparire «Nuovo appunto»): timer, prova a freddo, mappa a memoria, il giorno nel piano
+    const altre = az.filter(a => a !== sposta && corto(a.t) !== ct && (!!tipo && TIPI.find(y => y[0] === tipo)![3].test(a.t) || !/^(Lezione|Quiz|Flashcard|Appunto|Nuovo appunto|Studia)/.test(a.t))), wi = Rami.wind(t);
+    return { titolo: t, c: coloreChiave(x.v.k), stato: unisci(materia(x) || nomi(x)[1], dataRelativa(daYmd(d)).toLowerCase() + (ora ? ' alle ' + ora : '')), blocchi: [{ capo: true, t: ct, s: cs.includes(t) ? '' : cs.replace(/ · /g, ', '), k: 'Comincia da qui', f: tipo && ha(tipo).length ? dentro(tipo) : cf, sotto: h('button.btn', { type: 'button', onclick: cf }, icona('play', 18), ce) }, ...rami],
+      piedi: [h('div.rm-piedi', null, wi ? h('button.btn.neutro', { type: 'button', onclick: wi }, 'Chiedi a Wind') : null, sp ? h('button.btn.neutro', { type: 'button', onclick: sp.f }, fatto ? 'Segna da fare' : 'Segna fatto') : null, sposta ? h('button.btn.neutro', { type: 'button', onclick: sposta.f }, 'Sposta') : null),
+        tendina('Altre azioni', () => [...altre.map(a => ({ testo: corto(a.t), azione: a.f })), { testo: 'Vedi nel piano', azione: () => apriVoceGiorno({ ...x, spostata: false }) }], 'Altre azioni: ' + t)] };
+  }
+  /** I materiali di un tipo: quelli che ci sono, poi come farne uno nuovo. */
+  function livMat(q: string): Livello59 | null {
+    const i = q.indexOf('|'), k = q.slice(0, i) as TipoMat, x = trova(q.slice(i + 1)), m = x && materiali(x), n = TIPI.find(y => y[0] === k)!; if (!x || !m) return null;
+    const l = m.l.filter(y => y.t === k), crea = m.manca[k][2], mu = k === 'app' && !l.some(y => y.mappa) ? mappaUnita(x.p, x.v as VocePianoAI) : null, nuovo = (t: string, f: () => void): Blocco59 => ({ t, ic: 'piu', stile: 'tratteggio', f });
+    return { titolo: n[1], c: coloreChiave(x.v.k), stato: nomi(x)[0], fila: true, blocchi: [...l.map((y, j): Blocco59 => ({ capo: !j, t: y.tit, s: y.sotto.replace(/ · /g, ', '), ic: j ? n[2] : '', f: () => StudioNuovo.apri(y), menu: () => StudioNuovo.menu(y), sotto: j ? undefined : h('button.btn', { type: 'button', onclick: () => StudioNuovo.apri(y) }, icona('play', 18), 'Apri') })),
+      crea ? nuovo(k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', crea) : null, mu ? nuovo('Nuova mappa', () => apriMappa(undefined, mu.o)) : null] };
+  }
+  /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
+  const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livVoce(id) : id.startsWith('m|') ? livMat(id.slice(2)) : null;
+  return { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, livello };
+})();

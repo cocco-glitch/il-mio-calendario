@@ -5,7 +5,7 @@
 /** Un blocco. `f` = cosa fa il tocco; `capo` = il principale del livello (uno solo); `sotto` = ciò che sta dentro al blocco, fuori dal suo tasto. */
 interface Blocco59 { t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
   stile?: 'fatto' | 'tratteggio' | 'lieve'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
-interface Livello59 { titolo: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; }
+interface Livello59 { titolo: string; /** il colore della materia: ne prendono il filo e i rami */ c?: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; }
 
 const RamiPezzi = (() => {
   /** Dove siamo dentro un'area: [] = la sua radice. Sta in una variabile e non nell'indirizzo: cambiare # viene preso per un Indietro (guardiaIndietro, 08-viste.ts). */
@@ -21,7 +21,7 @@ const RamiPezzi = (() => {
   let testa: { t: string; da: string } | null = null;   // per la testata: il nome del livello aperto e quello da cui si viene
   const apri = (x: string) => () => vaiA([...via(), x]);
   const CSS = `
-.rm { min-height: 100%; --filo: color-mix(in srgb, var(--accento) 60%, var(--bg)); gap: 12px; }
+.rm { min-height: 100%; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
 .rm-avi { display: flex; flex-wrap: wrap; justify-content: center; margin: -6px 0 -8px; }
 .rm-avi button { min-height: 44px; padding: 0 5px; background: linear-gradient(var(--filo), var(--filo)) center / 100% 2px no-repeat; }
 .rm-avi button:first-child { padding-left: 0; } .rm-avi button:last-child { padding-right: 0; }
@@ -43,8 +43,8 @@ const RamiPezzi = (() => {
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
 .rm-rami:not(.fila) > .rm-b:not(.capo) .rm-tx { margin-top: auto; } .rm-va { position: absolute; right: 16px; bottom: 14px; font-weight: 500; color: var(--accento-testo); }
 .capo .rm-tx b { font: 500 min(var(--t-5), 34px) / 1.12 var(--font-tit); } .capo .rm-tx b.lungo { font-size: min(var(--t-4), 30px); } .capo .rm-tx small { font-size: 15px; margin-top: 4px; } .capo .rm-k { font-size: 15px; }
-.rm-sotto { padding: 0 18px 16px; display: flex; flex-direction: column; gap: 8px; } .rm-sotto .btn { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.rm-min { display: flex; gap: 4px; } .rm-min button { min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sup2); font-weight: 500; } .rm-min [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
+.rm-sotto { padding: 0 18px 16px; display: flex; flex-direction: column; gap: 8px; } .rm .btn { border-radius: var(--r-m); } .rm-sotto .btn { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rm-min { display: flex; gap: 4px; } .rm-min button { min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sup2); font-weight: 500; text-align: center; } .rm-min [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
 .rm-sotto .adesso-quiz, .rm-sotto .btn-testo { text-align: left; padding-inline: 0; } .rm-sotto > .rituale { margin: 0; }
 .rm-tk { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; } .rm-tk i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); background: var(--sup); } .rm-tk[aria-pressed=true] i { background: var(--ok); border-color: var(--ok); color: var(--su-ok); }
 .rm-b:has(> .rm-tk) .rm-k { padding-right: 32px; } .capo > .rm-tk { right: 8px; top: 8px; }
@@ -93,7 +93,7 @@ const RamiPezzi = (() => {
     const bl = l.blocchi.filter(Boolean) as Blocco59[], altri = bl.filter(b => !b.capo); let i = 0;
     const lato = (b: Blocco59) => { if (l.fila) return b === bl[bl.length - 1] ? '.ultimo' : ''; if (b.capo) return ''; const n = i++, solo = altri.length % 2 === 1 && n === altri.length - 1;
       return (n % 2 ? '.dx' : '.sx') + (solo ? '.solo' : '') + (n >= altri.length - (altri.length % 2 ? 1 : 2) ? '.ultimo' : ''); };
-    const el = h('div.pagina.rm', null,
+    const el = h('div.pagina.rm', { style: l.c ? { '--c': l.c } : {} },
       // al primo livello basta la freccia della testata; dal secondo in giù si vede tutta la strada
       avi.length > 1 ? h('nav.rm-avi', { 'aria-label': 'Percorso' }, avi.map((t, j) => h('button', { type: 'button', 'aria-label': 'Torna a ' + t, onclick: () => vaiA(via().slice(0, j)) }, h('span', null, t)))) : null,
       l.avviso || null, h('div.rm-tronco', null, h('h2', null, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),

@@ -44,8 +44,32 @@ Dentro una parte ancora piena, i ripassi da 5 minuti stanno in un blocco solo. L
 Con una sessione aperta vale la sua attività corrente. Se il motore non propone niente, vale la prima attività di oggi non fatta, anche con l'orario già passato.
 L'ultimo caso esiste davvero: con 13 lezioni da fare e senza domande pronte il motore risponde 0 minuti (prova R12).
 
+## Dalla Home di prima a questa, cosa per cosa (N59.10)
+
+La bozza scelta dall'utente è il modello. I tocchi si contano dalla Home. Provato in Chromium da `test/home_rami.py`, R16-R20.
+
+| Prima | Tocchi | Adesso | Tocchi |
+|---|---|---|---|
+| Riga «Inizia la giornata» sopra tutto | 1 | Oggi, primo ramo «Come hai dormito?» | 2 |
+| Riga «Chiudi la giornata» la sera | 1 | Oggi, ultimo ramo | 2 |
+| Avviso «Oggi 5 h di studio impegnativo» | | «Giornata piena» nel blocco Oggi; l'avviso intero è la prima cosa dentro Oggi | 1 |
+| Modalità esame e «Spegni» | 1 | «Solo ripasso, niente carte nuove» nel blocco Esame; intera, con «Spegni», dentro Esame | 2 |
+| Com'è andato l'esame | 1 | Resta in Home | 1 |
+| Campo «Chiedi o aggiungi…» | 1 | Wind nella barra, o «+» in Home e in Oggi. Con Wind spento il campo resta in Oggi | 1 |
+| Rimaste indietro: «Guardale o spostale» | 1 | Riga tratteggiata con «Sposta»: apre l'elenco, non sposta da sola | 1 |
+| «?» dei suggerimenti | 1 | Ingranaggio, «Suggerimenti»; oppure ingranaggio tenuto premuto | 2 |
+| Pallino di Drive nella testata | | Sull'angolo dell'ingranaggio, con la voce per VoiceOver | |
+| Elenco delle attività della sessione (tocco su «Adesso») | 1 | «Adesso» tenuto premuto; il tocco apre l'argomento, come nella bozza | 1 |
+
+## Dentro un argomento
+
+Il primo passo e i materiali vengono da `StudioNuovo.materialiVoce` (la stessa funzione del foglio della voce); per i corsi a schede da `MenuLungo.voce`.
+In evidenza sta il prossimo passo; sotto, i rami degli altri tipi: Lezione, Quiz, Flashcard, Appunti e mappa, Libri, tratteggiati se da creare. In fondo Chiedi a Wind, Segna fatto, Sposta.
+Ciò che non è un ramo (timer, prova a freddo, richiamo, giorno nel piano) sta in «Altre azioni», al massimo 7 voci. R19 passa tutti i menu diversi del piano di prova e controlla che nessuna azione sia persa.
+Il codice è in `07-ramivoci.ts`, un pezzo suo, perché Studio apre lo stesso livello.
+
 ## Peso (26/12, gzip 9)
 
 - `app.js`: 308.007 → 308.138 B, tetto 308.224: restano 86 B.
-- `rami.js` 4,1 KB (tetto 4,5) e `home-nuova.js` 5,3 KB (tetto 6), stili compresi.
+- Con N59.10: `rami.js` 7.135 B (tetto 7 KB), `rami-voci.js` 2.440 B (2,5 KB), `home-nuova.js` 5.093 B (6 KB), stili compresi. `app.js` 308.152 B.
 - A interruttore spento non si eseguono e i loro stili non entrano nella pagina. Il service worker li scarica comunque in sottofondo, come tutti gli altri pezzi.
