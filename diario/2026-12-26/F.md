@@ -54,3 +54,8 @@
 - stato: una sola funzione conta le voci non fatte di tutti i piani attivi, per «Adesso» e «Altra durata»; motore non toccato. Spinta verso le 10:00Z.
 - causa confermata, la stessa di D. «Anticipa» risale al livello più basso da fare dello stesso argomento.
 - decisione: prima le voci di oggi per ora, poi l'arretrato più vecchio. Testo in più proposto: «In ritardo nel piano: …».
+
+## 10:23Z
+- stato: pre-push con 302 test perché il ramo era indietro; 32 fatti, i più lunghi, tutti verdi. Lezione: allineare i rami prima di una correzione urgente.
+- decisione di B: CI e uscita dal ramo di F; C porta gli strumenti dopo.
+- testi: NOVITÀ «Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.»
