@@ -215,6 +215,8 @@ const Biblioteca = (() => {
     await caricaChunk('cartelle-viste.js', () => typeof CartelleViste !== 'undefined');
     await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');   // scheda Indice: intervalli e controlli
+    // N59: a layout nuovo acceso la disegna biblioteca-rami.js; se non arriva, resta la pagina di sempre
+    if (rami()) await caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined').then(() => caricaChunk('biblioteca-rami.js', () => typeof RamiBiblioteca !== 'undefined')).catch((e: Error) => Registro.errore('vista', e));
     BibliotecaPagina.monta(el);
   }
 

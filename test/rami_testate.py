@@ -32,6 +32,18 @@ with sync_playwright() as p:
                 g.set_viewport_size({'width': w, 'height': 740})
                 for s, v in LIV:
                     t = g.evaluate(VAI, [s, v]); titoli.add(t); visti += 1; male += ['%s x%s %d px %s %s: %s' % (nome, scala, w, s, v, x) for x in g.evaluate(GUARDA)]
+    # Biblioteca: il titolo in testata è il nome della cartella madre o quello del ramo aperto
+    bib, nb = [], 0; g.evaluate("async () => { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined').catch(() => 0); for (const i of ['bm', 'bf']) await Stato.salva({ id: i, type: 'cartella', updatedAt: 1, nome: i }); await Stato.salva({ id: 'bl', type: 'libro', updatedAt: 1, nome: 'bl', materia: '', pdf: [{ id: 'drv-bl', nome: 'b.pdf', pagine: 9 }], fonte: 'auto', mappa: null }); for (const [i, d] of [['bf', 'bm'], ['bl', 'bf']]) await Stato.salva({ id: 'posto-' + i, type: 'posto', updatedAt: 1, dove: d }); vai('biblioteca'); }"); g.wait_for_selector('.rm-bi')
+    for nome in NOMI:
+        g.evaluate("async n => { for (const i of ['bm', 'bf', 'bl']) await Stato.salva({ ...Stato.prendi(i), nome: n }); }", nome)
+        for scala in (1, 1.25):
+            g.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); }", scala)
+            for w in (320, 360):
+                g.set_viewport_size({'width': w, 'height': 740})
+                for st in ({'qui': '', 'libro': ''}, {'qui': 'bm', 'libro': ''}, {'qui': 'bf', 'libro': ''}, {'qui': 'bf', 'libro': 'bl', 'tab': 'panoramica'}, {'qui': 'bf', 'libro': 'bl', 'tab': 'file'}):
+                    t = g.evaluate("async s => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', tab: 'panoramica' }, s); disegna(); for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); return document.querySelector('.testata h1').textContent; }", st); titoli.add(t); nb += 1; bib += ['%s x%s %d px %s: %s' % (nome, scala, w, st, x) for x in g.evaluate(GUARDA)]
+                    if st['qui'] == 'bf' and not st['libro'] and t != nome: bib.append('titolo %s, atteso %s' % (t, nome))
+    ok(not bib, 'T3 Biblioteca: %d schermate, ingranaggio e parole lunghe al loro posto' % nb, '%d: %s' % (len(bib), bib[:10]))
     ok(all(n in titoli for n in NOMI) and len(titoli) >= 12, 'T1 i titoli lunghi arrivano in testata (%d titoli diversi)' % len(titoli), titoli)
     ok(visti == len(NOMI) * 4 * len(LIV) and not male, 'T2 %d schermate a 320 e 360 px: ingranaggio e parole lunghe al loro posto' % visti, '%d: %s' % (len(male), male[:14])); b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); sys.exit(1 if err else 0)

@@ -82,5 +82,5 @@ const CartelleViste = (() => {
   }
   /** Il trascinamento arriva appena la pagina c'è; se non arriva resta «Sposta in…». */
   const gesto = (el: HTMLElement, c: () => CtxCartelle) => void caricaChunk('trascina.js', () => typeof Trascina !== 'undefined').then(() => { if (el.isConnected) Trascina.monta(el, c); }, () => undefined);
-  return { gesto, titolo, filtro, percorso, riquadri, testa, sposta, fai, nuova };
+  return { gesto, titolo, filtro, percorso, riquadri, testa, voci, sposta, fai, nuova };
 })();

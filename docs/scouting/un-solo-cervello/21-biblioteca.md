@@ -34,7 +34,7 @@ Righe di `src/su-richiesta/07-bibliotecapagina.ts`, se non c'è un altro nome.
 | Menu «Vista» sul titolo | `:28` | quattro radici in fondo alla prima schermata | 🟡 cambia |
 | Cartelle a riquadri | `07-cartelleviste.ts:44` | rami, anche una dentro l'altra | 🟡 cambia |
 | Percorso in alto | `07-cartelleviste.ts:22` | freccia indietro e nome della cartella madre | 🟡 cambia |
-| «＋ Cartella», rinomina, sposta, elimina | `07-cartelleviste.ts:42` | «⋯» accanto al nome; «Nuova cartella» anche nel «＋» | 🟡 si sposta |
+| «＋ Cartella», rinomina, sposta, elimina | `07-cartelleviste.ts:42` | «⋯» accanto al nome; riga «Nuova cartella» sotto le cartelle | 🟡 si sposta |
 | Trascinare un libro in una cartella | `07-cartelleviste.ts` | uguale; «Sposta in…» resta l'altra strada | ✅ resta |
 | Libri nella cima, senza cartella | `:36` | blocco «Senza cartella» | 🟡 un tocco in più |
 | «Tutti i libri» e «Dove sono i file» | `:124`, `07-cartelleviste.ts:35` | «Tutti», con tre tasti: Tutti, Dispositivo, Drive | 🟡 cambia |
@@ -68,7 +68,7 @@ Niente si perde. Nessun dato cambia forma, tranne il punto qui sotto.
 
 ## Da sapere prima di scrivere codice
 
-- **«Riprendi» non ha ancora il suo dato.** L'app ricorda la pagina di ogni PDF (`07-lettore.ts:13`), solo su quel dispositivo, ma non quale libro è stato aperto per ultimo. Serve una riga in più nella stessa memoria locale. Senza, il blocco non compare: non si indovina.
+- **«Riprendi»** (fatto: `imc-lettore-libro`, scritto solo a layout nuovo acceso)**.** L'app ricorda la pagina di ogni PDF (`07-lettore.ts:13`), solo su quel dispositivo, ma non quale libro è stato aperto per ultimo. Serve una riga in più nella stessa memoria locale. Senza, il blocco non compare: non si indovina.
 - **«✓ Pronto» arriva da Drive** (`FontiStudioDrive.leggibili`, `07-fontistudiodrive.ts:184`), con una ricerca sola. Senza rete o senza accesso non si mostra né «Pronto» né «Prepara tutti».
 - La pagina di oggi pesa 9,3 KB compressa (`biblioteca-pagina.js`), più viste 2,9 e cartelle 2,8: riusare le sue funzioni, non copiarle. Tetto del pezzo nuovo da misurare e concordare.
 - Prove da scrivere: ogni riga della tabella raggiunta toccando; stessi record di oggi per ogni azione; cartella con 300 libri, tempi prima e dopo; titolo lunghissimo; cartelle a quattro livelli; coda interrotta e ripresa; 360 px col testo grande; interruttore spento identico.
@@ -77,3 +77,12 @@ Niente si perde. Nessun dato cambia forma, tranne il punto qui sotto.
 
 - La scheda del libro sparisce e il libro si apre sul posto: **sì**.
 - Oltre otto libri si usa la lista invece dei riquadri: **sì**.
+
+## Come si è costruita (26/12)
+
+- **Un pezzo nuovo che disegna soltanto**, `biblioteca-rami.js`. Stato, ricerca, selezione, cestino, preparazione, indice e «Annulla» restano in `07-bibliotecapagina.ts` (`S`, `filtra`, `cestinaLibri`, `prepara`, `aggiungi`, `indice`, `fileParti`), che passa le sue funzioni al pezzo nuovo quando l'interruttore è acceso. Nessuna azione riscritta.
+- **Peso:** 7.343 B il pezzo nuovo (stima 6-7 KB, tetto 7,25), più 154 B in `biblioteca-pagina.js` (stima 0,4 KB). `app.js` non cambia.
+- **Tempi con 300 libri, processore 4 volte più lento, oggi → nuovo:** aprire la cartella 120 → 125 ms, «Tutti» 122 → 117, una lettera nella ricerca 119 → 111, il tocco che apre un libro 46 → 63 (era 145 rifacendo tutta la lista).
+- **Prova:** `test/biblioteca_rami.py`.
+- **Note del Coordinamento sullo schizzo:** su iPad la riga del libro aperto va evidenziata e il pannello a destra resta in vista scorrendo; un titolo lungo va su due righe intere prima di tagliarsi.
+- **Ordine:** 1) tempi di oggi con 300 libri; 2) prima schermata e cartelle; 3) lista, riquadri e libro aperto; 4) argomenti, file, usato da, cestino; 5) selezione e coda; 6) una prova per ogni riga della tabella, stessi record di oggi, interruttore spento identico.

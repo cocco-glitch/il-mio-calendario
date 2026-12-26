@@ -29,7 +29,7 @@ const Trascina = (() => {
     document.querySelectorAll('.bc-via').forEach(x => x.classList.remove('bc-via'));
   }
   function solleva(): void {
-    const e = g!.el, f = g!.fant = h('div.bc-fant', { 'aria-hidden': 'true' }, h('div', null, e.querySelector('.bib-icona, .bc-fig')?.cloneNode(true) as HTMLElement, h('span', null, e.querySelector('.bib-tit')?.textContent || '')));
+    const e = g!.el, f = g!.fant = h('div.bc-fant', { 'aria-hidden': 'true' }, h('div', null, e.querySelector('.bib-icona, .bc-fig, .rm-tx > .ico, [data-ogg] > .ico')?.cloneNode(true) as HTMLElement, h('span', null, (e.querySelector('.bib-tit') || e.querySelector('b'))?.textContent || '')));
     g!.stato = 'mosso'; e.classList.remove('premendo', 'bc-su'); const c = g!.copia = e.cloneNode(true) as HTMLElement; c.classList.add('bc-via'); e.replaceWith(c); (angolo ||= h('div.bc-angolo', { 'aria-hidden': 'true' })).replaceChildren(e); document.body.append(angolo, f); segui();
     const basso = document.querySelector('.tabbar')?.getBoundingClientRect(), fondo = basso && basso.top > innerHeight / 2 ? basso.top : innerHeight;
     const giro = () => { const v = Y < 80 ? -9 : Y > fondo - 60 ? 9 : 0; if (!g) return; if (v) { scorre()?.scrollBy(0, v); segui(); } g.raf = requestAnimationFrame(giro); }; giro();
