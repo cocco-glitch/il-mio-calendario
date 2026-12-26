@@ -169,3 +169,6 @@
 
 ## 13:15Z
 - 13:15Z G: schizzo del Calendario pronto; B lo ha aperto (6 viste, nessun errore) e lo manda all'utente. Codice fermo fino al suo sì.
+
+## 13:17Z
+- 13:16Z main = 78095470. Pre-push verde in 833 s (121 test di browser, 47 Node), pubblicazione riuscita, sito uguale al pacchetto 117 su 117. Artefatto non toccato: i file dell'app non cambiano. Codice di main chiuso fino all'11/01.
