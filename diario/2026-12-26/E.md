@@ -29,3 +29,6 @@
 - decisione: tetto fonti-drive.js da 9 a 9,25 KB, ok di B, solo quel file.
 - backup a C con le prove rosse; altri 5 punti in scheda per dopo l'11/01.
 - B, 01:46Z: codice del 28 chiuso, C unisce e spinge; A riprova.
+
+## 01:51Z
+- verifica: D ha dato SÌ a fd231f1d, 888f78f8, d31c4bbc e 452fb709. Nessun rilievo aperto sul codice di E per il 28; manca la riprova di A sul ponte.
