@@ -5,3 +5,9 @@
 - verifica voto annullato, VERDE su due dispositivi; quello tornato ieri era un artificio del banco.
 - domanda: due «giorni di fila» diversi in Progressi e rituali. B: con «Tempo di studio», dopo l'11/01.
 - B → G: scena dei tre piani AI dal 7 al 9 gennaio, con soli quiz creati; rossa adesso, da rifare sulla cura di F e sulla testa del 28.
+
+## 00:36Z
+- verifica: tre piani AI, soli quiz dai PDF, 0, 3, 12 e 60 domande, due dispositivi; su b8f24275 rossa in 4 combinazioni su 4 (limiti 1, 5, 6, 7): l'8/01 nessuna simulazione parte.
+- banco provato con una cura finta (verde) e con sei guasti (tutti scattano); limite 7 mai visto verde.
+- avvisi per F: filtrare per pianoId e non per materia; trovaScheda serve anche in apriMisto, revisione e Cattura.salva.
+- B: domanda copiata una volta sola, nel commit di F; quiz cumulativo da Oggi in un commit a parte, solo se la simulazione è verde. G prova che cosa succede ai quiz dopo «Ricalcola».
