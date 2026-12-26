@@ -38,3 +38,8 @@
 - causa: i due casi nuovi di c0bd4363 portano il test da 63 a 159 s anche con l'app del 26; in durate-ci.txt era scritto 24.
 - commit 491a4ec1: solo quella riga, 24 → 160. src e public identici. Secondo pre-push dalle 02:16Z, fine 02:38-02:42Z.
 - B: nuovo hash a D, G, A e F; D verifica la causa su app del 27 e del 28.
+
+## 02:39Z
+- esito: 491a4ec1 su GitHub alle 02:38Z, pre-push 62 browser e 47 Node, 0 falliti, 0 saltati.
+- prova sul backup, 3.000 appunti, browser ucciso al messaggio, 3 giri per strada: codice online 0 su 3.000 9 volte su 9; testa del 28 3.000 su 3.000 9 volte su 9.
+- B: partite le verifiche di D, A, F e G e i test completi.
