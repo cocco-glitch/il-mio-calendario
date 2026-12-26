@@ -215,3 +215,8 @@
 ## 16:48Z
 - 16:47Z B: pre-push intero verde in 836 s, prestazioni valida e verde. Avvisato D (C1-C7, S1-S5); test completi fino alle 17:20Z circa.
 - La messa online aspetta CI verde, sì di D e l'ok esplicito dell'utente.
+
+## 17:22Z
+- 17:20Z CI 51977732540: 8 lavori su 10 verdi. piano_integro e motore_piano rossi; nessuna delle due era nella scelta del pre-push.
+- B ha rifatto piano_integro con 30 semi: correzione 11 rossi, app online 0. Regressione vera.
+- Verdetto di D sospeso; la domanda di pubblicazione all'utente è ritirata.
