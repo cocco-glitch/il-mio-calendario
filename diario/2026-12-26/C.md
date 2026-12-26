@@ -71,3 +71,7 @@
 - commit 24d5d524, locale: una scrittura a blocco partita mentre l'app va in secondo piano, o già dietro, non entrava nella copia d'emergenza. 0 su 3 sul 28, 1 su 3 con la prima cura, 3 su 3 ora. Vicini 18 su 18, suite 215 su 215.
 - limite: secondo piano simulato in Chromium, niente Safari né iPhone.
 - spinge su claude/un-lavoro-alla-volta dopo «28 su main».
+
+## 04:59Z
+- stato: pre-push completo su d153ced8, sopra 9bac22c4: 87fa73be (0daf5bf2 di E), 500f72f3, 79cc9da1, 4462ff2e (vicini), babee774, 24d5d524 e la riga NOVITÀ. Spinta prevista 05:20-05:30Z.
+- NOVITÀ decisa da B, retta da C: «Salvataggi: se chiudi o cambi app subito dopo un quiz, un'eliminazione o «Ricalcola», le modifiche restano.»; due limiti dichiarati.
