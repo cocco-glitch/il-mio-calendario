@@ -98,3 +98,7 @@
 ## 20:52Z
 - 20:52Z E: 221 prove a 20:10, 21:30, 23:50 e 00:10: nessun difetto dell'app. u071 e quiz_blindato curate. 737 prove in giro coi pezzi in ritardo.
 - B: bozza di consegne riscritta nella parte sullo stato.
+
+## 22:27Z
+- 22:26Z E: 737 prove col ritardo sui pezzi finite alle 21:51Z: 8 rossi, tutti delle prove o dello strumento, dettagli da mandare.
+- E comincia ora libro_altrove (tre versioni a confronto), con precedenza su tutto.
