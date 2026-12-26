@@ -173,3 +173,9 @@
 - fatto: ebea22ac e 3384e339 (locali), una funzione sola per Home, Oggi e Studio; daPiano() senza parametro uguale a main in 280 stati su 280; prove mirate verdi.
 - prova mancante: suite intera, WebKit, iPhone, VoiceOver, B9, B11.
 - B: sì al tetto di rami-voci.js a 13,5 KB sul ramo di G; chieste tre correzioni prima della spinta.
+
+## 12:56Z
+- verifica: spinta di 2db5b9b4 CADUTA, 427 prove Python verdi ma 5 Node rosse; difetti di G; ramo su GitHub fermo a ef79412d.
+- fatto: corretti i cinque; riga «Prepara / da ripassare» affiancata, da 112 a 52 px; da_piano.py fissa, 280 su 280; B9 20 su 20; «I piani» non riapre più lo step di un corso (S15).
+- attesa: foto, copia di sicurezza, «Prova layout», poi una spinta sola, circa 13:15–15:10Z.
+- B: regola nuova, prove Node e cricchetti prima di ogni spinta.
