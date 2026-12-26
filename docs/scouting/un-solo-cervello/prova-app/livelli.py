@@ -1,4 +1,4 @@
-"""Tutti i livelli del layout nuovo, coi dati della prova: si toccano rami, righe e materie come farebbe l'utente (Home, Studio, Calendario, che ha tre viste e il giorno aperto, e Biblioteca, che ha i suoi livelli in BIB), e ogni livello che si apre si guarda a 360, 414, 820 e 1180 px, chiaro e scuro, testo normale, grande e molto grande.
+"""Tutti i livelli del layout nuovo, coi dati della prova: si toccano rami, righe e materie come farebbe l'utente (Home, Studio, Calendario, che ha tre viste e il giorno aperto, Biblioteca, che ha i suoi livelli in BIB, e Wind, in WIND), e ogni livello che si apre si guarda a 360, 414, 820 e 1180 px, chiaro e scuro, testo normale, grande e molto grande.
 Uso, dopo prepara.mjs, dalla radice del repo: python3 docs/scouting/un-solo-cervello/prova-app/livelli.py   (circa 25 minuti: quando cambiano i livelli, non a ogni pubblicazione)
 Di ogni livello: niente di lato o tagliato, tasti di almeno 44 px, nessun tasto coperto (al suo centro c'è lui), l'ultima cosa sopra la barra, verde solo su ciò che è finito; il titolo di un libro aperto si legge intero, e due libri chiusi non sembrano uguali.
 controlla.py usa le stesse regole (GUARDA) sulle schermate principali nei tre stati di oggi."""
@@ -11,7 +11,7 @@ FERMI = "async () => { for (let i = 0; i < 12; i++) await new Promise(requestAni
 # i titoli oltre 40 lettere accorciati apposta dopo due righe (line-clamp) si leggono interi al tocco, e così il riassunto di un giorno chiuso nella Settimana (.rm-se small); la pillola dei selettori si guarda da ferma
 # «verde» finito: attività fatta, giorno chiuso, e i giorni passati oltre i due terzi (regola dell'anello)
 GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T = document.querySelector('.tabbar').getBoundingClientRect(), sotto = T.width > T.height, scelti = m.querySelector('.rm-sl'), giu = scelti ? scelti.getBoundingClientRect().top : sotto ? T.top : innerHeight, nome = e => (e.getAttribute?.('aria-label') || e.innerText || e.className || '').toString().replace(/\s+/g, ' ').slice(0, 34);
-  const vis = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, okv = (() => { const s = document.createElement('i'); s.style.color = 'var(--ok)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })();
+  const vis = e => { const b = e.getBoundingClientRect(); return b.width && b.height && e.checkVisibility() ? b : null; }, okv = (() => { const s = document.createElement('i'); s.style.color = 'var(--ok)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })();
   if (document.documentElement.scrollWidth > innerWidth) o.push('scorre di lato');
   // 44 px da toccare: conta la zona che risponde, anche più larga del disegno (::before), non la misura del disegno
   for (const e of m.querySelectorAll('.rm button')) { let b = vis(e); if (!b || b.width >= 43.5 && b.height >= 43.5) continue; e.scrollIntoView({ block: 'center', behavior: 'instant' }); b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
@@ -27,7 +27,7 @@ GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T =
   // ogni tasto si può toccare: portato in vista, al suo centro c'è lui e non la barra
   for (const e of m.querySelectorAll('.rm button')) { if (!vis(e) || e.closest('.rm-str')) continue; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const b = e.getBoundingClientRect();
     const c = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); if (!c || !(e.contains(c) || c.contains(e) && !c.closest('.tabbar') || e.parentElement.contains(c))) o.push('coperto ' + nome(e) + ' da ' + (c ? nome(c) || c.tagName : 'niente')); }
-  m.scrollTop = 1e6; const ult = Math.max(0, ...[...m.querySelectorAll('.rm button, .rm p, .rm b, .rm small, .rm h2')].filter(e => !e.closest('.rm-sl')).map(e => vis(e)?.bottom || 0)); if (ult > giu - 4) o.push('in fondo sotto la barra di ' + Math.round(ult - giu) + ' px'); m.scrollTop = 0;
+  const giri = [m, ...m.querySelectorAll('.rm *')].filter(e => e === m || e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)); giri.forEach(e => { e.scrollTop = 1e6; }); const ult = Math.max(0, ...[...m.querySelectorAll('.rm button, .rm p, .rm b, .rm small, .rm h2')].filter(e => !e.closest('.rm-sl')).map(e => vis(e)?.bottom || 0)); if (ult > giu - 4) o.push('in fondo sotto la barra di ' + Math.round(ult - giu) + ' px'); giri.forEach(e => { e.scrollTop = 0; });
   return [...new Set(o)]; }"""
 TASTI = "(() => { let n = 0; return [...document.querySelectorAll('main .rm :is(.rm-apri, .rm-rg, .rm-pn, .rm-radici button, .rm-nd)')].filter(e => e.getClientRects().length).map(e => (e.dataset.giro = n++, (e.getAttribute('aria-label') || e.innerText).replace(/\\s+/g, ' ').slice(0, 40))); })()"
 TOCCA = "([i, t]) => { const l = " + TASTI + ", e = document.querySelector('[data-giro=\"' + i + '\"]'); if (!e || l[i] !== t) return false; e.click(); return true; }"
@@ -79,12 +79,18 @@ VAI_BIB = """async passi => { const f = async () => { for (let i = 0; i < 6; i++
   for (const p of passi) { const s = p.slice(2), q = document.querySelector('.bib-cerca'); if (p[0] === '?') { q.value = p.slice(1); q.dispatchEvent(new Event('input', { bubbles: true })); await f(); continue; }
     const e = p.startsWith('c:') ? [...document.querySelectorAll('.rm-bi [data-dest]')].find(x => x.textContent.trim().startsWith(s)) : p.startsWith('l:') ? document.querySelector('.rm-bi [data-ogg="lb-prova-' + s + '"]') : document.querySelector('.rm-bi [data-v="' + p + '"]'); if (!e) return 'manca ' + p; e.click(); await f(); }
   for (let i = 0; i < 50 && !document.querySelector('main .rm-bc').innerText.trim(); i++) await f(); return UI.scheda === 'biblioteca' && document.querySelector('main .rm-bc').innerText.trim() ? '' : 'vuota'; }"""
+# La pagina di Wind: il tasto da toccare in cima e, con «+», il primo consiglio aperto. «Aspetto» apre un foglio, che non è un livello
+WIND = ['', 'Aggiungi', 'Guida', 'Guida+', 'Carattere', 'Novità', 'Novità+']
+VAI_WIND = """async x => { const f = async () => { for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); }, barra = n => [...document.querySelectorAll('.tabbar button')].find(b => b.innerText.trim() === n).click(); barra('Home'); await f(); barra('Wind');
+  for (let i = 0; i < 300 && !document.querySelector('main .rm-w .rm-radici'); i++) await f(); await f(); const t = x.replace('+', ''); if (!t) return ''; const b = [...document.querySelectorAll('.rm-w button')].find(e => e.innerText.trim().startsWith(t)); if (!b) return 'manca ' + t; b.click(); await f(); await f();
+  if (t !== 'Aggiungi' && document.querySelector('.rm-w .rm-radici')) return 'non si apre ' + t; if (x !== t) { const d = document.querySelector('.rm-w details summary'); if (!d) return 'niente da aprire in ' + t; d.click(); await f(); if (!d.parentElement.open) return 'non si apre il primo di ' + t; } return UI.scheda === 'wind' ? '' : 'finito in ' + UI.scheda; }"""
+def vai_wind(P, quale): m = P.evaluate(VAI_WIND, quale); P.evaluate(FERMI); return m
 def vai_bib(P, quale): m = P.evaluate(VAI_BIB, BIB[quale]); P.evaluate(FERMI); return m
 if __name__ == '__main__':
     srv, BASE = servi(os.path.join(R, 'dist-prova-layout')); BASE += 'index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 740}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = c.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:160])); P.add_init_script(UTENTE)
-        liv, male = trova(P, BASE); print('%d livelli, %d aperti sul posto nel Calendario e %d nella Biblioteca, da %s' % (len(liv), len(APERTI), len(BIB), sorted({tipo([s] + v) for s, v in liv}))); entra(P, BASE, 1); visti = 0
+        liv, male = trova(P, BASE); print('%d livelli, %d aperti sul posto nel Calendario, %d nella Biblioteca e %d di Wind, da %s' % (len(liv), len(APERTI), len(BIB), len(WIND), sorted({tipo([s] + v) for s, v in liv}))); entra(P, BASE, 1); visti = 0
         if len(liv) < 40: male.append('livelli trovati: %d, ne servono almeno 40' % len(liv))
         for tema in ('chiaro', 'scuro'):
             for scala in (1, 1.1, 1.25):
@@ -96,5 +102,6 @@ if __name__ == '__main__':
                         st = vai(P, sc, via); visti += 1; male += ['%s x%s %d px, %s: %s' % (tema, scala, w, tipo([sc] + via), x) for x in (P.evaluate(GUARDA) if st == nome(sc, via) else ['aperto ' + st])]
                     for sc, x in APERTI: vai(P, sc); visti += 1; male += ['%s x%s %d px, %s, aperto %s: %s' % (tema, scala, w, sc, x, y) for y in (P.evaluate(GUARDA) if P.evaluate(APRI, x) else ['non si apre'])]
                     for k in BIB: m = vai_bib(P, k); visti += 1; male += ['%s x%s %d px, Biblioteca, %s: %s' % (tema, scala, w, k, y) for y in ([m] if m else P.evaluate(GUARDA))]
+                    for k in WIND: m = vai_wind(P, k); visti += 1; male += ['%s x%s %d px, Wind, %s: %s' % (tema, scala, w, k or 'cima', y) for y in ([m] if m else P.evaluate(GUARDA))]
         male += P.err; b.close()
     srv.shutdown(); print('%d schermate guardate' % visti); [print(' FAIL ' + x) for x in male]; print('ERRORI: %d' % len(male) if male else 'TUTTO OK'); raise SystemExit(1 if male else 0)
