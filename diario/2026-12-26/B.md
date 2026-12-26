@@ -88,3 +88,7 @@
 
 ## 08:44Z
 - UTENTE: «eccomi quali sono le novità?». B dà il resoconto; la seconda uscita di correzioni è nei test completi.
+
+## 08:51Z
+- UTENTE: insieme alla solidificazione vuole attuare una sola delle cose del dopo 11/01, il nuovo layout (N59), e chiede che cosa abbiamo finora.
+- B: rilette la voce N59, il progetto e i documenti di G (ramo claude/magical-shannon-kf9c1g, ultimo 46b74371). Codice fermo finché l'utente non sceglie la strada.
