@@ -39,13 +39,19 @@ STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al r
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
 ESCE = ['perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
-LEGATI = {'08-viste.ts': ['inventario'], '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+# 26/12: chi entra, esce, cambia account o sincronizza. altro_account rosso solo nei test completi: 20 s con pochi punti, 81° su 175. Circa 6 minuti, solo quando cambia 06-drive.ts
+ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account', 'sync', 'sync_tocco', 'ponte_prima_sync', 'sync_bloccata', 'guasto_una_volta']
+LEGATI = {'06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
 RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
 
-def git(*a):
-    return subprocess.run(['git', *a], cwd=RADICE, capture_output=True, text=True, encoding='utf-8').stdout
+def git(*a, puo_fallire=False):
+    """Un errore di git ferma il pre-push: ignorato, un diff fallito era una lista vuota («niente da provare», verde) e le co-modifiche sono rimaste a zero dal 19 al 26/12."""
+    r = subprocess.run(['git', *a], cwd=RADICE, capture_output=True, text=True, encoding='utf-8')
+    if r.returncode and not puo_fallire:
+        sys.exit(f'pre-push: ROSSO, git non risponde e non so che cosa provare. «git {" ".join(a[:3])}»: {r.stderr.strip()[-300:] or "uscita " + str(r.returncode)}')
+    return r.stdout
 
 
 def voci_tutti():
@@ -74,7 +80,7 @@ def base_da_stdin():
     for loc_ref, loc_sha, _rem_ref, rem_sha in (r for r in righe if len(r) == 4):
         if loc_sha == ZERI:
             continue   # cancellazione di un ramo remoto: niente da provare
-        if rem_sha != ZERI and git('cat-file', '-t', rem_sha).strip() == 'commit':
+        if rem_sha != ZERI and git('cat-file', '-t', rem_sha, puo_fallire=True).strip() == 'commit':
             return rem_sha + '..' + loc_sha
         return 'origin/main...' + loc_sha   # ramo nuovo: tutto quello che non è su main
     return ''   # solo cancellazioni
@@ -86,7 +92,7 @@ def cambiati(rango):
 
 def comodifiche(fino='HEAD'):
     """{file sorgente: Counter(test → commit in comune)} sulla storia recente fino a `fino` compreso."""
-    out, co, attuale = git('log', '-n', str(STORIA), '--name-only', '--format=@@', fino), defaultdict(Counter), []
+    out, co, attuale = git('log', '-n', str(STORIA), '--name-only', '--format=tformat:@@', fino), defaultdict(Counter), []
     def chiudi():
         tt = [f[5:-3] for f in attuale if f.startswith('test/') and f.endswith('.py')]
         for f in attuale:

@@ -785,3 +785,4 @@ file_appunto_chiuso 100 m
 ponte_scrittura 20 m
 blocco_chiuso 14 m
 guasto_una_volta 45 m
+prepush_scelta 3 m
