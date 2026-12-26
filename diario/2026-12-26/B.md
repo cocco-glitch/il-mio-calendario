@@ -242,3 +242,7 @@
 
 ## 19:00Z
 - UTENTE: «si» a «Rientra con l'account di prima: le trovi in Altro > Dati e backup > Copie automatiche.», solo nel cambio di account.
+
+## 19:11Z
+- 19:12Z B: annulla_altrove A1 dipende dall'ora, non dall'app. A E la correzione della prova, asserzioni intatte.
+- C: R46 completo in locale; prove accorciate non dette dal foglio, chiesta una proposta.
