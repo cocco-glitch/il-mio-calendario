@@ -21,3 +21,7 @@
 - 01:37Z: sito aggiornato, deployment 8853865935, 116 file su 116 identici al pacchetto, 0 errori a 360 px. App dentro Claude dalle 01:12Z.
 - cadono le cautele fino al 27: uscita e cambio di account, «Sincronizzo…» fermo, Centro quiz oltre 12 dispense, «Ripristina tutto». Restano quelle fino al 28.
 - notifica sul telefono rimandata al mattino: l'utente dorme.
+
+## 01:46Z
+- riscritte le sezioni 1, 2 e 3 con lo stato al 26/12: ruoli compresa G, 27 online, 28 in arrivo, lavori dopo l'11/01, cose che aspettano l'utente. Va su Drive al mattino.
+- E conferma: il buco segnalato da A alla riga 789 è chiuso da 888f78f8; manca la riprova di A.
