@@ -237,3 +237,6 @@
 ## 19:38Z
 - 19:37Z C: ritirata la cura, anche la variante fa sparire 2 simulazioni in più nel caso dell'utente. Proposta una frase che dice la durata, senza motivo.
 - B → C, ordine: prove perse in silenzio, R49, frase.
+
+## 19:40Z
+- 19:40Z C: 87 simulazioni perse su 87 sono dette; muta solo quella del giorno in cui si ricalcola, già online. Proposta la frase. 96 revisioni perse, 87 per una simulazione persa e già detta.
