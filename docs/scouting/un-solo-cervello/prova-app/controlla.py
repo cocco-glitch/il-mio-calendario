@@ -6,6 +6,7 @@ Si pubblica solo con «TUTTO OK», e solo i file di dist-prova-layout/ com'erano
 - B il calendario vero salva: la prova non lo riceve; C lucchetti, database, copie e service worker hanno un nome loro o non ci sono;
 - D di Claude niente, comunque scriva il suo nome; niente rete, finestre o link verso fuori; se non può separarsi, la prova non parte;
 - E «cancella tutto» in una delle due non tocca l'altra; F riaperta riparte da capo, e cancella solo i propri archivi vecchi;
+- H dal layout nuovo a quello di prima e ritorno, a 360 e 820 px;
 - G i tre piani: fatti, saltati e voci di oggi, in quattro giorni diversi; per l'anello ieri tutto fatto, l'altro ieri in parte, dieci giorni fa niente; oggi da fare, a metà o finito; tutte le sezioni si aprono senza errori, come le vede l'utente (telefono e iPad)."""
 import hashlib, json, os, sys, tempfile
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
@@ -111,9 +112,20 @@ with sync_playwright() as p:
         n = P.locator('.tabbar button').count()   # si tocca la barra, qualunque nome abbiano le sezioni nel layout nuovo
         for k in range(n):
             t = P.locator('.tabbar button').nth(k); s = t.inner_text().strip().lower() or str(k); t.click(); P.evaluate(FOTOGRAMMI); P.wait_for_load_state('networkidle')
+            wind = s == 'wind'   # non è una sezione: apre la chat, che si guarda e si chiude
+            if wind: P.wait_for_selector('.masc-corpo'); P.evaluate(FOTOGRAMMI)
             if P.evaluate("() => document.documentElement.scrollWidth > innerWidth"): larghe.append(s)
             if FOTO: P.screenshot(path=os.path.join(FOTO, '%s-%s.png' % (nome, s)))
+            if wind: P.keyboard.press('Escape'); P.wait_for_function("() => !document.querySelector('.masc-corpo')")
         reg = P.evaluate("() => Registro.testo()"); print('  --  %s, registro dell’app: %s' % (nome, reg.replace('\n', ' | ')[:400]))
         ok(n >= 3 and not P.err and not fuori and not larghe and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe)); ctx.close()
+    # H andata e ritorno fra i due layout, dai pulsanti che usa l'utente
+    if (acc.get('memoria') or {}).get('imc-rami') == '1':
+        VOCI = "() => [...document.querySelectorAll('.tabbar .tab-eti')].map(e => e.textContent)"; NUOVE = ['Home', 'Calendario', 'Studio', 'Biblioteca', 'Wind']; VECCHIE = ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro']
+        for w, hh in ((360, 740), (820, 1180)):
+            ctx = b.new_context(viewport={'width': w, 'height': hh}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = apri(ctx, UTENTE + CLAUDE); P.wait_for_selector('.rm-min'); giri = [P.evaluate(VOCI)]
+            P.click('.rm-ing'); P.click('.rm-prima'); P.wait_for_selector('.tabbar >> text=Altro'); giri.append(P.evaluate(VOCI))
+            P.locator('.tabbar button', has_text='Altro').click(); P.locator('.riga-gruppo', has_text='Studio e AI').click(); P.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last.select_option('si'); P.wait_for_selector('.rm-ing'); P.locator('.tabbar button', has_text='Home').click(); P.wait_for_selector('.rm-min'); giri.append(P.evaluate(VOCI))
+            ok(giri == [NUOVE, VECCHIE, NUOVE] and P.evaluate("() => Studio.pkPiani().length") == 3 and not P.err, 'H %d px: parte col nuovo, «Layout di prima» e ritorno, coi tre piani al loro posto (%s %s)' % (w, giri, P.err[:1])); ctx.close()
     b.close()
 srv.shutdown(); ok(impronta() == prima_di_tutto, '0 i file non sono cambiati durante il controllo'); print('impronta %s, %d file' % prima_di_tutto); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
