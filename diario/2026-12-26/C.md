@@ -197,3 +197,7 @@
 - 17:30Z C: voto di giro() legato al piano di prima; cura in claude/r43-ci (locale), 11 → 0 semi rossi su 30, 54 casi uguali. Dallo schermo mai visto: 7 combinazioni, 4 ricalcoli di fila, 0 voci diverse.
 - L'ipotesi di B su nuovi era sbagliata.
 - B: la riserva di R45 guarda lo stesso piano di prima, da correggere allo stesso modo; passaggio col bundle in un messaggio.
+
+## 17:35Z
+- 17:35Z C: 5be925aa (cura della CI) più R45, che ora decide sul piano nuovo. piano_integro 40 semi verde; 54 casi, 12 prove perse (18), 618 lezioni (617); frase del cumulativo 12 su 12 quando serve, 0 su 42 negli altri. F9 rossa prima, verde ora.
+- Tetto piano-crea.js 13,6 → 13,8 KB, sì di B. C5a-C5e in corso, bundle entro le 18:45Z.
