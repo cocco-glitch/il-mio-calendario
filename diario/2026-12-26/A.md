@@ -133,3 +133,6 @@
 - causa, dimostrata: cambio_account aspetta la pagina nuova con «!window.__k» dopo aver messo __k = 0, quindi passa subito sulla pagina vecchia. Non è l'app.
 - prove: prima 3 rossi su 27 uscite, sulle due versioni; dopo la correzione di una riga 0 su 72 (soglia fissata prima: almeno 60).
 - commit 9264ee58, solo test, in spinta sul ramo di A; 8f7b1182 già su. Entrano dopo l'uscita, insieme a .githooks/pre-push.
+
+## 08:48Z
+- commit 9264ee58, solo test, 08:48Z, pre-push verde 44 su 44, Node 47. A non ha altro in sospeso.
