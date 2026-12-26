@@ -80,3 +80,6 @@
 - 15:40Z E: su 60ca45a8, 56 livelli, chiaro e scuro, tre grandezze, 360-1180 px. Un difetto: testo molto grande a 360 px, parola lunga nel titolo spinge fuori l'ingranaggio. e7c3b557, solo pagina di prova.
 - Numeri di Home e Studio uguali a quelli dei piani con oggi a 0, 4 e 8 su 8. Limiti: solo Chromium, niente dispositivi veri.
 - B: il verde tratteggiato è regola approvata; correzione a G con i due rossi della CI.
+
+## 17:22Z
+- 17:21Z E: aca9be62, 2.136 schermate; cerchietto promemoria 26 px, testo tagliato in Home col testo grande; titolo lungo curato. dad393b8, livelli.py e controlla.py col Calendario; controlla.py rosso finché G non cura.
