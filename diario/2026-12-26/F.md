@@ -44,3 +44,8 @@
 - pesi: motore-studio.js 24 B liberi, aiuti.js 109, app.js 375. Non provati: iPad, sincronizzazione vera.
 - stato: finito per il 28.
 - B: pacchetto del 28 preparato, 375 file, 115 cambiati; oggi_prove e simula_piano verdi anche qui, 9 foto fatte.
+
+## 09:27Z
+- verifica su 39a488e4, limiti prima dei numeri (due momenti aggiunti dopo, dichiarato): tre piani, 10 giorni su 10 appena finiti i ripassi; un piano 8 su 8; il giorno in cui nasce il piano subito. L'ora non c'entra.
+- causa: dimenticanza, il motore propone ripassi e prova a freddo ma mai la lezione. Correzione fuori dal motore, prototipo con 14 test vicini su 15; il rosso è un'attesa sbagliata.
+- decisione di B: si corregge adesso, testi e messa online con il sì dell'utente. In lista R39. C: 50df5d58 in pre-push.
