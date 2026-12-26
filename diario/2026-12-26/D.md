@@ -297,3 +297,6 @@
 
 ## 20:27Z
 - 20:26Z D: sì definitivo a ae34fe4f. Biblioteca nuova: 5 soglie su 5 passate in questa parte; L7 10/10 senza doppioni, L9 cartella 124 → 122 ms.
+
+## 21:28Z
+- 21:28Z D: soglie W1–W9 per la chat lunga, fissate senza leggere il codice. Layout b68623e3: B2 SÌ. R8 e R21 dipendono da WebKit.
