@@ -46,7 +46,8 @@ with sync_playwright() as p:
         ctx.route('https://accounts.google.com/**', gsi); ctx.route('https://www.googleapis.com/**', api); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.clock.install()
         ctx.add_init_script("window.addEventListener('unhandledrejection', e => (window.__persi ||= []).push(String(e.reason)))"); r['arriva'] = lambda k: r['appesi'][k].fulfill(body=G, content_type='text/javascript')
         with pg.expect_request('https://accounts.google.com/**'): pg.goto(URL, wait_until='commit')
-        pg.wait_for_selector('.tabbar'); pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='incorso'); return ctx, pg, r
+        pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => !!Stato.prendi('pk-piano-raffinamento')")   # i pacchetti del primo avvio: salvati dopo, farebbero partire (giustamente) un altro tentativo
+        pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='incorso'); return ctx, pg, r
     DOVE = '() => [Drive.stato.sync, Drive.stato.messaggio]'; CHIESTE = '() => window.__chieste || []'
     def pulita(pg, m): ok(not pg.er and not pg.evaluate('() => window.__persi || []') and set(pg.evaluate(CHIESTE)) == {'none'}, '1b %s: nessun errore non gestito, nessuna finestra (%s %s)' % (m, pg.er[:2], pg.evaluate(CHIESTE)))
 
@@ -60,6 +61,11 @@ with sync_playwright() as p:
         pg.clock.run_for(15000); r['arriva'](0); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000), '1b %s: sincronizza da sola (%s)' % (m, pg.evaluate(DOVE)))
         n = len(r['appesi']); [r['arriva'](k) for k in range(1, n)]; pg.clock.run_for(30000); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000) and r['chi'] == 1 and len(r['appesi']) == n, '1b %s: un avvio solo (%d richieste, %d accessi)' % (m, n, r['chi'])); pulita(pg, m)
         pg.clock.run_for(3700000); k = len(pg.evaluate(CHIESTE)); pg.locator('.tabbar button').first.click(); ok(attesa(pg.wait_for_function, 'k => window.__chieste.length === k + 1', arg=k, timeout=4000), '1b %s: scaduta l’ora, il primo tocco rinnova l’accesso' % m); ctx.close()
+
+    # arrivo tardivo dopo «Esci»: niente si ricollega da solo (uscita dopo lo scadere, uscita mentre si aspetta, uscita e «Accedi» premuto, mai avuto un account)
+    for m, prima, gesto in (('uscito dopo lo scadere', 25000, 'Drive.logout()'), ('uscito mentre aspettava', 10000, 'Drive.logout()'), ('uscito e «Accedi» premuto', 25000, '(Drive.logout(), Drive.login())'), ('senza un account', 25000, "Drive.stato.email = ''")):
+        ctx, pg, r = lenta(); pg.clock.run_for(prima); pg.evaluate('() => { %s; }' % gesto); pg.clock.run_for(40000 - prima); r['arriva'](0); pg.wait_for_function('() => !!window.google'); pg.clock.run_for(30000); pg.evaluate("() => window.dispatchEvent(new Event('online'))"); pg.clock.run_for(5000)
+        x = pg.evaluate('() => [Drive.stato.email, Drive.stato.sync, Drive.stato.messaggio]'); ok(x[0] == '' and pg.evaluate(CHIESTE) == [] and r['chi'] == 0 and not pg.er, '1b arriva tardi, %s: non ricollega niente (%s, %d accessi)' % (m, x, r['chi'])); ctx.close()
 
     ctx, pg, r = lenta(); pg.clock.run_for(10000); r['arriva'](0); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000), '1b arrivato in tempo (10 s): sincronizza'); pg.clock.run_for(60000)
     ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000) and len(r['appesi']) == 1 and r['chi'] == 1, '1b arrivato in tempo: il timer è spento, una richiesta sola (%d)' % len(r['appesi'])); pulita(pg, 'in tempo'); ctx.close()
