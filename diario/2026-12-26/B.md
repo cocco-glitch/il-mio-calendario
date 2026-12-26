@@ -185,3 +185,6 @@
 ## 13:27Z
 - 13:26Z D: segnala che la mappa di G salta le flashcard ~DIP~ e i piani a esame passato, che il Calendario di oggi mostra.
 - B decide: conto = regola di Oggi già in main; contenuto = tutte le voci del giorno, le non contate in «Altro del piano»; lo storico resta visibile anche dopo l'esame.
+
+## 14:45Z
+- UTENTE: «sì, approvo tutti e cinque i testi» (T1-T4 dell'anteprima di Ricalcola e riga NOVITÀ). Vale per i testi, non per la messa online.
