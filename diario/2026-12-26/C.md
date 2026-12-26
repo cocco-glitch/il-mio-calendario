@@ -32,3 +32,9 @@
 - spinta: 156bf1a4 da main dc1f3dec, con E fd231f1d e F 946fb1ad. Pre-push dalle 01:53Z, 57 test browser e 47 Node, fine 02:15-02:25Z. Primo tentativo delle 01:49Z rifiutato da git perché il ramo non discendeva da main: unito main, contenuto identico.
 - prova: 8 vicini su 8 per E, 7 su 7 per F, suite 215 su 215, cricchetti 6 su 6. Passata larga fermata a 34 test su 403, 0 rossi: per il resto contano i test completi.
 - B: a D i sei punti da leggere per primi; a G scene, limiti e 17 giorni; a F le sue tre prove.
+
+## 02:17Z
+- esito: primo pre-push di 156bf1a4 ROSSO, niente caricato. 61 browser su 62 e 47 Node su 47 verdi; pdf_sostituito fermato a 120 s, nessun controllo fallito.
+- causa: i due casi nuovi di c0bd4363 portano il test da 63 a 159 s anche con l'app del 26; in durate-ci.txt era scritto 24.
+- commit 491a4ec1: solo quella riga, 24 → 160. src e public identici. Secondo pre-push dalle 02:16Z, fine 02:38-02:42Z.
+- B: nuovo hash a D, G, A e F; D verifica la causa su app del 27 e del 28.
