@@ -95,6 +95,8 @@ with sync_playwright() as p:
     # W12
     g.evaluate("() => { localStorage.setItem('imc-accLocale', JSON.stringify('uno@example.com')); Drive.stato.email = 'uno@example.com'; disegna(); }"); g.fill(campo, ''); chiedi(g, 'Di UNO'); salvate(g); g.evaluate("() => { Drive.stato.email = ''; disegna(); }"); a = msg(g); g.evaluate("() => { RamiPezzi.vaiA([]); }"); x = [a, g.locator('.rm-w .rm-k').all_inner_texts()]; ok(a == [] and 'Riprendi' not in x[1], 'W12 uscito l’account: niente a schermo', x)
     g.evaluate("() => { Drive.stato.email = 'uno@example.com'; disegna(); }"); ok(attesa(g.wait_for_selector, '.rm-apri:has-text("Di UNO")'), 'W12 rientrato lo stesso: la ritrova'); c.close()
+    # trovato da E (26/12): a testo 125% il titolo lungo di una lezione si spezzava senza trattino. Si guarda la regola, non il trattino: il dizionario italiano non c'è in ogni browser
+    c2 = contesto(360, 780); g2 = apri(c2); ok(g2.evaluate("() => { const l = [...document.querySelectorAll('.rm-w .rm-tx b')]; return l.length > 2 && document.documentElement.lang === 'it' && l.every(e => getComputedStyle(e).hyphens === 'auto'); }"), 'W13 nella mappa le parole lunghe vanno a capo per sillabe'); c2.close()
     # W13
     c = contesto(); g = apri(c); chiedi(g, 'Otorinolaringoiatricamente parlando, che cos’è l’elettroencefalografia?'); chiedi(g, 'Dentista martedì alle 16', 'Fatto'); chiedi(g, 'Fammi un quiz', 'Posso'); salvate(g); rac = Raccolta(MALE)
     for w, hh in ((320, 640), (360, 780), (820, 1180), (1180, 820)):
