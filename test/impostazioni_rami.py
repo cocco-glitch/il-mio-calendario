@@ -2,6 +2,7 @@
 - I1 ogni comando delle quattro pagine di oggi si raggiunge toccando i tasti nuovi, tranne i tre doppioni; I2 una riga che nessuno conosce si vede in fondo al suo ramo;
 - I3 i comandi spostati salvano davvero, e ancora dopo un ridisegno e una sincronizzazione; I4 tema e colore; I5 AI: spesa, tetto, senza chiave;
 - I6 Drive: salvato, da salvare, accesso perso; «Sincronizza ora» ed «Esci» sono quelli di oggi; I7 chi chiede una sezione da fuori arriva nel suo ramo; freccia, Indietro, ingranaggio, fuoco;
+- I12 «Barra e vista iniziale»: ogni scelta ha un effetto che si vede; I13 nascosto Calendario, i promemoria si contano e si aprono dall'ingranaggio;
 - I11 gli stili nuovi non toccano le altre aree; I8 radici: guida, problemi, versione, layout di prima; I9 misure e al più 7 righe; I10 spento: il pezzo non si scarica."""
 import sys
 from collections import Counter
@@ -32,7 +33,7 @@ MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); 
   // dentro una riga l'etichetta e il suo comando non si toccano; nella mappa e in testata le parole non si spezzano
   const R = e => { const g = document.createRange(); g.selectNodeContents(e); return g; };
   for (const e of document.querySelectorAll('.rm-li :is(.riga-eti, .nome)')) { const t = R(e).getBoundingClientRect(), c = e.nextElementSibling && v(e.nextElementSibling); if (c && t.right > c.left + 1 && t.bottom > c.top + 1 && t.top < c.bottom - 1) o.push('coperto ' + e.textContent.slice(0, 24)); }
-  for (const e of document.querySelectorAll('.rm-im :is(.rm-b b, .rm-k), .testata h1')) for (const n of [...e.childNodes].filter(n => n.nodeType === 3)) for (const w of n.data.matchAll(/[^ ]+/g)) { const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length); if (new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push('spezzato ' + w[0]); }
+  for (const e of document.querySelectorAll('.rm-im :is(.rm-b b, .rm-b small, .rm-k), .testata h1')) for (const n of [...e.childNodes].filter(n => n.nodeType === 3)) for (const w of n.data.matchAll(/[^ ]+/g)) { const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length); if (new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push('spezzato ' + w[0]); }
   for (const e of document.querySelectorAll('.rm-tema button')) { const g = R(e.lastChild).getBoundingClientRect(), b = v(e); if (b && (g.left < b.left + 1 || g.right > b.right - 1)) o.push('al bordo ' + e.textContent); }
   const p = m.scrollLeft; m.scrollLeft = 9999; if (m.scrollLeft >= 1) o.push('scorre di lato di ' + m.scrollLeft); m.scrollLeft = p; return o; }"""
 with sync_playwright() as p:
@@ -121,6 +122,20 @@ with sync_playwright() as p:
     ok(v == [['Calendario', 'mese', x, 'mese', x] for x in ('agenda', 'giorno')], 'I12 chi aveva scelto Agenda o Giorno si apre sul Mese; la scelta salvata resta, per il layout di prima', v); q.context.close()
     q = apri(); a = q.evaluate(BARRA); q.evaluate("() => Stato.salva({ ...imp(), tabNascoste: ['cal', 'studio', 'biblioteca', 'appunti'] })"); entra(q, 'Aspetto'); q.locator('.widget-riga', has_text='Wind nella barra').locator('input').click(); r = attesa(q.wait_for_selector, 'text=Si riaccende da Impostazioni › Aspetto', timeout=5000); q.wait_for_function("() => !document.querySelector('.rm-wind')"); n = q.evaluate(BARRA); q.locator('.tabbar button', has_text='Home').click()
     entra(q, 'Aspetto', 'Barra e vista iniziale'); [q.locator('[aria-label="%s"][type=checkbox]' % x).click() for x in ('Calendario', 'Studio', 'Biblioteca', 'Appunti')]; entra(q, 'Aspetto'); q.locator('.widget-riga', has_text='Wind nella barra').locator('input').click(); ok(a == ['Home', 'Calendario', 'Studio', 'Biblioteca', 'Wind'] and r and n == ['Home'] and attesa(q.wait_for_selector, '.rm-wind', timeout=5000) and q.evaluate(BARRA) == a, 'I12 dispositivo nuovo: cinque voci; nascoste tutte restano Home e l’ingranaggio, e da lì tornano; spento Wind, l’app dice dove riaccenderlo', [a, r, n, q.evaluate(BARRA)]); q.context.close()
+    # ---------- I13: nascosto Calendario, i promemoria si contano e si raggiungono dall'ingranaggio; rimesso, tutto torna com'era ----------
+    q = apri(); q.evaluate("""() => { const g = n => ymd(new Date(oggi().getTime() + n * 864e5)); [['Bolletta scaduta', -3], ['Libretto di oggi', 0], ['Visita futura', 9]].forEach(([titolo, n], i) => Stato.salva({ id: 'tk-' + i, type: 'task', updatedAt: 0, titolo, priorita: 0, fatto: false, scadenza: g(n) })); }""")
+    COM = "() => [document.querySelector('.tabbar .badge')?.textContent || '', document.querySelector('.rm-ing .badge')?.textContent || '', document.querySelector('.rm-ing').getAttribute('aria-label')]"
+    def righe(): entra(q, 'Calendario e avvisi'); return [x for x in q.locator('.rm-im .rm-rg').all_inner_texts() if x.startswith('Promemoria')]
+    def cal(): entra(q, 'Aspetto', 'Barra e vista iniziale'); q.locator('[aria-label="Calendario"][type=checkbox]').click(); q.evaluate(DUE); return q.evaluate(COM)
+    q.evaluate(DUE); a = [q.evaluate(COM), righe()]; v = [cal()]; ing(q); v.append(q.locator('.rm-b', has_text='Calendario e avvisi').inner_text().split('\n')[-1]); v.append(righe())
+    ok(a == [['2', '', 'Impostazioni'], []] and v == [['', '2', 'Impostazioni, 2 promemoria'], '2 da fare', ['Promemoria\n2 tra oggi e scaduti']], 'I13 nascosto Calendario il numero passa sull’ingranaggio, detto a voce, e la mappa dice dove sono', [a, v])
+    m = []
+    for z in (1.5, 1): q.evaluate("z => { Stato.salva({ ...imp(), scala: z }); applicaTema(); vai('altro'); RamiPezzi.vaiA([]); }", z); q.evaluate(DUE); m += q.evaluate(MALE); q.evaluate("() => RamiPezzi.vaiA(['cal'])"); q.evaluate(DUE); m += q.evaluate(MALE)
+    ok(not m, 'I13 anche a testo 150% niente è spezzato, tagliato o fuori', m)
+    q.locator('.rm-im .rm-rg', has_text='Promemoria').click(); q.wait_for_selector('.voce-lista.task'); t = q.inner_text('main'); q.locator('.voce-lista.task', has_text='Bolletta scaduta').locator('.spunta').click(); r = attesa(q.wait_for_function, "() => document.querySelector('.rm-ing .badge')?.textContent === '1'", timeout=5000)
+    q.locator('.testata .indietro').click(); ok('Bolletta scaduta' in t and 'Libretto di oggi' in t and r and attesa(q.wait_for_selector, '.rm-im', timeout=5000), 'I13 da lì si apre l’elenco vero, la spunta fa calare il numero, Indietro torna alle Impostazioni', [t[:300], r])
+    q.evaluate("() => Stato.salva({ ...Stato.tutti('task').find(t => t.id === 'tk-1'), fatto: true })"); q.evaluate(DUE); v = [q.evaluate(COM), righe()]; ok(v == [['', '', 'Impostazioni'], ['Promemoria\nNiente per oggi']], 'I13 a zero il numero sparisce, la riga resta', v)
+    q.evaluate("() => Stato.salva({ ...Stato.tutti('task').find(t => t.id === 'tk-1'), fatto: false })"); v = [cal(), righe()]; ok(v == [['1', '', 'Impostazioni'], []], 'I13 rimesso Calendario il numero torna lì e la riga se ne va', v); q.context.close()
     # ---------- I4 ----------
     ing(g); T = "() => [imp().tema, document.documentElement.dataset.tema, document.querySelector('.rm-tema [aria-checked=true]').textContent]"
     v = []

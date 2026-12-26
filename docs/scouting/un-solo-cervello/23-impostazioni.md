@@ -77,6 +77,6 @@ Stato: **costruita** il 26/12, dopo il sì dell'utente allo schizzo, solo a layo
 
 - «Suoni e voce» apre il foglio di oggi, non un livello: gli stessi comandi non sono scritti due volte.
 - «Barra e vista iniziale» ha anche «Appunti», che stanno dentro Studio. Chi aveva scelto Agenda o Giorno si apre sul Mese; la scelta salvata resta per il layout di prima.
-- Chi nasconde Calendario non vede più il numero dei promemoria. Spento Wind, l'app dice dove riaccenderlo.
+- Solo per chi nasconde Calendario: il numero dei promemoria torna sull'ingranaggio e in «Calendario e avvisi» c'è la riga «Promemoria». Spento Wind, l'app dice dove riaccenderlo.
 - Un'impostazione che la pagina nuova non conosce si vede in fondo al suo ramo: chi ne aggiunge una non deve ricordarsi della mappa.
 - A testo molto grande etichetta e comando vanno su due righe, e i colori su due file.

@@ -59,13 +59,15 @@ const Rami = (() => {
   const conWind = () => caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined');
   const wind = (su = '') => void conWind().then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
   const vaiAltro = () => { UI.altroSez = null; RamiPezzi.metti('altro', []); vai('altro'); };
-  /** L'ingranaggio tiene il pallino di Drive e il puntino dell'aggiornamento, anche quando arriva a schermata ferma; il numero dei promemoria, lo stesso di Altro, sta su Calendario, dove si trovano (utente, 26/12). */
+  /** L'ingranaggio tiene il pallino di Drive e il puntino dell'aggiornamento, anche quando arriva a schermata ferma; il numero dei promemoria, lo stesso di Altro, sta su Calendario, dove si trovano (utente, 26/12).
+   *  Chi ha nascosto Calendario lo ritrova sull'ingranaggio, con una riga in «Calendario e avvisi»: un promemoria scaduto non sparisce mai. */
+  const quanti = () => Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   function punto(): void {
-    const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
+    const n = quanti(), agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
     const c = [...document.querySelectorAll('.tabbar button')].find(x => x.querySelector('.tab-eti')?.textContent === 'Calendario');
     c?.querySelector('.badge')?.remove(); c?.setAttribute('aria-label', 'Calendario' + (n ? ', ' + n + ' promemoria' : '')); if (n) c?.querySelector('.tab-ico')!.append(h('span.badge', null, String(n)));
-    b.setAttribute('aria-label', 'Impostazioni' + (agg ? ', aggiornamento pronto' : ''));
-    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
+    b.setAttribute('aria-label', 'Impostazioni' + (n && !c ? ', ' + n + ' promemoria' : '') + (agg ? ', aggiornamento pronto' : ''));
+    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n && !c ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
       // Drive: il pallino della testata sta sull'angolo, se no a 360 px i pulsanti andrebbero a capo. Stessa classe: aggiornaSyncInd() lo cambia dal vivo, e il nome a voce lo segue
       Drive.stato.sync === 'spento' ? '' : h('span.sync-ind', { id: 'rm-sy', role: 'img', 'aria-label': descrSync().testo, title: descrSync().testo }, h('span.sync-pallino.' + descrSync().cls)));
   }
@@ -92,7 +94,7 @@ const Rami = (() => {
     app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => [{ t: 'Suggerimenti di questa schermata', ic: 'lampadina', f: guida }, ...MenuLungo.sezione('altro')], 'Impostazioni')); punto();
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
   }
-  return { vista, barra, dopo, punto, studia: () => void conVoci().then(() => RamiGiorno.studia(), (e: Error) => avviso(e.message)), wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/'),
+  return { vista, barra, dopo, punto, /** Promemoria di oggi e scaduti, solo se Calendario non è nella barra; se c'è, -1. */ fuori: () => nascosta('cal') ? quanti() : -1, studia: () => void conVoci().then(() => RamiGiorno.studia(), (e: Error) => avviso(e.message)), wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/'),
     /** Le radici delle Impostazioni: i suggerimenti della schermata da cui si arriva, e il ritorno al layout di prima. */
     altro: { dove: () => barra().find(x => x[0] === prima)?.[1] || 'la schermata', guida: () => { vai(prima); guida(); }, prima: () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Aspetto, in «Barra e vista iniziale».'); } } };
 })();
