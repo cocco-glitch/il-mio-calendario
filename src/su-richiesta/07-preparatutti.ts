@@ -148,7 +148,7 @@ const PreparaTutti = (() => {
         h('p.tenue.piccolo', null, (gia ? plurale(gia, 'è già pronto. ', 'sono già pronti. ') : '') + (rami() ? '' : 'Copia i PDF su Drive e ne salva il testo: in Claude si leggono anche oltre 10 MB.'))); };
     const noto = conti.get(k);
     if (noto) metti(noto);
-    else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti]', e));
+    else if (ls.length && Drive.collegato) caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti]', e));
     return q;
   }
   return { avvia, riquadro, mostra, pronto, libro: (l: LibroRec, p?: (s: string) => void) => Schermo.durante(prepara(l, p)) };
