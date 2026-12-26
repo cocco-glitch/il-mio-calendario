@@ -142,3 +142,6 @@
 ## 11:27Z
 - commit: c3f6cb40, i quattro punti di B e il pezzo comune rami-voci.js (locale).
 - stato: pagina «Prova layout» 1798284259-0874; inizio N59.4 Studio.
+
+## 11:38Z
+- fatto: schizzo di Studio «un giorno alla volta», 8 foto e pagina da toccare, commit locale 868d1c52; in attesa del sì.
