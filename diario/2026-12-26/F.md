@@ -83,3 +83,8 @@
 - 17:02Z F: cambio di account con finestra bloccata oltre 3 s, 16 su 16: record nel Drive di DUE e mancante in quello di UNO. Senza blocco 0 su 48.
 - Rossi naturali di riparo_schede: avviso fra finestre arrivato dopo la cancellazione (3 tracce lette riga per riga).
 - La sola epoca non basta: serve anche negli avvisi. Prova nel banco, nessun src toccato.
+
+## 17:15Z
+- 17:15Z F: epoca nel database + epoca negli avvisi + epoca nella copia d'emergenza (imc-non-salvati). Cambio di account con finestra bloccata: senza cura 16/16, due cose 1/16, tre 0/48; cancellazione 0/48; saluto ritardato 0/96. Prototipo solo nel banco.
+- Limite: finestra con la versione vecchia bloccata oltre 3 s, 16/16, finché resta aperta.
+- 91c8e8eb su GitHub, pre-push verde; ocr_locale in 09a52144, locale. In corso: test originale sotto carico, costo, caso inverso, uso vero.
