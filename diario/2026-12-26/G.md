@@ -90,3 +90,8 @@
 - commit ef79412d: chiaro, scuro, iPad, dall'app in Chromium con dati finti. Dalle 08:55:18Z: gira alle 09:02, foto alle 09:13. Non è la Home finita.
 - provvisorio: barra di oggi, nessun interruttore, iPad pieno a metà, 22 attività apposta. test/home_rami.py scritto e mai lanciato; suite in corso nel pre-push dell'unione (il primo giro rosso perché mancava Playwright per Python).
 - decisione: oltre 7 righe Oggi si divide in mattina, pomeriggio, sera, senza orario. B: cinque correzioni e 9 KB per home-nuova.js; chiesto come è passato ef79412d mentre il pre-push girava.
+
+## 09:18Z
+- ef79412d era passato dal pre-push normale: tre immagini, nessun codice da provare. Nessuna scorciatoia.
+- causa: «Adesso» viene dal motore, «Prossima» era una riga di G in ordine d'orario. Decisione: decide il motore in tutti e due i posti.
+- trovato leggendo: possibile «Niente in scadenza» con lezioni da fare, nell'app di oggi. B → F: riprodurre (R38).
