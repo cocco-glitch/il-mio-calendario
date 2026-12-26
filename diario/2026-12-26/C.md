@@ -173,3 +173,9 @@
 - Banco, 2.000 casi: 7 con ore sufficienti e una lezione fuori, per il limite giornaliero dell'intensità, già detto dall'anteprima; con la Personalizzata 0.
 - Prova nuova ricalcola_finale 191 su 193, i 2 rossi sono attese sbagliate del test. Spinta prevista 16:15-16:45Z.
 - B: chiesta all'utente una frase sola, vera in tutti i casi («se no non entrerebbe tutto»); chiesta la prova con la versione vecchia in mezzo.
+
+## 15:28Z
+- 15:28Z C: un commit sopra 78095470, spinta prevista verso le 15:50Z. 72 casi nell'app: lezioni fuori 114 → 38, prove spostate 0, conto uguale 72 su 72. Dove online entra tutto 22 su 22 identici.
+- Versione vecchia in mezzo: riscrive intero con due numeri, la nuova corregge. Caso di D (normale, finale 5, 06/01) non riprodotto: D manda la ricetta.
+- Tetti: ricalcola 8,3, piano-crea 13,6, piano-adatta 5,1.
+- Chi ha già il finale 2 salvato per una data cambiata e rimessa non riavrà da solo le simulazioni.
