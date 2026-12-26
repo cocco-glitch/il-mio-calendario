@@ -117,3 +117,8 @@
 - esito: 74fd32b4 non si distingue da d153ced8, meccanismo uguale. «Accedi» toccato prima dello script: 0 su 80 al primo tocco e 80 su 80 al secondo, su ciascuna versione.
 - scostamenti dichiarati: attesa di 8 s dopo lo script invece di 30 dal tocco; pulsante di prova e non quello dell'app. Una differenza sotto il 12% dei giri non si può escludere.
 - condizioni del sì: test completi verdi, pacchetto identico; altro_account rosso con client presente = il sì decade. Chiesta conferma che valga anche con ab2e46fd (solo strumenti).
+
+## 08:31Z
+- esito: 12 file cambiati rispetto a 74fd32b4, tutti in test/ e scripts/; sito 387 file e app dentro Claude 375, 0 diversi oltre al codice di compilazione; 8 prove dell'accesso su 8, 371 controlli; prepush_scelta 11 su 11, 7 rossi col vecchio.
+- da sapere: dal 19 al 26/12 «pre-push verde» copriva meno di quanto sembrava; contano i test completi, che hanno girato su ogni uscita.
+- condizioni invariate: test completi verdi, pacchetto identico, STATO.
