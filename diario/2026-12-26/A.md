@@ -88,3 +88,7 @@
 - commit: f5f602c1 script di Google (solo script(); 9 modifiche senza rete in 2 minuti = 1 tentativo), a8f085bc app dentro Claude (connettore, download, AI, area dati), afccafb4 banca (riprova dopo 10 s). Prova nuova guasto_una_volta: 8 righe rosse prima, verde 3 giri. 19 vicini, suite 215 su 215.
 - correzione di A: con un ritardo l'AI funzionava già.
 - B: C unisce e spinge subito; D prepara il banco; poi codice chiuso fino all'11/01 salvo perdite di dati o blocchi allo studio.
+
+## 06:00Z
+- stato: hash previsto entro le 06:15Z, sopra afccafb4.
+- scelta: allo scadere l'elemento resta valido; se lo script arriva tardi (40 s) la sincronizzazione riparte da sola.
