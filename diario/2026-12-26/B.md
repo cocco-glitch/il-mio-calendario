@@ -262,3 +262,6 @@
 
 ## 19:42Z
 - 19:42Z CI di 9e91a01f: un solo difetto del layout (WebKit, 414 px con testo 1,3); l'altro rosso è la prova dell'ora già corretta.
+
+## 19:52Z
+- UTENTE: «si» ai tre testi (cambio di account con PDF sul dispositivo, simulazione di oggi senza posto, durata sotto 90 minuti) e al fermo nel cambio di account. Mandati a C.
