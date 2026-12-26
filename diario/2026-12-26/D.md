@@ -10,3 +10,11 @@
 - foto e pezzo di PDF mancante: verificati coi test di E, senza banco proprio.
 - basso, dopo l'esame: avviso ripetuto a ogni tasto se la lezione è stata eliminata altrove.
 - non provati: due finestre sulla stessa risposta, app vera in Claude, iPad.
+
+## 01:12Z
+- esito 27 = dc1f3dec: SÌ. Prove di C: 10 file, 0 falliti; tempi veri 45-120 s, niente cancellato; 30 giri di G5 e G9, 0 perse e 0 doppioni; foto 0 perse e 0 doppioni su 251.
+- soglia sui guasti non raggiunta per le prove: 13 su 14. Il nono sfugge a G13 ma l'app lo supera nel banco di D; C aggiunge il caso.
+- difetto basso: foto buttata se un'altra finestra ritenta la cancellazione fra scrittura e coda, 3 su 300; a C per il 28. «Archivio ridotto» e segno da finire: dopo l'11/01.
+- non provati: G15 a 30 giri, G4 coi tempi veri, iPhone, Safari, Drive veri.
+- B, 01:12Z: 27 nell'app dentro Claude, push su main partito.
+- ora: 452fb709 e 2873bd7f di E.
