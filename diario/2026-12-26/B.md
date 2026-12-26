@@ -153,3 +153,7 @@
 
 ## 12:09Z
 - UTENTE: «si»: nel layout nuovo «Adesso» segue l'ordine del piano invece della scelta dell'app. B → G e D: regola e casi limite.
+
+## 12:10Z
+- fatto: 491e0406 su main 12:08Z, sito 12:10Z, 117 su 117 uguali al pacchetto, 0 errori a 360 px.
+- B → C: via alla testa di soli strumenti 78095470. B → D: regressione breve sull'online.
