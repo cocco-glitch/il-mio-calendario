@@ -179,3 +179,9 @@
 - fatto: corretti i cinque; riga «Prepara / da ripassare» affiancata, da 112 a 52 px; da_piano.py fissa, 280 su 280; B9 20 su 20; «I piani» non riapre più lo step di un corso (S15).
 - attesa: foto, copia di sicurezza, «Prova layout», poi una spinta sola, circa 13:15–15:10Z.
 - B: regola nuova, prove Node e cricchetti prima di ogni spinta.
+
+## 13:00Z
+- fatto: foto nuove, pagina 0388e216 versione 1798289985-d9fb; B le ha riguardate e mandate all'utente.
+- verifica: verdi 47 Node su 47, base 215 su 215, studio_rami, home_rami, barra_rami, rami_ritorno, da_piano.
+- prova mancante: circa 390 Python (le fa la spinta), controlla.py su questo codice, WebKit, iPhone, VoiceOver; in corso prestazioni, cricchetti Python, mascotte_novita.
+- attesa: copia di sicurezza, «Prova layout», spinta unica.
