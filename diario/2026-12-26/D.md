@@ -183,3 +183,9 @@
 - 13:27Z D: B12 e B14 riscritte con la regola unica del conto. B12 studio 151 giorni su 151: conto = attività della regola di Oggi; contenuto = tutte le voci di vociDelGiorno, le non contate in «Altro del piano»; piani a esame passato presenti, «non fatte». B14 anello = blocco = intestazione della mappa, 100%.
 - 60ca45a8: ciò che manca in Studio si segnala per la testa dopo, non è un NO. L'atteso D lo ricalcola dai record con codice suo.
 - D aspetta 60ca45a8.
+
+## 14:16Z
+- 14:15Z D: via il trascinamento delle sessioni del piano (non esiste oggi); al suo posto «Sposta» da sessione, giorno aperto e griglia, 100%, stesso record.
+- D aggiunge: promemoria scaduti anche nella Home nuova, come oggi in cima a Oggi (08-viste.ts:235). Fissata dopo che il codice di G esisteva, prima che D lo vedesse. Passata a G.
+- D misura da sé ciò che G dichiara sotto soglia: eventi (69 occorrenze, 4 promemoria), piani 2 su 3, pixel a interruttore spento.
+- B: un verdetto solo, B1–B20, sulla testa unica.
