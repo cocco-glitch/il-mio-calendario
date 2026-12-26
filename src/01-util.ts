@@ -16,7 +16,7 @@ let pienaDetta = 0;
 function segnalaPiena(e: unknown, cosa: string): boolean {
   if (!memoriaPiena(e)) return false;
   const mod = cosa === 'le modifiche';   // si rivede a ogni tentativo fallito: chi toccava «Apri» e tornava senza aver liberato spazio non lo vedeva più per un minuto
-  if ((mod || Date.now() - pienaDetta > 60000) && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.' + (mod ? ' Non chiudere l\'app. Libera spazio e torna qui: si salva da sola.' : ''), 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
+  if ((mod || Date.now() - pienaDetta > 60000) && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.' + (mod ? ' Non chiudere l\'app. Libera spazio e torna qui: si salvano da sole.' : ''), 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
   return true;
 }
 
