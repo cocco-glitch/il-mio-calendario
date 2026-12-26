@@ -13,7 +13,7 @@ import hashlib, json, os, sys, tempfile
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
 from playwright.sync_api import sync_playwright
 from comune import artefatto, servi
-from livelli import APRI, FERMI, GUARDA, vai
+from livelli import APRI, BIB, FERMI, GUARDA, vai, vai_bib
 D = os.path.join(R, 'dist-prova-layout'); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''; err = []
 class Orecchio:   # 26/12 (B): un errore di Python stampato mentre il controllo va avanti (un filo del server, una risposta tardiva) non deve restare sotto un «TUTTO OK»
     def __init__(s, vero): s.vero, s.testo = vero, ''
@@ -56,7 +56,10 @@ def pronta(P, quale=0):   # 0 oggi da fare, 1 a metà, 2 finito
     P.locator('.foglio-prova button').nth(quale).click()
 def apri(ctx, js='', quale=0):
     P = ctx.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:200])); P.add_init_script(js or CLAUDE); P.goto(BASE + 'prova/index.html'); pronta(P, quale); return P
-srv, BASE = servi(T)
+srv, BASE = servi(T); _suo = srv.handle_error
+def _errore(*a):   # il browser che chiude una pagina lascia a metà la connessione col server di prova: non è un errore. Tutti gli altri si stampano, e il controllo diventa rosso
+    if not isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)): _suo(*a)
+srv.handle_error = _errore
 with sync_playwright() as p:
     b = p.chromium.launch()
     for vera in ('sito', 'claude'):
@@ -156,5 +159,11 @@ with sync_playwright() as p:
                 ok(len(set(C) & set(M)) > 12 and not diversi and aperti == attesi, 'I %d px, oggi %s: nel Calendario %d cerchi uguali a Studio, e lo studio dei giorni aperti %s (diversi: %s)' % (w, nome, len(set(C) & set(M)), [a[1] for a in aperti], diversi))
                 ok(veri == 2 and sc == ['Promemoria 2 scaduti'] and fare[:1] == ['Scaduti 2 promemoria'] and len(fare) == 4, 'I %d px, oggi %s: scaduti in Home %s, in «Da fare» %s' % (w, nome, sc, fare))
                 ok(not male and not P.err, 'I %d px, oggi %s: niente coperto, tagliato, piccolo o verde a sproposito in nove schermate %s %s' % (w, nome, male[:4], P.err[:1])); ctx.close()
+    # L Biblioteca: i libri finti si vedono tutti, ogni livello è a posto, e «Leggi» apre un PDF vero, tutto chiuso nella prova
+    for w, h in ((360, 740), (414, 896), (820, 1180), (1180, 820)):
+        ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = apri(ctx, UTENTE); male = []
+        for k in BIB: m = vai_bib(P, k); male += [k + ': ' + y for y in ([m] if m else P.evaluate(GUARDA))]
+        vai_bib(P, 'tutti'); n = P.evaluate("() => [document.querySelectorAll('.rm-bi [data-ogg]').length, Stato.tutti('libro').filter(l => l.pdf.length).length]"); vai_bib(P, 'riquadro aperto'); P.locator('.rm-pan [data-v=leggi]').click(); P.wait_for_function("() => /1 \\/ 4/.test(document.body.innerText) && [...document.querySelectorAll('canvas')].some(c => c.width > 50 && c.getClientRects().length)", timeout=20000)
+        ok(n == [22, 22] and not male and not P.err, 'L %d px: Biblioteca, libri %s, «Leggi» apre il PDF, %d livelli %s %s' % (w, n, len(BIB), male[:6], P.err[:1])); ctx.close()
     b.close()
 srv.shutdown(); ok(impronta() == prima_di_tutto, '0 i file non sono cambiati durante il controllo'); ok(not any('Traceback (most' in x.testo or 'Exception in thread' in x.testo for x in (sys.stderr, sys.stdout)), '0 nessun errore di Python stampato durante il controllo'); print('impronta %s, %d file' % prima_di_tutto); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

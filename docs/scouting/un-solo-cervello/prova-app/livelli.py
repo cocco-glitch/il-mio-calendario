@@ -1,6 +1,6 @@
-"""Tutti i livelli del layout nuovo, coi dati della prova: si toccano rami, righe e materie come farebbe l'utente (Home, Studio e Calendario, che ha tre viste e il giorno aperto), e ogni livello che si apre si guarda a 360, 414, 820 e 1180 px, chiaro e scuro, testo normale, grande e molto grande.
-Uso, dopo prepara.mjs, dalla radice del repo: python3 docs/scouting/un-solo-cervello/prova-app/livelli.py   (circa 16 minuti: quando cambiano i livelli, non a ogni pubblicazione)
-Di ogni livello: niente di lato o tagliato, tasti di almeno 44 px, nessun tasto coperto (al suo centro c'è lui), l'ultima cosa sopra la barra, verde solo su ciò che è finito.
+"""Tutti i livelli del layout nuovo, coi dati della prova: si toccano rami, righe e materie come farebbe l'utente (Home, Studio, Calendario, che ha tre viste e il giorno aperto, e Biblioteca, che ha i suoi livelli in BIB), e ogni livello che si apre si guarda a 360, 414, 820 e 1180 px, chiaro e scuro, testo normale, grande e molto grande.
+Uso, dopo prepara.mjs, dalla radice del repo: python3 docs/scouting/un-solo-cervello/prova-app/livelli.py   (circa 25 minuti: quando cambiano i livelli, non a ogni pubblicazione)
+Di ogni livello: niente di lato o tagliato, tasti di almeno 44 px, nessun tasto coperto (al suo centro c'è lui), l'ultima cosa sopra la barra, verde solo su ciò che è finito; il titolo di un libro aperto si legge intero, e due libri chiusi non sembrano uguali.
 controlla.py usa le stesse regole (GUARDA) sulle schermate principali nei tre stati di oggi."""
 import collections, os, re, sys
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
@@ -10,7 +10,7 @@ UTENTE = "Object.defineProperty(navigator, 'webdriver', { get: () => false });"
 FERMI = "async () => { for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame); }"
 # i titoli oltre 40 lettere accorciati apposta dopo due righe (line-clamp) si leggono interi al tocco; la pillola dei selettori si guarda da ferma
 # «verde» finito: attività fatta, giorno chiuso, e i giorni passati oltre i due terzi (regola dell'anello)
-GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T = document.querySelector('.tabbar').getBoundingClientRect(), sotto = T.width > T.height, giu = sotto ? T.top : innerHeight, nome = e => (e.getAttribute?.('aria-label') || e.innerText || e.className || '').toString().replace(/\s+/g, ' ').slice(0, 34);
+GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T = document.querySelector('.tabbar').getBoundingClientRect(), sotto = T.width > T.height, scelti = m.querySelector('.rm-sl'), giu = scelti ? scelti.getBoundingClientRect().top : sotto ? T.top : innerHeight, nome = e => (e.getAttribute?.('aria-label') || e.innerText || e.className || '').toString().replace(/\s+/g, ' ').slice(0, 34);
   const vis = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, okv = (() => { const s = document.createElement('i'); s.style.color = 'var(--ok)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })();
   if (document.documentElement.scrollWidth > innerWidth) o.push('scorre di lato');
   // 44 px da toccare: conta la zona che risponde, anche più larga del disegno (::before), non la misura del disegno
@@ -20,10 +20,14 @@ GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T =
     const s = getComputedStyle(e); if ((s.webkitLineClamp === 'none' || e.textContent.length <= 40) && /hidden|clip/.test(s.overflowX + s.overflowY) && !e.children.length && e.textContent && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push('tagliato ' + nome(e));
     if (/^(B|SMALL|H2|H3)$/.test(e.tagName) && s.display !== 'inline' && e.scrollWidth > e.clientWidth + 1) o.push('tagliato ' + nome(e));
     if ([s.backgroundColor, s.color, s.stroke, s.fill].includes(okv) && !e.closest('.fatto, .fatte, .rm-ok, .rm-pz .si, .an-chiuso, .an-verde, .rm-tk[aria-pressed=true]')) o.push('verde non finito: ' + nome(e)); }
+  for (const e of m.querySelectorAll('.rm *')) { const b = e.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize); if (!e.children.length && e.textContent.trim().length > 7 && b.width < f * 2 && b.height > f * 4) o.push('una lettera per riga: ' + nome(e)); }
+  // Biblioteca: di un titolo accorciato si vede la parte di testo che sta nelle sue righe
+  const lb = [...m.querySelectorAll('.rm-bi [data-ogg] b')].filter(vis).map(e => [e, e.textContent, Math.floor(e.textContent.length * Math.min(1, e.clientHeight / e.scrollHeight))]);
+  for (const [e, x, n] of lb) { if (n < x.length && e.closest('.on')) o.push('titolo del libro aperto non intero: ' + nome(e)); if (n < x.length && lb.some(([f, y, k]) => f !== e && k < y.length && y.slice(0, Math.min(n, k)) === x.slice(0, Math.min(n, k)))) o.push('sembra uguale a un altro: ' + nome(e)); }
   // ogni tasto si può toccare: portato in vista, al suo centro c'è lui e non la barra
   for (const e of m.querySelectorAll('.rm button')) { if (!vis(e) || e.closest('.rm-str')) continue; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const b = e.getBoundingClientRect();
     const c = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); if (!c || !(e.contains(c) || c.contains(e) && !c.closest('.tabbar') || e.parentElement.contains(c))) o.push('coperto ' + nome(e) + ' da ' + (c ? nome(c) || c.tagName : 'niente')); }
-  m.scrollTop = 1e6; const ult = Math.max(0, ...[...m.querySelectorAll('.rm button, .rm p, .rm b, .rm small, .rm h2')].map(e => vis(e)?.bottom || 0)); if (ult > giu - 4) o.push('in fondo sotto la barra di ' + Math.round(ult - giu) + ' px'); m.scrollTop = 0;
+  m.scrollTop = 1e6; const ult = Math.max(0, ...[...m.querySelectorAll('.rm button, .rm p, .rm b, .rm small, .rm h2')].filter(e => !e.closest('.rm-sl')).map(e => vis(e)?.bottom || 0)); if (ult > giu - 4) o.push('in fondo sotto la barra di ' + Math.round(ult - giu) + ' px'); m.scrollTop = 0;
   return [...new Set(o)]; }"""
 TASTI = "(() => { let n = 0; return [...document.querySelectorAll('main .rm :is(.rm-apri, .rm-rg, .rm-pn, .rm-radici button, .rm-nd)')].filter(e => e.getClientRects().length).map(e => (e.dataset.giro = n++, (e.getAttribute('aria-label') || e.innerText).replace(/\\s+/g, ' ').slice(0, 40))); })()"
 TOCCA = "([i, t]) => { const l = " + TASTI + ", e = document.querySelector('[data-giro=\"' + i + '\"]'); if (!e || l[i] !== t) return false; e.click(); return true; }"
@@ -63,11 +67,24 @@ APRI = """async x => { const k = typeof x === 'number' ? ymd(piuGiorni(oggi(), x
   for (let i = 0; i < 8 && !c(); i++) { const p = [...document.querySelectorAll('.rm-tes .btn-ico')]; if (!p.length) return false; p[k < document.querySelector('main .rm-q:not(.fuori), main .rm-se [data-v]').dataset[document.querySelector('.rm-se') ? 'v' : 'g'] ? 0 : 1].click(); await f(); }
   let b = c(); if (!b) return false; b = b.matches('button') ? b : b.querySelector('button'); if (![b.getAttribute('aria-expanded'), b.getAttribute('aria-pressed')].includes('true')) { b.click(); await f(); }
   b = c(); b = b.matches('button') ? b : b.querySelector('button'); return [b.getAttribute('aria-expanded'), b.getAttribute('aria-pressed')].includes('true'); }"""
+# La Biblioteca: ogni livello è la strada per arrivarci dalla barra. «c:» cartella, «l:» libro, «?» ricerca, il resto è il data-v del tasto
+BIB = {'cima': [], 'cartella': ['c:Biologia'], 'dentro una cartella': ['c:Biologia', 'c:Laboratorio'], 'terzo livello': ['c:Biologia', 'c:Laboratorio', 'c:Sicurezza'], 'cartella vuota': ['c:Da riordinare'], 'altre cartelle': ['altre'], 'senza cartella': ['senza'],
+    'riquadro aperto': ['c:Biologia', 'l:cel'], 'riquadro aperto, titolo lungo': ['c:Biologia', 'l:pri'], 'riquadro aperto, nome di file': ['c:Biologia', 'l:app'], 'libro solo aperto': ['senza', 'l:spa'],
+    'lista': ['altre', 'c:Storia'], 'lista, primo aperto': ['altre', 'c:Storia', 'l:st0'], 'lista, titolo lungo aperto': ['altre', 'c:Storia', 'l:st5'], 'due volumi': ['c:English'], 'due volumi, uno aperto': ['c:English', 'l:en2'],
+    'tutti': ['v|libri'], 'recenti': ['v|recenti'], 'preferiti': ['v|preferiti'], 'cestino': ['v|cestino'], 'lezioni': ['lezioni'], 'si sceglie, nessuno': ['c:Biologia', 'sel'], 'si sceglie, due': ['altre', 'c:Storia', 'sel', 'l:st0', 'l:st5'],
+    'cerca un argomento': ['?membran'], 'cerca una cartella': ['?labor'], 'cerca e non trova': ['?zzz'], 'argomenti': ['c:Biologia', 'l:cel', 'r|indice'], 'argomenti da estrarre': ['c:Biologia', 'l:gen', 'r|indice'], 'file': ['c:Biologia', 'l:pri', 'r|file'], 'usato da': ['c:Biologia', 'l:cel', 'r|usato']}
+VAI_BIB = """async passi => { const f = async () => { for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); }; if (document.querySelector('.rm-sl')) { document.querySelector('.rm-bi [data-v=sel]').click(); await f(); }   // mentre si sceglie la barra non c'è: si esce con «Fine»
+  [...document.querySelectorAll('.tabbar button')].find(b => b.innerText.trim() === 'Biblioteca').click();
+  for (let i = 0; i < 300 && !document.querySelector('main .rm-bi .rm-bc'); i++) await f(); await f();
+  for (const p of passi) { const s = p.slice(2), q = document.querySelector('.bib-cerca'); if (p[0] === '?') { q.value = p.slice(1); q.dispatchEvent(new Event('input', { bubbles: true })); await f(); continue; }
+    const e = p.startsWith('c:') ? [...document.querySelectorAll('.rm-bi [data-dest]')].find(x => x.textContent.trim().startsWith(s)) : p.startsWith('l:') ? document.querySelector('.rm-bi [data-ogg="lb-prova-' + s + '"]') : document.querySelector('.rm-bi [data-v="' + p + '"]'); if (!e) return 'manca ' + p; e.click(); await f(); }
+  for (let i = 0; i < 50 && !document.querySelector('main .rm-bc').innerText.trim(); i++) await f(); return UI.scheda === 'biblioteca' && document.querySelector('main .rm-bc').innerText.trim() ? '' : 'vuota'; }"""
+def vai_bib(P, quale): m = P.evaluate(VAI_BIB, BIB[quale]); P.evaluate(FERMI); return m
 if __name__ == '__main__':
     srv, BASE = servi(os.path.join(R, 'dist-prova-layout')); BASE += 'index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 740}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = c.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:160])); P.add_init_script(UTENTE)
-        liv, male = trova(P, BASE); print('%d livelli e %d aperti sul posto nel Calendario, da %s' % (len(liv), len(APERTI), sorted({tipo([s] + v) for s, v in liv}))); entra(P, BASE, 1); visti = 0
+        liv, male = trova(P, BASE); print('%d livelli, %d aperti sul posto nel Calendario e %d nella Biblioteca, da %s' % (len(liv), len(APERTI), len(BIB), sorted({tipo([s] + v) for s, v in liv}))); entra(P, BASE, 1); visti = 0
         if len(liv) < 40: male.append('livelli trovati: %d, ne servono almeno 40' % len(liv))
         for tema in ('chiaro', 'scuro'):
             for scala in (1, 1.1, 1.25):
@@ -78,5 +95,6 @@ if __name__ == '__main__':
                     for sc, via in liv:
                         st = vai(P, sc, via); visti += 1; male += ['%s x%s %d px, %s: %s' % (tema, scala, w, tipo([sc] + via), x) for x in (P.evaluate(GUARDA) if st == nome(sc, via) else ['aperto ' + st])]
                     for sc, x in APERTI: vai(P, sc); visti += 1; male += ['%s x%s %d px, %s, aperto %s: %s' % (tema, scala, w, sc, x, y) for y in (P.evaluate(GUARDA) if P.evaluate(APRI, x) else ['non si apre'])]
+                    for k in BIB: m = vai_bib(P, k); visti += 1; male += ['%s x%s %d px, Biblioteca, %s: %s' % (tema, scala, w, k, y) for y in ([m] if m else P.evaluate(GUARDA))]
         male += P.err; b.close()
     srv.shutdown(); print('%d schermate guardate' % visti); [print(' FAIL ' + x) for x in male]; print('ERRORI: %d' % len(male) if male else 'TUTTO OK'); raise SystemExit(1 if male else 0)
