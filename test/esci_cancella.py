@@ -54,15 +54,15 @@ with sync_playwright() as p:
         else: ok(v == 0 and male(pg) and pg.evaluate("() => !!Stato.prendi('tardi')"), 'X3 la rete cade in quel momento: non si cancella niente, e si dice', [v, male(pg)])
         pg.context.close()
 
-    # X5: la modifica arriva mentre i PDF si copiano su Drive (la copia finta aspetta e poi scrive il suo id nel libro, come quella vera)
+    # X5: la modifica arriva mentre i PDF si copiano su Drive (la copia finta aspetta e poi scrive il suo id nel libro, come quella vera; e come quella vera fa un giro alla volta: `corsa`)
     d, pg = app(); pg.evaluate("""async () => { const h = 'a'.repeat(64); await Stato.salva({ id: 'lib-x', type: 'libro', updatedAt: 0, nome: 'Dispensa', materia: 'Storia', fonte: 'auto', mappa: null, pdf: [{ nome: 'Dispensa.pdf', id: 'locale-' + h, versione: h, pagine: 3 }] }); await Stato.scritto();
-      await Drive.sincronizza(false); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); CopiaPdf.copiaTutti = async () => { window.__copia = 1; await new Promise(r => { window.__via2 = r; }); const l = Stato.prendi('lib-x'); l.pdf[0].drive = 'copia-1'; await Stato.salva(l); return 0; }; }""")
+      await Drive.sincronizza(false); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); let corsa = null; CopiaPdf.copiaTutti = () => corsa ||= (async () => { window.__copia = 1; await new Promise(r => { window.__via2 = r; }); const l = Stato.prendi('lib-x'); l.pdf[0].drive = 'copia-1'; await Stato.salva(l); return 0; })().finally(() => { corsa = null; }); }""")
     pg.evaluate(ESCI); pg.wait_for_function('() => window.__copia'); pg.evaluate(SALVA, 'tardi-copia'); pg.evaluate('() => __via2()'); pg.wait_for_function('() => __fine === 1', timeout=60000); r = d.record()
     ok(pg.evaluate('() => __via') == 1 and 'tardi-copia' in r, 'X5 modifica fatta mentre i PDF si copiano: su Drive prima di cancellare', sorted(r)); ok((r.get('lib-x') or {}).get('pdf', [{}])[0].get('drive') == 'copia-1', 'X5 anche il libro sa della sua copia su Drive', r.get('lib-x')); pg.context.close()
 
     DOMANDA = "() => localStorage.setItem('imc-allegati-attesa', '[{}]')"   # un'immagine che non sale: la domanda compare
     COPIA = """async () => { const h = 'a'.repeat(64); await Stato.salva({ id: 'lib-x', type: 'libro', updatedAt: 0, nome: 'Dispensa', materia: 'Storia', fonte: 'auto', mappa: null, pdf: [{ nome: 'Dispensa.pdf', id: 'locale-' + h, versione: h, pagine: 3 }] }); await Stato.scritto();
-      await Drive.sincronizza(false); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); CopiaPdf.copiaTutti = async () => { if (Stato.prendi('lib-x').pdf[0].drive) return 0; window.__copia = 1; await new Promise(r => { window.__via2 = r; }); if (window.__senzaRete) return 1; const l = Stato.prendi('lib-x'); l.pdf[0].drive = 'copia-1'; await Stato.salva(l); return 0; }; }"""
+      await Drive.sincronizza(false); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); let corsa = null; CopiaPdf.copiaTutti = () => corsa ||= (async () => { if (Stato.prendi('lib-x').pdf[0].drive) return 0; if (window.__senzaRete) return 1; window.__copia = 1; await new Promise(r => { window.__via2 = r; }); if (window.__senzaRete) return 1; const l = Stato.prendi('lib-x'); l.pdf[0].drive = 'copia-1'; await Stato.salva(l); return 0; })().finally(() => { corsa = null; }); }"""
     fine = lambda pg: pg.wait_for_function('() => __fine === 1', timeout=90000)
     conferma = lambda pg: pg.locator('.dialogo button', has_text='Esci e cancellale')
     # X6: copia, modifica, poi la rete cade

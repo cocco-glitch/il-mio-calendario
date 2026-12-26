@@ -439,6 +439,7 @@ u083_pagine 1 c
 u073_simulazione_locale 2 c
 u030_allinea 1 c
 copia_pdf_drive 11 c
+copie_vere 45 m
 quiz_categoria 1 c
 testo_drive_app 2 c
 lettore_testo_drive 8 c

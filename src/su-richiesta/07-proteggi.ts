@@ -57,6 +57,7 @@ const Proteggi = (() => {
     const cosa = [modifiche(prec), elenco(await soloQui())].filter(Boolean).join(', ');
     if (cosa) throw Error('Solo su questo dispositivo ci sono cose di ' + prec + ' (' + cosa + '): cambiando account andrebbero perse. '
       + 'Rientra con ' + prec + ' per salvarle su Drive, poi cambia account; per buttarle, rientra ed esci con «Esci e cancella i dati da qui». Se non puoi più rientrare: Altro › Dati e backup › I miei dati, «Cancella i dati da qui».');
+    await Privacy.conAltrui().then(() => CopieVere.diPrima(prec));   // R49
   }
 
   /** Manda a Drive le ultime modifiche. Se una sincronizzazione è già partita la si aspetta (al massimo 2 minuti): `sincronizza` torna subito, e «in corso» sembrava «non raggiungibile». */
@@ -75,7 +76,7 @@ const Proteggi = (() => {
     const manda = (i: number) => avvisoFinche((async () => {
       if (!i || manca()) await spedisci();
       const { sync, messaggio } = Drive.stato; if (!cancella || Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) return messaggio || 'Drive non raggiungibile';   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
-      if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
+      if (!await Privacy.conAltrui().then(() => CopieVere.sicure(), () => false)) return 'Drive non raggiungibile';   // R49: si guarda se le copie ci sono davvero, poi si copiano quelle che mancano
       await caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
     })(), 'Aspetto la copia su Drive…');
     let male = await manda(0);
