@@ -13,7 +13,7 @@ Limite dichiarato (F ed E, ok di B): se un'altra finestra comincia a registrare 
 Drive finto con le sue misure, in pagina; microfono finto di Chromium; nessuna rete."""
 import json, os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async, attesa
+from comune import servi, ruolo_url, attendi_async, attesa, accedi
 QUI = os.path.dirname(os.path.abspath(__file__)); srv, BASE = servi(os.path.join(QUI, '..', 'dist')); URL = ruolo_url(BASE + 'index.html', 'owner')
 err = []
 def ok(c, m):
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     def pagina():
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); ctx.route('**/*.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); pg.add_init_script('window.__drive = ' + json.dumps({'files': {}, 'next': 1, 'log': []}) + ';' + FINTO)
-        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=10000); pg.evaluate(DRIVE); return ctx, pg
+        pg.goto(URL); pg.wait_for_selector('.tabbar'); accedi(pg); pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=10000); pg.evaluate(DRIVE); return ctx, pg
     def fine(ctx, pg, n): ok(not pg.er, n + ' nessun errore di pagina %s' % pg.er[:2]); ctx.close()
     solo = lambda pg: pg.evaluate("() => Proteggi.soloQui().then(x => x.audio)")
     ctx, pg = pagina(); pg.evaluate(METTI, ['reg-1', 3, {'drive': 'aud1', 'driveN': 2}]); pg.evaluate("() => { window.__porta = new Promise(r => { window.__apri = r; }); window.__c = Proteggi.caricaAudio(); }")

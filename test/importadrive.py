@@ -3,7 +3,7 @@
 # Pacchetti sintetici nello schema 0.58; con REALI=<cartella> usa i file veri (b33v.json … b43v.json).
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attesa
+from comune import servi, ruolo_url, attesa, accedi
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -157,7 +157,7 @@ with sync_playwright() as p:
         c.requestAccessToken = function (q) { if (window.__noTok) setTimeout(() => this.callback({}), 0); else r.call(this, q); }; return c; }; })();""")
     pg2 = ctx2.new_page(); pg2.on('pageerror', lambda e: err.append('collegato pageerror: ' + str(e)))
     pg2.goto(URL); pg2.wait_for_selector('.tabbar')
-    pg2.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    accedi(pg2)
     pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000); pg2.wait_for_timeout(3500); pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)   # anche il sync a 3 s delle materie di base
     pg2.evaluate("""async () => {
       const em = Drive.stato.email, T = Date.now() - 1000, prima = Date.now() - 60000;

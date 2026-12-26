@@ -1,7 +1,7 @@
 # Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, aspetto e barra (preset tolti il 19/12).
 import re, os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, MASCOTTE_SPENTA, attesa
+from comune import servi, ruolo_url, MASCOTTE_SPENTA, attesa, accedi
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -13,7 +13,7 @@ def ok(c, m):
     if not c: err.append(m)
 FINTO = r"""
 window.__gc = { cal: null, ev: {}, log: [] };
-window.google = { accounts: { oauth2: { initTokenClient: () => ({ requestAccessToken(o) { window.__scope = o && o.scope; setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }), revoke() {} } } };
+window.google = { accounts: { oauth2: { initTokenClient: () => (window.__gsiPronto = true, { requestAccessToken(o) { window.__scope = o && o.scope; setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }), revoke() {} } } };
 const _f = window.fetch.bind(window);
 window.fetch = async (url, opz = {}) => {
   const u = new URL(url, location.href); if (u.origin === location.origin) return _f(url, opz);
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     pg.evaluate("importaIcs(%s)" % json.dumps(gics))
     ok(pg.evaluate("(() => { const a = Stato.tutti('evento').find(e => e.titolo === 'Da Google'), b = Stato.tutti('evento').find(e => e.titolo === 'Tutto il giorno'); return a.inizio === '2026-11-20T15:00' && b.tuttoIlGiorno && b.inizio === '2026-11-25T00:00' && b.fine === '2026-11-25T23:59'; })()"), '.ics di Google: ora UTC → Roma, tutto il giorno corretto')
     # Specchio Google Calendar
-    pg.evaluate("Drive.login()"); pg.wait_for_function("() => Drive.pronto && !!Drive.stato.email")   # 23/12: il token non basta, senza l'account non parte niente
+    accedi(pg); pg.wait_for_function("() => Drive.pronto && !!Drive.stato.email")   # 23/12: il token non basta, senza l'account non parte niente
     pg.evaluate("(() => { const i = imp(); i.gcal = true; Stato.salva(i); })()")
     ok('calendar.app.created' in pg.evaluate("scopeAttuale()"), 'permesso Calendar richiesto solo con lo specchio attivo')
     n = pg.evaluate("GCal.allinea(true)")
