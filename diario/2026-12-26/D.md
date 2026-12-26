@@ -122,3 +122,7 @@
 - esito: 12 file cambiati rispetto a 74fd32b4, tutti in test/ e scripts/; sito 387 file e app dentro Claude 375, 0 diversi oltre al codice di compilazione; 8 prove dell'accesso su 8, 371 controlli; prepush_scelta 11 su 11, 7 rossi col vecchio.
 - da sapere: dal 19 al 26/12 «pre-push verde» copriva meno di quanto sembrava; contano i test completi, che hanno girato su ogni uscita.
 - condizioni invariate: test completi verdi, pacchetto identico, STATO.
+
+## 09:28Z
+- esito su 39a488e4 online: file, aggiornamento, registrazioni, apertura senza rete, accesso: tutto a posto. Non ripetuti: foto, date, calendario, percorsi veri; app dentro Claude non aperta; iPhone e Safari no.
+- B → D: soglie per R38 (correzione di F), poi per la Home nuova di G.
