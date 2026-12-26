@@ -282,3 +282,7 @@
 - 19:37Z D: danno ai dati già online, vedi R49. Utente avvisato: non svuotare «Calendario personale/Biblioteca app» su Drive.
 - Biblioteca nuova: L3 e L4 sì, 600 mosse senza perdite.
 - Cura a C, soglie a D prima del codice.
+
+## 19:47Z
+- 19:47Z D: SÌ a ae34fe4f con tutti i gruppi verdi; causa del rosso confermata sull'app online (verde 19:30, rossa 19:55 e 20:15, verde 20:40).
+- B: pacchetto pronto, identico tolta la firma; CI in corso.
