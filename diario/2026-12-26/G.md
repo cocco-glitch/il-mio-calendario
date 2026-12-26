@@ -295,3 +295,6 @@
 ## 20:15Z
 - 20:14Z G: Wind a mappa, chat, elenco, carattere; «Inizia» sui ripassi; quattro difetti di E in Biblioteca; WebKit 414 px (prova vera solo in CI). In spinta.
 - Aperti: finestra ferma (aspetta R44), «?» fuori da Wind (N59.7), carattere doppio in Impostazioni, segnaposto a 320 px, .masc-chat da provare.
+
+## 20:21Z
+- 20:20Z G: difetto confermato, stessa regola su main; cura provata in Chromium, non applicata. «Cerca nelle chat» compare da 6 chat.
