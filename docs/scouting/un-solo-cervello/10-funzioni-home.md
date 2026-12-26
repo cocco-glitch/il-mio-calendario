@@ -39,11 +39,19 @@ La prima stesura chiedeva di separare tre funzioni dalla vista. Scrivendo la Hom
 In più la Home ci mette gli impegni del giorno scelto e, solo oggi, «Come hai dormito?», «Chiudi la giornata», «Da ripassare», l'avviso di giornata piena.
 Oltre 8 cose le attività fatte stanno in una riga e i ripassi di fila in un riquadro: R3 controlla che riquadri, ripassi e fatte sommati facciano il totale.
 
-## Una risposta sola (regola di B, 26/12)
+## Una risposta sola: l'ordine del piano (utente, 26/12, 12:09Z)
 
-«Adesso» e l'attività in evidenza dentro «Oggi» sono la stessa. Decide il motore (`StudiaOraUI.adesso`, `StudiaOra.componi`), perché è ciò che «Inizia» avvia davvero.
-Con una sessione aperta vale la sua attività corrente. Se il motore non propone niente, vale la prima attività di oggi non fatta, anche con l'orario già passato.
-L'ultimo caso esiste davvero: con 13 lezioni da fare e senza domande pronte il motore risponde 0 minuti (prova R12).
+Home, Oggi e Studio nominano la stessa attività, e «Inizia» fa partire quella. La sceglie `RamiGiorno.adesso`, in quest'ordine:
+
+1. la prima attività non fatta di oggi, come sta nella mappa, anche se la sua ora è passata; senza orario, in fondo;
+2. finito oggi, la più vecchia rimasta indietro;
+3. finite anche quelle, o senza un piano in corso, il motore, come nel layout di prima.
+
+Se dello stesso argomento manca un livello più basso, viene prima quello: lo decide `SessioneStudioUI.daPiano`, la funzione che usa anche l'app di oggi.
+«Prossima, 15:00» se deve ancora venire, poi «Adesso»: cambia da sé quando arriva l'ora.
+«Inizia» apre il primo passo dell'attività (quello del motore: lezione, quiz, prova a freddo) e avvia il timer coi minuti scritti. La sessione composta dal motore resta in «altro».
+Sotto, «N cose da ripassare»: numero e parole di Ripassa. Non dice «in scadenza» perché il conto comprende le carte nuove.
+Prove: `studio_rami` S7 e S13, `home_rami` R7 e R12. L'atteso è calcolato a parte, in `test/comune_rami.py`.
 
 ## Dalla Home di prima a questa, cosa per cosa (N59.10)
 
@@ -60,7 +68,7 @@ La bozza scelta dall'utente è il modello. I tocchi si contano dalla Home. Prova
 | Rimaste indietro: «Guardale o spostale» | 1 | Riga tratteggiata con «Sposta»: apre l'elenco, non sposta da sola | 1 |
 | «?» dei suggerimenti | 1 | Ingranaggio, «Suggerimenti»; oppure ingranaggio tenuto premuto | 2 |
 | Pallino di Drive nella testata | | Sull'angolo dell'ingranaggio, con la voce per VoiceOver | |
-| Elenco delle attività della sessione (tocco su «Adesso») | 1 | «Adesso» tenuto premuto; il tocco apre l'argomento, come nella bozza | 1 |
+| Elenco delle attività della sessione (tocco su «Adesso») | 1 | «Adesso», «altro»: la sessione composta dal motore. Il tocco apre l'argomento, come nella bozza | 1 |
 
 ## Dentro un argomento
 

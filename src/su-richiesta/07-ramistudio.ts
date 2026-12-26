@@ -4,7 +4,7 @@
 const RamiStudio = (() => {
   const { apri, via, metti } = RamiPezzi;
   const { pulito, chiave, minuti, unisci, indietro, ripassi } = RamiVoci;
-  const { giorno, piani, argomenti, conto, su, arg, nomePiano, quando, attivita: cose } = RamiGiorno;
+  const { giorno, piani, argomenti, conto, avanti, su, arg, nomePiano, quando, attivita: cose } = RamiGiorno;
   type Arg = ReturnType<typeof argomenti>[number];
   /** Una vista intera di Studio, aperta da qui: «Indietro» riporta al ramo da cui si è partiti. Con «Studio unico» alcune stanno in Progressi: allora il ramo resta quello di prima. */
   const intera = (v: typeof UI.studioVista, o: { piano?: string } = {}) => () => { const p = via(); metti('studio', [...p, 'vista']); vaiStudio(v, o); if (UI.scheda !== 'studio') metti('studio', p); };
@@ -17,12 +17,14 @@ const RamiStudio = (() => {
   function titolo(): string { const e = esameVicino(), l = piani(); return e && (l.length > 1 || l[0]?.vincoliAI?.dataTarget === e.data) ? e.nome : l.length > 1 ? l.length + ' piani attivi' : nomePiano(l[0]); }
   const manca = () => { const e = esameVicino(), n = e ? giorniA(e.data) : 0; return e ? n ? (n === 1 ? 'manca ' : 'mancano ') + plurale(n, 'giorno', 'giorni') : 'l’esame è oggi' : ''; };
   const ricalcoli = () => piani().flatMap(p => { const v = vociPiano(p).find(y => y && /Ricalcola|Rigenera/.test(y.testo)); return v ? [{ p, f: v.azione }] : []; });
+  /** Le pagine di Progressi, a un tocco: «Punti deboli» era a quattro tocchi, qui è a tre (B, 26/12). */
+  const pagine = () => h('div.rm-tre', null, studioNuovo() ? [btn('Punti deboli', progressi('ora'), '', '.neutro'), btn('Memoria', progressi('memoria'), '', '.neutro')] : [btn('Preparazione', () => apriPreparazione(piani()[0]), '', '.neutro'), btn('Memoria', intera('statistiche'), '', '.neutro')], btn('Esami', intera('esami'), '', '.neutro'));
   /** «Il piano»: a che punto è, poi tutti i giorni, i progressi, le modifiche. Con più piani, ognuno col suo avanzamento. */
   function livPiano(): Livello59 | null {
     const l = piani(); if (!l.length) return null; const c = conto(argomenti()), rit = indietro().length, r = ricalcoli();
-    return { titolo: nomeCorto(l.length), stato: h('span.rm-ti', null, titolo(), h('small', null, unisci(c[1] && arg(c), manca()) || 'In corso')), barra: c[1] ? c : undefined, blocchi: [
+    return { titolo: nomeCorto(l.length), stato: h('span.rm-ti', null, titolo(), h('small', null, unisci(c[1] && arg(c), manca()) || 'In corso')), barra: c[1] ? c : undefined, blocchi: [{ capo: true, t: 'Progressi', s: avanti(l).join(' attività su '), f: apri('comevai'), sotto: pagine() },
       ...(l.length > 1 ? l.map((p): Blocco59 => { const q = conto(argomenti().filter(a => a.l[0].p.id === p.id)); return { t: nomePiano(p), k: p.vincoliAI ? nomeMateria(p.vincoliAI.materiaCodice) : undefined, c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, s: q[1] ? arg(q) : fine(p), barra: q[1] ? q : undefined, f: apri('gp|' + p.id) }; }) : []),
-      { ic: 'cal', t: 'Tutto il piano', s: 'Ogni giorno, ' + (fine(l.slice().sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1)[0]) || 'dal primo all’ultimo').toLowerCase(), f: apri('tutto') }, { ic: 'grafico', t: 'Progressi', s: 'Memoria e punti deboli', f: apri('comevai') },
+      { ic: 'cal', t: 'Tutto il piano', s: 'Ogni giorno, ' + (fine(l.slice().sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1)[0]) || 'dal primo all’ultimo').toLowerCase(), f: apri('tutto') },
       { ic: 'matita', t: 'Gestisci', s: 'Libro e pagine, pausa, altri piani', f: apri('gestisci') }, r.length ? { ic: 'ripeti', t: 'Ricalcola', s: rit ? 'Rimette in calendario ' + (rit === 1 ? 'quella indietro' : 'le ' + rit + ' indietro') : 'Rifà i giorni con quello che hai fatto', f: r.length === 1 ? r[0].f : apri('ricalcola') } : null] };
   }
   const livRicalcola = (): Livello59 | null => { const r = ricalcoli(); return r.length ? { titolo: 'Ricalcola', stato: 'Quale piano?', fila: true, blocchi: r.map(({ p, f }) => ({ t: nomePiano(p), s: fine(p), c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, f })) } : null; };

@@ -1,0 +1,12 @@
+"""«Adesso» del layout nuovo (N59, utente 26/12/2026: «l'ordine stabilito dal piano»): l'atteso, calcolato qui dai piani e non da RamiGiorno, per home_rami e studio_rami."""
+# {id, ora} dell'attività che deve stare in «Adesso», o null se tocca al motore. Prima di oggi non fatta per orario (senza orario in fondo, nell'ordine dei piani); poi la più vecchia rimasta
+# indietro; di un argomento viene prima il livello più basso ancora da fare. Ripassi e prove non cambiano argomento.
+ATTESO = """() => { const g = ymd(oggi()), attivi = Studio.pianiAttivi().filter(p => !Studio.esamePassato(p)); if (!attivi.length) return null; const l = [];
+  for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()]) for (const y of p.giorni) for (const v of y.voci) { if (!eStudio(v) || /~(DIP|OFF)~/.test(v.k)) continue;
+    const prova = !!v.speciale; if (prova && (!voceAvviabile(v) || eRevisione(v) || Studio.svolta(v, p)) || !prova && Studio.stepFatto(v.k, p)) continue;
+    l.push({ id: 'v|' + p.id + '|' + v.k, d: Studio.dataVoce(v, y, p.id), o: Studio.oraVoce(v, p.id) || '', u: !prova && !v.isRipassoFSRS && v.uid ? p.id + '|' + v.uid : '', liv: v.livelloCognitivo || 0, prova, t: v.t }); }
+  const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0, og = l.filter(x => x.d === g).sort((a, b) => cmp(a.o || '99', b.o || '99')), ind = l.filter(x => x.d < g && !x.prova).sort((a, b) => cmp(a.d + (a.o || '99'), b.d + (b.o || '99')));
+  const x = og[0] || ind[0]; if (!x) return null; return x.u ? l.filter(y => y.u === x.u).sort((a, b) => a.liv - b.liv || cmp(a.d, b.d))[0] : x; }"""
+# dove lo dicono le schermate: l'identificativo, non il titolo
+IN_HOME = "() => document.querySelector('.rm-b.capo > .rm-apri')?.dataset.v || ''"
+IN_GIORNO = "() => [...document.querySelectorAll('.rm-gg > .pros .rm-apri, .rm-rg.ora')].map(e => e.dataset.v || '')"

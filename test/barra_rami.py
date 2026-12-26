@@ -82,7 +82,7 @@ with sync_playwright() as p:
     g.evaluate("() => { window.__log = 0; window.__li = Drive.login; Drive.login = () => { __log++; }; vai('oggi'); }"); g.click('.rm-ing'); g.click('.rm-drive'); ok(g.evaluate("() => __log") == 1, 'B11 accesso scaduto: ingranaggio, «Accedi a Google Drive»'); g.evaluate("() => { Drive.login = __li; Object.assign(Drive.stato, __sy); }")
     g.evaluate("() => { const i = imp(); i.strutturaNuova = true; Stato.salva(i); vai('studio'); }"); su = g.evaluate("() => studioNuovo()")
     if su:
-        g.click('.rm-pn'); g.locator('.rm-apri', has_text='Progressi').click(); g.locator('.rm-apri', has_text='Punti deboli').click(); ok(scheda() == 'progressi' and 'Studio' in g.inner_text('.tabbar [aria-current]'), 'B10 «Studio unico»: la pagina Progressi da Studio, Il piano, Progressi, Punti deboli', scheda())
+        g.click('.rm-pn'); g.locator('.rm-tre button', has_text='Punti deboli').click(); ok(scheda() == 'progressi' and 'Studio' in g.inner_text('.tabbar [aria-current]'), 'B10 «Studio unico»: la pagina Progressi in tre tocchi: Studio, Il piano, Punti deboli', scheda())
     else: ok(False, 'B10 «Studio unico» non si è acceso: la prova non misura niente')
     g.evaluate("() => { const i = imp(); i.strutturaNuova = false; Stato.salva(i); vai('oggi'); }"); g.click('.rm-ing'); q = g.locator('.rm-prima'); y = q.bounding_box(); q.click(); ok(y['y'] + y['height'] < 660 and g.evaluate(VOCI) == ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro'] and g.evaluate("() => localStorage.getItem('imc-rami')") is None, 'B8 ingranaggio, «Layout di prima»: due tocchi e senza scorrere', (y, g.evaluate(VOCI)))
     b.close()

@@ -51,7 +51,7 @@ Le parole dell'utente: «in studio vorrei vedere il piano, a che punto sto del p
 | Ricalcola | Il piano, Ricalcola (con più piani chiede quale) | 3 | S4 |
 | Pausa, Riprendi, Libro e pagine, Programma, Elimina, Crea piano | Il piano, Gestisci; o «Il piano» tenuto premuto | 3 | S4, S12 (Pausa ed Elimina: presenti, non premute) |
 | Preparazione all'esame | Il piano, Progressi; o il giorno dell'esame nella striscia | 3 | S4, S6 |
-| Memoria, statistiche, punti deboli, Esami | Il piano, Progressi | 3 | S4, S12, B10 |
+| Memoria, statistiche, punti deboli, Esami | Il piano, tre tasti nel riquadro Progressi | 3 | S4, S12, B10 |
 | Anticipa | Non cambia: a fine sessione, `07-sessionestudioui.ts` | | no |
 | Ripassi, domande da rifare, ripasso su misura, mazzi | Ripassa | 2 | S12 |
 | I miei quiz, lezioni, corsi a schede, cose senza argomento | Materiali | 2 | S12 |

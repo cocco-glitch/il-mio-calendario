@@ -3,7 +3,7 @@
 // Solo vista: nessun dato, nessuna regola di studio. Gli stili stanno qui e non in style.css: a interruttore spento non entrano nella pagina.
 
 /** Un blocco. `f` = cosa fa il tocco; `capo` = il principale del livello (uno solo); `sotto` = ciò che sta dentro al blocco, fuori dal suo tasto. */
-interface Blocco59 { t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
+interface Blocco59 { /** l'attività di cui parla (`chiave`), per ritrovarla */ id?: string; t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
   stile?: 'fatto' | 'tratteggio' | 'lieve'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
 interface Livello59 { titolo: string; /** il colore della materia: ne prendono il filo e i rami */ c?: string; stato?: Figlio; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; /** al posto di tronco e rami: una vista disegnata a parte (il giorno) */ corpo?: Figlio; }
 
@@ -75,6 +75,7 @@ const RamiPezzi = (() => {
 .testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
 :root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; } .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
 /* da 760 px il principale sta in mezzo e i rami escono ai lati */
+@media (min-width: 760px) and (max-width: 899px) { :root:has(.rm-ing) #app .tabbar { max-width: 640px; margin-inline: auto; } }
 @media (min-width: 760px) { .rm { max-width: 900px; width: 100%; } .rm:has(> .fila) { max-width: 640px; } .rm-rami.solo-capo { grid-template-columns: minmax(0, 1fr); max-width: 420px; width: 100%; margin: 0 auto; }
 .rm-rami.lati { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px 56px; } .lati > .capo { grid-column: 2; grid-row: 1 / span var(--righe); } .lati > .sx { grid-column: 1; grid-row: var(--riga); } .lati > .dx { grid-column: 3; grid-row: var(--riga); }
 .rm-rami.lati > .rm-b:not(.capo)::before { display: none; } .rm-rami.lati > .rm-b:not(.capo)::after { display: block; top: 50%; height: 0; width: 56px; border: 0 solid var(--r); border-width: 2px 0 0 !important; border-radius: 0 !important; } .rm-rami.lati > .sx::after { right: -56px !important; } .rm-rami.lati > .dx::after { left: -56px !important; } }`;
@@ -82,7 +83,7 @@ const RamiPezzi = (() => {
   const pieno = ([a, b]: [number, number]) => h('span.rm-barra', { 'aria-hidden': 'true' }, h('i', { style: { transform: 'scaleX(' + (b ? a / b : 0).toFixed(3) + ')' } }));
 
   function blocco(b: Blocco59, cl = '', riga = 0): HTMLElement {
-    const tasto = h('button.rm-apri', { type: 'button', onclick: b.f },
+    const tasto = h('button.rm-apri', { type: 'button', 'data-v': b.id || null, onclick: b.f },
       b.ok ? h('i.rm-ok', { 'aria-hidden': 'true' }, segnoSpunta()) : b.ic ? icona(b.ic, b.capo ? 24 : 20) : null,
       b.k ? h('small.rm-k', null, b.c ? h('i', { 'aria-hidden': 'true' }) : null, b.k) : null,
       h('span.rm-tx', null, h('b' + (b.t.length > 18 ? '.lungo' : ''), null, b.t), b.s ? h('small', null, b.s) : null, b.barra ? pieno(b.barra) : null),

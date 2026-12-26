@@ -10,7 +10,7 @@ I tocchi si contano da una schermata qualsiasi. Provato in Chromium da `test/bar
 | Studio | 1 | Studio | 1 |
 | Biblioteca | 1 | Biblioteca | 1 |
 | Appunti (appunti e mappe) | 1 | Studio, Materiali, «Appunti e mappe» (N59.4: prima della vista del giorno erano 2) | 3 |
-| Progressi (c'è solo con «Studio unico», al posto di Appunti) | 1 | Studio, Il piano, Progressi, Punti deboli (N59.4: prima 2); senza piani Studio, Progressi, Punti deboli | 4 o 3 |
+| Progressi (c'è solo con «Studio unico», al posto di Appunti) | 1 | Studio, Il piano, Punti deboli (N59.4: prima 2); senza piani Studio, Progressi, Punti deboli | 3 |
 | Altro | 1 | Ingranaggio in alto | 1 |
 | Altro, poi Promemoria | 2 | Ingranaggio, Promemoria | 2 |
 | Altro, poi Aspetto, Studio e AI, Calendario e notifiche, Dati e backup | 2 | Ingranaggio, lo stesso gruppo | 2 |

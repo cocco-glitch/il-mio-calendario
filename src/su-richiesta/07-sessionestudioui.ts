@@ -1,11 +1,12 @@
 // Controlli della sessione caricati soltanto quando si apre la sessione stessa.
 const SessioneStudioUI = (() => {
   /** 28/12: le voci di studio ancora da fare nei piani attivi: `n` fino a oggi, `x` la prima (oggi per ora, poi l'arretrato più vecchio; se non manca niente, la prossima).
-   *  Di un argomento viene prima il livello più basso, anche se spostato più avanti. Serve dove il motore non propone niente: le lezioni dei piani AI non passano da lì. */
-  function daPiano(): { n: number; x?: VoceGiorno } {
+   *  Di un argomento viene prima il livello più basso, anche se spostato più avanti. Serve dove il motore non propone niente: le lezioni dei piani AI non passano da lì.
+   *  Con `da` (layout nuovo) non sceglie la voce, parte da quella: `x` manca se è un ripasso o una prova. */
+  function daPiano(da?: VoceGiorno): { n: number; x?: VoceGiorno } {
     const g = ymd(oggi()), l = Studio.pianiAttivi().filter(p => p.modo !== 'raffinamento' && !Studio.esamePassato(p)).flatMap(p => p.giorni.flatMap(y => y.voci.filter(v => !v.speciale && !v.isRipassoFSRS && !Studio.stepFatto(v.k, p))
       .map(v => { const d = Studio.dataVoce(v, y, p.id); return { v: v as VocePianoAI, g: y, p, spostata: d !== y.data, d, o: (d === g ? 0 : d < g ? 1 : 2) + d + (Studio.oraVoce(v, p.id) || '') }; })))
-      .sort((a, b) => a.o < b.o ? -1 : +(a.o > b.o)), x = l[0], liv = (y: typeof x) => y.v.livelloCognitivo || 0;
+      .sort((a, b) => a.o < b.o ? -1 : +(a.o > b.o)), x = da ? l.find(y => y.p.id === da.p.id && y.v.k === da.v.k) : l[0], liv = (y: typeof l[0]) => y.v.livelloCognitivo || 0;
     return { n: l.filter(y => y.d <= g).length, x: x?.v.uid ? l.filter(y => y.p === x.p && y.v.uid === x.v.uid).sort((a, b) => liv(a) - liv(b) || (a.d < b.d ? -1 : +(a.d > b.d)))[0] : x };
   }
   /** «Adesso» quando il motore non ha proposte: nomina la prima voce da fare e il pulsante apre il Piano proprio lì. Falso se non manca niente. */

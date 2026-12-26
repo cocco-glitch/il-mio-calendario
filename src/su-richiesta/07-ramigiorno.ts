@@ -18,13 +18,13 @@ const RamiGiorno = (() => {
 .rm-pt { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 1px 8px; border-radius: 7px; background: var(--sup2); font-style: normal; font-weight: 500; font-size: var(--t-1); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rm-pt.b { background: none; box-shadow: inset 0 0 0 1.5px var(--muto); }
 .rm-lar { grid-column: 1 / -1; position: relative; } .rm-lar::before { content: ""; position: absolute; left: 50%; top: -12px; bottom: 0; margin-left: -1px; border-left: 2px solid var(--filo); } .rm-lar.fine::before { bottom: auto; height: 12px; } .rm-lar > * { position: relative; z-index: 1; }
 .rm-rg { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 14px; border-radius: var(--r-m); background: var(--bg); box-shadow: var(--ombra); text-align: left; color: inherit; } .rm-rg > span:not(.ico) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rm-rg b { display: block; font-weight: 500; } .rm-rg small { display: block; font-size: var(--t-1); color: var(--tenue); }
-.rm-rg:is(.pre, .ora) { min-height: 56px; background: color-mix(in srgb, var(--accento) 16%, var(--bg)); box-shadow: none; } .rm-rg:is(.pre, .ora) small { color: var(--testo); } .rm-rg:is(.pre, .ora) > .ico:first-child { color: var(--accento-testo); } .rm-rg.ind { box-shadow: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; }
+.rm-rg:is(.pre, .ora) { min-height: 56px; background: color-mix(in srgb, var(--accento) 16%, var(--bg)); box-shadow: none; } .rm-rg:is(.pre, .ora) small { color: var(--testo); } .rm-rg:is(.pre, .ora) > .ico:first-child { color: var(--accento-testo); } .rm-rg.rp { min-height: 44px; padding-block: 2px; box-shadow: none; background: var(--sup2); } .rm-rg.rp > .ico:first-child { color: var(--accento-testo); } .rm-rg.ind { box-shadow: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; }
 .rm-pan { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--c) 9%, var(--bg)); box-shadow: 0 0 0 2px var(--c); } .rm-pan.entra { animation: rm-entra 180ms cubic-bezier(.2, .8, .2, 1); } @keyframes rm-entra { from { opacity: 0; transform: translateY(-6px); } } .rm-pan > .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
 .rm-pan::before { content: ""; position: absolute; top: -12px; height: 10px; border-left: 2px solid var(--c); left: calc(25% - 9px); } .rm-pan.d::before { left: calc(75% + 9px); } .rm-lato .rm-pan::before { display: none; }
 .rm-pet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; position: relative; --f: color-mix(in srgb, var(--c) 60%, var(--bg)); } .rm-pet::before { content: ""; position: absolute; left: 50%; top: -8px; bottom: 27px; margin-left: -1px; border-left: 2px solid var(--f); }
 .rm-nd { position: relative; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 8px 4px 10px; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); text-align: left; color: inherit; } .rm-nd > .ico { color: var(--accento-testo); } .rm-nd > span:not(.ico) { flex: 1; min-width: 0; } .rm-nd b { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; } .rm-nd small { display: block; font-size: var(--t-1); line-height: 1.2; color: var(--tenue); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rm-nd::after { content: ""; position: absolute; top: 50%; width: 11px; margin-top: -1px; border-top: 2px solid var(--f); } .rm-nd:nth-child(odd)::after { right: -12px; } .rm-nd:nth-child(even)::after { left: -12px; } .rm-nd.manca { background: none; box-shadow: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; } .rm-nd.manca b { font-weight: 500; } .rm-nd.manca > .ico { color: var(--tenue); }
-.rm-pet { container-type: inline-size; } @container (max-width: 17.5em) { .rm-nd { padding-left: 8px; } .rm-nd > .ico { display: none; } } .rm-pan .rm-piedi { margin: 0; } .rm-pan .rm-piedi .btn, .rm-pan .tendina-btn { min-height: 44px; background: var(--sup); box-shadow: var(--ombra); font-size: 15px; font-weight: 500; justify-content: center; }
+.rm-pet { container-type: inline-size; } @container (max-width: 17.5em) { .rm-nd { padding-left: 8px; } .rm-nd > .ico { display: none; } } .rm-tre { display: flex; flex-wrap: wrap; gap: 8px; } .rm-sotto .rm-tre .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding: 8px 10px; font-size: 15px; font-weight: 500; } .rm-pan .rm-piedi { margin: 0; } .rm-pan .rm-piedi .btn, .rm-pan .tendina-btn { min-height: 44px; background: var(--sup); box-shadow: var(--ombra); font-size: 15px; font-weight: 500; justify-content: center; }
 .rm-radici { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; position: relative; margin-top: 14px; } .rm-radici::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: -10px; border-top: 2px solid var(--filo); } .rm-lar:has(> .rm-radici)::before { height: 16px; bottom: auto; } .rm-radici button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; border-radius: 14px; background: var(--sup2); color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-radici button::before { content: ""; position: absolute; left: 50%; top: -10px; height: 10px; border-left: 2px solid var(--filo); } .rm-radici .ico { color: var(--accento-testo); }
 .rm-gr h2 + small, .rm-ti small { font: 400 var(--t-1) / 1.35 var(--font-base); } .rm-tronco:has(.rm-ti) { align-self: stretch; } .rm-ti { display: block; font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); text-align: left; } main[data-scheda^=studio] .rm-rami:not(.rm-gg) > .rm-b:not(.capo, .fatto, .tratteggio) { background: var(--sup); box-shadow: var(--ombra); }
 .rm-wk { padding: 12px 4px 6px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-wk h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 0 12px; font-size: 16px; font-weight: 600; } .rm-wk h3 small { font-weight: 400; color: var(--tenue); font-size: var(--t-1); } .rm-wk > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -91,19 +91,30 @@ const RamiGiorno = (() => {
     }
     memoA = { v: Stato.ver, l: [...m.values()] }; return memoA.l;
   }
+  /** Le attività fatte e quelle in tutto, di alcuni piani o di tutti: lo stesso conto dei cerchi. */
+  const avanti = (l?: PkPiano[]): [number, number] => { const v = [...perGiorno().values()].flat().filter(x => x.fatto !== undefined && (!l || l.some(p => p.id === x.p.id))); return [v.filter(x => x.fatto).length, v.length]; };
   const conto = (l: { fatto: boolean }[]): [number, number] => [l.filter(a => a.fatto).length, l.length];
   const su = ([f, t]: [number, number]) => f + ' su ' + t, arg = ([f, t]: [number, number]) => plurale(f, 'argomento', 'argomenti') + ' su ' + t;
 
   // ---------- Adesso ----------
   /** Perché il motore la propone, in breve: la prima parte del motivo; il resto («ricordo più basso: alto») serve a lui. */
   const perche = (u: VoceSessione) => { const l = ripasso(u.titolo)[1], m = (u.motivo || '').split(' · ')[0]; return maiuscola(unisci(l === 'Flashcard' || !m ? l : '', m) || pulito(u.sotto)); };
-  type A = { min: number; titolo: string; sotto: string; voci: VoceSessione[]; prova?: VoceOggi; x?: Voce; poi: string };
+  type A = { min: number; titolo: string; sotto: string; voci: VoceSessione[]; prova?: VoceOggi; x?: Voce; /** la dà l'ordine del piano, non il motore */ piano?: boolean; poi: string };
   let fatto: { k: string; a: A } | null = null, scelti = 0;
   const lavoro = (l: VoceSessione[]) => l.filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
   const daFare = () => giorno(ymd(oggi())).fare, stessa = (a?: V, b?: V) => !!a && !!b && chiave(a) === chiave(b);
-  /** Una risposta sola a «che faccio adesso?» (B, 26/12), usata da Home, Oggi e Studio. Decide il motore, perché è ciò che «Inizia» farà davvero: una simulazione del piano, o la prima voce
-   *  della sessione (può essere un ripasso fuori orario). Se non propone niente, la prima attività di oggi ancora da fare: le lezioni senza domande pronte il motore non le vede. */
+  const giornoDi = (x: V) => Studio.dataVoce(x.v, x.g, x.p.id);
+  /** L'ordine del piano (utente, 26/12: «l'ordine stabilito dal piano»): la prima attività di oggi non fatta, come sta nella mappa, anche se la sua ora è passata; finito oggi, la più vecchia rimasta indietro.
+   *  Se dello stesso argomento manca un livello più basso viene prima quello: lo sa SessioneStudioUI.daPiano. Senza un piano in corso, o senza più niente da fare, niente: decide il motore. */
+  function delPiano(): Voce | undefined {
+    if (!Studio.pianiAttivi().some(p => !Studio.esamePassato(p))) return undefined;
+    const con = (x: V): Voce => ({ ...x, v: Studio.conOra(x.v, x.p.id), spostata: giornoDi(x) !== x.g.data, fatto: false }), ord = (x: V) => giornoDi(x) + (x.v.ora || '99');
+    const da = daFare()[0] || indietro().map(con).sort((a, b) => ord(a) < ord(b) ? -1 : +(ord(a) > ord(b)))[0], x = da && typeof SessioneStudioUI !== 'undefined' ? SessioneStudioUI.daPiano(da).x : undefined;
+    return x && !stessa(x, da) ? con(x) : da;
+  }
+  /** Una risposta sola a «che faccio adesso?», per Home, Oggi e Studio: l'ordine del piano, poi il motore, che per primo mette una simulazione del piano o la prima voce della sua sessione. */
   function calcola(): A {
+    const q = delPiano(); if (q) { const s = q.v.speciale; return { min: !s && scelti || q.v.min || (s ? Simulazioni.minutiPredefiniti() : Timer.durate().studio), titolo: nomi(q)[0], sotto: s ? 'Dal tuo piano' : unisci(materia(q), nomi(q)[1].toLowerCase()), voci: [], x: q, piano: true, poi: daFare().filter(y => !stessa(y, q)).map(y => nomi(y)[0])[0] || '' }; }
     const a = StudiaOraUI.adesso(), min = a.minuti && !a.prova ? scelti || a.minuti : a.minuti, voci = a.minuti && !a.prova ? lavoro(StudiaOra.componi(min)) : [], u = voci[0], l = daFare();
     const x = a.prova || (u ? l.find(y => y.v.k === u.k) : l[0]), dopo = voci[1], poi = dopo ? ripasso(dopo.titolo)[0] : l.filter(y => !stessa(y, x)).map(y => nomi(y)[0])[0] || '';
     return a.prova ? { min, titolo: etichettaProva(a.prova), sotto: 'Dal tuo piano', voci, prova: a.prova, x, poi }
@@ -111,16 +122,35 @@ const RamiGiorno = (() => {
       : x ? { min: x.v.min || 0, titolo: nomi(x)[0], sotto: unisci(materia(x), nomi(x)[1]), voci, x, poi }
       : { min: 0, titolo: 'Niente in scadenza', sotto: 'Studia quello che vuoi, o riposa', voci, poi };
   }
+  let senzaLivelli = false;   // il pezzo che sa quale livello viene prima non è arrivato: resta l'ordine della mappa
   function adesso(): A | null {
     if (typeof StudiaOraUI === 'undefined') { caricaMotoreStudio().then(() => setTimeout(disegnaDaDati, 0), (e: Error) => avviso('«Adesso» non si carica: ' + e.message)); return null; }
+    if (typeof SessioneStudioUI === 'undefined' && !senzaLivelli) { caricaControlliSessione().then(disegnaDaDati, (e: Error) => { senzaLivelli = true; Registro.errore('vista', e); disegnaDaDati(); }); return null; }
     const k = Stato.ver + '|' + ymd(oggi()) + '|' + scelti; if (fatto?.k !== k) fatto = { k, a: calcola() }; return fatto.a;
   }
-  /** «Inizia»: la durata proposta passa da StudiaOraUI.studia come sempre; una scelta a mano avvia quella. */
-  const inizia = (a: A) => () => { if (scelti && a.voci.length) { StudiaOra.avvia(a.min); scelti = 0; setTimeout(() => StudiaOraUI.sessione(), 50); } else if (a.x && !a.prova && !a.voci.length) bVoce(a.x).f(); else StudiaOraUI.studia(); };
+  let sveglia = 0, partita = '';
+  /** «Adesso» se siamo nella sua fascia o è passata, «Prossima, 15:00» se deve ancora venire; poi, se non è di oggi, da quando. Al prossimo orario la schermata si aggiorna da sé. */
+  function momento(x: Voce): [string, string] {
+    const d = giornoDi(x), k = ymd(oggi()), o = x.v.ora || '', m = minOra(o), t = new Date(), ora = t.getHours() * 60 + t.getMinutes();
+    const cambi = daFare().flatMap(y => { const i = minOra(y.v.ora); return i < 0 ? [] : [i, i + (y.v.min || 0) + 1]; }).filter(i => i > ora); clearTimeout(sveglia);
+    if (cambi.length) sveglia = window.setTimeout(() => { if (document.querySelector('.pagina.rm')) disegnaDaDati(); }, (Math.min(...cambi) - ora) * 60000 - t.getSeconds() * 1000 + 500);
+    return d !== k ? ['Adesso', d < k ? 'rimasta indietro, era ' + dataRelativa(daYmd(d)).toLowerCase() : 'viene prima, era ' + quando(d).toLowerCase()] : [m < 0 ? 'Adesso' : m > ora ? 'Prossima, ' + o : 'Adesso, ' + (ora > m + (x.v.min || 0) ? 'era alle ' : '') + o, ''];
+  }
+  /** Fa partire quell'attività: il suo primo passo (lo stesso del pannello) e il timer con la durata scritta. Se il passo sarebbe segnarla fatta, si apre e basta. */
+  function parti(a: A): void {
+    const x = a.x!, id = chiave(x); if (x.v.speciale) { apriVoceGiorno(x); return; }
+    const z = dentro(id), v = x.v as VocePianoAI, gia = partita === id && Timer.attivo(); partita = id; scelti = 0;
+    if (!gia) Timer.avvia({ m: x.p.vincoliAI ? x.p.vincoliAI.materiaCodice : materiaDi(v.k), k: v.k, titolo: a.titolo, durata: a.min, richiamo: richiamoLezione(v) ? RICHIAMO_LEZIONE.min : undefined });
+    if (z && !/^(Vedi|Segna)/.test(z.verbo)) z.f(); else apri(id)();
+  }
+  /** «Inizia»: dal piano parte l'attività scritta; se decide il motore, la sua sessione come sempre, o la durata scelta a mano. */
+  const inizia = (a: A) => () => { if (a.piano) parti(a); else if (scelti && a.voci.length) { StudiaOra.avvia(a.min); scelti = 0; setTimeout(() => StudiaOraUI.sessione(), 50); } else if (a.x && !a.prova && !a.voci.length) bVoce(a.x).f(); else StudiaOraUI.studia(); };
+  /** Sotto «Adesso», ciò che c'è da ripassare: chi ha molte lezioni indietro lo vede lo stesso. Numero e parole sono quelli di Ripassa («in scadenza» no: dentro ci sono anche le carte nuove). */
+  const scadenza = (): HTMLElement | null => { stili(); const n = CodaRipasso.conta(); return n ? riga('.rp', icona('ripeti', 20), plurale(n, 'cosa', 'cose') + ' da ripassare', '', apri('ripassi')) : null; };
   /** L'attività da mettere in evidenza nel giorno: la stessa di «Adesso», o quella della sessione aperta. */
   function inEvidenza(): { x?: Voce; t?: string; s?: string; f?: () => void } {
     const s = sessioneAperta(), u = s && s.voci[voceDaRiprendere(s)]; if (u) return { x: daFare().find(y => y.v.k === u.k), t: ripasso(u.titolo)[0], s: s.pausaDal !== undefined ? 'Sessione in pausa' : 'Sessione in corso', f: apriSessione };
-    const a = adesso(); return a?.x || a?.voci.length ? { x: a!.x, t: a!.titolo, s: a!.sotto, f: inizia(a!) } : {};
+    const a = adesso(); return a?.x || a?.voci.length ? { x: a!.x, t: a!.titolo, s: a!.x && momento(a!.x)[1] || a!.sotto, f: inizia(a!) } : {};
   }
 
   // ---------- La vista del giorno ----------
@@ -190,30 +220,29 @@ const RamiGiorno = (() => {
       if (tante && x.v.isRipassoFSRS && !x.fatto && id !== pros) {
         if (gr) { gr.l.push(x); if (S.gr !== gr.id) continue; } else { gr = { id, l: [x] }; if (S.gr !== id) { nodi.push({ id: 'gr ' + id, b: null as unknown as Blocco59, x }); (nodi[nodi.length - 1] as Nodo & { l?: Voce[] }).l = gr.l; continue; } }
       } else gr = null;
-      nodi.push({ id, x, b: bVoce(x, x.v.speciale ? {} : { f: tocca(id), ...(x.v.ora && !x.fatto && S.on !== id ? { s: unisci(materia(x), nomi(x)[1].toLowerCase()) } : {}) }) });
+      nodi.push({ id, x, b: bVoce(x, x.v.speciale ? {} : { f: tocca(id), ...(x.fatto ? {} : { s: unisci(infoMateria(materiaDi(x.v.k)).breve, nomi(x)[1].toLowerCase(), S.on === id && x.v.ora && minuti(x.v.min)) }) }) });
     }
     for (const n of nodi) if (!n.b) { const l = (n as Nodo & { l: Voce[] }).l, id = n.id.slice(3);
       n.b = l.length === 1 ? bVoce(l[0], { f: tocca(id) }) : { t: l.length + ' ripassi', k: l[0].v.ora || '', s: tempo(l) + ' in tutto', pezzi: l.map(() => false), f: sul(id, () => { S.gr = id; }) }; n.id = id; if (l.length > 1) n.x = undefined; }
     const primo = nodi.find(n => n.x && !n.x.v.speciale && n.x.fatto === false) || nodi.find(n => n.x && !n.x.v.speciale), on = nodi.some(n => n.id === S.on && n.x) ? S.on : lar ? (nodi.find(n => n.id === pros && n.x && !n.x.v.speciale) || primo)?.id || '' : '';
-    // «ora» solo se è anche la prossima in ordine d'orario: il motore può mettere davanti un ripasso delle 18:30
-    const prima = g.fare[0] ? idx(g.fare[0]) : '', ap = lar || !on ? -1 : nodi.findIndex(n => n.id === on && n.x), righe = Math.ceil(nodi.length / 2), rAp = Math.floor(ap / 2), griglia: (HTMLElement | null)[] = [];
+    const ap = lar || !on ? -1 : nodi.findIndex(n => n.id === on && n.x), righe = Math.ceil(nodi.length / 2), rAp = Math.floor(ap / 2), griglia: (HTMLElement | null)[] = [];
     nodi.forEach((n, i) => {
       const r = Math.floor(i / 2), ul = r === righe - 1 && !(ap >= 0 && rAp === r), adesso = n.id === pros && !!n.x;
-      const el = blocco({ ...n.b, k: adesso && (sessioneAperta() || prima === n.id) ? unisci(n.b.k, sessioneAperta() ? 'in corso' : 'ora') : n.b.k, ...(adesso && !sessioneAperta() && prima !== n.id ? { s: unisci('Comincia da qui', nomi(n.x!)[1].toLowerCase()) } : {}) }, (i % 2 ? '.dx' : '.sx') + (ul ? '.ultimo' : '') + (n.id && n.id === on ? '.on' : '') + (adesso ? '.pros' : '')), b = el.querySelector<HTMLElement>('.rm-apri')!;
-      if (n.id) b.dataset.v = n.id; if (n.x && !n.x.v.speciale) b.setAttribute('aria-expanded', String(n.id === on)); const q = n.x && etichetta(n.x); if (q) b.querySelector('.rm-tx')!.append(q); griglia.push(el);
+      const el = blocco({ ...n.b, k: adesso ? unisci(n.b.k, sessioneAperta() ? 'in corso' : !/^P/.test(momento(n.x!)[0]) && 'ora') : n.b.k }, (i % 2 ? '.dx' : '.sx') + (ul ? '.ultimo' : '') + (n.id && n.id === on ? '.on' : '') + (adesso ? '.pros' : '')), b = el.querySelector<HTMLElement>('.rm-apri')!;
+      if (n.id) b.dataset.v = n.id; if (adesso) b.setAttribute('aria-current', 'step'); if (n.x && !n.x.v.speciale) b.setAttribute('aria-expanded', String(n.id === on)); const q = n.x && etichetta(n.x); if (q) b.querySelector('.rm-tx')!.append(q); griglia.push(el);
       if (ap >= 0 && r === rAp && (i % 2 || i === nodi.length - 1)) griglia.push(h('div.rm-lar' + (r === righe - 1 ? '.fine' : ''), null, pannello(on, ap % 2 ? '.d' : '.s')));
     });
     const manca = d >= ymd(oggi()) ? daPreparare(g.l) : new Map<string, string[]>(), nm = [...manca.values()].reduce((t, x) => t + x.length, 0), rit = eOggi ? indietro().length : 0, inRiga = (x: HTMLElement | null) => x ? h('div.rm-lar', null, x) : null;
     const poi = g.l.length ? null : (() => { const k = [...perGiorno()].filter(x => x[1].length && x[0] > d).map(x => x[0]).sort()[0]; return k ? giorno(k) : null; })();
     const vuoto = es ? blocco({ capo: true, k: d === ymd(oggi()) ? 'È oggi' : 'Il giorno dell’esame', t: es.nome, f: () => apriPreparazione(Studio.pianiAttivi()[0]), sotto: h('button.btn', { type: 'button', onclick: () => apriPreparazione(Studio.pianiAttivi()[0]) }, 'Guarda la preparazione') })
       : g.l.length || imp0.length ? null : blocco({ capo: true, stile: 'tratteggio', t: 'Niente nel piano', s: poi ? 'Si riprende ' + quando(poi.d).toLowerCase() + ' con ' + attivita(poi.l.length) : 'Non c’è altro in programma', f: poi ? vaiGiorno(poi.d) : scegliPiano, sotto: h('button.btn.neutro', { type: 'button', onclick: poi ? vaiGiorno(poi.d) : scegliPiano }, poi ? 'Vedi ' + quando(poi.d).toLowerCase() : 'Crea un piano') });
-    const vivi = piani(), cp = vivi.length === 1 ? conto(argomenti()) : null, stato = g.l.length ? unisci(d > ymd(oggi()) || !a.t ? attivita(g.l.length) : a.f + (a.f === 1 ? ' fatta su ' : ' fatte su ') + a.t, a.tardi && a.tardi + ' in ritardo', tempo(g.l)) : es ? 'Il giorno dell’esame' : imp0.length ? plurale(imp0.length, 'impegno', 'impegni') : 'Giorno libero';
+    const vivi = piani(), cp = vivi.length === 1 ? avanti() : null, stato = g.l.length ? unisci(d > ymd(oggi()) || !a.t ? attivita(g.l.length) : a.f + (a.f === 1 ? ' fatta su ' : ' fatte su ') + a.t, a.tardi && a.tardi + ' in ritardo', tempo(g.l)) : es ? 'Il giorno dell’esame' : imp0.length ? plurale(imp0.length, 'impegno', 'impegni') : 'Giorno libero';
     const mappa = h('div.rm-mp', null, h('div.rm-capo2', null, h('div.rm-tronco', null, h('h2', null, maiuscola(fmt(daYmd(d), { weekday: 'long', day: 'numeric' }))), h('small', null, stato)),
         vivi.length ? lungo(h('button.rm-pn', { type: 'button', onclick: nelPiano() }, h('span', null, h('b', null, cp ? 'Il piano' : 'I piani'), h('small', null, cp ? cp[0] + ' su ' + cp[1] : vivi.length + ' attivi')), icona('dx', 18)), () => [{ t: 'Tutto il piano', ic: 'cal', f: nelPiano('tutto') }, { t: 'Progressi', ic: 'grafico', f: nelPiano('comevai') }, { t: 'Gestisci', ic: 'matita', f: nelPiano('gestisci') }], cp ? 'Il piano' : 'I piani') : null),
       h('div.rm-rami.rm-gg', null, ...(eOggi ? e.prima || [] : []).map(inRiga),
         nm ? inRiga(riga('.pre', icona('carte', 20), 'Prepara la giornata', 'Quiz e flashcard per ' + plurale(nm, 'argomento', 'argomenti'), () => void prepara(manca))) : null,
-        // il motore può partire da qualcosa che non è nel piano di oggi (una carta che scade, un errore da rifare): si dice qui, prima delle attività
-        ev.t && !ev.x ? inRiga(riga('.ora', icona('play', 20), ev.t, 'Adesso: ' + ev.s!.charAt(0).toLowerCase() + ev.s!.slice(1), ev.f!)) : null,
+        // «Adesso» può non essere fra le attività di oggi (una rimasta indietro, una carta che scade): si dice qui, prima di loro
+        ev.t && !nodi.some(n => n.id && n.id === pros) ? inRiga(riga('.ora', icona('play', 20), ev.t, 'Adesso: ' + ev.s!.charAt(0).toLowerCase() + ev.s!.slice(1), ev.f!, 'dx', { 'data-v': pros })) : null, eOggi ? inRiga(scadenza()) : null,
         fatte.length ? inRiga(riga('.fatte', h('i.rm-ok', { 'aria-hidden': 'true' }, segnoSpunta()), fatte.length + ' già ' + (fatte.length === 1 ? 'fatta' : 'fatte'), '', sul('fatte', () => { S.fatte = !S.fatte; }), S.fatte ? 'su' : 'giu', { 'aria-expanded': String(S.fatte), 'data-v': 'fatte' })) : null,
         ...griglia, vuoto, rit ? inRiga(riga('.ind', null, plurale(rit, 'attività rimasta indietro', 'attività rimaste indietro'), 'Trova un giorno nuovo', apri('indietro'))) : null, ...(eOggi ? e.dopo || [] : []).map(inRiga), ...(e.sempre || []).map(inRiga)), e.piedi || null);
     // schermo largo: la mappa resta ferma e gli strumenti si aprono accanto
@@ -235,5 +264,5 @@ const RamiGiorno = (() => {
     return { titolo: 'Tutto il piano', blocchi: [], corpo: [h('div.rm-tronco.rm-gr', null, h('h2', null, dal(e[0], e[0].slice(0, 7) === e[1].slice(0, 7), 'Dal') + ' ' + dal(e[1], false, 'al')), h('small', null, conta(l))),
       h('div.rm-rami.rm-gg', null, sett.map((s, i) => h('div.rm-lar' + (i === sett.length - 1 ? '.fine' : ''), null, h('section.rm-wk', null, h('h3', null, s[0].slice(5, 7) === s[s.length - 1].slice(5, 7) ? +s[0].slice(8) + (s.length > 1 ? '–' + +s[s.length - 1].slice(8) : '') + ' ' + fmt(daYmd(s[0]), { month: 'long' }) : gm(s[0]) + ' – ' + gm(s[s.length - 1]), h('small', null, conta(s))), h('div', null, s.map(d => tasto(d, false, vai1(d)))))))), h('button.btn.neutro', { type: 'button', onclick: elenco }, 'Giorno per giorno, in elenco')] };
   }
-  return { anello, giorno, tasto, livello, livTutto, azzera, adesso, inizia, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, tempo, quando, attivita };
+  return { anello, giorno, tasto, livello, livTutto, azzera, adesso, momento, inizia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, tempo, quando, attivita };
 })();

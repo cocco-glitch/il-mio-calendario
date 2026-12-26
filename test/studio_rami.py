@@ -5,12 +5,14 @@
 - S5 «Prepara la giornata» conta gli argomenti a cui manca qualcosa e li trova già scelti; sparisce quando non manca niente; S6 giorno d'esame e giorno libero;
 - S7 una risposta sola: Home, Oggi e Studio nominano la stessa attività a ogni passo, dalla prima all'ultima della giornata; S8 due piani: l'etichetta dice di quale;
 - S9 niente tinta gialla prima dell'esame (14, 7, 1, 0 giorni, chiaro e scuro) col layout nuovo; spento, la tinta di sempre; S10 spento, la pagina non chiede nessuno dei pezzi nuovi;
+- S13 «Adesso» segue l'ordine del piano (utente, 26/12): prima, dentro e dopo la fascia, prima saltata, due piani, senza orario, oggi finito, mezzanotte, L1 rimasta indietro; «Inizia» fa partire quella;
 - S12 ogni riquadro di Studio, nei nove livelli, apre qualcosa; il piano intero in elenco e ritorno;
 - S11 44 px, niente fuori schermo né tagliato: 360, 414, 820 e 1180 px, due temi, testo normale e grande; su iPad gli strumenti accanto."""
 from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -98,7 +100,7 @@ with sync_playwright() as p:
     ok(scelti and [x.split('~')[-1].split('|')[-1] for x in scelti] == m['ai-r2'], 'S5 si apre con gli argomenti che mancano già scelti: %s' % scelti, [scelti, m]); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open], .foglio')")
     # S4
     barra('Studio'); g.click('.rm-pn'); g.wait_for_function("() => document.querySelector('.testata h1').textContent === 'I tuoi piani'"); t = [x.replace('\n', ' ') for x in g.locator('.rm-b').all_inner_texts()]; cp = g.evaluate("() => Studio.pianiAttivi().map(p => { const u = new Set(p.giorni.flatMap(d => d.voci).filter(v => v.uid && !v.speciale).map(v => v.uid)); return u.size; })")
-    ok(len(t) == 6 and all('su %d' % x in y for x, y in zip(cp, t)) and all(any(q in y for y in t) for q in ('Tutto il piano', 'Progressi', 'Gestisci', 'Ricalcola')), 'S4 due piani col loro conto (%s argomenti), poi le quattro strade' % cp, t)
+    ok(len(t) == 6 and all('su %d' % x in y for x, y in zip(cp, t[1:])) and all(any(q in y for y in t) for q in ('Tutto il piano', 'Progressi', 'Gestisci', 'Ricalcola')), 'S4 due piani col loro conto (%s argomenti), poi le quattro strade' % cp, t)
     vaia = lambda x: g.locator('.rm-apri', has_text=re.compile(x)).first.click(); tit = lambda x: g.wait_for_function("t => document.querySelector('.testata h1').textContent === t", arg=x)
     for x, h, quanti in (('^Ricalcola', 'Ricalcola', 2), ('^Gestisci', 'I tuoi piani', 3)): vaia(x); g.wait_for_selector('.fila'); ok(g.locator('.rm-b').count() == quanti and g.inner_text('.testata h1') == h, 'S4 «%s» chiede quale piano' % x[1:], g.locator('.rm-b').all_inner_texts()); g.click('.indietro'); g.wait_for_function("() => !document.querySelector('.fila')")
     vaia('^Progressi'); tit('Progressi'); ok(g.locator('.rm-b').count() >= 3, 'S4 Progressi: preparazione, memoria, esami'); g.click('.indietro'); tit('I tuoi piani'); vaia('^Tutto il piano'); tit('Tutto il piano')
@@ -142,15 +144,37 @@ with sync_playwright() as p:
     apri(['crea']); g.locator('.rm button', has_text='Altre azioni').click(); g.wait_for_selector('.tendina-menu'); t = g.locator('.tendina-menu button').all_inner_texts(); ok(len(t) == 7, 'S12 Crea, «Altre azioni»: %s' % t, t); g.keyboard.press('Escape')
     apri(['piano', 'tutto']); g.locator('.rm button', has_text='in elenco').click(); ok(attesa(g.wait_for_selector, '#piano-oggi', timeout=8000), 'S12 «Giorno per giorno, in elenco»: il piano intero di sempre'); g.click('.indietro'); ok(attesa(g.wait_for_function, "() => document.querySelector('.testata h1').textContent === 'Tutto il piano'", timeout=5000), 'S12 e «Indietro» riporta ai cerchi', g.inner_text('.testata h1')); apri([])
     # S7: a ogni attività finita, tre schermate e una risposta
+    casa = lambda: (barra('Home'), g.wait_for_function("() => document.querySelector('.capo .rm-tx b') && !/Preparo/.test(document.querySelector('.capo').innerText)"))
+    def tre():   # la stessa attività per identificativo in Home, Oggi e Studio, e l'etichetta di Home
+        casa(); h = g.evaluate(IN_HOME); k = g.inner_text('.capo .rm-k') if g.locator('.capo .rm-k').count() else ''; s = g.inner_text('.capo .rm-tx small'); g.locator('.rm-apri', has_text=re.compile('^Oggi')).first.click(); g.wait_for_selector('.rm-gg'); a = g.evaluate(IN_GIORNO); barra('Studio'); g.wait_for_selector('.rm-radici'); return h, a, g.evaluate(IN_GIORNO), k, s
     diverse = []; passi = 0; tot = g.evaluate("() => studioDiOggi().filter(x => x.fatto === false).length")
     while True:
-        barra('Home'); g.wait_for_function("() => typeof StudiaOraUI !== 'undefined' && document.querySelector('.capo .rm-tx b') && !/Preparo/.test(document.querySelector('.capo').innerText)"); c = g.evaluate(CAPO); pv = g.evaluate("() => { const a = StudiaOraUI.adesso(); if (a.prova || !a.minuti) return ''; const v = StudiaOra.componi(a.minuti).filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo')[0]; return v ? v.titolo : ''; }")
-        g.locator('.rm-apri', has_text=re.compile('^Oggi')).first.click(); g.wait_for_selector('.rm-gg'); a = g.evaluate(EV); barra('Studio'); g.wait_for_selector('.rm-radici'); st = g.evaluate(EV); resta = g.evaluate("() => studioDiOggi().filter(x => x.fatto === false).length"); passi += 1
-        if (a != st or a != ([c] if c != 'Niente in scadenza' else [])) or (pv and c not in pv): diverse.append([c, a, st, pv])
+        h, a, st, k, _ = tre(); at = g.evaluate(ATTESO); resta = g.evaluate("() => studioDiOggi().filter(x => x.fatto === false).length"); passi += 1; q = at['id'] if at else ''
+        if h != q or a != st or (q and a != [q]): diverse.append([q, h, a, st])
         if not resta: break
         g.evaluate("() => { const x = studioDiOggi().filter(y => y.fatto === false)[0]; Studio.segnaStepAMano(x.v.k, x.p, true); }"); g.wait_for_function("n => studioDiOggi().filter(x => x.fatto === false).length < n", arg=resta)
-    ok(passi == tot + 1 and passi > 5 and not diverse, 'S7 %d momenti della giornata: Home, Oggi e Studio nominano sempre la stessa attività, ed è quella che parte' % passi, [passi, tot, diverse[:3]]); ok('tutto fatto' in g.get_attribute('.rm-g.oggi', 'aria-label'), 'S7 alla fine il cerchio è chiuso')
+    ok(passi == tot + 1 and passi > 5 and not diverse, 'S7 %d momenti della giornata: Home, Oggi e Studio hanno la stessa attività, la prima non fatta del piano' % passi, [passi, tot, diverse[:3]]); ok('tutto fatto' in g.get_attribute('.rm-g.oggi', 'aria-label'), 'S7 alla fine il cerchio è chiuso')
+    h, a, st, k, s = tre(); at = g.evaluate(ATTESO); ok(at and at['d'] < '2027-01-13' and h == at['id'] and k == 'Adesso' and 'rimasta indietro, era' in s and 'rimasta indietro, era' in g.inner_text('.rm-rg.ora'), 'S13 oggi finito: «Adesso» è la più vecchia rimasta indietro, e lo dice (%s; %s)' % (at and at['d'], s), [at, h, k, s])
     ok(not g.locator('.rm-rg.pre').count(), 'S5 finite le attività, «Prepara la giornata» non c’è')
+    # S13: l'ordine del piano, ora per ora
+    g = pagina(); g.evaluate(ACCENDI); g.wait_for_selector('.rm-radici'); at = g.evaluate(ATTESO); o = at['o']; m = g.evaluate("id => studioDiOggi().find(x => 'v|' + x.p.id + '|' + x.v.k === id).v.min", at['id']); hh = lambda x: '%02d:%02d' % divmod(int(o[:2]) * 60 + int(o[3:]) + x, 60)
+    alle = lambda t, gg='13': (g.clock.set_system_time('2027-01-%sT%s:00+01:00' % (gg, t)), g.evaluate("() => { vai('cal'); }"))
+    v = []
+    for t, e in ((hh(-1), 'Prossima, ' + o), (hh(0), 'Adesso, ' + o), (hh(m), 'Adesso, ' + o), (hh(m + 1), 'Adesso, era alle ' + o)): alle(t); r = tre(); v.append([t, r[3], r[3] == e and r[0] == at['id'] and r[1] == r[2] == [at['id']]])
+    ok(all(x[2] for x in v), 'S13 prima, nella sua fascia, all’ultimo minuto, dopo: resta la stessa e cambia la scritta %s' % [x[:2] for x in v], v)
+    alle(hh(-1)); casa(); a = g.inner_text('.capo .rm-k'); g.clock.run_for(65000); ok(a.startswith('Prossima') and attesa(g.wait_for_function, "() => document.querySelector('.capo .rm-k').innerText.startsWith('Adesso')", timeout=5000), 'S13 arrivata l’ora, «Prossima» diventa «Adesso» da sé', a)
+    alle('12:00'); g.evaluate("id => { const x = studioDiOggi().filter(y => y.fatto === false && 'v|' + y.p.id + '|' + y.v.k !== id).sort((a, b) => a.v.ora < b.v.ora ? -1 : 1)[0]; Studio.segnaStepAMano(x.v.k, x.p, true); }", at['id']); r = tre(); ok(r[0] == at['id'] and r[1] == r[2] == [at['id']], 'S13 saltata la prima e fatta la seconda: resta la prima', r)
+    g.locator('.rm-gg > .pros .rm-tk').click(); g.wait_for_function("id => { const e = document.querySelector('.rm-gg > .pros .rm-apri'); return e && e.dataset.v !== id; }", arg=at['id']); d = g.evaluate(ATTESO); st = g.evaluate(IN_GIORNO); g.evaluate("() => { const f = document.querySelector('.rm-rg.fatte'); if (f && f.getAttribute('aria-expanded') !== 'true') f.click(); }"); g.locator('.rm-gg > .rm-b:has([data-v="%s"]) .rm-tk' % at['id']).click(); ok(st == [d['id']] and attesa(g.wait_for_function, "id => document.querySelector('.rm-gg > .pros .rm-apri')?.dataset.v === id", arg=at['id'], timeout=5000), 'S13 segnata fatta si passa alla successiva senza riaprire, tolta la spunta torna', [st, d])
+    # «Inizia» fa partire quella, con i minuti scritti
+    casa(); mi = int(g.inner_text('.rm-min [aria-pressed=true]')); g.get_by_role('button', name='Inizia', exact=True).click(); g.wait_for_function('() => Timer.attivo()'); t = g.evaluate("() => JSON.parse(localStorage.getItem('imc-timer'))"); ok(at['id'].endswith('|' + t['k']) and t['durata'] == mi == m, 'S13 «Inizia» fa partire quella, coi minuti scritti (%s, %d)' % (t['titolo'], mi), [t, mi, m]); ok(attesa(g.wait_for_selector, 'dialog[open], .visore', timeout=12000), 'S13 e apre il suo primo passo'); g.evaluate("() => Timer.ferma()"); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open], .visore')")
+    # mezzanotte, senza orario, L2 con la L1 rimasta indietro
+    alle('00:01', '14'); r = tre(); at = g.evaluate(ATTESO); ok(at['d'] == '2027-01-14' and r[0] == at['id'] and r[1] == r[2] == [at['id']], 'S13 passata la mezzanotte: la prima del giorno nuovo', [at, r]); alle('09:20')
+    MODI = "f => { for (const p of Studio.pianiAttivi()) { const q = JSON.parse(JSON.stringify(p)); new Function('q', 'k', f)(q, ymd(oggi())); PianiAI.salvaPiano(q); } }"
+    g.evaluate(MODI, "for (const d of q.giorni) if (d.data === k) for (const v of d.voci) delete v.ora;"); r = tre(); at = g.evaluate(ATTESO); ok(at['o'] == '' and r[0] == at['id'] and r[1] == r[2] == [at['id']] and r[3] == 'Adesso', 'S13 senza orario: la prima della mappa, e solo «Adesso»', [at, r])
+    g.evaluate(MODI, "if (q.id !== 'ai-r1') return; const t = q.giorni.flatMap(d => d.voci), l = n => t.find(v => v.uid === 'U9' && v.livelloCognitivo === n && !v.isRipassoFSRS), a = l(1), b = l(2); for (const d of q.giorni) d.voci = d.voci.filter(v => v.uid !== 'U9'); const m = q.giorni.find(d => d.data < k), o = q.giorni.find(d => d.data === k); m.voci.push({ ...a, ora: '20:00' }); o.voci.unshift({ ...b, ora: '06:00' });"); r = tre(); at = g.evaluate(ATTESO)
+    ok(at['liv'] == 1 and at['d'] < '2027-01-13' and r[0] == at['id'] and r[1] == r[2] == [at['id']] and 'rimasta indietro' in r[4], 'S13 oggi tocca alla L2 ma la L1 è rimasta indietro: prima la L1 (%s)' % r[4], [at, r])
+    # ciò che c'è da ripassare: stesso numero ovunque, singolare giusto, con 0 niente riga
+    g.evaluate("() => { for (const x of studioDiOggi()) if (x.v.isRipassoFSRS && !x.fatto) Studio.segnaStepAMano(x.v.k, x.p, true); }"); n0 = g.evaluate("() => CodaRipasso.conta()"); casa(); a = g.locator('.rm-rg.rp').count(); g.evaluate("async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-8', type: 'mazzo', nome: 'Cellula' }); s({ id: 'ca-8', type: 'carta', tipo: 'base', mazzo: 'mz-8', f: 'a', r: 'b' }); await Stato.scritto(); vai('cal'); }"); casa(); c = g.locator('.rm-rg.rp b').all_inner_texts(); barra('Studio'); g.wait_for_selector('.rm-radici'); c += g.locator('.rm-rg.rp b').all_inner_texts() + g.locator('.rm-radici .badge').all_inner_texts(); ok(n0 == 0 and a == 0 and c == ['1 cosa da ripassare'] * 2 + ['1'], 'S13 niente da ripassare, niente riga; una sola: %s' % c, [n0, a, c])
     # senza piani
     g = pagina(dati=False); g.evaluate(ACCENDI); g.wait_for_selector('.rm-b.capo'); t = [x.replace('\n', ' ') for x in g.locator('.rm-b').all_inner_texts()]; ok('Ancora da creare' in t[0] and all(any(q in x for x in t) for q in ('Materie', 'Ripassa', 'Materiali', 'Crea', 'Progressi')) and not g.locator('.rm-str').count(), 'S6 senza piani: crearne uno, e le altre strade restano', t)
     b.close()
