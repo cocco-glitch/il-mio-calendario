@@ -53,3 +53,9 @@
 - pdf_sostituito: 169 s sull'app del 27, 164 s sul 28: dura il test, non l'app.
 - stesso schema altrove: solo la 409; caso lieve in 07-manoeditor.ts:616, in lista R25.
 - B a E: due casi di prova distinti, eliminato in scrittura e vivo a memoria piena.
+
+## 04:07Z
+- esito: SÌ condizionato. Avviso: eliminato 30 su 30, con disco lento 30 su 30 (era 0), vivo a memoria piena mai; vivo e normale misurato su una copia con gli stessi sorgenti.
+- giro corto: Calendar 30 sequenze a zero; foto 0 perse su 73; Ricalcola 8 casi, 0 spunte perse su 79; tocco 0 persi su 80; lezione e ponte 0 perse. Non rifatti: due finestre, recupero e ritardi di Safari, file non cambiati.
+- inventario verde, ponte_scrittura 24 su 24, file_appunto_chiuso 313 su 313.
+- da pulire: quiz_blindato tre volte in durate-ci.txt.
