@@ -157,3 +157,7 @@
 ## 12:11Z
 - inizio: 12:11Z pre-push completo su 78095470, 0 file diversi in src e public, 193 test; spinta prevista 12:32–12:38Z su claude/un-lavoro-alla-volta.
 - B: corretto il nome del ramo, strumenti-2 su GitHub non esiste e non si crea.
+
+## 12:28Z
+- fatto: 78095470 su claude/un-lavoro-alla-volta 12:27Z, pre-push 199 su 199 in 16 min, Node 47 su 47, 0 saltati; app identica a main.
+- attesa: test completi; C è fermo, niente in locale.
