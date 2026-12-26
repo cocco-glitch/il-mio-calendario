@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
+for(const [n,w,h,u] of [['1-oggi6',360,780,''],['2-diramata',360,780,'?on=2'],['3-domani',360,780,'?g=13'],['4-oggi22',360,780,'?pieno'],['5-scuro',360,780,'?on=3&tema=scuro'],['6-ipad',820,1180,'?on=2'],['7-libero',360,780,'?g=15'],['8-esame',360,780,'?g=30']]){
+ const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,locale:'it-IT'}),g=await c.newPage();g.on('pageerror',e=>console.log('ERR',e.message));await g.goto('file://'+__dirname+'/giorno.html'+u);await g.waitForTimeout(500);await g.screenshot({path:__dirname+'/'+n+'.png'});
+ console.log(n,await g.evaluate(()=>{const o=[];for(const e of document.querySelectorAll('button')){const r=e.getBoundingClientRect();if(r.width<43.5||r.height<43.5)o.push('piccolo '+e.innerText.slice(0,20)+Math.round(r.width)+'x'+Math.round(r.height));}for(const e of document.querySelectorAll('main b,main small'))if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)o.push('tagliato '+e.textContent.slice(0,30));return [document.documentElement.scrollHeight+'/'+innerHeight,document.documentElement.scrollWidth,o.join(' | ')].join(' ');}));
+ if(n==='4-oggi22')await g.screenshot({path:__dirname+'/4b-intera.png',fullPage:true});await c.close();}
+await b.close();})();
