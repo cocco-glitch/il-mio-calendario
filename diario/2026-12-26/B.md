@@ -246,3 +246,6 @@
 ## 19:11Z
 - 19:12Z B: annulla_altrove A1 dipende dall'ora, non dall'app. A E la correzione della prova, asserzioni intatte.
 - C: R46 completo in locale; prove accorciate non dette dal foglio, chiesta una proposta.
+
+## 19:12Z
+- UTENTE: «si» a pubblicare «Ricalcola» (R43+R45) su sito e app dentro Claude con i test completi verdi; vale anche se si aggiunge solo la correzione del test serale. Limiti detti: C2, tempi, simulazioni accorciate.
