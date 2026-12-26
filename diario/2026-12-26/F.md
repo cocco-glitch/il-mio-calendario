@@ -59,3 +59,8 @@
 - stato: pre-push con 302 test perché il ramo era indietro; 32 fatti, i più lunghi, tutti verdi. Lezione: allineare i rami prima di una correzione urgente.
 - decisione di B: CI e uscita dal ramo di F; C porta gli strumenti dopo.
 - testi: NOVITÀ «Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.»
+
+## 11:25Z
+- commit: 491e0406 (correzione 507887e6), «Adesso» nomina la prima lezione del piano, «Hai fatto tutto» solo se è vero.
+- verifica: 11 rossi prima, 17 verdi dopo; 130 vicini su 130; Node 215/215; pre-push verde.
+- stato: ocr_locale è una corsa nel test, causa nota; riparo_schede rosso 1 su 11, causa ignota.
