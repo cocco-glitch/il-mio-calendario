@@ -191,3 +191,8 @@
 - B: riconfrontati dal server i 147 file (impronta 04423cdb…) e la copia (74e6e08e…).
 - stato: spinta su 60ca45a8 partita 13:02Z, fine prevista 14:55Z.
 - prova mancante: circa 390 Python (nella spinta), WebKit, CI, iPhone, VoiceOver, B11.
+
+## 13:10Z
+- fatto: 5ffed05d, locale; S13 rossa prima e verde dopo; daPiano() senza parametro 280 su 280.
+- prova mancante: Node intera, suite base, altre Python e WebKit sulla versione finale.
+- B: sì alla riga di avviso nella pagina dell'attività, con foto per l'utente.
