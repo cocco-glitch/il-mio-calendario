@@ -150,3 +150,6 @@
 
 ## 11:58Z
 - fatto: CI di 491e0406 verde 10 su 10; 115 file aggiornati nell'app dentro Claude; spinta su main in corso.
+
+## 12:09Z
+- UTENTE: «si»: nel layout nuovo «Adesso» segue l'ordine del piano invece della scelta dell'app. B → G e D: regola e casi limite.
