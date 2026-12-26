@@ -337,3 +337,6 @@
 ## 22:38Z
 - 22:37Z G: la firma della build sposta il gzip di 2-4 B, chi sta a 1 B dal tetto è rosso il 5% delle volte. Regola per A, C, D, E, F, G: 4 B liberi in ogni pezzo.
 - G: 24f94321, 8190a3a0, 7120c07f, 097ed466 in spinta; Accedi in un tocco da Home.
+
+## 22:54Z
+- 22:54Z G: 097ed466 non spinta, home_rami R12 leggeva prima del pezzo dei materiali; prova curata (rossa rallentando il pezzo, poi verde). Riga di Drive in Home: solo quando Drive chiede di rientrare, mai a rete assente. Segue una testa nuova.
