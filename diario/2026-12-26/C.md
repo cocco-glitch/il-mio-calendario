@@ -243,3 +243,6 @@
 
 ## 19:41Z
 - 19:41Z C: controllo vero delle copie prima di cancellare; tre punti in più (cambio di account, «Salva e scollega», cartella nel cestino). Sì di B; testo del cambio di account all'utente.
+
+## 19:59Z
+- 19:59Z C: cestino, eliminati, cartella nel cestino, altra versione, elenco in errore o incompleto: tutto verde. Regola: vale lo SHA-256 di Drive, poi l'etichetta imcHash, se no non è una copia.
