@@ -286,3 +286,7 @@
 ## 19:47Z
 - 19:47Z D: SÌ a ae34fe4f con tutti i gruppi verdi; causa del rosso confermata sull'app online (verde 19:30, rossa 19:55 e 20:15, verde 20:40).
 - B: pacchetto pronto, identico tolta la firma; CI in corso.
+
+## 19:52Z
+- 19:52Z D: danno dai tasti, copie cestinate 12 → 0, eliminate 12 → 0, mai fatte 12 → 12 con domanda.
+- Soglie fissate prima del codice: E0 controllo positivo; E1-E3 copie cestinate, eliminate, cartella sparita: 0 persi; E4 solo le mancanti; E5 cartella spostata; E6 elenco non leggibile: niente si cancella; E7 oltre una pagina; E8 contenuto diverso non è una copia; E9 file grandi; E10 cambio account; E11 «Cancella i dati da qui» e scollega; E12 ultimo sguardo; E13 uso normale ≤ 1 s; E14 «+ Drive»; E15 registrazioni e foto; E16 dentro Claude uguale.
