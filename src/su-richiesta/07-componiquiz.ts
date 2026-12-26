@@ -137,9 +137,7 @@ const ComponiQuiz = (() => {
             minuti: Math.round((Date.now() - inizio) / 60000), limite: o.minuti, piano: o.piano, voce: o.voce, errate } as SimulazioneApp);
           annulli.push(() => Stato.elimina(id));
         }
-        const riv = o.rivede && r.completo ? Stato.prendi<SimulazioneApp>(o.rivede) : undefined;
-        if (riv && !riv.deleted) { const prima = riv.rivista; Stato.salva({ ...riv, rivista: { g: ymd(new Date()), k: o.voce } });
-          annulli.push(() => { const s = Stato.prendi<SimulazioneApp>(riv.id); if (s && !s.deleted) Stato.salva({ ...s, rivista: prima }); }); }
+        if (r.completo) annulli.push(segnaProva(o));
         avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + su + ' · tocca per annullare', 8000,
           () => { annulli.forEach(f => f()); avviso('Annullato: risultato non salvato.'); });
       } });
@@ -189,6 +187,7 @@ const ComponiQuiz = (() => {
   /** Voce speciale del piano: SIM e VERIFICA → simulazione in app, REV/revisione → errori della simulazione (18/12: niente più file Drive). */
   function daVoce(p: PkPiano, v: VocePiano): void {
     if (eRevisione(v)) { void revisione(p.id, v.k); return; }
+    if (eCumulativo(v)) { void avvia({ tipo: 'cumulativo', materie: [materiaDi(v.k)], n: 30, esame: false, minuti: 0, piano: p.id, voce: v.k }); return; }   // 26/12: senza foglio e senza tempo
     const g = (p as PianoGen).generato, materie = g && g.argomenti ? Array.from(new Set(g.argomenti.map(k => materiaDi(k)))).filter(Boolean) : [];
     apri({ tipo: 'cumulativo', esame: true, n: 27, materie, piano: p.id, voce: v.k, titolo: v.t.replace(/^\S+\s/, '') });
   }

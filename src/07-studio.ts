@@ -742,15 +742,26 @@ function barra(fatte: number, tot: number, colore?: string): HTMLElement {
 /** Voce speciale che si avvia al tocco, in Oggi e nel Piano. v0.11: apre la simulazione; fase 12 (27/11): SIM in app (o da Drive),
  *  REV e la revisione del Pianificatore riaprono le sbagliate. U-056 allineamento (08/12): un solo criterio per le due viste. */
 function voceAvviabile(v: VocePiano): boolean {
-  return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t));
+  return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k));
 }
 /** L'unico avvio di simulazioni, verifiche e revisioni. Una revisione senza simulazione (nei piani a 16-18 giorni capita, a D−5) offre di farla: prima era un avviso e basta. */
 function avviaProva(p: PkPiano, v: VocePiano): void {
   if (!eRevisione(v) || ultimaSim(p.id)) conMotoreStudio(() => ComponiQuiz.daVoce(p, v));
   else avviso('Per questo piano non hai ancora fatto una simulazione: qui rivedrai i suoi errori.', 8000, undefined, [{ testo: 'Fai la simulazione', fn: () => avviaProva(p, { k: 'SIM', t: '📝 Simulazione d’esame', speciale: true }) }]);
 }
-/** Il quiz cumulativo della settimana finale: è studio, ma non ha un segno «fatto». */
-const eCumulativo = (v: VocePiano): boolean => /^FINALE-|~FIN~/.test(v.k) && !voceAvviabile(v);
+/** Il quiz cumulativo della settimana finale. Nei piani AI si avvia al tocco con le domande del piano e si segna da sé; negli altri si vede e basta. */
+const eCumulativo = (v: VocePiano): boolean => /^FINALE-|~FIN~/.test(v.k) && !/^(📝|🔍)/.test(v.t);
+/** Un quiz del piano finito davvero: la revisione si segna sulla sua simulazione, il quiz cumulativo sulla voce. Restituisce l'annulla. */
+function segnaProva(o: ContestoMistoQ): () => void {
+  const id = o.rivede || '', s = Stato.prendi<SimulazioneApp>(id);
+  if (s && !s.deleted) {
+    Stato.salva({ ...s, rivista: { g: ymd(new Date()), k: o.voce } });
+    return () => { const x = Stato.prendi<SimulazioneApp>(id); if (x && !x.deleted) Stato.salva({ ...x, rivista: s.rivista }); };
+  }
+  if (id || o.esame || !o.voce) return () => {};
+  const k = 'step-' + o.voce, prima = Studio.prog(k)?.fatta; if (prima) return () => {};
+  Studio.segna(k, { fatta: true, data: ymd(new Date()) }); return () => Studio.segna(k, { fatta: false });
+}
 /** Lavoro da fare? Le voci del piano lo sono tutte, tranne riposo, riserva, buffer, de-load e il giorno dell'esame: un tipo nuovo si vede, non sparisce. */
 const eStudio = (v: VocePiano): boolean => !v.speciale || !/^(RISERVA|ESAME-)|~(BUF|DELOAD)~/.test(v.k) && !/^[^\p{L}]*riposo/iu.test(v.t);
 const nomeProva = (v: VocePiano): string => eRevisione(v) ? 'Revisione' : /^VER/.test(v.k) ? 'Verifica' : eCumulativo(v) ? 'Quiz cumulativo' : 'Simulazione';
@@ -767,7 +778,7 @@ function materiaProva(p: PkPiano): string {
 const etichettaProva = ({ v, p }: VoceGiorno): string => voceAvviabile(v) || eCumulativo(v) ? nomeProva(v) + ' · ' + (materiaProva(p) || p.titolo) : v.t.replace(/^[^\p{L}\p{N}]+/u, '');
 type VoceOggi = VoceGiorno & { prova: boolean; fatto?: boolean };
 /** 26/12 (6g.1.bt): lo studio di oggi per tessera, Agenda e «Adesso»: gli step più le voci speciali che sono studio (`eStudio`). Dip e offloading no: carte a richiesta.
- *  `fatto` di una prova = il record della sua simulazione; di una revisione = gli errori rivisti oggi, `undefined` se non c'è niente da rivedere; le altre speciali sono sempre `undefined`: si vedono, non si contano. */
+ *  `fatto` di una prova = il record della sua simulazione; di una revisione = gli errori rivisti oggi, `undefined` se non c'è niente da rivedere; le speciali che non si avviano sono sempre `undefined`: si vedono, non si contano. */
 function studioDiOggi(): VoceOggi[] {
   return Studio.vociDelGiorno(oggi()).filter(x => eStudio(x.v) && !DIP.test(x.v.k)).map(x => {
     const { p, v } = x, u = v.speciale && eRevisione(v) ? ultimaSim(p.id) : undefined;

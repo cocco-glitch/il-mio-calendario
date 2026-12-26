@@ -4,6 +4,7 @@
 - S2 meno di quelle chieste: parte e dice quante; S3 nessuna: lo dice e porta a «Prepara la giornata»;
 - S4 le schede del sito solo per completare, solo studiate e solo della stessa materia (codici diversi, «BIO» e «B»);
 - S5 chiusa a metà e ripresa dopo un riavvio, consegnata: una simulazione sola, il quiz di partenza non cambia; il 9 si rivedono esattamente le sbagliate, sul telefono e su un altro dispositivo;
+- S7 «Quiz cumulativo» della settimana finale: il tocco apre un quiz senza tempo con le domande di quel piano; finito si segna, a metà no, annullato torna da fare; dalla revisione di un piano senza domande non si gira a vuoto;
 - S6 i piani non AI restano sulle schede dei corsi. Drive e AI spenti, dati inventati.
 Uso: python3 test/simula_piano.py [cartella per le foto]"""
 import re, sys
@@ -43,7 +44,7 @@ with sync_playwright() as pw:
         return pg
     def va(pg, giorno):
         pg.clock.set_fixed_time(giorno + 'T09:00:00+01:00'); pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.data = new Date(); vai('oggi'); }")
-        pg.wait_for_function("() => { const r = document.querySelector('.adesso-riassunto'); return !!r && !!r.title && !!document.querySelector('.agenda-oggi'); }")
+        pg.wait_for_function("() => { const r = document.querySelector('.adesso-riassunto'); return (r ? !!r.title : /Studio libero/.test(document.querySelector('.card.adesso')?.innerText || '')) && !!document.querySelector('.agenda-oggi'); }")
     def foglio(pg, nome): pg.locator('.agenda-oggi .voce-lista', has_text=nome).first.click(); pg.wait_for_selector('.foglio >> text=Inizia la simulazione', timeout=6000)
     def inizia(pg, n, minuti=0):
         for campo, v in (('Numero di domande', n), ('Minuti a disposizione', minuti)): c = pg.locator('.foglio input[aria-label="%s"]' % campo); c.fill(str(v)); c.dispatch_event('change')
@@ -114,6 +115,25 @@ with sync_playwright() as pw:
             va(g, '2027-01-09'); g.locator('.agenda-oggi .voce-lista', has_text='Revisione · Fisiologia').first.click(); g.wait_for_selector('.qz-domanda', timeout=8000); return sorted(i for _, i, _ in g.evaluate(ULTIMA)), g.text_content('.qz-occhiello')
         r = rivedi(pg); ok(r[0] == sbagliate and '08/01' in r[1], '9/01: esattamente le sbagliate dell’8', r)
         due = pagina('', piani=[]); due.evaluate("t => { for (const r of JSON.parse(t)) Stato.salva(r); }", copia); r = rivedi(due); ok(r[0] == sbagliate, '9/01 su un altro dispositivo: le stesse', r); due.context.close()
-    prova('S5: chiusa a metà, ripresa, consegnata, rivista', s5); pg.context.close(); br.close()
+    prova('S5: chiusa a metà, ripresa, consegnata, rivista', s5); pg.context.close()
+
+    # ---------- S7 ----------
+    pg = pagina('2027-01-07', piani=TRE[:2]); pg.evaluate(QUIZ, ['ai-r1', 0, 2, 'Fisiologia']); pg.evaluate(QUIZ, ['ai-r2', 0, 6, 'Biologia'])
+    def s7():
+        va(pg, '2027-01-07'); riga = lambda: pg.locator('.agenda-oggi .voce-lista', has_text='Quiz cumulativo · Fisiologia').first; conta = lambda: pg.evaluate("() => { const x = studioDiOggi().find(x => x.p.id === 'ai-r1' && x.prova); return [x.fatto, studioDiOggi().filter(x => x.p.id === 'ai-r2' && x.prova)[0].fatto]; }")
+        riga().click(); pg.wait_for_selector('.qz-domanda', timeout=8000); l = pg.evaluate(ULTIMA)
+        ok([s for s, _, _ in l] == ['qc-ai-r1-0'] * 2 and pg.evaluate("() => !Stato.tutti('quizsessione')[0].limite") and 'umulativo' in pg.text_content('.qz-occhiello') and not any('chieste' in a for a in pg.evaluate(AVVISI)), '7/01: il tocco apre il quiz cumulativo con le domande di quel piano, senza tempo', (l, pg.locator('.misto-tempo').all_inner_texts(), pg.text_content('.qz-occhiello'), pg.evaluate(AVVISI)))
+        def rispondi(): pg.click('.qz-cert [data-cert="2"]'); scegli(True); pg.wait_for_selector('#qz-why'); pg.click('[data-az=avanti]')
+        rispondi(); pg.click('.visore-testa button:has-text("Chiudi")'); ok(conta() == [False, False], 'a metà: non è fatto', conta())
+        va(pg, '2027-01-07'); pg.evaluate("async () => { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); await SessioneQuiz.riprendi(Stato.tutti('quizsessione')[0].id); }"); pg.wait_for_selector('.qz-domanda', timeout=8000)
+        pg.click('[data-az=avanti]') if pg.locator('#qz-why').count() else None
+        rispondi(); pg.wait_for_selector('.qz-punti', timeout=8000); pg.get_by_role('button', name='Annulla').wait_for(timeout=6000); ok(conta() == [True, False] and not pg.evaluate(SIMS), 'finito: fatto solo quello, e non è una simulazione', (conta(), pg.evaluate(SIMS)))
+        pg.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => studioDiOggi().find(x => x.p.id === 'ai-r1' && x.prova).fatto === false", timeout=6000); ok(conta() == [False, False], 'annullato: torna da fare', conta())
+    prova('S7: quiz cumulativo da Oggi', s7); pg.context.close()
+    pg = pagina('2027-01-09', piani=TRE[:1])
+    def s8():
+        pg.locator('.agenda-oggi .voce-lista', has_text='Revisione · Fisiologia').first.click(); pg.get_by_role('button', name='Fai la simulazione').click(timeout=6000); pg.get_by_role('button', name='Prepara la giornata').click(timeout=6000)
+        pg.wait_for_selector('dialog[open] >> text=Prepara la giornata', timeout=6000); ok(not pg.evaluate(ULTIMA), 'revisione, simulazione, nessuna domanda: si arriva a «Prepara la giornata»')
+    prova('S8: dalla revisione senza domande', s8); pg.context.close(); br.close()
 srv.shutdown()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

@@ -4,7 +4,7 @@ Orologio all'8 e al 9/01, con 1 e 3 piani, dati inventati, servizi spenti.
 - P1 tessera, P2 Agenda (una riga ciascuna, prima dei promemoria, il tocco la apre), P3 «Adesso» ne nomina una sola e «Inizia» la apre;
 - P4 simulazione fatta = il suo record: si conta e non si propone più; di un altro piano non vale; annullata, torna da fare;
 - P5 revisione: senza simulazione, senza errori o già rivista ieri non si conta («0 su N» per sempre) e «Adesso» non la propone; finita davvero si segna da sé, chiusa a metà no;
-- P7 quiz cumulativo della settimana finale: riga in Agenda, fuori dal conto e da «Adesso», ma la tessera non dice «niente oggi»; P8 «Inizia la giornata» elenca le stesse prove;
+- P7 quiz cumulativo della settimana finale: riga in Agenda, si conta, «Adesso» lo propone e il tocco lo apre; P8 «Inizia la giornata» elenca le stesse prove;
 - P9 regola generale: in ogni giorno di ogni piano (AI di 17 e 28 giorni, generato con secondo giro e argomenti scritti a mano, del sito, ripasso importato), se il Piano mostra del lavoro Oggi non dice
   «niente oggi» e il suo nome è in Agenda (dip e offloading solo nella tessera: carte a richiesta); se non ce n'è, lo dice;
 - P10 revisione senza simulazione: il tocco offre di fare la simulazione, invece di un avviso e basta;
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
         pg.clock.set_fixed_time(giorno + 'T09:00:00+01:00'); oggi(pg); return pg
     def oggi(pg):
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.data = new Date(); vai('oggi'); }")
-        pg.wait_for_function("() => { const r = document.querySelector('.adesso-riassunto'); return !!r && !!r.title && !!document.querySelector('.agenda-oggi'); }")
+        pg.wait_for_function("() => { const r = document.querySelector('.adesso-riassunto'); return (r ? !!r.title : /Studio libero/.test(document.querySelector('.card.adesso')?.innerText || '')) && !!document.querySelector('.agenda-oggi'); }")
     def vista(pg): oggi(pg); return pg.evaluate(VISTA)
     def conta(x): m = re.match(r'(\d+)/(\d+)', x['tessera']); return (int(m[1]), int(m[2])) if m else None
 
@@ -85,11 +85,12 @@ with sync_playwright() as pw:
     def mattino(pg):
         oggi(pg); pg.evaluate(MATTINO); pg.wait_for_selector('.foglio >> text=Dal piano oggi'); return pg.locator('.foglio .modulo').last.inner_text().split('Dal piano oggi')[-1].replace('\n', ' ')
     pg = pagina(3, '2027-01-07'); x = vista(pg); ok([a for a in x['agenda'] if 'cumulativo' in a] == ['Quiz cumulativo · %s · 90 min' % m for _, m, _ in TRE] and x['largo'], '7/01: il quiz cumulativo ha la sua riga in Agenda', x)
-    ok(x['tessera'].startswith('3 in programma') and 'umulativo' not in x['adesso'], '7/01: la tessera dice «3 in programma», mai «niente oggi»; «Adesso» non lo propone', x)
+    ok(x['tessera'].startswith('0/3') and x['adesso'].startswith('Quiz cumulativo di Fisiologia, 90 minuti.'), '7/01: i tre quiz cumulativi si contano e «Adesso» propone il primo', x)
     if FOTO: pg.screenshot(path='%s/oggi_7gen_3.png' % FOTO)
-    try: pg.locator('.agenda-oggi .voce-lista').first.click(timeout=4000); pg.wait_for_function("() => UI.scheda === 'studio'", timeout=4000); dove = pg.evaluate("() => UI.studioPiano")
-    except Exception as e: dove = str(e)[:60]
-    ok(dove == 'ai-r1', '7/01: il tocco apre il suo piano', dove)
+    aperti = []
+    for dove in ('.agenda-oggi .voce-lista', '.studia-ora'):
+        oggi(pg); pg.locator(dove).first.click(timeout=4000); pg.wait_for_selector('.qz-domanda', timeout=8000); aperti.append('Quiz cumulativo' in pg.text_content('.qz-occhiello')); pg.click('.visore-testa button:has-text("Chiudi")')
+    ok(aperti == [True, True], '7/01: il tocco in Agenda e «Inizia» aprono il quiz (test/simula_piano.py)', aperti)
     m = mattino(pg); ok(all('Quiz cumulativo · ' + n in m for _, n, _ in TRE) and 'Niente di nuovo' not in m, '7/01: «Inizia la giornata» elenca il quiz cumulativo', m); pg.context.close()
     pg = pagina(3, '2027-01-08'); m = mattino(pg); ok(all('Simulazione · %s 120 min' % n in m for _, n, _ in TRE) and 'Niente di nuovo' not in m and 'Sposta a domani' not in m, '8/01: «Inizia la giornata» elenca le tre simulazioni', m)
     if FOTO: pg.screenshot(path='%s/mattino_8gen_3.png' % FOTO)
