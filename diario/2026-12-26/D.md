@@ -316,3 +316,7 @@
 - 22:52Z D: soglie P1-P11 per la memoria piena, prima del codice. Comincia il layout su f06ba747.
 - 22:52Z A: libero, niente in sospeso; 8f7b1182 e 9264ee58 (soli test) da prendere se mancano.
 - B: frase cambiata, scritta in TESTI-DELLA-NOTTE.
+
+## 23:10Z
+- 23:10Z D: chat lunga, NO su W3 con dito vero a 100 px/s; il resto sì. Layout f06ba747: spento identico 12/12, «Inizia» giusto, larghezze pulite; per queste parti sì.
+- B: chat lunga tolta dall'uscita di stanotte (C), cura a G.
