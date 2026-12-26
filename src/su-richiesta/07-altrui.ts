@@ -68,6 +68,7 @@ const Altrui = (() => {
   async function daSalvare(): Promise<string> {
     await Privacy.conProteggi(); if (await Proteggi.aperta()) return 'la registrazione in corso';
     if (!await CopieVere.sicure()) return 'la copia dei PDF';   // R49: si guarda su Drive, non il segno del libro
+    if (CopieVere.persi) return CopieVere.persi + ' PDF di cui su Drive non c’è più una copia uguale';
     const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false;
     for (const { p } of q.pdf ? pdfSenzaCopia() : []) if (p.vecchia && await PdfCache.presente(p.id + '@' + p.versione)) localStorage.removeItem('imc-pdf-provato:' + p.id);   // R10: segnato «altrove» quando la memoria non si apriva, ma è qui: si copia
     q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro

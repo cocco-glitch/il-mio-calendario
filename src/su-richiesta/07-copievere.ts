@@ -2,7 +2,20 @@
 // (e quello di registrazioni e foto) dice solo che un giorno la copia è salita: se l'utente svuota «Biblioteca app», cestina o elimina i file, l'app non lo sa e toglieva l'ultima copia senza chiedere (12 PDF → 0).
 // Su Drive si legge soltanto, e si ricopia ciò che manca: niente si cancella e niente esce dal cestino. Ospite di fonti-indice.js. Test: test/copie_vere.py
 const CopieVere = (() => {
-  type FileSu = { sha256Checksum?: string; appProperties?: { imcHash?: string } }; const impronta = (f: FileSu) => f.sha256Checksum || f.appProperties?.imcHash;   // dove Drive non la calcola vale l'etichetta; senza nessuna delle due non è una copia
+  type FileSu = { id?: string; name?: string; size?: string; trashed?: boolean; sha256Checksum?: string };
+  const conAudio = () => caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined');
+  /** Drive ha risposto che quel file non c'è più, o che non si può più leggere. Troppe richieste, un guasto o la rete sono «non lo so»: chi cancella si ferma. */
+  const sparito = (e: Error): boolean => /^Drive 40[34]/.test(e.message) && !/rate ?limit|limit ?exceeded|usageLimits|quota/i.test(e.message);
+  const calcolate = new Map<string, string>();
+  /** Drive dà lo SHA-256 «se disponibile»: se manca lo si calcola scaricando il file, fino a 20 MB. Oltre resta senza, e senza impronta non è una copia: nome e misura non bastano. */
+  async function conImpronta<T extends FileSu>(D: typeof Drive, f: T): Promise<T> {
+    const k = f.id + '|' + f.size;
+    if (!f.sha256Checksum && +f.size! < 2e7) {
+      if (!calcolate.has(k)) { await conAudio(); const b = await D.scaricaBlob(f.id!).catch((e: Error) => { if (sparito(e)) return null; throw e; }); if (b) calcolate.set(k, await AudioDrive.impronta('su|' + k, b)); }
+      f.sha256Checksum = calcolate.get(k);
+    }
+    return f;
+  }
   type Voce = { id?: string; versione?: string; drive?: string };
   /** Le impronte dei PDF scelti dal dispositivo che hanno i byte qui. */
   async function qui(): Promise<Set<string>> {
@@ -18,35 +31,34 @@ const CopieVere = (() => {
   }
   /** La cartella `nome` dell'app. Quella ricordata può essere nel cestino, e le copie nuove ci finirebbero dentro: allora si ricerca. */
   async function cartella(D: typeof Drive, nome: string): Promise<string> {
-    const id = await D.sottocartella(nome), f = await file(D, id, 'trashed'); if (!f?.trashed && f) return id;
+    const id = await D.sottocartella(nome), f = await file(D, id); if (!f?.trashed && f) return id;
     Drive.dimenticaCartelle(); return D.sottocartella(nome);
   }
-  const file = (D: typeof Drive, id: string, fields: string) => D.api('files/' + id, { query: { fields } }).catch((e: Error) => { if (/^Drive 404/.test(e.message)) return null; throw e; }) as Promise<FileSu & { trashed?: boolean } | null>;
+  const file = (D: typeof Drive, id: string) => D.api('files/' + id, { query: { fields: 'id,name,size,trashed,sha256Checksum' } }).catch((e: Error) => { if (sparito(e)) return null; throw e; }) as Promise<FileSu | null>;
   /** Tutto l'elenco di una cartella, fuori dal cestino. Un elenco a metà è un errore, non un elenco. */
-  async function elenco(D: typeof Drive, nome: string): Promise<(FileSu & { id: string; name?: string })[]> {
-    const cart = await cartella(D, nome), out: (FileSu & { id: string; name?: string })[] = []; let pageToken = '';
+  async function elenco(D: typeof Drive, nome: string): Promise<(FileSu & { id: string })[]> {
+    const cart = await cartella(D, nome), out: (FileSu & { id: string })[] = []; let pageToken = '';
     do {
-      const r = await D.api('files', { query: { q: "'" + cart + "' in parents and trashed = false", fields: 'nextPageToken,incompleteSearch,files(id,name,size,sha256Checksum,appProperties)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) } }) as { files?: typeof out; nextPageToken?: string; incompleteSearch?: boolean };
+      const r = await D.api('files', { query: { q: "'" + cart + "' in parents and trashed = false", fields: 'nextPageToken,incompleteSearch,files(id,name,size,sha256Checksum)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) } }) as { files?: typeof out; nextPageToken?: string; incompleteSearch?: boolean };
       if (!r.files || r.incompleteSearch) throw Error('elenco a metà');
-      out.push(...r.files); pageToken = r.nextPageToken || '';
+      for (const f of r.files) out.push(await conImpronta(D, f)); pageToken = r.nextPageToken || '';
     } while (pageToken);
     return out;
   }
   /** Un file che nell'elenco non c'è (spostato, elenco vuoto per sbaglio) o non torna: si guarda lui. La sua impronta, o niente se è nel cestino (anche solo la sua cartella) o non esiste più. */
   async function uno(D: typeof Drive, id: string): Promise<string | undefined> {
-    const f = await file(D, id, 'trashed,sha256Checksum,appProperties'); return !f || f.trashed ? undefined : impronta(f);
+    const f = await file(D, id); return !f || f.trashed ? undefined : (await conImpronta(D, f)).sha256Checksum;
   }
   /** Toglie il segno ai PDF di qui la cui copia non c'è, o è di un'altra versione; ritorna quanti. Se Drive non risponde lancia, e i segni restano. */
   async function pdf(D: typeof Drive): Promise<number> {
     const ids = await qui(), voci = (l: LibroRec) => [...elencoDi(l.pdf), ...elencoDi(l.pdfCestino)].flatMap(p => [p, ...elencoDi(p.precedenti)]).filter(x => x.drive && x.id && ids.has(x.id));
     const libri = Stato.tutti<LibroRec>('libro').filter(l => voci(l).length); if (!libri.length) return 0;
-    const m = new Map((await elenco(D, 'Biblioteca app')).map(f => [f.id, impronta(f)])), buona = (x: Voce, h?: string) => h === (x.versione || x.id!.slice(7)); let n = 0;
+    const m = new Map((await elenco(D, 'Biblioteca app')).map(f => [f.id, f.sha256Checksum])), buona = (x: Voce, h?: string) => h === (x.versione || x.id!.slice(7)); let n = 0;
     for (const l of libri) { let via = 0;
       for (const x of voci(l)) if (!buona(x, m.get(x.drive!)) && !buona(x, await uno(D, x.drive!))) { delete x.drive; via++; }
       if (via) { n += via; await Stato.salva(l); } }
     return n;
   }
-  const conAudio = () => caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined');
   let rotte: string[] = [];   // le foto che su Drive hanno un file col loro nome ma con altri byte
   // il nome del file, come lo fa Allegati: il riferimento «imc-img:…» senza prefisso
   const nome = (r: string) => r.slice(8).replace(/\W|_/g, '') + '.img';
@@ -65,7 +77,37 @@ const CopieVere = (() => {
   async function controlla(D: typeof Drive): Promise<number> {
     const reg = (await audio()).filter(m => !Proteggi.daCaricare(m)); let n = 0;
     if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await conAudio(); n = await AudioDrive.controlla(D, reg, l); }
-    return n + await immagini(D) + await pdf(D);
+    n += await immagini(D) + await pdf(D); await presi(D); return n;
+  }
+  let persi: string[] = [];
+  /** I PDF presi da Drive («id@versione», a pezzi «…#n») che si aprono da qui e che su Drive non hanno più una copia uguale: nel cestino, eliminati, non più leggibili, cambiati. L'app non li ricarica:
+   *  lo dice la domanda. Si guarda il file per id e contenuto: rinominato o spostato va bene. */
+  async function presi(D: typeof Drive): Promise<void> {
+    const via: string[] = []; if (typeof caches === 'undefined') return;
+    const c = await caches.open('imc-pdf'), per = new Map<string, Set<string>>(), leggi = (k: string) => c.match(location.origin + '/__pdf/' + encodeURIComponent(k));
+    for (const r of await c.keys()) { const k = decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('#')[0], id = k.split('@')[0]; if (id && !delDispositivo(id)) per.set(id, (per.get(id) || new Set()).add(k)); }
+    await conAudio(); const nomi = new Map(Stato.tutti<LibroRec>('libro').flatMap(l => [...elencoDi(l.pdf), ...elencoDi(l.pdfCestino)]).map(p => [p.id, p.nome]));
+    for (const [id, kk] of per) {
+      const mie: string[] = [];
+      for (const k of kk) {
+        const r = await leggi(k), pz: Blob[] = r ? [await r.blob()] : [], tot = r ? 0 : +(await (await leggi(k + '#ok'))?.text() || 0);
+        for (let j = 0; j * PEZZO_PDF < tot; j++) { const x = await leggi(k + '#' + j); if (x) pz.push(await x.blob()); }
+        const b = new Blob(pz); if (r || tot && b.size === tot) mie.push(await AudioDrive.impronta(k + '|' + b.size, b));   // scaricato a metà: da qui non si apre, non c'è niente da perdere
+      }
+      if (!mie[0]) continue; const f = await file(D, id); if (!f || f.trashed || !mie.includes((await conImpronta(D, f)).sha256Checksum!)) via.push(nomi.get(id) || f?.name || 'un PDF senza nome');
+    }
+    persi = via;
+  }
+  /** Che cosa dice la domanda dei PDF di `presi`; '' se non ce ne sono. */
+  function frase(): string {
+    const n = persi.length, uno = n === 1; if (!n) return '';
+    return 'Su Drive non trovo più una copia uguale di quest' + (uno ? 'o' : 'i') + ' PDF: ' + persi.slice(0, 3).join(', ') + (n > 4 ? ' e altri ' + (n - 3) : n > 3 ? ' e un altro' : '')
+      + '. Quella qui può essere l’unica: se continui si perde. Se ' + (uno ? 'l’hai messo nel cestino di Drive, ripristinalo prima.' : 'li hai messi nel cestino di Drive, ripristinali prima.');
+  }
+  /** Ciò che si perderebbe cancellando adesso: titolo e testo della domanda ('' = niente). */
+  async function resta(): Promise<{ titolo: string; testo: string }> {
+    const q = await Proteggi.soloQui(), e = Proteggi.elenco(q);
+    return { titolo: (q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', testo: [e && 'Non ancora su Drive: ' + e + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.', frase()].filter(Boolean).join('\n\n') };
   }
   /** Da chiamare prima di cancellare: controlla e, senza `guarda`, ricopia ciò che manca. false = non si è potuto sapere: chi cancella si ferma. Ciò che resta senza copia lo conta Proteggi.soloQui.
    *  L'ultima parola è sempre del controllo: chi copia si accontenta di meno (una registrazione più lunga su Drive, una foto vuota con lo stesso nome). */
@@ -80,16 +122,16 @@ const CopieVere = (() => {
     } catch (e) { if ((e as Error).message === Proteggi.NON_LETTO) throw e; console.warn('Copie', e); return false; }   // è questo dispositivo che non si legge: lo dice Proteggi
   }
   /** «PDF, registrazioni o foto»: solo ciò che c'è qui. */
-  const tipi = async (e: string) => [(await qui()).size && 'PDF', (await audio()).length && 'registrazioni', (await foto()).length && 'foto'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, e + '$1');
+  const tipi = async (e: string) => [typeof caches !== 'undefined' && (await (await caches.open('imc-pdf')).keys())[0] && 'PDF', (await audio()).length && 'registrazioni', (await foto()).length && 'foto'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, e + '$1');
   /** «Cancella i dati da qui»: non si blocca mai (serve a chi non può più rientrare), ma se non si è potuto controllare si dice. */
   async function dubbio(): Promise<string> {
-    const t = await tipi(' e ').catch(() => 'PDF, registrazioni e foto'); return !t || Drive.collegato && await sicure(true).catch(() => false) ? '' : ' Non riesco a controllare se le copie su Drive ci sono ancora: ' + t + ' potrebbero essere solo qui.';
+    const t = await tipi(' e ').catch(() => 'PDF, registrazioni e foto'); return !t || Drive.collegato && await sicure(true).catch(() => false) ? frase() && '\n\n' + frase() + '\n\n' : ' Non riesco a controllare se le copie su Drive ci sono ancora: ' + t + ' potrebbero essere solo qui.';
   }
   /** Cambio di account: l'accesso è già quello nuovo, e il Drive di prima non si può guardare. Il segno nel libro non basta: ci si ferma, e uscendo dall'account di prima si controlla davvero. */
   async function diPrima(prec: string): Promise<void> {
     const cosa = await tipi(' o '); if (cosa) throw Error('Su questo dispositivo ci sono ' + cosa + ' di ' + prec + ', e da qui non posso controllare se la copia su Drive c’è ancora. Rientra con ' + prec + ', tocca «Esci e cancella i dati da qui», poi cambia account.');
   }
   /** Dopo il sì alla domanda: con la domanda aperta può essere sparito altro da Drive, o Drive non risponde più. true = si ricomincia il giro, che richiede col numero nuovo o si ferma. */
-  const cambiato = async (cosa: string) => !await sicure(true) || Proteggi.elenco(await Proteggi.soloQui()) !== cosa;
-  return { sicure, diPrima, dubbio, cambiato };
+  const cambiato = async (testo: string) => !await sicure(true) || (await resta()).testo !== testo;
+  return { sicure, diPrima, dubbio, resta, cambiato, get persi() { return persi.length; } };
 })();

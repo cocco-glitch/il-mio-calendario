@@ -86,11 +86,11 @@ const Allegati = (() => {
       if (typeof Drive === 'undefined' || !Drive.stato.email && !IN_ARTEFATTO) return '';
       try {
         // I4 del ponte: dentro Claude niente cartelle (il connettore non le crea): si cerca il nome esatto, il contenuto si controlla col riferimento
-        const n = nomeFile(rif), ovunque = async () => (await Drive.cerca(n, '', true)).find(x => x.name === n);   // D-13 (22/12): anche in una seconda cartella dell'app (C-3)
-        const f = IN_ARTEFATTO ? await ovunque() : await Drive.trovaFile(n, await Drive.sottocartella(CARTELLA)) || await ovunque();
-        if (!f) return '';
-        const testo = await Drive.scaricaTesto(f.id);
-        if (!testo.startsWith('data:') || rifDi(testo) !== rif) { console.warn('Allegati: file su Drive non valido', rif); return ''; }
+        const n = nomeFile(rif), ovunque = async () => (await Drive.cerca(n, '', true)).filter(x => x.name === n);   // D-13 (22/12): anche in una seconda cartella dell'app (C-3)
+        const buono = async (f?: { id: string } | null) => { const t = f ? await Drive.scaricaTesto(f.id) : ''; return rifDi(t) === rif ? t : ''; };   // il contenuto, non solo il nome
+        let testo = IN_ARTEFATTO ? '' : await buono(await Drive.trovaFile(n, await Drive.sottocartella(CARTELLA)));
+        if (!testo) for (const f of await ovunque()) if (testo = await buono(f)) break;   // 26/12: rovinato il più recente, si provano gli altri con lo stesso nome
+        if (!testo) return '';
         await scriviIdb(rif, testo); mem.set(rif, testo);
         return testo;
       } catch (e) { console.warn('Allegati: download non riuscito', e); return ''; }

@@ -192,7 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-27', 'Prima di cancellare i dati da un dispositivo l’app controlla che le copie di PDF, registrazioni e foto su Drive ci siano davvero, e ricopia quelle che mancano.', ['profilo', 'copie']],
+    ['2026-12-27', 'Prima di cancellare i dati da un dispositivo l’app controlla che le copie di PDF, registrazioni e foto su Drive ci siano davvero, e ricopia quelle che mancano. Se un PDF preso da Drive lì non c’è più, te lo dice prima.', ['profilo', 'copie']],
     ['2026-12-27', 'Ricalcola negli ultimi giorni prima dell’esame: le lezioni nuove restano in calendario finché c’è posto, simulazioni e revisioni non si spostano, e una lezione fatta a metà non risulta più finita.', ['ricalcola', 'pianoaltro']],
     ['2026-12-27', 'Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.', ['adesso']],
     ['2026-12-27', 'Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.', ['profilo', 'copie']],

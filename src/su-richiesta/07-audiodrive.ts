@@ -85,5 +85,5 @@ const AudioDrive = (() => {
     }
     fine = performance.now(); return fatte;
   }
-  return { carica, controlla, foto };
+  return { carica, controlla, foto, impronta };
 })();

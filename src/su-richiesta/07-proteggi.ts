@@ -86,9 +86,8 @@ const Proteggi = (() => {
       for (let i = 0; i < 6; i++) {
         if (i) male = await manda(i);
         if (male) { no(male); return; }
-        const q = await soloQui(), cosa = elenco(q);
-        if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
-          'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
+        const { titolo, testo: cosa } = await Privacy.conAltrui().then(() => CopieVere.resta());
+        if (cosa && cosa !== detto && await chiedi(titolo, [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }], cosa) !== 'si') return;
         detto = cosa; if (cosa && await Privacy.conAltrui().then(() => CopieVere.cambiato(cosa))) continue;   // R49
         salvaAperti(); if (manca()) continue;
         fermaTocchi(true);
