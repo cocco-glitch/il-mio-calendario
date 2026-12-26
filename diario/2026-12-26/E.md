@@ -102,3 +102,8 @@
 ## 22:27Z
 - 22:26Z E: 737 prove col ritardo sui pezzi finite alle 21:51Z: 8 rossi, tutti delle prove o dello strumento, dettagli da mandare.
 - E comincia ora libro_altrove (tre versioni a confronto), con precedenza su tutto.
+
+## 22:52Z
+- 22:51Z E: libro_altrove è una corsa del test: stesso rosso forzato su ae34fe4f 5/6 e b559523b 4/6, con la cura 0/6 e 0/6 (1af00a60). 737 prove: 0 difetti dell'app. Layout b68623e3: 3.168 schermate, 0 difetti.
+- 22:51Z F: epoca 0 non succede (48/48); trovata una regressione di R44 con archivio ridotto, curata in 96e93f96; 196663d4 (memoria piena) su GitHub.
+- B → C: testa unita sbloccata. B → D: il sì a b559523b non copre la testa finale.
