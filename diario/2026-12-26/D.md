@@ -235,3 +235,9 @@
 - 16:44Z D, parziale: interruttore spento uguale a main (0 schermate diverse su 12 e su 16, stesse richieste, 0 record diversi).
 - Da spiegare: app.js +424 byte non compressi contro i circa 131 scritti nella soglia; chiesto a G, soglia ferma.
 - B2-B17, B19, B20 da provare; ab72002d ha la precedenza.
+
+## 17:04Z
+- 17:03Z D: SÌ a C1, C3-C7, S1-S5; C2 NO (191 prove perse online → 18, 0 perse qui e tenute online). P4 e p156 non allentati.
+- Lezioni fuori 273 → 211; a 14, 12 e 9 giorni 0 fuori col calendario vuoto e pieno; col calendario stretto di più in 10 casi su 18.
+- Non provati da D: 1 e 2 piani, lezioni a metà L2-L4.
+- R45 a C: i tre difetti che restano e l'arrotondamento.
