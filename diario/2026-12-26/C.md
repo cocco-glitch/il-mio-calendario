@@ -210,3 +210,6 @@
 - 18:30Z C: 5be925aa, a276b294, a76f6a94, 02afc82f. In locale: C5a 90/90, C5b-C5e 45/45, C5f 0 e 0 (32 cambi veri su 48), 54 casi 12 prove perse e 618 lezioni, suite 215/215, piano_integro 40 semi.
 - La L1 di Biology 2 secondo C non è un difetto: era fatta solo la parte 2/2. Giudica D.
 - B: impronta e contenuto controllati, spinta da qui.
+
+## 18:45Z
+- 18:45Z C: caso peggiore 4,6 s online, 8,8 s testa nuova (CPU 4×, simulata); invariato quando ci sta tutto. B: non ferma l'uscita; da controllare «Conferma» toccato prima della fine.
