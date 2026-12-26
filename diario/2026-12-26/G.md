@@ -277,3 +277,7 @@
 
 ## 18:35Z
 - 18:34Z G: stessa pagina, versione 1798310081-9063; contrasto del grigio 6,7:1 in chiaro e 8,0:1 in scuro. Visto da B: 0 errori a 360, 820 e 1180 px. Non provato su iPad e telefono veri.
+
+## 18:36Z
+- 18:35Z G: tetto 6 KB, circa 60 minuti. Riprendere una chat: circa 500 token in più a domanda, 2.000 al massimo, stima.
+- B: tetto totale delle chat 200.000 caratteri, copia d'emergenza prima di tutto, prova con due finestre (R44). Schermate solo dopo il sì dell'utente allo schizzo.
