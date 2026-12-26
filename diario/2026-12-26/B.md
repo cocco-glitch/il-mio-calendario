@@ -97,3 +97,7 @@
 - UTENTE: «sì, partiamo così con la mappa che si scompone».
 - B → G: codice su claude/magical-shannon-kf9c1g, prima la Home; interruttore spento = app identica. B → A: scheda dell'aggancio. B → E: pagina privata isolata.
 - limiti: niente main, sito o app dentro Claude prima dell'11/01; le correzioni urgenti hanno la precedenza.
+
+## 09:04Z
+- test completi 51921918938 su 39a488e4: 10 su 10, altro_account compreso. Condizioni di D rispettate.
+- app dentro Claude 1798275855-fe41, 115 file cambiati, riletti uno a uno. main in spinta col pre-push normale.
