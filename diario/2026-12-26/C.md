@@ -79,3 +79,7 @@
 ## 05:15Z
 - commit d153ced8 dalle 05:14Z sopra 9bac22c4; pre-push verde in 15 minuti, 142 test su 142, Node 47 su 47.
 - B: test completi e D; la seconda uscita (A, E) si unisce dopo.
+
+## 05:17Z
+- commit 4e50049e, locale, solo test: a9e9b870 e 4b3045d4 di E, più blocco_chiuso nel blocco WebKit. SIGKILL resta solo in Chromium, detto dalla prova. Manca b8729b74 di A.
+- primo giro vero su GitHub, sul ramo, prima di main.
