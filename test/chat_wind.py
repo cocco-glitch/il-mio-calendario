@@ -11,7 +11,7 @@ srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
     if not c: err.append(m)
-CARICA = "() => caricaChunk('wind-rami.js', () => typeof ChatWind !== 'undefined').then(() => 1)"
+CARICA = "() => caricaChunk('rami.js', () => typeof Rami !== 'undefined').then(() => caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined')).then(() => caricaChunk('wind-rami.js', () => typeof ChatWind !== 'undefined')).then(() => 1)"
 ELENCO = "() => ChatWind.elenco().then(l => l.map(c => c.t))"
 SALVA = "async ([t, n, lung]) => { const m = []; for (let i = 0; i < n; i++) m.push({ role: i % 2 ? 'assistant' : 'user', content: (i ? 'riga ' + i + ' ' : t).padEnd(lung, '.') }); const c = { id: '', quando: 0, fin: 0, m }; return [await ChatWind.salva(c), c.id]; }"
 # ciò che c'è davvero nell'archivio, senza passare dal codice che filtra

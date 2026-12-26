@@ -5,7 +5,7 @@ interface MessaggioW { role: 'user' | 'assistant'; content: string }
 /** `chi` = impronta dell'account ('' = nessuno); `e` = l'ultima cancellazione dei dati quando la finestra è nata: una rimasta indietro scrive un valore vecchio, e quella chat non si mostra più. */
 interface ChatW { id: string; chi: string; e: number; quando: number; t: string; m: MessaggioW[] }
 /** La chat aperta: `quando` e `fin` = com'era all'ultimo salvataggio (data, numero di messaggi). */
-interface ChatOra { id: string; quando: number; fin: number; m: MessaggioW[] }
+interface ChatOra { id: string; quando: number; fin: number; m: MessaggioW[]; /** di chi era quando è cominciata */ di?: string | null }
 const ChatWind = (() => {
   const NOME = 'imc-chat', QUANTE = 30, MESSAGGI = 40, PER_CHAT = 16000, TUTTE = 200000, CONTESTO = 6000;
   const segno = () => DB.segno()?.t || 0, nata = segno();
@@ -30,7 +30,7 @@ const ChatWind = (() => {
   async function elenco(): Promise<ChatW[]> { let o: ChatW[] = []; if (attiva()) try { await tx(s => mie(s, l => { o = l; })); } catch (e) { Registro.errore('archivio', e); } return o; }
   /** false = non c'è posto (la conversazione continua lo stesso). Se un'altra finestra l'ha continuata diventa una chat nuova; se l'ha cancellata restano solo i messaggi scritti dopo. */
   async function salva(c: ChatOra): Promise<boolean> {
-    if (!attiva() || c.m.length <= c.fin) return true; const n = c.m.length;
+    if (!attiva() || c.di && c.di !== chi() || c.m.length <= c.fin) return true; const n = c.m.length;
     for (const quante of [QUANTE, 5, 1]) try {
       let r: ChatW | undefined;
       await tx(s => mie(s, l => {
@@ -44,5 +44,5 @@ const ChatWind = (() => {
   }
   /** Una chat, o tutte. */
   const cancella = (id?: string): Promise<void> => tx(s => { if (id) s.delete(id); else s.clear(); });
-  return { attiva, elenco, salva, cancella, contesto: (m: MessaggioW[]) => ultimi(m, 12, CONTESTO) };
+  return { attiva, chi, elenco, salva, cancella, contesto: (m: MessaggioW[]) => ultimi(m, 12, CONTESTO) };
 })();

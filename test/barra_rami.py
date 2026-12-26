@@ -2,7 +2,7 @@
 - B1 spento: le sei voci di sempre, niente ingranaggio; B2 acceso: Home, Calendario, Studio, Biblioteca, Wind, ognuna apre la sua area;
 - B3 niente si perde: ogni meta della barra vecchia si raggiunge dal nuovo (Altro dall'ingranaggio; Appunti in Studio › Materiali, due tocchi in più di prima, o tenendo premuto Materiali);
 - B4 l'ingranaggio ha lo stesso numero del pallino di Altro e lo dice a voce; aggiornamento pronto: puntino; B5 tenuto premuto: le stesse scorciatoie di prima;
-- B6 Wind apre la sua chat e si chiude con Indietro; spento dalle impostazioni non c'è; B7 sezioni nascoste rispettate, e chi nasconde Studio ma non gli Appunti li tiene in barra;
+- B6 Wind apre la sua pagina (utente, 26/12: prima un foglio) e con Indietro si torna a Home; spento dalle impostazioni non c'è; B7 sezioni nascoste rispettate, e chi nasconde Studio ma non gli Appunti li tiene in barra;
 - B8 due tocchi per tornare al layout di prima; B9 niente sovrapposto, tagliato o sotto i 44 px a 360, 414, 820 e 1180 px, chiaro e scuro, testo grande; B10 con «Studio unico»."""
 from playwright.sync_api import sync_playwright
 import sys
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         g.evaluate("i => { document.querySelectorAll('.tabbar button')[i].id = 'v' + i; }", i); menu('#v%d' % i); g.wait_for_selector('.lungo-menu'); t = titoli(); att = [x for x in vecchi[s] if s != 'cal' or x not in ('Giorno', 'Agenda')]; ok([x for x in vecchi[s] if x in t] == att, 'B5 tenuto premuto «%s»: le scorciatoie di prima%s' % (s, ', senza Giorno e Agenda (viste tolte, utente 26/12)' if s == 'cal' else ''), (t, att)); chiudi()
     menu('.rm-ing'); g.wait_for_selector('.lungo-menu'); t = titoli(); ok([x for x in vecchi['altro'] if x in t] == vecchi['altro'], 'B5 tenuto premuto l’ingranaggio: quelle di Altro', (t, vecchi['altro'])); chiudi()
     tocca('Studio'); g.locator('.rm-radici button', has_text='Materiali').click(); g.locator('.rm-apri', has_text='Appunti e mappe').evaluate("e => { e.id = 'v-app'; }"); menu('#v-app'); g.wait_for_selector('.lungo-menu'); t = titoli(); ok([x for x in vecchi['appunti'] if x in t] == vecchi['appunti'], 'B5 tenuta premuta la riga: quelle di Appunti', (t, vecchi['appunti'])); chiudi()
-    tocca('Home'); tocca('Wind'); g.wait_for_selector('.masc-corpo'); ok(scheda() == 'oggi' and g.locator('.masc-corpo .m-anello').count() == 1, 'B6 Wind apre la sua chat, a colori'); g.go_back(); g.wait_for_function("() => !document.querySelector('.masc-corpo')"); ok(scheda() == 'oggi', 'B6 Indietro chiude la chat e si resta dov’eri', scheda())
+    tocca('Home'); tocca('Wind'); g.wait_for_selector('.rm-w .rm-cam input'); ok(scheda() == 'wind' and g.locator('.rm-w .rm-wt .m-anello').count() == 1 and g.locator('.tabbar [aria-current=page]').all_inner_texts() == ['Wind'], 'B6 Wind apre la sua pagina, a colori, e la barra lo segna', scheda()); g.go_back(); g.wait_for_function("() => !document.querySelector('.rm-w')"); ok(scheda() == 'oggi', 'B6 Indietro torna a Home', scheda())
     menu('.rm-wind'); g.wait_for_selector('.lungo-menu'); ok('Scrivi' in titoli(), 'B6 tenuto premuto Wind: le sue scorciatoie', titoli()); chiudi()
     g.evaluate("() => { localStorage.setItem('imc-mascotte', '0'); disegna(); }"); ok(g.evaluate(VOCI) == ['Home', 'Calendario', 'Studio', 'Biblioteca'], 'B6 Wind spento dalle impostazioni non sta in barra', g.evaluate(VOCI)); g.evaluate("() => { localStorage.removeItem('imc-mascotte'); disegna(); }")
     nasc = lambda l: g.evaluate("l => { const i = imp(); i.tabNascoste = l; Stato.salva(i); vai('oggi'); }", l)

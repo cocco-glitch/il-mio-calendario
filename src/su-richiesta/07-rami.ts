@@ -6,9 +6,10 @@ const Rami = (() => {
   type Voce59 = { nome: string; carica: () => Promise<void>; area: () => Area59 | null; ko?: boolean; va?: Promise<unknown> };
   /** I pezzi si chiedono in quest'ordine: ognuno usa il precedente già alla prima riga (il numero nel nome del file è lo stesso ordine). */
   const conVoci = () => caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined');
-  const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', carica: () => conVoci().then(() => caricaChunk('home-nuova.js', () => typeof RamiHome !== 'undefined')), area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
+  const AREE: { [scheda: string]: Voce59 | undefined } = { oggi: { nome: 'Home', carica: () => conVoci().then(() => caricaChunk('home-nuova.js', () => typeof RamiHome !== 'undefined')), area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
     studio: { nome: 'Studio', carica: () => conVoci().then(() => caricaChunk('studio-rami.js', () => typeof RamiStudio !== 'undefined')), area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio },
-    cal: { nome: 'Calendario', carica: () => conVoci().then(() => caricaChunk('calendario-rami.js', () => typeof RamiCalendario !== 'undefined')), area: () => typeof RamiCalendario === 'undefined' ? null : RamiCalendario } };
+    cal: { nome: 'Calendario', carica: () => conVoci().then(() => caricaChunk('calendario-rami.js', () => typeof RamiCalendario !== 'undefined')), area: () => typeof RamiCalendario === 'undefined' ? null : RamiCalendario },
+    wind: { nome: 'Wind', carica: () => Promise.all([conVoci(), conWind(), caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined')]).then(() => caricaChunk('wind-rami.js', () => typeof RamiWind !== 'undefined')), area: () => typeof RamiWind === 'undefined' ? null : RamiWind } };
   const prendi = (v: Voce59) => v.va ||= v.carica().then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
   function vista(): HTMLElement | null {
     RamiPezzi.avvia(); RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
@@ -32,7 +33,7 @@ const Rami = (() => {
   }
   // ---------- Barra nuova (N59.9, utente 26/12: «le sbarre di sotto vorrei che fossero quelle nuove») ----------
   const nascosta = (x: string) => (imp().tabNascoste || []).includes(x);
-  /** Le aree della barra, nell'ordine in cui si scorrono col dito; Wind la aggiunge dopo(), perché apre un foglio e non una schermata.
+  /** Le aree della barra, nell'ordine in cui si scorrono col dito; Wind la aggiunge dopo(), col suo disegno.
    *  Appunti e Progressi stanno dentro Studio, Altro è l'ingranaggio in alto. Chi ha nascosto Studio ma non gli Appunti li tiene al suo posto. */
   const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], !studioNuovo() && nascosta('studio') ? ['appunti', 'Appunti', 'appunti'] : ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'],
     ...(AREE.studio!.ko ? [studioNuovo() ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti']] as [Scheda, string, string][] : [])];
@@ -48,8 +49,9 @@ const Rami = (() => {
   }
   /** Spento solo da chi lo ha spento: nella barra Wind non copre niente. */
   const windSpento = () => { try { return localStorage.getItem('imc-mascotte') === '0'; } catch (_) { return false; } };
-  /** La chat di Wind; con un argomento la domanda comincia già da lì. */
-  const wind = (su = '') => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
+  /** La chat di Wind sopra la schermata dove sei, con l'argomento già scritto: finita la domanda sei ancora lì. Dalla barra invece si apre la sua pagina. */
+  const conWind = () => caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined');
+  const wind = (su = '') => void conWind().then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
   const vaiAltro = () => { UI.altroSez = null; vai('altro'); };
   const rigaIn = (ic: string, t: string, s: string, f: () => void, cl = '') => h('button.voce-lista' + cl, { type: 'button', onclick: f }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18));
   /** L'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero. Anche quando un aggiornamento arriva a schermata ferma. */
@@ -69,11 +71,13 @@ const Rami = (() => {
     const voce = (t: string) => [...nav.querySelectorAll('button')].find(x => x.textContent === t), c0 = AREE.cal!.ko ? null : voce('Calendario');
     // tenendo premuto Calendario: senza «Giorno» e «Agenda», che qui non ci sono più. Il tocco resta quello di sempre
     if (c0) { const c = c0.cloneNode(true) as HTMLElement; c.onclick = () => c0.click(); c0.replaceWith(lungo(c, () => MenuLungo.sezione('cal').filter(x => !/^[GA]/.test(x.t)), 'Calendario')); }
+    const qui = (b?: Element) => { b?.classList.add('attivo'); b?.setAttribute('aria-current', 'page'); b?.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); };
     if (inStudio) {
-      const b = voce('Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
+      const b = voce('Studio'); qui(b);
       if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => b?.click() }, icona('sx', 20), 'Studio'));
     }
-    if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => wind() }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
+    if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', onclick: () => vai('wind' as Scheda) }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
+    if (s as string === 'wind') qui(nav.lastElementChild!);
     app.querySelectorAll('.sync-ind, .aiuti-btn').forEach(x => x.remove()); if (s !== 'altro' && s !== 'task') prima = s;
     // dentro un ramo: freccia e nome del livello; il «+» resta dove si aggiunge un impegno (Home e Oggi)
     const h1 = tit.querySelector('h1')!, r = RamiPezzi.testa(); h1.tabIndex = -1;
