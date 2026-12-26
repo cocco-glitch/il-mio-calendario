@@ -314,3 +314,6 @@
 
 ## 21:19Z
 - 21:19Z G: b68623e3, pre-push verde (608 s). f06ba747 in spinta. Impostazioni costruite, 8.157 B, non ancora provate.
+
+## 21:27Z
+- 21:27Z G: impostazioni_rami verde in Chromium, 87 comandi e 132 misure; a testo 1,5 trovato in foto un difetto che la prova non vedeva, prova resa più stretta. Tetto 8,5 KB.
