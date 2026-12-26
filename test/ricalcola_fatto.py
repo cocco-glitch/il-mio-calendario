@@ -113,6 +113,17 @@ with sync_playwright() as pw:
             pg.evaluate("ric"); x = pg.evaluate("() => P().giorni.flatMap(g => g.voci.filter(v => v.k.startsWith('X~rf~')).map(v => [g.data, v.k.slice(9)]))")
             ok(sorted(x) == sorted([[r[0], 'ieri'], [r[1], 'anticipo'], [r[1], 'rivista']]), 'F14 %s, ricalcolo %d: le simulazioni svolte restano al giorno in cui le hai fatte (%s)' % (cod, giro, x))
         ctx.close()
+    # F15 (28/12): un piano come quello di chi ha l'esame l'11/01, creato a 17 o 18 giorni e ricalcolato il 28/12 con lezioni e un quiz già fatti: niente di fatto si perde o si sposta, e la settimana finale torna
+    PIANO15 = "() => ({ fatte: P().giorni.flatMap(g => g.voci.filter(v => Studio.stepFatto(v.k, P())).map(v => [g.data, v.k, v.min])), fin: Object.fromEntries(P().giorni.flatMap(g => g.voci.filter(v => /~FIN~/.test(v.k)).map(v => [g.data, v.t.slice(0, 2)]))), n: P().giorni.length })"
+    for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
+        for creato in ('2026-12-24', '2026-12-25'):
+            ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+            pg.clock.install(time=creato + 'T07:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate(CREA, [cod, nome, 6, 18 if creato.endswith('24') else 17, {}])
+            pg.evaluate("() => { const v = P().giorni.flatMap(g => g.data < '2026-12-28' ? g.voci.filter(v => v.uid && !v.isRipassoFSRS) : []), l = v.filter(x => x.livelloCognitivo === 1).slice(0, 3), q = v.filter(x => x.livelloCognitivo === 3 && l.some(y => y.uid === x.uid)).slice(0, 1); window.__q = q.length; [...l, ...q].forEach(x => Studio.segnaStepAMano(x.k, P(), true)); }")
+            q = pg.evaluate('() => window.__q'); prima = pg.evaluate(PIANO15); pg.clock.set_system_time('2026-12-28T08:00:00+01:00'); pg.evaluate("ric"); dopo = pg.evaluate(PIANO15)
+            ok(len(prima['fatte']) >= 3 and q == 1 and prima['fatte'] == dopo['fatte'], 'F15 %s creato il %s, ricalcolato il 28/12: le %d voci fatte (quiz compreso) restano al loro giorno' % (cod, creato, len(prima['fatte'])))
+            ok({k: dopo['fin'].get(k) for k in ('2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09')} == {'2027-01-06': '📚', '2027-01-07': '📚', '2027-01-08': '📝', '2027-01-09': '🔍'}, 'F15 %s: 6 e 7/01 quiz cumulativo, 8/01 simulazione, 9/01 revisione (%s)' % (cod, dopo['fin'])); ctx.close()
+
     # F12 (6g.1.bq, trovato da D): le voci senza argomento (offloading, ripasso cumulativo, dip) già spuntate sparivano dal piano al primo ricalcolo; quelle non fatte se ne vanno come prima
     for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
         ctx, pg, s = caso(cod, nome)
