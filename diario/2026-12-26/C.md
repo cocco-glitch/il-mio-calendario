@@ -75,3 +75,7 @@
 ## 04:59Z
 - stato: pre-push completo su d153ced8, sopra 9bac22c4: 87fa73be (0daf5bf2 di E), 500f72f3, 79cc9da1, 4462ff2e (vicini), babee774, 24d5d524 e la riga NOVITÀ. Spinta prevista 05:20-05:30Z.
 - NOVITÀ decisa da B, retta da C: «Salvataggi: se chiudi o cambi app subito dopo un quiz, un'eliminazione o «Ricalcola», le modifiche restano.»; due limiti dichiarati.
+
+## 05:15Z
+- commit d153ced8 dalle 05:14Z sopra 9bac22c4; pre-push verde in 15 minuti, 142 test su 142, Node 47 su 47.
+- B: test completi e D; la seconda uscita (A, E) si unisce dopo.
