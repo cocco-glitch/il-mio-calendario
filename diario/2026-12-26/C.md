@@ -167,3 +167,9 @@
 - Prototipo locale: 0 argomenti fuori in 14 casi su 16 (main 5 fuori dal 4/01), 3 fuori solo l'8/01 con 6 ore (servono 31 h, ce ne sono 4); prove ferme 16 su 16; quattro ricalcoli di fila, conto uguale.
 - Non recuperabile: piano con la data già cambiata e rimessa, le prove perse non tornano da sole.
 - B: sì a strada e tetti; chiesti i 387 casi rimasti fuori sul banco e i titoli che finiscono con (1/2). Tempo di C: 1 h 30 - 2 h fino alla spinta.
+
+## 14:57Z
+- 14:57Z C: rischio di D confermato e corretto. La quota vera sta nel terzo numero di intero, il titolo serve solo per i piani vecchi. b2_data_esame non cambia più, cambia solo P4 di ricalcola_fascia.
+- Banco, 2.000 casi: 7 con ore sufficienti e una lezione fuori, per il limite giornaliero dell'intensità, già detto dall'anteprima; con la Personalizzata 0.
+- Prova nuova ricalcola_finale 191 su 193, i 2 rossi sono attese sbagliate del test. Spinta prevista 16:15-16:45Z.
+- B: chiesta all'utente una frase sola, vera in tutti i casi («se no non entrerebbe tutto»); chiesta la prova con la versione vecchia in mezzo.
