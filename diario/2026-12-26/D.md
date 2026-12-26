@@ -323,3 +323,6 @@
 
 ## 23:33Z
 - 23:32Z D: E17, E18, E19 bloccanti, E20 no; fissate prima di vedere il codice di C. Il banco di prima caricava tutti i PDF dal dispositivo, quindi questo caso non era coperto.
+
+## 23:43Z
+- 23:43Z D: E17e nel cambio di account chiedeva una cosa non verificabile, corretta; E17 con 10 PDF. P2 e P9 mandate a F.
