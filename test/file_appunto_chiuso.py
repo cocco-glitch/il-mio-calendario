@@ -5,6 +5,7 @@ Le pagine vanno sotto a ciò che è scritto a penna. Eliminato: resta eliminato 
 Con l'appunto chiuso l'avviso dice in quale è finito il file (frase dell'utente, 25/12), che ce ne sia un altro aperto o no; se è a schermo, anche riaperto, invita a scriverci sopra: una o più pagine, file di testo, senza titolo, titolo lungo a 360 px, due appunti con lo stesso titolo.
 Scrittura lenta (26/12): «8 pagine inserite» esce a scrittura finita, e chi ricarica subito le ritrova.
 PDF di 22 pagine: mentre prepara dice «Inserisco le prime 20 pagine su 22», e «inserite» solo a scrittura finita (prima il primo avviso diceva già «Inserite»).
+Eliminato mentre il disco scrive ancora l'eliminazione, o a memoria piena: «non è stato aggiunto» esce sempre (26/12: si perdeva 27 volte su 60).
 Memoria piena: lo dice, e le pagine ci sono ancora appena si libera. Anche con un PDF vero da più di 20 MB. Dai pulsanti dell'app; lettura della foto finta, nessuna rete."""
 import io, os, random
 from playwright.sync_api import sync_playwright
@@ -30,11 +31,12 @@ SCRIVI = "() => { const t = [...document.querySelectorAll('.appunto-testo')].at(
 PIENA = "() => { window.__piena = true; const pu = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { if (__piena) throw new DOMException('piena', 'QuotaExceededError'); return pu.apply(this, a); }; }"
 # 26/12: la scrittura dell'appunto con le pagine resta aperta `ms`; ricaricando, il browser la butta davvero
 LENTA = "ms => { const pu = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, ...a) { const r = pu.call(this, v, ...a); if (v?.id === 'ap-1' && v.mano?.im?.length) { const t = Date.now(), st = this, gira = () => { if (Date.now() - t < ms) st.get('x').onsuccess = gira; }; gira(); } return r; }; }"
-CASI = ('mai chiuso', 'chiuso', 'altra sezione', 'cambiato', 'riaperto e scritto', 'riaperto e disegnato', 'riaperto, parole non salvate', 'nuovo e vuoto', 'eliminato', 'eliminato e annullato', 'due file', 'memoria piena', 'scrittura lenta', 'scrittura lenta, aperto')
+ELIMINA_LENTA = "ms => { const pu = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, ...a) { const r = pu.call(this, v, ...a); if (v?.id === 'ap-1' && v.deleted) { const t = Date.now(), st = this, gira = () => { if (Date.now() - t < ms) st.get('x').onsuccess = gira; }; gira(); } return r; }; }"
+CASI = ('mai chiuso', 'chiuso', 'altra sezione', 'cambiato', 'riaperto e scritto', 'riaperto e disegnato', 'riaperto, parole non salvate', 'nuovo e vuoto', 'eliminato', 'eliminato, disco lento', 'eliminato, memoria piena', 'eliminato e annullato', 'due file', 'memoria piena', 'scrittura lenta', 'scrittura lenta, aperto')
 ok(len(FILE['pdf pesante'][2]) > 20e6, 'il PDF pesante lo è davvero (%d MB)' % (len(FILE['pdf pesante'][2]) / 1e6))
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for tipo, caso in [(t, c) for t in FILE for c in CASI if (c in ('chiuso', 'cambiato', 'memoria piena', 'scrittura lenta', 'scrittura lenta, aperto') if t == 'pdf pesante' else 'lenta' not in c and (t != 'pdf' or c in ('chiuso', 'cambiato', 'riaperto e disegnato', 'eliminato')))]:
+    for tipo, caso in [(t, c) for t in FILE for c in CASI if (c in ('chiuso', 'cambiato', 'memoria piena', 'scrittura lenta', 'scrittura lenta, aperto') if t == 'pdf pesante' else 'lenta' not in c and (t != 'pdf' or c in ('chiuso', 'cambiato', 'riaperto e disegnato', 'eliminato', 'eliminato, disco lento', 'eliminato, memoria piena')))]:
         n = '%s, %s: ' % (tipo, caso); ctx = b.new_context(bypass_csp=True, viewport={'width': 820, 'height': 900}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e)))
         pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(FERMI); nuovo = caso == 'nuovo e vuoto'
         def apri(): pg.evaluate("() => apriAppunto(Stato.prendi('ap-1'))"); pg.locator('dialog.visore').wait_for()
@@ -44,6 +46,8 @@ with sync_playwright() as p:
         pg.evaluate("() => apriAppunto()") if nuovo else (pg.evaluate(PRIMA), apri())
         pg.wait_for_function("() => typeof AppuntoAperto !== 'undefined'"); nome, mime, dati = FILE[tipo]; f = [{'name': nome, 'mimeType': mime, 'buffer': dati}]
         pg.locator('.appunto input[type=file]').set_input_files(f + ([{'name': 'secondo.txt', 'mimeType': 'text/plain', 'buffer': b'Altro file.'}] if caso == 'due file' else [])); pg.wait_for_function('() => __chiesti > 0')
+        if caso == 'eliminato, disco lento': pg.evaluate(ELIMINA_LENTA, 3000)   # l'avviso si perdeva se il disco stava ancora scrivendo l'eliminazione (27 volte su 60)
+        if caso == 'eliminato, memoria piena': pg.evaluate(PIENA)
         if caso.startswith('eliminato'): pg.locator('.visore-strumenti button').last.click(); pg.get_by_text('Elimina appunto').click(); via()
         elif caso not in ('mai chiuso', 'memoria piena', 'scrittura lenta, aperto'): chiudi()
         if caso == 'altra sezione': pg.locator('.tabbar button').nth(1).click()
@@ -59,8 +63,10 @@ with sync_playwright() as p:
         # parole appena scritte: il file è pronto nello stesso istante, prima del salvataggio di 1,5 s
         if 'non salvate' in caso: pg.evaluate(SCRIVI); ok('nuova' not in pg.evaluate("() => Stato.prendi('ap-1').testo"), n + 'il caso c’è stato')
         pg.evaluate('() => __vai()')
-        if caso == 'eliminato':
-            ok(avv('Appunto eliminato: «cellula» non è stato aggiunto.'), n + 'lo dice'); ok(pg.evaluate(STATO) == [], n + 'resta eliminato (%s)' % pg.evaluate(STATO)); ok(not pg.er, n + 'nessun errore di pagina %s' % pg.er[:2]); ctx.close(); continue
+        if caso in ('eliminato', 'eliminato, disco lento', 'eliminato, memoria piena'):
+            ok(avv('Appunto eliminato: «cellula» non è stato aggiunto.'), n + 'lo dice'); ok(pg.evaluate(STATO) == [], n + 'resta eliminato (%s)' % pg.evaluate(STATO))
+            if ',' in caso: pg.evaluate('() => { window.__piena = false; }'); pg.evaluate('() => Stato.ritenta()'); ok(attesa(lambda: attendi_async(pg, "() => Stato.scritto().then(() => !Stato.nonSalvati)", timeout=20000)), n + 'l’eliminazione si scrive'); pg.reload(); pg.wait_for_selector('.tabbar'); ok(pg.evaluate(STATO) == [], n + 'ricaricando resta eliminato')
+            ok(not pg.er, n + 'nessun errore di pagina %s' % pg.er[:2]); ctx.close(); continue
         if caso != 'memoria piena': ok(avv('Testo di «secondo» aggiunto' if caso == 'due file' else 'Testo di «cellula» aggiunto' if tipo == 'testo' else '8 pagine inserite' if tipo == 'pdf pesante' else '1 pagina inserita'), n + 'lo dice')
         if caso == 'memoria piena': ok(avv('Memoria del dispositivo piena'), n + 'dice che non è salvato, e non solo «aggiunto»'); pg.evaluate('() => { __piena = false; }'); chiudi(); pg.evaluate('() => Stato.ritenta()'); ok(attesa(lambda: attendi_async(pg, "() => Stato.scritto().then(() => !Stato.nonSalvati)", timeout=20000)), n + 'liberata, si salva')
         if caso == 'riaperto, parole non salvate': pg.wait_for_function("() => Stato.prendi('ap-1').testo.includes('nuova')")

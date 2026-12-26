@@ -406,7 +406,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   };
   const aggiungiTesto = (t: string) => void allega(t);
   const aggiungiDomande = (r: string[]) => void allega('## Domande\n' + r.join('\n')).then(si => si ? avviso('🃏 ' + r.length + ' domande aggiunte.') : nonAggiunto('Domande'));
-  const nonAggiunto = (nome: string) => Stato.inAttesa(ap.id) || avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);
+  const nonAggiunto = (nome: string) => Stato.prendi(ap.id) && Stato.inAttesa(ap.id) || avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);   // in attesa può essere l'eliminazione stessa: si tace solo se l'appunto c'è (lo dice già Stato)
   appuntoAperto = { id: ap.id, segnale: v.segnale, allega };
   /** « «titolo»» se adesso l'appunto non è a schermo: l'avviso dice dov'è finito il file (frase dell'utente, 25/12). Senza titolo: «Appunto», come nell'elenco. */
   const altrove = (): string => {

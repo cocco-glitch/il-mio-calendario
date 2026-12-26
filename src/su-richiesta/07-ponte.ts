@@ -241,7 +241,9 @@ const Ponte = (() => {
     if (n) Drive.programma();   // C-13 (22/12): se no restavano su questo dispositivo fino alla modifica dopo; nell'artefatto: copia nella Nuvola di Claude
     // 26/12: chi chiama segna i dati come letti e non li rilegge più, quindi si aspetta che siano sul disco. Prima, chiudendo l'app in quel momento, oltre i 5 MB della
     // copia d'emergenza si perdevano (300 appunti su 300) e la serie restava segnata come presa. Disco che rifiuta: non si segna, si rileggono al giro dopo.
-    await Stato.scritto(); if (v.some(r => Stato.inAttesa(r.id))) throw Error('Dati ricevuti, ma non ancora salvati su questo dispositivo.');
+    // Si riaspetta: in attesa può essere un'eliminazione fatta qui nel frattempo, che non è un guasto. Se il disco rifiuta non c'è niente da aspettare
+    const manca = () => v.some(r => Stato.inAttesa(r.id)); await Stato.scritto(); for (let i = 3; i-- && manca();) await Stato.scritto();
+    if (manca()) throw Error('Dati ricevuti, ma non ancora salvati su questo dispositivo.');
     return { c, n };
   }
   const NESSUNO = 'Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.';
