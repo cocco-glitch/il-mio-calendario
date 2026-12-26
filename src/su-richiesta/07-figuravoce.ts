@@ -73,5 +73,7 @@ const FiguraVoce = (() => {
     if (!M || !a.width || a.bottom < 0 || a.top > innerHeight) return fine();
     M.rientra(el, velo, rim, esce = fine);
   }
+  // voce spenta: in orizzontale (scorre la colonna, `scrollTop`) lo spazio in fondo al testo sparisce (style.css) e il testo scivola dov'è finito, invece di saltare
+  globalThis.addEventListener?.('click', e => { const M = mosse(true), t = document.querySelector('.lz-testo'); if (M && t?.scrollTop && (e.target as Element).closest('.lz-voce [data-az=ascolta]')) requestAnimationFrame(M.scivola([...t.children])); }, true);
   return { pezzi, rientri, apri, chiudi, via, /** Il nome della figura aperta. */ get aperta() { return su?.el && su.rim; }, get mia() { return su?.mia; } };
 })();

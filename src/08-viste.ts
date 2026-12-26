@@ -176,8 +176,8 @@ function vistaOggi(): HTMLElement {
 }
 
 const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
-/** Gli step di oggi: [fatti, tutti, da quanti piani]. */
-function stepDiOggi(): [number, number, number] { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length, new Set(v.map(x => x.p.id)).size]; }
+/** Gli step di oggi: [fatti, tutti, da quanti piani, anche quelli che non si contano]. */
+function stepDiOggi(): [number, number, number, number] { const v = studioDiOggi().filter(x => x.fatto !== undefined); return [v.filter(x => x.fatto).length, v.length, new Set(v.map(x => x.p.id)).size, Studio.vociDelGiorno(oggi()).filter(x => eStudio(x.v)).length]; }
 /** «Studio unico»: «Fisiologia, esame tra 20 giorni · 0 di 2 step oggi · 1 in ritardo» (D3), e si va al Piano. Senza niente da dire non c'è.
  *  Ogni pezzo va a capo intero, col suo puntino. */
 function statoStudio(): HTMLElement | null {
@@ -201,7 +201,7 @@ function avvisiOggi(): (HTMLElement | null)[] {
 function riepilogoOggi(): HTMLElement {
   const es = esameVicino();
   const rip = CodaRipasso.conta();
-  const [fatte, step] = stepDiOggi();
+  const [fatte, step, , previste] = stepDiOggi();
   const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
   // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
   const tessera = (k: string, cifra: string, eti: string, f: () => void, pieno = 0, sotto: HTMLElement | null = null, aria = '') => h('button.og-tessera', { type: 'button', onclick: f, ...(aria ? { 'aria-label': aria, title: aria } : {}) },
@@ -218,13 +218,19 @@ function riepilogoOggi(): HTMLElement {
       : tessera('esame', '—', 'nessun esame', () => vaiStudio('esami')),
     tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
     step ? tessera('step', fatte + '/' + step, 'step di oggi', () => vaiStudio('piano'), fatte / step, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
-      : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
+      : tessera('step', previste ? String(previste) : '—', previste ? 'in programma' : Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
     ...avvisiOggi());
 }
 
 /** Elemento 3: impegni e promemoria di oggi in un solo elenco per ora. Prima gli scaduti, poi quelli di tutto il giorno, poi per ora;
  *  i promemoria senza ora in fondo. Dalle 19 l'ultima riga dice cosa c'è domani. */
 function agendaOggi(g: Date): HTMLElement {
+  // 26/12 (6g.1.bt): simulazioni, verifiche e revisioni del piano per prime (l'elenco è corto); fatte, in fondo
+  const prove = studioDiOggi().filter(x => x.prova), prova = (x: VoceOggi) => {
+    const et = etichettaProva(x);
+    return riga({ ora: x.v.min ? x.v.min + ' min' : '', peso: 0, el: lungo(h('button.voce-lista', { onclick: () => apriVoceGiorno(x) }, h('span.barra', { style: { background: 'var(--tenue)' } }),
+      h('span.voce-corpo', null, h('span.voce-titolo', null, (x.fatto ? '✓ ' : '') + et))), () => voceAvviabile(x.v) ? MenuLungo.esame() : [], et) });
+  };
   const k = ymd(g), aperti = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza);
   const scaduti = aperti.filter(t => taskScaduto(t) && t.scadenza!.slice(0, 10) !== k).sort(ordinaTask);
   type Riga = { ora: string; peso: number; el: HTMLElement; scaduto?: boolean };
@@ -239,7 +245,7 @@ function agendaOggi(g: Date): HTMLElement {
   // 19/12 (Oggi ≤ 719 px a 360×780, scelta dell'utente): l'elenco occupa al più 4 righe. Con 4 voci si vedono tutte; da 5 in su
   // 3 voci (gli scaduti per primi) e «Altri N nel calendario», che apre il giorno. Con 4 voci + la riga la mattina erano 722 px.
   // «Domani» sta nella riga del titolo (prima una riga sua, 46 px).
-  const tutte = [...scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), ...righe.map(riga)];
+  const tutte = [...prove.filter(x => !x.fatto).map(prova), ...scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), ...righe.map(riga), ...prove.filter(x => x.fatto).map(prova)];
   const viste = tutte.length > AGENDA_OGGI_RIGHE ? AGENDA_OGGI_RIGHE - 1 : tutte.length, altre = tutte.length - viste;
   const titolo = h('h2.card-titolo', null, 'Agenda di oggi');
   return h('section.card.agenda-oggi', { 'aria-label': 'Agenda di oggi' },

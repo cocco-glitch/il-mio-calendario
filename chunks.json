@@ -9,6 +9,7 @@
  "chunk": {
   "motore-studio.js": {"moduli": ["07-abbina.js", "07-citafonte.js", "07-componiquiz.js", "07-concetti.js", "07-copertura.js", "07-finequiz.js", "07-finequizui.js", "07-indicepagine.js", "07-motorestudio.js", "07-paccoquiz.js", "07-padronanzaui.js", "07-quizesporta.js", "07-sessionestudio.js", "07-studiaoraui.js", "07-verificaconcetti.js"], "nota": "percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima"},
   "artefatto.js": {"moduli": ["07-artefatto.js"], "nota": "14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3)"},
+  "simula-piano.js": {"moduli": ["07-simulapiano.js"], "nota": "26/12: simulazione di un piano AI con le sue domande e revisione degli errori; chiamato da ComponiQuiz (motore-studio.js) al primo uso"},
   "aiuti.js": {"moduli": ["07-aiuti.js"], "nota": "redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio"},
   "domande-ai.js": {"moduli": ["07-aigendomande.js"], "nota": "23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso"},
   "quiz-creato.js": {"moduli": ["07-quizcreato.js"], "nota": "23/12 (spazio in app.js): la scheda di un quiz creato in app, al primo uso"},

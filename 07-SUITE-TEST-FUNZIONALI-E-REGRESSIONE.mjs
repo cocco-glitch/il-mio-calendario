@@ -1977,7 +1977,8 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   const sessioneUI = moduliTs('sessione-studio.js');
   const checkpoint = moduliTs('quiz-sessione.js');
   const configurazione = moduliTs('quiz-configura.js');
-  const creazione = tutti.filter(f => !MOT.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
+  const simula = moduliTs('simula-piano.js');   // 26/12: come la configurazione, un pezzo che il motore carica da sé
+  const creazione = tutti.filter(f => !MOT.includes(f) && !simula.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
   for (const f of MOT) { const s = leggi('su-richiesta/' + f).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''); const usati = creazione.filter(n => new RegExp('\\b' + n + '\\b').test(s)); vero(!usati.length, f + ' usa la creazione: ' + usati.join(', ')); }
   vero(/Promise\.all\(\[caricaMotoreStudio\(\), caricaFontiStudio\(\), caricaImportaQuiz\(\)\]\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo motore (IndicePagine), fonti (MappaPagine) e lettura dei pacchetti (ImportaQuiz)');
   vero(CHUNKS.chunk['fonti-studio.js'].moduli.join() === '07-mappapagine.js,07-fontistudio.js,07-fontistudioui.js' && /posto\.has\(f\)/.test(bm), 'fonti in un solo chunk su richiesta, senza duplicare MappaPagine');
@@ -1985,6 +1986,8 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');
   vero(/caricaChunk\('quiz-configura\.js', \(\) => typeof configuraQuizComposto/.test(leggi('su-richiesta/07-componiquiz.ts'))
     && nelChunk('quiz-configura.js', '07-configuraquiz.js') && /posto\.has\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
+  const usoSim = leggi('su-richiesta/07-componiquiz.ts').match(/\bSimulaPiano\b/g) || [];
+  vero(/const delPiano = \(\) => caricaChunk\('simula-piano\.js', \(\) => typeof SimulaPiano !== 'undefined'\)\.then\(\(\) => SimulaPiano,/.test(leggi('su-richiesta/07-componiquiz.ts')) && usoSim.length === 2, 'simulazione dal piano: usata solo dopo averla caricata');
   for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['su-richiesta/07-editordomanda.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
     const s = leggi(f);
     vero(re.test(s), f + ': percorso di studio senza la creazione');

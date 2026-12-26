@@ -1,7 +1,7 @@
 """23/12/2026, caccia agli errori, zona interfaccia (A). Dati inventati, rete chiusa, AI simulata. Un caso per difetto: [A-n]."""
 import os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attesa, FERMO
+from comune import servi, ruolo_url, attesa, giorno_con_piano, FERMO
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 srv, base = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(RAD, 'dist'))
 FOTO, err = os.environ.get('IMC_FOTO'), []
@@ -10,7 +10,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 def pagina(br, w=360, h=780, tema='chiaro', scala=1):
-    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.route('https://**/*', lambda r: r.abort())
+    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.route('https://**/*', lambda r: r.abort()); giorno_con_piano(ctx)
     pg = ctx.new_page(); pg.set_default_timeout(8000); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(ruolo_url(base + 'index.html', 'owner'))
     pg.wait_for_function("() => Studio.pkStep().length >= 3", timeout=20000)
     pg.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); disegna(); }", [tema, scala]); return pg

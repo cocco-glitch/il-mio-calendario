@@ -13,7 +13,6 @@ from comune import servi, MASCOTTE_SPENTA, ruolo_url, attesa
 from pdf_due_colonne import pdf
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-if not os.environ.get('IMC_NO_BUILD'): subprocess.run(['node', 'build.mjs'], cwd=RAD, check=True, capture_output=True)
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi(os.path.join(RAD, 'dist'))
 srv2, base2 = servi(os.path.join(RAD, 'dist-artefatto'))

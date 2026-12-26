@@ -104,8 +104,8 @@ with sync_playwright() as p:
     ok(x['pronto'] == 3 and x['usciti'] == [['u2', 'Mitosi', 'male'], ['u3', 'Meiosi', ''], ['u1', 'Membrana e trasporto', 'bene']] and x['fuori'] and x['difficolta'] == ['Poco tempo', 'Agitazione'] and 'voto' not in x and x['stato'] == 'fatto', 'C risposte salvate; un argomento senza giudizio resta senza (%s)' % x)
     ok(pg.evaluate(PIANO) == prima, 'D il piano è identico byte per byte'); ok(uguale(), 'A il questionario non tocca la fotografia')
     # Statistics: ora 14:00 del 12/01
-    vai(pg, '2027-01-12T15:30:00+01:00'); ok(pg.evaluate(RIGA) == '', 'C con l\'ora: a 1 h 30 dall\'inizio non si chiede ancora')
-    vai(pg, '2027-01-12T16:10:00+01:00'); ok(pg.evaluate(RIGA).startswith('Com’è andato l’esame di Statistics?'), 'C 2 ore dopo l\'inizio sì')
+    vai(pg, '2027-01-12T17:30:00+01:00'); ok(pg.evaluate(RIGA) == '', 'C con l\'ora: a 3 h 30 dall\'inizio non si chiede ancora (25/12: prove di 2 h 30 più le pause)')
+    vai(pg, '2027-01-12T18:10:00+01:00'); ok(pg.evaluate(RIGA).startswith('Com’è andato l’esame di Statistics?'), 'C 4 ore dopo l\'inizio sì')
     pg.locator('.oggi-modo button', has_text='Più tardi').click(); pg.wait_for_function('() => (' + RIGA + ')() === ""'); vai(pg, '2027-01-12T22:00:00+01:00'); r1 = pg.evaluate(RIGA); vai(pg, '2027-01-13T09:00:00+01:00')
     ok(r1 == '' and 'Statistics' in pg.evaluate(RIGA), 'C «Più tardi»: torna il giorno dopo')
     pg.locator('.oggi-modo button', has_text='Rispondi').click(); pg.locator('.foglio button', has_text='Salta questo esame').click(); pg.clock.run_for(500); vai(pg, '2027-01-14T09:00:00+01:00')

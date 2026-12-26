@@ -14,7 +14,6 @@ from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, MASCOTTE_SPENTA
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-if not os.environ.get('IMC_NO_BUILD'): subprocess.run(['node', 'build.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi()
 err = []
 def ok(c, m):

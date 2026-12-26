@@ -21,13 +21,13 @@ function codTratto(c: string, w: number, k: string, p: number[][], f?: string): 
  *  riempimento. U-197: in una forma chiusa l'ultimo pezzo continua nel primo, così una forma tagliata in un punto resta un solo pezzo pieno. */
 /** Vista di disegno: la tela copre solo la parte visibile del foglio (ox, oy = scorrimento in pixel). */
 interface VistaMano { ox: number; oy: number; w: number; h: number; passo: number; veloce?: boolean; }
-const CACHE_IMG = new Map<string, HTMLImageElement>();
+const CACHE_IMG = new Map<string, HTMLImageElement>(), FOTO_ALTROVE = new Set<string>();   // cercate e non trovate: né qui né su Drive
 function imgPronta(s: string, poi?: () => void): HTMLImageElement | null {
   let i = CACHE_IMG.get(s);
   if (!i) {
     const img = new Image(); i = img; CACHE_IMG.set(s, img);
     if (!Allegati.eRif(s)) img.src = s;                     // v0.57 (A14): riferimento all'archivio allegati
-    else { const u = Allegati.subito(s); if (u) img.src = u; else Allegati.risolvi(s).then(v => { if (v) img.src = v; else CACHE_IMG.delete(s); }); }
+    else { const u = Allegati.subito(s); if (u) img.src = u; else Allegati.risolvi(s).then(v => { if (v) { FOTO_ALTROVE.delete(s); img.src = v; } else { CACHE_IMG.delete(s); if (!FOTO_ALTROVE.has(s)) { FOTO_ALTROVE.add(s); poi?.(); } } }); }
   }
   if (i.complete && i.naturalWidth) return i;
   if (poi) i.addEventListener('load', poi, { once: true });
@@ -82,7 +82,10 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
     if ((im.y + im.h) * scala < oy || im.y * scala > oy + vh) continue;
     const img = imgPronta(im.s, poi);
     if (img) g.drawImage(img, im.x * scala, im.y * scala, im.w * scala, im.h * scala);
-    else { g.fillStyle = 'rgba(120,130,160,.12)'; g.fillRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala); }
+    else { g.fillStyle = 'rgba(120,130,160,.12)'; g.fillRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala);
+      // 26/12: prima un riquadro grigio e basta. Solo sul foglio aperto, a ricerca finita: mai mentre la foto sta arrivando
+      if (v && FOTO_ALTROVE.has(im.s)) { g.save(); g.fillStyle = scuro ? '#e1e6f5' : '#3d3a35'; g.font = Math.max(13, 24 * scala) + 'px system-ui, sans-serif'; g.textAlign = 'center';
+        ['Foto non ancora qui.', 'Se l’hai aggiunta nell’app dentro Claude,', 'è solo su quel dispositivo.'].forEach((t, i) => g.fillText(t, (im.x + im.w / 2) * scala, (im.y + im.h / 2) * scala + (i - 1) * Math.max(18, 34 * scala), im.w * scala - 12)); g.restore(); } }
     if (!im.r) { g.strokeStyle = 'rgba(120,130,160,.35)'; g.lineWidth = 1; g.strokeRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala); }
   }
   if (sfondoPieno) for (const b of m.mp || []) disegnaMappaMano(g, b, scala);   // miniature ed esportazione: la mappa disegnata dentro la sua fascia

@@ -56,6 +56,7 @@ const ImportaCarte = (() => {
   /** Importa un file Drive come mazzo (o aggiorna il mazzo che già lo rappresenta). */
   async function importaFileDrive(id: string, nome: string, padre?: string, immagini?: Map<string, string>, percorso = ''): Promise<number> {
     const txt = await Drive.scaricaTesto(id);
+    if (padre && !Stato.prendi(padre)) return 0;   // 26/12: cartella eliminata altrove mentre scaricava: il file non lascia un mazzo senza padre
     const d = leggi(nome, txt);
     let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     const nomeM = d.nome || nome.replace(/\.(txt|csv|tsv|md|markdown|json)$/i, '');
@@ -72,19 +73,22 @@ const ImportaCarte = (() => {
     for (const v of voci) if (/^image\//.test(v.mimeType)) immagini.set(v.name, v.id);
     let tot = { mazzi: 1, carte: 0 };
     for (const v of voci) {
+      if (!Stato.prendi(m.id)) break;   // 26/12: eliminato intanto altrove: niente sotto-mazzi senza padre
       if (v.mimeType === 'application/vnd.google-apps.folder') { const r = await importaCartellaDrive(v.id, v.name, m.id, percorso + ' ' + nome); tot.mazzi += r.mazzi; tot.carte += r.carte; }
       else if (/\.(txt|csv|tsv|md|markdown|json)$/i.test(v.name)) { tot.carte += await importaFileDrive(v.id, v.name, m.id, immagini, percorso + ' ' + nome); tot.mazzi++; }
     }
-    m.fonte = { id, tipo: 'cartella', agg: ymd(new Date()) }; Stato.salva(m);
+    const ora = Stato.prendi<Mazzo>(m.id); if (ora) Stato.salva({ ...ora, fonte: { id, tipo: 'cartella', agg: ymd(new Date()) } });   // riletto: `m` è di prima di Drive, e rimetteva il nome vecchio o il mazzo eliminato
     return tot;
   }
+  /** Quante carte nuove o cambiate; -1 = nel file nessuna carta; -2 = il mazzo non c'è più. */
   async function aggiornaDaDrive(m: Mazzo): Promise<number> {
     if (!m.fonte) return 0;
-    if (m.fonte.tipo === 'cartella') return (await importaCartellaDrive(m.fonte.id, m.nome, m.padre)).carte;
+    if (m.fonte.tipo === 'cartella') { const n = (await importaCartellaDrive(m.fonte.id, m.nome, m.padre)).carte; return Stato.prendi(m.id) ? n : -2; }
     // 24/12: prima si rileggeva sempre come testo: da un Markdown o un JSON nascevano carte spazzatura e le correzioni non arrivavano. Nei mazzi importati prima il formato non è scritto: vale quello che ritrova
     // le domande che il mazzo ha già (JSON e Markdown per primi: la spazzatura di un aggiornamento di allora somiglia solo al testo). Test: mazzo_da_drive.py
     const pa = m.padre ? Stato.prendi<Mazzo>(m.padre) : undefined, imm = new Map<string, string>(), txt = await Drive.scaricaTesto(m.fonte.id), mie = new Set(Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === m.id).map(c => norm(c.f)));
     if (pa?.fonte?.tipo === 'cartella') for (const v of await Drive.elencaCompleti(pa.fonte.id)) if (/^image\//.test(v.mimeType)) imm.set(v.name, v.id);   // le immagini accanto al file, come all'importazione
+    if (!Stato.prendi(m.id)) return -2;
     let d = m.fonte.est ? leggi('x.' + m.fonte.est, txt) : undefined;
     for (const e of d ? [] : ['json', 'md']) try { const x = leggi('x.' + e, txt); if (e === 'json' || x.carte.some(c => mie.has(norm(c.f)))) { d = x; break; } } catch { /* non è un JSON */ }
     d ||= leggi('x.txt', txt); if (!d.carte.length) return -1;   // un file di cui non si riconosce niente non svuota il mazzo
@@ -136,8 +140,8 @@ const ImportaCarte = (() => {
       { testo: '🗑 Elimina mazzo e carte', valore: 'del', pericolo: true }]).then(async r => {
       if (r === 'carta') editorCarta(m.id);
       if (r === 'sotto') { const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', ''); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
-      if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); avviso(n < 0 ? 'Nel file non trovo carte: il mazzo resta com’è.' : n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
-      if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
+      if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); if (n < -1) nonCe('mazzo'); else avviso(n < 0 ? 'Nel file non trovo carte: il mazzo resta com’è.' : n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
+      if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { const ora = Stato.prendi<Mazzo>(m.id); if (ora) Stato.salva({ ...ora, nome: n, ...Carte.collega(n) }); else nonCe('mazzo'); } }
       if (r === 'esp') r = await chiedi('Condividi o esporta «' + m.nome + '»', [{ testo: 'A un compagno', valore: 'comp', sotto: 'Un file da mandare: solo le carte, senza i tuoi dati.' }, { testo: 'Per Anki o Quizlet', valore: 'anki', sotto: 'Un file di testo da importare lì.' }]);
       if (r === 'comp') conCompagno(() => CondividiMazzo.apri(m));
       if (r === 'anki') void caricaChunk('carte-pilota.js', () => typeof esportaMazzo !== 'undefined').then(() => esportaMazzo(m));

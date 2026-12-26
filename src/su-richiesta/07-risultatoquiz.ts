@@ -28,7 +28,7 @@ function disegnaRisultatoQuiz(app: HTMLElement, prove: VoceQuiz[], esame: boolea
   if (esame) {
     const argomenti = new Map<string, { giuste: number; errate: number; omesse: number }>();
     for (const x of prove) {
-      const t = trovaScheda(x.d.sk), titolo = t ? Studio.etichetta(t.k) : x.d.sk;
+      const t = trovaScheda(x.d.sk), titolo = t ? Studio.etichetta(t.k) : ArchivioQuiz.quiz(x.d.sk)?.titolo || x.d.sk;
       const conta = argomenti.get(titolo) || { giuste: 0, errate: 0, omesse: 0 };
       if (x.picked === null) conta.omesse++;
       else if (x.ok) conta.giuste++;

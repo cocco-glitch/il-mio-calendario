@@ -85,7 +85,7 @@ const Lettore = (() => {
           const t = compito = pag.render({ canvasContext: tela.getContext('2d'), viewport: vp });
           try { await t.promise; } finally { if (compito === t) compito = null; }
         } catch (e: any) {
-          if (mio !== giro || chiuso || e?.name === 'RenderingCancelledException') return;
+          if (mio !== giro || chiuso) return;   // 26/12: annullato senza che nessuno abbia cambiato pagina = un pezzo del PDF non è arrivato: prima restava un foglio bianco
           cur = null;
           area.replaceChildren(salvato ? FontiStudioDrive.vista(salvato[p - 1], zoom) : h('div.vuoto.centro', { role: 'status' }, 'Non riesco a leggere questa pagina: chiudi e riapri il PDF.'));   // N54: prima restava il disegno della pagina di prima
           console.warn('[Lettore] pagina ' + p, e);

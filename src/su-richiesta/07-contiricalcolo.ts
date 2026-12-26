@@ -1,5 +1,7 @@
 // 07-contiricalcolo.ts — 23/12/2026: i conti di «Ricalcola» che non disegnano niente (lavoro svolto nei materiali e perché un argomento conta). Nel chunk piano-crea.js, che ha spazio: ricalcola.js con loro supererebbe gli 8 KB decisi dall'utente.
 type StatoR = Awaited<ReturnType<typeof AdattaPiano.svolto>>;
+/** Che cosa serve perché entrino tutte le lezioni: ore, intensità, se con la fascia 8-23, minuti del giorno più pieno. o = 0: niente basta. */
+interface ServeR { o: number; L?: number; larga?: boolean; quiz?: boolean; pieno?: number; /** ci sono giorni con una fascia più corta di `o` */ corti?: boolean; finale?: string }
 interface RigaR { p: PkPianoAI; data: string; rim: Set<string>; s?: StatoR }
 
 const ContiRicalcolo = (() => {
@@ -34,16 +36,39 @@ const ContiRicalcolo = (() => {
     if (r.p.giorni.some(g => g.voci.some(v => v.uid === uid && !v.isRipassoFSRS && Studio.stepFatto(v.k)))) out.push('spuntato da te');
     return { testo: (male ? 'Da ripassare: ' + ok + ' giuste su ' + fatte + (out.length ? '. ' : '') : '') + maiuscola(out.join(', ') || (male ? '' : 'tempo di studio registrato')), peggio: fatte ? ok / fatte : 2 };
   }
+  /** I minuti di studio del giorno più pieno, contati sul calendario. */
+  function pieno(piani: PkPianoAI[]): number {
+    const m: Record<string, number> = {}, oggi = ymd(new Date()); for (const p of piani) for (const g of p.giorni) if (g.data >= oggi) for (const v of g.voci) m[g.data] = (m[g.data] ?? PianiAI.minutiAltriPiani(g.data)) + (v.min || 0);
+    return Math.max(0, ...Object.values(m));
+  }
+  const min = (s: string) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+  /** Ore della fascia più lunga fra i giorni scelti, a mezz'ore intere: oltre il limite serale non si studia. */
+  const fascia = (l: VincoliPianoAI[], quale: (...x: number[]) => number): number => Math.floor(quale(...l.flatMap(v => v.finestreSettimanali.map(f => Math.min(min(f.oraFine), Math.max(Pianificatore.LIMITE_SERA, min(v.limiteSera || '00:00'))) - min(f.oraInizio)))) / 30) / 2;
+  const oreP = (o: number) => o < 1 ? 'mezz’ora' : (o < 2 ? '1 ora' : Math.floor(o) + ' ore') + (o % 1 ? ' e mezza' : '');
+  const nomeL = (L: number) => '«' + (L > 3 ? 'Personalizzata' : Pianificatore.configLivello(L).nome.replace(/ \(.*/, '')) + '»';
+  /** 26/12 (frasi dell'utente): che cosa serve per far entrare tutte le lezioni. `L0` = intensità di adesso. */
+  function serve(s: ServeR, L0: number): string {
+    const quiz = s.quiz ? ' e i quiz' : '';
+    if (!s.o) return s.finale || 'Nemmeno studiando dalle 8 alle 23 entrano tutte le lezioni: sposta la data dell’esame o togli qualcosa.';
+    if (s.larga) return 'Nella tua fascia non entrano. Fra le 8 e le 23 sì, con ' + oreP(s.o) + ' al giorno' + (s.L! > L0 ? ' e intensità ' + nomeL(s.L!) : '') + '.';
+    return s.L! > L0 ? 'Entrano tutte le lezioni' + quiz + ' con l’intensità ' + nomeL(s.L!) + (s.L! > 3 ? ' (pause più corte)' : '') + ', fino a ' + oreP(Math.ceil(s.pieno! / 30) / 2) + ' al giorno.'
+      : 'Con ' + oreP(s.o) + ' al giorno' + (s.corti ? ' nei giorni più lunghi' : '') + ' entrano tutte le lezioni' + quiz + '.';
+  }
+  const sale = (l: number, o: number): string => 'Per ' + oreP(o) + ' al giorno l’intensità passa a «' + AdattaPiano.configPer(l, o).nome + '».';
+  const passa = (s: ServeR, L0: number): string => 'Passa a ' + (s.larga ? oreP(s.o) + ', 8-23' : s.L! > L0 ? nomeL(s.L!).slice(1, -1) : oreP(s.o));
+  /** Il limite sono i giorni tenuti per il ripasso finale, decisi quando l'esame era lontano. */
+  function finale(data: string, n: PkPianoAI): string {
+    const g = n.vincoliAI.giorniFinale ?? 7; return 'Non basta il tempo per le lezioni nuove: finiscono il ' + fmt(daYmd(Pianificatore.finestraFinale(data, g).fineNuovi), { day: 'numeric', month: 'long' }) + ', poi ' + g + ' giorni sono per il ripasso finale. Sposta l’esame o togli qualcosa.';
+  }
   /** 23/12 (rilievo di D): le ore scritte si riempiono davvero? Orari e pause possono tenere il giorno più pieno sotto: allora si dice quanto fa, contato sul calendario. */
   function coda(piani: PkPianoAI[], ore: number): string {
-    const m: Record<string, number> = {}, oggi = ymd(new Date()); for (const p of piani) for (const g of p.giorni) if (g.data >= oggi) for (const v of g.voci) m[g.data] = (m[g.data] ?? PianiAI.minutiAltriPiani(g.data)) + (v.min || 0);
-    const x = Math.max(0, ...Object.values(m)); const c = piani.reduce((t, p) => Math.min(t, p.pausa || 10), 10);
+    const x = pieno(piani), c = piani.reduce((t, p) => Math.min(t, p.pausa || 10), 10);
     return (x > ore * 60 - 30 ? 'Il piano usa comunque le tue ore' : 'Il giorno più pieno arriva a ' + durata(x).trim() + ' di studio') + (c < 10 ? ', con pause più corte, anche di ' + c + ' minuti.' : '.');
   }
   /** 24/12 (1.4, N2–N6): un controllo solo dei campi, per «Crea piano», le schede e «Ricalcola». Ci si ferma prima del conto e si dice che cosa
    *  correggere: nessun valore cambia da solo. '' = tutto a posto. Senza `da` la fascia non si guarda. */
   function campi(c: { ore: string; giorni: number; da?: string; a?: string; sera?: string }): string {
-    const o = leggiNumero(c.ore), m = (s: string) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+    const o = leggiNumero(c.ore), m = min;
     if (!(o >= .5 && o <= 14)) return 'Ore al giorno: scrivi un numero fra 0,5 e 14.';
     if (!c.giorni) return 'Scegli almeno un giorno di studio.';
     if (c.da == null) return '';
@@ -57,14 +82,27 @@ const ContiRicalcolo = (() => {
    *  generale non contano, i ripassi e mezza lezione sì. */
   const soloRiposo = (n: PkPianoAI): boolean => !n.giorni.some(g => g.data >= ymd(new Date()) && g.voci.some(v => v.uid && !Studio.stepFatto(v.k, n)));
   const vuoto = (r: RigaR, n: PkPianoAI): boolean => !Object.values(r.s!.fatti).some(f => f.quota > 0) && soloRiposo(n);
+  /** 28/12 (G): lezioni e quiz tutti fatti. Non basta «0 argomenti restano», che conta le lezioni: con i quiz da fare direbbe il falso. */
+  /** Le lezioni entrano, qualche quiz o mappa no. */
+  const monco = (x: EsitoR) => / · (Elaborazione|Applicazione|Transfer)/.test(x.n.nota || '');
+  const finito = (x: EsitoR): boolean => { const { r, n } = x, l = r.p.giorni.flatMap(g => g.voci).filter(v => v.uid && !v.isRipassoFSRS && !v.speciale); return !x.fuori[0] && !monco(x) && !!l[0] && l.every(v => r.s!.fatta(v)) && !n.giorni.some(g => g.voci.some(v => v.uid && !v.isRipassoFSRS && !r.s!.fatta(v))); };
+  const tuttoFatto = (l: EsitoR[]): string => 'Hai già fatto tutto' + (l.every(x => soloRiposo(x.n)) ? '.' : ': fino all’esame restano solo i ripassi.');
   /** Quello che si dice prima di confermare di un piano che si salva: ultimi giorni (`vicino`), o niente da fare fino all'esame. '' = c'è da fare. */
   function limiti(n: PkPianoAI, vicino: boolean): string {
     const s = soloRiposo(n), m = nomeMateria(n.vincoliAI.materiaCodice);
     return vicino ? m + ': in questi ultimi giorni il piano non mette argomenti nuovi' + (s ? ', e nei giorni scelti non entra nessun ripasso.' : '.') : s ? m + ': fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.' : '';
   }
+  const simulazioni = (l: EsitoR[]) => l.flatMap(x => x.n.giorni.flatMap(g => g.voci.filter(v => /^📝/.test(v.t)).map(v => v.k)));
+  /** Le simulazioni senza posto, dalla nota dei piani, in una frase sola: con più piani c'è la materia, e se mancano tutte si dice così. */
+  function perse(l: EsitoR[]): string {
+    const m = l.flatMap(x => { const t = /^(.*? la simulazione )([^.:]+)([^.]*\.)/.exec(x.n.nota || ''); return t ? [[t[1], (l[1] ? 'di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' : '') + t[2], t[3]]] : []; });
+    return !m[0] ? '' : l[1] && m.length === l.length && !simulazioni(l)[0] ? m[0][0].replace('la sim', 'nessuna sim').trim() + m[0][2] : m[0][0] + m.map(x => x[1]).join(', ') + m[0][2];
+  }
+  /** Un taglio che toglie una simulazione che senza tagli ci sarebbe non si consiglia. */
+  const tiene = (x: EsitoR[], base: EsitoR[]): boolean => { const k = simulazioni(x); return simulazioni(base).every(y => k.includes(y)); };
   const nessuna = (nomi: string[]): string => 'Per ' + nomi.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.';
   /** Esame oltre 2 anni: spesso è un anno sbagliato. Si chiede, non si vieta. */
   const lontana = async (d: string): Promise<boolean> => giorniA(d) <= 730 || await chiedi('L’esame è il ' + fmt(daYmd(d), { day: 'numeric', month: 'long', year: 'numeric' }) + '?',
     [{ testo: 'Sì, la data è giusta', valore: 'si' }], 'Mancano più di due anni: il piano avrà ' + giorniA(d) + ' giorni.') === 'si';
-  return { svolti, perche, coda, campi, lontana, vuoto, limiti, nessuna };
+  return { svolti, perche, coda, pieno, fascia, oreP, sale, serve, passa, finale, campi, lontana, vuoto, limiti, nessuna, perse, tiene, monco, finito, tuttoFatto };
 })();

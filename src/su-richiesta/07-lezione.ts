@@ -493,7 +493,8 @@ const Lezione = (() => {
           const r = ultimo(d) === 0 ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
           return;
         }
-        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q }) as HTMLTextAreaElement;
+        // 26/12: si salva mentre si scrive: prima, senza la correzione di Wind (rifiuto, attesa, app chiusa), il testo spariva. Già corretta in un'altra finestra: testo e giudizio restano insieme
+        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { if (d.giudizio == null) { d.risposta = campo.value; void salva(lz); } } }, d.risposta || '') as HTMLTextAreaElement;
         // L-B (21/12): nella PWA senza chiave nessuno legge la risposta: la confronti tu con quella del libro (0 token), l'esito è uguale
         const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); };
         const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,

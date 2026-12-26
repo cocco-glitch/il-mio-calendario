@@ -176,9 +176,18 @@ function staScrivendo(): boolean {
  *  una volta, alla chiusura dell'ultimo visore; se chi chiude ridisegna già da sé (alChiudi), disegna() toglie il segno e basta quello. */
 let daRidisegnare = false;
 const visoreAperto = () => !!document.querySelector('dialog.visore');
+/** 26/12: ridisegnare col dito giù sostituiva la voce premuta, e il tocco andava perso. Si aspetta il click (entro 300 ms dal rilascio), al massimo 1,5 s da quando si è premuto.
+ *  Solo dita sulla schermata (non su fogli e visori). Dito spostato, gesto interrotto, fuoco perso o pagina nascosta: niente attesa. */
+let ditoGiu = 0, ditoFine = 0, ditoSu = 0, ditoDove = [0, 0];
+const ditoVia = () => { ditoGiu = 0; if (ditoFine) { clearTimeout(ridisegnoRinviato); ridisegnoRinviato = window.setTimeout(disegnaDaDati); } };
+addEventListener('pointerdown', e => { clearTimeout(ditoSu); ditoGiu = (e.target as Element).closest?.('#app') ? Date.now() : 0; ditoDove = [e.clientX, e.clientY]; }, true);
+addEventListener('pointerup', e => { if (Math.hypot(e.clientX - ditoDove[0], e.clientY - ditoDove[1]) > 10) ditoVia(); else ditoSu = window.setTimeout(ditoVia, 300); }, true);
+for (const n of ['click', 'change', 'pointercancel', 'touchcancel', 'blur', 'visibilitychange']) addEventListener(n, e => { if (n !== 'blur' || e.target === window) ditoVia(); }, true);
 function disegnaDaDati(): void {
   clearTimeout(ridisegnoRinviato);
   if (visoreAperto()) { daRidisegnare = true; return; }
+  const ora = Date.now(); if (ditoGiu && ora < (ditoFine ||= ditoGiu + 1500)) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, ditoFine - ora); return; }
+  ditoFine = 0;
   if (staScrivendo()) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, PAUSA_SCRITTURA - (Date.now() - ultimoTasto) + 20); return; }
   disegna();
 }
@@ -199,7 +208,7 @@ function traguardoPiani(): void {
 function disegna(): void {
   if (Blocco.ferma()) return;
   const app = document.getElementById('app')!;
-  daRidisegnare = false;
+  daRidisegnare = false; ditoFine = 0; clearTimeout(ridisegnoRinviato);   // ciò che era rimandato è in questo disegno
   try { traguardoPiani(); } catch (_) { /* dati in caricamento: al prossimo disegno */ }
   const fuoco = ricordaFuoco(app);
   const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));

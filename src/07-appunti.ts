@@ -401,12 +401,19 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (v.segnale.aborted || !cambiato && !seg?.aspetta()) seg?.riprendi();   // prima ciò che è cambiato altrove, poi l'aggiunta (mai a penna giù)
     if (pagine.length) pagina!.inserisci(pagine);
     if (t) testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n';
-    modifica(); salvaOra(); if (!anteprima.hidden) lettura(); return true;
+    modifica(); salvaOra(); if (!anteprima.hidden) lettura();
+    await Stato.scritto(); return !Stato.inAttesa(ap.id);   // 26/12: «8 pagine inserite» usciva prima della scrittura, e 6 MB non stanno nella copia d'emergenza: chi chiudeva subito le perdeva. Non scritta: lo dice già Stato, e «inserite» non si dice
   };
   const aggiungiTesto = (t: string) => void allega(t);
   const aggiungiDomande = (r: string[]) => void allega('## Domande\n' + r.join('\n')).then(si => si ? avviso('🃏 ' + r.length + ' domande aggiunte.') : nonAggiunto('Domande'));
-  const nonAggiunto = (nome: string) => avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);
+  const nonAggiunto = (nome: string) => Stato.prendi(ap.id) && Stato.inAttesa(ap.id) || avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);   // in attesa può essere l'eliminazione stessa: si tace solo se l'appunto c'è (lo dice già Stato)
   appuntoAperto = { id: ap.id, segnale: v.segnale, allega };
+  /** « «titolo»» se adesso l'appunto non è a schermo: l'avviso dice dov'è finito il file (frase dell'utente, 25/12). Senza titolo: «Appunto», come nell'elenco. */
+  const altrove = (): string => {
+    if (appuntoAperto?.id === ap.id && !appuntoAperto.segnale.aborted) return '';
+    const t = [...(Stato.prendi<Appunto>(ap.id) || ap).titolo.trim() || 'Appunto'];
+    return ' «' + (t.length > 60 ? t.slice(0, 59).join('').trimEnd() + '…' : t.join('')) + '»';
+  };
   const occhio = h('button', { title: 'Lettura', 'aria-label': 'Lettura', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) lettura(); } }, '👁');
   const barra = h('div.appunto-barra', null,
     h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'),
@@ -509,19 +516,20 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (/\.(txt|md|docx)$/i.test(f.name) || f.type.startsWith('text/')) {   // 156: testo e Word dal lettore unico (lettore-file.js)
       await caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined');
       const t = await LettoreFile.testo(f).catch(e => { avviso('Non riesco a leggere «' + nome + '»: ' + e.message, 8000); return ''; }); if (!t) return;
-      if (await allega('## ' + nome + '\n' + t.trim())) avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto'); else nonAggiunto(nome); return;
+      if (await allega('## ' + nome + '\n' + t.trim())) avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto' + altrove()); else nonAggiunto(nome); return;
     }
     if (modo !== 'mano') modo = 'mano';
     await mostraModo();
     if (!pagina) return;
     try {
       avviso('📎 Preparo «' + nome + '»…', 20000);
-      // C (17/12): la foto entra come pagina e, se l'OCR è sicuro (OcrPdf, confidenza ≥ 45), anche col testo letto sul dispositivo
+      // C (17/12): la foto entra come pagina e, se l'OCR è sicuro (OcrPdf, confidenza ≥ 45), anche col testo letto sul dispositivo; se l'OCR non parte entra lo stesso (26/12: prima si perdeva)
       const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f, max, da) : await Promise.all([fotoInImmagine(f),
-        caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined').then(() => LettoreFile.testo(f), () => '')]).then(([i, t]) => ({ pagine: [i], testo: t }));
+        caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined').then(() => LettoreFile.testo(f)).catch(() => '')]).then(([i, t]) => ({ pagine: [i], testo: t }));
       if (!await allega(r.testo.trim() && '## Dal file: ' + nome + '\n' + r.testo.trim(), r.pagine)) { nonAggiunto(nome); return; }
       const crea = r.testo.trim() ? () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, aggiungiDomande, { nome, testo: r.testo }) : undefined;
-      avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (r.testo.trim() ? ' · testo copiato sotto' : '') + (v.segnale.aborted ? '.' : '. Scrivici sopra con la penna.'), 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
+      const dove = altrove();
+      avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (dove && ' in' + dove) + (r.testo.trim() ? ' · testo copiato sotto' : '') + (dove ? '.' : '. Scrivici sopra con la penna.'), 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
     } catch (e: any) { avviso('Non riesco ad aprire «' + nome + '»: ' + (e && e.message || e), 8000); }
   }
   // F (09/12): gli strumenti dell'appunto stanno nel ⋯ della barra della penna (prima 5 pulsanti in più in una barra che scorreva)

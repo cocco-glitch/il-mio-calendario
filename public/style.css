@@ -289,7 +289,7 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 .riga.pai-riga-data { align-items: flex-start; padding: 8px 0; } .pai-riga-data > .riga-eti { padding-top: 10px; }
 .pai-data { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .rich-esito { list-style: none; padding: 0; margin: 8px 0; }
-.lp-libro select { display: block; width: 100%; margin-top: 6px; } .lp-male:empty { display: none; } .lp-riga { padding: 10px 0; border-top: 1px solid var(--linea); } .reg-chiave { margin-bottom: 14px; } .reg-riga p { margin: 2px 0 0; } .reg-riga .chip { min-height: 44px; } .reg-butta { color: var(--rosso); margin-left: auto; } .lp-riga > div { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .lp-riga .campo-num { width: 3.6em; padding-inline: 4px; text-align: center; flex: none; } .lp-riga span { flex: 1; min-width: 0; } .lp-riga .btn-testo { flex: none; padding-inline: 4px; } .reg-riga p .btn-testo { margin: -12px 0 -6px -4px; }
+.lp-libro select { display: block; width: 100%; margin-top: 6px; } .lp-male:empty { display: none; } .lp-riga { padding: 10px 0; border-top: 1px solid var(--linea); } .reg-chiave { margin-bottom: 14px; } .reg-riga p { margin: 2px 0 0; } .reg-riga .chip { min-height: 44px; } .reg-butta { color: var(--rosso); margin-left: auto; } .lp-riga > div { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .lp-riga .campo-num { width: 3.6em; padding-inline: 4px; text-align: center; flex: none; } .lp-riga span { flex: 1; min-width: 0; } .lp-riga .btn-testo { flex: none; padding-inline: 4px; } .reg-riga p .btn-testo { display: block; margin: -12px 0 -6px -4px; }
 .pai-carico { margin: 8px 0 0; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); } .pai-carico p { margin: 0 0 4px; } .pai-carico .chips { margin-top: 8px; }   /* 18/12: studio impegnativo per persona (avviso, non taglio) */
 .pai-quando, .pai-nota-ore, .pai-g-ore { font-size: var(--t-1); font-variant-numeric: tabular-nums; }
 .pai-giorni-riga { padding: 8px 0; }
@@ -420,9 +420,9 @@ body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
 /* 25/12: «N modifiche non salvate… un’altra finestra» resta finché non lo si tocca: in una lezione o in un quiz coprirebbe le risposte, quindi aspetta che si chiudano */
-.visore .avviso[data-testo*="un’altra finestra"] { display: none; }
+.visore .avviso[data-testo*="da un’altra finestra"] { display: none; }
 /* e insieme a lui si vede un solo altro avviso, il più nuovo; quello di prima torna quando il nuovo se ne va */
-#avvisi:has([data-testo*="un’altra finestra"]) .avviso:not([data-testo*="un’altra finestra"]):has(~ .avviso:not([data-testo*="un’altra finestra"])) { display: none; }
+#avvisi:has([data-testo*="da un’altra finestra"]) .avviso:not([data-testo*="da un’altra finestra"]):has(~ .avviso:not([data-testo*="da un’altra finestra"])) { display: none; }
 body:has(#pillole > *) #avvisi#avvisi { bottom: calc(env(safe-area-inset-bottom) + 84px + var(--pila, 52px)); }   /* 24/12: sopra tutta la pila delle pillole, che ne copriva il testo */
 body:has(#timer-barra):not(:has(.visore)):has(#pillole > *) #avvisi#avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 82px * var(--scala, 1) + var(--pila, 52px)); }
 body:has(#pillole.su-tastiera > *) #avvisi#avvisi#avvisi { bottom: calc(var(--tastiera) + 16px + var(--pila, 52px)); }
@@ -430,7 +430,7 @@ body:has(#pillole.su-tastiera > *) #avvisi#avvisi#avvisi { bottom: calc(var(--ta
   :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
   :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
 }
-.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; transform-origin: calc(var(--ox, 50% * var(--scala, 1)) / var(--scala, 1)) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
+.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; overflow-wrap: anywhere; transform-origin: calc(var(--ox, 50% * var(--scala, 1)) / var(--scala, 1)) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
 @keyframes avviso-nasce { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 
 /* ---------- PC / tablet largo: barra laterale al posto della tab bar ---------- */
@@ -451,6 +451,7 @@ body:has(#pillole.su-tastiera > *) #avvisi#avvisi#avvisi { bottom: calc(var(--ta
   .testata-azioni:has(.solo-pc) .solo-pc { display: grid; } #app:has(.solo-pc) .fab { display: none; }
   .pagina.cal { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(150px, 24%); gap: 6px 8px; padding-top: 2px; }
   .pagina.cal > :last-child { grid-column: 1 / -1; }
+  .pagina.cal:has(.giorno-sel, .agenda) { height: auto; } .pagina.cal :is(.giorno-sel, .agenda) { margin-bottom: 12px; padding-bottom: 0; }   /* 25/12: alta quanto il contenuto, o l'ultimo impegno resta dietro la barra */
   .cal-barra { flex-flow: row wrap; gap: 6px 8px; } .cal-nav { flex: 1 1 230px; } .cal-titolo { font-size: 16px; white-space: nowrap; } .cal-barra .segmenti { flex: 1 1 236px; }
   .gr-giorno { flex-direction: row; justify-content: center; gap: 6px; padding: 4px 0; min-height: 36px; } .gr-scroll { padding-bottom: 12px; }
   .gr-fascia:not(:has(.gr-fascia-col ~ .gr-fascia-col)) { max-height: 62px; overflow-y: auto; }   /* Giorno: tante voci «tutto il giorno» scorrono, le ore restano */
@@ -2049,7 +2050,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz > .lz-bar { grid-row: 1; } .lz > .lz-pos { grid-row: 2; } .lz > .lz-livelli { grid-row: 3; } .lz > .lz-nav { grid-row: 5; margin-top: 12px; }
   /* le zone che scorrono lasciano 4 px per l'ombra dell'evidenziatore (p.ora), senza scorrimento laterale */
   .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
-  .lz > .lz-testo { grid-row: 4; }
+  .lz > .lz-testo { grid-row: 4; } .lz.ascolto > .lz-testo::after { content: ""; display: block; height: 70%; }   /* 25/12 (ok dell'utente): a voce accesa anche l'ultima frase sale in cima e la sua figura ha posto sotto */
   .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
   body:has(#pillole > *) .visore-corpo:has(> .lz)::after { content: none; } body:has(#pillole > *) .lz { height: calc(100% - var(--pila, 52px) - 76px); }   /* 24/12: qui scorrono le colonne: si accorciano, invece di allungare la pagina */
   .lz-lato > .lz-dom:first-child, .lz-lato > .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }

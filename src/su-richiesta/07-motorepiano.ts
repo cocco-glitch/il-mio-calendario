@@ -410,7 +410,9 @@ const MotorePiano = (() => {
       return out;
     };
     // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
-    const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
+    /** 28/12 (F): D−5 e D−2 sono revisione solo se la simulazione del giorno prima c'è (`c`) o è già passata: con la settimana finale di 5 giorni D−6 restava fuori, e a D−5 non c'era niente da rivedere. */
+    const rivede = (g: GiornoCapacita, c: (d: string) => unknown) => { const n = diff(g.data, v.dataTarget), d = piu(g.data, -1); return (n === 5 || n === 2) && d >= fin.inizio && (d < o.oggi || !!c(d)); };
+    const cum = lavoro.filter(g => g.data >= fin.inizio && ![3, 6].includes(diff(g.data, v.dataTarget)) && !rivede(g, d => lavoro.some(x => x.data === d)));
     let finali: UnitaAI[] = [];
     /** La data va bene per il compito: niente argomenti nuovi nella settimana finale (blocco 6), L3 e L4 qualche giorno dopo la lezione. */
     const nelGiorno = (c: Compito, d: string): boolean => {
@@ -492,7 +494,7 @@ const MotorePiano = (() => {
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
       let restoFin = tetto - (usato.get(g.data) || 0);
       if (g.data >= fin.inizio && restoFin >= 30) {
-        const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2, i = cum.indexOf(g);
+        const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = rivede(g, d => voci.get(d)?.some(x => /^📝/.test(x.t))), i = cum.indexOf(g);
         const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
         if (metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
           t: sim ? '📝 Simulazione d\'esame (D−' + dm + ')' : dopoSim ? '🔍 Revisione degli errori della simulazione' : '📚 Settimana finale: quiz cumulativo + ripassi',
@@ -516,6 +518,10 @@ const MotorePiano = (() => {
     const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])
       .concat(ripassi.filter(r => r.data && r.data < v.dataTarget).map(r => r.voce.t), finali.map(u => 'Set finale · ' + u.titolo));
     const avanzi = esclusi.length;
+    /** 28/12 (G): la simulazione che non entra, per qualunque motivo (giorno occupato, taglio, poche ore), si perdeva in silenzio. Si dice in testa alla nota, che anche Ricalcola mostra. Oggi no: può essere già fatta. */
+    const perse = [6, 3].map(n => piu(v.dataTarget, -n)).filter(d => d > o.oggi && d >= fin.inizio && !voci.get(d)?.some(x => /^📝/.test(x.t)))
+      .map(d => { const g = +d.slice(8); return (g === 8 || g === 11 ? 'dell’' : 'del ') + (g === 1 ? '1°' : g) + ' ' + new Date(d + 'T12:00').toLocaleDateString('it-IT', { month: 'long' }); });
+    const senzaSim = perse[0] ? (v.gradino! > 1 ? 'Con questa scelta non' : 'Non') + ' c’è posto per la simulazione ' + perse.join(' e ') + (v.gradino! > 1 ? '.' : ': libera un po’ di tempo ' + (perse[1] ? 'in quei giorni' : 'quel giorno') + ', poi ricalcola.') : '';
     const gg: GiornoPianoAI[] = giorni.filter(g => voci.get(g.data)!.length).map((g, i) => ({ data: g.data, n: i + 1, voci: voci.get(g.data)! }));
     return {
       formato: 'pacchetto-studio', tipo: 'piano', id: o.pid, titolo: o.titolo || '✨ Piano intelligente ' + v.materiaCodice, aggiornato: new Date().toISOString(),
@@ -525,7 +531,7 @@ const MotorePiano = (() => {
       capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
       livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
       ...(pausaMin < pausaBio ? { pausa: pausaMin } : {}),
-      nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
+      nota: [senzaSim, avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : ''].filter(Boolean).join(' ') || undefined,
     };
   }
 

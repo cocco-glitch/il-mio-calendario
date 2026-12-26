@@ -118,7 +118,6 @@ const Ponte = (() => {
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl }); ricorda(KP, { s: x.prima.uniti || [] }); void pulisci().catch(() => 0);
       vers = {}; for (const r of x.records) if (r && r.id) vers[r.id] = r.updatedAt || 0;
       ricorda(KV, vers); ricevuta(vers, Date.parse(x.prima.salvatoIl) || 0);
-      if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
       Scambio.segna('r', x.records.length);   // trasferimento sicuro (21/12): la riga unica
       return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
     }
@@ -206,7 +205,7 @@ const Ponte = (() => {
     if (nuove.length) {
       // C-8 (22/12): come la sync di Drive, niente record di un altro account (un backup di un altro importato in Claude)
       const io = Privacy.accLocale(), presi = [...tutti.values()].filter(r => !io || !(r as RecAcc).acc || (r as RecAcc).acc === io), altrui = tutti.size - presi.length;
-      const { c, n: m } = await unisci(presi); n = m; if (n) Drive.programma();   // C-13 (22/12): se no restavano su questo dispositivo fino alla modifica dopo
+      const { c, n: m } = await unisci(presi); n = m;
       Scambio.segna('r', tutti.size);
       const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
       if (c.nuovi + c.aggiornati + c.saltati + altrui) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + (altrui ? ' · ' + altrui + ' di un altro account, non presi' : '') + '.', 8000);   // anche i saltati: mai in silenzio
@@ -238,7 +237,14 @@ const Ponte = (() => {
   async function unisci(rs: Rec[]): Promise<{ c: ContoUnione; n: number }> {
     await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
     const v = rs.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
-    return { c: Riepilogo.conta(v, 'unisci', true), n: Stato.unisci(v, 'unisci', true) };
+    const c = Riepilogo.conta(v, 'unisci', true), n = Stato.unisci(v, 'unisci', true);
+    if (n) Drive.programma();   // C-13 (22/12): se no restavano su questo dispositivo fino alla modifica dopo; nell'artefatto: copia nella Nuvola di Claude
+    // 26/12: chi chiama segna i dati come letti e non li rilegge più, quindi si aspetta che siano sul disco. Prima, chiudendo l'app in quel momento, oltre i 5 MB della
+    // copia d'emergenza si perdevano (300 appunti su 300) e la serie restava segnata come presa. Disco che rifiuta: non si segna, si rileggono al giro dopo.
+    // Si riaspetta: in attesa può essere un'eliminazione fatta qui nel frattempo, che non è un guasto. Se il disco rifiuta non c'è niente da aspettare
+    const manca = () => v.some(r => Stato.inAttesa(r.id)); await Stato.scritto(); for (let i = 3; i-- && manca();) await Stato.scritto();
+    if (manca()) throw Error('Dati ricevuti, ma non ancora salvati su questo dispositivo.');
+    return { c, n };
   }
   const NESSUNO = 'Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.';
   const guasto = (tocco: boolean, e: unknown): void => { if (tocco) avviso(String((e as Error)?.message || e).slice(0, 200), 8000); else console.warn('[Ponte]', e); };

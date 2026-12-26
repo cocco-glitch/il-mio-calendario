@@ -26,8 +26,11 @@ const SessioneQuiz = (() => {
       await caricaMotoreStudio();
       ComponiQuiz.riprendi(r); return;
     }
-    await QuizApp.apri(r.pk, r.m, r.micro, r.scheda, r.generato ? () => r.dati.domande : undefined,
-      { occh: r.info?.occh || 'Quiz ripreso', titolo: r.info?.titolo || r.scheda.titolo, ...r.info, sessione: r.id, strumenti: r.strumenti });
+    // R4 (26/12): un quiz creato in app, aperto tutto e non finito, si riprende come da «I miei quiz», con le domande di adesso (aggiunte, corrette): da Oggi restava la copia di quando era stato aperto
+    const q = !r.stato.finito && !r.info?.verifica && !r.info?.diagnostica && ArchivioQuiz.quiz(r.scheda.id), ora = q ? [...q.domande, ...Banca.aggiunte(q.id, q.domande)] : [],
+      tutto = q && aperta(q.id, r.micro, r.info?.modo, ora.map(d => d.id))?.id === r.id;
+    await QuizApp.apri(r.pk, r.m, r.micro, r.scheda, tutto ? () => q.domande : r.generato ? () => r.dati.domande : undefined,
+      { occh: r.info?.occh || 'Quiz ripreso', titolo: r.info?.titolo || r.scheda.titolo, ...r.info, sessione: tutto ? undefined : r.id, strumenti: r.strumenti });
   }
   let attivo: HTMLElement | null = null, termina: (() => void) | undefined, rilascio = Promise.resolve();
   let avvisato = 0;
@@ -88,7 +91,7 @@ const SessioneQuiz = (() => {
       toccoFuori(d, () => d.close(), e => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
       document.body.appendChild(d); d.showModal();
     }
-    const mostraNota = (x: VoceQuiz, indice: number) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, indice, schede, salva, stato, bottone, seSalvato), no(d)));
+    const mostraNota = (x: VoceQuiz) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, schede, salva, stato, bottone, seSalvato), no(d)));
     /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. 144 allineamento 1: sono `.segmenti` (scivolo dell'evidenza). */
     function schede(nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void): { barra: HTMLElement; avvia: () => void } {
       const barra = h('div.segmenti.qz-schede', { role: 'tablist', 'aria-label': nome });
@@ -103,7 +106,7 @@ const SessioneQuiz = (() => {
     }
     const conNota = (x: VoceQuiz) => !!x.nota?.trim() || !!(x.notaMano && !manoVuota(x.notaMano));
     const icona = (simbolo: string, nome: string, fai: () => void) => h('button.chip.qz-icona', { type: 'button', 'aria-label': nome, title: nome, onclick: fai }, simbolo) as HTMLButtonElement;
-    const note = icona('📝', 'Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
+    const note = icona('📝', 'Note rapide', () => mostraNota(corrente()));
     const svolgimento = bottone('Svolgimento', () => pannello('Svolgimento dell’esercizio', d => {
       const x = corrente(); if (!x || ctx.leggi().consegnato) { d.close(); return; }
       diConfigura(d, () => pannelloSvolgimento(d, x, () => !!ctx.leggi().consegnato, salva, stato));
@@ -277,7 +280,7 @@ const SessioneQuiz = (() => {
       const g = (t: string, ...x: HTMLElement[]) => x.some(e => !e.hidden) ? [h('span.qz-gruppo', null, t), ...x] : x;
       altri.replaceChildren(...g('Domanda', ...(s.finito ? [] : [segna]), evidenzia, cancellaEvidenze, segnala),
         ...g('Rivedi', dubbi, ...(s.finito && s.P.some(x => conNota(x)) ? [bottone('Rivedi note', () => pannello('Note del quiz', d => {
-          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
+          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x); })); });
         }))] : [])), ...g('Fonti', libro, citazione), aiutoFonte, ...g('Vista', pulito, lettura, guida), media, stato);
     }
     aggiorna();

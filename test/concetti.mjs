@@ -360,16 +360,20 @@ t('fase 9 dividi: il risultato misto si divide per scheda (punteggio, sbagliate,
 });
 t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferma` chiude a tempo, Cattura muta, niente «Consolida» nel misto, ingresso dalla padronanza, voci SIM/REV, chunk', () => {
   const qa = leggi('07-quizapp.ts'), ca = leggi('07-cattura.ts'), fu = leggi('su-richiesta/07-finequizui.ts'), pu = leggi('su-richiesta/07-padronanzaui.ts'), st = leggi('07-studio.ts'), cq = leggi('su-richiesta/07-componiquiz.ts');
-  vero(/if \(info\.fine\) info\.fine\(r\); else Cattura\.salva\(s\.id, r\);/.test(qa), 'fine al posto di Cattura.salva');
+  vero(/if \(info\.fine\) info\.fine\(r, ritira\); else Cattura\.salva\(s\.id, r, ritira\);/.test(qa), 'fine al posto di Cattura.salva, con la funzione che toglie i conteggi (26/12)');
+  vero(qa.split('Cattura.salva(s.id').length === 4 && !/Cattura\.salva\(s\.id, r\)|info\.fine\(r\)/.test(qa), 'ogni risultato del quiz si salva con `ritira`: «Annulla» toglie anche i conteggi');
   vero(/if \(info && info\.ferma\) info\.ferma\(\(\) => \{ if \(!finito\) consegna\(\); \}\);/.test(qa), 'ferma valuta le risposte differite prima del risultato');
   vero(/Editor\.apri\(x\.d, x\.d\.sk \|\| s\.id,/.test(qa), 'l\'editor modifica la domanda nella SUA scheda');
   vero(/muto\?: boolean\): \(\) => void \{/.test(ca) && /if \(!muto\) avviso\(testo/.test(ca), 'Cattura muta: un solo avviso per tutte le schede');
   vero(/r\.dettagli && !r\.misto \? document\.querySelector\('\.qz-carta'\)/.test(fu), 'niente riquadro di una sola scheda nel misto');
   vero(/Cattura\.salva\(sk, rp, undefined, true\)/.test(cq) && /verifica: true,/.test(cq), 'una Cattura.salva in verifica per scheda');
   vero(/ComponiQuiz\.apri\(\{ tipo: 'deboli' \}\)/.test(pu) && /ComponiQuiz\.apri\(\{ tipo: 'cumulativo' \}\)/.test(pu), 'ingresso dalla vista padronanza');
-  // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano
+  // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano; 26/12: e un solo avvio (avviaProva)
   vero(/function voceAvviabile\(v: VocePiano\)[^{]*\{\s*return !!v\.speciale && \(\/\^\(SIM\|VERIFICA\|REV-\)\/\.test\(v\.k\)/.test(st) && /const sim = voceAvviabile\(x\.v\)/.test(st) && /const sim = voceAvviabile\(v\)/.test(st)
-    && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(x\.p, x\.v\)\)/.test(st) && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(piano, v\)\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
+    && /function avviaProva\(p: PkPiano, v: VocePiano\)[^}]*conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(p, v\)\)/.test(st) && /if \(voceAvviabile\(x\.v\)\) avviaProva\(x\.p, x\.v\)/.test(st) && /if \(sim\) avviaProva\(piano, v\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
+  // 26/12: un secondo avvio scritto altrove salterebbe il «Fai la simulazione» e il segno «fatto»
+  const avvii = [SRC, path.join(SRC, 'su-richiesta')].flatMap(d => fs.readdirSync(d).filter(n => n.endsWith('.ts')).map(n => fs.readFileSync(path.join(d, n), 'utf8'))).join('\n').match(/ComponiQuiz\.(daVoce|revisione)\b/g) || [];
+  vero(avvii.length === 1, 'un solo avvio di SIM e REV in tutta l’app (trovati ' + avvii.length + ')');
   vero(JSON.parse(fs.readFileSync(path.join(SRC, '..', 'chunks.json'), 'utf8')).chunk['motore-studio.js'].moduli.includes('07-componiquiz.js'), 'nel chunk del motore');
 });
 

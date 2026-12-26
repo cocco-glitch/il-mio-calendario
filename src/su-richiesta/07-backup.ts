@@ -72,8 +72,11 @@ const Backup = (() => {
     if (await chiedi('Prendere i dati da Claude?', [{ testo: 'Unisci', valore: 'unisci' }], 'File ' + quando(x.data) + ': ' + Riepilogo.frase(c) + '.\n\nPer ogni elemento resta la versione più recente: ciò che hai fatto qui dopo non si perde.') !== 'unisci') return;
     const img = await metti(x.allegati);
     Stato.unisci(x.recs, 'unisci'); Drive.programma(); applicaTema(); Scambio.segna('r', x.recs.length);
+    if (!await scritti(x.recs)) return;
     avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
   }
+  /** 28/12 (E): «Importato» solo a dati scritti: oltre i 5 MB la copia d'emergenza non basta, e chi chiudeva subito perdeva tutto. false = non riuscita: lo dice già Stato, e «Importato» no. */
+  const scritti = (recs: Rec[]): Promise<boolean> => Stato.scritto().then(() => !recs.some(r => Stato.inAttesa(r.id)));
   /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
   async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, nota: string, cestino = false): Promise<void> {
     const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
@@ -93,24 +96,26 @@ const Backup = (() => {
       'Non riesco a fare la copia di adesso: forse la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.') !== 'si') return;
     const c = conta();   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
-    applicaTema();
+    applicaTema(); if (!await scritti(recs)) return;
     avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.' + (copia ? ' Com’era prima: in «Copie automatiche».' : ''), 8000);
   }
   /** P0-5 audit 17/12: le copie automatiche di questo dispositivo (03-copielocali.ts), dalla più recente; «Ripristina…» chiede come per un backup. */
+  const NO_COPIE = 'Non riesco a leggere le copie. Riprova.';   // 26/12: una lettura fallita diceva «Nessuna copia», e «Ripristina…» offriva un backup vuoto
   async function copie(): Promise<void> {
     const l = await CopieLocali.elenco();
     const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null,
       h('p.tenue.piccolo', null, 'Una al giorno (ultime 7), una prima di ogni grande unione e di ogni ripristino (ultime 3) e il cestino: solo su questo dispositivo, senza immagini.'),
-      l.length ? l.map(c => h('div.riga-copia', null,
+      l?.length ? l.map(c => h('div.riga-copia', null,
         h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + c.nota),
-        h('button.btn.neutro', { type: 'button', onclick: async () => { const [r, nota] = await CopieLocali.daRipristinare(c); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), nota, c.tipo === 'cestino'); } }, 'Ripristina…')))
-        : vuoto('Nessuna copia: arriva poco dopo l’apertura.')) });
+        h('button.btn.neutro', { type: 'button', onclick: async () => { const [r, nota] = await CopieLocali.daRipristinare(c).catch((): [Rec[], string] => [[], '']); if (!r.length && !nota) { avviso(NO_COPIE, 6000); return; } chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), nota, c.tipo === 'cestino'); } }, 'Ripristina…')))
+        : vuoto(l ? 'Nessuna copia: arriva poco dopo l’apertura.' : NO_COPIE)) });
   }
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {
-    await Privacy.conProteggi(); const a = await Proteggi.aperta(); if (a) { avviso(a, 6000); return; }
+    await Privacy.conProteggi(); const a = await Proteggi.aperta().catch(() => ''); if (a) { avviso(a, 6000); return; }
+    const cosa = await Proteggi.soloQui().then(Proteggi.elenco).then(l => l && ' Solo qui ci sono anche: ' + l + '.', () => ' Foto, registrazioni e PDF non si riescono a leggere: se ce ne sono, si perdono.');
     const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
-      'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.');
+      'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.' + cosa);
     if (s === 'bk') await esporta();
     else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
   }

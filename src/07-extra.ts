@@ -691,7 +691,10 @@ function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: str
   if (!l) return undefined;
   const aPdf = (s: number) => { for (const t of l!.mappa?.tratti || []) { const s0 = Number(t.stampDa); if (s0 && s >= s0 && t.pdfDa + s - s0 <= t.pdfA) return t.pdfDa + s - s0; } return s; };
   const A = da == null ? 1 : aPdf(da), B = a == null ? A : aPdf(a), fs = inFila(l).pdf.filter(f => f.id);
-  const f = fs.find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || fs[0], base = (f.segmentoDa || 1) - 1;
+  // 26/12 (G): una parte nel cestino vale ancora (come in pdfDelLibro); se nessuna parte ha quella pagina, nessun libro: prima si apriva un'altra parte senza dirlo, con pagine negative
+  const f = [...fs, ...(l.pdfCestino || []).filter(x => x.id && x.segmentoDa)].find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || (da && l.pdf.some(x => x.segmentoDa) ? undefined : fs[0]);
+  if (!f) return undefined;
+  const base = (f.segmentoDa || 1) - 1;
   return { l, f, base, da: A - base, a: B - base };
 }
 /** 25/12 (caso 7, rilievo di D): il PDF di un'unità è stato sostituito dopo la nascita del piano (o l'ultimo «Libro e pagine») e ha un altro numero

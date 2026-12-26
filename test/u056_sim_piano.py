@@ -4,7 +4,7 @@ niente: `menu?.click()` con `menu` nullo per le speciali (src/07-studio.ts, vist
 Ora il Piano usa lo stesso criterio di Oggi (un solo predicato) e lo stesso avvio (`ComponiQuiz.daVoce`).
 A) Piano, 360 px, proprietario, rete chiusa, orologio 22/11 (giorno della Simulazione 3 nel piano del sito):
    la riga dice «▶ tocca per iniziare», il tocco apre il foglio della simulazione, il tocco prolungato apre le azioni d'esame.
-B) Ogni voce avviabile del piano (SIM, VERIFICA, REV-, ~FIN~ con 📝/🔍) ha «tocca per iniziare»; le altre speciali no.
+B) Ogni voce avviabile del piano (SIM, VERIFICA, REV-, ~FIN~; dal 26/12 anche il quiz cumulativo) ha «tocca per iniziare»; le altre speciali no.
 C) Controllo: nel Calendario › Agenda (dove la riga di studio vive dal 19/12, Oggi a 3 elementi) la stessa voce apre lo stesso foglio."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -20,7 +20,7 @@ FOGLIO = '.foglio >> text=Inizia la simulazione'
 VOCI_LUNGO = "() => [...document.querySelectorAll('.lungo-menu .lungo-t')].map(b => b.textContent.trim())"
 # oracolo indipendente dal codice: le voci che Oggi avvia al tocco (src/07-studio.ts, rigaStudio)
 AVVIABILI = r"""() => { const p = Studio.pkPiani().find(x => x.id === UI.studioPiano) || Studio.pkPiano(); const out = [];
-  for (const g of p.giorni) for (const v of g.voci) if (v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t))) out.push(v.t);
+  for (const g of p.giorni) for (const v of g.voci) if (v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k))) out.push(v.t);
   return out; }"""
 
 def chiudi(pg):
@@ -61,8 +61,8 @@ with sync_playwright() as p:
     esame = pg.locator('main .agenda .voce-lista.task', has_text='🎓')
     ok(esame.count() == 0 or 'tocca per iniziare' not in esame.first.inner_text(), 'B: l\'esame (non avviabile) non dice «tocca per iniziare»')
 
-    # D) piano del Pianificatore (src/07-pianificatore.ts:539): voci ~FIN~ della settimana finale. 📝 e 🔍 si avviano, 📚 no
-    FIN = [('📝 Simulazione d\'esame (D−6)', True), ('🔍 Revisione degli errori della simulazione', True), ('📚 Settimana finale: quiz cumulativo + ripassi', False)]
+    # D) piano del Pianificatore (src/07-pianificatore.ts:539): voci ~FIN~ della settimana finale. si avviano tutte (📚 dal 26/12: test/simula_piano.py)
+    FIN = [('📝 Simulazione d\'esame (D−6)', True), ('🔍 Revisione degli errori della simulazione', True), ('📚 Settimana finale: quiz cumulativo + ripassi', True)]
     ok(pg.evaluate("""(voci) => Studio.importa({ formato: 'pacchetto-studio', tipo: 'piano', id: 'pt-fin', titolo: 'Piano prova FIN', aggiornato: new Date().toISOString(),
         giorniTeoria: 1, proprio: true, giorni: [{ data: '2026-11-22', n: 1, voci: voci.map((t, i) => ({ k: 'CHI~pt~FIN~2026112' + i, t, speciale: true })) }] }, false, true)""",
         [t for t, _ in FIN]) is not False, 'D: piano di prova con 3 voci ~FIN~ importato')

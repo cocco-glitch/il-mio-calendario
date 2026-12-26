@@ -200,14 +200,16 @@ function eseguiVoce(v: VoceSessione): void {
 
 const StudiaOraUI = (() => {
   /** La sessione consigliata adesso: la durata più corta (25/50/90) che contiene tutto il dovuto, e una riga di riassunto. */
-  function adesso(giorno = oggi()): { minuti: number; riassunto: string } {
+  function adesso(giorno = oggi()): { minuti: number; riassunto: string; prova?: VoceOggi } {
+    // 26/12 (6g.1.bt): la prima simulazione, verifica o revisione del piano ancora da fare viene prima di tutto (una sola, anche se oggi sono tre)
+    const px = stessoGiorno(giorno, oggi()) ? studioDiOggi().find(x => x.prova && x.fatto === false) : undefined;
     const lavoro = (vv: VoceSessione[]) => vv.filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
     const tutto = lavoro(StudiaOra.componi(90, giorno)), serve = tutto.reduce((s, v) => s + v.min, 0);
-    if (!tutto.length) return { minuti: 0, riassunto: 'Niente in scadenza: buon momento per avanzare o per una pausa vera.' };
+    if (!tutto.length && !px) return { minuti: 0, riassunto: 'Niente in scadenza: buon momento per avanzare o per una pausa vera.' };
     const minuti = [25, 50, 90].find(m => Math.ceil(serve / 0.9) + 5 <= m) || 90, voci = lavoro(StudiaOra.componi(minuti, giorno));
     // U-142: «Poi» = solo le voci DOPO la prima, un pezzo per tipo nell'ordine della sessione, sempre col numero
-    const prima = voci[0], resto = voci.slice(1), argomento = prima.k ? Studio.trovaSotto(prima.k)?.sub.titolo : undefined;
-    const nc = Carte.conta(), et = (v: VoceSessione) => v.k ? Studio.etichetta(v.k) : '', conArg = resto.some(v => v.tipo === 'scheda') ? 'scheda' : 'freddo';
+    const prima = px ? undefined : voci[0], resto = px ? voci : voci.slice(1), argomento = prima?.k ? Studio.trovaSotto(prima.k)?.sub.titolo : undefined;
+    const nc = Carte.conta(), et = (v?: VoceSessione) => v?.k ? Studio.etichetta(v.k) : '', conArg = resto.some(v => v.tipo === 'scheda') ? 'scheda' : 'freddo';
     const NOMI: Partial<Record<VoceSessione['tipo'], string>> = { ripasso: 'ripasso|ripassi', carte: 'carta|carte', quiz: 'quiz da rifare|quiz da rifare', appunto: 'appunto|appunti',
       concetti: 'verifica di concetti|verifiche di concetti', piano: 'ripasso del piano|ripassi del piano', freddo: 'prova a freddo|prove a freddo', scheda: 'scheda da studiare|schede da studiare', errore: 'scheda da rifare|schede da rifare' };
     const pezzi = [...new Set(resto.map(v => v.tipo))].filter(t => NOMI[t]).map(t => {
@@ -215,12 +217,18 @@ const StudiaOraUI = (() => {
       const altri = t === conArg ?[...new Set(resto.filter(v => v.tipo === 'scheda' || v.tipo === 'freddo').map(et))].filter(e => e && e !== et(prima)) : [];
       return n + ' ' + NOMI[t]!.split('|')[n === 1 ? 0 : 1] + (altri.length ? ' (' + altri.slice(0, 2).join(', ') + (altri.length > 2 ? '…' : '') + ')' : '');
     });
-    return { minuti, riassunto: prima.titolo + (argomento ? ' · ' + argomento : '') + ' · ' + (prima.motivo || 'attività prevista') + (pezzi.length ? '. Poi: ' + pezzi.join(' + ') : '') };
+    const poi = pezzi.length ? '. Poi: ' + pezzi.join(' + ') : '';
+    if (px) {
+      const rev = eRevisione(px.v), m = px.v.min || (rev ? 0 : Simulazioni.minutiPredefiniti()), mat = materiaProva(px.p);
+      return { minuti: m, prova: px, riassunto: nomeProva(px.v) + (rev ? ' degli errori' : '') + (mat ? ' di ' + mat : ' del piano «' + px.p.titolo + '»') + (m ? ', ' + plurale(m, 'minuto', 'minuti') : '') + (poi && poi + '.' || '.') };
+    }
+    return { minuti, riassunto: prima!.titolo + (argomento ? ' · ' + argomento : '') + ' · ' + (prima!.motivo || 'attività prevista') + poi };
   }
   /** «Inizia» di Oggi: riprende la sessione aperta o avvia quella consigliata. */
   function studia(sceltaSeVuoto = false): void {
     if (StudiaOra.leggi()) { sessione(); return; }
-    const a = adesso(); if (!a.minuti) { if (sceltaSeVuoto) scegli(); else Timer.avvia({ titolo: 'Studio libero' }); return; }
+    const a = adesso(); if (a.prova) { avviaProva(a.prova.p, a.prova.v); return; }
+    if (!a.minuti) { if (sceltaSeVuoto) scegli(); else Timer.avvia({ titolo: 'Studio libero' }); return; }
     StudiaOra.avvia(a.minuti); setTimeout(sessione, 50);
   }
 

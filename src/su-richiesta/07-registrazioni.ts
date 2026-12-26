@@ -16,8 +16,7 @@ const ElencoAudio = (() => {
   function apri(trascrivi: (x: Reg[]) => void): void {
     const zona = h('div'), f = foglio({ titolo: 'Registrazioni salvate', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: zona });
     async function scarica(x: Reg[]): Promise<void> {
-      const l: [Blob, string][] = []; for (const m of x) l.push([await Registrazioni.audio(m), nomeDi(x) + (x.length > 1 ? ' · parte ' + (l.length + 1) : '')]);
-      if (l.some(([b]) => !b.size)) { avviso('Non riesco a leggere questa registrazione. Riprova.', 6000); return; }   // mai un file vuoto: sembrerebbe salvata
+      const l: [Blob, string][] = []; for (const m of x) { const b = await Registrazioni.audio(m); if (!b) return; l.push([b, nomeDi(x) + (x.length > 1 ? ' · parte ' + (l.length + 1) : '')]); }   // mai un file vuoto: sembrerebbe salvata
       await scaricaAudio(l);
     }
     async function butta(x: Reg[]): Promise<void> {
