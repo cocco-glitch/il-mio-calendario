@@ -72,6 +72,13 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Solo mancanti o eliminati').click()
     pg.wait_for_function("n => (" + VIVI + ")() === n", arg=12 + 25 + 1 + 84, timeout=5000)
     ok(pg.evaluate(VIVI) == 122, 'ripristinati i 12 eventi eliminati, il resto invariato (%d)' % pg.evaluate(VIVI))
+    # 26/12 (6g.1.bp): una lettura fallita non è «Nessuna copia», né un backup vuoto da ripristinare
+    pg.evaluate("() => { window.__ko = ''; for (const f of ['get', 'getAll']) { const v = IDBObjectStore.prototype[f]; IDBObjectStore.prototype[f] = function (...a) { const r = v.apply(this, a), t = this.transaction; if (this.name === 'copie' && __ko === f) { __ko = ''; queueMicrotask(() => t.abort()); } return r; }; } }")
+    pg.evaluate("() => { __ko = 'getAll'; }"); pg.get_by_role('button', name='Copie automatiche').click(); f = pg.locator('.foglio').last; f.locator('.vuoto').wait_for(); t = f.inner_text()
+    ok('Non riesco a leggere le copie. Riprova.' in t and 'Nessuna copia' not in t, 'lettura fallita: lo dice, non «Nessuna copia» (%s)' % t[-60:].replace('\n', ' ')); f.get_by_role('button', name='Chiudi').last.click()
+    pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia'); pg.evaluate("() => { __ko = 'get'; }"); pg.locator('.riga-copia').first.get_by_role('button', name='Ripristina…').click()
+    pg.wait_for_function("() => document.querySelector('#avvisi').textContent.includes('Non riesco a leggere le copie. Riprova.')"); ok(pg.get_by_role('button', name='Ripristina tutto').count() == 0, '«Ripristina…» che non legge la copia: lo dice, non offre un backup vuoto')
+    pg.locator('.riga-copia').first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name='Ripristina tutto').wait_for(); ok(pg.get_by_role('button', name='Ripristina tutto').count() == 1, 'e la volta dopo la copia si apre')
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     ctx.close(); b.close()
 

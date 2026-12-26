@@ -100,14 +100,15 @@ const Backup = (() => {
     avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.' + (copia ? ' Com’era prima: in «Copie automatiche».' : ''), 8000);
   }
   /** P0-5 audit 17/12: le copie automatiche di questo dispositivo (03-copielocali.ts), dalla più recente; «Ripristina…» chiede come per un backup. */
+  const NO_COPIE = 'Non riesco a leggere le copie. Riprova.';   // 26/12: una lettura fallita diceva «Nessuna copia», e «Ripristina…» offriva un backup vuoto
   async function copie(): Promise<void> {
     const l = await CopieLocali.elenco();
     const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null,
       h('p.tenue.piccolo', null, 'Una al giorno (ultime 7), una prima di ogni grande unione e di ogni ripristino (ultime 3) e il cestino: solo su questo dispositivo, senza immagini.'),
-      l.length ? l.map(c => h('div.riga-copia', null,
+      l?.length ? l.map(c => h('div.riga-copia', null,
         h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + c.nota),
-        h('button.btn.neutro', { type: 'button', onclick: async () => { const [r, nota] = await CopieLocali.daRipristinare(c); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), nota, c.tipo === 'cestino'); } }, 'Ripristina…')))
-        : vuoto('Nessuna copia: arriva poco dopo l’apertura.')) });
+        h('button.btn.neutro', { type: 'button', onclick: async () => { const [r, nota] = await CopieLocali.daRipristinare(c).catch((): [Rec[], string] => [[], '']); if (!r.length && !nota) { avviso(NO_COPIE, 6000); return; } chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), nota, c.tipo === 'cestino'); } }, 'Ripristina…')))
+        : vuoto(l ? 'Nessuna copia: arriva poco dopo l’apertura.' : NO_COPIE)) });
   }
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {

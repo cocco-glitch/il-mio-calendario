@@ -94,6 +94,12 @@ with sync_playwright() as p:
     n = pg.evaluate("() => Registrazioni.audio(__m).then(b => b.size)")
     ok(n == 2, 'la registrazione contiene entrambi i blocchi (%s byte)' % n)
 
+    # 7. 26/12 (6g.1.bp): alla riapertura l'archivio non si apre UNA volta. Prima restava chiuso fino al riavvio: di una lezione registrata non si salvava nessun blocco
+    pg.evaluate("() => { const o = IDBFactory.prototype.open; window.__guasta = ''; IDBFactory.prototype.open = function (n, ...a) { if (n !== __guasta) return o.call(this, n, ...a); __guasta = ''; const q = {}; setTimeout(() => q.onerror(new Event('error')), 5); return q; }; }")
+    for nome, prova, vale in (('imc-audio', "() => Registrazioni.aggiungi(__m, new Blob(['c']))", True), ('imc-copie', "() => CopieLocali.elenco().then(l => !!l?.length)", True)):
+        pg.evaluate('n => { __sospendi(); __guasta = n; }', nome); r = [pg.evaluate(prova), pg.evaluate(prova)]
+        ok(r == [False, vale], nome + ' che non si apre una volta: la prima fallisce, la seconda riesce senza riavviare (%s)' % r)
+
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     b.close()
 

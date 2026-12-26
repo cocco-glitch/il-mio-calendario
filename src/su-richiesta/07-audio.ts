@@ -144,7 +144,8 @@ const Registrazioni = (() => {
   };
   const segna = (id: string, gia: Gia) => fai('readwrite', r => { const q = r.get(id); q.onsuccess = () => { if (q.result) r.put({ ...q.result, gia }, id); }; });
   const elenco = async () => ((await fai<Reg[]>('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
-  const audio = async (m: Reg) => new Blob((await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
+  /** null = non si legge, e lo dice: un audio vuoto passava per buono, e «Scarica» dava un file da 0 byte che sembrava salvato. */
+  const audio = async (m: Reg) => { const z = await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id))); if (z?.length) return new Blob(z, { type: m.tipo }); avviso('Non riesco a leggere questa registrazione. Riprova.', 6000); return null; };
   const elimina = async (id: string) => { if (typeof Proteggi !== 'undefined') await Proteggi.inCorso; return fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); }); };   // 25/12: prima finisce la copia su Drive
   /** Il testo è nell'appunto: con la copia su Drive accesa l'audio resta finché non è confermata, poi si toglie da solo (AudioDrive). Se no si toglie subito. */
   const aggiunta = async (id: string) => {
@@ -181,7 +182,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
     ...(salvate.length ? [{ testo: 'Registrazioni salvate (' + salvate.length + ')', valore: 'sal' }] : [])],
     chiave ? 'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).' : 'Senza la chiave Groq puoi registrare: l’audio resta salvato e lo trascrivi dopo.');
-  if (s === 'sal') { caricaChunk('registrazioni.js', () => typeof ElencoAudio !== 'undefined').then(() => ElencoAudio.apri(async x => { x.forEach(m => occupa(m.id)); for (const m of x) await elabora(await Registrazioni.audio(m), m.nome, m.id, undefined, m.gia); }), (e: Error) => avviso('⚠️ Lezione audio non disponibile: ' + e.message)); return; }
+  if (s === 'sal') { caricaChunk('registrazioni.js', () => typeof ElencoAudio !== 'undefined').then(() => ElencoAudio.apri(async x => { x.forEach(m => occupa(m.id)); for (const m of x) { const b = await Registrazioni.audio(m); if (b) await elabora(b, m.nome, m.id, undefined, m.gia); else libera(m.id); } }), (e: Error) => avviso('⚠️ Lezione audio non disponibile: ' + e.message)); return; }
   if (s === 'file') {
     const inp = h('input', { type: 'file', accept: 'audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac,.flac,video/mp4' }) as HTMLInputElement;
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) elabora(f, f.name.replace(/\.[^.]+$/, '')); };
