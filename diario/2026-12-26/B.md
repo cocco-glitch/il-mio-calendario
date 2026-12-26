@@ -118,3 +118,7 @@
 
 ## 09:27Z
 - riepilogo nuovo su Drive: 1TAL8AHcLfrHR_q915WMbsnkHsMru0n6M, 17.481 byte; il vecchio 1047nwEkC6gMtWQrJphsNQO7IMdbYM_mU rinominato «(vecchio 26-12 a)», non eliminato.
+
+## 09:39Z
+- UTENTE: «confermo, riguardo al nuovo layout è carino mi piace ma le sbarre di sotto vorrei che fossero quelle nuove non vecchie, di conseguenza trovare un posto alle cose che aprivano le sbarre vecchie».
+- B → F: testi e messa online confermati. B → G: barra nuova prima di Studio (N59.9), con la tabella vecchio → nuovo.
