@@ -178,3 +178,6 @@
 
 ## 13:18Z
 - UTENTE: «sì, togli l'Agenda dal Calendario». Vale nel layout nuovo; quello di oggi non cambia. Resta la domanda sui puntini, poi il via al codice sul ramo di G.
+
+## 13:19Z
+- UTENTE: «sì, vanno bene i puntini, G può iniziare». B → G: via al codice sul suo ramo, dopo la testa in corso, con regole e prove. B → D: soglie B12 in poi prima del codice.
