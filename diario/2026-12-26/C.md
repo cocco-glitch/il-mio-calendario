@@ -43,3 +43,9 @@
 - esito: 491a4ec1 su GitHub alle 02:38Z, pre-push 62 browser e 47 Node, 0 falliti, 0 saltati.
 - prova sul backup, 3.000 appunti, browser ucciso al messaggio, 3 giri per strada: codice online 0 su 3.000 9 volte su 9; testa del 28 3.000 su 3.000 9 volte su 9.
 - B: partite le verifiche di D, A, F e G e i test completi.
+
+## 03:18Z
+- commit locale sopra 491a4ec1: riferimento di inventario. Tolta «— niente oggi # in ritardo», aggiunte «# in programma # in ritardo» e «Chiusura teoria»; nient'altro su 84 schermate, orologio del test fermo.
+- file_appunto_chiuso da solo verde 5 su 5: conta la misura 27 su 60 di B.
+- causa: il pre-push prova prima i test toccati (circa 1.500 s) e ai vicini non resta tempo. Correzione dopo il 28, non in questa testa.
+- attesa: hash di E.
