@@ -92,3 +92,7 @@
 - commit d750b03f, sopra d153ced8, non ancora su GitHub: prove di E, WebKit, archivio, script di Google, app dentro Claude, banca, NOVITÀ; separati.
 - verifica: guasto_una_volta verde, pesi e cricchetti verdi. Spinta prevista 06:05-06:15Z.
 - ricevuto: poi codice chiuso fino all'11/01.
+
+## 06:07Z
+- commit d750b03f su claude/un-lavoro-alla-volta, 06:07Z; pre-push verde in 17 minuti, 182 su 182.
+- non è la testa che esce: aspetta il tempo massimo di A.
