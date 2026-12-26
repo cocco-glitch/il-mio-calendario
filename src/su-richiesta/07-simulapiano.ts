@@ -1,0 +1,66 @@
+// 07-simulapiano.ts — la simulazione di un piano AI con le domande di quel piano, e la revisione delle sbagliate (chunk simula-piano.js, chiamato solo da ComponiQuiz).
+// 26/12/2026: prima leggeva solo le schede dei corsi, anche di altre materie. Ordine (deciso da B): 1) i quiz del piano, alternati per argomento; 2) per completare, le schede
+// studiate della stessa materia; 3) mai altre materie. Nessun archivio nuovo: le domande restano nei loro quiz e i risultati passano da ComponiQuiz.apriMisto.
+const SimulaPiano = (() => {
+  /** Stessa domanda = stesso testo e stessa risposta: due argomenti possono averla tutti e due. */
+  const chiave = (d: DomB) => norm(testoPiano(d.q) + '|' + (d.o ? d.o[0] : d.show || (d.a || [])[0] || ''));
+  const diQuiz = (r: QCreato): DomB[] => Banca.applica((r.domande || []).map(d => ({ ...d, ...(d.id.startsWith('q-drv-') ? { gen: undefined } : {}), sk: r.id })), r.id);   // gen: come in CreaQuiz.tentativo
+  const doppie = () => { const viste = new Set<string>(); return (d: DomB) => { const k = chiave(d); return !viste.has(k) && !!viste.add(k); }; };
+
+  /** Le domande pronte del piano, un gruppo per argomento; un quiz del piano senza argomento riconoscibile fa gruppo da sé. */
+  function argomenti(p: PkPianoAI, formato: FormatoEsameQ, nuova: (d: DomB) => boolean): DomB[][] {
+    const l = [...materialiPiano(p).values()].map(x => x.quiz), dentro = new Set(l.flat().map(r => r.id));
+    for (const r of CreaQuiz.tutti()) if (r.pianoId === p.id && !dentro.has(r.id)) l.push([r]);
+    return l.map(q => q.flatMap(diQuiz).filter(d => ComponiQuiz.adatta(d, formato) && nuova(d))).filter(g => g.length);
+  }
+  const schede = (p: PkPianoAI) => ComponiQuiz.studiate().filter(c => stessaMateria(c.materia, p.vincoliAI.materiaCodice));
+  /** Che cosa c'è per questa prova, per il foglio; '' = niente. */
+  function pronte(p: PkPianoAI): string {
+    const n = argomenti(p, 'quiz', doppie()).flat().length, s = schede(p).length ? 'le schede studiate di ' + nomeMateria(p.vincoliAI.materiaCodice) : '';
+    return n ? plurale(n, 'domanda pronta', 'domande pronte') + ' nei quiz di questo piano, alternate per argomento' + (s ? '; se non bastano, ' + s : '') : s && 'Domande dal' + s;
+  }
+  const vuoto = (p: PkPianoAI) => avviso('Questo piano non ha ancora domande per la simulazione.', 8000, undefined, [{ testo: 'Prepara la giornata', fn: () => conGiornata(p.id) }]);
+
+  /** Il foglio della simulazione; senza nessuna domanda non si apre: si va a prepararle. */
+  async function apri(p: PkPianoAI, pre: Partial<OpzComposto>): Promise<void> {
+    const t = pronte(p); if (!t) { vuoto(p); return; }
+    await caricaChunk('quiz-configura.js', () => typeof configuraQuizComposto !== 'undefined').then(() => configuraQuizComposto(pre, [], t), () => avviso('Configurazione del quiz non disponibile.'));
+  }
+  async function avvia(p: PkPianoAI, o: OpzComposto, precedenti: ReadonlySet<string>): Promise<void> {
+    avviso('Preparo le domande…', 2500);
+    const formato = o.formato || 'quiz', nuova = doppie(), ordine = ComponiQuiz.ordine(precedenti), gia = (d: DomB) => precedenti.has(d.id);
+    const gruppi = argomenti(p, formato, nuova).map(g => g.sort((a, b) => ordine(a.id).localeCompare(ordine(b.id))));
+    let lista = ComponiQuiz.intreccia(gruppi.map(g => g.filter(d => !gia(d))), o.n), immagini: Record<string, string> = {}, focus = new Map<string, string>();
+    if (lista.length < o.n && schede(p).length) {
+      const s = await ComponiQuiz.domande(schede(p), o.n - lista.length, ComponiQuiz.perScheda('cumulativo'), formato, precedenti, false);
+      immagini = s.immagini; focus = s.focus; lista.push(...ComponiQuiz.intreccia(s.gruppi.map(g => g.filter(d => !gia(d) && nuova(d))), o.n - lista.length));
+    }
+    if (!lista.length && precedenti.size) { avviso('Per una nuova combinazione servono altre domande in questo piano.'); return; }
+    lista = lista.concat(ComponiQuiz.intreccia(gruppi.map(g => g.filter(gia)), o.n - lista.length));
+    if (!lista.length) { if (formato === 'quiz') vuoto(p); else avviso('Nessuna domanda di questo piano è adatta a questo tipo di prova.', 6000); return; }
+    if (lista.length < o.n) avviso('Questo piano ha ' + plurale(lista.length, 'domanda', 'domande') + ' su ' + o.n + ' chieste. Ne aggiungi altre con «Prepara la giornata».', 8000);
+    const n = new Set(lista.map(d => d.sk)).size;
+    await ComponiQuiz.apriMisto(lista, immagini, focus, { occh: '📝 Simulazione d\'esame · ' + plurale(lista.length, 'domanda', 'domande') + ' · ' + plurale(n, 'argomento', 'argomenti') + ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : ''),
+      titolo: o.titolo || p.titolo, esame: true, minuti: o.minuti, piano: p.id, voce: o.voce, penalita: o.penalita, formato, combinazione: { tipo: 'cumulativo', materie: [], n: o.n } }, undefined, o.strumenti);
+  }
+
+  /** Le sole sbagliate di una simulazione, in Allenamento: dalle schede dei corsi e dai quiz creati in app. */
+  async function rivedi(s: SimulazioneApp, voce?: string): Promise<void> {
+    const del = s.data.slice(8) + '/' + s.data.slice(5, 7);
+    if (!s.errate?.length) { avviso('🎉 Nessun errore nella simulazione del ' + del + ': ripassa le carte di oggi.', 6000); return; }
+    const per = new Map<string, string[]>(); for (const [sk, id] of s.errate) { const l = per.get(sk) || []; l.push(id); per.set(sk, l); }
+    const gruppi: DomB[][] = [], immagini: Record<string, string> = {}, focus = new Map<string, string>(); let via = 0;
+    for (const [sk, ids] of per) {
+      const q = ArchivioQuiz.quiz(sk), t = trovaScheda(sk);
+      if (q || /^qc-/.test(sk)) { const g = q ? diQuiz(q).filter(d => ids.includes(d.id)) : []; via += ids.length - g.length; if (g.length) gruppi.push(g); continue; }
+      if (!t) continue;
+      try { const b = await Banca.scheda(t.pk, t.m, t.micro, t.s); const g = b.domande.filter(d => ids.includes(d.id)).map(d => ({ ...d, sk })); if (g.length) { gruppi.push(g); Object.assign(immagini, b.immagini); if (b.focus) focus.set(sk, b.focus); } }
+      catch (e) { console.warn('SimulaPiano: revisione ' + sk, e); }
+    }
+    const lista = ComponiQuiz.intreccia(gruppi, Infinity);
+    if (!lista.length) { avviso(via ? 'Le domande sbagliate in quella simulazione non ci sono più.' : '⚠️ Domande della simulazione non disponibili (serve la connessione la prima volta).', 6000); return; }
+    if (via) avviso(plurale(via, 'domanda sbagliata non c’è', 'domande sbagliate non ci sono') + ' più: rivedi le altre.', 6000);
+    void ComponiQuiz.apriMisto(lista, immagini, focus, { occh: '🔍 Revisione degli errori · simulazione del ' + del + ' · ' + lista.length + ' domande', titolo: s.nome, esame: false, minuti: 0, rivede: s.id, voce });
+  }
+  return { apri, avvia, rivedi };
+})();
