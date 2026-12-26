@@ -59,3 +59,6 @@
 - trovato: oggi su WebKit i salvataggi li prova solo e2e, che aspetta la scrittura prima di ricaricare.
 - regola del rosso fissata prima: se cade «ciò che era già salvato» è la prova; se cade solo foto o risposta è una perdita vera.
 - B: spinta e test completi sul ramo di E; main non si tocca.
+
+## 05:13Z
+- commit a9e9b870 su GitHub, pre-push verde in 139 s, solo test. B: test completi 51901416747 lanciati alle 05:13Z sul ramo di E; primo giro vero su WebKit.
