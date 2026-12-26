@@ -108,3 +108,8 @@
 - riserva: main su d750b03f per hash, già su GitHub; 0c8f0a41 (solo locale) ha lo stesso albero.
 - limiti della riserva: script appeso = «Sincronizzo…» fino alla riapertura, come oggi; la riga NOVITÀ vale se la richiesta fallisce, non se resta appesa.
 - altro_account non era fra i test scelti dal pre-push: R35, solo lettura per ora.
+
+## 07:19Z
+- causa: nessun legame per 06-drive.ts; e comodifiche() spenta dal 19/12 (d9126fda): git rifiuta «--format=@@» e l'errore è ignorato, quindi 0 legami per ogni file. Un diff fallito darebbe «niente da provare», cioè verde.
+- fuori 27 test su 38 che toccano l'accesso; i test completi li fanno tutti, quindi le uscite sono state provate.
+- decisione di B: sì alla proposta lunga, in locale, con prova a git finto e costo misurato su tre commit.
