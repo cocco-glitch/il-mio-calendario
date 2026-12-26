@@ -2,7 +2,7 @@
 - F1 a 14, 9, 7, 5 e 3 giorni, 12 e 6 ore: le lezioni che hanno posto restano in calendario (prima, da 7 giorni in giù, fuori tutte); simulazioni, revisioni e cumulativi ancora da fare: stesso giorno, stesso tipo.
 - F2 «Ricalcola» 1, 2 e 5 volte senza studiare: stesso conto. Con 0, 1 e tutte le parti fatte, a 14, 9, 7, 5 e 3 giorni. Una lezione a metà resta iniziata e l'anteprima la nomina; una finita (spunte o materiali) non torna da fare.
 - F3 piani già colpiti (la riga finita senza le altre, senza il numero nuovo): riconosciuti; «Annulla» rimette tutto; aprire l'anteprima non scrive niente.
-- F4 data d'esame cambiata e rimessa: la simulazione di tre giorni prima e la sua revisione restano. F5 360 px, testo 1,25. F6 due piani: davanti c'è la materia. F7 tre piani e calendario pieno (caso di D).
+- F4 data d'esame cambiata e rimessa: la simulazione di tre giorni prima e la sua revisione restano. F5 360 px, testo 1,25. F6 due piani: davanti c'è la materia. F7 tre piani e calendario pieno (caso di D). F10 tre «Ricalcola» di fila: stesso calendario.
 Foto con RIC_FOTO=cartella. Uso: python3 test/ricalcola_finale.py"""
 import json, os
 from playwright.sync_api import sync_playwright
@@ -88,5 +88,19 @@ with sync_playwright() as pw:
     g.evaluate("""async () => { let i = 0; for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (Studio.dataVoce(v, x, p.id) < '2027-01-06' && !v.speciale && ++i % 5 < 3) Studio.segnaStepAMano(v.k, p, true);
       for (let k = 0; k < 45; k++) { const d = piuGiorni(daYmd('2027-01-06'), k), feriale = d.getDay() % 6; for (const [a, z] of feriale ? [['09:00', '13:00'], ['14:00', '16:00'], ['18:00', '19:30']] : [['10:00', '12:30']]) Stato.salva({ id: 'im-' + k + a, type: 'evento', updatedAt: 0, titolo: 'Impegno', inizio: ymd(d) + 'T' + a, fine: ymd(d) + 'T' + z }); }
       await Stato.scritto(); }"""); g.evaluate(PRONTO, 'ai-r1')
-    prima = g.evaluate(PROVE, '2027-01-06'); apri(g); salva(g); dopo = g.evaluate(PROVE, '2027-01-06'); ok(prima == dopo and '01-08📝' in prima and '01-09🔍' in prima, 'F7 tre piani e giornate piene: simulazione dell’8 e revisione del 9 restano', (prima, dopo)); c.close(); b.close()
+    prima = g.evaluate(PROVE, '2027-01-06'); apri(g); salva(g); dopo = g.evaluate(PROVE, '2027-01-06'); ok(prima == dopo and '01-08📝' in prima and '01-09🔍' in prima, 'F7 tre piani e giornate piene: simulazione dell’8 e revisione del 9 restano', (prima, dopo)); c.close()
+    # F10: dal foglio, «Ricalcola» due volte di fila senza studiare dà lo stesso calendario (giorno, ora, minuti). Dipendeva dal piano di prima: la quota di una lezione a metà (0,50 → 0,51) e i livelli già fatti letti col taglio salvato
+    for ore, taglio, gg in ((4, 0, 14), (2, 5, 14)):
+        c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); c.add_init_script(MASCOTTE_SPENTA); chiudi_rete(c, forza=True); g = c.new_page(); g.clock.set_fixed_time('2026-12-14T08:00:00+01:00'); g.goto(BASE + 'index.html'); g.wait_for_selector('.tabbar')
+        for cod, nome, n, eg, pid in (('FIS', 'Fisiologia', 10, 28, 'ai-r1'), ('BIO', 'Biology', 8, 33, 'ai-r2'), ('CHI', 'Chimica', 8, 40, 'ai-r3')):
+            g.evaluate("c => Stato.salva({ id: 'mat-' + c[0], type: 'materia', updatedAt: 0, codice: c[0], nome: c[1] }, true)", [cod, nome])
+            g.evaluate(CREA, [cod, nome, n, eg, {'maxOreGiorno': ore, 'livelloIntensita': 2, 'gradino': 1, 'finestreSettimanali': [{'giornoSettimana': x, 'oraInizio': '08:00', 'oraFine': '21:00'} for x in range(7)]}, pid])
+        g.clock.set_fixed_time(GIORNO[gg] + 'T08:30:00+01:00'); g.evaluate("""async d0 => { for (let k = 0; k < 45; k++) { const d = ymd(piuGiorni(daYmd(d0), k)); Stato.salva({ id: 'im-' + k, type: 'evento', updatedAt: 0, titolo: 'Impegno', inizio: d + 'T08:00', fine: d + 'T19:00', tuttoIlGiorno: false }); }
+          let i = 0; for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (Studio.dataVoce(v, x, p.id) < d0 && !v.speciale && ++i % 5 < 3) Studio.segnaStepAMano(v.k, p, true); await Stato.scritto(); }""", GIORNO[gg]); g.evaluate(PRONTO, 'ai-r1'); foto = []
+        for giro in range(3):
+            apri(g)
+            x = g.locator('.pai-gradino[data-g="%d"][aria-pressed=false]' % taglio); x.count() and x.click()
+            salva(g); foto.append(g.evaluate("() => Studio.pkPiani().filter(p => PianiAI.eAI(p)).flatMap(p => p.giorni.flatMap(x => x.voci.map(v => [x.data, v.ora, v.min, v.k.replace(/\\.r\\d+/, '')].join()))).sort()"))
+        ok(len(foto[0]) > 50 and foto[0] == foto[1] == foto[2], 'F10 tre «Ricalcola» di fila, %d h, %s: stesso calendario' % (ore, 'taglio %d' % taglio if taglio else 'senza tagli'), [len(set(x) ^ set(y)) for x, y in zip(foto, foto[1:])]); c.close()
+    b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); raise SystemExit(1 if err else 0)

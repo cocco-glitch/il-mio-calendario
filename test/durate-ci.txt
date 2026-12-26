@@ -788,4 +788,4 @@ guasto_una_volta 45 m
 prepush_scelta 3 m
 salto_in_ci 1 m
 lezioni_da_fare 25 m
-ricalcola_finale 200 m
+ricalcola_finale 260 m

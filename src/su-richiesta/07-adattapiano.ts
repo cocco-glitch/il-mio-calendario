@@ -28,7 +28,7 @@ const AdattaPiano = (() => {
    *  lavoro svolto (non quella del ricalcolo: un altro dispositivo che ricalcola dopo vincerebbe sul segno «da fare»). Niente spunte scritte. */
   function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: Svolto[], prog: Prog[], oggi: string): Map<VocePianoAI, number> {
     const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, number>(), segni = segniDi(p, prog), giorno = (t: number) => ymd(new Date(t));
-    const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => Pianificatore.livelliVoce(p.vincoliAI, l, x);
+    const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => Pianificatore.livelliVoce({ ...p.vincoliAI, taglio: undefined, gradino: 1 }, l, x);
     grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
     const giuste = new Map<string, [number, number]>(), ultimo = new Map<string, number>(), l1 = new Map<string, number>(), gg = new Map<string, number[]>();
     for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
@@ -42,7 +42,7 @@ const AdattaPiano = (() => {
     gg.forEach((tt, k) => { const u = k.split('~')[0], t = l1.get(u), d = t ? giorno(t) : (grup.get(u + '~L1') || { data: '' }).data, z = giorno(Math.max(...tt)); if (giorno(Math.min(...tt)) === z && !(d && z >= ymd(piuGiorni(daYmd(d), 4)))) delete sv[k]; });
     grup.forEach((x, c) => {
       // 28/12 (R43.d): se le altre parti sono uscite dal piano, quella finita vale la sua quota e non tutto il livello: al secondo «Ricalcola» una lezione a metà era «già fatta»
-      const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : Pianificatore.quotaParti(x.d) : 0, qm = Pianificatore.quotaFatta(sv, u, lv);
+      const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length && x.fatto ? Math.round(fatto / x.tot * 100) / 100 : Pianificatore.quotaParti(x.d) : 0, qm = Pianificatore.quotaFatta(sv, u, lv);
       if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, Math.max(...lv.map(i => sv[u + '~L' + i] && ultimo.get(u + '~L' + i) || 0))); }
       else for (const i of lv) { const k = u + '~L' + i; delete sv[k]; if (q) fatti[k] = { data: x.data || oggi, quota: q }; }
     });
