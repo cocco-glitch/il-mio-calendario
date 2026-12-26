@@ -85,3 +85,6 @@
 ## 07:17Z
 - 07:17Z test completi 51910975539 su 74fd32b4: 9 verdi, 1 rosso, altro_account riga 109: dopo «Accedi» in 20 s non arriva alla sincronizzazione. Non si pubblica e non si rilancia.
 - compiti: A la causa, con prova su d153ced8; D la misura indipendente a giri fissati prima; C tiene pronta la riserva d750b03f (già 10 su 10), che è senza la cura dello script appeso.
+
+## 08:44Z
+- UTENTE: «eccomi quali sono le novità?». B dà il resoconto; la seconda uscita di correzioni è nei test completi.
