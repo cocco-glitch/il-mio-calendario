@@ -115,3 +115,8 @@
 ## 07:43Z
 - verifica: altro_account intero, 30 giri per versione nell'ambiente identico alla CI, 0 cadute su entrambe; nessun'altra causa trovata.
 - hash della prova corretta previsto entro le 08:05Z, sopra 257e58e9, solo test.
+
+## 07:57Z
+- commit edebf8c0, solo test, locale, sopra 257e58e9; spinta prevista 08:06Z.
+- controlli contrari: script a 300 ms = vecchia rossa, nuova verde; «Accedi» rotto nella build = nuova rossa. Se cade ancora, il registro dice lo stato.
+- misurate 22 prove con l'accesso: 12 cadono con 700 ms di ritardo, 6 corrette, 6 dopo l'uscita (R36). App non toccata.
