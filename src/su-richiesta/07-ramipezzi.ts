@@ -11,14 +11,17 @@ const RamiPezzi = (() => {
   /** Dove siamo dentro un'area: [] = la sua radice. Sta in una variabile e non nell'indirizzo: cambiare # viene preso per un Indietro (guardiaIndietro, 08-viste.ts). */
   const vie: Partial<Record<Scheda, string[]>> = {}, posti: number[] = [];
   const via = () => vie[UI.scheda] || [];
-  addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) for (const k in vie) delete vie[k as Scheda]; }, true);   // dalla barra si riparte dalla radice
+  /** Studio torna alla sua mappa: vedi Rami.vista(). */
+  const fermo = () => { UI.studioVista = 'piano'; UI.pianoScorso = true; }; fermo();
+  addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) { for (const k in vie) delete vie[k as Scheda]; fermo(); } }, true);   // dalla barra si riparte dalla radice
   function vaiA(p: string[]): void {
-    const m = document.querySelector('main'), su = p.length < via().length; posti[via().length] = m?.scrollTop || 0; vie[UI.scheda] = p; disegna();
+    const m = document.querySelector('main'), su = p.length < via().length; if (UI.scheda === 'studio') fermo(); posti[via().length] = m?.scrollTop || 0; vie[UI.scheda] = p; disegna();
     const n = document.querySelector('main'); if (n) n.scrollTop = su ? posti[p.length] || 0 : 0;   // risalendo si torna dove si era
     document.querySelector<HTMLElement>('.testata h1')?.focus({ preventScroll: true });   // chi legge con VoiceOver sente dove è arrivato
   }
   const su = () => vaiA(via().slice(0, -1));
   let testa: { t: string; da: string } | null = null;   // per la testata: il nome del livello aperto e quello da cui si viene
+  const metti = (s: Scheda, p: string[]) => { vie[s] = p; };
   const apri = (x: string) => () => vaiA([...via(), x]);
   const CSS = `
 .rm { min-height: 100%; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
@@ -45,6 +48,8 @@ const RamiPezzi = (() => {
 .capo .rm-tx b { font: 500 min(var(--t-5), 34px) / 1.12 var(--font-tit); } .capo .rm-tx b.lungo { font-size: min(var(--t-4), 30px); } .capo .rm-tx small { font-size: 15px; margin-top: 4px; } .capo .rm-k { font-size: 15px; }
 .rm-sotto { padding: 0 18px 16px; display: flex; flex-direction: column; gap: 8px; } .rm .btn { border-radius: var(--r-m); } .rm-sotto .btn { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .rm-min { display: flex; gap: 4px; } .rm-min button { min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sup2); font-weight: 500; text-align: center; } .rm-min [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
+.rm-ora { display: flex; align-items: center; gap: 12px; margin: 0 -8px; padding: 10px 12px; min-height: 60px; border-radius: var(--r-m); background: color-mix(in srgb, var(--accento) 16%, var(--sup)); color: inherit; text-align: left; } .rm-ora time { font: 500 24px/1 var(--font-tit); } .rm-ora > span:not(.ico) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rm-ora small { display: block; font-size: var(--t-1); } .rm-ora b { font-weight: 600; }
+.rm-due { display: flex; gap: 8px; } .rm-due .btn { flex: 1; }
 .rm-sotto .adesso-quiz, .rm-sotto .btn-testo { text-align: left; padding-inline: 0; } .rm-sotto > .rituale { margin: 0; }
 .rm-tk { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; } .rm-tk i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); background: var(--sup); } .rm-tk[aria-pressed=true] i { background: var(--ok); border-color: var(--ok); color: var(--su-ok); }
 .rm-b:has(> .rm-tk) .rm-k { padding-right: 32px; } .capo > .rm-tk { right: 8px; top: 8px; }
@@ -66,7 +71,7 @@ const RamiPezzi = (() => {
 :root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }   /* carta liscia (utente, 26/12) */
 .testata:has(.rm-ing) .piu-testa { background: none; color: inherit; margin: 0; width: 44px; height: 44px; order: -1; } .testata h1:focus { outline: 0; }
 .rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .testata .rm-su h1 { font-size: min(var(--t-4), 24px); line-height: 1.15; overflow-wrap: break-word; }
-.rm-ing { order: 9; } .rm-studio { order: 10; flex: 1 0 100%; display: flex; gap: 8px; margin: 4px 0 2px; } .rm-studio .voce-lista { flex: 1; min-width: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--sup); } .rm-studio .voce-corpo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .rm-studio .voce-lista:not(:only-child) :is(.voce-sotto, .voce-corpo + svg) { display: none; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
+.rm-ing { order: 9; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
 /* testo grande: se titolo e pulsanti non stanno su una riga, i pulsanti vanno sotto invece che sopra il titolo */
 .testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
 :root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; } .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
@@ -104,5 +109,5 @@ const RamiPezzi = (() => {
       el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 >= 0 && t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) su(); }, { passive: true }); }
     return el;
   }
-  return { stili, pagina, apri, via, su, testa: () => testa, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
+  return { stili, pagina, apri, via, su, metti, testa: () => testa, titola: (x: typeof testa) => { testa = x; }, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
 })();

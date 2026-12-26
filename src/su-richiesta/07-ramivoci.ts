@@ -28,6 +28,29 @@ const RamiVoci = (() => {
       f: x.v.speciale ? () => apriVoceGiorno({ ...x, spostata: false }) : apri(chiave(x)), menu: () => x.v.speciale ? voceAvviabile(x.v) ? MenuLungo.esame() : [] : MenuLungo.voce(x.v, x.p, x.g), ...o };
   }
 
+  // ---------- Elenchi che servono a Home e a Studio ----------
+  const MAX = 7;   // più di così non si legge in un colpo d'occhio: la giornata si divide in mattina, pomeriggio e sera
+  const perOra = <T extends { v: VocePiano }>(l: T[]) => l.slice().sort((a, b) => (a.v.ora || '99') < (b.v.ora || '99') ? -1 : (a.v.ora || '99') > (b.v.ora || '99') ? 1 : 0);
+  /** Le voci in ritardo: quali sono lo decide Studio.inRitardo, qui si ritrovano il piano e il giorno. I piani dei corsi nascono a ogni lettura: per quelli vale la chiave. */
+  function indietro(): V[] {
+    const l = Studio.inRitardo(); if (!l.length) return [];
+    const s = new Set(l), out = tutte().filter(x => s.has(x.v)), gia = new Set(out.map(x => x.v)), k = new Set(l.filter(v => !gia.has(v)).map(v => v.k));
+    return k.size ? [...out, ...Studio.pianiVirtuali().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => k.has(v.k)).map(v => ({ v, g, p }))))] : out;
+  }
+  const ripassi = () => CodaRipasso.dovuti(undefined, true);
+  function livRipassi(): Livello59 | null {
+    const r = ripassi(), oltre = CodaRipasso.oltreTetto(undefined, true).length; if (!r.length) return null;
+    return { titolo: 'Da ripassare', fila: true, blocchi: r.slice(0, MAX).map((e, i) => ({ capo: !i, t: pulito(e.titolo), k: minuti(Math.max(1, Math.round(e.min))), s: pulito(e.sotto), f: () => e.apri(), sotto: i ? undefined : h('button.btn', { type: 'button', onclick: () => e.apri() }, icona('play', 18), 'Ripassa') })),
+      piedi: r.length > MAX || oltre ? h('p.tenue.piccolo', null, unisci(r.length > MAX && 'Altri ' + (r.length - MAX) + ' oggi', oltre && oltre + ' nei prossimi giorni')) : null };
+  }
+  function livIndietro(): Livello59 | null {
+    const l = indietro(); if (!l.length) return null;
+    const data = (x: V) => Studio.dataVoce(x.v, x.g, x.p.id), ord = l.slice().sort((a, b) => data(a) < data(b) ? -1 : data(a) > data(b) ? 1 : 0), pi = [...new Map(l.map(x => [x.p.id, x.p])).values()].filter(p => p.origine || !p.id.startsWith('v-'));
+    return { titolo: 'Rimaste indietro', stato: plurale(l.length, 'attività rimasta indietro', 'attività rimaste indietro'), fila: true, blocchi: [...ord.slice(0, MAX).map(x => bVoce(x, { k: 'era ' + dataRelativa(daYmd(data(x))).toLowerCase() })),
+      ord.length > MAX ? { t: 'Altri ' + (ord.length - MAX), s: 'Nel piano', ic: 'cal', stile: 'lieve', f: () => vaiStudio('piano', { piano: ord[MAX].p.id }) } : null],
+      piedi: pi.map(p => h('button.btn' + (pi.length > 1 ? '.neutro' : ''), { type: 'button', onclick: () => apriRipianifica(p) }, 'Trova un giorno nuovo' + (pi.length > 1 ? ': ' + p.titolo : ''))) };
+  }
+
   // ---------- L'argomento ----------
   /** Lezione, quiz, flashcard, appunti, libri. Per i piani dal libro li sa StudioNuovo (la stessa funzione del foglio della voce); per i corsi a schede valgono le azioni di MenuLungo.voce. */
   type T = TipoMat | 'lib';
@@ -66,6 +89,6 @@ const RamiVoci = (() => {
       crea ? nuovo(k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', crea) : null, mu ? nuovo('Nuova mappa', () => apriMappa(undefined, mu.o)) : null] };
   }
   /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
-  const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livVoce(id) : id.startsWith('m|') ? livMat(id.slice(2)) : null;
-  return { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, livello };
+  const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livVoce(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
+  return { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, ripassi, MAX, livello };
 })();

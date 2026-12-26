@@ -4,10 +4,16 @@
 interface Area59 { nome: string; vuota: () => boolean; radice: () => Livello59; livello: (id: string) => Livello59 | null; }
 const Rami = (() => {
   type Voce59 = { nome: string; file: string; area: () => Area59 | null; ko?: boolean; va?: Promise<unknown> };
-  const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', file: 'home-nuova.js', area: () => typeof RamiHome === 'undefined' ? null : RamiHome } };
+  const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', file: 'home-nuova.js', area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
+    studio: { nome: 'Studio', file: 'studio-rami.js', area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio } };
   const prendi = (v: Voce59) => v.va ||= caricaChunk('rami-voci.js', () => typeof RamiVoci !== 'undefined').then(() => caricaChunk(v.file, () => !!v.area())).then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
   function vista(): HTMLElement | null {
-    const v = AREE[UI.scheda]; if (!v || v.ko) return null;
+    RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
+    if (UI.scheda === 'studio') {
+      // chi arriva da fuori con vaiStudio() o vai('appunti') vuole una vista intera: quelle due cambiano studioVista o azzerano pianoScorso, che i rami tengono fermi (RamiPezzi.fermo)
+      if (RamiPezzi.via().slice(-1)[0] !== 'vista' && !UI.studioSub && (UI.studioVista !== 'piano' || !UI.pianoScorso)) RamiPezzi.metti('studio', ['vista']);
+      if (UI.studioSub || RamiPezzi.via().slice(-1)[0] === 'vista') { if (!UI.studioSub) RamiPezzi.titola({ t: 'Studio', da: 'Studio' }); return null; }
+    }
     const a = v.area(); if (!a) { void prendi(v); return h('div.pagina', null, h('section.card', null, scheletro('Carico'))); }
     try {
       if (a.vuota()) return null;
@@ -20,7 +26,7 @@ const Rami = (() => {
   const nascosta = (x: string) => (imp().tabNascoste || []).includes(x);
   /** Le aree della barra, nell'ordine in cui si scorrono col dito; Wind la aggiunge dopo(), perché apre un foglio e non una schermata.
    *  Appunti e Progressi stanno dentro Studio, Altro è l'ingranaggio in alto. Chi ha nascosto Studio ma non gli Appunti li tiene al suo posto. */
-  const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], !studioNuovo() && nascosta('studio') ? ['appunti', 'Appunti', 'appunti'] : ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri']];
+  const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], !studioNuovo() && nascosta('studio') ? ['appunti', 'Appunti', 'appunti'] : ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], ...(AREE.studio!.ko ? [studioNuovo() ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti']] as [Scheda, string, string][] : [])];
   /** Wind a una linea sola, deciso con l'utente: punte piccole, occhi grandi. Disegno fisso, nessun dato. */
   const WIND = '<path d="M45 87.6V101l5-4 5 4V87.6"/><path d="M42.6 29A29 29 0 0 0 21.7 51.3M21.7 62.7A29 29 0 0 0 78.3 62.7M78.3 51.3A29 29 0 0 0 57.4 29"/><path d="M50 14Q51.8 25.5 58.5 28.6 52.8 31 50 36.6 47.2 31 41.5 28.6 48.2 25.5 50 14Z"/><path d="M14.5 57 21 52.6 27 57 21 61.4ZM85.5 57 79 52.6 73 57 79 61.4Z"/><path d="M33.5 61.5Q40 50.5 46.2 61.5M53.8 61.5Q60 50.5 66.5 61.5" stroke-width="6.4"/>';
   /** L'ingranaggio della testata: quello del set (icona di Aspetto) in piccolo sembra un sole. */
@@ -36,7 +42,6 @@ const Rami = (() => {
   const wind = (su = '') => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
   const vaiAltro = () => { UI.altroSez = null; vai('altro'); };
   const rigaIn = (ic: string, t: string, s: string, f: () => void, cl = '') => h('button.voce-lista' + cl, { type: 'button', onclick: f }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18));
-  const rigaSez = (ic: string, t: string, s: string, sez: Scheda) => lungo(rigaIn(ic, t, s, () => vai(sez)), () => MenuLungo.sezione(sez), t);
   /** L'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero. Anche quando un aggiornamento arriva a schermata ferma. */
   function punto(): void {
     const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
@@ -58,15 +63,10 @@ const Rami = (() => {
     if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => wind() }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
     app.querySelectorAll('.sync-ind, .aiuti-btn').forEach(x => x.remove()); if (s !== 'altro' && s !== 'task') prima = s;
     // dentro un ramo: freccia e nome del livello; il «+» resta dove si aggiunge un impegno (Home e Oggi)
-    const h1 = tit.querySelector('h1')!, r = main.querySelector('.rm') && RamiPezzi.testa(); h1.tabIndex = -1;
-    if (r) { h1.textContent = r.t; tit.replaceChildren(h('div.rm-su', null, h('button.btn-ico.indietro', { type: 'button', 'aria-label': 'Torna a ' + r.da, onclick: RamiPezzi.su }, icona('sx', 20)), h1)); if (r.t !== 'Oggi') app.querySelector('.piu-testa')?.remove(); }
+    const h1 = tit.querySelector('h1')!, r = RamiPezzi.testa(); h1.tabIndex = -1;
+    if (r) { h1.textContent = r.t; tit.replaceChildren(h('div.rm-su', null, h('button.btn-ico.indietro', { type: 'button', 'aria-label': 'Torna a ' + r.da, onclick: () => { const i = main.querySelector<HTMLElement>('.indietro'); if (i) i.click(); else RamiPezzi.su(); } }, icona('sx', 20)), h1)); if (r.t !== 'Oggi' && main.querySelector('.rm')) app.querySelector('.piu-testa')?.remove(); }
     app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => [{ t: 'Suggerimenti di questa schermata', ic: 'lampadina', f: guida }, ...MenuLungo.sezione('altro')], 'Impostazioni')); punto();
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
-    if (s === 'studio' && !UI.studioSub) {
-      const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').length, l = [nascosta('appunti') && !studioNuovo() ? null : rigaSez('appunti', 'Appunti e mappe', na + nm ? [na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')].filter(Boolean).join(', ') : 'Scrivi il primo', 'appunti'),
-        studioNuovo() && !nascosta('progressi') ? rigaSez('grafico', 'Progressi', 'A che punto sei, memoria, esami', 'progressi') : null].filter(Boolean);
-      if (l.length) app.querySelector('.testata')!.append(h('div.rm-studio', null, l));   // nella testata, che non scorre: Studio parte già sceso al giorno di oggi
-    }
     if (s === 'altro' && !UI.altroSez) {
       const tessera = (cl: string, ic: string, t: string, sotto: string, f: () => void) => h('button.tessera-altro.blu' + cl, { type: 'button', onclick: f }, h('span.tessera-ico', null, icona(ic, 20)), h('span.tessera-tit', null, t), h('span.tenue.piccolo', null, sotto));
       if (/errore|attesa/.test(Drive.stato.sync)) main.querySelector('.pagina')?.prepend(rigaIn('nuvola', 'Accedi a Google Drive', descrSync().testo, () => Drive.login(), '.card.rm-drive'));
