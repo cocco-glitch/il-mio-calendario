@@ -27,11 +27,11 @@ const RamiWind = (() => {
   const largo = () => matchMedia('(min-width: 760px)').matches, salva = () => ChatWind.attiva();
   const nuovaOra = (m: MessaggioW[]): ChatOra => ({ id: '', quando: 0, fin: 0, m, di: ChatWind.chi() });
   /** `aperta` = su schermo largo si vede la conversazione (se no l'elenco); `vecchia` = nella pagina manca qualche messaggio scritto altrove. */
-  let z: ReturnType<typeof Mascotte.pezzi>, ora: ChatOra, chats: ChatW[] = [], aperta = false, vecchia = false, cerca = '', detto = false, letto = 0, fila: Promise<unknown> = Promise.resolve();
+  let z: ReturnType<typeof Mascotte.pezzi>, ora: ChatOra, chats: ChatW[] = [], persa = false, aperta = false, vecchia = false, cerca = '', detto = false, letto = 0, fila: Promise<unknown> = Promise.resolve();
   const note = new WeakMap<MessaggioW[], ChatOra>(), inChat = () => largo() ? aperta : via()[0] === 'chat', qui = () => UI.scheda as string === 'wind';
   function mostra(c: ChatOra): void { ora = c; note.set(c.m, c); vecchia = false; Mascotte.mostraChat(c.m); }
   const nuova = () => mostra(nuovaOra([]));
-  function carica(): void { letto = Date.now(); void ChatWind.elenco().then(l => { const k = (x: ChatW[]) => x.map(c => c.id + c.quando).join(); if (k(l) === k(chats)) return; chats = l; if (qui()) disegnaDaDati(); }); }
+  function carica(): void { letto = Date.now(); void ChatWind.elenco().then(l => { const k = (x: ChatW[]) => x.map(c => c.id + c.quando).join(), p = ChatWind.persa(); if (k(l) === k(chats) && p === persa) return; chats = l; persa = p; if (qui()) disegnaDaDati(); }); }
   /** Una risposta è arrivata (`att`), o si è chiuso il foglio di Wind aperto sopra un'altra schermata: si salva, e si mostra ciò che qui manca. */
   function dopo(m: MessaggioW[], att?: HTMLElement): void {
     const c = note.get(m);
@@ -85,7 +85,9 @@ const RamiWind = (() => {
       const una = (c: ChatW) => h('div.rm-rc', null, riga('voce', c.t, quando(c.quando) + ', ' + plurale(c.m.length, 'messaggio', 'messaggi'), () => riprendi(c)), h('button.btn-ico', { type: 'button', 'aria-label': 'Cancella «' + c.t + '»', onclick: () => void cancella(c) }, icona('cestino', 20)));
       dove.replaceChildren(...l.map(una), ...(l.length ? [] : [h('p.tenue', null, q ? 'Nessuna chat con «' + cerca + '».' : 'Qui trovi le ultime 30 conversazioni.')])); };
     scrivi(); if (!salva()) return h('div', null, h('p.tenue', null, 'Scrivi nel campo: la risposta compare qui.'));
-    return h('div', null, testa('Le tue chat', (chats.length ? chats.length + ', solo' : 'Solo') + ' su questo dispositivo', false), chats.length > 5 ? h('input', { type: 'search', value: cerca, placeholder: 'Cerca nelle chat', 'aria-label': 'Cerca nelle chat', oninput: (e: Event) => { cerca = (e.target as HTMLInputElement).value; scrivi(); } }) : null, dove,
+    return h('div', null, testa('Le tue chat', (chats.length ? chats.length + ', solo' : 'Solo') + ' su questo dispositivo', false),
+      persa ? h('div', { role: 'status' }, 'Le chat salvate sono state cancellate: la memoria del dispositivo era piena. ', h('button.btn-testo', { type: 'button', onclick: () => { persa = ChatWind.persa(chats.length); disegna(); } }, 'Ho capito')) : null,
+      chats.length > 5 ? h('input', { type: 'search', value: cerca, placeholder: 'Cerca nelle chat', 'aria-label': 'Cerca nelle chat', oninput: (e: Event) => { cerca = (e.target as HTMLInputElement).value; scrivi(); } }) : null, dove,
       chats.length ? h('button.btn-testo', { type: 'button', onclick: () => void cancella() }, 'Cancella tutte le chat') : null);
   }
   const piu = () => h('button.btn-ico.rm-nuo', { type: 'button', 'aria-label': 'Nuova chat', title: 'Nuova chat', onclick: daCapo }, icona('piu'));

@@ -4,7 +4,7 @@
 - W3 sono di un account: chi è uscito senza cancellare le ritrova, un altro non le vede mai, e se ne resta una indietro si toglie;
 - W4 «Cancella i dati» le toglie; dove l'archivio non c'è non lo crea e non aspetta;
 - W5 due finestre: la stessa chat continuata di qua e di là diventa due chat; cancellata di là non torna; una finestra ferma 4,5 s mentre l'altra cancella tutto non ne fa ricomparire nessuna;
-- W6 il browser dice «memoria piena»: le chat cedono il posto e la modifica si salva da sola; una chat che non ci sta lo dice, senza errori."""
+- W6 il browser dice «memoria piena»: le chat cedono il posto e la modifica si salva da sola; una chat che non ci sta lo dice, senza errori; W15 e la lista lo dice, una volta, finché non lo si legge."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa
 srv, BASE = servi(); err = []
@@ -65,6 +65,12 @@ with sync_playwright() as p:
       IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); if (a[0] === __pieno && a[1] === 'readwrite') { __no++; Object.defineProperty(t, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); setTimeout(() => { try { t.abort(); } catch (_) {} }, 0); } return t; };
       Stato.salva({ id: 'ev-pieno', type: 'evento', updatedAt: 0, titolo: 'Da non perdere', inizio: '2027-01-12T10:00', fine: '2027-01-12T11:00' }); }""")
     f = g.evaluate("async () => { const t = Date.now(); while (Date.now() - t < 25000) { if (await DB.uno('ev-pieno')) return true; await new Promise(r => setTimeout(r, 100)); } return false; }"); r = g.evaluate("() => [__no, __tolte]"); l = g.evaluate(ELENCO); ok(f and r[0] >= 1 and r[1] >= 1 and l == [], 'W6 disco pieno: le chat cedono il posto e la modifica si salva da sola', [f, r, l])
+    # W15 e lo si dice: una riga nella lista, finché non la si legge; la chat aperta si risalva intera; ciò che cancella la persona non è «memoria piena»
+    PERSA = "() => ChatWind.persa()"; RIGA = "() => [...document.querySelectorAll('main [role=status]')].map(e => e.innerText).join()"; LISTA = "() => { vai('wind'); RamiPezzi.vaiA(['chats']); }"; DUE = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))"
+    w = c.new_page(); w.add_init_script("localStorage.setItem('imc-rami', '1')"); w.goto(g.url); w.wait_for_selector('.rm-ing'); w.evaluate(LISTA); r = attesa(w.wait_for_function, "() => document.querySelector('main [role=status]')?.innerText.includes('la memoria del dispositivo era piena')", timeout=8000); ok(r and w.evaluate(PERSA), 'W15 la lista dice che le chat sono state cancellate e perché', w.inner_text('main'))
+    r = w.evaluate("""async () => { const m = ['Prima', 'Uno', 'Dopo', 'Due'].map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content })), c = { id: 'cw-via', quando: 5, fin: 2, m }; await ChatWind.salva(c); return [(await ChatWind.elenco()).map(x => x.m.length), ChatWind.persa()]; }"""); ok(r == [[4], True], 'W15 la chat aperta in quel momento si risalva intera, e l’avviso resta finché non lo si legge', r)
+    w.get_by_role('button', name='Ho capito').click(); w.evaluate(DUE); r = [w.evaluate(RIGA), w.evaluate(PERSA)]; w.reload(); w.wait_for_selector('.rm-ing'); w.evaluate(LISTA); w.wait_for_selector('.rm-rc'); ok(r == ['', False] and w.evaluate(RIGA) == '', 'W15 letto una volta, non torna', r)
+    w.evaluate("async () => { await ChatWind.cancella(); await ChatWind.elenco(); }"); ok(w.evaluate(PERSA) is False, 'W15 cancellate dalla persona: nessun avviso'); w.close()
     g.evaluate("() => { __pieno = 'chat'; __no = 0; }"); r = g.evaluate(SALVA, ['Non ci sta', 8, 200]); n = g.evaluate('() => __no'); ok(r[0] is False and n == 3, 'W6 una chat che non ci sta: prova a tenerne meno, poi dice di no, senza errori', [r, n])
     g.evaluate("() => { __pieno = ''; }"); r = g.evaluate(SALVA, ['Ora sì', 2, 20]); ok(r[0] is True and len(g.evaluate(ELENCO)) == 1, 'W6 tornato lo spazio, si salva', r); c.close()
     b.close()

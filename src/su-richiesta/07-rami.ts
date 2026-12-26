@@ -59,11 +59,13 @@ const Rami = (() => {
   const conWind = () => caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined');
   const wind = (su = '') => void conWind().then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
   const vaiAltro = () => { UI.altroSez = null; RamiPezzi.metti('altro', []); vai('altro'); };
-  /** L'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero. Anche quando un aggiornamento arriva a schermata ferma. */
+  /** L'ingranaggio tiene il pallino di Drive e il puntino dell'aggiornamento, anche quando arriva a schermata ferma; il numero dei promemoria, lo stesso di Altro, sta su Calendario, dove si trovano (utente, 26/12). */
   function punto(): void {
     const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
-    b.setAttribute('aria-label', 'Impostazioni' + (n ? ', ' + n + ' promemoria da fare' : '') + (agg ? ', aggiornamento pronto' : ''));
-    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
+    const c = [...document.querySelectorAll('.tabbar button')].find(x => x.querySelector('.tab-eti')?.textContent === 'Calendario');
+    c?.querySelector('.badge')?.remove(); c?.setAttribute('aria-label', 'Calendario' + (n ? ', ' + n + ' promemoria' : '')); if (n) c?.querySelector('.tab-ico')!.append(h('span.badge', null, String(n)));
+    b.setAttribute('aria-label', 'Impostazioni' + (agg ? ', aggiornamento pronto' : ''));
+    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
       // Drive: il pallino della testata sta sull'angolo, se no a 360 px i pulsanti andrebbero a capo. Stessa classe: aggiornaSyncInd() lo cambia dal vivo, e il nome a voce lo segue
       Drive.stato.sync === 'spento' ? '' : h('span.sync-ind', { id: 'rm-sy', role: 'img', 'aria-label': descrSync().testo, title: descrSync().testo }, h('span.sync-pallino.' + descrSync().cls)));
   }

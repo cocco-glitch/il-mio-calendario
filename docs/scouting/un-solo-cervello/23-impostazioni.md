@@ -28,7 +28,7 @@ Stato: **costruita** il 26/12, dopo il sì dell'utente allo schizzo, solo a layo
 | Colore accento | `:770`, foglio | Aspetto, gli 8 colori sul posto | 🟡 un tocco in meno |
 | Dimensione testo, Animazioni | `:793`, `:796` | Aspetto | 🟡 aspetto |
 | Suoni e voce | `:795`, foglio | Aspetto, una riga che apre il foglio di oggi | 🟡 aspetto |
-| Barra e vista iniziale | `:776`, foglio | Aspetto, una riga che apre il foglio di oggi | 🟡 aspetto |
+| Barra e vista iniziale | `:776`, foglio | Aspetto, un livello coi nomi della barra nuova: Home, Mese o Settimana all'apertura | 🟡 aspetto |
 | Il tuo Wind | `:797` | solo nell'area Wind, «Aspetto» | 🗑 doppione |
 | Mascotte assistente, accesa o spenta | `07-aiclaude.ts:186` | Aspetto, «Wind nella barra» | 🟡 si sposta |
 | Carattere di Wind | `:896` | solo nell'area Wind, «Carattere» | 🗑 doppione |
@@ -57,7 +57,7 @@ Stato: **costruita** il 26/12, dopo il sì dell'utente allo schizzo, solo a layo
 | Cancella i dati da qui (senza Drive) | `:697` | Dati e copie, in fondo, in rosso, con conferma | ✅ resta |
 | Problemi tecnici, versione, aggiornamenti | `:698` | radici «Problemi» e «Versione» | 🟡 si sposta |
 | Promemoria | `:713` | solo in Calendario, «Da fare» | 🗑 doppione |
-| Numero dei promemoria sull'ingranaggio | `07-rami.ts:58` | da decidere: senza Promemoria qui, il numero sta meglio su Calendario | ❓ |
+| Numero dei promemoria sull'ingranaggio | `07-rami.ts:58` | su Calendario, nella barra (sì dell'utente, 26/12) | 🟡 si sposta |
 | Suggerimenti, Layout di prima | `07-rami.ts:89` | radici «Guida» e «Layout» | 🟡 aspetto |
 
 **Sottrazione.** Escono quattro doppioni: Il tuo Wind, Carattere di Wind, Crea piano, Promemoria. Livello e Profilo diventano una voce sola. L'unica cosa nuova è la scelta del tema in cima, che lascia Aspetto.
@@ -75,6 +75,8 @@ Stato: **costruita** il 26/12, dopo il sì dell'utente allo schizzo, solo a layo
 
 ## Diverso dallo schizzo
 
-- «Suoni e voce» e «Barra e vista iniziale» aprono il foglio di oggi, non un livello: gli stessi comandi non sono scritti due volte.
+- «Suoni e voce» apre il foglio di oggi, non un livello: gli stessi comandi non sono scritti due volte.
+- «Barra e vista iniziale» ha anche «Appunti», che stanno dentro Studio. Chi aveva scelto Agenda o Giorno si apre sul Mese; la scelta salvata resta per il layout di prima.
+- Chi nasconde Calendario non vede più il numero dei promemoria. Spento Wind, l'app dice dove riaccenderlo.
 - Un'impostazione che la pagina nuova non conosce si vede in fondo al suo ramo: chi ne aggiunge una non deve ricordarsi della mappa.
 - A testo molto grande etichetta e comando vanno su due righe, e i colori su due file.

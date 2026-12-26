@@ -20,7 +20,8 @@ const RamiImpostazioni = (() => {
 .rm-li .riga:has([aria-label^=Modello]) { flex-wrap: wrap; padding-bottom: 12px; } .rm-li .riga-campo:has([aria-label^=Modello]) { max-width: none; flex: 1 0 100%; } .rm-li [aria-label^=Modello] { width: 100%; }
 .rm-acc { padding: 10px 14px; } .rm-acc > div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); } .rm-acc button { height: 44px; display: grid; place-items: center; } .rm-acc i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #fff; } .rm-acc [aria-checked=true] i { box-shadow: 0 0 0 2px var(--sup), 0 0 0 4px var(--testo); }
 .rm-st { padding: 14px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-im .rm-st { gap: 8px; } .rm-st b { font-weight: 600; } .rm-st :is(small, .tenue) { color: var(--tenue); font-size: var(--t-1); } .rm-im details:is(.chiave-claude, .chiavi-gratuite) { margin: 0; padding: 0; border: 0; } .rm-im details:is(.chiave-claude, .chiavi-gratuite) > summary { display: none; }
-.rm-im > div { container-type: inline-size; } .rm-st summary { padding-block: 12px; } @container (max-width: 15.5em) { .rm-im .rm-radici button { font-size: 11.5px; } .rm-im .rm-apri { padding: 12px 10px; } .rm-im .rm-k { flex-wrap: wrap; } .rm-im .rm-b b { font-size: 15px; } }
+.rm-im > div { container-type: inline-size; } .rm-st summary { padding-block: 12px; } @container (max-width: 15.5em) { .rm-im .rm-radici button { font-size: 11.5px; } .rm-tema button { font-size: 12px; } }
+@container (max-width: 18em) { .rm-im .rm-apri { padding: 12px 10px; } .rm-im .rm-k { flex-wrap: wrap; } .rm-im .rm-b b { font-size: 15px; } }
 @container (max-width: 17em) { .rm-li > :is(.riga, .widget-riga) { flex-wrap: wrap; } .rm-li .riga-eti { min-width: 100%; } .rm-li .riga-campo { max-width: 100%; margin-left: auto; } } @container (max-width: 27em) { .rm-acc > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 760px) { .rm:has(> .rm-im) { max-width: 1080px; } .rm-im.rm-du { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; } .rm-im > .rm-dx { padding: 16px; border-radius: 20px; background: var(--sup2); } .rm-dx .rm-ps { background: var(--bg); } }`;
 
@@ -58,7 +59,7 @@ const RamiImpostazioni = (() => {
   function acceso(r: HTMLElement | null, t: string, si: string, no: string, nota = ''): HTMLElement | null {
     const c = r?.querySelector('select'); if (c) r!.remove(); return c ? rigaSi(t, c.value === si, v => { c.value = v ? si : no; cambia(c); }, t, nota || undefined) : r;
   }
-  const lista = (...x: (Element | null | undefined | false)[]) => h('div.rm-li', null, x.filter(Boolean) as Element[]);
+  const lista = (...x: Figlio[]) => h('div.rm-li', null, x);
   const box = (...x: Figlio[]) => h('div.rm-st', null, x);
   const stato = (t: string, s: Figlio, ...altro: Figlio[]) => box(h('div', null, h('b', null, t), h('div.tenue', null, s)), altro);
   /** Le righe che hanno già un posto in un livello di sotto, o che qui non tornano perché doppioni (Il tuo Wind, Carattere di Wind). Una riga nuova, sconosciuta, va in fondo al suo ramo. */
@@ -78,10 +79,16 @@ const RamiImpostazioni = (() => {
   const LIV: Record<string, { t: string; s?: string; di: string; c: (o: Oggi59) => (Figlio)[] }> = {
     asp: { t: 'Aspetto', s: 'Come si vede e si sente l’app', di: 'aspetto', c: o => {
       const acc = accentoInUso(imp()), g = h('div', { role: 'radiogroup', 'aria-label': 'Colore' }, ACCENTI.map(c => h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === acc), 'aria-label': NOMI_ACCENTO[c], onclick: () => salva({ accento: c }) }, h('i', { style: { background: c } }, c === acc ? segnoSpunta() : null)))); frecce(g);
-      const suoni = o.tasto('Suoni e voce'), barra = o.tasto('Barra e vista');
+      const suoni = o.tasto('Suoni e voce');
       return [lista(h('div.rm-acc', null, h('b', null, 'Colore'), h('div.tenue.piccolo', null, NOMI_ACCENTO[acc] || 'Personale'), g), passi(o.r('Dimensione testo'), 'Dimensione del testo'), acceso(o.r('Animazioni'), 'Animazioni', 'si', 'no', '«Riduci movimento» del dispositivo le spegne comunque'),
-        typeof interruttoreMascotte === 'undefined' ? null : h('div.widget-riga', { onchange: () => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(disegna, () => undefined) }, h('span.nome', null, 'Wind nella barra'), interruttoreMascotte()),
-        tocca(suoni, 'altoparlante', 'Suoni e voce', suoni?.textContent || ''), tocca(barra, 'modello', 'Barra e vista iniziale', 'Quali sezioni, e come si apre il Calendario'))]; } },
+        typeof interruttoreMascotte === 'undefined' ? null : h('div.widget-riga', { onchange: () => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => {
+          disegna(); if (localStorage.getItem('imc-mascotte') === '0') avviso('Wind non è più nella barra. Si riaccende da Impostazioni › Aspetto.'); }, () => undefined) }, h('span.nome', null, 'Wind nella barra'), interruttoreMascotte()),
+        tocca(suoni, 'altoparlante', 'Suoni e voce', suoni?.textContent || ''), giu('barra', 'modello', 'Che cosa c’è, e da dove si parte'))]; } },
+    // il foglio di oggi parla della barra di prima («Oggi e Altro restano sempre», Giorno, Agenda): qui gli stessi tre valori, con i nomi di questa barra
+    barra: { t: 'Barra e vista iniziale', s: 'Home resta sempre', di: 'aspetto', c: () => { const i = imp(), via = new Set(i.tabNascoste || []), v = i.vistaIniziale || 'oggi';
+      const scelta = (t: string, k: 'vistaIniziale' | 'nav', l: [string, string][], ora: string) => riga(t, selettore(l, ora, function (this: HTMLSelectElement) { salva({ [k]: this.value }); }));
+      return [lista(sezioniBarra().map(([s, t]) => s === 'progressi' ? null : rigaSi(t, !via.has(s), si => { if (si) via.delete(s); else via.add(s); salva({ tabNascoste: [...via] }); }, t, s === 'appunti' ? 'Dentro Studio' : undefined)),
+        scelta('L’app si apre su', 'vistaIniziale', [['oggi', 'Home'], ['mese', 'Mese'], ['settimana', 'Settimana']], v === 'oggi' || v === 'settimana' ? v : 'mese'), scelta('Barra su PC', 'nav', [['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto'))]; } },
     studio: { t: 'Studio', s: 'Come il piano ti fa lavorare', di: 'studio', c: o => {
       const n = o.p.querySelectorAll('#sez-materie .riga').length, ai = o.uno('#sez-ai'), av = o.uno('details.personalizza'); ai?.remove(); av?.remove();
       return [lista(passi(o.r('Ripassi al giorno'), 'Ripassi al giorno', 5), passi(o.r('Soglia'), 'Soglia «da rifare»', 5), acceso(o.r('Modalità esame'), 'Modalità esame', 'auto', 'no', 'Negli ultimi 21 giorni'), tocca(o.r('Metodi')?.querySelector('button') || null, 'mappa', 'Metodi di studio', 'Scegli quali usare'),

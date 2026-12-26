@@ -19,30 +19,32 @@ const ChatWind = (() => {
     rq.onsuccess = () => { const d = rq.result, t = d.transaction('chat', 'readwrite'); d.onversionchange = () => d.close();
       t.oncomplete = () => { d.close(); ok(); }; t.onerror = t.onabort = () => { d.close(); ko(t.error); }; f(t.objectStore('chat')); };
   });
+  /** '1' = qui c'erano chat; '2' = non ci sono più e nessuno le ha cancellate: le ha tolte segnalaPiena. Resta '2' finché la persona non lo legge. */
+  const K = 'imc-wind-c', stato = () => localStorage.getItem(K), segna = (v: string) => { try { localStorage.setItem(K, v); } catch (_) { /* pieno: come senza segno */ } };
   /** Le chat di chi c'è adesso, dalla più nuova. Le altre sono rimaste indietro (un altro account, dati già cancellati): via. */
   const mie = (s: IDBObjectStore, f: (l: ChatW[]) => void): void => { const di = chi(), q = s.getAll(); q.onsuccess = () => { const l: ChatW[] = [];
-    for (const r of q.result as ChatW[]) if (r.e === nata && (!r.chi || r.chi === di)) l.push(r); else s.delete(r.id); f(l.sort((a, b) => b.quando - a.quando)); }; };
+    for (const r of q.result as ChatW[]) if (r.e === nata && (!r.chi || r.chi === di)) l.push(r); else s.delete(r.id); if (q.result.length) { if (!l.length && stato() === '1') segna(''); } else if (stato() === '1') segna('2'); f(l.sort((a, b) => b.quando - a.quando)); }; };
   const lunga = (m: MessaggioW[]) => m.reduce((n, x) => n + x.content.length, 0);
   /** Gli ultimi messaggi entro un numero e una lunghezza; si comincia sempre da una domanda. */
   function ultimi(m: MessaggioW[], quanti: number, car: number): MessaggioW[] {
     let l = m.slice(-quanti).map(x => ({ role: x.role, content: x.content.slice(0, car / 2) })); while (l.length && (lunga(l) > car || l[0].role !== 'user')) l = l.slice(1); return l;
   }
   async function elenco(): Promise<ChatW[]> { let o: ChatW[] = []; if (attiva()) try { await tx(s => mie(s, l => { o = l; })); } catch (e) { Registro.errore('archivio', e); } return o; }
-  /** false = non c'è posto (la conversazione continua lo stesso). Se un'altra finestra l'ha continuata diventa una chat nuova; se l'ha cancellata restano solo i messaggi scritti dopo. */
+  /** false = non c'è posto (la conversazione continua lo stesso). Se un'altra finestra l'ha continuata diventa una chat nuova; se l'ha cancellata restano solo i messaggi scritti dopo, se l'ha tolta la memoria piena si risalva intera. */
   async function salva(c: ChatOra): Promise<boolean> {
     if (!attiva() || c.di && c.di !== chi() || c.m.length <= c.fin) return true; const n = c.m.length;
     for (const quante of [QUANTE, 5, 1]) try {
       let r: ChatW | undefined;
       await tx(s => mie(s, l => {
-        const v = l.find(x => x.id === c.id), altra = !!c.quando && v?.quando !== c.quando, m = ultimi(altra && !v ? c.m.slice(c.fin) : c.m, MESSAGGI, PER_CHAT); if (!m.length) return;
+        const v = l.find(x => x.id === c.id), altra = !!c.quando && v?.quando !== c.quando, m = ultimi(altra && !v && stato() !== '2' ? c.m.slice(c.fin) : c.m, MESSAGGI, PER_CHAT); if (!m.length) return;
         r = { id: altra || !c.id ? 'cw-' + uid() : c.id, chi: chi() || '', e: nata, quando: Date.now(), t: (!altra && v?.t || m[0].content).slice(0, 80), m };
         let tot = lunga(m); l.filter(x => x.id !== r!.id).forEach((x, i) => { if (i > quante - 2 || (tot += lunga(x.m)) > TUTTE) s.delete(x.id); }); s.put(r);
       }));
-      if (r) Object.assign(c, { id: r.id, quando: r.quando, fin: n }); return true;
+      if (r && stato() !== '2') segna('1'); if (r) Object.assign(c, { id: r.id, quando: r.quando, fin: n }); return true;
     } catch (e) { if (!memoriaPiena(e)) { Registro.errore('archivio', e); return false; } }
     return false;
   }
   /** Una chat, o tutte. */
-  const cancella = (id?: string): Promise<void> => tx(s => { if (id) s.delete(id); else s.clear(); });
-  return { attiva, chi, elenco, salva, cancella, contesto: (m: MessaggioW[]) => ultimi(m, 12, CONTESTO) };
+  const cancella = (id?: string): Promise<void> => tx(s => { if (id) s.delete(id); else s.clear(); const q = s.count(); q.onsuccess = () => segna(q.result ? '1' : ''); });
+  return { attiva, chi, elenco, salva, cancella, /** le chat hanno ceduto il posto; `quante` = la persona l'ha letto, e adesso ne ha tante */ persa: (quante?: number): boolean => { if (quante != null) segna(quante ? '1' : ''); return stato() === '2'; }, contesto: (m: MessaggioW[]) => ultimi(m, 12, CONTESTO) };
 })();
