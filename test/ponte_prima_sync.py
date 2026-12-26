@@ -5,7 +5,7 @@ Claude e il piano eliminato rinasce. Ora la prima sync dell'avvio, nella PWA, fi
 Drive finto di test/sync.py (fetch e GIS simulati), 0 token."""
 import os, re, sys, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, accedi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 FINTO = re.search(r'FINTO = r"""(.*?)"""', open(os.path.join(QUI, 'sync.py'), encoding='utf-8').read(), re.S).group(1)
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     # 1. PWA collegata; su Drive (dati.json) c'è un piano AI vecchio, col titolo ISO che la migrazione automatica riscrive all'avvio
-    pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    accedi(pg)
     pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
     pg.wait_for_function("() => Object.values(window.__drive.files).some(f => f.name === 'dati.p1.json')", timeout=20000)
     # 2. su Drive: il piano nei dati della PWA (un'ora fa) e, nella cartella del ponte, la serie di Claude con la lapide (5 minuti fa)
@@ -54,7 +54,7 @@ with sync_playwright() as p:
         scope: 'https://www.googleapis.com/auth/drive.file openid email' }), 0); }; return c; }; })();""")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    accedi(pg)
     pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
     ok(pg.evaluate("() => Drive.lettura") is False, 'token senza drive.readonly: Drive.lettura = false')
     pg.wait_for_function("() => /concedi la lettura/.test(localStorage.getItem('imc-ponte-cq') || '')", timeout=15000)
