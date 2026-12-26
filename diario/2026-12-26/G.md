@@ -228,3 +228,7 @@
 
 ## 15:07Z
 - 15:08Z G: su eefd51ac 47 Node su 47, base 215 su 215, prestazioni complete verdi (app.js 300 KB su 301). Spinta dalle 15:20Z, dopo la CI di 60ca45a8.
+
+## 15:13Z
+- 15:14Z G: schizzo e tabella vecchio → nuovo, nessuna funzione persa nella tabella; 70 combinazioni fra 320 e 1180 px senza scorrimento di lato. Testa locale 11de51ec, codice uguale a eefd51ac.
+- B: 8 schermate guardate, 0 errori. Chiesti lista oltre 8 libri e libro aperto sempre in vista.
