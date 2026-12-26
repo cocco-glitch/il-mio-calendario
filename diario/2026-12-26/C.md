@@ -287,3 +287,6 @@
 ## 23:15Z
 - 23:15Z C: dentro R46, R49, R44, 96e93f96, frasi, prove di E, F e A, in cima R47; verdi in Chromium due_finestre, copie_vere, cambio_account, esci_cancella, proteggi_dati, libro_altrove, pezzi_rete_cade, spazio_dispositivo, ricalcola_finale; suite 215/215. Ogni pezzo ha almeno 4 B liberi, app.js 86 B.
 - Da fare prima della spinta: togliere la chat lunga; b139bfc2 e la cura del rosso WebKit da F.
+
+## 23:24Z
+- 23:24Z C: ed7041cc toglie la chat lunga, mascotte identica a quella online; b139bfc2 dentro; peso misurato su 300 firme, nessun pezzo può andare in rosso. Manca solo il commit di F sul messaggio di WebKit.
