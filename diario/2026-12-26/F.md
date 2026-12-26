@@ -111,3 +111,7 @@
 ## 21:34Z
 - 21:34Z F: due finestre e cambio di account, 48 giri per quattro durate, 0 fughe e 0 perdite mute. Limiti nel testo di R44.
 - B: CI lanciata, C unisce con R49, D rilegge le prove cambiate.
+
+## 21:38Z
+- 21:38Z F: riprodotto su disco vero pieno; perdita da 30 KB in su se si chiude l'app senza liberare spazio. Cura dell'avviso pronta in locale.
+- 21:38Z CI: WebKit verde su f06ba747, il pixel di troppo era un arrotondamento.
