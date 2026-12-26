@@ -237,3 +237,8 @@
 - Versione 1798300860-e3cd, provata da B: 0 errori a 360 px e iPad, «Leggi» sempre in vista al tocco.
 - Correzione di B: la lista non accorcia lo scorrimento (57 px a libro come i riquadri), il vantaggio è il titolo intero.
 - Per il codice: riga del libro aperto evidenziata e pannello fermo su iPad, titoli lunghi su due righe.
+
+## 16:11Z
+- 16:11Z G: 11de51ec non arrivata, calendario_azioni oltre i 120 s (lenta, non rotta: ora orologio finto, 61 e 27 s). aca9be62 in locale: interruttore in Aspetto, titoli lunghi (rami_testate, 208 schermate, 62 difetti → 0).
+- quiz_foglio: 28 su 28 da ramo e main, instabile, a F con il legame di set_pilota.
+- Spinta fra 30 e 35 minuti, se livelli.py è verde.
