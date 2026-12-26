@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ok(r == [False, False, True, True], 'riconosce solo la memoria piena (%s)' % r)
     ok(pg.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena').count() == 0, 'nessun avviso per un errore qualsiasi')
     r = pg.evaluate("() => { segnalaPiena(new DOMException('pieno', 'QuotaExceededError'), 'il PDF scaricato'); pienaDetta = 0; const x = document.querySelector('#avvisi').textContent; document.querySelectorAll('#avvisi .avviso').forEach(e => e.remove()); return x; }")
-    ok('il PDF scaricato' in r and 'Non chiudere' not in r, 'per un PDF niente «Non chiudere»: non si riscrive da solo (%r)' % r)
+    ok('il PDF scaricato' in r and 'torna qui' not in r, 'per un PDF niente «torna qui»: non si riscrive da solo (%r)' % r)
     # memoria piena nel salvataggio dei record (transazione IndexedDB annullata con QuotaExceededError)
     pg.evaluate("""() => { const orig = IDBDatabase.prototype.transaction;
       IDBDatabase.prototype.transaction = function (...a) { const tx = orig.apply(this, a);
@@ -63,10 +63,10 @@ with sync_playwright() as p:
         q = ctx.new_page(); q.on('pageerror', lambda e: perr.append(str(e))); q.goto(ruolo_url(BASE + 'index.html', 'owner')); q.wait_for_selector('.tabbar'); q.evaluate('() => Stato.scritto()')
         q.evaluate("() => { window.__t = IDBDatabase.prototype.transaction; window.__o = indexedDB.open.bind(indexedDB); " + come + " void Stato.salva({ id: 'prova-piena-2', type: 'task', updatedAt: 0, titolo: 'prova', fatto: false }); }")
         ok(attesa(lambda: q.wait_for_selector('#avvisi .avviso:has-text("Memoria del dispositivo piena")', timeout=8000)), caso + ': dice che manca lo spazio, non solo «non salvata»')
-        d = q.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).find(x => x.startsWith('Memoria')) || ''"); ok("Non chiudere l'app finché non hai liberato spazio." in d, caso + ': dice che cosa fare (%r)' % d)
-        # torna lo spazio, senza chiudere: la modifica si salva da sola (fino a 10 s) e «Non chiudere» se ne va
+        d = q.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).find(x => x.startsWith('Memoria')) || ''"); ok("Non chiudere l'app. Libera spazio e torna qui: si salva da sola." in d, caso + ': dice che cosa fare (%r)' % d)
+        # torna lo spazio, senza chiudere: la modifica si salva da sola (fino a 10 s) e l'avviso se ne va
         q.evaluate("() => { IDBDatabase.prototype.transaction = __t; indexedDB.open = __o; }")
-        ok(attesa(lambda: q.wait_for_function("() => Stato.nonSalvati === 0 && !/Non chiudere/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=20000)) and q.evaluate("async () => !!(await DB.uno('prova-piena-2'))"), caso + ': liberato lo spazio la modifica è salva e «Non chiudere» sparisce'); q.close()
+        ok(attesa(lambda: q.wait_for_function("() => Stato.nonSalvati === 0 && !/torna qui: si salva/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=20000)) and q.evaluate("async () => !!(await DB.uno('prova-piena-2'))"), caso + ': liberato lo spazio la modifica è salva e «torna qui» sparisce'); q.close()
     ok(not perr, 'nessun errore in pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

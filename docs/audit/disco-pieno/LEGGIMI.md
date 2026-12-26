@@ -10,6 +10,7 @@
 
 - **Due errori diversi.** A 0 byte Chrome rifiuta l'apertura dell'archivio (`QuotaExceededError`); con poco spazio e un record grande dà `DataError: Failed to write blobs (IOError)`. Nessuno dei due arrivava all'avviso «Memoria del dispositivo piena».
 - **Liberando spazio senza chiudere** la modifica si salva da sola in circa 5 s: 10 su 10 per 30 KB, 1 MB e 4 MB; 3 su 3 per 7 MB. Se lo spazio manca a lungo i tentativi si diradano fino a uno al minuto, ma tornando nell'app si riprova subito (9 su 9).
-- **Liberando spazio e chiudendo senza tornare nell'app** si perde: 9 su 9, anche da 30 KB. La frase dell'avviso non lo dice.
+- **Liberando spazio e chiudendo senza tornare nell'app** si perde: 9 su 9, anche da 30 KB. Per questo l'avviso dice «Non chiudere l'app. Libera spazio e torna qui: si salva da sola.»
+- **Cinque modifiche insieme**, tornando nell'app: tutte e cinque salve, 10 giri su 10.
 - Con Google collegato e in rete la modifica rimasta in memoria arriva su Drive (1 prova, errore simulato).
 - Non provato: iPhone, iPad, un telefono vero. Il sistema può chiudere da solo un'app in secondo piano mentre si libera spazio: in quel caso si perde.

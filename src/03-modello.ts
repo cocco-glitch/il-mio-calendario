@@ -377,9 +377,9 @@ const Stato = (() => {
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; DB.guarda?.(); if (daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
   }
-  /** Via l'avviso «N modifiche non salvate»; 26/12: a tutto salvato va via anche «Non chiudere l'app…». Si legge data-testo: a schermo «⚠» è un'icona. Senza DOM (test in Node, worker) non c'è avviso da togliere. */
+  /** Via l'avviso «N modifiche non salvate»; 26/12: a tutto salvato va via anche «Libera spazio e torna qui…». Si legge data-testo: a schermo «⚠» è un'icona. Senza DOM (test in Node, worker) non c'è avviso da togliere. */
   const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(x => {
-    const t = x.dataset.testo || ''; if (/^⚠ .*non salvat/.test(t) && !x.matches(PERSE) || !daRitentare.size && /finché non hai lib/.test(t)) x.remove(); }); };
+    const t = x.dataset.testo || ''; if (/^⚠ .*non salvat/.test(t) && !x.matches(PERSE) || !daRitentare.size && /torna qui: si salva/.test(t)) x.remove(); }); };
   function segnalaNonSalvati(): void {
     togliAvviso();
     const n = daRitentare.size; if (!n) return;
