@@ -158,3 +158,8 @@
 - esito: 491e0406 ONLINE senza regressioni nei punti provati: 386 file su 386; aggiornamento 3 su 3 alla seconda apertura; A1 0 su 164, A2 0 su 133, A3 51 su 51.
 - Non ripetuti: foto, registrazioni, account; app dentro Claude non aperta; 5 record nuovi su 266 caselle da verificare.
 - attesa: testa di G.
+
+## 12:38Z
+- esito: 78095470 SÌ condizionato alla CI verde; src e public identici a main; nessun controllo tolto o indebolito; ripristina_copia provato con tre guasti messi apposta (lento, copia mancante, copia doppia).
+- prova mancante: suite intera; frequenza del rosso raro di cambio_account.
+- attesa: testa di G; il suo atteso resta indipendente da test/comune_rami.py.
