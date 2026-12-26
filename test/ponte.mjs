@@ -83,7 +83,7 @@ function app(art, locali = []) {
     Stato: {
       rec: stato,
       unisci(est) { let n = 0; for (const e of est) { const m = stato.get(e.id); if (!m || (e.updatedAt || 0) > (m.updatedAt || 0)) { stato.set(e.id, JSON.parse(JSON.stringify(e))); n++; } } return n; },
-      esporta: () => Array.from(stato.values()),
+      esporta: () => Array.from(stato.values()), scritto: async () => {}, inAttesa: () => false,   // 26/12: il disco vero lo prova ponte_scrittura.py
     },
   };
   vm.createContext(sb); vm.runInContext(codice, sb);
