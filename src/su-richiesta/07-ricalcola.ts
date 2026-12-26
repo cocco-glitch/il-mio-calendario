@@ -26,8 +26,10 @@ const Ricalcola = (() => {
     return out;
   }
 
-  /** Le prove già in calendario (simulazioni, revisioni, cumulativi) che il ricalcolo toglierebbe o cambierebbe. */
-  const prove = (p: PkPianoAI) => p.giorni.flatMap(g => g.data > ymd(new Date()) ? g.voci.filter(v => /~FIN~/.test(v.k)).map(v => g.data + v.t.slice(0, 2)) : []), perse = (x: EsitoR) => { const n = prove(x.n); return x.r.data === x.r.p.vincoliAI.dataTarget ? prove(x.r.p).filter(k => !n.includes(k)).length : 0; };
+  /** I giorni della settimana finale, da domani a due giorni prima dell'esame, rimasti senza la loro prova. Si contano sul piano nuovo e non sul confronto con quello di prima:
+   *  se no «Ricalcola» premuto due volte di fila giudicava la stessa divisione in due modi e il calendario cambiava (26/12, CI). */
+  const perse = (x: EsitoR) => { const { inizio } = Pianificatore.finDi(x.n.vincoliAI), fin = ymd(piuGiorni(daYmd(x.r.data), -1)), ci = new Set(x.n.giorni.filter(g => g.voci.some(v => /~FIN~/.test(v.k))).map(g => g.data));
+    let n = 0; for (let d = ymd(piuGiorni(new Date(), 1)); d < fin; d = ymd(piuGiorni(daYmd(d), 1))) if (d >= inizio && !ci.has(d)) n++; return n; };
   /** Quanto resta fuori: una lezione conta come dieci attività, una prova più di tutto. */
   const resta = (x: EsitoR) => 1000 * perse(x) + 10 * x.fuori.length + (+(/\((\d+)\)/.exec(x.n.nota || '') || [])[1]! || 0), voti = (e: EsitoR[]) => e.reduce((t, x) => t + resta(x), 0);
   /** Un giro di calcolo per tutti i piani, dal primo esame: ognuno vede gli orari di quelli già messi. Non salva niente. */
