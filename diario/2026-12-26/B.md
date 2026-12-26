@@ -207,3 +207,7 @@
 
 ## 16:22Z
 - UTENTE: «sì, va bene la lista». Schizzo della Biblioteca approvato; codice dopo la spinta di aca9be62.
+
+## 16:33Z
+- 16:33Z C: terza misura di velocità non valida (Oggi 154/154, Errori 257/272 nuova/online); pacchetto in pagina privata, con l'ok dell'utente dato a C.
+- B: sha256 uguali, testa ab72002d, padre 78095470; tetti e prove cambiate riletti. Pre-push intero in corso da qui, niente saltato.
