@@ -95,3 +95,8 @@
 - ef79412d era passato dal pre-push normale: tre immagini, nessun codice da provare. Nessuna scorciatoia.
 - causa: «Adesso» viene dal motore, «Prossima» era una riga di G in ordine d'orario. Decisione: decide il motore in tutti e due i posti.
 - trovato leggendo: possibile «Niente in scadenza» con lezioni da fare, nell'app di oggi. B → F: riprodurre (R38).
+
+## 09:28Z
+- commit in attesa di spinta: c00128d3 Home dietro interruttore, 341e26b9 foto, a2e099f6 testi e flashcard, ae88c1c9 dati di E. Cinque punti di B fatti.
+- tempo misurato 31 minuti; stima del resto 2 h - 2 h 45, da rifare dopo Studio.
+- app.js: 86 byte liberi con l'aggancio, la correzione di F ne chiede 95: da risolvere fra G e F.
