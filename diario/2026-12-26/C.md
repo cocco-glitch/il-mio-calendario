@@ -246,3 +246,7 @@
 
 ## 19:59Z
 - 19:59Z C: cestino, eliminati, cartella nel cestino, altra versione, elenco in errore o incompleto: tutto verde. Regola: vale lo SHA-256 di Drive, poi l'etichetta imcHash, se no non è una copia.
+
+## 20:27Z
+- 20:27Z C: prima di cancellare legge l'elenco vero su Drive, ricopia ciò che manca, se Drive non risponde non cancella. 24 rossi → 0; circa 30 file vicini verdi.
+- B: passa dal ramo un-lavoro-alla-volta, nessun ramo nuovo.
