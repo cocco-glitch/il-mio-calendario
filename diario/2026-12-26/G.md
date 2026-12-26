@@ -261,3 +261,8 @@
 - 17:27Z G: studio_rami S3, «Altre» a 640,36 px qui e 639,95 in CI; stesso rosso spostando la mappa di 0,41 px. Prova corretta, soglie uguali, rossa se l'app salta di 40 px. ae7cd068 in pre-push.
 - Biblioteca, 14 controlli sui file verdi con Drive simulato: 50 PDF insieme, copia ferma a 23 su 50 e ripresa, cestino e «Annulla».
 - B: niente CI su ae7cd068; una testa sola con cure e Biblioteca.
+
+## 17:48Z
+- 17:47Z G: testa unica 5ee2ddb8 (S3, 2 px, revisione nel blocco, due difetti di E, Biblioteca), prove locali verdi, spinta in corso. Prova C14 cambiata: «Altro del piano» solo se non c'è nessuna voce di studio.
+- Foto: artifact 8SG7jG79xTmU63nX5D9JYV. Schizzo di Wind: PUVoXyHCRUSVbSVVqsJLpm. Visti da B, 0 errori a 360 px.
+- Domanda all'utente: chat di Wind salvate sul dispositivo, sì o no.
