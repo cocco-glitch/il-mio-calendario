@@ -85,3 +85,8 @@
 - stato: iniziata alle 08:55:18Z; unione di 39a488e4 in 7682be83, 0 conflitti, build verde, suite non ancora lanciata; spinta in corso.
 - verifica: app.js 308.007 B gzip, margine 217 B sul tetto di 301 KB.
 - decisione: vista e stili della Home in un pezzo a richiesta, niente in style.css: a interruttore spento non si scarica niente in più.
+
+## 09:14Z
+- commit ef79412d: chiaro, scuro, iPad, dall'app in Chromium con dati finti. Dalle 08:55:18Z: gira alle 09:02, foto alle 09:13. Non è la Home finita.
+- provvisorio: barra di oggi, nessun interruttore, iPad pieno a metà, 22 attività apposta. test/home_rami.py scritto e mai lanciato; suite in corso nel pre-push dell'unione (il primo giro rosso perché mancava Playwright per Python).
+- decisione: oltre 7 righe Oggi si divide in mattina, pomeriggio, sera, senza orario. B: cinque correzioni e 9 KB per home-nuova.js; chiesto come è passato ef79412d mentre il pre-push girava.
