@@ -198,3 +198,6 @@
 
 ## 15:39Z
 - 15:38Z CI su 60ca45a8: Node, WebKit e 4 gruppi E2E su 6 verdi. Rossi: set_pilota (8 impostazioni in vista contro 7) e quiz_foglio (301 → 310 px col foglio lento). B → G: due correzioni sopra 11de51ec, test non toccati.
+
+## 15:46Z
+- UTENTE: «avvisami quando Ricalcola è pronto da mettere online». Avviso con CI verde e sì di D; non è ancora un ok a pubblicare.
