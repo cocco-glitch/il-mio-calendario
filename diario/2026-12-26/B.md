@@ -139,3 +139,7 @@
 
 ## 11:20Z
 - UTENTE: «carta chiara»: nel layout nuovo niente tinta gialla prima dell'esame. Mandato a G.
+
+## 11:33Z
+- UTENTE: «vorrei che venisse usato di più il look mappa… nel piano…»: non più giorno per giorno in fila; sopra un piccolo calendario scorrevole con i cerchi, sotto solo il da farsi del giorno a mappa, nell'ordine del piano; toccando un'attività si dirama negli strumenti pronti e da creare.
+- B → G: fermata la lista, schizzo prima del codice.
