@@ -14,10 +14,11 @@ const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if
 CREA = "Stato.salva({ id: 'ultimo', type: 'appunto', updatedAt: 0, titolo: 'ULTIMO di UNO', testo: '' })"
 FERMO = "() => Drive.stato.sync !== 'incorso'"
 class Caso:
+    senza_csp = False   # 26/12: la CSP dell'app resta attiva, come in WebKit che non la lascia spegnere: un `eval` nel banco deve cadere qui, non in CI
     def __init__(s, b):
         s.due = {'uno': Drive(), 'due': Drive()}; s.due['due'].n = 500; s.errori = []
         def chiama(t, m, u, c): return [200, json.dumps({'email': t + '@example.com'})] if '/userinfo' in u else s.due[t].chiama(m, u, c)
-        s.c = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+        s.c = b.new_context(bypass_csp=s.senza_csp, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
         s.c.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
         s.c.expose_function('__drv', chiama); s.c.add_init_script(GIS); s.a = s.apri()
     def pronta(s, q):

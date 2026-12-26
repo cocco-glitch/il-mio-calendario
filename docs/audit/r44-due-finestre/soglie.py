@@ -4,6 +4,7 @@ import sys, os, time, random
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(QUI, '..', '..', '..', 'test'))
 import functools, http.server, threading
 from comune_account import *
+Caso.senza_csp = True   # qui la finestra ferma esegue testo con eval
 import importlib.util
 MODO, GIRI = sys.argv[1], int(sys.argv[2]); MS = int(os.environ.get('MS', 4500))
 testo = open(os.path.join(QUI, '..', '..', '..', 'test', 'due_finestre.py'), encoding='utf-8').read(); i, j = testo.index('TITOLO, TESTO ='), testo.index('@caso\ndef cambio'); exec(testo[i:j])

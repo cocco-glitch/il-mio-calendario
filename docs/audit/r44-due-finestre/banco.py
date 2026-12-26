@@ -3,6 +3,7 @@ import sys, json, collections, os, time, random
 T=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..'))+'/'; os.chdir(T); sys.path.insert(0, T+'test')
 MODO, GIRI = sys.argv[1], int(sys.argv[2]); sys.argv=[sys.argv[0],'nessuno']
 from comune_account import *
+Caso.senza_csp = True   # qui la finestra ferma esegue testo con eval
 from drive_finto import dispositivo, vede
 SPIA = """() => { const q = navigator.locks.request.bind(navigator.locks), v = DB.soli; window.__ramo = [];
   DB.soli = async () => { let chiesto = 0, avuto = 0; const t0 = performance.now(); navigator.locks.request = (n, o, f) => { if (/-scheda$/.test(n) && o.signal) { chiesto = 1; return q(n, o, () => { avuto = 1; return f(); }); } return q(n, o, f); };
