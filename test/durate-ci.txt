@@ -724,7 +724,7 @@ wind_leggio 15 m
 wind_schede 5 m
 wind_spazio 4 m
 figura_sospesa 60 m
-pdf_sostituito 160 m
+pdf_sostituito 215 m
 ripara_copie 13 m
 motore_piano 18 m
 libro_eliminato 10 m
