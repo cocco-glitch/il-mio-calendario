@@ -83,3 +83,7 @@
 ## 05:17Z
 - commit 4e50049e, locale, solo test: a9e9b870 e 4b3045d4 di E, più blocco_chiuso nel blocco WebKit. SIGKILL resta solo in Chromium, detto dalla prova. Manca b8729b74 di A.
 - primo giro vero su GitHub, sul ramo, prima di main.
+
+## 05:29Z
+- commit e7d477fe, locale, sopra d153ced8: 6662ce2a e 1a871f0a (E), 4e50049e, 7b76ec03 e 14aafb5e (A), e7d477fe (NOVITÀ). 22 vicini su 22, suite 215 su 215.
+- attesa: tre commit di A fino alle 06:15Z, poi pre-push dopo «prima su main».
