@@ -217,3 +217,7 @@
 ## 18:48Z
 - 18:47Z C: conferma anticipata, si salva ciò che è mostrato, 1 volta (4 prove). Due tocchi durante l'attesa saltano l'elenco dei fuori: difetto già online.
 - B: non ferma 02afc82f; cura subito dopo, con R44. Testo «Sto calcolando…» da approvare.
+
+## 18:50Z
+- 18:50Z C: con 1, 2 e 4 tocchi si apre l'elenco e niente si salva; al tocco dopo, 1 salvataggio per piano. ricalcola.js 8,5 KB, sì di B. Prove e foto in 20-25 minuti; il testo aspetta l'utente.
+- B: l'aiuto conferma_ricalcolo aspetta la condizione vera, non un tempo fisso; più una prova che due tocchi rapidi non salvano.
