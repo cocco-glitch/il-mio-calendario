@@ -249,3 +249,7 @@
 
 ## 16:43Z
 - 16:43Z G: pre-push verde, 206 ok, 0 falliti; testa unica per CI e per D (B1-B20). Biblioteca cominciata, solo in locale.
+
+## 17:10Z
+- 17:10Z G: funziona a interruttore acceso, non spinta. 300 libri, processore 4 volte più lento: apertura di un libro 145 → 63 ms (oggi 46), cartella 122 (120), selezione 91 (123). Tetto biblioteca-rami.js 7 → 7,25 KB, sì di B, solo sul ramo.
+- Da fare: WebKit, casi sui file, foto per l'utente, spinta dopo D su aca9be62.
