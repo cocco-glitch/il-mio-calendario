@@ -2,6 +2,7 @@
 - il misuratore dice spazio usato e concesso a parole, con la barra (progressbar) e lo stato della protezione;
 - un PDF scelto dal dispositivo (cache imc-pdf, id locale-…) è contato come «solo su questo dispositivo»;
 - «memoria piena» (QuotaExceededError) nel salvataggio dei record → avviso con «Apri» che porta a Dati e backup, una volta al minuto;
+- lo stesso avviso se cade l'apertura dell'archivio o se un record grande non ci sta (DataError di Chrome a disco pieno);
 - un errore qualsiasi non è scambiato per memoria piena; 360 px senza scorrimento orizzontale.
 """
 from playwright.sync_api import sync_playwright
@@ -54,6 +55,12 @@ with sync_playwright() as p:
     ok(pg.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena').count() == 1, 'una volta al minuto: niente secondo avviso')
     av.locator('.avviso-azione').click()
     ok(attesa(lambda: pg.wait_for_selector('.spazio')), '«Apri» porta allo spazio in Dati e backup')
+    # 26/12, misurato su un disco da 60 MB riempito davvero: a 0 byte cade già l'APERTURA dell'archivio; un record grande dà DataError
+    for caso, come in (('un record grande che non ci sta (DataError)', "const orig = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const tx = orig.apply(this, a); if (a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(tx, 'error', { get: () => new DOMException('Failed to write blobs (IOError)', 'DataError') }); setTimeout(() => { try { tx.abort(); } catch (_) {} }, 0); } return tx; };"),
+                       ("l'archivio che non si apre più", "IDBDatabase.prototype.transaction = () => { throw new DOMException('chiusa dal sistema', 'InvalidStateError'); }; indexedDB.open = () => { const q = { error: new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError') }; setTimeout(() => q.onerror && q.onerror(new Event('error')), 0); return q; };")):
+        q = ctx.new_page(); q.on('pageerror', lambda e: perr.append(str(e))); q.goto(ruolo_url(BASE + 'index.html', 'owner')); q.wait_for_selector('.tabbar'); q.evaluate('() => Stato.scritto()')
+        q.evaluate("() => { " + come + " void Stato.salva({ id: 'prova-piena-2', type: 'task', updatedAt: 0, titolo: 'prova', fatto: false }); }")
+        ok(attesa(lambda: q.wait_for_selector('#avvisi .avviso:has-text("Memoria del dispositivo piena")', timeout=8000)), caso + ': dice che manca lo spazio, non solo «non salvata»'); q.close()
     ok(not perr, 'nessun errore in pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()
