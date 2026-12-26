@@ -259,3 +259,6 @@
 
 ## 21:28Z
 - 21:28Z C: domanda di B sul pezzo assente: uscita e cambio account sicuri, «Cancella i dati da qui» non lo diceva; 944c8877, rosso→verde.
+
+## 21:36Z
+- 21:36Z C: unione fatta sopra 33bd14ab e 551b7b93 (era 944c8877); conflitti solo in tre elenchi; statici verdi, 215 su 215. Test pesanti dopo il pre-push in corso.
