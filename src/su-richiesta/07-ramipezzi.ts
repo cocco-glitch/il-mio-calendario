@@ -5,7 +5,7 @@
 /** Un blocco. `f` = cosa fa il tocco; `capo` = il principale del livello (uno solo); `sotto` = ciò che sta dentro al blocco, fuori dal suo tasto. */
 interface Blocco59 { t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
   stile?: 'fatto' | 'tratteggio' | 'lieve'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
-interface Livello59 { titolo: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; piedi?: Figlio; }
+interface Livello59 { titolo: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; }
 
 const RamiPezzi = (() => {
   /** Dove siamo dentro un'area: [] = la sua radice. Sta in una variabile e non nell'indirizzo: cambiare # viene preso per un Indietro (guardiaIndietro, 08-viste.ts). */
@@ -55,7 +55,7 @@ const RamiPezzi = (() => {
 .rm-rami:not(.fila) > .sx:not(.solo)::before, .rm-rami:not(.fila) > .dx::before { top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .rm-rami > .sx:not(.solo)::before { right: -19px; } .rm-rami > .dx::before { left: -19px; } .rm-rami:not(.fila) > .ultimo:not(.solo)::before { bottom: calc(50% + 12px); }
 .rm-rami:not(.fila) > .sx:not(.solo)::after, .rm-rami:not(.fila) > .dx::after { top: calc(50% - 14px); width: 18px; height: 16px; border: solid var(--r); border-width: 0 0 2px; } .rm-rami > .sx:not(.solo)::after { right: -19px; border-right-width: 2px !important; border-bottom-right-radius: 14px; } .rm-rami > .dx::after { left: -19px; border-left-width: 2px !important; border-bottom-left-radius: 14px; }
 .rm-b.solo { grid-column: 1 / -1; min-height: 76px; } .rm-rami > .rm-b.solo::after { display: none; }
-.rm:has(> .fila) > .rm-tronco { align-self: flex-start; text-align: left; } .rm:has(> .fila) > .rm-avi { justify-content: flex-start; } .rm:has(> .fila) > .rm-avi + .rm-tronco::before { left: 16px; } .rm > p { margin: 0; }
+.rm:has(> .fila) > .rm-tronco { align-self: flex-start; text-align: left; } .rm:has(> .fila) > .rm-avi { justify-content: flex-start; } .rm:has(> .fila) > .rm-avi + .rm-tronco::before { left: 16px; } .rm > :is(p, .rapido) { margin: 0; }
 .fila > .rm-b::before { left: -21px; top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .fila > .ultimo::before { bottom: calc(50% + 10px); } .fila > .rm-b::after { left: -21px; top: calc(50% - 16px); width: 21px; height: 18px; border: solid var(--r); border-width: 0 0 2px 2px; border-bottom-left-radius: 14px; }
 .fila > .rm-b:not(.capo) { min-height: 60px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-m); } .fila > .rm-b:not(.capo) > .rm-apri { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
 .fila > .rm-b:not(.capo) .rm-tx { order: 1; flex: 1; width: auto; margin: 0; } .fila > .rm-b:not(.capo) .rm-tx b { font-size: 16px; font-weight: 500; } .fila > .rm-b:not(.capo) .rm-k { order: 2; max-width: 45%; padding: 0; text-align: right; } .fila > .rm-b:not(.capo) .rm-k i { display: none; } .fila > .rm-b:not(.capo) .rm-pz { order: 3; flex: none; flex-wrap: wrap; width: 38px; } .fila .rm-pz i { flex-shrink: 0; }
@@ -65,7 +65,7 @@ const RamiPezzi = (() => {
 /* barra e testata */
 :root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }   /* carta liscia (utente, 26/12) */
 .testata:has(.rm-ing) .piu-testa { background: none; color: inherit; margin: 0; width: 44px; height: 44px; order: -1; } .testata h1:focus { outline: 0; }
-.rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .rm-su h1 { font-size: min(var(--t-4), 30px); line-height: 1.15; overflow-wrap: anywhere; }
+.rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .testata .rm-su h1 { font-size: min(var(--t-4), 24px); line-height: 1.15; overflow-wrap: break-word; }
 .rm-ing { order: 9; } .rm-studio { order: 10; flex: 1 0 100%; display: flex; gap: 8px; margin: 4px 0 2px; } .rm-studio .voce-lista { flex: 1; min-width: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--sup); } .rm-studio .voce-corpo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .rm-studio .voce-lista:not(:only-child) :is(.voce-sotto, .voce-corpo + svg) { display: none; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
 /* testo grande: se titolo e pulsanti non stanno su una riga, i pulsanti vanno sotto invece che sopra il titolo */
 .testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
@@ -96,7 +96,7 @@ const RamiPezzi = (() => {
     const el = h('div.pagina.rm', null,
       // al primo livello basta la freccia della testata; dal secondo in giù si vede tutta la strada
       avi.length > 1 ? h('nav.rm-avi', { 'aria-label': 'Percorso' }, avi.map((t, j) => h('button', { type: 'button', 'aria-label': 'Torna a ' + t, onclick: () => vaiA(via().slice(0, j)) }, h('span', null, t)))) : null,
-      h('div.rm-tronco', null, h('h2', null, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),
+      l.avviso || null, h('div.rm-tronco', null, h('h2', null, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),
       h('div.rm-rami' + (l.fila ? '.fila' : altri.length ? '.lati' : '.solo-capo'), { style: { '--righe': String(Math.ceil(altri.length / 2)) } }, bl.map(b => blocco(b, lato(b), l.fila || b.capo ? 0 : Math.floor(altri.indexOf(b) / 2) + 1))),
       l.piedi || null);
     if (avi.length) { let x0 = -1, y0 = 0;

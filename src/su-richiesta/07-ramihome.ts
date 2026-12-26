@@ -16,7 +16,7 @@ const RamiHome = (() => {
     return m ? [m[2], m[1].replace(/^L\d+ /, '')] : ripasso(x.v.t);
   }
   /** «🔁 Ripasso 2 · Legami chimici» → l'argomento, che è ciò che si cerca con gli occhi, e sotto che è un ripasso. */
-  function ripasso(t: string): [string, string] { const p = pulito(t), m = /^(Ripasso(?: \d+)?) · (.+)$/.exec(p), c = /^(Flashcard) · (.+) \(\d+\)$/.exec(p); return m ? [m[2], m[1]] : c ? [c[2], c[1]] : [p, '']; }
+  function ripasso(t: string): [string, string] { const p = pulito(t), m = /^(Ripasso(?: \d+)?|Prova a freddo) · (.+)$/.exec(p), c = /^(Flashcard) · (.+) \(\d+\)$/.exec(p); return m ? [m[2], m[1]] : c ? [c[2], c[1]] : [p, '']; }
   /** Perché il motore la propone, in breve: la prima parte del motivo; il resto («ricordo più basso: alto») serve a lui. */
   const perche = (u: VoceSessione) => { const l = ripasso(u.titolo)[1], m = (u.motivo || '').split(' · ')[0]; return maiuscola(unisci(l === 'Flashcard' || !m ? l : '', m) || pulito(u.sotto)); };
   const minuti = (n?: number) => n ? n + '\u00a0min' : '';
@@ -26,7 +26,7 @@ const RamiHome = (() => {
   const spunta = (x: V, fatto: boolean) => x.v.speciale || Studio.trovaSotto(x.v.k) ? undefined : { fatto, f: () => Studio.segnaStepAMano(x.v.k, x.p, !fatto) };
   function bVoce(x: V & { fatto?: boolean }, o: Partial<Blocco59> = {}): Blocco59 {
     const [t, liv] = nomi(x), fatto = !!x.fatto;
-    return { t, k: x.v.ora || minuti(x.v.min), s: unisci(materia(x), liv, x.v.ora && minuti(x.v.min), fatto && 'fatto'), c: x.v.speciale ? undefined : coloreChiave(x.v.k), spunta: spunta(x, fatto), ok: fatto && !spunta(x, fatto), stile: fatto ? 'fatto' : undefined,
+    return { t, k: x.v.ora || minuti(x.v.min), s: fatto ? unisci(materia(x), 'fatto') : unisci(materia(x), liv.toLowerCase(), x.v.ora && minuti(x.v.min)), c: x.v.speciale ? undefined : coloreChiave(x.v.k), spunta: spunta(x, fatto), ok: fatto && !spunta(x, fatto), stile: fatto ? 'fatto' : undefined,
       f: x.v.speciale ? () => apriVoceGiorno({ ...x, spostata: false }) : apri(chiave(x)), menu: () => x.v.speciale ? voceAvviabile(x.v) ? MenuLungo.esame() : [] : MenuLungo.voce(x.v, x.p, x.g), ...o };
   }
   const perOra = <T extends { v: VocePiano }>(l: T[]) => l.slice().sort((a, b) => (a.v.ora || '99') < (b.v.ora || '99') ? -1 : (a.v.ora || '99') > (b.v.ora || '99') ? 1 : 0);
@@ -116,7 +116,7 @@ const RamiHome = (() => {
     return { titolo: 'Oggi', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })) + (tot ? ', ' + f + ' su ' + tot : ''), barra: tot ? [f, tot] : undefined, fila: true,
       blocchi: [sera ? null : rito, fuori, ...(l.length <= MAX ? l.map(y => y === ad ? capo(y) : y.b) : [ad ? capo(ad) : null, ...parti.map(([n, y]): Blocco59 => { const q = fatti(y), fa = q.filter(Boolean).length, i = y.filter(z => !z.x).length;
         return { t: n, ok: !!q.length && fa === q.length, s: unisci(q.length && (fa === q.length ? 'Tutto fatto, ' : '') + fa + ' su ' + q.length, i && plurale(i, 'impegno', 'impegni')), k: /^\d\d:/.test(y[0].ora) ? 'dalle ' + y[0].ora : y.some(z => z.ora === '0') ? plurale(y.filter(z => z.ora === '0').length, 'scaduto', 'scaduti') : '', barra: q.length ? [fa, q.length] : undefined, f: apri('f|' + n) }; })]),
-      r.length ? { t: 'Da ripassare', ic: 'carte', k: minuti(Math.round(r.reduce((t, e) => t + (e.tutti || e.min), 0))), s: plurale(CodaRipasso.conta(), 'cosa', 'cose') + ', prima il più a rischio', f: apri('ripassi') } as Blocco59 : null, sera ? rito : null], piedi: [gt ? null : g, avvisiOggi()[0], Rami.wind('') ? null : campoRapido()] };
+      r.length ? { t: 'Da ripassare', ic: 'carte', k: minuti(Math.round(r.reduce((t, e) => t + (e.tutti || e.min), 0))), s: plurale(CodaRipasso.conta(), 'cosa', 'cose') + ', prima il più a rischio', f: apri('ripassi') } as Blocco59 : null, sera ? rito : null], avviso: avvisiOggi()[0], piedi: [gt ? null : g, Rami.wind('') ? null : campoRapido()] };
   }
   /** Una parte della giornata. Se è ancora piena, i ripassi del piano (5 minuti l'uno) stanno in un blocco solo. */
   function livFascia(n: string, soloRipassi = false): Livello59 | null {
@@ -158,7 +158,7 @@ const RamiHome = (() => {
       const crea = m ? m.manca[k][2] : k === 'carte' && !a ? () => vaiStudio('carte') : a?.f; return !crea ? null : !m && a && !/^Nuovo/.test(a.t) ? { t: n, ic, s: a.sotto?.includes(t) ? '' : maiuscola(a.sotto || corto(a.t).replace('Appunto: ', '')), f: a.f } : { ...manca, f: crea }; });
     // ciò che non è uno dei rami (il capo toglie il suo: «Costruisci la mappa» in alto non deve far sparire «Nuovo appunto»): timer, prova a freddo, mappa a memoria, il giorno nel piano
     const altre = az.filter(a => a !== sposta && corto(a.t) !== ct && (!!tipo && TIPI.find(y => y[0] === tipo)![3].test(a.t) || !/^(Lezione|Quiz|Flashcard|Appunto|Nuovo appunto|Studia)/.test(a.t))), wi = Rami.wind(t);
-    return { titolo: t, stato: unisci(materia(x) || nomi(x)[1], dataRelativa(daYmd(d)).toLowerCase() + (ora ? ' alle ' + ora : '')), blocchi: [{ capo: true, t: ct, s: cs.includes(t) ? '' : cs, k: 'Comincia da qui', f: tipo && ha(tipo).length ? dentro(tipo) : cf, sotto: h('button.btn', { type: 'button', onclick: cf }, icona('play', 18), ce) }, ...rami],
+    return { titolo: t, stato: unisci(materia(x) || nomi(x)[1], dataRelativa(daYmd(d)).toLowerCase() + (ora ? ' alle ' + ora : '')), blocchi: [{ capo: true, t: ct, s: cs.includes(t) ? '' : cs.replace(/ · /g, ', '), k: 'Comincia da qui', f: tipo && ha(tipo).length ? dentro(tipo) : cf, sotto: h('button.btn', { type: 'button', onclick: cf }, icona('play', 18), ce) }, ...rami],
       piedi: [h('div.rm-piedi', null, wi ? h('button.btn.neutro', { type: 'button', onclick: wi }, 'Chiedi a Wind') : null, sp ? h('button.btn.neutro', { type: 'button', onclick: sp.f }, fatto ? 'Segna da fare' : 'Segna fatto') : null, sposta ? h('button.btn.neutro', { type: 'button', onclick: sposta.f }, 'Sposta') : null),
         tendina('Altre azioni', () => [...altre.map(a => ({ testo: corto(a.t), azione: a.f })), { testo: 'Vedi nel piano', azione: () => apriVoceGiorno({ ...x, spostata: false }) }], 'Altre azioni: ' + t)] };
   }
