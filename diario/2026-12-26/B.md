@@ -160,3 +160,6 @@
 
 ## 12:11Z
 - fatto: bozza dell'handoff con main 491e0406 e le decisioni sul layout; la copia su Drive si aggiorna quando si chiude la testa di C.
+
+## 12:45Z
+- UTENTE: «mostrami le foto di Studio appena sono pronte». B → G: foto subito dopo la riga unica, prima di B9 e «Prova layout».
