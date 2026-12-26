@@ -23,6 +23,7 @@ MALE = """() => { const m = document.querySelector('main'), v = e => { const b =
   for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && !e.closest('.rm-str') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2, .rm h3, .rm-radici button')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
+  if (m.scrollWidth > m.clientWidth) o.push('la pagina scorre di lato');   // 26/12 (D, B6): la striscia usciva di 2 px
   return o; }"""
 # [attività, giorno, ora attuale, colore, tratteggio, in ritardo]: oggi è il 13
 A = lambda f, ora=None, m=50: {'fatto': f, 'ora': ora, 'min': m}

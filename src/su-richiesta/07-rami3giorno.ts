@@ -8,7 +8,7 @@ const RamiGiorno = (() => {
   type Voce = VoceGiorno & { fatto?: boolean };
 
   const STILI = `
-.rm-str { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; } .rm-str::-webkit-scrollbar { display: none; } .rm-str .rm-g { flex: 0 0 48px; }
+.rm-str { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 10px; } .rm-str::-webkit-scrollbar { display: none; } .rm-str .rm-g { flex: 0 0 48px; }
 .rm-g { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 72px; padding: 6px 0; border-radius: var(--r-m); } .rm-g small { font-size: min(var(--t-1), 15px); color: var(--tenue); } .rm-g[aria-pressed=true] { background: var(--sup2); } .rm-g.oggi small { color: var(--accento-testo); font-weight: 600; }
 .rm-an { --an: var(--linea); --acqua: #128a91; } :root[data-tema=scuro] .rm-an { --acqua: #5cc8d2; } .rm-an text { font: 500 15px var(--font-base); fill: var(--testo); } .rm-an:is(.an-vuoto, .an-futuro) text { fill: var(--tenue); }
  .rm-an .p { stroke: color-mix(in srgb, var(--testo) 16%, var(--bg)); stroke-width: 3.2; } .rm-an .c { stroke: var(--an); stroke-width: 3.6; } .rm-an .c:first-child { stroke-width: 2.8; }
