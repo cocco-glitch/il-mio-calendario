@@ -294,3 +294,6 @@
 ## 23:38Z
 - 23:38Z C: tutte le foto sul dispositivo vengono controllate, anche del cestino e delle versioni di prima; V18 verde. Restano PDF di Drive, omonimi, impronta assente: 45 minuti più 35 di pre-push.
 - R55 nuova: al massimo 10 PDF di Drive tenuti sul dispositivo.
+
+## 23:53Z
+- 23:53Z C: E17, E18, E19 verdi in locale, 1 giro per caso, 360 px; e769cf1b dentro la testa. Tre testi decisi da B. Ora i test che escono, cancellano o usano i PDF, poi il pre-push.

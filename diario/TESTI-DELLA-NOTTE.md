@@ -47,3 +47,6 @@
 2. Layout nuovo, in cima a Home ad accesso a Google perso: «Tocca per accedere di nuovo a Google.» (frase già nell'app). Foto da mostrare.
 - **R49, PDF presi da Drive (B, 23:34Z del 26/12)**: «Su Drive non trovo più una copia uguale di questi PDF: A, B, C e altri 2. Quella qui può essere l'unica: se continui si perde. Se li hai messi nel cestino di Drive, ripristinali prima.» Con uno solo, al singolare. Nel cambio di account, dove ci si ferma, senza «se continui si perde».
 - **R54, lezione mentre un'altra finestra cancella (B, 23:50Z del 26/12, NON in questa uscita)**: «⚠️ Un'altra finestra sta cancellando i dati da questo dispositivo: la registrazione non parte.»
+- **NOVITÀ dell'uscita 2, riga cambiata (B, 23:54Z del 26/12)**: «Prima di cancellare i dati da qui l'app controlla che PDF, registrazioni e foto siano davvero su Drive: ricopia ciò che manca e ti dice quali PDF presi da Drive lì non ci sono più.»
+- **Cambio di account, per chi non può più rientrare**: «Se non puoi più rientrare: Altro > Dati e backup > I miei dati, «Cancella i dati da qui».» (frase già in uso altrove).
+- **«Salva e scollega» con PDF mancanti su Drive**: «N PDF di cui su Drive non c'è più una copia uguale».
