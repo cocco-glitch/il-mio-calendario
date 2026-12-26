@@ -493,18 +493,18 @@ const Lezione = (() => {
           const r = ultimo(d) === 0 ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
           return;
         }
-        // 26/12: si salva mentre si scrive: prima, senza la correzione di Wind (rifiuto, attesa, app chiusa), il testo spariva
-        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { d.risposta = campo.value; void salva(lz); } }, d.risposta || '') as HTMLTextAreaElement;
+        // 26/12: si salva mentre si scrive: prima, senza la correzione di Wind (rifiuto, attesa, app chiusa), il testo spariva. Già corretta in un'altra finestra: testo e giudizio restano insieme
+        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { if (d.giudizio == null) { d.risposta = campo.value; void salva(lz); } } }, d.risposta || '') as HTMLTextAreaElement;
         // L-B (21/12): nella PWA senza chiave nessuno legge la risposta: la confronti tu con quella del libro (0 token), l'esito è uguale
-        const tua = (si: boolean) => { d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); };
+        const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); };
         const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
           h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false)), h('p', null, 'Ci sei?'),
-          h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => tua(true) }, 'Ci sono'), h('button.btn.neutro', { type: 'button', onclick: () => tua(false) }, 'Mi manca qualcosa'))));
+          h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => tua(r, true) }, 'Ci sono'), h('button.btn.neutro', { type: 'button', onclick: () => tua(r, false) }, 'Mi manca qualcosa'))));
         const btn = h('button.btn', { type: 'button', onclick: async () => {
-          const r = d.risposta = campo.value.trim(); if (!r) { campo.focus(); return; }
+          const r = campo.value.trim(); if (!r) { campo.focus(); return; }
           if (!IN_ARTEFATTO && !IA.unaChiave) { confronta(r); return; }
           btn.disabled = true; btn.textContent = 'Wind legge…';
-          try { const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande'))); d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); }
+          try { const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande'))); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); }
           catch (e) { btn.disabled = false; btn.textContent = 'Controlla'; avviso('Wind non è riuscito a leggere la risposta: ' + errore(e) + '.'); }
         } }, !IN_ARTEFATTO && !IA.unaChiave ? 'Confronta' : 'Controlla') as HTMLButtonElement;
         box.replaceChildren(h('p.lz-qt', null, d.q), campo, btn);
