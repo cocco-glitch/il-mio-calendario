@@ -109,7 +109,7 @@ const DividiAudio = (() => {
     for (let i = 0; ;) {
       let j = i + 1; while (j < g.length && g[j].f === g[i].f && via(j + 1) - g[i].a <= max) j++;
       const v = await leggi(b, g[i].a, via(j));
-      for (let k = i; k < j; k++) for (let t = g[k].t - g[i].t, c = g[k].a - g[i].a + g[k].p, z = g[k].n - 1; z >= 0; z--) { v[c + z] = t % 256; t = Math.floor(t / 256); }
+      for (let k = i; k < j; k++) for (let t = g[k].t - g[i].t, c = g[k].a - g[i].a + g[k].p, z = g[k].n; z--;) { v[c + z] = t % 256; t = Math.floor(t / 256); }
       const y = new Blob([testa, v], { type: 'audio/' + x.e }); o.push({ b: y, da: g[i].t / u, nome: 'parte' + (o.length + 1) + '.' + Lezioni.estensione(y) });
       if (j >= g.length) return o;
       let k = j; while (g[j].f === g[i].f && k > i + 1 && k > (i + j) / 2 && g[j].t - g[k].t < Lezioni.SOPRA * u) k--; i = k;
