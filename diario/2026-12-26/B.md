@@ -72,3 +72,6 @@
 
 ## 06:03Z
 - B: HANDOFF-BOZZA.md ora dice main d153ced8, sito 8857001661, app dentro Claude 1798264046-2876.
+
+## 06:13Z
+- 28 e prima uscita di correzioni online ovunque, regressioni di D: nessuna. Cautele tolte. Seconda uscita: test su d750b03f in corso, si aspetta il tempo massimo di A. Prossimo controllo fra 90 minuti.
