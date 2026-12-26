@@ -24,3 +24,8 @@
 - limite accettato: una bozza lasciata aperta dopo che l'altro dispositivo ha già il giudizio non si salva.
 - foto dentro Claude: non provate nell'app vera.
 - attesa: 27 su main, poi la testa del 28.
+
+## 01:40Z
+- esito sui file scaricati dal sito: nessuna regressione. Aggiornamento dal 26 3 su 3 alla seconda apertura; foto 0 perse e 0 doppioni su 130; date dal 26/12 al 12/01 16 su 16; Mese e Agenda 0 voci coperte su 352.
+- non provati: app dentro Claude, iPad, Safari, Drive veri.
+- inizio 28: banco suo su 06-gcal.ts, 60 sequenze a caso, limiti 0 orfani, 0 mancanti, 0 doppi.
