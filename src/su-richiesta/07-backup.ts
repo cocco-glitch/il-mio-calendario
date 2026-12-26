@@ -76,7 +76,11 @@ const Backup = (() => {
     avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
   }
   /** 28/12 (E): «Importato» solo a dati scritti: oltre i 5 MB la copia d'emergenza non basta, e chi chiudeva subito perdeva tutto. false = non riuscita: lo dice già Stato, e «Importato» no. */
-  const scritti = (recs: Rec[]): Promise<boolean> => Stato.scritto().then(() => !recs.some(r => Stato.inAttesa(r.id)));
+  async function scritti(recs: Rec[]): Promise<boolean> {
+    const manca = () => recs.some(r => Stato.inAttesa(r.id)); await Stato.scritto();
+    for (let i = 3; i-- && manca();) await Stato.scritto();   // in attesa può essere una modifica fatta adesso su un elemento importato: non è un guasto. Se il disco rifiuta non c'è niente da aspettare
+    return !manca();
+  }
   /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
   async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, nota: string, cestino = false): Promise<void> {
     const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;

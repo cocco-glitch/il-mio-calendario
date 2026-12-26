@@ -23,5 +23,10 @@ with sync_playwright() as p:
         g = app(); g.evaluate(VIA, [strada, False]); g.locator('.dialogo button', has_text=tasto).click(); g.wait_for_function('() => window.__detto', timeout=30000); d = g.evaluate('() => __detto')
         ok(d[1] >= 300, '%s: il messaggio esce a scrittura finita (%s)' % (tasto if strada != 'claude' else 'Prendi da Claude', d)); g.reload(); g.wait_for_selector('.tabbar'); n = g.evaluate(QUANTI); ok(n == 300, '%s: chiusa in quell’istante, i 300 appunti ci sono' % strada, n); g.context.close()
         g = app(); g.evaluate(VIA, [strada, True]); g.locator('.dialogo button', has_text=tasto).click(); g.wait_for_function('() => __fine', timeout=30000); t = g.evaluate("() => [__detto, document.body.innerText.includes('non salvat')]"); ok(t == [None, True], '%s: scrittura non riuscita, non dice che è fatto e avvisa' % strada, t); g.context.close()
+    # un elemento appena importato si modifica o si elimina mentre l'app sta ancora scrivendo: non è un guasto, il messaggio esce lo stesso
+    for gesto in ("void Stato.atomico(() => Stato.salva({ ...Stato.prendi('ap-7'), titolo: 'Cambiato' }))", "void Stato.atomico(() => { Stato.elimina('ap-7'); })"):   # a blocco, come dal menu dell'appunto: solo così risulta in attesa mentre si scrive
+        g = app(); g.evaluate(VIA, ['unisci', False]); g.locator('.dialogo button', has_text='Unisci').click(); g.wait_for_function("() => !!Stato.prendi('ap-7')"); g.evaluate("async () => { await new Promise(k => setTimeout(k, 1000)); %s; }" % gesto)
+        g.wait_for_function('() => __fine', timeout=30000); d = g.evaluate('() => __detto'); g.reload(); g.wait_for_selector('.tabbar'); n = g.evaluate("() => [Stato.tutti('appunto').filter(a => /^ap-/.test(a.id)).length, Stato.prendi('ap-7')?.titolo || null]")
+        ok(bool(d) and n in ([300, 'Cambiato'], [299, None]), 'elemento %s mentre si scrive: «Importato» esce, e la modifica resta' % ('eliminato' if 'elimina' in gesto else 'cambiato'), [d, n]); g.context.close()
     b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)
