@@ -1,7 +1,7 @@
 // 07-rami7biblioteca.ts — N59 (26/12/2026, sì dell'utente: «il libro si apre sul posto», «sì, va bene la lista»). Chunk biblioteca-rami.js, chiesto da 07-biblioteca.ts a layout nuovo acceso.
 // Disegna soltanto: stato, ricerca, selezione, cestino, preparazione, indice e «Annulla» restano in 07-bibliotecapagina.ts (BibliotecaPagina.parti). Tabella: docs/scouting/un-solo-cervello/21-biblioteca.md
 const RamiBiblioteca = (() => {
-  const { parti: P, stato: S, filtra, leggi } = BibliotecaPagina, { blocco } = RamiPezzi, { vai, libri: attivi } = P.K(), { ridisegna } = P.C;
+  const { parti: P, stato: S, filtra, leggi } = BibliotecaPagina, { blocco } = RamiPezzi, { vai: entra, libri: attivi } = P.K(), { ridisegna } = P.C;
   /** Fino a otto libri i riquadri della mappa; oltre, mentre si sceglie, o se due titoli cominciano uguale (tagliati nei riquadri non si distinguono), righe a tutta larghezza (utente, 26/12). `MAX` cartelle in cima, le altre in «Altre». */
   const OTTO = 8, MAX = 4;
   /** `sub` = le due viste che la pagina di prima non aveva ('senza' cartella, 'cartelle'); `libro` e `liv` = com'era all'ultimo disegno. */
@@ -17,7 +17,10 @@ const RamiBiblioteca = (() => {
 .rm-rl:is(.on, .si) { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
 .rm-pl { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); color: var(--su-accento); } .si .rm-pl { background: var(--accento); border-color: var(--accento); }
 .rm-ls > .rm-lar { padding: 12px 12px 16px; } .rm-ls > .rm-lar::before { display: none; } .rm-bc .rm-pan { --c: var(--accento); }
-.rm-bc :is(.bib-scheda, .bib-file, .bib-riga, .bib-claude) { border: 0; box-shadow: var(--ombra); } .rm-bc .rm-pan > .bib-scheda { background: none; padding: 0 4px; box-shadow: none; } .rm-bc .bib-claude { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); } .rm-bc .bib-claude p { margin: 8px 0 0; }
+.rm-bc :is(.bib-scheda, .bib-file, .bib-riga, .bib-claude) { border: 0; box-shadow: var(--ombra); } .rm-bc .rm-pan > .bib-scheda { background: none; padding: 0 4px; box-shadow: none; } .rm-bc .bib-claude { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
+.bib-claude:has(> .ico) { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; padding: 10px 14px; } .bib-claude > .ico { grid-row: 1 / 3; color: var(--accento-testo); }
+.rm-bc .bib-claude :is(.bottoni, p) { margin: 0; } .rm-bc .bib-claude > .ico + div .btn { position: static; min-height: 0; padding: 0; background: none; color: inherit; text-align: left; transform: none; } .bib-claude > .ico + div .btn::after { content: ""; position: absolute; inset: 0; }
+:root:has(.rm-bi) .testata [aria-label=Cerca] { display: none; }
 .rm-sl { position: fixed; z-index: var(--z-menu); left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 4px; max-width: 560px; margin: auto; padding: 8px; border-radius: 24px; background: var(--testo); color: var(--bg); }
 .rm-sl .btn.neutro { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: 4px; background: none; border-radius: 16px; color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-bc:has(> .rm-sl) { padding-bottom: 88px; }
 @media (max-width: 759px) { :root:has(.rm-sl) .tabbar { visibility: hidden; } } @media (min-width: 760px) { .rm-bc.rm-lg { display: grid; } .rm-bc .rm-lato { max-height: calc(100dvh - 24px); overflow: auto; padding: 2px; } }`;
@@ -40,7 +43,7 @@ const RamiBiblioteca = (() => {
   // ---------- Cartelle e libri ----------
   const conto = (id: string) => { const c = Cartelle.dentro(id).length, n = attivi().filter(l => Cartelle.di(l.id) === id).length; return [c && plurale(c, 'cartella', 'cartelle'), n && plurale(n, 'libro', 'libri')].filter(Boolean).join(', ') || 'Vuota'; };
   function bCartella(x: Cartella, cl: string, dove = false): HTMLElement {
-    const e = blocco({ id: 'c|' + x.id, t: x.nome, s: (dove && x.padre ? 'In ' + Cartelle.nome(x.padre) + ', ' : '') + conto(x.id), ic: 'cartella', f: () => vai(x.id), menu: () => CartelleViste.voci(x.id, P.K()) }, cl), t = e.querySelector<HTMLElement>('.rm-apri')!;
+    const e = blocco({ id: 'c|' + x.id, t: x.nome, s: (dove && x.padre ? 'In ' + Cartelle.nome(x.padre) + ', ' : '') + conto(x.id), ic: 'cartella', f: () => entra(x.id), menu: () => CartelleViste.voci(x.id, P.K()) }, cl), t = e.querySelector<HTMLElement>('.rm-apri')!;
     t.dataset.ogg = t.dataset.dest = x.id; return e;
   }
   const tocca = (l: LibroRec) => (e: Event) => {
@@ -127,7 +130,7 @@ const RamiBiblioteca = (() => {
   const fila = (ls: LibroRec[], dove = false): Figlio[] => [contoRiga(ls), libri(ls, dove)];
   function cartella(): Liv {
     const c = Cartelle.cartella(S.qui)!, ls = filtra(), cs = Cartelle.dentro(S.qui), sel = P.selezione(), [altro] = CartelleViste.testa(P.K());
-    return { k: 'c|' + S.qui, t: Cartelle.nome(c.padre), da: Cartelle.nome(c.padre), su: () => vai(c.padre), ls,
+    return { k: 'c|' + S.qui, t: Cartelle.nome(c.padre), da: Cartelle.nome(c.padre), su: () => entra(c.padre), ls,
       corpo: [tronco(c.nome, conto(S.qui), altro), claude(ls), sel || !cs.length ? null : mappaCartelle(cs),
         ls.length ? fila(ls) : cs.length ? null : vuoto('Qui non c’è ancora niente. Tocca «＋» per aggiungere un libro, o spostane uno da «Gestisci».'), sel ? null : nuovaCartella()] };
   }
@@ -135,7 +138,8 @@ const RamiBiblioteca = (() => {
     const ls = filtra(), cs = P.trovate(), arg = P.selezione() ? [] : attivi().flatMap(l => (l.indice || []).filter(x => P.trova(x.capitolo)).map(x => [l, x] as const));
     return { k: 'cerca', su: () => { S.cerca = ''; ridisegna(); }, ls, corpo: [tronco('«' + S.cerca.trim() + '»', [cs.length && plurale(cs.length, 'cartella', 'cartelle'), plurale(ls.length, 'libro', 'libri'), arg.length && plurale(arg.length, 'argomento', 'argomenti')].filter(Boolean).join(', ')),
       cs.length && !P.selezione() ? mappaCartelle(cs, true) : null, ...fila(ls, true), arg.slice(0, 12).map(([l, x], i) => riga('a|' + i, 'appunti', x.capitolo, 'Pagina ' + x.pagina + ', ' + l.nome, () => apriLibroA(l, x.pagina))),
-      arg.length > 12 ? h('small.tenue', null, 'Altri ' + (arg.length - 12) + ': aggiungi una parola.') : null, ls.length + cs.length + arg.length ? null : vuoto('Niente con questo nome.')] };
+      arg.length > 12 ? h('small.tenue', null, 'Altri ' + (arg.length - 12) + ': aggiungi una parola.') : null, ls.length + cs.length + arg.length ? null : vuoto('Niente con questo nome.'),
+      riga('ovunque', 'cerca', 'Cerca in tutta l’app', '', () => { UI.q = S.cerca; vai('cerca'); })] };
   }
   const NOMI: Record<string, string> = { senza: 'Senza cartella', cartelle: 'Cartelle', libri: 'Tutti i libri', recenti: 'Recenti', preferiti: 'Preferiti', cestino: 'Cestino', lezioni: 'Lezioni' };
   function elenco(): Liv {

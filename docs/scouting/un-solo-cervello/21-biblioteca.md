@@ -28,7 +28,7 @@ Righe di `src/su-richiesta/07-bibliotecapagina.ts`, se non c'è un altro nome.
 
 | Oggi | Dove | Nel layout nuovo | Esito |
 |---|---|---|---|
-| Cerca | `:317` | uguale, in cima; trova anche gli argomenti e li apre alla pagina | 🟡 cresce |
+| Cerca | `:317` | uguale, in cima; trova anche gli argomenti e li apre alla pagina. La lente della testata qui non c'è: «Cerca in tutta l'app» è l'ultima riga dei risultati, anche a vuoto, e porta con sé le parole scritte | 🟡 cresce |
 | «＋ Aggiungi»: dispositivo o Drive, con la materia | `:68`, `07-bibliotecaui.ts:142` | «＋» in alto, stesso foglio | 🟡 si sposta |
 | Riepilogo dopo l'aggiunta, «Preparali per Claude» | `:68`, `07-bibliotecaviste.ts:73` | uguale | ✅ resta |
 | Menu «Vista» sul titolo | `:28` | quattro radici in fondo alla prima schermata | 🟡 cambia |
@@ -38,7 +38,7 @@ Righe di `src/su-richiesta/07-bibliotecapagina.ts`, se non c'è un altro nome.
 | Trascinare un libro in una cartella | `07-cartelleviste.ts` | uguale; «Sposta in…» resta l'altra strada | ✅ resta |
 | Libri nella cima, senza cartella | `:36` | blocco «Senza cartella» | 🟡 un tocco in più |
 | «Tutti i libri» e «Dove sono i file» | `:124`, `07-cartelleviste.ts:35` | «Tutti», con tre tasti: Tutti, Dispositivo, Drive | 🟡 cambia |
-| «Prepara tutti per Claude (N)»: avanzamento, ferma, riprendi, errori | `:78`, `07-preparatutti.ts:138` | stesso riquadro, sotto il nome della cartella | ✅ resta |
+| «Prepara tutti per Claude (N)»: avanzamento, ferma, riprendi, errori | `:78`, `07-preparatutti.ts:138` | una riga di circa 62 px sotto il nome della cartella, toccabile tutta; si allarga solo mentre prepara. La spiegazione sta nei suggerimenti | 🟡 più bassa |
 | Seleziona, seleziona tutti, sposta, prepara, cestino | `:83`, `:120` | uguale; le tre azioni prendono il posto della barra in basso | 🟡 si sposta |
 | Tenere premuto un libro | `:85` | uguale | ✅ resta |
 | Scheda del libro a quattro linguette | `:301` | il libro si apre sul posto in sei rami | 🗑 tolta (sì dell'utente) |

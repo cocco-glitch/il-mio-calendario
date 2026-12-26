@@ -93,7 +93,7 @@ const PreparaTutti = (() => {
       if (c && basta) c.ferma = 'L’hai fermata tu.';
     } catch (e) { if (c) c.ferma = motivo(e).t; }
     gira = false; conti.clear();
-    if (c && !c.resta.length && !c.err.length) { avviso(c.tot === 1 ? '1 libro pronto per Claude.' : c.tot + ' libri pronti per Claude.', 7000); c = null; }
+    if (c && !c.resta.length && !c.err.length) { avviso(plurale(c.tot, 'libro pronto', 'libri pronti') + ' per Claude.', 7000); c = null; }
     scrivi(); mostra(); if (UI.scheda === 'biblioteca') disegna();
   }
   /** Aggiunge libri alla coda (nessun doppione) e la fa partire. */
@@ -113,9 +113,9 @@ const PreparaTutti = (() => {
       h('progress', { max: c.tot, value: c.tot - c.resta.length, 'aria-label': 'Libri preparati', style: { width: '100%', accentColor: 'var(--accento)' } }), h('p.tenue.piccolo', null, 'Tieni l’app aperta e lo schermo acceso. Se si chiude, riprende da qui.'),
       h('div.bottoni', null, h('button.btn.neutro', { type: 'button', disabled: basta, onclick: () => { basta = true; mostra(); } }, 'Ferma'))];
     const err = c.err.map(([, n, t]) => h('div.voce-lista', null, h('span.voce-corpo', null, h('span.voce-titolo', null, n), h('span.voce-sotto', null, t))));
-    if (c.resta.length) return [h('b', null, 'Preparazione interrotta'), c.ferma ? h('div.piccolo', null, c.ferma) : null, h('p.tenue.piccolo', null, fatti() + (fatti() === 1 ? ' pronto, ' : ' pronti, ') + c.resta.length + (c.resta.length === 1 ? ' rimasto' : ' rimasti') + '. Quelli pronti non si rifanno.'), ...err,
+    if (c.resta.length) return [h('b', null, 'Preparazione interrotta'), c.ferma ? h('div.piccolo', null, c.ferma) : null, h('p.tenue.piccolo', null, plurale(fatti(), 'pronto', 'pronti') + ', ' + plurale(c.resta.length, 'rimasto', 'rimasti') + '. Quelli pronti non si rifanno.'), ...err,
       h('div.bottoni', null, tasto('Riprendi (' + c.resta.length + ')', () => { if (!serveGoogle()) void lavora(); }, true), tasto('Lascia stare', via))];
-    return [h('b', null, fatti() + (fatti() === 1 ? ' pronto' : ' pronti') + ' per Claude, ' + c.err.length + ' no'), ...err,
+    return [h('b', null, plurale(fatti(), 'pronto', 'pronti') + ' per Claude, ' + c.err.length + ' no'), ...err,
       h('div.bottoni', null, tasto(c.err.length === 1 ? 'Riprova questo' : 'Riprova questi ' + c.err.length, () => { avvia(c!.err.map(x => x[0])); }, true), tasto('Chiudi', via))];
   }
   /** La pillola apre la cartella del primo libro rimasto, dove c'è il riquadro con «Riprendi»: in cima alla Biblioteca può non esserci. */
@@ -127,11 +127,11 @@ const PreparaTutti = (() => {
   function mostra(): void {
     if (c?.resta.length && !gira && !c.resta.some(id => libro(id)?.pdf.some(p => p.id))) { c = null; scrivi(); }   // eliminati tutti i rimasti: niente da riprendere
     const q = document.querySelector<HTMLElement>('[data-prepara-tutti]');
-    if (q && c) { svuota(q); q.append(...dentro().filter(Boolean) as Node[]); }
+    if (q && c) { q.replaceChildren(...dentro().filter(Boolean) as Node[]); }
     let p = document.querySelector<HTMLElement>('[data-prepara-pillola]'); const si = c && (gira || c.resta.length);
     if (!si) { p?.remove(); return; }
     if (!p) { segue ||= Stato.ascolta(mostra); p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => void porta() }, h('span.audio-giro'), h('span.audio-stato')); impila(p); }
-    p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + c!.resta.length + (c!.resta.length === 1 ? ' rimasto' : ' rimasti');
+    p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + plurale(c!.resta.length, 'rimasto', 'rimasti');
     p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Apre la cartella.');
   }
   /** Riquadro della cartella aperta: la coda, se c'è; se no il tasto col numero dei libri da preparare (una ricerca sola su Drive, ricordata). */
@@ -144,8 +144,8 @@ const PreparaTutti = (() => {
     const metti = (x: { l: LibroRec[]; n: number }) => { if (c) return; q.hidden = false;
       if (!x.l.length) { q.className = 'tenue piccolo'; q.textContent = 'Tutti pronti per Claude.'; return; }
       const n = x.l.length, gia = x.n - n;
-      svuota(q); q.append(h('div.bottoni', null, tasto('Prepara tutti per Claude (' + n + ')', () => avvia(x.l.map(l => l.id)), true)),
-        h('p.tenue.piccolo', null, (gia ? (gia === 1 ? '1 è già pronto. ' : gia + ' sono già pronti. ') : '') + 'Copia i PDF su Drive e ne salva il testo: in Claude si leggono anche oltre 10 MB.')); };
+      q.replaceChildren(rami() ? icona('nuvola') : '', h('div.bottoni', null, tasto('Prepara tutti per Claude (' + n + ')', () => avvia(x.l.map(l => l.id)), true)),
+        h('p.tenue.piccolo', null, (gia ? plurale(gia, 'è già pronto. ', 'sono già pronti. ') : '') + (rami() ? '' : 'Copia i PDF su Drive e ne salva il testo: in Claude si leggono anche oltre 10 MB.'))); };
     const noto = conti.get(k);
     if (noto) metti(noto);
     else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti]', e));
