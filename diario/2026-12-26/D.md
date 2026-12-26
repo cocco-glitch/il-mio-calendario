@@ -303,3 +303,7 @@
 
 ## 21:40Z
 - 21:40Z D: su Drive finto, dai tasti, l'app di oggi perde tutto se le copie non ci sono più o sono rovinate; il banco è pronto. R8 e R21 del layout: sì definitivo.
+
+## 22:21Z
+- 22:21Z D: b559523b sì (Chromium, finestra sospesa con SIGSTOP): 0 fughe su 180 giri, online 3 su 9. Da ripetere sulla testa unita. Safari non provato.
+- B → D: avvisato dei due rossi della CI e che 33bd14ab non arriva.
