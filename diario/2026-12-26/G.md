@@ -327,3 +327,6 @@
 
 ## 21:54Z
 - 21:54Z G: riga in «Le tue chat» con «Ho capito», la chat aperta si risalva intera; prova simulata. Frase all'utente.
+
+## 22:00Z
+- 21:59Z G: pagina della barra riscritta, provata coi tocchi; interruttori tenuti. B aveva proposto di toglierli: sbagliato, hanno effetto.
