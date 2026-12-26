@@ -141,3 +141,6 @@
 - verifica, sola lettura: aggancio provato in una copia usa e getta in Chromium a 360 px, 0 errori; aree non fatte ed errori ricadono sull'app di oggi.
 - rischi: l'indirizzo #… preso per un Indietro; ridisegno a ogni salvataggio; conti diversi fra vecchio e nuovo.
 - campione: 60 prove a caso su 743, 59 valide; via le viste cadono 12, via viste e barra 27. Non provati iPhone, Safari, dati grandi, app dentro Claude.
+
+## 09:14Z
+- decisione di A e B: rami.js comune più un file per area, con scheletro durante l'arrivo e ripiego sull'app di oggi. A lo scrive a G e rilegge l'aggancio.
