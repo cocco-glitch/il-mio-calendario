@@ -790,3 +790,4 @@ salto_in_ci 1 m
 lezioni_da_fare 25 m
 due_finestre 120 m
 pezzi_rete_cade 40 m
+ricalcola_finale 260 m

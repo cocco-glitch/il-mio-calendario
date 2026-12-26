@@ -24,6 +24,10 @@ RITARDO = """async id => { const r = JSON.parse(JSON.stringify(Stato.rec.get('pk
 ANTICIPO = "() => { Pianificatore.hookIpercorrezione = p => ({ piano: { ...JSON.parse(JSON.stringify(p)), titolo: 'Anticipato' }, da: '2026-12-27', a: '2026-12-26' }); window.annulla = PianiAI.dopoQuiz('x', 'lucky_guess'); }"
 FATICA = "() => { Pianificatore.monitoraAffaticamento = () => ({ trigger: true, condA: false }); window.annulla = PianiAI.controllaFatica(); }"
 DELOAD = "id => !!Stato.prendi('pk-' + id)?.contenuto?.deload"
+# 26/12: il piano nasce con le ore che restano oggi. Fra le 19:47 e le 20:24 nel primo giorno ci sta una voce sola, «Ripianifica» sposta quella e A1 (almeno due) era rosso senza un difetto dell'app.
+# Qui sono sempre le 9 di oggi: si sposta solo Date, i timer restano veri (vedi gsi_pronto in comune.py)
+MATTINA = """(() => { const V = Date, a = new V(), d = new V(a.getFullYear(), a.getMonth(), a.getDate(), 9).getTime() - a.getTime();
+  window.Date = class Date extends V { constructor(...x) { if (x.length) super(...x); else super(V.now() + d); } static now() { return V.now() + d; } }; })()"""
 CASI = (('cambiato', 'Fatto altrove', 'Il piano è cambiato intanto: resta com’è.'), ('via', 'eliminato', 'Questo piano non c’è più: è stato eliminato da un altro dispositivo.'))
 
 with sync_playwright() as pw:
@@ -31,7 +35,7 @@ with sync_playwright() as pw:
     for cod, nome in (('BIO', 'Biologia'), ('ECO', 'Economics')):
         print(nome); pid = 'ai-' + cod.lower()
         def piano():
-            x = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); chiudi_rete(x, forza=True); pg = x.new_page(); pg.on('pageerror', lambda e: err.append('pageerror ' + str(e)))
+            x = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); chiudi_rete(x, forza=True); x.add_init_script(MATTINA); pg = x.new_page(); pg.on('pageerror', lambda e: err.append('pageerror ' + str(e)))
             pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar'); pg.evaluate("c => Stato.salva({ id: 'mat-' + c[0], type: 'materia', updatedAt: 0, codice: c[0], nome: c[1] }, true)", [cod, nome]); pg.evaluate(CREA, [cod, nome, 5, 24, {}, pid])
             pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); Object.defineProperty(Drive, 'primaFatta', { get: () => true, configurable: true }); }"); return pg
         avviso = lambda pg: ' '.join(pg.locator('#avvisi').all_inner_texts())

@@ -22,6 +22,8 @@ interface VincoliPianoAI {
   livelloIntensita?: IntensitaPiano; profiloBio?: ProfiloBiopsicologico;
   /** blocco 6: giorni della settimana finale (calendario, D−N…D−1): 7 predefinito, 3 = emergenza solo su conferma, 0 = nessuna. */
   giorniFinale?: number;
+  /** R43: giorni prima dell'esame senza lezioni nuove, se meno di `giorniFinale`. Lo decide «Ricalcola» ogni volta. */
+  nuovi?: number;
   /** A2: livelli dell'indice da usare come unità (1 = capitoli, 2 = paragrafi, 3 = sottoparagrafi); assente = tutte le foglie. */
   profonditaIndice?: 1 | 2 | 3;
   /** A3: programma d'esame o syllabus in qualsiasi forma (testo libero, ≤ 20.000 caratteri): taglia le unità fuori programma. */
@@ -124,7 +126,7 @@ interface VocePianoAI extends VocePiano {
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */
   isOffloading?: boolean; isDeload?: boolean;
   /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
-  intero?: [number, number];
+  intero?: [number, number, number?];
   /** 23/12: riconosciuta da «Ricalcola» (ora dell'ultimo lavoro svolto, in ms) perché lezione, quiz o carte erano già svolti. Non è una spunta; vale finché non la si
    *  segna «da fare» dopo, anche se il quiz viene eliminato: lo studio c'è stato. */
   mat?: number;
@@ -133,7 +135,7 @@ interface VocePianoAI extends VocePiano {
  *  delle parti finite (fin) e parti ancora da fare (v). */
 /** Lavoro svolto in un materiale dell'unità `u` («piano~uid»): quando (ms) ogni parte vista, risposta o carta vista, su `tot`; prima scadenza FSRS. */
 interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string; /** quota di carte viste, sotto-mazzi compresi */ q?: number; ok?: number }
-interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; s?: true; fin: number; v: VocePianoAI[] }
+interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; s?: true; /** le voci finite */ d?: VocePianoAI[]; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
   formato: 'pacchetto-studio'; origine: 'ai_neuro'; proprio: true; vincoliAI: VincoliPianoAI; statoFattibilita: StatoFattibilita;
