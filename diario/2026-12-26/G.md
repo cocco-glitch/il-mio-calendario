@@ -113,3 +113,7 @@
 - fatto: cinque voci, ingranaggio in alto, riga «Appunti e mappe» in Studio, «Layout di prima» in due tocchi. 13 minuti misurati.
 - verifica: barra_rami verde a 360, 414, 820 e 1180 px, chiaro e scuro, testo x1,3. Mancano WebKit, iPhone, VoiceOver, suite a interruttore spento.
 - decisione di B: rami.js 6,5 KB; app.js di main resta a 301 KB.
+
+## 10:05Z
+- fatto: «Impostazioni» una volta sola, con prova; fondo della Home sempre sopra la barra (88 px, 115 px col testo x1,3); trasparenza uguale al layout di oggi. Foto aggiornate nella stessa pagina.
+- peso: app.js 308.176 B, rami.js 6.163 B. Attesa: fine del pre-push della Home (59 verdi alle 10:05Z), poi main con R38.
