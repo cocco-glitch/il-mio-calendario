@@ -22,10 +22,10 @@ La giornata a mappa c'è già in Home («Oggi») e in Studio. Il Calendario non 
 | Trascinare impegni e sessioni nella griglia | `:404` | uguale, dentro «Vedi a ore» | ✅ resta |
 | Vista Agenda (elenco fino a 2 anni) | `:492` | tolta: Mese più giorno toccato, Settimana e Cerca fanno lo stesso lavoro | 🗑 da confermare |
 | «Agenda da qui» nel menu del giorno | `08-lungo.ts:234` | diventa «Settimana da qui» | 🟡 cambia |
-| Avanti, indietro | `:308` | frecce ai lati del mese e della settimana | ✅ resta |
-| Scorrere col dito per cambiare periodo | `:326` | uguale | ✅ resta |
-| Vai a una data | `:311` | si tocca il nome del mese | ✅ resta |
-| «Oggi» | `:313` | nel foglio della data | 🟡 un tocco in più |
+| Avanti, indietro | `:305` | frecce ai lati del mese e della settimana | ✅ resta |
+| Scorrere col dito per cambiare periodo | `:321` | uguale | ✅ resta |
+| Vai a una data | `:307` | si tocca il nome del mese | ✅ resta |
+| «Oggi» | `:309` | nel foglio della data | 🟡 un tocco in più |
 | Campo «Chiedi o aggiungi» | `07-rapido.ts:167` | dentro «＋»; le domande a Wind | 🟡 un tocco in più |
 | Pulsante «＋» in basso | `09-main.ts:262` | «＋» in alto e accanto al giorno | 🟡 si sposta |
 | Tenere premuto un giorno o un impegno | `08-lungo.ts:219`, `:234` | uguale | ✅ resta |
