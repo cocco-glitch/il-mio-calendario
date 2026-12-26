@@ -126,3 +126,7 @@
 ## 09:28Z
 - esito su 39a488e4 online: file, aggiornamento, registrazioni, apertura senza rete, accesso: tutto a posto. Non ripetuti: foto, date, calendario, percorsi veri; app dentro Claude non aperta; iPhone e Safari no.
 - B → D: soglie per R38 (correzione di F), poi per la Home nuova di G.
+
+## 09:29Z
+- soglie, 09:29Z, senza aver letto il codice. R38: 17 giorni per 1, 2 e 3 piani per 7 stati; 0 frasi false, 0 «Anticipa» con la lezione precedente da fare, mai solo «Studio libero» con voci da fare, motore identico, banco rosso sull'app online. Home: spento = 12 schermate uguali pixel per pixel, stesse richieste e stessi dati; acceso = stessi record; 20 accensioni senza perdite; 5 guasti con ripiego; 360 px e testo al 200%.
+- precisazioni di B alle 09:30Z, prima dei risultati: contano voci di oggi e arretrate, non le future; stesso argomento, non stessa materia; riposo e piano finito come oggi se la frase è vera; «Apri il piano» apre il Piano.
