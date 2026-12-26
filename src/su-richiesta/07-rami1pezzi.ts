@@ -79,7 +79,7 @@ const RamiPezzi = (() => {
 :root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }
 .testata:has(.rm-ing) .piu-testa { background: none; color: inherit; margin: 0; width: 44px; height: 44px; order: -1; } .testata h1:focus { outline: 0; }
 .rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .testata .rm-su h1 { font-size: min(var(--t-4), 24px); line-height: 1.15; min-width: 0; overflow-wrap:anywhere; hyphens: auto; }
-.rm-ing { order: 9; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
+.rm-ing { order: 9; } .rm-wind svg { margin: -2px; }
 .testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing):not(:has(.rm-su)) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
 :root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; }
  .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }

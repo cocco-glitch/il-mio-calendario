@@ -73,7 +73,7 @@ const RamiWind = (() => {
       { k: 'Studia ora', ic: 'play', t: a?.titolo || 'Preparo la sessione', s: a ? [minuti(a.min), a.piano && 'dal piano'].filter(Boolean).join(', ') : '', f: () => rami()?.studia() },
       { k: 'Aggiungi', ic: 'cal', t: '«' + ESEMPIO + '»', f: () => { z.campo.value = ESEMPIO; z.campo.dispatchEvent(new Event('input')); z.campo.focus(); z.campo.select(); } },
       { k: 'Guida', ic: 'salvagente', t: 'Come si usa l’app?', s: 'Schermata per schermata', f: apri('guida') }];
-    if (!chiave) bl.push({ k: 'Risposte complete', ic: 'ai', t: 'Aggiungi una chiave AI', stile: 'tratteggio', f: () => { UI.altroSez = 'studio'; vai('altro'); } }); else if (r) bl.push({ k: 'Riprendi', ic: 'voce', t: r.t, s: quando(r.quando), f: () => riprendi(r) });
+    if (!chiave) bl.push({ k: 'Risposte complete', ic: 'ai', t: 'Aggiungi una chiave AI', stile: 'tratteggio', f: () => { UI.altroSez = 'ai'; vai('altro'); } }); else if (r) bl.push({ k: 'Riprendi', ic: 'voce', t: r.t, s: quando(r.quando), f: () => riprendi(r) });
     const rad = (ic: string, t: string, f: () => void) => h('button', { type: 'button', onclick: f }, icona(ic, 20), t), n = bl.length;
     return h('div', null, testa('Che cosa ti serve?', chiave ? 'Rispondo, creo impegni e preparo quiz' : 'Senza chiave AI: guida dell’app e impegni'), inChat() ? null : campo(),
       h('div.rm-rami', null, bl.map((b, i) => blocco(b, (i % 2 ? '.dx' : '.sx') + (n % 2 && i === n - 1 ? '.solo' : '') + (i > 1 ? '.ultimo' : '')))),

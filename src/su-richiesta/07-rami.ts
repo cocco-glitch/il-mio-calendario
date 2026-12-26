@@ -9,7 +9,11 @@ const Rami = (() => {
   const AREE: { [scheda: string]: Voce59 | undefined } = { oggi: { nome: 'Home', carica: () => conVoci().then(() => caricaChunk('home-nuova.js', () => typeof RamiHome !== 'undefined')), area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
     studio: { nome: 'Studio', carica: () => conVoci().then(() => caricaChunk('studio-rami.js', () => typeof RamiStudio !== 'undefined')), area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio },
     cal: { nome: 'Calendario', carica: () => conVoci().then(() => caricaChunk('calendario-rami.js', () => typeof RamiCalendario !== 'undefined')), area: () => typeof RamiCalendario === 'undefined' ? null : RamiCalendario },
-    wind: { nome: 'Wind', carica: () => Promise.all([conVoci(), conWind(), caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined')]).then(() => caricaChunk('wind-rami.js', () => typeof RamiWind !== 'undefined')), area: () => typeof RamiWind === 'undefined' ? null : RamiWind } };
+    wind: { nome: 'Wind', carica: () => Promise.all([conVoci(), conWind(), caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined')]).then(() => caricaChunk('wind-rami.js', () => typeof RamiWind !== 'undefined')), area: () => typeof RamiWind === 'undefined' ? null : RamiWind },
+    // coi pezzi che riempiono le pagine di oggi: arrivati prima, le loro righe si spostano subito. Se uno manca (senza rete) la sua parte resta com'è oggi
+    altro: { nome: 'Impostazioni', carica: () => Promise.all([conVoci(),
+      ...[caricaChunk('set-pilota.js', () => typeof SetPilota !== 'undefined'), caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined'),
+        caricaChunk('drive-pwa.js', () => typeof DrivePwa !== 'undefined')].map(p => p.catch(() => undefined))]).then(() => caricaChunk('impostazioni-rami.js', () => typeof RamiImpostazioni !== 'undefined')), area: () => typeof RamiImpostazioni === 'undefined' ? null : RamiImpostazioni } };
   const prendi = (v: Voce59) => v.va ||= v.carica().then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
   function vista(): HTMLElement | null {
     RamiPezzi.avvia(); RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
@@ -24,6 +28,8 @@ const Rami = (() => {
       else { RamiPezzi.titola({ t: v.nome, da: v.nome }); return null; }
     }
     const a = v.area(); if (!a) { void prendi(v); return h('div.pagina', null, h('section.card', null, scheletro('Carico'))); }
+    // «Aspetto», «Dati e backup»… chiesti da fuori: il ramo che li contiene. «Studio e AI» dalla ricerca: la mappa, dove si vedono tutti e due
+    if (UI.scheda === 'altro' && UI.altroSez) { const x = UI.altroSez; UI.altroSez = null; RamiPezzi.metti('altro', x === 'studio' && prima === 'cerca' ? [] : [x === 'aspetto' ? 'asp' : x === 'calendario' ? 'cal' : x]); }
     try {
       if (a.vuota()) return null;
       // un ramo che non c'è più (voce spostata, ripassi finiti) si chiude da sé: si resta sul primo antenato ancora vivo
@@ -52,8 +58,7 @@ const Rami = (() => {
   /** La chat di Wind sopra la schermata dove sei, con l'argomento già scritto: finita la domanda sei ancora lì. Dalla barra invece si apre la sua pagina. */
   const conWind = () => caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined');
   const wind = (su = '') => void conWind().then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
-  const vaiAltro = () => { UI.altroSez = null; vai('altro'); };
-  const rigaIn = (ic: string, t: string, s: string, f: () => void, cl = '') => h('button.voce-lista' + cl, { type: 'button', onclick: f }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18));
+  const vaiAltro = () => { UI.altroSez = null; RamiPezzi.metti('altro', []); vai('altro'); };
   /** L'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero. Anche quando un aggiornamento arriva a schermata ferma. */
   function punto(): void {
     const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
@@ -84,13 +89,8 @@ const Rami = (() => {
     if (r) { h1.textContent = r.t; tit.replaceChildren(h('div.rm-su', null, h('button.btn-ico.indietro', { type: 'button', 'aria-label': 'Torna a ' + r.da, onclick: () => { const i = main.querySelector<HTMLElement>('.indietro'); if (i) i.click(); else RamiPezzi.su(); } }, icona('sx', 20)), h1)); if (r.t !== 'Oggi' && main.querySelector('.rm')) app.querySelector('.piu-testa')?.remove(); }
     app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => [{ t: 'Suggerimenti di questa schermata', ic: 'lampadina', f: guida }, ...MenuLungo.sezione('altro')], 'Impostazioni')); punto();
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
-    if (s === 'altro' && !UI.altroSez) {
-      const tessera = (cl: string, ic: string, t: string, sotto: string, f: () => void) => h('button.tessera-altro.blu' + cl, { type: 'button', onclick: f }, h('span.tessera-ico', null, icona(ic, 20)), h('span.tessera-tit', null, t), h('span.tenue.piccolo', null, sotto));
-      if (/errore|attesa/.test(Drive.stato.sync)) main.querySelector('.pagina')?.prepend(rigaIn('nuvola', 'Accedi a Google Drive', descrSync().testo, () => Drive.login(), '.card.rm-drive'));
-      main.querySelector('.gruppo-titolo')?.remove();   // «Impostazioni» è già il titolo della pagina
-      main.querySelector('.tessere-altro')?.append(tessera('', 'lampadina', 'Suggerimenti', 'Come si usa ' + (barra().find(x => x[0] === prima)?.[1] || 'la schermata'), () => { vai(prima); guida(); }),
-        tessera('.rm-prima', 'sx', 'Layout di prima', 'Torna come era', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Aspetto, in «Barra e vista iniziale».'); }));
-    }
   }
-  return { vista, barra, dopo, punto, studia: () => void conVoci().then(() => RamiGiorno.studia(), (e: Error) => avviso(e.message)), wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/') };
+  return { vista, barra, dopo, punto, studia: () => void conVoci().then(() => RamiGiorno.studia(), (e: Error) => avviso(e.message)), wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/'),
+    /** Le radici delle Impostazioni: i suggerimenti della schermata da cui si arriva, e il ritorno al layout di prima. */
+    altro: { dove: () => barra().find(x => x[0] === prima)?.[1] || 'la schermata', guida: () => { vai(prima); guida(); }, prima: () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Aspetto, in «Barra e vista iniziale».'); } } };
 })();

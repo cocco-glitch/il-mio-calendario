@@ -189,7 +189,7 @@ const AiClaude = (() => {
         h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'),
         h('button.btn.neutro.pericolo', { onclick: elimina, 'aria-label': 'Elimina chiave Claude' }, 'Elimina')), esito);
   }
-  return { invia, campo, uso, get attiva() { return !!chiave(); } };
+  return { invia, campo, uso, tetto, dollari, get attiva() { return !!chiave(); } };
 })();
 /** Notte 13→14/12: interruttore del prototipo della mascotte (chunk mascotte.js): sostituisce «Chiedi o aggiungi…» di Oggi. */
 function interruttoreMascotte(): HTMLElement {

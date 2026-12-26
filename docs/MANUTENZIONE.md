@@ -162,6 +162,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `studio-rami.js` | rami5studio | 26/12 N59.4: Studio nel layout a rami (piano, materie, ripassa, materiali, crea); lo chiede rami.js al primo ingresso in Studio |
 | `calendario-rami.js` | rami6calendario | 26/12 N59: il Calendario nel layout a rami (mese a cerchi, giorno, settimana, Da fare); lo chiede rami.js al primo ingresso in Calendario |
 | `wind-rami.js` | rami8chat, rami9wind | 26/12 N59: Wind nel layout a rami: le ultime 30 chat, solo su questo dispositivo (archivio imc-chat), e le schermate; lo chiede rami.js al primo ingresso in Wind, tetto 6 KB |
+| `impostazioni-rami.js` | rami9zimpostazioni | 26/12 N59: le Impostazioni nel layout a rami: tema in cima, cinque rami, un livello per volta; sposta le righe vive di vistaAltro(), non rifà i comandi; lo chiede rami.js al primo ingresso, tetto 8,5 KB |
 | `biblioteca-rami.js` | rami7biblioteca | 26/12 N59: la Biblioteca nel layout a rami (cartelle, lista, libro aperto sul posto); solo disegno, le azioni restano in biblioteca-pagina.js; lo chiede biblioteca.js a layout nuovo acceso, tetto 7,25 KB |
 | `home-nuova.js` | rami4home | 26/12 N59: la Home del layout a rami; la chiede rami.js |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |

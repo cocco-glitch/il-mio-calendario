@@ -1,0 +1,137 @@
+"""N59 (26/12/2026, sì dell'utente allo schizzo): Impostazioni a mappa (07-rami9zimpostazioni.ts), dietro l'interruttore. Dati e chiave finti. Tabella: docs/scouting/un-solo-cervello/23-impostazioni.md
+- I1 ogni comando delle quattro pagine di oggi si raggiunge toccando i tasti nuovi, tranne i tre doppioni; I2 una riga che nessuno conosce si vede in fondo al suo ramo;
+- I3 i comandi spostati salvano davvero, e ancora dopo un ridisegno e una sincronizzazione; I4 tema e colore; I5 AI: spesa, tetto, senza chiave;
+- I6 Drive: salvato, da salvare, accesso perso; «Sincronizza ora» ed «Esci» sono quelli di oggi; I7 chi chiede una sezione da fuori arriva nel suo ramo; freccia, Indietro, ingranaggio, fuoco;
+- I8 radici: guida, problemi, versione, layout di prima; I9 misure e al più 7 righe; I10 spento: il pezzo non si scarica."""
+import sys
+from collections import Counter
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune_rami import Raccolta
+srv, BASE = servi(); err = []
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
+    if not c: err.append(m)
+DUE = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))"
+# il nome di un comando, com'è detto a voce: etichetta, riga che lo contiene, testo
+NOMI = """window.NOMI = q => [...document.querySelectorAll(q)].flatMap(r => [...r.querySelectorAll('button, input:not([type=file]), select, textarea, summary')]).filter(e => !e.hidden && !e.closest('.rm-tema ~ *:not(*)')).map(e =>
+  (e.getAttribute('aria-label') || (e.matches('button, summary') ? '' : e.closest('.riga, .widget-riga')?.querySelector('.riga-eti, .nome')?.textContent) || (e.querySelector?.(':scope > span > b') || e).textContent || e.placeholder || e.className).replace(/\\s+/g, ' ').trim()).filter(Boolean);"""
+TUTTO = """async () => { const k = ymd(oggi()), i = imp(); Object.assign(i, { ntfy: true, ntfyTopic: 'codice-finto', ntfyTitoli: true, gcal: true, gcalStudio: true }); Stato.salva(i, true); await Stato.scritto(); }"""
+# nome di oggi → nome nel layout nuovo, solo dove cambia
+CAMBIA = {'Tema': 'Automatico', 'Colore accento': 'Petrolio', 'Dimensione testo': 'Dimensione del testo: più', 'Scegli': 'Metodi di studio', 'Compila': 'Sonno, orari e pause', 'Importa .imcpack': 'Importa un pacchetto', 'Riapri configurazione iniziale': 'Riapri configurazione iniziale',
+          'Mascotte assistente': 'Mascotte assistente', 'Avviso dalla': 'Avviso se ripeti un errore', 'Importa .ics': 'Importa un calendario', 'Esporta .ics': 'Esporta il calendario', 'Tetto di spesa giornaliero in dollari': 'Tetto al giorno ($)',
+          'Barra e vista iniziale': 'Barra e vista iniziale', 'Suoni e voce': 'Suoni e voce', 'Avanzate': 'Avanzate', 'Tipo di materia': 'Tipo di materia', 'Chiavi gratuite': 'Chiavi gratuite', 'Problemi tecnici': 'Problemi tecnici'}
+TITOLI = ('Spiegazioni AI', 'Claude (Anthropic)')   # i titoli delle parti che oggi si piegano: qui sono pagine
+DOPPI = ('Il tuo Wind', 'Carattere di Wind', '＋ Crea piano')
+MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
+  for (const e of document.querySelectorAll('.rm-im :is(button, .riga, .widget-riga, summary), .testata button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.innerText || e.ariaLabel || '').slice(0, 24) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+  for (const e of document.querySelectorAll('.rm-im *, .testata *')) { const b = v(e); if (b && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
+  for (const e of document.querySelectorAll('.rm-im :is(b, small, h2, output, .riga-eti, .nome, .rm-tema button, .rm-radici button)')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 24));
+  for (const l of document.querySelectorAll('.rm-li')) { const f = [...l.children].filter(v); f.slice(1).forEach((e, i) => { if (v(e).top < v(f[i]).bottom - 1) o.push('sovrapposto ' + e.textContent.slice(0, 20)); }); }
+  // dentro una riga l'etichetta e il suo comando non si toccano; nella mappa e in testata le parole non si spezzano
+  const R = e => { const g = document.createRange(); g.selectNodeContents(e); return g; };
+  for (const e of document.querySelectorAll('.rm-li :is(.riga-eti, .nome)')) { const t = R(e).getBoundingClientRect(), c = e.nextElementSibling && v(e.nextElementSibling); if (c && t.right > c.left + 1 && t.bottom > c.top + 1 && t.top < c.bottom - 1) o.push('coperto ' + e.textContent.slice(0, 24)); }
+  for (const e of document.querySelectorAll('.rm-im .rm-b b, .testata h1')) for (const n of [...e.childNodes].filter(n => n.nodeType === 3)) for (const w of n.data.matchAll(/[^ ]+/g)) { const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length); if (new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push('spezzato ' + w[0]); }
+  const p = m.scrollLeft; m.scrollLeft = 9999; if (m.scrollLeft >= 1) o.push('scorre di lato di ' + m.scrollLeft); m.scrollLeft = p; return o; }"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def apri(acceso=True, w=360, hh=780, chiave=True, ruolo='ospite'):
+        c = b.new_context(bypass_csp=True, viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True)
+        c.add_init_script(NOMI + "localStorage.setItem('imc-mascotte', '1');" + ("localStorage.setItem('imc-rami', '1');" if acceso else '') + ("localStorage.setItem('imc-claude-chiave', 'sk-ant-finta');" if chiave else ''))
+        g = c.new_page(); g.set_default_timeout(9000); g.chiesti = []; g.on('request', lambda r: g.chiesti.append(r.url.split('/')[-1].split('?')[0])); g.on('pageerror', lambda e: ok(False, 'nessun errore di pagina', str(e)))
+        g.goto(ruolo_url(BASE + 'index.html', ruolo)); g.wait_for_selector('.rm-ing' if acceso else '.tabbar'); return g
+    via = lambda g: g.evaluate('() => RamiPezzi.via().join("/")')
+    def ing(g): g.click('.rm-ing'); g.wait_for_selector('.rm-im .rm-tema')
+    def entra(g, *t):
+        """Tocca una voce dopo l'altra, dalla mappa."""
+        ing(g)
+        for x in t: g.locator('.rm-im .rm-apri, .rm-im .rm-rg').filter(has=g.locator('.rm-k, :scope > span > b', has_text=x)).first.click(); g.wait_for_function("x => document.querySelector('.rm-it h2')?.textContent === x", arg=x)
+        g.evaluate(DUE)
+    # ogni livello raggiunto coi tocchi: dalla mappa si apre tutto ciò che cambia livello
+    def gira(g):
+        visti, coda = {}, [[]]; ing(g); visti[''] = g.evaluate("() => NOMI('.rm-im')")
+        rami = g.evaluate("() => [...document.querySelectorAll('.rm-im .rm-b .rm-k')].map(e => e.textContent)"); coda = [[r] for r in rami]
+        while coda:
+            t = coda.pop(0); entra(g, *t); g.wait_for_function("() => !document.querySelector('.rm-im .scheletro')"); g.evaluate(DUE); visti['/'.join(t)] = g.evaluate("() => NOMI('.rm-im')")
+            for n in g.evaluate("() => { const LIV = new Set(['Profilo','Tipo di materia','Avanzate','Chiave Claude','Aggiungi una chiave Claude','Chiavi gratuite','Che cosa ha imparato','Avvisi sul telefono','Categorie','Google Calendar','Che cosa ricevere','Orari e silenzio','Categorie private','Collega il telefono','Categorie da copiare','Google Drive','Spazio sul dispositivo','Copie di sicurezza']); return [...document.querySelectorAll('.rm-li > .rm-rg b')].map(e => e.textContent).filter(x => LIV.has(x)); }"): coda.append([*t, n]) if n != 'Aggiungi una chiave Claude' else None
+        return visti
+    # ---------- I1, I10: chi è ospite e chi ha l'app per sé hanno comandi diversi ----------
+    for ruolo in ('owner', 'ospite'):
+        g = apri(False, ruolo=ruolo); g.evaluate(TUTTO); vecchi = []
+        for s in ('aspetto', 'studio', 'calendario', 'dati'):
+            g.evaluate("s => { UI.altroSez = s; vai('altro'); }", s); g.wait_for_selector({'aspetto': '[data-layout]', 'studio': '.chiave-claude', 'calendario': '.cat-voce', 'dati': '.spazio'}[s], state='attached'); g.evaluate(DUE); vecchi += g.evaluate("() => NOMI('main .pagina')")
+        ok(not any('impostazioni-rami' in x for x in g.chiesti) and not g.locator('.rm-im').count(), 'I10 spento: il pezzo nuovo non si scarica e le pagine sono quelle di oggi', g.chiesti); g.context.close()
+        g = apri(ruolo=ruolo); g.evaluate(TUTTO); visti = gira(g); nuovi = [x for l in visti.values() for x in l]
+        # contati, non solo cercati: «Salva», «Prova» e «Studio di oggi» sono più d'uno
+        nomi = Counter(next((v for k, v in CAMBIA.items() if n.startswith(k)), n) for n in vecchi if not n.startswith(DOPPI + TITOLI))
+        persi = [(n, k, sum(x.startswith(n) for x in nuovi)) for n, k in nomi.items() if sum(x.startswith(n) for x in nuovi) < k]; ok(len(vecchi) > 60 and len(visti) >= 20 and not persi, 'I1 %s: i %d comandi di oggi sono tutti nei %d livelli nuovi, raggiunti coi tocchi' % (ruolo, len(vecchi), len(visti)), persi)
+        ok(sum(n.startswith(DOPPI) for n in vecchi) == 3 and not [n for n in nuovi if n.startswith(DOPPI)], 'I1 i tre doppioni stanno solo dove si usano', [n for n in nuovi if n.startswith(DOPPI)])
+    if '-v' in sys.argv: print(vecchi); print(visti)
+    # ---------- I2 ----------
+    g.evaluate("""() => { const a = window.sezioneStudio, c = window.sezioneCalendari; window.__a = a; window.__c = c;
+      window.sezioneStudio = s => { const x = a(s); x.append(riga('Impostazione di domani', h('input', { type: 'checkbox' }))); return x; }; window.sezioneCalendari = s => { const x = c(s); x.append(rigaSi('Avviso di domani', false, () => { window.__toccato = 1; })); return x; }; }""")
+    entra(g, 'Studio'); f1 = g.locator('.rm-im .rm-li').last.inner_text(); entra(g, 'Calendario e avvisi'); f2 = g.locator('.rm-im .rm-li').last; g.locator('[aria-label="Avviso di domani"]').click()
+    ok('Impostazione di domani' in f1 and 'Avviso di domani' in f2.inner_text() and g.evaluate('() => window.__toccato') == 1, 'I2 una riga che nessuno conosce si vede in fondo al suo ramo, e funziona', [f1, f2.inner_text()]); g.evaluate("() => { sezioneStudio = __a; sezioneCalendari = __c; }")
+    # ---------- I3 ----------
+    imp = lambda k: g.evaluate('k => imp()[k]', k); piu = lambda t, v='più': g.locator('[aria-label="%s: %s"]' % (t, v)).click()
+    entra(g, 'Studio'); r0 = imp('ripassoMinuti') or 30; piu('Ripassi al giorno'); a = imp('ripassoMinuti'); g.evaluate("() => disegna()"); piu('Ripassi al giorno'); b1 = imp('ripassoMinuti')
+    g.evaluate("() => { Drive.stato.sync = 'incorso'; disegnaDaDati(); Drive.stato.sync = 'spento'; disegnaDaDati(); }"); piu('Ripassi al giorno', 'meno'); c1 = imp('ripassoMinuti')
+    ok([a, b1, c1] == [r0 + 5, r0 + 10, r0 + 5] and g.input_value('[aria-label="Ripassi al giorno"]') == str(r0 + 5), 'I3 meno e più salvano, anche dopo un ridisegno e una sincronizzazione', [r0, a, b1, c1])
+    ok(g.evaluate("() => document.activeElement.getAttribute('aria-label')") == 'Ripassi al giorno: meno', 'I3 il fuoco resta sul tasto toccato', g.evaluate("() => document.activeElement.outerHTML.slice(0, 90)"))
+    g.fill('[aria-label="Soglia «da rifare»"]', '400'); g.keyboard.press('Tab'); ok(imp('sogliaErrori') == 100, 'I3 il numero scritto a mano passa dai limiti di oggi', imp('sogliaErrori'))
+    g.locator('[aria-label="Modalità esame"]').click(); e = imp('modoEsame'); g.locator('[aria-label="Modalità esame"]').click(); ok([e, imp('modoEsame')] == ['no', 'auto'], 'I3 Modalità esame', [e, imp('modoEsame')])
+    g.locator('.rm-rg', has_text='Metodi di studio').click(); ok(attesa(g.wait_for_selector, 'dialog[open]'), 'I3 Metodi apre il foglio di oggi'); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')")
+    entra(g, 'Aspetto'); piu('Dimensione del testo'); s1 = imp('scala'); piu('Dimensione del testo', 'meno'); ok([s1, imp('scala')] == [1.1, 1], 'I3 Dimensione del testo', [s1, imp('scala')])
+    g.locator('[aria-label="Animazioni"]').click(); ok(imp('animazioni') == 'no' and not g.locator('[aria-label="Animazioni"]').is_checked(), 'I3 Animazioni', imp('animazioni'))
+    g.locator('.widget-riga', has_text='Wind nella barra').locator('input').click(); ok(attesa(g.wait_for_function, "() => localStorage.getItem('imc-mascotte') === '0' && !document.querySelector('.rm-wind')", timeout=5000), 'I3 Wind nella barra: spento, esce dalla barra')
+    g.locator('.widget-riga', has_text='Wind nella barra').locator('input').click(); ok(attesa(g.wait_for_selector, '.rm-wind', timeout=5000), 'I3 e riacceso ci torna')
+    for t, q in (('Suoni e voce', 'Velocità della voce'), ('Barra e vista iniziale', 'Vista iniziale')):
+        g.locator('.rm-rg', has_text=t).click(); ok(attesa(g.wait_for_selector, 'dialog[open] .riga:has-text("%s")' % q), 'I3 «%s» apre il foglio di oggi' % t); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')")
+    entra(g, 'Calendario e avvisi', 'Avvisi sul telefono', 'Che cosa ricevere'); g.locator('[aria-label="Ripasso prima di dormire"]').click(); ok(g.evaluate("() => imp().ntfyTipi.sera === false && imp().ntfyTipi.studio !== false"), 'I3 un tipo di avviso si spegne da solo', g.evaluate('() => imp().ntfyTipi'))
+    entra(g, 'Calendario e avvisi', 'Categorie'); g.locator('.cat-voce').first.click(); ok(attesa(g.wait_for_selector, 'dialog[open] .riga:has-text("Colore")'), 'I3 una categoria apre il suo foglio'); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')")
+    entra(g, 'Calendario e avvisi'); 
+    with g.expect_file_chooser() as fc: g.locator('.rm-rg', has_text='Importa un calendario').click()
+    ok(fc.value.is_multiple(), 'I3 Importa un calendario apre la scelta dei file')
+    entra(g, 'Dati e copie', 'Copie di sicurezza'); g.locator('.importa-btn').click(); g.wait_for_selector('.tendina-menu'); y = g.evaluate("() => { const m = document.querySelector('.tendina-menu').getBoundingClientRect(), b = document.querySelector('.importa-btn').getBoundingClientRect(); return [m.left >= 0 && m.right <= innerWidth, Math.min(Math.abs(m.top - b.bottom), Math.abs(b.top - m.bottom)), [...document.querySelectorAll('.tendina-menu [role=menuitem]')].map(e => e.textContent)]; }")
+    ok(y[0] and y[1] < 24 and y[2] == ['Da un backup', 'Prendi da Claude'], 'I3 «Importa backup» apre il suo menu accanto al tasto', y); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('.tendina-menu')")
+    entra(g, 'Dati e copie'); g.wait_for_selector('.rm-li .interruttore [aria-label^="Carica le reg"]'); g.locator('[aria-label^="Carica le reg"]').click(); ok(g.evaluate('() => imp().audioSuDrive') is False, 'I3 Registrazioni su Drive'); ok('Usati' in g.locator('.rm-rg', has_text='Spazio sul dispositivo').inner_text(), 'I3 lo spazio dice quanto è usato')
+    # ---------- I4 ----------
+    ing(g); T = "() => [imp().tema, document.documentElement.dataset.tema, document.querySelector('.rm-tema [aria-checked=true]').textContent]"
+    v = []
+    for t in ('Scuro', 'Chiaro', 'Automatico'): g.locator('.rm-tema button', has_text=t).click(); v.append(g.evaluate(T))
+    ok(v == [['scuro', 'scuro', 'Scuro'], ['chiaro', 'chiaro', 'Chiaro'], ['auto', 'chiaro', 'Automatico']], 'I4 il tema in cima, tre tasti', v)
+    entra(g, 'Aspetto'); g.locator('[aria-label="Lavanda"]').click(); ok(imp('accento') == '#a78bfa' and g.get_attribute('[aria-label="Lavanda"]', 'aria-checked') == 'true', 'I4 il colore si cambia sul posto', imp('accento')); ing(g); ok('Lavanda' in g.locator('.rm-b', has_text='Aspetto').inner_text(), 'I4 la mappa dice il colore di adesso'); entra(g, 'Aspetto'); g.locator('[aria-label="Petrolio"]').click()
+    # ---------- I5 ----------
+    g.evaluate("() => localStorage.setItem('imc-claude-uso', JSON.stringify({ giorno: ymd(new Date()), dollari: .5, chiamate: 3, tin: 1, tout: 1, pren: {}, lavori: { quiz: 3 } }))"); ing(g); m = g.locator('.rm-b').filter(has=g.locator('.rm-k', has_text='AI')).first.inner_text()
+    entra(g, 'AI'); t = g.locator('.rm-st').inner_text(); z = lambda: g.evaluate("() => new DOMMatrix(getComputedStyle(document.querySelector('.rm-st .rm-barra i')).transform).a"); z0 = z(); piu('Tetto al giorno ($)'); ok('0,50 $ oggi' in m and 'Oggi hai speso 0,50 $' in t and abs(z0 - .25) < .01 and abs(z() - .5 / 2.1) < .01 and g.evaluate("() => localStorage.getItem('imc-claude-tetto')") == '2.1' and '2,10 $' in g.locator('.rm-st').inner_text(), 'I5 la spesa di oggi in testa, il tetto si cambia lì e la barra lo segue', [m, t, z0, z()])
+    g2 = apri(chiave=False); ing(g2); m = g2.locator('.rm-im').inner_text(); entra(g2, 'AI'); t = g2.locator('.rm-li').inner_text(); g2.locator('.rm-rg', has_text='Aggiungi una chiave Claude').click(); ok('Aggiungi una chiave' in m and 'Chiavi gratuite' in t and attesa(g2.wait_for_selector, '[aria-label="Chiave Claude"]') and g2.locator('[aria-label="Modello Claude"]').count() == 1, 'I5 senza chiave: si aggiunge da qui, col suo modello e il suo tetto', [m, t]); g2.context.close()
+    # ---------- I6 ----------
+    g.evaluate("() => { window.__n = 0; Drive.syncOra = async () => { __n++; }; Drive.login = async () => { __n += 100; }; Object.assign(Drive.stato, { email: 'finta@esempio.it', sync: 'ok', ultimoSync: Date.now() }); disegna(); }"); ing(g); a = g.locator('.rm-b.solo').inner_text(); entra(g, 'Dati e copie'); g.locator('button', has_text='Sincronizza ora').click()
+    x = [a, g.evaluate('() => __n'), g.locator('.rm-st').inner_text()]; ok('Salvato su Google Drive' in x[0] and x[1] == 1 and 'Sincronizzato' in x[2] and not g.locator('text=Cancella i dati da qui').count(), 'I6 salvato: lo dice la mappa, «Sincronizza ora» è quello di oggi', x)
+    g.locator('.rm-rg', has_text='Esci da questo dispositivo').click(); ok(attesa(g.wait_for_selector, 'text=Esci e cancella i dati da qui') and g.locator('text=Esci soltanto').count() == 1, 'I6 «Esci» fa la domanda di oggi'); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')")
+    entra(g, 'Dati e copie', 'Google Drive'); t = g.locator('.rm-im').inner_text(); ok('finta@esempio.it' in t and g.locator('[data-ponte]').count() == 1 and attesa(g.wait_for_selector, 'text=Dispositivi riconosciuti'), 'I6 account, ultimo scambio e dispositivi', t)
+    g.evaluate("() => { Object.assign(Drive.stato, { sync: 'errore', messaggio: 'Accedi di nuovo' }); disegna(); }"); ing(g); a = g.locator('.rm-b.solo.tratteggio').inner_text(); entra(g, 'Dati e copie'); g.locator('.rm-st button', has_text='Accedi').click(); ok('Accedi a Google Drive' in a and g.evaluate('() => __n') == 101, 'I6 accesso perso: la mappa lo dice a parole e il tasto fa accedere', [a, g.evaluate('() => __n')]); g.evaluate("() => { Object.assign(Drive.stato, { email: '', sync: 'spento', messaggio: '' }); disegna(); }")
+    g.evaluate("() => { window.__d = Stato.daParte; window.__r = Stato.rimetti; Stato.daParte = () => [{ id: 'gu-1', type: 'evento', titolo: 'Visita guasta' }]; Stato.rimetti = async id => { window.__ri = id; }; }"); entra(g, 'Dati e copie'); g.locator('[data-da-parte] button').first.click()
+    ok(g.evaluate("() => document.querySelector('.rm-it').nextElementSibling.innerText.includes('Messi da parte') && __ri === 'gu-1'"), 'I6 i dati messi da parte stanno in cima, e «Rimetti» funziona', g.inner_text('.rm-im')); g.evaluate("() => { Stato.daParte = __d; Stato.rimetti = __r; disegna(); }")
+    # ---------- I7 ----------
+    v = {}
+    for s in ('aspetto', 'studio', 'calendario', 'dati', 'ai'): g.evaluate("s => { vai('oggi'); UI.altroSez = s; vai('altro'); }", s); v[s] = via(g)
+    g.evaluate("() => { vai('cerca'); UI.altroSez = 'studio'; vai('altro'); }"); v['cerca'] = via(g); ok(v == {'aspetto': 'asp', 'studio': 'studio', 'calendario': 'cal', 'dati': 'dati', 'ai': 'ai', 'cerca': ''}, 'I7 chi chiede una sezione da fuori arriva nel suo ramo; «Studio e AI» dalla ricerca, sulla mappa', v)
+    entra(g, 'Calendario e avvisi', 'Avvisi sul telefono'); f = g.evaluate("() => document.activeElement.textContent"); et = g.get_attribute('.indietro', 'aria-label'); g.click('.indietro'); a = via(g); g.go_back(); g.wait_for_function("() => !RamiPezzi.via().length"); ok(f == 'Avvisi sul telefono' and et == 'Torna a Calendario e avvisi' and a == 'cal' and g.inner_text('.testata h1') == 'Impostazioni', 'I7 il fuoco va sul nome del ramo; la freccia e Indietro risalgono un livello alla volta', [f, et, a])
+    entra(g, 'Studio', 'Profilo'); g.click('.rm-ing'); ok(via(g) == '' and g.locator('.rm-tema').count() == 1, 'I7 l’ingranaggio riporta alla mappa', via(g))
+    # ---------- I8 ----------
+    g.locator('.tabbar button', has_text='Calendario').click(); ing(g); et = g.get_attribute('.rm-radici button:has-text("Guida")', 'aria-label'); g.locator('.rm-radici button', has_text='Problemi').click(); a = attesa(g.wait_for_selector, 'dialog[open]'); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')")
+    g.locator('.rm-radici button', has_text='Versione').click(); g.wait_for_selector('dialog[open]'); t = g.inner_text('dialog[open]'); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')"); ok(et == 'Guida: Calendario' and a and g.evaluate('() => VERSIONE') in t, 'I8 problemi e versione', [et, a, t])
+    g.locator('.rm-radici button', has_text='Guida').click(); ok(attesa(g.wait_for_function, "() => UI.scheda === 'cal'"), 'I8 la guida torna alla schermata da cui si viene')
+    # ---------- I9 ----------
+    g.evaluate("() => { Stato.salva({ ...imp(), animazioni: 'si' }); }"); rac = Raccolta(MALE); LIV = ['', *g.evaluate("() => ['asp', 'studio', 'studio/prof', 'studio/mat', 'studio/reg', 'ai', 'ai/chiave', 'ai/grat', 'ai/mem', 'cal', 'cal/avv', 'cal/avv/cosa', 'cal/avv/ore', 'cal/avv/priv', 'cal/avv/tel', 'cal/cat', 'cal/goo', 'cal/goo/gcat', 'dati', 'dati/spa', 'dati/bak']")]; tante = {}
+    for w, hh, tema, sc in ((320, 640, 'chiaro', 1.25), (360, 780, 'chiaro', 1), (360, 780, 'scuro', 1.5), (414, 896, 'chiaro', 1.3), (820, 1180, 'scuro', 1), (1180, 820, 'chiaro', 1.3)):
+        g.set_viewport_size({'width': w, 'height': hh}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); vai('altro'); }", [tema, sc])
+        for l in LIV:
+            g.evaluate("l => RamiPezzi.vaiA(l ? l.split('/') : [])", l); g.evaluate(DUE); rac.guarda(g, '%d %s x%s %s' % (w, tema, sc, l))
+            if w == 360 and sc == 1: tante[l] = g.evaluate("() => [...document.querySelectorAll('.rm-li')].reduce((a, l) => a + [...l.children].filter(e => e.getBoundingClientRect().height && !e.matches('.tenue')).length, 0)")
+    e = rac.esito(g, 6 * len(LIV), '.rm-im button'); ok(e[0], 'I9 niente piccolo, fuori, tagliato o sovrapposto: 6 schermi per %d livelli' % len(LIV), e[1]); ok(max(tante.values()) <= 7 and max(tante.values()) > 3, 'I9 al più 7 righe per livello', tante)
+    g.evaluate("() => RamiPezzi.vaiA([])"); y = g.evaluate("() => [document.querySelectorAll('.rm-du > div').length, document.querySelector('.rm-dx h2').textContent, !!document.querySelector('.indietro')]"); ok(y == [2, 'Aspetto', False], 'I9 su schermo largo mappa e ramo stanno insieme', y)
+    g.locator('.rm-radici button', has_text='Layout').click(); ok(attesa(g.wait_for_function, "() => !document.querySelector('.rm-im') && !document.querySelector('.rm-ing') && localStorage.getItem('imc-rami') === null", timeout=5000), 'I8 «Layout» riporta a quello di prima')
+    print('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)); b.close()
+srv.shutdown(); sys.exit(1 if err else 0)

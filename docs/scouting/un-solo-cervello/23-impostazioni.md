@@ -1,6 +1,6 @@
 # Impostazioni a mappa: schizzo e tabella «dov'era → dove va» (26/12/2026)
 
-Stato: **schizzo, da far vedere all'utente**. Nessuna riga dell'app è cambiata. Si tocca aprendo `prototipo/impostazioni/imp.html`; le foto sono nella stessa cartella. Dati inventati.
+Stato: **costruita** il 26/12, dopo il sì dell'utente allo schizzo, solo a layout nuovo acceso e solo sul ramo di lavoro (`src/su-richiesta/07-rami9zimpostazioni.ts`, prova `test/impostazioni_rami.py`). Le pagine di oggi non cambiano: quelle nuove ne spostano le righe vive. Si tocca aprendo `prototipo/impostazioni/imp.html`; le foto sono nella stessa cartella. Dati inventati.
 
 ## Direzione, in cinque righe
 
@@ -27,8 +27,8 @@ Stato: **schizzo, da far vedere all'utente**. Nessuna riga dell'app è cambiata.
 | Tema | `:791`, Aspetto | in cima, tre tasti | 🟡 si sposta |
 | Colore accento | `:770`, foglio | Aspetto, gli 8 colori sul posto | 🟡 un tocco in meno |
 | Dimensione testo, Animazioni | `:793`, `:796` | Aspetto | 🟡 aspetto |
-| Suoni e voce | `:795`, foglio | Aspetto, un livello; i volumi nel foglio di oggi | 🟡 aspetto |
-| Barra e vista iniziale | `:776`, foglio | Aspetto, un livello | 🟡 aspetto |
+| Suoni e voce | `:795`, foglio | Aspetto, una riga che apre il foglio di oggi | 🟡 aspetto |
+| Barra e vista iniziale | `:776`, foglio | Aspetto, una riga che apre il foglio di oggi | 🟡 aspetto |
 | Il tuo Wind | `:797` | solo nell'area Wind, «Aspetto» | 🗑 doppione |
 | Mascotte assistente, accesa o spenta | `07-aiclaude.ts:186` | Aspetto, «Wind nella barra» | 🟡 si sposta |
 | Carattere di Wind | `:896` | solo nell'area Wind, «Carattere» | 🗑 doppione |
@@ -56,7 +56,7 @@ Stato: **schizzo, da far vedere all'utente**. Nessuna riga dell'app è cambiata.
 | Esporta, importa, copie automatiche | `:689`, `:695` | Dati e copie, «Copie di sicurezza» | 🟡 aspetto |
 | Cancella i dati da qui (senza Drive) | `:697` | Dati e copie, in fondo, in rosso, con conferma | ✅ resta |
 | Problemi tecnici, versione, aggiornamenti | `:698` | radici «Problemi» e «Versione» | 🟡 si sposta |
-| Promemoria | `:713` | solo in Calendario | 🗑 doppione |
+| Promemoria | `:713` | solo in Calendario, «Da fare» | 🗑 doppione |
 | Numero dei promemoria sull'ingranaggio | `07-rami.ts:58` | da decidere: senza Promemoria qui, il numero sta meglio su Calendario | ❓ |
 | Suggerimenti, Layout di prima | `07-rami.ts:89` | radici «Guida» e «Layout» | 🟡 aspetto |
 
@@ -72,3 +72,9 @@ Stato: **schizzo, da far vedere all'utente**. Nessuna riga dell'app è cambiata.
 
 - Se la forma va bene così.
 - Il numero dei promemoria da fare: resta sull'ingranaggio o passa su Calendario.
+
+## Diverso dallo schizzo
+
+- «Suoni e voce» e «Barra e vista iniziale» aprono il foglio di oggi, non un livello: gli stessi comandi non sono scritti due volte.
+- Un'impostazione che la pagina nuova non conosce si vede in fondo al suo ramo: chi ne aggiunge una non deve ricordarsi della mappa.
+- A testo molto grande etichetta e comando vanno su due righe, e i colori su due file.
