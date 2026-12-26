@@ -253,3 +253,6 @@
 
 ## 20:48Z
 - 20:48Z C: sei commit, 73317faa R46, cfa73079 e 74e204b7 R49, 7fa1ac41 rilievi di E ed E12, c1826497 frasi, 45ecaca0 NOVITÀ. F11: 5 rossi prima, verde ora.
+
+## 21:27Z
+- 21:26Z C: due controlli statici rossi, corretti; testa 33bd14ab in spinta sopra ae34fe4f.
