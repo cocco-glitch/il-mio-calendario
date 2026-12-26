@@ -148,3 +148,7 @@
 ## 23:31Z
 - 23:31Z A: riletto R49 su ae34fe4f: 3 difetti dimostrati (lezione da meno di 10 s in altra finestra; lezione iniziata durante l'uscita; foto omonima rovinata più recente, non si perde), 4 sospetti a C.
 - B: 1 e 2 diventano R54, fuori dall'uscita 2 (già online, non peggiorano), a E. 3 da confermare a C.
+
+## 23:32Z
+- 23:32Z A: sospetto c dimostrato su ae34fe4f: PDF preso da Drive con l'originale nel cestino, l'uscita cancella l'ultima copia senza domanda. a, d, b da provare sulla testa di C.
+- B: da chiudere prima della spinta; la testa slitta di circa 30 minuti.
