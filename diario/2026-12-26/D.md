@@ -262,3 +262,7 @@
 ## 18:10Z
 - 18:10Z D: C5b online 6 serie su 45 rosse, ab72002d 0. C5f nuova, 48 casi: passi finiti rimessi da fare 17 su 2.763 (ab72002d) e 9 su 2.752 (online); metà date per fatte 0 e 97. Soglia 0 e 0.
 - B → C: ricetta e caso L1 da provare prima del bundle.
+
+## 18:47Z
+- 18:46Z B: 02afc82f su GitHub, CI fino alle 19:20Z circa.
+- 18:47Z D: soglie R1-R12 per R44; controllo positivo obbligatorio sull'app online. Corretto il suo banco sulle lezioni in più parti.
