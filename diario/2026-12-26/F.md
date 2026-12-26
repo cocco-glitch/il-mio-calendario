@@ -64,3 +64,8 @@
 - commit: 491e0406 (correzione 507887e6), «Adesso» nomina la prima lezione del piano, «Hai fatto tutto» solo se è vero.
 - verifica: 11 rossi prima, 17 verdi dopo; 130 vicini su 130; Node 215/215; pre-push verde.
 - stato: ocr_locale è una corsa nel test, causa nota; riparo_schede rosso 1 su 11, causa ignota.
+
+## 16:31Z
+- 16:31Z F: 91c8e8eb, 3 file, solo prove e strumenti. quiz-pilota.js arriva subito dopo la domanda e la sposta di 9 px (301 → 320 → 310): la prova leggeva il primo fotogramma. Rosso riprodotto 5 su 5 forzando l'ordine, 0 su 5 con la prova nuova; 110 giri su 110 della parte A, 11 su 11 interi. Cura rotta apposta: 5 rossi.
+- set_pilota legato a 07-setpilota.ts nel pre-push.
+- B: spinta sul ramo di F; in main con la prossima uscita di sole prove. Poi ocr_locale e riparo_schede.
