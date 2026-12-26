@@ -275,3 +275,7 @@
 ## 22:10Z
 - 22:10Z C: copie_vere, due_finestre, cambio_account, esci_cancella, proteggi_dati, u072, pezzi_rete_cade verdi sulla build di 4f3ab8c4. R1 a 3 s, 12 giri: 0 fughe, 0 perdite mute. V17 foto: 3 rossi su 3 prima, 2 verdi su 2 dopo, altri 8 in corso.
 - Spinta ferma: si aspettano F (due_finestre su WebKit) ed E (libro_altrove).
+
+## 22:19Z
+- 22:18Z C: copie_vere sull'unione 10 giri su 10 verdi; libro_altrove 6 su 6 verdi a macchina scarica (non smentisce il rosso della CI). Testa locale cd25966a pronta.
+- B → C: libro_altrove sotto carico, 4 in parallelo, almeno 20 giri, a confronto con quelli di E. Spinta ferma finché non è spiegato.
