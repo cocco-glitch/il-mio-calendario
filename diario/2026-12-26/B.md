@@ -279,3 +279,6 @@
 ## 20:35Z
 - 20:34Z pre-push: 151 verdi, 1 rosso (u071_aiuti_ovunque), verde in CI. Prima ipotesi provata male (il ritardo bloccava anche il test: 34 su 34), rifatta nella pagina: 0 ms verde, 60 ms stesso rosso, 300 e 1000 ms verde con 4 suggerimenti.
 - Codice invariato; spinta rifatta con tutti i controlli, niente saltato. Cura del test a E.
+
+## 20:35Z
+- UTENTE: «si» allo schizzo delle Impostazioni con le lettere grigie, e alla riga delle Novità sul controllo delle copie. Mandati a G e a C.
