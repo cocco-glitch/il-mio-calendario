@@ -11,10 +11,11 @@ type Figlio = Node | string | number | null | undefined | false | Figlio[];
  *  26/12, su un disco da 60 MB riempito davvero: con un record grande Chrome risponde DataError «Failed to write blobs (IOError)». */
 function memoriaPiena(e: unknown): boolean { const x = e as { name?: string; code?: number; message?: string } | null; return !!x && (/write blobs/.test(x.message || '') || x.name === 'QuotaExceededError' || x.name === 'NS_ERROR_DOM_QUOTA_REACHED' || x.code === 22 || x.code === 1014); }
 let pienaDetta = 0;
-/** Se `e` è «memoria piena» lo dice (al massimo una volta al minuto), con «Apri» verso lo spazio in Dati e backup; `cosa` = ciò che non si è salvato. */
+/** Se `e` è «memoria piena» lo dice (al massimo una volta al minuto), con «Apri» verso lo spazio in Dati e backup; `cosa` = ciò che non si è salvato.
+ *  26/12 (frase approvata dall'utente): solo per le modifiche, che restano in memoria e si riscrivono da sole appena c'è spazio; PDF, foto e audio no. */
 function segnalaPiena(e: unknown, cosa: string): boolean {
   if (!memoriaPiena(e)) return false;
-  if (Date.now() - pienaDetta > 60000 && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
+  if (Date.now() - pienaDetta > 60000 && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.' + (cosa === 'le modifiche' ? ' Non chiudere l\'app finché non hai liberato spazio.' : ''), 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
   return true;
 }
 
