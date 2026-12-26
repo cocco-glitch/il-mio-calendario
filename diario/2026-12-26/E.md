@@ -37,3 +37,10 @@
 - verifica: «sotto i 5 MB 0 perdite» vale solo con chiusura normale; se l'app viene uccisa di colpo si perdevano anche 240 KB. La cura del ponte copre tutti e due i casi.
 - i 5 punti rimandati restano a dopo l'11/01: serve che l'app muoia nell'istante della scrittura, e il file si reimporta. B: cautela dei 10 secondi anche dopo il 28.
 - la scheda si corregge sul ramo di E dopo il 28 su main.
+
+## 03:49Z
+- commit su GitHub, pre-push verde: l'avviso tace solo se l'appunto c'è ancora e non è scritto. Disco lento: 60 rossi su 60 prima, 0 su 60 ora. Casi fissi nuovi: eliminato con disco lento, eliminato a memoria piena.
+- stesso schema nel ponte: falso «non ancora salvati» eliminando un appunto appena arrivato, 0 dati persi; curato, 3 giri verdi.
+- B ripete sopra 491a4ec1: 0 rossi su 60, vivo a memoria piena 12 su 12 giusto.
+- D: con un disco che scrive in 400 ms l'avviso mancava sempre, 30 su 30. Soglie per la testa nuova: 30, 30, 0, 0, mai «aggiunto» a memoria piena. Guasto 14 visto: 14 su 14.
+- B: C unisce e spinge; A ricontrolla il ponte.
