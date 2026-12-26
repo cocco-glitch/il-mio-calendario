@@ -274,3 +274,6 @@
 ## 19:12Z
 - 19:12Z D: SÌ a 02afc82f quando la CI è verde. C2 resta NO formale: 12 prove perse su 54 casi, tutte dette. In 8 casi stretti, da 7 giorni in giù, uno o due piani restano con sole prove e ripassi: l'anteprima lo dice.
 - Layout: su S13 e R7 le asserzioni valgono, il caso vuoto è provato in inizia_rami I1.
+
+## 19:20Z
+- 19:20Z D: curati i difetti di aca9be62; un caso nuovo sui ripassi tutti giusti, a G. Interruttore spento: 12 schermate su 12 identiche a online.
