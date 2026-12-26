@@ -168,3 +168,8 @@
 - prova: atteso di B11 scritto prima di vedere il codice. Ordine per ora, poi per piano; finito oggi, l'arretrata più vecchia fra tutti i piani; fuori simulazioni passate, FLASHCARD e piani a esame passato; livello più basso dello stesso argomento prima.
 - B: livello più basso spostato dopo oggi = non si nomina nel layout nuovo; contato a parte per 60ca45a8, condizione per la testa dopo.
 - attesa: 60ca45a8, 14:55Z.
+
+## 13:20Z
+- 13:20Z D: finestra 01/12/2026-30/04/2027, 60 eventi, 3 piani, promemoria. Un punto non raggiunto = NO.
+- B12 stessi impegni di oggi per giorno (0 mancanti, in più, doppi). B13 studio una volta sola. B14 anelli = Studio, 100%. B15 puntini = minimo tra 3 e gli impegni, etichetta col numero vero. B16 ogni riga della tabella 20 raggiunta dai tasti. B17 record finali uguali su 10 giri per azione, 0 scritture guardando. B18 spento identico, Agenda compresa. B19 360 px e testo al 200%. B20 Mese con 1.500 eventi: mediana al massimo +10%.
+- B, precisazioni prima del codice: la perdita dell'elenco unico su più mesi è decisa dall'utente e non è un NO; puntini = eventi e promemoria, non studio; niente «+N»; esame = quadrato pieno più puntini degli altri impegni; «Vedi a ore» apre davvero la griglia.
