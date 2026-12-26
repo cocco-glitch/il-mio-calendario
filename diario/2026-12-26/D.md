@@ -83,3 +83,8 @@
 - NON raggiunta, B4: richiesta appesa, stato fermo su «Sincronizzo…» 12 minuti e mezzo, anche a rete tornata. Identico online: non è una regressione. Soglia non spostata.
 - decisione di B: tempo massimo di 20 s in script(), a condizione che uno script che arriva dopo 40 s finisca comunque sincronizzato. A corregge, C unisce sopra d750b03f, D riprova.
 - accettato: con lo script rifiutato e il browser in rete, un tentativo per modifica, 0 da fermo.
+
+## 06:12Z
+- esito d153ced8 dal sito: regressioni NO. 386 file su 386, aggiornamento 3 su 3, percorsi veri 0 persi su 133 (sul 28 tutti persi), copie d'emergenza 0 su 6. Non provato l'aggiornamento con una scrittura in sospeso.
+- archivio (su afccafb4): registrazione 80 su 80, lettura 20 su 20, copie 60 su 60, 0 file vuoti.
+- A4 NON raggiunta: archivio che non risponde mai = tutto appeso oltre 30 s. Identico online. Decisione di B: limite accettato, fuori dall'uscita, R33 dopo l'11/01, perché un tempo massimo sul salvataggio dei blocchi può creare perdite.
