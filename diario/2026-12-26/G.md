@@ -104,3 +104,7 @@
 ## 09:38Z
 - stato: 393 test su 748, circa 113 minuti, perché il confronto parte da un ramo vecchio di 474 commit. 28 fatti, tutti verdi.
 - decisione di B: aspettare; un ramo nuovo vorrebbe il permesso dell'utente. home_rami in «Fumo WebKit» solo sul ramo di G. Intanto elenco di Studio e foto aggiornate.
+
+## 09:52Z
+- inizio 09:47:26Z. Commit locali: 80f13419 elenco delle funzioni di Studio, 2f29bec1 home_rami nel fumo WebKit.
+- stato: pre-push della Home 38 verdi, 0 rossi alle 09:50Z. Decisione di B: pagina di prova con Home e barra insieme.
