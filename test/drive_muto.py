@@ -148,12 +148,14 @@ with sync_playwright() as p:
     @caso
     def G13b():
         """Si blocca una cosa sola, o la copia del file già cominciata."""
-        def una(nome, audio, pdf, *r):
+        def una(nome, audio, pdf, *r):   # `nome` = 'in attesa': due copie già fallite, la copia automatica la salta e solo l'uscita la manda (guasto 9 di D: se no parte da sé e la prova non vede chi rinuncia)
             d, g = app(Audio(Drive()))
+            if audio and nome: g.evaluate("() => localStorage.setItem('imc-audio-prova', JSON.stringify({ 'reg-1': { v: 2, t: Date.now() } }))")
             if audio: g.evaluate(AUDIO, 'reg-1')
             if pdf: g.evaluate(PDF, pdf)
             crea(g, 'mio', 'mio', 'task'); regola(g, *r); return d, g, esci(g, 400)
-        d, g, (f, q, a, dlg) = una('', 1, 2, {'u': 'Biblioteca', 'come': 'muto'}); ok(f and q <= 180 and len(d.vivi()) == 1 and '2 PDF' in dlg and 'audio' not in dlg and qui(g), 'G13 muta solo la copia dei PDF: la registrazione va su Drive lo stesso (%.0f s)' % q, [f, len(d.vivi()), dlg]); chiudi(g)
+        for nome in ('', 'in attesa'):
+            d, g, (f, q, a, dlg) = una(nome, 1, 2, {'u': 'Biblioteca', 'come': 'muto'}); ok(f and q <= 180 and len(d.vivi()) == 1 and '2 PDF' in dlg and 'audio' not in dlg and qui(g), 'G13 muta solo la copia dei PDF' + (nome and ', registrazione ' + nome) + ': la registrazione va su Drive lo stesso (%.0f s)' % q, [f, len(d.vivi()), dlg]); chiudi(g)
         d, g, (f, q, a, dlg) = una('', 1, 1, {'u': 'Lezioni', 'come': 'muto'}); ok(f and q <= 180 and g.evaluate('() => sessionStorage.pdf') == '1' and '1 registrazione audio' in dlg and 'PDF' not in dlg and qui(g), 'G13 muta solo la cartella dell’audio: il PDF va su Drive lo stesso (%.0f s)' % q, [f, dlg]); chiudi(g)
         d, g, (f, q, a, dlg) = una('', 0, 3, {'u': 'upload_id', 'come': 'muto'}); n = g.evaluate("() => __log.filter(x => x.u.includes('upload_id') && x.scade).length"); ok(f and q <= 180 and '3 PDF' in dlg and n == 1 and qui(g), 'G13 muta la copia di un PDF già cominciata: una attesa sola, poi la domanda (%.0f s, %d scadute)' % (q, n), [f, dlg]); chiudi(g)
         d, g = app(Audio(Drive())); g.evaluate(PDF, 3); crea(g, 'mio', 'mio', 'task'); regola(g, {'u': 'upload_id', 'come': 'lenta', 'ms': 100000}); g.evaluate("() => { window.__p = 1; window.__d = 0; setInterval(() => { if (document.querySelector('.dialogo')) sessionStorage.dlg = 1; }, 20); void Privacy.esci(true); }")
