@@ -218,3 +218,8 @@
 - Lezione data per finita a metà: il tocco su «Da fare» la rimette. Scatta anche a 9 e 10 giorni con posto scarso.
 - Creazione: nessun difetto, il viaggio di 5 giorni toglie davvero le ore.
 - Soglie per C: C1 0 fuori se le ore bastano; C2 prove ferme al loro posto; C3 identico a main dove ci sta tutto; C4 anteprima senza contraddizioni; C5 tre ricalcoli uguali; C6 quiz tolti detti; C7 R1-R6 invariate.
+
+## 14:30Z
+- 14:30Z D: con posto scarso e quattro ricalcoli, lezioni a metà date per finite: 20 giorni normale 1; 14 normale 3, 12 ore 5; 12 normale 5; 9 con 8 ore 9; 7 normale 4.
+- Riconoscimento contando le righe: 27 su 27, 0 falsi su 20; leggendo i numeri 6 falsi su 15. Non provati: lezioni svolte nei materiali, tre o più parti, livelli 2-4.
+- Soglie S1-S5: conto identico dopo 1, 2 e 5 ricalcoli; 0 a metà date per finite; 0 finite rimesse da fare; piani già colpiti riconosciuti; niente scritto prima di «Conferma».
