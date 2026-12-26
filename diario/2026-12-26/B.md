@@ -201,3 +201,6 @@
 
 ## 15:46Z
 - UTENTE: «avvisami quando Ricalcola è pronto da mettere online». Avviso con CI verde e sì di D; non è ancora un ok a pubblicare.
+
+## 16:09Z
+- UTENTE: «mostrami lo schizzo della Biblioteca con la lista appena è pronto». Chiesta a G l'ora prevista.
