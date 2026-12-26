@@ -93,3 +93,8 @@
 - esito su d750b03f: SÌ ad archivio (A4 non raggiunta, limite accettato da B), app dentro Claude, banca. 27 vicini su 27, Motore 14, Nuvola 41, Ponte 48. App dentro Claude e banca: banco di A con controllo contrario, non uno di D. NO a B4 finché non arriva la cura.
 - A: uscita durante l'attesa e arrivo tardivo = 0 accessi in quattro casi. La prova era instabile (3 giri su 6), errore di A nella preparazione: arriva un commit di soli test.
 - decisioni di B: due casi rari in lista, R34, dopo l'11/01.
+
+## 06:50Z
+- esito 74fd32b4: SÌ condizionato. Script lento 40 s 20 su 20; appeso, lo stato esce da «Sincronizzo…»; dopo l'uscita 0 ricollegati su 40, 0 chiamate a Drive; CSP accesa 5 su 5; vicini 10 file su 10, 407 controlli.
+- NON raggiunta: arrivo tardivo dopo un secondo già riuscito = una sincronizzazione in più, 6 su 6. Danno: nessuno, 5 su 5 modifiche arrivate, 0 doppioni. Decisione di B: limite accettato, R34 c.
+- non provati: due account con script appeso, uscita e nuovo accesso durante l'attesa, Safari e iPhone, Google vero.
