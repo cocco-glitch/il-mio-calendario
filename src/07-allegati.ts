@@ -165,5 +165,5 @@ const Allegati = (() => {
     });
   }
 
-  return { eRif, rifDi, metti, subito, risolvi, alleggerisci, migra, caricaInAttesa, riconta, svuota, attesa, CARTELLA, leggi: leggiIdb };
+  return { eRif, rifDi, metti, subito, risolvi, alleggerisci, migra, caricaInAttesa, riconta, svuota, attesa, CARTELLA, leggi, mem };
 })();

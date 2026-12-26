@@ -10,12 +10,11 @@ const CopieVere = (() => {
   }
   /** Le registrazioni finite su questo dispositivo. Se l'archivio non si legge è un errore, non «nessuna». */
   async function audio(): Promise<RegAudio[]> { const r = await Proteggi.negozio<RegAudio[]>('readonly', x => x.getAll()); if (!r) throw Error(Proteggi.NON_LETTO); return r.filter(m => m && m.n > 0); }
-  const CODA = 'imc-allegati-attesa', CONTATE = 'imc-allegati-contate';
-  /** Le foto degli appunti che sono qui. Allegati.riconta le mette tutte in coda: si leggono e la coda torna com'era, se no «solo qui» le conterebbe anche con la copia a posto. */
+  const CODA = 'imc-allegati-attesa';
+  /** Tutte le foto che sono qui, nell'archivio o ancora solo in memoria: anche quelle citate da un appunto eliminato o da una versione di prima, che chi ripristina rivuole (E). */
   async function foto(): Promise<string[]> {
-    const c = localStorage.getItem(CODA), k = localStorage.getItem(CONTATE); localStorage.removeItem(CONTATE);
-    try { if (await Allegati.riconta(true) === null) throw Error(Proteggi.NON_LETTO); return Allegati.attesa(); }
-    finally { localStorage.setItem(CODA, c || '[]'); if (k) localStorage.setItem(CONTATE, k); }
+    if (localStorage.getItem('imc-da-vuotare')) return Allegati.attesa();   // cancellazione da finire: sono di chi è uscito
+    const k = await Allegati.leggi(x => x.getAllKeys()); if (!k) throw Error(Proteggi.NON_LETTO); return [...new Set([...k as string[], ...Allegati.mem.keys()])];
   }
   /** La cartella `nome` dell'app. Quella ricordata può essere nel cestino, e le copie nuove ci finirebbero dentro: allora si ricerca. */
   async function cartella(D: typeof Drive, nome: string): Promise<string> {
@@ -60,7 +59,7 @@ const CopieVere = (() => {
   }
   /** Allegati non ricarica un nome che su Drive c'è già: la foto buona di qui sale come file nuovo, e chi la cerca trova il più recente. Il vecchio non si tocca. Se non riesce lo dice il controllo dopo. */
   async function rifai(D: typeof Drive): Promise<void> {
-    for (const r of rotte) { const s = await Allegati.leggi(r); if (s) await D.carica(nome(r), await D.sottocartella(Allegati.CARTELLA), s, 'text/plain').catch(e => console.warn('Copie', e)); }
+    for (const r of rotte) { const s = Allegati.subito(r) || await Allegati.leggi<string>(x => x.get(r)); if (s) await D.carica(nome(r), await D.sottocartella(Allegati.CARTELLA), s, 'text/plain').catch(e => console.warn('Copie', e)); }
   }
   /** I tre tipi, un elenco per cartella e solo se qui c'è qualcosa; ritorna quante copie credute buone non lo sono. */
   async function controlla(D: typeof Drive): Promise<number> {

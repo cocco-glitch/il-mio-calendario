@@ -45,7 +45,7 @@ const AudioDrive = (() => {
   async function foto(l: string[], su: (r: string) => (string | undefined)[]): Promise<string[]> {
     const manca: string[] = [];
     for (const r of l) {
-      const s = await Allegati.leggi(r); if (s === null) throw Error(Proteggi.NON_LETTO);
+      const s = Allegati.subito(r) || await Allegati.leggi<string>(x => x.get(r)); if (s === null) throw Error(Proteggi.NON_LETTO);
       if (s && !su(r).includes(await impronta(r, new Blob([s])))) manca.push(r);   // senza `s` qui non c'è niente da perdere
     }
     return manca;
