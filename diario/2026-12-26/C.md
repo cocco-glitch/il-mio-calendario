@@ -60,3 +60,9 @@
 - trovato, già online: le modifiche a blocco (Stato.atomico) non entravano nella copia d'emergenza alla chiusura. Ricaricando subito: 0 perdite su 60 a velocità piena, 32 su 60 col processore 6 volte più lento; con la cura 0 su 60.
 - commit locali sopra 9bac22c4: 0daf5bf2 di E, 500f72f3 (scritti), 79cc9da1 (modifica a blocco), pre-push con 300 s riservati ai vicini. 12 vicini su 12, suite 215 su 215.
 - B: non ferma il 28; prossima uscita di sole correzioni; revisione di tutti gli usi di Stato.atomico.
+
+## 04:16Z
+- commit babee774, locale: blocco_chiuso copre 15 chiamate in 11 file; una chiamata nuova fuori elenco fa fallire la prova. Chiusura normale: 11 su 11 rossi sul 28, 11 su 11 verdi con la cura.
+- app uccisa di colpo: si perde solo il blocco in scrittura, intero; 40 uccisioni: 32 nuovi, 8 vecchi, 0 a metà. Finestra mediana 3-4 ms, 19 ms con 200 record, 54 (massimo 82) col processore lento.
+- limiti dichiarati: non passa dalle 11 schermate, niente telefono vero.
+- B: niente rami nuovi su GitHub; aggiungere il passaggio in secondo piano.
