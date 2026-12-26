@@ -8,6 +8,8 @@ const RamiVoci = (() => {
   // ---------- Voci del piano ----------
   type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
   const chiave = (x: V) => 'v|' + x.p.id + '|' + x.v.k;
+  /** Il giorno in cui sta davvero, anche se è stata spostata. */
+  const data = (y: V) => Studio.dataVoce(y.v, y.g, y.p.id), cfr = (a: string, b: string) => a < b ? -1 : +(a > b), prima = (a: V, b: V) => cfr(data(a), data(b));
   const tutte = (): V[] => [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()].flatMap(p => p.giorni.flatMap(g => g.voci.map(v => ({ v, g, p }))));
   /** «Bio · L1 Comprensione · Legami chimici 1 (1/2)» → titolo e livello su due righe. */
   function nomi(x: V): [string, string] {
@@ -20,17 +22,18 @@ const RamiVoci = (() => {
   const minuti = (n?: number) => n ? n + '\u00a0min' : '';
   const unisci = (...l: (string | number | undefined | false | null)[]) => l.filter(Boolean).join(', ');
   const materia = (x: V) => x.v.speciale ? '' : nomeMateria(materiaDi(x.v.k));
+  const vediVoce = (x: V) => () => apriVoceGiorno({ ...x, spostata: false });
   /** Le voci con le schede nel pacchetto si segnano da sole, dai loro quiz: come nel Piano, lì la spunta a mano non c'è. */
   const spunta = (x: V, fatto: boolean) => x.v.speciale || Studio.trovaSotto(x.v.k) ? undefined : { fatto, f: () => Studio.segnaStepAMano(x.v.k, x.p, !fatto) };
   function bVoce(x: V & { fatto?: boolean }, o: Partial<Blocco59> = {}): Blocco59 {
     const [t, liv] = nomi(x), fatto = !!x.fatto;
     return { t, k: x.v.ora || minuti(x.v.min), s: fatto ? unisci(materia(x), 'fatto') : unisci(materia(x), liv.toLowerCase(), x.v.ora && minuti(x.v.min)), c: x.v.speciale ? undefined : coloreChiave(x.v.k), spunta: spunta(x, fatto), ok: fatto && !spunta(x, fatto), stile: fatto ? 'fatto' : undefined,
-      f: x.v.speciale ? () => apriVoceGiorno({ ...x, spostata: false }) : apri(chiave(x)), menu: () => x.v.speciale ? voceAvviabile(x.v) ? MenuLungo.esame() : [] : MenuLungo.voce(x.v, x.p, x.g), ...o };
+      f: x.v.speciale ? vediVoce(x) : apri(chiave(x)), menu: () => x.v.speciale ? voceAvviabile(x.v) ? MenuLungo.esame() : [] : MenuLungo.voce(x.v, x.p, x.g), ...o };
   }
 
   // ---------- Elenchi che servono a Home e a Studio ----------
   const MAX = 7;   // più di così non si legge in un colpo d'occhio: la giornata si divide in mattina, pomeriggio e sera
-  const perOra = <T extends { v: VocePiano }>(l: T[]) => l.slice().sort((a, b) => (a.v.ora || '99') < (b.v.ora || '99') ? -1 : (a.v.ora || '99') > (b.v.ora || '99') ? 1 : 0);
+  const perOra = <T extends { v: VocePiano }>(l: T[]) => l.slice().sort((a, b) => cfr(a.v.ora || '99', b.v.ora || '99'));
   /** Le voci in ritardo: quali sono lo decide Studio.inRitardo, qui si ritrovano il piano e il giorno. I piani dei corsi nascono a ogni lettura: per quelli vale la chiave. */
   function indietro(): V[] {
     const l = Studio.inRitardo(); if (!l.length) return [];
@@ -45,7 +48,7 @@ const RamiVoci = (() => {
   }
   function livIndietro(): Livello59 | null {
     const l = indietro(); if (!l.length) return null;
-    const data = (x: V) => Studio.dataVoce(x.v, x.g, x.p.id), ord = l.slice().sort((a, b) => data(a) < data(b) ? -1 : data(a) > data(b) ? 1 : 0), pi = [...new Map(l.map(x => [x.p.id, x.p])).values()].filter(p => p.origine || !p.id.startsWith('v-'));
+    const ord = l.slice().sort(prima), pi = [...new Map(l.map(x => [x.p.id, x.p])).values()].filter(p => p.origine || !p.id.startsWith('v-'));
     return { titolo: 'Rimaste indietro', stato: plurale(l.length, 'attività rimasta indietro', 'attività rimaste indietro'), fila: true, blocchi: [...ord.slice(0, MAX).map(x => bVoce(x, { k: 'era ' + dataRelativa(daYmd(data(x))).toLowerCase() })),
       ord.length > MAX ? { t: 'Altri ' + (ord.length - MAX), s: 'Nel piano', ic: 'cal', stile: 'lieve', f: () => vaiStudio('piano', { piano: ord[MAX].p.id }) } : null],
       piedi: pi.map(p => h('button.btn' + (pi.length > 1 ? '.neutro' : ''), { type: 'button', onclick: () => apriRipianifica(p) }, 'Trova un giorno nuovo' + (pi.length > 1 ? ': ' + p.titolo : ''))) };
@@ -62,10 +65,17 @@ const RamiVoci = (() => {
     if (typeof StudioNuovo === 'undefined') { caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(disegnaDaDati, () => { guasto = true; disegnaDaDati(); }); return null; }
     return StudioNuovo.materialiVoce(x.v as VocePianoAI, x.p as PkPianoAI, x.g);
   }
+  /** Un livello più basso dello stesso argomento rimandato a dopo quest'attività, e a dopo oggi: chi l'ha spostato può averlo dimenticato. Si dice solo qui, non in «Adesso», e non blocca niente. */
+  function rimandata(x: V, d: string): Blocco59 | null {
+    const k = ymd(oggi()), dopo = d > k ? d : k, manca = (y: V) => y.v.uid && !y.v.isRipassoFSRS && !Studio.stepFatto(y.v.k, y.p);
+    const y = manca(x) && tutte().filter(y => y.p.id === x.p.id && y.v.uid === x.v.uid && y.v.livelloCognitivo! < x.v.livelloCognitivo! && data(y) > dopo && manca(y)).sort((a, b) => a.v.livelloCognitivo! - b.v.livelloCognitivo! || prima(a, b))[0]; if (!y) return null;
+    const n = nomi(y)[1].toLowerCase(), q = data(y), da = (n: number) => q.slice(0, n) !== k.slice(0, n);
+    return { t: (/^[aeiou]/.test(n) ? 'L’' : 'La ') + n + ' è ' + (giorniA(q) === 1 ? 'domani' : fmt(daYmd(q), { weekday: 'long', day: 'numeric', month: da(7) ? 'long' : undefined, year: da(4) ? 'numeric' : undefined })), s: 'Di solito viene prima', stile: 'lieve', f: apri(chiave(y)) };
+  }
   /** Tutto di un'attività: il passo da fare, i sei strumenti (quelli che mancano tratteggiati), segna fatto, sposta, il resto del menu. Il livello e il pannello del giorno leggono qui. */
   function dentro(id: string) {
     const x = trova(id); if (!x || x.v.speciale) return null;
-    const [t] = nomi(x), fatto = Studio.stepFatto(x.v.k, x.p), d = Studio.dataVoce(x.v, x.g, x.p.id), ora = Studio.conOra(x.v, x.p.id).ora, m = materiali(x), vedi = () => apriVoceGiorno({ ...x, spostata: false });
+    const [t] = nomi(x), fatto = Studio.stepFatto(x.v.k, x.p), d = data(x), ora = Studio.conOra(x.v, x.p.id).ora, m = materiali(x), vedi = vediVoce(x);
     const corto = (s: string) => s.replace(' su ' + x.v.t, '');   // il menu ripete il nome dell'argomento, qui è già in testata
     const az = MenuLungo.voce(x.v, x.p, x.g), sposta = az.find(a => a.t === 'Sposta'), fai = az.filter(a => a !== sposta && !/^Avvia timer/.test(a.t));
     const [ct, cs, , cf] = m ? m.n || ['Tutto a posto', 'I ripassi arrivano da soli in Oggi', '', vedi] : fai[0] ? [corto(fai[0].t), maiuscola(corto(fai[0].sotto || '')), '', fai[0].f] : [t, '', '', vedi];
@@ -81,12 +91,12 @@ const RamiVoci = (() => {
       return !crea ? null : !m && a && !/^(Nuovo|Costruisci)/.test(a.t) ? { k0: k, t: n, ic, s: a.sotto?.includes(t) ? '' : maiuscola(a.sotto || corto(a.t).replace('Appunto: ', '')), f: a.f } : { ...manca, f: crea }; }).filter(Boolean) as (Blocco59 & { k0: T })[];
     // ciò che non è uno dei rami: timer, prova a freddo, mappa a memoria, il giorno nel piano. Il passo da fare non si ripete
     const altre = az.filter(a => a !== sposta && corto(a.t) !== ct && (!!tipo && TIPI.find(y => y[0] === tipo)![3].test(a.t) || !/^(Lezione|Quiz|Flashcard|Appunto|Nuovo appunto|Studia)/.test(a.t)));
-    return { x, t, c: coloreChiave(x.v.k), stato: unisci(materia(x) || nomi(x)[1], dataRelativa(daYmd(d)).toLowerCase() + (ora ? ' alle ' + ora : '')), ct, cs: cs.includes(t) ? '' : cs.replace(/ · /g, ', '), verbo, f: cf, tipo, apri: tipo && ha(tipo).length ? apriT(tipo) : cf, rami, sp: spunta(x, fatto), sposta: sposta?.f, wi: Rami.wind(t),
+    return { x, t, dopo: rimandata(x, d), c: coloreChiave(x.v.k), stato: unisci(materia(x), nomi(x)[1].toLowerCase(), dataRelativa(daYmd(d)).toLowerCase() + (ora ? ' alle ' + ora : '')), ct, cs: cs.includes(t) ? '' : cs.replace(/ · /g, ', '), verbo, f: cf, tipo, apri: tipo && ha(tipo).length ? apriT(tipo) : cf, rami, sp: spunta(x, fatto), sposta: sposta?.f, wi: Rami.wind(t),
       altre: (): VoceTendina[] => [...altre.map(a => ({ testo: corto(a.t), azione: a.f })), { testo: 'Vedi nel piano', azione: vedi }] };
   }
   function livVoce(id: string): Livello59 | null {
     const z = dentro(id); if (!z) return null;
-    return { titolo: z.t, c: z.c, stato: z.stato, blocchi: [{ capo: true, t: z.ct, s: z.cs, k: 'Comincia da qui', f: z.apri, sotto: h('button.btn', { type: 'button', onclick: z.f }, icona(/^Crea/.test(z.verbo) ? 'piu' : 'play', 18), z.verbo) }, ...z.rami.filter(b => b.k0 !== z.tipo)],
+    return { titolo: z.t, c: z.c, stato: z.stato, blocchi: [{ capo: true, t: z.ct, s: z.cs, k: 'Comincia da qui', f: z.apri, sotto: h('button.btn', { type: 'button', onclick: z.f }, icona(/^Crea/.test(z.verbo) ? 'piu' : 'play', 18), z.verbo) }, z.dopo, ...z.rami.filter(b => b.k0 !== z.tipo)],
       piedi: [h('div.rm-piedi', null, z.wi ? h('button.btn.neutro', { type: 'button', onclick: z.wi }, 'Chiedi a Wind') : null, z.sp ? h('button.btn.neutro', { type: 'button', onclick: z.sp.f }, z.sp.fatto ? 'Segna da fare' : 'Segna fatto') : null, z.sposta ? h('button.btn.neutro', { type: 'button', onclick: z.sposta }, 'Sposta') : null),
         tendina('Altre azioni', z.altre, 'Altre azioni: ' + z.t)] };
   }
@@ -99,5 +109,5 @@ const RamiVoci = (() => {
   }
   /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
   const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livVoce(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
-  return { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, ripassi, MAX, dentro, livello };
+  return { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
 })();

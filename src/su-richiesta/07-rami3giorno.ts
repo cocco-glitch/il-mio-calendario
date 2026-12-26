@@ -3,7 +3,7 @@
 // Qui sta anche la risposta a «che faccio adesso?», una sola per tutte le schermate. Solo lettura: decidono Studio, StudiaOra e StudioNuovo.
 const RamiGiorno = (() => {
   const { apri, blocco } = RamiPezzi;
-  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, pulito, dentro } = RamiVoci;
+  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, pulito, dentro, cfr, data } = RamiVoci;
   type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
   type Voce = VoceGiorno & { fatto?: boolean };
 
@@ -125,13 +125,12 @@ const RamiGiorno = (() => {
   let fatto: { k: string; a: A } | null = null, scelti = 0;
   const lavoro = (l: VoceSessione[]) => l.filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
   const daFare = () => giorno(ymd(oggi())).fare, stessa = (a?: V, b?: V) => !!a && !!b && chiave(a) === chiave(b);
-  const giornoDi = (x: V) => Studio.dataVoce(x.v, x.g, x.p.id);
   /** L'ordine del piano (utente, 26/12: «l'ordine stabilito dal piano»): la prima attività di oggi non fatta, come sta nella mappa, anche se la sua ora è passata; finito oggi, la più vecchia rimasta indietro.
    *  Se dello stesso argomento manca un livello più basso, di oggi o rimasto indietro, viene prima quello: lo sa SessioneStudioUI.daPiano. Senza un piano in corso, o senza più niente da fare, niente: decide il motore. */
   function delPiano(): Voce | undefined {
     if (!Studio.pianiAttivi().some(p => !Studio.esamePassato(p))) return undefined;
-    const con = (x: V): Voce => ({ ...x, v: Studio.conOra(x.v, x.p.id), spostata: giornoDi(x) !== x.g.data, fatto: false }), ord = (x: V) => giornoDi(x) + (x.v.ora || '99');
-    const da = daFare()[0] || indietro().map(con).sort((a, b) => ord(a) < ord(b) ? -1 : +(ord(a) > ord(b)))[0], x = da && typeof SessioneStudioUI !== 'undefined' ? SessioneStudioUI.daPiano(da).x : undefined;
+    const con = (x: V): Voce => ({ ...x, v: Studio.conOra(x.v, x.p.id), spostata: data(x) !== x.g.data, fatto: false }), ord = (x: V) => data(x) + (x.v.ora || '99');
+    const da = daFare()[0] || indietro().map(con).sort((a, b) => cfr(ord(a), ord(b)))[0], x = da && typeof SessioneStudioUI !== 'undefined' ? SessioneStudioUI.daPiano(da).x : undefined;
     return x && !stessa(x, da) ? con(x) : da;
   }
   /** Una risposta sola a «che faccio adesso?», per Home, Oggi e Studio: l'ordine del piano, poi il motore, che per primo mette una simulazione del piano o la prima voce della sua sessione. */
@@ -153,7 +152,7 @@ const RamiGiorno = (() => {
   let sveglia = 0, partita = '';
   /** «Adesso» se siamo nella sua fascia o è passata, «Prossima, 15:00» se deve ancora venire; poi, se non è di oggi, da quando. Al prossimo orario la schermata si aggiorna da sé. */
   function momento(x: Voce): [string, string] {
-    const d = giornoDi(x), k = ymd(oggi()), o = x.v.ora || '', m = minOra(o), t = new Date(), ora = t.getHours() * 60 + t.getMinutes();
+    const d = data(x), k = ymd(oggi()), o = x.v.ora || '', m = minOra(o), t = new Date(), ora = t.getHours() * 60 + t.getMinutes();
     const cambi = daFare().flatMap(y => { const i = minOra(y.v.ora); return i < 0 ? [] : [i, i + (y.v.min || 0) + 1]; }).filter(i => i > ora); clearTimeout(sveglia);
     if (cambi.length) sveglia = window.setTimeout(() => { if (document.querySelector('.pagina.rm')) disegnaDaDati(); }, (Math.min(...cambi) - ora) * 60000 - t.getSeconds() * 1000 + 500);
     return d !== k ? ['Adesso', 'rimasta indietro, era ' + dataRelativa(daYmd(d)).toLowerCase()] : [m < 0 ? 'Adesso' : m > ora ? 'Prossima, ' + o : 'Adesso, ' + (ora > m + (x.v.min || 0) ? 'era alle ' : '') + o, ''];
@@ -204,8 +203,8 @@ const RamiGiorno = (() => {
   }
   /** Gli strumenti di un'attività: ciò che c'è è pieno, ciò che manca tratteggiato; poi Segna fatto, Sposta e il resto del menu. */
   function pannello(id: string, lato = ''): HTMLElement | null {
-    const z = dentro(id); if (!z) return null; const { t, c, verbo, f, rami, sp, sposta, altre, wi } = z, crea = /^Crea/.test(verbo);
-    return h('div.rm-pan' + lato + (nuovo === id ? '.entra' : ''), { role: 'group', 'aria-label': 'Strumenti: ' + t, style: { '--c': c } },
+    const z = dentro(id); if (!z) return null; const { t, c, verbo, f, rami, sp, sposta, altre, wi, dopo } = z, crea = /^Crea/.test(verbo);
+    return h('div.rm-pan' + lato + (nuovo === id ? '.entra' : ''), { role: 'group', 'aria-label': 'Strumenti: ' + t, style: { '--c': c } }, dopo && riga('.rp', icona('cal', 20), dopo.t, dopo.s!, dopo.f!),
       h('button.btn' + (/^Vedi/.test(verbo) ? '.neutro' : ''), { type: 'button', onclick: f }, icona(crea ? 'piu' : 'play', 18), verbo),
       h('div.rm-pet', null, rami.map(b => { const e = h('button.rm-nd' + (b.stile === 'tratteggio' ? '.manca' : ''), { type: 'button', onclick: b.f }, icona(b.ic!, 20), h('span', null, h('b', null, b.t), b.s ? h('small', null, b.s) : null)); return b.menu ? lungo(e, b.menu, b.t) : e; })),
       h('div.rm-piedi', null, sp ? h('button.btn.neutro', { type: 'button', onclick: sp.f }, sp.fatto ? 'Segna da fare' : 'Segna fatto') : null, sposta ? h('button.btn.neutro', { type: 'button', onclick: sposta }, 'Sposta') : null, tendina('Altro', () => [wi ? { testo: 'Chiedi a Wind', azione: wi } : null, ...altre()], 'Altre azioni: ' + t)));
@@ -242,7 +241,7 @@ const RamiGiorno = (() => {
     // i nodi, nell'ordine del piano; con tante attività le fatte stanno in una riga e i ripassi di fila in un nodo solo
     type Nodo = { id: string; b: Blocco59; x?: Voce };
     const tante = g.l.length + imp0.length > TANTE, fatte = tante ? g.l.filter(x => x.fatto) : [], nodi: Nodo[] = []; let gr: { id: string; l: Voce[] } | null = null;
-    const tutto = [...g.l.map(x => ({ ora: x.v.ora || '96', x, b: undefined as Blocco59 | undefined })), ...imp0.map(([ora, b]) => ({ ora, x: undefined as Voce | undefined, b }))].sort((p, q) => p.ora < q.ora ? -1 : p.ora > q.ora ? 1 : 0);
+    const tutto = [...g.l.map(x => ({ ora: x.v.ora || '96', x, b: undefined as Blocco59 | undefined })), ...imp0.map(([ora, b]) => ({ ora, x: undefined as Voce | undefined, b }))].sort((p, q) => cfr(p.ora, q.ora));
     for (const { x, b } of tutto) {
       if (!x) { gr = null; nodi.push({ id: '', b: b! }); continue; }
       const id = idx(x); if (tante && x.fatto && !S.fatte) continue;
@@ -296,5 +295,5 @@ const RamiGiorno = (() => {
         h('section.rm-wk', null, h('h3', null, s[0].slice(5, 7) === s[s.length - 1].slice(5, 7) ? +s[0].slice(8) + (s.length > 1 ? '–' + +s[s.length - 1].slice(8) : '') + ' ' + fmt(daYmd(s[0]), { month: 'long' }) : gm(s[0]) + ' – ' + gm(s[s.length - 1]), h('small', null, conta(s))), h('div', null, s.map(d => tasto(d, false, vai1(d)))))))),
           h('button.btn.neutro', { type: 'button', onclick: elenco }, 'Giorno per giorno, in elenco')] };
   }
-  return { anello, giorno, tasto, livello, livTutto, azzera, adesso, momento, inizia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, tempo, quando, attivita };
+  return { anello, giorno, tasto, livello, livTutto, azzera, adesso, momento, inizia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, quando, attivita };
 })();

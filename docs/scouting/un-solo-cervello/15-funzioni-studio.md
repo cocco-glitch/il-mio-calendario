@@ -63,3 +63,7 @@ Le parole dell'utente: «in studio vorrei vedere il piano, a che punto sto del p
 Una funzione sola, `RamiGiorno.anello`, provata con 20 casi limite (S1). Il calendario userà la stessa.
 Passato: sotto un terzo rosso, fino a due terzi giallo, poi verde; tratteggiato se è rimasto qualcosa; tutto fatto, verde con la spunta.
 Oggi: verde acqua; rosso solo se un'attività non fatta ha superato la sua ora di fine; quelle senza orario non lo fanno scattare. Futuro: grigio. Niente in programma: solo il numero.
+
+## Avviso: un livello rimandato (26/12/2026)
+
+Se di un argomento manca un livello più basso, spostato a dopo quest'attività e a dopo oggi, il pannello dell'attività lo dice in una riga sopra il pulsante: «La comprensione è giovedì 19 / Di solito viene prima». Il tocco apre quell'attività, da dove si sposta. Non compare in «Adesso» né in Home, e non blocca niente. Prova: S16 di `test/studio_rami.py`.
