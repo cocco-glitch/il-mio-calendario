@@ -1,5 +1,23 @@
 // Controlli della sessione caricati soltanto quando si apre la sessione stessa.
 const SessioneStudioUI = (() => {
+  /** 28/12: le voci di studio ancora da fare nei piani attivi: `n` fino a oggi, `x` la prima (oggi per ora, poi l'arretrato più vecchio; se non manca niente, la prossima).
+   *  Di un argomento viene prima il livello più basso, anche se spostato più avanti. Serve dove il motore non propone niente: le lezioni dei piani AI non passano da lì. */
+  function daPiano(): { n: number; x?: VoceGiorno } {
+    const g = ymd(oggi()), l = Studio.pianiAttivi().filter(p => p.modo !== 'raffinamento' && !Studio.esamePassato(p)).flatMap(p => p.giorni.flatMap(y => y.voci.filter(v => !v.speciale && !v.isRipassoFSRS && !Studio.stepFatto(v.k, p))
+      .map(v => { const d = Studio.dataVoce(v, y, p.id); return { v: v as VocePianoAI, g: y, p, spostata: d !== y.data, d, o: (d === g ? 0 : d < g ? 1 : 2) + d + (Studio.oraVoce(v, p.id) || '') }; })))
+      .sort((a, b) => a.o < b.o ? -1 : +(a.o > b.o)), x = l[0], liv = (y: typeof x) => y.v.livelloCognitivo || 0;
+    return { n: l.filter(y => y.d <= g).length, x: x?.v.uid ? l.filter(y => y.p === x.p && y.v.uid === x.v.uid).sort((a, b) => liv(a) - liv(b) || (a.d < b.d ? -1 : +(a.d > b.d)))[0] : x };
+  }
+  /** «Adesso» quando il motore non ha proposte: nomina la prima voce da fare e il pulsante apre il Piano proprio lì. Falso se non manca niente. */
+  function adesso(btn: HTMLElement, riga: HTMLElement): boolean {
+    const { n, x } = daPiano(); if (!n || !x) return false;
+    const d = Studio.dataVoce(x.v, x.g, x.p.id), nome = Studio.nomeVoce(x.v);
+    riga.textContent = riga.title = (d < ymd(oggi()) ? 'In ritardo nel piano: ' : 'Dal piano di oggi: ') + nome; btn.textContent = '▶ Apri il piano';
+    btn.addEventListener('click', e => { e.stopImmediatePropagation(); vaiStudio('piano', { piano: x.p.id });   // al posto di «inizia» (il timer), non in più
+      setTimeout(() => { const gg = document.querySelector<HTMLElement>('.agenda-giorno[data-data="' + d + '"]'), l = [...gg?.querySelectorAll<HTMLElement>('.voce-lista') || []].find(y => (y.textContent || '').includes(x.v.t)) || gg;
+        const chiusi = gg?.closest('details'); if (chiusi) chiusi.open = true; l?.scrollIntoView({ block: 'center' }); }, 90); }, true);   // dopo lo scorrimento a «oggi» di vistaPiano (30 ms)
+    return true;
+  }
   function metodiPiano(piano: PianoGen): void {
     const preferenze = StudiaOra.prefGlobali(), fattori = StudiaOra.fattori();
     const catalogo = new Map(Generatore.catalogo().map(x => [x.k, x]));
@@ -269,22 +287,21 @@ const SessioneStudioUI = (() => {
       if ((ambito() || metodi.solo) && conStudio(StudiaOra.proposta(minuti, oggi(), ob, StudiaOra.prefGlobali())))
         return { testo: 'Il filtro di «Restringi» lascia fuori tutto il lavoro di oggi.', azioni: [['Togli il filtro', () => {
           materia.value = ''; metodi = StudiaOra.prefGlobali(); materia.dispatchEvent(new Event('change')); }, true]] };
-      let dopo: [string, VocePiano, PkPiano, GiornoPiano] | undefined, fatti = false, fuori = '';
+      let fatti = false, resta = false, fuori = '';
       for (const x of pi) {
         fuori ||= (/fuori calendario \((\d+)/.exec(x.nota || '') || [])[1] || '';
-        for (const gp of x.giorni) for (const v of gp.voci) if (!v.speciale && !v.isRipassoFSRS && x.modo !== 'raffinamento') {
-          const d = Studio.dataVoce(v, gp, x.id); fatti ||= d <= g;
-          if (d > g && !Studio.stepFatto(v.k, x) && (!dopo || d < dopo[0])) dopo = [d, v, x, gp];
-        }
+        for (const gp of x.giorni) for (const v of gp.voci) if (x.modo !== 'raffinamento' && !v.speciale && !v.isRipassoFSRS && Studio.dataVoce(v, gp, x.id) <= g) { fatti = true; resta ||= !Studio.stepFatto(v.k, x); }   // `resta`: anche a esame passato
       }
-      const il = dopo ? ' il ' + fmt(new Date(dopo[0] + 'T12:00'), { day: 'numeric', month: 'long' }) + '.' : '';
+      // 28/12: «Hai fatto tutto» solo se non manca niente in nessun piano attivo (prima bastava che il motore non avesse proposte)
+      const { n: voci, x: dopo } = daPiano(), a = StudiaOraUI.adesso(), pr = a.prova, n = voci + (pr ? 1 : 0), il = dopo && !n ? ' il ' + fmt(new Date(Studio.dataVoce(dopo.v, dopo.g, dopo.p.id) + 'T12:00'), { day: 'numeric', month: 'long' }) + '.' : '';
       // scout 4 (20/12): una voce di piano AI non è uno step (daVoce diceva solo «Apri il dettaglio…»): le sue azioni, come il ⋯ di Studio › Piano
-      if (dopo) { const [, v, x, gp] = dopo, step = !!Studio.trovaSotto(v.k);
-        az.push(['Anticipa ' + Studio.etichetta(v.k), step ? () => conFontiStudio(() => FontiStudioUI.daVoce(v))
+      if (pr) az.push(['Inizia ' + a.riassunto.replace(/[.,].*/, ''), chiusoPoi(() => avviaProva(pr.p, pr.v)), true]);   // simulazione o quiz cumulativo di oggi: lo stesso di «Adesso»
+      else if (dopo) { const { v, p: x, g: gp } = dopo, step = !!Studio.trovaSotto(v.k);
+        az.push([(n ? 'Studia ' : 'Anticipa ') + Studio.etichetta(v.k), step ? () => conFontiStudio(() => FontiStudioUI.daVoce(v))
           : (e?: Event) => apriMenuLungo(e!.currentTarget as HTMLElement, MenuLungo.voce(v, x, gp).filter(Boolean).map(y => ({ ...y, f: chiusoPoi(y.f) })), v.t), !step]); }
       const libro = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).sort((a, b) => b.updatedAt - a.updatedAt)[0];
-      if (libro && !dopo) az.push(['Quiz su un capitolo del libro', () => CreaQuiz.perLibro(libro)]);
-      return { testo: (fatti ? 'Hai fatto tutto quello che il piano chiedeva fino a oggi.' + (il && ' La prossima attività è' + il)
+      if (libro && !dopo && !pr) az.push(['Quiz su un capitolo del libro', () => CreaQuiz.perLibro(libro)]);
+      return { testo: (n ? 'Dal piano ' + (n === 1 ? 'manca 1 attività fino a oggi: si apre' : 'mancano ' + n + ' attività fino a oggi: si aprono') + ' da qui.' : fatti && !resta ? 'Hai fatto tutto quello che il piano chiedeva fino a oggi.' + (il && ' La prossima attività è' + il)
         : 'Oggi il piano non ha attività di studio.' + (il && ' Il piano inizia' + il))
         + (fuori && ' ' + fuori + ' attività fuori calendario: per farle entrare, allunga il tempo nel piano.'), azioni: az };
     };
@@ -348,5 +365,5 @@ const SessioneStudioUI = (() => {
     foglio({ titolo: 'Metodi di studio', corpo, etichettaSalva: 'Salva', salva: () => { Stato.salva(Object.assign(i, { metodi: { ...pref }, carteAuto: ca, suggerisciAppunti: sa }));   // `i`, non una copia: solo così Stato.salva sa quali campi sono cambiati qui
       avviso('Preferenze salvate.'); } });
   }
-  return {apri,richiamo,scegli,preferenze,filtraAmbito,metodiPiano};
+  return { daPiano,adesso,apri,richiamo,scegli,preferenze,filtraAmbito,metodiPiano};
 })();

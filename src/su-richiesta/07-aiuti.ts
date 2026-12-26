@@ -16,7 +16,7 @@ const Aiuti = (() => {
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
     { id: 'ripresi', dove: [], sel: '.ripresi', testo: 'Finita una lezione, fino a 3 domande che avevi sbagliato e c’entrano, anche di altre materie. Rispondi a mente e segna «La sapevo» o no: vale anche per la sua flashcard. Le sceglie Claude; se non c’è un legame vero, niente.' },
-    { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
+    { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare: prima i ripassi, poi la prima lezione da fare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi, in cima simulazioni e revisioni del piano e gli scaduti. La simulazione fa solo domande di quella materia, prima dai quiz del piano. Da 5 voci in su se ne vedono 3: «Altri N nel calendario» apre il giorno. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz. ' +
@@ -192,6 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-27', 'Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.', ['adesso']],
     ['2026-12-27', 'Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.', ['profilo', 'copie']],
     ['2026-12-27', 'Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.', ['copie', 'apstrumenti']],
     ['2026-12-27', 'Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.', ['ricalcola', 'quizstrumenti']],
@@ -203,7 +204,6 @@ const Aiuti = (() => {
     ['2026-12-27', 'Lezioni: la risposta che scrivi resta anche se chiudi prima della correzione. App dentro Claude: le foto entrano negli appunti, ma restano su quel dispositivo.', ['lezione', 'apstrumenti']],
     ['2026-12-27', 'Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un’altra.', ['bibviste']],
     ['2026-12-27', 'Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.', ['quiavevi']],
-    ['2026-12-27', 'Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.', ['quizstrumenti']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

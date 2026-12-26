@@ -787,3 +787,4 @@ blocco_chiuso 14 m
 guasto_una_volta 45 m
 prepush_scelta 3 m
 salto_in_ci 1 m
+lezioni_da_fare 25 m
