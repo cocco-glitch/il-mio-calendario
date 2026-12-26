@@ -324,3 +324,6 @@
 
 ## 23:14Z
 - 23:14Z CI 1ac27731: WebKit, due_finestre: dati tutti verdi (A, B, F); rosso solo «nessun errore di pagina» in A. A F. C aspetta quel commit prima di spingere.
+
+## 23:50Z
+- 23:50Z CI 70b27328: sei gruppi, suite Node, corpus verdi; Fumo WebKit 17 su 18, biblioteca_rami L7, probabile corsa della prova. A G.
