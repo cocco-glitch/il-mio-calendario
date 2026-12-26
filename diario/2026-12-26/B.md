@@ -44,3 +44,7 @@
 - 04:57Z main 9bac22c4, pre-push verde in 1274 s; sito 8856250282, 117 file su 117; app dentro Claude 1798259639-b014, 375 su 375; prova a 360 px 0 errori.
 - messaggi: C via libera alla testa di sole correzioni; D regressione sul sito e banco per le modifiche a blocco; E corregge una riga di documento.
 - handoff aggiornato, bozza.
+
+## 04:58Z
+- tolte: attese di 10 s dopo un PDF in un appunto e dopo il ripristino di un backup; attesa della correzione nelle risposte scritte; una sola foto alla volta nell'app dentro Claude (ora entrano, ma restano su quel dispositivo); mazzi da un dispositivo solo; una finestra nel Centro quiz; non togliere parti di un libro in uso; «Fatto» invece di «Annulla» nel richiamo.
+- restano: 10 s dopo carte, corsi o appunti importati da Drive; sincronizzare tutti prima di «Ricalcola»; simulazione a metà solo sul dispositivo dov'è nata; nuova: un paio di secondi dopo l'ultima risposta di un quiz, un'eliminazione o «Ricalcola» (R28, prossima uscita).
