@@ -1,7 +1,7 @@
 # Test v0.49: schemaVersion nell'involucro di dati.json (sola lettura se più nuovo) + upload con ricontrollo (BP1 §5.2).
 import os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, accedi
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -15,7 +15,7 @@ FINTO = r"""
 (() => {
   const S = window.__drive = { files: {}, next: 1, log: [], hook: null };
   window.google = { accounts: { oauth2: {
-    initTokenClient: (o) => ({ requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
+    initTokenClient: (o) => (window.__gsiPronto = true, { requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
   } } };
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     pg.add_init_script(FINTO)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("Stato.salva({id:'t0',type:'task',updatedAt:0,titolo:'primo',priorita:0,fatto:false})")
-    pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    accedi(pg)
     pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     J = "(() => { const f = Object.values(window.__drive.files).find(f => f.name === 'dati.json'); return f; })()"
     f = pg.evaluate(J); corpo = json.loads(f['body'])

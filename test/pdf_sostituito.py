@@ -9,7 +9,7 @@ l'app lo diceva copiato, gli altri dispositivi aprivano il file vecchio e «Esci
 Simulati: Drive e accesso (fetch e GIS)."""
 import hashlib, json, os, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
+from comune import servi, attesa, accedi
 QUI = os.path.dirname(os.path.abspath(__file__)); srv, BASE = servi(); err = []
 def pezzo(f, da, a):
     with open(os.path.join(QUI, f), encoding='utf8') as x: t = x.read()
@@ -31,7 +31,7 @@ with sync_playwright() as p:
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(nome + ' pageerror: ' + str(e)))
         for h in ('accounts', 'apis'): ctx.route('**/%s.google.com/**' % h, lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
         pg.add_init_script('window.__drive = ' + json.dumps(cielo) + ';' + FINTO); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
-        pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); fermo(pg); return pg
+        accedi(pg); fermo(pg); return pg
     def fermo(pg): pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
     def sincronizza(pg): pg.evaluate("() => Drive.sincronizza()"); fermo(pg); pg.evaluate("() => conCopiaPdf()"); pg.evaluate("() => Drive.sincronizza()"); fermo(pg); cielo.update(pg.evaluate('window.__drive'))
     def aggiungi(pg, f, sostituisce):
