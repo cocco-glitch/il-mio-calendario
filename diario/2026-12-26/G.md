@@ -281,3 +281,6 @@
 ## 18:36Z
 - 18:35Z G: tetto 6 KB, circa 60 minuti. Riprendere una chat: circa 500 token in più a domanda, 2.000 al massimo, stima.
 - B: tetto totale delle chat 200.000 caratteri, copia d'emergenza prima di tutto, prova con due finestre (R44). Schermate solo dopo il sì dell'utente allo schizzo.
+
+## 18:52Z
+- 18:52Z G: 236 prove verdi e una rossa (chunk_guardie), curata senza toccare l'elenco delle eccezioni; pre-push ripartito alle 18:50Z. Intanto salvataggio delle chat in locale.
