@@ -63,7 +63,7 @@ with sync_playwright() as p:
         q = ctx.new_page(); q.on('pageerror', lambda e: perr.append(str(e))); q.goto(ruolo_url(BASE + 'index.html', 'owner')); q.wait_for_selector('.tabbar'); q.evaluate('() => Stato.scritto()')
         q.evaluate("() => { window.__t = IDBDatabase.prototype.transaction; window.__o = indexedDB.open.bind(indexedDB); " + come + " void Stato.salva({ id: 'prova-piena-2', type: 'task', updatedAt: 0, titolo: 'prova', fatto: false }); }")
         ok(attesa(lambda: q.wait_for_selector('#avvisi .avviso:has-text("Memoria del dispositivo piena")', timeout=8000)), caso + ': dice che manca lo spazio, non solo «non salvata»')
-        d = q.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).find(x => x.startsWith('Memoria')) || ''"); ok("Non chiudere l'app. Libera spazio e torna qui: si salva da sola." in d, caso + ': dice che cosa fare (%r)' % d)
+        d = q.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).find(x => x.startsWith('Memoria')) || ''"); ok("Non chiudere l'app. Libera spazio e torna qui: si salvano da sole." in d, caso + ': dice che cosa fare (%r)' % d)
         q.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena').get_by_role('button', name='Apri').click(); q.wait_for_selector('.spazio')
         q.evaluate("() => { document.dispatchEvent(new Event('visibilitychange')); }"); ok(attesa(lambda: q.wait_for_selector('#avvisi .avviso:has-text("torna qui: si salva")', timeout=5000)), caso + ': toccato «Apri» e tornati senza aver liberato spazio, si rivede entro 5 s')
         # torna lo spazio, senza chiudere: la modifica si salva da sola (fino a 10 s) e l'avviso se ne va
