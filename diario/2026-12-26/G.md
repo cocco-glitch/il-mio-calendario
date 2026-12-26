@@ -287,3 +287,7 @@
 
 ## 18:54Z
 - 18:54Z G: archivio imc-chat separato, una riga in 06-privacy.ts sul ramo. Aperto: due finestre, una ferma oltre 3 s, finché R44 non è unita.
+
+## 19:09Z
+- 19:08Z G: 9e91a01f su GitHub, pre-push verde. 63848780 archivio delle chat, locale, 4 mutazioni rosse. Finestra ferma oltre 3 s: aperto, aspetta R44.
+- Trovato: disco davvero pieno non riconosciuto (DataError), difetto di oggi. A F, R47.
