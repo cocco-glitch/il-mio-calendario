@@ -41,3 +41,7 @@
 - verifica a353b9ce: 8 scene su 8 verdi (base, Ricalcola, fuori calendario), tutti i limiti; col piano rifatto rosso solo per il difetto G, a C.
 - quattro errori del banco di G corretti senza toccare i limiti; sul codice di prima (b8f24275) il banco corretto dà ancora 12 rossi.
 - ora: due giri completi su 3eb56ca1.
+
+## 01:36Z
+- verifica, scena 7-9 gennaio: 11 su 12; la rossa è il piano rifatto con i vecchi eliminati dopo, difetto G, a C. Coi vecchi eliminati prima tutto verde.
+- «Annulla» non è nella scena di G. Ora: giro completo su 946fb1ad.
