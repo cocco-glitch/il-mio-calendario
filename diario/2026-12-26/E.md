@@ -49,3 +49,7 @@
 - commit 0daf5bf2, solo test: con la cura ingenua 6 rossi, con quella vera 0.
 - decisione di B: la correzione del ponte in 9f9b9d9d resta nel 28; 0daf5bf2 entra solo se il pre-push di C non è già partito.
 - 07-manoeditor.ts:616 non toccato, dopo l'11/01.
+
+## 04:58Z
+- commit 4b3045d4, solo documento: gli «0» valgono per la chiusura normale; il backup è segnato come curato da C. C lo prende se il pre-push non è partito.
+- 07-backup.ts:79 segnalato anche da E: è già R27, lo sta curando C.
