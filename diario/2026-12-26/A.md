@@ -12,3 +12,9 @@
 - nota, dopo l'11/01: due piani della stessa materia danno due righe identiche.
 - B: rifare la simulazione senza errori e non trovare più quelli della prima è voluto.
 - ora: a71dae8a.
+
+## 00:54Z
+- esito a71dae8a: finora SÌ; 14 casi suoi verdi: nuova combinazione, orale e scritta, quiz cambiato fra l'8 e il 9, piano ricalcolato, tempo scaduto ad app chiusa.
+- a403fa49 (mazzi): SÌ, 9 su 9.
+- per F: controllo «prova a freddo» obbligatorio; margine di motore-studio.js.
+- difetti già online: «Annulla» dopo simulazione o misto lascia i conteggi delle domande (3 su 3): a F per il 28 se è una riga; minuti fino alla riapertura e revisione senza quiz: dopo l'11/01.
