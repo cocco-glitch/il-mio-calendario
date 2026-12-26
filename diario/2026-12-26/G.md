@@ -320,3 +320,7 @@
 
 ## 21:34Z
 - 21:34Z G: f06ba747, pre-push verde (606 s); la CI parte da sola, coi numeri di WebKit per R8 e R21. barra_rami B3 ora pretende i Promemoria da Calendario.
+
+## 21:52Z
+- 21:51Z G: Impostazioni a mappa, 32d98ac3 + 84ed1fbf in spinta; un difetto sul Calendario visto nelle foto e curato, prova I11.
+- B: foto guardate; il foglio «Barra e vista iniziale» nomina sezioni che col layout nuovo non ci sono.
