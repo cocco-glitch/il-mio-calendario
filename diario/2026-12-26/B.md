@@ -147,3 +147,6 @@
 ## 11:41Z
 - UTENTE: «sì, costruisci Studio così, con il cerchio verde acqua».
 - B → G: via al codice, con la regola dell'anello e tre correzioni allo schizzo.
+
+## 11:58Z
+- fatto: CI di 491e0406 verde 10 su 10; 115 file aggiornati nell'app dentro Claude; spinta su main in corso.
