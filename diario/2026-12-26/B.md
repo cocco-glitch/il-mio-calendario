@@ -8,3 +8,8 @@
 
 ## 00:58Z
 - 00:57Z: test completi verdi su dc1f3dec, tutti i gruppi. Chiesto a D a che punto è il verdetto.
+
+## 01:00Z
+- controllo programmato: 26 con le foto online ovunque; 27 con test verdi, manca D (12 guasti su 14 visti, guarda perché il 9 e il 14 no); F, G, C, A ed E al lavoro, nessuno fermo.
+- scritto a E: niente pull request, solo push sul suo ramo.
+- prossimo controllo alle 03:01Z.
