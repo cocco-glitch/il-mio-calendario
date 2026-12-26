@@ -283,3 +283,7 @@
 ## 22:56Z
 - 22:56Z C: libro_altrove sull'unione 24/24 giri interi e 193/193 del caso, 4-8 in parallelo; un processo interrotto per attesa scaduta, non indagata. ea8dcca5 (due_finestre senza eval) e b3e74466 (tre pezzi lontani dal tetto) in locale, prove vicine verdi.
 - Mancano 96e93f96 e la frase di F (attesa fino alle 23:25Z, poi si spinge senza R47).
+
+## 23:15Z
+- 23:15Z C: dentro R46, R49, R44, 96e93f96, frasi, prove di E, F e A, in cima R47; verdi in Chromium due_finestre, copie_vere, cambio_account, esci_cancella, proteggi_dati, libro_altrove, pezzi_rete_cade, spazio_dispositivo, ricalcola_finale; suite 215/215. Ogni pezzo ha almeno 4 B liberi, app.js 86 B.
+- Da fare prima della spinta: togliere la chat lunga; b139bfc2 e la cura del rosso WebKit da F.
