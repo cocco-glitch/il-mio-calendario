@@ -304,3 +304,6 @@
 
 ## 20:44Z
 - 20:44Z G: db5d1da1, la sola regola CSS non bastava (fine risposta fino a 430 px sotto); ora fondo in vista. WebKit e telefono vero non provati.
+
+## 20:49Z
+- 20:48Z G: Wind a mappa, chat salvate, Biblioteca, «Inizia», cura WebKit. CI lanciata da B.
