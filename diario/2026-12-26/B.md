@@ -64,3 +64,8 @@
 ## 05:47Z
 - 05:46Z test completi 51901597529 verdi, 10 su 10; sì di D valido.
 - 05:47Z app dentro Claude aggiornata, 1798264046-2876, confrontata file per file. main in spinta, poi il sito.
+
+## 06:03Z
+- 06:00Z main d153ced8, pre-push verde in 776 s. 06:02Z sito 8857001661, 117 file su 117, 360 px 0 errori. App dentro Claude 1798264046-2876.
+- D: chiesta una regressione breve sul sito. C: base giusta per la seconda.
+- decade la cautela dei 2 secondi dopo quiz, eliminazioni e Ricalcola, quando l'app è aggiornata.
