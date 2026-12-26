@@ -94,3 +94,7 @@
 
 ## 19:34Z
 - 19:33Z E: 221 prove di piani, giornata, timer, promemoria e sessioni con l'orologio a 20:10, 21:30, 23:50 e 00:10; circa 80 minuti. Poi elenco dei rossi: prova fragile o difetto dell'app.
+
+## 20:52Z
+- 20:52Z E: 221 prove a 20:10, 21:30, 23:50 e 00:10: nessun difetto dell'app. u071 e quiz_blindato curate. 737 prove in giro coi pezzi in ritardo.
+- B: bozza di consegne riscritta nella parte sullo stato.
