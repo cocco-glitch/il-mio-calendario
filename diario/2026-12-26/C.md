@@ -126,3 +126,7 @@
 ## 08:07Z
 - commit 39a488e4, locale, sopra 74fd32b4: ab2e46fd (pre-push) ed edebf8c0 di A. Codice dell'app identico a 74fd32b4.
 - pre-push: 175 test, altro_account compreso, 20-23 minuti; accettato. Spinta prevista 08:28-08:32Z. altro_account, sync_firma, ponte_prima_sync 3 giri su 3.
+
+## 08:29Z
+- commit 39a488e4, 08:29Z; pre-push verde in 21 minuti, 181 su 181, Node 47; altro_account, cambio_account, varco_account, sync scelti e verdi.
+- dopo l'uscita, solo strumenti: 8f7b1182 di A e .githooks/pre-push.
