@@ -15,3 +15,10 @@
 - spinta: dc1f3dec su claude/un-lavoro-alla-volta alle 00:26:40Z; pre-push completo, 53 browser e 47 Node, 0 falliti, 0 saltati.
 - commit 28 in locale: unito a688e5dd; app.js 425 B oltre il tetto, da decidere sulla testa finita. Ora le prove dei commit di E e F sull'unione.
 - B: test completi avviati, D legge l'unione.
+
+## 01:34Z
+- commit af1bf501, sopra dc1f3dec: E fino a ef7b56e4, F fino a 5e290a2a, A 926056cd, c0bd4363, 97b97570, tutto il suo, 8 NOVITÀ.
+- tagli di Ricalcola: simulazione mancante e app muta 0 su 44, prima 9 su 12; «Consigliato» ora raro, 2 fogli su 24.
+- metti(), G13 e backup: rossi prima, verdi ora; backup 300 su 300 appunti, prima 0.
+- pesi: app.js 301 KB; avvio 2.662 ms online, 2.667 il 27, 2.675 il 28 su 20 avvii.
+- B: testi approvati; si aspettano 3eb56ca1 e gli ultimi commit di F e di E fino alle 02:30Z.

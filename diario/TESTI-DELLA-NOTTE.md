@@ -18,7 +18,8 @@
 - App dentro Claude, più pagine insieme: «Pagine salvate solo su questo dispositivo. Per averle ovunque, aggiungile dall'app sul sito.»
 - Simulazione di un piano: «8 domande pronte nei tuoi quiz: prima quelli di questo piano, poi gli altri di Fisiologia; se non bastano, le schede studiate.» · «Ci sono 11 domande su 27 chieste. Ne aggiungi altre con «Prepara la giornata».» · «Questo piano non ha ancora domande: creale con «Prepara la giornata».»
 - NOVITÀ: «La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.» · «Il quiz cumulativo della settimana finale parte al tocco.»
-- Ricalcola e nota del piano: «Con questa scelta non c'è posto per la simulazione dell'8 gennaio.» · senza taglio: «Non c'è posto per la simulazione dell'8 gennaio: libera un po' di tempo quel giorno, poi ricalcola.» · un taglio che toglie una simulazione che altrimenti ci sarebbe non è mai «Consigliato»
+- Ricalcola e nota del piano: «Con questa scelta non c'è posto per la simulazione di Biologia del 5 gennaio e dell'8 gennaio, di Chimica del 5 gennaio.» · se mancano tutte: «Con questa scelta non c'è posto per nessuna simulazione.» · un taglio che toglie una simulazione che altrimenti ci sarebbe non è mai «Consigliato»
+- NOVITÀ: «Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.»
 - Simulazione orale o scritta: «Nessuna domanda è adatta alla prova orale.» + pulsante «Fai il quiz»
 - PDF lungo in un appunto: «Inserisco le prime 20 pagine su 40…» al posto di «Inserite…»
 - Oggi: «Quiz cumulativo · Fisiologia» · tessera «3 / in programma» quando c’è solo studio che non si conta.
