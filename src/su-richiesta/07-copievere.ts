@@ -24,8 +24,8 @@ const CopieVere = (() => {
   }
   const file = (D: typeof Drive, id: string, fields: string) => D.api('files/' + id, { query: { fields } }).catch((e: Error) => { if (/^Drive 404/.test(e.message)) return null; throw e; }) as Promise<FileSu & { trashed?: boolean } | null>;
   /** Tutto l'elenco di una cartella, fuori dal cestino. Un elenco a metà è un errore, non un elenco. */
-  async function elenco(D: typeof Drive, nome: string): Promise<(FileSu & { id: string; name?: string; size?: string })[]> {
-    const cart = await cartella(D, nome), out: (FileSu & { id: string; name?: string; size?: string })[] = []; let pageToken = '';
+  async function elenco(D: typeof Drive, nome: string): Promise<(FileSu & { id: string; name?: string })[]> {
+    const cart = await cartella(D, nome), out: (FileSu & { id: string; name?: string })[] = []; let pageToken = '';
     do {
       const r = await D.api('files', { query: { q: "'" + cart + "' in parents and trashed = false", fields: 'nextPageToken,incompleteSearch,files(id,name,size,sha256Checksum,appProperties)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) } }) as { files?: typeof out; nextPageToken?: string; incompleteSearch?: boolean };
       if (!r.files || r.incompleteSearch) throw Error('elenco a metà');
@@ -47,17 +47,25 @@ const CopieVere = (() => {
       if (via) { n += via; await Stato.salva(l); } }
     return n;
   }
-  /** Tornano in coda le foto che su Drive non ci sono, o sono vuote. */
+  const conAudio = () => caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined');
+  let rotte: string[] = [];   // le foto che su Drive hanno un file col loro nome ma con altri byte
+  // il nome del file, come lo fa Allegati: il riferimento «imc-img:…» senza prefisso
+  const nome = (r: string) => r.slice(8).replace(/\W|_/g, '') + '.img';
+  /** Tornano in coda le foto che su Drive non ci sono, o hanno altri byte (vuote, troncate). */
   async function immagini(D: typeof Drive): Promise<number> {
-    const l = await foto(); if (!l[0]) return 0; const su = new Set((await elenco(D, Allegati.CARTELLA)).filter(f => f.size !== '0').map(f => f.name));
-    // il nome del file, come lo fa Allegati: il riferimento «imc-img:…» senza prefisso
-    const manca = l.filter(r => !su.has(r.slice(8).replace(/\W|_/g, '') + '.img')); if (manca[0]) localStorage.setItem(CODA, JSON.stringify([...new Set([...Allegati.attesa(), ...manca])]));
+    rotte = []; const l = await foto(); if (!l[0]) return 0; const f = await elenco(D, Allegati.CARTELLA); await conAudio();
+    const manca = await AudioDrive.foto(l, r => { const n = nome(r); return f.filter(x => x.name === n).map(x => x.sha256Checksum); }); rotte = manca.filter(r => f.some(x => x.name === nome(r)));
+    if (manca[0]) localStorage.setItem(CODA, JSON.stringify([...new Set([...Allegati.attesa(), ...manca])]));
     return manca.length;
+  }
+  /** Allegati non ricarica un nome che su Drive c'è già: la foto buona di qui sale come file nuovo, e chi la cerca trova il più recente. Il vecchio non si tocca. Se non riesce lo dice il controllo dopo. */
+  async function rifai(D: typeof Drive): Promise<void> {
+    for (const r of rotte) { const s = await Allegati.leggi(r); if (s) await D.carica(nome(r), await D.sottocartella(Allegati.CARTELLA), s, 'text/plain').catch(e => console.warn('Copie', e)); }
   }
   /** I tre tipi, un elenco per cartella e solo se qui c'è qualcosa; ritorna quante copie credute buone non lo sono. */
   async function controlla(D: typeof Drive): Promise<number> {
     const reg = (await audio()).filter(m => !Proteggi.daCaricare(m)); let n = 0;
-    if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); n = await AudioDrive.controlla(D, reg, l); }
+    if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await conAudio(); n = await AudioDrive.controlla(D, reg, l); }
     return n + await immagini(D) + await pdf(D);
   }
   /** Da chiamare prima di cancellare: controlla e, senza `guarda`, ricopia ciò che manca. false = non si è potuto sapere: chi cancella si ferma. Ciò che resta senza copia lo conta Proteggi.soloQui.
@@ -65,7 +73,7 @@ const CopieVere = (() => {
   async function sicure(guarda?: boolean): Promise<boolean> {
     try {
       const D = Drive.per(), n = await controlla(D); if (guarda) return true;
-      if (Allegati.attesa().length) await Allegati.caricaInAttesa();
+      await rifai(D); if (Allegati.attesa().length) await Allegati.caricaInAttesa();
       if (pdfDaCopiare() && await conCopiaPdf() < 0) return false;
       const c = await Proteggi.caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
       if (n || c) await controlla(D);   // `c`: chi era già «da caricare» può essere tornato «copiato» senza una vera conferma
