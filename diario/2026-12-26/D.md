@@ -173,3 +173,8 @@
 - 13:20Z D: finestra 01/12/2026-30/04/2027, 60 eventi, 3 piani, promemoria. Un punto non raggiunto = NO.
 - B12 stessi impegni di oggi per giorno (0 mancanti, in più, doppi). B13 studio una volta sola. B14 anelli = Studio, 100%. B15 puntini = minimo tra 3 e gli impegni, etichetta col numero vero. B16 ogni riga della tabella 20 raggiunta dai tasti. B17 record finali uguali su 10 giri per azione, 0 scritture guardando. B18 spento identico, Agenda compresa. B19 360 px e testo al 200%. B20 Mese con 1.500 eventi: mediana al massimo +10%.
 - B, precisazioni prima del codice: la perdita dell'elenco unico su più mesi è decisa dall'utente e non è un NO; puntini = eventi e promemoria, non studio; niente «+N»; esame = quadrato pieno più puntini degli altri impegni; «Vedi a ore» apre davvero la griglia.
+
+## 13:20Z
+- 13:20Z D: valgono i testi nuovi. B12 eventi in Mese e Settimana, promemoria anche in Da fare, senza data compresi. B15 puntini = minimo tra 3 ed eventi + promemoria, studio escluso; esame = quadrato pieno con i puntini degli altri impegni; etichetta col numero vero. B16 «Vedi a ore» funzionante da giorno e settimana; 20 eventi lontani raggiunti 20 su 20 da mese, «vai a una data» e Cerca; unica perdita ammessa l'elenco unico di più mesi.
+- Effetto noto, non un NO: nel mese un giorno con 3 impegni e uno con 9 sembrano uguali.
+- D aspetta 60ca45a8.
