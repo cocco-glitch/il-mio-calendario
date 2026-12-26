@@ -74,6 +74,7 @@ for t in $PY; do scelta $t || continue; t0=$SECONDS; tm=$TEMPO_MAX
   [ -n "$TEMPO_MAX" ] && for x in $TEMPI_LUNGHI; do [ "${x%=*}" = "$t" ] && [ "${x#*=}" -gt "$TEMPO_MAX" ] && TEMPO_MAX=${x#*=}; done
   out=$(esegui python3 test/$t.py 2>&1); rc=$?; lim=$TEMPO_MAX; TEMPO_MAX=$tm
   if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t$(tempo $t)"; ok=$((ok+1))
+    [ -n "$DETTAGLI" ] && echo "$out" | grep "^  misura" | sed "s/^/        | /"   # 26/12: i numeri letti su WebKit si vedono anche da verdi (in locale WebKit non c'è)
   elif [ -n "$GITHUB_ACTIONS" ] && echo "$out" | grep -q "^SALTATO"; then echo " FAIL $t ($(echo "$out" | grep -m1 '^SALTATO'); in CI un test saltato è rosso)$(tempo $t)"; ko=$((ko+1))   # 26/12: spiegazioni saltava dal 18/12 e il gruppo restava verde
   elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))$(tempo $t)"; sk=$((sk+1))
   elif non_bloccante $t; then echo " FAIL $t$(tempo $t) — non bloccante (motore gratuito rimandato, docs/rimandati/MOTORE-GRATUITO.md)"; nb=$((nb+1))
