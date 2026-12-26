@@ -122,3 +122,7 @@
 ## 07:49Z
 - verifica: con 06-drive.ts cambiato, 32 → 84 test, 154 → 714 s, verde; altro_account, cambio_account e varco_account ora scelti. Un giro solo verde non dice che la corsa non c'è.
 - attesa: hash di A.
+
+## 08:07Z
+- commit 39a488e4, locale, sopra 74fd32b4: ab2e46fd (pre-push) ed edebf8c0 di A. Codice dell'app identico a 74fd32b4.
+- pre-push: 175 test, altro_account compreso, 20-23 minuti; accettato. Spinta prevista 08:28-08:32Z. altro_account, sync_firma, ponte_prima_sync 3 giri su 3.
