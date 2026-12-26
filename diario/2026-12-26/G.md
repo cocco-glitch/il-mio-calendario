@@ -185,3 +185,9 @@
 - verifica: verdi 47 Node su 47, base 215 su 215, studio_rami, home_rami, barra_rami, rami_ritorno, da_piano.
 - prova mancante: circa 390 Python (le fa la spinta), controlla.py su questo codice, WebKit, iPhone, VoiceOver; in corso prestazioni, cricchetti Python, mascotte_novita.
 - attesa: copia di sicurezza, «Prova layout», spinta unica.
+
+## 13:05Z
+- fatto: «Prova layout» a 1a3bcc20; copia di sicurezza privata, provata da G (ricostruisce lo stesso albero).
+- B: riconfrontati dal server i 147 file (impronta 04423cdb…) e la copia (74e6e08e…).
+- stato: spinta su 60ca45a8 partita 13:02Z, fine prevista 14:55Z.
+- prova mancante: circa 390 Python (nella spinta), WebKit, CI, iPhone, VoiceOver, B11.
