@@ -261,7 +261,7 @@ const Mascotte = (() => {
   function pezzi(manda: (t: string) => unknown) {
     lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte' });
     campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
-      oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void manda(campo!.value); } } }) as HTMLInputElement;
+      oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); manda(campo!.value); } } }) as HTMLInputElement;
     ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
     let gioco = 0;
     const saluto = h('button.masc-saluto', { type: 'button', 'aria-label': 'Anima Wind',
@@ -277,10 +277,10 @@ const Mascotte = (() => {
       h('div.masc-testa', null, saluto, h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')),
       l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null,
       lista,
-      h('div.masc-riga', null, c, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(c.value) }, 'Invia')), ant);
+      h('div.masc-riga', null, c, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => invia(c.value) }, 'Invia')), ant);
     for (const m of storia.slice(-12)) messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
     foglio({ titolo: 'Wind', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); [lista, campo, mic, ant] = era; umore('neutra'); ganci.dopo?.(storia); } });
-    if (prima) void invia(prima); else if (voce && mic) detta(); else c.focus();   // Non sottrarre il fuoco a chi ha già iniziato a compilare le pagine.
+    if (prima) invia(prima); else if (voce && mic) detta(); else c.focus();   // Non sottrarre il fuoco a chi ha già iniziato a compilare le pagine.
   }
   /** Tenuto premuto (regola dei tasti multifunzione): scorciatoie a funzioni raggiungibili anche dalla chat, al massimo 6. */
   function scorciatoie(): (VoceLungo | null)[] {

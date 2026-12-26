@@ -114,7 +114,7 @@ const PreparaTutti = (() => {
       h('div.bottoni', null, h('button.btn.neutro', { type: 'button', disabled: basta, onclick: () => { basta = true; mostra(); } }, 'Ferma'))];
     const err = c.err.map(([, n, t]) => h('div.voce-lista', null, h('span.voce-corpo', null, h('span.voce-titolo', null, n), h('span.voce-sotto', null, t))));
     if (c.resta.length) return [h('b', null, 'Preparazione interrotta'), c.ferma ? h('div.piccolo', null, c.ferma) : null, h('p.tenue.piccolo', null, plurale(fatti(), 'pronto', 'pronti') + ', ' + plurale(c.resta.length, 'rimasto', 'rimasti') + '. Quelli pronti non si rifanno.'), ...err,
-      h('div.bottoni', null, tasto('Riprendi (' + c.resta.length + ')', () => { if (!serveGoogle()) void lavora(); }, true), tasto('Lascia stare', via))];
+      h('div.bottoni', null, tasto('Riprendi (' + c.resta.length + ')', () => { if (!serveGoogle()) lavora(); }, true), tasto('Lascia stare', via))];
     return [h('b', null, plurale(fatti(), 'pronto', 'pronti') + ' per Claude, ' + c.err.length + ' no'), ...err,
       h('div.bottoni', null, tasto(c.err.length === 1 ? 'Riprova questo' : 'Riprova questi ' + c.err.length, () => { avvia(c!.err.map(x => x[0])); }, true), tasto('Chiudi', via))];
   }
@@ -130,7 +130,7 @@ const PreparaTutti = (() => {
     if (q && c) { q.replaceChildren(...dentro().filter(Boolean) as Node[]); }
     let p = document.querySelector<HTMLElement>('[data-prepara-pillola]'); const si = c && (gira || c.resta.length);
     if (!si) { p?.remove(); return; }
-    if (!p) { segue ||= Stato.ascolta(mostra); p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => void porta() }, h('span.audio-giro'), h('span.audio-stato')); impila(p); }
+    if (!p) { segue ||= Stato.ascolta(mostra); p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => porta() }, h('span.audio-giro'), h('span.audio-stato')); impila(p); }
     p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + plurale(c!.resta.length, 'rimasto', 'rimasti');
     p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Apre la cartella.');
   }
