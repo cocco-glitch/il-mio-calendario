@@ -149,3 +149,7 @@
 ## 11:09Z
 - commit: a46b4dc7 su claude/strumenti-2 (solo locale), sopra e56d3ffe.
 - verifica: 10 su 10 con la correzione ma anche senza; gara provocata con 0,5 s di ritardo: prima rossa in IT e EN, dopo verde. Causa di G confermata.
+
+## 11:27Z
+- stato: 7809547079 su claude/strumenti-2, non spinta: 491e0406 più i soli strumenti; parte quando main avanza.
+- verifica: 10 su 10, cricchetti 6 su 6.
