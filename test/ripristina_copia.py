@@ -31,7 +31,7 @@ with sync_playwright() as p:
         ok(testo(pg) == PRIMA and c == ['ripristino'] and DOVE in e and '1 aggiornato' in e, L + ', R1 un appunto solo coperto: copia fatta e detta', [c, e])
         ok('risposte ai quiz' in foglio and 'riporta ogni elemento' not in foglio and 'telefono nuovo' in foglio, L + ', R6 il foglio dice che cosa resta, e che cosa scegliere su un telefono nuovo', foglio[-500:])
         ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), L + ', a 360 px niente esce dal bordo')
-        pg.evaluate("() => { void Backup.copie(); }"); r = pg.locator('.riga-copia', has_text='prima di un ripristino')
+        pg.evaluate("() => { void Backup.copie(); }"); r = pg.locator('.riga-copia', has_text='prima di un ripristino'); r.first.wait_for()   # l'elenco si legge dall'archivio: il foglio arriva dopo
         ok(r.count() == 1, L + ', R1 la copia è nell’elenco, col suo nome', pg.locator('.riga-copia').all_inner_texts()); r.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name='Ripristina tutto').click(); pg.wait_for_function("s => Stato.prendi('a1').testo === s", arg=DOPO); ok(testo(pg) == DOPO, L + ', R1 dalla copia il testo di prima torna')
         pg.context.close()
         # R2
