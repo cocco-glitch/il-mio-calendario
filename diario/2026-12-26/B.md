@@ -256,3 +256,6 @@
 
 ## 19:22Z
 - 19:24Z B: 3bffae69 verificato (impronta e albero uguali), 7 file, 45 righe in più e 15 in meno. Resta in locale, esce con R44.
+
+## 19:37Z
+- 19:38Z CI di 9e91a01f: Fumo WebKit rosso, Home a 414 px e testo 1,3. In Chromium non si vedeva. A G.
