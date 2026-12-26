@@ -160,6 +160,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `rami.js` | rami1pezzi, rami | 26/12 N59 (sì dell'utente via B): il layout a rami, la parte comune (barra, percorso, disegno, stili); caricato all'avvio solo se acceso su questo dispositivo (imc-rami) |
 | `rami-voci.js` | rami2voci, rami3giorno | 26/12 N59.10, N59.4: le voci del piano nel layout a rami (nome, blocco, argomento coi materiali) e la vista di un giorno (striscia degli anelli, mappa, strumenti sul posto), in comune fra Home e Studio; lo chiede rami.js prima dell'area |
 | `studio-rami.js` | rami5studio | 26/12 N59.4: Studio nel layout a rami (piano, materie, ripassa, materiali, crea); lo chiede rami.js al primo ingresso in Studio |
+| `calendario-rami.js` | rami6calendario | 26/12 N59: il Calendario nel layout a rami (mese a cerchi, giorno, settimana, Da fare); lo chiede rami.js al primo ingresso in Calendario |
 | `home-nuova.js` | rami4home | 26/12 N59: la Home del layout a rami; la chiede rami.js |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
 | `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |

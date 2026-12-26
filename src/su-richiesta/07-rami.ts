@@ -7,14 +7,20 @@ const Rami = (() => {
   /** I pezzi si chiedono in quest'ordine: ognuno usa il precedente già alla prima riga (il numero nel nome del file è lo stesso ordine). */
   const conVoci = () => caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined');
   const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', carica: () => conVoci().then(() => caricaChunk('home-nuova.js', () => typeof RamiHome !== 'undefined')), area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
-    studio: { nome: 'Studio', carica: () => conVoci().then(() => caricaChunk('studio-rami.js', () => typeof RamiStudio !== 'undefined')), area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio } };
+    studio: { nome: 'Studio', carica: () => conVoci().then(() => caricaChunk('studio-rami.js', () => typeof RamiStudio !== 'undefined')), area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio },
+    cal: { nome: 'Calendario', carica: () => conVoci().then(() => caricaChunk('calendario-rami.js', () => typeof RamiCalendario !== 'undefined')), area: () => typeof RamiCalendario === 'undefined' ? null : RamiCalendario } };
   const prendi = (v: Voce59) => v.va ||= v.carica().then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
   function vista(): HTMLElement | null {
     RamiPezzi.avvia(); RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
     if (UI.scheda === 'studio') {
       // chi arriva da fuori con vaiStudio() o vai('appunti') vuole una vista intera: quelle due cambiano studioVista o azzerano pianoScorso, che i rami tengono fermi (RamiPezzi.fermo)
       if (RamiPezzi.via().slice(-1)[0] !== 'vista' && !UI.studioSub && (UI.studioVista !== 'piano' || !UI.pianoScorso)) RamiPezzi.metti('studio', ['vista']);
-      if (UI.studioSub || RamiPezzi.via().slice(-1)[0] === 'vista') { if (!UI.studioSub) RamiPezzi.titola({ t: 'Studio', da: 'Studio' }); return null; }
+      if (UI.studioSub) return null;
+    }
+    // una schermata intera di sempre, con la freccia per tornare: le viste di Studio, la griglia a ore del Calendario
+    if (RamiPezzi.via().slice(-1)[0] === 'vista') {
+      if (UI.scheda === 'cal' && /^[ma]/.test(UI.vista)) RamiPezzi.metti('cal', []);   // chiesto il mese da fuori: a ore ci sono solo giorno e settimana
+      else { RamiPezzi.titola({ t: v.nome, da: v.nome }); return null; }
     }
     const a = v.area(); if (!a) { void prendi(v); return h('div.pagina', null, h('section.card', null, scheletro('Carico'))); }
     try {
@@ -60,8 +66,11 @@ const Rami = (() => {
   function dopo(app: HTMLElement): void {
     RamiPezzi.stili(); const nome = AREE[UI.scheda]?.nome || (UI.scheda === 'altro' && !UI.altroSez ? 'Impostazioni' : ''); if (nome) app.querySelector('.testata h1')!.textContent = nome;
     const s = UI.scheda, nav = app.querySelector<HTMLElement>('.tabbar')!, tit = app.querySelector<HTMLElement>('.testata-tit')!, main = app.querySelector('main')!, inStudio = (s === 'appunti' && barra()[2][0] === 'studio') || s === 'progressi';
+    const voce = (t: string) => [...nav.querySelectorAll('button')].find(x => x.textContent === t), c0 = AREE.cal!.ko ? null : voce('Calendario');
+    // tenendo premuto Calendario: senza «Giorno» e «Agenda», che qui non ci sono più. Il tocco resta quello di sempre
+    if (c0) { const c = c0.cloneNode(true) as HTMLElement; c.onclick = () => c0.click(); c0.replaceWith(lungo(c, () => MenuLungo.sezione('cal').filter(x => !/^[GA]/.test(x.t)), 'Calendario')); }
     if (inStudio) {
-      const b = [...nav.querySelectorAll('button')].find(x => x.textContent === 'Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
+      const b = voce('Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
       if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => b?.click() }, icona('sx', 20), 'Studio'));
     }
     if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => wind() }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
