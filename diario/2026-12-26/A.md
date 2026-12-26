@@ -98,3 +98,8 @@
 - scoperta: il tempo massimo da solo non bastava, Chromium aggancia il tentativo dopo alla richiesta appesa. Dopo uno scaduto l'indirizzo cambia (?n=1).
 - prove: appeso = errore dopo 25 s e poi sincronizza (rossa prima); arrivo a 40 s = sincronizza da sola; tardivo = 0 errori, un accesso solo; in tempo = una richiesta sola. app.js +121 byte, 308.000 su 309.248.
 - chiesto da B: uscita o cambio di account durante l'attesa, poi arrivo tardivo = niente si ricollega.
+
+## 06:24Z
+- criterio fissato prima: 10 giri su 10 a coppie. Esito 10 su 10, 34-36 s.
+- il primo pre-push su 843aa7b0 era ROSSO (31 ok, 1 fallito: la prova instabile) e non è partito niente. Nessun rosso dal codice dell'app.
+- hash definitivo 257e58e9, solo test sopra 843aa7b0; pre-push dalle 06:24Z, fine prevista 06:31Z.
