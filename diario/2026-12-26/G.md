@@ -145,3 +145,7 @@
 
 ## 11:38Z
 - fatto: schizzo di Studio «un giorno alla volta», 8 foto e pagina da toccare, commit locale 868d1c52; in attesa del sì.
+
+## 11:42Z
+- fatto: schizzo completato (dentro «Il piano», due piani con etichetta, riga «Prepara la giornata», tre correzioni), commit locale 36298839; 54 aperture su 54 col pannello sopra la barra. Non verificato: iPhone, WebKit, VoiceOver, testo grande.
+- B: il sì dell'utente c'è, codice partito. Accettato: la riga «Prepara la giornata» può spingere le quattro radici sotto la barra.
