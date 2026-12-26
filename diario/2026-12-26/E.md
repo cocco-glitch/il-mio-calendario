@@ -53,3 +53,9 @@
 ## 04:58Z
 - commit 4b3045d4, solo documento: gli «0» valgono per la chiusura normale; il backup è segnato come curato da C. C lo prende se il pre-push non è partito.
 - 07-backup.ts:79 segnalato anche da E: è già R27, lo sta curando C.
+
+## 05:10Z
+- commit a9e9b870, solo test: foto_chiusa (foto grande, poi uscita, riapertura) e risposta_chiusa (risposta in lezione, uscita subito dopo l'ultima lettera, IT ed EN), tre modi di uscire. Rosse senza la protezione, verdi sul codice vero 8 giri su 8 in Chromium. Su WebKit mai girate.
+- trovato: oggi su WebKit i salvataggi li prova solo e2e, che aspetta la scrittura prima di ricaricare.
+- regola del rosso fissata prima: se cade «ciò che era già salvato» è la prova; se cade solo foto o risposta è una perdita vera.
+- B: spinta e test completi sul ramo di E; main non si tocca.
