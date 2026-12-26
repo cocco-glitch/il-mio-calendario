@@ -2,14 +2,14 @@
 // Disegna soltanto: stato, ricerca, selezione, cestino, preparazione, indice e «Annulla» restano in 07-bibliotecapagina.ts (BibliotecaPagina.parti). Tabella: docs/scouting/un-solo-cervello/21-biblioteca.md
 const RamiBiblioteca = (() => {
   const { parti: P, stato: S, filtra, leggi } = BibliotecaPagina, { blocco } = RamiPezzi, { vai, libri: attivi } = P.K(), { ridisegna } = P.C;
-  /** Fino a otto libri i riquadri della mappa; oltre, e mentre si sceglie, righe a tutta larghezza (utente, 26/12). `MAX` cartelle in cima, le altre in «Altre». */
+  /** Fino a otto libri i riquadri della mappa; oltre, mentre si sceglie, o se due titoli cominciano uguale (tagliati nei riquadri non si distinguono), righe a tutta larghezza (utente, 26/12). `MAX` cartelle in cima, le altre in «Altre». */
   const OTTO = 8, MAX = 4;
   /** `sub` = le due viste che la pagina di prima non aveva ('senza' cartella, 'cartelle'); `libro` e `liv` = com'era all'ultimo disegno. */
   const R = { sub: '', libro: '', liv: '', y: 0 }, posti = new Map<string, number>();
   const STILI = `
 .rm-bi, .rm-bc { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .rm-bi > .bib-cerca { flex: none; min-height: 48px; }
 .rm-tes { display: flex; gap: 8px; } .rm-tes .rm-tronco { flex: 1; min-width: 0; text-align: left; } .rm-tes h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-tes > .tendina-btn { height: auto; }
-.rm-bc :is(.rm-rl, .rm-gg) b { hyphens: auto; overflow-wrap:anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-bc .rm-gg b { font-size: 16px; -webkit-line-clamp: 3; } .rm-bc .on b { -webkit-line-clamp: none; }
+.rm-bc :is(.rm-rl, .rm-gg) b { hyphens: auto; overflow-wrap:anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .rm-bc .rm-gg b { font-size: 16px; -webkit-line-clamp: 3; } .rm-bc .on b { -webkit-line-clamp: none; }
 .rm-bc .rm-si { display: flex; align-items: center; gap: 4px; flex: none; color: var(--ok); font-weight: 500; } .rm-si svg { width: 16px; height: 16px; } .rm-b .rm-si { position: absolute; right: 12px; top: 12px; }
 .rm-cn, .rm-cn > span { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; } .rm-cn .btn-testo { min-height: 44px; min-width: 44px; }
 .rm-ls { border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); overflow: hidden; } .rm-rl > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; text-align: left; color: inherit; outline-offset: -3px; }
@@ -67,7 +67,7 @@ const RamiBiblioteca = (() => {
   /** I libri, a riquadri o a righe; quello aperto si dirama subito sotto, sul telefono. Le cartelle trovate cercando stanno sempre a riquadri. */
   function libri(ls: LibroRec[], dove = false): HTMLElement | null {
     if (!ls.length) return null; const ap = P.selezione() || largo() ? undefined : ls.find(l => l.id === S.libro);
-    if (P.selezione() || ls.length > OTTO) return h('div.rm-ls', null, ls.flatMap(l => l === ap ? [rLibro(l, dove), h('div.rm-lar', null, aperto(l, ''))] : [rLibro(l, dove)]));
+    if (P.selezione() || ls.length > OTTO || new Set(ls.map(l => l.nome.slice(0, 24))).size < ls.length) return h('div.rm-ls', null, ls.flatMap(l => l === ap ? [rLibro(l, dove), h('div.rm-lar', null, aperto(l, ''))] : [rLibro(l, dove)]));
     const n = ls.length, out: HTMLElement[] = [], i = ap ? ls.indexOf(ap) : -1;
     ls.forEach((l, j) => { const ult = j >= n - (n % 2 ? 1 : 2), qui = i >= 0 && i >> 1 === j >> 1; out.push(bLibro(l, ult && qui ? j % 2 ? '.dx' : '.sx' : lato(j, n), dove)); if (qui && (j % 2 || j === n - 1)) out.push(h('div.rm-lar' + (ult ? '.fine' : ''), null, aperto(ap!, i % 2 ? '.d' : ''))); });
     return h('div.rm-rami.rm-gg', null, out);
