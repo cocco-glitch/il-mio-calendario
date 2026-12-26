@@ -2,6 +2,7 @@
 «Nessuna scheda studiata in queste materie», e con altre schede studiate faceva domande di altre materie sotto il nome «Simulazione · Fisiologia».
 - S1 domande dai quiz con quel `pianoId`, alternate per argomento, nessuna doppia, niente nascoste o da rivedere; tre piani insieme non si mescolano; niente scelta delle materie;
 - S2 meno di quelle chieste: parte e dice quante; S3 nessuna: lo dice e porta a «Prepara la giornata»;
+- S9 per completare, prima i quiz creati senza piano (o di un piano eliminato) della stessa materia: Storia, senza materia, di un altro piano, eliminati e copie restano fuori; dentro quelli dell'argomento fuori calendario e del piano rifatto;
 - S4 le schede del sito solo per completare, solo studiate e solo della stessa materia (codici diversi, «BIO» e «B»);
 - S5 chiusa a metà e ripresa dopo un riavvio, consegnata: una simulazione sola, il quiz di partenza non cambia; il 9 si rivedono esattamente le sbagliate, sul telefono e su un altro dispositivo;
 - S7 «Quiz cumulativo» della settimana finale: il tocco apre un quiz senza tempo con le domande di quel piano; finito si segna, a metà no, annullato torna da fare; dalla revisione di un piano senza domande non si gira a vuoto;
@@ -67,7 +68,7 @@ with sync_playwright() as pw:
         ok(arg == [0, 1, 3, 0, 1, 3, 0, 1], 'alternate per argomento', arg); pg.click('.visore-testa button:has-text("Chiudi")')
         va(pg, '2027-01-08'); foglio(pg, 'Simulazione · Chimica'); inizia(pg, 27); l = pg.evaluate(ULTIMA); av = pg.evaluate(AVVISI)
         ok(len(l) == 11 and len({q for _, _, q in l}) == 11 and not any(i.endswith(('-1-d1', '-d90')) for _, i, _ in l), 'nessuna doppia, nessuna nascosta o da rivedere', l)
-        ok(any('11 domande su 27' in a for a in av), 'meno di quelle chieste: lo dice col numero', av)
+        ok(any('Ci sono 11 domande su 27 chieste.' in a for a in av), 'meno di quelle chieste: lo dice col numero', av)
     prova('S1: la simulazione di un piano AI parte con le sue domande', s1); pg.context.close()
 
     # ---------- S3 ----------
@@ -77,13 +78,31 @@ with sync_playwright() as pw:
         pg.wait_for_selector('dialog[open] >> text=Prepara la giornata', timeout=6000); ok(not pg.evaluate(ULTIMA), 'nessuna domanda: non parte niente (neanche di Biologia) e si va a «Prepara la giornata»')
     prova('S3: nessuna domanda nel piano, l’avviso porta a «Prepara la giornata»', s3); pg.context.close()
 
+    # ---------- S9 ----------
+    pg = pagina('2027-01-08', piani=TRE[:2]); pg.evaluate(QUIZ, ['ai-r1', 0, 2, 'Fisiologia'])
+    pg.evaluate("""async () => { const d = (id, k, q) => ({ id: id + '-d' + k, sk: id, t: 'mcq', q: q || 'Quiz ' + id + ', domanda ' + k + '?', o: ['Giusta ' + k, 'Errata a' + k, 'Errata b' + k, 'Errata c' + k], a: 0, lv: 'Base' });
+      const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), fuori = p.unita[5], titolo = p.unita[4].titolo; Stato.salva({ id: 'mat-STO', type: 'materia', updatedAt: 0, codice: 'STO', nome: 'Storia' });
+      const q = (id, materia, n, x = {}) => ArchivioQuiz.salvaQuiz({ id, type: 'qcreato', updatedAt: 0, titolo: 'Quiz ' + id, argomento: id, materia, cosa: '', fonti: [], domande: Array.from({ length: n }, (_, k) => d(id, k)), creato: '2026-12-20T09:00:00Z', modelli: [], scartate: 0, ...x });
+      await q('qc-nome', 'Fisiologia', 2, { daRivedere: [{ domanda: d('qc-nome', 90), motivo: 'x' }] }); await q('qc-codice', 'FIS', 1); await q('qc-storia', 'Storia', 3); await q('qc-vuota', '', 3); await q('qc-incerta', 'Studio', 3);
+      await q('qc-altro', 'Fisiologia', 3, { pianoId: 'ai-r2', uid: Studio.pkPiani().find(p => p.id === 'ai-r2').unita[0].uid }); await q('qc-orfano', 'Fisiologia', 1, { pianoId: 'ai-sparito', uid: 'u-zz' });
+      await q('qc-rifatto', 'Fisiologia', 1, { pianoId: 'ai-sparito', uid: 'u-yy', titolo }); await q('qc-via', 'Fisiologia', 3); Stato.elimina('qc-via'); await q('qc-copia', 'Fisiologia', 1, { domande: [d('qc-copia', 0, 'Fisiologia, argomento 0: domanda 0?')] });
+      // un argomento finito fuori calendario: non è più fra le unità, i suoi quiz restano del piano
+      const n = JSON.parse(JSON.stringify(p)); n.unita = n.unita.filter(u => u.uid !== fuori.uid); n.unitaFuori = [fuori]; Studio.importa(n); await q('qc-fuori', 'Fisiologia', 1, { pianoId: 'ai-r1', uid: fuori.uid }); }""")
+    prima9 = pg.evaluate(FOTOGRAFIA)
+    def s9():
+        va(pg, '2027-01-08'); foglio(pg, 'Simulazione · Fisiologia'); t = pg.inner_text('.foglio'); inizia(pg, 27); l = [s for s, _, _ in pg.evaluate(ULTIMA)]; av = pg.evaluate(AVVISI)
+        ok(sorted(l[:4]) == ['qc-ai-r1-0', 'qc-ai-r1-0', 'qc-fuori', 'qc-rifatto'], 'prima i quiz del piano: anche dell’argomento fuori calendario e del piano rifatto', l)
+        ok(sorted(l[4:]) == ['qc-codice', 'qc-nome', 'qc-nome', 'qc-orfano'], 'poi i quiz senza piano della stessa materia, per nome o codice, e del piano eliminato; mai Storia, senza materia, incerti, di un altro piano, eliminati, copie', l)
+        ok('8 domande pronte nei tuoi quiz' in t and any('Ci sono 8 domande su 27 chieste.' in a for a in av), 'il foglio e l’avviso contano le stesse 8', (t, av)); ok(pg.evaluate(FOTOGRAFIA) == prima9, 'i quiz di partenza non cambiano')
+    prova('S9: quiz creati senza piano', s9); pg.context.close()
+
     # ---------- S4, S6 ----------
     pg = pagina('2027-01-08', 'owner', [TRE[1]]); pg.evaluate(QUIZ, ['ai-r2', 0, 2, 'Biologia'])
     pg.evaluate("""async () => { const B = await Banca.carica(3); for (const m of ['B', 'C', 'F']) { const l = Object.keys(B.schede).filter(k => k[0] === m && trovaScheda(k) && B.domande.filter(d => d.sk === k).length >= 6).slice(0, 2); for (const k of l) Studio.segna(k, { fatta: true, data: '2026-12-20', punteggio: 70 }); } }""")
     def s4():
         va(pg, '2027-01-08'); foglio(pg, 'Simulazione · Biologia'); t = pg.inner_text('.foglio'); inizia(pg, 6); l = pg.evaluate(ULTIMA)
         ok([s[:3] for s, _, _ in l][:2] == ['qc-'] * 2 and 2 < len(l) <= 6 and all(s[0] == 'B' for s, _, _ in l[2:]), 'prima le 2 del piano, poi solo schede studiate di Biologia', [s for s, _, _ in l]); pg.click('.visore-testa button:has-text("Chiudi")')
-        ok('Materie' not in t and 'schede' in t, 'il foglio dice che completa con le schede studiate', t)
+        ok('Materie' not in t and 'le schede studiate di Biologia' in t, 'il foglio dice che completa con le schede studiate', t)
     prova('S4: completa con le schede della stessa materia', s4)
     def s6():
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); const p = Studio.pkPiani().find(p => !p.vincoliAI); avviaProva(p, p.giorni.flatMap(g => g.voci).find(v => /^SIM/.test(v.k))); }"); pg.wait_for_selector('.foglio >> text=Inizia la simulazione'); t = pg.inner_text('.foglio')
