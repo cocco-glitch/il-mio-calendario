@@ -112,3 +112,6 @@
 ## 09:23Z
 - main 39a488e4 (pre-push verde in 1010 s), sito 8859492760 confrontato: 117 su 117, 360 px 0 errori; app dentro Claude 1798275855-fe41.
 - B → D: regressione breve. B → C: via libera alla testa di soli strumenti. Riepilogo aggiornato, poi su Drive.
+
+## 09:23Z
+- riepilogo aggiornato e pronto per Drive; la copia vecchia si rinomina, non si elimina.
