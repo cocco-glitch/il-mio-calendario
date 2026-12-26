@@ -5,11 +5,12 @@ semplici. A processore 6 volte più lento: 32 giri su 60 con una perdita. Qui la
   2. app uccisa di colpo (SIGKILL a tutto il browser: batteria, memoria finita, «termina»): nessun evento, la copia non parte. Si perde il blocco che si stava scrivendo, tutto intero e mai a metà; ciò che c'era prima resta,
      ciò che era confermato resta. La finestra è il tempo della scrittura (misure in CONSTRAINTS.md).
 USI elenca ogni chiamata a Stato.atomico in src/ con la forma dei suoi dati (tipi e operazioni): qui si prova la scrittura con quella forma, non la schermata che la chiede. Una chiamata nuova che non è nell'elenco fa fallire la prova.
+Nel job «Fumo WebKit» (motore di iPhone e iPad) girano 1 e 1b, dove la pagina si chiude col browser perché `chrome://crash` lì non c'è; la 2 uccide i processi di Chromium e gira solo negli E2E.
 Dati inventati, nessuna rete. Uso: python3 test/blocco_chiuso.py"""
 import glob, os, re, shutil, signal, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright, Error
 from comune import chiudi_rete, servi
-srv, BASE = servi(os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))); err = []
+srv, BASE = servi(os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))); err = []; WK = os.environ.get('IMC_BROWSER') == 'webkit'
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]), flush=True)
     if not c: err.append(m)
@@ -84,9 +85,12 @@ with sync_playwright() as p:
         for via in ('a blocco', 'semplice'):
             c = b.new_context(**OPZ); chiudi_rete(c, forza=True); c.add_init_script('(' + BASI + ')()'); g = c.new_page(); g.goto(BASE + 'index.html'); g.wait_for_selector('.tabbar'); g.evaluate(SEMINA, [['s', 'quizsessione c']]); g.evaluate(APRI)
             g.evaluate(DIETRO, [quando, via])
-            with g.expect_event('crash'): muori(g)
+            if WK: g.close()
+            else:
+                with g.expect_event('crash'): muori(g)
             w = c.new_page(); w.goto(BASE + 'index.html'); w.wait_for_selector('.tabbar'); r = w.evaluate("() => Stato.prendi('s-0').nota"); ok(r == 'Dopo', via + ', ' + quando + ': alla riapertura la modifica c’è', r); c.close()
     b.close()
+    if WK: srv.shutdown(); print('  --  2. app uccisa di colpo: solo in Chromium'); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)
 
     print('2. app uccisa di colpo'); d = tempfile.mkdtemp(prefix='imc-blocco-'); c, g = apri(p, d); g.evaluate(SEMINA, LISTA)
     for (k, forma), nome in zip(LISTA, NOMI):   # la scrittura non è confermata: si perde, ma intera

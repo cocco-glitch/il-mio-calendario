@@ -384,7 +384,6 @@ spazio_dispositivo 2 c
 quiz_perche 6 c
 fine_passo_ics 16 c
 ponte_dati 5 c
-ponte_scrittura 20 m
 foto_chiusa 10 m
 risposta_chiusa 7 m
 studio_redesign 1 c

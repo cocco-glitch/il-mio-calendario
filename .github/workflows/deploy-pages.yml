@@ -191,7 +191,7 @@ jobs:
           PYTHONPATH: test/ci
           TEMPO_MAX: '300'
           DETTAGLI: '60'   # WebKit non si prova in locale: il dettaglio dei rossi deve stare nel log
-          SOLO: e2e agenda_elimina scorrimento_ridisegno tasti_lunghi oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto chiedi_barra chiedi_lezione foto_chiusa risposta_chiusa
+          SOLO: e2e agenda_elimina scorrimento_ridisegno tasti_lunghi oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto chiedi_barra chiedi_lezione foto_chiusa risposta_chiusa blocco_chiuso
         run: bash test/tutti.sh
 
       - name: Schermate WebKit (solo se rosso)
