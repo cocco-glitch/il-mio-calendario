@@ -185,3 +185,6 @@
 - 38 lezioni ancora fuori: 38 per ore insufficienti (leggero 2,5 h a 7, 5 e 3 giorni; normale 4,5 h a 3 giorni). Personalizzata 10 h: 0.
 - Caso di D coi tre piani: prova F7, rossa 2 su 2 online e verde 2 su 2.
 - B: se resta solo «misura non valida» si riprova una volta, senza saltare il controllo.
+
+## 16:24Z
+- 16:24Z C: ab72002d, 145 su 145 e Node 47 su 47; unico rosso prestazioni, misura non valida (Oggi 136/136 ms, Errori 218/232 nuova/online; salvataggio 81 ms contro 80). Nessuna quarta prova con frasi vecchie. Rimisura fra 5 minuti.
