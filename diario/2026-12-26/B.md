@@ -34,3 +34,8 @@
 - inventario: due voci sparite, la stessa tessera di Oggi a 360 e 1280 («niente oggi»), cambiata apposta da F. Riferimento da aggiornare, C.
 - file_appunto_chiuso: B lo ripete 60 volte per versione: online 0 rossi, 28 27 rossi. Difetto vero di E in 07-appunti.ts:409: l'avviso si perde mentre l'eliminazione si sta scrivendo. Nessun dato perso, ma l'app tace.
 - decisione: nessuna riprova a testa uguale; E corregge, C unisce, pre-push e test completi da capo. D finisce il banco su 491a4ec1 e poi rivede la differenza.
+
+## 04:34Z
+- 04:32Z test completi di 9bac22c4 verdi, 10 su 10, compresi i due gruppi rossi della testa precedente; sì di D valido, sì di A, F e G.
+- 04:34Z app dentro Claude aggiornata, 1798259639-b014, 375 file su 375 uguali al pacchetto provato.
+- main in spinta con il pre-push; poi il sito e il confronto.
