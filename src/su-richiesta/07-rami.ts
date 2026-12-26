@@ -16,8 +16,48 @@ const Rami = (() => {
       const via = RamiPezzi.via(); return RamiPezzi.pagina(l || a.radice(), via.map((_, i) => i ? a.livello(via[i - 1])?.titolo || '…' : a.nome));
     } catch (e) { Registro.errore('vista', e); return null; }
   }
-  /** Le voci della barra: per ora quelle di oggi, con «Home» al posto di «Oggi». */
-  const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], studioNuovo() ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
+  // ---------- Barra nuova (N59.9, utente 26/12: «le sbarre di sotto vorrei che fossero quelle nuove») ----------
+  const nascosta = (x: string) => (imp().tabNascoste || []).includes(x);
+  /** Le aree della barra, nell'ordine in cui si scorrono col dito; Wind la aggiunge dopo(), perché apre un foglio e non una schermata.
+   *  Appunti e Progressi stanno dentro Studio, Altro è l'ingranaggio in alto. Chi ha nascosto Studio ma non gli Appunti li tiene al suo posto. */
+  const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], !studioNuovo() && nascosta('studio') ? ['appunti', 'Appunti', 'appunti'] : ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri']];
+  /** Wind a una linea sola, deciso con l'utente: punte piccole, occhi grandi. Disegno fisso, nessun dato. */
+  const WIND = '<path d="M45 87.6V101l5-4 5 4V87.6"/><path d="M42.6 29A29 29 0 0 0 21.7 51.3M21.7 62.7A29 29 0 0 0 78.3 62.7M78.3 51.3A29 29 0 0 0 57.4 29"/><path d="M50 14Q51.8 25.5 58.5 28.6 52.8 31 50 36.6 47.2 31 41.5 28.6 48.2 25.5 50 14Z"/><path d="M14.5 57 21 52.6 27 57 21 61.4ZM85.5 57 79 52.6 73 57 79 61.4Z"/><path d="M33.5 61.5Q40 50.5 46.2 61.5M53.8 61.5Q60 50.5 66.5 61.5" stroke-width="6.4"/>';
+  /** L'ingranaggio della testata: quello del set (icona di Aspetto) in piccolo sembra un sole. */
+  const RUOTA = '<path d="M9.7 4.1a2.3 2.3 0 0 1 4.6 0 2.3 2.3 0 0 0 3.3 1.9 2.3 2.3 0 0 1 2.3 4 2.3 2.3 0 0 0 0 3.8 2.3 2.3 0 0 1-2.3 4 2.3 2.3 0 0 0-3.3 1.9 2.3 2.3 0 0 1-4.6 0A2.3 2.3 0 0 0 6.4 17.9a2.3 2.3 0 0 1-2.3-4 2.3 2.3 0 0 0 0-3.8 2.3 2.3 0 0 1 2.3-4 2.3 2.3 0 0 0 3.3-2"/><circle cx="12" cy="12" r="3"/>';
+  function segno(d: string, box: string, lato: number, tratto: number): Element {
+    const t = document.createElement('template');
+    t.innerHTML = '<svg width="' + lato + '" height="' + lato + '" viewBox="' + box + '" fill="none" stroke="currentColor" stroke-width="' + tratto + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+    return t.content.firstElementChild!;
+  }
+  /** Spento solo da chi lo ha spento: nella barra Wind non copre niente. */
+  const windSpento = () => { try { return localStorage.getItem('imc-mascotte') === '0'; } catch (_) { return false; } };
+  const wind = () => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.apri(), (e: Error) => avviso('Wind non si apre: ' + e.message));
+  const vaiAltro = () => { UI.altroSez = null; vai('altro'); };
+  const rigaIn = (ic: string, t: string, s: string, sez: Scheda) => lungo(h('button.voce-lista', { type: 'button', onclick: () => vai(sez) }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18)), () => MenuLungo.sezione(sez), t);
+  /** Dopo il disegno di sempre: ciò che la barra nuova sposta. Le schermate non ancora rifatte restano quelle di oggi. */
+  function dopo(app: HTMLElement): void {
+    RamiPezzi.stili();
+    const s = UI.scheda, nav = app.querySelector<HTMLElement>('.tabbar')!, tit = app.querySelector<HTMLElement>('.testata-tit')!, main = app.querySelector('main')!, inStudio = (s === 'appunti' && barra()[2][0] === 'studio') || s === 'progressi';
+    if (inStudio) {
+      const b = [...nav.querySelectorAll('button')].find(x => x.textContent === 'Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
+      if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => vai('studio') }, icona('sx', 20), 'Studio'));
+    }
+    if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: wind }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
+    // l'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero
+    const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto();
+    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, 'aria-label': 'Impostazioni' + (n ? ', ' + plurale(n, 'promemoria da fare', 'promemoria da fare') : '') + (agg ? ', aggiornamento pronto' : ''), onclick: vaiAltro },
+      h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null)), () => MenuLungo.sezione('altro'), 'Impostazioni'));
+    if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
+    if (s === 'studio' && !UI.studioSub) {
+      const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').length, l = [nascosta('appunti') && !studioNuovo() ? null : rigaIn('appunti', 'Appunti e mappe', na + nm ? [na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')].filter(Boolean).join(', ') : 'Scrivi il primo', 'appunti'),
+        studioNuovo() && !nascosta('progressi') ? rigaIn('grafico', 'Progressi', 'A che punto sei, memoria, esami', 'progressi') : null].filter(Boolean);
+      if (l.length) app.querySelector('.testata')!.append(h('div.rm-studio', null, l));   // nella testata, che non scorre: Studio parte già sceso al giorno di oggi
+    }
+    if (s === 'altro' && !UI.altroSez) main.querySelector('.gruppo-titolo')?.remove();   // «Impostazioni» è già il titolo della pagina
+    if (s === 'altro' && !UI.altroSez) main.querySelector('.tessere-altro')?.append(h('button.tessera-altro.blu.rm-prima', { type: 'button', onclick: () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Studio e AI.'); } },
+      h('span.tessera-ico', null, icona('sx', 20)), h('span.tessera-tit', null, 'Layout di prima'), h('span.tenue.piccolo', null, 'Torna come era')));
+  }
   setTimeout(() => { if (UI.scheda === 'oggi') void prendi(AREE.oggi!); }, 0);   // la Home si chiede subito, senza aspettare il primo disegno
-  return { vista, barra, titolo: () => AREE[UI.scheda]?.nome || '', dove: () => RamiPezzi.via().join('/') };
+  return { vista, barra, dopo, titolo: () => AREE[UI.scheda]?.nome || (UI.scheda === 'altro' && !UI.altroSez ? 'Impostazioni' : ''), dove: () => RamiPezzi.via().join('/') };
 })();

@@ -304,5 +304,5 @@ const Mascotte = (() => {
   /** Interruttore (Altro › Studio e AI › Claude). */
   function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
   if (typeof document !== 'undefined' && mascotteAccesa()) accendi();   // fuori dal browser (test in Node) niente tasto
-  return { imposta, apri, invia, vesti, get accesa() { return vivo; } };
+  return { imposta, apri, invia, vesti, scorciatoie, get accesa() { return vivo; } };
 })();

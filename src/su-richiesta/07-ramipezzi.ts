@@ -59,6 +59,11 @@ const RamiPezzi = (() => {
 .fila > .rm-b:not(.capo):has(> .rm-tk) > .rm-apri { padding-left: 46px; } .fila > .rm-b:not(.capo) > .rm-tk { left: 0; right: auto; top: calc(50% - 22px); } .fila > :is(.fatto, .lieve, .tratteggio).rm-b:not(.capo) { background: none; box-shadow: none; }
 .fila > .capo { min-height: 0; box-shadow: 0 0 0 2px var(--c, var(--accento)); } .fila > .capo .rm-tx { margin-top: 0; }
 .rm-piedi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .rm-piedi .btn { padding: 8px 6px; min-height: 48px; } .rm > .btn { min-height: 48px; }
+/* barra e testata */
+.rm-ing { order: 9; } .rm-studio { order: 10; flex: 1 0 100%; display: flex; gap: 8px; margin: 4px 0 2px; } .rm-studio .voce-lista { flex: 1; min-width: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--sup); } .rm-studio .voce-corpo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .rm-studio .voce-lista:not(:only-child) :is(.voce-sotto, .voce-corpo + svg) { display: none; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
+/* testo grande: se titolo e pulsanti non stanno su una riga, i pulsanti vanno sotto invece che sopra il titolo */
+.testata:has(.rm-ing) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
+.rm-wind .tab-ico { color: var(--testo); } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; }
 /* da 760 px il principale sta in mezzo e i rami escono ai lati */
 @media (min-width: 760px) { .rm { max-width: 900px; width: 100%; } .rm:has(> .fila) { max-width: 640px; } .rm-rami.solo-capo { grid-template-columns: minmax(0, 1fr); max-width: 420px; width: 100%; margin: 0 auto; }
 .rm-rami.lati { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px 56px; } .lati > .capo { grid-column: 2; grid-row: 1 / span var(--righe); } .lati > .sx { grid-column: 1; grid-row: var(--riga); } .lati > .dx { grid-column: 3; grid-row: var(--riga); }
@@ -93,5 +98,5 @@ const RamiPezzi = (() => {
       el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 >= 0 && t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) vaiA(via().slice(0, -1)); }, { passive: true }); }
     return el;
   }
-  return { pagina, apri, via, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
+  return { stili, pagina, apri, via, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
 })();

@@ -281,6 +281,7 @@ function disegna(): void {
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' || UI.scheda === 'progressi' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'),
   ]);
 
+  if (conRami()) Rami.dopo(app);
   if (!stessaScheda && fuoco && fuoco.zona === '.tabbar') ripristinaFuoco(app, fuoco);   // 09/12: cambiata sezione dalla barra con la tastiera, il fuoco resta sulla scheda
   if (stessaScheda) {
     ripristinaFuoco(app, fuoco);
@@ -582,10 +583,10 @@ const Aggiornamento = (() => {
     if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
   }
   function puntino(): void {
-    const tab = Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
+    const ing = document.querySelector<HTMLElement>('.rm-ing'), tab = ing || Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
     const ico = tab && tab.querySelector('.tab-ico');
     if (ico && !ico.querySelector('.punto-agg, .badge')) ico.appendChild(h('span.punto-agg', { title: 'Aggiornamento pronto' }));
-    if (tab) tab.setAttribute('aria-label', 'Altro · aggiornamento pronto');
+    if (tab) tab.setAttribute('aria-label', (ing ? 'Impostazioni' : 'Altro') + ' · aggiornamento pronto');
   }
   async function segnala(reg: ServiceWorkerRegistration, freddo: boolean): Promise<void> {
     const w = reg.waiting; if (!w || w === inAttesa || w === chiesto) return;

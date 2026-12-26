@@ -1,0 +1,80 @@
+"""N59.9 (26/12/2026, utente: «le sbarre di sotto vorrei che fossero quelle nuove»): barra a cinque voci dietro l'interruttore del layout nuovo.
+- B1 spento: le sei voci di sempre, niente ingranaggio; B2 acceso: Home, Calendario, Studio, Biblioteca, Wind, ognuna apre la sua area;
+- B3 niente si perde: ogni meta della barra vecchia si raggiunge dal nuovo con al più un tocco in più (Appunti da Studio, Altro dall'ingranaggio, Progressi da Studio);
+- B4 l'ingranaggio ha lo stesso numero del pallino di Altro e lo dice a voce; aggiornamento pronto: puntino; B5 tenuto premuto: le stesse scorciatoie di prima;
+- B6 Wind apre la sua chat e si chiude con Indietro; spento dalle impostazioni non c'è; B7 sezioni nascoste rispettate, e chi nasconde Studio ma non gli Appunti li tiene in barra;
+- B8 due tocchi per tornare al layout di prima; B9 niente sovrapposto, tagliato o sotto i 44 px a 360, 414, 820 e 1180 px, chiaro e scuro, testo grande; B10 con «Studio unico»."""
+from playwright.sync_api import sync_playwright
+import sys
+from comune import servi, ruolo_url, chiudi_rete
+from comune_ricalcola import CREA
+srv, BASE = servi(); err = []
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
+    if not c: err.append(m)
+VOCI = "() => [...document.querySelectorAll('.tabbar .tab-eti')].map(e => e.textContent)"
+MALE = """() => { const o = [], R = e => e.getBoundingClientRect(), vis = e => R(e).width > 0;
+  const t = document.querySelector('.testata h1'), az = [...document.querySelectorAll('.testata-azioni button')].filter(vis), g = document.createRange(); g.selectNodeContents(t); const rt = g.getBoundingClientRect();
+  for (const b of az) { const r = R(b); if (r.left < rt.right - 1 && r.right > rt.left + 1 && r.top < rt.bottom - 1 && r.bottom > rt.top + 1) o.push('sul titolo: ' + (b.getAttribute('aria-label') || b.textContent)); }
+  for (const b of [...az.filter(x => x.matches('.rm-ing')), ...document.querySelectorAll('.tabbar button, .rm-studio button, .rm-prima')].filter(vis)) { const r = R(b); if (r.width < 43.5 || r.height < 43.5) o.push('piccolo: ' + b.textContent + ' ' + r.width + 'x' + r.height); if (r.right > innerWidth + 1 || r.left < -1) o.push('fuori: ' + b.textContent); }
+  for (const e of document.querySelectorAll('.tab-eti')) { if (e.scrollWidth > e.clientWidth + 1) o.push('tagliato: ' + e.textContent); }
+  const e = [...document.querySelectorAll('.tab-eti')].map(R); if (innerWidth < 900 && Math.max(...e.map(r => r.top)) - Math.min(...e.map(r => r.top)) > 1) o.push('etichette non in riga');
+  for (let i = 1; i < e.length; i++) if (innerWidth < 900 && e[i].left < e[i - 1].right) o.push('etichette attaccate ' + i);
+  if (document.documentElement.scrollWidth > innerWidth) o.push('la pagina scorre di lato'); return o; }"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 740}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True)
+    g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
+    g.evaluate("""async () => { const k = ymd(oggi()), s = r => Stato.salva({ updatedAt: 0, ...r }, true);
+      s({ id: 'ta-1', type: 'task', titolo: 'Uno', scadenza: k, priorita: 0, fatto: false }); s({ id: 'ta-2', type: 'task', titolo: 'Due', scadenza: ymd(piuGiorni(oggi(), -2)), priorita: 0, fatto: false });
+      s({ id: 'no-1', type: 'appunto', titolo: 'Il cuore', testo: 'x' }); await Stato.scritto(); vai('oggi'); }""")
+    scheda = lambda: g.evaluate("() => UI.scheda")
+    tocca = lambda t: g.locator('.tabbar button', has_text=t).click()
+    menu = lambda sel: (g.wait_for_timeout(650), g.evaluate("s => { document.querySelector(s).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); }", sel))   # 600 ms: la pausa voluta di lungo() fra due menu
+    titoli = lambda: g.evaluate("() => [...document.querySelectorAll('.lungo-menu button')].map(e => e.innerText.split('\\n')[0].trim())")
+    chiudi = lambda: (g.keyboard.press('Escape'), g.wait_for_function("() => !document.querySelector('.lungo-menu')"), g.wait_for_timeout(520))
+    ok(g.evaluate(VOCI) == ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro'] and not g.locator('.rm-ing').count(), 'B1 spento: le sei voci di sempre', g.evaluate(VOCI))
+    n0 = g.inner_text('.tabbar .badge'); vecchi = {}
+    for s in ('oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro'): vecchi[s] = g.evaluate("s => MenuLungo.sezione(s).map(v => v.t)", s)
+    accendi = "async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); vai('oggi'); }"
+    g.evaluate(accendi); g.wait_for_selector('.rm-ing')
+    ok(g.evaluate(VOCI) == ['Home', 'Calendario', 'Studio', 'Biblioteca', 'Wind'], 'B2 acceso: cinque voci', g.evaluate(VOCI))
+    for t, s in (('Calendario', 'cal'), ('Studio', 'studio'), ('Biblioteca', 'biblioteca'), ('Home', 'oggi')):
+        tocca(t); ok(scheda() == s and g.locator('.tabbar [aria-current]').count() == 1 and t in g.inner_text('.tabbar [aria-current]'), 'B2 «%s» apre la sua area e resta accesa' % t, scheda())
+    tocca('Studio'); r = g.locator('.rm-studio button', has_text='Appunti e mappe'); ok('1 appunto' in r.inner_text(), 'B3 in Studio la riga «Appunti e mappe» dice quanti sono', r.inner_text()); r.click()
+    ok(scheda() == 'appunti' and 'Studio' in g.inner_text('.tabbar [aria-current]') and g.locator('.fab').count() == 1, 'B3 Appunti in due tocchi, con Studio acceso e il suo «+»', scheda())
+    g.click('.indietro'); ok(scheda() == 'studio', 'B3 da Appunti si torna a Studio', scheda())
+    p2 = ctx.new_page(); p2.clock.install(time='2027-01-11T09:20:00+01:00'); p2.goto(ruolo_url(BASE + 'index.html', 'ospite')); p2.wait_for_selector('.tabbar')   # se oggi è fuori schermo Studio parte già sceso: la riga non deve sparire
+    p2.evaluate(CREA, ['BIO', 'Biologia', 10, 16, {'gradino': 1}, 'ai-r1']); p2.evaluate("() => Stato.scritto()"); p2.clock.set_system_time('2027-01-14T09:20:00+01:00'); p2.reload(); p2.wait_for_selector('.rm-ing'); p2.evaluate("() => Studio.pronto()"); p2.evaluate("() => vai('oggi')"); p2.wait_for_timeout(300); p2.locator('.tabbar button', has_text='Studio').click(); p2.wait_for_selector('#piano-oggi'); p2.wait_for_timeout(200); p2.evaluate("() => { document.querySelector('main').scrollTop = 600; }")
+    y = p2.evaluate("() => { const b = document.querySelector('.rm-studio button').getBoundingClientRect(), e = document.elementFromPoint(b.left + 30, b.top + b.height / 2); return { sceso: document.querySelector('main').scrollTop, su: b.top, giu: b.bottom, tocca: !!e?.closest('.rm-studio') }; }")
+    ok(y['sceso'] > 100 and y['tocca'] and y['su'] >= 0 and y['giu'] < 200, 'B3 con un piano, Studio sceso: la riga degli appunti si vede e si tocca', y)
+    p2.close()
+    g.click('.rm-ing'); ok(scheda() == 'altro' and g.inner_text('.testata h1') == 'Impostazioni' and g.locator('.riga-gruppo').count() == 4, 'B3 l’ingranaggio apre ciò che era in Altro, in un tocco', scheda())
+    n = g.evaluate("() => document.querySelector('#app').innerText.split('\\n').filter(r => r.trim() === 'Impostazioni').length"); ok(n == 1, 'B3 «Impostazioni» è scritto una volta sola', n)
+    g.locator('.riga-gruppo').first.click(); ok('Impostazioni' in g.inner_text('.indietro'), 'B3 dentro un gruppo si torna a «Impostazioni»', g.inner_text('.indietro')); g.click('.indietro')
+    g.locator('.tessera-altro', has_text='Promemoria').click(); ok(scheda() == 'task', 'B3 Promemoria resta a due tocchi', scheda())
+    et = g.get_attribute('.rm-ing', 'aria-label'); ok(g.inner_text('.rm-ing .badge') == n0 == '2' and '2 promemoria' in et, 'B4 lo stesso numero di prima (%s), detto anche a voce' % n0, et)
+    g.evaluate("() => { window.__pr = Aggiornamento.pronto; Aggiornamento.pronto = () => true; Stato.tutti('task').forEach(t => Stato.salva({ ...t, fatto: true }, true)); vai('oggi'); }")
+    ok(g.locator('.rm-ing .punto-agg').count() == 1 and 'aggiornamento pronto' in g.get_attribute('.rm-ing', 'aria-label'), 'B4 senza promemoria, l’aggiornamento pronto si vede e si dice'); g.evaluate("() => { Aggiornamento.pronto = __pr; }")
+    for i, s in enumerate(('oggi', 'cal', 'studio', 'biblioteca')):
+        g.evaluate("i => { document.querySelectorAll('.tabbar button')[i].id = 'v' + i; }", i); menu('#v%d' % i); g.wait_for_selector('.lungo-menu'); t = titoli(); ok([x for x in vecchi[s] if x in t] == vecchi[s], 'B5 tenuto premuto «%s»: le scorciatoie di prima' % s, (t, vecchi[s])); chiudi()
+    menu('.rm-ing'); g.wait_for_selector('.lungo-menu'); t = titoli(); ok([x for x in vecchi['altro'] if x in t] == vecchi['altro'], 'B5 tenuto premuto l’ingranaggio: quelle di Altro', (t, vecchi['altro'])); chiudi()
+    tocca('Studio'); menu('.rm-studio button'); g.wait_for_selector('.lungo-menu'); t = titoli(); ok([x for x in vecchi['appunti'] if x in t] == vecchi['appunti'], 'B5 tenuta premuta la riga: quelle di Appunti', (t, vecchi['appunti'])); chiudi()
+    tocca('Home'); tocca('Wind'); g.wait_for_selector('.masc-corpo'); ok(scheda() == 'oggi' and g.locator('.masc-corpo .m-anello').count() == 1, 'B6 Wind apre la sua chat, a colori'); g.go_back(); g.wait_for_function("() => !document.querySelector('.masc-corpo')"); ok(scheda() == 'oggi', 'B6 Indietro chiude la chat e si resta dov’eri', scheda())
+    menu('.rm-wind'); g.wait_for_selector('.lungo-menu'); ok('Scrivi' in titoli(), 'B6 tenuto premuto Wind: le sue scorciatoie', titoli()); chiudi()
+    g.evaluate("() => { localStorage.setItem('imc-mascotte', '0'); disegna(); }"); ok(g.evaluate(VOCI) == ['Home', 'Calendario', 'Studio', 'Biblioteca'], 'B6 Wind spento dalle impostazioni non sta in barra', g.evaluate(VOCI)); g.evaluate("() => { localStorage.removeItem('imc-mascotte'); disegna(); }")
+    nasc = lambda l: g.evaluate("l => { const i = imp(); i.tabNascoste = l; Stato.salva(i); vai('oggi'); }", l)
+    nasc(['cal', 'appunti']); a = g.evaluate(VOCI); tocca('Studio'); ok(a == ['Home', 'Studio', 'Biblioteca', 'Wind'] and not g.locator('.rm-studio').count(), 'B7 Calendario e Appunti nascosti: fuori dalla barra e da Studio', a)
+    nasc(['studio']); a = g.evaluate(VOCI); tocca('Appunti'); ok(a == ['Home', 'Calendario', 'Appunti', 'Biblioteca', 'Wind'] and scheda() == 'appunti' and g.locator('.tabbar [aria-current]').count() == 1 and not g.locator('.indietro').count(), 'B7 Studio nascosto: gli Appunti restano in barra', a); nasc(['studio', 'appunti']); a = g.evaluate(VOCI); ok(a == ['Home', 'Calendario', 'Biblioteca', 'Wind'], 'B7 nascosti tutti e due: nessuno dei due', a); nasc([])
+    g.evaluate("() => Stato.tutti('task').forEach(t => Stato.salva({ ...t, fatto: false }, true))")
+    for w, h, tema, sc in ((360, 740, 'chiaro', 1), (360, 740, 'scuro', 1.3), (414, 896, 'chiaro', 1.3), (820, 1180, 'chiaro', 1), (1180, 820, 'scuro', 1)):
+        g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); }", [tema, sc]); male = []
+        for s in ('oggi', 'cal', 'studio', 'appunti', 'biblioteca', 'altro', 'task'): g.evaluate("s => { UI.altroSez = null; vai(s); }", s); g.wait_for_timeout(250); male += [s + ' ' + x for x in g.evaluate(MALE)]
+        ok(not male, 'B9 %dx%d %s testo %s: niente sovrapposto, tagliato o piccolo' % (w, h, tema, sc), male[:6])
+    g.set_viewport_size({'width': 360, 'height': 740}); g.evaluate("() => { const i = imp(); i.tema = 'chiaro'; i.scala = 1; i.strutturaNuova = true; Stato.salva(i); vai('studio'); }"); su = g.evaluate("() => studioNuovo()")
+    if su:
+        g.wait_for_selector('.rm-studio'); g.locator('.rm-studio button', has_text='Progressi').click(); ok(scheda() == 'progressi' and 'Studio' in g.inner_text('.tabbar [aria-current]'), 'B10 «Studio unico»: Progressi da Studio in due tocchi', scheda())
+    else: ok(False, 'B10 «Studio unico» non si è acceso: la prova non misura niente')
+    g.evaluate("() => { const i = imp(); i.strutturaNuova = false; Stato.salva(i); vai('oggi'); }"); g.click('.rm-ing'); q = g.locator('.rm-prima'); y = q.bounding_box(); q.click(); ok(y['y'] + y['height'] < 660 and g.evaluate(VOCI) == ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro'] and g.evaluate("() => localStorage.getItem('imc-rami')") is None, 'B8 ingranaggio, «Layout di prima»: due tocchi e senza scorrere', (y, g.evaluate(VOCI)))
+    b.close()
+srv.shutdown(); print('\nTUTTO VERDE' if not err else '\nFALLITI: %d %s' % (len(err), err)); sys.exit(1 if err else 0)
