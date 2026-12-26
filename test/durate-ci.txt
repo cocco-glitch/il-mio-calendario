@@ -378,6 +378,7 @@ spazio_dispositivo 2 c
 quiz_perche 6 c
 fine_passo_ics 16 c
 ponte_dati 5 c
+ponte_scrittura 45 m
 studio_redesign 1 c
 finequiz_redesign 3 c
 studiaora_redesign 2 c
