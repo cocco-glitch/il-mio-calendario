@@ -136,3 +136,6 @@
 
 ## 23:46Z
 - 23:46Z F: P2 30/30, P9 non si applica. Contenitore riavviato, pre-push di e769cf1b rilanciato alle 23:44Z (atteso 23:58Z). La riapertura dopo la chiusura a disco pieno è una deduzione, giro intero in prova.
+
+## 23:58Z
+- 23:57Z F: e769cf1b spinto, 248 E2E e 47 file Node verdi. Riapertura dopo la chiusura della pagina 20/20 da Drive. In prova: browser ucciso, memoria ancora piena.
