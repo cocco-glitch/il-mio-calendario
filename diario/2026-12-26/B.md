@@ -172,3 +172,6 @@
 
 ## 13:17Z
 - 13:16Z main = 78095470. Pre-push verde in 833 s (121 test di browser, 47 Node), pubblicazione riuscita, sito uguale al pacchetto 117 su 117. Artefatto non toccato: i file dell'app non cambiano. Codice di main chiuso fino all'11/01.
+
+## 13:17Z
+- 13:17Z «00 - HANDOFF-ATTIVO.md» nuovo su Drive (id 1EGzNKuBAwy6Nr5D7QEezY_Gbu2Qtgqyi, 18.175 byte), riscaricato e confrontato; il precedente è rinominato, non eliminato.
