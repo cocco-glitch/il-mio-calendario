@@ -153,3 +153,7 @@
 ## 11:43Z
 - inizio: 11:43Z, codice di Studio a mappa. Stima: foto 12:20Z, prove e tabella 12:50Z, spinta esclusa.
 - attesa: spinta di sicurezza 2db5b9b4, 81 prove su circa 393 alle 11:42Z, 0 rosse; a questo ritmo finisce verso le 15:00Z, non alle 12:40Z.
+
+## 11:53Z
+- fatto: abddcb1a (solo locale), Studio e Home › Oggi con la stessa vista; tsc e build puliti; home_rami e barra_rami ROSSE, da adattare ai pezzi nuovi.
+- B: sì ai tetti sul ramo di G, rami-voci.js 12,5 KB e studio-rami.js 5,5 KB; ogni controllo vecchio deve avere il suo sostituto.
