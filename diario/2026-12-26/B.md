@@ -157,3 +157,6 @@
 ## 12:10Z
 - fatto: 491e0406 su main 12:08Z, sito 12:10Z, 117 su 117 uguali al pacchetto, 0 errori a 360 px.
 - B → C: via alla testa di soli strumenti 78095470. B → D: regressione breve sull'online.
+
+## 12:11Z
+- fatto: bozza dell'handoff con main 491e0406 e le decisioni sul layout; la copia su Drive si aggiorna quando si chiude la testa di C.
