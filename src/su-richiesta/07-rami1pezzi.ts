@@ -31,7 +31,7 @@ const RamiPezzi = (() => {
   // I commenti stanno qui: dentro lo stile si spedirebbero
   const CSS = `
 .tessera-tit { hyphens: auto; overflow-wrap:anywhere; }
-.rm { min-height: 100%; width: calc(100% - 1px); --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
+.rm { min-height: 100%; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
 .rm-avi { display: flex; flex-wrap: wrap; justify-content: center; margin: -6px 0 -8px; }
 .rm-avi button { min-height: 44px; padding: 0 5px; background: linear-gradient(var(--filo), var(--filo)) center / 100% 2px no-repeat; }
 .rm-avi button:first-child { padding-left: 0; } .rm-avi button:last-child { padding-right: 0; }

@@ -114,9 +114,6 @@ with sync_playwright() as p:
                     if v: ramo(v); pg.wait_for_selector('.rm-su')
                     rac.guarda(pg, '%s %dx%d x%s %s' % (tema, w, hh, sc, v))
                     if v: casa(); pg.wait_for_selector('.rm-min')
-    bordo = []
-    for w in (414, 1180, 1500): pg.set_viewport_size({'width': w, 'height': 896}); bordo.append(pg.evaluate("() => { const m = document.querySelector('main').getBoundingClientRect(), r = document.querySelector('.pagina.rm').getBoundingClientRect(); return [m.right - r.right, Math.abs(m.right - r.right - r.left + m.left)]; }"))
-    ok(all(x[0] >= .45 for x in bordo) and all(x[1] <= 1 for x in bordo), 'R8 la pagina finisce mezzo pixel prima del bordo (WebKit arrotonda e la farebbe scorrere di lato) e resta al centro', bordo)
     e = rac.esito(pg, 48); ok(e[0], 'R8 44 px, niente fuori schermo né tagliato: 4 schermi, 2 temi, testo normale e grande', e[1])
     # condizioni di D (26/12): lo stesso controllo vede un elemento largo 2 px in più e uno di 20, a testo 1 e 1,3; a 390 px (390/1,3 = 300 esatto) e a 414 (318,46) la pagina non si sposta
     FINTO = "x => { const m = document.querySelector('main'), e = document.createElement('div'); e.id = 'finto'; m.append(e); const z = m.getBoundingClientRect().width / m.clientWidth, sx = (e.getBoundingClientRect().left - m.getBoundingClientRect().left) / z; e.style.cssText = 'height:1px;width:' + (m.clientWidth - sx + x) + 'px'; }"
@@ -126,11 +123,6 @@ with sync_playwright() as p:
             pg.set_viewport_size({'width': w, 'height': 896}); pg.evaluate("s => { Stato.salva({ ...imp(), tema: 'chiaro', scala: s }); applicaTema(); }", sc); casa(); pg.wait_for_selector('.rm-min'); riga = [w, sc, pg.evaluate(num)]
             for x in (2, 20): pg.evaluate(FINTO, x); riga.append([x, pg.evaluate(num), sum('scorre di lato' in q for q in pg.evaluate(MALE))]); pg.evaluate("() => document.getElementById('finto').remove()")
             visti.append(riga)
-    # condizione 4: senza il pixel in meno di .rm (width: 100%), WebKit a 414 e testo 1,3 arrotonda soltanto (scrollLeft 0) o scorre davvero? Qui si misura; il controllo di sopra resta quello che decide
-    piena = []
-    for w in (390, 414):
-        for sc in (1, 1.3): pg.set_viewport_size({'width': w, 'height': 896}); pg.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); }", sc); casa(); pg.wait_for_selector('.rm-min'); pg.evaluate("() => { document.querySelector('.pagina.rm').style.width = '100%'; }"); piena.append([w, sc, pg.evaluate(num)])
-    print('  misura R8 senza il pixel in meno', piena)
     print('  misura R8 [larghezza, testo, [scrollWidth, clientWidth, scrollLeft], difetti finti]', visti)
     ok(all(v[2][2] == 0 and all(f[2] == 1 for f in v[3:]) for v in visti), 'R8 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', visti)
     pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); }"); casa(); pg.wait_for_selector('.rm-min')

@@ -2,7 +2,7 @@
 - I1 ogni comando delle quattro pagine di oggi si raggiunge toccando i tasti nuovi, tranne i tre doppioni; I2 una riga che nessuno conosce si vede in fondo al suo ramo;
 - I3 i comandi spostati salvano davvero, e ancora dopo un ridisegno e una sincronizzazione; I4 tema e colore; I5 AI: spesa, tetto, senza chiave;
 - I6 Drive: salvato, da salvare, accesso perso; «Sincronizza ora» ed «Esci» sono quelli di oggi; I7 chi chiede una sezione da fuori arriva nel suo ramo; freccia, Indietro, ingranaggio, fuoco;
-- I8 radici: guida, problemi, versione, layout di prima; I9 misure e al più 7 righe; I10 spento: il pezzo non si scarica."""
+- I11 gli stili nuovi non toccano le altre aree; I8 radici: guida, problemi, versione, layout di prima; I9 misure e al più 7 righe; I10 spento: il pezzo non si scarica."""
 import sys
 from collections import Counter
 from playwright.sync_api import sync_playwright
@@ -72,6 +72,15 @@ with sync_playwright() as p:
       window.sezioneStudio = s => { const x = a(s); x.append(riga('Impostazione di domani', h('input', { type: 'checkbox' }))); return x; }; window.sezioneCalendari = s => { const x = c(s); x.append(rigaSi('Avviso di domani', false, () => { window.__toccato = 1; })); return x; }; }""")
     entra(g, 'Studio'); f1 = g.locator('.rm-im .rm-li').last.inner_text(); entra(g, 'Calendario e avvisi'); f2 = g.locator('.rm-im .rm-li').last; g.locator('[aria-label="Avviso di domani"]').click()
     ok('Impostazione di domani' in f1 and 'Avviso di domani' in f2.inner_text() and g.evaluate('() => window.__toccato') == 1, 'I2 una riga che nessuno conosce si vede in fondo al suo ramo, e funziona', [f1, f2.inner_text()]); g.evaluate("() => { sezioneStudio = __a; sezioneCalendari = __c; }")
+    # ---------- I11: gli stili di un'area non toccano le altre (nella prima foto il Calendario era rotto dopo aver aperto le Impostazioni) ----------
+    q = apri(); q.evaluate("async () => { const g = ymd(oggi()); Stato.salva({ id: 'ev-1', type: 'evento', updatedAt: 0, titolo: 'Visita', inizio: g + 'T10:00', fine: g + 'T11:00', tuttoIlGiorno: false, categoriaId: '' }, true); Stato.salva({ id: 'ta-1', type: 'task', updatedAt: 0, titolo: 'Pagare la rata', scadenza: g, priorita: 0, fatto: false }, true); await Stato.scritto(); }")
+    AREE = "async () => { const o = {}; for (const s of ['oggi', 'cal', 'studio', 'biblioteca', 'wind']) { vai(s); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); o[s] = [...document.querySelectorAll('main *, .testata *')].map(e => { const b = e.getBoundingClientRect(); return e.className + ' ' + [b.left, b.top, b.width, b.height].map(Math.round); }); } return o; }"
+    MIA = "async () => { vai('altro'); const o = []; for (const l of [[], ['asp'], ['studio'], ['cal', 'avv'], ['dati']]) { RamiPezzi.vaiA(l); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); o.push([...document.querySelectorAll('.rm-im *')].map(e => { const b = e.getBoundingClientRect(); return e.className + ' ' + [b.left, b.top, b.width].map(Math.round); })); } return o; }"
+    ing(q); q.evaluate(MIA); a0 = q.evaluate(MIA)
+    for s in ('oggi', 'cal', 'studio', 'biblioteca', 'wind'): q.evaluate("s => vai(s)", s); q.wait_for_function("() => !!document.querySelector('.rm') && !document.querySelector('main .scheletro')")
+    q.evaluate(AREE); d0 = q.evaluate(AREE); ing(q); q.evaluate("() => RamiPezzi.vaiA(['asp'])"); q.evaluate(DUE); d1 = q.evaluate(AREE); m = {s: [x for x in zip(d0[s], d1[s]) if x[0] != x[1]][:2] for s in d0 if d0[s] != d1[s]}
+    ok(all(len(v) > 15 for v in d0.values()) and not m, 'I11 aperte le Impostazioni, le altre cinque aree restano identiche al pixel', [m, {s: len(v) for s, v in d0.items()}])
+    a1 = q.evaluate(MIA); ok(all(len(x) > 7 for x in a0) and a0 == a1, 'I11 e aperte tutte le aree, le Impostazioni restano identiche', [[y for y in zip(x, z) if y[0] != y[1]][:2] for x, z in zip(a0, a1)] + [len(x) for x in a0]); q.context.close()
     # ---------- I3 ----------
     imp = lambda k: g.evaluate('k => imp()[k]', k); piu = lambda t, v='più': g.locator('[aria-label="%s: %s"]' % (t, v)).click()
     entra(g, 'Studio'); r0 = imp('ripassoMinuti') or 30; piu('Ripassi al giorno'); a = imp('ripassoMinuti'); g.evaluate("() => disegna()"); piu('Ripassi al giorno'); b1 = imp('ripassoMinuti')
