@@ -35,7 +35,9 @@ const CARTE_PROVA = [
   ['ai-prova-sto', 0, [['1815', 'Congresso di Vienna.'], ['1830', 'Moti in Francia, Belgio e Polonia.'], ['Restaurazione', 'Ritorno delle dinastie di prima della Rivoluzione.']]],
 ];
 // impegni: [giorni da oggi, dalle, alle, titolo]
-const IMPEGNI_PROVA = [[0, '09:00', '11:00', 'Lezione di Biologia'], [0, '18:30', '19:30', 'Palestra'], [1, '11:00', '12:30', 'Ricevimento'], [2, '09:00', '11:00', 'Lezione di Storia'], [4, '16:00', '17:00', 'Dentista'], [-1, '09:00', '11:00', 'Lezione di Biologia']];
+const IMPEGNI_PROVA = [[0, '09:00', '11:00', 'Lezione di Biologia'], [0, '18:30', '19:30', 'Palestra'], [1, '11:00', '12:30', 'Ricevimento'], [2, '09:00', '11:00', 'Lezione di Storia'], [4, '16:00', '17:00', 'Dentista'], [-1, '09:00', '11:00', 'Lezione di Biologia'], [3, '15:00', '16:00', 'Presentazione interdisciplinare con il gruppo di laboratorio e discussione dei risultati']];
+// promemoria: [giorni da oggi, o null senza data; titolo; già fatto]
+const PROMEMORIA_PROVA = [[-3, 'Restituire il libro in biblioteca'], [-1, 'Rispondere alla segreteria'], [0, 'Stampare gli appunti'], [2, 'Comprare i quaderni'], [9, 'Controllare il regolamento dell’appello straordinario e i documenti da portare'], [null, 'Sistemare la scrivania'], [-2, 'Pagare la mensa', true]];
 
 /** «Oggi» come lo si vuole vedere: 0 da fare, 0.5 a metà, 1 finito. Si segnano le voci in ordine d'orario, dei tre piani insieme. */
 function segnaOggi(quanto) {
@@ -50,6 +52,7 @@ async function semina() {
   Stato.salva({ ...imp(), onboardingSaltato: true, aiutiVisti: Aiuti.ELENCO.map(a => a.id), ...ACCENDI });
   // prima gli impegni: i piani devono girarci intorno
   IMPEGNI_PROVA.forEach(([n, da, a, titolo], k) => s({ id: 'ev-prova-' + k, type: 'evento', titolo, inizio: giorno(n) + 'T' + da, fine: giorno(n) + 'T' + a, tuttoIlGiorno: false }));
+  PROMEMORIA_PROVA.forEach(([n, titolo, fatto], k) => s({ id: 'ta-prova-' + k, type: 'task', titolo, ...(n === null ? {} : { scadenza: giorno(n) }), priorita: 0, fatto: !!fatto, ...(fatto ? { fattoIl: giorno(n) } : {}) }));
   const colori = { BIO: '#a78bfa', STO: '#e9a23b', ENG: '#6c8cff' };
   for (const p of PIANI_PROVA) {
     s({ id: 'mat-' + p.cod, type: 'materia', codice: p.cod, nome: p.nome, colore: colori[p.cod] });
