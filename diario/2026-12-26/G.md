@@ -270,3 +270,7 @@
 ## 17:54Z
 - 17:54Z G: codice scritto sopra 5ee2ddb8, prove da girare. «Inizia» apre la lezione, o l'attività nella mappa senza timer; «Prepara tutti» in una riga; lente tolta, «Cerca in tutta l'app» in fondo ai risultati.
 - Tetti sul ramo, sì di B: rami-voci.js 14,5 KB, biblioteca-rami.js 7,5 KB. Testa su GitHub verso le 19:00Z.
+
+## 18:33Z
+- 18:33Z G: 809d385f, 1dc25678, 631f271c. Locale verde: base 215/215, cricchetti, prestazioni, 10 prove dei rami, prepara_tutti e prepara_guasti. Non girati: CI, suite a interruttore spento, WebKit, livelli.py, VoiceOver, telefono vero.
+- S13 di studio_rami e R7 di home_rami ora seminano domande vere; asserzioni uguali. Da far guardare a D.
