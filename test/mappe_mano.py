@@ -134,7 +134,7 @@ with sync_playwright() as p:
         const d = g.getImageData(500, b.y + 20, 440, b.h - 40).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) n++; ok(n); };
       img.src = immagineMano(m, 1000); })""")
     ok(px > 300, 'E l’esportazione del foglio disegna la mappa (rettangoli e curve) dentro la fascia (%d punti scuri nella metà destra)' % px)
-    pg.evaluate("() => { window.__visto = null; Spiega.vede = async (_p, img) => { window.__visto = img; return 'Riga letta a mano'; }; }")
+    pg.evaluate("async () => { window.__visto = null; await caricaChunk('mano-editor.js', () => typeof leggiImmagine !== 'undefined'); leggiImmagine = async (_p, img) => { window.__visto = img; return 'Riga letta a mano'; }; }")
     pg.locator('.mano-barra > .tendina-btn').click(); pg.locator('.tendina-menu button', has_text='Leggi la mia scrittura').first.click()
     pg.locator('button', has_text='Aggiungi al testo').click()
     aspetta(pg, "() => (Stato.prendi('ap-m').testo || '').includes('Riga letta')")

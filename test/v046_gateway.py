@@ -62,7 +62,7 @@ with sync_playwright() as p:
         return new Response(JSON.stringify({ choices: [{ message: { content: c.response_format ? '{"x":1}' : '<think>…</think>**Risposta**' } }] })); };
       const chat = await Spiega.chat([{ role: 'user', content: 'json' }]);
       const sp = await Spiega.genera({ q: 'Quanto fa 2+2?', opts: [], corretta: '4', scelta: '', cit: '', passi: '', titolo: 'prova' }, 'breve');
-      const vis = await Spiega.vede('leggi', 'data:image/png;base64,AAAA');
+      await caricaChunk('mano-editor.js', () => typeof leggiImmagine !== 'undefined'); const vis = await leggiImmagine('leggi', 'data:image/png;base64,AAAA');
       const au = await IA.trascrivi(new Blob(['x']), { nome: 'a.webm', modello: 'whisper-large-v3' });
       return { chat, sp, vis, au: au.text, log }; }""")
     ok(r['chat'] == {'x': 1}, 'Spiega.chat → IA (JSON)')

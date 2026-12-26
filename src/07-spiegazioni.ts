@@ -89,15 +89,6 @@ const Spiega = (() => {
     return IA.json(msgs, 'genera', { temp: temperatura });
   }
 
-  /** v0.31: legge un'immagine (scrittura a mano) con un modello visivo; restituisce testo. */
-  async function vede(istruzioni: string, immagine: string): Promise<string> {
-    if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI.');
-    MediaStore.controllaVisione(immagine);   // v0.50: oltre 20 MB nessun invio
-    // v0.46: modello visivo scelto dal gateway (Gemini Flash, poi Qwen visivo di Groq)
-    const r = await IA.testo([{ role: 'user', content: [{ type: 'text', text: istruzioni }, { type: 'image_url', image_url: { url: immagine } }] }], 'visione', { temp: 0.1, maxOut: 4096 });
-    return r.testo;
-  }
-
   // ---- Lato genitore: risponde alle richieste dei quiz aperti nell'app ----
   let ultimaAI = 0;
   const chieste = new WeakMap<object, number>();
@@ -220,5 +211,5 @@ const Spiega = (() => {
       MemoriaIA.sezione()), { id: 'sez-ai' });   // D3: gancio stabile del pilota, non il testo del titolo
   }
 
-  return { vede, inietta, sezione, campoClaude, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave() || IA.claude; } };
+  return { inietta, sezione, campoClaude, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave() || IA.claude; } };
 })();
