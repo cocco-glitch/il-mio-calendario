@@ -117,3 +117,6 @@
 
 ## 23:26Z
 - 23:26Z E: riletta la parte nuova di 07-audiodrive.ts, registrazioni senza modi di perderle; due punti aperti sulle foto, a C.
+
+## 23:50Z
+- 23:49Z E: R54 riprodotto (18 righe rosse) e curato in 841ec9a7; solo Chromium. B: sì a scheda, codice e testo; prossima uscita, non questa.
