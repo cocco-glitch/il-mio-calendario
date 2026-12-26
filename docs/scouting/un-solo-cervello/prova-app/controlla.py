@@ -7,11 +7,13 @@ Si pubblica solo con «TUTTO OK», e solo i file di dist-prova-layout/ com'erano
 - D di Claude niente, comunque scriva il suo nome; niente rete, finestre o link verso fuori; se non può separarsi, la prova non parte;
 - E «cancella tutto» in una delle due non tocca l'altra; F riaperta riparte da capo, e cancella solo i propri archivi vecchi;
 - H dal layout nuovo a quello di prima e ritorno, a 360 e 820 px;
+- I il layout nuovo coi tre stati di oggi, a 360, 414 e 1180 px: fatte e totali come nei piani, spunta e verde solo sul finito, cerchi dei giorni, niente coperto, tagliato o troppo piccolo (tutti i livelli: livelli.py);
 - G i tre piani: fatti, saltati e voci di oggi, in quattro giorni diversi; per l'anello ieri tutto fatto, l'altro ieri in parte, dieci giorni fa niente; oggi da fare, a metà o finito; tutte le sezioni si aprono senza errori, come le vede l'utente (telefono e iPad)."""
 import hashlib, json, os, sys, tempfile
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
 from playwright.sync_api import sync_playwright
 from comune import artefatto, servi
+from livelli import GUARDA, vai
 D = os.path.join(R, 'dist-prova-layout'); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''; err = []
 class Orecchio:   # 26/12 (B): un errore di Python stampato mentre il controllo va avanti (un filo del server, una risposta tardiva) non deve restare sotto un «TUTTO OK»
     def __init__(s, vero): s.vero, s.testo = vero, ''
@@ -132,5 +134,18 @@ with sync_playwright() as p:
             P.click('.rm-ing'); P.click('.rm-prima'); P.wait_for_selector('.tabbar >> text=Altro'); giri.append(P.evaluate(VOCI))
             P.locator('.tabbar button', has_text='Altro').click(); P.locator('.riga-gruppo', has_text='Studio e AI').click(); P.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last.select_option('si'); P.wait_for_selector('.rm-ing'); P.locator('.tabbar button', has_text='Home').click(); P.wait_for_selector('.rm-min'); giri.append(P.evaluate(VOCI))
             ok(giri == [NUOVE, VECCHIE, NUOVE] and P.evaluate("() => Studio.pkPiani().length") == 3 and not P.err, 'H %d px: parte col nuovo, «Layout di prima» e ritorno, coi tre piani al loro posto (%s %s)' % (w, giri, P.err[:1])); ctx.close()
+    # I il layout nuovo, coi tre stati di oggi
+    if (acc.get('memoria') or {}).get('imc-rami') == '1':
+        HOME = "() => { const c = [...document.querySelectorAll('.rm-b')].find(e => /^Oggi/.test(e.innerText.trim())), n = x => c.querySelectorAll(x).length; return [c.innerText.match(/(\\d+) su (\\d+)/).slice(1).map(Number), n('.rm-pz .si'), n('.rm-pz i'), n('.rm-ok'), /Tutto fatto/.test(c.innerText)]; }"
+        CERCHI = "() => Object.fromEntries([...document.querySelectorAll('.rm-str .rm-g')].map(e => [giorniA(e.dataset.g), [e.querySelector('svg').classList[1], !!e.querySelector('.s')]]))"
+        for quale, nome in enumerate(('da fare', 'a metà', 'finito')):
+            for w, hh in ((360, 740), (414, 896), (1180, 820)):
+                ctx = b.new_context(viewport={'width': w, 'height': hh}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = ctx.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:200])); P.add_init_script(UTENTE + CLAUDE); P.clock.install(time='2026-12-26T17:20:00+01:00'); P.goto(BASE + 'prova/index.html'); pronta(P, quale); P.wait_for_selector('.rm-min')
+                f, t = P.evaluate(GIORNO, 0); x = P.evaluate(HOME); male = ['Home: ' + y for y in P.evaluate(GUARDA)]; fine = f == t
+                P.locator('.tabbar button', has_text='Studio').click(); P.wait_for_selector('.rm-str'); C = P.evaluate(CERCHI); tk = P.evaluate("() => ['.rm-gg .rm-tk[aria-pressed=true]', '.rm-gg .rm-tk'].map(x => document.querySelectorAll(x).length)")
+                for sc, via in (('studio', []), ('oggi', ['oggi']), ('oggi', ['indietro']), ('oggi', ['ripassi']), ('oggi', ['esame'])): st = vai(P, sc, via); male += ['%s: %s' % (st, y) for y in P.evaluate(GUARDA)] + ([] if st == ' > '.join([sc] + via) else ['%s non si apre' % via])
+                ok(x == [[f, t], f, t, int(fine), fine] and tk == [f, t], 'I %d px, oggi %s: Home %s, spunte in Studio %s, nei piani %s su %s' % (w, nome, x, tk, f, t))
+                ok(C.get('-1') == ['an-chiuso', True] and C.get('-2') == ['an-giallo', False] and C.get('-10') == ['an-rosso', False] and C['0'][1] == fine and (C['0'][0] == 'an-chiuso') == fine and all(s == (c == 'an-chiuso') for c, s in C.values()), 'I %d px, oggi %s: spunta solo sui giorni finiti (oggi %s, ieri %s, l’altro ieri %s, dieci giorni fa %s)' % (w, nome, C.get('0'), C.get('-1'), C.get('-2'), C.get('-10')))
+                ok(not male and not P.err, 'I %d px, oggi %s: niente coperto, tagliato, piccolo o verde a sproposito in sei schermate %s %s' % (w, nome, male[:4], P.err[:1])); ctx.close()
     b.close()
 srv.shutdown(); ok(impronta() == prima_di_tutto, '0 i file non sono cambiati durante il controllo'); ok(not any('Traceback (most' in x.testo or 'Exception in thread' in x.testo for x in (sys.stderr, sys.stdout)), '0 nessun errore di Python stampato durante il controllo'); print('impronta %s, %d file' % prima_di_tutto); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
