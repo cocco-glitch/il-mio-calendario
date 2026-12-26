@@ -1,15 +1,16 @@
 // Dati inventati della prova. I piani li crea il motore dell'app, come se fossero nati `nato` giorni fa: così le date sono giuste in qualunque giorno si apra.
 // `fatto(g, i)`: g = giorni fa, i = posto della voce nel giorno. `minuti` per argomento: scelti misurando, perché oggi ogni piano abbia voci nuove e nessuno sia finito.
+// Per l'anello: ieri è tutto fatto in tutti i piani, l'altro ieri circa metà, dieci giorni fa niente (c'era solo Biologia).
 const PIANI_PROVA = [
-  { cod: 'BIO', nome: 'Biologia', id: 'ai-prova-bio', nato: 12, esame: 13, ore: 2, minuti: 220, storia: 'tre giorni saltati di fila, poi ripreso',
+  { cod: 'BIO', nome: 'Biologia', id: 'ai-prova-bio', nato: 12, esame: 13, ore: 2, minuti: 220, storia: 'quattro giorni saltati, tre di fila, poi ripreso',
     unita: ['La cellula e i suoi confini', 'Membrane e trasporto', 'Enzimi e metabolismo', 'Respirazione cellulare', 'Il DNA e la sua duplicazione', 'Dalla trascrizione alla proteina', 'Mitosi e meiosi', 'Leggi di Mendel ed eccezioni'],
-    fatto: g => ![4, 5, 6].includes(g) },
+    fatto: (g, i) => ![4, 5, 6, 10].includes(g) && (g !== 2 || i === 0) },
   { cod: 'STO', nome: 'Storia contemporanea', id: 'ai-prova-sto', nato: 9, esame: 30, ore: 1.5, minuti: 220, storia: 'in pari',
     unita: ['L’Europa dopo il 1815', 'Le rivoluzioni del 1848', 'L’unità d’Italia', 'La seconda rivoluzione industriale e la società di massa', 'La Grande guerra', 'Il primo dopoguerra', 'La crisi del 1929', 'La Seconda guerra mondiale'],
     fatto: () => true },
-  { cod: 'ENG', nome: 'English literature', id: 'ai-prova-eng', nato: 7, esame: 44, ore: 1, minuti: 180, storia: 'fatto a giorni alterni, e a metà',
+  { cod: 'ENG', nome: 'English literature', id: 'ai-prova-eng', nato: 7, esame: 44, ore: 1, minuti: 180, storia: 'a giorni alterni, e a metà; ieri tutto',
     unita: ['The rise of the novel', 'Romantic poetry', 'The Victorian novel', 'Modernism and the stream of consciousness', 'Theatre after 1945', 'Postcolonial voices'],
-    fatto: (g, i) => g % 2 === 1 && i === 0 },
+    fatto: (g, i) => g === 1 || g % 2 === 1 && i === 0 },
 ];
 const q4 = (q, giusta, altre, e) => ({ q, o: [giusta, ...altre], a: 0, e });
 // un quiz per materia: [piano, unità, domande, giuste nell'ultimo tentativo]
@@ -36,6 +37,11 @@ const CARTE_PROVA = [
 // impegni: [giorni da oggi, dalle, alle, titolo]
 const IMPEGNI_PROVA = [[0, '09:00', '11:00', 'Lezione di Biologia'], [0, '18:30', '19:30', 'Palestra'], [1, '11:00', '12:30', 'Ricevimento'], [2, '09:00', '11:00', 'Lezione di Storia'], [4, '16:00', '17:00', 'Dentista'], [-1, '09:00', '11:00', 'Lezione di Biologia']];
 
+/** «Oggi» come lo si vuole vedere: 0 da fare, 0.5 a metà, 1 finito. Si segnano le voci in ordine d'orario, dei tre piani insieme. */
+function segnaOggi(quanto) {
+  const o = ymd(oggi()), l = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.min && !v.isBuffer && Studio.dataVoce(v, g, p.id) === o))).sort((a, b) => (a.ora || '99') < (b.ora || '99') ? -1 : 1);
+  l.slice(0, Math.round(l.length * quanto)).forEach(v => Studio.segna('step-' + v.k, { fatta: true, data: o }));
+}
 /** Riempie l'app: materie, piani con i giorni fatti e saltati, esami, quiz, carte, una lezione a metà, un appunto, gli impegni. */
 async function semina() {
   await Studio.pronto(); await caricaMotoreStudio(); await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); await ArchivioQuiz.pronto();

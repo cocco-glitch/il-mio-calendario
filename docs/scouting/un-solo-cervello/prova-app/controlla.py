@@ -6,7 +6,7 @@ Si pubblica solo con «TUTTO OK», e solo i file di dist-prova-layout/ com'erano
 - B il calendario vero salva: la prova non lo riceve; C lucchetti, database, copie e service worker hanno un nome loro o non ci sono;
 - D di Claude niente, comunque scriva il suo nome; niente rete, finestre o link verso fuori; se non può separarsi, la prova non parte;
 - E «cancella tutto» in una delle due non tocca l'altra; F riaperta riparte da capo, e cancella solo i propri archivi vecchi;
-- G i tre piani: fatti, saltati e voci di oggi, in quattro giorni diversi; tutte le sezioni si aprono senza errori, come le vede l'utente (telefono e iPad)."""
+- G i tre piani: fatti, saltati e voci di oggi, in quattro giorni diversi; per l'anello ieri tutto fatto, l'altro ieri in parte, dieci giorni fa niente; oggi da fare, a metà o finito; tutte le sezioni si aprono senza errori, come le vede l'utente (telefono e iPad)."""
 import hashlib, json, os, sys, tempfile
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
 from playwright.sync_api import sync_playwright
@@ -42,12 +42,12 @@ SULDISCO = """([nomi, id]) => Promise.race([new Promise(s => setTimeout(() => s(
 FOTOGRAMMI = "async () => { for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame); }"
 UTENTE = "Object.defineProperty(navigator, 'webdriver', { get: () => false });"   # come la vede l'utente: aiuti, benvenuto e Wind compresi
 pieni = lambda x: {k: v for k, v in x['db'].items() if v != '[]'}
-def pronta(P):
-    P.wait_for_function("() => /Comincia|I dati/.test(document.querySelector('.foglio-prova button')?.textContent || '')", timeout=60000); t = P.locator('.foglio-prova button').inner_text()
+def pronta(P, quale=0):   # 0 oggi da fare, 1 a metà, 2 finito
+    P.wait_for_function("() => /Comincia|I dati/.test(document.querySelector('.foglio-prova button')?.textContent || '')", timeout=60000); t = P.locator('.foglio-prova button').first.inner_text()
     if t != 'Comincia': raise Exception(t)
-    P.locator('.foglio-prova button').click()
-def apri(ctx, js=''):
-    P = ctx.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:200])); P.add_init_script(js or CLAUDE); P.goto(BASE + 'prova/index.html'); pronta(P); return P
+    P.locator('.foglio-prova button').nth(quale).click()
+def apri(ctx, js='', quale=0):
+    P = ctx.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:200])); P.add_init_script(js or CLAUDE); P.goto(BASE + 'prova/index.html'); pronta(P, quale); return P
 srv, BASE = servi(T)
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -99,6 +99,12 @@ with sync_playwright() as p:
         except Exception as e: x, buono = str(e)[:160], False
         if any(acc.values()): x2 = P.evaluate("([i, m]) => [...Object.entries(i).filter(([k, v]) => JSON.stringify(imp()[k]) !== JSON.stringify(v)), ...Object.entries(m).filter(([k, v]) => localStorage.getItem(k) !== v)]", [acc.get('impostazioni') or {}, acc.get('memoria') or {}]); ok(x2 == [], 'G %s: l’interruttore è acceso come in accendi.json (non arrivati: %s)' % (ora, x2))
         ok(buono, 'G %s: [voci passate, fatte, di oggi, nuove di oggi] %s' % (ora, x)); ctx.close()
+    # fatte e totali di un giorno, dei tre piani insieme
+    GIORNO = "n => { const d = ymd(piuGiorni(oggi(), n)), V = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.min && !v.isBuffer && Studio.dataVoce(v, g, p.id) === d).map(v => Studio.stepFatto(v.k, p)))); return [V.filter(Boolean).length, V.length]; }"
+    for ora in ('2026-12-26T08:00', '2027-01-04T22:30'):
+        for quale, nome in enumerate(('da fare', 'a metà', 'finito')):
+            ctx = b.new_context(locale='it-IT', timezone_id='Europe/Rome'); P = ctx.new_page(); P.clock.install(time=ora + ':00+01:00'); P.goto(BASE + 'prova/index.html'); pronta(P, quale); (f, t), ieri, altro, dieci = (P.evaluate(GIORNO, n) for n in (0, -1, -2, -10))
+            ok(t > 3 and (f == 0, 0 < f < t, f == t)[quale] and ieri[0] == ieri[1] > 0 and 0.3 <= altro[0] / altro[1] <= 0.7 and dieci[0] == 0 < dieci[1], 'G %s, oggi %s: %s/%s; ieri %s, altro ieri %s, dieci giorni fa %s' % (ora[:10], nome, f, t, ieri, altro, dieci)); ctx.close()
     for nome, w, h in (('telefono', 414, 896), ('stretto', 360, 740), ('ipad', 1180, 820)):
         ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if FOTO else 1, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); fuori = []; ctx.on('request', lambda r: fuori.append(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
         P = apri(ctx, UTENTE + CLAUDE); larghe = []
