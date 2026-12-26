@@ -22,3 +22,8 @@
 - metti(), G13 e backup: rossi prima, verdi ora; backup 300 su 300 appunti, prima 0.
 - pesi: app.js 301 KB; avvio 2.662 ms online, 2.667 il 27, 2.675 il 28 su 20 avvii.
 - B: testi approvati; si aspettano 3eb56ca1 e gli ultimi commit di F e di E fino alle 02:30Z.
+
+## 01:38Z
+- commit 16081347, locale: uniti 3eb56ca1 e 946fb1ad senza conflitti; NOVITÀ sui tagli inserita, 12 righe.
+- pesi: app.js 307.849 su 308.224, aiuti.js 12.179 su 12.288, motore-studio.js 24 B liberi. Suite 215 su 215, cricchetti 6 su 6.
+- passata larga di 403 test in corso, 0 rossi finora. Su GitHub al più tardi verso le 03:00Z.
