@@ -20,7 +20,7 @@ const RamiStudio = (() => {
   /** «Il piano»: a che punto è, poi tutti i giorni, i progressi, le modifiche. Con più piani, ognuno col suo avanzamento. */
   function livPiano(): Livello59 | null {
     const l = piani(); if (!l.length) return null; const c = conto(argomenti()), rit = indietro().length, r = ricalcoli();
-    return { titolo: nomeCorto(l.length), stato: unisci(titolo(), c[1] && arg(c), manca()), barra: c[1] ? c : undefined, blocchi: [
+    return { titolo: nomeCorto(l.length), stato: h('span.rm-ti', null, titolo(), h('small', null, unisci(c[1] && arg(c), manca()) || 'In corso')), barra: c[1] ? c : undefined, blocchi: [
       ...(l.length > 1 ? l.map((p): Blocco59 => { const q = conto(argomenti().filter(a => a.l[0].p.id === p.id)); return { t: nomePiano(p), k: p.vincoliAI ? nomeMateria(p.vincoliAI.materiaCodice) : undefined, c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, s: q[1] ? arg(q) : fine(p), barra: q[1] ? q : undefined, f: apri('gp|' + p.id) }; }) : []),
       { ic: 'cal', t: 'Tutto il piano', s: 'Ogni giorno, ' + (fine(l.slice().sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1)[0]) || 'dal primo all’ultimo').toLowerCase(), f: apri('tutto') }, { ic: 'grafico', t: 'Progressi', s: 'Memoria e punti deboli', f: apri('comevai') },
       { ic: 'matita', t: 'Gestisci', s: 'Libro e pagine, pausa, altri piani', f: apri('gestisci') }, r.length ? { ic: 'ripeti', t: 'Ricalcola', s: rit ? 'Rimette in calendario ' + (rit === 1 ? 'quella indietro' : 'le ' + rit + ' indietro') : 'Rifà i giorni con quello che hai fatto', f: r.length === 1 ? r[0].f : apri('ricalcola') } : null] };
@@ -125,7 +125,7 @@ const RamiStudio = (() => {
     cercaPacchetti(); if (piani().length) return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()] });
     const fermi = Studio.pkPiani().length;
     return { titolo: 'Studio', stato: 'Il tuo studio', blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare', s: 'Dal tuo libro ai giorni di studio, fino all’esame', f: scegliPiano, sotto: btn('Crea piano', scegliPiano, 'piu') },
-      bMaterie(), { ic: 'carte', t: 'Ripassa', s: inScadenza() || 'Niente in scadenza', f: apri('ripassa') }, { ic: 'appunti', t: 'Materiali', s: appuntiCi() ? 'Appunti, quiz, mazzi' : 'Quiz, mazzi, lezioni', f: apri('materiali') }, { ic: 'piu', t: 'Crea', s: 'Quiz, carte, mappa', f: apri('crea') }] };
+      bMaterie(), { ic: 'carte', t: 'Ripassa', s: inScadenza() || 'Niente in scadenza', f: apri('ripassa') }, { ic: 'appunti', t: 'Materiali', s: appuntiCi() ? 'Appunti, quiz, mazzi' : 'Quiz, mazzi, lezioni', f: apri('materiali') }, { ic: 'piu', t: 'Crea', s: 'Quiz, carte, mappa', f: apri('crea') }, { ic: 'grafico', t: 'Progressi', s: 'Memoria e punti deboli', f: apri('comevai') }] };
   }
   const LIVELLI: Record<string, () => Livello59 | null> = { piano: livPiano, tutto: () => RamiGiorno.livTutto(intera('piano')), ricalcola: livRicalcola, comevai: livComeVai, gestisci: () => livGestisci(), materie: livMaterie, ripassa: livRipassa, materiali: livMateriali, crea: livCrea };
   const CON: Record<string, (x: string) => Livello59 | null> = { gp: livGestisci, mt: x => livMateria(x), mf: x => livMateria(x, true), t: livElenco };
