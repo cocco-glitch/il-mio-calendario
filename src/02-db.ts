@@ -39,7 +39,7 @@ const DB = (() => {
   }
 
   /** 17/12: la connessione chiusa dal sistema (iPad in secondo piano) si riapre invece di far fallire letture e salvataggi. */
-  async function conn(): Promise<IDBDatabase> { if (!idb || !idbViva(idb, 'records')) idb = await apriIdb(); return idb; }
+  async function conn(): Promise<IDBDatabase> { if (!idb || !idbViva(idb, 'records')) idb = await apriIdb().catch(e => { segnalaPiena(e, 'le modifiche'); throw e; }); return idb; }   // 26/12: a disco pieno cade già l'apertura, e che mancava spazio non si diceva
 
   const leggi = async () => { const d = await conn(); return new Promise<Rec[]>((ok, ko) => {
     const rq = d.transaction('records').objectStore('records').getAll();
