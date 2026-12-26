@@ -330,3 +330,6 @@
 
 ## 22:00Z
 - 21:59Z G: pagina della barra riscritta, provata coi tocchi; interruttori tenuti. B aveva proposto di toglierli: sbagliato, hanno effetto.
+
+## 22:12Z
+- 22:11Z G: 84ed1fbf su GitHub; e9529348 e c97b0059 in spinta. Chat lunga: stesso difetto anche a pagina intera, rosso e poi verde.
