@@ -157,3 +157,8 @@
 ## 11:53Z
 - fatto: abddcb1a (solo locale), Studio e Home › Oggi con la stessa vista; tsc e build puliti; home_rami e barra_rami ROSSE, da adattare ai pezzi nuovi.
 - B: sì ai tetti sul ramo di G, rami-voci.js 12,5 KB e studio-rami.js 5,5 KB; ogni controllo vecchio deve avere il suo sostituto.
+
+## 12:07Z
+- fatto: 82f230f1 (solo locale), foto affiancate; home_rami e barra_rami verdi; prestazioni rossa fino al tetto nuovo.
+- prova mancante: anello, Studio, niente tinta, 0 richieste a spento, Traceback; suite intera, WebKit, iPhone, VoiceOver mai fatti.
+- attesa: spinta di 2db5b9b4, 120 ok, 0 rosse.
