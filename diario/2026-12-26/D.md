@@ -153,3 +153,8 @@
 ## 12:09Z
 - inizio: B11 fissata prima di vedere il codice: 266 caselle × 3 orari (798), atteso calcolato con codice di D; prima di oggi per ora, poi arretrata più vecchia, poi motore: 100% in ogni punto; mai un piano con esame passato; dopo una spunta passa alla successiva, «Annulla» la riporta.
 - B decide i due casi scoperti: L1 rimasta indietro prima della sua L2 (come R38); riga «N ripassi in scadenza» sempre visibile accanto ad «Adesso».
+
+## 12:13Z
+- esito: 491e0406 ONLINE senza regressioni nei punti provati: 386 file su 386; aggiornamento 3 su 3 alla seconda apertura; A1 0 su 164, A2 0 su 133, A3 51 su 51.
+- Non ripetuti: foto, registrazioni, account; app dentro Claude non aperta; 5 record nuovi su 266 caselle da verificare.
+- attesa: testa di G.
