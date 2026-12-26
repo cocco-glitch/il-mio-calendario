@@ -163,3 +163,6 @@
 
 ## 12:45Z
 - UTENTE: «mostrami le foto di Studio appena sono pronte». B → G: foto subito dopo la riga unica, prima di B9 e «Prova layout».
+
+## 13:01Z
+- B: 78095470 CI 51947684118 verde, 9 lavori su 9 (pubblicazione saltata, ramo); sì di D; 20 file di test e strumenti, 0 in src, public e build. Spinta su main partita alle 13:02Z; poi confronto del sito con il pacchetto pubW6. L'app dentro Claude non cambia.
