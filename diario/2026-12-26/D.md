@@ -223,3 +223,7 @@
 - 14:30Z D: con posto scarso e quattro ricalcoli, lezioni a metà date per finite: 20 giorni normale 1; 14 normale 3, 12 ore 5; 12 normale 5; 9 con 8 ore 9; 7 normale 4.
 - Riconoscimento contando le righe: 27 su 27, 0 falsi su 20; leggendo i numeri 6 falsi su 15. Non provati: lezioni svolte nei materiali, tre o più parti, livelli 2-4.
 - Soglie S1-S5: conto identico dopo 1, 2 e 5 ricalcoli; 0 a metà date per finite; 0 finite rimesse da fare; piani già colpiti riconosciuti; niente scritto prima di «Conferma».
+
+## 14:37Z
+- 14:37Z D, dal codice, NON provato: la quota dal titolo sbaglia se cambia il numero di parti (0,83 contro 0,67 vero) o se una parte iniziata col timer viene ricalcolata e poi finita (minuti contati due volte).
+- B → C: quota vera sulla voce, titolo solo per i piani vecchi; due prove rosse prima e verdi dopo. D le aggiunge a S2 e S3, soglie invariate.
