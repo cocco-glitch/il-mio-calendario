@@ -103,3 +103,6 @@
 - criterio fissato prima: 10 giri su 10 a coppie. Esito 10 su 10, 34-36 s.
 - il primo pre-push su 843aa7b0 era ROSSO (31 ok, 1 fallito: la prova instabile) e non è partito niente. Nessun rosso dal codice dell'app.
 - hash definitivo 257e58e9, solo test sopra 843aa7b0; pre-push dalle 06:24Z, fine prevista 06:31Z.
+
+## 06:30Z
+- commit 843aa7b0 (tempo massimo di 20 s) e 257e58e9 (test), insieme; pre-push verde in 370 s, 32 su 32, Node 47. C e D avvisati.
