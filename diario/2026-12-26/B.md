@@ -188,3 +188,6 @@
 
 ## 14:45Z
 - UTENTE: «sì, approvo tutti e cinque i testi» (T1-T4 dell'anteprima di Ricalcola e riga NOVITÀ). Vale per i testi, non per la messa online.
+
+## 15:04Z
+- UTENTE: «si» alla frase «se no non entrerebbe tutto»: le lezioni nuove usano gli ultimi giorni anche per far entrare dei quiz.
