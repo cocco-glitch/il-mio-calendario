@@ -102,9 +102,11 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); piani(pg, TRE[:2]); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO); pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
     FERMO = "() => !document.querySelector('.ric') || document.querySelector('.ric-num') && !document.querySelector('.ric-attesa, .ric-fermo')"
     pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-attesa').wait_for(); n0 = pg.locator('.ric-num').count(); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO); ok(n0 == 0 and pg.locator('.ric').count() == 1 and pg.evaluate('salvi') == [], 'C2 ci sta tutto, due tocchi prima dei numeri: niente salvato (%s)' % pg.evaluate('salvi'))
-    if pg.locator('.ric').count(): pg.get_by_label('Ore al giorno').fill('5'); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO)
-    ok(pg.locator('.ric').count() == 1 and pg.evaluate(PIANI) == prima, 'C2 cambiate le ore, due tocchi sui numeri vecchi: niente salvato (%s)' % pg.evaluate('salvi'))
-    if pg.locator('.ric').count(): pg.evaluate(TOCCHI, 1); pg.locator('.avviso', has_text='da oggi').wait_for(); ok(sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'], 'C2 al tocco dopo salva')
+    aperto = pg.locator('.ric').count() == 1
+    if aperto: pg.get_by_label('Ore al giorno').fill('5'); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO); aperto = pg.locator('.ric').count() == 1
+    ok(aperto and pg.evaluate(PIANI) == prima, 'C2 cambiate le ore, due tocchi sui numeri vecchi: niente salvato (%s)' % pg.evaluate('salvi'))
+    if aperto: pg.evaluate(TOCCHI, 1); pg.locator('.avviso', has_text='da oggi').wait_for()
+    ok(aperto and sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'], 'C2 al tocco dopo salva')
     ctx.close()
 
     # B — più piani
