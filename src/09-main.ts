@@ -266,7 +266,7 @@ function disegna(): void {
   svuota(app);
   aggiungi(app, [
     h('header.testata', null,
-      h('div.testata-tit', null, indietro, h('h1', null, conRami() && Rami.titolo() || titoli[UI.scheda])),
+      h('div.testata-tit', null, indietro, h('h1', null, titoli[UI.scheda])),
       h('div.testata-azioni', null,
         Drive.stato.sync === 'spento' ? null : h('button.sync-ind', { 'aria-label': descrSync().testo, title: descrSync().testo, onclick: () => { if (Drive.stato.sync === 'errore' || Drive.stato.sync === 'attesa') Drive.login(); else vai('altro'); } }, h('span.sync-pallino.' + descrSync().cls)),
         // U-071: «?» in tutte le schede (ognuna ha voci in ELENCO di 07-aiuti.ts); prima solo in Oggi e Studio
@@ -583,10 +583,11 @@ const Aggiornamento = (() => {
     if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
   }
   function puntino(): void {
-    const ing = document.querySelector<HTMLElement>('.rm-ing'), tab = ing || Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
+    if (conRami()) return Rami.punto();
+    const tab = Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
     const ico = tab && tab.querySelector('.tab-ico');
     if (ico && !ico.querySelector('.punto-agg, .badge')) ico.appendChild(h('span.punto-agg', { title: 'Aggiornamento pronto' }));
-    if (tab) tab.setAttribute('aria-label', (ing ? 'Impostazioni' : 'Altro') + ' · aggiornamento pronto');
+    if (tab) tab.setAttribute('aria-label', 'Altro · aggiornamento pronto');
   }
   async function segnala(reg: ServiceWorkerRegistration, freddo: boolean): Promise<void> {
     const w = reg.waiting; if (!w || w === inAttesa || w === chiesto) return;

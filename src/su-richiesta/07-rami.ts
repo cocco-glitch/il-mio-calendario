@@ -35,19 +35,22 @@ const Rami = (() => {
   const wind = () => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.apri(), (e: Error) => avviso('Wind non si apre: ' + e.message));
   const vaiAltro = () => { UI.altroSez = null; vai('altro'); };
   const rigaIn = (ic: string, t: string, s: string, sez: Scheda) => lungo(h('button.voce-lista', { type: 'button', onclick: () => vai(sez) }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18)), () => MenuLungo.sezione(sez), t);
+  /** L'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero. Anche quando un aggiornamento arriva a schermata ferma. */
+  function punto(): void {
+    const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
+    b.setAttribute('aria-label', 'Impostazioni' + (n ? ', ' + n + ' promemoria da fare' : '') + (agg ? ', aggiornamento pronto' : ''));
+    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null));
+  }
   /** Dopo il disegno di sempre: ciò che la barra nuova sposta. Le schermate non ancora rifatte restano quelle di oggi. */
   function dopo(app: HTMLElement): void {
-    RamiPezzi.stili();
+    RamiPezzi.stili(); const nome = AREE[UI.scheda]?.nome || (UI.scheda === 'altro' && !UI.altroSez ? 'Impostazioni' : ''); if (nome) app.querySelector('.testata h1')!.textContent = nome;
     const s = UI.scheda, nav = app.querySelector<HTMLElement>('.tabbar')!, tit = app.querySelector<HTMLElement>('.testata-tit')!, main = app.querySelector('main')!, inStudio = (s === 'appunti' && barra()[2][0] === 'studio') || s === 'progressi';
     if (inStudio) {
       const b = [...nav.querySelectorAll('button')].find(x => x.textContent === 'Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
       if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => vai('studio') }, icona('sx', 20), 'Studio'));
     }
     if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: wind }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
-    // l'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero
-    const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto();
-    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, 'aria-label': 'Impostazioni' + (n ? ', ' + plurale(n, 'promemoria da fare', 'promemoria da fare') : '') + (agg ? ', aggiornamento pronto' : ''), onclick: vaiAltro },
-      h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null)), () => MenuLungo.sezione('altro'), 'Impostazioni'));
+    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => MenuLungo.sezione('altro'), 'Impostazioni')); punto();
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
     if (s === 'studio' && !UI.studioSub) {
       const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').length, l = [nascosta('appunti') && !studioNuovo() ? null : rigaIn('appunti', 'Appunti e mappe', na + nm ? [na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')].filter(Boolean).join(', ') : 'Scrivi il primo', 'appunti'),
@@ -59,5 +62,5 @@ const Rami = (() => {
       h('span.tessera-ico', null, icona('sx', 20)), h('span.tessera-tit', null, 'Layout di prima'), h('span.tenue.piccolo', null, 'Torna come era')));
   }
   setTimeout(() => { if (UI.scheda === 'oggi') void prendi(AREE.oggi!); }, 0);   // la Home si chiede subito, senza aspettare il primo disegno
-  return { vista, barra, dopo, titolo: () => AREE[UI.scheda]?.nome || (UI.scheda === 'altro' && !UI.altroSez ? 'Impostazioni' : ''), dove: () => RamiPezzi.via().join('/') };
+  return { vista, barra, dopo, punto, dove: () => RamiPezzi.via().join('/') };
 })();
