@@ -1,6 +1,6 @@
 # Wind a mappa: schizzo e tabella «dov'era → dove va» (26/12/2026)
 
-Stato: **solo schizzo**, dati e risposte inventati, nessun codice dell'app. L'utente l'ha visto il 26/12 («mi piace molto»); via il rettangolo nero, solo in Wind; sì alle ultime 30 chat (riportato dal Coordinamento). `prototipo/wind/`: `python3 fai.py` crea la pagina, `node foto.js` le foto, `node prova.js` il giro.
+Stato: **costruito il 26/12** sul ramo del layout nuovo, solo a interruttore acceso (`07-rami9wind.ts`, `07-rami8chat.ts`; prove `wind_rami`, `chat_wind`). Schizzo visto dall'utente il 26/12 («mi piace molto»); via il rettangolo nero, solo in Wind; sì alle ultime 30 chat (riportato dal Coordinamento). WebKit, VoiceOver, telefono e iPad veri non provati.
 
 ## Direzione, in cinque righe
 
@@ -38,6 +38,16 @@ Stato: **solo schizzo**, dati e risposte inventati, nessun codice dell'app. L'ut
 | Conversazione | `storia`, si perde chiudendo l'app | «Riprendi» e «Chat» | ⭐ dato nuovo, sì dell'utente |
 
 **Sottrazione.** Carattere e Aspetto escono dalle Impostazioni: un posto solo, non due. L'unica aggiunta vera sono le chat salvate.
+
+## Dove l'app è diversa dallo schizzo
+
+- Ogni chat dell'elenco ha il suo cestino, con conferma; la ricerca compare da sei chat in su.
+- «Novità» e «Guida» si aprono sul posto con le voci della guida dell'app: nessuna domanda all'AI, 0 token.
+- L'impegno creato sta dentro la risposta, con Annulla e Modifica; il riquadro staccato è solo per ciò che aspetta il tuo sì.
+- In testata resta la lente della ricerca in tutta l'app, come nelle altre aree.
+- «Carattere» e «Il tuo Wind» restano anche in Impostazioni finché quell'area non si rifà.
+
+Token misurati sui messaggi che partono (risposte finte, 26/12): le istruzioni fisse sono 23.328 caratteri a domanda, come oggi. La conversazione aggiunge 294 caratteri alla seconda domanda, 882 alla quarta, 1.767 alla quattordicesima con domande brevi; il massimo è 6.000.
 
 ## Le chat salvate: regole e numeri
 
