@@ -75,3 +75,6 @@
 
 ## 06:13Z
 - 28 e prima uscita di correzioni online ovunque, regressioni di D: nessuna. Cautele tolte. Seconda uscita: test su d750b03f in corso, si aspetta il tempo massimo di A. Prossimo controllo fra 90 minuti.
+
+## 06:33Z
+- WebKit su d750b03f (51907107545): 16 su 16, 4 min 32 s; foto_chiusa, risposta_chiusa, blocco_chiuso verdi.
