@@ -401,11 +401,12 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (v.segnale.aborted || !cambiato && !seg?.aspetta()) seg?.riprendi();   // prima ciò che è cambiato altrove, poi l'aggiunta (mai a penna giù)
     if (pagine.length) pagina!.inserisci(pagine);
     if (t) testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n';
-    modifica(); salvaOra(); if (!anteprima.hidden) lettura(); return true;
+    modifica(); salvaOra(); if (!anteprima.hidden) lettura();
+    await Stato.scritto(); return !Stato.inAttesa(ap.id);   // 26/12: «8 pagine inserite» usciva prima della scrittura, e 6 MB non stanno nella copia d'emergenza: chi chiudeva subito le perdeva. Non scritta: lo dice già Stato, e «inserite» non si dice
   };
   const aggiungiTesto = (t: string) => void allega(t);
   const aggiungiDomande = (r: string[]) => void allega('## Domande\n' + r.join('\n')).then(si => si ? avviso('🃏 ' + r.length + ' domande aggiunte.') : nonAggiunto('Domande'));
-  const nonAggiunto = (nome: string) => avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);
+  const nonAggiunto = (nome: string) => Stato.inAttesa(ap.id) || avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);
   appuntoAperto = { id: ap.id, segnale: v.segnale, allega };
   /** « «titolo»» se adesso l'appunto non è a schermo: l'avviso dice dov'è finito il file (frase dell'utente, 25/12). Senza titolo: «Appunto», come nell'elenco. */
   const altrove = (): string => {
