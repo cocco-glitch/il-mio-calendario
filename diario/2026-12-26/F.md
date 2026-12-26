@@ -78,3 +78,8 @@
 - 16:42Z F: cambio di account con un'altra finestra bloccata oltre 3 s: 8 su 8 il record finisce nel Drive del secondo account, 0 su 6 sotto i 3 s. Ramo «scaduto» di soli().
 - Non ancora noto: se per il primo account la modifica è anche persa.
 - B: proposta di cura prima del codice; idea dell'epoca in IndexedDB da provare a rompere.
+
+## 17:02Z
+- 17:02Z F: cambio di account con finestra bloccata oltre 3 s, 16 su 16: record nel Drive di DUE e mancante in quello di UNO. Senza blocco 0 su 48.
+- Rossi naturali di riparo_schede: avviso fra finestre arrivato dopo la cancellazione (3 tracce lette riga per riga).
+- La sola epoca non basta: serve anche negli avvisi. Prova nel banco, nessun src toccato.
