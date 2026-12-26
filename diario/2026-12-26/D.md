@@ -204,3 +204,9 @@
 - 14:24Z D: su main, 54 casi. A 7, 5 e 3 giorni dall'esame «Ricalcola» toglie tutte le lezioni nuove, 27 su 27, anche con ore libere; a 14, 12 e 9 mai, 18 su 18. Esempio con esame 11/01: il 03/01 94 → 94, il 04/01 94 → 69.
 - Mai: attività fatte perse, sovrapposizioni, oltre le ore, sopra impegni, nel passato. «Annulla» 54 su 54.
 - B: causa verificata nel codice; main riaperto; correzione a C, soglie a D. Messa online solo col sì dell'utente.
+
+## 14:27Z
+- 14:26Z D: su main. Un piano, 4 argomenti, 2 parti da 32 minuti, parte 1 fatta: secondo ricalcolo senza studiare, fatti 0 → 2, la parte 2 non torna. Con 3 piani e calendario pieno 12 casi su 12 a 7, 5, 4 e 3 giorni.
+- Caso dell'utente oggi (14 giorni, 3 piani, calendario pieno, 8 e 12 ore): R1-R6 rispettate, 0 fuori.
+- Rimedio a mano del primo difetto (data al 12/01 e ritorno all'11/01) riuscito 3 su 3 a 7 giorni, ma sotto i 7 può far scattare questo: non consigliato.
+- B: causa verificata; C corregge i due insieme, compresi i piani già colpiti.
