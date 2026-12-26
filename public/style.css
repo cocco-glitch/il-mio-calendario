@@ -1935,7 +1935,8 @@ dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 /* foglio: testa in alto, conversazione al centro, campo in fondo a portata di pollice */
 .foglio-corpo:has(> .masc-corpo) { flex: 1; } .masc-corpo { flex: 1; min-height: 0; }
 .masc-testa { display: flex; align-items: center; gap: 12px; } .masc-testa .masc { width: 44px; height: 44px; flex: none; }
-.masc-chat { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 0; overflow: auto; padding: 4px 0; }
+.masc-chat { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 4px 0; }
+.masc-chat > :first-child { margin-top: auto; }   /* in basso quando sono pochi; con «flex-end» i primi uscivano in alto, fuori dallo scorrimento */
 .masc-msg { max-width: 88%; padding: 10px 12px; border-radius: var(--r-m); line-height: 1.45; white-space: pre-wrap; }
 .masc-msg.io { align-self: flex-end; background: var(--sup2); } .masc-msg.lei { align-self: flex-start; background: var(--sup); border: 1px solid var(--linea); }
 .masc-riga { display: flex; gap: 8px; align-items: center; } .masc-riga > * { height: 44px; min-height: 0; box-sizing: border-box; flex: none; } .masc-riga input { flex: 1; min-width: 0; }

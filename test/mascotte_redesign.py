@@ -7,6 +7,7 @@ la firma è il «quando» dell'anteprima sottolineato a evidenziatore. In Chromi
 4 anteprima in testo tenue (non accento, non grassetto) col «quando» a evidenziatore;
 5 tasto da 52 px; dal 18/12 (Fase 1) Wind non sta più su Oggi, quindi non copre la vista: compare nel visore (lettore, quiz, lezione);
 6 stile della mascotte in style.css (niente <style> iniettato dal chunk).
+7 (26/12) chat lunga: con 40 messaggi il primo si raggiunge (con «justify-content: flex-end» usciva in alto, fuori dallo scorrimento); la chat resta e si riapre in fondo, anche se la risposta cresce; un messaggio solo sta in basso.
 """
 import re
 from playwright.sync_api import sync_playwright
@@ -14,8 +15,8 @@ from comune import servi, ruolo_url
 
 srv, base = servi()
 err = []
-def ok(c, m):
-    print(('  ok  ' if c else ' FAIL ') + m)
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c or not d else ' -> %s' % (d,)))
     if not c: err.append(m)
 
 with sync_playwright() as p:
@@ -65,6 +66,43 @@ with sync_playwright() as p:
         ok(pc and min(pc) >= 80, t + '4 il segno giallo sta sotto le lettere (dal %s%%)' % (min(pc) if pc else '?'))
         ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), t + '360 px senza scorrimento laterale')
         ctx.close()
+    # 7 chat lunga
+    FINTA = """() => { Object.defineProperty(IA, 'unaChiave', { get: () => true, configurable: true });
+      IA.chiedi = async m => { await new Promise(r => setTimeout(r, 30)); const l = JSON.stringify(m[m.length - 1].content).includes('Lunga'); return { j: { risposta: l ? 'Una frase che si ripete. '.repeat(16) + 'Fine lunga.' : 'Risposta breve.' }, modello: 'finto', prov: 'claude' }; }; Mascotte.apri(); }"""
+    FONDO = """() => { const l = document.querySelector('.masc-chat'), u = [...l.querySelectorAll('.masc-msg')].pop().getBoundingClientRect(), q = l.getBoundingClientRect(); return Math.round(q.bottom - u.bottom); }"""
+    INFONDO = "() => { const d = (%s)(); return d >= 0 && d <= 12; }" % FONDO
+    DISEGNA = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))"   # due fotogrammi: qui il browser esegue l'inseguimento del fondo
+    PRIMO = """() => { const l = document.querySelector('.masc-chat'), m = l.querySelector('.masc-msg'); l.scrollTop = 0; const r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === m; }"""
+    for w, hh in ((360, 740), (820, 1180)):
+        for scala in (1, 1.25):
+            t = '[%d px, testo %s] 7 ' % (w, scala)
+            ctx = b.new_context(viewport={'width': w, 'height': hh}, bypass_csp=True, reduced_motion='reduce'); ctx.add_init_script("window.__mascotteAuto = true;")
+            pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+            pg.goto(ruolo_url(base + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=30000)
+            pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.evaluate(FINTA); pg.wait_for_selector('.masc-corpo input')
+            def in_fondo():
+                try: pg.wait_for_function(INFONDO, timeout=3000); return True
+                except Exception: return False
+            def chiedi(q, risposta, n): pg.fill('.masc-corpo input', q); pg.keyboard.press('Enter'); pg.wait_for_function("([r, n]) => { const m = [...document.querySelectorAll('.masc-chat .masc-msg')]; return m.length === n && m.pop().textContent.endsWith(r); }", arg=[risposta, n])
+            chiedi('Prima domanda', 'breve.', 2); ok(in_fondo(), t + 'due messaggi stanno in basso (%d px dal fondo)' % pg.evaluate(FONDO))
+            for i in range(2, 20): chiedi('Domanda %d' % i, 'breve.', i * 2)
+            chiedi('Lunga', 'Fine lunga.', 40); ok(in_fondo(), t + '40 messaggi: si vede la fine della risposta che è cresciuta (%d px dal fondo)' % pg.evaluate(FONDO))
+            pg.set_viewport_size({'width': w, 'height': hh - 280}); ok(in_fondo(), t + 'foglio più basso, come con la tastiera: il fondo resta in vista (%d px)' % pg.evaluate(FONDO)); pg.set_viewport_size({'width': w, 'height': hh})
+            ok(pg.evaluate(PRIMO), t + '40 messaggi: scorrendo si raggiunge il primo')
+            # chi legge più in alto non viene riportato in fondo; tornato in fondo, o scrivendo, la chat riprende a seguire
+            pg.evaluate("() => { document.querySelector('.masc-chat').scrollTop = 1e6; }"); assert in_fondo()
+            pg.evaluate("() => { const f = IA.chiedi; window.__f = f; IA.chiedi = async (m, l, o) => { let t = ''; for (let i = 0; i < 400 && !window.__basta; i++) { t += 'Parola numero ' + i + ' della risposta. '; if (i < window.__max) o.onText({ text: '{\"risposta\":\"' + t }); await new Promise(r => setTimeout(r, 25)); } return { j: { risposta: 'Risposta finita.' }, modello: 'finto', prov: 'claude' }; }; window.__max = 400; window.__basta = false; }")
+            pg.fill('.masc-corpo input', 'Con calma'); pg.keyboard.press('Enter'); ALTA = "h => document.querySelector('.masc-chat').lastElementChild.getBoundingClientRect().height > h"
+            pg.wait_for_function(ALTA, arg=90); ok(in_fondo(), t + 'risposta in arrivo: si segue il fondo (%d px)' % pg.evaluate(FONDO))
+            y = pg.evaluate("() => { const l = document.querySelector('.masc-chat'); l.scrollTop -= 300; return Math.round(l.scrollTop); }"); pg.evaluate(DISEGNA); alta = pg.evaluate("() => document.querySelector('.masc-chat').lastElementChild.getBoundingClientRect().height"); pg.wait_for_function(ALTA, arg=alta + 60)
+            y1 = pg.evaluate("() => Math.round(document.querySelector('.masc-chat').scrollTop)"); pg.set_viewport_size({'width': w, 'height': hh - 280}); pg.evaluate(DISEGNA); y2 = pg.evaluate("() => Math.round(document.querySelector('.masc-chat').scrollTop)"); pg.set_viewport_size({'width': w, 'height': hh}); pg.evaluate(DISEGNA)
+            ok(abs(y1 - y) <= 2 and abs(y2 - y) <= 2, t + 'chi legge più in alto resta dov’è, mentre la risposta cresce e col foglio più basso', (y, y1, y2))
+            pg.wait_for_function("y => { const l = document.querySelector('.masc-chat'); return l.scrollHeight - l.clientHeight > y + 420; }", arg=y); pg.evaluate("y => { document.querySelector('.masc-chat').scrollTop = y + 320; }", y); alta = pg.evaluate("() => document.querySelector('.masc-chat').lastElementChild.getBoundingClientRect().height"); pg.wait_for_function(ALTA, arg=alta + 60)
+            y3 = pg.evaluate("() => Math.round(document.querySelector('.masc-chat').scrollTop)"); ok(abs(y3 - y - 320) <= 2, t + 'chi rilegge scendendo oltre il vecchio fondo non viene spostato', (y + 320, y3))
+            pg.evaluate("() => { document.querySelector('.masc-chat').scrollTop = 1e6; }"); pg.evaluate(DISEGNA); alta = pg.evaluate("() => document.querySelector('.masc-chat').lastElementChild.getBoundingClientRect().height"); pg.wait_for_function(ALTA, arg=alta + 60); ok(in_fondo(), t + 'tornati in fondo, si riprende a seguire (%d px)' % pg.evaluate(FONDO))
+            pg.evaluate("() => { window.__basta = true; }"); pg.wait_for_function("() => document.querySelector('.masc-chat').lastElementChild.textContent === 'Risposta finita.'"); pg.evaluate("() => { IA.chiedi = window.__f; document.querySelector('.masc-chat').scrollTop = 200; }"); pg.evaluate(DISEGNA); chiedi('Ancora', 'breve.', 44); ok(in_fondo(), t + 'chi scrive un messaggio torna in fondo (%d px)' % pg.evaluate(FONDO))
+            pg.locator('.foglio-sfondo[open]').get_by_role('button', name='Chiudi').first.click(); pg.wait_for_selector('.masc-chat', state='detached'); pg.evaluate('() => Mascotte.apri()'); pg.wait_for_selector('.masc-msg'); ok(in_fondo(), t + 'riaperta, la chat è in fondo (%d px)' % pg.evaluate(FONDO))
+            ctx.close()
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()

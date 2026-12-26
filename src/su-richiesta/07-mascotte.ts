@@ -94,7 +94,16 @@ const Mascotte = (() => {
   /** N59: ciò che la pagina di Wind (07-rami9wind.ts) aggiunge alla chat: che cosa mandare di una chat lunga, che cosa fare a risposta arrivata. */
   const ganci: { turni?: (m: Turno[]) => Turno[]; dopo?: (m: Turno[], att?: HTMLElement) => void } = {};
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
-    const m = h('div.masc-msg.' + chi, null, testo); lista?.append(m); lista?.scrollTo({ top: lista.scrollHeight }); return m;
+    if (chi === 'io') fondo = 0; return accoda(h('div.masc-msg.' + chi, null, testo));
+  }
+  let fondo = 0;   // dove stava il fondo l'ultima volta che lo si è seguito; 1e6 = si sta leggendo più in alto
+  /** Aggiunge alla chat e tiene il fondo in vista (all'apertura, mentre la risposta cresce, con la tastiera); chi è salito di oltre 40 px resta dov'è finché non torna in fondo, o scrive. */
+  function accoda(e: HTMLElement): HTMLElement {
+    const l = lista; if (!l) return e; l.append(e);
+    const o = new ResizeObserver(() => {
+      if (l.lastElementChild !== e) o.disconnect();
+      else if (l.scrollTop + 40 >= Math.min(fondo, l.scrollHeight - l.clientHeight)) { l.scrollTop = 1e6; fondo = l.scrollTop; } else fondo = 1e6;
+    }); o.observe(e); o.observe(l); return e;
   }
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
   /** Cosa basta sapere del riconoscimento vocale del browser (non tutti i browser lo hanno; i tipi DOM non lo descrivono). */
@@ -106,7 +115,7 @@ const Mascotte = (() => {
     box.append(h('div.bottoni', null,
       h('button.btn', { type: 'button', onclick: () => { fine('Avviato.'); fai(); } }, via),
       h('button.btn-testo', { type: 'button', onclick: () => fine('Annullato.') }, 'Annulla')));
-    lista?.append(box); lista?.scrollTo({ top: lista.scrollHeight });
+    accoda(box);
   }
   function proponi(a: AzioneM, ctx: Contesto): void {
     scheda([h('b', null, a.tipo === 'carte_pagina' ? 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo' : AssistenteAI.descrivi(a)), h('span.tenue.piccolo', null, 'Parte solo se confermi')], 'Avvia', () => void esegui(a, ctx));
