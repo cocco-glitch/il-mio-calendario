@@ -122,11 +122,19 @@ const Drive = (() => {
 
   // 16/12 (registro dell'utente, iPhone): un <script> già nella pagina non vuol dire caricato. Prima script() lo dava per pronto
   // mentre arrivava ancora (precarica all'avvio) → «ReferenceError: google» e sync in errore. Ora una promessa per indirizzo.
+  // 26/12: non arrivato (app aperta senza rete) o appeso per 20 s (rete lenta), il tentativo dopo lo richiede: restava così fino alla riapertura. Chi è solo in
+  // ritardo resta valido: quando arriva serve chi aspetta in quel momento, o fa ripartire la sync. Test: guasto_una_volta.py
   const js: Record<string, Promise<void>> = {};
+  let arrivato: (() => void) | null = null, scaduti = 0;   // arrivato: sblocca chi aspetta adesso, qualunque richiesta arrivi per prima
   function script(src: string): Promise<void> {
     return js[src] = js[src] || new Promise((ok, ko) => {
-      const s = document.createElement('script'); s.src = src; s.onload = ok as () => void;   // inserito da codice: già asincrono
-      s.onerror = () => { delete js[src]; s.remove(); ko(Error('Impossibile caricare ' + src)); };   // 26/12: non arrivato (app aperta senza rete), il tentativo dopo lo richiede; restava così fino alla riapertura
+      let tardi = false;
+      const s = document.createElement('script'), si = () => { clearTimeout(t); ok(); };
+      const no = () => { clearTimeout(t); if (arrivato === si) { arrivato = null; delete js[src]; } ko(Error('Impossibile caricare ' + src)); };
+      const t = setTimeout(() => { tardi = true; scaduti++; no(); }, 2e4);
+      arrivato = si; s.src = src + (scaduti ? '?n=' + scaduti : '');   // inserito da codice: già asincrono. Con lo stesso indirizzo il browser si aggancia alla richiesta appesa e non ne fa una nuova
+      s.onload = () => { js[src] = js[src] || Promise.resolve(); arrivato?.(); arrivato = null; if (tardi) { precarica(); if (stato.email && !inCorso) void sincronizza(false); } };
+      s.onerror = () => { s.remove(); no(); };
       document.head.appendChild(s);
     });
   }
