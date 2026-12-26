@@ -71,8 +71,8 @@ const Rami = (() => {
       // Drive: il pallino della testata sta sull'angolo, se no a 360 px i pulsanti andrebbero a capo. Stessa classe: aggiornaSyncInd() lo cambia dal vivo, e il nome a voce lo segue
       sync === 'spento' ? '' : h('span.sync-ind', { id: 'rm-sy', role: 'img', 'aria-label': descrSync().testo, title: descrSync().testo }, h('span.sync-pallino.' + descrSync().cls)));
     // accesso a Drive perso: in cima a Home un tocco fa rientrare, come il pallino della testata di oggi (stesse parole, stessa funzione)
-    // resta finché Drive non è di nuovo a posto: ogni salvataggio toglie il messaggio per 3 secondi, e la pagina ballerebbe
-    if (/^(ok|sp)/.test(sync)) perso = ''; else if (messaggio && sync !== 'offline') perso = descrSync().testo;
+    // solo «in attesa» col messaggio chiede di rientrare: un guasto o la rete assente no. Resta finché Drive non è a posto: ogni salvataggio toglie il messaggio per 3 secondi, e la pagina ballerebbe
+    if (/^[so]/.test(sync)) perso = ''; else if (messaggio && sync === 'attesa') perso = messaggio;
     document.querySelector('.rm-drive')?.remove();
     if (perso && UI.scheda === 'oggi') document.querySelector('main > div')?.prepend(h('button.btn.neutro.rm-drive', { onclick: () => Drive.login() }, perso));
     if (!sente) Drive.ascolta(punto); sente = true;
