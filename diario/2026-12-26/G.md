@@ -74,3 +74,9 @@
 - verifica provvisoria dc1f3dec → 491a4ec1: caso 1 verde (con rete, senza rete, rete caduta dopo 30 file: resta il 27 intero e poi passa al 28); caso 3 verde (ritorno al 27 con dati del 28, uso, Ricalcola, ritorno al 28).
 - caso 2, due versioni insieme: verde, salvo un rosso vecchio identico fra due 27: ripasso spuntato senza rete mentre l'altro ricalcola con un taglio, la voce esce dal piano. Dopo l'11/01.
 - manca: simulazione lasciata a metà sul 28 e ripresa sul 27.
+
+## 03:36Z
+- verifica definitiva: casi 1 e 2 verdi (192 record su 192; senza rete; rete caduta a metà; due versioni insieme), 0 persi e 0 doppi.
+- caso 3, ritorno al 27: dati interi, ma una simulazione lasciata a metà sul 28 si riapre solo sul 28. Regola: dal 7 al 10 gennaio si corregge in avanti.
+- già nel 27: una simulazione a metà si riprende solo sul dispositivo dove è nata. DA DIRE ALL'UTENTE.
+- limiti: servizi finti, Chromium, un giro per caso definitivo, build locali.
