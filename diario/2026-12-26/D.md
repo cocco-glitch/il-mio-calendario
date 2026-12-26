@@ -230,3 +230,8 @@
 
 ## 15:30Z
 - 15:29Z D: su 491e0406 la simulazione dell'8 sparisce e la voce del 9 perde il titolo «Revisione degli errori» 5 volte su 5. Condizioni: tre piani insieme, finale 5 solo sul primo, impegni creati dopo i piani. Ricetta mandata a C come prova completa.
+
+## 16:45Z
+- 16:44Z D, parziale: interruttore spento uguale a main (0 schermate diverse su 12 e su 16, stesse richieste, 0 record diversi).
+- Da spiegare: app.js +424 byte non compressi contro i circa 131 scritti nella soglia; chiesto a G, soglia ferma.
+- B2-B17, B19, B20 da provare; ab72002d ha la precedenza.
