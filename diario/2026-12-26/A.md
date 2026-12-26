@@ -128,3 +128,8 @@
 ## 08:12Z
 - commit 8f7b1182, solo test, sopra edebf8c0: a +700 ms le vecchie 6 rosse, le nuove 6 verdi; «Accedi» rotto = 6 rosse. Spinta sul ramo di A autorizzata da B, fuori dalla testa in prova.
 - poi R37, cambio_account interrotto sotto carico.
+
+## 08:34Z
+- causa, dimostrata: cambio_account aspetta la pagina nuova con «!window.__k» dopo aver messo __k = 0, quindi passa subito sulla pagina vecchia. Non è l'app.
+- prove: prima 3 rossi su 27 uscite, sulle due versioni; dopo la correzione di una riga 0 su 72 (soglia fissata prima: almeno 60).
+- commit 9264ee58, solo test, in spinta sul ramo di A; 8f7b1182 già su. Entrano dopo l'uscita, insieme a .githooks/pre-push.
