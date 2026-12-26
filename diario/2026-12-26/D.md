@@ -189,3 +189,8 @@
 - D aggiunge: promemoria scaduti anche nella Home nuova, come oggi in cima a Oggi (08-viste.ts:235). Fissata dopo che il codice di G esisteva, prima che D lo vedesse. Passata a G.
 - D misura da sé ciò che G dichiara sotto soglia: eventi (69 occorrenze, 4 promemoria), piani 2 su 3, pixel a interruttore spento.
 - B: un verdetto solo, B1–B20, sulla testa unica.
+
+## 14:21Z
+- 14:21Z D: riferimento su main, 60 eventi, 14 promemoria, 3 piani, 151 giorni: 471 eventi-giorno, 220 voci di studio, 10 promemoria con data. Calcolo indipendente uguale in 150 giorni su 151; il 28/03 l'app mostra 03:30 al posto delle 02:30 inesistenti, giusto.
+- B18: 16 schermate, stessa versione contro sé stessa 0 differenze per 3 giri; guasti messi apposta visti tutti.
+- D nota: con 14 giorni all'esame e calendario pieno il pianificatore non crea il piano. B apre R43 e chiede la prova di Ricalcola a pochi giorni.
