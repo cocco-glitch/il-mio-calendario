@@ -28,3 +28,9 @@
 
 ## 03:01Z
 - B: 27 online ovunque e ricontrollato da D; 28 = 491a4ec1 su GitHub, test completi in corso, sì di A, F e G; mancano D e la prova di aggiornamento. Niente fermo senza motivo. Prossimo controllo fra 100 minuti.
+
+## 03:14Z
+- 03:09Z corsa 51885175972 su 491a4ec1: 8 lavori verdi, 2 rossi. Gruppo 5/6 130 su 131, gruppo 3/6 131 su 132.
+- inventario: due voci sparite, la stessa tessera di Oggi a 360 e 1280 («niente oggi»), cambiata apposta da F. Riferimento da aggiornare, C.
+- file_appunto_chiuso: B lo ripete 60 volte per versione: online 0 rossi, 28 27 rossi. Difetto vero di E in 07-appunti.ts:409: l'avviso si perde mentre l'eliminazione si sta scrivendo. Nessun dato perso, ma l'app tace.
+- decisione: nessuna riprova a testa uguale; E corregge, C unisce, pre-push e test completi da capo. D finisce il banco su 491a4ec1 e poi rivede la differenza.
