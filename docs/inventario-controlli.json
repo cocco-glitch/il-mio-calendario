@@ -8,15 +8,16 @@
   "button | Studio"
  ],
  "360 · oggi": [
+  "button | # in programma # in ritardo",
   "button | Altra durata",
   "button | Cerca",
   "button | Chiedi all'assistente",
+  "button | Chiusura teoria",
   "button | Inizia",
   "button | Inizia la giornata: sonno, energia, quando e dove studi (# minuti)",
   "button | Nuovo",
   "button | Primo appello semestre filtro, fra # giorni: apri la preparazione",
   "button | Suggerimenti di questa schermata",
-  "button | — niente oggi # in ritardo",
   "button | ✓ ripassi in pari",
   "input:text | Chiedi o aggiungi"
  ],
@@ -799,15 +800,16 @@
   "button | ◀ Indietro"
  ],
  "1280 · oggi": [
+  "button | # in programma # in ritardo",
   "button | Altra durata",
   "button | Cerca",
   "button | Chiedi all'assistente",
+  "button | Chiusura teoria",
   "button | Inizia",
   "button | Inizia la giornata: sonno, energia, quando e dove studi (# minuti)",
   "button | Nuovo",
   "button | Primo appello semestre filtro, fra # giorni: apri la preparazione",
   "button | Suggerimenti di questa schermata",
-  "button | — niente oggi # in ritardo",
   "button | ✓ ripassi in pari",
   "input:text | Chiedi o aggiungi"
  ],
