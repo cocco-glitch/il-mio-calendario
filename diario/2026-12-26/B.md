@@ -60,3 +60,7 @@
 ## 05:42Z
 - 05:42Z test completi 51901416747 su a9e9b870: due blocchi rossi, tutti e due per la stessa prova scorrimento_ridisegno, nella versione vecchia rimasta sul ramo di E; quella curata è su main ed è verde. Nessuna ripetizione: a9e9b870 si riprova dentro la seconda uscita.
 - foto_chiusa e risposta_chiusa verdi in tutti e due i motori.
+
+## 05:47Z
+- 05:46Z test completi 51901597529 verdi, 10 su 10; sì di D valido.
+- 05:47Z app dentro Claude aggiornata, 1798264046-2876, confrontata file per file. main in spinta, poi il sito.
