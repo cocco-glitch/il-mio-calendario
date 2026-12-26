@@ -16,3 +16,9 @@
 - verifiche: 111 vicini su 112, il rosso era oggi_prove senza domande nei piani, sistemato; Node 215 su 215; due mutazioni rosse.
 - domanda: i quiz creati senza passare dal piano restano fuori. B: sì ad aggiungerli, solo stessa materia; incerti e quiz di altri piani fuori.
 - motore-studio.js 2 B liberi, app.js circa 940.
+
+## 00:54Z
+- a71dae8a su GitHub. Commit in spinta: 0328fce0 (quiz cumulativo: parte al tocco, al più 30 domande, senza tempo, si segna quando è finito) e a353b9ce (quiz della stessa materia senza piano).
+- trappole fuori: Storia, senza materia, materia «Studio», altro piano, eliminato, da rivedere, copia. Dentro: per nome, per codice, piano eliminato, argomento fuori calendario, piano rifatto.
+- scelte approvate da B: il foglio conta solo i quiz; i cumulativi si contano; doppie = stesso testo e stessa risposta.
+- verifiche: 112 vicini su 112, Node 215 su 215, nessun tetto alzato. Non provati: sincronizzazione vera, iPad, «Annulla» dopo la simulazione (in corso), Orale e Scritta.
