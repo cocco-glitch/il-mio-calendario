@@ -166,3 +166,6 @@
 
 ## 13:01Z
 - B: 78095470 CI 51947684118 verde, 9 lavori su 9 (pubblicazione saltata, ramo); sì di D; 20 file di test e strumenti, 0 in src, public e build. Spinta su main partita alle 13:02Z; poi confronto del sito con il pacchetto pubW6. L'app dentro Claude non cambia.
+
+## 13:15Z
+- 13:15Z G: schizzo del Calendario pronto; B lo ha aperto (6 viste, nessun errore) e lo manda all'utente. Codice fermo fino al suo sì.
