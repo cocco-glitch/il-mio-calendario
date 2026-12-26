@@ -100,3 +100,7 @@
 - commit in attesa di spinta: c00128d3 Home dietro interruttore, 341e26b9 foto, a2e099f6 testi e flashcard, ae88c1c9 dati di E. Cinque punti di B fatti.
 - tempo misurato 31 minuti; stima del resto 2 h - 2 h 45, da rifare dopo Studio.
 - app.js: 86 byte liberi con l'aggancio, la correzione di F ne chiede 95: da risolvere fra G e F.
+
+## 09:38Z
+- stato: 393 test su 748, circa 113 minuti, perché il confronto parte da un ramo vecchio di 474 commit. 28 fatti, tutti verdi.
+- decisione di B: aspettare; un ramo nuovo vorrebbe il permesso dell'utente. home_rami in «Fumo WebKit» solo sul ramo di G. Intanto elenco di Studio e foto aggiornate.
