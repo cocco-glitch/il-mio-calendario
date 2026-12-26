@@ -1,4 +1,4 @@
-// 07-simulapiano.ts — la simulazione di un piano AI con le domande di quel piano, e la revisione delle sbagliate (chunk simula-piano.js, chiamato solo da ComponiQuiz).
+// 07-simulapiano.ts — la simulazione e il quiz cumulativo di un piano AI con le domande di quel piano, e la revisione delle sbagliate (chunk simula-piano.js, chiamato solo da ComponiQuiz).
 // 26/12/2026: prima leggeva solo le schede dei corsi, anche di altre materie. Ordine (deciso da B): 1) i quiz del piano, alternati per argomento; 2) per completare, le schede
 // studiate della stessa materia; 3) mai altre materie. Nessun archivio nuovo: le domande restano nei loro quiz e i risultati passano da ComponiQuiz.apriMisto.
 const SimulaPiano = (() => {
@@ -19,7 +19,7 @@ const SimulaPiano = (() => {
     const n = argomenti(p, 'quiz', doppie()).flat().length, s = schede(p).length ? 'le schede studiate di ' + nomeMateria(p.vincoliAI.materiaCodice) : '';
     return n ? plurale(n, 'domanda pronta', 'domande pronte') + ' nei quiz di questo piano, alternate per argomento' + (s ? '; se non bastano, ' + s : '') : s && 'Domande dal' + s;
   }
-  const vuoto = (p: PkPianoAI) => avviso('Questo piano non ha ancora domande per la simulazione.', 8000, undefined, [{ testo: 'Prepara la giornata', fn: () => conGiornata(p.id) }]);
+  const vuoto = (p: PkPianoAI) => avviso('Questo piano non ha ancora domande: creale con «Prepara la giornata».', 8000, undefined, [{ testo: 'Prepara la giornata', fn: () => conGiornata(p.id) }]);
 
   /** Il foglio della simulazione; senza nessuna domanda non si apre: si va a prepararle. */
   async function apri(p: PkPianoAI, pre: Partial<OpzComposto>): Promise<void> {
@@ -38,10 +38,10 @@ const SimulaPiano = (() => {
     if (!lista.length && precedenti.size) { avviso('Per una nuova combinazione servono altre domande in questo piano.'); return; }
     lista = lista.concat(ComponiQuiz.intreccia(gruppi.map(g => g.filter(gia)), o.n - lista.length));
     if (!lista.length) { if (formato === 'quiz') vuoto(p); else avviso('Nessuna domanda di questo piano è adatta a questo tipo di prova.', 6000); return; }
-    if (lista.length < o.n) avviso('Questo piano ha ' + plurale(lista.length, 'domanda', 'domande') + ' su ' + o.n + ' chieste. Ne aggiungi altre con «Prepara la giornata».', 8000);
+    if (o.esame && lista.length < o.n) avviso('Questo piano ha ' + plurale(lista.length, 'domanda', 'domande') + ' su ' + o.n + ' chieste. Ne aggiungi altre con «Prepara la giornata».', 8000);
     const n = new Set(lista.map(d => d.sk)).size;
-    await ComponiQuiz.apriMisto(lista, immagini, focus, { occh: '📝 Simulazione d\'esame · ' + plurale(lista.length, 'domanda', 'domande') + ' · ' + plurale(n, 'argomento', 'argomenti') + ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : ''),
-      titolo: o.titolo || p.titolo, esame: true, minuti: o.minuti, piano: p.id, voce: o.voce, penalita: o.penalita, formato, combinazione: { tipo: 'cumulativo', materie: [], n: o.n } }, undefined, o.strumenti);
+    await ComponiQuiz.apriMisto(lista, immagini, focus, { occh: (o.esame ? '📝 Simulazione d\'esame · ' : '📚 Quiz cumulativo · ') + plurale(lista.length, 'domanda', 'domande') + ' · ' + plurale(n, 'argomento', 'argomenti') + (o.esame ? ' · correzione alla fine' : '') + (o.minuti ? ' · ' + o.minuti + ' min' : ''),
+      titolo: o.titolo || p.titolo, esame: o.esame, minuti: o.minuti, piano: p.id, voce: o.voce, penalita: o.penalita, formato, combinazione: o.esame ? { tipo: 'cumulativo', materie: [], n: o.n } : undefined }, undefined, o.strumenti);
   }
 
   /** Le sole sbagliate di una simulazione, in Allenamento: dalle schede dei corsi e dai quiz creati in app. */
