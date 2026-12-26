@@ -73,3 +73,8 @@
 - esito: 6g.1.bp riprodotto; causa comune in idbCache: un'apertura fallita restava per tutta la sessione. MEDIO, già online: registrazione nuova 0 blocchi su 6, «Scarica» vuoto, «Nessuna copia» falso, ripristino di un backup vuoto.
 - commit b8729b74, locale, 5 file; tre test rossi sull'online e verdi con la cura; 16 vicini, suite 215 su 215; nessun tetto alzato. Guasto simulato in Chromium, frequenza su iPad non nota.
 - B: testo e riga NOVITÀ approvati; pre-push e spinta sul ramo di A; esce subito dopo la testa di C, con le prove WebKit di E. A elenca gli altri punti che tengono in memoria un fallimento.
+
+## 05:20Z
+- commit 5eff4759 (cura dell'archivio e riga NOVITÀ), pre-push verde.
+- elenco, riprodotti: app aperta senza rete, poi rete buona = sincronizzazione ferma fino al riavvio, 0 chiamate contro 102; app dentro Claude, AI, connettore e download spenti dopo un rifiuto; banca dei quiz. Quattro bassi solo letti. A posto: idbCache in tutti e 5 gli usi, moduli a richiesta, OCR, figure, Google Calendar, ponte.
+- decisioni di B: sì a 1 solo nel caricamento dello script, senza toccare token e consenso; sì a 2 senza cicli in sottofondo né permessi ripetuti; sì a 3 se è una riga; il resto dopo l'11/01.
