@@ -77,3 +77,9 @@
 ## 05:49Z
 - limiti fissati prima del codice, 20 giri per caso: avvio senza rete = sincronizza da sola 20 su 20 entro 90 s; rete buona = una richiesta sola; 10 minuti senza rete = al massimo 12 tentativi, mai due nello stesso secondo; script che non arriva mai = app usabile e stato vero; permessi mai più di oggi e 0 finestre da sole; accesso, cambio account e scollega come oggi, e chi è uscito durante l'attesa non viene ricollegato. App dentro Claude e banca: 0 dati persi. Un punto mancato = NO.
 - A: riga NOVITÀ mandata a C per l'unione. Precisazione: dopo un avvio senza rete, in quella sessione «Accedi» può servire ogni volta che scade l'ora; riaprendo torna normale. Vicini 18, non 19.
+
+## 05:59Z
+- raggiunte: rete tornata 20 su 20 (online 0 su 4), rete buona una richiesta sola 20 su 20, 0 tentativi in 10 minuti senza rete, 0 finestre, 0 ricollegati su 5.
+- NON raggiunta, B4: richiesta appesa, stato fermo su «Sincronizzo…» 12 minuti e mezzo, anche a rete tornata. Identico online: non è una regressione. Soglia non spostata.
+- decisione di B: tempo massimo di 20 s in script(), a condizione che uno script che arriva dopo 40 s finisca comunque sincronizzato. A corregge, C unisce sopra d750b03f, D riprova.
+- accettato: con lo script rifiutato e il browser in rete, un tentativo per modifica, 0 da fermo.
