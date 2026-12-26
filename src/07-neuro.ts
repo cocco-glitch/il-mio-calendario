@@ -33,7 +33,6 @@ const Neuro = (() => {
   const TIPI_DISTR: TipoDistr[] = ['misconception', 'inversione_causa', 'confusione_termine', 'caso_limite', 'plausibile_generico'];
   // 4a (06/12, scelta dell'utente): 30 tentativi per domanda (prima 10), così le domande difficili restano rigiocabili per la calibrazione
   const MAX_LOG = 30, EASE0 = 2.5, EASE_MIN = 1.3, BREAKER = 15, MAX_PAROLE_MICRO = 120, MAX_TOKEN_MICRO = 350;
-  const STATI_PIPE: StatoPipe[] = ['bozza', 'pronta', 'verificata'];
   const str = (x: any) => typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '';
 
   // ---------- 1. metadati ----------
@@ -368,9 +367,6 @@ const Neuro = (() => {
     if (tipo === 'fill') { y.a = Array.isArray(g.a) && g.a.length ? g.a : g.o; delete y.o; }
     return y;
   }
-  /** Scout B1 19/12: c'è JSON da leggere? Un'apertura di struttura ([{  ["  {"  anche con virgolette tipografiche), ovunque nel testo
-   *  (preambolo del chatbot, ```json). Prima bastava una «[»: le pagine del libro con «[p. N]» finivano nel lettore JSON e davano errore. */
-  const sembraJson = (t: string): boolean => /\[\s*[{"“]|\{\s*["“]/.test(String(t || ''));
   /** Testo incollato (JSON sporco, pacchetto .imcpack o {domande|questions:[…]}) → domande pulite. */
   function importa(t: string, sk: string): { domande: any[]; scartate: number; riparazioni: string[]; errore?: string } {
     const p = parseTollerante(t);
@@ -398,17 +394,8 @@ const Neuro = (() => {
 
   // ---------- 6d. export ----------
 
-  // ---------- 7. pipeline di studio ----------
-  const statoPipe = (x: any): StatoPipe => STATI_PIPE.includes(x) ? x : 'bozza';
-  function copertura(domande: any[]): { quizBankCount: number; bloom: Record<BloomN, number>; mancanti: BloomN[]; pct: number } {
-    const b: Record<BloomN, number> = { 1: 0, 2: 0, 3: 0, 4: 0 }; for (const d of domande) b[bloom(d)]++;
-    const mancanti = ([1, 2, 3, 4] as BloomN[]).filter(k => !b[k]);
-    return { quizBankCount: domande.length, bloom: b, mancanti, pct: Math.round((4 - mancanti.length) * 25) };
-  }
-  const prossimoStato = (s: StatoPipe): StatoPipe => STATI_PIPE[(STATI_PIPE.indexOf(statoPipe(s)) + 1) % 3];
-
   return { LENTI, MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
     bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
     interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker,
-    calcola, varianti, cloze, parseTollerante, sembraJson, importa, formaMultipla, formaCoppie, deduplica, copertura, prossimoStato };
+    calcola, varianti, cloze, parseTollerante, importa, formaMultipla, formaCoppie, deduplica };
 })();

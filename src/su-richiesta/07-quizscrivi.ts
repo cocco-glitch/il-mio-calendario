@@ -83,8 +83,8 @@ const QuizScrivi = (() => {
       svuota(box);
       if (!stepId) { box.hidden = true; return; }
       box.hidden = false;
-      const p = statoPipe(stepId), dom = archivio().filter(d => Neuro.stepDi(d) === stepId || d.sk === stepId || d.subtopic === stepId), cop = Neuro.copertura(dom);
-      const giro = (k: 'schedaProlissa' | 'schedaCondensata') => { const r = statoPipe(stepId); (r as any)[k] = Neuro.prossimoStato(r[k]); Stato.salva(r, true); disegna(); };
+      const p = statoPipe(stepId), dom = archivio().filter(d => Neuro.stepDi(d) === stepId || d.sk === stepId || d.subtopic === stepId), cop = ScriviQuiz.copertura(dom);
+      const giro = (k: 'schedaProlissa' | 'schedaCondensata') => { const r = statoPipe(stepId); (r as any)[k] = ScriviQuiz.prossimoStato(r[k]); Stato.salva(r, true); disegna(); };
       box.append(h('div.gruppo-titolo', null, 'Pipeline di studio · ' + stepId),
         h('div.chips', null,
           h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaProlissa') }, 'Scheda prolissa: ' + ICONA_PIPE[p.schedaProlissa]),
@@ -153,7 +153,7 @@ const QuizScrivi = (() => {
     };
     const daTesto = (t: string) => {
       if (!t.trim()) { avviso('Incolla prima qualcosa.'); return; }
-      if (!Neuro.sembraJson(t)) return daCloze(t);   // scout D (19/12): niente avviso «Non vedo JSON»: l'anteprima dice già «N domande dal testo, senza AI»
+      if (!ScriviQuiz.sembraJson(t)) return daCloze(t);   // scout D (19/12): niente avviso «Non vedo JSON»: l'anteprima dice già «N domande dal testo, senza AI»
       const r = Neuro.importa(t, idQuiz);
       if (r.errore && !r.domande.length) { avviso(r.errore, 6000); return; }
       mostra(r.domande, [r.riparazioni.length ? 'Riparato: ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
