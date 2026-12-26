@@ -48,3 +48,6 @@
 ## 04:58Z
 - tolte: attese di 10 s dopo un PDF in un appunto e dopo il ripristino di un backup; attesa della correzione nelle risposte scritte; una sola foto alla volta nell'app dentro Claude (ora entrano, ma restano su quel dispositivo); mazzi da un dispositivo solo; una finestra nel Centro quiz; non togliere parti di un libro in uso; «Fatto» invece di «Annulla» nel richiamo.
 - restano: 10 s dopo carte, corsi o appunti importati da Drive; sincronizzare tutti prima di «Ricalcola»; simulazione a metà solo sul dispositivo dov'è nata; nuova: un paio di secondi dopo l'ultima risposta di un quiz, un'eliminazione o «Ricalcola» (R28, prossima uscita).
+
+## 04:59Z
+- le voci arrivate col 27 e col 28 passano a ONLINE, dopo il confronto dei commit con main (stesso commit o stesso titolo) e i sì già dati da D e G.
