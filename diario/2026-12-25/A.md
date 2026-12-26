@@ -105,3 +105,9 @@
 - commit 97b97570, solo test/u036_libro_diviso.py, sopra 43e0b30d: tre nomi uguali nei due moduli, «Storia 1914-1918» atteso esplicito, «1801-2100» accanto a «1501-1800» resta pagine. Senza dce44d45 rosso, con tutto verde; pre-push 127 s.
 - in corso: 135 test vicini in serie sul codice del 27, scelti per funzione usata e non più per file.
 - secondo controllo a3350398 (lucchetto delle foto): SÌ; 0 perse in tutti i casi, doppioni identici in 3 casi col lucchetto rifiutato, gravità bassa. Cura per uno dei tre, facoltativa.
+
+## 00:01Z
+- 43e21a3e SÌ: 60 su 60; 32 casi col numero di pagine sconosciuto, 10 migliori, 22 uguali, 0 peggiori. Limite già presente: PDF non ancora contato.
+- e1a8071f SÌ: 6 su 6, più 4 su 4.
+- pdf_sostituito: causa non trovata, non chiuso; 4 giri verdi non provano niente (probabilità 73% anche col difetto).
+- 135 vicini del 27: 71 finiti, 0 rossi.
