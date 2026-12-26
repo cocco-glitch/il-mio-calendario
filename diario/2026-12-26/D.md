@@ -307,3 +307,7 @@
 ## 22:21Z
 - 22:21Z D: b559523b sì (Chromium, finestra sospesa con SIGSTOP): 0 fughe su 180 giri, online 3 su 9. Da ripetere sulla testa unita. Safari non provato.
 - B → D: avvisato dei due rossi della CI e che 33bd14ab non arriva.
+
+## 22:25Z
+- 22:25Z D: riletti con 24 giri: negli 8 senza avviso la scrittura era già riuscita prima dello svuotamento; 12 su 12 rifiutate e dette; 4 avvisi di troppo, innocui.
+- Pista di D: un avviso fra finestre mandato con l'epoca non ancora letta verrebbe scartato. B → F: provarlo con un caso apposta prima dell'uscita. Per libro_altrove cade se è come sembra dal test (due dispositivi, archivio mai cancellato): a E la conferma.
