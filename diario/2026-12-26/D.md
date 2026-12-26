@@ -98,3 +98,7 @@
 - esito 74fd32b4: SÌ condizionato. Script lento 40 s 20 su 20; appeso, lo stato esce da «Sincronizzo…»; dopo l'uscita 0 ricollegati su 40, 0 chiamate a Drive; CSP accesa 5 su 5; vicini 10 file su 10, 407 controlli.
 - NON raggiunta: arrivo tardivo dopo un secondo già riuscito = una sincronizzazione in più, 6 su 6. Danno: nessuno, 5 su 5 modifiche arrivate, 0 doppioni. Decisione di B: limite accettato, R34 c.
 - non provati: due account con script appeso, uscita e nuovo accesso durante l'attesa, Safari e iPhone, Google vero.
+
+## 07:18Z
+- limiti: d153ced8 e 74fd32b4 alternate, 8 prove insieme su 4 processori. altro_account 24 giri per versione, fino a 480 ingressi ciascuna; cambio_account 20 giri; «Accedi» toccato una volta con lo script a 0, 1, 3, 10 s, 20 giri per casella.
+- criterio: Fisher a due code sui giri rossi; p sotto 0,05 = peggio; altrimenti «non si distingue», con la differenza che si sarebbe potuta vedere; «uguale» solo se il meccanismo è lo stesso.
