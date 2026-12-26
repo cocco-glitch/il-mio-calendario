@@ -214,3 +214,10 @@
 - Correzione: le sessioni del piano non si trascinano nemmeno oggi (08-viste.ts:460, verificato da B). D aggiorna B16.
 - 60ca45a8 in spinta, 108 prove verdi, limite 15:03Z; se scade non si ripete, si spinge la testa unica.
 - Non girati: 47 Node, base, prestazioni completa, interruttore spento, circa 390 Python, WebKit, VoiceOver, telefono vero.
+
+## 14:48Z
+- 14:49Z G: 97cdde81 e a91d638c, solo in locale. Icona accanto all'ora, orologio su «Vedi a ore», conto degli scaduti in rosso, foto della settimana 9-15 novembre.
+- Promemoria scaduti: riquadro in Home (home_rami R21). Con uno scaduto «Rimaste indietro» perde la scritta «Sposta», il tocco apre lo stesso elenco.
+- «Sposta» 10 su 10 da tre strade; B12 con 976 occorrenze e 58 promemoria, 0 differenze.
+- Spinta di 60ca45a8: 394 prove su 420, nessun rosso, limite 15:03Z.
+- B → G: spinta a pezzi, gancio intatto, cartella ferma al commit provato.
