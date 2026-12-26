@@ -13,6 +13,7 @@ let pienaDetta = 0;
 /** Se `e` è «memoria piena» lo dice (al massimo una volta al minuto), con «Apri» verso lo spazio in Dati e backup; `cosa` = ciò che non si è salvato. */
 function segnalaPiena(e: unknown, cosa: string): boolean {
   if (!memoriaPiena(e)) return false;
+  indexedDB.deleteDatabase('imc-chat');   // 26/12: le chat salvate con Wind cedono il posto alle modifiche, che si ritentano da sole
   if (Date.now() - pienaDetta > 60000 && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
   return true;
 }

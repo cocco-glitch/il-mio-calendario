@@ -1,0 +1,71 @@
+"""26/12/2026 (N59, sì dell'utente): le ultime 30 chat con Wind, solo su questo dispositivo (07-rami8chat.ts, archivio imc-chat).
+- W1 trenta: la 31ª toglie la più vecchia; 40 messaggi e 16.000 caratteri per chat, 200.000 in tutto; a Wind tornano al più 12 messaggi e 6.000 caratteri, da una domanda;
+- W2 non sono record: né in Drive, né nel backup, né in localStorage;
+- W3 sono di un account: chi è uscito senza cancellare le ritrova, un altro non le vede mai, e se ne resta una indietro si toglie;
+- W4 «Cancella i dati» le toglie; dove l'archivio non c'è non lo crea e non aspetta;
+- W5 due finestre: la stessa chat continuata di qua e di là diventa due chat; cancellata di là non torna; una finestra ferma 4,5 s mentre l'altra cancella tutto non ne fa ricomparire nessuna;
+- W6 il browser dice «memoria piena»: le chat cedono il posto e la modifica si salva da sola; una chat che non ci sta lo dice, senza errori."""
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url, chiudi_rete, attesa
+srv, BASE = servi(); err = []
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
+    if not c: err.append(m)
+CARICA = "() => caricaChunk('wind-rami.js', () => typeof ChatWind !== 'undefined').then(() => 1)"
+ELENCO = "() => ChatWind.elenco().then(l => l.map(c => c.t))"
+SALVA = "async ([t, n, lung]) => { const m = []; for (let i = 0; i < n; i++) m.push({ role: i % 2 ? 'assistant' : 'user', content: (i ? 'riga ' + i + ' ' : t).padEnd(lung, '.') }); const c = { id: '', quando: 0, fin: 0, m }; return [await ChatWind.salva(c), c.id]; }"
+# ciò che c'è davvero nell'archivio, senza passare dal codice che filtra
+CRUDO = "async () => (await indexedDB.databases()).some(d => d.name === 'imc-chat') ? new Promise((ok, ko) => { const q = indexedDB.open('imc-chat'); q.onerror = () => ko(q.error); q.onsuccess = () => { const d = q.result; if (!d.objectStoreNames.length) { d.close(); return ok([]); } const g = d.transaction('chat').objectStore('chat').getAll(); g.onsuccess = () => { d.close(); ok(g.result.map(r => r.t)); }; }; }) : null"
+CHI = "e => { localStorage.setItem('imc-accLocale', JSON.stringify(e)); localStorage.setItem('imc-email', JSON.stringify(e)); Drive.stato.email = e; }"
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def contesto():
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); chiudi_rete(c, forza=True); return c
+    def apri(c, carica=True):
+        g = c.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
+        if carica: g.evaluate(CARICA)
+        return g
+    c = contesto(); g = apri(c)
+    for i in range(31): g.evaluate(SALVA, ['Domanda %02d ' % i, 2, 20])
+    l = [x.strip('. ') for x in g.evaluate(ELENCO)]; ok(l == ['Domanda %02d' % i for i in range(30, 0, -1)], 'W1 trentuno chat: ne restano trenta, dalla più nuova, senza la prima', l)
+    g.evaluate(SALVA, ['Lunga ', 60, 30]); m = g.evaluate("() => ChatWind.elenco().then(l => l[0].m)"); ok(len(m) == 40 and m[0]['role'] == 'user' and m[-1]['content'].startswith('riga 59'), 'W1 sessanta messaggi: restano gli ultimi quaranta, da una domanda', len(m))
+    g.evaluate(SALVA, ['Pesante ', 30, 3000]); m = g.evaluate("() => ChatWind.elenco().then(l => l[0].m)"); n = sum(len(x['content']) for x in m); ok(8000 < n <= 16000 and m[0]['role'] == 'user', 'W1 una chat sta in 16.000 caratteri (%d)' % n, n)
+    q = g.evaluate("m => ChatWind.contesto(m)", m + m); n = sum(len(x['content']) for x in q); ok(0 < len(q) <= 12 and n <= 6000 and q[0]['role'] == 'user', 'W1 «Riprendi» manda %d messaggi e %d caratteri' % (len(q), n), n)
+    for i in range(20): g.evaluate(SALVA, ['Grossa %02d ' % i, 8, 2000])
+    n = g.evaluate("() => ChatWind.elenco().then(l => [l.length, l.reduce((s, c) => s + c.m.reduce((n, x) => n + x.content.length, 0), 0)])"); ok(n[1] <= 200000 and n[0] >= 12, 'W1 in tutto %d chat e %d caratteri, al più 200.000' % tuple(n), n)
+    q = g.evaluate("() => [JSON.stringify(Stato.esportaTutto()), JSON.stringify({ ...localStorage })].map(t => /Grossa|Pesante|imc-chat/.test(t))"); ok(q == [False, False], 'W2 non sono nei record (Drive e backup) né in localStorage', q)
+    # W3
+    g.evaluate("() => ChatWind.cancella()"); ok(g.evaluate(CRUDO) == [], 'W4 «Cancella tutte»: l’archivio è vuoto'); g.evaluate(CHI, 'uno@example.com'); g.evaluate(SALVA, ['Di UNO', 2, 6]); ok(g.evaluate(ELENCO) == ['Di UNO'], 'W3 UNO vede la sua')
+    g.evaluate("() => { Drive.stato.email = ''; }"); a = g.evaluate(ELENCO); r = g.evaluate(SALVA, ['Da uscito', 2, 9]); ok(a == [] and g.evaluate(CRUDO) == ['Di UNO'], 'W3 «Esci» senza cancellare: non si vedono e non se ne scrivono', [a, r])
+    g.evaluate(CHI, 'uno@example.com'); ok(g.evaluate(ELENCO) == ['Di UNO'], 'W3 rientrato UNO, tornano')
+    g.evaluate(CHI, 'due@example.com'); a = g.evaluate(ELENCO); ok(a == [] and g.evaluate(CRUDO) == [], 'W3 rimasta indietro col conto di un altro: DUE non la vede, e non è più sul dispositivo', a); c.close()
+    # W4 dalla funzione di sempre
+    c = contesto(); g = apri(c); g.evaluate(CHI, 'uno@example.com'); g.evaluate(SALVA, ['Di UNO', 2, 6]); ok(g.evaluate(CRUDO) == ['Di UNO'], 'W4 c’è'); g.evaluate("() => Privacy.svuotaAccount()"); ok(g.evaluate(CRUDO) == [], 'W4 «Cancella i dati»: l’archivio è vuoto', g.evaluate(CRUDO)); c.close()
+    c = contesto(); g = apri(c, False); r = g.evaluate("async () => { const t = performance.now(); const si = await Privacy.svuotaAccount(); return [si, performance.now() - t, (await indexedDB.databases()).map(d => d.name)]; }"); ok(r[0] is True and 'imc-chat' not in r[2] and r[1] < 2000, 'W4 senza chat: non crea l’archivio e finisce in %d ms' % r[1], r); c.close()
+    # W5
+    c = contesto(); g = apri(c); d = apri(c); X = "async t => { __c.m.push({ role: 'user', content: t }, { role: 'assistant', content: 'sì' }); return ChatWind.salva(__c); }"
+    g.evaluate("() => { window.__c = { id: '', quando: 0, fin: 0, m: [] }; }"); g.evaluate(X, 'Inizio'); d.evaluate("async () => { const v = (await ChatWind.elenco())[0]; window.__c = { id: v.id, quando: v.quando, fin: v.m.length, m: v.m }; }"); g.evaluate(X, 'Di qua'); d.evaluate(X, 'Di là')
+    r = g.evaluate("() => ChatWind.elenco().then(l => l.map(c => c.m.filter(x => x.role === 'user').map(x => x.content)))"); ok(sorted(r) == [['Inizio', 'Di là'], ['Inizio', 'Di qua']], 'W5 la stessa chat in due finestre: due chat, niente di perso', r)
+    d.evaluate("() => ChatWind.cancella()"); g.evaluate(X, 'Dopo'); r = g.evaluate("() => ChatWind.elenco().then(l => l.map(c => c.m.filter(x => x.role === 'user').map(x => x.content)))"); ok(r == [['Dopo']], 'W5 cancellata di là: qui restano solo i messaggi scritti dopo', r); c.close()
+    for caso in ('cancella', 'entra DUE'):
+        c = contesto(); g = apri(c); d = apri(c)
+        for x in (g, d): x.evaluate(CHI, 'uno@example.com')
+        d.evaluate(SALVA, ['Prima', 2, 5])
+        # la finestra d si blocca 4,5 s e, prima di sentire le altre, salva una chat
+        g.evaluate("() => { window.__svuota = null; }"); d.evaluate("() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 4500); window.name = 'ferma'; void ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Tardi' }] }); }, 0); }")
+        g.evaluate("() => Privacy.svuotaAccount()")
+        if caso != 'cancella': g.evaluate(CHI, 'due@example.com')
+        ok(attesa(d.wait_for_function, "() => window.name === 'ferma'", timeout=20000), 'W5 %s: la finestra ferma si è svegliata' % caso); attesa(d.wait_for_selector, '.tabbar', timeout=9000)
+        n = apri(c); a = n.evaluate(ELENCO); r = n.evaluate(CRUDO); ok(a == [] and r == [], 'W5 %s: alla riapertura nessuna chat di UNO, né a schermo né nell’archivio' % caso, [a, r]); c.close()
+    # W6 il browser risponde QuotaExceededError (simulato: la quota finta di Chromium non vale per IndexedDB, misurato il 26/12)
+    c = contesto(); g = apri(c)
+    for i in range(12): g.evaluate(SALVA, ['Grossa %02d ' % i, 8, 2000])
+    g.evaluate("""() => { const o = IDBDatabase.prototype.transaction, via = IDBFactory.prototype.deleteDatabase; window.__pieno = 'records'; window.__no = 0; window.__tolte = 0;
+      IDBFactory.prototype.deleteDatabase = function (n) { if (n === 'imc-chat') { __tolte++; if (__pieno === 'records') __pieno = ''; } return via.call(this, n); };
+      IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); if (a[0] === __pieno && a[1] === 'readwrite') { __no++; Object.defineProperty(t, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); setTimeout(() => { try { t.abort(); } catch (_) {} }, 0); } return t; };
+      Stato.salva({ id: 'ev-pieno', type: 'evento', updatedAt: 0, titolo: 'Da non perdere', inizio: '2027-01-12T10:00', fine: '2027-01-12T11:00' }); }""")
+    f = g.evaluate("async () => { const t = Date.now(); while (Date.now() - t < 25000) { if (await DB.uno('ev-pieno')) return true; await new Promise(r => setTimeout(r, 100)); } return false; }"); r = g.evaluate("() => [__no, __tolte]"); l = g.evaluate(ELENCO); ok(f and r[0] >= 1 and r[1] >= 1 and l == [], 'W6 disco pieno: le chat cedono il posto e la modifica si salva da sola', [f, r, l])
+    g.evaluate("() => { __pieno = 'chat'; __no = 0; }"); r = g.evaluate(SALVA, ['Non ci sta', 8, 200]); n = g.evaluate('() => __no'); ok(r[0] is False and n == 3, 'W6 una chat che non ci sta: prova a tenerne meno, poi dice di no, senza errori', [r, n])
+    g.evaluate("() => { __pieno = ''; }"); r = g.evaluate(SALVA, ['Ora sì', 2, 20]); ok(r[0] is True and len(g.evaluate(ELENCO)) == 1, 'W6 tornato lo spazio, si salva', r); c.close()
+    b.close()
+srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); raise SystemExit(1 if err else 0)

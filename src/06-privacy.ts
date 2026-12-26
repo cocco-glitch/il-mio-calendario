@@ -74,7 +74,7 @@ const Privacy = (() => {
       return !await caches.has('imc-testo-pdf') && (dopo || !await caches.has('imc-pdf'));
     } catch (e) { console.warn('Privacy: PDF non cancellati', e); return false; }
   }
-  /** Gli archivi fuori da Stato. `da` = si sta ritentando una cancellazione di quell'ora. */
+  /** Gli archivi fuori da Stato (imc-chat: le chat con Wind, 07-rami8chat.ts). `da` = si sta ritentando una cancellazione di quell'ora. */
   async function resto(da = 0): Promise<boolean> {
     if (!da) try { localStorage.setItem(KRESTO, Date.now() + ' ' + (accLocale() ? hashEmail(accLocale()) : '')); } catch (_) { /* pieno: come senza segno */ }
     if (!da) await Allegati.svuota();   // anche ciò che ha in memoria
@@ -82,7 +82,7 @@ const Privacy = (() => {
       const reg: string[] = []; let letto = !da;
       if (da) { await conProteggi(); const l = await Proteggi.negozio<RegAudio[]>('readonly', r => r.getAll()); l?.forEach(m => { if (Date.parse(m.quando) > da) reg.push(m.id); }); letto = !!l; }
       if (!letto) continue;   // forse c'è una lezione nata dopo: non si butta niente alla cieca
-      si = (await Promise.all([vuotaCache(!!da), ...([['imc-coda-quiz'], ['imc-allegati', da ? Allegati.attesa : undefined], ['imc-audio', da ? () => reg : undefined]] as [string, (() => string[])?][]).map(async ([n, s]) => await vuota(n, s) || i > 0 && !s?.()[0] && await butta(n))])).every(Boolean);
+      si = (await Promise.all([vuotaCache(!!da), ...([['imc-coda-quiz'], ['imc-chat'], ['imc-allegati', da ? Allegati.attesa : undefined], ['imc-audio', da ? () => reg : undefined]] as [string, (() => string[])?][]).map(async ([n, s]) => await vuota(n, s) || i > 0 && !s?.()[0] && await butta(n))])).every(Boolean);
     }
     if (si) localStorage.removeItem(KRESTO); return si;
   }

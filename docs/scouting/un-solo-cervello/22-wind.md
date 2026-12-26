@@ -15,7 +15,7 @@ Stato: **solo schizzo**, dati e risposte inventati, nessun codice dell'app. L'ut
 
 1. **Wind:** il campo è la cosa principale. Mentre scrivi dice che cosa farà: «Creo un evento…» o «Lo chiedi a Wind». Sotto, quattro rami: Studia ora, Aggiungi, Guida, Riprendi. In fondo quattro radici: Chat, Carattere, Aspetto, Novità.
 2. **Chat:** a tutta pagina, col campo fermo sopra la barra. Ciò che crea dati o spende token parte solo con un tocco, come oggi.
-3. **iPad:** mappa a sinistra, conversazione a destra. Un campo solo, a sinistra, che scrive nella chat che si vede; «Riprendi» propone una chat diversa da quella aperta.
+3. **iPad:** mappa a sinistra, conversazione a destra, un campo solo. All'apertura il campo sta a sinistra con la mappa e a destra ci sono le chat recenti; con una chat aperta il campo passa in fondo al pannello di destra; «Nuova chat» lo riporta a sinistra.
 4. **Dentro libro, quiz e lezione non cambia niente:** lì Wind resta il foglio di oggi, perché vede la pagina aperta.
 
 ## Dov'era → dove va
@@ -43,9 +43,12 @@ Stato: **solo schizzo**, dati e risposte inventati, nessun codice dell'app. L'ut
 
 Oggi la conversazione sparisce quando l'app si chiude (`storia`, `07-mascotte.ts:92`). Sì dell'utente alle ultime 30, il 26/12.
 
-- **Dove:** solo su questo dispositivo, in `localStorage` alla chiave `imc-chat`. Non è un record, quindi non entra in Drive, nella sincronizzazione né nel backup. Il prefisso `imc-` la fa già cancellare da `Privacy.pulisciLocalStorage` con «Esci e cancella» e al cambio di account (`06-privacy.ts:106`); in più porta l'impronta dell'account, e se non è quella giusta non si mostra.
-- **Tetti proposti:** 30 chat; per chat 40 messaggi e 16.000 caratteri, poi cadono i primi; in tutto al più 480.000 caratteri. Solo testo.
-- **Memoria piena:** si tolgono le più vecchie e si riprova; se non basta, la chat continua e lo dice una volta.
+- **Dove:** solo su questo dispositivo, in un archivio IndexedDB a parte, `imc-chat` (`src/su-richiesta/07-rami8chat.ts`). Non è un record, quindi non entra in Drive, nella sincronizzazione né nel backup; non è in `localStorage`, dove toglierebbe posto alla copia d'emergenza. Lo svuotano «Esci e cancella», «Cancella i dati» e il cambio di account, con gli altri archivi (`resto()` in `src/06-privacy.ts`).
+- **Di chi:** ogni chat porta l'impronta dell'account e l'ora dell'ultima cancellazione vista dalla finestra che l'ha scritta. Si controllano alla lettura: quelle che non tornano non si vedono e si tolgono. Con «Esci soltanto» restano, nascoste, finché non rientra lo stesso account.
+- **Due finestre:** la stessa chat continuata di qua e di là diventa due chat; una chat cancellata altrove non torna.
+- **Tetti:** 30 chat; per chat 40 messaggi e 16.000 caratteri, poi cadono i primi; in tutto al più 200.000 caratteri. Solo testo.
+- **Memoria piena:** prima vengono le modifiche: se il browser dice che lo spazio è finito, le chat si tolgono e la modifica si ritenta da sola (`segnalaPiena`, `src/01-util.ts`). Se è una chat a non starci, se ne tengono meno; se non basta, la conversazione continua e lo dice una volta. **Limite misurato il 26/12:** con il disco del computer pieno davvero, Chromium risponde `DataError` e non `QuotaExceededError`: l'app lo segnala come modifica non salvata, ma le chat non cedono il posto.
 - **Cancellare:** una per una, e tutte con conferma. La 31ª toglie la più vecchia.
 - **Riprendi:** a Wind vanno gli ultimi 12 messaggi, il limite che c'è già (`07-mascotte.ts:192`), e al più 6.000 caratteri.
-- **Dentro Claude:** che `localStorage` resti da un'apertura all'altra non è dimostrato. Finché non lo è, lì «Chat» e «Riprendi» non compaiono.
+- **Dentro Claude:** che i dati restino da un'apertura all'altra non è dimostrato. Finché non lo è, lì «Chat» e «Riprendi» non compaiono.
+- **Aperto:** una finestra ferma mentre un'altra cancella tutto può riscrivere una chat dopo la cancellazione. Alla riapertura non si vede e si toglie (`test/chat_wind.py`, W5, fermo di 4,5 s); fino ad allora il testo resta sul disco. Si chiude con la cura R44 delle due finestre.

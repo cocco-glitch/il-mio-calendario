@@ -1,0 +1,48 @@
+// 07-rami8chat.ts — N59 (26/12/2026, sì dell'utente): le ultime 30 chat con Wind, solo su questo dispositivo. Chunk wind-rami.js.
+// Un archivio a parte ('imc-chat'), non record: così non entrano in Drive, nella sincronizzazione né nel backup, e non tolgono posto alla copia d'emergenza (localStorage).
+// Lo svuota Privacy con gli altri archivi («Esci e cancella», «Cancella i dati», cambio di account); a memoria piena lo toglie segnalaPiena: prima vengono le modifiche.
+interface MessaggioW { role: 'user' | 'assistant'; content: string }
+/** `chi` = impronta dell'account ('' = nessuno); `e` = l'ultima cancellazione dei dati quando la finestra è nata: una rimasta indietro scrive un valore vecchio, e quella chat non si mostra più. */
+interface ChatW { id: string; chi: string; e: number; quando: number; t: string; m: MessaggioW[] }
+/** La chat aperta: `quando` e `fin` = com'era all'ultimo salvataggio (data, numero di messaggi). */
+interface ChatOra { id: string; quando: number; fin: number; m: MessaggioW[] }
+const ChatWind = (() => {
+  const NOME = 'imc-chat', QUANTE = 30, MESSAGGI = 40, PER_CHAT = 16000, TUTTE = 200000, CONTESTO = 6000;
+  const segno = () => DB.segno()?.t || 0, nata = segno();
+  /** null = adesso non si può dire di chi sono: chi è uscito senza cancellare le ritrova quando rientra. */
+  const chi = (): string | null => { const a = Privacy.accLocale(); return !a ? '' : (Drive.stato.email || '').toLowerCase() === a ? hashEmail(a) : null; };
+  /** Dentro Claude non è dimostrato che i dati restino da un'apertura all'altra: lì niente chat salvate. */
+  const attiva = (): boolean => !IN_ARTEFATTO && typeof indexedDB !== 'undefined' && chi() !== null && segno() === nata;
+  /** Una transazione, con la connessione aperta e richiusa: se restasse aperta, chi cancella tutto dovrebbe aspettarla. */
+  const tx = (f: (s: IDBObjectStore) => void): Promise<void> => new Promise((ok, ko) => {
+    const rq = indexedDB.open(NOME, 1); rq.onupgradeneeded = () => { rq.result.createObjectStore('chat', { keyPath: 'id' }); }; rq.onerror = () => ko(rq.error);
+    rq.onsuccess = () => { const d = rq.result, t = d.transaction('chat', 'readwrite'); d.onversionchange = () => d.close();
+      t.oncomplete = () => { d.close(); ok(); }; t.onerror = t.onabort = () => { d.close(); ko(t.error); }; f(t.objectStore('chat')); };
+  });
+  /** Le chat di chi c'è adesso, dalla più nuova. Le altre sono rimaste indietro (un altro account, dati già cancellati): via. */
+  const mie = (s: IDBObjectStore, f: (l: ChatW[]) => void): void => { const di = chi(), q = s.getAll(); q.onsuccess = () => { const l: ChatW[] = [];
+    for (const r of q.result as ChatW[]) if (r.e === nata && (!r.chi || r.chi === di)) l.push(r); else s.delete(r.id); f(l.sort((a, b) => b.quando - a.quando)); }; };
+  const lunga = (m: MessaggioW[]) => m.reduce((n, x) => n + x.content.length, 0);
+  /** Gli ultimi messaggi entro un numero e una lunghezza; si comincia sempre da una domanda. */
+  function ultimi(m: MessaggioW[], quanti: number, car: number): MessaggioW[] {
+    let l = m.slice(-quanti).map(x => ({ role: x.role, content: x.content.slice(0, car / 2) })); while (l.length && (lunga(l) > car || l[0].role !== 'user')) l = l.slice(1); return l;
+  }
+  async function elenco(): Promise<ChatW[]> { let o: ChatW[] = []; if (attiva()) try { await tx(s => mie(s, l => { o = l; })); } catch (e) { Registro.errore('archivio', e); } return o; }
+  /** false = non c'è posto (la conversazione continua lo stesso). Se un'altra finestra l'ha continuata diventa una chat nuova; se l'ha cancellata restano solo i messaggi scritti dopo. */
+  async function salva(c: ChatOra): Promise<boolean> {
+    if (!attiva() || c.m.length <= c.fin) return true; const n = c.m.length;
+    for (const quante of [QUANTE, 5, 1]) try {
+      let r: ChatW | undefined;
+      await tx(s => mie(s, l => {
+        const v = l.find(x => x.id === c.id), altra = !!c.quando && v?.quando !== c.quando, m = ultimi(altra && !v ? c.m.slice(c.fin) : c.m, MESSAGGI, PER_CHAT); if (!m.length) return;
+        r = { id: altra || !c.id ? 'cw-' + uid() : c.id, chi: chi() || '', e: nata, quando: Date.now(), t: (!altra && v?.t || m[0].content).slice(0, 80), m };
+        let tot = lunga(m); l.filter(x => x.id !== r!.id).forEach((x, i) => { if (i > quante - 2 || (tot += lunga(x.m)) > TUTTE) s.delete(x.id); }); s.put(r);
+      }));
+      if (r) Object.assign(c, { id: r.id, quando: r.quando, fin: n }); return true;
+    } catch (e) { if (!memoriaPiena(e)) { Registro.errore('archivio', e); return false; } }
+    return false;
+  }
+  /** Una chat, o tutte. */
+  const cancella = (id?: string): Promise<void> => tx(s => { if (id) s.delete(id); else s.clear(); });
+  return { attiva, elenco, salva, cancella, contesto: (m: MessaggioW[]) => ultimi(m, 12, CONTESTO) };
+})();
