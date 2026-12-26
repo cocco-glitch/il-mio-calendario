@@ -18,6 +18,7 @@
 - App dentro Claude, più pagine insieme: «Pagine salvate solo su questo dispositivo. Per averle ovunque, aggiungile dall'app sul sito.»
 - Simulazione di un piano: «11 domande pronte: prima i quiz di questo piano, poi i tuoi altri quiz e le schede studiate di Biologia. Correzione alla fine; domani la revisione riapre solo le sbagliate.» · «Ci sono 11 domande su 27 chieste. Ne aggiungi altre con «Prepara la giornata».» · «Questo piano non ha ancora domande per la simulazione.» + «Prepara la giornata»
 - NOVITÀ: «La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.»
+- Nota del piano: «L'8 gennaio non c'è posto per la simulazione da 120 minuti. Libera un po' di tempo quel giorno, poi ricalcola.»
 - Oggi: «Quiz cumulativo · Fisiologia» · tessera «3 / in programma» quando c’è solo studio che non si conta.
 - Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
 - Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»

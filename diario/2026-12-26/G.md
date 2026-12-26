@@ -11,3 +11,8 @@
 - banco provato con una cura finta (verde) e con sei guasti (tutti scattano); limite 7 mai visto verde.
 - avvisi per F: filtrare per pianoId e non per materia; trovaScheda serve anche in apriMisto, revisione e Cattura.salva.
 - B: domanda copiata una volta sola, nel commit di F; quiz cumulativo da Oggi in un commit a parte, solo se la simulazione è verde. G prova che cosa succede ai quiz dopo «Ricalcola».
+
+## 00:41Z
+- verifica: dopo «Ricalcola» i quiz restano legati, 4 su 4; con un piano rifatto e il vecchio eliminato seguono solo a titolo identico; con titoli diversi restano salvati ma senza argomento.
+- avviso per F: usare materialiPiano e guardare anche unitaFuori.
+- difetto medio-basso: senza 120 minuti liberi la simulazione sparisce senza avviso; «Ricalcola» la rimette quando c'è posto. B: nel 28 una riga nella nota del piano (C).
