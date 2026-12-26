@@ -44,7 +44,7 @@ const CopieLocali = (() => {
     // si tengono le più recenti di ogni tipo: le altre si tolgono
     // C-10 (22/12): la copia del giorno più piena non esce (per 60 giorni) se quelle che restano ne hanno meno della metà: dopo un archivio perso
     // sette giorni di copie quasi vuote la buttavano via
-    const l = (await elenco()).filter(c => c.tipo === tipo), restano = Math.max(0, ...l.slice(0, TETTO[tipo]).map(c => c.n)), via = l.slice(TETTO[tipo]);
+    const l = (await elenco() || []).filter(c => c.tipo === tipo), restano = Math.max(0, ...l.slice(0, TETTO[tipo]).map(c => c.n)), via = l.slice(TETTO[tipo]);
     // 27/12: di una serie di ripristini resta anche la prima copia delle ultime 24 ore: è com'era prima di tutti i tentativi
     const piena = tipo === 'giorno' ? via.filter(c => c.n > 2 * restano && c.quando > Date.now() - 60 * 864e5).sort((a, b) => b.n - a.n)[0] : tipo === 'ripristino' ? via.filter(c => c.quando > Date.now() - 864e5).pop() : undefined, vecchie = via.filter(c => c !== piena);
     for (const c of vecchie) await richiesta('readwrite', s => s.delete(c.k), null);
@@ -113,10 +113,10 @@ const CopieLocali = (() => {
       if (miei.length && await cestino(miei) && miei.length === l.length) await richiesta('readwrite', s => s.delete('cestino'), null);
     } catch (_) { /* resta dov'è */ }
   }
-  /** Dalla più recente; senza il contenuto. */
-  async function elenco(): Promise<CopiaLocale[]> {
-    const l = await richiesta<CopiaLocale[]>('readonly', s => s.getAll(), []);
-    return l.filter(c => !altrui(c)).map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
+  /** Dalla più recente; senza il contenuto. null = non si riesce a leggere, che non è «nessuna copia». */
+  async function elenco(): Promise<CopiaLocale[] | null> {
+    const l = await richiesta<CopiaLocale[] | null>('readonly', s => s.getAll(), null);
+    return l && l.filter(c => !altrui(c)).map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
   }
   async function leggi(k: string): Promise<Rec[]> {
     const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get(k), undefined);

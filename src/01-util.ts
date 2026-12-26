@@ -289,7 +289,8 @@ function idbViva(d: IDBDatabase, st: string): boolean {
 function idbCache<T extends IDBDatabase | null>(apri: () => Promise<T>, st: string): () => Promise<T> {
   let p: Promise<T> | null = null;
   const nuova = (): Promise<T> => {
-    const q: Promise<T> = apri().then(d => { d?.addEventListener('close', () => { if (p === q) p = null; }); return d; }, e => { if (p === q) p = null; throw e; });
+    // 26/12 (6g.1.bp): anche null è un'apertura fallita, e la volta dopo si riprova: restava per tutta la sessione (audio e copie sembravano spariti)
+    const via = () => { if (p === q) p = null; }, q: Promise<T> = apri().then(d => { if (d) d.addEventListener('close', via); else via(); return d; }, e => { via(); throw e; });
     return p = q;
   };
   return () => { const q = p; return q ? q.then(d => !d || idbViva(d, st) ? d : p === q ? nuova() : p!) : nuova(); };
