@@ -62,3 +62,9 @@
 - giornata intera, 3 giri da 33 controlli, app uccisa dopo ogni passo: 0 persi, 0 doppi, 0 errori. Primo giro: un rosso della prova stessa (confrontava la forma della foto, non i byte), corretto.
 - ponte 30 su 30 (non 28), PDF 3 su 3, simulazione uccisa a «Quiz salvato» 0 persi.
 - limiti: servizi finti, Chromium; Ricalcola provato nell'ordine del corso, non per argomento.
+
+## 03:57Z
+- esito 9f9b9d9d: 30 su 30 nei due versi; 22 casi con gesti continui durante l'arrivo di 300 appunti: 0 persi, 0 eliminati che ricompaiono, 0 correzioni coperte. Memoria piena: l'allarme resta.
+- limite «0 falsi allarmi» non raggiunto a ritmi da macchina o dischi rallentati; a ritmo umano 0. Decisione di B: accettato e scritto così, nessun dato a rischio.
+- unione provata sopra 491a4ec1: ponte 30 su 30, giornata dentro Claude 33 su 33, solo durate-ci.txt in conflitto.
+- cura vera dopo l'11/01: separare «rifiutato» da «sto scrivendo» (R26).
