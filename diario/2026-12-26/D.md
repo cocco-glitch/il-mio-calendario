@@ -194,3 +194,8 @@
 - 14:21Z D: riferimento su main, 60 eventi, 14 promemoria, 3 piani, 151 giorni: 471 eventi-giorno, 220 voci di studio, 10 promemoria con data. Calcolo indipendente uguale in 150 giorni su 151; il 28/03 l'app mostra 03:30 al posto delle 02:30 inesistenti, giusto.
 - B18: 16 schermate, stessa versione contro sé stessa 0 differenze per 3 giri; guasti messi apposta visti tutti.
 - D nota: con 14 giorni all'esame e calendario pieno il pianificatore non crea il piano. B apre R43 e chiede la prova di Ricalcola a pochi giorni.
+
+## 14:21Z
+- 14:21Z D: 14, 12, 9, 7, 5, 3 giorni; normale, Personalizzata 8 e 12 ore; calendario vuoto e pieno; 3 piani; main 491e0406.
+- R1 voci fatte tutte ancora fatte. R2 minuti per argomento e livello conservati, o ciò che manca è scritto. R3 senza posto il piano di prima resta identico e il messaggio lo dice. R4 niente nel passato, dopo l'esame, fuori finestra o sovrapposto. R5 mai piano vuoto con lavoro da fare. R6 «Annulla» riporta il piano. R7 creazione fallita: motivo e ore libere vere.
+- La causa del caso iniziale non è provata: D aveva cambiato due cose insieme.
