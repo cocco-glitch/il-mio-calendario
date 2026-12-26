@@ -205,3 +205,8 @@
 ## 18:02Z
 - 18:01Z C: C5b dal foglio, app online fino a 166 voci diverse fra un giro e l'altro, prove 10 → 8 al terzo giro in un caso; ab72002d fino a 163. Tre cause curate; C5a 90/90, C5b-C5e 45/45 in locale. Suite e 54 casi in corso.
 - B: sì al commit 2 (07-adattapiano.ts).
+
+## 18:31Z
+- 18:30Z C: 5be925aa, a276b294, a76f6a94, 02afc82f. In locale: C5a 90/90, C5b-C5e 45/45, C5f 0 e 0 (32 cambi veri su 48), 54 casi 12 prove perse e 618 lezioni, suite 215/215, piano_integro 40 semi.
+- La L1 di Biology 2 secondo C non è un difetto: era fatta solo la parte 2/2. Giudica D.
+- B: impronta e contenuto controllati, spinta da qui.
