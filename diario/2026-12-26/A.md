@@ -159,3 +159,6 @@
 
 ## 23:36Z
 - 23:36Z A: 24 rossi su 30 online (20 con perdita, 4 escono senza sapere). B: due casi in più sull'impronta assente, poi basta.
+
+## 23:37Z
+- 23:37Z A: 32 casi, 26 rossi su ae34fe4f, 1 giro. Aspetta l'hash della testa unita; i due casi della lezione in un'altra finestra resteranno rossi (R54).
