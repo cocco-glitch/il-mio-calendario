@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 import os, re, sys
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
-from comune_rami import ATTESO, IN_HOME, IN_GIORNO
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO, Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -88,16 +88,16 @@ with sync_playwright() as p:
     pg.evaluate("async () => { for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && Studio.dataVoce(v, g, p.id) < ymd(oggi()) && !Studio.stepFatto(v.k, p)) Studio.segnaStepAMano(v.k, p, true); }"); pg.wait_for_selector('.rm-min')
     ok(not pg.locator('.rm-su').count() and len(testi()) == 3, 'R6 senza più ritardi si torna alla Home, e il blocco non c’è', testi())
     # misure
-    male = []
+    rac = Raccolta(MALE)
     for tema in ('chiaro', 'scuro'):
         for w, hh in ((360, 780), (414, 896), (820, 1180), (1180, 820)):
             for sc in (1, 1.3):
                 pg.set_viewport_size({'width': w, 'height': hh}); pg.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); if (typeof applicaTema === 'function') applicaTema(); }", [tema, sc]); pg.wait_for_function("s => Math.abs(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scala') || 1) - s) < .01", arg=sc); casa(); pg.wait_for_selector('.rm-min')
                 for v in ('', '^Oggi', '^Esame'):
                     if v: ramo(v); pg.wait_for_selector('.rm-su')
-                    male += ['%s %dx%d x%s %s: %s' % (tema, w, hh, sc, v, y) for y in pg.evaluate(MALE)]
+                    rac.guarda(pg, '%s %dx%d x%s %s' % (tema, w, hh, sc, v))
                     if v: casa(); pg.wait_for_selector('.rm-min')
-    ok(not male, 'R8 44 px, niente fuori schermo né tagliato: 4 schermi, 2 temi, testo normale e grande', male[:8])
+    e = rac.esito(pg, 48); ok(e[0], 'R8 44 px, niente fuori schermo né tagliato: 4 schermi, 2 temi, testo normale e grande', e[1])
     pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); }"); casa(); pg.wait_for_selector('.rm-min')
     u = pg.evaluate(ATTESO); pg.get_by_role('button', name='50 minuti').click(); pg.wait_for_selector('[aria-label="50 minuti"][aria-pressed=true]'); prima = pg.inner_text('.capo .rm-tx b'); sc0 = pg.evaluate("() => RamiPezzi.via().join()"); pg.get_by_role('button', name='Inizia', exact=True).click(); pg.wait_for_function('() => Timer.attivo()'); s = pg.evaluate("() => { const t = JSON.parse(localStorage.getItem('imc-timer')); return [t.durata, t.k, t.titolo]; }")
     ok(s[0] == 50 and u['id'].endswith('|' + s[1]) and s[2] == prima, 'R7 «Inizia» avvia 50 minuti proprio su quella: «%s»' % prima, [s, u])

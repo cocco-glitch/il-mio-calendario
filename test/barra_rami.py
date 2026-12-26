@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 import sys
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
+from comune_rami import Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -69,14 +70,14 @@ with sync_playwright() as p:
     nasc(['studio']); a = g.evaluate(VOCI); tocca('Appunti'); ok(a == ['Home', 'Calendario', 'Appunti', 'Biblioteca', 'Wind'] and scheda() == 'appunti' and g.locator('.tabbar [aria-current]').count() == 1 and not g.locator('.indietro').count(), 'B7 Studio nascosto: gli Appunti restano in barra', a); nasc(['studio', 'appunti']); a = g.evaluate(VOCI); ok(a == ['Home', 'Calendario', 'Biblioteca', 'Wind'], 'B7 nascosti tutti e due: nessuno dei due', a); nasc([])
     g.evaluate("() => Stato.tutti('task').forEach(t => Stato.salva({ ...t, fatto: false }, true))")
     for w, h, tema, sc in ((360, 740, 'chiaro', 1), (360, 740, 'scuro', 1.3), (414, 896, 'chiaro', 1.3), (820, 1180, 'chiaro', 1), (1180, 820, 'scuro', 1)):
-        g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); }", [tema, sc]); male = []
-        for s in ('oggi', 'cal', 'studio', 'appunti', 'biblioteca', 'altro', 'task'): g.evaluate("s => { UI.altroSez = null; vai(s); }", s); ok(attesa(g.wait_for_function, "s => document.querySelector('main').dataset.scheda.startsWith(s) && (s !== 'studio' || document.querySelector('.rm.pagina')) && !document.getAnimations().some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity)", arg=s, timeout=5000), 'B9 %s ferma a %d px' % (s, w)); male += [s + ' ' + x for x in g.evaluate(MALE)]
-        ok(not male, 'B9 %dx%d %s testo %s: niente sovrapposto, tagliato o piccolo' % (w, h, tema, sc), male[:6])
-    g.set_viewport_size({'width': 360, 'height': 740}); g.evaluate("() => { const i = imp(); i.tema = 'chiaro'; i.scala = 1; Stato.salva(i); applicaTema(); window.__sy = { ...Drive.stato }; Object.assign(Drive.stato, { sync: 'ok', ultimoSync: Date.now() }); }"); male = []
+        g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); }", [tema, sc]); rac = Raccolta(MALE)
+        for s in ('oggi', 'cal', 'studio', 'appunti', 'biblioteca', 'altro', 'task'): g.evaluate("s => { UI.altroSez = null; vai(s); }", s); ok(attesa(g.wait_for_function, "s => document.querySelector('main').dataset.scheda.startsWith(s) && (s !== 'studio' || document.querySelector('.rm.pagina')) && !document.getAnimations().some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity)", arg=s, timeout=5000), 'B9 %s ferma a %d px' % (s, w)); rac.guarda(g, s)
+        e = rac.esito(g, 7, '.tabbar button'); ok(e[0], 'B9 %dx%d %s testo %s: niente sovrapposto, tagliato o piccolo' % (w, h, tema, sc), e[1])
+    g.set_viewport_size({'width': 360, 'height': 740}); g.evaluate("() => { const i = imp(); i.tema = 'chiaro'; i.scala = 1; Stato.salva(i); applicaTema(); window.__sy = { ...Drive.stato }; Object.assign(Drive.stato, { sync: 'ok', ultimoSync: Date.now() }); }"); rac = Raccolta(MALE)
     for s in ('oggi', 'cal', 'studio', 'biblioteca', 'altro'):
         g.evaluate("s => { UI.altroSez = null; vai(s); }", s); ok(s != 'studio' or attesa(g.wait_for_selector, '.pagina.rm', timeout=5000), 'B11 %s disegnata' % s)
-        y = g.evaluate("() => { const t = document.querySelector('.testata h1').getBoundingClientRect(), b = document.querySelector('.rm-ing').getBoundingClientRect(); return b.top < t.bottom; }"); male += [] if y else [s + ' a capo']; male += [s + ' ' + x for x in g.evaluate(MALE)]
-    ok(not male, 'B11 con Drive collegato, a 360 px titolo e pulsanti restano su una riga', male)
+        y = g.evaluate("() => { const t = document.querySelector('.testata h1').getBoundingClientRect(), b = document.querySelector('.rm-ing').getBoundingClientRect(); return b.top < t.bottom; }"); rac.male += [] if y else [s + ' a capo']; rac.guarda(g, s)
+    e = rac.esito(g, 5, '.tabbar button'); ok(e[0], 'B11 con Drive collegato, a 360 px titolo e pulsanti restano su una riga', e[1])
     a = g.evaluate("() => { Object.assign(Drive.stato, { sync: 'errore', messaggio: 'accesso scaduto' }); aggiornaSyncInd(); const s = document.querySelectorAll('.sync-ind'), b = document.querySelector('.rm-ing'); return [s.length, b.contains(s[0]), s[0].getAttribute('aria-label'), s[0].firstChild.className, b.getAttribute('aria-labelledby').split(' ').every(i => document.getElementById(i))]; }")
     ok(a[0] == 1 and a[1] and 'accesso scaduto' in a[2] and 'sync-errore' in a[3] and a[4], 'B11 il pallino di Drive sta sull’ingranaggio e cambia dal vivo, anche a voce', a)
     g.evaluate("() => { window.__log = 0; window.__li = Drive.login; Drive.login = () => { __log++; }; vai('oggi'); }"); g.click('.rm-ing'); g.click('.rm-drive'); ok(g.evaluate("() => __log") == 1, 'B11 accesso scaduto: ingranaggio, «Accedi a Google Drive»'); g.evaluate("() => { Drive.login = __li; Object.assign(Drive.stato, __sy); }")

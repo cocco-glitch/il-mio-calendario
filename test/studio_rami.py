@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
-from comune_rami import ATTESO, IN_HOME, IN_GIORNO
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO, Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -113,15 +113,15 @@ with sync_playwright() as p:
     if not lib: g.evaluate("k => { for (const p of Studio.pkPiani()) { const q = JSON.parse(JSON.stringify(p)); q.giorni = q.giorni.filter(d => d.data !== k); PianiAI.salvaPiano(q); } vai('studio'); }", dom); lib = dom
     g.evaluate("d => document.querySelector('.rm-str [data-g=\"' + d + '\"]').click()", lib); g.wait_for_function("d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g === d", arg=lib); t = g.inner_text('.rm-gg'); ok('Niente nel piano' in t and 'Si riprende' in t, 'S6 un giorno libero dice quando si riprende', t); g.locator('.rm-gg .capo .btn').click(); ok(attesa(g.wait_for_function, "d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g > d && document.querySelectorAll('.rm-gg [data-v]').length", arg=lib, timeout=5000), 'S6 e porta lì')
     # S11
-    male = []
+    rac = Raccolta(MALE)
     for tema in ('chiaro', 'scuro'):
         for w, h in ((360, 780), (414, 896), (820, 1180), (1180, 820)):
             for sc in (1, 1.3):
-                g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, sc]); barra('Studio'); g.wait_for_selector('.rm-radici'); dove = ['oggi']; male += ['%s %d x%s oggi: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]
+                g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, sc]); barra('Studio'); g.wait_for_selector('.rm-radici'); dove = ['oggi']; rac.guarda(g, '%s %d x%s oggi' % (tema, w, sc))
                 if w < 760: g.click('.rm-gg [data-v="%s"]' % vk)
-                ok(attesa(g.wait_for_selector, '.rm-pan' if w < 760 else '.rm-lato .rm-pan', timeout=5000), 'S11 %d px, %s, testo %s: strumenti %s' % (w, tema, sc, 'sotto l’attività' if w < 760 else 'accanto alla mappa')); male += ['%s %d x%s strumenti: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]
-                g.click('.rm-pn'); tit('I tuoi piani'); male += ['%s %d x%s piano: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]; vaia('^Tutto il piano'); tit('Tutto il piano'); male += ['%s %d x%s tutto: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]
-    ok(not male, 'S11 44 px, niente fuori schermo né tagliato: 4 schermate, 4 misure, 2 temi, 2 testi', [len(male), male[:8]])
+                ok(attesa(g.wait_for_selector, '.rm-pan' if w < 760 else '.rm-lato .rm-pan', timeout=5000), 'S11 %d px, %s, testo %s: strumenti %s' % (w, tema, sc, 'sotto l’attività' if w < 760 else 'accanto alla mappa')); rac.guarda(g, '%s %d x%s strumenti' % (tema, w, sc))
+                g.click('.rm-pn'); tit('I tuoi piani'); rac.guarda(g, '%s %d x%s piano' % (tema, w, sc)); vaia('^Tutto il piano'); tit('Tutto il piano'); rac.guarda(g, '%s %d x%s tutto' % (tema, w, sc))
+    e = rac.esito(g, 64); ok(e[0], 'S11 44 px, niente fuori schermo né tagliato: 4 schermate, 4 misure, 2 temi, 2 testi', e[1])
     g.set_viewport_size({'width': 360, 'height': 780}); g.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); applicaTema(); }")
     # S12: ogni riquadro di Studio porta da qualche parte
     g.evaluate("async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-9', type: 'mazzo', nome: 'Cellula' }); s({ id: 'ca-9', type: 'carta', tipo: 'base', mazzo: 'mz-9', f: 'a', r: 'b' }); s({ id: 'ap-9', type: 'appunto', titolo: 'Il cuore', testo: 'x' }); s({ id: 'lz-9', type: 'lezione', v: 1, fileId: 'x', pagine: [1], titolo: 'Lezione sola', livello: 'media', pos: 0, schermate: [{ concetto: 'c', pagine: [1], testo: 't', livello: 'media', domande: [] }] }); await Stato.scritto(); }")

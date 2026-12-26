@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete
 from comune_ricalcola import CREA
+from comune_rami import Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -126,7 +127,7 @@ with sync_playwright() as p:
     vista('Mese'); vaiA('2027-04-25'); cl('.rm-gi .rm-apri', 'Giorno libero'); g.wait_for_selector('dialog[open]'); cl('dialog .rm-rg', 'Evento'); g.wait_for_selector('dialog[open] .foglio-testa'); s = g.evaluate("() => [...document.querySelectorAll('dialog[open] input')].map(i => i.value).join(' ')"); ok('2027-04-25' in s, 'C12 dal giorno libero: il foglio dell’evento è già su quel giorno', s)
     g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open]')"); cl('.testata [aria-label="Nuovo"]'); g.fill('dialog .rapido', 'visita domani alle 15'); g.press('dialog .rapido', 'Enter'); g.wait_for_function("() => !document.querySelector('dialog[open]') && Stato.tutti('evento').some(e => /visita/i.test(e.titolo))"); vaiA('2027-01-14'); ok('15:00 Visita' in ' '.join(blocchi()), 'C12 con una frase: creato, e il foglio si chiude da sé', blocchi())
     # C13
-    giri = 0; male = []
+    rac = Raccolta(MALE)
     for w, a in ((360, 780), (414, 896), (820, 1180)):
         for tema in ('chiaro', 'scuro'):
             for scala in (1, 1.3, 2):
@@ -135,8 +136,8 @@ with sync_playwright() as p:
                     vista(v); g.evaluate("() => { UI.data = daYmd('2027-02-10'); disegna(); }")
                     if v == 'Settimana' and not g.locator('.rm-el').count(): cl('.rm-se .rm-apri >> nth=2')
                     # al 200% (oltre il massimo dell'app, 125%) un giorno non può stare in 44 px di larghezza: almeno 24
-                    giri += 1; m = [x for x in g.evaluate(MALE) if scala < 2 or not (int((re.search(r' (\d+)x\d+$', x) or [0, 0])[1]) >= 24)]; male += ['%d %s %s %s: %s' % (w, tema, scala, v, x) for x in m]
-    ok(giri == 54 and not male, 'C13 %d schermate: 44 px, niente fuori né tagliato' % giri, male[:8])
+                    rac.tieni = lambda x, q=scala: q < 2 or not int((re.search(r' (\d+)x\d+$', x) or [0, 0])[1]) >= 24; rac.guarda(g, '%d %s %s %s' % (w, tema, scala, v))
+    rac.tieni = lambda x: True; e = rac.esito(g, 54); ok(e[0], 'C13 54 schermate: 44 px, niente fuori né tagliato', e[1])
     # C14: la regola è quella di Oggi in studioDiOggi(), rifatta qui: attività di studio, senza servizio, senza le speciali che non si avviano
     CONTO = '''() => { const o = { giorni: 0, voci: 0, conta: 0, fuori: 0, male: [], con: '', soli: '' }, k = ymd(oggi()), id = l => l.map(x => x.p.id + x.v.k).sort().join(' ');
       for (let g = daYmd('2026-12-01'); ymd(g) <= '2027-02-28'; g = piuGiorni(g, 1)) { const d = ymd(g), tutte = Studio.vociDelGiorno(g); if (!tutte.length) continue; o.giorni++; const st = tutte.filter(x => eStudio(x.v) && !/~(DIP|OFF)~/.test(x.v.k));

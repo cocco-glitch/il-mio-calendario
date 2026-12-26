@@ -10,3 +10,17 @@ ATTESO = """() => { const g = ymd(oggi()), attivi = Studio.pianiAttivi().filter(
 # dove lo dicono le schermate: l'identificativo, non il titolo
 IN_HOME = "() => document.querySelector('.rm-b.capo > .rm-apri')?.dataset.v || ''"
 IN_GIORNO = "() => [...document.querySelectorAll('.rm-gg > .pros .rm-apri, .rm-rg.ora')].map(e => e.dataset.v || '')"
+
+
+class Raccolta:
+    """I difetti di molte schermate in un elenco solo. Un elenco vuoto non prova niente se nessuna schermata è stata guardata (26/12: un commento a metà riga
+    annullava la raccolta di calendario_rami, verde a vuoto). Perciò esito() vuole il numero giusto di schermate e, alla fine, un difetto messo apposta: un
+    pulsante vero rimpicciolito a 20 px, che deve passare dalla stessa strada degli altri."""
+    def __init__(self, js, tieni=lambda x: True): self.js, self.tieni, self.n, self.male = js, tieni, 0, []
+    def guarda(self, g, dove): self.n += 1; self.male += [dove + ': ' + x for x in g.evaluate(self.js) if self.tieni(x)]
+    def esito(self, g, attese, sel='.rm button'):
+        """(va bene, dettagli): `attese` = quante schermate dovevano essere guardate."""
+        n, prima = self.n, list(self.male)
+        messo = g.evaluate("q => { const e = [...document.querySelectorAll(q)].find(x => x.getBoundingClientRect().width); if (!e) return false; e.setAttribute('style', 'width:20px;min-width:0;max-width:20px;height:20px;min-height:0;max-height:20px;flex:none;padding:0'); return true; }", sel)
+        self.guarda(g, 'spia'); visto = any('piccolo' in x for x in self.male[len(prima):]); self.n, self.male = n, prima
+        return n == attese and messo and visto and not prima, [n, attese, 'difetto finto ' + ('visto' if visto else 'NON visto'), len(prima), prima[:8]]

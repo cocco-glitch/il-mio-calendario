@@ -1,6 +1,6 @@
 # Calendario a mappa: schizzo e tabella «dov'era → dove va» (26/12/2026)
 
-Stato: schizzo, nessun codice dell'app. Si costruisce dopo il sì dell'utente. Schizzo: `prototipo/calendario/` (`python3 fai.py` crea la pagina, `node foto.js` le foto).
+Stato: costruito sul ramo del layout nuovo, solo a interruttore acceso (`src/su-richiesta/07-rami6calendario.ts`, prova `test/calendario_rami.py`). Sì dell'utente ai puntini e a togliere l'Agenda: 26/12. Schizzo: `prototipo/calendario/` (`python3 fai.py` crea la pagina, `node foto.js` le foto).
 
 ## L'idea
 
@@ -19,8 +19,8 @@ La giornata a mappa c'è già in Home («Oggi») e in Studio. Il Calendario non 
 | Vista Mese, con fino a 4 etichette per giorno | `:350` | Mese a cerchi e puntini; i nomi si leggono nel giorno toccato | 🟡 cambia |
 | Vista Settimana (griglia a ore) | `:404` | Settimana a rami; la griglia da «Vedi a ore» | 🟡 cambia |
 | Vista Giorno (griglia a ore) | `:404` | «Vedi a ore» dal giorno | ✅ resta, un tocco |
-| Trascinare impegni e sessioni nella griglia | `:404` | uguale, dentro «Vedi a ore» | ✅ resta |
-| Vista Agenda (elenco fino a 2 anni) | `:492` | tolta: Mese più giorno toccato, Settimana e Cerca fanno lo stesso lavoro | 🗑 da confermare |
+| Trascinare e allungare gli impegni nella griglia | `:460`, `:908` | uguale, dentro «Vedi a ore». Le sessioni del piano non si trascinano neanche oggi: si spostano con «Sposta» | ✅ resta |
+| Vista Agenda (elenco fino a 2 anni) | `:492` | tolta: vedi «Dove finisce l'Agenda» | 🗑 sì dell'utente, 26/12 |
 | «Agenda da qui» nel menu del giorno | `08-lungo.ts:234` | diventa «Settimana da qui» | 🟡 cambia |
 | Avanti, indietro | `:305` | frecce ai lati del mese e della settimana | ✅ resta |
 | Scorrere col dito per cambiare periodo | `:321` | uguale | ✅ resta |
@@ -37,10 +37,34 @@ La giornata a mappa c'è già in Home («Oggi») e in Studio. Il Calendario non 
 - Via la vista Agenda, il campo sempre aperto e il pulsante tondo in basso.
 - Nessun terzo disegno della giornata.
 
-## Da decidere
+## Dove finisce l'Agenda
 
-1. **Agenda**: si toglie o resta come voce in «Vedi a ore»? Proposta: toglierla. Cosa si perde: scorrere mesi interi in un elenco solo.
-2. **Nomi nel mese**: i cerchi non li mostrano. Oggi a 360 px sono tagliati («Bio ·», «Palestr»); chi guarda il mese per leggere i nomi li trova un tocco più in là.
+Solo nel layout nuovo; a interruttore spento resta com'è.
+
+| Cosa si faceva nell'Agenda | Dove si fa ora |
+|---|---|
+| Leggere gli impegni di un giorno | Mese, si tocca il giorno |
+| Leggere gli impegni dei prossimi giorni | Settimana, con la freccia per la successiva |
+| Trovare un impegno lontano (fino a 2 anni) | Cerca, oppure il nome del mese → «Vai a una data» |
+| Aprire, modificare, spuntare | il blocco dell'impegno: stessa scheda, stesse conferme |
+| Promemoria con la data | «Da fare», e nel giorno toccato |
+| Scorrere più mesi in un elenco solo | **si perde**: è l'unica perdita |
+
+**Chi aveva l'Agenda come vista.** «Vista iniziale» salvata non si riscrive mai. Con il layout nuovo «Agenda» e «Giorno» aprono Mese col giorno aperto; spegnendolo si ritrova la scelta di prima.
+
+**Chi apriva l'Agenda da un collegamento o da un tasto.** `vai('cal', 'agenda', g)` apre Mese sul giorno `g`. «Agenda da qui» nel menu del giorno diventa «Settimana da qui». Tenendo premuto «Calendario» nella barra, le voci «Giorno» e «Agenda» non ci sono.
+
+## Un conto solo dello studio
+
+Cerchio, blocco «Studio» del giorno e giornata a mappa usano lo stesso numero, in Home, Studio e Calendario: la regola di `studioDiOggi` (`07-studio.ts:784`) per ogni giorno. Le voci fuori dal conto (riposi, riserva, voci di servizio) stanno in fondo alla giornata, chiuse in «Altro del piano». Un giorno che ha solo quelle non ha il cerchio, ma aprendolo si vedono. Dopo l'esame i giorni passati restano visibili e dicono «non fatte», mai «da recuperare».
+
+## Puntini
+
+Impegni e promemoria, non lo studio: uno ciascuno, al massimo tre. Il numero vero è nell'etichetta a voce e nel giorno aperto. Il giorno d'esame è un quadrato pieno, coi puntini sotto se ci sono altri impegni.
+
+## Ancora da fare
+
+I promemoria si trovano anche in «Impostazioni», come prima: si toglie quel doppione con N59.5.
 
 ## Note per il codice
 
