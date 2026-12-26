@@ -786,3 +786,4 @@ ponte_scrittura 20 m
 blocco_chiuso 14 m
 guasto_una_volta 45 m
 prepush_scelta 3 m
+lezioni_da_fare 25 m
