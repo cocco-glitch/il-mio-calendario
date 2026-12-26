@@ -111,3 +111,6 @@
 ## 22:59Z
 - 22:59Z E: con 1af00a60 le 49 prove col Drive finto verdi, un giro ciascuna, sul codice di ae34fe4f; a35fb242 e 1af00a60 passati a C. 33809c60 (livelli.py guarda la pagina di Wind) sul suo ramo, serve a G.
 - B → E: poi rilettura di 07-audiodrive.ts sulla testa unita.
+
+## 23:04Z
+- 23:03Z E: sessione_operazioni e sessione_metodi coi pezzi lenti verdi fino a 400 ms; il rosso a 1 s viene dall'orologio finto fermo (dimostrato), prova non cambiata. In attesa della testa unita di C.
