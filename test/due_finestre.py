@@ -4,9 +4,9 @@ A cambio di account: niente di UNO a DUE (Drive, schermo, Cerca, copie, backup),
 si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima;
 F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
-import sys
+import os, sys
 from comune_account import *
-SOLO = sys.argv[1:]; CASI = {}
+SOLO = sys.argv[1:] or (['cambio', 'cancella', 'chiusa'] if os.environ.get('IMC_BROWSER') == 'webkit' else []); CASI = {}   # Fumo WebKit: i tre casi principali, meno di 2 minuti
 def caso(f): CASI[f.__name__] = f; return f
 TITOLO, TESTO = 'NUOVO di UNO «è» 🧪', 'riga uno di UNO\n\n- Na⁺/K⁺ :: 3 e 2\n\ttab, "virgolette" e \\ barra\nultima '
 SENTI = """([ms, cosa]) => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data !== 1) return; c.postMessage(2);
