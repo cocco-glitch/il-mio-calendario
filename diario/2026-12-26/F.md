@@ -104,3 +104,6 @@
 
 ## 19:27Z
 - 19:27Z F: la prima cura non bastava, passavano dalla copia d'emergenza. Ora ogni voce porta epoca e account. Una prova di disco pieno era nulla (overrideQuota non limita), sostituita.
+
+## 20:00Z
+- 20:00Z F: perdita muta 2 su 48 col blocco di 3,0 s, curata; pezzi_rete_cade verde; app.js 199 B liberi, tetto fermo. Stima 21:45Z.
