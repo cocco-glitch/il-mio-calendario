@@ -69,3 +69,7 @@
 - 16:31Z F: 91c8e8eb, 3 file, solo prove e strumenti. quiz-pilota.js arriva subito dopo la domanda e la sposta di 9 px (301 → 320 → 310): la prova leggeva il primo fotogramma. Rosso riprodotto 5 su 5 forzando l'ordine, 0 su 5 con la prova nuova; 110 giri su 110 della parte A, 11 su 11 interi. Cura rotta apposta: 5 rossi.
 - set_pilota legato a 07-setpilota.ts nel pre-push.
 - B: spinta sul ramo di F; in main con la prossima uscita di sole prove. Poi ocr_locale e riparo_schede.
+
+## 16:38Z
+- 16:38Z F: riparo_schede è un difetto dell'app, 5 rossi su 48 sotto carico, 0 su 9 da solo; 3 volte torna il record vecchio, 2 volte resta uno nuovo.
+- B: misure prima del codice, cambio di account per primo; la prova non si allenta. L'uscita di «Ricalcola» non ne dipende.
