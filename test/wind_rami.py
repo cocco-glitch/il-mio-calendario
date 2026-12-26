@@ -3,7 +3,7 @@
 - W4 domanda, risposta, azione da confermare; si salva da sola; dalla mappa la domanda dopo comincia una chat nuova; W5 «Riprendi» dopo il riavvio: a Wind vanno i messaggi di prima, entro 6.000 caratteri, e la domanda intera;
 - W6 ciò che scrivi e la risposta in arrivo restano ai ridisegni; una risposta lenta va nella sua chat; W7 il foglio di Wind sopra un'altra schermata scrive nella stessa chat;
 - W8 elenco: cerca, cancella una e tutte con conferma; W9 carattere, novità, guida, aspetto; W10 senza chiave; dentro Claude tre rami e niente chat; memoria piena: lo dice una volta e continua;
-- W11 schermo largo: campo a sinistra con l'elenco a destra, poi in fondo alla conversazione; «Nuova chat» lo riporta; girando lo schermo non si perde niente; W12 esce l'account: la chat sparisce dallo schermo; W13 misure."""
+- W11 schermo largo: campo a sinistra con l'elenco a destra, poi in fondo alla conversazione; «Nuova chat» lo riporta; girando lo schermo non si perde niente; W12 esce l'account: la chat sparisce dallo schermo; W13 misure; W14 chat lunga: si segue il fondo solo se ci si è già, il primo messaggio si raggiunge."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_rami import Raccolta
@@ -57,6 +57,18 @@ with sync_playwright() as p:
     # W7
     g.locator('.tabbar button', has_text='Home').click(); g.wait_for_function("() => UI.scheda === 'oggi'"); g.evaluate("() => Rami.wind('Le cellule')()"); g.wait_for_selector('.masc-corpo'); f = g.input_value('.masc-corpo input'); g.fill('.masc-corpo input', 'Dal foglio'); g.keyboard.press('Enter'); g.wait_for_function("() => /Risposta a Dal foglio/.test(document.querySelector('.masc-corpo').innerText)"); g.keyboard.press('Escape'); g.wait_for_selector('.masc-corpo', state='detached')
     ok(f == 'Su «Le cellule»: ' and g.evaluate('() => UI.scheda') == 'oggi', 'W7 «Chiedi a Wind» da un argomento: il foglio, e poi si è ancora lì', f); g.click('.rm-wind'); g.wait_for_selector('.rm-radici'); s = salvate(g); g.locator('.rm-apri', has_text='Riprendi').click(); g.wait_for_selector('.masc-msg'); ok(msg(g) == ['Altra cosa', 'Risposta a Altra cosa', 'Dal foglio', 'Risposta a Dal foglio'] and '4 Altra cosa' in s, 'W7 e nella pagina c’è anche ciò che hai scritto nel foglio', [msg(g), s])
+    # W14
+    DISEGNA = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))"
+    for w, hh in ((360, 780), (820, 1180)):
+        c2 = contesto(w, hh); g2 = apri(c2)
+        for i in range(12): chiedi(g2, 'Riga %d' % i, 'Risposta a Riga %d' % i)
+        g2.evaluate("() => { IA.chiedi = async (m, l, o) => { let t = ''; for (let i = 0; i < 400 && !window.__basta; i++) { t += 'Parola numero ' + i + ' della risposta. '; o.onText({ text: '{\"risposta\":\"' + t }); await new Promise(r => setTimeout(r, 25)); } return { j: { risposta: t + 'Fine.' }, modello: 'finto', prov: 'claude' }; }; }")
+        L = "document.querySelector('.rm-w .masc-chat')"; ALTA = "h => %s.lastElementChild.getBoundingClientRect().height > h" % L; FONDO = "() => { const l = %s; return l.scrollHeight - l.clientHeight - l.scrollTop <= 40 && l.scrollHeight > l.clientHeight; }" % L; pos = lambda: g2.evaluate("() => Math.round(%s.scrollTop)" % L)
+        g2.fill(campo, 'Con calma'); g2.keyboard.press('Enter'); g2.wait_for_function(ALTA, arg=150); a = attesa(g2.wait_for_function, FONDO, timeout=3000)
+        y = g2.evaluate("() => { const l = %s; l.scrollTop -= 250; return Math.round(l.scrollTop); }" % L); g2.evaluate(DISEGNA); n = g2.evaluate("() => %s.lastElementChild.getBoundingClientRect().height" % L); g2.wait_for_function(ALTA, arg=n + 60); y1 = pos()
+        g2.evaluate("() => { window.__basta = true; }"); g2.wait_for_function("() => %s.lastElementChild.textContent.endsWith('Fine.')" % L); salvate(g2); g2.evaluate('() => disegna()'); g2.evaluate(DISEGNA); y2 = pos()
+        ok(a and abs(y1 - y) <= 2 and abs(y2 - y) <= 2, 'W14 a %d px si segue il fondo; chi legge più in alto resta dov’è, anche quando la risposta finisce e la pagina si ridisegna' % w, [a, y, y1, y2])
+        g2.evaluate("() => { %s.scrollTop = 0; }" % L); ok(g2.evaluate("() => { const m = %s.querySelector('.masc-msg'), r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === m; }" % L), 'W14 a %d px il primo messaggio si raggiunge' % w); c2.close()
     # W8
     for i in range(4): su(g); chiedi(g, 'Tema %d' % i)
     salvate(g); su(g); rad(g, 'Chat'); g.wait_for_selector('.rm-rc'); g.wait_for_function("() => document.querySelectorAll('.rm-rc').length === 7"); g.fill('.rm-w input[type=search]', 'giro 2'); n = g.locator('.rm-rc').count(); t = g.locator('.rm-rc b').all_inner_texts(); g.fill('.rm-w input[type=search]', 'zzz'); v = g.locator('.rm-rc').count(); g.fill('.rm-w input[type=search]', ''); ok(n == 1 and t == ['Seconda domanda'] and v == 0, 'W8 cerca anche dentro i messaggi', [n, t, v])

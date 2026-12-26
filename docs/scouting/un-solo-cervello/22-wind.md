@@ -50,7 +50,11 @@ Stato: **costruito il 26/12** sul ramo del layout nuovo, solo a interruttore acc
 
 **Correzione a un messaggio di commit.** `f963b907` dichiara una cura per lo scorrimento di lato su WebKit che non aveva effetto (0 px misurati). La cura è in `1ff47090` (`.rm { width: calc(100% - 1px) }`); se regge lo dice la CI, perché WebKit qui non c'è.
 
-**Difetto dell'app di oggi, trovato confrontando.** Nel foglio di Wind (`public/style.css:1938`, uguale in `main`, dal 15/12) i messaggi che escono in alto non si raggiungono più. Con 40 messaggi a 360×780 il primo sta 1.851 px sopra l'area visibile e non c'è scorrimento (559 px su 559). Causa: `justify-content: flex-end` in una colonna che scorre fa uscire il contenuto dal lato che lo scorrimento non copre. Cura provata in Chromium, non applicata: `justify-content: flex-start` più `margin-top: auto` sul primo figlio; il primo messaggio torna visibile e la chat si apre ancora in fondo. La pagina nuova di Wind non è toccata: usa una griglia.
+**Difetto dell'app di oggi, trovato confrontando.** Nel foglio di Wind (`public/style.css:1938`, uguale in `main`, dal 15/12) i messaggi che escono in alto non si raggiungono più. Con 40 messaggi a 360×780 il primo sta 1.851 px sopra l'area visibile e non c'è scorrimento (559 px su 559). Causa: `justify-content: flex-end` in una colonna che scorre fa uscire il contenuto dal lato che lo scorrimento non copre. Curato in `82b1c156`, commit a parte che si applica anche da solo su `main`: margine automatico sul primo messaggio, e il fondo si segue da sé solo se ci si è già (entro 40 px) o se si è appena scritto. Chi legge più in alto non viene spostato. Il solo CSS non bastava: la fine di una risposta che cresce finiva fino a 430 px sotto il bordo, la chat riaperta fino a 742 px. Prova `mascotte_redesign`, punto 7. Su `main` non è ancora entrato: serve il sì dell'utente.
+
+La pagina nuova di Wind aveva il difetto opposto: il primo messaggio si raggiungeva, ma la risposta che cresceva non veniva seguita. La stessa cura vale anche lì (`wind_rami` W14).
+
+Limite noto, non riprodotto: se nello stesso fotogramma la tastiera si chiude e la risposta cresce di oltre 40 px, la chat può smettere di seguire finché non si torna in fondo.
 
 Token misurati sui messaggi che partono (risposte finte, 26/12): le istruzioni fisse sono 23.328 caratteri a domanda, come oggi. La conversazione aggiunge 294 caratteri alla seconda domanda, 882 alla quarta, 1.767 alla quattordicesima con domande brevi; il massimo è 6.000.
 

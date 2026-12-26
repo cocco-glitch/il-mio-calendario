@@ -13,7 +13,7 @@ Stato: **schizzo, da far vedere all'utente**. Nessuna riga dell'app è cambiata.
 ## L'idea
 
 1. **In cima:** Chiaro, Scuro, Automatico. Automatico resta perché oggi c'è ed è il predefinito.
-2. **Cinque rami:** Aspetto, Studio, AI, Avvisi (con il calendario), Dati e copie. L'ultimo è largo quanto la pagina: se Drive perde l'accesso diventa «Accedi a Google Drive», a parole e tratteggiato.
+2. **Cinque rami:** Aspetto, Studio, AI, Calendario e avvisi, Dati e copie. L'ultimo è largo quanto la pagina: se Drive perde l'accesso diventa «Accedi a Google Drive», a parole e tratteggiato.
 3. **Quattro radici:** Guida, Problemi, Versione, Layout (per tornare a quello di prima).
 4. **Dentro un ramo:** al più 7 righe. Ciò che si cambia spesso si cambia lì (interruttore, meno e più); il resto apre un livello o il foglio che c'è già.
 5. **iPad:** mappa a sinistra, ramo aperto a destra.
@@ -45,10 +45,10 @@ Stato: **schizzo, da far vedere all'utente**. Nessuna riga dell'app è cambiata.
 | Chiave Claude: incolla, prova, elimina; modello; tetto; spesa | `07-aiclaude.ts:185` | AI; la spesa in testa, con la barra | 🟡 aspetto |
 | Chiavi gratuite, altri fornitori | `07-spiegazioni.ts:214` | AI, un livello | ✅ resta |
 | Memoria degli assistenti | `07-memoriaia.ts:83` | AI, «Che cosa ha imparato» | 🟡 cambia nome |
-| Notifiche sul telefono: tipi, orari, titoli, codice, prova | `:848` | Avvisi, «Avvisi sul telefono», due livelli | 🟡 si divide |
-| Categorie | `:704` | Avvisi | ✅ resta |
-| Google Calendar: copia, piano, categorie | `:826` | Avvisi, un livello | ✅ resta |
-| File .ics | `:837` | Avvisi | ✅ resta |
+| Notifiche sul telefono: tipi, orari, titoli, codice, prova | `:848` | Calendario e avvisi, «Avvisi sul telefono», due livelli | 🟡 si divide |
+| Categorie | `:704` | Calendario e avvisi | ✅ resta |
+| Google Calendar: copia, piano, categorie | `:826` | Calendario e avvisi, un livello | ✅ resta |
+| File .ics | `:837` | Calendario e avvisi | ✅ resta |
 | Google Drive: stato, sincronizza, lettura, esci | `:674`, `07-drivepwa.ts:18` | Dati e copie | ✅ resta |
 | Spazio, protezione, libri da preparare | `07-spazio.ts:16` | Dati e copie, un livello | 🟡 si sposta |
 | Audio su Drive | `07-spazio.ts:36` | Dati e copie, sul posto | 🟡 si sposta |
