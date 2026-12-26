@@ -4,6 +4,7 @@
 - W6 ciò che scrivi e la risposta in arrivo restano ai ridisegni; una risposta lenta va nella sua chat; W7 il foglio di Wind sopra un'altra schermata scrive nella stessa chat;
 - W8 elenco: cerca, cancella una e tutte con conferma; W9 carattere, novità, guida, aspetto; W10 senza chiave; dentro Claude tre rami e niente chat; memoria piena: lo dice una volta e continua;
 - W11 schermo largo: campo a sinistra con l'elenco a destra, poi in fondo alla conversazione; «Nuova chat» lo riporta; girando lo schermo non si perde niente; W12 esce l'account: la chat sparisce dallo schermo; W13 misure; W14 chat lunga: si segue il fondo solo se ci si è già, il primo messaggio si raggiunge."""
+import time
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_rami import Raccolta
@@ -73,7 +74,29 @@ with sync_playwright() as p:
           const cresce = async () => { m.textContent += 'Una riga della risposta che arriva tutta insieme. '.repeat(24); await due(); return l.scrollHeight - l.clientHeight - l.scrollTop; };
           l.scrollTop = 1e6; await due(); o.push(await cresce()); l.scrollTop -= 300; await due(); const y = l.scrollTop; await cresce(); o.push(l.scrollTop - y); l.scrollTop = 1e6; await due(); o.push(await cresce(), await cresce()); return o.map(Math.round); }""" % L)
         ok(all(abs(x) <= 2 for x in r), 'W14 a %d px pezzi alti: chi è in fondo li segue, chi è salito resta, chi torna in fondo ricomincia a seguire' % w, r)
+        # la corsa trovata curando il caso di D: il testo cresce fra il gesto e il suo evento. Tornato in fondo, o scritto un messaggio, si deve seguire lo stesso
+        r = g2.evaluate("""async () => { const l = %s, due = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), giu = () => Math.round(l.scrollHeight - l.clientHeight - l.scrollTop), su = async () => { l.scrollTop -= 300; await due(); }, o = [];
+          await su(); l.scrollTop = 1e6; l.lastElementChild.textContent += 'Intanto arriva altro testo. '.repeat(30); await due(); await due(); o.push(giu()); await su(); l.scrollTop -= 50; Mascotte.messaggio('io', 'Scrivo subito'); await due(); await due(); o.push(giu()); return o; }""" % L); ok(all(abs(x) <= 2 for x in r), 'W14 a %d px il testo cresce nello stesso istante del gesto: chi è tornato in fondo, o ha scritto, segue' % w, r)
         g2.evaluate("() => { %s.scrollTop = 0; }" % L); ok(g2.evaluate("() => { const m = %s.querySelector('.masc-msg'), r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === m; }" % L), 'W14 a %d px il primo messaggio si raggiunge' % w); c2.close()
+    # difetto trovato da D (26/12): chi sale PIANO col dito mentre Wind scrive tornava in fondo a ogni riga nuova. Tocchi veri a 100 px/s (il gesto pronto di Chromium, synthesizeScrollGesture, qui non trascina), nel foglio e a pagina intera; poi la tastiera
+    SCRIVE = "() => { window.__basta = false; IA.chiedi = async (m, l, o) => { let t = ''; const t0 = performance.now(); while (!window.__basta) { while (t.length < (performance.now() - t0) * .175 + 900) t += 'parola ' + t.length % 97 + ' '; o.onText({ text: '{\"risposta\":\"' + t }); await new Promise(r => setTimeout(r, 40)); } return { j: { risposta: t + 'Fine.' }, modello: 'finto', prov: 'claude' }; }; }"
+    c3 = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, has_touch=True, is_mobile=True, locale='it-IT', service_workers='block', reduced_motion='reduce'); chiudi_rete(c3, forza=True); c3.add_init_script("localStorage.setItem('imc-rami', '1')"); g3 = apri(c3); cdp = c3.new_cdp_session(g3)
+    GIU = "() => __l.scrollHeight - __l.clientHeight - __l.scrollTop"; CRESCE = "h => __l.scrollHeight > h + 70"
+    for dove, cm in (('a pagina intera', campo), ('nel foglio', '.masc-corpo input')):
+        if dove == 'nel foglio': g3.evaluate("() => { vai('oggi'); Mascotte.apri(); }")
+        g3.evaluate(SCRIVE); g3.fill(cm, 'Con calma'); g3.keyboard.press('Enter'); g3.wait_for_function("() => { const l = window.__l = Mascotte.lista; return l.isConnected && l.scrollHeight - l.clientHeight > 260; }"); g3.evaluate(DISEGNA); giu0 = g3.evaluate(GIU)
+        for come in ('dito', 'tastiera'):
+            if come == 'dito':
+                x, y, t0, dy = *g3.evaluate("() => { const r = __l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 60]; }"), time.time(), 0; punto = lambda t, *q: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': v} for v in q]}); punto('touchStart', y)
+                while dy < 120: dy = min(120, (time.time() - t0) * 100); punto('touchMove', y + dy); g3.evaluate(DISEGNA)
+                punto('touchEnd')
+            else:
+                g3.evaluate("() => { __l.tabIndex = 0; __l.focus(); }"); g3.keyboard.press('ArrowUp'); attesa(g3.wait_for_function, "() => __l.su", timeout=2000)
+            g3.evaluate(DISEGNA); y0 = g3.evaluate("() => __l.scrollTop"); g3.wait_for_function(CRESCE, arg=g3.evaluate("() => __l.scrollHeight")); y1 = g3.evaluate("() => __l.scrollTop")
+            g3.evaluate("() => { __l.scrollTop = 1e6; }"); g3.evaluate(DISEGNA); g3.wait_for_function(CRESCE, arg=g3.evaluate("() => __l.scrollHeight")); g3.evaluate(DISEGNA); giu = g3.evaluate(GIU)
+            ok(abs(giu0) <= 2 and abs(y1 - y0) <= 2 + 40 * (come == 'tastiera') and giu <= 30, 'W14 %s, %s: chi sale piano mentre Wind scrive resta lì; tornato in fondo, lo segue di nuovo' % (dove, come), [giu0, y0, y1, giu])
+        g3.evaluate("() => { window.__basta = true; }"); g3.wait_for_function("() => __l.lastElementChild.textContent.endsWith('Fine.')")
+    c3.close()
     # W8
     for i in range(4): su(g); chiedi(g, 'Tema %d' % i)
     salvate(g); su(g); rad(g, 'Chat'); g.wait_for_selector('.rm-rc'); g.wait_for_function("() => document.querySelectorAll('.rm-rc').length === 7"); g.fill('.rm-w input[type=search]', 'giro 2'); n = g.locator('.rm-rc').count(); t = g.locator('.rm-rc b').all_inner_texts(); g.fill('.rm-w input[type=search]', 'zzz'); v = g.locator('.rm-rc').count(); g.fill('.rm-w input[type=search]', ''); ok(n == 1 and t == ['Seconda domanda'] and v == 0, 'W8 cerca anche dentro i messaggi', [n, t, v])

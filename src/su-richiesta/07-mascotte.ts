@@ -84,7 +84,7 @@ const Mascotte = (() => {
     + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida() + carattereWind();
 
   // ---------- chat ----------
-  let lista: HTMLElement | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null, ant: HTMLElement | null = null;
+  let lista: Chat | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null, ant: HTMLElement | null = null;
   /** Sotto il campo, come in «Chiedi o aggiungi…»: cosa verrà creato (0 token) o che la domanda va alla mascotte. */
   const mostra = () => { const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null; if (!ant) return;
     const d = r ? descriviRapido(r) : '', k = d.indexOf(' — ');   // firma: il «quando» sottolineato a evidenziatore
@@ -94,15 +94,18 @@ const Mascotte = (() => {
   /** N59: ciò che la pagina di Wind (07-rami9wind.ts) aggiunge alla chat: che cosa mandare di una chat lunga, che cosa fare a risposta arrivata. */
   const ganci: { turni?: (m: Turno[]) => Turno[]; dopo?: (m: Turno[], att?: HTMLElement) => void } = {};
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
-    if (chi === 'io') fondo = 0; return accoda(h('div.masc-msg.' + chi, null, testo));
+    if (chi === 'io' && lista) { lista.su = false; lista.y = 0; } return accoda(h('div.masc-msg.' + chi, null, testo));
   }
-  let fondo = 0;   // dove stava il fondo prima dell'ultima crescita: chi era lì lo segue, anche se il pezzo arrivato è alto
-  /** Aggiunge alla chat e tiene il fondo in vista (all'apertura, mentre la risposta cresce, con la tastiera); chi è salito di oltre 40 px resta dov'è finché non torna in fondo, o scrive. */
+  /** `su` = è salito a leggere; `y` = dov'era l'ultima volta; `giu` = il fondo dell'ultimo disegno, quello che si vedeva: dopo il gesto il testo può essere già cresciuto. Decide il verso, non la distanza: chi sale piano col dito faceva pochi px fra una riga e l'altra, e tornava sempre giù (D, 26/12). */
+  type Chat = HTMLElement & { su?: boolean; y?: number; giu?: number };
+  const fondo = (l: Chat) => l.scrollHeight - l.clientHeight - 1;
+  const mosso = (l: Chat) => { const y = l.scrollTop, giu = Math.min(l.giu!, fondo(l)); if (y < l.y! || y >= giu) l.su = y < giu; l.y = y; };
+  /** Aggiunge alla chat e tiene il fondo in vista (all'apertura, mentre la risposta cresce, con la tastiera); chi è salito resta dov'è finché non torna in fondo, o scrive. */
   function accoda(e: HTMLElement): HTMLElement {
     const l = lista; if (!l) return e; l.append(e);
     const o = new ResizeObserver(() => {
       if (l.lastElementChild !== e) o.disconnect();
-      else { const giu = l.scrollHeight - l.clientHeight; if (l.scrollTop + 40 >= Math.min(fondo, giu)) l.scrollTop = 1e6; fondo = giu; }
+      else { mosso(l); l.giu = fondo(l); if (!l.su) { l.scrollTop = 1e6; l.y = l.scrollTop; } }
     }); o.observe(e); o.observe(l); return e;
   }
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
@@ -245,7 +248,7 @@ const Mascotte = (() => {
   // ---------- foglio della chat ----------
   /** I pezzi della conversazione, uguali nel foglio e nella pagina; da qui in poi si scrive in questi. */
   function pezzi(manda: (t: string) => unknown) {
-    lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte' });
+    lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte', onscroll: (e: Event) => mosso(e.target as Chat) });
     campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
       oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); manda(campo!.value); } } }) as HTMLInputElement;
     ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
