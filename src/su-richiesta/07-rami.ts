@@ -3,12 +3,14 @@
 // non ha dati, va in errore o non si scarica: allora compare la vista di sempre. Mentre il pezzo arriva c'è lo scheletro, se no per un attimo si vedrebbe la vista vecchia.
 interface Area59 { nome: string; vuota: () => boolean; radice: () => Livello59; livello: (id: string) => Livello59 | null; }
 const Rami = (() => {
-  type Voce59 = { nome: string; file: string; area: () => Area59 | null; ko?: boolean; va?: Promise<unknown> };
-  const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', file: 'home-nuova.js', area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
-    studio: { nome: 'Studio', file: 'studio-rami.js', area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio } };
-  const prendi = (v: Voce59) => v.va ||= caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined').then(() => caricaChunk(v.file, () => !!v.area())).then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
+  type Voce59 = { nome: string; carica: () => Promise<void>; area: () => Area59 | null; ko?: boolean; va?: Promise<unknown> };
+  /** I pezzi si chiedono in quest'ordine: ognuno usa il precedente già alla prima riga (il numero nel nome del file è lo stesso ordine). */
+  const conVoci = () => caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined');
+  const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', carica: () => conVoci().then(() => caricaChunk('home-nuova.js', () => typeof RamiHome !== 'undefined')), area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
+    studio: { nome: 'Studio', carica: () => conVoci().then(() => caricaChunk('studio-rami.js', () => typeof RamiStudio !== 'undefined')), area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio } };
+  const prendi = (v: Voce59) => v.va ||= v.carica().then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
   function vista(): HTMLElement | null {
-    RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
+    RamiPezzi.avvia(); RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
     if (UI.scheda === 'studio') {
       // chi arriva da fuori con vaiStudio() o vai('appunti') vuole una vista intera: quelle due cambiano studioVista o azzerano pianoScorso, che i rami tengono fermi (RamiPezzi.fermo)
       if (RamiPezzi.via().slice(-1)[0] !== 'vista' && !UI.studioSub && (UI.studioVista !== 'piano' || !UI.pianoScorso)) RamiPezzi.metti('studio', ['vista']);
@@ -26,9 +28,11 @@ const Rami = (() => {
   const nascosta = (x: string) => (imp().tabNascoste || []).includes(x);
   /** Le aree della barra, nell'ordine in cui si scorrono col dito; Wind la aggiunge dopo(), perché apre un foglio e non una schermata.
    *  Appunti e Progressi stanno dentro Studio, Altro è l'ingranaggio in alto. Chi ha nascosto Studio ma non gli Appunti li tiene al suo posto. */
-  const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], !studioNuovo() && nascosta('studio') ? ['appunti', 'Appunti', 'appunti'] : ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], ...(AREE.studio!.ko ? [studioNuovo() ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti']] as [Scheda, string, string][] : [])];
+  const barra = (): [Scheda, string, string][] => [['oggi', 'Home', 'oggi'], ['cal', 'Calendario', 'cal'], !studioNuovo() && nascosta('studio') ? ['appunti', 'Appunti', 'appunti'] : ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'],
+    ...(AREE.studio!.ko ? [studioNuovo() ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti']] as [Scheda, string, string][] : [])];
   /** Wind a una linea sola, deciso con l'utente: punte piccole, occhi grandi. Disegno fisso, nessun dato. */
-  const WIND = '<path d="M45 87.6V101l5-4 5 4V87.6"/><path d="M42.6 29A29 29 0 0 0 21.7 51.3M21.7 62.7A29 29 0 0 0 78.3 62.7M78.3 51.3A29 29 0 0 0 57.4 29"/><path d="M50 14Q51.8 25.5 58.5 28.6 52.8 31 50 36.6 47.2 31 41.5 28.6 48.2 25.5 50 14Z"/><path d="M14.5 57 21 52.6 27 57 21 61.4ZM85.5 57 79 52.6 73 57 79 61.4Z"/><path d="M33.5 61.5Q40 50.5 46.2 61.5M53.8 61.5Q60 50.5 66.5 61.5" stroke-width="6.4"/>';
+  const WIND = '<path d="M45 87.6V101l5-4 5 4V87.6"/><path d="M42.6 29A29 29 0 0 0 21.7 51.3M21.7 62.7A29 29 0 0 0 78.3 62.7M78.3 51.3A29 29 0 0 0 57.4 29"/><path d="M50 14Q51.8 25.5 58.5 28.6 52.8 31 50 36.6 47.2 31 41.5 28.6 48.2 25.5 50 14Z"/>'
+    + '<path d="M14.5 57 21 52.6 27 57 21 61.4ZM85.5 57 79 52.6 73 57 79 61.4Z"/><path d="M33.5 61.5Q40 50.5 46.2 61.5M53.8 61.5Q60 50.5 66.5 61.5" stroke-width="6.4"/>';
   /** L'ingranaggio della testata: quello del set (icona di Aspetto) in piccolo sembra un sole. */
   const RUOTA = '<path d="M9.7 4.1a2.3 2.3 0 0 1 4.6 0 2.3 2.3 0 0 0 3.3 1.9 2.3 2.3 0 0 1 2.3 4 2.3 2.3 0 0 0 0 3.8 2.3 2.3 0 0 1-2.3 4 2.3 2.3 0 0 0-3.3 1.9 2.3 2.3 0 0 1-4.6 0A2.3 2.3 0 0 0 6.4 17.9a2.3 2.3 0 0 1-2.3-4 2.3 2.3 0 0 0 0-3.8 2.3 2.3 0 0 1 2.3-4 2.3 2.3 0 0 0 3.3-2"/><circle cx="12" cy="12" r="3"/>';
   function segno(d: string, box: string, lato: number, tratto: number): Element {
@@ -58,7 +62,7 @@ const Rami = (() => {
     const s = UI.scheda, nav = app.querySelector<HTMLElement>('.tabbar')!, tit = app.querySelector<HTMLElement>('.testata-tit')!, main = app.querySelector('main')!, inStudio = (s === 'appunti' && barra()[2][0] === 'studio') || s === 'progressi';
     if (inStudio) {
       const b = [...nav.querySelectorAll('button')].find(x => x.textContent === 'Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
-      if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => vai('studio') }, icona('sx', 20), 'Studio'));
+      if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => b?.click() }, icona('sx', 20), 'Studio'));
     }
     if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => wind() }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
     app.querySelectorAll('.sync-ind, .aiuti-btn').forEach(x => x.remove()); if (s !== 'altro' && s !== 'task') prima = s;
@@ -75,6 +79,5 @@ const Rami = (() => {
         tessera('.rm-prima', 'sx', 'Layout di prima', 'Torna come era', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Studio e AI.'); }));
     }
   }
-  setTimeout(() => { if (UI.scheda === 'oggi') void prendi(AREE.oggi!); }, 0);   // la Home si chiede subito, senza aspettare il primo disegno
   return { vista, barra, dopo, punto, wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/') };
 })();

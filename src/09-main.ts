@@ -129,10 +129,10 @@ function vistaGuasta(e: unknown, l: Rec[] = [], insieme = false): HTMLElement {
 let disegnata = false;   // la prima schermata di questa apertura c'è già stata
 /** N59 (26/12): il layout a rami (rami.js), acceso solo su questo dispositivo. Rami.vista() dà null dove non c'è ancora: resta la vista di sempre. */
 const vuoleRami = () => { try { return localStorage.getItem('imc-rami') === '1'; } catch (_) { return false; } };
-const conRami = () => vuoleRami() && typeof Rami !== 'undefined';
-const chiaveVista = () => UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') + (conRami() ? Rami.dove() : '');
+const rami = () => vuoleRami() && typeof Rami !== 'undefined' ? Rami : null;
+const chiaveVista = () => UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') + (rami()?.dove() || '');
 /** La schermata della sezione aperta. */
-const vistaDi = (): HTMLElement => conRami() && Rami.vista() || (UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
+const vistaDi = (): HTMLElement => rami()?.vista() || (UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
     : UI.scheda === 'progressi' ? vistaNuova(() => StudioNuovo.progressi()) : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro());
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
 /** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,
@@ -246,7 +246,7 @@ function disegna(): void {
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
-  const schede: [Scheda, string, string][] = conRami() ? Rami.barra() : [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
+  const schede: [Scheda, string, string][] = rami()?.barra() || [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
   const nascoste = (imp().tabNascoste || []).filter(s => !nuova || s !== 'studio');   // gli appunti stanno in Studio: non si nasconde
   const inAltro = UI.scheda === 'task';
   const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
@@ -281,7 +281,7 @@ function disegna(): void {
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' || UI.scheda === 'progressi' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'),
   ]);
 
-  if (conRami()) Rami.dopo(app);
+  rami()?.dopo(app);
   if (!stessaScheda && fuoco && fuoco.zona === '.tabbar') ripristinaFuoco(app, fuoco);   // 09/12: cambiata sezione dalla barra con la tastiera, il fuoco resta sulla scheda
   if (stessaScheda) {
     ripristinaFuoco(app, fuoco);
@@ -583,7 +583,7 @@ const Aggiornamento = (() => {
     if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
   }
   function puntino(): void {
-    if (conRami()) return Rami.punto();
+    const r = rami(); if (r) return r.punto();
     const tab = Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
     const ico = tab && tab.querySelector('.tab-ico');
     if (ico && !ico.querySelector('.punto-agg, .badge')) ico.appendChild(h('span.punto-agg', { title: 'Aggiornamento pronto' }));

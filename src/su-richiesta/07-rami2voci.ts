@@ -1,4 +1,4 @@
-// 07-ramivoci.ts — N59.10 (26/12/2026): le voci del piano nel layout nuovo. Chunk rami-voci.js, chiesto da rami.js prima dell'area che lo usa.
+// 07-rami2voci.ts — N59.10 (26/12/2026): le voci del piano nel layout nuovo. Chunk rami-voci.js, chiesto da rami.js prima dell'area che lo usa.
 // Come si chiama un'attività, il suo blocco, e il livello di un argomento coi suoi materiali: uguali da dovunque ci si arrivi (Home, Studio, Calendario).
 // Solo lettura: decidono Studio, MenuLungo e StudioNuovo.
 const RamiVoci = (() => {
@@ -92,7 +92,7 @@ const RamiVoci = (() => {
   }
   /** I materiali di un tipo: quelli che ci sono, poi come farne uno nuovo. */
   function livMat(q: string): Livello59 | null {
-    const i = q.indexOf('|'), k = q.slice(0, i) as Exclude<T, 'lib'>, x = trova(q.slice(i + 1)), m = x && materiali(x), n = TIPI.find(y => y[0] === k)!; if (!x || !m) return null;
+    const i = q.indexOf('|'), k = q.slice(0, i) as Exclude<T, 'lib'>, x = trova(q.slice(i + 1)), m = x && materiali(x), n = TIPI.find(y => y[0] === k)!; if (!x || !m || typeof StudioNuovo === 'undefined') return null;
     const l = m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa), mu = k === 'map' ? mappaUnita(x.p, x.v as VocePianoAI) : null, crea = k === 'map' ? mu && !mu.m ? () => apriMappa(undefined, mu.o) : null : m.manca[k][2];
     return { titolo: n[1], c: coloreChiave(x.v.k), stato: nomi(x)[0], fila: true, blocchi: [...l.map((y, j): Blocco59 => ({ capo: !j, t: y.tit, s: y.sotto.replace(/ · /g, ', '), ic: j ? n[2] : '', f: () => StudioNuovo.apri(y), menu: () => StudioNuovo.menu(y), sotto: j ? undefined : h('button.btn', { type: 'button', onclick: () => StudioNuovo.apri(y) }, icona('play', 18), 'Apri') })),
       crea ? { t: k === 'map' ? 'Nuova mappa' : k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', ic: 'piu', stile: 'tratteggio', f: crea } : null] };

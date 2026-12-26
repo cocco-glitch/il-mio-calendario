@@ -9,7 +9,7 @@ Le parole dell'utente: «in studio vorrei vedere il piano, a che punto sto del p
 |---|---|---|
 | Studio | piano (a che punto, prossima attività con giorno e ora), Da rifare, Materiali, Come vai, Crea | `pianoScelto` 07-studio.ts:872 · `Studio.dataVoce`, `conOra`, `stepFatto` · `QuizRifare.conta` · `CodaRipasso.conta` · `apriCrea` 07-studio.ts:861 |
 | Il piano | oggi, prossimi giorni, giorni passati, argomenti, cambia il piano | giorni: vedi «Da separare» n. 1 · `vociPiano` 07-generatore.ts:68 · `apriRipianifica` 07-ripianifica.ts:113 · `apriPreparazione` 07-studiaora.ts:17 |
-| Un giorno | le attività in ordine d'orario | le righe di «Oggi» della Home (07-ramihome.ts, `bVoce`), con un altro giorno |
+| Un giorno | le attività in ordine d'orario | le righe di «Oggi» della Home (07-rami4home.ts, `bVoce`), con un altro giorno |
 | Un argomento | prossimo passo, materiali che ha, materiali che mancano | `Materiali.dellUnita`, `stato` (07-materiali.ts) · `prossimo`, `manca`, `apri`, `menu` in 07-studionuovo.ts: vedi n. 2 · `MenuLungo.voce` 08-lungo.ts |
 | Materiali | quiz, carte, lezioni, appunti, mappe, con ricerca | `Materiali.tutto` · `trovati`, `rigaMat`, `altroMat` in 07-studionuovo.ts · `AIGen.coda` |
 | Come vai | punto debole, memoria, esami | `StudioNuovo.progressi` 07-studionuovo.ts · `vistaEsami` 07-extra.ts:352 |

@@ -1,4 +1,4 @@
-// 07-ramipezzi.ts — N59 (26/12/2026, sì dell'utente via B: «partiamo così con la mappa che si scompone»). Chunk rami.js.
+// 07-rami1pezzi.ts — N59 (26/12/2026, sì dell'utente via B: «partiamo così con la mappa che si scompone»). Chunk rami.js.
 // I pezzi del layout nuovo, uguali in ogni area: il tronco (dove sei), i blocchi legati dai rami, gli antenati per risalire.
 // Solo vista: nessun dato, nessuna regola di studio. Gli stili stanno qui e non in style.css: a interruttore spento non entrano nella pagina.
 
@@ -12,8 +12,10 @@ const RamiPezzi = (() => {
   const vie: Partial<Record<Scheda, string[]>> = {}, posti: number[] = [];
   const via = () => vie[UI.scheda] || [];
   /** Studio torna alla sua mappa: vedi Rami.vista(). */
-  const fermo = () => { UI.studioVista = 'piano'; UI.pianoScorso = true; }; fermo();
-  addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) { for (const k in vie) delete vie[k as Scheda]; fermo(); } }, true);   // dalla barra si riparte dalla radice
+  const fermo = () => { UI.studioVista = 'piano'; UI.pianoScorso = true; };
+  let avviato = false;
+  /** Alla prima schermata, non al caricamento del file. */
+  const avvia = () => { if (avviato) return; avviato = true; fermo(); addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) { for (const k in vie) delete vie[k as Scheda]; fermo(); } }, true); };   // dalla barra si riparte dalla radice
   function vaiA(p: string[]): void {
     const m = document.querySelector('main'), su = p.length < via().length; if (UI.scheda === 'studio') fermo(); posti[via().length] = m?.scrollTop || 0; vie[UI.scheda] = p; disegna();
     const n = document.querySelector('main'); if (n) n.scrollTop = su ? posti[p.length] || 0 : 0;   // risalendo si torna dove si era
@@ -40,7 +42,7 @@ const RamiPezzi = (() => {
 .rm-apri { flex: 1; display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 44px; padding: 14px; border-radius: inherit; text-align: left; color: inherit; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .rm-apri:active { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
 .rm-apri > .ico { color: var(--accento-testo); }
-.rm-tx { display: block; width: 100%; min-width: 0; overflow-wrap: anywhere; } .rm-tx b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .rm-tx small, .rm-k { display: block; font-size: var(--t-1); line-height: 1.35; color: var(--tenue); }
+.rm-tx { display: block; width: 100%; min-width: 0; overflow-wrap:anywhere; } .rm-tx b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .rm-tx small, .rm-k { display: block; font-size: var(--t-1); line-height: 1.35; color: var(--tenue); }
 .rm-k { display: flex; align-items: center; gap: 6px; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
 .rm-pz { display: flex; gap: 3px; } .rm-pz i { flex: 0 1 16px; min-width: 4px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
@@ -57,12 +59,14 @@ const RamiPezzi = (() => {
 /* i rami: il filo scende dal tronco, ogni blocco ci si attacca col suo */
 .rm-rami:not(.fila) > .capo::before, .rm-rami:not(.fila) > .solo::before { left: 50%; top: -12px; height: 12px; margin-left: -1px; border-left: 2px solid var(--filo); }
 .rm-rami:not(.fila) > .sx:not(.solo)::before, .rm-rami:not(.fila) > .dx::before { top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .rm-rami > .sx:not(.solo)::before { right: -19px; } .rm-rami > .dx::before { left: -19px; } .rm-rami:not(.fila) > .ultimo:not(.solo)::before { bottom: calc(50% + 12px); }
-.rm-rami:not(.fila) > .sx:not(.solo)::after, .rm-rami:not(.fila) > .dx::after { top: calc(50% - 14px); width: 18px; height: 16px; border: solid var(--r); border-width: 0 0 2px; } .rm-rami > .sx:not(.solo)::after { right: -19px; border-right-width: 2px !important; border-bottom-right-radius: 14px; } .rm-rami > .dx::after { left: -19px; border-left-width: 2px !important; border-bottom-left-radius: 14px; }
+.rm-rami:not(.fila) > .sx:not(.solo)::after, .rm-rami:not(.fila) > .dx::after { top: calc(50% - 14px); width: 18px; height: 16px; border: solid var(--r); border-width: 0 0 2px; } .rm-rami > .sx:not(.solo)::after { right: -19px; border-right-width: 2px !important; border-bottom-right-radius: 14px; }
+ .rm-rami > .dx::after { left: -19px; border-left-width: 2px !important; border-bottom-left-radius: 14px; }
 .rm-b.solo { grid-column: 1 / -1; min-height: 76px; } .rm-rami > .rm-b.solo::after { display: none; }
 .rm:has(> .fila) > .rm-tronco { align-self: flex-start; text-align: left; } .rm:has(> .fila) > .rm-avi { justify-content: flex-start; } .rm:has(> .fila) > .rm-avi + .rm-tronco::before { left: 16px; } .rm > :is(p, .rapido) { margin: 0; }
 .fila > .rm-b::before { left: -21px; top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .fila > .ultimo::before { bottom: calc(50% + 10px); } .fila > .rm-b::after { left: -21px; top: calc(50% - 16px); width: 21px; height: 18px; border: solid var(--r); border-width: 0 0 2px 2px; border-bottom-left-radius: 14px; }
 .fila > .rm-b:not(.capo) { min-height: 60px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-m); } .fila > .rm-b:not(.capo) > .rm-apri { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
-.fila > .rm-b:not(.capo) .rm-tx { order: 1; flex: 1; width: auto; margin: 0; } .fila > .rm-b:not(.capo) .rm-tx b { font-size: 16px; font-weight: 500; } .fila > .rm-b:not(.capo) .rm-k { order: 2; max-width: 45%; padding: 0; text-align: right; } .fila > .rm-b:not(.capo) .rm-k i { display: none; } .fila > .rm-b:not(.capo) .rm-pz { order: 3; flex: none; flex-wrap: wrap; width: 38px; } .fila .rm-pz i { flex-shrink: 0; }
+.fila > .rm-b:not(.capo) .rm-tx { order: 1; flex: 1; width: auto; margin: 0; } .fila > .rm-b:not(.capo) .rm-tx b { font-size: 16px; font-weight: 500; } .fila > .rm-b:not(.capo) .rm-k { order: 2; max-width: 45%; padding: 0; text-align: right; } .fila > .rm-b:not(.capo) .rm-k i { display: none; }
+ .fila > .rm-b:not(.capo) .rm-pz { order: 3; flex: none; flex-wrap: wrap; width: 38px; } .fila .rm-pz i { flex-shrink: 0; }
 .fila > .rm-b:not(.capo):has(> .rm-tk) > .rm-apri { padding-left: 46px; } .fila > .rm-b:not(.capo) > .rm-tk { left: 0; right: auto; top: calc(50% - 22px); } .fila > :is(.fatto, .lieve, .tratteggio).rm-b:not(.capo) { background: none; box-shadow: none; }
 .fila > .capo { min-height: 0; box-shadow: 0 0 0 2px var(--c, var(--accento)); } .fila > .capo .rm-tx { margin-top: 0; }
 .rm-piedi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .rm-piedi .btn { padding: 8px 6px; min-height: 48px; } .rm > .btn { min-height: 48px; } .rm > .tendina-btn { background: none; color: var(--accento-testo); font-size: 15px; font-weight: 500; }
@@ -73,7 +77,8 @@ const RamiPezzi = (() => {
 .rm-ing { order: 9; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
 /* testo grande: se titolo e pulsanti non stanno su una riga, i pulsanti vanno sotto invece che sopra il titolo */
 .testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
-:root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; } .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
+:root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; }
+ .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
 /* da 760 px il principale sta in mezzo e i rami escono ai lati */
 @media (min-width: 760px) and (max-width: 899px) { :root:has(.rm-ing) #app .tabbar { max-width: 640px; margin-inline: auto; } }
 @media (min-width: 760px) { .rm { max-width: 900px; width: 100%; } .rm:has(> .fila) { max-width: 640px; } .rm-rami.solo-capo { grid-template-columns: minmax(0, 1fr); max-width: 420px; width: 100%; margin: 0 auto; }
@@ -109,5 +114,5 @@ const RamiPezzi = (() => {
       el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 >= 0 && t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) su(); }, { passive: true }); }
     return el;
   }
-  return { stili, pagina, blocco, apri, via, su, metti, testa: () => testa, titola: (x: typeof testa) => { testa = x; }, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
+  return { avvia, stili, pagina, blocco, apri, via, su, metti, vaiA, testa: () => testa, titola: (x: typeof testa) => { testa = x; }, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
 })();

@@ -1,4 +1,4 @@
-// 07-ramistudio.ts — N59.4 (26/12/2026): Studio come mappa che si scompone, sul modello della bozza scelta dall'utente. Chunk studio-rami.js, chiesto da rami.js.
+// 07-rami5studio.ts — N59.4 (26/12/2026): Studio come mappa che si scompone, sul modello della bozza scelta dall'utente. Chunk studio-rami.js, chiesto da rami.js.
 // Il tuo piano, poi Materie, Ripassa, Materiali e Crea; dal piano al giorno, dal giorno all'argomento (RamiVoci), dall'argomento ai materiali.
 // Solo vista: le viste intere di sempre (piano, statistiche, mazzi) restano, un passo più in basso (ramo «vista»).
 const RamiStudio = (() => {
@@ -46,7 +46,8 @@ const RamiStudio = (() => {
     const nuovo: Blocco59 = { t: 'Crea un piano', s: 'Da un libro, dall’indice o dai corsi', ic: 'piu', stile: 'tratteggio', f: scegliPiano };
     if (!p) return { titolo: 'I tuoi piani', stato: plurale(tutti.length, 'piano', 'piani'), fila: true, blocchi: [...tutti.map((x): Blocco59 => ({ t: nomePiano(x), s: Studio.nascosto(x.id) ? 'In pausa' : fine(x), c: x.vincoliAI ? coloreMateria(x.vincoliAI.materiaCodice) : undefined, k: x.vincoliAI ? nomeMateria(x.vincoliAI.materiaCodice) : '', f: apri('gp|' + x.id) })), nuovo] };
     const v = vociPiano(p).filter(Boolean) as { testo: string; azione: () => void; pericolo?: boolean }[], el = v.find(x => x.pericolo);
-    return { titolo: id ? nomePiano(p) : 'Cambia il piano', stato: id ? fine(p) || 'Il tuo piano' : nomePiano(p), fila: true, blocchi: [...v.filter(x => x !== el && !/Crea piano|^Preparazione/.test(x.testo)).map((x): Blocco59 => ({ t: pulito(x.testo).replace('…', ''), s: COSA.find(y => y[0].test(x.testo))?.[1], f: x.azione })), { t: 'Vedi tutto il piano', ic: 'cal', f: intera('piano', { piano: p.id }) }, id ? null : nuovo],
+    return { titolo: id ? nomePiano(p) : 'Cambia il piano', stato: id ? fine(p) || 'Il tuo piano' : nomePiano(p), fila: true,
+      blocchi: [...v.filter(x => x !== el && !/Crea piano|^Preparazione/.test(x.testo)).map((x): Blocco59 => ({ t: pulito(x.testo).replace('…', ''), s: COSA.find(y => y[0].test(x.testo))?.[1], f: x.azione })), { t: 'Vedi tutto il piano', ic: 'cal', f: intera('piano', { piano: p.id }) }, id ? null : nuovo],
       piedi: el ? btn('Elimina il piano', el.azione, '', '.pericolo') : null };
   }
 
@@ -66,7 +67,8 @@ const RamiStudio = (() => {
     const data = (a: Arg) => { const x = prossima(a); return Studio.dataVoce(x.v, x.g, x.p.id); }, ora = giorno(ymd(oggi())).fare.find(x => materiaUnica(materiaDi(x.v.k)) === m), k = ora && chiave(ora),
       ord = (a: Arg) => a.l.some(x => chiave(x) === k) ? '' : data(a), fare = l.filter(a => !a.fatto).sort((a, b) => ord(a) < ord(b) ? -1 : ord(a) > ord(b) ? 1 : 0), fatte = l.filter(a => a.fatto);
     const riga = (a: Arg, i: number): Blocco59 => { const x = prossima(a), d = data(a), n = conto(a.l.map(y => ({ fatto: Studio.stepFatto(y.v.k, y.p) }))), rit = !a.fatto && giorniA(d) < 0;
-      return { t: a.t, c: a.col, ok: a.fatto, stile: a.fatto ? 'fatto' : undefined, s: a.fatto ? 'Fatto' : unisci(rit ? 'rimasto indietro' : ora && a.l.some(y => chiave(y) === k) ? ora.v.ora ? 'alle ' + ora.v.ora : minuti(ora.v.min) : quando(d).toLowerCase(), n[0] && cose(n[0]) + ' su ' + n[1]).replace(/^./, y => y.toUpperCase()), f: apri(chiave(x)), menu: () => MenuLungo.voce(x.v, x.p, x.g), ...(i || a.fatto ? {} : { capo: true, k: a.l.some(y => chiave(y) === k) ? 'Quello di oggi' : 'Il prossimo' }) }; };
+      return { t: a.t, c: a.col, ok: a.fatto, stile: a.fatto ? 'fatto' : undefined, s: a.fatto ? 'Fatto' : unisci(rit ? 'rimasto indietro' : ora && a.l.some(y => chiave(y) === k) ? ora.v.ora ? 'alle ' + ora.v.ora : minuti(ora.v.min) : quando(d).toLowerCase(), n[0] && cose(n[0]) + ' su ' + n[1]).replace(/^./, y => y.toUpperCase()),
+        f: apri(chiave(x)), menu: () => MenuLungo.voce(x.v, x.p, x.g), ...(i || a.fatto ? {} : { capo: true, k: a.l.some(y => chiave(y) === k) ? 'Quello di oggi' : 'Il prossimo' }) }; };
     const schede = co.map((y): Blocco59 => ({ t: y.s.titolo, c: coloreMateria(m), s: 'Corso a schede', ok: y.fatto, stile: y.fatto ? 'fatto' : undefined, f: () => { UI.studioSub = y.s.k; disegna(); } }));
     if (fatti) return fatte.length ? { titolo: 'Fatti', c: coloreMateria(m), stato: nomeMateria(m) + ', ' + fatte.length + ' fatti', fila: true, blocchi: fatte.map(riga) } : null;
     return { titolo: nomeMateria(m), c: coloreMateria(m), stato: c[1] ? arg(c) : 'Solo ripassi', barra: c[1] ? c : undefined, fila: true,
@@ -104,8 +106,10 @@ const RamiStudio = (() => {
   }
   /** Le lezioni, o ciò che non ha un argomento: i più recenti prima. */
   function livElenco(t: string): Livello59 | null {
+    if (typeof StudioNuovo === 'undefined') return null;
     const l = materialiTutti()?.filter(m => t ? m.t === t : !m.u); if (!l?.length) return null;
-    return { titolo: t ? 'Lezioni' : 'Senza argomento', stato: t ? plurale(l.length, 'lezione', 'lezioni') : plurale(l.length, 'cosa', 'cose') + ' fuori dal piano', fila: true, blocchi: l.slice(0, 30).map(m => ({ t: m.tit, s: maiuscola(m.sotto.replace(/ · /g, ', ')), ic: { lez: 'ai', quiz: 'quiz', carte: 'carte', app: m.mappa ? 'mappa' : 'appunti' }[m.t], f: () => StudioNuovo.apri(m), menu: () => StudioNuovo.menu(m) })),
+    return { titolo: t ? 'Lezioni' : 'Senza argomento', stato: t ? plurale(l.length, 'lezione', 'lezioni') : plurale(l.length, 'cosa', 'cose') + ' fuori dal piano', fila: true,
+      blocchi: l.slice(0, 30).map(m => ({ t: m.tit, s: maiuscola(m.sotto.replace(/ · /g, ', ')), ic: { lez: 'ai', quiz: 'quiz', carte: 'carte', app: m.mappa ? 'mappa' : 'appunti' }[m.t], f: () => StudioNuovo.apri(m), menu: () => StudioNuovo.menu(m) })),
       piedi: l.length > 30 ? h('p.tenue.piccolo', null, 'Le altre ' + (l.length - 30) + ' si trovano con Cerca') : null };
   }
 
@@ -114,7 +118,8 @@ const RamiStudio = (() => {
     const c = (cosa: CosaCrea, ic: string, t: string, s: string): Blocco59 => ({ ic, t, s, f: () => apriCrea(cosa) });
     return { titolo: 'Crea', stato: 'Che cosa ti serve?', blocchi: [{ ...c('quiz', '', 'Quiz', 'Domande dai tuoi libri o dal piano'), capo: true, sotto: btn('Crea un quiz', () => apriCrea('quiz'), 'piu') }, c('carte', 'carte', 'Flashcard', 'Domanda e risposta'), c('appunti', 'appunti', 'Appunto', 'Scritto o a mano'), c('mappe', 'mappa', 'Mappa', 'Concetti e legami'),
       { ic: 'ai', t: 'Lezione', s: 'Scegli l’argomento', f: materieStudiate().length ? apri('materie') : () => vai('biblioteca') }],
-      piedi: tendina('Altre azioni', () => [{ testo: 'Crea un piano', azione: scegliPiano }, { testo: 'Nuovo mazzo', azione: () => apriCrea('carte') }, { testo: 'Nuovo corso a schede', azione: () => editorCorso() }, { testo: 'Importa flashcard', azione: () => void importaCarte() }, { testo: 'Importa appunti', azione: () => void importaAppunti() }, { testo: 'Sposta quiz importati', azione: () => conImportaQuiz(() => ImportaQuiz.gestisci()) }, { testo: 'Centro di creazione', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre cose da creare o importare') };
+      piedi: tendina('Altre azioni', () => [{ testo: 'Crea un piano', azione: scegliPiano }, { testo: 'Nuovo mazzo', azione: () => apriCrea('carte') }, { testo: 'Nuovo corso a schede', azione: () => editorCorso() }, { testo: 'Importa flashcard', azione: () => void importaCarte() },
+        { testo: 'Importa appunti', azione: () => void importaAppunti() }, { testo: 'Sposta quiz importati', azione: () => conImportaQuiz(() => ImportaQuiz.gestisci()) }, { testo: 'Centro di creazione', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre cose da creare o importare') };
   }
 
   /** Le quattro strade di Studio, sotto la mappa del giorno. */
@@ -126,7 +131,8 @@ const RamiStudio = (() => {
   function radice(): Livello59 {
     cercaPacchetti(); if (piani().length) return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()] });
     const fermi = Studio.pkPiani().length;
-    return { titolo: 'Studio', stato: 'Il tuo studio', blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare', s: 'Dal tuo libro ai giorni di studio, fino all’esame', f: scegliPiano, sotto: btn('Crea piano', scegliPiano, 'piu') },
+    return { titolo: 'Studio', stato: 'Il tuo studio', blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',
+      s: 'Dal tuo libro ai giorni di studio, fino all’esame', f: scegliPiano, sotto: btn('Crea piano', scegliPiano, 'piu') },
       bMaterie(), { ic: 'carte', t: 'Ripassa', s: inScadenza() || 'Niente in scadenza', f: apri('ripassa') }, { ic: 'appunti', t: 'Materiali', s: appuntiCi() ? 'Appunti, quiz, mazzi' : 'Quiz, mazzi, lezioni', f: apri('materiali') }, { ic: 'piu', t: 'Crea', s: 'Quiz, carte, mappa', f: apri('crea') }, { ic: 'grafico', t: 'Progressi', s: 'Memoria e punti deboli', f: apri('comevai') }] };
   }
   const LIVELLI: Record<string, () => Livello59 | null> = { piano: livPiano, tutto: () => RamiGiorno.livTutto(intera('piano')), ricalcola: livRicalcola, comevai: livComeVai, gestisci: () => livGestisci(), materie: livMaterie, ripassa: livRipassa, materiali: livMateriali, crea: livCrea };

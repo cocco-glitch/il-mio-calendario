@@ -1,4 +1,4 @@
-// 07-ramihome.ts — N59.2 (26/12/2026): la Home come mappa che si scompone. Chunk home-nuova.js, chiesto da rami.js.
+// 07-rami4home.ts — N59.2 (26/12/2026): la Home come mappa che si scompone. Chunk home-nuova.js, chiesto da rami.js.
 // Quattro blocchi (Adesso, Oggi, Esame, Rimaste indietro); toccandone uno si aprono i suoi rami, dal grande al piccolo.
 // La logica è quella di sempre: qui si leggono Studio, StudiaOra, CodaRipasso e MenuLungo, niente viene ricalcolato.
 const RamiHome = (() => {
@@ -28,7 +28,7 @@ const RamiHome = (() => {
   /** Dentro «Adesso»: le attività della sessione, una per una. */
   function livAdesso(): Livello59 | null {
     const a = adesso(); if (!a || !a.voci.length) return null;
-    return { titolo: 'Adesso', stato: 'Adesso, ' + minuti(a.min) + ' in tutto', fila: true, blocchi: a.voci.map((v, i) => ({ capo: !i, t: ripasso(v.titolo)[0], k: minuti(v.min), s: perche(v), c: v.k ? coloreChiave(v.k) : undefined, f: () => eseguiVoce(v),
+    return { titolo: 'Adesso', stato: 'Adesso, ' + minuti(a.min) + ' in tutto', fila: true, blocchi: a.voci.map((v, i) => ({ capo: !i, t: ripasso(v.titolo)[0], k: minuti(v.min), s: perche(v), c: v.k ? coloreChiave(v.k) : undefined, f: () => conMotoreStudio(() => eseguiVoce(v)),
       sotto: i ? undefined : h('button.btn', { type: 'button', onclick: inizia(a) }, icona('play', 18), 'Inizia tutto') })) };
   }
 
@@ -36,7 +36,9 @@ const RamiHome = (() => {
   function bOggi(): Blocco59 {
     const l = perOra(studioDiOggi()), [f, tot, , previste] = stepDiOggi(), chiusa = !!tot && f === tot, poi = chiusa ? '' : (sessioneAperta() ? '' : adesso()?.poi || ''), imp0 = impegni().length;
     const pieno = avvisiOggi()[0] && 'Giornata piena';
-    return { k: 'Oggi', t: tot ? f + ' su ' + tot : previste ? plurale(previste, 'voce', 'voci') : 'Libero', s: chiusa ? unisci('Tutto fatto', imp0 && plurale(imp0, 'impegno', 'impegni')) : poi ? unisci(pieno, (pieno ? 'poi ' : 'Poi ') + poi) : pieno || (tot ? plurale(tot - f, 'attività da fare', 'attività da fare') : imp0 ? plurale(imp0, 'impegno', 'impegni') : 'Niente in programma'), ok: chiusa, ...(tot > 12 ? { barra: [f, tot] as [number, number] } : { pezzi: l.filter(x => x.fatto !== undefined).map(x => !!x.fatto) }), f: () => { RamiGiorno.azzera(); apri('oggi')(); } };
+    return { k: 'Oggi', t: tot ? f + ' su ' + tot : previste ? plurale(previste, 'voce', 'voci') : 'Libero',
+      s: chiusa ? unisci('Tutto fatto', imp0 && plurale(imp0, 'impegno', 'impegni')) : poi ? unisci(pieno, (pieno ? 'poi ' : 'Poi ') + poi) : pieno || (tot ? plurale(tot - f, 'attività da fare', 'attività da fare') : imp0 ? plurale(imp0, 'impegno', 'impegni') : 'Niente in programma'), ok: chiusa,
+        ...(tot > 12 ? { barra: [f, tot] as [number, number] } : { pezzi: l.filter(x => x.fatto !== undefined).map(x => !!x.fatto) }), f: () => { RamiGiorno.azzera(); apri('oggi')(); } };
   }
   /** Eventi e promemoria di un giorno; oggi anche gli scaduti: [ordine, blocco]. */
   function impegni(d = ymd(oggi())): [string, Blocco59][] {

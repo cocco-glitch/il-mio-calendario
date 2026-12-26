@@ -35,7 +35,7 @@ La prima stesura chiedeva di separare tre funzioni dalla vista. Scrivendo la Hom
 
 ## Dentro «Oggi» (N59.4, sostituisce mattina, pomeriggio e sera)
 
-«Oggi» è la stessa vista di Studio, `RamiGiorno.livello` in `07-ramigiorno.ts`: striscia dei giorni, mappa di quel giorno, strumenti sul posto.
+«Oggi» è la stessa vista di Studio, `RamiGiorno.livello` in `07-rami3giorno.ts`: striscia dei giorni, mappa di quel giorno, strumenti sul posto.
 In più la Home ci mette gli impegni del giorno scelto e, solo oggi, «Come hai dormito?», «Chiudi la giornata», «Da ripassare», l'avviso di giornata piena.
 Oltre 8 cose le attività fatte stanno in una riga e i ripassi di fila in un riquadro: R3 controlla che riquadri, ripassi e fatte sommati facciano il totale.
 
@@ -75,7 +75,7 @@ La bozza scelta dall'utente è il modello. I tocchi si contano dalla Home. Prova
 Il primo passo e i materiali vengono da `StudioNuovo.materialiVoce` (la stessa funzione del foglio della voce); per i corsi a schede da `MenuLungo.voce`.
 In evidenza sta il prossimo passo; sotto, i rami degli altri tipi: Lezione, Quiz, Flashcard, Appunti, Mappa, Libro, tratteggiati se da creare. In fondo Chiedi a Wind, Segna fatto, Sposta.
 Ciò che non è un ramo (timer, prova a freddo, richiamo, giorno nel piano) sta in «Altre azioni», al massimo 7 voci. R19 passa tutti i menu diversi del piano di prova e controlla che nessuna azione sia persa.
-Il codice è in `07-ramivoci.ts`, un pezzo suo, perché Studio apre lo stesso livello.
+Il codice è in `07-rami2voci.ts`, un pezzo suo, perché Studio apre lo stesso livello.
 
 ## Peso (26/12, gzip 9)
 
