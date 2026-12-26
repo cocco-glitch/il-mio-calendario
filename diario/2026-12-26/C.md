@@ -10,3 +10,8 @@
 - prova F15 completa: piano dell'11/01 ricalcolato il 28/12, Oggi nomina quiz cumulativo il 6, simulazione l'8, revisione il 9.
 - pesi: app.js 307.523 (323 oltre il tetto di 300 KB); il tetto si alza a unione finita, coi tempi misurati; aiuti.js 95 liberi, motore-studio.js 21.
 - pre-push del 27: 8 su 48, 0 rossi, fine 00:30-00:35Z.
+
+## 00:27Z
+- spinta: dc1f3dec su claude/un-lavoro-alla-volta alle 00:26:40Z; pre-push completo, 53 browser e 47 Node, 0 falliti, 0 saltati.
+- commit 28 in locale: unito a688e5dd; app.js 425 B oltre il tetto, da decidere sulla testa finita. Ora le prove dei commit di E e F sull'unione.
+- B: test completi avviati, D legge l'unione.
