@@ -39,7 +39,8 @@ interface StatQ extends Rec { type: 'statq'; sk: string; n: number; ok: number; 
 
 const Banca = (() => {
   const file = new Map<string, Promise<BancaFile | null>>();
-  const scarica = (nome: string) => fetch('studio/banca/' + nome + '.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  const scarica = (nome: string) => fetch('studio/banca/' + nome + '.json').then(r => r.ok ? r.json() : null)
+    .catch(() => { setTimeout(() => { file.clear(); indice = undefined; }, 1e4); return null; });   // 26/12: rete caduta = si riprova dopo 10 s (non subito: la lettura in blocco chiederebbe ogni file); restava «non è nella banca» fino alla riapertura
   /** U-140: schede presenti nella banca pubblicata (schede.json, scritto dal build). Senza indice (file assente, anteprima
    *  in un solo file) si prova come prima; con l'indice una scheda assente non scarica né il suo file né la banca della materia.
    *  Lo carica solo la lettura in blocco (soloLocale, Preparazione): il primo quiz scarica sempre e solo la sua scheda (U-184). */
