@@ -30,3 +30,36 @@ Le parole dell'utente: «in studio vorrei vedere il piano, a che punto sto del p
 ## Peso
 
 `app.js` ha 86 B liberi: le due separazioni non devono aggiungerne. La n. 2 sta tutta in `studio-nuovo.js`. La n. 1 tocca 07-studio.ts, che è in `app.js`: va misurata prima, oppure la funzione esce da lì.
+
+# N59.4 · Studio: dalla vista di prima a quella nuova, cosa per cosa
+
+26/12/2026, sessione G, scritto a codice finito. I tocchi si contano dalla barra. «Prova» è il controllo che ci passa davvero; dove c'è «no» la strada è nel codice ma nessuna prova la percorre.
+
+| Prima, in Studio | Adesso | Tocchi | Prova |
+|---|---|---|---|
+| Piano: le attività di oggi | Studio, la mappa del giorno | 1 | S2 |
+| Piano: un altro giorno | Il suo cerchio nella striscia, o Il piano, Tutto il piano | 2 | S2, S4 |
+| Piano intero in elenco | Il piano, Tutto il piano, «Giorno per giorno, in elenco» | 4 | S12 |
+| Un'attività: quiz, lezione, flashcard, appunto, libro | Toccarla: gli strumenti si aprono sotto | 2 | S3 |
+| Mappa di un argomento | Strumento «Mappa», separato da «Appunti» | 3 | S3, R19 |
+| Timer, prova a freddo, richiamo, giorno nel piano, Chiedi a Wind | Attività, «Altro» | 3 | S3 |
+| Segna fatto | La spunta sul riquadro, o «Segna fatto» fra gli strumenti | 2 o 3 | S3 |
+| Sposta | Fra gli strumenti | 3 | S3 |
+| Rimaste indietro | Riga tratteggiata sotto la mappa di oggi | 2 | R5, R6 |
+| Prepara la giornata | Riga sopra la mappa, solo se manca qualcosa; argomenti già scelti | 2 | S5 |
+| Scelta fra più piani | Tutti insieme nel giorno, con l'etichetta; uno per uno in «I tuoi piani» | 2 | S4, S8 |
+| Ricalcola | Il piano, Ricalcola (con più piani chiede quale) | 3 | S4 |
+| Pausa, Riprendi, Libro e pagine, Programma, Elimina, Crea piano | Il piano, Gestisci; o «Il piano» tenuto premuto | 3 | S4, S12 (Pausa ed Elimina: presenti, non premute) |
+| Preparazione all'esame | Il piano, Progressi; o il giorno dell'esame nella striscia | 3 | S4, S6 |
+| Memoria, statistiche, punti deboli, Esami | Il piano, Progressi | 3 | S4, S12, B10 |
+| Anticipa | Non cambia: a fine sessione, `07-sessionestudioui.ts` | | no |
+| Ripassi, domande da rifare, ripasso su misura, mazzi | Ripassa | 2 | S12 |
+| I miei quiz, lezioni, corsi a schede, cose senza argomento | Materiali | 2 | S12 |
+| Crea quiz, carte, appunto, mappa, corso; importa | Crea, «Altre azioni» | 2 | S12 |
+| Materie e argomenti | Materie | 2 | S12 |
+
+## I cerchi
+
+Una funzione sola, `RamiGiorno.anello`, provata con 20 casi limite (S1). Il calendario userà la stessa.
+Passato: sotto un terzo rosso, fino a due terzi giallo, poi verde; tratteggiato se è rimasto qualcosa; tutto fatto, verde con la spunta.
+Oggi: verde acqua; rosso solo se un'attività non fatta ha superato la sua ora di fine; quelle senza orario non lo fanno scattare. Futuro: grigio. Niente in programma: solo il numero.

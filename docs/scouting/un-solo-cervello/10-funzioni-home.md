@@ -33,10 +33,11 @@ La prima stesura chiedeva di separare tre funzioni dalla vista. Scrivendo la Hom
 2. **Adesso.** La prima attività si legge da `StudiaOra.componi(minuti)`, la stessa funzione che «Inizia» usa per avviare la sessione. Il titolo grande dice quindi ciò che parte davvero.
 3. **Impegni.** `occorrenzeDelGiorno` e `taskDelGiorno` ci sono già. Gli scaduti si filtrano con `taskScaduto`, come in `agendaOggi`: è l'unica riga ripetuta.
 
-## Giornata piena
+## Dentro «Oggi» (N59.4, sostituisce mattina, pomeriggio e sera)
 
-Con tre piani finti la giornata ha 22 attività. Oltre 7 righe «Oggi» si divide in mattina, pomeriggio, sera e senza orario, ognuna con il suo conto.
-Dentro una parte ancora piena, i ripassi da 5 minuti stanno in un blocco solo. La prova R3 controlla che la somma delle parti faccia il totale dell'app.
+«Oggi» è la stessa vista di Studio, `RamiGiorno.livello` in `07-ramigiorno.ts`: striscia dei giorni, mappa di quel giorno, strumenti sul posto.
+In più la Home ci mette gli impegni del giorno scelto e, solo oggi, «Come hai dormito?», «Chiudi la giornata», «Da ripassare», l'avviso di giornata piena.
+Oltre 8 cose le attività fatte stanno in una riga e i ripassi di fila in un riquadro: R3 controlla che riquadri, ripassi e fatte sommati facciano il totale.
 
 ## Una risposta sola (regola di B, 26/12)
 
@@ -64,7 +65,7 @@ La bozza scelta dall'utente è il modello. I tocchi si contano dalla Home. Prova
 ## Dentro un argomento
 
 Il primo passo e i materiali vengono da `StudioNuovo.materialiVoce` (la stessa funzione del foglio della voce); per i corsi a schede da `MenuLungo.voce`.
-In evidenza sta il prossimo passo; sotto, i rami degli altri tipi: Lezione, Quiz, Flashcard, Appunti e mappa, Libri, tratteggiati se da creare. In fondo Chiedi a Wind, Segna fatto, Sposta.
+In evidenza sta il prossimo passo; sotto, i rami degli altri tipi: Lezione, Quiz, Flashcard, Appunti, Mappa, Libro, tratteggiati se da creare. In fondo Chiedi a Wind, Segna fatto, Sposta.
 Ciò che non è un ramo (timer, prova a freddo, richiamo, giorno nel piano) sta in «Altre azioni», al massimo 7 voci. R19 passa tutti i menu diversi del piano di prova e controlla che nessuna azione sia persa.
 Il codice è in `07-ramivoci.ts`, un pezzo suo, perché Studio apre lo stesso livello.
 

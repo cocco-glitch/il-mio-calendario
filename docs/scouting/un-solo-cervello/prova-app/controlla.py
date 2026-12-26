@@ -13,6 +13,11 @@ R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.
 from playwright.sync_api import sync_playwright
 from comune import artefatto, servi
 D = os.path.join(R, 'dist-prova-layout'); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''; err = []
+class Orecchio:   # 26/12 (B): un errore di Python stampato mentre il controllo va avanti (un filo del server, una risposta tardiva) non deve restare sotto un «TUTTO OK»
+    def __init__(s, vero): s.vero, s.testo = vero, ''
+    def write(s, t): s.testo += t; return s.vero.write(t)
+    def __getattr__(s, n): return getattr(s.vero, n)
+sys.stderr = Orecchio(sys.stderr); sys.stdout = Orecchio(sys.stdout)
 def ok(c, t):
     print(('  ok  ' if c else ' FAIL ') + t); c or err.append(t)
 leggi = lambda f: open(os.path.join(D, f), encoding='utf8').read()
@@ -128,4 +133,4 @@ with sync_playwright() as p:
             P.locator('.tabbar button', has_text='Altro').click(); P.locator('.riga-gruppo', has_text='Studio e AI').click(); P.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last.select_option('si'); P.wait_for_selector('.rm-ing'); P.locator('.tabbar button', has_text='Home').click(); P.wait_for_selector('.rm-min'); giri.append(P.evaluate(VOCI))
             ok(giri == [NUOVE, VECCHIE, NUOVE] and P.evaluate("() => Studio.pkPiani().length") == 3 and not P.err, 'H %d px: parte col nuovo, «Layout di prima» e ritorno, coi tre piani al loro posto (%s %s)' % (w, giri, P.err[:1])); ctx.close()
     b.close()
-srv.shutdown(); ok(impronta() == prima_di_tutto, '0 i file non sono cambiati durante il controllo'); print('impronta %s, %d file' % prima_di_tutto); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
+srv.shutdown(); ok(impronta() == prima_di_tutto, '0 i file non sono cambiati durante il controllo'); ok(not any('Traceback (most' in x.testo or 'Exception in thread' in x.testo for x in (sys.stderr, sys.stdout)), '0 nessun errore di Python stampato durante il controllo'); print('impronta %s, %d file' % prima_di_tutto); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

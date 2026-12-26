@@ -9,8 +9,8 @@ I tocchi si contano da una schermata qualsiasi. Provato in Chromium da `test/bar
 | Calendario | 1 | Calendario | 1 |
 | Studio | 1 | Studio | 1 |
 | Biblioteca | 1 | Biblioteca | 1 |
-| Appunti (appunti e mappe) | 1 | Studio, riga «Appunti e mappe» sotto il titolo, sempre visibile | 2 |
-| Progressi (c'è solo con «Studio unico», al posto di Appunti) | 1 | Studio, riga «Progressi» | 2 |
+| Appunti (appunti e mappe) | 1 | Studio, Materiali, «Appunti e mappe» (N59.4: prima della vista del giorno erano 2) | 3 |
+| Progressi (c'è solo con «Studio unico», al posto di Appunti) | 1 | Studio, Il piano, Progressi, Punti deboli (N59.4: prima 2); senza piani Studio, Progressi, Punti deboli | 4 o 3 |
 | Altro | 1 | Ingranaggio in alto | 1 |
 | Altro, poi Promemoria | 2 | Ingranaggio, Promemoria | 2 |
 | Altro, poi Aspetto, Studio e AI, Calendario e notifiche, Dati e backup | 2 | Ingranaggio, lo stesso gruppo | 2 |
@@ -24,7 +24,8 @@ I tocchi si contano da una schermata qualsiasi. Provato in Chromium da `test/bar
 | Prima | Adesso |
 |---|---|
 | Oggi, Calendario, Studio, Biblioteca | Le stesse scorciatoie, sulla stessa voce |
-| Appunti: nuovo appunto, nuova mappa, ultimi 3 | Le stesse, sulla riga «Appunti e mappe»: un tocco in più, perché prima si apre Studio |
+| Appunti: nuovo appunto, nuova mappa, ultimi 3 | Le stesse, su «Materiali» in Studio (con un piano) e su «Appunti e mappe» |
+| | «Il piano»: Tutto il piano, Progressi, Gestisci |
 | Altro: Promemoria, Aspetto, Studio e AI, Drive | Le stesse, sull'ingranaggio |
 | | Wind: scrivi, detta, studia ora, come si usa l'app |
 
@@ -35,7 +36,7 @@ Prima: Oggi, Calendario, Studio, Biblioteca, Appunti, Altro. Adesso: Home, Calen
 ## Sezioni nascoste dalle impostazioni
 
 - Calendario o Biblioteca nascosti: non stanno in barra, come prima.
-- Appunti nascosti: niente riga in Studio.
+- Appunti nascosti: niente «Appunti e mappe» in Materiali.
 - Studio nascosto, Appunti no: gli Appunti prendono il suo posto in barra, se no non si raggiungerebbero.
 - Wind spento: la barra resta a quattro voci.
 

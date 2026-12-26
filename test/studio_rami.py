@@ -1,0 +1,157 @@
+"""N59.4 (26/12/2026, sì dell'utente: «costruisci Studio così, con il cerchio verde acqua»): Studio e Home › Oggi, un giorno alla volta (07-ramigiorno.ts, nel pezzo rami-voci).
+- S1 la regola dell'anello, una funzione sola, coi casi limite: niente in programma, un minuto prima e dopo la fine, senza orario, mezzanotte, due piani, terzi esatti;
+- S2 la striscia dice a voce gli stessi numeri dell'app; un altro giorno mostra le sue attività, tutte; S3 gli strumenti si aprono sul posto, uno solo, sopra la barra e senza spostare il punto toccato;
+- S4 dentro «I tuoi piani»: ognuno col suo conto, Tutto il piano (le settimane sommate fanno il totale, il tocco porta al giorno), Ricalcola e Gestisci chiedono quale, Progressi;
+- S5 «Prepara la giornata» conta gli argomenti a cui manca qualcosa e li trova già scelti; sparisce quando non manca niente; S6 giorno d'esame e giorno libero;
+- S7 una risposta sola: Home, Oggi e Studio nominano la stessa attività a ogni passo, dalla prima all'ultima della giornata; S8 due piani: l'etichetta dice di quale;
+- S9 niente tinta gialla prima dell'esame (14, 7, 1, 0 giorni, chiaro e scuro) col layout nuovo; spento, la tinta di sempre; S10 spento, la pagina non chiede nessuno dei pezzi nuovi;
+- S12 ogni riquadro di Studio, nei nove livelli, apre qualcosa; il piano intero in elenco e ritorno;
+- S11 44 px, niente fuori schermo né tagliato: 360, 414, 820 e 1180 px, due temi, testo normale e grande; su iPad gli strumenti accanto."""
+from playwright.sync_api import sync_playwright
+import re
+from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune_ricalcola import CREA
+srv, BASE = servi(); err = []
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
+    if not c: err.append(m)
+ACCENDI = "async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); vai('studio'); }"
+MALE = """() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
+  for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+  for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && !e.closest('.rm-str') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
+  for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2, .rm h3, .rm-radici button')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
+  return o; }"""
+# [attività, giorno, ora attuale, colore, tratteggio, in ritardo]: oggi è il 13
+A = lambda f, ora=None, m=50: {'fatto': f, 'ora': ora, 'min': m}
+N = lambda f, t: [A(True, '09:00')] * f + [A(False, '09:00')] * (t - f)
+CASI = [
+    ('niente in programma', [], '2027-01-13', '10:00', 'vuoto', False, 0), ('solo voci che non si contano', [{'min': 5}], '2027-01-13', '10:00', 'futuro', False, 0),
+    ('domani, anche con una già fatta', N(1, 3), '2027-01-14', '23:59', 'futuro', False, 0), ('ieri 0 su 3', N(0, 3), '2027-01-12', '10:00', 'rosso', True, 0), ('ieri 1 su 4', N(1, 4), '2027-01-12', '10:00', 'rosso', True, 0),
+    ('ieri un terzo esatto', N(1, 3), '2027-01-12', '10:00', 'giallo', True, 0), ('ieri due terzi esatti', N(2, 3), '2027-01-12', '10:00', 'giallo', True, 0), ('ieri 3 su 4', N(3, 4), '2027-01-12', '10:00', 'verde', True, 0), ('ieri tutto', N(3, 3), '2027-01-12', '10:00', 'chiuso', False, 0),
+    ('oggi, un minuto prima della fine', [A(False, '09:00')], '2027-01-13', '09:49', 'orario', False, 0), ('oggi, il minuto della fine', [A(False, '09:00')], '2027-01-13', '09:50', 'orario', False, 0), ('oggi, un minuto dopo la fine', [A(False, '09:00')], '2027-01-13', '09:51', 'rosso', False, 1),
+    ('oggi, finita in ritardo ma fatta', [A(True, '09:00'), A(False, '15:00')], '2027-01-13', '12:00', 'orario', False, 0), ('oggi, senza orario alle 23:59', [A(False)], '2027-01-13', '23:59', 'orario', False, 0), ('oggi tutto fatto', N(4, 4), '2027-01-13', '23:59', 'chiuso', False, 0),
+    ('finisce dopo mezzanotte, alle 23:59', [A(False, '23:30', 60)], '2027-01-13', '23:59', 'orario', False, 0), ('la stessa a mezzanotte: è ieri', [A(False, '23:30', 60)], '2027-01-12', '00:00', 'rosso', True, 0), ('finisce a mezzanotte precisa', [A(False, '23:10', 50)], '2027-01-13', '23:59', 'orario', False, 0),
+    ('due piani, uno in ritardo', [A(True, '08:00'), A(False, '09:00')] + [A(False, '09:30'), A(False, '18:00')], '2027-01-13', '12:00', 'rosso', False, 2), ('senza durata, un minuto dopo', [A(False, '09:00', None)], '2027-01-13', '09:01', 'rosso', False, 1)]
+SEMINA = """async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'es-1', type: 'esame', nome: 'Test di prova', data: ymd(piuGiorni(oggi(), 14)), materie: ['BIO', 'CHI'] });
+  s({ id: 'mat-BIO', type: 'materia', codice: 'BIO', nome: 'Biologia' }); s({ id: 'mat-CHI', type: 'materia', codice: 'CHI', nome: 'Chimica' });
+  const p = JSON.parse(JSON.stringify(Studio.pkPiani().find(x => x.id === 'ai-r2'))); p.titolo = 'Recupero di gennaio'; PianiAI.salvaPiano(p); await Stato.scritto(); }"""
+CAPO = "() => document.querySelector('.capo .rm-tx b')?.innerText"; EV = "() => [...document.querySelectorAll('.rm-gg > .pros .rm-tx b, .rm-rg.ora b')].map(e => e.innerText)"
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def pagina(dati=True, chiesti=None, **k):
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', **k); chiudi_rete(ctx, forza=True)
+        g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+        if chiesti is not None: g.on('request', lambda r: chiesti.append(r.url.split('?')[0].split('/')[-1]))
+        g.clock.install(time='2027-01-11T09:20:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
+        if dati:
+            for x in (['BIO', 'Biologia', 10, 16, {'gradino': 1}, 'ai-r1'], ['CHI', 'Chimica', 8, 16, {'gradino': 1}, 'ai-r2']): g.evaluate(CREA, x)
+            g.evaluate('() => Stato.scritto()'); g.clock.set_system_time('2027-01-13T09:20:00+01:00'); g.reload(); g.wait_for_selector('.tabbar'); g.evaluate('() => Studio.pronto()'); g.evaluate(SEMINA)
+        return g
+    # S10 prima di accendere; S9 spento
+    chiesti = []; g = pagina(chiesti=chiesti)
+    for s in ('oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro'): g.evaluate("s => vai(s)", s); g.wait_for_function("s => document.querySelector('main').dataset.scheda.startsWith(s)", arg=s)
+    nuovi = [x for x in chiesti if re.match(r'(rami|rami-voci|studio-rami|home-nuova)\.js$', x)]; ok('app.js' in chiesti and not nuovi, 'S10 spento, sei sezioni aperte: nessuno dei quattro pezzi nuovi chiesto (%d file letti)' % len(chiesti), nuovi)
+    TINTA = """async ([gg, t, s]) => { Stato.salva({ ...imp(), tema: t }); applicaTema(); Stato.salva({ ...Stato.prendi('es-1'), data: ymd(piuGiorni(oggi(), gg)) }); vai(s); disegna(); const c = getComputedStyle(document.querySelector('#app'), '::before'), v = c.display !== 'none' && c.opacity !== '0';
+      for (const a of document.getAnimations()) a.finish(); return getComputedStyle(document.querySelector('#app'), '::before').display !== 'none' && getComputedStyle(document.querySelector('#app'), '::before').opacity === '1'; }"""
+    giro = [(gg, t) for gg in (14, 7, 1, 0) for t in ('chiaro', 'scuro')]
+    v = [g.evaluate(TINTA, [gg, t, 'oggi']) for gg, t in giro]; ok(sum(v) == 8, 'S9 spento: la tinta di sempre, %d su 8' % sum(v), v)
+    g.evaluate(ACCENDI); g.wait_for_selector('.rm-radici'); ok({'rami.js', 'rami-voci.js', 'studio-rami.js'} <= set(chiesti), 'S10 acceso: i pezzi arrivano (la prova li vede)', chiesti[-6:])
+    v = {s: [g.evaluate(TINTA, [gg, t, s]) for gg, t in giro] for s in ('oggi', 'studio', 'cal')}; ok(not any(sum(x) for x in v.values()), 'S9 acceso: 0 su 8 in Home, Studio e Calendario', v)
+    g.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro' }); applicaTema(); Stato.salva({ ...Stato.prendi('es-1'), data: ymd(piuGiorni(oggi(), 14)) }); vai('studio'); }")
+    # S1
+    r = [g.evaluate("([l, d, o]) => { const a = RamiGiorno.anello(l.map(x => ({ ...x, fatto: x.fatto === null ? undefined : x.fatto, ora: x.ora || undefined, min: x.min || undefined })), d, new Date('2027-01-13T' + o + ':00')); return [a.c, a.tratto, a.tardi]; }", [l, d, o]) for _, l, d, o, *_ in CASI]
+    male = [(c[0], x, list(c[4:])) for c, x in zip(CASI, r) if x != list(c[4:])]; ok(not male, 'S1 l’anello: %d casi su %d' % (len(CASI) - len(male), len(CASI)), male)
+    # S2
+    barra = lambda t: g.locator('.tabbar button', has_text=t).click()
+    barra('Studio'); g.wait_for_selector('.rm-radici'); n = g.evaluate("() => stepDiOggi()"); et = g.get_attribute('.rm-g.oggi', 'aria-label')
+    ok(re.search(r'\b%d fatt[ae] su %d\b' % (n[0], n[1]), et) and re.search(r'%d fatt[ae] su %d' % (n[0], n[1]), g.inner_text('.rm-capo2')), 'S2 oggi: «%s»' % et, [n, g.inner_text('.rm-capo2')])
+    ieri = g.evaluate("() => ymd(piuGiorni(oggi(), -1))"); rit = g.evaluate("k => Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(d => d.voci.filter(v => !v.speciale && !/~(DIP|OFF)~/.test(v.k) && eStudio(v) && Studio.dataVoce(v, d, p.id) === k && !Studio.stepFatto(v.k, p)))).length", ieri)
+    et = g.get_attribute('.rm-g[data-g="%s"]' % ieri, 'aria-label'); ok(rit > 0 and '%d da recuperare' % rit in et and g.locator('.rm-g[data-g="%s"] .c[stroke-dasharray]' % ieri).count() == 1, 'S2 ieri: «%s», tratteggiato' % et, [rit, et])
+    dom = g.evaluate("() => ymd(piuGiorni(oggi(), 1))"); att = g.evaluate("k => Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(d => d.voci.filter(v => !/~(DIP|OFF)~/.test(v.k) && eStudio(v) && Studio.dataVoce(v, d, p.id) === k))).length", dom)
+    g.click('.rm-g[data-g="%s"]' % dom); g.wait_for_function("d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g === d", arg=dom)
+    t = g.locator('.rm-gg > .rm-b').all_inner_texts(); q = sum(int(m[1]) if (m := re.search(r'(\d+) ripassi', x)) else 1 for x in t); ok(q == att and '%d attività' % att in g.inner_text('.rm-capo2') and not g.locator('.rm-rg.ind').count(), 'S2 domani: %d attività, tutte sulla mappa; «Rimaste indietro» sta solo in oggi' % att, [q, t])
+    ok(g.evaluate("() => document.activeElement?.dataset.g") == dom, 'S2 il fuoco resta sul giorno toccato'); barra('Studio'); ok(g.locator('.rm-g.oggi[aria-pressed=true]').count() == 1, 'S2 dalla barra si torna a oggi')
+    # S8
+    e = g.evaluate("() => [...document.querySelectorAll('.rm-gg > .rm-b')].filter(x => x.querySelector('[data-v][aria-expanded]')).map(x => [x.querySelector('[data-v]').dataset.v, x.querySelector('.rm-pt')?.innerText || ''])"); ok(any(x[1] == 'Recupero' for x in e) and all((x[1] == 'Recupero') == ('ai-r2' in x[0]) for x in e if x[1] or 'ai-r2' in x[0]), 'S8 «Recupero» sulle attività del secondo piano, niente sul primo, che ha il nome della materia', e)
+    # S3
+    fuori = []; conta = 0
+    for h in (640, 780):
+        g.set_viewport_size({'width': 360, 'height': h}); barra('Studio'); ids = g.evaluate("() => [...document.querySelectorAll('.rm-gg [data-v][aria-expanded]')].map(e => e.dataset.v)")
+        for i in ids:
+            x = g.locator('.rm-gg [data-v="%s"]' % i)
+            if x.get_attribute('aria-expanded') != 'false' or not x.is_visible(): continue
+            x.scroll_into_view_if_needed(); y0 = x.bounding_box()['y']; x.click(); g.wait_for_selector('.rm-pan')
+            z = g.evaluate("i => { const n = document.querySelector('.rm-gg [data-v=\"' + i + '\"]').getBoundingClientRect(), p = document.querySelector('.rm-pan').getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return { pan: document.querySelectorAll('.rm-pan').length, su: n.top - m.top, sotto: t.top - p.bottom, y: n.top, alto: p.bottom - n.top, spazio: t.top - m.top }; }", i); conta += 1
+            if z['pan'] != 1 or z['su'] < -1 or (z['sotto'] < 0 and z['alto'] < z['spazio'] - 24) or (z['sotto'] > 40 and abs(z['y'] - y0) > 2): fuori.append([h, i[-16:], y0, z])
+    ok(conta >= 8 and not fuori, 'S3 %d aperture a 640 e 780 px: un pannello solo, attività in vista e strumenti sopra la barra' % conta, fuori[:3])
+    vk = g.evaluate("() => { const x = studioDiOggi().filter(y => y.fatto === false && !y.v.speciale && !y.v.isRipassoFSRS).sort((a, b) => a.v.ora < b.v.ora ? -1 : 1)[0]; window.__x = x; return 'v|' + x.p.id + '|' + x.v.k; }"); g.set_viewport_size({'width': 360, 'height': 780}); barra('Studio'); g.click('.rm-gg [data-v="%s"]' % vk); g.wait_for_selector('.rm-pan')
+    nodi = [x.split('\n')[0] for x in g.locator('.rm-nd').all_inner_texts()]; ok(nodi == [x for x in ('Lezione', 'Quiz', 'Flashcard', 'Appunti', 'Mappa', 'Libro') if x in nodi] and len(nodi) == 6, 'S3 sei strumenti: %s' % nodi, nodi)
+    g.locator('.rm-pan button', has_text='Altro').click(); g.wait_for_selector('.tendina-menu'); t = [x.strip() for x in g.locator('.tendina-menu button').all_inner_texts()]; menu = g.evaluate("() => MenuLungo.voce(__x.v, __x.p, __x.g).map(a => a.t.replace(' su ' + __x.v.t, ''))"); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('.tendina-menu')")
+    RAMO = {'Quiz': 'Quiz', 'Lezione con Wind': 'Lezione', 'Flashcard': 'Flashcard', 'Nuovo appunto': 'Appunti', 'Studia': 'Libro'}; pul = g.inner_text('.rm-pan > .btn').strip(); perse = [x for x in menu if x != 'Sposta' and x not in t and RAMO.get(x) not in nodi and x != pul]
+    ok({'Chiedi a Wind', 'Vedi nel piano'} <= set(t) and not perse and len(t) <= 9, 'S3 «Altro»: %s; nessuna azione del menu persa' % t, [perse, menu, pul])
+    f0 = n[0]; g.locator('.rm-pan button', has_text='Segna fatto').click(); ok(attesa(g.wait_for_function, "n => new RegExp('\\\\b' + n + ' fatt[ae] su').test(document.querySelector('.rm-g.oggi').getAttribute('aria-label'))", arg=f0 + 1, timeout=5000) and g.evaluate("() => Studio.stepFatto(__x.v.k, __x.p)"), 'S3 «Segna fatto»: lo step è fatto e il cerchio avanza')
+    g.evaluate("() => Studio.segnaStepAMano(__x.v.k, __x.p, false)"); g.locator('.rm-pan button', has_text='Sposta').click(); ok(attesa(g.wait_for_selector, 'dialog[open], .foglio', timeout=5000), 'S3 «Sposta» apre la scelta del giorno'); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open], .foglio')")
+    # S5
+    barra('Studio'); g.wait_for_selector('.rm-rg.pre'); m = g.evaluate("() => { const o = {}; for (const { v, p, fatto } of studioDiOggi()) { if (fatto || !v.uid || v.speciale) continue; const t = new Set(Materiali.dellUnita(Materiali.di(p.id, v.uid)).map(x => x.t)); if (!(t.has('quiz') && t.has('carte'))) (o[p.id] ||= new Set()).add(v.uid); } return Object.fromEntries(Object.entries(o).map(([k, s]) => [k, [...s].sort()])); }")
+    tot = sum(len(x) for x in m.values()); ok(tot > 0 and 'per %d argoment' % tot in g.inner_text('.rm-rg.pre'), 'S5 mancano quiz o flashcard a %d argomenti di %d piani' % (tot, len(m)), g.inner_text('.rm-rg.pre'))
+    g.click('.rm-rg.pre'); g.wait_for_selector('dialog[open]'); d = g.locator('dialog[open] .dialogo-voce'); ok(len(m) == 2 and d.count() >= 2, 'S5 con due piani chiede quale', g.inner_text('dialog[open]')); d.filter(has_text='Recupero').first.click(); scelti = attesa(g.wait_for_selector, 'input[data-uid]', timeout=20000) and g.evaluate("() => [...new Set([...document.querySelectorAll('input[data-uid]:checked')].map(e => e.dataset.uid))].sort()")
+    ok(scelti and [x.split('~')[-1].split('|')[-1] for x in scelti] == m['ai-r2'], 'S5 si apre con gli argomenti che mancano già scelti: %s' % scelti, [scelti, m]); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open], .foglio')")
+    # S4
+    barra('Studio'); g.click('.rm-pn'); g.wait_for_function("() => document.querySelector('.testata h1').textContent === 'I tuoi piani'"); t = [x.replace('\n', ' ') for x in g.locator('.rm-b').all_inner_texts()]; cp = g.evaluate("() => Studio.pianiAttivi().map(p => { const u = new Set(p.giorni.flatMap(d => d.voci).filter(v => v.uid && !v.speciale).map(v => v.uid)); return u.size; })")
+    ok(len(t) == 6 and all('su %d' % x in y for x, y in zip(cp, t)) and all(any(q in y for y in t) for q in ('Tutto il piano', 'Progressi', 'Gestisci', 'Ricalcola')), 'S4 due piani col loro conto (%s argomenti), poi le quattro strade' % cp, t)
+    vaia = lambda x: g.locator('.rm-apri', has_text=re.compile(x)).first.click(); tit = lambda x: g.wait_for_function("t => document.querySelector('.testata h1').textContent === t", arg=x)
+    for x, h, quanti in (('^Ricalcola', 'Ricalcola', 2), ('^Gestisci', 'I tuoi piani', 3)): vaia(x); g.wait_for_selector('.fila'); ok(g.locator('.rm-b').count() == quanti and g.inner_text('.testata h1') == h, 'S4 «%s» chiede quale piano' % x[1:], g.locator('.rm-b').all_inner_texts()); g.click('.indietro'); g.wait_for_function("() => !document.querySelector('.fila')")
+    vaia('^Progressi'); tit('Progressi'); ok(g.locator('.rm-b').count() >= 3, 'S4 Progressi: preparazione, memoria, esami'); g.click('.indietro'); tit('I tuoi piani'); vaia('^Tutto il piano'); tit('Tutto il piano')
+    s = [int(re.search(r'su (\d+)', x)[1]) for x in g.locator('.rm-wk h3 small').all_inner_texts() if 'su ' in x]; tt = int(re.search(r'su (\d+)', g.inner_text('.rm-gr'))[1]); vero = g.evaluate("() => Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(d => d.voci.filter(v => eStudio(v) && !/~(DIP|OFF)~/.test(v.k) && (!v.speciale || Studio.svolta(v, p) || (voceAvviabile(v) && !eRevisione(v)))))).length"); ok(len(s) >= 2 and sum(s) == tt == vero, 'S4 le settimane sommate fanno il totale del piano: %s = %d' % (s, tt), [s, tt, vero])
+    g.click('.rm-wk [data-g="%s"]' % dom); tit('Studio'); ok(g.get_attribute('.rm-g[aria-pressed=true]', 'data-g') == dom, 'S4 toccato un giorno, ci si va')
+    # S6
+    es = g.evaluate("() => esameVicino().data"); g.evaluate("d => document.querySelector('.rm-str [data-g=\"' + d + '\"]').click()", es); g.wait_for_function("d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g === d", arg=es); ok('esame' in g.get_attribute('.rm-g[aria-pressed=true]', 'aria-label') and 'Test di prova' in g.inner_text('.rm-gg') and g.locator('.rm-gg .btn', has_text='preparazione').count() == 1, 'S6 il giorno dell’esame: nome e preparazione', g.inner_text('.rm-gg'))
+    lib = g.evaluate("() => [...document.querySelectorAll('.rm-str .rm-g')].find(b => b.dataset.g > ymd(oggi()) && /niente nel piano/.test(b.getAttribute('aria-label')))?.dataset.g || ''")
+    if not lib: g.evaluate("k => { for (const p of Studio.pkPiani()) { const q = JSON.parse(JSON.stringify(p)); q.giorni = q.giorni.filter(d => d.data !== k); PianiAI.salvaPiano(q); } vai('studio'); }", dom); lib = dom
+    g.evaluate("d => document.querySelector('.rm-str [data-g=\"' + d + '\"]').click()", lib); g.wait_for_function("d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g === d", arg=lib); t = g.inner_text('.rm-gg'); ok('Niente nel piano' in t and 'Si riprende' in t, 'S6 un giorno libero dice quando si riprende', t); g.locator('.rm-gg .capo .btn').click(); ok(attesa(g.wait_for_function, "d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g > d && document.querySelectorAll('.rm-gg [data-v]').length", arg=lib, timeout=5000), 'S6 e porta lì')
+    # S11
+    male = []
+    for tema in ('chiaro', 'scuro'):
+        for w, h in ((360, 780), (414, 896), (820, 1180), (1180, 820)):
+            for sc in (1, 1.3):
+                g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, sc]); barra('Studio'); g.wait_for_selector('.rm-radici'); dove = ['oggi']; male += ['%s %d x%s oggi: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]
+                if w < 760: g.click('.rm-gg [data-v="%s"]' % vk)
+                ok(attesa(g.wait_for_selector, '.rm-pan' if w < 760 else '.rm-lato .rm-pan', timeout=5000), 'S11 %d px, %s, testo %s: strumenti %s' % (w, tema, sc, 'sotto l’attività' if w < 760 else 'accanto alla mappa')); male += ['%s %d x%s strumenti: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]
+                g.click('.rm-pn'); tit('I tuoi piani'); male += ['%s %d x%s piano: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]; vaia('^Tutto il piano'); tit('Tutto il piano'); male += ['%s %d x%s tutto: %s' % (tema, w, sc, y) for y in g.evaluate(MALE)]
+    ok(not male, 'S11 44 px, niente fuori schermo né tagliato: 4 schermate, 4 misure, 2 temi, 2 testi', [len(male), male[:8]])
+    g.set_viewport_size({'width': 360, 'height': 780}); g.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); applicaTema(); }")
+    # S12: ogni riquadro di Studio porta da qualche parte
+    g.evaluate("async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-9', type: 'mazzo', nome: 'Cellula' }); s({ id: 'ca-9', type: 'carta', tipo: 'base', mazzo: 'mz-9', f: 'a', r: 'b' }); s({ id: 'ap-9', type: 'appunto', titolo: 'Il cuore', testo: 'x' }); s({ id: 'lz-9', type: 'lezione', v: 1, fileId: 'x', pagine: [1], titolo: 'Lezione sola', livello: 'media', pos: 0, schermate: [{ concetto: 'c', pagine: [1], testo: 't', livello: 'media', domande: [] }] }); await Stato.scritto(); }")
+    DOVE = "() => [UI.scheda, UI.studioVista, RamiPezzi.via().join('>'), document.querySelector('.testata h1')?.textContent, document.querySelectorAll('dialog[open], .foglio, .visore').length].join(' | ')"
+    def apri(ids):
+        g.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
+        for _ in range(4):
+            if not g.locator('dialog[open], .foglio, .visore').count(): break
+            g.keyboard.press('Escape'); attesa(g.wait_for_function, "() => !document.querySelector('dialog[open], .foglio, .visore')", timeout=3000)
+        g.evaluate("i => { vai('oggi'); RamiPezzi.metti('studio', []); vaiStudio('piano'); RamiPezzi.metti('studio', i); UI.pianoScorso = true; vai('studio'); }", ids); return attesa(g.wait_for_selector, '.pagina.rm', timeout=8000)
+    fermi = []; aperti = {}; provati = saltati = 0
+    for ids in (['piano'], ['piano', 'comevai'], ['piano', 'gestisci'], ['piano', 'gestisci', 'gp|ai-r1'], ['materie'], ['materie', 'mt|BIO'], ['ripassa'], ['materiali'], ['crea']):
+        if not apri(ids): fermi.append([ids, 'non si apre']); continue
+        nomi = [x.split('\n')[0] for x in g.locator('.rm-tx b').all_inner_texts()]; aperti[ids[-1]] = nomi
+        for i, nome in enumerate(nomi[:9]):
+            if nome.startswith(('⏸', 'Pausa')): saltati += 1; continue   # mette in pausa davvero: non è una schermata da aprire
+            apri(ids); prima = g.evaluate(DOVE); g.locator('.rm-b > .rm-apri').nth(i).click()
+            if not attesa(g.wait_for_function, "p => (" + DOVE + ")() !== p", arg=prima, timeout=12000): fermi.append([ids[-1], nome])
+            provati += 1
+    ok(provati >= 30 and saltati == 1 and not fermi, 'S12 %d riquadri toccati in 9 livelli di Studio: ognuno apre qualcosa («Pausa del piano» non toccata)' % provati, [saltati, fermi]); print('      ', aperti)
+    apri(['crea']); g.locator('.rm button', has_text='Altre azioni').click(); g.wait_for_selector('.tendina-menu'); t = g.locator('.tendina-menu button').all_inner_texts(); ok(len(t) == 7, 'S12 Crea, «Altre azioni»: %s' % t, t); g.keyboard.press('Escape')
+    apri(['piano', 'tutto']); g.locator('.rm button', has_text='in elenco').click(); ok(attesa(g.wait_for_selector, '#piano-oggi', timeout=8000), 'S12 «Giorno per giorno, in elenco»: il piano intero di sempre'); g.click('.indietro'); ok(attesa(g.wait_for_function, "() => document.querySelector('.testata h1').textContent === 'Tutto il piano'", timeout=5000), 'S12 e «Indietro» riporta ai cerchi', g.inner_text('.testata h1')); apri([])
+    # S7: a ogni attività finita, tre schermate e una risposta
+    diverse = []; passi = 0; tot = g.evaluate("() => studioDiOggi().filter(x => x.fatto === false).length")
+    while True:
+        barra('Home'); g.wait_for_function("() => typeof StudiaOraUI !== 'undefined' && document.querySelector('.capo .rm-tx b') && !/Preparo/.test(document.querySelector('.capo').innerText)"); c = g.evaluate(CAPO); pv = g.evaluate("() => { const a = StudiaOraUI.adesso(); if (a.prova || !a.minuti) return ''; const v = StudiaOra.componi(a.minuti).filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo')[0]; return v ? v.titolo : ''; }")
+        g.locator('.rm-apri', has_text=re.compile('^Oggi')).first.click(); g.wait_for_selector('.rm-gg'); a = g.evaluate(EV); barra('Studio'); g.wait_for_selector('.rm-radici'); st = g.evaluate(EV); resta = g.evaluate("() => studioDiOggi().filter(x => x.fatto === false).length"); passi += 1
+        if (a != st or a != ([c] if c != 'Niente in scadenza' else [])) or (pv and c not in pv): diverse.append([c, a, st, pv])
+        if not resta: break
+        g.evaluate("() => { const x = studioDiOggi().filter(y => y.fatto === false)[0]; Studio.segnaStepAMano(x.v.k, x.p, true); }"); g.wait_for_function("n => studioDiOggi().filter(x => x.fatto === false).length < n", arg=resta)
+    ok(passi == tot + 1 and passi > 5 and not diverse, 'S7 %d momenti della giornata: Home, Oggi e Studio nominano sempre la stessa attività, ed è quella che parte' % passi, [passi, tot, diverse[:3]]); ok('tutto fatto' in g.get_attribute('.rm-g.oggi', 'aria-label'), 'S7 alla fine il cerchio è chiuso')
+    ok(not g.locator('.rm-rg.pre').count(), 'S5 finite le attività, «Prepara la giornata» non c’è')
+    # senza piani
+    g = pagina(dati=False); g.evaluate(ACCENDI); g.wait_for_selector('.rm-b.capo'); t = [x.replace('\n', ' ') for x in g.locator('.rm-b').all_inner_texts()]; ok('Ancora da creare' in t[0] and all(any(q in x for x in t) for q in ('Materie', 'Ripassa', 'Materiali', 'Crea', 'Progressi')) and not g.locator('.rm-str').count(), 'S6 senza piani: crearne uno, e le altre strade restano', t)
+    b.close()
+srv.shutdown(); print('\nTUTTO OK' if not err else '\n%d FALLITI: %s' % (len(err), err)); raise SystemExit(1 if err else 0)
