@@ -39,7 +39,7 @@ const RamiCalendario = (() => {
   const conto = (n: number) => plurale(n, 'impegno', 'impegni');
   /** Lo studio di un giorno in un blocco solo: dentro c'è la giornata a mappa, che è già quella di Home e Studio. */
   function bStudio(d: string): Blocco59 | null {
-    const g = giorno(d), q = g.conta, f = q.filter(x => x.fatto).length, k = ymd(oggi()); if (!q.length) return g.l.length || g.altre.length ? { id: 'studio', ic: 'studio', k: 'Studio', t: 'Altro del piano', s: plurale(g.l.length + g.altre.length, 'voce', 'voci') + ' fuori dal conto', f: dentro(d) } : null;
+    const g = giorno(d), q = g.conta, f = q.filter(x => x.fatto).length, k = ymd(oggi()); if (!q.length) return g.l.length || g.altre.length ? { id: 'studio', ic: 'studio', k: 'Studio', t: g.l[0] ? nomi(g.l[0])[0] : 'Altro del piano', s: plurale(g.l.length + g.altre.length, 'voce', 'voci') + ' fuori dal conto', f: dentro(d) } : null;
     // oggi «Poi» è la stessa attività di «Adesso», se è fra queste
     const a = d === k ? RamiGiorno.adesso()?.x : null, p = d < k ? null : d === k ? a && g.fare.find(x => chiave(x) === chiave(a)) : g.fare[0];
     return { id: 'studio', ic: 'studio', k: 'Studio', t: d > k ? attivita(q.length) : f + ' su ' + q.length, s: f === q.length ? 'Tutto fatto' : d < k ? plurale(q.length - f, 'non fatta', 'non fatte') : p ? unisci((f ? 'Poi ' : 'Prima ') + nomi(p)[0], p.v.ora) : g.fare.length ? g.fare.length + ' da fare' : '',
