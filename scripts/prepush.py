@@ -6,7 +6,7 @@ Cosa gira:
   1. tipi (`tsc --noEmit`), in parallelo al resto;
   2. con `test/tutti.sh` (SOLO=...), che fa la build e giudica ogni test come in CI:
      suite Node, tutti i test .mjs, i cricchetti statici veloci;
-  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s: il totale misurato resta sotto 3 min):
+  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s; se i test toccati lo superano, i vicini hanno comunque 300 s). Da hook, su un ramo, anche i vicini rispetto a main:
      prima i test toccati nel diff, poi quelli con più punti. Punti di un test per un file sorgente cambiato:
        - 3 per ogni commit della storia recente che ha cambiato insieme il file e il test (co-modifica);
        - 2 se il test nomina il file (es. «07-calpilota.ts» nella docstring);
@@ -39,7 +39,8 @@ STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al r
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
 ESCE = ['perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
-LEGATI = {'02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+LEGATI = {'08-viste.ts': ['inventario'], '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
 
@@ -153,14 +154,17 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
             if 0 < len(usa) <= len(testi) // 20:   # in più di 1 test su 20 è una parola comune, non un indizio
                 for t in usa:
                     punti[t] += rarita(len(usa)); perche[t].append('usa «' + p + '»')
-    scelti, speso = [], 0.0
+    scelti, speso, vicini = [], 0.0, 0.0
+    fissi = sum(dur.get(t, 20) for t in toccati); posto = max(budget - fissi, RISERVA if fissi > budget else 0)
     # a pari tempo conviene il test con più punti al secondo (zaino greedy): 3 test da 5 s valgono più di 1 da 15 s
     altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: -punti[t] / dur.get(t, 20))
     ordine = toccati + altri
     for t in ordine:
         d = dur.get(t, 20)
-        if speso + d > budget and t not in toccati:
-            continue   # un test toccato nel diff gira sempre; gli altri solo se c'è tempo
+        if t not in toccati:
+            if vicini + d > posto:
+                continue   # un test toccato nel diff gira sempre; gli altri solo se c'è tempo
+            vicini += d
         scelti.append(t); speso += d
     return scelti, speso, punti, perche, toccati
 
@@ -190,6 +194,13 @@ def main():
     nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
     t_fissi = 10 + sum(dur.get(v, 2) for v in STATICI)   # 10 s = build
     e2e, speso, punti, perche, toccati = scegli(codice, py, dur, max(0.0, budget - t_fissi), fino, rango)
+    if '--gancio' in args and not rango.startswith('origin/main'):   # 28/12: una correzione piccola su un ramo grande si confrontava solo col ramo: i vicini di tutta l'uscita non giravano più
+        r2 = 'origin/main...HEAD'; c2 = [f for f in cambiati(r2) if CODICE.match(f)]
+        if c2:
+            v2, _, p2, q2, t2 = scegli(c2, py, dur, max(0.0, budget - t_fissi), fino, r2)
+            for t in v2:
+                if t not in e2e and ('test/' + t + '.py') not in c2:
+                    e2e.append(t); speso += dur.get(t, 20); punti[t] = p2[t]; perche[t] = ['rispetto a main: ' + x for x in q2[t][:1]] or ['rispetto a main']
     e2e = [t for t in e2e if t not in STATICI]
     print(f'pre-push: {len(codice)} file di codice cambiati ({rango})')
     print(f'  fissi: tipi e suite Node + {len(mjs)} .mjs (in parallelo), build, {", ".join(STATICI)} (~{t_fissi:.0f} s)')
