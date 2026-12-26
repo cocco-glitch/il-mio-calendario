@@ -340,3 +340,6 @@
 
 ## 22:54Z
 - 22:54Z G: 097ed466 non spinta, home_rami R12 leggeva prima del pezzo dei materiali; prova curata (rossa rallentando il pezzo, poi verde). Riga di Drive in Home: solo quando Drive chiede di rientrare, mai a rete assente. Segue una testa nuova.
+
+## 23:05Z
+- 23:05Z G: commit 4f3587a5, 7f6af1ca, 286689bf, 70b27328 in spinta, 7c7fc930 e eaf81dc1 dopo. Disco pieno vero 7/7: nessuna perdita, le chat di Wind non cedono il posto (corregge quanto detto alle 21:54Z). Foto della riga di Drive pronte.
