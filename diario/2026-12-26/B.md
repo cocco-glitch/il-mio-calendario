@@ -302,3 +302,6 @@
 
 ## 21:44Z
 - UTENTE: «si» a «Non chiudere l'app finché non hai liberato spazio.» nell'avviso di memoria piena. Mandata a F con la condizione della prova.
+
+## 21:58Z
+- UTENTE: «sì a tutte e tre»: R51 (copie automatiche cancellate all'uscita, dopo l'11/01), numero dei promemoria su Calendario, frase delle chat cancellate.
