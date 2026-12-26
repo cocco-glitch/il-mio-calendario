@@ -210,3 +210,11 @@
 - Caso dell'utente oggi (14 giorni, 3 piani, calendario pieno, 8 e 12 ore): R1-R6 rispettate, 0 fuori.
 - Rimedio a mano del primo difetto (data al 12/01 e ritorno all'11/01) riuscito 3 su 3 a 7 giorni, ma sotto i 7 può far scattare questo: non consigliato.
 - B: causa verificata; C corregge i due insieme, compresi i piani già colpiti.
+
+## 14:28Z
+- 14:28Z D: il blocco comincia a tanti giorni dall'esame quanti sono i finali salvati (7 → 04/01, 6 → 05/01, 5 → 06/01, 4 → 07/01, 3 → 08/01); il giorno prima 1-5 argomenti fuori in 8 casi su 10. Entro il 02/01: 0 fuori.
+- Ritirato il giro della data d'esame: cancella simulazione e revisione 10 volte su 10.
+- Terzo difetto: normale, finale 5, 06/01, simulazione dell'8 e revisione del 9 perse.
+- Lezione data per finita a metà: il tocco su «Da fare» la rimette. Scatta anche a 9 e 10 giorni con posto scarso.
+- Creazione: nessun difetto, il viaggio di 5 giorni toglie davvero le ore.
+- Soglie per C: C1 0 fuori se le ore bastano; C2 prove ferme al loro posto; C3 identico a main dove ci sta tutto; C4 anteprima senza contraddizioni; C5 tre ricalcoli uguali; C6 quiz tolti detti; C7 R1-R6 invariate.
