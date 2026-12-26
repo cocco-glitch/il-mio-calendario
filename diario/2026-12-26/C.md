@@ -138,3 +138,7 @@
 ## 09:52Z
 - verifica: cerca un file di una vecchia macchina; provato con un quiz inventato, 12 su 12 verdi, nessun difetto dell'app.
 - decisione di B: si aggiusta nei test, in locale adesso, spinta dopo R38.
+
+## 09:57Z
+- commit locale 09906b00, solo test: quiz inventato in cartella temporanea, orologio finto, SALTATO rosso in CI. Freno delle richieste AI: lo controlla già sicurezza_contenuti.
+- decisione di B: il pezzo facoltativo della suite Node non si toglie, dichiara quanti file ha letto.
