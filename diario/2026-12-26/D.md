@@ -254,3 +254,7 @@
 - 17:49Z D: NO per B2, B6, B14; sì a B1, B3-B5, B7-B13, B15-B20 coi limiti scritti; 0 dati persi. B20 rumoroso: +7% e 0% nelle due misure grandi.
 - Non provati: chiave AI, dentro Claude, WebKit, VoiceOver, telefono vero.
 - B: «Inizia» apre la lezione, o l'attività nella mappa senza timer; il timer solo dopo un'apertura vera. Soglie L1-L14 della Biblioteca registrate.
+
+## 18:02Z
+- 18:02Z D: C5a 5 su 90 su ab72002d, 3 su 90 online; C5c 6 su 45 su ab72002d, 24 su 45 online, con 13 prove della settimana finale perse dal primo al terzo giro (0 su ab72002d). Attività fatte perse 0. Quasi sempre il terzo giro è uguale al secondo.
+- Soglie ferme: se la testa nuova non arriva a 90/90 e 45/45, D scrive NO con il confronto. Casi rossi passati a C.
