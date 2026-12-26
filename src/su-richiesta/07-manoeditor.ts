@@ -612,6 +612,8 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const occ = Math.max(0, ...(m.im || []).map(a => a.y + a.h), ...(pag.isConnected ? [] : [...(m.mp || []).map(a => a.y + a.h), ...m.t.flatMap(x => decodTratto(x).p.map(q => q[1]))]));
     if (occ > y) y = occ + 20;
     m.im = m.im || [];
+    // 26/12: dentro Claude Drive è in sola lettura, le immagini degli appunti non partono mai
+    if (IN_ARTEFATTO) avviso(l.length === 1 ? 'Foto salvata solo su questo dispositivo. Per averla ovunque, aggiungila dall’app sul sito.' : 'Pagine salvate solo su questo dispositivo. Per averle ovunque, aggiungile dall’app sul sito.', 12000);
     for (const x of l) { const w = LARG - 80, hh = Math.round(w * x.h / x.w); m.im.push({ s: x.s, x: 40, y, w, h: hh }); if (fm) fm.libera([], [m.im.length - 1]); y = m.im[m.im.length - 1].y + hh + 24; }
     if (y + 200 > m.h) m.h = Math.ceil((y + 400) / 100) * 100;
     dimensiona(); cambia();
