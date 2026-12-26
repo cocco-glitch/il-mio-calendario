@@ -8,6 +8,7 @@
 - C9 frecce, dito, vai a una data, torna a oggi; tenendo premuto un giorno e la voce della barra non c'è più «Agenda»; chi la chiede arriva al Mese;
 - C10 «Vedi a ore»: la griglia di sempre, giorno e settimana, l'evento si trascina e si allunga come oggi; C11 aprire e girare non scrive niente; «Vista iniziale» salvata resta com'è;
 - C14 un conto solo dello studio, giorno per giorno: anello, blocco del Calendario, giornata a mappa; tutte le voci del piano ci sono, quelle fuori dal conto in «Altro del piano»; anche il giorno dopo l'esame;
+- C15 lo stesso con tre piani e 60 impegni di ogni tipo, nel Mese e nella Settimana;
 - C12 si crea dal «＋» con una frase, dai fogli e dal giorno libero; C13 44 px, niente fuori schermo né tagliato: 360, 414, 820 px, due temi, testo grande."""
 from playwright.sync_api import sync_playwright
 import re
@@ -33,13 +34,21 @@ SEMINA = """async () => { const z = r => Stato.salva({ updatedAt: 0, ...r }, tru
   for (let i = 0; i < 5; i++) e('pie' + i, 'Giornata piena ' + (i + 1), '2027-02-10T' + pad2(8 + i) + ':00', '2027-02-10T' + pad2(9 + i) + ':00'); e('esa', 'Pranzo dopo l’esame', '2027-01-27T13:00', '2027-01-27T14:00'); e('una', 'Dentista', '2027-01-14T16:00', '2027-01-14T17:00');
   t('t-sca', 'Pagare la mensa', '2027-01-10'); t('t-ogg', 'Stampare il programma', '2027-01-13'); t('t-ora', 'Chiamare la segreteria', '2027-01-14T12:00'); t('t-poi', 'Restituire il libro', '2027-02-02'); t('t-sen', 'Comprare i quaderni', undefined); t('t-fat', 'Già fatto', '2027-01-12', { fatto: true, fattoIl: '2027-01-12T10:00' });
   await Stato.scritto(); }"""
+GIRO = """() => { const o = { giorni: 0, ev: 0, pro: 0, male: [] }, id = l => l.slice().sort().join(' ');
+      for (let g = daYmd('2026-12-01'); ymd(g) <= '2027-04-30'; g = piuGiorni(g, 1)) { const d = ymd(g); UI.data = g; disegna(); o.giorni++;
+        const ev = occorrenzeDelGiorno(g), pro = taskDelGiorno(g), att = [...ev.map(x => x.ev.id), ...pro.map(t => t.id)], box = document.querySelector('.rm-gi'), c = document.querySelector('.rm-q[data-g="' + d + '"]'), voce = c.getAttribute('aria-label'), male = x => o.male.push(d + ' ' + x); o.ev += ev.length; o.pro += pro.length;
+        const visti = [...box.querySelectorAll('.rm-gg .rm-apri')].map(e => e.dataset.v).filter(v => v && v !== 'studio'); if (box.dataset.giorno !== d || id(visti) !== id(att)) male('impegni ' + visti + ' / ' + att);
+        if (c.querySelectorAll('.rm-pu i').length !== Math.min(3, att.length)) male('puntini'); if (att.length ? !voce.includes(plurale(att.length, 'impegno', 'impegni') + ': ') : /impegn/.test(voce)) male('voce ' + voce);
+        const st = Studio.vociDelGiorno(g).filter(x => eStudio(x.v) && !/~(DIP|OFF)~/.test(x.v.k)).length, bl = box.querySelector('[data-v="studio"]'); if (!!Studio.vociDelGiorno(g).length !== !!bl) male('studio ' + st);
+        const t = RamiGiorno.tasto(d, false, () => {}), a = t.querySelector('svg').outerHTML; if (a !== c.querySelector('svg').outerHTML) male('anello'); if (!st && !esamiNoti().some(e => e.data === d) && c.querySelector('circle')) male('anello senza voci'); }
+      return o; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(); chiesti = []
-    def pagina(vista=None, da='2027-01-11', a='2027-01-13', giorni=16, **k):
+    def pagina(vista=None, da='2027-01-11', a='2027-01-13', giorni=16, piani=2, **k):
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', has_touch=True, **k); chiudi_rete(ctx, forza=True)
         g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.on('request', lambda r: chiesti.append(r.url.split('?')[0].split('/')[-1]))
         g.clock.install(time=da + 'T09:20:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
-        for x in (['BIO', 'Biologia', 10, giorni, {'gradino': 1}, 'ai-r1'], ['CHI', 'Chimica', 8, giorni, {'gradino': 1}, 'ai-r2']): g.evaluate(CREA, x)
+        for x in (['BIO', 'Biologia', 10, giorni, {'gradino': 1}, 'ai-r1'], ['CHI', 'Chimica', 8, giorni, {'gradino': 1}, 'ai-r2'], ['FIS', 'Fisica', 8, giorni, {'gradino': 1}, 'ai-r3'])[:piani]: g.evaluate(CREA, x)
         g.evaluate(SEMINA)
         if vista: g.evaluate("async v => { Stato.salva({ ...imp(), vistaIniziale: v }); localStorage.setItem('imc-rami', '1'); await Stato.scritto(); }", vista)
         g.clock.set_system_time(a + 'T09:20:00+01:00'); g.reload(); g.wait_for_selector('.tabbar'); g.evaluate('() => Studio.pronto()'); return g
@@ -57,14 +66,7 @@ with sync_playwright() as p:
     ok(s == ['Mese', 'Settimana', 'Da fare'] and g.locator('.fab').count() == 0 and g.locator('.testata [aria-label="Nuovo"]').count() == 1 and testo('.testata h1') == 'Calendario', 'C2 acceso: tre viste, un solo «＋», in testata', s)
     ok(aperto() == '2027-01-13' and g.locator('.rm-q[aria-pressed=true]').count() == 1, 'C2 si parte da oggi, col giorno aperto', aperto())
     # C3, C4: ogni giorno da dicembre ad aprile, contro le funzioni del Calendario di oggi
-    z = g.evaluate("""() => { const o = { giorni: 0, ev: 0, pro: 0, male: [] }, id = l => l.slice().sort().join(' ');
-      for (let g = daYmd('2026-12-01'); ymd(g) <= '2027-04-30'; g = piuGiorni(g, 1)) { const d = ymd(g); UI.data = g; disegna(); o.giorni++;
-        const ev = occorrenzeDelGiorno(g), pro = taskDelGiorno(g), att = [...ev.map(x => x.ev.id), ...pro.map(t => t.id)], box = document.querySelector('.rm-gi'), c = document.querySelector('.rm-q[data-g="' + d + '"]'), voce = c.getAttribute('aria-label'), male = x => o.male.push(d + ' ' + x); o.ev += ev.length; o.pro += pro.length;
-        const visti = [...box.querySelectorAll('.rm-gg .rm-apri')].map(e => e.dataset.v).filter(v => v && v !== 'studio'); if (box.dataset.giorno !== d || id(visti) !== id(att)) male('impegni ' + visti + ' / ' + att);
-        if (c.querySelectorAll('.rm-pu i').length !== Math.min(3, att.length)) male('puntini'); if (att.length ? !voce.includes(plurale(att.length, 'impegno', 'impegni') + ': ') : /impegn/.test(voce)) male('voce ' + voce);
-        const st = Studio.vociDelGiorno(g).filter(x => eStudio(x.v) && !/~(DIP|OFF)~/.test(x.v.k)).length, bl = box.querySelector('[data-v="studio"]'); if (!!Studio.vociDelGiorno(g).length !== !!bl) male('studio ' + st);
-        const t = RamiGiorno.tasto(d, false, () => {}), a = t.querySelector('svg').outerHTML; if (a !== c.querySelector('svg').outerHTML) male('anello'); if (!st && !esamiNoti().some(e => e.data === d) && c.querySelector('circle')) male('anello senza voci'); }
-      return o; }""")
+    z = g.evaluate(GIRO)
     ok(z['giorni'] == 151 and z['ev'] > 50 and z['pro'] == 4 and not z['male'], 'C3 C4 %d giorni, %d eventi e %d promemoria: gli stessi di oggi, puntini, voce e anello giusti' % (z['giorni'], z['ev'], z['pro']), z['male'][:6])
     vaiA = lambda d: g.evaluate("d => { UI.data = daYmd(d); disegna(); }", d)
     blocchi = lambda: [re.sub(r'\s+', ' ', x).strip() for x in g.locator('.rm-gi .rm-b').all_inner_texts()]
@@ -155,6 +157,18 @@ with sync_playwright() as p:
         if fin: ok(not g2.evaluate("() => Studio.inRitardo().length") and re.search(r'\d+ non fatt', g2.evaluate("() => { vai('cal', 'mese', daYmd('2027-01-08')); return document.querySelector('.rm-gi [data-v=studio]').innerText; }")), 'C14 dopo l’esame i giorni passati si vedono ancora, «non fatte», e niente è rimasto indietro')
         else: g2.evaluate("d => { vai('cal', 'mese', daYmd(d)); document.querySelector('.rm-gi [data-v=studio]').click(); document.querySelector('.rm-gg [data-v=altre]').click(); }", d); n = g2.locator('.rm-gg .rm-rg.alt').count(); att = g2.evaluate("d => Studio.vociDelGiorno(daYmd(d)).filter(x => !eStudio(x.v) || /~(DIP|OFF)~/.test(x.v.k)).length", d); ok(n == att > 0, 'C14 «Altro del piano» aperto: %d voci su %d (%s)' % (n, att, d), [n, att])
         g2.context.close()
+    # B12 di D: tre piani e 60 impegni di ogni tipo, sparsi su tutti i 151 giorni
+    g3 = pagina(piani=3); n = g3.evaluate('''async () => { const e = (id, titolo, i, f, x = {}) => Stato.salva({ id, type: 'evento', updatedAt: 0, titolo, inizio: i, fine: f, tuttoIlGiorno: false, categoriaId: 'cat-salute', ...x }, true);
+      for (let i = 0; i < 60; i++) { const g = piuGiorni(daYmd('2026-12-01'), (i * 53) % 151), d = ymd(g), dopo = n => ymd(piuGiorni(g, n)), o = pad2(7 + i % 13);
+        e('q-sin' + i, 'Singolo ' + i, d + 'T' + o + ':15', d + 'T' + o + ':55'); e('q-tut' + i, 'Tutto il giorno ' + i, d + 'T00:00', d + 'T23:59', { tuttoIlGiorno: true }); e('q-piu' + i, 'Più giorni ' + i, d + 'T10:00', dopo(1 + i % 4) + 'T12:00'); e('q-not' + i, 'Notte ' + i, d + 'T22:30', dopo(1) + 'T05:00');
+        e('q-ser' + i, 'Ripetuto ' + i, d + 'T' + o + ':00', d + 'T' + o + ':30', { rrule: { freq: i % 3 ? 'W' : 'D', interval: 1 + i % 4, until: dopo(40) }, exdate: [dopo(i % 3 ? 7 * (1 + i % 4) : 1 + i % 4)] });
+        Stato.salva({ id: 'q-pro' + i, type: 'task', updatedAt: 0, titolo: 'Promemoria ' + i, scadenza: d + (i % 2 ? 'T12:00' : ''), priorita: i % 4, fatto: i % 10 === 9 }, true); Stato.salva({ id: 'q-sen' + i, type: 'task', updatedAt: 0, titolo: 'Senza data ' + i, priorita: 0, fatto: false }, true); }
+      await Stato.scritto(); return Studio.pianiAttivi().length; }'''); g3.evaluate(ACCENDI); g3.wait_for_selector('.rm-ca'); z = g3.evaluate(GIRO); male = z['male']
+    ok(n == 3 and z['giorni'] == 151 and z['ev'] > 600 and z['pro'] > 50 and not male, 'C15 tre piani, 60 impegni di ogni tipo: %d occorrenze e %d promemoria in %d giorni, tutti e una volta sola' % (z['ev'], z['pro'], z['giorni']), [n, z['ev'], z['pro'], len(male), male[:4]])
+    s = g3.evaluate('''async () => { const o = [], F = () => new Promise(k => setTimeout(k, 0)); for (let g = lunedi(daYmd('2026-12-01')); ymd(g) <= '2027-04-30'; g = piuGiorni(g, 7)) for (let i = 0; i < 7; i++) { const x = piuGiorni(g, i), d = ymd(x), att = [...occorrenzeDelGiorno(x).map(e => e.ev.titolo), ...taskDelGiorno(x).map(t => t.titolo)].sort().join('|');
+        RamiPezzi.metti('cal', []); vai('cal', 'settimana', x); const q = document.querySelectorAll('.rm-se > .rm-b .rm-apri')[i]; if (!document.querySelector('.rm-el')) q.click(); await F(); if (document.querySelector('.rm-el')?.dataset.giorno !== d) { o.push([d, 'aperto ' + document.querySelector('.rm-el')?.dataset.giorno]); continue; } const r = [...document.querySelectorAll('.rm-el .voce-lista .voce-titolo')].map(e => e.textContent.replace(/^!+ /, '')).filter(t => !/^Studio/.test(t)).sort().join('|'); if (r !== att) o.push([d, r.slice(0, 200), att.slice(0, 200)]); } return o; }''')
+    ok(not s, 'C15 gli stessi anche nella Settimana, giorno per giorno', [len(s), s[:2]])
+    g3.context.close()
     # C11 la vista iniziale salvata resta com'è
     for v, q in (('agenda', '.rm-me'), ('giorno', '.rm-me'), ('settimana', '.rm-se')):
         g = pagina(v); g.wait_for_selector(q); ok(g.evaluate('() => imp().vistaIniziale') == v, 'C11 vista iniziale «%s»: si apre, e resta salvata' % v)

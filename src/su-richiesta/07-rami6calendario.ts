@@ -138,6 +138,7 @@ const RamiCalendario = (() => {
   function radice(): Livello59 {
     RamiGiorno.stili(); if (!document.getElementById('rm-stili-c')) document.head.append(h('style', { id: 'rm-stili-c' }, STILI));   // prima quelli comuni: a parità di peso vince l'ultimo
     if (UI.vista !== 'agenda') S.fare = false; if (UI.vista === 'giorno' || UI.vista === 'agenda' && !S.fare) UI.vista = 'mese';   // «Giorno» e «Agenda» di prima: il mese, col giorno aperto. La vista iniziale salvata non si tocca
+    if (S.ap && visto !== ora()) S.ap = +lunedi(daYmd(S.ap)) === +lunedi(UI.data) ? ymd(UI.data) : '';   // chiesto da fuori un altro giorno della stessa settimana: si apre quello, non resta aperto il vecchio
     segna(); const el = h('div.rm-cg.rm-ca', null, h('div.segmenti.rm-un', { role: 'tablist' }, VISTE.map(([t, si, f]) => h('button' + (si() ? '.attivo' : ''), { type: 'button', role: 'tab', 'aria-selected': String(si()), onclick: () => { f(); disegna(); } }, t))), S.fare ? vFare() : UI.vista === 'mese' ? vMese() : vSettimana());
     if (!S.fare) { let x0 = 0, y0 = 0;   // col dito si cambia mese o settimana, come nel Calendario di sempre
       el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
