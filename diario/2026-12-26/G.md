@@ -208,3 +208,9 @@
 - Difetto di prova trovato e corretto da G: C13 verde a vuoto; rifatta, ha trovato il testo al 200% una lettera per riga nella settimana, corretto.
 - Non girati: 47 Node, base, interruttore spento, circa 390 Python, WebKit, VoiceOver, telefono vero, parte di B16 e B17.
 - B: foto mandate all'utente; quattro ritocchi chiesti a G.
+
+## 14:15Z
+- 14:15Z G: 484a35db e d824ee4a, solo in locale. 15 azioni per 10 giri: record uguali 150 su 150; 0 scritture guardando; impegni lontani 60 su 60; B20 97 → 78 ms ad aprire il mese. Tabella 20 completa. Raccolta unica dei difetti in comune_rami.py contro i verdi vuoti. pesi_chunk verde.
+- Correzione: le sessioni del piano non si trascinano nemmeno oggi (08-viste.ts:460, verificato da B). D aggiorna B16.
+- 60ca45a8 in spinta, 108 prove verdi, limite 15:03Z; se scade non si ripete, si spinge la testa unica.
+- Non girati: 47 Node, base, prestazioni completa, interruttore spento, circa 390 Python, WebKit, VoiceOver, telefono vero.
