@@ -130,3 +130,7 @@
 ## 08:29Z
 - commit 39a488e4, 08:29Z; pre-push verde in 21 minuti, 181 su 181, Node 47; altro_account, cambio_account, varco_account, sync scelti e verdi.
 - dopo l'uscita, solo strumenti: 8f7b1182 di A e .githooks/pre-push.
+
+## 09:45Z
+- commit: 50df5d58 su GitHub alle 09:40:57Z, app identica a main; pre-push verde in 15 minuti, 91 ok e 1 saltato (spiegazioni). Limite di pdf_sostituito da 160 a 215 s nella prossima spinta.
+- attesa: hash di F per R38, poi una CI sola. R40 aperta sul test saltato.
