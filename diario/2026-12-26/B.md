@@ -223,3 +223,7 @@
 
 ## 17:30Z
 - UTENTE: «si» alla frase del quiz cumulativo tolto. B → C: testo esatto, solo col motivo vero.
+
+## 18:01Z
+- UTENTE: «mi piace molto ma leverei il rettangolo nero e lascerei aperto a sole lettere che hanno lo stesso grigio delle altre lasciando il resto invariato».
+- B → G: solo nella sezione Wind, sotto-pagine comprese; le altre schermate restano. Chat salvate: risposta ancora da avere.
