@@ -124,3 +124,7 @@
 ## 08:05Z
 - commit edebf8c0, solo test, 08:05Z; pre-push verde in 516 s, 39 su 39, Node 47. C lo unisce.
 - le altre 6 prove in locale, non si spingono finché B non lo dice.
+
+## 08:12Z
+- commit 8f7b1182, solo test, sopra edebf8c0: a +700 ms le vecchie 6 rosse, le nuove 6 verdi; «Accedi» rotto = 6 rosse. Spinta sul ramo di A autorizzata da B, fuori dalla testa in prova.
+- poi R37, cambio_account interrotto sotto carico.
