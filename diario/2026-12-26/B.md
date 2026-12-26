@@ -327,3 +327,6 @@
 
 ## 23:50Z
 - 23:50Z CI 70b27328: sei gruppi, suite Node, corpus verdi; Fumo WebKit 17 su 18, biblioteca_rami L7, probabile corsa della prova. A G.
+
+## 23:55Z
+- 23:55Z B: contenitore riavviato, nessun file perso, nessun test interrotto (girano su GitHub); ricreate le tre attese (testa unita, e769cf1b, layout).
