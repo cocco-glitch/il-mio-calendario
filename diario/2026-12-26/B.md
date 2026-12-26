@@ -230,3 +230,6 @@
 
 ## 18:05Z
 - UTENTE: «si» alle ultime 30 chat salvate sul dispositivo. B → G: regole su account, cancellazione, peso, app dentro Claude e token.
+
+## 18:07Z
+- UTENTE: «mostrami lo schizzo di Wind aggiornato appena è pronto». B → G: farlo durante il pre-push della testa.
