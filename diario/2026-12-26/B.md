@@ -126,3 +126,7 @@
 ## 10:04Z
 - foto controllate: cinque voci, ingranaggio, riga degli appunti; pagina privata, nessuna capacità. Tre note a G.
 - F: correzione di «hai fatto tutto» 507887e6, pre-push in corso (unione 6ae16338).
+
+## 10:39Z
+- UTENTE: «a me come layout piaceva molto questo: https://claude.ai/artifact/JeyRqXtTza4ce9urptBFCG».
+- B: confronto bozza e Home vera a 360 px; nove differenze a G (N59.10). La pagina di prova aspetta queste correzioni.
