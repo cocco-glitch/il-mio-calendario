@@ -16,7 +16,9 @@ const RamiHome = (() => {
     return m ? [m[2], m[1].replace(/^L\d+ /, '')] : ripasso(x.v.t);
   }
   /** «🔁 Ripasso 2 · Legami chimici» → l'argomento, che è ciò che si cerca con gli occhi, e sotto che è un ripasso. */
-  function ripasso(t: string): [string, string] { const p = pulito(t), m = /^(Ripasso(?: \d+)?) · (.+)$/.exec(p); return m ? [m[2], m[1]] : [p, '']; }
+  function ripasso(t: string): [string, string] { const p = pulito(t), m = /^(Ripasso(?: \d+)?) · (.+)$/.exec(p), c = /^(Flashcard) · (.+) \(\d+\)$/.exec(p); return m ? [m[2], m[1]] : c ? [c[2], c[1]] : [p, '']; }
+  /** Perché il motore la propone, in breve: la prima parte del motivo; il resto («ricordo più basso: alto») serve a lui. */
+  const perche = (u: VoceSessione) => { const l = ripasso(u.titolo)[1], m = (u.motivo || '').split(' · ')[0]; return maiuscola(unisci(l === 'Flashcard' || !m ? l : '', m) || pulito(u.sotto)); };
   const minuti = (n?: number) => n ? n + '\u00a0min' : '';
   const unisci = (...l: (string | number | undefined | false | null)[]) => l.filter(Boolean).join(', ');
   const materia = (x: V) => x.v.speciale ? '' : nomeMateria(materiaDi(x.v.k));
@@ -46,7 +48,7 @@ const RamiHome = (() => {
     const a = StudiaOraUI.adesso(), min = a.minuti && !a.prova ? scelti || a.minuti : a.minuti, voci = a.minuti && !a.prova ? lavoro(StudiaOra.componi(min)) : [], u = voci[0], l = daFare();
     const x = a.prova || (u ? l.find(y => y.v.k === u.k) : l[0]), dopo = voci[1], poi = dopo ? ripasso(dopo.titolo)[0] : l.filter(y => !stessa(y, x)).map(y => nomi(y)[0])[0] || '';
     return a.prova ? { min, titolo: etichettaProva(a.prova), sotto: 'Dal tuo piano', voci, prova: a.prova, x, poi }
-      : u ? { min, titolo: ripasso(u.titolo)[0], sotto: unisci(maiuscola(u.motivo || ripasso(u.titolo)[1]), voci.length > 1 && 'poi ' + (voci.length === 2 ? 'un’altra attività' : 'altre ' + (voci.length - 1) + ' attività')), voci, x, poi }
+      : u ? { min, titolo: ripasso(u.titolo)[0], sotto: unisci(perche(u), voci.length > 1 && 'poi ' + (voci.length === 2 ? 'un’altra attività' : 'altre ' + (voci.length - 1) + ' attività')), voci, x, poi }
       : x ? { min: x.v.min || 0, titolo: nomi(x)[0], sotto: unisci(materia(x), nomi(x)[1]), voci, x, poi }
       : { min: 0, titolo: 'Niente in scadenza', sotto: 'Studia quello che vuoi, o riposa', voci, poi };
   }
@@ -78,7 +80,7 @@ const RamiHome = (() => {
   /** Dentro «Adesso»: le attività della sessione, una per una. */
   function livAdesso(): Livello59 | null {
     const a = adesso(); if (!a || !a.voci.length) return null;
-    return { titolo: 'Adesso', stato: 'Adesso, ' + minuti(a.min) + ' in tutto', fila: true, blocchi: a.voci.map((v, i) => ({ capo: !i, t: ripasso(v.titolo)[0], k: minuti(v.min), s: v.motivo ? maiuscola(v.motivo) : pulito(v.sotto), c: v.k ? coloreChiave(v.k) : undefined, f: () => eseguiVoce(v),
+    return { titolo: 'Adesso', stato: 'Adesso, ' + minuti(a.min) + ' in tutto', fila: true, blocchi: a.voci.map((v, i) => ({ capo: !i, t: ripasso(v.titolo)[0], k: minuti(v.min), s: perche(v), c: v.k ? coloreChiave(v.k) : undefined, f: () => eseguiVoce(v),
       sotto: i ? undefined : h('button.btn', { type: 'button', onclick: inizia(a) }, icona('play', 18), 'Inizia tutto') })) };
   }
 
@@ -103,7 +105,7 @@ const RamiHome = (() => {
   function livOggi(): Livello59 {
     const l = righe(), { x, u } = inEvidenza(), ad = l.find(r => stessa(r.x, x)), r = ripassi(), [f, tot] = stepDiOggi(), capo = (y: Riga): Blocco59 => ({ ...y.b, capo: true, k: 'Adesso' });
     // il motore può partire da qualcosa che non è nel piano di oggi (una carta che scade, un errore da rifare): in evidenza va quella
-    const fuori: Blocco59 | null = !ad && u ? { capo: true, k: 'Adesso', t: ripasso(u.titolo)[0], s: unisci(maiuscola(u.motivo || pulito(u.sotto)), minuti(u.min)), f: () => eseguiVoce(u) } : null;
+    const fuori: Blocco59 | null = !ad && u ? { capo: true, k: 'Adesso', t: ripasso(u.titolo)[0], s: unisci(perche(u), minuti(u.min)), f: () => eseguiVoce(u) } : null;
     const parti = FASCE.map(n => [n, l.filter(y => fascia(y.ora) === n)] as [string, Riga[]]).filter(p => p[1].length);
     return { titolo: 'Oggi', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })) + (tot ? ', ' + f + ' su ' + tot : ''), barra: tot ? [f, tot] : undefined, fila: true,
       blocchi: [fuori, ...(l.length <= MAX ? l.map(y => y === ad ? capo(y) : y.b) : [ad ? capo(ad) : null, ...parti.map(([n, y]): Blocco59 => { const q = fatti(y), fa = q.filter(Boolean).length, i = y.filter(z => !z.x).length;
@@ -160,7 +162,7 @@ const RamiHome = (() => {
   }
 
   // ---------- Rimaste indietro ----------
-  function bIndietro(): Blocco59 | null { const l = indietro(); return l.length ? { k: 'Rimaste indietro', t: plurale(l.length, 'attività', 'attività'), s: 'Guardali o spostali', stile: 'tratteggio', f: apri('indietro') } : null; }
+  function bIndietro(): Blocco59 | null { const l = indietro(); return l.length ? { k: 'Rimaste indietro', t: plurale(l.length, 'attività', 'attività'), s: 'Guardale o spostale', stile: 'tratteggio', f: apri('indietro') } : null; }
   function livIndietro(): Livello59 | null {
     const l = indietro(); if (!l.length) return null;
     const data = (x: V) => Studio.dataVoce(x.v, x.g, x.p.id), ord = l.slice().sort((a, b) => data(a) < data(b) ? -1 : data(a) > data(b) ? 1 : 0), pi = [...new Map(l.map(x => [x.p.id, x.p])).values()].filter(p => p.origine || !p.id.startsWith('v-'));
