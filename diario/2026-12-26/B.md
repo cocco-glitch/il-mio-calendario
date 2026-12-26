@@ -308,3 +308,6 @@
 
 ## 22:04Z
 - 22:04Z CI f06ba747 (senza Impostazioni): tutta verde, WebKit compreso. Prossima CI su 84ed1fbf.
+
+## 22:10Z
+- 22:09Z CI b559523b: WebKit due_finestre (il test è bloccato dalla CSP, da riscrivere) e libro_altrove, un caso (a E). Il resto verde.
