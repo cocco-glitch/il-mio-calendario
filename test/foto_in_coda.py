@@ -4,12 +4,13 @@ La coda si leggeva all'inizio dell'invio e alla fine si riscriveva com'era: una 
 - A due foto dal pulsante 📎, la seconda mentre la prima sale; A2 la seconda da un'altra finestra; B la lettura dal dispositivo fallisce, o l'archivio non si apre: la foto resta in coda, «Esci» la conta, e sale appena si può;
 - C memoria del dispositivo piena: la foto non risulta mai «in coda» se non c'è, resta nell'appunto e va su Drive con lui; D la rete cade a metà: le altre partono dopo, nessun doppione;
 - G il browser rifiuta il lucchetto fra le finestre: si invia lo stesso, una volta sola;
+- H (26/12) senza i file per leggere il testo la foto entra lo stesso; I una foto che qui non c'è lo dice nel riquadro, mai mentre arriva; L nell'app dentro Claude chi aggiunge una foto sa che resta lì;
 - E dati cancellati durante l'invio: la coda dell'account di prima non torna; F una foto che sul dispositivo non c'è più esce dalla coda.
 360 px, Drive finto, foto inventate, lettura del testo finta. Uso: python3 test/foto_in_coda.py"""
-import io, os
+import base64, io, os
 from playwright.sync_api import sync_playwright
 from PIL import Image
-from comune import attesa, servi
+from comune import artefatto, attesa, chiudi_rete, servi
 from drive_finto import Drive, dispositivo
 
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
@@ -90,6 +91,25 @@ with sync_playwright() as p:
       await Stato.salva({ id: 'ap-3', type: 'appunto', updatedAt: 0, titolo: 'Cellula', testo: 'Prima riga.', creato: '2026-12-25', mano: { t: [], h: 1400, sf: 'righe' } }); apriAppunto(Stato.prendi('ap-3')); }""")
     pg.locator('.appunto input[type=file]').set_input_files([foto('green')]); r = attesa(lambda: pg.wait_for_function("() => (Stato.prendi('ap-3').mano.im || []).length === 1", timeout=20000))
     ok(r and pg.evaluate("() => Stato.prendi('ap-3').testo.trim()") == 'Prima riga.', 'H senza lettura del testo la foto entra entro 20 s, il testo resta quello', pg.evaluate("() => [(Stato.prendi('ap-3').mano.im || []).length, Stato.prendi('ap-3').testo, [...document.querySelectorAll('.avviso')].map(x => x.innerText)]")); pg.context.close()
+
+    # I (26/12): una foto che qui non c'è. Mentre arriva il riquadro resta senza scritte; a ricerca finita lo spiega; arrivata, si vede lei
+    d, pg = app(); pg.evaluate(FERMA); SCRITTE = "() => __scritte.join(' ')"; CHIUDI = "() => document.querySelectorAll('.visore .visore-testa button')[0].click()"
+    pg.evaluate("""async () => { await editorMano(); window.__scritte = []; const v = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { __scritte.push(t); return v.call(this, t, ...a); };
+      window.__disegni = 0; const r = CanvasRenderingContext2D.prototype.fillRect; CanvasRenderingContext2D.prototype.fillRect = function (...a) { __disegni++; return r.apply(this, a); };
+      Allegati.risolvi = () => new Promise(f => { window.__arriva = f; }); await Stato.salva({ id: 'ap-4', type: 'appunto', updatedAt: 0, titolo: 'Cellula', testo: 'Riga.', creato: '2026-12-25', mano: { t: [], h: 1400, sf: 'righe', im: [{ s: 'imc-img:altrove', x: 40, y: 20, w: 720, h: 540 }] } }); apriAppunto(Stato.prendi('ap-4')); }""")
+    pg.wait_for_function('() => window.__arriva && __disegni > 0'); r = pg.evaluate(SCRITTE); ok('Foto non ancora qui' not in r, 'I la foto sta arrivando: nessuna scritta', r)
+    pg.evaluate("() => { const f = __arriva; Allegati.risolvi = async () => ''; f(''); }"); r = attesa(lambda: pg.wait_for_function("() => __scritte.includes('Foto non ancora qui.') && __scritte.includes('è solo su quel dispositivo.')")); ok(r, 'I cercata e non trovata: il riquadro lo dice', pg.evaluate(SCRITTE))
+    pg.evaluate(CHIUDI); pg.evaluate("s => { Allegati.risolvi = async () => s; __scritte.length = 0; window.__foto = 0; const v = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (i, ...a) { if (i.src === s) { __foto++; __scritte.length = 0; } return v.call(this, i, ...a); }; apriAppunto(Stato.prendi('ap-4')); }", 'data:image/png;base64,' + base64.b64encode(foto('red')['buffer']).decode())
+    r = attesa(lambda: pg.wait_for_function('() => __foto > 0')); ok(r and 'Foto non ancora qui' not in pg.evaluate(SCRITTE), 'I arrivata: si vede la foto, senza scritta', pg.evaluate(SCRITTE)); pg.context.close()
+
+    # L (26/12): nell'app dentro Claude, dove Drive è in sola lettura, chi aggiunge una foto sa che resta lì; nel browser l'avviso non c'è
+    s2, B2 = servi(artefatto())
+    for dove, url, si in (('app dentro Claude', B2, True), ('browser', BASE, False)):
+        c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); chiudi_rete(c, forza=True); c.add_init_script('window.claude = { use: async () => null };'); pg = c.new_page(); pg.goto(url + 'index.html'); pg.wait_for_selector('.tabbar')
+        pg.evaluate("async () => { await editorMano(); await caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined'); LettoreFile.testo = async () => ''; await Stato.salva({ id: 'ap-5', type: 'appunto', updatedAt: 0, titolo: 'Cellula', testo: 'Riga.', creato: '2026-12-25', mano: { t: [], h: 1400, sf: 'righe' } }); apriAppunto(Stato.prendi('ap-5')); }")
+        pg.locator('.appunto input[type=file]').set_input_files([foto('blue')]); pg.wait_for_function("() => /1 pagina inserita/.test(document.body.innerText)", timeout=30000); r = pg.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.innerText).join(' / ')")
+        ok(('Foto salvata solo su questo dispositivo. Per averla ovunque, aggiungila dall’app sul sito.' in r) == si, 'L %s: l’avviso «solo su questo dispositivo» %s' % (dove, 'c’è' if si else 'non c’è'), r); c.close()
+    s2.shutdown()
     b.close()
 srv.shutdown()
 print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK')
