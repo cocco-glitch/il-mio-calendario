@@ -36,7 +36,9 @@ with sync_playwright() as p:
     def nuovo(n):
         d = DriveCal(); A = dispositivo(b, BASE, d)
         for i in range(n): crea(A, 'ev%d' % i, 'Evento %d' % i)
-        tutto_su(A); a_mano(A); return d, A
+        tutto_su(A)
+        A.wait_for_function("() => Stato.tutti('esame').length > 0")   # 26/12: gli esami noti arrivano col piano, poco dopo l'accesso: a copia già fatta sembravano rimandati
+        a_mano(A); return d, A
     def elimina(A, *ids): A.evaluate("async l => { l.forEach(i => Stato.elimina(i)); await Stato.scritto(); }", list(ids))
 
     d, A = nuovo(6); A.evaluate(ACCENDI); ok(d.vedi() == ['Evento %d' % i for i in range(6)], 'senza intoppi: tutti gli eventi su Google', d.vedi())

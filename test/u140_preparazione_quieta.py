@@ -24,7 +24,12 @@ def apri(b, senza_indice=False):
     if senza_indice: ctx.route('**/studio/banca/schede.json', lambda r: r.abort())
     pg = ctx.new_page(); cons, http, chieste, pagina_err = [], [], [], []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    esito = lambda r: 'gsi/client' in r.url and google.append(1); google = []; pg.on('requestfinished', esito); pg.on('requestfailed', esito)
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    for _ in range(200):   # 26/12: senza rete la libreria di Google lascia un errore in console, che non è della Preparazione: prima di ascoltare si aspetta il suo esito
+        if google: break
+        pg.wait_for_timeout(50)
+    pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     pg.on('console', lambda m: m.type in ('warning', 'error') and cons.append(m.text[:200]))
     pg.on('response', lambda r: r.status >= 400 and http.append('%d %s' % (r.status, r.url.replace(BASE, ''))))
     pg.on('request', lambda r: '/studio/banca/' in r.url and chieste.append(r.url.replace(BASE, '')))

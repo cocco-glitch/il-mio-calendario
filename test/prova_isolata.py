@@ -36,6 +36,9 @@ with sync_playwright() as p:
         ctx = b.new_context(locale='it-IT'); fuori = []; ctx.on('request', lambda r: fuori.append(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
         V = ctx.new_page(); V.goto(BASE + vera + '/index.html'); V.wait_for_selector('.tabbar'); V.evaluate("async () => { await Stato.salva({ id: 'vero1', type: 'appunto', updatedAt: 0, titolo: 'Appunto vero', testo: 'mio' }); await Stato.scritto(); await (await caches.open('imc-pdf')).put('/__pdf/vero', new Response('vero')); }")
         S = ctx.new_page(); S.goto(BASE + 'spia.html'); S.evaluate(SPIA); S.wait_for_function("() => __m.length > 0")   # la vera ha risposto: da qui sa di non essere sola
+        for _ in range(200):   # 26/12: il calendario vero chiede Google e crea l'archivio delle registrazioni da sé, poco dopo l'avvio: arrivati dopo questa riga sembravano della prova
+            if (vera != 'sito' or any('gsi/client' in x for x in fuori)) and V.evaluate("() => indexedDB.databases().then(l => l.some(d => d.name === 'imc-audio'))"): break
+            V.wait_for_timeout(50)
         prima = S.evaluate(TUTTO, PRE); ids = V.evaluate("() => [...Stato.rec.keys()].sort()"); S.evaluate("() => { __m.length = 0; }"); fuori.clear()
         P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e))); P.add_init_script(CLAUDE); P.goto(BASE + 'prova/index.html')
         P.get_by_text('Apri la lezione', exact=True).click(timeout=30000); P.wait_for_selector('.lz-testo .lz-rim', timeout=20000); P.evaluate("async () => { localStorage.setItem('imc-prova', 'finta'); await Stato.scritto(); }"); P.evaluate(FOTOGRAMMI)
