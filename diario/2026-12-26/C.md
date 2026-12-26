@@ -265,3 +265,6 @@
 
 ## 21:41Z
 - 21:41Z C: impronta SHA-256 per PDF e registrazioni già c'è; per le foto mancava, in cura. 33bd14ab non va su main da sola.
+
+## 21:44Z
+- 21:44Z C: foto rovinata su Drive → quella buona sale come file nuovo, il vecchio resta; se non riesce, domanda col numero giusto. fonti-indice.js 8,2 KB. Da provare in Chromium (V17, 10 giri).
