@@ -265,3 +265,6 @@
 
 ## 19:52Z
 - UTENTE: «si» ai tre testi (cambio di account con PDF sul dispositivo, simulazione di oggi senza posto, durata sotto 90 minuti) e al fermo nel cambio di account. Mandati a C.
+
+## 20:00Z
+- UTENTE: «si» al testo del cambio di account con PDF, registrazioni o foto, e all'avviso di «Cancella i dati da qui» quando Drive non risponde.
