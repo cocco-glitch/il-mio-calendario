@@ -14,3 +14,7 @@
 
 ## 01:03Z
 - stato: nessuna pull request aperta né chiusa. d31c4bbc è l'ultimo codice di E per il 28; manca la riprova di un altro (A, poi D). Spinta sbloccata da B con da2be08d.
+
+## 01:09Z
+- su GitHub alle 01:09Z: d31c4bbc, 65eb34ca, ef7b56e4 (cherry-pick di da2be08d); pre-push verde in 176 s, senza --no-verify. Nessuna pull request.
+- B: ora cerca altri messaggi di successo che escono prima della scrittura, in tutta l'app.
