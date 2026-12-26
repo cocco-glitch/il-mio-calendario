@@ -44,7 +44,7 @@ const SimulaPiano = (() => {
     }
     if (!lista.length && precedenti.size) { avviso('Per una nuova combinazione servono altre domande.'); return; }
     for (const g of fonti) lista.push(...ComponiQuiz.intreccia(g.map(x => x.filter(gia)), o.n - lista.length));
-    if (!lista.length) { if (formato === 'quiz') vuoto(p); else avviso('Nessuna domanda è adatta a questo tipo di prova.', 6000); return; }
+    if (!lista.length) { if (formato === 'quiz') vuoto(p); else avviso('Nessuna domanda è adatta alla prova ' + formato + '.', 8000, undefined, [{ testo: 'Fai il quiz', fn: () => void avvia(p, { ...o, formato: 'quiz' }, precedenti) }]); return; }
     if (o.esame && lista.length < o.n) avviso((lista.length === 1 ? 'C’è 1 domanda' : 'Ci sono ' + lista.length + ' domande') + ' su ' + o.n + ' chieste. Ne aggiungi altre con «Prepara la giornata».', 8000);
     const n = new Set(lista.map(d => d.sk)).size;
     await ComponiQuiz.apriMisto(lista, immagini, focus, { occh: (o.esame ? '📝 Simulazione d\'esame · ' : '📚 Quiz cumulativo · ') + plurale(lista.length, 'domanda', 'domande') + ' · ' + plurale(n, 'argomento', 'argomenti') + (o.esame ? ' · correzione alla fine' : '') + (o.minuti ? ' · ' + o.minuti + ' min' : ''),

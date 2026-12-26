@@ -56,7 +56,7 @@ with sync_playwright() as pw:
         if FOTO: pg.screenshot(path='%s/oggi_8gen_%d.png' % (FOTO, n))
         if n == 1:   # carte in scadenza: dopo la prova «Adesso» le nomina ancora
             pg.evaluate("() => { const m = Carte.nuovoMazzo('M'); Carte.riempi(m.id, [{ f: 'Uno', r: '1' }, { f: 'Due', r: '2' }, { f: 'Tre', r: '3' }]); for (const c of Carte.carteDi(m.id)) Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 5, s: 3, due: '2027-01-08', ultimo: '2027-01-04', log: [] }); }"); y = vista(pg)
-            ok(re.fullmatch(r'Simulazione di Fisiologia, 120 minuti\. Poi: 3 carte( \+ 1 prova a freddo \(.+\))?\.', y['adesso']), '8/01: «Adesso» dice anche che cosa viene dopo', y['adesso'])
+            ok(re.fullmatch(r'Simulazione di Fisiologia, 120 minuti\. Poi: 3 carte \+ 1 prova a freddo \(.+\)\.', y['adesso']), '8/01: «Adesso» dice anche che cosa viene dopo', y['adesso'])
         aperti = []
         for dove in ('.agenda-oggi .voce-lista', '.studia-ora'):
             oggi(pg); pg.locator(dove).first.click()
@@ -123,6 +123,8 @@ with sync_playwright() as pw:
         pg.click('.foglio button:has-text("Inizia la simulazione")'); pg.wait_for_selector('.qz-domanda', timeout=10000); pg.clock.set_fixed_time(giorno + 'T09:01:05+01:00'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.wait_for_function("g => Stato.tutti('simulazione').some(s => s.data === g && s.piano === 'ai-r1')", arg=giorno)
         pg.click('.visore-testa button:has-text("Chiudi")')
     def dalla_revisione(): pg.locator('.agenda-oggi .voce-lista').first.click(); pg.get_by_role('button', name='Fai la simulazione').click()
+    vista(pg)
+    if FOTO: pg.screenshot(path='%s/oggi_6gen_1.png' % FOTO)
     simula('2027-01-06', dalla_revisione); r6 = pg.evaluate(RECORD); x = vista(pg)
     ok(len(r6) == 1 and r6[0][1] == '2027-01-06' and r6[0][3] == 3 and 'Revisione degli errori di Fisiologia' in x['adesso'], '6/01: fatta la simulazione dalla revisione, ora la revisione ha i suoi errori', (r6, x['adesso']))
     pg.evaluate("id => Stato.salva({ ...Stato.prendi(id), rivista: { g: '2027-01-06' } })", r6[0][0])
