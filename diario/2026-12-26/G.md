@@ -138,3 +138,7 @@
 ## 11:13Z
 - verifica: N59.10 fatta in locale (4b99e166, f8176e55); home_rami, barra_rami e controlla.py verdi; foto affiancate consegnate alle 11:13Z. Non fatti: suite intera, WebKit, iPhone, VoiceOver.
 - domanda: fondo liscio o tinta gialla prima dell'esame.
+
+## 11:27Z
+- commit: c3f6cb40, i quattro punti di B e il pezzo comune rami-voci.js (locale).
+- stato: pagina «Prova layout» 1798284259-0874; inizio N59.4 Studio.
