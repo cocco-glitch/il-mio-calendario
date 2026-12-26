@@ -100,7 +100,7 @@ const Aiuti = (() => {
       + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma.' +
       ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
     // voce 4c (20/12): «↻ Ricalcola…» del ⋯ del piano (era «Ore e livello» + «Ricalcola da oggi») con l'«Ordine» dei materiali
-    { id: 'ricalcola', dove: [], sel: '.ric-campi', testo: 'Prima di salvare vedi che cosa è già fatto e perché, che cosa resta e che cosa no. «Da fare» rimette un argomento. Le ore sono della giornata, divise fra i piani attivi. Con la «Personalizzata» sono di studio: le pause si aggiungono, da 10 a 5 minuti. «Ordine» sta in Avanzate: senza argomenti nel piano l’AI li etichetta una volta, poi 0 token.' },
+    { id: 'ricalcola', dove: [], sel: '.ric-campi', testo: 'Prima di salvare vedi che cosa è già fatto e perché, che cosa resta e che cosa no. «Da fare» rimette un argomento. Se un taglio toglie una simulazione, lo dice. Le ore sono della giornata, divise fra i piani attivi. Con la «Personalizzata» sono di studio: le pause si aggiungono, da 10 a 5 minuti. «Ordine» sta in Avanzate: senza argomenti nel piano l’AI li etichetta una volta, poi 0 token.' },
     { id: 'paischede', dove: [], sel: '.pai-parti', testo: '«Parti da»: un libro o il suo indice, oppure le schede dei corsi. Data, ore e giorni restano.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
     { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a scelta, anche oltre 7.' },
@@ -192,18 +192,18 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-27', 'Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.', ['agendaoggi', 'adesso', 'oggipiega']],
+    ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
+    ['2026-12-27', 'Il quiz cumulativo della settimana finale parte al tocco.', ['agendaoggi', 'adesso']],
+    ['2026-12-27', 'Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.', ['ricalcola']],
+    ['2026-12-27', 'Lezioni: la risposta che scrivi resta anche se chiudi prima della correzione. App dentro Claude: le foto entrano negli appunti, ma restano su quel dispositivo.', ['lezione', 'apstrumenti']],
+    ['2026-12-27', 'Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un’altra.', ['bibviste']],
+    ['2026-12-27', 'Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.', ['quiavevi']],
+    ['2026-12-27', 'Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.', ['quizstrumenti']],
     ['2026-12-27', 'Backup: «Ripristina tutto» fa prima una copia di com’è adesso. Se cambi idea, la ritrovi in «Copie automatiche».', ['copie']],
     ['2026-12-27', 'Crea quiz: se la ricerca su Drive lascia fuori dei file te lo dice, e puoi vedere e togliere tutti quelli trovati.', ['step']],
     ['2026-12-26', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
     ['2026-12-26', 'Gli avvisi suonano anche se li hai messi fino a 4 settimane prima dell’evento. E sul telefono «oggi» e «domani» sono giusti rispetto a quando arriva la notifica.', ['avvisi']],
-    ['2026-12-26', 'Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.', ['pianoaltro']],
-    ['2026-12-25', 'Foto negli appunti: ora arrivano tutte su Drive, anche se ne aggiungi altre mentre l’app le copia. Quelle rimaste indietro partono da sole.', ['apstrumenti']],
-    ['2026-12-25', 'Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.', ['scollega']],
-    ['2026-12-25', 'Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».', ['apstrumenti']],
-    ['2026-12-25', 'Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.', ['quiavevi']],
-    ['2026-12-25', 'Lezione audio: col caricamento su Drive acceso, dopo «Aggiungi» l’audio resta qui finché la copia non è completa, poi si toglie da solo.', ['apstrumenti']],
-    ['2026-12-25', 'Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.', ['lezione']],
-    ['2026-12-25', 'Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.', ['avvisi']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
