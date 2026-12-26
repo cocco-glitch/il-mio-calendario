@@ -266,3 +266,7 @@
 ## 18:47Z
 - 18:46Z B: 02afc82f su GitHub, CI fino alle 19:20Z circa.
 - 18:47Z D: soglie R1-R12 per R44; controllo positivo obbligatorio sull'app online. Corretto il suo banco sulle lezioni in più parti.
+
+## 19:01Z
+- 19:00Z D: nessun difetto nuovo. 12 prove perse su 54 casi, sempre il cumulativo di Biology del 9/01 a calendario stretto, sempre dette. «Conferma» presto: 27 casi, 0 doppi salvataggi, «Annulla» 19 su 19.
+- Le prove possono accorciarsi: 170 casi contro 117 online. Da dire all'utente.
