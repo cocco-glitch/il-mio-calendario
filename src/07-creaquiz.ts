@@ -124,12 +124,14 @@ const CreaQuiz = (() => {
       void caricaChunk('quiz-creato.js', () => typeof QuizCreato !== 'undefined').then(() => { if (n === apertura) QuizCreato.scheda(r, ritorno); }, () => avviso('Scheda del quiz non disponibile: controlla la connessione.'));
     else avviaTentativo(r, r.domande, undefined, ritorno);
   }
+  /** Un quiz creato in app non ha una scheda del corso: questa le fa le veci in QuizApp. */
+  const casa = (r: QCreato | null | undefined, id: string) => ({ m: r?.materia || '', micro: r?.titolo || '', pk: { tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep,
+    s: { id, k: 1, n: 1, titolo: r?.titolo || '', tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS });
   function avviaTentativo(r: QCreato, domande = r.domande, modo?: 'neuro' | 'esame', ritorno?: () => void): void {
     // U-028: le domande della coda salvate con v0.74.0 avevano gen:true (trattate come esercizi a numeri)
     domande = domande.map(d => d.gen && d.id.startsWith('q-drv-') ? (({ gen: _g, ...x }) => x as DomB)(d) : d);
-    const pk = { tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
-    const s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
-    QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: ritorno || (() => elenco()) });
+    const { pk, m, micro, s } = casa(r, r.id);
+    QuizApp.apri(pk, m, micro, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: ritorno || (() => elenco()) });
   }
   // 06/12: l'elenco «I miei quiz» sta nel chunk crea.js (si apre solo a richiesta)
   function elenco(): void {   // 24/12 (6h.18): se il pezzo non arriva in 150 ms l'elenco si apre con lo scheletro
@@ -233,5 +235,5 @@ const CreaQuiz = (() => {
     if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
     void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
   }
-  return { tentativo: avviaTentativo, sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, daTesto: quizDaTesto, avvia, elenco, apri, tutti, crea, rigeneraTutte, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, fontiDi, MAX_TENTATIVI }, leggero };
+  return { casa, tentativo: avviaTentativo, sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, daTesto: quizDaTesto, avvia, elenco, apri, tutti, crea, rigeneraTutte, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, fontiDi, MAX_TENTATIVI }, leggero };
 })();

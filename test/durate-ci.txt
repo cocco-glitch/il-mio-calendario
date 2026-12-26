@@ -140,6 +140,7 @@ dito_giu 6 c
 rituali_due_finestre 14 c
 mazzi_due_finestre 9 c
 oggi_prove 30 c
+simula_piano 30 c
 v064_ai 7 c
 v0642_codaquiz 5 c
 v065_router 1 c

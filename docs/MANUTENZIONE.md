@@ -74,6 +74,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 |---|---|---|
 | `motore-studio.js` | abbina, citafonte, componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, paccoquiz, padronanzaui, quizesporta, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
 | `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
+| `simula-piano.js` | simulapiano | 26/12: simulazione di un piano AI con le sue domande e revisione degli errori; chiamato da ComponiQuiz (motore-studio.js) al primo uso |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
 | `quiz-creato.js` | quizcreato | 23/12 (spazio in app.js): la scheda di un quiz creato in app, al primo uso |

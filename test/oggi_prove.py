@@ -21,6 +21,9 @@ def ok(c, m, x=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  ' + str(x)[:300]))
     if not c: err.append(m)
 TRE = [('FIS', 'Fisiologia', 'ai-r1'), ('BIO', 'Biologia', 'ai-r2'), ('CHI', 'Chimica', 'ai-r3')]
+QUIZ = """async ([pid, mat]) => { await caricaMotoreStudio(); await ArchivioQuiz.pronto(); const u = Studio.pkPiani().find(p => p.id === pid).unita[5], id = 'qc-' + pid;
+  await ArchivioQuiz.salvaQuiz({ id, type: 'qcreato', updatedAt: 0, titolo: u.titolo, argomento: u.titolo, materia: mat, cosa: 'coda del piano', pianoId: pid, uid: u.uid, fonti: [], creato: '2026-12-14T09:00:00Z', modelli: [], scartate: 0,
+    domande: Array.from({ length: 6 }, (_, k) => ({ id: id + '-d' + k, sk: id, t: 'mcq', q: mat + ': domanda ' + k + '?', o: ['Giusta ' + k, 'Errata a' + k, 'Errata b' + k, 'Errata c' + k], a: 0, lv: 'Base' })) }); }"""
 MAT = "l => { for (const [c, n] of l) Stato.salva({ id: 'mat-' + c, type: 'materia', updatedAt: 0, codice: c, nome: n }); }"
 VISTA = """() => ({ tessera: [...document.querySelectorAll('.og-tessera')].at(-1).innerText.replace(/\\s+/g, ' '), agenda: [...document.querySelectorAll('.ag-riga')].map(r => { const t = r.querySelector('.voce-titolo').textContent.trim(); return /^(✓ )?(Simulazione|Revisione|Verifica|Quiz cumulativo) · /.test(t) ? t + ' · ' + r.querySelector('.ag-ora').textContent : t; }),
   righe: [...document.querySelectorAll('.ag-riga')].map(r => Math.round(r.getBoundingClientRect().height)),
@@ -34,11 +37,11 @@ with sync_playwright() as pw:
         c = br.new_context(viewport={'width': 360, 'height': 780}, device_scale_factor=2 if FOTO else 1, bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True)
         c.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}"); pg = c.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time='2026-12-14T09:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', ruolo)); pg.wait_for_selector('.tabbar'); pg.evaluate(MAT, [[c, m] for c, m, _ in TRE])
-        for cod, nome, pid in TRE[:n]: pg.evaluate(CREA, [cod, nome, 6, 28, {'dataTarget': '2027-01-11', 'maxOreGiorno': 3}, pid])
+        for cod, nome, pid in TRE[:n]: pg.evaluate(CREA, [cod, nome, 6, 28, {'dataTarget': '2027-01-11', 'maxOreGiorno': 3}, pid]); pg.evaluate(QUIZ, [pid, nome])   # la simulazione usa le domande del piano (test/simula_piano.py)
         pg.clock.set_fixed_time(giorno + 'T09:00:00+01:00'); oggi(pg); return pg
     def oggi(pg):
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.data = new Date(); vai('oggi'); }")
-        pg.wait_for_function("() => { const r = document.querySelector('.card.adesso'); return !!r && !/…/.test(r.innerText) && !!document.querySelector('.agenda-oggi'); }")
+        pg.wait_for_function("() => { const r = document.querySelector('.adesso-riassunto'); return !!r && !!r.title && !!document.querySelector('.agenda-oggi'); }")
     def vista(pg): oggi(pg); return pg.evaluate(VISTA)
     def conta(x): m = re.match(r'(\d+)/(\d+)', x['tessera']); return (int(m[1]), int(m[2])) if m else None
 
@@ -53,7 +56,7 @@ with sync_playwright() as pw:
         if FOTO: pg.screenshot(path='%s/oggi_8gen_%d.png' % (FOTO, n))
         if n == 1:   # carte in scadenza: dopo la prova «Adesso» le nomina ancora
             pg.evaluate("() => { const m = Carte.nuovoMazzo('M'); Carte.riempi(m.id, [{ f: 'Uno', r: '1' }, { f: 'Due', r: '2' }, { f: 'Tre', r: '3' }]); for (const c of Carte.carteDi(m.id)) Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 5, s: 3, due: '2027-01-08', ultimo: '2027-01-04', log: [] }); }"); y = vista(pg)
-            ok(re.fullmatch(r'Simulazione di Fisiologia, 120 minuti\. Poi: 3 carte\.', y['adesso']), '8/01: «Adesso» dice anche che cosa viene dopo', y['adesso'])
+            ok(re.fullmatch(r'Simulazione di Fisiologia, 120 minuti\. Poi: 3 carte( \+ 1 prova a freddo \(.+\))?\.', y['adesso']), '8/01: «Adesso» dice anche che cosa viene dopo', y['adesso'])
         aperti = []
         for dove in ('.agenda-oggi .voce-lista', '.studia-ora'):
             oggi(pg); pg.locator(dove).first.click()
@@ -111,7 +114,6 @@ with sync_playwright() as pw:
 
     # ---------- P11: la simulazione aperta dalla revisione del 6/01 non vale per l'8, e il 9 si rivedono gli errori dell'ultima ----------
     pg = pagina(1, '2027-01-06', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3"); pg.evaluate("() => { for (const p of Studio.pkPiani()) if (p.id !== 'ai-r1') Studio.nascondiPiano(p.id, true); }")
-    pg.evaluate("""async () => { const B = await Banca.carica(3), l = Object.keys(B.schede).filter(k => trovaScheda(k) && B.domande.filter(d => d.sk === k && d.t === 'mcq').length >= 6).slice(0, 2); for (const k of l) Studio.segna(k, { fatta: true, data: '2026-12-20', punteggio: 70 }); }""")
     RECORD = "() => Stato.tutti('simulazione').filter(s => !s.deleted && s.piano === 'ai-r1').sort((a, b) => a.data < b.data ? -1 : 1).map(s => [s.id, s.data, s.voce, s.errate.length, s.rivista ? s.rivista.g : ''])"
     def simula(giorno, apri):
         # tutto dai pulsanti: 3 domande, 1 minuto, il tempo scade senza risposte (3 errori)

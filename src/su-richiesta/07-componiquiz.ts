@@ -71,35 +71,37 @@ const ComponiQuiz = (() => {
     return out;
   }
 
+  /** 26/12: simulazione di un piano AI e revisione degli errori stanno in simula-piano.js. */
+  const delPiano = () => caricaChunk('simula-piano.js', () => typeof SimulaPiano !== 'undefined').then(() => SimulaPiano, e => { avviso('Simulazione non disponibile: serve la connessione.'); throw e; });
+  const pianoAI = (id?: string) => Studio.pkPiani().find(p => p.id === id && p.vincoliAI) as PkPianoAI | undefined;
   const matSk = (sk: string) => { const t = trovaScheda(sk); return t ? t.m : '?'; };
   const fatte = () => Stato.tutti<Progresso>('progresso').filter(p => !p.deleted && p.fatta && trovaScheda(p.id.slice(5))).map(p => p.id.slice(5));
+
+  const studiate = () => candidati('cumulativo', Stato.tutti<MemoriaCon>('memoria'), ymd(new Date()), matSk, fatte(), []);
+  const adatta = (d: DomB, f: FormatoEsameQ) => f === 'orale' ? d.t === 'risposta_aperta_rubrica' && !d.linguaCodice && !!d.rubricaPunti?.length : f !== 'scritta' || d.lv === 'Problema' || d.t === 'fill' || !!d.linguaCodice;
+  /** Prima le mai viste, poi le più vecchie; in fondo quelle della prova appena fatta. */
+  const ordine = (precedenti: ReadonlySet<string>) => (id: string) => { const q = Stato.prendi<StatQ>('sq-' + id); return (precedenti.has(id) ? '1' : '0') + (q && !q.deleted && q.ultima || ''); };
 
   /** Carica le domande dei candidati (una banca per step, in cache) finché bastano per n. */
   async function domande(cand: CandidatoQuiz[], n: number, per: number, formato: FormatoEsameQ, precedenti: ReadonlySet<string>, sceltaEsplicita: boolean):
     Promise<{ gruppi: DomB[][]; immagini: Record<string, string>; focus: Map<string, string> }> {
     const gruppi: DomB[][] = [], immagini: Record<string, string> = {}, focus = new Map<string, string>();
-    const viste = new Map(Stato.tutti<StatQ>('statq').filter(s => !s.deleted).map(s => [s.id, s.ultima || ''] as [string, string]));
-    let tot = 0;
+    const ord = ordine(precedenti); let tot = 0;
     for (const c of cand) {
       if (tot >= n) break;
       const t = trovaScheda(c.sk); if (!t) continue;
       let b: Awaited<ReturnType<typeof Banca.scheda>>;
       try { b = await Banca.scheda(t.pk, t.m, t.micro, t.s); } catch (e) { console.warn('ComponiQuiz: banca ' + c.sk, e); continue; }
-      const lista = Concetti.etichette(b.focus || ''), doms = b.domande.filter(d => {
-        if (formato === 'orale') return d.t === 'risposta_aperta_rubrica' && !d.linguaCodice && !!d.rubricaPunti?.length;
-        if (formato === 'scritta') return d.lv === 'Problema' || d.t === 'fill' || !!d.linguaCodice;
-        return true;
-      }).map(d => ({ ...d, sk: c.sk }));
+      const lista = Concetti.etichette(b.focus || ''), doms = b.domande.filter(d => adatta(d, formato)).map(d => ({ ...d, sk: c.sk }));
       if (!doms.length) continue;
-      const ordine = (id: string) => (precedenti.has(id) ? '1' : '0') + (viste.get('sq-' + id) || '');
       let sel: DomB[];
       if (sceltaEsplicita) {
-        sel = doms.sort((a, b) => ordine(a.id).localeCompare(ordine(b.id)) || a.id.localeCompare(b.id)).slice(0, n);
+        sel = doms.sort((a, b) => ord(a.id).localeCompare(ord(b.id)) || a.id.localeCompare(b.id)).slice(0, n);
       } else {
         const ass = Concetti.assegna(c.sk, t.s.titolo, doms.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
           spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto })), lista, Locale);
         const et = c.etichette.length ? c.etichette : lista.slice(0, VerificaConcetti.MAX_CON);
-        sel = VerificaConcetti.scegli(doms, ass, et, ordine).slice(0, per);
+        sel = VerificaConcetti.scegli(doms, ass, et, ord).slice(0, per);
       }
       if (!sel.length) continue;
       gruppi.push(sel); tot += sel.filter(d => !precedenti.has(d.id)).length;
@@ -111,7 +113,7 @@ const ComponiQuiz = (() => {
   /** Apre il quiz misto. `fatto` riceve le sbagliate [sk, id] (per la simulazione). */
   async function apriMisto(lista: DomB[], immagini: Record<string, string>, focus: Map<string, string>, o: ContestoMistoQ,
     ripresa?: SessioneQuizRec, strumenti?: StrumentiQ): Promise<void> {
-    const t0 = trovaScheda(lista[0].sk); if (!t0) return;
+    const sk0 = lista[0].sk, t0 = trovaScheda(sk0) || CreaQuiz.casa(ArchivioQuiz.quiz(sk0), sk0);   // 26/12: anche dai quiz creati in app
     const skDi = new Map(lista.map(d => [d.id, d.sk] as [string, string])), inizio = ripresa?.inizio || Date.now();
     const fineT = ripresa?.limite || (o.esame && o.minuti ? inizio + o.minuti * 60000 : undefined);
     let tick = 0;
@@ -119,14 +121,14 @@ const ComponiQuiz = (() => {
       misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
       fine: r => {
         clearInterval(tick);
-        const parti = dividi(r, skDi), annulli: (() => void)[] = [];
-        parti.forEach((rp, sk) => { const t = trovaScheda(sk); rp.titoloScheda = t ? t.s.titolo : sk; rp.focus = focus.get(sk); annulli.push(Cattura.salva(sk, rp, undefined, true)); });
+        const parti = dividi(r, skDi), annulli: (() => void)[] = [], soloSchede = [...skDi.values()].every(trovaScheda), su = soloSchede ? plurale(parti.size, 'scheda', 'schede') : plurale(parti.size, 'argomento', 'argomenti');
+        parti.forEach((rp, sk) => { const t = trovaScheda(sk); rp.titoloScheda = t ? t.s.titolo : ArchivioQuiz.quiz(sk)?.titolo || sk; rp.focus = focus.get(sk); annulli.push(Cattura.salva(sk, rp, undefined, true)); });
         // per la revisione anche le senza risposta (tempo scaduto); per la padronanza e «Quiz da rifare» solo le risposte date
         const giuste = new Set((r.dettagli || []).filter(e => e.ok).map(e => e.id)), sb = (r.dettagli || []).filter(e => !e.ok && skDi.has(e.id)).length;
         const errate = lista.filter(d => !giuste.has(d.id)).map(d => [d.sk, d.id] as [string, string]);
         const box = document.querySelector('.qz-carta');
         const riga = h('p.tenue.piccolo.misto-riga'); box?.append(riga);
-        seSalvato(riga, '🧩 Padronanza aggiornata su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · il punteggio delle schede non cambia'
+        seSalvato(riga, '🧩 Padronanza aggiornata su ' + su + ' · ' + (soloSchede ? 'il punteggio delle schede' : 'il voto dei quiz') + ' non cambia'
           + (sb ? ' · ' + sb + (sb === 1 ? ' sbagliata torna' : ' sbagliate tornano') + ' in «Quiz da rifare»' : ''));
         if (o.esame && !r.rifatto) {
           const ad = new Date(), id = 'sim-' + (r.tentativo || inizio);
@@ -138,13 +140,14 @@ const ComponiQuiz = (() => {
         const riv = o.rivede && r.completo ? Stato.prendi<SimulazioneApp>(o.rivede) : undefined;
         if (riv && !riv.deleted) { const prima = riv.rivista; Stato.salva({ ...riv, rivista: { g: ymd(new Date()), k: o.voce } });
           annulli.push(() => { const s = Stato.prendi<SimulazioneApp>(riv.id); if (s && !s.deleted) Stato.salva({ ...s, rivista: prima }); }); }
-        avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · tocca per annullare', 8000,
+        avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + su + ' · tocca per annullare', 8000,
           () => { annulli.forEach(f => f()); avviso('Annullato: risultato non salvato.'); });
       } });
     // Il checkpoint possiede limite, timer e consegna anche dopo reload.
   }
 
   async function avvia(o: OpzComposto, precedenti: ReadonlySet<string> = new Set()): Promise<void> {
+    const ai = pianoAI(o.piano); if (ai) return (await delPiano()).avvia(ai, o, precedenti);
     const perimetro = o.step ? tutteLeSchede().filter(x => x.sub.k === o.step && (!o.micro || x.mi.n === o.micro)) : [];
     const candidatiBase = candidati(o.tipo, Stato.tutti<MemoriaCon>('memoria'), ymd(new Date()), matSk, fatte(), o.materie);
     const cand: CandidatoQuiz[] = !o.step ? candidatiBase : o.tipo === 'deboli' ? candidatiBase.filter(c => perimetro.some(x => x.s.id === c.sk))
@@ -162,35 +165,19 @@ const ComponiQuiz = (() => {
     if (lista.length < o.n) avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne con «Prepara la giornata» dal piano.', 8000);
     const sim = !!o.piano || !!o.sim;
     apriMisto(lista, immagini, focus, { occh: (sim ? '📝 Simulazione d\'esame' : o.tipo === 'deboli' ? '🎯 Quiz sui punti deboli' : '📚 Quiz cumulativo') + ' · ' + lista.length + ' domande · '
-      + gruppi.length + (gruppi.length === 1 ? ' scheda' : ' schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
+      + plurale(gruppi.length, 'scheda', 'schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
       titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0,
       piano: o.piano, voce: o.voce, penalita: o.esame ? o.penalita : undefined, formato,
       combinazione: o.esame ? { tipo: o.tipo, materie: o.materie, n: o.n, step: o.step, micro: o.micro } : undefined }, undefined, o.strumenti);
   }
 
-  /** Revisione degli errori dell'ultima simulazione del piano (correzione ritardata): solo le sbagliate, in Allenamento. */
-  async function revisione(piano: string, voce?: string): Promise<void> {
-    const s = ultimaSim(piano);
-    if (!s) return;   // lo dice e offre di farla avviaProva (07-studio.ts), l'unico che arriva qui
-    await rivediSimulazione(s, voce);
-  }
-
-  async function rivediSimulazione(s: SimulazioneApp, voce?: string): Promise<void> {
-    if (!s.errate?.length) { avviso('🎉 Nessun errore nella simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ': ripassa le carte di oggi.', 6000); return; }
-    const per = new Map<string, string[]>(); for (const [sk, id] of s.errate!) { const l = per.get(sk) || []; l.push(id); per.set(sk, l); }
-    const gruppi: DomB[][] = [], immagini: Record<string, string> = {}, focus = new Map<string, string>();
-    for (const [sk, ids] of per) {
-      const t = trovaScheda(sk); if (!t) continue;
-      try { const b = await Banca.scheda(t.pk, t.m, t.micro, t.s); const g = b.domande.filter(d => ids.includes(d.id)).map(d => ({ ...d, sk })); if (g.length) { gruppi.push(g); Object.assign(immagini, b.immagini); if (b.focus) focus.set(sk, b.focus); } }
-      catch (e) { console.warn('ComponiQuiz: revisione ' + sk, e); }
-    }
-    const lista = intreccia(gruppi, Infinity);
-    if (!lista.length) { avviso('⚠️ Domande della simulazione non disponibili (serve la connessione la prima volta).', 6000); return; }
-    apriMisto(lista, immagini, focus, { occh: '🔍 Revisione degli errori · simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ' · ' + lista.length + ' domande', titolo: s.nome, esame: false, minuti: 0, rivede: s.id, voce });
-  }
+  /** Le sole sbagliate di una simulazione, in Allenamento (correzione ritardata). `revisione`: dell'ultima del piano; se non c'è, lo dice avviaProva (07-studio.ts). */
+  const rivediSimulazione = (s: SimulazioneApp, voce?: string): Promise<void> => delPiano().then(M => M.rivedi(s, voce));
+  const revisione = async (piano: string, voce?: string): Promise<void> => { const s = ultimaSim(piano); if (s) await rivediSimulazione(s, voce); };
 
   /** Foglio «Componi un quiz» (anche per la simulazione: modo Esame, tutte le materie del piano, domande e minuti a scelta). */
   function apri(pre?: Partial<OpzComposto>): void {
+    const ai = pianoAI(pre?.piano); if (ai) { void delPiano().then(M => M.apri(ai, pre!)); return; }
     void caricaChunk('quiz-configura.js', () => typeof configuraQuizComposto !== 'undefined').then(() => {
       const presenti = new Set(Stato.tutti<MemoriaCon>('memoria').filter(m => !m.deleted && m.er?.startsWith('con:') && m.sk)
         .map(m => matSk(m.sk)).concat(fatte().map(matSk)));
@@ -210,5 +197,5 @@ const ComponiQuiz = (() => {
     const focus = new Map<string, string>(r.info?.misto?.focus || []);
     void apriMisto(r.dati.domande, r.dati.immagini, focus, r.info!.misto!, r);
   }
-  return { candidati, intreccia, dividi, apri, avvia, revisione, rivediSimulazione, daVoce, perScheda, riprendi };
+  return { candidati, studiate, adatta, ordine, domande, apriMisto, intreccia, dividi, apri, avvia, revisione, rivediSimulazione, daVoce, perScheda, riprendi };
 })();
