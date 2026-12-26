@@ -28,6 +28,7 @@ const RamiPezzi = (() => {
   // «i rami» (.rm-rami:not(.fila) …): il filo scende dal tronco, ogni blocco ci si attacca col suo. In testata, a testo grande, se titolo e pulsanti non stanno su una riga i pulsanti vanno sotto;
   // nei livelli interni il titolo si stringe e una parola lunga va a capo, così l'ingranaggio resta nello schermo. I commenti stanno qui: dentro lo stile si spedirebbero
   const CSS = `
+.tessera-tit { hyphens: auto; overflow-wrap:anywhere; }
 .rm { min-height: 100%; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
 .rm-avi { display: flex; flex-wrap: wrap; justify-content: center; margin: -6px 0 -8px; }
 .rm-avi button { min-height: 44px; padding: 0 5px; background: linear-gradient(var(--filo), var(--filo)) center / 100% 2px no-repeat; }

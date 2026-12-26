@@ -82,6 +82,9 @@ with sync_playwright() as p:
     a = g.evaluate("() => { Object.assign(Drive.stato, { sync: 'errore', messaggio: 'accesso scaduto' }); aggiornaSyncInd(); const s = document.querySelectorAll('.sync-ind'), b = document.querySelector('.rm-ing'); return [s.length, b.contains(s[0]), s[0].getAttribute('aria-label'), s[0].firstChild.className, b.getAttribute('aria-labelledby').split(' ').every(i => document.getElementById(i))]; }")
     ok(a[0] == 1 and a[1] and 'accesso scaduto' in a[2] and 'sync-errore' in a[3] and a[4], 'B11 il pallino di Drive sta sull’ingranaggio e cambia dal vivo, anche a voce', a)
     g.evaluate("() => { window.__log = 0; window.__li = Drive.login; Drive.login = () => { __log++; }; vai('oggi'); }"); g.click('.rm-ing'); g.click('.rm-drive'); ok(g.evaluate("() => __log") == 1, 'B11 accesso scaduto: ingranaggio, «Accedi a Google Drive»'); g.evaluate("() => { Drive.login = __li; Object.assign(Drive.stato, __sy); }")
+    for z in (1.3, 1.5):
+        g.evaluate("z => { Stato.salva({ ...imp(), scala: z }); applicaTema(); vai('altro'); }", z); l = g.evaluate("() => { const m = document.querySelector('main'); return [m.scrollWidth, m.clientWidth]; }"); ok(l[0] <= l[1], 'B12 Impostazioni a testo %s: niente scorrimento di lato' % z, l)
+    g.evaluate("() => { Stato.salva({ ...imp(), scala: 1 }); applicaTema(); }")
     g.evaluate("() => { const i = imp(); i.strutturaNuova = true; Stato.salva(i); vai('studio'); }"); su = g.evaluate("() => studioNuovo()")
     if su:
         g.click('.rm-pn'); g.locator('.rm-tre button', has_text='Punti deboli').click(); ok(scheda() == 'progressi' and 'Studio' in g.inner_text('.tabbar [aria-current]'), 'B10 «Studio unico»: la pagina Progressi in tre tocchi: Studio, Il piano, Punti deboli', scheda())
