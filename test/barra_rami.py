@@ -6,7 +6,7 @@
 - B8 due tocchi per tornare al layout di prima; B9 niente sovrapposto, tagliato o sotto i 44 px a 360, 414, 820 e 1180 px, chiaro e scuro, testo grande; B10 con «Studio unico»."""
 from playwright.sync_api import sync_playwright
 import sys
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
@@ -30,9 +30,9 @@ with sync_playwright() as p:
       s({ id: 'no-1', type: 'appunto', titolo: 'Il cuore', testo: 'x' }); await Stato.scritto(); vai('oggi'); }""")
     scheda = lambda: g.evaluate("() => UI.scheda")
     tocca = lambda t: g.locator('.tabbar button', has_text=t).click()
-    menu = lambda sel: (g.wait_for_timeout(650), g.evaluate("s => { document.querySelector(s).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); }", sel))   # 600 ms: la pausa voluta di lungo() fra due menu
+    menu = lambda sel: (g.wait_for_function('() => performance.now() - lungoAppena > 600'), g.evaluate("s => { document.querySelector(s).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); }", sel))   # 600 ms: la pausa voluta di lungo() fra due menu
     titoli = lambda: g.evaluate("() => [...document.querySelectorAll('.lungo-menu button')].map(e => e.innerText.split('\\n')[0].trim())")
-    chiudi = lambda: (g.keyboard.press('Escape'), g.wait_for_function("() => !document.querySelector('.lungo-menu')"), g.wait_for_timeout(520))
+    chiudi = lambda: (g.keyboard.press('Escape'), g.wait_for_function("() => !document.querySelector('.lungo-menu')"), g.wait_for_function('() => performance.now() - lungoAppena > 500'))
     ok(g.evaluate(VOCI) == ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro'] and not g.locator('.rm-ing').count(), 'B1 spento: le sei voci di sempre', g.evaluate(VOCI))
     n0 = g.inner_text('.tabbar .badge'); vecchi = {}
     for s in ('oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro'): vecchi[s] = g.evaluate("s => MenuLungo.sezione(s).map(v => v.t)", s)
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ok(scheda() == 'appunti' and 'Studio' in g.inner_text('.tabbar [aria-current]') and g.locator('.fab').count() == 1, 'B3 Appunti in due tocchi, con Studio acceso e il suo «+»', scheda())
     g.click('.indietro'); ok(scheda() == 'studio', 'B3 da Appunti si torna a Studio', scheda())
     p2 = ctx.new_page(); p2.clock.install(time='2027-01-11T09:20:00+01:00'); p2.goto(ruolo_url(BASE + 'index.html', 'ospite')); p2.wait_for_selector('.tabbar')   # se oggi è fuori schermo Studio parte già sceso: la riga non deve sparire
-    p2.evaluate(CREA, ['BIO', 'Biologia', 10, 16, {'gradino': 1}, 'ai-r1']); p2.evaluate("() => Stato.scritto()"); p2.clock.set_system_time('2027-01-14T09:20:00+01:00'); p2.reload(); p2.wait_for_selector('.rm-ing'); p2.evaluate("() => Studio.pronto()"); p2.evaluate("() => vai('oggi')"); p2.wait_for_timeout(300); p2.locator('.tabbar button', has_text='Studio').click(); p2.wait_for_selector('#piano-oggi'); p2.wait_for_timeout(200); p2.evaluate("() => { document.querySelector('main').scrollTop = 600; }")
+    p2.evaluate(CREA, ['BIO', 'Biologia', 10, 16, {'gradino': 1}, 'ai-r1']); p2.evaluate("() => Stato.scritto()"); p2.clock.set_system_time('2027-01-14T09:20:00+01:00'); p2.reload(); p2.wait_for_selector('.rm-ing'); p2.evaluate("() => Studio.pronto()"); p2.locator('.tabbar button', has_text='Studio').click(); p2.wait_for_selector('#piano-oggi'); p2.wait_for_function('() => UI.pianoScorso'); p2.evaluate("() => { document.querySelector('main').scrollTop = 600; }")
     y = p2.evaluate("() => { const b = document.querySelector('.rm-studio button').getBoundingClientRect(), e = document.elementFromPoint(b.left + 30, b.top + b.height / 2); return { sceso: document.querySelector('main').scrollTop, su: b.top, giu: b.bottom, tocca: !!e?.closest('.rm-studio') }; }")
     ok(y['sceso'] > 100 and y['tocca'] and y['su'] >= 0 and y['giu'] < 200, 'B3 con un piano, Studio sceso: la riga degli appunti si vede e si tocca', y)
     p2.close()
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     g.evaluate("() => Stato.tutti('task').forEach(t => Stato.salva({ ...t, fatto: false }, true))")
     for w, h, tema, sc in ((360, 740, 'chiaro', 1), (360, 740, 'scuro', 1.3), (414, 896, 'chiaro', 1.3), (820, 1180, 'chiaro', 1), (1180, 820, 'scuro', 1)):
         g.set_viewport_size({'width': w, 'height': h}); g.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); }", [tema, sc]); male = []
-        for s in ('oggi', 'cal', 'studio', 'appunti', 'biblioteca', 'altro', 'task'): g.evaluate("s => { UI.altroSez = null; vai(s); }", s); g.wait_for_timeout(250); male += [s + ' ' + x for x in g.evaluate(MALE)]
+        for s in ('oggi', 'cal', 'studio', 'appunti', 'biblioteca', 'altro', 'task'): g.evaluate("s => { UI.altroSez = null; vai(s); }", s); ok(attesa(g.wait_for_function, "s => document.querySelector('main').dataset.scheda.startsWith(s) && (s !== 'studio' || document.querySelector('.testata .crea-btn')) && !document.getAnimations().some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity)", arg=s, timeout=5000), 'B9 %s ferma a %d px' % (s, w)); male += [s + ' ' + x for x in g.evaluate(MALE)]
         ok(not male, 'B9 %dx%d %s testo %s: niente sovrapposto, tagliato o piccolo' % (w, h, tema, sc), male[:6])
     g.set_viewport_size({'width': 360, 'height': 740}); g.evaluate("() => { const i = imp(); i.tema = 'chiaro'; i.scala = 1; i.strutturaNuova = true; Stato.salva(i); vai('studio'); }"); su = g.evaluate("() => studioNuovo()")
     if su:
@@ -77,4 +77,4 @@ with sync_playwright() as p:
     else: ok(False, 'B10 «Studio unico» non si è acceso: la prova non misura niente')
     g.evaluate("() => { const i = imp(); i.strutturaNuova = false; Stato.salva(i); vai('oggi'); }"); g.click('.rm-ing'); q = g.locator('.rm-prima'); y = q.bounding_box(); q.click(); ok(y['y'] + y['height'] < 660 and g.evaluate(VOCI) == ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro'] and g.evaluate("() => localStorage.getItem('imc-rami')") is None, 'B8 ingranaggio, «Layout di prima»: due tocchi e senza scorrere', (y, g.evaluate(VOCI)))
     b.close()
-srv.shutdown(); print('\nTUTTO VERDE' if not err else '\nFALLITI: %d %s' % (len(err), err)); sys.exit(1 if err else 0)
+srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); sys.exit(1 if err else 0)

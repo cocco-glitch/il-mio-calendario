@@ -7,7 +7,7 @@
 - R14 l'interruttore si accende e si spegne da Altro senza ricaricare, vale solo qui e regge la riapertura; R15 se il pezzo non arriva resta l'Oggi di sempre."""
 from playwright.sync_api import sync_playwright
 import os, re, sys
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     q = pg.locator('.rm-avi button').all_inner_texts(); pg.go_back(); pg.wait_for_function("() => /Mattina/.test(document.querySelector('.rm-tronco').innerText)"); ok(q == ['Home', 'Oggi', 'Mattina'], 'R5 gli antenati in ordine, e Indietro del telefono sale di uno (%s)' % q)
     pg.locator('.rm-avi button').first.click(); pg.wait_for_selector('.rm-min'); ramo('^Esame'); pg.wait_for_function("() => /Test di prova/.test(document.querySelector('.rm-tronco').innerText)"); casa(); pg.wait_for_selector('.rm-min'); ok(not pg.locator('.rm-avi').count(), 'R5 dal primo antenato e dalla barra si torna alla Home')
     # rimaste indietro: la spunta toglie la riga; finite tutte, il ramo si chiude
-    ramo('^Rimaste indietro'); pg.wait_for_selector('.fila'); pg.locator('.rm-tk').first.click(); pg.wait_for_function("n => new RegExp('^' + (n - 1) + ' ').test(document.querySelector('.rm-tronco').innerText)", arg=n['rit']); ok(True, 'R6 la spunta toglie la voce dal ritardo')
+    ramo('^Rimaste indietro'); pg.wait_for_selector('.fila'); pg.locator('.rm-tk').first.click(); ok(attesa(pg.wait_for_function, "n => new RegExp('^' + (n - 1) + ' ').test(document.querySelector('.rm-tronco').innerText)", arg=n['rit'], timeout=8000), 'R6 la spunta toglie la voce dal ritardo')
     pg.evaluate("async () => { for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && Studio.dataVoce(v, g, p.id) < ymd(oggi()) && !Studio.stepFatto(v.k, p)) Studio.segnaStepAMano(v.k, p, true); }"); pg.wait_for_selector('.rm-min')
     ok(not pg.locator('.rm-avi').count() and len(testi()) == 3, 'R6 senza più ritardi si torna alla Home, e il blocco non c’è', testi())
     # misure
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     # R12 bis, R13: restano solo lezioni che il motore non vede; poi niente
     pg = pagina(); pg.evaluate(ACCENDI); pg.wait_for_selector('.rm-min')
     pg.evaluate("async () => { for (const x of studioDiOggi()) if (x.v.isRipassoFSRS && !x.fatto) Studio.segnaStepAMano(x.v.k, x.p, true); for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && Studio.dataVoce(v, g, p.id) < ymd(oggi()) && !Studio.stepFatto(v.k, p)) Studio.segnaStepAMano(v.k, p, true); await Stato.scritto(); vai('oggi'); }")
-    pg.wait_for_timeout(400); z = pg.evaluate("() => ({ mot: StudiaOraUI.adesso().minuti, resta: studioDiOggi().filter(x => x.fatto === false).length, passate: studioDiOggi().filter(x => x.fatto === false && x.v.ora && x.v.ora < '09:20').map(x => Studio.nomeVoce(x.v)).sort() })"); prima = capo(); ramo('^Oggi'); pg.wait_for_selector('.fila')
+    pg.wait_for_function("() => typeof StudiaOraUI !== 'undefined' && document.querySelector('.capo .rm-tx b') && studioDiOggi().every(x => !x.v.isRipassoFSRS || x.fatto)"); z = pg.evaluate("() => ({ mot: StudiaOraUI.adesso().minuti, resta: studioDiOggi().filter(x => x.fatto === false).length, passate: studioDiOggi().filter(x => x.fatto === false && x.v.ora && x.v.ora < '09:20').map(x => Studio.nomeVoce(x.v)).sort() })"); prima = capo(); ramo('^Oggi'); pg.wait_for_selector('.fila')
     ok(z['resta'] > 0 and prima != 'Niente in scadenza' and capo() == prima, 'R12 %d da fare e motore a %d minuti: «Adesso» dice «%s», come Oggi' % (z['resta'], z['mot'], prima), [prima, testi()])
     ok(any(prima.split(' (')[0] in x for x in z['passate']), 'R12 è un’attività con l’orario già passato: non si salta (%d prima delle 09:20)' % len(z['passate']), [prima, z['passate']])
     pg.evaluate("async () => { for (const x of studioDiOggi()) if (x.fatto === false) Studio.segnaStepAMano(x.v.k, x.p, true); await Stato.scritto(); }"); pg.wait_for_function("() => { const [f, t] = stepDiOggi(); return t && f === t; }"); casa(); pg.wait_for_function("() => /Tutto fatto/.test(document.querySelector('.rm').innerText)")
@@ -94,7 +94,7 @@ with sync_playwright() as p:
     # R14
     pg = pagina(); pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }"); sel = pg.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last; sel.wait_for(); prima = pg.evaluate("() => JSON.stringify(imp())")
     sel.select_option('si'); pg.wait_for_function("() => typeof Rami !== 'undefined' && document.querySelector('.tabbar').innerText.includes('Home')"); casa(); pg.wait_for_selector('.rm-min'); a = pg.evaluate("() => JSON.stringify(imp())") == prima; ok(a and pg.inner_text('h1') == 'Home', 'R14 acceso da Altro: Home in alto e nella barra, impostazioni sincronizzate intatte')
-    pg.reload(); pg.wait_for_selector('.rm-min'); ok(True, 'R14 resta acceso dopo la riapertura'); pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }"); sel.wait_for(); sel.select_option('no'); pg.wait_for_function("() => document.querySelector('.tabbar').innerText.includes('Oggi')"); casa(); pg.wait_for_selector('.oggi .adesso'); ok(not pg.locator('.rm').count(), 'R14 spento da Altro: torna l’Oggi di sempre')
+    pg.reload(); ok(attesa(pg.wait_for_selector, '.rm-min'), 'R14 resta acceso dopo la riapertura'); pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }"); sel.wait_for(); sel.select_option('no'); pg.wait_for_function("() => document.querySelector('.tabbar').innerText.includes('Oggi')"); casa(); pg.wait_for_selector('.oggi .adesso'); ok(not pg.locator('.rm').count(), 'R14 spento da Altro: torna l’Oggi di sempre')
     # R15, R11
     pg = pagina(); pg.route('**/home-nuova.js*', lambda x: x.abort()); pg.evaluate("() => localStorage.setItem('imc-rami', '1')"); pg.reload(); pg.wait_for_selector('.oggi .adesso', timeout=60000); ok(not pg.locator('.rm').count(), 'R15 il pezzo non arriva: Oggi di sempre')
     pg = pagina(dati=False); pg.evaluate("() => localStorage.setItem('imc-rami', '1')"); pg.reload(); pg.wait_for_selector('.inizia-3'); ok(not pg.locator('.rm').count(), 'R11 senza dati: «Inizia in 3 passi»')
