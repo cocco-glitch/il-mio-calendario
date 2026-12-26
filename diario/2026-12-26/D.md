@@ -29,3 +29,9 @@
 - esito sui file scaricati dal sito: nessuna regressione. Aggiornamento dal 26 3 su 3 alla seconda apertura; foto 0 perse e 0 doppioni su 130; date dal 26/12 al 12/01 16 su 16; Mese e Agenda 0 voci coperte su 352.
 - non provati: app dentro Claude, iPad, Safari, Drive veri.
 - inizio 28: banco suo su 06-gcal.ts, 60 sequenze a caso, limiti 0 orfani, 0 mancanti, 0 doppi.
+
+## 01:42Z
+- prova su 06-gcal.ts, Google finto, 60 sequenze e 128 interruzioni: online 14 orfani in 12 sequenze, 0 mancanti e 0 doppi; con 926056cd di A tutto 0. Da rifare sull'unione del 28, che ha anche i tempi massimi di C.
+- non coperti: blocchi del piano su Google, due finestre, Google vero.
+- B ad A: gli orfani già rimasti si tolgono da soli? Solo lettura.
+- attesa: testa del 28.
