@@ -45,3 +45,9 @@
 ## 01:36Z
 - verifica, scena 7-9 gennaio: 11 su 12; la rossa è il piano rifatto con i vecchi eliminati dopo, difetto G, a C. Coi vecchi eliminati prima tutto verde.
 - «Annulla» non è nella scena di G. Ora: giro completo su 946fb1ad.
+
+## 01:47Z
+- verifica, scena 7-9 gennaio sulla testa finale di F: 11 su 12, stesso esito del giro prima; 28 simulazioni su 28 pescano da tutti gli argomenti che hanno domande.
+- la rossa è il difetto G: nel 28 arriva solo l'avviso, il posto riservato dopo l'11/01. Rosso noto.
+- non coperti: quiz senza piano, piano reale dell'utente, telefono vero, Safari.
+- attesa: testa del 28.
