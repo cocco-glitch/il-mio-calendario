@@ -317,3 +317,7 @@
 
 ## 22:39Z
 - 22:39Z CI 84ed1fbf (52015531551): rossi impostazioni_rami I9 («Automatico» tagliato a 360 px, testo 150%) e prepara-tutti.js (1 B); tutti e due curati nelle teste dopo. WebKit verde. Prossima CI su 097ed466.
+
+## 22:51Z
+- UTENTE 22:50Z: «si da adesso overnight mode con il solito assetto nessuna conferma da parte mia e libero arbitrio su alzare tetti e modifiche drive con il backup per quelle rischiose». «si» = frase della memoria piena.
+- B: regole in LEGGIMI, «Notte 26→27/12»; ordine in DA-FARE. Contenitore riavviato alle 22:49Z: attese dei test ricreate, nessun file perso.

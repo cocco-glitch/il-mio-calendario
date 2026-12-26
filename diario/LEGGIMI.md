@@ -23,6 +23,14 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - Chi trova un problema lo manda a B con: a quale numero si lega, gravità, caso minimo. B lo innesta nello stesso momento.
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
+## ⭐ Notte 26→27/12/2026 (utente, 26/12 22:50Z)
+Parole dell'utente: «si da adesso overnight mode con il solito assetto nessuna conferma da parte mia e libero arbitrio su alzare tetti e modifiche drive con il backup per quelle rischiose».
+Valgono le otto regole della notte 25→26/12 qui sotto, con questi confini:
+1. **Messa online:** B pubblica l'uscita 2 (R44, R46, R47, R49, R50, frasi già approvate, test di R48) SOLO con test completi verdi su quel commit, sì di D sulla testa unita, libro_altrove spiegato e pacchetto identico. Un NO di D o un rosso non spiegato la ferma, e si dice al mattino. R50 esce solo con WebKit verde.
+2. **Restano fuori:** N59 (solo ramo di G), R51 e tutto ciò che è fissato a dopo l'11/01.
+3. **Drive dell'utente:** lo tocca solo B, mai cancellare, copia prima di ogni modifica. Le prove usano un Drive finto.
+4. Testi nuovi: li decide B, brevi e veri, e si elencano al mattino in TESTI-DELLA-NOTTE.md.
+
 ## ⭐ Notte 25→26/12/2026 (utente, 25/12 sera): regole in più
 Parole dell'utente: «da adesso overnight mode… non farmi approvare niente, non chiedermi se una cosa mi va bene. Ogni cosa che fai e che comunichi agli altri, mettila sul diario e dì agli altri di leggere il diario, così ogni passo che viene fatto viene rapportato nel diario per ogni sessione. Hai il permesso di alzare i tetti, di armeggiare su Drive, a meno che la cosa non possa potenzialmente nuocere all'integrità dei miei file, o in caso fai un backup… Durante la notte fai il più possibile. Entro il 28 cerchiamo di finire quello che ci siamo stabiliti.»
 1. **Nessuna domanda all'utente.** Un dubbio va a B; B decide, lo scrive qui e lo dice al mattino.
