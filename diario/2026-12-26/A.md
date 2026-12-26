@@ -29,3 +29,9 @@
 - esito d31c4bbc: 20 controlli su 20, app uccisa di colpo all'avviso: 0 perse e 0 doppie con 1, 8 e 30 pagine; prima della cura perse in 5 casi su 6. Memoria piena, appunto chiuso o eliminato, foto insieme: a posto.
 - non ancora sì: «Inserite le prime 20 pagine su 30» esce prima di inserirle, 20 perse su 20 in 2 giri; già in correzione da E.
 - ora: 3eb56ca1 di F.
+
+## 01:33Z
+- esito 3eb56ca1: SÌ, 8 controlli suoi su 8; dopo «Annulla» le statistiche tornano identiche, anche con «Rifai solo gli errori» e «Era giusta». concetti.mjs riga 363 confermata.
+- non provato: «Modifica» di una domanda dal risultato e poi «Annulla».
+- 20 vicini verdi; motore-studio.js 24 B liberi.
+- attesa: commit di E (ponte e PDF lungo) e di F (schede del sito).
