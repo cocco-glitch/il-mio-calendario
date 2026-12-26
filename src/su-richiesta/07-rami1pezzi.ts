@@ -54,7 +54,7 @@ const RamiPezzi = (() => {
 .rm-sotto .adesso-quiz, .rm-sotto .btn-testo { text-align: left; padding-inline: 0; } .rm-sotto > .rituale { margin: 0; }
 .rm-tk { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; } .rm-tk i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); background: var(--sup); } .rm-tk[aria-pressed=true] i { background: var(--ok); border-color: var(--ok); color: var(--su-ok); }
 .rm-b:has(> .rm-tk) .rm-k { padding-right: 32px; } .capo > .rm-tk { right: 8px; top: 8px; }
-.rm-b.tratteggio { background: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; --r: var(--muto); } .rm-b.tratteggio::after { border-style: dashed !important; } .rm-b.fatto { background: none; box-shadow: var(--ombra); } .rm-b.fatto b { color: var(--tenue); font-weight: 500; }
+.rm-b.tratteggio { background: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; --r: var(--muto); } .rm-b.tratteggio:not(.capo, .solo)::after { border-style: dashed !important; } .rm-b.fatto { background: none; box-shadow: var(--ombra); } .rm-b.fatto b { color: var(--tenue); font-weight: 500; }
 .rm-ok { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: var(--su-ok); } .rm-rami:not(.fila) .rm-ok { position: absolute; right: 12px; top: 12px; }
 /* i rami: il filo scende dal tronco, ogni blocco ci si attacca col suo */
 .rm-rami:not(.fila) > .capo::before, .rm-rami:not(.fila) > .solo::before { left: 50%; top: -12px; height: 12px; margin-left: -1px; border-left: 2px solid var(--filo); }

@@ -59,36 +59,40 @@ const RamiGiorno = (() => {
   function anello(l: { fatto?: boolean; ora?: string; min?: number }[], d: string, ora = new Date()): Anello {
     const q = l.filter(x => x.fatto !== undefined), t = q.length, f = q.filter(x => x.fatto).length, k = ymd(ora), m = ora.getHours() * 60 + ora.getMinutes();
     const tardi = d === k ? q.filter(x => !x.fatto && minOra(x.ora) >= 0 && m > minOra(x.ora) + (x.min || 0)).length : 0;
-    return { f, t, tardi, tratto: d < k && f < t, c: !l.length ? 'vuoto' : d > k || !t ? 'futuro' : f === t ? 'chiuso' : d === k ? tardi ? 'rosso' : 'orario' : f * 3 < t ? 'rosso' : f * 3 <= t * 2 ? 'giallo' : 'verde' };
+    return { f, t, tardi, tratto: d < k && f < t, c: !t ? 'vuoto' : d > k ? 'futuro' : f === t ? 'chiuso' : d === k ? tardi ? 'rosso' : 'orario' : f * 3 < t ? 'rosso' : f * 3 <= t * 2 ? 'giallo' : 'verde' };
   }
   const attivita = (n: number) => plurale(n, 'attività', 'attività');
   const quando = (d: string) => { const n = giorniA(d); return n ? n === 1 ? 'Domani' : maiuscola(fmt(daYmd(d), { weekday: 'long', day: 'numeric' })) : 'Oggi'; };
   const esame = (d: string) => esamiNoti().find(e => e.data === d);
-  /** Il cerchio di un giorno, da toccare. Il colore non è mai l'unico segno: quanto è pieno, il tratteggio, la spunta, e tutto detto a voce. */
-  function tasto(d: string, scelto: boolean, f: () => void, corto = true): HTMLElement {
-    const l = giorno(d).l, a = anello(l.map(x => ({ fatto: x.fatto, ora: x.v.ora, min: x.v.min })), d), es = esame(d), oggiE = d === ymd(oggi()), C = 100.5, n = +d.slice(8), t = document.createElement('template');
-    const cerchio = (x: string) => '<circle cx="20" cy="20" r="16" ' + x + '/>';
+  /** Il cerchio di un giorno: [disegno, come si dice a voce]. Il colore non è mai l'unico segno: quanto è pieno, il tratteggio, la spunta, e tutto detto a voce. */
+  function cerchio(d: string): [Element, string] {
+    const l = giorno(d).l, a = anello(l.map(x => ({ fatto: x.fatto, ora: x.v.ora, min: x.v.min })), d), es = esame(d), C = 100.5, n = +d.slice(8), t = document.createElement('template');
+    const giro = (x: string) => '<circle cx="20" cy="20" r="16" ' + x + '/>';
     t.innerHTML = '<svg class="rm-an an-' + a.c + '" width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">' + (es ?
       '<rect x="4" y="4" width="32" height="32" rx="10" class="es"/>' : a.c === 'vuoto' ?
-        '' : a.c === 'chiuso' ? cerchio('class="c"') : a.tratto ? cerchio('class="c" stroke-dasharray="5 4"') : cerchio('class="p"') + (a.c !== 'futuro' && a.f ? cerchio('class="c" stroke-linecap="round" stroke-dasharray="' + (C * a.f / a.t).toFixed(1) + ' ' + C + '" transform="rotate(-90 20 20)"') : a.c === 'rosso' ? cerchio('class="c" stroke-dasharray="5 4"') : ''))
+        '' : a.c === 'chiuso' ? giro('class="c"') : a.tratto ? giro('class="c" stroke-dasharray="5 4"') : giro('class="p"') + (a.c !== 'futuro' && a.f ? giro('class="c" stroke-linecap="round" stroke-dasharray="' + (C * a.f / a.t).toFixed(1) + ' ' + C + '" transform="rotate(-90 20 20)"') : a.c === 'rosso' ? giro('class="c" stroke-dasharray="5 4"') : ''))
       + '<text x="20" y="25.4" text-anchor="middle">' + n + '</text>' + (a.c === 'chiuso' ? '<circle cx="32" cy="8" r="7" class="s"/><path d="M29 8.2l2.1 2.1 4-4.2" class="v"/>' : '') + '</svg>';
-    const voce = unisci((oggiE ? 'Oggi, ' : '') + fmt(daYmd(d), { weekday: 'long', day: 'numeric', month: 'long' }), es && 'esame', !l.length ? !es && 'niente nel piano' : d > ymd(oggi()) || !a.t ? attivita(l.length) : a.f + (a.f === 1 ? ' fatta su ' : ' fatte su ') + a.t,
-      a.tratto && a.t - a.f + ' da recuperare', a.tardi && a.tardi + ' in ritardo', a.c === 'orario' && 'in orario', a.c === 'chiuso' && 'tutto fatto');
-    return h('button.rm-g' + (oggiE ? '.oggi' : ''), { type: 'button', 'data-g': d, 'aria-pressed': String(scelto), 'aria-label': voce, onclick: f }, h('small', null, oggiE ? 'oggi' : es && corto ? 'esame' : fmt(daYmd(d), { weekday: 'short' }).replace('.', '')), t.content.firstElementChild);
+    return [t.content.firstElementChild!, unisci((d === ymd(oggi()) ? 'Oggi, ' : '') + fmt(daYmd(d), { weekday: 'long', day: 'numeric', month: 'long' }), es && 'esame', !a.t ? !es && 'niente nel piano' : d > ymd(oggi()) ? attivita(a.t) : a.f + (a.f === 1 ? ' fatta su ' : ' fatte su ') + a.t,
+      a.tratto && plurale(a.t - a.f, 'non fatta', 'non fatte'), a.tardi && a.tardi + ' in ritardo', a.c === 'orario' && 'in orario', a.c === 'chiuso' && 'tutto fatto')];
+  }
+  function tasto(d: string, scelto: boolean, f: () => void, corto = true): HTMLElement {
+    const [segno, voce] = cerchio(d), oggiE = d === ymd(oggi());
+    return h('button.rm-g' + (oggiE ? '.oggi' : ''), { type: 'button', 'data-g': d, 'aria-pressed': String(scelto), 'aria-label': voce, onclick: f }, h('small', null, oggiE ? 'oggi' : corto && esame(d) ? 'esame' : fmt(daYmd(d), { weekday: 'short' }).replace('.', '')), segno);
   }
 
   // ---------- Le attività di un giorno ----------
-  let memo = { k: '', m: new Map<string, Voce[]>() };
+  let memo = { k: '', m: new Map<string, Voce[]>(), altre: new Map<string, Voce[]>() };
   /** Tutte le attività di studio, per giorno: una passata sola sui piani, rifatta quando cambiano i dati o il giorno. */
   function perGiorno(): Map<string, Voce[]> {
     const k = Stato.ver + ymd(oggi()); if (memo.k === k) return memo.m;
-    const m = new Map<string, Voce[]>();
-    for (const { v, g, p } of tutte()) { if (!eStudio(v) || DIP.test(v.k)) continue; const d = Studio.dataVoce(v, g, p.id), l = m.get(d) || [];
+    const m = new Map<string, Voce[]>(), altre = new Map<string, Voce[]>();   // altre: riposi, giorni di riserva, voci di servizio. Non si contano mai; stanno in «Altro del piano»
+    for (const { v, g, p } of tutte()) { const d = Studio.dataVoce(v, g, p.id), q = !eStudio(v) || DIP.test(v.k) ? altre : m, l = q.get(d) || [];
       // una simulazione passata e mai fatta conta come da fare; le speciali che non si avviano si vedono e non si contano, come in Oggi
-      l.push({ v: Studio.conOra(v, p.id), g, p, spostata: g.data !== d, fatto: v.speciale ? Studio.svolta(v, p) ? true : voceAvviabile(v) && !eRevisione(v) ? false : undefined : Studio.stepFatto(v.k, p) }); m.set(d, l); }
-    m.set(ymd(oggi()), studioDiOggi()); memo = { k, m }; return m;
+      l.push({ v: Studio.conOra(v, p.id), g, p, spostata: g.data !== d, fatto: v.speciale ? Studio.svolta(v, p) ? true : voceAvviabile(v) && !eRevisione(v) ? false : undefined : Studio.stepFatto(v.k, p) }); q.set(d, l); }
+    m.set(ymd(oggi()), studioDiOggi()); memo = { k, m, altre }; return m;
   }
-  function giorno(d: string): { d: string; l: Voce[]; fare: Voce[] } { const l = perOra(perGiorno().get(d) || []); return { d, l, fare: l.filter(x => x.fatto === false) }; }
+  /** `conta` = le attività che si contano, le stesse di «Oggi»: è il numero dell'anello, del blocco «Studio» nel Calendario e della giornata a mappa. */
+  function giorno(d: string): { d: string; l: Voce[]; fare: Voce[]; conta: Voce[]; altre: Voce[] } { const l = perOra(perGiorno().get(d) || []); return { d, l, fare: l.filter(x => x.fatto === false), conta: l.filter(x => x.fatto !== undefined), altre: perOra(memo.altre.get(d) || []) }; }
   /** Dal primo giorno con qualcosa all'ultimo, esami compresi. */
   function estremi(): [string, string] | null { const k = [...perGiorno()].filter(x => x[1].length).map(x => x[0]); if (!k.length) return null; k.push(ymd(oggi()), ...esamiNoti().map(e => e.data).filter(d => giorniA(d) >= 0 && giorniA(d) < 200)); k.sort(); return [k[0], k[k.length - 1]]; }
   const fila = (da: string, a: string) => { const l: string[] = []; for (let g = daYmd(da); ymd(g) <= a && l.length < 400; g = piuGiorni(g, 1)) l.push(ymd(g)); return l; };
@@ -175,11 +179,19 @@ const RamiGiorno = (() => {
     const a = adesso(); return a?.x || a?.voci.length ? { x: a!.x, t: a!.titolo, s: a!.x && momento(a!.x)[1] || a!.sotto, f: inizia(a!) } : {};
   }
 
+  /** Eventi e promemoria di un giorno, uguali in Home, Studio e Calendario; oggi anche gli scaduti (il Calendario li tiene in «Da fare»): [ordine, blocco]. */
+  function impegni(d = ymd(oggi()), scaduti = true): [string, Blocco59][] {
+    const g = daYmd(d);
+    return [...(scaduti && d === ymd(oggi()) ? Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && taskScaduto(t) && t.scadenza.slice(0, 10) !== d).sort(ordinaTask) : []).map(t => ['0', { id: t.id, t: t.titolo, k: 'scaduto', s: 'Promemoria', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]),
+      ...occorrenzeDelGiorno(g).map(o => { const tutto = o.ev.tuttoIlGiorno || !stessoGiorno(o.inizio, g); return [tutto ? '1' : hm(o.inizio), { id: o.ev.id, t: o.ev.titolo, k: tutto ? orarioOcc(o, g).toLowerCase() : hm(o.inizio), s: o.ev.luogo || 'Evento', ic: 'cal', f: () => apriEvento(o.ev, o), menu: () => MenuLungo.evento(o.ev, o) }] as [string, Blocco59]; }),
+      ...taskDelGiorno(g).map(t => { const ora = t.scadenza!.length > 10 ? hm(daDt(t.scadenza!)) : ''; return [ora || '98', { id: t.id, t: t.titolo, k: ora, s: 'Promemoria', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]; })];
+  }
+
   // ---------- La vista del giorno ----------
   /** `d` '' = oggi; `on` = l'attività aperta, una sola; `fatte` e `gr` = gli elenchi raccolti che sono stati aperti. */
-  let S = { d: '', on: '', fatte: false, gr: '' }, nuovo = '', posto = -1;
+  let S = { d: '', on: '', fatte: false, altre: false, gr: '' }, nuovo = '', posto = -1;
   const TANTE = 8, sel = () => S.d || ymd(oggi()), largo = () => matchMedia('(min-width: 760px)').matches;
-  const azzera = (d = '') => { S = { d: d === ymd(oggi()) ? '' : d, on: '', fatte: false, gr: '' }; posto = -1; };
+  const azzera = (d = '') => { S = { d: d === ymd(oggi()) ? '' : d, on: '', fatte: false, altre: false, gr: '' }; posto = -1; };
   const vaiGiorno = (d: string) => () => { azzera(d); disegna(); const m = document.querySelector('main'); if (m) m.scrollTop = 0; document.querySelector<HTMLElement>('.rm-str [data-g="' + d + '"]')?.focus({ preventScroll: true }); };
   /** Cambia qualcosa nella mappa tenendo fermo sotto il dito il punto toccato; poi, se si è aperto un pannello, scorre quanto basta a vederlo intero sopra la barra. */
   function sul(id: string, f: () => void): () => void {
@@ -263,9 +275,9 @@ const RamiGiorno = (() => {
     const manca = d >= ymd(oggi()) ? daPreparare(g.l) : new Map<string, string[]>(), nm = [...manca.values()].reduce((t, x) => t + x.length, 0), rit = eOggi ? indietro().length : 0, inRiga = (x: HTMLElement | null) => x ? h('div.rm-lar', null, x) : null;
     const poi = g.l.length ? null : (() => { const k = [...perGiorno()].filter(x => x[1].length && x[0] > d).map(x => x[0]).sort()[0]; return k ? giorno(k) : null; })();
     const vuoto = es ? blocco({ capo: true, k: d === ymd(oggi()) ? 'È oggi' : 'Il giorno dell’esame', t: es.nome, f: () => apriPreparazione(Studio.pianiAttivi()[0]), sotto: h('button.btn', { type: 'button', onclick: () => apriPreparazione(Studio.pianiAttivi()[0]) }, 'Guarda la preparazione') })
-      : g.l.length || imp0.length ? null : blocco({ capo: true, stile: 'tratteggio', t: 'Niente nel piano', s: poi ? 'Si riprende ' + quando(poi.d).toLowerCase() + ' con ' + attivita(poi.l.length) : 'Non c’è altro in programma', f: poi ? vaiGiorno(poi.d) : scegliPiano,
+      : g.l.length || imp0.length || g.altre.length ? null : blocco({ capo: true, stile: 'tratteggio', t: 'Niente nel piano', s: poi ? 'Si riprende ' + quando(poi.d).toLowerCase() + ' con ' + attivita(poi.l.length) : 'Non c’è altro in programma', f: poi ? vaiGiorno(poi.d) : scegliPiano,
         sotto: h('button.btn.neutro', { type: 'button', onclick: poi ? vaiGiorno(poi.d) : scegliPiano }, poi ? 'Vedi ' + quando(poi.d).toLowerCase() : 'Crea un piano') });
-    const vivi = piani(), cp = vivi.length === 1 ? avanti() : null, stato = g.l.length ? unisci(d > ymd(oggi()) || !a.t ? attivita(g.l.length) : a.f + (a.f === 1 ? ' fatta su ' : ' fatte su ') + a.t, a.tardi && a.tardi + ' in ritardo', tempo(g.l)) : es ? 'Il giorno dell’esame' : imp0.length ? plurale(imp0.length, 'impegno', 'impegni') : 'Giorno libero';
+    const vivi = piani(), cp = vivi.length === 1 ? avanti() : null, stato = g.l.length ? unisci(d > ymd(oggi()) || !a.t ? attivita(a.t || g.l.length) : a.f + (a.f === 1 ? ' fatta su ' : ' fatte su ') + a.t, a.tardi && a.tardi + ' in ritardo', tempo(g.l)) : es ? 'Il giorno dell’esame' : imp0.length ? plurale(imp0.length, 'impegno', 'impegni') : 'Giorno libero';
     const mappa = h('div.rm-mp', null, h('div.rm-capo2', null, h('div.rm-tronco', null, h('h2', null, maiuscola(fmt(daYmd(d), { weekday: 'long', day: 'numeric' }))), h('small', null, stato)),
         vivi.length ? lungo(h('button.rm-pn', { type: 'button', onclick: nelPiano() }, h('span', null, h('b', null, cp ? 'Il piano' : 'I piani'), h('small', null, cp ? cp[0] + ' su ' + cp[1] : vivi.length + ' attivi')), icona('dx', 18)),
           () => [{ t: 'Tutto il piano', ic: 'cal', f: nelPiano('tutto') }, { t: 'Progressi', ic: 'grafico', f: nelPiano('comevai') }, { t: 'Gestisci', ic: 'matita', f: nelPiano('gestisci') }], cp ? 'Il piano' : 'I piani') : null),
@@ -273,7 +285,10 @@ const RamiGiorno = (() => {
         // «Adesso» può non essere fra le attività di oggi (una rimasta indietro, una carta che scade): si dice qui, prima di loro
         ev.t && !nodi.some(n => n.id && n.id === pros) ? inRiga(riga('.ora', icona('play', 20), ev.t, 'Adesso: ' + ev.s!.charAt(0).toLowerCase() + ev.s!.slice(1), ev.f!, 'dx', { 'data-v': pros })) : null, inRiga(coppia(nm, () => void prepara(manca), eOggi)),
         fatte.length ? inRiga(riga('.fatte', h('i.rm-ok', { 'aria-hidden': 'true' }, segnoSpunta()), fatte.length + ' già ' + (fatte.length === 1 ? 'fatta' : 'fatte'), '', sul('fatte', () => { S.fatte = !S.fatte; }), S.fatte ? 'su' : 'giu', { 'aria-expanded': String(S.fatte), 'data-v': 'fatte' })) : null,
-        ...griglia, vuoto, rit ? inRiga(riga('.ind', null, plurale(rit, 'attività rimasta indietro', 'attività rimaste indietro'), 'Trova un giorno nuovo', apri('indietro'))) : null, ...(eOggi ? e.dopo || [] : []).map(inRiga), ...(e.sempre || []).map(inRiga)), e.piedi || null);
+        ...griglia, vuoto, rit ? inRiga(riga('.ind', null, plurale(rit, 'attività rimasta indietro', 'attività rimaste indietro'), 'Trova un giorno nuovo', apri('indietro'))) : null, ...(eOggi ? e.dopo || [] : []).map(inRiga),
+        ...(g.altre.length ? [riga('', null, 'Altro del piano', plurale(g.altre.length, 'voce', 'voci') + ' fuori dal conto', sul('altre', () => { S.altre = !S.altre; }), S.altre ? 'su' : 'giu', { 'aria-expanded': String(S.altre), 'data-v': 'altre' }),
+          ...(S.altre ? g.altre.map(x => riga('.alt', null, nomi(x)[0], unisci(x.v.ora, minuti(x.v.min)), () => apriVoceGiorno(x))) : [])] : []).map(inRiga),
+        ...(e.sempre || []).map(inRiga)), e.piedi || null);
     // schermo largo: la mappa resta ferma e gli strumenti si aprono accanto
     const lato = lar && on ? dentro(on) : null;
     return { titolo: eOggi ? e.titolo : UI.scheda === 'studio' ? e.titolo : quando(d), blocchi: [], corpo: [eOggi ? e.avviso || null : null, ex ? striscia(ex, d) : null, lato ? h('div.rm-lg', null, mappa, h('aside.rm-lato', { 'aria-label': 'Attività scelta' }, h('h2', null, lato.t), h('p.tenue', null, lato.stato), pannello(on))) : mappa] };
@@ -295,5 +310,5 @@ const RamiGiorno = (() => {
         h('section.rm-wk', null, h('h3', null, s[0].slice(5, 7) === s[s.length - 1].slice(5, 7) ? +s[0].slice(8) + (s.length > 1 ? '–' + +s[s.length - 1].slice(8) : '') + ' ' + fmt(daYmd(s[0]), { month: 'long' }) : gm(s[0]) + ' – ' + gm(s[s.length - 1]), h('small', null, conta(s))), h('div', null, s.map(d => tasto(d, false, vai1(d)))))))),
           h('button.btn.neutro', { type: 'button', onclick: elenco }, 'Giorno per giorno, in elenco')] };
   }
-  return { anello, giorno, tasto, livello, livTutto, azzera, adesso, momento, inizia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, quando, attivita };
+  return { anello, giorno, tasto, cerchio, impegni, scelto: sel, stili, livello, livTutto, azzera, adesso, momento, inizia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, quando, attivita };
 })();

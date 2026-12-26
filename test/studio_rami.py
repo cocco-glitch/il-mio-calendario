@@ -28,7 +28,7 @@ MALE = """() => { const m = document.querySelector('main'), v = e => { const b =
 A = lambda f, ora=None, m=50: {'fatto': f, 'ora': ora, 'min': m}
 N = lambda f, t: [A(True, '09:00')] * f + [A(False, '09:00')] * (t - f)
 CASI = [
-    ('niente in programma', [], '2027-01-13', '10:00', 'vuoto', False, 0), ('solo voci che non si contano', [{'min': 5}], '2027-01-13', '10:00', 'futuro', False, 0),
+    ('niente in programma', [], '2027-01-13', '10:00', 'vuoto', False, 0), ('solo voci che non si contano', [{'min': 5}], '2027-01-13', '10:00', 'vuoto', False, 0),
     ('domani, anche con una già fatta', N(1, 3), '2027-01-14', '23:59', 'futuro', False, 0), ('ieri 0 su 3', N(0, 3), '2027-01-12', '10:00', 'rosso', True, 0), ('ieri 1 su 4', N(1, 4), '2027-01-12', '10:00', 'rosso', True, 0),
     ('ieri un terzo esatto', N(1, 3), '2027-01-12', '10:00', 'giallo', True, 0), ('ieri due terzi esatti', N(2, 3), '2027-01-12', '10:00', 'giallo', True, 0), ('ieri 3 su 4', N(3, 4), '2027-01-12', '10:00', 'verde', True, 0), ('ieri tutto', N(3, 3), '2027-01-12', '10:00', 'chiuso', False, 0),
     ('oggi, un minuto prima della fine', [A(False, '09:00')], '2027-01-13', '09:49', 'orario', False, 0), ('oggi, il minuto della fine', [A(False, '09:00')], '2027-01-13', '09:50', 'orario', False, 0), ('oggi, un minuto dopo la fine', [A(False, '09:00')], '2027-01-13', '09:51', 'rosso', False, 1),
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     barra('Studio'); g.wait_for_selector('.rm-radici'); n = g.evaluate("() => stepDiOggi()"); et = g.get_attribute('.rm-g.oggi', 'aria-label')
     ok(re.search(r'\b%d fatt[ae] su %d\b' % (n[0], n[1]), et) and re.search(r'%d fatt[ae] su %d' % (n[0], n[1]), g.inner_text('.rm-capo2')), 'S2 oggi: «%s»' % et, [n, g.inner_text('.rm-capo2')])
     ieri = g.evaluate("() => ymd(piuGiorni(oggi(), -1))"); rit = g.evaluate("k => Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(d => d.voci.filter(v => !v.speciale && !/~(DIP|OFF)~/.test(v.k) && eStudio(v) && Studio.dataVoce(v, d, p.id) === k && !Studio.stepFatto(v.k, p)))).length", ieri)
-    et = g.get_attribute('.rm-g[data-g="%s"]' % ieri, 'aria-label'); ok(rit > 0 and '%d da recuperare' % rit in et and g.locator('.rm-g[data-g="%s"] .c[stroke-dasharray]' % ieri).count() == 1, 'S2 ieri: «%s», tratteggiato' % et, [rit, et])
+    et = g.get_attribute('.rm-g[data-g="%s"]' % ieri, 'aria-label'); ok(rit > 0 and ('%d non fatt%s' % (rit, 'a' if rit == 1 else 'e')) in et and g.locator('.rm-g[data-g="%s"] .c[stroke-dasharray]' % ieri).count() == 1, 'S2 ieri: «%s», tratteggiato' % et, [rit, et])
     dom = g.evaluate("() => ymd(piuGiorni(oggi(), 1))"); att = g.evaluate("k => Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(d => d.voci.filter(v => !/~(DIP|OFF)~/.test(v.k) && eStudio(v) && Studio.dataVoce(v, d, p.id) === k))).length", dom)
     g.click('.rm-g[data-g="%s"]' % dom); g.wait_for_function("d => document.querySelector('.rm-g[aria-pressed=true]').dataset.g === d", arg=dom)
     t = g.locator('.rm-gg > .rm-b').all_inner_texts(); q = sum(int(m[1]) if (m := re.search(r'(\d+) ripassi', x)) else 1 for x in t); ok(q == att and '%d attività' % att in g.inner_text('.rm-capo2') and not g.locator('.rm-rg.ind').count(), 'S2 domani: %d attività, tutte sulla mappa; «Rimaste indietro» sta solo in oggi' % att, [q, t])

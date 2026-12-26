@@ -4,7 +4,7 @@
 const RamiHome = (() => {
   const { apri } = RamiPezzi;
   const { chiave, ripasso, minuti, unisci, perOra, indietro } = RamiVoci;
-  const { adesso, momento, inizia, scadenza, avanti, perche } = RamiGiorno;
+  const { adesso, momento, inizia, scadenza, avanti, perche, impegni } = RamiGiorno;
 
   // ---------- Adesso ----------
   function bAdesso(): Blocco59 {
@@ -39,13 +39,6 @@ const RamiHome = (() => {
     return { k: 'Oggi', t: tot ? f + ' su ' + tot : previste ? plurale(previste, 'voce', 'voci') : 'Libero',
       s: chiusa ? unisci('Tutto fatto', imp0 && plurale(imp0, 'impegno', 'impegni')) : poi ? unisci(pieno, (pieno ? 'poi ' : 'Poi ') + poi) : pieno || (tot ? plurale(tot - f, 'attività da fare', 'attività da fare') : imp0 ? plurale(imp0, 'impegno', 'impegni') : 'Niente in programma'), ok: chiusa,
         ...(tot > 12 ? { barra: [f, tot] as [number, number] } : { pezzi: l.filter(x => x.fatto !== undefined).map(x => !!x.fatto) }), f: () => { RamiGiorno.azzera(); apri('oggi')(); } };
-  }
-  /** Eventi e promemoria di un giorno; oggi anche gli scaduti: [ordine, blocco]. */
-  function impegni(d = ymd(oggi())): [string, Blocco59][] {
-    const g = daYmd(d);
-    return [...(d === ymd(oggi()) ? Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && taskScaduto(t) && t.scadenza.slice(0, 10) !== d).sort(ordinaTask) : []).map(t => ['0', { t: t.titolo, k: 'scaduto', s: 'Promemoria', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]),
-      ...occorrenzeDelGiorno(g).map(o => { const tutto = o.ev.tuttoIlGiorno || !stessoGiorno(o.inizio, g); return [tutto ? '1' : hm(o.inizio), { t: o.ev.titolo, k: tutto ? 'tutto il giorno' : hm(o.inizio), s: o.ev.luogo || 'Evento', ic: 'cal', f: () => apriEvento(o.ev, o), menu: () => MenuLungo.evento(o.ev, o) }] as [string, Blocco59]; }),
-      ...taskDelGiorno(g).map(t => { const ora = t.scadenza!.length > 10 ? hm(daDt(t.scadenza!)) : ''; return [ora || '98', { t: t.titolo, k: ora, s: 'Promemoria', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]; })];
   }
   /** La stessa vista di Studio, un giorno alla volta; qui ci sono anche gli impegni, il saluto del mattino e della sera, i ripassi in scadenza. */
   function livOggi(): Livello59 {
