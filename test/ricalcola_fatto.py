@@ -122,7 +122,12 @@ with sync_playwright() as pw:
             pg.evaluate("() => { const v = P().giorni.flatMap(g => g.data < '2026-12-28' ? g.voci.filter(v => v.uid && !v.isRipassoFSRS) : []), l = v.filter(x => x.livelloCognitivo === 1).slice(0, 3), q = v.filter(x => x.livelloCognitivo === 3 && l.some(y => y.uid === x.uid)).slice(0, 1); window.__q = q.length; [...l, ...q].forEach(x => Studio.segnaStepAMano(x.k, P(), true)); }")
             q = pg.evaluate('() => window.__q'); prima = pg.evaluate(PIANO15); pg.clock.set_system_time('2026-12-28T08:00:00+01:00'); pg.evaluate("ric"); dopo = pg.evaluate(PIANO15)
             ok(len(prima['fatte']) >= 3 and q == 1 and prima['fatte'] == dopo['fatte'], 'F15 %s creato il %s, ricalcolato il 28/12: le %d voci fatte (quiz compreso) restano al loro giorno' % (cod, creato, len(prima['fatte'])))
-            ok({k: dopo['fin'].get(k) for k in ('2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09')} == {'2027-01-06': '📚', '2027-01-07': '📚', '2027-01-08': '📝', '2027-01-09': '🔍'}, 'F15 %s: 6 e 7/01 quiz cumulativo, 8/01 simulazione, 9/01 revisione (%s)' % (cod, dopo['fin'])); ctx.close()
+            ok({k: dopo['fin'].get(k) for k in ('2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09')} == {'2027-01-06': '📚', '2027-01-07': '📚', '2027-01-08': '📝', '2027-01-09': '🔍'}, 'F15 %s: 6 e 7/01 quiz cumulativo, 8/01 simulazione, 9/01 revisione (%s)' % (cod, dopo['fin']))
+            visto = []   # «Oggi» (6g.1.bt) dice le stesse cose del Piano
+            for g in ('06', '08', '09'):
+                pg.clock.set_system_time('2027-01-%sT09:00:00+01:00' % g); pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.data = new Date(); vai('oggi'); }"); pg.wait_for_function("() => { const r = document.querySelector('.card.adesso'); return !!r && !/…/.test(r.innerText) && !!document.querySelector('.agenda-oggi'); }")
+                visto.append(pg.evaluate("() => [[...document.querySelectorAll('.agenda-oggi .voce-titolo')].map(x => x.textContent.trim()).filter(t => /^(Quiz cumulativo|Simulazione|Revisione) · /.test(t)).map(t => t.split(' · ')[0]).join(), !/niente oggi/.test(document.querySelector('.og-riepilogo').innerText)]"))
+            ok(visto == [['Quiz cumulativo', True], ['Simulazione', True], ['Revisione', True]], 'F15 %s: Oggi li nomina il 6, l’8 e il 9/01 (%s)' % (cod, visto)); ctx.close()
 
     # F12 (6g.1.bq, trovato da D): le voci senza argomento (offloading, ripasso cumulativo, dip) già spuntate sparivano dal piano al primo ricalcolo; quelle non fatte se ne vanno come prima
     for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:

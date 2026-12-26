@@ -741,8 +741,6 @@ function apriSposta(v: VocePiano, g: GiornoPiano, p: PkPiano): void {
 function barra(fatte: number, tot: number, colore?: string): HTMLElement {
   return h('div.barra-av', { role: 'progressbar', 'aria-valuenow': String(fatte), 'aria-valuemax': String(tot) }, h('div', { style: { transform: 'scaleX(' + (tot ? fatte / tot : 0).toFixed(3) + ')', background: colore || 'var(--accento)' } }));
 }
-/** Le simulazioni svolte nell'app per questo piano. */
-const simDelPiano = (pid: string): SimulazioneApp[] => Simulazioni.tutte().filter(s => !s.deleted && (s as SimulazioneApp).piano === pid) as SimulazioneApp[];
 /** Voce speciale che si avvia al tocco, in Oggi e nel Piano. v0.11: apre la simulazione; fase 12 (27/11): SIM in app (o da Drive),
  *  REV e la revisione del Pianificatore riaprono le sbagliate. U-056 allineamento (08/12): un solo criterio per le due viste. */
 function voceAvviabile(v: VocePiano): boolean {
