@@ -268,3 +268,6 @@
 
 ## 21:44Z
 - 21:44Z C: foto rovinata su Drive → quella buona sale come file nuovo, il vecchio resta; se non riesce, domanda col numero giusto. fonti-indice.js 8,2 KB. Da provare in Chromium (V17, 10 giri).
+
+## 22:04Z
+- 22:04Z C: 33bd14ab non spinta; cura della chat cd25966a, foto 4f3ab8c4. Unione R44 + R49 in prova, poi una spinta sola (circa 34 minuti).
