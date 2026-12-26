@@ -78,7 +78,7 @@ const RamiHome = (() => {
   // ---------- Promemoria scaduti ----------
   /** Oggi li mostra per primi: in Home si vedono senza cercarli. Uno solo sta nel blocco, con la spunta; di più si aprono in fila. Sono i primi di impegni(). */
   const scaduti = () => impegni().filter(x => x[0] === '0').map(x => x[1]);
-  function bScaduti(): Blocco59 | null { const l = scaduti(); return !l.length ? null : l.length < 2 ? { ...l[0], k: 'Scaduto', s: '', ic: undefined, stile: 'scad.basso' } : { k: 'Scaduti', t: l.length + ' promemoria', stile: 'scad.basso', f: apri('scaduti') }; }
+  function bScaduti(): Blocco59 | null { const l = scaduti(); return !l.length ? null : l.length < 2 ? { ...l[0], k: 'Scaduto', s: '', ic: undefined, stile: 'scad.basso' } : { k: 'Promemoria', t: l.length + ' scaduti', stile: 'scad.basso', f: apri('scaduti') }; }
   function livScaduti(): Livello59 | null { const l = scaduti(); return l.length ? { titolo: 'Scaduti', stato: plurale(l.length, 'promemoria scaduto', 'promemoria scaduti'), fila: true, blocchi: l } : null; }
 
   const home = (): Livello59 => ({ titolo: 'Home', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })), blocchi: [bAdesso(), bOggi(), bEsame(), bIndietro(), bScaduti()], piedi: esito() ? avvisiOggi()[1] : null });

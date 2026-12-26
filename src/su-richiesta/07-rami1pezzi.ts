@@ -41,12 +41,13 @@ const RamiPezzi = (() => {
 .rm-rami { display: grid; position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 36px; } .rm-rami.fila { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-left: 36px; }
 .rm-b { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 116px; background: var(--sup2); border-radius: 16px; --r: color-mix(in srgb, var(--c, var(--accento)) 75%, var(--bg)); }
 .rm-b::before, .rm-b::after { content: ""; position: absolute; pointer-events: none; }
+.rm-el .spunta { position: relative; } .rm-el .spunta::before { content: ""; position: absolute; inset: -11px; }
 .rm-apri { flex: 1; display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 44px; padding: 14px; border-radius: inherit; text-align: left; color: inherit; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .rm-apri:active { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
 .rm-apri > .ico { color: var(--accento-testo); }
 .rm-tx { display: block; width: 100%; min-width: 0; overflow-wrap:anywhere; } .rm-tx b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .rm-tx small, .rm-k { display: block; font-size: var(--t-1); line-height: 1.35; color: var(--tenue); }
 .rm-k { display: flex; align-items: center; gap: 6px; overflow-wrap:anywhere; hyphens: auto; } .scad .rm-k, .rm-fa .scad small { color: var(--rosso); }
-.basso { min-height: 0; } .basso > .rm-apri { padding: 10px 14px; gap: 2px; } .scad.basso b { padding-right: 24px; } .basso b { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
+.basso { min-height: 0; } .basso > .rm-apri { padding: 10px 14px; gap: 2px; } .scad.basso b { padding-right: 24px; } .basso b { font-size: 15px; } .basso b, .rm-se small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
 .rm-pz { display: flex; gap: 3px; } .rm-pz i { flex: 0 1 16px; min-width: 4px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
 .rm-rami:not(.fila) > .rm-b:not(.capo) .rm-tx { margin-top: auto; } .rm-va { position: absolute; right: 16px; bottom: 14px; font-weight: 500; color: var(--accento-testo); }
