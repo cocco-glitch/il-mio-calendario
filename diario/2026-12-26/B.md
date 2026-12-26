@@ -220,3 +220,6 @@
 - 17:20Z CI 51977732540: 8 lavori su 10 verdi. piano_integro e motore_piano rossi; nessuna delle due era nella scelta del pre-push.
 - B ha rifatto piano_integro con 30 semi: correzione 11 rossi, app online 0. Regressione vera.
 - Verdetto di D sospeso; la domanda di pubblicazione all'utente è ritirata.
+
+## 17:30Z
+- UTENTE: «si» alla frase del quiz cumulativo tolto. B → C: testo esatto, solo col motivo vero.
