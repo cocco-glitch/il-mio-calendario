@@ -126,7 +126,7 @@ const Drive = (() => {
   function script(src: string): Promise<void> {
     return js[src] = js[src] || new Promise((ok, ko) => {
       const s = document.createElement('script'); s.src = src; s.onload = ok as () => void;   // inserito da codice: già asincrono
-      s.onerror = () => ko(Error('Impossibile caricare ' + src));   // offline all'avvio: si riprova alla riapertura dell'app (come prima)
+      s.onerror = () => { delete js[src]; s.remove(); ko(Error('Impossibile caricare ' + src)); };   // 26/12: non arrivato (app aperta senza rete), il tentativo dopo lo richiede; restava così fino alla riapertura
       document.head.appendChild(s);
     });
   }
