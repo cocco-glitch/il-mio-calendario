@@ -30,8 +30,10 @@ try:
             if not u.startswith(BASE) and not u.startswith(('data:', 'blob:')): fuori.append(u)
             if '/lib/tesseract-5.1.1/' in u: lib.append(u.split('/lib/tesseract-5.1.1/', 1)[1])
         ctx.on('request', guarda)
-        pg.goto(BASE + 'index.html'); pg.wait_for_function("() => typeof caricaChunk === 'function'")
-        del fuori[:]   # da qui contano solo le richieste dell'OCR (all'avvio l'app chiede il client di Google, bloccato)
+        # 26/12: all'avvio l'app chiede il client di Google (bloccato). Si aspetta quella richiesta, poi si azzera: a macchina carica partiva dopo e finiva fra quelle dell'OCR
+        with ctx.expect_event('request', lambda r: 'accounts.google.com/gsi/client' in r.url): pg.goto(BASE + 'index.html')
+        pg.wait_for_function("() => typeof caricaChunk === 'function'")
+        del fuori[:]   # da qui contano solo le richieste dell'OCR
         t0 = time.time()
         r = pg.evaluate("""async () => { await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
             const pdf = (%s)();
