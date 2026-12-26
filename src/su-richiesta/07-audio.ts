@@ -271,6 +271,8 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   }
   Ascolta.muta = 1; Ascolta.taci();   // 24/12: la voce dell'app finirebbe nella registrazione, e si sentirebbe in aula
   try { avvia(st); } catch (e) { console.warn('registratore', e); st.getTracks().forEach(t => t.stop()); fine(false); avviso('Questo microfono non si può registrare qui: usa «Carica un file».', 6000); return; }
+  // R54: chi cancella prende 'imc-svuota' e poi guarda se qualcuno registra; qui si fa il contrario, così uno dei due vede sempre l'altro
+  if ((await navigator.locks?.query().catch(() => null))?.held?.some(x => x.name === 'imc-svuota')) { fine(false); avviso('⚠️ Un’altra finestra sta cancellando i dati da questo dispositivo: non registro.', 9000); return; }
   void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', parti[0].m.id, undefined, () => finito ? null : rec.state === 'recording' || 'pausa'), () => undefined);   // R6a B: lezione in aula
   avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
 
