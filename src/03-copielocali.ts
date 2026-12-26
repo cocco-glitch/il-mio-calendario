@@ -52,7 +52,7 @@ const CopieLocali = (() => {
   }
   /** Scout D (21/12): un cestino per account (quello dei dati locali), così dopo un cambio di account i record dell'altro non si vedono
    *  né si ripristinano qui. Non si cancella: tornando all'account di prima c'è ancora. */
-  const mioCestino = () => { const a = typeof Privacy !== 'undefined' ? Privacy.accLocale() : ''; return 'cestino' + (a ? '-' + a : ''); };
+  const mioCestino = (a = typeof Privacy !== 'undefined' ? Privacy.accLocale() : '') => 'cestino' + (a ? '-' + a : '');
   const altrui = (c: CopiaLocale) => c.tipo === 'cestino' && c.k !== mioCestino();
   const elementi = (recs: Rec[]) => recs.filter(r => !r.deleted).length;
   /** Una copia al giorno, alla prima occasione (avvio e poi ogni ora finché l'app resta aperta). */
@@ -65,11 +65,6 @@ const CopieLocali = (() => {
   }
   /** Chiamata da Stato.unisci con la fotografia di PRIMA (già in testo: i record si modificano sul posto dopo). */
   function primaDiUnire(testo: string, n: number): void { void scrivi('unione', testo, n, 'u-' + Date.now()); }
-  /** 27/12 (trovato da G): prima di «Ripristina tutto», anche per un elemento solo. Si rilegge e si confronta: false = non c'è, o non è uguale (memoria piena). Ciò che cambia intanto entra: si rifà. */
-  async function primaDiRipristinare(): Promise<boolean> {
-    const k = 'r-' + Date.now(); for (let i = 0; i < 9; i++) { const v = Stato.ver, l = Stato.esportaTutto(), t = JSON.stringify(l); if (!await scrivi('ripristino', t, elementi(l), k) || JSON.stringify(await leggi(k).catch(() => 0)) !== t) return false; if (v === Stato.ver) return true; }
-    return false;
-  }
   /** P8 (21/12): il cestino delle lapidi magre (Stato.snellisci), UNA copia che cresce con i record interi prima di alleggerirli.
    *  Tetto: 4 MB di testo prima della compressione; oltre, escono per primi i record eliminati da più tempo (updatedAt più basso),
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
@@ -80,11 +75,12 @@ const CopieLocali = (() => {
    *  se il cestino è ancora quello letto, nella stessa transazione, se no si rilegge. Vero solo se ogni nuovo arrivato è fra i tenuti. */
   type InCestino = Rec & { entrato?: number };
   let codaCestino: Promise<unknown> = Promise.resolve();
-  function cestino(nuovi: Rec[], versioni = false): Promise<boolean> { const p = codaCestino.then(async () => { for (let i = 0; i < 50; i++) { const e = await nelCestino(nuovi, versioni); if (e !== null) return e; } return false; }); codaCestino = p; return p; }
-  async function nelCestino(l0: Rec[], versioni: boolean): Promise<boolean | null> {
+  /** `di` = l'account a cui vanno, se non è più quello di qui (R44). */
+  function cestino(nuovi: Rec[], versioni = false, di?: string): Promise<boolean> { const p = codaCestino.then(async () => { for (let i = 0; i < 50; i++) { const e = await nelCestino(nuovi, versioni, mioCestino(di)); if (e !== null) return e; } return false; }); codaCestino = p; return p; }
+  async function nelCestino(l0: Rec[], versioni: boolean, k: string): Promise<boolean | null> {
     try {
       // lettura fallita (null) ≠ cestino che non c'è (undefined): riscriverlo perderebbe i record di prima
-      const k = mioCestino(), c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
+      const c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
       if (c === null) return false;
       const nuovi: InCestino[] = versioni ? l0.map((r, i) => ({ ...r, entrato: Date.now() + i })) : l0;
       const chiavi = new Map<InCestino, string>();   // l'impronta del contenuto: due versioni diverse con la stessa data sono due
@@ -147,5 +143,5 @@ const CopieLocali = (() => {
     setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
     setInterval(() => void giornaliera(), 3600000);
   }
-  return { giornaliera, primaDiUnire, primaDiRipristinare, cestino, adotta, elenco, leggi, daRipristinare, avvia };
+  return { giornaliera, primaDiUnire, scrivi, elementi, cestino, adotta, elenco, leggi, daRipristinare, avvia };
 })();

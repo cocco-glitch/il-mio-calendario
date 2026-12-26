@@ -416,7 +416,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const r = riquadro()!, parte: Mano = { t: Array.from(sel).map(i => { const t = decodTratto(m.t[i]); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] - r[0] + 20, q[1] - r[1] + 20, q[2]]), t.f); }), h: r[3] - r[1] + 40, sf: 'bianco' };
     avviso('✨ Leggo la selezione…', 15000);
     let t = '';
-    try { t = await Spiega.vede('Trascrivi fedelmente il testo scritto a mano (italiano, chimica/biologia/fisica). Restituisci solo il testo, su una riga; formule con simboli corretti.' + suggScrittura('scrittura'), immagineMano(parte, 800)); }
+    try { t = await leggiImmagine('Trascrivi fedelmente il testo scritto a mano (italiano, chimica/biologia/fisica). Restituisci solo il testo, su una riga; formule con simboli corretti.' + suggScrittura('scrittura'), immagineMano(parte, 800)); }
     catch (e: any) { avviso(String(e.message || e), 8000); return; }
     t = t.replace(/^```\w*\s*|```$/g, '').replace(/\s+/g, ' ').trim();
     const f = h('input.campo', { value: t.includes('::') ? t.split('::')[0].trim() : t }) as HTMLInputElement, rr = h('input.campo', { value: t.includes('::') ? t.split('::').slice(1).join('::').trim() : '', placeholder: 'Risposta (o lascia vuoto e usa {{…}} nella domanda)' }) as HTMLInputElement;
@@ -458,7 +458,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const parte: Mano = { t: riga.concat([ta, tb]).map(t => codTratto('#000', t.w, 'b', t.p.map(q => [q[0] - bx[0] + 20, q[1] - bx[1] + 20, 50]))), h: bx[3] - bx[1] + 40, sf: 'bianco' };
     avviso('🧮 Leggo il calcolo…', 8000);
     let letto = '';
-    try { letto = await Spiega.vede('Nell\'immagine c\'è un\'espressione matematica scritta a mano che finisce con «=». Trascrivi SOLO l\'espressione a sinistra dell\'uguale, su una riga, in forma calcolabile: * per moltiplicare, / per dividere, ^ per le potenze, sqrt() per la radice, parentesi dove servono; numeri con la virgola come scritti. Niente altro testo.' + suggScrittura('calcolo'), immagineMano({ ...parte, h: Math.max(parte.h, 80) }, 700)); }
+    try { letto = await leggiImmagine('Nell\'immagine c\'è un\'espressione matematica scritta a mano che finisce con «=». Trascrivi SOLO l\'espressione a sinistra dell\'uguale, su una riga, in forma calcolabile: * per moltiplicare, / per dividere, ^ per le potenze, sqrt() per la radice, parentesi dove servono; numeri con la virgola come scritti. Niente altro testo.' + suggScrittura('calcolo'), immagineMano({ ...parte, h: Math.max(parte.h, 80) }, 700)); }
     catch (e: any) { avviso(String(e.message || e), 5000); return; }
     letto = letto.replace(/^```\w*|```$/g, '').replace(/=\s*$/, '').split('\n')[0].trim();
     const campo = h('input.campo', { value: letto, inputmode: 'text', autocapitalize: 'off' }) as HTMLInputElement, esito = h('div.calcolo-esito');
@@ -732,7 +732,7 @@ async function leggiScrittura(m: Mano, dopo: (testo: string, modo: 'aggiungi' | 
   await caricaImmaginiMano(m);
   let t = '';
   try {
-    t = await Spiega.vede(suggScrittura('scrittura') + '\nTrascrivi FEDELMENTE il testo scritto a mano in questa pagina di appunti di studio (italiano o inglese). Se nella pagina ci sono slide o pagine stampate incollate, trascrivi solo le annotazioni a mano e, tra parentesi quadre, il titolo della slide a cui si riferiscono. '
+    t = await leggiImmagine(suggScrittura('scrittura') + '\nTrascrivi FEDELMENTE il testo scritto a mano in questa pagina di appunti di studio (italiano o inglese). Se nella pagina ci sono slide o pagine stampate incollate, trascrivi solo le annotazioni a mano e, tra parentesi quadre, il titolo della slide a cui si riferiscono. '
       + 'Regole: mantieni l\'ordine e gli a capo; titoli sottolineati o grandi → «# titolo»; elenchi → «- punto» (rientro per i sotto-punti); '
       + 'se c\'è una freccia o «::» tra domanda e risposta scrivi «domanda :: risposta»; parole racchiuse tra graffe {{…}} restano così; '
       + 'formule con simboli corretti (es. ΔH, H₂O, →); se una parola è illeggibile scrivi [?]. Non aggiungere nulla, non commentare: restituisci solo il testo in Markdown.', immagineMano({ ...m, mp: undefined }, 1200));
@@ -797,4 +797,12 @@ function fotoInImmagine(f: File): Promise<{ s: string; w: number; h: number }> {
     i.onerror = () => { URL.revokeObjectURL(u); ko(new Error('immagine non leggibile')); };
     i.src = u;
   });
+}
+/** v0.31: legge un'immagine (scrittura a mano) con un modello visivo; restituisce testo. 26/12: qui da 07-spiegazioni.ts (spazio in app.js), la usa solo la scrittura a mano. */
+async function leggiImmagine(istruzioni: string, immagine: string): Promise<string> {
+  if (!await Spiega.pronta() && !Object.keys(IA.tutteChiavi()).length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI.');
+  MediaStore.controllaVisione(immagine);   // v0.50: oltre 20 MB nessun invio
+  // v0.46: modello visivo scelto dal gateway (Gemini Flash, poi Qwen visivo di Groq)
+  const r = await IA.testo([{ role: 'user', content: [{ type: 'text', text: istruzioni }, { type: 'image_url', image_url: { url: immagine } }] }], 'visione', { temp: 0.1, maxOut: 4096 });
+  return r.testo;
 }

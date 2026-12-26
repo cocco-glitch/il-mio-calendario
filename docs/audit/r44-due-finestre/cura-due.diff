@@ -1,0 +1,55 @@
+diff --git a/src/02-db.ts b/src/02-db.ts
+index 6e43ca48..cbaa6156 100644
+--- a/src/02-db.ts
++++ b/src/02-db.ts
+@@ -23,6 +23,8 @@ const DB = (() => {
+   let modo: 'idb' | 'ls' | 'mem' = 'mem';
+   let mem: Record<string, Rec> = {};
+   let riassorbiti = 0;
++  /** Epoca dell'archivio: cambia a ogni cancellazione, nella stessa transazione. Chi è nato in un'epoca diversa non scrive più. */
++  const EP = '~epoca'; type Ep = { n: number }; let ep: number | undefined;
+ 
+   function apriIdb(): Promise<IDBDatabase> {
+     return new Promise((ok, ko) => {
+@@ -39,7 +41,7 @@ const DB = (() => {
+ 
+   const leggi = async () => { const d = await conn(); return new Promise<Rec[]>((ok, ko) => {
+     const rq = d.transaction('records').objectStore('records').getAll();
+-    rq.onsuccess = () => ok(rq.result as Rec[]);
++    rq.onsuccess = () => { const t = rq.result as Rec[], e = t.find(r => r.id === EP) as Ep | undefined; ep ??= e?.n || 0; ok(e ? t.filter(r => r !== e as unknown) : t); };
+     rq.onerror = () => ko(rq.error);
+   }); };
+ 
+@@ -60,11 +62,11 @@ const DB = (() => {
+   // C-5 (22/12): due schede della stessa app. Ognuna ha i dati in memoria: la prima riscriveva qui la sua versione vecchia sopra quella dell'altra.
+   // Ora chi scrive lo dice alle altre, solo se ce ne sono; `sente` lo imposta Stato. Test: riparo_schede.py
+   let canale: BroadcastChannel | null = null; try { canale = new BroadcastChannel(NOME); } catch (_) { /* assente o vietato: come prima */ }
+-  type Voce = { r?: Rec[]; via?: string[]; tolti?: true; svuota?: number; /** la cancellazione si è annullata: i dati ci sono ancora */ resta?: true; ciao?: number };
++  type Voce = { r?: Rec[]; via?: string[]; tolti?: true; svuota?: number; /** la cancellazione si è annullata: i dati ci sono ancora */ resta?: true; ciao?: number; ep?: number };
+   /** Sigla di questa scheda se all'apertura ce n'era già un'altra: nei conteggi di UnioneParti due schede sono due mani, non lo stesso dispositivo. */
+   let sigla = '', altre = false, sente: (v: Voce) => void = () => undefined;
+-  const annuncia = (v: Voce): void => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } };
+-  if (canale) { canale.onmessage = e => { const v = e.data as Voce; altre = true; if (v.ciao === 1) annuncia({ ciao: 2 }); else if (v.ciao) sigla ||= '~' + Math.random().toString(36).slice(2, 6); else sente(v); }; annuncia({ ciao: 1 }); }
++  const annuncia = (v: Voce): void => { if (altre || v.ciao) try { canale?.postMessage({ ...v, ep }); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } };
++  if (canale) { canale.onmessage = e => { const v = e.data as Voce; altre = true; if (v.ciao === 1) annuncia({ ciao: 2 }); else if (v.ciao) sigla ||= '~' + Math.random().toString(36).slice(2, 6); else if (v.svuota || (v.ep || 0) === (ep || 0)) sente(v); }; annuncia({ ciao: 1 }); }
+ 
+   // C-17: ogni scheda tiene un lucchetto condiviso finché può scrivere. Chi svuota i dati chiede quello esclusivo, che arriva solo quando le altre
+   // hanno finito e l'hanno lasciato: un'attesa a tempo (300 ms) sotto carico non bastava e un record cancellato tornava (provato: 1 volta su 8).
+@@ -186,7 +188,7 @@ const DB = (() => {
+       if (modo === 'idb' && idb) {
+         annuncia({ r: recs });   // Z-3: subito, e di nuovo a scrittura finita: una scheda chiusa in mezzo salvava su disco senza dirlo alle altre
+         // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
+-        return scrivi(st => { const l = restano(recs); scritto = !superata; for (const r of l) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { if (!superata) annuncia({ r: recs }); return scritto; });
++        return scrivi(st => { const l = restano(recs), q = st.get(EP); scritto = !superata; q.onsuccess = () => { if ((q.result?.n || 0) !== (ep || 0)) { scritto = false; superata = true; st.transaction.abort(); sente({ svuota: 1 }); } }; for (const r of l) st.put(r); }, e => { if (!scritto) return; segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { if (!superata) annuncia({ r: recs }); return scritto; }, e => { if (scritto) throw e; return false; });
+       }
+       for (const r of recs) mem[r.id] = r;
+       annuncia({ r: recs });
+@@ -197,7 +199,7 @@ const DB = (() => {
+     /** S-1 (23/12): svuota TUTTO l'archivio e rimette `p`, in una transazione sola (o tutto o niente). Per id non bastava: ciò che un'altra scheda
+      *  aveva appena creato non era nella memoria di questa e restava sul disco. */
+     svuota(p: Rec[]): Promise<void> {
+-      if (modo === 'idb' && idb) return scrivi(st => { st.clear(); for (const r of p) st.put(r); }, e => { Registro.errore('archivio', e, 'errore', ['svuotamento non riuscito']); }, 'svuotamento');
++      if (modo === 'idb' && idb) { const n = Date.now() + Math.random(); return scrivi(st => { st.clear(); st.put({ id: EP, n }); for (const r of p) st.put(r); }, e => { Registro.errore('archivio', e, 'errore', ['svuotamento non riuscito']); }, 'svuotamento').then(() => { ep = n; }); }
+       mem = {}; for (const r of p) mem[r.id] = r;
+       if (modo === 'ls') scriviLs();
+       return Promise.resolve();

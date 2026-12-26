@@ -42,15 +42,16 @@ with sync_playwright() as p:
     pg.evaluate("vai('altro')"); pg.wait_for_selector('.riga-gruppo')
     gruppi = pg.evaluate("() => [...document.querySelectorAll('.riga-gruppo')].map(b => b.textContent)")
     for g in SEZ: ok(any(x.startswith(g) for x in gruppi), 'Altro ha il gruppo «%s»' % g)
-    titoli = {}
+    titoli, pulsanti = {}, {}   # 26/12: l'ultimo passo può essere un pulsante, ma col suo nome esatto e già in vista, senza pieghe da aprire («Copie automatiche»)
     for g, k in SEZ.items():
         pg.evaluate("k => { UI.altroSez = k; vai('altro'); }", k)
         pg.wait_for_function("() => document.querySelectorAll('main section.card').length > 0")
         titoli[g] = pg.evaluate(TITOLI)
+        pulsanti[g] = pg.evaluate("() => [...document.querySelectorAll('main button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim())")
     for g0, s in sorted(percorsi):
         g = next((x for x in SEZ if g0.startswith(x)), None)   # il testo può continuare dopo il nome («… per usare gli allegati»)
         ok(g is not None, '«Altro › %s»: è un gruppo di Altro (gruppi: %s)' % (g0, list(SEZ)))
-        if g and s: ok(any(s.startswith(t) for t in titoli[g] if t), '«Altro › %s › %s»: la scheda c\'è (%s)' % (g, s, titoli[g]))
+        if g and s: ok(any(s.startswith(t) for t in titoli[g] if t) or s.rstrip('.') in pulsanti[g], '«Altro › %s › %s»: la scheda c\'è (%s)' % (g, s, titoli[g]))
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     b.close()
 

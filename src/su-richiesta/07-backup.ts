@@ -96,7 +96,7 @@ const Backup = (() => {
     let copia = false; const conta = () => Riepilogo.conta(recs, scelta), img = await metti(allegati);
     if (scelta === 'ripristina' && Stato.tutti('posto').concat(Stato.tutti('cartella')).length) { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'); recs = recs.concat(Cartelle.comEra(recs)); }
     // 27/12: la copia di com'è adesso, prima di coprire anche un elemento solo; se non riesce si chiede
-    if (scelta === 'ripristina' && conta().aggiornati && !(copia = await CopieLocali.primaDiRipristinare()) && await chiedi('Copia non riuscita', [{ testo: 'Ripristina lo stesso', valore: 'si', pericolo: true }],
+    if (scelta === 'ripristina' && conta().aggiornati && !(copia = await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.primaDiRipristinare())) && await chiedi('Copia non riuscita', [{ testo: 'Ripristina lo stesso', valore: 'si', pericolo: true }],
       'Non riesco a fare la copia di adesso: forse la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.') !== 'si') return;
     const c = conta();   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
@@ -117,8 +117,9 @@ const Backup = (() => {
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {
     await Privacy.conProteggi(); const a = await Proteggi.aperta().catch(() => ''); if (a) { avviso(a, 6000); return; }
-    const dubbio = await Privacy.conAltrui().then(() => CopieVere.dubbio(), () => ' Non riesco a controllare se le copie su Drive ci sono ancora: PDF, registrazioni e foto potrebbero essere solo qui.');   // R49: prima del conto, che si fida dei segni
-    const cosa = dubbio + await Proteggi.soloQui().then(Proteggi.elenco).then(l => l && ' Solo qui ci sono anche: ' + l + '.', () => ' Foto, registrazioni e PDF non si riescono a leggere: se ce ne sono, si perdono.');
+    // R49: prima si guarda su Drive, poi il conto, che si fida dei segni
+    const cosa = await Privacy.conAltrui().then(() => CopieVere.dubbio(), () => ' Non riesco a controllare se le copie su Drive ci sono ancora: PDF, registrazioni e foto potrebbero essere solo qui.')
+      + await Proteggi.soloQui().then(Proteggi.elenco).then(l => l && ' Solo qui ci sono anche: ' + l + '.', () => ' Foto, registrazioni e PDF non si riescono a leggere: se ce ne sono, si perdono.');
     const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
       'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.' + cosa);
     if (s === 'bk') await esporta();
