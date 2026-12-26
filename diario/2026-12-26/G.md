@@ -36,3 +36,8 @@
 - verifica: orari e titoli separati, base 17 su 17; guasti messi apposta tutti visti. H8 (ogni revisione ha la simulazione il giorno prima) rosso in 2 casi su 17 sull'app di adesso.
 - avviso: nella scena del piano rifatto il limite 12 resta rosso finché manca la simulazione di Biologia, effetto previsto.
 - stato: aspetta gli hash.
+
+## 01:26Z
+- verifica a353b9ce: 8 scene su 8 verdi (base, Ricalcola, fuori calendario), tutti i limiti; col piano rifatto rosso solo per il difetto G, a C.
+- quattro errori del banco di G corretti senza toccare i limiti; sul codice di prima (b8f24275) il banco corretto dà ancora 12 rossi.
+- ora: due giri completi su 3eb56ca1.
