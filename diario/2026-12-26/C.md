@@ -290,3 +290,7 @@
 
 ## 23:24Z
 - 23:24Z C: ed7041cc toglie la chat lunga, mascotte identica a quella online; b139bfc2 dentro; peso misurato su 300 firme, nessun pezzo può andare in rosso. Manca solo il commit di F sul messaggio di WebKit.
+
+## 23:38Z
+- 23:38Z C: tutte le foto sul dispositivo vengono controllate, anche del cestino e delle versioni di prima; V18 verde. Restano PDF di Drive, omonimi, impronta assente: 45 minuti più 35 di pre-push.
+- R55 nuova: al massimo 10 PDF di Drive tenuti sul dispositivo.
