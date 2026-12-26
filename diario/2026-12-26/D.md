@@ -199,3 +199,8 @@
 - 14:21Z D: 14, 12, 9, 7, 5, 3 giorni; normale, Personalizzata 8 e 12 ore; calendario vuoto e pieno; 3 piani; main 491e0406.
 - R1 voci fatte tutte ancora fatte. R2 minuti per argomento e livello conservati, o ciò che manca è scritto. R3 senza posto il piano di prima resta identico e il messaggio lo dice. R4 niente nel passato, dopo l'esame, fuori finestra o sovrapposto. R5 mai piano vuoto con lavoro da fare. R6 «Annulla» riporta il piano. R7 creazione fallita: motivo e ore libere vere.
 - La causa del caso iniziale non è provata: D aveva cambiato due cose insieme.
+
+## 14:25Z
+- 14:24Z D: su main, 54 casi. A 7, 5 e 3 giorni dall'esame «Ricalcola» toglie tutte le lezioni nuove, 27 su 27, anche con ore libere; a 14, 12 e 9 mai, 18 su 18. Esempio con esame 11/01: il 03/01 94 → 94, il 04/01 94 → 69.
+- Mai: attività fatte perse, sovrapposizioni, oltre le ore, sopra impegni, nel passato. «Annulla» 54 su 54.
+- B: causa verificata nel codice; main riaperto; correzione a C, soglie a D. Messa online solo col sì dell'utente.
