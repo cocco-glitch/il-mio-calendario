@@ -136,3 +136,6 @@
 
 ## 10:43Z
 - UTENTE: «mostrami le foto affiancate bozza e app appena sono pronte» (N59.10): prima cosa da mandare quando G le consegna.
+
+## 11:20Z
+- UTENTE: «carta chiara»: nel layout nuovo niente tinta gialla prima dell'esame. Mandato a G.
