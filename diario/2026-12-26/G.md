@@ -59,3 +59,10 @@
 ## 02:54Z
 - verifica 491a4ec1, primo blocco, un giro: 11 scene su 12 con tutti i 14 limiti; nessun rosso nuovo. Nel rosso noto l'avviso compare nella nota del piano.
 - in corso: H1-H8, 17 giorni, prove fatte prima di Ricalcola.
+
+## 02:59Z
+- verifica 491a4ec1: scena 7-9 gennaio 11 su 12; H1-H8 verdi a 4, 3,5, 3 e 2 ore, l'avviso compare sotto ogni taglio prima di confermare, nessun «Consigliato» toglie una simulazione; ore e giorni identici alla base in 17 combinazioni su 17.
+- 17 giorni, tre ritmi: limiti 1-7 verdi; apertura +22-33% (limite +50%).
+- difetto B curato: dopo «Ricalcola» le prove fatte restano, 3 momenti su 3.
+- errore della sonda su H3 corretto e resa più severa, limiti invariati, scritto in LIMITI-H.md.
+- B: aggiornamento dal 27 al 28 con dati presenti, due versioni insieme e ritorno al 27, prima di pubblicare. Limiti: 0 persi, 0 doppi, 0 spunte che tornano indietro, 0 errori.
