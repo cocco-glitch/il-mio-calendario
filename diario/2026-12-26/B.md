@@ -13,3 +13,6 @@
 - controllo programmato: 26 con le foto online ovunque; 27 con test verdi, manca D (12 guasti su 14 visti, guarda perché il 9 e il 14 no); F, G, C, A ed E al lavoro, nessuno fermo.
 - scritto a E: niente pull request, solo push sul suo ramo.
 - prossimo controllo alle 03:01Z.
+
+## 01:36Z
+- 01:36Z: dc1f3dec su main, pre-push verde in 1424 s (53 browser, 47 Node). Avvisati C e D. Il sito si aggiorna da solo e viene confrontato con il pacchetto.
