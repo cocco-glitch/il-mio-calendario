@@ -300,3 +300,6 @@
 
 ## 21:28Z
 - 21:28Z D: soglie W1–W9 per la chat lunga, fissate senza leggere il codice. Layout b68623e3: B2 SÌ. R8 e R21 dipendono da WebKit.
+
+## 21:40Z
+- 21:40Z D: su Drive finto, dai tasti, l'app di oggi perde tutto se le copie non ci sono più o sono rovinate; il banco è pronto. R8 e R21 del layout: sì definitivo.
