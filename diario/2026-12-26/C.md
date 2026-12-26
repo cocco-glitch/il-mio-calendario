@@ -145,3 +145,7 @@
 
 ## 09:58Z
 - commit locale e56d3ffe al posto di 09906b00: conteggio dei file letti nel nome della prova Node. Correzione di C: nel primo un controllo sugli elenchi era rosso e non l'aveva detto; ora 6 su 6.
+
+## 11:09Z
+- commit: a46b4dc7 su claude/strumenti-2 (solo locale), sopra e56d3ffe.
+- verifica: 10 su 10 con la correzione ma anche senza; gara provocata con 0,5 s di ritardo: prima rossa in IT e EN, dopo verde. Causa di G confermata.
