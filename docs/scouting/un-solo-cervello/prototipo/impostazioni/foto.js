@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),solo=process.argv[2];
+for(const [n,w,h,u] of [['1-impostazioni',360,780,''],['2-aspetto',360,780,'?v=asp'],['3-studio',360,780,'?v=studio'],['4-ai',360,780,'?v=ai'],['5-avvisi',360,780,'?v=cal.avv'],['6-dati',360,780,'?v=dati'],['7-scuro',360,780,'?tema=scuro'],['8-dati-scuro',360,780,'?v=dati&tema=scuro'],['9-errore',360,780,'?errore'],['10-ipad',820,1180,''],['11-ipad-largo-scuro',1180,820,'?v=dati&tema=scuro'],['12-130',360,780,'?scala=1.3']]){ if(solo&&!n.startsWith(solo))continue;
+ const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,locale:'it-IT'}),g=await c.newPage();g.on('pageerror',e=>console.log('ERR',n,e.message));await g.goto('file://'+__dirname+'/imp.html'+u);await g.waitForTimeout(300);await g.screenshot({path:__dirname+'/'+n+'.png'});await c.close();}
+await b.close();})();
