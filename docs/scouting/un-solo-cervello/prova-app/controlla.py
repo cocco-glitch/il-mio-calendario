@@ -132,7 +132,7 @@ with sync_playwright() as p:
         for w, hh in ((360, 740), (820, 1180)):
             ctx = b.new_context(viewport={'width': w, 'height': hh}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = apri(ctx, UTENTE + CLAUDE); P.wait_for_selector('.rm-min'); giri = [P.evaluate(VOCI)]
             P.click('.rm-ing'); P.click('.rm-prima'); P.wait_for_selector('.tabbar >> text=Altro'); giri.append(P.evaluate(VOCI))
-            P.locator('.tabbar button', has_text='Altro').click(); P.locator('.riga-gruppo', has_text='Studio e AI').click(); P.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last.select_option('si'); P.wait_for_selector('.rm-ing'); P.locator('.tabbar button', has_text='Home').click(); P.wait_for_selector('.rm-min'); giri.append(P.evaluate(VOCI))
+            P.locator('.tabbar button', has_text='Altro').click(); P.locator('.riga-gruppo', has_text='Aspetto').click(); P.locator('[aria-label^="Barra e vista iniziale"][data-layout]').click(); P.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last.select_option('si'); P.locator('dialog[open] .foglio-testa button').first.click(); P.wait_for_selector('.rm-ing'); P.locator('.tabbar button', has_text='Home').click(); P.wait_for_selector('.rm-min'); giri.append(P.evaluate(VOCI))
             ok(giri == [NUOVE, VECCHIE, NUOVE] and P.evaluate("() => Studio.pkPiani().length") == 3 and not P.err, 'H %d px: parte col nuovo, «Layout di prima» e ritorno, coi tre piani al loro posto (%s %s)' % (w, giri, P.err[:1])); ctx.close()
     # I il layout nuovo, coi tre stati di oggi
     if (acc.get('memoria') or {}).get('imc-rami') == '1':
