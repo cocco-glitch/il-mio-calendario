@@ -49,3 +49,8 @@
 - verifica su 39a488e4, limiti prima dei numeri (due momenti aggiunti dopo, dichiarato): tre piani, 10 giorni su 10 appena finiti i ripassi; un piano 8 su 8; il giorno in cui nasce il piano subito. L'ora non c'entra.
 - causa: dimenticanza, il motore propone ripassi e prova a freddo ma mai la lezione. Correzione fuori dal motore, prototipo con 14 test vicini su 15; il rosso è un'attesa sbagliata.
 - decisione di B: si corregge adesso, testi e messa online con il sì dell'utente. In lista R39. C: 50df5d58 in pre-push.
+
+## 09:40Z
+- stato: una sola funzione conta le voci non fatte di tutti i piani attivi, per «Adesso» e «Altra durata»; motore non toccato. Spinta verso le 10:00Z.
+- causa confermata, la stessa di D. «Anticipa» risale al livello più basso da fare dello stesso argomento.
+- decisione: prima le voci di oggi per ora, poi l'arretrato più vecchio. Testo in più proposto: «In ritardo nel piano: …».
