@@ -40,3 +40,8 @@
 - esito 946fb1ad: SÌ. Schede del sito e verifica dei concetti: dopo «Annulla» statistiche, padronanza, punteggio, nota e carte come prima; «Modifica» durante il quiz e poi «Annulla»: nessun conteggio, la correzione resta.
 - guardia di concetti.mjs confermata: 2 rotture su 2 viste. simula_piano 36 su 36, 20 vicini verdi.
 - F senza sospesi. Attesa: commit di E.
+
+## 01:43Z
+- esito, sola lettura e una prova con Google finto: la copia automatica non toglie gli eventi già rimasti; «Ricopia tutto ora» sì, 3 su 3, anche con il codice online, senza toccare gli eventi scritti a mano. I blocchi di studio orfani restano.
+- effetti: gli eventi dell'app ritoccati su Google tornano com'erano; una richiesta per evento, può durare minuti; con troppe richieste si ferma e si riprova.
+- non provato con Google vero. Cura automatica dopo l'11/01.
