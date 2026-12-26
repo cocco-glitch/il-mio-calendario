@@ -26,3 +26,8 @@
 - misura, tre piani, 2-4 ore in tutto: 0 tagli su 13 tengono tutte le simulazioni; senza taglio 3 su 3 da 3 ore in su, 1 su 3 a 2 ore.
 - quindi la regola decisa da B alle 00:49Z non curava il caso. Nuova: un taglio che toglie una simulazione che altrimenti ci sarebbe non è mai «Consigliato».
 - scena H pronta, limiti H1-H7, H1 e H2 rossi sull'app di adesso.
+
+## 00:52Z
+- verifica: 17 calendari su 17 identici in due giri a 4, 3,5, 3 e 2 ore; H7 rosso a 4 e 3,5 ore sull'app di adesso, H4 passa a vuoto, H1 e H2 rossi.
+- B: due impronte separate, orari e titoli, perché un altro commit di C cambia i titoli della settimana finale.
+- stato: aspetta gli hash di F, di C e del 28.
