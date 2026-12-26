@@ -83,3 +83,6 @@
 
 ## 17:22Z
 - 17:21Z E: aca9be62, 2.136 schermate; cerchietto promemoria 26 px, testo tagliato in Home col testo grande; titolo lungo curato. dad393b8, livelli.py e controlla.py col Calendario; controlla.py rosso finché G non cura.
+
+## 17:22Z
+- 17:22Z E: 120 viste con titoli lunghi e testo molto grande, un difetto solo: nei riquadri sul telefono il titolo resta tagliato anche col libro aperto. A G: titolo intero sul libro aperto. E aspetta la testa di G.
