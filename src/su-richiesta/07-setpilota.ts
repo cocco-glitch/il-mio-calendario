@@ -16,6 +16,11 @@ const SetPilota = (() => {
     if (mat) { mat.querySelector('.gruppo-titolo')?.remove(); piega(mat, 'Tipo di materia', mat.querySelectorAll('select').length + ' materie · guida AI e controlli'); }
     const ai = pag.querySelector('#sez-ai');
     if (ai) { ai.querySelector(':scope > h2')?.remove(); piega(ai, 'Spiegazioni AI', IA.claude ? (IN_ARTEFATTO ? 'Claude dal tuo piano' : 'chiave Claude salvata') : IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave'); }
+    // N59 (26/12): il layout nuovo si prova su questo dispositivo soltanto; si accende e si spegne senza ricaricare
+    const acceso = vuoleRami(), sez = pag.querySelector('.card');
+    sez?.querySelector('.tenue.piccolo:last-child')?.before(riga('Nuovo layout (in prova)', selettore([['no', 'Spento'], ['si', 'Acceso']], acceso ? 'si' : 'no', function (this: HTMLSelectElement) {
+      const si = this.value === 'si'; try { si ? localStorage.setItem('imc-rami', '1') : localStorage.removeItem('imc-rami'); } catch (_) { avviso('Questa finestra non permette di salvare la scelta.'); return; }
+      (si ? caricaChunk('rami.js', () => typeof Rami !== 'undefined') : Promise.resolve()).then(disegna, (e: Error) => avviso('Non riesco a caricarla: ' + e.message)); })));
     aiuto('setpiega');
   }
   function categorie(pag: HTMLElement): void {

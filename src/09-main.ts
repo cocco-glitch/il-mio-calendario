@@ -127,9 +127,13 @@ function vistaGuasta(e: unknown, l: Rec[] = [], insieme = false): HTMLElement {
       h('button.btn.neutro', { onclick: apriProblemi }, 'Segnala il problema'))));
 }
 let disegnata = false;   // la prima schermata di questa apertura c'è già stata
+/** N59 (26/12): il layout a rami (rami.js), acceso solo su questo dispositivo. Rami.vista() dà null dove non c'è ancora: resta la vista di sempre. */
+const vuoleRami = () => { try { return localStorage.getItem('imc-rami') === '1'; } catch (_) { return false; } };
+const conRami = () => vuoleRami() && typeof Rami !== 'undefined';
+const chiaveVista = () => UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') + (conRami() ? Rami.dove() : '');
 /** La schermata della sezione aperta. */
-const vistaDi = (): HTMLElement => UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
-    : UI.scheda === 'progressi' ? vistaNuova(() => StudioNuovo.progressi()) : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro();
+const vistaDi = (): HTMLElement => conRami() && Rami.vista() || (UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
+    : UI.scheda === 'progressi' ? vistaNuova(() => StudioNuovo.progressi()) : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro());
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
 /** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,
  *  sincronizzazione). Se in quel momento si scriveva in un campo, il campo veniva sostituito: fuoco perso e tasti successivi nel vuoto.
@@ -217,7 +221,7 @@ function disegna(): void {
   const scrollGriglia = vecchiaGriglia ? vecchiaGriglia.scrollTop : -1;
   const vecchioMain = app.querySelector('main');
   const scrollMain = vecchioMain ? vecchioMain.scrollTop : 0;
-  const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === UI.scheda + (UI.scheda === 'cal' ? UI.vista : '');
+  const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === chiaveVista();
   // 22/12: le letture dello scorrimento stanno PRIMA dei data-* sulla radice: dopo, scrollTop ricalcolava lo stile di tutta la pagina vecchia, da buttare
   document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
   // R13 A (13/12, utente): fase dell'esame più vicino per lo sfondo (ultime 2 settimane: tinta; oggi o domani: senza puntini)
@@ -242,7 +246,7 @@ function disegna(): void {
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
-  const schede: [Scheda, string, string][] = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
+  const schede: [Scheda, string, string][] = conRami() ? Rami.barra() : [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
   const nascoste = (imp().tabNascoste || []).filter(s => !nuova || s !== 'studio');   // gli appunti stanno in Studio: non si nasconde
   const inAltro = UI.scheda === 'task';
   const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
@@ -258,11 +262,11 @@ function disegna(): void {
   const giornoNuovo = () => UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;   // letto al tocco, non al disegno (22/12: dopo mezzanotte proponeva ieri)
   const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo());
 
-  const main = h('main' + (stessaScheda ? '' : '.entra'), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
+  const main = h('main' + (stessaScheda ? '' : '.entra'), { 'data-scheda': chiaveVista() }, vista);
   svuota(app);
   aggiungi(app, [
     h('header.testata', null,
-      h('div.testata-tit', null, indietro, h('h1', null, titoli[UI.scheda])),
+      h('div.testata-tit', null, indietro, h('h1', null, conRami() && Rami.titolo() || titoli[UI.scheda])),
       h('div.testata-azioni', null,
         Drive.stato.sync === 'spento' ? null : h('button.sync-ind', { 'aria-label': descrSync().testo, title: descrSync().testo, onclick: () => { if (Drive.stato.sync === 'errore' || Drive.stato.sync === 'attesa') Drive.login(); else vai('altro'); } }, h('span.sync-pallino.' + descrSync().cls)),
         // U-071: «?» in tutte le schede (ognuna ha voci in ELENCO di 07-aiuti.ts); prima solo in Oggi e Studio
@@ -463,6 +467,7 @@ async function avvia(): Promise<void> {
   if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
   CopieLocali.avvia();   // P0-5 audit 17/12: copia giornaliera dei dati su questo dispositivo, anche senza Drive
   applicaTema();
+  if (vuoleRami()) await Promise.race([caricaChunk('rami.js', () => typeof Rami !== 'undefined').catch(() => 0), new Promise(ok => setTimeout(ok, 1500))]);
   const v = imp().vistaIniziale;
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
   document.addEventListener('input', e => { if ((e.target as Element).closest?.('main')) ultimoTasto = Date.now(); }, true);   // U-020
