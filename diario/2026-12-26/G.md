@@ -301,3 +301,6 @@
 
 ## 20:32Z
 - 20:32Z G: 199 prove verdi, 2 Node rosse, curate in c98786a6; rispinge.
+
+## 20:44Z
+- 20:44Z G: db5d1da1, la sola regola CSS non bastava (fine risposta fino a 430 px sotto); ora fondo in vista. WebKit e telefono vero non provati.
