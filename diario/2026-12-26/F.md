@@ -97,3 +97,7 @@
 ## 18:38Z
 - 18:38Z F: ccb7aad8 su GitHub, pre-push verde 209 s. Il cestino distingue già gli account (letto nel codice, da provare dai tasti). WebKit non c'è sulla macchina: non provato. Testa prevista 21:00Z.
 - B: niente unione con «Ricalcola» finché non è su main; poi CI nuova sul commit unito.
+
+## 18:58Z
+- 18:57Z F: prova dai tasti verde; UNO rientra e ritrova titolo e testo identici, DUE non vede niente in cinque posti. Tre pezzi spostati fuori da app.js. Soglie R1-R12 in misura; non spinta.
+- B: sì a due_finestre nel gruppo WebKit della CI; provare i tre pezzi spostati con la rete che cade.
