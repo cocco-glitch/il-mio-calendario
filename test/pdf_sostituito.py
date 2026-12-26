@@ -5,7 +5,7 @@ l'app lo diceva copiato, gli altri dispositivi aprivano il file vecchio e «Esci
 - S4 una copia con un'impronta diversa (libro colpito prima della correzione) non si apre al posto del PDF e non finisce nella cache col suo nome;
 - S5 ciò che descrive il file vecchio (impronta, pagine, data e grandezza su Drive, figure, prova delle pagine) non passa al nuovo, scelto dal dispositivo o da Drive;
 - S6 (casi di D) due sostituzioni di fila, dall'altro dispositivo, prima di ogni copia, con la copia vecchia in viaggio, ritorno alla versione di prima, «È un libro diverso»: ogni PDF attivo ha la SUA copia.
-- S7 libro già colpito con l'app di prima: riparato nei due ordini, col contenuto controllato su Drive e sui due dispositivi.
+- S7 libro già colpito con l'app di prima: riparato nei due ordini, col contenuto controllato su Drive e sui due dispositivi; anche se X l'ha già riparato da solo prima che Y sincronizzi.
 Simulati: Drive e accesso (fetch e GIS)."""
 import hashlib, json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -27,6 +27,7 @@ def copie(pg): return {v['appProperties']['imcHash']: k for k, v in pg.evaluate(
 with sync_playwright() as p:
     b = p.chromium.launch(); cielo = {'files': {}, 'next': 1, 'log': []}
     def dispositivo(nome):
+        cielo['next'] = 100000 * ('ABXY'.index(nome) + 1)   # id di file mai uguali fra due dispositivi
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(nome + ' pageerror: ' + str(e)))
         for h in ('accounts', 'apis'): ctx.route('**/%s.google.com/**' % h, lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
         pg.add_init_script('window.__drive = ' + json.dumps(cielo) + ';' + FINTO); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
@@ -66,7 +67,10 @@ with sync_playwright() as p:
     ok(r == [['id', 'nome', 'pagine', 'precedenti', 'segmentoDa', 'versione'], 90, ['id', 'nome', 'precedenti', 'segmentoDa'], False, False], 'S5 niente del file vecchio passa al nuovo (%s)' % r)
     # S6: con la funzione di «Aggiungi»; ogni caso è un libro suo, su due dispositivi
     cielo['rotto'] = False; x, y = dispositivo('X'), dispositivo('Y'); AGG = "async ([b, nome, nuova]) => { await caricaBibliotecaUI(); await BibliotecaUI.daDispositivo([new File([new Uint8Array(b)], nome, { type: 'application/pdf' })], 'ECO', '', () => nuova); }"
-    def scambia(da, a): sincronizza(da); a.evaluate("d => { window.__drive = Object.assign(window.__drive, d); }", {'files': cielo['files'], 'next': cielo['next']}); sincronizza(a)
+    # Drive è uno solo: i file dei due dispositivi si uniscono, di quello che hanno tutti e due vale l'ultimo scritto. 26/12: prima quelli di `da` sostituivano quelli di `a`, e una copia
+    # appena caricata da `a` spariva (rosso a caso in S7 con la macchina carica)
+    UNISCI = "f => { const m = window.__drive.files; for (const [k, v] of Object.entries(f)) if (!m[k] || (v.modifiedTime || '') >= (m[k].modifiedTime || '')) m[k] = v; return m; }"
+    def scambia(da, a): sincronizza(da); da.evaluate(UNISCI, a.evaluate(UNISCI, da.evaluate('window.__drive.files'))); sincronizza(a)
     def giuste(pg, titolo): return pg.evaluate("""async t => { const v = []; for (const l of Stato.tutti('libro').filter(l => l.nome.startsWith(t))) for (const p of l.pdf) v.push([l.nome, p.id.slice(7, 11), window.__drive.files[p.drive]?.appProperties?.imcHash === p.id.slice(7), (p.precedenti || []).map(x => x.id.slice(7, 11) + (!x.drive || window.__drive.files[x.drive]?.appProperties?.imcHash === x.id.slice(7) ? '' : ' con la copia di un altro'))]); return v.sort(); }""", titolo)
     def caso(nome, titolo, mosse, atteso):
         f = [pdf(titolo + '.pdf', '%s %d' % (titolo, i), '%s%d' % (titolo, i)) for i in range(3)]; h = [k[1][:4] for k in f]
@@ -91,7 +95,7 @@ with sync_playwright() as p:
     COLPITO = """async ([id, h0, h1, b0]) => { const l = Stato.prendi(id), p = l.pdf[0]; await Stato.salva({ ...l, pdf: [{ nome: p.nome, id: 'locale-' + h1, versione: h1, pagine: 1, drive: b0.drive, precedenti: [{ id: 'locale-' + h0, versione: h0, pagine: 1, quando: 5 }] }] }); if (b0.sporca) await PdfCache.conserva('locale-' + h1, new Uint8Array(b0.byte), h1); await Stato.scritto(); }"""
     LEGGE = """async ([id, h]) => { const p = Stato.prendi(id).pdf[0], f = window.__drive.files, imp = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('');
       const v = (p.precedenti || [])[0] || {}; let letto = ''; try { letto = await imp(await PdfCache.prendi(p.id, undefined, p.versione)); } catch (e) { letto = String(e.message); } return [letto === h, !!f[p.drive]?.bin && await imp(new Uint8Array(f[p.drive].bin)) === h, !!f[v.drive]?.bin && 'locale-' + await imp(new Uint8Array(f[v.drive].bin)) === v.id]; }"""
-    for titolo, prima, bugia in (('Eta', 'x', False), ('Theta', 'y', False), ('Iota', 'x', True), ('Kappa', 'y', True)):
+    for titolo, prima, bugia, dasolo in (('Eta', 'x', False, False), ('Theta', 'y', False, False), ('Iota', 'x', True, False), ('Kappa', 'y', True, False), ('Rho', 'y', False, True), ('Sigma', 'y', True, True)):
         f = [pdf(titolo + '.pdf', '%s %d' % (titolo, i), '%s%d' % (titolo, i)) for i in range(2)]; byte = []
         for q in f:
             with open(q[0], 'rb') as z: byte.append(list(z.read()))
@@ -99,7 +103,8 @@ with sync_playwright() as p:
         if bugia:   # caricato dall'altro dispositivo con l'app di prima: etichetta del nuovo, contenuto del vecchio
             for pg in (x, y): pg.evaluate("([k, h0, h1, b]) => { const f = window.__drive.files; f[k] = { ...Object.values(f).find(x => x.appProperties?.imcHash === h0), id: k, appProperties: { imcHash: h1 }, bin: b, sha256Checksum: h0 }; }", ['bugia' + titolo, f[0][1], f[1][1], byte[0]])
         for pg, sporca in ((x, False), (y, True)): pg.evaluate(COLPITO, [id_, f[0][1], f[1][1], {'drive': dr, 'sporca': sporca, 'byte': byte[0]}])
+        if dasolo: attesa(lambda: x.wait_for_function("([id, h]) => window.__drive.files[Stato.prendi(id).pdf[0].drive]?.sha256Checksum === h", arg=[id_, f[1][1]], timeout=20000))   # la sincronizzazione automatica di X ripara prima che tocchi a Y
         quanti = len(cielo['files']) + (1 if bugia else 0); uno, due = (x, y) if prima == 'x' else (y, x); scambia(uno, due); scambia(due, uno); scambia(uno, due); r = [pg.evaluate(LEGGE, [id_, f[1][1]]) for pg in (x, y)]
-        ok(r == [[True] * 3] * 2 and len(cielo['files']) >= quanti, 'S7 libro già colpito, copia per primo %s%s: su Drive e sui due dispositivi c’è il PDF nuovo, il vecchio resta alla sua versione (%s)' % ('chi ha il file giusto' if prima == 'x' else 'chi ha i byte vecchi', ', con un file dall’etichetta sbagliata' if bugia else '', r))
+        ok(r == [[True] * 3] * 2 and len(cielo['files']) >= quanti, 'S7 libro già colpito, copia per primo %s%s: su Drive e sui due dispositivi c’è il PDF nuovo, il vecchio resta alla sua versione (%s)' % ('chi ha il file giusto' if prima == 'x' else 'chi ha i byte vecchi', (', con un file dall’etichetta sbagliata' if bugia else '') + (', X l’ha già riparato da solo' if dasolo else ''), r))
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI %d: %s' % (len(err), err)); raise SystemExit(1 if err else 0)
