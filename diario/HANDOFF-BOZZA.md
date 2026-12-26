@@ -8,10 +8,10 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 - **Ruoli** in `00 - RUOLI-SESSIONI.md`: A architettura e secondo controllo, B coordinamento, C dati e piano, D verifica (sola lettura), E Biblioteca, foto e ponte, F quiz e Oggi, G interfaccia nuova N59 (sola lettura). **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
 - **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo di ogni sessione (scrive B). `LEGGIMI.md` = regole; `TESTI-DELLA-NOTTE.md` = testi decisi da B di notte, da leggere all'utente al mattino.
-- **MAIN = `dc1f3dec`** (uscita del 27), sito `8853865935` e artefatto 39bdc108 = `1798247532-d5a0` uguali. Se il diario è più recente di questo file, vale il diario.
-- **Uscita del 28** in preparazione su `claude/un-lavoro-alla-volta` (C), codice chiuso il 26/12 alle 01:46Z: può uscire prima del 28 con test completi verdi, sì di D e scena di G. **Dal 28/12 all'11/01 solo correzioni.**
+- **MAIN = `9bac22c4`** (uscita del 28, online dal 26/12 alle 04:57Z), sito `8856250282` e artefatto 39bdc108 = `1798259639-b014` uguali. Se il diario è più recente di questo file, vale il diario.
+- **Uscita di sole correzioni** in preparazione su `claude/un-lavoro-alla-volta` (C): modifiche «a blocco» perse se si chiude o si cambia app mentre salvano, messaggio «Importato», scelta dei test nel pre-push. **Dal 28/12 all'11/01 solo correzioni; dal 7 al 10/01 si corregge in avanti, non si torna indietro.**
 - **Online dal 24 al 27/12:** figure che si aprono dal testo, foto negli appunti senza perdite, un PDF alla volta, nuove edizioni dei PDF, quiz e risposta scritta, Registrazioni salvate, modifiche fatte su due dispositivi, uscita e cambio di account senza perdite, Drive che non risponde, Centro quiz oltre 12 dispense, date e orari dell'esame.
-- **Nel 28:** Oggi nomina e apre quiz cumulativo, simulazione e revisione; simulazione con le domande del piano e poi della stessa materia; «Annulla» toglie anche i conteggi; Ricalcola avvisa se una simulazione non trova posto; messaggi di successo solo a scrittura finita; foto e risposte nell'app dentro Claude; eventi eliminati che restavano su Google.
+- **Online col 28:** Oggi nomina e apre quiz cumulativo, simulazione e revisione; simulazione con le domande del piano e poi della stessa materia; «Annulla» toglie anche i conteggi; Ricalcola avvisa se una simulazione non trova posto; messaggi di successo solo a scrittura finita; foto e risposte nell'app dentro Claude; eventi eliminati che restavano su Google.
 - **Pesi:** tetti in CONSTRAINTS.md (R04). `motore-studio.js` ha circa 24 byte liberi: chi ci scrive deve spostare qualcosa.
 - **Mai provati da noi:** iPhone, iPad, Safari, Drive e Google Calendar veri, app vera dentro Claude.
 
@@ -38,7 +38,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa.
 - Chi trova un problema lo manda a B con numero a cui si lega, gravità, caso minimo. La lista la scrive solo B.
 
-**🔴 SUBITO:** uscita del 28: push di C → test completi → D → G (7–9 gennaio e tagli di Ricalcola) → artefatto, main, sito → regressione di D.
+**🔴 SUBITO:** uscita di sole correzioni: push di C → test completi → D → artefatto, main, sito → regressione di D.
 
 **🟠 FINO ALL'11/01:** solo correzioni di difetti che toccano dati, voti, piano o studio. Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
@@ -51,7 +51,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 ## 3. Decisioni e prove che aspettano l'utente
 
 1. **Entro il 07/01:** «Carte sostituite» in Ripassa, da un dispositivo solo; qualche quiz per ogni materia, con la materia scritta; iscrizione al secondo appello (29/12–08/01).
-2. **Sui dispositivi:** aprire, chiudere e riaprire l'app su iPhone e iPad; data d'esame 11 gennaio; dopo il 28 una foto in un appunto e una risposta scritta nell'app dentro Claude.
+2. **Sui dispositivi:** aprire, chiudere e riaprire l'app su iPhone e iPad; data d'esame 11 gennaio; una foto in un appunto e una risposta scritta nell'app dentro Claude.
 3. **Domande vecchie, non urgenti:** 3.3.b, 3.3.f, 3.3.o, 4.1.e, 6h.6, 7.5.b, N49.a, N49.c, domanda 20, «Ripristina tutti» nel cestino.
 4. **Drive:** copie doppie dei PDF (6g.1.s); cartella «Calendario personale» inattesa in un altro account: scrivere a B prima di eliminarla.
 5. **4 PR di Dependabot** (#1–#4) da valutare. Nessun'altra pull request.
