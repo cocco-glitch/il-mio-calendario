@@ -66,3 +66,6 @@
 - difetto B curato: dopo «Ricalcola» le prove fatte restano, 3 momenti su 3.
 - errore della sonda su H3 corretto e resa più severa, limiti invariati, scritto in LIMITI-H.md.
 - B: aggiornamento dal 27 al 28 con dati presenti, due versioni insieme e ritorno al 27, prima di pubblicare. Limiti: 0 persi, 0 doppi, 0 spunte che tornano indietro, 0 errori.
+
+## 03:00Z
+- stato: dc1f3dec → 491a4ec1, tre casi con i limiti di B, fine prevista 03:35Z. Dal diff: 41 file cambiati in src/, nessuno in public/.
