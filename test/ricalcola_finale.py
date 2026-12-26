@@ -2,7 +2,7 @@
 - F1 a 14, 9, 7, 5 e 3 giorni, 12 e 6 ore: le lezioni che hanno posto restano in calendario (prima, da 7 giorni in giù, fuori tutte); simulazioni, revisioni e cumulativi ancora da fare: stesso giorno, stesso tipo.
 - F2 «Ricalcola» 1, 2 e 5 volte senza studiare: stesso conto. Con 0, 1 e tutte le parti fatte, a 14, 9, 7, 5 e 3 giorni. Una lezione a metà resta iniziata e l'anteprima la nomina; una finita (spunte o materiali) non torna da fare.
 - F3 piani già colpiti (la riga finita senza le altre, senza il numero nuovo): riconosciuti; «Annulla» rimette tutto; aprire l'anteprima non scrive niente.
-- F4 data d'esame cambiata e rimessa: la simulazione di tre giorni prima e la sua revisione restano. F5 360 px, testo 1,25. F6 due piani: davanti c'è la materia. F7 tre piani e calendario pieno (caso di D). F10 tre «Ricalcola» di fila: stesso calendario.
+- F4 data d'esame cambiata e rimessa: la simulazione di tre giorni prima e la sua revisione restano. F5 360 px, testo 1,25. F6 due piani: davanti c'è la materia. F7 tre piani e calendario pieno (caso di D). F8 tre piani: le prove hanno il loro posto prima delle lezioni degli altri (R45). F9 il quiz cumulativo che non ci sta si dice. F10 tre «Ricalcola» di fila: stesso calendario.
 Foto con RIC_FOTO=cartella. Uso: python3 test/ricalcola_finale.py"""
 import json, os
 from playwright.sync_api import sync_playwright
@@ -89,6 +89,23 @@ with sync_playwright() as pw:
       for (let k = 0; k < 45; k++) { const d = piuGiorni(daYmd('2027-01-06'), k), feriale = d.getDay() % 6; for (const [a, z] of feriale ? [['09:00', '13:00'], ['14:00', '16:00'], ['18:00', '19:30']] : [['10:00', '12:30']]) Stato.salva({ id: 'im-' + k + a, type: 'evento', updatedAt: 0, titolo: 'Impegno', inizio: ymd(d) + 'T' + a, fine: ymd(d) + 'T' + z }); }
       await Stato.scritto(); }"""); g.evaluate(PRONTO, 'ai-r1')
     prima = g.evaluate(PROVE, '2027-01-06'); apri(g); salva(g); dopo = g.evaluate(PROVE, '2027-01-06'); ok(prima == dopo and '01-08📝' in prima and '01-09🔍' in prima, 'F7 tre piani e giornate piene: simulazione dell’8 e revisione del 9 restano', (prima, dopo)); c.close()
+    # F8 (R45, ricette di D): tre piani, a 9 giorni con le sere sole, a 3 con calendario vuoto e pieno. Un piano aveva zero minuti il giorno della sua simulazione, e il foglio diceva «non c'è posto»
+    # F9 (R45): due prove da 90 minuti in una sera di 120: una non ci sta, e il foglio lo dice con la frase approvata
+    N4, P12 = {'maxOreGiorno': 4, 'livelloIntensita': 2}, {'maxOreGiorno': 12, 'livelloIntensita': 3, 'personalizzata': True}; SPARISCE = 'Sparisce il quiz cumulativo di Biology del 9 gennaio: quel giorno le ore non bastano.'
+    for cal, gg, sim, opz in (('sere', 9, ('ai-r1', '01-08'), N4), ('vuoto', 3, ('ai-r2', '01-10'), N4), ('pieno', 3, ('ai-r2', '01-10'), N4), ('sere', 14, None, P12), ('sere', 7, None, P12)):
+        q = '%s calendario %s, %d giorni' % ('F8' if sim else 'F9', cal, gg); c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); c.add_init_script(ORO); c.add_init_script(MASCOTTE_SPENTA); chiudi_rete(c, forza=True); g = c.new_page(); g.goto(BASE + 'index.html'); g.wait_for_selector('.tabbar')
+        for cod, nome, n, eg, pid in (('FIS', 'Fisiologia', 10, 28, 'ai-r1'), ('BIO', 'Biology', 8, 33, 'ai-r2'), ('CHI', 'Chimica', 8, 40, 'ai-r3')):
+            g.evaluate("c => Stato.salva({ id: 'mat-' + c[0], type: 'materia', updatedAt: 0, codice: c[0], nome: c[1] }, true)", [cod, nome])
+            g.evaluate(CREA, [cod, nome, n, eg, {**opz, 'gradino': 1, 'finestreSettimanali': [{'giornoSettimana': x, 'oraInizio': '08:00', 'oraFine': '21:00'} for x in range(7)]}, pid])
+        g.evaluate("async d => { await Stato.scritto(); localStorage.setItem('ora', d + 'T07:30:00Z'); }", GIORNO[gg]); g.reload(); g.wait_for_selector('.tabbar'); g.evaluate('async () => { await Studio.pronto(); }')
+        g.evaluate("""async ([d0, cal]) => { for (let k = 0; k < (cal === 'vuoto' ? 0 : 45); k++) { const d = piuGiorni(daYmd(d0), k), l = cal === 'sere' ? [['08:00', '19:00']] : d.getDay() % 6 ? [['09:00', '13:00'], ['14:00', '16:00'], ['18:00', '19:30']] : [['10:00', '12:30']];
+              for (const [a, z] of l) Stato.salva({ id: 'im-' + k + a, type: 'evento', updatedAt: 0, titolo: 'Impegno', inizio: ymd(d) + 'T' + a, fine: ymd(d) + 'T' + z, tuttoIlGiorno: false }); }
+          let i = 0; for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (Studio.dataVoce(v, x, p.id) < d0 && !v.speciale && ++i % 5 < 3) Studio.segnaStepAMano(v.k, p, true); await Stato.scritto(); }""", [GIORNO[gg], cal]); g.evaluate(PRONTO, 'ai-r1')
+        TUTTE = "oggi => Studio.pkPiani().filter(p => PianiAI.eAI(p)).flatMap(p => p.giorni.flatMap(g => g.data > oggi ? g.voci.filter(v => /~FIN~/.test(v.k)).map(v => p.id + ' ' + g.data.slice(5) + v.t.slice(0, 2)) : []))"
+        prima = g.evaluate(TUTTE, GIORNO[gg]); n, t = apri(g); ok('posto per la simulazione' not in t, q + ': il foglio non dice che manca il posto', t[:500]); salva(g); dopo = g.evaluate(TUTTE, GIORNO[gg])
+        if not sim: ok(sorted(set(prima) - set(dopo)) == ['ai-r2 01-09📚'] and SPARISCE in t, q + ': manca solo il cumulativo del 9, e il foglio lo dice', (sorted(set(prima) - set(dopo)), t[:600])); c.close(); continue
+        ok('Sparisce' not in t, q + ': nessuna prova persa, nessuna frase', t[:500])
+        ok(sim[0] + ' ' + sim[1] + '📝' in prima and not set(prima) - set(dopo), q + ': le prove dei tre piani restano nei loro giorni (%s)' % n, sorted(set(prima) - set(dopo))); c.close()
     # F10: dal foglio, «Ricalcola» due volte di fila senza studiare dà lo stesso calendario (giorno, ora, minuti). Dipendeva dal piano di prima: la quota di una lezione a metà (0,50 → 0,51) e i livelli già fatti letti col taglio salvato
     for ore, taglio, gg in ((4, 0, 14), (2, 5, 14)):
         c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); c.add_init_script(MASCOTTE_SPENTA); chiudi_rete(c, forza=True); g = c.new_page(); g.clock.set_fixed_time('2026-12-14T08:00:00+01:00'); g.goto(BASE + 'index.html'); g.wait_for_selector('.tabbar')
@@ -102,5 +119,11 @@ with sync_playwright() as pw:
             x = g.locator('.pai-gradino[data-g="%d"][aria-pressed=false]' % taglio); x.count() and x.click()
             salva(g); foto.append(g.evaluate("() => Studio.pkPiani().filter(p => PianiAI.eAI(p)).flatMap(p => p.giorni.flatMap(x => x.voci.map(v => [x.data, v.ora, v.min, v.k.replace(/\\.r\\d+/, '')].join()))).sort()"))
         ok(len(foto[0]) > 50 and foto[0] == foto[1] == foto[2], 'F10 tre «Ricalcola» di fila, %d h, %s: stesso calendario' % (ore, 'taglio %d' % taglio if taglio else 'senza tagli'), [len(set(x) ^ set(y)) for x, y in zip(foto, foto[1:])]); c.close()
+    # F9, la frase: un piano solo, più d'uno, «dell’8» e «dell’11», giorno tolto dai giorni di studio, data cambiata
+    c, g = nuovo([BIO], GIORNO[14], INDIETRO); apri(g); r = g.evaluate("""() => { const P = (cod, date, o = {}) => { const tutti = [0, 1, 2, 3, 4, 5, 6].map(x => ({ giornoSettimana: x, oraInizio: '08:00', oraFine: '21:00' })), v = { materiaCodice: cod, dataTarget: '2027-01-23', giorniFinale: 7, finestreSettimanali: tutti };
+        return { fuori: [], n: { vincoliAI: { ...v, finestreSettimanali: tutti.filter(x => x.giornoSettimana !== o.tolto) }, unita: [], giorni: (o.resta || []).map(d => ({ data: d, voci: [{ k: 'x~FIN~1', t: '📚 q' }] })) }, r: { data: o.data || '2027-01-23', rim: new Set(), s: { meta: [] }, p: { vincoliAI: v, giorni: date.map(d => ({ data: d, voci: [{ k: 'x~FIN~1', t: '📚 q' }] })) } } }; }, F = (...l) => ContiRicalcolo.avanti(l).join('|');
+      return [F(P('BIO', ['2027-01-09'])), F(P('BIO', ['2027-01-08', '2027-01-11'])), F(P('BIO', ['2027-01-09']), P('ECO', ['2027-01-20'])), F(P('BIO', ['2027-01-09'], { tolto: 6 })), F(P('BIO', ['2027-01-09'], { data: '2027-02-01' })), F(P('BIO', ['2027-01-09'], { resta: ['2027-01-09'] }))]; }""")
+    ok(r[0] == 'Sparisce il quiz cumulativo del 9 gennaio: quel giorno le ore non bastano.' and r[1] == 'Spariscono i quiz cumulativi dell’8 gennaio e dell’11 gennaio: in quei giorni le ore non bastano.', 'F9 un piano solo: senza materia, «dell’8» e «dell’11»', r)
+    ok(r[2].startswith('Spariscono i quiz cumulativi di Biologia del 9 gennaio e di ') and r[2].endswith(' del 20 gennaio: in quei giorni le ore non bastano.') and r[3:] == ['', '', ''], 'F9 due piani; giorno tolto, data cambiata o quiz rimasto: niente frase', r); c.close()
     b.close()
 srv.shutdown(); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); raise SystemExit(1 if err else 0)

@@ -13,15 +13,17 @@ const Ricalcola = (() => {
 
   /** Divide i minuti di ogni giorno fra i piani con l'esame non ancora passato: peso = lavoro che manca ÷ giorni che mancano, contati fino
    *  all'inizio della settimana finale (dopo non entrano argomenti nuovi); almeno un'ora al giorno per i ripassi. `forza` alza chi al primo giro non ci sta. Una parte sotto i 45′ non contiene una lezione: resta in credito e quel giorno passa agli altri. */
-  function dividi(oggi: string, l: { fine: string; nuovi: string; min: number; tetto: number; forza: number }[], minuti: (d: string) => number): Map<string, number>[] {
+  function dividi(oggi: string, l: { fine: string; nuovi: string; min: number; tetto: number; forza: number; prova?: false | ((d: string) => number) }[], minuti: (d: string) => number): Map<string, number>[] {
     const out = l.map(() => new Map<string, number>()), resto = l.map(x => x.min), credito = l.map(() => 0), giorni = (a: string, b: string) => Math.round((daYmd(b).getTime() - daYmd(a).getTime()) / 864e5);
     const ultimo = l.reduce((a, x) => x.fine > a ? x.fine : a, oggi);
     for (let d = oggi; d < ultimo; d = ymd(piuGiorni(daYmd(d), 1))) {
-      const T = Math.max(0, minuti(d)), peso = l.map((x, i) => d < x.fine ? Math.max(60, x.forza * resto[i] / (d <= x.nuovi ? giorni(d, x.nuovi) + 1 : giorni(d, x.fine))) : 0), P = peso.reduce((a, b) => a + b, 0); if (!P || !T) continue;
+      let T = Math.max(0, minuti(d));
+      l.forEach((x, i) => { const p = Math.min(T, x.prova ? x.prova(d) : 0); out[i].set(d, p); T -= p; });
+      const peso = l.map((x, i) => d < x.fine ? Math.max(60, x.forza * resto[i] / (d <= x.nuovi ? giorni(d, x.nuovi) + 1 : giorni(d, x.fine))) : 0), P = peso.reduce((a, b) => a + b, 0); if (!P || !T) continue;
       peso.forEach((x, i) => { credito[i] = peso[i] ? credito[i] + T * x / P : 0; });
       let vivi = l.map((_, i) => i).filter(i => peso[i] && credito[i] >= BLOCCO); if (!vivi.length) vivi = [credito.indexOf(Math.max(...credito.filter((_, i) => peso[i])))];
       const C = vivi.reduce((t, i) => t + credito[i], 0); let avanza = T;
-      vivi.forEach((i, k) => { const a = Math.min(l[i].tetto, avanza, k === vivi.length - 1 ? avanza : Math.round(T * credito[i] / C / 5) * 5); avanza -= a; out[i].set(d, a); credito[i] -= a; resto[i] = Math.max(0, resto[i] - a * .85); });
+      vivi.forEach((i, k) => { const a = Math.min(l[i].prova && giorni(d, l[i].fine) < 2 ? 60 : l[i].tetto, avanza, k === vivi.length - 1 ? avanza : Math.round(T * credito[i] / C / 5) * 5); avanza -= a; out[i].set(d, a + out[i].get(d)!); credito[i] -= a; resto[i] = Math.max(0, resto[i] - a * .85); });
     }
     return out;
   }
@@ -36,9 +38,10 @@ const Ricalcola = (() => {
   async function giro(rr: RigaR[], T: number, vincoli: (r: RigaR) => VincoliPianoAI, occ: IntervalloOcc[]): Promise<EsitoR[]> {
     const oggi = ymd(new Date()), l = [...rr].sort((a, b) => a.data < b.data ? -1 : 1), vv = l.map(vincoli), forza = l.map(() => 1); let meglio: EsitoR[] = [], voto = Infinity;
     const min = (d: string) => T - PianiAI.minutiAltriPiani(d);
+    let riserva = false;
     // fino a 3 divisioni: chi ha attività fuori calendario pesa di più, si tiene quella che ne lascia meno (le lezioni contano dieci volte)
     for (let giri = l.length > 1 ? 3 : 1; giri && voto; giri--) {
-    const messe = [...occ], out: EsitoR[] = [], parti = dividi(oggi, l.map((r, i) => ({ fine: r.data, nuovi: Pianificatore.finDi(vv[i]).fineNuovi, forza: forza[i], tetto: vv[i].personalizzata ? 840 : Pianificatore.configLivello(vv[i].livelloIntensita || 3).oreRealiMax * 60,
+    const messe = [...occ], out: EsitoR[] = [], parti = dividi(oggi, l.map((r, i) => ({ fine: r.data, prova: riserva && ((d: string) => Pianificatore.riservaDi({ ...vv[i], nuovi: 0 }, d)), nuovi: Pianificatore.finDi(vv[i]).fineNuovi, forza: forza[i], tetto: vv[i].personalizzata ? 840 : Pianificatore.configLivello(vv[i].livelloIntensita || 3).oreRealiMax * 60,
       min: Pianificatore.daFare(vv[i], unita(r.p).map(u => ({ ...u, minutiBase: u.minutiBase * r.s!.ritmo })), r.s!.fatti) })), min);
     for (const [i, r] of l.entries()) {
       const x = await AdattaPiano.prepara(r.p, vv[i], undefined, { s: r.s, dip: { occupato: async () => messe, minutiAltriPiani: d => T - (parti[i].get(d) || 0) } }), n = x.n!;
@@ -48,6 +51,8 @@ const Ricalcola = (() => {
     }
     const resto = out.map(resta), t = resto.reduce((a, b) => a + b, 0); if (t < voto) { voto = t; meglio = out; }
     resto.forEach((x, i) => { if (x) forza[i] *= 1.8; });
+    // 26/12 (R45): una prova sparirebbe ancora: altre 3 divisioni che mettono da parte prima i minuti delle prove di ogni giorno, dall'esame più vicino. Senza, un piano poteva avere zero minuti il giorno della sua simulazione
+    if (giri < 2 && !riserva && l[1] && meglio.some(perse) && vv.some(v => v.nuovi! > -1)) { riserva = true; giri = 4; forza.fill(1); }
     }
     return meglio;
   }

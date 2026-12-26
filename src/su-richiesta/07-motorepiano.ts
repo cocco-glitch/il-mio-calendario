@@ -40,7 +40,7 @@ const MotorePiano = (() => {
   /** 28/12 (R43): `inizio` = settimana finale scelta alla creazione (simulazioni e cumulativi restano dove sono); `fineNuovi` = ultimo giorno per le lezioni nuove, che «Ricalcola» può portare più avanti (`v.nuovi`). */
   const finDi = (v: VincoliPianoAI) => ({ inizio: finestraFinale(v.dataTarget, giorniFin(v)).inizio, fineNuovi: finestraFinale(v.dataTarget, Math.min(giorniFin(v), v.nuovi ?? 30)).fineNuovi });
   /** I minuti che le lezioni nuove lasciano a simulazioni (120), revisioni e cumulativi (90) dentro la settimana finale. */
-  const riservaDi = (v: VincoliPianoAI, d: string) => v.nuovi == null || d < finDi(v).inizio ? 0 : diff(d, v.dataTarget) % 3 ? 90 : 120;
+  const riservaDi = (v: VincoliPianoAI, d: string) => v.nuovi == null || d < finDi(v).inizio || diff(d, v.dataTarget) < 2 ? 0 : diff(d, v.dataTarget) % 3 ? 90 : 120;
   /** 23/12: siamo già nella settimana finale, niente argomenti nuovi. */
   const chiuso = ({ vincoliAI: v }: PkPianoAI, oggi: string) => finDi(v).fineNuovi < oggi;
   /** Scout B2 19/12: settimana finale proporzionale ai giorni rimasti, decisa alla creazione del piano e salvata nei vincoli; si ricalcola solo se «Ore e livello» sposta la data (B2, 20/12).
@@ -378,10 +378,10 @@ const MotorePiano = (() => {
     }
     // B (ricalcolo): le parti già studiate escono dalla coda; quella a metà resta con i soli minuti mancanti
     for (const c of coda.slice()) {
-      const q = quotaFatta(fatti, c.u.uid, LV.filter(l => l >= c.liv && l <= c.fino)) * c.parti; if (!q) continue;
+      const q = quotaFatta(fatti, c.u.uid, LV.filter(l => l >= c.liv && l <= c.fino)) * c.parti, fatte = Math.floor(q + .05); if (!q) continue;   // la quota è al centesimo: 1 su 3 = 0,33, cioè 0,99 parti (R45)
       c.intero = [c.min, c.parti, q / c.parti];
-      if (c.parte <= Math.floor(q + 1e-9)) { coda.splice(coda.indexOf(c), 1); chiudi(c, (fatti[c.u.uid + '~L' + c.liv] || { data: o.oggi }).data); }
-      else if (c.parte === Math.floor(q) + 1 && q % 1 > 0.05) c.min = Math.max(15, Math.round(c.min * (1 - q % 1) / 5) * 5);
+      if (c.parte <= fatte) { coda.splice(coda.indexOf(c), 1); chiudi(c, (fatti[c.u.uid + '~L' + c.liv] || { data: o.oggi }).data); }
+      else if (c.parte === fatte + 1 && q - fatte > .05) c.min = Math.max(15, Math.round(c.min * (1 - q + fatte) / 5) * 5);
     }
     /** 23/12 (B-3): il calo di dopo pranzo vale solo se nel giorno resta mezz'ora fuori dal calo; se no si studia lì, meglio che un piano vuoto. */
     const conCalo = (g: GiornoCapacita, da = 0) => !(pers && coda.length) && g.finestre.reduce((s, [a, b]) => (b = Math.min(b, lim), s + Math.max(0, Math.min(b, da || DIP[0]) - a) * (da ? 0 : 1) + Math.max(0, b - Math.max(a, DIP[1]))), 0) >= 30;
@@ -681,7 +681,7 @@ const MotorePiano = (() => {
   }
 
   return {
-    quotaFatta, quotaParti, daFare, NOMI_G, finDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
+    quotaFatta, quotaParti, daFare, NOMI_G, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
     ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0, compilaTimelineNeuro, creaPiano, scala, MAX_TOKEN_MAPPA, pulisci, scartoPagine, modalitaOffloading };
 })();
 Object.assign(Pianificatore, MotorePiano);

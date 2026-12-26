@@ -96,6 +96,7 @@ const ContiRicalcolo = (() => {
   }
   /** Un taglio che toglie una simulazione che senza tagli ci sarebbe non si consiglia. */
   const tiene = (x: EsitoR[], base: EsitoR[]): boolean => { const k = simulazioni(x); return simulazioni(base).every(y => k.includes(y)); };
+  const elenca = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ' e $1');
   const alGiorno = (d: string) => { const g = +d.slice(8); return (g === 8 || g === 11 ? 'all’' : 'al ') + (g === 1 ? '1°' : g) + ' ' + fmt(daYmd(d), { month: 'long' }); };
   /** Quante ore servono e quante ce ne sono; se bastano e resta fuori qualcosa, il motivo vero: ultimi giorni, limite dell'intensità, o quiz che aspettano la loro lezione. */
   function ore(e: EsitoR[], servono: number, hai: number, L: number): string {
@@ -112,7 +113,11 @@ const ContiRicalcolo = (() => {
     const q = l.reduce((t, { n, fuori }) => t + n.unita.filter(u => !fuori.some(f => f.uid === u.uid) && [' · Elab', ' · Appl', ' · Tran'].some(k => (n.nota || '').includes(u.titolo + k))).length, 0);
     if (q && l.some(x => x.fuori[0])) out.push('Restano fuori anche quiz o mappe di ' + plurale(q, 'altro argomento', 'altri argomenti') + '.');
     const m = l.flatMap(({ r }) => r.s!.meta.filter(c => /~L1$/.test(c)).flatMap(c => (r.p.unita || []).concat(r.p.unitaFuori || []).filter(u => u.uid + '~L1' === c && !r.rim.has(u.uid)).map(u => u.titolo)));
-    if (m[0]) out.push(plurale(m.length, 'Lezione fatta', 'Lezioni fatte').replace(/^\d+ /, '') + ' a metà: ' + (m.length > 4 ? m.slice(0, 3).join(', ') + ' e altre ' + (m.length - 3) : m.join(', ').replace(/, ([^,]*)$/, ' e $1')) + '. La parte che manca è di nuovo da fare.');
+    if (m[0]) out.push(plurale(m.length, 'Lezione fatta', 'Lezioni fatte').replace(/^\d+ /, '') + ' a metà: ' + (m.length > 4 ? m.slice(0, 3).join(', ') + ' e altre ' + (m.length - 3) : elenca(m)) + '. La parte che manca è di nuovo da fare.');
+    // 26/12 (R45): il quiz cumulativo che c'era e non c'è più, in un giorno in cui si studia (se il giorno è stato tolto il motivo è un altro)
+    const c = l.flatMap(({ n, r }) => r.data !== r.p.vincoliAI.dataTarget ? [] : r.p.giorni.filter(({ data: d, voci }) => d > ymd(new Date()) && voci.some(v => /^📚/.test(v.t)) && n.vincoliAI.finestreSettimanali.some(f => f.giornoSettimana === daYmd(d).getDay()) && !n.giorni.some(x => x.data === d && x.voci.some(v => /~FIN~/.test(v.k))))
+      .map(g => (l[1] ? 'di ' + nomeMateria(n.vincoliAI.materiaCodice) + ' ' : '') + alGiorno(g.data).replace('a', 'de')));
+    if (c[0]) out.push((c[1] ? 'Spariscono i quiz cumulativi ' : 'Sparisce il quiz cumulativo ') + elenca(c) + (c[1] ? ': in quei giorni' : ': quel giorno') + ' le ore non bastano.');
     return out;
   }
   const nessuna = (nomi: string[]): string => 'Per ' + nomi.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.';

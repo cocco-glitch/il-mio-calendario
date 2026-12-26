@@ -186,6 +186,15 @@ await t('R11 quota delle parti finite quando le altre sono uscite dal piano: tit
   const f = (d, x) => { const o = {}; sb.AdattaPiano.conSvolto(PIANO(), o, new Map([['U1~L1', { tot: 32, fatto: 0, data: OGGI, fin: 32, v: [], d }]]), x || [], [], OGGI); return o['U1~L1'].quota; };
   eq([f([v('-1', ' (1/2)')]), f([v('-1', ' (1/2)')], [lz('U1', 4)]), f([v('-1', ' (1/2)'), v('-2', ' (2/2)')])], [.5, 1, 1], 'a metà; finita nei materiali; finita a mano');
 });
+const casi12 = new Set();
+await t('R12 (R45) una parte finita su N, con la quota arrotondata al centesimo (0,33 per 1 su 3): non torna in calendario, le altre restano intere', async () => {
+  for (const cod of ['BIO', 'ECO']) for (const base of [60, 90, 120, 150, 180, 240]) for (let k = 1; k < 6; k++) {
+    const u = LIBRI[cod](2).map(x => ({ ...x, minutiBase: base })), fa = async fatti => (await P.creaPiano(V(cod, { personalizzata: undefined, livelloIntensita: 2, maxOreGiorno: 4, dataTarget: '2027-02-20', gradino: 1 }), { oggi: OGGI, adesso: '08:00', unita: u, pid: 'ai-x', rev: 1, fatti })).piano.giorni.flatMap(g => g.voci).filter(v => v.uid === u[0].uid && v.livelloCognitivo === 1 && !v.isRipassoFSRS);
+    const a = await fa({}), n = a.length;
+    const q = Math.round(k / n * 100) / 100, b = await fa(Object.fromEntries([1, 2, 3, 4].map(l => [u[0].uid + '~L' + l, { quota: q, data: OGGI }]))); casi12.add(n); eq(b.map(v => v.min), a.slice(k).map(v => v.min), cod + ' ' + k + ' su ' + n + ' (quota ' + q + ')');
+  }
+  vero(casi12.has(3), 'la prova copre le tre parti: ' + [...casi12]);
+});
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
 });
