@@ -40,7 +40,7 @@ with sync_playwright() as p:
        'concluso, il richiamo diventa un appunto collegato al passo della sessione (%s)' % r)
     ok('Richiamo salvato negli Appunti.' in pg.evaluate("() => window.__avvisi"), 'un avviso dice dove ritrovarlo')
     # a sessione finita il richiamo non si riapre dall'interfaccia: la stessa sessione riscritta passa dalla funzione
-    pg.evaluate("() => Appunti.daRichiamo('sor-u199', 'ATP, energia, trasporto, pompa sodio-potassio.', 'B2.2')")
+    pg.evaluate("() => RichiamoFinale.daRichiamo('sor-u199', 'ATP, energia, trasporto, pompa sodio-potassio.', 'B2.2')")
     r = pg.evaluate(RICH)
     ok(len(r) == 1 and 'pompa sodio-potassio' in r[0]['x'], 'stessa sessione riscritta: stesso appunto aggiornato, niente doppioni (%d)' % len(r))
     pg.evaluate("() => document.querySelectorAll('.foglio-sfondo, .visore').forEach(x => x.remove())")

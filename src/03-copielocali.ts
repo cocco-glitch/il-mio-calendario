@@ -65,11 +65,6 @@ const CopieLocali = (() => {
   }
   /** Chiamata da Stato.unisci con la fotografia di PRIMA (già in testo: i record si modificano sul posto dopo). */
   function primaDiUnire(testo: string, n: number): void { void scrivi('unione', testo, n, 'u-' + Date.now()); }
-  /** 27/12 (trovato da G): prima di «Ripristina tutto», anche per un elemento solo. Si rilegge e si confronta: false = non c'è, o non è uguale (memoria piena). Ciò che cambia intanto entra: si rifà. */
-  async function primaDiRipristinare(): Promise<boolean> {
-    const k = 'r-' + Date.now(); for (let i = 0; i < 9; i++) { const v = Stato.ver, l = Stato.esportaTutto(), t = JSON.stringify(l); if (!await scrivi('ripristino', t, elementi(l), k) || JSON.stringify(await leggi(k).catch(() => 0)) !== t) return false; if (v === Stato.ver) return true; }
-    return false;
-  }
   /** P8 (21/12): il cestino delle lapidi magre (Stato.snellisci), UNA copia che cresce con i record interi prima di alleggerirli.
    *  Tetto: 4 MB di testo prima della compressione; oltre, escono per primi i record eliminati da più tempo (updatedAt più basso),
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
@@ -147,5 +142,5 @@ const CopieLocali = (() => {
     setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
     setInterval(() => void giornaliera(), 3600000);
   }
-  return { giornaliera, primaDiUnire, primaDiRipristinare, cestino, adotta, elenco, leggi, daRipristinare, avvia };
+  return { giornaliera, primaDiUnire, scrivi, elementi, cestino, adotta, elenco, leggi, daRipristinare, avvia };
 })();

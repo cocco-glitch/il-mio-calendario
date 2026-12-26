@@ -47,11 +47,11 @@ with sync_playwright() as p:
     ok(k1 != k0 and ha(r['suo']) and ha(r['altroLiv']) and not ha(r['altraUnita']) and not ha(r['altroPiano']), 'V1 dopo «Ricalcola» (%s → %s) lo ritrovano le voci della stessa unità, non le altre (%s)' % (k0, k1, r))
 
     # V2: richiamo di fine lezione
-    pg.evaluate("() => { const x = L.voce('ai-eco', 'U1', 1); Appunti.daRichiamo('lez:' + x.v.k, 'Supply equals demand', x.v.k, 'Richiamo · Market equilibrium'); }")
+    pg.evaluate("async () => { await caricaChunk('richiamo.js', () => typeof RichiamoFinale !== 'undefined'); const x = L.voce('ai-eco', 'U1', 1); RichiamoFinale.daRichiamo('lez:' + x.v.k, 'Supply equals demand', x.v.k, 'Richiamo · Market equilibrium'); }")
     t = pg.evaluate("() => L.testi('ai-eco', 'U1', 3)"); ok('Appunto: Richiamo · Market equilibrium' in t and any(x.startswith('Nuovo appunto') for x in t), 'V2 il richiamo si ritrova dalla voce e «Nuovo appunto» resta (%s)' % t)
     scrivi('ai-eco', 'U1', 3, 'Shifts of the curve.'); t = pg.evaluate("() => L.testi('ai-eco', 'U1', 3)"); ok(sum(x.startswith('Appunto: ') for x in t) == 1 and not any('Richiamo ·' in x and x.startswith('Appunto') for x in t), 'V2 con un appunto vero, il menu apre quello (%s)' % t)
 
-    pg.evaluate("() => { const x = L.voce('ai-eco', 'U1', 1); Appunti.daRichiamo('lez:' + x.v.k, 'Supply equals demand, again', x.v.k); }")
+    pg.evaluate("async () => { await caricaChunk('richiamo.js', () => typeof RichiamoFinale !== 'undefined'); const x = L.voce('ai-eco', 'U1', 1); RichiamoFinale.daRichiamo('lez:' + x.v.k, 'Supply equals demand, again', x.v.k); }")
     ok(any(x.startswith('Appunto: Market') for x in pg.evaluate("() => L.testi('ai-eco', 'U1', 3)")), 'V2 … anche se il richiamo è stato riscritto dopo')
     # il titolo somiglia a un passo di un corso a schede: il legame con la voce non si perde al salvataggio
     r = pg.evaluate("() => { const a = Stato.tutti('appunto').find(x => /Shifts/.test(x.testo)), f = Carte.collega; Carte.collega = () => ({ sub: 'B-1.1' }); try { Appunti.salva({ ...a }); } finally { Carte.collega = f; } return Stato.prendi(a.id).sub === a.sub; }")

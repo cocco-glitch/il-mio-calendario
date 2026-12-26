@@ -40,5 +40,10 @@ const Riepilogo = (() => {
     if (c.nuovi + c.aggiornati) avviso(chi + ': ' + frase(c) + '.', 8000);
     return n;
   }
-  return { conta, frase, unisci };
+  /** 27/12 (trovato da G): prima di «Ripristina tutto», anche per un elemento solo. Si rilegge e si confronta: false = non c'è, o non è uguale (memoria piena). Ciò che cambia intanto entra: si rifà. 26/12: qui da 03-copielocali.ts (spazio in app.js), serve solo a backup.js. */
+  async function primaDiRipristinare(): Promise<boolean> {
+    const k = 'r-' + Date.now(); for (let i = 0; i < 9; i++) { const v = Stato.ver, l = Stato.esportaTutto(), t = JSON.stringify(l); if (!await CopieLocali.scrivi('ripristino', t, CopieLocali.elementi(l), k) || JSON.stringify(await CopieLocali.leggi(k).catch(() => 0)) !== t) return false; if (v === Stato.ver) return true; }
+    return false;
+  }
+  return { primaDiRipristinare, conta, frase, unisci };
 })();

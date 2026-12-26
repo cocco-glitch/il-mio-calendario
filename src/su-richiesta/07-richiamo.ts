@@ -31,7 +31,7 @@ const RichiamoFinale = (() => {
         if(occupato)return;occupato=true;
         try{if(account!==localStorage.getItem('imc-email'))throw Error('Account cambiato.');if(StudiaOra.daRitentare()){await StudiaOra.riprova();ultimo=Promise.resolve();}await ultimo;const s=StudiaOra.leggi();if(!s || s.id!==iniziale.id)throw Error('Sessione cambiata.');
           const i=s.voci.findIndex(v=>SessioneStudio.chiave(v)===chiave);if(i<0)throw Error('Attività cambiata.');
-          if(!s.voci[i].fatto)await StudiaOra.segnaFatto(i);const extra=carta(),ap=Appunti.daRichiamo(iniziale.id,campo.value+extra,s.voci.find(x=>x.k)?.k);f.chiudi();if(ap)avviso(extra?'Richiamo salvato negli Appunti, con la tua domanda come flashcard.':'Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));
+          if(!s.voci[i].fatto)await StudiaOra.segnaFatto(i);const extra=carta(),ap=daRichiamo(iniziale.id,campo.value+extra,s.voci.find(x=>x.k)?.k);f.chiudi();if(ap)avviso(extra?'Richiamo salvato negli Appunti, con la tua domanda come flashcard.':'Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));
         }catch(e){errore(e);}finally{occupato=false;}
       }},'Concludi richiamo'))});
   }
@@ -45,7 +45,17 @@ const RichiamoFinale = (() => {
       h('button.btn.neutro',{onclick:()=>void caricaChunk('studio-verifica.js',()=>typeof Rubrica!=='undefined').then(()=>caricaProblemi().catch(()=>0)).then(()=>{if(typeof Rubrica==='undefined')return;
         const cc=u?.concettiChiave||[],r=Rubrica.valuta(campo.value,cc);
         esito.replaceChildren(...cc.map(x=>{const d=r.dubbi.find(y=>y[0]===x);return h('li',null,(r.coperti.includes(x)?'✓ ':d?'? ':'○ ')+x+(d?'. '+d[1]:''));}),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));},(e:Error)=>avviso('Non disponibile: '+e.message+'.'))},'Confronta'),esito,
-      h('button.btn',{onclick:()=>{const ap=Appunti.daRichiamo(id,campo.value,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
+      h('button.btn',{onclick:()=>{const ap=daRichiamo(id,campo.value,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
   }
-  return { apri, lezione };
+  /**
+   * U-199: il «Richiamo finale» scritto in una sessione diventa un appunto da rileggere: uno per sessione (riscriverlo lo
+   * aggiorna), collegato al primo passo della sessione. Testo vuoto: niente appunto.
+   */
+  function daRichiamo(sessione: string, testo: string, sub?: string, titolo?: string): Appunto | null {
+    if (!testo.trim()) return null;
+    const id = 'ap-rich-' + Carte.hash(sessione), prima = Stato.prendi<Appunto>(id);
+    const a = prima && !prima.deleted ? { ...prima, testo } : Appunti.nuovo({ id, titolo: titolo || 'Richiamo finale · ' + fmt(new Date(), { day: 'numeric', month: 'short' }), testo, sub, subMano: sub ? 1 : undefined });
+    Appunti.salva(a); return a;
+  }
+  return { apri, lezione, daRichiamo };
 })();
