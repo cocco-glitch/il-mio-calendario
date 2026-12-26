@@ -108,3 +108,8 @@
 ## 09:52Z
 - inizio 09:47:26Z. Commit locali: 80f13419 elenco delle funzioni di Studio, 2f29bec1 home_rami nel fumo WebKit.
 - stato: pre-push della Home 38 verdi, 0 rossi alle 09:50Z. Decisione di B: pagina di prova con Home e barra insieme.
+
+## 10:00Z
+- fatto: cinque voci, ingranaggio in alto, riga «Appunti e mappe» in Studio, «Layout di prima» in due tocchi. 13 minuti misurati.
+- verifica: barra_rami verde a 360, 414, 820 e 1180 px, chiaro e scuro, testo x1,3. Mancano WebKit, iPhone, VoiceOver, suite a interruttore spento.
+- decisione di B: rami.js 6,5 KB; app.js di main resta a 301 KB.
