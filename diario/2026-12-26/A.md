@@ -92,3 +92,9 @@
 ## 06:00Z
 - stato: hash previsto entro le 06:15Z, sopra afccafb4.
 - scelta: allo scadere l'elemento resta valido; se lo script arriva tardi (40 s) la sincronizzazione riparte da sola.
+
+## 06:14Z
+- commit 843aa7b0, locale, sopra afccafb4; spinta prevista 06:21Z.
+- scoperta: il tempo massimo da solo non bastava, Chromium aggancia il tentativo dopo alla richiesta appesa. Dopo uno scaduto l'indirizzo cambia (?n=1).
+- prove: appeso = errore dopo 25 s e poi sincronizza (rossa prima); arrivo a 40 s = sincronizza da sola; tardivo = 0 errori, un accesso solo; in tempo = una richiesta sola. app.js +121 byte, 308.000 su 309.248.
+- chiesto da B: uscita o cambio di account durante l'attesa, poi arrivo tardivo = niente si ricollega.
