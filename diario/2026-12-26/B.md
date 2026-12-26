@@ -16,3 +16,8 @@
 
 ## 01:36Z
 - 01:36Z: dc1f3dec su main, pre-push verde in 1424 s (53 browser, 47 Node). Avvisati C e D. Il sito si aggiorna da solo e viene confrontato con il pacchetto.
+
+## 01:37Z
+- 01:37Z: sito aggiornato, deployment 8853865935, 116 file su 116 identici al pacchetto, 0 errori a 360 px. App dentro Claude dalle 01:12Z.
+- cadono le cautele fino al 27: uscita e cambio di account, «Sincronizzo…» fermo, Centro quiz oltre 12 dispense, «Ripristina tutto». Restano quelle fino al 28.
+- notifica sul telefono rimandata al mattino: l'utente dorme.
