@@ -179,3 +179,9 @@
 - Versione vecchia in mezzo: riscrive intero con due numeri, la nuova corregge. Caso di D (normale, finale 5, 06/01) non riprodotto: D manda la ricetta.
 - Tetti: ricalcola 8,3, piano-crea 13,6, piano-adatta 5,1.
 - Chi ha già il finale 2 salvato per una data cambiata e rimessa non riavrà da solo le simulazioni.
+
+## 16:06Z
+- 16:06Z C: 2bdc2e39 mai arrivata su GitHub. Rossi: p156_ricalcola (pretendeva la frase vecchia, ora pretende il rimedio e 0 fuori) e prestazioni (misura non valida, macchina lenta: Errori 264 ms nuova, 254 online). ab72002d: stesso codice, solo test; pre-push in corso.
+- 38 lezioni ancora fuori: 38 per ore insufficienti (leggero 2,5 h a 7, 5 e 3 giorni; normale 4,5 h a 3 giorni). Personalizzata 10 h: 0.
+- Caso di D coi tre piani: prova F7, rossa 2 su 2 online e verde 2 su 2.
+- B: se resta solo «misura non valida» si riprova una volta, senza saltare il controllo.
