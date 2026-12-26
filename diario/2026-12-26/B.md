@@ -211,3 +211,7 @@
 ## 16:33Z
 - 16:33Z C: terza misura di velocità non valida (Oggi 154/154, Errori 257/272 nuova/online); pacchetto in pagina privata, con l'ok dell'utente dato a C.
 - B: sha256 uguali, testa ab72002d, padre 78095470; tetti e prove cambiate riletti. Pre-push intero in corso da qui, niente saltato.
+
+## 16:48Z
+- 16:47Z B: pre-push intero verde in 836 s, prestazioni valida e verde. Avvisato D (C1-C7, S1-S5); test completi fino alle 17:20Z circa.
+- La messa online aspetta CI verde, sì di D e l'ok esplicito dell'utente.
