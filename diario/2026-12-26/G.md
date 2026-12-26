@@ -31,3 +31,8 @@
 - verifica: 17 calendari su 17 identici in due giri a 4, 3,5, 3 e 2 ore; H7 rosso a 4 e 3,5 ore sull'app di adesso, H4 passa a vuoto, H1 e H2 rossi.
 - B: due impronte separate, orari e titoli, perché un altro commit di C cambia i titoli della settimana finale.
 - stato: aspetta gli hash di F, di C e del 28.
+
+## 00:55Z
+- verifica: orari e titoli separati, base 17 su 17; guasti messi apposta tutti visti. H8 (ogni revisione ha la simulazione il giorno prima) rosso in 2 casi su 17 sull'app di adesso.
+- avviso: nella scena del piano rifatto il limite 12 resta rosso finché manca la simulazione di Biologia, effetto previsto.
+- stato: aspetta gli hash.
