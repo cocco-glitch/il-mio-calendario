@@ -21,3 +21,8 @@
 - verifica: materialiPiano senza unitaFuori perde i quiz degli argomenti fuori calendario (3/12/60 → 0/11/54); passato a F.
 - difetto H, serio, già online: in «Ricalcola» un taglio, anche il «Consigliato», con poche ore toglie quiz cumulativo, simulazione e revisione senza avviso. Un piano: 12 su 12 fino a 2 ore al giorno, 0 su 24 da 2,5 in su; senza taglio mai.
 - B: nel 28 avviso prima di confermare e «Consigliato» solo a chi tiene la simulazione, a C; posto riservato dopo l'11/01.
+
+## 00:51Z
+- misura, tre piani, 2-4 ore in tutto: 0 tagli su 13 tengono tutte le simulazioni; senza taglio 3 su 3 da 3 ore in su, 1 su 3 a 2 ore.
+- quindi la regola decisa da B alle 00:49Z non curava il caso. Nuova: un taglio che toglie una simulazione che altrimenti ci sarebbe non è mai «Consigliato».
+- scena H pronta, limiti H1-H7, H1 e H2 rossi sull'app di adesso.
