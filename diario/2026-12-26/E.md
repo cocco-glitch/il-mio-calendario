@@ -44,3 +44,8 @@
 - B ripete sopra 491a4ec1: 0 rossi su 60, vivo a memoria piena 12 su 12 giusto.
 - D: con un disco che scrive in 400 ms l'avviso mancava sempre, 30 su 30. Soglie per la testa nuova: 30, 30, 0, 0, mai «aggiunto» a memoria piena. Guasto 14 visto: 14 su 14.
 - B: C unisce e spinge; A ricontrolla il ponte.
+
+## 03:55Z
+- commit 0daf5bf2, solo test: con la cura ingenua 6 rossi, con quella vera 0.
+- decisione di B: la correzione del ponte in 9f9b9d9d resta nel 28; 0daf5bf2 entra solo se il pre-push di C non è già partito.
+- 07-manoeditor.ts:616 non toccato, dopo l'11/01.
