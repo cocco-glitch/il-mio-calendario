@@ -311,3 +311,6 @@
 
 ## 22:10Z
 - 22:09Z CI b559523b: WebKit due_finestre (il test è bloccato dalla CSP, da riscrivere) e libro_altrove, un caso (a E). Il resto verde.
+
+## 22:22Z
+- UTENTE: «si» a «Wind non è più nella barra. Si riaccende da Impostazioni > Aspetto.» (layout nuovo).
