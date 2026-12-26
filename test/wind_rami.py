@@ -68,6 +68,11 @@ with sync_playwright() as p:
         y = g2.evaluate("() => { const l = %s; l.scrollTop -= 250; return Math.round(l.scrollTop); }" % L); g2.evaluate(DISEGNA); n = g2.evaluate("() => %s.lastElementChild.getBoundingClientRect().height" % L); g2.wait_for_function(ALTA, arg=n + 60); y1 = pos()
         g2.evaluate("() => { window.__basta = true; }"); g2.wait_for_function("() => %s.lastElementChild.textContent.endsWith('Fine.')" % L); salvate(g2); g2.evaluate('() => disegna()'); g2.evaluate(DISEGNA); y2 = pos()
         ok(a and abs(y1 - y) <= 2 and abs(y2 - y) <= 2, 'W14 a %d px si segue il fondo; chi legge più in alto resta dov’è, anche quando la risposta finisce e la pagina si ridisegna' % w, [a, y, y1, y2])
+        # difetto trovato da C (26/12): tornati in fondo mentre arriva un pezzo alto più di 40 px, si deve continuare a seguire
+        r = g2.evaluate("""async () => { const l = %s, due = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), m = Mascotte.messaggio('lei', 'Inizio. '), o = []; await due();
+          const cresce = async () => { m.textContent += 'Una riga della risposta che arriva tutta insieme. '.repeat(24); await due(); return l.scrollHeight - l.clientHeight - l.scrollTop; };
+          l.scrollTop = 1e6; await due(); o.push(await cresce()); l.scrollTop -= 300; await due(); const y = l.scrollTop; await cresce(); o.push(l.scrollTop - y); l.scrollTop = 1e6; await due(); o.push(await cresce(), await cresce()); return o.map(Math.round); }""" % L)
+        ok(all(abs(x) <= 2 for x in r), 'W14 a %d px pezzi alti: chi è in fondo li segue, chi è salito resta, chi torna in fondo ricomincia a seguire' % w, r)
         g2.evaluate("() => { %s.scrollTop = 0; }" % L); ok(g2.evaluate("() => { const m = %s.querySelector('.masc-msg'), r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === m; }" % L), 'W14 a %d px il primo messaggio si raggiunge' % w); c2.close()
     # W8
     for i in range(4): su(g); chiedi(g, 'Tema %d' % i)

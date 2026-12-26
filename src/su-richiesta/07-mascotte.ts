@@ -96,13 +96,13 @@ const Mascotte = (() => {
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
     if (chi === 'io') fondo = 0; return accoda(h('div.masc-msg.' + chi, null, testo));
   }
-  let fondo = 0;   // dove stava il fondo l'ultima volta che lo si è seguito; 1e6 = si sta leggendo più in alto
+  let fondo = 0;   // dove stava il fondo prima dell'ultima crescita: chi era lì lo segue, anche se il pezzo arrivato è alto
   /** Aggiunge alla chat e tiene il fondo in vista (all'apertura, mentre la risposta cresce, con la tastiera); chi è salito di oltre 40 px resta dov'è finché non torna in fondo, o scrive. */
   function accoda(e: HTMLElement): HTMLElement {
     const l = lista; if (!l) return e; l.append(e);
     const o = new ResizeObserver(() => {
       if (l.lastElementChild !== e) o.disconnect();
-      else if (l.scrollTop + 40 >= Math.min(fondo, l.scrollHeight - l.clientHeight)) { l.scrollTop = 1e6; fondo = l.scrollTop; } else fondo = 1e6;
+      else { const giu = l.scrollHeight - l.clientHeight; if (l.scrollTop + 40 >= Math.min(fondo, giu)) l.scrollTop = 1e6; fondo = giu; }
     }); o.observe(e); o.observe(l); return e;
   }
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
@@ -271,7 +271,7 @@ const Mascotte = (() => {
   const microfono = () => mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
   /** La pagina mostra un'altra chat: `m` diventa quella in cui si scrive. */
   function mostraChat(m: Turno[]): void { storia = m; lista?.replaceChildren(); for (const x of m) messaggio(x.role === 'user' ? 'io' : 'lei', x.content); }
-  function apri(prima?: string, voce = false): void {
+  function apri(prima?: string, voce?: boolean): void {
     const l = lettore(), era = [lista, campo, mic, ant] as const, { saluto, campo: c } = pezzi(invia);
     const corpo = h('div.modulo.masc-corpo', null,
       h('div.masc-testa', null, saluto, h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')),
