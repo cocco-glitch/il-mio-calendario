@@ -163,3 +163,8 @@
 - esito: 78095470 SÌ condizionato alla CI verde; src e public identici a main; nessun controllo tolto o indebolito; ripristina_copia provato con tre guasti messi apposta (lento, copia mancante, copia doppia).
 - prova mancante: suite intera; frequenza del rosso raro di cambio_account.
 - attesa: testa di G; il suo atteso resta indipendente da test/comune_rami.py.
+
+## 13:05Z
+- prova: atteso di B11 scritto prima di vedere il codice. Ordine per ora, poi per piano; finito oggi, l'arretrata più vecchia fra tutti i piani; fuori simulazioni passate, FLASHCARD e piani a esame passato; livello più basso dello stesso argomento prima.
+- B: livello più basso spostato dopo oggi = non si nomina nel layout nuovo; contato a parte per 60ca45a8, condizione per la testa dopo.
+- attesa: 60ca45a8, 14:55Z.
