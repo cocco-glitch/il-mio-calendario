@@ -1651,7 +1651,10 @@ await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove v
   vero(!/'📥 Importa quiz da Drive'/.test(leggi('07-studio.ts')) && /conImportaQuiz\(\(\) => ImportaQuiz\.gestisci\(\)\)/.test(leggi('07-studio.ts')), 'import solo in «Crea» (03/12) + «Sposta quiz importati» in Studio');
 });
 
-await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsiasi), formato ampliato, validatore', async () => {
+// File veri facoltativi (test/fixtures/*.json, mai nel repo). 26/12: il nome della prova dice quanti ne ha letti, così uno zero non sembra una copertura
+const FIX_VERI = path.join(path.dirname(SRC), 'test', 'fixtures');
+const reali = fs.existsSync(FIX_VERI) ? fs.readdirSync(FIX_VERI).filter(x => /quiz_e_calendario.*\.json$/i.test(x)) : [];
+await t(`v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsiasi), formato ampliato, validatore (file veri, facoltativi: letti ${reali.length})`, async () => {
   const sb = globalThis.__ID_SANDBOX; vero(!!sb, 'sandbox ImportaDrive'); if (!sb) return;
   vm.runInContext(';this.ImportaParti = ImportaParti;', sb);
   const ID = sb.ImportaDrive, IP = sb.ImportaParti;
@@ -1713,14 +1716,10 @@ await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsia
   vero(rv.bloccanti.length === 0, 'gli avvisi non bloccano');
   vero(IP.bloccantiDomanda({ domanda: 'x', opzioni: ['a', 'b', 'c'], esatta: 0 }).some(x => /3 opzioni/.test(x)), 'opzioni ≠ 4 → bloccante');
   vero(ID.traduci({ meta: { stepId: 'biologia-3.3' }, quiz: [domanda(1, 1), { ...domanda(1, 2), opzioni: ['a', 'b', 'c'] }] }, '2026-11-19').scartate === 1, 'traduci: 3 opzioni scartata');
-  // file reali (facoltativi): test/fixtures/*.json
-  const FIX = path.join(path.dirname(SRC), 'test', 'fixtures');
-  const reali = fs.existsSync(FIX) ? fs.readdirSync(FIX).filter(x => /quiz_e_calendario.*\.json$/i.test(x)) : [];
   for (const f of reali) {
-    const j = JSON.parse(fs.readFileSync(path.join(FIX, f), 'utf8')), tr2 = ID.traduci(j, '2026-11-19');
+    const j = JSON.parse(fs.readFileSync(path.join(FIX_VERI, f), 'utf8')), tr2 = ID.traduci(j, '2026-11-19');
     vero(tr2.domande > 0 && /^B\d/.test(tr2.k), 'reale ' + f + ': ' + tr2.k + ' · ' + tr2.domande + ' domande, ' + tr2.scartate + ' scartate');
   }
-  if (!reali.length) console.log('    (nessun file reale in test/fixtures: saltati)');
 });
 
 await t('v0.59.2: DiagnosiQuiz — lettura chat, controlli, auto-fix, patch, prompt di correzione, piano', async () => {

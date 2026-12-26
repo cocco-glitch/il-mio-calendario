@@ -1,5 +1,5 @@
 """26/12/2026: il pre-push non aveva scelto altro_account con 06-drive.ts cambiato. Il criterio delle co-modifiche era spento (git rifiutava il formato e l'errore spariva) e un diff fallito valeva «niente da provare».
-Qui: un progetto finto con la sua storia git, poi un git finto che fallisce. Nessun browser, nessuna rete. Uso: python3 test/prepush_scelta.py"""
+Qui: un progetto finto con la sua storia git, poi un git finto che fallisce, e il gancio vero senza git, Python o script. Nessun browser, nessuna rete. Uso: python3 test/prepush_scelta.py"""
 import os, shutil, subprocess, sys, tempfile
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(RADICE, 'scripts')); import prepush
 err = []
@@ -35,4 +35,25 @@ rc, t = giro('inventata', due); ok(rc != 0 and 'niente da provare' not in t, 'un
 rc, t = giro(due, due); ok(rc == 0 and 'niente da provare' in t, 'nessun file cambiato: come prima, niente da provare', [rc, t])
 tre = cambia('docs/x.md', 'b\n'); rc, t = giro(due, tre); ok(rc == 0 and 'nessuno di codice: niente da provare' in t, 'solo documenti: come prima, niente da provare', [rc, t])
 rc, t = giro(None, None, RIGA % (due, '1' * 40)); ok(rc == 0 and 'E2E scelti' in t, 'ramo remoto che qui non si conosce: si confronta con main, come prima', [rc, t])
+# il gancio vero (.githooks/pre-push), con un `git push` vero verso un deposito qui accanto: senza git o Python la spinta si ferma, e il deposito non cambia
+LONTANO = os.path.join(D, 'lontano.git'); git('init', '-q', '--bare', LONTANO); os.makedirs(P + '/.githooks'); shutil.copy(os.path.join(RADICE, '.githooks', 'pre-push'), P + '/.githooks/pre-push'); os.chmod(P + '/.githooks/pre-push', 0o755)
+def spingi(nome, finti, togli=False, **amb):
+    """Spinge su un ramo nuovo. finti = programmi messi davanti nel PATH, col loro testo. Dice (uscita, testo, il ramo è arrivato?)."""
+    f = os.path.join(D, 'bin-' + nome); os.makedirs(f)
+    for k, t in finti.items():
+        with open(os.path.join(f, k), 'w') as x: x.write('#!/bin/sh\n' + t + '\n')
+        os.chmod(os.path.join(f, k), 0o755)
+    if togli: os.rename(P + '/scripts/prepush.py', P + '/scripts/via.py')
+    r = subprocess.run([VERO, '-c', 'core.hooksPath=.githooks', 'push', LONTANO, 'HEAD:refs/heads/' + nome], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH'], **amb), capture_output=True, text=True)
+    if togli: os.rename(P + '/scripts/via.py', P + '/scripts/prepush.py')
+    return r.returncode, r.stdout + r.stderr, bool(git('ls-remote', LONTANO, 'refs/heads/' + nome))
+VERDE = 'case "$1" in -c) exit 0;; esac; echo "controlli finti $*"; exit '; NO = 'exit 127'
+ok(spingi('buono', {'python3': VERDE + '0'})[::2] == (0, True), 'gancio: controlli verdi, la spinta passa'); x = spingi('rosso', {'python3': VERDE + '1'}); ok(x[0] != 0 and not x[2], 'gancio: controlli rossi, la spinta si ferma', x)
+for nome, m, finti, togli in (('senza-python', 'Python', {'python3': NO, 'python': NO}, False), ('python-vecchio', 'Python', {'python3': 'exit 1', 'python': 'exit 1'}, False), ('senza-script', 'prepush.py', {'python3': VERDE + '0'}, True)):
+    x = spingi(nome, finti, togli); ok(x[0] != 0 and m in x[1] and 'Nessun controllo fatto' in x[1] and not x[2], 'gancio, %s: spinta fermata, col motivo' % nome, x)
+# git che non risponde: push non può partire senza git, quindi qui il gancio si chiama da solo
+f = os.path.join(D, 'bin-git'); os.makedirs(f)
+with open(f + '/git', 'w') as x: x.write('#!/bin/sh\nexit 128\n')
+os.chmod(f + '/git', 0o755); r = subprocess.run(['sh', '.githooks/pre-push'], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH']), input='', capture_output=True, text=True); ok(r.returncode != 0 and 'git non dice' in r.stderr, 'gancio, git che non risponde: fermato, col motivo', [r.returncode, r.stdout, r.stderr])
+x = spingi('voluto', {'python3': NO, 'python': NO}, PREPUSH='0'); ok(x[0] == 0 and x[2] and 'saltato' in x[1], 'gancio, PREPUSH=0: si salta solo se lo si chiede, anche senza Python', x)
 shutil.rmtree(D, ignore_errors=True); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)

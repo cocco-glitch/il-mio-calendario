@@ -136,7 +136,8 @@ with sync_playwright() as p:
                 g.set_viewport_size({'width': w, 'height': a}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, scala])
                 for v in ('Mese', 'Settimana', 'Da fare'):
                     vista(v); g.evaluate("() => { UI.data = daYmd('2027-02-10'); disegna(); }")
-                    if v == 'Settimana' and not g.locator('.rm-el').count(): cl('.rm-se .rm-apri >> nth=2')
+                    if v == 'Settimana':   # sempre con un giorno aperto: se dopo il tocco non c'è, la prova si ferma qui
+                        g.evaluate("() => { const b = document.querySelectorAll('.rm-se .rm-apri'); if (![...b].some(x => x.getAttribute('aria-expanded') === 'true')) b[2].click(); }"); g.wait_for_selector('.rm-el', state='attached')
                     # al 200% (oltre il massimo dell'app, 125%) un giorno non può stare in 44 px di larghezza: almeno 24
                     rac.tieni = lambda x, q=scala: q < 2 or not int((re.search(r' (\d+)x\d+$', x) or [0, 0])[1]) >= 24; rac.guarda(g, '%d %s %s %s' % (w, tema, scala, v))
     rac.tieni = lambda x: True; e = rac.esito(g, 54); ok(e[0], 'C13 54 schermate: 44 px, niente fuori né tagliato', e[1])
