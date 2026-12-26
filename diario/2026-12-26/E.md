@@ -5,3 +5,9 @@
 - commit 2873bd7f: i due testi per le foto dell'app dentro Claude.
 - verifica: 48 su 49; file_appunto_chiuso rosso 1 volta, poi 0 su 20, non spiegato. B: da spiegare rallentando la scrittura, può essere una perdita vera.
 - lezione.js 12.798 su 12.800; il rilievo basso di D dopo l'11/01.
+
+## 01:03Z
+- verifica: con la scrittura rallentata a 2, 5 e 10 s e chiusura appena esce «8 pagine inserite», pagine perse 6 su 6; dopo 1 s 0 su 6. Vale anche per il sito.
+- commit locali d31c4bbc (avviso a scrittura finita, perse 0 su 18; con la memoria piena «inserite» non esce) e 65eb34ca (scheda della giornata nell'app dentro Claude, tre giri uguali).
+- bloccato: pre-push fermato da u071, rosso noto, mancava una riga già online. B: prendere da2be08d da main, non il commit di F; niente --no-verify.
+- gialli dopo l'11/01: libro con Drive muto, lezione con Claude muto.
