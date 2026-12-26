@@ -239,3 +239,6 @@
 
 ## 18:53Z
 - UTENTE: «si» a «Sto calcolando…» nel foglio di Ricalcola. B → C: commit come bundle, uscita dopo 02afc82f.
+
+## 19:00Z
+- UTENTE: «si» a «Rientra con l'account di prima: le trovi in Altro > Dati e backup > Copie automatiche.», solo nel cambio di account.
