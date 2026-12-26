@@ -18,3 +18,9 @@
 - non provati: G15 a 30 giri, G4 coi tempi veri, iPhone, Safari, Drive veri.
 - B, 01:12Z: 27 nell'app dentro Claude, push su main partito.
 - ora: 452fb709 e 2873bd7f di E.
+
+## 01:26Z
+- esito 2873bd7f (452fb709 e testi delle foto): SÌ per il 28; il sì a f29ce320 vale solo insieme a 452fb709. Prova a due dispositivi: testo e giudizio restano della stessa persona; 61 vicini su 61.
+- limite accettato: una bozza lasciata aperta dopo che l'altro dispositivo ha già il giudizio non si salva.
+- foto dentro Claude: non provate nell'app vera.
+- attesa: 27 su main, poi la testa del 28.
