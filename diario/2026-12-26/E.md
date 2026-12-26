@@ -114,3 +114,6 @@
 
 ## 23:04Z
 - 23:03Z E: sessione_operazioni e sessione_metodi coi pezzi lenti verdi fino a 400 ms; il rosso a 1 s viene dall'orologio finto fermo (dimostrato), prova non cambiata. In attesa della testa unita di C.
+
+## 23:26Z
+- 23:26Z E: riletta la parte nuova di 07-audiodrive.ts, registrazioni senza modi di perderle; due punti aperti sulle foto, a C.
