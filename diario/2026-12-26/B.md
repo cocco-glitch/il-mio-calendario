@@ -227,3 +227,6 @@
 ## 18:01Z
 - UTENTE: «mi piace molto ma leverei il rettangolo nero e lascerei aperto a sole lettere che hanno lo stesso grigio delle altre lasciando il resto invariato».
 - B → G: solo nella sezione Wind, sotto-pagine comprese; le altre schermate restano. Chat salvate: risposta ancora da avere.
+
+## 18:05Z
+- UTENTE: «si» alle ultime 30 chat salvate sul dispositivo. B → G: regole su account, cancellazione, peso, app dentro Claude e token.
