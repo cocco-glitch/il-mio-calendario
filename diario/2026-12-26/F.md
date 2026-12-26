@@ -22,3 +22,8 @@
 - trappole fuori: Storia, senza materia, materia «Studio», altro piano, eliminato, da rivedere, copia. Dentro: per nome, per codice, piano eliminato, argomento fuori calendario, piano rifatto.
 - scelte approvate da B: il foglio conta solo i quiz; i cumulativi si contano; doppie = stesso testo e stessa risposta.
 - verifiche: 112 vicini su 112, Node 215 su 215, nessun tetto alzato. Non provati: sincronizzazione vera, iPad, «Annulla» dopo la simulazione (in corso), Orale e Scritta.
+
+## 00:59Z
+- a353b9ce su GitHub, pre-push verde in 316 s.
+- commit 5e290a2a, in spinta: prova orale e scritta con sole risposte multiple finivano in un avviso e basta; ora c'è «Fai il quiz», stesse domande e stessi minuti. Rosso prima.
+- ora: «Annulla» nei quiz misti, solo se è una riga.
