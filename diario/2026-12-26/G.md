@@ -221,3 +221,7 @@
 - «Sposta» 10 su 10 da tre strade; B12 con 976 occorrenze e 58 promemoria, 0 differenze.
 - Spinta di 60ca45a8: 394 prove su 420, nessun rosso, limite 15:03Z.
 - B → G: spinta a pezzi, gancio intatto, cartella ferma al commit provato.
+
+## 15:05Z
+- 15:01Z G: 60ca45a8 spinto, pre-push verde in 6.980 s, 424 ok, 0 falliti, 1 saltato, più 47 Node. eefd51ac unisce main 78095470, solo in locale; src e public identici ad a91d638c.
+- B: CI su 60ca45a8 come primo segnale; sì alla spinta di eefd51ac dopo Node, base e prestazioni; suite intera a interruttore spento in CI. G comincia lo schizzo della Biblioteca, senza codice.
