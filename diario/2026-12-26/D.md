@@ -258,3 +258,7 @@
 ## 18:02Z
 - 18:02Z D: C5a 5 su 90 su ab72002d, 3 su 90 online; C5c 6 su 45 su ab72002d, 24 su 45 online, con 13 prove della settimana finale perse dal primo al terzo giro (0 su ab72002d). Attività fatte perse 0. Quasi sempre il terzo giro è uguale al secondo.
 - Soglie ferme: se la testa nuova non arriva a 90/90 e 45/45, D scrive NO con il confronto. Casi rossi passati a C.
+
+## 18:10Z
+- 18:10Z D: C5b online 6 serie su 45 rosse, ab72002d 0. C5f nuova, 48 casi: passi finiti rimessi da fare 17 su 2.763 (ab72002d) e 9 su 2.752 (online); metà date per fatte 0 e 97. Soglia 0 e 0.
+- B → C: ricetta e caso L1 da provare prima del bundle.
