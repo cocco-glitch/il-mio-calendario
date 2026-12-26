@@ -294,3 +294,6 @@
 ## 19:53Z
 - 19:53Z D: copia sparita da Drive + «Esci e cancella» = registrazione e foto perse, senza domande. Mai copiate: caricate prima, niente perso.
 - Utente avvisato: non toccare «Calendario personale» su Drive, niente «Esci e cancella», niente cambio di account.
+
+## 20:27Z
+- 20:26Z D: sì definitivo a ae34fe4f. Biblioteca nuova: 5 soglie su 5 passate in questa parte; L7 10/10 senza doppioni, L9 cartella 124 → 122 ms.
