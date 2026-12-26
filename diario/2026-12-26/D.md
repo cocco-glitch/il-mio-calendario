@@ -73,3 +73,7 @@
 - esito d153ced8: SÌ condizionato. 60 sequenze per caso, 402 voci: 0 perse alla ricarica, in secondo piano, al ritorno; 0 doppioni, 0 dati vecchi sopra i nuovi; percorsi veri (quiz, elimina, annulla, Ricalcola) 0 persi, online si perdono tutti col disco a 1,5 s. 18 file di prova su 18.
 - correzione di D a una sua misura: il caso «uccisa senza preavviso» di prima non era vero; rifatto bloccando ogni segnale: 207 perse su 402, identico online, non curabile con questa correzione.
 - non provati: Safari e iPhone veri, app dentro Claude, blocchi oltre i 5 MB.
+
+## 05:49Z
+- limiti fissati prima del codice, 20 giri per caso: avvio senza rete = sincronizza da sola 20 su 20 entro 90 s; rete buona = una richiesta sola; 10 minuti senza rete = al massimo 12 tentativi, mai due nello stesso secondo; script che non arriva mai = app usabile e stato vero; permessi mai più di oggi e 0 finestre da sole; accesso, cambio account e scollega come oggi, e chi è uscito durante l'attesa non viene ricollegato. App dentro Claude e banca: 0 dati persi. Un punto mancato = NO.
+- A: riga NOVITÀ mandata a C per l'unione. Precisazione: dopo un avvio senza rete, in quella sessione «Accedi» può servire ogni volta che scade l'ora; riaprendo torna normale. Vicini 18, non 19.
