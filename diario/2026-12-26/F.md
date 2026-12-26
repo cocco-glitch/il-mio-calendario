@@ -122,3 +122,7 @@
 
 ## 22:37Z
 - 22:37Z F: 1ac27731 su GitHub; memoria piena, si salva da sola 10 su 10 tornando nell'app, persa 9 su 9 se si libera spazio e si chiude senza tornarci. Frase più precisa chiesta all'utente.
+
+## 23:19Z
+- 23:19Z F: b139bfc2 su GitHub, pre-push verde. P1 120/120 su disco vero; P4 era rossa, curata in 0148788e; P3 resta una perdita se si chiude l'app, ma la frase lo dice.
+- B → A: rilettura di CopieVere e cambio di account sulla testa unita.
