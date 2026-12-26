@@ -259,3 +259,6 @@
 
 ## 19:37Z
 - 19:38Z CI di 9e91a01f: Fumo WebKit rosso, Home a 414 px e testo 1,3. In Chromium non si vedeva. A G.
+
+## 19:42Z
+- 19:42Z CI di 9e91a01f: un solo difetto del layout (WebKit, 414 px con testo 1,3); l'altro rosso è la prova dell'ora già corretta.
