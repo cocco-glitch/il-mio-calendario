@@ -17,9 +17,9 @@ const RamiBiblioteca = (() => {
 .rm-rl:is(.on, .si) { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
 .rm-pl { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); color: var(--su-accento); } .si .rm-pl { background: var(--accento); border-color: var(--accento); }
 .rm-ls > .rm-lar { padding: 12px 12px 16px; } .rm-ls > .rm-lar::before { display: none; } .rm-bc .rm-pan { --c: var(--accento); }
-.rm-bc :is(.bib-scheda, .bib-file, .bib-riga, .bib-claude) { border: 0; box-shadow: var(--ombra); } .rm-bc .rm-pan > .bib-scheda { background: none; padding: 0 4px; box-shadow: none; } .rm-bc .bib-claude { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
+.rm-bc :is(.bib-scheda, .bib-file, .bib-riga, .bib-claude) { border: 0; box-shadow: var(--ombra); } .rm-bc .rm-pan > .bib-scheda { background: none; padding: 0 4px; box-shadow: none; } .rm-bc .bib-claude { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); } .rm-bc .bib-claude p { margin: 8px 0 0; }
 .rm-sl { position: fixed; z-index: var(--z-menu); left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 4px; max-width: 560px; margin: auto; padding: 8px; border-radius: 24px; background: var(--testo); color: var(--bg); }
-.rm-sl .btn { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: 4px; background: none; border-radius: 16px; color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-bc:has(> .rm-sl) { padding-bottom: 88px; }
+.rm-sl .btn.neutro { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: 4px; background: none; border-radius: 16px; color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-bc:has(> .rm-sl) { padding-bottom: 88px; }
 @media (max-width: 759px) { :root:has(.rm-sl) .tabbar { visibility: hidden; } } @media (min-width: 760px) { .rm-bc.rm-lg { display: grid; } .rm-bc .rm-lato { max-height: calc(100dvh - 24px); overflow: auto; padding: 2px; } }`;
 
   const largo = () => matchMedia('(min-width: 760px)').matches, main = () => document.querySelector('main');
@@ -77,6 +77,7 @@ const RamiBiblioteca = (() => {
     const na = (l.indice || []).length, tab = (t: string) => () => P.apri(l, t), u = BibliotecaUI.usiLibro(l), uso = u.passi.length + u.elementi.length;
     const nd = (v: string, ic: string, t: string, s: string, f: (b: HTMLElement) => void, manca = false) => h('button.rm-nd' + (manca ? '.manca' : ''), { type: 'button', 'data-v': 'r|' + v, onclick: (e: Event) => f(e.currentTarget as HTMLElement) }, icona(ic, 20), h('span', null, h('b', null, t), h('small', null, s)));
     const primo = l.pdf.find(p => p.id) || l.pdf[0], pag = letto()?.[1] === primo.id ? pagina(primo.id!) : 0;
+    const pc = P.claude(l); if (si.has(l.id)) pc?.querySelector('button')?.remove();   // già pronto: rifarlo resta in «Gestisci»
     return h('div.rm-pan' + cl, { role: 'group', 'aria-label': l.nome },
       indiceVecchio(l) ? riga('vecchio', 'avvertenza', 'Da ricontrollare', AVVISO_VERSIONE, tab('indice')) : null, P.sospese(l),
       h('button.btn', { type: 'button', 'data-v': 'leggi', onclick: () => leggi(l, primo) }, icona('libro', 20), pag > 1 ? 'Leggi da pagina ' + pag : 'Leggi'),
@@ -85,7 +86,7 @@ const RamiBiblioteca = (() => {
         nd('mappa', 'mappa', 'Mappa', na ? 'Capitoli e concetti' : 'Dopo gli argomenti', na ? b => apriMenuLungo(b, P.vociMappa(l), 'Mappa del libro') : tab('indice'), !na),
         nd('usato', 'studio', 'Usato da', uso ? plurale(uso, 'cosa', 'cose') : 'Niente, per ora', tab('collegamenti')), nd('file', 'libri', 'File', plurale(l.pdf.length, 'PDF', 'PDF'), tab('file')),
         nd('gestisci', 'ingranaggio', 'Gestisci', 'Sposta, preferiti', b => apriMenuLungo(b, [{ t: 'Versioni e dettagli', ic: 'documento', f: () => void foglio({ titolo: 'Versioni e dettagli', senzaBozza: true, corpo: P.versione(l) }) }, ...P.menuLibro(l).filter(v => v && v.t !== 'Leggi') as VoceLungo[]], l.nome))),
-      P.claude(l), h('small', null, P.dove(l)));
+      pc, h('small', null, P.dove(l)));
   }
 
   // ---------- Riprendi: il libro letto per ultimo, solo su questo dispositivo (07-lettore.ts) ----------
