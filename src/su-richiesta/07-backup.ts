@@ -72,8 +72,11 @@ const Backup = (() => {
     if (await chiedi('Prendere i dati da Claude?', [{ testo: 'Unisci', valore: 'unisci' }], 'File ' + quando(x.data) + ': ' + Riepilogo.frase(c) + '.\n\nPer ogni elemento resta la versione più recente: ciò che hai fatto qui dopo non si perde.') !== 'unisci') return;
     const img = await metti(x.allegati);
     Stato.unisci(x.recs, 'unisci'); Drive.programma(); applicaTema(); Scambio.segna('r', x.recs.length);
+    if (!await scritti(x.recs)) return;
     avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
   }
+  /** 28/12 (E): «Importato» solo a dati scritti: oltre i 5 MB la copia d'emergenza non basta, e chi chiudeva subito perdeva tutto. false = non riuscita: lo dice già Stato, e «Importato» no. */
+  const scritti = (recs: Rec[]): Promise<boolean> => Stato.scritto().then(() => !recs.some(r => Stato.inAttesa(r.id)));
   /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
   async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, nota: string, cestino = false): Promise<void> {
     const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
@@ -93,7 +96,7 @@ const Backup = (() => {
       'Non riesco a fare la copia di adesso: forse la memoria del dispositivo è piena. Se continui, ciò che cambia non si può riavere.') !== 'si') return;
     const c = conta();   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
-    applicaTema();
+    applicaTema(); if (!await scritti(recs)) return;
     avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.' + (copia ? ' Com’era prima: in «Copie automatiche».' : ''), 8000);
   }
   /** P0-5 audit 17/12: le copie automatiche di questo dispositivo (03-copielocali.ts), dalla più recente; «Ripristina…» chiede come per un backup. */

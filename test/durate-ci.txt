@@ -779,3 +779,4 @@ promemoria_altrove 13 m
 pdf_registro 12 m
 gcal_interrotto 60 m
 tagli_simulazione 30 m
+importa_scritto 25 m
