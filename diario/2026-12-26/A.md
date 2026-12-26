@@ -78,3 +78,8 @@
 - commit 5eff4759 (cura dell'archivio e riga NOVITÀ), pre-push verde.
 - elenco, riprodotti: app aperta senza rete, poi rete buona = sincronizzazione ferma fino al riavvio, 0 chiamate contro 102; app dentro Claude, AI, connettore e download spenti dopo un rifiuto; banca dei quiz. Quattro bassi solo letti. A posto: idbCache in tutti e 5 gli usi, moduli a richiesta, OCR, figure, Google Calendar, ponte.
 - decisioni di B: sì a 1 solo nel caricamento dello script, senza toccare token e consenso; sì a 2 senza cicli in sottofondo né permessi ripetuti; sì a 3 se è una riga; il resto dopo l'11/01.
+
+## 05:22Z
+- stato: tre commit previsti entro le 06:05Z.
+- correzione: secondo il contratto 0.2.112 claude.use() non rifiuta, risponde null anche dopo più di 60 s; è la nostra attesa di 15-20 s che trasforma «in ritardo» in «assente fino alla riapertura». Cura: togliere la nostra memoria.
+- B: l'app pubblicata dichiara 0.2.111, da reggere sia null sia rifiuto.
