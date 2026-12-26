@@ -268,3 +268,7 @@
 
 ## 20:00Z
 - UTENTE: «si» al testo del cambio di account con PDF, registrazioni o foto, e all'avviso di «Cancella i dati da qui» quando Drive non risponde.
+
+## 20:20Z
+- 20:18Z CI verde su ae34fe4f, condizione di D soddisfatta; sì dell'utente delle 19:12Z.
+- 20:19Z app dentro Claude: 115 file cambiati, 375 su 375 uguali al pacchetto. Main: pre-push in corso.
