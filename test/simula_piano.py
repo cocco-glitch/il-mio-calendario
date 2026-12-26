@@ -4,6 +4,7 @@
 - S2 meno di quelle chieste: parte e dice quante; S3 nessuna: lo dice e porta a «Prepara la giornata»;
 - S10 «Annulla» toglie simulazione, padronanza, note e carte; S11 Orale o Scritta senza domande adatte: l'avviso fa partire il quiz;
 - S12 «Annulla» toglie anche i conteggi per domanda: toccato due volte, dopo la riapertura, con un voto arrivato intanto da un altro dispositivo;
+- S13 lo stesso «Annulla» nel quiz di una scheda del sito e nella verifica dei concetti;
 - S9 per completare, prima i quiz creati senza piano (o di un piano eliminato) della stessa materia: Storia, senza materia, di un altro piano, eliminati e copie restano fuori; dentro quelli dell'argomento fuori calendario e del piano rifatto;
 - S4 le schede del sito solo per completare, solo studiate e solo della stessa materia (codici diversi, «BIO» e «B»);
 - S5 chiusa a metà e ripresa dopo un riavvio, consegnata: una simulazione sola, il quiz di partenza non cambia; il 9 si rivedono esattamente le sbagliate, sul telefono e su un altro dispositivo;
@@ -200,6 +201,26 @@ with sync_playwright() as pw:
         pg.click('[data-az=avanti]'); rispondi(True); pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.get_by_role('button', name='Annulla').wait_for(timeout=6000); dopo = pieni(pg.evaluate(VOTI))
         pg.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => /Annullato/.test(document.getElementById('avvisi').textContent)", timeout=6000); fine = pieni(pg.evaluate(VOTI))
         ok(len(meta) == 1 and len(dopo) == 2 and fine == {}, 'app riaperta a metà quiz: «Annulla» toglie anche la risposta data prima', (meta, dopo, fine))
-    prova('S12: annulla dopo la riapertura', s12b); pg.context.close(); br.close()
+    prova('S12: annulla dopo la riapertura', s12b); pg.context.close()
+
+    # ---------- S13 ----------
+    SCHEDA = "C-3.1.1-1"
+    APRI13 = "async verifica => { const sk = 'C-3.1.1-1', t = trovaScheda(sk), l = () => [0, 1].map(k => ({ id: 'aq-d' + k, sk, t: 'mcq', lv: 'Base', q: 'Domanda ' + k + '?', o: ['Giusta', 'Errata a', 'Errata b', 'Errata c'], a: 0, e: 'x.' })); Banca.scheda = async () => ({ domande: l(), immagini: {}, fonte: 'banca', focus: '' }); await caricaMotoreStudio(); await (verifica ? QuizApp.apri(t.pk, t.m, t.micro, t.s, l, { occh: 'Verifica', titolo: 'V', verifica: true }) : QuizApp.apri(t.pk, t.m, t.micro, t.s)); }"
+    ALTRO13 = "() => { const q = JSON.parse(JSON.stringify(Stato.prendi('sq-aq-d1'))); Rigioco.segna(q, 'telefono', { ts: new Date(Date.now() + 1000).toISOString(), corretto: true, livelloCertezza: 2, tempoRispostaMs: 9000 }, ''); q.updatedAt = Date.now() + 1000; Stato.unisci([q]); }"
+    def s13(verifica):
+        pg = pagina(None, 'owner', piani=[]); nome = 'verifica dei concetti' if verifica else 'quiz di una scheda del sito'
+        def rispondi(giusta): pg.click('.qz-cert [data-cert="2"]'); scegli13(pg, giusta); pg.wait_for_selector('#qz-why')
+        pg.wait_for_function("sk => !!trovaScheda(sk)", arg=SCHEDA); nota = "sk => JSON.stringify([!!Studio.prog(sk)?.fatta, Studio.prog(sk)?.punteggio ?? null, Studio.prog(sk)?.nota || ''])"; prima = pg.evaluate(nota, SCHEDA)
+        pg.evaluate(APRI13, verifica); pg.wait_for_selector('.qz-domanda', timeout=8000); rispondi(False); pg.click('.visore-testa button:has-text("Chiudi")')
+        pg.wait_for_function("() => Stato.tutti('quizsessione')[0].stato.P.filter(x => x.picked !== null).length === 1"); pg.evaluate("() => Stato.svuotaScritture ? Stato.svuotaScritture() : 0"); pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("sk => !!trovaScheda(sk)", arg=SCHEDA)
+        pg.evaluate("async () => { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); await SessioneQuiz.riprendi(Stato.tutti('quizsessione')[0].id); }"); pg.wait_for_selector('#qz-why', timeout=8000)
+        pg.click('[data-az=avanti]'); rispondi(True); pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.get_by_role('button', name='Annulla').wait_for(timeout=6000); dopo = pieni(pg.evaluate(VOTI)); salvato = pg.evaluate(nota, SCHEDA)
+        pg.evaluate(ALTRO13); pg.evaluate(ANNULLA2); pg.wait_for_function("() => /Annullato/.test(document.getElementById('avvisi').textContent)", timeout=6000); fine = pieni(pg.evaluate(VOTI))
+        ok(sorted(x[0] for x in dopo.values()) == [1, 1] and salvato != prima, nome + ': finito, contano due risposte e il risultato', (dopo, prima, salvato))
+        ok(fine == {'d1': [1, 1]} and pg.evaluate(nota, SCHEDA) == prima, nome + ': «Annulla» toccato due volte, dopo la riapertura, lascia la sola risposta data intanto sul telefono', (fine, pg.evaluate(nota, SCHEDA)))
+        pg.context.close()
+    def scegli13(pg, giusta): b = pg.locator('.qz-opz-b:not([data-seq])'); t = b.all_inner_texts(); b.nth(next(i for i, x in enumerate(t) if ('Giusta' in x) == giusta)).click()
+    for v in (False, True): prova('S13: annulla, ' + ('verifica' if v else 'scheda'), lambda: s13(v))
+    br.close()
 srv.shutdown()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

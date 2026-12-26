@@ -752,9 +752,9 @@ const QuizApp = (() => {
       r.tentativo = rec.id;r.completo = !parziale && P.every(fatta); if (parziale && !ripasso) r.verifica = true;   // chiuso prima: contano i concetti delle risposte date, non il punteggio né il ripasso della scheda
       // «Annulla» del risultato: via anche i conteggi delle singole risposte. Dopo una riapertura `annulli` è vuoto, ma ogni risposta porta il suo `conto`; rifarlo non toglie altro.
       const giu = Array.from(annulli.values()).reverse(), date = P, ritira = () => { giu.forEach(fn => fn()); date.forEach(x => rivota(x, null)); };
-      if (!gen && !diagnostica) Cattura.salva(s.id, r);
+      if (!gen && !diagnostica) Cattura.salva(s.id, r, ritira);
       if (prova && info && info.fine) info.fine(r, ritira);   // U-073: la prova a freddo riceve il risultato (non salvato altrove)
-      if (gen && !diagnostica && info && info.verifica) { r.verifica = true; if (info.focus) r.focus = info.focus; if (info.fine) info.fine(r, ritira); else Cattura.salva(s.id, r); }   // F1/F2 (S9): mini-verifica dei concetti
+      if (gen && !diagnostica && info && info.verifica) { r.verifica = true; if (info.focus) r.focus = info.focus; if (info.fine) info.fine(r, ritira); else Cattura.salva(s.id, r, ritira); }   // F1/F2 (S9): mini-verifica dei concetti
       if (gen && !diagnostica && Stato.prendi<QCreato>(s.id)?.type === 'qcreato') Cattura.salva(s.id, r, ritira);
     }
     app.addEventListener('input', () => {
