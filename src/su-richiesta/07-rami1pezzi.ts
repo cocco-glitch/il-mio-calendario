@@ -27,10 +27,11 @@ const RamiPezzi = (() => {
   const apri = (x: string) => () => vaiA([...via(), x]);
   // «i rami» (.rm-rami:not(.fila) …): il filo scende dal tronco, ogni blocco ci si attacca col suo. In testata, a testo grande, se titolo e pulsanti non stanno su una riga i pulsanti vanno sotto;
   // nei livelli interni il titolo si stringe e una parola lunga va a capo, così l'ingranaggio resta nello schermo. Da «:root:has(.rm-ing)» in poi ci sono barra e testata: carta liscia (utente, 26/12); da 760 px il principale sta in mezzo e i rami escono ai lati.
+  // Il mezzo pixel a destra (.rm): a 414 px e testo 1,3 la pagina è larga 318,46 px, WebKit arrotonda lo spazio a 318 e il contenuto a 319, e si scorreva di lato (CI, 26/12).
   // I commenti stanno qui: dentro lo stile si spedirebbero
   const CSS = `
 .tessera-tit { hyphens: auto; overflow-wrap:anywhere; }
-.rm { min-height: 100%; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
+.rm { min-height: 100%; margin-right: .5px; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
 .rm-avi { display: flex; flex-wrap: wrap; justify-content: center; margin: -6px 0 -8px; }
 .rm-avi button { min-height: 44px; padding: 0 5px; background: linear-gradient(var(--filo), var(--filo)) center / 100% 2px no-repeat; }
 .rm-avi button:first-child { padding-left: 0; } .rm-avi button:last-child { padding-right: 0; }

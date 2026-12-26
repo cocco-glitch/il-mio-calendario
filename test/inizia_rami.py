@@ -2,7 +2,8 @@
 La prima attività del piano è una comprensione (L1), in quattro stati: niente di pronto, domande pronte, lezione pronta, lezione e domande.
 - I1 niente di pronto: Studio con quell'attività aperta nella mappa e gli strumenti in vista, senza timer; I2 domande: si aprono e parte il timer; la prova a freddo prima chiede: «Annulla» non fa partire niente;
 - I3 con la lezione si apre la lezione e parte il timer, coi minuti scritti; I4 due tocchi veloci: una finestra sola e un timer solo; I5 un pezzo che non si scarica: nessun timer;
-- I6 spento: «Studia ora» di Wind apre il foglio di sempre."""
+- I7 un ripasso del piano (R1–R4) si può sempre fare: mai fatte, da rifare o tutte giuste, con o senza data futura, le domande si riaprono col timer; senza domande Studio, senza timer. «Segna fatto» resta nella mappa;
+- I8 comprensione col quiz tutto giusto e nessuna lezione: Studio con «Crea», senza timer; con le sole flashcard il ripasso apre quelle; I6 spento: «Studia ora» di Wind apre il foglio di sempre."""
 from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete, attesa
@@ -49,6 +50,28 @@ with sync_playwright() as p:
     g, at = pagina(dom=True, senza='studio-nuovo.js'); via(g, 'Home'); c = attesa(g.wait_for_selector, '.dialogo-sfondo', timeout=9000); g.clock.run_for(20000); fermo = g.evaluate(TIMER) is None
     g.locator('.dialogo-sfondo button', has_text='Annulla').click(); g.clock.run_for(17000); no = g.evaluate('() => __avvii') == 0; via(g, 'Home'); g.wait_for_selector('.dialogo-sfondo'); g.locator('.dialogo-sfondo button', has_text='Inizia').click(); q = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000); g.clock.run_for(3000); t = g.evaluate(TIMER)
     ok(c and fermo and no and q and t and g.evaluate('() => __avvii') == 1, 'I2 prova a freddo: mentre chiede e dopo «Annulla» nessun timer; «Inizia» la apre e parte', [c, fermo, no, q, t]); g.context.close()
+    # I7: ogni stato delle domande, per i quattro ripassi dello stesso argomento
+    STATI = [('nessuna domanda', None), ('mai fatte', {}), ('da rifare', {'esito': False}), ('sbagliate, data futura', {'esito': False, 'due': 1}), ('tutte giuste', {'esito': True}), ('tutte giuste, data futura', {'esito': True, 'due': 1})]
+    SOLO = """async ([k, st]) => { await Studio.pronto(); const p = Studio.pkPiani()[0], q = ymd(oggi());
+      for (const y of p.giorni) for (const v of y.voci) if (v.k !== k && Studio.dataVoce(v, y, p.id) <= q) Studio.segnaStepAMano(v.k, p, true);
+      if (st) { Stato.salva({ id: 'qc-prova', type: 'qcreato', updatedAt: 0, creato: '2027-01-10T10:00:00', titolo: 'Domande pronte', argomento: 'Domande pronte', materia: 'Biologia', pianoId: p.id, voceId: p.giorni.flatMap(y => y.voci).find(v => v.uid === 'U1' && v.livelloCognitivo === 1 && !v.isRipassoFSRS).k, domande: [1, 2, 3, 4, 5, 6].map(n => ({ id: 'd' + n, t: 'mcq', c: 'Tema', d: 'Domanda ' + n + '?', o: ['Giusta', 'B', 'C', 'D', 'E'], r: 0, e: 'Perché sì.' })) });
+        if ('esito' in st) for (let n = 1; n <= 6; n++) Stato.salva({ id: 'sq-d' + n, type: 'statq', updatedAt: 0, sk: 'qc-prova', n: 1, ok: st.esito ? 1 : 0, esito: st.esito, ...(st.due ? { neuro: { due: ymd(piuGiorni(oggi(), 3)), ultimo: ymd(piuGiorni(oggi(), -1)), iv: 4, tag: [] } } : {}) }); }
+      await Stato.scritto(); return 'v|' + p.id + '|' + k; }"""
+    def ripasso(k, st, extra=''):
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True); g = c.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-11T09:20:00+01:00')
+        g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar'); g.evaluate(CREA, ['BIO', 'Biologia', 10, 40, {'gradino': 1}, 'ai-r1']); g.evaluate('() => Stato.scritto()'); d = g.evaluate("k => { for (const p of Studio.pkPiani()) for (const y of p.giorni) for (const v of y.voci) if (v.k === k) return Studio.dataVoce(v, y, p.id); }", k)
+        g.evaluate("() => localStorage.setItem('imc-rami', '1')"); g.clock.set_system_time(d + 'T09:20:00+01:00'); g.reload(); g.wait_for_selector('.tabbar'); i = g.evaluate(SOLO, [k, st]); g.evaluate(extra or '() => 0'); g.reload(); g.wait_for_selector('.rm-min'); g.wait_for_function("i => document.querySelector('.rm-b.capo > .rm-apri')?.dataset.v === i", arg=i); return g, i
+    PASSO = "() => [document.querySelector('.rm-pan > .btn')?.innerText, [...document.querySelectorAll('.rm-pan button')].some(e => e.innerText === 'Segna fatto')]"
+    for r in (1, 2, 3, 4):
+        for nome, st in STATI:
+            g, i = ripasso('BIO~r1~U1~R%d' % r, st); g.get_by_role('button', name='Inizia', exact=True).click(); q = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000) if st is not None else attesa(g.wait_for_function, IN_MAPPA, arg=i, timeout=9000); g.clock.run_for(1000 if st is not None else 17000); t, a = g.evaluate(TIMER), g.evaluate(APERTI)
+            if st is None: ok(q and t is None and not a and re.match('Crea ', g.evaluate(PASSO)[0] or ''), 'I7 R%d, %s: Studio con «Crea il quiz», senza timer' % (r, nome), [q, t, a, g.evaluate(PASSO)])
+            else: ok(q and len(a) == 1 and 'omand' in a[0] and t and i.endswith('|' + t['k']), 'I7 R%d, %s: le domande si aprono e parte il timer' % (r, nome), [q, t, a, g.evaluate(PASSO)])
+            if r == 1 and st and st.get('esito'):
+                g.keyboard.press('Escape'); attesa(g.wait_for_function, "() => !document.querySelector('dialog.visore')", timeout=5000); g.evaluate("() => { document.querySelector('dialog.visore')?.remove(); }"); g.locator('.tabbar button', has_text='Studio').click(); g.locator('.rm-gg [data-v="%s"]' % i).first.click(); g.wait_for_selector('.rm-pan .rm-nd'); ok(g.evaluate(PASSO)[1], 'I7 «Segna fatto» resta nella mappa', g.evaluate(PASSO))
+            g.context.close()
+    g, i = ripasso('BIO~r1~U1~L1-1', {'esito': True}); g.get_by_role('button', name='Inizia', exact=True).click(); q = attesa(g.wait_for_function, IN_MAPPA, arg=i, timeout=9000); g.clock.run_for(17000); x = [q, g.evaluate(TIMER), g.evaluate(APERTI), g.evaluate(PASSO)]
+    ok(q and x[1] is None and not x[2] and re.match('Crea |Nuovo ', x[3][0] or ''), 'I8 comprensione, quiz tutto giusto e nessuna lezione: Studio, senza timer né richiamo', x); g.context.close()
     # I4 due tocchi nello stesso istante, e un terzo mentre il pezzo si scarica
     for nome, k in (('niente', {}), ('domande', {'dom': True}), ('lezione', {'lez': True})):
         g, at = pagina(**k); g.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => x.innerText.trim() === 'Inizia'); b.click(); b.click(); setTimeout(() => b.click(), 1200); }"); g.clock.run_for(3000)

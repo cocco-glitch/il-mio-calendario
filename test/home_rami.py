@@ -27,7 +27,8 @@ MALE = """() => { const m = document.querySelector('main'), v = e => { const b =
   for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && !e.closest('.rm-str') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
-  if (m.scrollWidth > m.clientWidth) o.push('la pagina scorre di lato');   // 26/12 (D, B6): la striscia usciva di 2 px
+  if (m.scrollWidth > m.clientWidth) { const R = m.getBoundingClientRect().right, z = m.getBoundingClientRect().width / m.clientWidth, c = []; (function giro(e) { for (const x of e.children) { const r = x.getBoundingClientRect(); if (r.width && r.right > R - z / 2) c.push((x.className || x.tagName) + ' ' + (r.right - R).toFixed(2)); if (getComputedStyle(x).overflowX === 'visible') giro(x); } })(m);
+    o.push('la pagina scorre di lato: ' + m.scrollWidth + ' su ' + m.clientWidth + ', al bordo ' + c.slice(0, 5).join(' | ')); }   // 26/12 (D, B6): la striscia usciva di 2 px
   return o; }"""
 with sync_playwright() as p:
     b = p.chromium.launch()

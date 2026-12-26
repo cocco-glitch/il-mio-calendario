@@ -72,14 +72,18 @@ const RamiVoci = (() => {
     const n = nomi(y)[1].toLowerCase(), q = data(y), da = (n: number) => q.slice(0, n) !== k.slice(0, n);
     return { t: (/^[aeiou]/.test(n) ? 'L’' : 'La ') + n + ' è ' + (giorniA(q) === 1 ? 'domani' : fmt(daYmd(q), { weekday: 'long', day: 'numeric', month: da(7) ? 'long' : undefined, year: da(4) ? 'numeric' : undefined })), s: 'Di solito viene prima', stile: 'lieve', f: apri(chiave(y)) };
   }
+  const torna = (d: DomB) => Stato.prendi<StatQ>('sq-' + d.id)?.neuro?.due || '';
   /** Tutto di un'attività: il passo da fare, i sei strumenti (quelli che mancano tratteggiati), segna fatto, sposta, il resto del menu. Il livello e il pannello del giorno leggono qui. */
   function dentro(id: string) {
     const x = trova(id); if (!x || x.v.speciale) return null;
     const [t] = nomi(x), fatto = Studio.stepFatto(x.v.k, x.p), d = data(x), ora = Studio.conOra(x.v, x.p.id).ora, m = materiali(x), vedi = vediVoce(x);
     const corto = (s: string) => s.replace(' su ' + x.v.t, '');   // il menu ripete il nome dell'argomento, qui è già in testata
-    const az = MenuLungo.voce(x.v, x.p, x.g), sposta = az.find(a => a.t === 'Sposta'), vuota = (s: string) => s === 'Prova a freddo' && !!x.v.uid && !quizUnita(x.p, x.v as VocePianoAI).length,
+    const az = MenuLungo.voce(x.v, x.p, x.g), sposta = az.find(a => a.t === 'Sposta'), viste = quizUnita(x.p, x.v as VocePianoAI).flatMap(r => r.domande), vuota = (s: string) => s === 'Prova a freddo' && !!x.v.uid && !viste[0],
       fai = az.filter(a => a !== sposta && !/^(Avvia timer|Richiamo)/.test(a.t) && !vuota(a.t));   // senza domande la prova a freddo dà solo un avviso: il primo passo è quello dopo (D, 26/12). Il richiamo si fa a lezione finita
-    const [ct, cs, , cf] = m && !vuota(m.n?.[0] || '') ? m.n || ['Tutto a posto', 'I ripassi arrivano da soli in Oggi', '', vedi] : fai[0] ? [corto(fai[0].t), maiuscola(corto(fai[0].sotto || '')), '', fai[0].f] : [t, '', '', vedi];
+    // un ripasso del piano si può sempre fare: le domande dell'argomento già viste si riaprono, prima quelle che tornano prima (D, 26/12: con tutto giusto restava solo «Segna fatto»)
+    const passo = m?.n?.[0] || '', ds = x.v.isRipassoFSRS && /^Segna/.test(passo) && viste.sort((a, b) => torna(a).localeCompare(torna(b))).slice(0, QuizRifare.MAX);
+    const [ct, cs, , cf] = ds && ds[0] ? ['Ripassa ' + plurale(ds.length, 'domanda', 'domande'), '', '', () => QuizRifare.apriLista({ domande: ds, immagini: {}, materia: x.p.vincoliAI!.materiaCodice }, 'Ripasso', t)]
+      : m && !vuota(passo) && (!/^Richiamo/.test(passo) || m.l.some(y => y.t === 'lez')) ? m.n || ['Tutto a posto', 'I ripassi arrivano da soli in Oggi', '', vedi] : fai[0] ? [corto(fai[0].t), maiuscola(corto(fai[0].sotto || '')), '', fai[0].f] : [t, '', '', vedi];
     const tipo = TIPI.find(y => y[3].test(ct))?.[0], apriT = (k: T) => apri('m|' + k + '|' + id), ha = (k: T) => m && k !== 'lib' ? m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa) : [], mu = m ? mappaUnita(x.p, x.v as VocePianoAI) : null;
     // il pulsante dice che cosa succede: «Crea» se lo strumento non c'è ancora
     const verbo = cf === vedi ? 'Vedi nel piano' : /^Lezione/.test(ct) ? ha('lez').length ? 'Apri la lezione' : 'Crea la lezione' : ct === 'Quiz' ? ha('quiz').length ? 'Nuovo quiz' : 'Crea il quiz' : ct === 'Studia' ? 'Studia le pagine' : /^Segna/.test(ct) ? 'Segna fatto' : ct;
