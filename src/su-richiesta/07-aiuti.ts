@@ -192,6 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-27', 'Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.', ['profilo', 'copie']],
     ['2026-12-27', 'Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.', ['copie', 'apstrumenti']],
     ['2026-12-27', 'Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.', ['ricalcola', 'quizstrumenti']],
     ['2026-12-27', 'Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.', ['ricalcola', 'paigradini']],
@@ -203,7 +204,6 @@ const Aiuti = (() => {
     ['2026-12-27', 'Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un’altra.', ['bibviste']],
     ['2026-12-27', 'Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.', ['quiavevi']],
     ['2026-12-27', 'Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.', ['quizstrumenti']],
-    ['2026-12-27', 'Backup: «Ripristina tutto» fa prima una copia di com’è adesso. Se cambi idea, la ritrovi in «Copie automatiche».', ['copie']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
