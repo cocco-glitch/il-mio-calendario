@@ -38,6 +38,11 @@ with sync_playwright() as p:
         return pg.evaluate("() => [document.querySelector('.adesso-riassunto')?.title || '', document.querySelector('.studia-ora').innerText.trim()]")
     def durata(pg):
         pg.click('.adesso button:has-text("Altra durata")'); pg.wait_for_selector('.foglio >> text=La tua sessione', timeout=6000); r = pg.evaluate("() => [...document.querySelectorAll('.foglio .gruppo p.piccolo, .foglio .gruppo .btn')].map(x => x.innerText.trim())"); return r
+    def arriva(pg, js, arg=None):
+        try: pg.wait_for_function(js, arg=arg, timeout=3000); return True
+        except Exception: return False
+    def tocca(pg, nome):
+        pg.click('.studia-ora'); arriva(pg, "nome => (" + VISTA + ")(nome)[0]", nome); return pg.evaluate(VISTA, nome)
     def prova(m, f):
         try: f()
         except Exception as e: ok(False, m, 'si è fermata: ' + str(e).split('\n')[0])
@@ -47,13 +52,13 @@ with sync_playwright() as p:
         if FOTO: pg.screenshot(path=FOTO + '/lezioni_oggi.png')
         ok(at['n'] >= 6 and a == ['Dal piano di oggi: ' + at['prima'], 'Apri il piano'], 'tre piani, primo giorno: «Adesso» nomina la prima lezione in ordine di piano', (at, a))
         ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'niente scorrimento di lato a 360 px')
-        pg.click('.studia-ora'); pg.wait_for_timeout(500); m = pg.evaluate(VISTA, at['prima'])
+        m = tocca(pg, at['prima'])
         if FOTO: pg.screenshot(path=FOTO + '/lezioni_tocco.png')
         ok(m == [True, False], 'il tocco apre il piano giusto con quella voce in vista, e non avvia il timer', m)
         adesso(pg); d = durata(pg)
         if FOTO: pg.screenshot(path=FOTO + '/lezioni_durata.png')
         ok(d[:1] == ['Dal piano mancano %d attività fino a oggi: si aprono da qui.' % at['n']] and d[1:2] == ['Studia ' + at['prima']], '«Altra durata»: quante ne mancano e la stessa lezione di «Adesso»', d)
-        pg.locator('.foglio .gruppo .btn').first.click(); pg.wait_for_timeout(300); ok('Lezione con Wind' in pg.evaluate("() => document.querySelector('.lungo-menu')?.innerText || ''"), 'e da lì si apre'); pg.context.close()
+        pg.locator('.foglio .gruppo .btn').first.click(); ok(arriva(pg, "() => (document.querySelector('.lungo-menu')?.innerText || '').includes('Lezione con Wind')"), 'e da lì si apre'); pg.context.close()
     def l2():
         pg = pagina('2026-12-26', TRE[:2]); pg.evaluate(SPUNTA, ['ai-r1', '2027-01-11', '']); a = adesso(pg); d = durata(pg); at = pg.evaluate(ATTESA)
         ok('Biologia' in a[0] and a[0] == 'Dal piano di oggi: ' + at['prima'] and 'Hai fatto tutto' not in d[0] and str(at['n']) in d[0], 'un piano finito e uno no: non è tutto fatto', (a, d))
@@ -66,7 +71,7 @@ with sync_playwright() as p:
         ok(a == ['', 'Studio libero'] and d[0].startswith('Hai fatto tutto'), 'riposo, in pari: come prima', (a, d))
         pg.evaluate("k => Studio.segna('step-' + k, { fatta: false }, false)", una); a = adesso(pg); d = durata(pg); nome = pg.evaluate("k => Studio.nomeVoce(Studio.pkPiani()[0].giorni.flatMap(g => g.voci).find(v => v.k === k))", una)
         ok(a[0] == 'In ritardo nel piano: ' + nome and d[:2] == ['Dal piano manca 1 attività fino a oggi: si apre da qui.', 'Studia ' + nome], 'nessuno step oggi ma un arretrato: si nomina quello, e si dice che è in ritardo', (a, d))
-        adesso(pg); pg.click('.studia-ora'); pg.wait_for_timeout(500); m = pg.evaluate(VISTA, nome); ok(m == [True, False], 'arretrato: il tocco apre anche i giorni passati, con la voce in vista', m); pg.context.close()
+        adesso(pg); m = tocca(pg, nome); ok(m == [True, False], 'arretrato: il tocco apre anche i giorni passati, con la voce in vista', m); pg.context.close()
     def l4():
         pg = pagina('2026-12-26', TRE[:1]); pg.evaluate(SPUNTA, ['', '2026-12-26', '']); r = pg.evaluate("""() => { const n = JSON.parse(JSON.stringify(Studio.pkPiani()[0])), tutte = n.giorni.flatMap(g => g.voci), poi = n.giorni.filter(g => g.data > '2026-12-26');
           const l2 = poi.flatMap(g => g.voci).find(v => v.livelloCognitivo === 2 && !v.isRipassoFSRS), l1 = tutte.find(v => v.uid === l2.uid && v.livelloCognitivo === 1 && !v.isRipassoFSRS);
