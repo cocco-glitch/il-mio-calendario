@@ -253,3 +253,6 @@
 ## 17:10Z
 - 17:10Z G: funziona a interruttore acceso, non spinta. 300 libri, processore 4 volte più lento: apertura di un libro 145 → 63 ms (oggi 46), cartella 122 (120), selezione 91 (123). Tetto biblioteca-rami.js 7 → 7,25 KB, sì di B, solo sul ramo.
 - Da fare: WebKit, casi sui file, foto per l'utente, spinta dopo D su aca9be62.
+
+## 17:16Z
+- 17:16Z CI 51977208255: 9 lavori su 10 verdi; studio_rami S3 rosso nel gruppo 4/6, -78 px a due altezze. A G: riprodurre prima di correggere, prova non allentata. D continua sulle altre soglie.
