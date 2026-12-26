@@ -83,3 +83,8 @@
 - stato: tre commit previsti entro le 06:05Z.
 - correzione: secondo il contratto 0.2.112 claude.use() non rifiuta, risponde null anche dopo più di 60 s; è la nostra attesa di 15-20 s che trasforma «in ritardo» in «assente fino alla riapertura». Cura: togliere la nostra memoria.
 - B: l'app pubblicata dichiara 0.2.111, da reggere sia null sia rifiuto.
+
+## 05:48Z
+- commit: f5f602c1 script di Google (solo script(); 9 modifiche senza rete in 2 minuti = 1 tentativo), a8f085bc app dentro Claude (connettore, download, AI, area dati), afccafb4 banca (riprova dopo 10 s). Prova nuova guasto_una_volta: 8 righe rosse prima, verde 3 giri. 19 vicini, suite 215 su 215.
+- correzione di A: con un ritardo l'AI funzionava già.
+- B: C unisce e spinge subito; D prepara il banco; poi codice chiuso fino all'11/01 salvo perdite di dati o blocchi allo studio.
