@@ -227,3 +227,6 @@
 ## 14:37Z
 - 14:37Z D, dal codice, NON provato: la quota dal titolo sbaglia se cambia il numero di parti (0,83 contro 0,67 vero) o se una parte iniziata col timer viene ricalcolata e poi finita (minuti contati due volte).
 - B → C: quota vera sulla voce, titolo solo per i piani vecchi; due prove rosse prima e verdi dopo. D le aggiunge a S2 e S3, soglie invariate.
+
+## 15:30Z
+- 15:29Z D: su 491e0406 la simulazione dell'8 sparisce e la voce del 9 perde il titolo «Revisione degli errori» 5 volte su 5. Condizioni: tre piani insieme, finale 5 solo sul primo, impegni creati dopo i piani. Ricetta mandata a C come prova completa.
