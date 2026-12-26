@@ -4,3 +4,9 @@
 - prova ricalcola_fatto F15: piano del 24 e 25/12 ricalcolato il 28/12 con 3 lezioni e un quiz fatti; le voci fatte restano al loro giorno; 6 e 7/01 cumulativo, 8/01 simulazione, 9/01 revisione.
 - commit 28 in locale: 6 commit di E fino a 34b5f5e2 e 97b97570, senza conflitti; app.js 306.924, aiuti.js 12.186, lezione.js 12.783.
 - 31 dei 237 vicini finiti prima della spinta, 0 rossi.
+
+## 00:11Z
+- commit b6f2a9af in locale: A, E e F fino a 1f682f2a. Conflitti: funzione doppia simDelPiano (tenuta quella di F), un commento, NOVITÀ.
+- prova F15 completa: piano dell'11/01 ricalcolato il 28/12, Oggi nomina quiz cumulativo il 6, simulazione l'8, revisione il 9.
+- pesi: app.js 307.523 (323 oltre il tetto di 300 KB); il tetto si alza a unione finita, coi tempi misurati; aiuti.js 95 liberi, motore-studio.js 21.
+- pre-push del 27: 8 su 48, 0 rossi, fine 00:30-00:35Z.
