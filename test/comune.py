@@ -100,6 +100,14 @@ def attesa(fn, *a, **k):
 attesa.errore = ''
 
 
+def finche(pg, vero, secondi=10):
+    """26/12: aspetta una condizione tenuta in Python (richieste viste, liste riempite dagli eventi della pagina), controllata a ogni fotogramma. Ritorna se si è avverata."""
+    fine = time.monotonic() + secondi
+    while not vero():
+        if time.monotonic() > fine: return False
+        pg.evaluate("() => new Promise(r => requestAnimationFrame(r))")
+    return True
+
 def guardia(pagina, secondi=60):
     """24/12: `evaluate` e `close` di Playwright non hanno un tempo massimo: su una scheda che si ricarica possono restare appesi e il test muore dopo 600 s senza dire dove.
     Dopo `secondi` nello stesso passo stampa riga, comando e ultimi caricamenti della pagina, e chiude con errore. Sta fuori dalla pagina: durante una ricarica lì dentro non gira niente."""
