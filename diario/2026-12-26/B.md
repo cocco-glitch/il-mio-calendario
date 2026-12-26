@@ -181,3 +181,7 @@
 
 ## 13:19Z
 - UTENTE: «sì, vanno bene i puntini, G può iniziare». B → G: via al codice sul suo ramo, dopo la testa in corso, con regole e prove. B → D: soglie B12 in poi prima del codice.
+
+## 13:27Z
+- 13:26Z D: segnala che la mappa di G salta le flashcard ~DIP~ e i piani a esame passato, che il Calendario di oggi mostra.
+- B decide: conto = regola di Oggi già in main; contenuto = tutte le voci del giorno, le non contate in «Altro del piano»; lo storico resta visibile anche dopo l'esame.
