@@ -104,3 +104,7 @@
 
 ## 09:06Z
 - UTENTE: «mostrami le foto della nuova Home appena sono pronte». Chieste a G.
+
+## 09:15Z
+- stato: testa 39a488e4 verde, app dentro Claude aggiornata, main nel pre-push. Restano sito, regressione di D, R35, riepilogo su Drive.
+- B → C: testa di soli strumenti in locale (8f7b1182, 9264ee58, .githooks/pre-push), si spinge dopo il sito.
