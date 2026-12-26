@@ -12,7 +12,7 @@ Controlli (finto Drive come v049_versione, con version e modifiedTime anche nell
    caso cartelle e dati.json si ritrovano (prima nascevano un dati.json doppio e un backup nella radice di Drive)."""
 import os, sys, http.server, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, accedi
 RADICE = os.environ.get('IMC_TEST_DIST', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -27,7 +27,7 @@ FINTO = r"""
   const S = window.__drive = { files: {}, next: 1, log: [], hook: null, ...JSON.parse(sessionStorage.drive || '{}') };
   addEventListener('pagehide', () => { sessionStorage.drive = JSON.stringify({ files: S.files, next: S.next }); });   // il Drive finto resta anche se la pagina si ricarica (7a)
   window.google = { accounts: { oauth2: {
-    initTokenClient: (o) => ({ requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
+    initTokenClient: (o) => (window.__gsiPronto = true, { requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
   } } };
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pg.add_init_script(FINTO)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("Stato.salva({id:'t0',type:'task',updatedAt:0,titolo:'primo',priorita:0,fatto:false})")
-    pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    accedi(pg)
     pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     J = "(() => Object.values(window.__drive.files).find(f => f.name === 'dati.json'))()"
     # gli id di dati.json si rileggono ogni volta (dopo lo svuotamento del punto 7 il file può cambiare id)

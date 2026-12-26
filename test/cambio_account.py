@@ -4,13 +4,13 @@ Sempre veri: la modifica è nel Drive di UNO o ancora qui; nel Drive di DUE non 
 Simulati: Google e due Drive separati (test/drive_finto.py). Dati inventati."""
 import json, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, FERMO as QUIETE
+from comune import servi, gsi_pronto, FERMO as QUIETE
 from drive_finto import Drive, a_mano, crea
 srv, base = servi(); err = []; SOLO = sys.argv[1:]
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-GIS = """window.__chi=sessionStorage.chi||'uno'; window.__senzaRete=!!sessionStorage.senza; window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(){const t=__chi;window.__risposto=0;setTimeout(async()=>{await this.callback({access_token:t,expires_in:3600});window.__risposto=1},0)}}),revoke:(t,c)=>c&&c()}}};
+GIS = """window.__chi=sessionStorage.chi||'uno'; window.__senzaRete=!!sessionStorage.senza; window.google={accounts:{oauth2:{initTokenClient:()=>(window.__gsiPronto=true,{requestAccessToken(){const t=__chi;window.__risposto=0;setTimeout(async()=>{await this.callback({access_token:t,expires_in:3600});window.__risposto=1},0)}}),revoke:(t,c)=>c&&c()}}};
 const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o); if(window.__senzaRete) throw new TypeError('Failed to fetch');
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').text()});
  const h=new Headers(o.headers||{}).get('Authorization')||''; const [st,t]=await __drv(h.replace('Bearer ',''),o.method||'GET',u,String(c)); return new Response(t,{status:st,headers:{'content-type':'application/json'}}); };"""
@@ -24,7 +24,7 @@ class Caso:
         s.c.expose_function('__drv', chiama); s.c.add_init_script(GIS); s.a = s.apri()
     def pronta(s, q):
         q.wait_for_selector('.tabbar'); a_mano(q)
-        q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); await Privacy.conProteggi(); document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); }"); return q
+        q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); await Privacy.conProteggi(); document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); }"); gsi_pronto(q); return q
     def apri(s):
         q = s.c.new_page(); q.on('pageerror', lambda e: s.errori.append(str(e))); q.goto(base + 'index.html'); return s.pronta(q)
     def entra(s, chi, q=None):

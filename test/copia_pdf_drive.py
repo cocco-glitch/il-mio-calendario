@@ -23,7 +23,7 @@ FINTO = r"""
   // Finto Drive in memoria, condiviso tra "dispositivi" tramite window.name? No: lo passa il test.
   const S = window.__drive = window.__drive || { files: {}, next: 1, log: [] };
   window.google = { accounts: { oauth2: {
-    initTokenClient: (o) => ({ requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
+    initTokenClient: (o) => (window.__gsiPronto = true, { requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
   } } };
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });

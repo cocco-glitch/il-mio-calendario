@@ -140,6 +140,13 @@ def gsi_pronto(pg, secondi=15):
     return True
 
 
+def accedi(pg, secondi=15):
+    """26/12 (rosso di altro_account in CI): «Accedi» toccato prima che lo script di Google sia arrivato dice solo «tocca di nuovo tra un secondo», e il test aspettava
+    invano una sync mai partita. Qui lo script si aspetta davvero, poi UN tocco solo. Il Google finto deve mettere window.__gsiPronto (vedi gsi_pronto)."""
+    if not gsi_pronto(pg, secondi): raise AssertionError('lo script di Google non è arrivato in %d s: %s' % (secondi, pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')))
+    pg.evaluate('() => { Drive.login(); }')
+
+
 def voce_penna(pg, testo):
     """F (09/12): opzioni della penna, sfondo, tutto schermo, lettura AI e PDF stanno nel ⋯ della barra della penna."""
     pg.locator('.mano-barra > .tendina-btn').click()
