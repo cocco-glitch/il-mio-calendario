@@ -91,3 +91,6 @@
 - 19:33Z E: annulla_altrove non dipende più dall'ora; asserzioni intatte.
 - b2ea7ae8: prova del layout con 22 libri finti. Biblioteca nuova: 30 livelli a 4 misure, 4 difetti a G.
 - 19:35Z B: ae34fe4f in spinta sul ramo dell'uscita.
+
+## 19:34Z
+- 19:33Z E: 221 prove di piani, giornata, timer, promemoria e sessioni con l'orologio a 20:10, 21:30, 23:50 e 00:10; circa 80 minuti. Poi elenco dei rossi: prova fragile o difetto dell'app.
