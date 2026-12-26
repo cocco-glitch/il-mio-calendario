@@ -112,3 +112,8 @@
 - altro_account 0 su 24 contro 0 su 24; cambio_account 1 su 20 sulla versione online contro 0 su 20 (Fisher p = 1).
 - edebf8c0 verificata: script a 300 ms vecchia rossa 3 su 3, nuova verde 3 su 3; «Accedi» rotto = nuova rossa; 7 file su 7, 337 controlli.
 - in lista R37: interruzione rara di cambio_account. Il tocco unico è ancora in corso. C ha già fatto cherry-pick, non fusione.
+
+## 08:20Z
+- esito: 74fd32b4 non si distingue da d153ced8, meccanismo uguale. «Accedi» toccato prima dello script: 0 su 80 al primo tocco e 80 su 80 al secondo, su ciascuna versione.
+- scostamenti dichiarati: attesa di 8 s dopo lo script invece di 30 dal tocco; pulsante di prova e non quello dell'app. Una differenza sotto il 12% dei giri non si può escludere.
+- condizioni del sì: test completi verdi, pacchetto identico; altro_account rosso con client presente = il sì decade. Chiesta conferma che valga anche con ab2e46fd (solo strumenti).
