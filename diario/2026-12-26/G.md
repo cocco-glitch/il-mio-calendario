@@ -284,3 +284,6 @@
 
 ## 18:52Z
 - 18:52Z G: 236 prove verdi e una rossa (chunk_guardie), curata senza toccare l'elenco delle eccezioni; pre-push ripartito alle 18:50Z. Intanto salvataggio delle chat in locale.
+
+## 18:54Z
+- 18:54Z G: archivio imc-chat separato, una riga in 06-privacy.ts sul ramo. Aperto: due finestre, una ferma oltre 3 s, finché R44 non è unita.
