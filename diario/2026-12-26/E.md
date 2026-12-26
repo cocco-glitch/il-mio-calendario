@@ -71,3 +71,7 @@
 ## 09:19Z
 - commit 85e80f2d, solo documenti e strumenti: app vera, tre piani finti, isolamento TUTTO OK in Chromium, rosso in 6 rotture su 6 (due all'inizio non viste: corretto il controllo). Non pubblicata.
 - visto: «L2» senza spiegazione in Studio (N59.8).
+
+## 09:22Z
+- commit 1d317b8e, solo pagina di prova: ieri 9 su 9, l'altro ieri 3 su 7, dieci giorni fa 0 su 3; tre partenze per oggi; controlla.py TUTTO OK, rosso se si toglie «ieri finito».
+- stato: controllo della Home nuova in attesa del codice di G. R29 chiusa.
