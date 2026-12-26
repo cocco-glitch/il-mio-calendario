@@ -134,3 +134,7 @@
 ## 09:30Z
 - prova sull'app online: 306 caselle, 266 possibili. Frase falsa 133 su 164, solo «Studio libero» 123 su 164, «Anticipa» fuori posto 24 su 75; tutto fatto 51 su 51 giuste; aprire le schermate non scrive niente, 266 su 266.
 - non misurati: i due pulsanti nuovi, i piani a schede del sito. D aspetta l'hash di F.
+
+## 11:29Z
+- esito: R38, 491e0406 = SÌ, con test completi verdi e pacchetto identico. A1 0 su 164 (online 133), A2 0 su 133, A3 51 su 51, A4 0 su 150 nei piani vivi, A5 109 su 109 e 133 su 133, A6 solo la foto della preparazione, A7 17 su 17 (online 11 rossi); vicini 16 su 16.
+- non provato: piani a schede del sito, voci spostate a mano, iPhone, il tocco su «Inizia Simulazione».
