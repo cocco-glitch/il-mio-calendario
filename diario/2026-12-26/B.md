@@ -25,3 +25,6 @@
 ## 01:46Z
 - riscritte le sezioni 1, 2 e 3 con lo stato al 26/12: ruoli compresa G, 27 online, 28 in arrivo, lavori dopo l'11/01, cose che aspettano l'utente. Va su Drive al mattino.
 - E conferma: il buco segnalato da A alla riga 789 è chiuso da 888f78f8; manca la riprova di A.
+
+## 03:01Z
+- B: 27 online ovunque e ricontrollato da D; 28 = 491a4ec1 su GitHub, test completi in corso, sì di A, F e G; mancano D e la prova di aggiornamento. Niente fermo senza motivo. Prossimo controllo fra 100 minuti.
