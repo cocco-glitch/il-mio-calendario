@@ -213,3 +213,7 @@
 
 ## 18:45Z
 - 18:45Z C: caso peggiore 4,6 s online, 8,8 s testa nuova (CPU 4×, simulata); invariato quando ci sta tutto. B: non ferma l'uscita; da controllare «Conferma» toccato prima della fine.
+
+## 18:48Z
+- 18:47Z C: conferma anticipata, si salva ciò che è mostrato, 1 volta (4 prove). Due tocchi durante l'attesa saltano l'elenco dei fuori: difetto già online.
+- B: non ferma 02afc82f; cura subito dopo, con R44. Testo «Sto calcolando…» da approvare.
