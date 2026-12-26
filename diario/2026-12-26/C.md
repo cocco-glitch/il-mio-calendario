@@ -100,3 +100,6 @@
 ## 06:33Z
 - commit 74fd32b4, locale, sopra d750b03f: 843aa7b0 e 257e58e9. Pre-push completo dalle 06:33Z, spinta prevista 06:50-06:55Z.
 - verifica: guasto_una_volta 3 su 3; la CSP ammette l'indirizzo con ?n= (letto nella regola).
+
+## 06:44Z
+- commit 74fd32b4, 06:44Z; pre-push verde in 11 minuti, 135 su 135, Node 47. C ha chiuso il codice.
