@@ -1,6 +1,6 @@
 # Biblioteca a mappa: schizzo e tabella «dov'era → dove va» (26/12/2026)
 
-Stato: **solo schizzo**, dati inventati, nessun codice dell'app. Aspetta il sì dell'utente. `prototipo/biblioteca/`: `python3 fai.py` crea la pagina, `node foto.js` le foto, `node prova.js` il giro.
+Stato: **solo schizzo**, dati inventati, nessun codice dell'app. L'utente ha detto sì alle due domande in fondo (26/12, tramite il Coordinamento). `prototipo/biblioteca/`: `python3 fai.py` crea la pagina, `node foto.js` le foto, `node prova.js` il giro.
 
 ## Direzione, in cinque righe
 
@@ -15,6 +15,10 @@ Stato: **solo schizzo**, dati inventati, nessun codice dell'app. Aspetta il sì 
 1. **Biblioteca:** cerca, riprendi l'ultima lettura, fino a cinque cartelle (oltre, quattro più «Altre»), e quattro radici: Tutti, Recenti, Preferiti, Cestino.
 2. **Cartella:** «Prepara tutti per Claude», le cartelle dentro, poi i libri.
 3. **Libro toccato:** si apre sotto la sua riga. «Leggi» è il primo tasto; Argomenti, Crea, Mappa, Usato da, File, Gestisci sono i rami.
+
+**Lista o rami.** Fino a otto libri restano i riquadri della mappa. Oltre, e sempre mentre si sceglie, i libri diventano righe a tutta larghezza (cartella, risultati della ricerca, «Tutti»). Il ramo resta fra la cartella e la lista.
+
+**Libro aperto in vista.** All'apertura si vedono sempre titolo e «Leggi»: la pagina scorre solo se «Leggi» sta sotto la barra, e senza animazione con «Riduci movimento».
 
 «✓ Pronto» sta solo sui libri pronti per Claude. Gli altri non hanno scritte: quanti mancano lo dice «Prepara tutti (N)», e il singolo libro lo dice aprendosi.
 
@@ -37,7 +41,7 @@ Righe di `src/su-richiesta/07-bibliotecapagina.ts`, se non c'è un altro nome.
 | «Prepara tutti per Claude (N)»: avanzamento, ferma, riprendi, errori | `:78`, `07-preparatutti.ts:138` | stesso riquadro, sotto il nome della cartella | ✅ resta |
 | Seleziona, seleziona tutti, sposta, prepara, cestino | `:83`, `:120` | uguale; le tre azioni prendono il posto della barra in basso | 🟡 si sposta |
 | Tenere premuto un libro | `:85` | uguale | ✅ resta |
-| Scheda del libro a quattro linguette | `:301` | il libro si apre sul posto in sei rami | 🗑 da confermare |
+| Scheda del libro a quattro linguette | `:301` | il libro si apre sul posto in sei rami | 🗑 tolta (sì dell'utente) |
 | Leggi | `:206` | primo tasto, con la pagina dov'eri | 🟡 un tocco in meno |
 | Pronto per Claude, «Prepara per Claude» | `:172` | «✓ Pronto» sul blocco; stato e tasto nel libro aperto | 🟡 si vede prima |
 | Disponibilità («Su questo dispositivo + Drive») | `:195` | stessa scritta, sotto lo stato | ✅ resta |
@@ -67,8 +71,9 @@ Niente si perde. Nessun dato cambia forma, tranne il punto qui sotto.
 - **«Riprendi» non ha ancora il suo dato.** L'app ricorda la pagina di ogni PDF (`07-lettore.ts:13`), solo su quel dispositivo, ma non quale libro è stato aperto per ultimo. Serve una riga in più nella stessa memoria locale. Senza, il blocco non compare: non si indovina.
 - **«✓ Pronto» arriva da Drive** (`FontiStudioDrive.leggibili`, `07-fontistudiodrive.ts:184`), con una ricerca sola. Senza rete o senza accesso non si mostra né «Pronto» né «Prepara tutti».
 - La pagina di oggi pesa 9,3 KB compressa (`biblioteca-pagina.js`), più viste 2,9 e cartelle 2,8: riusare le sue funzioni, non copiarle. Tetto del pezzo nuovo da misurare e concordare.
-- Prove da scrivere: ogni riga della tabella raggiunta toccando; stessi record di oggi per ogni azione; cartella con 200 libri; titolo lunghissimo; cartelle a quattro livelli; coda interrotta e ripresa; 360 px col testo grande; interruttore spento identico.
+- Prove da scrivere: ogni riga della tabella raggiunta toccando; stessi record di oggi per ogni azione; cartella con 300 libri, tempi prima e dopo; titolo lunghissimo; cartelle a quattro livelli; coda interrotta e ripresa; 360 px col testo grande; interruttore spento identico.
 
-## Cosa si chiede all'utente
+## Risposte dell'utente
 
-La scheda del libro sparisce e il libro si apre sul posto: va bene?
+- La scheda del libro sparisce e il libro si apre sul posto: **sì**.
+- Oltre otto libri si usa la lista invece dei riquadri: **sì**.

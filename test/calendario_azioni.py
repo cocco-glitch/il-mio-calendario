@@ -4,7 +4,8 @@ lasciare gli stessi record. Ogni azione 10 volte, su giorni diversi (sabati, fin
 - A2 di una serie: «Solo questo evento» e «Tutta la serie», per modifica, eliminazione e trascinamento;
 - A3 aprire e girare non scrive niente;
 - A5 «Sposta» di un'attività del piano, dal menu di oggi, dalla giornata a mappa e da «Vedi a ore»: lo stesso piano;
-- A4 un impegno lontano fino a due anni si trova da «Vai a una data», dalle frecce del mese e da Cerca, 20 su 20."""
+- A4 un impegno lontano fino a due anni si trova da «Vai a una data», dalle frecce del mese e da Cerca, 20 su 20.
+In due parti, perché ognuna stia nel limite di tempo: questo file fa A1 e A2, calendario_giri.py lancia lo stesso file per A3, A4 e A5."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
@@ -26,7 +27,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(bypass_csp=True, viewport={'width': 414, 'height': 896}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True)
     g = ctx.new_page(); g.set_default_timeout(8000); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-13T09:20:00+01:00')
     g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
-    riposo = lambda: g.wait_for_function("() => performance.now() - Math.max(toccato.t, lungoAppena) > 520")
+    FERMA = "() => performance.now() - Math.max(toccato.t, lungoAppena) > 520"   # dopo un tocco l'app ignora per mezzo secondo i doppi tocchi: l'orologio finto va avanti, non si aspetta davvero
+    riposo = lambda: (g.evaluate(FERMA) or g.clock.run_for(560), g.wait_for_function(FERMA))
     def layout(nuovo): g.evaluate("async n => { if (n) { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); } else localStorage.removeItem('imc-rami'); }", nuovo)
     NOMI = {'sin': 'Singolo', 'ser': 'Ripetuto', 'pro': 'Da spuntare'}
     def voce(nuovo, d, id):
@@ -63,9 +65,9 @@ with sync_playwright() as p:
         AZIONI['serie, modifica: ' + s] = lambda n, d, s=s: (scrivi(voce(n, d, 'ser'), 'Cambiato'), tasto(s), chiuso())
         AZIONI['serie, elimina: ' + s] = lambda n, d, s=s: (menu(voce(n, d, 'ser')), g.locator('.lungo-menu button', has_text='Elimina').click(), tasto(s), g.wait_for_function("() => !Stato.prendi('ser') || (Stato.prendi('ser').exdate || []).length"))
         AZIONI['serie, trascina: ' + s] = lambda n, d, s=s: (trascina(griglia(n, d, 'ser'), 60), tasto(s), chiuso())
-    sola = os.environ.get('SOLA', '')
+    sola, parte = os.environ.get('SOLA', ''), os.environ.get('PARTE', '1')
     for nome, fai in AZIONI.items():
-        if sola and sola not in nome: continue
+        if sola and sola not in nome or not sola and parte != '1': continue
         diversi, fermi, giri = [], [], 0
         for d in GIORNI:
             r = []
@@ -80,7 +82,7 @@ with sync_playwright() as p:
                 if r[0] != r[1]: diversi.append([d, r])
         ok(giri == 10 and not diversi and not fermi, 'A%d %s: record uguali %d su 10' % (2 if 'serie' in nome else 1, nome, giri - len([x for x in diversi if isinstance(x, list)])), [fermi, diversi[:2]])
     # A5: spostare un'attività del piano. Dal menu di oggi, dall'attività dentro la giornata, e toccandola in «Vedi a ore»
-    if not sola or sola == 'sposta':   # con tante attività i ripassi stanno in un blocco solo: il primo tocco apre il gruppo
+    if parte == '2' and not sola or sola == 'sposta':   # con tante attività i ripassi stanno in un blocco solo: il primo tocco apre il gruppo
         for x in (['BIO', 'Biologia', 14, 20, {'gradino': 1}, 'ai-r1'],): g.evaluate(CREA, x)
         g.evaluate("async () => { await Stato.scritto(); await Studio.pronto(); }")
         PIANO = "() => JSON.stringify([Studio.pianiAttivi().map(p => p.giorni.flatMap(g => g.voci.map(v => [v.k, Studio.dataVoce(v, g, p.id), Studio.oraVoce(v, p.id)]))), Stato.tutti('avanzamento').length])"
@@ -102,7 +104,7 @@ with sync_playwright() as p:
                 g.evaluate("k => { for (const p of Studio.pianiAttivi()) if (p.giorni.some(g => g.voci.some(v => v.k === k))) Studio.sposta(k, null, p.id); }", k)
             if len(r) == 3: giri += r[0] == r[1] == r[2]; diversi += [] if r[0] == r[1] == r[2] else [[d, k, [[x for x, y in zip(json.loads(q)[0][0], json.loads(r[0])[0][0]) if x != y] for q in r[1:]]]]
         ok(giri == len(casi) == 10 and not diversi, 'A5 «Sposta» di un’attività del piano: stesso piano dalle tre strade, %d su %d' % (giri, len(casi)), diversi[:4])
-    if sola: b.close(); sys.exit(1 if err else 0)
+    if sola or parte == '1': b.close(); srv.shutdown(); print('\nTUTTO OK' if not err else '\n%d FALLITI: %s' % (len(err), err)); sys.exit(1 if err else 0)
     # A3: aprire e girare. Si guarda ogni record, non solo eventi e promemoria
     layout(True); g.evaluate(SEMINA, '2027-01-14'); tutto = "() => [Stato.ver, imp().vistaIniziale, JSON.stringify([...Stato.tutti('evento'), ...Stato.tutti('task'), ...Stato.tutti('categoria'), ...Stato.tutti('esame'), imp()])]"
     g.evaluate("() => vai('cal', 'mese', oggi())"); g.wait_for_selector('.rm-me'); prima = g.evaluate(tutto); giri = 0

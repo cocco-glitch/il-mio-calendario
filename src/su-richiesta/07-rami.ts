@@ -85,7 +85,7 @@ const Rami = (() => {
       if (/errore|attesa/.test(Drive.stato.sync)) main.querySelector('.pagina')?.prepend(rigaIn('nuvola', 'Accedi a Google Drive', descrSync().testo, () => Drive.login(), '.card.rm-drive'));
       main.querySelector('.gruppo-titolo')?.remove();   // «Impostazioni» è già il titolo della pagina
       main.querySelector('.tessere-altro')?.append(tessera('', 'lampadina', 'Suggerimenti', 'Come si usa ' + (barra().find(x => x[0] === prima)?.[1] || 'la schermata'), () => { vai(prima); guida(); }),
-        tessera('.rm-prima', 'sx', 'Layout di prima', 'Torna come era', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Studio e AI.'); }));
+        tessera('.rm-prima', 'sx', 'Layout di prima', 'Torna come era', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Aspetto, in «Barra e vista iniziale».'); }));
     }
   }
   return { vista, barra, dopo, punto, wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/') };

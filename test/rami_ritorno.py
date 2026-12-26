@@ -1,6 +1,6 @@
 """N59 (26/12/2026, soglia B9): chi torna al «Layout di prima» deve poter riaccendere il nuovo, sempre: 20 volte su 20.
 Quattro giri in ognuno di cinque casi: senza chiave AI, con una chiave, dopo aver chiuso e riaperto l'app, senza rete, con un pezzo che la prima volta non arriva. Dentro Claude lo prova controlla.py (due giri).
-Un giro è fatto coi soli tasti: ingranaggio, «Layout di prima», Altro, Studio e AI, «Nuovo layout», Home. I dati e le impostazioni restano uguali."""
+Un giro è fatto coi soli tasti: ingranaggio, «Layout di prima», Altro, Aspetto, «Barra e vista iniziale», «Nuovo layout», Chiudi, Home. I dati e le impostazioni restano uguali."""
 from playwright.sync_api import sync_playwright
 import sys
 from comune import servi, ruolo_url, chiudi_rete, attesa
@@ -14,7 +14,7 @@ DATI = "() => JSON.stringify([imp(), Stato.tutti('evento').length])"
 def fuori(g):   # dal nuovo a quello di prima
     g.click('.rm-ing'); g.click('.rm-prima'); g.wait_for_selector('.tabbar >> text=Altro'); return g.evaluate(VOCI) == VECCHIE
 def accendi(g):
-    g.locator('.tabbar button', has_text='Altro').click(); g.locator('.riga-gruppo, .tessera-altro', has_text='Studio e AI').first.click(); s = g.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last; s.wait_for(timeout=15000); s.select_option('si')
+    g.locator('.tabbar button', has_text='Altro').click(); g.locator('.riga-gruppo, .tessera-altro', has_text='Aspetto').first.click(); g.locator('[aria-label^="Barra e vista iniziale"][data-layout]').click(timeout=15000); s = g.locator('label, .riga, .campo', has_text='Nuovo layout (in prova)').locator('select').last; s.wait_for(timeout=15000); s.select_option('si'); g.locator('dialog[open] .foglio-testa button').first.click()
 def dentro(g):   # il nuovo c'è davvero: barra e Home con «Adesso»
     if not attesa(g.wait_for_selector, '.rm-ing', timeout=20000): return False
     g.locator('.tabbar button', has_text='Home').click(); return attesa(g.wait_for_function, "() => document.querySelector('.rm-b.capo .rm-tx b') && !/Preparo/.test(document.querySelector('.rm-b.capo').innerText)", timeout=20000) and g.evaluate(VOCI) == NUOVE

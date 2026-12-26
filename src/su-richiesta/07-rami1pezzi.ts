@@ -25,13 +25,15 @@ const RamiPezzi = (() => {
   let testa: { t: string; da: string } | null = null;   // per la testata: il nome del livello aperto e quello da cui si viene
   const metti = (s: Scheda, p: string[]) => { vie[s] = p; };
   const apri = (x: string) => () => vaiA([...via(), x]);
+  // «i rami» (.rm-rami:not(.fila) …): il filo scende dal tronco, ogni blocco ci si attacca col suo. In testata, a testo grande, se titolo e pulsanti non stanno su una riga i pulsanti vanno sotto;
+  // nei livelli interni il titolo si stringe e una parola lunga va a capo, così l'ingranaggio resta nello schermo. I commenti stanno qui: dentro lo stile si spedirebbero
   const CSS = `
 .rm { min-height: 100%; --filo: color-mix(in srgb, var(--c, var(--accento)) 60%, var(--bg)); gap: 12px; }
 .rm-avi { display: flex; flex-wrap: wrap; justify-content: center; margin: -6px 0 -8px; }
 .rm-avi button { min-height: 44px; padding: 0 5px; background: linear-gradient(var(--filo), var(--filo)) center / 100% 2px no-repeat; }
 .rm-avi button:first-child { padding-left: 0; } .rm-avi button:last-child { padding-right: 0; }
 .rm-avi span { display: block; background: color-mix(in srgb, var(--accento) 16%, var(--sup)); color: var(--testo); border-radius: var(--r-m); padding: 5px 10px; font-size: var(--t-1); font-weight: 500; }
-.rm-tronco { position: relative; align-self: center; max-width: 100%; text-align: center; background: var(--testo); color: var(--bg); border-radius: var(--r-m); padding: 8px 16px; }
+.rm-tronco { overflow-wrap:anywhere; position: relative; align-self: center; max-width: 100%; text-align: center; background: var(--testo); color: var(--bg); border-radius: var(--r-m); padding: 8px 16px; }
 .rm-tronco h2 { font: 500 15px/1.3 var(--font-base); margin: 0; color: inherit; }
 .rm-avi + .rm-tronco::before { content: ""; position: absolute; left: 50%; top: -14px; height: 14px; margin-left: -1px; border-left: 2px solid var(--filo); }
 .rm-barra { display: block; height: 8px; margin-top: 8px; border-radius: var(--r-xs); background: var(--linea); overflow: hidden; } .rm-barra i { display: block; height: 100%; background: var(--accento); transform-origin: 0 50%; }
@@ -43,7 +45,7 @@ const RamiPezzi = (() => {
 .rm-apri:active { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
 .rm-apri > .ico { color: var(--accento-testo); }
 .rm-tx { display: block; width: 100%; min-width: 0; overflow-wrap:anywhere; } .rm-tx b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .rm-tx small, .rm-k { display: block; font-size: var(--t-1); line-height: 1.35; color: var(--tenue); }
-.rm-k { display: flex; align-items: center; gap: 6px; } .scad .rm-k, .rm-fa .scad small { color: var(--rosso); }
+.rm-k { display: flex; align-items: center; gap: 6px; overflow-wrap:anywhere; hyphens: auto; } .scad .rm-k, .rm-fa .scad small { color: var(--rosso); }
 .basso { min-height: 0; } .basso > .rm-apri { padding: 10px 14px; gap: 2px; } .scad.basso b { padding-right: 24px; } .basso b { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
 .rm-pz { display: flex; gap: 3px; } .rm-pz i { flex: 0 1 16px; min-width: 4px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
@@ -57,7 +59,6 @@ const RamiPezzi = (() => {
 .rm-b:has(> .rm-tk) .rm-k { padding-right: 32px; } .capo > .rm-tk { right: 8px; top: 8px; }
 .rm-b.tratteggio { background: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; --r: var(--muto); } .rm-b.tratteggio:not(.capo, .solo)::after { border-style: dashed !important; } .rm-b.fatto { background: none; box-shadow: var(--ombra); } .rm-b.fatto b { color: var(--tenue); font-weight: 500; }
 .rm-ok { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: var(--su-ok); } .rm-rami:not(.fila) .rm-ok { position: absolute; right: 12px; top: 12px; }
-/* i rami: il filo scende dal tronco, ogni blocco ci si attacca col suo */
 .rm-rami:not(.fila) > .capo::before, .rm-rami:not(.fila) > .solo::before { left: 50%; top: -12px; height: 12px; margin-left: -1px; border-left: 2px solid var(--filo); }
 .rm-rami:not(.fila) > .sx:not(.solo)::before, .rm-rami:not(.fila) > .dx::before { top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .rm-rami > .sx:not(.solo)::before { right: -19px; } .rm-rami > .dx::before { left: -19px; } .rm-rami:not(.fila) > .ultimo:not(.solo)::before { bottom: calc(50% + 12px); }
 .rm-rami:not(.fila) > .sx:not(.solo)::after, .rm-rami:not(.fila) > .dx::after { top: calc(50% - 14px); width: 18px; height: 16px; border: solid var(--r); border-width: 0 0 2px; } .rm-rami > .sx:not(.solo)::after { right: -19px; border-right-width: 2px !important; border-bottom-right-radius: 14px; }
@@ -74,10 +75,9 @@ const RamiPezzi = (() => {
 /* barra e testata */
 :root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }   /* carta liscia (utente, 26/12) */
 .testata:has(.rm-ing) .piu-testa { background: none; color: inherit; margin: 0; width: 44px; height: 44px; order: -1; } .testata h1:focus { outline: 0; }
-.rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .testata .rm-su h1 { font-size: min(var(--t-4), 24px); line-height: 1.15; overflow-wrap: break-word; }
+.rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .testata .rm-su h1 { font-size: min(var(--t-4), 24px); line-height: 1.15; min-width: 0; overflow-wrap:anywhere; hyphens: auto; }
 .rm-ing { order: 9; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
-/* testo grande: se titolo e pulsanti non stanno su una riga, i pulsanti vanno sotto invece che sopra il titolo */
-.testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
+.testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing):not(:has(.rm-su)) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
 :root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; }
  .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
 /* da 760 px il principale sta in mezzo e i rami escono ai lati */
