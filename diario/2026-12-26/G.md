@@ -121,3 +121,8 @@
 ## 10:24Z
 - commit locali: fa63b8ac barra, 79737ead alleggerimento (22 byte tolti). barra_rami e home_rami verdi.
 - attesa: fine del pre-push verso le 11:13Z, poi unione con main.
+
+## 10:32Z
+- stato: prima spinta fermata dal limite di un'ora; ripartita alle 10:31Z da bddbedb4, stima 107 minuti su 120.
+- correzione di G: due controlli sulle sue prove erano rossi e non se n'era accorto; ora 12 su 12.
+- decisione di B: la pagina privata di prova la pubblica G per questa volta, B la controlla prima di darla all'utente.
