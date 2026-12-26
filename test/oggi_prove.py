@@ -8,6 +8,7 @@ Orologio all'8 e al 9/01, con 1 e 3 piani, dati inventati, servizi spenti.
 - P9 regola generale: in ogni giorno di ogni piano (AI di 17 e 28 giorni, generato con secondo giro e argomenti scritti a mano, del sito, ripasso importato), se il Piano mostra del lavoro Oggi non dice
   «niente oggi» e il suo nome è in Agenda (dip e offloading solo nella tessera: carte a richiesta); se non ce n'è, lo dice;
 - P10 revisione senza simulazione: il tocco offre di fare la simulazione, invece di un avviso e basta;
+- P11 quella simulazione (6/01) non vale per l'8, che resta da fare; il 9 si rivedono gli errori dell'ultima;
 - P6 riposo, riserva, buffer e simili restano fuori; le prove dei giorni passati non sono «in ritardo»; a 360 px niente scorre di lato.
 Uso: python3 test/oggi_prove.py [cartella per le foto]"""
 import re, sys
@@ -107,6 +108,27 @@ with sync_playwright() as pw:
         try: pg.get_by_role('button', name='Fai la simulazione').click(timeout=5000); pg.wait_for_selector('.foglio >> text=Inizia la simulazione', timeout=6000); esiti.append(1)
         except Exception as e: esiti.append(str(e)[:80])
     ok(esiti == [1, 1], 'dalla revisione senza simulazione si apre la simulazione di quel piano, da Oggi e dal Piano', esiti); pg.context.close()
+
+    # ---------- P11: la simulazione aperta dalla revisione del 6/01 non vale per l'8, e il 9 si rivedono gli errori dell'ultima ----------
+    pg = pagina(1, '2027-01-06', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3"); pg.evaluate("() => { for (const p of Studio.pkPiani()) if (p.id !== 'ai-r1') Studio.nascondiPiano(p.id, true); }")
+    pg.evaluate("""async () => { const B = await Banca.carica(3), l = Object.keys(B.schede).filter(k => trovaScheda(k) && B.domande.filter(d => d.sk === k && d.t === 'mcq').length >= 6).slice(0, 2); for (const k of l) Studio.segna(k, { fatta: true, data: '2026-12-20', punteggio: 70 }); }""")
+    RECORD = "() => Stato.tutti('simulazione').filter(s => !s.deleted && s.piano === 'ai-r1').sort((a, b) => a.data < b.data ? -1 : 1).map(s => [s.id, s.data, s.voce, s.errate.length, s.rivista ? s.rivista.g : ''])"
+    def simula(giorno, apri):
+        # tutto dai pulsanti: 3 domande, 1 minuto, il tempo scade senza risposte (3 errori)
+        oggi(pg); apri(); pg.wait_for_selector('.foglio >> text=Inizia la simulazione')
+        for campo, v in (('Numero di domande', '3'), ('Minuti a disposizione', '1')): c = pg.locator('.foglio input[aria-label="%s"]' % campo); c.fill(v); c.dispatch_event('change')
+        pg.click('.foglio button:has-text("Inizia la simulazione")'); pg.wait_for_selector('.qz-domanda', timeout=10000); pg.clock.set_fixed_time(giorno + 'T09:01:05+01:00'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.wait_for_function("g => Stato.tutti('simulazione').some(s => s.data === g && s.piano === 'ai-r1')", arg=giorno)
+        pg.click('.visore-testa button:has-text("Chiudi")')
+    def dalla_revisione(): pg.locator('.agenda-oggi .voce-lista').first.click(); pg.get_by_role('button', name='Fai la simulazione').click()
+    simula('2027-01-06', dalla_revisione); r6 = pg.evaluate(RECORD); x = vista(pg)
+    ok(len(r6) == 1 and r6[0][1] == '2027-01-06' and r6[0][3] == 3 and 'Revisione degli errori di Fisiologia' in x['adesso'], '6/01: fatta la simulazione dalla revisione, ora la revisione ha i suoi errori', (r6, x['adesso']))
+    pg.evaluate("id => Stato.salva({ ...Stato.prendi(id), rivista: { g: '2027-01-06' } })", r6[0][0])
+    pg.clock.set_fixed_time('2027-01-08T09:00:00+01:00'); x = vista(pg); fatte = conta(x)
+    ok(fatte and fatte[0] == 0 and 'Simulazione di Fisiologia' in x['adesso'] and any(a.startswith('Simulazione · Fisiologia') for a in x['agenda']), '8/01: la simulazione del 6 non vale per quella dell’8, che si propone ancora', x)
+    simula('2027-01-08', lambda: pg.locator('.studia-ora').click()); r8 = pg.evaluate(RECORD); x = vista(pg)
+    ok(len(r8) == 2 and conta(x)[0] == 1 and r8[1][2] != r8[0][2], '8/01: fatta la sua, si conta', (r8, x['tessera']))
+    pg.clock.set_fixed_time('2027-01-09T09:00:00+01:00'); x = vista(pg); pg.locator('.studia-ora').click(); pg.wait_for_selector('.qz-domanda', timeout=10000); occ = pg.text_content('.qz-occhiello')
+    ok('Revisione degli errori di Fisiologia' in x['adesso'] and 'simulazione del 08/01' in occ, '9/01: la revisione riguarda l’ultima simulazione (8/01), non quella del 6', (x['adesso'], occ)); pg.context.close()
 
     # ---------- P9: tutti i giorni di tutti i piani ----------
     pg = pagina(1, '2026-12-14', 'owner'); pg.wait_for_function("() => Studio.pkStep().length >= 3 && Studio.pkPiani().length >= 2")
