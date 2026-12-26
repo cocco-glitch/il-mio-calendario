@@ -47,7 +47,7 @@ Home, Oggi e Studio nominano la stessa attività, e «Inizia» fa partire quella
 2. finito oggi, la più vecchia rimasta indietro;
 3. finite anche quelle, o senza un piano in corso, il motore, come nel layout di prima.
 
-Se dello stesso argomento manca un livello più basso, viene prima quello: lo decide `SessioneStudioUI.daPiano`, la funzione che usa anche l'app di oggi.
+Se dello stesso argomento manca un livello più basso, di oggi o rimasto indietro, viene prima quello (rimandato a un giorno dopo, no): lo decide `SessioneStudioUI.daPiano`, la funzione che usa anche l'app di oggi.
 «Prossima, 15:00» se deve ancora venire, poi «Adesso»: cambia da sé quando arriva l'ora.
 «Inizia» apre il primo passo dell'attività (quello del motore: lezione, quiz, prova a freddo) e avvia il timer coi minuti scritti. La sessione composta dal motore resta in «altro».
 Sotto, «N cose da ripassare»: numero e parole di Ripassa. Non dice «in scadenza» perché il conto comprende le carte nuove.

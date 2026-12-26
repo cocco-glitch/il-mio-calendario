@@ -127,7 +127,7 @@ const RamiGiorno = (() => {
   const daFare = () => giorno(ymd(oggi())).fare, stessa = (a?: V, b?: V) => !!a && !!b && chiave(a) === chiave(b);
   const giornoDi = (x: V) => Studio.dataVoce(x.v, x.g, x.p.id);
   /** L'ordine del piano (utente, 26/12: «l'ordine stabilito dal piano»): la prima attività di oggi non fatta, come sta nella mappa, anche se la sua ora è passata; finito oggi, la più vecchia rimasta indietro.
-   *  Se dello stesso argomento manca un livello più basso viene prima quello: lo sa SessioneStudioUI.daPiano. Senza un piano in corso, o senza più niente da fare, niente: decide il motore. */
+   *  Se dello stesso argomento manca un livello più basso, di oggi o rimasto indietro, viene prima quello: lo sa SessioneStudioUI.daPiano. Senza un piano in corso, o senza più niente da fare, niente: decide il motore. */
   function delPiano(): Voce | undefined {
     if (!Studio.pianiAttivi().some(p => !Studio.esamePassato(p))) return undefined;
     const con = (x: V): Voce => ({ ...x, v: Studio.conOra(x.v, x.p.id), spostata: giornoDi(x) !== x.g.data, fatto: false }), ord = (x: V) => giornoDi(x) + (x.v.ora || '99');
@@ -156,7 +156,7 @@ const RamiGiorno = (() => {
     const d = giornoDi(x), k = ymd(oggi()), o = x.v.ora || '', m = minOra(o), t = new Date(), ora = t.getHours() * 60 + t.getMinutes();
     const cambi = daFare().flatMap(y => { const i = minOra(y.v.ora); return i < 0 ? [] : [i, i + (y.v.min || 0) + 1]; }).filter(i => i > ora); clearTimeout(sveglia);
     if (cambi.length) sveglia = window.setTimeout(() => { if (document.querySelector('.pagina.rm')) disegnaDaDati(); }, (Math.min(...cambi) - ora) * 60000 - t.getSeconds() * 1000 + 500);
-    return d !== k ? ['Adesso', d < k ? 'rimasta indietro, era ' + dataRelativa(daYmd(d)).toLowerCase() : 'viene prima, era ' + quando(d).toLowerCase()] : [m < 0 ? 'Adesso' : m > ora ? 'Prossima, ' + o : 'Adesso, ' + (ora > m + (x.v.min || 0) ? 'era alle ' : '') + o, ''];
+    return d !== k ? ['Adesso', 'rimasta indietro, era ' + dataRelativa(daYmd(d)).toLowerCase()] : [m < 0 ? 'Adesso' : m > ora ? 'Prossima, ' + o : 'Adesso, ' + (ora > m + (x.v.min || 0) ? 'era alle ' : '') + o, ''];
   }
   /** Fa partire quell'attività: il suo primo passo (lo stesso del pannello) e il timer con la durata scritta. Se il passo sarebbe segnarla fatta, si apre e basta. */
   function parti(a: A): void {
