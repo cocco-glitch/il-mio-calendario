@@ -240,3 +240,6 @@
 
 ## 19:40Z
 - 19:40Z C: 87 simulazioni perse su 87 sono dette; muta solo quella del giorno in cui si ricalcola, già online. Proposta la frase. 96 revisioni perse, 87 per una simulazione persa e già detta.
+
+## 19:41Z
+- 19:41Z C: controllo vero delle copie prima di cancellare; tre punti in più (cambio di account, «Salva e scollega», cartella nel cestino). Sì di B; testo del cambio di account all'utente.
