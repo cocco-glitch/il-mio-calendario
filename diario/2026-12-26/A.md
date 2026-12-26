@@ -156,3 +156,6 @@
 ## 23:34Z
 - 23:34Z A: 20 casi su ae34fe4f, 16 rossi, 1 giro; rinominato e spostato escono senza domanda, giusto.
 - B: testo nuovo per i PDF presi da Drive, a C; ad A due casi in più (troppe richieste, originale sostituito).
+
+## 23:36Z
+- 23:36Z A: 24 rossi su 30 online (20 con perdita, 4 escono senza sapere). B: due casi in più sull'impronta assente, poi basta.
