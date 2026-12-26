@@ -50,6 +50,11 @@ with sync_playwright() as p:
         # 2. chiusa appena esce il messaggio
         pg = nuova(); pg.evaluate(LENTA, 3000); pg.evaluate(LEGGI); uscito = attesa(lambda: pg.wait_for_function('t => __detti.some(m => m.startsWith(t))', arg=dice, timeout=60000))
         pg.reload(); pronta(pg); ok(uscito and pg.evaluate(QUANTI) == N, chi + ', chiusa appena dice «%s…»: 0 persi (%d su %d)' % (dice, pg.evaluate(QUANTI), N)); pg.context.close()
+        # 2b. qui si elimina un appunto appena arrivato mentre il disco scrive ancora: non è un guasto, e resta eliminato
+        pg = nuova(); pg.evaluate(LENTA, 2500); pg.evaluate(LEGGI); pg.wait_for_function('n => (%s)() === n' % QUANTI, arg=N, timeout=20000); pg.wait_for_function("() => { window.__passi = (window.__passi || 0) + 1; return __passi > 30; }")
+        pg.evaluate("() => eliminaConAnnulla(['pz-7'], 'Appunto eliminato.')"); pg.wait_for_function('() => __fine === 1', timeout=60000); d = ' | '.join(pg.evaluate('() => __detti'))
+        ok(dice in d and 'non ancora salvati' not in d + str(pg.evaluate("() => (localStorage.getItem('imc-ponte-cq') || '') + (localStorage.getItem('imc-ponte-r') || '')")) and pg.evaluate(SEGNATA), chi + ', eliminato qui un appunto mentre arrivano: nessun falso allarme (%s)' % d[:150])
+        pg.evaluate('async () => { await Stato.scritto(); }'); pg.reload(); pronta(pg); leggi(pg); ok(pg.evaluate(QUANTI) == N - 1 and not pg.er, chi + ', eliminato mentre arrivano: resta eliminato, gli altri ci sono (%d)' % pg.evaluate(QUANTI)); pg.context.close()
         # 4. memoria piena
         pg = nuova(); pg.evaluate(PIENA); d = leggi(pg) + ' | ' + str(pg.evaluate("() => (localStorage.getItem('imc-ponte-cq') || '') + (localStorage.getItem('imc-ponte-r') || '')"))
         ok(not pg.evaluate(SEGNATA), chi + ', memoria piena: non segnata come letta')
