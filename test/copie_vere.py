@@ -3,7 +3,8 @@ senza chiedere (12 PDF → 0). Ora prima di cancellare legge l'elenco vero di «
 - V1 copie a posto: esce e cancella, una lettura sola dell'elenco, niente ricaricato. V2 file nel cestino, eliminati, cartella nel cestino, copia di un'altra versione: si ricopia, poi esce; su Drive
   tutte le impronte. V3 la copia non riesce: chiede, «Annulla» non tocca niente. V4 elenco in errore, incompleto, o seconda pagina che manca: non cancella. V5 elenco vuoto per sbaglio: guarda i file uno per uno prima di
   ricaricare. V6 «Salva e scollega»: come l'uscita. V7 su Drive niente viene cancellato né tolto dal cestino.
-  V8 file spostati o cartella rinominata: nessuna domanda, nessun doppione. V9 cambio di account: con PDF di prima qui ci si ferma e lo si dice; senza PDF, come sempre.
+  V8 file spostati o cartella rinominata: nessuna domanda, nessun doppione. V9 cambio di account: con PDF di prima qui ci si ferma e lo si dice; senza, come sempre.
+  V10–V12 registrazioni e foto: la stessa regola (cestino, eliminate, cartella, 0 byte, byte diversi, Drive guasto, copia spenta). V13 «Cancella i dati da qui»: se non si può controllare lo dice.
 Uso: python3 test/copie_vere.py"""
 import base64, hashlib, json, os, re
 from urllib.parse import urlparse, parse_qs
@@ -12,11 +13,11 @@ import drive_finto
 from drive_finto import Drive, a_mano, sync, tutto_su
 from comune import servi
 drive_finto.GIS = drive_finto.GIS.replace("const [st,t]=await __drv(o.method||'GET',u,String(c));", """if(o.body instanceof Blob) c='b64:'+btoa(Array.from(new Uint8Array(await o.body.arrayBuffer()),x=>String.fromCharCode(x)).join(''));
- const [st,t,h={}]=await __drv(o.method||'GET',u,String(c));""").replace("headers:{'content-type':'application/json'}", "headers:{'content-type':'application/json',...h}")
+ const [st,t,h={}]=await __drv(o.method||'GET',u,String(c));""").replace("testo:await o.body.get('file').text()}", "testo:await o.body.get('file').text(),b64:btoa(Array.from(new Uint8Array(await o.body.get('file').arrayBuffer()),x=>String.fromCharCode(x)).join(''))}").replace("headers:{'content-type':'application/json'}", "headers:{'content-type':'application/json',...h}")
 CART = 'application/vnd.google-apps.folder'
 class DrivePdf(Drive):
     """Il Drive finto di sempre, più: caricamento a riprese dei PDF con lo SHA-256 calcolato qui, ricerca per impronta, figli di una cartella cestinata invisibili, elenco a pagine."""
-    def __init__(s): super().__init__(); s.sess = {}; s.guasto = ''; s.elenchi = s.saliti = 0; s.rotto = False
+    def __init__(s): super().__init__(); s.sess = {}; s.guasto = ''; s.elenchi = s.saliti = s.altri = 0; s.rotto = False
     def via(s, x):
         while x:
             if x.get('trashed'): return True
@@ -29,8 +30,16 @@ class DrivePdf(Drive):
             if 'upload_id' not in q: k = 's%d' % len(s.sess); s.sess[k] = json.loads(corpo); return [200, '', {'Location': 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=' + k}]
             by = base64.b64decode(corpo[4:]); m = s.sess[q['upload_id']]; fid = 'p%d' % s.n; s.n += 1; s.saliti += 1
             s.f[fid] = s._tocca({'id': fid, 'name': m['name'], 'parents': m['parents'], 'mimeType': 'application/pdf', 'appProperties': m['appProperties'], 'sha256Checksum': hashlib.sha256(by).hexdigest(), 'body': ''}); return [200, json.dumps({'id': fid})]
+        if u.path.endswith('/generateIds'): s.n += 1; return [200, json.dumps({'ids': ['r%d' % s.n]})]
+        if u.path.startswith('/upload/') and s.rotto and 'dati.json' not in corpo[:300]: return [500, 'guasto']
+        if u.path.startswith('/upload/'):   # registrazioni e foto: grandezza e impronta dei byte veri, e l'id riservato
+            c = json.loads(corpo); by = base64.b64decode(c['b64']); i = u.path.split('/')[-1]; i = '' if i == 'files' else i; fid = i or c['meta'].get('id') or 'f%d' % s.n; s.n += 1
+            if i and i not in s.f: return [404, '404 File not found']
+            if not i and fid in s.f: return [409, '409 id già usato']
+            if c['meta']['name'] != 'dati.json': s.altri += 1
+            x = s.f.setdefault(fid, {'id': fid, 'parents': c['meta'].get('parents')}); x.update(name=c['meta']['name'], body=c['testo'], mimeType='application/json', size=str(len(by)), sha256Checksum=hashlib.sha256(by).hexdigest()); return [200, json.dumps({k: v for k, v in s._tocca(x).items() if k != 'body'})]
         if metodo == 'GET' and u.path.endswith('/files'):
-            par = re.search(r"'([^']+)' in parents", t); imp = re.search(r"key='imcHash' and value='([^']+)'", t); bib = par and s.f.get(par[1], {}).get('name') == 'Biblioteca app' and not imp and 'name' not in t
+            par = re.search(r"'([^']+)' in parents", t); imp = re.search(r"key='imcHash' and value='([^']+)'", t); bib = par and s.f.get(par[1], {}).get('name') in ('Biblioteca app', 'Lezioni audio', 'Allegati app') and not imp and 'name' not in t
             if bib:
                 s.elenchi += 1; g = s.guasto
                 if g == 'errore' or g == 'pagina2' and q.get('pageToken'): return [503, 'guasto']
@@ -45,6 +54,8 @@ class DrivePdf(Drive):
         if metodo == 'GET' and i in s.f and 'alt' not in q: r = [r[0], json.dumps({**json.loads(r[1]), 'trashed': s.via(s.f[i])})]   # come Drive: nel cestino anche se lo è solo la cartella
         return r
     def pdf(s): return [x for x in s.f.values() if x.get('mimeType') == 'application/pdf']
+    def in_cartella(s, nome): c = {x['id'] for x in s.f.values() if x['name'] == nome}; return [x for x in s.f.values() if set(x.get('parents') or []) & c]
+    def vivi(s, nome): return {x['sha256Checksum'] for x in s.in_cartella(nome) if not s.via(x) and x.get('size') != '0'}
     def buoni(s): return {x['sha256Checksum'] for x in s.pdf() if not s.via(x)}
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
 def ok(c, m, d=''):
@@ -101,5 +112,37 @@ with sync_playwright() as pw:
         d, g, imp = pronto(); g.evaluate("async () => { await Privacy.conProteggi(); }"); con or g.evaluate("async () => { await caches.delete('imc-pdf'); }")
         r = g.evaluate("() => Proteggi.cambio('prima@prova.it').then(() => '', e => e.message)"); atteso = 'Su questo dispositivo ci sono PDF di prima@prova.it, e da qui non posso controllare se la copia su Drive c’è ancora. Rientra con prima@prova.it, tocca «Esci e cancella i dati da qui», poi cambia account.' if con else ''
         ok(r == atteso, 'V9 cambio di account %s' % ('con PDF di prima: si ferma e lo dice' if con else 'senza PDF: come sempre'), r); g.context.close()
+    # registrazioni e foto (D: si perdevano allo stesso modo). Due lezioni, tre foto in due appunti (una citata da tutti e due)
+    ALTRO = """async () => { await Privacy.conProteggi(); const h = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join(''), audio = [], foto = [];
+      for (const [i, nome] of ['Cellula e membrana', 'Standard error'].entries()) { const p = [0, 1].map(k => new Uint8Array(4000).map((_, j) => (i * 31 + k * 7 + j * 13) % 256)), id = 'reg-' + i;
+        await Proteggi.negozio('readwrite', (r, z) => { p.forEach((x, k) => z.put(new Blob([x], { type: 'audio/mp4' }), id + '|' + String(k).padStart(6, '0'))); r.put({ id, nome, tipo: 'audio/mp4', n: 2, quando: '2026-12-2' + i + 'T08:00:00Z' }, id); }); audio.push(await h(await new Blob(p).arrayBuffer())); }
+      const rif = []; for (let i = 0; i < 3; i++) { const s = 'data:image/png;base64,' + btoa('foto ' + i + 'y'.repeat(90 + i)); foto.push(await h(new TextEncoder().encode(s))); rif.push(await Allegati.metti(s)); }
+      const im = s => ({ x: 0, y: 0, w: 9, h: 9, s }); for (const [id, l] of [['ap-1', [0, 1]], ['ap-2', [1, 2]]]) await Stato.salva({ id, type: 'appunto', updatedAt: 0, titolo: id, testo: '', creato: '2026-12-25', mano: { t: [], h: 900, im: l.map(i => im(rif[i])) } });
+      return [audio, foto]; }"""
+    RESTA = "async () => { const r = await Proteggi.negozio('readonly', x => x.count()), d = await new Promise(k => { const q = indexedDB.open('imc-allegati'); q.onsuccess = () => k(q.result); q.onerror = () => k(null); }); if (!d || !d.objectStoreNames.contains('img')) return [r, 0]; return [r, await new Promise(k => { const q = d.transaction('img').objectStore('img').count(); q.onsuccess = () => { d.close(); k(q.result); }; })]; }"
+    LA, FO = 'Lezioni audio', 'Allegati app'
+    def ricco():
+        d = DrivePdf(); g = drive_finto.dispositivo(b, BASE, d); g.set_viewport_size({'width': 360, 'height': 780}); a_mano(g); sync(g); a, f = g.evaluate(ALTRO); sync(g); g.evaluate("() => Proteggi.caricaAudio('')"); tutto_su(g)
+        assert d.vivi(LA) == set(a) and d.vivi(FO) == set(f), (len(d.vivi(LA)), len(d.vivi(FO))); d.altri = 0; return d, g, set(a), set(f)
+    def tipo(fai):
+        return lambda d: [fai(d, x) for n in (LA, FO) for x in d.in_cartella(n)]
+    cestino = tipo(lambda d, x: x.update(trashed=True)); via = tipo(lambda d, x: d.f.pop(x['id'])); vuoti = tipo(lambda d, x: x.update(size='0', body='', sha256Checksum=hashlib.sha256(b'').hexdigest()))
+    cartelle = lambda d: [x.update(trashed=True) for x in list(d.f.values()) if x['name'] in (LA, FO)]
+    d, g, a, f = ricco(); r = esci(g); ok(r == 'uscito' and d.altri == 0, 'V10 registrazioni e foto a posto: nessuna domanda, niente in salita', (r, d.altri)); g.context.close()
+    for nome, fai in (('nel cestino', cestino), ('eliminate', via), ('cartelle nel cestino', cartelle)):
+        d, g, a, f = ricco(); fai(d); r = esci(g); ok(r == 'uscito' and d.vivi(LA) == a and d.vivi(FO) == f, 'V11 registrazioni e foto %s: ricopiate, poi esce' % nome, (r, len(d.vivi(LA) & a), len(d.vivi(FO) & f))); g.context.close()
+    d, g, a, f = ricco(); vuoti(d); r = esci(g); audio_ok = d.vivi(LA) == a; ok(audio_ok and (r == 'uscito' and d.vivi(FO) == f or '3 immagini' in r and g.evaluate(RESTA)[1] == 3), 'V11 file da 0 byte: audio ricaricato, foto ricaricate o chieste col numero giusto', (r, len(d.vivi(LA) & a), len(d.vivi(FO) & f))); g.context.close()
+    d, g, a, f = ricco(); d.in_cartella(LA)[0].update(sha256Checksum='0' * 64); r = esci(g); ok(r == 'uscito' and d.vivi(LA) == a, 'V11 registrazione con gli stessi byte in numero ma diversi: ricaricata', r); g.context.close()
+    d, g, a, f = ricco(); cestino(d); d.rotto = True; r = esci(g); ok(r != 'uscito' and g.evaluate(RESTA) == [2, 3] and ('2 registrazioni' in r and '3 immagini' in r or 'Non cancello nulla' in r), 'V12 non si riesce a ricopiare: non cancella da solo, e i numeri sono giusti', (r, r != 'uscito' and g.evaluate(RESTA))); g.context.close()
+    d, g, a, f = ricco(); cestino(d); d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' and u.endswith('/files') is False and '/files/' in u and u.split('/')[-1][:1] == 'r' else None; r = esci(g)
+    ok('Non cancello nulla' in r and g.evaluate(RESTA) == [2, 3], 'V12 Drive non dice se la registrazione c’è: non cancella', (r, r != 'uscito' and g.evaluate(RESTA))); g.context.close()
+    d, g, a, f = ricco(); cestino(d); g.evaluate("async () => { const i = imp(); i.audioSuDrive = false; await Stato.salva(i); }"); r = esci(g); ok('2 registrazioni audio' in r and g.evaluate(RESTA)[0] == 2, 'V12 copia dell’audio spenta e copie sparite: chiede', r); g.context.close()
+    d, g, a, f = ricco(); r = g.evaluate("() => Proteggi.cambio('prima@prova.it').then(() => '', e => e.message)"); ok(r.startswith('Su questo dispositivo ci sono registrazioni o foto di prima@prova.it, e da qui non posso controllare') and d.altri == 0, 'V9 cambio di account: nomina solo ciò che c’è, niente sale nel Drive nuovo', (r, d.altri))
+    ok(g.evaluate('() => Allegati.attesa().length') == 0, 'V9 e le foto non risultano «in attesa»')
+    chiede = "() => { document.querySelectorAll('.dialogo').forEach(x => x.closest('dialog')?.close()); void caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.cancellaQui()); }"
+    FR = 'Non riesco a controllare se le copie su Drive ci sono ancora: registrazioni e foto potrebbero essere solo qui.'
+    g.evaluate(chiede); g.locator('.dialogo').wait_for(); t = g.inner_text('.dialogo'); ok('Non riesco' not in t and 'Solo qui ci sono anche' not in t, 'V13 «Cancella i dati da qui», copie a posto: nessuna frase in più', t); g.get_by_role('button', name='Annulla', exact=True).click()
+    d.guasto = 'errore'; d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' else None; g.evaluate(chiede); g.locator('.dialogo').wait_for(); t = g.inner_text('.dialogo')
+    ok(FR in t and g.get_by_role('button', name='Cancella i dati', exact=True).count() == 1 and g.evaluate("() => { const x = document.querySelector('.dialogo'); return x.scrollWidth <= x.clientWidth + 1; }"), 'V13 Drive non risponde: lo dice, i pulsanti sono gli stessi, 360 px', t); g.context.close()
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d' % len(err)); raise SystemExit(1 if err else 0)

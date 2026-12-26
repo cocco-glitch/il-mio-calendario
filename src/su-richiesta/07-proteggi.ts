@@ -112,5 +112,5 @@ const Proteggi = (() => {
       return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
     })().catch(e => { console.warn(e); return scaduta(e) ? -1 : 0; }).finally(() => { inCorso = null; });   // -1: Drive muto, chi esce non ricomincia
   }
-  return { get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { NON_LETTO, get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();
