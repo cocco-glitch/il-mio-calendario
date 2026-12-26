@@ -289,3 +289,7 @@
 
 ## 20:55Z
 - 20:53Z B: 00 - HANDOFF-ATTIVO.md nuovo su Drive (19bm5wcoHw8rbY7iKJ2mHppKtU_ULjrTQ, 18.844 byte); quello delle 13:17Z rinominato, niente cancellato.
+
+## 21:03Z
+- 20:56Z D: sito ae34fe4f SÌ (386 file su 386). Biblioteca: L1, L2, L8, L11-L14 sì; restano trascinamento e L5.
+- 21:04Z CI c98786a6: WebKit rosso su home_rami (R8, R21). Ipotesi arrotondamento, da provare con lo scorrimento vero.
