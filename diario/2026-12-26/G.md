@@ -242,3 +242,7 @@
 - 16:11Z G: 11de51ec non arrivata, calendario_azioni oltre i 120 s (lenta, non rotta: ora orologio finto, 61 e 27 s). aca9be62 in locale: interruttore in Aspetto, titoli lunghi (rami_testate, 208 schermate, 62 difetti → 0).
 - quiz_foglio: 28 su 28 da ramo e main, instabile, a F con il legame di set_pilota.
 - Spinta fra 30 e 35 minuti, se livelli.py è verde.
+
+## 16:22Z
+- 16:23Z G: livelli.py verde su aca9be62 (1.344 schermate), spinta partita alle 16:21Z, arrivo 16:42-16:50Z.
+- Biblioteca: biblioteca-rami.js disegna soltanto, stato e azioni restano in 07-bibliotecapagina.ts; 6-7 KB, tetto 7 KB approvato da B sul ramo; stima 1 h 30 di codice e prove più 20-25 minuti di pre-push.
