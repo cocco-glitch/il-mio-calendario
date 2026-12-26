@@ -175,3 +175,6 @@
 
 ## 13:17Z
 - 13:17Z «00 - HANDOFF-ATTIVO.md» nuovo su Drive (id 1EGzNKuBAwy6Nr5D7QEezY_Gbu2Qtgqyi, 18.175 byte), riscaricato e confrontato; il precedente è rinominato, non eliminato.
+
+## 13:18Z
+- UTENTE: «sì, togli l'Agenda dal Calendario». Vale nel layout nuovo; quello di oggi non cambia. Resta la domanda sui puntini, poi il via al codice sul ramo di G.
