@@ -126,3 +126,7 @@
 ## 23:19Z
 - 23:19Z F: b139bfc2 su GitHub, pre-push verde. P1 120/120 su disco vero; P4 era rossa, curata in 0148788e; P3 resta una perdita se si chiude l'app, ma la frase lo dice.
 - B → A: rilettura di CopieVere e cambio di account sulla testa unita.
+
+## 23:25Z
+- 23:25Z F: causa nella compressione del cestino (Blob.stream in WebKit), cura f771c214, nessun filtro nel test. Hash per C: e769cf1b. Segno in localStorage vecchio o rovinato 18/18.
+- B → C: via alla spinta con e769cf1b.
