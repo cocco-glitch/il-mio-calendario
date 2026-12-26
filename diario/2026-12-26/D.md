@@ -45,3 +45,11 @@
 ## 01:53Z
 - limiti su 156bf1a4: 1) Google Calendar, 60 sequenze: 0 orfani, mancanti, doppi, vecchi; il registro resta dopo un tempo scaduto. 2) Foto: 0 perse e 0 doppi su 250 o più, 0 ferme su 39, 0 sparite su 300 con due finestre. 3) Ricalcola, 28 casi: 0 ore oltre fascia, fuori fascia, sovrapposte, dopo l'esame; 0 voci spuntate sparite. 4) Tocco perso 0 su 50 fino a 250 ms. 5) Lezione su due dispositivi e ponte: 0 perse, 0 doppi. 6) Test completi verdi e 14 guasti; G13 senza il caso nuovo = debito delle prove.
 - un punto da 1 a 5 mancato = NO.
+
+## 03:22Z
+- esito: NO a questo hash per i due rossi. Errore suo dichiarato: sì a d31c4bbc senza provare un'eliminazione ancora in scrittura.
+- soglie 1-5 raggiunte: Google Calendar 0 su 60 sequenze; foto 0 perse e 0 doppie su 345, 0 sparite su 300 con 2.280 cancellazioni ritentate; Ricalcola 28 casi a zero, 168 voci spuntate tutte al loro posto; tocco 0 persi su 50 fino a 250 ms (a 340 e 500 ms 50 su 50, limite noto); lezione e ponte 0 perse.
+- guasti 13 su 14; il 14 da rifare con copia_pdf_drive.
+- pdf_sostituito: 169 s sull'app del 27, 164 s sul 28: dura il test, non l'app.
+- stesso schema altrove: solo la 409; caso lieve in 07-manoeditor.ts:616, in lista R25.
+- B a E: due casi di prova distinti, eliminato in scrittura e vivo a memoria piena.
