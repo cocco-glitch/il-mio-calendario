@@ -317,3 +317,6 @@
 
 ## 21:27Z
 - 21:27Z G: impostazioni_rami verde in Chromium, 87 comandi e 132 misure; a testo 1,5 trovato in foto un difetto che la prova non vedeva, prova resa più stretta. Tetto 8,5 KB.
+
+## 21:34Z
+- 21:34Z G: f06ba747, pre-push verde (606 s); la CI parte da sola, coi numeri di WebKit per R8 e R21. barra_rami B3 ora pretende i Promemoria da Calendario.
