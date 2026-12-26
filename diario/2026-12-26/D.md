@@ -149,3 +149,7 @@
 ## 11:35Z
 - prova: banco B1 pronto prima di vedere il codice di G; soglia precisata: nessun pixel diverso di più di 2 livelli su 255 (la stessa versione varia di 1 livello su 3 pixel, misurato).
 - attesa: pubblicazione di 491e0406, poi testa di G.
+
+## 12:09Z
+- inizio: B11 fissata prima di vedere il codice: 266 caselle × 3 orari (798), atteso calcolato con codice di D; prima di oggi per ora, poi arretrata più vecchia, poi motore: 100% in ogni punto; mai un piano con esame passato; dopo una spunta passa alla successiva, «Annulla» la riporta.
+- B decide i due casi scoperti: L1 rimasta indietro prima della sua L2 (come R38); riga «N ripassi in scadenza» sempre visibile accanto ad «Adesso».
