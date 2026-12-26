@@ -233,3 +233,6 @@
 
 ## 18:07Z
 - UTENTE: «mostrami lo schizzo di Wind aggiornato appena è pronto». B → G: farlo durante il pre-push della testa.
+
+## 18:41Z
+- UTENTE: «perfetto». B → G: chat salvate, poi schermate, poi foto accanto allo schizzo; dopo, lo schizzo di Impostazioni. Nessuna pubblicazione.
