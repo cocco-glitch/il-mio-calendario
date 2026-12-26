@@ -51,3 +51,7 @@
 - la rossa è il difetto G: nel 28 arriva solo l'avviso, il posto riservato dopo l'11/01. Rosso noto.
 - non coperti: quiz senza piano, piano reale dell'utente, telefono vero, Safari.
 - attesa: testa del 28.
+
+## 02:02Z
+- verifica: limite 14 fissato prima della testa (sha256 2ffe443201e4ae4c…): 7, 8 e 9 gennaio le prove del giorno coincidono in piani, Oggi, Calendario e Studio › Piano. Verde 6 su 6 su 946fb1ad, rosso 6 su 6 su 6bef65c1.
+- stato: attesa automatica di 156bf1a4, poi 12 scene, H1-H8 a 4, 3,5, 3 e 2 ore, 17 giorni, prove fatte e Ricalcola; circa 20 minuti.
