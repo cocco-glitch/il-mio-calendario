@@ -221,3 +221,7 @@
 ## 18:50Z
 - 18:50Z C: con 1, 2 e 4 tocchi si apre l'elenco e niente si salva; al tocco dopo, 1 salvataggio per piano. ricalcola.js 8,5 KB, sì di B. Prove e foto in 20-25 minuti; il testo aspetta l'utente.
 - B: l'aiuto conferma_ricalcolo aspetta la condizione vera, non un tempo fisso; più una prova che due tocchi rapidi non salvano.
+
+## 19:21Z
+- 19:21Z C: una simulazione sotto 90′ conterebbe come mancante; 31 → 2, costo 11 lezioni su 1.404. Decide l'utente.
+- CI di 02afc82f finita: 5 gruppi verdi su 6, il quinto rosso solo per annulla_altrove (corregge la riga delle 19:21Z, scritta col gruppo 4 ancora in corso).
