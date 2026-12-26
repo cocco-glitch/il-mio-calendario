@@ -118,3 +118,7 @@
 - commit ab2e46fd, locale, sopra 74fd32b4: nove legami, formato giusto, un errore di git ferma il pre-push, prova prepush_scelta (7 rossi prima, verde dopo).
 - costo: stile 203 → 275 s, 03-modello 161 → 168 s, 06-drive stima 130 → 688 s.
 - da chiudere dopo l'uscita: .githooks/pre-push lascia passare se git o Python mancano.
+
+## 07:49Z
+- verifica: con 06-drive.ts cambiato, 32 → 84 test, 154 → 714 s, verde; altro_account, cambio_account e varco_account ora scelti. Un giro solo verde non dice che la corsa non c'è.
+- attesa: hash di A.
