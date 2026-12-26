@@ -80,3 +80,8 @@
 - caso 3, ritorno al 27: dati interi, ma una simulazione lasciata a metà sul 28 si riapre solo sul 28. Regola: dal 7 al 10 gennaio si corregge in avanti.
 - già nel 27: una simulazione a metà si riprende solo sul dispositivo dove è nata. DA DIRE ALL'UTENTE.
 - limiti: servizi finti, Chromium, un giro per caso definitivo, build locali.
+
+## 08:58Z
+- stato: iniziata alle 08:55:18Z; unione di 39a488e4 in 7682be83, 0 conflitti, build verde, suite non ancora lanciata; spinta in corso.
+- verifica: app.js 308.007 B gzip, margine 217 B sul tetto di 301 KB.
+- decisione: vista e stili della Home in un pezzo a richiesta, niente in style.css: a interruttore spento non si scarica niente in più.
