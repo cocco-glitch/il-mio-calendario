@@ -68,6 +68,7 @@ const Allegati = (() => {
     if (mem.get(rif) === dataUrl) return rif;
     if (!await scriviIdb(rif, dataUrl)) return null;
     if (!salvaAttesa([...inCoda(), rif])) return null;
+    if (!await leggi(s => s.count(rif))) await scriviIdb(rif, dataUrl);   // 28/12 (D): fra il disco e la coda un'altra finestra può aver ritentato una cancellazione (Privacy.resto) e averla buttata; adesso che è in coda resta
     mem.set(rif, dataUrl); return rif;
   }
 
