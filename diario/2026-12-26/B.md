@@ -314,3 +314,6 @@
 
 ## 22:22Z
 - UTENTE: «si» a «Wind non è più nella barra. Si riaccende da Impostazioni > Aspetto.» (layout nuovo).
+
+## 22:39Z
+- 22:39Z CI 84ed1fbf (52015531551): rossi impostazioni_rami I9 («Automatico» tagliato a 360 px, testo 150%) e prepara-tutti.js (1 B); tutti e due curati nelle teste dopo. WebKit verde. Prossima CI su 097ed466.
