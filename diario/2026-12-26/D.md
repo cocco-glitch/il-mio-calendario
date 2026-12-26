@@ -107,3 +107,8 @@
 - carico: 0 rossi su 24 giri per versione (limite superiore al 95% circa 12% dei giri).
 - meccanismo riprodotto: script di Google in ritardo di 300 ms = stessa riga e stesso errore, 3 su 3 su d153ced8 e 3 su 3 su 74fd32b4; a ritardo 0, 0 su 3 e 0 su 3. La prova non aspetta che lo script sia arrivato.
 - NON dimostra che in CI sia andata così: il registro non dice lo stato della pagina. Mancano cambio_account e il tocco unico.
+
+## 08:08Z
+- altro_account 0 su 24 contro 0 su 24; cambio_account 1 su 20 sulla versione online contro 0 su 20 (Fisher p = 1).
+- edebf8c0 verificata: script a 300 ms vecchia rossa 3 su 3, nuova verde 3 su 3; «Accedi» rotto = nuova rossa; 7 file su 7, 337 controlli.
+- in lista R37: interruzione rara di cambio_account. Il tocco unico è ancora in corso. C ha già fatto cherry-pick, non fusione.
