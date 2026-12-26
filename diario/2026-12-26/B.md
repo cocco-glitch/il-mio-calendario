@@ -293,3 +293,6 @@
 ## 21:03Z
 - 20:56Z D: sito ae34fe4f SÌ (386 file su 386). Biblioteca: L1, L2, L8, L11-L14 sì; restano trascinamento e L5.
 - 21:04Z CI c98786a6: WebKit rosso su home_rami (R8, R21). Ipotesi arrotondamento, da provare con lo scorrimento vero.
+
+## 21:22Z
+- UTENTE: «si» alla correzione delle chat lunghe nella prossima uscita. Messa online: sì a parte.
