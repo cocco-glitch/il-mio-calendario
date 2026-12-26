@@ -195,6 +195,12 @@ await t('R12 (R45) una parte finita su N, con la quota arrotondata al centesimo 
   }
   vero(casi12.has(3), 'la prova copre le tre parti: ' + [...casi12]);
 });
+await t('R13 (C5f) taglio cambiato: ciò che è finito resta finito con qualunque taglio salvato nel piano; una sessione «senza mappe e carte» non dà per fatto L2', () => {
+  const f = (taglio, c, x) => { const o = {}, p = PIANO(); p.vincoliAI = { ...p.vincoliAI, taglio, gradino: taglio ? 5 : 1 }; sb.AdattaPiano.conSvolto(p, o, new Map([[c, { tot: 40, fatto: 0, data: OGGI, fin: 40, v: [], d: [{ k: 'BIO~x~' + c, t: 'Cellula', min: 40 }], ...x }]]), [], [], OGGI); return Object.keys(o).filter(k => o[k].quota === 1).sort(); };
+  for (const taglio of [undefined, { strumenti: true, finestraIntera: true, ripassi: 0 }]) {
+    eq(f(taglio, 'U1~L2', {}), ['U1~L2'], 'mappe e carte già fatte'); eq(f(taglio, 'U1~L1', { f: 4 }), ['U1~L1', 'U1~L2', 'U1~L3', 'U1~L4'], 'sessione intera'); eq(f(taglio, 'U1~L1', { f: 4, s: true }), ['U1~L1', 'U1~L3', 'U1~L4'], 'sessione senza mappe e carte');
+  }
+});
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
 });
