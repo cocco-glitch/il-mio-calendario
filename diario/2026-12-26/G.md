@@ -274,3 +274,6 @@
 ## 18:33Z
 - 18:33Z G: 809d385f, 1dc25678, 631f271c. Locale verde: base 215/215, cricchetti, prestazioni, 10 prove dei rami, prepara_tutti e prepara_guasti. Non girati: CI, suite a interruttore spento, WebKit, livelli.py, VoiceOver, telefono vero.
 - S13 di studio_rami e R7 di home_rami ora seminano domande vere; asserzioni uguali. Da far guardare a D.
+
+## 18:35Z
+- 18:34Z G: stessa pagina, versione 1798310081-9063; contrasto del grigio 6,7:1 in chiaro e 8,0:1 in scuro. Visto da B: 0 errori a 360, 820 e 1180 px. Non provato su iPad e telefono veri.
