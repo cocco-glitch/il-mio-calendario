@@ -253,3 +253,6 @@
 ## 19:20Z
 - 19:21Z CI di 02afc82f: 5 gruppi su 6 senza difetti dell'app; il gruppo 5 rosso solo per annulla_altrove A1. E ci lavora.
 - E → G: Biblioteca nuova provata a 30 livelli, quattro difetti con cura.
+
+## 19:22Z
+- 19:24Z B: 3bffae69 verificato (impronta e albero uguali), 7 file, 45 righe in più e 15 in meno. Resta in locale, esce con R44.
