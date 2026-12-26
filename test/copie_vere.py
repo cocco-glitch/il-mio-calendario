@@ -4,7 +4,7 @@ senza chiedere (12 PDF → 0). Ora prima di cancellare legge l'elenco vero di «
   tutte le impronte. V3 la copia non riesce: chiede, «Annulla» non tocca niente. V4 elenco in errore, incompleto, o seconda pagina che manca: non cancella. V5 elenco vuoto per sbaglio: guarda i file uno per uno prima di
   ricaricare. V6 «Salva e scollega»: come l'uscita. V7 su Drive niente viene cancellato né tolto dal cestino.
   V8 file spostati o cartella rinominata: nessuna domanda, nessun doppione. V9 cambio di account: con PDF di prima qui ci si ferma e lo si dice; senza, come sempre.
-  V10–V12 registrazioni e foto: la stessa regola (cestino, eliminate, cartella, 0 byte, byte diversi, Drive guasto, copia spenta). V14 (rilievi di E) più lunga su Drive, eliminate, un'altra finestra. V15 (E12) sparisce altro mentre la domanda è aperta. V13 «Cancella i dati da qui»: se non si può controllare lo dice.
+  V10–V12 registrazioni e foto: la stessa regola (cestino, eliminate, cartella, 0 byte, byte diversi, Drive guasto, copia spenta). V14 (rilievi di E) più lunga su Drive, eliminate, un'altra finestra. V15 (E12) sparisce altro mentre la domanda è aperta. V16 il pezzo che controlla non arriva: niente cancellato. V13 «Cancella i dati da qui»: se non si può controllare lo dice.
 Uso: python3 test/copie_vere.py"""
 import base64, hashlib, json, os, re
 from urllib.parse import urlparse, parse_qs
@@ -156,5 +156,10 @@ with sync_playwright() as pw:
     g.evaluate(chiede); g.locator('.dialogo').wait_for(); t = g.inner_text('.dialogo'); ok('Non riesco' not in t and 'Solo qui ci sono anche' not in t, 'V13 «Cancella i dati da qui», copie a posto: nessuna frase in più', t); g.get_by_role('button', name='Annulla', exact=True).click()
     d.guasto = 'errore'; d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' else None; g.evaluate(chiede); g.locator('.dialogo').wait_for(); t = g.inner_text('.dialogo')
     ok(FR in t and g.get_by_role('button', name='Cancella i dati', exact=True).count() == 1 and g.evaluate("() => { const x = document.querySelector('.dialogo'); return x.scrollWidth <= x.clientWidth + 1; }"), 'V13 Drive non risponde: lo dice, i pulsanti sono gli stessi, 360 px', t); g.context.close()
+    # V16: il pezzo che controlla non arriva (rete assente, primo avvio)
+    d, g, a, f = ricco(); cestino(d); g.context.route('**/fonti-indice.js*', lambda r: r.abort()); g.reload(); g.wait_for_selector('.tabbar'); g.evaluate("() => { void Drive.login(); }"); g.wait_for_function('() => Drive.collegato'); a_mano(g); sync(g)
+    assert g.evaluate("() => typeof CopieVere === 'undefined'"); r = esci(g); ok('Non cancello nulla' in r and g.evaluate(RESTA) == [2, 3], 'V16 il pezzo non arriva, «Esci e cancella»: non cancella e lo dice', r)
+    r = g.evaluate("() => Proteggi.cambio('prima@prova.it').then(() => 'passa', e => e.message)"); ok(r != 'passa' and g.evaluate(RESTA) == [2, 3], 'V16 il pezzo non arriva, cambio di account: ci si ferma', r)
+    g.evaluate(chiede); g.locator('.dialogo').wait_for(); t = g.inner_text('.dialogo'); ok('Non riesco a controllare se le copie su Drive ci sono ancora' in t, 'V16 il pezzo non arriva, «Cancella i dati da qui»: lo dice', t); g.context.close()
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d' % len(err)); raise SystemExit(1 if err else 0)
