@@ -784,3 +784,4 @@ importa_scritto 25 m
 file_appunto_chiuso 100 m
 ponte_scrittura 20 m
 blocco_chiuso 14 m
+guasto_una_volta 20 m
