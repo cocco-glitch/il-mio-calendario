@@ -92,3 +92,8 @@
 ## 08:51Z
 - UTENTE: insieme alla solidificazione vuole attuare una sola delle cose del dopo 11/01, il nuovo layout (N59), e chiede che cosa abbiamo finora.
 - B: rilette la voce N59, il progetto e i documenti di G (ramo claude/magical-shannon-kf9c1g, ultimo 46b74371). Codice fermo finché l'utente non sceglie la strada.
+
+## 08:54Z
+- UTENTE: «sì, partiamo così con la mappa che si scompone».
+- B → G: codice su claude/magical-shannon-kf9c1g, prima la Home; interruttore spento = app identica. B → A: scheda dell'aggancio. B → E: pagina privata isolata.
+- limiti: niente main, sito o app dentro Claude prima dell'11/01; le correzioni urgenti hanno la precedenza.
