@@ -106,3 +106,8 @@
 
 ## 06:30Z
 - commit 843aa7b0 (tempo massimo di 20 s) e 257e58e9 (test), insieme; pre-push verde in 370 s, 32 su 32, Node 47. C e D avvisati.
+
+## 07:35Z
+- riscontro: coppia() non aspetta lo script di Google; con lo script in ritardo 5 cadute su 5 su d153ced8 e su 74fd32b4. Senza ritardi 0 su 404 e 0 su 402. Esclusi i pacchetti del primo avvio e il Drive lento. Causa in CI non dimostrata.
+- con la libreria vera di Google lo script arriva 80-350 ms dopo l'app: con rete normale un tocco solo basta.
+- decisione di B: correggere la prova con controllo contrario, stato nel registro alla caduta, altre prove con la stessa corsa; app invariata; poi test completi da capo.
