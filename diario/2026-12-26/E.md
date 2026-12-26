@@ -67,3 +67,7 @@
 - verifica: foto_chiusa 20 s e risposta_chiusa 11 s verdi su WebKit al primo giro, 0 perdite, tre modi di uscire, disco lento e normale.
 - rosso non legato: scorrimento_ridisegno, prova vecchia rimasta sul ramo di E; la versione curata è su main e lì era verde. Nessuna ripetizione.
 - limiti: un giro solo; WebKit su Linux, non Safari su iPhone.
+
+## 09:19Z
+- commit 85e80f2d, solo documenti e strumenti: app vera, tre piani finti, isolamento TUTTO OK in Chromium, rosso in 6 rotture su 6 (due all'inizio non viste: corretto il controllo). Non pubblicata.
+- visto: «L2» senza spiegazione in Studio (N59.8).
