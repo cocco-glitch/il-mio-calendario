@@ -142,3 +142,6 @@
 ## 09:57Z
 - commit locale 09906b00, solo test: quiz inventato in cartella temporanea, orologio finto, SALTATO rosso in CI. Freno delle richieste AI: lo controlla già sicurezza_contenuti.
 - decisione di B: il pezzo facoltativo della suite Node non si toglie, dichiara quanti file ha letto.
+
+## 09:58Z
+- commit locale e56d3ffe al posto di 09906b00: conteggio dei file letti nel nome della prova Node. Correzione di C: nel primo un controllo sugli elenchi era rosso e non l'aveva detto; ora 6 su 6.
