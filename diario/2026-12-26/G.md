@@ -16,3 +16,8 @@
 - verifica: dopo «Ricalcola» i quiz restano legati, 4 su 4; con un piano rifatto e il vecchio eliminato seguono solo a titolo identico; con titoli diversi restano salvati ma senza argomento.
 - avviso per F: usare materialiPiano e guardare anche unitaFuori.
 - difetto medio-basso: senza 120 minuti liberi la simulazione sparisce senza avviso; «Ricalcola» la rimette quando c'è posto. B: nel 28 una riga nella nota del piano (C).
+
+## 00:49Z
+- verifica: materialiPiano senza unitaFuori perde i quiz degli argomenti fuori calendario (3/12/60 → 0/11/54); passato a F.
+- difetto H, serio, già online: in «Ricalcola» un taglio, anche il «Consigliato», con poche ore toglie quiz cumulativo, simulazione e revisione senza avviso. Un piano: 12 su 12 fino a 2 ore al giorno, 0 su 24 da 2,5 in su; senza taglio mai.
+- B: nel 28 avviso prima di confermare e «Consigliato» solo a chi tiene la simulazione, a C; posto riservato dopo l'11/01.
