@@ -56,3 +56,9 @@
 - trovato su un'unione locale dei rami A, E e F, build per Claude: «Ripristinato» e «Importato» prima della scrittura; 300 elementi salvi, 3.000 elementi 0 salvi su 2 prove se l'app viene uccisa al messaggio. Difetto già online, il file di backup resta.
 - il resto della giornata passa: 0 doppi, 0 errori in console.
 - B: C dichiara la cura già dentro 156bf1a4; A riprova per primo quel caso sulla testa vera. Limite del quiz precisato prima della prova: 0 risultati persi a velocità normale.
+
+## 02:46Z
+- esito 491a4ec1: SÌ. Backup 12 controlli su 12, 3.000 su 3.000 con l'app uccisa al messaggio, memoria piena senza falsi «Ripristinato».
+- giornata intera, 3 giri da 33 controlli, app uccisa dopo ogni passo: 0 persi, 0 doppi, 0 errori. Primo giro: un rosso della prova stessa (confrontava la forma della foto, non i byte), corretto.
+- ponte 30 su 30 (non 28), PDF 3 su 3, simulazione uccisa a «Quiz salvato» 0 persi.
+- limiti: servizi finti, Chromium; Ricalcola provato nell'ordine del corso, non per argomento.
