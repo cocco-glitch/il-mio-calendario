@@ -15,7 +15,7 @@ let pienaDetta = 0;
  *  26/12 (frase approvata dall'utente): solo per le modifiche, che restano in memoria e si riscrivono da sole appena c'è spazio; PDF, foto e audio no. */
 function segnalaPiena(e: unknown, cosa: string): boolean {
   if (!memoriaPiena(e)) return false;
-  if (Date.now() - pienaDetta > 60000 && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.' + (cosa === 'le modifiche' ? ' Non chiudere l\'app finché non hai liberato spazio.' : ''), 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
+  if (Date.now() - pienaDetta > 60000 && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.' + (cosa === 'le modifiche' ? ' Non chiudere l\'app. Libera spazio e torna qui: si salva da sola.' : ''), 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
   return true;
 }
 
