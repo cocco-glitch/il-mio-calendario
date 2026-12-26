@@ -751,8 +751,6 @@ audio_appunto_riaperto 30 m
 perdita_muta 32 m
 scritto_intanto 14 m
 audio_copia_chiusa 36 m
-quiz_blindato 75 m
-quiz_blindato 110 m
 quiz_blindato 125 m
 guasti_ripassi2 5 m
 avvisi_lontani 19 m
@@ -783,4 +781,4 @@ tagli_simulazione 30 m
 importa_scritto 25 m
 file_appunto_chiuso 100 m
 ponte_scrittura 20 m
-blocco_chiuso 8 m
+blocco_chiuso 10 m
