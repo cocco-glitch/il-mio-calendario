@@ -192,6 +192,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-27', 'Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.', ['ricalcola', 'quizstrumenti']],
     ['2026-12-27', 'Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.', ['ricalcola', 'paigradini']],
     ['2026-12-27', 'Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.', ['agendaoggi', 'adesso', 'oggipiega']],
     ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
@@ -203,7 +204,6 @@ const Aiuti = (() => {
     ['2026-12-27', 'Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.', ['quizstrumenti']],
     ['2026-12-27', 'Backup: «Ripristina tutto» fa prima una copia di com’è adesso. Se cambi idea, la ritrovi in «Copie automatiche».', ['copie']],
     ['2026-12-27', 'Crea quiz: se la ricerca su Drive lascia fuori dei file te lo dice, e puoi vedere e togliere tutti quelli trovati.', ['step']],
-    ['2026-12-26', 'Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.', ['modoesame', 'esitoesame']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
