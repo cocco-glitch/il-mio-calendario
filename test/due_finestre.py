@@ -2,7 +2,8 @@
 Al risveglio riscriveva i dati di UNO e avvisava l'altra, che li salvava come suoi: finivano nel Drive di DUE (16 volte su 16) e a UNO non arrivavano mai. Banco e misure: docs/audit/r44-due-finestre.
 A cambio di account: niente di UNO a DUE (Drive, schermo, Cerca, copie, backup), si dice, e UNO al rientro la ripristina dai tasti, uguale carattere per carattere; B «Cancella i dati»: non torna niente,
 si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima;
-F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account.
+F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account;
+H scritte fra l'ultima rilettura e lo svuotamento, e cancellazione annullata.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
 import os, sys
 from comune_account import *
@@ -85,6 +86,13 @@ def copia_di_prima(b):
     s.a.wait_for_function('() => !' + COPIA_EM); sincro(s, s.a); ok('g1' in s.su('uno') and 'g2' in s.su('uno') and '~di' not in s.su('uno'), 'G e arriva sul suo Drive, senza firma')
     s.a.evaluate('() => Drive.logout()'); s.entra('due'); s.a.evaluate(METTI, ['g3', 'uno@example.com']); s.a.reload(); s.pronta(s.a); sincro(s, s.a)
     ok('di UNO' not in s.su('due') and s.a.evaluate("() => !Stato.prendi('g3')"), 'G account cambiato: DUE non la vede'); ok(attesa(lambda: s.a.wait_for_function(DETTO, timeout=6000)) and 'la trovi in Altro' in s.a.evaluate(DETTO) and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'G si dice dov’è, ed è nel cestino di UNO (%s)' % s.a.evaluate(DETTO)); ok(not s.errori, 'G nessun errore %s' % s.errori[:2]); s.c.close()
+@caso
+def bordo(b):
+    """La finestra ferma si sveglia fra l'ultima rilettura del disco e lo svuotamento: scriveva davvero, e poi si cancellava senza dirlo. E se la cancellazione si annulla non si perde niente."""
+    s, ferma = due(b, 3600); s.a.evaluate("() => { const v = DB.svuota; DB.svuota = async function (...a) { await new Promise(r => setTimeout(r, 1500)); return v.apply(DB, a); }; }"); r = entra_due(s); ok(r[2] == 'due@example.com', 'H entra DUE')
+    ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ok(attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)) and '2 modifiche' in ferma.evaluate(DETTO), 'H scritte troppo tardi: si dice (%s)' % ferma.evaluate(DETTO)); sincro(s, ferma); ok('di UNO' not in s.su('due') and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'H e sono nel cestino di UNO, non da DUE'); s.c.close()
+    s, ferma = due(b, 3600); s.a.evaluate("() => { const v = DB.apri; DB.apri = async function () { const r = await v.apply(DB); await new Promise(ok => setTimeout(ok, 2500)); return r; }; }"); s.a.evaluate(CHIEDI); no = s.a.evaluate("() => Stato.svuotaLocale(() => false, 'cambio')")
+    ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); t = ferma.evaluate(DISCO, True); ok(not no and 'NUOVO di UNO' in t and 'RISCRITTO di UNO' in t and ferma.evaluate(DETTO) == '' and ferma.evaluate('() => DB.epoca') == 0, 'H cancellazione annullata: le modifiche restano, nessun avviso, epoca di prima'); ok(not s.errori, 'H nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch()

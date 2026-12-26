@@ -788,5 +788,5 @@ guasto_una_volta 45 m
 prepush_scelta 3 m
 salto_in_ci 1 m
 lezioni_da_fare 25 m
-due_finestre 90 m
+due_finestre 120 m
 pezzi_rete_cade 40 m

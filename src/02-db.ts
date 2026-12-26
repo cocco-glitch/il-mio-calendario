@@ -54,7 +54,7 @@ const DB = (() => {
       let fatto = false;
       const male = (e: unknown) => { if (fatto) return; fatto = true; if (ancora && !idbViva(d, 'records')) scrivi(f, ko0, cosa, false).then(ok, ko); else { ko0(e); ko(e); } };
       const tx = d.transaction('records', 'readwrite'), st = tx.objectStore('records'), q = cosa === 'svuotamento' ? null : st.get(EP);
-      if (q) q.onsuccess = () => { if ((q.result?.n || 0) !== (ep || 0)) { fatto = superata = true; tx.abort(); sente({ svuota: 1 }); ok(false); } };
+      if (q) q.onsuccess = () => { if ((q.result?.n || 0) !== (ep || 0)) { fatto = superata = true; tx.abort(); ricarica(); ok(false); } };
       try { f(st); } catch (e) { fatto = true; ko0(e); try { tx.abort(); } catch (_) { /* già chiusa */ } ko(e); return; }   // dato non clonabile: niente scrittura a metà
       tx.oncomplete = () => { fatto = true; ok(true); };
       tx.onerror = () => male(tx.error);
@@ -209,6 +209,10 @@ const DB = (() => {
       if (modo === 'ls') scriviLs();
       return Promise.resolve();
     },
+
+    /** R44: chi cancella cambia l'epoca PRIMA di rileggere il disco un'ultima volta. Una finestra che si svegliava fra la rilettura e lo svuotamento scriveva davvero, e poi si cancellava senza dirlo (8 su 8 con quel
+     *  tratto allungato, 2 su 48 da solo): ora le si rifiuta, e lei lo dice. Se la cancellazione si annulla si rimette quella di prima (`n`). */
+    async recinta(n = Date.now() + Math.random(), cambio?: boolean): Promise<void> { if (modo === 'idb') { await scrivi(st => { st.put({ id: EP, n, cambio }); }, () => undefined, 'svuotamento'); ep = n; } },
 
     /** Un record solo, com'è sul disco. */
     async uno(id = EP): Promise<Rec | undefined> {
