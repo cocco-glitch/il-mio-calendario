@@ -123,10 +123,10 @@ with sync_playwright() as p:
         for k in range(n):
             t = P.locator('.tabbar button').nth(k); s = t.inner_text().strip().lower() or str(k); t.click(); P.evaluate(FOTOGRAMMI); P.wait_for_load_state('networkidle')
             wind = s == 'wind'   # non è una sezione: apre la chat, che si guarda e si chiude
-            if wind: P.wait_for_selector('.masc-corpo'); P.evaluate(FOTOGRAMMI)
+            if wind: P.wait_for_selector('.rm-w .rm-cam'); P.evaluate(FOTOGRAMMI)
             if P.evaluate("() => document.documentElement.scrollWidth > innerWidth"): larghe.append(s)
             if FOTO: P.screenshot(path=os.path.join(FOTO, '%s-%s.png' % (nome, s)))
-            if wind: P.keyboard.press('Escape'); P.wait_for_function("() => !document.querySelector('.masc-corpo')")
+            if wind: P.go_back(); P.wait_for_function("() => !document.querySelector('.rm-w')")
         reg = P.evaluate("() => Registro.testo()"); print('  --  %s, registro dell’app: %s' % (nome, reg.replace('\n', ' | ')[:400]))
         ok(n >= 3 and not P.err and not fuori and not larghe and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe)); ctx.close()
     # H andata e ritorno fra i due layout, dai pulsanti che usa l'utente

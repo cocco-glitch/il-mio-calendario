@@ -110,6 +110,9 @@ with sync_playwright() as p:
                     if v: ramo(v); pg.wait_for_selector('.rm-su')
                     rac.guarda(pg, '%s %dx%d x%s %s' % (tema, w, hh, sc, v))
                     if v: casa(); pg.wait_for_selector('.rm-min')
+    bordo = []
+    for w in (414, 1180, 1500): pg.set_viewport_size({'width': w, 'height': 896}); bordo.append(pg.evaluate("() => { const m = document.querySelector('main').getBoundingClientRect(), r = document.querySelector('.pagina.rm').getBoundingClientRect(); return [m.right - r.right, Math.abs(m.right - r.right - r.left + m.left)]; }"))
+    ok(all(x[0] >= .45 for x in bordo) and all(x[1] <= 1 for x in bordo), 'R8 la pagina finisce mezzo pixel prima del bordo (WebKit arrotonda e la farebbe scorrere di lato) e resta al centro', bordo)
     e = rac.esito(pg, 48); ok(e[0], 'R8 44 px, niente fuori schermo né tagliato: 4 schermi, 2 temi, testo normale e grande', e[1])
     pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); }"); casa(); pg.wait_for_selector('.rm-min')
     u = pg.evaluate(ATTESO); pg.evaluate(PRONTO, [u['id'], False, True]); casa(); pg.wait_for_selector('.rm-min'); pg.get_by_role('button', name='50 minuti').click(); pg.wait_for_selector('[aria-label="50 minuti"][aria-pressed=true]'); prima = pg.inner_text('.capo .rm-tx b'); sc0 = pg.evaluate("() => RamiPezzi.via().join()"); pg.get_by_role('button', name='Inizia', exact=True).click(); pg.wait_for_function('() => Timer.attivo()'); s = pg.evaluate("() => { const t = JSON.parse(localStorage.getItem('imc-timer')); return [t.durata, t.k, t.titolo]; }")
