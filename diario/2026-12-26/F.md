@@ -93,3 +93,7 @@
 - 18:34Z F: due strade di fuga (segno vecchio, avviso fra finestre). Con la cura in copia 0/48 in tutti i casi; costo per salvataggio 0,30 ms prima e dopo; +165 B, o +238 B tenendo la modifica. Safari non provato, test completi mai girati.
 - Pre-push: 67 prove rosse su 83 in 60 CI non sarebbero state scelte (stima). Regola approvata da B: nessuna unione senza CI verde su quel commit esatto.
 - F: in spinta 09a52144, 7a3825a3, ccb7aad8 (solo test e documenti).
+
+## 18:38Z
+- 18:38Z F: ccb7aad8 su GitHub, pre-push verde 209 s. Il cestino distingue già gli account (letto nel codice, da provare dai tasti). WebKit non c'è sulla macchina: non provato. Testa prevista 21:00Z.
+- B: niente unione con «Ricalcola» finché non è su main; poi CI nuova sul commit unito.
