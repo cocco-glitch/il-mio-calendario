@@ -5,7 +5,7 @@ Ogni riga della tabella di docs/scouting/un-solo-cervello/21-biblioteca.md si ra
 - L5 fino a otto riquadri, poi la lista; il libro si apre sul posto, il tasto toccato non si sposta, titolo e «Leggi» in vista; L6 i sei rami e ciò che c'è dentro;
 - L7 selezione: tutti, sposta, prepara, cestino, scelti non visibili; L8 preparazione per Claude, «Pronto»; L9 cestino, ripristino, «Annulla»;
 - L10 stesse azioni con l'interruttore spento e acceso: stessi dati; L11 un salvataggio in sottofondo non sposta la pagina; L12 «Riprendi»; L13 trascinamento;
-- L14 misure: 320 e 360 px, testo grande, due temi, iPad col pannello fermo e la riga evidenziata."""
+- L14 misure: 320 e 360 px, testo grande, due temi, iPad col pannello fermo e la riga evidenziata; L15 azioni della selezione mai sotto la barra, cestino leggibile, tasti da 44 px, nomi senza spazi a capo."""
 import sys, json
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
@@ -149,5 +149,15 @@ with sync_playwright() as p:
     for w, hh in ((820, 1180), (1180, 820)):
         g = apri(True, w, hh); cart(g, 'Fisica'); v(g, 'f2').click(); t0 = g.locator('.rm-lato').bounding_box()['y']; g.evaluate("() => { document.querySelector('main').scrollTop = 200; }"); g.wait_for_function("() => document.querySelector('main').scrollTop > 0"); d = g.evaluate("() => { const l = document.querySelector('.rm-lato').getBoundingClientRect(), r = document.querySelector('.rm-ls').getBoundingClientRect(), a = getComputedStyle(document.querySelector('.rm-rl.on')).backgroundColor, z = getComputedStyle(document.querySelector('.rm-rl:not(.on)')).backgroundColor; return [l.left >= r.right, l.top >= 0 && l.top < innerHeight / 2, a !== z, document.querySelectorAll('.rm-pan').length]; }")
         ok(d == [True, True, True, 1] and not g.evaluate(MALE), 'L14 iPad %dx%d: pannello a lato e in vista scorrendo, riga evidenziata' % (w, hh), (d, t0, g.evaluate(MALE))); g.context.close()
+    # ---- L15: i quattro difetti trovati il 26/12 con 22 libri veri ----
+    SOPRA = "() => [...document.querySelectorAll('.rm-sl button')].map(e => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(x); })"
+    for w, hh, basso in ((360, 780, False), (768, 1024, False), (820, 1180, False), (899, 1100, False), (1180, 820, False), (1180, 820, True)):
+        g = apri(True, w, hh); g.evaluate("b => { if (b) document.documentElement.dataset.nav = 'basso'; }", basso); cart(g, 'Fisica'); v(g, 'sel').click(); v(g, 'f1').click(); g.wait_for_selector('.rm-sl'); x = g.evaluate(SOPRA)
+        ok(x == [True] * 3, 'L15 selezione a %d px%s: le tre azioni si toccano, la barra non le copre' % (w, ' con la barra in basso' if basso else ''), x); g.context.close()
+    for w, sc in ((360, 1), (414, 1.5)):
+        g = apri(True, w, 780); g.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); }", sc); cart(g, 'Fisica'); v(g, 'sel').click(); v(g, 'f5').click(); g.locator('.rm-sl button', has_text='Nel cestino').click(); g.wait_for_selector('.bib-msg'); su(g); v(g, 'v|cestino').click(); g.wait_for_selector('.bib-gruppo-file .bib-file')
+        x = g.evaluate("() => [...document.querySelectorAll('.bib-gruppo-file .bib-file')].map(e => Math.round(e.querySelector('.bib-testo').getBoundingClientRect().width / e.getBoundingClientRect().width * 100))"); ok(x and min(x) >= 55, 'L15 cestino a %d px, testo %s: il nome ha almeno metà riga' % (w, sc), x); g.context.close()
+    g = apri(True, 360, 780); v(g, 'v|libri').click(); g.wait_for_selector('.rm-bc .segmenti button'); x = g.evaluate("() => [...document.querySelectorAll('.rm-bc .segmenti button')].map(e => Math.round(e.getBoundingClientRect().height))"); ok(x and min(x) >= 44, 'L15 «Tutti i libri»: Tutti, Dispositivo, Drive alti 44 px', x); g.context.close()
+    g = apri(True, 1180, 820); g.evaluate("() => { Stato.salva({ ...Stato.prendi('f2'), nome: 'Dispensa_elettroencefalografia_applicata_seconda_edizione_2026_definitiva' }); Stato.salva({ ...imp(), scala: 1.5 }); applicaTema(); disegna(); }"); cart(g, 'Fisica'); v(g, 'f2').click(); g.wait_for_selector('.rm-lato h2'); x = g.evaluate("() => { const e = document.querySelector('.rm-lato h2'); return e.scrollWidth - e.clientWidth; }"); ok(x <= 1, 'L15 iPad: un nome di file senza spazi va a capo nel pannello', x); g.context.close()
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); sys.exit(1 if err else 0)
