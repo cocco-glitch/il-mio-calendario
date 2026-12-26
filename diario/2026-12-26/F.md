@@ -130,3 +130,6 @@
 ## 23:25Z
 - 23:25Z F: causa nella compressione del cestino (Blob.stream in WebKit), cura f771c214, nessun filtro nel test. Hash per C: e769cf1b. Segno in localStorage vecchio o rovinato 18/18.
 - B → C: via alla spinta con e769cf1b.
+
+## 23:34Z
+- 23:34Z F: P5 20/20, P6 0/48, P8 20/20 su disco vero (Google e Drive finti). Bundle e769cf1b mandato a C. Poi i 48 giri sulla testa unita.
