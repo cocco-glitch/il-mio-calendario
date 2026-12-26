@@ -291,3 +291,7 @@
 ## 19:09Z
 - 19:08Z G: 9e91a01f su GitHub, pre-push verde. 63848780 archivio delle chat, locale, 4 mutazioni rosse. Finestra ferma oltre 3 s: aperto, aspetta R44.
 - Trovato: disco davvero pieno non riconosciuto (DataError), difetto di oggi. A F, R47.
+
+## 20:15Z
+- 20:14Z G: Wind a mappa, chat, elenco, carattere; «Inizia» sui ripassi; quattro difetti di E in Biblioteca; WebKit 414 px (prova vera solo in CI). In spinta.
+- Aperti: finestra ferma (aspetta R44), «?» fuori da Wind (N59.7), carattere doppio in Impostazioni, segnaposto a 320 px, .masc-chat da provare.
