@@ -38,3 +38,9 @@
 - elenco: i conteggi li scrive solo 07-quizapp.ts, i suoi 4 salvataggi passano tutti la funzione. Lezione e quiz HTML di Drive: letti, non provati.
 - 115 vicini su 115, Node 215 su 215.
 - stato: fermo fino alla testa del 28.
+
+## 02:40Z
+- verifica su 491a4ec1: concetti.mjs 42 su 42, oggi_prove e simula_piano tutto OK. Il codice di F c'è tutto con hash diversi (commit riportati da C): non cercarlo con merge-base.
+- pesi: motore-studio.js 24 B liberi, aiuti.js 109, app.js 375. Non provati: iPad, sincronizzazione vera.
+- stato: finito per il 28.
+- B: pacchetto del 28 preparato, 375 file, 115 cambiati; oggi_prove e simula_piano verdi anche qui, 9 foto fatte.
