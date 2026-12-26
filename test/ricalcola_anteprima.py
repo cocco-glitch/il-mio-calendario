@@ -4,6 +4,7 @@
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
 - A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
 - A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo e nessuna simulazione in meno (28/12).
+- C  tocchi impazienti su «Conferma» mentre calcola: niente si salva senza l'elenco dei fuori letto; «Sto calcolando…» (R46).
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
 - C1 due dispositivi senza rete ricalcolano tutti e due: dopo l'unione, in ogni ordine, resta un insieme intero, senza sovrapposizioni; C2 un piano
@@ -82,6 +83,29 @@ with sync_playwright() as pw:
         ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore)); sopra = pg.locator('.ric-esito > section').first.inner_text()
         l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /Tutti gli argomenti/.test(b.textContent), /non c’è posto per la simulazione/.test(b.textContent)])"); vecchio = next(x for x in l if x[0] == era)
         ok('simulazione' not in sopra and vecchio[2] and vecchio[3] and not any(x[1] for x in l), 'A6 %d argomenti in %d giorni, %s h: il gradino %s tiene tutti gli argomenti ma toglie la simulazione: lo dice e non è più consigliato (%s)' % (n, giorni, ore, era, l)); ctx.close()
+
+    # C — tocchi impazienti (R46): il conto è rallentato di 120 ms a piano, come su un telefono lento
+    LENTO = "() => { const o = AdattaPiano.prepara; AdattaPiano.prepara = async (...a) => { await new Promise(f => setTimeout(f, 120)); return o(...a); }; const s = PianiAI.salvaPiano; window.salvi = []; PianiAI.salvaPiano = (p, ...a) => { salvi.push(p.id); return s(p, ...a); }; }"
+    TOCCHI = "n => { for (let i = 0; i < n; i++) document.querySelector('.foglio-testa button.forte')?.click(); }"
+    for ore, scala in (('2', 1), ('2', 1.25), (None, 1)):   # con 2 ore resta fuori qualcosa, senza cambiare entra tutto
+        ctx, pg = pagina(scala=scala); piani(pg, TRE[:2], {'maxOreGiorno': float(ore)} if ore else None); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO)
+        pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())"); pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-num' if ore else '.ric-attesa').wait_for(); q = 'C %s, testo %s' % ('resta fuori qualcosa' if ore else 'ci sta tutto', scala)
+        x = pg.evaluate("() => { const s = document.querySelector('.ric-stato'); window.dette = []; if (s) new MutationObserver(() => dette.push(s.textContent)).observe(s, { childList: true, characterData: true, subtree: true }); return [s && s.textContent, s && s.getAttribute('role'), s && s.offsetHeight, document.querySelector('.foglio').scrollWidth <= document.querySelector('.foglio').clientWidth]; }")
+        ok(x[:2] == ['Sto calcolando…', 'status'] and x[3] and pg.locator('.ric-attesa').count() == 1, q + ': mentre calcola lo dice, e resta nei 360 px (%s)' % x); foto(pg, 'c%s-%s' % (ore, scala)); ore or ricalcolo_pronto(pg); pg.evaluate(TOCCHI, 4)
+        if ore:
+            pg.wait_for_function("() => !document.querySelector('.ric') || document.querySelector('[data-ric=fuori][open]')"); pg.locator('.ric').count() and pg.evaluate(TOCCHI, 2); pg.wait_for_function("() => !document.querySelector('.ric-fermo')"); ok(pg.locator('.ric').count() == 1 and pg.evaluate('salvi') == [] and pg.evaluate(PIANI) == prima, q + ': quattro tocchi mentre calcola e due appena aperto l’elenco, niente salvato (%s)' % pg.evaluate('window.salvi'))
+            y = pg.evaluate("() => { const s = document.querySelector('.ric-stato'); return s && [s.textContent, s.offsetHeight, dette, getComputedStyle(document.querySelector('.foglio-testa button.forte')).opacity]; }"); ok(y and y[0] == '' and y[1] == x[2] and y[2] == [''] and y[3] == '1', q + ': finito il conto la scritta sparisce, niente si sposta e la voce non la ripete (%s)' % y)
+            pg.locator('.ric').count() and pg.evaluate(TOCCHI, 3)
+        pg.locator('.avviso', has_text='da oggi').wait_for(); ok(sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'] and pg.locator('.avviso', has_text='è cambiato intanto').count() == 0, q + ': poi salva una volta sola per piano, senza dire che un piano è cambiato (%s)' % pg.evaluate('salvi')); ctx.close()
+
+    # C2 (R46): ciò che si salva si è visto. Tocchi prima dei numeri, anche dopo aver cambiato le ore (a schermo ci sono ancora quelli di prima)
+    ctx, pg = pagina(); piani(pg, TRE[:2]); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO); pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
+    FERMO = "() => !document.querySelector('.ric') || document.querySelector('.ric-num') && !document.querySelector('.ric-attesa, .ric-fermo')"
+    pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-attesa').wait_for(); n0 = pg.locator('.ric-num').count(); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO); ok(n0 == 0 and pg.locator('.ric').count() == 1 and pg.evaluate('salvi') == [], 'C2 ci sta tutto, due tocchi prima dei numeri: niente salvato (%s)' % pg.evaluate('salvi'))
+    if pg.locator('.ric').count(): pg.get_by_label('Ore al giorno').fill('5'); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO)
+    ok(pg.locator('.ric').count() == 1 and pg.evaluate(PIANI) == prima, 'C2 cambiate le ore, due tocchi sui numeri vecchi: niente salvato (%s)' % pg.evaluate('salvi'))
+    if pg.locator('.ric').count(): pg.evaluate(TOCCHI, 1); pg.locator('.avviso', has_text='da oggi').wait_for(); ok(sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'], 'C2 al tocco dopo salva')
+    ctx.close()
 
     # B — più piani
     for k in (2, 3):

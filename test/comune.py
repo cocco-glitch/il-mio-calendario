@@ -297,15 +297,15 @@ def disco(pg, come='libero'):
 
 
 def ricalcolo_pronto(pg, timeout=60000):
-    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa."""
-    pg.wait_for_function("() => document.querySelector('.ric-esito > section') && !document.querySelector('.ric-attesa')", timeout=timeout)
+    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa, e «Conferma» riceve i tocchi (R46: `.ric-fermo` = mezzo secondo di pausa dopo ogni «Conferma»)."""
+    pg.wait_for_function("() => document.querySelector('.ric-esito > section') && !document.querySelector('.ric-attesa, .ric-fermo')", timeout=timeout)
 
 
 def conferma_ricalcolo(pg):
     """«Conferma» come l'utente: se qualcosa resta fuori il primo tocco apre l'elenco, il secondo salva. Rende quanti argomenti erano fuori."""
     ricalcolo_pronto(pg); fuori = int(pg.locator('.ric-num strong').nth(2).inner_text()); b = pg.locator('.foglio-testa button.forte', has_text='Conferma').last
     b.click()
-    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
+    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); ricalcolo_pronto(pg); b.click()
     pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
     return fuori
 

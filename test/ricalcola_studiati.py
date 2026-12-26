@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     def conferma(pg):
         """«Conferma», anche la seconda volta se prima mostra che cosa resta fuori. Torna (salvato, avviso)."""
         for _ in range(2):
-            pg.evaluate(VIA); pg.locator('.foglio-testa button.forte').click(); pg.wait_for_function("() => document.querySelector('#avvisi .avviso')"); t = pg.evaluate(AVV)
+            pg.evaluate(VIA); pg.wait_for_function("() => !document.querySelector('.ric-fermo')"); pg.locator('.foglio-testa button.forte').click(); pg.wait_for_function("() => document.querySelector('#avvisi .avviso')"); t = pg.evaluate(AVV)
             if 'Guarda che cosa resta fuori' not in t: break
         return pg.locator('.ric').count() == 0 or 'ricalcolat' in t.lower(), t
 
