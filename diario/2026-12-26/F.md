@@ -115,3 +115,7 @@
 ## 21:38Z
 - 21:38Z F: riprodotto su disco vero pieno; perdita da 30 KB in su se si chiude l'app senza liberare spazio. Cura dell'avviso pronta in locale.
 - 21:38Z CI: WebKit verde su f06ba747, il pixel di troppo era un arrotondamento.
+
+## 21:46Z
+- 21:45Z F: dopo l'uscita con cancellazione le copie automatiche restano e si rimettono senza account; provato dai tasti, anche sulla versione di prima. Domanda all'utente.
+- F: disco pieno, cura e test in locale, 2 rossi → 0; va a C per la prossima uscita.
