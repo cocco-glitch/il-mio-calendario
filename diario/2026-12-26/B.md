@@ -122,3 +122,7 @@
 ## 09:39Z
 - UTENTE: «confermo, riguardo al nuovo layout è carino mi piace ma le sbarre di sotto vorrei che fossero quelle nuove non vecchie, di conseguenza trovare un posto alle cose che aprivano le sbarre vecchie».
 - B → F: testi e messa online confermati. B → G: barra nuova prima di Studio (N59.9), con la tabella vecchio → nuovo.
+
+## 10:04Z
+- foto controllate: cinque voci, ingranaggio, riga degli appunti; pagina privata, nessuna capacità. Tre note a G.
+- F: correzione di «hai fatto tutto» 507887e6, pre-push in corso (unione 6ae16338).
