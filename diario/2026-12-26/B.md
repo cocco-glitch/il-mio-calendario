@@ -143,3 +143,7 @@
 ## 11:33Z
 - UTENTE: «vorrei che venisse usato di più il look mappa… nel piano…»: non più giorno per giorno in fila; sopra un piccolo calendario scorrevole con i cerchi, sotto solo il da farsi del giorno a mappa, nell'ordine del piano; toccando un'attività si dirama negli strumenti pronti e da creare.
 - B → G: fermata la lista, schizzo prima del codice.
+
+## 11:41Z
+- UTENTE: «sì, costruisci Studio così, con il cerchio verde acqua».
+- B → G: via al codice, con la regola dell'anello e tre correzioni allo schizzo.
