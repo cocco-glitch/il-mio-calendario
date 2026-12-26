@@ -192,7 +192,6 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-27', 'Chiedi a Wind: anche nelle chat lunghe si torna a leggere dal primo messaggio, e mentre rileggi la pagina resta ferma.', ['mascotte']],
     ['2026-12-27', 'Prima di cancellare i dati da un dispositivo l’app controlla che le copie di PDF, registrazioni e foto su Drive ci siano davvero, e ricopia quelle che mancano.', ['profilo', 'copie']],
     ['2026-12-27', 'Ricalcola negli ultimi giorni prima dell’esame: le lezioni nuove restano in calendario finché c’è posto, simulazioni e revisioni non si spostano, e una lezione fatta a metà non risulta più finita.', ['ricalcola', 'pianoaltro']],
     ['2026-12-27', 'Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.', ['adesso']],
@@ -204,6 +203,7 @@ const Aiuti = (() => {
     ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
     ['2026-12-27', 'Il quiz cumulativo della settimana finale parte al tocco.', ['agendaoggi', 'adesso']],
     ['2026-12-27', 'Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.', ['ricalcola']],
+    ['2026-12-27', 'Lezioni: la risposta che scrivi resta anche se chiudi prima della correzione. App dentro Claude: le foto entrano negli appunti, ma restano su quel dispositivo.', ['lezione', 'apstrumenti']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
