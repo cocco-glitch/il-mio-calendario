@@ -39,7 +39,9 @@ const Rami = (() => {
   function punto(): void {
     const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
     b.setAttribute('aria-label', 'Impostazioni' + (n ? ', ' + n + ' promemoria da fare' : '') + (agg ? ', aggiornamento pronto' : ''));
-    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null));
+    b.replaceChildren(h('span.tab-ico', null, segno(RUOTA, '0 0 24 24', 22, 1.7), n ? h('span.badge', null, String(n)) : agg ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
+      // Drive: il pallino della testata sta sull'angolo, se no a 360 px i pulsanti andrebbero a capo. Stessa classe: aggiornaSyncInd() lo cambia dal vivo, e il nome a voce lo segue
+      Drive.stato.sync === 'spento' ? '' : h('span.sync-ind', { id: 'rm-sy', role: 'img', 'aria-label': descrSync().testo, title: descrSync().testo }, h('span.sync-pallino.' + descrSync().cls)));
   }
   /** Dopo il disegno di sempre: ciò che la barra nuova sposta. Le schermate non ancora rifatte restano quelle di oggi. */
   function dopo(app: HTMLElement): void {
@@ -50,13 +52,15 @@ const Rami = (() => {
       if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => vai('studio') }, icona('sx', 20), 'Studio'));
     }
     if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: wind }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
-    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => MenuLungo.sezione('altro'), 'Impostazioni')); punto();
+    app.querySelector('.sync-ind')?.remove();
+    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => MenuLungo.sezione('altro'), 'Impostazioni')); punto();
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
     if (s === 'studio' && !UI.studioSub) {
       const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').length, l = [nascosta('appunti') && !studioNuovo() ? null : rigaIn('appunti', 'Appunti e mappe', na + nm ? [na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')].filter(Boolean).join(', ') : 'Scrivi il primo', 'appunti'),
         studioNuovo() && !nascosta('progressi') ? rigaIn('grafico', 'Progressi', 'A che punto sei, memoria, esami', 'progressi') : null].filter(Boolean);
       if (l.length) app.querySelector('.testata')!.append(h('div.rm-studio', null, l));   // nella testata, che non scorre: Studio parte già sceso al giorno di oggi
     }
+    if (s === 'altro' && !UI.altroSez && /errore|attesa/.test(Drive.stato.sync)) main.querySelector('.pagina')?.prepend(h('button.card.voce-lista.rm-drive', { type: 'button', onclick: () => Drive.login() }, icona('nuvola', 20), h('span.voce-corpo', null, h('span.voce-titolo', null, 'Accedi a Google Drive'), h('span.voce-sotto', null, descrSync().testo)), icona('dx', 18)));
     if (s === 'altro' && !UI.altroSez) main.querySelector('.gruppo-titolo')?.remove();   // «Impostazioni» è già il titolo della pagina
     if (s === 'altro' && !UI.altroSez) main.querySelector('.tessere-altro')?.append(h('button.tessera-altro.blu.rm-prima', { type: 'button', onclick: () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Studio e AI.'); } },
       h('span.tessera-ico', null, icona('sx', 20)), h('span.tessera-tit', null, 'Layout di prima'), h('span.tenue.piccolo', null, 'Torna come era')));
