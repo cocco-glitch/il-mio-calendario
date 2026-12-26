@@ -245,3 +245,7 @@
 ## 17:04Z
 - C1: vuoto e pieno a 7, 5 e 3 giorni 117 → 36 (non 122); calendario stretto, fuori di più in 11 casi su 18 (non 10), totale 156 → 175. Totale 273 → 211 giusto, giudizio uguale.
 - B: pacchetto A1 pronto (375 file, 115 cambiati), non pubblicato.
+
+## 17:25Z
+- 17:24Z D: parere su ab72002d ritirato; C5a-C5e fissate prima del codice; C1-C7 e S1-S5 da rifare sulla testa nuova.
+- Layout aca9be62: B4 20/20, B5 25/25, B11 792/798 (6 da spiegare), B12 151/151 con 4 giorni da chiarire, B6 NO (2 px a 360 px).
