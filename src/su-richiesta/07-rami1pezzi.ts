@@ -4,7 +4,7 @@
 
 /** Un blocco. `f` = cosa fa il tocco; `capo` = il principale del livello (uno solo); `sotto` = ciò che sta dentro al blocco, fuori dal suo tasto. */
 interface Blocco59 { /** l'attività di cui parla (`chiave`), per ritrovarla */ id?: string; t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
-  stile?: 'fatto' | 'tratteggio' | 'lieve'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
+  stile?: 'fatto' | 'tratteggio' | 'lieve' | 'scad' | 'scad.basso' | 'tratteggio.basso'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
 interface Livello59 { titolo: string; /** il colore della materia: ne prendono il filo e i rami */ c?: string; stato?: Figlio; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; /** al posto di tronco e rami: una vista disegnata a parte (il giorno) */ corpo?: Figlio; }
 
 const RamiPezzi = (() => {
@@ -43,7 +43,8 @@ const RamiPezzi = (() => {
 .rm-apri:active { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
 .rm-apri > .ico { color: var(--accento-testo); }
 .rm-tx { display: block; width: 100%; min-width: 0; overflow-wrap:anywhere; } .rm-tx b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .rm-tx small, .rm-k { display: block; font-size: var(--t-1); line-height: 1.35; color: var(--tenue); }
-.rm-k { display: flex; align-items: center; gap: 6px; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
+.rm-k { display: flex; align-items: center; gap: 6px; } .scad .rm-k, .rm-fa .scad small { color: var(--rosso); }
+.basso { min-height: 0; } .basso > .rm-apri { padding: 10px 14px; gap: 2px; } .scad.basso b { padding-right: 24px; } .basso b { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
 .rm-pz { display: flex; gap: 3px; } .rm-pz i { flex: 0 1 16px; min-width: 4px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
 .rm-rami:not(.fila) > .rm-b:not(.capo) .rm-tx { margin-top: auto; } .rm-va { position: absolute; right: 16px; bottom: 14px; font-weight: 500; color: var(--accento-testo); }

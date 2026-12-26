@@ -1,5 +1,6 @@
 """N59.2 (26/12/2026, via B): la Home come mappa che si scompone (rami.js), dietro l'interruttore. Dati finti: tre piani, un esame, impegni.
 - R1 spento: Oggi di sempre, il pezzo non si carica; R2 acceso: 3-5 blocchi, uno solo principale, e i numeri sono quelli dell'app (step, ritardo, esame);
+- R20 i promemoria scaduti si vedono in Home, con la spunta; il tocco li apre; più di uno, un blocco col conto;
 - R3 Oggi si scompone senza perdere niente: attività, ripassi raccolti e impegni, sommati, fanno il totale; R4 una voce: le stesse azioni del menu «⋯»; la spunta segna lo step, la seconda lo toglie;
 - R5 si risale: antenati, tasto Indietro del telefono, barra; R6 un ramo che non c'è più si chiude da sé; R7 «Inizia» fa la durata scelta e comincia da ciò che c'è scritto;
 - R8 44 px e niente fuori schermo a 360, 414, 820 e 1180 px, chiaro e scuro, testo grande; R9 «Riduci movimento»: nessuna animazione; R10 il fuoco va sul titolo del livello; R11 senza dati: «Inizia in 3 passi»;
@@ -86,7 +87,16 @@ with sync_playwright() as p:
     # rimaste indietro: la spunta toglie la riga; finite tutte, il ramo si chiude
     ramo('^Rimaste indietro'); pg.wait_for_selector('.fila'); pg.locator('.rm-tk').first.click(); ok(attesa(pg.wait_for_function, "n => new RegExp('^' + (n - 1) + ' ').test(document.querySelector('.rm-tronco').innerText)", arg=n['rit'], timeout=8000), 'R6 la spunta toglie la voce dal ritardo')
     pg.evaluate("async () => { for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && Studio.dataVoce(v, g, p.id) < ymd(oggi()) && !Studio.stepFatto(v.k, p)) Studio.segnaStepAMano(v.k, p, true); }"); pg.wait_for_selector('.rm-min')
-    ok(not pg.locator('.rm-su').count() and len(testi()) == 3, 'R6 senza più ritardi si torna alla Home, e il blocco non c’è', testi())
+    ok(not pg.locator('.rm-su').count() and len(testi()) == 4 and 'Rimaste indietro' not in ' '.join(testi()), 'R6 senza più ritardi si torna alla Home, e il blocco non c’è', testi())
+    # R21 (D, 26/12): i promemoria scaduti, che Oggi mostra per primi, si vedono in Home senza cercarli
+    t = testi(); sc = pg.locator('.rm-b.scad'); nome = pg.evaluate("() => { const l = Stato.tutti('task').filter(t => !t.fatto && t.scadenza && taskScaduto(t)); return l.length === 1 ? l[0].titolo : ''; }")
+    ok(nome and sc.count() == 1 and 'Scaduto' in t[-1] and nome in t[-1] and sc.locator('.rm-tk').get_attribute('aria-label') == 'Fatto: ' + nome, 'R21 uno scaduto: nome e spunta nella Home', [nome, t])
+    sc.locator('.rm-apri').click(); ok(attesa(pg.wait_for_function, "n => [...document.querySelectorAll('dialog[open] input')].some(i => i.value === n)", arg=nome, timeout=5000), 'R21 il tocco apre il promemoria'); pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')")
+    pg.evaluate("async () => { for (let i = 0; i < 2; i++) Stato.salva({ id: 'sc-' + i, type: 'task', updatedAt: 0, titolo: 'Altro scaduto ' + i, scadenza: '2027-01-0' + (5 + i), priorita: 0, fatto: false }); await Stato.scritto(); vai('oggi'); }"); t = testi(); ok('Scaduti 3 promemoria' in t[-1], 'R21 tre scaduti: un blocco solo col conto', t)
+    ramo('^Scaduti'); pg.wait_for_selector('.fila'); l = testi(); ok(len(l) == 3 and all(x in ' '.join(l) for x in (nome, 'Altro scaduto 0', 'Altro scaduto 1')) and pg.locator('.fila .rm-tk').count() == 3, 'R21 aperto: tutti e tre, ognuno con la spunta', l)
+    pg.locator('.rm-b', has_text='Altro scaduto 0').locator('.rm-tk').click(); ok(attesa(pg.wait_for_function, "() => Stato.prendi('sc-0').fatto && document.querySelectorAll('.fila .rm-tk').length === 2", timeout=5000), 'R21 la spunta lo segna fatto e lo toglie')
+    pg.evaluate("n => { for (const t of Stato.tutti('task')) if (!t.fatto && taskScaduto(t)) Stato.salva({ ...t, fatto: true }); vai('oggi'); }", nome); pg.wait_for_selector('.rm-min'); ok(not pg.locator('.rm-b.scad').count() and len(testi()) == 3, 'R21 nessuno scaduto: nessun blocco', testi())
+    pg.evaluate("n => { const t = Stato.tutti('task').find(t => t.titolo === n); Stato.salva({ ...t, fatto: false }); }", nome); casa(); pg.wait_for_selector('.rm-b.scad')
     # misure
     rac = Raccolta(MALE)
     for tema in ('chiaro', 'scuro'):

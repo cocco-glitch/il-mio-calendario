@@ -37,6 +37,7 @@ with sync_playwright() as p:
     ok(g.evaluate(VOCI) == ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro'] and not g.locator('.rm-ing').count(), 'B1 spento: le sei voci di sempre', g.evaluate(VOCI))
     n0 = g.inner_text('.tabbar .badge'); vecchi = {}
     for s in ('oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro'): vecchi[s] = g.evaluate("s => MenuLungo.sezione(s).map(v => v.t)", s)
+    ok(vecchi['cal'] == ['Giorno', 'Settimana', 'Mese', 'Agenda', 'Nuovo evento'], 'B5 le voci di sempre di «Calendario» sono ancora cinque', vecchi['cal'])
     accendi = "async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); vai('oggi'); }"
     g.evaluate(accendi); g.wait_for_selector('.rm-ing')
     ok(g.evaluate(VOCI) == ['Home', 'Calendario', 'Studio', 'Biblioteca', 'Wind'], 'B2 acceso: cinque voci', g.evaluate(VOCI))

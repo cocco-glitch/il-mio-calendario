@@ -18,6 +18,7 @@ Regola: la Home nuova è solo vista. Legge lo stato con le funzioni qui sotto e 
 |---|---|---|
 | Voce del piano | `apriVoceGiorno` `07-studio.ts:798`; azioni `MenuLungo.voce` `08-lungo.ts:153`; spunta `Studio.segnaStepAMano` `07-studio.ts:337` | intero |
 | Simulazione, verifica, revisione | `avviaProva` `07-studio.ts:750` | intero |
+| Promemoria scaduti | primi in Oggi `08-viste.ts:235`; ora un blocco in Home accanto a «Rimaste indietro» (uno: nome, spunta e tocco che lo apre; di più: il conto, e aperti in fila), e per primi in «Oggi». Nessuno: nessun blocco. Prova `home_rami` R21 | intero |
 | Evento e promemoria | `occorrenzeDelGiorno` `03-modello.ts:1183`, `rigaOcc` e `rigaTaskIn` `08-viste.ts` | intero |
 | Ripassi di oggi | `CodaRipasso.dovuti` e `.conta` `07-coda.ts` | intero |
 | Quiz da riprendere | `quizDaRiprendere` `07-quizsessione-tipi.ts:29` | intero (dà già la riga) |

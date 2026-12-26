@@ -10,6 +10,7 @@ const RamiCalendario = (() => {
 .rm-me { position: relative; z-index: 1; padding: 8px 4px 4px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-r7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .rm-r7 > small { text-align: center; color: var(--tenue); font-size: min(var(--t-1), 14px); }
  .rm-q { display: flex; flex-direction: column; align-items: center; min-height: 48px; padding: 1px 0; border-radius: var(--r-m); -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } .rm-q[aria-pressed=true] { background: var(--sup2); box-shadow: inset 0 0 0 1.5px var(--accento); } .rm-q .rm-an { max-width: 100%; }
  .rm-q:not(.fuori) svg:not(:has(.es)) text { fill: var(--testo); } .rm-q.oggi svg:not(:has(.es)) text { fill: var(--accento-testo); font-weight: 600; } .rm-q.fuori :is(circle, path, rect), .rm-q.fuori .rm-pu { visibility: hidden; } .rm-q.fuori text, .rm-q.fuori .es ~ text { fill: var(--tenue); font-weight: 400; }
+.rm-gi .rm-b > .rm-apri { flex-flow: row wrap; align-items: center; align-content: space-between; gap: 6px 8px; }
 .rm-pu { display: flex; gap: 3px; height: 6px; } .rm-pu i { width: 5px; height: 5px; border-radius: 50%; background: var(--testo); }
 .rm-cg, .rm-co { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .rm-tg { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 6px 6px 16px; border-radius: var(--r-m); background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
  .rm-tg > div { flex: 1; min-width: 0; } .rm-tg h2 { margin: 0; font: 500 min(var(--t-3), 24px) / 1.15 var(--font-tit); } .rm-tg small { font-size: var(--t-1); } .rm-tg .btn-ico { flex: none; width: 44px; height: 44px; }
@@ -55,7 +56,8 @@ const RamiCalendario = (() => {
       h('div.rm-rami.rm-gg', null, n ? l.map((b, i) => blocco(b, (n === 1 ? '.solo' : i % 2 ? '.dx' : '.sx') + (i >> 1 === righe - 1 ? '.ultimo' : ''))) : blocco({ stile: 'tratteggio', t: 'Giorno libero', s: 'Tocca per aggiungere qualcosa', f: () => aggiungi(d) }, '.solo')),
       ore('giorno'));
   }
-  const ore = (v: VistaCal) => riga('cronometro', 'Vedi a ore', '', () => { UI.vista = v; vaiA(['vista']); }, { 'data-v': 'ore' });
+  /** L'orologio non c'è fra le icone: è il cronometro senza pulsante (il cronometro vuol dire timer). */
+  function ore(v: VistaCal): HTMLElement { const r = riga('cronometro', 'Vedi a ore', '', () => { UI.vista = v; vaiA(['vista']); }, { 'data-v': 'ore' }); r.querySelector('path')!.setAttribute('d', 'M12 9.5v4l2.5 1.5'); return r; }
   /** «＋»: il campo di sempre, e i due fogli già sul giorno scelto. */
   function aggiungi(d: string): void {
     const g = daYmd(d), via = (f: () => void) => () => { m.chiudi(); f(); }, campo = campoRapido(), scritto = () => campo.querySelector('input')!.value.trim();
@@ -120,7 +122,7 @@ const RamiCalendario = (() => {
     const gruppi = ([['Scaduti', sc], ['Oggi', og], ['Prossimi', l.filter(t => t.scadenza && t.scadenza.slice(0, 10) > k)], ['Senza data', l.filter(t => !t.scadenza)]] as [string, Task[]][]).filter(x => x[1].length), n = gruppi.length;
     const on = S.gr ?? (gruppi.find(x => x[0] === 'Oggi') || gruppi[0])?.[0], ap = gruppi.findIndex(x => x[0] === on), out: HTMLElement[] = [], voci = (t: string, v: Task[]) => { const s = h('div.rm-el', { role: 'group', 'aria-label': t }); return [...aBlocchi('cal-fare', t, [{ voci: v, sezione: () => [s, s] }], rigaTask)]; };
     gruppi.forEach(([t, v], i) => {
-      const solo = n % 2 === 1 && i === n - 1, r = i >> 1, el = blocco({ id: t, t, s: plurale(v.length, 'promemoria', 'promemoria'), ic: t === 'Scaduti' ? 'avvertenza' : undefined, f: su('.rm-gg [data-v="' + t + '"]', () => { S.gr = on === t ? '' : t; }) }, (solo ? '.solo' : i % 2 ? '.dx' : '.sx') + (r === (n - 1) >> 1 && ap >> 1 !== r ? '.ultimo' : '') + (i === ap ? '.on' : ''));
+      const solo = n % 2 === 1 && i === n - 1, r = i >> 1, el = blocco({ id: t, t, s: plurale(v.length, 'promemoria', 'promemoria'), ...(t === 'Scaduti' ? { ic: 'avvertenza', stile: 'scad' } : {}), f: su('.rm-gg [data-v="' + t + '"]', () => { S.gr = on === t ? '' : t; }) }, (solo ? '.solo' : i % 2 ? '.dx' : '.sx') + (r === (n - 1) >> 1 && ap >> 1 !== r ? '.ultimo' : '') + (i === ap ? '.on' : ''));
       el.querySelector('.rm-apri')!.setAttribute('aria-expanded', String(i === ap)); out.push(el); if (ap >= 0 && ap >> 1 === r && (i % 2 || i === n - 1)) out.push(h('div.rm-lar' + (r === (n - 1) >> 1 ? '.fine' : ''), null, voci(gruppi[ap][0], gruppi[ap][1])));
     });
     return h('div.rm-cg.rm-un', null, h('input.rapido', { type: 'text', placeholder: 'Nuovo promemoria…', 'aria-label': 'Nuovo promemoria: scrivi e premi Invio, va in Senza data', enterKeyHint: 'done', onkeydown: invioSalva(t => { S.gr = 'Senza data'; Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false }); }) }),

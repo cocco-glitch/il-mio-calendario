@@ -3,10 +3,12 @@ lasciare gli stessi record. Ogni azione 10 volte, su giorni diversi (sabati, fin
 - A1 modifica, elimina, elimina e annulla, duplica, spunta, promemoria nuovo, evento nuovo, trascina e allunga in «Vedi a ore»;
 - A2 di una serie: «Solo questo evento» e «Tutta la serie», per modifica, eliminazione e trascinamento;
 - A3 aprire e girare non scrive niente;
+- A5 «Sposta» di un'attività del piano, dal menu di oggi, dalla giornata a mappa e da «Vedi a ore»: lo stesso piano;
 - A4 un impegno lontano fino a due anni si trova da «Vai a una data», dalle frecce del mese e da Cerca, 20 su 20."""
-import os, sys
+import json, os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
+from comune_ricalcola import CREA
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST', os.path.abspath('dist')))
 err = []
 def ok(c, m, x=''):
@@ -77,6 +79,29 @@ with sync_playwright() as p:
                 giri += 1
                 if r[0] != r[1]: diversi.append([d, r])
         ok(giri == 10 and not diversi and not fermi, 'A%d %s: record uguali %d su 10' % (2 if 'serie' in nome else 1, nome, giri - len([x for x in diversi if isinstance(x, list)])), [fermi, diversi[:2]])
+    # A5: spostare un'attività del piano. Dal menu di oggi, dall'attività dentro la giornata, e toccandola in «Vedi a ore»
+    if not sola or sola == 'sposta':   # con tante attività i ripassi stanno in un blocco solo: il primo tocco apre il gruppo
+        for x in (['BIO', 'Biologia', 14, 20, {'gradino': 1}, 'ai-r1'],): g.evaluate(CREA, x)
+        g.evaluate("async () => { await Stato.scritto(); await Studio.pronto(); }")
+        PIANO = "() => JSON.stringify([Studio.pianiAttivi().map(p => p.giorni.flatMap(g => g.voci.map(v => [v.k, Studio.dataVoce(v, g, p.id), Studio.oraVoce(v, p.id)]))), Stato.tutti('avanzamento').length])"
+        casi = g.evaluate("() => { const o = []; for (let i = 1; i < 18; i++) { const d = ymd(piuGiorni(oggi(), i)), N = x => Studio.nomeVoce(x.v).split(' · ').pop(), l = Studio.vociDelGiorno(daYmd(d)), x = l.filter(x => l.filter(y => N(y).startsWith(N(x))).length === 1 && eStudio(x.v) && !x.v.speciale && !x.v.isRipassoFSRS && x.v.ora); for (const y of x.slice(0, 2)) if (o.length < 10) o.push([d, y.v.k, ymd(piuGiorni(oggi(), i + 3)), '']); } return o; }"); giri = 0; diversi = []
+        SCELTA = "k => { for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) if (v.k === k) return [Studio.dataVoce(v, g, p.id), g.data]; }"
+        for d, k, a, eti in casi:
+            r = []
+            for via in ('oggi', 'giornata', 'ore'):
+                g.evaluate("() => document.querySelectorAll('dialog[open]').forEach(x => x.close())"); layout(via != 'oggi'); base = g.evaluate(PIANO); g.evaluate("() => { if (typeof RamiPezzi !== 'undefined') RamiPezzi.metti('cal', []); }")
+                try:
+                    if via == 'oggi': g.evaluate("([d, k]) => { vai('cal', 'agenda', daYmd(d)); const x = Studio.vociDelGiorno(daYmd(d)).find(x => x.v.k === k); MenuLungo.voce(x.v, x.p, x.g).find(m => m && /^Sposta/.test(m.t)).f(); }", [d, k])
+                    elif via == 'giornata':
+                        g.evaluate("d => vai('cal', 'mese', daYmd(d))", d); riposo(); g.click('.rm-gi [data-v=studio]'); g.wait_for_selector('.rm-mp'); riposo(); q = g.locator('.rm-gg [data-v$="%s"]' % k); [(q.click(), riposo()) for _ in range(2) if q.get_attribute('aria-expanded') != 'true']; g.locator('.rm-pan button', has_text='Sposta').click()
+                    else:
+                        g.evaluate("d => vai('cal', 'mese', daYmd(d))", d); riposo(); g.click('.rm-gi [data-v=ore]'); q = g.locator('.gr-ev', has_text=g.evaluate("([d, k]) => Studio.nomeVoce(Studio.vociDelGiorno(daYmd(d)).find(x => x.v.k === k).v)", [d, k])).first; q.wait_for(); q.scroll_into_view_if_needed(); riposo(); q.click()   # come oggi: si apre il Piano, e «Sposta» sta tenendo premuta la riga, o nel suo «⋯»
+                        g.wait_for_function("() => UI.scheda === 'studio'"); z = g.locator('main .agenda-giorno[data-data="%s"] .voce-corpo' % d, has_text=g.evaluate("([d, k]) => Studio.nomeVoce(Studio.vociDelGiorno(daYmd(d)).find(x => x.v.k === k).v).split(' · ').pop()", [d, k])).first; z.wait_for(); z.scroll_into_view_if_needed(); riposo(); menu(z); g.locator('.lungo-menu button', has_text='Sposta').click()
+                    i = foglio().locator('input[type=date]'); i.wait_for(); i.fill(a); tasto('Salva'); chiuso(); dopo = g.evaluate(PIANO); r.append(dopo); assert dopo != base, 'niente è cambiato'
+                except Exception as e: diversi.append('%s %s: %s' % (d, via, str(e).split('\n')[0]))
+                g.evaluate("k => { for (const p of Studio.pianiAttivi()) if (p.giorni.some(g => g.voci.some(v => v.k === k))) Studio.sposta(k, null, p.id); }", k)
+            if len(r) == 3: giri += r[0] == r[1] == r[2]; diversi += [] if r[0] == r[1] == r[2] else [[d, k, [[x for x, y in zip(json.loads(q)[0][0], json.loads(r[0])[0][0]) if x != y] for q in r[1:]]]]
+        ok(giri == len(casi) == 10 and not diversi, 'A5 «Sposta» di un’attività del piano: stesso piano dalle tre strade, %d su %d' % (giri, len(casi)), diversi[:4])
     if sola: b.close(); sys.exit(1 if err else 0)
     # A3: aprire e girare. Si guarda ogni record, non solo eventi e promemoria
     layout(True); g.evaluate(SEMINA, '2027-01-14'); tutto = "() => [Stato.ver, imp().vistaIniziale, JSON.stringify([...Stato.tutti('evento'), ...Stato.tutti('task'), ...Stato.tutti('categoria'), ...Stato.tutti('esame'), imp()])]"

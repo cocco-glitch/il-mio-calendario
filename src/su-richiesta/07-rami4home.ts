@@ -73,10 +73,16 @@ const RamiHome = (() => {
   }
 
   // ---------- Rimaste indietro ----------
-  function bIndietro(): Blocco59 | null { const l = indietro(); return l.length ? { k: 'Rimaste indietro', t: plurale(l.length, 'attività', 'attività'), va: 'Sposta', stile: 'tratteggio', f: apri('indietro') } : null; }
+  function bIndietro(): Blocco59 | null { const l = indietro(); return l.length ? { k: 'Rimaste indietro', t: plurale(l.length, 'attività', 'attività'), ...(scaduti().length ? { stile: 'tratteggio.basso' } : { va: 'Sposta', stile: 'tratteggio' }), f: apri('indietro') } : null; }
 
-  const home = (): Livello59 => ({ titolo: 'Home', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })), blocchi: [bAdesso(), bOggi(), bEsame(), bIndietro()], piedi: esito() ? avvisiOggi()[1] : null });
-  const LIVELLI: Record<string, () => Livello59 | null> = { adesso: livAdesso, oggi: livOggi, esame: livEsame };
+  // ---------- Promemoria scaduti ----------
+  /** Oggi li mostra per primi: in Home si vedono senza cercarli. Uno solo sta nel blocco, con la spunta; di più si aprono in fila. Sono i primi di impegni(). */
+  const scaduti = () => impegni().filter(x => x[0] === '0').map(x => x[1]);
+  function bScaduti(): Blocco59 | null { const l = scaduti(); return !l.length ? null : l.length < 2 ? { ...l[0], k: 'Scaduto', s: '', ic: undefined, stile: 'scad.basso' } : { k: 'Scaduti', t: l.length + ' promemoria', stile: 'scad.basso', f: apri('scaduti') }; }
+  function livScaduti(): Livello59 | null { const l = scaduti(); return l.length ? { titolo: 'Scaduti', stato: plurale(l.length, 'promemoria scaduto', 'promemoria scaduti'), fila: true, blocchi: l } : null; }
+
+  const home = (): Livello59 => ({ titolo: 'Home', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })), blocchi: [bAdesso(), bOggi(), bEsame(), bIndietro(), bScaduti()], piedi: esito() ? avvisiOggi()[1] : null });
+  const LIVELLI: Record<string, () => Livello59 | null> = { adesso: livAdesso, oggi: livOggi, esame: livEsame, scaduti: livScaduti };
   /** Nessun dato: resta «Inizia in 3 passi» (stessa domanda di vistaOggi). */
   const vuota = () => !Studio.pkStep().length && !Studio.pkPiani().length && !CodaRipasso.conta() && !['evento', 'task', 'nota', 'appunto', 'mazzo', 'mappa'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
   return { nome: 'Home', vuota, radice: home, livello: (id: string): Livello59 | null => RamiVoci.livello(id) || LIVELLI[id]?.() || null };
