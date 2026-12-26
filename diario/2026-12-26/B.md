@@ -204,3 +204,6 @@
 
 ## 16:09Z
 - UTENTE: «mostrami lo schizzo della Biblioteca con la lista appena è pronto». Chiesta a G l'ora prevista.
+
+## 16:22Z
+- UTENTE: «sì, va bene la lista». Schizzo della Biblioteca approvato; codice dopo la spinta di aca9be62.
