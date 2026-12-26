@@ -343,3 +343,6 @@
 
 ## 23:05Z
 - 23:05Z G: commit 4f3587a5, 7f6af1ca, 286689bf, 70b27328 in spinta, 7c7fc930 e eaf81dc1 dopo. Disco pieno vero 7/7: nessuna perdita, le chat di Wind non cedono il posto (corregge quanto detto alle 21:54Z). Foto della riga di Drive pronte.
+
+## 23:19Z
+- 23:18Z G: 70b27328 su GitHub, pre-push verde (1025 s), CI lanciata. Chat lunga: la cura conta la direzione, non la distanza; quizPagine spostata in lettore.js, nessun tetto alzato. A pagina intera si vede tutta la chat; il foglio tiene gli ultimi 12 messaggi, come oggi. «Respirazio/ne» a 125% curato (8caf395d).
