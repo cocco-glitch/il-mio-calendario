@@ -162,3 +162,9 @@
 - fatto: 82f230f1 (solo locale), foto affiancate; home_rami e barra_rami verdi; prestazioni rossa fino al tetto nuovo.
 - prova mancante: anello, Studio, niente tinta, 0 richieste a spento, Traceback; suite intera, WebKit, iPhone, VoiceOver mai fatti.
 - attesa: spinta di 2db5b9b4, 120 ok, 0 rosse.
+
+## 12:17Z
+- fatto: studio_rami.py verde (12 gruppi, anello 20 casi, niente tinta, 0 pezzi chiesti a spento); controlla.py rosso su Traceback, provato; main 491e0406 unito in locale, f6e21b10, prove da rifare.
+- correzione: a interruttore spento la pagina non chiede i pezzi nuovi, ma il service worker li mette in cache a tutti (circa 27 KB).
+- inizio: «Adesso» nell'ordine del piano e foto con tre materie 12:45Z; prove complete 13:05Z.
+- B: sì a un numero solo per i ripassi (CodaRipasso.conta) e a «Bio, comprensione».
