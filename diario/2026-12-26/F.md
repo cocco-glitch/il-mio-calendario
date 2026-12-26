@@ -27,3 +27,8 @@
 - a353b9ce su GitHub, pre-push verde in 316 s.
 - commit 5e290a2a, in spinta: prova orale e scritta con sole risposte multiple finivano in un avviso e basta; ora c'è «Fai il quiz», stesse domande e stessi minuti. Rosso prima.
 - ora: «Annulla» nei quiz misti, solo se è una riga.
+
+## 01:21Z
+- commit su GitHub: 5e290a2a e 3eb56ca1. «Annulla» dopo quiz misto o simulazione toglie anche i conteggi delle domande, pure dopo aver riaperto l'app; il voto arrivato da un altro dispositivo resta. 2 rossi prima, verdi ora.
+- verifiche: 114 vicini su 114, Node 215 su 215; motore-studio.js 23 B liberi. concetti.mjs riga 363 più stretta, da confermare ad A.
+- domanda: stesso difetto nei quiz delle schede del sito. B: sì, commit a parte.
