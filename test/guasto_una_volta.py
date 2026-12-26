@@ -1,6 +1,8 @@
 """26/12 (elenco 6g.1.bp): un guasto capitato UNA volta non deve restare fino alla riapertura dell'app.
 1. Google: lo script d'accesso non arriva all'avvio. Tornata la rete la sync riparte da sola e «Accedi» funziona al secondo tocco; senza rete niente raffica; se arriva subito si chiede una volta sola.
-Prima: «Impossibile caricare…» e «Sto caricando Google…» per tutta la sessione, 0 chiamate a Drive. Google e Drive finti."""
+Prima: «Impossibile caricare…» e «Sto caricando Google…» per tutta la sessione, 0 chiamate a Drive. Google e Drive finti.
+2. App dentro Claude: il visore risponde tardi (il contratto di `use` ammette più di 60 s). Scaduta la nostra attesa, connettore Drive, download e area dati restavano «assenti» fino alla riapertura.
+Ora il tentativo dopo li trova. Nessun giro in sottofondo, nessun consenso chiesto da qui. Visore finto; le attese di 15 e 20 s sono accorciate."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, attesa, artefatto
@@ -31,6 +33,27 @@ with sync_playwright() as p:
     ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=15000), '1 «Accedi» entra al secondo tocco (%s)' % pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')); ctx.close()
 
     ctx, pg, r = pagina(False); pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='ok'); pg.evaluate("() => window.dispatchEvent(new Event('online'))"); pg.wait_for_function(STATO, arg='ok'); ok(r['script'] == 1, '1 con la rete buona lo script si chiede una volta sola (%d)' % r['script']); ctx.close()
+
+    # 2. visore di Claude in ritardo
+    s2, B2 = servi(artefatto())
+    VISORE = """TARDI => { const db = window.__db = {}, n = window.__usi = {}, arrivo = new Promise(ok => { window.__arriva = ok; }), st = window.setTimeout; if (!TARDI) __arriva();
+      window.setTimeout = (f, ms, ...a) => st(f, ms === 15e3 || ms === 20e3 ? 250 : ms, ...a);
+      const col = p => ({ get: async () => ({ docs: Object.keys(db[p] || {}).sort().map(id => ({ id, data: () => structuredClone(db[p][id]) })), metadata: { fromCache: false } }),
+        doc: id => ({ get: async () => { const x = (db[p] || {})[id]; return { id, exists: !!x, data: () => structuredClone(x) }; }, set: async d => { (db[p] ||= {})[id] = structuredClone(d); }, update: async d => { Object.assign(db[p][id], structuredClone(d)); } }) });
+      const c = { downloads: { save: async () => {} }, sample: async () => ({ text: 'ciao' }), db: { collection: col }, user: { id: async () => 'u1', isOwner: async () => true }, mcp: { callTool: async () => ({ content: [{ type: 'text', text: '{}' }] }) } }, m = {};
+      window.claude = { use: x => { n[x] = (n[x] || 0) + 1; return m[x] ||= arrivo.then(() => c[x] || null); } }; localStorage.setItem('imc-nuvola-rec', '1'); }"""
+    PROVA = """async () => { const no = () => false; return { drive: await Artefatto.strumento('get_file_metadata', { fileId: 'x' + performance.now() }).then(() => true, no), download: !!await Artefatto.prendiScaricatore() }; }"""
+    for tardi in (False, True):
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 740}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.add_init_script('(%s)(%s)' % (VISORE, 'true' if tardi else 'false')); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e)))
+        pg.goto(B2 + 'index.html'); pg.wait_for_selector('.tabbar'); pg.wait_for_function("s => typeof Artefatto !== 'undefined' && Artefatto.nuvola.stato === s", arg='assente' if tardi else 'ok', timeout=15000)
+        x = pg.evaluate(PROVA); ok(x == {'drive': not tardi, 'download': not tardi}, '2 visore %s: %s' % ('in ritardo, scaduta l’attesa non ci sono' if tardi else 'puntuale (caso sano), ci sono', x))
+        if tardi:
+            n = pg.evaluate('() => ({ ...__usi })'); pg.evaluate('() => new Promise(r => setTimeout(r, 5000))'); ok(pg.evaluate('() => __usi') == n, '2 fermo: nessuna richiesta in sottofondo (%s)' % n)
+            pg.evaluate('() => __arriva()'); x = pg.evaluate(PROVA); ok(x == {'drive': True, 'download': True}, '2 arrivato il visore, il tentativo dopo funziona senza riaprire: %s' % x)
+        ok(pg.evaluate("() => Artefatto.invia([{ role: 'user', content: 'x' }], 'rapide', {}, false, JSON.parse).then(r => r.testo, String)") == 'ciao', '2 Claude risponde')
+        pg.evaluate("() => { Stato.salva({ id: 'ap-guasto', type: 'appunto', titolo: 'A', testo: 'b', updatedAt: Date.now() }); }")
+        ok(attesa(pg.wait_for_function, "() => Artefatto.nuvola.stato === 'ok' && JSON.stringify(__db).includes('ap-guasto')", timeout=12000), '2 e la modifica arriva nell’area di Claude (%s)' % pg.evaluate('() => [Artefatto.nuvola.stato, Artefatto.nuvola.messaggio]')); ok(not pg.er, '2 nessun errore di pagina %s' % pg.er[:2]); ctx.close()
+    s2.shutdown()
     b.close()
 srv.shutdown()
 print('\nTUTTO OK' if not err else '\nFALLITI: %d\n%s' % (len(err), '\n'.join(err)))
