@@ -16,7 +16,7 @@ type FormatoEsameQ = 'quiz' | 'orale' | 'scritta';
 interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti: number; piano?: string; voce?: string; /** revisione: la simulazione di cui si rivedono gli errori */ rivede?: string; focus?: [string, string][];
   /** già consegnata: rifarla non aggiunge simulazioni allo storico */ consegnato?: boolean; penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }
 interface InfoQuiz { occh: string; titolo: string; chiudi?: () => void; immagini?: Record<string, string>; modo?: 'neuro' | 'esame'; diagnostica?:boolean;
-  prova?: boolean; verifica?: boolean; focus?: string; fine?: (r: RisultatoQuiz) => void; ferma?: (f: () => void) => void;
+  prova?: boolean; verifica?: boolean; focus?: string; fine?: (r: RisultatoQuiz, /** toglie i conteggi delle singole risposte */ ritira: () => void) => void; ferma?: (f: () => void) => void;
   /** U-028: `gen` porta domande già pronte (quiz creati in app), non esercizi a numeri da rigenerare. */ statiche?: boolean;
   sessione?: string; strumenti?: StrumentiQ; misto?: ContestoMistoQ; limite?: number; fontiStudio?: Record<string,{libro:string;chiave:string}>; }
 interface SessioneQuizRec extends Rec { type: 'quizsessione'; versione: 1; dispositivo: string; pk: PkStep; m: string; micro: string; scheda: SchedaS;

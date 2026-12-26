@@ -3,6 +3,7 @@
 - S1 domande dai quiz con quel `pianoId`, alternate per argomento, nessuna doppia, niente nascoste o da rivedere; tre piani insieme non si mescolano; niente scelta delle materie;
 - S2 meno di quelle chieste: parte e dice quante; S3 nessuna: lo dice e porta a «Prepara la giornata»;
 - S10 «Annulla» toglie simulazione, padronanza, note e carte; S11 Orale o Scritta senza domande adatte: l'avviso fa partire il quiz;
+- S12 «Annulla» toglie anche i conteggi per domanda: toccato due volte, dopo la riapertura, con un voto arrivato intanto da un altro dispositivo;
 - S9 per completare, prima i quiz creati senza piano (o di un piano eliminato) della stessa materia: Storia, senza materia, di un altro piano, eliminati e copie restano fuori; dentro quelli dell'argomento fuori calendario e del piano rifatto;
 - S4 le schede del sito solo per completare, solo studiate e solo della stessa materia (codici diversi, «BIO» e «B»);
 - S5 chiusa a metà e ripresa dopo un riavvio, consegnata: una simulazione sola, il quiz di partenza non cambia; il 9 si rivedono esattamente le sbagliate, sul telefono e su un altro dispositivo;
@@ -137,7 +138,7 @@ with sync_playwright() as pw:
         due = pagina('', piani=[]); due.evaluate("t => { for (const r of JSON.parse(t)) Stato.salva(r); }", copia); r = rivedi(due); ok(r[0] == sbagliate, '9/01 su un altro dispositivo: le stesse', r); due.context.close()
     prova('S5: chiusa a metà, ripresa, consegnata, rivista', s5); pg.context.close()
 
-    # ---------- S10: le statistiche per domanda (statq) NON tornano: succede in ogni quiz misto, da prima (07-quizapp.ts, info.fine senza `ritira`); in lista, qui non si controlla ----------
+    # ---------- S10: le statistiche per domanda (statq) le controlla S12 ----------
     pg = pagina('2027-01-08', piani=TRE[:1]); pg.evaluate(QUIZ, ['ai-r1', 0, 4, 'Fisiologia'])
     TUTTO = "() => JSON.stringify([...Stato.rec.values()].filter(r => !r.deleted && /^(simulazione|memoria|progresso|domanda|carta|mazzo|qcreato|qdom)$/.test(r.type)).map(r => { const { updatedAt, ...x } = r; return x; }).filter(r => !(r.type === 'progresso' && !r.fatta && r.punteggio == null && !r.nota)).sort((a, b) => a.id < b.id ? -1 : 1))"
     def s10():
@@ -171,6 +172,34 @@ with sync_playwright() as pw:
     def s8():
         pg.locator('.agenda-oggi .voce-lista', has_text='Revisione · Fisiologia').first.click(); pg.get_by_role('button', name='Fai la simulazione').click(timeout=6000); pg.get_by_role('button', name='Prepara la giornata').click(timeout=6000)
         pg.wait_for_selector('dialog[open] >> text=Prepara la giornata', timeout=6000); ok(not pg.evaluate(ULTIMA), 'revisione, simulazione, nessuna domanda: si arriva a «Prepara la giornata»')
-    prova('S8: dalla revisione senza domande', s8); pg.context.close(); br.close()
+    prova('S8: dalla revisione senza domande', s8); pg.context.close()
+
+    # ---------- S12 ----------
+    VOTI = "() => { const e = {}; for (const q of Stato.tutti('statq')) if (!q.deleted) e[q.id.slice(-2)] = [q.n, q.ok]; return e; }"
+    SEGNA = "([k, dev, voti]) => { const id = 'qc-ai-r1-0-d' + k, p = Stato.prendi('sq-' + id), q = p ? JSON.parse(JSON.stringify(p)) : { id: 'sq-' + id, type: 'statq', updatedAt: 0, sk: 'qc-ai-r1-0', n: 0, ok: 0, ultima: '', esito: false, c: {} }; voti.forEach((ok, i) => Rigioco.segna(q, dev, { ts: new Date(Date.now() + (i + 1) * 1000).toISOString(), corretto: ok, livelloCertezza: 2, tempoRispostaMs: 9000 }, '')); if (dev === 'telefono') { q.updatedAt = Date.now() + 1000; Stato.unisci([q]); } else Stato.salva(q); }"
+    ANNULLA2 = "() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Annulla'); b.click(); b.click(); }"
+    pieni = lambda v: {k: x for k, x in v.items() if x != [0, 0]}
+    pg = pagina('2027-01-08', piani=TRE[:1]); pg.evaluate(QUIZ, ['ai-r1', 0, 4, 'Fisiologia'])
+    def s12():
+        dev = pg.evaluate("() => Privacy.idDispositivo()"); pg.evaluate(SEGNA, [0, dev, [True, False]]); prima = pg.evaluate(VOTI)
+        foglio(pg, 'Simulazione · Fisiologia'); inizia(pg, 4)
+        for k, giusta in enumerate((True, False, True, False)):
+            if k: pg.click('[data-az=avanti]')
+            scegli(giusta)
+        pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.get_by_role('button', name='Annulla').wait_for(timeout=6000); dopo = pg.evaluate(VOTI)
+        pg.evaluate(SEGNA, [1, 'telefono', [True]]); pg.evaluate(ANNULLA2); pg.wait_for_function("() => !Stato.tutti('simulazione').some(s => !s.deleted)", timeout=6000); fine = pg.evaluate(VOTI)
+        ok(prima == {'d0': [2, 1]} and [dopo[k][0] for k in ('d0', 'd1', 'd2', 'd3')] == [3, 1, 1, 1], 'la simulazione conta una risposta per domanda', (prima, dopo))
+        ok(pieni(fine) == {'d0': [2, 1], 'd1': [1, 1]}, '«Annulla», anche toccato due volte: via le sole risposte di questa prova; restano quelle di prima e quella data intanto sul telefono', fine)
+    prova('S12: annulla i conteggi della simulazione', s12); pg.context.close()
+    pg = pagina('2027-01-07', piani=TRE[:1]); pg.evaluate(QUIZ, ['ai-r1', 0, 2, 'Fisiologia'])
+    def s12b():
+        def rispondi(giusta): pg.click('.qz-cert [data-cert="2"]'); scegli(giusta); pg.wait_for_selector('#qz-why')
+        pg.locator('.agenda-oggi .voce-lista', has_text='Quiz cumulativo · Fisiologia').first.click(); pg.wait_for_selector('.qz-domanda', timeout=8000); rispondi(False); pg.click('.visore-testa button:has-text("Chiudi")')
+        pg.wait_for_function("() => Stato.tutti('quizsessione')[0].stato.P.filter(x => x.picked !== null).length === 1"); pg.evaluate("() => Stato.svuotaScritture ? Stato.svuotaScritture() : 0"); pg.reload(); pg.wait_for_selector('.tabbar'); va(pg, '2027-01-07'); meta = pieni(pg.evaluate(VOTI))
+        pg.evaluate("async () => { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); await SessioneQuiz.riprendi(Stato.tutti('quizsessione')[0].id); }"); pg.wait_for_selector('#qz-why', timeout=8000)
+        pg.click('[data-az=avanti]'); rispondi(True); pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti', timeout=8000); pg.get_by_role('button', name='Annulla').wait_for(timeout=6000); dopo = pieni(pg.evaluate(VOTI))
+        pg.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => /Annullato/.test(document.getElementById('avvisi').textContent)", timeout=6000); fine = pieni(pg.evaluate(VOTI))
+        ok(len(meta) == 1 and len(dopo) == 2 and fine == {}, 'app riaperta a metà quiz: «Annulla» toglie anche la risposta data prima', (meta, dopo, fine))
+    prova('S12: annulla dopo la riapertura', s12b); pg.context.close(); br.close()
 srv.shutdown()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

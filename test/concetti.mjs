@@ -360,7 +360,7 @@ t('fase 9 dividi: il risultato misto si divide per scheda (punteggio, sbagliate,
 });
 t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferma` chiude a tempo, Cattura muta, niente «Consolida» nel misto, ingresso dalla padronanza, voci SIM/REV, chunk', () => {
   const qa = leggi('07-quizapp.ts'), ca = leggi('07-cattura.ts'), fu = leggi('su-richiesta/07-finequizui.ts'), pu = leggi('su-richiesta/07-padronanzaui.ts'), st = leggi('07-studio.ts'), cq = leggi('su-richiesta/07-componiquiz.ts');
-  vero(/if \(info\.fine\) info\.fine\(r\); else Cattura\.salva\(s\.id, r\);/.test(qa), 'fine al posto di Cattura.salva');
+  vero(/if \(info\.fine\) info\.fine\(r, ritira\); else Cattura\.salva\(s\.id, r\);/.test(qa), 'fine al posto di Cattura.salva, con la funzione che toglie i conteggi (26/12)');
   vero(/if \(info && info\.ferma\) info\.ferma\(\(\) => \{ if \(!finito\) consegna\(\); \}\);/.test(qa), 'ferma valuta le risposte differite prima del risultato');
   vero(/Editor\.apri\(x\.d, x\.d\.sk \|\| s\.id,/.test(qa), 'l\'editor modifica la domanda nella SUA scheda');
   vero(/muto\?: boolean\): \(\) => void \{/.test(ca) && /if \(!muto\) avviso\(testo/.test(ca), 'Cattura muta: un solo avviso per tutte le schede');

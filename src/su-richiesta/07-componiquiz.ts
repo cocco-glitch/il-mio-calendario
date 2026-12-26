@@ -119,9 +119,9 @@ const ComponiQuiz = (() => {
     let tick = 0;
     await QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
       misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
-      fine: r => {
+      fine: (r, ritira) => {
         clearInterval(tick);
-        const parti = dividi(r, skDi), annulli: (() => void)[] = [], soloSchede = [...skDi.values()].every(trovaScheda), su = soloSchede ? plurale(parti.size, 'scheda', 'schede') : plurale(parti.size, 'argomento', 'argomenti');
+        const parti = dividi(r, skDi), annulli = [ritira], soloSchede = [...skDi.values()].every(trovaScheda), su = soloSchede ? plurale(parti.size, 'scheda', 'schede') : plurale(parti.size, 'argomento', 'argomenti');
         parti.forEach((rp, sk) => { const t = trovaScheda(sk); rp.titoloScheda = t ? t.s.titolo : ArchivioQuiz.quiz(sk)?.titolo || sk; rp.focus = focus.get(sk); annulli.push(Cattura.salva(sk, rp, undefined, true)); });
         // per la revisione anche le senza risposta (tempo scaduto); per la padronanza e «Quiz da rifare» solo le risposte date
         const giuste = new Set((r.dettagli || []).filter(e => e.ok).map(e => e.id)), sb = (r.dettagli || []).filter(e => !e.ok && skDi.has(e.id)).length;
