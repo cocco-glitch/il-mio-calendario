@@ -296,3 +296,6 @@
 
 ## 21:22Z
 - UTENTE: «si» alla correzione delle chat lunghe nella prossima uscita. Messa online: sì a parte.
+
+## 21:22Z
+- UTENTE: «si» alla riga delle Novità sulle chat lunghe. Mandata a C, legata a 82b1c156.
