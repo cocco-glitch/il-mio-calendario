@@ -126,3 +126,7 @@
 - stato: prima spinta fermata dal limite di un'ora; ripartita alle 10:31Z da bddbedb4, stima 107 minuti su 120.
 - correzione di G: due controlli sulle sue prove erano rossi e non se n'era accorto; ora 12 su 12.
 - decisione di B: la pagina privata di prova la pubblica G per questa volta, B la controlla prima di darla all'utente.
+
+## 10:48Z
+- verifica: spinta fermata, rosso falso in ripristina_copia (gara di tempi, presente anche su main); corretta, 6 su 6 verdi.
+- decisione: pallino di Drive spostato sull'ingranaggio nel layout nuovo; ad accesso scaduto Impostazioni mostra in cima «Accedi a Google Drive».
