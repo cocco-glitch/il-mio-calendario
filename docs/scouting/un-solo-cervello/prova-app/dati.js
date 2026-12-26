@@ -1,0 +1,74 @@
+// Dati inventati della prova. I piani li crea il motore dell'app, come se fossero nati `nato` giorni fa: così le date sono giuste in qualunque giorno si apra.
+// `fatto(g, i)`: g = giorni fa, i = posto della voce nel giorno. `minuti` per argomento: scelti misurando, perché oggi ogni piano abbia voci nuove e nessuno sia finito.
+const PIANI_PROVA = [
+  { cod: 'BIO', nome: 'Biologia', id: 'ai-prova-bio', nato: 12, esame: 13, ore: 2, minuti: 220, storia: 'tre giorni saltati di fila, poi ripreso',
+    unita: ['La cellula e i suoi confini', 'Membrane e trasporto', 'Enzimi e metabolismo', 'Respirazione cellulare', 'Il DNA e la sua duplicazione', 'Dalla trascrizione alla proteina', 'Mitosi e meiosi', 'Leggi di Mendel ed eccezioni'],
+    fatto: g => ![4, 5, 6].includes(g) },
+  { cod: 'STO', nome: 'Storia contemporanea', id: 'ai-prova-sto', nato: 9, esame: 30, ore: 1.5, minuti: 220, storia: 'in pari',
+    unita: ['L’Europa dopo il 1815', 'Le rivoluzioni del 1848', 'L’unità d’Italia', 'La seconda rivoluzione industriale e la società di massa', 'La Grande guerra', 'Il primo dopoguerra', 'La crisi del 1929', 'La Seconda guerra mondiale'],
+    fatto: () => true },
+  { cod: 'ENG', nome: 'English literature', id: 'ai-prova-eng', nato: 7, esame: 44, ore: 1, minuti: 180, storia: 'fatto a giorni alterni, e a metà',
+    unita: ['The rise of the novel', 'Romantic poetry', 'The Victorian novel', 'Modernism and the stream of consciousness', 'Theatre after 1945', 'Postcolonial voices'],
+    fatto: (g, i) => g % 2 === 1 && i === 0 },
+];
+const q4 = (q, giusta, altre, e) => ({ q, o: [giusta, ...altre], a: 0, e });
+// un quiz per materia: [piano, unità, domande, giuste nell'ultimo tentativo]
+const QUIZ_PROVA = [
+  ['ai-prova-bio', 0, 2, [
+    q4('Che cosa separa la cellula dall’ambiente?', 'La membrana plasmatica', ['Il nucleo', 'Il citoscheletro', 'Il ribosoma'], 'La membrana plasmatica regola ciò che entra e ciò che esce.'),
+    q4('Dove si trova il DNA in una cellula eucariote?', 'Soprattutto nel nucleo', ['Solo nei ribosomi', 'Nella membrana', 'Nell’apparato di Golgi'], 'Una piccola parte sta anche nei mitocondri.'),
+    q4('Quale organello produce la maggior parte dell’ATP?', 'Il mitocondrio', ['Il lisosoma', 'Il nucleolo', 'Il vacuolo'], 'La respirazione cellulare finisce nel mitocondrio.'),
+    q4('Che cosa fanno i ribosomi?', 'Costruiscono le proteine', ['Digeriscono i rifiuti', 'Duplicano il DNA', 'Producono lipidi'], 'Leggono l’mRNA e uniscono gli amminoacidi.')]],
+  ['ai-prova-sto', 0, 4, [
+    q4('In quale città si tenne il congresso che ridisegnò l’Europa dopo Napoleone?', 'Vienna', ['Parigi', 'Berlino', 'Londra'], 'Il Congresso di Vienna si chiuse nel giugno 1815.'),
+    q4('Quale principio rimetteva sul trono le dinastie di prima?', 'Il principio di legittimità', ['Il principio di nazionalità', 'Il suffragio universale', 'Il libero scambio'], 'Era il principio difeso da Talleyrand.'),
+    q4('Quali tre potenze firmarono la Santa Alleanza?', 'Russia, Austria e Prussia', ['Francia, Spagna e Portogallo', 'Gran Bretagna, Austria e Francia', 'Russia, Francia e Svezia'], 'Fu firmata nel settembre 1815.'),
+    q4('Che cosa era la Carboneria?', 'Una società segreta', ['Un partito legale', 'Un sindacato', 'Un ordine religioso'], 'Agiva di nascosto contro i governi assoluti.')]],
+  ['ai-prova-eng', 0, 1, [
+    q4('Who wrote “Robinson Crusoe”?', 'Daniel Defoe', ['Jonathan Swift', 'Henry Fielding', 'Laurence Sterne'], 'It was published in 1719.'),
+    q4('What is an epistolary novel?', 'A novel told through letters', ['A novel in verse', 'A novel about travel', 'A novel without dialogue'], 'Richardson’s “Pamela” is a famous example.'),
+    q4('Which group of readers grew quickly in the eighteenth century?', 'The middle class', ['The clergy only', 'The army', 'The royal court only'], 'More people could read and buy books.')]],
+];
+const CARTE_PROVA = [
+  ['ai-prova-bio', 0, [['Osmosi', 'Passaggio di acqua attraverso una membrana semipermeabile.'], ['Trasporto attivo', 'Va contro gradiente e consuma energia.'], ['Citoscheletro', 'Rete di filamenti che dà forma alla cellula.'], ['Lisosoma', 'Organello che digerisce i materiali.'], ['Nucleolo', 'Zona del nucleo dove nascono i ribosomi.']]],
+  ['ai-prova-sto', 0, [['1815', 'Congresso di Vienna.'], ['1830', 'Moti in Francia, Belgio e Polonia.'], ['Restaurazione', 'Ritorno delle dinastie di prima della Rivoluzione.']]],
+];
+// impegni: [giorni da oggi, dalle, alle, titolo]
+const IMPEGNI_PROVA = [[0, '09:00', '11:00', 'Lezione di Biologia'], [0, '18:30', '19:30', 'Palestra'], [1, '11:00', '12:30', 'Ricevimento'], [2, '09:00', '11:00', 'Lezione di Storia'], [4, '16:00', '17:00', 'Dentista'], [-1, '09:00', '11:00', 'Lezione di Biologia']];
+
+/** Riempie l'app: materie, piani con i giorni fatti e saltati, esami, quiz, carte, una lezione a metà, un appunto, gli impegni. */
+async function semina() {
+  await Studio.pronto(); await caricaMotoreStudio(); await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); await ArchivioQuiz.pronto();
+  const s = r => Stato.salva({ updatedAt: 0, ...r }, true), giorno = n => ymd(piuGiorni(oggi(), n)), V = window.Date, UN = 864e5;
+  // gli aiuti di oggi indicano pulsanti che nel layout nuovo possono non esserci più
+  Stato.salva({ ...imp(), onboardingSaltato: true, aiutiVisti: Aiuti.ELENCO.map(a => a.id), ...ACCENDI });
+  // prima gli impegni: i piani devono girarci intorno
+  IMPEGNI_PROVA.forEach(([n, da, a, titolo], k) => s({ id: 'ev-prova-' + k, type: 'evento', titolo, inizio: giorno(n) + 'T' + da, fine: giorno(n) + 'T' + a, tuttoIlGiorno: false }));
+  const colori = { BIO: '#a78bfa', STO: '#e9a23b', ENG: '#6c8cff' };
+  for (const p of PIANI_PROVA) {
+    s({ id: 'mat-' + p.cod, type: 'materia', codice: p.cod, nome: p.nome, colore: colori[p.cod] });
+    const data = giorno(p.esame), U = p.unita.map((titolo, i) => ({ uid: 'U' + (i + 1), titolo, prereq: [], densita: 3, minutiBase: p.minuti, concettiChiave: [] }));
+    // l'orologio torna indietro solo mentre nasce il piano
+    const salto = p.nato * UN; window.Date = class extends V { constructor(...a) { if (a.length) super(...a); else super(V.now() - salto); } static now() { return V.now() - salto; } };
+    let x; try {
+      x = await Pianificatore.creaPiano({ materiaCodice: p.cod, archetipo: p.cod === 'BIO' ? 'scienze_sperimentali' : 'umanistico', sorgentiDriveIds: [], dataTarget: data, livelloPartenza: 'intermedio', livelloObiettivo: 3, giorniFinale: Pianificatore.giorniFinaleDi(ymd(oggi()), data),
+        finestreSettimanali: [1, 2, 3, 4, 5, 6, 0].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: p.ore, livelloIntensita: 2, profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 50 } },
+      PianiAI.dipendenze({ usaAI: false, unita: U, pid: p.id, titolo: p.nome }));
+      if (!x.piano) throw Error('il piano di ' + p.nome + ' non nasce: ' + x.fatt?.stato); PianiAI.salvaPiano(x.piano);
+    } finally { window.Date = V; }
+    for (const g of x.piano.giorni) { const fa = Math.round((daYmd(ymd(oggi())) - daYmd(g.data)) / UN); if (fa <= 0) continue;
+      g.voci.filter(v => v.min && !v.isBuffer).forEach((v, i) => { if (!p.fatto(fa, i)) return; Studio.segna('step-' + v.k, { fatta: true, data: g.data });
+        s({ id: 'ses-prova-' + p.cod + '-' + g.data + '-' + i, type: 'sessione', data: g.data, inizio: g.data + 'T' + (v.ora || '16:00'), minuti: v.min, m: p.cod, k: v.k, titolo: v.t }); }); }
+    s({ id: 'es-prova-' + p.cod, type: 'esame', nome: 'Esame di ' + p.nome, data, materie: [p.cod] });
+  }
+  for (const [pid, i, giuste, dd] of QUIZ_PROVA) { const p = PIANI_PROVA.find(x => x.id === pid), id = 'qc-prova-' + p.cod;
+    await ArchivioQuiz.salvaQuiz({ id, type: 'qcreato', updatedAt: 0, titolo: p.unita[i], argomento: p.unita[i], materia: p.nome, cosa: 'prova', pianoId: pid, uid: 'U' + (i + 1), fonti: [], domande: dd.map((d, k) => ({ id: id + '-' + k, sk: id, t: 'mcq', lv: 'Base', ...d })), daRivedere: [], creato: new Date(Date.now() - 3 * UN).toISOString(), modelli: [], scartate: 0 });
+    dd.forEach((_, k) => s({ id: 'sq-' + id + '-' + k, type: 'statq', sk: id, n: 1, ok: k < giuste ? 1 : 0, esito: k < giuste, ultima: giorno(-2) })); Studio.segna(id, { fatta: true, data: giorno(-2), punteggio: Math.round(100 * giuste / dd.length) }, false); }
+  for (const [pid, i, cc] of CARTE_PROVA) { const m = creaMazzoPiano(pid, 'U' + (i + 1), PIANI_PROVA.find(x => x.id === pid).unita[i]);
+    cc.forEach(([f, r], k) => { const id = 'ca-' + pid + '-' + k; s({ id, type: 'carta', mazzo: m, f, r, tipo: 'base' }); if (k < 3) s({ id: 'mem-cr-' + id, type: 'memoria', er: 'carta:' + id, d: 5, s: 3, due: giorno(k - 1), ultimo: giorno(k - 4), log: [] }); }); }
+  const bio = Studio.pkPiani().find(p => p.id === 'ai-prova-bio'), prima = bio.giorni.flatMap(g => g.voci).find(v => v.uid === 'U3' && v.livelloCognitivo === 1);
+  s({ id: 'lz-prova', type: 'lezione', v: 1, fileId: 'prova', pagine: [1, 2, 3], titolo: 'Enzimi e metabolismo', materia: 'Biologia', livello: 'media', pos: 1, piano: prima?.k, schermate: [
+    ['Che cosa fa un enzima', 'Un enzima abbassa l’energia che serve a far partire una reazione.\n\nNon si consuma: finita una reazione, ne comincia un’altra.'], ['Il sito attivo', 'La molecola su cui l’enzima lavora si lega in un punto preciso, il sito attivo.\n\nLa forma conta: se cambia, l’enzima lavora meno.'], ['Che cosa lo rallenta', 'Temperatura e pH troppo lontani dal valore adatto cambiano la forma dell’enzima.']].map(([concetto, testo], k) => ({ concetto, pagine: [k + 1], testo, livello: 'media', altri: {}, domande: [] })) });
+  s({ id: 'ap-prova', type: 'appunto', titolo: 'Dubbi da chiedere a lezione', testo: 'Perché la meiosi ha due divisioni?\n\nRivedere: differenza fra osmosi e diffusione.', creato: giorno(-3) });
+  await Stato.scritto();
+}
