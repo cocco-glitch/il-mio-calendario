@@ -46,6 +46,11 @@ Stato: **costruito il 26/12** sul ramo del layout nuovo, solo a interruttore acc
 - L'impegno creato sta dentro la risposta, con Annulla e Modifica; il riquadro staccato è solo per ciò che aspetta il tuo sì.
 - In testata resta la lente della ricerca in tutta l'app, come nelle altre aree.
 - «Carattere» e «Il tuo Wind» restano anche in Impostazioni finché quell'area non si rifà.
+- Nello scuro il viso di Wind è vuoto e prende il colore dello sfondo, come nell'app di oggi (`public/style.css:1927`); nello schizzo era bianco.
+
+**Correzione a un messaggio di commit.** `f963b907` dichiara una cura per lo scorrimento di lato su WebKit che non aveva effetto (0 px misurati). La cura è in `1ff47090` (`.rm { width: calc(100% - 1px) }`); se regge lo dice la CI, perché WebKit qui non c'è.
+
+**Difetto dell'app di oggi, trovato confrontando.** Nel foglio di Wind (`public/style.css:1938`, uguale in `main`, dal 15/12) i messaggi che escono in alto non si raggiungono più. Con 40 messaggi a 360×780 il primo sta 1.851 px sopra l'area visibile e non c'è scorrimento (559 px su 559). Causa: `justify-content: flex-end` in una colonna che scorre fa uscire il contenuto dal lato che lo scorrimento non copre. Cura provata in Chromium, non applicata: `justify-content: flex-start` più `margin-top: auto` sul primo figlio; il primo messaggio torna visibile e la chat si apre ancora in fondo. La pagina nuova di Wind non è toccata: usa una griglia.
 
 Token misurati sui messaggi che partono (risposte finte, 26/12): le istruzioni fisse sono 23.328 caratteri a domanda, come oggi. La conversazione aggiunge 294 caratteri alla seconda domanda, 882 alla quarta, 1.767 alla quattordicesima con domande brevi; il massimo è 6.000.
 
