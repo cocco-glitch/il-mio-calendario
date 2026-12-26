@@ -10,3 +10,9 @@
 - prova: la simulazione fatta il 6/01 non vale per l'8; il 9 si apre quella dell'8. b8f24275, solo test, in spinta.
 - blocco GRAVE, già online: con un piano AI la simulazione ignora i quiz creati per il piano. 12 domande pronte e nessuna scheda del sito: «Nessuna scheda studiata», non parte niente; con schede del sito: domande di tutte le materie. Causa: 07-componiquiz.ts, daVoce, candidati, domande; anche rivediSimulazione.
 - B: sì alla cura per il 28, con l'ordine delle fonti e i limiti scritti in DA-FARE prima dei numeri.
+
+## 00:37Z
+- commit a71dae8a, in spinta: simula-piano.js, pezzo nuovo di circa 2 KB. Limiti, 17 controlli: 0 domande di altra materia, 0 doppie, quiz originali intatti, ripresa dopo una chiusura a metà, revisione = le sbagliate dell'8 anche su un secondo dispositivo (dati copiati, non sincronizzati), piani non AI uguali byte per byte.
+- verifiche: 111 vicini su 112, il rosso era oggi_prove senza domande nei piani, sistemato; Node 215 su 215; due mutazioni rosse.
+- domanda: i quiz creati senza passare dal piano restano fuori. B: sì ad aggiungerli, solo stessa materia; incerti e quiz di altri piani fuori.
+- motore-studio.js 2 B liberi, app.js circa 940.
