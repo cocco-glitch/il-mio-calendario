@@ -408,7 +408,7 @@ const Stato = (() => {
   }
   const traccia = (p: Promise<void>, recs: Rec[] = []): Promise<void> => {
     for (const r of recs) sospesi.set(r.id, (sospesi.get(r.id) || 0) + 1);
-    if (uscendo && recs.length) copiaEmergenza();   // salvataggio fatto da un pagehide: la copia sincrona prima che la pagina sparisca
+    if (uscendo && (recs.length || daRitentare.size)) copiaEmergenza();   // salvataggio fatto da un pagehide: la copia sincrona prima che la pagina sparisca
     const via = () => { for (const r of recs) { const n = (sospesi.get(r.id) || 1) - 1; if (n) sospesi.set(r.id, n); else sospesi.delete(r.id); } };
     p.then(via, via);
     const q = p.catch(() => {

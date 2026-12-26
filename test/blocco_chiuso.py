@@ -1,6 +1,7 @@
 """26/12/2026: una modifica «a blocco» (Stato.atomico: risposte di un quiz, eliminazione con «Annulla», Ricalcola) si perdeva se l'app si chiudeva mentre la scriveva: la copia d'emergenza partiva solo per i salvataggi
-semplici. A processore 6 volte più lento: 32 giri su 60 con una perdita. Qui la scrittura è tenuta aperta, come su un dispositivo molto lento, e l'app si chiude in due modi:
+semplici. A processore 6 volte più lento: 32 giri su 60 con una perdita. Qui la scrittura è tenuta aperta, come su un dispositivo molto lento, e l'app si chiude in tre modi:
   1. chiusura normale (ricarica, cambio pagina): parte `pagehide`, la copia d'emergenza salva tutto. Non si perde niente.
+  1b. app in secondo piano e poi tolta dalla memoria (iPhone): solo `visibilitychange`, simulato. Anche ciò che si scrive mentre va dietro, o quando è già dietro, deve esserci.
   2. app uccisa di colpo (SIGKILL a tutto il browser: batteria, memoria finita, «termina»): nessun evento, la copia non parte. Si perde il blocco che si stava scrivendo, tutto intero e mai a metà; ciò che c'era prima resta,
      ciò che era confermato resta. La finestra è il tempo della scrittura (misure in CONSTRAINTS.md).
 USI elenca ogni chiamata a Stato.atomico in src/ con la forma dei suoi dati (tipi e operazioni): qui si prova la scrittura con quella forma, non la schermata che la chiede. Una chiamata nuova che non è nell'elenco fa fallire la prova.
@@ -46,6 +47,16 @@ FAI = """([k, forma]) => { const f = () => forma.split(', ').forEach((x, i) => {
 LEGGI = "([k, forma]) => JSON.stringify(forma.split(', ').map((_, i) => { const r = Stato.rec.get(k + '-' + i); return r ? [r.type, !!r.deleted, r.nota || '', r.updatedAt] : null; }))"
 OPZ = dict(locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); LISTA = [['u%d' % i, f] for i, (_, _, f) in enumerate(USI.values())]; NOMI = list(USI)
 
+# playwright non sa nascondere una pagina: si cambia visibilityState e si manda l'evento vero
+DIETRO = """([quando, via]) => { const f = () => { const r = { ...Stato.prendi('s-0'), nota: 'Dopo' }; if (via === 'a blocco') void Stato.atomico(() => { Stato.salva(r, true); }); else void Stato.salva(r, true); };
+  if (quando === 'scriveva già') f(); if (quando === 'scrive mentre va dietro') document.addEventListener('visibilitychange', f);
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); if (quando === 'scrive quando è già dietro') f(); }"""
+def muori(g):
+    """La pagina muore senza nessun evento di chiusura, il browser resta: come quando il telefono la toglie dalla memoria."""
+    try: g.goto('chrome://crash')
+    except Error as e: print('      pagina morta: %s' % str(e).split(chr(10))[0][:60])
+
 def uccidi(d):
     """SIGKILL a tutti i processi del profilo: nessun evento di chiusura arriva alla pagina."""
     for q in subprocess.run(['pgrep', '-f', d], capture_output=True, text=True).stdout.split():
@@ -67,7 +78,15 @@ with sync_playwright() as p:
         g.evaluate(APRI); g.evaluate(FAI, [k, forma]); dopo = g.evaluate(LEGGI, [k, forma]); g.reload(); g.wait_for_selector('.tabbar'); r = g.evaluate(LEGGI, [k, forma])
         ok(prima != dopo and r == dopo, nome + ': chiudendo mentre scrive, la modifica c’è ancora', [prima, dopo, r]); c.close()
     c = b.new_context(**OPZ); chiudi_rete(c, forza=True); c.add_init_script('(' + BASI + ')()'); g = c.new_page(); g.goto(BASE + 'index.html'); g.wait_for_selector('.tabbar'); g.evaluate(SEMINA, [['s', 'carta c']]); g.evaluate(APRI)
-    g.evaluate("() => { Stato.salva({ ...Stato.prendi('s-0'), nota: 'Dopo' }); }"); g.reload(); g.wait_for_selector('.tabbar'); r = g.evaluate("() => Stato.prendi('s-0').nota"); ok(r == 'Dopo', 'salvataggio semplice: anche lui', r); b.close()
+    g.evaluate("() => { Stato.salva({ ...Stato.prendi('s-0'), nota: 'Dopo' }); }"); g.reload(); g.wait_for_selector('.tabbar'); r = g.evaluate("() => Stato.prendi('s-0').nota"); ok(r == 'Dopo', 'salvataggio semplice: anche lui', r); c.close()
+    print('1b. app in secondo piano e poi tolta dalla memoria (il modo normale di uscire su iPhone): arriva solo `visibilitychange`, poi la pagina muore senza `pagehide`')
+    for quando in ('scriveva già', 'scrive mentre va dietro', 'scrive quando è già dietro'):
+        for via in ('a blocco', 'semplice'):
+            c = b.new_context(**OPZ); chiudi_rete(c, forza=True); c.add_init_script('(' + BASI + ')()'); g = c.new_page(); g.goto(BASE + 'index.html'); g.wait_for_selector('.tabbar'); g.evaluate(SEMINA, [['s', 'quizsessione c']]); g.evaluate(APRI)
+            g.evaluate(DIETRO, [quando, via])
+            with g.expect_event('crash'): muori(g)
+            w = c.new_page(); w.goto(BASE + 'index.html'); w.wait_for_selector('.tabbar'); r = w.evaluate("() => Stato.prendi('s-0').nota"); ok(r == 'Dopo', via + ', ' + quando + ': alla riapertura la modifica c’è', r); c.close()
+    b.close()
 
     print('2. app uccisa di colpo'); d = tempfile.mkdtemp(prefix='imc-blocco-'); c, g = apri(p, d); g.evaluate(SEMINA, LISTA)
     for (k, forma), nome in zip(LISTA, NOMI):   # la scrittura non è confermata: si perde, ma intera

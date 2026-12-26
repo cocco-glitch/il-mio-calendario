@@ -115,7 +115,7 @@ Scelte di partenza:
 | Precisione delle pagine trovate (IndicePagine, pilota BIO+CHI) | ~54% stimata (11/30 pagine «in più» pertinenti; apparente 27,6%), richiamo 93,1% | sale fino a ≥ 80% con richiamo ≥ 95% (obiettivo dell'audit confermato dall'utente il 26/11; a Codex, piste nell'HANDOFF S8; misura: `node test/pilota-pagine.mjs <dati.json>` + controllo a mano) |
 
 ### Che cosa si perde se l'app si chiude mentre scrive (26/12/2026, `test/blocco_chiuso.py`)
-- **Chiusura normale** (ricarica, app in secondo piano, scheda chiusa): niente, se la copia d'emergenza ci sta in `localStorage` (con circa 6 MB in scrittura non ci sta).
+- **Chiusura normale** (ricarica) **e app in secondo piano poi tolta dalla memoria** (evento `visibilitychange` simulato): niente, neppure ciò che si scrive mentre l'app va dietro, se la copia d'emergenza ci sta in `localStorage` (con circa 6 MB in scrittura non ci sta).
 - **App uccisa di colpo** (SIGKILL: nessun evento, la copia non parte): si perde il blocco in scrittura, intero e mai a metà. 40 uccisioni durante la scrittura di 200 record: 32 tutti nuovi, 8 tutti vecchi, 0 a metà.
 - **Per quanto:** dal tocco alla conferma, 60 scritture per riga, Chromium su Linux: 1–20 record 3–4 ms di mediana (massimo 12), 200 record 19 (25); a processore 6 volte più lento 21–23 (53) e 54 (82). Non misurato su un telefono vero, né con la corrente che manca.
 
