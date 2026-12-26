@@ -3,7 +3,7 @@
 // Solo vista: nessun dato, nessuna regola di studio. Gli stili stanno qui e non in style.css: a interruttore spento non entrano nella pagina.
 
 /** Un blocco. `f` = cosa fa il tocco; `capo` = il principale del livello (uno solo); `sotto` = ciò che sta dentro al blocco, fuori dal suo tasto. */
-interface Blocco59 { t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean;
+interface Blocco59 { t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
   stile?: 'fatto' | 'tratteggio' | 'lieve'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
 interface Livello59 { titolo: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; piedi?: Figlio; }
 
@@ -11,12 +11,14 @@ const RamiPezzi = (() => {
   /** Dove siamo dentro un'area: [] = la sua radice. Sta in una variabile e non nell'indirizzo: cambiare # viene preso per un Indietro (guardiaIndietro, 08-viste.ts). */
   const vie: Partial<Record<Scheda, string[]>> = {}, posti: number[] = [];
   const via = () => vie[UI.scheda] || [];
-  addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar')) for (const k in vie) delete vie[k as Scheda]; }, true);   // dalla barra si riparte dalla radice
+  addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) for (const k in vie) delete vie[k as Scheda]; }, true);   // dalla barra si riparte dalla radice
   function vaiA(p: string[]): void {
     const m = document.querySelector('main'), su = p.length < via().length; posti[via().length] = m?.scrollTop || 0; vie[UI.scheda] = p; disegna();
     const n = document.querySelector('main'); if (n) n.scrollTop = su ? posti[p.length] || 0 : 0;   // risalendo si torna dove si era
-    document.querySelector<HTMLElement>('.rm-tronco h2')?.focus({ preventScroll: true });   // chi legge con VoiceOver sente dove è arrivato
+    document.querySelector<HTMLElement>('.testata h1')?.focus({ preventScroll: true });   // chi legge con VoiceOver sente dove è arrivato
   }
+  const su = () => vaiA(via().slice(0, -1));
+  let testa: { t: string; da: string } | null = null;   // per la testata: il nome del livello aperto e quello da cui si viene
   const apri = (x: string) => () => vaiA([...via(), x]);
   const CSS = `
 .rm { min-height: 100%; --filo: color-mix(in srgb, var(--accento) 60%, var(--bg)); gap: 12px; }
@@ -25,7 +27,7 @@ const RamiPezzi = (() => {
 .rm-avi button:first-child { padding-left: 0; } .rm-avi button:last-child { padding-right: 0; }
 .rm-avi span { display: block; background: color-mix(in srgb, var(--accento) 16%, var(--sup)); color: var(--testo); border-radius: var(--r-m); padding: 5px 10px; font-size: var(--t-1); font-weight: 500; }
 .rm-tronco { position: relative; align-self: center; max-width: 100%; text-align: center; background: var(--testo); color: var(--bg); border-radius: var(--r-m); padding: 8px 16px; }
-.rm-tronco h2 { font: 500 15px/1.3 var(--font-base); margin: 0; color: inherit; } .rm-tronco h2:focus { outline: 0; }
+.rm-tronco h2 { font: 500 15px/1.3 var(--font-base); margin: 0; color: inherit; }
 .rm-avi + .rm-tronco::before { content: ""; position: absolute; left: 50%; top: -14px; height: 14px; margin-left: -1px; border-left: 2px solid var(--filo); }
 .rm-barra { display: block; height: 8px; margin-top: 8px; border-radius: var(--r-xs); background: var(--linea); overflow: hidden; } .rm-barra i { display: block; height: 100%; background: var(--accento); transform-origin: 0 50%; }
 .rm-tronco .rm-barra { height: 6px; background: color-mix(in srgb, var(--bg) 28%, transparent); } .rm-tronco .rm-barra i { background: var(--bg); }
@@ -37,11 +39,12 @@ const RamiPezzi = (() => {
 .rm-apri > .ico { color: var(--accento-testo); }
 .rm-tx { display: block; width: 100%; min-width: 0; overflow-wrap: anywhere; } .rm-tx b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .rm-tx small, .rm-k { display: block; font-size: var(--t-1); line-height: 1.35; color: var(--tenue); }
 .rm-k { display: flex; align-items: center; gap: 6px; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
-.rm-pz { display: flex; flex-wrap: wrap; gap: 3px; } .rm-pz i { width: 16px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
+.rm-pz { display: flex; gap: 3px; } .rm-pz i { flex: 0 1 16px; min-width: 4px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
-.capo .rm-tx b { font: 500 min(var(--t-5), 34px) / 1.14 var(--font-tit); } .capo .rm-tx b.lungo { font-size: min(var(--t-4), 28px); } .capo .rm-tx small { font-size: 15px; margin-top: 4px; } .capo .rm-k { font-size: 15px; }
+.rm-rami:not(.fila) > .rm-b:not(.capo) .rm-tx { margin-top: auto; } .rm-va { position: absolute; right: 16px; bottom: 14px; font-weight: 500; color: var(--accento-testo); }
+.capo .rm-tx b { font: 500 min(var(--t-5), 34px) / 1.12 var(--font-tit); } .capo .rm-tx b.lungo { font-size: min(var(--t-4), 30px); } .capo .rm-tx small { font-size: 15px; margin-top: 4px; } .capo .rm-k { font-size: 15px; }
 .rm-sotto { padding: 0 18px 16px; display: flex; flex-direction: column; gap: 8px; } .rm-sotto .btn { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.rm-min { display: flex; gap: 4px; } .rm-min button { flex: 1; min-width: 44px; min-height: 48px; padding: 0 8px; border-radius: 10px; background: var(--sup2); font-weight: 500; text-align: center; } .rm-min [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accento); font-weight: 600; }
+.rm-min { display: flex; gap: 4px; } .rm-min button { min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sup2); font-weight: 500; } .rm-min [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
 .rm-sotto .adesso-quiz, .rm-sotto .btn-testo { text-align: left; padding-inline: 0; } .rm-sotto > .rituale { margin: 0; }
 .rm-tk { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; } .rm-tk i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); background: var(--sup); } .rm-tk[aria-pressed=true] i { background: var(--ok); border-color: var(--ok); color: var(--su-ok); }
 .rm-b:has(> .rm-tk) .rm-k { padding-right: 32px; } .capo > .rm-tk { right: 8px; top: 8px; }
@@ -55,15 +58,18 @@ const RamiPezzi = (() => {
 .rm:has(> .fila) > .rm-tronco { align-self: flex-start; text-align: left; } .rm:has(> .fila) > .rm-avi { justify-content: flex-start; } .rm:has(> .fila) > .rm-avi + .rm-tronco::before { left: 16px; } .rm > p { margin: 0; }
 .fila > .rm-b::before { left: -21px; top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .fila > .ultimo::before { bottom: calc(50% + 10px); } .fila > .rm-b::after { left: -21px; top: calc(50% - 16px); width: 21px; height: 18px; border: solid var(--r); border-width: 0 0 2px 2px; border-bottom-left-radius: 14px; }
 .fila > .rm-b:not(.capo) { min-height: 60px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-m); } .fila > .rm-b:not(.capo) > .rm-apri { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
-.fila > .rm-b:not(.capo) .rm-tx { order: 1; flex: 1; width: auto; margin: 0; } .fila > .rm-b:not(.capo) .rm-tx b { font-size: 16px; font-weight: 500; } .fila > .rm-b:not(.capo) .rm-k { order: 2; max-width: 45%; padding: 0; text-align: right; } .fila > .rm-b:not(.capo) .rm-k i { display: none; } .fila > .rm-b:not(.capo) .rm-pz { order: 3; flex: none; max-width: 38px; }
+.fila > .rm-b:not(.capo) .rm-tx { order: 1; flex: 1; width: auto; margin: 0; } .fila > .rm-b:not(.capo) .rm-tx b { font-size: 16px; font-weight: 500; } .fila > .rm-b:not(.capo) .rm-k { order: 2; max-width: 45%; padding: 0; text-align: right; } .fila > .rm-b:not(.capo) .rm-k i { display: none; } .fila > .rm-b:not(.capo) .rm-pz { order: 3; flex: none; flex-wrap: wrap; width: 38px; } .fila .rm-pz i { flex-shrink: 0; }
 .fila > .rm-b:not(.capo):has(> .rm-tk) > .rm-apri { padding-left: 46px; } .fila > .rm-b:not(.capo) > .rm-tk { left: 0; right: auto; top: calc(50% - 22px); } .fila > :is(.fatto, .lieve, .tratteggio).rm-b:not(.capo) { background: none; box-shadow: none; }
 .fila > .capo { min-height: 0; box-shadow: 0 0 0 2px var(--c, var(--accento)); } .fila > .capo .rm-tx { margin-top: 0; }
-.rm-piedi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .rm-piedi .btn { padding: 8px 6px; min-height: 48px; } .rm > .btn { min-height: 48px; }
+.rm-piedi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .rm-piedi .btn { padding: 8px 6px; min-height: 48px; } .rm > .btn { min-height: 48px; } .rm > .tendina-btn { background: none; color: var(--accento-testo); font-size: 15px; font-weight: 500; }
 /* barra e testata */
+:root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }   /* carta liscia (utente, 26/12) */
+.testata:has(.rm-ing) .piu-testa { background: none; color: inherit; margin: 0; width: 44px; height: 44px; order: -1; } .testata h1:focus { outline: 0; }
+.rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .rm-su h1 { font-size: min(var(--t-4), 30px); line-height: 1.15; overflow-wrap: anywhere; }
 .rm-ing { order: 9; } .rm-studio { order: 10; flex: 1 0 100%; display: flex; gap: 8px; margin: 4px 0 2px; } .rm-studio .voce-lista { flex: 1; min-width: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--sup); } .rm-studio .voce-corpo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .rm-studio .voce-lista:not(:only-child) :is(.voce-sotto, .voce-corpo + svg) { display: none; } .rm-prima .tessera-ico { background: var(--sup2); } .rm-wind svg { margin: -2px; }
 /* testo grande: se titolo e pulsanti non stanno su una riga, i pulsanti vanno sotto invece che sopra il titolo */
-.testata:has(.rm-ing) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
-.rm-wind .tab-ico { color: var(--testo); } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; } .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
+.testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
+:root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; } .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
 /* da 760 px il principale sta in mezzo e i rami escono ai lati */
 @media (min-width: 760px) { .rm { max-width: 900px; width: 100%; } .rm:has(> .fila) { max-width: 640px; } .rm-rami.solo-capo { grid-template-columns: minmax(0, 1fr); max-width: 420px; width: 100%; margin: 0 auto; }
 .rm-rami.lati { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px 56px; } .lati > .capo { grid-column: 2; grid-row: 1 / span var(--righe); } .lati > .sx { grid-column: 1; grid-row: var(--riga); } .lati > .dx { grid-column: 3; grid-row: var(--riga); }
@@ -75,28 +81,28 @@ const RamiPezzi = (() => {
     const tasto = h('button.rm-apri', { type: 'button', onclick: b.f },
       b.ok ? h('i.rm-ok', { 'aria-hidden': 'true' }, segnoSpunta()) : b.ic ? icona(b.ic, b.capo ? 24 : 20) : null,
       b.k ? h('small.rm-k', null, b.c ? h('i', { 'aria-hidden': 'true' }) : null, b.k) : null,
-      h('span.rm-tx', null, h('b' + (b.t.length > 26 ? '.lungo' : ''), null, b.t), b.s ? h('small', null, b.s) : null, b.barra ? pieno(b.barra) : null),
-      b.pezzi?.length ? h('span.rm-pz', { 'aria-hidden': 'true' }, b.pezzi.map(x => h('i' + (x ? '.si' : '')))) : null);
+      h('span.rm-tx', null, h('b' + (b.t.length > 18 ? '.lungo' : ''), null, b.t), b.s ? h('small', null, b.s) : null, b.barra ? pieno(b.barra) : null),
+      b.pezzi?.length ? h('span.rm-pz', { 'aria-hidden': 'true' }, b.pezzi.map(x => h('i' + (x ? '.si' : '')))) : null, b.va ? h('span.rm-va', null, b.va) : null);
     return h('section.rm-b' + (b.capo ? '.capo' : '') + (b.stile ? '.' + b.stile : '') + cl, { style: { ...(b.c ? { '--c': b.c } : {}), ...(riga ? { '--riga': String(riga) } : {}) } },
       b.menu ? lungo(tasto, b.menu, b.t) : tasto,
       b.spunta ? h('button.rm-tk', { type: 'button', 'aria-pressed': String(b.spunta.fatto), 'aria-label': 'Fatto: ' + b.t, onclick: b.spunta.f }, h('i', null, b.spunta.fatto ? segnoSpunta() : null)) : null,
       b.sotto ? h('div.rm-sotto', null, b.sotto) : null);
   }
   function pagina(l: Livello59, avi: string[]): HTMLElement {
-    stili();
+    stili(); testa = avi.length ? { t: l.titolo, da: avi[avi.length - 1] } : null;
     const bl = l.blocchi.filter(Boolean) as Blocco59[], altri = bl.filter(b => !b.capo); let i = 0;
     const lato = (b: Blocco59) => { if (l.fila) return b === bl[bl.length - 1] ? '.ultimo' : ''; if (b.capo) return ''; const n = i++, solo = altri.length % 2 === 1 && n === altri.length - 1;
       return (n % 2 ? '.dx' : '.sx') + (solo ? '.solo' : '') + (n >= altri.length - (altri.length % 2 ? 1 : 2) ? '.ultimo' : ''); };
     const el = h('div.pagina.rm', null,
-      // l'ultimo antenato ha la classe `indietro`: è quello che preme il tasto Indietro del telefono, e il dito dal bordo sinistro
-      avi.length ? h('nav.rm-avi', { 'aria-label': 'Percorso' }, avi.map((t, j) => h('button' + (j === avi.length - 1 ? '.indietro' : ''), { type: 'button', 'aria-label': 'Torna a ' + t, onclick: () => vaiA(via().slice(0, j)) }, h('span', null, t)))) : null,
-      h('div.rm-tronco', null, h('h2', { tabindex: '-1' }, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),
+      // al primo livello basta la freccia della testata; dal secondo in giù si vede tutta la strada
+      avi.length > 1 ? h('nav.rm-avi', { 'aria-label': 'Percorso' }, avi.map((t, j) => h('button', { type: 'button', 'aria-label': 'Torna a ' + t, onclick: () => vaiA(via().slice(0, j)) }, h('span', null, t)))) : null,
+      h('div.rm-tronco', null, h('h2', null, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),
       h('div.rm-rami' + (l.fila ? '.fila' : altri.length ? '.lati' : '.solo-capo'), { style: { '--righe': String(Math.ceil(altri.length / 2)) } }, bl.map(b => blocco(b, lato(b), l.fila || b.capo ? 0 : Math.floor(altri.indexOf(b) / 2) + 1))),
       l.piedi || null);
     if (avi.length) { let x0 = -1, y0 = 0;
       el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = e.touches.length === 1 && t.clientX < 28 ? t.clientX : -1; y0 = t.clientY; }, { passive: true });
-      el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 >= 0 && t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) vaiA(via().slice(0, -1)); }, { passive: true }); }
+      el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 >= 0 && t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) su(); }, { passive: true }); }
     return el;
   }
-  return { stili, pagina, apri, via, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
+  return { stili, pagina, apri, via, su, testa: () => testa, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
 })();

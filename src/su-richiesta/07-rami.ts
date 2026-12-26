@@ -32,9 +32,11 @@ const Rami = (() => {
   }
   /** Spento solo da chi lo ha spento: nella barra Wind non copre niente. */
   const windSpento = () => { try { return localStorage.getItem('imc-mascotte') === '0'; } catch (_) { return false; } };
-  const wind = () => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.apri(), (e: Error) => avviso('Wind non si apre: ' + e.message));
+  /** La chat di Wind; con un argomento la domanda comincia già da lì. */
+  const wind = (su = '') => void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => { Mascotte.apri(); const c = su && document.querySelector<HTMLInputElement>('.masc-corpo input'); if (c) c.value = 'Su «' + su + '»: '; }, (e: Error) => avviso('Wind non si apre: ' + e.message));
   const vaiAltro = () => { UI.altroSez = null; vai('altro'); };
-  const rigaIn = (ic: string, t: string, s: string, sez: Scheda) => lungo(h('button.voce-lista', { type: 'button', onclick: () => vai(sez) }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18)), () => MenuLungo.sezione(sez), t);
+  const rigaIn = (ic: string, t: string, s: string, f: () => void, cl = '') => h('button.voce-lista' + cl, { type: 'button', onclick: f }, icona(ic, 20), h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)), icona('dx', 18));
+  const rigaSez = (ic: string, t: string, s: string, sez: Scheda) => lungo(rigaIn(ic, t, s, () => vai(sez)), () => MenuLungo.sezione(sez), t);
   /** L'ingranaggio: ciò che era Altro, con lo stesso pallino e lo stesso numero. Anche quando un aggiornamento arriva a schermata ferma. */
   function punto(): void {
     const n = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length, agg = Aggiornamento.pronto(), b = document.querySelector('.rm-ing'); if (!b) return;
@@ -43,6 +45,8 @@ const Rami = (() => {
       // Drive: il pallino della testata sta sull'angolo, se no a 360 px i pulsanti andrebbero a capo. Stessa classe: aggiornaSyncInd() lo cambia dal vivo, e il nome a voce lo segue
       Drive.stato.sync === 'spento' ? '' : h('span.sync-ind', { id: 'rm-sy', role: 'img', 'aria-label': descrSync().testo, title: descrSync().testo }, h('span.sync-pallino.' + descrSync().cls)));
   }
+  let prima: Scheda = 'oggi';   // da dove si arriva all'ingranaggio: i suggerimenti sono di quella schermata
+  const guida = () => conAiuti(() => Aiuti.mostra());
   /** Dopo il disegno di sempre: ciò che la barra nuova sposta. Le schermate non ancora rifatte restano quelle di oggi. */
   function dopo(app: HTMLElement): void {
     RamiPezzi.stili(); const nome = AREE[UI.scheda]?.nome || (UI.scheda === 'altro' && !UI.altroSez ? 'Impostazioni' : ''); if (nome) app.querySelector('.testata h1')!.textContent = nome;
@@ -51,20 +55,26 @@ const Rami = (() => {
       const b = [...nav.querySelectorAll('button')].find(x => x.textContent === 'Studio'); if (b) { b.classList.add('attivo'); b.setAttribute('aria-current', 'page'); b.prepend(h('span.tab-bolla', { 'aria-hidden': 'true' })); }
       if (!app.querySelector('.indietro')) tit.prepend(h('button.indietro', { type: 'button', onclick: () => vai('studio') }, icona('sx', 20), 'Studio'));
     }
-    if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: wind }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
-    app.querySelector('.sync-ind')?.remove();
-    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => MenuLungo.sezione('altro'), 'Impostazioni')); punto();
+    if (!windSpento()) nav.append(lungo(h('button.rm-wind', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => wind() }, h('span.tab-ico', null, segno(WIND, '4 10 92 95', 26, 5.6)), h('span.tab-eti', null, 'Wind')), () => typeof Mascotte === 'undefined' ? [] : Mascotte.scorciatoie(), 'Wind'));
+    app.querySelectorAll('.sync-ind, .aiuti-btn').forEach(x => x.remove()); if (s !== 'altro' && s !== 'task') prima = s;
+    // dentro un ramo: freccia e nome del livello; il «+» resta dove si aggiunge un impegno (Home e Oggi)
+    const h1 = tit.querySelector('h1')!, r = main.querySelector('.rm') && RamiPezzi.testa(); h1.tabIndex = -1;
+    if (r) { h1.textContent = r.t; tit.replaceChildren(h('div.rm-su', null, h('button.btn-ico.indietro', { type: 'button', 'aria-label': 'Torna a ' + r.da, onclick: RamiPezzi.su }, icona('sx', 20)), h1)); if (r.t !== 'Oggi') app.querySelector('.piu-testa')?.remove(); }
+    app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => [{ t: 'Suggerimenti di questa schermata', ic: 'lampadina', f: guida }, ...MenuLungo.sezione('altro')], 'Impostazioni')); punto();
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
     if (s === 'studio' && !UI.studioSub) {
-      const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').length, l = [nascosta('appunti') && !studioNuovo() ? null : rigaIn('appunti', 'Appunti e mappe', na + nm ? [na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')].filter(Boolean).join(', ') : 'Scrivi il primo', 'appunti'),
-        studioNuovo() && !nascosta('progressi') ? rigaIn('grafico', 'Progressi', 'A che punto sei, memoria, esami', 'progressi') : null].filter(Boolean);
+      const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').length, l = [nascosta('appunti') && !studioNuovo() ? null : rigaSez('appunti', 'Appunti e mappe', na + nm ? [na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')].filter(Boolean).join(', ') : 'Scrivi il primo', 'appunti'),
+        studioNuovo() && !nascosta('progressi') ? rigaSez('grafico', 'Progressi', 'A che punto sei, memoria, esami', 'progressi') : null].filter(Boolean);
       if (l.length) app.querySelector('.testata')!.append(h('div.rm-studio', null, l));   // nella testata, che non scorre: Studio parte già sceso al giorno di oggi
     }
-    if (s === 'altro' && !UI.altroSez && /errore|attesa/.test(Drive.stato.sync)) main.querySelector('.pagina')?.prepend(h('button.card.voce-lista.rm-drive', { type: 'button', onclick: () => Drive.login() }, icona('nuvola', 20), h('span.voce-corpo', null, h('span.voce-titolo', null, 'Accedi a Google Drive'), h('span.voce-sotto', null, descrSync().testo)), icona('dx', 18)));
-    if (s === 'altro' && !UI.altroSez) main.querySelector('.gruppo-titolo')?.remove();   // «Impostazioni» è già il titolo della pagina
-    if (s === 'altro' && !UI.altroSez) main.querySelector('.tessere-altro')?.append(h('button.tessera-altro.blu.rm-prima', { type: 'button', onclick: () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Studio e AI.'); } },
-      h('span.tessera-ico', null, icona('sx', 20)), h('span.tessera-tit', null, 'Layout di prima'), h('span.tenue.piccolo', null, 'Torna come era')));
+    if (s === 'altro' && !UI.altroSez) {
+      const tessera = (cl: string, ic: string, t: string, sotto: string, f: () => void) => h('button.tessera-altro.blu' + cl, { type: 'button', onclick: f }, h('span.tessera-ico', null, icona(ic, 20)), h('span.tessera-tit', null, t), h('span.tenue.piccolo', null, sotto));
+      if (/errore|attesa/.test(Drive.stato.sync)) main.querySelector('.pagina')?.prepend(rigaIn('nuvola', 'Accedi a Google Drive', descrSync().testo, () => Drive.login(), '.card.rm-drive'));
+      main.querySelector('.gruppo-titolo')?.remove();   // «Impostazioni» è già il titolo della pagina
+      main.querySelector('.tessere-altro')?.append(tessera('', 'lampadina', 'Suggerimenti', 'Come si usa ' + (barra().find(x => x[0] === prima)?.[1] || 'la schermata'), () => { vai(prima); guida(); }),
+        tessera('.rm-prima', 'sx', 'Layout di prima', 'Torna come era', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Studio e AI.'); }));
+    }
   }
   setTimeout(() => { if (UI.scheda === 'oggi') void prendi(AREE.oggi!); }, 0);   // la Home si chiede subito, senza aspettare il primo disegno
-  return { vista, barra, dopo, punto, dove: () => RamiPezzi.via().join('/') };
+  return { vista, barra, dopo, punto, wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/') };
 })();
