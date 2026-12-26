@@ -128,7 +128,7 @@ with sync_playwright() as p:
     def apri(ids):
         g.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
         for _ in range(4):
-            if not g.locator('dialog[open], .foglio, .visore').count(): break
+            if g.evaluate("() => !document.querySelector('dialog[open], .foglio, .visore')"): break
             g.keyboard.press('Escape'); attesa(g.wait_for_function, "() => !document.querySelector('dialog[open], .foglio, .visore')", timeout=3000)
         g.evaluate("i => { vai('oggi'); RamiPezzi.metti('studio', []); vaiStudio('piano'); RamiPezzi.metti('studio', i); UI.pianoScorso = true; vai('studio'); }", ids); return attesa(g.wait_for_selector, '.pagina.rm', timeout=8000)
     fermi = []; aperti = {}; provati = saltati = 0
