@@ -134,7 +134,7 @@ const LezioneVoce = (() => {
     // Ultima parola (21/12, utente): quota() resta ≤ .97 e la fine di una riga si sa solo dall'onLine della riga dopo o dalla fine della
     // lettura (`finita`): lì il paragrafo appena detto si evidenzia fino all'ultima parola per 300 ms. Il paragrafo «ora», il ritardo e
     // l'anticipo restano come prima.
-    function evidenzia(el?: Element | null, finita = false): void {
+    function evidenzia(el?: Element | null, finita?: boolean): void {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic); clearTimeout(zitta);
       const parti = () => { if (c !== coda) return; H?.delete('lz-detto'); if (el) avanza(0);
@@ -153,9 +153,9 @@ const LezioneVoce = (() => {
     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
     // onLine arriva col primo suono: per non ridisegnare sulla prima sillaba si passa avanti nel silenzio tra due frasi, quando onPosition
     // (~10 al secondo, non conta il silenzio) tace da 180 ms verso la fine stimata. Se il segnale manca decide onLine.
-    const FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined, viaFig = (calma = false) => { if (!FV()?.mia) FV()?.chiudi(calma); };   // quella aperta dallo studente resta
+    const FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined, viaFig = (calma?: boolean) => FV()?.mia || FV()?.chiudi(calma);   // quella aperta dallo studente resta
     let dette: Riga[] = [], di = -1, zitta = 0, divise = false;   // divise: a frasi o con una figura; se no le righe sono i paragrafi, tenute solo per sentire il silenzio (figure in ritardo)
-    function suona(id = '', calma = false): void {
+    function suona(id = '', calma?: boolean): void {
       const j = dette.findIndex(r => r.id === id); if (j < 0) return linea(id); if (j === di) return;
       const [p, x] = id.split('.'), k = +(x || 0);
       if (calma && varco && !k && NOMINA.test(righe.find(r => r.id === p)!.text)) { linea(p); varco(); return riavvia(); }

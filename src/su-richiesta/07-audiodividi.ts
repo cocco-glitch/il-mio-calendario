@@ -5,7 +5,7 @@
 const DividiAudio = (() => {
   const PARTE = 8 * 1024 * 1024;   // una parte: ~35 minuti a 32 kbit/s
   const leggi = async (b: Blob, a: number, z: number) => new Uint8Array(await b.slice(a, z).arrayBuffer());
-  const num = (u: Uint8Array, i: number, n: number) => { let x = 0; for (let k = 0; k < n; k++) x = x * 256 + u[i + k]; return x; };
+  const num = (u: Uint8Array, i: number, n: number) => { let x = 0; for (n += i; i < n; i++) x = x * 256 + u[i]; return x; };
   const sigla = (u: Uint8Array, i: number) => String.fromCharCode(...u.subarray(i, i + 4));
   type Box = { t: string; a: number; z: number };
   const dentro = (m: Uint8Array, x: Box) => { const o: Box[] = []; for (let a = x.a + 8, n = 0; a + 8 <= x.z && (n = num(m, a, 4)) >= 8; a += n) o.push({ t: sigla(m, a + 4), a, z: a + n }); return o; };
@@ -117,8 +117,8 @@ const DividiAudio = (() => {
   }
   /** Riserva per gli altri formati: decodifica a 16 kHz mono, in WAV da 10 minuti (< 25 MB). Due ore non stanno in memoria. */
   async function decodifica(b: Blob): Promise<Pezzo[]> {
-    const buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await b.arrayBuffer());   // decodificato già a 16 kHz: un terzo della memoria. Se non riesce lo dice Lezioni.pezzi
-    const x0 = buf.getChannelData(0), PEZZO = 600 * 16000, o: Pezzo[] = []; if (buf.numberOfChannels > 1) buf.getChannelData(1).forEach((y, i) => { x0[i] = (x0[i] + y) / 2; });
+    /* PEZZO: 600 s × 16.000 campioni */ const buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await b.arrayBuffer());   // decodificato già a 16 kHz: un terzo della memoria. Se non riesce lo dice Lezioni.pezzi
+    const x0 = buf.getChannelData(0), PEZZO = 96e5, o: Pezzo[] = []; if (buf.numberOfChannels > 1) buf.getChannelData(1).forEach((y, i) => { x0[i] = (x0[i] + y) / 2; });
     for (let i = 0, a = 0; i < x0.length; i += PEZZO, a = i - Lezioni.SOPRA * 16000) o.push({ b: Lezioni.wav(x0.subarray(a, i + PEZZO)), da: a / 16000, nome: 'parte' + (o.length + 1) + '.wav' });
     return o;
   }
