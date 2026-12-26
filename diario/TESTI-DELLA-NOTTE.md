@@ -32,6 +32,8 @@
 
 ## Uscita di sole correzioni, dopo il 28
 - NOVITÀ: «Salvataggi: se chiudi o cambi app subito dopo un quiz, un'eliminazione o «Ricalcola», le modifiche restano.» Due limiti: app uccisa di colpo nei pochi millesimi della scrittura; circa 6 MB in scrittura insieme.
+- Copie automatiche che non si leggono: «Non riesco a leggere le copie. Riprova.»
+- NOVITÀ: «Registrazioni e copie: se l'archivio del dispositivo non si apre al primo colpo, l'app riprova invece di arrendersi.»
 
 ## Tetti alzati
 - backup.js 3 → 3,25 KB (27) · lezioni-audio.js 8,5 → 8,75 · biblioteca.js 4,25 · biblioteca-pagina.js 9,25 · piano-adatta.js 5 → 5,1 · ricalcola.js 8 → 8,1 (28) · app.js fino a 302 KB solo se serve.

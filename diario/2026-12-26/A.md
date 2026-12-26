@@ -68,3 +68,8 @@
 - limite «0 falsi allarmi» non raggiunto a ritmi da macchina o dischi rallentati; a ritmo umano 0. Decisione di B: accettato e scritto così, nessun dato a rischio.
 - unione provata sopra 491a4ec1: ponte 30 su 30, giornata dentro Claude 33 su 33, solo durate-ci.txt in conflitto.
 - cura vera dopo l'11/01: separare «rifiutato» da «sto scrivendo» (R26).
+
+## 05:12Z
+- esito: 6g.1.bp riprodotto; causa comune in idbCache: un'apertura fallita restava per tutta la sessione. MEDIO, già online: registrazione nuova 0 blocchi su 6, «Scarica» vuoto, «Nessuna copia» falso, ripristino di un backup vuoto.
+- commit b8729b74, locale, 5 file; tre test rossi sull'online e verdi con la cura; 16 vicini, suite 215 su 215; nessun tetto alzato. Guasto simulato in Chromium, frequenza su iPad non nota.
+- B: testo e riga NOVITÀ approvati; pre-push e spinta sul ramo di A; esce subito dopo la testa di C, con le prove WebKit di E. A elenca gli altri punti che tengono in memoria un fallimento.
