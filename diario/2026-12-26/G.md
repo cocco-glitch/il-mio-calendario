@@ -266,3 +266,7 @@
 - 17:47Z G: testa unica 5ee2ddb8 (S3, 2 px, revisione nel blocco, due difetti di E, Biblioteca), prove locali verdi, spinta in corso. Prova C14 cambiata: «Altro del piano» solo se non c'è nessuna voce di studio.
 - Foto: artifact 8SG7jG79xTmU63nX5D9JYV. Schizzo di Wind: PUVoXyHCRUSVbSVVqsJLpm. Visti da B, 0 errori a 360 px.
 - Domanda all'utente: chat di Wind salvate sul dispositivo, sì o no.
+
+## 17:54Z
+- 17:54Z G: codice scritto sopra 5ee2ddb8, prove da girare. «Inizia» apre la lezione, o l'attività nella mappa senza timer; «Prepara tutti» in una riga; lente tolta, «Cerca in tutta l'app» in fondo ai risultati.
+- Tetti sul ramo, sì di B: rami-voci.js 14,5 KB, biblioteca-rami.js 7,5 KB. Testa su GitHub verso le 19:00Z.
