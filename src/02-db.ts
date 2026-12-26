@@ -43,7 +43,7 @@ const DB = (() => {
 
   const leggi = async () => { const d = await conn(); return new Promise<Rec[]>((ok, ko) => {
     const rq = d.transaction('records').objectStore('records').getAll();
-    rq.onsuccess = () => { const l = rq.result as Rec[], i = l.findIndex(r => r.id === EP), e = i < 0 ? 0 : (l.splice(i, 1)[0] as any).n; ep ??= e; letta(); ok(l); };
+    rq.onsuccess = () => { const l = rq.result as Rec[], i = l.findIndex(r => r.id === EP), e = i < 0 ? 0 : l.splice(i, 1)[0].n; ep ??= e; letta(); ok(l); };
     rq.onerror = () => ko(rq.error);
   }); };
 

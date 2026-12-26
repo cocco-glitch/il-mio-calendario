@@ -398,7 +398,7 @@ const Stato = (() => {
    *  (il suo messaggio può mancare, o non essere ancora arrivato se questa era ferma in secondo piano): si uniscono come sempre. */
   async function rileggi(): Promise<void> {
     try {
-      const l: Rec[] = (inEmergenza().filter(diAdesso).map(senzaFirma) as any[]).concat(await Promise.all(Array.from(daRitentare.keys(), id => DB.uno(id))));
+      const l = (inEmergenza().filter(diAdesso).map(senzaFirma) as unknown[]).concat(await Promise.all(Array.from(daRitentare.keys(), id => DB.uno(id))));
       const piu = l.map(x => riparaRec(x)).filter((r): r is Rec => !!r && (daRitentare.get(r.id)?.updatedAt ?? Infinity) < (r.updatedAt || 0));
       if (piu.length && !spenta) Stato.unisci(piu, 'unisci', true);
     } catch (_) { /* non si legge: si riprova con quello che c'è */ }
@@ -516,7 +516,7 @@ const Stato = (() => {
       }
       // R44: entra un altro account. Ciò che non si è salvato resta nel cestino di chi l'ha scritto; con «Cancella i dati» si dice soltanto
       const l = [...scartati.values()], io = Drive.stato.email.toLowerCase();
-      if (!resta && io && l.length) await Promise.race([DB.uno().then(e => (e as any)?.cambio && CopieLocali.cestino(l, true, io)).then(messe, () => 0), new Promise(ok => setTimeout(ok, 2000))]);
+      if (!resta && io && l.length) await Promise.race([DB.uno().then(e => e?.cambio && CopieLocali.cestino(l, true, io)).then(messe, () => 0), new Promise(ok => setTimeout(ok, 2000))]);
       scarta([]); location.reload();
     }); }, ms);
   }
