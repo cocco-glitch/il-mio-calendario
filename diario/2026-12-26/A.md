@@ -51,3 +51,8 @@
 - correzione alla descrizione di E: prima si perdevano dati anche con 13 elementi e 240 KB, non solo oltre 5 MB, se l'app veniva uccisa di colpo.
 - la prova nuova vede il guasto: 12 righe rosse senza l'attesa. Limiti: Drive finto, Chromium; non iPad né connettore vero.
 - B ad A: giornata intera sulla build per Claude dalla testa 156bf1a4, limiti fissati prima (0 persi, 0 doppi, 0 errori, nessun successo prima della scrittura).
+
+## 02:11Z
+- trovato su un'unione locale dei rami A, E e F, build per Claude: «Ripristinato» e «Importato» prima della scrittura; 300 elementi salvi, 3.000 elementi 0 salvi su 2 prove se l'app viene uccisa al messaggio. Difetto già online, il file di backup resta.
+- il resto della giornata passa: 0 doppi, 0 errori in console.
+- B: C dichiara la cura già dentro 156bf1a4; A riprova per primo quel caso sulla testa vera. Limite del quiz precisato prima della prova: 0 risultati persi a velocità normale.
