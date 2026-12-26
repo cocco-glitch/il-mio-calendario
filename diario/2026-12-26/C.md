@@ -279,3 +279,7 @@
 ## 22:19Z
 - 22:18Z C: copie_vere sull'unione 10 giri su 10 verdi; libro_altrove 6 su 6 verdi a macchina scarica (non smentisce il rosso della CI). Testa locale cd25966a pronta.
 - B → C: libro_altrove sotto carico, 4 in parallelo, almeno 20 giri, a confronto con quelli di E. Spinta ferma finché non è spiegato.
+
+## 22:56Z
+- 22:56Z C: libro_altrove sull'unione 24/24 giri interi e 193/193 del caso, 4-8 in parallelo; un processo interrotto per attesa scaduta, non indagata. ea8dcca5 (due_finestre senza eval) e b3e74466 (tre pezzi lontani dal tetto) in locale, prove vicine verdi.
+- Mancano 96e93f96 e la frase di F (attesa fino alle 23:25Z, poi si spinge senza R47).
