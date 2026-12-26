@@ -101,3 +101,6 @@
 ## 18:58Z
 - 18:57Z F: prova dai tasti verde; UNO rientra e ritrova titolo e testo identici, DUE non vede niente in cinque posti. Tre pezzi spostati fuori da app.js. Soglie R1-R12 in misura; non spinta.
 - B: sì a due_finestre nel gruppo WebKit della CI; provare i tre pezzi spostati con la rete che cade.
+
+## 19:27Z
+- 19:27Z F: la prima cura non bastava, passavano dalla copia d'emergenza. Ora ogni voce porta epoca e account. Una prova di disco pieno era nulla (overrideQuota non limita), sostituita.
