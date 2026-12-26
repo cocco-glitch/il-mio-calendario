@@ -256,3 +256,6 @@
 
 ## 21:27Z
 - 21:26Z C: due controlli statici rossi, corretti; testa 33bd14ab in spinta sopra ae34fe4f.
+
+## 21:28Z
+- 21:28Z C: domanda di B sul pezzo assente: uscita e cambio account sicuri, «Cancella i dati da qui» non lo diceva; 944c8877, rosso→verde.
