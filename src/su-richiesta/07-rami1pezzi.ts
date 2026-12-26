@@ -82,7 +82,7 @@ const RamiPezzi = (() => {
 .rm-ing { order: 9; } .rm-wind svg { margin: -2px; }
 .testata:has(.rm-ing):not(:has(.rm-su)) { flex-wrap: wrap; } .testata:has(.rm-ing):not(:has(.rm-su)) > .testata-tit { min-width: auto; } .testata:has(.rm-ing) > .testata-azioni { margin-left: auto; }
 :root:has(.rm-ing) .tabbar .tab-bolla { inset: 6px 20% auto; height: 28px; } .rm-ing .tab-ico { position: relative; display: grid; } .rm-ing[aria-current] { background: color-mix(in srgb, var(--accento) 14%, transparent); color: var(--accento-testo); } .rm-ing .badge { right: -9px; }
- .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { padding: 12px 16px; text-align: left; }
+ .rm-ing { position: relative; } .rm-ing .sync-ind { position: absolute; inset: auto 7px 7px auto; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); } .rm-ing .sync-pallino { width: 8px; height: 8px; } .rm-drive { grid-column: 1 / -1; overflow-wrap:anywhere; }
 @media (min-width: 760px) and (max-width: 899px) { :root:has(.rm-ing) #app .tabbar { max-width: 640px; margin-inline: auto; } }
 @media (min-width: 760px) { .rm { max-width: 900px; } .rm:has(> .fila) { max-width: 640px; } .rm-rami.solo-capo { grid-template-columns: minmax(0, 1fr); max-width: 420px; width: 100%; margin: 0 auto; }
 .rm-rami.lati { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px 56px; } .lati > .capo { grid-column: 2; grid-row: 1 / span var(--righe); } .lati > .sx { grid-column: 1; grid-row: var(--riga); } .lati > .dx { grid-column: 3; grid-row: var(--riga); }

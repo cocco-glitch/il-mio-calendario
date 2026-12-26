@@ -36,6 +36,8 @@ const RamiImpostazioni = (() => {
       r: (inizio: string, con = '*') => righe().find(e => nome(e).startsWith(inizio) && e.querySelector(con)) || null,
       tasto: (t: string) => [...p.querySelectorAll<HTMLElement>('button')].find(b => (b.getAttribute('aria-label') || b.textContent || '').startsWith(t)) || null };
   }
+  /** Promemoria di oggi e scaduti, solo se Calendario non è nella barra; se c'è, -1. */
+  const fuori = () => (imp().tabNascoste || []).includes('cal') ? rami()!.quanti() : -1;
   type Oggi59 = ReturnType<typeof oggi59>;
   const cambia = (e: Element) => e.dispatchEvent(new Event('change', { bubbles: true })), salva = (m: Partial<Impostazioni>) => { Stato.salva({ ...imp(), ...m }); applicaTema(); disegna(); };
 
@@ -107,7 +109,7 @@ const RamiImpostazioni = (() => {
     chiave: { t: 'Chiave Claude', s: 'Resta su questo dispositivo', di: 'studio', c: o => { const m = motore(o); if (m) { if (conChiave()) { ['Modello', 'Tetto di spesa'].forEach(x => o.r(x)?.remove()); m.querySelector(':scope > .riga ~ .tenue')?.remove(); } o.r('Mascotte')?.remove(); } return [box(m || o.uno('#sez-ai'))]; } },
     grat: { t: 'Chiavi gratuite', s: 'Per chi non ha una chiave Claude', di: 'studio', c: o => { const d = o.uno('.chiavi-gratuite') as HTMLDetailsElement | null; if (d) d.open = true; return [box(d)]; } },
     mem: { t: 'Che cosa ha imparato', s: 'Dalle tue correzioni e conferme', di: 'studio', c: o => [box(o.uno('.memia'), o.nota(/spiegazion[ei] salvat/i))] },
-    cal: { t: 'Calendario e avvisi', s: 'Che cosa ti arriva, e dove', di: 'calendario', c: o => { const i = imp(), f = o.uno('input[accept*=".ics"]'), c = categorie(), via = c.filter(x => !x.visibile).length, n = rami()!.fuori();
+    cal: { t: 'Calendario e avvisi', s: 'Che cosa ti arriva, e dove', di: 'calendario', c: o => { const i = imp(), f = o.uno('input[accept*=".ics"]'), c = categorie(), via = c.filter(x => !x.visibile).length, n = fuori();
       return [lista(n < 0 ? null : va('task', 'Promemoria', n ? n + ' tra oggi e scaduti' : 'Niente per oggi', () => vai('task')),
         giu('avv', 'campana', i.ntfy ? 'Attivi, silenzio dalle ' + (i.ntfySilenzioDa || Notifiche.PRED.silDa) + ' alle ' + (i.ntfySilenzioA || Notifiche.PRED.silA) : 'Spenti'), giu('cat', 'cartella', c.length + (via ? ', ' + plurale(via, 'nascosta', 'nascoste') : '')), giu('goo', 'cal', IN_ARTEFATTO ? 'Solo nell’app installata' : i.gcal ? 'Copia attiva' : 'Copia spenta'),
         tocca(o.tasto('Importa .ics'), 'cal', 'Importa un calendario', 'File .ics'), tocca(o.tasto('Esporta .ics'), 'carica', 'Esporta il calendario', 'File .ics: tutto, o solo il piano'), f)]; } },
@@ -151,9 +153,10 @@ const RamiImpostazioni = (() => {
     const rad = (ic: string, t: string, f: () => void, eti?: string) => h('button', { type: 'button', onclick: f, 'aria-label': eti || null }, icona(ic, 20), t), n = Registro.errori().length;
     return h('div', null, Aggiornamento.riga(), tema,
       h('div.rm-rami', null, b('asp', 'cursori', NOMI_ACCENTO[accentoInUso(i)] || 'Colore personale', 'Testo ' + (sel || Math.round((i.scala || 1) * 100) + '%').toLowerCase(), '.sx'), b('studio', 'studio', (i.ripassoMinuti ?? 30) + ' min di ripassi', 'Ogni giorno', '.dx'),
-        IN_ARTEFATTO ? b('ai', 'ai', 'Risponde Claude', 'Dal tuo piano', '.sx') : ai ? b('ai', 'ai', spesa() + ' oggi', 'Tetto ' + ai.dollari(ai.tetto()), '.sx') : b('ai', 'ai', 'Aggiungi una chiave', 'Facoltativa', '.sx'), b('cal', 'campana', i.ntfy ? 'Avvisi attivi' : 'Avvisi spenti', rami()!.fuori() > 0 ? rami()!.fuori() + ' da fare' : 'Sul telefono', '.dx'),
+        IN_ARTEFATTO ? b('ai', 'ai', 'Risponde Claude', 'Dal tuo piano', '.sx') : ai ? b('ai', 'ai', spesa() + ' oggi', 'Tetto ' + ai.dollari(ai.tetto()), '.sx') : b('ai', 'ai', 'Aggiungi una chiave', 'Facoltativa', '.sx'), b('cal', 'campana', i.ntfy ? 'Avvisi attivi' : 'Avvisi spenti', fuori() > 0 ? fuori() + ' da fare' : 'Sul telefono', '.dx'),
         b('dati', err ? 'avvertenza' : 'nuvola', st, ss, '.sx.solo.ultimo', err ? 'tratteggio' : undefined)),
-      h('div.rm-radici', null, rad('salvagente', 'Guida', alt.guida, 'Guida: ' + alt.dove()), rad('avvertenza', 'Problemi', apriProblemi, 'Problemi tecnici (' + n + ')'), rad('ripeti', 'Versione', versione), rad('annulla', 'Layout', alt.prima, 'Layout di prima')));
+      h('div.rm-radici', null, rad('salvagente', 'Guida', alt.guida, 'Guida: ' + alt.dove()), rad('avvertenza', 'Problemi', apriProblemi, 'Problemi tecnici (' + n + ')'), rad('ripeti', 'Versione', versione), 
+        rad('annulla', 'Layout', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Aspetto, in «Barra e vista iniziale».'); }, 'Layout di prima')));
   }
   const versione = () => { foglio({ titolo: 'Versione', senzaBozza: true, corpo: h('div', null, h('p', null, 'Il mio calendario, v' + VERSIONE), Aggiornamento.cerca() || h('p.tenue', null, 'Gli aggiornamenti arrivano da soli.')) }); };
   let ultima = '';
