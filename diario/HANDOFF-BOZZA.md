@@ -39,7 +39,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa.
 - Chi trova un problema lo manda a B con numero a cui si lega, gravità, caso minimo. La lista la scrive solo B.
 
-**🔴 SUBITO:** regressione breve di D su `491e0406`; testa di soli strumenti di C (`78095470`, ramo claude/strumenti-2) → test completi → main; Studio a mappa di G (N59.4) → foto → pagina di prova → D.
+**🔴 SUBITO:** regressione breve di D su `491e0406`; testa di soli strumenti di C (`78095470`, ramo claude/un-lavoro-alla-volta) → test completi → main; Studio a mappa di G (N59.4) → foto → pagina di prova → D.
 
 **🟠 FINO ALL'11/01:** solo correzioni di difetti che toccano dati, voti, piano o studio. Guardare Oggi il 6, 7, 8 e 9 gennaio.
 

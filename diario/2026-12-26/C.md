@@ -153,3 +153,7 @@
 ## 11:27Z
 - stato: 7809547079 su claude/strumenti-2, non spinta: 491e0406 più i soli strumenti; parte quando main avanza.
 - verifica: 10 su 10, cricchetti 6 su 6.
+
+## 12:11Z
+- inizio: 12:11Z pre-push completo su 78095470, 0 file diversi in src e public, 193 test; spinta prevista 12:32–12:38Z su claude/un-lavoro-alla-volta.
+- B: corretto il nome del ramo, strumenti-2 su GitHub non esiste e non si crea.
