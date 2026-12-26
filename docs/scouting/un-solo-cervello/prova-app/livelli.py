@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 from comune import servi
 UTENTE = "Object.defineProperty(navigator, 'webdriver', { get: () => false });"
 FERMI = "async () => { for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame); }"
-# i titoli oltre 40 lettere accorciati apposta dopo due righe (line-clamp) si leggono interi al tocco; la pillola dei selettori si guarda da ferma
+# i titoli oltre 40 lettere accorciati apposta dopo due righe (line-clamp) si leggono interi al tocco, e così il riassunto di un giorno chiuso nella Settimana (.rm-se small); la pillola dei selettori si guarda da ferma
 # «verde» finito: attività fatta, giorno chiuso, e i giorni passati oltre i due terzi (regola dell'anello)
 GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T = document.querySelector('.tabbar').getBoundingClientRect(), sotto = T.width > T.height, scelti = m.querySelector('.rm-sl'), giu = scelti ? scelti.getBoundingClientRect().top : sotto ? T.top : innerHeight, nome = e => (e.getAttribute?.('aria-label') || e.innerText || e.className || '').toString().replace(/\s+/g, ' ').slice(0, 34);
   const vis = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, okv = (() => { const s = document.createElement('i'); s.style.color = 'var(--ok)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })();
@@ -17,7 +17,7 @@ GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T =
   for (const e of m.querySelectorAll('.rm button')) { let b = vis(e); if (!b || b.width >= 43.5 && b.height >= 43.5) continue; e.scrollIntoView({ block: 'center', behavior: 'instant' }); b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
     if ([[0, -21], [0, 21], [-21, 0], [21, 0]].some(([p, q]) => !e.contains(document.elementFromPoint(x + p, y + q)))) o.push('piccolo ' + nome(e) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = vis(e); if (!b || e.closest('.rm-str, .seg-pill')) continue; if (b.right > innerWidth + 1 || b.left < -1) o.push('fuori ' + nome(e));
-    const s = getComputedStyle(e); if ((s.webkitLineClamp === 'none' || e.textContent.length <= 40) && /hidden|clip/.test(s.overflowX + s.overflowY) && !e.children.length && e.textContent && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push('tagliato ' + nome(e));
+    const s = getComputedStyle(e); if ((s.webkitLineClamp === 'none' || e.textContent.length <= 40 && !e.closest('.rm-se small')) && /hidden|clip/.test(s.overflowX + s.overflowY) && !e.children.length && e.textContent && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push('tagliato ' + nome(e));
     if (/^(B|SMALL|H2|H3)$/.test(e.tagName) && s.display !== 'inline' && e.scrollWidth > e.clientWidth + 1) o.push('tagliato ' + nome(e));
     if ([s.backgroundColor, s.color, s.stroke, s.fill].includes(okv) && !e.closest('.fatto, .fatte, .rm-ok, .rm-pz .si, .an-chiuso, .an-verde, .rm-tk[aria-pressed=true]')) o.push('verde non finito: ' + nome(e)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = e.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize); if (!e.children.length && e.textContent.trim().length > 7 && b.width < f * 2 && b.height > f * 4) o.push('una lettera per riga: ' + nome(e)); }
@@ -46,7 +46,7 @@ def entra(P, base, quale):
     P.goto(base); P.wait_for_function("() => document.querySelector('.foglio-prova button')?.textContent === 'Comincia'", timeout=60000); P.locator('.foglio-prova button').nth(quale).click()
     P.wait_for_selector('.rm-min'); P.locator('.tabbar button', has_text='Studio').click(); P.wait_for_selector('.rm-str'); P.locator('.tabbar button', has_text='Calendario').click(); P.wait_for_selector('.segmenti.rm-un')   # i pezzi delle tre aree sono arrivati
 def trova(P, base, quale=1):
-    """I livelli che si raggiungono toccando, al più due dello stesso tipo, e ciò che è andato storto toccando."""
+    """I livelli che si raggiungono toccando, al più due dello stesso tipo, e ciò che è andato storto toccando. Da Studio si passa anche alla Biblioteca: i suoi livelli stanno in BIB."""
     entra(P, base, quale); liv, male, gia, conta = [], [], set(), collections.Counter(); radici = ['oggi', 'studio', 'cal:Mese', 'cal:Settimana', 'cal:Da fare']; coda = [(r, []) for r in radici]; visti = set(radici)
     while coda:
         sc, via = coda.pop(0); k = nome(sc, via); liv.append((sc, via))
@@ -59,7 +59,7 @@ def trova(P, base, quale=1):
             P.evaluate(FERMI); st = P.evaluate(STATO); v = st.split(' > ')
             if len(P.err) > n: male.append('errore toccando «%s» in %s: %s' % (t, k, P.err[-1]))
             if P.evaluate(SPORCO) or v[-1] == 'vista': entra(P, base, quale)
-            elif st not in visti and conta[tipo(v)] < 2: visti.add(st); conta[tipo(v)] += 1; coda.append((v[0], v[1:]))
+            elif v[0].split(':')[0] in BARRA and st not in visti and conta[tipo(v)] < 2: visti.add(st); conta[tipo(v)] += 1; coda.append((v[0], v[1:]))
     return liv, male
 # ciò che nel Calendario si apre sul posto: un giorno (finito, saltato, di oggi, col titolo lungo, d'esame, vuoto), un gruppo di promemoria, i fatti
 APERTI = [('cal:Mese', n) for n in (-10, -1, 0, 3, 13, 30)] + [('cal:Settimana', n) for n in range(-6, 7)] + [('cal:Da fare', x) for x in ('Scaduti', 'Oggi', 'Prossimi', 'Senza data', 'fatti')]
