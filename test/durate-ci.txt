@@ -783,4 +783,4 @@ tagli_simulazione 30 m
 importa_scritto 25 m
 file_appunto_chiuso 100 m
 ponte_scrittura 20 m
-guasto_una_volta 25 m
+guasto_una_volta 35 m

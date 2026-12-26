@@ -1,6 +1,8 @@
 """26/12 (elenco 6g.1.bp): un guasto capitato UNA volta non deve restare fino alla riapertura dell'app.
 1. Google: lo script d'accesso non arriva all'avvio. Tornata la rete la sync riparte da sola e «Accedi» funziona al secondo tocco; senza rete niente raffica; se arriva subito si chiede una volta sola.
 Prima: «Impossibile caricare…» e «Sto caricando Google…» per tutta la sessione, 0 chiamate a Drive. Google e Drive finti.
+1b (blocco di D): lo script resta appeso, né arrivato né rifiutato. Dopo 20 s il tentativo finisce e il prossimo lo richiede; se arriva più tardi vale lo stesso e la sync riparte da sola.
+La nuova richiesta ha un indirizzo diverso: con lo stesso Chromium si aggancia a quella appesa.
 2. App dentro Claude: il visore risponde tardi (il contratto di `use` ammette più di 60 s). Scaduta la nostra attesa, connettore Drive, download e area dati restavano «assenti» fino alla riapertura.
 Ora il tentativo dopo li trova. Nessun giro in sottofondo, nessun consenso chiesto da qui. Visore finto; le attese di 15 e 20 s sono accorciate.
 3. Banca dei quiz: un file che non arriva (rete caduta) si richiede dopo 10 s; prima quella scheda diceva «non è ancora nella banca» fino alla riapertura. Senza rete, tante schede di fila non moltiplicano le richieste."""
@@ -34,6 +36,33 @@ with sync_playwright() as p:
     ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=15000), '1 «Accedi» entra al secondo tocco (%s)' % pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')); ctx.close()
 
     ctx, pg, r = pagina(False); pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='ok'); pg.evaluate("() => window.dispatchEvent(new Event('online'))"); pg.wait_for_function(STATO, arg='ok'); ok(r['script'] == 1, '1 con la rete buona lo script si chiede una volta sola (%d)' % r['script']); ctx.close()
+
+    # 1b. script di Google appeso (rete lenta): né arrivato né rifiutato. Orologio finto, le richieste restano in mano al test
+    def lenta():
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 740}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); r = {'appesi': [], 'buona': False, 'chi': 0}
+        G = GSI.replace("requestAccessToken() {", "requestAccessToken(o) { (window.__chieste ||= []).push(o.prompt);")
+        def gsi(x): x.fulfill(body=G, content_type='text/javascript') if r['buona'] else r['appesi'].append(x)
+        def api(x): r['chi'] += 'userinfo' in x.request.url; x.fulfill(json={'email': 'uno@example.com'} if 'userinfo' in x.request.url else {'files': []})
+        ctx.route('https://accounts.google.com/**', gsi); ctx.route('https://www.googleapis.com/**', api); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.clock.install()
+        ctx.add_init_script("window.addEventListener('unhandledrejection', e => (window.__persi ||= []).push(String(e.reason)))"); r['arriva'] = lambda k: r['appesi'][k].fulfill(body=G, content_type='text/javascript')
+        with pg.expect_request('https://accounts.google.com/**'): pg.goto(URL, wait_until='commit')
+        pg.wait_for_selector('.tabbar'); pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='incorso'); return ctx, pg, r
+    DOVE = '() => [Drive.stato.sync, Drive.stato.messaggio]'; CHIESTE = '() => window.__chieste || []'
+    def pulita(pg, m): ok(not pg.er and not pg.evaluate('() => window.__persi || []') and set(pg.evaluate(CHIESTE)) == {'none'}, '1b %s: nessun errore non gestito, nessuna finestra (%s %s)' % (m, pg.er[:2], pg.evaluate(CHIESTE)))
+
+    ctx, pg, r = lenta(); pg.clock.run_for(25000); ok(pg.evaluate(DOVE)[0] != 'incorso', '1b appeso per sempre: dopo 25 s non dice più «Sincronizzo…» (%s)' % pg.evaluate(DOVE)); r['buona'] = True; pg.evaluate(TORNA)
+    ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000), '1b appeso, poi rete buona: il tentativo dopo sincronizza (%s)' % pg.evaluate(DOVE)); pulita(pg, 'appeso'); ctx.close()
+
+    for riprova in (False, True):
+        m = 'arriva dopo 40 s' + (', con un altro tentativo in attesa' if riprova else ''); ctx, pg, r = lenta(); pg.clock.run_for(25000)
+        if riprova:
+            pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='incorso')
+        pg.clock.run_for(15000); r['arriva'](0); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000), '1b %s: sincronizza da sola (%s)' % (m, pg.evaluate(DOVE)))
+        n = len(r['appesi']); [r['arriva'](k) for k in range(1, n)]; pg.clock.run_for(30000); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000) and r['chi'] == 1 and len(r['appesi']) == n, '1b %s: un avvio solo (%d richieste, %d accessi)' % (m, n, r['chi'])); pulita(pg, m)
+        pg.clock.run_for(3700000); k = len(pg.evaluate(CHIESTE)); pg.locator('.tabbar button').first.click(); ok(attesa(pg.wait_for_function, 'k => window.__chieste.length === k + 1', arg=k, timeout=4000), '1b %s: scaduta l’ora, il primo tocco rinnova l’accesso' % m); ctx.close()
+
+    ctx, pg, r = lenta(); pg.clock.run_for(10000); r['arriva'](0); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000), '1b arrivato in tempo (10 s): sincronizza'); pg.clock.run_for(60000)
+    ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=8000) and len(r['appesi']) == 1 and r['chi'] == 1, '1b arrivato in tempo: il timer è spento, una richiesta sola (%d)' % len(r['appesi'])); pulita(pg, 'in tempo'); ctx.close()
 
     # 3. banca dei quiz: schede con domande vere, prese dalla banca pubblicata
     ctx, pg, r = pagina(False); n = {'giu': True, 'k': 0}
