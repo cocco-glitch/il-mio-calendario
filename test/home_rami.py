@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 import os, re, sys
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
-from comune_rami import ATTESO, IN_HOME, IN_GIORNO, Raccolta
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO, PRONTO, Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -111,7 +111,7 @@ with sync_playwright() as p:
                     if v: casa(); pg.wait_for_selector('.rm-min')
     e = rac.esito(pg, 48); ok(e[0], 'R8 44 px, niente fuori schermo né tagliato: 4 schermi, 2 temi, testo normale e grande', e[1])
     pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); }"); casa(); pg.wait_for_selector('.rm-min')
-    u = pg.evaluate(ATTESO); pg.get_by_role('button', name='50 minuti').click(); pg.wait_for_selector('[aria-label="50 minuti"][aria-pressed=true]'); prima = pg.inner_text('.capo .rm-tx b'); sc0 = pg.evaluate("() => RamiPezzi.via().join()"); pg.get_by_role('button', name='Inizia', exact=True).click(); pg.wait_for_function('() => Timer.attivo()'); s = pg.evaluate("() => { const t = JSON.parse(localStorage.getItem('imc-timer')); return [t.durata, t.k, t.titolo]; }")
+    u = pg.evaluate(ATTESO); pg.evaluate(PRONTO, [u['id'], False, True]); casa(); pg.wait_for_selector('.rm-min'); pg.get_by_role('button', name='50 minuti').click(); pg.wait_for_selector('[aria-label="50 minuti"][aria-pressed=true]'); prima = pg.inner_text('.capo .rm-tx b'); sc0 = pg.evaluate("() => RamiPezzi.via().join()"); pg.get_by_role('button', name='Inizia', exact=True).click(); pg.wait_for_function('() => Timer.attivo()'); s = pg.evaluate("() => { const t = JSON.parse(localStorage.getItem('imc-timer')); return [t.durata, t.k, t.titolo]; }")
     ok(s[0] == 50 and u['id'].endswith('|' + s[1]) and s[2] == prima, 'R7 «Inizia» avvia 50 minuti proprio su quella: «%s»' % prima, [s, u])
     pg = pagina(reduced_motion='reduce'); pg.evaluate(ACCENDI); pg.wait_for_selector('.rm-min'); ramo('^Oggi'); pg.wait_for_selector('.rm-gg'); ok(pg.evaluate("() => getComputedStyle(document.querySelector('.pagina.rm')).animationName") == 'none', 'R9 «Riduci movimento»: il livello non si muove')
     # R20: ciò che si scriveva nel campo in fondo a Oggi si fa da Wind, senza chiave, e dal «+»

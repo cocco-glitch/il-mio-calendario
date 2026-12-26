@@ -153,7 +153,7 @@ const RamiGiorno = (() => {
     if (typeof SessioneStudioUI === 'undefined' && !senzaLivelli) { caricaControlliSessione().then(disegnaDaDati, (e: Error) => { senzaLivelli = true; Registro.errore('vista', e); disegnaDaDati(); }); return null; }
     const k = Stato.ver + '|' + ymd(oggi()) + '|' + scelti; if (fatto?.k !== k) fatto = { k, a: calcola() }; return fatto.a;
   }
-  let sveglia = 0, partita = '';
+  let sveglia = 0, partita = '', fino = 0;   // fino = fino a quando un altro tocco su «Inizia» non vale: un secondo, o finché il primo non ha aperto
   /** «Adesso» se siamo nella sua fascia o è passata, «Prossima, 15:00» se deve ancora venire; poi, se non è di oggi, da quando. Al prossimo orario la schermata si aggiorna da sé. */
   function momento(x: Voce): [string, string] {
     const d = data(x), k = ymd(oggi()), o = x.v.ora || '', m = minOra(o), t = new Date(), ora = t.getHours() * 60 + t.getMinutes();
@@ -161,16 +161,30 @@ const RamiGiorno = (() => {
     if (cambi.length) sveglia = window.setTimeout(() => { if (document.querySelector('.pagina.rm')) disegnaDaDati(); }, (Math.min(...cambi) - ora) * 60000 - t.getSeconds() * 1000 + 500);
     return d !== k ? ['Adesso', 'rimasta indietro, era ' + dataRelativa(daYmd(d)).toLowerCase()] : [m < 0 ? 'Adesso' : m > ora ? 'Prossima, ' + o : 'Adesso, ' + (ora > m + (x.v.min || 0) ? 'era alle ' : '') + o, ''];
   }
-  /** Fa partire quell'attività: il suo primo passo (lo stesso del pannello) e il timer con la durata scritta. Se il passo sarebbe segnarla fatta, si apre e basta. */
-  function parti(a: A): void {
+  const cerca = (q: string) => document.querySelector<HTMLElement>(q);
+  /** L'attività aperta nella mappa di Studio, nel suo giorno, coi suoi strumenti. Il pezzo di Studio può dover arrivare: si aspetta al più 15 secondi. */
+  function inStudio(x: V): void {
+    if (UI.scheda !== 'studio') vaiStudio('piano'); azzera(data(x)); S.on = chiave(x); RamiPezzi.vaiA([]);
+    const vedi = (n: number): void => { const e = cerca('.rm-gg [data-v="' + CSS.escape(chiave(x)) + '"]'); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView(); } else if (n) setTimeout(vedi, 200, n - 1); }; vedi(75);
+  }
+  /** Fa partire quell'attività: apre il suo primo passo, e il timer con la durata scritta parte solo quando qualcosa si è aperto davvero. Se c'è solo da creare o da segnare
+   *  la mostra in Studio, senza timer (D, 26/12: restava la Home col timer acceso). */
+  function parti(a: A, sa = typeof StudioNuovo !== 'undefined'): void {
     const x = a.x!, id = chiave(x); if (x.v.speciale) { apriVoceGiorno(x); return; }
-    const z = dentro(id), v = x.v as VocePianoAI, gia = partita === id && Timer.attivo(); partita = id; scelti = 0;
-    if (!gia) Timer.avvia({ m: x.p.vincoliAI ? x.p.vincoliAI.materiaCodice : materiaDi(v.k), k: v.k, titolo: a.titolo, durata: a.min, richiamo: richiamoLezione(v) ? RICHIAMO_LEZIONE.min : undefined });
-    if (z && !/^(Vedi|Segna)/.test(z.verbo)) z.f(); else apri(id)();
+    // senza il pezzo che conosce i materiali il primo passo sarebbe un altro: il primo tocco dava la prova a freddo, il secondo il quiz
+    if (!sa) { fino = Infinity; const via = () => { fino = 0; parti(a, true); }; caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(via, (e: Error) => { Registro.errore('vista', e); via(); }); return; }
+    const z = dentro(id), v = x.v as VocePianoAI; if (!z || /^(Crea|Nuovo|Vedi|Segna)/.test(z.verbo)) { inStudio(x); return; }
+    fino = Infinity; z.f();
+    // la prova a freddo prima chiede: finché chiede si aspetta, dopo un «Annulla» solo 2 secondi
+    const guarda = (n: number): void => { if (!cerca('.visore, .foglio-sfondo')) { const d = cerca('.dialogo-sfondo'); if (d || n) setTimeout(guarda, 200, d ? 10 : n - 1); else fino = 0; return; }
+      fino = 0; if (partita === id && Timer.attivo()) return; partita = id; scelti = 0;
+      Timer.avvia({ m: x.p.vincoliAI ? x.p.vincoliAI.materiaCodice : materiaDi(v.k), k: v.k, titolo: a.titolo, durata: a.min, richiamo: richiamoLezione(v) ? RICHIAMO_LEZIONE.min : undefined }); }; guarda(75);
   }
   /** «Inizia»: dal piano parte l'attività scritta; se decide il motore, la sua sessione come sempre, o la durata scelta a mano. */
-  const inizia = (a: A) => () => { if (a.piano) parti(a); else if (scelti && a.voci.length) { scelti = 0; conMotoreStudio(() => { StudiaOra.avvia(a.min); setTimeout(() => StudiaOraUI.sessione(), 50); }); } else if (a.x && !a.prova && !a.voci.length) bVoce(a.x).f();
+  const inizia = (a: A) => () => { if (Date.now() < fino) return; fino = Date.now() + 1000; if (a.piano) parti(a); else if (scelti && a.voci.length) { scelti = 0; conMotoreStudio(() => { StudiaOra.avvia(a.min); setTimeout(() => StudiaOraUI.sessione(), 50); }); } else if (a.x && !a.prova && !a.voci.length) bVoce(a.x).f();
     else conMotoreStudio(() => StudiaOraUI.studia()); };
+  /** «Studia ora» detto a Wind: lo stesso «Inizia» di Home e Studio. */
+  const studia = (n = 75): void => { const a = adesso(); if (a) inizia(a)(); else if (n) setTimeout(studia, 200, n - 1); };
   /** Sotto «Adesso», ciò che c'è da ripassare: chi ha molte lezioni indietro lo vede lo stesso. Numero e parole sono quelli di Ripassa («in scadenza» no: dentro ci sono anche le carte nuove). */
   const scadenza = (): HTMLElement | null => { stili(); const n = CodaRipasso.conta(); return n ? riga('.rp', icona('ripeti', 20), plurale(n, 'cosa', 'cose') + ' da ripassare', '', apri('ripassi')) : null; };
   /** L'attività da mettere in evidenza nel giorno: la stessa di «Adesso», o quella della sessione aperta. */
@@ -310,5 +324,5 @@ const RamiGiorno = (() => {
         h('section.rm-wk', null, h('h3', null, s[0].slice(5, 7) === s[s.length - 1].slice(5, 7) ? +s[0].slice(8) + (s.length > 1 ? '–' + +s[s.length - 1].slice(8) : '') + ' ' + fmt(daYmd(s[0]), { month: 'long' }) : gm(s[0]) + ' – ' + gm(s[s.length - 1]), h('small', null, conta(s))), h('div', null, s.map(d => tasto(d, false, vai1(d)))))))),
           h('button.btn.neutro', { type: 'button', onclick: elenco }, 'Giorno per giorno, in elenco')] };
   }
-  return { anello, giorno, tasto, cerchio, impegni, scelto: sel, stili, livello, livTutto, azzera, adesso, momento, inizia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, quando, attivita };
+  return { anello, giorno, tasto, cerchio, impegni, scelto: sel, stili, livello, livTutto, azzera, adesso, momento, inizia, studia, scadenza, avanti, perche, scegli: (m: number) => { scelti = m; }, piani, argomenti, conto, su, arg, nomePiano, quando, attivita };
 })();

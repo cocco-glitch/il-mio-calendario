@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
-from comune_rami import ATTESO, IN_HOME, IN_GIORNO, Raccolta
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO, PRONTO, Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -169,7 +169,7 @@ with sync_playwright() as p:
     alle('12:00'); g.evaluate("id => { const x = studioDiOggi().filter(y => y.fatto === false && 'v|' + y.p.id + '|' + y.v.k !== id).sort((a, b) => a.v.ora < b.v.ora ? -1 : 1)[0]; Studio.segnaStepAMano(x.v.k, x.p, true); }", at['id']); r = tre(); ok(r[0] == at['id'] and r[1] == r[2] == [at['id']], 'S13 saltata la prima e fatta la seconda: resta la prima', r)
     g.locator('.rm-gg > .pros .rm-tk').click(); g.wait_for_function("id => { const e = document.querySelector('.rm-gg > .pros .rm-apri'); return e && e.dataset.v !== id; }", arg=at['id']); d = g.evaluate(ATTESO); st = g.evaluate(IN_GIORNO); g.evaluate("() => { const f = document.querySelector('.rm-rg.fatte'); if (f && f.getAttribute('aria-expanded') !== 'true') f.click(); }"); g.locator('.rm-gg > .rm-b:has([data-v="%s"]) .rm-tk' % at['id']).click(); ok(st == [d['id']] and attesa(g.wait_for_function, "id => document.querySelector('.rm-gg > .pros .rm-apri')?.dataset.v === id", arg=at['id'], timeout=5000), 'S13 segnata fatta si passa alla successiva senza riaprire, tolta la spunta torna', [st, d])
     # «Inizia» fa partire quella, con i minuti scritti
-    casa(); mi = int(g.inner_text('.rm-min [aria-pressed=true]')); g.get_by_role('button', name='Inizia', exact=True).click(); g.wait_for_function('() => Timer.attivo()'); t = g.evaluate("() => JSON.parse(localStorage.getItem('imc-timer'))"); ok(at['id'].endswith('|' + t['k']) and t['durata'] == mi == m, 'S13 «Inizia» fa partire quella, coi minuti scritti (%s, %d)' % (t['titolo'], mi), [t, mi, m]); ok(attesa(g.wait_for_selector, 'dialog[open], .visore', timeout=12000), 'S13 e apre il suo primo passo'); g.evaluate("() => Timer.ferma()"); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open], .visore')")
+    g.evaluate(PRONTO, [at['id'], False, True]); casa(); mi = int(g.inner_text('.rm-min [aria-pressed=true]')); g.get_by_role('button', name='Inizia', exact=True).click(); g.wait_for_function('() => Timer.attivo()'); t = g.evaluate("() => JSON.parse(localStorage.getItem('imc-timer'))"); ok(at['id'].endswith('|' + t['k']) and t['durata'] == mi == m, 'S13 «Inizia» fa partire quella, coi minuti scritti (%s, %d)' % (t['titolo'], mi), [t, mi, m]); ok(attesa(g.wait_for_selector, 'dialog[open], .visore', timeout=12000), 'S13 e apre il suo primo passo'); g.evaluate("() => Timer.ferma()"); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('dialog[open], .visore')")
     # mezzanotte, senza orario, L2 con la L1 rimasta indietro
     alle('00:01', '14'); r = tre(); at = g.evaluate(ATTESO); ok(at['d'] == '2027-01-14' and r[0] == at['id'] and r[1] == r[2] == [at['id']], 'S13 passata la mezzanotte: la prima del giorno nuovo', [at, r]); alle('09:20')
     MODI = "f => { for (const p of Studio.pianiAttivi()) { const q = JSON.parse(JSON.stringify(p)); new Function('q', 'k', f)(q, ymd(oggi())); PianiAI.salvaPiano(q); } }"

@@ -88,5 +88,5 @@ const Rami = (() => {
         tessera('.rm-prima', 'sx', 'Layout di prima', 'Torna come era', () => { try { localStorage.removeItem('imc-rami'); } catch (_) { /* finestra senza memoria: non era acceso */ } disegna(); avviso('Layout di prima. Il nuovo si riaccende da Altro › Aspetto, in «Barra e vista iniziale».'); }));
     }
   }
-  return { vista, barra, dopo, punto, wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/') };
+  return { vista, barra, dopo, punto, studia: () => void conVoci().then(() => RamiGiorno.studia(), (e: Error) => avviso(e.message)), wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/') };
 })();

@@ -24,3 +24,9 @@ class Raccolta:
         messo = g.evaluate("q => { const e = [...document.querySelectorAll(q)].find(x => x.getBoundingClientRect().width); if (!e) return false; e.setAttribute('style', 'width:20px;min-width:0;max-width:20px;height:20px;min-height:0;max-height:20px;flex:none;padding:0'); return true; }", sel)
         self.guarda(g, 'spia'); visto = any('piccolo' in x for x in self.male[len(prima):]); self.n, self.male = n, prima
         return n == attese and messo and visto and not prima, [n, attese, 'difetto finto ' + ('visto' if visto else 'NON visto'), len(prima), prima[:8]]
+# materiale vero per l’attività [id, lezione?, domande?]: senza, «Inizia» apre Studio e non fa partire il timer (D, 26/12)
+PRONTO = """async ([id, lez, dom]) => { const [, pid, k] = id.split('|'), p = Studio.pkPiani().find(x => x.id === pid), v = p.giorni.flatMap(g => g.voci).find(x => x.k === k);
+  if (lez) Stato.salva({ id: 'l-x', type: 'libro', updatedAt: 0, nome: 'Biologia generale', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ id: 'drv-lx', nome: 'Biologia.pdf', pagine: 10 }] });
+  if (lez) Stato.salva({ id: 'lez-prova', type: 'lezione', v: 1, updatedAt: 0, fileId: 'l-x', pagine: [1, 2], piano: k, titolo: 'Lezione pronta', livello: 'media', pos: 0, schermate: [1, 2].map(n => ({ concetto: 'Parte ' + n, pagine: [n], livello: 'media', testo: 'Testo della parte ' + n + ' [p. ' + n + '].', domande: [] })) });
+  if (dom) Stato.salva({ id: 'qc-prova', type: 'qcreato', updatedAt: 0, creato: '2027-01-10T10:00:00', titolo: 'Domande pronte', argomento: 'Domande pronte', materia: 'Biologia', pianoId: pid, voceId: k, domande: [1, 2, 3, 4, 5, 6].map(n => ({ id: 'd' + n, t: 'mcq', c: 'Tema', d: 'Domanda ' + n + '?', o: ['Giusta', 'B', 'C', 'D', 'E'], r: 0, e: 'Perché sì.' })) });
+  await Stato.scritto(); return v.livelloCognitivo; }"""
