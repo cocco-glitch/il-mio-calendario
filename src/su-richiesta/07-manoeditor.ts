@@ -786,7 +786,7 @@ async function pdfInImmagini(f: Blob, max = 20, da = 1): Promise<{ pagine: { s: 
     }
     return doc.numPages as number;
   });
-  if (da === 1 && tot > max) avviso('Inserite le prime ' + max + ' pagine su ' + tot + ' (per non appesantire l\'appunto).', 6000);
+  if (da === 1 && tot > max) avviso('Inserisco le prime ' + max + ' pagine su ' + tot + ' (per non appesantire l\'appunto).', 6000);
   return { pagine, testo: testi.join('\n\n') };
 }
 function fotoInImmagine(f: File): Promise<{ s: string; w: number; h: number }> {

@@ -4,6 +4,7 @@ Ora vanno nell'appunto com'è adesso, una volta sola: chiuso, in un'altra sezion
 Le pagine vanno sotto a ciò che è scritto a penna. Eliminato: resta eliminato e lo dice; «Annulla» prima che il file sia pronto lo riporta, e il file entra. Due file scelti insieme: tutti e due.
 Con l'appunto chiuso l'avviso dice in quale è finito il file (frase dell'utente, 25/12), che ce ne sia un altro aperto o no; se è a schermo, anche riaperto, invita a scriverci sopra: una o più pagine, file di testo, senza titolo, titolo lungo a 360 px, due appunti con lo stesso titolo.
 Scrittura lenta (26/12): «8 pagine inserite» esce a scrittura finita, e chi ricarica subito le ritrova.
+PDF di 22 pagine: mentre prepara dice «Inserisco le prime 20 pagine su 22», e «inserite» solo a scrittura finita (prima il primo avviso diceva già «Inserite»).
 Memoria piena: lo dice, e le pagine ci sono ancora appena si libera. Anche con un PDF vero da più di 20 MB. Dai pulsanti dell'app; lettura della foto finta, nessuna rete."""
 import io, os, random
 from playwright.sync_api import sync_playwright
@@ -68,6 +69,13 @@ with sync_playwright() as p:
         if tipo != 'testo' and caso in ('chiuso', 'altra sezione', 'cambiato', 'eliminato e annullato', 'due file'): ok(x['y'][0] >= 700, n + 'la pagina va sotto a ciò che è scritto a penna (y %d, tratto fino a 700)' % x['y'][0])
         pg.reload(); pg.wait_for_selector('.tabbar'); ok(pg.evaluate(STATO) == l, n + 'ricaricando l’app c’è ancora tutto')
         ok(not pg.er, n + 'nessun errore di pagina %s' % pg.er[:2]); ctx.close()
+    # PDF oltre le 20 pagine: il primo avviso esce prima della scrittura e non dice «inserite»
+    ven = io.BytesIO(); im = [Image.new('RGB', (400, 300), (i * 10, 90, 160)) for i in range(22)]; im[0].save(ven, 'PDF', save_all=True, append_images=im[1:])
+    n = '22 pagine: '; ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => { window.__detti = []; const a = avviso; window.avviso = (m, ...r) => { __detti.push([String(m), Date.now()]); return a(m, ...r); }; }"); pg.evaluate('() => editorMano()'); pg.evaluate(PRIMA); pg.evaluate(LENTA, 3000); pg.evaluate("() => apriAppunto(Stato.prendi('ap-1'))"); pg.locator('dialog.visore').wait_for()
+    pg.locator('.appunto input[type=file]').set_input_files([{'name': 'cellula.pdf', 'mimeType': 'application/pdf', 'buffer': ven.getvalue()}]); fatto = attesa(lambda: pg.wait_for_function("() => __detti.some(d => d[0].includes('20 pagine inserite'))", timeout=60000)); d = [x for x in pg.evaluate('() => __detti') if 'Preparo' not in x[0]]
+    ok(fatto and d[0][0] == "Inserisco le prime 20 pagine su 22 (per non appesantire l'appunto).", n + 'mentre prepara dice «Inserisco le prime 20 pagine su 22» (%s)' % [x[0] for x in d]); ok(fatto and d[-1][1] - d[0][1] >= 2500, n + '«20 pagine inserite» arriva a scrittura finita (%d ms dopo)' % (d[-1][1] - d[0][1]))
+    pg.reload(); pg.wait_for_selector('.tabbar'); ok(len(pg.evaluate(STATO)[0]['y']) == 20, n + 'ricaricando subito le 20 pagine ci sono'); ctx.close()
     # appunto chiuso: l'avviso dice dove è finito il file
     tre = io.BytesIO(); im = [Image.new('RGB', (400, 300), c) for c in ('red', 'green', 'blue')]; im[0].save(tre, 'PDF', save_all=True, append_images=im[1:])
     FILE['tre pagine'] = ('cellula.pdf', 'application/pdf', tre.getvalue()); L1 = 'Il ciclo cellulare e i suoi punti di controllo nelle cellule eucariotiche animali e vegetali ' * 2; L2 = 'Supply' * 40; L3 = 'E' * 58 + '🧠🧠 and the rest of a long title'
