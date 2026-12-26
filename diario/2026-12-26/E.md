@@ -86,3 +86,8 @@
 
 ## 17:22Z
 - 17:22Z E: 120 viste con titoli lunghi e testo molto grande, un difetto solo: nei riquadri sul telefono il titolo resta tagliato anche col libro aperto. A G: titolo intero sul libro aperto. E aspetta la testa di G.
+
+## 19:33Z
+- 19:33Z E: annulla_altrove non dipende più dall'ora; asserzioni intatte.
+- b2ea7ae8: prova del layout con 22 libri finti. Biblioteca nuova: 30 livelli a 4 misure, 4 difetti a G.
+- 19:35Z B: ae34fe4f in spinta sul ramo dell'uscita.
