@@ -275,3 +275,7 @@
 
 ## 20:21Z
 - 20:19Z G: schizzo di Impostazioni pronto. B: provato, 0 errori a 360 px, nessuno sbordo; chiesto all'utente forma e titolo (nero o lettere grigie).
+
+## 20:35Z
+- 20:34Z pre-push: 151 verdi, 1 rosso (u071_aiuti_ovunque), verde in CI. Prima ipotesi provata male (il ritardo bloccava anche il test: 34 su 34), rifatta nella pagina: 0 ms verde, 60 ms stesso rosso, 300 e 1000 ms verde con 4 suggerimenti.
+- Codice invariato; spinta rifatta con tutti i controlli, niente saltato. Cura del test a E.
