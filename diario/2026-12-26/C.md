@@ -103,3 +103,8 @@
 
 ## 06:44Z
 - commit 74fd32b4, 06:44Z; pre-push verde in 11 minuti, 135 su 135, Node 47. C ha chiuso il codice.
+
+## 07:18Z
+- riserva: main su d750b03f per hash, già su GitHub; 0c8f0a41 (solo locale) ha lo stesso albero.
+- limiti della riserva: script appeso = «Sincronizzo…» fino alla riapertura, come oggi; la riga NOVITÀ vale se la richiesta fallisce, non se resta appesa.
+- altro_account non era fra i test scelti dal pre-push: R35, solo lettura per ora.
