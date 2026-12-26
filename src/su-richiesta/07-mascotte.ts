@@ -141,21 +141,7 @@ const Mascotte = (() => {
     if (!l) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
     scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz',
-      () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); void quizPagine(x, y, k); });
-  }
-  async function quizPagine(da: number, a: number, n: number): Promise<void> {
-    const l = lettore(); let nota = '', t = '';
-    if (!l || !(da >= 1 && a >= da)) { messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
-    if (a - da > 19) nota = 'Massimo 20 pagine. ';
-    a = Math.min(a, da + 19, l.fine);
-    umore('pensa'); const att = messaggio('lei', 'Leggo…');
-    try { for (let i = da; i <= a; i++) t += '[[' + l.libro + ', p. ' + i + ']]\n' + await l.testo(i) + '\n\n'; } catch (_) { /* pagina fuori dal PDF */ }
-    if (t.length > 6e4) { t = t.slice(0, 6e4);   // tetto di caratteri al generatore: ~20 pagine piene
-      nota += 'Testo tagliato a 60.000 caratteri. '; }
-    // pagine fuori dal PDF o scansionate (senza testo): lo dice invece di mandare un quiz vuoto
-    if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) { att.textContent = 'Pagine senza testo: prova l’OCR nel ⋯.'; umore('confusa'); return; }
-    att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.'; umore('felice');
-    CreaQuiz.daTesto({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
+      () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); if (typeof quizPagine !== 'undefined') void quizPagine(x, y, k, lettore(), messaggio, umore); });
   }
   async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'carte_pagina') {

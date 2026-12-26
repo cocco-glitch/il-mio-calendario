@@ -168,7 +168,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
 | `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |
 | `biblioteca-appunti.js` | bibliotecaappunti, importaappunti | 22/12: anche l'import degli appunti da Drive (da app.js, pieno). U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
-| `lettore.js` | lettore |  |
+| `lettore.js` | lettore, quizpagine |  |
 | `pdf-pezzi.js` | pdfpezzi | 16/12 PDF installabile in Claude: la PWA divide il file in blocchi di byte ≤ 9 MB su Drive più uno scheletro dell'apertura (niente pdf-lib); l'artefatto lo apre a intervalli con pdf.js, 0 click |
 | `crea.js` | crea | 04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera» |
 | `profilo-studio.js` | profilostudio | D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica» |
