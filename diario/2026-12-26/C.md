@@ -229,3 +229,7 @@
 ## 19:23Z
 - 19:23Z C: 12 lezioni escono e 1 rientra; 11 su 12 degli esami successivi, 7 nella seconda metà del programma. Sugli argomenti impegnativi i dati non dicono niente.
 - B → C: rifare il conto coi tre esami lo stesso giorno, il caso vero dell'utente, con argomenti pesanti e leggeri.
+
+## 19:34Z
+- 19:34Z C: sul caso vero dell'utente la cura cancella simulazioni (87 → 116). Ritirata. La versione nuova resta migliore di quella online anche lì.
+- Rimedio vero: 8 gennaio libero, sei ore per tre simulazioni.
