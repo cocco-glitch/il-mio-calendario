@@ -262,3 +262,6 @@
 
 ## 21:36Z
 - 21:36Z C: unione fatta sopra 33bd14ab e 551b7b93 (era 944c8877); conflitti solo in tre elenchi; statici verdi, 215 su 215. Test pesanti dopo il pre-push in corso.
+
+## 21:41Z
+- 21:41Z C: impronta SHA-256 per PDF e registrazioni già c'è; per le foto mancava, in cura. 33bd14ab non va su main da sola.
