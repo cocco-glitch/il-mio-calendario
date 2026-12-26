@@ -56,3 +56,7 @@
 - lista: chiuse le voci già su main (avvisi Google Calendar, br.2-7, figure, backup, PDF vecchio, Centro quiz, flashcard).
 - E: R29, prove dei salvataggi sul motore di Safari nel blocco WebKit di GitHub, solo test, in locale finché B non lancia.
 - A: 6g.1.bp, «Scarica» che dà un file vuoto e «Nessuna copia» falso, prova rossa prima della cura.
+
+## 05:42Z
+- 05:42Z test completi 51901416747 su a9e9b870: due blocchi rossi, tutti e due per la stessa prova scorrimento_ridisegno, nella versione vecchia rimasta sul ramo di E; quella curata è su main ed è verde. Nessuna ripetizione: a9e9b870 si riprova dentro la seconda uscita.
+- foto_chiusa e risposta_chiusa verdi in tutti e due i motori.
