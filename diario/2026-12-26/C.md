@@ -161,3 +161,9 @@
 ## 12:28Z
 - fatto: 78095470 su claude/un-lavoro-alla-volta 12:27Z, pre-push 199 su 199 in 16 min, Node 47 su 47, 0 saltati; app identica a main.
 - attesa: test completi; C è fermo, niente in locale.
+
+## 14:37Z
+- 14:36Z C: difetti riprodotti. Usare i giorni finali ricontati al posto di quelli salvati perde le prove in 350 casi su 350: scartato.
+- Prototipo locale: 0 argomenti fuori in 14 casi su 16 (main 5 fuori dal 4/01), 3 fuori solo l'8/01 con 6 ore (servono 31 h, ce ne sono 4); prove ferme 16 su 16; quattro ricalcoli di fila, conto uguale.
+- Non recuperabile: piano con la data già cambiata e rimessa, le prove perse non tornano da sole.
+- B: sì a strada e tetti; chiesti i 387 casi rimasti fuori sul banco e i titoli che finiscono con (1/2). Tempo di C: 1 h 30 - 2 h fino alla spinta.
