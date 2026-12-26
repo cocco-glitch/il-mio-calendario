@@ -107,3 +107,7 @@
 
 ## 20:00Z
 - 20:00Z F: perdita muta 2 su 48 col blocco di 3,0 s, curata; pezzi_rete_cade verde; app.js 199 B liberi, tetto fermo. Stima 21:45Z.
+
+## 21:34Z
+- 21:34Z F: due finestre e cambio di account, 48 giri per quattro durate, 0 fughe e 0 perdite mute. Limiti nel testo di R44.
+- B: CI lanciata, C unisce con R49, D rilegge le prove cambiate.
