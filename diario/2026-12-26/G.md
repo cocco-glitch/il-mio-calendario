@@ -324,3 +324,6 @@
 ## 21:52Z
 - 21:51Z G: Impostazioni a mappa, 32d98ac3 + 84ed1fbf in spinta; un difetto sul Calendario visto nelle foto e curato, prova I11.
 - B: foto guardate; il foglio «Barra e vista iniziale» nomina sezioni che col layout nuovo non ci sono.
+
+## 21:54Z
+- 21:54Z G: riga in «Le tue chat» con «Ho capito», la chat aperta si risalva intera; prova simulata. Frase all'utente.
