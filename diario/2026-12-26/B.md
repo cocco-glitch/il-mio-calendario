@@ -272,3 +272,6 @@
 ## 20:20Z
 - 20:18Z CI verde su ae34fe4f, condizione di D soddisfatta; sì dell'utente delle 19:12Z.
 - 20:19Z app dentro Claude: 115 file cambiati, 375 su 375 uguali al pacchetto. Main: pre-push in corso.
+
+## 20:21Z
+- 20:19Z G: schizzo di Impostazioni pronto. B: provato, 0 errori a 360 px, nessuno sbordo; chiesto all'utente forma e titolo (nero o lettere grigie).
