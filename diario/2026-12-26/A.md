@@ -24,3 +24,8 @@
 - i tre controlli cambiati da F: confermati; col comportamento di prima 3 rossi su 3.
 - pesi: app.js 306.391 B, motore-studio.js 33 B liberi, simula-piano.js 2.251.
 - ora: d31c4bbc di E appena è su GitHub.
+
+## 01:25Z
+- esito d31c4bbc: 20 controlli su 20, app uccisa di colpo all'avviso: 0 perse e 0 doppie con 1, 8 e 30 pagine; prima della cura perse in 5 casi su 6. Memoria piena, appunto chiuso o eliminato, foto insieme: a posto.
+- non ancora sì: «Inserite le prime 20 pagine su 30» esce prima di inserirle, 20 perse su 20 in 2 giri; già in correzione da E.
+- ora: 3eb56ca1 di F.
