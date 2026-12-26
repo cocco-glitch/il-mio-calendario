@@ -225,3 +225,7 @@
 ## 19:21Z
 - 19:21Z C: una simulazione sotto 90′ conterebbe come mancante; 31 → 2, costo 11 lezioni su 1.404. Decide l'utente.
 - CI di 02afc82f finita: 5 gruppi verdi su 6, il quinto rosso solo per annulla_altrove (corregge la riga delle 19:21Z, scritta col gruppo 4 ancora in corso).
+
+## 19:23Z
+- 19:23Z C: 12 lezioni escono e 1 rientra; 11 su 12 degli esami successivi, 7 nella seconda metà del programma. Sugli argomenti impegnativi i dati non dicono niente.
+- B → C: rifare il conto coi tre esami lo stesso giorno, il caso vero dell'utente, con argomenti pesanti e leggeri.
