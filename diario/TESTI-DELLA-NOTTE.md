@@ -41,3 +41,7 @@
 
 ## Rinviati a dopo l'11/01
 - 6g.1.x5 due file senza numeri di pagina · N49.b · br.13 unione di due dispositivi scollegati · G12 · avviso durante la copia di 30 MB · R1.a.
+
+## Notte 26→27/12/2026
+1. Avviso di memoria piena: «Non chiudere l'app. Libera spazio e torna qui: si salva da sola.» Unisce le due frasi già approvate; motivo: chi chiude l'app prima che si salvi perde la modifica (9 su 9), e D chiede che si dica (P3).
+2. Layout nuovo, in cima a Home ad accesso a Google perso: «Tocca per accedere di nuovo a Google.» (frase già nell'app). Foto da mostrare.

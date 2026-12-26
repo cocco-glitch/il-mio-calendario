@@ -311,3 +311,8 @@
 ## 22:25Z
 - 22:25Z D: riletti con 24 giri: negli 8 senza avviso la scrittura era già riuscita prima dello svuotamento; 12 su 12 rifiutate e dette; 4 avvisi di troppo, innocui.
 - Pista di D: un avviso fra finestre mandato con l'epoca non ancora letta verrebbe scartato. B → F: provarlo con un caso apposta prima dell'uscita. Per libro_altrove cade se è come sembra dal test (due dispositivi, archivio mai cancellato): a E la conferma.
+
+## 22:53Z
+- 22:52Z D: soglie P1-P11 per la memoria piena, prima del codice. Comincia il layout su f06ba747.
+- 22:52Z A: libero, niente in sospeso; 8f7b1182 e 9264ee58 (soli test) da prendere se mancano.
+- B: frase cambiata, scritta in TESTI-DELLA-NOTTE.
