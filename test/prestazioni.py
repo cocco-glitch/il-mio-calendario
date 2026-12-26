@@ -197,9 +197,14 @@ TETTI = (('rami.js', 7.25), ('rami-voci.js', 14.5), ('impostazioni-rami.js', 9),
 # 22/12 (ok utente): lezione-voce.js 5 → 5,5 KB: evidenziatore «Per frase» su iPhone e iPad, in prova. Tolto prima: il ridisegno doppio a ogni
 #   onPosition; la divisione in frasi sta in Locale con le altre regole di lingua (app.js). Se la prova non piace si toglie e il tetto torna a 5.
 # 22/12 (vale solo con l'ok dell'utente): pronuncia.js nuovo, tetto 7 KB: esce da studio-verifica.js, a voce accesa si scaricano ~8 KB in meno
+# 26/12: la firma della build (4 caratteri in fondo a ogni pezzo, build.mjs) cambia ogni volta e sposta il gzip di 2-4 B: chi ha meno di 4 B liberi è rosso o verde a caso
+#   (prepara-tutti.js: 5% di 400 firme simulate, una spinta fermata). Qui un avviso, non un rosso: il tetto resta quello; chi tocca quel pezzo toglie prima qualche byte.
+stretti = []
 for nome, tetto in TETTI:
-  kc = len(gzip.compress(open(os.path.join(RADICE, nome), 'rb').read(), 9)) / 1024
+  b = len(gzip.compress(open(os.path.join(RADICE, nome), 'rb').read(), 9)); kc = b / 1024
   ok(kc <= tetto, '%s gzip <= %g KB (%.1f KB)' % (nome, tetto, kc))
+  if 0 <= tetto * 1024 - b < 4: stretti.append('%s (%d)' % (nome, tetto * 1024 - b))
+print('  misura  AVVISO, meno di 4 B dal tetto: ' + (', '.join(stretti) or 'nessuno'))
 # 21/12 (utente, «sì a tutto»: L-B + redesign R; tetti dal mini-prompt «lezione.js 14 KB, lezione-voce.js 5 KB»): lezione.js 12 → 14 KB (posaWind,
 #   riga delle fonti), lezione-voce.js 4 → 5 KB (evidenziatore che avanza con la voce). Provato prima a togliere: niente di morto nei due chunk.
 # 16/12 (utente, R3 «Ascolta la lezione», scelta 3a: spazio senza alzare tetti): lezione-voce.js nuovo chunk, tetto 4 KB (3.699 B al primo giro: ascolto

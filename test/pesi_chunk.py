@@ -15,5 +15,6 @@ for nome, kb in (('app.js', int(app.group(1))), *tetti):
 fuori = [n + (' manca in dist/' if v is None else ': %d byte oltre il tetto' % -v) for n, v in liberi.items() if v is None or v < 0]
 stretti = sorted((v, n) for n, v in liberi.items() if v is not None and 0 <= v < 64)
 print('%d pezzi · a meno di 64 byte dal tetto: %s' % (len(liberi), ', '.join('%s (%d)' % (n, v) for v, n in stretti) or 'nessuno'))
+print('  misura  AVVISO, meno di 4 B dal tetto (la firma della build ne sposta 2-4, vedi prestazioni.py): ' + (', '.join('%s (%d)' % (n, v) for v, n in stretti if v < 4 and n != 'app.js') or 'nessuno'))
 for x in fuori: print(' FAIL ' + x)
 print('FALLITI: %d' % len(fuori) if fuori else 'TUTTO OK pesi_chunk'); sys.exit(1 if fuori else 0)
