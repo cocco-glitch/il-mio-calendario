@@ -246,3 +246,6 @@
 ## 16:22Z
 - 16:23Z G: livelli.py verde su aca9be62 (1.344 schermate), spinta partita alle 16:21Z, arrivo 16:42-16:50Z.
 - Biblioteca: biblioteca-rami.js disegna soltanto, stato e azioni restano in 07-bibliotecapagina.ts; 6-7 KB, tetto 7 KB approvato da B sul ramo; stima 1 h 30 di codice e prove più 20-25 minuti di pre-push.
+
+## 16:43Z
+- 16:43Z G: pre-push verde, 206 ok, 0 falliti; testa unica per CI e per D (B1-B20). Biblioteca cominciata, solo in locale.
