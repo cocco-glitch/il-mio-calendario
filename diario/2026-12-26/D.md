@@ -138,3 +138,10 @@
 ## 11:29Z
 - esito: R38, 491e0406 = SÌ, con test completi verdi e pacchetto identico. A1 0 su 164 (online 133), A2 0 su 133, A3 51 su 51, A4 0 su 150 nei piani vivi, A5 109 su 109 e 133 su 133, A6 solo la foto della preparazione, A7 17 su 17 (online 11 rossi); vicini 16 su 16.
 - non provato: piani a schede del sito, voci spostate a mano, iPhone, il tocco su «Inizia Simulazione».
+
+## 11:30Z
+- inizio: soglie fissate prima di vedere bozza e codice; B1-B6 invariate; un punto non raggiunto = NO.
+- B7: 266 caselle, Home e Oggi nominano la stessa attività 266 su 266; in almeno 30, dai tasti, «Inizia» fa partire quella.
+- B8: tinta gialla a 14, 7, 1 e 0 giorni, chiaro e scuro: acceso 0 su 8, spento 8 su 8.
+- B9: da «Layout di prima» al nuovo 20 su 20 in ogni caso (senza chiave, con chiave, dentro Claude, riapertura, senza rete, pezzo che non arriva).
+- B10: ogni riga della tabella vecchio → nuovo raggiunta dai tasti; una funzione che manca dalla tabella conta come non raggiunta.
