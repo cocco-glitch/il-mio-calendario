@@ -321,3 +321,6 @@
 ## 22:51Z
 - UTENTE 22:50Z: «si da adesso overnight mode con il solito assetto nessuna conferma da parte mia e libero arbitrio su alzare tetti e modifiche drive con il backup per quelle rischiose». «si» = frase della memoria piena.
 - B: regole in LEGGIMI, «Notte 26→27/12»; ordine in DA-FARE. Contenitore riavviato alle 22:49Z: attese dei test ricreate, nessun file perso.
+
+## 23:14Z
+- 23:14Z CI 1ac27731: WebKit, due_finestre: dati tutti verdi (A, B, F); rosso solo «nessun errore di pagina» in A. A F. C aspetta quel commit prima di spingere.
