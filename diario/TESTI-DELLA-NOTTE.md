@@ -45,3 +45,4 @@
 ## Notte 26→27/12/2026
 1. Avviso di memoria piena: «Non chiudere l'app. Libera spazio e torna qui: si salvano da sole.» (il soggetto è «le modifiche») Unisce le due frasi già approvate; motivo: chi chiude l'app prima che si salvi perde la modifica (9 su 9), e D chiede che si dica (P3).
 2. Layout nuovo, in cima a Home ad accesso a Google perso: «Tocca per accedere di nuovo a Google.» (frase già nell'app). Foto da mostrare.
+- **R49, PDF presi da Drive (B, 23:34Z del 26/12)**: «Su Drive non trovo più una copia uguale di questi PDF: A, B, C e altri 2. Quella qui può essere l'unica: se continui si perde. Se li hai messi nel cestino di Drive, ripristinali prima.» Con uno solo, al singolare. Nel cambio di account, dove ci si ferma, senza «se continui si perde».

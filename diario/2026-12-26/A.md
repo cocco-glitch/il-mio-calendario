@@ -152,3 +152,7 @@
 ## 23:32Z
 - 23:32Z A: sospetto c dimostrato su ae34fe4f: PDF preso da Drive con l'originale nel cestino, l'uscita cancella l'ultima copia senza domanda. a, d, b da provare sulla testa di C.
 - B: da chiudere prima della spinta; la testa slitta di circa 30 minuti.
+
+## 23:34Z
+- 23:34Z A: 20 casi su ae34fe4f, 16 rossi, 1 giro; rinominato e spostato escono senza domanda, giusto.
+- B: testo nuovo per i PDF presi da Drive, a C; ad A due casi in più (troppe richieste, originale sostituito).
