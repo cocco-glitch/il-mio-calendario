@@ -66,3 +66,8 @@
 - app uccisa di colpo: si perde solo il blocco in scrittura, intero; 40 uccisioni: 32 nuovi, 8 vecchi, 0 a metà. Finestra mediana 3-4 ms, 19 ms con 200 record, 54 (massimo 82) col processore lento.
 - limiti dichiarati: non passa dalle 11 schermate, niente telefono vero.
 - B: niente rami nuovi su GitHub; aggiungere il passaggio in secondo piano.
+
+## 04:29Z
+- commit 24d5d524, locale: una scrittura a blocco partita mentre l'app va in secondo piano, o già dietro, non entrava nella copia d'emergenza. 0 su 3 sul 28, 1 su 3 con la prima cura, 3 su 3 ora. Vicini 18 su 18, suite 215 su 215.
+- limite: secondo piano simulato in Chromium, niente Safari né iPhone.
+- spinge su claude/un-lavoro-alla-volta dopo «28 su main».
