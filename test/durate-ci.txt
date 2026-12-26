@@ -384,7 +384,6 @@ spazio_dispositivo 2 c
 quiz_perche 6 c
 fine_passo_ics 16 c
 ponte_dati 5 c
-ponte_scrittura 20 m
 studio_redesign 1 c
 finequiz_redesign 3 c
 studiaora_redesign 2 c
@@ -752,8 +751,6 @@ audio_appunto_riaperto 30 m
 perdita_muta 32 m
 scritto_intanto 14 m
 audio_copia_chiusa 36 m
-file_appunto_chiuso 90 m
-file_appunto_chiuso 100 m
 quiz_blindato 75 m
 quiz_blindato 110 m
 quiz_blindato 125 m
@@ -784,3 +781,5 @@ pdf_registro 12 m
 gcal_interrotto 60 m
 tagli_simulazione 30 m
 importa_scritto 25 m
+file_appunto_chiuso 100 m
+ponte_scrittura 20 m
