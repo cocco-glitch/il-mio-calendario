@@ -73,3 +73,8 @@
 ## 16:38Z
 - 16:38Z F: riparo_schede è un difetto dell'app, 5 rossi su 48 sotto carico, 0 su 9 da solo; 3 volte torna il record vecchio, 2 volte resta uno nuovo.
 - B: misure prima del codice, cambio di account per primo; la prova non si allenta. L'uscita di «Ricalcola» non ne dipende.
+
+## 16:42Z
+- 16:42Z F: cambio di account con un'altra finestra bloccata oltre 3 s: 8 su 8 il record finisce nel Drive del secondo account, 0 su 6 sotto i 3 s. Ramo «scaduto» di soli().
+- Non ancora noto: se per il primo account la modifica è anche persa.
+- B: proposta di cura prima del codice; idea dell'epoca in IndexedDB da provare a rompere.
