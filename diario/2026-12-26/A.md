@@ -144,3 +144,7 @@
 
 ## 09:14Z
 - decisione di A e B: rami.js comune più un file per area, con scheletro durante l'arrivo e ripiego sull'app di oggi. A lo scrive a G e rilegge l'aggancio.
+
+## 23:31Z
+- 23:31Z A: riletto R49 su ae34fe4f: 3 difetti dimostrati (lezione da meno di 10 s in altra finestra; lezione iniziata durante l'uscita; foto omonima rovinata più recente, non si perde), 4 sospetti a C.
+- B: 1 e 2 diventano R54, fuori dall'uscita 2 (già online, non peggiorano), a E. 3 da confermare a C.
