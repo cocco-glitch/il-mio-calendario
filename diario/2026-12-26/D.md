@@ -270,3 +270,7 @@
 ## 19:01Z
 - 19:00Z D: nessun difetto nuovo. 12 prove perse su 54 casi, sempre il cumulativo di Biology del 9/01 a calendario stretto, sempre dette. «Conferma» presto: 27 casi, 0 doppi salvataggi, «Annulla» 19 su 19.
 - Le prove possono accorciarsi: 170 casi contro 117 online. Da dire all'utente.
+
+## 19:12Z
+- 19:12Z D: SÌ a 02afc82f quando la CI è verde. C2 resta NO formale: 12 prove perse su 54 casi, tutte dette. In 8 casi stretti, da 7 giorni in giù, uno o due piani restano con sole prove e ripassi: l'anteprima lo dice.
+- Layout: su S13 e R7 le asserzioni valgono, il caso vuoto è provato in inizia_rami I1.
