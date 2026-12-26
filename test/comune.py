@@ -301,3 +301,22 @@ def conferma_ricalcolo(pg):
     if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
     pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
     return fuori
+
+
+# Aiuti per le prove «l'app va dietro o viene chiusa» (26/12/2026, R29). Solo eventi standard, nessuna sessione CDP: girano anche in WebKit, il motore di iPhone e iPad.
+# Tre uscite: «dietro, disco lento» = passa in secondo piano con le scritture ancora aperte e il sistema la toglie (senza pagehide, come fa iOS); «dietro» = lo stesso col disco
+# com'è; «via» = si va davvero su un'altra pagina, con il pagehide del browser. In secondo piano è simulato solo il segnale (visibilitychange): il resto è il browser.
+USCITE = ('dietro, disco lento', 'dietro', 'via')
+LENTA = """ms => { const tx0 = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (st, modo, ...a) { const t = tx0.call(this, st, modo, ...a);
+  if (modo === 'readwrite') { const s = t.objectStore([].concat(typeof st === 'string' ? st : [...st])[0]), z = Date.now(), gira = () => { if (Date.now() - z < ms) try { s.count().onsuccess = gira; } catch (_) {} }; gira(); } return t; }; }"""
+DIETRO = """() => { for (const [k, v] of [['visibilityState', 'hidden'], ['hidden', true]]) Object.defineProperty(document, k, { get: () => v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }"""
+def apri_app(ctx, url):
+    pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.goto(url); pg.wait_for_selector('.tabbar'); return pg
+def testimone(pg):   # già sul disco prima di cominciare: se manca dopo, è la prova a non funzionare in questo browser, non l'app
+    pg.evaluate("async () => { localStorage.setItem('prova-testimone', 'si'); Stato.salva({ id: 'ap-testimone', type: 'appunto', titolo: 'Testimone', testo: 'Era già salvato.', creato: '2026-12-25' }); await Stato.scritto(); }")
+def esci_e_riapri(ctx, pg, uscita, url):
+    """Chiude nel modo chiesto e riapre: (pagina nuova, il testimone c'è, errori di prima)."""
+    if uscita == 'via': pg.goto('about:blank')
+    else: pg.evaluate(DIETRO)
+    er = pg.er; pg.close(); nuova = apri_app(ctx, url)
+    return nuova, nuova.evaluate("() => localStorage.getItem('prova-testimone') === 'si' && !!Stato.prendi('ap-testimone')"), er
