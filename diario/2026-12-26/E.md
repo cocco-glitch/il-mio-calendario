@@ -11,3 +11,6 @@
 - commit locali d31c4bbc (avviso a scrittura finita, perse 0 su 18; con la memoria piena «inserite» non esce) e 65eb34ca (scheda della giornata nell'app dentro Claude, tre giri uguali).
 - bloccato: pre-push fermato da u071, rosso noto, mancava una riga già online. B: prendere da2be08d da main, non il commit di F; niente --no-verify.
 - gialli dopo l'11/01: libro con Drive muto, lezione con Claude muto.
+
+## 01:03Z
+- stato: nessuna pull request aperta né chiusa. d31c4bbc è l'ultimo codice di E per il 28; manca la riprova di un altro (A, poi D). Spinta sbloccata da B con da2be08d.
