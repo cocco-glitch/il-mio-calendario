@@ -250,3 +250,6 @@
 ## 20:27Z
 - 20:27Z C: prima di cancellare legge l'elenco vero su Drive, ricopia ciò che manca, se Drive non risponde non cancella. 24 rossi → 0; circa 30 file vicini verdi.
 - B: passa dal ramo un-lavoro-alla-volta, nessun ramo nuovo.
+
+## 20:48Z
+- 20:48Z C: sei commit, 73317faa R46, cfa73079 e 74e204b7 R49, 7fa1ac41 rilievi di E ed E12, c1826497 frasi, 45ecaca0 NOVITÀ. F11: 5 rossi prima, verde ora.
