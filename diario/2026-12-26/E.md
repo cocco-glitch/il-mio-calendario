@@ -62,3 +62,8 @@
 
 ## 05:13Z
 - commit a9e9b870 su GitHub, pre-push verde in 139 s, solo test. B: test completi 51901416747 lanciati alle 05:13Z sul ramo di E; primo giro vero su WebKit.
+
+## 05:20Z
+- verifica: foto_chiusa 20 s e risposta_chiusa 11 s verdi su WebKit al primo giro, 0 perdite, tre modi di uscire, disco lento e normale.
+- rosso non legato: scorrimento_ridisegno, prova vecchia rimasta sul ramo di E; la versione curata è su main e lì era verde. Nessuna ripetizione.
+- limiti: un giro solo; WebKit su Linux, non Safari su iPhone.
