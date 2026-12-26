@@ -39,12 +39,52 @@ const IMPEGNI_PROVA = [[0, '09:00', '11:00', 'Lezione di Biologia'], [0, '18:30'
 // promemoria: [giorni da oggi, o null senza data; titolo; già fatto]
 const PROMEMORIA_PROVA = [[-3, 'Restituire il libro in biblioteca'], [-1, 'Rispondere alla segreteria'], [0, 'Stampare gli appunti'], [2, 'Comprare i quaderni'], [9, 'Controllare il regolamento dell’appello straordinario e i documenti da portare'], [null, 'Sistemare la scrivania'], [-2, 'Pagare la mensa', true]];
 
+// libri: [id, materia, cartella dove sta se non è quella della materia, titolo, argomenti, altro]. Titoli lunghi, volumi dallo stesso inizio e un nome di file senza spazi: sono i casi che rompono i riquadri.
+const LIBRI_PROVA = [
+  ['cel', 'Biologia', '', 'Biologia della cellula', ['La cellula e i suoi confini', 'Membrane e trasporto', 'Enzimi e metabolismo'], { preferito: true }],
+  ['gen', 'Biologia', '', 'Genetica', []],
+  ['pri', 'Biologia', '', 'Principles of Cell Biology and Laboratory Practice, International Edition', ['Membranes and transport', 'Enzymes and metabolism']],
+  ['app', 'Biologia', '', 'Appunti_del_corso_lezioni_01-12_compresso_OCR', []],
+  ['mic', 'Biologia', 'lab', 'Guida al microscopio ottico', ['Le parti del microscopio', 'Preparare un vetrino']],
+  ['sic', 'Biologia', 'sicurezza', 'Regole di sicurezza', []],
+  ...['Manuale di storia contemporanea, volume primo', 'Manuale di storia contemporanea, volume secondo', 'L’Ottocento in Europa', 'Le rivoluzioni del 1848', 'L’unità d’Italia nei documenti', 'La società di massa e la seconda rivoluzione industriale in Europa e negli Stati Uniti', 'La Grande guerra', 'Il primo dopoguerra', 'La crisi del 1929', 'Atlante storico'].map((t, i) => ['st' + i, 'Storia contemporanea', '', t, i ? [] : ['L’Europa dopo il 1815', 'Le rivoluzioni del 1848']]),
+  ['en1', 'English literature', '', 'A Short History of English Literature, volume 1', ['The rise of the novel', 'Romantic poetry']],
+  ['en2', 'English literature', '', 'A Short History of English Literature, volume 2', []],
+  ['sta', 'Statistica', '', 'Statistica descrittiva', []], ['neu', 'Neuropsicofarmacologia', '', 'Introduzione alla neuropsicofarmacologia', []], ['dis', 'Dispense del corso integrato di scienze umane', '', 'Dispensa di metodologia', []],
+  ['spa', '', '', 'Dispensa senza cartella', []],
+];
+// cartelle fatte a mano: [id, nome, dentro quale]
+const CARTELLE_PROVA = [['lab', 'Laboratorio', 'Biologia'], ['sicurezza', 'Sicurezza e strumenti', 'lab'], ['vuota', 'Da riordinare', '']];
+/** Un PDF vero, una pagina per testo: titolo e righe. Così «Leggi» apre qualcosa. */
+function pdfProva(pagine) {
+  const L = x => x.replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[^\x20-\xff]/g, '-').replace(/[\\()]/g, '\\$&'), o = [], n = pagine.length;
+  o.push('<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Count ' + n + ' /Kids [' + pagine.map((_, i) => 4 + i * 2 + ' 0 R').join(' ') + '] >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  pagine.forEach(([t, ...righe], i) => { const s = 'BT /F1 16 Tf 56 760 Td (' + L(t) + ') Tj /F1 12 Tf 0 -34 Td 18 TL ' + righe.map(r => '(' + L(r) + ') Tj T*').join(' ') + ' ET';
+    o.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + (5 + i * 2) + ' 0 R >>', '<< /Length ' + s.length + ' >>\nstream\n' + s + '\nendstream'); });
+  let f = '%PDF-1.4\n'; const dove = o.map((x, i) => { const d = f.length; f += (i + 1) + ' 0 obj\n' + x + '\nendobj\n'; return d; }), x = f.length;
+  f += 'xref\n0 ' + (o.length + 1) + '\n0000000000 65535 f \n' + dove.map(d => String(d).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer << /Size ' + (o.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF';
+  return Uint8Array.from(f, c => c.charCodeAt(0));
+}
+/** I libri coi loro PDF, come se fossero stati scelti da questo dispositivo, e le cartelle. Torna l'id del PDF di ogni libro. */
+async function seminaLibri(s) {
+  await caricaBibliotecaUI(); const pdf = {}, dove = {}, qui = x => dove[x] || (Cartelle.tutte().find(c => c.nome === x) || {}).id || '';
+  const metti = async (nome, pagine) => { const b = pdfProva(pagine), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''); if (!await PdfCache.conserva('locale-' + h, b, h)) throw Error('i PDF di prova non si salvano'); return { id: 'locale-' + h, nome: nome + '.pdf', versione: h, pagine: pagine.length }; };
+  for (const [id, materia, , nome, indice, altro] of LIBRI_PROVA) {
+    const p = await metti(nome, [[nome, 'Libro inventato per la prova.'], ...(indice.length ? indice : ['Prima parte', 'Seconda parte']).map(t => [t, 'Qui ci sarebbe il testo del capitolo.', 'Questa pagina serve solo a provare la lettura.'])]); pdf[id] = p.id;
+    s({ id: 'lb-prova-' + id, type: 'libro', nome, materia, fonte: 'auto', mappa: null, pdf: [p], ...(indice.length ? { indice: indice.map((capitolo, i) => ({ capitolo, pagina: i + 2 })) } : {}), ...altro });
+  }
+  const via = await metti('Vecchia dispensa', [['Vecchia dispensa', 'Questo file sta nel cestino.']]); s({ id: 'lb-prova-via', type: 'libro', nome: 'Vecchia dispensa', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [], pdfCestino: [{ ...via, via: Date.now() - 864e5 }] });
+  for (const [id, nome, padre] of CARTELLE_PROVA) { dove[id] = 'ct-prova-' + id; s({ id: dove[id], type: 'cartella', nome }); if (padre) { const p = qui(padre); if (!p) throw Error('manca la cartella ' + padre); s({ id: 'posto-' + dove[id], type: 'posto', dove: p }); } }
+  LIBRI_PROVA.filter(l => l[2]).forEach(l => s({ id: 'posto-lb-prova-' + l[0], type: 'posto', dove: dove[l[2]] }));
+  return pdf;
+}
+
 /** «Oggi» come lo si vuole vedere: 0 da fare, 0.5 a metà, 1 finito. Si segnano le voci in ordine d'orario, dei tre piani insieme. */
 function segnaOggi(quanto) {
   const o = ymd(oggi()), l = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.min && !v.isBuffer && Studio.dataVoce(v, g, p.id) === o))).sort((a, b) => (a.ora || '99') < (b.ora || '99') ? -1 : 1);
   l.slice(0, Math.round(l.length * quanto)).forEach(v => Studio.segna('step-' + v.k, { fatta: true, data: o }));
 }
-/** Riempie l'app: materie, piani con i giorni fatti e saltati, esami, quiz, carte, una lezione a metà, un appunto, gli impegni. */
+/** Riempie l'app: materie, piani con i giorni fatti e saltati, esami, quiz, carte, una lezione a metà, un appunto, gli impegni, i libri. */
 async function semina() {
   await Studio.pronto(); await caricaMotoreStudio(); await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); await ArchivioQuiz.pronto();
   const s = r => Stato.salva({ updatedAt: 0, ...r }, true), giorno = n => ymd(piuGiorni(oggi(), n)), V = window.Date, UN = 864e5;
@@ -75,9 +115,10 @@ async function semina() {
     dd.forEach((_, k) => s({ id: 'sq-' + id + '-' + k, type: 'statq', sk: id, n: 1, ok: k < giuste ? 1 : 0, esito: k < giuste, ultima: giorno(-2) })); Studio.segna(id, { fatta: true, data: giorno(-2), punteggio: Math.round(100 * giuste / dd.length) }, false); }
   for (const [pid, i, cc] of CARTE_PROVA) { const m = creaMazzoPiano(pid, 'U' + (i + 1), PIANI_PROVA.find(x => x.id === pid).unita[i]);
     cc.forEach(([f, r], k) => { const id = 'ca-' + pid + '-' + k; s({ id, type: 'carta', mazzo: m, f, r, tipo: 'base' }); if (k < 3) s({ id: 'mem-cr-' + id, type: 'memoria', er: 'carta:' + id, d: 5, s: 3, due: giorno(k - 1), ultimo: giorno(k - 4), log: [] }); }); }
+  const pdf = await seminaLibri(s);
   const bio = Studio.pkPiani().find(p => p.id === 'ai-prova-bio'), prima = bio.giorni.flatMap(g => g.voci).find(v => v.uid === 'U3' && v.livelloCognitivo === 1);
-  s({ id: 'lz-prova', type: 'lezione', v: 1, fileId: 'prova', pagine: [1, 2, 3], titolo: 'Enzimi e metabolismo', materia: 'Biologia', livello: 'media', pos: 1, piano: prima?.k, schermate: [
-    ['Che cosa fa un enzima', 'Un enzima abbassa l’energia che serve a far partire una reazione.\n\nNon si consuma: finita una reazione, ne comincia un’altra.'], ['Il sito attivo', 'La molecola su cui l’enzima lavora si lega in un punto preciso, il sito attivo.\n\nLa forma conta: se cambia, l’enzima lavora meno.'], ['Che cosa lo rallenta', 'Temperatura e pH troppo lontani dal valore adatto cambiano la forma dell’enzima.']].map(([concetto, testo], k) => ({ concetto, pagine: [k + 1], testo, livello: 'media', altri: {}, domande: [] })) });
+  s({ id: 'lz-prova', type: 'lezione', v: 1, fileId: pdf.cel, pagine: [2, 3, 4], titolo: 'Enzimi e metabolismo', materia: 'Biologia', livello: 'media', pos: 1, piano: prima?.k, schermate: [
+    ['Che cosa fa un enzima', 'Un enzima abbassa l’energia che serve a far partire una reazione.\n\nNon si consuma: finita una reazione, ne comincia un’altra.'], ['Il sito attivo', 'La molecola su cui l’enzima lavora si lega in un punto preciso, il sito attivo.\n\nLa forma conta: se cambia, l’enzima lavora meno.'], ['Che cosa lo rallenta', 'Temperatura e pH troppo lontani dal valore adatto cambiano la forma dell’enzima.']].map(([concetto, testo], k) => ({ concetto, pagine: [k + 2], testo, livello: 'media', altri: {}, domande: [] })) });
   s({ id: 'ap-prova', type: 'appunto', titolo: 'Dubbi da chiedere a lezione', testo: 'Perché la meiosi ha due divisioni?\n\nRivedere: differenza fra osmosi e diffusione.', creato: giorno(-3) });
   await Stato.scritto();
 }
