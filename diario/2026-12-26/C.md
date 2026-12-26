@@ -201,3 +201,7 @@
 ## 17:35Z
 - 17:35Z C: 5be925aa (cura della CI) più R45, che ora decide sul piano nuovo. piano_integro 40 semi verde; 54 casi, 12 prove perse (18), 618 lezioni (617); frase del cumulativo 12 su 12 quando serve, 0 su 42 negli altri. F9 rossa prima, verde ora.
 - Tetto piano-crea.js 13,6 → 13,8 KB, sì di B. C5a-C5e in corso, bundle entro le 18:45Z.
+
+## 18:02Z
+- 18:01Z C: C5b dal foglio, app online fino a 166 voci diverse fra un giro e l'altro, prove 10 → 8 al terzo giro in un caso; ab72002d fino a 163. Tre cause curate; C5a 90/90, C5b-C5e 45/45 in locale. Suite e 54 casi in corso.
+- B: sì al commit 2 (07-adattapiano.ts).
