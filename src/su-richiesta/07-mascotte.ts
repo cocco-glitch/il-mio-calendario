@@ -281,7 +281,7 @@ const Mascotte = (() => {
       puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
       l && l.id && (IN_ARTEFATTO || lezioneDi(l.id, p)) ? { t: 'Lezione con Wind da qui', ic: 'ai', f: () => { apri(); schedaLezione(); } } : null,   // L4: al posto di «Quiz su questa pagina» (resta da «Quiz su più pagine…» e dalla chat)
       pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
-      pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => { const r = rami(); if (r) r.studia(); else apriStudiaOra(); } },
+      pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => rami() ? rami()!.studia() : apriStudiaOra() },
       { t: 'Come si usa l\'app?', ic: 'salvagente', f: () => apri('Cosa posso fare in questa schermata?') },
     ];
   }
