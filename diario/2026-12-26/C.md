@@ -27,3 +27,8 @@
 - commit 16081347, locale: uniti 3eb56ca1 e 946fb1ad senza conflitti; NOVITÀ sui tagli inserita, 12 righe.
 - pesi: app.js 307.849 su 308.224, aiuti.js 12.179 su 12.288, motore-studio.js 24 B liberi. Suite 215 su 215, cricchetti 6 su 6.
 - passata larga di 403 test in corso, 0 rossi finora. Su GitHub al più tardi verso le 03:00Z.
+
+## 01:53Z
+- spinta: 156bf1a4 da main dc1f3dec, con E fd231f1d e F 946fb1ad. Pre-push dalle 01:53Z, 57 test browser e 47 Node, fine 02:15-02:25Z. Primo tentativo delle 01:49Z rifiutato da git perché il ramo non discendeva da main: unito main, contenuto identico.
+- prova: 8 vicini su 8 per E, 7 su 7 per F, suite 215 su 215, cricchetti 6 su 6. Passata larga fermata a 34 test su 403, 0 rossi: per il resto contano i test completi.
+- B: a D i sei punti da leggere per primi; a G scene, limiti e 17 giorni; a F le sue tre prove.
