@@ -87,3 +87,8 @@
 ## 05:29Z
 - commit e7d477fe, locale, sopra d153ced8: 6662ce2a e 1a871f0a (E), 4e50049e, 7b76ec03 e 14aafb5e (A), e7d477fe (NOVITÀ). 22 vicini su 22, suite 215 su 215.
 - attesa: tre commit di A fino alle 06:15Z, poi pre-push dopo «prima su main».
+
+## 05:50Z
+- commit d750b03f, sopra d153ced8, non ancora su GitHub: prove di E, WebKit, archivio, script di Google, app dentro Claude, banca, NOVITÀ; separati.
+- verifica: guasto_una_volta verde, pesi e cricchetti verdi. Spinta prevista 06:05-06:15Z.
+- ricevuto: poi codice chiuso fino all'11/01.
