@@ -277,3 +277,8 @@
 
 ## 19:20Z
 - 19:20Z D: curati i difetti di aca9be62; un caso nuovo sui ripassi tutti giusti, a G. Interruttore spento: 12 schermate su 12 identiche a online.
+
+## 19:38Z
+- 19:37Z D: danno ai dati già online, vedi R49. Utente avvisato: non svuotare «Calendario personale/Biblioteca app» su Drive.
+- Biblioteca nuova: L3 e L4 sì, 600 mosse senza perdite.
+- Cura a C, soglie a D prima del codice.
