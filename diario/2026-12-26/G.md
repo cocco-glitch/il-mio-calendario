@@ -256,3 +256,8 @@
 
 ## 17:16Z
 - 17:16Z CI 51977208255: 9 lavori su 10 verdi; studio_rami S3 rosso nel gruppo 4/6, -78 px a due altezze. A G: riprodurre prima di correggere, prova non allentata. D continua sulle altre soglie.
+
+## 17:27Z
+- 17:27Z G: studio_rami S3, «Altre» a 640,36 px qui e 639,95 in CI; stesso rosso spostando la mappa di 0,41 px. Prova corretta, soglie uguali, rossa se l'app salta di 40 px. ae7cd068 in pre-push.
+- Biblioteca, 14 controlli sui file verdi con Drive simulato: 50 PDF insieme, copia ferma a 23 su 50 e ripresa, cestino e «Annulla».
+- B: niente CI su ae7cd068; una testa sola con cure e Biblioteca.
