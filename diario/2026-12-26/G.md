@@ -117,3 +117,7 @@
 ## 10:05Z
 - fatto: «Impostazioni» una volta sola, con prova; fondo della Home sempre sopra la barra (88 px, 115 px col testo x1,3); trasparenza uguale al layout di oggi. Foto aggiornate nella stessa pagina.
 - peso: app.js 308.176 B, rami.js 6.163 B. Attesa: fine del pre-push della Home (59 verdi alle 10:05Z), poi main con R38.
+
+## 10:24Z
+- commit locali: fa63b8ac barra, 79737ead alleggerimento (22 byte tolti). barra_rami e home_rami verdi.
+- attesa: fine del pre-push verso le 11:13Z, poi unione con main.
