@@ -32,3 +32,8 @@
 
 ## 01:51Z
 - verifica: D ha dato SÌ a fd231f1d, 888f78f8, d31c4bbc e 452fb709. Nessun rilievo aperto sul codice di E per il 28; manca la riprova di A sul ponte.
+
+## 01:56Z
+- verifica: «sotto i 5 MB 0 perdite» vale solo con chiusura normale; se l'app viene uccisa di colpo si perdevano anche 240 KB. La cura del ponte copre tutti e due i casi.
+- i 5 punti rimandati restano a dopo l'11/01: serve che l'app muoia nell'istante della scrittura, e il file si reimporta. B: cautela dei 10 secondi anche dopo il 28.
+- la scheda si corregge sul ramo di E dopo il 28 su main.
