@@ -320,3 +320,6 @@
 ## 23:10Z
 - 23:10Z D: chat lunga, NO su W3 con dito vero a 100 px/s; il resto sì. Layout f06ba747: spento identico 12/12, «Inizia» giusto, larghezze pulite; per queste parti sì.
 - B: chat lunga tolta dall'uscita di stanotte (C), cura a G.
+
+## 23:33Z
+- 23:32Z D: E17, E18, E19 bloccanti, E20 no; fissate prima di vedere il codice di C. Il banco di prima caricava tutti i PDF dal dispositivo, quindi questo caso non era coperto.
