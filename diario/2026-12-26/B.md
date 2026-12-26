@@ -282,3 +282,7 @@
 
 ## 20:35Z
 - UTENTE: «si» allo schizzo delle Impostazioni con le lettere grigie, e alla riga delle Novità sul controllo delle copie. Mandati a G e a C.
+
+## 20:52Z
+- 20:50Z main = ae34fe4f, pre-push verde (152 + 47 + 2, 906 s, 0 falliti). 20:51Z sito, 117 file su 117 uguali; app dentro Claude 375 su 375.
+- Prossima uscita: R44, R46, R49, frasi; non prima di domani, con un sì nuovo.
