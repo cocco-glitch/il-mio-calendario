@@ -32,3 +32,9 @@
 - commit su GitHub: 5e290a2a e 3eb56ca1. «Annulla» dopo quiz misto o simulazione toglie anche i conteggi delle domande, pure dopo aver riaperto l'app; il voto arrivato da un altro dispositivo resta. 2 rossi prima, verdi ora.
 - verifiche: 114 vicini su 114, Node 215 su 215; motore-studio.js 23 B liberi. concetti.mjs riga 363 più stretta, da confermare ad A.
 - domanda: stesso difetto nei quiz delle schede del sito. B: sì, commit a parte.
+
+## 01:34Z
+- commit 946fb1ad su GitHub: «Annulla» toglie i conteggi anche nelle schede del sito e nella verifica dei concetti (trovata facendo l'elenco). 2 rossi prima, verdi ora; guardia nuova in concetti.mjs.
+- elenco: i conteggi li scrive solo 07-quizapp.ts, i suoi 4 salvataggi passano tutti la funzione. Lezione e quiz HTML di Drive: letti, non provati.
+- 115 vicini su 115, Node 215 su 215.
+- stato: fermo fino alla testa del 28.
