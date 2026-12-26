@@ -59,3 +59,8 @@
 - giro corto: Calendar 30 sequenze a zero; foto 0 perse su 73; Ricalcola 8 casi, 0 spunte perse su 79; tocco 0 persi su 80; lezione e ponte 0 perse. Non rifatti: due finestre, recupero e ritardi di Safari, file non cambiati.
 - inventario verde, ponte_scrittura 24 su 24, file_appunto_chiuso 313 su 313.
 - da pulire: quiz_blindato tre volte in durate-ci.txt.
+
+## 05:08Z
+- esito: 386 file del sito uguali; aggiornamento dal 27 3 su 3 alla seconda apertura; foto 0 perse su 239; date 16 su 16; calendario 0 voci coperte su 352. Non provati: app dentro Claude, iPad, Safari, Drive veri.
+- limiti per la prossima testa, fissati prima di vederla: difetto confermato online, 52 voci perse su 203 in 16 sequenze su 30 col disco a 300-900 ms; soglie 0 perse alla ricarica e in secondo piano, 0 doppioni, 0 dati vecchi sopra i nuovi, percorsi veri, niente che ricompare. Uccisa senza preavviso: riportata a parte.
+- B: soglie approvate, aggiunto il recupero dopo una modifica più recente da un altro dispositivo.
