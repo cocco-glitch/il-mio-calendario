@@ -4,12 +4,13 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 >
 > Storico completo fino al 18/12/2026 sera (1,1 MB, 7.000 righe, voci 1–157): `00 - HANDOFF-STORICO (fino al 18-12-2026).md`, stessa cartella. Si consulta per numero di voce, non si legge all'avvio.
 
-## 1. Stato (26/12/2026, 02:00Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
+## 1. Stato (26/12/2026, 09:25Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
 
 - **Ruoli** in `00 - RUOLI-SESSIONI.md`: A architettura e secondo controllo, B coordinamento, C dati e piano, D verifica (sola lettura), E Biblioteca, foto e ponte, F quiz e Oggi, G interfaccia nuova N59 (sola lettura). **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
 - **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo di ogni sessione (scrive B). `LEGGIMI.md` = regole; `TESTI-DELLA-NOTTE.md` = testi decisi da B di notte, da leggere all'utente al mattino.
-- **MAIN = `d153ced8`** (uscita del 28 più la prima di sole correzioni, online dal 26/12 alle 06:02Z), sito `8857001661` e artefatto 39bdc108 = `1798264046-2876` uguali. Seconda di correzioni in preparazione; poi codice chiuso fino all'11/01 salvo perdite di dati o blocchi allo studio. Se il diario è più recente di questo file, vale il diario.
-- **Uscita di sole correzioni** in preparazione su `claude/un-lavoro-alla-volta` (C): modifiche «a blocco» perse se si chiude o si cambia app mentre salvano, messaggio «Importato», scelta dei test nel pre-push. **Dal 28/12 all'11/01 solo correzioni; dal 7 al 10/01 si corregge in avanti, non si torna indietro.**
+- **MAIN = `39a488e4`** (uscita del 28 più due di sole correzioni, online dal 26/12 alle 09:23Z), sito `8859492760` e artefatto 39bdc108 = `1798275855-fe41` uguali. **Codice di main chiuso fino all’11/01** salvo perdite di dati o blocchi allo studio; dal 7 al 10/01 si corregge in avanti, non si torna indietro. Se il diario è più recente di questo file, vale il diario.
+- **NUOVO LAYOUT (N59), anticipato dall’utente il 26/12:** «sì, partiamo così con la mappa che si scompone». Codice SOLO sul ramo di G (`claude/magical-shannon-kf9c1g`), Home e Studio per primi, pagina privata di prova con dati finti (E). Main, sito e artefatto solo dopo l’11/01, con interruttore («Nuovo layout (in prova): Spento / Acceso») e un nuovo sì. Voci N59.1–N59.8.
+- **Online con le due uscite di correzioni:** modifiche non più perse se si chiude o si cambia app mentre salva, archivi che si riaprono dopo un errore passeggero, sincronizzazione che riparte dopo un’apertura senza rete. Nel pre-push i test dell’accesso girano sempre (dal 19 al 26/12 non giravano).
 - **Online dal 24 al 27/12:** figure che si aprono dal testo, foto negli appunti senza perdite, un PDF alla volta, nuove edizioni dei PDF, quiz e risposta scritta, Registrazioni salvate, modifiche fatte su due dispositivi, uscita e cambio di account senza perdite, Drive che non risponde, Centro quiz oltre 12 dispense, date e orari dell'esame.
 - **Online col 28:** Oggi nomina e apre quiz cumulativo, simulazione e revisione; simulazione con le domande del piano e poi della stessa materia; «Annulla» toglie anche i conteggi; Ricalcola avvisa se una simulazione non trova posto; messaggi di successo solo a scrittura finita; foto e risposte nell'app dentro Claude; eventi eliminati che restavano su Google.
 - **Pesi:** tetti in CONSTRAINTS.md (R04). `motore-studio.js` ha circa 24 byte liberi: chi ci scrive deve spostare qualcosa.
@@ -38,13 +39,13 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa.
 - Chi trova un problema lo manda a B con numero a cui si lega, gravità, caso minimo. La lista la scrive solo B.
 
-**🔴 SUBITO:** uscita di sole correzioni: push di C → test completi → D → artefatto, main, sito → regressione di D.
+**🔴 SUBITO:** regressione di D su `39a488e4`; testa di soli strumenti di C (R35–R37) → test completi → main; R38 «Niente in scadenza» con lezioni da fare (F riproduce). Nuova Home (N59.2, G).
 
 **🟠 FINO ALL'11/01:** solo correzioni di difetti che toccano dati, voti, piano o studio. Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
 **⚪ DOPO L'ESAME, in quest'ordine:**
 - Difetti rimandati: unione per campo (`docs/schede/2026-12-26-unione-per-campo.md`), lezione eliminata che ricompare (br.14), altri messaggi prima della scrittura (R13.m), R15–R19, posto riservato alla simulazione, tempo di studio che non conta quiz e carte senza timer.
-- **N53** le fonti nuove entrano da sole nei piani (cervello teorico). **N59** interfaccia a poche aree, prototipo di G approvato nelle linee: codice solo con un nuovo sì dell'utente (cervello operativo).
+- **N53** le fonti nuove entrano da sole nei piani (cervello teorico). **N59** nuovo layout: in costruzione sul ramo di G, messa online dopo l’11/01 (cervello operativo).
 - **7.** Livello per argomento, voto stimato contro vero. **7.1** Wind che si adatta a chi studia (terzo cervello).
 - **8. ULTIMA: personalità di Wind su misura**, anche insieme; schizzo e prova alla cieca prima del codice. Frasi a fine paragrafo variabili secondo la personalità.
 

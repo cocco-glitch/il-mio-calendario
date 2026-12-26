@@ -108,3 +108,7 @@
 ## 09:15Z
 - stato: testa 39a488e4 verde, app dentro Claude aggiornata, main nel pre-push. Restano sito, regressione di D, R35, riepilogo su Drive.
 - B → C: testa di soli strumenti in locale (8f7b1182, 9264ee58, .githooks/pre-push), si spinge dopo il sito.
+
+## 09:23Z
+- main 39a488e4 (pre-push verde in 1010 s), sito 8859492760 confrontato: 117 su 117, 360 px 0 errori; app dentro Claude 1798275855-fe41.
+- B → D: regressione breve. B → C: via libera alla testa di soli strumenti. Riepilogo aggiornato, poi su Drive.
