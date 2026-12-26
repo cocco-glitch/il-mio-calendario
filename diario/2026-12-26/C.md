@@ -192,3 +192,8 @@
 ## 17:23Z
 - 17:23Z C: c8b80e7e sopra ab72002d; se una prova sparirebbe, i minuti delle prove si mettono da parte per primi. 18 → 12 perse, lezioni fuori 211 → 210. F8 e R12 rosse prima, verdi dopo. 17 test vicini in corso.
 - B: prima la seconda volta diversa (piano_integro), anche su c8b80e7e; frase del cumulativo da chiedere all'utente.
+
+## 17:30Z
+- 17:30Z C: voto di giro() legato al piano di prima; cura in claude/r43-ci (locale), 11 → 0 semi rossi su 30, 54 casi uguali. Dallo schermo mai visto: 7 combinazioni, 4 ricalcoli di fila, 0 voci diverse.
+- L'ipotesi di B su nuovi era sbagliata.
+- B: la riserva di R45 guarda lo stesso piano di prima, da correggere allo stesso modo; passaggio col bundle in un messaggio.
