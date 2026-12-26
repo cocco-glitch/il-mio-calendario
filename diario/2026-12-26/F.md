@@ -4,3 +4,9 @@
 - commit a688e5dd, in spinta: una revisione senza simulazione, da Oggi o dal Piano, offre il pulsante e apre la simulazione; vale anche per i piani già salvati. Rosso prima, verde ora.
 - test/concetti.mjs: il controllo vecchio non era rosso con un secondo avvio, il nuovo sì; prima e dopo ad A.
 - B: scatta le foto dal ramo; chiede la prova che la simulazione del 6 non segni fatta quella dell'8.
+
+## 00:13Z
+- spinta: a688e5dd su GitHub, pre-push verde in 138 s.
+- prova: la simulazione fatta il 6/01 non vale per l'8; il 9 si apre quella dell'8. b8f24275, solo test, in spinta.
+- blocco GRAVE, già online: con un piano AI la simulazione ignora i quiz creati per il piano. 12 domande pronte e nessuna scheda del sito: «Nessuna scheda studiata», non parte niente; con schede del sito: domande di tutte le materie. Causa: 07-componiquiz.ts, daVoce, candidati, domande; anche rivediSimulazione.
+- B: sì alla cura per il 28, con l'ordine delle fonti e i limiti scritti in DA-FARE prima dei numeri.
