@@ -188,3 +188,7 @@
 
 ## 16:24Z
 - 16:24Z C: ab72002d, 145 su 145 e Node 47 su 47; unico rosso prestazioni, misura non valida (Oggi 136/136 ms, Errori 218/232 nuova/online; salvataggio 81 ms contro 80). Nessuna quarta prova con frasi vecchie. Rimisura fra 5 minuti.
+
+## 17:23Z
+- 17:23Z C: c8b80e7e sopra ab72002d; se una prova sparirebbe, i minuti delle prove si mettono da parte per primi. 18 → 12 perse, lezioni fuori 211 → 210. F8 e R12 rosse prima, verdi dopo. 17 test vicini in corso.
+- B: prima la seconda volta diversa (piano_integro), anche su c8b80e7e; frase del cumulativo da chiedere all'utente.
