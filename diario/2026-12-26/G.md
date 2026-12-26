@@ -130,3 +130,7 @@
 ## 10:48Z
 - verifica: spinta fermata, rosso falso in ripristina_copia (gara di tempi, presente anche su main); corretta, 6 su 6 verdi.
 - decisione: pallino di Drive spostato sull'ingranaggio nel layout nuovo; ad accesso scaduto Impostazioni mostra in cima «Accedi a Google Drive».
+
+## 10:51Z
+- verifica: pagina «Prova layout» creata (07f0191a, 145 file, nessuna capacità, TUTTO OK); non si dà all'utente prima di N59.10.
+- stato: N59.10 iniziato alle 10:50Z; spinta di sicurezza su 2db5b9b4 dalle 10:49Z. B approva le scelte.
