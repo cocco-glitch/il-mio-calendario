@@ -119,3 +119,6 @@
 ## 21:46Z
 - 21:45Z F: dopo l'uscita con cancellazione le copie automatiche restano e si rimettono senza account; provato dai tasti, anche sulla versione di prima. Domanda all'utente.
 - F: disco pieno, cura e test in locale, 2 rossi → 0; va a C per la prossima uscita.
+
+## 22:37Z
+- 22:37Z F: 1ac27731 su GitHub; memoria piena, si salva da sola 10 su 10 tornando nell'app, persa 9 su 9 se si libera spazio e si chiude senza tornarci. Frase più precisa chiesta all'utente.
