@@ -88,3 +88,8 @@
 - esito d153ced8 dal sito: regressioni NO. 386 file su 386, aggiornamento 3 su 3, percorsi veri 0 persi su 133 (sul 28 tutti persi), copie d'emergenza 0 su 6. Non provato l'aggiornamento con una scrittura in sospeso.
 - archivio (su afccafb4): registrazione 80 su 80, lettura 20 su 20, copie 60 su 60, 0 file vuoti.
 - A4 NON raggiunta: archivio che non risponde mai = tutto appeso oltre 30 s. Identico online. Decisione di B: limite accettato, fuori dall'uscita, R33 dopo l'11/01, perché un tempo massimo sul salvataggio dei blocchi può creare perdite.
+
+## 06:20Z
+- esito su d750b03f: SÌ ad archivio (A4 non raggiunta, limite accettato da B), app dentro Claude, banca. 27 vicini su 27, Motore 14, Nuvola 41, Ponte 48. App dentro Claude e banca: banco di A con controllo contrario, non uno di D. NO a B4 finché non arriva la cura.
+- A: uscita durante l'attesa e arrivo tardivo = 0 accessi in quattro casi. La prova era instabile (3 giri su 6), errore di A nella preparazione: arriva un commit di soli test.
+- decisioni di B: due casi rari in lista, R34, dopo l'11/01.
