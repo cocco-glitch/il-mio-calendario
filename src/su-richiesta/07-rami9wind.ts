@@ -86,7 +86,7 @@ const RamiWind = (() => {
       dove.replaceChildren(...l.map(una), ...(l.length ? [] : [h('p.tenue', null, q ? 'Nessuna chat con «' + cerca + '».' : 'Qui trovi le ultime 30 conversazioni.')])); };
     scrivi(); if (!salva()) return h('div', null, h('p.tenue', null, 'Scrivi nel campo: la risposta compare qui.'));
     return h('div', null, testa('Le tue chat', (chats.length ? chats.length + ', solo' : 'Solo') + ' su questo dispositivo', false),
-      persa ? h('div', { role: 'status' }, 'Le chat salvate sono state cancellate: la memoria del dispositivo era piena. ', h('button.btn-testo', { type: 'button', onclick: () => { persa = ChatWind.persa(chats.length); disegna(); } }, 'Ho capito')) : null,
+      persa ? h('div', { role: 'status' }, 'Le chat salvate sono state cancellate: la memoria del dispositivo era piena. ', h('button.btn-testo', { type: 'button', style: { paddingLeft: '0' }, onclick: () => { persa = ChatWind.persa(chats.length); disegna(); } }, 'Ho capito')) : null,
       chats.length > 5 ? h('input', { type: 'search', value: cerca, placeholder: 'Cerca nelle chat', 'aria-label': 'Cerca nelle chat', oninput: (e: Event) => { cerca = (e.target as HTMLInputElement).value; scrivi(); } }) : null, dove,
       chats.length ? h('button.btn-testo', { type: 'button', onclick: () => void cancella() }, 'Cancella tutte le chat') : null);
   }
