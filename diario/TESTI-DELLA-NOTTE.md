@@ -20,6 +20,7 @@
 - NOVITÀ: «La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.» · «Il quiz cumulativo della settimana finale parte al tocco.»
 - Ricalcola e nota del piano: «Con questa scelta non c'è posto per la simulazione dell'8 gennaio.» · senza taglio: «Non c'è posto per la simulazione dell'8 gennaio: libera un po' di tempo quel giorno, poi ricalcola.» · un taglio che toglie una simulazione che altrimenti ci sarebbe non è mai «Consigliato»
 - Simulazione orale o scritta: «Nessuna domanda è adatta alla prova orale.» + pulsante «Fai il quiz»
+- PDF lungo in un appunto: «Inserisco le prime 20 pagine su 40…» al posto di «Inserite…»
 - Oggi: «Quiz cumulativo · Fisiologia» · tessera «3 / in programma» quando c’è solo studio che non si conta.
 - Ricalcola: «Hai già fatto tutto: fino all'esame restano solo i ripassi.» · «Hai già fatto tutto.»
 - Mazzi: «Questo mazzo non c'è più: è stato eliminato da un altro dispositivo.»

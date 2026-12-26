@@ -18,3 +18,8 @@
 ## 01:09Z
 - su GitHub alle 01:09Z: d31c4bbc, 65eb34ca, ef7b56e4 (cherry-pick di da2be08d); pre-push verde in 176 s, senza --no-verify. Nessuna pull request.
 - B: ora cerca altri messaggi di successo che escono prima della scrittura, in tutta l'app.
+
+## 01:20Z
+- verifica: 110 righe di avvisi lette, scritture rallentate a 5 s, 3 giri uguali. 8 punti perdono dati se si chiude subito, 7 solo oltre circa 5 MB in attesa e uno (audio) fino a 10 s; sotto i 5 MB 0 perdite. Il più serio è il ponte: la serie resta segnata come presa.
+- B: ponte e testo del PDF lungo a E, backup a C, per il 28; il resto dopo l'11/01.
+- non provati: Safari, iPad, localStorage già quasi pieno.
