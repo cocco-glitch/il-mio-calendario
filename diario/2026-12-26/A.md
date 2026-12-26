@@ -35,3 +35,8 @@
 - non provato: «Modifica» di una domanda dal risultato e poi «Annulla».
 - 20 vicini verdi; motore-studio.js 24 B liberi.
 - attesa: commit di E (ponte e PDF lungo) e di F (schede del sito).
+
+## 01:41Z
+- esito 946fb1ad: SÌ. Schede del sito e verifica dei concetti: dopo «Annulla» statistiche, padronanza, punteggio, nota e carte come prima; «Modifica» durante il quiz e poi «Annulla»: nessun conteggio, la correzione resta.
+- guardia di concetti.mjs confermata: 2 rotture su 2 viste. simula_piano 36 su 36, 20 vicini verdi.
+- F senza sospesi. Attesa: commit di E.
