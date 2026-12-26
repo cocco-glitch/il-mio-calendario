@@ -53,10 +53,12 @@ def fino_ai_tagli(b, quando, caso=''):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    # la sera: di oggi non resta abbastanza, e nemmeno la giornata più lunga fa entrare tutto. L'app lo dice e non offre ore che non bastano; i tagli restano quelli delle 2 ore
+    # la sera: di oggi non resta abbastanza, e nelle ore scritte non entra tutto. L'app dice che cosa basta (R43); i tagli restano quelli delle 2 ore
     ctx, pg, errors = fino_ai_tagli(b, '2026-12-25T17:00:00Z', 'sera: ')
     ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0, 'sera: i tagli restano nelle 2 ore scritte')
-    ok(pg.locator('.ric-serve').inner_text().strip() == 'Non basta il tempo per le lezioni nuove: finiscono il 27 dicembre, poi 7 giorni sono per il ripasso finale. Sposta l’esame o togli qualcosa.' and pg.locator('.ric-serve button').count() == 0, 'sera: il limite sono i giorni del ripasso finale, e lo dice senza un pulsante che non risolve (%s)' % pg.locator('.ric-serve').inner_text().replace('\n', ' '))
+    # R43 (26/12): qui si pretendeva «Non basta il tempo per le lezioni nuove: finiscono il 27 dicembre, poi 7 giorni sono per il ripasso finale. Sposta l'esame…», senza pulsante. I giorni finali non chiudono più le lezioni nuove: c'è un rimedio, e premuto le fa entrare tutte
+    t = pg.locator('.ric-serve').inner_text().replace('\n', ' '); ok('Fra le 8 e le 23 sì' in t and pg.locator('.ric-serve button').count() == 1, 'sera: i giorni del ripasso finale non sono più un muro, il foglio dice con quante ore entra tutto (%s)' % t)
+    pg.locator('.ric-serve button').click(); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg); ok(pg.locator('.ric-num strong').nth(2).inner_text() == '0', 'sera: il pulsante risolve davvero, 0 argomenti fuori')
     ok(not errors, 'sera: nessun errore di pagina (%s)' % errors[:2]); ctx.close()
     ctx, pg, errors = fino_ai_tagli(b, '2026-12-25T09:00:00Z')
     ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0 and pg.locator('.ric-serve button', has_text='Passa a').count() == 1,

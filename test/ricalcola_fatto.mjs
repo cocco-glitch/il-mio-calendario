@@ -165,6 +165,27 @@ await t('R9 simulazione senza posto (28/12, trovato da G): la nota dice il giorn
   }
   const uno = (await fa('ECO', { dataTarget: '2027-01-04' }, [occ('2027-01-01', '08:00', '23:00')])).piano; vero((uno.nota || '').startsWith(frase('del 1° gennaio')), 'primo del mese: ' + uno.nota);
 });
+// R43 (28/12, trovato da D): «Ricalcola» negli ultimi giorni. `nuovi` = giorni senza lezioni nuove contati da oggi.
+await t('R10 ultimi giorni: con `nuovi` le lezioni entrano finché le ore bastano; simulazioni, revisioni e cumulativi stesso giorno e tipo; senza `nuovi` il piano è quello di prima', async () => {
+  const g0 = n => sb.ymd(sb.piuGiorni(sb.daYmd(ESAME), -n)), fins = p => p.giorni.flatMap(g => g.voci.filter(v => /~FIN~/.test(v.k)).map(v => g.data + v.t.slice(0, 2))), male = []; let casi = 0, fuori0 = 0, spiegati = 0;
+  for (const gf of [3, 4, 5, 6, 7]) for (const cod of ['BIO', 'ECO']) for (const [pers, liv, ore] of [[true, 3, 12], [true, 3, 6], [undefined, 3, 7], [undefined, 2, 4]]) for (const n of [2, 6, 14]) for (const d of [9, 7, 5, 3]) {
+    const oggi = g0(d), u = LIBRI[cod](n), v = { ...V(cod), maxOreGiorno: ore, livelloIntensita: liv, personalizzata: pers, giorniFinale: gf, gradino: 1 }, fa = async o => (await P.creaPiano({ ...v, ...o }, { oggi, adesso: '08:00', unita: u, pid: 'ai-x', rev: 1, fatti: {} })).piano, qui = [cod, 'finale', gf, ore + 'h', n, 'arg', d, 'giorni'].join(' ');
+    const a = await fa({}), b = await fa({ nuovi: P.giorniFinaleDi(oggi, ESAME) }), f = (b.lezioniFuori || []).length; casi++; fuori0 += (a.lezioniFuori || []).length;
+    if (!fins(a).every(x => fins(b).includes(x))) male.push(qui + ': prove ' + fins(a) + ' → ' + fins(b)); if (b.giorni.some(g => g.data >= ESAME)) male.push(qui + ': dopo l’esame');
+    const prove = b.giorni.flatMap(g => g.voci).filter(x => /~FIN~/.test(x.k)).reduce((t, x) => t + x.min, 0) / 60; if (f && ((d - 1) * ore - prove) * .85 >= P.daFare(v, u, {}) / 60) { if (pers || f > 1) male.push(qui + ': ' + f + ' fuori con ore sufficienti'); else spiegati++; }   // 1–3: il limite di lezioni al giorno, che l'anteprima dice
+  }
+  vero(casi === 480 && fuori0 > 500, 'la prova copre il difetto: ' + [casi, fuori0]); eq(male, [], 'casi storti'); vero(spiegati < 10, 'spiegati dal limite dell’intensità: ' + spiegati);
+});
+await t('R11 quota delle parti finite quando le altre sono uscite dal piano: titoli, taglio cambiato, timer, «(1/2)» nel nome', () => {
+  const v = (k, t, intero, min = 32) => ({ k: 'BIO~x~U1~L1' + k, t: 'Cellula · L1 Comprensione' + t, min, ...(intero ? { intero } : {}) }), q = (...l) => Math.round(P.quotaParti(l) * 1000) / 1000;
+  eq([q(v('-1', ' (1/2)')), q(v('-1', ' (1/2)'), v('-2', ' (2/2)')), q(v('-1', ' (1/3)'), v('-2', ' (2/3)')), q(v('-1', ' (1/3)'), v('-2', ' (2/3)', 0, 20), v('-3', ' (3/3)', 0, 50))], [.5, 1, .667, 1], 'due e tre parti, minuti diversi');
+  eq(q(v('', '')), 1, 'una parte sola'); eq(q({ ...v('', ''), t: 'Cellula (1/2)' }), 1, '«(1/2)» nel titolo del libro, voce intera'); eq(q({ ...v('.r2', ''), t: 'Il cuore (1/2) · L1 Comprensione' }), 1, 'nel titolo e ricalcolata');
+  eq([q(v('-1', ' (1/2)'), v('-2.r1', ' (2/3)', [21, 3, .5], 10)), q(v('-1', ' (1/2)'), v('-2.r1', ' (2/3)', [21, 3], 10)), q(v('-1', ' (1/2)'), v('-2.r1', ' (2/3)', [21, 3, .5], 10), v('-3.r1', ' (3/3)', [21, 3, .5]))], [.667, .667, 1], 'da 2 a 3 parti: il pezzo accorciato vale un sesto, anche nei piani vecchi');
+  eq([q(v('-1', ' (1/2)'), v('-3.r1', ' (3/4)', [16, 4, .5]), v('-4.r1', ' (4/4)', [16, 4, .5])), q(v('-1', ' (1/2)'), v('-3.r1', ' (3/4)', [16, 4, .5]))], [1, .75], 'da 2 a 4');
+  eq([q(v('-1.r1', ' (1/2)', [32, 2, .25], 16)), q(v('-2.r3', ' (2/2)', [40, 2, .5], 40))], [.5, 1], 'il resto l’aveva fatto il timer'); eq(q(v('-2', ' (2/2)'), v('-2.r2', ' (2/2)', [32, 2, .5])), 1, 'finita prima la seconda: la chiave si ripete');
+  const f = (d, x) => { const o = {}; sb.AdattaPiano.conSvolto(PIANO(), o, new Map([['U1~L1', { tot: 32, fatto: 0, data: OGGI, fin: 32, v: [], d }]]), x || [], [], OGGI); return o['U1~L1'].quota; };
+  eq([f([v('-1', ' (1/2)')]), f([v('-1', ' (1/2)')], [lz('U1', 4)]), f([v('-1', ' (1/2)'), v('-2', ' (2/2)')])], [.5, 1, 1], 'a metà; finita nei materiali; finita a mano');
+});
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
 });

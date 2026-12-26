@@ -1,6 +1,6 @@
 """26/12/2026: «Ricalcola» proponeva ore che nella fascia non ci stanno («Con 7 ore e mezza» con 15-19) e alzava l'intensità senza dirlo.
 Otto casi a orologio fissato (17 giorni, 30 e 45 argomenti, fascia corta e larga, mattino e sera): la frase dice ore e intensità vere, il pulsante non supera mai la fascia, e premuto fa quello che ha detto.
-- P2 fasce diverse fra i giorni: le ore dei giorni lunghi non sono promesse a tutti; P3 niente basta; P4 il limite sono i giorni del ripasso finale (deciso quando l'esame era lontano); P5 360 px, testo 1 e 1,25.
+- P2 fasce diverse fra i giorni: le ore dei giorni lunghi non sono promesse a tutti; P3 niente basta; P4 i giorni del ripasso finale decisi quando l'esame era lontano non chiudono più le lezioni nuove (R43, 28/12: prima si pretendeva la frase «finiscono il 27 dicembre… sposta l'esame»; adesso un rimedio che le fa entrare); P5 360 px, testo 1 e 1,25.
 Materie e indici inventati, senza AI. Foto con RIC_FOTO=cartella. Uso: python3 test/ricalcola_fascia.py"""
 import os, re
 from playwright.sync_api import sync_playwright
@@ -46,7 +46,9 @@ with sync_playwright() as p:
     ok(bool(t) and (not t.startswith('Con ') or 'nei giorni più lunghi' in t), 'P2 fasce diverse: le ore dei giorni lunghi non sono promesse a tutti', t); c.close()
     c, g = apri(90, '15:00', '19:00', '09:00', giorni=8, opz={'giorniFinale': 2, '_m': 160}); t, k = leggi(g); ok(t == 'Nemmeno studiando dalle 8 alle 23 entrano tutte le lezioni: sposta la data dell’esame o togli qualcosa.' and not k, 'P3 niente basta: lo dice, senza pulsante', (t, k)); c.close()
     for s in (1, 1.25):
-        c, g = apri(30, '15:00', '19:00', '18:00', giorni=10, scala=s, opz={'_m': 90}); t, k = leggi(g); ok(t == 'Non basta il tempo per le lezioni nuove: finiscono il 27 dicembre, poi 7 giorni sono per il ripasso finale. Sposta l’esame o togli qualcosa.' and not k, 'P4 limitano i giorni del ripasso finale (testo %s)' % s, (t, k))
+        c, g = apri(30, '15:00', '19:00', '18:00', giorni=10, scala=s, opz={'_m': 90}); t, k = leggi(g); ok('Fra le 8 e le 23 sì' in t and bool(k), 'P4 i giorni del ripasso finale non chiudono più le lezioni nuove: c’è un rimedio (testo %s)' % s, (t, k))
+        g.locator('.ric-serve button').click(); g.wait_for_selector('.ric-attesa'); ricalcolo_pronto(g); q = g.locator('.ric-esito').inner_text(); ok(g.locator('.ric-num strong').nth(2).inner_text() == '0' and 'invece che al 27 dicembre, se no non entrerebbe tutto' in q, 'P4 premuto «%s» entrano tutte, e il foglio dice fino a quando' % k, q[:400])
+        c.close(); c, g = apri(90, '15:00', '19:00', '09:00', giorni=8, scala=s, opz={'giorniFinale': 2, '_m': 160})
         for nome, arg in (('finale', None), ('intensita', (45, '15:00', '19:00', '18:00')), ('larga', (45, '18:00', '20:00', '18:00'))):
             if arg: c.close(); c, g = apri(*arg, scala=s)
             q = g.locator('.ric-serve'); q.scroll_into_view_if_needed(); r = g.evaluate("() => { const e = document.querySelector('.ric-serve'), q = e.getBoundingClientRect(), k = e.querySelector('button'); return [q.left >= 0 && q.right <= innerWidth + 1, e.scrollWidth <= e.clientWidth + 1, !k || k.scrollWidth <= k.clientWidth + 1]; }"); ok(r == [True] * 3, 'P5 %s, testo %s: intero a 360 px' % (nome, s), r)

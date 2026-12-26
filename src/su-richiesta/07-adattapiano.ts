@@ -6,7 +6,7 @@
 
 const AdattaPiano = (() => {
   type Fatti = Record<string, { data: string; quota: number }>;
-  type StatoSvolto = { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, number>; mat: Svolto[]; /** la voce è spuntata, o riconosciuta da un lavoro più recente di ogni «da fare» del suo livello */ fatta: (v: VocePianoAI) => boolean };
+  type StatoSvolto = { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, number>; mat: Svolto[]; /** «uid~Ll» fatti a metà, con le altre parti fuori dal piano */ meta: string[]; /** la voce è spuntata, o riconosciuta da un lavoro più recente di ogni «da fare» del suo livello */ fatta: (v: VocePianoAI) => boolean };
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
   /** La parte senza il numero del ricalcolo («…~L1-2.r3» → «…~L1-2»): è la stessa prima e dopo «Ricalcola». */
   const base = (k: string) => k.replace(/\.r\d+$/, '');
@@ -41,7 +41,8 @@ const AdattaPiano = (() => {
     giuste.forEach(([ok, n], u) => { if (ok < n * .6) fatti[u + '~D'] = { data: oggi, quota: 0 }; });
     gg.forEach((tt, k) => { const u = k.split('~')[0], t = l1.get(u), d = t ? giorno(t) : (grup.get(u + '~L1') || { data: '' }).data, z = giorno(Math.max(...tt)); if (giorno(Math.min(...tt)) === z && !(d && z >= ymd(piuGiorni(daYmd(d), 4)))) delete sv[k]; });
     grup.forEach((x, c) => {
-      const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0, qm = Pianificatore.quotaFatta(sv, u, lv);
+      // 28/12 (R43.d): se le altre parti sono uscite dal piano, quella finita vale la sua quota e non tutto il livello: al secondo «Ricalcola» una lezione a metà era «già fatta»
+      const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : Pianificatore.quotaParti(x.d) : 0, qm = Pianificatore.quotaFatta(sv, u, lv);
       if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, Math.max(...lv.map(i => sv[u + '~L' + i] && ultimo.get(u + '~L' + i) || 0))); }
       else for (const i of lv) { const k = u + '~L' + i; delete sv[k]; if (q) fatti[k] = { data: x.data || oggi, quota: q }; }
     });
@@ -74,7 +75,7 @@ const AdattaPiano = (() => {
       const c = v.uid + '~L' + v.livelloCognitivo, x = grup.get(c) || { tot: 0, fatto: 0, data: '', fin: 0, v: [] }, m = intera(v); x.f = v.livelloFino || x.f; x.s ||= v.senza2;
       if (v.intero) x.tot = (x.m = m) * v.intero[1]; else x.tot += m;   // le voci sono in ordine di data: vale la misura dell'ultimo ricalcolo
       // parte finita = tutti i suoi minuti; parte iniziata = minuti reali al tuo ritmo, mai oltre il 90%
-      if (fatta(v)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; }
+      if (fatta(v)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; (x.d ||= []).push(v); }
       else { x.v.push(v); x.fatto += Math.min(0.9 * m, (min.get(v) || 0) / ritmo); }
       grup.set(c, x);
     }
@@ -83,7 +84,7 @@ const AdattaPiano = (() => {
       const [, pid, u, l] = String(k).split('~'), x = l && 'ai-' + pid === p.id && grup.get(u + '~' + l.replace(/-\d+$/, ''));
       if (x && x.m) x.fatto += Math.min(0.9 * x.m, r / ritmo);
     });
-    return { fatti, ritmo, misurati: prev, viste: conSvolto(p, fatti, grup, mat, prog, ymd(new Date())), mat, fatta };
+    const viste = conSvolto(p, fatti, grup, mat, prog, ymd(new Date())); return { fatti, ritmo, misurati: prev, viste, mat, fatta, meta: [...grup].filter(([c, x]) => !x.v[0] && fatti[c]?.quota < 1).map(([c]) => c) };
   }
 
   /** Lo stato con i materiali già svolti (i loro chunk si caricano solo qui, al ricalcolo). */
