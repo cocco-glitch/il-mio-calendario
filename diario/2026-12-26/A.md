@@ -136,3 +136,8 @@
 
 ## 08:48Z
 - commit 9264ee58, solo test, 08:48Z, pre-push verde 44 su 44, Node 47. A non ha altro in sospeso.
+
+## 09:14Z
+- verifica, sola lettura: aggancio provato in una copia usa e getta in Chromium a 360 px, 0 errori; aree non fatte ed errori ricadono sull'app di oggi.
+- rischi: l'indirizzo #… preso per un Indietro; ridisegno a ogni salvataggio; conti diversi fra vecchio e nuovo.
+- campione: 60 prove a caso su 743, 59 valide; via le viste cadono 12, via viste e barra 27. Non provati iPhone, Safari, dati grandi, app dentro Claude.
