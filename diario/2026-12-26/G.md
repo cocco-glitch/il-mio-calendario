@@ -298,3 +298,6 @@
 
 ## 20:21Z
 - 20:20Z G: difetto confermato, stessa regola su main; cura provata in Chromium, non applicata. «Cerca nelle chat» compare da 6 chat.
+
+## 20:32Z
+- 20:32Z G: 199 prove verdi, 2 Node rosse, curate in c98786a6; rispinge.
