@@ -35,3 +35,9 @@
 - non coperti: blocchi del piano su Google, due finestre, Google vero.
 - B ad A: gli orfani già rimasti si tolgono da soli? Solo lettura.
 - attesa: testa del 28.
+
+## 01:51Z
+- esito fd231f1d, 888f78f8, d31c4bbc: SÌ per il 28. ponte_scrittura 20 su 20, file_appunto_chiuso 283 su 283, 34 vicini su 34.
+- banco suo, 300 appunti da 6 MB: modifica locale durante la scrittura resta, due letture insieme 0 doppi, memoria piena e poi liberata salva da sola entro 7 s, serie rotta non segnata e detta.
+- non provati: Safari, ponte vero fra Claude e Drive. ef7b56e4 solo letto.
+- attesa: testa del 28.
