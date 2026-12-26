@@ -365,7 +365,7 @@ const Stato = (() => {
     } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
   };
   if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
-    const esci = (on: boolean) => { uscendo = on; if (on && sospesi.size) copiaEmergenza(); };
+    const esci = (on: boolean) => { uscendo = on; if (on && (sospesi.size || daRitentare.size)) copiaEmergenza(); };   // daRitentare: anche le scritture a blocco (atomico), 26/12
     addEventListener('pagehide', () => esci(true), true); addEventListener('pageshow', () => esci(false), true);
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; DB.guarda?.(); if (daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
