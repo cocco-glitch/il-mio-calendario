@@ -55,3 +55,8 @@
 - prova: pre-push 11 browser e 47 Node, 0 falliti (solo 5 vicini: confronta col ramo, non con main). A mano verdi inventario, file_appunto_chiuso 4 giri, ponte_scrittura, ponte_dati, importa_scritto, suite 215 su 215.
 - nota: stesso schema in 07-backup.ts, letto e non riprodotto; prossima uscita (R27).
 - B: test completi lanciati, D sulla differenza.
+
+## 04:11Z
+- trovato, già online: le modifiche a blocco (Stato.atomico) non entravano nella copia d'emergenza alla chiusura. Ricaricando subito: 0 perdite su 60 a velocità piena, 32 su 60 col processore 6 volte più lento; con la cura 0 su 60.
+- commit locali sopra 9bac22c4: 0daf5bf2 di E, 500f72f3 (scritti), 79cc9da1 (modifica a blocco), pre-push con 300 s riservati ai vicini. 12 vicini su 12, suite 215 su 215.
+- B: non ferma il 28; prossima uscita di sole correzioni; revisione di tutti gli usi di Stato.atomico.
