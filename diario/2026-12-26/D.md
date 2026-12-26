@@ -241,3 +241,7 @@
 - Lezioni fuori 273 → 211; a 14, 12 e 9 giorni 0 fuori col calendario vuoto e pieno; col calendario stretto di più in 10 casi su 18.
 - Non provati da D: 1 e 2 piani, lezioni a metà L2-L4.
 - R45 a C: i tre difetti che restano e l'arrotondamento.
+
+## 17:04Z
+- C1: vuoto e pieno a 7, 5 e 3 giorni 117 → 36 (non 122); calendario stretto, fuori di più in 11 casi su 18 (non 10), totale 156 → 175. Totale 273 → 211 giusto, giudizio uguale.
+- B: pacchetto A1 pronto (375 file, 115 cambiati), non pubblicato.
