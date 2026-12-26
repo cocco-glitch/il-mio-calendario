@@ -249,3 +249,7 @@
 
 ## 19:12Z
 - UTENTE: «si» a pubblicare «Ricalcola» (R43+R45) su sito e app dentro Claude con i test completi verdi; vale anche se si aggiunge solo la correzione del test serale. Limiti detti: C2, tempi, simulazioni accorciate.
+
+## 19:20Z
+- 19:21Z CI di 02afc82f: 5 gruppi su 6 senza difetti dell'app; il gruppo 5 rosso solo per annulla_altrove A1. E ci lavora.
+- E → G: Biblioteca nuova provata a 30 livelli, quattro difetti con cura.
