@@ -5,7 +5,7 @@
 /** Un blocco. `f` = cosa fa il tocco; `capo` = il principale del livello (uno solo); `sotto` = ciò che sta dentro al blocco, fuori dal suo tasto. */
 interface Blocco59 { t: string; s?: string; k?: string; f: () => void; capo?: boolean; c?: string; ic?: string; pezzi?: boolean[]; barra?: [number, number]; spunta?: { fatto: boolean; f: () => void }; /** finito: spunta verde, senza tasto */ ok?: boolean; /** cosa fa il tocco, scritto a destra nei blocchi bassi */ va?: string;
   stile?: 'fatto' | 'tratteggio' | 'lieve'; sotto?: Figlio; menu?: () => (VoceLungo | null)[]; }
-interface Livello59 { titolo: string; /** il colore della materia: ne prendono il filo e i rami */ c?: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; }
+interface Livello59 { titolo: string; /** il colore della materia: ne prendono il filo e i rami */ c?: string; stato?: string; barra?: [number, number]; blocchi: (Blocco59 | null)[]; fila?: boolean; /** un avviso da leggere per primo, sopra il tronco */ avviso?: Figlio; piedi?: Figlio; /** al posto di tronco e rami: una vista disegnata a parte (il giorno) */ corpo?: Figlio; }
 
 const RamiPezzi = (() => {
   /** Dove siamo dentro un'area: [] = la sua radice. Sta in una variabile e non nell'indirizzo: cambiare # viene preso per un Indietro (guardiaIndietro, 08-viste.ts). */
@@ -48,7 +48,6 @@ const RamiPezzi = (() => {
 .capo .rm-tx b { font: 500 min(var(--t-5), 34px) / 1.12 var(--font-tit); } .capo .rm-tx b.lungo { font-size: min(var(--t-4), 30px); } .capo .rm-tx small { font-size: 15px; margin-top: 4px; } .capo .rm-k { font-size: 15px; }
 .rm-sotto { padding: 0 18px 16px; display: flex; flex-direction: column; gap: 8px; } .rm .btn { border-radius: var(--r-m); } .rm-sotto .btn { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .rm-min { display: flex; gap: 4px; } .rm-min button { min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sup2); font-weight: 500; text-align: center; } .rm-min [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
-.rm-ora { display: flex; align-items: center; gap: 12px; margin: 0 -8px; padding: 10px 12px; min-height: 60px; border-radius: var(--r-m); background: color-mix(in srgb, var(--accento) 16%, var(--sup)); color: inherit; text-align: left; } .rm-ora time { font: 500 24px/1 var(--font-tit); } .rm-ora > span:not(.ico) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rm-ora small { display: block; font-size: var(--t-1); } .rm-ora b { font-weight: 600; }
 .rm-due { display: flex; gap: 8px; } .rm-due .btn { flex: 1; }
 .rm-sotto .adesso-quiz, .rm-sotto .btn-testo { text-align: left; padding-inline: 0; } .rm-sotto > .rituale { margin: 0; }
 .rm-tk { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; } .rm-tk i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--muto); background: var(--sup); } .rm-tk[aria-pressed=true] i { background: var(--ok); border-color: var(--ok); color: var(--su-ok); }
@@ -101,13 +100,13 @@ const RamiPezzi = (() => {
     const el = h('div.pagina.rm', { style: l.c ? { '--c': l.c } : {} },
       // al primo livello basta la freccia della testata; dal secondo in giù si vede tutta la strada
       avi.length > 1 ? h('nav.rm-avi', { 'aria-label': 'Percorso' }, avi.map((t, j) => h('button', { type: 'button', 'aria-label': 'Torna a ' + t, onclick: () => vaiA(via().slice(0, j)) }, h('span', null, t)))) : null,
-      l.avviso || null, h('div.rm-tronco', null, h('h2', null, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),
+      ...(l.corpo ? [l.corpo] : [l.avviso || null, h('div.rm-tronco', null, h('h2', null, l.stato || l.titolo), l.barra ? pieno(l.barra) : null),
       h('div.rm-rami' + (l.fila ? '.fila' : altri.length ? '.lati' : '.solo-capo'), { style: { '--righe': String(Math.ceil(altri.length / 2)) } }, bl.map(b => blocco(b, lato(b), l.fila || b.capo ? 0 : Math.floor(altri.indexOf(b) / 2) + 1))),
-      l.piedi || null);
+      l.piedi || null]));
     if (avi.length) { let x0 = -1, y0 = 0;
       el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = e.touches.length === 1 && t.clientX < 28 ? t.clientX : -1; y0 = t.clientY; }, { passive: true });
       el.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 >= 0 && t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) su(); }, { passive: true }); }
     return el;
   }
-  return { stili, pagina, apri, via, su, metti, testa: () => testa, titola: (x: typeof testa) => { testa = x; }, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
+  return { stili, pagina, blocco, apri, via, su, metti, testa: () => testa, titola: (x: typeof testa) => { testa = x; }, taglia: (n: number) => { vie[UI.scheda] = via().slice(0, n); } };
 })();

@@ -6,7 +6,7 @@ const Rami = (() => {
   type Voce59 = { nome: string; file: string; area: () => Area59 | null; ko?: boolean; va?: Promise<unknown> };
   const AREE: Partial<Record<Scheda, Voce59>> = { oggi: { nome: 'Home', file: 'home-nuova.js', area: () => typeof RamiHome === 'undefined' ? null : RamiHome },
     studio: { nome: 'Studio', file: 'studio-rami.js', area: () => typeof RamiStudio === 'undefined' ? null : RamiStudio } };
-  const prendi = (v: Voce59) => v.va ||= caricaChunk('rami-voci.js', () => typeof RamiVoci !== 'undefined').then(() => caricaChunk(v.file, () => !!v.area())).then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
+  const prendi = (v: Voce59) => v.va ||= caricaChunk('rami-voci.js', () => typeof RamiGiorno !== 'undefined').then(() => caricaChunk(v.file, () => !!v.area())).then(disegnaDaDati, (e: Error) => { v.ko = true; Registro.errore('vista', e); disegnaDaDati(); });
   function vista(): HTMLElement | null {
     RamiPezzi.titola(null); const v = AREE[UI.scheda]; if (!v || v.ko) return null;
     if (UI.scheda === 'studio') {

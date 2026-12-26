@@ -200,7 +200,7 @@ function paginaAPezzi(p:PdfLibro,n:number):Promise<{doc:Awaited<ReturnType<typeo
 /** 16/12 intervento 13: la padronanza (motore-studio.js) apre la lezione sul concetto debole senza nominare il chunk della lezione. */
 /** Un solo caricatore della lezione per gli ingressi fuori dal suo chunk (padronanza nel motore, voce del piano): per nome, così il motore non nomina Lezione. */
 /** 16/12 notte: «Prepara la giornata» (chunk giornata.js). */
-function conGiornata(id: string, q?: 'oggi' | 'domani'): void { caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.apri(id, q)).catch((e: Error) => avviso(e.message)); }
+function conGiornata(id: string, q?: 'oggi' | 'domani' | string[]): void { caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.apri(id, q)).catch((e: Error) => avviso(e.message)); }
 /** Un solo tasto «Prepara la giornata» (piano AI in Studio e scheda del libro, G-2): tocco = scelta di giornate e argomenti; tieni premuto = oggi, domani, tutto il piano. */
 function tastoGiornata(id: string, a: Record<string, string> = {}): HTMLElement {
   return lungo(h('button.btn', { type: 'button', 'aria-label': 'Prepara la giornata', ...a, onclick: () => conGiornata(id) }, '🃏 Prepara la giornata'), () => [

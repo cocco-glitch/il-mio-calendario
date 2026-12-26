@@ -3,92 +3,38 @@
 // Solo vista: le viste intere di sempre (piano, statistiche, mazzi) restano, un passo più in basso (ramo «vista»).
 const RamiStudio = (() => {
   const { apri, via, metti } = RamiPezzi;
-  const { pulito, chiave, nomi, minuti, unisci, materia, bVoce, perOra, indietro, ripassi, MAX } = RamiVoci;
-  type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
+  const { pulito, chiave, minuti, unisci, indietro, ripassi } = RamiVoci;
+  const { giorno, piani, argomenti, conto, su, arg, nomePiano, quando, attivita: cose } = RamiGiorno;
+  type Arg = ReturnType<typeof argomenti>[number];
   /** Una vista intera di Studio, aperta da qui: «Indietro» riporta al ramo da cui si è partiti. Con «Studio unico» alcune stanno in Progressi: allora il ramo resta quello di prima. */
   const intera = (v: typeof UI.studioVista, o: { piano?: string } = {}) => () => { const p = via(); metti('studio', [...p, 'vista']); vaiStudio(v, o); if (UI.scheda !== 'studio') metti('studio', p); };
   const progressi = (v: typeof UI.progVista) => () => { UI.progVista = v; vai('progressi'); };
   const btn = (t: string, f: () => void, ic?: string, cl = '') => h('button.btn' + cl, { type: 'button', onclick: f }, ic ? icona(ic, 18) : null, t);
 
   // ---------- Il piano ----------
-  /** Il piano di chi studia è l'insieme di quelli in corso: un esame può averne uno per materia. Finiti tutti, restano quelli finiti. */
-  const piani = () => { const l = Studio.pianiAttivi(), vivi = l.filter(p => !Studio.esamePassato(p)); return vivi.length ? vivi : l; };
-  type Arg = { t: string; m: string; col: string; l: V[]; fatto: boolean };
-  let memo = { v: -1, l: [] as Arg[] };
-  /** Gli argomenti dei piani in corso: le voci della stessa unità insieme, senza i ripassi, che non finiscono mai. Fatto = fatte tutte le sue attività. */
-  function argomenti(): Arg[] {
-    if (memo.v === Stato.ver) return memo.l;
-    const m = new Map<string, Arg>();
-    for (const p of piani()) {
-      const tit = new Map(((p as PkPianoAI).unita || []).map(u => [u.uid, u.titolo]));
-      for (const g of p.giorni) for (const v of g.voci) {
-        if (v.speciale || v.isRipassoFSRS || DIP.test(v.k)) continue;
-        const x = { v, g, p }, k = p.id + '|' + (v.uid || v.k), a = m.get(k) || { t: tit.get(v.uid || '') || nomi(x)[0].replace(/ \(\d+\/\d+\)$/, ''), m: materiaUnica(materiaDi(v.k)), col: coloreChiave(v.k), l: [], fatto: true };
-        a.l.push(x); a.fatto &&= Studio.stepFatto(v.k, p); m.set(k, a);
-      }
-    }
-    memo = { v: Stato.ver, l: [...m.values()] }; return memo.l;
-  }
-  const conto = (l: { fatto: boolean }[]): [number, number] => [l.filter(a => a.fatto).length, l.length];
-  const su = ([f, t]: [number, number]) => f + ' su ' + t, arg = ([f, t]: [number, number]) => plurale(f, 'argomento', 'argomenti') + ' su ' + t;
-  const quando = (d: string) => { const g = daYmd(d), n = giorniA(d); return n ? n === 1 ? 'Domani' : maiuscola(fmt(g, { weekday: 'long', day: 'numeric' })) : 'Oggi'; };
-  const cose = (n: number) => plurale(n, 'attività', 'attività');
-  type Giorno = { d: string; l: (VoceGiorno & { fatto?: boolean })[]; fare: (VoceGiorno & { fatto?: boolean })[] };
-  /** Le attività di studio di un giorno, in ordine d'orario: le stesse di Oggi e del calendario. */
-  function giorno(d: string): Giorno {
-    const l = perOra<VoceGiorno & { fatto?: boolean }>(d === ymd(oggi()) ? studioDiOggi() : Studio.vociDelGiorno(daYmd(d)).filter(x => eStudio(x.v) && !DIP.test(x.v.k)).map(x => ({ ...x, fatto: x.v.speciale ? undefined : Studio.stepFatto(x.v.k, x.p) })));
-    return { d, l, fare: l.filter(x => x.fatto === false) };
-  }
-  /** I prossimi giorni con qualcosa da fare, da domani; al massimo due settimane avanti. */
-  function prossimi(n: number): Giorno[] {
-    const out: Giorno[] = []; for (let i = 1; i <= 14 && out.length < n; i++) { const g = giorno(ymd(piuGiorni(oggi(), i))); if (g.l.length) out.push(g); } return out;
-  }
-  const tempo = (l: V[]) => { const m = l.reduce((t, x) => t + (x.v.min || 0), 0); return m < 60 ? minuti(m) : durata(m); };
-  const nomePiano = (p: PkPiano) => pulito(p.titolo).replace(/ entro .*$/, '');
+  const nomeCorto = (n: number) => n === 1 ? 'Il piano' : 'I tuoi piani';
   /** Il nome da mettere in grande: l'esame a cui portano i piani, o il piano se è uno solo. */
-  function titolo(): string { const e = esameVicino(), l = piani(); return e && (l.length > 1 || l[0]?.vincoliAI?.dataTarget === e.data) ? e.nome : l.length > 1 ? l.length + ' piani di studio' : nomePiano(l[0]); }
+  function titolo(): string { const e = esameVicino(), l = piani(); return e && (l.length > 1 || l[0]?.vincoliAI?.dataTarget === e.data) ? e.nome : l.length > 1 ? l.length + ' piani attivi' : nomePiano(l[0]); }
   const manca = () => { const e = esameVicino(), n = e ? giorniA(e.data) : 0; return e ? n ? (n === 1 ? 'manca ' : 'mancano ') + plurale(n, 'giorno', 'giorni') : 'l’esame è oggi' : ''; };
-  function bPiano(): Blocco59 {
-    const l = piani();
-    if (!l.length) { const fermi = Studio.pkPiani().length; return fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) }
-      : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare', s: 'Dal tuo libro ai giorni di studio, fino all’esame', f: scegliPiano, sotto: btn('Crea piano', scegliPiano, 'piu') }; }
-    const c = conto(argomenti()), g = giorno(ymd(oggi())), x = g.fare[0], poi = x ? undefined : prossimi(1)[0], riga = x || poi?.l[0];
-    // la riga del giorno: la prossima attività con ora e durata; a giornata finita, il giorno in cui si riprende
-    const ora = riga ? h('button.rm-ora', { type: 'button', onclick: x && !x.v.speciale ? apri(chiave(x)) : apri('g|' + (poi?.d || g.d)) }, h('time', null, x ? x.v.ora || 'Oggi' : quando(poi!.d).split(' ')[0]),
-      h('span', null, h('small', null, x ? unisci(x.v.ora && 'Oggi', maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric' })).toLowerCase(), minuti(x.v.min)) : g.l.length ? 'Per oggi hai finito' : 'Oggi è libero'), h('b', null, x ? nomi(x)[0] : cose(poi!.l.length))), icona('dx', 18)) : null;
-    return { capo: true, k: 'Il tuo piano', t: titolo(), s: unisci(c[1] && arg(c), manca()), barra: c[1] ? c : undefined, f: apri('piano'), sotto: ora, menu: () => MenuLungo.sezione('studio') };
-  }
+  const ricalcoli = () => piani().flatMap(p => { const v = vociPiano(p).find(y => y && /Ricalcola|Rigenera/.test(y.testo)); return v ? [{ p, f: v.azione }] : []; });
+  /** «Il piano»: a che punto è, poi tutti i giorni, i progressi, le modifiche. Con più piani, ognuno col suo avanzamento. */
   function livPiano(): Livello59 | null {
-    const l = piani(); if (!l.length) return null;
-    const c = conto(argomenti()), g = giorno(ymd(oggi())), x = g.fare[0], poi = prossimi(1)[0], rit = indietro().length;
-    return { titolo: titolo(), stato: unisci(c[1] && arg(c), manca()) || 'Il tuo piano', barra: c[1] ? c : undefined, blocchi: [
-      { capo: true, k: 'Oggi, ' + fmt(oggi(), { weekday: 'long', day: 'numeric' }), t: g.fare.length ? cose(g.fare.length) + ' da fare' : g.l.length ? 'Tutto fatto' : 'Giorno libero', s: x ? unisci((x.v.ora ? 'Prossima alle ' + x.v.ora : 'Prossima') + ': ' + nomi(x)[0], minuti(x.v.min)) : poi ? 'Si riprende ' + quando(poi.d).toLowerCase() : 'Non c’è altro in programma', pezzi: g.l.filter(y => y.fatto !== undefined).map(y => !!y.fatto), f: apri(g.l.length ? 'g|' + g.d : 'giorni') },
-      { k: 'Prossimi giorni', t: poi ? quando(poi.d) : 'Niente', s: poi ? cose(poi.l.length) : 'Il piano finisce qui', f: apri('giorni') },
-      rit ? { k: 'Rimaste indietro', t: cose(rit), s: 'Trova un giorno nuovo', stile: 'tratteggio', f: apri('indietro') } : null,
-      { k: 'Come vai', t: c[1] ? su(c) : 'Progressi', s: 'Memoria, punti deboli, esami', f: apri('comevai') },
-      { k: 'Gestisci', t: 'Cambia il piano', s: 'Ricalcola, pausa, altri piani', f: apri('gestisci') }] };
+    const l = piani(); if (!l.length) return null; const c = conto(argomenti()), rit = indietro().length, r = ricalcoli();
+    return { titolo: nomeCorto(l.length), stato: unisci(titolo(), c[1] && arg(c), manca()), barra: c[1] ? c : undefined, blocchi: [
+      ...(l.length > 1 ? l.map((p): Blocco59 => { const q = conto(argomenti().filter(a => a.l[0].p.id === p.id)); return { t: nomePiano(p), k: p.vincoliAI ? nomeMateria(p.vincoliAI.materiaCodice) : undefined, c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, s: q[1] ? arg(q) : fine(p), barra: q[1] ? q : undefined, f: apri('gp|' + p.id) }; }) : []),
+      { ic: 'cal', t: 'Tutto il piano', s: 'Ogni giorno, ' + (fine(l.slice().sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1)[0]) || 'dal primo all’ultimo').toLowerCase(), f: apri('tutto') }, { ic: 'grafico', t: 'Progressi', s: 'Memoria e punti deboli', f: apri('comevai') },
+      { ic: 'matita', t: 'Gestisci', s: 'Libro e pagine, pausa, altri piani', f: apri('gestisci') }, r.length ? { ic: 'ripeti', t: 'Ricalcola', s: rit ? 'Rimette in calendario ' + (rit === 1 ? 'quella indietro' : 'le ' + rit + ' indietro') : 'Rifà i giorni con quello che hai fatto', f: r.length === 1 ? r[0].f : apri('ricalcola') } : null] };
   }
-  /** Un giorno: le attività una per una. I ripassi, se sono tanti, stanno in un blocco solo. */
-  function livGiorno(d: string, soloRipassi = false): Livello59 | null {
-    const g = giorno(d), rp = g.l.filter(x => x.v.isRipassoFSRS), l = soloRipassi ? rp : g.l; if (!l.length) return null;
-    const prima = soloRipassi ? undefined : g.fare[0], uno = !soloRipassi && l.length > MAX && rp.length > 1, q = l.filter(x => x.fatto !== undefined), c = conto(q as { fatto: boolean }[]);
-    return { titolo: soloRipassi ? 'Ripassi' : quando(d), stato: unisci(giorniA(d) ? '' : maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric' })), q.length ? su(c) + (giorniA(d) ? '' : ' fatte') : '', tempo(l)), barra: giorniA(d) || !q.length ? undefined : c, fila: true,
-      blocchi: l.flatMap((x): Blocco59[] => x === prima && !giorniA(d) ? [bVoce(x, { capo: true, sotto: btn('Apri l’argomento', apri(chiave(x))) })] : !uno || !rp.includes(x) || x === prima ? [bVoce(x)]
-        : x === rp.find(y => y !== prima) ? [{ t: plurale(rp.length, 'ripasso', 'ripassi'), ic: 'ripeti', k: tempo(rp), pezzi: rp.map(y => !!y.fatto), f: apri('gr|' + d) }] : []) };
-  }
-  function livGiorni(): Livello59 {
-    const l = prossimi(MAX);
-    return { titolo: 'Prossimi giorni', stato: l.length ? 'Da ' + quando(l[0].d).toLowerCase() + ' a ' + quando(l[l.length - 1].d).toLowerCase() : 'Niente nelle prossime due settimane', fila: true,
-      blocchi: [...l.map((g): Blocco59 => ({ t: quando(g.d), s: unisci(cose(g.l.length), [...new Set(g.l.map(materia).filter(Boolean))].slice(0, 3).join(', ')), k: tempo(g.l), f: apri('g|' + g.d) })), { t: 'Tutto il piano', s: 'Giorno per giorno, anche quelli passati', ic: 'cal', stile: 'lieve', f: intera('piano') }] };
-  }
+  const livRicalcola = (): Livello59 | null => { const r = ricalcoli(); return r.length ? { titolo: 'Ricalcola', stato: 'Quale piano?', fila: true, blocchi: r.map(({ p, f }) => ({ t: nomePiano(p), s: fine(p), c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, f })) } : null; };
   function livComeVai(): Livello59 {
     const c = conto(argomenti()), nuova = studioNuovo(), prep = () => apriPreparazione(piani()[0]);
-    return { titolo: 'Come vai', stato: c[1] ? arg(c) : 'Come vai', barra: c[1] ? c : undefined, blocchi: [
+    return { titolo: 'Progressi', stato: c[1] ? arg(c) : 'Come vai', barra: c[1] ? c : undefined, blocchi: [
       { capo: true, t: 'Come sei messo', s: 'Argomenti coperti, ricordo, che cosa manca', f: prep, sotto: btn('Guarda la preparazione', prep) },
       { ic: 'grafico', t: nuova ? 'Punti deboli' : 'Memoria e numeri', s: nuova ? 'Materia per materia' : 'Ricordo, tempo, punti deboli', f: nuova ? progressi('ora') : intera('statistiche') },
       nuova ? { ic: 'cervello', t: 'Memoria', s: 'Ricordo, tempo, sonno', f: progressi('memoria') } : null,
       { ic: 'bersaglio', t: 'Esami', s: 'Date, esiti, simulazioni', f: intera('esami') }] };
   }
+  const ultimo = (p: PkPiano) => p.giorni[p.giorni.length - 1]?.data || '';
   const fine = (p: PkPiano) => p.giorni.length ? 'Fino al ' + fmt(daYmd(p.giorni[p.giorni.length - 1].data), { day: 'numeric', month: 'long' }) : '';
   /** Che cosa fa ogni azione del piano, in una riga. */
   const COSA: [RegExp, string][] = [[/Ricalcola|Rigenera/, 'Rifà i giorni con quello che hai fatto'], [/Pausa|Nascondi/, 'Sparisce da Oggi finché non lo riprendi'], [/Riprendi|Mostra/, 'Torna in Oggi e nel calendario'], [/Libro/, 'Da dove studi'], [/Programma|copertura/, 'Che cosa è coperto e che cosa manca']];
@@ -169,9 +115,19 @@ const RamiStudio = (() => {
       piedi: tendina('Altre azioni', () => [{ testo: 'Crea un piano', azione: scegliPiano }, { testo: 'Nuovo mazzo', azione: () => apriCrea('carte') }, { testo: 'Nuovo corso a schede', azione: () => editorCorso() }, { testo: 'Importa flashcard', azione: () => void importaCarte() }, { testo: 'Importa appunti', azione: () => void importaAppunti() }, { testo: 'Sposta quiz importati', azione: () => conImportaQuiz(() => ImportaQuiz.gestisci()) }, { testo: 'Centro di creazione', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre cose da creare o importare') };
   }
 
-  const radice = (): Livello59 => { const e = esameVicino(), n = e ? giorniA(e.data) : 0; cercaPacchetti();
-    return { titolo: 'Studio', stato: e ? n ? plurale(n, 'giorno', 'giorni') + ' all’esame' : 'L’esame è oggi' : 'Il tuo studio', blocchi: [bPiano(), bMaterie(), { ic: 'carte', t: 'Ripassa', s: inScadenza() || 'Niente in scadenza', f: apri('ripassa') }, { ic: 'appunti', t: 'Materiali', s: appuntiCi() ? 'Appunti, quiz, mazzi' : 'Quiz, mazzi, lezioni', f: apri('materiali'), menu: appuntiCi() ? () => MenuLungo.sezione('appunti') : undefined }, { ic: 'piu', t: 'Crea', s: 'Quiz, carte, mappa', f: apri('crea') }] }; };
-  const LIVELLI: Record<string, () => Livello59 | null> = { piano: livPiano, giorni: livGiorni, comevai: livComeVai, gestisci: () => livGestisci(), materie: livMaterie, ripassa: livRipassa, materiali: livMateriali, crea: livCrea };
-  const CON: Record<string, (x: string) => Livello59 | null> = { g: x => livGiorno(x), gr: x => livGiorno(x, true), gp: livGestisci, mt: x => livMateria(x), mf: x => livMateria(x, true), t: livElenco };
+  /** Le quattro strade di Studio, sotto la mappa del giorno. */
+  function radici(): HTMLElement {
+    const n = CodaRipasso.conta(), b = (ic: string, t: string, f: () => void, menu?: () => (VoceLungo | null)[], a = '') => { const e = h('button', { type: 'button', onclick: f, 'aria-label': a || null }, h('span.tab-ico', null, icona(ic), a ? h('span.badge', null, String(n)) : null), t); return menu ? lungo(e, menu, t) : e; };
+    return h('div.rm-radici', null, b('studio', 'Materie', materieStudiate().length ? apri('materie') : scegliPiano), b('carte', 'Ripassa', apri('ripassa'), undefined, n ? 'Ripassa, ' + plurale(n, 'cosa', 'cose') + ' oggi' : ''), b('appunti', 'Materiali', apri('materiali'), appuntiCi() ? () => MenuLungo.sezione('appunti') : undefined), b('piu', 'Crea', apri('crea')));
+  }
+  /** Con un piano, il giorno; senza, da dove cominciare. */
+  function radice(): Livello59 {
+    cercaPacchetti(); if (piani().length) return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()] });
+    const fermi = Studio.pkPiani().length;
+    return { titolo: 'Studio', stato: 'Il tuo studio', blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare', s: 'Dal tuo libro ai giorni di studio, fino all’esame', f: scegliPiano, sotto: btn('Crea piano', scegliPiano, 'piu') },
+      bMaterie(), { ic: 'carte', t: 'Ripassa', s: inScadenza() || 'Niente in scadenza', f: apri('ripassa') }, { ic: 'appunti', t: 'Materiali', s: appuntiCi() ? 'Appunti, quiz, mazzi' : 'Quiz, mazzi, lezioni', f: apri('materiali') }, { ic: 'piu', t: 'Crea', s: 'Quiz, carte, mappa', f: apri('crea') }] };
+  }
+  const LIVELLI: Record<string, () => Livello59 | null> = { piano: livPiano, tutto: () => RamiGiorno.livTutto(intera('piano')), ricalcola: livRicalcola, comevai: livComeVai, gestisci: () => livGestisci(), materie: livMaterie, ripassa: livRipassa, materiali: livMateriali, crea: livCrea };
+  const CON: Record<string, (x: string) => Livello59 | null> = { gp: livGestisci, mt: x => livMateria(x), mf: x => livMateria(x, true), t: livElenco };
   return { nome: 'Studio', vuota: () => false, radice, livello: (id: string): Livello59 | null => { const i = id.indexOf('|'); return RamiVoci.livello(id) || (i < 0 ? LIVELLI[id]?.() : CON[id.slice(0, i)]?.(id.slice(i + 1))) || null; } };
 })();

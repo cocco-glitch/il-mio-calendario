@@ -3,40 +3,10 @@
 // La logica è quella di sempre: qui si leggono Studio, StudiaOra, CodaRipasso e MenuLungo, niente viene ricalcolato.
 const RamiHome = (() => {
   const { apri } = RamiPezzi;
-  const { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, ripassi, MAX } = RamiVoci;
-  type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
-
-  // ---------- Voci del piano ----------
-  /** Perché il motore la propone, in breve: la prima parte del motivo; il resto («ricordo più basso: alto») serve a lui. */
-  const perche = (u: VoceSessione) => { const l = ripasso(u.titolo)[1], m = (u.motivo || '').split(' · ')[0]; return maiuscola(unisci(l === 'Flashcard' || !m ? l : '', m) || pulito(u.sotto)); };
+  const { chiave, ripasso, minuti, unisci, perOra, indietro, ripassi } = RamiVoci;
+  const { adesso, inizia, perche } = RamiGiorno;
 
   // ---------- Adesso ----------
-  type A = { min: number; titolo: string; sotto: string; voci: VoceSessione[]; prova?: VoceOggi; x?: VoceOggi; poi: string };
-  let fatto: { k: string; a: A } | null = null, scelti = 0;
-  const lavoro = (l: VoceSessione[]) => l.filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
-  const daFare = () => perOra(studioDiOggi()).filter(x => x.fatto === false), stessa = (a?: V, b?: V) => !!a && !!b && chiave(a) === chiave(b);
-  /** Una risposta sola a «che faccio adesso?» (B, 26/12), usata dalla Home e da «Oggi». Decide il motore, perché è ciò che «Inizia» farà davvero: una simulazione del piano, o la prima voce
-   *  della sessione (può essere un ripasso fuori orario). Se non propone niente, la prima attività di oggi ancora da fare: le lezioni senza domande pronte il motore non le vede. */
-  function calcola(): A {
-    const a = StudiaOraUI.adesso(), min = a.minuti && !a.prova ? scelti || a.minuti : a.minuti, voci = a.minuti && !a.prova ? lavoro(StudiaOra.componi(min)) : [], u = voci[0], l = daFare();
-    const x = a.prova || (u ? l.find(y => y.v.k === u.k) : l[0]), dopo = voci[1], poi = dopo ? ripasso(dopo.titolo)[0] : l.filter(y => !stessa(y, x)).map(y => nomi(y)[0])[0] || '';
-    return a.prova ? { min, titolo: etichettaProva(a.prova), sotto: 'Dal tuo piano', voci, prova: a.prova, x, poi }
-      : u ? { min, titolo: ripasso(u.titolo)[0], sotto: unisci(perche(u), voci.length > 1 && 'poi ' + (voci.length === 2 ? 'un’altra attività' : 'altre ' + (voci.length - 1) + ' attività')), voci, x, poi }
-      : x ? { min: x.v.min || 0, titolo: nomi(x)[0], sotto: unisci(materia(x), nomi(x)[1]), voci, x, poi }
-      : { min: 0, titolo: 'Niente in scadenza', sotto: 'Studia quello che vuoi, o riposa', voci, poi };
-  }
-  const chiaveA = () => Stato.ver + '|' + ymd(oggi()) + '|' + scelti;
-  function adesso(): A | null {
-    if (typeof StudiaOraUI === 'undefined') { caricaMotoreStudio().then(() => setTimeout(disegnaDaDati, 0), (e: Error) => avviso('«Adesso» non si carica: ' + e.message)); return null; }
-    const k = chiaveA(); if (fatto?.k !== k) fatto = { k, a: calcola() }; return fatto.a;
-  }
-  /** «Inizia»: la durata proposta passa da StudiaOraUI.studia come sempre; una scelta a mano avvia quella. */
-  const inizia = (a: A) => () => { if (scelti && a.voci.length) { StudiaOra.avvia(a.min); scelti = 0; setTimeout(() => StudiaOraUI.sessione(), 50); } else if (a.x && !a.prova && !a.voci.length) bVoce(a.x).f(); else StudiaOraUI.studia(); };
-  /** L'attività da mettere in evidenza dentro «Oggi»: la stessa di «Adesso», o quella della sessione aperta. */
-  function inEvidenza(): { x?: VoceOggi; u?: VoceSessione } {
-    const s = sessioneAperta(), u = s && s.voci[voceDaRiprendere(s)]; if (u) return { u, x: daFare().find(y => y.v.k === u.k) };
-    const a = adesso(); return a ? { x: a.x, u: a.voci[0] } : {};
-  }
   function bAdesso(): Blocco59 {
     const s = sessioneAperta(), extra = () => [quizDaRiprendere()];
     if (s) {
@@ -45,7 +15,7 @@ const RamiHome = (() => {
         sotto: [h('button.btn', { type: 'button', onclick: apriSessione }, icona('play', 18), u ? 'Riprendi' : 'Apri'), quizDaRiprendere()] };
     }
     const a = adesso(); if (!a) return { capo: true, k: 'Adesso', t: 'Preparo la sessione', f: apriStudiaOra, sotto: extra() };
-    const durate = a.voci.length ? h('div.rm-min', { role: 'group', 'aria-label': 'Quanto tempo hai' }, [25, 50, 90].map(m => h('button', { type: 'button', 'aria-pressed': String(a.min === m), 'aria-label': m + ' minuti', onclick: () => { scelti = m; disegna(); } }, String(m))),
+    const durate = a.voci.length ? h('div.rm-min', { role: 'group', 'aria-label': 'Quanto tempo hai' }, [25, 50, 90].map(m => h('button', { type: 'button', 'aria-pressed': String(a.min === m), 'aria-label': m + ' minuti', onclick: () => { RamiGiorno.scegli(m); disegna(); } }, String(m))),
       h('button', { type: 'button', 'aria-label': 'Altra durata', onclick: apriStudiaOra }, 'altro')) : null;
     const u = a.voci[0], k = u ? u.k : a.x && !a.x.v.speciale ? a.x.v.k : '', ora = a.x?.v.ora || '';
     return { capo: true, k: 'Adesso' + (ora ? (ora < hm(new Date()) ? ', era alle ' : ', ') + ora : ''), t: a.titolo, s: u ? maiuscola(unisci(k && nomeMateria(materiaDi(k)), ripasso(u.titolo)[1].toLowerCase() || perche(u), minuti(u.min))) : unisci(a.sotto, minuti(a.min)),
@@ -64,38 +34,22 @@ const RamiHome = (() => {
   function bOggi(): Blocco59 {
     const l = perOra(studioDiOggi()), [f, tot, , previste] = stepDiOggi(), chiusa = !!tot && f === tot, poi = chiusa ? '' : (sessioneAperta() ? '' : adesso()?.poi || ''), imp0 = impegni().length;
     const pieno = avvisiOggi()[0] && 'Giornata piena';
-    return { k: 'Oggi', t: tot ? f + ' su ' + tot : previste ? plurale(previste, 'voce', 'voci') : 'Libero', s: chiusa ? unisci('Tutto fatto', imp0 && plurale(imp0, 'impegno', 'impegni')) : poi ? unisci(pieno, (pieno ? 'poi ' : 'Poi ') + poi) : pieno || (tot ? plurale(tot - f, 'attività da fare', 'attività da fare') : imp0 ? plurale(imp0, 'impegno', 'impegni') : 'Niente in programma'), ok: chiusa, ...(tot > 12 ? { barra: [f, tot] as [number, number] } : { pezzi: l.filter(x => x.fatto !== undefined).map(x => !!x.fatto) }), f: apri('oggi') };
+    return { k: 'Oggi', t: tot ? f + ' su ' + tot : previste ? plurale(previste, 'voce', 'voci') : 'Libero', s: chiusa ? unisci('Tutto fatto', imp0 && plurale(imp0, 'impegno', 'impegni')) : poi ? unisci(pieno, (pieno ? 'poi ' : 'Poi ') + poi) : pieno || (tot ? plurale(tot - f, 'attività da fare', 'attività da fare') : imp0 ? plurale(imp0, 'impegno', 'impegni') : 'Niente in programma'), ok: chiusa, ...(tot > 12 ? { barra: [f, tot] as [number, number] } : { pezzi: l.filter(x => x.fatto !== undefined).map(x => !!x.fatto) }), f: () => { RamiGiorno.azzera(); apri('oggi')(); } };
   }
-  /** Eventi e promemoria di oggi, scaduti compresi: [ordine, blocco]. */
-  function impegni(): [string, Blocco59][] {
-    const g = oggi(), k = ymd(g);
-    return [...Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && taskScaduto(t) && t.scadenza.slice(0, 10) !== k).sort(ordinaTask).map(t => ['0', { t: t.titolo, k: 'scaduto', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]),
+  /** Eventi e promemoria di un giorno; oggi anche gli scaduti: [ordine, blocco]. */
+  function impegni(d = ymd(oggi())): [string, Blocco59][] {
+    const g = daYmd(d);
+    return [...(d === ymd(oggi()) ? Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && taskScaduto(t) && t.scadenza.slice(0, 10) !== d).sort(ordinaTask) : []).map(t => ['0', { t: t.titolo, k: 'scaduto', s: 'Promemoria', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]),
       ...occorrenzeDelGiorno(g).map(o => { const tutto = o.ev.tuttoIlGiorno || !stessoGiorno(o.inizio, g); return [tutto ? '1' : hm(o.inizio), { t: o.ev.titolo, k: tutto ? 'tutto il giorno' : hm(o.inizio), s: o.ev.luogo || 'Evento', ic: 'cal', f: () => apriEvento(o.ev, o), menu: () => MenuLungo.evento(o.ev, o) }] as [string, Blocco59]; }),
       ...taskDelGiorno(g).map(t => { const ora = t.scadenza!.length > 10 ? hm(daDt(t.scadenza!)) : ''; return [ora || '98', { t: t.titolo, k: ora, s: 'Promemoria', ic: 'sveglia', f: () => apriTask(t), spunta: { fatto: false, f: () => spuntaTask(t) }, menu: () => MenuLungo.task(t) }] as [string, Blocco59]; })];
   }
-  const FASCE = ['Mattina', 'Pomeriggio', 'Sera', 'Senza orario'], fascia = (ora: string) => /^\d\d:/.test(ora) ? FASCE[ora < '13' ? 0 : ora < '19' ? 1 : 2] : FASCE[3];
-  type Riga = { ora: string; b: Blocco59; x?: VoceOggi };
-  const righe = (): Riga[] => [...studioDiOggi().map(x => ({ ora: x.v.ora || '96', b: bVoce(x), x })), ...impegni().map(([ora, b]) => ({ ora, b }))].sort((a, b) => a.ora < b.ora ? -1 : a.ora > b.ora ? 1 : 0);
-  const fatti = (l: Riga[]) => l.filter(r => r.x && r.x.fatto !== undefined).map(r => !!r.x!.fatto);
+  /** La stessa vista di Studio, un giorno alla volta; qui ci sono anche gli impegni, il saluto del mattino e della sera, i ripassi in scadenza. */
   function livOggi(): Livello59 {
-    const l = righe(), { x, u } = inEvidenza(), ad = l.find(r => stessa(r.x, x)), r = ripassi(), [f, tot] = stepDiOggi(), A = bAdesso(), capo = (y: Riga): Blocco59 => ({ ...y.b, capo: true, k: A.k, s: A.s, sotto: A.sotto });
-    // la mattina «Inizia la giornata», la sera «Chiudi»: quando e quale lo decide rigaRituali(), qui diventa un ramo
-    const g = rigaRituali(), gt = g?.querySelector('button'), sera = /^\s*Chiudi/.test(gt?.textContent || ''), rito: Blocco59 | null = gt ? { t: sera ? 'Chiudi la giornata' : 'Come hai dormito?', s: sera ? 'Com’è andata, 2 minuti' : 'Inizia la giornata', ic: 'luna', stile: 'lieve', f: () => gt.click() } : null;
-    // il motore può partire da qualcosa che non è nel piano di oggi (una carta che scade, un errore da rifare): in evidenza va quella
-    const fuori = !ad && u ? A : null;
-    const parti = FASCE.map(n => [n, l.filter(y => fascia(y.ora) === n)] as [string, Riga[]]).filter(p => p[1].length);
-    return { titolo: 'Oggi', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })) + (tot ? ', ' + f + ' su ' + tot : ''), barra: tot ? [f, tot] : undefined, fila: true,
-      blocchi: [sera ? null : rito, fuori, ...(l.length <= MAX ? l.map(y => y === ad ? capo(y) : y.b) : [ad ? capo(ad) : null, ...parti.map(([n, y]): Blocco59 => { const q = fatti(y), fa = q.filter(Boolean).length, i = y.filter(z => !z.x).length;
-        return { t: n, ok: !!q.length && fa === q.length, s: unisci(q.length && (fa === q.length ? 'Tutto fatto, ' : '') + fa + ' su ' + q.length, i && plurale(i, 'impegno', 'impegni')), k: /^\d\d:/.test(y[0].ora) ? 'dalle ' + y[0].ora : y.some(z => z.ora === '0') ? plurale(y.filter(z => z.ora === '0').length, 'scaduto', 'scaduti') : '', barra: q.length ? [fa, q.length] : undefined, f: apri('f|' + n) }; })]),
-      r.length ? { t: 'Da ripassare', ic: 'carte', k: minuti(Math.round(r.reduce((t, e) => t + (e.tutti || e.min), 0))), s: plurale(CodaRipasso.conta(), 'cosa', 'cose') + ', prima il più a rischio', f: apri('ripassi') } as Blocco59 : null, sera ? rito : null], avviso: avvisiOggi()[0], piedi: [gt ? null : g, Rami.wind('') ? null : campoRapido()] };
-  }
-  /** Una parte della giornata. Se è ancora piena, i ripassi del piano (5 minuti l'uno) stanno in un blocco solo. */
-  function livFascia(n: string, soloRipassi = false): Livello59 | null {
-    const l = righe().filter(r => fascia(r.ora) === n), rp = l.filter(r => r.x?.v.isRipassoFSRS); if (!l.length || soloRipassi && !rp.length) return null;
-    if (soloRipassi) return { titolo: 'Ripassi', stato: 'Ripassi, ' + n.toLowerCase(), fila: true, blocchi: rp.map(r => r.b) };
-    const uno = l.length > MAX && rp.length > 1, q = fatti(l);
-    return { titolo: n, stato: n + (q.length ? ', ' + q.filter(Boolean).length + ' su ' + q.length : ''), barra: q.length ? [q.filter(Boolean).length, q.length] : undefined, fila: true,
-      blocchi: l.flatMap(r => !uno || !rp.includes(r) ? [r.b] : r === rp[0] ? [{ t: plurale(rp.length, 'ripasso', 'ripassi'), ic: 'ripeti', k: fascia(r.ora) === FASCE[3] ? '' : r.ora, s: minuti(rp.reduce((t, y) => t + (y.x!.v.min || 0), 0)) + ' in tutto', pezzi: fatti(rp), f: apri('r|' + n) } as Blocco59] : []) };
+    const r = ripassi(), riga = (ic: string, t: string, s: string, f: () => void) => h('button.rm-rg', { type: 'button', onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), h('small', null, s)), icona('dx', 18));
+    // la mattina «Inizia la giornata», la sera «Chiudi»: quando e quale lo decide rigaRituali(), qui diventa una riga
+    const g = rigaRituali(), gt = g?.querySelector('button'), sera = /^\s*Chiudi/.test(gt?.textContent || ''), rito = gt ? riga('luna', sera ? 'Chiudi la giornata' : 'Come hai dormito?', sera ? 'Com’è andata, 2 minuti' : 'Inizia la giornata', () => gt.click()) : null;
+    return RamiGiorno.livello({ titolo: 'Oggi', avviso: avvisiOggi()[0], impegni, prima: [sera ? null : rito],
+      dopo: [r.length ? riga('carte', 'Da ripassare', plurale(CodaRipasso.conta(), 'cosa', 'cose') + ', ' + minuti(Math.round(r.reduce((t, e) => t + (e.tutti || e.min), 0))) + ', prima il più a rischio', apri('ripassi')) : null, sera ? rito : null], piedi: [gt ? null : g, Rami.wind('') ? null : campoRapido()] });
   }
 
   // ---------- Esame ----------
@@ -127,8 +81,7 @@ const RamiHome = (() => {
 
   const home = (): Livello59 => ({ titolo: 'Home', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })), blocchi: [bAdesso(), bOggi(), bEsame(), bIndietro()], piedi: esito() ? avvisiOggi()[1] : null });
   const LIVELLI: Record<string, () => Livello59 | null> = { adesso: livAdesso, oggi: livOggi, esame: livEsame };
-  const CON: Record<string, (x: string) => Livello59 | null> = { f: x => livFascia(x), r: x => livFascia(x, true) };   // livelli con un nome dentro: parte della giornata, suoi ripassi
   /** Nessun dato: resta «Inizia in 3 passi» (stessa domanda di vistaOggi). */
   const vuota = () => !Studio.pkStep().length && !Studio.pkPiani().length && !CodaRipasso.conta() && !['evento', 'task', 'nota', 'appunto', 'mazzo', 'mappa'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
-  return { nome: 'Home', vuota, radice: home, livello: (id: string): Livello59 | null => RamiVoci.livello(id) || (id[1] === '|' ? CON[id[0]]?.(id.slice(2)) : LIVELLI[id]?.()) || null };
+  return { nome: 'Home', vuota, radice: home, livello: (id: string): Livello59 | null => RamiVoci.livello(id) || LIVELLI[id]?.() || null };
 })();
