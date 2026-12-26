@@ -196,3 +196,8 @@
 - fatto: 5ffed05d, locale; S13 rossa prima e verde dopo; daPiano() senza parametro 280 su 280.
 - prova mancante: Node intera, suite base, altre Python e WebKit sulla versione finale.
 - B: sì alla riga di avviso nella pagina dell'attività, con foto per l'utente.
+
+## 13:26Z
+- 13:28Z G: 72bd7699 locale, riga «La comprensione è giovedì 19 / Di solito viene prima», il tocco apre quella voce con «Sposta». 47 Node su 47, base 215 su 215. Non girati: barra_rami, circa 390 Python, prestazioni completa, WebKit, suite a interruttore spento, VoiceOver vero.
+- Calendario iniziato dal mese; stima 2 ore più circa 1 h 55 di spinta.
+- B: tetti approvati sul ramo di G; una spinta sola dopo 60ca45a8.
