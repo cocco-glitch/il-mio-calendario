@@ -41,3 +41,7 @@
 - banco suo, 300 appunti da 6 MB: modifica locale durante la scrittura resta, due letture insieme 0 doppi, memoria piena e poi liberata salva da sola entro 7 s, serie rotta non segnata e detta.
 - non provati: Safari, ponte vero fra Claude e Drive. ef7b56e4 solo letto.
 - attesa: testa del 28.
+
+## 01:53Z
+- limiti su 156bf1a4: 1) Google Calendar, 60 sequenze: 0 orfani, mancanti, doppi, vecchi; il registro resta dopo un tempo scaduto. 2) Foto: 0 perse e 0 doppi su 250 o più, 0 ferme su 39, 0 sparite su 300 con due finestre. 3) Ricalcola, 28 casi: 0 ore oltre fascia, fuori fascia, sovrapposte, dopo l'esame; 0 voci spuntate sparite. 4) Tocco perso 0 su 50 fino a 250 ms. 5) Lezione su due dispositivi e ponte: 0 perse, 0 doppi. 6) Test completi verdi e 14 guasti; G13 senza il caso nuovo = debito delle prove.
+- un punto da 1 a 5 mancato = NO.
