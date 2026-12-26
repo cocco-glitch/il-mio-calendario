@@ -10,8 +10,12 @@ from comune_account import *
 SOLO = sys.argv[1:] or (['cambio', 'cancella', 'chiusa'] if os.environ.get('IMC_BROWSER') == 'webkit' else []); CASI = {}   # Fumo WebKit: i tre casi principali, meno di 2 minuti
 def caso(f): CASI[f.__name__] = f; return f
 TITOLO, TESTO = 'NUOVO di UNO «è» 🧪', 'riga uno di UNO\n\n- Na⁺/K⁺ :: 3 e 2\n\ttab, "virgolette" e \\ barra\nultima '
-SENTI = """([ms, cosa]) => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data !== 1) return; c.postMessage(2);
-  setTimeout(() => { const f = performance.now() + ms; while (performance.now() < f); (0, eval)(cosa); }, 0); }; }"""   # si ferma, poi fa
+def senti(ms, cosa):
+    """Al segnale si ferma `ms`, poi esegue `cosa` e lascia scritto (sessionStorage, che regge la ricarica) che l'ha fatta davvero: senza, «DUE non vede niente» sarebbe vero anche se non fosse successo nulla.
+    `cosa` è codice della funzione, non testo da `eval`: WebKit rispetta la CSP dell'app e lo bloccava (26/12, 7 rossi in CI)."""
+    return """() => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data !== 1) return; c.postMessage(2);
+  setTimeout(() => { const f = performance.now() + %d; while (performance.now() < f); %s; sessionStorage.prova = Stato.prendi('dopo')?.titolo || 'fatto'; }, 0); }; }""" % (ms, cosa)
+def ha_scritto(ferma, t, atteso=None): ok(ferma.evaluate('() => sessionStorage.prova') == (atteso or TITOLO), t + ' la finestra ferma ha scritto davvero (%s)' % ferma.evaluate('() => sessionStorage.prova'))
 CHIEDI = "() => new Promise(r => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data === 2) { c.close(); r(); } }; c.postMessage(1); })"
 SCRIVE = "{ const r = Stato.prendi('vecchio'); r.titolo = 'RISCRITTO di UNO'; void Stato.salva(r); void Stato.salva({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: %s, testo: %s }); }" % (json.dumps(TITOLO), json.dumps(TESTO))
 DISCO = """(tutto) => new Promise((ok, ko) => { const r = indexedDB.open('il-mio-calendario'); r.onerror = () => ko(r.error); r.onsuccess = () => { const g = r.result.transaction('records').objectStore('records').getAll();
@@ -26,9 +30,9 @@ COPIA_EM = "localStorage.getItem('imc-non-salvati')"
 CHIUDE = SCRIVE[:-1] + " window.setTimeout = () => 0; dispatchEvent(new PageTransitionEvent('pagehide')); window.__copia = " + COPIA_EM + " || '-'; }"
 def due(b, ms, cosa=SCRIVE):
     """UNO dentro in due finestre: `ferma` aspetta un segnale, si blocca `ms` e poi esegue `cosa`."""
-    s = Caso(b); s.uno_dentro(); ferma, s.a = s.a, s.apri(); ferma.evaluate('() => { window.__prima = 1; }'); ferma.evaluate(SENTI, [ms, cosa]); return s, ferma
+    s = Caso(b); s.uno_dentro(); ferma, s.a = s.a, s.apri(); ferma.evaluate('() => { window.__prima = 1; }'); ferma.evaluate(senti(ms, cosa)); return s, ferma
 def entra_due(s, attesa=60):
-    s.a.evaluate('() => Drive.logout()'); s.a.evaluate("([c, ms]) => { const v = Stato.svuotaLocale, chiedi = eval(c); let una = 0; Stato.svuotaLocale = async function (...a) { if (!una++) { await chiedi(); await new Promise(r => setTimeout(r, ms)); } return v.apply(Stato, a); }; }", [CHIEDI, attesa])
+    s.a.evaluate('() => Drive.logout()'); s.a.evaluate("ms => { const v = Stato.svuotaLocale, chiedi = %s; let una = 0; Stato.svuotaLocale = async function (...a) { if (!una++) { await chiedi(); await new Promise(r => setTimeout(r, ms)); } return v.apply(Stato, a); }; }" % CHIEDI, attesa)
     return s.entra('due')
 def copie(q):
     """Altro › Dati e backup › «Copie automatiche», dai tasti."""
@@ -37,7 +41,7 @@ def copie(q):
 
 @caso
 def cambio(b):
-    s, ferma = due(b, 4500); r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma)
+    s, ferma = due(b, 4500); r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'A')
     detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and 'le trovi in Altro › Dati e backup › Copie automatiche.' in ferma.evaluate(DETTO) and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s)' % ferma.evaluate(DETTO))
     for q in (s.a, ferma, s.a): sincro(s, q)
     s.a.reload(); s.pronta(s.a); sincro(s, s.a); ok('di UNO' not in s.su('due') and 'riga uno' not in s.su('due'), 'A nel Drive di DUE niente di UNO')
@@ -52,7 +56,7 @@ def cambio(b):
     sincro(s, s.a); ok('ultima ' in s.su('uno') and 'di UNO' not in s.su('due'), 'A e ora è sul Drive di UNO, non su quello di DUE'); ok(not s.errori, 'A nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 @caso
 def cancella(b):
-    s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000)
+    s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'B')
     detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and '2 modifiche non salvate' in ferma.evaluate(DETTO) and 'Rientra' not in ferma.evaluate(DETTO), 'B si dice che cosa non si è salvato (%s)' % ferma.evaluate(DETTO))
     ok(s.a.evaluate(DISCO, False) == [], 'B sul disco non torna niente (%s)' % s.a.evaluate(DISCO, False)); ok(s.a.evaluate(COPIE) == [], 'B e non resta nessuna copia (%s)' % s.a.evaluate(COPIE)); ok(not s.errori, 'B nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 @caso
@@ -65,7 +69,7 @@ def avviso_tardi(b):
 @caso
 def togliere(b):
     s, ferma = due(b, 7000, "window.__fatto = DB.rimuovi(['comune'])"); r = entra_due(s); s.a.evaluate("() => Stato.salva({ id: 'comune', type: 'appunto', updatedAt: 0, titolo: 'di DUE', testo: '' })"); ok(r[2] == 'due@example.com' and ferma.evaluate('() => 1') == 1, 'D DUE è dentro e ha il suo record')
-    ferma.wait_for_function(RICARICATA, timeout=20000); ok('"comune"' in s.a.evaluate(DISCO, True) and s.a.evaluate("() => !!Stato.prendi('comune')"), 'D la finestra di prima non toglie il record di DUE'); s.c.close()
+    ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'D', 'fatto'); ok('"comune"' in s.a.evaluate(DISCO, True) and s.a.evaluate("() => !!Stato.prendi('comune')"), 'D la finestra di prima non toglie il record di DUE'); s.c.close()
 @caso
 def dopo(b):
     s = Caso(b); s.a.evaluate("async () => { await Privacy.svuotaAccount(); }"); d = s.apri(); d.wait_for_function("() => DB.epoca > 0"); ok(d.evaluate('() => DB.epoca') == s.a.evaluate('() => DB.epoca'), 'E stessa epoca nelle due finestre')
@@ -74,7 +78,7 @@ def dopo(b):
 @caso
 def chiusa(b):
     """La finestra ferma viene chiusa appena si sveglia: resta solo la copia d'emergenza."""
-    s, ferma = due(b, 4500, CHIUDE); r = entra_due(s); ok(r[2] == 'due@example.com', 'F entra DUE'); ferma.wait_for_function('() => window.__copia', timeout=20000); c = ferma.evaluate('() => window.__copia'); ferma.close()
+    s, ferma = due(b, 4500, CHIUDE); r = entra_due(s); ok(r[2] == 'due@example.com', 'F entra DUE'); ferma.wait_for_function('() => window.__copia', timeout=20000); c = ferma.evaluate('() => window.__copia'); ha_scritto(ferma, 'F'); ferma.close()
     ok('di UNO' in c, 'F la copia d’emergenza è scritta'); s.a.reload(); s.pronta(s.a); ok(attesa(lambda: s.a.wait_for_function(DETTO, timeout=6000)) and 'Rientra con l’account di prima: le trovi in Altro › Dati e backup › Copie automatiche.' in s.a.evaluate(DETTO), 'F si dice quante e dove (%s)' % s.a.evaluate(DETTO)); sincro(s, s.a)
     ok('di UNO' not in s.su('due') and 'di UNO' not in s.a.evaluate(DISCO, True), 'F niente di UNO a DUE'); ok(s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'F sono nel cestino di UNO'); ok(not s.errori, 'F nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 @caso
@@ -91,9 +95,9 @@ def copia_di_prima(b):
 def bordo(b):
     """La finestra ferma si sveglia fra l'ultima rilettura del disco e lo svuotamento: scriveva davvero, e poi si cancellava senza dirlo. E se la cancellazione si annulla non si perde niente."""
     s, ferma = due(b, 3600); s.a.evaluate("() => { const v = DB.svuota; DB.svuota = async function (...a) { await new Promise(r => setTimeout(r, 1500)); return v.apply(DB, a); }; }"); r = entra_due(s); ok(r[2] == 'due@example.com', 'H entra DUE')
-    ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ok(attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)) and '2 modifiche' in ferma.evaluate(DETTO), 'H scritte troppo tardi: si dice (%s)' % ferma.evaluate(DETTO)); sincro(s, ferma); ok('di UNO' not in s.su('due') and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'H e sono nel cestino di UNO, non da DUE'); s.c.close()
+    ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'H'); ok(attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)) and '2 modifiche' in ferma.evaluate(DETTO), 'H scritte troppo tardi: si dice (%s)' % ferma.evaluate(DETTO)); sincro(s, ferma); ok('di UNO' not in s.su('due') and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'H e sono nel cestino di UNO, non da DUE'); s.c.close()
     s, ferma = due(b, 3600); s.a.evaluate("() => { const v = DB.apri; DB.apri = async function () { const r = await v.apply(DB); await new Promise(ok => setTimeout(ok, 2500)); return r; }; }"); s.a.evaluate(CHIEDI); no = s.a.evaluate("() => Stato.svuotaLocale(() => false, 'cambio')")
-    ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); t = ferma.evaluate(DISCO, True); ok(not no and 'NUOVO di UNO' in t and 'RISCRITTO di UNO' in t and ferma.evaluate(DETTO) == '' and ferma.evaluate('() => DB.epoca') == 0, 'H cancellazione annullata: le modifiche restano, nessun avviso, epoca di prima'); ok(not s.errori, 'H nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+    ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'H annullata:'); t = ferma.evaluate(DISCO, True); ok(not no and 'NUOVO di UNO' in t and 'RISCRITTO di UNO' in t and ferma.evaluate(DETTO) == '' and ferma.evaluate('() => DB.epoca') == 0, 'H cancellazione annullata: le modifiche restano, nessun avviso, epoca di prima'); ok(not s.errori, 'H nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch()
