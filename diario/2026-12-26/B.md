@@ -101,3 +101,6 @@
 ## 09:04Z
 - test completi 51921918938 su 39a488e4: 10 su 10, altro_account compreso. Condizioni di D rispettate.
 - app dentro Claude 1798275855-fe41, 115 file cambiati, riletti uno a uno. main in spinta col pre-push normale.
+
+## 09:06Z
+- UTENTE: «mostrami le foto della nuova Home appena sono pronte». Chieste a G.
