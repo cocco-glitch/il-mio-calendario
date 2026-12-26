@@ -113,3 +113,8 @@
 - causa: nessun legame per 06-drive.ts; e comodifiche() spenta dal 19/12 (d9126fda): git rifiuta «--format=@@» e l'errore è ignorato, quindi 0 legami per ogni file. Un diff fallito darebbe «niente da provare», cioè verde.
 - fuori 27 test su 38 che toccano l'accesso; i test completi li fanno tutti, quindi le uscite sono state provate.
 - decisione di B: sì alla proposta lunga, in locale, con prova a git finto e costo misurato su tre commit.
+
+## 07:36Z
+- commit ab2e46fd, locale, sopra 74fd32b4: nove legami, formato giusto, un errore di git ferma il pre-push, prova prepush_scelta (7 rossi prima, verde dopo).
+- costo: stile 203 → 275 s, 03-modello 161 → 168 s, 06-drive stima 130 → 688 s.
+- da chiudere dopo l'uscita: .githooks/pre-push lascia passare se git o Python mancano.
