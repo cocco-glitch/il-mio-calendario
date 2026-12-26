@@ -110,7 +110,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `piano-mappa.js` | mappapiano |  |
 | `mano-disegno.js` | manopf, manodisegno | 23/12: disegno della scrittura a mano (tratti, foglio, immagine della pagina) e penna perfect-freehand fuori da app.js; al primo uso di una pagina a mano (miniature degli Appunti, Cornell, copia su Drive) e insieme a mano-editor.js |
 | `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (il disegno è in mano-disegno.js, i dati in app.js) |
-| `piano-programma.js` | programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
+| `piano-programma.js` | datapiano, programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
