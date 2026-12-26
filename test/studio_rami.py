@@ -83,7 +83,8 @@ with sync_playwright() as p:
         for i in ids:
             x = g.locator('.rm-gg [data-v="%s"]' % i)
             if x.get_attribute('aria-expanded') != 'false' or not x.is_visible(): continue
-            x.scroll_into_view_if_needed(); y0 = x.bounding_box()['y']; x.click(); g.wait_for_selector('.rm-pan')
+            # 26/12: `y0` si legge quando il dito tocca. Letto prima del click non vale: se il riquadro sta sotto la barra, Playwright scorre ancora da sé (in CI «Altre» spuntava di 0,05 px, qui era fuori di 0,36)
+            x.evaluate("n => { window.__y0 = null; n.addEventListener('pointerdown', () => { window.__y0 = n.getBoundingClientRect().top; }, { once: true }); }"); x.click(); g.wait_for_selector('.rm-pan'); y0 = g.evaluate('() => window.__y0')
             z = g.evaluate("i => { const n = document.querySelector('.rm-gg [data-v=\"' + i + '\"]').getBoundingClientRect(), p = document.querySelector('.rm-pan').getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return { pan: document.querySelectorAll('.rm-pan').length, su: n.top - m.top, sotto: t.top - p.bottom, y: n.top, alto: p.bottom - n.top, spazio: t.top - m.top }; }", i); conta += 1
             if z['pan'] != 1 or z['su'] < -1 or (z['sotto'] < 0 and z['alto'] < z['spazio'] - 24) or (z['sotto'] > 40 and abs(z['y'] - y0) > 2): fuori.append([h, i[-16:], y0, z])
     ok(conta >= 8 and not fuori, 'S3 %d aperture a 640 e 780 px: un pannello solo, attività in vista e strumenti sopra la barra' % conta, fuori[:3])
