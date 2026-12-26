@@ -64,3 +64,7 @@
 - esito: 386 file del sito uguali; aggiornamento dal 27 3 su 3 alla seconda apertura; foto 0 perse su 239; date 16 su 16; calendario 0 voci coperte su 352. Non provati: app dentro Claude, iPad, Safari, Drive veri.
 - limiti per la prossima testa, fissati prima di vederla: difetto confermato online, 52 voci perse su 203 in 16 sequenze su 30 col disco a 300-900 ms; soglie 0 perse alla ricarica e in secondo piano, 0 doppioni, 0 dati vecchi sopra i nuovi, percorsi veri, niente che ricompare. Uccisa senza preavviso: riportata a parte.
 - B: soglie approvate, aggiunto il recupero dopo una modifica più recente da un altro dispositivo.
+
+## 05:12Z
+- limiti per b8729b74, fissati prima del codice, 20 giri per caso: apertura fallita una o tre volte = registrazione, «Scarica» ed elenco copie completi 20 su 20; connessione chiusa a metà = 0 blocchi persi in silenzio; archivio vuoto = ancora «nessuna copia»; archivio che non si riapre mai = lo dice entro 30 s, 0 file da 0 byte, 0 ripristini vuoti; «Esci e cancella» si ferma ancora; foto e PDF 0 persi. Un punto mancato = NO.
+- banco della copia d'emergenza con modifica più recente da un altro dispositivo: pronto; sul 28 online gli appunti non toccati altrove si perdono 16 su 16.
