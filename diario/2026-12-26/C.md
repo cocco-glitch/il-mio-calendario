@@ -49,3 +49,9 @@
 - file_appunto_chiuso da solo verde 5 su 5: conta la misura 27 su 60 di B.
 - causa: il pre-push prova prima i test toccati (circa 1.500 s) e ai vicini non resta tempo. Correzione dopo il 28, non in questa testa.
 - attesa: hash di E.
+
+## 04:01Z
+- esito: 9bac22c4 su GitHub alle 04:00Z sopra 491a4ec1. Cambiano solo il riferimento di inventario, 9f9b9d9d di E e due durate.
+- prova: pre-push 11 browser e 47 Node, 0 falliti (solo 5 vicini: confronta col ramo, non con main). A mano verdi inventario, file_appunto_chiuso 4 giri, ponte_scrittura, ponte_dati, importa_scritto, suite 215 su 215.
+- nota: stesso schema in 07-backup.ts, letto e non riprodotto; prossima uscita (R27).
+- B: test completi lanciati, D sulla differenza.
