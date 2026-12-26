@@ -40,9 +40,12 @@ def copie(q):
     q.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); UI.altroSez = 'dati'; vai('altro'); }"); q.locator('.copie-btn').click(); q.locator('.foglio').get_by_text('Una al giorno').wait_for()
     return q.locator('.riga-copia').filter(has_text='eliminati, o sostituiti')
 
+# in WebKit Blob.stream() carica un indirizzo blob: dalla rete, e il ricaricamento lo annulla con un errore di pagina (CI, 26/12): il cestino non deve usarlo
+CONTA = "{ const v = Blob.prototype.stream; Blob.prototype.stream = function () { localStorage.provaFlussi = +(localStorage.provaFlussi || 0) + 1; return v.call(this); }; }"
+
 @caso
 def cambio(b):
-    s, ferma = due(b, 4500); r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'A')
+    s, ferma = due(b, 4500); s.c.add_init_script(CONTA); [q.evaluate("() => " + CONTA) for q in (s.a, ferma)]; r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'A')
     detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and 'le trovi in Altro › Dati e backup › Copie automatiche.' in ferma.evaluate(DETTO) and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s)' % ferma.evaluate(DETTO))
     for q in (s.a, ferma, s.a): sincro(s, q)
     s.a.reload(); s.pronta(s.a); sincro(s, s.a); ok('di UNO' not in s.su('due') and 'riga uno' not in s.su('due'), 'A nel Drive di DUE niente di UNO')
@@ -54,7 +57,7 @@ def cambio(b):
     s.a.evaluate("() => { document.activeElement?.blur(); UI.q = ''; vai('oggi'); Drive.logout(); }"); ferma.evaluate('() => Drive.logout()'); r = s.entra('uno'); sincro(s, s.a); ok(r[2] == 'uno@example.com' and s.a.evaluate("() => !Stato.prendi('dopo') && Stato.prendi('vecchio').titolo") == 'VECCHIO di UNO', 'A UNO rientra: c’è ciò che era sul suo Drive (%s)' % r)
     c = copie(s.a); ok(c.count() == 1, 'A UNO vede la sua copia'); c.get_by_role('button', name='Ripristina…').click(); s.a.get_by_role('button', name='Ripristina tutto').click(); s.a.wait_for_function("() => !!Stato.prendi('dopo')", timeout=10000)
     ok(s.a.evaluate("() => { const r = Stato.prendi('dopo'); return [r.titolo, r.testo]; }") == [TITOLO, TESTO], 'A ripristinata dai tasti: uguale carattere per carattere'); ok(s.a.evaluate("() => Stato.prendi('vecchio').titolo") == 'RISCRITTO di UNO', 'A e anche quella riscritta')
-    sincro(s, s.a); ok('ultima ' in s.su('uno') and 'di UNO' not in s.su('due'), 'A e ora è sul Drive di UNO, non su quello di DUE'); ok(not s.errori, 'A nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+    sincro(s, s.a); ok('ultima ' in s.su('uno') and 'di UNO' not in s.su('due'), 'A e ora è sul Drive di UNO, non su quello di DUE'); ok(s.a.evaluate('() => localStorage.provaFlussi') is None, 'A il cestino non passa da Blob.stream (%s)' % s.a.evaluate('() => localStorage.provaFlussi')); ok(not s.errori, 'A nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 @caso
 def cancella(b):
     s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'B')

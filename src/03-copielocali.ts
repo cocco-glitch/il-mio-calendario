@@ -32,9 +32,10 @@ const CopieLocali = (() => {
       q.onerror = t.onabort = () => ok(ripiego);
     } catch (_) { ok(ripiego); } });
   }
+  /** 27/12: niente Blob.stream(): in Safari è una richiesta di rete a un indirizzo blob:, e la pagina che si ricarica subito dopo (cambio di account) la annullava con un errore. */
   async function comprimi(testo: string): Promise<[ArrayBuffer, boolean]> {
     if (typeof CompressionStream === 'function') try {
-      return [await new Response(new Blob([testo]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), true];
+      return [await new Response(new Response(testo).body!.pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), true];
     } catch (_) { /* senza compressione */ }
     return [new TextEncoder().encode(testo).buffer as ArrayBuffer, false];
   }
@@ -134,7 +135,7 @@ const CopieLocali = (() => {
   }
   async function contenuto(c: CopiaLocale): Promise<Rec[]> {
     if (!c.dati) return [];
-    const testo = c.gz ? await new Response(new Blob([c.dati]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(c.dati);
+    const testo = c.gz ? await new Response(new Response(c.dati).body!.pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(c.dati);
     const l = JSON.parse(testo); return Array.isArray(l) ? l : [];
   }
   let avviate = false;
