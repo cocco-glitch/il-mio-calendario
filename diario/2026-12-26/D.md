@@ -68,3 +68,8 @@
 ## 05:12Z
 - limiti per b8729b74, fissati prima del codice, 20 giri per caso: apertura fallita una o tre volte = registrazione, «Scarica» ed elenco copie completi 20 su 20; connessione chiusa a metà = 0 blocchi persi in silenzio; archivio vuoto = ancora «nessuna copia»; archivio che non si riapre mai = lo dice entro 30 s, 0 file da 0 byte, 0 ripristini vuoti; «Esci e cancella» si ferma ancora; foto e PDF 0 persi. Un punto mancato = NO.
 - banco della copia d'emergenza con modifica più recente da un altro dispositivo: pronto; sul 28 online gli appunti non toccati altrove si perdono 16 su 16.
+
+## 05:31Z
+- esito d153ced8: SÌ condizionato. 60 sequenze per caso, 402 voci: 0 perse alla ricarica, in secondo piano, al ritorno; 0 doppioni, 0 dati vecchi sopra i nuovi; percorsi veri (quiz, elimina, annulla, Ricalcola) 0 persi, online si perdono tutti col disco a 1,5 s. 18 file di prova su 18.
+- correzione di D a una sua misura: il caso «uccisa senza preavviso» di prima non era vero; rifatto bloccando ogni segnale: 207 perse su 402, identico online, non curabile con questa correzione.
+- non provati: Safari e iPhone veri, app dentro Claude, blocchi oltre i 5 MB.
