@@ -81,3 +81,7 @@
 
 ## 06:40Z
 - 06:40Z test completi 51907107545 su d750b03f: 10 su 10 verdi. La testa che esce è 74fd32b4, in pre-push da C.
+
+## 07:17Z
+- 07:17Z test completi 51910975539 su 74fd32b4: 9 verdi, 1 rosso, altro_account riga 109: dopo «Accedi» in 20 s non arriva alla sincronizzazione. Non si pubblica e non si rilancia.
+- compiti: A la causa, con prova su d153ced8; D la misura indipendente a giri fissati prima; C tiene pronta la riserva d750b03f (già 10 su 10), che è senza la cura dello script appeso.
