@@ -305,3 +305,6 @@
 
 ## 21:58Z
 - UTENTE: «sì a tutte e tre»: R51 (copie automatiche cancellate all'uscita, dopo l'11/01), numero dei promemoria su Calendario, frase delle chat cancellate.
+
+## 22:04Z
+- 22:04Z CI f06ba747 (senza Impostazioni): tutta verde, WebKit compreso. Prossima CI su 84ed1fbf.
