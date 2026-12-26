@@ -22,7 +22,8 @@ RICARICATA = "() => !window.__prima && !!document.querySelector('.tabbar') && ty
 def sincro(s, q):
     for _ in range(2): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
 COPIA_EM = "localStorage.getItem('imc-non-salvati')"
-CHIUDE = SCRIVE[:-1] + " dispatchEvent(new PageTransitionEvent('pagehide')); window.__copia = " + COPIA_EM + " || '-'; }"
+# si chiude prima di ricaricarsi: senza timer non riparte da sola
+CHIUDE = SCRIVE[:-1] + " window.setTimeout = () => 0; dispatchEvent(new PageTransitionEvent('pagehide')); window.__copia = " + COPIA_EM + " || '-'; }"
 def due(b, ms, cosa=SCRIVE):
     """UNO dentro in due finestre: `ferma` aspetta un segnale, si blocca `ms` e poi esegue `cosa`."""
     s = Caso(b); s.uno_dentro(); ferma, s.a = s.a, s.apri(); ferma.evaluate('() => { window.__prima = 1; }'); ferma.evaluate(SENTI, [ms, cosa]); return s, ferma
