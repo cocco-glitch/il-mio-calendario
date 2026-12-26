@@ -168,3 +168,8 @@
 - correzione: a interruttore spento la pagina non chiede i pezzi nuovi, ma il service worker li mette in cache a tutti (circa 27 KB).
 - inizio: «Adesso» nell'ordine del piano e foto con tre materie 12:45Z; prove complete 13:05Z.
 - B: sì a un numero solo per i ripassi (CodaRipasso.conta) e a «Bio, comprensione».
+
+## 12:36Z
+- fatto: ebea22ac e 3384e339 (locali), una funzione sola per Home, Oggi e Studio; daPiano() senza parametro uguale a main in 280 stati su 280; prove mirate verdi.
+- prova mancante: suite intera, WebKit, iPhone, VoiceOver, B9, B11.
+- B: sì al tetto di rami-voci.js a 13,5 KB sul ramo di G; chieste tre correzioni prima della spinta.
