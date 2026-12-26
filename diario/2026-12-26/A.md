@@ -120,3 +120,7 @@
 - commit edebf8c0, solo test, locale, sopra 257e58e9; spinta prevista 08:06Z.
 - controlli contrari: script a 300 ms = vecchia rossa, nuova verde; «Accedi» rotto nella build = nuova rossa. Se cade ancora, il registro dice lo stato.
 - misurate 22 prove con l'accesso: 12 cadono con 700 ms di ritardo, 6 corrette, 6 dopo l'uscita (R36). App non toccata.
+
+## 08:05Z
+- commit edebf8c0, solo test, 08:05Z; pre-push verde in 516 s, 39 su 39, Node 47. C lo unisce.
+- le altre 6 prove in locale, non si spingono finché B non lo dice.
