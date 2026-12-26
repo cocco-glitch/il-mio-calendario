@@ -232,3 +232,8 @@
 ## 15:13Z
 - 15:14Z G: schizzo e tabella vecchio → nuovo, nessuna funzione persa nella tabella; 70 combinazioni fra 320 e 1180 px senza scorrimento di lato. Testa locale 11de51ec, codice uguale a eefd51ac.
 - B: 8 schermate guardate, 0 errori. Chiesti lista oltre 8 libri e libro aperto sempre in vista.
+
+## 16:10Z
+- Versione 1798300860-e3cd, provata da B: 0 errori a 360 px e iPad, «Leggi» sempre in vista al tocco.
+- Correzione di B: la lista non accorcia lo scorrimento (57 px a libro come i riquadri), il vantaggio è il titolo intero.
+- Per il codice: riga del libro aperto evidenziata e pannello fermo su iPad, titoli lunghi su due righe.
