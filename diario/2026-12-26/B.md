@@ -133,3 +133,6 @@
 
 ## 10:43Z
 - F: pre-push rosso per tre attese fisse nella prova nuova, corretto; 491e0406 sostituisce 6ae16338. Due rossi da capire: ocr_locale e riparo_schede (da soli verdi, 1 su 1).
+
+## 10:43Z
+- UTENTE: «mostrami le foto affiancate bozza e app appena sono pronte» (N59.10): prima cosa da mandare quando G le consegna.
