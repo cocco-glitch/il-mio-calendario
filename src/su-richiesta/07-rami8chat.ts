@@ -8,7 +8,7 @@ interface ChatW { id: string; chi: string; e: number; quando: number; t: string;
 interface ChatOra { id: string; quando: number; fin: number; m: MessaggioW[]; /** di chi era quando è cominciata */ di?: string | null }
 const ChatWind = (() => {
   const NOME = 'imc-chat', QUANTE = 30, MESSAGGI = 40, PER_CHAT = 16000, TUTTE = 200000, CONTESTO = 6000;
-  const segno = () => DB.segno()?.t || 0, nata = segno();
+  const segno = () => typeof DB === 'undefined' ? 0 : DB.segno()?.t || 0, nata = segno();   // si legge al caricamento, mai dopo: una finestra ferma mentre un'altra cancella deve tenere il valore vecchio (chat_wind W5). La guardia serve ai test che caricano il pezzo da solo
   /** null = adesso non si può dire di chi sono: chi è uscito senza cancellare le ritrova quando rientra. */
   const chi = (): string | null => { const a = Privacy.accLocale(); return !a ? '' : (Drive.stato.email || '').toLowerCase() === a ? hashEmail(a) : null; };
   /** Dentro Claude non è dimostrato che i dati restino da un'apertura all'altra: lì niente chat salvate. */
