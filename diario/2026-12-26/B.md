@@ -51,3 +51,8 @@
 
 ## 04:59Z
 - le voci arrivate col 27 e col 28 passano a ONLINE, dopo il confronto dei commit con main (stesso commit o stesso titolo) e i sì già dati da D e G.
+
+## 04:59Z
+- lista: chiuse le voci già su main (avvisi Google Calendar, br.2-7, figure, backup, PDF vecchio, Centro quiz, flashcard).
+- E: R29, prove dei salvataggi sul motore di Safari nel blocco WebKit di GitHub, solo test, in locale finché B non lancia.
+- A: 6g.1.bp, «Scarica» che dà un file vuoto e «Nessuna copia» falso, prova rossa prima della cura.
