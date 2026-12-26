@@ -134,3 +134,7 @@
 ## 09:45Z
 - commit: 50df5d58 su GitHub alle 09:40:57Z, app identica a main; pre-push verde in 15 minuti, 91 ok e 1 saltato (spiegazioni). Limite di pdf_sostituito da 160 a 215 s nella prossima spinta.
 - attesa: hash di F per R38, poi una CI sola. R40 aperta sul test saltato.
+
+## 09:52Z
+- verifica: cerca un file di una vecchia macchina; provato con un quiz inventato, 12 su 12 verdi, nessun difetto dell'app.
+- decisione di B: si aggiusta nei test, in locale adesso, spinta dopo R38.
