@@ -236,3 +236,6 @@
 
 ## 18:41Z
 - UTENTE: «perfetto». B → G: chat salvate, poi schermate, poi foto accanto allo schizzo; dopo, lo schizzo di Impostazioni. Nessuna pubblicazione.
+
+## 18:53Z
+- UTENTE: «si» a «Sto calcolando…» nel foglio di Ricalcola. B → C: commit come bundle, uscita dopo 02afc82f.
