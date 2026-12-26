@@ -333,3 +333,7 @@
 
 ## 22:12Z
 - 22:11Z G: 84ed1fbf su GitHub; e9529348 e c97b0059 in spinta. Chat lunga: stesso difetto anche a pagina intera, rosso e poi verde.
+
+## 22:38Z
+- 22:37Z G: la firma della build sposta il gzip di 2-4 B, chi sta a 1 B dal tetto è rosso il 5% delle volte. Regola per A, C, D, E, F, G: 4 B liberi in ogni pezzo.
+- G: 24f94321, 8190a3a0, 7120c07f, 097ed466 in spinta; Accedi in un tocco da Home.
