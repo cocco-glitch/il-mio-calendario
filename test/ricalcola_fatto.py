@@ -133,7 +133,7 @@ with sync_playwright() as pw:
     for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
         ctx, pg, s = caso(cod, nome, 4, 19); g = pg.evaluate("() => { const d = ymd(piuGiorni(oggi(), 16)); Stato.salva({ id: 'imp-x', type: 'evento', updatedAt: 0, titolo: 'Viaggio', inizio: d + 'T07:00', fine: d + 'T23:30', tuttoIlGiorno: false }); return d; }")
         def anteprima(): pg.evaluate("() => AdattaPiano.modifica(P())"); ricalcolo_pronto(pg); t = pg.locator('.ric-esito').inner_text(); w = pg.evaluate('() => document.documentElement.scrollWidth'); conferma_ricalcolo(pg); return t, w, pg.evaluate("g => P().giorni.flatMap(x => x.data >= g ? x.voci.filter(v => /~FIN~/.test(v.k)).map(v => v.t.slice(0, 2)) : []).slice(0, 2)", g)
-        a = anteprima(); pg.evaluate("() => { Stato.elimina('imp-x'); }"); b = anteprima(); F = 'L’8 gennaio non c’è posto per la simulazione da 120 minuti. Libera un po’ di tempo quel giorno, poi ricalcola.'
+        a = anteprima(); pg.evaluate("() => { Stato.elimina('imp-x'); }"); b = anteprima(); F = 'Non c’è posto per la simulazione dell’8 gennaio: libera un po’ di tempo quel giorno, poi ricalcola.'
         ok(g == '2027-01-08' and F in a[0] and a[1] == 360 and '📝' not in a[2] and '🔍' not in a[2] and F not in b[0] and b[2] == ['📝', '🔍'], 'F16 %s: la simulazione senza posto si dice, e liberando il giorno torna (%s → %s)' % (cod, a[2], b[2])); ctx.close()
 
     # F12 (6g.1.bq, trovato da D): le voci senza argomento (offloading, ripasso cumulativo, dip) già spuntate sparivano dal piano al primo ricalcolo; quelle non fatte se ne vanno come prima

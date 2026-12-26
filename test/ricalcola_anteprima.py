@@ -3,7 +3,7 @@
   la conferma rimette piani e segni com'erano; A3 «Da fare» resta anche ai ricalcoli dopo, anche con spunta e timer.
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
 - A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
-- A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo.
+- A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo e nessuna simulazione in meno (28/12).
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
 - C1 due dispositivi senza rete ricalcolano tutti e due: dopo l'unione, in ogni ordine, resta un insieme intero, senza sovrapposizioni; C2 un piano
@@ -72,11 +72,16 @@ with sync_playwright() as pw:
         if pg.locator('.ric-serve button').count(): cambia(pg, lambda: pg.locator('.ric-serve button').click()); ok(num(pg)[2] == 0, 'A5 e con quelle entra tutto (%s)' % num(pg))
         ctx.close()
     # A6 il caso positivo (B): se un taglio tiene tutti gli argomenti con almeno metà del tempo, è l'unico consigliato, il più leggero che ci riesce e in cima
-    for n, giorni, ore, atteso, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):
+    for n, giorni, ore, atteso, prima in ((20, 8, '4', '4', {'gradino': 7}), (40, 8, '8', '4', {'gradino': 7})):
         ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore))
         l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /argoment[oi] fuori/.test(b.textContent), b.querySelector('.pai-g-stato').textContent])"); c = [x for x in l if x[1]]; d = dict((x[0], x) for x in l)
         ok(len(c) == 1 and c[0][0] == atteso and l[0] == c[0] and not c[0][2] and 'Consigliato' in c[0][3], 'A6 %d argomenti in %d giorni, %s h: un solo consigliato, il gradino %s, in cima, senza argomenti fuori (%s)' % (n, giorni, ore, atteso, l))
         ok(all(d[g][2] for g in d if g < atteso) and not d['7'][2] and not d['7'][1], 'A6 i più leggeri lasciano fuori qualcosa; «Tutto, compresso» ci riesce ma taglia di più: non è lui'); ctx.close()
+    # 28/12 (G, deciso da B): i due casi di prima. Tengono tutti gli argomenti, ma senza tagli la simulazione c'era: non si consigliano più, e lo dicono
+    for n, giorni, ore, era, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):
+        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore)); sopra = pg.locator('.ric-esito > section').first.inner_text()
+        l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /Tutti gli argomenti/.test(b.textContent), /non c’è posto per la simulazione/.test(b.textContent)])"); vecchio = next(x for x in l if x[0] == era)
+        ok('simulazione' not in sopra and vecchio[2] and vecchio[3] and not any(x[1] for x in l), 'A6 %d argomenti in %d giorni, %s h: il gradino %s tiene tutti gli argomenti ma toglie la simulazione: lo dice e non è più consigliato (%s)' % (n, giorni, ore, era, l)); ctx.close()
 
     # B — più piani
     for k in (2, 3):

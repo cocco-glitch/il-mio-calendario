@@ -92,9 +92,17 @@ const ContiRicalcolo = (() => {
     const s = soloRiposo(n), m = nomeMateria(n.vincoliAI.materiaCodice);
     return vicino ? m + ': in questi ultimi giorni il piano non mette argomenti nuovi' + (s ? ', e nei giorni scelti non entra nessun ripasso.' : '.') : s ? m + ': fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.' : '';
   }
+  const simulazioni = (l: EsitoR[]) => l.flatMap(x => x.n.giorni.flatMap(g => g.voci.filter(v => /^📝/.test(v.t)).map(v => v.k)));
+  /** Le simulazioni senza posto, dalla nota dei piani, in una frase sola: con più piani c'è la materia, e se mancano tutte si dice così. */
+  function perse(l: EsitoR[]): string {
+    const m = l.flatMap(x => { const t = /^(.*? la simulazione )([^.:]+)([^.]*\.)/.exec(x.n.nota || ''); return t ? [[t[1], (l[1] ? 'di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' : '') + t[2], t[3]]] : []; });
+    return !m[0] ? '' : l[1] && m.length === l.length && !simulazioni(l)[0] ? m[0][0].replace('la sim', 'nessuna sim').trim() + m[0][2] : m[0][0] + m.map(x => x[1]).join(', ') + m[0][2];
+  }
+  /** Un taglio che toglie una simulazione che senza tagli ci sarebbe non si consiglia. */
+  const tiene = (x: EsitoR[], base: EsitoR[]): boolean => { const k = simulazioni(x); return simulazioni(base).every(y => k.includes(y)); };
   const nessuna = (nomi: string[]): string => 'Per ' + nomi.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.';
   /** Esame oltre 2 anni: spesso è un anno sbagliato. Si chiede, non si vieta. */
   const lontana = async (d: string): Promise<boolean> => giorniA(d) <= 730 || await chiedi('L’esame è il ' + fmt(daYmd(d), { day: 'numeric', month: 'long', year: 'numeric' }) + '?',
     [{ testo: 'Sì, la data è giusta', valore: 'si' }], 'Mancano più di due anni: il piano avrà ' + giorniA(d) + ' giorni.') === 'si';
-  return { svolti, perche, coda, pieno, fascia, oreP, sale, serve, passa, finale, campi, lontana, vuoto, limiti, nessuna, monco, finito, tuttoFatto };
+  return { svolti, perche, coda, pieno, fascia, oreP, sale, serve, passa, finale, campi, lontana, vuoto, limiti, nessuna, perse, tiene, monco, finito, tuttoFatto };
 })();

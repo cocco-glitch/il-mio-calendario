@@ -152,17 +152,18 @@ await t('R8 settimana finale: mai una revisione degli errori senza la simulazion
   const x = fins(await crea('ECO', LIBRI.ECO(6), { maxOreGiorno: 8, dataTarget: giorno(16), giorniFinale: 5 })).filter(([, v]) => /Set finale di/.test(v.d)).map(([, v]) => (v.d.match(/Chapter \d+/g) || []).sort());
   vero(x.length >= 2 && x[0].length > 0 && !x[0].some(y => x[1].includes(y)), 'D−5 e D−4 su argomenti diversi: ' + JSON.stringify(x));
 });
-await t('R9 simulazione senza posto (28/12, trovato da G): la nota dice il giorno, non resta una revisione orfana; chi quel giorno non studia, o ha posto, non legge niente', async () => {
+await t('R9 simulazione senza posto (28/12, trovato da G): la nota dice il giorno, non resta una revisione orfana; chi ha posto non legge niente', async () => {
   const occ = (g, da, a) => ({ inizio: g + 'T' + da, fine: g + 'T' + a }), fa = (cod, o, occupato = []) => P.creaPiano(V(cod, { maxOreGiorno: 6, giorniFinale: 6, ...o }), { oggi: OGGI, adesso: '08:00', unita: LIBRI[cod](4), pid: 'ai-x', rev: 1, occupato: async () => occupato });
-  const tipo = (p, d) => (p.giorni.find(g => g.data === d)?.voci || []).filter(v => /~FIN~/.test(v.k)).map(v => v.t.slice(0, 2)).join(), frase = d => d + ' non c’è posto per la simulazione da 120 minuti. Libera un po’ di tempo quel giorno, poi ricalcola.';
+  const tipo = (p, d) => (p.giorni.find(g => g.data === d)?.voci || []).filter(v => /~FIN~/.test(v.k)).map(v => v.t.slice(0, 2)).join(), frase = d => 'Non c’è posto per la simulazione ' + d + ': libera un po’ di tempo quel giorno, poi ricalcola.';
   for (const cod of ['BIO', 'ECO']) {
     const base = (await fa(cod, {})).piano; eq([tipo(base, '2027-01-08'), tipo(base, '2027-01-09'), base.nota], ['📝', '🔍', undefined], cod + ' col posto');
     // due buchi da 40′ (80 liberi, ma nessun blocco intero), 20′, niente
-    for (const x of [[occ('2027-01-08', '08:40', '16:00'), occ('2027-01-08', '16:40', '23:00')], [occ('2027-01-08', '08:20', '23:00')], [occ('2027-01-08', '08:00', '23:00')]]) { const p = (await fa(cod, {}, x)).piano; vero(tipo(p, '2027-01-08') !== '📝', cod + ' l’8 non c’è'); eq(tipo(p, '2027-01-09'), '📚', cod + ' il 9 niente revisione orfana'); vero((p.nota || '').startsWith(frase('L’8 gennaio')), cod + ': ' + p.nota); }
-    const due = (await fa(cod, {}, [occ('2027-01-08', '08:00', '23:00'), occ('2027-01-05', '08:00', '23:00')])).piano.nota; vero(due.startsWith(frase('Il 5 gennaio') + ' ' + frase('L’8 gennaio')), 'due giorni: ' + due);
-    const altri = (await fa(cod, { finestreSettimanali: [1, 2, 3, 4, 6, 0].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '23:00' })) })).piano; vero(!/simulazione/.test(altri.nota || ''), 'venerdì non si studia: è una scelta');
+    for (const x of [[occ('2027-01-08', '08:40', '16:00'), occ('2027-01-08', '16:40', '23:00')], [occ('2027-01-08', '08:20', '23:00')], [occ('2027-01-08', '08:00', '23:00')]]) { const p = (await fa(cod, {}, x)).piano; vero(tipo(p, '2027-01-08') !== '📝', cod + ' l’8 non c’è'); eq(tipo(p, '2027-01-09'), '📚', cod + ' il 9 niente revisione orfana'); vero((p.nota || '').startsWith(frase('dell’8 gennaio')), cod + ': ' + p.nota); }
+    const due = (await fa(cod, {}, [occ('2027-01-08', '08:00', '23:00'), occ('2027-01-05', '08:00', '23:00')])).piano.nota; vero(due.startsWith('Non c’è posto per la simulazione del 5 gennaio e dell’8 gennaio: libera un po’ di tempo in quei giorni, poi ricalcola.'), 'due giorni: ' + due);
+    const altri = (await fa(cod, { finestreSettimanali: [1, 2, 3, 4, 6, 0].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '23:00' })) })).piano; vero((altri.nota || '').startsWith(frase('dell’8 gennaio')), 'venerdì non si studia: la simulazione manca lo stesso, e si dice');
+    const g2 = (await fa(cod, { gradino: 2, oreFisse: true }, [occ('2027-01-08', '08:00', '23:00')])).piano.nota; vero(g2.startsWith('Con questa scelta non c’è posto per la simulazione dell’8 gennaio.'), 'con un taglio: ' + g2);
   }
-  const uno = (await fa('ECO', { dataTarget: '2027-01-04' }, [occ('2027-01-01', '08:00', '23:00')])).piano; vero((uno.nota || '').startsWith(frase('Il 1° gennaio')), 'primo del mese: ' + uno.nota);
+  const uno = (await fa('ECO', { dataTarget: '2027-01-04' }, [occ('2027-01-01', '08:00', '23:00')])).piano; vero((uno.nota || '').startsWith(frase('del 1° gennaio')), 'primo del mese: ' + uno.nota);
 });
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
