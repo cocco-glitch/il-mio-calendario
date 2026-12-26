@@ -69,3 +69,8 @@
 
 ## 03:00Z
 - stato: dc1f3dec → 491a4ec1, tre casi con i limiti di B, fine prevista 03:35Z. Dal diff: 41 file cambiati in src/, nessuno in public/.
+
+## 03:19Z
+- verifica provvisoria dc1f3dec → 491a4ec1: caso 1 verde (con rete, senza rete, rete caduta dopo 30 file: resta il 27 intero e poi passa al 28); caso 3 verde (ritorno al 27 con dati del 28, uso, Ricalcola, ritorno al 28).
+- caso 2, due versioni insieme: verde, salvo un rosso vecchio identico fra due 27: ripasso spuntato senza rete mentre l'altro ricalcola con un taglio, la voce esce dal piano. Dopo l'11/01.
+- manca: simulazione lasciata a metà sul 28 e ripresa sul 27.
