@@ -195,3 +195,6 @@
 ## 15:18Z
 - UTENTE: «si»: la scheda del libro a quattro linguette sparisce, il libro si apre sul posto; oltre 8 libri lista invece dei riquadri.
 - B → G: prima la spinta, poi lo schizzo aggiornato, poi il codice in commit separati. B → D: soglie prima del codice, sicurezza dei file per prima.
+
+## 15:39Z
+- 15:38Z CI su 60ca45a8: Node, WebKit e 4 gruppi E2E su 6 verdi. Rossi: set_pilota (8 impostazioni in vista contro 7) e quiz_foglio (301 → 310 px col foglio lento). B → G: due correzioni sopra 11de51ec, test non toccati.
