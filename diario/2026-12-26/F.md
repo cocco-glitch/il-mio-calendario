@@ -88,3 +88,8 @@
 - 17:15Z F: epoca nel database + epoca negli avvisi + epoca nella copia d'emergenza (imc-non-salvati). Cambio di account con finestra bloccata: senza cura 16/16, due cose 1/16, tre 0/48; cancellazione 0/48; saluto ritardato 0/96. Prototipo solo nel banco.
 - Limite: finestra con la versione vecchia bloccata oltre 3 s, 16/16, finché resta aperta.
 - 91c8e8eb su GitHub, pre-push verde; ocr_locale in 09a52144, locale. In corso: test originale sotto carico, costo, caso inverso, uso vero.
+
+## 18:34Z
+- 18:34Z F: due strade di fuga (segno vecchio, avviso fra finestre). Con la cura in copia 0/48 in tutti i casi; costo per salvataggio 0,30 ms prima e dopo; +165 B, o +238 B tenendo la modifica. Safari non provato, test completi mai girati.
+- Pre-push: 67 prove rosse su 83 in 60 CI non sarebbero state scelte (stima). Regola approvata da B: nessuna unione senza CI verde su quel commit esatto.
+- F: in spinta 09a52144, 7a3825a3, ccb7aad8 (solo test e documenti).
