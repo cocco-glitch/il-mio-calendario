@@ -115,3 +115,6 @@
 
 ## 09:23Z
 - riepilogo aggiornato e pronto per Drive; la copia vecchia si rinomina, non si elimina.
+
+## 09:27Z
+- riepilogo nuovo su Drive: 1TAL8AHcLfrHR_q915WMbsnkHsMru0n6M, 17.481 byte; il vecchio 1047nwEkC6gMtWQrJphsNQO7IMdbYM_mU rinominato «(vecchio 26-12 a)», non eliminato.
