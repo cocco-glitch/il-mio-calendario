@@ -1,7 +1,8 @@
 """26/12/2026 (R44): due finestre aperte, una resta ferma più dei 3 s che l'altra le concede (telefono carico, finestra dietro) mentre di là si cambia account o si cancellano i dati.
 Al risveglio riscriveva i dati di UNO e avvisava l'altra, che li salvava come suoi: finivano nel Drive di DUE (16 volte su 16) e a UNO non arrivavano mai. Banco e misure: docs/audit/r44-due-finestre.
 A cambio di account: niente di UNO a DUE (Drive, schermo, Cerca, copie, backup), si dice, e UNO al rientro la ripristina dai tasti, uguale carattere per carattere; B «Cancella i dati»: non torna niente,
-si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima.
+si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima;
+F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
 import sys
 from comune_account import *
@@ -19,6 +20,8 @@ DETTO = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.text
 RICARICATA = "() => !window.__prima && !!document.querySelector('.tabbar') && typeof Drive !== 'undefined' && typeof Stato !== 'undefined' && Stato.rec.size > 0"
 def sincro(s, q):
     for _ in range(2): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
+COPIA_EM = "localStorage.getItem('imc-non-salvati')"
+CHIUDE = SCRIVE[:-1] + " dispatchEvent(new PageTransitionEvent('pagehide')); window.__copia = " + COPIA_EM + " || '-'; }"
 def due(b, ms, cosa=SCRIVE):
     """UNO dentro in due finestre: `ferma` aspetta un segnale, si blocca `ms` e poi esegue `cosa`."""
     s = Caso(b); s.uno_dentro(); ferma, s.a = s.a, s.apri(); ferma.evaluate('() => { window.__prima = 1; }'); ferma.evaluate(SENTI, [ms, cosa]); return s, ferma
@@ -33,7 +36,7 @@ def copie(q):
 @caso
 def cambio(b):
     s, ferma = due(b, 4500); r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma)
-    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s)' % ferma.evaluate(DETTO))
+    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and 'le trovi in Altro › Dati e backup › Copie automatiche.' in ferma.evaluate(DETTO) and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s)' % ferma.evaluate(DETTO))
     for q in (s.a, ferma, s.a): sincro(s, q)
     s.a.reload(); s.pronta(s.a); sincro(s, s.a); ok('di UNO' not in s.su('due') and 'riga uno' not in s.su('due'), 'A nel Drive di DUE niente di UNO')
     ok('di UNO' not in s.a.evaluate(DISCO, True), 'A sul dispositivo, fra i dati di DUE, niente di UNO'); ok('di UNO' not in s.a.evaluate('() => JSON.stringify(Stato.esportaTutto())'), 'A nel backup di DUE niente di UNO')
@@ -48,7 +51,7 @@ def cambio(b):
 @caso
 def cancella(b):
     s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000)
-    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'B si dice che cosa non si è salvato (%s)' % ferma.evaluate(DETTO))
+    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and '2 modifiche non salvate' in ferma.evaluate(DETTO) and 'Rientra' not in ferma.evaluate(DETTO), 'B si dice che cosa non si è salvato (%s)' % ferma.evaluate(DETTO))
     ok(s.a.evaluate(DISCO, False) == [], 'B sul disco non torna niente (%s)' % s.a.evaluate(DISCO, False)); ok(s.a.evaluate(COPIE) == [], 'B e non resta nessuna copia (%s)' % s.a.evaluate(COPIE)); ok(not s.errori, 'B nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 @caso
 def avviso_tardi(b):
@@ -66,6 +69,22 @@ def dopo(b):
     s = Caso(b); s.a.evaluate("async () => { await Privacy.svuotaAccount(); }"); d = s.apri(); d.wait_for_function("() => DB.epoca > 0"); ok(d.evaluate('() => DB.epoca') == s.a.evaluate('() => DB.epoca'), 'E stessa epoca nelle due finestre')
     for x, y, i in ((s.a, d, 'da-uno'), (d, s.a, 'da-due')): crea(x, i, i); ok(attesa(lambda: y.wait_for_function('i => !!Stato.prendi(i)', arg=i, timeout=5000)), 'E dopo una cancellazione le finestre si parlano come prima (%s)' % i)
     s.a.evaluate("() => DB.rimuovi(['da-uno'])"); ok(attesa(lambda: d.wait_for_function("() => !Stato.prendi('da-uno')", timeout=5000)) and '"da-uno"' not in d.evaluate(DISCO, True), 'E e togliere un record funziona'); ok('~epoca' not in d.evaluate('() => JSON.stringify(Stato.esportaTutto())') and not s.errori, 'E l’epoca non entra nei dati né nel backup %s' % s.errori[:2]); s.c.close()
+@caso
+def chiusa(b):
+    """La finestra ferma viene chiusa appena si sveglia: resta solo la copia d'emergenza."""
+    s, ferma = due(b, 4500, CHIUDE); r = entra_due(s); ok(r[2] == 'due@example.com', 'F entra DUE'); ferma.wait_for_function('() => window.__copia', timeout=20000); c = ferma.evaluate('() => window.__copia'); ferma.close()
+    ok('di UNO' in c, 'F la copia d’emergenza è scritta'); s.a.reload(); s.pronta(s.a); ok(attesa(lambda: s.a.wait_for_function(DETTO, timeout=6000)) and 'Rientra con l’account di prima: le trovi in Altro › Dati e backup › Copie automatiche.' in s.a.evaluate(DETTO), 'F si dice quante e dove (%s)' % s.a.evaluate(DETTO)); sincro(s, s.a)
+    ok('di UNO' not in s.su('due') and 'di UNO' not in s.a.evaluate(DISCO, True), 'F niente di UNO a DUE'); ok(s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'F sono nel cestino di UNO'); ok(not s.errori, 'F nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+@caso
+def copia_di_prima(b):
+    """Copie d'emergenza lasciate dall'app di oggi, senza epoca né firma."""
+    METTI = "([id, acc]) => localStorage.setItem('imc-non-salvati', JSON.stringify([{ id, type: 'appunto', updatedAt: Date.now(), titolo: 'SENZA FIRMA di UNO', testo: '', ...(acc ? { acc } : {}) }]))"
+    s = Caso(b); s.a.evaluate(METTI, ['g0', '']); s.a.reload(); s.pronta(s.a); ok(s.a.evaluate("() => !!Stato.prendi('g0')"), 'G mai entrato con Google: rientra')
+    s.uno_dentro()
+    for i, acc in (('g1', 'uno@example.com'), ('g2', '')): s.a.evaluate(METTI, [i, acc]); s.a.reload(); s.pronta(s.a); ok(attesa(lambda: s.a.wait_for_function('i => !!Stato.prendi(i)', arg=i, timeout=5000)) and s.a.evaluate(DETTO) == '', 'G account unico (%s): rientra, senza avvisi' % (acc or 'voce senza account'))
+    s.a.wait_for_function('() => !' + COPIA_EM); sincro(s, s.a); ok('g1' in s.su('uno') and 'g2' in s.su('uno') and '~di' not in s.su('uno'), 'G e arriva sul suo Drive, senza firma')
+    s.a.evaluate('() => Drive.logout()'); s.entra('due'); s.a.evaluate(METTI, ['g3', 'uno@example.com']); s.a.reload(); s.pronta(s.a); sincro(s, s.a)
+    ok('di UNO' not in s.su('due') and s.a.evaluate("() => !Stato.prendi('g3')"), 'G account cambiato: DUE non la vede'); ok(attesa(lambda: s.a.wait_for_function(DETTO, timeout=6000)) and 'la trovi in Altro' in s.a.evaluate(DETTO) and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'G si dice dov’è, ed è nel cestino di UNO (%s)' % s.a.evaluate(DETTO)); ok(not s.errori, 'G nessun errore %s' % s.errori[:2]); s.c.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch()
