@@ -201,3 +201,10 @@
 - 13:28Z G: 72bd7699 locale, riga «La comprensione è giovedì 19 / Di solito viene prima», il tocco apre quella voce con «Sposta». 47 Node su 47, base 215 su 215. Non girati: barra_rami, circa 390 Python, prestazioni completa, WebKit, suite a interruttore spento, VoiceOver vero.
 - Calendario iniziato dal mese; stima 2 ore più circa 1 h 55 di spinta.
 - B: tetti approvati sul ramo di G; una spinta sola dopo 60ca45a8.
+
+## 14:01Z
+- 14:01Z G: bd942fc5 (pezzi comuni, conto unico) e 05547a8a (Calendario). 12 prove verdi sul codice finale; pesi_chunk rosso su due tetti, ora approvati da B.
+- Mese con 1.500 eventi, CPU 4 volte più lenta: 109 → 92 ms ad aprire (prima del conto unico, da ripetere).
+- Difetto di prova trovato e corretto da G: C13 verde a vuoto; rifatta, ha trovato il testo al 200% una lettera per riga nella settimana, corretto.
+- Non girati: 47 Node, base, interruttore spento, circa 390 Python, WebKit, VoiceOver, telefono vero, parte di B16 e B17.
+- B: foto mandate all'utente; quattro ritocchi chiesti a G.
