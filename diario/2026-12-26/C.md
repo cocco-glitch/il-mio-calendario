@@ -271,3 +271,7 @@
 
 ## 22:04Z
 - 22:04Z C: 33bd14ab non spinta; cura della chat cd25966a, foto 4f3ab8c4. Unione R44 + R49 in prova, poi una spinta sola (circa 34 minuti).
+
+## 22:10Z
+- 22:10Z C: copie_vere, due_finestre, cambio_account, esci_cancella, proteggi_dati, u072, pezzi_rete_cade verdi sulla build di 4f3ab8c4. R1 a 3 s, 12 giri: 0 fughe, 0 perdite mute. V17 foto: 3 rossi su 3 prima, 2 verdi su 2 dopo, altri 8 in corso.
+- Spinta ferma: si aspettano F (due_finestre su WebKit) ed E (libro_altrove).
