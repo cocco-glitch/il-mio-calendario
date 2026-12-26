@@ -249,3 +249,8 @@
 ## 17:25Z
 - 17:24Z D: parere su ab72002d ritirato; C5a-C5e fissate prima del codice; C1-C7 e S1-S5 da rifare sulla testa nuova.
 - Layout aca9be62: B4 20/20, B5 25/25, B11 792/798 (6 da spiegare), B12 151/151 con 4 giorni da chiarire, B6 NO (2 px a 360 px).
+
+## 17:50Z
+- 17:49Z D: NO per B2, B6, B14; sì a B1, B3-B5, B7-B13, B15-B20 coi limiti scritti; 0 dati persi. B20 rumoroso: +7% e 0% nelle due misure grandi.
+- Non provati: chiave AI, dentro Claude, WebKit, VoiceOver, telefono vero.
+- B: «Inizia» apre la lezione, o l'attività nella mappa senza timer; il timer solo dopo un'apertura vera. Soglie L1-L14 della Biblioteca registrate.
