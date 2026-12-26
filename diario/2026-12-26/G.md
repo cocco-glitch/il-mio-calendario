@@ -134,3 +134,7 @@
 ## 10:51Z
 - verifica: pagina «Prova layout» creata (07f0191a, 145 file, nessuna capacità, TUTTO OK); non si dà all'utente prima di N59.10.
 - stato: N59.10 iniziato alle 10:50Z; spinta di sicurezza su 2db5b9b4 dalle 10:49Z. B approva le scelte.
+
+## 11:13Z
+- verifica: N59.10 fatta in locale (4b99e166, f8176e55); home_rami, barra_rami e controlla.py verdi; foto affiancate consegnate alle 11:13Z. Non fatti: suite intera, WebKit, iPhone, VoiceOver.
+- domanda: fondo liscio o tinta gialla prima dell'esame.
