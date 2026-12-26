@@ -102,3 +102,8 @@
 ## 07:18Z
 - limiti: d153ced8 e 74fd32b4 alternate, 8 prove insieme su 4 processori. altro_account 24 giri per versione, fino a 480 ingressi ciascuna; cambio_account 20 giri; «Accedi» toccato una volta con lo script a 0, 1, 3, 10 s, 20 giri per casella.
 - criterio: Fisher a due code sui giri rossi; p sotto 0,05 = peggio; altrimenti «non si distingue», con la differenza che si sarebbe potuta vedere; «uguale» solo se il meccanismo è lo stesso.
+
+## 07:33Z
+- carico: 0 rossi su 24 giri per versione (limite superiore al 95% circa 12% dei giri).
+- meccanismo riprodotto: script di Google in ritardo di 300 ms = stessa riga e stesso errore, 3 su 3 su d153ced8 e 3 su 3 su 74fd32b4; a ritardo 0, 0 su 3 e 0 su 3. La prova non aspetta che lo script sia arrivato.
+- NON dimostra che in CI sia andata così: il registro non dice lo stato della pagina. Mancano cambio_account e il tocco unico.
