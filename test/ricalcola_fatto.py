@@ -129,6 +129,13 @@ with sync_playwright() as pw:
                 visto.append(pg.evaluate("() => [[...document.querySelectorAll('.agenda-oggi .voce-titolo')].map(x => x.textContent.trim()).filter(t => /^(Quiz cumulativo|Simulazione|Revisione) · /.test(t)).map(t => t.split(' · ')[0]).join(), !/niente oggi/.test(document.querySelector('.og-riepilogo').innerText)]"))
             ok(visto == [['Quiz cumulativo', True], ['Simulazione', True], ['Revisione', True]], 'F15 %s: Oggi li nomina il 6, l’8 e il 9/01 (%s)' % (cod, visto)); ctx.close()
 
+    # F16 (28/12, trovato da G): il giorno della simulazione è tutto occupato: prima spariva e basta, ora l'anteprima lo dice; liberato, torna e la frase no
+    for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
+        ctx, pg, s = caso(cod, nome, 4, 19); g = pg.evaluate("() => { const d = ymd(piuGiorni(oggi(), 16)); Stato.salva({ id: 'imp-x', type: 'evento', updatedAt: 0, titolo: 'Viaggio', inizio: d + 'T07:00', fine: d + 'T23:30', tuttoIlGiorno: false }); return d; }")
+        def anteprima(): pg.evaluate("() => AdattaPiano.modifica(P())"); ricalcolo_pronto(pg); t = pg.locator('.ric-esito').inner_text(); w = pg.evaluate('() => document.documentElement.scrollWidth'); conferma_ricalcolo(pg); return t, w, pg.evaluate("g => P().giorni.flatMap(x => x.data >= g ? x.voci.filter(v => /~FIN~/.test(v.k)).map(v => v.t.slice(0, 2)) : []).slice(0, 2)", g)
+        a = anteprima(); pg.evaluate("() => { Stato.elimina('imp-x'); }"); b = anteprima(); F = 'L’8 gennaio non c’è posto per la simulazione da 120 minuti. Libera un po’ di tempo quel giorno, poi ricalcola.'
+        ok(g == '2027-01-08' and F in a[0] and a[1] == 360 and '📝' not in a[2] and '🔍' not in a[2] and F not in b[0] and b[2] == ['📝', '🔍'], 'F16 %s: la simulazione senza posto si dice, e liberando il giorno torna (%s → %s)' % (cod, a[2], b[2])); ctx.close()
+
     # F12 (6g.1.bq, trovato da D): le voci senza argomento (offloading, ripasso cumulativo, dip) già spuntate sparivano dal piano al primo ricalcolo; quelle non fatte se ne vanno come prima
     for cod, nome in [('BIO', 'Biologia'), ('ECO', 'Economics')]:
         ctx, pg, s = caso(cod, nome)

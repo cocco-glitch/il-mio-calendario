@@ -518,6 +518,9 @@ const MotorePiano = (() => {
     const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])
       .concat(ripassi.filter(r => r.data && r.data < v.dataTarget).map(r => r.voce.t), finali.map(u => 'Set finale · ' + u.titolo));
     const avanzi = esclusi.length;
+    /** 28/12 (G): un giorno di studio senza posto per la simulazione la perdeva in silenzio. Si dice in testa alla nota (la mostra anche Ricalcola). Oggi no: può essere già fatta. */
+    const mezzogiorno = (d: string) => new Date(d + 'T12:00'), perse = [6, 3].map(n => piu(v.dataTarget, -n)).filter(d => d > o.oggi && d >= fin.inizio && v.finestreSettimanali.some(w => +w.giornoSettimana === mezzogiorno(d).getDay()) && !voci.get(d)?.some(x => /^📝/.test(x.t)))
+      .map(d => { const g = +d.slice(8); return (g === 8 || g === 11 ? 'L’' : 'Il ') + (g === 1 ? '1°' : g) + ' ' + mezzogiorno(d).toLocaleDateString('it-IT', { month: 'long' }) + ' non c’è posto per la simulazione da 120 minuti. Libera un po’ di tempo quel giorno, poi ricalcola.'; });
     const gg: GiornoPianoAI[] = giorni.filter(g => voci.get(g.data)!.length).map((g, i) => ({ data: g.data, n: i + 1, voci: voci.get(g.data)! }));
     return {
       formato: 'pacchetto-studio', tipo: 'piano', id: o.pid, titolo: o.titolo || '✨ Piano intelligente ' + v.materiaCodice, aggiornato: new Date().toISOString(),
@@ -527,7 +530,7 @@ const MotorePiano = (() => {
       capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
       livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
       ...(pausaMin < pausaBio ? { pausa: pausaMin } : {}),
-      nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
+      nota: perse.concat(avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : []).join(' ') || undefined,
     };
   }
 

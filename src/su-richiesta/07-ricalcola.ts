@@ -153,6 +153,7 @@ const Ricalcola = (() => {
           !e[finiti.length] ? h('p.ric-frase', null, h('b', null, ContiRicalcolo.tuttoFatto(e))) : h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ' prima dei ripassi finali'
             + (servono <= hai && e.some(x => !vicino(x) && (x.fuori.length || ContiRicalcolo.monco(x))) ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'),
           e.filter(x => !fermi.includes(x) && !finiti.includes(x)).map(x => { const t = ContiRicalcolo.limiti(x.n, !!vicino(x)); return t ? h('p.tenue', null, t) : null; }), fermi[0] ? h('p.tenue', null, dettoVuoti(fermi, fermi.length < e.length)) : null,
+          e.map(x => { const t = (x.n.nota || '').split('Piano parziale')[0]; return t && !fermi.includes(x) ? h('p.tenue', null, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + '. ' : '') + t) : null; }),   // simulazioni senza posto
           avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,
@@ -187,7 +188,7 @@ const Ricalcola = (() => {
       const segni = new Map(ids.map(id => [id, JSON.stringify(Stato.prendi('prog-' + id) || null)]));
       // true = sul dispositivo. Se no l'avviso fisso «N modifiche non salvate» ritenta da solo: qui non si dice «fatto»
       const scrivi = (f: () => void) => Stato.atomico(f).then(() => true, er => { console.warn('Ricalcola', er); return false; }), NON = ', ma non ancora salvato sul dispositivo: lascia aperta l’app.';
-      const salvo = await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !x.n.nota) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } });
+      const salvo = await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !/Piano parziale/.test(x.n.nota || '')) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } });
       sh.chiudi(); window.disegna();
       const resto = fermi[0] ? ' ' + dettoVuoti(fermi, true) : '';
       avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' + resto : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => { const l: string[][] = [[], []]; void scrivi(() => e.forEach((x, i) => {   // le spunte tornano solo con il loro piano
