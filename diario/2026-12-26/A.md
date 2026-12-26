@@ -45,3 +45,9 @@
 - esito, sola lettura e una prova con Google finto: la copia automatica non toglie gli eventi già rimasti; «Ricopia tutto ora» sì, 3 su 3, anche con il codice online, senza toccare gli eventi scritti a mano. I blocchi di studio orfani restano.
 - effetti: gli eventi dell'app ritoccati su Google tornano com'erano; una richiesta per evento, può durare minuti; con troppe richieste si ferma e si riprova.
 - non provato con Google vero. Cura automatica dopo l'11/01.
+
+## 01:56Z
+- esito fd231f1d, 888f78f8 e d31c4bbc: SÌ. Ponte 28 controlli su 28 nei due versi: app uccisa, memoria piena, due finestre, modifiche ed eliminazioni durante l'arrivo: 0 perse, 0 doppi.
+- correzione alla descrizione di E: prima si perdevano dati anche con 13 elementi e 240 KB, non solo oltre 5 MB, se l'app veniva uccisa di colpo.
+- la prova nuova vede il guasto: 12 righe rosse senza l'attesa. Limiti: Drive finto, Chromium; non iPad né connettore vero.
+- B ad A: giornata intera sulla build per Claude dalla testa 156bf1a4, limiti fissati prima (0 persi, 0 doppi, 0 errori, nessun successo prima della scrittura).
