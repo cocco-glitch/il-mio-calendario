@@ -38,10 +38,15 @@ const AudioDrive = (() => {
     if (!mie.has(k)) { await caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined'); mie.set(k, await improntaPdf(b.stream(), b.size)); }
     return mie.get(k) === su.sha256Checksum;
   }
-  /** Toglie il segno alle registrazioni la cui copia non c'è o è diversa: tornano «da caricare», e chi cancella le conta (Proteggi.daCaricare). */
-  /** `l` = l'elenco di «Lezioni audio», per id: una richiesta sola; chi non c'è si guarda da solo (spostato). */
-  async function controlla(D: typeof Drive, reg: RegAudio[], l: Map<string, Su>): Promise<void> {
-    for (const m of reg) if (!await vera(D, m, l)) { if (!await segna(m.id, { driveN: 0, mis: 0 })) throw new Error('scheda della registrazione non scritta'); tentate.delete(m.id + m.n); }   // tentata un attimo fa: si riprova lo stesso
+  /** Toglie la conferma (`mis`) alle registrazioni la cui copia non c'è o è diversa: tornano «da caricare», e chi cancella le conta (Proteggi.daCaricare). Ritorna quante. `l` = l'elenco di «Lezioni audio», per id:
+   *  una richiesta sola; chi non c'è si guarda da solo (spostato). Solo se la scheda è ancora quella guardata: un'altra finestra può aver appena finito la copia. `drive` e `driveN` restano, servono a `una` (E). */
+  async function controlla(D: typeof Drive, reg: RegAudio[], l: Map<string, Su>): Promise<number> {
+    let no = 0;
+    for (const m of reg) if (!await vera(D, m, l)) {
+      if (await Proteggi.negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio; if (x && x.drive === m.drive && x.n === m.n) r.put({ ...x, mis: 0 }, m.id); }; }) === undefined) throw Error(Proteggi.NON_LETTO);
+      tentate.delete(m.id + m.n); no++;   // tentata un attimo fa: si riprova lo stesso
+    }
+    return no;
   }
   // 25/12 (idea di D): la copia parte da sola anche all'apertura. Se l'app muore mentre copia, riprovare ogni volta la farebbe morire ogni volta. Il segno si scrive prima di
   // partire e si toglie comunque finisca (anche a rete caduta): chi lo trova, col lucchetto in mano, sa che chi copiava è morto. Mai bloccata per sempre: dalla 2ª di fila

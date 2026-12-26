@@ -77,7 +77,6 @@ const Proteggi = (() => {
       if (!i || manca()) await spedisci();
       const { sync, messaggio } = Drive.stato; if (!cancella || Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) return messaggio || 'Drive non raggiungibile';   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
       if (!await Privacy.conAltrui().then(() => CopieVere.sicure(), () => false)) return 'Drive non raggiungibile';   // R49: si guarda se le copie ci sono davvero, poi si copiano quelle che mancano
-      await caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
     })(), 'Aspetto la copia su Drive…');
     let male = await manda(0);
     if (cancella) {
@@ -90,7 +89,8 @@ const Proteggi = (() => {
         const q = await soloQui(), cosa = elenco(q);
         if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
           'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
-        detto = cosa; salvaAperti(); if (manca()) continue;
+        detto = cosa; if (cosa && await CopieVere.cambiato(cosa)) continue;   // R49
+        salvaAperti(); if (manca()) continue;
         fermaTocchi(true);
         try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
       }

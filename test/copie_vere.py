@@ -4,7 +4,7 @@ senza chiedere (12 PDF → 0). Ora prima di cancellare legge l'elenco vero di «
   tutte le impronte. V3 la copia non riesce: chiede, «Annulla» non tocca niente. V4 elenco in errore, incompleto, o seconda pagina che manca: non cancella. V5 elenco vuoto per sbaglio: guarda i file uno per uno prima di
   ricaricare. V6 «Salva e scollega»: come l'uscita. V7 su Drive niente viene cancellato né tolto dal cestino.
   V8 file spostati o cartella rinominata: nessuna domanda, nessun doppione. V9 cambio di account: con PDF di prima qui ci si ferma e lo si dice; senza, come sempre.
-  V10–V12 registrazioni e foto: la stessa regola (cestino, eliminate, cartella, 0 byte, byte diversi, Drive guasto, copia spenta). V13 «Cancella i dati da qui»: se non si può controllare lo dice.
+  V10–V12 registrazioni e foto: la stessa regola (cestino, eliminate, cartella, 0 byte, byte diversi, Drive guasto, copia spenta). V14 (rilievi di E) più lunga su Drive, eliminate, un'altra finestra. V15 (E12) sparisce altro mentre la domanda è aperta. V13 «Cancella i dati da qui»: se non si può controllare lo dice.
 Uso: python3 test/copie_vere.py"""
 import base64, hashlib, json, os, re
 from urllib.parse import urlparse, parse_qs
@@ -132,6 +132,18 @@ with sync_playwright() as pw:
     for nome, fai in (('nel cestino', cestino), ('eliminate', via), ('cartelle nel cestino', cartelle)):
         d, g, a, f = ricco(); fai(d); r = esci(g); ok(r == 'uscito' and d.vivi(LA) == a and d.vivi(FO) == f, 'V11 registrazioni e foto %s: ricopiate, poi esce' % nome, (r, len(d.vivi(LA) & a), len(d.vivi(FO) & f))); g.context.close()
     d, g, a, f = ricco(); vuoti(d); r = esci(g); audio_ok = d.vivi(LA) == a; ok(audio_ok and (r == 'uscito' and d.vivi(FO) == f or '3 immagini' in r and g.evaluate(RESTA)[1] == 3), 'V11 file da 0 byte: audio ricaricato, foto ricaricate o chieste col numero giusto', (r, len(d.vivi(LA) & a), len(d.vivi(FO) & f))); g.context.close()
+    d, g, a, f = ricco(); d.in_cartella(LA)[0].update(size='99999', sha256Checksum='1' * 64); r = esci(g); ok('1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2 and d.altri == 0, 'V14 registrazione più lunga su Drive: non è confermata, chiede, e non la sovrascrive', (r, d.altri)); g.context.close()
+    d, g, a, f = ricco(); [d.f.pop(x['id']) for x in d.in_cartella(LA)]; no = []; vero = d.chiama; d.chiama = lambda m, u, c: (lambda x: (no.append(x[0]) if m == 'POST' and '/upload/' in u else 0, x)[1])(vero(m, u, c)); g.evaluate("() => Privacy.conAltrui().then(() => CopieVere.sicure())")
+    ok(409 not in no and d.vivi(LA) == a and d.altri == 2, 'V14 registrazioni eliminate: un caricamento ciascuna, nessun rifiuto', (no, d.altri)); g.context.close()
+    d, g, a, f = ricco(); cestino(d); r = g.evaluate("""async () => { await Privacy.conAltrui(); await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); const D = Drive.per(), reg = await Proteggi.negozio('readonly', x => x.getAll()), m = reg[0];
+      await Proteggi.negozio('readwrite', x => x.put({ ...m, drive: 'nuovo-altra-finestra' }, m.id)); await AudioDrive.controlla(D, [m], new Map()); const y = await Proteggi.negozio('readonly', x => x.get(m.id)); return [y.drive, y.mis === m.mis]; }""")
+    ok(r == ['nuovo-altra-finestra', True], 'V14 un’altra finestra ha appena finito la copia: il segno nuovo resta', r); g.context.close()
+    for caso in ('sparisce altro', 'Drive cade'):   # E12: mentre la domanda è aperta
+        d, g, a, f = ricco(); d.in_cartella(LA)[0].update(size='99999', sha256Checksum='1' * 64); r = esci(g); assert '1 registrazione audio' in r, r
+        if caso == 'sparisce altro': d.in_cartella(LA)[1].update(size='99998', sha256Checksum='2' * 64)
+        else: d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' else None
+        g.get_by_role('button', name='Esci e cancellale').click(); g.wait_for_function("() => /2 registrazioni audio/.test(document.querySelector('.dialogo')?.textContent || '') || /Non cancello nulla/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=30000)
+        t = g.inner_text('body'); ok(g.evaluate(RESTA)[0] == 2 and ('2 registrazioni audio' in t if caso == 'sparisce altro' else 'Non cancello nulla' in t), 'V15 con la domanda aperta %s: non cancella, %s' % (caso, 'richiede col numero nuovo' if caso == 'sparisce altro' else 'e lo dice'), t[-200:]); g.context.close()
     d, g, a, f = ricco(); d.in_cartella(LA)[0].update(sha256Checksum='0' * 64); r = esci(g); ok(r == 'uscito' and d.vivi(LA) == a, 'V11 registrazione con gli stessi byte in numero ma diversi: ricaricata', r); g.context.close()
     d, g, a, f = ricco(); cestino(d); d.rotto = True; r = esci(g); ok(r != 'uscito' and g.evaluate(RESTA) == [2, 3] and ('2 registrazioni' in r and '3 immagini' in r or 'Non cancello nulla' in r), 'V12 non si riesce a ricopiare: non cancella da solo, e i numeri sono giusti', (r, r != 'uscito' and g.evaluate(RESTA))); g.context.close()
     d, g, a, f = ricco(); cestino(d); d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' and u.endswith('/files') is False and '/files/' in u and u.split('/')[-1][:1] == 'r' else None; r = esci(g)

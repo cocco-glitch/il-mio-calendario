@@ -15,7 +15,7 @@ const CopieVere = (() => {
   async function foto(): Promise<string[]> {
     const c = localStorage.getItem(CODA), k = localStorage.getItem(CONTATE); localStorage.removeItem(CONTATE);
     try { if (await Allegati.riconta(true) === null) throw Error(Proteggi.NON_LETTO); return Allegati.attesa(); }
-    finally { if (c === null) localStorage.removeItem(CODA); else localStorage.setItem(CODA, c); if (k) localStorage.setItem(CONTATE, k); }
+    finally { localStorage.setItem(CODA, c || '[]'); if (k) localStorage.setItem(CONTATE, k); }
   }
   /** La cartella `nome` dell'app. Quella ricordata può essere nel cestino, e le copie nuove ci finirebbero dentro: allora si ricerca. */
   async function cartella(D: typeof Drive, nome: string): Promise<string> {
@@ -28,7 +28,7 @@ const CopieVere = (() => {
     const cart = await cartella(D, nome), out: (FileSu & { id: string; name?: string; size?: string })[] = []; let pageToken = '';
     do {
       const r = await D.api('files', { query: { q: "'" + cart + "' in parents and trashed = false", fields: 'nextPageToken,incompleteSearch,files(id,name,size,sha256Checksum,appProperties)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) } }) as { files?: typeof out; nextPageToken?: string; incompleteSearch?: boolean };
-      if (!r.files || r.incompleteSearch) throw new Error('Drive: elenco di «' + nome + '» incompleto');
+      if (!r.files || r.incompleteSearch) throw Error('elenco a metà');
       out.push(...r.files); pageToken = r.nextPageToken || '';
     } while (pageToken);
     return out;
@@ -48,24 +48,29 @@ const CopieVere = (() => {
     return n;
   }
   /** Tornano in coda le foto che su Drive non ci sono, o sono vuote. */
-  async function immagini(D: typeof Drive): Promise<void> {
-    const l = await foto(); if (!l[0]) return; const su = new Set((await elenco(D, Allegati.CARTELLA)).filter(f => f.size !== '0').map(f => f.name));
-    const manca = l.filter(r => !su.has(r.slice('imc-img:'.length).replace(/[^a-z0-9]/gi, '') + '.img')); if (manca[0]) localStorage.setItem(CODA, JSON.stringify([...new Set([...Allegati.attesa(), ...manca])]));
+  async function immagini(D: typeof Drive): Promise<number> {
+    const l = await foto(); if (!l[0]) return 0; const su = new Set((await elenco(D, Allegati.CARTELLA)).filter(f => f.size !== '0').map(f => f.name));
+    // il nome del file, come lo fa Allegati: il riferimento «imc-img:…» senza prefisso
+    const manca = l.filter(r => !su.has(r.slice(8).replace(/\W|_/g, '') + '.img')); if (manca[0]) localStorage.setItem(CODA, JSON.stringify([...new Set([...Allegati.attesa(), ...manca])]));
+    return manca.length;
   }
+  /** I tre tipi, un elenco per cartella e solo se qui c'è qualcosa; ritorna quante copie credute buone non lo sono. */
   async function controlla(D: typeof Drive): Promise<number> {
-    const reg = (await audio()).filter(m => !Proteggi.daCaricare(m)); if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); await AudioDrive.controlla(D, reg, l); }
-    await immagini(D); return pdf(D);
+    const reg = (await audio()).filter(m => !Proteggi.daCaricare(m)); let n = 0;
+    if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); n = await AudioDrive.controlla(D, reg, l); }
+    return n + await immagini(D) + await pdf(D);
   }
-  /** Da chiamare prima di cancellare: controlla e, senza `guarda`, ricopia PDF e foto che mancano e ricontrolla (le registrazioni le ricarica Proteggi.caricaAudio, subito dopo).
-   *  false = non si è potuto sapere: chi cancella si ferma. Ciò che resta senza copia lo conta Proteggi.soloQui. */
+  /** Da chiamare prima di cancellare: controlla e, senza `guarda`, ricopia ciò che manca. false = non si è potuto sapere: chi cancella si ferma. Ciò che resta senza copia lo conta Proteggi.soloQui.
+   *  L'ultima parola è sempre del controllo: chi copia si accontenta di meno (una registrazione più lunga su Drive, una foto vuota con lo stesso nome). */
   async function sicure(guarda?: boolean): Promise<boolean> {
     try {
       const D = Drive.per(), n = await controlla(D); if (guarda) return true;
-      if (Allegati.attesa().length) { await Allegati.caricaInAttesa(); await immagini(D); }   // un file vuoto con lo stesso nome le toglieva dalla coda: si riguarda
+      if (Allegati.attesa().length) await Allegati.caricaInAttesa();
       if (pdfDaCopiare() && await conCopiaPdf() < 0) return false;
-      if (n) await pdf(D);
+      const c = await Proteggi.caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
+      if (n || c) await controlla(D);   // `c`: chi era già «da caricare» può essere tornato «copiato» senza una vera conferma
       return true;
-    } catch (e) { if ((e as Error).message === Proteggi.NON_LETTO) throw e; console.warn('[CopieVere]', e); return false; }   // è questo dispositivo che non si legge: lo dice Proteggi
+    } catch (e) { if ((e as Error).message === Proteggi.NON_LETTO) throw e; console.warn('Copie', e); return false; }   // è questo dispositivo che non si legge: lo dice Proteggi
   }
   /** «PDF, registrazioni o foto»: solo ciò che c'è qui. */
   const tipi = async (e: string) => [(await qui()).size && 'PDF', (await audio()).length && 'registrazioni', (await foto()).length && 'foto'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, e + '$1');
@@ -77,5 +82,7 @@ const CopieVere = (() => {
   async function diPrima(prec: string): Promise<void> {
     const cosa = await tipi(' o '); if (cosa) throw Error('Su questo dispositivo ci sono ' + cosa + ' di ' + prec + ', e da qui non posso controllare se la copia su Drive c’è ancora. Rientra con ' + prec + ', tocca «Esci e cancella i dati da qui», poi cambia account.');
   }
-  return { sicure, diPrima, dubbio };
+  /** Dopo il sì alla domanda: con la domanda aperta può essere sparito altro da Drive, o Drive non risponde più. true = si ricomincia il giro, che richiede col numero nuovo o si ferma. */
+  const cambiato = async (cosa: string) => !await sicure(true) || Proteggi.elenco(await Proteggi.soloQui()) !== cosa;
+  return { sicure, diPrima, dubbio, cambiato };
 })();
