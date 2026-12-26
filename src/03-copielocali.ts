@@ -52,7 +52,7 @@ const CopieLocali = (() => {
   }
   /** Scout D (21/12): un cestino per account (quello dei dati locali), così dopo un cambio di account i record dell'altro non si vedono
    *  né si ripristinano qui. Non si cancella: tornando all'account di prima c'è ancora. */
-  const mioCestino = () => { const a = typeof Privacy !== 'undefined' ? Privacy.accLocale() : ''; return 'cestino' + (a ? '-' + a : ''); };
+  const mioCestino = (a = typeof Privacy !== 'undefined' ? Privacy.accLocale() : '') => 'cestino' + (a ? '-' + a : '');
   const altrui = (c: CopiaLocale) => c.tipo === 'cestino' && c.k !== mioCestino();
   const elementi = (recs: Rec[]) => recs.filter(r => !r.deleted).length;
   /** Una copia al giorno, alla prima occasione (avvio e poi ogni ora finché l'app resta aperta). */
@@ -75,11 +75,12 @@ const CopieLocali = (() => {
    *  se il cestino è ancora quello letto, nella stessa transazione, se no si rilegge. Vero solo se ogni nuovo arrivato è fra i tenuti. */
   type InCestino = Rec & { entrato?: number };
   let codaCestino: Promise<unknown> = Promise.resolve();
-  function cestino(nuovi: Rec[], versioni = false): Promise<boolean> { const p = codaCestino.then(async () => { for (let i = 0; i < 50; i++) { const e = await nelCestino(nuovi, versioni); if (e !== null) return e; } return false; }); codaCestino = p; return p; }
-  async function nelCestino(l0: Rec[], versioni: boolean): Promise<boolean | null> {
+  /** `di` = l'account a cui vanno, se non è più quello di qui (R44). */
+  function cestino(nuovi: Rec[], versioni = false, di?: string): Promise<boolean> { const p = codaCestino.then(async () => { for (let i = 0; i < 50; i++) { const e = await nelCestino(nuovi, versioni, mioCestino(di)); if (e !== null) return e; } return false; }); codaCestino = p; return p; }
+  async function nelCestino(l0: Rec[], versioni: boolean, k: string): Promise<boolean | null> {
     try {
       // lettura fallita (null) ≠ cestino che non c'è (undefined): riscriverlo perderebbe i record di prima
-      const k = mioCestino(), c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
+      const c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
       if (c === null) return false;
       const nuovi: InCestino[] = versioni ? l0.map((r, i) => ({ ...r, entrato: Date.now() + i })) : l0;
       const chiavi = new Map<InCestino, string>();   // l'impronta del contenuto: due versioni diverse con la stessa data sono due

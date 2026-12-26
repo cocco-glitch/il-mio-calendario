@@ -505,6 +505,9 @@ const Stato = (() => {
         // tolte solo se scritte davvero, e prima che un altro tentativo rileggesse il disco
         if (si && (!d || d.resta)) for (const r of l) if (scartati.get(r.id) === r) scartati.delete(r.id);
       }
+      // R44: entra un altro account. Ciò che non si è salvato resta nel cestino di chi l'ha scritto; con «Cancella i dati» si dice soltanto
+      const l = [...scartati.values()], io = Drive.stato.email.toLowerCase();
+      if (!resta && io && l.length) await Promise.race([DB.uno().then(e => (e as any)?.cambio && CopieLocali.cestino(l, true, io)).catch(() => 0), new Promise(ok => setTimeout(ok, 2000))]);
       scarta([]); location.reload();
     }); }, ms);
   }
@@ -796,11 +799,11 @@ const Stato = (() => {
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     /** 25/12 (6g.1.ab): `seSi` si chiede all'ultimo, con le altre schede già ferme e il disco riletto (ciò che hanno scritto può non essere arrivato qui): fra il sì e la cancellazione non c'è nessuna attesa.
      *  Con un no non si cancella niente e torna false. `poi`: chi chiama ricarica la pagina; da qui non si salva più niente (un timer, un foglio): sarebbe dell'account di prima. */
-    async svuotaLocale(seSi?: () => boolean, poi = false): Promise<boolean> {
+    async svuotaLocale(seSi?: () => boolean, poi: boolean | 'cambio' = false): Promise<boolean> {
       if (typeof document !== 'undefined') { fermaTocchi(true); try { if (seSi) salvaAperti(); return await this.svuotaFermi(seSi, poi); } finally { fermaTocchi(false); } }   // 25/12: anche l'appunto aperto conta nell'ultimo controllo
       return this.svuotaFermi(seSi, poi);
     },
-    async svuotaFermi(seSi?: () => boolean, poi = false): Promise<boolean> {
+    async svuotaFermi(seSi?: () => boolean, poi: boolean | 'cambio' = false): Promise<boolean> {
       const segno = DB.segno?.() || null;
       const nonSvuotato = (): never => { const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m); };
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
@@ -813,7 +816,7 @@ const Stato = (() => {
       DB.segna?.(undefined, true, true);   // una scheda che non ha finito in tempo da qui in poi non scrive più: lo rilegge dentro ogni sua scrittura
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
-      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); if (typeof document !== 'undefined') chiudiAperti(); }
+      try { await DB.svuota(p, poi === 'cambio'); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); if (typeof document !== 'undefined') chiudiAperti(); }
       catch (_) { if (poi) spenta = false;   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
         nonSvuotato();

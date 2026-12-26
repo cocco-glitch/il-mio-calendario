@@ -1,0 +1,77 @@
+"""26/12/2026 (R44): due finestre aperte, una resta ferma più dei 3 s che l'altra le concede (telefono carico, finestra dietro) mentre di là si cambia account o si cancellano i dati.
+Al risveglio riscriveva i dati di UNO e avvisava l'altra, che li salvava come suoi: finivano nel Drive di DUE (16 volte su 16) e a UNO non arrivavano mai. Banco e misure: docs/audit/r44-due-finestre.
+A cambio di account: niente di UNO a DUE (Drive, schermo, Cerca, copie, backup), si dice, e UNO al rientro la ripristina dai tasti, uguale carattere per carattere; B «Cancella i dati»: non torna niente,
+si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima.
+Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
+import sys
+from comune_account import *
+SOLO = sys.argv[1:]; CASI = {}
+def caso(f): CASI[f.__name__] = f; return f
+TITOLO, TESTO = 'NUOVO di UNO «è» 🧪', 'riga uno di UNO\n\n- Na⁺/K⁺ :: 3 e 2\n\ttab, "virgolette" e \\ barra\nultima '
+SENTI = """([ms, cosa]) => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data !== 1) return; c.postMessage(2);
+  setTimeout(() => { const f = performance.now() + ms; while (performance.now() < f); (0, eval)(cosa); }, 0); }; }"""   # si ferma, poi fa
+CHIEDI = "() => new Promise(r => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data === 2) { c.close(); r(); } }; c.postMessage(1); })"
+SCRIVE = "{ const r = Stato.prendi('vecchio'); r.titolo = 'RISCRITTO di UNO'; void Stato.salva(r); void Stato.salva({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: %s, testo: %s }); }" % (json.dumps(TITOLO), json.dumps(TESTO))
+DISCO = """(tutto) => new Promise((ok, ko) => { const r = indexedDB.open('il-mio-calendario'); r.onerror = () => ko(r.error); r.onsuccess = () => { const g = r.result.transaction('records').objectStore('records').getAll();
+  g.onsuccess = () => { r.result.close(); ok(tutto ? JSON.stringify(g.result) : g.result.map(x => x.id).filter(x => ['vecchio', 'dopo', 'tardi'].includes(x))); }; }; })"""
+COPIE = """() => new Promise(ok => { const r = indexedDB.open('imc-copie'); r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.length) { d.close(); return ok([]); } const g = d.transaction('copie').objectStore('copie').getAll(); g.onsuccess = () => { d.close(); ok(g.result.filter(c => c.tipo === 'cestino').map(c => c.k)); }; }; })"""
+DETTO = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).filter(x => /non salvat/.test(x)).join(' | ')"
+RICARICATA = "() => !window.__prima && !!document.querySelector('.tabbar') && typeof Drive !== 'undefined' && typeof Stato !== 'undefined' && Stato.rec.size > 0"
+def sincro(s, q):
+    for _ in range(2): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
+def due(b, ms, cosa=SCRIVE):
+    """UNO dentro in due finestre: `ferma` aspetta un segnale, si blocca `ms` e poi esegue `cosa`."""
+    s = Caso(b); s.uno_dentro(); ferma, s.a = s.a, s.apri(); ferma.evaluate('() => { window.__prima = 1; }'); ferma.evaluate(SENTI, [ms, cosa]); return s, ferma
+def entra_due(s, attesa=60):
+    s.a.evaluate('() => Drive.logout()'); s.a.evaluate("([c, ms]) => { const v = Stato.svuotaLocale, chiedi = eval(c); let una = 0; Stato.svuotaLocale = async function (...a) { if (!una++) { await chiedi(); await new Promise(r => setTimeout(r, ms)); } return v.apply(Stato, a); }; }", [CHIEDI, attesa])
+    return s.entra('due')
+def copie(q):
+    """Altro › Dati e backup › «Copie automatiche», dai tasti."""
+    q.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); UI.altroSez = 'dati'; vai('altro'); }"); q.locator('.copie-btn').click(); q.locator('.foglio').get_by_text('Una al giorno').wait_for()
+    return q.locator('.riga-copia').filter(has_text='eliminati, o sostituiti')
+
+@caso
+def cambio(b):
+    s, ferma = due(b, 4500); r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma)
+    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s)' % ferma.evaluate(DETTO))
+    for q in (s.a, ferma, s.a): sincro(s, q)
+    s.a.reload(); s.pronta(s.a); sincro(s, s.a); ok('di UNO' not in s.su('due') and 'riga uno' not in s.su('due'), 'A nel Drive di DUE niente di UNO')
+    ok('di UNO' not in s.a.evaluate(DISCO, True), 'A sul dispositivo, fra i dati di DUE, niente di UNO'); ok('di UNO' not in s.a.evaluate('() => JSON.stringify(Stato.esportaTutto())'), 'A nel backup di DUE niente di UNO')
+    ok(copie(s.a).count() == 0, 'A in «Copie automatiche» DUE non vede la copia di UNO'); s.a.locator('.foglio').get_by_role('button', name='Chiudi').first.click()
+    s.a.evaluate("() => vai('cerca')"); c = s.a.locator('input[type=search]').first; c.fill('di UNO'); s.a.wait_for_function("() => UI.q === 'di UNO'"); ok('NUOVO' not in s.a.locator('main').inner_text() and 'RISCRITTO' not in s.a.locator('main').inner_text(), 'A in Cerca DUE non trova niente di UNO')
+    ok(s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'A la copia c’è, ed è di UNO (%s)' % s.a.evaluate(COPIE))
+    # UNO rientra
+    s.a.evaluate("() => { document.activeElement?.blur(); UI.q = ''; vai('oggi'); Drive.logout(); }"); ferma.evaluate('() => Drive.logout()'); r = s.entra('uno'); sincro(s, s.a); ok(r[2] == 'uno@example.com' and s.a.evaluate("() => !Stato.prendi('dopo') && Stato.prendi('vecchio').titolo") == 'VECCHIO di UNO', 'A UNO rientra: c’è ciò che era sul suo Drive (%s)' % r)
+    c = copie(s.a); ok(c.count() == 1, 'A UNO vede la sua copia'); c.get_by_role('button', name='Ripristina…').click(); s.a.get_by_role('button', name='Ripristina tutto').click(); s.a.wait_for_function("() => !!Stato.prendi('dopo')", timeout=10000)
+    ok(s.a.evaluate("() => { const r = Stato.prendi('dopo'); return [r.titolo, r.testo]; }") == [TITOLO, TESTO], 'A ripristinata dai tasti: uguale carattere per carattere'); ok(s.a.evaluate("() => Stato.prendi('vecchio').titolo") == 'RISCRITTO di UNO', 'A e anche quella riscritta')
+    sincro(s, s.a); ok('ultima ' in s.su('uno') and 'di UNO' not in s.su('due'), 'A e ora è sul Drive di UNO, non su quello di DUE'); ok(not s.errori, 'A nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+@caso
+def cancella(b):
+    s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000)
+    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'B si dice che cosa non si è salvato (%s)' % ferma.evaluate(DETTO))
+    ok(s.a.evaluate(DISCO, False) == [], 'B sul disco non torna niente (%s)' % s.a.evaluate(DISCO, False)); ok(s.a.evaluate(COPIE) == [], 'B e non resta nessuna copia (%s)' % s.a.evaluate(COPIE)); ok(not s.errori, 'B nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+@caso
+def avviso_tardi(b):
+    s = Caso(b); s.uno_dentro(); altra, s.a = s.a, s.apri(); s.a.evaluate("() => { window.__arrivati = 0; new BroadcastChannel('il-mio-calendario').onmessage = e => { if (e.data.r) __arrivati++; }; }")
+    r = s.a.evaluate("async () => { const ep = DB.epoca; Drive.logout(); await Privacy.svuotaAccount(); return ep; }")   # l'avviso, nato prima della cancellazione, arriva adesso
+    altra.wait_for_selector('.tabbar'); n = s.a.evaluate('() => __arrivati'); altra.evaluate("ep => { const c = new BroadcastChannel('il-mio-calendario'); c.postMessage({ r: [{ id: 'tardi', type: 'appunto', updatedAt: Date.now(), titolo: 'TARDI di UNO', testo: '' }], ep }); }", r)
+    s.a.wait_for_function('n => __arrivati > n', arg=n, timeout=8000); s.a.evaluate("() => Stato.salva({ id: 'mio', type: 'appunto', updatedAt: 0, titolo: 'mio', testo: '' })")   # una scrittura dopo: se lo avesse accettato sarebbe già sul disco
+    ok(s.a.evaluate(DISCO, False) == [] and s.a.evaluate("() => !Stato.prendi('tardi') && !!Stato.prendi('mio')"), 'C un avviso di prima della cancellazione non rimette niente (%s)' % s.a.evaluate(DISCO, False)); s.c.close()
+@caso
+def togliere(b):
+    s, ferma = due(b, 7000, "window.__fatto = DB.rimuovi(['comune'])"); r = entra_due(s); s.a.evaluate("() => Stato.salva({ id: 'comune', type: 'appunto', updatedAt: 0, titolo: 'di DUE', testo: '' })"); ok(r[2] == 'due@example.com' and ferma.evaluate('() => 1') == 1, 'D DUE è dentro e ha il suo record')
+    ferma.wait_for_function(RICARICATA, timeout=20000); ok('"comune"' in s.a.evaluate(DISCO, True) and s.a.evaluate("() => !!Stato.prendi('comune')"), 'D la finestra di prima non toglie il record di DUE'); s.c.close()
+@caso
+def dopo(b):
+    s = Caso(b); s.a.evaluate("async () => { await Privacy.svuotaAccount(); }"); d = s.apri(); d.wait_for_function("() => DB.epoca > 0"); ok(d.evaluate('() => DB.epoca') == s.a.evaluate('() => DB.epoca'), 'E stessa epoca nelle due finestre')
+    for x, y, i in ((s.a, d, 'da-uno'), (d, s.a, 'da-due')): crea(x, i, i); ok(attesa(lambda: y.wait_for_function('i => !!Stato.prendi(i)', arg=i, timeout=5000)), 'E dopo una cancellazione le finestre si parlano come prima (%s)' % i)
+    s.a.evaluate("() => DB.rimuovi(['da-uno'])"); ok(attesa(lambda: d.wait_for_function("() => !Stato.prendi('da-uno')", timeout=5000)) and '"da-uno"' not in d.evaluate(DISCO, True), 'E e togliere un record funziona'); ok('~epoca' not in d.evaluate('() => JSON.stringify(Stato.esportaTutto())') and not s.errori, 'E l’epoca non entra nei dati né nel backup %s' % s.errori[:2]); s.c.close()
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for n, f in CASI.items():
+        if SOLO and n not in SOLO: continue
+        try: f(b)
+        except Exception as e: ok(False, n + ' si è interrotto: ' + str(e)[:900].replace('\n', ' '))
+    b.close()
+print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)
