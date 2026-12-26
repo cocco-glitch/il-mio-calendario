@@ -68,6 +68,12 @@ with sync_playwright() as p:
     pg.wait_for_function("t => (document.querySelector('dialog.visore[open] .qz-domanda')?.textContent || '') !== t", arg=seconda)
     ok(pg.evaluate("Stato.tutti('quizsessione').filter(r => r.scheda && r.scheda.id === 'qc-u029').length") >= 1 and pg.evaluate(TITOLO) != seconda,
        '«Ricomincia» riparte dall\'inizio')
+    # 24/12 (6h.17): «Ricomincia» premuto per sbaglio si annulla: tornano la domanda e la risposta già data, anche dopo aver richiuso il quiz
+    an = pg.locator('.avviso').get_by_role('button', name='Annulla'); ok(an.count() == 1, '«Ricomincia» si può annullare')
+    an.click(); pg.wait_for_function("t => (document.querySelector('dialog.visore[open] .qz-domanda')?.textContent || '') === t", arg=seconda)
+    chiudi(pg); pg.evaluate("CreaQuiz.apri(Stato.prendi('qc-u029'))"); pg.wait_for_selector('dialog.visore[open] .qz-domanda')
+    ok(pg.evaluate(TITOLO) == seconda and pg.locator('.avviso', has_text='Riprendi dalla domanda 2 di 3').count() == 1, '«Annulla» rimette il quiz com\'era, anche richiudendolo')
+    pg.locator('.avviso', has_text='Riprendi dalla domanda 2 di 3').click(position={'x': 12, 'y': 8}); pg.click('[data-az="prec"]'); pg.wait_for_function("t => (document.querySelector('dialog.visore[open] .qz-domanda')?.textContent || '') === t", arg=prima); ok(pg.locator('#qz-why').count() == 1, 'la prima risposta è ancora data')
     chiudi(pg)
 
     # 4. un sottoinsieme diverso delle domande è un altro quiz: non riprende quello intero

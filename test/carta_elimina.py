@@ -17,7 +17,7 @@ with sync_playwright() as p:
     for f, _ in CARTE:
         for annulla in (True, False):
             pg.evaluate("f => { document.querySelectorAll('.avviso').forEach(x => x.remove()); const c = Carte.carte().find(c => c.f === f); editorCarta(c.mazzo, c); }", f)
-            pg.locator('.foglio-piede .pericolo').click()
+            pg.locator('.foglio-piede .pericolo').click(position={'x': 10, 'y': 10})
             try: pg.wait_for_function("() => !document.querySelector('.foglio')", timeout=4000); chiuso = True
             except Exception: chiuso = False
             ok(chiuso, 'A il foglio si chiude («%s»)' % f)

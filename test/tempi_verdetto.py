@@ -8,8 +8,8 @@ err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-def caso(nome, nuove, vecchie, verde, parola):
-    v, m = verdetto(nuove, vecchie); ok(v is verde and parola in m, '%s: %s, «%s»' % (nome, 'verde' if v else 'rosso', m))
+def caso(nome, nuove, vecchie, verde, parola, *a):
+    v, m = verdetto(nuove, vecchie, *a); ok(v is verde and parola in m, '%s: %s, «%s»' % (nome, 'verde' if v else 'rosso', m))
 ok((LIMITE, RAPPORTO) == (200, 1.25), 'limite 200 ms e rapporto 1,25: si cambiano solo con una decisione scritta in CONSTRAINTS.md')
 caso('stesso codice, macchina libera', [146], [144], True, '1.01')
 caso('app +45 ms, sotto i 200', [167], [120.5], False, 'RALLENTAMENTO')
@@ -24,6 +24,13 @@ caso('senza base, sotto', [150], [], True, 'senza base'); caso('senza base, sopr
 # esempio costruito (non misurato): stesso codice, la macchina rallenta a metà giro. Dividere le due mediane darebbe 1,65: un rallentamento che non c'è
 A, B = [110, 112, 114, 190, 192, 194, 196], [109, 111, 113, 115, 191, 193, 195]
 ok(sorted(A)[3] / sorted(B)[3] > RAPPORTO, 'l’esempio inganna davvero il rapporto fra le mediane (%.2f)' % (sorted(A)[3] / sorted(B)[3])); caso('macchina che rallenta a metà giro', A, B, True, '1.01')
+# 25/12: «Oggi», tetto 130 e rallentamento ripetuto in almeno 8 coppie su 10. Le prime due sono misure vere: lo stesso codice su macchina rumorosa (il rosso falso di prima, 3 pagine)
+caso('Oggi, stesso codice, macchina rumorosa', [122, 76, 64, 82, 82, 61, 83, 76, 76, 65], [59, 77, 79, 74, 59, 81, 75, 162, 59, 76], True, 'volte la base', 130, 8)
+caso('Oggi, app 1,6 volte più lenta, sotto il tetto', [112] * 10, [70] * 10, False, 'RALLENTAMENTO', 130, 8)
+caso('Oggi, più lenta in 8 pagine su 10', [100] * 8 + [70] * 2, [70] * 10, False, 'RALLENTAMENTO', 130, 8)
+caso('Oggi, più lenta in 7 pagine su 10: può essere il caso', [100] * 7 + [70] * 3, [70] * 10, True, '1.43', 130, 8)
+caso('Oggi, 6 pagine lentissime: decide il tetto', [140] * 6 + [70] * 4, [70] * 10, False, 'oltre il limite', 130, 8)
+ok(not any(verdetto([n] * 10, [b] * 10, 130, 8)[0] for n in range(130, 300, 5) for b in range(40, 300, 5)), 'Oggi: mai verde da 130 ms in su, qualunque sia la base')
 ok(not any(verdetto([n], [b])[0] for n in range(200, 400, 5) for b in range(60, 400, 5)), 'mai verde da 200 ms in su, qualunque sia la base')
 # 24/12: da dove arriva la base in CI. Il passo dei test ha la rete chiusa (rete_chiusa.py): lì `git fetch` fallisce sempre, e la base dev'esserci già (scarica_base.sh)
 D = tempfile.mkdtemp(); QUI = os.path.dirname(os.path.abspath(__file__)); SCARICA = os.path.join(QUI, 'ci', 'scarica_base.sh')

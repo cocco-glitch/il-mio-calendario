@@ -43,7 +43,7 @@ VISORE = """(files) => { window.__v = { sample: 0, files };
     return { payload: { content: f.b64, mimeType: f.mimeType } }; } };
   window.claude = { use: async c => c === 'mcp' ? mcp : c === 'sample' ? async (t, o) => { __v.sample++; return { text: '{}', modelTierApplied: o.modelTier, modelApplied: null }; } : null };
 }"""
-PIANO = """async () => { await caricaFontiStudio(); await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto();
+PIANO = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await caricaFontiStudio(); await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto();
   Stato.salva({ id: 'lib-bio', type: 'libro', updatedAt: 0, nome: 'Fasano', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ nome: 'Fasano bio.pdf', id: 'pdfG' }] }, true);
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: 'Membrana e mercato', prereq: [], densita: 3, minutiBase: 60, concettiChiave: [], fileId: 'pdfG', nomeFile: 'Fasano bio.pdf', pagine: [1, 3] }];

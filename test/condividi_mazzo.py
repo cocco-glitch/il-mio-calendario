@@ -17,7 +17,7 @@ SEMINA = """async () => { const P = 'SEGNAPOSTO', priv = { acc: P + '@example.co
     c(3, 'mz-x', 'Che cos’è? ![fig](drive:' + P + ')', 'La sistole ![x](https://' + P + '.example/a.png)', { tag: 'errore' }), c(4, 'mz-y', 'Valvola a sinistra?', 'Mitrale\\n\\nHa due lembi, a < b & c'),
     c(5, 'mz-y', 'Chi chiamo?', 'Anna, 347 1234567 o anna.prova@example.org'), c(6, 'mz-y', 'Paziente', 'CF RSSMRA80A01H501U'), c(7, 'mz-y', 'Quanto fa 1.234.567.890 + 2024-10-12?', 'numeri, non telefoni: 0,0035 e 120/80, 360 000 000 di anni')];
   Stato.unisci(l); Stato.unisci([{ id: 'mem-cr-' + P + '1', type: 'memoria', updatedAt: 5, er: 'carta:' + P + '1', d: 5, s: 9, due: '2030-01-01', ultimo: '2026-12-01', n: 3, lapsi: 1, log: [['2026-12-01', 1]] }]);
-  await caricaChunk('studio-verifica.js', () => typeof CondividiMazzo !== 'undefined'); window.__file = []; navigator.canShare = () => true; navigator.share = async x => { __file.push({ nome: x.files[0].name, tipo: x.files[0].type, testo: await x.files[0].text(), altro: Object.keys(x) }); }; }"""
+  await caricaStrumentiQuiz(); window.__file = []; navigator.canShare = () => true; navigator.share = async x => { __file.push({ nome: x.files[0].name, tipo: x.files[0].type, testo: await x.files[0].text(), altro: Object.keys(x) }); }; }"""
 CARTE = "nome => { const m = Carte.mazzi().filter(m => m.nome === nome).at(-1), g = m => [m.nome, Stato.tutti('carta').filter(c => c.mazzo === m.id).map(c => [c.f, c.r, c.tipo, !!c.inversa, c.tag || '']), Carte.figli(m.id).map(g)]; return m && g(m); }"
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); fuori = []
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     if FOTO: q.evaluate("() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))"); q.screenshot(path=FOTO + '/s2-ricevuto.png')
     q.get_by_role('button', name='Importa', exact=True).click(); q.wait_for_function("() => Stato.tutti('carta').length === 5"); r = q.evaluate(CARTE, 'Cuore')
     ok(r == ['Cuore', [['Quante camere ha il cuore?', 'Quattro', 'base', True, 'anatomia'], ['Il {{nodo del seno}} dà il {{ritmo}}', '', 'cloze', False, ''], ['Che cos’è?', 'La sistole', 'base', False, '']], [['Valvole', [['Valvola a sinistra?', 'Mitrale\n\nHa due lembi, a < b & c', 'base', False, ''], ['Quanto fa 1.234.567.890 + 2024-10-12?', 'numeri, non telefoni: 0,0035 e 120/80, 360 000 000 di anni', 'base', False, '']], []]]], 'stesse carte, stesso ordine, sotto-mazzi, completamenti e inversa (%s)' % str(r)[:80])
-    ok(q.evaluate("async () => { await caricaChunk('studio-verifica.js', () => typeof CondividiMazzo !== 'undefined'); const m = Carte.mazzi().find(m => m.nome === 'Cuore'); return CondividiMazzo.scrivi(CondividiMazzo.puro(CondividiMazzo.grezzo(m))); }") == x['testo'], 'riesportato dal compagno, il file è identico'); ok(not q.evaluate("() => Stato.tutti('memoria').length"), 'e tutte sono da imparare')
+    ok(q.evaluate("async () => { await caricaStrumentiQuiz(); const m = Carte.mazzi().find(m => m.nome === 'Cuore'); return CondividiMazzo.scrivi(CondividiMazzo.puro(CondividiMazzo.grezzo(m))); }") == x['testo'], 'riesportato dal compagno, il file è identico'); ok(not q.evaluate("() => Stato.tutti('memoria').length"), 'e tutte sono da imparare')
     # due volte
     ricevi(x['testo']); q.get_by_text('«Cuore» c’è già').wait_for(); q.keyboard.press('Escape'); q.wait_for_selector('.dialogo', state='detached'); ok(q.evaluate("() => Stato.tutti('carta').length") == 5 and not q.locator('[data-ricevuto]').count(), 'stesso file due volte: chiede, «Annulla» non aggiunge niente')
     q.evaluate("async () => { const c = Stato.tutti('carta')[0]; c.r = 'Quattro, corretta da me'; await Stato.salva(c); const m = Carte.mazzi().find(m => m.nome === 'Cuore'); m.nome = 'Il mio cuore'; await Stato.salva(m); }"); ricevi(x['testo']); q.get_by_text('«Cuore» c’è già').wait_for(); q.get_by_role('button', name='Importa una copia').click(); q.locator('[data-ricevuto]').wait_for(); q.get_by_role('button', name='Importa', exact=True).click(); q.wait_for_function("() => Stato.tutti('carta').length === 10")
@@ -97,6 +97,16 @@ with sync_playwright() as p:
     for t, m in (('{"formato":"mazzo-flashcard","carte":[', 'il file è rovinato'), ('{"formato":"mazzo-flashcard","carte":[]}', 'non ha carte'), ('{"formato":"mazzo-flashcard","carte":[' + ','.join(['{"f":"a","r":"b"}'] * 5001) + ']}', 'più di 5.000 carte'), ('{"formato":"mazzo-flashcard","nome":"' + 'x' * 2100000 + '"}', 'supera 2 MB'), ('{"formato":"mazzo-flashcard","sotto":[' * 12 + ']}' * 12, 'troppi sotto-mazzi')):
         ricevi(t); q.get_by_text(m).first.wait_for(timeout=8000); ok(q.evaluate("() => Stato.tutti('carta').length") == 11, 'rifiutato e detto: «%s»' % m); q.evaluate("() => document.querySelectorAll('dialog.foglio, .foglio').length")
     ricevi('capitale\\tcittà'.replace('\\t', '\t'), 'altro.txt'); q.locator('[data-anteprima]').wait_for(); ok(q.locator('[data-ricevuto]').count() == 0, 'un file qualunque va all\'importazione di sempre')
+    # 24/12: CondividiMazzo sta in strumenti-quiz.js: dal menu del mazzo arriva al primo uso; senza rete lo dice, e la volta dopo riprova
+    for rete in (True, False):
+        c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); c2.route('https://**/*', lambda r: r.abort()); f = c2.new_page(); f.on('pageerror', lambda e: pe.append(str(e)))
+        if not rete: c2.route('**/strumenti-quiz.js*', lambda r: r.abort())
+        f.goto(ruolo_url(base + 'index.html', 'ospite')); f.wait_for_selector('.tabbar'); f.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())"); f.evaluate(SEMINA.replace('await caricaStrumentiQuiz(); ', ''))
+        def tocca(): f.evaluate("() => opzioniMazzo(Stato.prendi('mz-x'))"); f.get_by_role('button', name='Condividi o esporta').click(); f.get_by_role('button', name='A un compagno').click()
+        ok(f.evaluate("() => typeof CondividiMazzo === 'undefined'"), 'primo uso: il file non è ancora arrivato'); tocca()
+        if not rete:
+            f.locator('.avviso', has_text='Non disponibile').first.wait_for(timeout=8000); ok(f.locator('[data-condividi]').count() == 0, 'senza rete: lo dice e non apre niente'); c2.unroute('**/strumenti-quiz.js*'); tocca()
+        f.locator('[data-condividi]').wait_for(timeout=8000); ok(f.locator('[data-condividi]').is_visible(), 'primo uso dal menu%s: si apre «Condividi»' % ('' if rete else ', tornata la rete')); c2.close()
     ok(not pe, 'nessun errore di pagina %s' % pe[:2]); b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

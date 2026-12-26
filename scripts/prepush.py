@@ -6,7 +6,7 @@ Cosa gira:
   1. tipi (`tsc --noEmit`), in parallelo al resto;
   2. con `test/tutti.sh` (SOLO=...), che fa la build e giudica ogni test come in CI:
      suite Node, tutti i test .mjs, i cricchetti statici veloci;
-  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s: il totale misurato resta sotto 3 min):
+  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s; se i test toccati lo superano, i vicini hanno comunque 300 s). Da hook, su un ramo, anche i vicini rispetto a main:
      prima i test toccati nel diff, poi quelli con più punti. Punti di un test per un file sorgente cambiato:
        - 3 per ogni commit della storia recente che ha cambiato insieme il file e il test (co-modifica);
        - 2 se il test nomina il file (es. «07-calpilota.ts» nella docstring);
@@ -32,17 +32,26 @@ TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la
 TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
-SEMPRE = ('forma_dati', 'v065_ecosistema')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui)
-STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
+SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
+STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
-LEGATI = {'07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+# 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
+ESCE = ['perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
+# 26/12: chi entra, esce, cambia account o sincronizza. altro_account rosso solo nei test completi: 20 s con pochi punti, 81° su 175. Circa 6 minuti, solo quando cambia 06-drive.ts
+ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account', 'sync', 'sync_tocco', 'ponte_prima_sync', 'sync_bloccata', 'guasto_una_volta']
+LEGATI = {'06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
 
-def git(*a):
-    return subprocess.run(['git', *a], cwd=RADICE, capture_output=True, text=True, encoding='utf-8').stdout
+def git(*a, puo_fallire=False):
+    """Un errore di git ferma il pre-push: ignorato, un diff fallito era una lista vuota («niente da provare», verde) e le co-modifiche sono rimaste a zero dal 19 al 26/12."""
+    r = subprocess.run(['git', *a], cwd=RADICE, capture_output=True, text=True, encoding='utf-8')
+    if r.returncode and not puo_fallire:
+        sys.exit(f'pre-push: ROSSO, git non risponde e non so che cosa provare. «git {" ".join(a[:3])}»: {r.stderr.strip()[-300:] or "uscita " + str(r.returncode)}')
+    return r.stdout
 
 
 def voci_tutti():
@@ -71,7 +80,7 @@ def base_da_stdin():
     for loc_ref, loc_sha, _rem_ref, rem_sha in (r for r in righe if len(r) == 4):
         if loc_sha == ZERI:
             continue   # cancellazione di un ramo remoto: niente da provare
-        if rem_sha != ZERI and git('cat-file', '-t', rem_sha).strip() == 'commit':
+        if rem_sha != ZERI and git('cat-file', '-t', rem_sha, puo_fallire=True).strip() == 'commit':
             return rem_sha + '..' + loc_sha
         return 'origin/main...' + loc_sha   # ramo nuovo: tutto quello che non è su main
     return ''   # solo cancellazioni
@@ -83,7 +92,7 @@ def cambiati(rango):
 
 def comodifiche(fino='HEAD'):
     """{file sorgente: Counter(test → commit in comune)} sulla storia recente fino a `fino` compreso."""
-    out, co, attuale = git('log', '-n', str(STORIA), '--name-only', '--format=@@', fino), defaultdict(Counter), []
+    out, co, attuale = git('log', '-n', str(STORIA), '--name-only', '--format=tformat:@@', fino), defaultdict(Counter), []
     def chiudi():
         tt = [f[5:-3] for f in attuale if f.startswith('test/') and f.endswith('.py')]
         for f in attuale:
@@ -151,14 +160,17 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
             if 0 < len(usa) <= len(testi) // 20:   # in più di 1 test su 20 è una parola comune, non un indizio
                 for t in usa:
                     punti[t] += rarita(len(usa)); perche[t].append('usa «' + p + '»')
-    scelti, speso = [], 0.0
+    scelti, speso, vicini = [], 0.0, 0.0
+    fissi = sum(dur.get(t, 20) for t in toccati); posto = max(budget - fissi, RISERVA if fissi > budget else 0)
     # a pari tempo conviene il test con più punti al secondo (zaino greedy): 3 test da 5 s valgono più di 1 da 15 s
     altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: -punti[t] / dur.get(t, 20))
     ordine = toccati + altri
     for t in ordine:
         d = dur.get(t, 20)
-        if speso + d > budget and t not in toccati:
-            continue   # un test toccato nel diff gira sempre; gli altri solo se c'è tempo
+        if t not in toccati:
+            if vicini + d > posto:
+                continue   # un test toccato nel diff gira sempre; gli altri solo se c'è tempo
+            vicini += d
         scelti.append(t); speso += d
     return scelti, speso, punti, perche, toccati
 
@@ -188,6 +200,13 @@ def main():
     nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
     t_fissi = 10 + sum(dur.get(v, 2) for v in STATICI)   # 10 s = build
     e2e, speso, punti, perche, toccati = scegli(codice, py, dur, max(0.0, budget - t_fissi), fino, rango)
+    if '--gancio' in args and not rango.startswith('origin/main'):   # 28/12: una correzione piccola su un ramo grande si confrontava solo col ramo: i vicini di tutta l'uscita non giravano più
+        r2 = 'origin/main...HEAD'; c2 = [f for f in cambiati(r2) if CODICE.match(f)]
+        if c2:
+            v2, _, p2, q2, t2 = scegli(c2, py, dur, max(0.0, budget - t_fissi), fino, r2)
+            for t in v2:
+                if t not in e2e and ('test/' + t + '.py') not in c2:
+                    e2e.append(t); speso += dur.get(t, 20); punti[t] = p2[t]; perche[t] = ['rispetto a main: ' + x for x in q2[t][:1]] or ['rispetto a main']
     e2e = [t for t in e2e if t not in STATICI]
     print(f'pre-push: {len(codice)} file di codice cambiati ({rango})')
     print(f'  fissi: tipi e suite Node + {len(mjs)} .mjs (in parallelo), build, {", ".join(STATICI)} (~{t_fissi:.0f} s)')

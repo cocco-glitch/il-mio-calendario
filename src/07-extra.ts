@@ -369,7 +369,7 @@ function vistaEsami(): HTMLElement {
     h('button.btn-testo.esame-nuovo', { onclick: () => editorEsame() }, icona('piu', 16), 'Aggiungi esame o appello'));   // 15/12: un solo primario per vista (la simulazione)
 }
 function editorEsame(es?: Esame): void {
-  const e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };
+  const era = es && baseDi(es), e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };
   const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Primo appello', value: e.nome }) as HTMLInputElement;
   const data = h('input', { type: 'date', value: e.data }) as HTMLInputElement;
   const ora = h('input', { type: 'time', value: e.ora || '' }) as HTMLInputElement;
@@ -380,7 +380,7 @@ function editorEsame(es?: Esame): void {
       h('div.gruppo', null, riga('Data', data), riga('Ora', ora)),
       codici.length ? h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie'), h('div.chips', { style: { margin: '4px 0 10px' } }, codici.map(m => { const b = h('button.chip' + (scelte.has(m) ? '.attivo' : ''), { type: 'button', onclick: () => { scelte.has(m) ? scelte.delete(m) : scelte.add(m); b.classList.toggle('attivo', scelte.has(m)); } }, nomeMateria(m)); return b; }))) : null,
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Note'), nota)),
-    salva: () => { if (!nome.value.trim() || !data.value) { avviso('Nome e data'); return false; } e.nome = nome.value.trim(); e.data = data.value; e.ora = ora.value || undefined; e.nota = nota.value || undefined; e.materie = Array.from(scelte); Stato.salva(e); },
+    salva: () => { if (!nome.value.trim() || !data.value) { avviso('Nome e data'); return false; } e.nome = nome.value.trim(); e.data = data.value; e.ora = ora.value || undefined; e.nota = nota.value || undefined; e.materie = Array.from(scelte); if (era) return salvaCampi(era, e, 'esame', x => x.nome, editorEsame); Stato.salva(e); },
     elimina: es ? () => eliminaEsame(e, f.chiudi) : undefined });
   if (!es) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) nome.focus(); }, 50);
 }
@@ -395,6 +395,86 @@ function salvaPacchetto(pk: PkStep): void {
   if (pk.id.startsWith('drv-ud-')) return;
   pk.materie = pk.materie.filter(m => !m.sottostep.length || m.sottostep.some(x => !x.innesto)).map(m => ({ ...m, sottostep: m.sottostep.filter(x => !x.innesto).map(x => x.microstep.some(z => z.innesto) ? { ...x, microstep: x.microstep.filter(z => !z.innesto) } : x) }));
   pk.aggiornato = ymd(new Date()); const r = pacchettoRec(pk) || { id: 'pk-' + pk.id, type: 'pacchetto', updatedAt: 0 } as Rec; r.contenuto = pk; r.deleted = false; Stato.salva(r); }
+/** 25/12 (rilievo di D): i fogli di un corso lavorano su una copia, e intanto il corso può cambiare su un altro dispositivo. Al «Salva» si riparte da quello di
+ *  adesso (`corsoOra`) e ci si riporta solo ciò che è scritto qui (`riportaCampi`). Ciò che è stato eliminato non torna. Test: test/fogli_corso.py */
+const corsoOra = (id: string): PkStep | undefined => { const p = Studio.pkStep().find(x => x.id === id); return p && JSON.parse(JSON.stringify(p)); };
+const testoCampo = (x: unknown): string => x == null || x === '' || Array.isArray(x) && !x.length ? '' : UnioneCampi.testo(x);
+/** Porta in `ora` i campi di `mio` diversi da `era`. Torna quelli cambiati anche altrove, in un altro modo: restano com'erano. Vuoto, assente e [] sono lo stesso. */
+function riportaCampi<T extends object>(era: T, mio: T, ora: T): (keyof T)[] {
+  return (Object.keys({ ...era, ...mio }) as (keyof T)[]).filter(k => {
+    const [a, b, c] = [era, mio, ora].map(x => testoCampo(x[k])); if (a === b || b === c || UnioneCampi.fuori.has(k as string)) return false;
+    if (a === c) ora[k] = mio[k]; return a !== c; });
+}
+/** Dopo un conflitto il foglio mostra `ora` in TUTTI i campi: se ne restasse uno vecchio, il secondo «Salva» lo prenderebbe per scritto qui (rilievo di D, 25/12).
+ *  Il foglio resta aperto con il motivo: `return nonCe(…)`. */
+const nonCe = (che: string, a = false): false => { avviso((a ? 'Questa ' : 'Questo ') + che + ' non c’è più: è ' + (a ? 'stata eliminata' : 'stato eliminato') + ' da un altro dispositivo.', 8000); return false; };
+/** `nomi`: il nome della cosa, o [nome, campi] se si sa quali. `salva` falso: un gesto senza foglio, non c'è niente da salvare (28/12). */
+const cambiatoAltrove = (nomi: (string | [string, PropertyKey[]])[], salva = true): false => {
+  avviso('Cambiato su un altro dispositivo: ' + nomi.map(x => { const [n, l] = [x].flat() as [string, string[]?], c = (l || []).map(nomeCampo).filter(Boolean); return '«' + n + '»' + (c.length ? ' (' + c.join(', ') + ')' : ''); }).join(', ')
+    + '. Ricontrolla' + (salva ? ', poi salva.' : '.'), 8000); return false; };
+/** «Qui avevi scritto» (25/12, sì dell'utente): dopo un conflitto il campo mostra com'è ora, e il testo scritto qui resta in cima al foglio finché non si salva o si chiude.
+ *  Chiave = campo, oppure «campo:materia» nel foglio del corso. Un campo senza nome qui non si mostra. */
+const QUI = new WeakMap<Element, Record<string, unknown>>(), corpoAperto = () => [...document.querySelectorAll('dialog[open] .foglio-corpo')].pop() as HTMLElement | undefined;
+let rimetto: Record<string, unknown> | undefined;
+const CAMPI: Record<string, string> = { titolo: 'titolo', nome: 'nome', data: 'giorno', ora: 'ora', inizio: 'inizio', fine: 'fine', tuttoIlGiorno: 'tutto il giorno', luogo: 'luogo', categoriaId: 'categoria', rrule: 'ripetizione',
+  promemoria: 'avvisi', checklist: 'checklist', allegati: 'allegati', scadenza: 'scadenza', priorita: 'priorità', note: 'note', nota: 'note', materie: 'materie', descrizione: 'descrizione', libro: 'libro', pagine: 'pagine',
+  tipo: 'tipo', file: 'file', altri: 'altri file', f: 'fronte', r: 'retro', inversa: 'carta inversa', q: 'domanda', o: 'opzioni', a: 'risposte', show: 'risposta mostrata', ew: 'errori spiegati', e: 'correzione', lv: 'livello', concetto: 'concetto', colore: 'colore', visibile: 'visibile' };
+const nomeCampo = (k: PropertyKey): string => CAMPI[String(k).split(':')[0]] || '';
+function diciCampo(k: string, x: any): string {
+  if (!testoCampo(x)) return '(vuoto)';
+  if (typeof x === 'boolean') return x ? 'sì' : 'no';
+  if (k === 'categoriaId') return categorie().find(c => c.id === x)?.nome || '';
+  if (k === 'priorita') return ['Nessuna', 'Bassa', 'Media', 'Alta'][x];
+  if (k === 'rrule') return testoRicorrenza(x);
+  if (/^\d{4}-\d\d-\d\d/.test(x)) return dataLunga(daYmd(x.slice(0, 10))) + ' ' + x.slice(0, 4) + (x[10] ? ', ' + x.slice(11, 16) : '');
+  if (k === 'tipo') return x === 'P' ? 'Prioritaria' : 'Raffinamento';
+  return [x].flat().map(y => k === 'promemoria' ? testoPromemoria(y) : k === 'materie' ? nomeMateria(y) : y.testo || y.nome || y).join('\n');
+}
+/** Ciò che va nel riquadro: i campi in conflitto adesso, più quelli di un conflitto di prima non ancora rimessi. Va letto prima di cambiare il foglio. */
+function scrittoQui(mio: object, no: PropertyKey[]): Record<string, unknown> {
+  const c = corpoAperto(), m = mio as Record<string, unknown>, v = { ...(c && QUI.get(c)) };
+  for (const k in v) if (testoCampo(v[k]) === testoCampo(m[k])) delete v[k];
+  no.forEach(k => { v[k as string] = m[k as string]; }); return v;
+}
+/** Il riquadro in cima al foglio aperto. «Rimetti il mio» riporta quei campi e non salva. */
+function quiAvevi(v: Record<string, unknown>, rimetti: (v: Record<string, unknown>) => void): void {
+  const c = corpoAperto(), l = Object.keys(v).filter(nomeCampo); if (!c) return;
+  c.querySelector('.qui-avevi')?.remove(); QUI.delete(c); if (!l.length) return; QUI.set(c, v);
+  const el = h('div.gruppo.qui-avevi', { role: 'group', 'aria-label': 'Qui avevi scritto' }, h('div.gruppo-titolo', null, 'Qui avevi scritto'),
+    l.map(k => { const m = k.split(':')[1]; return h('div', null, h('div.tenue.piccolo', null, maiuscola(nomeCampo(k)) + (m ? ' · ' + nomeMateria(m) : '')), h('div.qui-testo', { tabindex: 0 }, diciCampo(k, v[k]))); }),
+    h('button.btn.neutro', { type: 'button', onclick: () => { el.remove(); QUI.delete(c); rimetti(v); c.closest('dialog')?.querySelector<HTMLElement>('.foglio-testa .forte')?.focus(); } }, 'Rimetti il mio'));
+  c.prepend(el); c.scrollTop = 0;
+}
+/** Lo stesso per i fogli di un solo record (evento, promemoria, esame, carta…). `era` = com'era all'apertura (`baseDi`), `mio` = com'è scritto qui. true = salvato;
+ *  false = eliminato altrove, il foglio resta; `serie` = la ripetizione toccata, com'è ora; undefined = stesso campo cambiato altrove: si riapre com'è ora, con il resto scritto qui. Test: test/fogli_altrove.py */
+const BASE = new WeakMap<object, Rec>(), copiaDi = <T>(x: T): T => JSON.parse(JSON.stringify(x)), baseDi = <T extends Rec>(r: T): T => copiaDi((BASE.get(r) || r) as T);
+function salvaCampi<T extends Rec>(era: T, mio: T, che: string, nome: (r: T) => string, riapri: (r: T) => void, scrivi: (r: T) => unknown = r => Stato.salva(r), serie?: (r: T) => T): boolean | undefined {
+  let c = Stato.prendi<T>(mio.id); if (!c) return nonCe(che, che === 'flashcard');
+  if (rimetto) { const r = { ...mio, ...rimetto }; BASE.set(r, era); ricontrolla('', () => riapri(r)); return; }
+  if (serie) c = serie(c);
+  const ora = copiaDi(c); let no = riportaCampi(era, mio, ora);
+  if (che === 'evento') {   // inizio e fine insieme: se no l'ora di qui si mescola con quella di là, e la fine può finire prima dell'inizio
+    const T = ['inizio', 'fine'] as (keyof T)[], diversi = (a: T, b: T) => T.some(k => a[k] !== b[k]);
+    if (diversi(era, mio) && diversi(era, c) && diversi(mio, c)) { for (const k of T) ora[k] = c[k]; no = [...no.filter(k => !T.includes(k)), ...T]; }
+  }
+  if (!no.length) { scrivi(ora); return true; }
+  BASE.set(ora, copiaDi(c)); ricontrolla(nome(ora), () => riapri(ora), no, scrittoQui(mio, no));
+}
+/** Riapre il foglio, già «da salvare», e dice perché. «Rimetti il mio» ripassa da «Salva» con `rimetto`: chi salva riapre il foglio com'è scritto adesso più quei campi, senza salvare. */
+function ricontrolla(nome: string, riapri: () => void, no: PropertyKey[] = [], v?: Record<string, unknown>): void {
+  setTimeout(() => {
+    riapri(); const c = corpoAperto(); c?.dispatchEvent(new Event('change', { bubbles: true })); if (!v) return;
+    quiAvevi(v, x => { rimetto = x; try { c!.closest('dialog')!.querySelector<HTMLElement>('.foglio-testa .forte')!.click(); } finally { rimetto = undefined; } }); cambiatoAltrove([[nome, no]]);
+  }, 50);
+}
+/** «Annulla» su un record: torna `prima` (null = non c'era) solo se è ancora com'era subito `dopo`; con `campi` tornano i soli campi rimasti così. false = cambiato o eliminato intanto. */
+function disfaRec(id: string, prima: Rec | null | undefined, dopo: Rec | null | undefined, campi = false, zitto = true): boolean {
+  const nudo = (r?: Rec | null) => r ? UnioneCampi.testo({ ...r, updatedAt: 0, mt: 0, np: 0, acc: 0 }) : '', c = Stato.prendi<Rec>(id), d = nudo(dopo); if (d === nudo(prima)) return true;
+  if (!c || nudo(c) !== d && !(campi && prima)) return !c && !prima;
+  if (!prima) { Stato.elimina(id); return true; }
+  const ora = copiaDi(campi ? c : prima), no = campi && riportaCampi(dopo!, prima, ora).length; void Stato.salva(ora, zitto, copiaDi(c)); return !no;
+}
+const annullatoTranne = (): void => avviso('Annullato, tranne ciò che intanto è cambiato.', 6000);
 /** K-08: `anche` = codici già scelti e non ancora salvati (le materie nuove dell'editor del corso). */
 function nuovoCodice(nome: string, anche: string[] = []): string {
   const usati = new Set([...tutteLeSchede().map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...anche]);
@@ -480,6 +560,25 @@ function libriScelta(opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' }
   return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (s === 'pdf' ? pdf(l) : s === 'indice' ? ind(l) : pdf(l) || ind(l)))
     .sort((a, b) => testa(a) - testa(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
 }
+/** 25/12: il titolo che ha ADESSO il libro di una citazione. Le domande tengono quello di allora, che in un libro nato da un piano era l'id di Drive:
+ *  si ritrova dall'id del PDF o dalla versione (l'impronta dei byte). Se non si trova, o c'è ancora un libro con quel titolo, resta com'è. */
+function titoloCitato(r: SourceRefN): string {
+  const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted);
+  return ls.some(l => l.nome === r.libro) ? r.libro! : ls.find(l => (l.pdf || []).some(p => !!p.id && p.id === r.libro || !!r.versione && p.versione === r.versione))?.nome || r.libro || '';
+}
+/** 25/12 (D): due libri con lo stesso titolo nello stesso elenco si distinguono: «Storia · 120 pagine», se no il nome del file, se no «Storia» e «Storia (2)». Si confrontano tutti gli omonimi
+ *  della Biblioteca in ordine di id: l'etichetta è la stessa in ogni elenco e su ogni dispositivo. Un nome di file che è un id di Drive, o il titolo stesso, non dice niente: si passa al numero. */
+function nomiLibri(ls: LibroRec[]): (l: LibroRec) => string {
+  const tutti = libriScelta({ serve: 'uno' }).sort((a, b) => a.id < b.id ? -1 : 1), conta = (n: string) => ls.filter(l => l.nome === n).length;
+  const pagine = (l: LibroRec) => { const n = (l.pdf || []).map(p => p.pagine || NaN).reduce((a, b) => a + b, 0); return n > 0 ? plurale(n, 'pagina', 'pagine') : ''; };
+  const file = (l: LibroRec) => { const n = l.pdf?.[0]?.nome || ''; return n === l.pdf?.[0]?.id || !/\.pdf$/i.test(n) || n.replace(/\.pdf$/i, '') === l.nome ? '' : n; };
+  return l => {
+    if (conta(l.nome) < 2) return l.nome;
+    const x = tutti.filter(y => y.nome === l.nome), diversi = (f: (y: LibroRec) => string) => new Set(x.map(f).filter(Boolean)).size === x.length ? ' · ' + f(l) : '', dopo = diversi(pagine) || diversi(file); if (dopo) return l.nome + dopo;
+    let k = x.findIndex(y => y.id === l.id); if (k < 1) return l.nome;
+    for (let n = 2; ; n++) { const e = l.nome + ' (' + n + ')'; if (!tutti.some(y => y.nome === e) && !--k) return e; }
+  };
+}
 /** U-052 (R10): l'unico selettore dei libri. Parte da `vuota` (mai un libro scelto in silenzio), raggruppa per materia (quella
  *  del contesto prima) e in fondo «＋ Aggiungi un libro…» apre l'ingresso della Biblioteca: il libro aggiunto diventa la scelta.
  *  Chi lo usa ascolta `change` con addEventListener (la voce «Aggiungi» non arriva mai). */
@@ -487,7 +586,7 @@ function campoLibro(fonte: () => LibroRec[], valore: string, opz: { vuota?: stri
   const AGG = '__aggiungi__', sel = h('select', { 'aria-label': opz.etichetta || 'Libro' }) as HTMLSelectElement;
   let prima = '';
   const riempi = (v: string) => {
-    const ls = fonte(), gr = new Map<string, LibroRec[]>(), op = (l: LibroRec) => h('option', { value: l.id }, l.nome);
+    const ls = fonte(), gr = new Map<string, LibroRec[]>(), nome = nomiLibri(ls), op = (l: LibroRec) => h('option', { value: l.id }, nome(l));
     for (const l of ls) { const k = nomeMateria(l.materia) || l.materia || 'Senza materia'; gr.set(k, [...(gr.get(k) || []), l]); }
     sel.replaceChildren(h('option', { value: '' }, opz.vuota || 'Scegli il libro…'),
       ...(gr.size > 1 ? Array.from(gr, ([g, x]) => h('optgroup', { label: g }, ...x.map(op))) : ls.map(op)), h('option', { value: AGG }, '＋ Aggiungi un libro…'));
@@ -510,41 +609,108 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
     const m = BibliotecaUI.moduloAggiungi(materia, '', (a, t) => {
       m.stato.textContent = t;
       fatto = Stato.tutti<LibroRec>('libro').find(l => !l.deleted && a.ids.length > 0 && l.pdf.some(p => p.id === a.ids[0])) || null;
-      if (fatto) fg.chiudi();
+      if (fatto && !a.no.length) fg.chiudi();   // con un file rimasto fuori resta aperto: dice quale e perché
     });
     const fg = foglio({ titolo: 'Aggiungi un libro', corpo: h('div.modulo', null, m.el), senzaBozza: true, allaChiusura: () => ok(fatto) });
   });
 }
 /** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
  *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
- *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe. */
-function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | undefined {
+ *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe.
+ *  25/12 (D): per nome, prima fra i libri della materia del piano, se è uno solo. In un'altra materia (o scritta in due modi) solo se è l'unico della Biblioteca e il libro del piano non risulta
+ *  eliminato: il piano di Diritto con «slides.pdf» eliminato apriva quello di Biologia. Meglio nessun libro che le pagine di un altro. */
+function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f: PdfLibro } | undefined {
   const n = (x: string) => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
-  return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
+  const suo = c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)); if (suo || !nome) return suo;
+  const o = c.filter(x => x.f.id && n(x.f.nome) === n(nome)), attivi = (l: typeof o) => { const v = l.filter(x => (x.l.pdf || []).includes(x.f)); return v.length ? v : l; };
+  const sua = attivi(o.filter(x => stessaMateria(x.l.materia, materia))), x = sua.length ? sua : attivi(o); if (x.length !== 1) return undefined;
+  const eliminato = () => (Array.from(Stato.rec.values()) as LibroRec[]).some(l => l.type === 'libro' && (l.deleted ? JSON.stringify(l).includes(JSON.stringify(id)) : (l.pdfVia?.[id] || 0) > 0));
+  return sua.length || !eliminato() ? x[0] : undefined;
+}
+/** 25/12 (D): titolo o materia cambiati qui prima della prima sincronizzazione (l'id `base`, da FontiStudio.idLibro, dice com'era nato), o un indice scritto a mano (senza data di lettura): riunirlo li perderebbe in silenzio, restano due libri. */
+function ritoccato(l: LibroRec, g: LibroRec, base: string): boolean {
+  const s = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), i = l.indice || [], k = g.indice || [];
+  return 'lib-' + s(l.materia) + '-' + s(l.nome) !== base && !(l.nome === g.nome && stessaMateria(l.materia, g.materia)) || !!i.length && !l.indiceIl && !!k.length && JSON.stringify(i) !== JSON.stringify(k);
+}
+/** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti
+ *  doppi. Resta quello di Drive, che riceve letture, pagine confermate e cartella; il nuovo va via senza passare dal Cestino. Solo se è certo: lo stesso file (id del PDF), l'unico del libro nuovo, che
+ *  Drive non ha mai visto (`visti`) e che nessun altro elemento salvato cita. Se no restano due. */
+async function riunisciLibri(vivi: Set<string>, visti: Map<string, number>): Promise<void> {
+  const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), coppie = libri.flatMap(l => { const m = /^(.+)~([0-9a-f]{8})$/.exec(l.id), p = l.pdf?.[0];
+    if (!m || !p?.id || l.pdf.length > 1 || l.pdfCestino?.length || visti.has(l.id) || sha256Hex(p.id).slice(0, 8) !== m[2]) return [];
+    const g = libri.find(x => x.id !== l.id && vivi.has(x.id) && (x.id + '~').startsWith(m[1] + '~') && (x.pdf || []).some(f => f.id === p.id)); return g && !ritoccato(l, g, m[1]) ? [[l, g] as const] : []; });
+  if (!coppie.length) return;
+  const miei = (r: Rec) => coppie.some(([l]) => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id), via: string[] = [];
+  const altri = Array.from(Stato.rec.values()).filter(r => !miei(r)).map(r => JSON.stringify(r, (k, x) => k === 'libro' && Array.isArray(x) ? undefined : x)).join('\n');   // il libro scritto in un piano ha anche gli id dei PDF: segue quello che resta
+  for (const [l, g] of coppie) if (!altri.includes(l.id)) {
+    const u = UnioneLibro.unisci({ ...l, id: g.id, updatedAt: 0 }, g), c = Stato.prendi('posto-' + l.id); if (!u) continue;
+    Stato.unisci([u, ...(c && !Stato.rec.has('posto-' + g.id) ? [{ ...c, id: 'posto-' + g.id }] : [])], 'unisci', true);
+    via.push(...Array.from(Stato.rec.values()).filter(r => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id).map(r => r.id));
+  }
+  if (via.length) await Stato.togliLocale(via);
 }
 /** Il PDF di una fonte del piano come tratto: id e nome di quello della Biblioteca, se c'è (quiz della voce). */
+/** 25/12 (caso 3, rilievo di D): il libro da cui è nato un piano fatto da un indice, scritto una volta: id del libro, poi quelli dei suoi PDF
+ *  (lo ritrovano se il libro cambia id). Nel piano dal wizard; per i piani di prima in un record a parte, perché riscrivere il piano
+ *  all'avvio coprirebbe una modifica fatta su un altro dispositivo. Un libro scritto e sparito = nessun libro, mai un altro. */
+interface LibroPianoRec extends Rec { type: 'libropiano'; piano: string; libro: string[] }
+const idsLibro = (id = '') => { const l = Stato.prendi<LibroRec>(id); return l ? [id, ...(l.pdf || []).map(f => f.id!).filter(Boolean)] : undefined; };
+const libroVivo = (l?: LibroRec | null): l is LibroRec => !!l && !l.deleted && (l.pdf || []).some(f => f.id);
+const conIndice = (v: VincoliPianoAI) => Stato.tutti<LibroRec>('libro').filter(x => libroVivo(x) && (x.indice || []).length && stessaMateria(x.materia, v.materiaCodice));
+/** Piani creati prima del 25/12: il libro si scrive solo se è certo, cioè una fonte viva del piano o l'unico il cui indice ha titolo E pagina di
+ *  almeno 8 unità su 10, con ogni altro libro della materia sotto 2 su 10. Se no non si scrive niente. In MIGRAZIONI: dopo il primo sync. */
+function fissaLibri(): number {
+  if (!migrazioniPronte()) return 0;
+  const T = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(introduzione\)$/, '').replace(/^\s*\d[\d.]*\s+/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); let n = 0;
+  for (const r of Stato.tutti<LibroPianoRec>('libropiano')) if (Stato.rec.get('pk-' + r.piano)?.deleted) Stato.elimina(r.id);
+  for (const r of Stato.tutti<Rec & { contenuto?: PkPianoAI }>('pacchetto')) {
+    const p = r.contenuto, v = p?.vincoliAI, U = (p?.unita || []).filter(u => u.fileId === 'indice' && u.pagine); if (!p || !v || v.libro || !U.length || Stato.esiste('lp-' + p.id)) continue;
+    const c = conIndice(v).map(l => { const s = new Set(l.indice!.map(i => +i.pagina + T(i.capitolo))); return { l, q: U.filter(u => s.has(u.pagine![0] + T(u.titolo))).length / U.length }; }).sort((a, b) => b.q - a.q);
+    const l = (v.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(libroVivo) || (c[0]?.q >= 0.8 && !(c[1]?.q > 0.2) ? c[0].l : undefined);
+    if (l) { void Stato.salva({ id: 'lp-' + p.id, type: 'libropiano', updatedAt: 0, piano: p.id, libro: idsLibro(l.id) } as LibroPianoRec, true); n++; }
+  }
+  return n;
+}
 /** 17/12 (video dell'utente): la fonte di un'unità o voce del piano nella Biblioteca: libro, PDF e pagine DEL PDF (`base` + da–a = pagine
  *  dall'inizio del libro, come Lezione.dalPiano). Un piano nato da un indice (incollato, o quello già mappato in Biblioteca) ha fileId
- *  'indice' e pagine STAMPATE: il libro è quello del piano (una sua fonte con PDF vivo, se no l'unico libro della sua materia con PDF e
+ *  'indice' e pagine STAMPATE: il libro è quello scritto (LibroPianoRec), se no una fonte del piano con PDF vivo, se no l'unico libro della sua materia con PDF e
  *  indice, a parità quello con una voce a quella pagina) e le pagine passano per la mappa del libro. Un solo punto per lezione, quiz,
  *  mappa dell'unità e minuti. */
 function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: string; pagine?: number[] } | undefined): { l: LibroRec; f: PdfLibro; base: number; da: number; a: number } | undefined {
   if (!r || !r.fileId) return undefined;
   const P = r.pagine || [], da = P[0], a = P[P.length - 1] ?? da;
-  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile); return x && { ...x, base: ((inFila(x.l).pdf.find(f => f.id === x.f.id) || x.f).segmentoDa || 1) - 1, da, a }; }
-  const vivo = (l?: LibroRec): l is LibroRec => !!l && !l.deleted && (l.pdf || []).some(f => f.id), v = (p as PkPianoAI | undefined)?.vincoliAI;
-  let l = (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(vivo);
-  if (!l && v) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
-    const c = Stato.tutti<LibroRec>('libro').filter(x => vivo(x) && (x.indice || []).length && stessaMateria(x.materia, v.materiaCodice));
+  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile, p?.vincoliAI?.materiaCodice); return x && { ...x, base: ((inFila(x.l).pdf.find(f => f.id === x.f.id) || x.f).segmentoDa || 1) - 1, da, a }; }
+  const v = (p as PkPianoAI | undefined)?.vincoliAI, fisso = v && (v.libro || Stato.prendi<LibroPianoRec>('lp-' + p!.id)?.libro);
+  let l = fisso ? [Stato.prendi<LibroRec>(fisso[0]), ...fisso.slice(1).map(id => pdfDelLibro(id)?.l)].find(libroVivo) : (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(libroVivo);
+  if (!l && v && !fisso) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
+    const c = conIndice(v);
     const pp = new Set([da, ...((p as PkPianoAI).unita || []).filter(u => u.fileId === 'indice' && u.pagine).map(u => u.pagine![0])]);
     const voti = c.map(x => new Set(x.indice!.map(i => Number(i.pagina)).filter(n => pp.has(n))).size), m = Math.max(0, ...voti);
     l = m && voti.indexOf(m) === voti.lastIndexOf(m) ? c[voti.indexOf(m)] : undefined; }
   if (!l) return undefined;
   const aPdf = (s: number) => { for (const t of l!.mappa?.tratti || []) { const s0 = Number(t.stampDa); if (s0 && s >= s0 && t.pdfDa + s - s0 <= t.pdfA) return t.pdfDa + s - s0; } return s; };
   const A = da == null ? 1 : aPdf(da), B = a == null ? A : aPdf(a), fs = inFila(l).pdf.filter(f => f.id);
-  const f = fs.find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || fs[0], base = (f.segmentoDa || 1) - 1;
+  // 26/12 (G): una parte nel cestino vale ancora (come in pdfDelLibro); se nessuna parte ha quella pagina, nessun libro: prima si apriva un'altra parte senza dirlo, con pagine negative
+  const f = [...fs, ...(l.pdfCestino || []).filter(x => x.id && x.segmentoDa)].find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || (da && l.pdf.some(x => x.segmentoDa) ? undefined : fs[0]);
+  if (!f) return undefined;
+  const base = (f.segmentoDa || 1) - 1;
   return { l, f, base, da: A - base, a: B - base };
+}
+/** 25/12 (caso 7, rilievo di D): il PDF di un'unità è stato sostituito dopo la nascita del piano (o l'ultimo «Libro e pagine») e ha un altro numero
+ *  di pagine: [prima, ora]. Un file del dispositivo ha l'impronta nell'id, uno di Drive tiene lo stesso id: lì vale la data (nell'id del piano). */
+function pdfCambiato(p: PkPiano, r?: { fileId?: string; nomeFile?: string; pagine?: number[] }): [number | undefined, number | undefined] | undefined {
+  try {   // si chiama da calendario e agenda: un libro rovinato in memoria non deve farli cadere
+  const v = (p as PkPianoAI).vincoliAI, x = v && r ? fonteUnita(p, r) : undefined, l = x?.f.precedenti; if (!l?.length) return undefined;
+  const dopo = Math.max(parseInt(p.id.slice(3, 11), 36) || 0, v!.viste || 0), q = r!.fileId !== 'indice' && r!.fileId !== x!.f.id ? l.find(y => y.id === r!.fileId) : r!.fileId!.startsWith('locale-') ? undefined : l.find(y => y.quando > dopo);
+  return q && (!q.pagine || q.pagine !== x!.f.pagine) ? [q.pagine, x!.f.pagine] : undefined;
+  } catch (_) { return undefined; }
+}
+const libroPiano = (p: PkPiano, poi?: () => void): void => void caricaChunk('libro-piano.js', () => typeof LibroPiano !== 'undefined').then(() => LibroPiano.apri(p.id, poi)).catch((e: Error) => avviso(e.message));
+/** Lezione e quiz nuovi su pagine da controllare passano prima da «Libro e pagine»; dopo «Salva» la voce ha le pagine corrette. */
+function conPagine(p: PkPiano, v: VocePiano, fai: (p: PkPiano, v: VocePiano) => void): void {
+  if (!pdfCambiato(p, v.sorgenteRef)) { fai(p, v); return; }
+  libroPiano(p, () => { const n = Studio.pkPiani().find(x => x.id === p.id) || p; fai(n, n.giorni.flatMap(g => g.voci).find(x => x.k === v.k) || v); });
 }
 /** Il tratto di PDF di un'unità del piano per il quiz della voce (pagine del file); senza libro, quello che il piano sa. */
 const trattoUnita = (p: PkPiano | undefined, u: { fileId: string; nomeFile?: string; pagine: number[] }) => { const x = fonteUnita(p, u);
@@ -578,73 +744,12 @@ function eliminaCorso(pk: PkStep, dopo?: () => void): void {
   void chiedi('Eliminare il corso?', [{ testo: 'Elimina il corso', valore: 'si', pericolo: true }], pk.titolo + (l.length ? ': ' + (via ? '' : 'corso e ') + n + ' (' + l.map(x => Studio.sigla(x.k)).join(', ') + '). ' : '. ') + ImportaDrive.perdita(l)).then(s => {
     if (!s) return; UI.studioStep = ''; UI.studioSub = null; ImportaDrive.eliminaImportati(l, 'Corso eliminato' + (l.length ? ' con ' + n : '') + '.', via ? '' : pk.id); dopo?.(); });
 }
-function editorCorso(pk0?: PkStep): void {
-  const pk: PkStep = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
-  const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Anatomia I, Inglese B2, Patente…', value: pk.titolo }) as HTMLInputElement;
-  const descr = h('textarea', { rows: 2, placeholder: 'Descrizione (facoltativa)', value: pk.descrizione || '' }) as HTMLTextAreaElement;
-  const zonaMat = h('div'), colori = new Map<string, string>();   // K-08: i record `materia` si scrivono solo con «Salva»
-  const codice = (nome: string) => nuovoCodice(nome, pk.materie.map(m => m.m));
-  function disegnaMat(): void {
-    svuota(zonaMat);
-    pk.materie.forEach((m, i) => zonaMat.appendChild(h('div.cat-riga', null,
-      h('input', { type: 'color', value: coloreMateria(m.m), onchange: (e: Event) => { colori.set(m.m, (e.target as HTMLInputElement).value); } }),
-      h('input', { type: 'text', value: m.nome, onchange: (e: Event) => { m.nome = (e.target as HTMLInputElement).value.trim() || m.nome; } }),
-      h('input', { type: 'text', value: m.libro, placeholder: 'libro/fonte', style: { maxWidth: '110px' }, onchange: (e: Event) => { m.libro = (e.target as HTMLInputElement).value.trim(); } }),
-      h('button.btn-ico', { 'aria-label': 'Togli materia', onclick: () => { if (m.sottostep.length) { avviso('Prima togli gli argomenti di questa materia.'); return; } pk.materie.splice(i, 1); disegnaMat(); } }, icona('x', 18)))));
-  }
-  disegnaMat();
-  const nuovaMat = h('input', { type: 'text', placeholder: '+ Materia (es. Anatomia) e Invio', onkeydown: (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || !nuovaMat.value.trim()) return;
-    const nome = nuovaMat.value.trim(), c = codice(nome);
-    pk.materie.push({ m: c, nome, libro: '', sottostep: [] }); colori.set(c, PALETTE_MATERIE[(tutteLeSchede().length + pk.materie.length) % PALETTE_MATERIE.length]);
-    nuovaMat.value = ''; disegnaMat();
-  } }) as HTMLInputElement;
-  const f = foglio({ titolo: pk0 ? 'Corso' : 'Nuovo corso di studio', corpo: h('div.modulo', null, titolo,
-      h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie del corso'), zonaMat, nuovaMat, h('div.tenue.piccolo', { style: { padding: '6px 0 10px' } }, 'Ogni materia ha il suo colore. Poi aggiungi argomenti e schede.')),
-      h('div.gruppo', null, h('div.gruppo-titolo', null, 'Descrizione'), descr)),
-    salva: () => {
-      if (!titolo.value.trim()) { avviso('Dai un nome al corso'); return false; }
-      if (nuovaMat.value.trim()) { const nome = nuovaMat.value.trim(); pk.materie.push({ m: codice(nome), nome, libro: '', sottostep: [] }); }
-      if (!pk.materie.length) { avviso('Aggiungi almeno una materia'); return false; }
-      pk.titolo = titolo.value.trim(); pk.descrizione = descr.value.trim() || undefined;
-      for (const m of pk.materie) { const r = Stato.prendi<MateriaRec>('mat-' + m.m);   // K-08: nuove, rinominate o ricolorate
-        if (!r || r.deleted || r.nome !== m.nome || colori.has(m.m)) Stato.salva({ ...r, id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: colori.get(m.m) || r && r.colore || coloreMateria(m.m), deleted: undefined } as MateriaRec); }
-      salvaPacchetto(pk); UI.studioStep = pk.id; if (studioNuovo()) vaiStudio('schede'); else { UI.studioVista = 'schede'; UI.studioScorri = 'schede'; }
-    },
-    elimina: pk0 ? () => eliminaCorso(pk0, () => f.chiudi()) : undefined });
-  if (!pk0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
+/** I fogli «Corso», «Argomento» e «Scheda» di un corso proprio stanno in editor-scheda.js (07-editorscheda.ts), al primo tocco (16/12 la scheda, 25/12 gli altri due: peso di app.js).
+ *  Se il file non arriva, l'avviso lo dice e «Riprova» riapre lo stesso foglio. */
+function foglioCorso<K extends 'apri' | 'argomento' | 'corso'>(k: K, ...a: Parameters<(typeof EditorScheda)[K]>): void {
+  void caricaChunk('editor-scheda.js', () => typeof EditorScheda !== 'undefined').then(() => (EditorScheda[k] as (...a: unknown[]) => void)(...a),
+    (e: Error) => avviso(maiuscola(e.message).replace(/\.?$/, '.'), 10000, undefined, [{ testo: 'Riprova', fn: () => foglioCorso(k, ...a) }]));
 }
-
-function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
-  const pk: PkStep = JSON.parse(JSON.stringify(pk0));
-  const matSel = selettore(pk.materie.map(m => [m.m, m.nome] as [string, string]), mat0 ? mat0.m : pk.materie[0].m);
-  if (sub0) matSel.disabled = true;
-  const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Argomento (es. Apparato cardiovascolare)', value: sub0 ? sub0.titolo : '' }) as HTMLInputElement;
-  const inn = sub0 ? ImportaDrive.nelCorso(pk0, sub0.k) : [], suo = sub0?.innesto ? inn[0] : undefined;   // 22/12: `suo` = argomento nato da un import, vive nell'innesto
-  const data = h('input', { type: 'date', value: suo ? suo.data : sub0 && sub0.data || '' }) as HTMLInputElement;
-  const f = foglio({ titolo: sub0 ? 'Argomento' : 'Nuovo argomento', corpo: h('div.modulo', null, titolo,
-      h('div.gruppo', null, riga('Materia', matSel), riga('Giorno nel piano', data), h('div.tenue.piccolo', { style: { paddingBottom: '10px' } }, 'Con una data, l\'argomento compare nel calendario e conta per "in pari / in ritardo".'))),
-    salva: () => {
-      if (!titolo.value.trim()) { avviso('Scrivi l\'argomento'); return false; }
-      if (suo) { if (!data.value) { avviso('Scegli il giorno: un argomento importato sta sempre nel piano.'); return false; } ImportaDrive.ritocca(suo, titolo.value.trim(), data.value); return; }
-      const mat = pk.materie.find(m => m.m === matSel.value)!;
-      if (sub0) { const s = mat.sottostep.find(x => x.k === sub0.k)!; s.titolo = titolo.value.trim(); s.data = data.value || undefined; s.posizione = data.value ? dataLunga(daYmd(data.value)) : ''; }
-      else {
-        // K-01: numero = massimo esistente + 1 (con «lunghezza + 1», dopo un'eliminazione nasceva una chiave doppia)
-        const n = '1.' + (Math.max(0, ...mat.sottostep.map(x => parseInt(String(x.n).split('.')[1], 10) || 0)) + 1), k = mat.m + n;
-        mat.sottostep.push({ k, n, titolo: titolo.value.trim(), posizione: data.value ? dataLunga(daYmd(data.value)) : '', data: data.value || undefined, microstep: [{ n: n + '.1', schede: [] }] });
-        UI.studioSub = k;
-      }
-      salvaPacchetto(pk);
-    },
-    elimina: sub0 ? () => chiedi('Eliminare l\'argomento?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], Studio.sigla(sub0.k) + ' · ' + sub0.titolo + '. ' + ImportaDrive.perdita(inn)).then(s => {
-      // K-01: si toglie solo l'argomento scelto, anche se la chiave è doppia
-      if (!s) return; UI.studioSub = null;
-      ImportaDrive.eliminaImportati(inn, 'Argomento eliminato.', suo ? '' : pk.id, suo ? undefined : () => { const mat = pk.materie.find(m => m.m === mat0!.m)!; const i = mat.sottostep.findIndex(x => x.k === sub0.k && x.titolo === sub0.titolo); mat.sottostep.splice(i >= 0 ? i : mat.sottostep.findIndex(x => x.k === sub0.k), 1); salvaPacchetto(pk); });
-      f.chiudi();
-    }) : undefined });
-  if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
-}
-
-/** 16/12 (R4, peso di app.js): l'editor della scheda di un corso proprio sta in editor-scheda.js (07-editorscheda.ts), al primo tocco. */
-function editorSchedaPropria(...a: Parameters<typeof EditorScheda.apri>): void { caricaChunk('editor-scheda.js', () => typeof EditorScheda !== 'undefined').then(() => EditorScheda.apri(...a)).catch((e: Error) => avviso(e.message)); }
+const editorSchedaPropria = (...a: Parameters<typeof EditorScheda.apri>): void => foglioCorso('apri', ...a);
+const editorSottostep = (...a: Parameters<typeof EditorScheda.argomento>): void => foglioCorso('argomento', ...a);
+const editorCorso = (pk?: PkStep): void => foglioCorso('corso', pk);

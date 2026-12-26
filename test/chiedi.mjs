@@ -119,7 +119,7 @@ const L = (c, j) => leggi(j, c, altre(c));
     // la riga non esce se il libro ha lo stesso numero in un'altra forma
     for (const [lib, q, r, n] of [['0,4', 'e il 40%?', 'Il 40% è la parte giusta'], ['40%', 'e 0,4?', 'Lo 0,4 è la parte giusta'], ['quattro decimi', 'e il 40%?', 'Il 40% è la parte giusta'], ['30%', 'e il 40%?', 'Il 40% è un’altra parte', '40%'],
       ['25 scuole', 'Ho letto 25%: torna?', 'La parte indicata è diversa dal 25%', '25%'], ['25 schools', 'I read 25%, what is it?', 'Il 25% è una parte', '25%'], ['25 per cento', 'Ho letto 25%, che cos’è?', 'Il 25% è la parte giusta'], ['25 percent', 'I read 25%, what is it?', 'Il 25% è la parte giusta'], ['0,25', 'Ho letto 25%, che cos’è?', 'Il 25% è la parte giusta']]) t(n ? riga(cf(lib, q, r), n) : muta(cf(lib, q, r)), 'la riga e il libro: ' + lib + ' / ' + r);
-    { const x = L(C({ titolo: 'T', concetto: 'C', spiegazione: '', pagine: [{ s: '7', testo: 'Il valore massimo per questo caso è 2 g in tutto.' }] }, 'Ho 900 mg: va bene?'), { esito: 'libro', prove: [{ p: '7', frase: 'Il valore massimo per questo caso è' }], conti: ['900/100'], risposta: '900 mg sono 9 g, più di 2 g [p. 7].' }); t(!!x.no || riga(x, '900'), 'una conversione sbagliata con un conto coerente non passa in silenzio: ' + JSON.stringify(x)); }
+    { const x = L(C({ titolo: 'T', concetto: 'C', spiegazione: '', pagine: [{ s: '7', testo: 'Il valore massimo per questo caso è 2 g in tutto.' }] }, 'Ho 900 mg: va bene?'), { esito: 'libro', prove: [{ p: '7', frase: 'Il valore massimo per questo caso è' }], conti: ['900/100'], risposta: '900 mg sono 9 g, più di 2 g [p. 7].' }); t(/conversione «900 mg sono 9 g» non è vera/.test(x.no), 'una conversione sbagliata con un conto coerente non passa: ' + JSON.stringify(x)); }
     for (const v of ['più', 'meno']) t(/non è vero/.test(cf('3 g', 'Ne ho 3000 mg: va bene?', '3000 mg è ' + v + ' di 3 g').no), 'uguali: né più né meno');
     t(riga(cf('3 g', 'Ne ho 3000 mg: va bene?', '3000 mg non è più di 3 g'), '3000') && riga(cf('1 e 2 grammi', 'Ne ho 1500 mg: va bene?', '1500 mg sta fra 1 e 2 grammi'), '1500') && /non è vero/.test(cf('1 e 2 grammi', 'Ne ho 900 mg: va bene?', '900 mg sta fra 1 e 2 grammi').no), 'negato, e fra due valori');
     // grandezze diverse, unità composte o sconosciute: nessun giudizio, la riga sì
@@ -184,6 +184,19 @@ const L = (c, j) => leggi(j, c, altre(c));
   g = await giro([mezza, falsa]); t(g.r.esito === 'parte' && /Ho tolto una frase/.test(g.r.testo), 'e se la seconda è peggio: la prima senza quella frase, e lo dice');
   g = await giro([vuota, vuota]); t(g.r.esito === 'manca' && /non dartela per certa/.test(g.r.testo), 'cade la frase che risponde, due volte: lo dice');
   g = await giro([falsa, falsa]); t(g.ch.length === 2 && g.r.esito === 'manca' && /non dartela per certa/.test(g.r.testo), 'respinta due volte: niente risposta, e lo dice');
+}
+{ // N53 (24/12): brani di altre fonti legate all'argomento
+  const c = C(NAVI, 'a che serve la deriva della barca?'), solo = prompt(c, altre(c)), f = { n: 10001, s: '10001', et: '[Dispensa di vela, p. 12]', testo: 'La deriva a baionetta si alza con una cima e pesa 40 chili.' }, o = [...altre(c), f], p = prompt(c, o), d = JSON.parse(p.split('\n=== DATI')[1].trim());
+  t(!/altre_fonti/.test(solo) && d.altre_fonti.length === 1 && d.altre_fonti[0].p === '10001' && !d.altre_pagine.some(x => x.p === '10001') && !p.includes('Dispensa di vela'), 'senza brani il prompt non cambia; con un brano sta in «altre_fonti», senza il titolo');
+  t(p.replace(/Valgono anche «altre_fonti»[^\n]*\n/, '').split('\n=== DATI')[0] === solo.split('\n=== DATI')[0], 'una riga sola in più nelle istruzioni');
+  { const { Abbina, Locale, IndicePagine } = modulo.parti, rad = q => IndicePagine.parole(q).map(x => IndicePagine.rad(Locale, x)), riga = i => 'Frase di contorno numero ' + i + ' che non dice niente di utile.';
+    for (const [q, f] of [['quanti litri di linfa raccoglie il vaso chilifero', 'Il vaso chilifero raccoglie i grassi e porta 2 litri di lin-\nfa al giorno.'], ['what was the leverage ratio', 'The leverage ratio was 12\nfor the average lender.']]) {
+      const pag = [...Array.from({ length: 30 }, (_, i) => riga(i)), f, ...Array.from({ length: 30 }, (_, i) => riga(i + 30))].join('\n'), t2 = Abbina.tratto(pag, rad(q)), intera = f.replace('-\n', '').replace('\n', ' ');
+      t(t2.includes(intera) && t2.length <= 900 && t2.length > 700 && pag.replace('-\n', '').replace(/\s+/g, ' ').includes(t2), 'brano: la frase giusta con quelle accanto, di seguito, al più 900 caratteri: ' + t2.length); }
+    t(Abbina.tratto('x'.repeat(3000), ['q']).length === 900 && Abbina.tratto('', ['q']) === '', 'pagina senza frasi o vuota: mai oltre 900'); }
+  const r = leggi({ esito: 'libro', prove: [{ p: '10001', frase: 'La deriva a baionetta si alza con una cima' }], risposta: 'Quella a baionetta si alza con una cima [p. 10001]. Pesa 40 chili [p. 10001].' }, c, o);
+  t(r.esito === 'libro' && /\[p\. 10001\]/.test(r.testo) && /40 chili/.test(r.testo), 'la prova trovata nel brano regge la risposta e i suoi numeri: ' + JSON.stringify(r));
+  t('no' in leggi({ esito: 'libro', prove: [{ p: '10001', frase: 'La deriva a baionetta fu inventata in Olanda' }], risposta: 'Viene dall’Olanda [p. 10001].' }, c, o), 'prova che nel brano non c’è: respinta come per il libro');
 }
 { // senza chiave
   const p = M.passaggio('come funziona la deriva mobile nei fondali bassi?', C(NAVI, '').libro); t(p?.p.s === '61' && /fondali bassi/.test(p.t), 'il passaggio del libro');

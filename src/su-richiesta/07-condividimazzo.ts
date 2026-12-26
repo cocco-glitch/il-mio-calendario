@@ -1,4 +1,4 @@
-// 07-condividimazzo.ts — S2 (23/12/2026, ok dell'utente): un mazzo di flashcard a un compagno, in un file. Ospite di studio-verifica.js, dove c’è spazio. Niente link, niente server.
+// 07-condividimazzo.ts — S2 (23/12/2026, ok dell'utente): un mazzo di flashcard a un compagno, in un file. In strumenti-quiz.js (24/12: studio-verifica.js era al suo tetto), chiamato da ImportaCarte. Niente link, niente server.
 // Nel file entra SOLO l'elenco chiuso di `puro`: nome, fronte, retro, etichetta, inversa, sotto-mazzi. Mai email, id, date, voti, ripassi, appunto o quiz d'origine,
 // che la carta nasce da un errore, id di Drive. L'elenco vale anche in entrata: il file di un altro non è fidato. Test: condividi_mazzo.py
 type CartaFile = { f: string; r: string; tag?: string; inversa?: true };

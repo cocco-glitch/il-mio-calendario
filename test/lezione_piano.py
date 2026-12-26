@@ -17,7 +17,7 @@ Servizi simulati al confine: Drive (cerca, scaricaTesto, api), PdfCache.prendi (
 Uso: python3 test/lezione_piano.py"""
 import os, re, json, subprocess, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, FERMO, attesa
+from comune import artefatto, servi, ruolo_url, FERMO, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -54,7 +54,7 @@ FINTI = """async ([nome, testo, mod]) => {
   Stato.salva({ id: 'lib-mankiw', type: 'libro', updatedAt: 0, nome: 'Principles of Economics', materia: 'Economics', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Econ-1.pdf', id: 'pdfE1', versione: 'b'.repeat(64), pagine: 100 }, { nome: 'Econ-2.pdf', id: 'pdfE2', versione: 'c'.repeat(64), pagine: 80, segmentoDa: 101 }] }, true);
 }"""
-CREA = """async () => { await Studio.pronto();
+CREA = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await Studio.pronto();
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: 'Potenziale di membrana', prereq: [], densita: 3, minutiBase: 90, concettiChiave: [], fileId: 'pdfG', nomeFile: 'Manuale.pdf', pagine: [1, 3] },
     { uid: 'U2', titolo: 'Market equilibrium', prereq: [], densita: 3, minutiBase: 90, concettiChiave: [], fileId: 'pdfE2', nomeFile: 'Econ-2.pdf', pagine: [1, 2] },
@@ -199,10 +199,10 @@ with sync_playwright() as pw:
       const f = QuizPiano.automatica(p, v, 'C'); return f && f.tratti.map(x => [x.id, x.da, x.a]); }""", v1['k'])
     ok(tr == [['pdfG', 1, 3]], 'B4 il quiz della voce prende le pagine 1–3 del PDF dell\'unità (%s)' % tr)
     LETTURE = re.compile(r"""tutti(?:<[^>]*>)?\(\s*["'`]lezione["'`]\s*\)|\bLezione\.|["'`]lz-""")   # 23/12: i file serviti hanno le virgolette doppie; con i soli apici il controllo passava senza vedere niente
-    ok(LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', 'lezione.js'), encoding='utf-8').read()), 'B4 la ricerca riconosce davvero una lettura delle lezioni (in lezione.js c\'è)')
+    ok(LETTURE.search(open(os.path.join(artefatto(), 'lezione.js'), encoding='utf-8').read()), 'B4 la ricerca riconosce davvero una lettura delle lezioni (in lezione.js c\'è)')
     quiz = ['quiz-piano.js', 'quiz-cervello.js', 'quiz-cantiere.js', 'quiz-fatti.js', 'quiz-collega.js', 'quiz-configura.js', 'quiz-perche.js', 'crea.js']
-    trov = [f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f)) and LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', f), encoding='utf-8').read())]
-    ok(len([f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f))]) >= 6 and not trov,
+    trov = [f for f in quiz if os.path.exists(os.path.join(artefatto(), f)) and LETTURE.search(open(os.path.join(artefatto(), f), encoding='utf-8').read())]
+    ok(len([f for f in quiz if os.path.exists(os.path.join(artefatto(), f))]) >= 6 and not trov,
        'B4 i moduli che scrivono e scelgono le domande non leggono le lezioni salvate (%s)' % (trov or 'nessuno'))
 
     # ---------- 17/12 allineamento 2–4: lo stesso PDF con un altro id (piano fatto in Claude da un PDF del dispositivo) ----------
@@ -226,7 +226,7 @@ with sync_playwright() as pw:
     # PDF e indice), le pagine passano per la mappa del libro. Italiano: neuroanatomia, stampata 1 = PDF 15, e un libro vecchio della
     # stessa materia con il PDF solo nel cestino a cui puntano le fonti del piano (non va scelto). Inglese: microeconomia in due PDF,
     # stampata 1 = PDF 11, unità nella seconda parte.
-    ix = pg.evaluate("""async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined');
+    ix = pg.evaluate("""async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined');
       const M = (d, s) => ({ fonte: 'auto-stampati', tratti: [{ pdfDa: d, pdfA: 900, stampDa: s }], affidabilita: 'stimata' });
       Stato.salva({ id: 'lib-neuro-old', type: 'libro', updatedAt: 0, nome: 'Atlante di neuroanatomia', materia: 'Neuro', fonte: 'auto', mappa: M(15, 1), pdf: [],
         pdfCestino: [{ nome: 'Atlante.pdf', id: 'locale-vecchio', pagine: 300, via: 1 }], indice: [{ capitolo: '3.2 Il talamo', pagina: 40 }] }, true);

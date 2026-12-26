@@ -122,11 +122,19 @@ const Drive = (() => {
 
   // 16/12 (registro dell'utente, iPhone): un <script> già nella pagina non vuol dire caricato. Prima script() lo dava per pronto
   // mentre arrivava ancora (precarica all'avvio) → «ReferenceError: google» e sync in errore. Ora una promessa per indirizzo.
+  // 26/12: non arrivato (app aperta senza rete) o appeso per 20 s (rete lenta), il tentativo dopo lo richiede: restava così fino alla riapertura. Chi è solo in
+  // ritardo resta valido: quando arriva serve chi aspetta in quel momento, o fa ripartire la sync. Test: guasto_una_volta.py
   const js: Record<string, Promise<void>> = {};
+  let arrivato: (() => void) | null = null, scaduti = 0;   // arrivato: sblocca chi aspetta adesso, qualunque richiesta arrivi per prima
   function script(src: string): Promise<void> {
     return js[src] = js[src] || new Promise((ok, ko) => {
-      const s = document.createElement('script'); s.src = src; s.onload = ok as () => void;   // inserito da codice: già asincrono
-      s.onerror = () => ko(Error('Impossibile caricare ' + src));   // offline all'avvio: si riprova alla riapertura dell'app (come prima)
+      let tardi = false;
+      const s = document.createElement('script'), si = () => { clearTimeout(t); ok(); };
+      const no = () => { clearTimeout(t); if (arrivato === si) { arrivato = null; delete js[src]; } ko(Error('Impossibile caricare ' + src)); };
+      const t = setTimeout(() => { tardi = true; scaduti++; no(); }, 2e4);
+      arrivato = si; s.src = src + (scaduti ? '?n=' + scaduti : '');   // inserito da codice: già asincrono. Con lo stesso indirizzo il browser si aggancia alla richiesta appesa e non ne fa una nuova
+      s.onload = () => { js[src] = js[src] || Promise.resolve(); arrivato?.(); arrivato = null; if (tardi) { precarica(); if (stato.email && !inCorso) void sincronizza(false); } };
+      s.onerror = () => { s.remove(); no(); };
       document.head.appendChild(s);
     });
   }
@@ -135,12 +143,12 @@ const Drive = (() => {
   /** 23/12 (trovato da D): un token vale solo dopo aver chiesto a Google di chi è, ogni volta. login_hint è un suggerimento: scegliendo un altro
    *  account nella finestra di Google, i dati di questo dispositivo finivano nel Drive di quell'account. L'unica strada che assegna `token`. */
   async function accogli(r: { access_token: string; expires_in: number; scope?: string }): Promise<boolean> {
-    let e = ''; scarto = 'rete';
+    let e = '';
     try {
       const x = await fetch(GOOGLE_API + '/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token }, signal: AbortSignal.timeout?.(15e3) });
       if (x.ok) e = String((await x.json()).email || '').trim(); 
       if (!e) scarto = x.status >= 500 ? 'guasto' : 'ignoto';
-    } catch (_) { return false; }
+    } catch (_) { scarto = 'rete'; return false; }   // solo se fallisce: messo prima, la sync dell'account appena uscito lo leggeva e diceva «Rete assente» con la rete buona
     if (!e || uscito) return false;
     if (stato.email && e.toLowerCase() !== stato.email.toLowerCase()) { scarto = 'altro'; avviso(ALTRO_ACCOUNT, 8000); return false; }
     token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; silenziosi.forEach(f => f(true)); silenziosi.clear(); return true;
@@ -202,7 +210,12 @@ const Drive = (() => {
     if (!t || !token) throw new Error('NOLOGIN');
     // 16/12: tempo massimo solo per le richieste brevi; mai per caricare o scaricare un file (un PDF grande ci mette minuti: «Fetch is aborted»)
     // e la risposta: ciò che UNO ha chiesto non arriva a DUE, nemmeno se l'account cambia mentre il contenuto sta scendendo (D: appunti, pacchetti e chiavi AI)
-    const r = stesso(await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } }));
+    // 26/12 (6g.1.be): con Drive muto le richieste senza limite restavano appese per sempre, e la sync con loro. Un corpo di testo fino a 64 KB (cartelle, eventi) ha i suoi 45 s
+    // (vuole 1,4 KB/s in salita); non «crea calendario», che rifatto ne creerebbe un altro. Chi scarica si ferma dopo un minuto senza un byte, non per la durata
+    const giu = !opz.signal && (u.searchParams.has('alt') || u.pathname.endsWith('/export')) ? battito() : null, c = opz.body;
+    const breve = !c || typeof c === 'string' && c.length <= 65536 && !u.pathname.endsWith('/calendars');
+    let r = stesso(await fetch(u.toString(), { signal: giu ? giu.signal : breve ? AbortSignal.timeout?.(45e3) : undefined, ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } }).catch(e => { giu?.basta(); throw e; }));
+    if (giu) { giu.vivo(); if (r.body) r = new Response(r.body.pipeThrough(new TransformStream({ transform(x, y) { giu.vivo(); y.enqueue(x); }, flush: giu.basta })), r); else giu.basta(); }
     if (r.status === 401) token = '';
     for (const k of ['json', 'text', 'blob'] as const) { const v = r[k]; if (v) r[k] = () => v.call(r).then(stesso); }
     return r;
@@ -276,16 +289,18 @@ const Drive = (() => {
   }
 
   /** Carica (crea o aggiorna) un file; contenuto testo o Blob. Ritorna l'id. */
-  async function carica(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<string> {
-    return (await caricaMeta(nome, parent, contenuto, mime, idEsistente)).id;
+  async function carica(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string, idNuovo?: string): Promise<string> {
+    const r = await caricaMeta(nome, parent, contenuto, mime, idEsistente, idNuovo), n = (contenuto as Blob).size;
+    if (n >= 0 && r.size && +r.size !== n) throw new Error('Copia incompleta su Drive: ' + r.size + ' byte su ' + n);   // 25/12: chi chiama non la segna come salvata, e ci riprova
+    return r.id;
   }
   /** U-182 (R22): come carica, ma restituisce anche version e modifiedTime (la firma del file appena scritto). */
-  async function caricaMeta(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<{ id: string; version?: string; modifiedTime?: string }> {
-    const meta = idEsistente ? { name: nome } : { name: nome, parents: [parent] };
+  async function caricaMeta(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string, idNuovo?: string): Promise<{ id: string; size?: string; version?: string; modifiedTime?: string }> {
+    const meta = idEsistente ? { name: nome } : { name: nome, parents: [parent], id: idNuovo };
     const form = new FormData();
     form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
     form.append('file', contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: mime }));
-    const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime,version' } }, 'https://www.googleapis.com/upload/drive/v3/');
+    const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, signal: AbortSignal.timeout?.(12e4 + (contenuto instanceof Blob ? contenuto.size : contenuto.length) / 20), query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime,version' } }, 'https://www.googleapis.com/upload/drive/v3/');
     return r;
   }
   async function scaricaTesto(id: string): Promise<string> {
@@ -307,13 +322,13 @@ const Drive = (() => {
   }
   /** Elenco completo (tutte le pagine) dei file di una cartella. */
   /** Cerca file nel Drive (sola lettura): per nome, opzionalmente per tipo. Più recenti prima. */
-  async function cerca(testo: string, mime?: string, miei = false): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
+  async function cerca(testo: string, mime?: string, miei = false, quanti = 40): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
     // v0.18: con mime = cartella cerca solo cartelle (import di mazzi), altrimenti solo file
     let q = "trashed = false";
     q += mime ? " and mimeType = '" + mime + "'" : " and mimeType != 'application/vnd.google-apps.folder'";
     if (testo.trim()) q += " and name contains '" + testo.trim().replace(/\\/g, '').replace(/'/g, "\\'") + "'";
     if (miei) q += " and 'me' in owners";   // C-15 (22/12): i file del ponte condivisi da un altro account non sono i miei
-    const r = await api('files', { query: { q, fields: 'files(id,name,mimeType,webViewLink,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '40' } });
+    const r = await api('files', { query: { q, fields: 'files(id,name,mimeType,webViewLink,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '' + quanti } });
     return r.files || [];
   }
   /** v0.18: contenuto di una cartella con tipo e data (sottocartelle incluse), per importare i mazzi. */
@@ -396,8 +411,8 @@ const Drive = (() => {
           throw new Error('Questa app è privata: l\'account ' + email + ' non è autorizzato.');
         }
         // v0.44 privacy: se su questo dispositivo c'erano i dati di un altro account, si cancellano PRIMA di unire
-        await Privacy.primaDiUnire(email);
-        stato.email = email; LS.set('email', stato.email);
+        const via = await Privacy.primaDiUnire(email);
+        stato.email = email; LS.set('email', stato.email); if (via) { location.reload(); return; }
         if (typeof Studio !== 'undefined') { if (hh !== HASH_PROPRIETARIO) Studio.togliSito(); else Studio.caricaDalSito(); }
       }
       const stesso = legato();   // uscito o cambiato account a metà: niente di ciò che segue è suo
@@ -428,16 +443,12 @@ const Drive = (() => {
         stesso(0);   // «Esci» durante il download: i dati dell'account di prima non rientrano, e primaDiUnire('') non svuota
         // 2. unisco (vince l'updatedAt più alto, per record)
         // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
-        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) {
-          // 08/12 (trovato con U-182): i dati locali erano di un altro account (es. un'altra scheda) e lo svuotamento ha
-          // dimenticato cartelle e dati.json; prima si creavano dati.json e backup nella radice di Drive. Li ritrovo e riparto.
-          await preparaCartelle();
-          const f = await trovaFile('dati.json', idCartella('dati')); idDati = f ? f.id : ''; LS.set('idDati', idDati);
-          continue;
-        }
+        // i dati locali erano di un altro account (es. un'altra scheda): svuotati, si riparte da capo
+        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) { LS.set('email', stato.email); location.reload(); return; }
         const suDrive = new Map(remoti.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti, 'unisci', true);
+        await riunisciLibri(invariato && base ? new Set(base.agg.keys()) : new Set(remoti.filter(r => !r.deleted).map(r => r.id)), invariato && base ? base.agg : suDrive);   // anche se Drive non è cambiato: una lettura dell'indice finita tardi riscrive il libro già riunito
         if (Privacy.scollegato() === 'subito') {   // S1 (23/12): perso o rubato, da qui non parte più niente
           const f = idDati, dir = idCartella('dati');
           await Privacy.conAltrui().then(() => Altrui.scollega(f, dir, true), async () => {   // anche senza il chunk
@@ -465,21 +476,26 @@ const Drive = (() => {
         if (idDati && firma && giro < 3 && await firmaDati(idDati) !== firma) continue;
         if (testoRemoto) await backupSeServe(testoRemoto);
         const testo = JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA, salvatoIl: new Date().toISOString(), records: miei });
+        // 25/12 (6g.1.at): fotografati adesso, come `testo`. I record sono vivi: chi scrive durante l'invio cambiava qui l'ora, e la versione nuova risultava già su Drive
+        const inviati = new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen = Stato.generazione;
         const nuovo = !idDati, scritto = await caricaMeta('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
         stesso(0); idDati = scritto.id;
         LS.set('idDati', idDati);
         // U-182: Drive ora contiene esattamente «miei»; senza version/modifiedTime nella risposta il prossimo sync è completo
-        noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
+        noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: inviati, gen, email: stato.email } : null;
         if (nuovo && giro < 3 && (doppi = await ritrova()).length) { noto = null; continue; }   // un altro l'ha creato nello stesso momento
         break;
       }
       if (uniti) await Doppioni.rinomina(solaLettura ? [] : daRinominare);
+      const segnaSpedito = () => LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });   // Drive ha confermato: qui sopra ogni errore esce prima
+      if (!solaLettura) segnaSpedito();   // 25/12: prima dello scollegamento, che guarda ciò che è cambiato da allora. In sola lettura resta l'ultima impronta buona
       if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) {
         await Privacy.conAltrui(); const manca = await Altrui.scollega(idDati, idCartella('dati')); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
+        if (manca && nonSpediti(stato.email)) programma();   // qualcosa è cambiato mentre si scollegava: fra 3 secondi si rispedisce
         return;
       }
       Blocco.entrato();
-      LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });
+      segnaSpedito();
       applicaTema();
       if (solaLettura) {
         cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");
@@ -496,7 +512,7 @@ const Drive = (() => {
     } catch (e: any) {
       const m = String(e && e.message || e);
       if (m === 'NOLOGIN') senzaToken();
-      else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
+      else if (m.includes('Failed to fetch') || scaduta(e)) cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally {
       inCorso = false; if (stato.sync !== 'ok') finePrima();   // riuscita: la chiude l'unione del ponte (sopra)

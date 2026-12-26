@@ -44,7 +44,12 @@ const Altrui = (() => {
   async function scollega(file: string, dir: string, subito = false): Promise<string> {
     const io = Privacy.idDispositivo();
     if (!subito) { const manca = await daSalvare(); if (manca) return manca; }
-    await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
+    // 25/12: l'ultimo controllo è dentro la cancellazione, come in «Esci e cancella»; se qualcosa è cambiato si rispedisce. «Subito» butta via tutto, di proposito
+    const P = typeof Proteggi !== 'undefined' ? Proteggi : null;   // c'è: lo carica daSalvare; se mancasse non si svuota
+    const e = Drive.stato.email; if (!subito) { salvaAperti(); if (Drive.nonSpediti(e)) return P?.modifiche(e) || 'una modifica'; }   // l'appunto aperto: prima si spedisce, senza fermare chi scrive
+    fermaTocchi(true);
+    try { if (!await Privacy.svuotaAccount(subito ? undefined : () => !!P && !Drive.nonSpediti(e) && !P.registra())) return P?.modifiche(e) || 'la registrazione in corso'; } finally { fermaTocchi(false); }
+    localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
     Blocco.svuotato(); await conferma(io, file, dir);
     Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati. Se vedi ancora un programma di studio, è quello pubblicato nel sito.', 12000); return '';
   }
@@ -61,8 +66,10 @@ const Altrui = (() => {
     }
   }
   async function daSalvare(): Promise<string> {
-    await Privacy.conProteggi(); if (Proteggi.registra()) return 'la registrazione in corso';
-    const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false; q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro
+    await Privacy.conProteggi(); if (await Proteggi.aperta()) return 'la registrazione in corso';
+    const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false;
+    for (const { p } of q.pdf ? pdfSenzaCopia() : []) if (p.vecchia && await PdfCache.presente(p.id + '@' + p.versione)) localStorage.removeItem('imc-pdf-provato:' + p.id);   // R10: segnato «altrove» quando la memoria non si apriva, ma è qui: si copia
+    q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro
     const cosa = Proteggi.elenco(spento ? { ...q, audio: 0 } : q); if (cosa) return cosa;
     if (q.audio) {
       const audio = Proteggi.elenco(q); if (chiesto) return audio; chiesto = true;

@@ -90,7 +90,7 @@ with sync_playwright() as p:
     ok('confermata a mano sulla versione precedente' in d.inner_text(), 'Panoramica: la pagina sospesa è detta')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'u204-mappa-sospesa-360.png'))
     d.get_by_role('button', name='Scarta', exact=True).click()
-    ok('Scartare le pagine sospese?' in pg.locator('dialog').inner_text(), '«Scarta» chiede conferma'); pg.locator('dialog').get_by_role('button', name='Scarta', exact=True).click()
+    ok('Scartare le pagine sospese?' in pg.locator('dialog').inner_text(), '«Scarta» chiede conferma'); pg.locator('dialog').get_by_role('button', name='Scarta', exact=True).click(position={'x': 10, 'y': 10})
     pg.wait_for_function("() => (!Stato.prendi('fis').sospesa)")
     ok('confermata a mano' not in panoramica(pg, 'Fisica generale').inner_text() and scarto(pg.evaluate("Stato.prendi('fis')")) == 3, '«Scarta»: niente più ancore sospese, la misura della v2 resta')
 

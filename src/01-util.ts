@@ -125,9 +125,9 @@ const GIORNI_BREVI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 function maiuscola(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 function dataLunga(d: Date): string { return maiuscola(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })); }
 function dataBreve(d: Date): string { return fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }); }
-/** "Oggi", "Domani", "Ieri" oppure data breve. */
-function dataRelativa(d: Date): string {
-  const diff = Math.round((inizioGiorno(d).getTime() - oggi().getTime()) / 86400000);
+/** "Oggi", "Domani", "Ieri" oppure data breve, contati da `da` (adesso; per una notifica, da quando suona). */
+function dataRelativa(d: Date, da = new Date()): string {
+  const diff = Math.round((inizioGiorno(d).getTime() - inizioGiorno(da).getTime()) / 86400000);
   if (diff === 0) return 'Oggi';
   if (diff === 1) return 'Domani';
   if (diff === -1) return 'Ieri';
@@ -205,6 +205,16 @@ function normRec(chiave: string, testo: string): string {
   const n = norm(testo); NORM_REC.set(chiave, { t: testo, n }); return n;
 }
 
+/** 26/12 (6g.1.be): chi riceve a pezzi non ha un limite di durata: si ferma dopo un minuto (60-70 s) senza un byte. Conta battiti da 10 s e non un timer solo: il telefono in tasca ferma
+ *  i timer, e al ritorno uno di 60 s scattava prima che arrivassero i byte in coda; così una pausa, anche di un'ora, vale un battito. */
+function battito(): { signal: AbortSignal; vivo: () => void; basta: () => void } {
+  const ab = new AbortController(), t = setInterval(() => { if (++n > 6) { basta(); ab.abort(new DOMException('', 'TimeoutError')); } }, 1e4), basta = () => clearInterval(t); let n = 0;
+  return { signal: ab.signal, vivo: () => { n = 0; }, basta };
+}
+/** Una richiesta finita per tempo scaduto (il Safari vecchio dice AbortError). */
+const scaduta = (e: unknown): boolean => /^(Timeout|Abort)Error$/.test((e as Error)?.name || '');
+/** 25/12: l'avviso delle modifiche perse mentre un'altra finestra cancellava i dati: lo chiude solo chi lo legge. */
+const PERSE = '[data-testo*="da un’altra finestra"]';
 /** U-204: un PDF del libro ha avuto una versione nuova dopo la lettura dell'indice. */
 const versioneDopo = (l: LibroRec): boolean => l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
 /**
@@ -263,7 +273,11 @@ const Schermo = (() => {
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && chi.size) tieni(); });
   const durante = <T>(p: Promise<T>): Promise<T> => { const c = 'lavoro' + ++lavori; tieni(c); return p.finally(() => tieni(c, false)); };
-  return { tieni, durante, occupato: () => chi.size > 0 };
+  /** 24/12 (N40, video dell'utente: iPad, app chiusa 3 s dopo un'aggiunta, con «Prepara tutti» al lavoro e un PDF grande da copiare). Un PDF pesante alla volta in tutta l'app, anche fra
+   *  due schede: copia e preparazione prendono lo stesso lucchetto, che si libera anche dopo un errore. Così due copie dello stesso libro non partono mai insieme (online: 2 file su Drive). WebKit, PDF da 160 MB, il caso del video: pagina 916–1.224 → 715–730 MB. */
+  let coda: Promise<unknown> = Promise.resolve();
+  const turno = <T>(f: () => Promise<T>): Promise<T> => { if (navigator.locks) return navigator.locks.request('imc-pdf-pesante', f) as Promise<T>; const r = coda.then(f); coda = r.catch(() => undefined); return r; };
+  return { tieni, durante, turno, occupato: () => chi.size > 0 };
 })();
 
 /** 17/12 (foto dell'utente da iPad: «Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing»):
@@ -275,7 +289,8 @@ function idbViva(d: IDBDatabase, st: string): boolean {
 function idbCache<T extends IDBDatabase | null>(apri: () => Promise<T>, st: string): () => Promise<T> {
   let p: Promise<T> | null = null;
   const nuova = (): Promise<T> => {
-    const q: Promise<T> = apri().then(d => { d?.addEventListener('close', () => { if (p === q) p = null; }); return d; }, e => { if (p === q) p = null; throw e; });
+    // 26/12 (6g.1.bp): anche null è un'apertura fallita, e la volta dopo si riprova: restava per tutta la sessione (audio e copie sembravano spariti)
+    const via = () => { if (p === q) p = null; }, q: Promise<T> = apri().then(d => { if (d) d.addEventListener('close', via); else via(); return d; }, e => { via(); throw e; });
     return p = q;
   };
   return () => { const q = p; return q ? q.then(d => !d || idbViva(d, st) ? d : p === q ? nuova() : p!) : nuova(); };

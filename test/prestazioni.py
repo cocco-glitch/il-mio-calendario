@@ -23,6 +23,8 @@ srv.RequestHandlerClass.log_message=lambda *a:None
 #  (p³ + 3p²(1−p) < p se p < ½) e più stabile con una veloce.
 # 24/12: i primi disegni di Mese ed Errori si confrontano con la base (origin/main) misurata nello stesso giro, PAGINE pagine a testa in ordine alternato a caso
 # (comune_base.py). Il limite resta 200 ms e non c'è un secondo giro: il rosso dice se è l'app (oltre 1,25 volte la base) o la macchina (oltre 200 anche la base).
+# 25/12: anche «Oggi», in tutte le pagine e non più in 3: 15 campioni di 3 pagine non sono 15 misure indipendenti, e bastavano 2 pagine lente su 3 per un rosso (136 ms con
+#  l'app uguale: 0 ms di differenza su 120 giri). Il tetto resta 130 ms; in più vede un'app 1,5 volte più lenta (99% delle volte a macchina ferma), che prima passava.
 import random, statistics
 CON_VISTE, CAMPIONI = 3, 5
 CARICA = """(()=>{const t0=performance.now(), R=[], P=k=>Studio.schedeDi(Studio.trovaSotto(k).sub);
@@ -49,11 +51,13 @@ def tentativo(b, n, vecchia=False):
     if n == 0 and not vecchia: print('record caricati:', t[0])
     for nome, js in [('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')")]:
         mis.setdefault(('base ' if vecchia else 'primo ') + nome, []).append(pg.evaluate(PRIMO % js))
-    if vecchia or n >= CON_VISTE: ctx.close(); return
     for nome, js in VISTE:   # riscaldamento: un giro non misurato
         pg.evaluate("(()=>{%s;disegna()})()" % js)
-    for nome, js in VISTE:
-        mis.setdefault(nome, []).extend(pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();%s;disegna();r.push(Math.round(performance.now()-t))}return r})()" % (CAMPIONI, js)))
+    misura = lambda js: pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();%s;disegna();r.push(Math.round(performance.now()-t))}return r})()" % (CAMPIONI, js))
+    mis.setdefault('base oggi' if vecchia else 'oggi', []).append(statistics.median(misura(VISTE[0][1])))   # un valore per pagina
+    if vecchia or n >= CON_VISTE: ctx.close(); return
+    for nome, js in VISTE[1:]:
+        mis.setdefault(nome, []).extend(misura(js))
     pg.evaluate("vai('oggi')")
     mis.setdefault('salvataggio', []).extend(pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();Stato.salva({id:'task-prova-tempi-'+i,type:'task',updatedAt:0,titolo:'Prova tempi '+i,fatto:false});disegna();r.push(Math.round(performance.now()-t))}return r})()" % CAMPIONI))
     if n == 0:
@@ -73,11 +77,14 @@ for nome in ('mese', 'errori'):
 ok(DIST_BASE or not os.environ.get('CI'), 'in CI la base c’è sempre (%s)' % NOME_BASE)
 for nome, js in VISTE:
     print('%-12s %4d ms  campioni=%s' % (nome, med(nome), mis[nome]))
-    if nome in BUDGET: ok(med(nome) < BUDGET[nome], '%s < %d ms (mediana %d)' % (nome, BUDGET[nome], med(nome)))
+    if nome == 'oggi':
+        vecchie = mis.get('base oggi', []); v, m = verdetto(mis[nome], vecchie, BUDGET[nome], 8)
+        ok(v, 'oggi < %d ms e non più lenta della base in 8 pagine su 10: %s (mediana %d su %s; base %s %s su %s)' % (BUDGET[nome], m, med(nome), mis[nome], NOME_BASE, med('base oggi') if vecchie else '-', vecchie))
+    elif nome in BUDGET: ok(med(nome) < BUDGET[nome], '%s < %d ms (mediana %d)' % (nome, BUDGET[nome], med(nome)))
 ok(med('salvataggio') < 80, 'salvataggio su Oggi < 80 ms (mediana %d su %s)' % (med('salvataggio'), mis['salvataggio']))
 print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
 kb = len(gzip.compress(open(os.path.join(RADICE, 'app.js'), 'rb').read(), 9)) / 1024
-ok(kb <= 300, 'app.js gzip <= 300 KB (%d KB)' % kb)   # 09/12: 306 → 305 (filtro dei quiz in quiz-cervello.js); 305 → 300, l'editor a penna in mano-editor.js (intervento G)
+ok(kb <= 301, 'app.js gzip <= 301 KB (%d KB)' % kb)   # 28/12: 300 → 301 (permesso notturno dell'utente, via B; si rivede dopo l'11/01): cure che proteggono i dati, e «Oggi» che nomina le prove. 307.828 B misurati; barra visibile su rete lenta 2.662 → 2.675 ms (20 avvii alternati). 09/12: 306 → 305 (filtro dei quiz in quiz-cervello.js); 305 → 300, l'editor a penna in mano-editor.js (intervento G)
 # Audit 17/12 n. 18 (19/12): avvio a freddo su rete lenta, come lo vede il telefono la prima volta (niente cache né service worker).
 #  Rete 1,6 Mbps / 150 ms e CPU 4x come nell'audit; file serviti in gzip come da GitHub Pages (il server di prova non comprime:
 #  app.js in chiaro sono ~780 KB e la misura non direbbe niente). Primo contenuto = 'first-contentful-paint'.
@@ -141,7 +148,25 @@ ok(not errs, 'nessun errore di pagina all\'avvio a freddo (%s)' % (errs or 'ness
 # 23/12: (ok utente, via B) cartelle.js nuovo (3 KB): dove sta ogni materiale della Biblioteca. cartelle-viste.js e trascina.js (3 KB l'uno, ok utente 23/12): schermata e gesto
 # 24/12 (N36, voce chiesta dall'utente; tetto 4 KB, ok utente 24/12): prepara-tutti.js nuovo chunk. Nessun tetto alzato
 # 24/12 (N36, voce dell'utente; tetto: ok utente 24/12): drive-pwa.js 2 → 3,5 KB (1.649 → 3.198 B): il selettore di Drive con «Cartelle», «Seleziona tutti», «Mostra altri» ed errori con «Riprova». app.js non cambia
-TETTI = (('prepara-tutti.js', 4), ('ricalcola.js', 8), ('wind-aspetto.js', 7), ('mano-disegno.js', 8), ('chiedi-lezione.js', 10), ('ripresi.js', 3), ('quiz-creato.js', 4), ('quiz-problemi.js', 12), ('correggi.js', 9), ('importa-quiz.js', 13), ('taratura.js', 4), ('domande-ai.js', 4), ('quiz-scrivi.js', 7), ('studio-nuovo.js', 10), ('quiz-collega.js', 2.5), ('figure-libro.js', 6), ('rimbalzo.js', 3), ('posto.js', 2), ('leggio.js', 3), ('esito.js', 4), ('voci-locali.js', 3), ('quiz-foto.js', 3), ('pagina-libro.js', 2), ('quiz-estrai.js', 2), ('tour.js', 3), ('vento.js', 2), ('lezione-voce.js', 6), ('editor-scheda.js', 2), ('giornata.js', 3), ('ai-claude.js', 5.5), ('artefatto.js', 10), ('mascotte.js', 7), ('lezione.js', 12.5), ('testo-wind.js', 6.5), ('mappe-revisione.js', 7), ('motore-studio.js', 31), ('progressi.js', 2), ('strumenti-quiz.js', 104), ('quiz-cervello.js', 30), ('quiz-cantiere.js', 9), ('quiz-fatti.js', 2), ('mappa-concetti.js', 5), ('mappe.js', 8), ('mappe-editor.js', 8), ('mappe-mano.js', 4), ('voce-studio.js', 2), ('mano-editor.js', 20), ('aiuti.js', 11), ('suoni.js', 2), ('lezioni-audio.js', 8.5), ('audio-dividi.js', 3), ('quiz-sessione.js', 12), ('quiz-configura.js', 4), ('profilo-studio.js', 4), ('piano-schede.js', 5), ('assistente.js', 6), ('backup.js', 3), ('uso.js', 4), ('unione.js', 1), ('spazio.js', 2), ('copia-pdf.js', 2), ('proteggi.js', 2), ('richiamo.js', 2), ('rituali.js', 6), ('quiz-perche.js', 2), ('ics.js', 4), ('ics-piano.js', 3), ('quiz-calcolatrice.js', 3), ('quiz-pilota.js', 2), ('oggi-pilota.js', 3), ('carte-pilota.js', 2), ('cal-pilota.js', 2), ('appunti-pilota.js', 2), ('prog-pilota.js', 2), ('set-pilota.js', 2), ('fonti-studio.js', 13), ('fonti-drive.js', 9), ('drive-pwa.js', 3.5), ('fonti-indice.js', 8), ('mappa-libro.js', 2), ('piano-mappa.js', 6), ('piano-programma.js', 6), ('piano-adatta.js', 5), ('piano-crea.js', 12), ('lettore-file.js', 3), ('ocr-pdf.js', 2), ('biblioteca.js', 4), ('indice-libro.js', 3), ('indice-segnalibri.js', 2), ('diagnosi-indice.js', 5), ('biblioteca-ui.js', 6), ('biblioteca-pagina.js', 9), ('biblioteca-viste.js', 3), ('biblioteca-appunti.js', 2), ('lettore.js', 5), ('pdf-pezzi.js', 3), ('crea.js', 4), ('quiz-piano.js', 7), ('studio-verifica.js', 24), ('pronuncia.js', 7), ('sessione-studio.js', 9), ('preparazione.js', 8), ('archivio-quiz.js', 4), ('carte-ripasso.js', 4), ('cartelle.js', 3), ('cartelle-viste.js', 3), ('trascina.js', 3))
+# 24/12 (N53, sì dell'utente a 3 KB): legami.js nuovo chunk: a quali argomenti dei piani serve una fonte. Nessun tetto alzato: il confronto (07-abbina) e la citazione
+#   (07-citafonte) in motore-studio.js, l'elenco e il riepilogo in biblioteca-viste.js, i brani per «Chiedi a Wind» (07-brani) in testo-wind.js, dentro i tetti di prima. app.js: solo la forma del record
+# 23/12 (ok utente): figura-voce.js nuovo (2 KB): la figura che si apre da sé mentre Wind ne parla, solo con la voce accesa
+# 25/12 (perdite di audio, 3.3.i; permesso dell'utente via B): proteggi.js 2,25 → 2,5 KB: misura della copia su Drive prima di chiamarla salvata, lezione aperta in un'altra finestra, audio solo in memoria. Prima di alzare: due funzioni
+#   esposte e mai usate tolte, il controllo dei lucchetti condiviso con lezioni-audio.js (`audioPreso`), la pulizia delle pillole lasciata alla ricarica del cambio di account
+# 25/12 (difetto ALTO, 6g.1.ab; via B, da confermare con l'utente): proteggi.js 2 → 2,25 KB: «Esci e cancella» rispedisce finché tutto è su Drive e ricontrolla all'ultimo istante. Prima di alzare: tolti il messaggio dei registri e i controlli doppi
+# 25/12 (casi 3 e 7; chunk a 3 KB confermato da B a nome dell'utente, testi e schermate approvati dall’utente il 25/12): libro-piano.js nuovo chunk: libro e pagine di un piano già creato. Nessun tetto alzato
+# 25/12: editor-scheda.js 2 → 4,25 KB: ci entrano i fogli «Corso» e «Argomento», che escono da app.js (−2,4 KB all'avvio); insieme pesano quanto prima. Tetto di app.js invariato
+# 25/12 (3.3.i, quinto commit; permesso generale dell'utente del 24/12, via B): audio-drive.js nuovo chunk, tetto 2 KB (941 B): id riservato prima di caricare, impronta SHA-256, l'audio si toglie da qui solo a copia confermata.
+# Tolto prima: il caricamento esce da proteggi.js, che torna da 2,5 a 2,25 KB; si scarica solo quando c'è una registrazione da copiare.
+# 27/12 (permesso notturno dell'utente, via B): backup.js 3 → 3,25 KB (3.144 B): si sommano la copia prima di «Ripristina tutto» e l'elenco di ciò che è solo qui in «Cancella i dati da qui». Prima di alzare: accorciato l'elenco (−7 B); il resto sono i testi approvati
+# 28/12 (permesso notturno dell'utente, via B): piano-adatta.js 5 → 5,1 KB: le simulazioni svolte restano nel piano. Accorciato fino a 5.120 B esatti: la firma della build sposta il peso di 1-3 B, servono pochi byte di margine
+# 28/12 (permesso notturno dell'utente, via B): ricalcola.js 8 → 8,1 KB (8.227 B): le frasi «Hai già fatto tutto» e «non ha una data». Prima di alzare: due controlli spostati in piano-crea.js
+# 28/12 (permesso notturno dell'utente, via B): piano-crea.js 12,75 → 13 KB (13.225 B): la simulazione che un taglio toglie si dice prima di «Conferma», e quel taglio non si consiglia. Prima di alzare: una frase sola per tutti i piani, i conti in un posto solo
+# 26/12: simula-piano.js nuovo chunk, tetto 2,5 KB (2.0 KB): la simulazione di un piano AI con le sue domande; motore-studio.js resta a 31, la revisione degli errori è uscita da lì
+# 28/12 (deciso da B): lezione.js 12,5 → 12,75 KB: 12.800 B esatti con la risposta libera salvata mentre si scrive; la firma della build sposta il peso di 1-3 B
+TETTI = (('simula-piano.js', 2.5), ('audio-drive.js', 2), ('motore-piano.js', 14), ('prepara-tutti.js', 4), ('legami.js', 3), ('libro-piano.js', 3), ('ricalcola.js', 8.1), ('wind-aspetto.js', 7), ('mano-disegno.js', 8), ('chiedi-lezione.js', 10), ('ripresi.js', 3), ('quiz-creato.js', 4), ('quiz-problemi.js', 12), ('correggi.js', 9), ('importa-quiz.js', 13), ('taratura.js', 4), ('domande-ai.js', 4), ('quiz-scrivi.js', 7), ('studio-nuovo.js', 10), ('quiz-collega.js', 2.5), ('figure-libro.js', 6.5), ('figura-voce.js', 2), ('rimbalzo.js', 3), ('posto.js', 2), ('leggio.js', 3), ('esito.js', 4), ('voci-locali.js', 3), ('quiz-foto.js', 3), ('pagina-libro.js', 2), ('quiz-estrai.js', 2), ('tour.js', 3), ('vento.js', 2), ('lezione-voce.js', 6), ('editor-scheda.js', 4.25), ('giornata.js', 3), ('ai-claude.js', 5.5), ('artefatto.js', 10), ('mascotte.js', 7), ('lezione.js', 12.75), ('testo-wind.js', 6.5), ('mappe-revisione.js', 7), ('motore-studio.js', 31), ('progressi.js', 2), ('strumenti-quiz.js', 104), ('quiz-cervello.js', 30), ('quiz-cantiere.js', 9), ('quiz-fatti.js', 2), ('mappa-concetti.js', 5), ('mappe.js', 8), ('mappe-editor.js', 8), ('mappe-mano.js', 4), ('voce-studio.js', 2), ('mano-editor.js', 20), ('aiuti.js', 12), ('suoni.js', 2), ('lezioni-audio.js', 8.75), ('registrazioni.js', 2), ('audio-dividi.js', 3), ('quiz-sessione.js', 12), ('quiz-configura.js', 4), ('profilo-studio.js', 4), ('piano-schede.js', 7.5), ('assistente.js', 6), ('backup.js', 3.25), ('uso.js', 4), ('unione.js', 1), ('spazio.js', 2), ('copia-pdf.js', 2.5), ('proteggi.js', 2.5), ('richiamo.js', 2), ('rituali.js', 6), ('quiz-perche.js', 2), ('ics.js', 4), ('ics-piano.js', 3), ('quiz-calcolatrice.js', 3), ('quiz-pilota.js', 2), ('oggi-pilota.js', 3), ('carte-pilota.js', 2), ('cal-pilota.js', 2), ('appunti-pilota.js', 2), ('prog-pilota.js', 2), ('set-pilota.js', 2), ('fonti-studio.js', 13), ('fonti-drive.js', 9.25), ('drive-pwa.js', 3.5), ('fonti-indice.js', 8), ('mappa-libro.js', 2), ('piano-mappa.js', 6), ('piano-programma.js', 6), ('piano-adatta.js', 5.1), ('piano-crea.js', 13), ('lettore-file.js', 3), ('ocr-pdf.js', 2), ('biblioteca.js', 4.25), ('indice-libro.js', 3), ('indice-segnalibri.js', 2), ('diagnosi-indice.js', 5), ('biblioteca-ui.js', 6), ('biblioteca-pagina.js', 9.25), ('biblioteca-viste.js', 3), ('biblioteca-appunti.js', 2), ('lettore.js', 5), ('pdf-pezzi.js', 3), ('crea.js', 4), ('quiz-piano.js', 7), ('studio-verifica.js', 24), ('pronuncia.js', 7), ('sessione-studio.js', 9), ('preparazione.js', 8), ('archivio-quiz.js', 4), ('carte-ripasso.js', 4), ('cartelle.js', 3), ('cartelle-viste.js', 3), ('trascina.js', 3))
+# 24/12 (ok utente): copia-pdf.js 2 → 2,5 KB: caricamento a riprese da 4 MB (N35) e giro di riparazione dei PDF sostituiti (6g.1.aa). Tolti prima: lucchetto in Schermo,
+#   lettura in PdfCache, impronta e fila doppie. Torna a 2 KB quando si toglie la riparazione (07-riparapdf.ts, tutti i libri già passati)
 # 24/12 (decisione dell'agente in assetto overnight, da rivedere): audio-dividi.js nuovo chunk, tetto 3 KB (2.972 B): divide gli audio oltre 24 MB; esce da
 #   lezioni-audio.js, il cui tetto scende da 10 a 8,5 KB. Nessun tetto alzato
 # 22/12 (ok utente): esito.js nuovo (4 KB): questionario dopo l'esame e fotografia delle previsioni, solo su richiesta
@@ -169,6 +194,7 @@ for nome, tetto in TETTI:
 # 13/12 (utente): quiz-cervello.js 26 → 29 KB per le leve 1c + D1 del laboratorio a 0 token (doppioni di scala e di formula, relazioni fuori scala, convergenza a quota: 26.604 → 28.802 B)
 # 09/12 sera (utente): strumenti-quiz.js 100 → 104 KB e quiz-cervello.js 20 → 24 KB per i confini dell'unità, il testo rimescolato e «correggi invece di scartare»
 # 18/12 sera (utente, «Sì, tetto a 6 KB»): piano-programma.js 5 → 6 KB, 5.149 B con le regole di M3 (pagina dove finisce la sezione, trattino, voci coordinate)
+# 24/12 (utente, sì a 12 KB): aiuti.js 11 → 12 KB per le figure nella guida di «Ascolta» e la riga delle flashcard «Annulla»; prima 11.250/11.264 B, con le frasi sulla voce già accorciate
 # 20/12 sera (utente, «sì alza aiuti a 11 KB»): aiuti.js 10 → 11 KB per il tutorial «Leggi selezione» e l'avviso Android; prima 10.237/10.240 B
 # 19/12 (utente, «si»): NOVITA ridotta alle 12 righe che l'app usa, le altre in test/novita_archivio.json: aiuti.js 10.213 → 8.568 B, tetto 10 KB invariato
 # 18/12 sera (utente, «Tetto a 10 KB»): aiuti.js 9 → 10 KB, era a 9.201/9.216 B con la NOVITA di piani-equità; la riga di M3 non ci stava
@@ -183,6 +209,9 @@ for nome, tetto in TETTI:
 # 16/12 (utente, intervento 13 approvato con il tetto nuovo): motore-studio.js 30 → 31 KB, era a 30.720/30.720 B; tasto «Lezione» sui concetti deboli della padronanza (+79 B; la logica è in lezione.js)
 # 16/12 (utente, L4 di «A lezione con Wind»): fonti-studio.js 12 → 13 KB, era a 12.287/12.288 B; tasto «Lezione con Wind» in Studia (la lezione resta in lezione.js)
 # 17/12 (153, utente «Sì, 6 KB»): figure-libro.js ≤ 6 KB, chunk nuovo (figure ritagliate, visore, figure per Claude): 5.108 B; nulla in app.js, lezione.js 11.739 → 11.676 B
+# 24/12 (E, utente: limiti di peso da alzare «se consigliato e se necessario»): figure-libro.js 6 → 6,25 KB (6.400 B), era a 6.128: figure vicine separate, didascalie senza ritaglio che mostrano la pagina; motivo e prove in CONSTRAINTS.md
+# 25/12 (E, stessa regola dell'utente, ok di B): figure-libro.js 6,25 → 6,5 KB (6.656 B), ora 6.574: la tabella arriva al filetto che la chiude; prima si è tolto codice (una sola ricerca della fine della tabella); motivo e prove in CONSTRAINTS.md
+# 26/12 (E, stessa regola dell'utente, ok di B): fonti-drive.js 9 → 9,25 KB (9.472 B), era a 9.213: il ponte aspetta il disco prima di segnare i dati come letti (persi 300 appunti su 300 chiudendo in quel momento); motivo e prove in CONSTRAINTS.md
 # U-135 (09/12): ogni chunk di chunks.json (più strumenti-quiz.js, che si forma da solo) ha un tetto qui: un chunk nuovo senza tetto è rosso
 _ch = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chunks.json'), encoding='utf-8'))
 _senza = sorted((set(_ch['chunk']) | {'strumenti-quiz.js'}) - {n for n, _ in TETTI})

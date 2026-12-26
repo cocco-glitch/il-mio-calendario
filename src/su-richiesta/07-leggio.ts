@@ -49,7 +49,7 @@ const Leggio = (() => {
       vivi.forEach(a => a.pause()); clearTimeout(volto); delete s.dataset.b; base();
       espr.forEach(a => { if (a.playState === 'running') a.playbackRate = Math.max(1, (Number(a.effect!.getTiming().duration) - Number(a.currentTime)) / PASSO); });
     }
-    /** Sguardo: sul libro del leggio; se il paragrafo ha una figura, verso la figura. */
+    /** Sguardo: sul libro del leggio; se il paragrafo nomina una figura, verso il suo nome. */
     function guarda(el?: Element | null): void {
       const r = el?.getBoundingClientRect(), q = b!.getBoundingClientRect(), x = r ? r.x + 80 - q.x : 0, y = r ? r.y - q.y : 1, n = Math.hypot(x, y) / 2.4;
       if (muovi()) { m.style.setProperty('--gx', x / n + 'px'); m.style.setProperty('--gy', y / n + 'px'); }
@@ -62,6 +62,8 @@ const Leggio = (() => {
     const mo = new MutationObserver(rr => { prendi(); rr.forEach(r => r.addedNodes.forEach(x => {
       const e = x instanceof Element && x.closest('.qz-appena') && x.querySelector('.qz-verdetto'); if (e) gesto(e.matches('.ok') ? 'giusta' : 'sbagliata'); })); });
     prendi(); mo.observe(D, { childList: true, subtree: true });
+    // 24/12: girando il telefono il testo si rimpagina e il paragrafo che si sente finiva fuori dallo schermo fino a quello dopo. In pausa la pagina non si muove; `resize` scatta anche per la tastiera
+    const verso = matchMedia('(orientation:portrait)'), gira = () => { if (!pausa) corpo.querySelector('p.ora')?.scrollIntoView({ block: 'nearest' }); }; verso.addEventListener('change', gira);
     return {
       /** Inizia una riga: `el` = il paragrafo che si sente (null: il titolo). */
       riga(el: Element | null): void {
@@ -69,8 +71,8 @@ const Leggio = (() => {
         const nudo = el.cloneNode(true) as Element; nudo.querySelectorAll('.linguetta').forEach(x => x.remove()); lettere = nudo.textContent!.toLowerCase();
         // parola chiave: un corsivo breve; se no il nome del concetto. Nessuno dei due: nessun cenno
         const c = [...el.querySelectorAll('em')].map(x => x.textContent!).find(x => x.length < lettere.length / 2) || corpo.querySelector('.lz-pos')!.textContent!.replace(/^.*? · /, '');
-        const k = lettere.indexOf(c.toLowerCase()), fig = el.nextElementSibling; if (k >= 0) chiave = (k + c.length / 2) / lettere.length;
-        if (fig?.matches('.lz-fig')) { guarda(fig); gesto('figura', fig.getBoundingClientRect().y > b.getBoundingClientRect().bottom); } else gesto('paragrafo');
+        const k = lettere.indexOf(c.toLowerCase()), fig = el.querySelector('.lz-rim'); if (k >= 0) chiave = (k + c.length / 2) / lettere.length;
+        if (fig) { guarda(fig); gesto('figura', fig.getBoundingClientRect().y > b.getBoundingClientRect().bottom); } else gesto('paragrafo');
       },
       /** La voce è al punto `f` (0–1) della riga: bocca sulla vocale, cenno alla parola chiave. */
       punto(f: number): void {
@@ -94,7 +96,7 @@ const Leggio = (() => {
         if (q) { gesto('fine'); poi = window.setTimeout(() => gesto('domanda'), GIRO); }
       },
       via(): void {
-        zitto(); clearTimeout(poi); mo.disconnect(); if (!b) return;
+        zitto(); clearTimeout(poi); mo.disconnect(); verso.removeEventListener('change', gira); if (!b) return;
         occhi?.cancel(); o.remove(); s.remove(); b = null;
       },
     };

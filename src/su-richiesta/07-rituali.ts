@@ -82,13 +82,20 @@ const Rituali = (() => {
       'Il piano usa il sonno per decidere quanto è intenso. Puoi cambiarlo quando vuoi dal profilo di studio.').then(r => { if (r && PianiAI.salvaProfilo({ ...p, oreSonnoMedie: x.fascia })) avviso('Profilo del piano aggiornato.'); });
   }
 
+  /** 26/12: si scrive solo ciò che è cambiato in questo foglio (`era` = com'era all'apertura), sul record del giorno com'è ADESSO: riscrivendo tutti i campi, il foglio cancellava
+   *  sonno, energia o ripasso segnati intanto altrove. Stesso campo cambiato nei due posti: vale quello toccato qui, che si vede. */
+  function scrivi(k: string, era: Partial<Giorno>, mio: Partial<Giorno>, poi: (r: Giorno) => void): void {
+    const r = { ...Giornata.rec(k) }; for (const c of riportaCampi<Partial<Giorno>>(era, mio, r)) Object.assign(r, { [c]: mio[c] });
+    poi(r); Stato.salva(r);
+  }
   // ---------- mattino ----------
   function apriMattino(): void {
-    const g = Giornata.rec(), domani = ymd(piuGiorni(oggi(), 1)), prossima = new Date();
+    const k = ymd(oggi()), g = Giornata.rec(k), domani = ymd(piuGiorni(oggi(), 1)), prossima = new Date(), oraSua = g.ora;
     let sonno = g.sonno || 0, energia = g.energia || 0, dove = g.dove || '', sposta = '';
     prossima.setMinutes(prossima.getMinutes() < 30 ? 30 : 60, 0, 0);
     const ora = h('input.campo', { type: 'time', value: g.ora || String(prossima.getHours()).padStart(2, '0') + ':' + String(prossima.getMinutes()).padStart(2, '0'), 'aria-label': 'Quando inizi a studiare' }) as HTMLInputElement;
-    const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale && x.p.modo !== 'raffinamento' && !Studio.stepFatto(x.v.k, x.p));
+    const campi = () => ({ sonno: sonno || undefined, energia: energia || undefined, ora: ora.value || undefined, dove: dove || undefined }), era = campi();
+    const daFare = studioDiOggi().filter(x => !x.fatto && x.p.modo !== 'raffinamento'), voci = daFare.filter(x => !x.prova);   // 26/12 (6g.1.bt): anche le prove; «Sposta a domani» resta degli step
     const corpo = h('div.modulo');
     const disegna = () => {
       svuota(corpo);
@@ -105,7 +112,7 @@ const Rituali = (() => {
         h('div.tenue.piccolo', null, 'Decidere prima quando e dove rende più probabile cominciare davvero.'),
         fasce ? h('div.tenue.piccolo', null, fasce) : null,
         h('div.gruppo-titolo', null, 'Dal piano oggi'),
-        voci.length ? h('div.gruppo', null, voci.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.v.k), h('div.tenue.piccolo', null, x.v.t)),
+        daFare.length ? h('div.gruppo', null, daFare.filter(x => x.prova).map(x => h('div.widget-riga', null, h('span.nome', null, etichettaProva(x), x.v.min && h('div.tenue.piccolo', null, x.v.min + ' min')))), voci.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.v.k), h('div.tenue.piccolo', null, x.v.t)),
           voci.length > 3 && x === ultima ? chipDi(sposta === x.v.k, sposta === x.v.k ? '→ domani' : 'Sposta a domani', () => { sposta = sposta === x.v.k ? '' : x.v.k; }, disegna) : null)))
           : h('div.tenue.piccolo', null, 'Niente di nuovo dal piano: giornata da ripassi e consolidamento.'),
         voci.length > 3 ? h('div.tenue.piccolo', null, voci.length + ' step in un giorno sono tanti: se l’energia è bassa, sposta l’ultimo a domani.') : null,
@@ -115,8 +122,11 @@ const Rituali = (() => {
     foglio({ titolo: 'Inizia la giornata', corpo, etichettaSalva: 'Fatto', salva: () => {
       const x = voci.find(v => v.v.k === sposta);
       if (x) Studio.sposta(x.v.k, domani, x.p.id);
-      const frase = intenzione(ora.value, dove);
-      Stato.salva(Object.assign(Giornata.rec(), { mattino: true, sonno: sonno || undefined, energia: energia || undefined, ora: ora.value || undefined, dove: dove || undefined, intenzione: frase || undefined }) as Giorno);
+      let frase = '';
+      scrivi(k, era, campi(), r => {
+        if (!oraSua && !r.ora && ora.value === era.ora) r.ora = era.ora;   // l'ora proposta e lasciata lì vale, ma non copre quella scritta altrove
+        frase = intenzione(r.ora || '', r.dove || ''); Object.assign(r, { mattino: true, intenzione: frase || undefined });
+      });
       avviso(frase ? frase + ' Buono studio.' : 'Buono studio.', 5000);
       setTimeout(proponiProfilo, 600);
     } });
@@ -130,7 +140,7 @@ const Rituali = (() => {
     for (const p of Stato.tutti<Progresso>('progresso')) if (p.fatta && p.data === g && trovaScheda(p.id.slice(5))) ids.add(p.id.slice(5));
     return [...ids].slice(0, 5);
   }
-  function segnaSerale(): void { const g = Giornata.rec(ymd(Giornata.daChiudere())); if (!g.ripassoSerale) Stato.salva(Object.assign(g, { ripassoSerale: true })); }
+  function segnaSerale(): void { const g = Giornata.rec(ymd(Giornata.daChiudere())); if (!g.ripassoSerale) Stato.salva({ ...g, ripassoSerale: true }); }
   // ---------- «A memoria» delle pagine (fusione F5b, intervento 9) ----------
   // Libro chiuso: scrivi tutto ciò che ricordi delle pagine di una scheda, poi confronti e dai un voto (Poco/Metà/Molto/Tutto = 1–4).
   // Stessa memoria FSRS dei ripassi (Ripassi.passo/intervallo/ritenzione), record 'mem-pag-<scheda>' con er 'pag:': la coda unica lo ripropone.
@@ -158,7 +168,7 @@ const Rituali = (() => {
     const f = foglio({ titolo: 'A memoria · ' + Studio.etichetta(t.k), corpo: h('div.modulo', null, h('p', null, t.s.titolo + ' · ' + pp), passo, campo, confronta, voti) });
     setTimeout(() => campo.focus(), 50);
   }
-  /** Richiamo serale: una scheda studiata oggi alla volta con «A memoria» (basta una); senza schede, i punti chiave a testo libero. */
+  /** Richiamo serale: una scheda studiata oggi alla volta con «A memoria» (basta una); senza schede, i punti chiave a testo libero. `dopo`: appena il ripasso è segnato, anche se poi si annulla. */
   function apriSerale(dopo?: () => void): void {
     const ids = studiateOggi(), fatti = new Set<string>(), corpo = h('div.modulo');
     const t = h('textarea.campo', { rows: 6, 'aria-label': 'Cosa ricordi di oggi', placeholder: 'I punti chiave di oggi, a memoria' }) as HTMLTextAreaElement;
@@ -167,7 +177,7 @@ const Rituali = (() => {
       corpo.append(h('p.piccolo', null, 'A libro chiuso, poco prima di dormire: richiama ciò che hai studiato oggi e il sonno lo consolida. 2–3 minuti a scheda.'));
       if (!ids.length) { corpo.append(h('p.tenue.piccolo', null, 'Oggi non risultano schede studiate nell’app: scrivi a memoria i punti chiave, poi controlla sui tuoi materiali.'), t); return; }
       corpo.append(h('div.gruppo', null, ids.map(id => { const x = trovaScheda(id)!, ok = fatti.has(id);
-        return h('button.voce-lista', { type: 'button', disabled: ok, 'aria-label': (ok ? 'Fatto: ' : 'A memoria: ') + x.s.titolo, onclick: () => memoria(id, () => { fatti.add(id); segnaSerale(); disegna(); }) },
+        return h('button.voce-lista', { type: 'button', disabled: ok, 'aria-label': (ok ? 'Fatto: ' : 'A memoria: ') + x.s.titolo, onclick: () => memoria(id, () => { fatti.add(id); segnaSerale(); dopo?.(); disegna(); }) },
           h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, (ok ? '✓ ' : '') + x.s.titolo), h('span.voce-sotto', null, x.m)), icona(ok ? 'spunta' : 'matita', 18)); })));
       if (fatti.size) corpo.append(h('div.tenue.piccolo', null, fatti.size + ' di ' + ids.length + ' fatte. Basta anche una sola: conta lo sforzo di ricordare.'));
       const r = rigaSerie(); if (r) corpo.append(r);
@@ -175,8 +185,8 @@ const Rituali = (() => {
     disegna();
     foglio({ titolo: 'Richiamo serale', etichettaSalva: 'Fatto', corpo, salva: () => {
       if (ids.length ? !fatti.size : !t.value.trim()) { avviso(ids.length ? 'Fai almeno una scheda a memoria: basta una.' : 'Scrivi prima qualcosa, anche poco: conta lo sforzo di ricordare.'); return false; }
-      if (!ids.length) segnaSerale();
-      avviso('Richiamo serale fatto.', 4000); if (dopo) setTimeout(dopo, 0);
+      if (!ids.length) { segnaSerale(); dopo?.(); }
+      avviso('Richiamo serale fatto.', 4000);
     } });
   }
   /** Chiusura della giornata (prima apriChiusura in app.js, 07-chiusura.ts): step di oggi, ripasso serale, concentrazione e sonno. */
@@ -187,8 +197,9 @@ const Rituali = (() => {
     // step di oggi + quelli che questa chiusura aveva già spostato a domani (per poterli riportare)
     const voci = Studio.vociDelGiorno(gg).concat(Studio.vociDelGiorno(daDt(domani)).filter(x => (g.spostati || []).includes(x.v.k)))
       .filter(x => !x.v.speciale && x.p.modo !== 'raffinamento');
-    const sposta = new Set<string>(g.spostati || []);
-    let focus = g.focus || 0, sonno = g.sonno || 0, serale = !!g.ripassoSerale, fg: ReturnType<typeof foglio> | undefined;
+    const eranoVia = [...g.spostati || []], sposta = new Set<string>(eranoVia);
+    let focus = g.focus || 0, sonno = g.sonno || 0, serale = !!g.ripassoSerale;
+    const campi = () => ({ focus: focus || undefined, sonno: sonno || undefined, ripassoSerale: serale }), era = campi();
     const corpo = h('div.modulo');
     const chip = (val: number, att: number, testo: string, set: (v: number) => void) => h('button.chip' + (val === att ? '.attivo' : ''), { onclick: () => { set(val); disegnaC(); } }, testo);
     const disegnaC = () => {
@@ -210,7 +221,7 @@ const Rituali = (() => {
         h('div.widget-riga', null, h('span.nome', null, '10–15 min di richiamo a memoria di ciò che hai studiato ' + quale, h('div.tenue.piccolo', null, 'Senza libro: scrivi o ripeti a voce i punti chiave, poi controlla. Il sonno fissa ciò che hai appena richiamato.')),
           h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Ripasso prima di dormire', checked: serale, onchange: (e: Event) => { serale = (e.target as HTMLInputElement).checked; } }), h('span'))),
         // fusione F5a (intervento 5): il richiamo serale dei rituali è questa riga, non un secondo richiamo
-        serale ? null : h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => apriSerale(() => { serale = true; if (corpo.isConnected) disegnaC(); }) }, 'Fallo adesso a libro chiuso')),
+        serale ? null : h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => apriSerale(() => { serale = era.ripassoSerale = true; if (corpo.isConnected) disegnaC(); }) }, 'Fallo adesso a libro chiuso')),
         h('div.gruppo-titolo', null, 'Concentrazione di ' + quale),
         h('div.chips', null, [1, 2, 3, 4, 5].map(v => chip(v, focus, ['😵', '😕', '😐', '🙂', '🔥'][v - 1] + ' ' + v, x => { focus = x; }))),
         h('div.gruppo-titolo', null, 'Ore di sonno la notte ' + (ieri ? 'prima' : 'scorsa')),
@@ -220,18 +231,17 @@ const Rituali = (() => {
       ].forEach(el => { if (el) corpo.appendChild(el); });
     };
     disegnaC();
-    fg = foglio({ titolo: new Date().getHours() < 5 ? 'Chiudi ' + fmt(gg, { weekday: 'long', day: 'numeric' }) : 'Chiudi la giornata', corpo, etichettaSalva: 'Fatto', salva: () => {
+    foglio({ titolo: new Date().getHours() < 5 ? 'Chiudi ' + fmt(gg, { weekday: 'long', day: 'numeric' }) : 'Chiudi la giornata', corpo, etichettaSalva: 'Fatto', salva: () => {
       for (const x of voci) {
         const pid = x.p.id;
-        if (sposta.has(x.v.k) && !Studio.stepFatto(x.v.k, x.p)) Studio.sposta(x.v.k, domani, pid);
-        else if ((g.spostati || []).includes(x.v.k) && !sposta.has(x.v.k)) Studio.sposta(x.v.k, null, pid);
+        if (sposta.has(x.v.k) && !Studio.stepFatto(x.v.k, x.p) && (!eranoVia.includes(x.v.k) || (Giornata.rec(k).spostati || []).includes(x.v.k))) Studio.sposta(x.v.k, domani, pid);   // riportato altrove: resta lì
+        else if (eranoVia.includes(x.v.k) && !sposta.has(x.v.k)) Studio.sposta(x.v.k, null, pid);
       }
-      Stato.salva(Object.assign(Giornata.rec(k), { chiuso: true, focus: focus || undefined, sonno: sonno || undefined, ripassoSerale: serale, spostati: Array.from(sposta) }) as Giorno);
+      scrivi(k, era, campi(), r => { r.chiuso = true; r.spostati = [...new Set([...(r.spostati || []).filter(x => sposta.has(x) || !eranoVia.includes(x)), ...[...sposta].filter(x => !eranoVia.includes(x))])]; });
       const dom = Studio.vociDelGiorno(daDt(domani)).map(x => x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
       avviso('Buonanotte. ' + maiuscola(dopo) + ': ' + (dom.length ? dom.join(' + ') : 'niente dal piano') + '.', 7000);
       setTimeout(proponiProfilo, 600);
     } });
-    void fg;
   }
   return { intenzione, serie, rigaSerie, durataConsigliata, consiglioFasce, chiediFocus, fasciaSonno, apriMattino, studiateOggi, apriSerale, chiusura, memoria, valuta };
 })();

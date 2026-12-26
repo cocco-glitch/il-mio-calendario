@@ -2,13 +2,15 @@
 
 Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verificata** = provata e senza difetti nei casi indicati, non «senza difetti in assoluto».
 **Test** = resta un test nel repo; **a mano** = prova fatta stanotte con uno script, senza test nel repo.
-**24/12, dopo N26:** una prova a mano non basta (N26 stava in una riga «verificata a mano»). Le righe segnate **NON provata nel repo** vanno considerate aperte.
+**24/12, dopo N26:** una prova a mano non basta (N26 stava in una riga «verificata a mano»). Le righe segnate **NON provata nel repo** vanno considerate aperte. **Sera:** 20 righe hanno ora un test (`piano_foglio`, `piano_vita`, `piano_crea_casi`).
 
 ## Difetti trovati
 
 | N. | Gravità | Difetto | Stato |
 |---|---|---|---|
 | 1.4.a | media | salvataggio rifiutato: diceva «Piano ricalcolato» | corretto, test `ricalcola_ore` A10, anche per «Annulla» |
+| 1.4.f | media | «Ripianifica», «Chiudi la giornata» e lo spostamento a mano cambiavano il giorno ma non l'ora: 12 voci sopra ad altre con due piani | corretto: prende il primo spazio libero negli orari del piano; `piano_vita`. Le voci già sovrapposte restano finché non si fa «Ricalcola», che le rimette a posto |
+| 1.4.g | media | «Ripianifica» con più piani: le ore scritte valgono per la giornata, ma contava solo il suo piano e non le simulazioni: 569′ su 300 | corretto, `piano_vita` |
 | 1.4.c | media | taglio 7, esame fra 3–5 giorni, fascia stretta: argomenti fuori senza motivo (19 → 14) | corretto, `piano_blindato` N11 |
 | N1 | media | due piani, uno con l'esame domani: dava la colpa all'intensità | corretto, `piano_blindato` |
 | N2 | media | «Crea piano»: −2 ore salvate, 0 e vuoto diventavano 3, 25 diventava 14 | corretto, `piano_campi` |
@@ -41,8 +43,10 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N30 | bassa | le carte messe in un sotto-mazzo dell'argomento non si leggevano: il piano vedeva solo la scadenza del mazzo principale e metteva il primo ripasso troppo tardi | corretto: vale la scadenza più vicina, sotto-mazzi compresi; `piano_carte_lontane` (2 righe rosse prima). Anche con le carte solo nei sotto-mazzi |
 | N31 | media | carta che scade in un giorno senza ore subito prima dell'esame (fine settimana libero, esame di lunedì): dopo «Ricalcola» 0 ripassi, perché la vigilia è in elenco anche con 0 minuti (già online) | corretto: il ripasso va all'ultimo giorno con ore; `piano_carte_lontane` |
 | N32 | alta | «Flashcard» di una voce di ripasso apriva la coda di oggi: carte di altri argomenti, o niente; c'era anche senza carte (già online) | corretto (scelta dell'utente): le carte dell'argomento e dei sotto-mazzi, prima le scadute poi le meno ricordate, per i minuti della voce, poi «Continua»; i voti contano, uno al giorno se la carta non è in scadenza («Di nuovo» sempre; rilievo di D: riaprendo, ogni «Bene» la allontanava ancora); senza carte il tasto non c'è; `ripasso_flashcard`, 9 righe rosse prima |
-| N37 | bassa | il riempimento mette le sessioni L2–L4 di un argomento in un blocco solo (circa 96 min): spostando un ripasso da 5 minuti a volte il blocco non entra più, anche con spazio libero in quel giorno (semi 76, 130, 144, 171 di D) | aperto: non dipende dai ripassi unici, che non occupano quel tempo |
+| N37 | bassa | il riempimento mette le sessioni L2–L4 di un argomento in un blocco solo (circa 96 min): spostando un ripasso da 5 minuti a volte il blocco non entra più, anche con spazio libero in quel giorno (semi 76, 130, 144, 171 di D) | aperto: non dipende dai ripassi unici, che non occupano quel tempo. 25/12: un rimedio scritto (ffd0749c, 7bf8a05f) e tolto prima di uscire. Con un piano solo nessuna perdita; con più piani D ne trova con meno studio (6 su 584 alla creazione, 3 con un argomento senza lezione; 11 su 963 dopo «Ricalcola»). Si riprende solo se non toglie lezioni agli altri piani: semi 63, 1341, 1370, 1023, 1088, 1177, 1323 |
 | N36 | alta | «Prepara per Claude» diceva «pronto» col solo testo se le figure di un PDF oltre 9 MB non si caricavano (già online col tasto singolo); dopo «Aggiungi» più PDF grandi del dispositivo si preparavano insieme, tutti in memoria (già online) | corretto: pronto = testo e figure; una fila sola, un PDF alla volta; `prepara_tutti` sezioni G–L, rosse prima. Nota: se l'app si chiude durante le figure può restare su Drive un blocco non usato |
+| caso 3 (D) | alta | un piano nato dall'indice di un libro non diceva quale: con un'altra edizione restava senza libro, con una dispensa dall'indice fitto passava a quella in silenzio | **corretto il 25/12**: il libro si scrive nel piano (`vincoliAI.libro`); per i piani di prima in un record `libropiano`, solo se certo (titolo e pagina di almeno 8 unità su 10, ogni altro libro sotto 2 su 10). 108 piani di prova, 2 materie in italiano e 2 in inglese: 45 giusti, 0 sbagliati, 63 incerti, che tengono la scelta di prima. Resta: con i titoli riscritti dall'AI la scelta non è certa |
+| caso 7 (D) | media | caricata una versione nuova di un PDF con pagine inserite, gli argomenti del piano aprivano le pagine sbagliate in silenzio, e la lezione nasceva da quelle | **scritto il 25/12, testi e schermate approvati dall’utente**: avviso nel piano, «da controllare» sulle voci, foglio «Libro e pagine» (anche per scegliere il libro a mano, caso 3). Resta: un PDF cambiato con lo stesso numero di pagine non si segnala; le pagine giuste non sono proposte |
 | scelta dell'utente | — | argomenti con le carte tutte oltre l'esame: un solo ripasso invece di 2–4; due sotto il 60% di risposte giuste, con ogni taglio. «Ricordato bene» = viste almeno l'80% delle carte, sotto-mazzi compresi: sotto, 2–3 ripassi | `piano_carte_lontane`; 43 storie a caso di D (73 piani): 1 migliora, 0 peggiorano |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
@@ -52,29 +56,29 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 
 | Voce | Esito |
 |---|---|
-| 5 «Togli materia»; 7 «Ricomincia» | verificate, a mano — **NON provata nel repo** |
+| 5 «Togli materia»; 7 «Ricomincia» | verificate, a mano, ora test `piano_crea_casi` |
 | 8, 9, 10, 11 date, ore, giorni e orari al limite | errori corretti, test |
-| 13 obiettivo 1–4 | verificata a mano: ogni livello aggiunge ore e tipo di lavoro. Partenza verificata a mano: 43 h da zero, 23 ripasso, 15 raffinamento — **NON provata nel repo** |
-| 17 impegno aggiunto dopo | verificata a mano: Ricalcola lo evita — **NON provata nel repo** |
+| 13 obiettivo 1–4 | verificata a mano: ogni livello aggiunge ore e tipo di lavoro. Partenza verificata a mano: 43 h da zero, 23 ripasso, 15 raffinamento, ora test `piano_foglio` |
+| 17 impegno aggiunto dopo | verificata a mano: Ricalcola lo evita, ora test `piano_foglio` |
 | 21 esame lontano | errore N12 |
-| 22 Ricalcola alle 20:40; 23 cambio dell'ora | verificate, a mano — **NON provata nel repo** |
-| 25 «Annulla» di «Da fare»; 26 «Mostra gli altri» | verificate, a mano — **NON provata nel repo** |
+| 22 Ricalcola alle 20:40; 23 cambio dell'ora | verificate, a mano, ora test `piano_foglio` |
+| 25 «Annulla» di «Da fare»; 26 «Mostra gli altri» | verificate, a mano, ora test `piano_foglio` |
 | 27 taglio 5, poi 4, poi più ore | verificata a mano. Taglio 6 salvato, poi più ore: verificato a mano |
-| 29 data cambiata nel foglio | verificata, a mano — **NON provata nel repo** |
-| 30 giorni, orari, sera, intensità | verificate una per una, a mano — **NON provata nel repo** |
-| 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI: non provata — **NON provata nel repo** |
+| 29 data cambiata nel foglio | verificata, a mano, ora test `piano_foglio` |
+| 30 giorni, orari, sera, intensità | verificate una per una, a mano, ora test `piano_foglio` |
+| 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI allora non provata; ora test `piano_foglio` («corso» e «Per argomento» con un'AI finta) |
 | 34 app chiusa durante la conferma | verificata, test (pagina sostituita, non processo ucciso) |
 | 36 200 argomenti | N11 |
 | 37 ripresa dalla pausa | N9 |
-| 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni — **NON provata nel repo** |
+| 39 Ripianifica con due piani AI | **la prova a mano era sbagliata:** diceva 0 sovrapposizioni perché guardava il giorno vecchio delle voci; erano 12. Errori 1.4.f e 1.4.g, test `piano_vita` |
 | 40 alleggerimento con ore condivise | N10 |
-| 43 esame passato | errori N13, N23, N24; provate Oggi, Piano, Agenda, Progressi, Preparazione, «Studia ora». Agenda e Preparazione senza difetti, a mano. «Prepara la giornata» resta anche a esame passato: non provato — **NON provata nel repo** |
+| 43 esame passato | errori N13, N23, N24; provate Oggi, Piano, Agenda, Progressi, Preparazione, «Studia ora». Agenda e Preparazione senza difetti, a mano. «Prepara la giornata» resta anche a esame passato: non provato, ora test `piano_vita` |
 | Personalizzata con più piani: due o tre esami lo stesso giorno, o uno passato | verificata, `piano_esami`: al massimo 710′ su 720, 0 sovrapposte |
-| 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola — **NON provata nel repo** |
-| 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre — **NON provata nel repo** |
+| 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola, ora test `piano_vita` |
+| 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre, ora test `piano_vita` |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
-| 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori — **NON provata nel repo** |
-| 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato — **NON provata nel repo** |
+| 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori, ora test `piano_vita` (due finestre). Versione vecchia: la 0.90.0 online (ffb960bb) apre e ricalcola i piani della nuova e viceversa, ma mostra le voci spostate all'ora vecchia; a mano, **NON provata nel repo** |
+| 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato, ora test `piano_vita` (lettore di schermo vero: non provato) |
 | 42 gruppo con un piano eliminato | verificata a mano: al Ricalcola dopo, quota e gruppo spariscono e il piano rimasto usa le sue ore |
 | 49 insiemi diversi di piani | errore N17 |
 | 12 Google Calendar vero, 51 Safari vero | non provate: servono un account e un dispositivo veri |
@@ -88,14 +92,14 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | ricalcolare due volte non cambia niente | errore N27; ora `piano_integro`, 200 sequenze |
 | proprietà su 260 piani a caso (62 con argomenti fuori) | 0 oltre le ore, 0 sovrapposizioni, 0 dopo l'esame o prima di oggi, 0 argomenti spariti, 0 casi con più ore e più argomenti fuori |
 | memoria piena | 1.4.a |
-| programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice — **NON provata nel repo** |
-| AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo — **NON provata nel repo** |
+| programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice, ora test `piano_crea_casi` |
+| AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo, ora test `piano_crea_casi` |
 | backup esportato, poi Ricalcola, poi «Unisci» | `piano_due_dispositivi`: «Unisci», «Solo mancanti» e «Ripristina»; trovato N28 |
-| prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano — **NON provata nel repo** |
-| libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia — **NON provata nel repo** |
-| argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo — **NON provata nel repo** |
+| prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano, ora test `piano_vita` |
+| libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia, ora test `piano_vita` |
+| argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo, ora test `piano_vita` |
 | stessi numeri in tutte le schermate | «Ricalcola», Oggi, Piano e ora «Preparazione» concordano. «Rapporto» conta le unità del programma (`programma_verifica`). Wind: letto il codice, non riceve i numeri del piano, quindi non può dirli |
-| stessa voce da più punti | a mano: dal calendario (giorno e settimana) e dalla tessera «step di oggi» il tocco porta al piano giusto; da «Piano» si apre il menu della voce. Dopo la spunta Oggi e Piano danno 1/7 tutti e due. «Studia ora» non provato — **NON provata nel repo** |
+| stessa voce da più punti | a mano: dal calendario (giorno e settimana) e dalla tessera «step di oggi» il tocco porta al piano giusto; da «Piano» si apre il menu della voce. Dopo la spunta Oggi e Piano danno 1/7 tutti e due. «Studia ora» non provato, ora test `piano_vita` (la proposta di «Studia ora»: `piano_esami`) |
 | lettore di schermo | a mano, albero di accessibilità di Chromium sul foglio «Ricalcola»: tutti i comandi hanno nome e l'ordine è quello che si vede. Un lettore vero (VoiceOver) non provato — **NON provata nel repo** |
 | scansione | non provata |
 

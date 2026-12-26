@@ -1,4 +1,4 @@
-// 07-importacarte.ts — importare flashcard (file, Drive, mazzo di un compagno) e menu «⋯» di un mazzo. Nel chunk studio-verifica.js, accanto a CondividiMazzo.
+// 07-importacarte.ts — importare flashcard (file, Drive, mazzo di un compagno) e menu «⋯» di un mazzo. Nel chunk studio-verifica.js.
 // 24/12/2026: uscito da 07-carte.ts (app.js) e 07-ripassocarte.ts senza cambi di comportamento, per fare posto in app.js. Si entra da importaCarte() e opzioniMazzo().
 const ImportaCarte = (() => {
   function csvRiga(riga: string, sep: string): string[] {
@@ -56,6 +56,7 @@ const ImportaCarte = (() => {
   /** Importa un file Drive come mazzo (o aggiorna il mazzo che già lo rappresenta). */
   async function importaFileDrive(id: string, nome: string, padre?: string, immagini?: Map<string, string>, percorso = ''): Promise<number> {
     const txt = await Drive.scaricaTesto(id);
+    if (padre && !Stato.prendi(padre)) return 0;   // 26/12: cartella eliminata altrove mentre scaricava: il file non lascia un mazzo senza padre
     const d = leggi(nome, txt);
     let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     const nomeM = d.nome || nome.replace(/\.(txt|csv|tsv|md|markdown|json)$/i, '');
@@ -72,19 +73,22 @@ const ImportaCarte = (() => {
     for (const v of voci) if (/^image\//.test(v.mimeType)) immagini.set(v.name, v.id);
     let tot = { mazzi: 1, carte: 0 };
     for (const v of voci) {
+      if (!Stato.prendi(m.id)) break;   // 26/12: eliminato intanto altrove: niente sotto-mazzi senza padre
       if (v.mimeType === 'application/vnd.google-apps.folder') { const r = await importaCartellaDrive(v.id, v.name, m.id, percorso + ' ' + nome); tot.mazzi += r.mazzi; tot.carte += r.carte; }
       else if (/\.(txt|csv|tsv|md|markdown|json)$/i.test(v.name)) { tot.carte += await importaFileDrive(v.id, v.name, m.id, immagini, percorso + ' ' + nome); tot.mazzi++; }
     }
-    m.fonte = { id, tipo: 'cartella', agg: ymd(new Date()) }; Stato.salva(m);
+    const ora = Stato.prendi<Mazzo>(m.id); if (ora) Stato.salva({ ...ora, fonte: { id, tipo: 'cartella', agg: ymd(new Date()) } });   // riletto: `m` è di prima di Drive, e rimetteva il nome vecchio o il mazzo eliminato
     return tot;
   }
+  /** Quante carte nuove o cambiate; -1 = nel file nessuna carta; -2 = il mazzo non c'è più. */
   async function aggiornaDaDrive(m: Mazzo): Promise<number> {
     if (!m.fonte) return 0;
-    if (m.fonte.tipo === 'cartella') return (await importaCartellaDrive(m.fonte.id, m.nome, m.padre)).carte;
+    if (m.fonte.tipo === 'cartella') { const n = (await importaCartellaDrive(m.fonte.id, m.nome, m.padre)).carte; return Stato.prendi(m.id) ? n : -2; }
     // 24/12: prima si rileggeva sempre come testo: da un Markdown o un JSON nascevano carte spazzatura e le correzioni non arrivavano. Nei mazzi importati prima il formato non è scritto: vale quello che ritrova
     // le domande che il mazzo ha già (JSON e Markdown per primi: la spazzatura di un aggiornamento di allora somiglia solo al testo). Test: mazzo_da_drive.py
     const pa = m.padre ? Stato.prendi<Mazzo>(m.padre) : undefined, imm = new Map<string, string>(), txt = await Drive.scaricaTesto(m.fonte.id), mie = new Set(Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === m.id).map(c => norm(c.f)));
     if (pa?.fonte?.tipo === 'cartella') for (const v of await Drive.elencaCompleti(pa.fonte.id)) if (/^image\//.test(v.mimeType)) imm.set(v.name, v.id);   // le immagini accanto al file, come all'importazione
+    if (!Stato.prendi(m.id)) return -2;
     let d = m.fonte.est ? leggi('x.' + m.fonte.est, txt) : undefined;
     for (const e of d ? [] : ['json', 'md']) try { const x = leggi('x.' + e, txt); if (e === 'json' || x.carte.some(c => mie.has(norm(c.f)))) { d = x; break; } } catch { /* non è un JSON */ }
     d ||= leggi('x.txt', txt); if (!d.carte.length) return -1;   // un file di cui non si riconosce niente non svuota il mazzo
@@ -104,13 +108,15 @@ const ImportaCarte = (() => {
         h('button.btn.neutro', { onclick: () => f.chiudi() }, 'Annulla'))) });
   }
 
+  /** 24/12: CondividiMazzo sta in strumenti-quiz.js, dove c'è posto: si usa di rado e arriva al primo uso. */
+  const conCompagno = (fai: () => unknown) => void caricaStrumentiQuiz().then(fai).catch((e: Error) => avviso('Non disponibile: ' + e.message));
   function apri(padre?: string): void {
     const fileLocale = h('input', { type: 'file', multiple: true, accept: '.txt,.csv,.tsv,.md,.markdown,.json,text/*,application/json', style: { display: 'none' }, onchange: async () => {
       const fl = (fileLocale as HTMLInputElement).files; if (!fl || !fl.length) return;
       const x = await Promise.all(Array.from(fl).map(async f => ({ name: f.name, testo: await f.text() }))); fs.chiudi();
       // il mazzo di un compagno si riconosce dal contenuto, qualunque nome abbia preso il file
       const suoi = x.filter(y => /^\s*\{\s*"formato"\s*:\s*"mazzo-flashcard"/.test(y.testo)), altri = x.filter(y => !suoi.includes(y));
-      if (suoi.length) { for (const y of suoi) await CondividiMazzo.importa(y.testo, padre, disegna); }
+      if (suoi.length) conCompagno(async () => { for (const y of suoi) await CondividiMazzo.importa(y.testo, padre, disegna); });
       if (altri.length) anteprimaImport(altri, padre, disegna);
     } }) as HTMLInputElement;
     const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null,
@@ -134,10 +140,10 @@ const ImportaCarte = (() => {
       { testo: '🗑 Elimina mazzo e carte', valore: 'del', pericolo: true }]).then(async r => {
       if (r === 'carta') editorCarta(m.id);
       if (r === 'sotto') { const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', ''); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
-      if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); avviso(n < 0 ? 'Nel file non trovo carte: il mazzo resta com’è.' : n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
-      if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
+      if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); if (n < -1) nonCe('mazzo'); else avviso(n < 0 ? 'Nel file non trovo carte: il mazzo resta com’è.' : n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
+      if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { const ora = Stato.prendi<Mazzo>(m.id); if (ora) Stato.salva({ ...ora, nome: n, ...Carte.collega(n) }); else nonCe('mazzo'); } }
       if (r === 'esp') r = await chiedi('Condividi o esporta «' + m.nome + '»', [{ testo: 'A un compagno', valore: 'comp', sotto: 'Un file da mandare: solo le carte, senza i tuoi dati.' }, { testo: 'Per Anki o Quizlet', valore: 'anki', sotto: 'Un file di testo da importare lì.' }]);
-      if (r === 'comp') CondividiMazzo.apri(m);
+      if (r === 'comp') conCompagno(() => CondividiMazzo.apri(m));
       if (r === 'anki') void caricaChunk('carte-pilota.js', () => typeof esportaMazzo !== 'undefined').then(() => esportaMazzo(m));
       if (r === 'del') {   // K-05: conferma con il numero di carte, poi «Annulla»
         const mazzi = Carte.albero(m.id), carte = Carte.carte().filter(c => mazzi.includes(c.mazzo));
@@ -210,12 +216,13 @@ const ImportaCarte = (() => {
   function apriTolte(): void {
     const lista = h('div'), testo = (s: string) => testoPiano(s.replace(/\{\{(.+?)\}\}/g, '[$1]')).slice(0, 200);
     const fs = foglio({ titolo: 'Carte sostituite', senzaBozza: true, corpo: h('div', null, h('p.tenue.piccolo', null, 'Aggiungendo una carta simile, l’app toglieva quella che avevi già. «Rimetti» la riporta con i suoi ripassi; l’altra resta e torna da ripassare oggi.'), lista) });
-    const fatto = (msg: string, annulla: () => Promise<void>) => { disegna(); if (tolte().length) mostra(); else fs.chiudi(); avviso(msg, 10000, undefined, [{ testo: 'Annulla', fn: () => void annulla().then(() => { disegna(); if (lista.isConnected) mostra(); avviso('Com’era prima.'); }) }]); };
-    const una = (t: Tolta) => { const { c, voti, al } = t, n = voti[0].length + voti[1].length;
+    const rifai = () => { disegna(); if (tolte().length) mostra(); else fs.chiudi(); };
+    const fatto = (msg: string, annulla: () => Promise<void>) => { rifai(); avviso(msg, 10000, undefined, [{ testo: 'Annulla', fn: () => void annulla().then(() => { disegna(); if (lista.isConnected) mostra(); avviso('Com’era prima.'); }) }]); };
+    const una = (t: Tolta) => { const { c, voti, al } = t, n = voti[0].length + voti[1].length, viva = () => !!Stato.prendi(c.id);   // 25/12: rimessa intanto su un altro dispositivo: niente da decidere, e «Lascia così» non la rielimina
       return h('section.sostituita', null, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, testo(c.f)), c.r ? h('div', null, testo(c.r)) : null,
         h('div.tenue.piccolo', null, Stato.prendi<Mazzo>(c.mazzo)!.nome + ' · tolta ' + il(new Date(quando(c))) + ' · ' + (n ? plurale(n, 'ripasso', 'ripassi') : 'mai ripassata')), al ? h('div.tenue.piccolo', null, 'Al suo posto: «' + testo(al.f) + '»') : null,
-        h('div.bottoni', null, h('button.btn', { type: 'button', 'aria-label': 'Rimetti: ' + testo(c.f), onclick: () => void rimetti(t).then(a => fatto('Carta rimessa.', a)) }, 'Rimetti'),
-          h('button.btn.neutro', { type: 'button', 'aria-label': 'Lascia così: ' + testo(c.f), onclick: () => { const segna = (esito?: 'l') => Stato.salva({ ...copia(c), sost: quando(c), esito } as Carta, true); void segna('l').then(() => fatto('Resta com’è.', () => segna())); } }, 'Lascia così'))); };
+        h('div.bottoni', null, h('button.btn', { type: 'button', 'aria-label': 'Rimetti: ' + testo(c.f), onclick: () => { if (viva()) rifai(); else void rimetti(t).then(a => fatto('Carta rimessa.', a)); } }, 'Rimetti'),
+          h('button.btn.neutro', { type: 'button', 'aria-label': 'Lascia così: ' + testo(c.f), onclick: () => { const segna = async (esito?: 'l') => { if (!viva()) await Stato.salva({ ...copia(c), sost: quando(c), esito } as Carta, true); }; if (viva()) rifai(); else void segna('l').then(() => fatto('Resta com’è.', () => segna())); } }, 'Lascia così'))); };
     const mostra = () => lista.replaceChildren(...tolte().map(una)); mostra();
   }
   return { rigaTolte, tolte, rimetti, apri, opzioni, leggi, daTesto, daMarkdown, importaFileDrive, importaCartellaDrive, aggiornaDaDrive };

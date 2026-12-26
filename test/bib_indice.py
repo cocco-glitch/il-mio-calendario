@@ -168,6 +168,15 @@ with sync_playwright() as p:
     ok(pg.locator('.bib-errori').count() == 0 and pg.locator('.bib-indice li.bib-dubbio').count() == 0, 'dopo la riparazione nessun avviso')
     pg.locator('.bib-msg button', has_text='Annulla').click(); pg.wait_for_timeout(300)
     ok(len(pg.evaluate(VOCI, 'bi5')) == 8 and pg.locator('.bib-ripara').count() == 1, '«Annulla» rimette l’indice di prima')
+    # 25/12: con «Ripara errori» aperto l'indice cambia, o il libro si elimina, su un altro dispositivo: niente correzioni per posizione su un indice diverso, il libro non torna
+    for via in (0, 1):
+        prima = pg.evaluate("() => JSON.stringify(Stato.rec.get('bi5'))"); pg.locator('.bib-ripara').click(); pg.wait_for_selector('.foglio .dx-lista', timeout=30000)
+        pg.evaluate("via => { const r = JSON.parse(JSON.stringify(Stato.rec.get('bi5'))); r.updatedAt = Date.now() + 5; if (via) r.deleted = true; else r.indice.splice(0, 1); Stato.unisci([r], 'unisci', true); }", via)
+        pg.locator('.foglio button', has_text='Applica').click(); pg.wait_for_function("t => document.getElementById('avvisi').textContent.includes(t)", arg='Questo libro non c’è più' if via else 'Cambiato su un altro dispositivo: «Biologia da riparare»')
+        r = pg.evaluate("() => { const r = Stato.rec.get('bi5'); return r.deleted ? 'eliminato' : r.indice.map(x => x.pagina); }"); ok(r == ('eliminato' if via else [4, 7, 100, 13, 16, 16, 20]), '«Ripara errori», %s: resta com’è (%s)' % ('libro eliminato altrove' if via else 'indice cambiato altrove', r))
+        if via: pg.locator('.foglio button', has_text='Annulla').click()
+        else: pg.locator('.foglio').wait_for(state='detached')
+        pg.evaluate("p => { const r = JSON.parse(p); r.updatedAt = Date.now() + 50; Stato.unisci([r], 'unisci', true); disegna(); }", prima); pg.locator('.bib-ripara').wait_for()
     for w in (768, 1280):
         pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(200)
         ok(not pg.evaluate(sw), 'a %d px la scheda non scorre di lato' % w)

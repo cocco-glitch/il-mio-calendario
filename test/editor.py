@@ -65,7 +65,7 @@ try:
         pg.click('.foglio .btn-testo.forte'); pg.wait_for_timeout(300)
         pg.click('[data-az=ripristina]'); pg.wait_for_timeout(200)
         pg.click('[data-az=tutto]'); pg.wait_for_timeout(300)
-        assert pg.locator('.qz-metro span').count() == n0, pg.locator('.qz-metro span').count()   # 17 + nuova
+        assert pg.locator('.qz-metro span').count() == n0 + 1, pg.locator('.qz-metro span').count()   # 17 + nuova + ripristinata: l'avviso dice «rifai il quiz per vederle» (25/12)
         pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_timeout(200); pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(x=>x.remove())")
         pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
         assert pg.locator('.qz-metro span').count() == n0 + 1      # + ripristinata

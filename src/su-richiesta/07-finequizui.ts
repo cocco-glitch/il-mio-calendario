@@ -37,28 +37,28 @@ const FineQuizUI = (() => {
     return r.dettagli;
   }
   /** Padronanza: un passo FSRS per concetto toccato (lettura e appunti non passano mai di qui). Restituisce l'annulla e gli stati. */
-  function padronanza(id: string, det: EsitoQ[], nEt = 0): { annulla: () => void; stati: PadronanzaCon[] } {
+  function padronanza(id: string, det: EsitoQ[], nEt = 0): { annulla: () => boolean; stati: PadronanzaCon[] } {
     const giorno = ymd(new Date()), per = new Map<string, { con: NonNullable<EsitoQ['con']>; es: EsitoCon[] }>();
     for (const e of det) { if (!e.con || e.consultataFonte) continue; const g = per.get(e.con.chiave) || { con: e.con, es: [] }; g.es.push({ ok: e.ok, caso: e.caso }); per.set(e.con.chiave, g); }
-    const prima: [string, MemoriaCon | undefined][] = [], stati: PadronanzaCon[] = [];
+    const prima: [string, MemoriaCon | undefined, MemoriaCon][] = [], stati: PadronanzaCon[] = [];
     for (const [ch, g] of per) {
       const idM = 'mem-con-' + Carte.hash(ch), m0 = Stato.prendi<MemoriaCon>(idM), vivo = m0 && !m0.deleted ? m0 : undefined;
-      prima.push([idM, vivo ? JSON.parse(JSON.stringify(vivo)) : undefined]);
+      const com = vivo && copiaDi(vivo);
       const m = Concetti.aggiorna(vivo, { id: idM, chiave: ch, sk: id, etichetta: g.con.etichetta, ripiego: g.con.ripiego, nEt }, g.es, giorno, Ripassi.ritenzione(giorno));
-      Stato.salva(m, true); stati.push(Concetti.stato(m, giorno));
+      Stato.salva(m, true); prima.push([idM, com, copiaDi(m)]); stati.push(Concetti.stato(m, giorno));
     }
-    return { stati, annulla: () => { for (const [k, m] of prima) { if (m) Stato.salva(m, true); else if (Stato.prendi<Rec>(k)) Stato.elimina(k); } } };
+    return { stati, annulla: () => prima.map(x => disfaRec(...x)).every(Boolean) };
   }
   /** Carte di concetto già esistenti: domande nuove in origine e, dopo un'illusione, versione comparativa (testo non modificato). */
-  function aggiornaCarte(id: string, p: FineQuizP): () => void {
-    const idM = mazzoDi(id), prima: Carta[] = [];
+  function aggiornaCarte(id: string, p: FineQuizP): () => boolean {
+    const idM = mazzoDi(id), prima: [Carta, Carta][] = [];
     for (const c of p.candidati) {
       if (!c.chiave) continue;
       const x = cartaDi(idM, c.q, c); if (!x) continue;
       const nuova = FineQuiz.unisci(x, c, Carte.hash, id); if (!nuova) continue;
-      prima.push(JSON.parse(JSON.stringify(x))); Stato.salva(nuova, true);
+      const com = copiaDi(x); Stato.salva(nuova, true); prima.push([com, copiaDi(nuova)]);
     }
-    return () => { for (const c of prima) Stato.salva(c, true); };
+    return () => prima.map(([c, d]) => disfaRec(c.id, c, d)).every(Boolean);
   }
   /** Riga di stato dei concetti toccati (interfaccia minima, decisione utente 26/11). */
   function rigaConcetti(stati: PadronanzaCon[], senza: number): HTMLElement | null {
@@ -112,7 +112,7 @@ const FineQuizUI = (() => {
     inserisci(box, el); if (riga) el.after(riga);
   }
 
-  function dopo(id: string, r: RisultatoQuiz, aggiungiAnnulla: (f: () => void) => void, soloDati = false): Promise<void> | void {
+  function dopo(id: string, r: RisultatoQuiz, aggiungiAnnulla: (f: () => unknown) => void, soloDati = false): Promise<void> | void {
     if (r.tentativo) {
       const chiave = 'qfine-' + r.tentativo + '-' + id;
       if (Stato.prendi<Rec>(chiave)) return;

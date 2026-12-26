@@ -343,8 +343,8 @@ const Centro = (() => {
   /** «lib-biologia-campbell-biologia-2a-ed»: un record per libro e materia. */
   function idLibro(materia: string, nome: string, pdf: string[] = []): string {
     const base = FontiStudio.idLibro(materia, nome); if (typeof Stato === 'undefined') return base;
-    const id = FontiStudio.idPer(materia, nome, nome + '.pdf', ...pdf), l = Stato.prendi<LibroRec>(base);
-    return !Stato.prendi(id) && l?.nome.toLowerCase() === nome.toLowerCase() ? base : id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
+    const id = FontiStudio.idPer(materia, nome, '', nome + '.pdf', ...pdf);
+    return !Stato.prendi(id) && FontiStudio.basi(materia, nome).find(b => Stato.prendi<LibroRec>(b)?.nome.toLowerCase() === nome.toLowerCase()) || id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
   }
 
   /**
@@ -352,14 +352,14 @@ const Centro = (() => {
    * Una fonte scelta dallo studente (B a mano, C indice, D nessuna) vince sulla misura automatica; ancore, indice e prova restano.
    * 24/12 (trovato da D): `l.pdf` sono i file scelti come fonte, non tutto il libro. Qui i PDF si aggiungono, mai si tolgono: prima scegliere una parte
    * sola di un libro in tre faceva sparire le altre due, senza cestino. Nome e materia restano quelli del libro; la misura di una parte non sostituisce
-   * la mappa dell'intero; i PDF di un libro eliminato passano nel cestino del nuovo.
+   * la mappa dell'intero; un libro eliminato torna con i suoi dati (indice, pagine, letture) e i PDF nel cestino, come lo lascia il cestino di oggi.
    */
   function libroDa(materia: string, l: LibroMP, prec?: LibroRec | null): LibroRec {
-    const base: LibroRec = prec && !prec.deleted ? { ...prec } : { id: idLibro(materia, l.nome, l.pdf), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
-    const tolto = prec ? null : typeof Stato === 'undefined' ? null : Stato.rec.get(base.id) as LibroRec & { tolto?: string } | undefined;   // `prendi` non mostra i libri nel cestino
-    if (tolto?.deleted && !tolto.tolto) { const via = [...(tolto.pdfCestino || []), ...(tolto.pdf || []).filter(p => p.id).map((p, pos) => ({ ...p, via: tolto.updatedAt || 0, pos }))]; if (via.length) base.pdfCestino = via; }
+    const id = prec ? '' : idLibro(materia, l.nome, l.pdf), tolto = prec || typeof Stato === 'undefined' ? undefined : FontiStudio.eliminato(id);   // `prendi` non mostra i libri nel cestino
+    const base: LibroRec = prec && !prec.deleted ? { ...prec } : tolto ? { ...tolto, pdf: [], pdfCestino: [...(tolto.pdfCestino || []), ...tolto.pdf.filter(p => p.id).map((p, pos) => ({ ...p, via: tolto.updatedAt || 0, pos }))] }
+      : { id: id || idLibro(materia, l.nome, l.pdf), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
     const lista = base.pdf.slice(), parte = lista.some(p => p.id && !l.pdf.includes(p.nome));
-    for (const nome of l.pdf) { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, i = lista.findIndex(p => p.nome === nome), x = { ...lista[i], nome, ...(sd ? { segmentoDa: sd } : {}) };
+    for (const nome of l.pdf) { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome, l.pdf) : null, i = lista.findIndex(p => p.nome === nome), x = { ...lista[i], nome, ...(sd ? { segmentoDa: sd } : {}) };
       if (i < 0) lista.push(x); else if (!lista[i].id) lista[i] = x; }
     if (lista.length > base.pdf.length && lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));   // U-036: parti in ordine di pagina
     base.pdf = lista;

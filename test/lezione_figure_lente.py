@@ -8,7 +8,7 @@ Build vera dell'artefatto a 360 px, pdf.js vero. Simulati: `sample` (nessuna AI 
 - C file in blocchi piccoli, ognuno rifiutato a turno: la spiegazione arriva subito, senza aspettare i 15 secondi (qui 1,5), e dopo un rifiuto la figura si può riavere;
 - G «Prova di nuovo» dopo un blocco muto o rifiutato: la seconda volta si chiede davvero, e la lezione si apre;
 - H il file dell'app che disegna le figure tarda e poi cade: la figura arriva lo stesso;
-- D figura arrivata tardi: il testo che si legge non si sposta; un avviso con «Mostra» la fa entrare quando lo decide lo studente.
+- D figura arrivata tardi a voce spenta: il testo che si legge non si sposta e il nome diventa toccabile da solo, senza avvisi (N49: niente entra più nella pagina).
 I casi con la voce accesa e Wind nel lettore: lezione_figure_voce.py; la rete lenta: lezione_rete_lenta.py.
 Uso: python3 test/lezione_figure_lente.py"""
 import os, re
@@ -78,12 +78,12 @@ with sync_playwright() as pw:
     ok(len(visti) >= 2, 'C blocchi provati: %d' % len(visti))
     P = "() => [...document.querySelectorAll('.lz-testo > p')].map(p => Math.round(p.getBoundingClientRect().top))"
     ctx, pg, x = prova(IT, 'tardi'); s = pg.evaluate(ATTESE); ok(x[0] is not None and s == [15000] and x[1] == 0, 'D figura lenta: la spiegazione parte da sola dopo 15 s, non prima né dopo (scadute: %s; %s ms, a un decimo)' % (s, x[0]))
-    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2200")); p0 = pg.evaluate(P); pg.evaluate("() => __via()"); m = pg.get_by_role('button', name='Mostra', exact=True); m.wait_for(timeout=15000); ok(pg.get_by_role('button', name='Mostra le figure', exact=True).count() == 1, 'D sparito l avviso resta «Mostra le figure» in fondo alla spiegazione')
-    p1 = pg.evaluate(P); ok(len(p0) == 2 and p0 == p1 and pg.locator('.lz-fig').count() == 0, 'D arrivata tardi: il testo resta dov è e compare «Mostra» (%s, %s)' % (p0, p1))
-    m.click(); pg.wait_for_selector('.lz-testo .lz-fig img', timeout=15000); ok(pg.locator('.lz-rim').count() == 1 and not pg.perr, 'D «Mostra»: figura sotto il suo paragrafo e nome toccabile %s' % pg.perr[:1]); ctx.close()
+    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2200")); p0 = pg.evaluate(P); n0 = pg.locator('.lz-rim').count(); pg.evaluate("() => __via()"); pg.wait_for_selector('.lz-testo .lz-rim', timeout=15000)
+    p1 = pg.evaluate(P); ok(len(p0) == 2 and p0 == p1 and n0 == 0, 'D arrivata tardi: il testo resta dov è (%s, %s)' % (p0, p1))
+    ok(pg.locator('.lz-rim').count() == 1 and pg.locator('.avviso').count() == 0 and pg.locator('.lz-altre').count() == 0 and not pg.perr, 'D il nome è toccabile, senza avvisi né righe in più %s' % pg.perr[:1]); ctx.close()
     # H il file che disegna le figure tarda e poi cade: si richiede una volta, e la figura arriva
     for file in ('pagina-libro.js', 'figure-libro.js'):
-        ctx, pg, x = prova(IT, 'ok', freddo=file); ok(pg.evaluate("() => new Promise(ok => { const t = performance.now(), g = () => document.querySelector('.lz-testo .lz-fig img') || [...document.querySelectorAll('button')].some(b => /^Mostra/.test(b.textContent)) ? ok(true) : performance.now() - t > 12000 ? ok(false) : requestAnimationFrame(g); g(); })") and x[0] is not None and pg.cadute == 1 and not pg.perr, 'H %s cade a metà (%d volta): il testo c è e la figura arriva lo stesso %s' % (file, pg.cadute, pg.perr[:1])); ctx.close()
+        ctx, pg, x = prova(IT, 'ok', freddo=file); ok(pg.evaluate("() => new Promise(ok => { const t = performance.now(), g = () => document.querySelector('.lz-testo .lz-rim')?.fig.i ? ok(true) : performance.now() - t > 12000 ? ok(false) : requestAnimationFrame(g); g(); })") and x[0] is not None and pg.cadute == 1 and not pg.perr, 'H %s cade a metà (%d volta): il testo c è e la figura arriva lo stesso %s' % (file, pg.cadute, pg.perr[:1])); ctx.close()
     # G «Prova di nuovo»: con Drive che torna a rispondere la lezione si apre; con Drive muto l'errore arriva entro il tempo massimo
     ERR = "() => [...document.querySelectorAll('.visore button')].some(b => b.textContent === 'Prova di nuovo')"
     for modo in ('mai', 'muto', 'indice', 'rifiuta'):

@@ -84,6 +84,10 @@ with sync_playwright() as p:
             for i in range(4): q.locator('.sostituita .btn:not(.neutro)').first.click(); q.wait_for_function("n => document.querySelectorAll('.sostituita').length === n", arg=3 - i)
             q.wait_for_function("() => !document.querySelector('.foglio') && !document.querySelector('[data-sostituite]')"); ok(q.evaluate("() => Carte.carte().length") == 5, 'R5 «Annulla» la rimette in elenco; rimesse tutte, il foglio si chiude, la riga sparisce e le carte sono 5')
         q.context.close()
+    # R7 (25/12): con l'elenco aperto la carta viene rimessa da un altro dispositivo: «Lascia così» e «Rimetti» non la rieliminano e non la toccano più
+    for t in ('Lascia così: ', 'Rimetti: '):
+        q = nuovo(b); fila(q); q.evaluate("() => vaiStudio('carte')"); q.locator('[data-sostituite] button').click(); q.locator('.sostituita').first.wait_for(); k = q.evaluate("f => { const r = JSON.parse(JSON.stringify([...Stato.rec.values()].find(x => x.f === f && x.deleted))); delete r.deleted; r.sost = r.updatedAt; r.esito = 'r'; r.updatedAt = Date.now() + 5; Stato.unisci([r], 'unisci', true); return r.id; }", N % 'III')
+        STA = "id => { const r = Stato.rec.get(id); return [!r.deleted, r.updatedAt, r.esito]; }"; p = q.evaluate(STA, k); ora(q); q.get_by_role('button', name=t + N % 'III').click(); q.wait_for_function("() => document.querySelectorAll('.sostituita').length === 3"); r = q.evaluate(STA, k); ok(r == p and r[0], 'R7 «%s» su una carta già rimessa altrove: resta com’è %s' % (t[:-2], [p, r])); q.context.close()
     # R6
     q = dispositivo(b, BASE, Drive()); a_mano(q); q.evaluate("() => { Stato.salva({ id: 'mz-v', type: 'mazzo', nome: 'V', updatedAt: 0 }); Stato.salva({ id: 'cr-v', type: 'carta', mazzo: 'mz-v', tipo: 'base', f: 'D?', r: 'R', updatedAt: 0 }); vaiStudio('carte'); }"); q.wait_for_selector('.mazzo-riga'); q.wait_for_function("() => typeof Taratura !== 'undefined'")
     ok(q.evaluate("() => typeof ImportaCarte") == 'undefined', 'R6 senza carte eliminate da guardare non si scarica niente'); b.close()

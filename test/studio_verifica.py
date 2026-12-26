@@ -28,7 +28,9 @@ def apri(pg):
     pg.evaluate(BANK);pg.evaluate("()=>{const t=trovaScheda('C-3.1.1-1');apriScheda(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_role('button',name='Inizia a studiare',exact=True).click()
 def revisione(pg,n):
-    pg.locator('.visore details').filter(has=pg.get_by_role('button',name='Rivedi domanda '+str(n),exact=True,include_hidden=True)).locator('summary').first.click()
+    # 25/12: si tocca l'inizio della riga, non il centro. «Conferma» ha appena chiuso il foglio e, senza l'avviso «modifica non salvata» che lo sposta (tardi, a macchina carica), stava 5 px più su:
+    # due tocchi in 500 ms nello stesso punto sono un doppio tocco, e l'app scarta apposta il secondo (08-lungo.ts, A-8)
+    pg.locator('.visore details').filter(has=pg.get_by_role('button',name='Rivedi domanda '+str(n),exact=True,include_hidden=True)).locator('summary').first.click(position={'x':10,'y':10})
     pg.get_by_role('button',name='Rivedi domanda '+str(n),exact=True).click()
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(bypass_csp=True,viewport={'width':360,'height':900});pg.on('pageerror',lambda e:err.append(str(e)))

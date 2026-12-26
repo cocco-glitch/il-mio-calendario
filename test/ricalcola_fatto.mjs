@@ -23,7 +23,7 @@ const sb = { console, Math, Date, JSON, Promise, Set, Map, fetch: async () => { 
 vm.createContext(sb);
 const carica = (f, nome) => vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(RAD, 'src', f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + (nome ? '\n;this.' + nome + ' = ' + nome + ';' : ''), sb);
 carica('01-util.ts', 'ymd'); vm.runInContext('this.piuGiorni = piuGiorni; this.daYmd = daYmd;', sb); carica('01-json.ts', 'JsonAI'); carica('01-righecarta.ts'); carica('07-fsrs.ts', 'Fsrs'); carica('07-testopdf.ts', 'TestoPdf'); carica('su-richiesta/07-indicepagine.ts', 'IndicePagine'); carica('07-neuro.ts', 'Neuro');
-carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
+carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-motorepiano.ts', 'MotorePiano'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
 carica('su-richiesta/07-adattapiano.ts', 'AdattaPiano');
 const P = sb.Pianificatore, OGGI = '2026-12-23', ESAME = '2027-01-11';
 
@@ -135,6 +135,35 @@ await t('R7 quiz andato male (sotto il 60%): almeno 2 ripassi con qualunque tagl
   const f = {}; sb.AdattaPiano.conSvolto(PIANO(), f, new Map(), [{ ...qz('U1', 10), ok: 5 }, { ...qz('U2', 10), ok: 6 }, { ...qz('U3', 10), ok: 0 }, lz('U4', 4)], [], OGGI); eq(Object.keys(f).filter(k => /~D$/.test(k)), ['U1~D', 'U3~D']);
   const u = LIBRI.BIO(20), base = { ...fatte(u.slice(0, 4), [1, 3]), 'U1~D': { data: OGGI, quota: 0 } };
   for (const g of [4, 5, 7]) { const r = await crea('BIO', u, { maxOreGiorno: 4, gradino: g, oreFisse: true }, base), n = x => voci(r.piano).filter(v => v.uid === x && v.isRipassoFSRS).length; vero(n('U1') >= 2 && n('U2') === (g === 4 ? 1 : 0), 'gradino ' + g + ': U1 ' + n('U1') + ', U2 ' + n('U2')); }
+});
+await t('R8 settimana finale: mai una revisione degli errori senza la simulazione il giorno prima, da 7 a 40 giorni; se la simulazione è di ieri, ieri è già passato e la revisione resta', async () => {
+  const male = []; let rev = 0, sim = 0, piani = 0;
+  const fins = r => r.piano.giorni.flatMap(g => g.voci.filter(v => /~FIN~/.test(v.k)).map(v => [g.data, v])), giorno = n => sb.ymd(sb.piuGiorni(sb.daYmd(OGGI), n));
+  for (const cod of ['BIO', 'ECO']) for (const n of [3, 12]) for (const ore of [1.5, 4, 8]) for (const libero of [[], [0], [2, 5]]) for (let g = 7; g <= 40; g++) {
+    const data = giorno(g), r = await crea(cod, LIBRI[cod](n), { maxOreGiorno: ore, dataTarget: data, giorniFinale: P.giorniFinaleDi(OGGI, data), finestreSettimanali: [1, 2, 3, 4, 5, 6, 0].filter(x => !libero.includes(x)).map(x => ({ giornoSettimana: x, oraInizio: '08:00', oraFine: '23:00' })) }); if (!r.piano) continue;
+    piani++; const l = fins(r), s = new Set(l.filter(([, v]) => /^📝/.test(v.t)).map(([d]) => d)); sim += s.size;
+    for (const [d, v] of l) if (/^🔍/.test(v.t)) { rev++; if (!s.has(sb.ymd(sb.piuGiorni(sb.daYmd(d), -1)))) male.push([cod, n, ore, 'liberi ' + libero, g + ' giorni', d].join(' ')); }
+  }
+  vero(piani > 600 && rev > 300 && sim > 300, 'la prova copre abbastanza: ' + [piani, rev, sim]); eq(male.length, 0, 'revisioni senza simulazione su ' + piani + ' piani (es. ' + male.slice(0, 3) + ')');
+  // ricalcolo a D−5: la simulazione era ieri (settimana finale di 6) o non c'era (di 5)
+  const tipo = async f => fins(await crea('BIO', LIBRI.BIO(3), { maxOreGiorno: 8, dataTarget: giorno(5), giorniFinale: f, gradino: 1 }, fatte(LIBRI.BIO(3), [1, 2, 3, 4])))[0][1].t.slice(0, 2);
+  eq([await tipo(6), await tipo(5)], ['🔍', '📚'], 'oggi a D−5');
+  // il giorno in più prende la sua parte di argomenti: niente lo stesso set due volte
+  const x = fins(await crea('ECO', LIBRI.ECO(6), { maxOreGiorno: 8, dataTarget: giorno(16), giorniFinale: 5 })).filter(([, v]) => /Set finale di/.test(v.d)).map(([, v]) => (v.d.match(/Chapter \d+/g) || []).sort());
+  vero(x.length >= 2 && x[0].length > 0 && !x[0].some(y => x[1].includes(y)), 'D−5 e D−4 su argomenti diversi: ' + JSON.stringify(x));
+});
+await t('R9 simulazione senza posto (28/12, trovato da G): la nota dice il giorno, non resta una revisione orfana; chi ha posto non legge niente', async () => {
+  const occ = (g, da, a) => ({ inizio: g + 'T' + da, fine: g + 'T' + a }), fa = (cod, o, occupato = []) => P.creaPiano(V(cod, { maxOreGiorno: 6, giorniFinale: 6, ...o }), { oggi: OGGI, adesso: '08:00', unita: LIBRI[cod](4), pid: 'ai-x', rev: 1, occupato: async () => occupato });
+  const tipo = (p, d) => (p.giorni.find(g => g.data === d)?.voci || []).filter(v => /~FIN~/.test(v.k)).map(v => v.t.slice(0, 2)).join(), frase = d => 'Non c’è posto per la simulazione ' + d + ': libera un po’ di tempo quel giorno, poi ricalcola.';
+  for (const cod of ['BIO', 'ECO']) {
+    const base = (await fa(cod, {})).piano; eq([tipo(base, '2027-01-08'), tipo(base, '2027-01-09'), base.nota], ['📝', '🔍', undefined], cod + ' col posto');
+    // due buchi da 40′ (80 liberi, ma nessun blocco intero), 20′, niente
+    for (const x of [[occ('2027-01-08', '08:40', '16:00'), occ('2027-01-08', '16:40', '23:00')], [occ('2027-01-08', '08:20', '23:00')], [occ('2027-01-08', '08:00', '23:00')]]) { const p = (await fa(cod, {}, x)).piano; vero(tipo(p, '2027-01-08') !== '📝', cod + ' l’8 non c’è'); eq(tipo(p, '2027-01-09'), '📚', cod + ' il 9 niente revisione orfana'); vero((p.nota || '').startsWith(frase('dell’8 gennaio')), cod + ': ' + p.nota); }
+    const due = (await fa(cod, {}, [occ('2027-01-08', '08:00', '23:00'), occ('2027-01-05', '08:00', '23:00')])).piano.nota; vero(due.startsWith('Non c’è posto per la simulazione del 5 gennaio e dell’8 gennaio: libera un po’ di tempo in quei giorni, poi ricalcola.'), 'due giorni: ' + due);
+    const altri = (await fa(cod, { finestreSettimanali: [1, 2, 3, 4, 6, 0].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '23:00' })) })).piano; vero((altri.nota || '').startsWith(frase('dell’8 gennaio')), 'venerdì non si studia: la simulazione manca lo stesso, e si dice');
+    const g2 = (await fa(cod, { gradino: 2, oreFisse: true }, [occ('2027-01-08', '08:00', '23:00')])).piano.nota; vero(g2.startsWith('Con questa scelta non c’è posto per la simulazione dell’8 gennaio.'), 'con un taglio: ' + g2);
+  }
+  const uno = (await fa('ECO', { dataTarget: '2027-01-04' }, [occ('2027-01-01', '08:00', '23:00')])).piano; vero((uno.nota || '').startsWith(frase('del 1° gennaio')), 'primo del mese: ' + uno.nota);
 });
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');

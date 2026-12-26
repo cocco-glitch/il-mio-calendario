@@ -14,7 +14,6 @@ from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, MASCOTTE_SPENTA
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-if not os.environ.get('IMC_NO_BUILD'): subprocess.run(['node', 'build.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi()
 err = []
 def ok(c, m):
@@ -160,6 +159,12 @@ with sync_playwright() as pw:
       const dopo = await Lettore.ora().immagine(false), altra = await Lettore.ora().immagine(true);
       immagineLettore = vero; return [c => c, prima === dopo, n, typeof altra].slice(1); }""")
     ok(c and r[0] is True and r[1] == 1, 'lettore: stessa immagine della foto senza ridisegnare la pagina (uguale=%s, disegni=%s; 1 = solo la variante «solo figure»)' % (r[0], r[1]))
+    # 25/12 (D): due libri con lo stesso titolo e lo stesso nome di file: la foto è del PDF citato (la versione è l'impronta dei suoi byte); una versione che non c'è più non mostra la pagina dell'altro
+    pg.evaluate("""async s => { await PdfCache.conserva('locale-qfo', new Uint8Array(s), 'v2'); Stato.salva({ id: 'qf-zanat', type: 'libro', updatedAt: 0, nome: 'Anatomia', materia: 'Statistics', fonte: 'auto', mappa: null,
+      pdf: [{ nome: 'anat.pdf', id: 'locale-qfo', versione: 'v2', pagine: 2 }] }); await Stato.scritto(); }""", pdf(STAT))
+    for cit, rif, v, atteso in (('The standard error is the standard deviation of the sampling distribution of a statistic.', '1', 'v2', True), ('Il nervo mediano nasce dai fasci laterale e mediale del plesso brachiale.', '3', 'v1', True), ('Il nervo mediano nasce dai fasci laterale e mediale del plesso brachiale.', '3', 'v0', False)):
+        d = dom('qfo' + v, 'Domanda ' + v + '?', cit, rif, 'anat.pdf'); d['sourceRef'].update(libro='Anatomia', versione=v); _, c = caso(d)
+        ok(c is atteso, 'due libri omonimi, versione %s: %s (%s)' % (v, 'la foto del suo PDF' if atteso else 'nessuna foto', c))
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

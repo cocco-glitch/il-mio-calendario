@@ -17,6 +17,7 @@ DOMANDA = 'Un corpo di 2 kg cade da 10 m: quale energia cinetica ha al suolo?'
 APRI = """async (q) => { const t = trovaScheda('C-3.1.1-1');
   await QuizApp.apri(t.pk, t.m, t.micro, t.s, () => [{ id: 'u195', sk: t.s.id, t: 'mcq', lv: 'Sbarramento', q, o: ['Dieci', 'Venti', 'Trenta', 'Quaranta'], e: 'x' }],
     { occh: 'Esame', titolo: 'Calcolatrice', modo: 'esame', verifica: true }); }"""
+FOGLIO = "() => [...document.styleSheets].some(s => /quiz-sessione[.]css/.test(s.href || ''))"   # 25/12 (rosso in CI 51700365360): il foglio di stile arriva insieme al quiz, a volte dopo: misurato prima, il pannello non era ancora a destra
 MISURA = """() => { const d = document.querySelector('.qz-pannello'), u = d.querySelector('.calc-tasto[aria-label="Uguale"]').getBoundingClientRect();
   const t = [...d.querySelectorAll('.calc-tasto')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect());
   const q = d.querySelector('.qz-pannello-domanda');
@@ -33,6 +34,7 @@ with sync_playwright() as p:
         pg.evaluate(APRI, DOMANDA)
         pg.get_by_role('button', name='Calcolo', exact=True).click()
         pg.wait_for_selector('.qz-pannello .calc-tasto[aria-label="Uguale"]')
+        pg.wait_for_function(FOGLIO, timeout=15000)
         for sci in (False, True):
             if sci: pg.locator('.qz-pannello .calc-tasto[aria-label="Funzioni scientifiche"]').click(); pg.wait_for_selector('.qz-pannello .calc-sci:not([hidden])')
             m = pg.evaluate(MISURA); et = '%d×%d%s' % (W, H, ' con ƒx' if sci else '')
@@ -48,7 +50,7 @@ with sync_playwright() as p:
     # computer: il pannello resta a destra, alto quanto la finestra (regola invariata)
     pg = b.new_page(viewport={'width': 1280, 'height': 850})
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
-    pg.evaluate(APRI, DOMANDA); pg.get_by_role('button', name='Calcolo', exact=True).click(); pg.wait_for_selector('.qz-pannello .calc-tasto[aria-label="Uguale"]')
+    pg.evaluate(APRI, DOMANDA); pg.get_by_role('button', name='Calcolo', exact=True).click(); pg.wait_for_selector('.qz-pannello .calc-tasto[aria-label="Uguale"]'); pg.wait_for_function(FOGLIO, timeout=15000)
     r = pg.evaluate("() => { const r = document.querySelector('.qz-pannello').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.right)]; }")
     ok(r[0] <= 420 and r[1] >= 1250, '1280: il pannello resta a destra, largo 400 (%s)' % r)
     b.close()

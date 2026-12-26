@@ -162,17 +162,19 @@ const Concetti = (() => {
    * domande assegnate, pagine citate da quelle domande (`cit`), stato di padronanza e il buco più urgente. Meno di MIN_AFFIDABILE
    * domande = il concetto non si può verificare. Le domande senza concetto distinto stanno in una riga di ripiego.
    */
-  function matrice(sk: string, titolo: string, focus: string, domande: { id: string; q: string; giusta?: string; spieg?: string; concetto?: string; cit?: { f: string }[] }[],
-    mem: MemoriaCon[], giorno: string, lingua: LinguaIndice): RigaMatrice[] {
+  function matrice(sk: string, titolo: string, focus: string, domande: { id: string; q: string; giusta?: string; spieg?: string; concetto?: string; cit?: { f: string }[]; sourceRef?: SourceRefN }[],
+    mem: MemoriaCon[], giorno: string, lingua: LinguaIndice, nomeOra: (r: SourceRefN) => string = r => r.libro || ''): RigaMatrice[] {
     const lista = etichette(focus), ass = assegna(sk, titolo, domande, lista, lingua), per = new Map<string, { etichetta: string; ripiego: boolean; ids: typeof domande }>();
     const riga = (e: string, rip: boolean) => { const k = chiave(sk, rip ? null : e); if (!per.has(k)) per.set(k, { etichetta: rip ? 'Domande senza concetto distinto' : e, ripiego: rip, ids: [] }); return per.get(k)!; };
     for (const e of lista) riga(e, false);
     for (const m of mem) if (m && !m.deleted && m.sk === sk && !m.ripiego && String(m.er || '').startsWith('con:')) riga(m.etichetta, false);
     for (const d of domande) { const a = ass.get(d.id); if (a) riga(a.etichetta, a.ripiego).ids.push(d); }
+    // 25/12: la fonte comincia col titolo di allora; con quello di adesso le pagine di un libro rinominato stanno su una riga sola
+    const attuale = (f: string, r?: SourceRefN) => { const v = r?.libro || String(f || '').split(', ')[0]; return v && String(f).startsWith(v) ? nomeOra({ ...r, libro: v }) + String(f).slice(v.length) : f; };
     const memo = new Map(mem.filter(m => m && !m.deleted && m.sk === sk).map(m => [String(m.er).slice(4), m] as [string, MemoriaCon]));
     return [...per.entries()].sort((a, b) => +a[1].ripiego - +b[1].ripiego).map(([k, x]) => {
       const libri = new Map<string, Set<number>>();
-      for (const d of x.ids) for (const c of d.cit || []) { const pg = paginaDa(c.f); if (pg) { const k = pg.libro + (pg.slide ? '\u0001' : ''), l = libri.get(k) || new Set<number>(); l.add(pg.p); libri.set(k, l); } }
+      for (const d of x.ids) for (const c of d.cit || []) { const pg = paginaDa(attuale(c.f, d.sourceRef)); if (pg) { const k = pg.libro + (pg.slide ? '\u0001' : ''), l = libri.get(k) || new Set<number>(); l.add(pg.p); libri.set(k, l); } }
       const pagine = [...libri].map(([k, ps]) => { const v = [...ps].sort((a, b) => a - b), sl = k.endsWith('\u0001');
         return k.replace('\u0001', '') + (sl ? ' slide ' : v.length > 1 ? ' pp. ' : ' p. ') + v.join(', '); });
       const p = stato(memo.get(k), giorno), n = x.ids.length;

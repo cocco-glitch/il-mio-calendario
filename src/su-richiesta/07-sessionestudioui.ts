@@ -345,7 +345,8 @@ const SessioneStudioUI = (() => {
       ].forEach(el => corpo.appendChild(el));
     };
     disegna();
-    foglio({ titolo: 'Metodi di studio', corpo, etichettaSalva: 'Salva', salva: () => { Stato.salva({ ...i, metodi: { ...pref }, carteAuto: ca, suggerisciAppunti: sa, updatedAt: Date.now() }); avviso('Preferenze salvate.'); } });
+    foglio({ titolo: 'Metodi di studio', corpo, etichettaSalva: 'Salva', salva: () => { Stato.salva(Object.assign(i, { metodi: { ...pref }, carteAuto: ca, suggerisciAppunti: sa }));   // `i`, non una copia: solo così Stato.salva sa quali campi sono cambiati qui
+      avviso('Preferenze salvate.'); } });
   }
   return {apri,richiamo,scegli,preferenze,filtraAmbito,metodiPiano};
 })();

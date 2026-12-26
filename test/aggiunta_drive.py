@@ -5,12 +5,13 @@
 - N5 app chiusa a metà: gli entrati restano, riscegliere tutto non fa doppioni;
 - N4 nomi che cambiano solo per punteggiatura, accenti o alfabeto: un libro per file, mai due file diversi insieme in silenzio; «Trattato 1-20», «21-40» sono un libro solo, e si dice in quanti libri;
   un libro che c'era già, anche rinominato, tiene il suo id e riceve la versione nuova; accenti scritti in due modi (Mac e Windows) sono lo stesso nome.
+- N6 rete assente e N7 accesso scaduto a metà aggiunta: entrano tutti, e poi arrivano sull'altro dispositivo una volta sola; N8 quasi omonimi aggiunti in ordine diverso su due dispositivi: nessuno perso (i doppioni sono 6g.1.m, aperta).
 Uso: python3 test/aggiunta_drive.py"""
 import json, os, re, shutil, tempfile
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 from comune import attesa, servi
-from drive_finto import Drive, dispositivo
+from drive_finto import Drive, dispositivo, sync, tutto_su
 
 dist = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'); tmp = tempfile.mkdtemp(); err = []
 def ok(c, m):
@@ -84,6 +85,22 @@ with sync_playwright() as pw:
     pg.evaluate("""async () => { const s = r => Stato.salva({ type: 'libro', updatedAt: 0, materia: 'F', fonte: 'auto', mappa: null, ...r }, true); await s({ id: Biblioteca.idLibro('F', 'Fisica generale'), nome: 'Il mio Fisica', pdf: [{ nome: 'Fisica generale.pdf', id: 'vecchio', pagine: 9 }] }); await s({ id: Biblioteca.idLibro('F', 'Società 2'), nome: 'Società 2', pdf: [] }); }""")
     scegli(pg, 2).click(); pg.locator('dialog button', has_text='È una nuova versione').click(); pg.locator('.foglio [aria-live=polite]', has_text='aggiunti da Drive').wait_for(timeout=15000); r = pg.evaluate("() => Stato.tutti('libro').filter(l => l.pdf.some(p => /^p\\d/.test(p.id || ''))).map(l => [l.id, l.pdf.map(p => p.id), (l.pdf[0].precedenti || []).map(v => v.id)]).sort()")
     ok(r == [['lib-f-fisica-generale', ['p0'], ['vecchio']], ['lib-f-societa-2', ['p1'], []]], 'N4 libri di prima: stesso id, la versione vecchia resta fra le precedenti (%s)' % r); pg.context.close(); srv.shutdown()
+    # N6 rete assente a metà, N7 accesso scaduto a metà (6g.1.e, il caso dell'utente): entrano tutti, si dice, e quando la rete o l'accesso tornano arrivano sull'altro dispositivo una volta sola
+    for nome, giu, su in (('N6 rete caduta', lambda pg, d: pg.evaluate("() => { window.__senzaRete = true; }"), lambda pg, d: pg.evaluate("() => { window.__senzaRete = false; }")),
+                          ('N7 accesso scaduto', lambda pg, d: setattr(d, 'prima', lambda m, u, c: (401, 'Invalid Credentials')), lambda pg, d: setattr(d, 'prima', None))):
+        d = drive(['Unit %d' % i for i in range(1, 21)]); sito, srv, pg = app(d); pg.evaluate(LENTO, 0); t = scegli(pg, 20); t.click(); pg.wait_for_function("() => window.__k >= 5"); giu(pg, d)
+        fine = attesa(lambda: pg.locator('.foglio [aria-live=polite]', has_text='20 PDF aggiunti da Drive').first.wait_for(timeout=15000)); s = pg.evaluate(STATO); e = sync(pg)
+        ok(fine and s == {'libri': 20, 'pdf': 20, 'posto': 20} and e[0] != 'ok', '%s a metà: entrano tutti e 20, nella cartella; la sincronizzazione dice che non va (%s: %s)' % (nome, e[0], str(e[1])[:70]))
+        pg.locator('.foglio button', has_text='Fatto').click(); su(pg, d); tutto_su(pg); q = dispositivo(br, pg.url.split('index.html')[0], d); q.evaluate("() => Drive.sincronizza(false)"); q.evaluate("() => caricaBibliotecaUI()"); ricevuti = attesa(lambda: q.wait_for_function("() => Stato.tutti('libro').filter(l => l.pdf.some(p => /^p\\d/.test(p.id || ''))).length >= 20", timeout=15000))
+        s2 = q.evaluate(STATO); ok(ricevuti and s2 == s, '%s, poi torna: sull’altro dispositivo 20 libri, una volta sola, nella stessa cartella (%s)' % (nome, s2)); ok(not pg.errori and not q.errori, '%s: nessun errore di pagina' % nome); q.context.close(); pg.context.close(); srv.shutdown()
+
+    # N8 (6g.1.m) due dispositivi aggiungono gli stessi file quasi omonimi in ordine diverso, senza vedersi: dopo la sincronizzazione nessuno si perde
+    d = drive(['Week 1', 'Week 1!', 'Week-1', 'Settimana à', 'Settimana a']); sito, srv, x = app(d); y = dispositivo(br, x.url.split('index.html')[0], d); y.evaluate("async () => { await Drive.sincronizza(false); await caricaBibliotecaUI(); }")
+    AGG = "async ord => { const v = ord.map(([id, name]) => ({ id, name: name + '.pdf', mimeType: 'application/pdf' })); scegliFileDrive = async () => v; await BibliotecaUI.daDrive('FIS', ''); }"; F = [['p%d' % i, n] for i, n in enumerate(['Week 1', 'Week 1!', 'Week-1', 'Settimana à', 'Settimana a'])]
+    for pg in (x, y): pg.evaluate("() => { Drive.programma = () => {}; }")
+    x.evaluate(AGG, F); y.evaluate(AGG, F[::-1])
+    for _ in range(3): tutto_su(x); tutto_su(y)
+    TUTTI = "() => Stato.tutti('libro').flatMap(l => l.pdf.filter(p => /^p\\d/.test(p.id || '')).map(p => [p.id, l.id])).sort()"; a, b = x.evaluate(TUTTI), y.evaluate(TUTTI); ok(a == b and {z[0] for z in a} == {'p0', 'p1', 'p2', 'p3', 'p4'}, 'N8 quasi omonimi in ordine diverso su due dispositivi: nessun PDF perso, uguale dalle due parti (LIMITE NOTO 6g.1.m: %d PDF stanno in due libri)' % (len(a) - 5)); x.context.close(); y.context.close(); srv.shutdown()
     br.close()
 shutil.rmtree(tmp, ignore_errors=True)
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]

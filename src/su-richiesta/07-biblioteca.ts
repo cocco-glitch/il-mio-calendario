@@ -52,9 +52,10 @@ const Biblioteca = (() => {
   const libri = () => Stato.tutti<LibroRec>('libro');
   const pdfDi = (id: string) => { for (const l of libri()) for (const p of l.pdf || []) if (p.id === id) return p; return undefined; };
   /** Il PDF di un materiale: dalla cache del dispositivo («locale-…») o da Drive. */
-  async function file(id: string): Promise<{ blob: Blob; nome: string }> {
+  async function file(id: string): Promise<{ blob: FilePdf; nome: string }> {
     const p = pdfDi(id);   // U-051: anche Drive passa da PdfCache (una sola copia, versione = modifiedTime)
-    return { blob: new Blob([await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined) as unknown as BlobPart]), nome: p ? p.nome : id };
+    const x = await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined);
+    return { blob: filePdf(x), nome: p ? p.nome : id };
   }
   /** Testo delle pagine utili all'indice (spostata qui da MappaPiano: legge anche i PDF del dispositivo). */
   type Controllo = { fermo(): boolean; passo(t: string): void };
@@ -105,18 +106,22 @@ const Biblioteca = (() => {
    * libro diviso, non con «Scelgo io le pagine». Restituisce il libro salvato, o null se non c'era niente da misurare o i numeri non si leggono.
    */
   async function misuraLettore(l: LibroRec, pdf: PdfLibro, d: any, chiuso: () => boolean): Promise<LibroRec | null> {
-    const r = Stato.prendi<LibroRec>(l.id) || l;
-    if (r.mappa?.tratti.length || r.fonte === 'nessuna' || pdf.segmentoDa || !pdf.id || pdf.id !== (r.indicePdf || (r.pdf.find(x => x.id) || {} as PdfLibro).id)) return null;
+    const r = Stato.prendi<LibroRec>(l.id);
+    if (!r || r.mappa?.tratti.length || r.fonte === 'nessuna' || pdf.segmentoDa || !pdf.id || pdf.id !== (r.indicePdf || (r.pdf.find(x => x.id) || {} as PdfLibro).id)) return null;
     const m = await misura(d, await etichette(d), { fermo: chiuso, passo: () => undefined });
     return m && !chiuso() ? salvaMappa(r, x => MappaLibro.conMisura(x, m)) : null;
   }
+  /** 28/12: si riparte sempre dal libro com'è adesso. Salvare la copia presa prima dell'attesa faceva ricomparire su tutti i dispositivi un libro eliminato intanto. Test: test/libro_altrove.py */
   async function salvaMappa(l: LibroRec, cambia: (r: LibroRec) => LibroRec): Promise<LibroRec> {
-    const r = cambia(Stato.prendi<LibroRec>(l.id) || l);
-    await Stato.salva(r); return r;
+    const c = Stato.prendi<LibroRec>(l.id); if (!c) { nonCe('libro'); return l; }
+    const r = cambia(c); await Stato.salva(r); return r;
   }
   async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo, out?: Map<string, MappaPag | null>, materia = ''): Promise<FonteTesto | null> {
     // 04/12: indice già estratto e mappa delle pagine → i piani lo usano così (pagine del PDF), senza riaprire il file
     let p = pdfDi(id); const mio = (x: LibroRec) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
+    // 6g.1.y: un PDF di Drive qui ha solo il suo id: il nome del libro lo dice Drive. Se non risponde vale l'id, e il nome arriva alla lettura dopo (anche per i libri nati prima del 25/12)
+    const piano = materia && !dalPdf, nudo = libri().find(l => l.nome === id), vero: string = piano && (nudo || !p) && !id.startsWith('locale-') && (await Drive.api('files/' + id, { query: { fields: 'name' } }).catch(() => 0)).name || id;
+    if (nudo && vero !== id) await salvaMappa(nudo, l => ({ ...l, nome: vero.replace(/\.pdf$/i, '') }));
     // 04/12 (M2): un libro con l'indice salvato usa SEMPRE quello (mai il vecchio lettore dei piani); la mappa si completa qui
     const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && mio(x));
     // l'indice salvato ha solo argomenti (2.1, 2.2): il capitolo «2» si rimette in testa ai suoi, per «Solo capitoli» dei piani
@@ -141,7 +146,7 @@ const Biblioteca = (() => {
     let pagine: string[] = [], coda: string[] = [], numPagine = 0, codaDa = 0, ocr = false, etichette: Array<string | null> | null = null, stampati: MappaPag | null = null;
     await TestoPdf.con(blob, async pdf => {
       try { etichette = await pdf.getPageLabels(); } catch (_) { /* PDF senza numeri di pagina */ }
-      if (p ? !p.segmentoDa : materia && !dalPdf) stampati = await misura(pdf, etichette, ctl);
+      if (p ? !p.segmentoDa : piano) stampati = await misura(pdf, etichette, ctl);
       const N = numPagine = pdf.numPages;   // lotti da 4; «righe»: una voce d'indice per riga
       const lotto = (a: number) => { ferma(ctl); if (ctl) ctl.passo('pagina ' + a + ' di ' + N); return Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe'))); };
       for (let a = 1; a <= Math.min(N, 40); a += 4) {
@@ -157,24 +162,26 @@ const Biblioteca = (() => {
     });
     const f: FonteTesto = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette }; if (out) out.set(id, stampati);
     // 04/12 (intervento 5): un PDF del piano fuori dalla Biblioteca ci entra (stessa materia): un solo lettore d'indice per tutti
-    if (!p && materia && !dalPdf) { await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, t, nome); await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id); }
+    if (!p && piano) { await caricaFontiStudio(); await Stato.salva(FontiStudio.dalPiano(materia, id, vero, numPagine)); p = pdfDi(id); f.nome = p!.nome; }
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
     const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
     if (lib) try { await salvaIndice(lib, id, f, stampati); const l1 = pronto(); if (l1) return sintetico(l1); } catch (e) { console.warn('[biblioteca] indice', e); }
     return f;
   }
   /** Argomenti dell'indice (chunk indice-libro.js) e, se il PDF ha i numeri di pagina, mappa delle pagine, salvati sul libro. */
-  async function salvaIndice(l: LibroRec, id: string, f: FonteTesto, stampati?: MappaPag | null): Promise<VoceIndice[]> {
+  async function salvaIndice(l: LibroRec, id: string, f: FonteTesto, stampati?: MappaPag | null, era = JSON.stringify(l.indice)): Promise<VoceIndice[] | null> {
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
     let out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);   // la pagina d'indice ha già ≥ 3 righe: bastano anche 2 argomenti
     // U-204: rileggendo l'indice dopo una versione nuova del PDF si rimisura anche la mappa (prima restava quella vecchia)
-    const r = Stato.prendi<LibroRec>(l.id) || l;
+    let r = Stato.prendi<LibroRec>(l.id) || l;
     // 157: indice illeggibile → segnalibri del PDF (chunk indice-segnalibri.js, solo qui)
     if (!out.length && !f.bib) { await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined'); const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa; out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp));
       // R3 (20/12): senza mappa le pagine dei segnalibri SONO pagine del PDF (un PDF senza etichette ha solo i numeri del lettore):
       // la mappa «pagina = pagina» si salva con l'indice, così nessuno chiede «A che pagina del PDF inizia?» su un numero già del PDF
       if (!mp && out.length && f.numPagine) stampati = IndiceSegnalibri.paginePdf(f.numPagine); }
     if (!out.length) return [];
+    // 28/12: la lettura dura secondi. Si riparte dal libro com'è adesso; null = eliminato, o indice cambiato intanto (pagine corrette a mano): resta com'è
+    r = Stato.prendi<LibroRec>(l.id)!; if (!r || JSON.stringify(r.indice) !== era) return null;
     const m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
     await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);
     return out;
@@ -186,11 +193,12 @@ const Biblioteca = (() => {
    * la mappa pagina stampata → pagina PDF: quiz, piani e lettore li riusano senza ricaricare il PDF.
    */
   async function estraiIndice(l: LibroRec, ctl?: Controllo): Promise<VoceIndice[]> {
+    const era = JSON.stringify(l.indice);
     for (const p of l.pdf || []) {
       if (!p.id) continue;
       const f = await leggiFonte(p.id, true, ctl, mis); ferma(ctl);   // interrotto: niente salvataggio a metà
-      const out = f ? await salvaIndice(l, p.id, f, mis.get(p.id)) : [];
-      if (out.length) return out;
+      const out = f ? await salvaIndice(l, p.id, f, mis.get(p.id), era) : [];
+      if (!out || out.length) return out || [];
     }
     return [];
   }
@@ -224,5 +232,14 @@ const Biblioteca = (() => {
     });
   }
 
-  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli };
+  /**
+   * U-165 (qui e non in biblioteca-pagina.js, al tetto di 8 KB): con una ricerca della Biblioteca che non sta tutta nel
+   * titolo, il primo argomento dell'indice che la contiene, per la riga del libro.
+   */
+  function capitolo(l: LibroRec, cerca: string): string {
+    const n = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
+    const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
+    return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
+  }
+  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti, scegli, capitolo };
 })();

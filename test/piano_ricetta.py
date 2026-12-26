@@ -32,7 +32,7 @@ LIBRI = """async () => { await caricaFontiStudio();
     pdf: [{ nome: 'Manuale.pdf', id: 'pdfG', versione: 'a'.repeat(64), pagine: 3 }] }, true);
   Stato.salva({ id: 'lib-mankiw', type: 'libro', updatedAt: 0, nome: 'Principles of Economics', materia: 'Economics', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Econ-1.pdf', id: 'pdfE1', versione: 'b'.repeat(64), pagine: 100 }, { nome: 'Econ-2.pdf', id: 'pdfE2', versione: 'c'.repeat(64), pagine: 80, segmentoDa: 101 }] }, true); }"""
-CREA = """async () => { await Studio.pronto();
+CREA = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); await Studio.pronto();
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: 'Potenziale di membrana', prereq: [], densita: 3, minutiBase: 120, concettiChiave: [], fileId: 'pdfG', nomeFile: 'Manuale.pdf', pagine: [1, 3] },
     { uid: 'U2', titolo: 'Market equilibrium', prereq: [], densita: 3, minutiBase: 120, concettiChiave: [], fileId: 'pdfE2', nomeFile: 'Econ-2.pdf', pagine: [1, 2] },

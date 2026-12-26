@@ -69,14 +69,15 @@ const Notifiche = (() => {
     const fine = adesso + FINESTRA, T = tipi(), i = imp(), out: Da[] = [];
     const metti = (d: Da) => { d.at = fuoriSilenzio(d.at); if (d.at > adesso + 15000 && d.at <= fine) out.push(d); };
     if (T.promemoria) {
-      for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + 86400000))) {
+      for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + avantiAvvisi(1)))) {
         const priv = privata(o.ev.categoriaId);
-        for (const min of o.ev.promemoria || []) {
+        for (const min of minutiAvvisi(o.ev)) {
           // K-03: il testo si calcola sull'orario vero di invio (dopo il silenzio): «tra 15 min», «iniziato alle 7:00», «era alle 23:30 del 12/11».
+          // 26/12 (D): anche «oggi/domani» si conta da `at`: preparata la sera prima, la mattina dell'esame diceva «domani», e a ogni cambio di giorno ripartiva.
           // Che un evento nel silenzio arrivi comunque alla fine del silenzio è una scelta già presa (test f1): resta.
           const at = fuoriSilenzio(o.inizio.getTime() - min * 60000), resta = Math.round((o.inizio.getTime() - at) / 60000);
           const finito = at >= o.fine.getTime() && o.fine > o.inizio, altroGiorno = ymd(new Date(at)) !== ymd(o.inizio);
-          const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio) : resta < 0 ? (finito ? 'era' : 'iniziato') + ' alle ' + hm(o.inizio) + (altroGiorno ? ' del ' + o.inizio.getDate() + '/' + (o.inizio.getMonth() + 1) : '') : (resta === 0 ? 'adesso' : (resta < 60 ? 'tra ' + resta + ' min' : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio)));
+          const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio, new Date(at)) : resta < 0 ? (finito ? 'era' : 'iniziato') + ' alle ' + hm(o.inizio) + (altroGiorno ? ' del ' + o.inizio.getDate() + '/' + (o.inizio.getMonth() + 1) : '') : (resta === 0 ? 'adesso' : (resta < 60 ? 'tra ' + resta + ' min' : dataRelativa(o.inizio, new Date(at)).toLowerCase() + ' alle ' + hm(o.inizio)));
           metti({ chiave: 'ev:' + o.ev.id + ':' + o.chiave + ':' + min,   // U-016: l'id dell'evento nella chiave (due eventi dello stesso giorno con lo stesso preavviso si sovrascrivevano)
              at, titolo: priv ? 'Promemoria' : o.ev.titolo, testo: priv ? 'Hai un impegno ' + quando : quando + (o.ev.tuttoIlGiorno || resta < 0 ? '' : ' · ore ' + hm(o.inizio)) + (o.ev.luogo && !priv ? ' · ' + o.ev.luogo : ''), tag: 'bell' });
         }
@@ -132,7 +133,7 @@ const Notifiche = (() => {
         visti.add(id);
         if (reg && !reg.deleted && reg.h === h) continue;
         // Cambiata e la vecchia è ancora in attesa: subito dopo il vecchio orario la sostituisco in silenzio.
-        if (reg && !reg.deleted && reg.at > adesso && reg.at !== d.at) { await invia({ chiave: d.chiave, at: reg.at + 5000, titolo: '↪ ' + reg.titolo, testo: 'Spostato: ' + dataRelativa(new Date(d.at)).toLowerCase() + ' alle ' + hm(new Date(d.at)), prio: 1 }); inviati++; }
+        if (reg && !reg.deleted && reg.at > adesso && reg.at !== d.at) { await invia({ chiave: d.chiave, at: reg.at + 5000, titolo: '↪ ' + reg.titolo, testo: 'Spostato: ' + dataRelativa(new Date(d.at), new Date(reg.at)).toLowerCase() + ' alle ' + hm(new Date(d.at)), prio: 1 }); inviati++; }
         await invia(d); inviati++;
         Stato.salva({ id, type: 'notifica', updatedAt: 0, at: d.at, h, titolo: d.titolo, k: d.chiave } as NotificaReg, true);
       }

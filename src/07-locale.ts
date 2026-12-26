@@ -226,8 +226,9 @@ const Locale = (() => {
   // ---------- didascalie (struttura del libro, IT/EN) ----------
   /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
    *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori.
+   *  25/12: «Figura 2.2 mostra…» è un rimando (il numero si legge intero, mai «2» seguito da un punto); il testo incollato a un numero a punti («2.1Il cuore») e «2.1 (continua)», «2.1 (a) Il…» restano didascalie.
    *  L5 (16/12): l'unica regola delle pagine con figura, per la lezione e per Wind nel lettore (qui da lettore.js dal 20/12). */
-  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
+  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:(?:[.\-–]\d+)*[a-z]?(?=\s*(?:[.–-](?!\d)|[:—|])|\s+[A-ZÀ-Ý]|$)|(?:[.\-–]\d+)+(?:[a-z]{2}|[A-ZÀ-Ý]['’]?[A-Za-zÀ-ÿ]|[A-Z](?=[.:]|\s+[A-ZÀ-Ý]|$)|\s*\((?:cont|segue|[A-ZÀ-Ý][a-zà-ÿ]|[A-Za-z]\)\s*[A-ZÀ-Ý])))/;
   /** 20 (voce 128): i crediti dell'immagine («Image credit: …», «(Credit: …)», «Fonte: …», «Photo: …») non sono la didascalia. */
   const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
   /** R2 (didascalie a due colonne, 20/12): un'etichetta attaccata senza spazio a una parola minuscola («Figura 19.18cioè circa…»,
@@ -427,22 +428,8 @@ const Locale = (() => {
     const f = def && PLUGIN[def.pluginLocaleId]; if (!f) return null;
     try { return f({ scelta: taglia(c.scelta), corretta: taglia(c.corretta), domanda: taglia(c.domanda), opzioni: c.opzioni }); } catch (_) { return null; }
   }
-  /** Valuta una risposta aperta su una rubrica di punti chiave (sovrapposizione delle radici, pesata IDF tipo BM25). */
-  function rubrica(testo: string, punti: string[]): { punteggio: number; coperti: string[]; mancanti: string[] } {
-    const parole = (t: string) => n2(t).split(/\W+/).filter(w => w.length > 3 && !STOP.has(w)).map(radice);
-    const r = new Set(parole(testo)), docs = punti.map(p => new Set(parole(p)));
-    const df = new Map<string, number>(); docs.forEach(d => d.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
-    const idf = (w: string) => Math.log(1 + (punti.length - (df.get(w) || 0) + 0.5) / ((df.get(w) || 0) + 0.5));
-    const coperti: string[] = [], mancanti: string[] = [];
-    punti.forEach((p, i) => {
-      const ws = Array.from(docs[i]); if (!ws.length) { coperti.push(p); return; }
-      const tot = ws.reduce((s, w) => s + idf(w), 0), ok = ws.filter(w => r.has(w)).reduce((s, w) => s + idf(w), 0);
-      (tot && ok / tot >= 0.5 ? coperti : mancanti).push(p);
-    });
-    return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
-  }
 
   return { trattoFonte,
     didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
-    formula, damerau, diagnosticaPerArchetipo, rubrica};
+    formula, damerau, diagnosticaPerArchetipo, n2, STOP};
 })();

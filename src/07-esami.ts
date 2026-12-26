@@ -39,11 +39,11 @@ function testoVoto(x?: EsitoEsame): string {
 }
 /** Gli esami di prima della funzione non si chiedono in Oggi (voto già saputo, nessuna fotografia presa prima): si compilano da Progressi. */
 const ESITO_DAL = '2026-12-22';
-/** Cosa chiedere adesso in Oggi: il questionario da 2 ore dopo l'inizio (senza ora: dalle 18) per 30 giorni; il voto da 7 giorni dopo, fino a 60. */
+/** Cosa chiedere adesso in Oggi: il questionario da 4 ore dopo l'inizio (25/12: tre prove da 50 minuti e le pause; senza ora: dalle 18) per 30 giorni; il voto da 7 giorni dopo, fino a 60. */
 function esameDaChiedere(): { e: EsameNoto; voto: boolean } | null {
   const ora = Date.now(), k = ymd(new Date());
   for (const e of esamiTutti().sort((a, b) => b.data < a.data ? -1 : 1)) {
-    const g = -giorniA(e.data); if (g < 0 || g > 60 || e.data < ESITO_DAL || ora < (e.ora ? inizioEsame(e) + 72e5 : daDt(e.data + 'T18:00').getTime())) continue;
+    const g = -giorniA(e.data); if (g < 0 || g > 60 || e.data < ESITO_DAL || ora < (e.ora ? inizioEsame(e) + 144e5 : daDt(e.data + 'T18:00').getTime())) continue;
     const x = esitoDi(e); if (x && (x.stato === 'saltato' || x.finoA && x.finoA > k)) continue;
     if (!x || x.stato === 'rimandato') { if (g <= 30) return { e, voto: false }; } else if (!x.voto && g >= 7) return { e, voto: true };
   }

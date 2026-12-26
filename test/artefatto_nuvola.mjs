@@ -36,7 +36,7 @@ function dbFinto(iniziali = {}) {
 }
 
 sandbox.n = 0;
-function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, memoria = {} } = {}) {
+function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, memoria = {}, extra = {} } = {}) {
   const ls = { ...memoria }, stato = new Map(locali.map(r => [r.id, r])), unioni = [], cambi = [], avvisi = [];
   const Stato = {
     unisci(est) { unioni.push(est.length); let n = 0; for (const e of est) { if (e.deleted && e.scaduta && !stato.has(e.id)) continue;   // come Stato.unisci: lapidi scadute già ripulite
@@ -53,6 +53,7 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
     // 🟡 2 del ponte: unione.js vero (Riepilogo), caricato come fa caricaChunk nell'app
     caricaChunk: async (file, pronto) => { if (!pronto()) vm.runInContext(readFileSync('dist/' + file, 'utf8'), ctx); },
   };
+  Object.assign(ctx, extra);
   const dev = 'dev-' + ++sandbox.n; ctx.Privacy = { idDispositivo: () => dev };   // un dispositivo per sandbox (C-16: i timbri sono per dispositivo)
   vm.createContext(ctx); vm.runInContext('let IB', ctx);   // N34: la firma della build, dichiarata in app.js
  
@@ -404,6 +405,24 @@ await t('C-18: record più nuovo che questa app non sa leggere: riscrivendo il s
   const s0 = sandbox({ db: dbFinto().db }), [a2] = stessoPacco(s0.A, 'o', 1), { f, X } = await coppia(() => [rec('o', 10), rec(a2, 1)]), p = C + '/' + X.A.paccoDi('o');
   f.docs.get(p).r.o = rec('o', 20, { titolo: 'NUOVA' }); const metti = X.stato.set.bind(X.stato); X.stato.set = (k, r) => (r.titolo === 'NUOVA' ? X.stato : metti(k, r));   // come riparaRec: messo da parte
   X.stato.set(a2, rec(a2, 30)); await X.A.sincronizza(); vero(f.docs.get(p).r.o.titolo === 'NUOVA' && f.docs.get(p).r[a2].updatedAt === 30, JSON.stringify(f.docs.get(p).r.o));
+});
+/** Orologio a mano: `avanti(ms)` fa scattare i timer uno alla volta e aspetta le promesse. */
+function orologio() {
+  let ora = 1.8e12, n = 0; const coda = new Map(), quiete = async () => { for (let i = 0; i < 40; i++) await new Promise(setImmediate); };
+  class D extends Date { constructor(...a) { super(...(a.length ? a : [ora])); } static now() { return ora; } }
+  return { extra: { Date: D, setTimeout: (g, ms = 0) => { coda.set(++n, [ora + ms, g]); return n; }, clearTimeout: i => coda.delete(i) },
+    async avanti(ms) { const fine = ora + ms; for (;;) { const p = [...coda].filter(([, x]) => x[0] <= fine).sort((a, b) => a[1][0] - b[1][0])[0]; if (!p) break; coda.delete(p[0]); ora = Math.max(ora, p[1][0]); p[1][1](); await quiete(); } ora = fine; await quiete(); } };
+}
+await t('E8 (24/12): mentre la voce della lezione legge la sync aspetta; finita la voce parte entro 3 s; dopo 5 minuti di voce parte lo stesso', async () => {
+  const f = dbFinto({}), o = orologio(), voce = { parla: false }, s = sandbox({ db: f.db, locali: [rec('a', 1)], extra: { ...o.extra, LezioneVoce: voce } }), n = () => f.scritture.length;
+  const cambia = u => { s.stato.set('a', rec('a', u)); s.A.programma(); };
+  s.A.programma(); await o.avanti(2900); vero(n() === 0, 'prima di 3 s'); await o.avanti(200); vero(n() === 1, 'senza voce dopo 3 s: ' + n());
+  voce.parla = true; cambia(2); await o.avanti(60000); vero(n() === 1, 'scritto mentre legge: ' + n());
+  voce.parla = false; await o.avanti(3000); vero(n() === 2, 'finita la voce non è partita entro 3 s: ' + n());
+  voce.parla = true; cambia(3); for (let i = 0; i < 29; i++) { await o.avanti(10000); cambia(4 + i); }   // una modifica ogni 10 s non sposta il limite
+  vero(n() === 2, 'prima dei 5 minuti: ' + n()); await o.avanti(14000); vero(n() === 3, 'oltre 5 minuti di voce la copia non parte: ' + n());
+  cambia(99); await o.avanti(60000); vero(n() === 3, 'dopo un salvataggio l’attesa non ricomincia: ' + n()); voce.parla = false; await o.avanti(3000);
+  vero(n() === 4 && Object.values(f.docs.get(C + '/' + s.A.paccoDi('a')).r)[0].updatedAt === 99, 'l’ultima modifica non arriva: ' + n());
 });
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

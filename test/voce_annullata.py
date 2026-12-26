@@ -64,6 +64,10 @@ with sync_playwright() as pw:
         ctx, pg = pagina(ritardo=ritardo, tipo=tipo); r = pg.evaluate(DICI, [A, B, 400]); ok(r['interi'][-4:] == B and abs(r['ritardo']) < 60 and r['x'] is not False and len(r['interi']) == 4 and not pg.perr, 'D quiz, fine dell annullata dopo %d ms (%s): %s' % (ritardo, tipo, r)); ctx.close()
     # N: voce che non manda mai `start`; niente da annullare = nessuna attesa in più
     ctx, pg = pagina(senzaStart=True, ms=30); r = pg.evaluate(DICI, [A, B, 900]); ok(r['interi'] == B and abs(r['ritardo']) < 60, 'N senza `start`: ogni frase una volta sola %s' % r); ctx.close()
+    # frasi vere brevissime dopo un'interruzione: la fine vera arriva presto ma non è quella falsa, quindi si sentono una volta sola. 16 ms a lettera = il doppio della velocità di una voce a 2×
+    for corta in ('Sì.', 'Osmosi.'):
+        for ritardo in (0, 200):
+            ctx, pg = pagina(ritardo=ritardo, ms=16); r = pg.evaluate(DICI, [A, [corta], 400]); u = pg.evaluate("c => __udito.filter(x => x.t === c).length", corta); ok(u == 1 and r['interi'][-1:] == [corta] and r['x'] is not False and not pg.perr, 'N «%s» dopo un interruzione, fine dell annullata a %d ms: detta %d volta %s' % (corta, ritardo, u, r['interi'])); ctx.close()
     ctx, pg = pagina(); r = pg.evaluate(DICI, [['Sì.'], ['No.'], 700]); ok(r['interi'] == ['Sì.', 'No.'] and r['attesa'] < 80, 'N niente da annullare: parte subito (%s ms)' % r['attesa']); ctx.close()
     b.close()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); srv.shutdown(); raise SystemExit(bool(err))

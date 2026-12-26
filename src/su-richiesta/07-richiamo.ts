@@ -36,15 +36,15 @@ const RichiamoFinale = (() => {
       }},'Concludi richiamo'))});
   }
   /** 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): lo stesso richiamo, a fine lezione L1 del piano. «Confronta»: concetti chiave
-   *  dell'unità trovati nel testo, a 0 token, con le radici di 5 lettere delle parole lunghe (regola di lingua, vale per IT ed EN). */
+   *  dell'unità trovati nel testo, a 0 token, con la stessa funzione delle risposte aperte del quiz (Rubrica). */
   function lezione(p:PkPianoAI,v:VocePianoAI):void{
     const u=(p.unita||[]).concat(p.unitaFuori||[]).find(x=>x.uid===v.uid),tit=u?.titolo||v.t,id='lez:'+v.k,pg=v.sorgenteRef?.pagine||[];
     const campo=h('textarea',{rows:7,'aria-label':'Testo del richiamo'}) as HTMLTextAreaElement,esito=h('ul.rich-esito');
-    const rad=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>4).map(w=>w.slice(0,5));
     const f=foglio({titolo:'Richiamo · '+RICHIAMO_LEZIONE.min+' min',corpo:h('div.modulo',null,h('p',null,tit),
       h('p.piccolo',null,'Libro chiuso: scrivi 3–5 concetti e una domanda d’esame (domanda :: risposta diventa una flashcard).'),campo,
-      h('button.btn.neutro',{onclick:()=>{const t=new Set(rad(campo.value));esito.replaceChildren(...(u?.concettiChiave||[]).map(x=>{const r=rad(x);
-        return h('li',null,(r.filter(w=>t.has(w)).length*2>=r.length?'✓ ':'○ ')+x);}),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));}},'Confronta'),esito,
+      h('button.btn.neutro',{onclick:()=>void caricaChunk('studio-verifica.js',()=>typeof Rubrica!=='undefined').then(()=>caricaProblemi().catch(()=>0)).then(()=>{if(typeof Rubrica==='undefined')return;
+        const cc=u?.concettiChiave||[],r=Rubrica.valuta(campo.value,cc);
+        esito.replaceChildren(...cc.map(x=>{const d=r.dubbi.find(y=>y[0]===x);return h('li',null,(r.coperti.includes(x)?'✓ ':d?'? ':'○ ')+x+(d?'. '+d[1]:''));}),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));},(e:Error)=>avviso('Non disponibile: '+e.message+'.'))},'Confronta'),esito,
       h('button.btn',{onclick:()=>{const ap=Appunti.daRichiamo(id,campo.value,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
   }
   return { apri, lezione };

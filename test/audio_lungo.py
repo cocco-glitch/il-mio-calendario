@@ -103,7 +103,7 @@ with sync_playwright() as p:
     r = pg.evaluate(PARTI); ok(len(r) >= 2 and all(x[0] < 24 * 1048576 and x[1] > 60 for x in r), 'F wav lungo fino a Groq: parti [byte, secondi] %s' % r[:9])
     v = pg.evaluate(DUBBIO, fine); ok(v['ascolti'] == v['parti'], 'E prima passata: %d parti' % v['parti']); ok(0 < v['secondi'] < fine / 8, 'E secondo ascolto: %d s su %d' % (v['secondi'], fine)); ok(v['v2'] == v['attesa'], 'E arrivano le stesse parole che dal riascolto intero (%s)' % v['v2'])
     # C: byte che non sono audio, salvati come registrazione
-    pg.evaluate("() => Registrazioni.aggiungi({ id: 'reg-1', nome: 'Lunga', tipo: 'audio/mp4', n: 0, quando: '2026-12-24T08:00:00' }, new Blob([new Uint8Array(25 * 1048576)])).then(() => lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}))"); pg.locator('.dialogo button', has_text='Trascrivi «').click()
+    pg.evaluate("() => Registrazioni.aggiungi({ id: 'reg-1', nome: 'Lunga', tipo: 'audio/mp4', n: 0, quando: '2026-12-24T08:00:00' }, new Blob([new Uint8Array(25 * 1048576)])).then(() => lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}))"); pg.locator('.dialogo button', has_text='Registrazioni salvate').click(); pg.locator('.reg-riga').get_by_role('button', name='Trascrivi').click()
     pil = pg.locator('.audio-pillola', has_text='troppo lungo'); pil.wait_for(timeout=15000); ok('resta salvato' in pil.inner_text(), 'C lo dice, e l’audio resta salvato (%s)' % pil.inner_text()[:90].replace('\n', ' '))
     with pg.expect_download() as d: pil.get_by_role('button', name='Scarica').click()
     ok(d.value.suggested_filename == 'Lunga.mp4' and os.path.getsize(d.value.path()) == 25 * 1048576, 'C «Scarica» dà il file intero (%s)' % d.value.suggested_filename)

@@ -16,15 +16,12 @@ type FnSample = (input: TurnoSample[], o: OpzSample) => Promise<RispSample>;
 type ScelteMotore = { modo: 'auto' | 'manuale'; genera: LivelloSample; revisione: LivelloSample; rapide: LivelloSample; paralleli: number };
 
 const Artefatto = (() => {
-  let scaricatore: Promise<ScaricatoreClaude | null> | null = null;
-  /** La capacità si chiede una volta sola; se il visore non risponde in 15 s si considera assente. */
+  // 26/12: niente memoria nostra sulle capacità: `use` la tiene già il visore, e richiederla è gratis e senza consensi. Può rispondere dopo più di 60 s: l'attesa scaduta
+  // qui restava «assente» fino alla riapertura, ora vale per quella volta e il tentativo dopo riaspetta la stessa risposta. Test: guasto_una_volta.py
   function prendiScaricatore(): Promise<ScaricatoreClaude | null> {
     const c = claudeRuntime();
     if (!c) return Promise.resolve(null);
-    return scaricatore || (scaricatore = Promise.race([
-      c.use('downloads').then(d => (d && typeof (d as ScaricatoreClaude).save === 'function' ? d as ScaricatoreClaude : null)),
-      new Promise<null>(ok => setTimeout(() => ok(null), 15000)),
-    ]).catch(() => null));
+    return conTempo(c.use('downloads').then(d => (d && typeof (d as ScaricatoreClaude).save === 'function' ? d as ScaricatoreClaude : null)), 15e3);
   }
   /** Un rifiuto dell'utente nella finestra del visore non è un errore da mostrare. */
   const rifiutato = (e: unknown): boolean => /declin|cancel|abort|denied/i.test(String((e as { code?: string; message?: string } | null)?.code
@@ -126,11 +123,10 @@ const Artefatto = (() => {
     try { return await fn(); } finally { inVolo--; pompa(); }
   }
 
-  let motore: Promise<FnSample | null> | null = null;
   function prendiMotore(): Promise<FnSample | null> {
     const c = claudeRuntime();
     if (!c) return Promise.resolve(null);
-    return motore || (motore = c.use('sample').then(f => (typeof f === 'function' ? f as FnSample : null), () => null));
+    return c.use('sample').then(f => (typeof f === 'function' ? f as FnSample : null), () => null);
   }
   type ErrSample = { code?: string; reason?: string; message?: string };
   const errore = (msg: string, extra: object = {}) => Object.assign(new Error(msg), extra);
@@ -255,7 +251,8 @@ const Artefatto = (() => {
     return spazio || (spazio = (async () => {
       const [db, utente] = await Promise.all([conTempo(c.use('db') as Promise<NuvolaDb | null>, 20e3), conTempo(c.use('user') as Promise<UtenteClaude | null>, 20e3)]);
       const id = db && utente ? await conTempo(utente.id(), 20e3) : null;
-      return db && utente && id ? { db, coll: 'data/users/' + id, utente } : null;
+      if (!db || !utente || !id) { spazio = null; return null; }   // in ritardo: alla prossima sync si riaspetta
+      return { db, coll: 'data/users/' + id, utente };
     })());
   }
   const codice = (e: unknown) => String((e as { code?: string })?.code || '');
@@ -403,8 +400,7 @@ const Artefatto = (() => {
   type RispMcp = { payload?: unknown; content?: unknown[] };
   type FileDrive = { id: string; title?: string; name?: string; mimeType?: string; modifiedTime?: string; fileSize?: string; size?: string; viewUrl?: string; webViewLink?: string; parentId?: string; parents?: string[]; shortcutDetails?: object };
   type Mcp = { callTool(server: string, tool: string, input: object, opz?: object): Promise<RispMcp> };
-  let mcp: Promise<Mcp | null> | null = null;
-  const prendiMcp = (): Promise<Mcp | null> => { const c = claudeRuntime(); return !c ? Promise.resolve(null) : mcp || (mcp = conTempo(c.use('mcp') as Promise<Mcp | null>, 20e3)); };
+  const prendiMcp = (): Promise<Mcp | null> => { const c = claudeRuntime(); return !c ? Promise.resolve(null) : conTempo(c.use('mcp') as Promise<Mcp | null>, 20e3); };
   const SPIEGA: Record<string, string> = { server_not_connected: 'Google Drive non è collegato a Claude: collegalo dai connettori di Claude e riprova',
     needs_reauth: 'Ricollega Google Drive dai connettori di Claude e riprova', not_granted: 'Accesso a Google Drive non concesso a questa pagina', rate_limited: 'Troppe richieste a Drive: riprova tra un minuto', muto: 'Drive non ha risposto in tempo: riprova' };
   /** 23/12 (D): una lettura senza risposta non lascia più ferma la schermata che la aspetta (lezione, lettore, quiz, chat): 60 s per un contenuto (al più 10 MB),

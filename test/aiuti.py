@@ -3,7 +3,7 @@
 # fuori da app.js. Nei test automatici i fumetti non si aprono da soli (qui si accendono con window.__aiutiAuto). 0 chiamate esterne.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attesa, fermo
+from comune import servi, ruolo_url, attesa, MASCOTTE_SPENTA
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -13,6 +13,18 @@ err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
+
+# 25/12 (6h.22): il fumetto si aspetta e si legge in un passo solo. In due passi un ridisegno in mezzo lo toglie (poi torna) e il test cadeva a caso
+UNICO = "() => { const x = [...document.querySelectorAll('.aiuto')]; return x.length && [x.length, x[0].dataset.aiuto, x[0].getAttribute('role'), x[0].getAttribute('aria-modal')]; }"
+ANCORATO = """() => { const f = document.querySelector('.aiuto'), b = document.querySelector('.adesso .btn.studia-ora'); if (!f || !b || f.getAnimations().length) return false; const a = f.getBoundingClientRect(), c = b.getBoundingClientRect();
+  return (Math.abs(a.top - 12 - c.bottom) < 3 || Math.abs(a.bottom + 12 - c.top) < 3) && { x: a.x, width: a.width }; }"""
+def unico(pg): return pg.wait_for_function(UNICO, timeout=5000).json_value()
+def chiuso(pg, fai):
+    """`fai(id)` sul fumetto aperto lo segna visto? Al più 3 volte: se un ridisegno lo toglie prima del gesto, il fumetto torna non segnato. Un gesto che non chiude fallisce sempre."""
+    for _ in range(3):
+        i = unico(pg)[1]; fai(i)
+        if i in pg.evaluate("imp().aiutiVisti || []"): return i
+    return ''
 
 with sync_playwright() as p:
     br = p.chromium.launch()
@@ -31,14 +43,22 @@ with sync_playwright() as p:
     # disegno dopo i 400 ms, il primo aiuto spariva e non tornava più («aiuti» rosso a caso). Chiuso dall'utente, invece, non torna
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
     pg = ctx.new_page(); pg.clock.install(time='2026-11-14T09:00:00+01:00'); pg.goto(URL); pg.wait_for_function("() => typeof Studio !== 'undefined' && Studio.pkPiani().length > 0")
-    pg.wait_for_selector('.aiuto', timeout=5000); pg.evaluate("() => { document.querySelector('.aiuto').dataset.primo = '1'; disegna(); }")
+    pg.wait_for_function("() => { const f = document.querySelector('.aiuto'); if (!f) return false; f.dataset.primo = '1'; disegna(); return true; }", timeout=5000)   # 25/12: attesa e segno in un passo solo
     try: pg.wait_for_selector('.aiuto[data-aiuto="adesso"]:not([data-primo])', timeout=3000); torna = True
     except Exception as e: torna = False; print('      ', str(e)[:80])
     ok(torna, 'Oggi ridisegnato col fumetto aperto: il fumetto torna')
     if torna:
-        pg.keyboard.press('Escape'); pg.evaluate("() => { window.__dopo = 0; const d = Aiuti.dopo; Aiuti.dopo = (...x) => { d(...x); window.__dopo++; }; disegna(); }")
+        pg.wait_for_function("() => { const f = document.querySelector('.aiuto'); if (!f) return false; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })); return !f.isConnected; }")   # il tasto vero è provato sotto («Esc chiude»)
+        pg.evaluate("() => { window.__dopo = 0; const d = Aiuti.dopo; Aiuti.dopo = (...x) => { d(...x); window.__dopo++; }; disegna(); }")
         pg.wait_for_function("() => window.__dopo > 0"); ok(pg.locator('.aiuto').count() == 0, 'chiuso dall’utente: un ridisegno non ne apre un altro nella stessa visita')
     ctx.close()
+
+    # 1c) 25/12 (N72): visti gli altri di Oggi, tocca a «claude-legge», sul campo rapido. I test che aprono altro da Oggi lo danno per già visto: qui si controlla che esca davvero
+    ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true"); ctx.add_init_script(MASCOTTE_SPENTA)
+    pg = ctx.new_page(); pg.goto(URL); pg.wait_for_selector('input.rapido')
+    pg.evaluate("() => conAiuti(async () => { const i = imp(); i.aiutiVisti = Aiuti.ELENCO.map(a => a.id).filter(x => x !== 'claude-legge'); await Stato.salva(i, true); document.querySelectorAll('.aiuto').forEach(x => x.remove()); vai('cal'); vai('oggi'); })")
+    ok(attesa(lambda: pg.wait_for_selector('.aiuto[data-aiuto="claude-legge"]', timeout=5000)) and 'Scrivi un promemoria' in pg.inner_text('.aiuto'), 'Oggi, visti gli altri: esce il suggerimento del campo rapido')
+    ok(chiuso(pg, lambda i: pg.locator('.aiuto button', has_text='Ho capito').click()) == 'claude-legge' and pg.locator('.aiuto').count() == 0, 'e «Ho capito» lo chiude e lo segna'); ctx.close()
 
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
@@ -46,47 +66,39 @@ with sync_playwright() as p:
     pg.clock.install(time='2026-11-14T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkPiani().length > 0)")
     # 2) primo uso su Oggi: un fumetto, ancorato, chiudibile con Esc
-    pg.wait_for_selector('.aiuto', timeout=5000)
-    a = pg.locator('.aiuto')
-    ok(a.count() == 1 and a.get_attribute('data-aiuto') == 'adesso' and a.get_attribute('role') == 'dialog' and a.get_attribute('aria-modal') == 'false', 'Oggi: un solo fumetto, «Adesso», dialogo non modale')
-    pg.wait_for_function(fermo('.aiuto'))   # aiuto-entra sposta di 4 px: si misura a entrata finita (in CI, più lenta, cadeva a metà)
-    ab, bb = a.bounding_box(), pg.locator('.adesso .btn.studia-ora').bounding_box()
-    ok(abs((ab['y'] - 12) - (bb['y'] + bb['height'])) < 3 or abs((ab['y'] + ab['height'] + 12) - bb['y']) < 3, 'ancorato al pulsante (12 px sopra o sotto)')
+    ok(unico(pg) == [1, 'adesso', 'dialog', 'false'], 'Oggi: un solo fumetto, «Adesso», dialogo non modale')
+    ok(attesa(lambda: pg.wait_for_function(ANCORATO, timeout=5000)), 'ancorato al pulsante (12 px sopra o sotto), a entrata finita')
     # intervento 3 (06/12): se il contenuto sopra si sposta dopo la comparsa (caricamento asincrono), il fumetto segue il pulsante
-    pg.evaluate("() => { const d = document.createElement('div'); d.className = 'spinta-prova'; d.style.height = '100px'; const ad = document.querySelector('.adesso'); ad.parentNode.insertBefore(d, ad); }")
-    pg.wait_for_timeout(250)
-    pg.wait_for_function(fermo('.aiuto'))   # aiuto-entra sposta di 4 px: si misura a entrata finita (in CI, più lenta, cadeva a metà)
-    ab, bb = a.bounding_box(), pg.locator('.adesso .btn.studia-ora').bounding_box()
-    ok(abs((ab['y'] - 12) - (bb['y'] + bb['height'])) < 3 or abs((ab['y'] + ab['height'] + 12) - bb['y']) < 3, 'contenuto spostato di 100 px: il fumetto resta ancorato (fumetto %d, pulsante %d–%d)' % (ab['y'], bb['y'], bb['y'] + bb['height']))
-    pg.evaluate("document.querySelector('.spinta-prova').remove()"); pg.wait_for_timeout(100)
+    SPINTO = "() => { if (!document.querySelector('.spinta-prova')) { const d = document.createElement('div'); d.className = 'spinta-prova'; d.style.height = '100px'; const ad = document.querySelector('.adesso'); ad.parentNode.insertBefore(d, ad); return false; } return (%s)(); }" % ANCORATO   # un ridisegno toglie la spinta: si rimette
+    ok(attesa(lambda: pg.wait_for_function(SPINTO, timeout=5000)), 'contenuto spostato di 100 px: il fumetto resta ancorato')
+    ab = pg.wait_for_function(ANCORATO).json_value()
+    pg.evaluate("document.querySelector('.spinta-prova')?.remove()"); pg.wait_for_timeout(100)
     ok(ab['x'] >= 8 and ab['x'] + ab['width'] <= 367, 'dentro lo schermo a 375 px')
     ver = pg.evaluate("imp().updatedAt")
-    pg.keyboard.press('Escape')
+    chiuso(pg, lambda i: pg.keyboard.press('Escape'))
     ok(pg.locator('.aiuto').count() == 0 and pg.evaluate("imp().aiutiVisti") == ['adesso'] and pg.evaluate("imp().updatedAt") > ver, 'Esc chiude; «adesso» segnato nelle impostazioni dell\'account (updatedAt: va su Drive)')
     pg.wait_for_timeout(900)
     ok(pg.locator('.aiuto').count() == 0, 'mai più di uno per visita della schermata')
     # 3) Studio: il primo non visto della schermata
-    pg.evaluate("UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_selector('.aiuto', timeout=5000)
-    primo = pg.locator('.aiuto').get_attribute('data-aiuto')
+    pg.evaluate("UI.studioVista = 'schede'; vai('studio')"); quanti, primo = unico(pg)[:2]
     # 19/12 (Studio a 3 viste): «schede» apre Progressi; la riga di Ripianifica è più in basso, fuori schermo, quindi il primo è «step»
-    ok(primo in ('ripianifica', 'step') and pg.locator('.aiuto').count() == 1, 'Studio: un fumetto (%s)' % primo)
+    ok(primo in ('ripianifica', 'step') and quanti == 1, 'Studio: un fumetto (%s)' % primo)
     pg.locator('.aiuto .btn').click()
     ok(primo in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, '«Ho capito» chiude e segna')
     # 4) usare il pulsante vale come «ho capito»
-    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_selector('.aiuto', timeout=5000)
-    sec = pg.locator('.aiuto').get_attribute('data-aiuto')
+    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')")
     SEL = {'step': '.studio-altro', 'ripianifica': '.ripianifica', 'crea': '.crea-btn', 'studiotre': '[aria-label="Sezioni di Studio"]'}
-    pg.locator(SEL[sec]).first.dispatch_event('pointerdown')
-    ok(sec in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, 'toccare il pulsante indicato chiude il fumetto (%s)' % sec)
+    sec = chiuso(pg, lambda i: pg.locator(SEL[i]).first.dispatch_event('pointerdown'))
+    ok(sec and pg.locator('.aiuto').count() == 0, 'toccare il pulsante indicato chiude il fumetto (%s)' % sec)
     # 5) «?»: tutti gli aiuti della schermata, anche visti, con «Avanti»; «Crea» (nella fila che scorre) viene mostrato
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_timeout(600)
     if pg.locator('.aiuto').count(): pg.keyboard.press('Escape')
-    pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto')
+    pg.locator('.aiuti-btn').click()
     vist = []
-    for _ in range(9):
-        vist.append(pg.locator('.aiuto').get_attribute('data-aiuto')); b = pg.locator('.aiuto .btn')
-        if b.inner_text() == 'Ho capito': b.click(); break
-        b.click(); pg.wait_for_selector('.aiuto')
+    for _ in range(9):   # 25/12: nome e pulsante letti insieme, quando il fumetto è quello dopo (un ridisegno in mezzo lo riapre)
+        x = pg.wait_for_function("u => { const f = document.querySelector('.aiuto'); return f && f.dataset.aiuto !== u && [f.dataset.aiuto, f.querySelector('.btn').textContent]; }", arg=vist[-1] if vist else '').json_value()
+        vist.append(x[0]); pg.locator('.aiuto .btn').click()
+        if x[1] == 'Ho capito': break
     ok({'progpiega', 'step', 'crea', 'studiotre'} <= set(vist) <= {'progpiega', 'ripianifica', 'step', 'crea', 'studiotre', 'lungoesame'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)   # 23/12 (5.1): anche «Progressi», che sta sotto il bordo dello schermo
     c = pg.locator('.crea-btn').first.bounding_box()
     ok(c['x'] + c['width'] <= 375, 'la fila scorre fino a mostrare «Crea»')
@@ -99,9 +111,9 @@ with sync_playwright() as p:
     ok(pg.locator('.aiuto').count() == 0 and pg.locator('.testata .aiuti-btn').count() == 1, 'Calendario: «?» nella testata, nessun fumetto automatico')
     # 8) tema scuro: contrasto del fumetto
     pg.evaluate("() => { const i = imp(); i.tema = 'scuro'; applicaTema(); vai('oggi'); }"); pg.wait_for_timeout(200)
-    pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto')
-    cr = pg.evaluate("""() => { const lum = c => { const x = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * x[0] + .7152 * x[1] + .0722 * x[2]; };
-      const s = getComputedStyle(document.querySelector('.aiuto p')), b = getComputedStyle(document.querySelector('.aiuto')); const A = lum(s.color), B = lum(b.backgroundColor); return (Math.max(A, B) + .05) / (Math.min(A, B) + .05); }""")
+    pg.locator('.aiuti-btn').click()
+    cr = pg.wait_for_function("""() => { if (!document.querySelector('.aiuto p')) return false; const lum = c => { const x = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * x[0] + .7152 * x[1] + .0722 * x[2]; };
+      const s = getComputedStyle(document.querySelector('.aiuto p')), b = getComputedStyle(document.querySelector('.aiuto')); const A = lum(s.color), B = lum(b.backgroundColor); return (Math.max(A, B) + .05) / (Math.min(A, B) + .05); }""").json_value()
     ok(cr >= 4.5, 'tema scuro: testo del fumetto %.1f:1' % cr)
     pg.wait_for_timeout(400); pg.screenshot(path='test/aiuti.png')
     pg.keyboard.press('Escape'); pg.evaluate("() => { imp().tema = 'chiaro'; applicaTema(); }"); pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto'); pg.wait_for_timeout(400); pg.screenshot(path='test/aiuti-chiaro.png')

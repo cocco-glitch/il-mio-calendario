@@ -47,6 +47,12 @@ try:
         righe = pg.evaluate("t => Pianificatore.righeIndice(t).filter(v => v.pagina != null).length", r.get('testo') or '')
         ok(righe >= 2, 'il testo letto basta all\'indice (righe con pagina: %d)' % righe)
         ok(not errori, 'nessun errore di pagina ' + str(errori[:2]))
+        # 26/12: le lingue non arrivano. Tesseract ingoia l'errore e non risponde mai: prima si aspettavano 2 minuti
+        ctx.close(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block'); chiudi_rete(ctx, forza=True); ctx.route('**/lang/*', lambda r: r.fulfill(status=404, body='')); pg = ctx.new_page()
+        pg.goto(BASE + 'index.html'); pg.wait_for_function("() => typeof caricaChunk === 'function'"); t0 = time.time()
+        r = pg.evaluate("""async () => { await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined'); const pdf = (%s)();
+            return Promise.race([OcrPdf.pagina(pdf, 1).then(t => 'letto: ' + t, e => 'errore: ' + e.message), new Promise(f => setTimeout(f, 20000, 'muto da 20 s'))]); }""" % PAGINA)
+        ok(r == 'errore: motore OCR non avviato', 'senza i file delle lingue lo dice subito (%s, %.1f s)' % (r, time.time() - t0))
         b.close()
 finally:
     srv.shutdown()

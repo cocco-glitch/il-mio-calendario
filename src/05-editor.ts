@@ -2,21 +2,19 @@
 // 05-editor.ts — Fogli di creazione/modifica: evento, promemoria, nota.
 // ============================================================
 
-const PROMEMORIA_OPZ: [number, string][] = [
-  [0, "All'ora dell'evento"], [5, '5 minuti prima'], [10, '10 minuti prima'], [30, '30 minuti prima'],
-  [60, '1 ora prima'], [120, '2 ore prima'], [1440, '1 giorno prima'], [2880, '2 giorni prima'],
-];
+/** «7 giorni prima», «1 ora prima»; un conto non tondo resta in minuti. */
 function testoPromemoria(min: number): string {
-  const t = PROMEMORIA_OPZ.find(p => p[0] === min);
-  return t ? t[1] : min + ' minuti prima';
+  if (min === 0) return "All'ora dell'evento";
+  return (min >= 1440 && min % 1440 === 0 ? plurale(min / 1440, 'giorno', 'giorni') : min >= 60 && min % 60 === 0 ? plurale(min / 60, 'ora', 'ore') : plurale(min, 'minuto', 'minuti')) + ' prima';
 }
+const PROMEMORIA_OPZ = [0, 5, 10, 30, 60, 120, 1440, 2880].map((m): [number, string] => [m, testoPromemoria(m)]);
 
 /** Apre l'editor evento. `occ` = occorrenza toccata (per le serie); `preset` = nuovo evento. */
-function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tuttoIlGiorno?: boolean; titolo?: string }): void {
+function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; fine?: Date; tuttoIlGiorno?: boolean; titolo?: string }): void {
   const nuovo = !esistente;
   const base = preset ? preset.inizio : new Date();
   let iniz0: Date, fine0: Date;
-  if (occ) { iniz0 = occ.inizio; fine0 = occ.fine; }
+  if (occ) { iniz0 = preset?.inizio || occ.inizio; fine0 = preset?.fine || occ.fine; }
   else if (esistente) { iniz0 = daDt(esistente.inizio); fine0 = daDt(esistente.fine); }
   else {
     iniz0 = new Date(base);
@@ -26,7 +24,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     }
     fine0 = piuMinuti(iniz0, 60);
   }
-  const ev: Evento = esistente ? JSON.parse(JSON.stringify(esistente)) : {
+  const era = esistente && baseDi(esistente), ev: Evento = esistente ? JSON.parse(JSON.stringify(esistente)) : {
     id: uid(), type: 'evento', updatedAt: 0, titolo: preset && preset.titolo || '', inizio: '', fine: '',
     tuttoIlGiorno: !!(preset && preset.tuttoIlGiorno), categoriaId: categorie()[0] ? categorie()[0].id : undefined,
     promemoria: [], checklist: [],
@@ -64,7 +62,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   const note = h('textarea', { rows: 4, placeholder: 'Note (markdown: **grassetto**, - elenco, # titolo)', value: ev.note || '' }) as HTMLTextAreaElement;
 
   // Promemoria multipli
-  const prom = new Set<number>(ev.promemoria || []), sommAltri = h('summary');
+  const prom = new Set(minutiAvvisi(ev)), sommAltri = h('summary');
   const zonaProm = h('div.chips');
   const selProm = selettore([['', '+ Aggiungi avviso'] as [string, string]].concat(PROMEMORIA_OPZ.map(p => [String(p[0]), p[1]] as [string, string])), '', () => {
     if (selProm.value !== '') { prom.add(parseInt(selProm.value, 10)); selProm.value = ''; disegnaProm(); }
@@ -154,25 +152,36 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     return ev;
   }
 
-  const serie = !!(esistente && esistente.rrule && occ);
+  const serie = !!(esistente && esistente.rrule && occ), gia = Stato.tutti('evento').map(e => e.id);
   const f = foglio({
     titolo: nuovo ? 'Nuovo evento' : 'Evento',
     corpo,
     salva: () => {
       const r = raccogli();
       if (!r) return false;
-      if (!serie) { Stato.salva(r); return; }
+      if (!era) { Stato.salva(r); return; }
+      // 25/12 (D): di una serie si confronta la ripetizione toccata, com'era e com'è ora. Prima lo spostamento scritto qui si sommava alla serie spostata altrove: 11:00 qui e 14:00 di là → 16:00
+      let S = era, O = occ!; const min = (x: string, y: string) => (Date.parse(y + 'Z') - Date.parse(x + 'Z')) / 6e4, sua = (): Evento => ({ ...S, inizio: dtStr(O.inizio), fine: dtStr(O.fine) });   // minuti d'orologio: l'ora legale non conta
+      const adesso = (c: Evento): Evento => {
+        const g = min(era.inizio.slice(0, 10) + 'T00:00', c.inizio.slice(0, 10) + 'T00:00') / 1440; S = copiaDi(c);
+        O = { ev: S, chiave: ymd(piuGiorni(daYmd(occ!.chiave), g)), inizio: piuMinutiOrologio(occ!.inizio, min(era.inizio, c.inizio)), fine: piuMinutiOrologio(occ!.fine, min(era.fine, c.fine)) }; return sua(); };
+      const riapri = (x: Evento) => { const y = { ...x, inizio: S.inizio, fine: S.fine }; BASE.set(y, S); apriEvento(y, O, { inizio: daDt(x.inizio), fine: daDt(x.fine) }); };
+      const qui = serie ? sua() : era, salvaEv = (scrivi?: (r: Evento) => unknown) => salvaCampi(qui, serie ? { ...r, exdate: era.exdate } : r, 'evento', x => x.titolo, serie ? riapri : x => apriEvento(x), scrivi, serie ? adesso : undefined);
+      if (!serie || rimetto) return salvaEv();
       // Evento ricorrente: solo questa occorrenza o tutta la serie?
       chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }]).then(scelta => {
         if (!scelta) return;
-        const orig = Stato.prendi<Evento>(esistente!.id)!;
-        if (scelta === 'uno') Serie.stacca(orig, occ!.chiave, r);   // U-014: modulo Serie
-        else {
-          // tutta la serie: i campi del modulo, poi lo spostamento dell'occorrenza toccata (anche i giorni della settimana)
-          const dI = Math.round((daDt(r.inizio).getTime() - occ!.inizio.getTime()) / 6e4), dF = Math.round((daDt(r.fine).getTime() - occ!.fine.getTime()) / 6e4);
-          Serie.sposta({ ...r, inizio: orig.inizio, fine: orig.fine, exdate: orig.exdate }, dI, dF);
+        const c = Stato.prendi<Evento>(era.id);
+        if (c && scelta === 'uno' && adesso(c) && c.exdate?.includes(O.chiave)) {   // tolta dalla serie altrove: eliminata, o staccata (allora si salva su quella, se è l'unica)
+          const d = Stato.tutti<Evento>('evento').filter(e => e.serieId === era.id && !gia.includes(e.id));
+          return void (d.length !== 1 || c.exdate.length - (era.exdate || []).length !== 1 ? nonCe('evento') : salvaCampi(qui, { ...r, id: d[0].id, rrule: era.rrule, exdate: era.exdate }, 'evento', x => x.titolo, x => apriEvento(x)) !== false && f.chiudi());
         }
-        f.chiudi();
+        const si = salvaEv(ora => {
+          if (scelta === 'uno') Serie.stacca(Stato.prendi<Evento>(era.id)!, O.chiave, ora);   // U-014: modulo Serie
+          // tutta la serie: i campi del modulo, poi lo spostamento dell'occorrenza toccata (anche i giorni della settimana)
+          else Serie.sposta({ ...ora, inizio: S.inizio, fine: S.fine }, min(dtStr(O.inizio), ora.inizio), min(dtStr(O.fine), ora.fine));
+        });
+        if (si !== false) f.chiudi();
       });
       return false;
     },
@@ -211,7 +220,7 @@ function eliminaTask(t: Task, poi?: () => void): void {
 /** Editor promemoria/task. */
 function apriTask(esistente?: Task, preset?: { scadenza?: string; titolo?: string }): void {
   const nuovo = !esistente;
-  const t: Task = esistente ? JSON.parse(JSON.stringify(esistente)) : {
+  const era = esistente && baseDi(esistente), t: Task = esistente ? JSON.parse(JSON.stringify(esistente)) : {
     id: uid(), type: 'task', updatedAt: 0, titolo: preset && preset.titolo || '', priorita: 0, fatto: false,
     scadenza: preset ? preset.scadenza : undefined,
   };
@@ -240,6 +249,7 @@ function apriTask(esistente?: Task, preset?: { scadenza?: string; titolo?: strin
       t.categoriaId = cat.value || undefined;
       t.rrule = t.scadenza ? rip.valore() : undefined;
       t.note = note.value;
+      if (era) return salvaCampi(era, t, 'promemoria', x => x.titolo, apriTask);
       Stato.salva(t);
     },
     elimina: nuovo ? undefined : () => eliminaTask(t, f.chiudi),

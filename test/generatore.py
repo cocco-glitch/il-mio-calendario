@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
-    # i due appelli (10/12 e 10/01) arrivano dal pacchetto del piano; Chi 2.2 con punteggi bassi, Bio 1.1 alto
+    # i due appelli (10/12 e 11/01) arrivano dal pacchetto del piano; Chi 2.2 con punteggi bassi, Bio 1.1 alto
     pg.evaluate("""() => {
       for (const s of Studio.schedeDi(Studio.trovaSotto('C2.2').sub).filter(s => s.tipo === 'P')) Studio.segna(s.id, { fatta: true, punteggio: 35 });
       for (const s of Studio.schedeDi(Studio.trovaSotto('B1.1').sub).filter(s => s.tipo === 'P')) Studio.segna(s.id, { fatta: true, punteggio: 95 });
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
     azione_piano(pg, 'Crea piano'); pg.click('.pai-parti button:has-text("Schede dei corsi")'); pg.wait_for_selector('.pai-schede:visible')   # I4: un solo modulo
     pg.screenshot(path='test/gen-esame.png')
-    ok(pg.input_value('.pai-riga-data input') == '2027-01-10' and pg.input_value('.pai-schede input[type=date]') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 10/01')
+    ok(pg.input_value('.pai-riga-data input') == '2027-01-11' and pg.input_value('.pai-schede input[type=date]') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 11/01')
     ok(pg.input_value('.pai-schede label:has-text("Tipo") select') == 'raffinamento', 'proposta: modo raffinamento')
     pg.click('.pai-schede summary:has-text("Argomenti")'); pg.wait_for_selector('.gen-arg:visible')
     n_arg = pg.locator('.gen-arg input:checked').count()
@@ -44,11 +44,11 @@ with sync_playwright() as p:
     pg.screenshot(path='test/gen-anteprima.png', full_page=True)
     ok('Flashcard' in pg.locator('.gen-anteprima').inner_text() and 'Richiamo attivo' in pg.locator('.gen-anteprima').inner_text(),
        'fase 10: i metodi con durata sono visibili nei giorni dell’anteprima')
-    r = pg.evaluate("Generatore.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'x', 'esame': '2027-01-10', 'inizio': '2026-12-11', 'modo': 'raffinamento', 'argomenti': [], 'deboliPrima': True, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 6, 'minArg': 100, 'riservaOgni': 7, 'simulazioni': 3, 'finale': 2, 'riposo': True, 'secondoGiro': True}))
+    r = pg.evaluate("GeneraPiano.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'x', 'esame': '2027-01-10', 'inizio': '2026-12-11', 'modo': 'raffinamento', 'argomenti': [], 'deboliPrima': True, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 6, 'minArg': 100, 'riservaOgni': 7, 'simulazioni': 3, 'finale': 2, 'riposo': True, 'secondoGiro': True}))
     ok(r['piano']['giorni'][-1]['voci'][0]['k'] == 'RIPOSO' and r['piano']['giorni'][-1]['data'] == '2027-01-09', 'vigilia di riposo 09/01')
     # fase 12 (27/11): le ultime 2 simulazioni a D−6 e D−3 nella settimana finale, revisione il giorno dopo; le altre prima
     def sim_rev(finale):
-      q = pg.evaluate("Generatore.genera(Object.assign({}, %s)).piano" % json.dumps({'titolo': 'x', 'esame': '2027-01-10', 'inizio': '2026-12-11', 'modo': 'teoria', 'argomenti': [], 'deboliPrima': True, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 6, 'minArg': 100, 'riservaOgni': 7, 'simulazioni': 3, 'finale': finale, 'riposo': True, 'secondoGiro': False}))
+      q = pg.evaluate("GeneraPiano.genera(Object.assign({}, %s)).piano" % json.dumps({'titolo': 'x', 'esame': '2027-01-10', 'inizio': '2026-12-11', 'modo': 'teoria', 'argomenti': [], 'deboliPrima': True, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 6, 'minArg': 100, 'riservaOgni': 7, 'simulazioni': 3, 'finale': finale, 'riposo': True, 'secondoGiro': False}))
       return {v['k']: g['data'] for g in q['giorni'] for v in g['voci'] if v['k'][:4] in ('SIM-', 'REV-')}
     sr = sim_rev(7)
     ok(sr.get('SIM-2') == '2027-01-04' and sr.get('REV-2') == '2027-01-05' and sr.get('SIM-3') == '2027-01-07' and sr.get('REV-3') == '2027-01-08' and sr.get('SIM-1', '9') < '2027-01-03', 'finale 7: SIM a D−6/D−3, REV a D−5/D−2, la prima prima della settimana finale %s' % sr)
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Studio.pianiAttivi().map(p => p.id).includes('piano-raffinamento')") is False and pg.evaluate("Studio.pkPiani().some(p => p.id === 'piano-raffinamento')"), 'nascosto, non cancellato')
     pg.evaluate("UI.studioPiano = 'piano-raffinamento'; disegna()"); pg.wait_for_timeout(150)
     # redesign Piano (14/12): «Mostra di nuovo» sta nel ⋯ unico «Altre azioni del piano»
-    pg.get_by_role('button', name='Altre azioni del piano').click(); pg.wait_for_selector('.tendina-menu')
+    pg.get_by_role('button', name='Altre azioni del piano').click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
     ok(pg.locator('text=Piano nascosto').count() == 1 and pg.locator('.tendina-menu button', has_text='Mostra di nuovo').count() == 1, 'vista Piano: avviso + «Mostra di nuovo»')
     pg.keyboard.press('Escape'); pg.wait_for_selector('.tendina-menu', state='detached')
     pg.evaluate("UI.studioPiano = Studio.pkPiani().find(p => /^gen-/.test(p.id)).id; disegna()"); pg.wait_for_timeout(150)
@@ -98,12 +98,12 @@ with sync_playwright() as p:
     limitati = pg.evaluate("""o => {
       const i=imp(), copia={...i};
       Stato.salva({...i,metodi:{quiz:false,carte:false,appunti:false}},true);
-      const {piano}=Generatore.genera({...o,argomenti:['C2.2']});
+      const {piano}=GeneraPiano.genera({...o,argomenti:['C2.2']});
       SessioneStudioUI.metodiPiano(piano); Stato.salva(copia,true);
       return piano.giorni.flatMap(g=>g.voci.flatMap(v=>(v.metodi||[]).map(v=>v.metodo)));
     }""", piano['generato'])
     ok(limitati and set(limitati)<= {'fonte','richiamo'}, 'fase 10: il generatore rispetta le preferenze globali sui metodi')
-    poco = pg.evaluate('(o) => Generatore.genera({ ...o, ore:0.5, argomenti:["C2.2"], simulazioni:0, secondoGiro:false })', piano['generato'])
+    poco = pg.evaluate('(o) => GeneraPiano.genera({ ...o, ore:0.5, argomenti:["C2.2"], simulazioni:0, secondoGiro:false })', piano['generato'])
     ok(poco['piano']['capienza']==0 and poco['fuori']==['C2.2'] and not any(v['k']=='C2.2' for g in poco['piano']['giorni'] for v in g['voci']),
        'fase 10: una giornata da 30 minuti non riceve un argomento da 100 minuti')
     ok(pg.evaluate("Studio.pkPiano().id") == 'piano', 'il piano principale resta quello di prima')
@@ -131,9 +131,9 @@ with sync_playwright() as p:
     ok(p2[0]['giorni'][0]['data'] == '2026-12-11', 'rigenera: i giorni passati restano')
 
     # --- argomenti incollati ---
-    r = pg.evaluate("Generatore.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'Storia', 'esame': '2026-12-20', 'inizio': '2026-12-15', 'modo': 'teoria', 'argomenti': ['TXT-1', 'TXT-2'], 'testi': {'TXT-1': 'Rinascimento', 'TXT-2': 'Riforma'}, 'deboliPrima': False, 'giorniSett': [1,2,3,4,5], 'ore': 2, 'minArg': 120, 'riservaOgni': 0, 'simulazioni': 0, 'finale': 0, 'riposo': False, 'secondoGiro': False}))
+    r = pg.evaluate("GeneraPiano.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'Storia', 'esame': '2026-12-20', 'inizio': '2026-12-15', 'modo': 'teoria', 'argomenti': ['TXT-1', 'TXT-2'], 'testi': {'TXT-1': 'Rinascimento', 'TXT-2': 'Riforma'}, 'deboliPrima': False, 'giorniSett': [1,2,3,4,5], 'ore': 2, 'minArg': 120, 'riservaOgni': 0, 'simulazioni': 0, 'finale': 0, 'riposo': False, 'secondoGiro': False}))
     ok([v['t'] for g in r['piano']['giorni'] for v in g['voci']] == ['Rinascimento', 'Riforma'] and r['piano']['giorni'][1]['data'] == '2026-12-16', 'elenco incollato, solo giorni feriali')
-    r = pg.evaluate("Generatore.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'x', 'esame': '2026-12-17', 'inizio': '2026-12-15', 'modo': 'teoria', 'argomenti': ['C1.1','C1.2','B1.1','B1.2','F1.1'], 'deboliPrima': False, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 2, 'minArg': 120, 'riservaOgni': 0, 'simulazioni': 0, 'finale': 0, 'riposo': False, 'secondoGiro': False}))
+    r = pg.evaluate("GeneraPiano.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'x', 'esame': '2026-12-17', 'inizio': '2026-12-15', 'modo': 'teoria', 'argomenti': ['C1.1','C1.2','B1.1','B1.2','F1.1'], 'deboliPrima': False, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 2, 'minArg': 120, 'riservaOgni': 0, 'simulazioni': 0, 'finale': 0, 'riposo': False, 'secondoGiro': False}))
     ok(len(r['fuori']) == 3 and 'non entrano' in r['avvisi'][0], 'avviso quando gli argomenti non entrano')
 
     # --- elimina ---

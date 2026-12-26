@@ -167,14 +167,14 @@ const FORMA_REC: Record<string, Forma> = {
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue
   'pacchetto piano ai': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, 't+': '', uid: T_, ora: T_, min: 0, livelloCognitivo: 0, livelloFino: 0, sorgenteRef: { 'fileId+': '', 'nomeFile+': '', 'pagine+': [0] }, intero: DUE_ }] }],
     'unita+': [UNITA_], unitaFuori: [UNITA_], lezioniFuori: [T_], avvisiBio: [T_], avvisiCopertura: [T_], esami: [{}], deload: { da: GG_, 'fino!': GG_ }, gradino: { fuori: [T_], compresse: [T_] }, programma: { 'escluse+': [T_], 'nonTrovati+': [T_], 'tenute+': [T_], voci: [{ 'unita+': [T_] }] },
-    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], profiloBio: { rmeq: [] }, taglio: {} } } },
+    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], libro: [T_], viste: 0, profiloBio: { rmeq: [] }, taglio: {} } } },
   'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
 };
 const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -229,6 +229,16 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
     if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = f[k] === '' ? '' : Array.isArray(f[k]) ? [] : inForma({}, f[k], true); else delete o[c];
   }
   return v;
+}
+/** N50 (25/12): seconda difesa, per chi legge i piani (Studio.pkPiani, PianiAI.dopoUnione). Un piano intelligente senza vincoli, o a metà, li riceve vuoti con la stessa forma di qui sopra, su una copia:
+ *  se no ne bastava uno per bloccare «Ricalcola» di tutti. La materia si rilegge dalle chiavi delle voci («BIO~piano~U1~L1»): vuota, dopo «Ricalcola» le voci nuove finivano in una materia finta, «X».
+ *  La data dell'esame non si indovina: la chiede «Ricalcola». */
+function conVincoli<P>(p: P): P {
+  const c = p as P & { origine?: string; vincoliAI?: unknown }, v = c.vincoliAI; if (c.origine !== 'ai_neuro') return p;
+  const f = ((FORMA_REC['pacchetto piano ai'] as Record<string, Record<string, Forma>>)['contenuto!'])['vincoliAI+'] as Record<string, Forma>;
+  if (eOggetto(v) && v.materiaCodice && Object.keys(f).every(k => k.slice(-1) !== '+' || v[k.slice(0, -1)] != null)) return p;
+  const x = inForma(eOggetto(v) ? { ...v } : {}, f, true) as VincoliPianoAI, k = (p as unknown as PkPiano).giorni.flatMap(g => g.voci).find(y => y.k.includes('~'))?.k;
+  if (!x.materiaCodice && k) x.materiaCodice = k.split('~')[0]; return { ...p, vincoliAI: x };
 }
 const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'mazzo', 'carta']);   // tipi con questi campi tutti di testo
 const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'colore'];
@@ -342,7 +352,8 @@ const Stato = (() => {
   const restano = (l: Rec[]): Rec[] => DB.restano ? DB.restano(l) : l;   // 24/12: senza i record tolti di un altro account
   /** `via`: dati cancellati qui; escono dalla copia anche se li aveva messi un'altra scheda, se no tornerebbero alla riapertura. */
   const copiaEmergenza = (via: string[] | 'tutti' = []) => {
-    DB.guarda?.(); if (spenta) return;
+    const no = () => spenta && via !== 'tutti'; if (no()) return;   // i dati sono stati cancellati (da un'altra scheda, o da qui prima di ricaricare): la copia li rimetterebbe alla riapertura
+    DB.guarda?.(); if (no()) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
@@ -354,12 +365,12 @@ const Stato = (() => {
     } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
   };
   if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
-    const esci = (on: boolean) => { uscendo = on; if (on && sospesi.size) copiaEmergenza(); };
+    const esci = (on: boolean) => { uscendo = on; if (on && (sospesi.size || daRitentare.size)) copiaEmergenza(); };   // daRitentare: anche le scritture a blocco (atomico), 26/12
     addEventListener('pagehide', () => esci(true), true); addEventListener('pageshow', () => esci(false), true);
     document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; DB.guarda?.(); if (daRitentare.size) void ritenta(); });   // 23/12: dietro, il sistema ferma i timer: al ritorno si riprova subito
   }
-  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
+  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '') && !x.matches(PERSE)) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
     togliAvviso();
     const n = daRitentare.size; if (!n) return;
@@ -397,7 +408,7 @@ const Stato = (() => {
   }
   const traccia = (p: Promise<void>, recs: Rec[] = []): Promise<void> => {
     for (const r of recs) sospesi.set(r.id, (sospesi.get(r.id) || 0) + 1);
-    if (uscendo && recs.length) copiaEmergenza();   // salvataggio fatto da un pagehide: la copia sincrona prima che la pagina sparisca
+    if (uscendo && (recs.length || daRitentare.size)) copiaEmergenza();   // salvataggio fatto da un pagehide: la copia sincrona prima che la pagina sparisca
     const via = () => { for (const r of recs) { const n = (sospesi.get(r.id) || 1) - 1; if (n) sospesi.set(r.id, n); else sospesi.delete(r.id); } };
     p.then(via, via);
     const q = p.catch(() => {
@@ -448,12 +459,62 @@ const Stato = (() => {
     for (const r of l) { rec.set(r.id, r); ver++; }
     return l;
   }
+  /** Un'altra scheda sta cancellando i dati. 25/12 (7a): prima di dirle «vai» non si tocca più niente qui, si salva ciò che è aperto (come alla chiusura della pagina) e si scrive ciò che è in sospeso: così
+   *  chi cancella lo rilegge dal disco e lo spedisce. Ciò che si salva dopo il «vai» (solo lavori in sottofondo) si tiene da parte: se la cancellazione si annulla si scrive, se no alla riapertura si dice.
+   *  Subito a svuotamento finito; se quella scheda muore a metà si ricarica dopo 5 s. */
+  let ferma0: Promise<void> | null = null, caricata = false, conta = true, /** non salvate di prima della ricarica, ancora da mostrare */ daDire = 0, prima: [string, number][] = []; const scartati = new Map<string, Rec>();
+  // subito, non in `carica`: una finestra fermata mentre si apre azzerava il conto senza averlo letto
+  try { daDire = Number(sessionStorage.getItem('imc-scartati')) || 0; prima = JSON.parse(sessionStorage.getItem('imc-scartati-id') || '[]'); } catch (_) { /* vietato */ }
+  /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
+  function scarta(l: Rec[]): void {
+    for (const r of l) scartati.set(r.id, r);
+    const via = !conta ? [] : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso'), n = daDire + via.length;
+    try {   // `-id`: quali, perché alla riapertura si tolgono quelle che sul disco ci sono arrivate
+      if (n) { sessionStorage.setItem('imc-scartati', String(n)); sessionStorage.setItem('imc-scartati-id', JSON.stringify([...prima, ...via.map(r => [r.id, r.updatedAt || 0])])); } else ['imc-scartati', 'imc-scartati-id'].forEach(k => sessionStorage.removeItem(k));
+    } catch (_) { /* vietato: niente avviso */ }
+  }
+  /** Come è finita una scrittura a finestra ferma: ciò che non è sul disco resta da parte. Dopo 3 s chi cancella può aver già riletto il disco: scritto o no, si tiene. */
+  function esito(lista: Rec[], si: boolean): void {
+    if (!ferma0) return; const s = DB.segno?.();
+    if (!si || s?.corso && Date.now() - s.t! > 2900) return scarta(lista);
+    for (const r of lista) if ((sospesi.get(r.id) || 0) < 2 && scartati.get(r.id) === r) scartati.delete(r.id);
+    scarta([]);
+  }
+  function fermati(ms: number, resta?: boolean): void {
+    // approvata dall'utente il 25/12: solo se l'attesa si sente (all'apertura se n'è già andato mezzo secondo a cercare le altre finestre). La toglie la ricarica
+    if (!ferma0 && ms >= 5000) setTimeout(() => avviso('Un’altra finestra sta cancellando i dati da questo dispositivo: aspetta qualche secondo, questa si ricarica da sola.', 0), caricata ? 800 : 300);
+    if (!ferma0) conta = caricata;   // fermata mentre si apriva: di chi studia non c'è ancora niente, solo i pacchetti che l'app carica da sé (D: «7 modifiche non salvate», falso)
+    if (!ferma0 && ms < 5000 && !resta) spenta = true;   // già cancellati quando lo si scopre (scheda rimasta indietro): niente da salvare, se no i dati di prima tornerebbero
+    ferma0 ||= (async () => {
+      if (spenta) return DB.lascia();
+      const fine = Date.now() + 700; fermaTocchi(true); salvaAperti();   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
+      const scritte = () => Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]);   // mai senza limite: col disco lento restava ferma e chi cancella andava avanti
+      do await scritte(); while (inCorso.size && Date.now() < fine);
+      spenta = true; await scritte();
+      // ciò che è ancora in coda si tiene da parte finché non si sa com'è finito: la pagina può ricaricarsi prima
+      scarta([...daRitentare.values(), ...Array.from(sospesi.keys(), id => rec.get(id)!).filter(Boolean)]); DB.lascia();   // anche le ultime partite, prima dello svuotamento; quelle ancora in coda dopo `lascia` non scrivono niente
+    })();
+    // uno alla volta: l'annullamento arriva due volte (canale e localStorage), e il secondo ricaricava mentre il primo scriveva ancora
+    setTimeout(() => { ferma0 = ferma0!.then(async () => {
+      // 25/12: annullata, ma nel frattempo (qui i timer sono lenti: finestra dietro) si è ricominciato: chi cancella non ci aspetta più. A metà decide il suo messaggio; se ha finito non si riscrive niente
+      for (const r of daRitentare.values()) if (resta && !scartati.has(r.id)) scartati.set(r.id, r);
+      for (let i = 0; i < 5; i++) {   // anche ciò che è nato mentre si scriveva
+        const s = DB.segno?.(); if (resta && s?.corso) { scarta([]); return; }
+        const l = [...scartati.values()]; if (!resta || s && !s.resta || !l.length) break;
+        DB.inPari?.(); const si = await Promise.race([DB.salva(l).catch(() => null), new Promise<null>(ok => setTimeout(() => ok(null), 5000))]), d = DB.segno?.(); if (si === null) break;   // disco che non risponde: si ricarica lo stesso, e alla riapertura si guarda che cosa c'è
+        // tolte solo se scritte davvero, e prima che un altro tentativo rileggesse il disco
+        if (si && (!d || d.resta)) for (const r of l) if (scartati.get(r.id) === r) scartati.delete(r.id);
+      }
+      scarta([]); location.reload();
+    }); }, ms);
+  }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
-    if (spenta) return Promise.resolve();
+    if (spenta) { if (ferma0) scarta(lista); return Promise.resolve(); }   // senza `ferma0` è questa la scheda che ha cancellato
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const r of sostituiti) daRitentare.set(r.id, r);
-    return DB.salva(lista).then(() => {
+    return DB.salva(lista).then(si => {
+      esito(lista, si);
       for (const r of sostituiti) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
       if (sostituiti.length) aPosto();
     });
@@ -474,7 +535,8 @@ const Stato = (() => {
       gruppo = null; const g = guastoGruppo as Error | null;
       const lista = Array.from(daRitentare.values());
       if (DB.modo === 'mem') return Promise.reject(new Error('archivio persistente non disponibile'));
-      const p = DB.salva(lista).then(() => {
+      const p = DB.salva(lista).then(si => {
+        esito(lista, si);
         const attesa = timerRitenta; for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
         if (attesa) aPosto();
         notifica();
@@ -486,7 +548,7 @@ const Stato = (() => {
 
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
-        if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
+        if (v.svuota) fermati(v.svuota, v.resta);
         else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(restano(v.r), 'unisci', true);   // true: una data futura non si rifà «adesso», se no la correzione dell'altra scheda sembrava più vecchia (rilievo di D, 24/12)
         else if (v.tolti) tolti(v.via || []); else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
@@ -516,6 +578,15 @@ const Stato = (() => {
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
         if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
+      try {
+        const n = daDire = Math.max(0, daDire - prima.filter(([id, t]) => (rec.get(id)?.updatedAt || 0) >= t).length); prima = []; scarta([]);
+        // 25/12: resta a schermo, e il conto si toglie, solo quando chi legge lo chiude: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
+        const letto = () => { daDire = 0; scarta([]); }, mostra = () => {
+          if (document.hidden) { document.addEventListener('visibilitychange', mostra, { once: true }); return; }
+          avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.', 0, letto, [{ testo: 'Ho capito', fn: letto }]);
+        };
+        if (n) setTimeout(mostra, 1500);
+      } catch (_) { /* privata */ }
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
       if (!rec.has('impostazioni')) {
@@ -524,6 +595,7 @@ const Stato = (() => {
         ver++;
         await DB.salva(nuovi);
       }
+      caricata = true;
     },
 
     /** Tutti i record non eliminati di un tipo, senza le vecchie schede archiviate (VecchieSchede); `interi` = anche quelle, per chi cerca un
@@ -632,7 +704,7 @@ const Stato = (() => {
       let inviato: number | undefined; const cambiati: Rec[] = [], coperte: Rec[] = [], spostate: Memoria[] = [], piani = new Map<string, Rec>();   // piani: com'erano qui prima, per AdattaPiano.dopoUnione
       const ora = Date.now(), limite = sync ? 0 : ora + 86400000;   // U-045: in un file importato una data oltre domani torna adesso. Nella sync no (24/12): rifatta a ogni lettura, la versione vecchia vinceva sempre su chi l'aveva corretta
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
-      const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
+      const prima = esterni.length >= 20 && modo !== 'ripristina' && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»; quella del ripristino la fa chi lo chiede (07-backup.ts)
       for (const x of esterni) {
         const y = (x as Rec | null)?.type === 'parte' ? x.da as Rec : x;   // da un'altra scheda, o da un file di backup
         let e = riparaRec(y, limite);
@@ -722,16 +794,32 @@ const Stato = (() => {
     superate: (): Rec[] => Array.from(opachi.values()).filter(o => rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0)).map(involucro),
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
-    async svuotaLocale(): Promise<void> {
+    /** 25/12 (6g.1.ab): `seSi` si chiede all'ultimo, con le altre schede già ferme e il disco riletto (ciò che hanno scritto può non essere arrivato qui): fra il sì e la cancellazione non c'è nessuna attesa.
+     *  Con un no non si cancella niente e torna false. `poi`: chi chiama ricarica la pagina; da qui non si salva più niente (un timer, un foglio): sarebbe dell'account di prima. */
+    async svuotaLocale(seSi?: () => boolean, poi = false): Promise<boolean> {
+      if (typeof document !== 'undefined') { fermaTocchi(true); try { if (seSi) salvaAperti(); return await this.svuotaFermi(seSi, poi); } finally { fermaTocchi(false); } }   // 25/12: anche l'appunto aperto conta nell'ultimo controllo
+      return this.svuotaFermi(seSi, poi);
+    },
+    async svuotaFermi(seSi?: () => boolean, poi = false): Promise<boolean> {
+      const segno = DB.segno?.() || null;
+      const nonSvuotato = (): never => { const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m); };
       svuoto = true; DB.segna?.(undefined, true); DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
+      if (seSi) {
+        const disco = DB.modo === 'idb' ? await DB.apri().catch(() => null) : [], nuovi = disco?.filter(r => r.type !== 'parte' && !opachi.has(r.id) && !(rec.get(r.id)?.updatedAt! >= (r.updatedAt || 0)));
+        if (nuovi?.length) this.unisci(nuovi, 'unisci', true);
+        if (!disco || !seSi()) { DB.rinuncia?.(segno); svuoto = false; notifica(); if (!disco) nonSvuotato(); return false; }   // un disco che non si legge è un errore, non un «no»: chi riprova girerebbe a vuoto
+      }
+      if (poi) spenta = true;
+      DB.segna?.(undefined, true, true);   // una scheda che non ha finito in tempo da qui in poi non scrive più: lo rilegge dentro ogni sua scrittura
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
-      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); }
-      catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
+      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza('tutti'); segnalaNonSalvati(); if (typeof document !== 'undefined') chiudiAperti(); }
+      catch (_) { if (poi) spenta = false;   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
         for (const [id, r] of era) rec.set(id, r); ver++; gen++;
-        const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
+        nonSvuotato();
       }
       finally { DB.segna?.(); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
+      return true;
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { const via = ids.concat(ids.map(i => 'parte:' + i)); DB.segna?.(via); for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(ids); ver++; gen++; await DB.rimuovi(via); DB.segna?.(via); notifica(); },   // due segni: una scheda aperta in mezzo li ha riletti
@@ -873,6 +961,18 @@ const UnioneLz = {
     const r = { ...v, schermate: sch };
     if (!(Number(v.pos) < sch.length) || base !== sv) r.pos = base === sv ? 0 : Math.min(Number(a.pos) || 0, sch.length - 1);
     return r;
+  },
+  /** 25/12: `l` è la copia che una lezione aperta sta usando, `c` il record com'è adesso. Se intanto la sync l'ha cambiato, ciò che è arrivato entra in `l`: salvarla com'era lo toglieva da qui e da Drive.
+   *  Si aggiornano gli stessi oggetti, perché la schermata aperta li tiene in mano. */
+  accogli(l: LezioneRec, c: LezioneRec | null): void {
+    const u = c && UnioneLz.unisci(l, c); if (!u) return;
+    const dentro = <T extends object>(x: T, y: T): T => { if (x !== y) { for (const k of Object.keys(x)) if (!(k in y)) delete (x as Rec & T)[k as keyof T]; Object.assign(x, y); } return x; };
+    const mie = l.schermate, sch = u.schermate.map(s => {
+      const m = mie.find(x => UnioneLz.chiave(x) === UnioneLz.chiave(s)); if (!m) return s;
+      const dd = m.domande, nuove = s.domande.map(d => { const x = dd.find(y => y.q === d.q); return x ? dentro(x, d) : d; });
+      return Object.assign(dentro(m, s), { domande: nuove });
+    });
+    const i = sch.indexOf(mie[l.pos]); dentro(l, { ...u, schermate: sch }); if (i >= 0) l.pos = i;   // divisa in altro modo: si resta sul concetto aperto
   },
 };
 
@@ -1075,6 +1175,11 @@ function occorrenzeTra(da: Date, a: Date): Occ[] {
   }
   return out.sort((x, y) => x.inizio.getTime() - y.inizio.getTime() || (x.ev.titolo < y.ev.titolo ? -1 : 1));
 }
+/** 26/12 (D): gli avvisi di un evento, in minuti prima dell'inizio. Da un file o da Drive può arrivare una forma sbagliata («domani», 30, true): valgono solo i numeri di un vero elenco,
+ *  se no un evento solo fermava gli avvisi di tutti, il suo foglio non si apriva e l'esportazione .ics falliva. Chi legge `promemoria` passa da qui. */
+const minutiAvvisi = (e: Evento): number[] => Array.isArray(e.promemoria) ? e.promemoria.filter(Number.isFinite) : [];
+/** 26/12: quanto avanti guardare per gli avvisi, in ms: `giorni`, o di più se un evento avvisa prima (al più 4 settimane). Con la finestra fissa un avviso a 5 giorni non suonava mai. */
+const avantiAvvisi = (giorni: number) => Math.max(giorni * 1440, Math.min(40320, Stato.tutti<Evento>('evento').reduce((m, e) => Math.max(m, ...minutiAvvisi(e)), 0)) + 1) * 60000;
 function occorrenzeDelGiorno(g: Date): Occ[] {
   const da = inizioGiorno(g), a = piuGiorni(da, 1);
   return occorrenzeTra(da, a).filter(o => o.fine > da || stessoGiorno(o.inizio, da));
@@ -1098,10 +1203,19 @@ function taskScaduto(t: Task): boolean {
   const d = daDt(t.scadenza);
   return t.scadenza.length > 10 ? d < new Date() : d < oggi();
 }
+/** 28/12: il promemoria com'è adesso. L'elenco o il menu aperto tengono quello di prima: salvarlo perdeva ciò che era arrivato da un altro dispositivo, e uno eliminato ricompariva.
+ *  null = eliminato, o già spuntato altrove (un ricorrente è già alla scadenza dopo): lo si dice e non si tocca. Test: test/promemoria_altrove.py */
+function taskAdesso(t: Task): Task | null {
+  const c = Stato.prendi<Task>(t.id); if (!c) { if (!Stato.esiste(t.id)) return t; nonCe('promemoria'); return null; }
+  if (!c.fatto === !t.fatto && (!c.rrule || c.scadenza === t.scadenza)) return c;
+  cambiatoAltrove([[c.titolo, [!c.fatto === !t.fatto ? 'scadenza' : 'fatto']]], false); return null;
+}
 /** Spunta un promemoria; se è ricorrente lo sposta alla prossima scadenza. */
-function spuntaTask(t: Task): void {
+function spuntaTask(era: Task): void {
+  const t = taskAdesso(era); if (!t) return;
   // U-108 (R16): «fatto» e lo spostamento della scadenza di un ricorrente si annullano dall'avviso (prima: nessun ritorno)
-  if (!t.fatto && typeof avviso === 'function') { const prima: Task = JSON.parse(JSON.stringify(t)); setTimeout(() => avviso(t.fatto ? 'Fatto: ' + t.titolo : 'Prossima scadenza: ' + etichettaScadenza(t), 6000, undefined, [{ testo: 'Annulla', fn: () => Stato.salva(prima) }])); }
+  if (!t.fatto && typeof avviso === 'function') { const prima: Task = JSON.parse(JSON.stringify(t));
+    setTimeout(() => { const dopo = copiaDi(t); avviso(t.fatto ? 'Fatto: ' + t.titolo : 'Prossima scadenza: ' + etichettaScadenza(t), 6000, undefined, [{ testo: 'Annulla', fn: () => { if (disfaRec(t.id, prima, dopo, true, false)) return; if (Stato.prendi(t.id)) annullatoTranne(); else nonCe('promemoria'); } }]); }); }
   if (!t.fatto && t.rrule && t.scadenza) {
     const base = daDt(t.scadenza);
     let prossima: Date | null = null;

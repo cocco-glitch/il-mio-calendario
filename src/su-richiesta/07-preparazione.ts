@@ -89,7 +89,7 @@ const Preparazione = (() => {
           if (!attuale(n)) return;
           domande.set(x.s.id, b.domande);
           const rr = Concetti.matrice(x.s.id, x.s.titolo, b.focus || '', b.domande.map(d => ({ id: d.id, q: d.q,
-            giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''), spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto, cit: d.cit })), mem, g, Locale).filter(r => !r.ripiego);
+            giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''), spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto, cit: d.cit, sourceRef: d.sourceRef })), mem, g, Locale, titoloCitato).filter(r => !r.ripiego);
           if (!rr.length) senzaConcetti++;
           rr.forEach(concetto => righe.push({ scheda: x, concetto }));
         } catch (e) { if (!ignote++) primaIgnota = [x.s.id, e]; }   // U-140: un solo avviso alla fine, non uno per scheda
@@ -196,7 +196,7 @@ const Preparazione = (() => {
         const conta = h('button.btn.neutro', { type: 'button', onclick: async () => {
           conta.setAttribute('disabled', ''); esito.textContent = 'Controllo le attestazioni locali…';
           try {
-            await caricaStudioVerifica();
+            await conMappe();   // QualitaFonteStudio sta lì
             if (!attuale(n)) return;
             const confermate = new Map<string, Set<string>>();
             for (const [sk, qs] of domande) confermate.set(sk, new Set(qs.filter(q => q.verificaStudio

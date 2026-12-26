@@ -9,6 +9,8 @@ interface FonteQuizPiano { titolo: string; tratti: TrattoQuiz[]; }
 interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; voce?: number; generico?: boolean; }
 
 const QuizPiano = (() => {
+  /** Le etichette di pagina del PDF; in Claude, oltre 10 MB, dai blocchi (PdfPezzi); senza blocchi null. */
+  async function etichettePdf(b:Promise<FilePdf>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
   const MAX_PAGINE = 40, misure = new WeakMap<object, MappaPag | null>();
   const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
   // U-052 (R10): l'unica sorgente; la materia si riconosce anche tra codice e nome (prima «FIS» ≠ «Fisica»: tutti i libri)
@@ -18,7 +20,7 @@ const QuizPiano = (() => {
     let fine = 0;
     const seg = inFila(l).pdf.filter(f => f.id).map(f => { const base = f.segmentoDa ? f.segmentoDa - 1 : fine; fine = base + (f.pagine || 1e4); return { f, base, fine }; }).sort((x, y) => x.base - y.base);   // 23/12: inFila può mettere per primo il PDF dell'indice
     return seg.flatMap(({ f, base, fine: ultima }, i) => {
-      const d = Math.max(da, base + 1), b = Math.min(a, seg[i + 1] ? seg[i + 1].base : ultima);
+      const d = Math.max(da, base + 1), b = Math.min(a, seg[i + 1] ? seg[i + 1].base : ultima, ultima);
       return d <= b ? [{ id: f.id!, nome: f.nome, da: d - base, a: b - base }] : [];
     });
   }
@@ -27,7 +29,8 @@ const QuizPiano = (() => {
     const r = FontiStudio.daIndice(l, i), q = MappaPagine.dallIndice(l.indice!, l.mappa, l.indice![i].capitolo);
     let t = r.intervalli.map(x => ({ id: (l.pdf.find(f => f.nome === x.file) || {} as PdfLibro).id!, nome: x.file, da: x.da, a: x.a })).filter(x => x.id);
     // 04/12: l'ultimo argomento non ha fine nell'indice: le sue prime 20 pagine (si correggono nel passo Conferma)
-    if (!t.length && q && q.pdfDa) t = tratti(l, q.pdfDa, q.pdfDa + 19);
+    // 26/12: solo se l'inizio c'è: con quella parte del libro tolta proponeva le pagine di un'altra
+    if (!t.length && q && q.pdfDa && tratti(l, q.pdfDa, q.pdfDa)[0]) t = tratti(l, q.pdfDa, q.pdfDa + 19);
     return t.length ? { titolo: l.indice![i].capitolo, tratti: t } : null;
   }
   /** 04/12 (M1): pagine non trovate → mappa misurata dal PDF o una domanda, mai un vicolo cieco. */
@@ -42,7 +45,8 @@ const QuizPiano = (() => {
   function automatica(p: PkPiano | undefined, v: VocePiano | undefined, mat: string, tit = v ? v.t : ''): FonteQuizPiano | null {
     const u = p && v && ((p as PkPianoAI).unita || []).find(x => x.uid === (v as VocePianoAI).uid);
     // 17/12: il PDF della Biblioteca anche se il piano lo conosce con un altro id
-    if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [trattoUnita(p, u as Required<UnitaAI>)] };   // anche dall'indice: pagine stampate → PDF
+    // anche dall'indice: pagine stampate → PDF. 26/12: libro o parte che non c'è più = niente proposta (diceva «Indice» e poi si fermava): si sceglie dall'indice dei libri, o a mano
+    if (u && u.fileId && u.pagine) { const t = trattoUnita(p, u as Required<UnitaAI>); return t.id === 'indice' ? null : { titolo: u.titolo, tratti: [t] }; }
     const t = nq(tit);
     for (const l of libriDi(mat)) {
       const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
@@ -173,7 +177,7 @@ const QuizPiano = (() => {
       if (typeof IndiceArgomenti === 'undefined') { void prova(() => caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined').then(() => indice(argomento))); return; }
       svuota(corpo);
       const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });   // U-156: argomento non trovato, detto (sparisce cambiando libro o ricerca)
-      const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
+      const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
       const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } }) as HTMLInputElement;
       // parole dell'argomento (≥ 4 lettere): il capitolo che le contiene tutte, se no quello con più parole in comune
       const parole = nq(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
@@ -195,7 +199,7 @@ const QuizPiano = (() => {
     function manuale(scelto?: string): void {
       const ls = libriDi(mat); if (!ls.length) { aggiungi(); return; }
       svuota(corpo); stato.textContent = '';   // R1: come alle righe 111 e 155; dopo «Aggiungi PDF» restava «Leggo N PDF…»
-      const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), scelto || primo(ls), () => nota());
+      const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]), scelto || primo(ls), () => nota());
       const num = (eti: string) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }) as HTMLInputElement, da = num('Dalla pagina'), a = num('Alla pagina');
       const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value)!;
       // allineamento 2 (11/12): la misura in memoria vale per QUELL'elenco di PDF del record (un salvataggio, quindi una versione nuova,
@@ -230,11 +234,11 @@ const QuizPiano = (() => {
       };
       const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
         const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
-        stato.textContent = 'Leggo ' + fs.length + ' PDF…'; await ui(); fatto(await BibliotecaUI.daDispositivo(fs, mat, ''));
+        await ui(); const r = await BibliotecaUI.daDispositivo(fs, mat, '', undefined, undefined, stato); if (r.perche) avviso(r.perche, 9000); fatto(r);
       }) }) as HTMLInputElement;
       corpo.append(indietro(), h('div.tenue.piccolo', null, 'Vanno nella Biblioteca' + (mat ? ' (' + (nomeMateria(mat) || mat) + ')' : '') + ' e restano pronti per altri quiz.'),
         h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, 'Dal dispositivo'),
-          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); const r = await BibliotecaUI.daDrive(mat, '', (n, tot) => { stato.textContent = 'Aggiungo ' + (n + 1) + ' di ' + tot + '…'; }); if (r.no) avviso(BibliotecaUI.fuori(r), 9000); fatto(r); }) }, 'Da Drive')), stato);
+          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); const r = await BibliotecaUI.daDrive(mat, '', (n, tot) => { stato.textContent = 'Aggiungo ' + (n + 1) + ' di ' + tot + '…'; }); if (r.rimasti) avviso(BibliotecaUI.fuori(r), 9000); fatto(r); }) }, 'Da Drive')), stato);
     }
     function conferma(f: FonteQuizPiano): void {
       svuota(corpo);
@@ -260,7 +264,7 @@ const QuizPiano = (() => {
     const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
     // 04/12 (A2): dalla voce dell'indice della Biblioteca si va diretti alla conferma (pagine dalla mappa del libro)
     const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
-    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else inizio(); }); else inizio();   // mai un foglio vuoto
+    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else { inizio(); stato.textContent = 'Non trovo nel PDF le pagine di «' + c.t + '»: scegli un altro modo.'; } }); else inizio();   // mai un foglio vuoto, e il perché (26/12)
   }
-  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo } };
+  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo, daVoceIndice } };
 })();

@@ -66,7 +66,7 @@ const BibliotecaPagina = (() => {
 
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (a, t) => { m.stato.textContent = t;
+    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.materia(d), d, (a, t) => { m.stato.textContent = t; if (a.ids.length) void legami().then(() => Legami.dopo(a.ids)).catch(e => console.warn('[Legami]', e));
       const ids = attivi().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).map(l => l.id);   // 24/12 (N36): appena aggiunti, si preparano da qui
       m.el.querySelector('[data-aggiunti]')?.remove(); if (ids.length && !IN_ARTEFATTO) m.stato.after(h('div.bottoni', { 'data-aggiunti': '' }, btn('Preparali per Claude', () => { f.chiudi(); return prepara(ids); }))); });
     const f = foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
@@ -89,7 +89,7 @@ const BibliotecaPagina = (() => {
     return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), { 'data-ogg': l.id }, selezione() ? c : null,
       lungo(h('button.bib-apri', { type: 'button', onclick: () => apri(l, 'panoramica') },
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
-        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, (aCartelle() ? '' : 'in ' + cartellaDi(l) + ' · ') + sotto(l) + BibliotecaUI.capitolo(l, S.cerca)))),
+        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, (aCartelle() ? '' : 'in ' + cartellaDi(l) + ' · ') + sotto(l) + Biblioteca.capitolo(l, S.cerca)))),
         // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
         () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Sposta in…', ic: 'cartella', f: () => CartelleViste.sposta([l.id], K()) },
           { t: 'Seleziona', ic: 'spunta', f: () => { S.seleziona = true; S.scelti.add(l.id); ridisegna(); } },
@@ -109,7 +109,7 @@ const BibliotecaPagina = (() => {
     if (S.qui && !Cartelle.cartella(S.qui)) S.qui = '';
     // L-C (21/12): «Lezioni» e «Nel cestino» stanno in biblioteca-viste.js, caricato alla scelta della vista
     if (S.vista === 'cestino' || S.vista === 'lezioni') { const d = h('section.bib-centro'), k = S.vista;
-      void caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined').then(() => { if (!d.isConnected) return; const s = k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C); s.prepend(CartelleViste.percorso(K(), false) || ''); d.replaceWith(s); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
+      void viste().then(() => { if (!d.isConnected) return; const s = k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C); s.prepend(CartelleViste.percorso(K(), false) || ''); d.replaceWith(s); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
       return d; }
     const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), parole = norm(S.cerca).split(/\s+/).filter(Boolean);
     const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
@@ -134,19 +134,23 @@ const BibliotecaPagina = (() => {
   /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
   /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio; da G-2 con «Prepara la giornata». I piani sono quelli di «Usato da» (`usi`). */
-  function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): HTMLElement {
+  function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): Figlio[] {
     const p = piani[piani.length - 1];
-    return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'),
-      h('div.bib-azioni', null,
-        p ? tastoGiornata(p.id, { 'data-bib': 'prepara' }) : null,   // G-2 (16/12, scelta dell'utente): lo stesso tasto del piano in Studio
-        h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano'),
-        // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
-        (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
-          () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
-            { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
-            { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
-            { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null));
+    // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
+    const mappa = (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
+      () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
+        { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
+        { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
+        { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null;
+    // 24/12 (N53, ok dell'utente): un libro che nessun piano usa dice a quali argomenti serve (legami.js), al posto di «Nessun piano usa ancora questo libro»
+    if (!p) return [conLegami(() => Legami.scheda(l)), mappa && scheda('Studio', h('div.bib-azioni', null, mappa))];
+    return [scheda('Studio', h('span', null, 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '')),
+      h('div.bib-azioni', null, tastoGiornata(p.id, { 'data-bib': 'prepara' }),   // G-2 (16/12, scelta dell'utente): lo stesso tasto del piano in Studio
+        h('button.btn.neutro', { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, 'Crea un altro piano'), mappa))];
   }
+  const viste = () => caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined');
+  const legami = () => Promise.all([viste(), caricaChunk('legami.js', () => typeof Legami !== 'undefined')]);
+  const conLegami = (r: () => HTMLElement): HTMLElement => { if (typeof Legami !== 'undefined' && typeof BibliotecaViste !== 'undefined') return r(); const d = h('div'); void legami().then(() => { if (d.isConnected) d.replaceWith(r()); }, () => undefined); return d; };
   const conMappa = () => conMappaConcetti();   // funzione, non costante: i test Node caricano il chunk senza app.js
   /** Allineamento 2 (10/12): segni di padronanza nella scheda Indice, con lo stesso calcolo della mappa (chunk caricato una volta, poi ridisegno). */
   let padPronta = false;
@@ -184,7 +188,7 @@ const BibliotecaPagina = (() => {
       indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null,
       sospese(l),
       claude(l),
-      studioDelLibro(l, u.piani),
+      ...studioDelLibro(l, u.piani),
       BibliotecaUI.lezioniDi(l, () => scegli('lezioni', l.id)),
       scheda('Cartella', h('span', null, Cartelle.percorso(Cartelle.di(l.id)).map(c => c.nome).join(' › ') || 'Biblioteca'), h('button.btn-testo', { type: 'button', onclick: () => CartelleViste.sposta([l.id], K()) }, 'Sposta in…')),   // 15/12: nome e materia sono già nella testata
       // U-189: un PDF senza id non è su Drive: è solo il nome salvato
@@ -208,7 +212,7 @@ const BibliotecaPagina = (() => {
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;
         const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : altrove(p) ? 'Su un altro dispositivo' : 'Su Drive',
           (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
-        if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (!ok) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
+        if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (ok === false) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
         return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato),
           p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e: Event) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);
       }),
@@ -221,33 +225,42 @@ const BibliotecaPagina = (() => {
   async function estrai(l: LibroRec, b: HTMLButtonElement): Promise<void> {
     // 04/12 (blocco su iPad): una sola estrazione alla volta, avanzamento e «Interrompi» nel messaggio della pagina
     if (estraendo) { avviso('Sto già estraendo un indice: aspetta o tocca «Interrompi».'); return; }
-    const prima = l.indice; estraendo = true; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
+    const prima = l.indice, era = JSON.stringify(prima); estraendo = true; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
     let v: VoceIndice[] = [], fermo = false, errore = '';
     const testo = (t: string) => 'Estraggo l’indice di «' + l.nome + '»: ' + t;
     S.msg = { t: testo('apro il PDF…'), ferma: () => { fermo = true; const m = document.querySelector('.bib-msg span'); if (m) m.textContent = 'Mi fermo dopo questa pagina…'; } }; ridisegna();
     const ctl = { fermo: () => fermo, passo: (t: string) => { const m = document.querySelector('.bib-msg span'); if (m && !fermo) m.textContent = testo(t); } };
     try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) { console.warn('[biblioteca] indice', e); errore = e instanceof Error ? e.message : String(e); } } finally { estraendo = false; }
     if (fermo) { S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' }; ridisegna(); return; }
+    const q = Stato.prendi<LibroRec>(l.id);   // 28/12: eliminato, o indice cambiato durante la lettura
+    if (!q || !v.length && JSON.stringify(q.indice) !== era) { S.msg = null; ridisegna(); if (q) avviso('L’indice è cambiato intanto: resta com’è.', 6000); else nonCe('libro'); return; }
     const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
-    if (v.length) { fatto('Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), prima && prima.length ? async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); } : undefined); return; }
+    if (v.length) { fatto('Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), prima && prima.length ? rimettiIndice(l.id, prima) : undefined); return; }
     S.msg = errore ? { t: (navigator.onLine === false ? 'Sei offline: ' : '') + 'non sono riuscito a leggere il PDF (' + errore + '). L’indice di prima non è cambiato: riprova.' }
       : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
     ridisegna();
   }
+  /** «Annulla» sull'indice: solo se è ancora quello scritto adesso (25/12: può essere cambiato su un altro dispositivo). Test: test/fogli_altrove.py */
+  function rimettiIndice(id: string, prima: VoceIndice[]): () => Promise<void> {
+    const dopo = copiaDi(Stato.prendi<LibroRec>(id)!);
+    return async () => { if (!disfaRec(id, { ...dopo, indice: prima } as LibroRec, dopo, true, false)) annullatoTranne(); S.msg = null; ridisegna(); };
+  }
   /** 04/12: pagina di un argomento scritta a mano (voce ⚠ o «Correggi una pagina»), con «Annulla». */
   async function correggi(l: LibroRec, i: number): Promise<void> {
-    const prima = l.indice || [], x = prima[i]; if (!x) return;
+    const x = (l.indice || [])[i]; if (!x) return;
     const r = await chiedi('Pagina di «' + x.capitolo + '»', [{ testo: 'Salva', valore: '' }], 'Il numero stampato sul libro, come nell’indice (es. 35 o xii).', String(x.pagina));
     if (r == null) return;
+    const q = Stato.prendi<LibroRec>(l.id); if (!q) { nonCe('libro'); return; }   // 25/12: l'indice di adesso, non quello di quando si è aperto il dialogo
+    const prima = q.indice || []; if (prima[i]?.capitolo !== x.capitolo || prima[i].pagina !== x.pagina) { cambiatoAltrove([x.capitolo]); return; }
     const t = r.trim(), e = IndiceArgomenti.controllaPagina(prima, i, t); if (e) return avviso(e);   // U-166
     const nuovo = prima.slice(); nuovo[i] = { ...x, pagina: /^\d+$/.test(t) ? +t : t };
-    const scritto = Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: nuovo });
-    fatto('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });
+    const scritto = Stato.salva({ ...q, indice: nuovo });
+    fatto('«' + x.capitolo + '» ora comincia a p. ' + t + '.', rimettiIndice(l.id, prima));
     await scritto;
   }
   /** 04/12: «Ripara errori» (chunk diagnosi-indice.js): solo le voci sbagliate, cercate nelle pagine vere del PDF. */
   const ripara = (l: LibroRec) => void caricaChunk('diagnosi-indice.js', () => typeof DiagnosiIndice !== 'undefined').then(() => DiagnosiIndice.apri(l, (prima, n) =>
-    fatto('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); })), () => avviso('Riparazione non disponibile: controlla la connessione.'));
+    fatto('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', rimettiIndice(l.id, prima))), () => avviso('Riparazione non disponibile: controlla la connessione.'));
   const IX = { l: '', cerca: '', solo: false, corr: false };
   function indice(l: LibroRec): HTMLElement {
     const v = l.indice || [], c = IndiceArgomenti.controlla(v), fonti: Record<string, string> = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
@@ -309,10 +322,10 @@ const BibliotecaPagina = (() => {
     el.append(h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
   }
   function monta(el: HTMLElement): void {
-    radice = el; disegna(); CartelleViste.gesto(el, K);
+    radice = el; disegna(); CartelleViste.gesto(el, K); void legami().then(() => Legami.tutti(), () => undefined);
     const qui = attivi().flatMap(l => l.pdf).filter(p => p.id?.startsWith('locale-') && !assenti.has(p.id));
-    void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
+    void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok !== false || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
   }
 
-  return { monta, filtra, stato: S };
+  return { monta, filtra, leggi, stato: S };
 })();

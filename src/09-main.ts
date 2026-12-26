@@ -176,9 +176,18 @@ function staScrivendo(): boolean {
  *  una volta, alla chiusura dell'ultimo visore; se chi chiude ridisegna già da sé (alChiudi), disegna() toglie il segno e basta quello. */
 let daRidisegnare = false;
 const visoreAperto = () => !!document.querySelector('dialog.visore');
+/** 26/12: ridisegnare col dito giù sostituiva la voce premuta, e il tocco andava perso. Si aspetta il click (entro 300 ms dal rilascio), al massimo 1,5 s da quando si è premuto.
+ *  Solo dita sulla schermata (non su fogli e visori). Dito spostato, gesto interrotto, fuoco perso o pagina nascosta: niente attesa. */
+let ditoGiu = 0, ditoFine = 0, ditoSu = 0, ditoDove = [0, 0];
+const ditoVia = () => { ditoGiu = 0; if (ditoFine) { clearTimeout(ridisegnoRinviato); ridisegnoRinviato = window.setTimeout(disegnaDaDati); } };
+addEventListener('pointerdown', e => { clearTimeout(ditoSu); ditoGiu = (e.target as Element).closest?.('#app') ? Date.now() : 0; ditoDove = [e.clientX, e.clientY]; }, true);
+addEventListener('pointerup', e => { if (Math.hypot(e.clientX - ditoDove[0], e.clientY - ditoDove[1]) > 10) ditoVia(); else ditoSu = window.setTimeout(ditoVia, 300); }, true);
+for (const n of ['click', 'change', 'pointercancel', 'touchcancel', 'blur', 'visibilitychange']) addEventListener(n, e => { if (n !== 'blur' || e.target === window) ditoVia(); }, true);
 function disegnaDaDati(): void {
   clearTimeout(ridisegnoRinviato);
   if (visoreAperto()) { daRidisegnare = true; return; }
+  const ora = Date.now(); if (ditoGiu && ora < (ditoFine ||= ditoGiu + 1500)) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, ditoFine - ora); return; }
+  ditoFine = 0;
   if (staScrivendo()) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, PAUSA_SCRITTURA - (Date.now() - ultimoTasto) + 20); return; }
   disegna();
 }
@@ -199,7 +208,7 @@ function traguardoPiani(): void {
 function disegna(): void {
   if (Blocco.ferma()) return;
   const app = document.getElementById('app')!;
-  daRidisegnare = false;
+  daRidisegnare = false; ditoFine = 0; clearTimeout(ridisegnoRinviato);   // ciò che era rimandato è in questo disegno
   try { traguardoPiani(); } catch (_) { /* dati in caricamento: al prossimo disegno */ }
   const fuoco = ricordaFuoco(app);
   const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));
@@ -375,9 +384,9 @@ function controllaAvvisi(): void {
   try { const v = parseInt(localStorage.getItem(CHIAVE) || '', 10); if (v) ultimo = Math.max(v, adesso - 12 * 3600000); } catch (_) { /* niente */ }
   try { localStorage.setItem(CHIAVE, String(adesso)); } catch (_) { /* niente */ }
 
-  for (const o of occorrenzeTra(new Date(ultimo - 86400000), new Date(adesso + 3 * 86400000))) {
+  for (const o of occorrenzeTra(new Date(ultimo - 86400000), new Date(adesso + avantiAvvisi(3)))) {
     if (o.fine.getTime() < adesso) continue; // già finito: inutile avvisare
-    for (const min of o.ev.promemoria || []) {
+    for (const min of minutiAvvisi(o.ev)) {
       const scatto = o.inizio.getTime() - min * 60000;
       if (scatto > ultimo && scatto <= adesso) {
         const quando = stessoGiorno(o.inizio, new Date()) ? 'alle ' + hm(o.inizio) : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio);
@@ -418,6 +427,7 @@ const MIGRAZIONI: [string, () => unknown][] = [
   ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
   ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
+  ['libro dei piani nati da un indice (25/12)', () => fissaLibri()],
   ['mappe delle pagine di versioni vecchie dei PDF (U-204)', () => sospendiMappeVecchie()],
   ['domande dei quiz creati in app in record propri (D5 a)', () => ArchivioQuiz.migra().catch(e => Registro.errore('avvio', e, 'avviso', ['domande dei quiz: migrazione rimandata']))],
 ];
@@ -443,7 +453,7 @@ function eseguiMigrazioni(): void {
 async function avvia(): Promise<void> {
   zonaAvvisi();   // U-067
   if (mascotteAccesa()) caricaChunk('mascotte.js', () => typeof Mascotte < 'u').catch(() => 0);   // 15/12 (utente): mascotte predefinita
-  await Stato.carica();
+  await Stato.carica(); await Privacy.finisci();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto
   // R1 allineamento (06/12): ricontrollo allo scadere, l'archivio completo può essere tornato nel frattempo (DB.apri da Cattura)
@@ -484,8 +494,8 @@ async function avvia(): Promise<void> {
   setTimeout(() => { if (!document.querySelector('.foglio-sfondo')) Dominio.benvenuto(); }, 700);   // v0.64.5: onboarding ospite anche senza Drive
   setTimeout(() => { Allegati.migra().catch(e => console.warn('Allegati: migrazione rimandata', e)); }, 1500);   // v0.57 (A14)
   avvisoNovita();
-  setTimeout(() => void dbAudio().then(d => { if (!d) return; const c = d.transaction('reg').objectStore('reg').count();   // K-02: registrazione salvata e mai trascritta
-    c.onsuccess = () => { if (c.result) avviso('🎙 Hai una lezione audio registrata e non ancora trascritta: la riprendi da un appunto con «🎙 Lezione audio».', 8000); }; }), 3000);
+  setTimeout(() => void dbAudio().then(d => { if (!d) return; const c = d.transaction('reg').objectStore('reg').getAll();   // K-02: registrazione salvata e mai trascritta
+    c.onsuccess = () => { if (c.result.some(m => !m.agg)) avviso('🎙 Hai una lezione audio registrata e non ancora trascritta: la riprendi da un appunto con «🎙 Lezione audio».', 8000); }; }), 3000);
   setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani();
     if (localStorage.getItem('imc-prepara-claude')) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.mostra(), () => undefined); }, 2500);   // 04/12 motore unico B2; 24/12 (N36): coda interrotta → «Riprendi»
   Drive.precarica();
@@ -552,8 +562,9 @@ const Aggiornamento = (() => {
       } catch (e) { console.warn('Aggiornamento: versione non leggibile', e); clearTimeout(t); ok(''); }
     });
   }
-  /** Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
-  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]') && !Array.from(document.querySelectorAll('textarea')).some(x => x.value); }
+  /** C'è qualcosa di aperto o di scritto, che si vede: mai i lavori in sottofondo (Privacy.primaDiUnire lo dice all'utente, che deve poterlo chiudere). Un testo scritto e non salvato vale anche se il tocco ha tolto il cursore dal campo (N34). */
+  const aperto = (): boolean => !!document.querySelector('.foglio-sfondo, .visore, dialog[open]') || Array.from(document.querySelectorAll<HTMLTextAreaElement>('textarea, .rapido')).some(x => x.value);
+  function libero(): boolean { return !Timer.attivo() && !Schermo.occupato() && !Stato.nonSalvati && !aperto() && !document.querySelector('.audio-pillola:not([data-prepara-pillola])') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
   /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
    *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
   function daSola(w: ServiceWorker, v: string): void {
@@ -627,7 +638,7 @@ const Aggiornamento = (() => {
       this.disabled = false;
     } }, 'Cerca aggiornamenti');
   }
-  return { collega, libero, riga, cerca, etichetta, pronto: () => !!inAttesa };
+  return { collega, libero, aperto, riga, cerca, etichetta, pronto: () => !!inAttesa };
 })();
 
 avvia().catch(async err => {

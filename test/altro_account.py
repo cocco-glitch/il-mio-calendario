@@ -3,6 +3,7 @@ risponde uguale a tutti il difetto non si vede. Prima della correzione i dati de
 import http.server, json, os, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comune import gsi_pronto
 from drive_finto import Drive, MAIL, a_mano, crea
 DIST = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 class H(http.server.SimpleHTTPRequestHandler):
@@ -11,7 +12,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); BASE = 'http://127.0.0.1:%d/' % srv.server_address[1]
 ALTRO = 'altra.persona@example.com'; errori = []; PASSI = [int(x) for x in os.environ.get('PASSI', '').split(',') if x]
 def ok(c, t): print(('  ok  ' if c else ' FAIL ') + t); c or errori.append(t)
-GIS = """window.__chi='mio'; window.__dura=3600; window.__chieste=[]; window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(o){__chieste.push(o); const t=__chi, d=__dura; setTimeout(()=>this.callback({access_token:t,expires_in:d}),0)}}),revoke:(t,c)=>c&&c()}}};
+GIS = """window.__chi='mio'; window.__dura=3600; window.__chieste=[]; window.google={accounts:{oauth2:{initTokenClient:()=>(window.__gsiPronto=true,{requestAccessToken(o){__chieste.push(o); const t=__chi, d=__dura; setTimeout(()=>this.callback({access_token:t,expires_in:d}),0)}}),revoke:(t,c)=>c&&c()}}};
 const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o);
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').text()});
  const h=new Headers(o.headers||{}).get('Authorization')||''; if(u.includes('/userinfo')&&window.__giu==='rete') throw new TypeError('Failed to fetch'); if(u.includes('/userinfo')&&window.__lenta) await new Promise(k=>window.__via=k);
@@ -72,7 +73,7 @@ with sync_playwright() as p:
         due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500
         c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
         c2.expose_function('__drv', chiama2); c2.add_init_script(GIS); q = c2.new_page(); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q)
-        crea(q, 'ev-due', 'Visita'); q.wait_for_function('() => !!window.__pronto || (Drive.precarica(), window.__pronto = 1, false)')
+        crea(q, 'ev-due', 'Visita'); gsi_pronto(q)
         q.evaluate("async ms => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); __rit = 60; __chi = 'uno'; Drive.login(); if (ms) await new Promise(k => setTimeout(k, ms)); __chi = 'due'; Drive.login(); }", ritardo); q.wait_for_function("() => !!Drive.stato.email && Drive.stato.sync !== 'incorso'", timeout=20000); q.evaluate('() => { __rit = 0; }'); q.wait_for_function(FERMO, timeout=20000)
         for _ in range(3): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
         chi = q.evaluate('() => Drive.stato.email').split('@')[0]; dove = [k for k in due if 'ev-due' in due[k].record()]
@@ -88,33 +89,37 @@ with sync_playwright() as p:
     q.reload(); q.locator('h1:text-is("Entra con Google")').wait_for(); q.wait_for_function("() => /altro account/.test(Drive.stato.messaggio)"); n = len(altro.log); q.get_by_role('button', name='Entra con Google').click(); q.get_by_text('Hai scelto un altro account Google').wait_for(timeout=8000)
     ok(q.locator('h1:text-is("Entra con Google")').count() == 1 and q.locator('.tabbar').count() == 0 and len(altro.log) == n and 'Visita' not in q.inner_text('body'), 'bloccato: con un altro account resta chiuso, lo dice e là non parte niente')
     q.reload(); q.locator('h1:text-is("Entra con Google")').wait_for(); ok(q.locator('.tabbar').count() == 0, 'e resta chiuso anche alla riapertura')
-    q.evaluate("() => { sessionStorage.chi = 'mio'; __chi = 'mio'; }"); q.get_by_role('button', name='Entra con Google').click(); q.wait_for_selector('.tabbar', timeout=15000); ok(q.evaluate("() => !!Stato.prendi('ev-segreto')"), 'con quello giusto si apre, con i suoi dati'); e.close()
+    q.evaluate("() => { sessionStorage.chi = 'mio'; __chi = 'mio'; }"); gsi_pronto(q); q.get_by_role('button', name='Entra con Google').click(); q.wait_for_selector('.tabbar', timeout=15000); ok(q.evaluate("() => !!Stato.prendi('ev-segreto')"), 'con quello giusto si apre, con i suoi dati'); e.close()
     # 11. (D, ALTO) una richiesta di UNO aspetta il token, «Esci», entra DUE: non deve partire con il token di DUE. Google qui risponde solo quando si vuole (__zitto)
     ZITTO = "{ const f = google.accounts.oauth2.initTokenClient; google.accounts.oauth2.initTokenClient = (...a) => { const c = f(...a), v = c.requestAccessToken; c.requestAccessToken = function (o) { if (window.__zitto) { __chieste.push(o); return; } v.call(this, o); }; return c; }; }"
     def coppia():
-        due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500; c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); c2.expose_function('__drv', chiama2); c2.add_init_script(GIS + ZITTO)
+        due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500; c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); c2.expose_function('__drv', chiama2); c2.add_init_script(GIS + ZITTO + "if (sessionStorage.chi) window.__chi = sessionStorage.chi;")   # quando DUE prende il posto di UNO la pagina si ricarica (25/12)
         q = c2.new_page(); q.errori = []; q.on('pageerror', lambda e: q.errori.append(str(e))); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q)
-        q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); __chi = 'uno'; __dura = 60; await new Promise(k => setTimeout(k)); }"); return q
-    def entra2(q, chi): q.evaluate("c => { __zitto = 0; __chi = c; __dura = 3600; Drive.login(); }", chi); q.wait_for_function("c => Drive.stato.email === c + '@example.com' && Drive.stato.sync === 'ok'", arg=chi, timeout=20000)
+        q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); __chi = 'uno'; __dura = 60; }"); gsi_pronto(q); return q   # 26/12: prima un solo setTimeout(0). Con lo script di Google in ritardo «Accedi» diceva «tocca di nuovo» e il test aspettava 20 s una sync mai partita
+    def entra2(q, chi):
+        q.evaluate("c => { __zitto = 0; __chi = sessionStorage.chi = c; __dura = 3600; Drive.login(); }", chi)
+        try: q.wait_for_function("c => typeof Drive !== 'undefined' && Drive.stato.email === c + '@example.com' && Drive.stato.sync === 'ok'", arg=chi, timeout=20000)
+        except Exception:   # stesse attese: in più il registro dice dove si è fermato (in CI il 26/12 si leggeva solo «Timeout 20000ms»)
+            print('  STATO', q.evaluate("() => ({ drive: Drive.stato, client: !!window.__gsiPronto, chieste: __chieste.length, avvisi: [...document.querySelectorAll('.avviso')].map(x => x.innerText), ms: Math.round(performance.now()) })")); raise
     corpi = lambda k: json.dumps([x.get('body', '') + x.get('name', '') for x in due[k].f.values()])
     q = coppia(); q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function("() => Drive.stato.email === 'uno@example.com' && Drive.stato.sync !== 'incorso'", timeout=20000)
     q.evaluate('async () => { __zitto = 1; await new Promise(r => setTimeout(r, 400)); __chieste.length = 0; }')   # i rinnovi già partiti per UNO arrivano: da qui il token è scaduto e Google tace
     q.evaluate("""() => { __zitto = 1; const f = new FormData(); f.append('metadata', new Blob(['{"name":"file-di-uno"}'])); f.append('file', new Blob(['DATI DI UNO']));
-      window.__esito = ''; Drive.firma('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body: f }).then(r => { __esito = 'partita ' + r.status; }, e => { __esito = e.message; }); }""")
-    q.wait_for_function('() => __chieste.length >= 1'); q.evaluate('() => Drive.logout()'); entra2(q, 'due'); q.wait_for_function('() => !!__esito', timeout=25000)
-    ok(q.evaluate('() => __esito') == 'NOLOGIN' and 'DATI DI UNO' not in corpi('due') and 'file-di-uno' not in corpi('due'), 'un file di UNO in attesa, «Esci», entra DUE: non parte (%s)' % q.evaluate('() => __esito'))
+      sessionStorage.esito = ''; Drive.firma('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body: f }).then(r => { sessionStorage.esito = 'partita ' + r.status; }, e => { sessionStorage.esito = e.message; }); }""")
+    q.wait_for_function('() => __chieste.length >= 1'); q.evaluate('() => Drive.logout()'); entra2(q, 'due'); q.wait_for_function('() => !!sessionStorage.esito', timeout=25000)
+    ok(q.evaluate('() => sessionStorage.esito') == 'NOLOGIN' and 'DATI DI UNO' not in corpi('due') and 'file-di-uno' not in corpi('due'), 'un file di UNO in attesa, «Esci», entra DUE: non parte (%s)' % q.evaluate('() => sessionStorage.esito'))
     ok(q.evaluate("() => Drive.logout() || Drive.firma('https://www.googleapis.com/drive/v3/files').then(() => 'partita', e => e.message)") == 'NOLOGIN', 'senza un account collegato non parte niente'); ok(not q.errori, 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
     # 12. la sync intera di UNO è a metà (dentro ogni sua richiesta, una alla volta), «Esci soltanto» ed entra DUE
     for passo in PASSI or range(1, 20):   # PASSI=4,4,4: solo questi, tante volte quante sono scritti (per misurare un rosso raro sotto carico)
-        q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false); }""", passo)
-        try: q.wait_for_function('() => window.__ferma', timeout=2500)
-        except Exception: q.context.close(); break   # la sync ha meno richieste di così
-        q.evaluate("() => { Drive.logout(); __chi = 'due'; Drive.login(); }"); q.evaluate('() => new Promise(r => setTimeout(r, 60))'); q.evaluate('() => __via()')
+        q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false).finally(() => { window.__finita = 1; }); }""", passo)
+        q.wait_for_function('() => window.__ferma || window.__finita', timeout=20000)   # 25/12: prima 2,5 s e poi basta: una macchina lenta sembrava una sync con meno richieste
+        if not q.evaluate('() => window.__ferma'): q.context.close(); break   # la sync ha meno richieste di così
+        q.evaluate("() => { Drive.logout(); __chi = sessionStorage.chi = 'due'; Drive.login(); setTimeout(() => __via(), 60); }")
         # due esiti giusti: UNO aveva già spedito tutto e DUE è dentro, oppure qui resta qualcosa di solo UNO e DUE è fermato con la spiegazione
-        q.wait_for_function("() => (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
+        q.wait_for_function("() => typeof Drive !== 'undefined' && (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
         dentro = q.evaluate('() => !!Drive.stato.email'); salvo = 'Segreto di UNO' in corpi('uno') if dentro else q.evaluate("() => !!Stato.prendi('di-uno')")
         dove = 'sync di UNO ferma alla richiesta %d, poi DUE (%s): ' % (passo, 'entra' if dentro else 'è fermato e gli si dice perché')
         ok('Segreto di UNO' not in corpi('due'), dove + 'nel suo Drive niente di UNO'); ok(salvo, dove + 'UNO non perde nulla'); ok(not q.errori, dove + 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
-    if not PASSI: ok(3 < passo < 19, 'provate tutte le %d richieste della sync' % (passo - 1))
+    if not PASSI: ok(8 < passo < 19, 'provate tutte le %d richieste della sync (almeno 8)' % (passo - 1))
     ok(not altro.log and not altro.f, 'nel Drive dell’altro account: nessuna richiesta, nessun file'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); b.close()
 print('ERRORI: %d' % len(errori) if errori else 'TUTTO OK'); sys.exit(1 if errori else 0)

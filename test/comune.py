@@ -8,7 +8,7 @@
   il blocco vede solo ciò che nessun finto ha servito. pdf.js da cdnjs passa se il gancio PDFJS_DIR lo serve in locale.
 - ruolo_url(url, ruolo): K-12, aggiunge `ruolo=ospite|owner` all'indirizzo (vale solo su 127.0.0.1/localhost/file:).
 """
-import os, http.server, threading, functools
+import atexit, functools, glob, http.server, os, secrets, shutil, subprocess, tempfile, threading, time
 from urllib.parse import urlsplit
 
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')  # IMC_TEST_DIST: prova una build fatta altrove (09/12)
@@ -16,8 +16,29 @@ LOCALI = ('127.0.0.1', '127.0.0.2', 'localhost', '[::1]')
 RETE_CHIUSA = os.environ.get('IMC_RETE_CHIUSA') == '1'
 
 
+# 25/12: ogni test ha la sua build dell'artefatto. build-artefatto.mjs cancella e riscrive la cartella: con dist-artefatto/ in comune, due test insieme se la toglievano a
+# vicenda. La cartella nasce alla prima build e si cancella alla fine, anche se il test cade; quella di un test ucciso (nessuna uscita) la toglie il primo che passa dopo 6 ore
+_ARTEFATTO = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist-artefatto'))
+if not os.environ.get('IMC_ARTEFATTO_QUI'):   # c'è già: test lanciato da un altro test, usa la sua
+    def _eta(d):
+        try: return time.time() - os.path.getmtime(d)
+        except FileNotFoundError: return 0   # l'ha appena tolta il suo test: niente da fare
+    for _d in glob.glob(os.path.join(tempfile.gettempdir(), 'imc-artefatto-*')):
+        if _eta(_d) > 6 * 3600: shutil.rmtree(_d, ignore_errors=True)
+    os.environ['IMC_ARTEFATTO_QUI'] = os.path.join(tempfile.gettempdir(), 'imc-artefatto-%d-%s' % (os.getpid(), secrets.token_hex(6)))
+    atexit.register(shutil.rmtree, os.environ['IMC_ARTEFATTO_QUI'], ignore_errors=True)
+
+
+def artefatto():
+    """La build dell'artefatto di questo test (la fa, se manca)."""
+    d = os.environ['IMC_ARTEFATTO_QUI']
+    if not os.path.exists(os.path.join(d, 'index.html')): subprocess.run(['node', 'build-artefatto.mjs'], cwd=os.path.dirname(_ARTEFATTO), check=True, capture_output=True)
+    return d
+
+
 def servi(radice=RADICE, host='127.0.0.1'):
-    """Serve `radice` in HTTP/1.1 su host:porta libera, in un thread. Restituisce (srv, 'http://host:porta/')."""
+    """Serve `radice` in HTTP/1.1 su host:porta libera, in un thread. Restituisce (srv, 'http://host:porta/'). dist-artefatto/ diventa la build di questo test."""
+    if os.path.realpath(radice) == _ARTEFATTO: radice = artefatto()
     if os.environ.get('IMC_TEST_DIST') and os.path.realpath(radice) == os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')): radice = RADICE   # 24/12: chi scriveva «dist» a mano ignorava IMC_TEST_DIST, e un confronto fra due build misurava due volte la stessa
     http.server.ThreadingHTTPServer.request_queue_size = 128   # Windows: coda più ampia per i caricamenti in parallelo
     gestore = type('Gestore', (http.server.SimpleHTTPRequestHandler,), {'protocol_version': 'HTTP/1.1', 'log_message': lambda *a: None})
@@ -119,6 +140,13 @@ def gsi_pronto(pg, secondi=15):
     return True
 
 
+def accedi(pg, secondi=15):
+    """26/12 (rosso di altro_account in CI): «Accedi» toccato prima che lo script di Google sia arrivato dice solo «tocca di nuovo tra un secondo», e il test aspettava
+    invano una sync mai partita. Qui lo script si aspetta davvero, poi UN tocco solo. Il Google finto deve mettere window.__gsiPronto (vedi gsi_pronto)."""
+    if not gsi_pronto(pg, secondi): raise AssertionError('lo script di Google non è arrivato in %d s: %s' % (secondi, pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')))
+    pg.evaluate('() => { Drive.login(); }')
+
+
 def voce_penna(pg, testo):
     """F (09/12): opzioni della penna, sfondo, tutto schermo, lettura AI e PDF stanno nel ⋯ della barra della penna."""
     pg.locator('.mano-barra > .tendina-btn').click()
@@ -144,10 +172,12 @@ def scegli_materia(pg, dentro, nome):
 
 def azione_piano(pg, testo):
     """Redesign Piano (14/12): le azioni del piano stanno nel menu unico «⋯ Altre azioni del piano».
-    Senza piano resta il pulsante «＋ Crea piano» dello stato vuoto."""
+    Senza piano resta il pulsante «＋ Crea piano» dello stato vuoto.
+    25/12 (N62): si tocca il bordo del pulsante, qui e nei test che chiudono un foglio e toccano subito sotto. Playwright tocca il centro, e due tocchi in 500 ms a meno di 24 px sono un doppio
+    tocco: l'app scarta apposta il secondo (08-lungo.ts, A-8), e il test è rosso solo quando la macchina è veloce."""
     menu = pg.get_by_role('button', name='Altre azioni del piano')
     if menu.count():
-        menu.first.click(); pg.wait_for_selector('.tendina-menu')
+        menu.first.click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
         pg.locator('.tendina-menu button', has_text=testo).first.click()
     else:
         pg.locator('button', has_text=testo).first.click()
@@ -156,6 +186,11 @@ def azione_piano(pg, testo):
 # 15/12/2026: la mascotte è predefinita e nasconde «Chiedi o aggiungi…». I test del campo di Oggi provano il percorso con la
 # mascotte spenta dall'utente (imc-mascotte = '0'), che è quello in cui il campo esiste; non tocca una scelta già fatta.
 MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) localStorage.setItem('imc-mascotte', '0'); } catch (e) {}"
+
+# 25/12/2026: il piano di partenza finisce alla vigilia del secondo appello. Chi misura l'aspetto delle sue voci (codici nel Mese, azioni in Agenda) dopo non ne trovava più:
+# l'orologio della pagina parte da un giorno che ne ha. Solo per prove di aspetto: chi prova le date se le sceglie da sé.
+def giorno_con_piano(ctx, quando='2026-12-25T10:00:00+01:00'):
+    ctx.add_init_script("{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}" % quando)
 
 # 21/12/2026 (O2 di C, ok dell'utente): attese «animazioni finite». Un'animazione infinita (spinner .btn[aria-busy], .audio-giro, Wind in
 # mano o in ascolto, rimbalzo) non finisce mai: aspettarla dava un timeout. Un'animazione «both/forwards» finita resta in getAnimations()
@@ -273,3 +308,22 @@ def conferma_ricalcolo(pg):
     if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
     pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
     return fuori
+
+
+# Aiuti per le prove «l'app va dietro o viene chiusa» (26/12/2026, R29). Solo eventi standard, nessuna sessione CDP: girano anche in WebKit, il motore di iPhone e iPad.
+# Tre uscite: «dietro, disco lento» = passa in secondo piano con le scritture ancora aperte e il sistema la toglie (senza pagehide, come fa iOS); «dietro» = lo stesso col disco
+# com'è; «via» = si va davvero su un'altra pagina, con il pagehide del browser. In secondo piano è simulato solo il segnale (visibilitychange): il resto è il browser.
+USCITE = ('dietro, disco lento', 'dietro', 'via')
+LENTA = """ms => { const tx0 = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (st, modo, ...a) { const t = tx0.call(this, st, modo, ...a);
+  if (modo === 'readwrite') { const s = t.objectStore([].concat(typeof st === 'string' ? st : [...st])[0]), z = Date.now(), gira = () => { if (Date.now() - z < ms) try { s.count().onsuccess = gira; } catch (_) {} }; gira(); } return t; }; }"""
+DIETRO = """() => { for (const [k, v] of [['visibilityState', 'hidden'], ['hidden', true]]) Object.defineProperty(document, k, { get: () => v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }"""
+def apri_app(ctx, url):
+    pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.goto(url); pg.wait_for_selector('.tabbar'); return pg
+def testimone(pg):   # già sul disco prima di cominciare: se manca dopo, è la prova a non funzionare in questo browser, non l'app
+    pg.evaluate("async () => { localStorage.setItem('prova-testimone', 'si'); Stato.salva({ id: 'ap-testimone', type: 'appunto', titolo: 'Testimone', testo: 'Era già salvato.', creato: '2026-12-25' }); await Stato.scritto(); }")
+def esci_e_riapri(ctx, pg, uscita, url):
+    """Chiude nel modo chiesto e riapre: (pagina nuova, il testimone c'è, errori di prima)."""
+    if uscita == 'via': pg.goto('about:blank')
+    else: pg.evaluate(DIETRO)
+    er = pg.er; pg.close(); nuova = apri_app(ctx, url)
+    return nuova, nuova.evaluate("() => localStorage.getItem('prova-testimone') === 'si' && !!Stato.prendi('ap-testimone')"), er

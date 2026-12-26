@@ -124,15 +124,20 @@ const CreaQuiz = (() => {
       void caricaChunk('quiz-creato.js', () => typeof QuizCreato !== 'undefined').then(() => { if (n === apertura) QuizCreato.scheda(r, ritorno); }, () => avviso('Scheda del quiz non disponibile: controlla la connessione.'));
     else avviaTentativo(r, r.domande, undefined, ritorno);
   }
+  /** Un quiz creato in app non ha una scheda del corso: questa le fa le veci in QuizApp. */
+  const casa = (r: QCreato | null | undefined, id: string) => ({ m: r?.materia || '', micro: r?.titolo || '', pk: { tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep,
+    s: { id, k: 1, n: 1, titolo: r?.titolo || '', tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS });
   function avviaTentativo(r: QCreato, domande = r.domande, modo?: 'neuro' | 'esame', ritorno?: () => void): void {
     // U-028: le domande della coda salvate con v0.74.0 avevano gen:true (trattate come esercizi a numeri)
     domande = domande.map(d => d.gen && d.id.startsWith('q-drv-') ? (({ gen: _g, ...x }) => x as DomB)(d) : d);
-    const pk = { tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
-    const s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
-    QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: ritorno || (() => elenco()) });
+    const { pk, m, micro, s } = casa(r, r.id);
+    QuizApp.apri(pk, m, micro, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: ritorno || (() => elenco()) });
   }
   // 06/12: l'elenco «I miei quiz» sta nel chunk crea.js (si apre solo a richiesta)
-  function elenco(): void { conCrea(() => Crea.quizCreati()); }
+  function elenco(): void {   // 24/12 (6h.18): se il pezzo non arriva in 150 ms l'elenco si apre con lo scheletro
+    let v: Visore | undefined; const t = setTimeout(() => { v = visore('✨ Quiz creati in app'); v.corpo.append(scheletro('Carico')); }, 150);
+    conCrea(() => { clearTimeout(t); if (v?.segnale.aborted) return; v?.chiudi(); Crea.quizCreati(); }, () => { clearTimeout(t); v?.chiudi(); });
+  }
 
   /** 18/12 (Fase 1, 145.4, scelta dell'utente): il modulo libero «✨ Crea un quiz» non c'è più. Da un testo già pronto (mappa,
    *  pagine del lettore, più di 15 domande da «Scrivi o importa») il quiz parte diretto, con la stessa richiesta che il modulo
@@ -220,7 +225,8 @@ const CreaQuiz = (() => {
   }
   /** 03/12: il «Quiz» del piano è il foglio nuovo (chunk quiz-piano.js): domande pronte, poi i modi per crearne. */
   function dalPiano(p: PkPiano, v: VocePiano): void {
-    qp(() => QuizPiano.apri(p, v));
+    const apri = (x: PkPiano, y: VocePiano) => qp(() => QuizPiano.apri(x, y));   // un quiz già pronto si apre subito; il foglio delle pagine solo se deve nascere
+    if (quizUnita(p, v as VocePianoAI).length || sessioniDalPiano(p, v).some(x => x.domande.length)) apri(p, v); else conPagine(p, v, apri);
   }
   /** 03/12 (S1): da Crea e dall'assistente si entra nello stesso foglio del piano, non più nel vecchio «Crea un quiz». */
   const qp = (f: () => void) => conFontiStudio(() => caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(f, () => avviso('Quiz non disponibile: controlla la connessione.')));
@@ -229,5 +235,5 @@ const CreaQuiz = (() => {
     if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
     void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
   }
-  return { tentativo: avviaTentativo, sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, daTesto: quizDaTesto, avvia, elenco, apri, tutti, crea, rigeneraTutte, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, fontiDi, MAX_TENTATIVI }, leggero };
+  return { casa, tentativo: avviaTentativo, sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, daTesto: quizDaTesto, avvia, elenco, apri, tutti, crea, rigeneraTutte, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, fontiDi, MAX_TENTATIVI }, leggero };
 })();

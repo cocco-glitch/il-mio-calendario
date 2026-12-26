@@ -1,7 +1,7 @@
 """23/12/2026, caccia agli errori, zona interfaccia (A). Dati inventati, rete chiusa, AI simulata. Un caso per difetto: [A-n]."""
 import os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attesa, FERMO
+from comune import servi, ruolo_url, attesa, giorno_con_piano, FERMO
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 srv, base = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(RAD, 'dist'))
 FOTO, err = os.environ.get('IMC_FOTO'), []
@@ -10,7 +10,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 def pagina(br, w=360, h=780, tema='chiaro', scala=1):
-    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.route('https://**/*', lambda r: r.abort())
+    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.route('https://**/*', lambda r: r.abort()); giorno_con_piano(ctx)
     pg = ctx.new_page(); pg.set_default_timeout(8000); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(ruolo_url(base + 'index.html', 'owner'))
     pg.wait_for_function("() => Studio.pkStep().length >= 3", timeout=20000)
     pg.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); disegna(); }", [tema, scala]); return pg
@@ -103,10 +103,12 @@ with sync_playwright() as pw:
     pg.evaluate("() => { window.__ic = 0; const f = (id, et, fn) => { const b = document.createElement('button'); b.id = id; b.setAttribute('aria-label', et); b.style.cssText = 'position:fixed;left:100px;top:300px;width:60px;height:60px;z-index:99999'; b.onclick = fn; return b; }; document.body.append(f('ic2', 'Elimina', () => { window.__ic++; })); const d = document.createElement('dialog'); d.append(f('ic1', 'Chiudi', () => d.remove())); document.body.append(d); d.showModal(); }")
     pg.mouse.click(130, 330); pg.mouse.click(130, 330); ok(pg.evaluate("window.__ic") == 0 and pg.locator('#ic1').count() == 0, 'I-3 doppio tocco su un\'icona: il secondo non preme l\'icona sotto'); pg.evaluate("document.getElementById('ic2').remove()")
     pg.evaluate("() => { window.__v = ''; chiedi('Prima', [{ testo: 'Uno', valore: 'u' }]).then(() => chiedi('Quali pagine?', [{ testo: 'Inserisci', valore: 'i' }], '', '')).then(v => { window.__v = v; }); }")
+    pg.locator('.dialogo button', has_text='Uno').click(trial=True)   # 24/12: una conferma non sente il dito nei primi 400 ms; qui si aspetta che il pulsante sia attivo
     q = pg.locator('.dialogo button', has_text='Uno').bounding_box(); pg.mouse.click(q['x'] + 20, q['y'] + 20); i = pg.locator('.dialogo input'); i.wait_for(timeout=2000); i.fill('6-7')
     pg.locator('.dialogo button', has_text='Inserisci').click(); ok(attesa(pg.wait_for_function, "() => window.__v === '6-7'", timeout=1500), 'A-8 chi scrive fra due tocchi non viene bloccato')
     for ms in (40, 120, 300):   # Z-1: due domande di fila nello stesso punto, la seconda elimina
         pg.evaluate("() => { window.__v = ''; chiedi('Prima', [{ testo: 'Avanti', valore: 'a' }]).then(() => chiedi('Seconda', [{ testo: 'Elimina tutto', valore: 'x', pericolo: true }])).then(v => { window.__v = v; }); }")
+        pg.locator('.dialogo button', has_text='Avanti').click(trial=True)
         q = pg.locator('.dialogo button', has_text='Avanti').bounding_box(); x, y = q['x'] + 20, q['y'] + 20; pg.mouse.click(x, y); pg.wait_for_timeout(ms); pg.mouse.click(x, y)
         resta = pg.evaluate("window.__v") == '' and pg.locator('.dialogo button', has_text='Elimina tutto').count() == 1; pg.locator('.dialogo button', has_text='Elimina tutto').click()
         ok(resta and attesa(pg.wait_for_function, "() => window.__v === 'x'", timeout=1500), 'Z-1 doppio tocco a %d ms: «Elimina tutto» resta da confermare, poi si preme' % ms)

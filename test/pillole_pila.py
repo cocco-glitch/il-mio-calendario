@@ -56,7 +56,7 @@ with sync_playwright() as p:
         for n in (1, 2, 3):
             if n > 1: pg.evaluate(QUIZ if n == 2 else ERR)
             for voci in (['Elimina', 'Tieni'], ['Uno', 'Due', 'Tre', 'Quattro', 'Cinque']):
-                pg.evaluate("v => { chiedi('Eliminare la registrazione?', v.map(x => ({ testo: x, valore: x })), 'Non si può recuperare. L’audio resta salvato solo su questo dispositivo.'); }", voci); fermo(pg); t = pg.evaluate(TASTI)
+                pg.evaluate("v => { chiedi('Eliminare la registrazione?', v.map(x => ({ testo: x, valore: x })), 'Non si può recuperare. L’audio resta salvato solo su questo dispositivo.'); }", voci); pg.wait_for_function("() => document.querySelector('dialog.dialogo-sfondo[open]')?.style.pointerEvents !== 'none'"); fermo(pg); t = pg.evaluate(TASTI)   # 24/12: nei primi 400 ms la conferma non sente il dito
                 ok(t['n'] >= len(voci) and not t['coperti'], 'F %dx%d, %d pillole, %d scelte: i tasti del dialogo si toccano (coperti %s)' % (w, h, n, len(voci), t['coperti'])); liberi(pg, 'F %dx%d, %d pillole: la registrazione si raggiunge' % (w, h, n), 1)
                 if voci[0] == 'Elimina': foto(pg, 'dialogo_%dx%d_%d' % (w, h, n))
                 pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.dialogo-sfondo[open]')")

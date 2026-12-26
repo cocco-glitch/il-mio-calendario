@@ -41,6 +41,20 @@ function modaleInCima(): HTMLDialogElement | null {
   try { m = document.querySelectorAll<HTMLDialogElement>('dialog:modal'); } catch (_) { m = document.querySelectorAll<HTMLDialogElement>('dialog[open]'); }
   return m.length ? m[m.length - 1] : null;
 }
+/** 25/12 (rilievo di D): la pagina non si tocca finché si cancellano i dati. `inert` sul body non vale per un modale già aperto: chi scriveva in un appunto continuava, e quel testo
+ *  andava perso. Si conta: chi ferma e chi chiama possono fermare tutti e due. */
+let fermi = 0, fuocoFermo: HTMLElement | null = null;
+function fermaTocchi(si: boolean): void {
+  if (si && !fermi) fuocoFermo = document.activeElement as HTMLElement | null;
+  fermi = Math.max(0, fermi + (si ? 1 : -1)); for (const x of [document.body, ...Array.from(document.querySelectorAll('dialog'))]) x.inert = !!fermi;
+  if (si) (document.activeElement as HTMLElement | null)?.blur(); else if (!fermi && fuocoFermo?.isConnected) fuocoFermo.focus({ preventScroll: true });
+}
+/** Ciò che è scritto e non ancora salvato (l'appunto aperto) va in Stato, subito. Il disco non si aspetta: chi spedisce legge da Stato, e con un'altra finestra che scrive senza sosta la coda non finisce mai. */
+const salvaAperti = (): void => { dispatchEvent(new Event('imc-salva')); };
+/** A dati cancellati: ciò che è aperto li riguarda, e si risalverebbe. Senza il lavoro di chiusura dei visori (`via`); avvisi e pillole restano. */
+function chiudiAperti(): void {
+  for (const d of Array.from(document.querySelectorAll<Unico>('dialog[open]')).reverse()) { d.via?.(); if (d.isConnected) { document.body.append(...Array.from(d.querySelectorAll('#avvisi, #pillole'))); d.remove(); } }
+}
 /** 04/12: dove si appendono fogli, menu e avvisi. R2: dentro il modale in cima (fuori sarebbe inerte e sotto);
  *  in schermo intero (lettore PDF) l'elemento a schermo intero, se il modale in cima lo contiene. */
 const radice = (): HTMLElement => {
@@ -83,6 +97,7 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void, fuori?: 
   // i modali stanno nel body (il top layer li ordina): dentro un altro modale sparirebbero con lui (es. visore aperto da un foglio che poi si chiude)
   document.body.appendChild(d);
   try { d.showModal(); } catch (e) { console.warn('modale: showModal non disponibile', e); d.setAttribute('open', ''); }
+  d.inert = !!fermi;
   // pillole (registrazione, lavoro in sottofondo) e avvisi già a schermo (il foglio può arrivare dopo l'avviso, 23/12): restano sopra e toccabili.
   // Non in un dialogo di scelta: gli avvisi coprirebbero le risposte; tornano in cima quando si chiude
   d.append(...Array.from(document.querySelectorAll('#pillole:not(:empty)' + (d.matches('.dialogo-sfondo') ? '' : ', #avvisi:not(:empty)')))); liberaPresto();
@@ -185,7 +200,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
       ),
     ) as HTMLDialogElement;
     const m = modale(d, () => fine(null), true);   // Esc = Annulla
-    d.querySelectorAll<HTMLElement>('.btn.pericolo').forEach(riposa);   // Z-1 (23/12): un doppio tocco sulla domanda di prima non conferma anche questa
+    riposa(d);   // 24/12 (prima solo i rossi, Z-1): la finestra nasce sotto il dito, il secondo tocco consegnava l'esame o la chiudeva. Tastiera subito
     const tasti = d.querySelectorAll<HTMLButtonElement>('.dialogo button');
     (inp || tasti[scelte[0]?.pericolo ? tasti.length - 1 : 0]).focus();   // [A-7] se la prima scelta elimina, Invio parte da «Annulla»
   });
@@ -251,8 +266,9 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   const conAzioni = !!(azioni && azioni.length), ora = Date.now();
   for (const x of Array.from(zona.children) as HTMLElement[]) if (!x.classList.contains('fisso') && ora - Number(x.dataset.nato || 0) >= 1500 && (conAzioni || !x.querySelector('.avviso-azione'))) x.remove();
   // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con un pulsante, per ultimi quelli senza scadenza
-  const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
-  while (zona.children.length >= 2) via().remove();
+  const altri = () => Array.from(zona.children).filter(x => !x.matches(PERSE));   // quello delle modifiche perse non conta fra i 2: a memoria piena gli altri lo toglievano prima che lo si leggesse
+  const via = () => altri().find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || altri().find(x => !x.classList.contains('fisso')) || altri()[0];
+  while (altri().length >= 2) via().remove();
   const via1 = () => { el.remove(); liberaPrincipali(); };
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, 'data-nato': String(ora), onclick: () => { via1(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast
@@ -264,6 +280,11 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
 }
+/** Avviso che resta finché `p` non è finita, se dura più di 2 secondi (25/12: «Esci e cancella» con una copia lenta sembrava ferma). */
+const avvisoFinche = <T>(p: Promise<T>, testo: string): Promise<T> => {
+  const t = setTimeout(avviso, 2e3, testo, 0);
+  return p.finally(() => { clearTimeout(t); for (const x of Array.from(zonaAvvisi().children)) if ((x as HTMLElement).dataset.testo === testo) x.remove(); });
+};
 /** 23/12 (voce 43): dice `si` solo quando ciò che si è appena salvato è sul disco. Stato.salva non rifiuta a memoria piena (avvisa e ritenta), quindi chi lo
  *  aspetta non sa com'è andata. Disco che rifiuta, o muto da 4 s: «Non ancora salvato», che si corregge appena la scrittura riesce.
  *  `dove`: l'elemento (se intanto ci scrive qualcun altro non si tocca più) o una funzione. */

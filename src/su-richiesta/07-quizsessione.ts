@@ -9,11 +9,14 @@ const SessioneQuiz = (() => {
   }
   /** U-029: sessione non finita dello stesso quiz (scheda, micro, modo) su questo dispositivo: riaprire il quiz la riprende
    *  invece di ripartire da 1 con un tentativo nuovo. `ids`: le domande del quiz adesso; con altre domande (un sottoinsieme
-   *  come «Domande 6–10», una domanda ripristinata o nascosta) è un altro quiz. */
+   *  come «Domande 6–10») è un altro quiz. Nascoste e ripristinate non contano (25/12): mai ripartire da zero in silenzio. */
   function aperta(scheda: string, micro: string, modo?: string, ids?: readonly string[]): SessioneQuizRec | undefined {
-    const stesse = (r: SessioneQuizRec) => !ids || (r.dati.domande.length === ids.length && r.dati.domande.every(d => ids.includes(d.id)));
+    const stesse = (r: SessioneQuizRec) => {
+      const l = [...r.dati.domande, ...(r.stato.tolte || []).map(x => x.d)].filter(d => !Banca.nascosta(d)).map(d => d.id);
+      return !ids || l.every(d => ids.includes(d)) && ids.every(d => l.includes(d) || /^q-u-/.test(d) || Stato.esiste('mq-' + d));
+    };
     const r = Stato.tutti<SessioneQuizRec>('quizsessione').filter(r => !r.deleted && r.versione === 1 && r.dispositivo === Privacy.idDispositivo() && propria(r)
-      && r.scheda?.id === scheda && r.micro === micro && !r.info?.misto && Array.isArray(r.stato?.P) && r.stato.P.length > 0 && !r.stato.finito
+      && r.scheda?.id === scheda && r.micro === micro && !r.info?.misto && Array.isArray(r.stato?.P) && r.stato.P.length + (r.stato.tolte?.length || 0) > 0 && !r.stato.finito
       && (r.info?.modo || '') === (modo || '') && stesse(r)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
     return r ? copia(r) : undefined;
   }
@@ -23,8 +26,11 @@ const SessioneQuiz = (() => {
       await caricaMotoreStudio();
       ComponiQuiz.riprendi(r); return;
     }
-    await QuizApp.apri(r.pk, r.m, r.micro, r.scheda, r.generato ? () => r.dati.domande : undefined,
-      { occh: r.info?.occh || 'Quiz ripreso', titolo: r.info?.titolo || r.scheda.titolo, ...r.info, sessione: r.id, strumenti: r.strumenti });
+    // R4 (26/12): un quiz creato in app, aperto tutto e non finito, si riprende come da «I miei quiz», con le domande di adesso (aggiunte, corrette): da Oggi restava la copia di quando era stato aperto
+    const q = !r.stato.finito && !r.info?.verifica && !r.info?.diagnostica && ArchivioQuiz.quiz(r.scheda.id), ora = q ? [...q.domande, ...Banca.aggiunte(q.id, q.domande)] : [],
+      tutto = q && aperta(q.id, r.micro, r.info?.modo, ora.map(d => d.id))?.id === r.id;
+    await QuizApp.apri(r.pk, r.m, r.micro, r.scheda, tutto ? () => q.domande : r.generato ? () => r.dati.domande : undefined,
+      { occh: r.info?.occh || 'Quiz ripreso', titolo: r.info?.titolo || r.scheda.titolo, ...r.info, sessione: tutto ? undefined : r.id, strumenti: r.strumenti });
   }
   let attivo: HTMLElement | null = null, termina: (() => void) | undefined, rilascio = Promise.resolve();
   let avvisato = 0;
@@ -51,7 +57,6 @@ const SessioneQuiz = (() => {
     // ⭐ Regola menu + tutorial (03/12): fuori restano Calcolo, Note, Tempo e Domande; il resto nel pannello «Strumenti», aperto o chiuso come l'hai lasciato.
     const altri = h('div.qz-strumenti.qz-altri.chips', { id: 'qz-altri' });
     const proprietario = account();
-    if (!document.querySelector('[data-quiz-sessione]')) document.head.appendChild(h('link', { rel: 'stylesheet', href: 'quiz-sessione.css', 'data-quiz-sessione': '1' }));
     let dentro = false, revisione = 0;
     const salva = (fai?: () => void) => {
       if (dentro) { fai?.(); return; }
@@ -72,7 +77,7 @@ const SessioneQuiz = (() => {
     };
     /** Pannelli col contenuto in quiz-configura.js (quiz-sessione.js è al tetto di peso): preso all'apertura, al tocco c'è già. */
     const configura = () => caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u'), calcola = () => caricaChunk('quiz-calcolatrice.js', () => typeof pannelloCalcolo < 'u'), annota = () => caricaChunk('quiz-perche.js', () => typeof pannelloNota < 'u');
-    const no = (d: HTMLElement) => (e: Error) => d.append('Non disponibile: ' + e.message), diConfigura = (d: HTMLElement, fai: () => void) => void configura().then(fai, no(d));
+    const no = (d: HTMLElement) => (e: Error) => d.append(h('p', null, 'Non disponibile: ' + e.message)), diConfigura = (d: HTMLElement, fai: () => void) => { d.ariaBusy = 'true'; void configura().finally(() => { d.ariaBusy = null; }).then(fai, no(d)); };
     configura().catch(() => undefined); calcola().catch(() => undefined);   // le note al tocco: quiz-perche.js serve solo dopo la risposta
     const bottone = (testo: string, fai: () => void) => h('button.chip', { type: 'button', onclick: fai }, testo) as HTMLButtonElement;
     const corrente = () => ctx.leggi().P[ctx.leggi().cur];
@@ -86,7 +91,7 @@ const SessioneQuiz = (() => {
       toccoFuori(d, () => d.close(), e => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
       document.body.appendChild(d); d.showModal();
     }
-    const mostraNota = (x: VoceQuiz, indice: number) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, indice, schede, salva, stato, bottone, seSalvato), no(d)));
+    const mostraNota = (x: VoceQuiz) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, schede, salva, stato, bottone, seSalvato), no(d)));
     /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. 144 allineamento 1: sono `.segmenti` (scivolo dell'evidenza). */
     function schede(nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void): { barra: HTMLElement; avvia: () => void } {
       const barra = h('div.segmenti.qz-schede', { role: 'tablist', 'aria-label': nome });
@@ -101,7 +106,7 @@ const SessioneQuiz = (() => {
     }
     const conNota = (x: VoceQuiz) => !!x.nota?.trim() || !!(x.notaMano && !manoVuota(x.notaMano));
     const icona = (simbolo: string, nome: string, fai: () => void) => h('button.chip.qz-icona', { type: 'button', 'aria-label': nome, title: nome, onclick: fai }, simbolo) as HTMLButtonElement;
-    const note = icona('📝', 'Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
+    const note = icona('📝', 'Note rapide', () => mostraNota(corrente()));
     const svolgimento = bottone('Svolgimento', () => pannello('Svolgimento dell’esercizio', d => {
       const x = corrente(); if (!x || ctx.leggi().consegnato) { d.close(); return; }
       diConfigura(d, () => pannelloSvolgimento(d, x, () => !!ctx.leggi().consegnato, salva, stato));
@@ -126,18 +131,7 @@ const SessioneQuiz = (() => {
       const x = corrente(); if (!x) return;
       pannello('Segnala un problema', d => diConfigura(d, () => pannelloSegnala(d, x, () => { salva(); d.close(); aggiorna(); })));
     });
-    const evidenzia = bottone('Evidenzia selezione', () => {
-      const p = root?.querySelector('.qz-domanda'), sel = window.getSelection(), x = corrente();
-      if (!p || !sel?.rangeCount || sel.isCollapsed || !x) { avviso('Seleziona prima le parole nella domanda.'); return; }
-      const range = sel.getRangeAt(0);
-      if (!p.contains(range.startContainer) || !p.contains(range.endContainer)) { avviso('Seleziona solo il testo della domanda.'); return; }
-      const prima = document.createRange(); prima.selectNodeContents(p); prima.setEnd(range.startContainer, range.startOffset);
-      const da = prima.toString().length, a = da + range.toString().length;
-      x.evidenze = [...(x.evidenze || []), { da, a }].sort((u, v) => u.da - v.da).reduce<{ da: number; a: number }[]>((v, t) => {
-        const fine = v[v.length - 1]; if (fine && t.da <= fine.a) fine.a = Math.max(fine.a, t.a); else v.push({ ...t }); return v;
-      }, []);
-      sel.removeAllRanges(); salva(); disegna();
-    });
+    const evidenzia = bottone('Evidenzia selezione', () => { const x = corrente(); void caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => { if (x === corrente() && QuizPilota.evidenzia(root, x)) { salva(); disegna(); } }, (e: Error) => avviso('Non disponibile: ' + e.message)); });
     evidenzia.addEventListener('pointerdown', e => e.preventDefault());
     const cancellaEvidenze = bottone('Togli evidenziazioni', () => { delete corrente().evidenze; salva(); disegna(); });
     const pulito = bottone('Schermo pulito', () => { r.pulito = pulito.getAttribute('aria-pressed') !== 'true'; salva(); aggiorna(); });
@@ -190,11 +184,9 @@ const SessioneQuiz = (() => {
       const x=corrente(),rif=x?.d.sourceRef;if(!x || !rif)return;
       try{
         await caricaFontiStudio();if(!root?.isConnected || corrente()!==x)return;
-        const id=r.info?.fontiStudio?.[x.d.sk]?.libro;
-        const libri=Stato.tutti<LibroRec>('libro').filter(l=>l.id===id || l.id===rif.libro || l.nome.trim().toLowerCase()===rif.libro?.trim().toLowerCase());
-        if(libri.length!==1)throw Error('Identifica un solo libro corrispondente alla citazione.');
-        FontiStudio.paginaCitata(libri[0],rif);
-        chiudiLibro(false);r.citazioneAperta={domanda:x.d.id,libro:libri[0].id,fonte:{...rif}};apriLibro();
+        const l=FontiStudio.citato(rif,r.info?.fontiStudio?.[x.d.sk]?.libro);
+        FontiStudio.paginaCitata(l,rif);
+        chiudiLibro(false);r.citazioneAperta={domanda:x.d.id,libro:l.id,fonte:{...rif}};apriLibro();
       }catch(e){avviso(e instanceof Error?e.message:String(e));}
     }
     const aiutoFonte=h('span.tenue.piccolo');
@@ -288,7 +280,7 @@ const SessioneQuiz = (() => {
       const g = (t: string, ...x: HTMLElement[]) => x.some(e => !e.hidden) ? [h('span.qz-gruppo', null, t), ...x] : x;
       altri.replaceChildren(...g('Domanda', ...(s.finito ? [] : [segna]), evidenzia, cancellaEvidenze, segnala),
         ...g('Rivedi', dubbi, ...(s.finito && s.P.some(x => conNota(x)) ? [bottone('Rivedi note', () => pannello('Note del quiz', d => {
-          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
+          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x); })); });
         }))] : [])), ...g('Fonti', libro, citazione), aiutoFonte, ...g('Vista', pulito, lettura, guida), media, stato);
     }
     aggiorna();

@@ -13,7 +13,7 @@ In Chromium a 360 px, con Drive simulato (collegato, sottocartella, carica, sinc
 - nessun errore JS."""
 import os, re, json
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, attesa
+from comune import servi, chiudi_rete, attesa, accedi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -35,7 +35,9 @@ FINTI = """() => {
   Drive.sincronizza = async () => { Drive.stato.sync = 'ok'; };
   Drive.logout = () => { window.__uscito = true; };
   Drive.sottocartella = async n => 'cart-' + n;
-  Drive.carica = async (nome, parent, b, mime, idEs) => { if (__rompi) throw new Error('rete assente'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null }); return idEs || 'aud' + __up.length; };
+  window.__ris = 0;   // come Drive: l'id si riserva prima (files/generateIds), poi il file nasce con quello; un id senza file risponde 404
+  Drive.api = async p => { if (p === 'files/generateIds') return { ids: ['aud' + ++__ris] }; const x = __up.filter(x => p === 'files/' + x.id).pop(); if (!x) throw new Error('Drive 404: File not found'); return { size: String(x.peso) }; };
+  Drive.carica = async (nome, parent, b, mime, idEs, idNuovo) => { if (__rompi) throw new Error('rete assente'); if (!idEs && !idNuovo) throw new Error('creato senza id riservato'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null, id: idEs || idNuovo }); return idEs || idNuovo; };
 }"""
 
 with sync_playwright() as p:
@@ -86,6 +88,7 @@ with sync_playwright() as p:
 
     # ---------- E ----------
     m = pg.evaluate("Privacy.primaDiUnire('b@y.it').then(() => 'procede', e => e.message)")
+    ok(m.endswith('Se non puoi più rientrare: Altro › Dati e backup › I miei dati, «Cancella i dati da qui».'), 'E e dice come uscirne se quell\'account non c\'è più: …%s' % m[-90:])
     ok('a@x.it' in m and '1 registrazione audio' in m and 'Rientra con a@x.it' in m, 'E cambio di account fermato, con l\'account precedente e cosa c\'è: %s' % m[:170])
     ok(pg.evaluate("!!Stato.prendi('task-d')") and pg.evaluate(REG, 'r2') is not None and pg.evaluate("Privacy.accLocale()") == 'a@x.it', 'E dati, registrazione e account del dispositivo restano')
 
@@ -103,7 +106,7 @@ with sync_playwright() as p:
     pg2.add_init_script('window.__drive = ' + json.dumps({'files': {}, 'next': 1, 'log': []}) + ';' + FINTO)
     pg2.goto(BASE + 'index.html'); pg2.wait_for_selector('.tabbar')
     pg2.evaluate(METTI, ['r9', 'Lezione rene', 2, '2026-12-15T15:00:00.000Z'])
-    pg2.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
+    accedi(pg2); pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     TROVA = "() => { const F = Object.values(window.__drive.files), c = F.find(x => x.name === 'Lezioni audio'); return c ? F.filter(x => (x.parents || []).includes(c.id)).map(x => x.name) : []; }"
     attesa(lambda: pg2.wait_for_function("() => (" + TROVA + ")().length > 0", timeout=10000))
     ok(pg2.evaluate(TROVA) == ['Lezione rene 2026-12-15 15-00.webm'], 'H dopo la sincronizzazione la registrazione è in «Lezioni audio»: %s' % pg2.evaluate(TROVA))

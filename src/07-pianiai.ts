@@ -41,10 +41,19 @@ const PianiAI = (() => {
   }
   /** Sessioni con orario degli altri piani AI attivi (non `pid`), alla loro data reale (voci spostate comprese). */
   const altriAI = (pid?: string): IntervalloOcc[] => Studio.pianiAttivi().filter(eAI).filter(p => p.id !== pid).flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.ora && v.min)
-    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + v.ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)), pid: p.id }; })));
+    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + Studio.oraVoce(v, p.id)); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)), pid: p.id }; })));
   /** Impegni dell'app (U-019) + sessioni degli altri piani AI (allineamento 1) tra due date, estremi inclusi: sincrono. */
   const occApp = (da: string, a: string, pid?: string): IntervalloOcc[] =>
     Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, daYmd(da), piuGiorni(daYmd(a), 1)))).concat(altriAI(pid));
+  /** 24/12 (1.4.f): dove mettere una voce spostata in `data`. Vuoto = la sua ora va bene, o quel giorno non c'è posto; se no il primo spazio negli orari del piano
+   *  libero da impegni, altri piani e altre voci di questo. Prima cambiava solo il giorno, e la voce finiva sopra a un'altra. */
+  function oraLibera(k: string, data: string, pid: string): string {
+    const p = pianiAI().find(x => x.id === pid), v = p?.giorni.flatMap(g => g.voci).find(x => x.k === k); if (!p || !v?.ora || !v.min || !p.vincoliAI?.finestreSettimanali) return '';
+    const adesso = new Date(), blocco = (ora: string, min: number) => { const i = daDt(data + 'T' + ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, min)) }; }, sue = p.giorni.flatMap(g => g.voci.filter(x => x.k !== k && x.ora && x.min && !x.isBuffer && Studio.dataVoce(x, g, pid) === data));
+    const occ = occApp(data, data, pid).concat(sue.map(x => blocco(Studio.oraVoce(x, pid)!, x.min!)), data === ymd(adesso) ? [{ inizio: data + 'T00:00', fine: dtStr(adesso) }] : []);
+    const lib = Pianificatore.finestreLibere(p.vincoliAI, data, occ).filter(x => x[1] - x[0] >= v.min!), o = Pianificatore.minDi(v.ora);
+    return !lib[0] || lib.some(x => x[0] <= o && o + v.min! <= x[1]) ? '' : Pianificatore.hhmm(lib[0][0]);
+  }
   function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string; materia?: string }): DipPianificatore {
     return {
       oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
@@ -66,6 +75,16 @@ const PianiAI = (() => {
   function salvaPiano(p: PkPianoAI, auto = false): boolean {
     const era = Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto; if (era && (p.rev || 0) > (era.rev || 0)) p.ric = Math.max(Date.now(), (era.ric || 0) + 1);   // 24/12: quando è stato ricalcolato (Studio.dataVoce); cresce anche se l'orologio torna indietro
     p.aggiornato = new Date(Math.max(Date.now(), (Date.parse(era?.aggiornato || '') || 0) + 1)).toISOString(); return Studio.importa(p, false, !auto); }
+  const adesso = (id: string) => Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + id)?.contenuto;
+  /** 25/12 (rilievo di D): «Annulla» rimette la copia di prima solo se il piano è ancora quello scritto da qui (`mio`). Se intanto è cambiato o è stato
+   *  eliminato su un altro dispositivo resta com'è, e lo si dice. Test: test/annulla_altrove.py */
+  function rimetti(copia: PkPianoAI, mio: PkPianoAI, zitto = false): boolean {
+    const ora = adesso(copia.id), nudo = (p: PkPianoAI) => ({ ...p, aggiornato: '', ric: 0 }); if (!ora) return zitto ? false : nonCe('piano');
+    if (!StatQC.uguali(nudo(ora), nudo(mio))) { if (!zitto) avviso('Il piano è cambiato intanto: resta com’è.', 6000); return false; }
+    return salvaPiano(copia);
+  }
+  /** «Annulla» su più piani, se solo una parte torna: un avviso solo, con i nomi (rilievo di D, 25/12). */
+  const diRimessi = (si: string[], no: string[]): void => avviso((si.length ? 'Rimessi com’erano: ' + si.join(', ') + '. ' : '') + 'Cambiati o eliminati intanto, non toccati: ' + no.join(', ') + '.', 9000);
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
@@ -105,17 +124,17 @@ const PianiAI = (() => {
   // ---------- hook post-quiz (Stadio 5, 0 token) ----------
   /** v0.57.1 (Q3): restituisce una funzione che rimette i piani com'erano prima dell'anticipo («Annulla» del quiz). */
   function dopoQuiz(sk: string, caso: string): () => void {
-    const oggi = ymd(new Date()), prima: PkPianoAI[] = [];
+    const oggi = ymd(new Date()), prima: [PkPianoAI, PkPianoAI][] = [];
     if (!Drive.primaFatta) return () => undefined;   // C2: prima della sync dell'avvio niente ritocchi automatici
     for (const p of pianiAI()) {
       if (Studio.nascosto(p.id)) continue;
       const copia = JSON.parse(JSON.stringify(p)) as PkPianoAI;
       const r = Pianificatore.hookIpercorrezione(p, { oggi, sk, caso, materia: materiaDiSk(sk) }, occApp(oggi, ymd(piuGiorni(new Date(), 3)), p.id));   // allineamento 3
       if (!r) continue;
-      salvaPiano(r.piano, true); prima.push(copia);
+      salvaPiano(r.piano, true); prima.push([copia, r.piano]);
       avviso('🧠 ' + (caso === 'illusione_competenza' ? 'Illusione di competenza' : 'Risposta fortunata') + ': anticipo l\'applicazione dal ' + r.da.slice(8, 10) + '/' + r.da.slice(5, 7) + ' al ' + r.a.slice(8, 10) + '/' + r.a.slice(5, 7) + '.', 6000);
     }
-    return () => { for (const p of prima) salvaPiano(p); };
+    return () => { for (const x of prima) rimetti(...x); };
   }
 
   // ---------- v0.56 (BP5 §4.2): Burnout Circuit Breaker, 0 token ----------
@@ -140,17 +159,17 @@ const PianiAI = (() => {
   }
   /** 24/12 (N17): piani intelligenti cambiati da un altro dispositivo, con più piani attivi: AdattaPiano guarda se ora si accavallano. */
   function dopoUnione(cambiati: Rec[], prima: Map<string, Rec>, modo = 'unisci'): void {
-    if (modo === 'unisci') for (const r of prima.values()) { const p = (r as unknown as { contenuto: PkPiano }).contenuto; if (eAI(p)) portaSpunte(p as PkPianoAI); }
-    if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, p]))));
+    if (modo === 'unisci') for (const r of prima.values()) { const p = (r as unknown as { contenuto: PkPiano }).contenuto; if (eAI(p)) portaSpunte(conVincoli(p)); }
+    if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, conVincoli(p)]))));
   }
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {
-    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true; const daFare: PkPianoAI[] = [];
+    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(), mio = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true; const daFare: PkPianoAI[] = [];
     if (!Drive.primaFatta) return () => undefined;   // C2
     for (const p0 of pianiAI()) {
       let p: PkPianoAI = p0;
       const agg = Pianificatore.aggiornaDeload(p, oggi);
-      if (agg) { prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(agg, true); p = agg; if (!agg.deload!.attivo) avviso('🌱 De-load finito: torno al livello ' + agg.livelloIntensita + '.', 5000); }
+      if (agg) { prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(agg, true); mio.set(p0.id, p = agg); if (!agg.deload!.attivo) avviso('🌱 De-load finito: torno al livello ' + agg.livelloIntensita + '.', 5000); }
       if (!p.livelloIntensita || Studio.nascosto(p.id) || (p.deload && p.deload.attivo)) continue;
       stats = stats || statqConMateria();
       const f = Pianificatore.monitoraAffaticamento(stats, { oggi, materia: p.vincoliAI.materiaCodice });
@@ -162,8 +181,8 @@ const PianiAI = (() => {
       daFare.push(d);
     }
     // 24/12 (N10): uno alla volta. Insieme, ognuno vedeva gli orari vecchi dell'altro: voci sovrapposte e giorni oltre le ore scritte
-    if (daFare.length) void adatta(async A => { for (const d of daFare) await A.ricalcola(d, undefined, { vivo: () => vivo }).catch(e => { console.warn('De-load', e); }); });
-    return () => { vivo = false; prima.forEach(p => salvaPiano(p)); };
+    if (daFare.length) void adatta(async A => { for (const d of daFare) await A.ricalcola(d, undefined, { vivo: () => vivo && adesso(d.id)?.aggiornato === d.aggiornato }).then(si => { if (si) mio.set(d.id, adesso(d.id)!); }).catch(e => { console.warn('De-load', e); }); });
+    return () => { vivo = false; prima.forEach((p, id) => { const m = mio.get(id); if (m) rimetti(p, m); }); };
   }
 
   /** 18/12 (scouting tetto-analitico-persona, scelta B): lo studio analitico (L1 lezione + L3 quiz elaborativi, senza ripassi né offloading)
@@ -204,7 +223,7 @@ const PianiAI = (() => {
   }
   // ---------- azioni sul piano ----------
   /** 03/12: ore/livello, ricalcolo e timer → piano stanno nel chunk piano-adatta.js. */
-  const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), e => avviso(String(e)));
+  const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), () => avviso('Piano non disponibile: controlla la connessione.'));
   function bottoni(p?: PkPiano): HTMLElement | null {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
     const dl = p.deload && p.deload.attivo ? p.deload : null;
@@ -216,16 +235,19 @@ const PianiAI = (() => {
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null,
       // 16/12 notte (utente): «Prepara la giornata», quiz e flashcard delle giornate scelte (giornata.js); tieni premuto per oggi, domani, tutto il piano
-      tastoGiornata(p.id), avvisoCarico(p));
+      tastoGiornata(p.id), avvisoCarico(p),
+      p.unita.some(u => pdfCambiato(p, u)) ? h('div.pai-carico', { role: 'note' }, h('p', null, icona('avvertenza', 18), ' Il PDF è cambiato: controlla le pagine.'),
+        h('button.btn-testo', { type: 'button', onclick: () => libroPiano(p) }, 'Controlla')) : null);
   }
   /** Redesign Piano (14/12): le azioni dei piani AI entrano nel menu unico «⋯ Altre azioni del piano» (menuPiano, 07-generatore). */
   function voci(p: PkPianoAI): VoceTendina[] {
     const nas = Studio.nascosto(p.id), cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
     return [
-        cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); } } : null,
-        p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => programma(p) } : null,
+        // 25/12: una voce sola per programma e copertura: «Gestisci» non supera mai 7 voci
+        cop || p.programma && p.programma.applicato ? { testo: p.programma?.applicato ? '📋 Programma d’esame' : '🕳 ' + cop + ' avvisi di copertura', azione: () => programma(p) } : null,
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); if (nas) adatta(A => A.ripreso(p)); } },
         // voce 4c (ok utente): una voce sola per «Ore e livello» e «Ricalcola da oggi»; il foglio ha anche l'«Ordine» dei materiali
+        { testo: '📖 Libro e pagine…', azione: () => libroPiano(p) },
         { testo: '↻ Ricalcola…', azione: () => adatta(A => A.modifica(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];
   }
@@ -279,12 +301,13 @@ const PianiAI = (() => {
   /** 157 allineamento 3: la finestra «Programma d’esame» (dal piano e dall’avviso di Crea piano) con il rapporto voce per voce:
    *  verificata (pagina e frase citata), da controllare (trovata dall’app, non da Claude), non trovata. Prima stava in AdattaPiano. */
   function programma(p: PkPianoAI): void {
-    const g = p.programma; if (!g) return;
+    const g = p.programma, c = p.avvisiCopertura || [], cop = c.length ? c.length + ' avvisi di copertura\n' + c.join('\n') : '';
+    if (!g?.applicato) { if (cop) void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], c.join('\n')); return; }
     const v = g.voci || [], n = (s: string) => v.filter(x => x.stato === s).length, a = n('assente');
     void chiedi('Programma d’esame', [{ testo: 'Ho capito', valore: 'ok' }], (v.length ? n('verificata') + ' verificate, ' + n('trovata') + ' da controllare, ' + a + ' non trovat' + (a === 1 ? 'a' : 'e') + '\n'
       + v.map(x => '• ' + x.voce + ': ' + (x.stato === 'assente' ? 'non trovata nel libro' : (x.stato === 'verificata' ? 'verificata' : 'da controllare') + ', p. ' + x.pagina + (x.citazione ? ' «' + x.citazione.slice(0, 90) + '»' : ''))).join('\n') + '\n' : '')
       + 'In programma: ' + g.tenute.length + ' unità.' + (g.escluse.length ? '\nFuori programma (non pianificate): ' + g.escluse.join(' · ') : '')
-      + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
+      + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : '') + (cop && '\n\n' + cop));
   }
 
   /** 22/12: con questa data non si crea un piano: lo dice e risponde true. Con una data passata rispondeva «Le ore non bastano» e proponeva di togliere unità. */
@@ -293,5 +316,5 @@ const PianiAI = (() => {
       : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
     if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
-  return { dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  return { oraLibera, dataNo, apri, programma, dopoQuiz, dopoUnione, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, rimetti, diRimessi, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

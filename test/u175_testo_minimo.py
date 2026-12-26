@@ -8,7 +8,7 @@ scorrimento orizzontale. Misura in Chromium la dimensione calcolata di ogni elem
 Servizi simulati: nessuno."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete, MASCOTTE_SPENTA, FERMO
+from comune import servi, ruolo_url, chiudi_rete, giorno_con_piano, MASCOTTE_SPENTA, FERMO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     for resa in ('', '--font-render-hinting=full'):   # 23/12: la CI (e qualche telefono) disegna i caratteri qualche decimo di pixel più larghi: le misure devono reggere in tutt'e due i modi
         b = p.chromium.launch(args=[resa] if resa else [])
         pg = b.new_page(viewport={'width': 360, 'height': 800}); pg.on('pageerror', lambda e: js.append(str(e)))
-        chiudi_rete(pg.context, forza=True); pg.add_init_script(MASCOTTE_SPENTA); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(EVENTI)
+        chiudi_rete(pg.context, forza=True); giorno_con_piano(pg.context); pg.add_init_script(MASCOTTE_SPENTA); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(EVENTI)
         nome = 'caratteri larghi' if resa else 'normale'
         for scheda, vista in [('oggi', None), ('cal', 'mese'), ('cal', 'settimana'), ('cal', 'giorno'), ('cal', 'agenda'), ('studio', None), ('biblioteca', None), ('appunti', None), ('altro', None)]:
             pg.evaluate("([s, v]) => vai(s, v || undefined)", [scheda, vista])

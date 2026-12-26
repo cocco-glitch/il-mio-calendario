@@ -25,15 +25,20 @@ const Ripianifica = (() => {
 
   /** U-209 (09/12): nei piani AI il tetto del giorno è in minuti (ore massime; il giorno prima dell'esame 60′), non in numero di step:
    *  «capienza» contava le voci del giorno più pieno + 1 e lasciava 228 minuti su 120. Negli altri piani resta il conto degli step. */
-  type ConAI = { vincoliAI?: { dataTarget: string; maxOreGiorno?: number }; capienza?: number };
+  type ConAI = { vincoliAI?: { dataTarget: string; maxOreGiorno?: number; giornata?: boolean }; capienza?: number };
   const vincoli = (p: PkPiano | null) => p ? (p as unknown as ConAI).vincoliAI : undefined;
   const minV = (v: unknown): number => +((v as { min?: number }).min || 0);
   const tettoMin = (p: PkPiano, d: string): number => { const v = vincoli(p); if (!v) return Infinity;
-    return d === piu(v.dataTarget, -1) ? 60 : Math.max(0.5, Number(v.maxOreGiorno) || 2) * 60; };
-  /** Minuti degli step (non speciali) per giorno, alla data in cui cadono adesso (spostamenti compresi). */
+    return d === piu(v.dataTarget, -1) ? 60 : Math.max(0.5, Number(v.maxOreGiorno) || 2) * 60 - altri(p, d); };
+  /** 24/12 (1.4.g): se le ore scritte valgono per tutta la giornata («Tutti i piani attivi») contano anche i minuti degli altri piani: con due piani si arrivava a 569′ su 300. */
+  function altri(p: PkPiano, d: string): number {
+    if (!vincoli(p)?.giornata) return 0;
+    return Studio.vociDelGiorno(daYmd(d)).reduce((t, x) => t + (x.p.id === p.id || (x.v as { isBuffer?: boolean }).isBuffer || Studio.stepFatto(x.v.k, x.p) ? 0 : minV(x.v) || (x.v.speciale ? 0 : 45)), 0);
+  }
+  /** Minuti per giorno, simulazioni e revisioni comprese (24/12, 1.4.g: hanno una durata anche loro), senza i buffer, alla data in cui cadono adesso (spostamenti compresi). */
   function minutiPerGiorno(p: PkPiano): Record<string, number> {
     const m: Record<string, number> = {};
-    for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && minV(v)) { const d = Studio.dataVoce(v, g, p.id); m[d] = (m[d] || 0) + minV(v); }
+    for (const g of p.giorni) for (const v of g.voci) if (!(v as { isBuffer?: boolean }).isBuffer && minV(v)) { const d = Studio.dataVoce(v, g, p.id); m[d] = (m[d] || 0) + minV(v); }
     return m;
   }
   const minutiDi = (p: PkPiano, k: string): number => { for (const g of p.giorni) for (const v of g.voci) if (v.k === k) return minV(v); return 0; };
@@ -84,15 +89,18 @@ const Ripianifica = (() => {
    *  Basta un modo: «presto» e «leggeri» scelgono fra gli stessi giorni liberi, quindi trovano posto per gli stessi casi. */
   const fattibile = (oggiK = ymd(new Date()), p: PkPiano | null = Studio.pkPiano()): boolean => proponi('presto', oggiK, p).some(x => !!x.a);
 
-  function applica(prop: { k: string; a: string | null; buffer?: string }[], p: PkPiano = Studio.pkPiano()!): () => void {
-    const prima = prop.map(x => ({ k: x.k, sp: Stato.prendi<Rec>(p.id === 'piano' ? 'sp-' + x.k : 'sp-' + p.id + '-' + x.k) }));
-    for (const x of prop) if (x.a) Studio.sposta(x.k, x.a, p.id);
+  function applica(prop: { k: string; a: string | null; buffer?: string }[], p: PkPiano = Studio.pkPiano()!): () => boolean {
+    const sp = (k: string) => Stato.prendi<Rec>(p.id === 'piano' ? 'sp-' + k : 'sp-' + p.id + '-' + k), dove = (k: string) => { const r = sp(k); return r ? r.data + ' ' + (r.ora || '') : ''; };
+    const prima = prop.filter(x => x.a).map(x => { const s = sp(x.k); Studio.sposta(x.k, x.a, p.id); return { k: x.k, sp: s, mio: dove(x.k) }; });
     // v0.55: i buffer usati spariscono dal piano ai_neuro (annullabile: si rimette il piano di prima)
-    const usati = prop.filter(x => x.a && x.buffer).map(x => x.buffer!), pianoPrima = usati.length ? JSON.parse(JSON.stringify(p)) : null;
-    if (pianoPrima) { const n = Pianificatore.consumaBuffer(p, usati); n.aggiornato = new Date().toISOString(); Studio.importa(n); }
+    const usati = prop.filter(x => x.a && x.buffer).map(x => x.buffer!), c = usati.length ? Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto : null, pianoPrima: PkPianoAI | null = c ? JSON.parse(JSON.stringify(c)) : null, n = pianoPrima && Pianificatore.consumaBuffer(pianoPrima, usati);
+    if (n) PianiAI.salvaPiano(n);
     return () => {
-      for (const x of prima) Studio.sposta(x.k, x.sp && !x.sp.deleted ? (x.sp as any).data : null, p.id);
-      if (pianoPrima) { pianoPrima.aggiornato = new Date().toISOString(); Studio.importa(pianoPrima); }
+      // 25/12 (rilievo di D): piano cambiato o eliminato → resta tutto com'è, con un avviso solo; una voce spostata ancora, qui o altrove, resta dov'è
+      if (!Studio.pkPiani().some(x => x.id === p.id)) return nonCe('piano');
+      if (pianoPrima && !PianiAI.rimetti(pianoPrima, n!)) return false;
+      for (const x of prima) if (dove(x.k) === x.mio) Studio.sposta(x.k, x.sp && !x.sp.deleted ? x.sp.data : null, p.id, x.sp?.ora || '');
+      return true;
     };
   }
 
@@ -103,7 +111,7 @@ const giornoBreve = (k: string) => { const d = daDt(k); return ['Dom', 'Lun', 'M
 
 /** Foglio con anteprima e conferma. */
 function apriRipianifica(piano?: PkPiano): void {
-  const pp = piano && (piano as any).giorni ? piano : Studio.pkPiano();
+  let pp = piano && (piano as any).giorni ? piano : Studio.pkPiano();
   let modo: 'presto' | 'leggeri' = 'leggeri';
   const corpo = h('div.modulo');
   const disegnaProp = () => {
@@ -127,10 +135,16 @@ function apriRipianifica(piano?: PkPiano): void {
   disegnaProp();
   // U-153: senza posto per nessuno step (foglio aperto dal tocco prolungato sull'esame) non c'è niente da confermare
   const puo = Ripianifica.fattibile(ymd(new Date()), pp);
-  foglio({ titolo: 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : 'Chiudi', salva: () => {
+  // 24/12 (rilievo di D): nessuno trova posto, un elenco di «nessun posto» senza uscita. Nei piani intelligenti l'uscita è «Ricalcola», con la sua anteprima
+  const ric = !puo && PianiAI.eAI(pp) && Ripianifica.inRitardo(ymd(new Date()), pp).length ? pp : null;
+  foglio({ titolo: ric ? 'Ripianifica' : 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : ric ? 'Ricalcola il piano' : 'Chiudi', salva: () => {
+    // 25/12 (rilievo di D): il piano può essere cambiato su un altro dispositivo mentre l'anteprima era aperta: si rifà il conto, non si copre
+    const ora = Studio.pkPiani().find(x => x.id === pp?.id); if (!ora) return nonCe('piano');
+    if (ora.aggiornato !== pp!.aggiornato) { pp = ora; disegnaProp(); avviso('Un piano è cambiato intanto: ho rifatto il conto.'); return false; }
+    if (ric) { PianiAI.adatta(A => A.modifica(ora as PkPianoAI)); return; }
     const prop = (corpo as any)._prop as ReturnType<typeof Ripianifica.proponi>;
     if (!prop.some(x => x.a)) return;
     const annulla = Ripianifica.applica(prop, pp!);
-    avviso('Spostati ' + prop.filter(x => x.a).length + ' step · tocca per annullare', 8000, () => { annulla(); avviso('Spostamenti annullati.'); });
+    avviso('Spostati ' + prop.filter(x => x.a).length + ' step · tocca per annullare', 8000, () => { if (annulla()) avviso('Spostamenti annullati.'); });
   } });
 }

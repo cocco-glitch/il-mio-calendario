@@ -14,7 +14,7 @@ def ok(cond, msg):
     print(('ok   ' if cond else 'FAIL ') + msg)
     if not cond: FAIL.append(msg)
 
-FINTO = """() => { window.__vincoli = []; Pianificatore.creaPiano = v => { window.__vincoli.push(JSON.parse(JSON.stringify(v))); return Promise.resolve({ piano: null, fatt: { stato: 'ok', rimedi: [] } }); }; }"""
+FINTO = """async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); window.__vincoli = []; Pianificatore.creaPiano = v => { window.__vincoli.push(JSON.parse(JSON.stringify(v))); return Promise.resolve({ piano: null, fatt: { stato: 'ok', rimedi: [] } }); }; }"""
 DLG = 'dialog.foglio-sfondo[open]:has(.prof)'
 # piano intelligente salvato con un profilo vecchio (serotino, < 6 h, 30′): il ricalcolo deve usare quello attuale
 RICALCOLA = """() => AdattaPiano.ricalcola({ id: 'ai-x', titolo: 'X', origine: 'ai_neuro', giorni: [], unita: [], vincoliAI: { materiaCodice: 'C', archetipo: 'scienze_sperimentali',

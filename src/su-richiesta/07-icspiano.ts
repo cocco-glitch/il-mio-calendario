@@ -13,7 +13,7 @@ const IcsPiano = (() => {
     const oggiK = ymd(new Date()), out: BloccoIcs[] = [], base = imp().gcalStudioOra || '', coda: Record<string, number> = {};
     for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()]) for (const g of p.giorni) for (const v of g.voci as VocePianoAI[]) {
       const data = Studio.dataVoce(v, g, p.id); if (!data || data < oggiK) continue;
-      const dur = v.ora && v.min || 60, off = coda[data] || 0, ora = v.ora || (base ? hm(piuMinuti(daDt(data + 'T' + base), off)) : '');
+      const dur = v.ora && v.min || 60, off = coda[data] || 0, ora = Studio.oraVoce(v, p.id) || (base ? hm(piuMinuti(daDt(data + 'T' + base), off)) : '');
       if (!v.ora && base) coda[data] = off + dur;   // senza orario, una dopo l'altra dall'ora scelta
       const nome = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(v), chiave = 'piano-' + p.id + '-' + v.k;
       const note = ((v.d || g.nota || '') + '\n\nDal piano «' + p.titolo + '» di Il mio calendario.').trim(), i = data + 'T' + ora;

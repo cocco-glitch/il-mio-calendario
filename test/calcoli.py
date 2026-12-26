@@ -115,7 +115,7 @@ with sync_playwright() as p:
     pg.evaluate('''() => { const st = new MediaStream(); navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), o = c.createOscillator(), d = c.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; }; }''')
     pg.locator('.nota-tessera', has_text='Termochimica').first.click(); pg.wait_for_selector('.appunto-testo')
     pg.click('.appunto-modo button:has-text("Testo")')
-    pg.click('.appunto-barra > .tendina-btn'); pg.click('.tendina-menu button:has-text("Lezione audio")'); pg.click('.dialogo button:has-text("Registra ora")')
+    pg.click('.appunto-barra > .tendina-btn'); pg.click('.tendina-menu button:has-text("Lezione audio")'); pg.click('.dialogo button:has-text("Registra ora")', position={'x': 10, 'y': 10})
     pg.wait_for_selector('.audio-pillola')
     pg.click('.appunto-testo'); pg.keyboard.type(' nota presa mentre registro')
     ok('nota presa mentre registro' in pg.input_value('.appunto-testo'), 'si scrive l\'appunto mentre la registrazione va in sottofondo')

@@ -75,12 +75,21 @@ with sync_playwright() as p:
     pg.evaluate(COLLEGA); pg.evaluate(SPIA); pg.evaluate("() => UI.vai ? UI.vai('oggi') : disegna()")
     pg.wait_for_function("() => window.__attese > 0", timeout=5000)
     ok(pg.locator('.aiuto').count() == 0, 'sync non finita: il fumetto aspetta')
-    pg.evaluate("() => Drive.finePrima()")
-    pg.wait_for_selector('.aiuto', timeout=5000)
-    ok(pg.locator('.aiuto').count() == 1, 'sync finita: il fumetto del primo uso compare (uno solo)')
+    # 25/12: contato prima che parta qualunque timer (solo microtask): così è il richiamo di Aiuti.dopo a mostrarlo, non un ridisegno di passaggio, che lo faceva comparire anche col richiamo tolto
+    n = pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); Drive.finePrima(); for (let i = 0; i < 20; i++) await null; return document.querySelectorAll('.aiuto').length; }")
+    ok(n == 1, 'sync finita: il fumetto del primo uso compare da sé, senza aspettare un ridisegno (uno solo: %d)' % n)
     ok(not pe, 'nessun errore nella pagina %s' % pe[:2])
     ctx.close()
 
+    # 3b. lo stesso per gli aiuti chiamati per nome (Aiuti.uno: quiz, lezione…): aspetta la sync, poi compare da sé; se il posto non c'è più, niente
+    for resta in (True, False):
+        ctx, pg, pe = pagina(b)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate(COLLEGA)
+        r = pg.evaluate("""async resta => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); const n = () => document.querySelectorAll('.aiuto').length, a = Aiuti.ELENCO.find(x => { document.querySelectorAll('.aiuto').forEach(y => y.remove()); Aiuti.uno(x.id, true); return n(); });
+            document.querySelectorAll('.aiuto').forEach(y => y.remove()); const i = Stato.prendi('impostazioni'); await Stato.salva({ ...i, aiutiVisti: [] }); Aiuti.uno(a.id); const prima = n(); if (!resta) document.querySelector('#app, main, body > div').replaceChildren();
+            Drive.finePrima(); for (let k = 0; k < 20; k++) await null; return [Drive.primaFatta, prima, n()]; }""", resta)
+        ok(r == [True, 0, 1 if resta else 0], 'aiuto chiamato per nome, posto %s (%s)' % ('ancora lì: compare dopo la sync' if resta else 'sparito: non compare', r))
+        ok(not pe, 'nessun errore nella pagina %s' % pe[:2]); ctx.close()
     # 4. benvenuto dell'ospite: aspetta la prima sync (il profilo arriva dalla nuvola)
     ctx, pg, pe = pagina(b)
     pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')

@@ -116,7 +116,7 @@ function rigaOcc(o: Occ, giorno?: Date): HTMLElement {
         tot ? ' · ' + fatte + '/' + tot + ' ✓' : null),
     ),
     o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null,
-    (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null,
+    minutiAvvisi(o.ev).length ? h('span.tenue', null, icona('campana', 16)) : null,
     (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null,
   ), () => MenuLungo.evento(o.ev, o), o.ev.titolo);
 }
@@ -176,8 +176,8 @@ function vistaOggi(): HTMLElement {
 }
 
 const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
-/** Gli step di oggi: [fatti, tutti, da quanti piani]. */
-function stepDiOggi(): [number, number, number] { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length, new Set(v.map(x => x.p.id)).size]; }
+/** Gli step di oggi: [fatti, tutti, da quanti piani, anche quelli che non si contano]. */
+function stepDiOggi(): [number, number, number, number] { const v = studioDiOggi().filter(x => x.fatto !== undefined); return [v.filter(x => x.fatto).length, v.length, new Set(v.map(x => x.p.id)).size, Studio.vociDelGiorno(oggi()).filter(x => eStudio(x.v)).length]; }
 /** «Studio unico»: «Fisiologia, esame tra 20 giorni · 0 di 2 step oggi · 1 in ritardo» (D3), e si va al Piano. Senza niente da dire non c'è.
  *  Ogni pezzo va a capo intero, col suo puntino. */
 function statoStudio(): HTMLElement | null {
@@ -201,7 +201,7 @@ function avvisiOggi(): (HTMLElement | null)[] {
 function riepilogoOggi(): HTMLElement {
   const es = esameVicino();
   const rip = CodaRipasso.conta();
-  const [fatte, step] = stepDiOggi();
+  const [fatte, step, , previste] = stepDiOggi();
   const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
   // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
   const tessera = (k: string, cifra: string, eti: string, f: () => void, pieno = 0, sotto: HTMLElement | null = null, aria = '') => h('button.og-tessera', { type: 'button', onclick: f, ...(aria ? { 'aria-label': aria, title: aria } : {}) },
@@ -218,13 +218,19 @@ function riepilogoOggi(): HTMLElement {
       : tessera('esame', '—', 'nessun esame', () => vaiStudio('esami')),
     tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
     step ? tessera('step', fatte + '/' + step, 'step di oggi', () => vaiStudio('piano'), fatte / step, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
-      : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
+      : tessera('step', previste ? String(previste) : '—', previste ? 'in programma' : Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
     ...avvisiOggi());
 }
 
 /** Elemento 3: impegni e promemoria di oggi in un solo elenco per ora. Prima gli scaduti, poi quelli di tutto il giorno, poi per ora;
  *  i promemoria senza ora in fondo. Dalle 19 l'ultima riga dice cosa c'è domani. */
 function agendaOggi(g: Date): HTMLElement {
+  // 26/12 (6g.1.bt): simulazioni, verifiche e revisioni del piano per prime (l'elenco è corto); fatte, in fondo
+  const prove = studioDiOggi().filter(x => x.prova), prova = (x: VoceOggi) => {
+    const et = etichettaProva(x);
+    return riga({ ora: x.v.min ? x.v.min + ' min' : '', peso: 0, el: lungo(h('button.voce-lista', { onclick: () => apriVoceGiorno(x) }, h('span.barra', { style: { background: 'var(--tenue)' } }),
+      h('span.voce-corpo', null, h('span.voce-titolo', null, (x.fatto ? '✓ ' : '') + et))), () => voceAvviabile(x.v) ? MenuLungo.esame() : [], et) });
+  };
   const k = ymd(g), aperti = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza);
   const scaduti = aperti.filter(t => taskScaduto(t) && t.scadenza!.slice(0, 10) !== k).sort(ordinaTask);
   type Riga = { ora: string; peso: number; el: HTMLElement; scaduto?: boolean };
@@ -239,7 +245,7 @@ function agendaOggi(g: Date): HTMLElement {
   // 19/12 (Oggi ≤ 719 px a 360×780, scelta dell'utente): l'elenco occupa al più 4 righe. Con 4 voci si vedono tutte; da 5 in su
   // 3 voci (gli scaduti per primi) e «Altri N nel calendario», che apre il giorno. Con 4 voci + la riga la mattina erano 722 px.
   // «Domani» sta nella riga del titolo (prima una riga sua, 46 px).
-  const tutte = [...scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), ...righe.map(riga)];
+  const tutte = [...prove.filter(x => !x.fatto).map(prova), ...scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), ...righe.map(riga), ...prove.filter(x => x.fatto).map(prova)];
   const viste = tutte.length > AGENDA_OGGI_RIGHE ? AGENDA_OGGI_RIGHE - 1 : tutte.length, altre = tutte.length - viste;
   const titolo = h('h2.card-titolo', null, 'Agenda di oggi');
   return h('section.card.agenda-oggi', { 'aria-label': 'Agenda di oggi' },
@@ -619,19 +625,24 @@ function vistaCerca(): HTMLElement {
 
 // ---------- ALTRO (impostazioni base; l'editor completo arriva in Fase 4) ----------
 // v0.73: scheda Biblioteca (la pagina è nel chunk biblioteca-pagina.js)
-const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
+const vistaBiblioteca = () => { const d = h('div.pagina', null, typeof BibliotecaPagina === 'undefined' && h('section.card', null, scheletro('Carico'))); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
   .then(() => { const v = UI.bibVista, l = UI.bibLibro; if (v || l) { UI.bibVista = ''; UI.bibLibro = ''; Object.assign(BibliotecaPagina.stato, { vista: v || 'tutti', libro: l, tab: 'panoramica' }); BibliotecaPagina.monta(d); } })   // U-141 (R2): vista scelta dal tocco lungo
-  .catch(e => { d.textContent = e.message; }); return d; };
+  .catch(e => { console.warn('Biblioteca', e); d.replaceChildren(h('section.card', null, vuoto('Serve la connessione la prima volta.', 'Non disponibile', ['Riprova', disegna]))); }); return d; };
 function vistaAltro(): HTMLElement {
   const i = imp();
   const salvaImp = (mod: Partial<Impostazioni>) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };
 
   // U-173: niente due categorie con lo stesso nome (nel menu dell'evento non si distinguevano)
   const catDoppia = (n: string, id = ''): boolean => { const c = categorie().find(x => x.id !== id && x.nome.trim().toLocaleLowerCase() === n.toLocaleLowerCase()); if (c) avviso('La categoria «' + c.nome + '» c’è già.'); return !!c; };
-  const cats = categorie().map(c => h('div.cat-riga', null,
-    h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { c.colore = (e.target as HTMLInputElement).value; Stato.salva(c); } }),
-    h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const el = e.target as HTMLInputElement, v = el.value.trim(); if (!v) return; if (catDoppia(v, c.id)) { el.value = c.nome; return; } c.nome = v; Stato.salva(c); } }),
-    h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + c.nome + '» nel calendario', checked: c.visibile, onchange: (e: Event) => { c.visibile = (e.target as HTMLInputElement).checked; Stato.salva(c); } }), h('span')),
+  // 25/12: solo il campo toccato, sulla categoria di adesso (può essere cambiata su un altro dispositivo)
+  const salvaCat = (c: Categoria, m: Partial<Categoria>, rimetti: (r: Categoria) => void): void => {
+    const r = Stato.prendi<Categoria>(c.id), ora = r && copiaDi(r); if (!ora) { nonCe('categoria', true); return; }
+    const no = riportaCampi(c, { ...c, ...m }, ora); if (no.length) { Object.assign(c, ora); rimetti(ora); cambiatoAltrove([[ora.nome, no]]); return; }
+    Object.assign(c, m); Stato.salva(ora); };
+  const cats = categorie().map(c0 => copiaDi(c0)).map(c => h('div.cat-riga', null,
+    h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { const el = e.target as HTMLInputElement; salvaCat(c, { colore: el.value }, r => { el.value = r.colore; }); } }),
+    h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const el = e.target as HTMLInputElement, v = el.value.trim(); if (!v) return; if (catDoppia(v, c.id)) { el.value = c.nome; return; } salvaCat(c, { nome: v }, r => { el.value = r.nome; }); } }),
+    h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + c.nome + '» nel calendario', checked: c.visibile, onchange: (e: Event) => { const el = e.target as HTMLInputElement; salvaCat(c, { visibile: el.checked }, r => { el.checked = r.visibile; }); } }), h('span')),
     h('button.btn-ico', { 'aria-label': 'Elimina categoria ' + c.nome, onclick: () => chiedi('Eliminare la categoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], c.nome + ' — gli eventi restano, senza categoria.').then(s => { if (s) Stato.elimina(c.id); }) }, icona('x', 18)),
   ));
   const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
@@ -673,7 +684,7 @@ function vistaAltro(): HTMLElement {
   const sezDati = scheda('I miei dati',
       h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), boxSpazio,
       anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null,
-      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca. Una copia automatica al giorno resta anche su questo dispositivo.'),   // U-007, P0-5
+      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI, i PDF della Biblioteca né le registrazioni audio. Una copia automatica al giorno resta anche su questo dispositivo.'),   // U-007, P0-5
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         // 22/12 (regola dei menu): con «Chiedi protezione» i tasti erano 6; i due modi di importare stanno in un menu solo
@@ -938,7 +949,10 @@ async function spostaOccorrenza(o: Occ, deltaInizio: number, deltaFine: number):
   if (nuovaF <= nuovoI) return;
   const ev = Stato.prendi<Evento>(o.ev.id); if (!ev) return;
   if (!ev.rrule) { ev.inizio = dtStr(nuovoI); ev.fine = dtStr(nuovaF); Stato.salva(ev); avviso('Spostato: ' + ev.titolo + ' · ' + dataBreve(nuovoI) + ' ' + hm(nuovoI) + '–' + hm(nuovaF)); return; }
-  const s = await chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }], ev.titolo);
-  if (s === 'uno') Serie.stacca(ev, o.chiave, { inizio: dtStr(nuovoI), fine: dtStr(nuovaF) });   // U-014: modulo Serie
-  else if (s === 'tutti') Serie.sposta(ev, deltaInizio, ridim ? deltaFine : deltaInizio);
+  const era = copiaDi(ev), s = await chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }], ev.titolo); if (!s) return;
+  // 28/12: con la domanda aperta può arrivare una modifica da un altro dispositivo. Si sposta la serie com'è adesso; se intanto sono cambiati orari o ripetizione, il gesto era su un'altra serie. Test: test/serie_trascinata.py
+  const c = Stato.prendi<Evento>(ev.id); if (!c) { nonCe('evento'); return; }
+  const no = (['inizio', 'fine', 'rrule', 'exdate'] as (keyof Evento)[]).filter(k => testoCampo(era[k]) !== testoCampo(c[k])); if (no.length) { cambiatoAltrove([[c.titolo, no]], false); return; }
+  if (s === 'uno') Serie.stacca(c, o.chiave, { inizio: dtStr(nuovoI), fine: dtStr(nuovaF) });   // U-014: modulo Serie
+  else Serie.sposta(c, deltaInizio, ridim ? deltaFine : deltaInizio);
 }

@@ -24,7 +24,7 @@ const Domande = (() => {
   const tutte = () => Stato.tutti<Domanda>('domanda');
 
   /** Registra l'esito di un quiz; restituisce la funzione per annullare. */
-  function registra(schedaId: string, titolo: string, d: RisultatoQuiz): () => void {
+  function registra(schedaId: string, titolo: string, d: RisultatoQuiz): () => boolean {
     const oggiK = ymd(new Date()), sb = d.sbagliate || [];
     const mie = tutte().filter(x => x.schedaId === schedaId);
     const prima = mie.map(x => JSON.parse(JSON.stringify(x)) as Domanda), nuove: string[] = [];
@@ -46,7 +46,8 @@ const Domande = (() => {
     }
     // blocco 5: niente più carte da TUTTI gli errori aperti; le propone il foglio «Fine quiz» secondo `carteAuto`
     Stato.notifica();
-    return () => { for (const r of prima) Stato.salva(r, true); for (const id of nuove) Stato.elimina(id); };
+    const dopo = [...prima.map(r => r.id), ...nuove].map(id => [id, copiaDi(Stato.prendi<Domanda>(id))] as const);
+    return () => dopo.map(([id, d]) => disfaRec(id, prima.find(r => r.id === id), d)).every(Boolean);
   }
 
   /** Aperte = ultimo esito sbagliato; ricorrenti = sbagliate almeno 2 volte e ancora aperte. */

@@ -148,7 +148,9 @@ const DiagnosiIndice = (() => {
     foglio({ titolo: 'Ripara errori', corpo, etichettaSalva: 'Applica', allaChiusura: () => { chiuso = true; },
       salva: () => {
         const ok = scelte.filter(s => s.c && s.c.checked).map(s => s.p); if (!ok.length) return false;
-        const r = Stato.prendi<LibroRec>(l.id) || l, prima = r.indice || [];
+        const r = Stato.prendi<LibroRec>(l.id); if (!r) return nonCe('libro');
+        if (JSON.stringify(r.indice) !== JSON.stringify(l.indice)) { cambiatoAltrove([l.nome]); return; }   // 25/12: le correzioni valgono per posizione, su un indice cambiato altrove finirebbero su altre voci
+        const prima = r.indice || [];
         void Stato.salva({ ...r, indice: applica(prima, ok) }); fatto(prima, ok.length);   // 23/12: chi lo dice (seSalvato) aspetta la scrittura
       } });
     const ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa), p0 = ps.find(x => x.id === l.indicePdf) || ps[0];
@@ -159,7 +161,7 @@ const DiagnosiIndice = (() => {
     const doc = async (x: PdfLibro) => {
       if (!docs.has(x.id!) && !altrove.has(x.id!)) {
         const b = await Biblioteca.file(x.id!).then(r => r.blob, async e => { const pz = await paginaAPezzi(x, 1); return pz ? pz.doc : testoPdfAlPosto(x, e); });
-        if (b instanceof Blob) docs.set(x.id!, await TestoPdf.apri(b)); else altrove.set(x.id!, b);
+        if (b instanceof Blob || b instanceof PdfAPezzi) docs.set(x.id!, await TestoPdf.apri(b)); else altrove.set(x.id!, b);
       }
       return docs.get(x.id!) || altrove.get(x.id!);
     };

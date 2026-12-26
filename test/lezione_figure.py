@@ -4,9 +4,9 @@
   regola sulla struttura del libro, in italiano e in inglese; i rimandi nel testo («Figure 3 shows…») e «Table of contents» non contano;
 - con il PDF sul dispositivo: la pagina diventa un'immagine (lo stesso disegno degli appunti da PDF) che va a Claude in `images`
   solo per la schermata che la contiene (al massimo 2), e il prompt dice quali pagine sono;
-- nella schermata: miniatura della pagina con la didascalia e la pagina stampata; un tocco la apre grande (153), «Apri nel libro» porta lì;
+- nella schermata: solo lettere (N49, 24/12); dal nome o da «Altre figure» si apre il riquadro con la didascalia e la pagina stampata; un tocco lo apre grande (153), «Apri nel libro» porta lì;
 - senza PDF (artefatto, PDF oltre 10 MB, o mai scaricato): nessun download, nessuna immagine, il prompt dice che la figura non si vede
-  e la schermata mostra solo la didascalia con il tasto per il libro;
+  e il nome della tabella apre il libro;
 - 360 px: niente scorrimento orizzontale.
 Due materie e due lingue (anatomia in italiano, statistica in inglese), più esempi di altre materie per la regola."""
 import os, subprocess
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector('.lz-testo .linguetta')
     c0 = pg.evaluate("window.__chiamate.find(c => c.p.includes('«radici»'))")
     ok(c0 and not c0['img'] and 'immagini allegate' not in c0['p'] and 'non vedi' not in c0['p'], 'schermata senza figura: nessuna immagine, prompt invariato')
-    ok(pg.locator('.lz-fig').count() == 0, 'schermata senza figura: nessuna miniatura')
+    ok(pg.locator('.lz-rim, .lz-altre').count() == 0, 'schermata senza figura: nessun nome toccabile, nessuna riga in fondo')
     pg.locator('.lz-nav button', has_text='Avanti').click()
     pg.wait_for_function("() => window.__chiamate.some(c => c.p.includes('«fasci e figura»'))", timeout=8000)
     c1 = pg.evaluate("window.__chiamate.find(c => c.p.includes('«fasci e figura»'))")
@@ -111,29 +111,30 @@ with sync_playwright() as pw:
     d1 = pg.evaluate("window.__dom.find(c => c.p.includes('«fasci e figura»'))"); d0 = pg.evaluate("window.__dom.find(c => c.p.includes('«radici»'))")
     ok(len(d1['img']) == 1 and d1['img'][0][0] == 'image/jpeg' and 'immagini allegate' in d1['p'], 'intervento 14: le domande della schermata con figura vedono la pagina (%s)' % d1['img'])
     ok(d0 and not d0['img'] and 'immagini allegate' not in d0['p'], 'intervento 14: le domande della schermata senza figura restano solo testo')
-    pg.wait_for_selector('.lz-fig img', timeout=8000)
-    fig = pg.evaluate("""() => { const b = document.querySelector('.lz-fig'), i = b.querySelector('img');
-      return { n: document.querySelectorAll('.lz-fig').length, testo: b.textContent, aria: b.getAttribute('aria-label'), w: i.naturalWidth, h: i.naturalHeight, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: b.tagName } }""")
-    ok(fig['n'] == 1 and fig['tag'] == 'BUTTON', 'una miniatura, ed è un tasto (%s)' % fig)
-    ok('Figura 2.1 Il plesso brachiale' in fig['testo'] and 'p. 42' in fig['testo'], 'miniatura: didascalia e pagina stampata (%r)' % fig['testo'])
-    ok(fig['w'] >= 900 and fig['src'] == 'data:image/jpeg;base64,', 'miniatura: la pagina disegnata (%s px)' % fig['w'])
-    ok(fig['h'] < fig['w'] * 1.2, '19 (voce 128): miniatura ritagliata sulla figura, non la pagina intera (%sx%s; pagina intera 1000x1294)' % (fig['w'], fig['h']))
-    ok(fig['alt'] == '' and 'pagina 42' in (fig['aria'] or ''), 'miniatura: nome per lo screen reader sul tasto, immagine decorativa (%r)' % fig['aria'])
+    pg.wait_for_selector('.lz-altre .lz-rim', timeout=8000); prima = pg.evaluate("() => [document.querySelector('.lz-altre').textContent, document.querySelectorAll('.lz-altre').length, document.querySelectorAll('.lz img').length, document.querySelector('.lz-altre .lz-rim').ariaLabel, document.querySelector('.lz-altre .lz-rim').tagName]")
+    ok(prima == ['Altre figure: Figura 2.1', 1, 0, 'Figura 2.1, apri la figura', 'BUTTON'], 'il testo non la nomina: una riga in fondo con un tasto, nessuna immagine nella pagina (%s)' % prima)
+    pg.evaluate("() => { document.querySelector('.lz-altre .lz-rim').click(); }"); pg.wait_for_selector('.lz-apre img', timeout=8000)
+    fig = pg.evaluate("""() => { const b = document.querySelector('.lz-apre'), i = b.querySelector('img');
+      return { n: document.querySelectorAll('.lz-apre').length, testo: b.textContent, aria: b.getAttribute('aria-label'), w: i.naturalWidth, h: i.naturalHeight, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: b.tagName } }""")
+    ok(fig['n'] == 1 and fig['tag'] == 'BUTTON', 'un riquadro, ed è un tasto (%s)' % fig)
+    ok('Figura 2.1 Il plesso brachiale' in fig['testo'] and 'p. 42' in fig['testo'], 'riquadro: didascalia e pagina stampata (%r)' % fig['testo'])
+    ok(fig['w'] >= 900 and fig['src'] == 'data:image/jpeg;base64,', 'riquadro: la figura disegnata (%s px)' % fig['w'])
+    ok(fig['h'] < fig['w'] * 1.2, '19 (voce 128): ritaglio sulla figura, non la pagina intera (%sx%s; pagina intera 1000x1294)' % (fig['w'], fig['h']))
+    ok(fig['alt'] == '' and (fig['aria'] or '').startswith('Mostra grande: Figura 2.1') and 'p. 42' in fig['aria'], 'riquadro: nome per lo screen reader sul tasto, immagine decorativa (%r)' % fig['aria'])
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'niente scorrimento orizzontale a 360 px')
-    box = pg.evaluate("(() => { const r = document.querySelector('.lz-fig').getBoundingClientRect(); return [r.left, r.right]; })()")
-    ok(box[0] >= 0 and box[1] <= 360, 'miniatura dentro lo schermo a 360 px (%s)' % box)
+    box = pg.evaluate("(() => { const r = document.querySelector('.lz-apre').getBoundingClientRect(); return [r.left, r.right]; })()")
+    ok(box[0] >= 0 and box[1] <= 360, 'riquadro dentro lo schermo a 360 px (%s)' % box)
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
-    pg.locator('.lz-fig').scroll_into_view_if_needed()
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l5.png'))
     # nessuna figura salvata nel record (si sincronizza su Drive: niente immagini pesanti)
     ok('data:image' not in pg.evaluate("JSON.stringify(Lezione.prendi(Lezione.idDi('lzf-anat', [1,2,3])))"), 'record della lezione senza immagini dentro')
     # R0 (23/12, SCOUT 26): tipo e numero insieme. «La Tabella 2.1 riassume» faceva comparire lì sotto la FIGURA 2.1; vale anche al contrario e in inglese.
     # Nodi staccati e un libro senza PDF: si prova solo la regola, la lezione aperta non cambia (il giro dopo la rimette).
     dove = pg.evaluate("""async () => { const lib = { ...Stato.prendi('lzf-anat'), pdf: [] }, dopo = async (dida, ps) => {
-        const testo = document.createElement('div'), fondo = document.createElement('div');
+        const testo = document.createElement('div');
         ps.forEach(x => { const p = document.createElement('p'); p.textContent = x; testo.append(p); });
-        await FigureLibro.metti(fondo, testo, lib, [{ n: 2, s: '42', testo: dida + '\\nAltro testo della pagina.' }]);
-        const f = testo.querySelector('.lz-fig'); return f ? f.previousElementSibling.textContent : fondo.querySelector('.lz-fig') ? 'fondo' : 'nessuna'; };
+        await FigureLibro.metti(testo, lib, [{ n: 2, s: '42', testo: dida + '\\nAltro testo della pagina.' }]);
+        const f = testo.querySelector('.lz-rim'); return !f ? 'nessuna' : f.closest('p')?.textContent || 'fondo'; };
       return [await dopo('Figura 2.1 Il plesso', ['La Tabella 2.1 riassume i nervi.', 'La Figura 2.1 mostra i fasci.']),
         await dopo('Table 3.1. Standard errors', ['See Figure 3.1 for the curve.', 'Table 3.1 lists the errors.']),
         await dopo('Figura 2.1 Il plesso', ['La Tabella 2.1 riassume i nervi.']), await dopo('Tabella 4 Popolazione', ['Lo dice la tab. 4 del capitolo.'])]; }""")
@@ -142,8 +143,8 @@ with sync_playwright() as pw:
       return ['Manuale, cap. 3, step 4, p. 133', 'Pagina 42', '[[Fonte, p. 45]]', 'pp. 42-43', 'pag. 7', 'page 12', 'P.9', 'Concept 5'].map(fonte => CodaQuizQualita.pagineCitate({ fonte })); }""")
     ok(pag == [[133], [42], [45], [42], [7], [12], [9], []], 'pagine citate da un quiz: «cap. 3», «step 4» e «Concept 5» non sono pagine (%s)' % pag)
     # 153 (D2, 17/12): il tocco apre la figura grande sopra la lezione; «Apri nel libro» porta alla pagina
-    pg.locator('.lz-fig').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
-    ok(not pg.locator('.pdf-num').count() and pg.locator('.lz').count() == 1, 'tocco sulla miniatura: la figura grande sopra la lezione, nessun lettore')
+    pg.locator('.lz-apre').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
+    ok(not pg.locator('.pdf-num').count() and pg.locator('.lz').count() == 1, 'tocco sul riquadro: la figura grande sopra la lezione, nessun lettore')
     pg.get_by_role('button', name='Apri nel libro').click()
     pg.wait_for_function("() => document.querySelector('.pdf-num') && document.querySelector('.pdf-num').textContent.startsWith('2 / 3')", timeout=8000)
     ok(not pg.locator('.fig-zoom').count(), '«Apri nel libro»: il libro si apre alla pagina della figura')
@@ -157,9 +158,9 @@ with sync_playwright() as pw:
     ok(not c2['img'], 'senza PDF: nessuna immagine a Claude')
     ok('non vedi' in c2['p'] and '[p. 2]' in c2['p'].split('non vedi')[0][-200:], 'senza PDF: il prompt dice che la tabella di p. 2 non si vede')
     ok('[p. 1] ' not in c2['p'].split('non vedi')[0][-200:], 'p. 1 («Figure 3 shows…» è un rimando) non conta come figura')
-    pg.wait_for_selector('.lz-fig'); pg.wait_for_selector('.lz-testo .linguetta', timeout=8000)   # testo arrivato = figura già cercata
-    f2 = pg.evaluate("() => [...document.querySelectorAll('.lz-fig')].map(b => [b.textContent, !!b.querySelector('img')])")
-    ok(len(f2) == 1 and 'Table 3.1' in f2[0][0] and 'p. 2' in f2[0][0] and not f2[0][1], 'senza PDF: solo la didascalia col tasto per il libro (%s)' % f2)
+    pg.wait_for_selector('.lz-rim'); pg.wait_for_selector('.lz-testo .linguetta', timeout=8000)   # testo arrivato = figura già cercata
+    f2 = pg.evaluate("() => [...document.querySelectorAll('.lz-rim')].map(b => [b.textContent, b.ariaLabel, !!b.fig.i])")
+    ok(f2 == [['Table 3.1', 'Table 3.1, apri il libro a pagina 2', False]], 'senza PDF: il nome apre il libro (%s)' % f2)
     ok(not reti, 'senza PDF: nessuna richiesta a Drive per la figura (%s)' % reti[:2])
 
     ok(len([c for c in pg.evaluate("window.__dom") if 'standard error and table' in c['p'] and 'non vedi' in c['p'] and not c['img']]) == 1, 'intervento 14: senza PDF anche le domande sanno della tabella che non vedono')

@@ -35,8 +35,8 @@ function avvisaBuild(): void {
 }
 /** Senza service worker app.js può restare 10 minuti nella cache del browser: si riprende dalla rete, se no si tornerebbe alla pagina vecchia. Senza rete non si ricarica: resterebbe bianca. */
 function ricaricaBuild(): void {
-  document.body.inert = true;
-  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { document.body.inert = false; avviso('Serve la connessione per ricaricare.', 8000); });
+  fermaTocchi(true);
+  Promise.all([Stato.scritto(), ...['app.js', 'style.css'].map(f => fetch(f, { cache: 'reload' }))]).then(() => location.reload(), () => { fermaTocchi(false); avviso('Serve la connessione per ricaricare.', 8000); });
 }
 /** Da sola al più ogni 10 minuti, qualunque sia la versione arrivata: mai a ciclo (D). Senza sessionStorage non si può contare: solo la frase. */
 function altraBuild(): Promise<never> {
@@ -47,18 +47,54 @@ function altraBuild(): Promise<never> {
   } catch (_) { avvisaBuild(); /* memoria della scheda vietata */ }
   return Promise.reject(new Error('L’app si è aggiornata: ricaricala.'));
 }
+/** 24/12: i pezzi dei piani (piano-adatta, piano-crea, piano-mappa) usano il calcolo di motore-piano.js: arriva sempre prima di loro. */
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
-  if (altra && !chunkInArrivo[file]) return altraBuild();
-  if (pronto() && !chunkInArrivo[file]) return Promise.resolve();
-  return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
-    const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD;
+  return /^piano-[acm]/.test(file) ? scaricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined').then(() => scaricaChunk(file, pronto)) : scaricaChunk(file, pronto);
+}
+/** N60 (25/12): se la rete accetta la richiesta e non risponde mai, né onload né onerror arrivano, e lo scheletro restava per sempre. La richiesta NON si abbandona:
+ *  una rete lenta ma viva riempie da sé ciò che aspettava (rilievo di D). Dopo 20 s di app in primo piano, se il pezzo l'ha chiesto un tocco, un avviso con «Riprova»
+ *  (di nuovo a un altro tocco); una seconda copia parte solo da lì, mai da un ridisegno. 20 s sono un calcolo: il pezzo più pesante (99 KB) a 50 kbit/s ne chiede circa 16. */
+const SCADENZA = 20, RETE_MUTA = 'La rete non risponde, riprova tra poco.', ritocco: { [file: string]: () => void } = {};
+/** I pezzi fermi di cui si è detto. L'avviso è uno solo: resta finché ne manca uno (prima spariva dopo 8 s, o all'arrivo del primo), e «Riprova» li richiede tutti. */
+const muti = new Map<string, () => void>();
+/** La fila: chi aspettava un pezzo toccato (biblioteca.js) e appena arriva ne chiede un altro (la sua pagina) lo fa prima del prossimo timer: quello conta come toccato, ma solo
+ *  per l'avviso dei 20 s. Un precaricamento parte da un timer e non ci entra; con un tempo (500 ms) ci entrava, e diceva «Rete lenta» senza un tocco (D-8). */
+let filaToccata = false;
+function scaricaChunk(file: string, pronto: () => boolean): Promise<void> {
+  const toccato = !!navigator.userActivation?.isActive; let tocco = toccato || filaToccata;
+  if (chunkInArrivo[file]) { if (tocco) ritocco[file]?.(); return chunkInArrivo[file]!; }
+  if (altra) return altraBuild();
+  if (pronto()) return Promise.resolve();
+  return chunkInArrivo[file] = new Promise<void>((ok, ko) => {
+    const copie = new Set<HTMLScriptElement>(); let n = 0, giro = 0, muta = false;
+    const chiudi = () => { clearInterval(giro); delete ritocco[file]; if (muti.delete(file) && !muti.size) chiudiAvviso(RETE_MUTA); };
+    const riprova = () => { if (muta) { muti.delete(file); muta = false; chiedi(); } };   // `ritocco` resta: se tace ancora e l'avviso si chiude, un altro tocco lo rimostra
+    const cade = (s: HTMLScriptElement, perche: string, detto: string, liv: 'avviso' | 'errore') => { copie.delete(s); s.remove(); Registro.errore('modulo', file + ' ' + perche, liv); if (copie.size) return; chiudi(); delete chunkInArrivo[file]; ko(mancante(detto)); };
+    /** Conta solo il tempo di app sveglia e visibile: dopo il blocco schermo si riparte da capo. */
+    const conta = () => { let s = 0, prima = performance.now(); giro = window.setInterval(() => {
+      const ora = performance.now(); s = document.hidden || ora - prima > 3000 ? 0 : s + 1; prima = ora;
+      if (s < SCADENZA) return;
+      clearInterval(giro); muta = true; if (tocco) dillo();
+    }, 1000); };
+    const dillo = () => { Registro.errore('modulo', file + ' senza risposta', 'avviso'); muti.set(file, riprova); avviso(RETE_MUTA, 0, undefined, [{ testo: 'Riprova', fn: () => muti.forEach(f => f()) }]); };
+    const chiedi = () => {
+      const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE) + '&b=' + BUILD + (n ? '&t=' + n : ''); n++; copie.add(s);   // con lo stesso indirizzo il browser aspetta la richiesta ferma, senza mandarne un'altra
+      // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
+      s.onload = () => {
+        const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; chiudi(); delete chunkInArrivo[file]; altraBuild().catch(ko); return; }
+        if (!pronto()) { cade(s, 'arrivato senza il modulo atteso', 'modulo non valido: ' + file, 'errore'); return; }
+        copie.delete(s); const via = document.implementation.createHTMLDocument(''); copie.forEach(x => via.adoptNode(x));   // le altre copie, se arrivano, non si eseguono: uno script passato a un altro documento resta fermo
+        if (tocco) { filaToccata = true; setTimeout(() => { filaToccata = false; }); }
+        chiudi(); ok();
+      };
+      s.onerror = () => cade(s, 'non caricato', 'serve la connessione la prima volta', navigator.onLine === false ? 'avviso' : 'errore');
+      document.head.appendChild(s); conta();
+    };
+    ritocco[file] = () => { tocco = true; if (muta) dillo(); };
     // 23/12 (D-8): con la rete lenta il tocco sembrava caduto nel vuoto. Una volta sola, e solo dopo un tocco recente (non per i precaricamenti)
-    const tocco = navigator.userActivation?.isActive; setTimeout(() => { if (tocco && !reteLenta && !pronto() && s.isConnected) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
-    // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
-    s.onload = () => { const b = IB; IB = ''; if (b && b !== BUILD.slice(-4)) { altra = b; delete chunkInArrivo[file]; altraBuild().catch(ko); return; } if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(mancante('modulo non valido: ' + file)); };
-    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(mancante('serve la connessione la prima volta')); };
-    document.head.appendChild(s);
-  }));
+    setTimeout(() => { if (toccato && !reteLenta && !pronto() && copie.size) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
+    chiedi();
+  });
 }
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 /** NB-3 (10/12): «🔊 Ascolta» per quiz e flashcard, voce del sistema (chunk voce-studio.js). Preferenza del dispositivo, non sincronizzata. */
@@ -108,6 +144,8 @@ const Ascolta = {
     onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void } | null>),
   /** 22/12: come si dice un testo (chunk pronuncia.js); se il chunk non arriva si legge com'è scritto. */
   pronuncia: (): Promise<void> => caricaChunk('pronuncia.js', () => typeof Pronuncia !== 'undefined').catch(() => undefined),
+  /** La prima riga della lezione letta (qui e non in lezione-voce.js, che è al tetto). */
+  titolo: (l: 'it' | 'en', k: number, n: number, t: string): string => (l === 'en' ? 'Concept ' + k + ' of ' : 'Concetto ' + k + ' di ') + n + ': ' + t + '.',
   detto: (t: string, l: 'it' | 'en'): string => typeof Pronuncia === 'undefined' ? t : Pronuncia.detto(t, l),
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
@@ -151,13 +189,11 @@ async function testoPdfAlPosto(p:PdfLibro,e:unknown):Promise<string[]>{await car
 /** 17/12: il PDF o, se in Claude non arriva dal connettore (oltre 10 MB), le pagine ('eol') del testo salvato della stessa versione. */
 function pdfOTesto<T>(b:Promise<T>,p:PdfLibro,passo?:(s:string)=>void):Promise<T|string[]>{return b.catch(e=>{passo?.('Leggo «'+p.nome+'» dal testo salvato…');return testoPdfAlPosto(p,e);});}
 /** Testo ('spazi', come pdf.js) delle pagine da..a di un PDF o del suo testo salvato ('eol'). */
-function pagineDi(b:Blob|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
+function pagineDi(b:FilePdf|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
   const out:Array<[number,string]>=[];
   if(Array.isArray(b)){for(let i=da;i<=Math.min(a,b.length);i++)out.push([i,TestoPdf.spaziDaEol(b[i-1]||'')]);return Promise.resolve(out);}
   return TestoPdf.con(b,async d=>{for(let i=da;i<=Math.min(a,d.numPages);i++){passo?.('Leggo pagina '+i+'…');out.push([i,await TestoPdf.pagina(d,i)]);}return out;});
 }
-/** Le etichette di pagina del PDF; in Claude, oltre 10 MB, dai blocchi (PdfPezzi); senza blocchi null. */
-async function etichettePdf(b:Promise<Blob>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
 /** 17/12: pagina n di un PDF di Drive dai blocchi da 9 MB che la PWA prepara (PdfPezzi): il documento vero di pdf.js, aperto a intervalli,
  *  con etichette e immagine. Solo in Claude; null se il libro non ha i blocchi. Il documento resta di PdfPezzi: chi lo usa non lo chiude. */
 function paginaAPezzi(p:PdfLibro,n:number):Promise<{doc:Awaited<ReturnType<typeof TestoPdf.apri>>;n:number}|null>{return IN_ARTEFATTO?caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.pagina(p,n),()=>null):Promise.resolve(null);}
@@ -184,8 +220,13 @@ function apriLezione(id:string,pp:number[],lz?:string):void{caricaChunk('lezione
 const AZIONE_LEZIONE=():string=>'- lezione {da,a} = '+(IN_ARTEFATTO?'lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
   :'riprende la lezione già creata in Claude sulle pagine da-a del libro aperto\n');
 function lezioneDi(libroId:string,da:number,a=da):LezioneRec|undefined{const l=Stato.prendi<LibroRec>(libroId);return l&& Stato.tutti<LezioneRec>('lezione').filter(x=>!x.deleted&&x.fileId===libroId&&x.schermate?.length&&numeriOra(l,x).some(n=>n>=da&&n<=a)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];}
-function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
-function caricaStudioVerifica():Promise<void>{return caricaImportaQuiz().then(()=>caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined'));}
+/** 25/12 (caso 7): una lezione nuova su pagine da controllare passa prima da «Libro e pagine» (conPagine). */
+function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{
+  if(k==='dalPiano'){const [p,v]=a as Parameters<(typeof Lezione)['dalPiano']>;if(!Stato.tutti<LezioneRec>('lezione').some(q=>q.piano===v.k))return conPagine(p,v,(x,y)=>versoLezione('dalPiano',x,y));}
+  versoLezione(k,...a);}
+function versoLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
+/** 24/12: la verifica dello studio sta in strumenti-quiz.js (studio-verifica.js era al suo tetto). */
+function caricaStudioVerifica():Promise<void>{return caricaStrumentiQuiz();}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
 function conFontiStudio(fn: () => void): void { caricaFontiStudio().then(fn, (e: Error) => avviso('Fonti non disponibili: ' + e.message, 6000)); }
 /** v0.61: attendibile (ImportaQuiz.apri usa il Validatore unico che sta lì). Carica prima il motore (IndicePagine). */
@@ -217,8 +258,16 @@ function dbAudio(): Promise<IDBDatabase | null> {
     } catch (_) { ok(null); }
   });
 }
+/** 24/12: quali registrazioni si stanno facendo o trascrivendo, anche in un'altra scheda: il segno è un lucchetto del browser, che cade da solo se la scheda muore.
+ *  Senza lucchetti vale l'ora dell'ultimo blocco. */
+async function audioPreso(): Promise<(m: { id: string; viva?: number }) => boolean> {
+  const q = await navigator.locks?.query().catch(() => null);
+  return m => q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000;
+}
+/** Mette il testo nell'appunto. false = non c'è riuscita, e lo ha già detto: l'audio (`salvo`: è nell'archivio) non si cancella. */
+type Aggiungi = (md: string, salvo: boolean) => void | Promise<boolean>;
 /** 27/11: la lezione audio sta nel chunk lezioni-audio.js (~6 KB fuori da app.js), caricato al primo uso. */
-function lezioneAudio(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): void {
+function lezioneAudio(contesto: { titolo: string; step: string; testo: string }, aggiungi: Aggiungi): void {
   caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => lezioneAudioUI(contesto, aggiungi), (e: Error) => avviso('⚠️ Lezione audio non disponibile: ' + e.message));
 }
 function conMotoreStudio(fn: () => void): void {

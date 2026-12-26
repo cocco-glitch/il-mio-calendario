@@ -1,6 +1,6 @@
 """153 (17/12/2026, segnalazione dell'utente: nella lezione arriva la pagina intera e il tocco apre il PDF, la lezione si interrompe).
-Decisioni dell'utente: D1 tutte le figure delle pagine del concetto, ritagliate una per una (la citata dopo il suo paragrafo, le altre in
-fondo); D2 tocco = figura grande SOPRA la lezione, zoom con due dita e +/−, «Chiudi» torna allo stesso punto, dentro «Apri nel libro»;
+Decisioni dell'utente: D1 tutte le figure delle pagine del concetto, ritagliate una per una (N49, 24/12: niente miniature, si aprono dal nome; le non citate da «Altre
+figure»); D2 tocco sulla figura = grande SOPRA la lezione, zoom con due dita e +/−, «Chiudi» torna allo stesso punto, dentro «Apri nel libro»;
 D3 a Claude al massimo 4 figure ritagliate per concetto, oltre solo la didascalia.
 Regola universale (struttura della pagina, nessuna parola di un libro): scatole del disegno dall'operator list di pdf.js (immagini e
 tracciati sotto la matrice corrente), via filetti sottili, fondi a tutta pagina e riquadri di solo testo; scatole vicine raggruppate;
@@ -10,7 +10,7 @@ PDF generato a due colonne (reportlab), due materie e due lingue:
   filetto separatore, riquadro «Approfondimento» di solo testo, filigrana diagonale; corpo nell'altra colonna.
 - p. 2 EN (economia): Figure 3.2, grafico di linee con le etichette degli assi fuori dagli assi; didascalia sotto.
 Controlli: A rilevamento (numero, riquadro dentro la sua colonna, non la pagina intera; etichette dentro; niente falsi); B lezione:
-miniature ritagliate, 7.34 subito dopo il paragrafo che la nomina, 7.35 in fondo; corsivo al posto di *asterischi*; C tocco: visore
+ritagli nitidi, 7.34 dal nome nel suo paragrafo, 7.35 in «Altre figure»; corsivo al posto di *asterischi*; C tocco: visore
 sopra la lezione (la lezione resta, nessun lettore aperto), +/−, due dita, «Chiudi» torna allo stesso punto, «Apri nel libro» apre il
 libro lì; una riga a 360 px; D a Claude le figure ritagliate etichettate (≤ 4), non le pagine; E EN uguale; F nessun errore JS.
 Servizi simulati: `sample` del visore (window.claude), PDF nella cache locale. Chromium 360 px su dist-artefatto/."""
@@ -79,23 +79,23 @@ with sync_playwright() as pw:
     # ---------- B. lezione ----------
     pg.evaluate("() => { Lezione.apri('fr-lib', [1], { titolo: 'Meiosi I', concetti: ['meiosi'] }); }")
     pg.wait_for_function("() => window.__chiamate.length >= 1", timeout=10000)
-    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz .lz-fig img').length >= 2", timeout=15000))
-    st = pg.evaluate("""() => { const ps = [...document.querySelectorAll('.lz-testo > *')];
-      return { ordine: ps.map(x => x.classList.contains('lz-fig') ? 'F:' + (x.dataset.num || '') : 'P'), fondo: [...document.querySelectorAll('.lz-figure .lz-fig')].map(x => x.dataset.num),
-        img: [...document.querySelectorAll('.lz .lz-fig img')].map(i => [i.naturalWidth, i.naturalHeight]), em: [...document.querySelectorAll('.lz-testo em')].map(e => e.textContent),
+    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz-rim').length >= 2", timeout=15000))
+    st = pg.evaluate("""() => { const ps = [...document.querySelectorAll('.lz-testo > *')], num = r => r.fig.d.querySelector('b').textContent.replace(/^[^ ]+ /, '');
+      return { ordine: ps.map(x => [x.matches(".lz-altre") ? "lz-altre" : x.tagName, ...[...x.querySelectorAll('.lz-rim')].map(num)].join(' ')), altre: document.querySelector('.lz-altre')?.textContent, dentro: document.querySelectorAll('.lz img').length,
+        img: [...new Set([...document.querySelectorAll('.lz-rim')].map(r => r.fig))].map(f => [f.i.naturalWidth, f.i.naturalHeight]), em: [...document.querySelectorAll('.lz-testo em')].map(e => e.textContent),
         aster: /\\*/.test(document.querySelector('.lz-testo').textContent) }; }""")
-    ok(st['ordine'][:3] == ['P', 'P', 'F:7.34'], 'B la Figura 7.34 subito dopo il paragrafo che la nomina (%s)' % st['ordine'])
-    ok(st['fondo'] == ['7.35'], 'B la 7.35, non citata, in fondo al concetto (%s)' % st['fondo'])
+    ok(st['ordine'] == ['P', 'P 7.34', 'P', 'lz-altre 7.35'] and st['dentro'] == 0, 'B solo lettere: la 7.34 dal nome nel suo paragrafo, nessuna immagine nella pagina (%s)' % st['ordine'])
+    ok(st['altre'] == 'Altre figure: FIGURA 7.35', 'B la 7.35, non citata, nella riga in fondo (%s)' % st['altre'])
     # forma della miniatura = forma del riquadro trovato in A (non quella della pagina), larga almeno 500 px
     forme = sorted(round((f['box'][2] - f['box'][0]) * 595 / ((f['box'][3] - f['box'][1]) * 842), 2) for f in p1)
     ok(len(st['img']) == 2 and all(w >= 500 for w, h in st['img']) and all(abs(a - round(w / max(h, 1), 2)) <= .02 for a, (w, h) in zip(forme, sorted(st['img'], key=lambda x: x[0] / x[1]))),
-       'B miniature ritagliate e nitide, nella forma della figura (%s, attese %s)' % (st['img'], forme))
+       'B ritagli nitidi, nella forma della figura (%s, attese %s)' % (st['img'], forme))
     ok(st['em'] == ['profase I', 'pachitene'] and not st['aster'], 'B corsivo al posto degli *asterischi* (%s, asterischi: %s)' % (st['em'], st['aster']))
 
     # ---------- C. tocco: visore sopra la lezione ----------
     pg.evaluate("() => { document.querySelector('.visore-corpo').scrollTop = 120; }")
-    y0 = pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop")
-    if pg.locator('.lz-testo .lz-fig').count(): pg.locator('.lz-testo .lz-fig').first.click()
+    if pg.locator('.lz-testo > p .lz-rim').count(): pg.locator('.lz-testo > p .lz-rim').first.click()
+    y0 = pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop"); pg.locator('.lz-apre').click()
     attesa(lambda: pg.wait_for_selector('.fig-zoom img', timeout=5000))
     z = pg.evaluate("""() => ({ zoom: !!document.querySelector('.fig-zoom[role=dialog]'), lz: !!document.querySelector('.lz'), lettore: !!document.querySelector('.pdf-num'),
       dida: document.querySelector('.fig-zoom')?.textContent || '', w: document.querySelector('.fig-zoom img')?.naturalWidth || 0 })""")
@@ -124,11 +124,13 @@ with sync_playwright() as pw:
         attesa(lambda: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000))
         ok(not pg.locator('.fig-zoom').count() and pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop") == y0,
            '«Chiudi» torna alla lezione nello stesso punto (scroll %s → %s)' % (y0, pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop")))
-        pg.locator('.lz-figure .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=5000)
+        pg.locator('.lz-altre .lz-rim').first.click(); pg.wait_for_selector('.lz-apre, .fig-zoom'); d = pg.locator('.lz-apre .lz-dida, .fig-zoom-dida').first.text_content(); ok('FIGURA 7.35' in d, 'C dalla riga in fondo si apre la 7.35 (%s)' % d[:40])
+        if pg.locator('.lz-apre').count(): pg.locator('.lz-apre').click()
+        pg.wait_for_selector('.fig-zoom img', timeout=5000)
         pg.keyboard.press('Escape')
         attesa(lambda: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000))
         ok(not pg.locator('.fig-zoom').count() and pg.locator('.lz').count() == 1, 'C Esc chiude la figura e lascia la lezione')
-        pg.locator('.lz-testo .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=5000)
+        pg.locator('.lz-testo > p .lz-rim').first.click(); pg.locator('.lz-apre').click(); pg.wait_for_selector('.fig-zoom img', timeout=5000)
         pg.get_by_role('button', name='Apri nel libro').click()
         try: pg.wait_for_function("() => document.querySelector('.pdf-num') && document.querySelector('.pdf-num').textContent.startsWith('1 / 2')", timeout=8000); lib_ok = True
         except Exception: lib_ok = False
@@ -142,11 +144,11 @@ with sync_playwright() as pw:
 
     # ---------- E. EN ----------
     pg.evaluate("() => { document.querySelectorAll('.visore').forEach(v => v.remove()); Lezione.apri('fr-lib', [2], { titolo: 'Markets', concetti: ['equilibrium'] }); }")
-    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-fig img').length >= 1", timeout=15000))
-    en = pg.evaluate("() => [...document.querySelectorAll('.lz-testo > *')].map(x => x.classList.contains('lz-fig') ? 'F:' + (x.dataset.num || '') : 'P')")
-    ok(en[:2] == ['P', 'F:3.2'], 'E EN: Figure 3.2 dopo il paragrafo che la nomina (%s)' % en)
+    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-rim').length >= 1", timeout=15000))
+    en = pg.evaluate("() => [...document.querySelectorAll('.lz-testo > *')].map(x => ['P', ...[...x.querySelectorAll('.lz-rim')].map(r => r.fig.d.querySelector('b').textContent.replace(/^[^ ]+ /, ''))].join(' '))")
+    ok(en == ['P 3.2', 'P'], 'E EN: Figure 3.2 dal nome nel suo paragrafo, nessuna riga «Altre figure» (%s)' % en)
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'E 360 px: niente scorrimento orizzontale')
-    if pg.locator('.lz-testo .lz-fig').count(): pg.locator('.lz-testo .lz-fig').first.scroll_into_view_if_needed()
+    pg.locator('.lz-testo .lz-rim').first.click()
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'figure-lezione-360.png'))
     ok(not perr, 'F nessun errore JS (%s)' % perr[:2])
     br.close()

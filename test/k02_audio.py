@@ -42,10 +42,10 @@ with sync_playwright() as p:
     ok(pg.evaluate(PEZZI) >= 1, 'dopo la chiusura l\'audio è ancora salvato')
     # 3) la ripropone «🎙 Lezione audio»; la trascrizione fallisce: l'audio resta, «↻ Riprova»
     pg.evaluate("window._giu = true"); pg.evaluate(APRI)
-    voce = pg.get_by_role('button', name='Trascrivi «')
+    pg.locator('.dialogo button', has_text='Registrazioni salvate (1)').click(); voce = pg.locator('.reg-riga').get_by_role('button', name='Trascrivi «')
     attesa(lambda: voce.first.wait_for(timeout=8000))   # il foglio legge l'archivio audio da IndexedDB (asincrono): prima si contava troppo presto
-    ok(voce.count() == 1, '«🎙 Lezione audio» propone di trascrivere la registrazione salvata')
-    ok(pg.get_by_role('button', name='Butta la registrazione salvata').count() == 1, 'e di buttarla (ultima voce, con conferma)')
+    ok(voce.count() == 1, '«Registrazioni salvate (1)» propone di trascrivere la registrazione salvata')
+    ok(pg.get_by_role('button', name='Butta «').count() == 1, 'e di buttarla (ultimo tasto, con conferma)')
     voce.click(); pg.wait_for_selector('.audio-pillola button:has-text("Riprova")', timeout=8000)
     ok('resta salvato' in pg.inner_text('.audio-pillola'), 'trascrizione fallita: «l\'audio resta salvato» (%s)' % pg.inner_text('.audio-pillola')[:80])
     ok(len(pg.evaluate(SALVATE)) == 1, 'dopo l\'errore la registrazione è ancora nell\'archivio')

@@ -86,18 +86,28 @@ const Appunti = (() => {
     eliminaConAnnulla([...Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo);
   }
   /** Copia Markdown su Drive (crea o aggiorna lo stesso file). */
-  async function suDrive(a: Appunto): Promise<void> {
-    const D = Drive.per(), cart = await D.sottocartella('Appunti');
+  const salgono = new Map<string, Promise<void>>();
+  /** Una copia alla volta per appunto: due di seguito, partite insieme, facevano nascere due file su Drive. */
+  function suDrive(a: Appunto): Promise<void> {
+    const p = (salgono.get(a.id) || Promise.resolve()).catch(() => undefined).then(() => copiaSu(Stato.prendi<Appunto>(a.id) || a)); salgono.set(a.id, p);
+    return p.finally(() => { if (salgono.get(a.id) === p) salgono.delete(a.id); });
+  }
+  async function copiaSu(a0: Appunto): Promise<void> {
+    if (a0.deleted) return;
+    // 25/12: si manda una copia di com'è adesso. Alla fine si segna solo «copiato» sull'appunto di allora: prima si risalvava quello vecchio, e ciò che si era scritto mentre saliva spariva
+    const a: Appunto = JSON.parse(JSON.stringify(a0)), h = impronta(a), D = Drive.per(), cart = await D.sottocartella('Appunti');
     const nome = (a.titolo || 'Appunto').replace(/[\\/:*?"<>|]/g, '-') + '.md';
     const corpo = '# ' + a.titolo + '\n\n' + (a.sub ? '_Step: ' + Studio.etichetta(a.sub) + (a.micro ? ' · ' + a.micro : '') + '_\n\n' : '') + a.testo + '\n' + (a.riassunto ? '\n---\n**Riassunto:** ' + a.riassunto + '\n' : '');
     if (!manoVuota(a.mano)) {   // v0.31: anche la pagina a mano, come PNG
       await disegnoMano(); await caricaImmaginiMano(a.mano!); const png = await (await fetch(immagineMano(a.mano!, 1400))).blob();
       a.manoPng = await D.carica(nome.replace(/\.md$/, '.png'), cart, png, 'image/png', a.manoPng);
+      const r = Stato.prendi<Appunto>(a.id); if (r && !r.deleted && r.manoPng !== a.manoPng) { r.manoPng = a.manoPng; Stato.salva(r); }   // subito: se il testo poi non sale, il giro dopo riusa questo file
     }
     const id = await D.carica(nome, cart, corpo + (a.manoPng ? '\n![Pagina a mano](' + nome.replace(/\.md$/, '.png') + ')\n' : ''), 'text/markdown', a.drive && a.drive.id);
-    a.drive = { id, agg: Date.now(), h: Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : '')) }; Stato.salva(a);
+    const r = Stato.prendi<Appunto>(a.id); if (!r || r.deleted) return;
+    r.drive = { id, agg: Date.now(), h }; Stato.salva(r);
   }
-  const impronta = (a: Appunto) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
+  const impronta = (a: Appunto) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length + (a.mano.im?.length ? JSON.stringify(a.mano.im.map(i => [i.x, i.y, i.w, i.h])) : '') : ''));
   const daSalvareSuDrive = (a: Appunto) => !a.drive || a.drive.h !== impronta(a);
   // ---------- Fase 2: sezioni Cornell e ripasso dell'appunto ----------
   /** Divide l'appunto in sezioni (dai titoli); spunti = titolo + domande «::» + righe che finiscono con «?». */
@@ -231,6 +241,8 @@ async function chiediDrive(a: Appunto, forza = false): Promise<void> {
 const tutorDi = (a: Appunto) => Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : '')));
 /** Lezione audio dell'appunto aperto (assistente vocale; prima toccava il pulsante 🎙 della barra). */
 let audioAppunto: (() => void) | null = null;
+/** L'appunto aperto adesso: ciò che uno già chiuso stava preparando (trascrizione, foto, domande) lo riceve lui, se è lo stesso. */
+let appuntoAperto: { id: string; segnale: AbortSignal; allega: (t: string, pagine?: { s: string; w: number; h: number }[]) => Promise<boolean> } | null = null;
 /** Mappe concettuali (14/12): editor, miniature e mappe dentro gli appunti sono nel chunk mappe.js, caricato al primo uso. */
 const conMappe = () => caricaChunk('mappe.js', () => typeof Mappe !== 'undefined');
 function apriMappa(id?: string, opz?: OpzMappa): void {
@@ -349,11 +361,12 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   titolo.addEventListener('input', modifica); testo.addEventListener('input', modifica); riass.addEventListener('input', modifica);
   // U-006: si salva subito se l'app va in background o la pagina si chiude (prima: persa l'ultima frase scritta entro 1,5 s)
   const salvaUscita = () => {
-    if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); removeEventListener('pagehide', salvaUscita); return; }
+    if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); return; }
     if (cambiato) { clearTimeout(timer); salvaOra(true); }
   };
   const suVisibilita = () => { if (document.visibilityState === 'hidden') salvaUscita(); };
-  document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); addEventListener('pagehide', salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
+  v.segnale.addEventListener('abort', () => clearTimeout(timer));   // chiuso perché i dati si sono cancellati: non si risalva dopo
+  document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); for (const e of ['pagehide', 'imc-salva']) addEventListener(e, salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
   function fine(): void {
     clearTimeout(timer); const r = salvaOra(true);
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto
@@ -378,7 +391,29 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
         if (prima === null) avviso('Mappa tolta dall’appunto: resta negli Appunti.', 5000, () => { testo.value = prec; modifica(); lettura(); }, [{ testo: 'Annulla', fn: () => { testo.value = prec; modifica(); lettura(); } }]);
       } });
   };
-  const aggiungiTesto = (t: string) => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n'; modifica(); salvaOra(); if (!anteprima.hidden) lettura(); };
+  const eliminato = () => v.segnale.aborted && !Stato.prendi(ap.id) && Stato.esiste(ap.id);   // uno nuovo, mai salvato, non esiste ancora
+  /** In fondo all'appunto: testo e pagine. 25/12: ciò che arriva dopo (trascrizione, AI, file) può trovarlo chiuso, riaperto, cambiato o eliminato: va nell'appunto com'è adesso
+   *  (si sdoppiava in «altra versione»), e uno eliminato non torna (false). Senza pagine lavora subito, nello stesso giro. */
+  const allega = async (t: string, pagine: { s: string; w: number; h: number }[] = []): Promise<boolean> => {
+    if (pagine.length) { modo = 'mano'; await mostraModo(); if (!pagina) return false; }
+    if (v.segnale.aborted && appuntoAperto && appuntoAperto.id === ap.id && !appuntoAperto.segnale.aborted) return appuntoAperto.allega(t, pagine);
+    if (eliminato()) return false;
+    if (v.segnale.aborted || !cambiato && !seg?.aspetta()) seg?.riprendi();   // prima ciò che è cambiato altrove, poi l'aggiunta (mai a penna giù)
+    if (pagine.length) pagina!.inserisci(pagine);
+    if (t) testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n';
+    modifica(); salvaOra(); if (!anteprima.hidden) lettura();
+    await Stato.scritto(); return !Stato.inAttesa(ap.id);   // 26/12: «8 pagine inserite» usciva prima della scrittura, e 6 MB non stanno nella copia d'emergenza: chi chiudeva subito le perdeva. Non scritta: lo dice già Stato, e «inserite» non si dice
+  };
+  const aggiungiTesto = (t: string) => void allega(t);
+  const aggiungiDomande = (r: string[]) => void allega('## Domande\n' + r.join('\n')).then(si => si ? avviso('🃏 ' + r.length + ' domande aggiunte.') : nonAggiunto('Domande'));
+  const nonAggiunto = (nome: string) => Stato.prendi(ap.id) && Stato.inAttesa(ap.id) || avviso('Appunto eliminato: «' + nome + '» non è stato aggiunto.', 8000);   // in attesa può essere l'eliminazione stessa: si tace solo se l'appunto c'è (lo dice già Stato)
+  appuntoAperto = { id: ap.id, segnale: v.segnale, allega };
+  /** « «titolo»» se adesso l'appunto non è a schermo: l'avviso dice dov'è finito il file (frase dell'utente, 25/12). Senza titolo: «Appunto», come nell'elenco. */
+  const altrove = (): string => {
+    if (appuntoAperto?.id === ap.id && !appuntoAperto.segnale.aborted) return '';
+    const t = [...(Stato.prendi<Appunto>(ap.id) || ap).titolo.trim() || 'Appunto'];
+    return ' «' + (t.length > 60 ? t.slice(0, 59).join('').trimEnd() + '…' : t.join('')) + '»';
+  };
   const occhio = h('button', { title: 'Lettura', 'aria-label': 'Lettura', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) lettura(); } }, '👁');
   const barra = h('div.appunto-barra', null,
     h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'),
@@ -386,7 +421,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     h('button', { title: 'Domanda :: risposta', onclick: () => inserisci('', ' :: ', '') }, '::'),
     occhio,
     tendina('▾', () => [   // 11/12: ✨ e 🎙 qui (barra a 5 tasti, regola ⭐ dei troppi pulsanti; prima solo nel pilota D5.4)
-      { testo: '✨  Domande con l’AI', azione: () => { salvaOra(); aiDomande(Stato.prendi<Appunto>(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } },
+      { testo: '✨  Domande con l’AI', azione: () => { salvaOra(); aiDomande(Stato.prendi<Appunto>(ap.id) || ap, aggiungiDomande); } },
       { testo: '🎙  Lezione audio', azione: () => audioOra() },
       { testo: '⇥  Rientra (sotto-punto)', azione: () => aCapo('  ') },
       { testo: '{ }  Completamento', azione: () => inserisci('{{', '}}', 'parola') },
@@ -403,7 +438,10 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     ], 'Altri strumenti di scrittura'));
   const bollaCalcolo = calcoliInTesto(testo, modifica);
   if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('apstrumenti'), true), 700);   // 11/12: per tutti (prima solo nel pilota)
-  const audioOra = audioAppunto = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
+  const audioOra = audioAppunto = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, async (md, salvo) => { aggiungiTesto(md.trim()); const crea = () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, aggiungiDomande); 
+    // 25/12: si guarda che il testo ci sia davvero (appunto eliminato nel frattempo, memoria piena), fino a 5 s: solo allora si cancella l'audio
+    for (let i = 20; i--; await new Promise(r => setTimeout(r, 250))) { await Stato.scritto(); const x = Stato.prendi<Appunto>(ap.id); if (x && !x.deleted && x.testo.includes(md.trim()) && !Stato.inAttesa(ap.id)) { avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); return true; } }
+    avviso('Non ho potuto aggiungere il testo a questo appunto.' + (salvo ? ' L\'audio resta salvato: aprine un altro e tocca «🎙 Lezione audio».' : ''), 0); return false; }); };
   const azioneTesta = async (s: string) => {
     if (s === 'drive') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { x.drive && !Appunti.daSalvareSuDrive(x) ? avviso('Copia su Drive già aggiornata.') : chiediDrive(x, true); } }
     if (s === 'cornell' || s === 'copri') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { cambiato = false; v.chiudi(); apriCornell(x, s === 'copri'); } }
@@ -478,21 +516,20 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (/\.(txt|md|docx)$/i.test(f.name) || f.type.startsWith('text/')) {   // 156: testo e Word dal lettore unico (lettore-file.js)
       await caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined');
       const t = await LettoreFile.testo(f).catch(e => { avviso('Non riesco a leggere «' + nome + '»: ' + e.message, 8000); return ''; }); if (!t) return;
-      testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## ' + nome + '\n' + t.trim() + '\n'; modifica(); salvaOra(); avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto'); return;
+      if (await allega('## ' + nome + '\n' + t.trim())) avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto' + altrove()); else nonAggiunto(nome); return;
     }
     if (modo !== 'mano') modo = 'mano';
     await mostraModo();
     if (!pagina) return;
     try {
       avviso('📎 Preparo «' + nome + '»…', 20000);
-      // C (17/12): la foto entra come pagina e, se l'OCR è sicuro (OcrPdf, confidenza ≥ 45), anche col testo letto sul dispositivo
+      // C (17/12): la foto entra come pagina e, se l'OCR è sicuro (OcrPdf, confidenza ≥ 45), anche col testo letto sul dispositivo; se l'OCR non parte entra lo stesso (26/12: prima si perdeva)
       const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f, max, da) : await Promise.all([fotoInImmagine(f),
-        caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined').then(() => LettoreFile.testo(f), () => '')]).then(([i, t]) => ({ pagine: [i], testo: t }));
-      pagina.inserisci(r.pagine);
-      if (r.testo.trim()) { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## Dal file: ' + nome + '\n' + r.testo.trim() + '\n'; }
-      modifica(); salvaOra();
-      const crea = r.testo.trim() ? () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + rr.length + ' domande aggiunte.'); }, { nome, testo: r.testo }) : undefined;
-      avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (r.testo.trim() ? ' · testo copiato sotto' : '') + '. Scrivici sopra con la penna.', 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
+        caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined').then(() => LettoreFile.testo(f)).catch(() => '')]).then(([i, t]) => ({ pagine: [i], testo: t }));
+      if (!await allega(r.testo.trim() && '## Dal file: ' + nome + '\n' + r.testo.trim(), r.pagine)) { nonAggiunto(nome); return; }
+      const crea = r.testo.trim() ? () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, aggiungiDomande, { nome, testo: r.testo }) : undefined;
+      const dove = altrove();
+      avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (dove && ' in' + dove) + (r.testo.trim() ? ' · testo copiato sotto' : '') + (dove ? '.' : '. Scrivici sopra con la penna.'), 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
     } catch (e: any) { avviso('Non riesco ad aprire «' + nome + '»: ' + (e && e.message || e), 8000); }
   }
   // F (09/12): gli strumenti dell'appunto stanno nel ⋯ della barra della penna (prima 5 pulsanti in più in una barra che scorreva)

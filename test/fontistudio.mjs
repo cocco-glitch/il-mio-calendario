@@ -72,6 +72,24 @@ t('citazione: pagina stampata distinta da PDF locale, libro e versione obbligato
   }
   l.nome='2026 Manuale';let errata=false;try{F.paginaCitata(l,{libro:'2025 Manuale',pagina:'10',versione:'v2'});}catch(_){errata=true;}eq(errata,true);
 });
+// 25/12 (D): il titolo di un libro cambia (nato da un piano con l'id di Drive per titolo), e due libri possono avere lo stesso titolo e lo stesso nome di file
+t('citazione dopo il cambio di titolo, fra due libri omonimi, e libro normale invariato',()=>{
+  const err=f=>{try{f();return '';}catch(e){return e.message;}},UNO='Identifica un solo libro corrispondente alla citazione.';
+  const l=(id,nome,pdf,versione,file=pdf)=>({id,type:'libro',updatedAt:0,nome,materia:'STO',fonte:'auto',mappa:null,pdf:[{nome:file,id:pdf,versione,pagine:30}]});
+  const cita=(libro,file,versione)=>({libro,file,versione,pagina:'7',numerazione:'pdf'});let libri=[];sb.Stato={tutti:()=>libri};
+  // nato online: titolo, nome del file e id del PDF erano l'id di Drive; ora il titolo è quello vero, e dopo la sincronia può esserlo anche il nome del file
+  const vecchia=cita('1AbC-x_Y','1AbC-x_Y','sha-a');
+  for(const nato of [l('lib-sto-1abc-x-y','Storia','1AbC-x_Y','sha-a'),l('lib-sto-1abc-x-y','Storia','1AbC-x_Y','sha-a','Storia.pdf')]){
+    libri=[nato,l('lib-bio-cell','Cell Biology','bio1','sha-b')];eq(F.citato(vecchia).id,nato.id);eq(F.citato(vecchia,nato.id).id,nato.id);eq(F.paginaCitata(nato,vecchia),{file:nato.pdf[0].nome,pagina:7});}
+  // due omonimi: decide la versione del PDF, anche se il quiz aveva aperto l'altro; senza versione, o con la stessa, non si sceglie a caso
+  const a=l('lib-a','Storia','d1','sha-a','Storia.pdf'),b=l('lib-b','Storia','d2','sha-b','Storia.pdf');libri=[a,b];
+  eq([F.citato(cita('Storia','Storia.pdf','sha-a')).id,F.citato(cita('Storia','Storia.pdf','sha-b')).id,F.citato(cita(' STORIA ','Storia.pdf','sha-b'),'lib-a').id],['lib-a','lib-b','lib-b']);
+  eq([err(()=>F.citato(cita('Storia'))),err(()=>F.citato(cita('Storia','Storia.pdf','sha-c')))],[UNO,UNO]);libri=[a,l('lib-c','Storia','d3','sha-a','Storia.pdf')];eq(err(()=>F.citato(cita('Storia','Storia.pdf','sha-a'))),UNO);
+  // libro normale: per id o per titolo, come prima; un altro titolo, un libro nel cestino o una citazione vuota no; un'altra versione lo dice paginaCitata
+  const n=l('lib-n','Principles of Microeconomics','e1','sha-e','Micro.pdf');libri=[n,a,{...b,deleted:true}];
+  eq([F.citato(cita('lib-n')).id,F.citato(cita('principles of microeconomics')).id,F.citato(cita('Storia')).id],['lib-n','lib-n','lib-a']);
+  eq([err(()=>F.citato(cita('Principles'))),err(()=>F.citato({pagina:'7'}))],[UNO,UNO]);eq(err(()=>F.paginaCitata(F.citato(cita('lib-n','Micro.pdf','sha-x')),cita('lib-n','Micro.pdf','sha-x'))),'La citazione appartiene a un’altra versione del PDF.');
+});
 t('scegliere una voce duplicata mantiene il confine gerarchico senza confermare né cambiare la selezione precedente',()=>{
   const l=libro();l.indice.push({capitolo:'4 Membrane',pagina:30},{capitolo:'5 Fine',pagina:40});
   l.risoluzioniStudio={B3:{intervalli:[{file:'Manuale.pdf',da:5,a:6}],firma:'precedente',quando:1}};

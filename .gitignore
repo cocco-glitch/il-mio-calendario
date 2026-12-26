@@ -10,3 +10,4 @@ test/artifacts/
 
 # permessi locali di Claude Code (assetto overnight)
 .claude/settings.local.json
+dist-prova-figure/

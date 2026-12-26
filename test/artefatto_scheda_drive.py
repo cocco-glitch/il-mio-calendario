@@ -13,7 +13,7 @@ Servizi simulati: nessun runtime del visore (window.claude assente), quindi la c
 risponde con un errore; Drive.login sostituito da un contatore per provare che non si apre l'accesso Google."""
 import os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
+from comune import artefatto, servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok(not errs, 'B nessun errore JS: %s' % errs[:3])
 
     # ---------- D. avvio sicuro (R2, 23/12) nell'artefatto: stesso guasto, stesso rimedio ----------
-    app = open(os.path.join(RAD, 'dist-artefatto', 'app.js'), encoding='utf-8').read()
+    app = open(os.path.join(artefatto(), 'app.js'), encoding='utf-8').read()
     rotta, n = re.subn(r'(function vistaOggi\([^{]*\)\s*\{)', r"\1 for (const r of Stato.rec.values()) if (!r.deleted && r.titolo === 'BOMBA') throw new Error('bomba');", app, count=1); ok(n == 1, 'D guasto messo nella prima schermata')
     for giro, ids in (('certo', ['buono', 'rotto']), ('incerto', ['rotto'])):
         pg = br.new_context(viewport={'width': 360, 'height': 780}).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

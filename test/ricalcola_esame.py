@@ -6,7 +6,9 @@ e lo stato passava da «ottimale» a «serrato» o «critico». Regola generale,
 E (21/12, SCOUT 18 n. 12: 07-pianocrea.ts aveva 1 test sull'oggetto) lo stesso dal MODULO vero «Crea piano» (PianiAI.apri), come lo
 studente: materia nuova, indice incollato, data d'esame fra 14 giorni, «Ordine» = «Prima i prerequisiti» (AI finta) → Crea → il piano porta la logica scelta → Ricalcola
 senza cambi = stesso stato, stesse voci, stessa logica. Caso d'errore: il calcolo del piano si rompe a metà → «Piano non creato: …»
-nel modulo, nessun piano salvato, modulo aperto con i campi com'erano (si può riprovare)."""
+nel modulo, nessun piano salvato, modulo aperto con i campi com'erano (si può riprovare).
+25/12: l'orologio è fissato alle 09:00Z (di sera di oggi resta poco, i 14 giorni non bastano, il modulo chiede cosa togliere e il test era rosso solo di sera).
+F lo stesso modulo alle 17:22Z: mostra la scelta dei tagli, non crea niente di nascosto, e dopo la scelta il piano si crea."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import conferma_ricalcolo, ricalcolo_pronto, servi, chiudi_rete, MASCOTTE_SPENTA
@@ -38,18 +40,20 @@ APRI = "(id) => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').f
 
 def ricalcola(pg, pid):
     pg.evaluate(APRI, pid); pg.wait_for_selector('[aria-label="Altre azioni del piano"]')
-    pg.get_by_role('button', name='Altre azioni del piano').first.click(); pg.wait_for_selector('.tendina-menu')
+    pg.get_by_role('button', name='Altre azioni del piano').first.click(position={'x': 6, 'y': 10}); pg.wait_for_selector('.tendina-menu')
     pg.locator('.tendina-menu button', has_text='Ricalcola').first.click()
     ricalcolo_pronto(pg)
     rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)
     conferma_ricalcolo(pg)
     pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r", arg=[pid, rev], timeout=30000)
 
+OROLOGIO = "{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}"
+
 with sync_playwright() as pw:
     srv, base = servi(os.path.join(RAD, 'dist'))
     b = pw.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
-    ctx.add_init_script(MASCOTTE_SPENTA); chiudi_rete(ctx, forza=True)
+    ctx.add_init_script(OROLOGIO % '2026-12-25T09:00:00Z'); ctx.add_init_script(MASCOTTE_SPENTA); chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
     pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
     pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); Dominio.senzaAI = () => true;"
@@ -108,6 +112,19 @@ with sync_playwright() as pw:
        'E errore: il modulo resta aperto con i campi com\'erano, «Crea» si può ritoccare')
     pg.evaluate("() => { Pianificatore.creaPiano = window.__crea; }")
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
+    ctx.close()
+    # F. la sera
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.add_init_script(OROLOGIO % '2026-12-25T17:22:00Z'); ctx.add_init_script(MASCOTTE_SPENTA); chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => { Dominio.senzaAI = () => true; localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 })); return Stato.salva({ id: 'mat-BIO', type: 'materia', updatedAt: 0, codice: 'BIO', nome: 'Biologia' }); }")
+    n2 = piani(pg); modulo(pg, 'Anatomia', INDICI['BIO'].replace('\\n', '\n')); pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
+    pg.wait_for_selector('.pai-gradino', timeout=30000)
+    testo = pg.locator('.foglio').last.inner_text(); ok('Le ore non bastano: scegli cosa togliere' in testo and pg.locator('.pai-gradino').count() >= 2, 'F di sera, stesso modulo: dice che le ore non bastano e mostra i tagli (%d)' % pg.locator('.pai-gradino').count())
+    ok(piani(pg) == n2 and pg.locator('.pai-materia').count() == 1, 'F nessun piano creato di nascosto, il modulo resta aperto (%d → %d)' % (n2, piani(pg)))
+    ids = pg.evaluate("() => Studio.pkPiani().map(p => p.id)"); g = pg.locator('.pai-gradino.consigliato'); g = g.first if g.count() else pg.locator('.pai-gradino').last; g.click()
+    pg.wait_for_function("n => Studio.pkPiani().filter(p => !p.deleted).length > n && !document.querySelector('.pai-materia')", arg=n2, timeout=30000)
+    r = pg.evaluate("ids => Studio.pkPiani().filter(p => !ids.includes(p.id)).map(p => [(p.gradino || {}).g || 0, p.giorni.flatMap(g => g.voci).length])", ids); ok(len(r) == 1 and r[0][0] > 1 and r[0][1] > 0, 'F scelto il taglio, nasce un piano solo, con quel taglio e le sue voci (%s)' % r)
+    ok(not perr, 'F nessun errore di pagina (%s)' % perr[:2])
     b.close(); srv.shutdown()
 
 print('\nData d\'esame alla creazione: %s' % ('TUTTO OK' if not err else 'ERRORI: %d' % len(err)))

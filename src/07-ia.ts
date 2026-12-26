@@ -856,7 +856,7 @@ const IA = (() => {
     if (g && s == 404) return 'file non trovato su Drive: forse è stato spostato o eliminato';
     if (s > 499) return (g ? 'Google' : 'il servizio AI') + ' ha un guasto momentaneo: riprova più tardi';
     // «riprovo tra poco» vale per le code, che riprovano da sole: chi legge questo deve toccare lui
-    return m ? (/^(Claude|Gemini|Groq|Google)\b/.test(m) ? m[0] : m[0].toLowerCase()) + m.slice(1).replace(/\.$/, '').replace('riprovo tra poco', 'riprova tra un minuto') : 'errore sconosciuto';
+    return m ? (/^(Claude|Gemini|Groq|Google|Drive)\b/.test(m) ? m[0] : m[0].toLowerCase()) + m.slice(1).replace(/\.$/, '').replace('riprovo tra poco', 'riprova tra un minuto') : 'errore sconosciuto';
   }
   async function provaFornitore(p: Prov): Promise<{ ok: boolean; msg: string }> {
     const k = chiave(p), n = NOMI[p]; if (!k) return { ok: false, msg: 'Incolla prima la chiave ' + n + ' e premi Prova.' };

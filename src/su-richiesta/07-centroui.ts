@@ -109,10 +109,10 @@ const CentroUI = (() => {
   const bloboBiblioteca = async (id: string) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(id)).blob; };
   /** Un PDF del libro: scelto dal dispositivo, poi dalla Biblioteca, se no da Drive per nome (cache «imc-pdf»: scaricato una volta sola). */
   // 17/12 allineamento 4: in Claude un PDF oltre 10 MB non arriva dal connettore: le pagine ('eol') del testo salvato della stessa versione
-  async function datiPdf(l: LibroRec, nome: string, versioni?: Map<string, VersionePdfDrive>): Promise<Uint8Array | string[]> {
+  async function datiPdf(l: LibroRec, nome: string, versioni?: Map<string, VersionePdfDrive>): Promise<Uint8Array | FilePdf | string[]> {
     const loc = pdfScelti.get(chiavePdf(l, nome)), bib = pdfBiblioteca(l, nome);
     if (loc) return new Uint8Array(await loc.file.arrayBuffer());
-    if (bib) return pdfOTesto(bloboBiblioteca(bib).then(b => b.arrayBuffer()).then(x => new Uint8Array(x)), l.pdf.find(p => p.id === bib)!);
+    if (bib) return pdfOTesto(bloboBiblioteca(bib), l.pdf.find(p => p.id === bib)!);
     // U-047 (R16): per l'ospite il guasto era «google is not defined»; si prova Drive e, se fallisce senza Google collegato, lo si dice
     const f = await pdfDrive(nome).catch(e => { throw Drive.collegato ? e : new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato'); });
     if (versioni) versioni.set(nome, f);
@@ -255,7 +255,10 @@ const CentroUI = (() => {
 
     let nota: HTMLElement | null = null;      // esito dell'ultima azione, mostrato in cima al passo successivo
     let registroRip: string[] = [];          // riparazioni automatiche fatte in questa apertura
-    function salva(r: CreazioneRec): void { Stato.salva(r, true); rec = r; }
+    /** 26/12: si scrivono solo i campi del passo, sul record com'è ADESSO. Riscrivendo la copia aperta, una scheda arrivata nell'altra finestra tornava «da fare».
+     *  Creazione eliminata altrove: non si ricrea, e `vai` lo dice. */
+    const viva = (r: CreazioneRec): CreazioneRec | null => { const o = Stato.prendi<CreazioneRec>(r.id); return o && !o.deleted ? o : null; };
+    function salva(r: CreazioneRec, campi: (ora: CreazioneRec) => Partial<CreazioneRec>): void { const o = viva(r); if (o) Stato.salva(rec = { ...o, ...campi(o) }, true); }
     async function riconfermaDrive(r: CreazioneRec, forza = false): Promise<void> {
       const c = r.citazioni;
       if (!c?.drive?.length) return;
@@ -286,6 +289,7 @@ const CentroUI = (() => {
         if (primoCondiviso) primoCondiviso.focus({ preventScroll: true });
         return;
       }
+      if (rec && !(rec = viva(rec))) { n = 1; nota = notaDi(['Questa creazione non c’è più: è stata eliminata da un altro dispositivo.']); }
       passo = Math.max(1, Math.min(7, n));
       svuota(dubbie); const pd = pannelloDubbie(); if (pd) dubbie.appendChild(pd);
       indicatore.textContent = 'Passo ' + passo + ' di 7 · ' + PASSI[passo - 1] + (rec ? ' — ' + rec.nomeMateria + ' · step ' + rec.step : '');
@@ -343,9 +347,9 @@ const CentroUI = (() => {
           const prec = Stato.prendi<LibroRec>(Centro.idLibro(nome, l.nome, l.pdf)), nuovo = Centro.libroDa(nome, l, prec);
           if (!prec || JSON.stringify(prec) !== JSON.stringify(nuovo)) Stato.salva(nuovo, true);   // niente sync se non cambia
         }
-        salva({ ...base, materia: codice, nomeMateria: nome, step: st, titolo: titolo.value.trim() || undefined, data: data.value || undefined,
-          intensita: intens.value as OpzMP['intensita'], fonti: fv });
-        vai(Math.max(2, Centro.passoDi(rec!)));
+        Stato.salva(rec = { ...base, materia: codice, nomeMateria: nome, step: st, titolo: titolo.value.trim() || undefined, data: data.value || undefined,
+          intensita: intens.value as OpzMP['intensita'], fonti: fv }, true);
+        vai(Math.max(2, Centro.passoDi(rec)));
       }
       if ((!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
       return h('div.centro-passo-corpo', null,
@@ -497,9 +501,9 @@ const CentroUI = (() => {
         } }, '＋ Aggiungi scheda');
         const approva = h('button.btn', { type: 'button', onclick: () => {
           if (!p.schede.length) { avviso('Il piano non ha schede.'); return; }
-          const sc = Centro.riallinea(r.piano as PianoCentro | undefined, r.schede, p), gia = sc.filter(x => x.stato !== 'da-fare').length;
+          const o = viva(r) || r, sc = Centro.riallinea(o.piano as PianoCentro | undefined, o.schede, p), gia = sc.filter(x => x.stato !== 'da-fare').length;
           delete p.azzera;
-          salva({ ...r, piano: p, schede: sc, esiti: {} });
+          salva(r, () => ({ piano: p, schede: sc, esiti: {} }));
           avviso('Piano salvato: ' + p.schede.length + ' schede' + (gia ? ' (' + (gia === 1 ? '1 già scritta resta' : gia + ' già scritte restano') + ': non si rigenera)' : '') + '.');
           vai(3);
         } }, '✅ Approva il piano');
@@ -631,7 +635,8 @@ const CentroUI = (() => {
 
     /** Risposta incollata → domande nel modello interno → una parte per scheda; ✅ se ci sono tutte, ✂️ se mancano. */
     function leggiSchede(r: CreazioneRec, testo: string, bersaglio: number[], continua: boolean): void {
-      const l = Contratto.leggi(testo), piano = r.piano as PianoCentro;
+      const ora = viva(r); if (!ora) { vai(1); return; }
+      const l = Contratto.leggi(testo), piano = ora.piano as PianoCentro;
       if (!FORMATI_QUIZ.includes(l.formato)) {
         avviso('⛔ Non trovo domande di quiz. ' + (l.errori[0] || (l.formato === 'ignoto' ? 'Serve il blocco JSON con «quiz».' : 'È un ' + l.formato + '.')), 6000);
         return;
@@ -654,7 +659,7 @@ const CentroUI = (() => {
         perScheda.set(n, lst);
       }
       if (!perScheda.size) { avviso('⛔ Nessuna domanda delle schede del piano in questa risposta.', 6000); return; }
-      const righe: string[] = [], schede = (r.schede || []).map(x => ({ ...x }));
+      const righe: string[] = [], schede = (ora.schede || []).map(x => ({ ...x }));
       for (let [n, lst] of [...perScheda].sort((a, b) => a[0] - b[0])) {
         const id = idParte(r, n), gia = Stato.prendi<ParteQRec>(id);
         if (diParte && gia && !gia.deleted) lst = Centro.unisciDomande(gia.quiz, lst);
@@ -667,7 +672,7 @@ const CentroUI = (() => {
       for (const n of bersaglio) if (!perScheda.has(n)) righe.push('⏳ ' + sig(n) + ': nessuna domanda arrivata.');
       if (l.riparazioni.length) righe.push('🔧 ' + l.riparazioni.join(' · '));
       for (const a of l.avvisi.slice(0, 5)) righe.push('⚠️ ' + a);
-      salva({ ...r, schede, esiti: {} });
+      salva(r, () => ({ schede, esiti: {} }));
       scelta = 0; parteScelta = 0; nota = notaDi(righe); registroRip = [];
       vai(3);
     }
@@ -679,7 +684,7 @@ const CentroUI = (() => {
       if (rip.log.length) { salvaDomande(r, rip.qs, daScheda); registroRip = [...registroRip, ...rip.log]; }
       const qs = rip.qs as DomAI[], { v, problemi, corr } = controlla(qs, false, problemiCit(r, qs));
       const daCorreggere = corr.nDomande;
-      salva({ ...r, esiti: { ...(r.esiti || {}), controllato: true, daCorreggere } });
+      salva(r, o => ({ esiti: { ...o.esiti, controllato: true, daCorreggere } }));
       const err = problemi.filter(p => p.sev === 'err'), warn = problemi.filter(p => p.sev !== 'err');
       // 06/12 (regola dell'utente): «pronta» = tutte le domande richieste fatte bene. Si contano le buone (nessun errore nel controllo
       // rigoroso) sulle attese (schede × domande per scheda); prima «pronte da importare» usava il controllo permissivo e diceva 8/8 con 8 da rifare.
@@ -729,7 +734,7 @@ const CentroUI = (() => {
             drive: Array.from(versioni.values()), ok: res.ok, dubbi: res.dubbi, registro: res.registro, verificate: res.verificate,
             problemi: res.problemi.map(p => ({ ...p, fonte: fonteDi(p.id) })) } };
           validitaDrive.set(chiaveValidita(nuovo), 'valida');
-          salva(nuovo);
+          salva(r, () => ({ citazioni: nuovo.citazioni }));
           vai(4);
         } catch (e) {
           console.warn('[centro] verifica citazioni', e);
@@ -753,18 +758,21 @@ const CentroUI = (() => {
     // ---------- Passo 5: Correggi ----------
     let conAvvisi = false;
     function passoCorreggi(): HTMLElement {
-      const r = rec!, { qs, daScheda } = domande(r), { corr } = controlla(qs, conAvvisi, problemiCit(r, qs));
+      const r = rec!, qs0 = domande(r).qs, { corr } = controlla(qs0, conAvvisi, problemiCit(r, qs0));
       const casella = h('input', { type: 'checkbox', checked: conAvvisi || undefined }) as HTMLInputElement;
       casella.addEventListener('change', () => { conAvvisi = casella.checked; vai(5); });
       function applica(t: string): void {
         const lp = DiagnosiQuiz.leggiPatch(t);
         if ('errore' in lp) { avviso('⛔ ' + lp.errore, 6000); return; }
-        const ap = DiagnosiQuiz.applicaPatch(qs, lp.patch, corr.autorizzate);
+        // Rilette: se intanto una scheda è stata riscritta altrove restano le domande nuove, e una patch scritta per quella vecchia (stesso id) non le tocca.
+        const { qs, daScheda } = domande(r), ora = new Map(qs.map(q => [String(q.id), q.domanda])), vecchie = new Set(qs0.filter(q => ora.get(String(q.id)) !== q.domanda).map(q => String(q.id)));
+        const ap = DiagnosiQuiz.applicaPatch(qs, lp.patch.filter(x => !vecchie.has(String(x.id))), corr.autorizzate), saltate = lp.patch.filter(x => vecchie.has(String(x.id))).map(x => nomeQ(String(x.id)));
         salvaDomande(r, ap.qs, daScheda);
         const dopo = controlla(ap.qs as DomAI[], false, problemiCit(r, ap.qs as DomAI[])), resta = dopo.corr.nDomande;
-        salva({ ...r, esiti: { ...(r.esiti || {}), controllato: true, daCorreggere: resta } });
+        salva(r, o => ({ esiti: { ...o.esiti, controllato: true, daCorreggere: resta } }));
         const righe = ['🩹 Patch applicate a ' + ap.n + (ap.n === 1 ? ' domanda' : ' domande') + '.',
           ...(ap.mancanti.length ? ['⚠️ Id non trovati: ' + ap.mancanti.join(', ')] : []),
+          ...(saltate.length ? ['⚠️ Riscritte intanto in un’altra finestra, patch non applicata: ' + saltate.join(', ')] : []),
           ...(ap.rifiutate.length ? ['⛔ Patch rifiutate: ' + ap.rifiutate.join('; ')] : []),
           resta ? '⛔ Restano ' + resta + ' domande da correggere: ecco il nuovo prompt.' : '✅ Ricontrollo superato: nessuna domanda da correggere.'];
         nota = notaDi(righe);
@@ -782,7 +790,7 @@ const CentroUI = (() => {
         h('div.chips', null,
           h('button.chip', { type: 'button', onclick: ricontrolla }, '🔁 Ricontrolla'),
           h('button.chip', { type: 'button', 'aria-label': 'Prosegui senza correggere: le domande bloccate non si importano',
-            onclick: () => { salva({ ...r, esiti: { ...(r.esiti || {}), controllato: true, daCorreggere: 0 } }); vai(6); } }, '⏭ Prosegui senza correggere')));
+            onclick: () => { salva(r, o => ({ esiti: { ...o.esiti, controllato: true, daCorreggere: 0 } })); vai(6); } }, '⏭ Prosegui senza correggere')));
     }
 
     // ---------- Passo 6: Prova (quiz in app senza statistiche) ----------
@@ -812,7 +820,7 @@ const CentroUI = (() => {
             h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] : '') + ' · ' + l.length + ' domande' + (escluse ? ' (' + escluse + ' bloccate escluse)' : '') + (provate.has(x.n) ? ' · provata' : ''))),
           h('button.chip', { type: 'button', 'aria-label': 'Prova la scheda ' + sig(x.n) + ' nel quiz in app', disabled: l.length ? undefined : true, onclick: () => prova(r, x.n) }, '▶ Prova la scheda'));
       }));
-      const avanti = () => { salva({ ...r, esiti: { ...(r.esiti || {}), provato: true } }); vai(7); };
+      const avanti = () => { salva(r, o => ({ esiti: { ...o.esiti, provato: true } })); vai(7); };
       return h('div.centro-passo-corpo', null,
         h('p.piccolo.tenue', null, 'Fai il quiz di una scheda come lo vedrà lo studente. È una prova: non salva statistiche, ripassi né flashcard.'),
         lista,
@@ -863,7 +871,7 @@ const CentroUI = (() => {
         svuota(zona);
         zona.appendChild(ImportaQuiz.pannelloScelta(t.k, t.nome + ' ' + t.sotto + ' · ' + t.titolo, ImportaQuiz.proponi(t), prima ? { corso: prima.corso, piano: prima.piano, data: prima.data } : null, prima ? 'Reimporta' : 'Inserisci', sc => {
           const inn = ImportaDrive.salva(t, sc, CARTELLA, { accumula: true, rapporto });
-          salva({ ...r, esiti: { ...(r.esiti || {}), importato: true } });
+          salva(r, o => ({ esiti: { ...o.esiti, importato: true } }));
           svuota(zona); esito.hidden = false; svuota(esito);
           const ns = t.sub.microstep.reduce((a, m) => a + m.schede.length, 0);
           const detto = h('p'); seSalvato(detto, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + Studio.sigla(inn.k) + ').');
@@ -912,7 +920,11 @@ const CentroUI = (() => {
     }
     const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), dubbie, zona, impostazioni());
     let fg: { chiudi: () => void } = { chiudi: () => undefined };
-    const apriFoglio = () => { fg = foglio({ titolo: 'Centro di creazione', corpo }); };
+    const stati = (r: CreazioneRec) => (r.schede || []).map(x => x.stato).join();
+    const apriFoglio = () => { const f = foglio({ titolo: 'Centro di creazione', corpo }); fg = f;
+      // Una scheda arrivata nell'altra finestra si vede subito: se no qui si chiedeva all'AI di riscriverla. Mai mentre c'è del testo nel riquadro.
+      f.segnale.addEventListener('abort', Stato.ascolta(() => { const o = passo === 3 && condiviso === null && rec && viva(rec);
+        if (o && stati(o) !== stati(rec!) && ![...zona.querySelectorAll('textarea')].some(t => !t.readOnly && t.value)) { scelta = 0; vai(3); } })); };
     apriFoglio();
     vai(passo);
   }

@@ -64,7 +64,7 @@ const GCal = (() => {
     if (r.type === 'evento') {
       const e = r as Evento;
       const corpo: any = { id: idGoogle(e.id), summary: e.titolo, location: e.luogo || undefined, description: (e.note || '') + '\n\n(da Il mio calendario)',
-        reminders: { useDefault: false, overrides: (e.promemoria || []).slice(0, 5).map(m => ({ method: 'popup', minutes: m })) } };
+        reminders: { useDefault: false, overrides: [...new Set(minutiAvvisi(e).filter(m => m >= 0).map(m => Math.min(40320, m)))].slice(0, 5).map(m => ({ method: 'popup', minutes: m })) } };   // Google accetta da 0 a 40320 minuti (4 settimane): fuori di lì può rifiutare l'evento intero
       if (e.tuttoIlGiorno) { corpo.start = { date: e.inizio.slice(0, 10) }; corpo.end = { date: ymd(piuGiorni(daYmd(e.fine), 1)) }; }
       else { corpo.start = { dateTime: dtG(e.inizio), timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtG(e.fine), timeZone: 'Europe/Rome' }; }
       const rec: string[] = [];
@@ -87,7 +87,7 @@ const GCal = (() => {
   /** Intervento 2 (06/12): errori del calendario nel registro; «non collegato», rete assente e 401/403 sono stati, non guasti. */
   function annota(e: any, dove = ''): void {
     const m = String(e && e.message || e);
-    if (m === 'NOLOGIN' || /Failed to fetch/.test(m) || e?.status === 401 || e?.status === 403) return;
+    if (m === 'NOLOGIN' || /Failed to fetch/.test(m) || scaduta(e) || e?.status === 401 || e?.status === 403) return;
     Registro.errore('calendario', e, 'avviso', dove ? [dove] : []);
   }
   let corrente: Promise<number> | null = null;
@@ -105,6 +105,9 @@ const GCal = (() => {
       // Il valore è −updatedAt−1 per un record fuori dallo specchio: cambiare categoria manda solo le differenze (prima una chiamata per evento)
       const cal = encodeURIComponent(await calendario(chiama)), vecchi = inviati(), giaInviati = tutto ? {} : vecchi, nuovi: Record<string, number> = { ...vecchi, '~v2': 1 };
       const del = (g: string) => chiama('calendars/' + cal + '/events/' + g, { method: 'DELETE' }).catch((e: any) => { if (e.status !== 404 && e.status !== 410) throw e; });
+      // 28/12: il registro si aggiorna a ogni evento, non alla fine: con l'app chiusa a metà, un evento già copiato e poi eliminato restava per sempre su Google. Si segna PRIMA di mandare
+      // (.5 = forse c'è: si rimanda, e se il record sparisce si toglie). Una riga alla volta sul registro di adesso, che può avere scritto un'altra finestra. Test: test/gcal_interrotto.py
+      const riga = (k: string, v: any) => { D.per(); const m = inviati(); m[k] = v; salvaInviati(m); };
       let n = 0;
       for (const r of Stato.esporta()) {
         if (r.type !== 'evento' && r.type !== 'task') continue;
@@ -115,12 +118,13 @@ const GCal = (() => {
           if (migra) await del(idVecchio(r.id));
           if (!corpo) { if (vecchi[r.id] !== undefined || tutto) await del(gid); }
           else {
+            if (vecchi[r.id] === undefined) riga(r.id, .5);
             try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
             catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
             n++;
           }
-          nuovi[r.id] = f;
-        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'evento non copiato'); }
+          nuovi[r.id] = f; riga(r.id, f);
+        } catch (e: any) { if (e.status === 401 || e.status === 403 || scaduta(e)) throw e; annota(e, 'evento non copiato'); }
       }
       // Blocchi del piano di studio (un evento per voce, id derivato da piano+step: stabile).
       const vivi = new Set<string>();
@@ -129,25 +133,27 @@ const GCal = (() => {
         vivi.add(chiave);
         // allineamento 2 (08/12): le sessioni con orario (piani AI) vanno al loro orario e con la loro durata (prima: ora fissa
         // dell'avviso e 60 min per tutte); le voci senza orario restano come prima, firma compresa (niente reinvii)
-        const vo: VocePianoAI = v, ora = vo.ora || imp().gcalStudioOra || '', dur = vo.ora && vo.min || 60;
+        const vo: VocePianoAI = v, ora = Studio.oraVoce(vo, p.id) || imp().gcalStudioOra || '', dur = vo.ora && vo.min || 60;
         const firma = data + '|' + ora + '|' + v.t + (vo.ora ? '|' + dur : '');
         if (giaInviati[chiave] !== undefined && (nuovi as any)['f:' + chiave] === firma) continue;
         const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + Studio.nomeVoce(v);
+        if (vecchi[chiave] === undefined) riga(chiave, 1);   // senza firma: si rimanda finché non è arrivato
         const corpo: any = { id: gid, summary: titolo, description: (v.d || g.nota || '') + '\n\n(dal ' + p.titolo + ' — Il mio calendario)' };
         if (ora) { const i = data + 'T' + ora; corpo.start = { dateTime: i + ':00', timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtStr(piuMinuti(daDt(i), dur)) + ':00', timeZone: 'Europe/Rome' }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         else { corpo.start = { date: data }; corpo.end = { date: ymd(piuGiorni(daYmd(data), 1)) }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         try {
           try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
           catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
-          nuovi[chiave] = 1; (nuovi as any)['f:' + chiave] = firma; n++;
-        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'blocco del piano non copiato'); }
+          nuovi[chiave] = 1; (nuovi as any)['f:' + chiave] = firma; riga('f:' + chiave, firma); n++;
+        } catch (e: any) { if (e.status === 401 || e.status === 403 || scaduta(e)) throw e; annota(e, 'blocco del piano non copiato'); }
       }
       // Studio disattivato (o voce sparita): tolgo i blocchi copiati prima
+      const tolti: string[] = [];
       for (const chiave of Object.keys(nuovi)) if (chiave.startsWith('piano:') && !vivi.has(chiave)) {
         await del(hashHex(chiave));
-        delete nuovi[chiave]; delete (nuovi as any)['f:' + chiave];
+        tolti.push(chiave, 'f:' + chiave);
       }
-      salvaInviati(nuovi);
+      const m = { ...inviati(), ...nuovi }; for (const k of tolti) delete m[k]; salvaInviati(m);
       return n;
     } finally { /* niente */ }
   }

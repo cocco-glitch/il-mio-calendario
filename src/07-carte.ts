@@ -328,7 +328,8 @@ function partiCarta(c: Carta): [string, string] {
   if (!testoPiano(prima) || !(c.gen === Carte.hash(c.f + '\n' + c.r) || /^(?:Cosa chiede|Il concetto|Passaggio \d+|In sintesi):|^Perché «/.test(poi))) return [c.r, ''];
   return [prima, poi.replace(/^Cosa chiede: .*?(?=Il concetto: )/s, '').replace(/\s+(?=(?:Il concetto|Passaggio \d+|In sintesi): )/g, '\n\n')];
 }
-const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : partiCarta(c)[0];
+const buchiDi = (f: string) => (f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2));
+const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? buchiDi(c.f).join(' · ') : rev ? c.f : partiCarta(c)[0];
 const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? partiCarta(c)[0] : c.f);
 const testoPiano = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
@@ -498,7 +499,12 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       caricaProblemi().then(p => { P = p; }).then(pronto, pronto); setTimeout(pronto, 4000);
       const verifica = () => {
         if (girata) return;
-        const ok = P && typeof GiudizioQuiz !== 'undefined' ? GiudizioQuiz.giudica(campo.value, { a: [giusta.replace(/!\[[^\]]*\]\([^)]*\)|\*\*|__|`/g, '')], q: x.rev ? '' : c.f.replace(/\{\{.+?\}\}/g, '……') }, P) === true : normRisp(campo.value) === normRisp(giusta);
+        const buchi = c.tipo === 'cloze' ? buchiDi(c.f) : [giusta];
+        // ogni buco ha la sua domanda: gli altri buchi si leggono pieni, così l'unità è quella che segue il suo
+        const vale = (v: string, i: number) => { let k = 0; return GiudizioQuiz.giudica(v, { a: [buchi[i].replace(/!\[[^\]]*\]\([^)]*\)|\*\*|__|`/g, '')], q: x.rev ? '' : c.f.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, (_t, y) => k++ === i ? '……' : y) }, P) === true; };
+        // più buchi: tanti pezzi quanti i buchi, nel loro ordine, divisi da · , ; spazio, «e» o «and». Un buco può contenerli già («Na e K», «2,5»): si provano tutti i tagli, ne basta uno giusto
+        const tutti = (v: string, i: number): boolean => i === buchi.length - 1 ? vale(v, i) : [...v.matchAll(/\s*[·,;]\s*|\s+/g)].some(m => vale(v.slice(0, m.index), i) && [/^/, /^(e|ed|and|&)\s+/i].some(e => { const r = v.slice(m.index! + m[0].length); return e.test(r) && tutti(r.replace(e, ''), i + 1); }));
+        const ok = P && typeof GiudizioQuiz !== 'undefined' ? tutti(campo.value.trim(), 0) : normRisp(campo.value) === normRisp(giusta);
         gira(); campo.disabled = true; campo.classList.add(ok ? 'giusta' : 'sbagliata');
         area.appendChild(h('div.bottoni', null,
           h('button.btn', { onclick: () => avanti(ok ? 3 : 1) }, ok ? '✓ Avanti' : '✗ Avanti'),
@@ -515,7 +521,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
 // ---------- Viste ----------
 /** `prima` = da fare al primo salvataggio (il mazzo che nasce con la carta). */
 function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
-  const f = h('textarea.campo', { rows: 3, placeholder: 'Fronte (domanda). Completamento: scrivi {{parola}} per nasconderla.' }, c ? c.f : '') as HTMLTextAreaElement;
+  const era = c && baseDi(c), f = h('textarea.campo', { rows: 3, placeholder: 'Fronte (domanda). Completamento: scrivi {{parola}} per nasconderla.' }, c ? c.f : '') as HTMLTextAreaElement;
   const r = h('textarea.campo', { rows: 3, placeholder: 'Retro (risposta). Immagini: ![](https://…)' }, c ? c.r : '') as HTMLTextAreaElement;
   const inv = h('input', { type: 'checkbox', checked: !!(c && c.inversa) }) as HTMLInputElement;
   const fg = foglio({ titolo: c ? 'Modifica carta' : 'Nuova carta', corpo: h('div.modulo', null, f, r,
@@ -523,7 +529,7 @@ function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
     elimina: c ? () => { fg.chiudi(); eliminaConAnnulla([c.id], 'Carta eliminata.'); } : undefined,
     salva: () => {
       if (!f.value.trim()) return;
-      if (c) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
+      if (c) return salvaCampi(era!, { ...era!, f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }, 'flashcard', x => testoPiano(x.f).slice(0, 60), x => editorCarta(idMazzo, x));
       prima?.(); const v = Stato.ver, [nc] = Carte.aggiungi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
       if (Stato.ver === v) avviso('Questa carta c’è già nel mazzo.');
       if (inv.checked && !nc.inversa) { nc.inversa = true; Stato.salva(nc); }

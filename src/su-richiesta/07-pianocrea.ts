@@ -231,6 +231,7 @@ const PianoCrea = (() => {
             esito.textContent = 'Per ' + nomeMateria(vs[i].materiaCodice) + ' mi serve l’indice: incollalo nel suo blocco, un capitolo per riga, e tocca di nuovo Crea.';
             const d = b.indice.closest('details') as HTMLDetailsElement | null; if (d) d.open = true; b.indice.focus(); b.indice.scrollIntoView({ block: 'center' }); return;
           }
+          if (b.indice.value) vs[i].libro = idsLibro(b.libro?.value);   // da qui il piano apre solo questo
           stime.push(r);
         }
         if (blocchi.length > 1) {   // ore condivise: il totale si divide secondo le ore che servono a ogni materia, poi si ristima
@@ -273,7 +274,10 @@ const PianoCrea = (() => {
       h('span', null, 'Bozza del ' + fmt(new Date(bozza0.quando), { day: 'numeric', month: 'short' }) + ', ' + new Date(bozza0.quando).toTimeString().slice(0, 5)
         + (bozza0.blocchi.length > 1 ? ' · ' + bozza0.blocchi.length + ' materie' : '')),
       h('span.bottoni', null, h('button.btn', { type: 'button', onclick: () => riprendi(bozza0) }, 'Riprendi'),
-        h('button.btn.neutro', { type: 'button', onclick: () => { viaBozza(); barraBozza!.remove(); } }, 'Ricomincia'))) : null;
+        h('button.btn.neutro', { type: 'button', onclick: () => {   // 24/12 (6h.17): si annulla; una bozza nata intanto non si tocca
+          const b = leggiBozza(), dove = barraBozza!.parentElement!; viaBozza(); barraBozza!.remove();
+          avviso('Bozza eliminata.', 8000, undefined, [{ testo: 'Annulla', fn: () => { if (!b || creato || !dove.isConnected || localStorage.getItem(BOZZA)) return; localStorage.setItem(BOZZA, JSON.stringify(b)); dove.prepend(barraBozza!); } }]);
+        } }, 'Ricomincia'))) : null;
     const corpo = h('div.modulo', null, barraBozza,
       h('div.gruppo.pai-base', null, zona, piu,
         h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)), riga('Ordine', logica),
@@ -327,7 +331,7 @@ const PianoCrea = (() => {
     const lett = typeof MappaPiano !== 'undefined' ? ProgrammaPiano.descriviLetture(MappaPiano.letture()) : '';
     const az = [...(pg?.voci?.length ? [{ testo: 'Rapporto', fn: () => PianiAI.programma(p) }] : []), ...vedi];   // 157 allineamento 3
     const testoProg = (pg ? ' · programma: ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
-    avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')
+    avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 260) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')
       + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg + (fc ? ' · ' + fc : ''), lett || fc ? 14000 : 9000, undefined,
       az.length ? az : undefined);
   }

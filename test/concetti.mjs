@@ -179,6 +179,12 @@ t('microstep = concetto più debole; un concetto non verificato impedisce «cons
     const sl = C.matrice('C-1', 'R', 'reazione chimica, trasformazione fisica', [D('s1', 'reazione chimica', 'Slide UD3.1, slide 3'), D('s2', 'reazione chimica 2', 'Slide UD3.1, slide 5')], [], '2026-11-21', L);
     eq(sl[0].pagine, ['Slide UD3.1 slide 3, 5']);
   });
+  t('25/12: un libro che ha cambiato titolo sta su una riga sola, col titolo di adesso; gli altri restano', () => {
+    const ora = r => r.libro === '1AbC-x_Y' || r.versione === 'sha-a' ? 'Storia' : r.libro, q = (id, f, sourceRef) => ({ ...D(id, 'Il ciclo di Krebs ' + id, f), sourceRef });
+    const l = [q('a', '1AbC-x_Y, p. 12'), q('b', 'Storia, p. 14'), q('c', 'Vecchio titolo, p. 9', { libro: 'Vecchio titolo', versione: 'sha-a' }), q('d', 'Cell Biology, cap. 2, p. 3', { libro: 'Cell Biology', versione: 'sha-b' })];
+    eq(C.matrice('B-1', 'M', 'ciclo di Krebs, glicolisi', l, [], '2026-11-21', L, ora)[0].pagine, ['Storia pp. 9, 12, 14', 'Cell Biology p. 3']);
+    eq(C.matrice('B-1', 'M', 'ciclo di Krebs, glicolisi', l, [], '2026-11-21', L)[0].pagine.length, 4, 'senza il libro resta il titolo scritto');
+  });
   t('A108: ogni riga della matrice conserva le domande assegnate, per aprire la pagina da cui derivano', () => {
     eq(M.map(x => x.ids), [['g1', 'g2', 'g3'], ['k1'], [], [], ['f1'], ['x1']]);
   });
@@ -354,16 +360,20 @@ t('fase 9 dividi: il risultato misto si divide per scheda (punteggio, sbagliate,
 });
 t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferma` chiude a tempo, Cattura muta, niente «Consolida» nel misto, ingresso dalla padronanza, voci SIM/REV, chunk', () => {
   const qa = leggi('07-quizapp.ts'), ca = leggi('07-cattura.ts'), fu = leggi('su-richiesta/07-finequizui.ts'), pu = leggi('su-richiesta/07-padronanzaui.ts'), st = leggi('07-studio.ts'), cq = leggi('su-richiesta/07-componiquiz.ts');
-  vero(/if \(info\.fine\) info\.fine\(r\); else Cattura\.salva\(s\.id, r\);/.test(qa), 'fine al posto di Cattura.salva');
+  vero(/if \(info\.fine\) info\.fine\(r, ritira\); else Cattura\.salva\(s\.id, r, ritira\);/.test(qa), 'fine al posto di Cattura.salva, con la funzione che toglie i conteggi (26/12)');
+  vero(qa.split('Cattura.salva(s.id').length === 4 && !/Cattura\.salva\(s\.id, r\)|info\.fine\(r\)/.test(qa), 'ogni risultato del quiz si salva con `ritira`: «Annulla» toglie anche i conteggi');
   vero(/if \(info && info\.ferma\) info\.ferma\(\(\) => \{ if \(!finito\) consegna\(\); \}\);/.test(qa), 'ferma valuta le risposte differite prima del risultato');
   vero(/Editor\.apri\(x\.d, x\.d\.sk \|\| s\.id,/.test(qa), 'l\'editor modifica la domanda nella SUA scheda');
   vero(/muto\?: boolean\): \(\) => void \{/.test(ca) && /if \(!muto\) avviso\(testo/.test(ca), 'Cattura muta: un solo avviso per tutte le schede');
   vero(/r\.dettagli && !r\.misto \? document\.querySelector\('\.qz-carta'\)/.test(fu), 'niente riquadro di una sola scheda nel misto');
   vero(/Cattura\.salva\(sk, rp, undefined, true\)/.test(cq) && /verifica: true,/.test(cq), 'una Cattura.salva in verifica per scheda');
   vero(/ComponiQuiz\.apri\(\{ tipo: 'deboli' \}\)/.test(pu) && /ComponiQuiz\.apri\(\{ tipo: 'cumulativo' \}\)/.test(pu), 'ingresso dalla vista padronanza');
-  // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano
+  // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano; 26/12: e un solo avvio (avviaProva)
   vero(/function voceAvviabile\(v: VocePiano\)[^{]*\{\s*return !!v\.speciale && \(\/\^\(SIM\|VERIFICA\|REV-\)\/\.test\(v\.k\)/.test(st) && /const sim = voceAvviabile\(x\.v\)/.test(st) && /const sim = voceAvviabile\(v\)/.test(st)
-    && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(x\.p, x\.v\)\)/.test(st) && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(piano, v\)\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
+    && /function avviaProva\(p: PkPiano, v: VocePiano\)[^}]*conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(p, v\)\)/.test(st) && /if \(voceAvviabile\(x\.v\)\) avviaProva\(x\.p, x\.v\)/.test(st) && /if \(sim\) avviaProva\(piano, v\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
+  // 26/12: un secondo avvio scritto altrove salterebbe il «Fai la simulazione» e il segno «fatto»
+  const avvii = [SRC, path.join(SRC, 'su-richiesta')].flatMap(d => fs.readdirSync(d).filter(n => n.endsWith('.ts')).map(n => fs.readFileSync(path.join(d, n), 'utf8'))).join('\n').match(/ComponiQuiz\.(daVoce|revisione)\b/g) || [];
+  vero(avvii.length === 1, 'un solo avvio di SIM e REV in tutta l’app (trovati ' + avvii.length + ')');
   vero(JSON.parse(fs.readFileSync(path.join(SRC, '..', 'chunks.json'), 'utf8')).chunk['motore-studio.js'].moduli.includes('07-componiquiz.js'), 'nel chunk del motore');
 });
 

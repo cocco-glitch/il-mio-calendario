@@ -42,7 +42,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'imc-bp3-'));
 fs.writeFileSync(path.join(TMP, 'stub.d.ts'), 'interface Rec { id: string; type: string; updatedAt: number; deleted?: boolean; acc?: string; }\n'
   + 'interface VocePiano { k: string; t: string; d?: string; speciale?: boolean; }\n'
   + 'interface GiornoPiano { data: string; n?: number; voci: VocePiano[]; nota?: string; }\n'
-  + 'declare function caricaPdfJs(): Promise<any>;\ninterface Blob { arrayBuffer(): Promise<ArrayBuffer>; }\ndeclare const console: { warn(...a: unknown[]): void; log(...a: unknown[]): void };\ndeclare const caches: { open(n: string): Promise<{ match(u: string): Promise<{ json(): Promise<unknown> } | undefined>; put(u: string, r: unknown): Promise<void> }> };\ndeclare const location: { origin: string };\ndeclare class Response { constructor(b: string, o?: unknown); }\n'
+  + 'declare function caricaPdfJs(): Promise<any>;\ninterface Blob { arrayBuffer(): Promise<ArrayBuffer>; }\ntype BlobPart = Uint8Array;\ndeclare const Blob: { new(p: BlobPart[]): Blob };\ninterface ReadableStream<T> { getReader(): T; }\ndeclare const ReadableStream: { new<T>(o: { pull(x: { enqueue(v: T): void; close(): void }): unknown }): ReadableStream<T> };\ndeclare function caricaChunk(f: string, pronto: () => boolean): Promise<void>;\ndeclare const PdfPezzi: { apri(b: unknown): Promise<any> };\ndeclare const console: { warn(...a: unknown[]): void; log(...a: unknown[]): void };\ndeclare const caches: { open(n: string): Promise<{ match(u: string): Promise<{ json(): Promise<unknown> } | undefined>; put(u: string, r: unknown): Promise<void> }> };\ndeclare const location: { origin: string };\ndeclare class Response { constructor(b: string, o?: unknown); }\n'
   + 'declare const localStorage: { getItem(k: string): string | null };\ndeclare function sha256Hex(testo: string): string;\n'   // R15: globali usati da TestoPdf (cache per account, v0.70), prima taciuti dal catch
   + "interface PkPiano { tipo: 'piano'; id: string; modo?: string; titolo: string; aggiornato: string; giorniTeoria: number; nota?: string; giorni: GiornoPiano[]; }\n");
 fs.copyFileSync(path.join(SRC, '01-json.ts'), path.join(TMP, 'json.ts'));
@@ -53,13 +53,14 @@ fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
 for (const f of ['promptgemini', 'paccoquiz']) fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-' + f + '.ts'), path.join(TMP, f + '.ts'));   // 24/12: usciti da 07-neuro.ts
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-motorepiano.ts'), path.join(TMP, 'motorepiano.ts'));   // 24/12: il calcolo dei piani è il chunk motore-piano.js
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-verificaprogramma.ts'), path.join(TMP, 'verificaprogramma.ts'));   // 157 fase 3: chunk piano-crea.js   // A3: chunk piano-programma.js   // 02/12: chunk piano-mappa.js
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'motorepiano.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
@@ -68,7 +69,7 @@ const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
 const JS_TPDF = fs.readFileSync(path.join(TMP, 'out', 'testopdf.js'), 'utf8');
 const JS_IDX = fs.readFileSync(path.join(TMP, 'out', 'indicepagine.js'), 'utf8');
 const JS = fs.readFileSync(path.join(TMP, 'out', 'neuro.js'), 'utf8');
-const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8');
+const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8') + fs.readFileSync(path.join(TMP, 'out', 'motorepiano.js'), 'utf8');
 const JS_MAPPA = fs.readFileSync(path.join(TMP, 'out', 'mappapiano.js'), 'utf8');
 const JS_PROG = fs.readFileSync(path.join(TMP, 'out', 'programmapiano.js'), 'utf8');
 const JS_VERP = fs.readFileSync(path.join(TMP, 'out', 'verificaprogramma.js'), 'utf8');
@@ -518,7 +519,7 @@ t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate c
   for (const f of Object.keys(ECCEZIONI)) vero(singoli[f] === ECCEZIONI[f], 'eccezione non più necessaria o cambiata: ' + f + ' (' + (singoli[f] || 0) + ')');
 });
 t('v0.58.4: build senza commenti (peso app.js)', () => vero(/"removeComments": *true/.test(fs.readFileSync(new URL('tsconfig.json', import.meta.url), 'utf8'))));
-t('v0.58.5: niente banner fisso di aggiornamento, avvisi al massimo 2', () => vero(!/avviso\('Nuova versione/.test(leggi('09-main.ts')) && /zona\.children\.length >= 2/.test(leggi('04-componenti.ts'))));
+t('v0.58.5: niente banner fisso di aggiornamento, avvisi al massimo 2 (più quello delle modifiche perse, che lo chiude chi lo legge)', () => vero(!/avviso\('Nuova versione/.test(leggi('09-main.ts')) && /altri = \(\) => Array\.from\(zona\.children\)\.filter\(x => !x\.matches\(PERSE\)\)/.test(leggi('04-componenti.ts')) && /while \(altri\(\)\.length >= 2\) via\(\)/.test(leggi('04-componenti.ts'))));
 t('v0.58.6: nessun vicolo cieco (materia al volo, Annulla nel toast, guida su Oggi)', () => vero(/function campoMateria/.test(leggi('07-extra.ts')) && /testo: 'Annulla'/.test(leggi('07-rapido.ts')) && /function iniziaIn3Passi/.test(leggi('08-viste.ts')) && /'Libro o indice'[\s\S]{0,40}'Schede dei corsi'/.test(leggi('su-richiesta/07-pianoschede.ts'))));
 t('v0.59: coda unica di ripasso (CodaRipasso, un solo riquadro Ripassa, Studia ora dalla coda)', () => vero(/const CodaRipasso/.test(leggi('07-coda.ts')) && /function widgetRipassa/.test(leggi('07-coda.ts')) && !/function widgetCarte|function widgetAppunti|function widgetRipassi/.test(leggi('07-carte.ts') + leggi('07-appunti.ts') + leggi('07-memoria.ts')) && /CodaRipasso\.dovuti/.test(leggi('su-richiesta/07-studiaoraui.ts')) && /widgetRipassa\(\), vistaCarte\(\)/.test(leggi('07-studio.ts')) && /tessera\('ripassi'[^\n]*vaiStudio\('carte'\)/.test(leggi('08-viste.ts'))));   // 19/12: in Oggi la tessera dei ripassi apre la coda in Studio › Ripassa
 t('v0.59.1: Oggi «vuoto» solo senza studio (piani, coda, appunti, mazzi)', () => vero(/vuotoTotale = !Studio\.pkStep\(\)\.length && !Studio\.pkPiani\(\)\.length && !CodaRipasso\.conta\(\)/.test(leggi('08-viste.ts'))));
@@ -1010,8 +1011,8 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   const v2 = BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 301-600.pdf', id: 'D9', versione: 'v2' }, 77);
   eq([v2.pdf[1].id, v2.pdf[1].precedenti, v2.pdf[0].precedenti, v2.risoluzioniStudio === lib.risoluzioniStudio], [['D9'][0], [{ id: 'D2', versione: 'v1', pagine: undefined, quando: 77, nome: v2.pdf[1].nome }], undefined, true], 'nuova versione: storico della sola versione sostituita, percorso conservato');
   eq(BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 1-300.pdf', id: 'D1', versione: 'v1', pagine: 300 }).pdf[0].precedenti, undefined, 'stesso file: nessuna versione nuova');
-  vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
-  vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /spazio del dispositivo esaurito/.test(srcBibUI), 'blocco se in uso, Annulla, quota');
+  vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /liberaCache = [^\n]*PdfCache\.libera\(id\)/.test(srcBibUI) && /async function libera\(id: string\): Promise<void> \{\s*if \(!id\.startsWith\('locale-'\)\) return;/.test(leggi('07-studio.ts')), 'cache liberata solo per file locali non più citati; Drive mai toccato');
+  vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /Spazio del dispositivo esaurito/.test(leggi('su-richiesta/07-aggiungipdf.ts')), 'blocco se in uso, Annulla, quota');
   vero(nelChunk('biblioteca-ui.js', '07-bibliotecaui.js') && nelWorker('biblioteca-ui.js') && /await caricaBibliotecaUI\(\)/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
   const lib3 = L('lib-bio-p', 'Parti', [{ nome: 'p1.pdf', id: 'P1' }, { nome: 'p2.pdf', id: 'P2' }, { nome: 'p3.pdf', id: 'P3' }]);
   let x = BUI.cestinaPdf(lib3, new Set(['P1', 'P2']), 9); x = BUI.ripristinaPdf(BUI.ripristinaPdf(x, 'P1'), 'P2');
@@ -1976,7 +1977,8 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   const sessioneUI = moduliTs('sessione-studio.js');
   const checkpoint = moduliTs('quiz-sessione.js');
   const configurazione = moduliTs('quiz-configura.js');
-  const creazione = tutti.filter(f => !MOT.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
+  const simula = moduliTs('simula-piano.js');   // 26/12: come la configurazione, un pezzo che il motore carica da sé
+  const creazione = tutti.filter(f => !MOT.includes(f) && !simula.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
   for (const f of MOT) { const s = leggi('su-richiesta/' + f).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''); const usati = creazione.filter(n => new RegExp('\\b' + n + '\\b').test(s)); vero(!usati.length, f + ' usa la creazione: ' + usati.join(', ')); }
   vero(/Promise\.all\(\[caricaMotoreStudio\(\), caricaFontiStudio\(\), caricaImportaQuiz\(\)\]\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo motore (IndicePagine), fonti (MappaPagine) e lettura dei pacchetti (ImportaQuiz)');
   vero(CHUNKS.chunk['fonti-studio.js'].moduli.join() === '07-mappapagine.js,07-fontistudio.js,07-fontistudioui.js' && /posto\.has\(f\)/.test(bm), 'fonti in un solo chunk su richiesta, senza duplicare MappaPagine');
@@ -1984,6 +1986,8 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');
   vero(/caricaChunk\('quiz-configura\.js', \(\) => typeof configuraQuizComposto/.test(leggi('su-richiesta/07-componiquiz.ts'))
     && nelChunk('quiz-configura.js', '07-configuraquiz.js') && /posto\.has\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
+  const usoSim = leggi('su-richiesta/07-componiquiz.ts').match(/\bSimulaPiano\b/g) || [];
+  vero(/const delPiano = \(\) => caricaChunk\('simula-piano\.js', \(\) => typeof SimulaPiano !== 'undefined'\)\.then\(\(\) => SimulaPiano,/.test(leggi('su-richiesta/07-componiquiz.ts')) && usoSim.length === 2, 'simulazione dal piano: usata solo dopo averla caricata');
   for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['su-richiesta/07-editordomanda.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
     const s = leggi(f);
     vero(re.test(s), f + ': percorso di studio senza la creazione');

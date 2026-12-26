@@ -6,6 +6,8 @@ Libro in tre parti, scelta solo la prima: le altre due sparivano dal libro, senz
   ha aggiunto i tre file (qui con la sua stessa chiamata, `BibliotecaUI.daDispositivo` col libro);
 - F4 libro eliminato intero da una versione vecchia dell'app (oggi il cestino sposta i PDF, il libro resta): i suoi tre PDF si possono ancora ripristinare;
 - F5 il cestino di oggi: tre PDF nel cestino, poi una parte scelta come fonte. I tre restano nel cestino.
+- F6 (6g.1.q) stesso libro dalla Biblioteca (codice della materia) e dal Centro (nome): uno solo, in tutti e due i versi, con «⚙️ Pagine» e con «Avanti», materia con e senza scheda, IT e EN;
+  F7 chi ha già i due libri li ritrova uguali, e il Centro continua a usare il suo; F8 stesso titolo in un'altra materia: restano due.
 Servizi simulati: nessuno (niente Drive né AI). I PDF sono finti, di 24 pagine."""
 import os, tempfile
 from playwright.sync_api import sync_playwright
@@ -57,5 +59,32 @@ with sync_playwright() as p:
             pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove())"); via = pg.evaluate("() => Stato.tutti('libro').flatMap(l => (l.pdfCestino || []).map(p => p.nome)).sort()")
             ok(via == sorted(x[0] for x in prima[0]['pdf']), giro + ' i tre PDF del libro eliminato sono ancora nel cestino (%s)' % via); ctx.close(); continue
         ok(dopo == prima, giro + ' dopo «Avanti» il libro è uguale (%s)' % dopo); ok(not pe, giro + ' nessun errore di pagina (%s)' % pe[:2]); ctx.close()
+    def nuova(cod, nome, scheda):
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'); pg = ctx.new_page(); pg.on('pageerror', lambda e: ok(False, 'errore di pagina: %s' % e))
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => Studio.pkStep().length > 0"); pg.evaluate(CORSO % (cod, nome, cod, cod))
+        pg.evaluate("([c, n, s]) => { if (s) Stato.salva({ id: 'mat-' + c, type: 'materia', updatedAt: 0, codice: c, nome: n, colore: '#447744' }); else if (Stato.prendi('mat-' + c)) Stato.elimina('mat-' + c); }", [cod, nome, scheda]); return pg
+    def biblioteca(pg, nome):
+        pg.locator('.tabbar button', has_text='Biblioteca').click(); pg.get_by_role('button', name='Aggiungi').first.click(); m = pg.locator('.foglio, dialog').last
+        m.locator('select[aria-label="Materia"]').select_option(label=nome); m.locator('input[type=file]').set_input_files(PARTI)
+        pg.wait_for_function("() => Stato.tutti('libro').some(l => !l.deleted && l.pdf.filter(p => p.id).length === 3)"); m.get_by_role('button', name='Fatto').click()
+    def centro(pg, nome, avanti=False):
+        pg.evaluate("conStrumentiQuiz(() => CentroUI.apri())"); pg.wait_for_selector('.centro-zona'); z = pg.locator('.centro-zona')
+        z.locator('select[aria-label="Materia"]').select_option(label=nome); z.locator('input[aria-label^="Step"], input[placeholder*="3.3"]').first.fill('1.1')
+        pg.evaluate("() => document.querySelectorAll('.centro-zona details').forEach(d => d.open = true)"); z.locator('input[aria-label="Scegli i PDF del libro da misurare"]').set_input_files(PARTI[0])
+        if avanti: z.get_by_role('button', name='Avanti →').click(); pg.wait_for_function("() => /Passo 2/.test(document.querySelector('.centro-passo')?.textContent || '')")
+        else: z.get_by_role('button', name='Pagine di ', exact=False).first.click(); pg.locator('.foglio', has_text='Da dove prendo le pagine').wait_for()
+        pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove())")
+    for cod, nome in (('ECO', 'Economia'), ('LAW', 'Contract law')):
+        for scheda in (True, False):
+            for verso in ('Biblioteca, poi ⚙️ Pagine', 'Biblioteca, poi Avanti', '⚙️ Pagine, poi Biblioteca'):
+                pg = nuova(cod, nome, scheda)
+                if verso.startswith('Bib'): biblioteca(pg, nome); prima = pg.evaluate(LIBRI); centro(pg, nome, 'Avanti' in verso)
+                else: centro(pg, nome); biblioteca(pg, nome); prima = None
+                l = pg.evaluate(LIBRI); ok(len(l) == 1 and len(l[0]['pdf']) == 3 and all(x[1] for x in l[0]['pdf']) and prima in (None, l), 'F6 %s, %s, %s: un libro solo, coi tre file' % (nome, 'con scheda' if scheda else 'senza scheda', verso) + ('' if len(l) == 1 else ' (%s)' % [(x['id'], len(x['pdf'])) for x in l])); pg.context.close()
+        pg = nuova(cod, nome, True); biblioteca(pg, nome); pg.evaluate("n => Stato.salva({ id: FontiStudio.idLibro(n, 'Trattato'), type: 'libro', updatedAt: 0, nome: 'Trattato', materia: n, fonte: 'indice', indice: [{ capitolo: '1 Uno', pagina: 1 }], mappa: null, pdf: [{ nome: 'Trattato 1-24.pdf', segmentoDa: 1 }] })", nome)
+        prima = pg.evaluate(LIBRI); suo = pg.evaluate("n => Centro.idLibro(n, 'Trattato', ['Trattato 1-24.pdf'])", nome) if pg.evaluate("async () => { await caricaStrumentiQuiz(); return true; }") else ''; centro(pg, nome); l = pg.evaluate(LIBRI)
+        ok(len(prima) == 2 and l == prima and suo == pg.evaluate("n => FontiStudio.idLibro(n, 'Trattato')", nome), 'F7 %s, i due libri ci sono già: restano uguali, e il Centro usa il suo (%s)' % (nome, suo)); pg.context.close()
+    pg = nuova('ECO', 'Economia', True); pg.evaluate("() => Stato.salva({ id: 'mat-FIS', type: 'materia', updatedAt: 0, codice: 'FIS', nome: 'Fisica', colore: '#447744' })"); biblioteca(pg, 'Economia'); centro(pg, 'Fisica'); l = pg.evaluate(LIBRI)
+    ok(len(l) == 2 and sorted(len(x['pdf']) for x in l) == [1, 3], 'F8 stesso titolo in un’altra materia: restano due libri (%s)' % [x['id'] for x in l]); pg.context.close()
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)

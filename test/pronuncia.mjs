@@ -96,7 +96,12 @@ const IT = [
   ['a = b - c + 1', 'a uguale a b meno c più 1'],
   ['Il risultato, x = 3 – poi si vedrà – è giusto.', 'Il risultato, x uguale a 3, poi si vedrà, è giusto.'],
   ['Il ¹⁴C data i reperti, il ⁶⁰Co no.', 'Il C 14 data i reperti, il Co 60 no.'],
-  ['La legge (3° principio) vale.', 'La legge (3° principio) vale.'],
+  // 23/12 (utente: la voce dice «aperta parentesi»): le parentesi di prosa sono una pausa; prima restavano nel testo detto
+  ['La media (7.4) supera il valore atteso (6.1).', 'La media, 7.4, supera il valore atteso, 6.1.'],
+  ['La vitamina C (acido ascorbico) e il gruppo A (tipo 3).', 'La vitamina C, acido ascorbico, e il gruppo A, tipo 3.'], ['Il cane (dog) abbaia.', 'Il cane, dog, abbaia.'],
+  ['Si misura in newton (N) o in pascal (Pa).', 'Si misura in newton o in pascal.'], ['La domanda cala (a parità di reddito), poi risale.', 'La domanda cala, a parità di reddito, poi risale.'],
+  ['Il trattato fu firmato (1648). Finì la guerra (dopo trent\'anni)!', 'Il trattato fu firmato, 1648. Finì la guerra, dopo trent\'anni!'], ['Funziona così. (Vedi sotto.) Poi si ferma.', 'Funziona così. Vedi sotto. Poi si ferma.'],
+  ['La legge (3° principio) vale.', 'La legge, 3° principio, vale.'],
   ['μ\'/σ\' = 2', 'mu primo fratto sigma primo uguale a 2'],
   ['Il valore μ\' cresce.', 'Il valore mu primo cresce.'],
   ['Q_m\' cresce', 'Q m primo cresce'],
@@ -119,7 +124,7 @@ const IT = [
   ['ℓ1 e ℓ₂', 'l 1 e l 2'],
   ['W_{A→B}', 'W da A a B'],
   ['Il simbolo Σ (Σ, «sigma»: la somma)', 'Il simbolo sigma (la somma)'],
-  ['(β, «beta», e θ, «teta», sono angoli)', '(beta e theta sono angoli)'],
+  ['(β, «beta», e θ, «teta», sono angoli)', 'beta e theta sono angoli'],
   ['mgh = ½mv²', 'm g h uguale a un mezzo m v al quadrato'],
   ['F = mg·sen α', 'F uguale a m g per seno di alfa'],
   ['Il filamento va da 5′ a 3′.', 'Il filamento va da 5 primo a 3 primo.'],
@@ -134,6 +139,8 @@ const EN = [
   ['The slope is dy/dx = 2.', 'The slope is d y over d x equals 2.'],
   ['It moves at 5 m/s², then 1 km/h.', 'It moves at 5 meters per second squared, then 1 kilometer per hour.'],
   ['Heat 3 mL to 37 °C.', 'Heat 3 milliliters to 37 degrees Celsius.'],
+  ['The dog (cane) barks.', 'The dog, cane, barks.'], ['Section A (part 3) and vitamin C.', 'Section A, part 3, and vitamin C.'], ['Force is measured in newtons (N).', 'Force is measured in newtons.'],
+  ['Demand falls (all else equal), then prices rise (slowly).', 'Demand falls, all else equal, then prices rise, slowly.'],
   ['The angle θ (theta) is small.', 'The angle theta is small.'],
   ['t₁ and t₂ (“t one” and “t two”)', 't 1 and t 2'],
   ['sin θ = 1/2', 'sine of theta equals 1 over 2'],
@@ -148,9 +155,9 @@ const EN = [
 ];
 const UGUALI = {
   it: ['Il mitocondrio produce energia; il nucleo, no.', 'La scuola italo-tedesca e/o il liceo, 12/03/2026.', 'Un dispositivo di input/output · Studio · Progressi', 'Il complesso APC/C e il genotipo Hb-A/Hb-S.', 'Il 1° gennaio e il 2° principio.',
-    'Le pagine 70-80 e gli anni 1950-1973.', 'Gli orbitali 2px e 2py.', 'La media (7.4) supera il valore atteso (6.1).', 'La vitamina C (acido ascorbico) e il gruppo A (tipo 3).', 'Il cane (dog) abbaia.', 'Completa: il ___ è rosso.', 'Costa 5 € al kg.',
+    'Le pagine 70-80 e gli anni 1950-1973.', 'Gli orbitali 2px e 2py.', 'Completa: il ___ è rosso.', 'Costa 5 € al kg.',
     'Vedi l\'art. 12, c. 3, e la Fig. 3(b).', 'Nel 1945 l\'Europa era divisa.', 'Il gruppo –OH è polare.', 'La lim sta in classe, il cos no.', 'Che cos\'è l\'arte?', 'Nel 2020 a Roma c\'erano 3 A e 2 C.', 'F/a è costante.', 'Il costo/beneficio, il logo e la tana.', 'Il sen. Rossi e l\'exp. 3 del laboratorio.'],
-  en: ['A well-known state-of-the-art method.', 'A sin is a sin; log in and tan slowly.', 'Supply and/or demand.', 'The dog (cane) barks.', 'Section A (part 3) and vitamin C.', 'Marginal cost, input/cost, a tank, a sink and a logo.'],
+  en: ['A well-known state-of-the-art method.', 'A sin is a sin; log in and tan slowly.', 'Supply and/or demand.', 'Marginal cost, input/cost, a tank, a sink and a logo.'],
 };
 let ko = 0, n = 0;
 const vedi = (t, atteso, l) => { n++; const x = sb.P.detto(t, l); if (x !== atteso) { ko++; console.log('✗ [' + l + '] ' + t + '\n    detto:  ' + x + '\n    atteso: ' + atteso); } };

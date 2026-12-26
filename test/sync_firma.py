@@ -12,7 +12,7 @@ Controlli (finto Drive come v049_versione, con version e modifiedTime anche nell
    caso cartelle e dati.json si ritrovano (prima nascevano un dati.json doppio e un backup nella radice di Drive)."""
 import os, sys, http.server, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, accedi
 RADICE = os.environ.get('IMC_TEST_DIST', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -24,9 +24,10 @@ def ok(c, m):
 
 FINTO = r"""
 (() => {
-  const S = window.__drive = { files: {}, next: 1, log: [], hook: null };
+  const S = window.__drive = { files: {}, next: 1, log: [], hook: null, ...JSON.parse(sessionStorage.drive || '{}') };
+  addEventListener('pagehide', () => { sessionStorage.drive = JSON.stringify({ files: S.files, next: S.next }); });   // il Drive finto resta anche se la pagina si ricarica (7a)
   window.google = { accounts: { oauth2: {
-    initTokenClient: (o) => ({ requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
+    initTokenClient: (o) => (window.__gsiPronto = true, { requestAccessToken(p) { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
   } } };
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
@@ -69,7 +70,7 @@ with sync_playwright() as p:
     pg.add_init_script(FINTO)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("Stato.salva({id:'t0',type:'task',updatedAt:0,titolo:'primo',priorita:0,fatto:false})")
-    pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    accedi(pg)
     pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     J = "(() => Object.values(window.__drive.files).find(f => f.name === 'dati.json'))()"
     # gli id di dati.json si rileggono ogni volta (dopo lo svuotamento del punto 7 il file può cambiare id)
@@ -120,9 +121,10 @@ with sync_playwright() as p:
     pg.evaluate(sincr); c = conta()
     ok(c['giu'] == 0, '6: poi la firma letta col download torna buona (%s)' % c)
 
-    # 7a. un'altra scheda ha cambiato l'account dei dati locali: qui si svuota e si riscarica, mai senza unire
+    # 7a. un'altra scheda ha cambiato l'account dei dati locali: qui si svuota, la pagina si ricarica (25/12) e si riscarica, mai senza unire
     pg.evaluate("() => localStorage.setItem('imc-accLocale', JSON.stringify('altro@example.com'))")
-    pg.evaluate(sincr); c = conta()
+    pg.evaluate('() => { window.__prima = 1; window.__drive.log = []; void Drive.sincronizza(false); }')
+    pg.wait_for_function("() => !window.__prima && typeof Drive !== 'undefined' && Drive.stato.sync === 'ok'", timeout=15000); c = conta()
     ok(c['giu'] >= 1 and pg.evaluate("!!Stato.prendi('t1') && !!Stato.prendi('altro')"), '7: dati locali di un altro account: sync completo, i dati tornano da Drive (%s)' % c)
     sparsi = pg.evaluate("Object.values(window.__drive.files).filter(f => !(f.parents || []).some(Boolean) && f.mimeType !== 'application/vnd.google-apps.folder').map(f => f.name)")
     ok(pg.evaluate("Object.values(window.__drive.files).filter(f => f.name === 'dati.json').length") == 1 and not sparsi, '7: nessun dati.json doppio né file nella radice di Drive (%s)' % sparsi)

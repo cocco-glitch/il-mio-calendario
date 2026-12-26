@@ -10,10 +10,11 @@
     (tela, pdf.js vero, letto a intervalli dai blocchi); solo i blocchi che servono, non tutto il file; cache al massimo 6 blocchi
     (il meno usato esce); nessun pulsante «Installa/Scarica»; allineamenti 1 e 3: immagine della pagina
     (figure di lezione e Wind) e «Leggi con l’OCR» dal pezzo aperto.
+- D (26/12) un blocco che Drive non dà: al posto della pagina il testo salvato, non un foglio bianco; tornato il blocco, il PDF vero.
 Servizi simulati: Drive (collegato, api, cerca, scaricaTesto, sottocartella, carica, firma). pdf.js è quello vero."""
 import os, json, subprocess, base64, random
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import attesa, servi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -189,6 +190,14 @@ with sync_playwright() as p:
     tutti = pg.evaluate("() => document.body.innerText")
     ok('Installa' not in tutti and 'Disinstalla' not in tutti, 'C nessun pulsante Installa/Disinstalla')
     ok(not errs, 'C nessun errore JS (%s)' % errs[:2])
+    # D (26/12). un blocco che Drive non dà: la pagina che ci sta dentro mostra il testo salvato, non un foglio bianco; le altre il PDF vero; tornato il blocco, anche quella
+    pg, errs = apri(base2); via = bl[2]
+    pg.evaluate(FINTI, [[f for f in files if f['id'] != via] + [testo, {'id': 'pdfB', 'name': 'Fasano bio.pdf', 'mimeType': 'application/pdf', 'modifiedTime': MOD}]])
+    pg.evaluate("caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')"); pg.evaluate("(l) => { Stato.salva(l); void Lettore.apri(Stato.prendi('l1'), Stato.prendi('l1').pdf[0], 9); }", {'id': 'l1', 'type': 'libro', 'updatedAt': 0, 'titolo': 'Biologia', 'pdf': [{'id': 'pdfB', 'nome': 'Fasano bio.pdf', 'driveModificato': MOD}]})
+    r = attesa(lambda: pg.wait_for_function("t => document.querySelector('.lettore-area .fonti-estratto')?.innerText.includes(t) && !document.querySelector('.lettore-area canvas')", arg=FRASI[0] + ' - pagina 9', timeout=15000)); ok(r, 'D blocco che manca, p. 9: il testo della pagina, non un foglio bianco (%s)' % pg.locator('.lettore-area').inner_text()[:80])
+    vai = lambda da, a: pg.evaluate("([n, t]) => { for (let i = 0; i < n; i++) document.querySelector('[aria-label=\"' + t + '\"]').click(); }", [abs(a - da), 'Pagina successiva' if a > da else 'Pagina precedente'])
+    vai(9, 20); ok(attesa(lambda: pg.wait_for_function(DISEGNATA, timeout=15000)), 'D p. 20, in un altro blocco: il PDF vero')
+    pg.evaluate("f => { __f.files.push(f); }", next(f for f in files if f['id'] == via)); vai(20, 9); ok(attesa(lambda: pg.wait_for_function(DISEGNATA, timeout=15000)), 'D tornato il blocco: p. 9 è il PDF vero'); ok(not errs, 'D nessun errore JS (%s)' % errs[:2])
     br.close()
 srv1.shutdown(); srv2.shutdown()
 print('FALLITI: ' + str(len(err)) if err else 'TUTTO OK'); import sys; sys.exit(1 if err else 0)

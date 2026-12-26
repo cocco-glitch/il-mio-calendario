@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from comune import chiudi_rete, disco, servi
+from comune import artefatto, chiudi_rete, disco, servi
 
 
 def scansione(path, pagine):
@@ -105,7 +105,8 @@ window.claude = {use: async nome => {
 
 rad = Path(__file__).resolve().parents[1]
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=rad, check=True, capture_output=True)
-srv, base = servi(str(rad))
+casa = tempfile.TemporaryDirectory(); [os.symlink(da, os.path.join(casa.name, a)) for a, da in (('dist', rad / 'dist'), ('dist-artefatto', artefatto()))]   # stesso indirizzo per le due build: il PDF in cache è di tutte e due
+srv, base = servi(casa.name)
 n = 49 if os.getenv('IMC_PDF_GRANDE') else 2
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     path = Path(tmp) / 'Atlante.pdf'
