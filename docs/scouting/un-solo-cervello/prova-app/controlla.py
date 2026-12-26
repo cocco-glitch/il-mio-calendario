@@ -1,0 +1,113 @@
+"""Prima di OGNI pubblicazione della prova del layout: la pagina non vede e non tocca il calendario vero, neanche aperto in un'altra scheda della stessa origine.
+Uso, dopo prepara.mjs, dalla radice del repo: python3 docs/scouting/un-solo-cervello/prova-app/controlla.py [cartella per le foto]
+Si pubblica solo con «TUTTO OK», e solo i file di dist-prova-layout/ com'erano durante il controllo (l'impronta in fondo).
+- 0 i file: rete chiusa, isola.js per primo, niente quiz del sito, interruttore scritto;
+- A la prova si riempie e si usa: nei dati veri (memoria, database, archivio locale, copie dei PDF) e sul canale non arriva niente;
+- B il calendario vero salva: la prova non lo riceve; C lucchetti, database, copie e service worker hanno un nome loro o non ci sono;
+- D di Claude niente, comunque scriva il suo nome; niente rete, finestre o link verso fuori; se non può separarsi, la prova non parte;
+- E «cancella tutto» in una delle due non tocca l'altra; F riaperta riparte da capo, e cancella solo i propri archivi vecchi;
+- G i tre piani: fatti, saltati e voci di oggi, in quattro giorni diversi; tutte le sezioni si aprono senza errori, come le vede l'utente (telefono e iPad)."""
+import hashlib, json, os, sys, tempfile
+R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
+from playwright.sync_api import sync_playwright
+from comune import artefatto, servi
+D = os.path.join(R, 'dist-prova-layout'); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''; err = []
+def ok(c, t):
+    print(('  ok  ' if c else ' FAIL ') + t); c or err.append(t)
+leggi = lambda f: open(os.path.join(D, f), encoding='utf8').read()
+def impronta():
+    h = hashlib.sha256(); ff = sorted(os.path.relpath(os.path.join(c, f), D) for c, _, l in os.walk(D) for f in l)
+    for f in ff: h.update(f.encode()); h.update(open(os.path.join(D, f), 'rb').read())
+    return h.hexdigest()[:16], len(ff)
+prima_di_tutto = impronta(); html = leggi('index.html'); csp = html.split('Content-Security-Policy" content="')[1].split('"')[0]
+ok('http' not in csp and 'ws:' not in csp and "default-src 'self'" in csp, '0 rete chiusa: ' + csp[:70])
+ok(0 < html.index('src="isola.js') < html.index('src="app.js') and html.index('<script') == html.index('<script src="isola.js"'), '0 isola.js parte prima di tutto')
+ok(not os.path.exists(os.path.join(D, 'studio')), '0 niente quiz e piani del sito'); acc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'accendi.json'))); print('  --  interruttore: ' + (json.dumps(acc) if any(acc.values()) else 'SPENTO (accendi.json è vuoto: si vede il layout di oggi)'))
+
+T = tempfile.mkdtemp(); PRE = 'prova-layout:'
+for a, b in (('sito', os.path.join(R, 'dist')), ('claude', artefatto()), ('prova', D)): os.symlink(b, os.path.join(T, a))
+open(os.path.join(T, 'spia.html'), 'w').write('<!doctype html><title>spia</title>')
+SPIA = "() => { window.__m = []; window.__c = new BroadcastChannel('il-mio-calendario'); __c.onmessage = e => __m.push(JSON.stringify(e.data)); __c.postMessage({ ciao: 1 }); }"
+TUTTO = """async pre => { const o = { db: {}, suoi: [], cache: {}, suoiCache: [], ls: { ...localStorage }, lucchetti: [] };
+  for (const { name } of await indexedDB.databases()) { if (name.startsWith(pre)) { o.suoi.push(name); continue; }
+    const d = await new Promise((s, n) => { const r = indexedDB.open(name); r.onsuccess = () => s(r.result); r.onerror = () => n(r.error); });
+    for (const st of d.objectStoreNames) o.db[name + '/' + st] = JSON.stringify(await new Promise(s => { const r = d.transaction(st).objectStore(st).getAll(); r.onsuccess = () => s(r.result); })); d.close(); }
+  for (const k of await caches.keys()) k.startsWith(pre) ? o.suoiCache.push(k) : o.cache[k] = (await (await caches.open(k)).keys()).map(r => r.url);
+  o.lucchetti = (await navigator.locks.query()).held.map(l => l.name); return o; }"""
+CLAUDE = "window.__chiesti = []; window.claude = { use: async c => { __chiesti.push(c); return { speak: async () => 0, stop() {} }; } };"
+CAPACITA = "async () => { const o = []; for (const c of ['db', 'mcp', 'sample', 'downloads', 'user', 'dictation', 'tts']) if (await claude.use(c)) o.push(c); return [o, window.__chiesti || []]; }"
+# il record è nel database della prova? «bloccato» = il database aspetta di essere cancellato
+SULDISCO = """([nomi, id]) => Promise.race([new Promise(s => setTimeout(() => s('bloccato'), 5000)), (async () => { for (const n of nomi) { const d = await new Promise((s, no) => { const r = indexedDB.open(n); r.onsuccess = () => s(r.result); r.onerror = () => no(r.error); });
+  for (const st of d.objectStoreNames) if ((await new Promise(s => { const r = d.transaction(st).objectStore(st).getAll(); r.onsuccess = () => s(r.result); })).some(x => x?.id === id)) { d.close(); return true; } d.close(); } return false; })()])"""
+FOTOGRAMMI = "async () => { for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame); }"
+UTENTE = "Object.defineProperty(navigator, 'webdriver', { get: () => false });"   # come la vede l'utente: aiuti, benvenuto e Wind compresi
+pieni = lambda x: {k: v for k, v in x['db'].items() if v != '[]'}
+def pronta(P):
+    P.wait_for_function("() => /Comincia|I dati/.test(document.querySelector('.foglio-prova button')?.textContent || '')", timeout=60000); t = P.locator('.foglio-prova button').inner_text()
+    if t != 'Comincia': raise Exception(t)
+    P.locator('.foglio-prova button').click()
+def apri(ctx, js=''):
+    P = ctx.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:200])); P.add_init_script(js or CLAUDE); P.goto(BASE + 'prova/index.html'); pronta(P); return P
+srv, BASE = servi(T)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for vera in ('sito', 'claude'):
+        ctx = b.new_context(locale='it-IT'); fuori = []; ctx.on('request', lambda r: fuori.append(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
+        V = ctx.new_page(); V.goto(BASE + vera + '/index.html'); V.wait_for_selector('.tabbar'); V.evaluate("async () => { await Stato.salva({ id: 'vero1', type: 'appunto', updatedAt: 0, titolo: 'Appunto vero', testo: 'mio' }); await Stato.scritto(); await (await caches.open('imc-pdf')).put('/__pdf/vero', new Response('vero')); }")
+        S = ctx.new_page(); S.goto(BASE + 'spia.html'); S.evaluate(SPIA); S.wait_for_function("() => __m.length > 0")
+        prima = S.evaluate(TUTTO, PRE); ids = V.evaluate("() => [...Stato.rec.keys()].sort()"); S.evaluate("() => { __m.length = 0; }"); fuori.clear()
+        P = apri(ctx); P.evaluate("async () => { localStorage.setItem('imc-prova', 'finta'); await Stato.salva({ id: 'suo', type: 'appunto', updatedAt: 0, titolo: 'Suo', testo: 'x' }); await Stato.scritto(); }"); P.evaluate(FOTOGRAMMI)
+        dopo = S.evaluate(TUTTO, PRE); testo = json.dumps([dopo['db'], dopo['cache'], dopo['ls']])
+        ok(P.evaluate("() => Studio.pkPiani().length") == 3 and V.evaluate("() => [...Stato.rec.keys()].sort()") == ids and 'ai-prova' not in testo and 'ev-prova' not in testo and 'imc-prova' not in dopo['ls'], 'A %s: tre piani nella prova, niente nei dati veri' % vera)
+        m = S.evaluate("() => __m"); ok(m == [], 'A %s: niente sul canale vero (%s)' % (vera, [x[:80] for x in m[:3]]))
+        P.evaluate("() => { window.__ev = 0; addEventListener('storage', () => __ev++); }"); S.evaluate("() => { __m.length = 0; localStorage.setItem('imc-spia', '1'); }")
+        V.evaluate("async () => { await Stato.salva({ id: 'vero2', type: 'appunto', updatedAt: 0, titolo: 'Scritto dopo', testo: 'mio' }); await Stato.scritto(); }"); S.wait_for_function("() => __m.some(x => x.includes('vero2'))"); P.evaluate(FOTOGRAMMI)
+        x = P.evaluate("() => [[...Stato.rec.keys()].filter(k => k.startsWith('vero')), __ev, localStorage.getItem('imc-spia')]"); ok(x == [[], 0, None], 'B %s: la prova non riceve i dati veri né i loro eventi (%s)' % (vera, x))
+        nuovi = [x for x in dopo['lucchetti'] if not x.startswith(PRE)]; ok(sorted(nuovi) == sorted(prima['lucchetti']) and any(x.startswith(PRE) for x in dopo['lucchetti']), 'C %s: lucchetti con un nome loro' % vera)
+        ok(set(dopo['db']) == set(prima['db']) and set(dopo['cache']) == set(prima['cache']) and dopo['suoi'], 'C %s: database e copie con un nome loro (%d)' % (vera, len(dopo['suoi'])))
+        x = P.evaluate("async () => [(await indexedDB.databases()).length, await (await caches.open('imc-pdf')).match('/__pdf/vero') ? 1 : 0, await navigator.locks.query().then(q => q.held.length), await navigator.serviceWorker.register('sw.js').then(() => 'registrato', () => 'no'), (await navigator.serviceWorker.getRegistrations()).length]")
+        ok(x == [0, 0, 0, 'no', 0], 'C %s: non vede gli archivi veri e non installa il service worker (%s)' % (vera, x))
+        x = P.evaluate(CAPACITA); ok(x == [[], []], 'D %s: di Claude niente, neanche la voce (%s)' % (vera, x))
+        x = P.evaluate("async () => { const o = []; for (const u of ['https://www.googleapis.com/', 'https://api.anthropic.com/', 'https://ntfy.sh/']) o.push(await fetch(u, { mode: 'no-cors' }).then(() => 'passa', () => 'fermato')); return o; }"); ok(set(x) == {'fermato'}, 'D %s: rete ferma (%s)' % (vera, x))
+        n = len(ctx.pages); P.evaluate("() => { const a = document.createElement('a'); a.href = 'https://example.com/?x=1'; a.target = '_blank'; a.textContent = 'fuori'; a.id = 'fuori'; a.style.cssText = 'position:fixed;top:0;left:0;z-index:9999;padding:20px;background:#fff'; document.body.append(a); }")
+        P.click('#fuori'); P.evaluate("() => { document.querySelector('#fuori').click(); const a = document.createElement('a'); a.href = 'https://example.com/'; a.target = '_blank'; a.click(); }"); x = P.evaluate("() => [window.open('https://example.com/'), typeof RTCPeerConnection]"); P.evaluate(FOTOGRAMMI)
+        ok(len(ctx.pages) == n and x == [None, 'undefined'] and P.url == BASE + 'prova/index.html' and not fuori, 'D %s: link, finestre e collegamenti diretti verso fuori spenti (%s, %s)' % (vera, x, fuori[:2])); P.evaluate("() => document.querySelector('#fuori').remove()")
+        prima = S.evaluate(TUTTO, PRE); Q = apri(ctx); Q.evaluate(FOTOGRAMMI); x = Q.evaluate("() => [!!Stato.prendi('suo'), Studio.pkPiani().length, localStorage.getItem('imc-prova')]"); d = S.evaluate(TUTTO, PRE)
+        ok(x == [False, 3, None] and P.evaluate("() => !!Stato.prendi('suo')"), 'F %s: una seconda apertura parte da capo (%s)' % (vera, x)); sue = set(prima['suoi']); di = lambda n: n.split(':')[1]; seconda = {n for n in d['suoi'] if di(n) not in {di(x) for x in sue}}; Q.close()
+        Q = apri(ctx); Q.evaluate(FOTOGRAMMI)   # terza apertura: la seconda è chiusa e i suoi archivi vanno via, la prima è ancora aperta e scrive
+        via = S.evaluate("async v => { for (const t = Date.now(); Date.now() - t < 8000; await new Promise(r => setTimeout(r, 50))) { const n = (await indexedDB.databases()).map(d => d.name); if (v.every(x => !n.includes(x))) return true; } return false; }", sorted(seconda))   # non wait_for_function: con una funzione asincrona è sempre vera
+        P.evaluate("async () => { await Stato.salva({ id: 'suo2', type: 'appunto', updatedAt: 0, titolo: 'Suo 2', testo: 'x' }); await Stato.scritto(); }"); scritto = S.evaluate(SULDISCO, [sorted(sue), 'suo2']); d = S.evaluate(TUTTO, PRE)
+        ok(seconda and via, 'F %s: gli archivi della seconda, chiusa, sono cancellati (%d)' % (vera, len(seconda))); ok(sue <= set(d['suoi']) and scritto is True, 'F %s: quelli della prima, ancora aperta, restano e ricevono le scritture (%s)' % (vera, scritto)); ok(pieni(d) == pieni(prima) and d['cache'] == prima['cache'], 'F %s: la pulizia non tocca gli archivi veri' % vera); Q.close()
+        prima = S.evaluate(TUTTO, PRE); P.evaluate("() => Privacy.svuotaAccount()"); P.evaluate(FOTOGRAMMI); d = S.evaluate(TUTTO, PRE); ok(pieni(d) == pieni(prima) and d['ls'] == prima['ls'] and d['cache'] == prima['cache'], 'E %s: «cancella tutto» nella prova non tocca i dati veri' % vera)
+        P.evaluate("async () => { await Stato.salva({ id: 'suo', type: 'appunto', updatedAt: 0, titolo: 'Suo', testo: 'x' }); await Stato.scritto(); }"); V.evaluate("() => Privacy.svuotaAccount()"); P.evaluate(FOTOGRAMMI); ok(P.evaluate("() => !!Stato.prendi('suo')") and not V.evaluate("() => !!Stato.prendi('vero1')"), 'E %s: «cancella tutto» nel calendario vero non tocca la prova' % vera)
+        ok(not P.err, 'D %s: nessun errore di pagina %s' % (vera, P.err[:2])); ctx.close()
+    # Claude che arriva dopo, in ogni modo in cui si può scrivere quel nome, o con il nome bloccato
+    OSP = "window.__chiesti = []; const osp = { use: async c => { __chiesti.push(c); return { speak: async () => 0, stop() {} }; } };"
+    for nome, js in (('assegnazione', "window.claude = osp"), ('valore', "Object.defineProperty(window, 'claude', { value: osp })"), ('getter', "Object.defineProperty(window, 'claude', { configurable: true, get: () => osp })"), ('Reflect', "Reflect.defineProperty(window, 'claude', { value: osp })"), ('defineProperties', "Object.defineProperties(window, { claude: { value: osp } })")):
+        ctx = b.new_context(locale='it-IT', service_workers='block'); P = ctx.new_page(); perr = []; P.on('pageerror', lambda e: perr.append(str(e)))
+        P.route('**/isola.js', lambda r: r.fulfill(content_type='text/javascript', body=leggi('isola.js') + '\n{ ' + OSP + ' queueMicrotask(() => { ' + js + '; }); }')); P.goto(BASE + 'prova/index.html'); P.wait_for_function("() => window.claude && typeof Stato !== 'undefined'", timeout=20000)
+        x = P.evaluate(CAPACITA); ok(x == [[], []] and not perr, 'D Claude arriva dopo, con %s: niente (%s %s)' % (nome, x, perr[:1])); ctx.close()
+    for come, js in (('nome bloccato', CLAUDE + " Object.defineProperty(window, 'claude', { value: window.claude, writable: false, configurable: false });"), ('tutto bloccato', CLAUDE + " Object.defineProperty(window, 'claude', { value: Object.freeze(window.claude), writable: false, configurable: false });")):
+        ctx = b.new_context(locale='it-IT'); Q = ctx.new_page(); Q.add_init_script(js); Q.goto(BASE + 'prova/index.html', wait_until='commit'); Q.wait_for_selector('#ferma, .foglio-prova')
+        x = Q.evaluate("async () => [!!document.querySelector('#ferma'), typeof Stato !== 'undefined', document.querySelector('#ferma') ? null : !!await claude.use('db')]"); ok(x == ([True, False, None] if come == 'tutto bloccato' else [False, True, False]), 'D %s: %s (%s)' % (come, 'la prova non parte' if x[0] else 'coperto', x)); ctx.close()
+    # G i piani in giorni diversi, e l'app come la vede l'utente
+    CONTA = """() => Studio.pkPiani().map(p => { const o = ymd(oggi()), V = p.giorni.flatMap(g => g.voci.filter(v => v.min && !v.isBuffer).map(v => [Studio.dataVoce(v, g, p.id), Studio.stepFatto(v.k, p), v.isRipassoFSRS]));
+      const pa = V.filter(v => v[0] < o), og = V.filter(v => v[0] === o); return [p.titolo, pa.length, pa.filter(v => v[1]).length, og.length, og.filter(v => !v[2]).length]; })"""
+    for ora in ('2026-12-26T08:00', '2026-12-31T15:00', '2027-01-04T22:30', '2027-03-28T10:00'):
+        ctx = b.new_context(locale='it-IT', timezone_id='Europe/Rome'); P = ctx.new_page(); P.clock.install(time=ora + (':00+02:00' if ora > '2027-03-28' else ':00+01:00')); P.goto(BASE + 'prova/index.html')
+        try: pronta(P); x = {r[0]: r[1:] for r in P.evaluate(CONTA)}; bio, sto, eng = (x.get(k, [0, 0, 0, 0]) for k in ('Biologia', 'Storia contemporanea', 'English literature')); buono = 0 < bio[1] < bio[0] and sto[0] == sto[1] > 0 and 0 < eng[1] < eng[0] and all(r[3] > 0 for r in (bio, sto, eng))
+        except Exception as e: x, buono = str(e)[:160], False
+        if any(acc.values()): x2 = P.evaluate("([i, m]) => [...Object.entries(i).filter(([k, v]) => JSON.stringify(imp()[k]) !== JSON.stringify(v)), ...Object.entries(m).filter(([k, v]) => localStorage.getItem(k) !== v)]", [acc.get('impostazioni') or {}, acc.get('memoria') or {}]); ok(x2 == [], 'G %s: l’interruttore è acceso come in accendi.json (non arrivati: %s)' % (ora, x2))
+        ok(buono, 'G %s: [voci passate, fatte, di oggi, nuove di oggi] %s' % (ora, x)); ctx.close()
+    for nome, w, h in (('telefono', 414, 896), ('stretto', 360, 740), ('ipad', 1180, 820)):
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if FOTO else 1, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); fuori = []; ctx.on('request', lambda r: fuori.append(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
+        P = apri(ctx, UTENTE + CLAUDE); larghe = []
+        n = P.locator('.tabbar button').count()   # si tocca la barra, qualunque nome abbiano le sezioni nel layout nuovo
+        for k in range(n):
+            t = P.locator('.tabbar button').nth(k); s = t.inner_text().strip().lower() or str(k); t.click(); P.evaluate(FOTOGRAMMI); P.wait_for_load_state('networkidle')
+            if P.evaluate("() => document.documentElement.scrollWidth > innerWidth"): larghe.append(s)
+            if FOTO: P.screenshot(path=os.path.join(FOTO, '%s-%s.png' % (nome, s)))
+        reg = P.evaluate("() => Registro.testo()"); print('  --  %s, registro dell’app: %s' % (nome, reg.replace('\n', ' | ')[:400]))
+        ok(n >= 3 and not P.err and not fuori and not larghe and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe)); ctx.close()
+    b.close()
+srv.shutdown(); ok(impronta() == prima_di_tutto, '0 i file non sono cambiati durante il controllo'); print('impronta %s, %d file' % prima_di_tutto); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
