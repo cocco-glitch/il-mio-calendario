@@ -106,3 +106,8 @@
 
 ## 12:16Z
 - 12:15Z G: quasi tutti da uno stile solo (.rm-tronco); via anche selezione in Biblioteca, avvisi, suggerimenti, timer, solo ad acceso. Giorno d'esame a contorno. Foto e hash ~13:10Z; testa ferma 16:00Z non slitta se 54acdb32 arriva entro 13:30Z. B: sì, avvisi di perdita con bordo di avvertenza.
+
+## 13:17Z
+- 13:18Z 9c517708 in spinta (232 su 260, 0 rosse); 5 commit sopra solo locali (9139d8ae), si spingono con l'unione di 54acdb32.
+- Titolo sul filo 72 casi su 72; curato anche il mese in Calendario a testo 1,3. Dentro Claude (finto) 10 gesti su 10; quiz chiuso a metà 10 su 10; rete lenta +1,5 s, un giro solo.
+- Rumore dei pixel: è Chromium (--disable-partial-raster lo azzera). Non girati: E2E completa, CI, WebKit, confronto con l'uscita 3.
