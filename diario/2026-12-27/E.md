@@ -65,3 +65,7 @@
 ## 13:27Z
 - 13:27Z WebKitGTK 2.52.6, senza l'app, 2 giri per caso: sessione normale salva testo, ArrayBuffer e Blob; sessione temporanea rifiuta i Blob (UnknownError: Error preparing Blob/File data).
 - Spiega lo 0 della CI, non chiude: ora l'app vera (54acdb32 e 1bf89efa) nelle due sessioni, circa 13:45Z. Non è un iPhone.
+
+## 13:34Z
+- 13:34Z app vera su WebKitGTK, un giro per caso, 54acdb32 = 1bf89efa: sessione normale salva tutto e resta dopo la ricarica; temporanea 0 salvati ma avvisa subito e offre «Scarica».
+- Cura solo in esci_mentre_registra (profilo su disco, caso F). Nuova testa con dentro anche R70. Non provata qui su WebKit con Playwright: lo dirà la CI. Nuovo difetto stretto: R71.

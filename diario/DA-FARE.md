@@ -184,6 +184,7 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 - R70 `pronto` (C) prova rituali_due_finestre: il tocco partiva mentre il foglio saliva (56 px in 230 ms). Cura solo nella prova, 3b0367c5 (aspetta FERMO); entra anche in uscita 3 e layout. A foglio fermo 0 rossi in oltre 1.000 giri. Nessun dato perso.
   - R70.a `dopo l'11/01` app: un tocco nei primi 70 ms circa, mentre un foglio sale, non prende il pulsante. Vale per tutti i fogli.
   - R70.b `da fare` (C, dopo R55) contare le altre prove che toccano un foglio appena comparso; una cura sola in comune.py.
+- R71 `dopo l'11/01` (E) archivio che rifiuta l'audio (navigazione privata o memoria piena) + lezione finita ma solo in memoria + «Esci e cancella» da un'ALTRA finestra: l'audio sparisce senza domanda. Già online. Dalla stessa finestra chiede.
   - R45.a `dopo l'11/01`: «Ricalcola» più veloce, riserva delle prove solo nel conto principale e nel taglio scelto; rifare C5 e i 54 casi (40-60 minuti).
   - R44.a `da fare` (dopo l'11/01): togliere Neuro.varianti e calcola, codice mai chiamato, con la loro prova.
   - NOVITÀ della prossima uscita `in corso` (C): una riga sola per R44, R46, R49 e frasi di Ricalcola, da far approvare all'utente. **UTENTE 20:36Z: «si» alla riga «Prima di cancellare i dati da un dispositivo l'app controlla…».**
