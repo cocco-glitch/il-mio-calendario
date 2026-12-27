@@ -11,3 +11,6 @@
 ## 07:53Z
 - 07:53Z A su 463fae0f: breve 15, «Cancella i dati da qui» 50, «Salva e scollega» 50, tutti verdi; su Drive niente sparito o cambiato (controllo nuovo, non provato su un guasto finto).
 - A (letto): 'imc-non-salvati' resta anche dopo «Cancella i dati» se un'altra finestra ci scrive dopo. B: chiesta a D la misura; blocca se sopravvive alla riapertura.
+
+## 08:32Z
+- 08:32Z A: riga 58, 500 giri: online 0, 98b75a8e 38, 463fae0f 28; a orologio fermo 20 su 20 ovunque. Manca una versione intermedia dalla quarta in poi, mai un altro record. Fra due finestre 800 scritture, 0 perse. Nella versione nuova è più frequente che online (compressione più rapida, dedotto): la cura entra nell'uscita 2.
