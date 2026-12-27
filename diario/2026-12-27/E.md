@@ -61,3 +61,7 @@
 
 ## 13:18Z
 - 13:17Z 54acdb32 su GitHub, pre-push verde (348 prove, 47 Node, 0 falliti). CI 52114345469 lanciata da B. Mancano CI, sì di D, esito di A.
+
+## 13:27Z
+- 13:27Z WebKitGTK 2.52.6, senza l'app, 2 giri per caso: sessione normale salva testo, ArrayBuffer e Blob; sessione temporanea rifiuta i Blob (UnknownError: Error preparing Blob/File data).
+- Spiega lo 0 della CI, non chiude: ora l'app vera (54acdb32 e 1bf89efa) nelle due sessioni, circa 13:45Z. Non è un iPhone.
