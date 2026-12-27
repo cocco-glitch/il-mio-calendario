@@ -108,3 +108,6 @@
 
 ## 12:55Z
 - UTENTE: «perfetto» (titoli grigi, avvisi verde acqua chiaro, bordo ambra solo sulle modifiche non salvate). Non ha ancora detto se la pagina di prova si apre.
+
+## 13:12Z
+- UTENTE: «si», la pagina di prova ora si apre. Causa confermata sul dispositivo vero: funzioni già chiuse da Claude.
