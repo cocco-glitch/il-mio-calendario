@@ -54,3 +54,6 @@
 
 ## 09:53Z
 - UTENTE: «sì a tutte e tre, pubblica solo se è tutto verde», interrotto, poi «continua». B → G: fine del quiz dopo le prove dell'unione. B → E: uscita 3 autorizzata alle stesse condizioni.
+
+## 10:13Z
+- 10:13Z CI 52093228252 su 1bf89efa, fine circa 10:46Z. Diff da f75f18ae: solo test/guasto_una_volta.py. Pacchetto U26 pronto, 116 file cambiati rispetto all'online.
