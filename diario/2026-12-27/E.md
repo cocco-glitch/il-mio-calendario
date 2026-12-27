@@ -58,3 +58,6 @@
 ## 12:16Z
 - 12:16Z E: rispetto a b0cce210 un file solo, +5 −4; rispetto a main 15 file, +216 −33. app 308.384, nessun tetto alzato (backup a 5 B dal tetto).
 - Rimisurato: Scollega con lezione tenuta 0 perse su 60; Drive senza impronta 40 su 40. Solo Chromium, Drive finto. Spinta senza rossi, stima 13:20Z.
+
+## 13:18Z
+- 13:17Z 54acdb32 su GitHub, pre-push verde (348 prove, 47 Node, 0 falliti). CI 52114345469 lanciata da B. Mancano CI, sì di D, esito di A.
