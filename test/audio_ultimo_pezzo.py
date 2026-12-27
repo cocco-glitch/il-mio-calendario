@@ -45,7 +45,7 @@ with sync_playwright() as p:
     via(g); bt = g.locator('#avvisi button', has_text='Aggiorna')
     g.evaluate('() => { void Drive.sincronizza(true); }'); bt.wait_for(); bt.click(); g.wait_for_timeout(1500); g.wait_for_selector('.tabbar')
     ok(g.evaluate('() => !!window.__qui') and g.locator('.audio-pillola.registra').count() == 1 and 'appena finisce il lavoro in corso' in g.evaluate(AVVISI), 'A «Aggiorna» mentre si registra: la registrazione continua, e si dice di ricaricare dopo', g.evaluate(AVVISI))
-    if g.locator('.audio-pillola.registra').count():
+    if g.evaluate('() => !!window.__qui'):   # ricaricata: il rosso è qui sopra, e non c'è più niente da finire
         g.get_by_role('button', name='Annulla la registrazione').click(); g.get_by_role('button', name='Annulla e butta l\'audio').click(); g.wait_for_function("() => !Schermo.occupato()")
         g.evaluate('() => { void Drive.sincronizza(true); }'); bt.wait_for(); bt.click(); attesa(lambda: g.wait_for_function('() => !window.__qui', timeout=10000)); g.wait_for_selector('.tabbar'); ok(not g.evaluate('() => !!window.__qui'), 'A finita la registrazione l’avviso torna, e «Aggiorna» ricarica')
     g.context.close(); b.close()

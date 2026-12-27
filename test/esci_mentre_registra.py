@@ -62,10 +62,9 @@ with sync_playwright() as p:
     ok(not d.locator('.audio-pillola').count(), 'C a cancellazione partita: nessuna pillola che finge di registrare')
     s.a.evaluate('() => __lascia()'); ok(attesa(lambda: s.a.wait_for_function("() => typeof Stato !== 'undefined' && !window.__cancella && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')", timeout=20000)), 'C la cancellazione finisce'); s.c.close()
 
-    # chiudendosi, la finestra può fare in tempo a salvare ciò che ha registrato: allora l'uscita chiede di quella registrazione, e con il sì finisce
-    s, d = caso(b); registra(d); d.close(); libero(s.a); s.a.evaluate(ESCI); FATTO = "() => typeof Stato !== 'undefined' && !window.__esce && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')"
-    s.a.wait_for_function("() => !!document.querySelector('.dialogo') || (" + FATTO + ")()", timeout=20000); si = s.a.get_by_role('button', name='Esci e cancellale')
-    if si.count(): si.click()
+    # un pezzo è già salvato e la copia su Drive è spenta: l'uscita chiede di quella registrazione, e con il sì finisce
+    s, d = caso(b); registra(d); d.evaluate(SALVA); d.close(); libero(s.a); s.a.evaluate('() => { imp().audioSuDrive = false; }'); s.a.evaluate(ESCI); FATTO = "() => typeof Stato !== 'undefined' && !window.__esce && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')"
+    si = s.a.get_by_role('button', name='Esci e cancellale'); ok(attesa(lambda: si.wait_for(timeout=20000)), 'D finestra chiusa mentre registrava: l’uscita non resta bloccata, e chiede della registrazione salvata'); si.click()
     ok(attesa(lambda: s.a.wait_for_function(FATTO, timeout=20000)), 'D finestra chiusa mentre registrava: l’uscita va fino in fondo'); s.c.close()
 
     SCOLLEGA = "() => { const d = Stato.rec.get(Privacy.idDispositivo()); void Stato.salva({ ...d, revocato: true }).then(() => Drive.sincronizza(false)); }"
