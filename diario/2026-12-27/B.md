@@ -16,3 +16,6 @@
 
 ## 02:10Z
 - 02:09Z B: CI di cfc0d0f6 tutta verde, Impostazioni su WebKit comprese. G può spingere la prossima.
+
+## 02:56Z
+- 02:56Z B: CI di dedc2431, un solo rosso (WebKit, Studio a 414 px e testo 1,3). Calendario e Wind verdi. Causa e cura a G.
