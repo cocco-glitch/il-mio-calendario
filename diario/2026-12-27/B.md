@@ -123,3 +123,8 @@
 - 13:35Z A su 54acdb32: R60 72 su 72, R54 e scollega 42 casi senza perdite, breve 15 su 15 (6 rossi iniziali per un filtro sbagliato della sua prova, corretto e rifatto).
 - D: 280 giri, 0 perse senza domanda, 0 file altrui coperti; online 16 su 16 coperti. Verdetto NO finché la CI non è verde sulla testa nuova.
 - R71 anticipata a prima dell'11/01: vale anche a memoria piena.
+
+## 13:55Z
+- 13:54Z CI lanciata su e51bfca0. Pacchetto U3F costruito: 375 file, 115 da mandare, nessuno tolto; NON pubblicato.
+- CI di 54acdb32 finita: 6 gruppi E2E su 6 verdi, rosso solo Fumo WebKit (la prova, già corretta in e51bfca0).
+- A: src e public hanno lo stesso albero git di 54acdb32, la sua verifica vale. Mancano CI verde e sì di D.
