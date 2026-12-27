@@ -68,3 +68,8 @@
 
 ## 09:27Z
 - 09:27Z D: SÌ, valido solo con la CI 52086467359 tutta verde. C10: non ferma l'uscita. R46, R47, R49 e cestino sì.
+
+## 09:51Z
+- 09:51Z D: rosso di guasto_una_volta spiegato, 18 su 18 forzando il ritardo, anche sulla versione online. Il sì torna se cambia solo quel test, dist uguale e CI tutta verde.
+- 09:48Z UTENTE: «sì a tutte e tre, pubblica solo se è tutto verde», poi ha interrotto. B non ha avviato niente su quel sì: conferma chiesta.
+- 09:48Z E: uscita 3 portata su f75f18ae, 4109b04e in spinta.
