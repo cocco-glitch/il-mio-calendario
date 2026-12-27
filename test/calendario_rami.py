@@ -12,7 +12,7 @@
 - C12 si crea dal «＋» con una frase, dai fogli e dal giorno libero; C13 44 px, niente fuori schermo né tagliato: 360, 414, 820 px, due temi, testo grande."""
 from playwright.sync_api import sync_playwright
 import re
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, dito
 from comune_ricalcola import CREA
 from comune_rami import Raccolta
 srv, BASE = servi(); err = []
@@ -99,8 +99,8 @@ with sync_playwright() as p:
     # C9 frecce, dito, data
     T = lambda: testo('.rm-tes b'); cl('[aria-label="Settimana dopo"]'); a = T(); cl('[aria-label="Settimana prima"]'); cl('[aria-label="Settimana prima"]'); ok((a, T()) == ('18–24 gennaio', '4–10 gennaio'), 'C9 frecce della settimana', [a, T()])
     vaiA('2026-12-30'); ok(T() == '28 dic–3 gen', 'C9 settimana fra due anni', T()); vista('Mese'); vaiA('2027-01-31'); cl('[aria-label="Mese dopo"]'); ok((T(), aperto()) == ('Febbraio 2027', '2027-02-28'), 'C9 dal 31 gennaio, avanti: 28 febbraio', [T(), aperto()])
-    cdp = g.context.new_cdp_session(g); dito = lambda tipo, x, y: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if tipo == 'touchEnd' else [{'x': x, 'y': y}]})
-    q = g.locator('.rm-me').bounding_box(); y = q['y'] + 60; dito('touchStart', 300, y); [dito('touchMove', 300 - 15 * k, y) for k in range(1, 13)]; dito('touchEnd', 120, y); ok(T() == 'Marzo 2027', 'C9 col dito si cambia mese', T())
+    tocca = dito(g)
+    q = g.locator('.rm-me').bounding_box(); y = q['y'] + 60; tocca('touchStart', 300, y); [tocca('touchMove', 300 - 15 * k, y) for k in range(1, 13)]; tocca('touchEnd', 120, y); ok(T() == 'Marzo 2027', 'C9 col dito si cambia mese', T())
     cl('.rm-tes .rm-tronco'); g.fill('dialog input[type=date]', '2028-12-25'); cl('dialog .btn', 'Vai'); ok((T(), aperto()) == ('Dicembre 2028', '2028-12-25') and g.locator('dialog[open]').count() == 0, 'C9 vai a una data, due anni avanti', [T(), aperto()])
     riposo(); cl('.rm-tes .rm-tronco'); cl('dialog .btn', 'Torna a oggi'); ok(aperto() == '2027-01-13', 'C9 torna a oggi', aperto())
     menu = lambda q: (g.locator(q).first.dispatch_event('contextmenu'), g.wait_for_selector('.lungo-menu'), riposo(), g.locator('.lungo-menu button').all_inner_texts())[3]

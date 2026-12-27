@@ -6,7 +6,7 @@
 - W11 schermo largo: campo a sinistra con l'elenco a destra, poi in fondo alla conversazione; «Nuova chat» lo riporta; girando lo schermo non si perde niente; W12 esce l'account: la chat sparisce dallo schermo; W13 misure; W14 chat lunga: si segue il fondo solo se ci si è già, il primo messaggio si raggiunge."""
 import time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune import servi, ruolo_url, chiudi_rete, attesa, dito
 from comune_rami import Raccolta
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
@@ -80,16 +80,17 @@ with sync_playwright() as p:
         g2.evaluate("() => { %s.scrollTop = 0; }" % L); ok(g2.evaluate("() => { const m = %s.querySelector('.masc-msg'), r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === m; }" % L), 'W14 a %d px il primo messaggio si raggiunge' % w); c2.close()
     # difetto trovato da D (26/12): chi sale PIANO col dito mentre Wind scrive tornava in fondo a ogni riga nuova. Tocchi veri a 100 px/s (il gesto pronto di Chromium, synthesizeScrollGesture, qui non trascina), nel foglio e a pagina intera; poi la tastiera
     SCRIVE = "() => { window.__basta = false; IA.chiedi = async (m, l, o) => { let t = ''; const t0 = performance.now(); while (!window.__basta) { while (t.length < (performance.now() - t0) * .175 + 900) t += 'parola ' + t.length % 97 + ' '; o.onText({ text: '{\"risposta\":\"' + t }); await new Promise(r => setTimeout(r, 40)); } return { j: { risposta: t + 'Fine.' }, modello: 'finto', prov: 'claude' }; }; }"
-    c3 = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, has_touch=True, is_mobile=True, locale='it-IT', service_workers='block', reduced_motion='reduce'); chiudi_rete(c3, forza=True); c3.add_init_script("localStorage.setItem('imc-rami', '1')"); g3 = apri(c3); cdp = c3.new_cdp_session(g3)
+    c3 = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, has_touch=True, is_mobile=True, locale='it-IT', service_workers='block', reduced_motion='reduce'); chiudi_rete(c3, forza=True); c3.add_init_script("localStorage.setItem('imc-rami', '1')"); g3 = apri(c3); VERO = b.browser_type.name == 'chromium'
+    if not VERO: print('  --  W14 dito: serve un tocco vero, che qui solo Chromium sa fare; in questo motore si prova la tastiera')
     GIU = "() => __l.scrollHeight - __l.clientHeight - __l.scrollTop"; CRESCE = "h => __l.scrollHeight > h + 70"
     for dove, cm in (('a pagina intera', campo), ('nel foglio', '.masc-corpo input')):
         if dove == 'nel foglio': g3.evaluate("() => { vai('oggi'); Mascotte.apri(); }")
         g3.evaluate(SCRIVE); g3.fill(cm, 'Con calma'); g3.keyboard.press('Enter'); g3.wait_for_function("() => { const l = window.__l = Mascotte.lista; return l.isConnected && l.scrollHeight - l.clientHeight > 260; }"); g3.evaluate(DISEGNA); giu0 = g3.evaluate(GIU)
-        for come in ('dito', 'tastiera'):
+        for come in ('dito', 'tastiera') if VERO else ('tastiera',):
             if come == 'dito':
-                x, y, t0, dy = *g3.evaluate("() => { const r = __l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 60]; }"), time.time(), 0; punto = lambda t, *q: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': v} for v in q]}); punto('touchStart', y)
-                while dy < 120: dy = min(120, (time.time() - t0) * 100); punto('touchMove', y + dy); g3.evaluate(DISEGNA)
-                punto('touchEnd')
+                x, y, t0, dy = *g3.evaluate("() => { const r = __l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 60]; }"), time.time(), 0; punto = dito(g3); punto('touchStart', x, y)
+                while dy < 120: dy = min(120, (time.time() - t0) * 100); punto('touchMove', x, y + dy); g3.evaluate(DISEGNA)
+                punto('touchEnd', x, y + dy)
             else:
                 g3.evaluate("() => { __l.tabIndex = 0; __l.focus(); }"); g3.keyboard.press('ArrowUp'); attesa(g3.wait_for_function, "() => __l.su", timeout=2000)
             g3.evaluate(DISEGNA); y0 = g3.evaluate("() => __l.scrollTop"); g3.wait_for_function(CRESCE, arg=g3.evaluate("() => __l.scrollHeight")); y1 = g3.evaluate("() => __l.scrollTop")

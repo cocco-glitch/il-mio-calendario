@@ -310,6 +310,14 @@ def conferma_ricalcolo(pg):
     return fuori
 
 
+def dito(pg):
+    """Il dito sullo schermo: tocca('touchStart' | 'touchMove' | 'touchEnd', x, y). In Chromium è un tocco vero (sessione CDP); in WebKit, dove quella sessione non c'è, sono gli stessi eventi creati dalla pagina: provano chi li ascolta, non lo scorrimento del browser."""
+    if pg.context.browser.browser_type.name == 'chromium':
+        cdp = pg.context.new_cdp_session(pg); return lambda tipo, x, y: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if tipo == 'touchEnd' else [{'x': x, 'y': y}]})
+    return lambda tipo, x, y: pg.evaluate("""([tipo, x, y]) => { if (tipo === 'touchStart') window.__sotto = document.elementFromPoint(x, y); const p = { clientX: x, clientY: y, identifier: 1, target: __sotto }, e = new Event(tipo.toLowerCase(), { bubbles: true, cancelable: true });
+      Object.assign(e, { touches: tipo === 'touchEnd' ? [] : [p], targetTouches: tipo === 'touchEnd' ? [] : [p], changedTouches: [p] }); __sotto.dispatchEvent(e); }""", [tipo, x, y])
+
+
 # Aiuti per le prove «l'app va dietro o viene chiusa» (26/12/2026, R29). Solo eventi standard, nessuna sessione CDP: girano anche in WebKit, il motore di iPhone e iPad.
 # Tre uscite: «dietro, disco lento» = passa in secondo piano con le scritture ancora aperte e il sistema la toglie (senza pagehide, come fa iOS); «dietro» = lo stesso col disco
 # com'è; «via» = si va davvero su un'altra pagina, con il pagehide del browser. In secondo piano è simulato solo il segnale (visibilitychange): il resto è il browser.
