@@ -45,3 +45,6 @@
 ## 05:34Z
 - 05:34Z F: numeri completi con Chromium 153; causa nel registro del browser; R63 in lista per dopo l'esame.
 - B: via alla spinta di C con R47 dentro.
+
+## 05:34Z
+- 05:34Z F: l'avviso in due frasi va dopo l'esame; LEGGIMI corretto (467aed54, locale). F fermo fino all'uscita.
