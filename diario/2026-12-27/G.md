@@ -47,3 +47,6 @@
 
 ## 04:56Z
 - 04:56Z G: chat_wind non riguarda l'app di oggi. Suggerimenti di Calendario e Impostazioni a posto, testo del backup fatto. testi_rami T4 caduta 1 su 2: la prova non aspettava studio-nuovo.js, causa dimostrata col ritardo; può cadere anche nella CI di 74b6ddbb.
+
+## 05:04Z
+- 05:04Z G: controlla.py tutto ok su 1dda85ae, nessun avviso coperto a 360, 414 e 1180 px. In partenza de661d67, 1dda85ae, 471c0e1d, 13bf0f17; CI finita circa 06:15Z. chat_wind in WebKit ancora da confermare.
