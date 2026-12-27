@@ -6,7 +6,7 @@ era stato segnato intanto (nell'altra finestra, su un altro dispositivo, o in un
 - R4 step spostati a domani altrove: l'elenco resta, e lo step si può ancora riportare a oggi. Uso: python3 test/rituali_due_finestre.py"""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, FERMO
 srv, _ = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')); err = []
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner'); K = 'g-2026-11-12'
 def ok(c, m, d=''):
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     def altrove(z, a, js):
         """Un cambiamento fatto nell'altra finestra, arrivato in questa."""
         z.evaluate("async js => { const r = { ...(Stato.prendi('g-2026-11-12') || { id: 'g-2026-11-12', type: 'giorno', updatedAt: 0, data: '2026-11-12' }) }; Object.assign(r, js); await Stato.salva(r); }", js); a.wait_for_function("([k, v]) => JSON.stringify((Stato.prendi('g-2026-11-12') || {})[k]) === JSON.stringify(v)", arg=[list(js)[0], js[list(js)[0]]])
-    def apri(pg, f): pg.evaluate("f => new Promise(k => conRituali(R => { R[f](); k(); }))", f); pg.wait_for_selector('.foglio .chips'); return pg.locator('.foglio').last
+    def apri(pg, f): pg.evaluate("f => new Promise(k => conRituali(R => { R[f](); k(); }))", f); pg.wait_for_selector('.foglio .chips'); pg.wait_for_function(FERMO); return pg.locator('.foglio').last
     def fatto(pg): pg.locator('.foglio').last.locator('button', has_text='Fatto').last.click(); pg.wait_for_selector('.foglio', state='detached'); return pg.evaluate(G)
     # R1
     for togli in (False, True):

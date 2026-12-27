@@ -27,7 +27,7 @@ class Server(socketserver.ThreadingTCPServer):
         if not isinstance(sys.exc_info()[1], ConnectionError): super().handle_error(*a)
 srv = Server(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); BASE = 'http://127.0.0.1:%d/' % srv.server_address[1]
 AVVIA = """async () => { const r = await navigator.serviceWorker.getRegistration(); window.__t = performance.now(); window.__fine = 0; window.__esito = ''; await r.update(); const w = r.installing || r.waiting; const f = () => { if (w.state !== 'installing' && !__fine) { __fine = performance.now() - __t; __esito = w.state; } }; w.addEventListener('statechange', f); f(); }"""
-TOCCA = "async s => { const a = performance.now(); vai(s); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return document.querySelector('main').innerText.trim().length > 20 ? performance.now() - a : 1e9; }"
+TOCCA = "async s => { const a = performance.now(); vai(s); do await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); while (document.querySelector('main').innerText.trim().length <= 20 && performance.now() - a < 9000); return performance.now() - a; }"
 def giro(b, dist):
     S.cartella, S.lento = PARTENZA, False; c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); g = c.new_page(); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
     g.evaluate("async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }"); g.reload(); g.wait_for_function('() => !!navigator.serviceWorker.controller'); S.cartella, S.lento, S.dati, S.libero = dist, True, 0, 0.0; g.evaluate(AVVIA); tocchi = []
