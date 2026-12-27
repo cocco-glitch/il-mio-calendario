@@ -126,3 +126,6 @@
 
 ## 16:00Z
 - 16:00Z coi passi di G su 38f2a91d: 4 su 4 se la seconda finestra è senza rete, 0 su 4 con la rete. Aggiunta a W-1. Banchi pronti.
+
+## 19:38Z
+- 19:38Z regola scritta nelle soglie; G la mette nella testa del layout.

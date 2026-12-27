@@ -45,3 +45,8 @@ Rosso su 38f2a91d: seconda finestra bloccata 4,5 o 8 s mentre entra DUE, 12 su 1
 - W-4 «Esci e cancella» con chat vere: vuoto 10 su 10; uscita semplice e rientro: chat ritrovate 10 su 10.
 - W-5 chat_wind e wind_rami verdi, 2 giri.
 Correzione di D: la prova «chat via» delle 15:08Z guardava localStorage e non imc-chat; rifatta sul disco, 10 su 10 vuoto.
+
+## A3, misura cambiata da D (27/12, 19:38Z)
+- Browser di prova senza AudioContext e 1,5 s di attesa dopo i 30 gesti. main contro main 10 su 10, main contro layout 10 su 10; differenze vere messe apposta viste 8 su 8. Prima: main contro main rosso anche con la sola modifica di G, 4 su 13.
+- Un rosso si rifà 5 volte: passa solo se l'unica differenza è «acc» su un record mig-* e non si ripete (visto una volta, causa ipotizzata, non dimostrata). Ogni altra differenza resta rossa.
+- Limite: i 30 gesti girano senza suono in tutte e due le versioni.
