@@ -116,3 +116,6 @@
 
 ## 15:09Z
 - 15:08Z originale svuotato, e scarico oltre 20 MB interrotto: si perde la copia locale. Cura +103 B misurata, tetto fino a 302 KB approvato da B.
+
+## 15:15Z
+- 15:15Z i due rossi di A chiusi. Errore di C preso da pdf_pezzi prima di uscire: dentro Claude un libro da 160 MB non si sarebbe aperto. Tre prove adeguate con dati finti più veri.
