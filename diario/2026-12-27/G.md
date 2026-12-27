@@ -138,3 +138,7 @@
 
 ## 15:36Z
 - 15:35Z trovato prima di uscire. Il resto del layout passa da Stato.salva; preferenze e «Riprendi» innocui.
+
+## 15:41Z
+- 15:41Z riprodotta col giro vero, 3 rossi → verdi; W18 e W19 nuovi; wind-rami.js 6.515 B su 6.656. Non committata finché non c'è il controllo di E.
+- L'utente usa un solo account: R73 resta prima per la riservatezza, senza rischio di perdita per l'utente.
