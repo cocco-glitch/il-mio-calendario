@@ -8,7 +8,7 @@ Ogni riga della tabella di docs/scouting/un-solo-cervello/21-biblioteca.md si ra
 - L14 misure: 320 e 360 px, testo grande, due temi, iPad col pannello fermo e la riga evidenziata; L15 azioni della selezione mai sotto la barra, cestino leggibile, tasti da 44 px, nomi senza spazi a capo."""
 import sys, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, attesa
 srv, BASE = servi(); err = []; LUNGO = 'Introduzione alla psicologia dello sviluppo e dell’elettroencefalografia applicata, seconda edizione'
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -34,6 +34,8 @@ with sync_playwright() as p:
     tit = lambda g: g.locator('.testata h1').inner_text()
     ids = lambda g, s='.rm-bc': [x for x in g.locator(s + ' [data-ogg]').evaluate_all('e => e.map(x => x.dataset.ogg)')]
     v = lambda g, k: g.locator('.rm-bi [data-v="%s"]' % k)
+    # CI su WebKit, 26/12: i dati in memoria cambiano subito, la schermata si ridisegna a scrittura finita. Chi conta sullo schermo aspetta lo schermo, non i dati
+    quanti = lambda g, sel, n: attesa(g.wait_for_function, "([s, n]) => document.querySelectorAll(s).length === n", arg=[sel, n])
     su = lambda g: g.locator('.testata .indietro').click()
     cart = lambda g, n: g.locator('.rm-bi [data-dest]', has_text=n).first.click()
     GUARDIA = '() => performance.now() - lungoAppena > 650'   # la guardia del doppio tocco (08-lungo.ts)
@@ -59,13 +61,15 @@ with sync_playwright() as p:
         if g.locator('.rm-tes h2').inner_text() != n: cart(g, n)
         ok(g.locator('.rm-tes h2').inner_text() == n and tit(g) == (madre or 'Biblioteca'), 'L3 livello %d: «%s» dentro «%s»' % (i + 1, n, madre or 'Biblioteca'), tit(g)); madre = n
     su(g); ok(g.locator('.rm-tes h2').inner_text() == 'Tre', 'L3 si risale di un livello'); cart(g, 'Quattro')
-    g.locator('.rm-tes .tendina-btn').click(); g.locator('.tendina-menu button', has_text='Rinomina').click(); g.locator('dialog[open] input').fill('Ultima'); g.locator('dialog[open] button', has_text='Salva').click(); g.wait_for_selector('.rm-tes h2:has-text("Ultima")')
+    g.locator('.rm-tes .tendina-btn').click(); g.locator('.tendina-menu button', has_text='Rinomina').click(); g.locator('dialog[open] input').fill('Ultima'); g.locator('dialog[open] button', has_text='Salva').click(); g.wait_for_selector('.rm-tes h2:has-text("Ultima")'); g.wait_for_selector('.bib-msg:has-text("Ultima")')
+    # scrittura ferma mentre si elimina: chi intanto tocca «Biblioteca» resta in cima anche quando la scrittura finisce (prima veniva riportato nella cartella madre)
+    g.evaluate("() => { const o = DB.salva, porta = new Promise(k => { window.__apri = () => { DB.salva = o; k(); }; }); DB.salva = async function (...a) { const r = await o.apply(DB, a); await porta; return r; }; }")
     g.locator('.rm-tes .tendina-btn').click(); t = g.locator('.tendina-menu button').all_inner_texts(); g.locator('.tendina-menu button', has_text='Elimina').click(); g.wait_for_function("() => document.querySelector('dialog[open]') || !Cartelle.tutte().some(c => c.nome === 'Ultima')")
     for _ in range(1 if g.locator('dialog[open]').count() else 0): g.locator('dialog[open] button', has_text='Elimina').first.click()
     g.wait_for_function("() => !Cartelle.tutte().some(c => c.nome === 'Ultima')"); ok(any('Sposta' in x for x in t), 'L3 «⋯»: rinomina, sposta, elimina', t)
-    g.locator('.tabbar button', has_text='Biblioteca').click(); g.wait_for_selector('.rm-radici'); ok(tit(g) == 'Biblioteca', 'L3 dalla barra si riparte dalla cima')
+    g.locator('.tabbar button', has_text='Biblioteca').click(); g.wait_for_selector('.rm-radici'); g.evaluate('() => __apri()'); g.wait_for_selector('.bib-msg:has-text("eliminata")'); ok(tit(g) == 'Biblioteca' and g.locator('.rm-radici').count() == 1, 'L3 dalla barra si riparte dalla cima, e ci si resta', tit(g))
     g.evaluate("async () => { for (const n of ['Alfa', 'Beta', 'Gamma', 'Delta']) await Stato.salva({ id: 'c-' + n, type: 'cartella', updatedAt: 1, nome: n }); BibliotecaPagina.monta(document.querySelector('.pagina.bib')); }")
-    ok(g.locator('.rm-bi [data-dest]').count() == 4 and v(g, 'altre').count() == 1, 'L2 molte cartelle: quattro e «Altre»', g.locator('.rm-bi [data-dest]').count()); v(g, 'altre').click(); ok(g.locator('.rm-bi [data-dest]').count() == 7, 'L2 «Altre» le mostra tutte'); su(g)
+    ok(quanti(g, '.rm-bi [data-dest]', 4) and v(g, 'altre').count() == 1, 'L2 molte cartelle: quattro e «Altre»', g.locator('.rm-bi [data-dest]').count()); v(g, 'altre').click(); ok(g.locator('.rm-bi [data-dest]').count() == 7, 'L2 «Altre» le mostra tutte'); su(g)
 
     # ---- L4 ricerca ----
     g.fill('.bib-cerca', 'memoria'); ok(ids(g) == ['a1'] and v(g, 'a|0').count() == 1 and g.evaluate("() => document.activeElement.matches('.bib-cerca')"), 'L4 un argomento: il libro, l’argomento, il cursore resta nel campo', ids(g))
@@ -99,8 +103,8 @@ with sync_playwright() as p:
     v(g, 'sel').click(); v(g, 'f1').click(); v(g, 'f2').click(); ok(g.locator('.rm-cn [role=status]').inner_text() == '2 scelti' and [x.strip() for x in g.locator('.rm-sl button').all_inner_texts()] == ['Sposta in…', 'Prepara', 'Nel cestino'] and not g.locator('.tabbar').is_visible(), 'L7 due scelti: le tre azioni al posto della barra', g.locator('.rm-cn').inner_text())
     g.locator('.rm-cn button', has_text='Seleziona tutti').click(); ok(g.locator('.rm-cn [role=status]').inner_text() == '12 scelti', 'L7 seleziona tutti'); g.locator('.rm-cn button', has_text='Togli tutti').click(); ok(g.locator('.rm-sl button:disabled').count() == 3, 'L7 nessuno scelto: azioni ferme'); v(g, 'f1').click(); v(g, 'f2').click()
     g.evaluate("async () => { await caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined'); PreparaTutti.avvia = i => { window.__p = [...i]; }; }"); g.locator('.rm-sl button', has_text='Prepara').click(); g.wait_for_function('() => window.__p'); ok(sorted(g.evaluate('() => __p')) == ['f1', 'f2'] and g.locator('.rm-sl').count() == 0, 'L8 «Prepara»: in coda i due scelti, la selezione finisce')
-    v(g, 'sel').click(); v(g, 'f3').click(); v(g, 'f4').click(); g.locator('.rm-sl button', has_text='Sposta').click(); g.locator('dialog[open] button', has_text='Psicologia').first.click(); g.wait_for_function("() => Cartelle.di('f3') === Cartelle.di('a1') && Cartelle.di('f4') === Cartelle.di('a1')"); ok(len(ids(g)) == 10, 'L7 sposta i due scelti', ids(g))
-    v(g, 'sel').click(); v(g, 'f5').click(); g.locator('.rm-sl button', has_text='Nel cestino').click(); g.wait_for_selector('.bib-msg'); ok('f5' not in ids(g) and g.locator('.tabbar').is_visible(), 'L9 nel cestino, la barra torna'); g.locator('.bib-msg button', has_text='Annulla').click(); g.wait_for_selector('.rm-bi [data-v=f5]'); ok(len(ids(g)) == 10, 'L9 «Annulla» lo rimette')
+    v(g, 'sel').click(); v(g, 'f3').click(); v(g, 'f4').click(); g.locator('.rm-sl button', has_text='Sposta').click(); g.locator('dialog[open] button', has_text='Psicologia').first.click(); g.wait_for_function("() => Cartelle.di('f3') === Cartelle.di('a1') && Cartelle.di('f4') === Cartelle.di('a1')"); ok(quanti(g, '.rm-bc [data-ogg]', 10) and not {'f3', 'f4'} & set(ids(g)), 'L7 sposta i due scelti', ids(g))
+    v(g, 'sel').click(); v(g, 'f5').click(); g.locator('.rm-sl button', has_text='Nel cestino').click(); g.wait_for_selector('.bib-msg:has-text("nel cestino")'); ok('f5' not in ids(g) and g.locator('.tabbar').is_visible(), 'L9 nel cestino, la barra torna'); g.locator('.bib-msg button', has_text='Annulla').click(); g.wait_for_selector('.rm-bi [data-v=f5]'); ok(len(ids(g)) == 10, 'L9 «Annulla» lo rimette')
     v(g, 'sel').click(); v(g, 'f5').click(); g.locator('.rm-sl button', has_text='Nel cestino').click(); g.wait_for_function("() => !document.querySelector('.rm-bi [data-v=f5]')"); su(g); v(g, 'v|cestino').click(); g.locator('.rm-bc button', has_text='Ripristina').first.click(); g.wait_for_function("() => Stato.prendi('f5').pdf.length === 1 && !Stato.prendi('f5').deleted"); ok(g.locator('.rm-bc .bv-viste').count() == 0, 'L9 dal cestino si ripristina, senza il menu di prima')
     su(g); v(g, 'v|libri').click(); v(g, 'sel').click(); g.locator('.rm-cn button', has_text='Seleziona tutti').click(); su(g); g.fill('.bib-cerca', 'neuro') if g.locator('.bib-cerca').count() else None; ok(g.evaluate('() => BibliotecaPagina.stato.scelti.size') == 0, 'L7 uscendo la selezione finisce'); g.context.close()
     g = apri(); g.evaluate("async () => { await caricaFontiDrive(); Object.defineProperty(Drive, 'collegato', { get: () => true }); FontiStudioDrive.leggibili = async ls => { window.__n = (window.__n || 0) + 1; const m = ls.filter(l => l.id !== 'a2'); return { n: ls.length - m.length, di: ls.length, mancano: m }; }; }"); cart(g, 'Psicologia'); g.wait_for_selector('.rm-si'); g.wait_for_selector('[data-prepara-tutti] button')
