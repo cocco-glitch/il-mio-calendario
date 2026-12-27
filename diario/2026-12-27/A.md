@@ -20,3 +20,6 @@
 
 ## 09:16Z
 - 09:16Z A: regressione breve 15 su 15, riga 58 di forma_sync 0 su 500. Non rifatti i 100 giri lunghi (verdi su 463fae0f). Pronto per la prova sul sito.
+
+## 10:20Z
+- 10:20Z A: 24 casi per R60 e 10 per R54, collaudati su f75f18ae (rossi attesi 10 su 24 e 9 su 10); 3 giri quando 51a96680 è su GitHub. Oggi un file su Drive di uguale misura ma byte diversi viene sovrascritto dalla copia locale: E lo cambia in file nuovo accanto, A lo controlla.
