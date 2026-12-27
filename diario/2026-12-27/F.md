@@ -37,3 +37,7 @@
 
 ## 05:20Z
 - 05:20Z F: e7805c52, uscita dopo, testo da mostrare all'utente. Due avvisi insieme occupano mezzo schermo a 360 px: si fondono dopo l'esame.
+
+## 05:26Z
+- 05:25Z F e D: con browser più vecchi, dopo un disco pieno l'archivio del dispositivo sparisce al riavvio. Non introdotto dall'uscita.
+- B: spinta di C trattenuta fino alla decisione; R47 si toglie se è peggio dell'online.
