@@ -149,3 +149,6 @@
 ## 18:49Z
 - 18:49Z 2019d9ec + N59.21 + chat, compila, chat_wind e wind_rami verdi. Hash previsto 19:45-20:15Z.
 - Curato in più: una finestra appena sbloccata poteva togliere con «Cancella tutte» la chat dell'altro account (W19, rossa prima e verde dopo).
+
+## 18:59Z
+- 18:59Z G, sì di B: dopo «Esci» SENZA cancellare la chat firmata resta salvata a nome di chi l'ha scritta (l'altro account non la vede). Si blocca solo la chat senza proprietario certo. Dopo «Esci e cancella» non deve tornare nulla.
