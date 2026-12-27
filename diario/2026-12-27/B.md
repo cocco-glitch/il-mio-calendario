@@ -78,3 +78,6 @@
 
 ## 11:35Z
 - 11:40Z B: bozza dell'handoff riscritta (uscita 2 online, uscita 3 e layout con le condizioni). Su Drive va dopo l'uscita 3, con copia del vecchio prima.
+
+## 12:03Z
+- 12:02Z B: creata «Prova layout», privata, slug 1886c5da-bb7f-46f3-ba8d-be99f8201381, da 40de9d6b, 112 controlli su 112. In attesa della prova dell'utente sull'iPad.
