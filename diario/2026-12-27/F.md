@@ -82,3 +82,6 @@
 
 ## 08:42Z
 - 08:42Z F: b183c3e0 a C; ramo di misura WebKit col volo forzato in preparazione. Manca solo la cura di A per il cestino.
+
+## 08:50Z
+- 08:50Z F: 100 voli e 20 appunti aperti, tutti verdi sul suo banco; codice mandato a D. Ramo di misura WebKit 00b5bc50 in spinta (fino alle 09:32Z), stampa l'ordine dei segnali e le scritture in volo.
