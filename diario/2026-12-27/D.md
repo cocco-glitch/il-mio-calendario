@@ -65,3 +65,6 @@
 
 ## 08:46Z
 - 08:46Z D: SÌ alla cura di A (03-copielocali.ts, impronta 06792c85): 105 su 105 nei casi d'orologio, due finestre 20 su 20, mai un falso «scritto». Non provato da D il tetto dei 4 MB. Per R44 aspetta il codice di F.
+
+## 09:27Z
+- 09:27Z D: SÌ, valido solo con la CI 52086467359 tutta verde. C10: non ferma l'uscita. R46, R47, R49 e cestino sì.

@@ -45,3 +45,7 @@
 - Uscita 2: 463fae0f intermedia; la causa vera del rosso non erano i 2 s (4-27 ms in WebKit) ma una scrittura in volo. Secondo commit di F in arrivo; online fra le 11:00 e le 12:00 italiane.
 - Da dire: dopo «Cancella i dati» riaprire l'app una volta, così sparisce anche l'eventuale copia lasciata da una seconda finestra.
 - Uscita 3 (registrazioni): portata su 463fae0f, 61 su 61; chiesto il sì all'utente dalle 06:45Z.
+
+## Aggiornamento delle 09:27Z
+- Uscita 2 = f75f18ae: sì complessivo di D, A 15 su 15, pre-push verde, WebKit verde; mancano i sei gruppi della CI (circa 09:50Z). Poi pubblicazione.
+- Limiti da dire (D): «Esci e cancella» più lento; versione vecchia accanto alla nuova = dati nell'altro account; cestino guasto ovunque = copia persa ma non promessa; dopo «Cancella i dati» riaprire l'app una volta; niente prove su iPhone o iPad veri.
