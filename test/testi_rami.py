@@ -19,7 +19,7 @@ SCRITTE = json.loads(subprocess.run(['node', '-e', LEGGI], capture_output=True, 
 # dove porta ogni scritta: file -> strade attese, nell'ordine in cui compaiono
 AI, ST, PR, DA = 'Impostazioni › AI', 'Impostazioni › Studio', 'Impostazioni › Studio › Profilo', 'Impostazioni › Dati e copie'
 ATTESE = {'05-editor.ts': [DA], '06-privacy.ts': [DA], '07-appunti.ts': [DA], '07-dominio.ts': [ST], '07-ia.ts': [AI] * 5 + [DA, AI], '07-locale.ts': [AI, DA], '07-spiegazioni.ts': [AI, AI], '08-sicuro.ts': [DA], '08-viste.ts': [ST, 'cerca'],
-    '09-main.ts': [DA, 'I promemoria sono in Calendario, «Da fare»'], 'su-richiesta/07-aiclaude.ts': [AI] * 4, 'su-richiesta/07-aiuti.ts': [ST, 'esce', 'Wind › Carattere', DA], 'su-richiesta/07-altrui.ts': [DA], 'su-richiesta/07-assistenteai.ts': [AI],
+    '09-main.ts': [DA, 'resta', 'I promemoria sono in Calendario, «Da fare»'], 'su-richiesta/07-aiclaude.ts': [AI] * 4, 'su-richiesta/07-aiuti.ts': [ST, 'esce', 'Wind › Carattere', DA], 'su-richiesta/07-altrui.ts': [DA], 'su-richiesta/07-assistenteai.ts': [AI],
     'su-richiesta/07-backup.ts': ['Nell’app, in Dati e backup o Dati e copie: «Importa backup»'], 'su-richiesta/07-codaquizui.ts': [AI], 'su-richiesta/07-conservati.ts': [PR, ST], 'su-richiesta/07-mapperevisione.ts': [AI], 'su-richiesta/07-mascotte.ts': [AI], 'su-richiesta/07-pianocrea.ts': [DA],
     'su-richiesta/07-profilostudio.ts': [PR], 'su-richiesta/07-proteggi.ts': [DA], 'su-richiesta/07-rami9zimpostazioni.ts': ['resta']}
 VECCHIA = re.compile(r'Altro\s*[›→]|[Ii]n Altro\b|da Altro\b')
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         for t, x, y in zip(l, n, a):
             if y == 'cerca': continue
             if y == 'esce': giusto = g.evaluate("t => !TestiRami.voci(Aiuti.ELENCO).some(a => a.testo === t)", t) if g.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return true; }") else False
-            elif y == 'resta': giusto = x == t or f.endswith('zimpostazioni.ts')   # quella si legge solo appena tornati al layout di prima (T7)
+            elif y == 'resta': giusto = x == t or f.endswith('zimpostazioni.ts')   # quelle due si leggono solo appena tornati al layout di prima (T7; rami_rotto)
             else: giusto = y in x and not VECCHIA.search(x) and not re.search(re.escape(y) + r' ?[›→]', x)
             if not giusto: no.append((f, t[:90], x[:120], y))
     ok(not no, 'T1 ogni scritta porta al posto giusto', no); ok(VECCHIA.search(g.evaluate("t => TestiRami.testo(t)", 'Una frase nuova: vedi Altro › Studio e AI.')) is not None, 'T1 controprova: una frase nuova senza riga in tabella resta com’è, e il controllo sopra la prenderebbe')

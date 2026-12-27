@@ -78,7 +78,8 @@ const CartelleViste = (() => {
   async function elimina(id: string, c: CtxCartelle): Promise<void> {
     const su = Cartelle.di(id), n = Cartelle.nome(id), [k, l] = conto(id, c.libri());
     if (k + l && await chiedi('Eliminare la cartella ' + tra(n) + '?', [{ testo: 'Elimina la cartella', valore: '1', pericolo: true }], 'I libri non si eliminano: ' + [k ? plur(k, 'cartella', 'cartelle') : '', l ? plur(l, 'libro', 'libri') : ''].filter(Boolean).join(' e ') + ' in ' + tra(Cartelle.nome(su)) + '.') !== '1') return;
-    const x = Cartelle.elimina(id); if (c.qui === id) c.vai(su); const f = await x;   // si esce subito: dopo la scrittura chi intanto è andato altrove veniva riportato qui
+    const x = Cartelle.elimina(id); if (!rami()) await x;   // layout di oggi: si esce a scrittura finita, come sempre
+    if (c.qui === id) c.vai(su); const f = await x;   // nel nuovo subito (la scrittura è già partita): dopo, chi intanto è andato altrove veniva riportato qui
     c.avvisa('Cartella ' + tra(n) + ' eliminata' + (k + l ? '. Il contenuto è in ' + tra(Cartelle.nome(su)) : '') + '.', async () => c.avvisa(await f() ? 'Cartella rimessa.' : NO));
   }
   /** Il trascinamento arriva appena la pagina c'è; se non arriva resta «Sposta in…». */

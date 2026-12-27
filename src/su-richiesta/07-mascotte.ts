@@ -103,6 +103,7 @@ const Mascotte = (() => {
   /** Aggiunge alla chat e tiene il fondo in vista (all'apertura, mentre la risposta cresce, con la tastiera); chi è salito resta dov'è finché non torna in fondo, o scrive. */
   function accoda(e: HTMLElement): HTMLElement {
     const l = lista; if (!l) return e; l.append(e);
+    if (!rami()) { l.scrollTo({ top: l.scrollHeight }); return e; }   // layout di oggi: giù a ogni messaggio, come sempre (R50 dopo l'11/01)
     const o = new ResizeObserver(() => {
       if (l.lastElementChild !== e) o.disconnect();
       else { mosso(l); l.giu = fondo(l); if (!l.su) { l.scrollTop = 1e6; l.y = l.scrollTop; } }
@@ -248,7 +249,7 @@ const Mascotte = (() => {
   // ---------- foglio della chat ----------
   /** I pezzi della conversazione, uguali nel foglio e nella pagina; da qui in poi si scrive in questi. */
   function pezzi(manda: (t: string) => unknown) {
-    lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte', onscroll: (e: Event) => mosso(e.target as Chat) });
+    lista = h('div.masc-chat' + (rami() ? '.su' : ''), { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte', onscroll: (e: Event) => mosso(e.target as Chat) });
     campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
       oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); manda(campo!.value); } } }) as HTMLInputElement;
     ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });

@@ -66,7 +66,7 @@ with sync_playwright() as p:
         ok(pc and min(pc) >= 80, t + '4 il segno giallo sta sotto le lettere (dal %s%%)' % (min(pc) if pc else '?'))
         ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), t + '360 px senza scorrimento laterale')
         ctx.close()
-    # 7 chat lunga
+    # 7 chat lunga, layout nuovo
     FINTA = """() => { Object.defineProperty(IA, 'unaChiave', { get: () => true, configurable: true });
       IA.chiedi = async m => { await new Promise(r => setTimeout(r, 30)); const l = JSON.stringify(m[m.length - 1].content).includes('Lunga'); return { j: { risposta: l ? 'Una frase che si ripete. '.repeat(16) + 'Fine lunga.' : 'Risposta breve.' }, modello: 'finto', prov: 'claude' }; }; Mascotte.apri(); }"""
     FONDO = """() => { const l = document.querySelector('.masc-chat'), u = [...l.querySelectorAll('.masc-msg')].pop().getBoundingClientRect(), q = l.getBoundingClientRect(); return Math.round(q.bottom - u.bottom); }"""
@@ -76,9 +76,9 @@ with sync_playwright() as p:
     for w, hh in ((360, 740), (820, 1180)):
         for scala in (1, 1.25):
             t = '[%d px, testo %s] 7 ' % (w, scala)
-            ctx = b.new_context(viewport={'width': w, 'height': hh}, bypass_csp=True, reduced_motion='reduce'); ctx.add_init_script("window.__mascotteAuto = true;")
+            ctx = b.new_context(viewport={'width': w, 'height': hh}, bypass_csp=True, reduced_motion='reduce'); ctx.add_init_script("window.__mascotteAuto = true; localStorage.setItem('imc-rami', '1');")   # dal 27/12 solo a layout nuovo: a spento la chat resta com'era (B), R50 dopo l'11/01
             pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
-            pg.goto(ruolo_url(base + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=30000)
+            pg.goto(ruolo_url(base + 'index.html', 'ospite')); pg.wait_for_selector('.rm-ing'); pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=30000)
             pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.evaluate(FINTA); pg.wait_for_selector('.masc-corpo input')
             def in_fondo():
                 try: pg.wait_for_function(INFONDO, timeout=3000); return True
