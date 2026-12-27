@@ -181,6 +181,7 @@ with sync_playwright() as pw:
     # più lunga su Drive e diversa: è un altro audio (R60, 27/12). Resta com'è, e accanto se ne salva una uguale a quella di qui
     def lunga(d): d.in_cartella(LA)[0].update(size='99999', sha256Checksum='1' * 64)
     accanto = lambda d, a: a <= d.vivi(LA) and '1' * 64 in d.vivi(LA) and d.altri == 1
+    def muta(d): x = d.in_cartella(LA)[0]; x.pop('sha256Checksum'); x.update(body='x' * int(x['size'])); return x['id']   # stessa grandezza, altri byte, e Drive non dà l'impronta
     d, g, a, f = ricco(); lunga(d); r = esci(g); ok(r == 'uscito' and accanto(d, a), 'V14 registrazione più lunga su Drive: non si tocca, se ne salva una uguale accanto, poi esce', (r, d.altri)); g.context.close()
     d, g, a, f = ricco(); [d.f.pop(x['id']) for x in d.in_cartella(LA)]; no = []; vero = d.chiama; d.chiama = lambda m, u, c: (lambda x: (no.append(x[0]) if m == 'POST' and '/upload/' in u else 0, x)[1])(vero(m, u, c)); g.evaluate("() => Privacy.conAltrui().then(() => CopieVere.sicure())")
     ok(409 not in no and d.vivi(LA) == a and d.altri == 2, 'V14 registrazioni eliminate: un caricamento ciascuna, nessun rifiuto', (no, d.altri)); g.context.close()
@@ -206,6 +207,9 @@ with sync_playwright() as pw:
         ok(accanto(d, a) if r == 'uscito' else '1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2, 'R60 più lunga su Drive, senza misura, la copia automatica finisce %s: salvata accanto, o chiede' % come, (r[:90], d.altri)); g.context.close()
         d, g, a, f = ricco(); lunga_ferma(d); g.evaluate(PREPARA, [d.in_cartella(LA)[0]['id'], come]); r = esci(g); ok('1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2, 'R60 e se la copia non riesce, %s: chiede' % come, r[:90]); g.context.close()
     d, g, a, f = ricco(); lunga(d); g.evaluate(PREPARA, [d.in_cartella(LA)[0]['id'], '']); g.evaluate("async () => { for (let i = 0; i < 10; i++) await Proteggi.caricaAudio(); }"); ok(accanto(d, a) and g.evaluate("() => Proteggi.soloQui().then(x => x.audio)") == 0, 'R60 dieci sincronizzazioni: un caricamento solo, e non resta «solo qui»', d.altri); g.context.close()
+    for come in ('', 'quando capita', 'a metà del controllo', 'dopo l’ultimo controllo'):
+        d, g, a, f = ricco(); i = muta(d); come and g.evaluate(PREPARA, [i, come]); r = esci(g); buoni = {x.get('sha256Checksum') for x in d.in_cartella(LA)}
+        ok(d.f[i]['body'].strip('x') == '' and (a <= buoni if r == 'uscito' else '1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2), 'R60 stessa grandezza, altri byte, Drive senza impronta (%s): salvata accanto, o chiede' % (come or 'segno a posto'), (r[:90], d.altri)); g.context.close()
     for caso in ('sparisce altro', 'Drive cade'):   # E12: mentre la domanda è aperta
         d, g, a, f = ricco(); lunga_ferma(d); r = esci(g); assert '1 registrazione audio' in r, r
         if caso == 'sparisce altro': d.in_cartella(LA)[1].update(size='99998', sha256Checksum='2' * 64)
