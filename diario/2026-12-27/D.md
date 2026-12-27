@@ -85,3 +85,7 @@
 
 ## 11:18Z
 - 11:17Z D: A3 riscritta (sottofondo ammesso, 65 KB, download fallito 10 su 10), B1 con avviso, elenco dei 23 file condivisi. Mandato a G.
+
+## 11:35Z
+- 11:35Z D: 386 file uguali; aggiornamento da ae34fe4f 20 giri, 0 appunti persi; senza rete 20 su 20; quattro prove di sincronizzazione verdi (2 giri). Non provati: app dentro Claude, Safari, iPhone, iPad, Google vero.
+- Layout: peso mancato di 1,9 KB, non bloccante; al suo posto tempo del primo aggiornamento a 400 kbit/s, al più 2 s in più.
