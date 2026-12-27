@@ -164,3 +164,6 @@
 
 ## 20:55Z
 - 20:55Z 2019d9ec + N59.21 + chat (W18-W20) + doc 28 + A3 di D + patch di E. A spento A3 verde 3 su 3. Sul ramo fra le 21:20Z e le 21:50Z se verde; CI automatica di B.
+
+## 21:27Z
+- 21:27Z tutto verde in locale; CI e D in corso. Messa online prevista il 28/12 mattina.
