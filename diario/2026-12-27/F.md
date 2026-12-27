@@ -106,3 +106,6 @@
 
 ## 10:49Z
 - 10:48Z F: e02a7c0e + uscita 3 + R62 = 308.530 B (tetto già concesso a G 301,75 KB); 5 conflitti, in 01-util.ts segnalaPiena vanno tenute tutte e due le parti. Il 308.063 era gzip -9, sbagliato: vale 308.350.
+
+## 10:57Z
+- 10:57Z F: ff01ebce (documenti), W17 cade se si perde la riga della chat o la frase. A 0 byte veri le chat di Wind non cedono il posto (38 su 38), la frase compare e la modifica si salva liberando spazio (38 su 38). Niente codice. R62 pronto: 00da7e80.
