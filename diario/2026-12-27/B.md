@@ -145,3 +145,6 @@
 
 ## 14:50Z
 - 14:49Z sito = e51bfca0: 117 file identici al pacchetto, 0 diversi, 0 errori a 360 px. R54, R60, R64, R65 online.
+
+## 14:58Z
+- 14:51Z Fumo WebKit rosso su 38f2a91d: 32 ok, 1 fallito (esci_mentre_registra, C). R73 a E, layout fermo finché non è spiegato.
