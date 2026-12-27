@@ -141,3 +141,9 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 | Piano sempre generabile (7 gradini) | 156 |
 | Indice profondo, programma verificato, M3 | 157 |
 | Piani-equità, scarto di Biologia (decisione C) | ultime sezioni |
+
+## Aggiornamento 27/12, 18:35Z
+- QUOTA settimanale in avviso (percentuale non visibile), riparte il 31/12 alle 10:00Z: solo le due uscite, un messaggio a tappa.
+- USCITA 1, layout spento di partenza: 38f2a91d + R73 (E, su claude/focused-dirac-bozn5q) + N59.21 (G, 8f172b49) + chat (G). Poi CI lanciata da B, sì di D (soglie in progetti/2026-12-27-soglie-n59-online.md), banco di A, prova dell'utente sull'iPad, messa online già approvata.
+- USCITA 2, già approvata con testi (TESTI-DELLA-NOTTE.md): R55 f551f1ec (C) + R71/R72 (E, patch) + R62 78a18760 (F, patch) + 3b0367c5 + N59.23 75108495 (G, patch). Tetto app.js 302,5 KB.
+- Utente: un solo account Google; in coda N73 (tempi di studio che imparano).

@@ -164,3 +164,6 @@
 
 ## 18:29Z
 - UTENTE: «si» ai sette testi e alla messa online di R55 + R71 + R72 + R62 + 3b0367c5 + N59.23 dopo il layout, solo con CI verde e sì di D.
+
+## 18:33Z
+- 18:35Z quota settimanale in avviso, riparte il 31/12 10:00Z. Avvisati A, C, D, G; E e F finiscono R73.
