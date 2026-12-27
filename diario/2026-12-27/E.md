@@ -82,3 +82,6 @@
 
 ## 14:41Z
 - 14:40Z 18b75056: «Annulla» tiene audio e trascrizione. La ✕ della pillola con l'audio solo in memoria non chiede: entra nella stessa cura. Tetti approvati da B.
+
+## 15:08Z
+- 15:08Z riprodotto su WebKitGTK, 8 su 104 in parallelo. Riservatezza, non perdita. 38f2a91d non esce: testa nuova con la cura.
