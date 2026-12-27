@@ -499,7 +499,7 @@ const Drive = (() => {
       applicaTema();
       if (solaLettura) {
         cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");
-        if (!avvisatoVersione) { avvisatoVersione = true; const r = () => location.reload(); avviso("Aggiorna l'app: i dati su Drive vengono da una versione più nuova.", 0, r, [{ testo: 'Aggiorna', fn: r }]); }
+        if (!avvisatoVersione) { avvisatoVersione = true; const r = () => { if (Schermo.occupato()) { avvisatoVersione = false; avvisaBuild(); } else location.reload(); }; avviso("Aggiorna l'app: i dati su Drive vengono da una versione più nuova.", 0, r, [{ testo: 'Aggiorna', fn: r }]); }
         return;
       }
       stato.ultimoSync = Date.now(); LS.set('ultimoSync', stato.ultimoSync);

@@ -93,7 +93,7 @@ const Privacy = (() => {
     if (!e || chi !== hashEmail(e)) return false; localStorage.removeItem(KRESTO); return true;
   });
   /** Tutto ciò che appartiene all'account precedente, su questo dispositivo. `seSi`: ultimo controllo; `poi`: dopo si ricarica la pagina (Stato.svuotaLocale); false = non si è cancellato niente. */
-  const svuotaAccount = (seSi?: () => boolean, poi: boolean | 'cambio' = false): Promise<boolean> => solo(() => svuota(seSi, poi)).catch(e => { if (poi && localStorage.getItem(KVIA)) location.reload(); throw e; });   // errore a dati già cancellati: riaprendo si finisce (qui non si salva più niente)
+  const svuotaAccount = (seSi?: () => boolean, poi: boolean | 'cambio' = false): Promise<boolean> => solo(async () => seSi && await conProteggi().then(() => Proteggi.aperta()) ? false : svuota(seSi, poi)).catch(e => { if (poi && localStorage.getItem(KVIA)) location.reload(); throw e; });   // errore a dati già cancellati: riaprendo si finisce (qui non si salva più niente)
   /** Una cancellazione alla volta fra tutte le finestre: la seconda si ricarica mentre la prima finisce, vedeva il segno e ricominciava da capo. Se il browser non ha i lucchetti si va avanti senza. */
   async function solo<T>(f: () => Promise<T>): Promise<T> {
     let mio = false; try { return await navigator.locks.request(KVIA, () => { mio = true; return f(); }) as T; } catch (e) { if (mio) throw e; return f(); }

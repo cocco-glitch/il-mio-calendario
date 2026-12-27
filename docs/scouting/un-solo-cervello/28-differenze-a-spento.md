@@ -1,7 +1,7 @@
 # Che cosa cambia nell'app a layout nuovo SPENTO, file per file
 
 Chiesto da D il 27/12/2026: una differenza trovata a spento e assente da qui vale come rosso.
-Confronto: `1bf89efa` (online dal 27/12) contro il ramo con l'unione. I file `07-rami*.ts` non ci sono: si caricano solo da accesi.
+Confronto: `54acdb32` (uscita 3 di E, 27/12) contro il ramo unito. I file che l'uscita 3 cambia da sé (`06-drive.ts`, `07-audio.ts`, `07-audiodrive.ts`, `07-backup.ts`, `07-copievere.ts`, `07-proteggi.ts`) qui sono identici ai suoi. I file `07-rami*.ts` non ci sono: si caricano solo da accesi.
 Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 
 | File | A spento |

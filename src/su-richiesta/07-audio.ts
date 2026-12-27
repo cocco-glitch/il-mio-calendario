@@ -264,13 +264,17 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     basta();
     if (rec && rec.state !== 'inactive') rec.stop();
     const D = Drive.collegato ? Drive.per() : null;
-    void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine; 3 s se il registratore non dice di essersi fermato
-      await Promise.race([p.chiusa, new Promise(r => setTimeout(r, 3000))]); await p.salvo;
+    void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine
+      // 27/12 (C): l'ultimo pezzo arriva quando il registratore si ferma. Si aspettavano 3 s: più tardi mancava dal testo, senza dirlo, e con «Aggiungi» era perso
+      if (!await Schermo.durante(avvisoFinche(Promise.race([p.chiusa.then(() => 1), new Promise(r => setTimeout(r, 2e4))]), 'Aspetto la fine della registrazione…')) && usa) avviso('⚠️ Il registratore non risponde: possono mancare gli ultimi secondi.', 0);
+      await p.salvo;
       if (usa && p.pezzi.length) await elabora(new Blob(p.pezzi, { type: p.m.tipo }), p.m.nome, p.m.id, D, {}, p.m.n >= p.pezzi.length); else { await Registrazioni.elimina(p.m.id); libera(p.m.id); }
     } })();
   }
   Ascolta.muta = 1; Ascolta.taci();   // 24/12: la voce dell'app finirebbe nella registrazione, e si sentirebbe in aula
   try { avvia(st); } catch (e) { console.warn('registratore', e); st.getTracks().forEach(t => t.stop()); fine(false); avviso('Questo microfono non si può registrare qui: usa «Carica un file».', 6000); return; }
+  // R54: chi cancella prende 'imc-svuota' e poi guarda se qualcuno registra; qui si fa il contrario, così uno dei due vede sempre l'altro
+  if ((await navigator.locks?.query().catch(() => null))?.held?.some(x => x.name === 'imc-svuota')) { fine(false); avviso('⚠️ Un’altra finestra sta cancellando i dati da questo dispositivo: la registrazione non parte.', 9000); return; }
   void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', parti[0].m.id, undefined, () => finito ? null : rec.state === 'recording' || 'pausa'), () => undefined);   // R6a B: lezione in aula
   avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
 

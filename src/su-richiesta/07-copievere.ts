@@ -77,8 +77,8 @@ const CopieVere = (() => {
   }
   /** I tre tipi, un elenco per cartella e solo se qui c'è qualcosa; ritorna quante copie credute buone non lo sono. */
   async function controlla(D: typeof Drive): Promise<number> {
-    const reg = (await audio()).filter(m => !Proteggi.daCaricare(m)); let n = 0;
-    if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await conAudio(); n = await AudioDrive.controlla(D, reg, l); }
+    const tutte = await audio(), reg = tutte.filter(m => !Proteggi.daCaricare(m)); let n = tutte.length - reg.length;   // anche quelle da caricare: la copia partita con la sincronizzazione può segnarle «copiate» intanto, e si accontenta di meno
+    if (reg[0]) { const l = new Map((await elenco(D, 'Lezioni audio')).map(f => [f.id, f])); await conAudio(); n += await AudioDrive.controlla(D, reg, l); }
     n += await immagini(D) + await pdf(D); await presi(D); return n;
   }
   let persi: string[] = [];
@@ -111,7 +111,7 @@ const CopieVere = (() => {
     return { titolo: (q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', testo: [e && 'Non ancora su Drive: ' + e + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.', frase()].filter(Boolean).join('\n\n') };
   }
   /** Da chiamare prima di cancellare: controlla e, senza `guarda`, ricopia ciò che manca. false = non si è potuto sapere: chi cancella si ferma. Ciò che resta senza copia lo conta Proteggi.soloQui.
-   *  L'ultima parola è sempre del controllo: chi copia si accontenta di meno (una registrazione più lunga su Drive, una foto vuota con lo stesso nome). */
+   *  L'ultima parola è sempre del controllo: chi copia si accontenta di meno (una registrazione senza impronta di Drive, una foto vuota con lo stesso nome). */
   async function sicure(guarda?: boolean): Promise<boolean> {
     try {
       const D = Drive.per(), n = await controlla(D); if (guarda) return true;

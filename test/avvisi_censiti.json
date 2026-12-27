@@ -6,7 +6,6 @@
   "#avvisi .avviso.fisso[data-testo^=\"⚠ Archivio ridotto\"]"
  ],
  "03-modello.ts": [
-  "#avvisi .avviso[data-testo^=\"⚠ \"]",
   "⚠ ",
   "⚠ ",
   "⚠️ "
@@ -93,8 +92,10 @@
   "⚠️ Il microfono si era staccato: registro di nuovo (parte ",
   "⚠️ Il microfono si è staccato: non sto più registrando. L'au",
   "⚠️ Il microfono è occupato, forse da una telefonata: ora non",
+  "⚠️ Il registratore non risponde: possono mancare gli ultimi ",
   "⚠️ Lezione audio non disponibile: ",
-  "⚠️ Non riesco a salvare l'audio su questo dispositivo: non c"
+  "⚠️ Non riesco a salvare l'audio su questo dispositivo: non c",
+  "⚠️ Un’altra finestra sta cancellando i dati da questo dispos"
  ],
  "su-richiesta/07-bibliotecapagina.ts": [
   " Restano voci con ⚠: tocca «Ripara errori» per sistemarle.",

@@ -116,14 +116,15 @@ const Backup = (() => {
   }
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {
-    await Privacy.conProteggi(); const a = await Proteggi.aperta().catch(() => ''); if (a) { avviso(a, 6000); return; }
+    await Privacy.conProteggi(); const no = () => Proteggi.ferma().catch(() => ''); if (await no()) return;
     // R49: prima si guarda su Drive, poi il conto, che si fida dei segni
     const cosa = await Privacy.conAltrui().then(() => CopieVere.dubbio(), () => ' Non riesco a controllare se le copie su Drive ci sono ancora: PDF, registrazioni e foto potrebbero essere solo qui.')
       + await Proteggi.soloQui().then(Proteggi.elenco).then(l => l && ' Solo qui ci sono anche: ' + l + '.', () => ' Foto, registrazioni e PDF non si riescono a leggere: se ce ne sono, si perdono.');
     const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
       'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.' + cosa);
     if (s === 'bk') await esporta();
-    else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
+    if (s !== 'via' || await no()) return;   // R54: una lezione cominciata mentre la domanda era aperta
+    await Privacy.svuotaAccount(); location.reload();
   }
   return { esporta, importa, porta, prendi, copie, riepilogo, cancellaQui };
 })();
