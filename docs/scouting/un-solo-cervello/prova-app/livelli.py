@@ -86,11 +86,15 @@ VAI_WIND = """async x => { const f = async () => { for (let i = 0; i < 6; i++) a
   if (t !== 'Aggiungi' && document.querySelector('.rm-w .rm-radici')) return 'non si apre ' + t; if (x !== t) { const d = document.querySelector('.rm-w details summary'); if (!d) return 'niente da aprire in ' + t; d.click(); await f(); if (!d.parentElement.open) return 'non si apre il primo di ' + t; } return UI.scheda === 'wind' ? '' : 'finito in ' + UI.scheda; }"""
 def vai_wind(P, quale): m = P.evaluate(VAI_WIND, quale); P.evaluate(FERMI); return m
 def vai_bib(P, quale): m = P.evaluate(VAI_BIB, BIB[quale]); P.evaluate(FERMI); return m
+# il suggerimento del primo uso sta apposta sopra la pagina e si chiude con un tocco: qui si guarda ciò che c'è sotto, come chi l'ha già letto. Che ne esca uno solo, giusto, lo prova controlla.py (G)
+LETTI = "async () => { await new Promise(r => conAiuti(r)); Stato.salva({ ...imp(), aiutiVisti: Aiuti.voci().map(a => a.id) }, true); document.querySelectorAll('.aiuto').forEach(e => e.remove()); return imp().aiutiVisti.filter(x => x.startsWith('rm-')).length; }"
 if __name__ == '__main__':
     srv, BASE = servi(os.path.join(R, 'dist-prova-layout')); BASE += 'index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 740}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = c.new_page(); P.err = []; P.on('pageerror', lambda e: P.err.append(str(e)[:160])); P.add_init_script(UTENTE)
         liv, male = trova(P, BASE); print('%d livelli, %d aperti sul posto nel Calendario, %d nella Biblioteca e %d di Wind, da %s' % (len(liv), len(APERTI), len(BIB), len(WIND), sorted({tipo([s] + v) for s, v in liv}))); entra(P, BASE, 1); visti = 0
+        n = P.evaluate(LETTI)
+        if n != 13: male.append('suggerimenti nuovi letti: %d su 13' % n)
         if len(liv) < 40: male.append('livelli trovati: %d, ne servono almeno 40' % len(liv))
         for tema in ('chiaro', 'scuro'):
             for scala in (1, 1.1, 1.25):

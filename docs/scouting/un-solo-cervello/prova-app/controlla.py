@@ -13,7 +13,7 @@ import hashlib, json, os, sys, tempfile
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
 from playwright.sync_api import sync_playwright
 from comune import artefatto, servi
-from livelli import APRI, BIB, FERMI, GUARDA, vai, vai_bib
+from livelli import APRI, BIB, FERMI, GUARDA, vai, vai_bib, LETTI
 D = os.path.join(R, 'dist-prova-layout'); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''; err = []
 class Orecchio:   # 26/12 (B): un errore di Python stampato mentre il controllo va avanti (un filo del server, una risposta tardiva) non deve restare sotto un «TUTTO OK»
     def __init__(s, vero): s.vero, s.testo = vero, ''
@@ -118,7 +118,7 @@ with sync_playwright() as p:
             ok(t > 3 and (f == 0, 0 < f < t, f == t)[quale] and ieri[0] == ieri[1] > 0 and 0.3 <= altro[0] / altro[1] <= 0.7 and dieci[0] == 0 < dieci[1], 'G %s, oggi %s: %s/%s; ieri %s, altro ieri %s, dieci giorni fa %s' % (ora[:10], nome, f, t, ieri, altro, dieci)); ctx.close()
     for nome, w, h in (('telefono', 414, 896), ('stretto', 360, 740), ('ipad', 1180, 820)):
         ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if FOTO else 1, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); fuori = []; ctx.on('request', lambda r: fuori.append(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
-        P = apri(ctx, UTENTE + CLAUDE); larghe = []
+        P = apri(ctx, UTENTE + CLAUDE); larghe = []; aiuti = []
         n = P.locator('.tabbar button').count()   # si tocca la barra, qualunque nome abbiano le sezioni nel layout nuovo
         for k in range(n):
             t = P.locator('.tabbar button').nth(k); s = t.inner_text().strip().lower() or str(k); t.click(); P.evaluate(FOTOGRAMMI); P.wait_for_load_state('networkidle')
@@ -126,9 +126,12 @@ with sync_playwright() as p:
             if wind: P.wait_for_selector('.rm-w .rm-cam'); P.evaluate(FOTOGRAMMI)
             if P.evaluate("() => document.documentElement.scrollWidth > innerWidth"): larghe.append(s)
             if FOTO: P.screenshot(path=os.path.join(FOTO, '%s-%s.png' % (nome, s)))
-            if wind: P.go_back(); P.wait_for_function("() => !document.querySelector('.rm-w')")
+            # 27/12: la prima volta ogni sezione mostra UN suggerimento, dei nuovi; «Indietro» chiude prima quello, poi esce da Wind (08-viste.ts, U-144)
+            P.wait_for_selector('.aiuto', timeout=8000); a = P.evaluate("() => { const l = [...document.querySelectorAll('.aiuto')], v = Aiuti.voci().filter(x => x.id.startsWith('rm-') && x.dove.includes(UI.scheda)); return [l.length, l.every(e => v.some(x => e.innerText.startsWith(x.testo)))]; }")
+            if a != [1, True]: aiuti.append([s, a])
+            if wind: P.go_back(); P.wait_for_function("() => !document.querySelector('.aiuto')"); aiuti += [] if P.locator('.rm-w').count() else ['il primo Indietro è uscito da Wind']; P.go_back(); P.wait_for_function("() => !document.querySelector('.rm-w')")
         reg = P.evaluate("() => Registro.testo()"); print('  --  %s, registro dell’app: %s' % (nome, reg.replace('\n', ' | ')[:400]))
-        ok(n >= 3 and not P.err and not fuori and not larghe and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe)); ctx.close()
+        ok(n >= 3 and not P.err and not fuori and not larghe and not aiuti and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, un suggerimento nuovo in ognuna, senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe, aiuti)); ctx.close()
     # H andata e ritorno fra i due layout, dai pulsanti che usa l'utente
     if (acc.get('memoria') or {}).get('imc-rami') == '1':
         VOCI = "() => [...document.querySelectorAll('.tabbar .tab-eti')].map(e => e.textContent)"; NUOVE = ['Home', 'Calendario', 'Studio', 'Biblioteca', 'Wind']; VECCHIE = ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro']
@@ -161,7 +164,7 @@ with sync_playwright() as p:
                 ok(not male and not P.err, 'I %d px, oggi %s: niente coperto, tagliato, piccolo o verde a sproposito in nove schermate %s %s' % (w, nome, male[:4], P.err[:1])); ctx.close()
     # L Biblioteca: i libri finti si vedono tutti, ogni livello è a posto, e «Leggi» apre un PDF vero, tutto chiuso nella prova
     for w, h in ((360, 740), (414, 896), (820, 1180), (1180, 820)):
-        ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = apri(ctx, UTENTE); male = []
+        ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome'); P = apri(ctx, UTENTE); male = [] if P.evaluate(LETTI) == 13 else ['suggerimenti non segnati']
         for k in BIB: m = vai_bib(P, k); male += [k + ': ' + y for y in ([m] if m else P.evaluate(GUARDA))]
         vai_bib(P, 'tutti'); n = P.evaluate("() => [document.querySelectorAll('.rm-bi [data-ogg]').length, Stato.tutti('libro').filter(l => l.pdf.length).length]"); vai_bib(P, 'riquadro aperto'); P.locator('.rm-pan [data-v=leggi]').click(); P.wait_for_function("() => /1 \\/ 4/.test(document.body.innerText) && [...document.querySelectorAll('canvas')].some(c => c.width > 50 && c.getClientRects().length)", timeout=20000)
         ok(n == [22, 22] and not male and not P.err, 'L %d px: Biblioteca, libri %s, «Leggi» apre il PDF, %d livelli %s %s' % (w, n, len(BIB), male[:6], P.err[:1])); ctx.close()

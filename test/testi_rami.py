@@ -3,7 +3,7 @@
 - T2 dal vivo: avviso e testo in pagina tradotti a layout nuovo, uguali a oggi a layout di prima; ciò che ha scritto l'utente non si tocca; le strade portano a rami che esistono;
 - T3 «L2» e «De-load … (L2 → L3)» col nome dell'intensità; T4 «?» su ogni schermata: i suggerimenti nuovi ci sono tutti, ognuno col suo pulsante a schermo;
 - T5 il fumetto del primo uso: uno solo per schermata, si chiude con un tocco, non torna; T6 guida di Wind e risposta senza chiave: niente strade vecchie; T7 ritorno al layout di prima: elenco originale;
-- T8 il pezzo non arriva: testi di oggi, nessun errore."""
+- T8 il pezzo non arriva: testi di oggi, nessun errore; T9 con l’avviso di accesso a Drive in Home il suggerimento aspetta, e arriva quando l’avviso se ne va."""
 import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
@@ -79,6 +79,11 @@ with sync_playwright() as p:
     for s, primo in (('oggi', 'rm-adesso'), ('studio', 'rm-giorni'), ('cal', 'rm-mese'), ('wind', 'rm-campo')):
         g.evaluate("s => { RamiPezzi.metti(s, []); vai(s); }", s); g.clock.run_for(900); g.locator('.aiuto').wait_for(); i = g.locator('.aiuto').get_attribute('data-aiuto'); g.locator('.aiuto .btn').click(); ok(i == primo and g.locator('.aiuto').count() == 0, 'T5 %s: al primo uso «%s», si chiude con un tocco' % (s, primo), i)
     for s in ('oggi', 'studio', 'cal', 'wind'): g.evaluate("s => vai(s)", s); g.clock.run_for(1500); ok(g.locator('.aiuto').count() == 0, 'T5 %s: alla seconda visita nessun fumetto' % s, g.locator('.aiuto').all_inner_texts())
+    # T9 un avviso su dati o accesso resta a vista (AV1 di D): nella pagina di prova il suggerimento dell'ingranaggio lo copriva (27/12)
+    g = pagina(auto=True); g.evaluate(RAMI, True); g.wait_for_function(PRONTI); DRIVE = "([s, m, via]) => { Object.assign(Drive.stato, { sync: s, messaggio: m }); RamiPezzi.metti('oggi', via); vai('oggi'); Rami.punto(); return !!document.querySelector('main .rm-drive'); }"
+    for via in ([], ['oggi']):
+        c = g.evaluate(DRIVE, ['attesa', 'Tocca per accedere di nuovo a Google.', via]); g.clock.run_for(3000); ok(c and g.locator('.aiuto').count() == 0, 'T9 %s: con l’avviso di Drive nessun suggerimento sopra' % (via or 'Home'), [c, g.locator('.aiuto').all_inner_texts()])
+    c = g.evaluate(DRIVE, ['ok', '', []]); g.clock.run_for(900); g.locator('.aiuto').wait_for(); ok(not c and g.locator('.aiuto').get_attribute('data-aiuto') == 'rm-adesso', 'T9 rientrati in Drive, il suggerimento arriva')
     # T8
     g = pagina(senza=True); g.evaluate(RAMI, True); g.wait_for_selector('main .rm'); r = leggi(LUNGO); ok(all(LUNGO in x for x in r) and g.evaluate("async () => { await new Promise(r => conAiuti(r)); return Aiuti.voci() === Aiuti.ELENCO; }"), 'T8 senza il pezzo: i testi di oggi, mai un vuoto', r)
     b.close()

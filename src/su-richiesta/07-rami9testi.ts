@@ -56,8 +56,8 @@ const TestiRami = (() => {
     testo, STRADE,
     /** L'elenco dei suggerimenti da usare adesso: quello di oggi a interruttore spento. */
     voci: (l: Aiuto[]): Aiuto[] => !vuoleRami() ? l : [...NUOVI, ...l.filter(a => !VIA.includes(a.id)).map(a => ({ ...a, testo: testo(a.testo) }))],
-    /** Il fumetto del primo uso: uno solo per schermata, per sempre (B, 27/12). Vero = già dato, o la schermata sta ancora arrivando: se no in Home sceglierebbe l'ingranaggio, l'unico già a posto. */
-    dato: (s: Scheda, visti: string[]) => vuoleRami() && (!document.querySelector('main .rm') || NUOVI.some(a => a.dove.includes(s) && visti.includes(a.id))),
+    /** Il fumetto del primo uso: uno solo per schermata, per sempre (B, 27/12). Vero = già dato, o la schermata sta ancora arrivando: se no in Home sceglierebbe l'ingranaggio, l'unico già a posto. O c'è l'avviso di accesso a Drive, che il fumetto coprirebbe: aspetta che se ne vada. */
+    dato: (s: Scheda, visti: string[]) => vuoleRami() && (!document.querySelector('main .rm') || !!document.querySelector('.rm-drive') || NUOVI.some(a => a.dove.includes(s) && visti.includes(a.id))),
     /** Dopo il disegno: Home e Studio li chiede già l'app (09-main.ts), qui le altre aree. */
     dopo(): void {
       guarda(); const s = UI.scheda, nuova = s !== ultima; ultima = s;

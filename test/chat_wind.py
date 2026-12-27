@@ -58,11 +58,12 @@ with sync_playwright() as p:
         ok(attesa(d.wait_for_function, "() => window.name === 'ferma'", timeout=20000), 'W5 %s: la finestra ferma si è svegliata' % caso); attesa(d.wait_for_selector, '.tabbar', timeout=9000)
         n = apri(c); a = n.evaluate(ELENCO); r = n.evaluate(CRUDO); ok(a == [] and r == [], 'W5 %s: alla riapertura nessuna chat di UNO, né a schermo né nell’archivio' % caso, [a, r]); c.close()
     # W6 il browser risponde QuotaExceededError (simulato: la quota finta di Chromium non vale per IndexedDB, misurato il 26/12)
+    # 27/12: si annulla in una microtask, prima che la transazione possa chiudersi. Con setTimeout(0) WebKit a volte aveva già scritto (CI 74b6ddbb); con 60 ms cadeva uguale in Chromium: [True, [1, 0]]
     c = contesto(); g = apri(c)
     for i in range(12): g.evaluate(SALVA, ['Grossa %02d ' % i, 8, 2000])
     g.evaluate("""() => { const o = IDBDatabase.prototype.transaction, via = IDBFactory.prototype.deleteDatabase; window.__pieno = 'records'; window.__no = 0; window.__tolte = 0;
       IDBFactory.prototype.deleteDatabase = function (n) { if (n === 'imc-chat') { __tolte++; if (__pieno === 'records') __pieno = ''; } return via.call(this, n); };
-      IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); if (a[0] === __pieno && a[1] === 'readwrite') { __no++; Object.defineProperty(t, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); setTimeout(() => { try { t.abort(); } catch (_) {} }, 0); } return t; };
+      IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); if (a[0] === __pieno && a[1] === 'readwrite') { __no++; Object.defineProperty(t, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); Promise.resolve().then(() => t.abort()); } return t; };
       Stato.salva({ id: 'ev-pieno', type: 'evento', updatedAt: 0, titolo: 'Da non perdere', inizio: '2027-01-12T10:00', fine: '2027-01-12T11:00' }); }""")
     f = g.evaluate("async () => { const t = Date.now(); while (Date.now() - t < 25000) { if (await DB.uno('ev-pieno')) return true; await new Promise(r => setTimeout(r, 100)); } return false; }"); r = g.evaluate("() => [__no, __tolte]"); l = g.evaluate(ELENCO); ok(f and r[0] >= 1 and r[1] >= 1 and l == [], 'W6 disco pieno: le chat cedono il posto e la modifica si salva da sola', [f, r, l])
     # W15 e lo si dice: una riga nella lista, finché non la si legge; la chat aperta si risalva intera; ciò che cancella la persona non è «memoria piena»
