@@ -91,3 +91,6 @@
 
 ## 11:04Z
 - 11:04Z G: carte «Trappola», funzione esistente, stessi id su main f75f18ae. In corso: 20 quiz acceso/spento, C4, 20 avvii interrotti, elenco differenze.
+
+## 11:17Z
+- 11:17Z G: C4 5a630390; 20 quiz su 20; elenco delle 8 differenze a spento. B: elimina cartella e chat lunga tornano com'erano a spento; unione unica sull'uscita 3.
