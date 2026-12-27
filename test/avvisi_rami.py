@@ -8,7 +8,8 @@ La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi c
 - V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12);
 - V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3, e iPad;
 - V11 lo stesso dentro i livelli (B, 27/12): Ripassa, «Il piano», un libro aperto. Se coprirebbe un avviso o «Leggi» il suggerimento aspetta, anche quando è l’avviso ad arrivare dopo; tolto il motivo torna; «?» lo apre comunque;
-- V12 nessun avviso dimenticato (B, 27/12): la tabella di 26-avvisi.md e LIBERI dicono la stessa cosa, e un testo nuovo col segno di attenzione è rosso finché non si decide che cos'è."""
+- V12 nessun avviso dimenticato (B, 27/12): la tabella di 26-avvisi.md e LIBERI dicono la stessa cosa, e un testo nuovo col segno di attenzione è rosso finché non si decide che cos'è;
+- V13 suggerimento, timer e pillole insieme (B, N59.17): nessun loro pulsante resta coperto, a testo 1, 1,3 e su iPad; a testo 1 il suggerimento esce lo stesso; timer, pillola e avviso non si coprono fra loro."""
 import json, os, re, subprocess, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
@@ -24,7 +25,7 @@ def pezzi(s):   # i selettori di «:is(a, b)», senza spezzare dentro le parente
     return {x.strip() for x in re.split(r',(?![^\[]*\])', s)}
 def confronta(doc, codice):
     """Ciò che non torna: avvisi AV1 senza riga, selettori che stanno da una parte sola."""
-    av1 = set(re.findall(r'^\| (\d+) \|[^|]*\| AV1 \|', doc, re.M)); righe = dict(re.findall(r'^\| (\d+|comando) \| (.*) \|$', doc.split('### Chi è protetto')[1], re.M)); mie = pezzi(re.search(r"const LIBERI = 'main :is\((.*)\)';", codice)[1]); tab = {x for v in righe.values() if not v.startswith('motivo: ') for x in re.findall(r'`([^`]+)`', v)}
+    av1 = set(re.findall(r'^\| (\d+) \|[^|]*\| AV1 \|', doc, re.M)); righe = dict(re.findall(r'^\| (\d+|comando|sopra) \| (.*) \|$', doc.split('### Chi è protetto')[1], re.M)); m = re.search(r"const LIBERI = 'main :is\((.*)\)((?:, #[^']*)?)';", codice); mie = pezzi(m[1] + m[2]); tab = {x for v in righe.values() if not v.startswith('motivo: ') for x in re.findall(r'`([^`]+)`', v)}
     return sorted(['senza riga: n. ' + n for n in av1 - set(righe)] + ['solo in tabella: ' + x for x in tab - mie] + ['solo in LIBERI: ' + x for x in mie - tab] + ['riga vuota: n. ' + n for n, v in righe.items() if not v.startswith('motivo: ') and '`' not in v])
 DOC, COD = leggi('docs/scouting/un-solo-cervello/26-avvisi.md'), leggi('src/su-richiesta/07-rami9testi.ts'); d = confronta(DOC, COD); ok(not d, 'V12 tabella degli avvisi e LIBERI dicono la stessa cosa', d)
 ok(confronta(DOC.replace('| 24 | `.rm-pan > .bib-scheda` |\n', ''), COD) == ['senza riga: n. 24', 'solo in LIBERI: .rm-pan > .bib-scheda'] and confronta(DOC, COD.replace('.rm-avv, ', '')) == ['solo in tabella: .rm-avv'], 'V12 controprova: tolto un avviso dall’una o dall’altra parte, lo dice')
@@ -155,5 +156,19 @@ with sync_playwright() as p:
     g.evaluate(TARDI); giri(8); c0 = g.locator('.aiuto').count(); ok(c0 == 1, 'V11 senza l’avviso il suggerimento esce', c0); visto = g.locator('.aiuto').get_attribute('data-aiuto')
     g.evaluate("() => window.__torna()"); g.evaluate(ATTESA); m = g.evaluate(LIBERO, 'main [data-sostituite]') if g.locator('.aiuto').count() else []; ok(not m, 'V11 l’avviso che arriva dopo resta libero', m); ok(visto not in g.evaluate("() => imp().aiutiVisti || []"), 'V11 quel suggerimento non è segnato come letto', visto)
     g.evaluate("() => Aiuti.mostra()"); giri(1); ok(g.locator('.aiuto').count() == 1, 'V11 «?» lo apre comunque: l’ha chiesto la persona')
+    # V13 a testo grande il suggerimento finiva su «Pausa» e «Ferma», o la pillola su «Ho capito»
+    SOPRA = """k => { document.querySelectorAll('#pillole > *').forEach(x => x.remove()); if (Timer.attivo()) Timer.ferma(); if (k.includes('t')) Timer.avvia({ titolo: 'Biologia 1 (1/2)', durata: 32 });
+      if (k.includes('p')) impila(h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Preparo 12 domande su Biologia 1, lotto 2 di 3')));
+      if (k.includes('r')) impila(h('div.audio-pillola.registra', { role: 'status' }, h('span.audio-orologio', null, '12:04'), h('button', null, 'Pausa'), h('button.audio-fine', null, 'Fine'))); document.querySelector('#avvisi')?.replaceChildren(); }"""
+    TOCCA = "() => [...document.querySelectorAll('.aiuto button, #timer-barra button, #pillole button')].filter(e => { const b = e.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.height && !(e.contains(x) || x?.contains(e)); }).map(e => e.getAttribute('aria-label') || e.innerText)"
+    INSIEME = "() => { const q = ['.tabbar', '#timer-barra', '#pillole > *', '#avvisi .avviso', '.rm-cam'].map(s => [...document.querySelectorAll(s)].filter(e => e.getBoundingClientRect().height).map(e => [s, e.getBoundingClientRect()])).flat(), o = []; q.forEach(([s, a], i) => q.slice(i + 1).forEach(([t, b]) => { if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1) o.push(s + ' e ' + t); })); return o; }"
+    for s, largo in ((1, 0), (1.3, 0), (1, 1180)):
+        g.set_viewport_size({'width': largo or 360, 'height': 820 if largo else 780}); g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s, aiutiVisti: Aiuti.ELENCO.map(a => a.id) }); applicaTema(); }", s); male, usciti, sopra = [], 0, []
+        for v in ('oggi', 'studio', 'cal', 'wind'):
+            for k in ('r', 't', 'tpr'):
+                g.evaluate("v => { vai('altro'); document.querySelectorAll('.aiuto').forEach(x => x.remove()); RamiPezzi.metti(v, []); vai(v); }", v); g.evaluate(SOPRA, k); giri(5); usciti += g.locator('.aiuto').count(); m = g.evaluate(TOCCA); male += [(v, k, m)] if m else []
+            g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); giri(1); m = g.evaluate(INSIEME); sopra += [(v, m)] if m else []
+        ok(not male, 'V13 %s, testo %s: suggerimento, timer e pillole, ogni pulsante si tocca' % (largo or 360, s), male); ok(not sopra, 'V13 %s, testo %s: timer, pillole e avviso non si coprono' % (largo or 360, s), sopra); ok(usciti == 12 if s == 1 and not largo else usciti > 0, 'V13 %s, testo %s: il suggerimento esce dove ci sta' % (largo or 360, s), usciti)
+    g.evaluate(SOPRA, '')
     b.close()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); srv.shutdown(); raise SystemExit(1 if err else 0)

@@ -129,6 +129,8 @@ Quinto caso, su iPad (1180x820): il suggerimento dei giorni, centrato sulla stri
 
 Regola unica (`scansa()` in `07-rami9testi.ts`): un suggerimento uscito da sé che coprirebbe un avviso o «Leggi» si toglie prima di vedersi, non conta come letto e ci riprova al disegno dopo. Vale anche se è l'avviso ad arrivare dopo. Quello chiesto con «?» resta.
 
+Timer e pillole (V13, 27/12): a testo 1,3 su 360 px, in Studio e Calendario, il suggerimento copriva «Pausa» e «Ferma» del timer, e la registrazione copriva «Ho capito» e «Tutorial». Ora si scansa anche da loro. A testo 1 e su iPad non succedeva: lì il suggerimento esce come prima.
+
 ### Chi è protetto (V12: questa tabella e `LIBERI` devono dire la stessa cosa)
 
 Una riga per ogni avviso AV1 della prima tabella: il selettore che sta in `LIBERI`, o il motivo per cui non serve.
@@ -146,6 +148,7 @@ Una riga per ogni avviso AV1 della prima tabella: il selettore che sta in `LIBER
 | 24 | `.rm-pan > .bib-scheda` |
 | 25 | `.bib-lista > .bib-dubbio` |
 | comando | `.rm-pan > .btn` |
+| sopra | `#timer-barra`, `#pillole > *` |
 
 Il n. 25 è AV2: sta qui perché è nella stessa pagina del 23.
 Un testo nuovo con «⚠», l'icona «avvertenza» o `role: 'alert'` fa diventare rossa V12 finché non si decide: se è un avviso dentro una schermata entra in questa tabella e in `LIBERI`; in ogni caso il suo testo va in `test/avvisi_censiti.json`.
