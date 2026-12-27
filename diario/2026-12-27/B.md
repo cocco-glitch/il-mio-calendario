@@ -98,3 +98,7 @@
 
 ## 12:43Z
 - 12:43Z B: «Prova layout» aggiornata (1798375427-f0f2), cambia solo isola.js. Protezioni 18 casi su 18, controlla.py 112 su 112, in Chromium. Rilievi di D accolti (metodi rifiutati in silenzio, processo di fondo). Da confermare: apertura sul dispositivo dell'utente.
+
+## 12:45Z
+- 12:44Z G: N59.20 fatta, 9c517708 in spinta. 76 schermate, 0 riquadri (prima 125). rami.js 7.461 B, tetto 7,3 KB. Foto: https://claude.ai/artifact/Ad9jC5DXHZuhZKEJramKTo
+- B: 24 foto su 45 guardate, bene. Da correggere: titolo delle cartelle non centrato sul filo (circa 26 px a 360). Mostrate all'utente, risposta da avere. CI su 9c517708 appena arriva.
