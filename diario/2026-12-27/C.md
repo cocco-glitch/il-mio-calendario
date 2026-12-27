@@ -11,3 +11,6 @@
 
 ## 01:23Z
 - 01:23Z C: tutto verde tranne la velocità, sopra il limite anche per la versione online sulla stessa macchina. Niente --no-verify; stesso hash rilanciato, fine attesa 02:07Z. D intanto misura W3 su a2b68527.
+
+## 01:40Z
+- 01:40Z C: Ricalcola curato (conto caduto, elenco dei fuori), pre-push con la velocità all'inizio; R47 separabile, provato. Hash girato a D, A, E, F.
