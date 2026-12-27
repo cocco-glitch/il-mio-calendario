@@ -145,3 +145,7 @@
 
 ## 16:09Z
 - 16:09Z cura delle chat: W-3 10/10, W-4 10/10 e 10/10 col controllo provvisorio. N59.23 pronto, 75108495.
+
+## 18:49Z
+- 18:49Z 2019d9ec + N59.21 + chat, compila, chat_wind e wind_rami verdi. Hash previsto 19:45-20:15Z.
+- Curato in più: una finestra appena sbloccata poteva togliere con «Cancella tutte» la chat dell'altro account (W19, rossa prima e verde dopo).
