@@ -103,3 +103,6 @@
 
 ## 12:00Z
 - 11:59Z G: solo acceso, se rami.js tarda oltre 1,5 s si partiva col layout vecchio fino al primo tocco; curato nell'unione (308.768 B). A2 a spento: 400 schermate, 7 diverse di 1 tono contro 8 del controllo con sé stesso; soglia a D. NOVITÀ 12 righe, tutte dal 27/12.
+
+## 12:16Z
+- 12:15Z G: quasi tutti da uno stile solo (.rm-tronco); via anche selezione in Biblioteca, avvisi, suggerimenti, timer, solo ad acceso. Giorno d'esame a contorno. Foto e hash ~13:10Z; testa ferma 16:00Z non slitta se 54acdb32 arriva entro 13:30Z. B: sì, avvisi di perdita con bordo di avvertenza.
