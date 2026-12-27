@@ -90,3 +90,6 @@
 
 ## 11:29Z
 - 11:29Z C: cura su copia usa e getta della build: eliminato, 403, cestino, 503 = 0 perdite su 3 ciascuno; originale sano esce come prima con una richiesta; cache a 11 se non confermato. Non provati: artefatto, rete appesa, PDF a pezzi oltre 20 MB.
+
+## 11:31Z
+- 11:30Z C: nel connettore get_file_metadata non dice se un file è nel cestino. B: si toglie solo se il file esiste ed è leggibile; da valutare search_files con trashed = true (letto nello schema, non provato). Caso d) nessuna perdita: Drive tiene le versioni, l'app salva solo la pagina.
