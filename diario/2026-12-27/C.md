@@ -99,3 +99,6 @@
 
 ## 12:09Z
 - 12:09Z C: b539eaed in spinta (R58, velocità mai saltata, controlli brevi prima e fermata immediata). Solo file dei controlli, nessuna prova tolta. CI in attesa. R55: gruppo Node 54 su 54, da riportare su 54acdb32.
+
+## 13:29Z
+- 13:28Z rituali_due_finestre: tocco durante la salita del foglio, riprodotto (dito a 40, 80, 120 ms: 20 su 20 persi; a foglio fermo 0). Cura 3b0367c5. Inferenza dichiarata: in CI Playwright l'ha visto fermo prima dell'animazione.
