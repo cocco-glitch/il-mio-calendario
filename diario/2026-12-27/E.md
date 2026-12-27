@@ -35,3 +35,6 @@
 ## 08:04Z
 - 08:04Z E: sei commit su 463fae0f senza conflitti, 61 prove su 61, app.js 308.318 B (+34); R54 e la cura di R44 non si pestano. Non spinto: aspetta la testa finale.
 - 08:04Z G: app.js sul suo ramo richiederà 301,5 KB (stima); manda il numero vero prima di alzare. Comincia pillole e timer.
+
+## 09:56Z
+- 09:55Z E: prima spinta fermata dal peso di backup.js (1 B oltre); accorciato, tetto non alzato, 3.373-3.377 B su 200 build. 0770ee7c in spinta. Dopo l'hash di C si riunisce e la CI valida è quella finale. proteggi.js a 1 B dal tetto: tenerlo presente.
