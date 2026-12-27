@@ -102,3 +102,14 @@ D ha chiuso la sua senza guardare questa. Le righe qui sotto sono di `ae34fe4f`.
 | domande da approvare | Studio › Materiali, un blocco |
 
 Differenza dalla prima idea: gli avvisi del piano stanno **in cima** e non sotto «Gestisci» e «Ricalcola». Sotto, a 360x780, li copriva la barra.
+
+## La prima volta, col suggerimento aperto (chiesto da B, 27/12)
+
+Prova V10 di `test/avvisi_rami.py`: Home, Studio coi guai del piano, Calendario, Biblioteca e Wind, a 360x780, testo 1 e 1,3.
+
+- Il suggerimento non copre gli avvisi di Studio (PDF cambiato, «Da guardare nel piano»), né il comando principale, né i pulsanti in alto.
+- Un avviso a comparsa gli sta sopra e il suo pulsante si tocca.
+- Si chiude con un tocco.
+- In Home, con «Tocca per accedere di nuovo a Google.», non esce finché l'avviso c'è (`test/testi_rami.py` T9).
+- Copre contenuto ordinario: in Home i blocchi «Oggi» ed «Esame», in Studio «I piani», nel Calendario alcune settimane, a testo 1 anche il giorno di oggi. Un tocco e torna a vista, e non esce più.
+- Non provati qui: il suggerimento sopra gli avvisi dentro un livello («Ripassa», un libro aperto), le pillole e il timer.

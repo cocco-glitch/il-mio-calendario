@@ -5,7 +5,8 @@ La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi c
 - V3 i pulsanti fanno la stessa cosa: «Controlla» apre «Libro e pagine», «Tieni così» toglie l'avviso ovunque; V4 risolto il motivo, sparisce; dati a posto, nessun avviso;
 - V5 senza piani e senza accesso: «i dati restano solo su questo dispositivo» a vista in Studio; V6 Ripassa: carte sostituite e mazzi di piani eliminati;
 - V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare;
-- V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12)."""
+- V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12);
+- V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
 from comune_ricalcola import CREA
@@ -88,5 +89,27 @@ with sync_playwright() as p:
         for v, x in (('oggi', []), ('cal', []), ('studio', []), ('biblioteca', []), ('wind', []), ('wind', ['chat']), ('altro', [])):
             g.evaluate("([v, x]) => { RamiPezzi.metti(v, x); vai(v); document.querySelector('#avvisi')?.replaceChildren(); }", [v, x]); g.wait_for_selector('.rm-cam' if v == 'wind' else 'main .rm'); g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); m = g.evaluate(COPRE); male += [(v, x, m)] if m else []
         ok(not male, 'V9 testo %s: in sette schermate l’avviso non finisce sotto la barra né sul campo di Wind' % s, male)
+    # V10 il suggerimento del primo uso, schermata per schermata, coi guai del piano in Studio. «Libero» = tutto il rettangolo, e al suo centro si tocca lui
+    c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True); c.add_init_script('window.__aiutiAuto = true')
+    g = c.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-13T09:20:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
+    for x in (['BIO', 'Biologia', 10, 16, {'gradino': 1}, 'ai-r1'], ['CHI', 'Chimica', 8, 16, {'gradino': 1}, 'ai-r2'], ['FIS', 'Physics', 6, 16, {'gradino': 1}, 'ai-r3'], ['ECO', 'Economics', 6, 30, {'gradino': 1}, 'ai-r4']): g.evaluate(CREA, x)
+    g.evaluate(GUAI); g.evaluate("() => new Promise(r => conAiuti(r))"); g.evaluate("() => { vai('altro'); }")
+    LIBERO = """q => { const f = document.querySelector('.aiuto').getBoundingClientRect(), l = [...document.querySelectorAll(q)].filter(e => e.getBoundingClientRect().height); if (!l.length) return ['manca ' + q];
+      return l.filter(e => { const b = e.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.left < f.right - 1 && f.left < b.right - 1 && b.top < f.bottom - 1 && f.top < b.bottom - 1 || !(e.contains(x) || x?.contains(e)); }).map(e => 'coperto ' + (e.getAttribute('aria-label') || e.innerText || e.className).slice(0, 40)); }"""
+    CIMA = "() => { const t = document.querySelector('.avviso-azione'), a = document.querySelector('#avvisi .avviso'); return [[t, .5], [a, .1], [a, .9]].every(([e, k]) => { const b = e.getBoundingClientRect(); return a.contains(document.elementFromPoint(b.left + b.width * k, b.top + b.height / 2)); }); }"
+    PRIMI = {'oggi': ('rm-adesso', ['main .rm-b.capo .btn', 'main .rm-min', '.testata button']), 'studio': ('rm-giorni', ['main .rm-avv > *', 'main .rm-avv button', 'main .rm-str', '.testata button']), 'cal': ('rm-mese', ['main .segmenti', '.testata button']), 'biblioteca': ('rm-cartella', ['main input', '.testata button']), 'wind': ('rm-campo', ['main .rm-cam', '.testata button'])}
+    for s in (1, 1.3):
+        g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s, aiutiVisti: Aiuti.ELENCO.map(a => a.id) }); applicaTema(); }", s); g.evaluate(ACCENDI, True)
+        for v, (primo, liberi) in PRIMI.items():
+            g.evaluate("v => { document.querySelector('#avvisi')?.replaceChildren(); RamiPezzi.metti(v, []); vai(v); }", v); g.wait_for_selector('main .rm, main .rm-w'); f = g.locator('.aiuto')
+            giri = 0   # i pezzi arrivano in tempo vero, l'attesa di 400 ms è sull'orologio finto; se non arriva mai, qui sotto la prova cade
+            while f.count() == 0 and giri < 40:
+                giri += 1; g.clock.run_for(500); g.evaluate("() => new Promise(r => { const c = new MessageChannel(), t = performance.now(), q = () => performance.now() - t > 80 ? r() : c.port2.postMessage(0); c.port1.onmessage = q; q(); })")
+            i = f.get_attribute('data-aiuto'); m = [x for q in liberi for x in g.evaluate(LIBERO, q)]; ok(i == primo and not m, 'V10 testo %s, %s: «%s» lascia liberi avvisi e comando principale' % (s, v, primo), (i, m))
+            g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); ok(g.evaluate(CIMA), 'V10 testo %s, %s: un avviso a comparsa resta sopra il suggerimento, e si tocca' % (s, v)); g.evaluate("() => document.querySelector('#avvisi').replaceChildren()")
+            if v == 'studio':   # controprova: spostato sull'avviso del PDF, o con l'avviso a comparsa messo sotto, i due controlli lo dicono
+                g.evaluate("() => { const f = document.querySelector('.aiuto'), z = f.getBoundingClientRect().width / f.offsetWidth; f.dataset.t = f.style.top; f.style.top = document.querySelector('main .rm-avv').getBoundingClientRect().top / z + 'px'; avviso('Prova', 60000, undefined, [{ testo: 'Apri', fn: () => {} }]); const a = document.querySelector('#avvisi'); a.style.zIndex = '-1'; }")
+                m = g.evaluate(LIBERO, 'main .rm-avv > *'); ok(m and not g.evaluate(CIMA), 'V10 testo %s, controprova: un avviso coperto si vede' % s, m); g.evaluate("() => { const a = document.querySelector('#avvisi'), f = document.querySelector('.aiuto'); a.style.zIndex = ''; a.replaceChildren(); f.style.top = f.dataset.t; }")
+            f.locator('.btn').click(); ok(f.count() == 0, 'V10 testo %s, %s: chiuso con un tocco' % (s, v))
     b.close()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); srv.shutdown(); raise SystemExit(1 if err else 0)
