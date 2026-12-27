@@ -19,3 +19,7 @@ Consiglio di D: accenderlo la prima volta dopo un backup appena esportato, mai i
 ## D, 27/12 11:35Z, dopo aver saputo il peso (66,9 KB)
 - A3 peso: MANCATA di 1,9 KB, il limite di 65 KB non cambia. Non bloccante: D ammette che 65 era una stima tonda, non ricavata da un danno.
 - Nuova, BLOCCANTE, fissata senza averla misurata: a 400 kbit/s il primo aggiornamento completo dura al più 2 s in più della versione online, mediana di 5 giri alternati, con l'app usabile. Download fallito 10 su 10: lo ripete D.
+
+## D, 27/12 12:00Z, A2 riscritta sapendo i numeri di G (7 diverse, controllo 8)
+1. Dove il controllo dà zero: 0 pixel diversi, bloccante. 2. Tre schermate rumorose: al più 2 toni su 255, solo sui pixel che cambiano anche nel controllo. 3. Controllo prima del confronto, main contro main, 5 giri, elenco congelato. 4. Differenze dichiarate fuori dal conto, ma guardate. 5. Se si può, fermare la causa del rumore.
+Confronto contro l'uscita 3. D rifà il controllo e un campione suo.

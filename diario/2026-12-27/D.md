@@ -89,3 +89,6 @@
 ## 11:35Z
 - 11:35Z D: 386 file uguali; aggiornamento da ae34fe4f 20 giri, 0 appunti persi; senza rete 20 su 20; quattro prove di sincronizzazione verdi (2 giri). Non provati: app dentro Claude, Safari, iPhone, iPad, Google vero.
 - Layout: peso mancato di 1,9 KB, non bloccante; al suo posto tempo del primo aggiornamento a 400 kbit/s, al più 2 s in più.
+
+## 12:01Z
+- 12:00Z D: 0 pixel dove il controllo è zero, 2 toni solo sui pixel rumorosi congelati prima. Mandato a G.
