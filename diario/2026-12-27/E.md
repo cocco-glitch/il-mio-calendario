@@ -25,3 +25,6 @@
 ## 06:28Z
 - 06:28Z E: ultimo pezzo in ritardo e «Aggiorna» mentre si registra; prova audio_ultimo_pezzo, 4 rossi prima, verde dopo. 56 su 58, i due rossi erano prove.
 - B: sì ai due testi; pezzi_rete_cade da curare; si pubblica col sì dell'utente.
+
+## 06:36Z
+- 06:36Z E: 12 su 12, l'audio già registrato resta; pezzi_rete_cade curata (6 rossi su 6, poi 6 verdi su 6). R66 in lista. Schermo bloccato vero dell'iPad non provato.
