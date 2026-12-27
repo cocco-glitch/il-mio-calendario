@@ -93,3 +93,6 @@
 
 ## 11:31Z
 - 11:30Z C: nel connettore get_file_metadata non dice se un file è nel cestino. B: si toglie solo se il file esiste ed è leggibile; da valutare search_files con trashed = true (letto nello schema, non provato). Caso d) nessuna perdita: Drive tiene le versioni, l'app salva solo la pagina.
+
+## 12:04Z
+- 12:03Z C: R58 d8d66156 su GitHub, pre-push verde. R55 scritta in locale, +109 B, 0 perdite nella prova; esce dopo il layout col sì dell'utente. B: tetto invariato, sta nei 301,75 KB del layout.
