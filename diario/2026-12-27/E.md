@@ -113,3 +113,6 @@
 
 ## 18:46Z
 - 18:46Z E fermo fino a ordine di B. Il suo ramo su GitHub è 2019d9ec.
+
+## 19:35Z
+- 19:35Z 184 giri senza perdite. seconda_all_ultimo ha anche una fragilità sua, di prima, a CPU molto lenta: E la guarda.
