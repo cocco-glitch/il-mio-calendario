@@ -47,3 +47,7 @@
 
 ## 08:18Z
 - 08:19Z CI 52076650328: 800 su 801, WebKit verde (cambio 12 su 12); rossa forma_sync. B: ad A con 20 minuti per dire se è l'app o la prova.
+
+## 09:47Z
+- 09:44Z UTENTE: «eccomi dammi il resoconto». Resoconto dato, tre domande in attesa. Fine della modalità notte.
+- 09:46Z CI di f75f18ae: guasto_una_volta rossa nel gruppo 5/6. Uscita ferma; a C la causa, sì di D sospeso.

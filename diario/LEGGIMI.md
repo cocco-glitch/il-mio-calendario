@@ -55,3 +55,5 @@ Un errore in una funzione obbliga a rivedere **tutto il sistema a cui appartiene
 1. B fa `bash diario/diario.sh leggi` e prepara `diario/AAAA-MM-GG/RIEPILOGO.md` con: fatto, commit, verifiche, decisioni da confermare, domande, bloccati, merge in attesa di ok.
 2. L'utente lo rivede (su GitHub: ramo `claude/diario-notte`, cartella `diario/`) e approva, corregge o boccia una voce alla volta.
 3. Solo le voci approvate vanno da B nell'handoff e nella bacheca su Drive. Il diario resta come storico.
+
+**27/12, 09:44Z: l'utente è tornato («eccomi dammi il resoconto»). La modalità notte è finita: per pubblicare serve di nuovo il suo sì esplicito.** Chiesti: uscita 2, uscita 3 (registrazioni), fine del quiz con cinque pulsanti.
