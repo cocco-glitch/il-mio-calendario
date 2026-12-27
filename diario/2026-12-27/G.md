@@ -155,3 +155,6 @@
 
 ## 19:16Z
 - 19:16Z a spento: pixel 400/400, rete +1,50 s, C3 e A4 verdi. A3 (stessi record dopo 30 gesti) rosso per gli id casuali, anche su 38f2a91d che stamattina era verde. B: controllo main contro main.
+
+## 19:23Z
+- 19:23Z main contro main rosso 2 su 4: il rumore del tocco pesca numeri casuali in momenti variabili. Senza audio nel browser di prova 6 su 6 e 3 su 3. Decide D se cambiare la misura.
