@@ -6,7 +6,7 @@ La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi c
 - V5 senza piani e senza accesso: «i dati restano solo su questo dispositivo» a vista in Studio; V6 Ripassa: carte sostituite e mazzi di piani eliminati;
 - V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare;
 - V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12);
-- V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3;
+- V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3, e iPad;
 - V11 lo stesso dentro i livelli (B, 27/12): Ripassa, «Il piano», un libro aperto. Se coprirebbe un avviso o «Leggi» il suggerimento aspetta, anche quando è l’avviso ad arrivare dopo; tolto il motivo torna; «?» lo apre comunque."""
 import json
 from playwright.sync_api import sync_playwright
@@ -100,19 +100,24 @@ with sync_playwright() as p:
       return l.filter(e => { const b = e.getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.left < f.right - 1 && f.left < b.right - 1 && b.top < f.bottom - 1 && f.top < b.bottom - 1 || !(e.contains(x) || x?.contains(e)); }).map(e => 'coperto ' + (e.getAttribute('aria-label') || e.innerText || e.className).slice(0, 40)); }"""
     CIMA = "() => { const t = document.querySelector('.avviso-azione'), a = document.querySelector('#avvisi .avviso'); return [[t, .5], [a, .1], [a, .9]].every(([e, k]) => { const b = e.getBoundingClientRect(); return a.contains(document.elementFromPoint(b.left + b.width * k, b.top + b.height / 2)); }); }"
     PRIMI = {'oggi': ('rm-adesso', ['main .rm-b.capo .btn', 'main .rm-min', '.testata button']), 'studio': ('rm-giorni', ['main .rm-avv > *', 'main .rm-avv button', 'main .rm-str', '.testata button']), 'cal': ('rm-mese', ['main .segmenti', '.testata button']), 'biblioteca': ('rm-cartella', ['main input', '.testata button']), 'wind': ('rm-campo', ['main .rm-cam', '.testata button'])}
-    for s in (1, 1.3):
+    for s, largo in ((1, 0), (1.3, 0), (1, 1180)):   # l'iPad ha il pannello dell'attività a lato, col suo comando principale
+        g.set_viewport_size({'width': largo or 360, 'height': 820 if largo else 780})
         g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s, aiutiVisti: Aiuti.ELENCO.map(a => a.id) }); applicaTema(); }", s); g.evaluate(ACCENDI, True)
         for v, (primo, liberi) in PRIMI.items():
+            if largo and v == 'studio': liberi = liberi + ['main .rm-lato .rm-pan > .btn']
             g.evaluate("v => { document.querySelector('#avvisi')?.replaceChildren(); RamiPezzi.metti(v, []); vai(v); }", v); g.wait_for_selector('main .rm, main .rm-w'); f = g.locator('.aiuto')
             giri = 0   # i pezzi arrivano in tempo vero, l'attesa di 400 ms è sull'orologio finto; se non arriva mai, qui sotto la prova cade
             while f.count() == 0 and giri < 40:
                 giri += 1; g.clock.run_for(500); g.evaluate("() => new Promise(r => { const c = new MessageChannel(), t = performance.now(), q = () => performance.now() - t > 80 ? r() : c.port2.postMessage(0); c.port1.onmessage = q; q(); })")
-            i = f.get_attribute('data-aiuto'); m = [x for q in liberi for x in g.evaluate(LIBERO, q)]; ok(i == primo and not m, 'V10 testo %s, %s: «%s» lascia liberi avvisi e comando principale' % (s, v, primo), (i, m))
-            g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); ok(g.evaluate(CIMA), 'V10 testo %s, %s: un avviso a comparsa resta sopra il suggerimento, e si tocca' % (s, v)); g.evaluate("() => document.querySelector('#avvisi').replaceChildren()")
+            ok(f.count() == 1, 'V10 %s, testo %s, %s: il suggerimento esce' % (largo or 360, s, v), f.count())
+            if f.count() != 1: continue
+            i = f.get_attribute('data-aiuto'); m = [x for q in liberi for x in g.evaluate(LIBERO, q)]; ok(i == primo and not m, 'V10 %s, testo %s, %s: «%s» lascia liberi avvisi e comando principale' % (largo or 360, s, v, primo), (i, m))
+            g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); ok(g.evaluate(CIMA), 'V10 %s, testo %s, %s: un avviso a comparsa resta sopra il suggerimento, e si tocca' % (largo or 360, s, v)); g.evaluate("() => document.querySelector('#avvisi').replaceChildren()")
             if v == 'studio':   # controprova, col suggerimento come aperto da «?» (se no l'app lo toglie da sé, V11): spostato sull'avviso del PDF, o con l'avviso a comparsa messo sotto, i due controlli lo dicono
                 g.evaluate("() => { const f = document.querySelector('.aiuto'), z = f.getBoundingClientRect().width / f.offsetWidth; delete f.dataset.solo; f.dataset.t = f.style.top; f.style.top = document.querySelector('main .rm-avv').getBoundingClientRect().top / z + 'px'; avviso('Prova', 60000, undefined, [{ testo: 'Apri', fn: () => {} }]); const a = document.querySelector('#avvisi'); a.style.zIndex = '-1'; }")
                 m = g.evaluate(LIBERO, 'main .rm-avv > *'); ok(m and not g.evaluate(CIMA), 'V10 testo %s, controprova: un avviso coperto si vede' % s, m); g.evaluate("() => { const a = document.querySelector('#avvisi'), f = document.querySelector('.aiuto'); a.style.zIndex = ''; a.replaceChildren(); f.style.top = f.dataset.t; }")
-            f.locator('.btn').click(); ok(f.count() == 0, 'V10 testo %s, %s: chiuso con un tocco' % (s, v))
+            f.locator('.btn').click(); ok(f.count() == 0, 'V10 %s, testo %s, %s: chiuso con un tocco' % (largo or 360, s, v))
+    g.set_viewport_size({'width': 360, 'height': 780})
     # V11 dentro i livelli. Il suggerimento c'è e non copre, o non c'è: mai sopra un avviso né sopra «Leggi»
     g.evaluate("""async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-t', type: 'mazzo', nome: 'Lingue' }); s({ id: 'ca-t', type: 'carta', mazzo: 'mz-t', f: 'What is a noun?', r: 'A word', tipo: 'base', deleted: true, sost: Date.now() }); await Stato.scritto(); }""")
     ATTESA = "() => new Promise(r => { const c = new MessageChannel(), t = performance.now(), q = () => performance.now() - t > 80 ? r() : c.port2.postMessage(0); c.port1.onmessage = q; q(); })"

@@ -124,5 +124,7 @@ Tre difetti veri, tutti rossi prima della cura, a testo 1 e 1,3:
 | «Il piano» | «Il PDF è cambiato» e gli altri avvisi dei piani | la freccia per tornare |
 | Libro aperto | «Pagine sospese»; senza avvisi, «Leggi» | «Tocca un libro» |
 
+Quarto caso, su iPad (1180x820): il suggerimento dei giorni, centrato sulla striscia intera, copriva in parte il comando principale dell'attività aperta a lato. Ora punta al giorno scelto.
+
 Regola unica (`scansa()` in `07-rami9testi.ts`): un suggerimento uscito da sé che coprirebbe un avviso o «Leggi» si toglie prima di vedersi, non conta come letto e ci riprova al disegno dopo. Vale anche se è l'avviso ad arrivare dopo. Quello chiesto con «?» resta.
 Un avviso nuovo dentro una schermata va aggiunto a `LIBERI`, nello stesso file.
