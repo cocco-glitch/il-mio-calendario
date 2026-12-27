@@ -97,3 +97,6 @@
 
 ## 10:07Z
 - 10:07Z F: controllo negativo rosso senza cura, 0 su 6 con la cura (CI 52090217418).
+
+## 10:36Z
+- 10:36Z F: congelamento 52 su 52 con la 153 su profilo usato; rimedio non valido; la 159 sblocca 32 su 32; Drive riporta il sincronizzato 52 su 52. CI 52090217418 tutta verde.
