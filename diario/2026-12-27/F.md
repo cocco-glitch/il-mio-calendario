@@ -34,3 +34,6 @@
 
 ## 05:10Z
 - 05:09Z F: 77072368, 5ce9da3e, acfbf23a solo locali; nessun file dell'app. Aspetta l'uscita, ferma per ricalcola_ordine.
+
+## 05:20Z
+- 05:20Z F: e7805c52, uscita dopo, testo da mostrare all'utente. Due avvisi insieme occupano mezzo schermo a 360 px: si fondono dopo l'esame.
