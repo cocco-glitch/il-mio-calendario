@@ -158,3 +158,6 @@
 
 ## 15:36Z
 - UTENTE: «uso un solo account google» (R73: il caso del secondo account non tocca l'utente). Chiede la calibrazione dei tempi di studio, in coda dopo l'11/01. Verificato nel codice: esiste un solo ritmo per piano, manca per materia e contenuto.
+
+## 16:24Z
+- UTENTE: «si» alla frase unica dell'account cambiato. Mandata a E.
