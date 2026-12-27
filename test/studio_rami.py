@@ -13,20 +13,17 @@ from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
-from comune_rami import ATTESO, IN_HOME, IN_GIORNO, PRONTO, Raccolta
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO, PRONTO, Raccolta, con_lato, di_lato
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
     if not c: err.append(m)
 ACCENDI = "async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); vai('studio'); }"
-MALE = """() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
+MALE = con_lato("""() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
   for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && !e.closest('.rm-str') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2, .rm h3, .rm-radici button')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
-  // 26/12 (D, B6): la striscia usciva di 2 px. 27/12: si prova a spostarla davvero, come in home_rami; una larghezza in più che non scorre (WebKit, 414 px, testo 1,3) si stampa con le misure
-  const s0 = m.scrollLeft; m.scrollTo({ left: s0 + 99, behavior: 'instant' }); const va = m.scrollLeft - s0; m.scrollTo({ left: s0, behavior: 'instant' }); if (va <= 0 && m.scrollWidth > m.clientWidth) console.log('NON SCORRE ' + m.scrollWidth + ' su ' + m.clientWidth + ', vero ' + m.getBoundingClientRect().width.toFixed(3) + ', dentro ' + m.firstElementChild.getBoundingClientRect().width.toFixed(3));
-  if (va > 0) o.push('la pagina scorre di lato di ' + va + ' px (' + m.scrollWidth + ' su ' + m.clientWidth + ')');
-  return o; }"""
+  return o; }""")
 # [attività, giorno, ora attuale, colore, tratteggio, in ritardo]: oggi è il 13
 A = lambda f, ora=None, m=50: {'fatto': f, 'ora': ora, 'min': m}
 N = lambda f, t: [A(True, '09:00')] * f + [A(False, '09:00')] * (t - f)
@@ -46,7 +43,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     def pagina(dati=True, chiesti=None, **k):
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', **k); chiudi_rete(ctx, forza=True)
-        g = ctx.new_page(); g.on('console', lambda m: m.text.startswith('NON SCORRE') and print('  nota ' + m.text)); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+        g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         if chiesti is not None: g.on('request', lambda r: chiesti.append(r.url.split('?')[0].split('/')[-1]))
         g.clock.install(time='2027-01-11T09:20:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
         if dati:
@@ -126,6 +123,13 @@ with sync_playwright() as p:
                 ok(attesa(g.wait_for_selector, '.rm-pan' if w < 760 else '.rm-lato .rm-pan', timeout=5000), 'S11 %d px, %s, testo %s: strumenti %s' % (w, tema, sc, 'sotto l’attività' if w < 760 else 'accanto alla mappa')); rac.guarda(g, '%s %d x%s strumenti' % (tema, w, sc))
                 g.click('.rm-pn'); tit('I tuoi piani'); rac.guarda(g, '%s %d x%s piano' % (tema, w, sc)); vaia('^Tutto il piano'); tit('Tutto il piano'); rac.guarda(g, '%s %d x%s tutto' % (tema, w, sc))
     e = rac.esito(g, 64); ok(e[0], 'S11 44 px, niente fuori schermo né tagliato: 4 schermate, 4 misure, 2 temi, 2 testi', e[1])
+    # gli 8 casi rossi in WebKit nella CI di dedc2431 (27/12), coi numeri
+    def apri_studio(v):
+        barra('Studio'); g.wait_for_selector('.rm-radici')
+        if v == 'strumenti': g.click('.rm-gg [data-v="%s"]' % vk); g.wait_for_selector('.rm-pan')
+        if v in ('piano', 'tutto'): g.click('.rm-pn'); tit('I tuoi piani')
+        if v == 'tutto': vaia('^Tutto il piano'); tit('Tutto il piano')
+    d = di_lato(g, [(v, lambda v=v: apri_studio(v)) for v in ('oggi', 'strumenti', 'piano', 'tutto')]); ok(d[0], 'S11 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', d[1])
     g.set_viewport_size({'width': 360, 'height': 780}); g.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); applicaTema(); }")
     # S12: ogni riquadro di Studio porta da qualche parte
     g.evaluate("async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-9', type: 'mazzo', nome: 'Cellula' }); s({ id: 'ca-9', type: 'carta', tipo: 'base', mazzo: 'mz-9', f: 'a', r: 'b' }); s({ id: 'ap-9', type: 'appunto', titolo: 'Il cuore', testo: 'x' }); s({ id: 'lz-9', type: 'lezione', v: 1, fileId: 'x', pagine: [1], titolo: 'Lezione sola', livello: 'media', pos: 0, schermate: [{ concetto: 'c', pagine: [1], testo: 't', livello: 'media', domande: [] }] }); await Stato.scritto(); }")

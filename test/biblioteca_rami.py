@@ -9,6 +9,7 @@ Ogni riga della tabella di docs/scouting/un-solo-cervello/21-biblioteca.md si ra
 import sys, json
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune_rami import con_lato, di_lato
 srv, BASE = servi(); err = []; LUNGO = 'Introduzione alla psicologia dello sviluppo e dell’elettroencefalografia applicata, seconda edizione'
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -18,11 +19,11 @@ DATI = """async ([acceso, lungo]) => { if (acceso) localStorage.setItem('imc-ram
   L('a1', 'Atkinson e Hilgard', 'Psicologia', { indice: [{ capitolo: 'La memoria di lavoro', pagina: 12 }, { capitolo: 'Attenzione', pagina: 30 }], pdf: [{ id: 'drv-a1', nome: 'parte1.pdf', pagine: 60 }, { id: 'drv-a1b', nome: 'parte2.pdf', pagine: 60, segmentoDa: 61 }] });
   L('a2', 'Neuroscienze', 'Psicologia'); L('a3', lungo, 'Psicologia'); L('s1', 'Dispensa sparsa', '');
   for (let i = 1; i <= 12; i++) L('f' + i, 'Lecture ' + i, 'Fisica'); await Stato.scritto(); }"""
-MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
+MALE = con_lato("""() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
   for (const e of m.querySelectorAll('.rm-bi button')) { const b = v(e); if (b && !e.closest('.bib-lista, .bib-scheda, .bib-intesta') && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + e.innerText.slice(0, 24) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm-bi *')) { const b = v(e); if (b && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm-bi :is(b, small, h2)')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 24));
-  const i = document.querySelector('.rm-ing').getBoundingClientRect(); if (i.right > innerWidth + 1) o.push('ingranaggio fuori'); if (m.scrollWidth > m.clientWidth + 1) o.push('scorre di lato'); return o; }"""
+  const i = document.querySelector('.rm-ing').getBoundingClientRect(); if (i.right > innerWidth + 1) o.push('ingranaggio fuori'); return o; }""")
 # i dati che contano: tutto tranne gli orari
 REC = "() => JSON.stringify([...Stato.rec.values()].filter(r => /^(libro|cartella|posto)$/.test(r.type)).map(r => { const { updatedAt, nomeAt, padreAt, ...x } = r; return x; }).sort((a, b) => a.id < b.id ? -1 : 1), (k, v) => /^(via|dal|quando|al|.*At)$/.test(k) && typeof v === 'number' ? 0 : v)"
 with sync_playwright() as p:
@@ -150,6 +151,11 @@ with sync_playwright() as p:
                 su(g); cart(g, 'Fisica'); guarda('lista'); v(g, 'sel').click(); guarda('selezione'); v(g, 'sel').click(); su(g); n += 2
         g.context.close()
     ok(not male, 'L14 %d schermate a 320 e 360 px, testo normale e grande, chiaro e scuro' % n, '%d: %s' % (len(male), male[:12]))
+    g = apri()
+    def apri_bib(c=''):
+        g.evaluate("() => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', qui: '', libro: '', cerca: '', tab: 'panoramica', seleziona: false }); disegna(); }"); g.wait_for_selector('.rm-radici')
+        if c: cart(g, c)
+    d = di_lato(g, [('cima', apri_bib), ('riquadri', lambda: apri_bib('Psicologia')), ('lista', lambda: apri_bib('Fisica'))]); ok(d[0], 'L14 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', d[1]); g.context.close()
     for w, hh in ((820, 1180), (1180, 820)):
         g = apri(True, w, hh); cart(g, 'Fisica'); v(g, 'f2').click(); t0 = g.locator('.rm-lato').bounding_box()['y']; g.evaluate("() => { document.querySelector('main').scrollTop = 200; }"); g.wait_for_function("() => document.querySelector('main').scrollTop > 0"); d = g.evaluate("() => { const l = document.querySelector('.rm-lato').getBoundingClientRect(), r = document.querySelector('.rm-ls').getBoundingClientRect(), a = getComputedStyle(document.querySelector('.rm-rl.on')).backgroundColor, z = getComputedStyle(document.querySelector('.rm-rl:not(.on)')).backgroundColor; return [l.left >= r.right, l.top >= 0 && l.top < innerHeight / 2, a !== z, document.querySelectorAll('.rm-pan').length]; }")
         ok(d == [True, True, True, 1] and not g.evaluate(MALE), 'L14 iPad %dx%d: pannello a lato e in vista scorrendo, riga evidenziata' % (w, hh), (d, t0, g.evaluate(MALE))); g.context.close()

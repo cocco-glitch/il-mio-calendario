@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 import os, re, sys
 from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
-from comune_rami import ATTESO, IN_HOME, IN_GIORNO, PRONTO, Raccolta
+from comune_rami import ATTESO, IN_HOME, IN_GIORNO, PRONTO, Raccolta, con_lato, di_lato
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -23,13 +23,11 @@ SEMINA = """async () => { const k = ymd(oggi()), s = r => Stato.salva({ updatedA
   s({ id: 'ta-1', type: 'task', titolo: 'Stampare il programma', scadenza: k, priorita: 0, fatto: false });
   s({ id: 'ta-0', type: 'task', titolo: 'Comprare i quaderni', scadenza: ymd(piuGiorni(oggi(), -2)), priorita: 0, fatto: false }); await Stato.scritto(); }"""
 ACCENDI = "async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); vai('oggi'); }"
-MALE = """() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
+MALE = con_lato("""() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
   for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && !e.closest('.rm-str') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
-  // 26/12 (D, B6): la striscia usciva di 2 px. Si prova a scorrere davvero: a 414 px e testo 1,3 la pagina è larga 318,46 e WebKit dice scrollWidth 319, clientWidth 318 anche se niente esce
-  for (const [n, e] of [['la pagina', document.scrollingElement], ['main', m]]) { const p = e.scrollLeft; e.scrollLeft = 9999; const x = e.scrollLeft; e.scrollLeft = p; if (x >= 1) o.push(n + ' scorre di lato di ' + x + ' px: ' + e.scrollWidth + ' su ' + e.clientWidth); }
-  return o; }"""
+  return o; }""")
 with sync_playwright() as p:
     b = p.chromium.launch()
     def pagina(dati=True, **k):
@@ -115,16 +113,11 @@ with sync_playwright() as p:
                     rac.guarda(pg, '%s %dx%d x%s %s' % (tema, w, hh, sc, v))
                     if v: casa(); pg.wait_for_selector('.rm-min')
     e = rac.esito(pg, 48); ok(e[0], 'R8 44 px, niente fuori schermo né tagliato: 4 schermi, 2 temi, testo normale e grande', e[1])
-    # condizioni di D (26/12): lo stesso controllo vede un elemento largo 2 px in più e uno di 20, a testo 1 e 1,3; a 390 px (390/1,3 = 300 esatto) e a 414 (318,46) la pagina non si sposta
-    FINTO = "x => { const m = document.querySelector('main'), e = document.createElement('div'); e.id = 'finto'; m.append(e); const z = m.getBoundingClientRect().width / m.clientWidth, sx = (e.getBoundingClientRect().left - m.getBoundingClientRect().left) / z; e.style.cssText = 'height:1px;width:' + (m.clientWidth - sx + x) + 'px'; }"
-    num = "() => { const m = document.querySelector('main'), p = m.scrollLeft; m.scrollLeft = 9999; const x = m.scrollLeft; m.scrollLeft = p; return [m.scrollWidth, m.clientWidth, x]; }"; visti = []
-    for w in (390, 414):
-        for sc in (1, 1.3):
-            pg.set_viewport_size({'width': w, 'height': 896}); pg.evaluate("s => { Stato.salva({ ...imp(), tema: 'chiaro', scala: s }); applicaTema(); }", sc); casa(); pg.wait_for_selector('.rm-min'); riga = [w, sc, pg.evaluate(num)]
-            for x in (2, 20): pg.evaluate(FINTO, x); riga.append([x, pg.evaluate(num), sum('scorre di lato' in q for q in pg.evaluate(MALE))]); pg.evaluate("() => document.getElementById('finto').remove()")
-            visti.append(riga)
-    print('  misura R8 [larghezza, testo, [scrollWidth, clientWidth, scrollLeft], difetti finti]', visti)
-    ok(all(v[2][2] == 0 and all(f[2] == 1 for f in v[3:]) for v in visti), 'R8 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', visti)
+    # condizioni di D (26 e 27/12): a 390 px (390/1,3 = 300 esatto) e a 414 (318,46) la pagina non si sposta, e un elemento di 2 o 20 px di troppo si vede
+    def apri_home(v=''):
+        casa(); pg.wait_for_selector('.rm-min')
+        if v: ramo(v); pg.wait_for_selector('.rm-su')
+    d = di_lato(pg, [('Home', apri_home), ('Oggi', lambda: apri_home('^Oggi')), ('Esame', lambda: apri_home('^Esame'))], ((390, 1), (390, 1.3), (414, 1), (414, 1.3))); ok(d[0], 'R8 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', d[1])
     pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); }"); casa(); pg.wait_for_selector('.rm-min')
     u = pg.evaluate(ATTESO); pg.evaluate(PRONTO, [u['id'], False, True]); casa(); pg.wait_for_selector('.rm-min'); pg.get_by_role('button', name='50 minuti').click(); pg.wait_for_selector('[aria-label="50 minuti"][aria-pressed=true]'); prima = pg.inner_text('.capo .rm-tx b'); sc0 = pg.evaluate("() => RamiPezzi.via().join()"); pg.get_by_role('button', name='Inizia', exact=True).click(); pg.wait_for_function('() => Timer.attivo()'); s = pg.evaluate("() => { const t = JSON.parse(localStorage.getItem('imc-timer')); return [t.durata, t.k, t.titolo]; }")
     ok(s[0] == 50 and u['id'].endswith('|' + s[1]) and s[2] == prima, 'R7 «Inizia» avvia 50 minuti proprio su quella: «%s»' % prima, [s, u])

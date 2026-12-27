@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa
-from comune_rami import Raccolta
+from comune_rami import Raccolta, con_lato, di_lato
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -25,7 +25,7 @@ CAMBIA = {'Barra e vista iniziale': 'Barra e vista iniziale', 'Tema': 'Automatic
 TITOLI = ('Spiegazioni AI', 'Claude (Anthropic)')   # i titoli delle parti che oggi si piegano: qui sono pagine
 # il foglio di oggi si apre dopo il tocco: qui conta solo il suo pulsante, il contenuto lo prova I12
 DOPPI = ('Il tuo Wind', 'Carattere di Wind', '＋ Crea piano')
-MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
+MALE = con_lato("""() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
   for (const e of document.querySelectorAll('.rm-im :is(button, .riga, .widget-riga, summary, select, textarea, input:not([type=checkbox]), .interruttore input, label:not(.interruttore):has([type=checkbox])), .testata button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.innerText || e.ariaLabel || e.className || e.type || "").slice(0, 24) + " " + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of document.querySelectorAll('.rm-im *, .testata *')) { const b = v(e); if (b && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of document.querySelectorAll('.rm-im :is(b, small, h2, output, .riga-eti, .nome, .rm-tema button, .rm-radici button)')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 24));
@@ -35,7 +35,7 @@ MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); 
   for (const e of document.querySelectorAll('.rm-li :is(.riga-eti, .nome)')) { const t = R(e).getBoundingClientRect(), c = e.nextElementSibling && v(e.nextElementSibling); if (c && t.right > c.left + 1 && t.bottom > c.top + 1 && t.top < c.bottom - 1) o.push('coperto ' + e.textContent.slice(0, 24)); }
   for (const e of document.querySelectorAll('.rm-im :is(.rm-b b, .rm-b small, .rm-k), .testata h1')) for (const n of [...e.childNodes].filter(n => n.nodeType === 3)) for (const w of n.data.matchAll(/[^ ]+/g)) { const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length); if (new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push('spezzato ' + w[0]); }
   for (const e of document.querySelectorAll('.rm-tema button')) { const g = R(e.lastChild).getBoundingClientRect(), b = v(e); if (b && (g.left < b.left + 1 || g.right > b.right - 1)) o.push('al bordo ' + e.textContent); }
-  const p = m.scrollLeft; m.scrollLeft = 9999; if (m.scrollLeft >= 1) o.push('scorre di lato di ' + m.scrollLeft); m.scrollLeft = p; return o; }"""
+  return o; }""")
 with sync_playwright() as p:
     b = p.chromium.launch()
     def apri(acceso=True, w=360, hh=780, chiave=True, ruolo='ospite'):
@@ -185,6 +185,8 @@ with sync_playwright() as p:
             g.evaluate("l => RamiPezzi.vaiA(l ? l.split('/') : [])", l); g.evaluate(DUE); rac.guarda(g, '%d %s x%s %s' % (w, tema, sc, l))
             if w == 360 and sc == 1: tante[l] = g.evaluate("() => [...document.querySelectorAll('.rm-li')].reduce((a, l) => a + [...l.children].filter(e => e.getBoundingClientRect().height && !e.matches('.tenue')).length, 0)")
     e = rac.esito(g, 7 * len(LIV), '.rm-im button'); ok(e[0], 'I9 niente piccolo, fuori, tagliato o sovrapposto: 7 schermi per %d livelli' % len(LIV), e[1]); ok(max(tante.values()) <= 7 and max(tante.values()) > 3, 'I9 al più 7 righe per livello', tante)
+    def apri_imp(l): g.evaluate("l => { vai('altro'); RamiPezzi.vaiA(l ? l.split('/') : []); }", l); g.evaluate(DUE)
+    d = di_lato(g, [(l or 'mappa', lambda l=l: apri_imp(l)) for l in LIV]); ok(d[0], 'I9 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', d[1]); g.set_viewport_size({'width': 1180, 'height': 820})
     g.evaluate("() => RamiPezzi.vaiA([])"); y = g.evaluate("() => [document.querySelectorAll('.rm-du > div').length, document.querySelector('.rm-dx h2').textContent, !!document.querySelector('.indietro')]"); ok(y == [2, 'Aspetto', False], 'I9 su schermo largo mappa e ramo stanno insieme', y)
     g.locator('.rm-radici button', has_text='Layout').click(); ok(attesa(g.wait_for_function, "() => !document.querySelector('.rm-im') && !document.querySelector('.rm-ing') && localStorage.getItem('imc-rami') === null", timeout=5000), 'I8 «Layout» riporta a quello di prima')
     print('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)); b.close()

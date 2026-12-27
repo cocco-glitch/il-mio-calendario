@@ -7,7 +7,7 @@
 import time
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa, dito
-from comune_rami import Raccolta
+from comune_rami import Raccolta, con_lato, di_lato
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -15,12 +15,12 @@ def ok(c, m, d=''):
 FINTA = """() => { Object.defineProperty(IA, 'unaChiave', { get: () => !window.__senza, configurable: true }); window.__inv = [];
   IA.chiedi = async m => { __inv.push(m.slice(1)); if (window.__attendi) await new Promise(r => { window.__via = r; }); const u = JSON.stringify(m[m.length - 1].content).split('RICHIESTA')[1] || '';
     return { j: /quiz/i.test(u) ? { risposta: 'Posso prepararlo.', azioni: [{ tipo: 'quiz', argomento: 'Ciclo di Krebs' }] } : { risposta: 'Risposta a ' + u.slice(2, 40).replace(/["\\\\]/g, '') }, modello: 'finto', prov: 'claude' }; }; }"""
-MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
+MALE = con_lato("""() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
   for (const e of document.querySelectorAll('.rm-w :is(button, summary, label), .testata button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.innerText || e.ariaLabel || '').slice(0, 24) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of document.querySelectorAll('.rm-w *, .testata *')) { const b = v(e); if (b && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of document.querySelectorAll('.rm-w :is(b, small, h2, .masc-msg)')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 24));
   const c = document.querySelector('.rm-ch .rm-cam')?.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); if (c && innerWidth < 900 && (c.bottom > t.top || t.top - c.bottom > 100)) o.push('campo lontano o coperto dalla barra ' + Math.round(t.top - c.bottom));
-  if (m.scrollWidth > m.clientWidth + 1) o.push('scorre di lato'); return o; }"""
+  return o; }""")
 with sync_playwright() as p:
     b = p.chromium.launch()
     def contesto(w=360, hh=780, acceso=True):
@@ -128,5 +128,7 @@ with sync_playwright() as p:
         for tema, sc in (('chiaro', 1), ('scuro', 1), ('chiaro', 1.5)):
             g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, sc])
             for liv in ([], ['chat'], ['chats'], ['car'], ['nov'], ['guida']): g.evaluate("l => { UI.scheda = 'wind'; RamiPezzi.vaiA(l); }", liv); g.wait_for_selector('.rm-w'); rac.guarda(g, '%d %s %s %s' % (w, tema, sc, liv))
+    def apri_wind(l): g.evaluate("l => { UI.scheda = 'wind'; RamiPezzi.vaiA(l); }", l); g.wait_for_selector('.rm-w')
+    d = di_lato(g, [(l[0] if l else 'mappa', lambda l=l: apri_wind(l)) for l in ([], ['chat'], ['chats'], ['car'], ['nov'], ['guida'])]); ok(d[0], 'W13 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', d[1])
     g.set_viewport_size({'width': 360, 'height': 780}); g.evaluate("() => { Stato.salva({ ...imp(), tema: 'chiaro', scala: 1 }); applicaTema(); RamiPezzi.vaiA([]); }"); e = rac.esito(g, 72, '.rm-w .rm-radici button'); ok(e[0], 'W13 44 px, niente fuori né tagliato: 4 schermi, 2 temi, testo normale e grande, 6 livelli', e[1]); c.close(); b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); raise SystemExit(1 if err else 0)

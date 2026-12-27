@@ -14,19 +14,19 @@ from playwright.sync_api import sync_playwright
 import re
 from comune import servi, ruolo_url, chiudi_rete, dito
 from comune_ricalcola import CREA
-from comune_rami import Raccolta
+from comune_rami import Raccolta, con_lato, di_lato
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
     if not c: err.append(m)
 ACCENDI = "async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); localStorage.setItem('imc-rami', '1'); vai('cal', 'mese', oggi()); }"
-MALE = r"""() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
+MALE = con_lato(r"""() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [];
   for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2, .segmenti button')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
   // una parola al massimo su tre righe: col testo grande due colonne la scrivevano una lettera per riga
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2')) for (const n of e.childNodes) if (n.nodeType === 3) for (const w of n.data.matchAll(/[\p{L}]{4,}/gu)) { const r = document.createRange(); r.setStart(n, w.index); r.setEnd(n, w.index + w[0].length); if (new Set([...r.getClientRects()].map(q => Math.round(q.top))).size > 3) o.push('una lettera per riga ' + w[0]); }
-  if (m.scrollWidth > m.clientWidth + 1) o.push('la pagina scorre di lato'); return o; }"""
+  return o; }""")
 SEMINA = """async () => { const z = r => Stato.salva({ updatedAt: 0, ...r }, true), e = (id, titolo, inizio, fine, x = {}) => z({ id, type: 'evento', titolo, inizio, fine, tuttoIlGiorno: false, categoriaId: 'cat-salute', ...x }), t = (id, titolo, scadenza, x = {}) => z({ id, type: 'task', titolo, scadenza, priorita: 0, fatto: false, ...x });
   z({ id: 'es-1', type: 'esame', nome: 'Test di prova', data: '2027-01-27', materie: ['BIO', 'CHI'] }); z({ id: 'cat-via', type: 'categoria', nome: 'Nascosta', colore: '#888888', visibile: false, ordine: 99 });
   e('pal', 'Palestra', '2026-12-01T18:00', '2026-12-01T19:30', { rrule: { freq: 'W', interval: 1, byday: [1, 3] } }); e('via', 'Viaggio', '2027-01-22T00:00', '2027-01-24T23:59', { tuttoIlGiorno: true }); e('not', 'Turno di notte', '2027-01-15T22:00', '2027-01-16T06:00', { luogo: 'Reparto' });
@@ -144,6 +144,7 @@ with sync_playwright() as p:
                     # al 200% (oltre il massimo dell'app, 125%) un giorno non può stare in 44 px di larghezza: almeno 24
                     rac.tieni = lambda x, q=scala: q < 2 or not int((re.search(r' (\d+)x\d+$', x) or [0, 0])[1]) >= 24; rac.guarda(g, '%d %s %s %s' % (w, tema, scala, v))
     rac.tieni = lambda x: True; e = rac.esito(g, 54); ok(e[0], 'C13 54 schermate: 44 px, niente fuori né tagliato', e[1])
+    d = di_lato(g, [(v, lambda v=v: vista(v)) for v in ('Mese', 'Settimana', 'Da fare')]); ok(d[0], 'C13 la pagina non si sposta di lato; con un elemento di 2 o 20 px in più il controllo lo vede', d[1])
     # C14: la regola è quella di Oggi in studioDiOggi(), rifatta qui: attività di studio, senza servizio, senza le speciali che non si avviano
     CONTO = '''() => { const o = { giorni: 0, voci: 0, conta: 0, fuori: 0, male: [], con: '', soli: '' }, k = ymd(oggi()), id = l => l.map(x => x.p.id + x.v.k).sort().join(' ');
       for (let g = daYmd('2026-12-01'); ymd(g) <= '2027-02-28'; g = piuGiorni(g, 1)) { const d = ymd(g), tutte = Studio.vociDelGiorno(g); if (!tutte.length) continue; o.giorni++; const st = tutte.filter(x => eStudio(x.v) && !/~(DIP|OFF)~/.test(x.v.k));
