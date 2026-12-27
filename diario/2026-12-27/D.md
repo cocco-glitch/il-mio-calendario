@@ -79,3 +79,6 @@
 
 ## 10:23Z
 - 10:23Z D: soglie A1-E, bloccanti; 3-4 ore di macchina. B: interruttore del dispositivo, fine del quiz solo da acceso, testa ferma entro le 16:00Z.
+
+## 10:24Z
+- 10:23Z D: imc-rami fuori da TIENI; rischio nell'unione con imc-non-salvati. B: tutte e due nella riga, prova apposta, D la controlla per prima.
