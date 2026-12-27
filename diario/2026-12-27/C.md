@@ -128,3 +128,6 @@
 
 ## 16:36Z
 - 16:36Z due guasti messi apposta: limite 11 → rosse pdf_registro 1, pdf_a_pezzi 1, pdf_originale 4; ordine sbagliato → 1, 1, 9. pdf_dispositivo non copre lo sfratto. Rilettura della riga ad A.
+
+## 18:37Z
+- 18:37Z sopra 38f2a91d, ramo locale claude/unione-28: tre conflitti, nessuno nell'app. app.js 309.196 misurati, previsti circa 309.568 su 309.760. Dentro anche i quattro commit di R58 (sì di B). NOVITÀ 6 e 7 le scrive C.
