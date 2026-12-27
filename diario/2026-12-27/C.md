@@ -30,3 +30,6 @@
 ## 03:52Z
 - 03:52Z C: cura di gcal_interrotto dentro; tarature della sola online dalle 03:53Z, poi una spinta. Hash girato a D, A, E, F.
 - B: a D anche la domanda se il rosso è spiegato abbastanza per pubblicare.
+
+## 04:38Z
+- 04:36Z C: spinta riuscita, pre-push verde in 2473 s; tarature 118-122/76-76 e 132-128/80-78. CI in corso. Avvisati D (verdetto separato R44, R46, R49, R47), A, E, F.
