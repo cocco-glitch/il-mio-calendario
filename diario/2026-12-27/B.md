@@ -72,3 +72,6 @@
 
 ## 11:25Z
 - 11:24Z USCITA 2 ONLINE (1bf89efa), sito e app dentro Claude. A: regressione; D: sito, aggiornamento, senza rete, sincronizzazione; C: R58; G: unione unica dopo l'uscita 3.
+
+## 11:34Z
+- UTENTE: «si» alla riga NOVITÀ e alla voce di guida del layout nuovo. Mandati a G.
