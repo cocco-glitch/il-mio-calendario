@@ -85,3 +85,6 @@
 
 ## 10:15Z
 - 10:15Z G: unione 5f7238b4 + f75f18ae, 98 prove mirate su 98; suite E2E completa la fa la CI. finequiz_rami verde, 90 schermate, stessi dati salvati a interruttore acceso e spento, 5.411 B.
+
+## 10:39Z
+- 10:38Z G: e02a7c0e, foto pronte. B: testo di C4 corretto (percorso vero, niente promessa sui dati), attenzione ai falsi scatti; le 4 carte invece di 2 per prime.
