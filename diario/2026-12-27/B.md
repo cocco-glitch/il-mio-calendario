@@ -138,3 +138,7 @@
 
 ## 14:45Z
 - UTENTE: «se tutto pronto aderirei anche a metterlo online oggi se possibile». Condizioni invariate; pacchetto preparato in anticipo, non pubblicato.
+
+## 14:49Z
+- 14:47Z main = e51bfca0, pre-push verde in 900 s; CI di main verde, sito in arrivo.
+- Handoff in bozza aggiornato; su Drive lo sostituisco una volta sola, dopo il layout.
