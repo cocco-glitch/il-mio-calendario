@@ -14,3 +14,6 @@
 
 ## 01:39Z
 - 01:39Z D: W3 sì su a2b68527, da 0/16 a 16/16. W4 ritirata per 1-39 px: contraddizione fra due soglie, scritta come tale. Impostazioni confermate.
+
+## 02:16Z
+- 02:16Z D: AV1-AV4 bloccanti, AV5 no, AV6 spento identico; fissate prima della cura. Precisa che I1-I8 copre i comandi, non gli avvisi. Sulla velocità: non alzare il limite, servirebbe un confronto alternato di almeno 30 coppie.
