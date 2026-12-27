@@ -27,7 +27,9 @@ with sync_playwright() as p:
     r = rami(g); ok(tit(g) == 'Risultato' and r == ['Da rivedere / 2 domande / Con la spiegazione', 'Consolida / 2 carte, 1 min / Consigliato', 'Rifai / Tutto il quiz / 6 domande', 'Domande / Esporta / O aggiungine una'], 'F2 la mappa: «Risultato» e i quattro rami', [tit(g), r])
     ok(esi(g).startswith('4 su 6 67% giuste 2 illusioni: risposta sicura, ma sbagliata.') and esi(g).endswith('Rifai i 2 errori'), 'F2 esito: numeri, illusioni, «Rifai i 2 errori»', esi(g))
     n = g.evaluate("() => [...document.querySelectorAll('.rm-fq :is(button, summary)')].filter(e => e.checkVisibility()).length"); ok(n == 5, 'F2 cinque pulsanti sotto la testata, non undici', n)
-    s = g.inner_text('.fq-sta'); ok('Punto debole: Sbarramento. 4 giuste e sicure, 4 di fila, ripasso più lontano fra 16 giorni.' in s and g.locator('.qz-traguardi').count() == 0, 'F2 com’è andata: livelli e una riga sola', s)
+    # 28/12: nei 14 giorni prima di un esame noto l'app tiene la ritenzione a 0,95 e gli intervalli si accorciano (Ripassi.ritenzione): 16 giorni sempre, dal 28/12 era rosso
+    rit = g.evaluate("() => Ripassi.ritenzione(ymd(oggi()))"); lontano = {0.9: 16, 0.95: 7}.get(rit)
+    s = g.inner_text('.fq-sta'); ok(lontano and 'Punto debole: Sbarramento. 4 giuste e sicure, 4 di fila, ripasso più lontano fra %d giorni.' % lontano in s and g.locator('.qz-traguardi').count() == 0, 'F2 com’è andata: livelli e una riga sola', (rit, s))
     a, z = v.evaluate(COMANDI), g.evaluate(COMANDI); ok(a == z and len(a) >= 11, 'F3 gli stessi comandi di oggi, uno per uno (%d)' % len(a), [set(a) ^ set(z), len(a)])
     a, z = v.evaluate(DATI), g.evaluate(DATI); ok(a == z, 'F3 gli stessi dati salvati', [a[:300], z[:300]]); v.context.close()
     # F4
