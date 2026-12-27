@@ -47,7 +47,7 @@ with sync_playwright() as p:
     # memoria piena nel salvataggio dei record (transazione IndexedDB annullata con QuotaExceededError)
     pg.evaluate("""() => { const orig = IDBDatabase.prototype.transaction;
       IDBDatabase.prototype.transaction = function (...a) { const tx = orig.apply(this, a);
-        if (a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(tx, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); setTimeout(() => { try { tx.abort(); } catch (_) {} }, 0); }
+        if (a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(tx, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); queueMicrotask(() => { try { tx.abort(); } catch (_) {} }); }
         return tx; };
       vai('oggi'); Stato.salva({ id: 'prova-piena', type: 'task', updatedAt: 0, titolo: 'prova', fatto: false }); }""")
     pg.wait_for_selector('#avvisi .avviso:has-text("Memoria del dispositivo piena")', timeout=8000)
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     av.locator('.avviso-azione').click()
     ok(attesa(lambda: pg.wait_for_selector('.spazio')), '«Apri» porta allo spazio in Dati e backup')
     # 26/12, misurato su un disco da 60 MB riempito davvero: a 0 byte cade già l'APERTURA dell'archivio; un record grande dà DataError
-    for caso, come in (('un record grande che non ci sta (DataError)', "const orig = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const tx = orig.apply(this, a); if (a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(tx, 'error', { get: () => new DOMException('Failed to write blobs (IOError)', 'DataError') }); setTimeout(() => { try { tx.abort(); } catch (_) {} }, 0); } return tx; };"),
+    for caso, come in (('un record grande che non ci sta (DataError)', "const orig = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const tx = orig.apply(this, a); if (a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(tx, 'error', { get: () => new DOMException('Failed to write blobs (IOError)', 'DataError') }); queueMicrotask(() => { try { tx.abort(); } catch (_) {} }); } return tx; };"),
                        ("l'archivio che non si apre più", "IDBDatabase.prototype.transaction = () => { throw new DOMException('chiusa dal sistema', 'InvalidStateError'); }; indexedDB.open = () => { const q = { error: new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError') }; setTimeout(() => q.onerror && q.onerror(new Event('error')), 0); return q; };")):
         q = ctx.new_page(); q.on('pageerror', lambda e: perr.append(str(e))); q.goto(ruolo_url(BASE + 'index.html', 'owner')); q.wait_for_selector('.tabbar'); q.evaluate('() => Stato.scritto()')
         q.evaluate("() => { window.__t = IDBDatabase.prototype.transaction; window.__o = indexedDB.open.bind(indexedDB); " + come + " void Stato.salva({ id: 'prova-piena-2', type: 'task', updatedAt: 0, titolo: 'prova', fatto: false }); }")

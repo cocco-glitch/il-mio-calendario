@@ -58,11 +58,12 @@ with sync_playwright() as p:
     # 2. Connessione chiusa a metà scrittura: la transazione viene annullata, la scrittura si rifà una volta su una connessione nuova
     pg.evaluate("""() => { const t = IDBDatabase.prototype.transaction; let colpo = true;
       IDBDatabase.prototype.transaction = function (s, m) { const tx = t.call(this, s, m);
-        if (colpo && s === 'records' && m === 'readwrite') { colpo = false; const d = this; window.__colpo = JSON.stringify(s); setTimeout(() => { try { tx.abort(); } catch (_) {} d.close(); }); }
+        if (colpo && s === 'records' && m === 'readwrite') { colpo = false; const d = this; window.__colpo = JSON.stringify(s); tx.addEventListener('abort', () => { window.__annullata = true; }); queueMicrotask(() => { try { tx.abort(); } catch (_) {} d.close(); }); }
         return tx; }; }""")
     pg.evaluate('window.__colpo = null')
     r = pg.evaluate(PROVA.replace('await f()', "await DB.salva([(" + REC + ")('idb-meta')])"))
     ok(pg.evaluate('window.__colpo') == '"records"', 'la chiusura a metà ha colpito proprio questa scrittura')
+    ok(pg.evaluate('window.__annullata') is True, 'la scrittura è stata annullata davvero, prima di finire')   # 27/12: con l'annullamento in ritardo la scrittura era già sul disco, e la prova restava verde senza provare niente
     ok('e' not in r and pg.evaluate(IN_IDB, 'idb-meta') == 'Titolo idb-meta', 'chiusura a metà scrittura: rifatta su una connessione nuova (%s)' % r.get('e', 'ok'))
 
     # 3. Coda quiz (chunk strumenti-quiz.js)
