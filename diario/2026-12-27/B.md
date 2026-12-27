@@ -111,3 +111,7 @@
 
 ## 13:12Z
 - UTENTE: «si», la pagina di prova ora si apre. Causa confermata sul dispositivo vero: funzioni già chiuse da Claude.
+
+## 13:25Z
+- 13:20Z CI 52114345469 su 54acdb32: Fumo WebKit rosso, solo esci_mentre_registra (A, B, D: 0 registrazioni nell'archivio). Uscita 3 FERMA.
+- Ipotesi di B, da provare: contesto temporaneo di Playwright che rifiuta i Blob in IndexedDB. A E: errore vero, contesto persistente, controprova senza app, confronto con main.
