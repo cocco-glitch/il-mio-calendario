@@ -73,3 +73,6 @@
 - 09:51Z D: rosso di guasto_una_volta spiegato, 18 su 18 forzando il ritardo, anche sulla versione online. Il sì torna se cambia solo quel test, dist uguale e CI tutta verde.
 - 09:48Z UTENTE: «sì a tutte e tre, pubblica solo se è tutto verde», poi ha interrotto. B non ha avviato niente su quel sì: conferma chiesta.
 - 09:48Z E: uscita 3 portata su f75f18ae, 4109b04e in spinta.
+
+## 10:18Z
+- 10:18Z D: SÌ, valido solo con la CI 52093228252 tutta verde. 387 file, 0 diversi; C10 causa confermata (p = 0,0011; casi naturali con la cura solo 6, prova più forte il forzato 8/8 contro 0/8). Le quattro prove di sync non hanno la stessa corsa. Uscita 3: guarderà per prima la modifica a deploy-pages.yml.
