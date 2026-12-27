@@ -28,3 +28,6 @@
 ## 04:54Z
 - 04:54Z F: se Safari dà un errore diverso l'app non dice «memoria piena», ma tiene la modifica e riprova. Catena: tutti i giri fatti finora come e769cf1b, 0 perdite.
 - B: prima il dato in WebKit, poi eventualmente la cura; non ferma l'uscita.
+
+## 05:01Z
+- 05:00Z F: giri lunghi R44 e campione R47 finiti, 0 perdite. Limite: finestra con la versione vecchia accanto, 16 su 16. Poi R62, senza spingere fino all'uscita.
