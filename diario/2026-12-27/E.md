@@ -104,3 +104,6 @@
 
 ## 16:43Z
 - 16:43Z 1c334982, gruppo fisso verde tranne un tetto, poi alzato. Foto a 360 px mandate all'utente da E.
+
+## 17:18Z
+- 17:18Z code foto e audio, chat e firma ora provate e non solo lette. Gruppo fisso 52 su 54, i 2 rossi erano attese fisse sulla prova nuova, corrette.
