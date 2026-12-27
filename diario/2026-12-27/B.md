@@ -38,3 +38,6 @@
 
 ## 06:04Z
 - 06:04Z B: letto il registro. R44 in WebKit: avviso sì, copia no. Può essere una perdita vera sul motore dell'iPhone. Causa a F (ferma R63), lettura a D, nessun rilancio.
+
+## 06:35Z
+- 06:35Z B: RIEPILOGO riscritto con stato, uscita 3, domande e cose da dire. Prossimo controllo 07:50Z.
