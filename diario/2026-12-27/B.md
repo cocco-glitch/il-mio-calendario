@@ -4,3 +4,6 @@
 
 ## 00:31Z
 - B: CI completa di e769cf1b (R44 e R47 di F) TUTTA VERDE, WebKit compreso.
+
+## 01:11Z
+- 01:11Z B: CI di a2b68527 tutta verde, WebKit compreso (Home, Studio, Calendario, Biblioteca, Wind, Impostazioni). A G: spinta di 690ff2db e elenco di che cosa manca a N59.
