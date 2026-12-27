@@ -110,3 +110,6 @@
 
 ## 13:58Z
 - 13:58Z 79e03555, nessun conflitto. Dopo uscita 3 e layout C unisce R55, R71 e la prova di R70 in una testa sola.
+
+## 14:58Z
+- 14:58Z buco trovato grazie ai criteri di A, da riprodurre; cura con id@modifiedTime, dopo la lettura di A.
