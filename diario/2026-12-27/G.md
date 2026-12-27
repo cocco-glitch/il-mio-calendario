@@ -125,3 +125,6 @@
 
 ## 14:57Z
 - 14:57Z nessuna schermata vuota: la sezione torna a quella vecchia, nessun dato toccato. B: niente file condivisi, per non rischiare di riscrivere record. Niente push, previsto 15:45Z.
+
+## 15:19Z
+- 15:18Z 8f172b49 sopra 38f2a91d. Difetto già online trovato con la stessa prova: Biblioteca intera giù per un solo record rovinato; patch pronta, dopo l'11/01 salvo che capiti all'utente.
