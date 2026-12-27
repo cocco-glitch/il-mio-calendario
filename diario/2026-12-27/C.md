@@ -96,3 +96,6 @@
 
 ## 12:04Z
 - 12:03Z C: R58 d8d66156 su GitHub, pre-push verde. R55 scritta in locale, +109 B, 0 perdite nella prova; esce dopo il layout col sì dell'utente. B: tetto invariato, sta nei 301,75 KB del layout.
+
+## 12:09Z
+- 12:09Z C: b539eaed in spinta (R58, velocità mai saltata, controlli brevi prima e fermata immediata). Solo file dei controlli, nessuna prova tolta. CI in attesa. R55: gruppo Node 54 su 54, da riportare su 54acdb32.
