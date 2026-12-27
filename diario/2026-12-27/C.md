@@ -62,3 +62,6 @@
 ## 07:44Z
 - 07:45Z C: spinta di 463fae0f, 196 E2E e 47 Node, fine attesa 08:10-08:30Z; le 25 in più NON fatte, le copre la CI.
 - B: E porta R54, R60, R64, R65 su 463fae0f in locale; A rifà la regressione dei file sulla cura nuova.
+
+## 08:05Z
+- 08:05Z C: 463fae0f sul ramo dell'uscita, pre-push verde in 21 minuti (201 prove, 47 Node, velocità alla misura 1). INTERMEDIO, da non pubblicare. Aspetta secondo commit di F, privacy di D, via di B.
