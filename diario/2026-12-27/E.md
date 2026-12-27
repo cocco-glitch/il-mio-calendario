@@ -5,3 +5,6 @@
 ## 04:41Z
 - 04:40Z E: 07-audiodrive.ts riletto, nessuna perdita nel file; una stretta in 07-copievere.ts, 3 su 3, meno grave dell'online. Cura provata.
 - B: non ferma l'uscita (online è peggio), va con R54; le soglie le decide D.
+
+## 05:00Z
+- 05:00Z E: 41/41 prove dell'uscita coi pezzi a 150 ms su 749e51c2; R54 e R60 insieme in locale; ora i casi di D senza mis e il costo con 1.100 file.
