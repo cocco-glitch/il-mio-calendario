@@ -46,3 +46,59 @@ Resta un difetto: alcuni dicono «Altro › …», una strada che nel layout nuo
 - La prima tabella delle funzioni non li aveva visti perché contava i **comandi** (ogni pulsante di «Gestisci» c'è). Un testo che compare da solo non è un comando.
 - Regola per la cura: non si spostano uno per uno. Una funzione sola raccoglie gli avvisi del piano; Studio e «Il piano» leggono la stessa, e la prova confronta le due liste (oggi e nuovo) con gli stessi dati.
 - I testi e i pulsanti sono quelli di oggi (AV3). Con dati veri insieme ne escono al più 3 in Studio (n. 1, 2, 3), quindi il raggruppamento di AV5 non serve; n. 5 e 6 stanno solo in «Il piano».
+
+---
+
+## Confronto con la tabella di D (103 righe), fatto dopo
+
+D ha chiuso la sua senza guardare questa. Le righe qui sotto sono di `ae34fe4f`. Conto le **voci**, non le righe.
+**Come provocarlo** serve al campione che D prova sullo schermo.
+
+### Voci sue che nella mia tabella ci sono già
+`08-viste:185,187,196,220,243` · `07-pianiai:206,221,239,247` · `07-esami:58` · `07-studio:929,1017` · `07-generatore:62` · `importacarte:212` · `07-carte:383` · `08-sicuro:45,49` · `bibliotecapagina:165,188,213,215,292,297` · `09-main:252,267,623`.
+
+### Voci sue che mi mancavano
+
+| Voce di D | Che cos'è | Esito nel layout nuovo | Come provocarlo |
+|---|---|---|---|
+| `studionuovo:164`, `07-extra:61` | «N domande da approvare» (scritte dall'AI) | **PERSA** con «Studio unico» acceso → curata: blocco in Studio › Materiali | due record `propq` |
+| `07-studio:833` | «da controllare» accanto alle pagine della singola voce | non si vede sulla voce, ma lo stesso motivo è in cima a Studio (n. 2) e «Controlla» elenca gli argomenti toccati. Non lo ripeto: sarebbe doppio (AV4). Avviare la voce passa comunque da «Libro e pagine» (`07-extra.ts:712`) | PDF sostituito con un altro numero di pagine |
+| `07-studio:1062`, `:1075` | «In ritardo» sulla voce, «da recuperare» sui giorni passati | a posto: «In ritardo» in «Rimaste indietro» (Home e Studio), cerchio tratteggiato col numero a voce | una voce di ieri non fatta |
+| `07-coda:190-192` | «+N oltre il tetto: tornano nei prossimi giorni» | a posto: Ripassa › ripassi di oggi, «N nei prossimi giorni» (`07-rami2voci.ts:47`) | più ripassi del tetto di 30 min |
+| `07-pianiai:236` | De-load fino al… | più lontano (Vedi tutto il piano); alla partenza c'è l'avviso a comparsa. Va con «L2» nel pezzo dei testi | `deload.attivo` nel piano |
+| `08-viste:140`, `:579` | scadenza in rosso, gruppo «Scaduti» in Promemoria | a posto: stessa riga e stessa pagina; Calendario › Da fare ha «N scaduti» | promemoria di ieri |
+| `08-viste:92` | «Sezione non disponibile» + «Riprova» | a posto: funzione comune; i pezzi nuovi hanno il loro avviso (prova `moduli_mancanti`) | rete ferma, primo accesso |
+| `08-viste:719`, `:675` | stato di Google Drive | a posto: Impostazioni, primo blocco, e Dati e copie | uscire da Drive |
+| `08-viste:668`, `:686` | dove si salva, «anteprima di prova» | a posto: Impostazioni › Dati e copie › Spazio (le righe si spostano, quelle sconosciute vanno in fondo: `impostazioni_rami`) | finestra privata |
+| `08-viste:698` | «Problemi tecnici (N)» | a posto: Impostazioni, in fondo, «Problemi», col numero a voce | un errore nel registro |
+| `07-spazio:12,25,33-36,46` | spazio quasi pieno, PDF solo qui, immagini in attesa | a posto: Impostazioni › Dati e copie › Spazio, stesso disegno | un PDF solo locale |
+| `07-carte:579` | taratura dei ripassi | a posto: Studio › Ripassa › Mazzi (stessa pagina) | — |
+| `07-extra:48,60` | «Da rifare · N», «Domande sbagliate · N» | a posto: Studio › Ripassa, blocco «Da rifare» col numero | domanda sbagliata |
+| `07-extra:294,298,319,364,246`, `padronanzaui:44` | ritardo, ricordo a rischio, esami senza voto, concetti da sistemare | a posto: stessa pagina, da «Il piano › Memoria» ed «Esami» | — |
+| `bibliotecapagina:172` | «Pronto per Claude» o «Prepara» | a posto: libro aperto | libro senza testo su Drive |
+| `bibliotecapagina:278,296` | voci dell'indice fuori ordine, indice con i capitoli | a posto: libro › Argomenti (stessa funzione) | indice con pagine che tornano indietro |
+| `legami:79-86` | la fonte e gli argomenti del piano | un tocco più lontano: libro › «Usato da», che dice «Niente, per ora». Non è urgente: spiega perché manca un collegamento, non chiede un gesto | libro in inglese, piano in italiano |
+| `bibliotecaviste:36` | «Da completare in Claude» | a posto: libro aperto, stesso riquadro | scheda incompleta |
+| `bibliotecaviste:83`, `07-studio:868`, `07-studio:484` | comparse | comuni ai due layout | — |
+| `preparatutti:116,133` | «Preparazione interrotta», pillola | a posto: Biblioteca, riga «Prepara tutti»; la pillola è comune | fermare a metà |
+| globali sui dati (`09-main`, `03-modello`, `01-util`, `06-drive`, `06-blocco`, `audio`) e gli altri globali mandati da D | comparse, pillole, schermate intere | comuni: `avviso()` e la pillola non dipendono dal layout. **Da provare**: che la barra nuova e il campo di Wind non li coprano | `avviso('prova', 0)` |
+
+### Esito
+- La mia tabella era incompleta: una voce persa in più. In tutto **6 persi** e **5 più lontani** (6, 16, 17, De-load, legami).
+- Le altre voci di D erano già a posto per il codice. «A posto per il codice» non vuol dire provato: lo prova D a campione.
+
+## La cura (prova `test/avvisi_rami.py`)
+
+| Avviso | Dove si vede adesso |
+|---|---|
+| 1 carico, 3 fuori calendario | Il piano, in cima, testo e pulsanti di oggi; in Studio «Da guardare nel piano · 3 giorni pesanti, 4 attività fuori calendario» |
+| 2 PDF cambiato | Studio, in cima, con «Controlla»; anche in cima al piano |
+| 4 dati solo qui | Studio senza piani, in cima |
+| 5 esame passato | Il piano, un blocco col testo di oggi; se tutti i piani sono passati, anche nella riga di Studio |
+| 6 in pausa | Il piano, sul blocco «Gestisci»: «In pausa: nome» |
+| 16 carte sostituite | Studio › Ripassa, in cima |
+| 17 mazzi di piani eliminati | Studio › Ripassa, sul blocco «Mazzi» |
+| 21 PDF su un altro dispositivo | provato: nell'elenco non si vedeva, solo aprendo il libro. Adesso «312 pagine, su un altro dispositivo» |
+| domande da approvare | Studio › Materiali, un blocco |
+
+Differenza dalla prima idea: gli avvisi del piano stanno **in cima** e non sotto «Gestisci» e «Ricalcola». Sotto, a 360x780, li copriva la barra.

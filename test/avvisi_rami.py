@@ -1,0 +1,80 @@
+"""N59, 27/12/2026 (regola di B, soglie AV1-AV6 di D): ciò che l'app mostra da sola perché qualcosa chiede attenzione si vede anche nel layout nuovo.
+La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi con lei. Tabella: docs/scouting/un-solo-cervello/26-avvisi.md.
+- V1 stessi dati, due layout: ogni avviso della pagina «Piano» di oggi c'è, parola per parola e con gli stessi pulsanti, nel livello «Il piano» (due piani in corso, uno passato, uno in pausa);
+- V2 in Studio, appena aperto e senza scorrere: il PDF cambiato intero, il resto in una riga a parole che porta al piano; 360x780, testo 1 e 1,3; niente fuori schermo, niente sotto i 44 px;
+- V3 i pulsanti fanno la stessa cosa: «Controlla» apre «Libro e pagine», «Tieni così» toglie l'avviso ovunque; V4 risolto il motivo, sparisce; dati a posto, nessun avviso;
+- V5 senza piani e senza accesso: «i dati restano solo su questo dispositivo» a vista in Studio; V6 Ripassa: carte sostituite e mazzi di piani eliminati;
+- V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare."""
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url, chiudi_rete
+from comune_ricalcola import CREA
+srv, BASE = servi(); err = []
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
+    if not c: err.append(m)
+ACCENDI = "async si => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); if (si) localStorage.setItem('imc-rami', '1'); else localStorage.removeItem('imc-rami'); vai('oggi'); disegna(); }"
+# r1: PDF cambiato e tre giorni pesanti; r2: attività fuori calendario; r3: esame passato con lavoro rimasto; r4: in pausa
+GUAI = """async () => { const P = id => JSON.parse(JSON.stringify(Studio.pkPiani().find(p => p.id === id))), g = n => ymd(piuGiorni(oggi(), n));
+  await Stato.salva({ id: 'lib-z', type: 'libro', nome: 'Manuale di prova', materia: 'BIO', updatedAt: 0, pdf: [{ id: 'locale-bbb', nome: 'm.pdf', pagine: 312, versione: 'v2', precedenti: [{ id: 'locale-aaa', nome: 'm.pdf', pagine: 300, versione: 'v1', quando: Date.now() }] }] }, true);
+  const a = P('ai-r1'); Object.assign(a.unita[0], { fileId: 'locale-aaa', pagine: [1, 20] }); let n = 0; for (const d of a.giorni) { const v = d.voci.find(x => x.livelloCognitivo === 1); if (v && d.data > g(0) && n < 3) { v.min = 400; n++; } } PianiAI.salvaPiano(a);
+  const b = P('ai-r2'); b.nota = 'Piano parziale. Attività fuori calendario (2): Chimica 7, Chimica 8.'; PianiAI.salvaPiano(b);
+  const c = P('ai-r3'); c.vincoliAI.dataTarget = g(-1); c.giorni = c.giorni.slice(0, 3).map((d, i) => ({ ...d, data: g(-4 + i) })); PianiAI.salvaPiano(c);
+  Studio.nascondiPiano('ai-r4', true); await Stato.scritto(); return n; }"""
+SANI = """async () => { const P = id => JSON.parse(JSON.stringify(Studio.pkPiani().find(p => p.id === id))); const a = P('ai-r1'); a.vincoliAI.viste = Date.now(); a.unita[0].fileId = 'locale-bbb'; PianiAI.salvaPiano(a);
+  const b = P('ai-r2'); delete b.nota; PianiAI.salvaPiano(b); Stato.elimina('pk-ai-r3'); Studio.nascondiPiano('ai-r4', false); await Stato.scritto(); disegna(); }"""
+# la pagina di oggi, piano per piano: [testo, pulsanti] di ogni avviso
+OGGI = """() => { const r = []; for (const p of Studio.pianiAttivi()) { vaiStudio('piano', { piano: p.id }); const m = document.querySelector('main');
+    for (const e of m.querySelectorAll('.pai-carico')) r.push([e.querySelector('p').innerText.replace('⚠', '').trim(), [...e.querySelectorAll('button')].map(b => b.innerText.trim())]);
+    for (const e of m.querySelectorAll('div.tenue.piccolo')) if (p.nota && e.textContent === p.nota) r.push([p.nota, []]);
+    const s = m.querySelector('.righello-stato > span'); if (/^Esame passato,/.test(s.textContent)) r.push([s.textContent, []]); }
+  return r; }"""
+NUOVO = """() => { const m = document.querySelector('main'); return [...[...m.querySelectorAll('.pai-carico')].map(e => [e.querySelector('p').innerText.replace('⚠', '').trim(), [...e.querySelectorAll('button')].map(b => b.innerText.trim())]),
+  ...[...m.querySelectorAll('.rm-tx b')].filter(e => /^Esame passato/.test(e.innerText)).map(e => [e.innerText.trim(), []])]; }"""
+# dentro lo schermo, sopra la barra in basso
+VISTI = """s => { const giu = document.querySelector('.tabbar').getBoundingClientRect().top; return [...document.querySelectorAll('main ' + s)].map(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.top >= 0 && b.bottom <= giu + 1 && b.left >= 0 && b.right <= innerWidth + 1; }); }"""
+MALE = """() => [...document.querySelectorAll('main .rm-avv button, main .primi-passi button, main [data-sostituite] button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5 || r.right > innerWidth + 1 || b.scrollWidth > b.clientWidth + 1; }).map(b => b.innerText)"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def pagina(ruolo='ospite'):
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True)
+        g = c.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-13T09:20:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', ruolo)); g.wait_for_selector('.tabbar'); return g
+    studio = lambda g, *via: (g.evaluate("v => { vai('studio'); RamiPezzi.vaiA(v); }", list(via)), g.wait_for_selector('main .rm'))
+    g = pagina()
+    # V5 nessun dato: Studio dice che i dati stanno solo qui
+    LOC = 'Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'
+    g.evaluate(ACCENDI, False); g.evaluate("() => vaiStudio('piano')"); prima = g.locator('.primi-passi').inner_text(); g.evaluate(ACCENDI, True); studio(g)
+    ok(LOC in prima and g.locator('main .primi-passi').inner_text() == prima, 'V5 senza piani: stesso avviso di oggi sui dati che restano qui', prima); ok(g.evaluate(VISTI, '.primi-passi') == [True], 'V5 a vista senza scorrere')
+    for x in (['BIO', 'Biologia', 10, 16, {'gradino': 1}, 'ai-r1'], ['CHI', 'Chimica', 8, 16, {'gradino': 1}, 'ai-r2'], ['FIS', 'Physics', 6, 16, {'gradino': 1}, 'ai-r3'], ['ECO', 'Economics', 6, 30, {'gradino': 1}, 'ai-r4']): g.evaluate(CREA, x)
+    studio(g); ok(g.locator('main .primi-passi').count() == 0, 'V5 col piano quell’avviso non c’è, come oggi')
+    ok(g.evaluate(GUAI) == 3, 'dati di prova pronti'); pesanti = g.evaluate('() => PianiAI.carico().giorni.length')
+    # V1 stesse parole, stessi pulsanti
+    g.evaluate(ACCENDI, False); o = g.evaluate(OGGI); uniche = sorted({(t, tuple(q)) for t, q in o}); ok(len(uniche) == 4, 'V1 oggi gli avvisi del piano sono quattro', uniche)
+    g.evaluate(ACCENDI, True); studio(g, 'piano'); n = sorted((t, tuple(q)) for t, q in g.evaluate(NUOVO)); ok(n == uniche, 'V1 «Il piano»: gli stessi, parola per parola, una volta sola', (n, uniche))
+    ok(g.locator('main .rm-b', has_text='In pausa: ').count() == 1, 'V1 il piano in pausa si dice sul blocco «Gestisci»')
+    g.locator('main .rm-apri', has_text='Esame passato').click(); g.wait_for_function("() => [...document.querySelectorAll('main .rm-tx b')].some(e => e.innerText === 'Vedi tutto il piano')"); ok(g.locator('main .btn.pericolo').count() == 1, 'V1 «Esame passato» apre le azioni di quel piano')
+    # V2 Studio appena aperto
+    for s in (1, 1.3):
+        g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s }); applicaTema(); }", s); studio(g); g.evaluate("() => { document.querySelector('main').scrollTop = 0; }")
+        ok(g.locator('main .rm-avv .pai-carico p').evaluate_all('l => l.map(e => e.innerText.trim())') == ['Il PDF è cambiato: controlla le pagine.'], 'V2 testo %s: in Studio il PDF cambiato è intero' % s); r = g.locator('main .rm-avv .rm-rg').inner_text()
+        ok('%s giorni pesanti' % pesanti in r and '2 attività fuori calendario' in r, 'V2 testo %s: il resto in una riga a parole' % s, r); ok(g.evaluate(VISTI, '.rm-avv > *') == [True, True], 'V2 testo %s: a vista senza scorrere' % s); m = g.evaluate(MALE); ok(not m, 'V2 testo %s: pulsanti da 44 px, niente tagliato' % s, m)
+        g.locator('main .rm-avv .rm-rg').click(); g.wait_for_function("() => RamiPezzi.via().join() === 'piano'"); ok(all(g.evaluate(VISTI, '.rm-avv p:first-of-type')) and not g.evaluate(MALE), 'V2 testo %s: un tocco e si è nel piano, coi testi interi senza scorrere' % s, (g.evaluate(VISTI, '.rm-avv p:first-of-type'), g.evaluate(MALE)))
+    g.evaluate("async () => { await Stato.salva({ ...imp(), scala: 1 }); applicaTema(); }")
+    # V3 i pulsanti
+    studio(g); g.locator('main .pai-carico button', has_text='Controlla').click(); g.locator('.lp-riga').first.wait_for(); ok(g.locator('dialog[open]').count() == 1, 'V3 «Controlla» apre «Libro e pagine»'); g.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    studio(g, 'piano'); g.locator('main .pai-carico button', has_text='Tieni così').click(); studio(g); r = g.locator('main .rm-avv .rm-rg').inner_text(); ok('pesanti' not in r and 'fuori calendario' in r, 'V3 «Tieni così»: il carico sparisce anche da Studio, il resto rimane', r)
+    # V4 a posto
+    g.evaluate(SANI)
+    for v in ([], ['piano']): studio(g, *v); ok(g.locator('main .rm-avv').count() == 0 and g.locator('main .rm-b', has_text='In pausa').count() == 0, 'V4 tutto a posto, nessun avviso: ' + '/'.join(['studio'] + v), g.locator('main').inner_text()[:200])
+    # V6 Ripassa
+    studio(g, 'ripassa'); ok(g.locator('main [data-sostituite]').count() == 0, 'V6 niente di sostituito, nessuna riga')
+    g.evaluate("""async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-pg-via', type: 'mazzo', nome: 'Mazzo di un piano che non c’è' }); s({ id: 'mz-t', type: 'mazzo', nome: 'Lingue' });
+      s({ id: 'ca-t', type: 'carta', mazzo: 'mz-t', f: 'What is a noun?', r: 'A word', tipo: 'base', deleted: true, sost: Date.now() }); await Stato.scritto(); }""")
+    studio(g, 'ripassa'); g.locator('main [data-sostituite]').wait_for(); t = g.locator('main [data-sostituite]').inner_text(); ok('1 carta sostituita per errore' in t and g.evaluate(VISTI, '[data-sostituite]') == [True], 'V6 la carta sostituita si dice in Ripassa, a vista', t)
+    ok('1 mazzo di un piano eliminato' in g.locator('main .rm-b', has_text='Mazzi').inner_text(), 'V6 il mazzo orfano si dice sul blocco «Mazzi»'); ok(not g.evaluate(MALE), 'V6 44 px', g.evaluate(MALE))
+    g.locator('main [data-sostituite] button').click(); g.locator('dialog[open]').wait_for(); ok('Carte sostituite' in g.locator('dialog[open]').inner_text(), 'V6 si apre l’elenco di sempre'); g.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    studio(g, 'materiali'); ok(g.locator('main .rm-b', has_text='da approvare').count() == 0, 'V8 nessuna domanda in attesa, nessun blocco')
+    g.evaluate("() => { for (const i of [1, 2]) Stato.salva({ id: 'pq-' + i, type: 'propq', updatedAt: 0, sk: 's', d: { q: 'q' + i, o: ['a', 'b'], a: 0 } }, true); }"); studio(g, 'materiali'); ok('2 domande da approvare' in g.locator('main').inner_text(), 'V8 le domande dell’AI da approvare si dicono in Materiali')
+    # V7 Biblioteca
+    g.evaluate("() => vai('biblioteca')"); g.locator('main [data-v="v|libri"]').click(); r = g.locator('main .rm-b, main .rm-rl').filter(has_text='Manuale di prova').first; r.filter(has_text='su un altro dispositivo').wait_for(); ok('312 pagine, su un altro dispositivo' in r.inner_text(), 'V7 il libro col PDF altrove lo dice nell’elenco', r.inner_text())
+    b.close()
+print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); srv.shutdown(); raise SystemExit(1 if err else 0)

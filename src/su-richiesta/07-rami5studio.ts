@@ -11,6 +11,20 @@ const RamiStudio = (() => {
   const progressi = (v: typeof UI.progVista) => () => { UI.progVista = v; vai('progressi'); };
   const btn = (t: string, f: () => void, ic?: string, cl = '') => h('button.btn' + cl, { type: 'button', onclick: f }, ic ? icona(ic, 18) : null, t);
 
+  // ---------- Avvisi del piano ----------
+  /** Ciò che la pagina «Piano» di oggi mostra da sola, con gli stessi testi e pulsanti: li fanno PianiAI e righelloPiano, qui si raccolgono. Studio e «Il piano» leggono questa.
+   *  27/12: la pagina intera era finita in fondo a «Gestisci» e gli avvisi con lei. Tabella: docs/scouting/un-solo-cervello/26-avvisi.md. Prova: avvisi_rami.py */
+  function avvisi() {
+    const ai = Studio.pianiAttivi().filter(p => PianiAI.eAI(p) && !Studio.esamePassato(p)), scelto = pianoScelto(), primo = ai.find(p => p === scelto) || ai[0];
+    const note = (p: PkPiano, carico: boolean) => [...(PianiAI.bottoni(p)?.querySelectorAll<HTMLElement>('.pai-carico') || [])].filter(e => !!e.querySelector('.chips') === carico);
+    const col = (p: PkPiano, e: HTMLElement) => { if (ai[1]) e.prepend(h('small.tenue', null, nomePiano(p))); return e; };
+    const cari = primo ? note(primo, true) : [], fuori = ai.filter(p => p.nota), passati = Studio.pianiAttivi().filter(Studio.esamePassato).map(p => ({ p, t: righelloPiano(p).querySelector('.righello-stato > span')!.textContent! })).filter(x => /non fatti/.test(x.t));
+    return { pdf: ai.flatMap(p => note(p, false).map(e => col(p, e))), giorni: [...fuori.map(p => col(p, h('div.pai-carico', { role: 'note' }, h('p', null, p.nota)))), ...cari], passati,
+      /** gli stessi, in due parole, per la riga di Studio che ci porta */
+      breve: unisci(cari[0] && plurale(PianiAI.carico().giorni.length, 'giorno pesante', 'giorni pesanti'), ...fuori.map(p => { const n = /calendario \((\d+)\)/.exec(p.nota!); return n ? n[1] + ' attività fuori calendario' : 'simulazione senza posto'; }), !ai.length && passati[0]?.t) };
+  }
+  const colonna = (...l: HTMLElement[]) => { for (const b of l.flatMap(e => [...e.querySelectorAll('button')])) b.style.minHeight = '44px'; return l.length ? h('div.rm-avv', { style: { display: 'grid', gap: '8px' } }, l) : null; };
+
   // ---------- Il piano ----------
   const nomeCorto = (n: number) => n === 1 ? 'Il piano' : 'I tuoi piani';
   /** Il nome da mettere in grande: l'esame a cui portano i piani, o il piano se è uno solo. */
@@ -21,11 +35,14 @@ const RamiStudio = (() => {
   const pagine = () => h('div.rm-tre', null, studioNuovo() ? [btn('Punti deboli', progressi('ora'), '', '.neutro'), btn('Memoria', progressi('memoria'), '', '.neutro')] : [btn('Preparazione', () => apriPreparazione(piani()[0]), '', '.neutro'), btn('Memoria', intera('statistiche'), '', '.neutro')], btn('Esami', intera('esami'), '', '.neutro'));
   /** «Il piano»: a che punto è, poi tutti i giorni, i progressi, le modifiche. Con più piani, ognuno col suo avanzamento. */
   function livPiano(): Livello59 | null {
-    const l = piani(); if (!l.length) return null; const c = conto(argomenti()), rit = indietro().length, r = ricalcoli();
-    return { titolo: nomeCorto(l.length), stato: h('span.rm-ti', null, titolo(), h('small', null, unisci(c[1] && arg(c), manca()) || 'In corso')), barra: c[1] ? c : undefined, blocchi: [{ capo: true, t: 'Progressi', s: avanti(l).join(' attività su '), f: apri('comevai'), sotto: pagine() },
+    const l = piani(); if (!l.length) return null; const c = conto(argomenti()), rit = indietro().length, r = ricalcoli(), av = avvisi(), fermi = Studio.pkPiani().filter(p => Studio.nascosto(p.id));
+    return { titolo: nomeCorto(l.length), stato: h('span.rm-ti', null, titolo(), h('small', null, unisci(c[1] && arg(c), manca()) || 'In corso')), barra: c[1] ? c : undefined, avviso: colonna(...av.pdf, ...av.giorni),
+      blocchi: [{ capo: true, t: 'Progressi', s: avanti(l).join(' attività su '), f: apri('comevai'), sotto: pagine() },
       ...(l.length > 1 ? l.map((p): Blocco59 => { const q = conto(argomenti().filter(a => a.l[0].p.id === p.id)); return { t: nomePiano(p), k: p.vincoliAI ? nomeMateria(p.vincoliAI.materiaCodice) : undefined, c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, s: q[1] ? arg(q) : fine(p), barra: q[1] ? q : undefined, f: apri('gp|' + p.id) }; }) : []),
       { ic: 'cal', t: 'Tutto il piano', s: 'Ogni giorno, ' + (fine(l.slice().sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1)[0]) || 'dal primo all’ultimo').toLowerCase(), f: apri('tutto') },
-      { ic: 'matita', t: 'Gestisci', s: 'Libro e pagine, pausa, altri piani', f: apri('gestisci') }, r.length ? { ic: 'ripeti', t: 'Ricalcola', s: rit ? 'Rimette in calendario ' + (rit === 1 ? 'quella indietro' : 'le ' + rit + ' indietro') : 'Rifà i giorni con quello che hai fatto', f: r.length === 1 ? r[0].f : apri('ricalcola') } : null] };
+      ...av.passati.map(({ p, t }): Blocco59 => ({ ic: 'avvertenza', t, s: nomePiano(p), f: apri('gp|' + p.id) })),
+      { ic: 'matita', t: 'Gestisci', s: fermi.length ? 'In pausa: ' + fermi.map(nomePiano).join(', ') : 'Libro e pagine, pausa, altri piani', f: apri('gestisci') },
+      r.length ? { ic: 'ripeti', t: 'Ricalcola', s: rit ? 'Rimette in calendario ' + (rit === 1 ? 'quella indietro' : 'le ' + rit + ' indietro') : 'Rifà i giorni con quello che hai fatto', f: r.length === 1 ? r[0].f : apri('ricalcola') } : null] };
   }
   const livRicalcola = (): Livello59 | null => { const r = ricalcoli(); return r.length ? { titolo: 'Ricalcola', stato: 'Quale piano?', fila: true, blocchi: r.map(({ p, f }) => ({ t: nomePiano(p), s: fine(p), c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, f })) } : null; };
   function livComeVai(): Livello59 {
@@ -80,12 +97,14 @@ const RamiStudio = (() => {
   const inScadenza = () => { const n = CodaRipasso.conta(), q = QuizRifare.conta(); return unisci(n && plurale(n, 'cosa', 'cose') + ' oggi', q && plurale(q, 'domanda da rifare', 'domande da rifare')); };
   const suMisura = () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('Il ripasso su misura non si apre: ' + e.message));
   function livRipassa(): Livello59 {
-    const r = ripassi(), q = QuizRifare.conta(), n = CodaRipasso.conta();
-    return { titolo: 'Ripassa', stato: inScadenza() || 'Niente in scadenza', blocchi: [
+    const r = ripassi(), q = QuizRifare.conta(), n = CodaRipasso.conta(), orf = MazziPiani.orfani().length;
+    // le carte tolte per errore si rimettono entro 30 giorni: la riga di Flashcard sta anche qui, senza cercarla fra i mazzi (27/12)
+    const tolte = [...Stato.rec.values()].some(x => { const c = x as Carta; return c.type === 'carta' && c.deleted && c.f && !c.verso && !c.esito; }) ? rigaDa(caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined').then(() => ImportaCarte.rigaTolte())) : null;
+    return { titolo: 'Ripassa', stato: inScadenza() || 'Niente in scadenza', avviso: tolte, blocchi: [
       r.length ? { capo: true, k: 'Da ripassare oggi', t: plurale(n, 'cosa', 'cose'), s: minuti(Math.max(1, Math.round(r.reduce((t, e) => t + (e.tutti || e.min), 0)))) + ', prima il più a rischio', f: apri('ripassi'), sotto: btn('Ripassa la prima', () => r[0].apri(), 'play') }
         : { capo: true, t: 'Niente per oggi', s: 'I ripassi tornano da soli, quando servono', f: suMisura, sotto: btn('Ripassa lo stesso', suMisura, 'play', '.neutro') },
       { ic: 'avvertenza', t: 'Da rifare', s: q ? plurale(q, 'domanda', 'domande') : 'Le domande sbagliate', f: intera('errori') }, r.length ? { ic: 'bersaglio', t: 'Su misura', s: 'Scegli quali carte', f: suMisura } : null,
-      { ic: 'carte', t: 'Mazzi', s: plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') }] };
+      { ic: 'carte', t: 'Mazzi', s: orf ? plurale(orf, 'mazzo di un piano eliminato', 'mazzi di piani eliminati') : plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') }] };
   }
 
   // ---------- Materiali ----------
@@ -98,9 +117,11 @@ const RamiStudio = (() => {
   const appuntiCi = () => studioNuovo() || !(imp().tabNascoste || []).includes('appunti');
   function livMateriali(): Livello59 {
     const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').filter(m => !m.deleted).length, l = materialiTutti(), lez = l?.filter(m => m.t === 'lez').length, soli = l?.filter(m => !m.u).length, app = () => vai('appunti'), nq = CreaQuiz.tutti().length;
+    const np = AIGen.proposte().length;
     return { titolo: 'Materiali', stato: 'Tutto quello che hai creato', blocchi: [
       appuntiCi() ? { capo: true, t: 'Appunti e mappe', s: na + nm ? unisci(na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')) : 'Scrivi il primo', f: app, menu: () => MenuLungo.sezione('appunti'), sotto: h('div.rm-due', null, btn('Apri', app, 'appunti'), btn('Nuovo', () => { app(); apriAppunto(); }, '', '.neutro')) } : null,
-      { ic: 'quiz', t: 'I miei quiz', s: nq ? plurale(nq, 'quiz', 'quiz') : 'Nessuno, per ora', f: () => CreaQuiz.elenco() }, { ic: 'carte', t: 'Mazzi', s: plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') },
+      { ic: 'quiz', t: 'I miei quiz', s: nq ? plurale(nq, 'quiz', 'quiz') : 'Nessuno, per ora', f: () => CreaQuiz.elenco() },
+      np ? { ic: 'ai', t: np === 1 ? '1 domanda da approvare' : np + ' domande da approvare', s: 'Scritte dall’AI, non ancora usate', f: () => void AIGen.coda() } : null, { ic: 'carte', t: 'Mazzi', s: plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') },
       lez ? { ic: 'ai', t: 'Lezioni', s: plurale(lez, 'lezione', 'lezioni'), f: apri('t|lez') } : null, soli ? { ic: 'cartella', t: 'Senza argomento', s: plurale(soli, 'cosa', 'cose'), f: apri('t|') } : null,
       Studio.pkStep().length ? { ic: 'libro', t: 'Corsi a schede', s: plurale(Studio.pkStep().length, 'corso', 'corsi'), f: intera('schede') } : null] };
   }
@@ -129,9 +150,13 @@ const RamiStudio = (() => {
   }
   /** Con un piano, il giorno; senza, da dove cominciare. */
   function radice(): Livello59 {
-    cercaPacchetti(); if (piani().length) return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()] });
+    cercaPacchetti();
+    if (piani().length) {
+      const a = avvisi(), guarda = a.breve ? [h('button.rm-rg.ind', { type: 'button', onclick: apri('piano') }, icona('avvertenza', 20), h('span', null, h('b', null, 'Da guardare nel piano'), h('small', null, a.breve)), icona('dx', 18))] : [];
+      return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()], avviso: colonna(...a.pdf, ...guarda) });
+    }
     const fermi = Studio.pkPiani().length;
-    return { titolo: 'Studio', stato: 'Il tuo studio', blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',
+    return { titolo: 'Studio', stato: 'Il tuo studio', avviso: fermi ? null : avvisoDatiLocali(), blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',
       s: 'Dal tuo libro ai giorni di studio, fino all’esame', f: scegliPiano, sotto: btn('Crea piano', scegliPiano, 'piu') },
       bMaterie(), { ic: 'carte', t: 'Ripassa', s: inScadenza() || 'Niente in scadenza', f: apri('ripassa') }, { ic: 'appunti', t: 'Materiali', s: appuntiCi() ? 'Appunti, quiz, mazzi' : 'Quiz, mazzi, lezioni', f: apri('materiali') }, { ic: 'piu', t: 'Crea', s: 'Quiz, carte, mappa', f: apri('crea') }, { ic: 'grafico', t: 'Progressi', s: 'Memoria e punti deboli', f: apri('comevai') }] };
   }

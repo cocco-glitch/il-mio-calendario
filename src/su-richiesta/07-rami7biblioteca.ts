@@ -28,7 +28,7 @@ const RamiBiblioteca = (() => {
 @media (min-width: 760px) { .rm-bc.rm-lg { display: grid; } .rm-bc .rm-lato { max-height: calc(100dvh - 24px); overflow: auto; padding: 2px; } }`;
 
   const largo = () => matchMedia('(min-width: 760px)').matches, main = () => document.querySelector('main');
-  const pagine = (l: LibroRec) => P.pagine(l) ? plurale(P.pagine(l), 'pagina', 'pagine') : plurale(l.pdf.length, 'PDF', 'PDF');
+  const pagine = (l: LibroRec) => { const n = P.pagine(l), d = P.dove(l); return (n ? plurale(n, 'pagina', 'pagine') : l.pdf.length + ' PDF') + (/ un /.test(d) ? ', ' + d.toLowerCase() : ''); };   // un PDF che qui manca si dice nell'elenco (avviso, 27/12)
   const riga = (v: string, ic: string, t: string, s: string, f: () => void, cl = '') => h('button.rm-rg' + cl, { type: 'button', 'data-v': v, onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), s ? h('small', null, s) : null), icona('dx', 18));
   const tronco = (t: string, s: string, dopo?: Figlio) => h('div.rm-tes', null, h('div.rm-tronco', null, h('h2', null, t), s ? h('small', null, s) : null), dopo || null);
   const lato = (i: number, n: number) => (i % 2 ? '.dx' : '.sx') + (i >= n - (n % 2 ? 1 : 2) ? '.ultimo' : '');
