@@ -112,3 +112,6 @@
 
 ## 14:59Z
 - 14:58Z de29c15c, 13 prove mirate verdi; 178 byte liberi in app.js per R55, R71 e R72.
+
+## 15:12Z
+- 15:11Z 78a18760 in locale, 105 controlli. F dà a E la sua lettura di R73 e rilegge la cura.
