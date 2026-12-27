@@ -14,3 +14,6 @@
 
 ## 08:32Z
 - 08:32Z A: riga 58, 500 giri: online 0, 98b75a8e 38, 463fae0f 28; a orologio fermo 20 su 20 ovunque. Manca una versione intermedia dalla quarta in poi, mai un altro record. Fra due finestre 800 scritture, 0 perse. Nella versione nuova è più frequente che online (compressione più rapida, dedotto): la cura entra nell'uscita 2.
+
+## 08:42Z
+- 08:42Z A: cura del cestino a C. La testa finale ha tutti e tre i pezzi (F, A, E); via di B a C per la spinta completa.
