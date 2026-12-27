@@ -6,9 +6,10 @@ pagina, senza app, guarda gli archivi veri e ascolta il canale.
 - C lucchetti, database, copie e service worker della prova hanno un nome loro o non ci sono;
 - E «cancella tutto» in una delle due non tocca l'altra. Senza la Cache API del browser (iPad dentro Claude, 24/12) la prova ha le sue figure lo stesso; Claude che si presenta dopo: la voce c'è;
 - F e solo la voce, comunque scriva il suo nome (assegnazione, valore, getter, Reflect, defineProperties);
+- G nell'app nessun window.open senza «noopener» o senza indirizzo;
 - D di Claude la prova usa solo la voce: dati, connettori, AI, file e utente non sono raggiungibili; la rete solo verso la sua cartella.
 Due calendari veri: quello del sito (dist/) e quello di Claude (dist-artefatto/). Uso: python3 test/prova_isolata.py"""
-import json, os, subprocess, tempfile
+import glob, json, os, re, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 from comune import artefatto, finche, servi
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); err = []
@@ -29,6 +30,9 @@ TUTTO = """async pre => { const o = { db: {}, suoi: [], cache: {}, suoiCache: []
 CLAUDE = "window.__chiesti = []; window.claude = { use: async c => { __chiesti.push(c); return c === 'tts' ? { finta: true } : new Proxy({}, { get: (t, k) => k === 'then' ? undefined : async () => { __chiesti.push(c + '.' + String(k)); return null; } }); } };"
 pieni = lambda x: {k: v for k, v in x['db'].items() if v != '[]'}   # il calendario vero crea da sé, dopo l'avvio, l'archivio vuoto delle registrazioni
 FOTOGRAMMI = "async () => { for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame); }"
+# 27/12 (chiesto da D): dove la prova non può coprire window.open, un indirizzo vuoto o senza «noopener» darebbe a un'altra scheda la presa su questa
+aperture = [(os.path.basename(f), x) for d in ('src', 'src/su-richiesta') for f in sorted(glob.glob(os.path.join(R, d, '*.ts'))) for x in re.findall(r"\bopen\(([^()]*(?:\([^()]*\)[^()]*)*)\)", '\n'.join(re.findall(r'window\.open\(.*', open(f, encoding='utf8').read())))]
+male = [x for x in aperture if 'noopener' not in x[1] or re.match(r"""\s*(''|""|``|,|$)""", x[1])]; ok(len(aperture) >= 2 and not male, 'G window.open: %d nell’app, tutte con un indirizzo e «noopener» %s' % (len(aperture), male))
 srv, BASE = servi(T)
 with sync_playwright() as p:
     b = p.chromium.launch()
