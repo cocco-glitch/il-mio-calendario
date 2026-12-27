@@ -38,3 +38,6 @@
 
 ## 09:56Z
 - 09:55Z E: prima spinta fermata dal peso di backup.js (1 B oltre); accorciato, tetto non alzato, 3.373-3.377 B su 200 build. 0770ee7c in spinta. Dopo l'hash di C si riunisce e la CI valida è quella finale. proteggi.js a 1 B dal tetto: tenerlo presente.
+
+## 10:14Z
+- 10:14Z E: 1bf89efa + R54, R60, R64/R65, 15 file suoi; 341 prove di pre-push, su GitHub circa 11:30Z, CI fino alle 12:05Z circa. Niente scorciatoie.
