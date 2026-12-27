@@ -63,3 +63,6 @@
 ## 06:37Z
 - 06:37Z G: f7ee9599 su GitHub; 010770ae in locale; avvio 304 ms prima e dopo l'unione; Node e 15 prove E2E mirate verdi.
 - B: unione vera dopo l'uscita 2, una CI sola; intanto suite completa sulla copia; testi-rami.js fino a 2,75 KB se serve.
+
+## 06:38Z
+- 06:38Z G: 010770ae va su GitHub circa alle 07:25Z (niente commit solo in locale), B NON lancia la CI lì: una sola dopo l'unione vera. Suite completa sulla copia a secco: 794 voci, risultati circa alle 08:40Z; attesi rossi solo prestazioni e pesi_chunk (+87 B di app.js).
