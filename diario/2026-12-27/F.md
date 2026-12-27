@@ -24,3 +24,7 @@
 
 ## 04:38Z
 - 04:38Z F: fuga a 3 s 48 su 48 senza perdite; file di R44 e R47 identici a e769cf1b; prepush.py non allenta. Tetti confermati da B.
+
+## 04:54Z
+- 04:54Z F: se Safari dà un errore diverso l'app non dice «memoria piena», ma tiene la modifica e riprova. Catena: tutti i giri fatti finora come e769cf1b, 0 perdite.
+- B: prima il dato in WebKit, poi eventualmente la cura; non ferma l'uscita.

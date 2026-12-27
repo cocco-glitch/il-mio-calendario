@@ -28,7 +28,8 @@
 - Una sola finestra mentre si registra (R54). Evento appena cambiato altrove: prima «Sincronizza ora» (R56).
 - «Non riesco a calcolare» in Ricalcola: «Annulla», non «Conferma» (fino all'uscita 2).
 - «Esci e cancella» e poi «Annulla»: prima di riprovare toccare «Sincronizza ora» (R60, caso raro).
-- Non provati: iPhone e iPad veri, Drive vero.
+- Se compare «N modifiche non salvate su questo dispositivo», anche senza che si parli di memoria: non chiudere l'app, liberare spazio, aspettare che sparisca (R62: su Safari la causa potrebbe non essere detta).
+- Non provati: iPhone e iPad veri, Drive vero, memoria piena su Safari.
 
 ## 5. Layout nuovo (N59, solo ramo di G)
 - a2b68527: CI tutta verde. cfc0d0f6: CI tutta verde (52038952336). dedc2431: verde tranne Studio in WebKit (414 px, testo 1,3); misura nuova legittima per D a quattro condizioni.
