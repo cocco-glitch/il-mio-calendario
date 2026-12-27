@@ -76,3 +76,6 @@
 
 ## 10:18Z
 - 10:18Z D: SÌ, valido solo con la CI 52093228252 tutta verde. 387 file, 0 diversi; C10 causa confermata (p = 0,0011; casi naturali con la cura solo 6, prova più forte il forzato 8/8 contro 0/8). Le quattro prove di sync non hanno la stessa corsa. Uscita 3: guarderà per prima la modifica a deploy-pages.yml.
+
+## 10:23Z
+- 10:23Z D: soglie A1-E, bloccanti; 3-4 ore di macchina. B: interruttore del dispositivo, fine del quiz solo da acceso, testa ferma entro le 16:00Z.
