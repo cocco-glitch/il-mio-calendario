@@ -46,8 +46,12 @@ const TestiRami = (() => {
   ];
   const VIA = NUOVI.flatMap(a => a.al!);
   let ultima = '';
-  if (vuoleRami()) cambia(document.body);
-  new MutationObserver(l => { if (vuoleRami()) for (const m of l) if (m.type === 'characterData') cambia(m.target); else m.addedNodes.forEach(cambia); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  let occhio: MutationObserver | null = null;
+  /** Dal primo disegno: ciò che è già a schermo, poi ogni testo che arriva. */
+  function guarda(): void {
+    if (occhio) return; cambia(document.body);
+    occhio = new MutationObserver(l => { if (vuoleRami()) for (const m of l) if (m.type === 'characterData') cambia(m.target); else m.addedNodes.forEach(cambia); }); occhio.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
   return {
     testo, STRADE,
     /** L'elenco dei suggerimenti da usare adesso: quello di oggi a interruttore spento. */
@@ -56,7 +60,7 @@ const TestiRami = (() => {
     dato: (s: Scheda, visti: string[]) => vuoleRami() && (!document.querySelector('main .rm') || NUOVI.some(a => a.dove.includes(s) && visti.includes(a.id))),
     /** Dopo il disegno: Home e Studio li chiede già l'app (09-main.ts), qui le altre aree. */
     dopo(): void {
-      const s = UI.scheda, nuova = s !== ultima; ultima = s;
+      guarda(); const s = UI.scheda, nuova = s !== ultima; ultima = s;
       if (s !== 'oggi' && s !== 'studio' && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.dopo(s, nuova), true), 400);
     },
   };
