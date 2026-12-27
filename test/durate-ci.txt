@@ -380,7 +380,7 @@ u058_studio 14 c
 u057_etichette 2 c
 u073_freddo_locale 2 c
 u030_cerca_domande 3 c
-spazio_dispositivo 2 c
+spazio_dispositivo 34 m
 quiz_perche 6 c
 fine_passo_ics 16 c
 ponte_dati 5 c

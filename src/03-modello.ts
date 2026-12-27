@@ -383,7 +383,7 @@ const Stato = (() => {
   function segnalaNonSalvati(): void {
     togliAvviso();
     const n = daRitentare.size; if (!n) return;
-    if (typeof avviso === 'function') avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo · tocca per riprovare', 0, () => void ritenta());
+    if (typeof avviso === 'function') avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo. Non chiudere l\'app · tocca per riprovare', 0, () => void ritenta());
   }
   /** 23/12: un tentativo solo in programma. Le scritture fallite insieme non allungano l'attesa (con 5 si arrivava a 60 s): la allunga solo un tentativo fallito. */
   function programmaRitenta(): void {
