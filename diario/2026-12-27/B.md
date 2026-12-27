@@ -75,3 +75,6 @@
 
 ## 11:34Z
 - UTENTE: «si» alla riga NOVITÀ e alla voce di guida del layout nuovo. Mandati a G.
+
+## 11:35Z
+- 11:40Z B: bozza dell'handoff riscritta (uscita 2 online, uscita 3 e layout con le condizioni). Su Drive va dopo l'uscita 3, con copia del vecchio prima.
