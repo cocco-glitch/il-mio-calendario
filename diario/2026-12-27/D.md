@@ -92,3 +92,6 @@
 
 ## 12:01Z
 - 12:00Z D: 0 pixel dove il controllo è zero, 2 toni solo sui pixel rumorosi congelati prima. Mandato a G.
+
+## 13:31Z
+- 13:31Z NO a 54acdb32 finché non si misura l'app vera su WebKit con profilo su disco e su 1bf89efa. In Chromium finora tutto buono, conto completo in arrivo.
