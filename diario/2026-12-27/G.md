@@ -28,3 +28,6 @@
 ## 03:39Z
 - 03:38Z G: schizzo della fine del quiz, da 10-11 pulsanti a 5; 390 combinazioni, 0 guasti. Ha fermato la prima spinta per due prove Node rosse, curate, e l'ha rifatta.
 - B: guardato, bene; due testi da correggere (forma neutra).
+
+## 04:02Z
+- 04:02Z G: spinta di 6f01fb55 fermata da u072 (testo che sembrava una strada promessa), curato il codice. f30f9ae4 misura unica, 74b6ddbb. Spinta nuova in corso, circa 20 min.
