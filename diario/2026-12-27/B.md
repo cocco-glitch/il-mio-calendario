@@ -105,3 +105,6 @@
 
 ## 12:52Z
 - 12:51Z CI 52107178235 su b539eaed: 9 verdi, gruppo 4 rosso per rituali_due_finestre R1 (132 ok, 1 no). Il commit non tocca l'app. A C la causa, prima di R55.
+
+## 12:55Z
+- UTENTE: «perfetto» (titoli grigi, avvisi verde acqua chiaro, bordo ambra solo sulle modifiche non salvate). Non ha ancora detto se la pagina di prova si apre.
