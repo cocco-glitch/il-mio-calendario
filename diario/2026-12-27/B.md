@@ -115,3 +115,6 @@
 ## 13:25Z
 - 13:20Z CI 52114345469 su 54acdb32: Fumo WebKit rosso, solo esci_mentre_registra (A, B, D: 0 registrazioni nell'archivio). Uscita 3 FERMA.
 - Ipotesi di B, da provare: contesto temporaneo di Playwright che rifiuta i Blob in IndexedDB. A E: errore vero, contesto persistente, controprova senza app, confronto con main.
+
+## 13:37Z
+- 13:37Z B: «Prova layout» = 9c517708 (1798378652-d9ce), 126 file cambiati su 153; controlla.py 112 su 112, protezioni 18 su 18. Il titolo delle cartelle sul filo non è ancora dentro.
