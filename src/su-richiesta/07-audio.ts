@@ -254,7 +254,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const pillola = h('div.audio-pillola.registra', { role: 'status', 'aria-label': 'Registrazione in corso' }, punto, orologio,
     bPausa,
     h('button.audio-fine', { type: 'button', title: 'Fine e trascrivi', 'aria-label': 'Fine e trascrivi', onclick: () => fine(true) }, '⏹', h('span', null, 'Fine')),
-    h('button', { type: 'button', title: 'Annulla la registrazione', 'aria-label': 'Annulla la registrazione', onclick: async () => { if (await chiedi('Annullare la registrazione?', [{ testo: 'Annulla e butta l\'audio', valore: 'si', pericolo: true }]) === 'si') { fine(false); avviso('Registrazione annullata.'); } } }, '🗑'));
+    h('button', { type: 'button', title: 'Annulla la registrazione', 'aria-label': 'Annulla la registrazione', onclick: async () => { if (await chiedi('Annullare la registrazione?', [{ testo: 'Butta l\'audio', valore: 'si', pericolo: true }]) === 'si') { fine(false); avviso('Registrazione annullata.'); } } }, '🗑'));
   impila(pillola);
   const avvisoUscita = () => { if (!document.hidden) return; scrivi(); avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
   document.addEventListener('visibilitychange', avvisoUscita);
@@ -282,18 +282,22 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     // la trascrizione lavora in sottofondo (pillola), poi un avviso apre la revisione
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora.lez-parte', { role: 'status' }, h('span.audio-giro'), stato);
     impila(pill); if (id) occupa(id); pill.classList.toggle('solo-mem', !salvo);
+    if (!salvo) pill.id = 'imc-mem-' + id;   // R71: solo in memoria: finché non si chiude, nessun'altra finestra può cancellare e ricaricare questa (Proteggi.aperta)
+    const chiudi = async () => {
+      if (salvo || await chiedi('Questa lezione non è salvata: se la chiudi, l’audio si perde.', [{ testo: 'Butta l\'audio', valore: 'si', pericolo: true }]) === 'si') { pill.remove(); libera('mem-' + id); }
+    };
+    const tasti = () => [...(id ? [h('button', { type: 'button', onclick: () => void scaricaAudio([[b, nome]]) }, 'Scarica')] : []), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => void chiudi() }, '✕')];
     try {
       const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; }, gia, () => { if (id) void Registrazioni.segna(id, gia); });
       try { Tocco.clic(1); } catch (_) { /* */ } if (navigator.vibrate) navigator.vibrate([10, 60, 10]);
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');   // resta finché non la apri
-      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id, D); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
+      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id, D, salvo ? undefined : () => impila(pill)); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'), ...(salvo ? [] : tasti()));
     } catch (e: any) {
       pill.classList.add('errore'); stato.textContent = '⚠️ ' + (e && e.message || e) + (!id ? '' : salvo ? ' · l\'audio resta salvato' : ' · l\'audio è solo in memoria. Scaricalo prima di chiudere l\'app');
-      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D, gia, salvo); } }, '↻ Riprova'),
-        ...(id ? [h('button', { type: 'button', onclick: () => void scaricaAudio([[b, nome]]) }, 'Scarica')] : []), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
-    } finally { if (id) libera(id); }
+      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D, gia, salvo); } }, '↻ Riprova'), ...tasti());
+    } finally { if (!salvo) occupa('mem-' + id); if (id) libera(id); }
   }
-  function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string, D: typeof Drive | null = null): void {
+  function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string, D: typeof Drive | null = null, torna?: () => void): void {   // torna: R72, l'audio è solo in memoria: chi annulla ritrova la pillola, con la trascrizione
     const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } }) as HTMLAudioElement;
     player.addEventListener('play', () => Ascolta.taci());
     player.addEventListener('play', () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('ria', id || '', undefined, () => player.isConnected ? !player.paused : null), () => undefined));   // R6a B: riascolto
@@ -302,14 +306,14 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
         h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => c.ok = (e.target as HTMLInputElement).checked }),
         h('button.btn-testo', { type: 'button', 'aria-label': 'Riascolta', onclick: (e: Event) => { e.preventDefault(); player.currentTime = Math.max(0, r.seg[c.i].s - 1); player.play(); } }, '▶ ' + Lezioni.mmss(r.seg[c.i].s)),
         h('div', null, h('div.audio-prima', null, c.prima), h('div.audio-dopo', null, c.dopo), c.nota ? h('div.tenue.piccolo', null, c.nota) : null))));
-    const fs2 = foglio({ titolo: '🎙 Trascrizione pronta', etichettaSalva: 'Aggiungi', corpo: h('div.modulo', null,
+    const fs2 = foglio({ titolo: '🎙 Trascrizione pronta', etichettaSalva: 'Aggiungi', allaChiusura: () => torna ? torna() : libera('mem-' + id), corpo: h('div.modulo', null,
       h('div.tenue.piccolo', null, r.seg.length + ' frasi · ' + Lezioni.mmss(r.seg[r.seg.length - 1].e) + ' di audio · ' + r.corr.length + ' correzioni dell\'AI (togli la spunta per tenere l\'originale; ▶ per riascoltare).'),
       player, lista,
       h('button.btn.neutro', { type: 'button', onclick: async function su(): Promise<void> { try {   // intervento D: la registrazione salvata va sullo stesso file del caricamento automatico (niente doppione)
         if (id && Drive.collegato) { await Privacy.conProteggi(); if (!await Proteggi.caricaAudio(id)) throw new Error('caricamento non riuscito'); }
         else { const A = D || Drive.per(), c = await A.sottocartella('Lezioni audio'); await A.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4'); }
         avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».'); } catch (e) { Drive.avvisa(e, su, 'Audio non salvato su Drive. '); } } }, '☁︎ Salva anche l\'audio su Drive')),
-      salva: () => {
+      salva: () => { torna = undefined;
         // v0.43 memoria: ogni correzione accettata insegna «come suona → come si scrive»; quelle rifiutate la indeboliscono
         for (const c of r.corr) for (const d of MemoriaIA.differenze(c.prima, c.dopo)) {
           if (c.ok) { MemoriaIA.nota('audio', 'correzione', d.prima, d.dopo); for (const w of d.dopo.split(/\s+/)) if (w.length > 5) MemoriaIA.nota('audio', 'termine', w.replace(/[.,;:!?]/g, ''), null, .5); }

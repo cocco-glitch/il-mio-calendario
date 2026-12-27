@@ -6,11 +6,16 @@ Il controllo guardava i blocchi salvati: il primo arriva dopo 10 s, e una lezion
 - D la finestra che registrava si è chiusa: l'uscita non resta bloccata.
 - E «Scollega questo dispositivo» chiesto da un altro: aspetta la lezione (già in corso, o cominciata subito prima di cancellare) e poi scollega.
 - F l'archivio rifiuta l'audio (finestra privata di Safari): l'app lo dice subito, e dopo «Fine» l'audio resta in memoria e non si spaccia per salvato.
+- G (R71, D) l'audio è solo in memoria dopo «Fine»: da un'altra finestra «Esci e cancella» e «Cancella i dati» si fermano e dicono dov'è; da questa si chiede; chiusa la pillola, o la finestra di colpo, si esce.
+- I (R72) la trascrizione di un audio solo in memoria, annullata: torna la pillola con la trascrizione e «Scarica», e le altre finestre restano ferme; con «Aggiungi» si libera.
+- L (R72) la ✕ di una lezione solo in memoria chiede prima di buttarla, anche con due tocchi; «Annulla» non perde nulla. Con l'audio in archivio non chiede.
+- H (A) la lezione comincia fra il sì di «Cancella i dati» e la cancellazione: non si cancella.
 Due finestre dello stesso browser, microfono finto di Chromium, due Drive finti. Su WebKit (Fumo WebKit) o con «finto» il registratore è finto
 in pagina: lì il microfono di prova non esiste, e ciò che conta è che una finestra legga i lucchetti dell'altra. Le finestre temporanee di WebKit (`new_context`, come la navigazione privata) rifiutano i Blob in IndexedDB («Error preparing Blob/File
 data»): lì niente registrazione si salva, quindi A–E usano una cartella vera, e F proprio quella temporanea."""
 import os, sys, tempfile
 from comune_account import sync_playwright, ok, err, srv, Caso, attesa, FERMO
+from comune import attendi_async
 APRI = """() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => { const M = window.MediaRecorder; window.MediaRecorder = class extends M { constructor(...a) { super(...a); window.__r = this; } };
   lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}); })"""
 FINTO = os.environ.get('IMC_BROWSER') == 'webkit' or 'finto' in sys.argv
@@ -23,6 +28,10 @@ VIVA = "() => typeof __r !== 'undefined' && __r.state === 'recording' && !!docum
 AVVISI = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.dataset.testo).join(' | ')"
 FRASE = 'Una lezione audio è ancora in corso'
 ESCI = "() => { window.__esce = 1; void Privacy.esci(true).finally(() => { window.__esce = 0; }); }"
+CANCELLA = "() => { void caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.cancellaQui()); }"
+def chiudi_mem(d, t):
+    d.locator('.audio-pillola').get_by_role('button', name='Chiudi').click(); si = d.get_by_role('button', name="butta l'audio")
+    ok(attesa(lambda: si.wait_for(timeout=5000)), t + ': la ✕ chiede prima di buttare l’audio'); si.click()
 def libero(q): q.evaluate("async () => { for (let i = 0; i < 200; i++) { if (!(await navigator.locks.query()).held.some(x => x.name.startsWith('imc-reg-'))) return; await new Promise(k => setTimeout(k, 25)); } throw Error('lucchetto ancora preso dopo 5 s'); }")   # la pillola sparisce un attimo prima del lucchetto
 def bottone(q): q.evaluate(APRI); q.get_by_role('button', name='Registra ora').click()
 def registra(q): bottone(q); q.wait_for_function(VIVA)
@@ -62,7 +71,7 @@ with sync_playwright() as p:
     restano(s, d, 'B comincia mentre l’uscita aspetta Drive', '«Esci e cancella»')
 
     s, d = caso(b)   # «Cancella i dati»: la lezione comincia mentre la domanda è aperta
-    s.a.evaluate("() => { void caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.cancellaQui()); }"); via = s.a.get_by_role('button', name='Cancella i dati', exact=True); via.wait_for(); registra(d); via.click(); restano(s, d, 'B comincia mentre la domanda è aperta', '«Cancella i dati»')
+    s.a.evaluate(CANCELLA); via = s.a.get_by_role('button', name='Cancella i dati', exact=True); via.wait_for(); registra(d); via.click(); restano(s, d, 'B comincia mentre la domanda è aperta', '«Cancella i dati»')
 
     s, d = caso(b)   # a cancellazione partita, ferma prima dello svuotamento
     s.a.evaluate("() => { const v = Stato.svuotaLocale; window.__via = new Promise(k => { window.__lascia = k; }); Stato.svuotaLocale = async function (...a) { window.__cancella = 1; await __via; return v.apply(this, a); }; }")
@@ -90,8 +99,11 @@ with sync_playwright() as p:
             s.a.evaluate(SCOLLEGA); s.a.wait_for_function('() => window.__cancella'); registra(d); s.a.evaluate('() => __lascia()')
         ok(attesa(lambda: s.a.wait_for_function(ASPETTA, timeout=20000)), t + ': aspetta e lo dice (%s)' % s.a.evaluate('() => Drive.stato.messaggio')[:90])
         ok(s.a.evaluate("() => !!Stato.prendi('vecchio')") and attesa(lambda: d.wait_for_function(VIVA, timeout=3000)), t + ': niente cancellato, la lezione continua')
-        if attesa(lambda: d.get_by_role('button', name='Annulla la registrazione').click(timeout=5000)): d.get_by_role('button', name="Annulla e butta l'audio").click(); d.wait_for_function("() => !document.querySelector('.audio-pillola')")
+        if attesa(lambda: d.get_by_role('button', name='Annulla la registrazione').click(timeout=5000)): d.get_by_role('button', name="Butta l'audio").click(); d.wait_for_function("() => !document.querySelector('.audio-pillola')")
         libero(s.a); s.a.evaluate('() => { void Drive.sincronizza(false); }'); ok(attesa(lambda: s.a.wait_for_function(VIA, timeout=20000)), t + ': finita la lezione, si scollega (%s)' % s.a.evaluate('() => Drive.stato.sync + " " + Drive.stato.messaggio')[:120]); ok(not s.errori, t + ': nessun errore di pagina %s' % s.errori[:1]); s.c.close()
+    s, d = caso(b); t = 'H lezione fra il sì e la cancellazione'   # il passo è fermato a mano: coi millisecondi dipendeva dalla macchina
+    s.a.evaluate("() => { const v = Privacy.svuotaAccount; window.__via = new Promise(k => { window.__lascia = k; }); Privacy.svuotaAccount = async (...a) => { window.__tra = 1; await __via; return v(...a); }; }")
+    s.a.evaluate(CANCELLA); via = s.a.get_by_role('button', name='Cancella i dati', exact=True); via.wait_for(); via.click(); s.a.wait_for_function('() => window.__tra'); registra(d); s.a.evaluate('() => __lascia()'); restano(s, d, t, '«Cancella i dati»')
     b.close()
     # F: su WebKit rifiuta davvero la finestra temporanea; altrove lo stesso errore è messo a mano
     t = 'F l’archivio rifiuta l’audio'; b = p.chromium.launch(args=[] if FINTO else ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']); s, d = caso(b)
@@ -102,5 +114,37 @@ with sync_playwright() as p:
     MEM = "() => { const x = document.querySelector('.audio-pillola.errore')?.textContent || ''; return x.includes('solo in memoria') && x.includes('Scarica'); }"
     ok(attesa(lambda: d.wait_for_function(MEM, timeout=30000)), t + ': dopo «Fine» dice che è solo in memoria, e si può scaricare'); ok('resta salvato' not in d.evaluate("() => document.querySelector('.audio-pillola')?.textContent || ''"), t + ': non si spaccia per salvato')
     with d.expect_download(timeout=10000) as giu: d.locator('.audio-pillola').get_by_role('button', name='Scarica', exact=True).click()
-    f = open(giu.value.path(), 'rb').read(); n = d.evaluate('() => __byte'); ok(len(f) == n > 0, t + ': l’audio scaricato è intero (%d byte su %d)' % (len(f), n)); s.c.close(); b.close()
+    f = open(giu.value.path(), 'rb').read(); n = d.evaluate('() => __byte'); ok(len(f) == n > 0, t + ': l’audio scaricato è intero (%d byte su %d)' % (len(f), n)); s.c.close()
+    def in_memoria():
+        s, d = caso(b)
+        if not WK: d.evaluate(RIFIUTA)
+        registra(d); d.evaluate('() => __r.requestData()'); d.get_by_role('button', name='Fine e trascrivi').click(); d.wait_for_function(MEM, timeout=30000); return s, d
+    USCITO = "() => typeof Stato !== 'undefined' && !window.__esce && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')"
+    DICE = "() => (document.querySelector('#avvisi')?.textContent || '').includes('In un’altra finestra c’è una lezione audio non ancora salvata')"
+    for come, js in (('«Esci e cancella»', ESCI), ('«Cancella i dati»', CANCELLA)):
+        s, d = in_memoria(); t = 'G audio solo in memoria, ' + come; s.a.evaluate(js)
+        ok(attesa(lambda: s.a.wait_for_function(DICE, timeout=20000)), t + ' da un’altra finestra: si ferma e dice dov’è (%s)' % s.a.evaluate(AVVISI)[-140:]); ok(d.evaluate(MEM) and s.a.evaluate("() => !!Stato.prendi('vecchio')"), t + ' da un’altra finestra: audio e dati restano')
+        if js == ESCI:
+            libero(s.a); d.evaluate(ESCI); si = d.get_by_role('button', name='Esci e cancellale'); ok(attesa(lambda: si.wait_for(timeout=20000)), t + ' dalla stessa finestra: chiede'); d.get_by_role('button', name='Annulla', exact=True).last.click(); d.wait_for_function('() => !window.__esce')
+            chiudi_mem(d, t)
+        else: d.close()
+        ok(attesa(lambda: attendi_async(s.a, "async () => !(await navigator.locks.query()).held.some(x => x.name.startsWith('imc-mem-'))", 5000)), t + ': il lucchetto cade'); s.a.evaluate(ESCI); ok(attesa(lambda: s.a.wait_for_function(USCITO, timeout=20000)), t + (', chiusa la pillola: si esce' if js == ESCI else ', finestra chiusa di colpo: l’uscita non resta bloccata')); s.c.close()
+    s, d = caso(b); t = 'I revisione di un audio solo in memoria'; d.set_viewport_size({'width': 360, 'height': 780})
+    if not WK: d.evaluate(RIFIUTA)
+    d.evaluate("() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => { window.__giri = 0; Lezioni.processa = async () => { __giri++; return { seg: [{ s: 0, e: 2, t: 'Frase di prova.' }], corr: [{ i: 0, prima: 'Frase di prova.', dopo: 'Frase in prova.', nota: '', ok: true }] }; }; })")
+    registra(d); d.evaluate('() => __r.requestData()'); d.get_by_role('button', name='Fine e trascrivi').click(); pr = d.locator('.audio-pillola.pronta'); pr.wait_for(timeout=30000)
+    rivedi = lambda: (pr.locator('button').first.click(), d.get_by_role('button', name='Aggiungi', exact=True).wait_for())
+    TIENE = "async () => (await navigator.locks.query()).held.some(x => x.name.startsWith('imc-mem-'))"
+    rivedi(); ok(s.a.evaluate(TIENE), t + ', aperta: le altre finestre non cancellano'); d.get_by_role('button', name='Annulla', exact=True).last.click()
+    ok(attesa(lambda: pr.wait_for(timeout=5000)) and s.a.evaluate(TIENE), t + ', annullata: torna la pillola, e le altre finestre restano ferme')
+    ok(d.evaluate("() => [...document.querySelectorAll('.audio-pillola button')].every(x => { const r = document.createRange(), q = x.getBoundingClientRect(); r.selectNodeContents(x); const w = r.getBoundingClientRect(); return w.left >= q.left && w.right <= q.right; }) && document.querySelector('.audio-pillola').getBoundingClientRect().right <= innerWidth"), t + ': i tasti stanno interi a 360 px')
+    z = pr.get_by_role('button', name='Chiudi').bounding_box(); d.mouse.dblclick(z['x'] + z['width'] / 2, z['y'] + z['height'] / 2); dom = d.locator('.dialogo')
+    ok(attesa(lambda: dom.get_by_text('Questa lezione non è salvata').wait_for(timeout=5000)) and dom.count() == 1 and pr.count() == 1, 'L due tocchi sulla ✕, audio solo in memoria: una domanda, e la pillola resta')
+    dom.get_by_role('button', name='Annulla', exact=True).click(); ok(attesa(lambda: dom.wait_for(state='detached', timeout=5000)) and pr.count() == 1 and s.a.evaluate(TIENE), 'L «Annulla» alla domanda: pillola e lucchetto restano')
+    with d.expect_download(timeout=10000) as giu: pr.get_by_role('button', name='Scarica', exact=True).click()
+    ok(len(open(giu.value.path(), 'rb').read()) > 0, t + ', annullata: l’audio si scarica'); rivedi(); ok(d.evaluate("() => __giri === 1 && document.querySelector('.foglio').textContent.includes('1 frasi')"), t + ', riaperta: la trascrizione c’è ancora, non si rifà')
+    d.get_by_role('button', name='Aggiungi', exact=True).click(); ok(attesa(lambda: attendi_async(s.a, TIENE.replace('=> (', '=> !(', 1), 5000)) and not pr.count(), t + ', aggiunta: si libera'); s.c.close()
+    s, d = caso(b); registra(d); d.evaluate('() => __r.requestData()'); d.get_by_role('button', name='Fine e trascrivi').click(); er = d.locator('.audio-pillola.errore'); er.wait_for(timeout=30000)
+    er.get_by_role('button', name='Chiudi').click(); ok(attesa(lambda: er.wait_for(state='detached', timeout=5000)) and not d.locator('.dialogo').count() and d.evaluate('async () => (await Registrazioni.elenco()).length') == 1, 'L audio in archivio: la ✕ chiude senza chiedere, e l’audio resta'); s.c.close()
+    b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); sys.exit(1 if err else 0)

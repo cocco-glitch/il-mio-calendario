@@ -40,15 +40,16 @@ const Proteggi = (() => {
   const n = (k: number, uno: string, piu: string) => k + ' ' + (k === 1 ? uno : piu);
   /** «2 registrazioni audio, 1 immagine» (vuoto se non c'è niente). */
   const elenco = (s: { audio: number; img: number; pdf: number }) => [s.audio ? n(s.audio, 'registrazione audio', 'registrazioni audio') : '',
-    s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? n(s.pdf, 'PDF della Biblioteca', 'PDF della Biblioteca') : ''].filter(Boolean).join(', ');
+    s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? s.pdf + ' PDF della Biblioteca' : ''].filter(Boolean).join(', ');
 
   /** 24/12: con una registrazione aperta non si cancella e non si cambia account: il resto della lezione andrebbe perso. '' = si può. */
   const registra = () => document.querySelector('.audio-orologio') ? 'Stai registrando una lezione: tocca «Fine» prima.' : '';
   /** 25/12: anche in un'altra finestra, che si ricaricherebbe perdendo la lezione. R54 (27/12, trovato da A): si guardano i lucchetti, che ci sono dal primo istante e cadono con la finestra;
    *  in archivio la lezione arriva col primo blocco, dopo 10 s. Lo richiede anche Privacy.svuotaAccount, a cancellazione prenotata. Test: esci_mentre_registra.py */
   async function aperta(): Promise<string> {
-    const l = (await navigator.locks?.query().catch(() => null))?.held;
-    return registra() || ((l ? l.some(x => x.name!.startsWith('imc-reg-')) : (await registrazioni()).some(await audioPreso())) ? 'Una lezione audio è ancora in corso, qui o in un’altra finestra: finiscila prima.' : '');
+    const l = (await navigator.locks?.query().catch(() => null))?.held?.map(x => x.name!);
+    return registra() || ((l ? l.some(x => x.startsWith('imc-reg-')) : (await registrazioni()).some(await audioPreso())) ? 'Una lezione audio è ancora in corso, qui o in un’altra finestra: finiscila prima.'
+      : l?.some(x => x.startsWith('imc-mem-') && !document.getElementById(x)) ? 'In un’altra finestra c’è una lezione audio non ancora salvata: salvala o chiudila lì, poi riprova.' : '');   // R71: da questa finestra si chiede, come per tutto ciò che è solo qui
   }
   /** `aperta`, e lo dice. `s`: guarda solo questa finestra. */
   const ferma = async (s?: boolean) => { const m = s ? registra() : await aperta(); if (m) avviso(m, 6000); return m; };

@@ -123,8 +123,7 @@ const Backup = (() => {
     const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
       'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli. Il backup non contiene i PDF della Biblioteca né le registrazioni audio.' + cosa);
     if (s === 'bk') await esporta();
-    if (s !== 'via' || await no()) return;   // R54: una lezione cominciata mentre la domanda era aperta
-    await Privacy.svuotaAccount(); location.reload();
+    if (s === 'via') await Privacy.svuotaAccount(() => true) ? location.reload() : await no();   // R54, R71: una lezione cominciata mentre la domanda era aperta, o fra il sì e la cancellazione
   }
   return { esporta, importa, porta, prendi, copie, riepilogo, cancellaQui };
 })();
