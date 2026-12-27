@@ -135,3 +135,6 @@
 ## 15:33Z
 - 15:33Z prove del layout finite in Chromium. Da rifare sulla testa finale: resto della suite, WebKit, CI, A1-A3, rete lenta.
 - Nell'attesa G legge se chat e bozze del layout sfuggono al fermo di R73.
+
+## 15:36Z
+- 15:35Z trovato prima di uscire. Il resto del layout passa da Stato.salva; preferenze e «Riprendi» innocui.
