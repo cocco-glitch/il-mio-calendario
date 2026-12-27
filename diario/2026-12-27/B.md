@@ -44,3 +44,6 @@
 
 ## 07:03Z
 - 07:03Z CI 52069095472 verde. Prossima CI del layout solo dopo l'unione vera con l'uscita 2.
+
+## 08:18Z
+- 08:19Z CI 52076650328: 800 su 801, WebKit verde (cambio 12 su 12); rossa forma_sync. B: ad A con 20 minuti per dire se è l'app o la prova.
