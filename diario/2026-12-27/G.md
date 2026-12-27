@@ -111,3 +111,7 @@
 - 13:18Z 9c517708 in spinta (232 su 260, 0 rosse); 5 commit sopra solo locali (9139d8ae), si spingono con l'unione di 54acdb32.
 - Titolo sul filo 72 casi su 72; curato anche il mese in Calendario a testo 1,3. Dentro Claude (finto) 10 gesti su 10; quiz chiuso a metà 10 su 10; rete lenta +1,5 s, un giro solo.
 - Rumore dei pixel: è Chromium (--disable-partial-raster lo azzera). Non girati: E2E completa, CI, WebKit, confronto con l'uscita 3.
+
+## 14:00Z
+- 14:00Z 38f2a91d = layout + uscita 3 finale. A spento: 0 pixel diversi su 400 (controllo 0 su 2.000), 43 record e 108 richieste a Drive uguali, avvio +10 ms; rete a 400 kbit/s 24,37 → 25,88 s.
+- Non provati: CI e WebKit su questa testa, livelli.py, Claude vero, Safari vero, VoiceOver.
