@@ -20,10 +20,10 @@ index 9719057b..09812a94 100644
      ritenta,
      /** v0.56.1: si risolve quando tutte le scritture IndexedDB avviate finora sono confermate (oncomplete). */
 diff --git a/src/06-drive.ts b/src/06-drive.ts
-index 88afc7ca..2a8cc6ff 100644
+index 88afc7ca..4cf823f5 100644
 --- a/src/06-drive.ts
 +++ b/src/06-drive.ts
-@@ -114,6 +114,19 @@ const Drive = (() => {
+@@ -114,6 +114,20 @@ const Drive = (() => {
    cartelle = LS.get('cartelle', {});
    idDati = LS.get('idDati', '');
    stato.email = LS.get('email', '');
@@ -35,15 +35,16 @@ index 88afc7ca..2a8cc6ff 100644
 +  function altrove(): boolean | undefined { if (ferma || suDisco === null) return ferma; const e = disco() ?? disco(); return e === undefined ? e : ferma = e !== suDisco; }
 +  function riguarda(): boolean {
 +    const x = altrove(); if (!x) return x !== false;
-+    clearTimeout(timerSync); cambia('attesa', 'L’account è cambiato in un’altra finestra.');
++    const m = 'L’account è cambiato in un’altra finestra';
++    clearTimeout(timerSync); cambia('attesa', m + '.');
 +    DB.guarda?.(); if (Stato.fermo) return true;   // un'altra finestra ha svuotato i dati: ricarica Stato, dopo aver messo al sicuro ciò che non si è salvato
-+    if (Aggiornamento.libero()) location.reload(); else if (!detto) { detto = true; avviso('L’account è cambiato in un’altra finestra: quando hai finito qui, questa si ricarica.', 8000); }
++    if (Aggiornamento.libero()) location.reload(); else if (!detto) { detto = true; avviso(m + (stato.email ? ': ciò che scrivi qui resta solo su questo dispositivo.' : '.')); }
 +    return true;
 +  }
    stato.ultimoSync = LS.get('ultimoSync', 0);
    if (stato.email) stato.sync = 'attesa';
  
-@@ -222,7 +235,7 @@ const Drive = (() => {
+@@ -222,7 +236,7 @@ const Drive = (() => {
    }
  
    /** Lascia passare un valore solo finché l'account è quello di adesso. */
@@ -52,7 +53,7 @@ index 88afc7ca..2a8cc6ff 100644
    /** 23/12 (varco trovato da D): firma() protegge una richiesta, non un'operazione in più passaggi: chi raccoglie i dati di UNO, aspetta e poi scrive li mandava
     *  con il token di DUE entrato nel frattempo. `Drive.per()`, presa quando si raccolgono i dati, è lo stesso Drive legato all'account di quel momento: se cambia,
     *  ogni chiamata si ferma, prima di partire e quando torna. */
-@@ -395,13 +408,14 @@ const Drive = (() => {
+@@ -395,13 +409,14 @@ const Drive = (() => {
    let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
    async function sincronizza(forzaLogin = false): Promise<void> {
      if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3 (la Nuvola chiama finePrima)
@@ -68,7 +69,7 @@ index 88afc7ca..2a8cc6ff 100644
        if (!stato.email) {
          const email = chi;
          const hh = hashEmail(email);
-@@ -412,7 +426,7 @@ const Drive = (() => {
+@@ -412,7 +427,7 @@ const Drive = (() => {
          }
          // v0.44 privacy: se su questo dispositivo c'erano i dati di un altro account, si cancellano PRIMA di unire
          const via = await Privacy.primaDiUnire(email);
@@ -77,7 +78,7 @@ index 88afc7ca..2a8cc6ff 100644
          if (typeof Studio !== 'undefined') { if (hh !== HASH_PROPRIETARIO) Studio.togliSito(); else Studio.caricaDalSito(); }
        }
        const stesso = legato();   // uscito o cambiato account a metà: niente di ciò che segue è suo
-@@ -444,7 +458,7 @@ const Drive = (() => {
+@@ -444,7 +459,7 @@ const Drive = (() => {
          // 2. unisco (vince l'updatedAt più alto, per record)
          // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
          // i dati locali erano di un altro account (es. un'altra scheda): svuotati, si riparte da capo
@@ -86,7 +87,7 @@ index 88afc7ca..2a8cc6ff 100644
          const suDrive = new Map(remoti.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
          remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
          if (!invariato) Stato.unisci(remoti, 'unisci', true);
-@@ -511,7 +525,7 @@ const Drive = (() => {
+@@ -511,7 +526,7 @@ const Drive = (() => {
        if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
      } catch (e: any) {
        const m = String(e && e.message || e);
@@ -95,7 +96,7 @@ index 88afc7ca..2a8cc6ff 100644
        else if (m.includes('Failed to fetch') || scaduta(e)) cambia('offline', 'Rete assente o Google non raggiungibile.');
        else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
      } finally {
-@@ -538,7 +552,7 @@ const Drive = (() => {
+@@ -538,7 +553,7 @@ const Drive = (() => {
     *  20/12 (C): sul `click`, non sul `pointerdown`: il popup di Google aperto alla pressione prendeva il rilascio del dito, e il tocco
     *  che lo faceva partire (es. «Unisci» di «Importare il backup?») andava perso. Al `click` il tocco è già arrivato al suo pulsante. */
    function tocca(): void {
@@ -104,7 +105,7 @@ index 88afc7ca..2a8cc6ff 100644
        prova = Date.now() + 3e4;
        // O1 (21/12, ok utente via B): la finestra di Google che si apre al tocco non arriva muta. Dopo i gestori del tocco: se aprono un dialogo,
        // l'avviso va dentro di lui (zonaAvvisi), non sotto la sfocatura; Google invece si chiama subito, dentro il gesto
-@@ -557,6 +571,7 @@ const Drive = (() => {
+@@ -557,6 +572,7 @@ const Drive = (() => {
    /** DA CHIAMARE DIRETTAMENTE DAL TOCCO (niente await prima): apre il popup Google. */
    function login(): void {
      if (IN_ARTEFATTO) { void caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').then(() => Artefatto.provaDrive()); return; }
@@ -112,7 +113,7 @@ index 88afc7ca..2a8cc6ff 100644
      uscito = false;
      if (!client) { precarica(); avviso('Sto caricando Google… tocca di nuovo tra un secondo.'); return; }
      const primaVolta = !stato.email;
-@@ -573,12 +588,12 @@ const Drive = (() => {
+@@ -573,12 +589,12 @@ const Drive = (() => {
      client.requestAccessToken({ prompt: primaVolta || scarto === 'altro' ? 'select_account' : '', scope: scopeAttuale(), login_hint: stato.email || undefined });
    }
    /** v0.57 (A6): al cambio account le cartelle e dati.json in cache sono dell'account precedente. */
@@ -128,7 +129,7 @@ index 88afc7ca..2a8cc6ff 100644
      cambia('spento');
    }
  
-@@ -594,7 +609,7 @@ const Drive = (() => {
+@@ -594,7 +610,7 @@ const Drive = (() => {
  
    return {
      stato, ascolta(f: () => void) { ascoltatori.push(f); },

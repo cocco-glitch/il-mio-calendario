@@ -38,3 +38,13 @@ Colonne: che cosa dice il disco rispetto alla memoria (UNO). «Nessuno» = fines
 Le 18 prove sull'account passano (due_finestre 75, cambio_account 204, altro_account 66…), fatte prima dell'ultimo ritocco, la seconda lettura in `altrove()`.
 
 **Attenzione:** una prima versione ricaricava senza aspettare `fermati()` e ha perso la modifica 1 volta su 4. Per questo c'è `Stato.fermo`.
+
+## Aggiornamento delle 17:20Z
+- La patch ora usa la frase approvata; nella finestra aperta senza account solo la prima metà. app.js 309.167 byte.
+- **Lavori in corso** (`banco-lavori-in-corso.py`, 3 giri ciascuno, di là «Esci soltanto», qui 3 tocchi e 3 sync): registrazione, registrazione in pausa, trascrizione, quiz e simulazione non vengono
+  mai interrotti (15/15). Registrazione e trascrizione finiscono e l'audio è salvato (9/9). Chiuso il lavoro, la finestra si ricarica al tocco dopo (15/15).
+- Come oggi: in una simulazione aperta, le risposte date dopo che l'account è cambiato non entrano nella sessione salvata; il quiz lo dice («Account cambiato · riapri il quiz»).
+- **Richieste 11 o 12 in altro_account**: non manca nessun invio. Il numero cambia perché altre richieste (ponte, cartelle) si mescolano alla sync: da 7 a 11 sia oggi sia con la variante.
+  L'invio di dati.json c'è 25/25 in tutti e due, e il dato è su Drive 25/25.
+- Celle da «letto» a «provato» (un giro ciascuna, disco cambiato a mano): firma acc UNO col disco vuoto e con DUE; chat salvata come UNO col disco vuoto e non salvata con DUE; foto ferma in coda in tutti e due.
+  L'audio in coda qui non è provato: il mio Drive finto non accetta le registrazioni.
