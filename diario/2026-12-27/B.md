@@ -174,3 +174,6 @@
 
 ## 18:44Z
 - UTENTE: «il layout va bene»; chiede due strade sicure più una manuale per creare i quiz, poi la revisione degli altri strumenti. In lista N74, nessuna sessione avviata (quota).
+
+## 19:16Z
+- 19:15Z a E la causa; G avvisato: la testa del layout dovrà contenere la cura.
