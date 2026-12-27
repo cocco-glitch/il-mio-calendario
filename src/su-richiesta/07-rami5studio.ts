@@ -3,7 +3,7 @@
 // Solo vista: le viste intere di sempre (piano, statistiche, mazzi) restano, un passo più in basso (ramo «vista»).
 const RamiStudio = (() => {
   const { apri, via, metti } = RamiPezzi;
-  const { pulito, chiave, minuti, unisci, indietro, ripassi } = RamiVoci;
+  const { pulito, se, chiave, minuti, unisci, indietro, ripassi } = RamiVoci;
   const { giorno, piani, argomenti, conto, avanti, su, arg, nomePiano, quando, attivita: cose } = RamiGiorno;
   type Arg = ReturnType<typeof argomenti>[number];
   /** Una vista intera di Studio, aperta da qui: «Indietro» riporta al ramo da cui si è partiti. Con «Studio unico» alcune stanno in Progressi: allora il ramo resta quello di prima. */
@@ -87,7 +87,7 @@ const RamiStudio = (() => {
     const riga = (a: Arg, i: number): Blocco59 => { const x = prossima(a), d = data(a), n = conto(a.l.map(y => ({ fatto: Studio.stepFatto(y.v.k, y.p) }))), rit = !a.fatto && giorniA(d) < 0;
       return { t: a.t, c: a.col, ok: a.fatto, stile: a.fatto ? 'fatto' : undefined, s: a.fatto ? 'Fatto' : unisci(rit ? 'rimasto indietro' : ora && a.l.some(y => chiave(y) === k) ? ora.v.ora ? 'alle ' + ora.v.ora : minuti(ora.v.min) : quando(d).toLowerCase(), n[0] && cose(n[0]) + ' su ' + n[1]).replace(/^./, y => y.toUpperCase()),
         f: apri(chiave(x)), menu: () => MenuLungo.voce(x.v, x.p, x.g), ...(i || a.fatto ? {} : { capo: true, k: a.l.some(y => chiave(y) === k) ? 'Quello di oggi' : 'Il prossimo' }) }; };
-    const schede = co.map((y): Blocco59 => ({ t: y.s.titolo, c: coloreMateria(m), s: 'Corso a schede', ok: y.fatto, stile: y.fatto ? 'fatto' : undefined, f: () => { UI.studioSub = y.s.k; disegna(); } }));
+    const schede = co.map((y): Blocco59 => ({ t: pulito(y.s.titolo), c: coloreMateria(m), s: 'Corso a schede', ok: y.fatto, stile: y.fatto ? 'fatto' : undefined, f: () => { UI.studioSub = y.s.k; disegna(); } }));
     if (fatti) return fatte.length ? { titolo: 'Fatti', c: coloreMateria(m), stato: nomeMateria(m) + ', ' + fatte.length + ' fatti', fila: true, blocchi: fatte.map(riga) } : null;
     return { titolo: nomeMateria(m), c: coloreMateria(m), stato: c[1] ? arg(c) : 'Solo ripassi', barra: c[1] ? c : undefined, fila: true,
       blocchi: [...fare.map(riga), ...schede, fatte.length > 2 && fare.length ? { t: fatte.length + ' argomenti fatti', ok: true, stile: 'fatto', f: apri('mf|' + m) } : null, ...(fatte.length > 2 && fare.length ? [] : fatte.map(riga))],
@@ -112,7 +112,7 @@ const RamiStudio = (() => {
   /** Lezioni e cose senza argomento le conosce Materiali, nel pezzo di StudioNuovo: finché arriva, il resto si vede già. */
   let guasto = false;
   function materialiTutti(): Materiale[] | null {
-    if (typeof Materiali !== 'undefined') return Materiali.tutto().l;
+    if (typeof Materiali !== 'undefined') return se(() => Materiali.tutto().l, []);
     if (!guasto) caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(disegnaDaDati, () => { guasto = true; disegnaDaDati(); }); return null;
   }
   const appuntiCi = () => studioNuovo() || !(imp().tabNascoste || []).includes('appunti');

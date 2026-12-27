@@ -2,7 +2,7 @@
 // Il Calendario come mappa che si scompone: mese o settimana, il giorno toccato, i suoi impegni. La giornata intera è quella di Home e Studio (RamiGiorno), la griglia a ore quella di sempre.
 // Solo vista: aggiungere, modificare, spostare ed eliminare passano dai fogli e dai menu che ci sono (apriEvento, apriTask, MenuLungo). Tabella: docs/scouting/un-solo-cervello/20-calendario.md
 const RamiCalendario = (() => {
-  const { apri, vaiA, blocco } = RamiPezzi, { minuti, unisci, nomi, chiave } = RamiVoci, { impegni, giorno, cerchio, attivita } = RamiGiorno;
+  const { apri, vaiA, blocco } = RamiPezzi, { minuti, unisci, nomi, chiave, rigaT } = RamiVoci, { impegni, giorno, cerchio, attivita } = RamiGiorno;
   // Conta la larghezza del Calendario, non dello schermo: il testo grande la riduce. Da 600 px mese e giorno affiancati; sotto 240 i rami vanno uno sotto l'altro, se no due colonne scrivono una lettera per riga
   const STILI = `
 .rm-tes { display: flex; gap: 8px; min-height: 56px; } .rm-tes > .btn-ico { height: auto; width: 48px; border-radius: var(--r-m); background: var(--sup2); }
@@ -112,7 +112,7 @@ const RamiCalendario = (() => {
   /** Il giorno aperto nella settimana: le righe di sempre (rigaOcc, rigaTask), con orari, luogo, ripetizione e menu. */
   function elenco(d: string): HTMLElement {
     const g = daYmd(d), s = bStudio(d);
-    return h('div.rm-el', { 'data-giorno': d }, bEsami(d).map(e => riga('bersaglio', e.t, 'Esame', e.f)), s ? riga('studio', 'Studio', unisci(s.t, s.s && s.s.charAt(0).toLowerCase() + s.s.slice(1)), s.f, { 'data-v': 'studio' }) : null, occorrenzeDelGiorno(g).map(o => rigaOcc(o, g)), taskDelGiorno(g).map(rigaTask), riga('piu', 'Aggiungi a ' + nomeG(d), '', () => aggiungi(d)));
+    return h('div.rm-el', { 'data-giorno': d }, bEsami(d).map(e => riga('bersaglio', e.t, 'Esame', e.f)), s ? riga('studio', 'Studio', unisci(s.t, s.s && s.s.charAt(0).toLowerCase() + s.s.slice(1)), s.f, { 'data-v': 'studio' }) : null, occorrenzeDelGiorno(g).map(o => rigaOcc(o, g)), taskDelGiorno(g).map(rigaT), riga('piu', 'Aggiungi a ' + nomeG(d), '', () => aggiungi(d)));
   }
 
   // ---------- Da fare ----------
@@ -120,7 +120,7 @@ const RamiCalendario = (() => {
   function vFare(): Figlio {
     const tutti = Stato.tutti<Task>('task'), l = tutti.filter(t => !t.fatto).sort(ordinaTask), k = ymd(oggi()), sc = l.filter(taskScaduto), og = l.filter(t => !taskScaduto(t) && t.scadenza?.slice(0, 10) === k), fatti = tutti.filter(t => t.fatto).sort((a, b) => (b.fattoIl || '') < (a.fattoIl || '') ? -1 : 1);
     const gruppi = ([['Scaduti', sc], ['Oggi', og], ['Prossimi', l.filter(t => t.scadenza && t.scadenza.slice(0, 10) > k)], ['Senza data', l.filter(t => !t.scadenza)]] as [string, Task[]][]).filter(x => x[1].length), n = gruppi.length;
-    const on = S.gr ?? (gruppi.find(x => x[0] === 'Oggi') || gruppi[0])?.[0], ap = gruppi.findIndex(x => x[0] === on), out: HTMLElement[] = [], voci = (t: string, v: Task[]) => { const s = h('div.rm-el', { role: 'group', 'aria-label': t }); return [...aBlocchi('cal-fare', t, [{ voci: v, sezione: () => [s, s] }], rigaTask)]; };
+    const on = S.gr ?? (gruppi.find(x => x[0] === 'Oggi') || gruppi[0])?.[0], ap = gruppi.findIndex(x => x[0] === on), out: HTMLElement[] = [], voci = (t: string, v: Task[]) => { const s = h('div.rm-el', { role: 'group', 'aria-label': t }); return [...aBlocchi('cal-fare', t, [{ voci: v, sezione: () => [s, s] }], rigaT)]; };
     gruppi.forEach(([t, v], i) => {
       const solo = n % 2 === 1 && i === n - 1, r = i >> 1, el = blocco({ id: t, t, s: v.length + ' promemoria', ...(t === 'Scaduti' ? { ic: 'avvertenza', stile: 'scad' } : {}), f: su('.rm-gg [data-v="' + t + '"]', () => { S.gr = on === t ? '' : t; }) }, (solo ? '.solo' : i % 2 ? '.dx' : '.sx') + (r === (n - 1) >> 1 && ap >> 1 !== r ? '.ultimo' : '') + (i === ap ? '.on' : ''));
       el.querySelector('.rm-apri')!.setAttribute('aria-expanded', String(i === ap)); out.push(el); if (ap >= 0 && ap >> 1 === r && (i % 2 || i === n - 1)) out.push(h('div.rm-lar' + (r === (n - 1) >> 1 ? '.fine' : ''), null, voci(gruppi[ap][0], gruppi[ap][1])));

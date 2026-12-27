@@ -3,7 +3,7 @@
 // Qui sta anche la risposta a «che faccio adesso?», una sola per tutte le schermate. Solo lettura: decidono Studio, StudiaOra e StudioNuovo.
 const RamiGiorno = (() => {
   const { apri, blocco } = RamiPezzi;
-  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, pulito, dentro, cfr, data } = RamiVoci;
+  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, pulito, se, dentro, cfr, data } = RamiVoci;
   type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
   type Voce = VoceGiorno & { fatto?: boolean };
 
@@ -287,7 +287,7 @@ const RamiGiorno = (() => {
       if (n.id) b.dataset.v = n.id; if (adesso) b.setAttribute('aria-current', 'step'); if (n.x && !n.x.v.speciale) b.setAttribute('aria-expanded', String(n.id === on)); const q = n.x && etichetta(n.x); if (q) b.querySelector('.rm-tx')!.append(q); griglia.push(el);
       if (ap >= 0 && r === rAp && (i % 2 || i === nodi.length - 1)) griglia.push(h('div.rm-lar' + (r === righe - 1 ? '.fine' : ''), null, pannello(on, ap % 2 ? '.d' : '.s')));
     });
-    const manca = d >= ymd(oggi()) ? daPreparare(g.l) : new Map<string, string[]>(), nm = [...manca.values()].reduce((t, x) => t + x.length, 0), rit = eOggi ? indietro().length : 0, inRiga = (x: HTMLElement | null) => x ? h('div.rm-lar', null, x) : null;
+    const manca = d >= ymd(oggi()) ? se(() => daPreparare(g.l), new Map<string, string[]>()) : new Map<string, string[]>(), nm = [...manca.values()].reduce((t, x) => t + x.length, 0), rit = eOggi ? indietro().length : 0, inRiga = (x: HTMLElement | null) => x ? h('div.rm-lar', null, x) : null;
     const poi = g.l.length ? null : (() => { const k = [...perGiorno()].filter(x => x[0] > d && giorno(x[0]).conta.length).map(x => x[0]).sort()[0]; return k ? giorno(k) : null; })();
     const vuoto = es ? blocco({ capo: true, k: d === ymd(oggi()) ? 'È oggi' : 'Il giorno dell’esame', t: es.nome, f: () => apriPreparazione(Studio.pianiAttivi()[0]), sotto: h('button.btn', { type: 'button', onclick: () => apriPreparazione(Studio.pianiAttivi()[0]) }, 'Guarda la preparazione') })
       : g.l.length || imp0.length || g.altre.length ? null : blocco({ capo: true, stile: 'tratteggio', t: 'Niente nel piano', s: poi ? 'Si riprende ' + quando(poi.d).toLowerCase() + ' con ' + attivita(poi.conta.length) : 'Non c’è altro in programma', f: poi ? vaiGiorno(poi.d) : scegliPiano,

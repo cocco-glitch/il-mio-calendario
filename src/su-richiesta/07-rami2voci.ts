@@ -3,14 +3,18 @@
 // Solo lettura: decidono Studio, MenuLungo e StudioNuovo.
 const RamiVoci = (() => {
   const { apri } = RamiPezzi;
-  const pulito = (t: string) => t.replace(/^[^\p{L}\p{N}]+/u, '');
+  /** Il titolo può mancare o non essere un testo, in un record rovinato (D, 27/12: cadeva la schermata intera). */
+  const pulito = (t: unknown) => (t && /^[sn]/.test(typeof t) ? '' + t : 'Senza titolo').replace(/^[^\p{L}\p{N}]+/u, '');
+  /** Ciò che leggono tutti (Materiali, il menu della voce) scorre ogni quiz, libro e appunto: se ce n'è uno rovinato si perde quel pezzo, non la schermata. Resta scritto in Problemi tecnici; nessun record si corregge. */
+  const se = <R>(f: () => R, no: R): R => { try { return f(); } catch (e) { Registro.errore('materiali', e); return no; } };
+  const rigaT = (t: Task) => se(() => rigaTask(t), h('p', null, pulito(t.titolo)));
 
   // ---------- Voci del piano ----------
   type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
   const chiave = (x: V) => 'v|' + x.p.id + '|' + x.v.k;
   /** Il giorno in cui sta davvero, anche se è stata spostata. */
   const data = (y: V) => Studio.dataVoce(y.v, y.g, y.p.id), cfr = (a: string, b: string) => a < b ? -1 : +(a > b), prima = (a: V, b: V) => cfr(data(a), data(b));
-  const tutte = (): V[] => [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()].flatMap(p => p.giorni.flatMap(g => g.voci.map(v => ({ v, g, p }))));
+  const tutte = (): V[] => [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()].flatMap(p => p.giorni.flatMap(g => g.voci.map(v => ({ v, g, p })))).filter(x => GG_.test(data(x)));
   /** «Bio · L1 Comprensione · Legami chimici 1 (1/2)» → titolo e livello su due righe. */
   function nomi(x: V): [string, string] {
     if (x.v.speciale) return [etichettaProva({ ...x, spostata: false }), ''];
@@ -59,11 +63,12 @@ const RamiVoci = (() => {
   type T = TipoMat | 'map' | 'lib';
   const TIPI: [T, string, string, RegExp][] = [['lez', 'Lezione', 'ai', /ezione/], ['quiz', 'Quiz', 'quiz', /^Quiz|omand|quiz/], ['carte', 'Flashcard', 'carte', /^Flashcard|cart[ae]$/], ['app', 'Appunti', 'appunti', /appunto/i], ['map', 'Mappa', 'mappa', /mappa/i], ['lib', 'Libro', 'libri', /^Studia/]];
   const trova = (id: string) => tutte().find(y => chiave(y) === id);
+  const mappaDi = (x: V) => se(() => mappaUnita(x.p, x.v as VocePianoAI), null);
   let guasto = false;
   function materiali(x: V) {
     if (!x.v.uid || !PianiAI.eAI(x.p) || guasto) return null;
     if (typeof StudioNuovo === 'undefined') { caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(disegnaDaDati, () => { guasto = true; disegnaDaDati(); }); return null; }
-    return StudioNuovo.materialiVoce(x.v as VocePianoAI, x.p as PkPianoAI, x.g);
+    return se(() => StudioNuovo.materialiVoce(x.v as VocePianoAI, x.p as PkPianoAI, x.g), null);
   }
   /** Un livello più basso dello stesso argomento rimandato a dopo quest'attività, e a dopo oggi: chi l'ha spostato può averlo dimenticato. Si dice solo qui, non in «Adesso», e non blocca niente. */
   function rimandata(x: V, d: string): Blocco59 | null {
@@ -78,13 +83,13 @@ const RamiVoci = (() => {
     const x = trova(id); if (!x || x.v.speciale) return null;
     const [t] = nomi(x), fatto = Studio.stepFatto(x.v.k, x.p), d = data(x), ora = Studio.conOra(x.v, x.p.id).ora, m = materiali(x), vedi = vediVoce(x);
     const corto = (s: string) => s.replace(' su ' + x.v.t, '');   // il menu ripete il nome dell'argomento, qui è già in testata
-    const az = MenuLungo.voce(x.v, x.p, x.g), sposta = az.find(a => a.t === 'Sposta'), viste = quizUnita(x.p, x.v as VocePianoAI).flatMap(r => r.domande), vuota = (s: string) => s === 'Prova a freddo' && !!x.v.uid && !viste[0],
+    const az = se(() => MenuLungo.voce(x.v, x.p, x.g), []), sposta = az.find(a => a.t === 'Sposta'), viste = se(() => quizUnita(x.p, x.v as VocePianoAI).flatMap(r => r.domande), []), vuota = (s: string) => s === 'Prova a freddo' && !!x.v.uid && !viste[0],
       fai = az.filter(a => a !== sposta && !/^(Avvia timer|Richiamo)/.test(a.t) && !vuota(a.t));   // senza domande la prova a freddo dà solo un avviso: il primo passo è quello dopo (D, 26/12). Il richiamo si fa a lezione finita
     // un ripasso del piano si può sempre fare: le domande dell'argomento già viste si riaprono, prima quelle che tornano prima (D, 26/12: con tutto giusto restava solo «Segna fatto»)
     const passo = m?.n?.[0] || '', ds = x.v.isRipassoFSRS && /^Segna/.test(passo) && viste.sort((a, b) => torna(a).localeCompare(torna(b))).slice(0, QuizRifare.MAX);
     const [ct, cs, , cf] = ds && ds[0] ? ['Ripassa ' + plurale(ds.length, 'domanda', 'domande'), '', '', () => QuizRifare.apriLista({ domande: ds, immagini: {}, materia: x.p.vincoliAI!.materiaCodice }, 'Ripasso', t)]
       : m && !vuota(passo) && (!/^Richiamo/.test(passo) || m.l.some(y => y.t === 'lez')) ? m.n || ['Tutto a posto', 'I ripassi arrivano da soli in Oggi', '', vedi] : fai[0] ? [corto(fai[0].t), maiuscola(corto(fai[0].sotto || '')), '', fai[0].f] : [t, '', '', vedi];
-    const tipo = TIPI.find(y => y[3].test(ct))?.[0], apriT = (k: T) => apri('m|' + k + '|' + id), ha = (k: T) => m && k !== 'lib' ? m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa) : [], mu = m ? mappaUnita(x.p, x.v as VocePianoAI) : null;
+    const tipo = TIPI.find(y => y[3].test(ct))?.[0], apriT = (k: T) => apri('m|' + k + '|' + id), ha = (k: T) => m && k !== 'lib' ? m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa) : [], mu = m ? mappaDi(x) : null;
     // il pulsante dice che cosa succede: «Crea» se lo strumento non c'è ancora
     const verbo = cf === vedi ? 'Vedi nel piano' : /^Lezione/.test(ct) ? ha('lez').length ? 'Apri la lezione' : 'Crea la lezione' : ct === 'Quiz' ? ha('quiz').length ? 'Nuovo quiz' : 'Crea il quiz' : ct === 'Studia' ? 'Studia le pagine' : /^Segna/.test(ct) ? 'Segna fatto' : ct;
     const rami = TIPI.map(([k, n, ic, re]): (Blocco59 & { k0: T }) | null => {
@@ -108,11 +113,11 @@ const RamiVoci = (() => {
   /** I materiali di un tipo: quelli che ci sono, poi come farne uno nuovo. */
   function livMat(q: string): Livello59 | null {
     const i = q.indexOf('|'), k = q.slice(0, i) as Exclude<T, 'lib'>, x = trova(q.slice(i + 1)), m = x && materiali(x), n = TIPI.find(y => y[0] === k)!; if (!x || !m || typeof StudioNuovo === 'undefined') return null;
-    const l = m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa), mu = k === 'map' ? mappaUnita(x.p, x.v as VocePianoAI) : null, crea = k === 'map' ? mu && !mu.m ? () => apriMappa(undefined, mu.o) : null : m.manca[k][2];
+    const l = m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa), mu = k === 'map' ? mappaDi(x) : null, crea = k === 'map' ? mu && !mu.m ? () => apriMappa(undefined, mu.o) : null : m.manca[k][2];
     return { titolo: n[1], c: coloreChiave(x.v.k), stato: nomi(x)[0], fila: true, blocchi: [...l.map((y, j): Blocco59 => ({ capo: !j, t: y.tit, s: y.sotto.replace(/ · /g, ', '), ic: j ? n[2] : '', f: () => StudioNuovo.apri(y), menu: () => StudioNuovo.menu(y), sotto: j ? undefined : h('button.btn', { type: 'button', onclick: () => StudioNuovo.apri(y) }, icona('play', 18), 'Apri') })),
       crea ? { t: k === 'map' ? 'Nuova mappa' : k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', ic: 'piu', stile: 'tratteggio', f: crea } : null] };
   }
   /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
   const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livVoce(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
-  return { pulito, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
+  return { pulito, se, rigaT, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
 })();
