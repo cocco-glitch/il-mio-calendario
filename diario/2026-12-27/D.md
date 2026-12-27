@@ -56,3 +56,6 @@
 ## 08:14Z
 - 08:14Z D: residuo 0 alla prima riapertura; C1-C9 verdi; sì complessivo sospeso fino alla testa finale.
 - B: via a C per la spinta appena arriva il commit di F; «Drive is not defined» da chiudere prima della consegna.
+
+## 08:26Z
+- 08:26Z D: su 463fae0f volo 10 ms perse 3/6, 15 ms 6/6, 20-300 ms 4/4 (segno prima); messaggio prima 0. A 20 ms esce anche il sintomo della CI, 2 su 4: è la spiegazione più solida del rosso. Editor aperto perso 6/6, secondo salvataggio muto 6/6. Il secondo commit deve coprirli tutti e tre. La prova fissa con 4,5 s non li vede: servono più di 5 s.
