@@ -25,3 +25,6 @@
 
 ## 04:38Z
 - 04:42Z B: pacchetto costruito, 375 file, 116 cambiati, nessuno tolto; non pubblicato. Riletto il diff di scripts/prepush.py: stessi limiti, velocità per prima, rimisura solo se ogni rosso è «misura non valida»; nessun controllo tolto.
+
+## 04:44Z
+- 04:45Z B: letti i numeri di WebKit su 74b6ddbb. S11 chiusa. chat_wind: a disco pieno le chat non cedono il posto, tre controlli rossi, causa a G.
