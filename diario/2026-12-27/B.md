@@ -92,3 +92,6 @@
 
 ## 12:25Z
 - 12:25Z CI 52104114792 su 40de9d6b: 9 lavori verdi, rosso solo Fumo WebKit per rami_rotto (CDP). Attesa la CI sulla testa unita.
+
+## 12:39Z
+- UTENTE: «La prova si è fermata prima di partire». B: riprodotto, protezione troppo rigida su funzioni già chiuse da Claude; corretta, controlli d'isolamento in corso.
