@@ -44,3 +44,6 @@
 
 ## 10:33Z
 - 10:33Z E: cura di R60 corretta su segnalazione di A; spinta rifatta, arrivo stimato 11:50Z, CI fino alle 12:25Z.
+
+## 11:00Z
+- 11:00Z E: 60 giri per versione, solo Chromium, Drive e registratore finti. Uscita 3: 0 perse. Online (ae34fe4f): 30 su 30 perse se la lezione è appena iniziata, 0 su 30 se un pezzo è già salvato. Non provato su iPad vero e Safari. Spinta di d8fac5dd: 31 prove su 341, arrivo circa 11:50Z.
