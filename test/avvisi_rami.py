@@ -6,7 +6,9 @@ La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi c
 - V5 senza piani e senza accesso: «i dati restano solo su questo dispositivo» a vista in Studio; V6 Ripassa: carte sostituite e mazzi di piani eliminati;
 - V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare;
 - V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12);
-- V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3."""
+- V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3;
+- V11 lo stesso dentro i livelli (B, 27/12): Ripassa, «Il piano», un libro aperto. Se coprirebbe un avviso o «Leggi» il suggerimento aspetta, anche quando è l’avviso ad arrivare dopo; tolto il motivo torna; «?» lo apre comunque."""
+import json
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
 from comune_ricalcola import CREA
@@ -107,9 +109,30 @@ with sync_playwright() as p:
                 giri += 1; g.clock.run_for(500); g.evaluate("() => new Promise(r => { const c = new MessageChannel(), t = performance.now(), q = () => performance.now() - t > 80 ? r() : c.port2.postMessage(0); c.port1.onmessage = q; q(); })")
             i = f.get_attribute('data-aiuto'); m = [x for q in liberi for x in g.evaluate(LIBERO, q)]; ok(i == primo and not m, 'V10 testo %s, %s: «%s» lascia liberi avvisi e comando principale' % (s, v, primo), (i, m))
             g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); ok(g.evaluate(CIMA), 'V10 testo %s, %s: un avviso a comparsa resta sopra il suggerimento, e si tocca' % (s, v)); g.evaluate("() => document.querySelector('#avvisi').replaceChildren()")
-            if v == 'studio':   # controprova: spostato sull'avviso del PDF, o con l'avviso a comparsa messo sotto, i due controlli lo dicono
-                g.evaluate("() => { const f = document.querySelector('.aiuto'), z = f.getBoundingClientRect().width / f.offsetWidth; f.dataset.t = f.style.top; f.style.top = document.querySelector('main .rm-avv').getBoundingClientRect().top / z + 'px'; avviso('Prova', 60000, undefined, [{ testo: 'Apri', fn: () => {} }]); const a = document.querySelector('#avvisi'); a.style.zIndex = '-1'; }")
+            if v == 'studio':   # controprova, col suggerimento come aperto da «?» (se no l'app lo toglie da sé, V11): spostato sull'avviso del PDF, o con l'avviso a comparsa messo sotto, i due controlli lo dicono
+                g.evaluate("() => { const f = document.querySelector('.aiuto'), z = f.getBoundingClientRect().width / f.offsetWidth; delete f.dataset.solo; f.dataset.t = f.style.top; f.style.top = document.querySelector('main .rm-avv').getBoundingClientRect().top / z + 'px'; avviso('Prova', 60000, undefined, [{ testo: 'Apri', fn: () => {} }]); const a = document.querySelector('#avvisi'); a.style.zIndex = '-1'; }")
                 m = g.evaluate(LIBERO, 'main .rm-avv > *'); ok(m and not g.evaluate(CIMA), 'V10 testo %s, controprova: un avviso coperto si vede' % s, m); g.evaluate("() => { const a = document.querySelector('#avvisi'), f = document.querySelector('.aiuto'); a.style.zIndex = ''; a.replaceChildren(); f.style.top = f.dataset.t; }")
             f.locator('.btn').click(); ok(f.count() == 0, 'V10 testo %s, %s: chiuso con un tocco' % (s, v))
+    # V11 dentro i livelli. Il suggerimento c'è e non copre, o non c'è: mai sopra un avviso né sopra «Leggi»
+    g.evaluate("""async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-t', type: 'mazzo', nome: 'Lingue' }); s({ id: 'ca-t', type: 'carta', mazzo: 'mz-t', f: 'What is a noun?', r: 'A word', tipo: 'base', deleted: true, sost: Date.now() }); await Stato.scritto(); }""")
+    ATTESA = "() => new Promise(r => { const c = new MessageChannel(), t = performance.now(), q = () => performance.now() - t > 80 ? r() : c.port2.postMessage(0); c.port1.onmessage = q; q(); })"
+    LIBRO = "() => { vai('biblioteca'); Object.assign(BibliotecaPagina.stato, { vista: 'tutti', qui: '', libro: 'lib-z', tab: 'panoramica' }); disegna(); }"; SOSP = "async si => { const l = JSON.parse(JSON.stringify(Stato.prendi('lib-z'))); if (si) l.sospesa = { ancore: [{ i: 0, p: 5 }, { i: 1, p: 9 }], tolte: [] }; else delete l.sospesa; await Stato.salva(l, true); await Stato.scritto(); }"
+    def giri(n):
+        for _ in range(n): g.clock.run_for(500); g.evaluate(ATTESA)
+    def livello(v, visti='[]'):
+        g.evaluate("async v => { vai('altro'); document.querySelectorAll('.aiuto').forEach(x => x.remove()); await Stato.salva({ ...imp(), aiutiVisti: v }); }", json.loads(visti))
+        g.evaluate(LIBRO) if v == 'libro' else g.evaluate("v => { RamiPezzi.metti('studio', v); vai('studio'); }", [v])
+    CASI = (('ripassa', 'main [data-sostituite]', 'Ripassa, carte sostituite'), ('piano', 'main .rm-avv > *', '«Il piano», avvisi'), ('libro', 'main .rm-pan > .bib-scheda:first-child, main .rm-pan > .btn', 'libro aperto, pagine sospese e «Leggi»'))
+    for s in (1, 1.3):
+        g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s }); applicaTema(); }", s); g.evaluate(SOSP, True)
+        for v, q, t in CASI:
+            livello(v); g.locator(q).first.wait_for(); giri(8); m = g.evaluate(LIBERO, q) if g.locator('.aiuto').count() else []; ok(not m, 'V11 testo %s, %s: liberi' % (s, t), m)
+        g.evaluate(SOSP, False); livello('libro'); g.locator('main .rm-pan > .btn').wait_for(); giri(8); m = g.evaluate(LIBERO, 'main .rm-pan > .btn') if g.locator('.aiuto').count() else []; ok(not m, 'V11 testo %s, libro aperto senza avvisi: «Leggi» libero' % s, m)
+    # l'avviso arriva dopo il suggerimento, che era già aperto; il suggerimento tolto non conta come visto
+    g.evaluate("async () => { await Stato.salva({ ...imp(), scala: 1 }); applicaTema(); }"); livello('ripassa'); g.locator('main [data-sostituite]').wait_for()
+    TARDI = "() => { const e = document.querySelector('main [data-sostituite]'), p = e.parentElement, n = e.nextSibling; e.remove(); window.__torna = () => p.insertBefore(e, n); }"
+    g.evaluate(TARDI); giri(8); c0 = g.locator('.aiuto').count(); ok(c0 == 1, 'V11 senza l’avviso il suggerimento esce', c0); visto = g.locator('.aiuto').get_attribute('data-aiuto')
+    g.evaluate("() => window.__torna()"); g.evaluate(ATTESA); m = g.evaluate(LIBERO, 'main [data-sostituite]') if g.locator('.aiuto').count() else []; ok(not m, 'V11 l’avviso che arriva dopo resta libero', m); ok(visto not in g.evaluate("() => imp().aiutiVisti || []"), 'V11 quel suggerimento non è segnato come letto', visto)
+    g.evaluate("() => Aiuti.mostra()"); giri(1); ok(g.locator('.aiuto').count() == 1, 'V11 «?» lo apre comunque: l’ha chiesto la persona')
     b.close()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); srv.shutdown(); raise SystemExit(1 if err else 0)

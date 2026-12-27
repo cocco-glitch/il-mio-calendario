@@ -46,19 +46,26 @@ const TestiRami = (() => {
     S('campo', 'wind', 'main input[aria-label="Messaggio per la mascotte"]', 'Chiedi, o scrivi un impegno come lo diresti: «dentista martedì alle 16».'),
   ];
   const VIA = NUOVI.flatMap(a => a.al!);
+  /** Ciò che un suggerimento uscito da sé non copre mai: gli avvisi e il comando principale di un libro aperto. */
+  const LIBERI = 'main :is(.rm-drive, .rm-avv, .primi-passi, [data-sostituite], [data-v="vecchio"], .rm-pan > .bib-scheda, .rm-pan > .btn)';
+  /** Se ne copre uno aspetta: si toglie prima di vedersi, non conta come letto e il disegno dopo ci riprova. Quello chiesto con «?» resta. */
+  function scansa(): void {
+    const f = document.querySelector('.aiuto[data-solo]'), a = f?.getBoundingClientRect();
+    if (a && [...document.querySelectorAll(LIBERI)].some(e => { const b = e.getBoundingClientRect(); return b.height && b.left < a.right && a.left < b.right && b.top < a.bottom && a.top < b.bottom; })) f!.remove();
+  }
   let ultima = '';
   let occhio: MutationObserver | null = null;
   /** Dal primo disegno: ciò che è già a schermo, poi ogni testo che arriva. */
   function guarda(): void {
     if (occhio) return; cambia(document.body);
-    occhio = new MutationObserver(l => { if (vuoleRami()) for (const m of l) if (m.type === 'characterData') cambia(m.target); else m.addedNodes.forEach(cambia); }); occhio.observe(document.body, { childList: true, subtree: true, characterData: true });
+    occhio = new MutationObserver(l => { if (vuoleRami()) for (const m of l) if (m.type === 'characterData') cambia(m.target); else m.addedNodes.forEach(cambia); scansa(); }); occhio.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   return {
     testo, STRADE,
     /** L'elenco dei suggerimenti da usare adesso: quello di oggi a interruttore spento. */
     voci: (l: Aiuto[]): Aiuto[] => !vuoleRami() ? l : [...NUOVI, ...l.filter(a => !VIA.includes(a.id)).map(a => ({ ...a, testo: testo(a.testo) }))],
     /** Il fumetto del primo uso: uno solo per schermata, per sempre (B, 27/12). Vero = già dato, o la schermata sta ancora arrivando: se no in Home sceglierebbe l'ingranaggio, l'unico già a posto. O c'è l'avviso di accesso a Drive, che il fumetto coprirebbe: aspetta che se ne vada. */
-    dato: (s: Scheda, visti: string[]) => vuoleRami() && (!document.querySelector('main .rm') || !!document.querySelector('.rm-drive') || NUOVI.some(a => a.dove.includes(s) && visti.includes(a.id))),
+    dato: (s: Scheda, visti: string[]) => vuoleRami() && (queueMicrotask(() => { document.querySelector('.aiuto')?.setAttribute('data-solo', ''); scansa(); }), !document.querySelector('main .rm') || !!document.querySelector('.rm-drive') || NUOVI.some(a => a.dove.includes(s) && visti.includes(a.id))),
     /** Dopo il disegno: Home e Studio li chiede già l'app (09-main.ts), qui le altre aree. */
     dopo(): void {
       guarda(); const s = UI.scheda, nuova = s !== ultima; ultima = s;

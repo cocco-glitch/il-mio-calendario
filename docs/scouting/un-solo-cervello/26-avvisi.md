@@ -112,4 +112,17 @@ Prova V10 di `test/avvisi_rami.py`: Home, Studio coi guai del piano, Calendario,
 - Si chiude con un tocco.
 - In Home, con «Tocca per accedere di nuovo a Google.», non esce finché l'avviso c'è (`test/testi_rami.py` T9).
 - Copre contenuto ordinario: in Home i blocchi «Oggi» ed «Esame», in Studio «I piani», nel Calendario alcune settimane, a testo 1 anche il giorno di oggi. Un tocco e torna a vista, e non esce più.
-- Non provati qui: il suggerimento sopra gli avvisi dentro un livello («Ripassa», un libro aperto), le pillole e il timer.
+- Non provati qui: le pillole e il timer.
+
+### Dentro i livelli (V11, 27/12)
+
+Tre difetti veri, tutti rossi prima della cura, a testo 1 e 1,3:
+
+| Dove | Che cosa copriva | Quale suggerimento |
+|---|---|---|
+| Ripassa | «N carte sostituite per errore» | la freccia per tornare |
+| «Il piano» | «Il PDF è cambiato» e gli altri avvisi dei piani | la freccia per tornare |
+| Libro aperto | «Pagine sospese»; senza avvisi, «Leggi» | «Tocca un libro» |
+
+Regola unica (`scansa()` in `07-rami9testi.ts`): un suggerimento uscito da sé che coprirebbe un avviso o «Leggi» si toglie prima di vedersi, non conta come letto e ci riprova al disegno dopo. Vale anche se è l'avviso ad arrivare dopo. Quello chiesto con «?» resta.
+Un avviso nuovo dentro una schermata va aggiunto a `LIBERI`, nello stesso file.
