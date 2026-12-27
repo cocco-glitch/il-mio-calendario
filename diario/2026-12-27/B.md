@@ -148,3 +148,6 @@
 
 ## 14:58Z
 - 14:51Z Fumo WebKit rosso su 38f2a91d: 32 ok, 1 fallito (esci_mentre_registra, C). R73 a E, layout fermo finché non è spiegato.
+
+## 15:11Z
+- CI 52123698736 finita: unico rosso Fumo WebKit (R73). Dettaglio nel registro della CI. La testa nuova avrà la sua CI.
