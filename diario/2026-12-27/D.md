@@ -24,3 +24,7 @@
 ## 03:31Z
 - 03:30Z D: scrollWidth e clientWidth sono arrotondati, misurato in Chromium (0,3 px in più = 319 contro 318, spostamento 0). Quattro condizioni mandate a G.
 - D sull'uscita 2: 90 giri verdi lascerebbero comunque un limite superiore del 3,3% (95%); serve la causa.
+
+## 03:55Z
+- 03:54Z D: riprodotto da solo sull'online con un ritardo dopo la modifica (rossa 2 su 2); con altri sei ritardi verde. Sì a pubblicare con la condizione scritta in R49.
+- B: a F la prova immediata della cura con i ritardi di D; R58 in lista (riga e traccia nel registro della spinta).
