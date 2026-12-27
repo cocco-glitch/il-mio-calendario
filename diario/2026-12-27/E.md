@@ -21,3 +21,7 @@
 
 ## 06:04Z
 - 06:04Z E: 58 su 58; caso raro chiuso fino a 20 MB. Resta: file da 20 MB in su senza impronta da Drive.
+
+## 06:28Z
+- 06:28Z E: ultimo pezzo in ritardo e «Aggiorna» mentre si registra; prova audio_ultimo_pezzo, 4 rossi prima, verde dopo. 56 su 58, i due rossi erano prove.
+- B: sì ai due testi; pezzi_rete_cade da curare; si pubblica col sì dell'utente.

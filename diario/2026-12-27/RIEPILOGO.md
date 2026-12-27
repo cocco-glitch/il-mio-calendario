@@ -43,3 +43,5 @@
 - Memoria piena (05:34Z): con un Chrome precedente alla 159 i dati locali spariscono alla riapertura, anche nella versione online. Con Drive sincronizzato prima di chiudere torna tutto (21 su 21). Da dire: Chrome aggiornato, Drive collegato, 1 GB libero, «Sincronizza ora» prima di chiudere. iPhone/iPad: non si sa.
 - Mentre si registra: non toccare «Aggiorna»; alla fine aspettare una decina di secondi prima di lasciare la pagina (R64, R65: letti nel codice, non ancora provati).
 - Uscita 2 (06:17Z): ferma per R44 in WebKit; cura in corso, online non prima delle 08:45Z.
+- R64 e R65 confermati da E e curati in locale (06:28Z). Finché non escono: niente «Aggiorna» mentre si registra; dopo lo stop aspettare una decina di secondi prima di toccare «Aggiungi».
+- CI di 98b75a8e: 801 su 801 nei sei gruppi, rossa solo due_finestre in WebKit.

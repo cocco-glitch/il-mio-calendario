@@ -56,3 +56,4 @@
 - **Fine del quiz, layout nuovo (B, 04:03Z, nello schizzo da approvare)**: «2 illusioni: risposta sicura, ma sbagliata.», «Tutto solido», «Fine», «Rifai o cambia», «Flashcard e blocco note» (oggi «Entrambi»), «16 giuste e sicure» (oggi «16 padronanze»).
 - **Suggerimenti del layout nuovo (B, 04:24Z, solo ramo di G)**: elenco intero in docs/scouting/un-solo-cervello/25-testi-e-suggerimenti.md, sezione 3.
 - (uscita dopo, non ancora online) Avviso di modifica non salvata: «⚠ 1 modifica non salvata su questo dispositivo. Non chiudere l'app», tasto «Riprova». Prima mancava «Non chiudere l'app».
+- (uscita dopo, non ancora online) Fine di una registrazione: «Aspetto la fine della registrazione…» (solo se l'attesa supera 2 s) e «⚠️ Il registratore non risponde: possono mancare gli ultimi secondi.».
