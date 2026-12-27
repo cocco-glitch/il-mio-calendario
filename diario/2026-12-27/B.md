@@ -19,3 +19,6 @@
 
 ## 02:56Z
 - 02:56Z B: CI di dedc2431, un solo rosso (WebKit, Studio a 414 px e testo 1,3). Calendario e Wind verdi. Causa e cura a G.
+
+## 03:36Z
+- 03:37Z B: controllo; niente online. Si aspetta la correzione di gcal_interrotto e la spinta. Prossimo controllo 05:10Z.
