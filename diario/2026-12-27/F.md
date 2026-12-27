@@ -121,3 +121,6 @@
 
 ## 15:43Z
 - 15:43Z rilettura solo alla nascita; prima della sync fermarsi e ricaricare; controllo prima di spedire.
+
+## 15:56Z
+- 15:56Z numeri di F: rilettura 3 su 3 rossa, ricarica 0 su 9. Da provare nel commit di E: registrazione, quiz in corso, testo aperto.
