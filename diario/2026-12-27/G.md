@@ -56,3 +56,6 @@
 
 ## 05:50Z
 - 05:50Z G: WebKit verde; a4a9f31a cura tre suggerimenti che coprivano avvisi; E2E completi non ancora girati su quel commit.
+
+## 06:05Z
+- 06:04Z G: 5 conflitti risolti, app.js +87 B sul suo ramo (tetto alzato da B solo lì), ChatWind da legare all'epoca. Aspetta l'uscita 2, ferma per due_finestre.
