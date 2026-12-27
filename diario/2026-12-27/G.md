@@ -37,3 +37,6 @@
 
 ## 04:24Z
 - 04:23Z G: 74b6ddbb su GitHub, CI in corso; controlla.py e livelli.py in corso. Testi dei suggerimenti approvati da B.
+
+## 04:24Z
+- 04:24Z G: «padronanza» indica due cose; la seconda (una risposta certa e giusta) cambia nome dopo l'11/01, R59.
