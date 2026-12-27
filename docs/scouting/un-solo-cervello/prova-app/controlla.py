@@ -11,7 +11,7 @@ Si pubblica solo con «TUTTO OK», e solo i file di dist-prova-layout/ com'erano
 - G i tre piani: fatti, saltati e voci di oggi, in quattro giorni diversi; per l'anello ieri tutto fatto, l'altro ieri in parte, dieci giorni fa niente; oggi da fare, a metà o finito; tutte le sezioni si aprono senza errori, come le vede l'utente (telefono e iPad)."""
 import hashlib, json, os, sys, tempfile
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')); sys.path.insert(0, os.path.join(R, 'test'))
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError
 from comune import artefatto, servi
 from livelli import APRI, BIB, FERMI, GUARDA, vai, vai_bib, LETTI
 D = os.path.join(R, 'dist-prova-layout'); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''; err = []
@@ -127,11 +127,15 @@ with sync_playwright() as p:
             if P.evaluate("() => document.documentElement.scrollWidth > innerWidth"): larghe.append(s)
             if FOTO: P.screenshot(path=os.path.join(FOTO, '%s-%s.png' % (nome, s)))
             # 27/12: la prima volta ogni sezione mostra UN suggerimento, dei nuovi; «Indietro» chiude prima quello, poi esce da Wind (08-viste.ts, U-144)
-            P.wait_for_selector('.aiuto', timeout=8000); a = P.evaluate("() => { const l = [...document.querySelectorAll('.aiuto')], v = Aiuti.voci().filter(x => x.id.startsWith('rm-') && x.dove.includes(UI.scheda)); return [l.length, l.every(e => v.some(x => e.innerText.startsWith(x.testo)))]; }")
-            if a != [1, True]: aiuti.append([s, a])
+            # con l'avviso di accesso in cima a Home il suggerimento aspetta (AV1): si guarda per 2,5 s che non esca
+            P.wait_for_selector('.aiuto, main .rm-drive', timeout=8000); avviso = P.locator('main .rm-drive').count() > 0   # quale dei due arriva
+            try: P.wait_for_selector('.aiuto', timeout=2500 if avviso else 8000)
+            except TimeoutError: pass   # quanti ce ne sono lo dice la riga sotto
+            a = P.evaluate("() => { const l = [...document.querySelectorAll('.aiuto')], v = Aiuti.voci().filter(x => x.id.startsWith('rm-') && x.dove.includes(UI.scheda)); return [l.length, l.every(e => v.some(x => e.innerText.startsWith(x.testo)))]; }")
+            if a != [0 if avviso else 1, True] or avviso != (s == 'home'): aiuti.append([s, avviso, a])
             if wind: P.go_back(); P.wait_for_function("() => !document.querySelector('.aiuto')"); aiuti += [] if P.locator('.rm-w').count() else ['il primo Indietro è uscito da Wind']; P.go_back(); P.wait_for_function("() => !document.querySelector('.rm-w')")
         reg = P.evaluate("() => Registro.testo()"); print('  --  %s, registro dell’app: %s' % (nome, reg.replace('\n', ' | ')[:400]))
-        ok(n >= 3 and not P.err and not fuori and not larghe and not aiuti and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, un suggerimento nuovo in ognuna, senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe, aiuti)); ctx.close()
+        ok(n >= 3 and not P.err and not fuori and not larghe and not aiuti and P.locator('.aiuto, .foglio-sfondo').count() == 0, 'G %s %d px: %d sezioni toccate, un suggerimento nuovo in ognuna (in Home nessuno sopra l’avviso), senza errori, richieste fuori, scorrimento di lato o aiuti vecchi (%s %s %s %s)' % (nome, w, n, P.err[:2], fuori[:2], larghe, aiuti)); ctx.close()
     # H andata e ritorno fra i due layout, dai pulsanti che usa l'utente
     if (acc.get('memoria') or {}).get('imc-rami') == '1':
         VOCI = "() => [...document.querySelectorAll('.tabbar .tab-eti')].map(e => e.textContent)"; NUOVE = ['Home', 'Calendario', 'Studio', 'Biblioteca', 'Wind']; VECCHIE = ['Oggi', 'Calendario', 'Studio', 'Biblioteca', 'Appunti', 'Altro']
