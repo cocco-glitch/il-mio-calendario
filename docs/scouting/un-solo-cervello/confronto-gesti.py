@@ -21,7 +21,8 @@ class Sito:   # un indirizzo solo, la cartella si cambia: come una versione nuov
             def log_message(h, *a): pass
             def end_headers(h): h.send_header('Cache-Control', 'no-store'); super().end_headers()
         t = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); t.daemon_threads = True; threading.Thread(target=t.serve_forever, daemon=True).start(); s.url = 'http://127.0.0.1:%d/' % t.server_address[1]
-CASO = """(() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; Math.random = r; crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(r() * 4294967296); return a; };
+# il rumore del tocco (src/04-tocco.ts) pesca migliaia di numeri da Math.random quando l'audio del browser è pronto, cioè in un momento che cambia da un giro all'altro: senza audio la sequenza è sempre la stessa (27/12: la versione di prima era diversa da sé stessa 3 volte su 4)
+CASO = """(() => { delete window.AudioContext; delete window.webkitAudioContext; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; Math.random = r; crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(r() * 4294967296); return a; };
   crypto.randomUUID = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(r() * 16).toString(16)); })()"""
 def telefono(b, url, drv=None, caso=True):
     c = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce')
@@ -58,7 +59,7 @@ with sync_playwright() as p:
     g = telefono(b, vecchia.url); attendi_async(g, "async () => { const B = await Banca.carica(3); return Object.keys(B.schede).some(k => k[0] === 'C' && trovaScheda(k)); }", timeout=15000)   # con l'account finto di Drive le schede di prova non ci sono: si prende da qui quella del quiz
     SCHEDA = g.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); return JSON.stringify({ pk: t.pk, m: t.m, micro: t.micro, s: t.s }); }"); g.context.close(); out = []
     for s in (vecchia, nuova):
-        d = Drive(); g = telefono(b, s.url, d); a_mano(g); tutto_su(g); d.log.clear(); n = trenta(g); tutto_su(g)
+        d = Drive(); g = telefono(b, s.url, d); a_mano(g); tutto_su(g); d.log.clear(); n = trenta(g); g.wait_for_timeout(1500); tutto_su(g)   # 1,5 s (D, 27/12): a volte esito.js arriva in ritardo
         out.append(dict(n=n, rec=sorted(json.loads(g.evaluate(RECORD))), log=list(d.log), su=json.dumps(d.record(), sort_keys=True), pezzi=set(x for x in g.chiesti if x.endswith('.js')), spazio=sorted(g.evaluate('() => Object.keys(localStorage)')))); g.context.close()
     a, z = out; diversi = [(x[:300], y[:300]) for x, y in zip(a['rec'], z['rec']) if x != y][:3]
     ok(a['n'] == z['n'] == 30 and a['rec'] == z['rec'], 'A3 30 gesti: gli stessi %d record, campo per campo' % len(z['rec']), [len(a['rec']), len(z['rec']), diversi]); ok(a['log'] == z['log'], 'A3 le stesse %d richieste a Drive, nello stesso ordine' % len(z['log']), [len(a['log']), len(z['log'])]); ok(a['su'] == z['su'], 'A3 su Drive resta lo stesso contenuto')
