@@ -50,3 +50,7 @@
 
 ## 11:34Z
 - 11:34Z E: d8fac5dd fermata da cricchetto_attese, curata; b0cce210 in spinta, circa 12:45Z. B: uscita 3 online circa 14:00Z invece di 13:00-13:30Z; G unisce su b0cce210 senza aspettare main.
+
+## 12:06Z
+- 12:05Z E: 65 prove mai partite, tutte verdi; rosso chunk_guardie curato, nessun effetto sull'app. Testa 54acdb32 al posto di b0cce210, su GitHub ~13:20Z. Avvisati A, C, D, F, G.
+- B: a C l'ordine dei controlli in prepush.py, prima quelli brevi.
