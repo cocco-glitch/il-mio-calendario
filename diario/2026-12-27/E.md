@@ -75,3 +75,7 @@
 
 ## 13:53Z
 - 13:53Z R71 e R71.a: perso 3/3 → fermo 3/3 in tre casi (Chromium, registratore e Drive finti). 15 B sopra il tetto di proteggi.js. Preparazione approvata da B, uscita con R55 dopo il layout.
+
+## 14:18Z
+- 14:18Z R71 = c9b0b172, prove rosse prima e verdi dopo; aspetta il testo.
+- R72: annullare la revisione di un audio solo in memoria lo perde senza domanda, 3 su 3, già online.
