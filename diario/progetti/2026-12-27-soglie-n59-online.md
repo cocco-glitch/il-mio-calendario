@@ -36,3 +36,12 @@ Confronto contro l'uscita 3. D rifà il controllo e un campione suo.
 
 ## N59.21, fissate da D alle 15:15Z
 forma_dati da acceso e forma_rami verdi 2 giri; record rovinato identico sul disco dopo tutte le sezioni; coi dati sani 0 pixel diversi da 38f2a91d, spento e acceso; nessuna sezione torna alla vista vecchia.
+
+## CHAT-W, fissate da D alle 15:58Z prima della cura (un rosso = NO)
+Rosso su 38f2a91d: seconda finestra bloccata 4,5 o 8 s mentre entra DUE, 12 su 12 (10 chat di DUE cancellate, 2 di UNO rimaste); blocco 0,3 s, 6 su 6 verdi.
+- W-1 blocco 4,5 e 8 s, 20 giri ciascuno: 0 chat di UNO su disco o schermo di DUE, 0 chat di DUE cancellate, anche coi passi di G.
+- W-2 blocco 0,3 s: 10 su 10.
+- W-3 due finestre dello stesso account: 10 su 10, nessuna chat persa.
+- W-4 «Esci e cancella» con chat vere: vuoto 10 su 10; uscita semplice e rientro: chat ritrovate 10 su 10.
+- W-5 chat_wind e wind_rami verdi, 2 giri.
+Correzione di D: la prova «chat via» delle 15:08Z guardava localStorage e non imc-chat; rifatta sul disco, 10 su 10 vuoto.

@@ -120,3 +120,6 @@
 
 ## 15:56Z
 - 15:56Z 386 file del sito uguali, aggiornamento 10 su 10, 0 appunti persi. Layout: finito tutto il possibile su 38f2a91d. Non provati: iPad, Drive e microfono veri.
+
+## 15:58Z
+- 15:58Z CHAT-W W-1…W-5. Una prova delle 15:08Z non misurava le chat: rifatta, 10 su 10 vuoto.
