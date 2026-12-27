@@ -64,3 +64,7 @@
 
 ## 07:09Z
 - 07:09Z F: errore del banco, non dell'app; svuotamento vero sotto 0,1 s. La cura di R44 regge anche con 4,5 s forzati, 5 su 5.
+
+## 07:43Z
+- 07:42Z F: pre-push 268 prove verdi, 43 minuti; ramo di misura 6df1419b, CI 52076650328 in corso.
+- B: C porta 463fae0f nell'uscita; previsione online spostata a circa 09:30-10:00Z.
