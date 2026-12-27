@@ -183,3 +183,6 @@
 
 ## 22:21Z
 - 22:20Z versione 1798410046-4a1f, 385 su 385. Spento di partenza. Ora main e sito.
+
+## 22:42Z
+- 22:42Z sito 127 su 127, 0 errori a 360 px; app dentro Claude 385 su 385. A D il confronto finale. C parte con l'uscita 2 solo dopo la percentuale dell'utente.
