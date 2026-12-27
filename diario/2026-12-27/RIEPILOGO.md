@@ -49,3 +49,4 @@
 ## Aggiornamento delle 09:27Z
 - Uscita 2 = f75f18ae: sì complessivo di D, A 15 su 15, pre-push verde, WebKit verde; mancano i sei gruppi della CI (circa 09:50Z). Poi pubblicazione.
 - Limiti da dire (D): «Esci e cancella» più lento; versione vecchia accanto alla nuova = dati nell'altro account; cestino guasto ovunque = copia persa ma non promessa; dopo «Cancella i dati» riaprire l'app una volta; niente prove su iPhone o iPad veri.
+- **11:24Z USCITA 2 ONLINE**: main 1bf89efa, deployment 8880031222, sito 117 file identici, app dentro Claude 1798368638-7dd9 (375 file). CI 52093228252 verde, pre-push 202 + 47, D sì, utente sì.

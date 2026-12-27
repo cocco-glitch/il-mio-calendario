@@ -69,3 +69,6 @@
 
 ## 10:50Z
 - 10:49Z CI 52093228252 su 1bf89efa TUTTA VERDE; D sì, utente sì. 10:50Z app dentro Claude aggiornata: versione 1798368638-7dd9, 116 file. Push su main in corso (controlli completi), poi il sito.
+
+## 11:25Z
+- 11:24Z USCITA 2 ONLINE (1bf89efa), sito e app dentro Claude. A: regressione; D: sito, aggiornamento, senza rete, sincronizzazione; C: R58; G: unione unica dopo l'uscita 3.
