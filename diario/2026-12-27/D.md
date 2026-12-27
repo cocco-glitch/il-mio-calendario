@@ -37,3 +37,7 @@
 
 ## 05:12Z
 - 05:12Z D: ricalcola_ordine toccava «Conferma» mentre l'app calcolava. App giusta, 2 rossi su 2 e 2 verdi su 2 spiegati. R49 finito, E13 superata (+1,23 s) e non bloccante. Verdetto completo circa 05:30Z.
+
+## 05:39Z
+- 05:39Z D: R44, R46, R47, R49 sì; complessivo sì per il codice dell'app; per 98b75a8e dopo diff, dist e CI verde. E13 superata e dichiarata.
+- B: R63 a F come ricerca, numeri di gcal_interrotto mandati a D.
