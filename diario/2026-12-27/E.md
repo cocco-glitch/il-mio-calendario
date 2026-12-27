@@ -15,3 +15,6 @@
 
 ## 05:38Z
 - 05:38Z E: regola nuova, copia identica accanto al file più lungo. B: sì; niente riga in NOVITÀ; prove cambiate da far rileggere a D. Si pubblica solo col sì dell'utente.
+
+## 05:39Z
+- 05:39Z E: c88dbdea; l'app va per id. B: E spinge sul suo ramo dopo 98b75a8e, senza forzare, così A e D possono provarla.
