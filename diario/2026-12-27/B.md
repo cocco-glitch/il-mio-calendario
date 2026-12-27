@@ -135,3 +135,6 @@
 ## 14:32Z
 - 14:30Z CI 52118753014 su e51bfca0 tutta verde, WebKit compreso: vale il sì di D.
 - 14:32Z app dentro Claude aggiornata (1798381931-77bc, 375 file identici al pacchetto). 14:33Z spinta su main partita; sito dopo il pre-push.
+
+## 14:45Z
+- UTENTE: «se tutto pronto aderirei anche a metterlo online oggi se possibile». Condizioni invariate; pacchetto preparato in anticipo, non pubblicato.
