@@ -128,3 +128,6 @@
 - 13:54Z CI lanciata su e51bfca0. Pacchetto U3F costruito: 375 file, 115 da mandare, nessuno tolto; NON pubblicato.
 - CI di 54acdb32 finita: 6 gruppi E2E su 6 verdi, rosso solo Fumo WebKit (la prova, già corretta in e51bfca0).
 - A: src e public hanno lo stesso albero git di 54acdb32, la sua verifica vale. Mancano CI verde e sì di D.
+
+## 14:09Z
+- 14:09Z CI su 9c517708 (la versione della pagina di prova) tutta verde, WebKit compreso. Non basta per la messa online: conta quella su 38f2a91d.
