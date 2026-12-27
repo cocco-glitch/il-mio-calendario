@@ -51,3 +51,6 @@
 
 ## 05:51Z
 - 05:50Z C: pre-push verde in 896 s, prove scelte sul solo file cambiato (lo dice C). CI 52065049042. B: pacchetto U23 costruito da quella testa.
+
+## 06:17Z
+- 06:17Z C: tre posti in fermati, due nuovi sull'audio (R64, R65). Solo lettura. B: due nella cura di F, l'audio a E.

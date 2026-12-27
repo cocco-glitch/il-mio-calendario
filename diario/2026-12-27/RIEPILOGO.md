@@ -41,3 +41,5 @@
 - «Esci e cancella» diventa più lento, da 1,2 a 2,4 s (soglia di D superata, non bloccante).
 - Uscita dopo, da chiedere: R54 + R60 (registrazioni) + avviso «Non chiudere l'app» (R62).
 - Memoria piena (05:34Z): con un Chrome precedente alla 159 i dati locali spariscono alla riapertura, anche nella versione online. Con Drive sincronizzato prima di chiudere torna tutto (21 su 21). Da dire: Chrome aggiornato, Drive collegato, 1 GB libero, «Sincronizza ora» prima di chiudere. iPhone/iPad: non si sa.
+- Mentre si registra: non toccare «Aggiorna»; alla fine aspettare una decina di secondi prima di lasciare la pagina (R64, R65: letti nel codice, non ancora provati).
+- Uscita 2 (06:17Z): ferma per R44 in WebKit; cura in corso, online non prima delle 08:45Z.
