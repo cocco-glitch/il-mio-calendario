@@ -44,3 +44,6 @@
 ## 04:53Z
 - 04:53Z G: S11 chiusa coi numeri; chat_wind dimostrata col ritardo; 1dda85ae cura un suggerimento che copriva un avviso di accesso. controlla.py cambiato dopo un rosso: lo giudica D.
 - B: R62 in lista, memoria piena in Safari mai provata nell'app di oggi.
+
+## 04:56Z
+- 04:56Z G: chat_wind non riguarda l'app di oggi. Suggerimenti di Calendario e Impostazioni a posto, testo del backup fatto. testi_rami T4 caduta 1 su 2: la prova non aspettava studio-nuovo.js, causa dimostrata col ritardo; può cadere anche nella CI di 74b6ddbb.
