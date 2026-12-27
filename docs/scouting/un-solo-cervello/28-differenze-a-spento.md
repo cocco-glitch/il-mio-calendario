@@ -1,7 +1,7 @@
 # Che cosa cambia nell'app a layout nuovo SPENTO, file per file
 
 Chiesto da D il 27/12/2026: una differenza trovata a spento e assente da qui vale come rosso.
-Confronto: `78095470` (punto di partenza del ramo) contro `40de9d6b`. I file `07-rami*.ts` non ci sono: si caricano solo da accesi.
+Confronto: `1bf89efa` (online dal 27/12) contro il ramo con l'unione. I file `07-rami*.ts` non ci sono: si caricano solo da accesi.
 Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 
 | File | A spento |
@@ -10,9 +10,9 @@ Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 | `src/01-util.ts` | **cambia**: a memoria piena si cancella anche `imc-chat`. Chi non ha mai acceso il layout non ha quell'archivio |
 | `src/06-privacy.ts` | **cambia**: `imc-chat` si svuota al cambio di account e con «Cancella i dati»; `imc-rami` (la scelta del layout) invece resta |
 | `src/07-sezionispiegazione.ts` | niente: solo un tipo |
-| `src/09-main.ts` | niente, dietro `vuoleRami()`: una lettura di `localStorage` per disegno. Il nome della scheda in `data-scheda` è lo stesso |
+| `src/09-main.ts` | niente, dietro `vuoleRami()`: anche il ridisegno quando `rami.js` arriva tardi. Una lettura di `localStorage` per disegno. Il nome della scheda in `data-scheda` è lo stesso |
 | `07-aiclaude.ts` | niente: espone due funzioni che c'erano già |
-| `07-aiuti.ts` | niente: `voci()` torna `ELENCO` se il layout è spento |
+| `07-aiuti.ts` | **cambia**: una voce in più nella guida («Nuovo layout») e una riga in «Novità» («C’è un nuovo layout da provare…»); esce dalle 12 la più vecchia, che resta nell'archivio. Lo sa anche Wind. Il resto no: `voci()` torna `ELENCO` se il layout è spento |
 | `07-assistenteai.ts` | niente, dietro `rami()` |
 | `07-biblioteca.ts` | niente, dietro `rami()` |
 | `07-bibliotecapagina.ts` | niente: pezzi di funzioni spostati in funzioni con un nome (`menuLibro`, `vociMappa`, `versione`, `cestinaScelti`, `mess`, `trova`), stesso testo e stesso ordine; il disegno nuovo è dietro `rami()` |
@@ -26,8 +26,10 @@ Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 | `07-quizpilota.ts` | niente, dietro `vuoleRami()` |
 | `07-quizsessione.ts` | niente: passa un parametro in più, usato solo da accesi |
 | `07-sessionestudioui.ts` | niente: il parametro `da` lo passa solo il layout nuovo; senza, stesso ordine e stessa voce |
-| `07-setpilota.ts` | **cambia**: riga «Nuovo layout (in prova)» in Altro › Aspetto › Barra e vista iniziale |
+| `07-setpilota.ts` | **cambia**: riga «Nuovo layout (in prova)» in Altro › Aspetto › Barra e vista iniziale, e accanto, solo la prima volta, il suggerimento che la spiega |
 | `07-studionuovo.ts` | niente: `contenuto()` divisa in due, stesse righe nello stesso ordine |
 | `07-trascina.ts` | niente: il fantasma del trascinamento cerca prima gli stessi elementi di prima; le classi in più esistono solo nel layout nuovo |
 
-Fuori dai file: il service worker mette in copia i 10 pezzi nuovi (66,9 KB compressi, 1 KB = 1.024 B) e `app.js` pesa circa 0,4 KB in più per la via d'uscita (C4).
+Fuori dai file: il service worker mette in copia i 10 pezzi nuovi (67,0 KB compressi, 1 KB = 1.024 B). A 400 kbit/s il primo aggiornamento dura 1,5 secondi in più (`confronto-rete.py`, un giro: 24,3 contro 25,8). `app.js` pesa circa 0,4 KB in più per la via d'uscita (C4).
+
+Avvisi, suggerimenti, timer e barra della selezione senza fondo nero (N59.20): solo da accesi, gli stili sono dentro `rami.js`. Lo prova `test/rami_neri.py` N5.
