@@ -95,3 +95,6 @@
 
 ## 12:39Z
 - UTENTE: «La prova si è fermata prima di partire». B: riprodotto, protezione troppo rigida su funzioni già chiuse da Claude; corretta, controlli d'isolamento in corso.
+
+## 12:43Z
+- 12:43Z B: «Prova layout» aggiornata (1798375427-f0f2), cambia solo isola.js. Protezioni 18 casi su 18, controlla.py 112 su 112, in Chromium. Rilievi di D accolti (metodi rifiutati in silenzio, processo di fondo). Da confermare: apertura sul dispositivo dell'utente.
