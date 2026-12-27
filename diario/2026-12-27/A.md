@@ -33,3 +33,6 @@
 ## 15:11Z
 - 15:11Z 79e03555, 3 giri: originale eliminato, cestino, senza accesso, Drive fermo → la copia resta. Aperti: originale svuotato o sovrascritto, già in cura da C.
 - A prepara il banco indipendente per R73, criteri prima del codice.
+
+## 15:12Z
+- 15:12Z cinque gruppi: a) uscita, cancellazione, scollega: niente torna, 0 richieste a Drive col vecchio accesso; b) secondo account subito dopo: niente mescolato; c) finestra addormentata; d) ricarica semplice: nessuno scollegato; e) modifica appena fatta nella seconda: su Drive o il gesto si ferma. Un caso non arrivato in fondo = non misurato.
