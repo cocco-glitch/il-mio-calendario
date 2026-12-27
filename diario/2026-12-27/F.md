@@ -41,3 +41,7 @@
 ## 05:26Z
 - 05:25Z F e D: con browser più vecchi, dopo un disco pieno l'archivio del dispositivo sparisce al riavvio. Non introdotto dall'uscita.
 - B: spinta di C trattenuta fino alla decisione; R47 si toglie se è peggio dell'online.
+
+## 05:34Z
+- 05:34Z F: numeri completi con Chromium 153; causa nel registro del browser; R63 in lista per dopo l'esame.
+- B: via alla spinta di C con R47 dentro.
