@@ -7,3 +7,6 @@
 
 ## 01:11Z
 - 01:11Z B: CI di a2b68527 tutta verde, WebKit compreso (Home, Studio, Calendario, Biblioteca, Wind, Impostazioni). A G: spinta di 690ff2db e elenco di che cosa manca a N59.
+
+## 01:24Z
+- 01:25Z B: fermata la spinta appena ripartita, perché D avrebbe detto no a e2; C chiude i due casi e mette la misura di velocità all'inizio del pre-push. Hash nuovo atteso 02:40Z; avvisati A, D, E, F.
