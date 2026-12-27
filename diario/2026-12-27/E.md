@@ -12,3 +12,6 @@
 ## 05:13Z
 - 05:12Z E: numeri su tre cure, scelta quella alla radice. B d'accordo con quattro prove in più.
 - CI 52057702328: 800 su 801, una prova da correggere. Prossimo controllo circa 06:33Z.
+
+## 05:38Z
+- 05:38Z E: regola nuova, copia identica accanto al file più lungo. B: sì; niente riga in NOVITÀ; prove cambiate da far rileggere a D. Si pubblica solo col sì dell'utente.
