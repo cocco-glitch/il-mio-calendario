@@ -35,3 +35,6 @@
 ## 05:10Z
 - 05:10Z C: prima ipotesi su ricalcola_ordine, la prova tocca «Conferma» prima che il conto sia a schermo; in dimostrazione.
 - B: cura solo nella prova, app identica byte per byte. Testo di F per l'uscita dopo, da mostrare all'utente.
+
+## 06:04Z
+- 06:04Z B: letto il registro. R44 in WebKit: avviso sì, copia no. Può essere una perdita vera sul motore dell'iPhone. Causa a F (ferma R63), lettura a D, nessun rilancio.
