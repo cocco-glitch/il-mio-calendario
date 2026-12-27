@@ -21,8 +21,10 @@ Hook:        .githooks/pre-push (lancia `prepush.py --gancio`), attivato da `npm
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 
@@ -191,6 +193,28 @@ def velocita(voci, esegui):
     return True
 
 
+def limite_velocita(t, dur):
+    """Il triplo della durata scritta, mai sotto 5 minuti: una macchina lenta (circa 150 s il 27/12, contro 76) deve poter finire e dirlo lei, «misura non valida»."""
+    return max(300, round(3 * dur.get(t, 20)))
+
+
+def a_tempo(comando, cartella, limite):
+    """27/12 (F): una misura appesa teneva ferma la spinta per sempre. L'uscita va in un file e non in un tubo: un browser rimasto aperto terrebbe il tubo occupato anche a prova uccisa. Scaduto = si ferma tutto il gruppo, rosso."""
+    with tempfile.TemporaryFile('w+', encoding='utf-8', errors='replace') as f:
+        p = subprocess.Popen(comando, cwd=cartella, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, PYTHONUNBUFFERED='1', PYTHONUTF8='1'))
+        scaduto = False
+        try: p.wait(timeout=limite)
+        except subprocess.TimeoutExpired: scaduto = True
+        finally:
+            if p.poll() is None:   # scaduto, o spinta interrotta a mano
+                try: os.killpg(p.pid, signal.SIGKILL)
+                except (AttributeError, OSError): p.kill()   # Windows non ha i gruppi
+                p.wait()
+        f.seek(0); out = f.read()
+    if scaduto: out += f'\nFAIL tempo scaduto ({limite} s): la misura era appesa\n'
+    return subprocess.CompletedProcess(comando, 1 if scaduto else p.returncode, out, '')
+
+
 def ambiente(base, dur):
     """Le variabili per tutti.sh. DETTAGLI (R58, 27/12): di ogni prova rossa il registro porta la traccia, non solo «Timeout exceeded»: il caso può non ripetersi."""
     return dict(base, SENZA_BUILD='1', TEMPO_MAX=base.get('TEMPO_MAX', '120'), DETTAGLI=base.get('DETTAGLI', '40'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
@@ -243,7 +267,7 @@ def main():
     sfondo = dict(cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
     if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
         print('pre-push: ROSSO, la build non parte'); return 1
-    if not velocita([t for t in e2e if t in TEMPI], lambda t: subprocess.run([sys.executable, f'test/{t}.py'], capture_output=True, text=True, encoding='utf-8', cwd=RADICE)):
+    if not velocita([t for t in e2e if t in TEMPI], lambda t: a_tempo([sys.executable, f'test/{t}.py'], RADICE, limite_velocita(t, dur))):
         print(f'pre-push: ROSSO in {time.time() - t0:.0f} s — push fermato alla velocità, il resto non è girato.'); return 1
     tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
     # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie

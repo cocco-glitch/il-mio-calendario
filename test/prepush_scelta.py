@@ -1,6 +1,6 @@
 """26/12/2026: il pre-push non aveva scelto altro_account con 06-drive.ts cambiato. Il criterio delle co-modifiche era spento (git rifiutava il formato e l'errore spariva) e un diff fallito valeva «niente da provare».
 Qui: un progetto finto con la sua storia git, poi un git finto che fallisce, e il gancio vero senza git, Python o script. Nessun browser, nessuna rete. Uso: python3 test/prepush_scelta.py"""
-import os, shutil, subprocess, sys, tempfile
+import os, re, select, shutil, subprocess, sys, tempfile, time
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(RADICE, 'scripts')); import prepush
 err = []
 def ok(c, m, d=''):
@@ -75,4 +75,20 @@ def rossi(**amb): return subprocess.run(['bash', 'test/tutti.sh'], cwd=Q, env=di
 x = rossi(); ok('csp.py:5' in x and 'csp.py:3' in x, 'prova rossa: la riga della prova si legge sempre', x); ok('| ' not in x, 'senza DETTAGLI niente traccia intera', x)
 x = rossi(DETTAGLI='40'); ok('| Traceback' in x and '| aspetta()' in x.replace('|     ', '| ') and '|   ok  primo passo' in x, 'DETTAGLI: traccia intera di una prova Python', x); ok('| passo node' in x and 'unita.mjs:2' in x, 'DETTAGLI: anche di una prova Node', x)
 ok(prepush.ambiente({}, {})['DETTAGLI'] == '40' and prepush.ambiente({'DETTAGLI': '9'}, {})['DETTAGLI'] == '9', 'la spinta chiede le tracce da sé')
+# 27/12 (F): una misura di velocità appesa teneva ferma la spinta per sempre. Finta appesa che lascia un figlio con la stessa uscita aperta (come un browser): finisce lo stesso, col motivo, e il figlio muore
+finta('appesa.py', "import subprocess, sys, threading\nprint('  ok  prima misura', flush=True)\np = subprocess.Popen([sys.executable, '-c', 'import threading; threading.Event().wait()'])\nprint('figlio', p.pid, flush=True)\nthreading.Event().wait()\n"); finta('svelta.py', "print('TUTTO OK')\n")
+t0 = time.time(); r = prepush.a_tempo([sys.executable, 'test/appesa.py'], Q, 3); durata = time.time() - t0
+ok(r.returncode != 0 and durata < 20 and 'tempo scaduto (3 s)' in r.stdout and 'prima misura' in r.stdout, 'velocità appesa: fermata al limite, col motivo e ciò che aveva scritto', [r.returncode, durata, r.stdout])
+def finito(pid, secondi=5):
+    """Aspetta la fine di un processo non figlio nostro, senza dormire (pidfd: solo Linux, altrove non si controlla)."""
+    if not hasattr(os, 'pidfd_open'): return True
+    try: d = os.pidfd_open(pid)
+    except ProcessLookupError: return True
+    try: return bool(select.select([d], [], [], secondi)[0])
+    finally: os.close(d)
+pid = int(re.search(r'figlio (\d+)', r.stdout).group(1))
+ok(finito(pid), 'velocità appesa: anche i suoi processi figli sono finiti', pid)
+x = []; ok(not prepush.velocita(['appesa'], lambda t: x.append(1) or r) and len(x) == 1, 'velocità appesa: rosso al primo colpo, non si rimisura', x)
+r = prepush.a_tempo([sys.executable, 'test/svelta.py'], Q, 30); ok(r.returncode == 0 and 'TUTTO OK' in r.stdout, 'velocità regolare: il limite non cambia niente', r)
+ok(prepush.limite_velocita('p', {'p': 76}) == 300 and prepush.limite_velocita('p', {'p': 200}) == 600, 'limite: il triplo della durata scritta, mai sotto 5 minuti')
 shutil.rmtree(D, ignore_errors=True); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)
