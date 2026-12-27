@@ -66,11 +66,15 @@ with sync_playwright() as p:
                 corto = lambda l: sorted(x.split(' · ')[-1] for x in l if '🎓' not in x);   # gli esami noti dell'app dipendono dalla data di oggi
                 ok(chieste == 1 and corto(v) == corto(atteso), caso + ': si ferma alla prima, ripreso non manca e non resta niente', [chieste, len(meta), v]); ok(d.scritti == n and len(v) == len(set(v)), caso + ': nessun doppione, e poi niente si rimanda', [d.scritti - n, v]); A.context.close()
 
-    # due finestre: B finisce dopo e non copre ciò che ha segnato A
-    d, A = nuovo(3); A.evaluate(ACCENDI); B = dispositivo(b, BASE, d, ctx=A.context); B.wait_for_function("() => imp().gcal && Stato.prendi('ev2')"); a_mano(B); B.evaluate('() => { GCal.programma = () => {}; }')
-    cambia(B, 'ev2', titolo='Evento 2 spostato')
-    B.evaluate("() => { const v = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/calendar/v3/') && (o || {}).method === 'PUT') { window.__qui = 1; while (!window.__via) await new Promise(k => setTimeout(k, 10)); } return v(u, o); }; GCal.allinea().finally(() => { window.__f = 1; }); }")
-    B.wait_for_function('() => window.__qui'); crea(A, 'evN', 'Esame'); A.evaluate(ALLINEA); B.evaluate('() => { window.__via = 1; }'); B.wait_for_function('() => window.__f')
-    elimina(A, 'evN'); A.evaluate(ALLINEA); ok(d.vedi() == ['Evento 0', 'Evento 1', 'Evento 2 spostato'], 'due finestre: un evento copiato da una ed eliminato sparisce da Google', d.vedi())
+    # due finestre: B finisce dopo e non copre ciò che ha segnato A. Qui la copia parte solo quando la chiede la prova: anche la fine di una sincronia la avvia (06-drive.ts), e sotto carico quella
+    # armata creando gli eventi (3 s) spediva ev2 da A prima di B, che non aveva più niente da mandare: l'attesa di __qui scadeva. Si aspetta quella in corso, poi il blocco si mette PRIMA della modifica
+    # Limite: qui non si prova che a fine sincronia la copia parta da sola (in lista per dopo l'11/01)
+    FERMA = "async () => { GCal.programma = () => {}; window.__copia = GCal.allinea; GCal.allinea = async () => 0; await __copia(); }"; COPIA = "async () => { await __copia(); }"
+    d, A = nuovo(3); A.evaluate(ACCENDI); A.evaluate(FERMA); B = dispositivo(b, BASE, d, ctx=A.context); B.wait_for_function("() => imp().gcal && Stato.prendi('ev2')"); a_mano(B); B.evaluate(FERMA)
+    B.evaluate("() => { const v = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/calendar/v3/') && (o || {}).method === 'PUT') { window.__qui = 1; while (!window.__via) await new Promise(k => setTimeout(k, 10)); } return v(u, o); }; }")
+    cambia(B, 'ev2', titolo='Evento 2 spostato'); B.evaluate("() => { __copia().finally(() => { window.__f = 1; }); }")
+    B.wait_for_function('() => window.__qui'); crea(A, 'evN', 'Esame'); A.evaluate(COPIA); B.evaluate('() => { window.__via = 1; }'); B.wait_for_function('() => window.__f')
+    elimina(A, 'evN'); A.evaluate(COPIA); ok(d.vedi() == ['Evento 0', 'Evento 1', 'Evento 2 spostato'], 'due finestre: un evento copiato da una ed eliminato sparisce da Google', d.vedi())
+    B.wait_for_function("() => (Stato.rec.get('evN') || {}).deleted"); n = d.scritti; A.evaluate(COPIA); B.evaluate(COPIA); ok(d.scritti == n, 'due finestre: poi nessuna delle due rimanda niente', d.scritti - n)
     b.close()
 print('\nTUTTO OK' if not err else '\n%d FALLITI' % len(err)); sys.exit(1 if err else 0)
