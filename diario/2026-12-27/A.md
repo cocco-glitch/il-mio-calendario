@@ -43,3 +43,6 @@
 ## 15:54Z
 - 15:54Z e51bfca0, 3 giri, 1.065 controlli, 169 rossi stabili nei casi noti; layout 38f2a91d uguale (1 giro). Criteri nuovi: f) appunto aperto nella seconda mentre si esce, oggi verde; g) al più 2 ricariche da sole.
 - Minore, non blocca: seconda finestra svegliata dopo l'uscita, 4 giri su 27, 1-2 letture da Drive, niente resta. Da capire: 1 uscita non finita in 60 s.
+
+## 16:09Z
+- 16:09Z solo in ordine forzato; 66 uscite su 66 finite senza forzare. Non blocca R73 né il layout. A passa a R55.
