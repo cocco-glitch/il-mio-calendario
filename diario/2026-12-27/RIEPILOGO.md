@@ -35,3 +35,8 @@
 - a2b68527: CI tutta verde. cfc0d0f6: CI tutta verde (52038952336). dedc2431: verde tranne Studio in WebKit (414 px, testo 1,3); misura nuova legittima per D a quattro condizioni.
 - Avvisi: 6 persi e 5 più lontani su due elenchi indipendenti (26 di G, 103 di D), curati; D li deve vedere sullo schermo.
 - Impostazioni a mappa: sì di D (I1-I8). Mancano circa 6 ore stimate (N59.17).
+
+## Aggiornamento delle 05:12Z
+- CI di 749e51c2: 800 su 801; ricalcola_ordine rossa perché la prova toccava «Conferma» mentre l'app calcolava (spiegato da D). Serve una testa nuova, app identica, e una CI nuova: online circa 07:00-07:30Z.
+- «Esci e cancella» diventa più lento, da 1,2 a 2,4 s (soglia di D superata, non bloccante).
+- Uscita dopo, da chiedere: R54 + R60 (registrazioni) + avviso «Non chiudere l'app» (R62).

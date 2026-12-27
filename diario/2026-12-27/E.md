@@ -8,3 +8,7 @@
 
 ## 05:00Z
 - 05:00Z E: 41/41 prove dell'uscita coi pezzi a 150 ms su 749e51c2; R54 e R60 insieme in locale; ora i casi di D senza mis e il costo con 1.100 file.
+
+## 05:13Z
+- 05:12Z E: numeri su tre cure, scelta quella alla radice. B d'accordo con quattro prove in più.
+- CI 52057702328: 800 su 801, una prova da correggere. Prossimo controllo circa 06:33Z.
