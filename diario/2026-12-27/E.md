@@ -69,3 +69,6 @@
 ## 13:34Z
 - 13:34Z app vera su WebKitGTK, un giro per caso, 54acdb32 = 1bf89efa: sessione normale salva tutto e resta dopo la ricarica; temporanea 0 salvati ma avvisa subito e offre «Scarica».
 - Cura solo in esci_mentre_registra (profilo su disco, caso F). Nuova testa con dentro anche R70. Non provata qui su WebKit con Playwright: lo dirà la CI. Nuovo difetto stretto: R71.
+
+## 13:38Z
+- 13:38Z e51bfca0 = 54acdb32 + due sole prove (esci_mentre_registra, rituali_due_finestre); diff vuoto su src, public, chunks.json, build.mjs. In spinta, circa 13:55Z. La sha del file di C non torna (62e8fecd invece di 02ccdefa): si chiarisce con C.
