@@ -48,3 +48,6 @@
 
 ## 05:35Z
 - 05:35Z C: aveva letto l'alt delle 05:26 solo dopo aver avviato la spinta (il via era già arrivato): d'ora in poi legge la coda prima di ogni spinta. Togliere R47 sopra 98b75a8e: 6 revert, 0 conflitti, 7 file, nessun testo di NOVITÀ da cambiare; pesi non misurati.
+
+## 05:51Z
+- 05:50Z C: pre-push verde in 896 s, prove scelte sul solo file cambiato (lo dice C). CI 52065049042. B: pacchetto U23 costruito da quella testa.
