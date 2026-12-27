@@ -39,3 +39,6 @@
 
 ## 04:44Z
 - 04:44Z C: tempo massimo alla misura di velocità (f229ed58, locale). Su R60 stesso parere di B ed E: non ferma l'uscita. CI di 749e51c2: WebKit, corpus, tipi e cricchetti verdi.
+
+## 05:15Z
+- 05:15Z C: col conto rallentato di 1,5 s rossa 3 su 3, con la cura verde 3 su 3, rimesso il difetto vero rossa (rev 0 → 1). Ora le altre prove di Ricalcola col conto lento (al massimo 15 minuti), poi spinta.
