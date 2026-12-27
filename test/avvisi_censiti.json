@@ -1,0 +1,206 @@
+{
+ "01-util.ts": [
+  "⚠️ È arrivata una versione nuova di un PDF: l’indice è ancor"
+ ],
+ "02-db.ts": [
+  "#avvisi .avviso.fisso[data-testo^=\"⚠ Archivio ridotto\"]"
+ ],
+ "03-modello.ts": [
+  "#avvisi .avviso[data-testo^=\"⚠ \"]",
+  "⚠ ",
+  "⚠ ",
+  "⚠️ "
+ ],
+ "04-simboli.ts": [
+  "avvertenza",
+  "⚠"
+ ],
+ "07-appunti.ts": [
+  " · ⚠️ ",
+  "⚠️ Sbagliate nei quiz di "
+ ],
+ "07-carte.ts": [
+  "⚠️ Errori dei quiz"
+ ],
+ "07-creaquiz.ts": [
+  "⚠️ ",
+  "⚠️ «"
+ ],
+ "07-extra.ts": [
+  "⚠️ Non disponibile: "
+ ],
+ "07-ia.ts": [
+  "⚠️ ",
+  "⚠️ ",
+  "⚠️ Chiave "
+ ],
+ "07-locale.ts": [
+  "⚠️ Ordine di grandezza: fattore 10^"
+ ],
+ "07-pianiai.ts": [
+  "avvertenza",
+  "⚠ Oggi ",
+  "⚠ Studio impegnativo oltre ",
+  "⚠ studio impegnativo oltre "
+ ],
+ "07-quizapp.ts": [
+  "<div class=\"qz-neuro ko\"><b>⚠️ Illusione di competenza</b> —",
+  "<p class=\"tenue\">⚠️ "
+ ],
+ "07-regole.ts": [
+  "⚠️ ",
+  "⚠️ Hai sbagliato questa domanda "
+ ],
+ "07-sezionispiegazione.ts": [
+  "⚠️ Lezione audio non disponibile: ",
+  "⚠️ Quiz già pronti non disponibili: ",
+  "⚠️ Registro non disponibile: ",
+  "⚠️ Richiamo non disponibile: ",
+  "⚠️ Strumenti di studio non disponibili: ",
+  "⚠️ Strumenti quiz non disponibili: ",
+  "⚠️ Suggerimenti non disponibili: "
+ ],
+ "07-spiegazioni.ts": [
+  "<p class=\"ai-nota\">⚠️ "
+ ],
+ "07-studiaora.ts": [
+  "avvertenza",
+  "⚠️ "
+ ],
+ "08-lungo.ts": [
+  "avvertenza",
+  "avvertenza",
+  "avvertenza"
+ ],
+ "09-main.ts": [
+  "alert",
+  "alert",
+  "⚠ Archivio ridotto: questo browser non apre l’archivio compl",
+  "⚠ Questa finestra non permette di salvare: le modifiche si p"
+ ],
+ "su-richiesta/07-aigendomande.ts": [
+  "⚠️ "
+ ],
+ "su-richiesta/07-aiuti.ts": [
+  "Ripara errori controlla solo le voci ⚠: cerca ogni argomento",
+  "Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toc"
+ ],
+ "su-richiesta/07-audio.ts": [
+  "\nSegmenti numerati (⚠ = il riconoscitore era poco sicuro):\n",
+  " ⚠",
+  "⚠️ ",
+  "⚠️ Il microfono non risponde: controlla che sia collegato e ",
+  "⚠️ Il microfono si era staccato: registro di nuovo (parte ",
+  "⚠️ Il microfono si è staccato: non sto più registrando. L'au",
+  "⚠️ Il microfono è occupato, forse da una telefonata: ora non",
+  "⚠️ Lezione audio non disponibile: ",
+  "⚠️ Non riesco a salvare l'audio su questo dispositivo: non c"
+ ],
+ "su-richiesta/07-bibliotecapagina.ts": [
+  " Restano voci con ⚠: tocca «Ripara errori» per sistemarle.",
+  " · ⚠ non più in cache: aggiungilo di nuovo",
+  " ⚠ ",
+  " ⚠ fuori ordine",
+  " ⚠ ripetuto",
+  "⚠ ",
+  "⚠ Questo indice ha ancora le voci dei capitoli. "
+ ],
+ "su-richiesta/07-bibliotecaui.ts": [
+  " · ⚠ non più in cache: aggiungilo di nuovo"
+ ],
+ "su-richiesta/07-centro.ts": [
+  "⚠"
+ ],
+ "su-richiesta/07-centroui.ts": [
+  " corrette da sole · ⚠/✗ ",
+  "⚠️",
+  "⚠️ ",
+  "⚠️ ",
+  "⚠️ ",
+  "⚠️ Avvisi di qualità: ",
+  "⚠️ Avvisi di qualità: ",
+  "⚠️ Id non trovati: ",
+  "⚠️ Ignorate le domande di ",
+  "⚠️ Riscritte intanto in un’altra finestra, patch non applica",
+  "⚠️ Squilibri d'insieme (non si correggono con patch): "
+ ],
+ "su-richiesta/07-componiquiz.ts": [
+  "⚠️ Domande non disponibili (serve la connessione la prima vo"
+ ],
+ "su-richiesta/07-diagnosiindice.ts": [
+  "Quelli non trovati restano segnati con ⚠: toccali nell’indic"
+ ],
+ "su-richiesta/07-editordomanda.ts": [
+  "⚠️ Due opzioni sono uguali.",
+  "⚠️ La risposta corretta è molto più lunga dei distrattori: s"
+ ],
+ "su-richiesta/07-importaquiz.ts": [
+  "⚠️ ",
+  "⚠️ ",
+  "⚠️ "
+ ],
+ "su-richiesta/07-lettore.ts": [
+  "⚠️ OCR non riuscito: "
+ ],
+ "su-richiesta/07-lezione.ts": [
+  "⚠",
+  "⚠"
+ ],
+ "su-richiesta/07-libropiano.ts": [
+  "alert"
+ ],
+ "su-richiesta/07-mappapagine.ts": [
+  "⚠",
+  "⚠"
+ ],
+ "su-richiesta/07-padronanzaui.ts": [
+  "⚠️ ",
+  "⚠️ "
+ ],
+ "su-richiesta/07-proteggi.ts": [
+  "⚠️ "
+ ],
+ "su-richiesta/07-quizpiano.ts": [
+  "⚠️ "
+ ],
+ "su-richiesta/07-rami4home.ts": [
+  "avvertenza"
+ ],
+ "su-richiesta/07-rami5studio.ts": [
+  "avvertenza",
+  "avvertenza",
+  "avvertenza"
+ ],
+ "su-richiesta/07-rami6calendario.ts": [
+  "avvertenza"
+ ],
+ "su-richiesta/07-rami7biblioteca.ts": [
+  "avvertenza"
+ ],
+ "su-richiesta/07-rami9zimpostazioni.ts": [
+  "avvertenza",
+  "avvertenza"
+ ],
+ "su-richiesta/07-ripassocarte.ts": [
+  " · ⚠️ da consolidare: ",
+  "⚠️ ",
+  "⚠️ Doppione tra mazzi: «"
+ ],
+ "su-richiesta/07-risultatoquiz.ts": [
+  "<div class=\"qz-neuro ko\"><b>⚠️ Illusioni di competenza: "
+ ],
+ "su-richiesta/07-sessionestudioui.ts": [
+  "⚠️ Richiamo non disponibile: "
+ ],
+ "su-richiesta/07-simulapiano.ts": [
+  "⚠️ Domande della simulazione non disponibili (serve la conne"
+ ],
+ "su-richiesta/07-strumentiquiz.ts": [
+  "⚠️ ",
+  "⚠️ Pagina non mostrata: ",
+  "⚠️ Ricerca non riuscita: "
+ ],
+ "su-richiesta/07-verificaconcetti.ts": [
+  "⚠️ Domande della scheda non disponibili (serve la connession"
+ ]
+}

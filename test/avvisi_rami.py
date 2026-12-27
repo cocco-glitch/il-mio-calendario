@@ -7,8 +7,9 @@ La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi c
 - V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare;
 - V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12);
 - V10 la prima volta di una persona, col suggerimento aperto (B, 27/12): non copre gli avvisi, il comando principale né un avviso a comparsa, e si chiude con un tocco; 360x780, testo 1 e 1,3, e iPad;
-- V11 lo stesso dentro i livelli (B, 27/12): Ripassa, «Il piano», un libro aperto. Se coprirebbe un avviso o «Leggi» il suggerimento aspetta, anche quando è l’avviso ad arrivare dopo; tolto il motivo torna; «?» lo apre comunque."""
-import json
+- V11 lo stesso dentro i livelli (B, 27/12): Ripassa, «Il piano», un libro aperto. Se coprirebbe un avviso o «Leggi» il suggerimento aspetta, anche quando è l’avviso ad arrivare dopo; tolto il motivo torna; «?» lo apre comunque;
+- V12 nessun avviso dimenticato (B, 27/12): la tabella di 26-avvisi.md e LIBERI dicono la stessa cosa, e un testo nuovo col segno di attenzione è rosso finché non si decide che cos'è."""
+import json, os, re, subprocess, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
 from comune_ricalcola import CREA
@@ -17,6 +18,23 @@ def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
     if not c: err.append(m)
 ACCENDI = "async si => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); if (si) localStorage.setItem('imc-rami', '1'); else localStorage.removeItem('imc-rami'); vai('oggi'); disegna(); }"
+# V12, senza browser: tabella, LIBERI e codice
+QUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); leggi = lambda p: open(os.path.join(QUI, p), encoding='utf-8').read()
+def pezzi(s):   # i selettori di «:is(a, b)», senza spezzare dentro le parentesi quadre
+    return {x.strip() for x in re.split(r',(?![^\[]*\])', s)}
+def confronta(doc, codice):
+    """Ciò che non torna: avvisi AV1 senza riga, selettori che stanno da una parte sola."""
+    av1 = set(re.findall(r'^\| (\d+) \|[^|]*\| AV1 \|', doc, re.M)); righe = dict(re.findall(r'^\| (\d+|comando) \| (.*) \|$', doc.split('### Chi è protetto')[1], re.M)); mie = pezzi(re.search(r"const LIBERI = 'main :is\((.*)\)';", codice)[1]); tab = {x for v in righe.values() if not v.startswith('motivo: ') for x in re.findall(r'`([^`]+)`', v)}
+    return sorted(['senza riga: n. ' + n for n in av1 - set(righe)] + ['solo in tabella: ' + x for x in tab - mie] + ['solo in LIBERI: ' + x for x in mie - tab] + ['riga vuota: n. ' + n for n, v in righe.items() if not v.startswith('motivo: ') and '`' not in v])
+DOC, COD = leggi('docs/scouting/un-solo-cervello/26-avvisi.md'), leggi('src/su-richiesta/07-rami9testi.ts'); d = confronta(DOC, COD); ok(not d, 'V12 tabella degli avvisi e LIBERI dicono la stessa cosa', d)
+ok(confronta(DOC.replace('| 24 | `.rm-pan > .bib-scheda` |\n', ''), COD) == ['senza riga: n. 24', 'solo in LIBERI: .rm-pan > .bib-scheda'] and confronta(DOC, COD.replace('.rm-avv, ', '')) == ['solo in tabella: .rm-avv'], 'V12 controprova: tolto un avviso dall’una o dall’altra parte, lo dice')
+SEGNI = r"""const ts=require('typescript'),fs=require('fs'),o={};const giro=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?giro(d+'/'+e.name):e.name.endsWith('.ts')?[d+'/'+e.name]:[]);
+for(const f of giro('src')){const s=ts.createSourceFile(f,fs.readFileSync(f,'utf8'),ts.ScriptTarget.Latest,true);const v=n=>{if((ts.isStringLiteralLike(n)||ts.isTemplateHead(n)||ts.isTemplateMiddle(n)||ts.isTemplateTail(n))&&(/⚠/.test(n.text)||n.text==='avvertenza'||n.text==='alert'))(o[f.slice(4)]??=[]).push(n.text.slice(0,60));ts.forEachChild(n,v)};v(s)}
+for(const f in o)o[f].sort();console.log(JSON.stringify(o))"""
+ORA = json.loads(subprocess.run(['node', '-e', SEGNI], capture_output=True, text=True, cwd=QUI, check=True).stdout)
+if '--censisci' in sys.argv: open(os.path.join(QUI, 'test/avvisi_censiti.json'), 'w', encoding='utf-8').write(json.dumps(ORA, ensure_ascii=False, indent=1, sort_keys=True) + '\n'); print('censiti'); raise SystemExit(0)
+NOTI = json.loads(leggi('test/avvisi_censiti.json')); nuovi = [(f, t) for f in ORA for t in sorted(set(ORA[f])) if ORA[f].count(t) > NOTI.get(f, []).count(t)]
+ok(sum(map(len, ORA.values())) > 80 and not nuovi, 'V12 nessun testo nuovo col segno di attenzione. Se è rosso: decidi se è un avviso di una schermata (allora LIBERI e tabella in 26-avvisi.md), poi python3 test/avvisi_rami.py --censisci', nuovi)
 # r1: PDF cambiato e tre giorni pesanti; r2: attività fuori calendario; r3: esame passato con lavoro rimasto; r4: in pausa
 GUAI = """async () => { const P = id => JSON.parse(JSON.stringify(Studio.pkPiani().find(p => p.id === id))), g = n => ymd(piuGiorni(oggi(), n));
   await Stato.salva({ id: 'lib-z', type: 'libro', nome: 'Manuale di prova', materia: 'BIO', updatedAt: 0, pdf: [{ id: 'locale-bbb', nome: 'm.pdf', pagine: 312, versione: 'v2', precedenti: [{ id: 'locale-aaa', nome: 'm.pdf', pagine: 300, versione: 'v1', quando: Date.now() }] }] }, true);
@@ -119,13 +137,13 @@ with sync_playwright() as p:
     # V11 dentro i livelli. Il suggerimento c'è e non copre, o non c'è: mai sopra un avviso né sopra «Leggi»
     g.evaluate("""async () => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-t', type: 'mazzo', nome: 'Lingue' }); s({ id: 'ca-t', type: 'carta', mazzo: 'mz-t', f: 'What is a noun?', r: 'A word', tipo: 'base', deleted: true, sost: Date.now() }); await Stato.scritto(); }""")
     ATTESA = "() => new Promise(r => { const c = new MessageChannel(), t = performance.now(), q = () => performance.now() - t > 80 ? r() : c.port2.postMessage(0); c.port1.onmessage = q; q(); })"
-    LIBRO = "() => { vai('biblioteca'); Object.assign(BibliotecaPagina.stato, { vista: 'tutti', qui: '', libro: 'lib-z', tab: 'panoramica' }); disegna(); }"; SOSP = "async si => { const l = JSON.parse(JSON.stringify(Stato.prendi('lib-z'))); if (si) l.sospesa = { ancore: [{ i: 0, p: 5 }, { i: 1, p: 9 }], tolte: [] }; else delete l.sospesa; await Stato.salva(l, true); await Stato.scritto(); }"
+    LIBRO = "() => { vai('biblioteca'); Object.assign(BibliotecaPagina.stato, { vista: 'tutti', qui: '', libro: 'lib-z', tab: 'panoramica' }); disegna(); }"; SOSP = "async si => { const l = JSON.parse(JSON.stringify(Stato.prendi('lib-z'))); l.indice = [{ capitolo: '1 Capitolo uno', pagina: 5 }, { capitolo: '1.1 Prima parte', pagina: 9 }, { capitolo: '1.2 Seconda parte', pagina: 3 }]; if (si) l.sospesa = { ancore: [{ i: 0, p: 5 }, { i: 1, p: 9 }], tolte: [] }; else delete l.sospesa; await Stato.salva(l, true); await Stato.scritto(); }"
     def giri(n):
         for _ in range(n): g.clock.run_for(500); g.evaluate(ATTESA)
     def livello(v, visti='[]'):
         g.evaluate("async v => { vai('altro'); document.querySelectorAll('.aiuto').forEach(x => x.remove()); await Stato.salva({ ...imp(), aiutiVisti: v }); }", json.loads(visti))
-        g.evaluate(LIBRO) if v == 'libro' else g.evaluate("v => { RamiPezzi.metti('studio', v); vai('studio'); }", [v])
-    CASI = (('ripassa', 'main [data-sostituite]', 'Ripassa, carte sostituite'), ('piano', 'main .rm-avv > *', '«Il piano», avvisi'), ('libro', 'main .rm-pan > .bib-scheda:first-child, main .rm-pan > .btn', 'libro aperto, pagine sospese e «Leggi»'))
+        g.evaluate(LIBRO.replace("'panoramica'", "'%s'" % ('indice' if v == 'indice' else 'panoramica'))) if v in ('libro', 'indice') else g.evaluate("v => { RamiPezzi.metti('studio', v); vai('studio'); }", [v])
+    CASI = (('ripassa', 'main [data-sostituite]', 'Ripassa, carte sostituite'), ('piano', 'main .rm-avv > *', '«Il piano», avvisi'), ('libro', 'main .rm-pan > .bib-scheda:first-child, main .rm-pan > .btn', 'libro aperto, pagine sospese e «Leggi»'), ('indice', 'main .bib-lista > .bib-dubbio, main .bib-lista > [role=status]', 'indice del libro, versione precedente ed errori'))
     for s in (1, 1.3):
         g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s }); applicaTema(); }", s); g.evaluate(SOSP, True)
         for v, q, t in CASI:

@@ -46,8 +46,8 @@ const TestiRami = (() => {
     S('campo', 'wind', 'main input[aria-label="Messaggio per la mascotte"]', 'Chiedi, o scrivi un impegno come lo diresti: «dentista martedì alle 16».'),
   ];
   const VIA = NUOVI.flatMap(a => a.al!);
-  /** Ciò che un suggerimento uscito da sé non copre mai: gli avvisi e il comando principale di un libro aperto. */
-  const LIBERI = 'main :is(.rm-drive, .rm-avv, .primi-passi, [data-sostituite], [data-v="vecchio"], .rm-pan > .bib-scheda, .rm-pan > .btn)';
+  /** Ciò che un suggerimento uscito da sé non copre mai: gli avvisi e il comando principale di un libro aperto. Un avviso nuovo va qui e nella tabella di 26-avvisi.md (avvisi_rami V12). */
+  const LIBERI = 'main :is(.rm-drive, .rm-avv, .primi-passi, [data-sostituite], [data-v="vecchio"], .rm-pan > .bib-scheda, .bib-lista > [role="status"], .bib-lista > .bib-dubbio, .rm-pan > .btn)';
   /** Se ne copre uno aspetta: si toglie prima di vedersi, non conta come letto e il disegno dopo ci riprova. Quello chiesto con «?» resta. */
   function scansa(): void {
     const f = document.querySelector('.aiuto[data-solo]'), a = f?.getBoundingClientRect();

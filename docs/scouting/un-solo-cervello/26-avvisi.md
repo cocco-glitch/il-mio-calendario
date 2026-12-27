@@ -116,15 +116,37 @@ Prova V10 di `test/avvisi_rami.py`: Home, Studio coi guai del piano, Calendario,
 
 ### Dentro i livelli (V11, 27/12)
 
-Tre difetti veri, tutti rossi prima della cura, a testo 1 e 1,3:
+Quattro difetti veri, tutti rossi prima della cura, a testo 1 e 1,3:
 
 | Dove | Che cosa copriva | Quale suggerimento |
 |---|---|---|
 | Ripassa | «N carte sostituite per errore» | la freccia per tornare |
 | «Il piano» | «Il PDF è cambiato» e gli altri avvisi dei piani | la freccia per tornare |
 | Libro aperto | «Pagine sospese»; senza avvisi, «Leggi» | «Tocca un libro» |
+| Libro › Argomenti | «È arrivata una versione nuova di un PDF», «N errori nell’indice» | i suggerimenti dell’indice |
 
-Quarto caso, su iPad (1180x820): il suggerimento dei giorni, centrato sulla striscia intera, copriva in parte il comando principale dell'attività aperta a lato. Ora punta al giorno scelto.
+Quinto caso, su iPad (1180x820): il suggerimento dei giorni, centrato sulla striscia intera, copriva in parte il comando principale dell'attività aperta a lato. Ora punta al giorno scelto.
 
 Regola unica (`scansa()` in `07-rami9testi.ts`): un suggerimento uscito da sé che coprirebbe un avviso o «Leggi» si toglie prima di vedersi, non conta come letto e ci riprova al disegno dopo. Vale anche se è l'avviso ad arrivare dopo. Quello chiesto con «?» resta.
-Un avviso nuovo dentro una schermata va aggiunto a `LIBERI`, nello stesso file.
+
+### Chi è protetto (V12: questa tabella e `LIBERI` devono dire la stessa cosa)
+
+Una riga per ogni avviso AV1 della prima tabella: il selettore che sta in `LIBERI`, o il motivo per cui non serve.
+
+| n. | Selettore in `LIBERI`, o motivo |
+|---|---|
+| 2 | `.rm-avv` |
+| 4 | `.primi-passi` |
+| 16 | `[data-sostituite]` |
+| 18 | motivo: le Impostazioni non hanno suggerimenti |
+| 19 | `.rm-drive` |
+| 21 | motivo: è una parola nella riga del libro, non un avviso a sé |
+| 22 | motivo: è una parola nella riga del file, non un avviso a sé |
+| 23 | `[data-v="vecchio"]`, `.bib-lista > [role="status"]` |
+| 24 | `.rm-pan > .bib-scheda` |
+| 25 | `.bib-lista > .bib-dubbio` |
+| comando | `.rm-pan > .btn` |
+
+Il n. 25 è AV2: sta qui perché è nella stessa pagina del 23.
+Un testo nuovo con «⚠», l'icona «avvertenza» o `role: 'alert'` fa diventare rossa V12 finché non si decide: se è un avviso dentro una schermata entra in questa tabella e in `LIBERI`; in ogni caso il suo testo va in `test/avvisi_censiti.json`.
+Limite: un avviso scritto senza nessuno dei tre segni il censimento non lo vede.
