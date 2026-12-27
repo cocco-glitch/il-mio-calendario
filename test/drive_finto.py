@@ -56,7 +56,8 @@ def dispositivo(b, base, drv, off=0, ctx=None):
 
 ATTESA = "() => Drive.stato.sync !== 'incorso' && Drive.stato.sync !== 'attesa'"
 def sync(pg):
-    pg.evaluate("() => Drive.sincronizza(false)"); pg.wait_for_function("() => Drive.stato.sync !== 'incorso'", timeout=20000); return pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')
+    # 26/12: a_mano ferma le sync programmate dopo, non quella già in partenza (3 s dopo una modifica). Se ne trova una in corso l'app torna subito, e quella può aver letto Drive prima dell'altro dispositivo: si aspetta che finisca, poi si chiede la propria
+    pg.wait_for_function("() => Drive.stato.sync !== 'incorso'", timeout=20000); pg.evaluate("() => Drive.sincronizza(false)"); pg.wait_for_function("() => Drive.stato.sync !== 'incorso'", timeout=20000); return pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')
 def tutto_su(pg):
     """Sync finché qui non resta niente di suo: dopo un accesso l'app crea da sé alcuni record (materie), che partono con la sync dopo."""
     for _ in range(6):

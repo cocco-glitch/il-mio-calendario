@@ -2,7 +2,7 @@
 L'app controllava che tutto fosse su Drive, poi passava del tempo e cancellava. Qui ogni tratto in mezzo è allungato e ci cade una modifica.
 Sempre veri: la modifica è nel Drive di UNO o ancora qui; nel Drive di DUE non c'è niente di UNO; fermato DUE, UNO rientra e la modifica parte.
 Simulati: Google e due Drive separati (test/drive_finto.py). Dati inventati."""
-import sys
+import hashlib, sys
 from comune_account import *
 SOLO = sys.argv[1:]
 CASI = {}
@@ -11,6 +11,9 @@ SEGNA = "() => { window.__stessa = 1; }"   # sparisce se la pagina si ricarica
 def fermato(q): return [x for x in q.evaluate("() => [Drive.stato.messaggio, ...[...document.querySelectorAll('.avviso')].map(x => x.textContent)]") if 'cambiare account' in x or 'cose di' in x]
 
 # --- I casi di tutti i giorni, con UN account: niente messaggi, niente ricarica
+def originale(s, id, t, nome='Dispensa.pdf'):
+    """Il PDF `id` nel Drive di UNO, con i byte `t`: da quando si guarda se l'originale c'è (R49), un PDF di Drive senza originale fa comparire la domanda."""
+    s.due['uno'].f[id] = s.due['uno']._tocca({'id': id, 'name': nome, 'parents': ['root'], 'mimeType': 'application/pdf', 'size': str(len(t)), 'sha256Checksum': hashlib.sha256(t.encode()).hexdigest(), 'body': t})
 @caso
 def stesso_account(b):
     s = Caso(b); s.uno_dentro(); crea(s.a, 'visita', 'VISITA di UNO', 'evento'); s.a.evaluate(SEGNA)
@@ -99,11 +102,24 @@ def ultima_sincronia(b):
     s.a.evaluate("async () => { const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (String(u).includes('/upload/') && !window.__fatto) { window.__fatto = 1; await %s; } return r; }; await Privacy.esci(false); }" % CREA)
     s.entra('due'); s.fine('modifica durante l\'ultima sincronia')
 @caso
+def pdf_da_drive(b):
+    """26/12 (R49): con un PDF preso dal Drive di UNO ci si ferma, perché da DUE non si può guardare se l'originale c'è ancora. La strada che dice la frase deve funzionare davvero: rientra UNO, «Esci e cancella», entra DUE."""
+    s = Caso(b); s.uno_dentro(); t = '%PDF-1.4 dispensa di UNO'; originale(s, 'dr-1', t)
+    s.a.evaluate("async t => { await PdfCache.conserva('dr-1', new TextEncoder().encode(t), 'v1'); }", t); quanti = "async () => (await (await caches.open('imc-pdf')).keys()).length"
+    s.a.evaluate('() => Drive.logout()'); r = s.entra('due'); ok('Su questo dispositivo ci sono PDF di uno@example.com' in r[1] and 'tocca «Esci e cancella i dati da qui», poi cambia account' in r[1] and s.a.evaluate(quanti) == 1, 'pdf_da_drive: DUE fermato, il PDF resta (%s)' % r[1][:90])
+    s.a.evaluate("() => { document.querySelectorAll('.avviso').forEach(x => x.remove()); UI.altroSez = 'dati'; vai('altro'); }"); v = s.a.get_by_role('button', name='Cancella i dati da qui', exact=True); v.wait_for(state='attached'); s.a.evaluate("() => document.querySelectorAll('main details').forEach(d => { d.open = true; })"); v.click(); s.a.locator('.dialogo').wait_for(); t2 = s.a.inner_text('.dialogo')
+    ok('Non riesco a controllare' in t2 and 'PDF' in t2 and s.a.get_by_role('button', name='Cancella i dati', exact=True).is_visible(), 'pdf_da_drive: chi non può più rientrare arriva a «Cancella i dati da qui», che lo dice (%s)' % t2[-120:]); s.a.get_by_role('button', name='Annulla', exact=True).click(); s.a.evaluate("() => vai('oggi')")
+    r = s.entra('uno'); ok(r[2] == 'uno@example.com', 'pdf_da_drive: UNO rientra'); s.a.wait_for_function(FERMO, timeout=20000)
+    s.a.evaluate("() => { window.__qui = 1; void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__qui || document.querySelector('.dialogo')", timeout=30000); s.a.wait_for_load_state(); ok(s.a.evaluate("() => !window.__qui"), 'pdf_da_drive: UNO esce e cancella senza domande: l’originale è su Drive'); s.pronta(s.a)
+    r = s.entra('due'); ok(r[2] == 'due@example.com' and s.a.evaluate(quanti) == 0 and 'di UNO' not in s.su('due'), 'pdf_da_drive: DUE entra, e di UNO non trova niente (%s)' % r[2]); ok(not s.errori, 'pdf_da_drive: nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+
+@caso
 def chiusa_a_meta(b):
     for dove, ferma in (('prima del disco', "DB.svuota = () => new Promise(() => { window.__fermo = 1; })"), ('dopo i dati', "Stato.svuotaLocale = (v => async (...a) => { await v.apply(Stato, a); window.__fermo = 1; await new Promise(() => 0); })(Stato.svuotaLocale)"),
                         ('dopo le preferenze', "caches.delete = () => { window.__fermo = 1; return new Promise(() => 0); }"), ('prima delle registrazioni', "Allegati.svuota = () => { window.__fermo = 1; return new Promise(() => 0); }")):
         s = Caso(b); s.uno_dentro(); t = 'app chiusa a metà, ' + dove
-        s.a.evaluate("async () => { const d = await dbAudio(); await new Promise(r => { const t = d.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').put({ id: 'r1', nome: 'Lezione di UNO', tipo: 'audio/mp4', n: 1, quando: '2026-12-20T09:00:00Z', drive: 'x', driveN: 1, mis: 4 }, 'r1'); t.objectStore('pezzi').put(new Blob(['voce']), 'r1|0'); t.oncomplete = r; }); d.close(); const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); Drive.logout(); %s; __chi = sessionStorage.chi = 'due'; Drive.login(); }" % ferma)
+        s.a.evaluate("async () => { const d = await dbAudio(); await new Promise(r => { const t = d.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').put({ id: 'r1', nome: 'Lezione di UNO', tipo: 'audio/mp4', n: 1, quando: '2026-12-20T09:00:00Z', drive: 'x', driveN: 1, mis: 4 }, 'r1'); t.objectStore('pezzi').put(new Blob(['voce']), 'r1|0'); t.oncomplete = r; }); d.close(); const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); Drive.logout(); await Privacy.conAltrui(); CopieVere.diPrima = async () => {}; %s; __chi = sessionStorage.chi = 'due'; Drive.login(); }" % ferma)
+        # R49: con registrazioni o PDF di prima il cambio ora si ferma (copie_vere, V9); qui si prova la cancellazione interrotta, quindi quel controllo si salta
         s.a.wait_for_function('() => !!window.__fermo', timeout=15000); s.a.reload(); s.pronta(s.a)
         r = s.entra('due')
         resto = s.a.evaluate("async () => { const d = await dbAudio(); const n = await new Promise(r => { const q = d.transaction('reg').objectStore('reg').getAll(); q.onsuccess = () => r(q.result.length); }); d.close(); return [n, (await (await caches.open('imc-pdf')).keys()).length, JSON.stringify(Stato.esportaTutto()).includes('di UNO')]; }")
@@ -112,8 +128,9 @@ def chiusa_a_meta(b):
 def riapre_dopo_la_chiusura(b):
     """Chiusa a metà: chiunque riapra, anche senza rete, la cancellazione finisce prima di mostrare qualcosa. UNO rientra e ha tutto."""
     for chi, rete in (('due', False), ('uno', True), ('uno', False)):
+        # R49: con un PDF di UNO il cambio si ferma (pdf_da_drive); qui si prova la cancellazione interrotta, quindi quel controllo si salta
         s = Caso(b); s.uno_dentro(); t = 'riapre %s %s' % (chi.upper(), 'con la rete' if rete else 'senza rete')
-        s.a.evaluate("async () => { const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); Drive.logout(); caches.delete = () => { window.__fermo = 1; return new Promise(() => 0); }; __chi = 'due'; Drive.login(); }")
+        s.a.evaluate("async () => { const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); Drive.logout(); await Privacy.conAltrui(); CopieVere.diPrima = async () => {}; caches.delete = () => { window.__fermo = 1; return new Promise(() => 0); }; __chi = 'due'; Drive.login(); }")
         s.a.wait_for_function('() => !!window.__fermo', timeout=15000); s.c.set_offline(False); s.a.evaluate("r => { sessionStorage.chi = r[0]; sessionStorage.senza = r[1] ? '' : '1'; }", [chi, rete]); s.a.reload(); s.a.wait_for_selector('.tabbar')
         z = s.a.evaluate("async () => [(await (await caches.open('imc-pdf')).keys()).length, JSON.stringify(Stato.esportaTutto()).includes('di UNO'), localStorage.getItem('imc-svuota'), Privacy.accLocale()]"); ok(z == [0, False, None, ''], t + ': la cancellazione è finita prima di entrare %s' % z)
         s.a.evaluate("() => { sessionStorage.senza = ''; window.__senzaRete = false; }"); s.pronta(s.a); r = s.entra(chi); ok(r[2] == chi + '@example.com', t + ': poi entra (%s)' % r[1])
@@ -124,7 +141,7 @@ def esci_a_meta(b):
     """«Esci e cancella» e l'app si chiude mentre cancella: alla riapertura niente dati, PDF, registrazioni, chiavi AI, e l'account non è più collegato (se no la sincronia riporterebbe tutto)."""
     for dove, ferma in (('dopo i dati', "Stato.svuotaLocale = (v => async (...a) => { await v.apply(Stato, a); window.__fermo = 1; await new Promise(() => 0); })(Stato.svuotaLocale)"),
                         ('prima dei PDF', "caches.delete = () => { window.__fermo = 1; return new Promise(() => 0); }"), ('prima delle registrazioni', "Allegati.svuota = () => { window.__fermo = 1; return new Promise(() => 0); }")):
-        s = Caso(b); s.uno_dentro(); t = '«Esci e cancella» chiuso a metà, ' + dove
+        s = Caso(b); s.uno_dentro(); t = '«Esci e cancella» chiuso a metà, ' + dove; originale(s, 'abc', 'PDF di UNO')
         s.a.evaluate("async () => { const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); localStorage.setItem('imc-gemini-chiave', '\"finta\"'); %s; void Privacy.esci(true); }" % ferma)
         s.a.wait_for_function('() => !!window.__fermo', timeout=15000); s.a.reload(); s.pronta(s.a); s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
         z = s.a.evaluate("async () => [(await (await caches.open('imc-pdf')).keys()).length, JSON.stringify(Stato.esportaTutto()).includes('di UNO'), localStorage.getItem('imc-svuota'), localStorage.getItem('imc-gemini-chiave'), Drive.stato.email, Privacy.accLocale()]")
@@ -138,7 +155,7 @@ def senza_ricarica(b):
 @caso
 def guasto_a_meta(b):
     """Un archivio dà errore dopo che i dati sono già cancellati: la pagina si ricarica e finisce, non resta aperta senza salvare più niente."""
-    s = Caso(b); s.uno_dentro(); s.a.evaluate(SEGNA); s.a.evaluate("async () => { const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); Allegati.svuota = () => Promise.reject(Error('archivio')); void Privacy.esci(true).catch(() => 0); }")
+    s = Caso(b); s.uno_dentro(); originale(s, 'abc', 'PDF di UNO'); s.a.evaluate(SEGNA); s.a.evaluate("async () => { const c = await caches.open('imc-pdf'); await c.put('/__pdf/abc@1', new Response('PDF di UNO')); Allegati.svuota = () => Promise.reject(Error('archivio')); void Privacy.esci(true).catch(() => 0); }")
     s.a.wait_for_function("() => !window.__stessa && !!document.querySelector('.tabbar')", timeout=15000); s.pronta(s.a); crea(s.a, 'dopo', 'SCRITTO DOPO'); s.a.evaluate('() => Stato.scritto()'); s.a.reload(); s.pronta(s.a)
     z = s.a.evaluate("() => [Stato.prendi('dopo')?.titolo, !!Stato.prendi('vecchio'), localStorage.getItem('imc-svuota'), Drive.stato.email]"); ok(z == ['SCRITTO DOPO', False, None, ''], 'errore a metà di «Esci e cancella»: finisce da sé e poi si salva %s' % z); s.c.close()
 @caso

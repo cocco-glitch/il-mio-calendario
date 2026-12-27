@@ -92,7 +92,8 @@ const ContiRicalcolo = (() => {
   /** Le simulazioni senza posto, dalla nota dei piani, in una frase sola: con più piani c'è la materia, e se mancano tutte si dice così. */
   function perse(l: EsitoR[]): string {
     const m = l.flatMap(x => { const t = /^(.*? la simulazione )([^.:]+)([^.]*\.)/.exec(x.n.nota || ''); return t ? [[t[1], (l[1] ? 'di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' : '') + t[2], t[3]]] : []; });
-    return !m[0] ? '' : l[1] && m.length === l.length && !simulazioni(l)[0] ? m[0][0].replace('la sim', 'nessuna sim').trim() + m[0][2] : m[0][0] + m.map(x => x[1]).join(', ') + m[0][2];
+    const quali = m.map(x => x[1]).join(', '), fine = m[0]?.[2].replace(/quel giorno|in quei giorni/, new Set(quali.match(/\d+°? \p{L}+/gu)).size > 1 ? 'in quei giorni' : 'quel giorno');   // i giorni di tutti i piani, non del primo
+    return !m[0] ? '' : l[1] && m.length === l.length && !simulazioni(l)[0] ? m[0][0].replace('la sim', 'nessuna sim').trim() + fine : m[0][0] + quali + fine;
   }
   /** Un taglio che toglie una simulazione che senza tagli ci sarebbe non si consiglia. */
   const tiene = (x: EsitoR[], base: EsitoR[]): boolean => { const k = simulazioni(x); return simulazioni(base).every(y => k.includes(y)); };
@@ -107,6 +108,7 @@ const ContiRicalcolo = (() => {
   }
   /** 28/12 (R43): ciò che prima si taceva. Lezioni nuove oltre i giorni decisi alla creazione; quiz e mappe fuori insieme alle lezioni; lezioni a metà col resto uscito dal piano. */
   function avanti(l: EsitoR[]): string[] {
+    const oggi = ymd(new Date()), di = ({ n }: EsitoR) => l[1] ? nomeMateria(n.vincoliAI.materiaCodice) : '';
     const out = l.flatMap(({ n, r }) => { const v = n.vincoliAI, da = Pianificatore.finDi({ ...v, nuovi: undefined }).fineNuovi;
       return v.nuovi != null && n.giorni.some(g => g.data > da && g.voci.some(y => y.livelloCognitivo === 1 && !y.isRipassoFSRS && !r.s!.fatta(y)))
         ? [(l[1] ? nomeMateria(v.materiaCodice) + ': l' : 'L') + 'e lezioni nuove arrivano fino ' + alGiorno(Pianificatore.finDi(v).fineNuovi) + ' invece che ' + alGiorno(da) + ', se no non entrerebbe tutto. Simulazioni e revisioni restano nei loro giorni. Gli ultimi argomenti avranno meno ripassi.'] : []; });
@@ -115,9 +117,18 @@ const ContiRicalcolo = (() => {
     const m = l.flatMap(({ r }) => r.s!.meta.filter(c => /~L1$/.test(c)).flatMap(c => (r.p.unita || []).concat(r.p.unitaFuori || []).filter(u => u.uid + '~L1' === c && !r.rim.has(u.uid)).map(u => u.titolo)));
     if (m[0]) out.push(plurale(m.length, 'Lezione fatta', 'Lezioni fatte').replace(/^\d+ /, '') + ' a metà: ' + (m.length > 4 ? m.slice(0, 3).join(', ') + ' e altre ' + (m.length - 3) : elenca(m)) + '. La parte che manca è di nuovo da fare.');
     // 26/12 (R45): il quiz cumulativo che c'era e non c'è più, in un giorno in cui si studia (se il giorno è stato tolto il motivo è un altro)
-    const c = l.flatMap(({ n, r }) => r.data !== r.p.vincoliAI.dataTarget ? [] : r.p.giorni.filter(({ data: d, voci }) => d > ymd(new Date()) && voci.some(v => /^📚/.test(v.t)) && n.vincoliAI.finestreSettimanali.some(f => f.giornoSettimana === daYmd(d).getDay()) && !n.giorni.some(x => x.data === d && x.voci.some(v => /~FIN~/.test(v.k))))
-      .map(g => (l[1] ? 'di ' + nomeMateria(n.vincoliAI.materiaCodice) + ' ' : '') + alGiorno(g.data).replace('a', 'de')));
+    const c = l.flatMap(x0 => { const { n, r } = x0; return r.data !== r.p.vincoliAI.dataTarget ? [] : r.p.giorni.filter(({ data: d, voci }) => d > oggi && voci.some(v => /^📚/.test(v.t)) && n.vincoliAI.finestreSettimanali.some(f => f.giornoSettimana === daYmd(d).getDay()) && !n.giorni.some(x => x.data === d && x.voci.some(v => /~FIN~/.test(v.k))))
+      .map(g => (l[1] ? 'di ' + di(x0) + ' ' : '') + alGiorno(g.data).replace('a', 'de')); });
     if (c[0]) out.push((c[1] ? 'Spariscono i quiz cumulativi ' : 'Sparisce il quiz cumulativo ') + elenca(c) + (c[1] ? ': in quei giorni' : ': quel giorno') + ' le ore non bastano.');
+    // R50: la prova di oggi che nel piano nuovo non c'è più. Quella spuntata resta nel piano; una fatta e non spuntata non si sa, e la frase lo dice
+    for (const [e, uno, piu, a, b] of [['📝', 'la simulazione', 'le simulazioni', 'l’hai già fatta', 'le hai già fatte'], ['📚', 'il quiz cumulativo', 'i quiz cumulativi', 'l’hai già fatto', 'li hai già fatti']] as const) {
+      const c0 = (p: PkPianoAI) => p.giorni.some(g => g.data === oggi && g.voci.some(v => v.t.startsWith(e))), v = l.filter(x => x.r.data === x.r.p.vincoliAI.dataTarget && c0(x.r.p) && !c0(x.n));
+      if (v[0]) out.push('Oggi non c’è posto per ' + (v[1] ? piu : uno) + (l[1] ? ' di ' + elenca(v.map(di)) : '') + ': se non ' + (v[1] ? b : a) + ', libera un po’ di tempo, poi ricalcola.');
+    }
+    // R50: una simulazione accorciata si dice, senza il motivo (di solito il posto l'hanno le lezioni, non sempre). Sotto i 90 minuti, tre quarti della durata
+    const s = l.flatMap(x => x.n.giorni.flatMap(g => g.data < oggi ? [] : g.voci.filter(v => /^📝/.test(v.t) && v.min! < 90 && !Studio.svolta(v, x.r.p)).map(v => ({ x, d: g.data, m: v.min }))));
+    if (s[1]) out.push('Queste simulazioni durano meno di 120 minuti: ' + s.map(y => (l[1] ? di(y.x) + ' ' : '') + alGiorno(y.d).replace('al ', 'il ').replace('all', 'l') + ' (' + y.m + ')').join(', ') + '.');
+    else if (s[0]) out.push('La simulazione ' + (l[1] ? 'di ' + di(s[0].x) + ' ' : '') + alGiorno(s[0].d).replace('a', 'de') + ' dura ' + s[0].m + ' minuti invece di 120.');
     return out;
   }
   const nessuna = (nomi: string[]): string => 'Per ' + nomi.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.';

@@ -439,6 +439,7 @@ u083_pagine 1 c
 u073_simulazione_locale 2 c
 u030_allinea 1 c
 copia_pdf_drive 11 c
+copie_vere 60 m
 quiz_categoria 1 c
 testo_drive_app 2 c
 lettore_testo_drive 8 c
@@ -790,4 +791,4 @@ salto_in_ci 1 m
 lezioni_da_fare 25 m
 due_finestre 120 m
 pezzi_rete_cade 40 m
-ricalcola_finale 260 m
+ricalcola_finale 300 m

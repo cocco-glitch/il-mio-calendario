@@ -38,12 +38,13 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width': lar, 'height': alt}); sotto = 0; pg.evaluate("x => { const i = Stato.prendi('impostazioni'); i.scala = x; Stato.salva(i); applicaTema(); }", scala)
         for s, vista in (('cal', ''), ('studio', 'statistiche'), ('studio', 'ripassa'), ('oggi', '')):
             pg.evaluate("([s, v]) => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); if (v) { UI.studioVista = v; UI.studioSub = null; } vai(s); }", [s, vista]); pg.wait_for_function("s => UI.scheda === s && !!document.querySelector('.testata .aiuti-btn')", arg=s)
+            if vista == 'statistiche': pg.wait_for_selector('.pr-piega > summary')   # 26/12: le pieghe le disegna prog-pilota.js, che arriva dopo: contate prima, gli attesi erano 4 e gli spiegati 5 (o 4 e 4, e «progpiega» non si provava)
             pg.evaluate("() => Stato.scritto().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))"); attesi = pg.evaluate(TUTTI); pg.locator('.testata .aiuti-btn').click(); visti = []
             while len(visti) < 20:   # 25/12: posizione e pulsante letti insieme, sul fumetto dopo l'ultimo visto; un ridisegno in mezzo lo riapre uguale
                 pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); x = pg.wait_for_function(ORA, arg=visti[-1]['id'] if visti else '').json_value(); visti.append(x); pg.locator('.aiuto button.btn').click(timeout=3000)
                 if x['btn'] == 'Ho capito': break
             male = [x for x in visti if not (x['vista'] and x['dentro']) or x['coperta']]
-            ok([x['id'] for x in visti] == attesi and not male and pg.locator('.aiuto').count() == 0, '%d×%d testo %s %s %s: spiegati tutti e %d, ognuno a schermo col suo fumetto accanto %s' % (lar, alt, scala, s, vista, len(attesi), '' if not male and [x['id'] for x in visti] == attesi else (attesi, [x['id'] for x in visti], male)))
+            ok([x['id'] for x in visti] == attesi and (vista != 'statistiche' or 'progpiega' in attesi) and not male and pg.locator('.aiuto').count() == 0, '%d×%d testo %s %s %s: spiegati tutti e %d, ognuno a schermo col suo fumetto accanto %s' % (lar, alt, scala, s, vista, len(attesi), '' if not male and [x['id'] for x in visti] == attesi else (attesi, [x['id'] for x in visti], male)))
     b.close()
 
 print('U-071: %d controlli falliti' % len(err) if err else 'TUTTO OK U-071')

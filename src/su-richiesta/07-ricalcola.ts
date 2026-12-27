@@ -73,7 +73,7 @@ const Ricalcola = (() => {
     const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(() => { disegnaProf(); rifai(); }) }, 'Modifica')); };
     disegnaProf();
-    let serve: ServeR | null = null, alza = 0, fasce = false, livello = false, taglio = 0, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, stretti = new Set<RigaR>(), visto = false, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
+    let serve: ServeR | null = null, alza = 0, fasce = false, livello = false, taglio = 0, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, stretti = new Set<RigaR>(), visti = new Set<string>(), cieco = true, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
     const T = () => Math.min(14, Math.max(.5, Math.round((leggiNumero(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
@@ -108,12 +108,11 @@ const Ricalcola = (() => {
       // si contano da oggi e le prove prendono il posto per prime. Si tiene solo se entra di più
       const l = e.filter(x => !passato(x) && resta(x));
       if (l[0]) { l.forEach(x => stretti.add(x.r)); const e1 = await prova(0); if (!vivo()) return; if (voti(e1) < voti(e)) e = e1; else stretti.clear(); }
-      const voluto = taglio, prima0 = fuori(ultimo); base = ultimo = e; scala = []; taglio = 0; serve = null; disegna();
+      const voluto = taglio; base = ultimo = e; scala = []; taglio = 0; serve = null; disegna(); cieco = false;
       if (e.some(passato) || !fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
       for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && scala.some(x => !fuori(x.e))) continue; await new Promise(ok => setTimeout(ok)); const x = await prova(g); if (!vivo()) return; scala.push({ g, e: x }); }
       const v = scala.find(x => x.g === voluto); if (v) { taglio = voluto; ultimo = v.e; }   // il taglio scelto resta scelto
-      if (fuori(ultimo) > prima0) visto = false;
       disegna();
       // 26/12: che cosa serve davvero, provato sul calendario: l'intensità più bassa che basta, poi le ore a metà a metà, mai più della fascia. Prima con gli orari scritti, poi 8-23.
       // Prima si alzavano solo le ore: con 4 ore di fascia diceva «7 ore e mezza», ma a far entrare le lezioni era l'intensità, salita senza dirlo
@@ -130,12 +129,14 @@ const Ricalcola = (() => {
     }
     /** Campi da correggere: si dice quale, e finché è così non c'è un conto da confermare. */
     const campi = () => ContiRicalcolo.campi({ ore: ore.value, giorni: giorni.filter(x => x.checked).length, ...(fasce ? { da: da.value, a: a.value, sera: sera.limite() } : {}) });
-    function rifai(): void { const io = ++giri, no = campi();
-      if (no) { clearTimeout(attesa); ultimo = []; pronto = Promise.resolve(); esito.classList.remove('ric-attesa'); svuota(esito); esito.append(h('p.ric-frase.ric-no', null, no)); return; }
-       esito.classList.add('ric-attesa'); clearTimeout(attesa);
-      pronto = new Promise(ok => { attesa = setTimeout(() => void calcola(io).catch(e => { if (io === giri) { svuota(esito); esito.append(vuoto('Non riesco a calcolare: ' + (e as Error).message)); } }).finally(() => { if (io === giri) esito.classList.remove('ric-attesa'); ok(); }), 350) as unknown as number; }); }
+    /** Finché il conto non è finito si legge, e la voce lo dice una volta sola (con più tasti di fila il testo non cambia). */
+    const stato = h('p.tenue.ric-stato', { role: 'status' }), attende = (si: boolean) => { esito.classList.toggle('ric-attesa', si); const t = si ? 'Sto calcolando…' : ''; if (stato.textContent !== t) stato.textContent = t; };
+    function rifai(): void { const io = ++giri, no = campi(); cieco = !no;
+      if (no) { clearTimeout(attesa); ultimo = []; pronto = Promise.resolve(); attende(false); svuota(esito); esito.append(h('p.ric-frase.ric-no', null, no)); return; }
+      attende(true); clearTimeout(attesa);
+      pronto = new Promise(ok => { attesa = setTimeout(() => void calcola(io).catch(e => { if (io === giri) { ultimo = []; svuota(esito); esito.append(vuoto('Non riesco a calcolare: ' + (e as Error).message)); } }).finally(() => { if (io === giri) attende(false); ok(); }), 350) as unknown as number; }); }
 
-    const piega = (id: string, t: string, n: number, ...x: Figlio[]) => h('details.og-piega', { 'data-ric': id, open: aperti.has(id), ontoggle: (e: Event) => { const d = e.target as HTMLDetailsElement; d.open ? aperti.add(id) : aperti.delete(id); if (d.open && id === 'fuori') visto = true; } }, h('summary', null, h('span', null, t + ' · ' + n), icona('dx', 18)), x);
+    const piega = (id: string, t: string, n: number, ...x: Figlio[]) => h('details.og-piega', { 'data-ric': id, open: aperti.has(id), ontoggle: (e: Event) => { const d = e.target as HTMLDetailsElement; d.open ? aperti.add(id) : aperti.delete(id); } }, h('summary', { onclick: () => { if (id === 'fuori' && !aperti.has(id)) vede(); } }, h('span', null, t + ' · ' + n), icona('dx', 18)), x);
     const arg = (t: string, sotto: string, az?: HTMLElement) => h('div.ric-arg', null, h('span', null, h('b', null, t), h('small', null, sotto)), az || null);
     /** I primi 20 e un pulsante per gli altri: con 200 argomenti il foglio resta leggero. */
     function elenco(l: HTMLElement[]): HTMLElement { const box = h('div', null, l.slice(0, 20)); if (l.length > 20) { const b = h('button.btn-testo', { type: 'button', onclick: () => b.replaceWith(...l.slice(20)) }, 'Mostra gli altri ' + (l.length - 20)); box.append(b); } return box; }
@@ -161,7 +162,7 @@ const Ricalcola = (() => {
       const migliore = scala.find(x => !fuori(x.e) && tempo(x) >= .5 && ContiRicalcolo.tiene(x.e, base)), N = Pianificatore.NOMI_G, primaG = p0.gradino?.g;
       const corte = (l: EsitoR[]) => { const a = lezioni(l), b = lezioni(base); return a[0] && b[0] ? 'in media ' + media(a) + ' minuti a lezione invece di ' + media(b) + ', la più corta ' + Math.min(...a) : h1(somma(l)) + ' invece di ' + h1(somma(base)); };
       const passo = (x: { g: number; e: EsitoR[] }) => { const k = fuori(x.e), s = somma(x.e), d = x.e.reduce((t, y) => t + y.disp, 0), cons = x === migliore;
-        return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visto = false; disegna(); } },
+        return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visti.clear(); disegna(); } },
           h('span.pai-g-corpo', null, h('span.pai-g-testa', null, h('b', null, N[x.g]), h('span.pai-g-stato', null, [taglio === x.g ? 'Scelto' : cons ? 'Consigliato' : '', primaG === x.g ? 'scelto l’altra volta' : ''].filter(Boolean).join(' · '))),
             h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))), h('span.pai-g-tolto', null, TAGLI[x.g] + ' ' + ContiRicalcolo.perse(x.e))))); };
       const fermi = restano(e), andato = e.find(passato);   // esame oggi o già passato: solo la data da cambiare, niente numeri
@@ -187,13 +188,19 @@ const Ricalcola = (() => {
         iniziati.length ? piega('iniziati', 'Iniziati, contano per la parte fatta', iniziati.length, elenco(iniziati)) : null].filter(Boolean) as HTMLElement[]);
     }
 
+    // 26/12 (R46): un «Conferma» alla volta, e mezzo secondo di pausa. Due tocchi mentre calcolava aprivano l'elenco dei fuori e salvavano subito, senza il tempo di leggerlo.
+    // `cieco`: i numeri di questo conto non sono ancora a schermo (all'apertura, o cambiate le ore): si salverebbe un piano mai visto
+    // D (27/12): si guarda QUALI argomenti restano fuori, non quanti: uno mai visto fa riaprire l'elenco. Mezzo secondo anche per chi lo apre a mano. Il ridisegno di un elenco aperto non conta come visto
+    const esclusi = () => ultimo.flatMap(x => x.fuori.map(u => x.r.p.id + u.uid)), pausa = () => { const c = corpo.classList; c.add('ric-fermo'); setTimeout(() => c.remove('ric-fermo'), 500); };
+    const vede = () => { esclusi().forEach(u => visti.add(u)); pausa(); };
+    const tocca = () => { const c = corpo.classList; if (cieco || c.contains('ric-fermo')) return; c.add('ric-fermo'); void conferma().finally(pausa); };
     async function conferma(): Promise<void> {
       const no = campi(); if (no) { avviso(no); return; }
-      await pronto; let e = ultimo; if (!e.length || esito.classList.contains('ric-attesa')) return;
+      const io = giri; await pronto; let e = ultimo; if (io !== giri || !e.length || esito.classList.contains('ric-attesa')) return;
       const finito = e.find(passato); if (finito) { avviso(dettoPassato(finito)); return; }   // se no il piano si svuoterebbe
       const fermi = restano(e); if (fermi.length === e.length) { avviso(dettoVuoti(fermi, false)); return; }
       const f = esito.querySelector<HTMLDetailsElement>('[data-ric=fuori]');
-      if (f && !visto) { f.open = visto = true; f.scrollIntoView({ block: 'center' }); avviso('Guarda che cosa resta fuori, poi conferma.'); return; }
+      if (f && esclusi().some(u => !visti.has(u))) { f.open = true; vede(); f.scrollIntoView({ block: 'center' }); avviso('Guarda che cosa resta fuori, poi conferma.'); return; }
       const senza = !unita(p0).some(u => u.arg); if (senza && ord.s.value !== 'corso' && !chiesto) { chiesto = true; await ord.prima(); if (unita(p0).some(u => u.arg)) { rifai(); return conferma(); } }   // le etichette dell'AI cambiano l'ordine, non i numeri
       // un altro dispositivo ha cambiato un piano mentre l'anteprima era aperta: si rifà il conto, non si copre
       const ora = (r: RigaR) => Studio.pkPiani().find(x => x.id === r.p.id) as PkPianoAI | undefined;
@@ -218,8 +225,8 @@ const Ricalcola = (() => {
     liv.onchange = () => { livello = true; const c = AdattaPiano.configPer(+liv.value, T()).oreRealiMax; if (T() > c) ore.value = scriviNumero(c); nota.textContent = ''; rifai(); };
     insieme.onchange = rifai; ord.s.addEventListener('change', rifai); for (const x of [...giorni, da, a]) x.addEventListener('change', () => { fasce = true; rifai(); }); sera.el.addEventListener('change', () => { fasce = true; rifai(); });
     const corpo = h('div.ric', { 'data-non-bozza': '' }, h('div.ric-campi', null, h('div.gruppo', null, riga('Ore al giorno', ore), tutti.length > 1 ? riga('Tutti i piani attivi', insieme) : null), nota,
-      h('details.pai-indice', null, h('summary', null, 'Avanzate: ordine, giorni, orari, intensità'), h('div.gruppo', null, ord.el, riga('Giorni', h('span', null, giorni.map((c, i) => h('label', { style: { marginRight: '8px' } }, c, maiuscola(GIORNI_BREVI[i]))))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Intensità', liv)), rigaProf)), esito);
-    const sh = foglio({ titolo: 'Ricalcola', corpo, etichettaSalva: 'Conferma', salva: () => { void conferma(); return false; }, allaChiusura: () => { giri++; clearTimeout(attesa); } });
+      h('details.pai-indice', null, h('summary', null, 'Avanzate: ordine, giorni, orari, intensità'), h('div.gruppo', null, ord.el, riga('Giorni', h('span', null, giorni.map((c, i) => h('label', { style: { marginRight: '8px' } }, c, maiuscola(GIORNI_BREVI[i]))))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Intensità', liv)), rigaProf)), stato, esito);
+    const sh = foglio({ titolo: 'Ricalcola', corpo, etichettaSalva: 'Conferma', salva: () => { tocca(); return false; }, allaChiusura: () => { giri++; clearTimeout(attesa); } });
     esito.append(scheletro('Conto che cosa hai già fatto')); rifai();
   }
   return { apri, dividi, giro };

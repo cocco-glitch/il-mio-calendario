@@ -7,6 +7,12 @@ def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]))
     if not c: err.append(m)
 _, py, _ = prepush.voci_tutti(); mancano = sorted({t for l in prepush.LEGATI.values() for t in l} - set(py)); ok(not mancano, 'ogni test legato a un file esiste in tutti.sh', mancano)
+# 27/12: la velocità gira per prima; si rimisura solo se è la macchina (oltre il limite anche la versione online), al più 3 volte
+V, L, S = '  ok  oggi', 'FAIL oggi < 130 ms: oltre il limite, con la base sotto: 1.40 volte la base', 'FAIL errori < 200 ms: macchina lenta, misura non valida (anche la base è oltre il limite)'
+for nome, esiti, atteso in (('verde subito', [(0, V)], (True, 1)), ('più lenta dell’online: rosso al primo colpo', [(1, L), (0, V)], (False, 1)), ('una non valida e una più lenta insieme: rosso al primo colpo', [(1, S + '\n' + L), (0, V)], (False, 1)),
+        ('non valida, poi verde', [(1, S), (0, V)], (True, 2)), ('non valida, poi più lenta', [(1, S), (1, L), (0, V)], (False, 2)), ('tre non valide: rosso', [(1, S)] * 4, (False, 3)), ('non valida, ma anche un errore', [(1, S + '\nTypeError: x'), (0, V)], (False, 1)), ('esce con errore senza dire perché', [(1, ''), (0, V)], (False, 1))):
+    n = []; r = prepush.velocita(['prestazioni'], lambda t: (n.append(t), subprocess.CompletedProcess(t, esiti[len(n) - 1][0], esiti[len(n) - 1][1], ''))[1]); ok((r, len(n)) == atteso, 'velocità, %s' % nome, [r, len(n)])
+ok(prepush.velocita([], None), 'velocità: niente da misurare, si va avanti')
 D = tempfile.mkdtemp(prefix='imc-prepush-'); P = os.path.join(D, 'p'); VERO = shutil.which('git'); PULITO = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
 def git(*a): return subprocess.run([VERO, '-c', 'user.name=prova', '-c', 'user.email=prova@example.com', '-c', 'core.hooksPath=/dev/null', *a], cwd=P, env=PULITO, capture_output=True, text=True, check=True).stdout.strip()
 def scrivi(f, t):
