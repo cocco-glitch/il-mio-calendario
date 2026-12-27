@@ -4,7 +4,8 @@ La pagina intera del piano era finita in fondo a «Gestisci», e i suoi avvisi c
 - V2 in Studio, appena aperto e senza scorrere: il PDF cambiato intero, il resto in una riga a parole che porta al piano; 360x780, testo 1 e 1,3; niente fuori schermo, niente sotto i 44 px;
 - V3 i pulsanti fanno la stessa cosa: «Controlla» apre «Libro e pagine», «Tieni così» toglie l'avviso ovunque; V4 risolto il motivo, sparisce; dati a posto, nessun avviso;
 - V5 senza piani e senza accesso: «i dati restano solo su questo dispositivo» a vista in Studio; V6 Ripassa: carte sostituite e mazzi di piani eliminati;
-- V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare."""
+- V7 Biblioteca: il libro il cui PDF sta su un altro dispositivo lo dice nell'elenco; V8 Materiali: le domande dell'AI da approvare;
+- V9 gli avvisi a comparsa non finiscono sotto la barra nuova né sul campo dove si scrive a Wind (D, 27/12)."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
 from comune_ricalcola import CREA
@@ -79,5 +80,13 @@ with sync_playwright() as p:
     g.evaluate("() => { for (const i of [1, 2]) Stato.salva({ id: 'pq-' + i, type: 'propq', updatedAt: 0, sk: 's', d: { q: 'q' + i, o: ['a', 'b'], a: 0 } }, true); }"); studio(g, 'materiali'); ok('2 domande da approvare' in g.locator('main').inner_text(), 'V8 le domande dell’AI da approvare si dicono in Materiali')
     # V7 Biblioteca
     g.evaluate("() => vai('biblioteca')"); g.locator('main [data-v="v|libri"]').click(); r = g.locator('main .rm-b, main .rm-rl').filter(has_text='Manuale di prova').first; r.filter(has_text='su un altro dispositivo').wait_for(); ok('312 pagine, su un altro dispositivo' in r.inner_text(), 'V7 il libro col PDF altrove lo dice nell’elenco', r.inner_text())
+    # V9 gli avvisi a comparsa: mai sotto la barra nuova, mai sopra il campo di Wind, il loro pulsante si tocca
+    COPRE = """() => { const a = document.querySelector('#avvisi .avviso').getBoundingClientRect(), su = q => [...document.querySelectorAll(q)].some(e => { const x = e.getBoundingClientRect(); return x.height && x.top < a.bottom - 1 && a.top < x.bottom - 1 && x.left < a.right - 1 && a.left < x.right - 1; }), t = document.querySelector('.avviso-azione'), c = t.getBoundingClientRect();
+      return [su('.tabbar') && 'barra', su('.rm-cam') && 'campo', a.top < 0 && 'fuori', !t.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)) && 'pulsante coperto'].filter(Boolean); }"""
+    for s in (1, 1.3):
+        g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s }); applicaTema(); }", s); male = []
+        for v, x in (('oggi', []), ('cal', []), ('studio', []), ('biblioteca', []), ('wind', []), ('wind', ['chat']), ('altro', [])):
+            g.evaluate("([v, x]) => { RamiPezzi.metti(v, x); vai(v); document.querySelector('#avvisi')?.replaceChildren(); }", [v, x]); g.wait_for_selector('.rm-cam' if v == 'wind' else 'main .rm'); g.evaluate("() => avviso('Quiz pronto: 20 domande su Biologia 1, salvate nei tuoi quiz.', 60000, undefined, [{ testo: 'Apri', fn: () => {} }])"); m = g.evaluate(COPRE); male += [(v, x, m)] if m else []
+        ok(not male, 'V9 testo %s: in sette schermate l’avviso non finisce sotto la barra né sul campo di Wind' % s, male)
     b.close()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); srv.shutdown(); raise SystemExit(1 if err else 0)

@@ -66,7 +66,7 @@ const RamiWind = (() => {
 
   // ---------- pezzi ----------
   const testa = (t: string, s: string, fig = true) => h('div.rm-wt', null, fig ? z.saluto : null, h('div', null, h('h2', null, t), h('small', null, s)));
-  const campo = () => [h('div.rm-cam', null, z.campo, z.mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => manda(z.campo.value) }, icona('freccia', 22))), z.ant];
+  const campo = () => [h('div.rm-cam', { 'data-libera': '' }, z.campo, z.mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => manda(z.campo.value) }, icona('freccia', 22))), z.ant];
   const quando = (n: number) => { const d = new Date(n), g = dataRelativa(d); return g === 'Oggi' ? g + ', ' + fmt(d, { hour: '2-digit', minute: '2-digit' }) : g; };
   const riga = (ic: string, t: string, s: string, f: () => void) => h('button.rm-rg', { type: 'button', onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), s ? h('small', null, s) : null), icona('dx', 18));
   function mappa(): HTMLElement {
