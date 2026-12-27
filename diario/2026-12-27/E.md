@@ -92,3 +92,6 @@
 
 ## 15:25Z
 - 15:25Z caso A corretto col banco pulito: 4 su 4. Ritirata la frase «nessuna perdita» per chi usa due account. Disegno senza ricarica scartato.
+
+## 16:02Z
+- 16:01Z punto di E. Obiettivo hash 19:00Z. Al terzo rosso nuovo si riscrive il disegno, niente altre toppe.
