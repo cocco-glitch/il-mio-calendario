@@ -5,3 +5,6 @@
 ## 00:44Z
 - 00:43Z D: controlli positivi sull'online: omonimi, scarica quello rotto 0/8 giusti in 3 giri su 3; foto di appunti eliminati perse 3/3; E10 cancella tutto 2/2; E7 3/3. E13 si applica al tempo AGGIUNTO (nuova meno 1,17 s ≤ 1 s), deciso prima dei numeri.
 - B: criteri di R46 mandati a D. Layout a2b68527 su GitHub, CI partita alle 00:37Z.
+
+## 00:54Z
+- 00:54Z D: soglie di R46 (foglio «Ricalcola») fissate senza aprire il codice.
