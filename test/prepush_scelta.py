@@ -66,4 +66,13 @@ f = os.path.join(D, 'bin-git'); os.makedirs(f)
 with open(f + '/git', 'w') as x: x.write('#!/bin/sh\nexit 128\n')
 os.chmod(f + '/git', 0o755); r = subprocess.run(['sh', '.githooks/pre-push'], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH']), input='', capture_output=True, text=True); ok(r.returncode != 0 and 'git non dice' in r.stderr, 'gancio, git che non risponde: fermato, col motivo', [r.returncode, r.stdout, r.stderr])
 x = spingi('voluto', {'python3': NO, 'python': NO}, PREPUSH='0'); ok(x[0] == 0 and x[2] and 'saltato' in x[1], 'gancio, PREPUSH=0: si salta solo se lo si chiede, anche senza Python', x)
+# 27/12 (R58): stanotte il registro della spinta diceva solo «Timeout 30000ms exceeded»: quale attesa fosse scaduta si è saputo dopo 45 minuti di giri. Qui il tutti.sh vero con tre prove finte rosse
+Q = os.path.join(D, 'rossi'); os.makedirs(Q + '/test'); shutil.copy(os.path.join(RADICE, 'test/tutti.sh'), Q + '/test/tutti.sh'); subprocess.run(['git', 'init', '-q', Q], env=PULITO)
+def finta(nome, testo):
+    with open(Q + '/test/' + nome, 'w') as f: f.write(testo)
+finta('csp.py', "print('  ok  primo passo')\ndef aspetta():\n    raise TimeoutError('Timeout 30000ms exceeded.')\n\naspetta()   # la riga da trovare\n"); finta('unita.mjs', "console.log('passo node');\nthrow new Error('rotto node');\n")
+def rossi(**amb): return subprocess.run(['bash', 'test/tutti.sh'], cwd=Q, env=dict({k: v for k, v in PULITO.items() if k not in ('DETTAGLI', 'GITHUB_ACTIONS', 'GRUPPO')}, SENZA_BUILD='1', SOLO='csp unita.mjs', **amb), capture_output=True, text=True).stdout
+x = rossi(); ok('csp.py:5' in x and 'csp.py:3' in x, 'prova rossa: la riga della prova si legge sempre', x); ok('| ' not in x, 'senza DETTAGLI niente traccia intera', x)
+x = rossi(DETTAGLI='40'); ok('| Traceback' in x and '| aspetta()' in x.replace('|     ', '| ') and '|   ok  primo passo' in x, 'DETTAGLI: traccia intera di una prova Python', x); ok('| passo node' in x and 'unita.mjs:2' in x, 'DETTAGLI: anche di una prova Node', x)
+ok(prepush.ambiente({}, {})['DETTAGLI'] == '40' and prepush.ambiente({'DETTAGLI': '9'}, {})['DETTAGLI'] == '9', 'la spinta chiede le tracce da sé')
 shutil.rmtree(D, ignore_errors=True); print('\nFALLITI: %d' % len(err) if err else '\nTUTTO OK'); sys.exit(1 if err else 0)

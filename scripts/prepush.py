@@ -186,8 +186,14 @@ def velocita(voci, esegui):
             r = esegui(t); righe = [x.strip() for x in (r.stdout + r.stderr).splitlines()]; rossi = [x for x in righe if re.search('FAIL|rror', x)]
             if r.returncode == 0: print(f'  ok  {t} (misura {k} di {GIRI})', flush=True); break
             print(f' FAIL {t} (misura {k} di {GIRI})\n' + '\n'.join('        ' + x for x in rossi or righe[-3:]), flush=True)
+            if 'Traceback' in r.stdout + r.stderr: print('\n'.join('        | ' + x for x in (r.stdout + r.stderr).splitlines()[-40:]), flush=True)   # caduto, non lento
             if k == GIRI or not rossi or not all(NON_VALIDA in x for x in rossi): return False
     return True
+
+
+def ambiente(base, dur):
+    """Le variabili per tutti.sh. DETTAGLI (R58, 27/12): di ogni prova rossa il registro porta la traccia, non solo «Timeout exceeded»: il caso può non ripetersi."""
+    return dict(base, SENZA_BUILD='1', TEMPO_MAX=base.get('TEMPO_MAX', '120'), DETTAGLI=base.get('DETTAGLI', '40'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
 
 
 def main():
@@ -242,7 +248,7 @@ def main():
     tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
     # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
     # 24/12: un test lungo di suo (e1_rotazione, 160 s) col limite di 120 s non poteva mai passare: il limite è il doppio della durata scritta, mai sotto 120 s. Uno appeso fallisce ancora
-    env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
+    env = ambiente(os.environ, dur)
     nodi = subprocess.Popen(['bash', 'test/tutti.sh'], env=dict(env, SOLO=' '.join(nodo)), **sfondo)
     rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + [t for t in e2e if t not in TEMPI]))).returncode
     out_nodi = nodi.communicate()[0]
