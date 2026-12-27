@@ -20,3 +20,7 @@
 ## 02:36Z
 - 02:36Z G: avvisi curati in 1f49e078; il confronto con D ha trovato una voce in più. Tetti sul ramo: studio-rami.js 6 KB, biblioteca-rami.js 7,75 KB.
 - CI dedc2431: Fumo WebKit rosso, causa da trovare.
+
+## 03:30Z
+- 03:29Z G: testi-rami.js, avvisi, chat, documenti in una spinta sola. impostazioni_rami I14 cadeva 2 su 10: causa nella prova, dimostrata col ritardo di set-pilota.js.
+- B: la misura cambiata di S11 la giudica D; misure di WebKit da stampare anche se passa.
