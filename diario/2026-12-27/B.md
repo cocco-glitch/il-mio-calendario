@@ -41,3 +41,6 @@
 
 ## 06:35Z
 - 06:35Z B: RIEPILOGO riscritto con stato, uscita 3, domande e cose da dire. Prossimo controllo 07:50Z.
+
+## 07:03Z
+- 07:03Z CI 52069095472 verde. Prossima CI del layout solo dopo l'unione vera con l'uscita 2.
