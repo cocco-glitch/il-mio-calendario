@@ -127,3 +127,6 @@
 
 ## 17:00Z
 - 17:00Z F corregge un suo numero: «8 su 8» era fortuna, 1 persa su 4; ora 44 su 44. Tetto app.js dell'uscita dopo il layout: 302,5 KB.
+
+## 17:20Z
+- 17:20Z i tre obbligatori verdi. R76 in lista.
