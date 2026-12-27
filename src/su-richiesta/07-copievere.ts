@@ -17,17 +17,19 @@ const CopieVere = (() => {
     return f;
   }
   type Voce = { id?: string; versione?: string; drive?: string };
+  /** Una lettura di qui: due tentativi, poi lo dice così (non è Drive che non risponde). */
+  const locale = <T>(f: () => Promise<T>): Promise<T> => f().catch(f).catch(() => { throw Error(Proteggi.NON_LETTO); });
+  /** I nomi dei PDF che sono qui: «id», «id@versione», a pezzi «id@versione#n». */
+  const nomiPdf = async (): Promise<string[]> => typeof caches === 'undefined' ? [] : (await locale(() => caches.open('imc-pdf').then(c => c.keys()))).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || ''));
   /** Le impronte dei PDF scelti dal dispositivo che hanno i byte qui. */
-  async function qui(): Promise<Set<string>> {
-    return new Set(typeof caches === 'undefined' ? [] : (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(delDispositivo));
-  }
+  const qui = async (): Promise<Set<string>> => new Set((await nomiPdf()).map(k => k.split('@')[0]).filter(delDispositivo));
   /** Le registrazioni finite su questo dispositivo. Se l'archivio non si legge è un errore, non «nessuna». */
-  async function audio(): Promise<RegAudio[]> { const r = await Proteggi.negozio<RegAudio[]>('readonly', x => x.getAll()); if (!r) throw Error(Proteggi.NON_LETTO); return r.filter(m => m && m.n > 0); }
+  async function audio(): Promise<RegAudio[]> { return locale(async () => { const r = await Proteggi.negozio<RegAudio[]>('readonly', x => x.getAll()); if (!r) throw 0; return r.filter(m => m && m.n > 0); }); }
   const CODA = 'imc-allegati-attesa';
   /** Tutte le foto che sono qui, nell'archivio o ancora solo in memoria: anche quelle citate da un appunto eliminato o da una versione di prima, che chi ripristina rivuole (E). */
   async function foto(): Promise<string[]> {
     if (localStorage.getItem('imc-da-vuotare')) return Allegati.attesa();   // cancellazione da finire: sono di chi è uscito
-    const k = await Allegati.leggi(x => x.getAllKeys()); if (!k) throw Error(Proteggi.NON_LETTO); return [...new Set([...k as string[], ...Allegati.mem.keys()])];
+    const k = await locale(async () => { const l = await Allegati.leggi(x => x.getAllKeys()); if (!l) throw 0; return l; }); return [...new Set([...k as string[], ...Allegati.mem.keys()])];
   }
   /** La cartella `nome` dell'app. Quella ricordata può essere nel cestino, e le copie nuove ci finirebbero dentro: allora si ricerca. */
   async function cartella(D: typeof Drive, nome: string): Promise<string> {
@@ -83,17 +85,16 @@ const CopieVere = (() => {
   /** I PDF presi da Drive («id@versione», a pezzi «…#n») che si aprono da qui e che su Drive non hanno più una copia uguale: nel cestino, eliminati, non più leggibili, cambiati. L'app non li ricarica:
    *  lo dice la domanda. Si guarda il file per id e contenuto: rinominato o spostato va bene. */
   async function presi(D: typeof Drive): Promise<void> {
-    const via: string[] = []; if (typeof caches === 'undefined') return;
-    const c = await caches.open('imc-pdf'), per = new Map<string, Set<string>>(), leggi = (k: string) => c.match(location.origin + '/__pdf/' + encodeURIComponent(k));
-    for (const r of await c.keys()) { const k = decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('#')[0], id = k.split('@')[0]; if (id && !delDispositivo(id)) per.set(id, (per.get(id) || new Set()).add(k)); }
+    const via: string[] = [], per = new Map<string, Set<string>>(), leggi = (k: string) => caches.open('imc-pdf').then(c => c.match(location.origin + '/__pdf/' + encodeURIComponent(k)));
+    for (const x of await nomiPdf()) { const k = x.split('#')[0], id = k.split('@')[0]; if (id && !delDispositivo(id)) per.set(id, (per.get(id) || new Set()).add(k)); }
     await conAudio(); const nomi = new Map(Stato.tutti<LibroRec>('libro').flatMap(l => [...elencoDi(l.pdf), ...elencoDi(l.pdfCestino)]).map(p => [p.id, p.nome]));
     for (const [id, kk] of per) {
       const mie: string[] = [];
-      for (const k of kk) {
+      for (const k of kk) await locale(async () => {
         const r = await leggi(k), pz: Blob[] = r ? [await r.blob()] : [], tot = r ? 0 : +(await (await leggi(k + '#ok'))?.text() || 0);
         for (let j = 0; j * PEZZO_PDF < tot; j++) { const x = await leggi(k + '#' + j); if (x) pz.push(await x.blob()); }
         const b = new Blob(pz); if (r || tot && b.size === tot) mie.push(await AudioDrive.impronta(k + '|' + b.size, b));   // scaricato a metà: da qui non si apre, non c'è niente da perdere
-      }
+      });
       if (!mie[0]) continue; const f = await file(D, id); if (!f || f.trashed || !mie.includes((await conImpronta(D, f)).sha256Checksum!)) via.push(nomi.get(id) || f?.name || 'un PDF senza nome');
     }
     persi = via;
@@ -122,7 +123,7 @@ const CopieVere = (() => {
     } catch (e) { if ((e as Error).message === Proteggi.NON_LETTO) throw e; console.warn('Copie', e); return false; }   // è questo dispositivo che non si legge: lo dice Proteggi
   }
   /** «PDF, registrazioni o foto»: solo ciò che c'è qui. */
-  const tipi = async (e: string) => [typeof caches !== 'undefined' && (await (await caches.open('imc-pdf')).keys())[0] && 'PDF', (await audio()).length && 'registrazioni', (await foto()).length && 'foto'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, e + '$1');
+  const tipi = async (e: string) => [(await nomiPdf())[0] && 'PDF', (await audio()).length && 'registrazioni', (await foto()).length && 'foto'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, e + '$1');
   /** «Cancella i dati da qui»: non si blocca mai (serve a chi non può più rientrare), ma se non si è potuto controllare si dice. */
   async function dubbio(): Promise<string> {
     const t = await tipi(' e ').catch(() => 'PDF, registrazioni e foto'); return !t || Drive.collegato && await sicure(true).catch(() => false) ? frase() && '\n\n' + frase() + '\n\n' : ' Non riesco a controllare se le copie su Drive ci sono ancora: ' + t + ' potrebbero essere solo qui.';
