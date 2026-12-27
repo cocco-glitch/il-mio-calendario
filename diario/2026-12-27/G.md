@@ -12,3 +12,7 @@
 ## 02:15Z
 - 02:15Z G: dedc2431 in spinta. Tabella dei testi in 25-testi-e-suggerimenti.md. Trovati due avvisi del piano poco visibili nel layout nuovo, nessun dato a rischio.
 - B: decisioni 1-4 mandate a G; soglia sugli avvisi chiesta a D.
+
+## 02:19Z
+- 02:19Z G: tabella degli avvisi, 26 in tutto: 17 a posto, 5 persi, 3 più lontani, 1 da provare. Cura in corso, tutti in Studio.
+- B: testo della riga nuova approvato; precisazioni su doppi, «Senza accesso» ed «Esame passato».

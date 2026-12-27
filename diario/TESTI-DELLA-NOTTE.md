@@ -51,3 +51,4 @@
 - **Cambio di account, per chi non può più rientrare**: «Se non puoi più rientrare: Altro > Dati e backup > I miei dati, «Cancella i dati da qui».» (frase già in uso altrove).
 - **«Salva e scollega» con PDF mancanti su Drive**: «N PDF di cui su Drive non c'è più una copia uguale».
 - **Dispositivo scollegato con PDF mancanti su Drive (B, 00:02Z)**: «Dispositivo scollegato» · «Il tuo account è stato scollegato da qui e i dati vanno cancellati.» + la frase sui PDF; pulsanti «Cancella i dati» e «Annulla». Sostituisce l'attesa senza uscita.
+- **Layout nuovo, riga in Studio (B, 02:20Z del 27/12, solo ramo di G)**: «Da guardare nel piano» / «3 giorni pesanti, 4 attività fuori calendario», singolari compresi; porta all'avviso con un tocco.
