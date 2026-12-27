@@ -119,3 +119,6 @@
 
 ## 15:15Z
 - 15:15Z i due rossi di A chiusi. Errore di C preso da pdf_pezzi prima di uscire: dentro Claude un libro da 160 MB non si sarebbe aperto. Tre prove adeguate con dati finti più veri.
+
+## 16:04Z
+- 16:04Z c64b8175. Due difetti trovati da C prima della consegna. Unione dopo il layout: R55 + R71 + R72 + R62 + 3b0367c5 + N59.23.
