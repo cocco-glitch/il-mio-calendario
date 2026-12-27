@@ -4,3 +4,6 @@
 
 ## 05:05Z
 - 05:05Z A: «Cancella i dati da qui» e «Salva e scollega» 30/30 ciascuno; R60 spiegato fino in fondo, non è peggio dell'online. Cura a E.
+
+## 05:09Z
+- 05:08Z A: 15 controlli in circa 2 minuti sui file pubblicati; 749e51c2 15 su 15, sito di adesso 13 rossi su 15. Si lancia appena online. Drive finto.
