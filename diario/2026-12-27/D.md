@@ -59,3 +59,6 @@
 
 ## 08:26Z
 - 08:26Z D: su 463fae0f volo 10 ms perse 3/6, 15 ms 6/6, 20-300 ms 4/4 (segno prima); messaggio prima 0. A 20 ms esce anche il sintomo della CI, 2 su 4: è la spiegazione più solida del rosso. Editor aperto perso 6/6, secondo salvataggio muto 6/6. Il secondo commit deve coprirli tutti e tre. La prova fissa con 4,5 s non li vede: servono più di 5 s.
+
+## 08:37Z
+- 08:37Z D: errore spiegato e chiuso, non è l'app. Banchi pronti; circa 45 minuti di macchina sulla testa finale, in parallelo alla spinta di C e alla CI.
