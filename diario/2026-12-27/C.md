@@ -125,3 +125,6 @@
 
 ## 16:33Z
 - 16:33Z due commit sopra e51bfca0, fermo fino al layout in main.
+
+## 16:36Z
+- 16:36Z due guasti messi apposta: limite 11 → rosse pdf_registro 1, pdf_a_pezzi 1, pdf_originale 4; ordine sbagliato → 1, 1, 9. pdf_dispositivo non copre lo sfratto. Rilettura della riga ad A.
