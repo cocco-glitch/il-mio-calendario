@@ -5,9 +5,11 @@ Il controllo guardava i blocchi salvati: il primo arriva dopo 10 s, e una lezion
 - C la lezione comincia a cancellazione già partita: non si registra, e si dice. Prima sembrava registrare e non restava niente.
 - D la finestra che registrava si è chiusa: l'uscita non resta bloccata.
 - E «Scollega questo dispositivo» chiesto da un altro: aspetta la lezione (già in corso, o cominciata subito prima di cancellare) e poi scollega.
+- F l'archivio rifiuta l'audio (finestra privata di Safari): l'app lo dice subito, e dopo «Fine» l'audio resta in memoria e non si spaccia per salvato.
 Due finestre dello stesso browser, microfono finto di Chromium, due Drive finti. Su WebKit (Fumo WebKit) o con «finto» il registratore è finto
-in pagina: lì il microfono di prova non esiste, e ciò che conta è che una finestra legga i lucchetti dell'altra."""
-import os, sys
+in pagina: lì il microfono di prova non esiste, e ciò che conta è che una finestra legga i lucchetti dell'altra. Le finestre temporanee di WebKit (`new_context`, come la navigazione privata) rifiutano i Blob in IndexedDB («Error preparing Blob/File
+data»): lì niente registrazione si salva, quindi A–E usano una cartella vera, e F proprio quella temporanea."""
+import os, sys, tempfile
 from comune_account import sync_playwright, ok, err, srv, Caso, attesa, FERMO
 APRI = """() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => { const M = window.MediaRecorder; window.MediaRecorder = class extends M { constructor(...a) { super(...a); window.__r = this; } };
   lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}); })"""
@@ -41,8 +43,15 @@ def restano(s, d, t, come):
     except Exception as e: n = str(e)[:60]
     ok(n == 1, t + ', %s: la lezione è nell’archivio (%s)' % (come, n)); ok(not s.errori, t + ', %s: nessun errore di pagina %s' % (come, s.errori[:1])); s.c.close()
 
+WK = os.environ.get('IMC_BROWSER') == 'webkit'
+class Vero:
+    """Un browser con la sua cartella su disco a ogni caso, come quello di chi studia."""
+    def __init__(s, m): s.m = m
+    def new_context(s, **k): return s.m.launch_persistent_context(tempfile.mkdtemp(), **k)
+    def close(s): pass
+RIFIUTA = """(() => { const v = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (x, ...k) { if (x instanceof Blob) throw new DOMException('Error preparing Blob/File data to be stored in object store', 'UnknownError'); return v.call(this, x, ...k); }; })()"""
 with sync_playwright() as p:
-    b = p.chromium.launch(args=[] if FINTO else ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+    b = Vero(p.webkit if WK else p.chromium) if FINTO else p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     s, d = caso(b); registra(d); s.a.evaluate(ESCI); restano(s, d, 'A registra da meno di 10 s', '«Esci e cancella»')
     s, d = caso(b); registra(d); s.a.evaluate("() => { Drive.logout(); __chi = sessionStorage.chi = 'due'; Drive.login(); }"); restano(s, d, 'A registra da meno di 10 s', 'cambio di account')
 
@@ -81,4 +90,14 @@ with sync_playwright() as p:
         if attesa(lambda: d.get_by_role('button', name='Annulla la registrazione').click(timeout=5000)): d.get_by_role('button', name="Annulla e butta l'audio").click(); d.wait_for_function("() => !document.querySelector('.audio-pillola')")
         libero(s.a); s.a.evaluate('() => { void Drive.sincronizza(false); }'); ok(attesa(lambda: s.a.wait_for_function(VIA, timeout=20000)), t + ': finita la lezione, si scollega (%s)' % s.a.evaluate('() => Drive.stato.sync + " " + Drive.stato.messaggio')[:120]); ok(not s.errori, t + ': nessun errore di pagina %s' % s.errori[:1]); s.c.close()
     b.close()
+    # F: su WebKit rifiuta davvero la finestra temporanea; altrove lo stesso errore è messo a mano
+    t = 'F l’archivio rifiuta l’audio'; b = p.chromium.launch(args=[] if FINTO else ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']); s, d = caso(b)
+    if not WK: d.evaluate(RIFIUTA)
+    registra(d); d.evaluate('() => { const v = __r.ondataavailable; window.__byte = 0; __r.ondataavailable = e => { __byte += e.data.size; return v.call(__r, e); }; }')
+    ok(attesa(lambda: d.wait_for_function("() => { if (!__byte) __r.requestData(); return [...document.querySelectorAll('#avvisi .avviso')].some(x => (x.dataset.testo || '').includes('Non riesco a salvare l\\'audio su questo dispositivo')); }", polling=100, timeout=9000)), t + ': lo dice subito (%s)' % d.evaluate(AVVISI)[-110:])
+    ok(d.evaluate(VIVA), t + ': la lezione continua'); d.get_by_role('button', name='Fine e trascrivi').click()
+    MEM = "() => { const x = document.querySelector('.audio-pillola.errore')?.textContent || ''; return x.includes('solo in memoria') && x.includes('Scarica'); }"
+    ok(attesa(lambda: d.wait_for_function(MEM, timeout=30000)), t + ': dopo «Fine» dice che è solo in memoria, e si può scaricare'); ok('resta salvato' not in d.evaluate("() => document.querySelector('.audio-pillola')?.textContent || ''"), t + ': non si spaccia per salvato')
+    with d.expect_download(timeout=10000) as giu: d.locator('.audio-pillola').get_by_role('button', name='Scarica', exact=True).click()
+    f = open(giu.value.path(), 'rb').read(); n = d.evaluate('() => __byte'); ok(len(f) == n > 0, t + ': l’audio scaricato è intero (%d byte su %d)' % (len(f), n)); s.c.close(); b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); sys.exit(1 if err else 0)
