@@ -24,7 +24,7 @@ with sync_playwright() as p:
     def altrove(z, a, js):
         """Un cambiamento fatto nell'altra finestra, arrivato in questa."""
         z.evaluate("async js => { const r = { ...(Stato.prendi('g-2026-11-12') || { id: 'g-2026-11-12', type: 'giorno', updatedAt: 0, data: '2026-11-12' }) }; Object.assign(r, js); await Stato.salva(r); }", js); a.wait_for_function("([k, v]) => JSON.stringify((Stato.prendi('g-2026-11-12') || {})[k]) === JSON.stringify(v)", arg=[list(js)[0], js[list(js)[0]]])
-    def apri(pg, f): pg.evaluate("f => new Promise(k => conRituali(R => { R[f](); k(); }))", f); pg.wait_for_selector('.foglio .chips'); pg.wait_for_function(FERMO); return pg.locator('.foglio').last
+    def apri(pg, f): pg.evaluate("f => new Promise(k => conRituali(R => { R[f](); k(); }))", f); pg.wait_for_selector('.foglio .chips'); pg.wait_for_function(FERMO); return pg.locator('.foglio').last   # 27/12: entrando sale di 56 px in 230 ms: un tocco cominciato prima finiva fuori dal pulsante (CI 52107178235)
     def fatto(pg): pg.locator('.foglio').last.locator('button', has_text='Fatto').last.click(); pg.wait_for_selector('.foglio', state='detached'); return pg.evaluate(G)
     # R1
     for togli in (False, True):

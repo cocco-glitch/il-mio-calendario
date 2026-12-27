@@ -8,7 +8,7 @@
 #   TEMPI_LUNGHI="nome=s …"   limite più alto per i test lunghi di loro (lo scrive scripts/prepush.py da durate-ci.txt)
 #   DURATE=file   aggiunge «voce secondi» per ogni test eseguito (per aggiornare test/durate-ci.txt)
 #   SENZA_BUILD=1 non rifà la build (la fa una volta scripts/prepush.py, che lancia due istanze)
-#   DETTAGLI=n    per un test Python fallito stampa anche le sue ultime n righe (diagnosi in CI, dove non si rilancia a mano)
+#   DETTAGLI=n    per un test fallito stampa anche le sue ultime n righe (in CI e nella spinta, dove non si rilancia a mano)
 export PYTHONUTF8=1   # Windows: accenti nei print dei test
 export PYTHONUNBUFFERED=1   # 24/12: un test fermato a tempo dice a quale controllo era arrivato (dati_cancellati, 600 s senza una riga)
 cd "$(dirname "$0")/.." || exit 1
@@ -50,6 +50,9 @@ if [ -n "$ELENCO" ]; then echo $scelte; exit 0; fi
 # 21/12 (voce 4 di A): fonte_per_lotto verde 3 volte di fila con l'attesa di Gemini in proporzione (105 s), tolto: l'elenco è vuoto.
 NON_BLOCCANTI=""
 non_bloccante() { case " $NON_BLOCCANTI " in *" $1 "*) return 0;; esac; return 1; }
+# 27/12 (R58): le righe della prova da cui passa l'errore, sempre (es. «gcal_interrotto.py:71»), poi le ultime righe se DETTAGLI
+traccia() { echo "$out" | grep -oE "[^/\"( ]+\.py\", line [0-9]+|[^/( ]+\.mjs:[0-9]+" | sed -E 's/", line /:/' | grep -F "$1" | uniq | tail -n 5 | sed "s/^/        riga /"
+  [ -n "$DETTAGLI" ] && echo "$out" | tail -n "$DETTAGLI" | sed "s/^/        | /"; }
 esegui() { if [ -n "$TEMPO_MAX" ]; then timeout -k 10 "$TEMPO_MAX" "$@"; else "$@"; fi; }
 tempo() { [ -n "$DURATE" ] && echo "$1 $(( SECONDS - t0 ))" >> "$DURATE"; [ -n "$GRUPPO$SOLO$DURATE" ] && echo " ($(( SECONDS - t0 )) s)"; }
 [ -n "$SENZA_BUILD" ] || node build.mjs > /dev/null || exit 1   # SENZA_BUILD=1: dist/ già fatta (scripts/prepush.py)
@@ -60,11 +63,11 @@ ok=0; ko=0; sk=0; nb=0
 # stessa suite Node che blocca il deploy in CI (.github/workflows/deploy-pages.yml)
 if scelta suite-node; then t0=$SECONDS
 if out=$(esegui node 07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs 2>&1); then echo "  ok  suite-node$(tempo suite-node)"; ok=$((ok+1))
-else echo " FAIL suite-node$(tempo suite-node)"; echo "$out" | grep -E "^  ✗" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
+else echo " FAIL suite-node$(tempo suite-node)"; echo "$out" | grep -E "^  ✗" | head -n 5 | sed "s/^/        /"; traccia .mjs; ko=$((ko+1)); fi
 fi
 for t in $MJS; do scelta $t.mjs || continue; t0=$SECONDS
   if out=$(esegui node test/$t.mjs 2>&1); then echo "  ok  $t.mjs$(tempo $t.mjs)"; ok=$((ok+1))
-  else echo " FAIL $t.mjs$(tempo $t.mjs)"; echo "$out" | grep -E "✗|Error" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
+  else echo " FAIL $t.mjs$(tempo $t.mjs)"; echo "$out" | grep -E "✗|Error" | head -n 5 | sed "s/^/        /"; traccia $t.mjs; ko=$((ko+1)); fi
 done
 # 15/12 (CI lenta, misura del run 49618826130): un non bloccante rosso arrivava al limite (e1_rotazione 600 s, fonte_per_lotto 248 s:
 # 848 s su 1.244 del gruppo 3, che da solo fissava i 22 min del run). Con TEMPO_MAX ha 90 s: verdi duravano 13–50 s, rossi falliscono presto.
@@ -80,8 +83,7 @@ for t in $PY; do scelta $t || continue; t0=$SECONDS; tm=$TEMPO_MAX
   elif non_bloccante $t; then echo " FAIL $t$(tempo $t) — non bloccante (motore gratuito rimandato, docs/rimandati/MOTORE-GRATUITO.md)"; nb=$((nb+1))
     [ -n "$GITHUB_ACTIONS" ] && echo "::warning title=Motore gratuito rimandato::$t rosso, non blocca Pubblica (docs/rimandati/MOTORE-GRATUITO.md)"
   else echo " FAIL $t$(tempo $t)"; [ $rc -eq 124 ] && [ -n "$lim" ] && echo "        tempo scaduto ($lim s)"
-    echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1))
-    [ -n "$DETTAGLI" ] && echo "$out" | tail -n "$DETTAGLI" | sed "s/^/        | /"; fi
+    echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; traccia $t.py; ko=$((ko+1)); fi
 done
 [ "$(nata)" = "$fresca" ] || { echo " FAIL un test ha ricompilato dist/ mentre altri la usavano: la build la fa chi lancia i test, un test lavora su una copia"; ko=$((ko+1)); }
 echo "$ok ok, $ko falliti, $sk saltati$([ $nb -gt 0 ] && echo ", $nb rossi non bloccanti (motore gratuito rimandato)")"; [ $ko -eq 0 ]
