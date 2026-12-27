@@ -9,7 +9,7 @@
 | Che cosa | Perché | Tempo di Claude |
 |---|---|---|
 | Fine del quiz | oggi si vedono fino a 11 pulsanti insieme; la proposta ne lascia 5 (`09-dentro-lettore-lezione-quiz.md`). Prima lo schizzo, da approvare | 1 h 45 min |
-| Testi che dicono ancora «Altro» | nel layout nuovo quella voce non c'è più: 77 righe in 40 file | 45 min |
+| Testi che dicono ancora «Altro» | nel layout nuovo quella voce non c'è più: 38 scritte in 21 file (contate senza i commenti, `25-testi-e-suggerimenti.md`) | 45 min |
 | Il «?» in alto, la guida della schermata | nel layout nuovo è quasi vuoto | 30 min |
 | «L2» in Studio, accanto a «Prepara la giornata» | è l'intensità del piano, ma non lo spiega nessuno | 10 min |
 
