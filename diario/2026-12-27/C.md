@@ -72,3 +72,6 @@
 
 ## 09:14Z
 - 09:13Z C: pre-push verde (204 prove, 47 Node), velocità alla misura 1, quattro prove vicine verdi. CI completa in partenza; mancano CI, sì di D, pacchetto identico.
+
+## 09:52Z
+- 09:52Z C: stessa causa trovata per conto suo; forzato 5 su 5 su f75f18ae e 5 su 5 su ae34fe4f. Per chi usa l'app: un solo tentativo in più al primissimo avvio, nessuna raffica in due minuti. Cura nel solo test, 20+20 giri, poi pre-push.
