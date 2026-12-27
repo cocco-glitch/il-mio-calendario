@@ -39,3 +39,7 @@
 
 ## 15:30Z
 - 15:30Z e51bfca0, Chromium, ordine forzato. Colpisce anche «Scollega subito» (dispositivo perso). Nessuna frequenza misurata: solo che può succedere.
+
+## 15:54Z
+- 15:54Z e51bfca0, 3 giri, 1.065 controlli, 169 rossi stabili nei casi noti; layout 38f2a91d uguale (1 giro). Criteri nuovi: f) appunto aperto nella seconda mentre si esce, oggi verde; g) al più 2 ricariche da sole.
+- Minore, non blocca: seconda finestra svegliata dopo l'uscita, 4 giri su 27, 1-2 letture da Drive, niente resta. Da capire: 1 uscita non finita in 60 s.
