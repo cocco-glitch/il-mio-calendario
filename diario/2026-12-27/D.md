@@ -11,3 +11,6 @@
 
 ## 01:23Z
 - 01:23Z D: banco R46 pronto; controllo positivo online 12/12. Trovato: dopo un errore di calcolo «Conferma» salva il conto precedente, 4/4. Soglia e2 aggiunta a codice chiuso.
+
+## 01:39Z
+- 01:39Z D: W3 sì su a2b68527, da 0/16 a 16/16. W4 ritirata per 1-39 px: contraddizione fra due soglie, scritta come tale. Impostazioni confermate.
