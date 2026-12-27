@@ -2,7 +2,7 @@
 - I1 ogni comando delle quattro pagine di oggi si raggiunge toccando i tasti nuovi, tranne i tre doppioni; I2 una riga che nessuno conosce si vede in fondo al suo ramo;
 - I3 i comandi spostati salvano davvero, e ancora dopo un ridisegno e una sincronizzazione; I4 tema e colore; I5 AI: spesa, tetto, senza chiave;
 - I6 Drive: salvato, da salvare, accesso perso; «Sincronizza ora» ed «Esci» sono quelli di oggi; I7 chi chiede una sezione da fuori arriva nel suo ramo; freccia, Indietro, ingranaggio, fuoco;
-- I12 «Barra e vista iniziale»: ogni scelta ha un effetto che si vede; I13 nascosto Calendario, i promemoria si contano e si aprono dall'ingranaggio;
+- I12 «Barra e vista iniziale»: ogni scelta ha un effetto che si vede; I14 «Tipo di materia» con materie proprie; I13 nascosto Calendario, i promemoria si contano e si aprono dall'ingranaggio;
 - I11 gli stili nuovi non toccano le altre aree; I8 radici: guida, problemi, versione, layout di prima; I9 misure e al più 7 righe; I10 spento: il pezzo non si scarica."""
 import sys
 from collections import Counter
@@ -26,7 +26,7 @@ TITOLI = ('Spiegazioni AI', 'Claude (Anthropic)')   # i titoli delle parti che o
 # il foglio di oggi si apre dopo il tocco: qui conta solo il suo pulsante, il contenuto lo prova I12
 DOPPI = ('Il tuo Wind', 'Carattere di Wind', '＋ Crea piano')
 MALE = """() => { const o = [], v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, m = document.querySelector('main');
-  for (const e of document.querySelectorAll('.rm-im :is(button, .riga, .widget-riga, summary), .testata button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.innerText || e.ariaLabel || '').slice(0, 24) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+  for (const e of document.querySelectorAll('.rm-im :is(button, .riga, .widget-riga, summary, select, textarea, input:not([type=checkbox]), .interruttore input, label:not(.interruttore):has([type=checkbox])), .testata button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.innerText || e.ariaLabel || e.className || e.type || "").slice(0, 24) + " " + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of document.querySelectorAll('.rm-im *, .testata *')) { const b = v(e); if (b && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of document.querySelectorAll('.rm-im :is(b, small, h2, output, .riga-eti, .nome, .rm-tema button, .rm-radici button)')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 24));
   for (const l of document.querySelectorAll('.rm-li')) { const f = [...l.children].filter(v); f.slice(1).forEach((e, i) => { if (v(e).top < v(f[i]).bottom - 1) o.push('sovrapposto ' + e.textContent.slice(0, 20)); }); }
@@ -107,6 +107,18 @@ with sync_playwright() as p:
     entra(g, 'Dati e copie', 'Copie di sicurezza'); g.locator('.importa-btn').click(); g.wait_for_selector('.tendina-menu'); y = g.evaluate("() => { const m = document.querySelector('.tendina-menu').getBoundingClientRect(), b = document.querySelector('.importa-btn').getBoundingClientRect(); return [m.left >= 0 && m.right <= innerWidth, Math.min(Math.abs(m.top - b.bottom), Math.abs(b.top - m.bottom)), [...document.querySelectorAll('.tendina-menu [role=menuitem]')].map(e => e.textContent)]; }")
     ok(y[0] and y[1] < 24 and y[2] == ['Da un backup', 'Prendi da Claude'], 'I3 «Importa backup» apre il suo menu accanto al tasto', y); g.keyboard.press('Escape'); g.wait_for_function("() => !document.querySelector('.tendina-menu')")
     entra(g, 'Dati e copie'); g.wait_for_selector('.rm-li .interruttore [aria-label^="Carica le reg"]'); g.locator('[aria-label^="Carica le reg"]').click(); ok(g.evaluate('() => imp().audioSuDrive') is False, 'I3 Registrazioni su Drive'); ok('Usati' in g.locator('.rm-rg', has_text='Spazio sul dispositivo').inner_text(), 'I3 lo spazio dice quanto è usato')
+    # ---------- I14: «Tipo di materia» con materie proprie (richiesta di D): c'è solo se ce ne sono, e fa lo stesso di oggi ----------
+    CREA = "async () => { for (const [k, n] of [['RUSS', 'Letteratura russa'], ['LUNGA', 'Laboratorio di neuropsicofarmacologia clinica e sperimentale']]) await Stato.salva({ id: 'mat-' + k, type: 'materia', updatedAt: 1, codice: k, nome: n, colore: '#123456' }); }"
+    TIPO = "() => [...document.querySelectorAll('.rm-im .riga, #sez-materie .riga')].filter(r => /russa|neuropsico/.test(r.textContent)).map(r => [r.querySelector('.riga-eti').textContent, r.querySelector('select').value, r.querySelector('select').options.length])"
+    q = apri(); entra(q, 'Studio'); vuoto = q.locator('.rm-im .rm-rg', has_text='Tipo di materia').count(); q.evaluate(CREA); entra(q, 'Studio'); t = q.locator('.rm-im .rm-rg', has_text='Tipo di materia').inner_text(); entra(q, 'Studio', 'Tipo di materia'); a = q.evaluate(TIPO)
+    o = apri(False); o.evaluate(CREA); o.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }"); o.wait_for_selector('#sez-materie', state='attached'); a0 = o.evaluate(TIPO); ok(vuoto == 0 and '2 materie' in t and len(a) == 2 and a == a0, 'I14 senza materie la voce non c’è; con due, gli stessi nomi, valori e scelte di oggi', [vuoto, t, a, a0])
+    for x in (q, o):
+        x.evaluate("() => { const s = [...document.querySelectorAll('.riga')].find(r => /russa/.test(r.textContent)).querySelector('select'); s.closest('details')?.setAttribute('open', ''); s.id = 'prova14'; window.__v = [...s.options].map(x => x.value).find(x => x !== s.value); }"); x.select_option('#prova14', x.evaluate('() => __v'))
+    f = [x.evaluate("() => { const r = Stato.prendi('mat-RUSS'); return [r.archetipo === __v, r.nome, Stato.prendi('mat-LUNGA').archetipo || '', Dominio.archetipoMateria('RUSS') === __v]; }") for x in (q, o)]; q.evaluate('() => Stato.scritto()'); q.reload(); q.wait_for_selector('.rm-ing'); entra(q, 'Studio', 'Tipo di materia'); d = q.evaluate(TIPO); male = []
+    ok(f[0] == f[1] == [True, 'Letteratura russa', '', True] and sum(x != y for x, y in zip(a, d)) == 1, 'I14 cambiata una, resta cambiata dopo la riapertura, e l’altra no: come oggi', [f, a, d])
+    for w, sc in ((320, 1.25), (360, 1), (360, 1.5), (820, 1)):
+        q.set_viewport_size({'width': w, 'height': 780}); q.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); vai('altro'); RamiPezzi.vaiA(['studio', 'mat']); }", sc); q.evaluate(DUE); male += ['%d x%s %s' % (w, sc, z) for z in q.evaluate(MALE)]
+    ok(not male, 'I14 nomi lunghi: niente tagliato, coperto o piccolo a 320, 360 e 820 px', male[:6]); q.context.close(); o.context.close()
     # ---------- I12: la pagina «Barra e vista iniziale» dice la barra che c'è, e ogni scelta ha un effetto che si vede ----------
     BARRA = "() => [...document.querySelectorAll('.tabbar .tab-eti')].map(e => e.textContent)"; q = apri(); entra(q, 'Aspetto', 'Barra e vista iniziale'); t = q.inner_text('.rm-im'); v = {}
     for n in ('Calendario', 'Studio', 'Biblioteca'): q.locator('[aria-label="%s"][type=checkbox]' % n).click(); v[n] = q.evaluate(BARRA); q.locator('[aria-label="%s"][type=checkbox]' % n).click()
