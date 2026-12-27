@@ -161,3 +161,6 @@
 
 ## 19:32Z
 - 19:32Z una finestra ferma appena sbloccata riscriveva la chat sul disco dopo «Esci e cancella» (non visibile). Curato (W20, rossa prima, 3 su 3 dopo). Testa locale 9ce98998, suite intera in corso; aspetta il commit di E.
+
+## 20:55Z
+- 20:55Z 2019d9ec + N59.21 + chat (W18-W20) + doc 28 + A3 di D + patch di E. A spento A3 verde 3 su 3. Sul ramo fra le 21:20Z e le 21:50Z se verde; CI automatica di B.
