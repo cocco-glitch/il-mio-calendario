@@ -89,3 +89,6 @@
 - UTENTE: via i rettangoli neri in tutto il layout nuovo, titoli in lettere grigie come Wind (N59.20, a G).
 - UTENTE: la pagina «Prova layout» non si apre. B: aggiunta l'impostazione delle altre pagine di prova (contratto 0.2.113), causa da confermare.
 - C: R55 321f7257 in locale; velocità del pre-push 82a8f774, da spingere con R58.
+
+## 12:25Z
+- 12:25Z CI 52104114792 su 40de9d6b: 9 lavori verdi, rosso solo Fumo WebKit per rami_rotto (CDP). Attesa la CI sulla testa unita.
