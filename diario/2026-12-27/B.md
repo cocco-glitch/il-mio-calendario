@@ -60,3 +60,6 @@
 
 ## 10:22Z
 - UTENTE: «vorrei caricare il nuovoo layout appena possibile quando si potrebbe fare?». B: proposta 28/12, interruttore spento di partenza; G prepara, D fissa le condizioni prima di vedere la testa. Nessuna messa online senza sì.
+
+## 10:24Z
+- UTENTE: «si domani metti layout nuovo se tutto è verde». Condizioni: CI verde, sì di D, pacchetto identico, prova sull'iPad.
