@@ -33,8 +33,8 @@ TASTI = "(() => { let n = 0; return [...document.querySelectorAll('main .rm :is(
 TOCCA = "([i, t]) => { const l = " + TASTI + ", e = document.querySelector('[data-giro=\"' + i + '\"]'); if (!e || l[i] !== t) return false; e.click(); return true; }"
 # il Calendario ha tre viste, che non sono livelli: «cal:Mese»
 STATO = "() => [UI.scheda === 'cal' ? 'cal:' + ({ mese: 'Mese', settimana: 'Settimana', agenda: 'Da fare' }[UI.vista] || UI.vista) : UI.scheda, ...RamiPezzi.via()].join(' > ')"
-# dalla barra, come l'utente; i fotogrammi in mezzo lasciano finire l'«Indietro» del livello prima
-VAI = "async ([n, v, vista]) => { [...document.querySelectorAll('.tabbar button')].find(b => b.innerText.trim() === n).click(); for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); if (vista) [...document.querySelectorAll('.segmenti.rm-un button')].find(b => b.innerText.trim() === vista).click(); RamiPezzi.metti(UI.scheda, v); disegna(); }"
+# dalla barra, come l'utente (il Calendario porta davanti il numero dei promemoria: si guarda come finisce); i fotogrammi in mezzo lasciano finire l'«Indietro» del livello prima
+VAI = "async ([n, v, vista]) => { [...document.querySelectorAll('.tabbar button')].find(b => b.innerText.trim().endsWith(n)).click(); for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); if (vista) [...document.querySelectorAll('.segmenti.rm-un button')].find(b => b.innerText.trim() === vista).click(); RamiPezzi.metti(UI.scheda, v); disegna(); }"
 # qualcosa sopra la pagina (foglio, quiz, sessione) o una schermata di prima: si riparte da capo
 SPORCO = "() => [...document.body.children].some(e => getComputedStyle(e).position === 'fixed' && e.getClientRects().length && !e.matches('.tabbar, #avvisi')) || !document.querySelector('main .rm')"
 nome = lambda sc, via: ' > '.join([sc] + via)
@@ -81,7 +81,7 @@ VAI_BIB = """async passi => { const f = async () => { for (let i = 0; i < 6; i++
   for (let i = 0; i < 50 && !document.querySelector('main .rm-bc').innerText.trim(); i++) await f(); return UI.scheda === 'biblioteca' && document.querySelector('main .rm-bc').innerText.trim() ? '' : 'vuota'; }"""
 # La pagina di Wind: il tasto da toccare in cima e, con «+», il primo consiglio aperto. «Aspetto» apre un foglio, che non è un livello
 WIND = ['', 'Aggiungi', 'Guida', 'Guida+', 'Carattere', 'Novità', 'Novità+']
-VAI_WIND = """async x => { const f = async () => { for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); }, barra = n => [...document.querySelectorAll('.tabbar button')].find(b => b.innerText.trim() === n).click(); barra('Home'); await f(); barra('Wind');
+VAI_WIND = """async x => { const f = async () => { for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); }, barra = n => [...document.querySelectorAll('.tabbar button')].find(b => b.innerText.trim().endsWith(n)).click(); barra('Home'); await f(); barra('Wind');
   for (let i = 0; i < 300 && !document.querySelector('main .rm-w .rm-radici'); i++) await f(); await f(); const t = x.replace('+', ''); if (!t) return ''; const b = [...document.querySelectorAll('.rm-w button')].find(e => e.innerText.trim().startsWith(t)); if (!b) return 'manca ' + t; b.click(); await f(); await f();
   if (t !== 'Aggiungi' && document.querySelector('.rm-w .rm-radici')) return 'non si apre ' + t; if (x !== t) { const d = document.querySelector('.rm-w details summary'); if (!d) return 'niente da aprire in ' + t; d.click(); await f(); if (!d.parentElement.open) return 'non si apre il primo di ' + t; } return UI.scheda === 'wind' ? '' : 'finito in ' + UI.scheda; }"""
 def vai_wind(P, quale): m = P.evaluate(VAI_WIND, quale); P.evaluate(FERMI); return m
