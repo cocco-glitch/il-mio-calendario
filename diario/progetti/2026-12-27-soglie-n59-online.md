@@ -9,3 +9,9 @@ Un solo bloccante rosso = NO. Interruttore del dispositivo (`imc-rami`), non del
 
 Tempo di D: 3-4 ore di macchina, più 1 ora per rosso. Non provabili: iPhone, iPad e Safari veri, Google e Drive veri, visore vero di Claude, dati veri, lettori di schermo, se piace.
 Consiglio di D: accenderlo la prima volta dopo un backup appena esportato, mai il giorno prima di un esame.
+
+## Cambio dichiarato da D, 27/12 11:17Z, prima di vedere la testa
+- A3: a spento la PAGINA chiede 0 pezzi del layout e 0 richieste in più a Drive; il service worker può metterli da parte in sottofondo. Al più 65 KB compressi; A4 invariata; con un pezzo che non si scarica la versione di prima continua e l'installazione si ritenta, 10 su 10 (public/sw.js:24, addAll tutto o niente).
+- B1: a memoria piena le chat di Wind cancellate si dicono a schermo; mai cancellate se la memoria non è piena.
+- A: una riga per ognuno dei 23 file condivisi fuori da 07-rami*; una differenza a spento non dichiarata è un rosso.
+- Ammesse: riga dell'interruttore, set-pilota.js entrando in Aspetto, imc-rami in TIENI. Elimina cartella e chat lunga (R50) come oggi.

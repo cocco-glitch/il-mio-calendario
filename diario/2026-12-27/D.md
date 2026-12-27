@@ -82,3 +82,6 @@
 
 ## 10:24Z
 - 10:23Z D: imc-rami fuori da TIENI; rischio nell'unione con imc-non-salvati. B: tutte e due nella riga, prova apposta, D la controlla per prima.
+
+## 11:18Z
+- 11:17Z D: A3 riscritta (sottofondo ammesso, 65 KB, download fallito 10 su 10), B1 con avviso, elenco dei 23 file condivisi. Mandato a G.
