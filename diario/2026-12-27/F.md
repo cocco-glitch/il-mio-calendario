@@ -130,3 +130,6 @@
 
 ## 17:20Z
 - 17:20Z i tre obbligatori verdi. R76 in lista.
+
+## 18:33Z
+- 18:33Z nessun conflitto sulla ricostruzione di F, 309.189 B, prove verdi. Patch a C dopo l'hash di E.
