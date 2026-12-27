@@ -24,3 +24,7 @@
 ## 03:30Z
 - 03:29Z G: testi-rami.js, avvisi, chat, documenti in una spinta sola. impostazioni_rami I14 cadeva 2 su 10: causa nella prova, dimostrata col ritardo di set-pilota.js.
 - B: la misura cambiata di S11 la giudica D; misure di WebKit da stampare anche se passa.
+
+## 03:39Z
+- 03:38Z G: schizzo della fine del quiz, da 10-11 pulsanti a 5; 390 combinazioni, 0 guasti. Ha fermato la prima spinta per due prove Node rosse, curate, e l'ha rifatta.
+- B: guardato, bene; due testi da correggere (forma neutra).

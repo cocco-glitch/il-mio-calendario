@@ -19,7 +19,7 @@
 2. R54 (lezione in registrazione mentre un'altra finestra esce): pronta in locale, prossima uscita, serve il sì.
 3. R50 (chat lunga): cura con sì di D (W3), serve il sì; uno sfioramento verso l'alto ferma l'inseguimento. Safari non provato.
 4. Foto della riga di Home «Tocca per accedere di nuovo a Google.»: ok o no.
-5. Schizzo della fine del quiz (da 11 a 5 pulsanti), se G lo ha pronto.
+5. Schizzo della fine del quiz, pronto: https://claude.ai/artifact/GL8CFGjpraFPYH473PeDYY «Ti va bene la fine del quiz così, con cinque pulsanti?»
 6. Testi della notte: `TESTI-DELLA-NOTTE.md`, sezione «Notte 26→27/12/2026».
 
 ## 4. Da dire all'utente
