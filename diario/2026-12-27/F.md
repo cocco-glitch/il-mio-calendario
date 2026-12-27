@@ -21,3 +21,6 @@
 
 ## 04:01Z
 - 04:01Z F: cura verde 30 su 30 con l'apertura di B in corso o finita; difetto vero rosso 15 su 15; prova vecchia rossa 4 su 4 solo nel caso peggiore. Coperte: sincronia di A, timer di 5 s, apertura di B.
+
+## 04:38Z
+- 04:38Z F: fuga a 3 s 48 su 48 senza perdite; file di R44 e R47 identici a e769cf1b; prepush.py non allenta. Tetti confermati da B.
