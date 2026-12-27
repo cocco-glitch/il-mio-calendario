@@ -20,3 +20,7 @@
 
 ## 02:24Z
 - 02:24Z D: 103 righe di avvisi dal codice di ae34fe4f, senza aprire quella di G (26). Righe per file mandate a G per il confronto; poi controllo a campione sullo schermo.
+
+## 03:31Z
+- 03:30Z D: scrollWidth e clientWidth sono arrotondati, misurato in Chromium (0,3 px in più = 319 contro 318, spostamento 0). Quattro condizioni mandate a G.
+- D sull'uscita 2: 90 giri verdi lascerebbero comunque un limite superiore del 3,3% (95%); serve la causa.
