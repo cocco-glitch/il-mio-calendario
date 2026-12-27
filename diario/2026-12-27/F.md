@@ -79,3 +79,6 @@
 ## 08:29Z
 - 08:28Z F: date pari nello stesso millisecondo, riprodotto; griglia completa 3 ordini per 13 stati per 3 giri partita; «Drive is not defined» non riprodotto in 600 ricariche.
 - B: cura di A nell'uscita 2; testa finale = F + A + E sopra 463fae0f, una spinta sola.
+
+## 08:42Z
+- 08:42Z F: b183c3e0 a C; ramo di misura WebKit col volo forzato in preparazione. Manca solo la cura di A per il cestino.
