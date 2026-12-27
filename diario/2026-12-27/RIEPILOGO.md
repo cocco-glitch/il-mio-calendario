@@ -29,5 +29,5 @@
 - Non provati: iPhone e iPad veri, Drive vero.
 
 ## 5. Layout nuovo (N59, solo ramo di G)
-- a2b68527: CI tutta verde. cfc0d0f6 in CI dalle 01:36Z. Su WebKit girano Home, Biblioteca e Impostazioni; Calendario, Studio e Wind da aggiungere.
+- a2b68527: CI tutta verde. cfc0d0f6: CI tutta verde (52038952336). Su WebKit girano Home, Biblioteca e Impostazioni; Calendario, Studio e Wind da aggiungere.
 - Impostazioni a mappa: sì di D (I1-I8). Mancano circa 6 ore stimate (N59.17).

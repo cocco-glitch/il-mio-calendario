@@ -13,3 +13,6 @@
 
 ## 01:58Z
 - 01:58Z B: controllo; niente di nuovo online. C misura la velocità della sola versione online, termine 03:30Z. Bozza del riepilogo scritta. Prossimo controllo 03:36Z.
+
+## 02:10Z
+- 02:09Z B: CI di cfc0d0f6 tutta verde, Impostazioni su WebKit comprese. G può spingere la prossima.
