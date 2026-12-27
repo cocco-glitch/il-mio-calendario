@@ -42,3 +42,6 @@
 
 ## 05:15Z
 - 05:15Z C: col conto rallentato di 1,5 s rossa 3 su 3, con la cura verde 3 su 3, rimesso il difetto vero rossa (rev 0 → 1). Ora le altre prove di Ricalcola col conto lento (al massimo 15 minuti), poi spinta.
+
+## 05:35Z
+- 05:35Z C: cambia solo una prova, app uguale; pre-push partito, su GitHub circa 06:20Z, CI circa 06:55Z. Il pacchetto si ricostruisce da questa testa.
