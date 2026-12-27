@@ -98,3 +98,6 @@
 
 ## 16:11Z
 - 16:11Z una frase invece di due. Spinta sul ramo di E autorizzata da B: solo la cura sopra 38f2a91d, R71 e R72 fuori.
+
+## 16:20Z
+- 16:20Z i tre errori stavano nei bordi: serve la tabella completa dei casi, non un'altra correzione. L'hash può slittare alle 21:00Z.
