@@ -128,3 +128,6 @@
 
 ## 15:19Z
 - 15:18Z 8f172b49 sopra 38f2a91d. Difetto già online trovato con la stessa prova: Biblioteca intera giù per un solo record rovinato; patch pronta, dopo l'11/01 salvo che capiti all'utente.
+
+## 15:24Z
+- 15:24Z patch di 8f172b49, 2b5189d5 e 235a7e71 allegate nella chat di G con l'utente (copia-sicurezza-layout-2026-12-27.tar.gz), base 38f2a91d, applicazione provata. Niente sul ramo del diario: lì scrive solo B.
