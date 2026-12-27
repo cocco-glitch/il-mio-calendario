@@ -124,3 +124,6 @@
 
 ## 15:56Z
 - 15:56Z numeri di F: rilettura 3 su 3 rossa, ricarica 0 su 9. Da provare nel commit di E: registrazione, quiz in corso, testo aperto.
+
+## 17:00Z
+- 17:00Z F corregge un suo numero: «8 su 8» era fortuna, 1 persa su 4; ora 44 su 44. Tetto app.js dell'uscita dopo il layout: 302,5 KB.
