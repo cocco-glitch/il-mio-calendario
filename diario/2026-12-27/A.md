@@ -52,3 +52,6 @@
 
 ## 16:42Z
 - 16:42Z f551f1ec pronta da unire dopo il layout. 08 Kb: 308.775 B misurati da A.
+
+## 18:52Z
+- 18:51Z A fermo. Resta il confronto delle cinque prove di R55 quando C spinge l'unione.
