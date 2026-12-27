@@ -114,3 +114,6 @@
 ## 15:13Z
 - 15:12Z R73-1…7 nel file delle soglie. Rete a 400 kbit/s rifatta da D: +1,49 s (limite 2).
 - Per uscire stasera: testa nuova su GitHub entro le 18:00Z, altrimenti domani mattina.
+
+## 15:16Z
+- 15:15Z ordine forzato: i dati tornano 5 su 5 in tutte e tre le versioni. Succede quando lo svuotamento è lento (molti file, o WebKit).

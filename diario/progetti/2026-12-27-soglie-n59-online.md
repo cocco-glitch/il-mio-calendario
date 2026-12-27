@@ -33,3 +33,6 @@ Confronto contro l'uscita 3. D rifà il controllo e un campione suo.
 - R73-5 uscita interrotta in ogni passo: si completa o l'account è intero, mai a metà; 10 giri per passo.
 - R73-6 lo stesso account rientra subito: ritrova tutto, 10 su 10.
 - R73-7 verdi, 2 giri: due_finestre, altro_account, cambio_account, proteggi_dati, esci_mentre_registra, rituali_due_finestre.
+
+## N59.21, fissate da D alle 15:15Z
+forma_dati da acceso e forma_rami verdi 2 giri; record rovinato identico sul disco dopo tutte le sezioni; coi dati sani 0 pixel diversi da 38f2a91d, spento e acceso; nessuna sezione torna alla vista vecchia.
