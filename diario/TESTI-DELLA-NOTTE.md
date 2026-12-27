@@ -62,3 +62,11 @@
 - **N59, 27/12 11:17Z, da approvare.** NOVITÀ: «C'è un nuovo layout da provare, spento di partenza: lo accendi da Altro > Aspetto > Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.» GUIDA: «Nuovo layout: cinque sezioni in basso (Home, Calendario, Studio, Biblioteca, Wind) e riquadri che si aprono uno dentro l'altro, dal piano al singolo argomento. Vale solo su questo dispositivo. Per tornare indietro: l'ingranaggio in alto, poi «Layout». I dati sono gli stessi.»
 - **UTENTE, 27/12 circa 11:35Z: «si»** ai due testi del layout (NOVITÀ e GUIDA), esatti.
 - 27/12, R73, APPROVATA («si»): «L'account è cambiato in un'altra finestra: ciò che scrivi qui resta solo su questo dispositivo.»
+- 27/12, uscita dopo il layout (R55, R62, R71, R72), APPROVATI («si»), con la messa online su sito e app dentro Claude se CI verde e sì di D:
+  1. «Questa lezione non è salvata: se la chiudi, l'audio si perde.»
+  2. tasto «Butta l'audio» al posto di «Annulla e butta l'audio»
+  3. «In un'altra finestra c'è una lezione audio non ancora salvata: salvala o chiudila lì, poi riprova.»
+  4. «Il file su Drive è vuoto o rovinato: apro la copia salvata qui.»
+  5. «Il file su Drive non è un PDF leggibile.»
+  6. NOVITÀ «Se la memoria è piena e una lezione audio non si salva, l'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».»
+  7. NOVITÀ «Se una modifica non si salva, l'avviso ora dice di non chiudere l'app.»

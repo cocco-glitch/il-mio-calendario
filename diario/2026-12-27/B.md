@@ -161,3 +161,6 @@
 
 ## 16:24Z
 - UTENTE: «si» alla frase unica dell'account cambiato. Mandata a E.
+
+## 18:29Z
+- UTENTE: «si» ai sette testi e alla messa online di R55 + R71 + R72 + R62 + 3b0367c5 + N59.23 dopo il layout, solo con CI verde e sì di D.
