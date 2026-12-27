@@ -13,6 +13,8 @@ const ChatWind = (() => {
   const chi = (): string | null => { const a = Privacy.accLocale(); return !a ? '' : (Drive.stato.email || '').toLowerCase() === a ? hashEmail(a) : null; };
   /** Dentro Claude non è dimostrato che i dati restino da un'apertura all'altra: lì niente chat salvate. */
   const attiva = (): boolean => !IN_ARTEFATTO && typeof indexedDB !== 'undefined' && chi() !== null && segno() === nata && (!!chi() || Drive.altrove() === false);   // R73: «di nessuno» solo se è vero. Se di là si è usciti e qui c'è ancora UNO, una chat senza firma la vedeva chi entrava dopo
+  /** L'epoca riletta dal disco: chi cancella la cambia prima di svuotare (R44). Appena sbloccata, una finestra vede ancora il localStorage di prima, e scriveva la chat dopo «Esci e cancella». Se non si legge non si scrive. */
+  const indietro = async (): Promise<boolean> => typeof DB !== 'undefined' && DB.modo === 'idb' && await DB.uno().then(r => ((r as { n?: number } | undefined)?.n || 0) !== DB.epoca, () => true);
   /** Una transazione, con la connessione aperta e richiusa: se restasse aperta, chi cancella tutto dovrebbe aspettarla. */
   const tx = (f: (s: IDBObjectStore) => void): Promise<void> => new Promise((ok, ko) => {
     const rq = indexedDB.open(NOME, 1); rq.onupgradeneeded = () => { rq.result.createObjectStore('chat', { keyPath: 'id' }); }; rq.onerror = () => ko(rq.error);
@@ -33,7 +35,7 @@ const ChatWind = (() => {
   async function elenco(): Promise<ChatW[]> { let o: ChatW[] = []; if (attiva()) try { await tx(s => mie(s, l => { o = l; })); } catch (e) { Registro.errore('archivio', e); } return o; }
   /** false = non c'è posto (la conversazione continua lo stesso). Se un'altra finestra l'ha continuata diventa una chat nuova; se l'ha cancellata restano solo i messaggi scritti dopo, se l'ha tolta la memoria piena si risalva intera. */
   async function salva(c: ChatOra): Promise<boolean> {
-    if (!attiva() || c.di && c.di !== chi() || c.m.length <= c.fin) return true; const n = c.m.length;
+    if (!attiva() || c.di && c.di !== chi() || c.m.length <= c.fin || await indietro()) return true; const n = c.m.length;
     for (const quante of [QUANTE, 5, 1]) try {
       let r: ChatW | undefined;
       await tx(s => mie(s, l => {
@@ -46,6 +48,6 @@ const ChatWind = (() => {
     return false;
   }
   /** Una chat, o tutte: solo le mie (`mie` guarda l'epoca). Una finestra appena sbloccata legge ancora il localStorage di prima, e con clear() toglieva le chat di chi era entrato di là. */
-  const cancella = async (id?: string): Promise<void> => attiva() ? tx(s => mie(s, l => { for (const x of l) if (!id || x.id === id) s.delete(x.id); const q = s.count(); q.onsuccess = () => segna(q.result ? '1' : ''); })) : undefined;
+  const cancella = async (id?: string): Promise<void> => attiva() && !await indietro() ? tx(s => mie(s, l => { for (const x of l) if (!id || x.id === id) s.delete(x.id); const q = s.count(); q.onsuccess = () => segna(q.result ? '1' : ''); })) : undefined;
   return { attiva, chi, elenco, salva, cancella, /** le chat hanno ceduto il posto; `quante` = la persona l'ha letto, e adesso ne ha tante */ persa: (quante?: number): boolean => { if (quante != null) segna(quante ? '1' : ''); return stato() === '2'; }, contesto: (m: MessaggioW[]) => ultimi(m, 12, CONTESTO) };
 })();

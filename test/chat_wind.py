@@ -7,7 +7,8 @@
 - W6 il browser dice «memoria piena»: le chat cedono il posto e la modifica si salva da sola; una chat che non ci sta lo dice, senza errori; W15 e la lista lo dice, una volta, finché non lo si legge;
 - W16 (27/12, con R44) una finestra rimasta indietro non cancella le chat nate dopo una cancellazione, e mentre una cancellazione è in corso non si tolgono nemmeno le vecchie; finita, sì;
 - W18 (27/12, R73) il giro vero: due finestre di UNO, «Esci e cancella» in una, l'altra si ricarica a metà e non ha più UNO. Se invece resta indietro, lì la chat funziona ma non si salva e non cancella niente;
-- W19 (27/12, R73, scena di D) una finestra ferma mentre di là esce UNO ed entra DUE: appena si sblocca non cancella le chat di DUE e non gli lascia le sue. Chi usa l'app senza account salva e vede le sue, come prima (W1)."""
+- W19 (27/12, R73, scena di D) una finestra ferma mentre di là esce UNO ed entra DUE: appena si sblocca non cancella le chat di DUE e non gli lascia le sue. Chi usa l'app senza account salva e vede le sue, come prima (W1).
+- W20 (27/12, condizione di B) dopo «Esci e cancella» nessuna chat torna né resta sul disco, nemmeno da una finestra ferma che salva appena si sblocca."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa, attendi_async
 from comune_account import Caso, FERMO, srv as srv2
@@ -121,5 +122,15 @@ with sync_playwright() as p:
     r = attesa(d.wait_for_function, "() => window.name.startsWith('sveglia')", timeout=15000); s.pronta(d); n = [d.evaluate('() => window.name'), s.a.evaluate(ELENCO), s.a.evaluate(CRUDO)]
     ok(r and n[0] == 'sveglia uno@example.com' and n[1] == ['Di DUE'] and 'Segreta di UNO' not in n[1], 'W19 finestra ferma 9 s, poi salva e «Cancella tutte»: la chat di DUE resta, quella di UNO DUE non la vede', [prima, n])
     ok(s.a.evaluate(CRUDO) == ['Di DUE'], 'W19 e nell’archivio non resta niente di UNO', s.a.evaluate(CRUDO)); ok(not s.errori, 'W19 nessun errore di pagina', s.errori[:2]); s.c.close()
+    # W20 la stessa finestra ferma salva e basta, senza cancellare: dopo «Esci e cancella» quella chat non resta nemmeno sul disco, e UNO rientrando non la ritrova
+    s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
+    for _ in range(6):
+        if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
+        s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+    d.evaluate(CARICA); s.a.evaluate("() => { window.__prima = 1; }")
+    d.evaluate("() => { setTimeout(async () => { const t = Date.now(); while (Date.now() - t < 6000); await ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }); window.name = 'salvata'; }, 0); }")
+    s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)
+    r = attesa(d.wait_for_function, "() => window.name === 'salvata'", timeout=15000); n = s.a.evaluate(CRUDO); s.pronta(d); s.entra('uno'); s.a.evaluate(CARICA); n1 = s.a.evaluate(ELENCO)
+    ok(r and not n and not n1, 'W20 finestra ferma 6 s, poi salva: dopo «Esci e cancella» la chat non resta sul disco e non torna a UNO', [r, n, n1]); s.c.close()
     b.close()
 srv2.shutdown(); srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); raise SystemExit(1 if err else 0)
