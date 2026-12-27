@@ -33,3 +33,6 @@
 
 ## 04:38Z
 - 04:36Z C: spinta riuscita, pre-push verde in 2473 s; tarature 118-122/76-76 e 132-128/80-78. CI in corso. Avvisati D (verdetto separato R44, R46, R49, R47), A, E, F.
+
+## 04:40Z
+- 04:40Z C: il registro della spinta dice riga e traccia di ogni rosso (a6e60d83, solo locale); provato sul rosso di stanotte. D: serie R49 partita alle 04:39Z, tutto entro le 06:15Z.
