@@ -4,6 +4,7 @@ A cambio di account: niente di UNO a DUE (Drive, schermo, Cerca, copie, backup),
 si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già cancellato; D togliere un record da una finestra di prima non tocca quello di DUE; E dopo una cancellazione due finestre si parlano come prima;
 F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account;
 H scritte fra l'ultima rilettura e lo svuotamento, e cancellazione annullata;
+L (27/12) il cestino lento o che rifiuta: la finestra ferma si ricaricava dopo 2 s e le modifiche sparivano (rosso in CI, WebKit); ora passano dalla copia d'emergenza, anche quelle arrivate nell'attesa;
 I dopo una cancellazione, una finestra che non riesce ad aprire l'archivio (ripiego su localStorage) e una normale si sentono ancora.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
 import os, sys
@@ -23,6 +24,11 @@ DISCO = """(tutto) => new Promise((ok, ko) => { const r = indexedDB.open('il-mio
   g.onsuccess = () => { r.result.close(); ok(tutto ? JSON.stringify(g.result) : g.result.map(x => x.id).filter(x => ['vecchio', 'dopo', 'tardi'].includes(x))); }; }; })"""
 COPIE = """() => new Promise(ok => { const r = indexedDB.open('imc-copie'); r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.length) { d.close(); return ok([]); } const g = d.transaction('copie').objectStore('copie').getAll(); g.onsuccess = () => { d.close(); ok(g.result.filter(c => c.tipo === 'cestino').map(c => c.k)); }; }; })"""
 DETTO = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).filter(x => /non salvat/.test(x)).join(' | ')"
+# che strada ha preso la finestra ferma prima di ricaricarsi, coi tempi: un rosso in CI deve dire da sé perché
+RAMO = """() => { const t0 = {}, N = (k, o, f) => { const v = o[f]; o[f] = async function (...a) { const t = performance.now(), d = x => { const l = JSON.parse(sessionStorage.ramo || '[]'); l.push(k + ' ' + x + ' (' + Math.round(performance.now() - t) + ' ms)'); sessionStorage.ramo = JSON.stringify(l); };
+  d('parte'); try { const r = await v.apply(o, a); d(k === 'epoca' ? 'cambio=' + !!r?.cambio : r); return r; } catch (e) { d('errore ' + e); throw e; } }; }; N('epoca', DB, 'uno'); N('cestino', CopieLocali, 'cestino');
+  addEventListener('pagehide', () => { const l = JSON.parse(sessionStorage.ramo || '[]'); l.push('ricarica, io=' + !!Drive.stato.email + ', in copia ' + JSON.parse(localStorage.getItem('imc-non-salvati') || '[]').length); sessionStorage.ramo = JSON.stringify(l); }); }"""
+def ramo(q): return 'ramo: ' + ' → '.join(json.loads(q.evaluate("() => sessionStorage.ramo || '[]'")))
 RICARICATA = "() => !window.__prima && !!document.querySelector('.tabbar') && typeof Drive !== 'undefined' && typeof Stato !== 'undefined' && Stato.rec.size > 0"
 def sincro(s, q):
     for _ in range(2): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
@@ -45,8 +51,8 @@ CONTA = "{ const v = Blob.prototype.stream; Blob.prototype.stream = function () 
 
 @caso
 def cambio(b):
-    s, ferma = due(b, 4500); s.c.add_init_script(CONTA); [q.evaluate("() => " + CONTA) for q in (s.a, ferma)]; r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'A')
-    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and 'le trovi in Altro › Dati e backup › Copie automatiche.' in ferma.evaluate(DETTO) and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s)' % ferma.evaluate(DETTO))
+    s, ferma = due(b, 4500); s.c.add_init_script(CONTA); [q.evaluate("() => " + CONTA) for q in (s.a, ferma)]; ferma.evaluate(RAMO); r = entra_due(s); ok(r[2] == 'due@example.com', 'A entra DUE (%s)' % r); ferma.wait_for_function(RICARICATA, timeout=20000); s.pronta(ferma); ha_scritto(ferma, 'A')
+    detto = attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); ok(detto and 'le trovi in Altro › Dati e backup › Copie automatiche.' in ferma.evaluate(DETTO) and '2 modifiche non salvate' in ferma.evaluate(DETTO), 'A la finestra ferma dice che cosa non ha salvato (%s) %s' % (ferma.evaluate(DETTO), ramo(ferma)))
     for q in (s.a, ferma, s.a): sincro(s, q)
     s.a.reload(); s.pronta(s.a); sincro(s, s.a); ok('di UNO' not in s.su('due') and 'riga uno' not in s.su('due'), 'A nel Drive di DUE niente di UNO')
     ok('di UNO' not in s.a.evaluate(DISCO, True), 'A sul dispositivo, fra i dati di DUE, niente di UNO'); ok('di UNO' not in s.a.evaluate('() => JSON.stringify(Stato.esportaTutto())'), 'A nel backup di DUE niente di UNO')
@@ -58,6 +64,29 @@ def cambio(b):
     c = copie(s.a); ok(c.count() == 1, 'A UNO vede la sua copia'); c.get_by_role('button', name='Ripristina…').click(); s.a.get_by_role('button', name='Ripristina tutto').click(); s.a.wait_for_function("() => !!Stato.prendi('dopo')", timeout=10000)
     ok(s.a.evaluate("() => { const r = Stato.prendi('dopo'); return [r.titolo, r.testo]; }") == [TITOLO, TESTO], 'A ripristinata dai tasti: uguale carattere per carattere'); ok(s.a.evaluate("() => Stato.prendi('vecchio').titolo") == 'RISCRITTO di UNO', 'A e anche quella riscritta')
     sincro(s, s.a); ok('ultima ' in s.su('uno') and 'di UNO' not in s.su('due'), 'A e ora è sul Drive di UNO, non su quello di DUE'); ok(s.a.evaluate('() => localStorage.provaFlussi') is None, 'A il cestino non passa da Blob.stream (%s)' % s.a.evaluate('() => localStorage.provaFlussi')); ok(not s.errori, 'A nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+LENTO = "{ const V = CompressionStream; window.CompressionStream = function (...a) { const t = new TransformStream({ async start() { await new Promise(r => setTimeout(r, 2500)); } }), c = new V(...a); return { writable: t.writable, readable: t.readable.pipeThrough(c) }; }; }"
+RIFIUTA = "{ const v = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (x, ...a) { const r = v.call(this, x, ...a); if (this.name === 'copie' && !localStorage.provaSana) this.transaction.abort(); return r; }; }"
+def tornata(s, ferma): ferma.wait_for_function(RICARICATA, timeout=30000); s.pronta(ferma); attesa(lambda: ferma.wait_for_function(DETTO, timeout=6000)); return ferma.evaluate(DETTO)
+def riprende(s, ferma, t, ids):
+    s.a.evaluate("() => { vai('oggi'); Drive.logout(); }"); ferma.evaluate('() => Drive.logout()'); s.entra('uno'); sincro(s, s.a); c = copie(s.a); ok(c.count() == 1, t + ' UNO vede la sua copia')
+    c.get_by_role('button', name='Ripristina…').click(); s.a.get_by_role('button', name='Ripristina tutto').click(); ok(attesa(lambda: s.a.wait_for_function("l => l.every(i => /di UNO/.test(Stato.prendi(i)?.titolo))", arg=ids, timeout=10000)) and s.a.evaluate("() => Stato.prendi('dopo').testo") == TESTO, t + ' e le riprende tutte dai tasti')
+@caso
+def lento(b):
+    """Il cestino ci mette più dei 2 s concessi, e nell'attesa arriva un'altra scrittura."""
+    s, ferma = due(b, 4500, SCRIVE[:-1] + " setTimeout(() => void Stato.salva({ id: 'tardi', type: 'appunto', updatedAt: 0, titolo: 'TARDI di UNO', testo: '' }), 700); }"); ferma.evaluate('() => ' + LENTO); entra_due(s); d = tornata(s, ferma)
+    ok('3 modifiche non salvate' in d and 'le trovi in Altro' in d, 'L cestino lento: si dice quante e dove (%s)' % d); [sincro(s, q) for q in (s.a, ferma, s.a)]; ok(s.a.evaluate(COPIE) == ['cestino-uno@example.com'] and s.a.evaluate(COPIE.replace('c.k', 'c.n')) == [3], 'L sono nel cestino di UNO, una volta sola (%s)' % s.a.evaluate(COPIE.replace('c.k', 'c.n')))
+    ok('di UNO' not in s.su('due') and 'di UNO' not in s.a.evaluate(DISCO, True) and copie(s.a).count() == 0 and ferma.evaluate('() => ' + COPIA_EM) is None, 'L niente a DUE, e la copia d’emergenza è vuota'); s.a.locator('.foglio').get_by_role('button', name='Chiudi').first.click(); riprende(s, ferma, 'L', ['dopo', 'vecchio', 'tardi']); s.c.close()
+@caso
+def rifiuta(b):
+    """Il cestino non scrive, né prima né dopo la ricarica: non si promette niente e non si butta niente; quando torna a scrivere, ci vanno."""
+    s, ferma = due(b, 4500); s.c.add_init_script(RIFIUTA); [q.evaluate('() => ' + RIFIUTA) for q in (s.a, ferma)]; entra_due(s); d = tornata(s, ferma); ok('2 modifiche non salvate' in d and 'trovi in' not in d and s.a.evaluate(COPIE) == [], 'L cestino che rifiuta: si dice, senza promettere (%s)' % d)
+    ferma.evaluate('() => { localStorage.provaSana = 1; window.__prima = 1; location.reload(); }'); d = tornata(s, ferma); ok('2 modifiche non salvate' in d and 'le trovi in Altro' in d and s.a.evaluate(COPIE) == ['cestino-uno@example.com'], 'L alla riapertura ci vanno, e si contano una volta (%s)' % d)
+    ok('di UNO' not in s.su('due'), 'L niente a DUE'); s.c.close()
+@caso
+def annullata_lenta(b):
+    """Cancellazione annullata mentre il disco non risponde: la finestra ferma si ricaricava dopo 5 s e le modifiche sparivano."""
+    s, ferma = due(b, 3600); ferma.evaluate("() => { const v = DB.salva; let n = 0; DB.salva = function (l) { return l.some(r => /di UNO/.test(r.titolo)) && n++ ? new Promise(() => 0) : v.call(DB, l); }; }"); s.a.evaluate("() => { const v = DB.apri; DB.apri = async function () { const r = await v.apply(DB); await new Promise(ok => setTimeout(ok, 2500)); return r; }; }")
+    s.a.evaluate(CHIEDI); s.a.evaluate("() => Stato.svuotaLocale(() => false, 'cambio')"); d = tornata(s, ferma); ferma.evaluate('() => Stato.scritto()'); t = ferma.evaluate(DISCO, True); ok('NUOVO di UNO' in t and 'RISCRITTO di UNO' in t and d == '', 'L annullata col disco fermo: alla riapertura sono fra i dati, senza avvisi (%s)' % d); s.c.close()
 @caso
 def cancella(b):
     s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'B')
