@@ -58,3 +58,7 @@
 ## 07:44Z
 - 07:44Z C: preso solo 463fae0f, 6 file, nessun controllo tolto; spinta con 196 prove. Conseguenza: finché il cestino rifiuta, le modifiche di UNO restano firmate in localStorage anche con DUE dentro, mai mostrate né mandate.
 - B: le 25 prove in più le copre la CI completa; si può partire subito con la spinta.
+
+## 07:44Z
+- 07:45Z C: spinta di 463fae0f, 196 E2E e 47 Node, fine attesa 08:10-08:30Z; le 25 in più NON fatte, le copre la CI.
+- B: E porta R54, R60, R64, R65 su 463fae0f in locale; A rifà la regressione dei file sulla cura nuova.
