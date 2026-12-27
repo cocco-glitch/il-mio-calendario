@@ -475,11 +475,12 @@ const Stato = (() => {
   // subito, non in `carica`: una finestra fermata mentre si apre azzerava il conto senza averlo letto
   try { daDire = Number(sessionStorage.getItem('imc-scartati')) || 0; prima = JSON.parse(sessionStorage.getItem('imc-scartati-id') || '[]'); } catch (_) { /* vietato */ }
   /** Messe nel cestino di chi le ha scritte: l'avviso dice dove ritrovarle (frase dell'utente, 26/12), e solo allora. */
-  const K_DOVE = 'imc-scartati-dove', messe = (si: unknown) => { if (si === true) try { sessionStorage.setItem(K_DOVE, '1'); } catch (_) { /* vietato */ } };
+  const K_DOVE = 'imc-scartati-dove', messe = (si: unknown) => { if (si === true) try { sessionStorage.setItem(K_DOVE, '1'); } catch (_) { /* vietato */ } return si; };
   /** Il conto resta per la riapertura (sessionStorage: solo questa scheda), aggiornato a ogni scarto: la ricarica può arrivare subito dopo. */
+  const contate = () => !conta ? [] : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso');
   function scarta(l: Rec[]): void {
     for (const r of l) scartati.set(r.id, r);
-    const via = !conta ? [] : [...scartati.values()].filter(r => !TIPI_SERVIZIO.has(r.type) && r.type !== 'uso'), n = daDire + via.length;
+    const via = contate(), n = daDire + via.length;
     try {   // `-id`: quali, perché alla riapertura si tolgono quelle che sul disco ci sono arrivate
       if (n) { sessionStorage.setItem('imc-scartati', String(n)); sessionStorage.setItem('imc-scartati-id', JSON.stringify([...prima, ...via.map(r => [r.id, r.updatedAt || 0])])); } else ['imc-scartati', 'imc-scartati-id', K_DOVE].forEach(k => sessionStorage.removeItem(k));
     } catch (_) { /* vietato: niente avviso */ }
@@ -491,6 +492,8 @@ const Stato = (() => {
     for (const r of lista) if ((sospesi.get(r.id) || 0) < 2 && scartati.get(r.id) === r) scartati.delete(r.id);
     scarta([]);
   }
+  /** Mai senza limite: col disco lento restava ferma e chi cancella andava avanti. Undefined = non in tempo, 0 = caduta. */
+  const entro = (p: Promise<any>, ms = 2000) => Promise.race([p.catch(() => 0), new Promise<any>(ok => setTimeout(ok, ms))]);
   function fermati(ms: number, resta?: boolean): void {
     // approvata dall'utente il 25/12: solo se l'attesa si sente (all'apertura se n'è già andato mezzo secondo a cercare le altre finestre). La toglie la ricarica
     if (!ferma0 && ms >= 5000) setTimeout(() => avviso('Un’altra finestra sta cancellando i dati da questo dispositivo: aspetta qualche secondo, questa si ricarica da sola.', 0), caricata ? 800 : 300);
@@ -499,7 +502,7 @@ const Stato = (() => {
     ferma0 ||= (async () => {
       if (spenta) return DB.lascia();
       const fine = Date.now() + 700; fermaTocchi(true); salvaAperti();   // chi cancella aspetta 3 s: un lavoro che scrive senza sosta non lo tiene fermo
-      const scritte = () => Promise.race([Promise.all(Array.from(inCorso)), new Promise(ok => setTimeout(ok, 700))]);   // mai senza limite: col disco lento restava ferma e chi cancella andava avanti
+      const scritte = () => entro(Promise.all(Array.from(inCorso)), 700);
       do await scritte(); while (inCorso.size && Date.now() < fine);
       spenta = true; await scritte();
       // ciò che è ancora in coda si tiene da parte finché non si sa com'è finito: la pagina può ricaricarsi prima
@@ -512,13 +515,20 @@ const Stato = (() => {
       for (let i = 0; i < 5; i++) {   // anche ciò che è nato mentre si scriveva
         const s = DB.segno?.(); if (resta && s?.corso) { scarta([]); return; }
         const l = [...scartati.values()]; if (!resta || s && !s.resta || !l.length) break;
-        DB.inPari?.(); const si = await Promise.race([DB.salva(l).catch(() => null), new Promise<null>(ok => setTimeout(() => ok(null), 5000))]), d = DB.segno?.(); if (si === null) break;   // disco che non risponde: si ricarica lo stesso, e alla riapertura si guarda che cosa c'è
+        DB.inPari?.(); const si = await entro(DB.salva(l), 5000), d = DB.segno?.(); if (si !== !!si) break;   // disco che non risponde: si ricarica lo stesso, e alla riapertura si guarda che cosa c'è
         // tolte solo se scritte davvero, e prima che un altro tentativo rileggesse il disco
         if (si && (!d || d.resta)) for (const r of l) if (scartati.get(r.id) === r) scartati.delete(r.id);
       }
       // R44: entra un altro account. Ciò che non si è salvato resta nel cestino di chi l'ha scritto; con «Cancella i dati» si dice soltanto
       const l = [...scartati.values()], io = Drive.stato.email.toLowerCase();
-      if (!resta && io && l.length) await Promise.race([DB.uno().then(e => e?.cambio && CopieLocali.cestino(l, true, io)).then(messe, () => 0), new Promise(ok => setTimeout(ok, 2000))]);
+      // 27/12: prima nella copia d'emergenza, subito e firmata: se il cestino non fa in tempo (2 s) o non riesce, ce le mette la riapertura; prima sparivano (WebKit in CI). Si riscrive alla fine: qualcosa può
+      // essere arrivato nell'attesa. Se l'archivio non risponde decide la riapertura se tenerle; annullata col disco lento, lì rientrano fra i dati
+      if (l.length) {
+        const e = resta ? 0 : await entro(DB.uno());
+        const sua = (r: Rec) => ({ ...intero(r), ...io && { acc: io } });   // scritta nell'attesa, portava già il nome dell'account che entra: UNO non la poteva ripristinare
+        const inCopia = () => { try { localStorage.setItem(K_EMERG, JSON.stringify([...inEmergenza().filter(r => scartati.get(r.id)?.updatedAt !== r.updatedAt), ...contate().map(r => ({ ...sua(r), '~di': firma() }))])); } catch (_) { /* pieno: resta il cestino */ } };
+        if (!e || e.cambio) { inCopia(); if (e && io) await entro(CopieLocali.cestino(l.map(sua), true, io).then(messe)); inCopia(); }
+      }
       scarta([]); location.reload();
     }); }, ms);
   }
@@ -592,13 +602,13 @@ const Stato = (() => {
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
         // di prima della cancellazione: non si rimettono. Si contano (se non l'ha già fatto chi le ha scritte) e, a cambio di account, vanno nel cestino di chi le ha scritte
         const nate = altrui.filter(r => !prima.some(p => p[0] === r.id)); if (nate.length) { daDire += nate.length; prima.push(...nate.map(r => [r.id, r.updatedAt || 0] as [string, number])); }
-        const e = altrui.length && await DB.uno(); for (const di of new Set(altrui.map(autore))) { const l = altrui.filter(r => autore(r) === di && (!r['~di'] || e && e.cambio)); if (di && l.length) messe(await CopieLocali.cestino(l.map(senzaFirma), true, di)); }
-        if (nuove.length) { ver++; void ritenta(); } else if (!spenta) localStorage.removeItem(K_EMERG);
+        const e = altrui.length && await DB.uno(); for (const di of new Set(altrui.map(autore))) { const l = altrui.filter(r => autore(r) === di && (!r['~di'] || e && e.cambio)); if (di && l.length && !messe(await CopieLocali.cestino(l.map(senzaFirma), true, di))) for (const r of l) mie.delete(r.id); }
+        if (nuove.length) { ver++; void ritenta(); } else copiaEmergenza();   // toglie ciò che è a posto; quelle che il cestino non ha preso restano, e si riprova alla prossima apertura
       } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
       try {
-        const dove = sessionStorage.getItem(K_DOVE), n = daDire = Math.max(0, daDire - prima.filter(([id, t]) => (rec.get(id)?.updatedAt || 0) >= t).length); prima = []; scarta([]);
+        const dove = sessionStorage.getItem(K_DOVE), c = prima.length; prima = prima.filter(([id, t]) => !(rec.get(id)?.updatedAt! >= t)); const n = daDire = Math.max(0, daDire + prima.length - c); scarta([]);   // `prima` resta: chi è ancora nella copia non si conta due volte
         // 25/12: resta a schermo, e il conto si toglie, solo quando chi legge lo chiude: si perdeva se questa finestra si ricaricava di nuovo (più tentativi di cancellare) o se era dietro un'altra
-        const letto = () => { daDire = 0; scarta([]); }, mostra = () => {
+        const letto = () => { daDire = 0; prima = []; scarta([]); }, mostra = () => {
           if (document.hidden) { document.addEventListener('visibilitychange', mostra, { once: true }); return; }
           avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo: i dati si stavano cancellando da un’altra finestra.' + (dove ? ' Rientra con l’account di prima: ' + (n === 1 ? 'la' : 'le') + ' trovi in Altro › Dati e backup › Copie automatiche.' : ''), 0, letto, [{ testo: 'Ho capito', fn: letto }]);
         };
