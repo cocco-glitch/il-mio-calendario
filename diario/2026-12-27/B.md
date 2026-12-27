@@ -167,3 +167,7 @@
 
 ## 18:33Z
 - 18:35Z quota settimanale in avviso, riparte il 31/12 10:00Z. Avvisati A, C, D, G; E e F finiscono R73.
+
+## 18:39Z
+- UTENTE, 18:40Z: 82% di utilizzo settimanale, riparte il 31/12 alle 10:00Z.
+- Regola di B: si chiude il layout; a 90% tutte le sessioni si fermano, il resto è per lo studio dell'utente. L'uscita 2 parte domani solo se dopo il layout siamo a 86% o meno, se no il 31/12.
