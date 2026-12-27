@@ -31,3 +31,6 @@
 
 ## 05:01Z
 - 05:00Z F: giri lunghi R44 e campione R47 finiti, 0 perdite. Limite: finestra con la versione vecchia accanto, 16 su 16. Poi R62, senza spingere fino all'uscita.
+
+## 05:10Z
+- 05:09Z F: 77072368, 5ce9da3e, acfbf23a solo locali; nessun file dell'app. Aspetta l'uscita, ferma per ricalcola_ordine.
