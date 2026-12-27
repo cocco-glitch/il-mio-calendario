@@ -206,6 +206,19 @@ jobs:
           mkdir -p $PICCOLO && sudo mount -t tmpfs -o size=60m,mode=1777 tmpfs $PICCOLO
           IMC_TEST_DIST=$PWD/dist python3 docs/audit/disco-pieno/motore.py 3
 
+      # 27/12, ramo di misura: due_finestre è caduta una volta in WebKit e non si sa perché. Il caso «cambio» 12 volte, 4 alla volta come nel fumo: ogni riga «ramo» dice che cosa è successo prima della ricarica, e in quanto
+      - name: Cambio di account con una finestra ferma, 12 volte in WebKit
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          IMC_BROWSER: webkit
+          PYTHONPATH: test/ci
+        run: |
+          export IMC_TEST_DIST=$PWD/dist; mkdir -p /tmp/cambio
+          seq 12 | xargs -P 4 -I{} sh -c 'timeout 170 python3 test/due_finestre.py cambio > /tmp/cambio/{}.txt 2>&1; echo "giro {}: uscita $?" >> /tmp/cambio/{}.txt'
+          for i in $(seq 12); do grep -h "FAIL\|ramo\|uscita" /tmp/cambio/$i.txt | cut -c1-900; done
+          ! grep -L "uscita 0" /tmp/cambio/*.txt | grep .
+
       - name: Schermate WebKit (solo se rosso)
         # 08/12: primo rosso dopo il passaggio a bloccante (scimmia di blocco_app, run 48010094063) senza prove da guardare
         if: failure()
