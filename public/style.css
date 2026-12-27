@@ -320,7 +320,7 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 .pai-rimedi .btn { width: 100%; margin-top: 8px; text-align: left; }
 /* 23/12 «Ricalcola», anteprima (design/ricalcola/): i tre numeri, la giornata divisa per materia, il perché di ogni argomento fatto. */
 .ric, .ric-esito, .ric-campi { display: flex; flex-direction: column; gap: 16px; } .ric .card { margin: 0; } .ric-campi > .tenue:empty { display: none; }
-.ric-attesa { opacity: .55; transition: opacity var(--mv-breve) var(--curva); }
+.ric-attesa, .foglio-sfondo:has(.ric-attesa, .ric-fermo) .foglio-testa .forte { opacity: .55; transition: opacity var(--mv-breve) var(--curva); } .ric-stato { min-height: 1.5em; margin: -8px 0; }
 .ric-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ric-num strong { display: block; font-family: var(--font-tit); font-size: 24px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
 .ric-num span, .ric-piano small, .ric-arg small { color: var(--tenue); font-size: var(--t-1); }
 .ric-frase { margin: 12px 0 0; } .ric-serve .ric-frase { margin: 0 0 12px; } .ric-frase b, .ric-piano b, .ric-arg b { font-weight: 500; } .ric .card > .tenue { margin: 8px 0 0; }

@@ -4,6 +4,7 @@
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
 - A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
 - A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo e nessuna simulazione in meno (28/12).
+- C  tocchi impazienti su «Conferma» mentre calcola: niente si salva senza l'elenco dei fuori letto; «Sto calcolando…» (R46).
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
 - C1 due dispositivi senza rete ricalcolano tutti e due: dopo l'unione, in ogni ordine, resta un insieme intero, senza sovrapposizioni; C2 un piano
@@ -83,6 +84,31 @@ with sync_playwright() as pw:
         l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /Tutti gli argomenti/.test(b.textContent), /non c’è posto per la simulazione/.test(b.textContent)])"); vecchio = next(x for x in l if x[0] == era)
         ok('simulazione' not in sopra and vecchio[2] and vecchio[3] and not any(x[1] for x in l), 'A6 %d argomenti in %d giorni, %s h: il gradino %s tiene tutti gli argomenti ma toglie la simulazione: lo dice e non è più consigliato (%s)' % (n, giorni, ore, era, l)); ctx.close()
 
+    # C — tocchi impazienti (R46): il conto è rallentato di 120 ms a piano, come su un telefono lento
+    LENTO = "() => { const o = AdattaPiano.prepara; AdattaPiano.prepara = async (...a) => { await new Promise(f => setTimeout(f, 120)); return o(...a); }; const s = PianiAI.salvaPiano; window.salvi = []; PianiAI.salvaPiano = (p, ...a) => { salvi.push(p.id); return s(p, ...a); }; }"
+    TOCCHI = "n => { for (let i = 0; i < n; i++) document.querySelector('.foglio-testa button.forte')?.click(); }"
+    for ore, scala in (('2', 1), ('2', 1.25), (None, 1)):   # con 2 ore resta fuori qualcosa, senza cambiare entra tutto
+        ctx, pg = pagina(scala=scala); piani(pg, TRE[:2], {'maxOreGiorno': float(ore)} if ore else None); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO)
+        pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())"); pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-num' if ore else '.ric-attesa').wait_for(); q = 'C %s, testo %s' % ('resta fuori qualcosa' if ore else 'ci sta tutto', scala)
+        x = pg.evaluate("() => { const s = document.querySelector('.ric-stato'); window.dette = []; if (s) new MutationObserver(() => dette.push(s.textContent)).observe(s, { childList: true, characterData: true, subtree: true }); return [s && s.textContent, s && s.getAttribute('role'), s && s.offsetHeight, document.querySelector('.foglio').scrollWidth <= document.querySelector('.foglio').clientWidth]; }")
+        ok(x[:2] == ['Sto calcolando…', 'status'] and x[3] and pg.locator('.ric-attesa').count() == 1, q + ': mentre calcola lo dice, e resta nei 360 px (%s)' % x); foto(pg, 'c%s-%s' % (ore, scala)); ore or ricalcolo_pronto(pg); pg.evaluate(TOCCHI, 4)
+        if ore:
+            pg.wait_for_function("() => !document.querySelector('.ric') || document.querySelector('[data-ric=fuori][open]')"); pg.locator('.ric').count() and pg.evaluate(TOCCHI, 2); pg.wait_for_function("() => !document.querySelector('.ric-fermo')"); ok(pg.locator('.ric').count() == 1 and pg.evaluate('salvi') == [] and pg.evaluate(PIANI) == prima, q + ': quattro tocchi mentre calcola e due appena aperto l’elenco, niente salvato (%s)' % pg.evaluate('window.salvi'))
+            y = pg.evaluate("() => { const s = document.querySelector('.ric-stato'); return s && [s.textContent, s.offsetHeight, dette, getComputedStyle(document.querySelector('.foglio-testa button.forte')).opacity]; }"); ok(y and y[0] == '' and y[1] == x[2] and y[2] == [''] and y[3] == '1', q + ': finito il conto la scritta sparisce, niente si sposta e la voce non la ripete (%s)' % y)
+            pg.locator('.ric').count() and pg.evaluate(TOCCHI, 3)
+        pg.locator('.avviso', has_text='da oggi').wait_for(); ok(sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'] and pg.locator('.avviso', has_text='è cambiato intanto').count() == 0, q + ': poi salva una volta sola per piano, senza dire che un piano è cambiato (%s)' % pg.evaluate('salvi')); ctx.close()
+
+    # C2 (R46): ciò che si salva si è visto. Tocchi prima dei numeri, anche dopo aver cambiato le ore (a schermo ci sono ancora quelli di prima)
+    ctx, pg = pagina(); piani(pg, TRE[:2]); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO); pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
+    FERMO = "() => !document.querySelector('.ric') || document.querySelector('.ric-num') && !document.querySelector('.ric-attesa, .ric-fermo')"
+    pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-attesa').wait_for(); n0 = pg.locator('.ric-num').count(); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO); ok(n0 == 0 and pg.locator('.ric').count() == 1 and pg.evaluate('salvi') == [], 'C2 ci sta tutto, due tocchi prima dei numeri: niente salvato (%s)' % pg.evaluate('salvi'))
+    aperto = pg.locator('.ric').count() == 1
+    if aperto: pg.get_by_label('Ore al giorno').fill('5'); pg.evaluate(TOCCHI, 2); pg.wait_for_function(FERMO); aperto = pg.locator('.ric').count() == 1
+    ok(aperto and pg.evaluate(PIANI) == prima, 'C2 cambiate le ore, due tocchi sui numeri vecchi: niente salvato (%s)' % pg.evaluate('salvi'))
+    if aperto: pg.evaluate(TOCCHI, 1); pg.locator('.avviso', has_text='da oggi').wait_for()
+    ok(aperto and sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'], 'C2 al tocco dopo salva')
+    ctx.close()
+
     # B — più piani
     for k in (2, 3):
         ctx, pg = pagina(); piani(pg, TRE[:k]); apri(pg); pg.get_by_label('Ore al giorno').fill('5'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
@@ -98,6 +124,28 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); piani(pg, TRE); pg.evaluate("() => { Studio.nascondiPiano('ai-r3', true); }"); fermo = "() => JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-r3'))"; f = pg.evaluate(fermo); apri(pg); n = pg.locator('.ric-piano').count(); conferma_ricalcolo(pg)
     ok(n == 2 and pg.evaluate(fermo) == f, 'B2 il piano in pausa non compare e non cambia'); altro = "() => JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-r2'))"; f = pg.evaluate(altro); apri(pg); cambia(pg, lambda: pg.get_by_label('Tutti i piani attivi').uncheck()); n = pg.locator('.ric-piano').count(); conferma_ricalcolo(pg)
     ok(n == 1 and pg.evaluate(altro) == f and pg.evaluate(GIORNI)['sopra'] == 0, 'B3 «Tutti i piani attivi» spento: cambia solo quello aperto, senza sovrapporsi'); ctx.close()
+
+    # C5 (D, soglia e2): dopo «Non riesco a calcolare» non si salva niente finché un conto non riesce. Cade il primo conto dopo le ore cambiate, oppure uno dei successivi (i tagli), coi primi numeri già visti
+    for quando in ('subito', 'ai tagli'):
+        ctx, pg = pagina(); piani(pg, TRE[:2], {'maxOreGiorno': 2.0}); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); const o = AdattaPiano.prepara; window.cade = false; AdattaPiano.prepara = async (...a) => { if (window.cade) throw Error('di prova'); return o(...a); }; }")
+        pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-num').wait_for()
+        if quando == 'subito': ricalcolo_pronto(pg); pg.evaluate('() => { cade = true; }'); pg.get_by_label('Ore al giorno').fill('2,5')
+        else: pg.evaluate('() => { cade = true; }')
+        pg.locator('.ric', has_text='Non riesco a calcolare').wait_for(); pg.wait_for_function("() => !document.querySelector('.ric-attesa, .ric-fermo')")
+        for _ in range(3): pg.evaluate(TOCCHI, 1); pg.wait_for_function("() => !document.querySelector('.ric-fermo')")
+        ok(pg.locator('.ric').count() == 1 and pg.evaluate('salvi') == [] and pg.evaluate(PIANI) == prima, 'C5 il conto cade %s: tre «Conferma», niente salvato (%s)' % (quando, pg.evaluate('salvi')))
+        aperto = pg.locator('.ric').count() == 1
+        if aperto: pg.evaluate('() => { cade = false; }'); pg.get_by_label('Ore al giorno').fill('3'); ricalcolo_pronto(pg); conferma_ricalcolo(pg); pg.locator('.avviso', has_text='da oggi').wait_for()
+        ok(aperto and sorted(pg.evaluate('salvi')) == ['ai-r1', 'ai-r2'], 'C5 il conto cade %s: riuscito quello dopo, si salva' % quando); ctx.close()
+
+    # C6 (D, soglia a1): l'elenco dei fuori si vede almeno 400 ms prima che «Conferma» salvi: aperto a mano, o già aperto quando il conto cambia e ne aggiunge di mai visti
+    ctx, pg = pagina(); piani(pg, TRE[:2], {'maxOreGiorno': 2.0}); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO); pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())"); pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-num').wait_for(); ricalcolo_pronto(pg)
+    ms = pg.evaluate("""async () => { const t = performance.now(); document.querySelector('[data-ric=fuori] summary').click(); await new Promise(f => setTimeout(f, 40)); while (!salvi.length && document.querySelector('.ric') && performance.now() - t < 3000) { document.querySelector('.foglio-testa button.forte')?.click(); await new Promise(f => setTimeout(f, 20)); } return Math.round(performance.now() - t); }""")
+    ok(ms >= 400, 'C6 elenco aperto a mano e tocchi di fila: prima di salvare passano %d ms' % ms); ctx.close()
+    ctx, pg = pagina(); piani(pg, TRE[:2], {'maxOreGiorno': 2.0}); prima = pg.evaluate(PIANI); pg.evaluate("() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')"); pg.evaluate(LENTO); pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())"); pg.evaluate(APRI, 'ai-r1'); pg.locator('.ric-num').wait_for(); ricalcolo_pronto(pg)
+    FUORI = "() => [...document.querySelectorAll('[data-ric=fuori] .ric-arg b')].map(x => x.textContent)"; pg.locator('[data-ric=fuori] summary').click(); pg.wait_for_function("() => !document.querySelector('.ric-fermo')"); f0 = pg.evaluate(FUORI); pg.get_by_label('Ore al giorno').fill('1,5'); ricalcolo_pronto(pg); f1 = pg.evaluate(FUORI); pg.evaluate(TOCCHI, 1)
+    pg.wait_for_function("() => !document.querySelector('.ric') || !document.querySelector('.ric-fermo')"); ok(set(f1) - set(f0) and pg.locator('.ric [data-ric=fuori][open]').count() == 1 and pg.evaluate('salvi') == [] and pg.locator('.avviso', has_text='Guarda che cosa resta fuori').count() == 1, 'C6 elenco già aperto, e il conto nuovo lascia fuori altro: prima lo fa guardare (%d → %d, salvati %s)' % (len(f0), len(f1), pg.evaluate('salvi')))
+    ctx.close()
 
     # C — due dispositivi
     c1, p1 = pagina(); piani(p1, TRE[:2]); base = p1.evaluate("() => [...Stato.rec.values()].filter(r => /^(pk-ai|mat-)/.test(r.id))"); c2, p2 = pagina(); piani(p2, []); p2.evaluate(CREA, ['X', 'X', 1, 20, {}, 'ai-x']); p2.evaluate("r => { Stato.elimina('pk-ai-x'); Stato.unisci(r); }", base)

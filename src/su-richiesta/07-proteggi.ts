@@ -57,6 +57,7 @@ const Proteggi = (() => {
     const cosa = [modifiche(prec), elenco(await soloQui())].filter(Boolean).join(', ');
     if (cosa) throw Error('Solo su questo dispositivo ci sono cose di ' + prec + ' (' + cosa + '): cambiando account andrebbero perse. '
       + 'Rientra con ' + prec + ' per salvarle su Drive, poi cambia account; per buttarle, rientra ed esci con «Esci e cancella i dati da qui». Se non puoi più rientrare: Altro › Dati e backup › I miei dati, «Cancella i dati da qui».');
+    await Privacy.conAltrui().then(() => CopieVere.diPrima(prec));   // R49
   }
 
   /** Manda a Drive le ultime modifiche. Se una sincronizzazione è già partita la si aspetta (al massimo 2 minuti): `sincronizza` torna subito, e «in corso» sembrava «non raggiungibile». */
@@ -75,8 +76,7 @@ const Proteggi = (() => {
     const manda = (i: number) => avvisoFinche((async () => {
       if (!i || manca()) await spedisci();
       const { sync, messaggio } = Drive.stato; if (!cancella || Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) return messaggio || 'Drive non raggiungibile';   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
-      if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
-      await caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
+      if (!await Privacy.conAltrui().then(() => CopieVere.sicure(), () => false)) return 'Drive non raggiungibile';   // R49: si guarda se le copie ci sono davvero, poi si copiano quelle che mancano
     })(), 'Aspetto la copia su Drive…');
     let male = await manda(0);
     if (cancella) {
@@ -86,10 +86,10 @@ const Proteggi = (() => {
       for (let i = 0; i < 6; i++) {
         if (i) male = await manda(i);
         if (male) { no(male); return; }
-        const q = await soloQui(), cosa = elenco(q);
-        if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
-          'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
-        detto = cosa; salvaAperti(); if (manca()) continue;
+        const { titolo, testo: cosa } = await Privacy.conAltrui().then(() => CopieVere.resta());
+        if (cosa && cosa !== detto && await chiedi(titolo, [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }], cosa) !== 'si') return;
+        detto = cosa; if (cosa && await Privacy.conAltrui().then(() => CopieVere.cambiato(cosa))) continue;   // R49
+        salvaAperti(); if (manca()) continue;
         fermaTocchi(true);
         try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
       }
@@ -111,5 +111,5 @@ const Proteggi = (() => {
       return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
     })().catch(e => { console.warn(e); return scaduta(e) ? -1 : 0; }).finally(() => { inCorso = null; });   // -1: Drive muto, chi esce non ricomincia
   }
-  return { get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { NON_LETTO, get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

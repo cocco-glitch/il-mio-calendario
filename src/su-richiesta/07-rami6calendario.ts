@@ -6,10 +6,10 @@ const RamiCalendario = (() => {
   // Conta la larghezza del Calendario, non dello schermo: il testo grande la riduce. Da 600 px mese e giorno affiancati; sotto 240 i rami vanno uno sotto l'altro, se no due colonne scrivono una lettera per riga
   const STILI = `
 .rm-tes { display: flex; gap: 8px; min-height: 56px; } .rm-tes > .btn-ico { height: auto; width: 48px; border-radius: var(--r-m); background: var(--sup2); }
- .rm-tes b { display: block; font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-fl { align-self: center; height: 12px; margin: -12px 0; border-left: 2px solid var(--filo); }
+ .rm-tes b { display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-fl { align-self: center; height: 12px; margin: -12px 0; border-left: 2px solid var(--filo); }
 .rm-me { position: relative; z-index: 1; padding: 8px 4px 4px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-r7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .rm-r7 > small { text-align: center; color: var(--tenue); font-size: min(var(--t-1), 14px); }
  .rm-q { display: flex; flex-direction: column; align-items: center; min-height: 48px; padding: 1px 0; border-radius: var(--r-m); -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } .rm-q[aria-pressed=true] { background: var(--sup2); box-shadow: inset 0 0 0 1.5px var(--accento); } .rm-q .rm-an { max-width: 100%; }
- .rm-q:not(.fuori) svg:not(:has(.es)) text { fill: var(--testo); } .rm-q.oggi svg:not(:has(.es)) text { fill: var(--accento-testo); font-weight: 600; } .rm-q.fuori :is(circle, path, rect), .rm-q.fuori .rm-pu { visibility: hidden; } .rm-q.fuori text, .rm-q.fuori .es ~ text { fill: var(--tenue); font-weight: 400; }
+ .rm-q:not(.fuori) text { fill: var(--testo); } .rm-q.oggi text { fill: var(--accento-testo); font-weight: 600; } .rm-q.fuori :is(circle, path, rect), .rm-q.fuori .rm-pu { visibility: hidden; } .rm-q.fuori text { fill: var(--tenue); font-weight: 400; }
 .rm-gi .rm-b > .rm-apri { flex-flow: row wrap; align-items: center; align-content: space-between; gap: 6px 8px; }
 .rm-pu { display: flex; gap: 3px; height: 6px; } .rm-pu i { width: 5px; height: 5px; border-radius: 50%; background: var(--testo); }
 .rm-cg, .rm-co { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .rm-tg { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 6px 6px 16px; border-radius: var(--r-m); background: color-mix(in srgb, var(--accento) 16%, var(--sup)); }
@@ -73,7 +73,7 @@ const RamiCalendario = (() => {
     const m = foglio({ titolo: 'Vai a una data', corpo: h('div.rm-ag', null, i, h('button.btn', { type: 'button', onclick: () => va(i.value) }, 'Vai'), h('button.btn.neutro', { type: 'button', onclick: () => va(ymd(oggi())) }, 'Torna a oggi')) });
   }
   const testa = (t: string, s: string, che: string) => h('div.rm-tes', null, h('button.btn-ico', { type: 'button', 'aria-label': che + ' prima', onclick: () => spostaCal(-1) }, icona('sx')),
-    h('button.rm-tronco', { type: 'button', 'aria-label': t + ', ' + s + ': vai a una data', onclick: vaiData }, h('b', null, t), h('small', null, s)), h('button.btn-ico', { type: 'button', 'aria-label': che + ' dopo', onclick: () => spostaCal(1) }, icona('dx')));
+    h('button.rm-tronco', { type: 'button', 'aria-label': t + ', ' + s + ': vai a una data', onclick: vaiData }, h('b', null, t, icona('giu', 18)), h('small', null, s)), h('button.btn-ico', { type: 'button', 'aria-label': che + ' dopo', onclick: () => spostaCal(1) }, icona('dx')));
   /** L'intervallo con gli impegni di ogni giorno: una passata sola sugli eventi, coi confini di occorrenzeDelGiorno (un evento che finisce a mezzanotte non tocca il giorno dopo). */
   function periodo(da: Date, n: number): { d: string; g: Date; titoli: string[] }[] {
     const m = perGiorno(da, piuGiorni(da, n)), pro = new Map<string, Task[]>();

@@ -53,7 +53,7 @@ with sync_playwright() as p:
     ok(resto[:4] == [None, None, None, None], 'al cambio account via segnalibri, profilo biopsicologico e fonti escluse (%s)' % resto[:4])
     ok(resto[4] == 'sinistra', 'resta la preferenza del dispositivo (mano)')
     ok(pg.evaluate("['imc-rami', 'imc-rami-su'].map(k => localStorage.getItem(k))") == ['1', None], 'resta anche la scelta del layout (N59), è di chi usa questo dispositivo')
-    tieni = open(os.path.join(cart, '..', '06-privacy.ts'), encoding='utf-8').read().split('const TIENI = new Set([')[1].split(']')[0]; ok("'imc-rami'" in tieni and "'pref-mano'" in tieni, 'TIENI le nomina: %s' % tieni); pg.evaluate("localStorage.removeItem('imc-rami')")
+    tieni = open(os.path.join(cart, '..', '06-privacy.ts'), encoding='utf-8').read().split('const TIENI = new Set([')[1].split(']')[0]; ok(all("'%s'" % k in tieni for k in ('imc-rami', 'imc-non-salvati', 'pref-mano')), 'TIENI le nomina, tutte e tre: %s' % tieni); pg.evaluate("localStorage.removeItem('imc-rami')")
 
     # 3. «Esci soltanto» (tutto=false) non tocca i dati di studio dell'account
     pg.evaluate("() => { localStorage.setItem('imc-lettore-pagina', '{\"y\":3}'); Privacy.pulisciLocalStorage(false); }")

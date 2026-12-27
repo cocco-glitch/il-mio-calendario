@@ -10,6 +10,7 @@ const TestiRami = (() => {
     ['(Modalità esame.*)' + SA, '$1Impostazioni › Studio'], ['(profilo di studio.*|modulo del piano.*)' + SA, '$1Impostazioni › Studio › Profilo'], ['(Carattere di Wind.*)' + SA, '$1Wind › Carattere'], ['(Data facoltativa.*)' + SA, '$1Impostazioni › Studio'],
     ['((?:Claude|Lo alzi|alzalo|permessi).*)' + SA, '$1Impostazioni › AI'],
     ['^Altro' + V + '(Aspetto|Calendario|Studio e AI|Dati e backup)(.* · )', 'Impostazioni › $1$2'],
+    [DB + '(?=' + V + 'Copie)', 'Impostazioni › Dati e copie › Copie di sicurezza'],
     [DB + '(' + V + '(Google Drive|I miei dati))?', 'Impostazioni › Dati e copie'],
     ['Promemoria e Note sono in Altro e nei riquadri di Oggi', 'I promemoria sono in Calendario, «Da fare»; gli appunti in Studio, «Materiali»'],
   ] as [string, string][]).map(([a, b]) => [new RegExp(a, 's'), b]);

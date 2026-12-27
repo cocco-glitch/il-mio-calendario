@@ -7,16 +7,23 @@ def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]))
     if not c: err.append(m)
 _, py, _ = prepush.voci_tutti(); mancano = sorted({t for l in prepush.LEGATI.values() for t in l} - set(py)); ok(not mancano, 'ogni test legato a un file esiste in tutti.sh', mancano)
+# 27/12: la velocità gira per prima; si rimisura solo se è la macchina (oltre il limite anche la versione online), al più 3 volte
+V, L, S = '  ok  oggi', 'FAIL oggi < 130 ms: oltre il limite, con la base sotto: 1.40 volte la base', 'FAIL errori < 200 ms: macchina lenta, misura non valida (anche la base è oltre il limite)'
+for nome, esiti, atteso in (('verde subito', [(0, V)], (True, 1)), ('più lenta dell’online: rosso al primo colpo', [(1, L), (0, V)], (False, 1)), ('una non valida e una più lenta insieme: rosso al primo colpo', [(1, S + '\n' + L), (0, V)], (False, 1)),
+        ('non valida, poi verde', [(1, S), (0, V)], (True, 2)), ('non valida, poi più lenta', [(1, S), (1, L), (0, V)], (False, 2)), ('tre non valide: rosso', [(1, S)] * 4, (False, 3)), ('non valida, ma anche un errore', [(1, S + '\nTypeError: x'), (0, V)], (False, 1)), ('esce con errore senza dire perché', [(1, ''), (0, V)], (False, 1))):
+    n = []; r = prepush.velocita(['prestazioni'], lambda t: (n.append(t), subprocess.CompletedProcess(t, esiti[len(n) - 1][0], esiti[len(n) - 1][1], ''))[1]); ok((r, len(n)) == atteso, 'velocità, %s' % nome, [r, len(n)])
+ok(prepush.velocita([], None), 'velocità: niente da misurare, si va avanti')
 D = tempfile.mkdtemp(prefix='imc-prepush-'); P = os.path.join(D, 'p'); VERO = shutil.which('git'); PULITO = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
 def git(*a): return subprocess.run([VERO, '-c', 'user.name=prova', '-c', 'user.email=prova@example.com', '-c', 'core.hooksPath=/dev/null', *a], cwd=P, env=PULITO, capture_output=True, text=True, check=True).stdout.strip()
 def scrivi(f, t):
     os.makedirs(os.path.dirname(os.path.join(P, f)), exist_ok=True)
     with open(os.path.join(P, f), 'w', encoding='utf-8') as x: x.write(t)
-TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta'] + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
+TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'motore_piano', 'piano_integro'] + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
 os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s 5 m\n' % t for t in TEST))
 for t in TEST: scrivi('test/%s.py' % t, '# prova\n')
 git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al file, sarebbero legati tutti e il legame non varrebbe niente
-scrivi('src/cosa.ts', 'const a = 1;\n'); scrivi('src/06-drive.ts', 'const d = 1;\n'); scrivi('docs/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'inizio')
+PIANO = ['src/07-pianificatore.ts', 'src/su-richiesta/07-adattapiano.ts', 'src/su-richiesta/07-contiricalcolo.ts', 'src/su-richiesta/07-motorepiano.ts', 'src/su-richiesta/07-ricalcola.ts']   # chi calcola il piano
+scrivi('src/cosa.ts', 'const a = 1;\n'); scrivi('src/06-drive.ts', 'const d = 1;\n'); scrivi('src/su-richiesta/07-setpilota.ts', 'const s = 1;\n'); [scrivi(f, 'const p = 1;\n') for f in PIANO]; scrivi('docs/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'inizio')
 scrivi('src/cosa.ts', 'const a = 2;\n'); scrivi('test/alfa.py', '# prova due\n'); git('commit', '-qam', 'insieme'); BASE = git('rev-parse', 'HEAD'); git('update-ref', 'refs/remotes/origin/main', BASE)
 def giro(base, fino, stdin=None, guasto=''):
     """Lo script vero sul progetto finto. guasto = il comando di git che fallisce."""
@@ -27,13 +34,16 @@ def giro(base, fino, stdin=None, guasto=''):
 def cambia(f, t): scrivi(f, t); git('commit', '-qam', 'cambia ' + f); return git('rev-parse', 'HEAD')
 uno = cambia('src/cosa.ts', 'const a = 3;\n'); rc, t = giro(BASE, uno); ok(rc == 0 and '1× con cosa.ts' in t and '    alfa ' in t, 'il test cambiato in passato insieme al file viene scelto', t)
 due = cambia('src/06-drive.ts', 'const d = 2;\n'); rc, t = giro(uno, due); fuori = [x for x in prepush.ACCESSO if '    %s ' % x not in t]; ok(rc == 0 and not fuori, 'con 06-drive.ts cambiato girano tutti i test dell’accesso', [fuori, t])
+sp = cambia('src/su-richiesta/07-setpilota.ts', 'const s = 2;\n'); rc, t = giro(due, sp); ok(rc == 0 and '    set_pilota ' in t, 'con 07-setpilota.ts cambiato gira set_pilota (26/12: rosso solo in CI)', t)
+for f in PIANO:
+    pc = cambia(f, 'const p = 2;\n'); rc, t = giro(sp, pc); ok(rc == 0 and '    motore_piano ' in t and '    piano_integro ' in t, 'con ' + f.split('/')[-1] + ' cambiato girano motore_piano e piano_integro (26/12: rossi solo in CI)', t); sp = pc
 RIGA = 'refs/heads/x %s refs/heads/x %s\n'
 for nome, g in (('diff', 'diff'), ('log', 'log')):
     for come, stdin in (('a mano', None), ('dal gancio', RIGA % (due, uno))):
         rc, t = giro(uno, due, stdin, g); ok(rc != 0 and 'ROSSO' in t and 'guasto finto' in t and 'niente da provare' not in t, 'git %s fallisce, %s: rosso, col motivo' % (nome, come), [rc, t])
 rc, t = giro('inventata', due); ok(rc != 0 and 'niente da provare' not in t, 'una base che non esiste: rosso', [rc, t])
 rc, t = giro(due, due); ok(rc == 0 and 'niente da provare' in t, 'nessun file cambiato: come prima, niente da provare', [rc, t])
-tre = cambia('docs/x.md', 'b\n'); rc, t = giro(due, tre); ok(rc == 0 and 'nessuno di codice: niente da provare' in t, 'solo documenti: come prima, niente da provare', [rc, t])
+tre = cambia('docs/x.md', 'b\n'); rc, t = giro(sp, tre); ok(rc == 0 and 'nessuno di codice: niente da provare' in t, 'solo documenti: come prima, niente da provare', [rc, t])
 rc, t = giro(None, None, RIGA % (due, '1' * 40)); ok(rc == 0 and 'E2E scelti' in t, 'ramo remoto che qui non si conosce: si confronta con main, come prima', [rc, t])
 # il gancio vero (.githooks/pre-push), con un `git push` vero verso un deposito qui accanto: senza git o Python la spinta si ferma, e il deposito non cambia
 LONTANO = os.path.join(D, 'lontano.git'); git('init', '-q', '--bare', LONTANO); os.makedirs(P + '/.githooks'); shutil.copy(os.path.join(RADICE, '.githooks', 'pre-push'), P + '/.githooks/pre-push'); os.chmod(P + '/.githooks/pre-push', 0o755)

@@ -13,3 +13,18 @@ function promptGemini(o: { argomento: string; materia?: string; archetipo?: stri
     o.testo ? 'Testo di partenza:\n"""\n' + o.testo.slice(0, 60000) + '\n"""' : '',
   ].filter(Boolean).join('\n');
 }
+// 26/12 (spazio in app.js): usciti da 07-neuro.ts, li usa solo «Scrivi o importa domande»: riconoscere un JSON incollato e lo stato delle schede di uno step.
+const ScriviQuiz = (() => {
+  /** Scout B1 19/12: c'è JSON da leggere? Un'apertura di struttura ([{  ["  {"  anche con virgolette tipografiche), ovunque nel testo
+   *  (preambolo del chatbot, ```json). Prima bastava una «[»: le pagine del libro con «[p. N]» finivano nel lettore JSON e davano errore. */
+  const sembraJson = (t: string): boolean => /\[\s*[{"“]|\{\s*["“]/.test(String(t || ''));
+  const STATI_PIPE: StatoPipe[] = ['bozza', 'pronta', 'verificata'];
+  const statoPipe = (x: any): StatoPipe => STATI_PIPE.includes(x) ? x : 'bozza';
+  function copertura(domande: any[]): { quizBankCount: number; bloom: Record<BloomN, number>; mancanti: BloomN[]; pct: number } {
+    const b: Record<BloomN, number> = { 1: 0, 2: 0, 3: 0, 4: 0 }; for (const d of domande) b[Neuro.bloom(d)]++;
+    const mancanti = ([1, 2, 3, 4] as BloomN[]).filter(k => !b[k]);
+    return { quizBankCount: domande.length, bloom: b, mancanti, pct: Math.round((4 - mancanti.length) * 25) };
+  }
+  const prossimoStato = (s: StatoPipe): StatoPipe => STATI_PIPE[(STATI_PIPE.indexOf(statoPipe(s)) + 1) % 3];
+  return { sembraJson, copertura, prossimoStato };
+})();

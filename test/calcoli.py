@@ -96,7 +96,7 @@ with sync_playwright() as p:
     ok('## Lezione audio · finto' in t and '[0:00] Oggi parliamo di entalpia di reazione.' in t, 'trascrizione corretta aggiunta con il minuto')
     # calcolo a mano: «=» disegnato dopo l'espressione
     pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(200)
-    pg.evaluate('''() => { Spiega.vede = async () => '12*3,5'; }''')
+    pg.evaluate('''async () => { await caricaChunk('mano-editor.js', () => typeof leggiImmagine !== 'undefined'); leggiImmagine = async () => '12*3,5'; }''')
     tr = '''(pts) => { const c = document.querySelector('.mano-vivo'), r = c.getBoundingClientRect();
       const e = (n, x, y) => c.dispatchEvent(new PointerEvent(n, { pointerId: 3, pointerType: 'pen', pressure: .5, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true }));
       e('pointerdown', pts[0][0], pts[0][1]); pts.slice(1).forEach(q => e('pointermove', q[0], q[1])); const l = pts[pts.length - 1]; e('pointerup', l[0], l[1]); }'''

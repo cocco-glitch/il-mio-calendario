@@ -123,6 +123,7 @@ const Aiuti = (() => {
     { id: 'vecchieschede', dove: ['altro'], sel: '.vecchie-schede', testo: 'Vecchie schede: archiviate non compaiono, ma restano salvate; «Visibili» le riporta. Appunti, mappe, minuti e voti restano sempre.' },
     { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, correzioni, quiz e mappe. I paragoni in corsivo non vengono dal libro, fatti e numeri sì.' },
     { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup, «Ultimo scambio» dice quanti dati sono arrivati e partiti tra l’app installata e Claude, e quando. Per passarli con un file: in Claude «Porta nella PWA», poi nell’app «Importa backup», «Prendi da Claude».' },
+    { id: 'layout', dove: [], sel: '[data-layout].riga', testo: 'Nuovo layout: cinque sezioni in basso (Home, Calendario, Studio, Biblioteca, Wind) e riquadri che si aprono uno dentro l’altro, dal piano al singolo argomento. Vale solo su questo dispositivo. Per tornare indietro: l’ingranaggio in alto, poi «Layout». I dati sono gli stessi.' },
     { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
     // U-074 (11/12): modulo leggero ridisegnato, fonti nel menu e scorciatoie su «Leggi»
     { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
@@ -194,6 +195,9 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']],
+    ['2026-12-27', 'Prima di cancellare i dati da qui l’app controlla che PDF, registrazioni e foto siano davvero su Drive: ricopia ciò che manca e ti dice quali PDF presi da Drive lì non ci sono più.', ['profilo', 'copie']],
+    ['2026-12-27', 'Ricalcola negli ultimi giorni prima dell’esame: le lezioni nuove restano in calendario finché c’è posto, simulazioni e revisioni non si spostano, e una lezione fatta a metà non risulta più finita.', ['ricalcola', 'pianoaltro']],
     ['2026-12-27', 'Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.', ['adesso']],
     ['2026-12-27', 'Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.', ['profilo', 'copie']],
     ['2026-12-27', 'Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.', ['copie', 'apstrumenti']],
@@ -203,9 +207,6 @@ const Aiuti = (() => {
     ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
     ['2026-12-27', 'Il quiz cumulativo della settimana finale parte al tocco.', ['agendaoggi', 'adesso']],
     ['2026-12-27', 'Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.', ['ricalcola']],
-    ['2026-12-27', 'Lezioni: la risposta che scrivi resta anche se chiudi prima della correzione. App dentro Claude: le foto entrano negli appunti, ma restano su quel dispositivo.', ['lezione', 'apstrumenti']],
-    ['2026-12-27', 'Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un’altra.', ['bibviste']],
-    ['2026-12-27', 'Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.', ['quiavevi']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

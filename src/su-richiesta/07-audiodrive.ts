@@ -28,6 +28,38 @@ const AudioDrive = (() => {
     }
     return false;
   }
+  /** R49 (26/12, con E): la copia di questa registrazione c'è davvero, adesso? Sola lettura: fuori dal cestino, stessa grandezza e stessa impronta. Un file più lungo o senza impronta per
+   *  «copiata» basta, per togliere l'ultima copia no. Se Drive non risponde lancia. */
+  const mie = new Map<string, string>();   // l'impronta di qui, una volta per apertura (chi esce ricontrolla a ogni giro)
+  async function impronta(k: string, b: Blob): Promise<string> {
+    if (!mie.has(k)) { await caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined'); mie.set(k, await improntaPdf(b.stream(), b.size)); }
+    return mie.get(k)!;
+  }
+  async function vera(D: typeof Drive, m: RegAudio, l: Map<string, Su>): Promise<boolean> {
+    const su: Su = l.get(m.drive!) || (m.drive ? await D.api('files/' + m.drive, { query: { fields: 'size,trashed,sha256Checksum' } }).catch((e: Error) => { if (/^Drive 404/.test(e.message)) return null; throw e; }) as Su : null); if (!su || su.trashed || !su.sha256Checksum) return false;
+    const z = await Proteggi.negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~'))); if (!z || z.length < m.n) throw Error(Proteggi.NON_LETTO);
+    const b = new Blob(z, { type: m.tipo }), k = m.id + '|' + b.size; if (+su.size! !== b.size) return false;
+    return await impronta(k, b) === su.sha256Checksum;
+  }
+  /** Le foto degli appunti (riferimenti «imc-img:…») che su Drive non hanno una copia uguale: assenti, vuote, troncate, con altri byte. `su` = le impronte dei file col suo nome. Si leggono una alla volta. */
+  async function foto(l: string[], su: (r: string) => (string | undefined)[]): Promise<string[]> {
+    const manca: string[] = [];
+    for (const r of l) {
+      const s = Allegati.subito(r) || await Allegati.leggi<string>(x => x.get(r)); if (s === null) throw Error(Proteggi.NON_LETTO);
+      if (s && !su(r).includes(await impronta(r, new Blob([s])))) manca.push(r);   // senza `s` qui non c'è niente da perdere
+    }
+    return manca;
+  }
+  /** Toglie la conferma (`mis`) alle registrazioni la cui copia non c'è o è diversa: tornano «da caricare», e chi cancella le conta (Proteggi.daCaricare). Ritorna quante. `l` = l'elenco di «Lezioni audio», per id:
+   *  una richiesta sola; chi non c'è si guarda da solo (spostato). Solo se la scheda è ancora quella guardata: un'altra finestra può aver appena finito la copia. `drive` e `driveN` restano, servono a `una` (E). */
+  async function controlla(D: typeof Drive, reg: RegAudio[], l: Map<string, Su>): Promise<number> {
+    let no = 0;
+    for (const m of reg) if (!await vera(D, m, l)) {
+      if (await Proteggi.negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio; if (x && x.drive === m.drive && x.n === m.n) r.put({ ...x, mis: 0 }, m.id); }; }) === undefined) throw Error(Proteggi.NON_LETTO);
+      tentate.delete(m.id + m.n); no++;   // tentata un attimo fa: si riprova lo stesso
+    }
+    return no;
+  }
   // 25/12 (idea di D): la copia parte da sola anche all'apertura. Se l'app muore mentre copia, riprovare ogni volta la farebbe morire ogni volta. Il segno si scrive prima di
   // partire e si toglie comunque finisca (anche a rete caduta): chi lo trova, col lucchetto in mano, sa che chi copiava è morto. Mai bloccata per sempre: dalla 2ª di fila
   // aspetta 1 ora, dalla 3ª 24; intanto passano le altre. Senza localStorage si copia come se il segno non ci fosse. `v` = quante volte, `t` = l'ultima, `via` = in corso, `sf` = app in sottofondo (lì la chiude iOS o chi studia: non conta).
@@ -53,5 +85,5 @@ const AudioDrive = (() => {
     }
     fine = performance.now(); return fatte;
   }
-  return { carica };
+  return { carica, controlla, foto, impronta };
 })();

@@ -8,7 +8,7 @@ const RamiBiblioteca = (() => {
   const R = { sub: '', libro: '', liv: '', y: 0 }, posti = new Map<string, number>();
   const STILI = `
 .rm-bi, .rm-bc { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .rm-bi > .bib-cerca { flex: none; min-height: 48px; }
-.rm-tes { display: flex; gap: 8px; } .rm-tes .rm-tronco { flex: 1; min-width: 0; text-align: left; } .rm-tes h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-tes > .tendina-btn { height: auto; }
+.rm-tes { display: flex; gap: 8px; } .rm-tes .rm-tronco { flex: 1; min-width: 0; } .rm-tes h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-tes > .tendina-btn { height: auto; }
 .rm-bc :is(.rm-rl, .rm-gg) b { hyphens: auto; overflow-wrap:anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .rm-bc .rm-gg b { font-size: 16px; -webkit-line-clamp: 3; } .rm-bc .on b { -webkit-line-clamp: none; }
 .rm-bc .rm-si { display: flex; align-items: center; gap: 4px; flex: none; color: var(--ok); font-weight: 500; } .rm-si svg { width: 16px; height: 16px; } .rm-b .rm-si { position: absolute; right: 12px; top: 12px; }
 .rm-cn, .rm-cn > span { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; } .rm-cn .btn-testo { min-height: 44px; min-width: 44px; }
@@ -21,7 +21,7 @@ const RamiBiblioteca = (() => {
 .bib-claude:has(> .ico) { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; padding: 10px 14px; } .bib-claude > .ico { grid-row: 1 / 3; color: var(--accento-testo); }
 .rm-bc .bib-claude :is(.bottoni, p) { margin: 0; } .rm-bc .bib-claude > .ico + div .btn { position: static; min-height: 0; padding: 0; background: none; color: inherit; text-align: left; transform: none; } .bib-claude > .ico + div .btn::after { content: ""; position: absolute; inset: 0; }
 :root:has(.rm-bi) .testata [aria-label=Cerca] { display: none; }
-.rm-sl { position: fixed; z-index: var(--z-menu); left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 4px; max-width: 560px; margin: auto; padding: 8px; border-radius: 24px; background: var(--testo); color: var(--bg); }
+.rm-sl { position: fixed; z-index: var(--z-menu); left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 4px; max-width: 560px; margin: auto; padding: 8px; border-radius: 24px; background: color-mix(in srgb, var(--accento) 16%, var(--sup)); box-shadow: var(--elev-3); }
 .rm-sl .btn.neutro { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: 4px; background: none; border-radius: 16px; color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-bc:has(> .rm-sl) { padding-bottom: 88px; }
 @media (max-width: 899px) { :root:has(.rm-sl) .tabbar { visibility: hidden; } } :root[data-nav=basso]:has(.rm-sl) .tabbar { visibility: hidden; }
 .rm-bc .segmenti button { min-height: 44px; } .rm-lato h2 { overflow-wrap:anywhere; } .rm-bc .bib-gruppo-file .bib-file { flex-wrap: wrap; } .rm-bc .bib-gruppo-file .bib-testo { flex: 1 1 200px; }

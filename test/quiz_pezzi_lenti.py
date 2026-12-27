@@ -6,7 +6,7 @@
 Servizi simulati: il pezzo trattenuto da Playwright. 360 px, nessuna AI."""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import finche, servi, ruolo_url
 srv, BASE = servi(); err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -24,6 +24,7 @@ with sync_playwright() as p:
         pg.evaluate("() => { CreaQuiz.tentativo(CreaQuiz.tutti().find(r => r.id === 'qc-pl'), undefined, 'neuro', () => {}); }"); pg.wait_for_selector('.qz-strumenti')
         pg.wait_for_function("() => [...document.styleSheets].some(s => /quiz-sessione[.]css/.test(s.href || ''))", timeout=15000); return pg   # «Carico…» è scritto in quiz-sessione.css, che arriva 20-40 ms dopo il quiz: letto prima non c'è
     def arriva(pg, globale):   # il pezzo trattenuto arriva: si aspetta che ci sia e due disegni
+        finche(pg, lambda: pg.fermi)   # 26/12: l'app può chiederlo un attimo dopo: lasciato andare prima, restava trattenuto per sempre
         for r in pg.fermi: r.continue_()
         pg.fermi.clear(); pg.wait_for_function("() => typeof %s !== 'undefined'" % globale); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     def modifica(pg):

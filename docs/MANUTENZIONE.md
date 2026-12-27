@@ -105,12 +105,12 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
 | `fonti-drive.js` | fontistudiodrive, ponte, doppioni, riparapdf | 22/12: anche Doppioni (un solo dati.json, C-3), alla prima sync di ogni apertura. 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
 | `drive-pwa.js` | drivepwa | 15/12 allineamento del ponte (I1–I2): scheda Google Drive della PWA collegata (account, riga «Dati per Claude», Sincronizza ora, Esci), uscita da app.js; all'apertura di Altro › I miei dati |
-| `fonti-indice.js` | fontiindiceui, altrui | 23/12 (S1): ospita Altrui (la parte rara di Privacy: scollegare un dispositivo, dati di altri account), prima in lettore-file.js |
+| `fonti-indice.js` | fontiindiceui, altrui, copievere | 23/12 (S1): ospita Altrui (la parte rara di Privacy: scollegare un dispositivo, dati di altri account), prima in lettore-file.js |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |
 | `mano-disegno.js` | manopf, manodisegno | 23/12: disegno della scrittura a mano (tratti, foglio, immagine della pagina) e penna perfect-freehand fuori da app.js; al primo uso di una pagina a mano (miniature degli Appunti, Cornell, copia su Drive) e insieme a mano-editor.js |
 | `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (il disegno è in mano-disegno.js, i dati in app.js) |
-| `piano-programma.js` | programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
+| `piano-programma.js` | datapiano, programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |

@@ -31,9 +31,9 @@ const FiguraVoce = (() => {
   /** La toglie lo studente: il fuoco torna al nome. */
   const via = () => { const r = su?.rim; if (r) { chiudi(); scartata = r; r.focus({ preventScroll: true }); } }, mano = () => { const ora = performance.now(); if (!su!.sc || Math.abs(su!.sc.scrollTop - su!.y!) <= 24) return; if (ora < su!.fino! && ora - dito > 1e3) { su!.fino = 0; su!.sc.scrollTop = su!.y!; } else via(); };
   /** I movimenti, solo nel silenzio. */
-  const mosse = (calma: boolean) => calma && muovi() && typeof MosseLezione != 'undefined' ? MosseLezione : undefined;
+  const mosse = (calma?: boolean) => calma && muovi() && typeof MosseLezione != 'undefined' ? MosseLezione : undefined;
   /** Apre la figura del rimando `rim` sotto la frase `frase`: il rettangolo delle parole si allarga. `calma`: siamo nel silenzio, si può animare. Torna false se non c'è posto. */
-  function apri(rim: Rim, frase: Range, calma: boolean, mia = false): unknown {
+  function apri(rim: Rim, frase: Range, calma?: boolean, mia?: boolean): unknown {
     if (su?.rim === rim || scartata === rim && !mia) return; chiudi(calma);
     const fig = figura(rim); if (!fig || document.querySelector('.fig-zoom')) return;
     const lz = rim.closest<HTMLElement>('.lz')!, bar = lz.querySelector('.lz-bar')!.getBoundingClientRect(), col = rim.closest('p, .lz-altre')!.getBoundingClientRect();
@@ -65,7 +65,7 @@ const FiguraVoce = (() => {
     ferma = M?.nasce(el, velo, rim, sc.scrollTop !== prima && corri);
     return true;
   }
-  function chiudi(calma = false): void {
+  function chiudi(calma?: boolean): void {
     ferma?.(); scartata = undefined; if (!calma) esce?.();   // salto o chiusura mentre rientra: la voce riparte subito, il movimento finisce qui
     if (!su) return; const { el, rim, ac } = su; su = undefined; rim.classList.remove('lz-accesa'); if (!el) return;
     ac!.abort(); rim.ariaLabel = rim.ariaLabel!.replace('chiudi', 'apri');

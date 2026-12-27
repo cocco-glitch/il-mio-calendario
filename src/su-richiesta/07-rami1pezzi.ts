@@ -28,6 +28,7 @@ const RamiPezzi = (() => {
   // «i rami» (.rm-rami:not(.fila) …): il filo scende dal tronco, ogni blocco ci si attacca col suo. In testata, a testo grande, se titolo e pulsanti non stanno su una riga i pulsanti vanno sotto;
   // nei livelli interni il titolo si stringe e una parola lunga va a capo, così l'ingranaggio resta nello schermo. Da «:root:has(.rm-ing)» in poi ci sono barra e testata: carta liscia (utente, 26/12); da 760 px il principale sta in mezzo e i rami escono ai lati.
   // Il pixel in meno di .rm, mezzo per lato: a 414 px e testo 1,3 la pagina è larga 318,46 px, WebKit arrotonda lo spazio a 318 e il contenuto a 319, e si scorreva di lato (CI, 26/12).
+  // Nessun riquadro nero (utente, 27/12): i titoli sono sole lettere, nel grigio di Wind. Avvisi, suggerimenti e timer usano --testo come fondo e --bg per le lettere: qui si scambiano, così anche i loro tasti seguono. Quelli di perdita dati hanno il bordo d'avvertenza
   // I commenti stanno qui: dentro lo stile si spedirebbero
   const CSS = `
 .tessera-tit { hyphens: auto; overflow-wrap:anywhere; }
@@ -36,11 +37,10 @@ const RamiPezzi = (() => {
 .rm-avi button { min-height: 44px; padding: 0 5px; background: linear-gradient(var(--filo), var(--filo)) center / 100% 2px no-repeat; }
 .rm-avi button:first-child { padding-left: 0; } .rm-avi button:last-child { padding-right: 0; }
 .rm-avi span { display: block; background: color-mix(in srgb, var(--accento) 16%, var(--sup)); color: var(--testo); border-radius: var(--r-m); padding: 5px 10px; font-size: var(--t-1); font-weight: 500; }
-.rm-tronco { overflow-wrap:anywhere; position: relative; align-self: center; max-width: 100%; text-align: center; background: var(--testo); color: var(--bg); border-radius: var(--r-m); padding: 8px 16px; }
+.rm-tronco { overflow-wrap:anywhere; position: relative; align-self: center; max-width: 100%; text-align: center; color: var(--tenue); padding: 4px 8px; }
 .rm-tronco h2 { font: 500 15px/1.3 var(--font-base); margin: 0; color: inherit; }
 .rm-avi + .rm-tronco::before { content: ""; position: absolute; left: 50%; top: -14px; height: 14px; margin-left: -1px; border-left: 2px solid var(--filo); }
 .rm-barra { display: block; height: 8px; margin-top: 8px; border-radius: var(--r-xs); background: var(--linea); overflow: hidden; } .rm-barra i { display: block; height: 100%; background: var(--accento); transform-origin: 0 50%; }
-.rm-tronco .rm-barra { height: 6px; background: color-mix(in srgb, var(--bg) 28%, transparent); } .rm-tronco .rm-barra i { background: var(--bg); }
 .rm-rami { display: grid; position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 36px; } .rm-rami.fila { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-left: 36px; }
 .rm-b { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 116px; background: var(--sup2); border-radius: 16px; --r: color-mix(in srgb, var(--c, var(--accento)) 75%, var(--bg)); }
 .rm-b::before, .rm-b::after { content: ""; position: absolute; pointer-events: none; }
@@ -68,7 +68,7 @@ const RamiPezzi = (() => {
 .rm-rami:not(.fila) > .sx:not(.solo)::after, .rm-rami:not(.fila) > .dx::after { top: calc(50% - 14px); width: 18px; height: 16px; border: solid var(--r); border-width: 0 0 2px; } .rm-rami > .sx:not(.solo)::after { right: -19px; border-right-width: 2px !important; border-bottom-right-radius: 14px; }
  .rm-rami > .dx::after { left: -19px; border-left-width: 2px !important; border-bottom-left-radius: 14px; }
 .rm-b.solo { grid-column: 1 / -1; min-height: 76px; } .rm-rami > .rm-b.solo::after { display: none; }
-.rm:has(> .fila) > .rm-tronco { align-self: flex-start; text-align: left; } .rm:has(> .fila) > .rm-avi { justify-content: flex-start; } .rm:has(> .fila) > .rm-avi + .rm-tronco::before { left: 16px; } .rm > :is(p, .rapido) { margin: 0; }
+.rm:has(> .fila) > .rm-tronco { align-self: flex-start; text-align: left; padding-inline: 0; } .rm:has(> .fila) > .rm-avi { justify-content: flex-start; } .rm:has(> .fila) > .rm-avi + .rm-tronco::before { left: 16px; } .rm > :is(p, .rapido) { margin: 0; }
 .fila > .rm-b::before { left: -21px; top: -12px; bottom: 0; border-left: 2px solid var(--filo); } .fila > .ultimo::before { bottom: calc(50% + 10px); } .fila > .rm-b::after { left: -21px; top: calc(50% - 16px); width: 21px; height: 18px; border: solid var(--r); border-width: 0 0 2px 2px; border-bottom-left-radius: 14px; }
 .fila > .rm-b:not(.capo) { min-height: 60px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-m); } .fila > .rm-b:not(.capo) > .rm-apri { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
 .fila > .rm-b:not(.capo) .rm-tx { order: 1; flex: 1; width: auto; margin: 0; } .fila > .rm-b:not(.capo) .rm-tx b { font-size: 16px; font-weight: 500; } .fila > .rm-b:not(.capo) .rm-k { order: 2; max-width: 45%; padding: 0; text-align: right; } .fila > .rm-b:not(.capo) .rm-k i { display: none; }
@@ -76,6 +76,8 @@ const RamiPezzi = (() => {
 .fila > .rm-b:not(.capo):has(> .rm-tk) > .rm-apri { padding-left: 46px; } .fila > .rm-b:not(.capo) > .rm-tk { left: 0; right: auto; top: calc(50% - 22px); } .fila > :is(.fatto, .lieve, .tratteggio).rm-b:not(.capo) { background: none; box-shadow: none; }
 .fila > .capo { min-height: 0; box-shadow: 0 0 0 2px var(--c, var(--accento)); } .fila > .capo .rm-tx { margin-top: 0; }
 .rm-piedi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .rm-piedi .btn { padding: 8px 6px; min-height: 48px; } .rm > .btn { min-height: 48px; } .rm > .tendina-btn { background: none; color: var(--accento-testo); font-size: 15px; font-weight: 500; }
+:root:has(.rm-ing) { --nero: var(--testo); } :root:has(.rm-ing) :is(.avviso, .aiuto, #timer-barra) { --testo: color-mix(in srgb, var(--accento) 16%, var(--sup)); --bg: var(--nero); background: var(--testo); }
+:root:has(.rm-ing) .avviso:is([data-testo^="\\26A0"], [data-testo^=Memoria]) { outline: 2px solid var(--sem-arancio); }
 :root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }
 .testata:has(.rm-ing) .piu-testa { background: none; color: inherit; margin: 0; width: 44px; height: 44px; order: -1; } .testata h1:focus { outline: 0; }
 .rm-su { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .rm-su .indietro { flex: none; justify-content: center; margin: 0; color: inherit; } .testata .rm-su h1 { font-size: min(var(--t-4), 24px); line-height: 1.15; min-width: 0; overflow-wrap:anywhere; hyphens: auto; }

@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
-TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
+TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto, e per prime
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
 SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
@@ -38,10 +38,12 @@ CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chun
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
-ESCE = ['perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
+ESCE = ['due_finestre', 'perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
+# 26/12: chi calcola il piano. Con ab72002d la spinta era verde su 145 prove, la CI rossa su queste due, non scelte. Un minuto
+PIANO = ['motore_piano', 'piano_integro']
 # 26/12: chi entra, esce, cambia account o sincronizza. altro_account rosso solo nei test completi: 20 s con pochi punti, 81° su 175. Circa 6 minuti, solo quando cambia 06-drive.ts
 ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account', 'sync', 'sync_tocco', 'ponte_prima_sync', 'sync_bloccata', 'guasto_una_volta']
-LEGATI = {'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+LEGATI = {'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '07-setpilota.ts': ['set_pilota'], **dict.fromkeys(['07-pianificatore.ts', '07-motorepiano.ts', '07-ricalcola.ts', '07-contiricalcolo.ts', '07-adattapiano.ts'], PIANO), '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'riapertura_cancella', 'due_finestre'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'due_finestre'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
 RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
@@ -175,6 +177,19 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
     return scelti, speso, punti, perche, toccati
 
 
+NON_VALIDA, GIRI = 'misura non valida', 3
+def velocita(voci, esegui):
+    """27/12 (B): i test di velocità girano per primi e da soli: in fondo, una macchina lenta si scopriva dopo 43 minuti di prove verdi. Limiti e confronto con la versione online sono quelli di sempre.
+    Si rimisura, fino a 3 volte in tutto, SOLO se ogni rosso è «misura non valida» (oltre il limite anche la versione online: è la macchina). Più lenti dell'online = rosso al primo colpo. Tre non valide = rosso."""
+    for t in voci:
+        for k in range(1, GIRI + 1):
+            r = esegui(t); righe = [x.strip() for x in (r.stdout + r.stderr).splitlines()]; rossi = [x for x in righe if re.search('FAIL|rror', x)]
+            if r.returncode == 0: print(f'  ok  {t} (misura {k} di {GIRI})', flush=True); break
+            print(f' FAIL {t} (misura {k} di {GIRI})\n' + '\n'.join('        ' + x for x in rossi or righe[-3:]), flush=True)
+            if k == GIRI or not rossi or not all(NON_VALIDA in x for x in rossi): return False
+    return True
+
+
 def main():
     args = sys.argv[1:]
     elenco = '--elenco' in args
@@ -220,9 +235,11 @@ def main():
         print('  ⚠ modifiche non committate: i test girano sui file come sono ora, non sui commit spinti')
     t0 = time.time()
     sfondo = dict(cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
-    tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
     if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
-        tsc.kill(); print('pre-push: ROSSO, la build non parte'); return 1
+        print('pre-push: ROSSO, la build non parte'); return 1
+    if not velocita([t for t in e2e if t in TEMPI], lambda t: subprocess.run([sys.executable, f'test/{t}.py'], capture_output=True, text=True, encoding='utf-8', cwd=RADICE)):
+        print(f'pre-push: ROSSO in {time.time() - t0:.0f} s — push fermato alla velocità, il resto non è girato.'); return 1
+    tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
     # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
     # 24/12: un test lungo di suo (e1_rotazione, 160 s) col limite di 120 s non poteva mai passare: il limite è il doppio della durata scritta, mai sotto 120 s. Uno appeso fallisce ancora
     env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
@@ -237,7 +254,7 @@ def main():
         print('  ok  tipi (tsc)')
     # 22/12: i test di velocità da soli, a test Node finiti: in parallelo misuravano il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
     # 23/12: anche chi ricostruisce dist-artefatto: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
-    tempi = [t for t in e2e if t in TEMPI] + [m + '.mjs' for m in mjs if m in ARTEFATTO]
+    tempi = [m + '.mjs' for m in mjs if m in ARTEFATTO]
     if tempi:
         rc |= subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(tempi))).returncode
     esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0

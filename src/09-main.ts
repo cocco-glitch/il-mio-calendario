@@ -481,7 +481,7 @@ async function avvia(): Promise<void> {
     const n = localStorage.getItem('imc-rami-su') || '';
     if (n === '11') spegniRami('due avvii a vuoto'); else { localStorage.setItem('imc-rami-su', n + 1); setTimeout(ramiVivi, 5000); document.addEventListener('visibilitychange', ramiVivi); }
   }
-  if (vuoleRami()) await Promise.race([caricaChunk('rami.js', () => typeof Rami !== 'undefined').catch(() => 0), new Promise(ok => setTimeout(ok, 1500))]);
+  if (vuoleRami()) await Promise.race([caricaChunk('rami.js', () => typeof Rami !== 'undefined').then(() => disegnata && disegnaDaDati(), () => 0), new Promise(ok => setTimeout(ok, 1500))]);
   const v = imp().vistaIniziale;
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
   document.addEventListener('input', e => { if ((e.target as Element).closest?.('main')) ultimoTasto = Date.now(); }, true);   // U-020

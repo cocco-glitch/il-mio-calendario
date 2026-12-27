@@ -4,9 +4,10 @@
 - W3 sono di un account: chi è uscito senza cancellare le ritrova, un altro non le vede mai, e se ne resta una indietro si toglie;
 - W4 «Cancella i dati» le toglie; dove l'archivio non c'è non lo crea e non aspetta;
 - W5 due finestre: la stessa chat continuata di qua e di là diventa due chat; cancellata di là non torna; una finestra ferma 4,5 s mentre l'altra cancella tutto non ne fa ricomparire nessuna;
-- W6 il browser dice «memoria piena»: le chat cedono il posto e la modifica si salva da sola; una chat che non ci sta lo dice, senza errori; W15 e la lista lo dice, una volta, finché non lo si legge."""
+- W6 il browser dice «memoria piena»: le chat cedono il posto e la modifica si salva da sola; una chat che non ci sta lo dice, senza errori; W15 e la lista lo dice, una volta, finché non lo si legge;
+- W16 (27/12, con R44) una finestra rimasta indietro non cancella le chat nate dopo una cancellazione, e mentre una cancellazione è in corso non si tolgono nemmeno le vecchie; finita, sì."""
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune import servi, ruolo_url, chiudi_rete, attesa, attendi_async
 srv, BASE = servi(); err = []
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
@@ -57,6 +58,12 @@ with sync_playwright() as p:
         if caso != 'cancella': g.evaluate(CHI, 'due@example.com')
         ok(attesa(d.wait_for_function, "() => window.name === 'ferma'", timeout=20000), 'W5 %s: la finestra ferma si è svegliata' % caso); attesa(d.wait_for_selector, '.tabbar', timeout=9000)
         n = apri(c); a = n.evaluate(ELENCO); r = n.evaluate(CRUDO); ok(a == [] and r == [], 'W5 %s: alla riapertura nessuna chat di UNO, né a schermo né nell’archivio' % caso, [a, r]); c.close()
+    # W16 l'epoca è un orario che cresce: più nuova = la finestra indietro sono io
+    METTI = "([t, d]) => new Promise((ok, ko) => { const q = indexedDB.open('imc-chat', 1); q.onsuccess = () => { const b = q.result, x = b.transaction('chat', 'readwrite'), s = x.objectStore('chat'), g = s.getAll(); g.onsuccess = () => { const r = g.result[0]; s.put({ ...r, id: 'cw-' + t, t, e: DB.epoca + d }); }; x.oncomplete = () => { b.close(); ok(1); }; x.onerror = () => ko(x.error); }; q.onerror = () => ko(q.error); })"
+    c = contesto(); g = apri(c); g.evaluate(CHI, 'uno@example.com'); g.evaluate(SALVA, ['Vecchia', 2, 7]); g.evaluate("() => Privacy.svuotaAccount()"); g.reload(); g.wait_for_selector('.tabbar'); g.evaluate(CARICA); ok(g.evaluate('() => DB.epoca') > 1e12, 'W16 dopo una cancellazione l’epoca è un orario', g.evaluate('() => DB.epoca'))
+    g.evaluate(CHI, 'uno@example.com'); g.evaluate(SALVA, ['Mia', 2, 3]); g.evaluate(METTI, ['Di dopo', 5000]); a = g.evaluate(ELENCO); r = sorted(g.evaluate(CRUDO)); ok(a == ['Mia'] and r == ['Di dopo', 'Mia'], 'W16 nata dopo un’altra cancellazione: qui non si vede e non si cancella', [a, r])
+    g.evaluate(METTI, ['Di prima', -5000]); g.evaluate("() => { const s = DB.segno; window.__s = s; DB.segno = () => ({ ...s(), corso: true }); }"); a = g.evaluate(ELENCO); r = sorted(g.evaluate(CRUDO)); ok(a == ['Mia'] and 'Di prima' in r, 'W16 mentre si cancella: la vecchia non si vede, e per ora resta', [a, r])
+    g.evaluate("() => { DB.segno = window.__s; }"); a = g.evaluate(ELENCO); r = sorted(g.evaluate(CRUDO)); ok(a == ['Mia'] and r == ['Di dopo', 'Mia'], 'W16 finita la cancellazione, la vecchia va via', [a, r]); c.close()
     # W6 il browser risponde QuotaExceededError (simulato: la quota finta di Chromium non vale per IndexedDB, misurato il 26/12)
     # 27/12: si annulla in una microtask, prima che la transazione possa chiudersi. Con setTimeout(0) WebKit a volte aveva già scritto (CI 74b6ddbb); con 60 ms cadeva uguale in Chromium: [True, [1, 0]]
     c = contesto(); g = apri(c)
@@ -74,5 +81,14 @@ with sync_playwright() as p:
     w.evaluate("async () => { await ChatWind.cancella(); await ChatWind.elenco(); }"); ok(w.evaluate(PERSA) is False, 'W15 cancellate dalla persona: nessun avviso'); w.close()
     g.evaluate("() => { __pieno = 'chat'; __no = 0; }"); r = g.evaluate(SALVA, ['Non ci sta', 8, 200]); n = g.evaluate('() => __no'); ok(r[0] is False and n == 3, 'W6 una chat che non ci sta: prova a tenerne meno, poi dice di no, senza errori', [r, n])
     g.evaluate("() => { __pieno = ''; }"); r = g.evaluate(SALVA, ['Ora sì', 2, 20]); ok(r[0] is True and len(g.evaluate(ELENCO)) == 1, 'W6 tornato lo spazio, si salva', r); c.close()
+    # W17 (27/12) le due cose insieme, che vengono da due rami diversi (segnalaPiena, 01-util.ts): lo spazio non basta nemmeno senza le chat, quindi cedono il posto E la frase approvata resta a schermo; tornato lo spazio, salva da sola
+    c = contesto(); g = apri(c); FRASE = "Memoria del dispositivo piena: non riesco a salvare qui le modifiche. Non chiudere l'app. Libera spazio e torna qui: si salvano da sole."
+    for i in range(3): g.evaluate(SALVA, ['Grossa %02d ' % i, 8, 2000])
+    prima = g.evaluate(CRUDO); g.evaluate("""() => { const o = IDBDatabase.prototype.transaction; window.__pieno = true;
+      IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); if (__pieno && a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(t, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); Promise.resolve().then(() => t.abort()); } return t; };
+      void Stato.salva({ id: 'ev-insieme', type: 'evento', updatedAt: 0, titolo: 'Da non perdere', inizio: '2027-01-12T10:00', fine: '2027-01-12T11:00' }); }""")
+    r = attesa(g.wait_for_function, "t => [...document.querySelectorAll('#avvisi .avviso')].some(x => x.dataset.testo === t)", arg=FRASE, timeout=8000); attesa(attendi_async, g, 'async () => !(await (' + CRUDO + ')()).length', timeout=5000); l = g.evaluate(CRUDO); n = g.evaluate("() => Stato.nonSalvati"); a = g.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.dataset.testo)")
+    ok(len(prima or []) == 3 and not l, 'W17 disco pieno: le chat hanno ceduto il posto', [prima, l]); ok(r and FRASE in a and n == 1, 'W17 e nello stesso momento la frase dice di non chiudere l’app', [a, n])
+    g.evaluate("() => { __pieno = false; }"); r = attesa(g.wait_for_function, "() => Stato.nonSalvati === 0 && !/torna qui/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=25000); ok(r and g.evaluate("async () => !!(await DB.uno('ev-insieme'))"), 'W17 tornato lo spazio la modifica si salva da sola e la frase sparisce', a); c.close()
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); raise SystemExit(1 if err else 0)

@@ -2,13 +2,13 @@
 // Un archivio a parte ('imc-chat'), non record: così non entrano in Drive, nella sincronizzazione né nel backup, e non tolgono posto alla copia d'emergenza (localStorage).
 // Lo svuota Privacy con gli altri archivi («Esci e cancella», «Cancella i dati», cambio di account); a memoria piena lo toglie segnalaPiena: prima vengono le modifiche.
 interface MessaggioW { role: 'user' | 'assistant'; content: string }
-/** `chi` = impronta dell'account ('' = nessuno); `e` = l'ultima cancellazione dei dati quando la finestra è nata: una rimasta indietro scrive un valore vecchio, e quella chat non si mostra più. */
+/** `chi` = impronta dell'account ('' = nessuno); `e` = l'epoca dei dati (DB.epoca, R44) quando la finestra è nata: una rimasta indietro scrive un valore vecchio, e quella chat non si mostra più. */
 interface ChatW { id: string; chi: string; e: number; quando: number; t: string; m: MessaggioW[] }
 /** La chat aperta: `quando` e `fin` = com'era all'ultimo salvataggio (data, numero di messaggi). */
 interface ChatOra { id: string; quando: number; fin: number; m: MessaggioW[]; /** di chi era quando è cominciata */ di?: string | null }
 const ChatWind = (() => {
   const NOME = 'imc-chat', QUANTE = 30, MESSAGGI = 40, PER_CHAT = 16000, TUTTE = 200000, CONTESTO = 6000;
-  const segno = () => typeof DB === 'undefined' ? 0 : DB.segno()?.t || 0, nata = segno();   // si legge al caricamento, mai dopo: una finestra ferma mentre un'altra cancella deve tenere il valore vecchio (chat_wind W5). La guardia serve ai test che caricano il pezzo da solo
+  const segno = () => typeof DB === 'undefined' ? 0 : DB.segno()?.t || 0, nata = segno(), ep = typeof DB === 'undefined' ? 0 : DB.epoca;   // si legge al caricamento, mai dopo: una finestra ferma mentre un'altra cancella deve tenere il valore vecchio (chat_wind W5). La guardia serve ai test che caricano il pezzo da solo
   /** null = adesso non si può dire di chi sono: chi è uscito senza cancellare le ritrova quando rientra. */
   const chi = (): string | null => { const a = Privacy.accLocale(); return !a ? '' : (Drive.stato.email || '').toLowerCase() === a ? hashEmail(a) : null; };
   /** Dentro Claude non è dimostrato che i dati restino da un'apertura all'altra: lì niente chat salvate. */
@@ -21,9 +21,10 @@ const ChatWind = (() => {
   });
   /** '1' = qui c'erano chat; '2' = non ci sono più e nessuno le ha cancellate: le ha tolte segnalaPiena. Resta '2' finché la persona non lo legge. */
   const K = 'imc-wind-c', stato = () => localStorage.getItem(K), segna = (v: string) => { try { localStorage.setItem(K, v); } catch (_) { /* pieno: come senza segno */ } };
-  /** Le chat di chi c'è adesso, dalla più nuova. Le altre sono rimaste indietro (un altro account, dati già cancellati): via. */
+  /** Le chat di chi c'è adesso, dalla più nuova. Le altre sono rimaste indietro (un altro account, dati già cancellati): via. L'epoca è un orario che cresce: se la chat è più nuova
+   *  indietro ci sono io, e non la tocco; mentre qualcuno cancella non si toglie niente, perché se rinuncia torna l'epoca di prima (W16). */
   const mie = (s: IDBObjectStore, f: (l: ChatW[]) => void): void => { const di = chi(), q = s.getAll(); q.onsuccess = () => { const l: ChatW[] = [];
-    for (const r of q.result as ChatW[]) if (r.e === nata && (!r.chi || r.chi === di)) l.push(r); else s.delete(r.id); if (q.result.length) { if (!l.length && stato() === '1') segna(''); } else if (stato() === '1') segna('2'); f(l.sort((a, b) => b.quando - a.quando)); }; };
+    for (const r of q.result as ChatW[]) if (r.e === ep && (!r.chi || r.chi === di)) l.push(r); else if (r.e <= ep && !DB.segno()?.corso) s.delete(r.id); if (q.result.length) { if (!l.length && stato() === '1') segna(''); } else if (stato() === '1') segna('2'); f(l.sort((a, b) => b.quando - a.quando)); }; };
   const lunga = (m: MessaggioW[]) => m.reduce((n, x) => n + x.content.length, 0);
   /** Gli ultimi messaggi entro un numero e una lunghezza; si comincia sempre da una domanda. */
   function ultimi(m: MessaggioW[], quanti: number, car: number): MessaggioW[] {
@@ -37,7 +38,7 @@ const ChatWind = (() => {
       let r: ChatW | undefined;
       await tx(s => mie(s, l => {
         const v = l.find(x => x.id === c.id), altra = !!c.quando && v?.quando !== c.quando, m = ultimi(altra && !v && stato() !== '2' ? c.m.slice(c.fin) : c.m, MESSAGGI, PER_CHAT); if (!m.length) return;
-        r = { id: altra || !c.id ? 'cw-' + uid() : c.id, chi: chi() || '', e: nata, quando: Date.now(), t: (!altra && v?.t || m[0].content).slice(0, 80), m };
+        r = { id: altra || !c.id ? 'cw-' + uid() : c.id, chi: chi() || '', e: ep, quando: Date.now(), t: (!altra && v?.t || m[0].content).slice(0, 80), m };
         let tot = lunga(m); l.filter(x => x.id !== r!.id).forEach((x, i) => { if (i > quante - 2 || (tot += lunga(x.m)) > TUTTE) s.delete(x.id); }); s.put(r);
       }));
       if (r && stato() !== '2') segna('1'); if (r) Object.assign(c, { id: r.id, quando: r.quando, fin: n }); return true;

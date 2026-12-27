@@ -37,7 +37,8 @@ const Privacy = (() => {
   // SENSIBILI = segreti e tracce dell'account (via anche con «Esci soltanto»); al cambio account o con
   // «Esci e cancella» va via tutto tranne le preferenze del dispositivo in TIENI.
   const SENSIBILI = ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave', 'imc-ai-uso', 'imc-gcal-inviati', 'imc-claude-chiave', 'imc-claude-uso'];
-  const TIENI = new Set([KDEV, KRESTO, 'imc-svuotato', 'imc-records', 'pref-mano', 'imc-quiz-modo', 'imc-rami']);
+  // 'imc-non-salvati': la svuota già Stato.svuotaLocale; ciò che c'è dopo l'ha appena messo un'altra finestra, e va nel cestino di chi l'ha scritto (27/12)
+  const TIENI = new Set([KDEV, KRESTO, 'imc-svuotato', 'imc-records', 'imc-non-salvati', 'pref-mano', 'imc-quiz-modo', 'imc-rami']);
   /** Toglie da localStorage le chiavi dell'account. tutto=false: solo SENSIBILI. Restituisce quante ne ha tolte. */
   function pulisciLocalStorage(tutto: boolean): number {
     const via: string[] = [];
@@ -92,12 +93,12 @@ const Privacy = (() => {
     if (!e || chi !== hashEmail(e)) return false; localStorage.removeItem(KRESTO); return true;
   });
   /** Tutto ciò che appartiene all'account precedente, su questo dispositivo. `seSi`: ultimo controllo; `poi`: dopo si ricarica la pagina (Stato.svuotaLocale); false = non si è cancellato niente. */
-  const svuotaAccount = (seSi?: () => boolean, poi = false): Promise<boolean> => solo(() => svuota(seSi, poi)).catch(e => { if (poi && localStorage.getItem(KVIA)) location.reload(); throw e; });   // errore a dati già cancellati: riaprendo si finisce (qui non si salva più niente)
+  const svuotaAccount = (seSi?: () => boolean, poi: boolean | 'cambio' = false): Promise<boolean> => solo(() => svuota(seSi, poi)).catch(e => { if (poi && localStorage.getItem(KVIA)) location.reload(); throw e; });   // errore a dati già cancellati: riaprendo si finisce (qui non si salva più niente)
   /** Una cancellazione alla volta fra tutte le finestre: la seconda si ricarica mentre la prima finisce, vedeva il segno e ricominciava da capo. Se il browser non ha i lucchetti si va avanti senza. */
   async function solo<T>(f: () => Promise<T>): Promise<T> {
     let mio = false; try { return await navigator.locks.request(KVIA, () => { mio = true; return f(); }) as T; } catch (e) { if (mio) throw e; return f(); }
   }
-  async function svuota(seSi?: () => boolean, poi = false): Promise<boolean> {
+  async function svuota(seSi?: () => boolean, poi: boolean | 'cambio' = false): Promise<boolean> {
     // 25/12: gli archivi sono cinque e l'app può chiudersi a metà: il segno KVIA, scritto dopo l'ultimo sì, dice che c'è da finire (finisci). Lo toglie l'ultimo passo, con accLocale: prima, l'account dopo trovava registrazioni e PDF
     const segna = () => { try { localStorage.setItem(KVIA, String(Date.now())); } catch (_) { /* pieno: come senza segno */ } return true; };
     if (!seSi) segna();
@@ -128,7 +129,7 @@ const Privacy = (() => {
         for (let i = 0; !svuotato; i++) {   // un no all'ultimo controllo: si riguarda, e `cambio` dice che cosa c'è
           if (Aggiornamento.aperto()) throw Error('Prima di cambiare account salva o chiudi quello che hai aperto.');
           await Proteggi.cambio(prec); if (i > 5) throw Error('I dati su questo dispositivo NON sono stati cancellati. Riprova.');   // ogni volta qualcosa cambia: non si gira per sempre
-          svuotato = await svuotaAccount(() => !Drive.nonSpediti(prec) && !Proteggi.registra() && !Aggiornamento.aperto(), true);
+          svuotato = await svuotaAccount(() => !Drive.nonSpediti(prec) && !Proteggi.registra() && !Aggiornamento.aperto(), 'cambio');
         }
       } finally { fermaTocchi(false); }
     }   // D: si ferma se qualcosa del precedente è solo qui

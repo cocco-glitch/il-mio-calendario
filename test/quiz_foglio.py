@@ -12,8 +12,11 @@ def ok(c, m):
 srv, base = servi(); URL = ruolo_url(base + 'index.html', 'owner')
 CSS = "[...document.styleSheets].some(s => /quiz-sessione/.test(s.href || ''))"
 # alla prima domanda: c'è lo stile? quanto è alta la testata? e quanto dopo il tocco
+# 26/12: si legge nell'istante in cui la domanda entra nella pagina, non al primo fotogramma. Subito dopo arriva quiz-pilota.js: sposta la domanda di 9 px e la fa entrare
+# (301 → 320 → 310), anche col foglio pronto. Se il pezzo batteva il primo fotogramma si leggeva 320 (rosso in CI: «301 → 310; pronto 320 → 310»)
 SPIA = """() => { window.__p = null; const t0 = performance.now(), alta = () => Math.round(document.querySelector('.qz-domanda').getBoundingClientRect().top);
-  const f = () => { if (document.querySelector('.qz-domanda')) { __p = { stile: %s, alta: alta(), ms: Math.round(performance.now() - t0) }; window.__alta = alta; } else requestAnimationFrame(f); }; f(); }""" % CSS
+  const f = () => { if (!document.querySelector('.qz-domanda')) return false; __p = { stile: %s, alta: alta(), ms: Math.round(performance.now() - t0) }; window.__alta = alta; return true; };
+  if (!f()) new MutationObserver((_, o) => { if (f()) o.disconnect(); }).observe(document.body, { childList: true, subtree: true }); }""" % CSS
 APRI = """() => { const t = trovaScheda('C-3.1.1-1'); window.__fatto = false; void QuizApp.apri(t.pk, t.m, t.micro, t.s, () => [{ id: 'fg', sk: t.s.id, t: 'mcq', lv: 'Sbarramento', q: 'Quanta energia?', o: ['10', '20', '30', '40', '50'], e: 'Dieci.' }], { occh: 'Prova', titolo: 'Quiz', modo: 'neuro', verifica: true }).then(() => { __fatto = true; }); }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -31,7 +34,8 @@ with sync_playwright() as p:
     def misura(pronto):
         tenute = []; pg = pagina(lambda pg, r: r.continue_() if pronto else tenute.append(r))
         if pronto: pg.evaluate("() => new Promise(ok => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'quiz-sessione.css'; l.dataset.quizSessione = '1'; l.onload = ok; document.head.append(l); })")
-        x = quiz(pg, () if pronto else tenute); pg.wait_for_function('() => ' + CSS); pg.wait_for_function(FERMO); x['poi'] = pg.evaluate('__alta()'); fine(pg); return x
+        x = quiz(pg, () if pronto else tenute); pg.wait_for_function('() => ' + CSS); pg.wait_for_selector('.qz-carta.qz-entra'); pg.wait_for_function(FERMO); x['poi'] = pg.evaluate('__alta()'); fine(pg); return x
+    # `poi` si legge a ingresso cominciato e finito: prima di quiz-pilota.js è tutto fermo, ma non è la posizione finale
     # il confronto è col foglio già pronto: 9 px di assestamento ci sono anche lì e non vengono dal foglio
     r, x = misura(True), misura(False)
     ok(x['stile'] and (x['alta'], x['poi']) == (r['alta'], r['poi']), 'A foglio lento: la prima domanda sta dove sta col foglio già pronto (stile %s, %d → %d px; pronto %d → %d; %d ms)' % (x['stile'], x['alta'], x['poi'], r['alta'], r['poi'], x['ms']))
