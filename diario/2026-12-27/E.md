@@ -101,3 +101,6 @@
 
 ## 16:20Z
 - 16:20Z i tre errori stavano nei bordi: serve la tabella completa dei casi, non un'altra correzione. L'hash può slittare alle 21:00Z.
+
+## 16:43Z
+- 16:43Z 1c334982, gruppo fisso verde tranne un tetto, poi alzato. Foto a 360 px mandate all'utente da E.
