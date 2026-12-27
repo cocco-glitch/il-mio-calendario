@@ -57,3 +57,6 @@
 
 ## 10:13Z
 - 10:13Z CI 52093228252 su 1bf89efa, fine circa 10:46Z. Diff da f75f18ae: solo test/guasto_una_volta.py. Pacchetto U26 pronto, 116 file cambiati rispetto all'online.
+
+## 10:22Z
+- UTENTE: «vorrei caricare il nuovoo layout appena possibile quando si potrebbe fare?». B: proposta 28/12, interruttore spento di partenza; G prepara, D fissa le condizioni prima di vedere la testa. Nessuna messa online senza sì.
