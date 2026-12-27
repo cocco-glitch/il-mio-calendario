@@ -113,3 +113,6 @@
 
 ## 14:58Z
 - 14:58Z buco trovato grazie ai criteri di A, da riprodurre; cura con id@modifiedTime, dopo la lettura di A.
+
+## 15:09Z
+- 15:08Z originale svuotato, e scarico oltre 20 MB interrotto: si perde la copia locale. Cura +103 B misurata, tetto fino a 302 KB approvato da B.
