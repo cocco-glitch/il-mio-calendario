@@ -118,3 +118,6 @@
 
 ## 15:14Z
 - 15:13Z rischio più grave da provare per primo: secondo account che entra subito. Condizioni di B: nessuna ricarica che perda registrazioni, testi, modifiche o quiz; niente cicli.
+
+## 15:43Z
+- 15:43Z rilettura solo alla nascita; prima della sync fermarsi e ricaricare; controllo prima di spedire.
