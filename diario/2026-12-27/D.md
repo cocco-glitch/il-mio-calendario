@@ -8,3 +8,6 @@
 
 ## 00:54Z
 - 00:54Z D: soglie di R46 (foglio «Ricalcola») fissate senza aprire il codice.
+
+## 01:23Z
+- 01:23Z D: banco R46 pronto; controllo positivo online 12/12. Trovato: dopo un errore di calcolo «Conferma» salva il conto precedente, 4/4. Soglia e2 aggiunta a codice chiuso.
