@@ -41,3 +41,6 @@
 ## 05:39Z
 - 05:39Z D: R44, R46, R47, R49 sì; complessivo sì per il codice dell'app; per 98b75a8e dopo diff, dist e CI verde. E13 superata e dichiarata.
 - B: R63 a F come ricerca, numeri di gcal_interrotto mandati a D.
+
+## 05:53Z
+- 05:53Z D: diff e dist controllati, prova curata 6 su 6. Dopo l'uscita: confronto dei file del sito, aggiornamento dalla versione vecchia, uso senza rete.
