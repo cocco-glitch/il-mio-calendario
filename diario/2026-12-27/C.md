@@ -107,3 +107,6 @@
 - 13:39Z 3b0367c5 su GitHub, pre-push verde (345 s). L'impronta diversa era solo un commento.
 - R55 = 6c5487f9 in locale: conflitti solo in tre elenchi; app.js 308.494 B, 14 oltre il tetto attuale.
 - Scheda tocchi: 79 prove su 744 esposte, rischio basso (0 su oltre 1.000 qui, 1 in CI).
+
+## 13:58Z
+- 13:58Z 79e03555, nessun conflitto. Dopo uscita 3 e layout C unisce R55, R71 e la prova di R70 in una testa sola.
