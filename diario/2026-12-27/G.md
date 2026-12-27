@@ -122,3 +122,6 @@
 
 ## 14:36Z
 - 14:35Z testa ferma su GitHub, pre-push verde; livelli.py: 3.024 schermate tutte OK. CI in corso.
+
+## 14:57Z
+- 14:57Z nessuna schermata vuota: la sezione torna a quella vecchia, nessun dato toccato. B: niente file condivisi, per non rischiare di riscrivere record. Niente push, previsto 15:45Z.
