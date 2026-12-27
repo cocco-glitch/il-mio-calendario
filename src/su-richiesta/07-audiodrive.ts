@@ -5,13 +5,14 @@ const AudioDrive = (() => {
   type Su = { size?: string; trashed?: boolean; sha256Checksum?: string } | null;
   /** Aggiorna la scheda riletta adesso (può essere cresciuta); false se non c'è più. */
   const segna = async (id: string, piu: Partial<RegAudio>) => { let c = false; const si = await Proteggi.negozio('readwrite', r => { const q = r.get(id); q.onsuccess = () => { if (q.result) { c = true; r.put({ ...q.result, ...piu }, id); } }; }); return c && si !== undefined; };
+  // a pezzi (improntaPdf), solo quando serve il confronto: l'audio intero in memoria poteva far chiudere l'app su iPhone, e la copia riparte a ogni apertura
+  const conta = (b: Blob) => caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined').then(() => improntaPdf(b.stream(), b.size));
   /** true = su Drive c'è, identica. */
   async function una(D: typeof Drive, cart: string, m: RegAudio): Promise<boolean> {
     const z = await Proteggi.negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~')));
     if (!z || z.length < m.n) return false;   // cancellata nel frattempo, o archivio che non si legge: 0 byte prendevano il posto della copia buona
     const b = new Blob(z, { type: m.tipo }); let mia = '';
-    // a pezzi (improntaPdf), solo quando serve il confronto: l'audio intero in memoria poteva far chiudere l'app su iPhone, e la copia riparte a ogni apertura
-    const sha = async () => mia ||= await caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined').then(() => improntaPdf(b.stream(), b.size));
+    const sha = async () => mia ||= await conta(b);
     const nome = (m.nome + ' ' + m.quando.slice(0, 16).replace('T', ' ')).replace(/[\\/:*?"<>|]/g, '-') + '.' + (m.tipo.split('/')[1] || 'm4a').split(';')[0];
     let id = m.drive, usato = !!m.driveN;   // usato: quell'id ha già avuto un file, e non si può riprendere
     for (let giro = 0; giro < 3; giro++) {
@@ -20,7 +21,7 @@ const AudioDrive = (() => {
       // Dal secondo giro il file l'abbiamo appena scritto noi: se l'impronta non torna si rimanda lì
       if (su && !su.trashed && +su.size! === b.size) {
         if (su.sha256Checksum) { if (!giro && su.sha256Checksum !== await sha()) su.trashed = true; }
-        else if (!m.mis && b.size < 2e7) { await sha(); const x = await D.scaricaBlob(id!); if (await improntaPdf(x.stream(), x.size) !== mia) su.trashed = true; }
+        else if (!m.mis && b.size < 2e7) { if (await conta(await D.scaricaBlob(id!)) !== await sha()) su.trashed = true; }
       }
       const c = su && !su.trashed && !(+su.size! > b.size);
       // R60 (27/12): più lunga di questa = un altro audio, non la sua copia. Si lascia lì e se ne fa una uguale accanto: valeva «copiata», e chi cancellava perdeva quella di qui senza domanda
@@ -40,7 +41,7 @@ const AudioDrive = (() => {
    *  «copiata» basta, per togliere l'ultima copia no. Se Drive non risponde lancia. */
   const mie = new Map<string, string>();   // l'impronta di qui, una volta per apertura (chi esce ricontrolla a ogni giro)
   async function impronta(k: string, b: Blob): Promise<string> {
-    if (!mie.has(k)) { await caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined'); mie.set(k, await improntaPdf(b.stream(), b.size)); }
+    if (!mie.has(k)) mie.set(k, await conta(b));
     return mie.get(k)!;
   }
   async function vera(D: typeof Drive, m: RegAudio, l: Map<string, Su>): Promise<boolean> {
