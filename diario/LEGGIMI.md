@@ -57,3 +57,5 @@ Un errore in una funzione obbliga a rivedere **tutto il sistema a cui appartiene
 3. Solo le voci approvate vanno da B nell'handoff e nella bacheca su Drive. Il diario resta come storico.
 
 **27/12, 09:44Z: l'utente è tornato («eccomi dammi il resoconto»). La modalità notte è finita: per pubblicare serve di nuovo il suo sì esplicito.** Chiesti: uscita 2, uscita 3 (registrazioni), fine del quiz con cinque pulsanti.
+
+**27/12, dopo le 09:52Z: UTENTE «continua», dopo «sì a tutte e tre, pubblica solo se è tutto verde».** Vale per: 1) uscita 2 su sito e app dentro Claude; 2) uscita 3 (registrazioni), dopo la 2; ognuna SOLO con CI tutta verde sull'hash esatto, sì di D e pacchetto identico; 3) fine del quiz con cinque pulsanti, sul ramo di G. Il layout nuovo resta fuori da main.

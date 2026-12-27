@@ -51,3 +51,6 @@
 ## 09:47Z
 - 09:44Z UTENTE: «eccomi dammi il resoconto». Resoconto dato, tre domande in attesa. Fine della modalità notte.
 - 09:46Z CI di f75f18ae: guasto_una_volta rossa nel gruppo 5/6. Uscita ferma; a C la causa, sì di D sospeso.
+
+## 09:53Z
+- UTENTE: «sì a tutte e tre, pubblica solo se è tutto verde», interrotto, poi «continua». B → G: fine del quiz dopo le prove dell'unione. B → E: uscita 3 autorizzata alle stesse condizioni.
