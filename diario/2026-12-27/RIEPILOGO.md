@@ -40,3 +40,8 @@
 - 13bf0f17: CI tutta verde, con le sei schermate anche in WebKit. livelli.py 3.024 schermate a posto.
 - Quattro suggerimenti che coprivano avvisi, curati dopo; unione a secco con 98b75a8e: 5 conflitti risolti, app.js +87 B solo sul ramo di G.
 - Mancano: fine del quiz (risposta 1), unione vera, prova dentro Claude; D guarda gli avvisi a schermo.
+
+## Aggiornamento delle 08:14Z
+- Uscita 2: 463fae0f intermedia; la causa vera del rosso non erano i 2 s (4-27 ms in WebKit) ma una scrittura in volo. Secondo commit di F in arrivo; online fra le 11:00 e le 12:00 italiane.
+- Da dire: dopo «Cancella i dati» riaprire l'app una volta, così sparisce anche l'eventuale copia lasciata da una seconda finestra.
+- Uscita 3 (registrazioni): portata su 463fae0f, 61 su 61; chiesto il sì all'utente dalle 06:45Z.
