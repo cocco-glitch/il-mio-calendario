@@ -75,3 +75,7 @@
 
 ## 08:21Z
 - 08:20Z F: quattro strade coperte (volo, epoca, editor, ricarica); «Cancella i dati» 0 residui anche con scritture ogni 5 ms; una casella impossibile spiegata. «Drive is not defined» ancora da nominare.
+
+## 08:29Z
+- 08:28Z F: date pari nello stesso millisecondo, riprodotto; griglia completa 3 ordini per 13 stati per 3 giri partita; «Drive is not defined» non riprodotto in 600 ricariche.
+- B: cura di A nell'uscita 2; testa finale = F + A + E sopra 463fae0f, una spinta sola.
