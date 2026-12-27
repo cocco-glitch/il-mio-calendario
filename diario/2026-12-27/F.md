@@ -72,3 +72,6 @@
 ## 08:01Z
 - 08:01Z F: cestino 4-27 ms in WebKit, ipotesi dei 2 s smentita; perdita muta con la scrittura in volo, 5 su 5.
 - B: l'uscita aspetta il secondo commit; griglia di tutti gli ordini prima della consegna; bundle a C per non perdere 43 minuti. Online non prima delle 10:00Z.
+
+## 08:21Z
+- 08:20Z F: quattro strade coperte (volo, epoca, editor, ricarica); «Cancella i dati» 0 residui anche con scritture ogni 5 ms; una casella impossibile spiegata. «Drive is not defined» ancora da nominare.
