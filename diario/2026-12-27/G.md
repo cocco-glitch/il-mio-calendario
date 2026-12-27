@@ -40,3 +40,7 @@
 
 ## 04:24Z
 - 04:24Z G: «padronanza» indica due cose; la seconda (una risposta certa e giusta) cambia nome dopo l'11/01, R59.
+
+## 04:53Z
+- 04:53Z G: S11 chiusa coi numeri; chat_wind dimostrata col ritardo; 1dda85ae cura un suggerimento che copriva un avviso di accesso. controlla.py cambiato dopo un rosso: lo giudica D.
+- B: R62 in lista, memoria piena in Safari mai provata nell'app di oggi.
