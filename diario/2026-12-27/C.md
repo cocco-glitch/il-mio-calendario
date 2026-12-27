@@ -22,3 +22,7 @@
 ## 02:53Z
 - Tarature della sola online, Errori / Oggi in ms: 01:46 216-231/134-134; 01:50 230-219/137-141; 01:56 295-315/175-166; 02:01 273-296/158-174; 02:06 290-297/188-183; 02:12 280-276/164-162; 02:17 267-270/158-147; 02:22 255-266/150-169; 02:27 283-291/174-184; 02:32 253-256/146-140; 02:37 214-229/133-130; 02:41 228-232/133-134; 02:46 152-148/98-96; 02:47 148-148/96-96.
 - 02:47Z C: unica spinta di 60da1b87 partita secondo la regola; velocità verde alla misura 1 di 3. Fine attesa 03:30Z.
+
+## 03:02Z
+- 03:02Z C: contenitore riavviato alle 02:58Z, spinta interrotta; prima c'era già un rosso in gcal_interrotto. Da solo 3 su 3, con carico 3 su 3. Non rispinge da solo.
+- B: numeri fissati prima (30+30+30 giri sotto carico); con zero rossi si spinge ma non si pubblica di notte. F prova la stessa cosa senza la modifica di C.
