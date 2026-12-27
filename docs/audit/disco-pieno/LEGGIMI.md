@@ -1,5 +1,10 @@
 # Disco pieno davvero (26/12/2026, Chromium su Linux, disco da 60 MB)
 
+> **27/12: i numeri qui sotto valgono solo per Chromium 159.** Con la 153 (e la 158, provata da D) dopo un disco pieno **l'archivio locale sparisce**, copie automatiche comprese, quando la pagina resta chiusa qualche secondo o il browser si riavvia. `confronto.py`, 5 giri per caso, uguale in ae34fe4f e 749e51c2:
+> libera e torna nell'app → tutto riletto dal disco, poi sparito al 1° riavvio; libera e chiude → sparito al 2°; record da 4 MB con 1 MB libero → tutto salvo.
+> Dai LOG del browser: resta una riga a metà in `000003.log`, la 153 continua a scrivere in coda («Reusing old log») e alla riapertura crea un archivio nuovo; la 159 travasa in un file nuovo. **Con Drive sincronizzato prima di chiudere torna tutto**, 21 record su 21, 5 giri su 5.
+> A disco del tutto pieno la 153 dà `UnknownError` anche alla riapertura: la frase «memoria piena» non esce. Scrivere e togliere 4 MB per far cambiare file non ha funzionato (0 su 5).
+
 | Spazio libero | Modifica | A disco pieno, poi si chiude e si riapre |
 |---|---|---|
 | 0 byte | 1 KB | salva, 3 su 3 (copia d'emergenza) |
