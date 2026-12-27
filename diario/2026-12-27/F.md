@@ -54,3 +54,6 @@
 
 ## 06:24Z
 - 06:24Z F: copia sincrona firmata prima dell'attesa; 15 su 15 nei cinque casi, 2 elementi, frase completa. Ora modifiche arrivate durante l'attesa, disco lento, conferma prima di buttare, ordine con la pulizia. B: tetto di app.js fino a 301,25 KB se serve; hash a C e D appena il codice è fermo.
+
+## 06:37Z
+- 06:36Z F: tutti i punti in un ramo solo; +139 B in app.js, tetto a 301,25 KB deciso da B. R67: svuotamento oltre 4,5 s, difetto già online, si guarda dopo la consegna.
