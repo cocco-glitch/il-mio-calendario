@@ -88,3 +88,6 @@
 
 ## 09:19Z
 - 09:19Z F: CI 52086083114, Fumo WebKit verde; 4 casi su 28 col segno prima. B: controllo negativo in parallelo, D giudica C10.
+
+## 09:26Z
+- 09:26Z F: e40b6e88, circa 21 minuti; conta a parte la modifica in volo (Chromium: persa 3 su 4, 2 su 4, 0 su 4 con la cura). R63: rimedio trovato ma con un difetto fra 5 e 8 MB liberi.
