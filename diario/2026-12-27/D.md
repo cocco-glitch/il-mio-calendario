@@ -95,3 +95,7 @@
 
 ## 13:31Z
 - 13:31Z NO a 54acdb32 finché non si misura l'app vera su WebKit con profilo su disco e su 1bf89efa. In Chromium finora tutto buono, conto completo in arrivo.
+
+## 14:02Z
+- 14:02Z e51bfca0: SÌ, valido solo se la CI 52118753014 è tutta verde, WebKit compreso. Soglia «0 persi» NON raggiunta nel caso R71 (uguale online).
+- Layout 38f2a91d: verdetto previsto 18:30Z, circa un'ora in più per ogni rosso. Solo archivi inventati, mai i dati dell'utente.
