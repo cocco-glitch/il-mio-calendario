@@ -79,3 +79,6 @@
 
 ## 09:15Z
 - 09:15Z G: 5f7238b4 + f75f18ae, 5 conflitti previsti risolti, compila; app.js 308.517 B. B: sì a 301,5 KB solo sul ramo di G. Prove mirate fino alle 09:50Z; spinta dopo l'uscita 2 online.
+
+## 10:00Z
+- 09:59Z G: finequiz-rami.js 5.334 B, 0 B in app.js; B: tetto 5,5 KB solo sul suo ramo. Menu ⋯ in alto con Calcolo, Note e Domande; ramo «Blocco note, 5 min» / «Flashcard o appunti»: da far approvare all'utente con le foto (circa 11:00Z). Prove dell'unione: 0 rossi finora.
