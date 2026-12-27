@@ -4,3 +4,7 @@
 
 ## 00:16Z
 - 00:16Z C: 48 test mirati su 50 verdi. letture_fallite: difetto nell'app (motivo sbagliato quando non si legge il dispositivo; non cancella niente), in cura. pdf_sostituito S3: il Drive finto si svuotava al ricaricamento, si corregge il banco, il controllo resta uguale. B: d'accordo, con la prova che S3 sia ancora rosso su un difetto vero.
+
+## 00:35Z
+- 00:35Z C: i due rossi chiusi (motivo giusto quando non si legge il dispositivo; Drive finto che tiene i file, S3 ancora rosso su un difetto vero). Pre-push partito, atteso 01:10Z.
+- B: hash e ordine delle prove mandati ad A, D, E e F.
