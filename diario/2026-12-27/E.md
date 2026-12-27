@@ -79,3 +79,6 @@
 ## 14:18Z
 - 14:18Z R71 = c9b0b172, prove rosse prima e verdi dopo; aspetta il testo.
 - R72: annullare la revisione di un audio solo in memoria lo perde senza domanda, 3 su 3, già online.
+
+## 14:41Z
+- 14:40Z 18b75056: «Annulla» tiene audio e trascrizione. La ✕ della pillola con l'audio solo in memoria non chiede: entra nella stessa cura. Tetti approvati da B.
