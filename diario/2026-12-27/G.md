@@ -152,3 +152,6 @@
 
 ## 18:59Z
 - 18:59Z G, sì di B: dopo «Esci» SENZA cancellare la chat firmata resta salvata a nome di chi l'ha scritta (l'altro account non la vede). Si blocca solo la chat senza proprietario certo. Dopo «Esci e cancella» non deve tornare nulla.
+
+## 19:16Z
+- 19:16Z a spento: pixel 400/400, rete +1,50 s, C3 e A4 verdi. A3 (stessi record dopo 30 gesti) rosso per gli id casuali, anche su 38f2a91d che stamattina era verde. B: controllo main contro main.
