@@ -28,3 +28,6 @@
 
 ## 04:44Z
 - 04:45Z B: letti i numeri di WebKit su 74b6ddbb. S11 chiusa. chat_wind: a disco pieno le chat non cedono il posto, tre controlli rossi, causa a G.
+
+## 05:09Z
+- 05:10Z B: 749e51c2, gruppo 1/6, 132 su 133. ricalcola_ordine, caso del conto caduto: niente salvato, ma la prova è falsa per un'altra parte. Causa a C, uscita ferma, nessun rilancio a codice uguale.
