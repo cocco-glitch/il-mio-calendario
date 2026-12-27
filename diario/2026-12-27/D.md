@@ -132,3 +132,6 @@
 
 ## 22:11Z
 - 22:11Z SÌ su 5524d0af. Condizione: 60 giri WebKitGTK in parallelo a E, 0 ritorni.
+
+## 22:45Z
+- 22:45Z sito 396 file uguali, 0 diversi; aggiornamento 10/10 con 1 e 2 finestre, 0 persi, riapre senza rete. D fermo.
