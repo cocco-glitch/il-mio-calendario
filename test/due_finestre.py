@@ -5,6 +5,7 @@ si dice soltanto, nessuna copia; C l'avviso letto in ritardo da chi ha già canc
 F finestra ferma chiusa appena si sveglia; G copie d'emergenza lasciate dall'app di prima, senza firma: rientrano, ma non da un altro account;
 H scritte fra l'ultima rilettura e lo svuotamento, e cancellazione annullata;
 L (27/12) il cestino lento o che rifiuta: la finestra ferma si ricaricava dopo 2 s e le modifiche sparivano (rosso in CI, WebKit); ora passano dalla copia d'emergenza, anche quelle arrivate nell'attesa;
+M (27/12) già cancellati quando la finestra lo scopre: la scrittura ancora in volo, l'appunto aperto e ciò che si scrive mentre la pagina si ricarica sparivano, o si diceva di averli messi in «Copie automatiche» e non c'erano;
 I dopo una cancellazione, una finestra che non riesce ad aprire l'archivio (ripiego su localStorage) e una normale si sentono ancora.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
 import os, sys
@@ -87,6 +88,27 @@ def annullata_lenta(b):
     """Cancellazione annullata mentre il disco non risponde: la finestra ferma si ricaricava dopo 5 s e le modifiche sparivano."""
     s, ferma = due(b, 3600); ferma.evaluate("() => { const v = DB.salva; let n = 0; DB.salva = function (l) { return l.some(r => /di UNO/.test(r.titolo)) && n++ ? new Promise(() => 0) : v.call(DB, l); }; }"); s.a.evaluate("() => { const v = DB.apri; DB.apri = async function () { const r = await v.apply(DB); await new Promise(ok => setTimeout(ok, 2500)); return r; }; }")
     s.a.evaluate(CHIEDI); s.a.evaluate("() => Stato.svuotaLocale(() => false, 'cambio')"); d = tornata(s, ferma); ferma.evaluate('() => Stato.scritto()'); t = ferma.evaluate(DISCO, True); ok('NUOVO di UNO' in t and 'RISCRITTO di UNO' in t and d == '', 'L annullata col disco fermo: alla riapertura sono fra i dati, senza avvisi (%s)' % d); s.c.close()
+# Il segno in localStorage arriva prima del messaggio fra finestre, e la scrittura partita prima di saperlo resta in volo %d ms: l'ordine del rosso di WebKit in CI, qui forzato
+SEGNO_PRIMA = """{ const d = Object.getOwnPropertyDescriptor(BroadcastChannel.prototype, 'onmessage'); Object.defineProperty(BroadcastChannel.prototype, 'onmessage', { get() { return d.get.call(this); }, set(f) { d.set.call(this, this.name === 'il-mio-calendario' ? e => window.__prima ? setTimeout(() => f(e), 60) : f(e) : f); } }); }"""
+VOLO = """() => { const v = IDBObjectStore.prototype.get, g = Storage.prototype.getItem, vecchio = localStorage.getItem('imc-svuotato'); let sa = false; addEventListener('storage', e => { if (e.key === 'imc-svuotato') sa = true; }, true);
+  Storage.prototype.getItem = function (k) { return k === 'imc-svuotato' && !sa ? vecchio : g.call(this, k); };
+  IDBObjectStore.prototype.get = function (k) { const q = v.call(this, k); if (k !== '~epoca' || this.transaction.mode !== 'readwrite') return q; const t = this, fine = performance.now() + %d, r = {}; let x; q.onsuccess = function giro() { x ??= q.result; if (performance.now() < fine) { v.call(t, 'x').onsuccess = giro; return; } r.result = x; sessionStorage.volo = 1; r.onsuccess?.(); }; return r; }; }"""
+def segno_prima(b, cosa):
+    nuovo = b.new_context
+    def con(*a, **k): c = nuovo(*a, **k); c.add_init_script(SEGNO_PRIMA); return c
+    b.new_context = con
+    try: return due(b, 7000, cosa)   # 7 s: di là hanno già finito, e la finestra lo scopre a cose fatte
+    finally: b.new_context = nuovo
+@caso
+def volo(b):
+    s, ferma = segno_prima(b, SCRIVE[:-1] + " addEventListener('pagehide', () => void Stato.salva({ id: 'tardi', type: 'appunto', updatedAt: 0, titolo: 'TARDI di UNO', testo: '' })); }"); ferma.evaluate(VOLO % 20); entra_due(s); d = tornata(s, ferma)
+    ok(ferma.evaluate('() => sessionStorage.volo') == '1', 'M la scrittura è rimasta in volo, ed è finita prima della ricarica'); ok('3 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M in volo e durante la ricarica: si dice quante e dove (%s)' % d)
+    [sincro(s, q) for q in (s.a, ferma, s.a)]; ok('di UNO' not in s.su('due') and 'di UNO' not in s.a.evaluate(DISCO, True), 'M niente a DUE'); riprende(s, ferma, 'M', ['dopo', 'vecchio', 'tardi']); ok(not s.errori, 'M nessun errore di pagina %s' % s.errori[:2]); s.c.close()
+@caso
+def aperto(b):
+    """L'appunto aperto, scritto e non ancora salvato, è l'unica modifica: 4 record, perché la riga con « :: » fa anche una flashcard e i suoi due mazzi."""
+    s, ferma = segno_prima(b, "{ const t = document.querySelector('.appunto-testo'); t.value = %s; t.dispatchEvent(new Event('input', { bubbles: true })); }" % json.dumps(TESTO)); ferma.evaluate("() => apriAppunto({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: %s, testo: '' })" % json.dumps(TITOLO)); ferma.wait_for_selector('.appunto-testo'); ferma.evaluate(VOLO % 0); entra_due(s); d = tornata(s, ferma)
+    ok('4 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M appunto aperto: si dice che cosa e dove (%s)' % d); [sincro(s, q) for q in (s.a, ferma, s.a)]; ok('di UNO' not in s.su('due') and 'riga uno' not in s.a.evaluate(DISCO, True), 'M l’appunto aperto non va a DUE'); riprende(s, ferma, 'M appunto aperto:', ['dopo']); s.c.close()
 @caso
 def cancella(b):
     s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'B')
