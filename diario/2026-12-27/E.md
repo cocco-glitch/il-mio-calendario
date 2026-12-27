@@ -95,3 +95,6 @@
 
 ## 16:02Z
 - 16:01Z punto di E. Obiettivo hash 19:00Z. Al terzo rosso nuovo si riscrive il disegno, niente altre toppe.
+
+## 16:11Z
+- 16:11Z una frase invece di due. Spinta sul ramo di E autorizzata da B: solo la cura sopra 38f2a91d, R71 e R72 fuori.
