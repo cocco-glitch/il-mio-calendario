@@ -62,3 +62,6 @@
 
 ## 08:37Z
 - 08:37Z D: errore spiegato e chiuso, non è l'app. Banchi pronti; circa 45 minuti di macchina sulla testa finale, in parallelo alla spinta di C e alla CI.
+
+## 08:46Z
+- 08:46Z D: SÌ alla cura di A (03-copielocali.ts, impronta 06792c85): 105 su 105 nei casi d'orologio, due finestre 20 su 20, mai un falso «scritto». Non provato da D il tetto dei 4 MB. Per R44 aspetta il codice di F.
