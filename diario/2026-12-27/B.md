@@ -186,3 +186,6 @@
 
 ## 22:42Z
 - 22:42Z sito 127 su 127, 0 errori a 360 px; app dentro Claude 385 su 385. A D il confronto finale. C parte con l'uscita 2 solo dopo la percentuale dell'utente.
+
+## 22:43Z
+- UTENTE: «stiamo adesso all'85 vedi tu». Sotto l'86%: B dà il via a C, strada corta, lavorano solo C e poi D; a 90% ci si ferma. Tra 82 e 85 si è chiuso tutto il layout, quindi stima 2-3 punti.
