@@ -81,3 +81,6 @@
 
 ## 12:03Z
 - 12:02Z B: creata «Prova layout», privata, slug 1886c5da-bb7f-46f3-ba8d-be99f8201381, da 40de9d6b, 112 controlli su 112. In attesa della prova dell'utente sull'iPad.
+
+## 12:03Z
+- 12:04Z CI di 40de9d6b, Fumo WebKit rosso: rami_rotto usa una funzione solo di Chromium e non parte; altre 29 verdi, schermate del layout comprese. C4 (ritorno da solo al layout di prima) resta non misurato sul motore di Safari. A G, nell'unione.
