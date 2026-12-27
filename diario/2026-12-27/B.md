@@ -22,3 +22,6 @@
 
 ## 03:36Z
 - 03:37Z B: controllo; niente online. Si aspetta la correzione di gcal_interrotto e la spinta. Prossimo controllo 05:10Z.
+
+## 04:38Z
+- 04:42Z B: pacchetto costruito, 375 file, 116 cambiati, nessuno tolto; non pubblicato. Riletto il diff di scripts/prepush.py: stessi limiti, velocità per prima, rimisura solo se ogni rosso è «misura non valida»; nessun controllo tolto.
