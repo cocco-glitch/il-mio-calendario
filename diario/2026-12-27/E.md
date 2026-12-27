@@ -18,3 +18,6 @@
 
 ## 05:39Z
 - 05:39Z E: c88dbdea; l'app va per id. B: E spinge sul suo ramo dopo 98b75a8e, senza forzare, così A e D possono provarla.
+
+## 06:04Z
+- 06:04Z E: 58 su 58; caso raro chiuso fino a 20 MB. Resta: file da 20 MB in su senza impronta da Drive.
