@@ -115,3 +115,6 @@
 
 ## 15:12Z
 - 15:11Z 78a18760 in locale, 105 controlli. F dà a E la sua lettura di R73 e rilegge la cura.
+
+## 15:14Z
+- 15:13Z rischio più grave da provare per primo: secondo account che entra subito. Condizioni di B: nessuna ricarica che perda registrazioni, testi, modifiche o quiz; niente cicli.
