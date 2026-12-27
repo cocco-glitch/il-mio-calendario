@@ -70,3 +70,6 @@
 ## 08:04Z
 - 08:04Z G: 815 verdi, 3 rossi spiegati (due di peso, uno della prova pezzi_rete_cade), 69 minuti, Chromium.
 - B: la cura di pezzi_rete_cade entra nell'uscita 2; G passa a pillole e timer in locale.
+
+## 08:18Z
+- 08:17Z G: 5f7238b4 in locale, 13 prove Python verdi; testi-rami.js andrà circa 17 B oltre nell'unione (sì di B fino a 2,75 KB). Safari su V13 e VoiceOver non provati.
