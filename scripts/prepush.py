@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
-TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
+TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto, e per prime
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
 SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
@@ -177,6 +177,19 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
     return scelti, speso, punti, perche, toccati
 
 
+NON_VALIDA, GIRI = 'misura non valida', 3
+def velocita(voci, esegui):
+    """27/12 (B): i test di velocità girano per primi e da soli: in fondo, una macchina lenta si scopriva dopo 43 minuti di prove verdi. Limiti e confronto con la versione online sono quelli di sempre.
+    Si rimisura, fino a 3 volte in tutto, SOLO se ogni rosso è «misura non valida» (oltre il limite anche la versione online: è la macchina). Più lenti dell'online = rosso al primo colpo. Tre non valide = rosso."""
+    for t in voci:
+        for k in range(1, GIRI + 1):
+            r = esegui(t); righe = [x.strip() for x in (r.stdout + r.stderr).splitlines()]; rossi = [x for x in righe if re.search('FAIL|rror', x)]
+            if r.returncode == 0: print(f'  ok  {t} (misura {k} di {GIRI})', flush=True); break
+            print(f' FAIL {t} (misura {k} di {GIRI})\n' + '\n'.join('        ' + x for x in rossi or righe[-3:]), flush=True)
+            if k == GIRI or not rossi or not all(NON_VALIDA in x for x in rossi): return False
+    return True
+
+
 def main():
     args = sys.argv[1:]
     elenco = '--elenco' in args
@@ -222,9 +235,11 @@ def main():
         print('  ⚠ modifiche non committate: i test girano sui file come sono ora, non sui commit spinti')
     t0 = time.time()
     sfondo = dict(cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
-    tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
     if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
-        tsc.kill(); print('pre-push: ROSSO, la build non parte'); return 1
+        print('pre-push: ROSSO, la build non parte'); return 1
+    if not velocita([t for t in e2e if t in TEMPI], lambda t: subprocess.run([sys.executable, f'test/{t}.py'], capture_output=True, text=True, encoding='utf-8', cwd=RADICE)):
+        print(f'pre-push: ROSSO in {time.time() - t0:.0f} s — push fermato alla velocità, il resto non è girato.'); return 1
+    tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
     # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
     # 24/12: un test lungo di suo (e1_rotazione, 160 s) col limite di 120 s non poteva mai passare: il limite è il doppio della durata scritta, mai sotto 120 s. Uno appeso fallisce ancora
     env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
@@ -239,7 +254,7 @@ def main():
         print('  ok  tipi (tsc)')
     # 22/12: i test di velocità da soli, a test Node finiti: in parallelo misuravano il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
     # 23/12: anche chi ricostruisce dist-artefatto: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
-    tempi = [t for t in e2e if t in TEMPI] + [m + '.mjs' for m in mjs if m in ARTEFATTO]
+    tempi = [m + '.mjs' for m in mjs if m in ARTEFATTO]
     if tempi:
         rc |= subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(tempi))).returncode
     esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0
