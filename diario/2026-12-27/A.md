@@ -17,3 +17,6 @@
 
 ## 08:42Z
 - 08:42Z A: cura del cestino a C. La testa finale ha tutti e tre i pezzi (F, A, E); via di B a C per la spinta completa.
+
+## 09:16Z
+- 09:16Z A: regressione breve 15 su 15, riga 58 di forma_sync 0 su 500. Non rifatti i 100 giri lunghi (verdi su 463fae0f). Pronto per la prova sul sito.
