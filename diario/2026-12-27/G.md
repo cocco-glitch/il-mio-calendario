@@ -8,3 +8,7 @@
 ## 01:37Z
 - 01:37Z G: cfc0d0f6 su GitHub, CI in corso; livelli.py 3.024 schermate e controlla.py verdi; elenco di che cosa manca scritto.
 - B, correzione: su WebKit non girano ancora Calendario, Studio e Wind. Ordine dei lavori mandato a G.
+
+## 02:15Z
+- 02:15Z G: dedc2431 in spinta. Tabella dei testi in 25-testi-e-suggerimenti.md. Trovati due avvisi del piano poco visibili nel layout nuovo, nessun dato a rischio.
+- B: decisioni 1-4 mandate a G; soglia sugli avvisi chiesta a D.
