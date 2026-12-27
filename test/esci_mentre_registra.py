@@ -30,13 +30,14 @@ def caso(b, **x):
         if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
         s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
     return s, d
+SALVA = """async () => { for (let i = 0; i < 100; i++) { __r.requestData(); const l = await new Promise(async ok => { const q = (await dbAudio()).transaction('reg').objectStore('reg').getAll(); q.onsuccess = () => ok(q.result); }); if (l.some(m => m.n > 0)) return l.length; await new Promise(k => setTimeout(k, 50)); } return 0; }"""
 def restano(s, d, t, come):
     """La cancellazione non è avvenuta, si è detto perché, e la lezione arriva intera nell'archivio."""
     detto = attesa(lambda: s.a.wait_for_function("f => (document.querySelector('#avvisi')?.textContent || '').includes(f) || (Drive.stato.messaggio || '').includes(f)", arg=FRASE, timeout=20000))
     ok(detto, t + ', %s: si ferma e lo dice (%s)' % (come, (s.a.evaluate(AVVISI) + ' / ' + s.a.evaluate('() => Drive.stato.messaggio'))[:160]))
     ok(attesa(lambda: d.wait_for_function(VIVA, timeout=3000)), t + ', %s: la lezione continua' % come)
     ok(s.a.evaluate("() => !!Stato.prendi('vecchio')"), t + ', %s: niente cancellato' % come)
-    try: n = d.evaluate("""async () => { for (let i = 0; i < 100; i++) { __r.requestData(); const l = await new Promise(async ok => { const q = (await dbAudio()).transaction('reg').objectStore('reg').getAll(); q.onsuccess = () => ok(q.result); }); if (l.some(m => m.n > 0)) return l.length; await new Promise(k => setTimeout(k, 50)); } return 0; }""")
+    try: n = d.evaluate(SALVA)
     except Exception as e: n = str(e)[:60]
     ok(n == 1, t + ', %s: la lezione è nell’archivio (%s)' % (come, n)); ok(not s.errori, t + ', %s: nessun errore di pagina %s' % (come, s.errori[:1])); s.c.close()
 
@@ -47,7 +48,9 @@ with sync_playwright() as p:
 
     s, d = caso(b)   # l'uscita aspetta Drive finché la lezione non è cominciata
     s.a.evaluate("() => { const v = Drive.sincronizza; window.__via = new Promise(k => { window.__lascia = k; }); Drive.sincronizza = async (...a) => { window.__aspetta = 1; await __via; return v(...a); }; Stato.salva({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: 'x', testo: '' }); }")
-    s.a.evaluate(ESCI); s.a.wait_for_function('() => window.__aspetta'); registra(d); s.a.evaluate('() => __lascia()'); restano(s, d, 'B comincia mentre l’uscita aspetta Drive', '«Esci e cancella»')
+    s.a.evaluate(ESCI); s.a.wait_for_function('() => window.__aspetta'); registra(d)
+    d.evaluate(SALVA); s.a.evaluate('() => __lascia()')   # col primo pezzo già in archivio: si dice della lezione in corso, non «1 registrazione audio» (col sì si buttava)
+    restano(s, d, 'B comincia mentre l’uscita aspetta Drive', '«Esci e cancella»')
 
     s, d = caso(b)   # «Cancella i dati»: la lezione comincia mentre la domanda è aperta
     s.a.evaluate("() => { void caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.cancellaQui()); }"); via = s.a.get_by_role('button', name='Cancella i dati', exact=True); via.wait_for(); registra(d); via.click(); restano(s, d, 'B comincia mentre la domanda è aperta', '«Cancella i dati»')

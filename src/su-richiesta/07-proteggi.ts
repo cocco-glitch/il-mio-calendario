@@ -50,6 +50,8 @@ const Proteggi = (() => {
     const l = (await navigator.locks?.query().catch(() => null))?.held;
     return registra() || ((l ? l.some(x => x.name!.startsWith('imc-reg-')) : (await registrazioni()).some(await audioPreso())) ? 'Una lezione audio è ancora in corso, qui o in un’altra finestra: finiscila prima.' : '');
   }
+  /** `aperta`, e lo dice. `s`: guarda solo questa finestra. */
+  const ferma = async (s?: boolean) => { const m = s ? registra() : await aperta(); if (m) avviso(m, 6000); return m; };
   const modifiche = (e: string) => { const m = Drive.nonSpediti(e); return m ? n(m, 'modifica', 'modifiche') : ''; };
   /** Un account diverso da `prec` sta entrando: se qualcosa del precedente esiste solo qui, si ferma (nessuna cancellazione). */
   async function cambio(prec: string): Promise<void> {
@@ -70,7 +72,7 @@ const Proteggi = (() => {
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
   const esci = (cancella: boolean) => esci0(cancella).catch(e => { if (e?.message !== NON_LETTO) throw e; avviso(NON_LETTO, 12000); });
   async function esci0(cancella: boolean): Promise<void> {
-    const ferma = async () => { const a = cancella ? await aperta() : registra(); if (a) avviso(a, 6000); return a; }; if (await ferma()) return;
+    if (await ferma(!cancella)) return;
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
     const manca = () => Drive.collegato ? modifiche(Drive.stato.email) : '';
     /** Tutto ciò che aspetta la rete, con un avviso solo. Torna il motivo se Drive non risponde: allora PDF e audio non si provano. */
@@ -87,11 +89,10 @@ const Proteggi = (() => {
       for (let i = 0; i < 6; i++) {
         if (i) male = await manda(i);
         if (male) { no(male); return; }
-        if (await ferma()) return;   // R54: cominciata mentre si aspettava Drive
+        if (await ferma()) return;   // R54: cominciata mentre si aspettava Drive; se comincia dopo la vede svuotaAccount, e qui si torna
         const { titolo, testo: cosa } = await Privacy.conAltrui().then(() => CopieVere.resta());
         if (cosa && cosa !== detto && await chiedi(titolo, [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }], cosa) !== 'si') return;
         detto = cosa; if (cosa && await Privacy.conAltrui().then(() => CopieVere.cambiato(cosa))) continue;   // R49
-        if (await ferma()) return;   // o mentre si rispondeva
         salvaAperti(); if (manca()) continue;
         fermaTocchi(true);
         try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
@@ -114,5 +115,5 @@ const Proteggi = (() => {
       return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
     })().catch(e => { console.warn(e); return scaduta(e) ? -1 : 0; }).finally(() => { inCorso = null; });   // -1: Drive muto, chi esce non ricomincia
   }
-  return { NON_LETTO, get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { NON_LETTO, get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, ferma, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();
