@@ -155,3 +155,6 @@
 ## 15:24Z
 - 15:25Z corretto un mio difetto: dia.sh inviava il diario con PREPUSH=0. Non serviva (solo documenti = il controllo esce subito) e va contro la regola. Tolto. Lo stesso salto è in diario/diario.sh, riga 33: da togliere.
 - G: 2b5189d5 pronto in locale, di riserva.
+
+## 15:36Z
+- UTENTE: «uso un solo account google» (R73: il caso del secondo account non tocca l'utente). Chiede la calibrazione dei tempi di studio, in coda dopo l'11/01. Verificato nel codice: esiste un solo ritmo per piano, manca per materia e contenuto.
