@@ -116,3 +116,6 @@
 
 ## 19:35Z
 - 19:35Z 184 giri senza perdite. seconda_all_ultimo ha anche una fragilità sua, di prima, a CPU molto lenta: E la guarda.
+
+## 20:21Z
+- 20:21Z patch a G verso le 21:05Z; poi pre-push (circa 45 min), CI, D.
