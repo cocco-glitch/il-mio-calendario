@@ -14,3 +14,7 @@
 
 ## 01:40Z
 - 01:40Z C: Ricalcola curato (conto caduto, elenco dei fuori), pre-push con la velocità all'inizio; R47 separabile, provato. Hash girato a D, A, E, F.
+
+## 01:43Z
+- 01:43Z C: 60da1b87 rosso per 4 ms sulla velocità; media di stanotte 211 ms contro 210 dell'online. Non si rilancia a caso: il momento lo decide la misura della sola versione online.
+- B: sì al piano, no ad allargare il controllo; termine 03:30Z.
