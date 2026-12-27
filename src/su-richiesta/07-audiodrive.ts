@@ -16,8 +16,12 @@ const AudioDrive = (() => {
     let id = m.drive, usato = !!m.driveN;   // usato: quell'id ha già avuto un file, e non si può riprendere
     for (let giro = 0; giro < 3; giro++) {
       const su: Su = id ? await D.api('files/' + id, { query: { fields: 'size,trashed,sha256Checksum' } }).catch((e: Error) => { if (/^Drive 404/.test(e.message)) return null; throw e; }) : null;
-      // Drive non dà l'impronta: la si calcola scaricando il file, una volta sola (fino a 20 MB, come CopieVere). Altri byte = un altro audio
-      if (su && !su.trashed && !su.sha256Checksum && !m.mis && +su.size! === b.size && b.size < 2e7) { await sha(); const x = await D.scaricaBlob(id!); if (await improntaPdf(x.stream(), x.size) !== mia) su.trashed = true; }
+      // Stessa grandezza e altri byte = un altro audio, come più lunga: non si copre. Se Drive non dà l'impronta la si calcola scaricando il file, una volta sola (fino a 20 MB, come CopieVere).
+      // Dal secondo giro il file l'abbiamo appena scritto noi: se l'impronta non torna si rimanda lì
+      if (su && !su.trashed && +su.size! === b.size) {
+        if (su.sha256Checksum) { if (!giro && su.sha256Checksum !== await sha()) su.trashed = true; }
+        else if (!m.mis && b.size < 2e7) { await sha(); const x = await D.scaricaBlob(id!); if (await improntaPdf(x.stream(), x.size) !== mia) su.trashed = true; }
+      }
       const c = su && !su.trashed && !(+su.size! > b.size);
       // R60 (27/12): più lunga di questa = un altro audio, non la sua copia. Si lascia lì e se ne fa una uguale accanto: valeva «copiata», e chi cancellava perdeva quella di qui senza domanda
       if (c) {
