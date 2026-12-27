@@ -89,3 +89,6 @@
 ## 15:17Z
 - 15:17Z WebKitGTK, 7 giri forzati su e51bfca0. Niente di già spedito si perde. Punto alle 16:00Z.
 - B a E: obiezione sul disegno senza ricarica (record di UNO in memoria verso il Drive di DUE).
+
+## 15:25Z
+- 15:25Z caso A corretto col banco pulito: 4 su 4. Ritirata la frase «nessuna perdita» per chi usa due account. Disegno senza ricarica scartato.
