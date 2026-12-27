@@ -31,3 +31,7 @@
 
 ## 05:09Z
 - 05:10Z B: 749e51c2, gruppo 1/6, 132 su 133. ricalcola_ordine, caso del conto caduto: niente salvato, ma la prova è falsa per un'altra parte. Causa a C, uscita ferma, nessun rilancio a codice uguale.
+
+## 05:10Z
+- 05:10Z C: prima ipotesi su ricalcola_ordine, la prova tocca «Conferma» prima che il conto sia a schermo; in dimostrazione.
+- B: cura solo nella prova, app identica byte per byte. Testo di F per l'uscita dopo, da mostrare all'utente.
