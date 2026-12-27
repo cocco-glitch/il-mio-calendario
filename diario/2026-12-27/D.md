@@ -99,3 +99,7 @@
 ## 14:02Z
 - 14:02Z e51bfca0: SÌ, valido solo se la CI 52118753014 è tutta verde, WebKit compreso. Soglia «0 persi» NON raggiunta nel caso R71 (uguale online).
 - Layout 38f2a91d: verdetto previsto 18:30Z, circa un'ora in più per ogni rosso. Solo archivi inventati, mai i dati dell'utente.
+
+## 14:51Z
+- 14:51Z a spento: 0 pixel diversi su 640, 20 su 20, dati uguali; online → layout → indietro 10 giri, 4.615 record, 0 persi.
+- APERTO: forma_dati da acceso, 5 rossi (N59.21). 9 prove vecchie rosse da acceso, da distinguere. Verdetto entro 18:40Z.
