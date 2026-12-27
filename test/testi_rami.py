@@ -20,7 +20,7 @@ SCRITTE = json.loads(subprocess.run(['node', '-e', LEGGI], capture_output=True, 
 AI, ST, PR, DA = 'Impostazioni › AI', 'Impostazioni › Studio', 'Impostazioni › Studio › Profilo', 'Impostazioni › Dati e copie'
 ATTESE = {'05-editor.ts': [DA], '06-privacy.ts': [DA], '07-appunti.ts': [DA], '07-dominio.ts': [ST], '07-ia.ts': [AI] * 5 + [DA, AI], '07-locale.ts': [AI, DA], '07-spiegazioni.ts': [AI, AI], '08-sicuro.ts': [DA], '08-viste.ts': [ST, 'cerca'],
     '09-main.ts': [DA, 'I promemoria sono in Calendario, «Da fare»'], 'su-richiesta/07-aiclaude.ts': [AI] * 4, 'su-richiesta/07-aiuti.ts': [ST, 'esce', 'Wind › Carattere', DA], 'su-richiesta/07-altrui.ts': [DA], 'su-richiesta/07-assistenteai.ts': [AI],
-    'su-richiesta/07-backup.ts': ['resta'], 'su-richiesta/07-codaquizui.ts': [AI], 'su-richiesta/07-conservati.ts': [PR, ST], 'su-richiesta/07-mapperevisione.ts': [AI], 'su-richiesta/07-mascotte.ts': [AI], 'su-richiesta/07-pianocrea.ts': [DA],
+    'su-richiesta/07-backup.ts': ['Nell’app, in Dati e backup o Dati e copie: «Importa backup»'], 'su-richiesta/07-codaquizui.ts': [AI], 'su-richiesta/07-conservati.ts': [PR, ST], 'su-richiesta/07-mapperevisione.ts': [AI], 'su-richiesta/07-mascotte.ts': [AI], 'su-richiesta/07-pianocrea.ts': [DA],
     'su-richiesta/07-profilostudio.ts': [PR], 'su-richiesta/07-proteggi.ts': [DA], 'su-richiesta/07-rami9zimpostazioni.ts': ['resta']}
 VECCHIA = re.compile(r'Altro\s*[›→]|[Ii]n Altro\b|da Altro\b')
 RAMI = "async si => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); if (si) localStorage.setItem('imc-rami', '1'); else localStorage.removeItem('imc-rami'); vai('oggi'); disegna(); }"
@@ -63,7 +63,9 @@ with sync_playwright() as p:
     VUOLE = {'oggi': ['rm-adesso', 'rm-oggi', 'rm-ing', 'barra'], 'studio': ['rm-giorni', 'rm-attivita', 'rm-prepara', 'rm-piano'], 'cal': ['rm-mese', 'rm-ore', 'rm-fare'], 'biblioteca': ['rm-cartella'], 'wind': ['rm-campo']}
     GIRO = """async () => { await new Promise(r => conAiuti(r)); Aiuti.mostra(); const l = []; for (let i = 0; i < 30; i++) { const f = document.querySelector('.aiuto'); if (!f) break; const r = f.getBoundingClientRect(); l.push([f.dataset.aiuto, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, f.querySelector('p').textContent]); f.querySelector('.btn').click(); } return l; }"""
     def giro(s):
-        g.evaluate("s => { RamiPezzi.metti(s, []); vai(s); }", s); g.wait_for_selector('main .rm, main .rm-w'); return g.evaluate(GIRO)
+        g.evaluate("s => { RamiPezzi.metti(s, []); vai(s); }", s); g.wait_for_selector('main .rm, main .rm-w')
+        if s == 'studio': g.wait_for_selector('main .rm-rg.pre')   # arriva con studio-nuovo.js: con 1,5 s di ritardo il giro ne trovava tre su quattro (27/12)
+        return g.evaluate(GIRO)
     for scala in (1, 1.3):
         g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s }); applicaTema(); }", scala)
         for s, a in VUOLE.items():

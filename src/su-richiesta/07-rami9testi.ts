@@ -5,6 +5,7 @@ const TestiRami = (() => {
   const V = ' ?[›→] ?', SA = 'Altro' + V + 'Studio e AI', DB = 'Altro' + V + 'Dati e backup';
   /** Dalla più precisa alla più generale: vale la prima che trova la frase. */
   const STRADE: [RegExp, string][] = ([
+    ['Nell’app: ' + DB + V + 'I miei dati,', 'Nell’app, in Dati e backup o Dati e copie:'],   // si legge in Claude ma parla dell'app installata, che può avere l'altro layout
     [SA + V + 'Spiegazioni AI(' + V + 'Claude)?', 'Impostazioni › AI'],
     ['(Modalità esame.*)' + SA, '$1Impostazioni › Studio'], ['(profilo di studio.*|modulo del piano.*)' + SA, '$1Impostazioni › Studio › Profilo'], ['(Carattere di Wind.*)' + SA, '$1Wind › Carattere'], ['(Data facoltativa.*)' + SA, '$1Impostazioni › Studio'],
     ['((?:Claude|Lo alzi|alzalo|permessi).*)' + SA, '$1Impostazioni › AI'],
@@ -16,7 +17,7 @@ const TestiRami = (() => {
   const RE = /Altro ?[›→]|in Altro e|De-load| L\d |torno al livello/;
   /** Il testo com'è nel layout nuovo; uguale se non c'è niente da cambiare. */
   function testo(t: string): string {
-    if (!RE.test(t) || !vuoleRami() || t.includes('Nell’app: Altro')) return t;   // «Nell'app: …» si legge in Claude ma parla dell'app installata, che può avere l'altro layout
+    if (!RE.test(t) || !vuoleRami()) return t;
     const s = STRADE.find(([r]) => r.test(t)); if (s) t = t.replace(s[0], s[1]);
     return t.replace(/^ L(\d) $/, (_, n) => ' ' + intensita(n) + ' ').replace(/(De-load fino.*)\(L(\d) → L(\d)\)/s, (_, a, x, y) => a + '(' + intensita(x) + ' → ' + intensita(y) + ')').replace(/torno al livello (\d)/, (_, n) => 'torno a «' + intensita(n) + '»');
   }

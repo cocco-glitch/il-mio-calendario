@@ -27,7 +27,7 @@ Le «77 righe in 40 file» comprendevano i commenti. Le scritte vere sono **66 i
 
 **Restano «Altro», ed è giusto:**
 
-- `07-backup.ts:67`: lo si legge in Claude ma parla dell'app installata, che può avere l'altro layout. Proposta: «Nell'app, in Dati e backup o Dati e copie: «Importa backup», «Prendi da Claude».»
+- `07-backup.ts:67`: lo si legge in Claude ma parla dell'app installata, che può avere l'altro layout. Fatto, scelta di B: «Nell'app, in Dati e backup o Dati e copie: «Importa backup», «Prendi da Claude».»
 - `07-rami9zimpostazioni.ts:159`: si legge appena tornati al layout di prima, dove «Altro» c'è.
 - «Altro ▾», «Altro degli appunti», «Altro della mappa», «Altro da creare», «Altro colore», «Altro file o intervallo», «Altro del piano», e la scelta «Altro» negli elenchi.
 
@@ -62,7 +62,6 @@ Proposta: un pezzo solo, scaricato solo col layout nuovo, con i suggerimenti nuo
 | Biblioteca | un libro | Tocca un libro: si apre sul posto, con «Leggi», argomenti e file. Tieni premuto per spostarlo o eliminarlo. |
 | Biblioteca | una cartella | Tocca per entrare. Per spostare un libro, tienilo premuto e trascinalo su una cartella. |
 | Wind | campo | Chiedi, o scrivi un impegno come lo diresti: «dentista martedì alle 16». |
-| Impostazioni | prima riga con la freccia | (resta quello di oggi) Le righe con la freccia aprono le scelte. |
 
 **Escono, solo nel layout nuovo** (parlano di cose che lì non ci sono): `adesso`, `oggipiega`, `agendaoggi`, `step`, `studiotre`, `studionuova`, `lungomese`, `bibviste`. Gli altri restano: valgono nelle schermate più in fondo, che sono quelle di oggi.
 
