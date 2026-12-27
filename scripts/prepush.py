@@ -2,11 +2,11 @@
 """Pre-push rapido (audit 17/12, P2-14): prima di ogni `git push`, in meno di 3 minuti, i controlli che più probabilmente
 cadono per i file cambiati. Non sostituisce la CI (tutti gli E2E in 6 gruppi): ferma prima i rossi più probabili.
 
-Cosa gira:
-  1. tipi (`tsc --noEmit`), in parallelo al resto;
+Cosa gira, in quest'ordine; un rosso in 1 e 2 (controlli brevi) o nella velocità ferma tutto prima delle prove lunghe:
+  1. tipi (`tsc --noEmit`), in parallelo a 2;
   2. con `test/tutti.sh` (SOLO=...), che fa la build e giudica ogni test come in CI:
      suite Node, tutti i test .mjs, i cricchetti statici veloci;
-  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s; se i test toccati lo superano, i vicini hanno comunque 300 s). Da hook, su un ramo, anche i vicini rispetto a main:
+  3. la velocità, da sola, poi gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s; se i test toccati lo superano, i vicini hanno comunque 300 s). Da hook, su un ramo, anche i vicini rispetto a main:
      prima i test toccati nel diff, poi quelli con più punti. Punti di un test per un file sorgente cambiato:
        - 3 per ogni commit della storia recente che ha cambiato insieme il file e il test (co-modifica);
        - 2 se il test nomina il file (es. «07-calpilota.ts» nella docstring);
@@ -272,29 +272,30 @@ def main():
     sfondo = dict(cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
     if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
         print('pre-push: ROSSO, la build non parte'); return 1
-    if not velocita([t for t in e2e if t in TEMPI], lambda t: a_tempo([sys.executable, f'test/{t}.py'], RADICE, limite_velocita(t, dur))):
-        print(f'pre-push: ROSSO in {time.time() - t0:.0f} s — push fermato alla velocità, il resto non è girato.'); return 1
     tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
-    # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
+    # una build sola: tutti.sh la salta (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
     # 24/12: un test lungo di suo (e1_rotazione, 160 s) col limite di 120 s non poteva mai passare: il limite è il doppio della durata scritta, mai sotto 120 s. Uno appeso fallisce ancora
     env = ambiente(os.environ, dur)
+    tutti = lambda voci: subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(voci))).returncode if voci else 0   # senza voci SOLO sarebbe vuoto, e girerebbe tutto
+    # 27/12 (B): prima ciò che è fisso e breve, e un rosso lì ferma tutto: due spinte erano cadute dopo un'ora per un cricchetto e una guardia. Le prove sono le stesse, cambia solo l'ordine
     nodi = subprocess.Popen(['bash', 'test/tutti.sh'], env=dict(env, SOLO=' '.join(nodo)), **sfondo)
-    rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + [t for t in e2e if t not in TEMPI]))).returncode
+    rc = tutti(STATICI)
     out_nodi = nodi.communicate()[0]
     print('\n'.join(('test Node: ' + r) if r[:1].isdigit() else r for r in out_nodi.splitlines() if not r.startswith('  ok  ')))   # solo rossi e conto
     out_tsc = tsc.communicate()[0]
     if tsc.returncode:
         print(' FAIL tipi (tsc)'); print('\n'.join('        ' + r for r in out_tsc.splitlines()[:8]))
     else:
-        print('  ok  tipi (tsc)')
-    # 22/12: i test di velocità da soli, a test Node finiti: in parallelo misuravano il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
-    # 23/12: anche chi ricostruisce dist-artefatto: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
-    tempi = [m + '.mjs' for m in mjs if m in ARTEFATTO]
-    if tempi:
-        rc |= subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(tempi))).returncode
-    esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0
+        print('  ok  tipi (tsc)', flush=True)
+    # 23/12: chi ricostruisce dist-artefatto da solo: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
+    rc |= tutti([m + '.mjs' for m in mjs if m in ARTEFATTO])
+    dove = '' if rc == 0 and nodi.returncode == 0 and tsc.returncode == 0 else ' nei controlli brevi: velocità e prove lunghe non sono girate'
+    # 22/12: la velocità da sola, a test Node finiti: in parallelo misurava il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
+    if not dove and not velocita([t for t in e2e if t in TEMPI], lambda t: a_tempo([sys.executable, f'test/{t}.py'], RADICE, limite_velocita(t, dur))):
+        dove = ' alla velocità: le prove lunghe non sono girate'
+    esito = not dove and tutti([t for t in e2e if t not in TEMPI]) == 0
     print(f'pre-push: {"verde" if esito else "ROSSO"} in {time.time() - t0:.0f} s'
-          + ('' if esito else ' — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
+          + ('' if esito else f'{dove} — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
     return 0 if esito else 1
 
 

@@ -48,6 +48,22 @@ rc, t = giro(None, None, RIGA % (due, '1' * 40)); ok(rc == 0 and 'E2E scelti' in
 # 27/12: l'uscita 2 è arrivata su GitHub a pezzi, e tre spinte di sole prove hanno saltato la velocità senza dirlo. Se l'app del ramo è diversa da main si misura, qualunque cosa contenga l'ultimo pezzo
 sola = cambia('test/beta.py', '# prova due\n'); rc, t = giro(None, None, RIGA % (sola, tre)); ok(rc == 0 and '    beta ' in t and '    prestazioni ' in t and "l'app del ramo" in t, 'spinta di una prova sola, app diversa da main: la velocità c’è, col motivo', t)
 git('update-ref', 'refs/remotes/origin/main', tre); rc, t = giro(None, None, RIGA % (sola, tre)); ok(rc == 0 and '    beta ' in t and '    prestazioni ' not in t, 'app uguale a main: niente velocità, come prima', t); git('update-ref', 'refs/remotes/origin/main', BASE)
+# 27/12 (B): due spinte cadute dopo un'ora per controlli da pochi secondi (un cricchetto, una guardia). I controlli fissi vengono prima, e un rosso lì ferma tutto. Lo script vero, con node, npx e tutti.sh finti che annotano l'ordine
+def ordine(rosso='', tipi=0):
+    """Fa girare i controlli (senza --elenco). rosso = la voce che cade. Torna (uscita, testo, [gruppi nell'ordine in cui sono finiti])."""
+    f = os.path.join(D, 'finti-ordine'); os.makedirs(f, exist_ok=True); diario = os.path.join(D, 'diario'); open(diario, 'w').close()
+    for k, t in {'node': 'exit 0', 'npx': 'echo tipi >> "%s"; exit %d' % (diario, tipi)}.items():
+        with open(os.path.join(f, k), 'w') as x: x.write('#!/bin/sh\n' + t + '\n')
+        os.chmod(os.path.join(f, k), 0o755)
+    prima = {n: open(os.path.join(P, n)).read() for n in ('test/tutti.sh', 'test/prestazioni.py')}
+    scrivi('test/tutti.sh', 'MJS="uno artefatto_build"\nPY="%s"\nNON_BLOCCANTI=""\necho "$SOLO" >> "%s"\ncase " $SOLO " in *" %s "*) echo " FAIL %s"; exit 1;; esac\n' % (' '.join(TEST + prepush.STATICI), diario, rosso or '-', rosso)); scrivi('test/prestazioni.py', 'open(%r, "a").write("prestazioni\\n")\n' % diario)
+    r = subprocess.run([sys.executable, 'scripts/prepush.py', uno], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH']), stdin=subprocess.DEVNULL, capture_output=True, text=True); [scrivi(n, t) for n, t in prima.items()]
+    return r.returncode, r.stdout + r.stderr, open(diario).read().splitlines()
+rc, t, l = ordine(); fissi = [i for i, x in enumerate(l) if x == 'tipi' or 'uno.mjs' in x or 'artefatto_build.mjs' in x or 'csp' in x.split()]; lunghe = [i for i, x in enumerate(l) if 'altro_account' in x.split()]; vel = l.index('prestazioni') if 'prestazioni' in l else -1
+ok(rc == 0 and len(fissi) >= 3 and len(lunghe) == 1 and max(fissi) < vel < lunghe[0], 'ordine: tipi, Node e cricchetti, poi la velocità, poi le prove lunghe', [rc, l, t])
+girate = sorted(' '.join(x for x in l if x not in ('tipi', 'prestazioni')).split()); ok(girate == sorted(set(girate)) and {'suite-node', 'uno.mjs', 'artefatto_build.mjs', *prepush.STATICI, *prepush.ACCESSO} <= set(girate), 'ordine: ci sono tutte, una volta sola', girate)
+for rosso, tipi in (('uno.mjs', 0), ('cricchetto_attese', 0), ('artefatto_build.mjs', 0), ('', 2)):
+    rc, t, l = ordine(rosso, tipi); ok(rc != 0 and 'ROSSO' in t and 'prestazioni' not in l and not any('altro_account' in x for x in l) and (rosso or 'FAIL tipi') in t, 'rosso in %s: la spinta si ferma prima di velocità e prove lunghe, e dice quale' % (rosso or 'tipi'), [rc, l, t])
 # il gancio vero (.githooks/pre-push), con un `git push` vero verso un deposito qui accanto: senza git o Python la spinta si ferma, e il deposito non cambia
 LONTANO = os.path.join(D, 'lontano.git'); git('init', '-q', '--bare', LONTANO); os.makedirs(P + '/.githooks'); shutil.copy(os.path.join(RADICE, '.githooks', 'pre-push'), P + '/.githooks/pre-push'); os.chmod(P + '/.githooks/pre-push', 0o755)
 def spingi(nome, finti, togli=False, **amb):
