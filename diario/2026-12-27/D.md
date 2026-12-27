@@ -17,3 +17,6 @@
 
 ## 02:16Z
 - 02:16Z D: AV1-AV4 bloccanti, AV5 no, AV6 spento identico; fissate prima della cura. Precisa che I1-I8 copre i comandi, non gli avvisi. Sulla velocità: non alzare il limite, servirebbe un confronto alternato di almeno 30 coppie.
+
+## 02:24Z
+- 02:24Z D: 103 righe di avvisi dal codice di ae34fe4f, senza aprire quella di G (26). Righe per file mandate a G per il confronto; poi controllo a campione sullo schermo.
