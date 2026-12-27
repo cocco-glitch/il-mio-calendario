@@ -110,3 +110,6 @@
 
 ## 18:38Z
 - 18:37Z nessuna riga NOVITÀ. Limiti: WebKitGTK e non Safari vero; Google e Drive finti; account_altrove non è nel giro WebKit della CI.
+
+## 18:46Z
+- 18:46Z E fermo fino a ordine di B. Il suo ramo su GitHub è 2019d9ec.
