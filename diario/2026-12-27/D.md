@@ -44,3 +44,7 @@
 
 ## 05:53Z
 - 05:53Z D: diff e dist controllati, prova curata 6 su 6. Dopo l'uscita: confronto dei file del sito, aggiornamento dalla versione vecchia, uso senza rete.
+
+## 06:15Z
+- 06:15Z D: stessi 4 rossi della CI con la copia in ritardo oltre 2 s; sì sospeso, cura piccola proposta.
+- B: la cura entra nell'uscita 2; F la scrive, D fissa le soglie prima dei numeri.
