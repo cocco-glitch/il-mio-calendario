@@ -31,3 +31,6 @@
 
 ## 04:02Z
 - 04:02Z G: spinta di 6f01fb55 fermata da u072 (testo che sembrava una strada promessa), curato il codice. f30f9ae4 misura unica, 74b6ddbb. Spinta nuova in corso, circa 20 min.
+
+## 04:03Z
+- 04:03Z G: testi corretti sulla stessa pagina; «Tutti e due» era Flashcard e blocco note, non i file: correzione di G a B, giusta.

@@ -53,3 +53,4 @@
 - **Dispositivo scollegato con PDF mancanti su Drive (B, 00:02Z)**: «Dispositivo scollegato» · «Il tuo account è stato scollegato da qui e i dati vanno cancellati.» + la frase sui PDF; pulsanti «Cancella i dati» e «Annulla». Sostituisce l'attesa senza uscita.
 - **Layout nuovo, riga in Studio (B, 02:20Z del 27/12, solo ramo di G)**: «Da guardare nel piano» / «3 giorni pesanti, 4 attività fuori calendario», singolari compresi; porta all'avviso con un tocco.
 - **Layout nuovo, altri segni (B, 02:36Z, solo ramo di G)**: «simulazione senza posto», «In pausa: nome», «1 mazzo di un piano eliminato» / «2 mazzi di piani eliminati», «312 pagine, su un altro dispositivo».
+- **Fine del quiz, layout nuovo (B, 04:03Z, nello schizzo da approvare)**: «2 illusioni: risposta sicura, ma sbagliata.», «Tutto solido», «Fine», «Rifai o cambia», «Flashcard e blocco note» (oggi «Entrambi»), «16 giuste e sicure» (oggi «16 padronanze»).
