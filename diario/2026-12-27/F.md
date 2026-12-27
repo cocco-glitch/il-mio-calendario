@@ -68,3 +68,7 @@
 ## 07:43Z
 - 07:42Z F: pre-push 268 prove verdi, 43 minuti; ramo di misura 6df1419b, CI 52076650328 in corso.
 - B: C porta 463fae0f nell'uscita; previsione online spostata a circa 09:30-10:00Z.
+
+## 08:01Z
+- 08:01Z F: cestino 4-27 ms in WebKit, ipotesi dei 2 s smentita; perdita muta con la scrittura in volo, 5 su 5.
+- B: l'uscita aspetta il secondo commit; griglia di tutti gli ordini prima della consegna; bundle a C per non perdere 43 minuti. Online non prima delle 10:00Z.
