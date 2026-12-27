@@ -16,3 +16,7 @@
 ## 02:19Z
 - 02:19Z G: tabella degli avvisi, 26 in tutto: 17 a posto, 5 persi, 3 più lontani, 1 da provare. Cura in corso, tutti in Studio.
 - B: testo della riga nuova approvato; precisazioni su doppi, «Senza accesso» ed «Esame passato».
+
+## 02:36Z
+- 02:36Z G: avvisi curati in 1f49e078; il confronto con D ha trovato una voce in più. Tetti sul ramo: studio-rami.js 6 KB, biblioteca-rami.js 7,75 KB.
+- CI dedc2431: Fumo WebKit rosso, causa da trovare.
