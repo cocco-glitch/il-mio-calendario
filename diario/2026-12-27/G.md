@@ -76,3 +76,6 @@
 
 ## 08:45Z
 - 08:44Z G: pillole e timer su GitHub, pre-push verde; livelli.py su 010770ae 3.024 schermate a posto. Unione vera in locale su f75f18ae, spinta solo con l'uscita 2 online.
+
+## 09:15Z
+- 09:15Z G: 5f7238b4 + f75f18ae, 5 conflitti previsti risolti, compila; app.js 308.517 B. B: sì a 301,5 KB solo sul ramo di G. Prove mirate fino alle 09:50Z; spinta dopo l'uscita 2 online.
