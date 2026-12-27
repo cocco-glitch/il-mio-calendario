@@ -264,8 +264,10 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     basta();
     if (rec && rec.state !== 'inactive') rec.stop();
     const D = Drive.collegato ? Drive.per() : null;
-    void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine; 3 s se il registratore non dice di essersi fermato
-      await Promise.race([p.chiusa, new Promise(r => setTimeout(r, 3000))]); await p.salvo;
+    void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine
+      // 27/12 (C): l'ultimo pezzo arriva quando il registratore si ferma. Si aspettavano 3 s: più tardi mancava dal testo, senza dirlo, e con «Aggiungi» era perso
+      if (!await Schermo.durante(avvisoFinche(Promise.race([p.chiusa.then(() => 1), new Promise(r => setTimeout(r, 2e4))]), 'Aspetto la fine della registrazione…')) && usa) avviso('⚠️ Il registratore non risponde: possono mancare gli ultimi secondi.', 0);
+      await p.salvo;
       if (usa && p.pezzi.length) await elabora(new Blob(p.pezzi, { type: p.m.tipo }), p.m.nome, p.m.id, D, {}, p.m.n >= p.pezzi.length); else { await Registrazioni.elimina(p.m.id); libera(p.m.id); }
     } })();
   }
