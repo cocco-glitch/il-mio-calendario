@@ -91,3 +91,6 @@
 
 ## 09:26Z
 - 09:26Z F: e40b6e88, circa 21 minuti; conta a parte la modifica in volo (Chromium: persa 3 su 4, 2 su 4, 0 su 4 con la cura). R63: rimedio trovato ma con un difetto fra 5 e 8 MB liberi.
+
+## 09:59Z
+- 09:59Z F: Chromium 153, 15 su 36 congelato; 159, 0 su 72. Rimedio provato, non entra ora. B → F: 45 minuti su Drive, 02-db.ts dell'uscita e segno per accorgersene.
