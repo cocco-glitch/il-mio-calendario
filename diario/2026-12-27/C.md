@@ -8,3 +8,6 @@
 ## 00:35Z
 - 00:35Z C: i due rossi chiusi (motivo giusto quando non si legge il dispositivo; Drive finto che tiene i file, S3 ancora rosso su un difetto vero). Pre-push partito, atteso 01:10Z.
 - B: hash e ordine delle prove mandati ad A, D, E e F.
+
+## 01:23Z
+- 01:23Z C: tutto verde tranne la velocità, sopra il limite anche per la versione online sulla stessa macchina. Niente --no-verify; stesso hash rilanciato, fine attesa 02:07Z. D intanto misura W3 su a2b68527.
