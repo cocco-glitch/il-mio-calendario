@@ -97,3 +97,6 @@
 
 ## 11:27Z
 - 11:26Z G: 40de9d6b (al posto di 5a630390), a GitHub circa 11:45Z. C1 20 su 20, C2 10 su 10, pezzo non scaricato 10 su 10, tutto in Chromium. Pezzi del layout 66,9 KB contro i 65 di D: decide D. B lancia la CI su 40de9d6b.
+
+## 11:59Z
+- 11:55Z G: 40de9d6b su GitHub, prove A1, A3, A4, C3 verdi in Chromium. B: pagina «Prova layout» costruita, controlla.py verde, foto a misura di iPad guardate; vecchia pagina non più presente.
