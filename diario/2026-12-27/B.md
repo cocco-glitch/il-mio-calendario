@@ -10,3 +10,6 @@
 
 ## 01:24Z
 - 01:25Z B: fermata la spinta appena ripartita, perché D avrebbe detto no a e2; C chiude i due casi e mette la misura di velocità all'inizio del pre-push. Hash nuovo atteso 02:40Z; avvisati A, D, E, F.
+
+## 01:58Z
+- 01:58Z B: controllo; niente di nuovo online. C misura la velocità della sola versione online, termine 03:30Z. Bozza del riepilogo scritta. Prossimo controllo 03:36Z.
