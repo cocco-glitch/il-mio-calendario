@@ -84,3 +84,6 @@
 
 ## 11:27Z
 - 11:27Z C: uscita 2 riscontrata (main, gh-pages 589c8825); R58 d8d66156 in spinta. B → C: R55 (PDF tolti dalla cache senza guardare l'originale) da riprodurre subito.
+
+## 11:29Z
+- 11:29Z C: 3 su 3 con 404 e 403, 0 avvisi. B: cura in locale sopra l'uscita 3, controllo dopo l'apertura, uscita 5 dopo il layout.
