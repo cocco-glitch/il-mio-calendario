@@ -11,3 +11,6 @@
 ## 03:33Z
 - 03:32Z F: riga 71, corsa fra la sincronia di A (dopo 3 s) e il blocco messo in B; cade anche senza R44 (24 su 51). L'app rispedisce ev2 una volta sola, giusto così.
 - B: cura scritta da C in un commit a parte; condizione 0 scadute su 85 e la prova deve ancora vedere un doppio invio finto.
+
+## 03:43Z
+- 03:43Z F: righe esatte mandate a C. 0 scadute su 189 giri; due difetti finti visti 5 su 5; aggiunto un controllo sul doppio invio. Provata su e769cf1b, non con la modifica di C.
