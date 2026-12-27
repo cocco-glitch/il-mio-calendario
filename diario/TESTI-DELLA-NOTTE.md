@@ -58,3 +58,4 @@
 - (uscita dopo, non ancora online) Avviso di modifica non salvata: «⚠ 1 modifica non salvata su questo dispositivo. Non chiudere l'app», tasto «Riprova». Prima mancava «Non chiudere l'app».
 - (uscita dopo, non ancora online) Fine di una registrazione: «Aspetto la fine della registrazione…» (solo se l'attesa supera 2 s) e «⚠️ Il registratore non risponde: possono mancare gli ultimi secondi.».
 - **Layout nuovo fermato da solo (27/12, 10:38Z, da approvare)**: «Il nuovo layout si è fermato: è tornato quello di prima. Cambia solo l'aspetto, non i dati. Si riaccende da Altro > Aspetto > Barra e vista iniziale.»
+- **UTENTE, 27/12 circa 10:45Z: «perfette».** Approvati: fine del quiz come nelle foto (⋯ compreso), frase del layout fermato, avviso «Non chiudere l'app» sulla modifica non salvata (R62).

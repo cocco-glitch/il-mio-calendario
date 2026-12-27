@@ -63,3 +63,6 @@
 
 ## 10:24Z
 - UTENTE: «si domani metti layout nuovo se tutto è verde». Condizioni: CI verde, sì di D, pacchetto identico, prova sull'iPad.
+
+## 10:44Z
+- UTENTE: «perfette» a fine del quiz, frase del layout fermato e avviso di R62.
