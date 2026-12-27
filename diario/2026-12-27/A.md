@@ -29,3 +29,7 @@
 
 ## 14:56Z
 - 14:56Z sui file pubblicati: R49 15 su 15, R60 24 su 24, R54 e scollega 14 su 14; 125 file uguali fra gh-pages e sito. Le cautele su uscita, cambio di account, scollegamento e cancellazione si possono togliere dopo l'aggiornamento di ogni dispositivo, tranne R71 e R72.
+
+## 15:11Z
+- 15:11Z 79e03555, 3 giri: originale eliminato, cestino, senza accesso, Drive fermo → la copia resta. Aperti: originale svuotato o sovrascritto, già in cura da C.
+- A prepara il banco indipendente per R73, criteri prima del codice.
