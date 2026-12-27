@@ -43,7 +43,7 @@ with sync_playwright() as p:
         except ValueError: continue
         if isinstance(j, dict) and 'schemaVersion' in j: x.update(d._tocca({**x, 'body': json.dumps({**j, 'schemaVersion': 99})}))
     via(g); bt = g.locator('#avvisi button', has_text='Aggiorna')
-    g.evaluate('() => { void Drive.sincronizza(true); }'); bt.wait_for(); bt.click(); g.wait_for_timeout(1500); g.wait_for_selector('.tabbar')
+    g.evaluate('() => { void Drive.sincronizza(true); }'); bt.wait_for(); bt.click(); attesa(lambda: g.wait_for_function("() => !window.__qui || document.querySelector('#avvisi')?.textContent.includes('appena finisce il lavoro in corso')", timeout=10000)); g.wait_for_selector('.tabbar')
     ok(g.evaluate('() => !!window.__qui') and g.locator('.audio-pillola.registra').count() == 1 and 'appena finisce il lavoro in corso' in g.evaluate(AVVISI), 'A «Aggiorna» mentre si registra: la registrazione continua, e si dice di ricaricare dopo', g.evaluate(AVVISI))
     if g.evaluate('() => !!window.__qui'):   # ricaricata: il rosso è qui sopra, e non c'è più niente da finire
         g.get_by_role('button', name='Annulla la registrazione').click(); g.get_by_role('button', name='Annulla e butta l\'audio').click(); g.wait_for_function("() => !Schermo.occupato()")
