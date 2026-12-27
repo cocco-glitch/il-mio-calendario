@@ -31,3 +31,6 @@
 
 ## 03:58Z
 - 03:58Z D: aveva attribuito la copia al timer di 5 s leggendo il codice; tracciando le chiamate è la sincronia di apertura di B. Il sì resta, condizione letterale ritirata, lo scopo è soddisfatto.
+
+## 04:55Z
+- 04:55Z D: R49 senza perdite nelle soglie misurate finora; R60 più largo, non ferma l'uscita. Non allarga una soglia dopo i numeri. E13 da rifare.
