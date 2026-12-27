@@ -61,3 +61,6 @@
 ## 06:59Z
 - 06:59Z F: 10 giri per soglia, tutti verdi; app.js 308.284 B. Spinta del ramo di misura in corso.
 - B: C porta solo quel commit nell'uscita; D parte subito; CI automatica su tutti e due i rami.
+
+## 07:09Z
+- 07:09Z F: errore del banco, non dell'app; svuotamento vero sotto 0,1 s. La cura di R44 regge anche con 4,5 s forzati, 5 su 5.
