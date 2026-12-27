@@ -131,3 +131,7 @@
 
 ## 15:24Z
 - 15:24Z patch di 8f172b49, 2b5189d5 e 235a7e71 allegate nella chat di G con l'utente (copia-sicurezza-layout-2026-12-27.tar.gz), base 38f2a91d, applicazione provata. Niente sul ramo del diario: lì scrive solo B.
+
+## 15:33Z
+- 15:33Z prove del layout finite in Chromium. Da rifare sulla testa finale: resto della suite, WebKit, CI, A1-A3, rete lenta.
+- Nell'attesa G legge se chat e bozze del layout sfuggono al fermo di R73.
