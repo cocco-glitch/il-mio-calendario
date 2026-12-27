@@ -50,3 +50,6 @@
 
 ## 05:04Z
 - 05:04Z G: controlla.py tutto ok su 1dda85ae, nessun avviso coperto a 360, 414 e 1180 px. In partenza de661d67, 1dda85ae, 471c0e1d, 13bf0f17; CI finita circa 06:15Z. chat_wind in WebKit ancora da confermare.
+
+## 05:35Z
+- 05:35Z G: spinta riuscita, CI 52063332878 (chat_wind in WebKit da guardare). Primo uso di una persona vera controllato. Poi unione a secco con la testa dell'uscita 2.
