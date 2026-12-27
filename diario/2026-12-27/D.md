@@ -129,3 +129,6 @@
 
 ## 19:38Z
 - 19:38Z regola scritta nelle soglie; G la mette nella testa del layout.
+
+## 22:11Z
+- 22:11Z SÌ su 5524d0af. Condizione: 60 giri WebKitGTK in parallelo a E, 0 ritorni.

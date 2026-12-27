@@ -50,3 +50,8 @@ Correzione di D: la prova «chat via» delle 15:08Z guardava localStorage e non 
 - Browser di prova senza AudioContext e 1,5 s di attesa dopo i 30 gesti. main contro main 10 su 10, main contro layout 10 su 10; differenze vere messe apposta viste 8 su 8. Prima: main contro main rosso anche con la sola modifica di G, 4 su 13.
 - Un rosso si rifà 5 volte: passa solo se l'unica differenza è «acc» su un record mig-* e non si ripete (visto una volta, causa ipotizzata, non dimostrata). Ogni altra differenza resta rossa.
 - Limite: i 30 gesti girano senza suono in tutte e due le versioni.
+
+## Verdetto finale di D su 5524d0af (27/12, 22:11Z): SÌ, manca solo R73-2
+A1 20/20 (38f); A2 0/640; A3 5/5, scarico fallito 10/10; A3 peso 66,9 KB su 65 MANCATA, non bloccante; rete +1,54 s su 2; A4 -4 ms; B1 0 persi su 4.615, 39/39; B2-B3 109 controlli; B4 53 schermate; B5 10/10; C1 10/10; C2 10/10; C3 10/10; C4 e dentro Claude solo prove di G; quiz 20/20; aggiornamento 10/10.
+R73-1 0/20, 0/20, a caso 0/50; R73-3 20/20 e 20/20; R73-4 20/20 in 4 casi; R73-5 100/100; R73-6 10/10; R73-7 verdi. N59.21 85/85, 0 pixel su 106. W-1 20/20 per tre; W-2, W-3, W-4 10/10; W-5 verdi.
+Due rossi del banco di D, spiegati e corretti. Mai provati: iPad, Drive e microfono veri, app vera dentro Claude.
