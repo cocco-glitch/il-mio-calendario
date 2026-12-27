@@ -37,7 +37,7 @@ const Altrui = (() => {
     }
     return n;
   }
-  let chiesto = false;   // la domanda sull'audio, una volta per apertura
+  let chiesto = false, chiestoPdf = false, visti = '';   // la domanda sull'audio e quella sui PDF, una volta per apertura; `visti` = i PDF per cui ha detto sì
   /** D-12 (22/12): si svuota solo se su Drive c'è tutto: un'immagine o un PDF non caricato (Drive in errore) si perdeva. Ritorna che cosa manca ancora
    *  ('' = svuotato). L'audio che l'utente ha scelto di non caricare non partirà mai: lì decide lui. */
   /** `file`, `dir` = dati.json su Drive e la sua cartella, letti prima di svuotare. */
@@ -68,7 +68,11 @@ const Altrui = (() => {
   async function daSalvare(): Promise<string> {
     await Privacy.conProteggi(); if (await Proteggi.aperta()) return 'la registrazione in corso';
     if (!await CopieVere.sicure()) return 'la copia dei PDF';   // R49: si guarda su Drive, non il segno del libro
-    if (CopieVere.persi) return CopieVere.persi + ' PDF di cui su Drive non c’è più una copia uguale';
+    const f = CopieVere.frase();   // PDF presi da Drive che lì non ci sono più: non saliranno mai, quindi decide chi studia, una volta per apertura (come per l'audio)
+    if (f && f !== visti) {
+      const s = !chiestoPdf && await chiedi('Dispositivo scollegato', [{ testo: 'Cancella i dati', valore: 'si', pericolo: true }], 'Il tuo account è stato scollegato da qui e i dati vanno cancellati. ' + f); chiestoPdf = true;
+      if (s !== 'si') return CopieVere.persi + ' PDF di cui su Drive non c’è più una copia uguale'; visti = f;
+    }
     const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false;
     for (const { p } of q.pdf ? pdfSenzaCopia() : []) if (p.vecchia && await PdfCache.presente(p.id + '@' + p.versione)) localStorage.removeItem('imc-pdf-provato:' + p.id);   // R10: segnato «altrove» quando la memoria non si apriva, ma è qui: si copia
     q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro

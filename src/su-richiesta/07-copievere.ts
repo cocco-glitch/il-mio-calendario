@@ -10,7 +10,7 @@ const CopieVere = (() => {
   /** Drive dà lo SHA-256 «se disponibile»: se manca lo si calcola scaricando il file, fino a 20 MB. Oltre resta senza, e senza impronta non è una copia: nome e misura non bastano. */
   async function conImpronta<T extends FileSu>(D: typeof Drive, f: T): Promise<T> {
     const k = f.id + '|' + f.size;
-    if (!f.sha256Checksum && +f.size! < 2e7) {
+    if (!f.sha256Checksum && !(+f.size! >= 2e7)) {
       if (!calcolate.has(k)) { await conAudio(); const b = await D.scaricaBlob(f.id!).catch((e: Error) => { if (sparito(e)) return null; throw e; }); if (b) calcolate.set(k, await AudioDrive.impronta('su|' + k, b)); }
       f.sha256Checksum = calcolate.get(k);
     }
@@ -129,9 +129,9 @@ const CopieVere = (() => {
   }
   /** Cambio di account: l'accesso è già quello nuovo, e il Drive di prima non si può guardare. Il segno nel libro non basta: ci si ferma, e uscendo dall'account di prima si controlla davvero. */
   async function diPrima(prec: string): Promise<void> {
-    const cosa = await tipi(' o '); if (cosa) throw Error('Su questo dispositivo ci sono ' + cosa + ' di ' + prec + ', e da qui non posso controllare se la copia su Drive c’è ancora. Rientra con ' + prec + ', tocca «Esci e cancella i dati da qui», poi cambia account.');
+    const cosa = await tipi(' o '); if (cosa) throw Error('Su questo dispositivo ci sono ' + cosa + ' di ' + prec + ', e da qui non posso controllare se la copia su Drive c’è ancora. Rientra con ' + prec + ', tocca «Esci e cancella i dati da qui», poi cambia account. Se non puoi più rientrare: Altro › Dati e backup › I miei dati, «Cancella i dati da qui».');
   }
   /** Dopo il sì alla domanda: con la domanda aperta può essere sparito altro da Drive, o Drive non risponde più. true = si ricomincia il giro, che richiede col numero nuovo o si ferma. */
   const cambiato = async (testo: string) => !await sicure(true) || (await resta()).testo !== testo;
-  return { sicure, diPrima, dubbio, resta, cambiato, get persi() { return persi.length; } };
+  return { sicure, diPrima, dubbio, resta, frase, cambiato, get persi() { return persi.length; } };
 })();

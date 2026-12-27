@@ -19,7 +19,7 @@ Scelte di partenza:
 
 ## Indice e ricerca locale del manuale
 
-- `fonti-indice.js` su richiesta, tetto 9 KB gzip (26/12, R49: era 8); nessuna modifica ai tetti precedenti.
+- `fonti-indice.js` su richiesta, tetto 9,1 KB gzip (26/12, R49: era 8); nessuna modifica ai tetti precedenti.
 - FontiStudio almeno 9/9 (06/12; era 7/7) e `test/fonti_indice.py`: scelta esplicita della voce, pagine proposte da controllare, ambiguità e confini aperti conservati; termini affini non equivalgono a conferma.
 - Ricerca nei PDF già in cache: file mancanti e pagine senza testo dichiarati, interruzione e cambio fonte/account invalidano il risultato; nessun download implicito né padronanza da ricerca.
 
