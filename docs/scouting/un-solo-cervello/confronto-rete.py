@@ -1,11 +1,12 @@
 """N59, condizione di D per la messa online (27/12/2026): con una rete a 400 kbit/s il primo aggiornamento completo dura al più 2 secondi in più che per la versione online, e intanto l'app resta usabile.
 Uso: PYTHONPATH=test python3 docs/scouting/un-solo-cervello/confronto-rete.py <dist di partenza, già installata> <dist online> <dist nuova> [giri, di solito 5]
 Un server solo per tutto, compresso come GitHub Pages, che dà 50.000 byte al secondo in tutto (non per file). Ogni giro: browser nuovo con la versione di partenza installata, poi arriva l'altra; giri alternati.
-Tempo = da «cerca aggiornamenti» a «pronto da attivare». Usabile = ogni 2 secondi si cambia sezione: quanto passa dal tocco alla schermata nuova, disegnata."""
+Tempo = da «cerca aggiornamenti» a «pronto da attivare». Usabile = ogni 2 secondi si cambia sezione: quanto passa dal tocco alla schermata nuova, disegnata.
+Poi la versione arrivata si attiva e l'app si riapre due volte, sempre a rete lenta: byte chiesti in 6 secondi e tempo fino alla barra. Lo scarico si paga una volta sola se restano quasi a zero. Con ACCESO=1 si riapre col layout nuovo acceso."""
 import gzip, http.server, os, socketserver, statistics, sys, threading, time
 from playwright.sync_api import sync_playwright
 from comune import ruolo_url
-PARTENZA, ONLINE, NUOVA = sys.argv[1:4]; GIRI = int(sys.argv[4]) if len(sys.argv) > 4 else 5; RITMO = 50000
+PARTENZA, ONLINE, NUOVA = sys.argv[1:4]; GIRI = int(sys.argv[4]) if len(sys.argv) > 4 else 5; RITMO = 50000; ACCESO = os.environ.get('ACCESO') == '1'
 class S: cartella = PARTENZA; lento = False; libero = 0.0; dati = 0; blocco = threading.Lock(); memo = {}
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -36,11 +37,16 @@ def giro(b, dist):
         try: g.wait_for_function('() => __fine', timeout=2000); break
         except Exception as e:
             if 'Timeout' not in type(e).__name__: raise
-    r = g.evaluate('() => [__fine / 1000, __esito]'); S.lento = False; c.close(); return r[0], r[1], S.dati, max(tocchi), len(tocchi)
+    r = g.evaluate('() => [__fine / 1000, __esito]'); dati = S.dati; g.evaluate("async () => { const r = await navigator.serviceWorker.getRegistration(); if (r.waiting) await new Promise(ok => { navigator.serviceWorker.addEventListener('controllerchange', ok); r.waiting.postMessage('salta'); }); }")
+    if ACCESO and dist == NUOVA: g.evaluate("() => localStorage.setItem('imc-rami', '1')")
+    riapre = []
+    for _ in range(2):
+        g.goto('about:blank'); S.dati = 0; t = time.monotonic(); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.rm-ing' if ACCESO and dist == NUOVA else '.tabbar'); t = time.monotonic() - t; g.wait_for_timeout(6000); riapre.append((S.dati, round(t * 1000)))
+    S.lento = False; c.close(); return r[0], r[1], dati, max(tocchi), len(tocchi), riapre
 with sync_playwright() as p:
     b = p.chromium.launch(); t = {ONLINE: [], NUOVA: []}
     for n in range(GIRI):
-        for d in ((ONLINE, NUOVA) if n % 2 == 0 else (NUOVA, ONLINE)): r = giro(b, d); t[d].append(r); print('  giro %d, %s: %.2f s, %s, %d byte, tocco più lento %.0f ms su %d' % (n + 1, 'nuova ' if d == NUOVA else 'online', *r), flush=True)
+        for d in ((ONLINE, NUOVA) if n % 2 == 0 else (NUOVA, ONLINE)): r = giro(b, d); t[d].append(r); print('  giro %d, %s: %.2f s, %s, %d byte, tocco più lento %.0f ms su %d; riaperture (byte, ms): %s' % (n + 1, 'nuova ' if d == NUOVA else 'online', *r), flush=True)
     b.close()
 srv.shutdown(); m = {d: statistics.median(x[0] for x in v) for d, v in t.items()}; diff = m[NUOVA] - m[ONLINE]; lento = {d: max(x[3] for x in v) for d, v in t.items()}; bene = diff <= 2 and all(x[1] == 'installed' for v in t.values() for x in v) and lento[NUOVA] < 1000
 print('%s: online %.2f s, nuova %.2f s, differenza %+.2f s (al più 2); tocco più lento %.0f e %.0f ms' % ('TUTTO OK' if bene else 'FALLITO', m[ONLINE], m[NUOVA], diff, lento[ONLINE], lento[NUOVA])); sys.exit(0 if bene else 1)
