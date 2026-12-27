@@ -1,3 +1,6 @@
 
 ## 00:25Z
 - 00:25Z G: chat lunga, dito a 100 px/s 0/12 → 40/40; Biblioteca verde con scritture lente fino a 1 s; un difetto dell'app sulle cartelle curato, nessun dato toccato. R57 in lista.
+
+## 00:46Z
+- 00:46Z G: 690ff2db in locale; dito a 300 px/s e 350 caratteri/s 16/16. Difetto della cartella madre anche online, solo col disco lento (R57).
