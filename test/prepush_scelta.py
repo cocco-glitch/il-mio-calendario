@@ -18,7 +18,7 @@ def git(*a): return subprocess.run([VERO, '-c', 'user.name=prova', '-c', 'user.e
 def scrivi(f, t):
     os.makedirs(os.path.dirname(os.path.join(P, f)), exist_ok=True)
     with open(os.path.join(P, f), 'w', encoding='utf-8') as x: x.write(t)
-TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'motore_piano', 'piano_integro'] + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
+TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'motore_piano', 'piano_integro', 'prestazioni'] + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
 os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s 5 m\n' % t for t in TEST))
 for t in TEST: scrivi('test/%s.py' % t, '# prova\n')
 git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al file, sarebbero legati tutti e il legame non varrebbe niente
@@ -45,6 +45,9 @@ rc, t = giro('inventata', due); ok(rc != 0 and 'niente da provare' not in t, 'un
 rc, t = giro(due, due); ok(rc == 0 and 'niente da provare' in t, 'nessun file cambiato: come prima, niente da provare', [rc, t])
 tre = cambia('docs/x.md', 'b\n'); rc, t = giro(sp, tre); ok(rc == 0 and 'nessuno di codice: niente da provare' in t, 'solo documenti: come prima, niente da provare', [rc, t])
 rc, t = giro(None, None, RIGA % (due, '1' * 40)); ok(rc == 0 and 'E2E scelti' in t, 'ramo remoto che qui non si conosce: si confronta con main, come prima', [rc, t])
+# 27/12: l'uscita 2 è arrivata su GitHub a pezzi, e tre spinte di sole prove hanno saltato la velocità senza dirlo. Se l'app del ramo è diversa da main si misura, qualunque cosa contenga l'ultimo pezzo
+sola = cambia('test/beta.py', '# prova due\n'); rc, t = giro(None, None, RIGA % (sola, tre)); ok(rc == 0 and '    beta ' in t and '    prestazioni ' in t and "l'app del ramo" in t, 'spinta di una prova sola, app diversa da main: la velocità c’è, col motivo', t)
+git('update-ref', 'refs/remotes/origin/main', tre); rc, t = giro(None, None, RIGA % (sola, tre)); ok(rc == 0 and '    beta ' in t and '    prestazioni ' not in t, 'app uguale a main: niente velocità, come prima', t); git('update-ref', 'refs/remotes/origin/main', BASE)
 # il gancio vero (.githooks/pre-push), con un `git push` vero verso un deposito qui accanto: senza git o Python la spinta si ferma, e il deposito non cambia
 LONTANO = os.path.join(D, 'lontano.git'); git('init', '-q', '--bare', LONTANO); os.makedirs(P + '/.githooks'); shutil.copy(os.path.join(RADICE, '.githooks', 'pre-push'), P + '/.githooks/pre-push'); os.chmod(P + '/.githooks/pre-push', 0o755)
 def spingi(nome, finti, togli=False, **amb):

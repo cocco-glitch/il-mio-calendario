@@ -37,6 +37,7 @@ GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne
 SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
 STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
+APP = re.compile(r'^(src/|public/|build\.mjs$|chunks\.json$|tsconfig\.json$)')   # ciò che cambia l'app: allora si misura la velocità
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
@@ -252,6 +253,10 @@ def main():
             for t in v2:
                 if t not in e2e and ('test/' + t + '.py') not in c2:
                     e2e.append(t); speso += dur.get(t, 20); punti[t] = p2[t]; perche[t] = ['rispetto a main: ' + x for x in q2[t][:1]] or ['rispetto a main']
+    if any(APP.match(f) for f in codice + (cambiati('origin/main...HEAD') if '--gancio' in args else [])):   # 27/12: con l'uscita spinta a pezzi, un pezzo di sole prove saltava la velocità in silenzio
+        for t in TEMPI:
+            if t in py and t not in e2e:
+                e2e.append(t); speso += dur.get(t, 20); punti[t] = 0.0; perche[t] = ["l'app del ramo è diversa da main"]
     e2e = [t for t in e2e if t not in STATICI]
     print(f'pre-push: {len(codice)} file di codice cambiati ({rango})')
     print(f'  fissi: tipi e suite Node + {len(mjs)} .mjs (in parallelo), build, {", ".join(STATICI)} (~{t_fissi:.0f} s)')
