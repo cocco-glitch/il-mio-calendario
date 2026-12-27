@@ -99,8 +99,8 @@ const RamiWind = (() => {
   }
   /** Una riga che si apre sul posto con le voci della guida dell'app: nessuna domanda all'AI. */
   const spiega = (t: string, sotto: string, voci: { testo: string }[]) => h('details', { 'data-chiave': t }, h('summary.rm-rg', null, h('span', null, t, h('small', null, sotto)), icona('dx', 18)), voci.map(x => h('p', null, x.testo)));
-  const novita = () => h('div', null, testa('Novità', 'Le ultime cose cambiate nell’app', false), Aiuti.NOVITA.map(([d, t, id]) => spiega(t, dataRelativa(daYmd(d)), Aiuti.ELENCO.filter(x => id.includes(x.id)))));
-  const guida = () => h('div', null, testa('Come si usa l’app?', 'Tocca una schermata'), (rami()?.barra() || []).map(([s, t]) => { const l = Aiuti.ELENCO.filter(x => x.dove.includes(s)); return spiega(t, plurale(l.length, 'consiglio', 'consigli'), l); }));
+  const novita = () => h('div', null, testa('Novità', 'Le ultime cose cambiate nell’app', false), Aiuti.NOVITA.map(([d, t, id]) => spiega(t, dataRelativa(daYmd(d)), Aiuti.voci().filter(x => [x.id, ...x.al || []].some(y => id.includes(y))))));
+  const guida = () => h('div', null, testa('Come si usa l’app?', 'Tocca una schermata'), (rami()?.barra() || []).map(([s, t]) => { const l = Aiuti.voci().filter(x => x.dove.includes(s)); return spiega(t, plurale(l.length, 'consiglio', 'consigli'), l); }));
   const LIV: Record<string, () => HTMLElement> = { chat: () => largo() ? mappa() : h('div', null), chats: () => largo() ? mappa() : elenco(), car: carattere, nov: novita, guida };
   function pagina(x = ''): Livello59 {
     pronto(); RamiGiorno.stili(); const y = z.lista.scrollTop, giu = y + z.lista.clientHeight >= z.lista.scrollHeight - 8, L = largo(); if (!L) aperta = x === 'chat';

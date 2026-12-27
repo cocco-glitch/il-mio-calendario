@@ -1,6 +1,8 @@
 # Layout nuovo: scritte che dicono «Altro» e suggerimenti (27/12/2026)
 
-Proposta da rileggere: nessuna riga di codice è ancora cambiata. A interruttore spento resta tutto com'è.
+Fatto il 27/12 con le scelte di B (strada A, un pezzo solo): `src/su-richiesta/07-rami9testi.ts`, prova `test/testi_rami.py`. A interruttore spento resta tutto com'è. I testi nuovi vanno riletti.
+
+Differenze dalla proposta: l'intensità usa il nome che l'app ha già («Standard Strutturato», «Intensivo (pre-esame)»), non «Intensità 2»; in Impostazioni il «?» non ha un suggerimento suo, perché nella prima schermata non ci sono righe con la freccia; ogni suggerimento tolto è legato a quello che lo sostituisce, così le novità che lo citano non si aprono vuote.
 
 ## Il conto giusto
 

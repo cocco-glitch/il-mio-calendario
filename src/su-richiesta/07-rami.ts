@@ -82,6 +82,7 @@ const Rami = (() => {
   const guida = () => conAiuti(() => Aiuti.mostra());
   /** Dopo il disegno di sempre: ciò che la barra nuova sposta. Le schermate non ancora rifatte restano quelle di oggi. */
   function dopo(app: HTMLElement): void {
+    void caricaChunk('testi-rami.js', () => typeof TestiRami !== 'undefined').then(() => TestiRami.dopo(), () => undefined);   // senza: i testi di oggi
     RamiPezzi.stili(); const nome = AREE[UI.scheda]?.nome || (UI.scheda === 'altro' && !UI.altroSez ? 'Impostazioni' : ''); if (nome) app.querySelector('.testata h1')!.textContent = nome;
     const s = UI.scheda, nav = app.querySelector<HTMLElement>('.tabbar')!, tit = app.querySelector<HTMLElement>('.testata-tit')!, main = app.querySelector('main')!, inStudio = (s === 'appunti' && barra()[2][0] === 'studio') || s === 'progressi';
     const voce = (t: string) => [...nav.querySelectorAll('button')].find(x => x.textContent === t), c0 = AREE.cal!.ko ? null : voce('Calendario');

@@ -5,7 +5,7 @@
 // Nei test automatici (navigator.webdriver) app.js non carica il chunk da solo, così i fumetti non coprono i pulsanti degli altri E2E
 // e il download non sposta i loro tempi; test/aiuti.py lo accende con window.__aiutiAuto. Il «?» lo carica sempre.
 
-interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri?: boolean }
+interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri?: boolean; al?: string[] }
 
 const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
@@ -129,6 +129,8 @@ const Aiuti = (() => {
     { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo, anche le pagine del libro senza chiave AI. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
     { id: 'lungoesame', dove: ['studio'], sel: '.ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere le schede da rifare e i progressi o eliminarlo.' },
   ];
+  /** Nel layout a rami i suggerimenti sono altri (27/12, N59). */
+  const voci = () => typeof TestiRami === 'undefined' ? ELENCO : TestiRami.voci(ELENCO);
   let giaMostrato = false;
 
   const visti = (): string[] => imp().aiutiVisti || [];
@@ -207,12 +209,12 @@ const Aiuti = (() => {
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
-    ELENCO, NOVITA, novita,
+    ELENCO, NOVITA, novita, voci,
     /** 14/12: la guida dell'app in una riga per voce, il «cervello» della mascotte (system della chat, stabile per la cache dei prompt). */
-    guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n') + '\n\nNOVITÀ (dalla più nuova; usale se chiede cosa c\'è di nuovo):\n' + novita(),
+    guida: () => voci().map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n') + '\n\nNOVITÀ (dalla più nuova; usale se chiede cosa c\'è di nuovo):\n' + novita(),
     /** 14/12: la voce con più parole in comune con la domanda (la mascotte senza chiave AI); '' se nessuna. */
     simile(f: string): string {
-      const p = norm(f).split(/\W+/).filter(x => x.length > 3), m = ELENCO.map(a => ({ a, s: p.filter(x => norm(a.testo).includes(x)).length })).sort((x, y) => y.s - x.s)[0];
+      const p = norm(f).split(/\W+/).filter(x => x.length > 3), m = voci().map(a => ({ a, s: p.filter(x => norm(a.testo).includes(x)).length })).sort((x, y) => y.s - x.s)[0];
       return m && m.s ? m.a.testo : '';
     },
     /** Dopo ogni disegno di Oggi o Studio: al massimo un aiuto non ancora visto per visita della schermata.
@@ -222,12 +224,12 @@ const Aiuti = (() => {
       // Voce (1) 20/12: con la memoria vuota gli aiuti già visti arrivano con la prima sync dell'avvio; prima di lei ogni fumetto sarebbe un doppione
       if (!Drive.primaFatta) { void Drive.primaSync().then(() => { if (UI.scheda === s) Aiuti.dopo(s, false); }); return; }
       if (Dominio.serveBenvenuto() || s !== UI.scheda || giaMostrato || document.querySelector('.aiuto, .foglio, .lungo-sfondo, .tour')) return;
-      const v = visti();
-      for (const a of ELENCO) if (a.dove.includes(s) && !v.includes(a.id)) { const el = ancora(a); if (el) { apri([[a, el]], 0); return; } }
+      const v = visti(); if (typeof TestiRami !== 'undefined' && TestiRami.dato(s, v)) return;
+      for (const a of voci()) if (a.dove.includes(s) && !v.includes(a.id)) { const el = ancora(a); if (el) { apri([[a, el]], 0); return; } }
     },
     /** Fuori da Oggi e Studio (es. il quiz): l'aiuto `id` al primo uso; `sempre` = rivisto a richiesta («Come si usa»). */
     uno(id: string, sempre = false): void {
-      const a = ELENCO.find(x => x.id === id), el = a && ancora(a);
+      const a = voci().find(x => x.id === id), el = a && ancora(a);
       if (!a || (!sempre && visti().includes(id))) return;
       if (!sempre && !Drive.primaFatta) { void Drive.primaSync().then(() => { if (el?.isConnected) Aiuti.uno(id); }); return; }   // voce (1): come dopo()
       // 12/12: se è aperto l'aiuto della schermata sotto (es. Oggi sotto il quiz) si riprova quando si chiude, finché l'ancora è sulla pagina;
@@ -239,7 +241,7 @@ const Aiuti = (() => {
     },
     /** «?»: tutti gli aiuti della schermata (visti o no), uno dopo l'altro. */
     mostra(k = 0): void {
-      const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a, true)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
+      const lista = voci().filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a, true)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
       if (lista[k]) { giaMostrato = true; apri(lista, k, Aiuti.mostra); } else if (!k) avviso('Qui non ci sono suggerimenti.', 6000, tour, [{ testo: 'Tutorial', fn: tour }]);
     },
   };
