@@ -66,3 +66,7 @@
 
 ## 06:38Z
 - 06:38Z G: 010770ae va su GitHub circa alle 07:25Z (niente commit solo in locale), B NON lancia la CI lì: una sola dopo l'unione vera. Suite completa sulla copia a secco: 794 voci, risultati circa alle 08:40Z; attesi rossi solo prestazioni e pesi_chunk (+87 B di app.js).
+
+## 08:04Z
+- 08:04Z G: 815 verdi, 3 rossi spiegati (due di peso, uno della prova pezzi_rete_cade), 69 minuti, Chromium.
+- B: la cura di pezzi_rete_cade entra nell'uscita 2; G passa a pillole e timer in locale.
