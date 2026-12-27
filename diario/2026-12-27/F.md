@@ -57,3 +57,7 @@
 
 ## 06:37Z
 - 06:36Z F: tutti i punti in un ramo solo; +139 B in app.js, tetto a 301,25 KB deciso da B. R67: svuotamento oltre 4,5 s, difetto già online, si guarda dopo la consegna.
+
+## 06:59Z
+- 06:59Z F: 10 giri per soglia, tutti verdi; app.js 308.284 B. Spinta del ramo di misura in corso.
+- B: C porta solo quel commit nell'uscita; D parte subito; CI automatica su tutti e due i rami.
