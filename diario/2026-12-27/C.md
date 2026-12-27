@@ -102,3 +102,8 @@
 
 ## 13:29Z
 - 13:28Z rituali_due_finestre: tocco durante la salita del foglio, riprodotto (dito a 40, 80, 120 ms: 20 su 20 persi; a foglio fermo 0). Cura 3b0367c5. Inferenza dichiarata: in CI Playwright l'ha visto fermo prima dell'animazione.
+
+## 13:39Z
+- 13:39Z 3b0367c5 su GitHub, pre-push verde (345 s). L'impronta diversa era solo un commento.
+- R55 = 6c5487f9 in locale: conflitti solo in tre elenchi; app.js 308.494 B, 14 oltre il tetto attuale.
+- Scheda tocchi: 79 prove su 744 esposte, rischio basso (0 su oltre 1.000 qui, 1 in CI).
