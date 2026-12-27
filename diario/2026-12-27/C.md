@@ -26,3 +26,7 @@
 ## 03:02Z
 - 03:02Z C: contenitore riavviato alle 02:58Z, spinta interrotta; prima c'era già un rosso in gcal_interrotto. Da solo 3 su 3, con carico 3 su 3. Non rispinge da solo.
 - B: numeri fissati prima (30+30+30 giri sotto carico); con zero rossi si spinge ma non si pubblica di notte. F prova la stessa cosa senza la modifica di C.
+
+## 03:52Z
+- 03:52Z C: cura di gcal_interrotto dentro; tarature della sola online dalle 03:53Z, poi una spinta. Hash girato a D, A, E, F.
+- B: a D anche la domanda se il rosso è spiegato abbastanza per pubblicare.
