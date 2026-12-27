@@ -100,3 +100,6 @@
 
 ## 10:36Z
 - 10:36Z F: congelamento 52 su 52 con la 153 su profilo usato; rimedio non valido; la 159 sblocca 32 su 32; Drive riporta il sincronizzato 52 su 52. CI 52090217418 tutta verde.
+
+## 10:42Z
+- 10:42Z F: R62 in locale, documenti di R63 in spinta. B: R62 nella testa del 28/12; da chiarire app.js 308.063 contro 308.350.
