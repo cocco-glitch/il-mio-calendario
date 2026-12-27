@@ -4,3 +4,7 @@
 
 ## 00:46Z
 - 00:46Z G: 690ff2db in locale; dito a 300 px/s e 350 caratteri/s 16/16. Difetto della cartella madre anche online, solo col disco lento (R57).
+
+## 01:37Z
+- 01:37Z G: cfc0d0f6 su GitHub, CI in corso; livelli.py 3.024 schermate e controlla.py verdi; elenco di che cosa manca scritto.
+- B, correzione: su WebKit non girano ancora Calendario, Studio e Wind. Ordine dei lavori mandato a G.
