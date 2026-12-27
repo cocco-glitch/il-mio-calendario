@@ -28,3 +28,6 @@
 ## 03:55Z
 - 03:54Z D: riprodotto da solo sull'online con un ritardo dopo la modifica (rossa 2 su 2); con altri sei ritardi verde. Sì a pubblicare con la condizione scritta in R49.
 - B: a F la prova immediata della cura con i ritardi di D; R58 in lista (riga e traccia nel registro della spinta).
+
+## 03:58Z
+- 03:58Z D: aveva attribuito la copia al timer di 5 s leggendo il codice; tracciando le chiamate è la sincronia di apertura di B. Il sì resta, condizione letterale ritirata, lo scopo è soddisfatto.
