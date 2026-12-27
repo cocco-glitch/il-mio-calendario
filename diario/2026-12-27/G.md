@@ -158,3 +158,6 @@
 
 ## 19:23Z
 - 19:23Z main contro main rosso 2 su 4: il rumore del tocco pesca numeri casuali in momenti variabili. Senza audio nel browser di prova 6 su 6 e 3 su 3. Decide D se cambiare la misura.
+
+## 19:32Z
+- 19:32Z una finestra ferma appena sbloccata riscriveva la chat sul disco dopo «Esci e cancella» (non visibile). Curato (W20, rossa prima, 3 su 3 dopo). Testa locale 9ce98998, suite intera in corso; aspetta il commit di E.
