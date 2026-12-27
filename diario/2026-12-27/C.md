@@ -78,3 +78,6 @@
 
 ## 09:57Z
 - 09:57Z C: 1bf89efa sopra f75f18ae, solo test/guasto_una_volta.py; su GitHub 10:15-10:25Z. B → D: verifica diff e dist.
+
+## 10:13Z
+- 10:13Z C: 171 prove e 47 Node verdi, 0 saltati; velocità valida da f75f18ae (stessa build). B → E: hash per il porto dell'uscita 3.
