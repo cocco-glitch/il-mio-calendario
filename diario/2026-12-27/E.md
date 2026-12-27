@@ -119,3 +119,6 @@
 
 ## 20:21Z
 - 20:21Z patch a G verso le 21:05Z; poi pre-push (circa 45 min), CI, D.
+
+## 20:55Z
+- 20:55Z 10/10 a CPU normale e 10/10 rallentata 6 volte, rossa senza la protezione dell'app; 255b777c locale. L'app non cambia. E fermo. Ora: G unisce, un solo pre-push, CI automatica.
