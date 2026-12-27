@@ -27,6 +27,7 @@
 - PDF delle lezioni su Drive: non cestinarli mai, l'app ne tiene qui al massimo 10 (R55).
 - Una sola finestra mentre si registra (R54). Evento appena cambiato altrove: prima «Sincronizza ora» (R56).
 - «Non riesco a calcolare» in Ricalcola: «Annulla», non «Conferma» (fino all'uscita 2).
+- «Esci e cancella» e poi «Annulla»: prima di riprovare toccare «Sincronizza ora» (R60, caso raro).
 - Non provati: iPhone e iPad veri, Drive vero.
 
 ## 5. Layout nuovo (N59, solo ramo di G)
