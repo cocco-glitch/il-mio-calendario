@@ -94,3 +94,6 @@
 
 ## 09:59Z
 - 09:59Z F: Chromium 153, 15 su 36 congelato; 159, 0 su 72. Rimedio provato, non entra ora. B → F: 45 minuti su Drive, 02-db.ts dell'uscita e segno per accorgersene.
+
+## 10:07Z
+- 10:07Z F: controllo negativo rosso senza cura, 0 su 6 con la cura (CI 52090217418).
