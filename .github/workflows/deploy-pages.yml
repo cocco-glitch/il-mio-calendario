@@ -194,6 +194,18 @@ jobs:
           SOLO: e2e agenda_elimina scorrimento_ridisegno tasti_lunghi oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto chiedi_barra chiedi_lezione foto_chiusa risposta_chiusa blocco_chiuso due_finestre
         run: bash test/tutti.sh
 
+      # 27/12: la memoria piena era provata solo in Chromium. Qui un disco da 60 MB riempito davvero: stampa che errore dà WebKit e controlla che la modifica resti e si salvi da sola
+      - name: Disco pieno vero in WebKit
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          IMC_BROWSER: webkit
+          PYTHONPATH: test/ci
+          PICCOLO: /tmp/piccolo
+        run: |
+          mkdir -p $PICCOLO && sudo mount -t tmpfs -o size=60m,mode=1777 tmpfs $PICCOLO
+          IMC_TEST_DIST=$PWD/dist python3 docs/audit/disco-pieno/motore.py 3
+
       - name: Schermate WebKit (solo se rosso)
         # 08/12: primo rosso dopo il passaggio a bloccante (scimmia di blocco_app, run 48010094063) senza prove da guardare
         if: failure()
