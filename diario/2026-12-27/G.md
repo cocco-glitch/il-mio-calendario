@@ -34,3 +34,6 @@
 
 ## 04:03Z
 - 04:03Z G: testi corretti sulla stessa pagina; «Tutti e due» era Flashcard e blocco note, non i file: correzione di G a B, giusta.
+
+## 04:24Z
+- 04:23Z G: 74b6ddbb su GitHub, CI in corso; controlla.py e livelli.py in corso. Testi dei suggerimenti approvati da B.

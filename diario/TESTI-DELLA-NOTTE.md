@@ -54,3 +54,4 @@
 - **Layout nuovo, riga in Studio (B, 02:20Z del 27/12, solo ramo di G)**: «Da guardare nel piano» / «3 giorni pesanti, 4 attività fuori calendario», singolari compresi; porta all'avviso con un tocco.
 - **Layout nuovo, altri segni (B, 02:36Z, solo ramo di G)**: «simulazione senza posto», «In pausa: nome», «1 mazzo di un piano eliminato» / «2 mazzi di piani eliminati», «312 pagine, su un altro dispositivo».
 - **Fine del quiz, layout nuovo (B, 04:03Z, nello schizzo da approvare)**: «2 illusioni: risposta sicura, ma sbagliata.», «Tutto solido», «Fine», «Rifai o cambia», «Flashcard e blocco note» (oggi «Entrambi»), «16 giuste e sicure» (oggi «16 padronanze»).
+- **Suggerimenti del layout nuovo (B, 04:24Z, solo ramo di G)**: elenco intero in docs/scouting/un-solo-cervello/25-testi-e-suggerimenti.md, sezione 3.
