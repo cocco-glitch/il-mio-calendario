@@ -23,3 +23,13 @@ Consiglio di D: accenderlo la prima volta dopo un backup appena esportato, mai i
 ## D, 27/12 12:00Z, A2 riscritta sapendo i numeri di G (7 diverse, controllo 8)
 1. Dove il controllo dà zero: 0 pixel diversi, bloccante. 2. Tre schermate rumorose: al più 2 toni su 255, solo sui pixel che cambiano anche nel controllo. 3. Controllo prima del confronto, main contro main, 5 giri, elenco congelato. 4. Differenze dichiarate fuori dal conto, ma guardate. 5. Se si può, fermare la causa del rumore.
 Confronto contro l'uscita 3. D rifà il controllo e un campione suo.
+
+
+## R73, fissate da D alle 15:12Z prima di vedere la cura (un rosso = NO)
+- R73-1 ordine sbagliato FORZATO, 2 e 3 finestre: 0 ritorni su 20 dopo «Esci e cancella»; lo stesso banco deve essere rosso su 38f2a91d. A caso, Chromium: 0 su 50.
+- R73-2 WebKitGTK in parallelo (banco di E): 0 su 60 (col difetto al 14% uno 0 su 60 per caso vale circa 0,0001; contro 1 su 53 non prova quasi niente).
+- R73-3 secondo account che entra subito: 0 dati del primo su schermo, disco, backup e Drive del secondo, 20 giri, scrittura in volo a 20 e 300 ms.
+- R73-4 ricarica semplice, chiudi e riapri, due ricariche insieme, ricarica durante una sync: collegato 20 su 20 per caso.
+- R73-5 uscita interrotta in ogni passo: si completa o l'account è intero, mai a metà; 10 giri per passo.
+- R73-6 lo stesso account rientra subito: ritrova tutto, 10 su 10.
+- R73-7 verdi, 2 giri: due_finestre, altro_account, cambio_account, proteggi_dati, esci_mentre_registra, rituali_due_finestre.

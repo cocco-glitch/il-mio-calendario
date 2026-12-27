@@ -110,3 +110,7 @@
 ## 15:08Z
 - 15:07Z riga C: 5 giri per versione, mediana 148 ms (e51bfca0) e 146 ms (38f2a91d), nessun rosso. WebKit resta da spiegare.
 - Da acceso: 130 passi su 130 fra eventi, promemoria e appunti; cambio di account 30 su 30; «Cancella i dati» 10 su 10.
+
+## 15:13Z
+- 15:12Z R73-1…7 nel file delle soglie. Rete a 400 kbit/s rifatta da D: +1,49 s (limite 2).
+- Per uscire stasera: testa nuova su GitHub entro le 18:00Z, altrimenti domani mattina.
