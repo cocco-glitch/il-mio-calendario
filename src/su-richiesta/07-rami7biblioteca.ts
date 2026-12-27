@@ -8,7 +8,7 @@ const RamiBiblioteca = (() => {
   const R = { sub: '', libro: '', liv: '', y: 0 }, posti = new Map<string, number>();
   const STILI = `
 .rm-bi, .rm-bc { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .rm-bi > .bib-cerca { flex: none; min-height: 48px; }
-.rm-tes { display: flex; gap: 8px; } .rm-tes .rm-tronco { flex: 1; min-width: 0; } .rm-tes h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-tes > .tendina-btn { height: auto; }
+.rm-tes { display: flex; gap: 8px; } .rm-tes .rm-tronco { flex: 1; min-width: 0; } .rm-tes h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-tes > .tendina-btn { height: auto; width: 44px; flex: none; } .rm-tes:has(> .tendina-btn) { padding-left: 52px; }
 .rm-bc :is(.rm-rl, .rm-gg) b { hyphens: auto; overflow-wrap:anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .rm-bc .rm-gg b { font-size: 16px; -webkit-line-clamp: 3; } .rm-bc .on b { -webkit-line-clamp: none; }
 .rm-bc .rm-si { display: flex; align-items: center; gap: 4px; flex: none; color: var(--ok); font-weight: 500; } .rm-si svg { width: 16px; height: 16px; } .rm-b .rm-si { position: absolute; right: 12px; top: 12px; }
 .rm-cn, .rm-cn > span { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; } .rm-cn .btn-testo { min-height: 44px; min-width: 44px; }

@@ -1,6 +1,6 @@
 """N59.20 (27/12/2026, utente: «negli screenshot ho visto molti rettangoli neri… attira troppo l'attenzione»): nel layout nuovo nessun riquadro nero pieno, e nello scuro nessuno bianco. I titoli sono sole lettere, nel grigio di Wind.
 Si guarda ogni fondo che si vede, div e disegni SVG, dai 24 px in su: se è senza colore (grigio, nero, bianco) e contro la pagina supera 7 a 1, è un riquadro pieno. I tasti colorati non c'entrano: hanno un colore, e dicono dove toccare.
-N1 tutte le sezioni e i livelli, col giorno d'esame, a 360 e 1180 px, chiaro e scuro; N2 avvisi, suggerimenti, timer e barra della selezione, con le lettere leggibili; N3 il giorno d'esame si riconosce lo stesso; N4 il titolo del mese resta un tasto; N5 spento: avvisi come oggi."""
+N1 tutte le sezioni e i livelli, col giorno d'esame, a 360 e 1180 px, chiaro e scuro; N2 avvisi, suggerimenti, timer e barra della selezione, con le lettere leggibili; N3 il giorno d'esame si riconosce lo stesso; N4 il titolo del mese resta un tasto; N5 spento: avvisi come oggi; N6 il titolo è al centro del suo filo."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
@@ -55,7 +55,21 @@ with sync_playwright() as p:
             if nome == 'selezione': ok(r[5] == 'fixed', 'N2 %s, la barra della selezione resta ferma mentre i libri scorrono' % t, r)
             g.evaluate(chiude)
     # N4 il titolo del mese è un tasto e si vede: la freccina, e 44 px
-    g.evaluate(VAI, ['cal', [], '']); r = g.evaluate("() => { const e = document.querySelector('button.rm-tronco'), b = e.getBoundingClientRect(); return [b.width, b.height, !!e.querySelector('svg')]; }"); ok(min(r[:2]) >= 44 and r[2], 'N4 il mese resta un tasto, con la freccina', r); g.click('button.rm-tronco'); ok(g.locator('dialog input[type=date]').count() == 1, 'N4 e apre «Vai a una data»'); g.context.close()
+    g.evaluate(VAI, ['cal', [], '']); r = g.evaluate("() => { const e = document.querySelector('button.rm-tronco'), b = e.getBoundingClientRect(); return [b.width, b.height, !!e.querySelector('svg')]; }"); ok(min(r[:2]) >= 44 and r[2], 'N4 il mese resta un tasto, con la freccina', r); g.click('button.rm-tronco'); ok(g.locator('dialog input[type=date]').count() == 1, 'N4 e apre «Vai a una data»'); g.keyboard.press('Escape')
+    # N6 il titolo sta sul suo filo, anche in una cartella col tasto «⋯» e col nome lungo, che va a capo senza finirci sotto
+    storti, visti = [], 0
+    for nome in ('Biologia', 'Dispense del corso integrato di scienze umane', 'Electromagnetism and optics'):
+        g.evaluate("async n => { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'); for (const [i, x] of [['c1', n], ['c2', 'Laboratorio'], ['c3', 'Atlanti']]) await Stato.salva({ id: i, type: 'cartella', updatedAt: 1, nome: x }); for (const i of ['c2', 'c3']) await Stato.salva({ id: 'posto-' + i, type: 'posto', updatedAt: 1, dove: 'c1' }); }", nome)
+        for scala in (1, 1.3):
+            g.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); }", scala)
+            for w, a in ((360, 780), (820, 1180), (1180, 820)):
+                g.set_viewport_size({'width': w, 'height': a})
+                for s, liv, qui in (('biblioteca', [], ''), ('biblioteca', [], 'c1'), ('cal', [], ''), ('studio', ['tutto'], '')):
+                    g.evaluate(VAI, [s, liv, '']); g.evaluate("q => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', qui: q, libro: '' }); disegna(); }", qui); g.evaluate(FERMI)
+                    r = g.evaluate("""() => { const t = document.querySelector('main .rm-tronco'), c = document.createRange(); c.selectNodeContents(t.querySelector('h2, b')); const b = c.getBoundingClientRect(), m = b.left + b.width / 2, z = +getComputedStyle(document.documentElement).getPropertyValue('--scala') || 1, x = t.closest('.rm-tes')?.querySelector('.tendina-btn')?.getBoundingClientRect(), f = document.querySelector('main .rm-gg, main .rm-lar, main .rm-me, main .rm-wk').getBoundingClientRect();
+                      return [Math.abs(m - f.left - f.width / 2), !x || b.right <= x.left, !!x]; }"""); visti += r[2]
+                    if r[0] > 2 or not r[1]: storti.append([nome, scala, w, s, qui, r])
+    ok(not storti and visti == 18, 'N6 72 titoli al centro del loro filo, 18 col tasto «⋯» accanto', [visti, len(storti), storti[:8]]); g.context.close()
     # N5
     v = apri(b, False); r = [v.evaluate("t => { Stato.salva({ ...imp(), tema: t }); applicaTema(); avviso('Prova ' + t, 60000); const e = [...document.querySelectorAll('.avviso')].pop(); return [...e.querySelectorAll('*')].length + neri().o.filter(x => x.startsWith('avviso')).length; }", t) for t in ('chiaro', 'scuro')]; ok(min(r) >= 1 and not v.locator('#rm-stili').count(), 'N5 spento: gli avvisi sono quelli di oggi', r)
     ok(viste == len(LIV) * 4 and fondi > viste * 5 and not male, 'N1 %d schermate, %d fondi guardati: nessun riquadro nero' % (viste, fondi), '%d: %s' % (len(male), male[:12])); b.close()
