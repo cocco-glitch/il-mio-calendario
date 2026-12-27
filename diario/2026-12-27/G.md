@@ -100,3 +100,6 @@
 
 ## 11:59Z
 - 11:55Z G: 40de9d6b su GitHub, prove A1, A3, A4, C3 verdi in Chromium. B: pagina «Prova layout» costruita, controlla.py verde, foto a misura di iPad guardate; vecchia pagina non più presente.
+
+## 12:00Z
+- 11:59Z G: solo acceso, se rami.js tarda oltre 1,5 s si partiva col layout vecchio fino al primo tocco; curato nell'unione (308.768 B). A2 a spento: 400 schermate, 7 diverse di 1 tono contro 8 del controllo con sé stesso; soglia a D. NOVITÀ 12 righe, tutte dal 27/12.
