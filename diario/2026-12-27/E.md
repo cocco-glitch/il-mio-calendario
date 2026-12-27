@@ -31,3 +31,7 @@
 
 ## 06:45Z
 - 06:45Z E: 59 prove collegate su 59 verdi su 64a8299d (Chromium, un giro); Node 215/215. Sei commit in locale sopra 98b75a8e (R54, R60, R64, R65, prove). Aspetta l'hash nuovo per il porto; pubblicazione solo col sì dell'utente.
+
+## 08:04Z
+- 08:04Z E: sei commit su 463fae0f senza conflitti, 61 prove su 61, app.js 308.318 B (+34); R54 e la cura di R44 non si pestano. Non spinto: aspetta la testa finale.
+- 08:04Z G: app.js sul suo ramo richiederà 301,5 KB (stima); manda il numero vero prima di alzare. Comincia pillole e timer.
