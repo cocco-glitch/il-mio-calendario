@@ -8,6 +8,7 @@
 - S13 «Adesso» segue l'ordine del piano (utente, 26/12): prima, dentro e dopo la fascia, prima saltata, due piani, senza orario, oggi finito, mezzanotte, L1 rimasta indietro; «Inizia» fa partire quella;
 - S12 ogni riquadro di Studio, nei nove livelli, apre qualcosa; il piano intero in elenco e ritorno;
 - S16 un livello più basso rimandato a dopo questa attività: una riga nel pannello lo dice e lo apre; domani, altro mese, altro anno, spostato di nuovo, già fatto;
+- S17 (27/12, trovato da D) testo a 1,3 su 360 px: l'ora di un'attività non si spezza a metà, e in «Tutto il piano» i cerchi dei giorni non si toccano; a testo normale restano di 40 px;
 - S11 44 px, niente fuori schermo né tagliato: 360, 414, 820 e 1180 px, due temi, testo normale e grande; su iPad gli strumenti accanto."""
 from playwright.sync_api import sync_playwright
 import re
@@ -206,6 +207,13 @@ with sync_playwright() as p:
     # S15: uno step di un corso lasciato aperto in Studio non deve coprire il piano per chi ci arriva da Oggi (U-058: a Studio si entra chiudendo lo step)
     barra('Studio'); k = g.evaluate("""async () => { await Stato.salva({ id: 'pk-corso-s', type: 'pacchetto', updatedAt: 0, contenuto: { id: 'corso-s', tipo: 'step', step: 1, titolo: 'Corso finto', aggiornato: ymd(oggi()), risorse: { libri: {}, quiz: {} }, materie: [{ m: 'BIO', nome: 'Biologia', libro: '', sottostep: [{ k: 'S1.1', n: '1.1', titolo: 'Primo passo', posizione: '', microstep: [] }] }] } }, true); vaiStudio('piano', { sub: 'S1.1' }); return Studio.trovaSotto('S1.1') && 'S1.1'; }"""); casa(); g.locator('.rm-apri', has_text=re.compile('^Oggi')).first.click(); g.wait_for_selector('.rm-pn')
     sub = g.evaluate('() => UI.studioSub'); g.click('.rm-pn'); ok(k and sub == k and attesa(g.wait_for_function, "() => UI.scheda === 'studio' && !UI.studioSub && document.querySelector('.testata h1').textContent === 'I tuoi piani' && !!document.querySelector('.pagina.rm')", timeout=5000), 'S15 step di un corso lasciato aperto: da Oggi «I piani» apre i piani, non lo step', [sub, k, g.inner_text('.testata h1')])
+    # S17 testo a 1,3: larghezze sullo schermo, ingrandimento compreso
+    ORE = "() => { const o = []; let n = 0; for (const k of document.querySelectorAll('main .rm-gg .rm-k')) for (const x of k.childNodes) if (x.nodeType === 3) for (const w of x.data.matchAll(/\\d+:\\d+/g)) { const q = document.createRange(); q.setStart(x, w.index); q.setEnd(x, w.index + w[0].length); n++; if (q.getClientRects().length > 1) o.push(x.data); } return [n, o]; }"
+    CERCHI = "() => { const l = [...document.querySelectorAll('.rm-wk > div')].map(r => [...r.querySelectorAll('svg')].map(e => e.getBoundingClientRect())); return [Math.round(l[0][0].width * 10) / 10, Math.min(...l.flatMap(r => r.slice(1).map((b, i) => b.left - r[i].right)))]; }"
+    g = pagina(); g.evaluate(ACCENDI); v = {}
+    for sc in (1, 1.3):
+        g.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); }", sc); barra('Studio'); g.wait_for_selector('.rm-str'); a = g.evaluate(ORE); g.evaluate("() => RamiPezzi.vaiA(['tutto'])"); g.wait_for_selector('.rm-wk'); v[sc] = [a, g.evaluate(CERCHI)]
+    ok(all(v[k][0][0] and not v[k][0][1] for k in v), 'S17 testo normale e a 1,3: nessuna ora spezzata (%d guardate)' % v[1.3][0][0], v); ok(v[1][1][0] == 40 and all(v[k][1][1] > -.1 for k in v), 'S17 i cerchi non si coprono; a testo normale sono di 40 px, a 1,3 di %s' % v[1.3][1][0], v); g.context.close()
     # senza piani
     g = pagina(dati=False); g.evaluate(ACCENDI); g.wait_for_selector('.rm-b.capo'); t = [x.replace('\n', ' ') for x in g.locator('.rm-b').all_inner_texts()]; ok('Ancora da creare' in t[0] and all(any(q in x for x in t) for q in ('Materie', 'Ripassa', 'Materiali', 'Crea', 'Progressi')) and not g.locator('.rm-str').count(), 'S6 senza piani: crearne uno, e le altre strade restano', t)
     b.close()
