@@ -117,3 +117,6 @@
 
 ## 15:16Z
 - 15:15Z ordine forzato: i dati tornano 5 su 5 in tutte e tre le versioni. Succede quando lo svuotamento è lento (molti file, o WebKit).
+
+## 15:56Z
+- 15:56Z 386 file del sito uguali, aggiornamento 10 su 10, 0 appunti persi. Layout: finito tutto il possibile su 38f2a91d. Non provati: iPad, Drive e microfono veri.
