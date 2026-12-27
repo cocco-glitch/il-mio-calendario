@@ -73,3 +73,6 @@
 
 ## 08:18Z
 - 08:17Z G: 5f7238b4 in locale, 13 prove Python verdi; testi-rami.js andrà circa 17 B oltre nell'unione (sì di B fino a 2,75 KB). Safari su V13 e VoiceOver non provati.
+
+## 08:45Z
+- 08:44Z G: pillole e timer su GitHub, pre-push verde; livelli.py su 010770ae 3.024 schermate a posto. Unione vera in locale su f75f18ae, spinta solo con l'uscita 2 online.
