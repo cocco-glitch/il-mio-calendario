@@ -27,8 +27,11 @@ with sync_playwright() as p:
     # --- U-003 ---
     r = pg.evaluate("""async () => {
       const c = await caches.open('imc-pdf'), u = k => location.origin + '/__pdf/' + encodeURIComponent(k);
+      // R55: una copia di Drive esce solo se Drive dice che l'originale c'è ed è ancora quello (la data = la versione salvata qui)
+      Drive.firma = async u => { const [, n, i] = /files\\/(drv|pari)(\\d+)/.exec(u); return new Response(JSON.stringify({ trashed: false, modifiedTime: (n === 'drv' ? 'v' : 'p') + i })); };
       for (let i = 0; i < 12; i++) await PdfCache.conserva('locale-' + i, new Uint8Array([37, 80, 68, 70, i]), 'h' + i);
       for (let i = 0; i < 12; i++) await PdfCache.conserva('drv' + i, new Uint8Array([37, 80, 68, 70, i]), 'v' + i);
+      while (PdfCache.opz.guarda) await new Promise(requestAnimationFrame);
       const loc = [], drv = [];
       for (let i = 0; i < 12; i++) { loc.push(!!await c.match(u('locale-' + i + '@h' + i))); drv.push(!!await c.match(u('drv' + i + '@v' + i))); }
       let e = ''; try { await PdfCache.prendi('locale-0', undefined, 'h0'); } catch (x) { e = String(x.message); }
@@ -42,6 +45,7 @@ with sync_playwright() as p:
       const c = await caches.open('imc-pdf'), u = k => location.origin + '/__pdf/' + encodeURIComponent(k), ora = Date.now;
       Date.now = () => 1800000000000;
       try { for (let i = 0; i < 12; i++) await PdfCache.conserva('pari' + i, new Uint8Array([37, 80, 68, 70, i]), 'p' + i); } finally { Date.now = ora; }
+      while (PdfCache.opz.guarda) await new Promise(requestAnimationFrame);
       const out = []; for (let i = 0; i < 12; i++) out.push(!!await c.match(u('pari' + i + '@p' + i))); return out;
     }""")
     ok(t.count(True) == 10 and not t[0] and not t[1], 'U-003: anche con 12 salvataggi nello stesso millisecondo escono i 2 più vecchi (%s)' % t)

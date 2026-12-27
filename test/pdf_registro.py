@@ -14,8 +14,8 @@ def ok(c, m, x=''):
 REG = "() => Object.keys(JSON.parse(localStorage['imc-pdf-uso'] || '{}')).map(k => k.split('@')[0]).sort()"
 CH = "async () => [...new Set((await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1]).split('@')[0]))].sort()"
 # Drive risponde per ogni id; `__fermo` = (metodo della cache, id) che aspetta il via del test
-FINTA = """() => { window.__data = '2026-12-20T10:00:00Z'; Drive.firma = async (u, o) => { if (/fields=trashed/.test(u)) return new Response('{"trashed":false}'); if (/fields=modifiedTime/.test(u)) return new Response(JSON.stringify({ modifiedTime: window.__data }));
-    const n = window.__grande || 2000; return new Response(new Uint8Array(n).fill(65), { headers: { 'content-length': String(n) } }); };
+FINTA = """() => { window.__data = '2026-12-20T10:00:00Z'; Drive.firma = async (u, o) => { if (/fields=trashed/.test(u)) return new Response(JSON.stringify({ trashed: false, modifiedTime: window.__data })); if (/fields=modifiedTime/.test(u)) return new Response(JSON.stringify({ modifiedTime: window.__data }));
+    const n = window.__grande || 2000; const pdf = new Uint8Array(n).fill(65); pdf.set(new TextEncoder().encode('%PDF-1.4')); return new Response(pdf, { headers: { 'content-length': String(n) } }); };
   for (const m of ['put', 'delete']) { const v = Cache.prototype[m]; Cache.prototype[m] = async function (k, ...r) { const f = window.__fermo; if (f && f[0] === m && String(k.url || k).includes(f[1])) { window.__qui = 1; while (window.__fermo) await new Promise(x => setTimeout(x, 10)); } return v.call(this, k, ...r); }; } }"""
 SENZA = "() => { Drive.firma = async () => { throw new TypeError('Failed to fetch'); }; }"
 APRI = "id => PdfCache.prendi(id).then(x => x.length || x.size, e => 'NO: ' + e.message)"
