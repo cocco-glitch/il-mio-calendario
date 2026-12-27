@@ -26,3 +26,6 @@
 
 ## 11:31Z
 - 11:31Z A: 125 file uguali fra gh-pages e sito, R49 breve 15 su 15 sul sito vero (13 rossi su 15 su ae34fe4f). Secondo giro interrotto, non contato. Non provati: app dentro Claude, passaggio da vecchia a nuova, Drive vero, Safari, due account veri. Uscita 3: esito previsto 12:15Z.
+
+## 14:56Z
+- 14:56Z sui file pubblicati: R49 15 su 15, R60 24 su 24, R54 e scollega 14 su 14; 125 file uguali fra gh-pages e sito. Le cautele su uscita, cambio di account, scollegamento e cancellazione si possono togliere dopo l'aggiornamento di ogni dispositivo, tranne R71 e R72.
