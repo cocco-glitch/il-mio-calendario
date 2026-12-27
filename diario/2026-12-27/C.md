@@ -75,3 +75,6 @@
 
 ## 09:52Z
 - 09:52Z C: stessa causa trovata per conto suo; forzato 5 su 5 su f75f18ae e 5 su 5 su ae34fe4f. Per chi usa l'app: un solo tentativo in più al primissimo avvio, nessuna raffica in due minuti. Cura nel solo test, 20+20 giri, poi pre-push.
+
+## 09:57Z
+- 09:57Z C: 1bf89efa sopra f75f18ae, solo test/guasto_una_volta.py; su GitHub 10:15-10:25Z. B → D: verifica diff e dist.
