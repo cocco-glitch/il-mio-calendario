@@ -34,3 +34,6 @@
 
 ## 04:55Z
 - 04:55Z D: R49 senza perdite nelle soglie misurate finora; R60 più largo, non ferma l'uscita. Non allarga una soglia dopo i numeri. E13 da rifare.
+
+## 05:12Z
+- 05:12Z D: ricalcola_ordine toccava «Conferma» mentre l'app calcolava. App giusta, 2 rossi su 2 e 2 verdi su 2 spiegati. R49 finito, E13 superata (+1,23 s) e non bloccante. Verdetto completo circa 05:30Z.
