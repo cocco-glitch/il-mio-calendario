@@ -131,3 +131,7 @@
 
 ## 14:09Z
 - 14:09Z CI su 9c517708 (la versione della pagina di prova) tutta verde, WebKit compreso. Non basta per la messa online: conta quella su 38f2a91d.
+
+## 14:32Z
+- 14:30Z CI 52118753014 su e51bfca0 tutta verde, WebKit compreso: vale il sì di D.
+- 14:32Z app dentro Claude aggiornata (1798381931-77bc, 375 file identici al pacchetto). 14:33Z spinta su main partita; sito dopo il pre-push.
