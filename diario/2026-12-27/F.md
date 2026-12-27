@@ -51,3 +51,6 @@
 
 ## 06:18Z
 - 06:17Z F: 2 su 2 come in CI con 2,5 s di ritardo, 2 su 2 verdi con 0 e 1,5 s. La modifica si perde davvero in quel caso, detto a schermo; online va nell'account sbagliato. Cura in scrittura. Che in WebKit siano stati i 2 s non è dimostrato.
+
+## 06:24Z
+- 06:24Z F: copia sincrona firmata prima dell'attesa; 15 su 15 nei cinque casi, 2 elementi, frase completa. Ora modifiche arrivate durante l'attesa, disco lento, conferma prima di buttare, ordine con la pulizia. B: tetto di app.js fino a 301,25 KB se serve; hash a C e D appena il codice è fermo.
