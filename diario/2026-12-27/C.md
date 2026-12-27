@@ -87,3 +87,6 @@
 
 ## 11:29Z
 - 11:29Z C: 3 su 3 con 404 e 403, 0 avvisi. B: cura in locale sopra l'uscita 3, controllo dopo l'apertura, uscita 5 dopo il layout.
+
+## 11:29Z
+- 11:29Z C: cura su copia usa e getta della build: eliminato, 403, cestino, 503 = 0 perdite su 3 ciascuno; originale sano esce come prima con una richiesta; cache a 11 se non confermato. Non provati: artefatto, rete appesa, PDF a pezzi oltre 20 MB.
