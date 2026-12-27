@@ -36,3 +36,6 @@
 
 ## 04:40Z
 - 04:40Z C: il registro della spinta dice riga e traccia di ogni rosso (a6e60d83, solo locale); provato sul rosso di stanotte. D: serie R49 partita alle 04:39Z, tutto entro le 06:15Z.
+
+## 04:44Z
+- 04:44Z C: tempo massimo alla misura di velocità (f229ed58, locale). Su R60 stesso parere di B ed E: non ferma l'uscita. CI di 749e51c2: WebKit, corpus, tipi e cricchetti verdi.
