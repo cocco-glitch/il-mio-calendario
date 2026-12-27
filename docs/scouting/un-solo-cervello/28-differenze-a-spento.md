@@ -1,7 +1,7 @@
 # Che cosa cambia nell'app a layout nuovo SPENTO, file per file
 
 Chiesto da D il 27/12/2026: una differenza trovata a spento e assente da qui vale come rosso.
-Confronto: `54acdb32` (uscita 3 di E, 27/12) contro il ramo unito. I file che l'uscita 3 cambia da sé (`06-drive.ts`, `07-audio.ts`, `07-audiodrive.ts`, `07-backup.ts`, `07-copievere.ts`, `07-proteggi.ts`) qui sono identici ai suoi. I file `07-rami*.ts` non ci sono: si caricano solo da accesi.
+Confronto: `54acdb32` (uscita 3 di E, 27/12) contro il ramo unito. I file che l'uscita 3 cambia da sé (`06-drive.ts`, `07-audio.ts`, `07-audiodrive.ts`, `07-backup.ts`, `07-copievere.ts`, `07-proteggi.ts`) qui sono identici ai suoi, salvo ciò che aggiunge R73. I file `07-rami*.ts` non ci sono: si caricano solo da accesi.
 Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 
 | File | A spento |
@@ -9,6 +9,7 @@ Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 | `public/style.css` | niente: una regola sola, per `.masc-chat.su`, classe messa solo da accesi |
 | `src/01-util.ts` | **cambia**: a memoria piena si cancella anche `imc-chat`. Chi non ha mai acceso il layout non ha quell'archivio |
 | `src/06-privacy.ts` | **cambia**: `imc-chat` si svuota al cambio di account e con «Cancella i dati»; `imc-rami` (la scelta del layout) invece resta |
+| `src/06-drive.ts`, `src/06-privacy.ts`, `src/03-modello.ts` | **cambia** (R73, `2019d9ec`, non è del layout): se un'altra finestra cambia account, questa si ferma, lo dice una volta (avviso e stato di Drive: «L’account è cambiato in un’altra finestra») e si ricarica appena non c'è niente da perdere. Con una finestra sola niente |
 | `src/07-sezionispiegazione.ts` | niente: solo un tipo |
 | `src/09-main.ts` | niente, dietro `vuoleRami()`: anche il ridisegno quando `rami.js` arriva tardi. Una lettura di `localStorage` per disegno. Il nome della scheda in `data-scheda` è lo stesso |
 | `07-aiclaude.ts` | niente: espone due funzioni che c'erano già |
