@@ -82,3 +82,6 @@
 
 ## 10:00Z
 - 09:59Z G: finequiz-rami.js 5.334 B, 0 B in app.js; B: tetto 5,5 KB solo sul suo ramo. Menu ⋯ in alto con Calcolo, Note e Domande; ramo «Blocco note, 5 min» / «Flashcard o appunti»: da far approvare all'utente con le foto (circa 11:00Z). Prove dell'unione: 0 rossi finora.
+
+## 10:15Z
+- 10:15Z G: unione 5f7238b4 + f75f18ae, 98 prove mirate su 98; suite E2E completa la fa la CI. finequiz_rami verde, 90 schermate, stessi dati salvati a interruttore acceso e spento, 5.411 B.
