@@ -162,7 +162,7 @@ jobs:
     # (da 47943023808 a 47991490953, 158–199 s); i 3 rossi e i 2 annullati precedenti erano gare dei test e installazioni lente.
     name: Fumo WebKit
     runs-on: ubuntu-latest
-    timeout-minutes: 25   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
+    timeout-minutes: 40   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -221,6 +221,16 @@ jobs:
           seq 8 | xargs -P 4 -I{} sh -c 'timeout 240 python3 test/due_finestre.py volo aperto > /tmp/volo/{}.txt 2>&1; echo "giro {}: uscita $?" >> /tmp/volo/{}.txt'
           for i in $(seq 8); do grep -h "FAIL\|ramo\|uscita" /tmp/volo/$i.txt | cut -c1-1500; done
           ! grep -L "uscita 0" /tmp/cambio/*.txt /tmp/volo/*.txt | grep .
+
+      # controllo negativo: le stesse prove sulle versioni senza cura. Atteso ROSSO; non fa fallire il lavoro, stampa e basta. Se è verde, la causa in WebKit è un'altra
+      - name: Versioni senza cura in WebKit (atteso rosso)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          IMC_BROWSER: webkit
+          PYTHONPATH: test/ci
+        run: bash docs/audit/r44-due-finestre/senza_cura.sh
 
       - name: Schermate WebKit (solo se rosso)
         # 08/12: primo rosso dopo il passaggio a bloccante (scimmia di blocco_app, run 48010094063) senza prove da guardare

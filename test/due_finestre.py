@@ -8,7 +8,7 @@ L (27/12) il cestino lento o che rifiuta: la finestra ferma si ricaricava dopo 2
 M (27/12) già cancellati quando la finestra lo scopre: la scrittura ancora in volo, l'appunto aperto e ciò che si scrive mentre la pagina si ricarica sparivano, o si diceva di averli messi in «Copie automatiche» e non c'erano;
 I dopo una cancellazione, una finestra che non riesce ad aprire l'archivio (ripiego su localStorage) e una normale si sentono ancora.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
-import os, sys
+import os, re, sys
 from comune_account import *
 SOLO = sys.argv[1:] or (['cambio', 'cancella', 'chiusa'] if os.environ.get('IMC_BROWSER') == 'webkit' else []); CASI = {}   # Fumo WebKit: i tre casi principali, meno di 2 minuti
 def caso(f): CASI[f.__name__] = f; return f
@@ -114,6 +114,14 @@ def aperto(b):
     """L'appunto aperto, scritto e non ancora salvato, è l'unica modifica: 4 record, perché la riga con « :: » fa anche una flashcard e i suoi due mazzi."""
     s, ferma = segno_prima(b, "{ const t = document.querySelector('.appunto-testo'); t.value = %s; t.dispatchEvent(new Event('input', { bubbles: true })); }" % json.dumps(TESTO)); ferma.evaluate("() => apriAppunto({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: %s, testo: '' })" % json.dumps(TITOLO)); ferma.wait_for_selector('.appunto-testo'); ferma.evaluate(VOLO % 0); entra_due(s); d = tornata(s, ferma)
     ok('4 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M appunto aperto: si dice che cosa e dove (%s) %s' % (d, ramo(ferma))); [sincro(s, q) for q in (s.a, ferma, s.a)]; ok('di UNO' not in s.su('due') and 'riga uno' not in s.a.evaluate(DISCO, True), 'M l’appunto aperto non va a DUE'); riprende(s, ferma, 'M appunto aperto:', ['dopo']); s.c.close()
+@caso
+def libero(b):
+    """Ramo di misura, solo se chiesto: la scrittura resta in volo 20 ms ma l'ordine fra segno e messaggio è quello vero del browser. Non giudica: stampa chi è arrivato primo e che cosa si è perso."""
+    if 'libero' not in SOLO: return
+    s, ferma = due(b, 7000); ferma.evaluate(RAMO); i = VOLO.index('  Storage.prototype.getItem ='); ferma.evaluate((VOLO[:i] + VOLO[VOLO.index('\n', i) + 1:]) % 20); entra_due(s); d = tornata(s, ferma); q = ramo(ferma)
+    primo = min((q.find(x), x) for x in ('SEGNO', 'MESSAGGIO') if x in q)[1] if 'SEGNO' in q or 'MESSAGGIO' in q else 'nessuno'; n = re.search(r'(\d+) modific', d)
+    for x in (s.a, ferma, s.a): sincro(s, x)
+    print('LIBERO primo %s | avviso: %s%s | cestino %s | %s' % (primo, n[1] if n else 'NIENTE', ', dice dove' if 'trovi in' in d else '', s.a.evaluate(COPIE.replace('c.k', 'c.n')), q[:700])); s.c.close()
 @caso
 def cancella(b):
     s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'B')
