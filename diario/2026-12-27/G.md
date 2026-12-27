@@ -53,3 +53,6 @@
 
 ## 05:35Z
 - 05:35Z G: spinta riuscita, CI 52063332878 (chat_wind in WebKit da guardare). Primo uso di una persona vera controllato. Poi unione a secco con la testa dell'uscita 2.
+
+## 05:50Z
+- 05:50Z G: WebKit verde; a4a9f31a cura tre suggerimenti che coprivano avvisi; E2E completi non ancora girati su quel commit.
