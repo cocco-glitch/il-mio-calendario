@@ -195,6 +195,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-28', 'Se la memoria è piena e una lezione audio non si salva, l\'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».', ['apstrumenti']],
+    ['2026-12-28', 'Se una modifica non si salva, l\'avviso ora dice di non chiudere l\'app.', ['copie']],
     ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']],
     ['2026-12-27', 'Prima di cancellare i dati da qui l’app controlla che PDF, registrazioni e foto siano davvero su Drive: ricopia ciò che manca e ti dice quali PDF presi da Drive lì non ci sono più.', ['profilo', 'copie']],
     ['2026-12-27', 'Ricalcola negli ultimi giorni prima dell’esame: le lezioni nuove restano in calendario finché c’è posto, simulazioni e revisioni non si spostano, e una lezione fatta a metà non risulta più finita.', ['ricalcola', 'pianoaltro']],
@@ -205,8 +207,6 @@ const Aiuti = (() => {
     ['2026-12-27', 'Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.', ['ricalcola', 'paigradini']],
     ['2026-12-27', 'Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.', ['agendaoggi', 'adesso', 'oggipiega']],
     ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
-    ['2026-12-27', 'Il quiz cumulativo della settimana finale parte al tocco.', ['agendaoggi', 'adesso']],
-    ['2026-12-27', 'Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.', ['ricalcola']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
