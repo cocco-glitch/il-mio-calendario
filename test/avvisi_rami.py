@@ -21,7 +21,7 @@ GUAI = """async () => { const P = id => JSON.parse(JSON.stringify(Studio.pkPiani
   const c = P('ai-r3'); c.vincoliAI.dataTarget = g(-1); c.giorni = c.giorni.slice(0, 3).map((d, i) => ({ ...d, data: g(-4 + i) })); PianiAI.salvaPiano(c);
   Studio.nascondiPiano('ai-r4', true); await Stato.scritto(); return n; }"""
 SANI = """async () => { const P = id => JSON.parse(JSON.stringify(Studio.pkPiani().find(p => p.id === id))); const a = P('ai-r1'); a.vincoliAI.viste = Date.now(); a.unita[0].fileId = 'locale-bbb'; PianiAI.salvaPiano(a);
-  const b = P('ai-r2'); delete b.nota; PianiAI.salvaPiano(b); Stato.elimina('pk-ai-r3'); Studio.nascondiPiano('ai-r4', false); await Stato.scritto(); disegna(); }"""
+  delete a.nota; PianiAI.salvaPiano(a); const b = P('ai-r2'); delete b.nota; PianiAI.salvaPiano(b); Stato.elimina('pk-ai-r3'); Studio.nascondiPiano('ai-r4', false); await Stato.scritto(); disegna(); }"""
 # la pagina di oggi, piano per piano: [testo, pulsanti] di ogni avviso
 OGGI = """() => { const r = []; for (const p of Studio.pianiAttivi()) { vaiStudio('piano', { piano: p.id }); const m = document.querySelector('main');
     for (const e of m.querySelectorAll('.pai-carico')) r.push([e.querySelector('p').innerText.replace('⚠', '').trim(), [...e.querySelectorAll('button')].map(b => b.innerText.trim())]);
@@ -62,6 +62,9 @@ with sync_playwright() as p:
     # V3 i pulsanti
     studio(g); g.locator('main .pai-carico button', has_text='Controlla').click(); g.locator('.lp-riga').first.wait_for(); ok(g.locator('dialog[open]').count() == 1, 'V3 «Controlla» apre «Libro e pagine»'); g.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     studio(g, 'piano'); g.locator('main .pai-carico button', has_text='Tieni così').click(); studio(g); r = g.locator('main .rm-avv .rm-rg').inner_text(); ok('pesanti' not in r and 'fuori calendario' in r, 'V3 «Tieni così»: il carico sparisce anche da Studio, il resto rimane', r)
+    # due piani con lo stesso guaio: un conto solo, col plurale (B, 27/12)
+    for n1, n2, atteso in (('Attività fuori calendario (3): x.', 'Attività fuori calendario (2): y.', '5 attività fuori calendario'), ('Simulazione senza posto.', 'Simulazione senza posto.', '2 simulazioni senza posto'), ('Simulazione senza posto.', 'Attività fuori calendario (2): y.', '2 attività fuori calendario, simulazione senza posto')):
+        g.evaluate("async n => { ['ai-r1', 'ai-r2'].forEach((id, i) => PianiAI.salvaPiano({ ...Studio.pkPiani().find(p => p.id === id), nota: n[i] })); await Stato.scritto(); }", [n1, n2]); studio(g); r = g.locator('main .rm-avv .rm-rg small').inner_text(); ok(r == atteso, 'V3 due piani: «%s»' % atteso, r)
     # V4 a posto
     g.evaluate(SANI)
     for v in ([], ['piano']): studio(g, *v); ok(g.locator('main .rm-avv').count() == 0 and g.locator('main .rm-b', has_text='In pausa').count() == 0, 'V4 tutto a posto, nessun avviso: ' + '/'.join(['studio'] + v), g.locator('main').inner_text()[:200])

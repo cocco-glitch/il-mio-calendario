@@ -19,9 +19,10 @@ const RamiStudio = (() => {
     const note = (p: PkPiano, carico: boolean) => [...(PianiAI.bottoni(p)?.querySelectorAll<HTMLElement>('.pai-carico') || [])].filter(e => !!e.querySelector('.chips') === carico);
     const col = (p: PkPiano, e: HTMLElement) => { if (ai[1]) e.prepend(h('small.tenue', null, nomePiano(p))); return e; };
     const cari = primo ? note(primo, true) : [], fuori = ai.filter(p => p.nota), passati = Studio.pianiAttivi().filter(Studio.esamePassato).map(p => ({ p, t: righelloPiano(p).querySelector('.righello-stato > span')!.textContent! })).filter(x => /non fatti/.test(x.t));
+    let att = 0, sim = 0; for (const p of fuori) { const n = /calendario \((\d+)\)/.exec(p.nota!); n ? att += +n[1] : sim++; }
     return { pdf: ai.flatMap(p => note(p, false).map(e => col(p, e))), giorni: [...fuori.map(p => col(p, h('div.pai-carico', { role: 'note' }, h('p', null, p.nota)))), ...cari], passati,
       /** gli stessi, in due parole, per la riga di Studio che ci porta */
-      breve: unisci(cari[0] && plurale(PianiAI.carico().giorni.length, 'giorno pesante', 'giorni pesanti'), ...fuori.map(p => { const n = /calendario \((\d+)\)/.exec(p.nota!); return n ? n[1] + ' attività fuori calendario' : 'simulazione senza posto'; }), !ai.length && passati[0]?.t) };
+      breve: unisci(cari[0] && plurale(PianiAI.carico().giorni.length, 'giorno pesante', 'giorni pesanti'), att && att + ' attività fuori calendario', sim && (sim > 1 ? sim + ' simulazioni' : 'simulazione') + ' senza posto', !ai.length && passati[0]?.t) };
   }
   const colonna = (...l: HTMLElement[]) => { for (const b of l.flatMap(e => [...e.querySelectorAll('button')])) b.style.minHeight = '44px'; return l.length ? h('div.rm-avv', { style: { display: 'grid', gap: '8px' } }, l) : null; };
 

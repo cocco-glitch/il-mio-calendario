@@ -23,8 +23,9 @@ MALE = """() => { const m = document.querySelector('main'), v = e => { const b =
   for (const e of m.querySelectorAll('.rm button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = v(e); if (b && !e.closest('.rm-str') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
   for (const e of m.querySelectorAll('.rm b, .rm small, .rm h2, .rm h3, .rm-radici button')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
-  // 26/12 (D, B6): la striscia usciva di 2 px. 27/12: si prova a spostarla davvero, in Safari le due larghezze si arrotondano in modo diverso a 414 px e testo 1,3 (318,46 px)
-  const s0 = m.scrollLeft; m.scrollTo({ left: s0 + 99, behavior: 'instant' }); const va = m.scrollLeft - s0; m.scrollTo({ left: s0, behavior: 'instant' }); if (va > 0) o.push('la pagina scorre di lato di ' + va + ' px (' + m.scrollWidth + ' su ' + m.clientWidth + ')');
+  // 26/12 (D, B6): la striscia usciva di 2 px. 27/12: si prova a spostarla davvero, come in home_rami; una larghezza in più che non scorre (WebKit, 414 px, testo 1,3) si stampa con le misure
+  const s0 = m.scrollLeft; m.scrollTo({ left: s0 + 99, behavior: 'instant' }); const va = m.scrollLeft - s0; m.scrollTo({ left: s0, behavior: 'instant' }); if (va <= 0 && m.scrollWidth > m.clientWidth) console.log('NON SCORRE ' + m.scrollWidth + ' su ' + m.clientWidth + ', vero ' + m.getBoundingClientRect().width.toFixed(3) + ', dentro ' + m.firstElementChild.getBoundingClientRect().width.toFixed(3));
+  if (va > 0) o.push('la pagina scorre di lato di ' + va + ' px (' + m.scrollWidth + ' su ' + m.clientWidth + ')');
   return o; }"""
 # [attività, giorno, ora attuale, colore, tratteggio, in ritardo]: oggi è il 13
 A = lambda f, ora=None, m=50: {'fatto': f, 'ora': ora, 'min': m}
@@ -45,7 +46,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     def pagina(dati=True, chiesti=None, **k):
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', **k); chiudi_rete(ctx, forza=True)
-        g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+        g = ctx.new_page(); g.on('console', lambda m: m.text.startswith('NON SCORRE') and print('  nota ' + m.text)); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         if chiesti is not None: g.on('request', lambda r: chiesti.append(r.url.split('?')[0].split('/')[-1]))
         g.clock.install(time='2027-01-11T09:20:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
         if dati:
