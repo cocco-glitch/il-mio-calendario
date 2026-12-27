@@ -180,3 +180,6 @@
 
 ## 22:06Z
 - 22:06Z 52174041719 su 5524d0af. Pacchetto pubL2 preparato, non pubblicato: si aspetta D.
+
+## 22:21Z
+- 22:20Z versione 1798410046-4a1f, 385 su 385. Spento di partenza. Ora main e sito.
