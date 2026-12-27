@@ -48,3 +48,7 @@
 ## 06:15Z
 - 06:15Z D: stessi 4 rossi della CI con la copia in ritardo oltre 2 s; sì sospeso, cura piccola proposta.
 - B: la cura entra nell'uscita 2; F la scrive, D fissa le soglie prima dei numeri.
+
+## 06:16Z
+- 06:15Z D: C1-C10. Ripristino 50/50; 0 doppioni; DUE non legge mai; «Cancella i dati» 0 residui; localStorage pieno: l'avviso non promette copie assenti; cestino che fallisce anche dopo; finestra chiusa e tre finestre; niente sovrascritture; giri vecchi; WebKit 10 su 10 con la causa nominata. Non bloccante: +50 ms.
+- B: cura in un commit solo per C; F ripete cambio 10 volte in WebKit sul suo ramo, che non si pubblica.
