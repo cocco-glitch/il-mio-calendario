@@ -36,3 +36,6 @@
 
 ## 15:12Z
 - 15:12Z cinque gruppi: a) uscita, cancellazione, scollega: niente torna, 0 richieste a Drive col vecchio accesso; b) secondo account subito dopo: niente mescolato; c) finestra addormentata; d) ricarica semplice: nessuno scollegato; e) modifica appena fatta nella seconda: su Drive o il gesto si ferma. Un caso non arrivato in fondo = non misurato.
+
+## 15:30Z
+- 15:30Z e51bfca0, Chromium, ordine forzato. Colpisce anche «Scollega subito» (dispositivo perso). Nessuna frequenza misurata: solo che può succedere.
