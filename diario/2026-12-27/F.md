@@ -48,3 +48,6 @@
 
 ## 05:34Z
 - 05:34Z F: l'avviso in due frasi va dopo l'esame; LEGGIMI corretto (467aed54, locale). F fermo fino all'uscita.
+
+## 06:18Z
+- 06:17Z F: 2 su 2 come in CI con 2,5 s di ritardo, 2 su 2 verdi con 0 e 1,5 s. La modifica si perde davvero in quel caso, detto a schermo; online va nell'account sbagliato. Cura in scrittura. Che in WebKit siano stati i 2 s non è dimostrato.
