@@ -701,7 +701,7 @@ const Stato = (() => {
       if (r.type === 'appunto') UnioneParti.segna(r as Appunto, ora as Appunto, quando, Privacy.idDispositivo() + (DB.sigla || ''));   // 23/12 (C4-3)
       else if (era) r.type === 'mappa' ? UnioneParti.segnaMappa(r as MappaRec, era as MappaRec) : UnioneCampi.segna(r, era);
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
-      try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
+      try { const em = (typeof Drive !== 'undefined' && Drive.stato.email) || JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       if (intatto || grezzo) {   // il campo che qui non si legge viaggia intatto, anche in una lapide (Elimina, poi Annulla)
         let m: unknown = r; persi = 0; for (const o of [grezzo, intatto]) if (o) m = riporta(o, perLaVista(o), m);
         ORIGINE.set(r, m as Rec); const c = persi; if (c) perLaVista(m as Rec);   // quante parti illeggibili c'erano, e quante ne restano
@@ -717,6 +717,8 @@ const Stato = (() => {
     },
     /** U-004: modifiche in attesa di essere salvate e nuovo tentativo a richiesta. */
     get nonSalvati(): number { return daRitentare.size; },
+    /** I dati sono stati svuotati da un'altra finestra: questa sta mettendo al sicuro le modifiche, poi si ricarica da sé. */
+    get fermo(): boolean { return !!ferma0; },
     inAttesa: (id: string): boolean => daRitentare.has(id),
     ritenta,
     /** v0.56.1: si risolve quando tutte le scritture IndexedDB avviate finora sono confermate (oncomplete). */

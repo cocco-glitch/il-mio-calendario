@@ -104,7 +104,7 @@ const Privacy = (() => {
     if (!seSi) segna();
     try { if (!await Stato.svuotaLocale(seSi && (() => seSi() && segna()), poi)) return false; } catch (e) { localStorage.removeItem(KVIA); throw e; }
     const ridotto = DB.modo !== 'idb' && localStorage.getItem(KVIA); await resto();
-    pulisciLocalStorage(true); if (typeof Drive !== 'undefined' && Drive.dimenticaCartelle) Drive.dimenticaCartelle();
+    pulisciLocalStorage(true); if (typeof Drive !== 'undefined' && Drive.dimenticaCartelle) Drive.dimenticaCartelle(true);
     if (ridotto) localStorage.setItem(KVIA, ridotto);   // «Archivio ridotto»: l'archivio grande non si apre, e potrebbe avere ancora i dati. Si finisce quando si riapre
     return true;
   }
@@ -116,7 +116,7 @@ const Privacy = (() => {
       if (Stato.esportaTutto().some(r => (r.updatedAt || 0) > +t)) { localStorage.removeItem(KVIA); return; }
       try { await svuota(); Drive.logout(); } catch (_) { localStorage.setItem(KVIA, t); }   // l'ha già detto Stato.svuotaLocale: si riprova alla prossima apertura
     });
-    await pulito();
+    await pulito(); if (Drive.altrove()) { location.reload(); await new Promise(() => undefined); }   // R73: aperta mentre un'altra finestra cancellava, qui c'è ancora l'account di prima. L'avvio non prosegue
   }
   /** Chiamata appena si conosce l'account del login, PRIMA di unire i dati remoti. true = c'era un altro account e si è svuotato: chi chiama ricarica la pagina (25/12: timer, bozze e fogli di prima finivano nel Drive del nuovo). */
   async function primaDiUnire(email: string): Promise<boolean> {

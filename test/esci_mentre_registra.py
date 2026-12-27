@@ -69,7 +69,10 @@ with sync_playwright() as p:
     s.a.evaluate(ESCI); s.a.wait_for_function('() => window.__cancella'); bottone(d)
     ok(attesa(lambda: d.wait_for_function("() => /cancellando i dati/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=5000)), 'C a cancellazione partita: lo dice (%s)' % d.evaluate(AVVISI)[:90])
     ok(not d.locator('.audio-pillola').count(), 'C a cancellazione partita: nessuna pillola che finge di registrare')
-    s.a.evaluate('() => __lascia()'); ok(attesa(lambda: s.a.wait_for_function("() => typeof Stato !== 'undefined' && !window.__cancella && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')", timeout=20000)), 'C la cancellazione finisce'); s.c.close()
+    s.a.evaluate('() => __lascia()'); fatta = attesa(lambda: s.a.wait_for_function("() => typeof Stato !== 'undefined' && !window.__cancella && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')", timeout=20000))
+    # quale delle quattro manca (D, 27/12): «dati ancora qui» era un difetto vero (R73), non lentezza
+    COME = "() => [typeof Stato === 'undefined' && 'app non partita', !!window.__cancella && 'mai ricaricata', !document.querySelector('.tabbar') && 'barra assente', typeof Stato !== 'undefined' && !!Stato.prendi('vecchio') && 'dati ancora qui', typeof Drive !== 'undefined' && 'account: ' + (Drive.stato.email || 'nessuno')].filter(Boolean).join(', ')"
+    ok(fatta, 'C la cancellazione finisce (%s; altra finestra: %s)' % (s.a.evaluate(COME), d.evaluate(COME))); s.c.close()
 
     # un pezzo è già salvato e la copia su Drive è spenta: l'uscita chiede di quella registrazione, e con il sì finisce
     s, d = caso(b); registra(d); d.evaluate(SALVA); d.close(); libero(s.a); s.a.evaluate('() => { imp().audioSuDrive = false; }'); s.a.evaluate(ESCI); FATTO = "() => typeof Stato !== 'undefined' && !window.__esce && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')"
