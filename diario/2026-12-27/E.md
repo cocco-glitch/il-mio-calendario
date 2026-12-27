@@ -28,3 +28,6 @@
 
 ## 06:36Z
 - 06:36Z E: 12 su 12, l'audio già registrato resta; pezzi_rete_cade curata (6 rossi su 6, poi 6 verdi su 6). R66 in lista. Schermo bloccato vero dell'iPad non provato.
+
+## 06:45Z
+- 06:45Z E: 59 prove collegate su 59 verdi su 64a8299d (Chromium, un giro); Node 215/215. Sei commit in locale sopra 98b75a8e (R54, R60, R64, R65, prove). Aspetta l'hash nuovo per il porto; pubblicazione solo col sì dell'utente.
