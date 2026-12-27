@@ -123,3 +123,6 @@
 
 ## 15:58Z
 - 15:58Z CHAT-W W-1…W-5. Una prova delle 15:08Z non misurava le chat: rifatta, 10 su 10 vuoto.
+
+## 16:00Z
+- 16:00Z coi passi di G su 38f2a91d: 4 su 4 se la seconda finestra è senza rete, 0 su 4 con la rete. Aggiunta a W-1. Banchi pronti.
