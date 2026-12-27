@@ -54,3 +54,7 @@
 
 ## 06:17Z
 - 06:17Z C: tre posti in fermati, due nuovi sull'audio (R64, R65). Solo lettura. B: due nella cura di F, l'audio a E.
+
+## 07:44Z
+- 07:44Z C: preso solo 463fae0f, 6 file, nessun controllo tolto; spinta con 196 prove. Conseguenza: finché il cestino rifiuta, le modifiche di UNO restano firmate in localStorage anche con DUE dentro, mai mostrate né mandate.
+- B: le 25 prove in più le copre la CI completa; si può partire subito con la spinta.
