@@ -496,7 +496,11 @@ const Artefatto = (() => {
       return json({ files: out, nextPageToken: token || undefined });
     }
     if (m[2] || q.alt === 'media') return new Response(contenuto(await strumento('download_file_content', { fileId: id, ...(m[2] ? { exportMimeType: q.mimeType || 'text/plain' } : {}) }), q.mimeType || 'application/octet-stream'));
-    return json(daFile(oggetto<FileDrive>(await strumento('get_file_metadata', { fileId: id, excludeContentSnippets: true }))));
+    const f = daFile(oggetto<FileDrive>(await strumento('get_file_metadata', { fileId: id, excludeContentSnippets: true })));
+    if (q.fields !== 'trashed') return json(f);
+    // 27/12 (R55): il connettore non dice se un file è nel cestino. Si cerca lì per titolo; se non si trova vale «c'è» (oltre 100 omonimi nel cestino, o cestinato da un attimo: si riscarica finché il cestino non si svuota)
+    const nel = f.id && oggetto<{ files: FileDrive[] }>(await strumento('search_files', { query: "trashed = true and title = '" + f.name.replace(/[\\']/g, '\\$&') + "'", pageSize: 100, excludeContentSnippets: true })).files;
+    return json(f.id ? { trashed: !!nel && nel.some(x => x.id === f.id) } : {});
   }
   /** «Collega Google Drive» dentro Claude: una ricerca di prova, che fa chiedere al visore il permesso del connettore. */
   async function provaDrive(): Promise<void> {

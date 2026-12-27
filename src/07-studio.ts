@@ -495,7 +495,7 @@ const PdfCache = (() => {
   /** Istante d'uso strettamente crescente: due PDF salvati nello stesso millisecondo non hanno più lo stesso posto nell'ordine LRU. */
   const adesso = (u: Record<string, number>) => Math.max(Date.now(), ...Object.values(u).map(x => x + 1));
   // ---------- N54: pezzi. Stessa cache e chiave «id@versione#n», così Privacy, liberaCache ed «Esci» li riconoscono anche nelle versioni vecchie dell'app; «#ok» = finito, con la grandezza ----------
-  const opz = { soglia: 20e6 }, nomi = async (c: Cache) => new Set((await c.keys()).map(r => r.url));
+  const opz = { soglia: 20e6, guarda: false }, nomi = async (c: Cache) => new Set((await c.keys()).map(r => r.url));
   /** Toglie un PDF, intero o a pezzi. */
   async function togli(c: Cache, k: string): Promise<void> { await c.delete(url(k)); for (const x of await nomi(c)) if (x.startsWith(url(k) + '%23')) await c.delete(x); }
   /** Grandezza di un PDF a pezzi, 0 se non è finito o se il sistema ne ha buttato via anche uno solo: non si apre monco. */
@@ -512,7 +512,16 @@ const PdfCache = (() => {
   async function entrato(c: Cache, id: string, k: string, nuda = false): Promise<void> {
     let u = uso(); u[k] = adesso(u); segna(u);
     for (const v of Object.keys(u)) if (v !== k && (nuda && v === id || v.startsWith(id + '@'))) await via(c, v);
-    u = uso(); for (const v of Object.keys(u).filter(x => !x.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) await via(c, v);
+    void sfoltisci(c);
+  }
+  /** I PDF di Drive oltre il tetto, dal più usato. */
+  const oltre = () => { const u = uso(); return Object.keys(u).filter(x => !x.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX); };
+  /** 27/12 (R55): uscivano senza guardare se l'originale c'è ancora, e chi l'aveva eliminato da Drive perdeva l'ultima copia. Esce solo ciò che Drive dice di avere, fuori dal cestino; con qualunque altra
+   *  risposta resta, e si riguarda al prossimo PDF che entra. Un giro alla volta, senza far aspettare chi apre. Nell'artefatto risponde Artefatto.drive. Test: test/pdf_originale.py */
+  async function sfoltisci(c: Cache): Promise<void> {
+    if (opz.guarda) return; opz.guarda = true;
+    for (const v of oltre()) if (await campo(v.split('@')[0], 'trashed') === false) await (fila = fila.then(() => oltre().includes(v) ? via(c, v) : undefined).catch(() => undefined));   // riaperto intanto: resta. Una cancellazione che cade non ferma la fila
+    opz.guarda = false;
   }
   /** U-003: chiede al browser di non cancellare da solo la cache quando lo spazio scarseggia. */
   function proteggi(): void { try { const sm = navigator.storage as StorageManager | undefined; if (sm && sm.persist) void sm.persisted().then(p => p || sm.persist()); } catch (_) { /* non supportato */ } }
@@ -529,8 +538,9 @@ const PdfCache = (() => {
   /** U-051: versione di un PDF di Drive = il suo modifiedTime (una chiamata leggera, ricordata per la sessione); senza rete
    *  o senza accesso, l'ultima versione già in cache. Così lettore, Biblioteca, quiz e fonti usano una sola chiave. */
   const versioni = new Map<string, string>();
-  /** La data del file adesso, chiesta a Drive; '' se non risponde. */
-  const dataDrive = async (id: string): Promise<string> => { try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'); return r.ok && (await r.json()).modifiedTime || ''; } catch (_) { return ''; /* offline o senza accesso */ } };
+  /** Un campo del file adesso, chiesto a Drive; '' se non risponde o non lo dice (offline, senza accesso, eliminato). */
+  const campo = async (id: string, k: string): Promise<any> => { try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + k); return r.ok ? (await r.json())[k] ?? '' : ''; } catch (_) { return ''; } };
+  const dataDrive = (id: string): Promise<string> => campo(id, 'modifiedTime');
   async function versioneDrive(id: string, u: Record<string, number>, rete: boolean): Promise<string | undefined> {
     if (versioni.has(id)) return versioni.get(id);
     const d = rete && await dataDrive(id); if (d) { versioni.set(id, d); return d; }

@@ -795,3 +795,4 @@ ricalcola_finale 300 m
 esci_mentre_registra 20 m
 audio_ultimo_pezzo 46 m
 account_altrove 200 m
+pdf_originale 8 m
