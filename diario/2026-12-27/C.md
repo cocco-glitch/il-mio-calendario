@@ -131,3 +131,6 @@
 
 ## 18:37Z
 - 18:37Z sopra 38f2a91d, ramo locale claude/unione-28: tre conflitti, nessuno nell'app. app.js 309.196 misurati, previsti circa 309.568 su 309.760. Dentro anche i quattro commit di R58 (sì di B). NOVITÀ 6 e 7 le scrive C.
+
+## 23:59Z
+- 23:59Z dal 28/12 (14 giorni all'esame, ritenzione 0,95) il ripasso più lontano passa da 16 a 7 giorni, come previsto; finequiz_rami F2 ne aspettava sempre 16, rossa anche su main 5524d0af. Prova corretta con due valori esatti. Pre-push 274 verdi e quel rosso; rifatto intero, spinta verso le 00:55Z. Le cinque prove uscita + registrazioni verdi.
