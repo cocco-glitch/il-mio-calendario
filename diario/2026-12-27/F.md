@@ -109,3 +109,6 @@
 
 ## 10:57Z
 - 10:57Z F: ff01ebce (documenti), W17 cade se si perde la riga della chat o la frase. A 0 byte veri le chat di Wind non cedono il posto (38 su 38), la frase compare e la modifica si salva liberando spazio (38 su 38). Niente codice. R62 pronto: 00da7e80.
+
+## 14:59Z
+- 14:58Z de29c15c, 13 prove mirate verdi; 178 byte liberi in app.js per R55, R71 e R72.
