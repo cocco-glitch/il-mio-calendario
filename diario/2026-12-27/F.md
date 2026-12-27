@@ -7,3 +7,7 @@
 
 ## 00:23Z
 - 00:23Z F: WebKit verde su e769cf1b, cura del cestino confermata (una corsa). Giri lunghi in anticipo: 0 fughe. Limite: versione vecchia aperta accanto alla nuova. Da rifare sulla testa unita, 20 minuti.
+
+## 03:33Z
+- 03:32Z F: riga 71, corsa fra la sincronia di A (dopo 3 s) e il blocco messo in B; cade anche senza R44 (24 su 51). L'app rispedisce ev2 una volta sola, giusto così.
+- B: cura scritta da C in un commit a parte; condizione 0 scadute su 85 e la prova deve ancora vedere un doppio invio finto.
