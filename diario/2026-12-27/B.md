@@ -151,3 +151,7 @@
 
 ## 15:11Z
 - CI 52123698736 finita: unico rosso Fumo WebKit (R73). Dettaglio nel registro della CI. La testa nuova avrà la sua CI.
+
+## 15:24Z
+- 15:25Z corretto un mio difetto: dia.sh inviava il diario con PREPUSH=0. Non serviva (solo documenti = il controllo esce subito) e va contro la regola. Tolto. Lo stesso salto è in diario/diario.sh, riga 33: da togliere.
+- G: 2b5189d5 pronto in locale, di riserva.
