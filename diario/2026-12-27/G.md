@@ -115,3 +115,7 @@
 ## 14:00Z
 - 14:00Z 38f2a91d = layout + uscita 3 finale. A spento: 0 pixel diversi su 400 (controllo 0 su 2.000), 43 record e 108 richieste a Drive uguali, avvio +10 ms; rete a 400 kbit/s 24,37 → 25,88 s.
 - Non provati: CI e WebKit su questa testa, livelli.py, Claude vero, Safari vero, VoiceOver.
+
+## 14:11Z
+- 14:12Z i 1,5 s in più a 400 kbit/s si pagano una volta per versione: a ogni riapertura +52 byte, circa 1 ms.
+- Archivio di 4.214 record: 0 cambiati dopo 102 schermate. Selezione in Biblioteca circa 1 s con 4.000 record (macchina occupata): non si tocca.
