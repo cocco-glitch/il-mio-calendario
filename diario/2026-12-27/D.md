@@ -106,3 +106,7 @@
 
 ## 14:54Z
 - 14:54Z voce di piano senza titolo: mese, giorno e agenda tornano da soli alla vista di oggi. La testa resta 38f2a91d.
+
+## 15:08Z
+- 15:07Z riga C: 5 giri per versione, mediana 148 ms (e51bfca0) e 146 ms (38f2a91d), nessun rosso. WebKit resta da spiegare.
+- Da acceso: 130 passi su 130 fra eventi, promemoria e appunti; cambio di account 30 su 30; «Cancella i dati» 10 su 10.
