@@ -14,3 +14,7 @@
 
 ## 03:43Z
 - 03:43Z F: righe esatte mandate a C. 0 scadute su 189 giri; due difetti finti visti 5 su 5; aggiunto un controllo sul doppio invio. Provata su e769cf1b, non con la modifica di C.
+
+## 03:57Z
+- 03:57Z F: col timer di 5 s armato apposta in B la cura è verde 30 su 30, la prova vecchia rossa 6 su 6. 749e51c2 resta com'è.
+- B: fatto notare a D che la cura intercetta il timer, non lo toglie: dica se basta.
