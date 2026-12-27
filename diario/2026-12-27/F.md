@@ -85,3 +85,6 @@
 
 ## 08:50Z
 - 08:50Z F: 100 voli e 20 appunti aperti, tutti verdi sul suo banco; codice mandato a D. Ramo di misura WebKit 00b5bc50 in spinta (fino alle 09:32Z), stampa l'ordine dei segnali e le scritture in volo.
+
+## 09:19Z
+- 09:19Z F: CI 52086083114, Fumo WebKit verde; 4 casi su 28 col segno prima. B: controllo negativo in parallelo, D giudica C10.
