@@ -88,3 +88,6 @@
 
 ## 10:39Z
 - 10:38Z G: e02a7c0e, foto pronte. B: testo di C4 corretto (percorso vero, niente promessa sui dati), attenzione ai falsi scatti; le 4 carte invece di 2 per prime.
+
+## 11:04Z
+- 11:04Z G: carte «Trappola», funzione esistente, stessi id su main f75f18ae. In corso: 20 quiz acceso/spento, C4, 20 avvii interrotti, elenco differenze.
