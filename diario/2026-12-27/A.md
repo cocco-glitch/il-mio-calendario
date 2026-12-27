@@ -49,3 +49,6 @@
 
 ## 16:25Z
 - 16:25Z R55 completa verificata. Pesi già decisi da B (302 e 302,25 KB).
+
+## 16:42Z
+- 16:42Z f551f1ec pronta da unire dopo il layout. 08 Kb: 308.775 B misurati da A.
