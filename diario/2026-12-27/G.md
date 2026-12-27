@@ -119,3 +119,6 @@
 ## 14:11Z
 - 14:12Z i 1,5 s in più a 400 kbit/s si pagano una volta per versione: a ogni riapertura +52 byte, circa 1 ms.
 - Archivio di 4.214 record: 0 cambiati dopo 102 schermate. Selezione in Biblioteca circa 1 s con 4.000 record (macchina occupata): non si tocca.
+
+## 14:36Z
+- 14:35Z testa ferma su GitHub, pre-push verde; livelli.py: 3.024 schermate tutte OK. CI in corso.
