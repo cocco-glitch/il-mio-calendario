@@ -6,10 +6,10 @@ import ast, gzip, os, re, sys
 QUI = os.path.dirname(os.path.abspath(__file__)); DIST = os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')
 testo = open(os.path.join(QUI, 'prestazioni.py'), encoding='utf-8').read()
 tetti = next((ast.literal_eval(n.value) for n in ast.parse(testo).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'TETTI'), ())
-app = re.search(r'^ok\(kb <= (\d+),', testo, re.M)
+app = re.search(r'^ok\(kb <= ([\d.]+),', testo, re.M)
 if not app or len(tetti) < 20: print('FAIL tetti non trovati in prestazioni.py (%d, app.js %s): se lì è cambiata la forma, va adattato questo lettore' % (len(tetti), bool(app))); sys.exit(1)
 liberi = {}
-for nome, kb in (('app.js', int(app.group(1))), *tetti):
+for nome, kb in (('app.js', float(app.group(1))), *tetti):
     try: liberi[nome] = int(kb * 1024) - len(gzip.compress(open(os.path.join(DIST, nome), 'rb').read(), 9))
     except FileNotFoundError: liberi[nome] = None
 fuori = [n + (' manca in dist/' if v is None else ': %d byte oltre il tetto' % -v) for n, v in liberi.items() if v is None or v < 0]

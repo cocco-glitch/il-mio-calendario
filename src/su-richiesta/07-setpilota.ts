@@ -24,7 +24,7 @@ const SetPilota = (() => {
     const r = riga('Nuovo layout (in prova)', selettore([['no', 'Spento'], ['si', 'Acceso']], vuoleRami() ? 'si' : 'no', function (this: HTMLSelectElement) {
       const si = this.value === 'si'; try { si ? localStorage.setItem('imc-rami', '1') : localStorage.removeItem('imc-rami'); } catch (_) { avviso('Questa finestra non permette di salvare la scelta.'); return; }
       (si ? caricaChunk('rami.js', () => typeof Rami !== 'undefined') : Promise.resolve()).then(disegna, (e: Error) => avviso('Non riesco a caricarlo: ' + e.message)); }));
-    r.dataset.layout = ''; f.prepend(r);
+    r.dataset.layout = ''; r.querySelector('select')!.style.flexShrink = '0'; f.prepend(r);   // col testo grande va a capo il nome, non si taglia «Spento»
   }
   function categorie(pag: HTMLElement): void {
     pag.querySelectorAll<HTMLElement>('.cat-riga').forEach(r => {

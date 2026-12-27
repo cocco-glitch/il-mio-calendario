@@ -58,6 +58,7 @@ dialog.visore.fq-v .visore-testa { flex-wrap: wrap; border: 0; background: var(-
     const f = liv.con.querySelector('.finequiz'), si = f?.querySelector('[data-fine].si'), min = /(\d+) min/.exec(si?.textContent || '')?.[0], carte = /\d+ cart[ae]/.exec(si?.textContent || '')?.[0];
     if (f) metti('con', 'stella', !f.querySelector('[data-fine]') ? pulito(f.querySelector('b')) : carte ? carte + ', ' + min : si ? 'Blocco note, ' + min : 'Flashcard o appunti', si ? 'Consigliato' : '');
     const nuovi = liv.rif.querySelector('[data-az=tutto]')?.textContent?.includes('nuovi'); metti('rif', 'dado', nuovi ? 'Numeri nuovi' : 'Tutto il quiz', plurale(n, 'domanda', 'domande'));
+    const una = liv.rif.querySelectorAll<HTMLElement>('.fq-r'); if (una.length === 1) Object.assign(bl[bl.length - 1], { k: 'Rifai', f: () => una[0].click() });   // una strada sola: si prende subito
     metti('dom', 'quiz', 'Esporta', c.querySelector('[data-az=nuova]') ? 'O aggiungine una' : ''); return bl;
   }
   function mostra(): void {
@@ -66,7 +67,7 @@ dialog.visore.fq-v .visore-testa { flex-wrap: wrap; border: 0; background: var(-
     map.querySelector('[data-v="' + qui + '"]')?.setAttribute('aria-current', String(!stretto())); if (stretto()) map.querySelector('[aria-current]')?.removeAttribute('aria-current');
     if (fuoco) map.querySelector<HTMLElement>('[data-v="' + fuoco + '"]')?.focus({ preventScroll: true });
     for (const k in liv) liv[k as Liv].hidden = k !== qui;
-    tit.textContent = NOMI[qui]; des.setAttribute('aria-label', NOMI[qui]); testata();
+    const nome = bl.find(b => b.id === qui)?.k || NOMI[qui]; tit.textContent = nome; des.setAttribute('aria-label', nome); testata();
   }
 
   // ---------- i pezzi di oggi, ognuno al suo posto ----------
