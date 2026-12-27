@@ -72,3 +72,6 @@
 
 ## 13:38Z
 - 13:38Z e51bfca0 = 54acdb32 + due sole prove (esci_mentre_registra, rituali_due_finestre); diff vuoto su src, public, chunks.json, build.mjs. In spinta, circa 13:55Z. La sha del file di C non torna (62e8fecd invece di 02ccdefa): si chiarisce con C.
+
+## 13:53Z
+- 13:53Z R71 e R71.a: perso 3/3 → fermo 3/3 in tre casi (Chromium, registratore e Drive finti). 15 B sopra il tetto di proteggi.js. Preparazione approvata da B, uscita con R55 dopo il layout.
