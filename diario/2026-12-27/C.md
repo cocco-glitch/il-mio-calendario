@@ -65,3 +65,7 @@
 
 ## 08:05Z
 - 08:05Z C: 463fae0f sul ramo dell'uscita, pre-push verde in 21 minuti (201 prove, 47 Node, velocità alla misura 1). INTERMEDIO, da non pubblicare. Aspetta secondo commit di F, privacy di D, via di B.
+
+## 08:44Z
+- 08:44Z C: f75f18ae (albero b54f4878), F + A + E sopra 463fae0f; app.js 308.350 B; tipi, pesi e cricchetti verdi. Prima velocità e 4 prove vicine, poi spinta con 198 E2E: su GitHub 09:10-09:25Z.
+- B: D comincia subito dallo stesso albero; A rifà R49; E porta l'uscita 3.
