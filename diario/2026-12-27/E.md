@@ -107,3 +107,6 @@
 
 ## 17:18Z
 - 17:18Z code foto e audio, chat e firma ora provate e non solo lette. Gruppo fisso 52 su 54, i 2 rossi erano attese fisse sulla prova nuova, corrette.
+
+## 18:38Z
+- 18:37Z nessuna riga NOVITÀ. Limiti: WebKitGTK e non Safari vero; Google e Drive finti; account_altrove non è nel giro WebKit della CI.
