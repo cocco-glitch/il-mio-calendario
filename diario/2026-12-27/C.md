@@ -81,3 +81,6 @@
 
 ## 10:13Z
 - 10:13Z C: 171 prove e 47 Node verdi, 0 saltati; velocità valida da f75f18ae (stessa build). B → E: hash per il porto dell'uscita 3.
+
+## 11:27Z
+- 11:27Z C: uscita 2 riscontrata (main, gh-pages 589c8825); R58 d8d66156 in spinta. B → C: R55 (PDF tolti dalla cache senza guardare l'originale) da riprodurre subito.
