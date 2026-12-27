@@ -144,7 +144,7 @@ const Mascotte = (() => {
     if (!l) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
     scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz',
-      () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); if (typeof quizPagine !== 'undefined') void quizPagine(x, y, k, lettore(), messaggio, umore); });
+      () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); void caricaChunk('lettore.js', () => typeof quizPagine !== 'undefined').then(() => quizPagine(x, y, k, l, messaggio, umore)); });
   }
   async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'carte_pagina') {
