@@ -13,3 +13,6 @@
 
 ## 09:13Z
 - 09:13Z sito e app dentro Claude su ac00a5bd. Nessuna sessione al lavoro.
+
+## 14:46Z
+- UTENTE: difficoltà di quiz e strumenti che si regola sui dati, accanto alla personalità adattiva. In lista 8.7, dopo l'esame. Nessuna sessione avviata.
