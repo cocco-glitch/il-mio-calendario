@@ -4,3 +4,6 @@
 
 ## 08:12Z
 - UTENTE, layout acceso: «molto bene», ma si aprono ancora schermate di prima. In lista N75 con l'ordine proposto; nessuna sessione avviata (quota 86%).
+
+## 08:13Z
+- UTENTE: «perfetto riprendiamo tutto il ritmo giovedì». Tutte ferme fino al 31/12, salvo la chiusura dell'uscita 2 se verde.

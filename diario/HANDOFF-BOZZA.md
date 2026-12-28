@@ -148,3 +148,4 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - USCITA 2, già approvata con testi (TESTI-DELLA-NOTTE.md): R55 f551f1ec (C) + R71/R72 (E, patch) + R62 78a18760 (F, patch) + 3b0367c5 + N59.23 75108495 (G, patch). Tetto app.js 302,5 KB.
 - Utente: un solo account Google; in coda N73 (tempi di studio che imparano).
 - Quota utente 82% alle 18:40Z del 27/12: uscita 2 domani solo se è a 86% o meno, a 90% tutte ferme. N74 (quiz a tre scelte) aspetta il sì dell'utente. Handoff su Drive ancora vecchio: questo fa fede.
+- 28/12: l'utente vuole il ritmo pieno da GIOVEDÌ 31/12 (promemoria di B alle 10:10Z). Primo lavoro N75 gruppo 1 + N74, prima lo schizzo. Fino ad allora solo la chiusura dell'uscita 2 (ac00a5bd), se verde.
