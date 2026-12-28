@@ -16,3 +16,6 @@
 
 ## 14:46Z
 - UTENTE: difficoltà di quiz e strumenti che si regola sui dati, accanto alla personalità adattiva. In lista 8.7, dopo l'esame. Nessuna sessione avviata.
+
+## 14:50Z
+- UTENTE: tenere la difficoltà e dare prima un aiuto; un errore può venire dalla stanchezza.
