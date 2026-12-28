@@ -149,3 +149,4 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - Utente: un solo account Google; in coda N73 (tempi di studio che imparano).
 - Quota utente 82% alle 18:40Z del 27/12: uscita 2 domani solo se è a 86% o meno, a 90% tutte ferme. N74 (quiz a tre scelte) aspetta il sì dell'utente. Handoff su Drive ancora vecchio: questo fa fede.
 - 28/12: l'utente vuole il ritmo pieno da GIOVEDÌ 31/12 (promemoria di B alle 10:10Z). Primo lavoro N75 gruppo 1 + N74, prima lo schizzo. Fino ad allora solo la chiusura dell'uscita 2 (ac00a5bd), se verde.
+- 28/12 09:13Z: USCITA 2 ONLINE (main ac00a5bd, sito 8899175919, app dentro Claude 1798448027-8ccd). Tutte le sessioni ferme fino al 31/12, salvo perdita di dati o studio bloccato.
