@@ -204,6 +204,11 @@ def giorno_con_piano(ctx, quando='2026-12-25T10:00:00+01:00'):
 # mano o in ascolto, rimbalzo) non finisce mai: aspettarla dava un timeout. Un'animazione «both/forwards» finita resta in getAnimations()
 # come «finished»: contare la lunghezza non bastava. Si aspetta che nessuna animazione FINITA sia ancora in corso.
 FERMA = "(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
+class Vero:
+    """Un browser con la sua cartella su disco a ogni caso, come quello di chi studia. Le finestre temporanee di WebKit (`new_context`, come la navigazione privata) rifiutano i Blob in IndexedDB, e a ogni ricarica svuotano `caches`, anche su una pagina vuota (28/12)."""
+    def __init__(s, m): s.m = m
+    def new_context(s, **k): return s.m.launch_persistent_context(tempfile.mkdtemp(), **k)
+    def close(s): pass
 FERMO = "() => document.getAnimations().every(" + FERMA + ")"
 def abbina(pg, k, testo):
     """Quiz «Collegamento» (22/12): collega la voce `k` a sinistra alla casella di destra con quel testo, con i tocchi di chi usa l'app.

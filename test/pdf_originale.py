@@ -4,7 +4,7 @@ Dentro Claude lo stesso, col connettore.
 Il file cambiato su Drive: resta la versione nuova, la vecchia esce (com'era). Drive finto, dati inventati. Uso: python3 test/pdf_originale.py"""
 import json, os, sys, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa, artefatto
+from comune import servi, attesa, artefatto, Vero
 from drive_finto import Drive, dispositivo, sync
 srv, BASE = servi(os.path.abspath('dist')); err = []
 def ok(c, m, x=''):
@@ -23,7 +23,7 @@ def guasto(d, caso):
     elif caso == 'eliminato': d.f.pop('drv-1')
     elif caso in NEGA: d.prima = lambda m, p, c: NEGA[caso] if p.endswith('/files/drv-1') else None
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = Vero(p.chromium)   # 28/12: cartella vera, le copie devono reggere la ricarica
     def pieno():
         d = Drive(); [mette(d, i) for i in range(1, 15)]; pg = dispositivo(b, BASE, d); sync(pg)
         for i in range(1, 11): pg.evaluate(PRENDI, i)

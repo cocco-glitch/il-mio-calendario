@@ -14,14 +14,11 @@ entrato nel frattempo lo toglieva dal dispositivo, o ciò che DUE scriveva finiv
 - P foto e audio in coda, richieste nate prima del cambio, firma dei record e chat: niente parte, niente passa a un altro.
 - Q i bordi: la chiave sparita, un appunto scritto mentre UNO esce e rientra, «Collega» da una finestra senza nessuno.
 - R registrazione, pausa, trascrizione, quiz e simulazione veri: mai interrotti; finiti, ci si ricarica."""
-import os, sys, json, tempfile
+import os, sys, json
 from comune_account import sync_playwright, ok, err, srv, base, Caso, attesa, FERMO
-from comune import attendi_async
+from comune import attendi_async, Vero
 from drive_finto import crea
 WK = os.environ.get('IMC_BROWSER') == 'webkit'; SOLO = sys.argv[1] if len(sys.argv) > 1 else ''
-class Vero:   # WebKit rifiuta i Blob nelle finestre temporanee: una cartella vera, come in esci_mentre_registra.py
-    def __init__(s, m): s.m = m
-    def new_context(s, **k): return s.m.launch_persistent_context(tempfile.mkdtemp(), **k)
 LENTA = "() => { const v = Allegati.svuota; Allegati.svuota = async (...x) => { await new Promise(k => setTimeout(k, 1200)); return v(...x); }; }"
 ESCI = "() => { window.__esce = 1; void Privacy.esci(true).finally(() => { window.__esce = 0; }); }"
 DETTI = "() => window.__detti"

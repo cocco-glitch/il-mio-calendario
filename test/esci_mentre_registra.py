@@ -13,9 +13,9 @@ Il controllo guardava i blocchi salvati: il primo arriva dopo 10 s, e una lezion
 Due finestre dello stesso browser, microfono finto di Chromium, due Drive finti. Su WebKit (Fumo WebKit) o con «finto» il registratore è finto
 in pagina: lì il microfono di prova non esiste, e ciò che conta è che una finestra legga i lucchetti dell'altra. Le finestre temporanee di WebKit (`new_context`, come la navigazione privata) rifiutano i Blob in IndexedDB («Error preparing Blob/File
 data»): lì niente registrazione si salva, quindi A–E usano una cartella vera, e F proprio quella temporanea."""
-import os, sys, tempfile
+import os, sys
 from comune_account import sync_playwright, ok, err, srv, Caso, attesa, FERMO
-from comune import attendi_async
+from comune import attendi_async, Vero
 APRI = """() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => { const M = window.MediaRecorder; window.MediaRecorder = class extends M { constructor(...a) { super(...a); window.__r = this; } };
   lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}); })"""
 FINTO = os.environ.get('IMC_BROWSER') == 'webkit' or 'finto' in sys.argv
@@ -53,11 +53,6 @@ def restano(s, d, t, come):
     ok(n == 1, t + ', %s: la lezione è nell’archivio (%s)' % (come, n)); ok(not s.errori, t + ', %s: nessun errore di pagina %s' % (come, s.errori[:1])); s.c.close()
 
 WK = os.environ.get('IMC_BROWSER') == 'webkit'
-class Vero:
-    """Un browser con la sua cartella su disco a ogni caso, come quello di chi studia."""
-    def __init__(s, m): s.m = m
-    def new_context(s, **k): return s.m.launch_persistent_context(tempfile.mkdtemp(), **k)
-    def close(s): pass
 RIFIUTA = """(() => { const v = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (x, ...k) { if (x instanceof Blob) throw new DOMException('Error preparing Blob/File data to be stored in object store', 'UnknownError'); return v.call(this, x, ...k); }; })()"""
 with sync_playwright() as p:
     b = Vero(p.webkit if WK else p.chromium) if FINTO else p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
@@ -144,7 +139,8 @@ with sync_playwright() as p:
     with d.expect_download(timeout=10000) as giu: pr.get_by_role('button', name='Scarica', exact=True).click()
     ok(len(open(giu.value.path(), 'rb').read()) > 0, t + ', annullata: l’audio si scarica'); rivedi(); ok(d.evaluate("() => __giri === 1 && document.querySelector('.foglio').textContent.includes('1 frasi')"), t + ', riaperta: la trascrizione c’è ancora, non si rifà')
     d.get_by_role('button', name='Aggiungi', exact=True).click(); ok(attesa(lambda: attendi_async(s.a, TIENE.replace('=> (', '=> !(', 1), 5000)) and not pr.count(), t + ', aggiunta: si libera'); s.c.close()
+    b.close(); b = Vero(p.chromium) if FINTO else p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])   # 28/12: da F in poi su WebKit la finestra è temporanea e l'audio in archivio non ci va: qui serve una cartella vera
     s, d = caso(b); registra(d); d.evaluate('() => __r.requestData()'); d.get_by_role('button', name='Fine e trascrivi').click(); er = d.locator('.audio-pillola.errore'); er.wait_for(timeout=30000)
-    er.get_by_role('button', name='Chiudi').click(); ok(attesa(lambda: er.wait_for(state='detached', timeout=5000)) and not d.locator('.dialogo').count() and d.evaluate('async () => (await Registrazioni.elenco()).length') == 1, 'L audio in archivio: la ✕ chiude senza chiedere, e l’audio resta'); s.c.close()
+    er.get_by_role('button', name='Chiudi').click(); ok(attesa(lambda: er.wait_for(state='detached', timeout=5000)), 'L audio in archivio: la ✕ chiude'); n = d.locator('.dialogo').count(); ok(not n, 'L audio in archivio: la ✕ non chiede (%d domande)' % n); n = d.evaluate('async () => (await Registrazioni.elenco()).length'); ok(n == 1, 'L audio in archivio: dopo la ✕ l’audio resta (%s)' % n); s.c.close()
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); sys.exit(1 if err else 0)
