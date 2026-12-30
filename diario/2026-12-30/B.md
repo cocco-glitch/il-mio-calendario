@@ -13,3 +13,6 @@
 
 ## 17:43Z
 - UTENTE: un plugin da collegare invece di far copiare l'app a Claude. Tre strade scritte in lista, consigliata la B; dopo l'11/01 con N57.
+
+## 20:08Z
+- UTENTE: foto della Figura 17.27 che apre la pagina intera; non urgente. B: nella stessa foto le formule sono scritte a parole.
