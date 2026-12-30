@@ -19,3 +19,6 @@
 
 ## 20:13Z
 - UTENTE: Wind non sa cose spiegate poco prima. Causa: solo 2 pagine fuori dal concetto. Evidenziature di p. 299 già nel PDF (N81).
+
+## 20:16Z
+- UTENTE: «si» a Wind più profondo, tutti e quattro i punti. Chiede di annotare semantica e grammatica di Wind: unita a N77, interpretazione da confermare.

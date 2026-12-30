@@ -151,3 +151,4 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - 28/12: l'utente vuole il ritmo pieno da GIOVEDÌ 31/12 (promemoria di B alle 10:10Z). Primo lavoro N75 gruppo 1 + N74, prima lo schizzo. Fino ad allora solo la chiusura dell'uscita 2 (ac00a5bd), se verde.
 - 28/12 09:13Z: USCITA 2 ONLINE (main ac00a5bd, sito 8899175919, app dentro Claude 1798448027-8ccd). Tutte le sessioni ferme fino al 31/12, salvo perdita di dati o studio bloccato.
 - 30/12: dal 31/12 il PRIMO lavoro è N78 (via il tetto delle 200 domande, chiesto dall'utente), poi N74/N75 gruppo 1.
+- CODA DEL 31/12 (sì dell'utente a tutte, online se CI verde e sì di D): N78 (200 domande), N79 (domande fuori concetto), N83 (Wind più profondo), poi N82 (formule) se avanza tempo; in parallelo lo schizzo N74/N75. Dopo l'11/01: N76, N77, N80, N81, 8.7.
