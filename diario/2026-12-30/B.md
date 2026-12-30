@@ -10,3 +10,6 @@
 
 ## 17:42Z
 - UTENTE: «si»: domande della lezione corrette il 31/12 dopo N78, online se verde e D dice sì.
+
+## 17:43Z
+- UTENTE: un plugin da collegare invece di far copiare l'app a Claude. Tre strade scritte in lista, consigliata la B; dopo l'11/01 con N57.
