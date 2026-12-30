@@ -7,3 +7,6 @@
 
 ## 17:40Z
 - UTENTE: domande su cose spiegate nel concetto dopo. Causa: chi scrive le domande vede le pagine, non la spiegazione. In lista dopo N78, uscita da decidere.
+
+## 17:42Z
+- UTENTE: «si»: domande della lezione corrette il 31/12 dopo N78, online se verde e D dice sì.
