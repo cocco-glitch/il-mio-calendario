@@ -16,3 +16,6 @@
 
 ## 20:08Z
 - UTENTE: foto della Figura 17.27 che apre la pagina intera; non urgente. B: nella stessa foto le formule sono scritte a parole.
+
+## 20:13Z
+- UTENTE: Wind non sa cose spiegate poco prima. Causa: solo 2 pagine fuori dal concetto. Evidenziature di p. 299 già nel PDF (N81).
