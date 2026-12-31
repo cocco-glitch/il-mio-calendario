@@ -58,7 +58,7 @@ const MappeEditor = (() => {
       const fai = () => {
         if (rc || (!esiste && MappaModello.vuota(m))) return;   // durante «Ricostruisci» la mappa è aperta tutta solo per la prova
         // N89.b (31/12): eliminata su un altro dispositivo e qui non cambiata: chiuderla la faceva ricomparire ovunque. Se qui si è scritto, resta
-        if (esiste && !Stato.prendi(m.id) && MappaModello.foto(m) === MappaModello.foto(JSON.parse(base) as MappaRec)) { esiste = false; avviso('Questa mappa non c’è più.'); return; }
+        if (esiste && !Stato.prendi(m.id) && MappaModello.foto(m) === MappaModello.foto(JSON.parse(base) as MappaRec)) { esiste = false; avviso('Questa mappa non c\'è più: è stata eliminata da un altro dispositivo.'); return; }
         m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
         const nuove = riprendi(), c = JSON.parse(JSON.stringify(m)) as MappaRec; void Stato.salva(c, !subito); esiste = true; base = JSON.stringify(c);
         if (nuove && !scrive) disegna();

@@ -50,7 +50,7 @@ with sync_playwright() as p:
         sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]; ok(r[0] == r[1] == sorted([[tit, ''], ['Omega', ''], [n2, ''], [n3, '']]), 'M %s: ramo arrivato durante «Ricostruisci a memoria»: resta' % lin, r); fine([a, c], 'M ' + lin)
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a)
         a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached'); sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]; ok(r == [None, None], 'E %s: mappa eliminata altrove: non ricompare' % lin, r)
-        ok('Questa mappa non c’è più.' in a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')"), 'E %s: e lo dice' % lin); fine([a, c], 'E ' + lin)
+        ok("Questa mappa non c'è più: è stata eliminata da un altro dispositivo." in a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')"), 'E %s: e lo dice' % lin); fine([a, c], 'E ' + lin)
         # G eliminata altrove ma cambiata qui: ciò che si è scritto qui resta, su tutti e due
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); a.locator('.mp-tela .mp-t', has_text=n2).first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable"); a.keyboard.type(n3)
         c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a); a.keyboard.type(' x'); a.keyboard.press('Enter'); a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached')
