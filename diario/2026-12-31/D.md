@@ -56,3 +56,6 @@
 
 ## 11:18Z
 - 11:17Z D: chiudendo l'app a metà generazione, 70 riprese su 70, 0 domande perse. Si ripetono 0-3 chiamate, come nella versione online.
+
+## 11:32Z
+- 11:32Z D: 27 chiamate invece di 9 quando tutto è doppio. Passato a C con la cura.
