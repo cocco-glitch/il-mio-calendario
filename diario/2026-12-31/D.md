@@ -128,3 +128,6 @@
 
 ## 14:59Z
 - 14:58Z D: sito giusto, aggiornamento 20 su 20 senza perdere dati. «Crea» pulita nelle prime prove. Adesso prova Wind senza token.
+
+## 15:00Z
+- 15:00Z D: la soluzione può rientrare dal primo giro, nel caso peggiore costruito apposta. A corregge, nessun token. «Crea»: test completi verdi sulla versione intermedia.
