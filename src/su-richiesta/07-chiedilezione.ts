@@ -17,6 +17,8 @@
 // Banco: test/corpus/banco_chiedi.mjs · Test: test/chiedi.mjs, test/chiedi_lezione.py, test/chiedi_barra.py
 // =====================================================================
 type PagChiedi = { n: number; s: string; testo: string; /** ciò che arriva a Claude di una pagina lunga: il tratto attorno a dove se ne parla */ br?: string; /** brano di un'altra fonte (07-brani.ts) */ et?: string };
+/** I due campi di «manca» letti così come arrivano dal modello. */
+type MancaChiedi = { cerca?: unknown; fuori?: unknown } | null;
 type ScambioChiedi = { q: string; r: string; fuori?: string };
 /** `aperte`: le verifiche di tutta la lezione senza risposta (la soluzione serve solo al controllo, nel prompt non entra). */
 interface CtxChiedi { titolo: string; concetto: string; spiegazione: string; mie: PagChiedi[]; libro: PagChiedi[]; aperte: { q: string; giusta: string }[]; scambi: ScambioChiedi[]; domanda: string; /** libro della lezione */ file?: string;
@@ -78,7 +80,8 @@ const ChiediLezione = (() => {
       + '«esito», uno solo:\n'
       + '- "libro": le pagine rispondono a tutta la domanda, anche con un conto sui loro numeri;\n'
       + '- "parte": le pagine rispondono solo a una parte: scrivi quella e basta;\n'
-      + '- "manca": le pagine non rispondono, anche se la risposta la sai tu: un argomento vicino non è una risposta. «risposta» vuota, o UNA frase di al massimo 20 parole su che cosa dà la pagina più vicina, solo se parla proprio di ciò che chiede, con la sua prova. In più, solo con "manca": «cerca», da 3 a 8 parole o nomi con cui il libro potrebbe trattarne altrove, in italiano e in inglese (il termine tecnico, i sinonimi), '
+      + '- "manca": le pagine non rispondono, anche se la risposta la sai tu: un argomento vicino non è una risposta. «risposta» vuota, o UNA frase di al massimo 20 parole su che cosa dà la pagina più vicina, solo se parla proprio di ciò che chiede, con la sua prova. '
+      + 'In più, solo con "manca": «cerca», da 3 a 8 parole o nomi con cui il libro potrebbe trattarne altrove, in italiano e in inglese (il termine tecnico, i sinonimi), '
       + 'e «fuori», che l\'app mostra a parte e mai come libro: se chiede della materia della lezione e ne sei certo, la risposta che sai tu, da 1 a 3 frasi, senza pagine; se no vuota;\n'
       + '- "indizio": la domanda chiede, anche in un altro modo, la soluzione di una delle «verifiche_aperte»: un indizio che fa ragionare e la pagina da rileggere, mai la soluzione né le opzioni da scartare;\n'
       + '- "app": chiede come si usa l\'app: «risposta» vuota;\n'
@@ -223,12 +226,12 @@ const ChiediLezione = (() => {
     return { esito: e as RispostaChiedi['esito'], testo: coda(manca ? MANCA + ' ' + t : e === 'parte' ? t + '\n\n' + RESTO : t) };
   }
   /** 31/12 (N83): la risposta di Claude fuori dal libro. Intera, senza pagine; mai se la domanda è quella di una verifica aperta o se ne contiene la soluzione. */
-  const daSe = (j: any, c: CtxChiedi) => {
+  const daSe = (j: MancaChiedi, c: CtxChiedi) => {
     const t = intera(una(j?.fuori).replace(CIT, '').replace(/\s*\((?:p|pp|pag|pagg)\.\s*\d[^)]*\)/gi, '')), R = IndicePagine.radici(Locale, c.domanda);
     return t.length <= 700 && !c.aperte.some(x => IndicePagine.centra(Locale, x.q, R) || piane(t).includes(piane(x.giusta))) ? t : '';
   };
   /** «Non c'è», detto per quello che è: se il libro non è qui tutto, o ha troppe pagine senza testo, la risposta può essere altrove e il riquadro non esce. */
-  const assente = (x: RispostaChiedi, j: any, c: CtxChiedi): RispostaChiedi => {
+  const assente = (x: RispostaChiedi, j: MancaChiedi, c: CtxChiedi): RispostaChiedi => {
     if (!c.intero || c.libro.filter(p => una(p.testo).length > 50).length < .8 * c.libro.length) return { ...x, testo: x.testo.replace(MANCA, QUI) + ' ' + ALTROVE + (c.intero ? '' : ' ' + RIAPRI) };
     const f = daSe(j, c); return f ? { ...x, fuori: f } : x;
   };
@@ -239,7 +242,7 @@ const ChiediLezione = (() => {
     if (!IN_ARTEFATTO && !IA.unaChiave) { const x = passaggi(c.domanda, c.libro)[0] || passaggi(c.domanda, f)[0]; return x ? dai({ esito: 'passaggio', testo: 'Ne parla [p. ' + x.p.s + ']:\n\n«' + x.t + '»' }) : { esito: 'manca', testo: NIENTE }; }
     const brani = passaggi(c.domanda, f, true).slice(0, 2).map(x => ({ ...x.p, testo: x.t })); let oltre: PagChiedi[] = [...altre(c), ...brani], no = '', resto: RispostaChiedi | undefined, prima: RispostaChiedi | undefined;
     for (let k = 0; k < 2; k++) {
-      const j: any = (await IA.chiedi([{ role: 'user', content: prompt(c, oltre, no) }], 'genera', { livello, tronca: false })).j, x = leggi(j, c, oltre);
+      const { j } = await IA.chiedi([{ role: 'user', content: prompt(c, oltre, no) }], 'genera', { livello, tronca: false }), x = leggi(j, c, oltre);
       if ('no' in x) { no = x.no; resto = x.resto || resto; continue; }
       if (x.esito !== 'manca') return dai(x);
       const nuove = k ? [] : seconde(c, j, oltre);
@@ -249,7 +252,7 @@ const ChiediLezione = (() => {
     return resto ? dai(resto) : prima ? dai(prima) : { esito: 'manca', testo: DUBBIO };
   }
   /** Il secondo giro: le pagine non ancora viste che hanno almeno una delle parole suggerite, tutte intere (al più 4). */
-  const seconde = (c: CtxChiedi, j: any, viste: PagChiedi[]) => {
+  const seconde = (c: CtxChiedi, j: MancaChiedi, viste: PagChiedi[]) => {
     const l = (Array.isArray(j?.cerca) ? j.cerca : []).map((x: unknown) => una(x).slice(0, 60)).filter(Boolean).slice(0, 8) as string[], R = l.map(x => [...IndicePagine.radici(Locale, x)]).filter(r => r.length);
     return R.length ? altre(c, l, viste, 4).filter(p => { const Q = IndicePagine.radici(Locale, p.testo); return R.some(r => r.every(x => Q.has(x))); }) : [];
   };
