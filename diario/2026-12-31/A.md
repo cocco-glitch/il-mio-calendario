@@ -23,3 +23,6 @@
 
 ## 11:02Z
 - 11:01Z A, dai registri: a5412dc5 aveva davvero 144 controlli verdi, lanciati a mano. Il gancio era spento probabilmente dal 19/12 (deduzione dalle date dei file). Pre-push a mano su 70407ea7 in corso.
+
+## 11:13Z
+- 11:13Z A: N83 e0e9c135 in spinta. Numero dello studente senza pagina, citazione sulla prova giusta, pagine tagliate riprese al secondo giro.
