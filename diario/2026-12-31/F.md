@@ -57,3 +57,6 @@
 
 ## 13:43Z
 - 13:43Z F: il primo prompt nuovo dava pochi casi e prove non copiate. Corretto una volta sola e congelato. Giro vero domani.
+
+## 13:57Z
+- 13:57Z F: controllo di N79 rifatto da capo per un suo errore di cartella; figure grandi con i due ritocchi di D.
