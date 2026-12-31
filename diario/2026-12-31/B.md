@@ -150,3 +150,6 @@
 
 ## 18:40Z
 - 18:37Z rosso su una prova delle figure in ritardo, che cade anche sulla versione online se il processore è lento. I quiz escono insieme a Wind.
+
+## 18:49Z
+- UTENTE: «si». Nessuna risposta si butta, e la frase nuova dei «Ripresi» è approvata. Mandato a C e a D.
