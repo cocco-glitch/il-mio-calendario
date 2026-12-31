@@ -64,3 +64,6 @@
 
 ## 15:25Z
 - 15:25Z G: 9bcec73c, controlli locali verdi. Test completi in corso, poi D.
+
+## 15:28Z
+- 15:27Z G: un suggerimento nascosto sotto un foglio blocca quello nuovo. Gravità bassa, cura nell'app dopo «Crea».
