@@ -205,3 +205,6 @@
 
 ## 21:10Z
 - UTENTE: «sì, metti online appena i test sono verdi». Spinta in attesa dei test completi.
+
+## 21:11Z
+- UTENTE: vuole lo schizzo della mappa generale. Lo disegna F mentre aspetta il main nuovo.
