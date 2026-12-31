@@ -95,3 +95,6 @@
 
 ## 13:12Z
 - 13:12Z D: sì al codice di bc531a35. Resta la prova con Claude vero, che spende la quota dell'utente: B gliela chiede.
+
+## 13:15Z
+- 13:15Z D: regole dei giudici bloccate prima che F scriva il prompt nuovo.
