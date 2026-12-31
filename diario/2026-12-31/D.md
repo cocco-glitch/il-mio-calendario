@@ -38,3 +38,6 @@
 
 ## 10:35Z
 - 10:35Z D: d'accordo sulla testa unica, tre verdetti separati. Casi girati a C.
+
+## 10:38Z
+- 10:38Z D: il rischio nuovo è la stessa domanda due volte nella stessa sessione. A C prima della spinta.
