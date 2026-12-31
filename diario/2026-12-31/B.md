@@ -129,3 +129,6 @@
 
 ## 16:02Z
 - 16:02Z CI verde su 9bcec73c, sì di D già dato, pacchetto pronto. Si aspetta il sì dell'utente per la messa online.
+
+## 16:10Z
+- UTENTE: «metti online». 16:09Z app dentro Claude aggiornata e verificata. Sito in pubblicazione.
