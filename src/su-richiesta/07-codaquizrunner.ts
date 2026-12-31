@@ -469,20 +469,21 @@ const CodaQuizRunner = (() => {
       const tenute = daRivedere.get(lid); daRivedere.delete(lid);
       const riprendi = tenute && tenute.chiave === chiaveLotto && ora() - tenute.t < 6 * 36e5 ? { candidate: tenute.candidate, modelli: tenute.modelli } : undefined;
       const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
-      let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
-      try {
-        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp), categoria: sp.categoria,
-          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, vicine, pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
-          chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
-      } finally { clearInterval(battito); }
       const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;
       const aRisultato = (x: any): DomAI => ({ id: idDomanda(l!, x), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
         domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v: unknown) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
         risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
         spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, categoria: x.cat === 'R' ? 'raffinamento' : 'prioritaria', prov: x._da });   // fornitore:modello che l'ha scritta (resa per modello)
+      let tolte = 0; const giaFatta = (q: DomAI) => CodaQuizQualita.doppia(q, CervelloQuiz.confrontabili(q, altre)) || CervelloQuiz.tolta(String(q.id)) && !!++tolte;
+      let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
+      try {
+        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp), categoria: sp.categoria,
+          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, vicine, giaFatta: x => giaFatta(aRisultato(x)), pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
+          chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
+      } finally { clearInterval(battito); }
       // 09/12: le gemelle (stessa frase citata e stessa risposta) di una domanda già presente o del lotto si scartano; contano come «doppione»
-      let tolte = 0; const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
-      for (const q of g.pronte.map(x => aRisultato(x))) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y)) || CodaQuizQualita.doppia(q, CervelloQuiz.confrontabili(q, altre)) || CodaQuizQualita.tolta(String(q.id)) && ++tolte) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
+      const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
+      for (const q of g.pronte.map(x => aRisultato(x))) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y)) || giaFatta(q)) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
       const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
         provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure, cantiere: g.cantiere, ...(tolte ? { tolte } : {}) }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x), motivo: m })), totale, ora());
       // 06/12 (scelta dell'utente): un'unità ferma a 8/11 mette già nel quiz le 8 buone e resta «da completare»

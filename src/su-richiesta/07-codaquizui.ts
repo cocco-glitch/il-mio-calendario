@@ -21,7 +21,7 @@ const CodaQuizUI = (() => {
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2).
    *  `unita` (16/12 notte, «Prepara la giornata», 07-giornata.ts): solo il caricatore a passi sugli argomenti scelti, le mancanti partono da sole;
    *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–3 della quantità automatica. */
-  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string };
+  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string; /** dalla pillola: si guarda la corsa com'è, senza ricalcolare quante ne servono */ riapri?: boolean };
   /** Pillola (21/12, voce assegnata da B): le opzioni dell'ultima apertura. Toccando la pillola dopo «Chiudi» torna lo stesso foglio
    *  (con «Prepara la giornata» o «Tutto il piano», l'anello), non la schermata della coda. */
   let ultima: Apertura = {};
@@ -437,7 +437,7 @@ const CodaQuizUI = (() => {
       if (!giorno || !pianoScelto) return;   // «Prepara la giornata»: le scelte senza lavoro partono da sole, se no riprende quelle in coda
       const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto!.id);
       const nec = new Map((calcolaProposta()?.perMicrostep || []).map(x => [x.id, x.quantita])); cop = await CodaQuiz.coperti(account, pianoScelto.id);
-      const manc = [...scelte].filter(id => { const c = cop.get(id), n = nec.get(id) || 0; return unitaPiano.has(id) && (c?.l ? CodaQuiz.quantitaPer(c.l, c.pronte, n) > Number(c.l.specifica.quantita) : (c?.pronte || 0) < n); }), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
+      const manc = [...scelte].filter(id => { const c = cop.get(id), n = nec.get(id) || 0; return unitaPiano.has(id) && (c?.l ? !o.riapri && CodaQuiz.quantitaPer(c.l, c.pronte, n) > Number(c.l.specifica.quantita) : (c?.pronte || 0) < n); }), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
       if (manc.length) generaMancanti(manc); else if (a) void esegui(a); else if (!L.some(l => scelte.has(String(l.specifica.microstep || '')))) stato.textContent = 'Questi argomenti hanno già tutte le domande.';
     }).catch(e => { stato.textContent = String(e); });
   }
@@ -482,7 +482,7 @@ const CodaQuizUI = (() => {
     if (testo === null) { p?.remove(); return; }
     if (!p) {
       p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
-        onclick: () => { pillolaCoda(null); apri(ultima); } }, h('span.audio-giro'), h('span.audio-stato'));
+        onclick: () => { pillolaCoda(null); apri({ ...ultima, riapri: true }); } }, h('span.audio-giro'), h('span.audio-stato'));
       impila(p);
     }
     p.classList.toggle('lavora', lavora);

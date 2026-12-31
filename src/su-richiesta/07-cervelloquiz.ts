@@ -393,7 +393,7 @@ const CervelloQuiz = (() => {
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
   /** 22/12: le domande di collegamento (chunk quiz-collega.js). Lo riempie crea() prima di scriverle; una domanda con `_cp` la fa solo lui, quindi dov'è `_cp` c'è. */
   let CO: typeof CollegaQuiz, PR: typeof Problemi;
-  interface Cervello { /** N78: domande degli altri quiz della materia, con la risposta giusta */ altre?: { q: string; g: string }[]; nAbb?: number; nNum?: number;
+  interface Cervello { /** N78: domande degli altri quiz della materia, con la risposta giusta */ altre?: { q: string; g: string }[]; /** la coda: già fatta in un altro argomento, o tolta dall'utente */ giaFatta?: (d: DomB) => boolean; nAbb?: number; nNum?: number;
     cantiere?: Set<string>; provate?: string[]; quotaT3?: number; unita?: Fonte[]; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
@@ -464,7 +464,9 @@ const CervelloQuiz = (() => {
     const candidate = rip ? rip.candidate : await scrivi(c, nM, nF, feedback, passo);
     passo('Controlli automatici (giro ' + giro + ')…');
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
-    candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat((c.altre || []).filter(y => y.g === laGiusta(d)).map(y => y.q), c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
+    candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat((c.altre || []).filter(y => y.g === laGiusta(d)).map(y => y.q), c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q)));
+      if (!p.length && c.giaFatta?.(d)) p.push('quasi uguale a un\'altra domanda');   // qui e non dopo: i revisori non si pagano per un doppione (misura di D, 31/12: 27 chiamate a vuoto invece di 9)
+      if (p.length) problemi.set(d, p); });
     // 05/12 (intervento 5): quota della corretta «di poco» più lunga sull'insieme delle domande pronte (≤ 25%, una su quattro)
     { const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length >= 4;   // 13/12: anche le pronte da 4 (distrattore assurdo tolto)
       let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
@@ -783,18 +785,24 @@ const CervelloQuiz = (() => {
     const dati = (x: DomAI) => (String(x.domanda || '').match(/\d+(?:[.,]\d+)?/g) || []).sort().join(' '), n = /\d/.test(sua) ? dati(q) : null;
     return altre.filter(y => (y as { qui?: boolean }).qui || g(y) === sua && (n === null || dati(y) === n));
   }
+  /** N84: l'utente l'ha tolta o nascosta. Con l'id dal contenuto, rigenerata identica avrebbe lo stesso id: resta tolta e non conta fra le pronte. */
+  function tolta(id: string): boolean {
+    const q = 'q-drv-' + id; if (Stato.prendi<ModQ>('mq-' + q)?.nascosta) return true;
+    let via = false; for (const r of Stato.rec.values()) if (r.type === 'qdom' && r.id.endsWith('~' + q)) { if (!r.deleted) return false; via = via || !Stato.rec.get((r as QDom).quiz)?.deleted; }   // tolta lei, non tutto il quiz
+    return via;
+  }
   function piuVicine(altre: DomAI[], argomento: string, max = 10): string[] {
     const pp = (s: unknown) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || [], t = new Set(pp(argomento)); if (!t.size) return [];
     return altre.map(q => ({ q: String(q.domanda || ''), n: new Set(pp(q.domanda).filter(w => t.has(w))).size })).filter(x => x.n).sort((a, b) => a.n - b.n).slice(-max).map(x => x.q);
   }
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
-  async function daPagine(x: { materia: string; argomento: string; extra: string; categoria?: CategoriaQ; nome: string; id: string; n: number; gia: string[]; /** solo per il prompt */ vicine?: string[]; feedback?: string;
+  async function daPagine(x: { materia: string; argomento: string; extra: string; categoria?: CategoriaQ; nome: string; id: string; n: number; gia: string[]; /** solo per il prompt */ vicine?: string[]; giaFatta?: (d: DomB) => boolean; feedback?: string;
     pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; unita?: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number; riprendi?: { candidate: any[]; modelli: string[] } },
     passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[]; cantiere?: string[] }> {
     const intesta = (p: typeof x.pagine[0]) => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo, testo = x.pagine.map(intesta).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, categoria: x.categoria, fonti: [], nMcq: x.n, nFill: 0 };
-    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia, gia: (x.vicine || []).concat(x.gia).slice(-40),
+    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia, giaFatta: x.giaFatta, gia: (x.vicine || []).concat(x.gia).slice(-40),
       buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3,
       unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };
     const base = x.chiama || IA.chiedi, provider = new Set<string>();
@@ -802,5 +810,5 @@ const CervelloQuiz = (() => {
     const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure, cantiere: c.provate };
   }
   // 11/12 (allineamento di B): la stessa finestra serve alla correzione su richiesta di una sospesa (CodaQuizQualita.promptCorrezione)
-  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori, dellaMateria, piuVicine, confrontabili };
+  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori, dellaMateria, piuVicine, confrontabili, tolta };
 })();
