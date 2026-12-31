@@ -105,3 +105,6 @@
 
 ## 18:56Z
 - 18:55Z A: 2ff08f7f, 236 prove verdi. Test completi in corso.
+
+## 20:54Z
+- 20:54Z A: 97% di precisione ma trova solo il 55%. Non entra; si riprova dopo l'esame.
