@@ -39,6 +39,7 @@ const ChiediLezione = (() => {
   const CHIEDE = /^(?:cos[ae]?|che|chi|qual[ei]|quant[aeio]|non|pi[uù]|meno|serv(?:e|ono)|fa(?:re|i|mmi)|dimmi|spiega(?:mi|re)?|significa|succede|esemp(?:io|i)|visto|dato|stat[aeio]|what|which|when|where|why|how|who|does|did|can|could|would|explain|mean|tell|give|example)$/;
   /** Rimandano a ciò che si è detto prima: da sole non dicono un argomento. */
   const PRIMA = /^(?:prima|dopo|appena|ultim[aoei]|precedent[ei]|scors[aoei]|concett[oi]|punt[oi]|part[ei]|capit[oaei]|ripet\p{L}*|rispieg\p{L}*|puoi|potresti|vuol|dire|inten\p{L}*|before|previous|earlier|last|again|concept|part|point|understand|understood|that|this|one|you|please|repeat|the|and|for|about|just)$/u;
+  const radici = (x: string) => IndicePagine.radici(Locale, x), /** quante delle radici `r` stanno in `t` */ quante = (t: string, r: string[]) => { const X = radici(t); return r.filter(x => X.has(x)).length; };
   const utili = (x: string) => IndicePagine.parole(x).filter(y => !CHIEDE.test(y) && !PRIMA.test(y));
   /** La domanda da sola non basta a cercare: non dice niente, o è corta e rimanda a prima. */
   const vaga = (x: string, w: string[]) => !w.length || /(?<!\p{L})(?:(?:di|detto|visto) prima|precedent[ei]|quell[aoei]|before|previous|earlier|that one)(?!\p{L})/iu.test(x);
@@ -58,12 +59,12 @@ const ChiediLezione = (() => {
     const cerca: [string, number][] = parole.length ? parole.map(x => [x, 1]) : [[[...w, ...affini(w, c.libro)].join(' '), 1], [c.concetto, .2]];
     if (!parole.length && w.length < 3) { const s = c.scambi[c.scambi.length - 1]; if (s) cerca.push([utili(s.q).join(' '), .9]); if (vaga(c.domanda, w)) gia.slice(-2).forEach((g, i, l) => cerca.push([g.concetto, i === l.length - 1 ? .8 : .5])); }
     for (const [q, peso] of cerca) { const r = q ? forti(q, c.libro) : [], m = r[0]?.punteggio || 1; for (const x of r) voti.set(x.n, (voti.get(x.n) || 0) + peso * x.punteggio / m); }
-    const no = new Set([...c.mie, ...via].map(p => p.n)), voto = (n: number) => voti.get(n)! * (spiegate.has(n) ? 1.25 : n < n0 ? 1.1 : 1), R = [...IndicePagine.radici(Locale, cerca.filter(x => x[1] > .2).map(x => x[0]).join(' '))];
+    const no = new Set([...c.mie, ...via].map(p => p.n)), voto = (n: number) => voti.get(n)! * (spiegate.has(n) ? 1.25 : n < n0 ? 1.1 : 1), R = [...radici(cerca.filter(x => x[1] > .2).map(x => x[0]).join(' '))];
     return [...voti.keys()].filter(n => !no.has(n)).sort((a, b) => voto(b) - voto(a) || a - b).slice(0, quante).map((n, i) => { const p = c.libro.find(y => y.n === n)!, max = i < 2 ? 2200 : 1300; return una(p.testo).length > max ? { ...p, br: Abbina.tratto(p.testo, R, max) } : p; });
   };
   /** I concetti già spiegati: i titoli, e il testo dei due che c'entrano di più con la domanda (a parità gli ultimi). Dicono di che cosa parla, non sono una fonte. */
   const spiegati = (c: CtxChiedi) => {
-    const R = [...IndicePagine.radici(Locale, utili(c.domanda).join(' '))], l = (c.gia || []).slice(-12).map((g, i) => ({ g, i, v: R.filter(x => IndicePagine.radici(Locale, g.concetto + ' ' + g.testo).has(x)).length }));
+    const R = [...radici(utili(c.domanda).join(' '))], l = (c.gia || []).slice(-12).map((g, i) => ({ g, i, v: quante(g.concetto + ' ' + g.testo, R) }));
     const due = [...l].sort((a, b) => b.v - a.v || b.i - a.i).slice(0, 2); return l.map(x => ({ concetto: x.g.concetto, ...(due.includes(x) ? { spiegazione: Abbina.tratto(x.g.testo, R, 700) } : {}) }));
   };
 
@@ -209,7 +210,7 @@ const ChiediLezione = (() => {
       const su = intera(t), r = su ? leggi({ ...j, risposta: su }, c, oltre) : { no: '' };
       return { no: 'l’ultima frase si ferma a metà: scrivila intera', resto: 'no' in r ? r.resto : r.esito === 'libro' ? { esito: 'parte', testo: r.testo + '\n\n' + MONCA } : r };
     }
-    const R = IndicePagine.radici(Locale, c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));
+    const R = radici(c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));
     if (sua.length && e !== 'indizio') return manca ? solo : { no: 'la domanda è quella di una verifica ancora aperta: esito "indizio", senza la soluzione' };
     const prove = (Array.isArray(j.prove) ? j.prove : []).map((x: any) => [una(x?.frase), dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)]).filter((x: unknown[]) => x[1]) as [string, PagChiedi][], sue = [...new Set(prove.map(p => p[1].s))];
     if (!sue.length && e !== 'indizio') return manca ? solo : { no: 'nessuna «frase» di «prove» è nelle pagine: copiale identiche, o l\'esito è "manca"' };
@@ -257,7 +258,7 @@ const ChiediLezione = (() => {
   const daSe = (j: MancaChiedi, c: CtxChiedi) => {
     // via «nel libro non se ne parla, ma»; poi cade la frase che cita il libro come fonte, e se è la prima il resto da solo non si regge
     const cita = RegExp(LIBRO, 'iu'), f = TestoWind.frasi(una(j?.fuori).replace(CIT, '').replace(/\s*\((?:p|pp|pag|pagg)\.\s*\d[^)]*\)/gi, '').replace(RegExp('^[^.!?;:,]*' + LIBRO + '[^.!?;:,]*, (?:ma|però) (.)', 'iu'), (_, x: string) => x.toUpperCase()));
-    const t = cita.test(f[0]) ? '' : intera(f.filter(x => !cita.test(x)).join(' ')), R = IndicePagine.radici(Locale, c.domanda);
+    const t = cita.test(f[0]) ? '' : intera(f.filter(x => !cita.test(x)).join(' ')), R = radici(c.domanda);
     return t.length <= 700 && !c.aperte.some(x => IndicePagine.centra(Locale, x.q, R) || piane(t).includes(piane(x.giusta))) ? t : '';
   };
   /** «Non c'è», detto per quello che è: se il libro non è qui tutto, o ha troppe pagine senza testo, la risposta può essere altrove e il riquadro non esce. */
@@ -281,16 +282,20 @@ const ChiediLezione = (() => {
     }
     return resto ? dai(resto) : prima ? dai(prima) : { esito: 'manca', testo: DUBBIO };
   }
-  /** Il secondo giro: al più 4 pagine con almeno una delle parole suggerite, fra quelle non viste e quelle viste solo in parte, se ora il tratto è un altro. */
+  /** Il secondo giro: al più 6 pagine con almeno una delle parole suggerite, fra quelle non viste e quelle viste solo in parte, se ora il tratto è un altro. In più, senza togliere posto a quelle, la parte
+   *  non mostrata di 2 pagine viste a metà e non tornate: quelle con più parole suggerite (31/12, causa trovata da D: la pagina giusta c'era, ma tagliata). Prima e dopo il tratto già visto, mai incollati. */
   const seconde = (c: CtxChiedi, j: MancaChiedi, viste: PagChiedi[]) => {
-    const l = (Array.isArray(j?.cerca) ? j.cerca : []).map((x: unknown) => una(x).slice(0, 60)).filter(Boolean).slice(0, 8) as string[], R = l.map(x => [...IndicePagine.radici(Locale, x)]).filter(r => r.length);
-    return R.length ? altre(c, l, viste.filter(p => !p.br), 4).filter(p => { const Q = IndicePagine.radici(Locale, p.testo); return !viste.some(v => v.n === p.n && v.br === p.br) && R.some(r => r.every(x => Q.has(x))); }) : [];
+    const l = (Array.isArray(j?.cerca) ? j.cerca : []).map((x: unknown) => una(x).slice(0, 60)).slice(0, 8) as string[], R = l.map(x => [...radici(x)]).filter(r => r.length);
+    if (!R.length) return [];
+    const Q = R.flat(), nuove = altre(c, l, viste.filter(p => !p.br), 6).filter(p => !viste.some(v => v.n === p.n && v.br === p.br) && R.some(r => quante(p.testo, r) === r.length));
+    return [...nuove, ...viste.filter(p => p.br && !nuove.some(y => y.n === p.n)).flatMap(p => una(p.testo.replace(/(\p{Ll})-[ \t]*\n\s*(?=\p{Ll})/gu, '$1')).split(p.br!).map(t => ({ ...p, br: Abbina.tratto(t, Q, 1300) })))
+      .filter(p => quante(p.br, Q)).sort((a, b) => quante(b.br, Q) - quante(a.br, Q)).slice(0, 2)];
   };
   /** Fra le 3 pagine che parlano di più della domanda, quelle con le frasi più vicine (`brano`: il tratto per Claude), solo se tengono almeno metà delle sue parole. */
   function passaggi(domanda: string, libro: PagChiedi[], brano = false): { p: PagChiedi; t: string; q: number }[] {
     const w = IndicePagine.parole(domanda).filter(x => !CHIEDE.test(x)), r = [...new Set(w.map(x => IndicePagine.rad(Locale, x)))];
     return r.length && libro.length ? forti(w.join(' '), libro).slice(0, 3).map(x => {
-      const p = libro.find(y => y.n === x.n)!, t = brano ? Abbina.tratto(p.testo, r) : Locale.citabili(p.testo, w, 320), R = IndicePagine.radici(Locale, t); return { p, t, q: r.filter(y => R.has(y)).length / r.length };
+      const p = libro.find(y => y.n === x.n)!, t = brano ? Abbina.tratto(p.testo, r) : Locale.citabili(p.testo, w, 320); return { p, t, q: quante(t, r) / r.length };
     }).filter(x => x.t && x.q >= .5).sort((a, b) => b.q - a.q) : [];
   }
   type Barra = { v: Visore; lz: LezioneRec; bar: HTMLElement; testo: HTMLElement; lato: HTMLElement; /** 07-lezionevoce.ts: paragrafo, < 0 se era già così, 0 spenta; `mia` = riparte solo se l'aveva fermata la domanda */ pausa: (perche: string, mia?: boolean) => number;

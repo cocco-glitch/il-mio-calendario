@@ -291,6 +291,17 @@ const L = (c, j) => leggi(j, c, altre(c));
   const p = M.passaggio('come funziona la deriva mobile nei fondali bassi?', C(NAVI, '').libro); t(p?.p.s === '61' && /fondali bassi/.test(p.t), 'il passaggio del libro');
   t(M.passaggio('chi ha inventato la bussola magnetica?', C(NAVI, '').libro) === null, 'argomento che non c’è: niente passaggio');
 }
+{ // 31/12 (N83, causa trovata da D): la pagina giusta c'era già, ma tagliata, e al secondo giro altre pagine parlano di più delle parole nuove. Il resto torna lo stesso, senza togliere posto alle nuove. IT ed EN, con le parole spezzate a fine riga
+  const pz = (a, k) => (a + ' ').repeat(k);
+  for (const [testa, mezzo, fine, rivale, q, cerca] of [
+    ['La torre campanaria domina la piazza del mercato. ', 'Le strade erano stret-\nte e i villaggi vivevano di grano.', 'Il custode saliva ogni ora per la sveglia dei fornai.', 'La sveglia dei soldati era la tromba, e la sveglia suonava ogni mattina nella caserma.', 'che faceva la torre campanaria della piazza?', ['sveglia', 'campane', 'orologio']],
+    ['The kidney is a paired organ behind the abdomen. ', 'Field notes de-\nscribe rivers and soils in the northern part.', 'Tubules take back glucose before urine leaves the body.', 'Glucose feeds the muscle, and glucose is stored in the liver as glycogen.', 'what does the kidney organ do behind the abdomen?', ['glucose', 'reabsorption', 'riassorbimento']]]) {
+    const l = { titolo: 'T', concetto: 'Altro argomento', spiegazione: '', pagine: [{ n: 1, s: '1', testo: pz('Una pagina che parla di tutt’altro, senza parole in comune.', 3) }], altre: Array.from({ length: 24 }, (_, i) => ({ n: i + 2, s: String(i + 2), testo: i === 4 ? pz(testa, 6) + pz(mezzo, 40) + fine + ' ' + pz(mezzo, 4) : i > 11 && i < 20 ? rivale + ' ' + pz(mezzo, i - 10) + rivale : pz(mezzo, 9) + 'Foglio ' + i + '.' })) };
+    const c = C(l, q), o = altre(c), vista = o.find(p => p.s === '6'), r = M._.seconde(c, { cerca }, o), resto = r.filter(p => p.s === '6');
+    t(vista?.br && !vista.br.includes(fine) && resto.length === 1 && resto[0].br.includes(fine) && resto[0].br !== vista.br, 'il resto della pagina tagliata torna: ' + !!vista?.br + ' ' + r.map(p => p.s));
+    t(r.filter(p => p.s !== '6').length === 6 && r.at(-1).s === '6' && r.every(p => (p.br ?? p.testo).length <= 2200), 'le 6 pagine nuove restano tutte, e il resto sta in fondo: ' + r.map(p => p.s));
+    t(!M._.seconde(c, { cerca: ['parolachenonce'] }, o).length && !M._.seconde(c, { cerca: [] }, o).length, 'nessuna parola utile: nessuna seconda richiesta'); }
+}
 { // 31/12 (N83, voce di B): un risultato che nel libro non c'è lo dice una riga del codice, solo per un conto che l'app ha rifatto. Chimica, fisica, economia; IT ed EN
   const D = { titolo: 'T', concetto: 'C', spiegazione: '', pagine: [{ s: '7', testo: 'La massa molare del potassio è 39,10 g/mol. The lamp uses 48 W a day for 3 days, and 1,500 units were sold at 1.250 euro. La costante vale 2,4 × 10^-4. Dei 94 casi 56 sono guariti; i 36 campioni hanno deviazione 12 e la temperatura passa da 8 a 3 gradi.' }] };
   const G = (conti, r, q = 'quanto?', scambi = []) => L(C(D, q, { scambi }), { esito: 'libro', prove: [{ p: '7', frase: 'La massa molare del potassio è 39,10 g/mol' }], conti, risposta: r + ' [p. 7].' }), righe = x => (x.testo || '').split('\n\n').filter(y => y.startsWith('Calcolato dall’app: ')).map(y => y.slice(20, -1)).join(' | ');
