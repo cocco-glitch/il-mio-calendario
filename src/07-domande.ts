@@ -71,13 +71,13 @@ const Domande = (() => {
 function gruppoDomanda(x: Domanda): string { return x.schedaId.startsWith('sim:') ? 'Simulazioni' : nomeMateria(trovaScheda(x.schedaId)?.m || Stato.prendi<QCreato>(x.schedaId)?.materia || materiaDi(x.schedaId)); }
 
 /** Una domanda sbagliata: prima prova a ricordare, poi la risposta e «la sapevo / non la sapevo». Unica scheda, anche per Cerca (U-030 I2). */
-function vocErrore(x: Domanda, o?: { materia: string; pagina: string; per: string; segna: (sapevo: boolean) => () => boolean }): HTMLElement {
+function vocErrore(x: Domanda, o?: { materia: string; pagina: string; per: string; segna: (sapevo: boolean) => (() => boolean) | string }): HTMLElement {
   // una risposta sola (23/12): due tocchi diversi lasciavano l'errore riaperto e la flashcard promossa. Per sbaglio: «Annulla» accanto alla risposta;
   // in Studio › Errori la voce esce subito dall'elenco, quindi lì sta nell'avviso
-  const segna = (si: boolean) => { const via = o ? o.segna(si) : Domande.segna(x.id, si), tasti = risp.lastElementChild!, t = si ? 'Segnata: la sapevi, esce dagli errori aperti.' : 'Segnata: la rivedrai.';
-    const annulla = () => { if (via()) detto.replaceWith(tasti); else { detto.lastElementChild!.remove(); avviso('Cambiata su un altro dispositivo: non annullo.'); } };
-    const detto = h('p.tenue.piccolo', { role: 'status' }, t + ' ', h('button.btn-testo', { onclick: annulla }, 'Annulla')), foglio = risp.closest('dialog'); tasti.replaceWith(detto);
-    if (!foglio) avviso(t, 6000, undefined, [{ testo: 'Annulla', fn: annulla }]); };
+  const segna = (si: boolean) => { const via = o ? o.segna(si) : Domande.segna(x.id, si), tasti = risp.lastElementChild!, t = typeof via === 'string' ? via : si ? 'Segnata: la sapevi, esce dagli errori aperti.' : 'Segnata: la rivedrai.';
+    const annulla = () => { if ((via as () => boolean)()) detto.replaceWith(tasti); else { detto.lastElementChild!.remove(); avviso('Cambiata su un altro dispositivo: non annullo.'); } };
+    const detto = h('p.tenue.piccolo', { role: 'status' }, t + ' ', typeof via === 'string' ? null : h('button.btn-testo', { onclick: annulla }, 'Annulla')), foglio = risp.closest('dialog'); tasti.replaceWith(detto);
+    if (!foglio) avviso(t, 6000, undefined, typeof via === 'string' ? undefined : [{ testo: 'Annulla', fn: annulla }]); };
   const risp = h('div.dom-risposta', { hidden: true },
     h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'),
     x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null,

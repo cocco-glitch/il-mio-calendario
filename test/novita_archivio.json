@@ -1,227 +1,1643 @@
 [
-["2026-12-27", "Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.", ["profilo", "copie"]],
-["2026-12-27", "Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.", ["copie", "apstrumenti"]],
-["2026-12-27", "Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.", ["ricalcola", "quizstrumenti"]],
-["2026-12-27", "Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.", ["ricalcola", "paigradini"]],
-["2026-12-27", "Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.", ["agendaoggi", "adesso", "oggipiega"]],
-["2026-12-27", "La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.", ["agendaoggi"]],
-["2026-12-27", "Il quiz cumulativo della settimana finale parte al tocco.", ["agendaoggi", "adesso"]],
-["2026-12-27", "Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.", ["ricalcola"]],
-["2026-12-27", "Lezioni: la risposta che scrivi resta anche se chiudi prima della correzione. App dentro Claude: le foto entrano negli appunti, ma restano su quel dispositivo.", ["lezione", "apstrumenti"]],
-["2026-12-27", "Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un’altra.", ["bibviste"]],
-["2026-12-27", "Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.", ["quiavevi"]],
-["2026-12-27", "Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.", ["quizstrumenti"]],
-["2026-12-27", "Backup: «Ripristina tutto» fa prima una copia di com’è adesso. Se cambi idea, la ritrovi in «Copie automatiche».", ["copie"]],
-["2026-12-27", "Crea quiz: se la ricerca su Drive lascia fuori dei file te lo dice, e puoi vedere e togliere tutti quelli trovati.", ["step"]],
-["2026-12-26", "Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.", ["modoesame", "esitoesame"]],
-["2026-12-26", "Gli avvisi suonano anche se li hai messi fino a 4 settimane prima dell’evento. E sul telefono «oggi» e «domani» sono giusti rispetto a quando arriva la notifica.", ["avvisi"]],
-["2026-12-26", "Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.", ["pianoaltro"]],
-["2026-12-25", "Foto negli appunti: ora arrivano tutte su Drive, anche se ne aggiungi altre mentre l’app le copia. Quelle rimaste indietro partono da sole.", ["apstrumenti"]],
-["2026-12-25", "Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.", ["scollega"]],
-["2026-12-25", "Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».", ["apstrumenti"]],
-["2026-12-25", "Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.", ["quiavevi"]],
-["2026-12-25", "Lezione audio: col caricamento su Drive acceso, dopo «Aggiungi» l’audio resta qui finché la copia non è completa, poi si toglie da solo.", ["apstrumenti"]],
-["2026-12-25", "Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.", ["lezione"]],
-["2026-12-25", "Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.", ["avvisi"]],
-["2026-12-25", "Lezione audio: le registrazioni salvate stanno in un elenco, e ognuna si trascrive, si scarica o si butta da sola. Puoi registrare anche senza la chiave Groq.", ["apstrumenti"]],
-["2026-12-25", "Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.", ["scollega"]],
-["2026-12-25", "Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.", ["pianoaltro"]],
-["2026-12-25", "Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.", ["bibclaude"]],
-["2026-12-25", "Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.", ["bibviste"]],
-["2026-12-25", "Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.", ["lezione"]],
-["2026-12-25", "Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».", ["avvisi"]],
-["2026-12-24", "Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.", ["legami", "lezione"]],
-["2026-12-24", "Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.", ["ripianifica"]],
-["2026-12-24", "Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.", ["bibclaude"]],
-["2026-12-24", "Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.", ["bibcartelle"]],
-["2026-12-24", "Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.", ["quiztipi"]],
-["2026-12-24", "Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.", ["ascolta"]],
-["2026-12-24", "Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.", ["lezione"]],
-["2026-12-24", "Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.", ["bibclaude"]],
-["2026-12-24", "La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.", ["bibclaude"]],
-["2026-12-24", "Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano numeri e unità; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.", ["perche"]],
-["2026-12-24", "Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».", ["bibclaude", "sceglidrive", "lungolibro"]],
-["2026-12-24", "Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.", ["cartevoto", "cartesostituite"]],
-["2026-12-24", "Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.", ["ascolta"]],
-["2026-12-24", "Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.", ["studiotre", "ricalcola"]],
-["2026-12-24", "Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra cosa è fatto prima di salvare, e si annulla. Dopo l’esame niente ritardi.", ["ricalcola", "paischede"]],
-["2026-12-23", "Biblioteca a cartelle e sottocartelle: tieni premuto e trascina.", ["bibcartelle"]],
-["2026-12-23", "Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».", ["bibviste", "bibcartelle"]],
-["2026-12-23", "Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.", ["lezione", "ascolta", "mascotte"]],
-["2026-12-23", "«Non ancora salvato»: la memoria è piena, l’app riprova.", ["copie"]],
-["2026-12-23", "Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge al leggio.", ["tuowind"]],
-["2026-12-23", "«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.", ["ricalcola"]],
-["2026-12-23", "Voce della lezione: se la cambi riparte da sé, dallo stesso paragrafo; a fine concetto tace, e c’è «Riascolta».", ["ascolta"]],
-["2026-12-23", "Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.", ["bibviste"]],
-["2026-12-23", "Lezione: tocca «Figura 2.1» nel testo per vederla grande.", ["lezione"]],
-["2026-12-23", "Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.", ["bibcartelle"]],
-["2026-12-23", "Nella lezione c’è «Chiedi a Wind»: risponde dal libro, anche con un conto, e dice quali numeri sono solo tuoi. «Torna alla lezione» riporta dove leggevi.", ["lezione", "mascotte"]],
-["2026-12-23", "Libro con più PDF: la lezione usa solo le pagine scelte e avvisa se il PDF è incerto.", ["lezione"]],
-["2026-12-23", "Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.", ["ripresi"]],
-["2026-12-23", "«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».", ["paischede"]],
-["2026-12-23", "Wind e il campo di Oggi: aprono e cercano subito, creano solo col tuo tocco, non eliminano mai.", ["mascotte"]],
-["2026-12-23", "Chiave Claude: il tetto di spesa vale anche con più richieste insieme. Vedi per che cosa in Altro › Studio e AI.", ["adesso"]],
-["2026-12-23", "Se un dato fa cadere la prima schermata, l’app riparte senza. È in Altro › Dati e backup.", ["daparte"]],
-["2026-12-23", "Lezione ad alta voce su iPad: se è muta la barra spiega che cosa fare, e niente è segnato letto se non l’hai sentito.", ["ascolta"]],
-["2026-12-23", "Condividi un mazzo di flashcard con un compagno: ⋯ Altro nel mazzo, «Condividi o esporta».", ["condividi"]],
-["2026-12-23", "App installata: si aggiorna da sola; in Altro, «Cerca aggiornamenti».", ["adesso"]],
-["2026-12-23", "Testo minimo più grande. Nel Mese più lettere, senza «…».", ["aspetto"]],
-["2026-12-23", "Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.", ["lezione"]],
-["2026-12-23", "Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.", ["quiztipi"]],
-["2026-12-23", "Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.", ["lezione"]],
-["2026-12-23", "Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.", ["adesso"]],
-["2026-12-23", "Wind e il campo di Oggi: aprono e cercano subito, creano solo con un tuo tocco, non eliminano mai.", ["mascotte"]],
-["2026-12-23", "Chiave Claude: il tetto di spesa vale anche con più richieste insieme. In Altro › Studio e AI vedi per che cosa.", ["adesso"]],
-["2026-12-23", "Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.", ["daparte"]],
-["2026-12-23", "Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.", ["blocco14"]],
-["2026-12-23", "Scollega un dispositivo, anche perso o rubato, da Altro › Dati e backup.", ["scollega"]],
-["2026-12-23", "Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.", ["ponte"]],
-["2026-12-23", "Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.", ["ponte"]],
-["2026-12-23", "Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.", ["adesso"]],
-["2026-12-23", "Flashcard dagli errori: si legge tutta la risposta, la spiegazione è sotto e si apre con un tocco.", ["adesso"]],
-["2026-12-23", "Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.", ["adesso"]],
-["2026-12-23", "Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.", ["adesso"]],
-["2026-12-23", "Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.", ["prognuova"]],
-["2026-12-23", "Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.", ["ponte"]],
-["2026-12-23", "Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.", ["adesso"]],
-["2026-12-22", "Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.", ["carattere"]],
-["2026-12-22", "Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.", ["ascolta"]],
-["2026-12-22", "Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.", ["ascolta"]],
-["2026-12-22", "Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.", ["adesso"]],
-["2026-12-22", "Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.", ["studiotre"]],
-["2026-12-22", "Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.", ["ascolta"]],
-["2026-12-22", "Impostazioni, note e voti cambiati su due dispositivi, o in due schede dell’app aperte insieme: ora restano tutti.", ["ponte"]],
-["2026-12-22", "Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.", ["vecchieschede"]],
-["2026-12-22", "Vecchie schede (Step 1, 2, 3…) e i loro due piani: archiviate, non cancellate. Non compaiono più; tornano da Altro › Studio e AI. In Progressi si vedono tutti i punti deboli.", ["vecchieschede", "prognuova"]],
-["2026-12-22", "In Claude l’app è più leggera: copia solo ciò che cambia e, mentre Wind legge, aspetta la pausa.", ["ponte"]],
-["2026-12-22", "Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.", ["oggipiega"]],
-["2026-12-22", "Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.", ["progpiega", "prognuova"]],
-["2026-12-22", "Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.", ["studionuova", "prognuova"]],
-["2026-12-22", "Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta, che non si propone più se hai già studiato l’unità col timer o aperto la sua lezione.", ["pianoazioni"]],
-["2026-12-22", "Suggerimenti, anche dal «?»: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.", ["adesso"]],
-["2026-12-22", "Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.", ["ascolta"]],
-["2026-12-22", "Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.", ["lungoappunto", "mappelista"]],
-["2026-12-22", "Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».", ["ponte"]],
-["2026-12-22", "Biblioteca: se cambi un libro su due dispositivi prima della sincronizzazione, restano PDF, pagine lette e correzioni di entrambi.", ["mappalibro"]],
-["2026-12-22", "Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.", ["copie"]],
-["2026-12-22", "Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.", ["esitoesame"]],
-["2026-12-22", "Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti.", ["oggipiega"]],
-["2026-12-22", "Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.", ["mascotte"]],
-["2026-12-22", "A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.", ["adesso"]],
-["2026-12-22", "Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.", ["quiztipi"]],
-["2026-12-22", "Quiz «Collegamento» (era «Abbinamento»): tocca una voce e poi la sua casella, le unisce un ramo. In Crea › Quiz da un libro scegli quanti: «Di cui Collegamento», da 0 a 3, al posto di multiple.", ["quiztipi"]],
-["2026-12-22", "Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.", ["quiztipi"]],
-["2026-12-21", "Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.", ["quizstrumenti"]],
-["2026-12-21", "Quiz: gli avvisi non coprono più «Avanti» né il menu «Motivo dell’errore»: si spostano sopra.", ["quizstrumenti"]],
-["2026-12-21", "Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.", ["copie"]],
-["2026-12-21", "Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.", ["chiaviai"]],
-["2026-12-21", "Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.", ["chiaviai", "motoreclaude"]],
-["2026-12-21", "Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.", ["lungoevento"]],
-["2026-12-21", "Elimina il piano: puoi eliminare anche i suoi mazzi di flashcard. In Ripassa, i mazzi di piani già eliminati chiedono una volta sola: «Tieni» o «Elimina».", ["mazziorfani"]],
-["2026-12-21", "Altro › Dati e backup › I miei dati › «Copie automatiche»: ciò che hai eliminato da oltre 30 giorni pesa meno nei dati sincronizzati e resta intero nel cestino di questo dispositivo.", ["copie"]],
-["2026-12-21", "Prepara la giornata: se chiudi il foglio mentre genera, la pillola «Coda in corso» lo riapre com’era, con l’anello e le fasi, non la schermata della coda.", ["giornata"]],
-["2026-12-21", "Da Claude all’app con un file: in Claude «Porta nella PWA», nell’app «Prendi da Claude» con i numeri prima di unire. Una riga sola, «Ultimo scambio», dice cosa è arrivato e partito.", ["ponte"]],
-["2026-12-21", "Accesso a Google scaduto: al primo tocco l’app lo riapre da sola e ora lo dice con «Riapro l’accesso a Google…», così la finestra di Google non arriva senza spiegazione.", ["ponte"]],
-["2026-12-21", "Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).", ["ricalcola"]],
-["2026-12-21", "Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».", ["biblezioni", "bibviste"]],
-["2026-12-21", "Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.", ["ponte"]],
-["2026-12-21", "Biblioteca: nel menu «Vista» c’è «Lezioni», le lezioni create in Claude con libro, pagine, schermata e data. Tocca per riprendere; tieni premuto per ricominciare, ascoltare o aprire il libro.", ["biblezioni", "bibviste"]],
-["2026-12-21", "Lezione: Wind spiega senza battute né rassicurazioni; il carattere resta nel modo di parlare e nei paragoni che spiegano. Battute e incoraggiamenti restano in chat e quando rispiega un errore.", ["carattere", "lezione"]],
-["2026-12-21", "App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.", ["lezione"]],
-["2026-12-21", "Lezione: Wind controlla i numeri della spiegazione per valore. Se scrive 1,5 dove il libro dice 15, o −70 dove dice 70, la riscrive più fedele al libro; 1.000 e 1,000 restano lo stesso numero.", ["lezione", "carattere"]],
-["2026-12-21", "Ricordo a parole, non più in %: «ricordo alto, medio o basso» (basso = a rischio) in Progressi, negli argomenti e nei ripassi. È una stima non ancora tarata su di te.", ["progpiega"]],
-["2026-12-21", "Lezione nell'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.", ["lezione"]],
-["2026-12-21", "Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.", ["vocemigliore", "ascolta"]],
-["2026-12-21", "Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.", ["lezione", "ascolta"]],
-["2026-12-21", "Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.", ["lezione"]],
-["2026-12-21", "Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.", ["ricalcola"]],
-["2026-12-21", "Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.", ["paiavanzate"]],
-["2026-12-20", "Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.", ["ascolta"]],
-["2026-12-20", "Lezione: sotto la spiegazione, «Paragoni non dal libro: N»; «Ti serve sapere» non è più un paragrafo senza pagina.", ["lezione"]],
-["2026-12-20", "Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.", ["carattere", "lezione"]],
-["2026-12-20", "Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».", ["paiavanzate", "ricalcola"]],
-["2026-12-20", "In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.", ["ascolta"]],
-["2026-12-20", "App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.", ["copie"]],
-["2026-12-20", "Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.", ["mappe", "carattere"]],
-["2026-12-20", "Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.", ["carattere"]],
-["2026-12-20", "I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.", ["adesso"]],
-["2026-12-20", "Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.", ["lezione"]],
-["2026-12-20", "In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.", ["copie", "pianoaltro"]],
-["2026-12-20", "Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.", ["ascolta", "lezione"]],
-["2026-12-20", "Libri a due colonne: la didascalia della figura, nel quiz e nella lezione, non prende più il testo della colonna accanto («Figura 4.12cioè…»).", ["quizfoto", "lezione"]],
-["2026-12-20", "I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell'app. «Sincronizzato» dice anche il giorno se l'ultima volta non è oggi.", ["pianoaltro"]],
-["2026-12-20", "Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.", ["ascolta"]],
-["2026-12-20", "Ascolta: nella lezione Wind legge la spiegazione, poi «Ora le domande sullo schermo»; tocca o trascina la barra per tornare a un paragrafo. In Claude il tasto audio sta in alto anche in quiz e carte.", ["ascolta", "lezione"]],
-["2026-12-20", "Lettore senza corrispondenza delle pagine: voci dell’indice grigie, con il perché. «Dall’indice del libro» mostra le pagine («pp. 4–8»). Data spostata in «Ore e livello»: il titolo la segue.", ["paigradini", "bibargomenti"]],
-["2026-12-20", "Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.", ["lezione"]],
-["2026-12-20", "Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza né per «Concetto verificato», e lo dice.", ["lezione"]],
-["2026-12-20", "Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.", ["lezione"]],
-["2026-12-20", "Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.", ["bibestrai"]],
-["2026-12-20", "Biblioteca › Indice e lettore: l’ultimo argomento mostra le pagine fino a fine libro («pp. 7–8», non più «p. 7»), come quiz e piani; senza corrispondenza delle pagine dice «da p. 7».", ["bibargomenti"]],
-["2026-12-20", "Spostata la data dell’esame in «Ore e livello»? La settimana finale si ricalcola dalla data nuova: da 9 a 30 giorni passa da 3 a 7. Se la data non cambia resta quella scelta.", ["paigradini"]],
-["2026-12-20", "Nel quiz, nel libro e nella lezione, in fondo alla pagina c’è spazio per Wind: non copre più «Avanti» e «Salta».", ["mascotte"]],
-["2026-12-20", "Piani: ogni blocco dura quanto il suo contenuto. Una parte da 22 minuti non diventa più un blocco da 30, né una da 38 due blocchi da 30: niente minuti finti che sparivano al ricalcolo.", ["profilo"]],
-["2026-12-20", "Un avviso alla volta: il nuovo chiude il precedente, così in Mese non coprono più due settimane. I promemoria 🔔 e le scadenze restano finché non li tocchi.", ["avvisi"]],
-["2026-12-20", "Quiz da un capitolo dell’indice scritto «Capitolo 1» o «Chapter 2»: trova le pagine e arriva alle domande; se il PDF non ha numeri chiede una pagina sola, se no passi alle pagine a mano.", ["bibestrai"]],
-["2026-12-20", "I cursori del volume in Aspetto › Suoni e voce (e quello della larghezza del libro nel quiz) hanno il colore dell’app, non più il blu del telefono.", ["aspetto"]],
-["2026-12-19", "Gli avvisi non coprono più il pulsante principale (es. «Salva … e apri», «Avanti» nel quiz) e durano 3–6 s, 8 s con un pulsante.", ["avvisi"]],
-["2026-12-19", "Crea piano con l’esame vicino: la settimana finale è il 30 % dei giorni che mancano (da 2 a 7), così restano giorni per gli argomenti nuovi. A 9 giorni: 3.", ["paigradini"]],
-["2026-12-19", "«Studia ora» senza niente da fare oggi dice perché (piano che inizia più avanti, filtro, tutto fatto, fuori calendario) e propone «Togli il filtro», «Anticipa» o un quiz sul libro.", ["restringi"]],
-["2026-12-19", "Quiz senza chiave AI dalle pagine di un PDF: «Leggi» fa le domande dal testo invece di dire «JSON non leggibile», senza «[p. N]» nelle domande e con la pagina nella spiegazione.", ["lungoleggi"]],
-["2026-12-19", "Più leggibile: gli esami passati in Studio › Progressi non sono più sbiaditi, i pulsanti scelti (es. «50 min» in Studia ora) hanno il testo più scuro e le caselle di spunta sono più grandi.", ["lungoesame", "progpiega"]],
-["2026-12-19", "Appunti e Promemoria più veloci: 50 voci alla volta, «Mostra altri» aggiunge le successive senza ricaricare (anche in Errori e mazzi). In Cerca si vedono tutti i risultati, non solo i primi 50.", ["apcomandi", "lungotask"]],
-["2026-12-19", "Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».", ["lungoevento"]],
-["2026-12-19", "Oggi › «Adesso»: il riassunto della sessione consigliata sta su una riga (per intero nella sessione) e «Inizia» è più basso, così Oggi resta in una schermata.", ["adesso"]],
-["2026-12-19", "Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».", ["quizstrumenti", "altreopzioni"]],
-["2026-12-19", "Studio › Progressi: ogni materia dice quanto ricordi oggi, quanto ricorderai all’esame senza ripassi e quanti elementi sono a rischio, con «Ripassa». Tolta «Sotto-step più deboli».", ["progpiega"]],
-["2026-12-19", "Oggi sta in una schermata anche con l’agenda piena: «Inizia/Chiudi la giornata» e «Domani» nelle righe dei titoli, l’agenda occupa al più 4 righe (da 5 voci, «Altri N nel calendario»).", ["agendaoggi", "adesso"]],
-["2026-12-19", "Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.", ["aspetto", "modoesame"]],
-["2026-12-19", "Studio ha tre viste: Ripassa (flashcard e schede da rifare), Piano e Progressi (esami e simulazioni, numeri, argomenti di ogni materia). Il syllabus è nella Preparazione del piano.", ["studiotre", "progpiega", "step"]],
-["2026-12-19", "Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.", ["oggipiega", "agendaoggi", "adesso"]],
-["2026-12-19", "Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.", ["carico"]],
-["2026-12-19", "Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.", ["step"]],
-["2026-12-19", "Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.", ["carico"]],
-["2026-12-19", "Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.", ["step"]],
-["2026-12-19", "Simulazione d’esame: lo schermo resta acceso fino alla consegna.", ["adesso"]],
-["2026-12-19", "Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.", ["richiamo-lezione"]],
-["2026-12-18", "Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.", ["richiamo-lezione"]],
-["2026-12-18", "Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.", ["step"]],
-["2026-12-18", "Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.", ["mascotte"]],
-["2026-12-18", "Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).", ["step"]],
-["2026-12-18", "Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.", ["adesso"]],
-["2026-12-18", "Tolti gli esercizi numerici generati (tocco prolungato su «Inizia il quiz» e «I tuoi errori tipici» in Errori): valevano per un solo corso.", ["lungoschedaquiz"]],
-["2026-12-18", "Tolte le Tabelle (Studio › Altro e riquadro in Oggi): le righe che avevi restano nei tuoi dati.", ["step"]],
-["2026-12-18", "Piano: con più materie un avviso dice in quali giorni lo studio impegnativo sommato supera la soglia; niente viene tolto, scegli tu.", ["carico"]],
-["2026-12-18", "Wind: nell’anteprima di un promemoria o di un evento il giallo sta sotto data e ora, non le copre più a metà.", ["mascotte"]],
-["2026-12-18", "Ascolta: la velocità della voce si sceglie anche in quiz e flashcard (tieni premuto 🔊) e in Altro › Aspetto; acceso, il 🔊 la mostra.", ["ascolta"]],
-["2026-12-18", "Crea piano da un libro della Biblioteca, anche senza programma: lezione e quiz di una sezione arrivano fino alla pagina dove finisce.", ["paiavanzate"]],
-["2026-12-18", "Crea piano col programma: una sezione che finisce a metà pagina tiene anche quella pagina, e trova le voci scritte col trattino o con «e» tra due argomenti.", ["paifile"]],
-["2026-12-18", "Crea piano con più materie: ognuna ha la sua parte della giornata anche al gradino 3; se ne elimini una, Ricalcola dà il suo tempo alle altre.", ["paimaterie"]],
-["2026-12-18", "Più invii da Claude arrivano nella PWA con un solo avviso; poi Claude sposta i file già uniti nel cestino dell’app su Drive.", ["motoreclaude"]],
-["2026-12-18", "Nelle schede (Calendario, Studio, Tastiera · Penna nel quiz) e nella barra in basso l’evidenza scivola dalla voce di prima; gli interruttori si allungano se premi. Animazioni: Ridotte ferma tutto.", ["aspetto"]],
-["2026-12-18", "Con un programma d’esame, lezione e quiz di ogni sessione partono dalle pagine dove il libro spiega le tue voci, non da tutta la sezione.", ["paifile"]],
-["2026-12-18", "Dopo Crea piano tocca «Rapporto»: ogni voce del programma è verificata (pagina e frase), da controllare o non trovata.", ["paifile"]],
-["2026-12-18", "Tieni premuta una sessione L1–L4 del piano: trovi la mappa da costruire e il quiz con domande di tutti i livelli.", ["pianoazioni"]],
-["2026-12-18", "Il piano dà tempo secondo le pagine: un argomento di 1 pagina è una sessione da 30 minuti con tutti i livelli (L1–L4), non più quattro blocchi da mezz’ora.", ["pianoazioni"]],
-["2026-12-18", "Crea piano mette in calendario le sezioni del programma nell’ordine in cui le scrivi; dentro una sezione resta l’ordine del libro.", ["paifile"]],
-["2026-12-18", "Crea piano con l’AI: Claude controlla ogni voce del programma sulle pagine del libro e ne cita una frase; l’app la accetta solo se è davvero in quella pagina.", ["paifile"]],
-["2026-12-18", "Crea piano cerca ogni voce del programma nelle pagine del libro della Biblioteca, non solo nei titoli: entrano le sezioni che la spiegano, e le voci che il libro non tratta sono dichiarate.", ["paifile"]],
-["2026-12-18", "Estrai indice usa i segnalibri del PDF quando l’indice stampato non si legge.", ["bibestrai"]],
-["2026-12-18", "Estrai indice legge anche gli indici con i puntini lunghi e i libri che non partono da pagina 1 (un volume, un capitolo); Crea piano tiene solo i capitoli che stanno nel PDF.", ["bibestrai", "paimaterie"]],
-["2026-12-18", "Ascolta sceglie la voce migliore del dispositivo, non più una robotica; nella tendina «Voce» puoi scegliere tu tra le voci del dispositivo.", ["ascolta"]],
-["2026-12-17", "Anche in «Ore e livello» scegli un gradino; dal ⋯ del piano «Gradino N» dice cosa è tolto e lo cambia. Il 📎 degli Appunti legge il testo delle foto.", ["paigradini", "paifile", "pianoazioni"]],
-["2026-12-17", "Crea piano: più materie con lo stesso esame, programma da PDF, foto, testo o Word, bozza che si riprende; se le ore non bastano scegli un gradino (anche in Ricalcola). Il 📎 degli Appunti legge Word.", ["paigradini", "paimaterie", "paifile", "paibozza", "pianoazioni"]],
-["2026-12-17", "Le figure del libro arrivano ritagliate (nella lezione dopo il paragrafo che le cita, nei quiz e a Wind): un tocco le apre grandi, con lo zoom a due dita.", ["lezione", "quizfoto"]],
-["2026-12-17", "Ascolta: la voce scelta vale per ogni riga, anche in Claude con le sue voci; la lezione fatta in Claude riparte dal ⋯ del piano.", ["ascolta", "pianoazioni"]],
-["2026-12-17", "«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.", ["giornatascelta", "pianoazioni"]],
-["2026-12-17", "«Lezione con Wind», quiz e mappa dal ⋯ del piano trovano il libro anche se il piano è nato dall’indice: pagine del libro portate a quelle del PDF.", ["pianoazioni"]],
-["2026-12-17", "Claude manda alla PWA anche molti dati insieme: li divide da sé in pezzi che Drive accetta.", ["motoreclaude"]],
-["2026-12-17", "In Claude, Altro › Dati e backup › Google Drive dice quando è partito l’ultimo invio alla PWA o perché no; il tasto è «Sincronizza con la PWA».", ["motoreclaude"]],
-["2026-12-17", "Piani, quiz, flashcard e lezioni fatti in Claude arrivano nella PWA via Drive, anche quelli nati prima dell’ultimo salvataggio della PWA.", ["motoreclaude"]],
-["2026-12-17", "«Lezione con Wind» dal ⋯ di una voce del piano trova il PDF in Biblioteca anche se il piano lo conosce con un altro id o solo per nome.", ["pianoazioni"]],
-["2026-12-17", "Le domande giuste ma con un indizio (la risposta copiata dal libro o la più lunga) non finiscono più tra «da rivedere»: il revisore le riscrive e diventano pronte.", ["giornata"]],
-["2026-12-17", "Con Claude un argomento della coda non si ferma dopo pochi tentativi a vuoto: continua finché le sue pagine danno domande.", ["giornata"]],
-["2026-12-17", "«Prepara per Claude» anche tenendo premuto un libro e da «Scarica i PDF del libro» in Studio; «I miei dati» elenca i libri da preparare.", ["bibclaude", "lungolibro"]],
-["2026-12-17", "Su iPad, tornando all’app dopo averla lasciata, niente più «database connection is closing»: salvataggi, coda, immagini e audio ripartono da soli.", ["copie"]],
-["2026-12-16", "Con 🔊 Wind legge lezione, quiz e flashcard.", ["ascolta", "lezione"]]
+ [
+  "2026-12-27",
+  "Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.",
+  [
+   "profilo",
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.",
+  [
+   "copie",
+   "apstrumenti"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.",
+  [
+   "ricalcola",
+   "quizstrumenti"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.",
+  [
+   "ricalcola",
+   "paigradini"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.",
+  [
+   "agendaoggi",
+   "adesso",
+   "oggipiega"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.",
+  [
+   "agendaoggi"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Il quiz cumulativo della settimana finale parte al tocco.",
+  [
+   "agendaoggi",
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.",
+  [
+   "ricalcola"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Lezioni: la risposta che scrivi resta anche se chiudi prima della correzione. App dentro Claude: le foto entrano negli appunti, ma restano su quel dispositivo.",
+  [
+   "lezione",
+   "apstrumenti"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Libri in più parti: se togli una parte dalla Biblioteca, il piano non apre più le pagine di un’altra.",
+  [
+   "bibviste"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Se un evento, un promemoria o un libro cambia altrove e il cambiamento arriva qui mentre lo modifichi, restano tutti e due. Se riguardano la stessa cosa, vale l’ultimo o l’app ti avvisa.",
+  [
+   "quiavevi"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Quiz: due note salvate come appunto restano due appunti, anche se nascondi una domanda.",
+  [
+   "quizstrumenti"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Backup: «Ripristina tutto» fa prima una copia di com’è adesso. Se cambi idea, la ritrovi in «Copie automatiche».",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-27",
+  "Crea quiz: se la ricerca su Drive lascia fuori dei file te lo dice, e puoi vedere e togliere tutti quelli trovati.",
+  [
+   "step"
+  ]
+ ],
+ [
+  "2026-12-26",
+  "Secondo appello: ora è lunedì 11 gennaio alle 11:00 (prima l’app diceva il 10). Se la data l’avevi scritta tu, resta la tua.",
+  [
+   "modoesame",
+   "esitoesame"
+  ]
+ ],
+ [
+  "2026-12-26",
+  "Gli avvisi suonano anche se li hai messi fino a 4 settimane prima dell’evento. E sul telefono «oggi» e «domani» sono giusti rispetto a quando arriva la notifica.",
+  [
+   "avvisi"
+  ]
+ ],
+ [
+  "2026-12-26",
+  "Ricalcola: le ore proposte stanno sempre nella tua fascia di studio, e se serve un’intensità più alta te lo dice.",
+  [
+   "pianoaltro"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Foto negli appunti: ora arrivano tutte su Drive, anche se ne aggiungi altre mentre l’app le copia. Quelle rimaste indietro partono da sole.",
+  [
+   "apstrumenti"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Se scrivi mentre l’app sta salvando su Drive, anche le ultime parole partono: prima potevano restare solo su quel dispositivo.",
+  [
+   "scollega"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Registrazioni salvate: se la copia su Drive si interrompe più volte, l’app aspetta prima di riprovare e puoi toccare «Riprova».",
+  [
+   "apstrumenti"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Se cambi la stessa cosa su due dispositivi, in cima al foglio trovi «Qui avevi scritto»: «Rimetti il mio» riporta il tuo testo.",
+  [
+   "quiavevi"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Lezione audio: col caricamento su Drive acceso, dopo «Aggiungi» l’audio resta qui finché la copia non è completa, poi si toglie da solo.",
+  [
+   "apstrumenti"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Lezione aperta su due dispositivi: le risposte e le parti arrivate dall’altro non si perdono più quando vai avanti.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Rete ferma: l’avviso con «Riprova» ora resta finché la parte che hai aperto non arriva, o finché non lo tocchi.",
+  [
+   "avvisi"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Lezione audio: le registrazioni salvate stanno in un elenco, e ognuna si trascrive, si scarica o si butta da sola. Puoi registrare anche senza la chiave Groq.",
+  [
+   "apstrumenti"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Se entri con un altro account Google, salva prima ciò che hai aperto: l’app toglie da qui i dati del primo account e si ricarica.",
+  [
+   "scollega"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Piano: se un PDF è cambiato te lo dice. In Gestisci › «Libro e pagine» scegli il libro del piano e correggi le pagine di ogni argomento.",
+  [
+   "pianoaltro"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Se aggiungi un PDF con lo stesso nome di uno che hai, l’app ti dice quante pagine hanno i due file.",
+  [
+   "bibclaude"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Due libri con lo stesso titolo ora si distinguono negli elenchi: pagine, nome del file o un numero.",
+  [
+   "bibviste"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Figure nella lezione: tabelle intere, foto grandi, figure vicine separate. Se una figura non si riesce a ritagliare, si apre la pagina intera.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-25",
+  "Con la rete ferma una parte dell’app non resta più in attesa per sempre: dopo 20 secondi lo dice, con «Riprova».",
+  [
+   "avvisi"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Biblioteca: le fonti aggiunte si collegano da sole agli argomenti del piano, e «Chiedi a Wind» risponde anche da lì.",
+  [
+   "legami",
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Piano: spostando uno step a un altro giorno prende un’ora libera. «Ripianifica» non mette due step alla stessa ora, anche con più piani.",
+  [
+   "ripianifica"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.",
+  [
+   "bibclaude"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.",
+  [
+   "bibcartelle"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Risposta aperta: se al posto di una parola del punto chiave ne scrivi un’altra, il quiz ti dice quale controllare e lascia a te il voto.",
+  [
+   "quiztipi"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Lezione ad alta voce: se giri il telefono mentre Wind legge, il paragrafo che senti resta sullo schermo.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Biblioteca: un PDF sostituito con «È una nuova versione» ora va davvero su Drive e si apre giusto anche sugli altri dispositivi.",
+  [
+   "bibclaude"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "La copia su Drive e «Prepara tutti» ora vanno uno alla volta, con meno memoria.",
+  [
+   "bibclaude"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Quiz e flashcard: apostrofi, trattini e articoli non sono più errori; contano numeri e unità; una risposta incompleta non passa più. «Era giusta» corregge il voto, «Ricomincia» si annulla.",
+  [
+   "perche"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».",
+  [
+   "bibclaude",
+   "sceglidrive",
+   "lungolibro"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.",
+  [
+   "cartevoto",
+   "cartesostituite"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.",
+  [
+   "studiotre",
+   "ricalcola"
+  ]
+ ],
+ [
+  "2026-12-24",
+  "Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra cosa è fatto prima di salvare, e si annulla. Dopo l’esame niente ritardi.",
+  [
+   "ricalcola",
+   "paischede"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Biblioteca a cartelle e sottocartelle: tieni premuto e trascina.",
+  [
+   "bibcartelle"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».",
+  [
+   "bibviste",
+   "bibcartelle"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.",
+  [
+   "lezione",
+   "ascolta",
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "«Non ancora salvato»: la memoria è piena, l’app riprova.",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge al leggio.",
+  [
+   "tuowind"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.",
+  [
+   "ricalcola"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Voce della lezione: se la cambi riparte da sé, dallo stesso paragrafo; a fine concetto tace, e c’è «Riascolta».",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.",
+  [
+   "bibviste"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Lezione: tocca «Figura 2.1» nel testo per vederla grande.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.",
+  [
+   "bibcartelle"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Nella lezione c’è «Chiedi a Wind»: risponde dal libro, anche con un conto, e dice quali numeri sono solo tuoi. «Torna alla lezione» riporta dove leggevi.",
+  [
+   "lezione",
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Libro con più PDF: la lezione usa solo le pagine scelte e avvisa se il PDF è incerto.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.",
+  [
+   "ripresi"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».",
+  [
+   "paischede"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Wind e il campo di Oggi: aprono e cercano subito, creano solo col tuo tocco, non eliminano mai.",
+  [
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Chiave Claude: il tetto di spesa vale anche con più richieste insieme. Vedi per che cosa in Altro › Studio e AI.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Se un dato fa cadere la prima schermata, l’app riparte senza. È in Altro › Dati e backup.",
+  [
+   "daparte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Lezione ad alta voce su iPad: se è muta la barra spiega che cosa fare, e niente è segnato letto se non l’hai sentito.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Condividi un mazzo di flashcard con un compagno: ⋯ Altro nel mazzo, «Condividi o esporta».",
+  [
+   "condividi"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "App installata: si aggiorna da sola; in Altro, «Cerca aggiornamenti».",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Testo minimo più grande. Nel Mese più lettere, senza «…».",
+  [
+   "aspetto"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.",
+  [
+   "quiztipi"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Wind e il campo di Oggi: aprono e cercano subito, creano solo con un tuo tocco, non eliminano mai.",
+  [
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Chiave Claude: il tetto di spesa vale anche con più richieste insieme. In Altro › Studio e AI vedi per che cosa.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.",
+  [
+   "daparte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.",
+  [
+   "blocco14"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Scollega un dispositivo, anche perso o rubato, da Altro › Dati e backup.",
+  [
+   "scollega"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Flashcard dagli errori: si legge tutta la risposta, la spiegazione è sotto e si apre con un tocco.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.",
+  [
+   "prognuova"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-23",
+  "Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.",
+  [
+   "carattere"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.",
+  [
+   "studiotre"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Impostazioni, note e voti cambiati su due dispositivi, o in due schede dell’app aperte insieme: ora restano tutti.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.",
+  [
+   "vecchieschede"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Vecchie schede (Step 1, 2, 3…) e i loro due piani: archiviate, non cancellate. Non compaiono più; tornano da Altro › Studio e AI. In Progressi si vedono tutti i punti deboli.",
+  [
+   "vecchieschede",
+   "prognuova"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "In Claude l’app è più leggera: copia solo ciò che cambia e, mentre Wind legge, aspetta la pausa.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.",
+  [
+   "oggipiega"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.",
+  [
+   "progpiega",
+   "prognuova"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.",
+  [
+   "studionuova",
+   "prognuova"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta, che non si propone più se hai già studiato l’unità col timer o aperto la sua lezione.",
+  [
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Suggerimenti, anche dal «?»: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.",
+  [
+   "lungoappunto",
+   "mappelista"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Biblioteca: se cambi un libro su due dispositivi prima della sincronizzazione, restano PDF, pagine lette e correzioni di entrambi.",
+  [
+   "mappalibro"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.",
+  [
+   "esitoesame"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti.",
+  [
+   "oggipiega"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.",
+  [
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.",
+  [
+   "quiztipi"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Quiz «Collegamento» (era «Abbinamento»): tocca una voce e poi la sua casella, le unisce un ramo. In Crea › Quiz da un libro scegli quanti: «Di cui Collegamento», da 0 a 3, al posto di multiple.",
+  [
+   "quiztipi"
+  ]
+ ],
+ [
+  "2026-12-22",
+  "Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.",
+  [
+   "quiztipi"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.",
+  [
+   "quizstrumenti"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Quiz: gli avvisi non coprono più «Avanti» né il menu «Motivo dell’errore»: si spostano sopra.",
+  [
+   "quizstrumenti"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.",
+  [
+   "chiaviai"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.",
+  [
+   "chiaviai",
+   "motoreclaude"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.",
+  [
+   "lungoevento"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Elimina il piano: puoi eliminare anche i suoi mazzi di flashcard. In Ripassa, i mazzi di piani già eliminati chiedono una volta sola: «Tieni» o «Elimina».",
+  [
+   "mazziorfani"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Altro › Dati e backup › I miei dati › «Copie automatiche»: ciò che hai eliminato da oltre 30 giorni pesa meno nei dati sincronizzati e resta intero nel cestino di questo dispositivo.",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Prepara la giornata: se chiudi il foglio mentre genera, la pillola «Coda in corso» lo riapre com’era, con l’anello e le fasi, non la schermata della coda.",
+  [
+   "giornata"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Da Claude all’app con un file: in Claude «Porta nella PWA», nell’app «Prendi da Claude» con i numeri prima di unire. Una riga sola, «Ultimo scambio», dice cosa è arrivato e partito.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Accesso a Google scaduto: al primo tocco l’app lo riapre da sola e ora lo dice con «Riapro l’accesso a Google…», così la finestra di Google non arriva senza spiegazione.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).",
+  [
+   "ricalcola"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».",
+  [
+   "biblezioni",
+   "bibviste"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.",
+  [
+   "ponte"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Biblioteca: nel menu «Vista» c’è «Lezioni», le lezioni create in Claude con libro, pagine, schermata e data. Tocca per riprendere; tieni premuto per ricominciare, ascoltare o aprire il libro.",
+  [
+   "biblezioni",
+   "bibviste"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Lezione: Wind spiega senza battute né rassicurazioni; il carattere resta nel modo di parlare e nei paragoni che spiegano. Battute e incoraggiamenti restano in chat e quando rispiega un errore.",
+  [
+   "carattere",
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Lezione: Wind controlla i numeri della spiegazione per valore. Se scrive 1,5 dove il libro dice 15, o −70 dove dice 70, la riscrive più fedele al libro; 1.000 e 1,000 restano lo stesso numero.",
+  [
+   "lezione",
+   "carattere"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Ricordo a parole, non più in %: «ricordo alto, medio o basso» (basso = a rischio) in Progressi, negli argomenti e nei ripassi. È una stima non ancora tarata su di te.",
+  [
+   "progpiega"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Lezione nell'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.",
+  [
+   "vocemigliore",
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.",
+  [
+   "lezione",
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.",
+  [
+   "ricalcola"
+  ]
+ ],
+ [
+  "2026-12-21",
+  "Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.",
+  [
+   "paiavanzate"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione: sotto la spiegazione, «Paragoni non dal libro: N»; «Ti serve sapere» non è più un paragrafo senza pagina.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.",
+  [
+   "carattere",
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».",
+  [
+   "paiavanzate",
+   "ricalcola"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.",
+  [
+   "mappe",
+   "carattere"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.",
+  [
+   "carattere"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.",
+  [
+   "copie",
+   "pianoaltro"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.",
+  [
+   "ascolta",
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Libri a due colonne: la didascalia della figura, nel quiz e nella lezione, non prende più il testo della colonna accanto («Figura 4.12cioè…»).",
+  [
+   "quizfoto",
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell'app. «Sincronizzato» dice anche il giorno se l'ultima volta non è oggi.",
+  [
+   "pianoaltro"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Ascolta: nella lezione Wind legge la spiegazione, poi «Ora le domande sullo schermo»; tocca o trascina la barra per tornare a un paragrafo. In Claude il tasto audio sta in alto anche in quiz e carte.",
+  [
+   "ascolta",
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lettore senza corrispondenza delle pagine: voci dell’indice grigie, con il perché. «Dall’indice del libro» mostra le pagine («pp. 4–8»). Data spostata in «Ore e livello»: il titolo la segue.",
+  [
+   "paigradini",
+   "bibargomenti"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza né per «Concetto verificato», e lo dice.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.",
+  [
+   "lezione"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.",
+  [
+   "bibestrai"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Biblioteca › Indice e lettore: l’ultimo argomento mostra le pagine fino a fine libro («pp. 7–8», non più «p. 7»), come quiz e piani; senza corrispondenza delle pagine dice «da p. 7».",
+  [
+   "bibargomenti"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Spostata la data dell’esame in «Ore e livello»? La settimana finale si ricalcola dalla data nuova: da 9 a 30 giorni passa da 3 a 7. Se la data non cambia resta quella scelta.",
+  [
+   "paigradini"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Nel quiz, nel libro e nella lezione, in fondo alla pagina c’è spazio per Wind: non copre più «Avanti» e «Salta».",
+  [
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Piani: ogni blocco dura quanto il suo contenuto. Una parte da 22 minuti non diventa più un blocco da 30, né una da 38 due blocchi da 30: niente minuti finti che sparivano al ricalcolo.",
+  [
+   "profilo"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Un avviso alla volta: il nuovo chiude il precedente, così in Mese non coprono più due settimane. I promemoria 🔔 e le scadenze restano finché non li tocchi.",
+  [
+   "avvisi"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "Quiz da un capitolo dell’indice scritto «Capitolo 1» o «Chapter 2»: trova le pagine e arriva alle domande; se il PDF non ha numeri chiede una pagina sola, se no passi alle pagine a mano.",
+  [
+   "bibestrai"
+  ]
+ ],
+ [
+  "2026-12-20",
+  "I cursori del volume in Aspetto › Suoni e voce (e quello della larghezza del libro nel quiz) hanno il colore dell’app, non più il blu del telefono.",
+  [
+   "aspetto"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Gli avvisi non coprono più il pulsante principale (es. «Salva … e apri», «Avanti» nel quiz) e durano 3–6 s, 8 s con un pulsante.",
+  [
+   "avvisi"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Crea piano con l’esame vicino: la settimana finale è il 30 % dei giorni che mancano (da 2 a 7), così restano giorni per gli argomenti nuovi. A 9 giorni: 3.",
+  [
+   "paigradini"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "«Studia ora» senza niente da fare oggi dice perché (piano che inizia più avanti, filtro, tutto fatto, fuori calendario) e propone «Togli il filtro», «Anticipa» o un quiz sul libro.",
+  [
+   "restringi"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Quiz senza chiave AI dalle pagine di un PDF: «Leggi» fa le domande dal testo invece di dire «JSON non leggibile», senza «[p. N]» nelle domande e con la pagina nella spiegazione.",
+  [
+   "lungoleggi"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Più leggibile: gli esami passati in Studio › Progressi non sono più sbiaditi, i pulsanti scelti (es. «50 min» in Studia ora) hanno il testo più scuro e le caselle di spunta sono più grandi.",
+  [
+   "lungoesame",
+   "progpiega"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Appunti e Promemoria più veloci: 50 voci alla volta, «Mostra altri» aggiunge le successive senza ricaricare (anche in Errori e mazzi). In Cerca si vedono tutti i risultati, non solo i primi 50.",
+  [
+   "apcomandi",
+   "lungotask"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».",
+  [
+   "lungoevento"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Oggi › «Adesso»: il riassunto della sessione consigliata sta su una riga (per intero nella sessione) e «Inizia» è più basso, così Oggi resta in una schermata.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».",
+  [
+   "quizstrumenti",
+   "altreopzioni"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Studio › Progressi: ogni materia dice quanto ricordi oggi, quanto ricorderai all’esame senza ripassi e quanti elementi sono a rischio, con «Ripassa». Tolta «Sotto-step più deboli».",
+  [
+   "progpiega"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Oggi sta in una schermata anche con l’agenda piena: «Inizia/Chiudi la giornata» e «Domani» nelle righe dei titoli, l’agenda occupa al più 4 righe (da 5 voci, «Altri N nel calendario»).",
+  [
+   "agendaoggi",
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.",
+  [
+   "aspetto",
+   "modoesame"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Studio ha tre viste: Ripassa (flashcard e schede da rifare), Piano e Progressi (esami e simulazioni, numeri, argomenti di ogni materia). Il syllabus è nella Preparazione del piano.",
+  [
+   "studiotre",
+   "progpiega",
+   "step"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.",
+  [
+   "oggipiega",
+   "agendaoggi",
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.",
+  [
+   "carico"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.",
+  [
+   "step"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.",
+  [
+   "carico"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.",
+  [
+   "step"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Simulazione d’esame: lo schermo resta acceso fino alla consegna.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-19",
+  "Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.",
+  [
+   "richiamo-lezione"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.",
+  [
+   "richiamo-lezione"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.",
+  [
+   "step"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.",
+  [
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).",
+  [
+   "step"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.",
+  [
+   "adesso"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Tolti gli esercizi numerici generati (tocco prolungato su «Inizia il quiz» e «I tuoi errori tipici» in Errori): valevano per un solo corso.",
+  [
+   "lungoschedaquiz"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Tolte le Tabelle (Studio › Altro e riquadro in Oggi): le righe che avevi restano nei tuoi dati.",
+  [
+   "step"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Piano: con più materie un avviso dice in quali giorni lo studio impegnativo sommato supera la soglia; niente viene tolto, scegli tu.",
+  [
+   "carico"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Wind: nell’anteprima di un promemoria o di un evento il giallo sta sotto data e ora, non le copre più a metà.",
+  [
+   "mascotte"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Ascolta: la velocità della voce si sceglie anche in quiz e flashcard (tieni premuto 🔊) e in Altro › Aspetto; acceso, il 🔊 la mostra.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Crea piano da un libro della Biblioteca, anche senza programma: lezione e quiz di una sezione arrivano fino alla pagina dove finisce.",
+  [
+   "paiavanzate"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Crea piano col programma: una sezione che finisce a metà pagina tiene anche quella pagina, e trova le voci scritte col trattino o con «e» tra due argomenti.",
+  [
+   "paifile"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Crea piano con più materie: ognuna ha la sua parte della giornata anche al gradino 3; se ne elimini una, Ricalcola dà il suo tempo alle altre.",
+  [
+   "paimaterie"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Più invii da Claude arrivano nella PWA con un solo avviso; poi Claude sposta i file già uniti nel cestino dell’app su Drive.",
+  [
+   "motoreclaude"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Nelle schede (Calendario, Studio, Tastiera · Penna nel quiz) e nella barra in basso l’evidenza scivola dalla voce di prima; gli interruttori si allungano se premi. Animazioni: Ridotte ferma tutto.",
+  [
+   "aspetto"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Con un programma d’esame, lezione e quiz di ogni sessione partono dalle pagine dove il libro spiega le tue voci, non da tutta la sezione.",
+  [
+   "paifile"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Dopo Crea piano tocca «Rapporto»: ogni voce del programma è verificata (pagina e frase), da controllare o non trovata.",
+  [
+   "paifile"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Tieni premuta una sessione L1–L4 del piano: trovi la mappa da costruire e il quiz con domande di tutti i livelli.",
+  [
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Il piano dà tempo secondo le pagine: un argomento di 1 pagina è una sessione da 30 minuti con tutti i livelli (L1–L4), non più quattro blocchi da mezz’ora.",
+  [
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Crea piano mette in calendario le sezioni del programma nell’ordine in cui le scrivi; dentro una sezione resta l’ordine del libro.",
+  [
+   "paifile"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Crea piano con l’AI: Claude controlla ogni voce del programma sulle pagine del libro e ne cita una frase; l’app la accetta solo se è davvero in quella pagina.",
+  [
+   "paifile"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Crea piano cerca ogni voce del programma nelle pagine del libro della Biblioteca, non solo nei titoli: entrano le sezioni che la spiegano, e le voci che il libro non tratta sono dichiarate.",
+  [
+   "paifile"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Estrai indice usa i segnalibri del PDF quando l’indice stampato non si legge.",
+  [
+   "bibestrai"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Estrai indice legge anche gli indici con i puntini lunghi e i libri che non partono da pagina 1 (un volume, un capitolo); Crea piano tiene solo i capitoli che stanno nel PDF.",
+  [
+   "bibestrai",
+   "paimaterie"
+  ]
+ ],
+ [
+  "2026-12-18",
+  "Ascolta sceglie la voce migliore del dispositivo, non più una robotica; nella tendina «Voce» puoi scegliere tu tra le voci del dispositivo.",
+  [
+   "ascolta"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Anche in «Ore e livello» scegli un gradino; dal ⋯ del piano «Gradino N» dice cosa è tolto e lo cambia. Il 📎 degli Appunti legge il testo delle foto.",
+  [
+   "paigradini",
+   "paifile",
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Crea piano: più materie con lo stesso esame, programma da PDF, foto, testo o Word, bozza che si riprende; se le ore non bastano scegli un gradino (anche in Ricalcola). Il 📎 degli Appunti legge Word.",
+  [
+   "paigradini",
+   "paimaterie",
+   "paifile",
+   "paibozza",
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Le figure del libro arrivano ritagliate (nella lezione dopo il paragrafo che le cita, nei quiz e a Wind): un tocco le apre grandi, con lo zoom a due dita.",
+  [
+   "lezione",
+   "quizfoto"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Ascolta: la voce scelta vale per ogni riga, anche in Claude con le sue voci; la lezione fatta in Claude riparte dal ⋯ del piano.",
+  [
+   "ascolta",
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.",
+  [
+   "giornatascelta",
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "«Lezione con Wind», quiz e mappa dal ⋯ del piano trovano il libro anche se il piano è nato dall’indice: pagine del libro portate a quelle del PDF.",
+  [
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Claude manda alla PWA anche molti dati insieme: li divide da sé in pezzi che Drive accetta.",
+  [
+   "motoreclaude"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "In Claude, Altro › Dati e backup › Google Drive dice quando è partito l’ultimo invio alla PWA o perché no; il tasto è «Sincronizza con la PWA».",
+  [
+   "motoreclaude"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Piani, quiz, flashcard e lezioni fatti in Claude arrivano nella PWA via Drive, anche quelli nati prima dell’ultimo salvataggio della PWA.",
+  [
+   "motoreclaude"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "«Lezione con Wind» dal ⋯ di una voce del piano trova il PDF in Biblioteca anche se il piano lo conosce con un altro id o solo per nome.",
+  [
+   "pianoazioni"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Le domande giuste ma con un indizio (la risposta copiata dal libro o la più lunga) non finiscono più tra «da rivedere»: il revisore le riscrive e diventano pronte.",
+  [
+   "giornata"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Con Claude un argomento della coda non si ferma dopo pochi tentativi a vuoto: continua finché le sue pagine danno domande.",
+  [
+   "giornata"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "«Prepara per Claude» anche tenendo premuto un libro e da «Scarica i PDF del libro» in Studio; «I miei dati» elenca i libri da preparare.",
+  [
+   "bibclaude",
+   "lungolibro"
+  ]
+ ],
+ [
+  "2026-12-17",
+  "Su iPad, tornando all’app dopo averla lasciata, niente più «database connection is closing»: salvataggi, coda, immagini e audio ripartono da soli.",
+  [
+   "copie"
+  ]
+ ],
+ [
+  "2026-12-16",
+  "Con 🔊 Wind legge lezione, quiz e flashcard.",
+  [
+   "ascolta",
+   "lezione"
+  ]
+ ]
 ]

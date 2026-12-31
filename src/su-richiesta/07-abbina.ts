@@ -44,12 +44,12 @@ const Abbina = (() => {
   }
   /** Italiano o inglese, dalle parole funzione che ogni pagina ha. */
   const lingua = (I: IndiceLibro) => { const n = (t: string) => t.split(' ').reduce((a, w) => a + (I.df.get(w) || 0), 0); return n('the and are for with') > n('che per non una con') ? 'en' : 'it'; };
-  /** Il brano per Claude: la frase con più parole della domanda (radici `r`) e quelle accanto, di seguito, fino a 900 caratteri. Mai frasi lontane incollate. */
-  function tratto(testo: string, r: string[]): string {
+  /** Il brano per Claude: la frase con più parole della domanda (radici `r`) e quelle accanto, di seguito, fino a `max` caratteri. Mai frasi lontane incollate. */
+  function tratto(testo: string, r: string[], max = 900): string {
     const f = testo.replace(/(\p{Ll})-[ \t]*\n\s*(?=\p{Ll})/gu, '$1').split(/(?<=[.!?])\s+|\n+(?=\s*(?:[•▪*–-]|\p{Lu}))/u).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const voti = f.map(x => { const R = IndicePagine.radici(Locale, x); return r.filter(y => R.has(y)).length; });
-    let a = voti.indexOf(Math.max(...voti)), z = a, t = (f[a] || '').slice(0, 900);
-    for (let k = 0; k < 2;) { k = 0; if (z + 1 < f.length && t.length + f[z + 1].length < 900) t += ' ' + f[++z]; else k++; if (a > 0 && t.length + f[a - 1].length < 900) t = f[--a] + ' ' + t; else k++; }
+    let a = voti.indexOf(Math.max(...voti)), z = a, t = (f[a] || '').slice(0, max);
+    for (let k = 0; k < 2;) { k = 0; if (z + 1 < f.length && t.length + f[z + 1].length < max) t += ' ' + f[++z]; else k++; if (a > 0 && t.length + f[a - 1].length < max) t = f[--a] + ' ' + t; else k++; }
     return t;
   }
   return { indice, argomento, trova, lingua, tratto, respiro };

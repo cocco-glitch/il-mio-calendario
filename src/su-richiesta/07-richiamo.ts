@@ -45,15 +45,21 @@ const RichiamoFinale = (() => {
       h('button.btn.neutro',{onclick:()=>void caricaChunk('studio-verifica.js',()=>typeof Rubrica!=='undefined').then(()=>caricaProblemi().catch(()=>0)).then(()=>{if(typeof Rubrica==='undefined')return;
         const cc=u?.concettiChiave||[],r=Rubrica.valuta(campo.value,cc);
         esito.replaceChildren(...cc.map(x=>{const d=r.dubbi.find(y=>y[0]===x);return h('li',null,(r.coperti.includes(x)?'✓ ':d?'? ':'○ ')+x+(d?'. '+d[1]:''));}),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));},(e:Error)=>avviso('Non disponibile: '+e.message+'.'))},'Confronta'),esito,
-      h('button.btn',{onclick:()=>{const ap=daRichiamo(id,campo.value,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
+      h('button.btn',{onclick:()=>{const [t,piu]=insieme(id,campo.value),ap=daRichiamo(id,t,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso(piu?'Richiamo aggiunto a quello di prima, negli Appunti.':'Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
   }
   /**
    * U-199: il «Richiamo finale» scritto in una sessione diventa un appunto da rileggere: uno per sessione (riscriverlo lo
    * aggiorna), collegato al primo passo della sessione. Testo vuoto: niente appunto.
    */
+  /** N89.b (31/12): il foglio della lezione si apre vuoto, e il richiamo rifatto (o arrivato da un altro dispositivo mentre si scriveva) cancellava quello di prima. Restano tutti e due, senza ripetere un testo che c'è già. Il secondo valore: aggiunto davvero, e l'avviso lo dice (testo approvato dall'utente). */
+  function insieme(sessione: string, testo: string): [string, boolean] {
+    const era = Stato.prendi<Appunto>(idDi(sessione))?.testo.trim() || '', t = testo.trim();
+    return !t || t.includes(era) ? [t, false] : era.includes(t) ? [era, false] : [era + '\n\n' + t, true];
+  }
+  const idDi = (sessione: string) => 'ap-rich-' + Carte.hash(sessione);
   function daRichiamo(sessione: string, testo: string, sub?: string, titolo?: string): Appunto | null {
     if (!testo.trim()) return null;
-    const id = 'ap-rich-' + Carte.hash(sessione), prima = Stato.prendi<Appunto>(id);
+    const id = idDi(sessione), prima = Stato.prendi<Appunto>(id);
     const a = prima && !prima.deleted ? { ...prima, testo } : Appunti.nuovo({ id, titolo: titolo || 'Richiamo finale · ' + fmt(new Date(), { day: 'numeric', month: 'short' }), testo, sub, subMano: sub ? 1 : undefined });
     Appunti.salva(a); return a;
   }
