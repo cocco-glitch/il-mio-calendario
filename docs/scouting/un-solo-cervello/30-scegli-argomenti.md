@@ -45,12 +45,14 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 | Apertura | 48 ms | 1 s |
 | Tocco su un argomento / un capitolo | 22 / 40 ms | 100 ms |
 | Con «Fuori» (135 righe): argomento / capitolo | 38 / 73 ms | 100 ms |
-| `scegli-argomenti.js` gzip | 8.866 B | 8.960 B (sì di B) |
+| `scegli-argomenti.js` gzip | 8.941 B, con `misura` e senza gli `avvisi` di C | 8.960 B (sì di B) |
 | Somma delle ore dopo ogni tocco: 200 sequenze da 20 tocchi, da 1 a 6 materie | 0 sbagliate su 4.000 | 0 |
 | `aiuti.js` gzip | 12.769 B | 12.800 B |
 | `app.js` / `studio-rami.js` | +75 B / 6.354 B | 303 KB / 6.400 B |
 
 **Cosa si risparmia togliendo** (B gzip): «Sposta qui» 139, avviso sugli iniziati 90, avviso sulla lezione fatta 65, parti uguali 56, ricerca 47, media dei 7 giorni 42. Tutte insieme circa 440: si resterebbe sopra 8,2 KB.
+
+**Tre stati (richiesta di C, 194 storie).** Fino alle ore disponibili: niente da dire. Fino al 15% oltre: «Sei al limite: con «Avanti» vedi se entra tutto.» Più su: «N h di troppo». «Avanti» resta acceso in tutti e tre. Le ore di «Dentro» escludono le parti che non entrano.
 
 **Ingresso in Studio.** Layout nuovo: riquadro «Scegli tu gli argomenti / Che cosa resta nel piano» in «Il piano»; layout di sempre: pulsante sotto l'andamento del piano. Va in evidenza (in cima a Studio, o pulsante pieno) con l'esame entro 14 giorni e attività rimaste indietro.
 

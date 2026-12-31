@@ -71,10 +71,10 @@ index 07ef1229..bd500af7 100644
      const fermi = Studio.pkPiani().length;
      return { titolo: 'Studio', stato: 'Il tuo studio', avviso: fermi ? null : avvisoDatiLocali(), blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',
 diff --git a/src/su-richiesta/07-sceltaargomentiui.ts b/src/su-richiesta/07-sceltaargomentiui.ts
-index 6821bc01..4ed105b8 100644
+index 6821bc01..cae8b1dd 100644
 --- a/src/su-richiesta/07-sceltaargomentiui.ts
 +++ b/src/su-richiesta/07-sceltaargomentiui.ts
-@@ -1,7 +1,139 @@
+@@ -1,7 +1,141 @@
 -// 07-sceltaargomentiui.ts — N93: PROVVISORIA, solo per provare i conti. La vista vera la scrive E.
 -interface OpzScelta { righe: ArgomentoS[]; /** minuti */ disp: number; /** ORE per materia, a mezz'ore, da 1 a 6 materie; la somma è disp arrotondato alla mezz'ora sotto. 0 = quella materia non si studia, ma le sue spunte in `scelti` restano (tornano con le ore) */ quote: Map<string, number>; proposta: Set<string>; scelti: Set<string>; salvata: boolean; ore: number; media7: number | null;
 +// 07-sceltaargomentiui.ts — N93 (31/12/2026): la schermata di «Scegli tu gli argomenti», schizzo in docs/scouting/un-solo-cervello/30-scegli-argomenti.md. I conti sono in 07-sceltaargomenti.ts.
@@ -84,28 +84,27 @@ index 6821bc01..4ed105b8 100644
    conOre: (h: number, quote?: Map<string, number>) => Promise<{ righe: ArgomentoS[]; disp: number; quote: Map<string, number>; proposta: Set<string> }>;
 -  /** Il conto intero, senza salvare, con le ore dell'ultimo `conOre`: id di chi non entra, di chi entra solo in parte (un pezzo di lezione, o il quiz senza posto) coi minuti che restano fuori, minuti che servono e che ci sono. */ calcola: (scelti: Set<string>, quote: Map<string, number>) => Promise<{ nonEntrati: string[]; inParte: { id: string; mancano: number }[]; servono: number; disp: number }>;
 +  /** Il conto intero, senza salvare, con le ore dell'ultimo `conOre`: id di chi non entra, di chi entra solo in parte (un pezzo di lezione, o il quiz senza posto) coi minuti che restano fuori, minuti che servono e che ci sono. */
-+  calcola: (scelti: Set<string>, quote: Map<string, number>) => Promise<{ nonEntrati: string[]; inParte: { id: string; mancano: number }[]; servono: number; disp: number }>;
++  calcola: (scelti: Set<string>, quote: Map<string, number>) => Promise<{ nonEntrati: string[]; inParte: { id: string; mancano: number }[]; servono: number; disp: number; /** frasi di «Ricalcola» che questa schermata coprirebbe */ avvisi?: string[] }>;
    /** Dopo `calcola`: salva come «Conferma» di «Ricalcola», con «Annulla»; true = salvato. */ conferma: () => Promise<boolean>;
    /** Chiusa senza confermare: «Ricalcola» torna com'era. */ chiusa: () => void }
 -const SceltaUI = (() => { let ultima: OpzScelta | null = null; return { apri(o: OpzScelta): void { ultima = o; }, get ultima() { return ultima; } }; })();
 +
 +const SceltaUI = (() => {
-+  let ultima: OpzScelta | null = null;
-+  const CSS = `.sa{color:var(--testo)}.sa-c{flex:1;overflow-y:auto;padding:4px 14px 24px}.sa .sa-c>*{max-width:1040px;margin:0 auto 14px}.sa :is(h2,h3){margin:0;font:500 var(--t-3)/1.2 var(--font-tit);color:var(--tenue)}.sa .foglio-titolo{font-size:var(--t-4);flex:1;padding:8px 0;outline:0}.sa p{margin:0}.sa small{display:block;font-size:var(--t-1);color:var(--tenue)}.sa b{font-weight:500}
++  const CSS = `.sa{color:var(--testo)}.sa-c{flex:1;overflow-y:auto;padding:4px 14px 24px}.sa :is(.sa-c,.sa-f)>*{max-width:1040px;margin:0 auto 14px}.sa :is(h2,h3){margin:0;font:500 var(--t-3)/1.2 var(--font-tit);color:var(--tenue)}.sa .foglio-titolo{font-size:var(--t-4);flex:1;padding:8px 0}.sa p{margin:0}.sa small{display:block;font-size:var(--t-1);color:var(--tenue)}.sa b{font-weight:500}
 +.sa-r{display:flex;align-items:center;gap:8px}.sa-r>span:not(.ico,.sa-q){flex:1;min-width:0;overflow-wrap:anywhere}.sa-w{flex-wrap:wrap;justify-content:space-between}.sa-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px 28px;align-items:start}.sa-g>*{min-width:0}.sa .btn-ico{flex:none;font-size:var(--t-3)}
 +.sa-n .btn-ico{background:var(--sup);border:1px solid var(--linea);color:var(--accento-testo)}.sa input[type=search]{min-height:44px}.sa :disabled{opacity:.4}.sa-ore{text-align:center;font:500 var(--t-4) var(--font-tit)}.sa-n input{width:3em;height:44px;padding:0;border:0;border-bottom:2px solid var(--muto);border-radius:0;background:none;text-align:center;font-weight:600}
 +.sa i{width:12px;height:12px;border-radius:4px;background:var(--c);display:inline-block;flex:none;margin-right:8px}.sa .tr{color:var(--sem-arancio);font-weight:500}.sa-av{border:1.5px dashed var(--sem-arancio);border-radius:var(--r-m);padding:10px 14px 0}.sa .segmenti{flex-wrap:wrap}.sa .segmenti button{min-height:44px;flex:1 1 auto}.sa-mm button{min-width:130px}
-+.sa-k{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-m);margin-bottom:8px}.sa-k button{text-align:left;min-height:52px}.sa-sp{padding:0 12px}.sa-ap{flex:1;padding:8px 12px 8px 0}.sa-ap .ico,summary .ico{color:var(--muto);transition:transform var(--mv-breve)}[aria-expanded=true]>.ico,[open]>summary>.ico{transform:rotate(90deg)}
-+.sa-a{width:100%;padding:6px 14px 6px 24px}.sa-a[aria-checked=false]>span{color:var(--tenue)}.sa .sa-q{flex:none;width:24px;height:24px;border:2px solid var(--muto);border-radius:7px;display:grid;place-items:center;color:var(--su-ok)}.sa-q svg{visibility:hidden}[aria-checked=true]>.sa-q{background:var(--ok);border-color:var(--ok)}
-+[aria-checked=true]>.sa-q svg{visibility:visible}[aria-checked=mixed]>.sa-q{background:linear-gradient(var(--muto),var(--muto)) 50%/10px 3px no-repeat}.sa-f{padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--sup);border-top:1px solid var(--linea)}.sa-f>*{max-width:1040px;margin:auto}.sa-f .sa-r{justify-content:end}
-+.sa-f .btn{flex:1 1 120px;max-width:320px}.sa-f p{flex:1 1 180px}.sa summary{padding:10px 14px;min-height:60px;cursor:pointer;list-style:none}.sa summary strong{font:500 var(--t-4) var(--font-tit);min-width:1.6em}.sa-l{padding:0 14px 12px}.sa-l p{padding:4px 0}@media(prefers-reduced-motion:reduce){.sa .ico{transition:none}}`;
++.sa-k{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-m);margin-bottom:8px}.sa-k button{text-align:left;min-height:52px}.sa-sp{padding:0 12px}.sa-ap{flex:1;padding:8px 12px 8px 0}.sa-ap .ico,summary .ico{color:var(--muto)}[aria-expanded=true]>.ico,[open]>summary>.ico{transform:rotate(90deg)}
++.sa-a{width:100%;padding:6px 14px 6px 24px}.sa-a[aria-checked=false]>span{color:var(--tenue)}.sa .sa-q{flex:none;width:24px;height:24px;border:2px solid var(--muto);border-radius:7px;display:grid;place-items:center;color:var(--su-ok)}[aria-checked=true]>.sa-q{background:var(--ok);border-color:var(--ok)}
++.sa :not([aria-checked=true])>.sa-q svg{visibility:hidden}[aria-checked=mixed]>.sa-q{background:linear-gradient(var(--muto),var(--muto)) 50%/10px 3px no-repeat}.sa-f{padding:10px 14px env(safe-area-inset-bottom);background:var(--sup);border-top:1px solid var(--linea)}.sa-f .sa-r{justify-content:end}
++.sa-f .btn{flex:1 1 120px;max-width:320px}.sa-f p{flex:1 1 180px}.sa summary{padding:10px 14px;min-height:60px;cursor:pointer;list-style:none}.sa summary strong{font:500 var(--t-4) var(--font-tit);min-width:1.6em}.sa-l{padding:0 14px 12px}.sa-l p{padding:4px 0}`;
 +  const oreIt = (m: number) => { const x = Math.round(m / 5) * 5; return x < 60 ? x + ' min' : Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + pad2(x % 60) : ''); }, quante = (n: number) => n === .5 ? 'mezz’ora' : plurale(Math.floor(n), 'ora', 'ore') + (n % 1 ? ' e mezza' : ''), arg = (n: number) => plurale(n, 'argomento', 'argomenti');
 +  const nomi = (l: ArgomentoS[]) => l.slice(0, 3).map(a => a.titolo).join(', ') + (l.length > 3 ? l.length > 4 ? ` e altri ${l.length - 3}` : ' e un altro' : '') + '.';
 +  const tasto = (cl: string, onclick: () => void, attr: Record<string, unknown>, ...x: Figlio[]) => h('button' + cl, { type: 'button', onclick, ...attr }, x), testo = (t: string, f: () => void) => tasto('.btn-testo', f, {}, t);
 +  const GUASTO = 'Il conto non è riuscito. Riprova.', seme = (m: string) => [h('i', { style: { '--c': coloreMateria(m) } }), nomeMateria(m)];
 +
 +  function apri(o: OpzScelta): void {
-+    ultima = o; if (!document.getElementById('sa-stili')) document.head.append(h('style', { id: 'sa-stili' }, CSS));
++    if (!document.getElementById('sa-stili')) document.head.append(h('style', { id: 'sa-stili' }, CSS));
 +    let { righe, disp, quote, proposta, scelti, ore } = o, prop = quote, vuole = ore, fermo = false, toccato = false, fine = false, secondo = false, scrive = false, filtro = 'Tutti', cerca = '', detto = '', vis: Set<string> | null = null, agg: [Element, () => void][] = [];
 +    const mm = [...quote.keys()], aperti = new Set<string>(), corpo = h('div.sa-c'), piede = h('div.sa-f', { 'data-libera': '' }), d = h('dialog.visore.sa', null, h('div.visore-dentro', null, corpo, piede)) as HTMLDialogElement; let mat = mm[0], c = SceltaArgomenti.conto([], scelti), elenco = h('div');
 +    const tot = () => Math.floor(disp / 30) / 2, q = (m: string) => quote.get(m) || 0, resto = () => mm.reduce((t, m) => t - q(m), tot()), min = (m: string) => c.perMateria.get(m) || 0, oltre = (m: string) => Math.max(0, min(m) - q(m) * 60);
@@ -114,7 +113,9 @@ index 6821bc01..4ed105b8 100644
 +    /** Le materie cambiate dall'app, per nome, prima e dopo. */
 +    const cambio = (era: Map<string, number>) => mm.filter(m => q(m) !== era.get(m)).map(m => `${nomeMateria(m)} da ${scriviNumero(era.get(m) || 0)} a ${quante(q(m))}`).join(', '), aMeta = (l: ArgomentoS[]) => { const n = l.filter(a => a.iniziato).length; return n ? ', anche ' + plurale(n, 'lezione a metà', 'lezioni a metà') : ''; };
 +    let cambi = o.prima ? cambio(o.prima) : '';
-+    const resta = (r: number) => (r < 2 ? 'Resta ' : 'Restano ') + quante(r), quanto = (m: string) => !q(m) ? '0 ore, non entra' : oltre(m) ? oreIt(oltre(m)) + ' di troppo' : oreIt(min(m)) + ' su ' + quante(q(m));
++    /** Fra dentro e oltre: non si sa ancora se entra tutto. Le ore di troppo di una materia restano un fatto; con una materia sola sono il totale. */
++    const limite = () => SceltaArgomenti.misura(c.min, disp) === 'limite', troppo = (m: string) => mm[1] || !limite() ? oltre(m) : 0;
++    const resta = (r: number) => (r < 2 ? 'Resta ' : 'Restano ') + quante(r), quanto = (m: string) => troppo(m) ? oreIt(oltre(m)) + ' di troppo' : oreIt(min(m)) + ' su ' + quante(q(m));
 +    const vivo = <T extends HTMLElement>(el: T, f: (el: T) => void): T => { f(el); agg.push([el, () => f(el)]); return el; };
 +    /** Un testo che segue i conti: arancione se dice che qualcosa è di troppo. */
 +    const dice = (tag: string, f: () => [string, unknown?], attr?: Record<string, unknown>) => vivo(h(tag, attr), e => { const [t, tr] = f(); if (e.textContent !== t) e.textContent = t; e.classList.toggle('tr', !!tr); });
@@ -156,9 +157,9 @@ index 6821bc01..4ed105b8 100644
 +    function disegnaElenco(): void {
 +      const tutte = !!cerca.trim() || mm.length < 3 && innerWidth > 759, vede = tutte ? mm : [mat], gg = SceltaArgomenti.gruppi(righe), nuovo = h('div', null,
 +        tutte || !mm[1] ? null : h('div.segmenti.sa-mm', { role: 'group', 'aria-label': 'Materia', style: { marginBottom: '8px' } },
-+          mm.map(m => vivo(tasto('', () => { mat = m; disegnaElenco(); }, {}, seme(m), dice('small', () => [quanto(m), oltre(m)])), e => accesa(e, m === mat)))),
++          mm.map(m => vivo(tasto('', () => { mat = m; disegnaElenco(); }, {}, seme(m), dice('small', () => [quanto(m), troppo(m)])), e => accesa(e, m === mat)))),
 +        h('div.sa-g', null, vede.map(m => { const l = gg.filter(g => g.materia === m).map(capitolo).filter(Boolean);
-+          return h('section', { 'aria-label': nomeMateria(m) }, tutte ? h('div.sa-r.sa-w', null, h('h3', null, seme(m)), dice('small', () => [quanto(m), oltre(m)])) : null, sposta(m), l[0] ? l : h('p.tenue', null, 'Nessun argomento con questo filtro.')); })));
++          return h('section', { 'aria-label': nomeMateria(m) }, tutte ? h('div.sa-r.sa-w', null, h('h3', null, seme(m)), dice('small', () => [quanto(m), troppo(m)])) : null, sposta(m), l[0] ? l : h('p.tenue', null, 'Nessun argomento con questo filtro.')); })));
 +      elenco.replaceWith(nuovo); elenco = nuovo;
 +    }
 +    /** Una pagina nuova: titolo in cima, che scorre con il resto, e il piede fisso. */
@@ -188,9 +189,10 @@ index 6821bc01..4ed105b8 100644
 +          vivo(testo('Dividi in parti uguali', () => fai(() => { const era = quote; prop = quote = pari(); return cambio(era) + '.'; })), e => { const p = pari(); e.hidden = mm.every(m => q(m) === p.get(m)); })) : null),
 +        h('div.sa-g', null, campo, h('div.segmenti', { role: 'group', 'aria-label': 'Quali argomenti vedere' }, ['Tutti', 'Dentro', 'Fuori'].map(f => vivo(tasto('', () => { filtro = f; filtra(); aggiorna(); }, {}), e => { e.textContent = f + ' ' + (f === 'Tutti' ? righe.length : f === 'Dentro' ? c.n : righe.length - c.n); accesa(e, f === filtro); })))),
 +        elenco, h('small', null, 'Gli argomenti già finiti non sono in elenco e non cambiano.')],
-+      [vivo(h('div', { 'aria-hidden': 'true', style: { marginBottom: '8px' } }), e => { const t = tot() * 60; e.replaceChildren(barra(Math.min(c.min, t), t, mm.some(oltre) ? 'var(--sem-arancio)' : undefined)); }), h('div.sa-r.sa-w', null, h('p', { role: 'status' }, dice('span', () => [`Hai circa ${quante(tot())}, ne hai scelte ${Math.round(c.min / 60)}`]),
++      [vivo(h('div', { 'aria-hidden': 'true', style: { marginBottom: '8px' } }), e => { const t = tot() * 60; e.replaceChildren(barra(Math.min(c.min, t), t, !limite() && mm.some(oltre) ? 'var(--sem-arancio)' : undefined)); }), h('div.sa-r.sa-w', null, h('p', { role: 'status' }, dice('span', () => [`Hai circa ${quante(tot())}, ne hai scelte ${Math.round(c.min / 60)}`]),
 +        dice('small', () => { const r = resto(), l = mm.filter(oltre);
-+          return r ? [r < 0 ? `Hai diviso ${quante(tot() - r)}: togline ${scriviNumero(-r)} per andare avanti` : resta(r) + ' da dividere per andare avanti', 1] : l[0] ? [(l.length > 2 ? l.length + ' materie' : l.map(nomeMateria).join(' e ')) + ': ' + oreIt(l.reduce((t, m) => t + oltre(m), 0)) + ' di troppo', 1] : [arg(c.n) + ' su ' + righe.length]; })), avanti)]);
++          return r ? [r < 0 ? `Hai diviso ${quante(tot() - r)}: togline ${scriviNumero(-r)} per andare avanti` : resta(r) + ' da dividere per andare avanti', 1]
++            : limite() ? ['Sei al limite: con «Avanti» vedi se entra tutto.'] : l[0] ? [(l.length > 2 ? l.length + ' materie' : l.map(nomeMateria).join(' e ')) + ': ' + oreIt(l.reduce((t, m) => t + oltre(m), 0)) + ' di troppo', 1] : [arg(c.n) + ' su ' + righe.length]; })), avanti)]);
 +      filtra();
 +    }
 +    async function calcola(): Promise<void> {
@@ -207,23 +209,23 @@ index 6821bc01..4ed105b8 100644
 +      const piu = x.servono - x.disp, ok = tasto('.btn', () => { if (fermo) return; fermo = true; void o.conferma().then(s => { fermo = false; if (s && !fine) chiudi(); }, () => { fermo = false; avviso('Non è riuscito. Riprova.'); }); }, {}, 'Conferma');
 +      pagina('Prima di confermare', scegli, null, [h('p', null, 'Guarda i nomi: il piano cambia quando tocchi «Conferma».'),
 +        lz[0] ? h('div.sa-av', null, h('p', null, (uno ? 'Un argomento fuori ha' : lz.length + ' argomenti fuori hanno') + ' già la lezione fatta, resta solo il quiz: ' + nomi(lz)), testo(uno ? 'Rimettilo dentro' : 'Rimettili dentro', () => { scegli(); metti(lz); void calcola(); })) : null,
-+        mm.filter(m => !q(m)).map(m => { const n = righe.filter(a => a.materia === m).length; return h('p', null, h('b', null, nomeMateria(m)), ` ha 0 ore: ${n === 1 ? 'il suo argomento non entra' : `i suoi ${n} argomenti non entrano`}. Le sue simulazioni e revisioni restano in calendario.`); }),
++        x.avvisi?.map(t => h('p', null, t)), mm.filter(m => !q(m)).map(m => { const n = righe.filter(a => a.materia === m).length; return h('p', null, h('b', null, nomeMateria(m)), ` ha 0 ore: ${n === 1 ? 'il suo argomento non entra' : `i suoi ${n} argomenti non entrano`}. Le sue simulazioni e revisioni restano in calendario.`); }),
 +        h('div.sa-g', null, no[0] ? lista('Scelti ma non entrano', piu > 0 ? 'Servono circa ' + oreIt(piu) + ' in più' : 'Non trovano posto nel calendario', no, true) : null,
-+          parte[0] ? lista('Entrano solo in parte', 'Restano fuori circa ' + oreIt(parte.reduce((t, a) => t + manca.get(a.id)!, 0)), parte, true) : null, lista('Dentro', oreIt(si.reduce((t, a) => t + a.minuti, 0)), si), lista('Fuori', 'Li ritrovi in «Ricalcola» quando vuoi', fuori))],
++          parte[0] ? lista('Entrano solo in parte', 'Restano fuori circa ' + oreIt(parte.reduce((t, a) => t + manca.get(a.id)!, 0)), parte, true) : null, lista('Dentro', oreIt([...si, ...parte].reduce((t, a) => t + a.minuti - (manca.get(a.id) || 0), 0)) + (parte[0] ? ', con le parti che entrano' : ''), si), lista('Fuori', 'Li ritrovi in «Ricalcola» quando vuoi', fuori))],
 +      [h('div.sa-r', null, tasto('.btn.neutro', scegli, {}, 'Correggi'), ok)]);
 +    }
 +    const chiudi = () => { fine = true; zitto(); m.chiudi(); }, via = () => { if (!fine) { chiudi(); o.chiusa(); } };
 +    async function esci(): Promise<void> { if (!toccato || await chiedi('Uscire senza confermare?', [{ testo: 'Esci', valore: 'si', pericolo: true }], 'Le scelte fatte qui si perdono, il piano resta com’è.')) via(); }
 +    unico(d, 'scelta', via); const m = modale(d, () => secondo ? scegli() : void esci()); scegli();
 +  }
-+  return { apri, get ultima() { return ultima; } };
++  return { apri };
 +})();
 diff --git a/test/scegli_vista.py b/test/scegli_vista.py
 new file mode 100644
-index 00000000..e50ff266
+index 00000000..f2db1a3f
 --- /dev/null
 +++ b/test/scegli_vista.py
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,162 @@
 +"""31/12/2026, N93: la schermata «Scegli tu gli argomenti» (07-sceltaargomentiui.ts). I conti hanno la loro prova; qui i tocchi, i testi e l'aspetto. 0 token.
 +- V  percorso vero: «Ricalcola» → scelta → «Prima di confermare» → «Conferma»: i piani salvati hanno fuori proprio chi si è tolto; uscire senza confermare non cambia niente.
 +- O  ore a mezz'ore: la somma è sempre detta («Tutte divise», «Restano», «di troppo»); −1 e +1 riportano ai numeri di prima; una richiesta alla volta; campo vuoto = 0; «Sposta qui»; parti uguali.
@@ -303,6 +305,10 @@ index 00000000..e50ff266
 +        calmo(); f = pg.evaluate('F'); ok(f['max'] == 1 and f['chiamate'][-1][1] == 11 and all(x[2] for x in f['chiamate']), 'O7 quattro tocchi: una richiesta alla volta, l’ultima è 11, sempre con le ore per materia'); ok('11 ore al giorno' in pg.locator('.sa').inner_text() and not tasto(pg, 'Avanti').is_disabled(), 'O7 pronto')
 +        pg.evaluate('F.rompi = 1'); tasto(pg, 'Un’ora in più').click(); pg.locator('.avviso', has_text='non è riuscito').wait_for(); ok('11 ore al giorno' in pg.locator('.sa').inner_text() and not tasto(pg, 'Avanti').is_disabled(), 'O8 conto fallito: restano le ore di prima')
 +        finta(pg, 2); a = ore(pg); [cap(pg, j).click() for j in range(3) if cap(pg, j).get_attribute('aria-checked') != 'true']; ok('di troppo' in piede(pg), 'O9 si sfora e il conto lo dice subito (%s)' % piede(pg).replace('\n', ' '))
++        finta(pg, 1, 20, 3); pg.locator('.sa .tendina-btn').click(); pg.locator('.tendina-menu button', has_text='Togli tutti').click()
++        for j in range(4): pg.locator('.sa-ap').nth(j).click()
++        def scegli(*n): [pg.locator('.sa-a').nth(x - 1).click() for x in n]; return piede(pg)
++        t = scegli(2); ok('di troppo' not in t and 'al limite' not in t, 'O9 16 h 30, scelte 15: dentro'); t = scegli(1, 4); ok('Sei al limite: con «Avanti» vedi se entra tutto.' in t and 'di troppo' not in pg.locator('.sa').inner_text() and not tasto(pg, 'Avanti').is_disabled(), 'O9 scelte 17: al limite, non promette e non nega, «Avanti» acceso'); foto(pg, 'o9'); t = scegli(5, 6, 7); ok('3 h 30 di troppo' in t and 'al limite' not in t and not tasto(pg, 'Avanti').is_disabled(), 'O9 scelte 20: di troppo, «Avanti» acceso (%s)' % t.replace('\n', ' '))
 +        finta(pg, 2, k=3); pg.get_by_label('Ore per Biologia').fill('14'); pg.get_by_label('Ore per Fisica').fill('24,5'); s = pg.locator('.sa').get_by_role('button', name='Sposta qui'); t = s.inner_text(); s.click(); ok(sum(ore(pg)) == 38.5 and 'di troppo' not in piede(pg) and s.count() == 0, 'O10 «%s»: %s' % (t, ore(pg))); annulla(pg); ok(ore(pg) == [14, 24.5], 'O10 «Annulla» le rimette')
 +        tasto(pg, 'Dividi in parti uguali').click(); ok(ore(pg) == [19.5, 19] and 'Biologia da 14 a 19 ore e mezza' in pg.locator('#avvisi').inner_text(), 'O11 parti uguali, e dice cosa cambia'); tasto(pg, 'Un’ora in più').click(); calmo(); ok(pg.locator('.avviso-azione').count() == 0, 'O11 cambiate le ore al giorno, «Annulla» non rimette la divisione di prima'); finta(pg, 1); ok(pg.locator('.sa-n input').count() == 0 and pg.locator('.sa-mm').count() == 0, 'O12 una materia: niente pila né linguette')
 +        # 200 sequenze da 20 tocchi: la somma torna, oppure la differenza è scritta e «Avanti» è spento
@@ -331,16 +337,16 @@ index 00000000..e50ff266
 +        finta(pg); pg.keyboard.press('Escape'); ok(pg.locator('.sa').count() == 0 and pg.evaluate('F.chiusa') == 1, 'S11 senza tocchi Esc chiude subito'); finta(pg, salvata=True); ok('È la tua scelta di prima' in testo(), 'S12 scelta già fatta: lo dice'); ctx.close()
 +
 +    if 'C' in GRUPPI:
-+        ctx, pg = pagina(); finta(pg); pg.evaluate("F.esito = { nonEntrati: ['BIO|U0'], inParte: [{ id: 'BIO|U4', mancano: 25 }], servono: 2400, disp: 2310 }"); pg.locator('.sa-ap').first.click(); riga(pg, 'Biologia 3').click(); riga(pg, 'Biologia 4').click()
++        ctx, pg = pagina(); finta(pg); pg.evaluate("F.esito = { nonEntrati: ['BIO|U0'], inParte: [{ id: 'BIO|U4', mancano: 25 }], servono: 2400, disp: 2310, avvisi: ['Una simulazione è più corta.'] }"); pg.locator('.sa-ap').first.click(); riga(pg, 'Biologia 3').click(); riga(pg, 'Biologia 4').click()
 +        tasto(pg, 'Avanti').click(); ok('Sto calcolando…' in piede(pg), 'C1 il tasto dice che calcola'); pg.locator('.sa details').first.wait_for(); t = pg.locator('.sa').inner_text(); foto(pg, 'c1')
-+        ok('Scelti ma non entrano' in t and 'Servono circa 1 h 30 in più' in t and 'Biologia 1' in t, 'C2 chi non entra, per nome e aperto'); ok('Biologia 1 (1 h)' in t.replace('\xa0', ' '), 'C2 quanto dura chi non entra'); ok('Entrano solo in parte' in t and 'Restano fuori circa 25 min' in t and 'Biologia 5 (restano fuori 25 min; prima servirebbe Biologia 4)' in t.replace('\xa0', ' '), 'C2 quarto elenco: chi entra solo in parte, coi minuti fuori'); ok('Un argomento fuori ha già la lezione fatta, resta solo il quiz: Biologia 3.' in t, 'C2 lezione fatta rimasta fuori')
++        ok('Scelti ma non entrano' in t and 'Servono circa 1 h 30 in più' in t and 'Biologia 1' in t, 'C2 chi non entra, per nome e aperto'); ok('Biologia 1 (1 h)' in t.replace('\xa0', ' '), 'C2 quanto dura chi non entra'); ok('Una simulazione è più corta.' in t and t.index('Una simulazione') < t.index('Scelti ma non entrano'), 'C2 gli avvisi di «Ricalcola» sopra gli elenchi'); h_ = pg.evaluate("() => { const x = F.chiamate.filter(c => c[0] === 'calcola').at(-1)[1], m = i => i === 1 ? 900 : i === 2 ? 15 : 60, t = x.filter(k => k !== 'BIO|U0').reduce((t, k) => t + m(+k.split('U')[1]), 0) - 25; return Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + String(t % 60).padStart(2, '0') : ''); }"); ok(h_ + ', con le parti che entrano' in t, 'C2 le ore di «Dentro» sono quelle che entrano davvero: %s' % h_); ok('Entrano solo in parte' in t and 'Restano fuori circa 25 min' in t and 'Biologia 5 (restano fuori 25 min; prima servirebbe Biologia 4)' in t.replace('\xa0', ' '), 'C2 quarto elenco: chi entra solo in parte, coi minuti fuori'); ok('Un argomento fuori ha già la lezione fatta, resta solo il quiz: Biologia 3.' in t, 'C2 lezione fatta rimasta fuori')
 +        ok(pg.evaluate("document.activeElement.textContent") == 'Prima di confermare', 'C3 il fuoco va al titolo'); d = pg.locator('.sa details', has=pg.get_by_text('Dentro', exact=True)); d.locator('summary').click(); x = d.inner_text(); ok('Biologia 5' not in x and 'Biologia 2 (iniziato)' in x, 'C3 le note accanto ai nomi, nessuno in due elenchi'); num = pg.locator('.sa summary strong').all_inner_texts(); ok(sum(map(int, num)) == 30, 'C3 i quattro elenchi fanno 30: %s' % num)
 +        tasto(pg, 'Correggi').click(); ok(riga(pg, 'Biologia 3').get_attribute('aria-checked') == 'false', 'C4 «Correggi»: le spunte ci sono ancora'); avanti(pg)
 +        tasto(pg, 'Rimettilo dentro').click(); pg.wait_for_function("() => document.querySelector('.sa h2').textContent === 'Prima di confermare' && !document.querySelector('.sa-av')"); ok(len(fatte(pg, 'calcola')) == 3 and 'BIO|U2' in fatte(pg, 'calcola')[-1][1], 'C5 «Rimettilo dentro» rifà il conto con lui')
 +        pg.evaluate('F.conf = false'); tasto(pg, 'Conferma').click(); pg.wait_for_function("() => F.chiamate.some(x => x[0] === 'conferma')"); ok(pg.locator('.sa').count() == 1, 'C6 non salvato: la schermata resta'); pg.evaluate('F.conf = true'); tasto(pg, 'Conferma').click(); pg.wait_for_function("() => !document.querySelector('.sa')"); ok(pg.evaluate('F.chiusa') == 0, 'C6 salvato: si chiude, senza «chiusa»')
 +        finta(pg); pg.evaluate('F.rompi = 1'); tasto(pg, 'Avanti').click(); pg.locator('.avviso', has_text='non è riuscito').wait_for(); ok(titolo(pg) == 'Scegli tu gli argomenti' and not tasto(pg, 'Avanti').is_disabled(), 'C7 conto fallito: si può riprovare')
 +        pg.evaluate('F.rompi = 0'); avanti(pg); ok(pg.locator('.avviso', has_text='non è riuscito').count() == 0, 'C7 riprovato e riuscito: l’avviso di prima se ne va'); pg.keyboard.press('Escape'); ok(titolo(pg) == 'Scegli tu gli argomenti', 'C8 Esc dalla conferma torna alla scelta')
-+        finta(pg, 2, 6); pg.locator('.sa-ap').first.click(); prima = pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))"); pg.get_by_label('Ore per Biologia').fill('0'); pg.get_by_label('Ore per Fisica').fill('38,5'); ok('0 ore, non entra' in pg.locator('.sa').inner_text() and pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))") == prima, 'C9 0 ore: lo dice e le spunte restano'); avanti(pg); t = pg.locator('.sa').inner_text(); foto(pg, 'c9')
++        finta(pg, 2, 6); pg.locator('.sa-ap').first.click(); prima = pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))"); pg.get_by_label('Ore per Biologia').fill('0'); pg.get_by_label('Ore per Fisica').fill('38,5'); ok('Con 0 ore i suoi argomenti non entrano' in pg.locator('.sa').inner_text() and pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))") == prima, 'C9 0 ore: lo dice e le spunte restano'); avanti(pg); t = pg.locator('.sa').inner_text(); foto(pg, 'c9')
 +        ok('Biologia ha 0 ore: i suoi 6 argomenti non entrano. Le sue simulazioni e revisioni restano in calendario.' in t and sum(map(int, pg.locator('.sa summary strong').all_inner_texts())) == 6, 'C9 prima di «Conferma»: nome, quanti, che fine fanno le simulazioni; non contano come tolti'); ok(any(x.startswith('BIO') for x in fatte(pg, 'calcola')[-1][1]), 'C9 le spunte arrivano a `calcola`')
 +        tasto(pg, 'Correggi').click(); pg.get_by_label('Ore per Fisica').fill('19'); pg.get_by_label('Ore per Biologia').fill('19,5'); ok(pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))") == prima, 'C9 rimesse le ore, tutto come prima'); ctx.close()
 +
