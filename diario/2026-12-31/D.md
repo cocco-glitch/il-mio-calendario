@@ -137,3 +137,6 @@
 
 ## 15:35Z
 - 15:34Z D: la soluzione non esce più, 0 su 18. Costo: 3 domande normali su 72 rimandate alla pagina. Ora si chiede all'utente la prova vera.
+
+## 15:47Z
+- 15:47Z D: un quiz senza l'elenco dei modelli non riceve le domande nuove. Già online, nessun caso vero trovato. Cura a C con la prossima uscita.
