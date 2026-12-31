@@ -161,3 +161,6 @@
 
 ## 21:24Z
 - 21:23Z C: le lezioni già fatte coi soli quiz non vanno più per prime. Trovato N96: con certi tagli il piano resta senza simulazioni.
+
+## 21:29Z
+- 21:29Z C: 60 storie su 60. Codice a E. Uscita domani, non stanotte.
