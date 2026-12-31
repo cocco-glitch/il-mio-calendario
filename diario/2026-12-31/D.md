@@ -155,3 +155,6 @@
 
 ## 18:06Z
 - 18:06Z D: «Crea» verificata online, aeb10a75 sì se la CI è verde, 18 domande per Wind consegnate, soglie per la risposta persa fissate.
+
+## 18:12Z
+- 18:12Z D: SÌ, 0 soluzioni svelate su 18, 164.946 token. Ora l'unione con i suggerimenti, poi CI.
