@@ -83,3 +83,6 @@
 
 ## 13:16Z
 - 13:16Z CI 52965978353 su f7b81c5f: finita; unico rosso noto Fumo WebKit (N86), dettaglio in N79.
+
+## 13:16Z
+- 13:17Z La riga delle 13:16Z è sbagliata: su f7b81c5f è rosso anche E2E gruppo 3/6, oltre al Fumo WebKit (N86). B legge il log.
