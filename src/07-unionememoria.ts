@@ -18,7 +18,7 @@ const UnioneMem = (() => {
   type M = Memoria & { prima?: MemoriaPrima | null; esposto?: boolean; schede?: string[]; ver?: [string, number, number, number][]; fortOggi?: number; acc?: string };
   const tutti = (a: M, b?: M | null) => [...new Set([a, b].flatMap(m => m?.tolti || []))].sort().slice(-100);   // in ordine di data: oltre 100 escono i più vecchi, uguali ovunque
   /** 31/12 (N91): l'ora vera di una memoria. Passata a un'altra carta è riscritta adesso senza voti nuovi: con la data di adesso il voto fatto intanto altrove sembrava annullato. Test: n91_ripasso_spostato.py */
-  const spostata = (m: M) => m.sp?.[0] === m.n, vera = (m: M) => spostata(m) && m.sp![1] || m.updatedAt || 0;
+  const spostata = (m: M) => !!m.sp && m.sp[0] === m.n, vera = (m: M) => spostata(m) && m.sp![1] || m.updatedAt || 0;
   const passa = (m: Memoria, id = m.id, er = m.er): Memoria => ({ ...m, id, er, sp: [m.n, vera(m as M)] });
   type Gioco = { d: number; s: number; lapsi: number };
   const DATA = /^\d{4}-\d{2}-\d{2}$/;

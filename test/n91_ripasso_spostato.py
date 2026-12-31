@@ -45,6 +45,7 @@ with sync_playwright() as p:
     # una memoria passata a un'altra carta, rimessa da un backup, vince ovunque come le altre
     MEM = "f => Stato.prendi('mem-cr-' + Stato.tutti('carta').find(c => c.f === f).id)"; q1 = next(z[0] for z in a.evaluate(CR) if z[1] == 2 and a.evaluate(MEM, z[0]).get('sp')); vecchia = a.evaluate(MEM, q1); a.evaluate(VOTA, q1); giri(2)
     ok(c.evaluate(MEM, q1)['n'] == 3, 'terzo ripasso arrivato'); a.evaluate("async m => { Stato.unisci([m], 'ripristina'); await Stato.scritto(); }", vecchia); giri(3); r = [x.evaluate(MEM, q1)['n'] for x in D]; ok(r == [2, 2], 'il ripristino da un backup vale su tutti e due', r)
+    r = a.evaluate("() => { const m = x => ({ id: 'mem-cr-z', type: 'memoria', er: 'carta:z', updatedAt: 5, ...x }), forme = [{}, { n: 1 }, { sp: [1, 3] }, { n: 1, sp: [1, 3] }, { n: 1, sp: [] }, { n: 1, sp: null }, { sp: [null, 3] }, { updatedAt: undefined }]; let k = 0; for (const x of forme) for (const y of forme) { UnioneMem.unisci(m(x), m(y)); UnioneMem.passa(m(x), 'mem-cr-w', 'carta:w'); k++; } return k; }"); ok(r == 64, 'memorie incomplete o rovinate: l’unione e il passaggio non cadono', r)
     v = [x.evaluate('() => Stato.ver') for x in D]; giri(1); ok(v == [x.evaluate('() => Stato.ver') for x in D], 'poi nessuna scrittura'); ok(not D[0].errori + D[1].errori, 'nessun errore di pagina', D[0].errori + D[1].errori)
     b.close()
 srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)
