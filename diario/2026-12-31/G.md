@@ -25,3 +25,6 @@
 
 ## 10:59Z
 - 10:59Z G: foglio «Crea» funzionante, due ore prima. Mancano meno tocchi per mappe e altri libri, le foto e la testa di C.
+
+## 11:16Z
+- 11:15Z G: foto del foglio «Crea» vero. B le ha guardate e mandate all'utente; mancano quelle con le flashcard accese.
