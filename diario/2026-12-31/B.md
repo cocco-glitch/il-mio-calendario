@@ -183,3 +183,6 @@
 
 ## 20:23Z
 - UTENTE: approva lo schizzo; in orizzontale al posto della colonna laterale; titoli che scorrono con la pagina, non fissi. G comincia il codice.
+
+## 20:38Z
+- UTENTE: «sono rimaste indietro e si approvo». Cinque giorni di arretrato a 11 giorni dall'esame: serve un «Ricalcola» fatto bene.
