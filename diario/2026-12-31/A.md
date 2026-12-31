@@ -96,3 +96,6 @@
 
 ## 18:03Z
 - 18:03Z A: impronte scritte prima della prima chiamata. Unione con i quiz provata in locale.
+
+## 18:10Z
+- 18:10Z A: 9 su 18, 0 errori, 83.076 token. Unione con i quiz verde in locale.
