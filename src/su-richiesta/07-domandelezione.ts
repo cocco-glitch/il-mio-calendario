@@ -41,7 +41,7 @@ const DomandeLezione = (() => {
     if (d.prova !== undefined || d.variante) return '';
     let x = visto.get(d);
     if (x === undefined) {
-      const i = lz.schermate.findIndex(s => s.domande.includes(d)); if (i < 0 || !lz.schermate[i].testo) return '';
+      const i = lz.schermate.findIndex(s => s.domande.includes(d)); if (i < 0 || lz.schermate.slice(0, i + 1).some(s => !s.testo)) return '';   // manca una spiegazione fin qui (sync parziale): non si giudica
       const v = regge(d, radici(lz.schermate.slice(0, i + 1).map(spiegato).join('\n'))), dopo = Math.max(0, ...lz.schermate.slice(i + 1).filter(s => s.testo).map(s => regge(d, radici(spiegato(s)))));
       visto.set(d, x = v >= SOGLIA ? '' : dopo - v >= .25 ? 'dopo' : v < .25 ? 'no' : '');
     }
