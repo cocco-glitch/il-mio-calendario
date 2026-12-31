@@ -75,3 +75,6 @@
 
 ## 14:26Z
 - 14:26Z A: blocco 4 fatto, 182.427 token su 350.000. Costo medio 1,82 volte oggi, limite 2.
+
+## 14:37Z
+- 14:37Z A: l'indizio lo scrive l'app con la sola pagina, così non può svelare la soluzione. Scelta all'utente.
