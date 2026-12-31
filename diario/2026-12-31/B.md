@@ -4,3 +4,6 @@
 
 ## 09:58Z
 - UTENTE: «si». Va online con la prima uscita verde e il sì di D, su sito e app dentro Claude. Mandato a G e a D.
+
+## 10:04Z
+- UTENTE: troppe voci; quiz e flashcard selezionabili senza un riquadro a parte. A G il secondo schizzo. Testi di N78 ancora senza risposta.
