@@ -13,3 +13,6 @@
 
 ## 10:25Z
 - 10:25Z C: a metà lavoro ora l'app dice che non sincronizza. N84: possibile sovrascrittura fra due dispositivi, da riprodurre.
+
+## 10:30Z
+- 10:30Z C: 15 domande su 30 perse e risposte attaccate a domande sbagliate. Cura subito dopo N78. Pre-push di N78 ripartito, spinta verso le 11:35Z.
