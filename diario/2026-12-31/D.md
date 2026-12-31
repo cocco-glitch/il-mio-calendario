@@ -50,3 +50,6 @@
 
 ## 11:06Z
 - 11:06Z D: avviso falso durante una sincronizzazione e 2 gruppi in più con due dispositivi insieme. C li mette dentro prima della spinta.
+
+## 11:10Z
+- 11:09Z D: N83 non ha più regressioni; tre cure piccole, poi si può chiedere all'utente. N78: terzo punto, scritta «non sincronizzata» falsa.
