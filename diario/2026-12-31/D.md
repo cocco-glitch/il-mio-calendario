@@ -107,3 +107,6 @@
 
 ## 13:56Z
 - 13:56Z D: capitoli giusti e due dispositivi SÌ; niente tetto e «Completa» NO per un punto, causa trovata. B: si corregge prima di uscire.
+
+## 14:03Z
+- 14:03Z D: ritira la cura, il difetto resta uguale. B porta la scelta all'utente.
