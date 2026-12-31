@@ -52,3 +52,6 @@
 
 ## 13:49Z
 - 13:48Z G: era solo il conto dei pezzi nella prova. Unione pronta in locale, aspetta la testa di C.
+
+## 14:20Z
+- 14:20Z G: d09a4f0c sul ramo. B lancia i test completi. Manca la correzione di «Completa».
