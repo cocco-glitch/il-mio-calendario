@@ -97,3 +97,6 @@
 
 ## 16:34Z
 - 16:34Z C: dimostrato con lo stesso codice a due ore diverse. L'app la sera funziona. Aperta N88 per le altre prove legate all'ora.
+
+## 16:58Z
+- 16:57Z C: 5d5d0a23 verde proprio nell'ora che la faceva cadere. CI partita.
