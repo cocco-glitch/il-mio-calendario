@@ -219,3 +219,6 @@
 
 ## 22:03Z
 - 22:03Z D: la cura salva le carte ma può perdere un ripasso fra due dispositivi. Torna ad A.
+
+## 22:06Z
+- 22:06Z D: sito e app dentro Claude identici al codice provato; aggiornamento 20/20.
