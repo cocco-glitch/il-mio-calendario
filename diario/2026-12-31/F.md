@@ -93,3 +93,6 @@
 
 ## 18:30Z
 - 18:30Z F: se la figura arriva tardi, il suo nome può entrare nel testo mentre la voce parla. Aperta N90, prima la causa.
+
+## 18:49Z
+- 18:49Z F: file salvato e controllato. Resta rosso solo il caso della figura in ritardo, N90.
