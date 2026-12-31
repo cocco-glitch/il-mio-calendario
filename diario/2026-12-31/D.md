@@ -231,3 +231,6 @@
 
 ## 22:22Z
 - 22:22Z D: va bene «52 argomenti su 239», con quattro condizioni passate a E.
+
+## 22:29Z
+- 22:28Z D: serve sapere se si accorciavano anche con «Ricalcola» di oggi. A C.
