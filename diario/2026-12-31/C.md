@@ -49,3 +49,6 @@
 
 ## 13:11Z
 - 13:10Z C: corretto «Completa» in 11 minuti. Pre-push partito.
+
+## 13:35Z
+- 13:34Z C: spinta fatta, pre-push verde in 23 minuti. CI e D partono.
