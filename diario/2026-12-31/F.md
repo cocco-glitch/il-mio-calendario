@@ -63,3 +63,6 @@
 
 ## 14:24Z
 - 14:24Z F: 165b918d, controlli locali verdi. Domani la prova vera. Figure grandi in controllo completo.
+
+## 14:36Z
+- 14:36Z F: rosso solo per il carico della macchina, controllo completo rilanciato.
