@@ -85,9 +85,16 @@ const Ripresi = (() => {
     const m = /\[(pp?\.\s*[\divxlc]+(?:\s*[-–]\s*[\divxlc]+)?)\]/i.exec(x.spieg || ''), s = trovaScheda(x.schedaId)?.s.pagine;
     return m ? m[1] : s ? 'scheda a pp. ' + s : '';
   }
-  function segna(x: Domanda, si: boolean): () => boolean {
+  const posto = (x: Domanda): number[] => x.id.slice(x.schedaId.length + 1).split('-').map(Number);
+  /** 31/12: la domanda si ritrova dal testo nella schermata (concetto e pagine) dov'era all'apertura del foglio, non dal numero: una variante o una parte aggiunta altrove la spostano, e la risposta non si salvava
+   *  mentre lo schermo diceva «Segnata». Stesso testo due volte nella schermata: vale il numero. Se è altrove, solo se è l'unica: mai una a caso. */
+  function ritrova(x: Domanda, dove?: string): DomandaLezione | undefined {
+    const j = posto(x)[1], t = (lezioneDi(x)?.schermate || []).flatMap(s => s.domande.map((d, b) => ({ d, b, k: UnioneLz.chiave(s) }))).filter(y => y.d.q === x.q), c = t.filter(y => y.k === dove);
+    return (c.length > 1 ? c.find(y => y.b === j) : c[0] || (t.length === 1 ? t[0] : undefined))?.d;
+  }
+  function segna(x: Domanda, si: boolean, dove?: string): () => boolean {
     if (!lezioneDi(x)) return Domande.segna(x.id, si);
-    let dopo = ''; const cambia = (f: (e: number[]) => number[] | null) => { const z = lezioneDi(x), [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number), d = z?.schermate[i]?.domande[j], e = d?.q === x.q && f(d.esiti || []);
+    let dopo = ''; const cambia = (f: (e: number[]) => number[] | null) => { const z = lezioneDi(x), d = ritrova(x, dove), e = d && f(d.esiti || []);
       if (!e) return false; d!.esiti = e; if (dopo) d!.annulli = (d!.annulli || 0) + 1; dopo = e.join(); void Stato.salva(z!); return true; };
     cambia(e => [...e, si ? 1 : 0]); return () => cambia(e => e.join() === dopo ? e.slice(0, -1) : null);
   }
@@ -98,7 +105,7 @@ const Ripresi = (() => {
     const l = scegli(lz); if (!l.length) return;
     try { localStorage.setItem(K, JSON.stringify({ d: ymd(new Date()), l: [...viste(), ...l.map(y => y.x.id)] })); } catch (_) { /* memoria piena: al più si ripropone oggi */ }
     aperto = new Promise(chiusura => foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, allaChiusura: chiusura, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'),
-      ...l.map(({ x, per }) => vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si) }))) }));
+      ...l.map(({ x, per }) => { const s = lezioneDi(x)?.schermate[posto(x)[0]], dove = s && UnioneLz.chiave(s); return vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si, dove) }); })) }));
   }
   return { prepara, fine, get aperto() { return aperto; }, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, pagina } };
 })();

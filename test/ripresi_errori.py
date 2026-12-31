@@ -118,6 +118,15 @@ with sync_playwright() as pw:
     m = pg.evaluate("([a, b]) => [UnioneLz.domanda(a, b), UnioneLz.domanda(b, a)].map(d => d.esiti.join())", [una, {**due, 'esiti': [0, 1, 0]}]); ok(m == ['0,1,0'] * 2, 'J una risposta data dopo sull\'altra copia non si perde (%s)' % m)
     ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0], 'J «Annulla» anche per la domanda che sta in una lezione')
     pg.locator('.ripresi .dom-voce', has_text='division of labour').locator('.btn', has_text='✓ La sapevo').click(); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0, 1] and pg.evaluate("() => Stato.tutti('domanda').length") == 4, 'D l\'errore della lezione senza scheda si aggiorna lì, senza un doppione')
+    # K (31/12): a foglio aperto la lezione della domanda cambia di là: una variante prima di lei, una parte aggiunta davanti, lo stesso testo altrove. La risposta va alla SUA domanda; «Annulla» la toglie da lì
+    for nome, cambia, attesi in (('variante prima', "s => { s[0].domande.unshift({ q: 'Variant?', opts: ['a', 'b'], giusta: 'a', esiti: [] }); }", [[0, 1, 'x']]),
+            ('parte aggiunta davanti', "s => { s.unshift({ concetto: 'Intro', pagine: [9], livello: 'media', testo: 'y', domande: [] }); }", [[1, 0, 'x']]),
+            ('stesso testo nella parte aggiunta davanti', "s => { s.unshift({ ...JSON.parse(JSON.stringify(s[0])), concetto: 'Intro', pagine: [9] }); }", [[1, 0, 'x']]),
+            ('stesso testo due volte nella stessa parte', "s => { s[0].domande.push({ ...s[0].domande[0], esiti: [0] }); }", [[0, 0, 'x']])):
+        pk = pagina(b, base); A, T = pk.ids; apri(pk); ultima(pk); fine(pk); pk.locator(FOGLIO).wait_for()
+        pk.evaluate("([id, f]) => { const l = JSON.parse(JSON.stringify(Stato.prendi(id))); eval(f)(l.schermate); l.updatedAt += 5000; Stato.unisci([l]); }", [T, cambia]); Q_ = "id => Stato.prendi(id).schermate.flatMap((s, i) => s.domande.map((d, j) => [i, j, (d.esiti || []).join()])).filter(x => x[2] === '0,1').map(x => [x[0], x[1], 'x'])"
+        v = pk.locator('.ripresi .dom-voce', has_text='division of labour'); v.locator('.btn-testo', has_text='mostra la risposta').click(); v.locator('.btn', has_text='✓ La sapevo').click(); r = pk.evaluate(Q_, T); ANN(v); r2 = pk.evaluate(Q_, T)
+        ok(r == attesi and r2 == [], 'K %s: la risposta va alla sua domanda, «Annulla» la toglie (%s, %s)' % (nome, r, r2)); ok(not pk.perr, 'K nessun errore di pagina %s' % pk.perr); pk.context.close()
     pg.locator(FOGLIO + ' .foglio-testa .btn-testo', has_text='Chiudi').click(); pg.locator(FOGLIO).wait_for(state='detached')
     # E
     apri(pg); ultima(pg); pg.evaluate("() => { const r = Stato.prendi('d-att'); Stato.salva({ ...r, id: 'd-nuo', q: 'Quale proteina muove le vescicole sulla membrana?' }, true); }"); fine(pg)
