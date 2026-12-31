@@ -141,7 +141,7 @@ const SceltaUI = (() => {
     }
     /** «Prima di confermare»: i nomi, non solo i numeri. */
     function riepilogo(x: EsitoScelta): void {
-      secondo = true; agg = []; const manca = new Map(x.inParte.map(a => [a.id, a])), mie = righe.filter(dentro), no = mie.filter(a => x.nonEntrati.includes(a.id)), parte = mie.filter(a => manca.has(a.id)), si = mie.filter(a => !no.includes(a) && !parte.includes(a)),
+      secondo = true; agg = []; const manca = new Map(x.inParte.map(a => [a.id, a])), mie = righe.filter(dentro), no = mie.filter(a => x.nonEntrati.includes(a.id)), parte = mie.filter(a => manca.has(a.id)).sort((a, b) => +manca.get(b.id)!.lezione - +manca.get(a.id)!.lezione), si = mie.filter(a => !no.includes(a) && !parte.includes(a)),
         fuori = righe.filter(a => studia(a) && !scelti.has(a.id)), lz = fuori.filter(a => a.lezioneFatta), uno = lz.length === 1, prima = new Map(SceltaArgomenti.mancanti(righe, scelti).map(a => [a.id, a.prereq]));
       const nota = (a: ArgomentoS) => [no.includes(a) && oreIt(a.minuti), manca.has(a.id) ? `resta fuori ${manca.get(a.id)!.lezione ? 'un pezzo della lezione' : 'il quiz'}, ${oreIt(manca.get(a.id)!.mancano)}` : a.lezioneFatta && 'resta il quiz', a.iniziato && 'iniziato', prima.has(a.id) && 'prima servirebbe ' + prima.get(a.id)!.join(', ')].filter(Boolean).join('; ');
       const lista = <T extends { materia: string }>(t: string, s: string, l: T[], open: boolean, righi: (k: T[]) => Figlio) => h('details.sa-k', { open }, h('summary.sa-r', null, h('strong', null, String(l.length)), h('span', null, h('b', null, t), h('small', null, s)), icona('dx', 18)),
