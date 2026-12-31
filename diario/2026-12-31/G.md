@@ -16,3 +16,6 @@
 
 ## 10:25Z
 - 10:24Z G: 73848ccf in locale; B chiede la cura di «Question» e il passaggio del codice solo da GitHub o per messaggio.
+
+## 10:34Z
+- 10:33Z G: caso «Question» curato. Piano del foglio «Crea» approvato da B, comincia dal file nuovo.
