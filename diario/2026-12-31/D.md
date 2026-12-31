@@ -14,3 +14,6 @@
 
 ## 10:15Z
 - 10:15Z D: riga sola solo se il titolo è identico e unico in tutti i libri della materia. Scritto anche a G.
+
+## 10:18Z
+- 10:18Z D: sì con condizioni; 15 lezioni da almeno 3 concetti, misurati i primi 2. Numeri probabilmente domani.
