@@ -32,6 +32,13 @@ with sync_playwright() as p:
     g.evaluate("() => { foglio({ titolo: 'Prova', corpo: h('div', null, h('details.pai-avanzate', null, h('summary', null, 'Riga'))) }); Aiuti.uno('paiavanzate'); }"); si = esce('paiavanzate', 3000); t = g.evaluate(STATO)
     ok(si and t['chi'] == ['paiavanzate'] and t['tocca'], 'A un foglio qualsiasi: stesso comportamento', t)
 
+    # Quello aperto DENTRO il foglio in cima non lo chiude nessuno: né un secondo dello stesso foglio, né uno della schermata sotto (chiesto da D)
+    g.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.foglio-sfondo').forEach(d => d.remove()); }"); g.evaluate(VISTI, ['paiavanzate', 'paischede', 'adesso', 'oggipiega']); esce('adesso')
+    g.evaluate("() => { foglio({ titolo: 'Prova', corpo: h('div', null, h('details.pai-avanzate', null, h('summary', null, 'Riga')), h('div', { style: { height: '60px' } }), h('div.pai-parti', null, 'Altra riga')) }); Aiuti.uno('paiavanzate'); }"); si = esce('paiavanzate', 3000)
+    g.evaluate("() => { Aiuti.uno('paischede'); Aiuti.uno('oggipiega'); }"); t = g.evaluate(STATO); n = g.evaluate("() => !!document.querySelector('dialog[open] ' + Aiuti.ELENCO.find(a => a.id === 'paischede').sel)")
+    ok(si and n and t['chi'] == ['paiavanzate'] and 'paiavanzate' not in t['visti'], 'dentro il foglio in cima: un secondo suggerimento non chiude quello aperto', [n, t])
+    g.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.foglio-sfondo').forEach(d => d.remove()); }")
+
     # Nella stessa schermata resta la regola di prima: il secondo aspetta che il primo si chiuda
     g.evaluate(VISTI, ['adesso', 'oggipiega']); esce('adesso'); g.evaluate("() => Aiuti.uno('oggipiega')"); t = g.evaluate(STATO); ok(t['chi'] == ['adesso'], 'stessa schermata: quello aperto resta, il secondo aspetta', t)
 

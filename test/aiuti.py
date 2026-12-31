@@ -153,6 +153,7 @@ with sync_playwright() as p:
     pg.locator('dialog[open] .btn-testo', has_text='Chiudi').first.click(); pg.locator('.foglio-testa button', has_text='Annulla').click(); pg.locator('dialog').first.wait_for(state='detached')   # chiuso il quiz resta la scheda: si esce anche da lì
     pg.evaluate("() => { vai('cal'); vai('oggi'); }"); pg.clock.run_for(1700)
     ok(attesa(pg.wait_for_selector, '.aiuto[data-aiuto="adesso"]', timeout=3000), 'uscendo dal quiz torna l\'aiuto di Oggi (non era stato letto)')
+    ok(attesa(pg.locator('.aiuto[data-aiuto="adesso"] button').first.click, timeout=3000) and 'adesso' in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, 'e lì si chiude con un tocco vero: risulta visto')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
