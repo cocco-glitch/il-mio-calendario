@@ -10,3 +10,6 @@
 
 ## 21:20Z
 - 21:19Z E: prima versione toccabile. B la porta all'utente.
+
+## 21:28Z
+- 21:27Z E: pila delle materie pronta sulla stessa pagina. B la porta all'utente con le frasi nuove.
