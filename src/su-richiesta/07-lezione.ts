@@ -15,6 +15,7 @@ type LivelloAI = 'quick' | 'default' | 'complex';
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
   /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
   /** Risposte tolte con «Annulla» in «Ripresi dai tuoi errori» (UnioneLz.domanda). */ annulli?: number;
+  /** N89: di un'altra generazione della lezione, tenuta perché ci si è risposto (UnioneLz.nate). */ tenuta?: number;
   /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
 /** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
 type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
@@ -326,7 +327,7 @@ const Lezione = (() => {
         try { w = DomandeLezione.da({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
         if (w && Locale.lungheDaRiparare([w]).da.length) w.nonConta = true;   // L4-a: la variante non ha una chiamata in più
         d.ripara = Numeri.glosse(Numeri.lettere(testo.trim())); d.rmod = r.modello;
-        if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
+        if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true, ...(d.tenuta && { tenuta: 1 }) });
         void salva(lz);
       }).finally(() => riparando.delete(d));
       riparando.set(d, p);
@@ -465,7 +466,7 @@ const Lezione = (() => {
       return el;
     }
     /** 31/12 (trovato da D): a lezione aperta è arrivata da un altro dispositivo un'altra generazione, con altre domande: quella a cui si risponde qui non era più nella lezione e la risposta spariva. Torna dentro, con la risposta. */
-    const segna = (sc: SchermataLezione, d: DomandaLezione): void => { accogli(lz); const i = sc.domande.findIndex(x => x.q === d.q); sc.domande[i < 0 ? sc.domande.length : i] = d; void salva(lz); };
+    const segna = (sc: SchermataLezione, d: DomandaLezione): void => { accogli(lz); let i = sc.domande.findIndex(x => x.q === d.q); if (i < 0) { i = sc.domande.length; d.tenuta = 1; } sc.domande[i] = d; void salva(lz); };
     /** A scelta: prima la risposta, poi la soluzione (paletto di Bastani); effetti solo sulla risposta appena data (.qz-appena del quiz). */
     function scelta(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
       const box = h('div.lz-q');

@@ -75,6 +75,17 @@ with sync_playwright() as p:
         r = A.evaluate("""async () => { const l = JSON.parse(JSON.stringify(Stato.prendi('lz-x'))); l.updatedAt += 1000; const s = l.schermate[0]; s.testo = 'Altra versione.'; delete s.altri; s.domande = [{ q: 'Altra domanda 0?', opts: ['uno', 'due'], giusta: 'uno', esiti: [1, 1, 1], spieg: '' }];
           const q = [...document.querySelectorAll('.visore .lz-q')].map(x => x.querySelector('.qz-opz-b')); Stato.unisci([l]); q[0].click(); q[1].click(); await Stato.scritto(); return Stato.prendi('lz-x').schermate[0].domande.map(d => [d.q, d.esiti]).sort(); }""")
         ok(r == sorted([['Altra domanda 0?', [1, 1, 1]], [c[4] + ' 0', [1]], ['Seconda mia?', [1]]]), 'D2 %s: arrivo e due risposte nello stesso istante: restano tutte' % lin, r); A.context.close(); C.context.close()
+        # D3 (31/12, trovato da D): un terzo dispositivo ha ancora la prima copia, senza risposte, e sincronizza dopo: non riporta le domande scartate. Poi risponde lui a una sua: resta anche quella
+        acceso, sync, A, C = banco(c); A.evaluate("async () => { const l = JSON.parse(JSON.stringify(Stato.prendi('lz-x'))); l.schermate[0].domande.push({ q: 'Seconda mia?', opts: ['uno', 'due', 'tre', 'quattro'], giusta: 'uno', esiti: [], spieg: '' }); await Stato.salva(l); }"); sync(A); sync(C); T = acceso(); sync(T); apri(A); apri(T)
+        C.evaluate("async () => { const l = JSON.parse(JSON.stringify(Stato.prendi('lz-x'))); l.schermate.forEach((s, i) => { if (!s.testo) return; s.testo = 'Altra versione ' + i + '.'; delete s.altri; s.domande = [{ q: 'Altra domanda ' + i + '?', opts: ['uno', 'due', 'tre', 'quattro'], giusta: 'uno', esiti: [1, 1], spieg: '' }]; }); await Stato.salva(l); }"); sync(C); sync(A); rispondi(A, 'due')
+        T.evaluate("async () => { const l = JSON.parse(JSON.stringify(Stato.prendi('lz-x'))); l.schermate[1].vista = 5; await Stato.salva(l); }")
+        for x in (A, T, C, A, T, C, A): sync(x)
+        D3 = "() => { const s = Stato.prendi('lz-x').schermate[0]; return [s.testo, s.domande.map(d => [d.q, d.esiti || []]).sort()]; }"; att = ['Altra versione 0.', sorted([['Altra domanda 0?', [1, 1]], [c[4] + ' 0', [0]]])]; r = [x.evaluate(D3) for x in (A, C, T)]
+        ok(all(y == att for y in r), 'D3 %s: tre dispositivi: niente domande scartate, la risposta c’è ovunque' % lin, r)
+        T.locator('.visore .lz-q', has_text='Seconda mia?').locator('.qz-opz-b', has_text='uno').click()
+        for x in (T, A, C, T, A, C): sync(x)
+        att[1] = sorted(att[1] + [['Seconda mia?', [1]]]); r = [x.evaluate(D3) for x in (A, C, T)]; ok(all(y == att for y in r), 'D3 %s: il terzo risponde a una domanda che ha ancora davanti: resta ovunque' % lin, r)
+        for x in (A, C, T): x.context.close()
         # L
         acceso, sync, A, C = banco(c); apri(A); tocca(A, 'Semplice'); A.locator('.lz-testo', has_text='Breve: ').first.wait_for(); C.evaluate(CLAUDE, c[3][2]); sync(C); sync(A); tocca(A, 'Avanti'); tocca(A, 'Indietro')
         r = A.evaluate("() => { const l = Stato.prendi('lz-x'); return [l.livello, l.schermate[0].testo, l.schermate[0].altri?.media?.testo, l.schermate[2].testo]; }"); ok(r == ['breve', 'Breve: ' + c[3][0], c[3][0], c[3][2]], 'L %s: il livello scelto qui resta, con l’altro da parte' % lin, r)
