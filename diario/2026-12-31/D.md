@@ -200,3 +200,6 @@
 
 ## 20:50Z
 - 20:50Z D: 14 soglie prima del codice, due trappole lette. Il verdetto su 549474a8 aspetta che arrivi su GitHub.
+
+## 21:09Z
+- 21:09Z D: sì a 549474a8 se i test completi sono verdi. Si chiede all'utente.
