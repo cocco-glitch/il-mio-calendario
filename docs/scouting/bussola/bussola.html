@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="it" data-tema="chiaro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La bussola del libro — schizzo N94</title>
+<style>
+:root{color-scheme:light;--bg:#f7f4ee;--sup:#fdfbf7;--sup2:#efe9df;--linea:#dfdcd6;--testo:#1f1b16;--tenue:#5e554a;--muto:#6c6357;--acc:#0f6e78;--su:#fff;--ok:#1d7a4f;--velo:rgba(40,34,24,.28);--filo:color-mix(in srgb,var(--acc) 60%,var(--bg));--tinta:color-mix(in srgb,var(--acc) 14%,var(--sup));--cura:#8a5a12;--curat:color-mix(in srgb,#8a5a12 12%,var(--sup))}
+:root[data-tema=scuro]{color-scheme:dark;--bg:#161513;--sup:#1c1a18;--sup2:#262421;--linea:#2c2a27;--testo:#efe9de;--tenue:#aaa398;--muto:#958e83;--acc:#6fc3cc;--su:#10201f;--ok:#7cc79b;--velo:rgba(0,0,0,.5);--cura:#d9a441;--curat:color-mix(in srgb,#d9a441 14%,var(--sup))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sup2);color:var(--testo);font:16px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}b{font-weight:600}
+small{display:block;font-size:13px;line-height:1.35;color:var(--tenue)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.prova{max-width:1180px;margin:18px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prova p{flex:1 0 100%;font-size:13px;color:var(--tenue);margin-bottom:4px}
+.prova button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--sup);box-shadow:0 0 0 1px var(--linea);display:flex;align-items:center}
+.prova button[aria-pressed=true]{background:var(--tinta);box-shadow:0 0 0 2px var(--acc)}
+.fg{max-width:620px;margin:16px auto;background:var(--bg);border-radius:18px;box-shadow:0 0 0 1px var(--linea);display:flex;flex-direction:column;min-height:640px}
+body[data-largo=si] .fg{max-width:1180px}
+.testa{display:flex;align-items:center;gap:8px;padding:8px 10px;min-height:56px;border-bottom:1px solid var(--linea)}
+.testa h1{flex:1;font:500 21px/1.15 Georgia,serif}
+.ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ico:active{background:var(--sup2)}
+.briciole{display:flex;flex-wrap:wrap;gap:2px 0;align-items:center;padding:6px 14px;font-size:14px;color:var(--tenue)}
+.briciole button{min-height:36px;padding:0 6px;border-radius:8px;color:var(--acc)}
+.briciole span{padding:0 2px;color:var(--muto)}
+.corpo{flex:1;padding:4px 14px 20px;display:flex;flex-direction:column;gap:14px}
+.centro{align-self:center;max-width:460px;width:100%;background:var(--sup);box-shadow:0 0 0 1px var(--linea);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.centro h2{font:500 26px/1.15 Georgia,serif;overflow-wrap:anywhere}
+.centro .dove{font-size:14px;color:var(--tenue)}
+.sa{display:inline-flex;align-items:center;gap:6px;align-self:center;min-height:32px;padding:0 10px;border-radius:999px;background:var(--sup2);font-size:14px}
+.sa.cura{background:var(--curat);color:var(--cura)}
+.sa.bene{background:color-mix(in srgb,var(--ok) 12%,var(--sup));color:var(--ok)}
+.gruppo{display:flex;flex-direction:column;gap:8px}
+.gruppo>h3{font:500 15px/1.3 -apple-system,system-ui,sans-serif;color:var(--tenue);padding:0 2px}
+.rami{display:grid;gap:10px}
+body[data-largo=si] .rami{grid-template-columns:1fr 1fr}
+.ramo{background:var(--sup);box-shadow:0 0 0 1px var(--linea);border-radius:16px;overflow:hidden}
+.ramo.cura{box-shadow:0 0 0 1px var(--linea),inset 3px 0 0 var(--cura)}
+.ramo>.ap{display:flex;gap:10px;align-items:flex-start;width:100%;padding:12px 14px;min-height:56px}
+.ramo .tx{flex:1}
+.ramo .tx b{display:block;overflow-wrap:anywhere}
+.frase{font-size:14px;line-height:1.45;color:var(--testo);margin-top:6px;padding-left:10px;border-left:2px solid var(--filo)}
+.pie{display:flex;gap:6px;align-items:center;padding:0 10px 10px;flex-wrap:wrap}
+.pie button{min-height:44px;padding:0 12px;border-radius:12px;background:var(--sup2);font-size:14px;display:flex;align-items:center;gap:6px}
+.pie .via{margin-left:auto;color:var(--tenue)}
+.chiuso{width:100%;min-height:52px;padding:12px 14px;display:flex;align-items:center;gap:10px;background:var(--sup);box-shadow:0 0 0 1px var(--linea);border-radius:16px}
+.chiuso b{flex:1;font-weight:500}
+.chiuso .n{color:var(--tenue);font-variant-numeric:tabular-nums}
+.nota{font-size:13px;line-height:1.4;color:var(--tenue);background:var(--sup);border-radius:14px;padding:12px 14px;box-shadow:0 0 0 1px var(--linea)}
+.elenco li{padding:10px 0;border-top:1px solid var(--linea)}
+.elenco li:first-child{border-top:0}
+.freccia{width:12px;height:12px;border:solid var(--muto);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
+[aria-expanded=true] .freccia{transform:rotate(-135deg)}
+.svanisce{animation:entra .24s ease-out}
+@keyframes entra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.svanisce{animation:none}}
+</style></head><body data-largo="no">
+<div class="prova">
+  <p>Schizzo N94 «La bussola del libro». Le ricomparse sono <b>di esempio, scritte a mano</b>: non vengono da una misura. Quelle vere si ricavano dal testo del libro quando entra in Biblioteca — l'indice analitico non le dà (31/12: su 2.321 voci di Biology 2e, il 95,9% rimanda a una sola sezione).</p>
+  <button id="tTema" aria-pressed="false">Scuro</button>
+  <button id="tLargo" aria-pressed="false">iPad orizzontale</button>
+  <button id="tVista" aria-pressed="false">Vista elenco</button>
+  <button id="tCasi">Caso: mitocondri</button>
+</div>
+
+<main class="fg" id="fg">
+  <div class="testa">
+    <button class="ico" aria-label="Indietro"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>La bussola</h1>
+    <button class="ico" id="bMenu" aria-label="Altro" aria-haspopup="true"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>
+  </div>
+  <nav class="briciole" id="briciole" aria-label="Dove sei"></nav>
+  <div class="corpo" id="corpo"></div>
+</main>
+
+<script src="dati.js"></script>
+<script>
+const $ = s => document.querySelector(s), corpo = $('#corpo'), bric = $('#briciole');
+let percorso = ['libro'], elenco = false, aperti = {};
+
+const sa = n => n === null ? '' : `<span class="sa ${n >= 70 ? 'bene' : n < 40 ? 'cura' : ''}">${n >= 70 ? '✔ ' : ''}sai il ${n}%</span>`;
+const perche = (n, arg) => n === 0 ? `Non l'hai ancora studiato: qui potresti fare fatica, perché il libro dà per saputo ${arg}.`
+  : `Lo sai al ${n}%: qui potresti fare fatica, perché il libro riprende ${arg} senza rispiegarlo.`;
+
+function vistaLibro() {
+  bric.innerHTML = `<b style="color:var(--testo)">${LIBRO.materia}</b>`;
+  corpo.innerHTML = `<div class="centro svanisce"><h2>${LIBRO.titolo}</h2><p class="dove">${LIBRO.capitoli.length} capitoli di esempio · ${LIBRO.pagine} pagine</p>
+    <small>Tocca un argomento: va al centro e ti mostra dove ritorna nel resto del libro.</small></div>
+    <div class="gruppo"><h3>I capitoli</h3><div class="rami">${LIBRO.capitoli.map(c => `
+      <div class="ramo"><div style="padding:12px 14px"><b>${c.n}. ${c.titolo}</b>
+        <div class="pie" style="padding:8px 0 0">${c.argomenti.map(a => `<button data-arg="${a}"${ARG[a] ? '' : ' disabled style="opacity:.55"'}>${a}</button>`).join('')}</div></div></div>`).join('')}</div></div>
+    <p class="nota">Le mappe che hai disegnato a mano restano come sono: quando il libro c'è, i loro nodi prendono anche le ricomparse da qui.</p>`;
+}
+
+function vistaArg(k) {
+  const a = ARG[k];
+  bric.innerHTML = `<button data-vai="libro">${LIBRO.materia}</button>` +
+    percorso.slice(1).map((p, i) => `<span>›</span>${i === percorso.length - 2 ? `<b style="color:var(--testo);padding:0 6px">${p}</b>` : `<button data-vai="${p}">${p}</button>`}`).join('');
+  const usa = a.usa.map((r, i) => {
+    const cura = r.sa < 40;
+    return `<div class="ramo ${cura ? 'cura' : ''}">
+      <button class="ap" data-arg="${r.arg}" aria-label="Vai a ${r.arg}">
+        <span class="tx"><b>${r.arg}</b><small>${r.cap}. ${r.titolo} · ${r.pag}</small>
+          ${cura ? `<small style="color:var(--cura);margin-top:6px">${perche(r.sa, k)}</small>` : ''}
+          <span class="frase">«${r.frase}»</span></span>
+        <span class="freccia" aria-hidden="true" style="margin-top:6px;transform:rotate(-45deg)"></span></button>
+      <div class="pie">${sa(r.sa)}<button data-apri="pagina" data-i="${i}">Apri la pagina</button><button data-apri="lezione" data-i="${i}">Lezione</button><button class="via" data-no="${i}">Non c'entra</button></div></div>`;
+  }).join('');
+  const n = a.nominato.length;
+  corpo.innerHTML = `<div class="centro svanisce"><h2>${k}</h2><p class="dove">spiegato nel capitolo ${a.cap} · ${a.pag}</p>${sa(a.sa)}
+      <ul style="text-align:left;display:flex;flex-direction:column;gap:6px;margin-top:4px">${a.spiega.map(s => `<li><small style="color:var(--testo)">• ${s}</small></li>`).join('')}</ul></div>
+    <div class="gruppo"><h3>Dove si usa (${a.usa.length})</h3><div class="rami">${usa}</div></div>
+    <div class="gruppo"><button class="chiuso" aria-expanded="${!!aperti[k]}" data-nom="${k}"><b>Dove è solo nominato</b><span class="n">${n}</span><span class="freccia" aria-hidden="true"></span></button>
+      ${aperti[k] ? `<div class="ramo svanisce"><div style="padding:12px 14px"><ul class="elenco">${a.nominato.map(x => `<li><b>capitolo ${x.cap}</b><small>${x.pag} · ${x.dove}</small></li>`).join('')}</ul>
+        <small style="margin-top:8px">Qui il libro lo nomina soltanto: non ti serve saperlo per capire queste pagine.</small></div></div>` : ''}</div>
+    <p class="nota">Il 47% delle ricomparse trovate nel testo è solo una parola nominata (misura del 31/12 su 20 argomenti di Biology 2e): per questo stanno in due gruppi separati e ogni riga porta con sé la frase del libro, così controlli da solo.</p>`;
+}
+
+function vistaElenco() {
+  const k = percorso[percorso.length - 1];
+  if (k === 'libro') return vistaLibro();
+  const a = ARG[k];
+  corpo.innerHTML = `<div class="centro"><h2>${k}</h2><p class="dove">capitolo ${a.cap} · ${a.pag}</p></div>
+    <ol class="elenco" style="background:var(--sup);border-radius:16px;padding:4px 14px;box-shadow:0 0 0 1px var(--linea)">
+    ${a.usa.map(r => `<li><b>${r.arg}</b><small>capitolo ${r.cap}, ${r.pag}${r.sa < 40 ? ' — qui potresti fare fatica' : ''}</small><small style="margin-top:4px">«${r.frase}»</small></li>`).join('')}</ol>
+    <p class="nota">Stessa cosa in elenco, per chi legge con VoiceOver o preferisce leggere invece di toccare.</p>`;
+}
+
+function dipingi() {
+  const k = percorso[percorso.length - 1];
+  elenco ? vistaElenco() : k === 'libro' ? vistaLibro() : vistaArg(k);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.arg && ARG[b.dataset.arg]) { percorso.push(b.dataset.arg); return dipingi(); }
+  if (b.dataset.vai) { const i = percorso.indexOf(b.dataset.vai); percorso = i < 0 ? ['libro'] : percorso.slice(0, i + 1); return dipingi(); }
+  if (b.dataset.nom) { aperti[b.dataset.nom] = !aperti[b.dataset.nom]; return dipingi(); }
+  if (b.dataset.no !== undefined) { b.textContent = 'Segnato: non c\'entra'; b.disabled = true; b.style.color = 'var(--tenue)'; return; }
+  if (b.dataset.apri) { b.textContent = b.dataset.apri === 'pagina' ? 'apre il libro…' : 'apre la lezione…'; return; }
+});
+$('#tTema').onclick = e => { const s = document.documentElement.dataset.tema === 'scuro'; document.documentElement.dataset.tema = s ? 'chiaro' : 'scuro'; e.currentTarget.setAttribute('aria-pressed', !s); e.currentTarget.textContent = s ? 'Scuro' : 'Chiaro'; };
+$('#tLargo').onclick = e => { const s = document.body.dataset.largo === 'si'; document.body.dataset.largo = s ? 'no' : 'si'; e.currentTarget.setAttribute('aria-pressed', !s); };
+$('#tVista').onclick = e => { elenco = !elenco; e.currentTarget.setAttribute('aria-pressed', elenco); dipingi(); };
+$('#tCasi').onclick = e => { const k = percorso[percorso.length - 1] === 'mitocondri' ? 'apoptosi' : 'mitocondri'; percorso = ['libro', k]; e.currentTarget.textContent = 'Caso: ' + k; dipingi(); };
+percorso = ['libro', 'mitocondri']; dipingi();
+</script></body></html>

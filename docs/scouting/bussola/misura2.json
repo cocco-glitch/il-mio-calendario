@@ -1,0 +1,697 @@
+[
+ {
+  "termine": "cytoplasm",
+  "capitolo": "4",
+  "grezze": 39,
+  "utili": 24,
+  "nominate": 15,
+  "esempi": [
+   [
+    "nominata",
+    "10-2-the-cell-cycle",
+    "sta in didascalia"
+   ],
+   [
+    "nominata",
+    "10-5-prokaryotic-cell-division",
+    "sta in tabella"
+   ],
+   [
+    "UTILE",
+    "14-2-dna-structure-and-sequencing",
+    "Most prokaryotes contain a single, circular chromosome that is found in an area of the cytoplasm called the nucleoid region ."
+   ],
+   [
+    "UTILE",
+    "15-3-eukaryotic-transcription",
+    "With the genes bound in a nucleus, the eukaryotic cell must be able to transport its mRNA to the cytoplasm and must protect its mRNA from degrading be"
+   ],
+   [
+    "UTILE",
+    "15-4-rna-processing-in-eukaryotes",
+    "This modification further protects the pre-mRNA from degradation and is also the binding site for a protein necessary for exporting the processed mRNA"
+   ],
+   [
+    "UTILE",
+    "15-5-ribosomes-and-protein-synthesis",
+    "Depending on the species, 40 to 60 types of tRNAs exist in the cytoplasm."
+   ]
+  ]
+ },
+ {
+  "termine": "alteration",
+  "capitolo": "33",
+  "grezze": 5,
+  "utili": 4,
+  "nominate": 1,
+  "esempi": [
+   [
+    "UTILE",
+    "10-4-cancer-and-the-cell-cycle",
+    "In most instances, the alteration of the DNA sequence will result in a less functional (or non-functional) protein."
+   ],
+   [
+    "UTILE",
+    "14-6-dna-repair",
+    "If an insertion or deletion results in the alteration of the translational reading frame (a frameshift mutation), the resultant protein is usually non"
+   ],
+   [
+    "UTILE",
+    "17-1-biotechnology",
+    "Genetic engineering is the alteration of an organism’s genotype using recombinant DNA technology to modify an organism’s DNA to achieve desirable trai"
+   ],
+   [
+    "nominata",
+    "45-6-community-ecology",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "7-7-regulation-of-cellular-respiration",
+    "This alteration of the protein’s (the enzyme’s) structure either increases or decreases its affinity for its substrate, with the effect of increasing "
+   ]
+  ]
+ },
+ {
+  "termine": "microscope",
+  "capitolo": "4",
+  "grezze": 22,
+  "utili": 1,
+  "nominate": 21,
+  "esempi": [
+   [
+    "nominata",
+    "1-1-the-science-of-biology",
+    "sta in didascalia"
+   ],
+   [
+    "nominata",
+    "10-1-cell-division",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "10-2-the-cell-cycle",
+    "sta in elenco"
+   ],
+   [
+    "nominata",
+    "11-1-the-process-of-meiosis",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "13-1-chromosomal-theory-and-genetic-linkage",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "16-3-eukaryotic-epigenetic-gene-regulation",
+    "Under the electron microscope, this winding of DNA around histone proteins to form nucleosomes looks like small beads on a string ( Figure 16.7 b)."
+   ]
+  ]
+ },
+ {
+  "termine": "envelope",
+  "capitolo": "21",
+  "grezze": 14,
+  "utili": 6,
+  "nominate": 8,
+  "esempi": [
+   [
+    "UTILE",
+    "10-2-the-cell-cycle",
+    "The remnants of the nuclear envelope fragment further, and the mitotic spindle continues to develop as more microtubules assemble and stretch across t"
+   ],
+   [
+    "nominata",
+    "10-5-prokaryotic-cell-division",
+    "sta in tabella"
+   ],
+   [
+    "UTILE",
+    "11-1-the-process-of-meiosis",
+    "Early in prophase I, before the chromosomes can be seen clearly with a microscope, the homologous chromosomes are attached at their tips to the nuclea"
+   ],
+   [
+    "UTILE",
+    "22-2-structure-of-prokaryotes-bacteria-and-archaea",
+    "Gram-negative bacteria have a relatively thin cell wall composed of a few layers of peptidoglycan (only 10 percent of the total cell wall), surrounded"
+   ],
+   [
+    "nominata",
+    "23-1-eukaryotic-origins",
+    "sta in elenco"
+   ],
+   [
+    "UTILE",
+    "23-3-groups-of-protists",
+    "Mitosis in dinoflagellates is closed, that is, the spindle separates the chromosomes from outside of the nucleus without breakdown of the nuclear enve"
+   ]
+  ]
+ },
+ {
+  "termine": "source",
+  "capitolo": "30",
+  "grezze": 68,
+  "utili": 40,
+  "nominate": 28,
+  "esempi": [
+   [
+    "UTILE",
+    "1-2-themes-and-concepts-of-biology",
+    "All organisms use a source of energy for their metabolic activities."
+   ],
+   [
+    "UTILE",
+    "10-3-control-of-the-cell-cycle",
+    "Whatever the source of the message, the cell receives the signal, and a series of events within the cell allows it to proceed into interphase."
+   ],
+   [
+    "nominata",
+    "10-5-prokaryotic-cell-division",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "11-1-the-process-of-meiosis",
+    "The crossover events are the first source of genetic variation in the nuclei produced by meiosis."
+   ],
+   [
+    "UTILE",
+    "11-2-sexual-reproduction",
+    "The only source of variation in asexual organisms is mutation."
+   ],
+   [
+    "nominata",
+    "14-4-dna-replication-in-prokaryotes",
+    "nessun verbo di relazione nella frase del termine"
+   ]
+  ]
+ },
+ {
+  "termine": "exocytosis",
+  "capitolo": "5",
+  "grezze": 4,
+  "utili": 0,
+  "nominate": 4,
+  "esempi": [
+   [
+    "nominata",
+    "23-2-characteristics-of-protists",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "34-3-digestive-system-processes",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "40-3-mammalian-heart-and-blood-vessels",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "41-3-excretion-systems",
+    "sta in didascalia"
+   ]
+  ]
+ },
+ {
+  "termine": "vein",
+  "capitolo": "25",
+  "grezze": 4,
+  "utili": 2,
+  "nominate": 2,
+  "esempi": [
+   [
+    "UTILE",
+    "34-1-digestive-systems",
+    "Absorbed nutrients in the blood are carried into the hepatic portal vein, which leads to the liver."
+   ],
+   [
+    "nominata",
+    "34-3-digestive-system-processes",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "35-3-the-central-nervous-system",
+    "The dura mater also contains vein-like structures that carry blood from the brain back to the heart."
+   ],
+   [
+    "nominata",
+    "40-3-mammalian-heart-and-blood-vessels",
+    "nessun verbo di relazione nella frase del termine"
+   ]
+  ]
+ },
+ {
+  "termine": "homologous structures",
+  "capitolo": "18",
+  "grezze": 4,
+  "utili": 3,
+  "nominate": 1,
+  "esempi": [
+   [
+    "UTILE",
+    "10-5-prokaryotic-cell-division",
+    "FtsZ and tubulin are considered to be homologous structures derived from common evolutionary origins."
+   ],
+   [
+    "UTILE",
+    "20-2-determining-evolutionary-relationships",
+    "We refer to such features that overlap both morphologically (in form) and genetically as homologous structures."
+   ],
+   [
+    "UTILE",
+    "27-1-features-of-the-animal-kingdom",
+    "A single Hox mutation in the fruit fly can result in an extra pair of wings or even legs growing from the head in place of antennae (this is because a"
+   ],
+   [
+    "nominata",
+    "43-3-human-reproductive-anatomy-and-gametogenesis",
+    "nessun verbo di relazione nella frase del termine"
+   ]
+  ]
+ },
+ {
+  "termine": "starch",
+  "capitolo": "3",
+  "grezze": 7,
+  "utili": 3,
+  "nominate": 4,
+  "esempi": [
+   [
+    "nominata",
+    "25-2-green-algae-precursors-of-land-plants",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "30-2-stems",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "30-3-roots",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "30-5-transport-of-water-and-solutes-in-plants",
+    "In seeds and bulbs, food is stored in polymers (such as starch) that are converted by metabolic processes into sucrose for newly developing plants."
+   ],
+   [
+    "UTILE",
+    "30-6-plant-sensory-systems-and-responses",
+    "Amyloplasts (also known as statoliths ) are specialized plastids that contain starch granules and settle downward in response to gravity."
+   ],
+   [
+    "UTILE",
+    "34-3-digestive-system-processes",
+    "Pancreatic juices also contain amylase, which continues the breakdown of starch and glycogen into maltose, a disaccharide."
+   ]
+  ]
+ },
+ {
+  "termine": "mutation",
+  "capitolo": "14",
+  "grezze": 26,
+  "utili": 19,
+  "nominate": 7,
+  "esempi": [
+   [
+    "UTILE",
+    "10-4-cancer-and-the-cell-cycle",
+    "If changes to the DNA nucleotide sequence occur within a coding portion of a gene and are not corrected, a gene mutation results."
+   ],
+   [
+    "UTILE",
+    "11-2-sexual-reproduction",
+    "The only source of variation in asexual organisms is mutation."
+   ],
+   [
+    "nominata",
+    "12-2-characteristics-and-traits",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "15-1-the-genetic-code",
+    "This nuance of the genetic code ensures that a single-nucleotide substitution mutation might specify the same amino acid but have no effect or specify"
+   ],
+   [
+    "nominata",
+    "15-3-eukaryotic-transcription",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "16-7-cancer-and-gene-regulation",
+    "This can be the result of gene mutation or changes in gene regulation (epigenetic, transcription, post-transcription, translation, or post-translation"
+   ]
+  ]
+ },
+ {
+  "termine": "vision",
+  "capitolo": "36",
+  "grezze": 8,
+  "utili": 3,
+  "nominate": 5,
+  "esempi": [
+   [
+    "nominata",
+    "27-4-the-evolutionary-history-of-the-animal-kingdom",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "29-2-fishes",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "29-3-amphibians",
+    "Amphibians have image-forming eyes and color vision."
+   ],
+   [
+    "nominata",
+    "29-4-reptiles",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "29-7-the-evolution-of-primates",
+    "1) a rotating shoulder joint, 2) a big toe that is widely separated from the other toes (except humans) and thumbs sufficiently separated from fingers"
+   ],
+   [
+    "nominata",
+    "35-3-the-central-nervous-system",
+    "nessun verbo di relazione nella frase del termine"
+   ]
+  ]
+ },
+ {
+  "termine": "electrolyte",
+  "capitolo": "2",
+  "grezze": 4,
+  "utili": 3,
+  "nominate": 1,
+  "esempi": [
+   [
+    "nominata",
+    "34-2-nutrition-and-energy-production",
+    "sta in tabella"
+   ],
+   [
+    "UTILE",
+    "37-3-regulation-of-body-processes",
+    "An increase in blood electrolyte levels results in a neuronal signal being sent from the osmoreceptors in hypothalamic nuclei."
+   ],
+   [
+    "UTILE",
+    "41-1-osmoregulation-and-osmotic-balance",
+    "While molarity and molality are used to express the concentration of solutions, electrolyte concentrations are usually expressed in terms of milliequi"
+   ],
+   [
+    "UTILE",
+    "41-2-the-kidneys-and-osmoregulatory-organs",
+    "When hormones trigger the macula densa cells in the DCT due to variations in blood volume, blood pressure, or electrolyte balance, these cells can imm"
+   ]
+  ]
+ },
+ {
+  "termine": "nutrient",
+  "capitolo": "22",
+  "grezze": 35,
+  "utili": 19,
+  "nominate": 16,
+  "esempi": [
+   [
+    "UTILE",
+    "1-2-themes-and-concepts-of-biology",
+    "Two examples of internal functions regulated in an organism are nutrient transport and blood flow."
+   ],
+   [
+    "nominata",
+    "14-1-historical-basis-of-modern-understanding",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "23-3-groups-of-protists",
+    "The oomycetes are characterized by a cellulose-based cell wall and an extensive network of filaments that allow for nutrient uptake."
+   ],
+   [
+    "nominata",
+    "23-4-ecology-of-protists",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "24-3-ecology-of-fungi",
+    "sta in didascalia"
+   ],
+   [
+    "UTILE",
+    "24-5-importance-of-fungi-in-human-life",
+    "As we have seen, fungi influence the well-being of human populations on a large scale because they are part of the nutrient cycle in ecosystems."
+   ]
+  ]
+ },
+ {
+  "termine": "template strand",
+  "capitolo": "15",
+  "grezze": 4,
+  "utili": 1,
+  "nominate": 3,
+  "esempi": [
+   [
+    "nominata",
+    "14-4-dna-replication-in-prokaryotes",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "14-6-dna-repair",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "17-1-biotechnology",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "17-3-whole-genome-sequencing",
+    "Reading the gel on the basis of each band’s color on the ladder produces the template strand’s sequence ( Figure 17.14 )."
+   ]
+  ]
+ },
+ {
+  "termine": "upstream",
+  "capitolo": "15",
+  "grezze": 7,
+  "utili": 3,
+  "nominate": 4,
+  "esempi": [
+   [
+    "nominata",
+    "14-4-dna-replication-in-prokaryotes",
+    "sta in didascalia"
+   ],
+   [
+    "UTILE",
+    "16-2-prokaryotic-gene-regulation",
+    "The promoter sequence, to which RNA polymerase binds to initiate transcription, is before or “upstream” of the transcriptional start site."
+   ],
+   [
+    "UTILE",
+    "16-4-eukaryotic-transcription-gene-regulation",
+    "Like prokaryotic cells, the transcription of genes in eukaryotes requires the action of an RNA polymerase to bind to a DNA sequence upstream of a gene"
+   ],
+   [
+    "UTILE",
+    "16-5-eukaryotic-post-transcriptional-gene-regulation",
+    "Proteins called RNA-binding proteins , or RBPs, can bind to the regions of the mRNA just upstream or downstream of the protein-coding region."
+   ],
+   [
+    "nominata",
+    "29-2-fishes",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "6-5-enzymes",
+    "sta in didascalia"
+   ]
+  ]
+ },
+ {
+  "termine": "cohesin",
+  "capitolo": "11",
+  "grezze": 3,
+  "utili": 0,
+  "nominate": 3,
+  "esempi": [
+   [
+    "nominata",
+    "10-1-cell-division",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "10-2-the-cell-cycle",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "10-5-prokaryotic-cell-division",
+    "nessun verbo di relazione nella frase del termine"
+   ]
+  ]
+ },
+ {
+  "termine": "binary fission",
+  "capitolo": "10",
+  "grezze": 6,
+  "utili": 2,
+  "nominate": 4,
+  "esempi": [
+   [
+    "UTILE",
+    "17-1-biotechnology",
+    "Unicellular organisms, such as bacteria and yeast, naturally produce clones of themselves when they replicate asexually by binary fission;"
+   ],
+   [
+    "nominata",
+    "22-2-structure-of-prokaryotes-bacteria-and-archaea",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "23-1-eukaryotic-origins",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "23-2-characteristics-of-protists",
+    "Most undergo some form of asexual reproduction , such as binary fission, to produce two daughter cells."
+   ],
+   [
+    "nominata",
+    "23-3-groups-of-protists",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "43-1-reproduction-methods",
+    "nessun verbo di relazione nella frase del termine"
+   ]
+  ]
+ },
+ {
+  "termine": "ribosome",
+  "capitolo": "4",
+  "grezze": 6,
+  "utili": 4,
+  "nominate": 2,
+  "esempi": [
+   [
+    "nominata",
+    "15-3-eukaryotic-transcription",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "15-4-rna-processing-in-eukaryotes",
+    "Mature rRNAs make up approximately 50 percent of each ribosome."
+   ],
+   [
+    "UTILE",
+    "15-5-ribosomes-and-protein-synthesis",
+    "A ribosome can be thought of as an enzyme whose amino acid binding sites are specified by mRNA.)"
+   ],
+   [
+    "UTILE",
+    "16-6-eukaryotic-translational-and-post-translational-gene-regulation",
+    "In eukaryotes, translation is initiated by binding the initiating met-tRNAi to the 40S ribosome."
+   ],
+   [
+    "nominata",
+    "18-1-understanding-evolution",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "3-5-nucleic-acids",
+    "The ribosome's rRNA also has an enzymatic activity (peptidyl transferase) and catalyzes peptide bond formation between two aligned amino acids."
+   ]
+  ]
+ },
+ {
+  "termine": "alternation of generations",
+  "capitolo": "11",
+  "grezze": 11,
+  "utili": 11,
+  "nominate": 0,
+  "esempi": [
+   [
+    "UTILE",
+    "23-2-characteristics-of-protists",
+    "Other protists have multicellular stages in both haploid and diploid forms, a strategy called alternation of generations, analogous to that used by pl"
+   ],
+   [
+    "UTILE",
+    "23-3-groups-of-protists",
+    "A variety of algal life cycles exists, but the most complex is alternation of generations, in which both haploid and diploid stages are multicellular."
+   ],
+   [
+    "UTILE",
+    "24-1-characteristics-of-fungi",
+    "Some fungal organisms multiply only asexually, whereas others undergo both asexual reproduction and sexual reproduction with alternation of generation"
+   ],
+   [
+    "UTILE",
+    "25-1-early-plant-life",
+    "The first adaptation is that the life cycle in all land plants exhibits the alternation of generations, a sporophyte in which the spores are formed an"
+   ],
+   [
+    "UTILE",
+    "25-2-green-algae-precursors-of-land-plants",
+    "In the multicellular Ulva , a sporophyte grows by mitosis after fertilization (and thus exhibits alternation of generations)."
+   ],
+   [
+    "UTILE",
+    "25-3-bryophytes",
+    "The lifecycle of hornworts ( Figure 25.13 ) follows the general pattern of alternation of generations ."
+   ]
+  ]
+ },
+ {
+  "termine": "megasporangium",
+  "capitolo": "32",
+  "grezze": 3,
+  "utili": 1,
+  "nominate": 2,
+  "esempi": [
+   [
+    "nominata",
+    "26-1-evolution-of-seed-plants",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "nominata",
+    "26-2-gymnosperms",
+    "nessun verbo di relazione nella frase del termine"
+   ],
+   [
+    "UTILE",
+    "26-3-angiosperms",
+    "If a flower lacked a megasporangium, what type of gamete would not form? If the flower lacked a microsporangium, what type of gamete would not form?"
+   ]
+  ]
+ }
+]
