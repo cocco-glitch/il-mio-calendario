@@ -171,3 +171,6 @@
 
 ## 20:02Z
 - 20:00Z sito, 20:02Z app dentro Claude. Utente avvisato con notifica. C ha il via per l'uscita di domani.
+
+## 20:04Z
+- UTENTE: toccando un argomento L1–L4 vuole vedere la gerarchia dei livelli coi quattro strumenti. B → G: schizzo, niente codice.
