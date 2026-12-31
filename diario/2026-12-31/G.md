@@ -73,3 +73,6 @@
 
 ## 15:39Z
 - 15:39Z G: «Completa» regge anche senza lavoro in coda, provato su «Crea». Suggerimenti pronti in locale.
+
+## 18:00Z
+- 17:59Z G: N87 riportata, si prova anche col motore di Safari.
