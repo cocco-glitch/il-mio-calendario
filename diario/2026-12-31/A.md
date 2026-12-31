@@ -108,3 +108,6 @@
 
 ## 20:54Z
 - 20:54Z A: 97% di precisione ma trova solo il 55%. Non entra; si riprova dopo l'esame.
+
+## 20:55Z
+- 20:55Z A: numeri per materia, decisione invariata. Mancano le righe di B2.2 e B6.2.
