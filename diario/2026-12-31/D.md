@@ -29,3 +29,6 @@
 
 ## 10:27Z
 - 10:27Z D: misura anche N84 su main e sulla testa. Il limite dentro Claude va scritto nella guida: chiesto a C.
+
+## 10:31Z
+- 10:31Z D: dieci soglie. B e D non concordano sull'ordine di uscita: lo decide la misura.
