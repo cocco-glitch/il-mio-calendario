@@ -237,3 +237,6 @@
 
 ## 22:39Z
 - 22:39Z D: seconda prova per N91 pronta prima della testa. Trovato un difetto raro già online con l'orologio avanti: N98.
+
+## 22:39Z
+- 22:39Z D: confronto accettato. La schermata deve dire quale taglio dei ripassi sta usando.
