@@ -17,3 +17,7 @@
 
 ## 11:01Z
 - 11:01Z F: 075a21fc, le vecchie domande fuori posto non tornano più (solo locale). Pre-push di N79 in corso, 0 rossi finora.
+
+## 11:18Z
+- 11:17Z F: N82 d93e79c0, pedici e apici veri a schermo, solo locale.
+- 11:17Z B: CI tutta verde su ce81b0af (capitoli giusti).
