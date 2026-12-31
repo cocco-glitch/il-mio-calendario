@@ -37,3 +37,6 @@
 
 ## 11:38Z
 - 11:37Z C: trovate le cause vere dei due rossi, più un difetto sulle flashcard. 105 prove in corso, spinta fra le 12:30Z e le 12:50Z.
+
+## 11:43Z
+- 11:43Z C: quarta cura dentro, prove dei quiz in corso, poi pre-push completo.
