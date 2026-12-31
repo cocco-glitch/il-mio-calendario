@@ -135,3 +135,6 @@
 
 ## 23:02Z
 - 23:01Z A: b95d9baa sostituisce 095802d8. Il controllo locale ha fermato un guasto nel salvataggio.
+
+## 23:03Z
+- 23:03Z A: 0 errori nuovi; 5 casi rari già online in lista come N99.
