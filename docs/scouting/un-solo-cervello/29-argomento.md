@@ -31,6 +31,14 @@ Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titol
 3. Il generatore chiede «casi nuovi» da L3 in su, senza una richiesta propria per L4: «Situazioni nuove» oggi è un obiettivo, non una garanzia.
 4. Che l'appunto sia scritto a libro chiuso non lo sa nessuno: è un consiglio.
 
+## Decisioni di B (31/12)
+- Spunta: una regola sola, quella di «Ricalcola». Aprire la scala non scrive niente.
+- Peso: pezzo nuovo `argomento-rami.js`, tetto 3 KB; il tetto di `rami-voci.js` scende dopo la misura.
+- **Numeri di L3 e L4:** nello schizzo sono d'esempio. Nell'app si contano solo le domande di quel livello (`bloomLevel`); se il livello non si sa, la riga L4 non mostra numeri.
+- **Continua sotto la barra:** a metà si vedono il cerchio e l'inizio di L4 sopra la barra. Va tenuto così anche nell'app, con una prova.
+- Il punto 1 di «Dati che mancano» è la voce N92.a, corretta a parte: le carte dell'appunto risultano dell'argomento. **Non contano per «Ricalcola»:** con una carta sola, vista, L2 uscirebbe dal piano. Resta da decidere quando quelle carte bastano per la spunta di L2.
+- In attesa dell'utente: «Situazioni nuove» o «Domande di ragionamento» (proposta di B, più vicina a ciò che il generatore fa davvero).
+
 ## Misure
 96 schermate (320, 360, 414, 820, 1180 px; chiaro e scuro; testo 1,3): 0 tasti sotto 44 px, 0 tagli, mai due tasti pieni. A 360×780 il pulsante è sempre sopra la barra. Il titolo di L4 si vede senza scorrere con niente creato e con tutto fatto; a metà è coperto per 23 px, nel ripasso e col titolo lunghissimo serve scorrere. Testo 1,3 e titolo lunghissimo insieme: pulsante coperto per 13 px. **Non provato:** Safari, VoiceOver.
 
