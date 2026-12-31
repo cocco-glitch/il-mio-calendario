@@ -180,3 +180,6 @@
 
 ## 20:15Z
 - 20:15Z messaggi incrociati fra B e G sui nomi. Restano Comprensione, Elaborazione, Applicazione, Transfer.
+
+## 20:23Z
+- UTENTE: approva lo schizzo; in orizzontale al posto della colonna laterale; titoli che scorrono con la pagina, non fissi. G comincia il codice.
