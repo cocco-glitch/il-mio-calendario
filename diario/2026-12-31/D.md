@@ -167,3 +167,6 @@
 
 ## 18:51Z
 - 18:51Z D: 48 su 48 anche con processore lento. Per la versione unita aspetta il commit su GitHub.
+
+## 18:52Z
+- 18:52Z D: nove criteri congelati prima del codice, girati a C. D misura il rimedio a tre dispositivi.
