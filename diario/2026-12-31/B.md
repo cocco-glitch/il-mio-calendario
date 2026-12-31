@@ -22,3 +22,6 @@
 
 ## 10:34Z
 - 10:35Z B: una testa sola verso le 13:30Z, tre commit. Ripiego alle 16:00Z: N78 da sola con un avviso nuovo.
+
+## 11:01Z
+- 11:01Z A corregge: due spinte senza pre-push perché il gancio di git non era attivo. Regola nuova in handoff e avviso a tutti.
