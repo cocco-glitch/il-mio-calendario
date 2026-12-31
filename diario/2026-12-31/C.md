@@ -106,3 +106,6 @@
 
 ## 17:24Z
 - 17:24Z C: tutto sopra la testa di «Crea», controllo completo partito.
+
+## 17:51Z
+- 17:51Z C: aeb10a75, 223 prove verdi. Aspetta «Crea» online, poi CI e D.
