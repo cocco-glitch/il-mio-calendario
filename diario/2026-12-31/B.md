@@ -196,3 +196,6 @@
 
 ## 20:58Z
 - 20:57Z A: banco del programma salvato (b38e7e26). Libero, prende N91.
+
+## 21:00Z
+- UTENTE: il piano nasce dagli errori d'esame; sceglie da solo. Priorità: far funzionare il piano.
