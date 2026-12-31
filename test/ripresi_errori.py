@@ -42,7 +42,7 @@ METTI = """() => { const ieri = ymd(new Date(Date.now() - 3 * 864e5)), sc = (id,
       { concetto: 'Reticolo ruvido', pagine: [1], livello: 'media', testo: 'Il reticolo ruvido porta ribosomi che producono proteine: è una division del lavoro [p. 1].', domande: [perche] },
       { concetto: 'Vescicole', pagine: [2], livello: 'media', testo: 'Le vescicole si muovono con energia cinetica lungo la membrana [p. 2].', domande: [{ ...perche }] }] }, true);
     Stato.salva({ id: T, type: 'lezione', v: 1, updatedAt: 0, fileId: 'l-eco', pagine: [1, 2], titolo: 'Growth', materia: 'Economics', livello: 'media', pos: 0, schermate: [
-      { concetto: 'Division of labour', pagine: [1], livello: 'media', testo: 'x', domande: [{ q: 'What does division of labour raise?', opts: ['Output per worker', 'Rent', 'Tax', 'Risk'], giusta: 'Output per worker', spieg: 'Workers specialise [p. 12].', scelta: 'Rent', esiti: [0] }] }] }, true);
+      { concetto: 'Division of labour', pagine: [1], livello: 'media', testo: 'Division of labour raises output per worker, because workers specialise [p. 1].', domande: [{ q: 'What does division of labour raise?', opts: ['Output per worker', 'Rent', 'Tax', 'Risk'], giusta: 'Output per worker', spieg: 'Workers specialise [p. 12].', scelta: 'Rent', esiti: [0] }] }] }, true);
     return Promise.resolve(Stato.svuotaCoda?.()).then(() => [A, T]); }); }"""
 PRENDI = "id => JSON.parse(JSON.stringify(Stato.rec.get(id) || null))"
 FOGLIO = 'dialog[open]:has(.ripresi)'
