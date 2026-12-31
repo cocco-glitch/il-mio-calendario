@@ -24,3 +24,6 @@
 
 ## 11:52Z
 - 11:52Z F: 6d0b723f e c7d93429 in locale. B: tetto di app.js a 303 KB all'unione, se serve.
+
+## 11:53Z
+- 11:53Z F: f7d1a8a5 (solo prove, locale). Stesso elenco sui due dispositivi; a schermo al più 5 domande, nel record fino a 10 finché il concetto non è spiegato: B lascia così. Dopo la CI si spingono 075a21fc, 35bd4e7c, c7d93429, 6d0b723f, f7d1a8a5.
