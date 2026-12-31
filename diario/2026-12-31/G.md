@@ -7,3 +7,6 @@
 
 ## 10:07Z
 - 10:07Z due voci sole; provato da B e mostrato all'utente. N74.a non slitta, commit fra le 11:15Z e le 11:45Z.
+
+## 10:15Z
+- 10:15Z G: misura su indici veri di tre libri aperti in inglese; quelli italiani sono scritti da G (limite). Un testo da approvare.
