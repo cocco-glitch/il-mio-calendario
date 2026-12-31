@@ -101,3 +101,6 @@
 
 ## 13:42Z
 - UTENTE: «si», 18 domande, tetto 350.000 token. Prima una chiamata di misura.
+
+## 14:15Z
+- 14:14Z ba0a8968 tutta verde. Si aspetta la scelta dell'utente: uscire col difetto raro o aspettare la cura.
