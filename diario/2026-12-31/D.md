@@ -68,3 +68,6 @@
 
 ## 11:45Z
 - 11:45Z D: le lezioni già fatte non cambiano. Preventivo di Wind corretto: 100-200.000 token per la prima tappa.
+
+## 11:57Z
+- 11:57Z D: sì ritirato per 8d7f0e8c da sola. B approva la stessa regola anche per ciò che Wind crede già saputo.
