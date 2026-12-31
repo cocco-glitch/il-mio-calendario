@@ -100,3 +100,6 @@
 
 ## 16:58Z
 - 16:57Z C: 5d5d0a23 verde proprio nell'ora che la faceva cadere. CI partita.
+
+## 17:19Z
+- 17:19Z C: 87 corse a tre ore diverse, nessun'altra prova dipende dall'ora. Resta da aggiungere un caso serale.
