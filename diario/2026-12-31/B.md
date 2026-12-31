@@ -165,3 +165,6 @@
 
 ## 19:32Z
 - UTENTE: «no, non mi manca nessun richiamo». N89.d chiusa.
+
+## 19:34Z
+- UTENTE: «si» a «Richiamo aggiunto a quello di prima, negli Appunti.». Mandato a C.
