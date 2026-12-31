@@ -25,12 +25,17 @@ git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al fi
 PIANO = ['src/07-pianificatore.ts', 'src/su-richiesta/07-adattapiano.ts', 'src/su-richiesta/07-contiricalcolo.ts', 'src/su-richiesta/07-motorepiano.ts', 'src/su-richiesta/07-ricalcola.ts']   # chi calcola il piano
 scrivi('src/cosa.ts', 'const a = 1;\n'); scrivi('src/06-drive.ts', 'const d = 1;\n'); scrivi('src/su-richiesta/07-setpilota.ts', 'const s = 1;\n'); [scrivi(f, 'const p = 1;\n') for f in PIANO]; scrivi('chunks.json', '{}\n'); scrivi('docs/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'inizio')
 scrivi('src/cosa.ts', 'const a = 2;\n'); scrivi('test/alfa.py', '# prova due\n'); git('commit', '-qam', 'insieme'); BASE = git('rev-parse', 'HEAD'); git('update-ref', 'refs/remotes/origin/main', BASE)
-def giro(base, fino, stdin=None, guasto=''):
-    """Lo script vero sul progetto finto. guasto = il comando di git che fallisce."""
+def giro(base, fino, stdin=None, guasto='', dove=None, sporco=''):
+    """Lo script vero sul progetto finto. guasto = il comando di git che fallisce. Dal gancio la cartella sta sul commit spinto, come dev'essere (N78.e); dove = un altro commit; sporco = un file lasciato con modifiche non salvate."""
+    if stdin: git('switch', '-q', '--detach', dove or stdin.split()[1])
+    if sporco: scrivi(sporco, 'non salvato\n')
     f = os.path.join(D, 'finto'); os.makedirs(f, exist_ok=True)
     with open(f + '/git', 'w') as x: x.write('#!/bin/bash\nif [ "$1" = "%s" ]; then echo "fatal: guasto finto" >&2; exit 128; fi\nexec "%s" "$@"\n' % (guasto or 'nessuno', VERO))
     os.chmod(f + '/git', 0o755); a = ['--gancio', '--elenco'] if stdin else [base, '--fino', fino, '--elenco']
-    r = subprocess.run([sys.executable, 'scripts/prepush.py', *a], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH']), input=stdin or '', capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+    r = subprocess.run([sys.executable, 'scripts/prepush.py', *a], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH']), input=stdin or '', capture_output=True, text=True)
+    if sporco: git('checkout', '-q', '--', sporco) if git('ls-files', sporco) else os.remove(os.path.join(P, sporco))
+    if stdin: git('switch', '-q', 'main')
+    return r.returncode, r.stdout + r.stderr
 def cambia(f, t): scrivi(f, t); git('commit', '-qam', 'cambia ' + f); return git('rev-parse', 'HEAD')
 uno = cambia('src/cosa.ts', 'const a = 3;\n'); rc, t = giro(BASE, uno); ok(rc == 0 and '1× con cosa.ts' in t and '    alfa ' in t, 'il test cambiato in passato insieme al file viene scelto', t)
 due = cambia('src/06-drive.ts', 'const d = 2;\n'); rc, t = giro(uno, due); fuori = [x for x in prepush.ACCESSO if '    %s ' % x not in t]; ok(rc == 0 and not fuori, 'con 06-drive.ts cambiato girano tutti i test dell’accesso', [fuori, t])
@@ -46,6 +51,15 @@ rc, t = giro('inventata', due); ok(rc != 0 and 'niente da provare' not in t, 'un
 rc, t = giro(due, due); ok(rc == 0 and 'niente da provare' in t, 'nessun file cambiato: come prima, niente da provare', [rc, t])
 tre = cambia('docs/x.md', 'b\n'); rc, t = giro(sp, tre); ok(rc == 0 and 'nessuno di codice: niente da provare' in t, 'solo documenti: come prima, niente da provare', [rc, t])
 rc, t = giro(None, None, RIGA % (due, '1' * 40)); ok(rc == 0 and 'E2E scelti' in t, 'ramo remoto che qui non si conosce: si confronta con main, come prima', [rc, t])
+# 31/12 (N78.e): main spinto da una cartella ferma su un altro commit: provata la versione vecchia, verde. Ora si ferma prima di ogni prova e dice i due hash e che cosa fare
+VIA = 'nessuna prova fatta'
+rc, t = giro(None, None, RIGA % (due, uno), dove=uno); ok(rc != 0 and VIA in t and due[:12] in t and uno[:12] in t and 'git switch --detach' in t and 'E2E scelti' not in t, 'commit spinto diverso da quello della cartella: fermata, coi due hash e che cosa fare', [rc, t])
+rc, t = giro(None, None, RIGA % (due, uno) + RIGA.replace('/x', '/y') % (uno, BASE), dove=due); ok(rc != 0 and VIA in t and 'refs/heads/y' in t, 'due rami insieme, il secondo su un altro commit: fermata, e dice quale', [rc, t])
+rc, t = giro(None, None, RIGA % (due, uno), dove=due); ok(rc == 0 and 'E2E scelti' in t, 'stesso commit, cartella pulita: si prova', [rc, t])
+for nome, f, ferma in (('file dell’app cambiato', 'src/su-richiesta/07-setpilota.ts', True), ('prova cambiata', 'test/gamma.py', True), ('file nuovo mai aggiunto', 'src/nuovo.ts', True), ('documento cambiato', 'docs/x.md', False), ('pacchetti riscritti dalla build', 'studio/pacchetti/a.json', False)):
+    rc, t = giro(None, None, RIGA % (due, uno), sporco=f); ok((rc != 0 and VIA in t and f in t and 'git stash -u' in t) if ferma else (rc == 0 and VIA not in t), 'non salvato, %s: %s' % (nome, 'fermata, e dice quale file' if ferma else 'come prima, si prova'), [rc, t])
+rc, t = giro(None, None, '(delete) %s refs/heads/x %s\n' % ('0' * 40, uno), dove=uno) ; ok(rc == 0 and VIA not in t, 'cancellazione di un ramo: come prima, passa', [rc, t])
+rc, t = giro(None, None, 'refs/tags/v1 %s refs/tags/v1 %s\n' % (due, '0' * 40), dove=uno); ok(VIA not in t, 'etichetta: come prima', [rc, t])
 # 27/12: l'uscita 2 è arrivata su GitHub a pezzi, e tre spinte di sole prove hanno saltato la velocità senza dirlo. Se l'app del ramo è diversa da main si misura, qualunque cosa contenga l'ultimo pezzo
 sola = cambia('test/beta.py', '# prova due\n'); rc, t = giro(None, None, RIGA % (sola, tre)); ok(rc == 0 and '    beta ' in t and '    prestazioni ' in t and "l'app del ramo" in t, 'spinta di una prova sola, app diversa da main: la velocità c’è, col motivo', t)
 git('update-ref', 'refs/remotes/origin/main', tre); rc, t = giro(None, None, RIGA % (sola, tre)); ok(rc == 0 and '    beta ' in t and '    prestazioni ' not in t, 'app uguale a main: niente velocità, come prima', t); git('update-ref', 'refs/remotes/origin/main', BASE)
@@ -85,6 +99,7 @@ for nome, m, finti, togli in (('senza-python', 'Python', {'python3': NO, 'python
 f = os.path.join(D, 'bin-git'); os.makedirs(f)
 with open(f + '/git', 'w') as x: x.write('#!/bin/sh\nexit 128\n')
 os.chmod(f + '/git', 0o755); r = subprocess.run(['sh', '.githooks/pre-push'], cwd=P, env=dict(PULITO, PATH=f + os.pathsep + os.environ['PATH']), input='', capture_output=True, text=True); ok(r.returncode != 0 and 'git non dice' in r.stderr, 'gancio, git che non risponde: fermato, col motivo', [r.returncode, r.stdout, r.stderr])
+r = subprocess.run([VERO, '-c', 'core.hooksPath=.githooks', 'push', LONTANO, uno + ':refs/heads/altro'], cwd=P, env=PULITO, capture_output=True, text=True); ok(r.returncode != 0 and VIA in r.stdout + r.stderr and not git('ls-remote', LONTANO, 'refs/heads/altro'), 'push vero di un altro commit: fermato, e il deposito non cambia', [r.returncode, r.stdout, r.stderr])
 x = spingi('voluto', {'python3': NO, 'python': NO}, PREPUSH='0'); ok(x[0] == 0 and x[2] and 'saltato' in x[1], 'gancio, PREPUSH=0: si salta solo se lo si chiede, anche senza Python', x)
 # 27/12 (R58): stanotte il registro della spinta diceva solo «Timeout 30000ms exceeded»: quale attesa fosse scaduta si è saputo dopo 45 minuti di giri. Qui il tutti.sh vero con tre prove finte rosse
 Q = os.path.join(D, 'rossi'); os.makedirs(Q + '/test'); shutil.copy(os.path.join(RADICE, 'test/tutti.sh'), Q + '/test/tutti.sh'); subprocess.run(['git', 'init', '-q', Q], env=PULITO)

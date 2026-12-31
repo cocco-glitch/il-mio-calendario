@@ -79,11 +79,29 @@ def durate():
     return d
 
 
+SPINTI = []   # (ramo, commit) dei rami in arrivo: li riempie base_da_stdin. Non le cancellazioni né le etichette
+
+
+def altro_da_provare():
+    """31/12 (N78.e): i test girano sui file della cartella. Se la spinta porta un altro commit, o la cartella ha modifiche non salvate, il verde vale per un'altra versione: main spinto così il 31/12. Torna il motivo, o ''."""
+    qui = git('rev-parse', 'HEAD').strip()
+    for ramo, sha in SPINTI:
+        if sha != qui:
+            return f'stai spingendo {sha[:12]} ({ramo}), ma questa cartella è ferma su {qui[:12]}: si proverebbe un\'altra versione.\n  Che cosa fare: spingi dalla cartella che ha quel commit, oppure qui `git switch --detach {sha[:12]}` e ripeti la spinta.'
+    # anche i file nuovi mai aggiunti: la build li prende, il commit no. studio/pacchetti lo riscrive la build
+    sporchi = [r[3:].split(' -> ')[-1].strip('"') for r in git('status', '--porcelain', '--untracked-files=all').splitlines()]
+    sporchi = [x for x in sporchi if CODICE.match(x) and not x.startswith('studio/pacchetti/')] if SPINTI else []
+    if sporchi:
+        return f'la cartella è sul commit giusto ({qui[:12]}), ma ha modifiche non salvate: {", ".join(sporchi[:5])}{" e altri " + str(len(sporchi) - 5) if len(sporchi) > 5 else ""}. Si proverebbero quelle, non il commit.\n  Che cosa fare: aggiungile con un commit, oppure mettile da parte con `git stash -u`, e ripeti la spinta.'
+    return ''
+
+
 def base_da_stdin():
     """Da hook git scrive «<ref locale> <sha locale> <ref remoto> <sha remoto>» per ogni ramo spinto."""
     if sys.stdin is None or sys.stdin.isatty():
         return None
     righe = [r.split() for r in sys.stdin.read().splitlines() if r.strip()]
+    SPINTI[:] = [(r[2], r[1]) for r in righe if len(r) == 4 and r[1] != ZERI and not r[2].startswith('refs/tags/')]
     for loc_ref, loc_sha, _rem_ref, rem_sha in (r for r in righe if len(r) == 4):
         if loc_sha == ZERI:
             continue   # cancellazione di un ramo remoto: niente da provare
@@ -243,6 +261,9 @@ def main():
     codice = [f for f in file if CODICE.match(f)]
     if not codice:
         print(f'pre-push: {len(file)} file cambiati ({rango}), nessuno di codice: niente da provare'); return 0
+    motivo = altro_da_provare()
+    if motivo:
+        print('pre-push: ROSSO, nessuna prova fatta e spinta fermata: ' + motivo); return 1
     mjs, py, nb = voci_tutti()
     dur = durate()
     nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
