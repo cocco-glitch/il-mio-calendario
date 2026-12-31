@@ -801,4 +801,4 @@ quiz_due_dispositivi 40 m
 n74_capitolo_vicino 30 m
 completa_sera 5 m
 unione_lezione.mjs 2 m
-scritto_altrove 20 m
+scritto_altrove 40 m

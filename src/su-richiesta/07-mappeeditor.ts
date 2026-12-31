@@ -53,12 +53,14 @@ const MappeEditor = (() => {
       storia.length = 0; annullaB.disabled = true; if (scelto && !MappaModello.nodo(m, scelto)) scelto = null; return true;   // «Annulla» toglierebbe anche i rami arrivati
     };
     const zitto = Stato.ascolta(() => { if (!rc && !scrive && riprendi()) disegna(); });
+    /** Stesso contenuto, revisione compresa. Fuori ciò che mette chi salva: data, account, ore delle modifiche, e il titolo che viene dal centro. */
+    const uguale = (a: MappaRec, b: MappaRec): boolean => (Object.keys({ ...a, ...b }) as (keyof MappaRec)[]).every(k => ['updatedAt', 'titolo', 'mt', 'acc'].includes(String(k)) || JSON.stringify(a[k]) === JSON.stringify(b[k]));
     const salva = (subito = false) => {
       clearTimeout(timer);
       const fai = () => {
         if (rc || (!esiste && MappaModello.vuota(m))) return;   // durante «Ricostruisci» la mappa è aperta tutta solo per la prova
-        // N89.b (31/12): eliminata su un altro dispositivo e qui non cambiata: chiuderla la faceva ricomparire ovunque. Se qui si è scritto, resta
-        if (esiste && !Stato.prendi(m.id) && MappaModello.foto(m) === MappaModello.foto(JSON.parse(base) as MappaRec)) { esiste = false; avviso('Questa mappa non c\'è più: è stata eliminata da un altro dispositivo.'); return; }
+        // N89.b (31/12): intatta non si riscrive, se no chiuderla batteva con la data nuova l'eliminazione fatta altrove (D). Se qui si è scritto, resta
+        if (esiste && uguale(m, JSON.parse(base) as MappaRec)) { if (!Stato.prendi(m.id)) { esiste = false; avviso('Questa mappa non c\'è più: è stata eliminata da un altro dispositivo.'); } return; }
         m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
         const nuove = riprendi(), c = JSON.parse(JSON.stringify(m)) as MappaRec; void Stato.salva(c, !subito); esiste = true; base = JSON.stringify(c);
         if (nuove && !scrive) disegna();

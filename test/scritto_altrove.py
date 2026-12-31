@@ -55,6 +55,16 @@ with sync_playwright() as p:
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a)
         a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached'); sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]; ok(r == [None, None], 'E %s: mappa eliminata altrove: non ricompare' % lin, r)
         ok("Questa mappa non c'è più: è stata eliminata da un altro dispositivo." in a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')"), 'E %s: e lo dice' % lin); fine([a, c], 'E ' + lin)
+        # H (trovato da D) aperta e chiusa qui senza cambiare niente, prima di ricevere l'eliminazione: chiudere non la riscrive. Anche dopo un ramo arrivato, o uno scritto qui, già sincronizzati
+        for caso in ('intatta', 'ramo arrivato', 'ramo scritto qui'):
+            a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); a.evaluate(RAMO, 'Alfa'); sync(a); sync(c); mappa(a)
+            if caso == 'ramo arrivato': c.evaluate(RAMO, n3); sync(c); sync(a); a.wait_for_function("t => document.querySelector('.mp-tela').textContent.includes(t)", arg=n3)
+            if caso == 'ramo scritto qui':
+                a.locator('.mp-tela .mp-t', has_text=n2).first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable"); a.keyboard.type(n3); a.keyboard.press('Enter')
+                a.wait_for_function("t => Stato.prendi('mp').nodi.some(n => n.t === t)", arg=n3); sync(a); sync(c)
+            c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); v = a.evaluate("() => Stato.prendi('mp').updatedAt")
+            a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached'); w = a.evaluate("() => Stato.prendi('mp').updatedAt"); sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]
+            ok(v == w and r == [None, None], 'H %s, %s: aperta e chiusa senza cambiare: non riscritta, resta eliminata' % (lin, caso), [v == w, r]); fine([a, c], 'H ' + lin)
         # G eliminata altrove ma cambiata qui: ciò che si è scritto qui resta, su tutti e due
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); a.locator('.mp-tela .mp-t', has_text=n2).first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable"); a.keyboard.type(n3)
         c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a); a.keyboard.type(' x'); a.keyboard.press('Enter'); a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached')
