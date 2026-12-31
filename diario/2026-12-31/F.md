@@ -81,3 +81,6 @@
 
 ## 16:32Z
 - 16:32Z F: be668ed1, 218 prove verdi. Aspetta solo l'utente, D e la CI.
+
+## 16:46Z
+- 16:46Z F: diff completo di figura_grande.py salvato. Nessuna delle sue prove dipende dall'ora.
