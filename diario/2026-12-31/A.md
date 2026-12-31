@@ -5,3 +5,6 @@
 ## 09:58Z
 - 09:57Z A: da 3 a 2 chiamate per la soglia di D; il riquadro esce solo se il libro è stato cercato tutto.
 - Testo in bozza, da approvare dall'utente con le foto: «In queste pagine la risposta non c'è. Il resto del libro adesso non posso leggerlo: può essere lì.»
+
+## 10:03Z
+- 10:03Z il difetto dell'utente è misurato: oggi la pagina giusta arriva a Wind 40 volte su 74. Soglia 83-0 da chiarire, decide D.
