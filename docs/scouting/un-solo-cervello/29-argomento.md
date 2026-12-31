@@ -1,6 +1,6 @@
 # N92 — La schermata di un argomento come scala da L1 a L4 (schizzo, 31/12/2026)
 
-Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titolo, e si vede subito la gerarchia da L1 a L4 coi quattro strumenti. **Solo schizzo, nessun codice dell'app.** `prototipo/argomento/`: `fai.py` lo monta, `prova.js` lo controlla e fa le foto.
+Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titolo, e si vede subito la gerarchia da L1 a L4 coi quattro strumenti. L'utente ha confermato a B la distribuzione degli strumenti nei quattro livelli (31/12); disegno, testi, codice e messa online restano da approvare. **Solo schizzo, nessun codice dell'app.** `prototipo/argomento/`: `fai.py` lo monta, `prova.js` lo controlla e fa le foto.
 
 **Direzione.** Una scala: il filo dell'app scende da L1 a L4, pieno fin dove sei arrivato. I livelli sono lettere grigie, gli strumenti si attaccano al filo, l'unica cosa accesa è il prossimo passo.
 
@@ -10,7 +10,7 @@ Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titol
 - **Si sposta nel «⋯»:** libro, timer, sposta, segna fatto, Chiedi a Wind, Vedi nel piano (6 voci).
 
 ## Dove mi stacco dalla proposta di B
-1. «Casi e calcoli» → **«Casi concreti da risolvere»**: in Storia i calcoli non ci sono.
+1. «Casi e calcoli» → **«Casi concreti da risolvere»**: in Storia i calcoli non ci sono. L'utente ha confermato «casi e calcoli» come contenuto: il quiz li chiede ancora, cambia solo la scritta.
 2. «Senza mappe e carte»: L2 è **facoltativo** e non serve per finire. Quel piano non gli dà minuti (`livelliDi`, `07-pianificatore.ts`).
 3. La mappa mancante si propone solo quando sei a L2: così L4 si vede subito.
 4. L4 non dice «Crea» se il quiz c'è: L3 e L4 pescano dallo stesso quiz dell'argomento.
@@ -28,7 +28,7 @@ Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titol
 ## Dati che mancano
 1. **Le flashcard nate dall'appunto non risultano dell'argomento.** Provato nell'app: un appunto con una riga «domanda :: risposta» crea una carta nel mazzo `mz-ap-…`, ma l'argomento cerca solo `mz-pg-…` e direbbe «Da creare». Il legame c'è già (`Mazzo.sub`): basta leggerlo. Va fatto prima della scala, se no L2 mente.
 2. L3 e L4 distinti: il livello è di ogni domanda (`bloomLevel`), a volte stimato. Per contare L4 davvero va cambiata la regola di «Ricalcola», che tocca il piano: voce a parte.
-3. Il generatore chiede «casi nuovi» da L3 in su, senza una richiesta propria per L4: «Situazioni mai viste» oggi è un obiettivo, non una garanzia.
+3. Il generatore chiede «casi nuovi» da L3 in su, senza una richiesta propria per L4: «Situazioni nuove» oggi è un obiettivo, non una garanzia.
 4. Che l'appunto sia scritto a libro chiuso non lo sa nessuno: è un consiglio.
 
 ## Misure
@@ -39,4 +39,4 @@ Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titol
 **Prove da cambiare:** `studio_rami` (S3, S11, S16), `inizia_rami`, `home_rami`, `calendario_azioni`, `avvisi_rami`, `prestazioni`. Nuova: `argomento_rami` (7 casi, spunte uguali a «Ricalcola», nessun record scritto aprendo). Più voce del tutorial e riga NOVITÀ.
 
 ## Testi nuovi, da approvare
-«L1 Comprensione», «L2 Elaborazione», «L3 Applicazione», «L4 Transfer» · «5 domande, non conta» · «Prova» · «Con Wind, pagine 118–131» · «A parole tue, a libro chiuso» · «Scrivi», «Scrivi l'appunto» · «Dalle domande dell'appunto» · «Crea le flashcard» · «9 carte, tutte viste» · «Facoltativa», «Facoltativo» · «Casi concreti da risolvere» · «Situazioni mai viste» · «8 domande, da fare», «Fai il quiz» · «Prima quelle che stai per dimenticare» · «Tutti i livelli fatti», «Segnalo nel piano e passa al prossimo».
+«L1 Capire», «L2 Dirlo con parole tue», «L3 Usarlo», «L4 Usarlo dove non l'hai mai visto» (già mostrati all'utente da B) · «5 domande, non conta» · «Prova» · «Con Wind, pagine 118–131» · «A memoria, a libro chiuso» · «Scrivi», «Scrivi l'appunto» · «Dalle domande dell'appunto» · «Crea le flashcard» · «9 carte, tutte viste» · «Facoltativa», «Facoltativo» · «Casi concreti da risolvere» · «Situazioni nuove» · «8 domande, da fare», «Fai il quiz» · «Prima quelle che stai per dimenticare» · «Tutti i livelli fatti», «Segnalo nel piano e passa al prossimo».
