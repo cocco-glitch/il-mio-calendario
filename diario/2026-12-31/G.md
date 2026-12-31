@@ -10,3 +10,6 @@
 
 ## 10:15Z
 - 10:15Z G: misura su indici veri di tre libri aperti in inglese; quelli italiani sono scritti da G (limite). Un testo da approvare.
+
+## 10:22Z
+- 10:21Z G: capitolo nel secondo libro da 0 a 2.541 su 2.584. Una prova resa più severa. Patch a C per uscire con N78.
