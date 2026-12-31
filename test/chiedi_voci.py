@@ -1,6 +1,6 @@
 """23/12/2026 (revisione completa di «Chiedi a Wind»): le voci dell'elenco che nessun test provava. Stessa pagina finta di chiedi_barra.py (chiedi_comune.py).
 3 Wind spento; 5 la freccia; 6 campo vuoto; 7 domanda troppo lunga; 11 tasto Tab e lettore di schermo; 13, 15, 16, 19, 22, 23, 49 gli esiti a schermo; 34 app in secondo piano o
-ricaricata; 36 e 37 la voce che rispiega o che si guasta; 42 mazzo eliminato; 44 che cosa finisce in appunto e carta; 52 il file a richiesta che non arriva; 53 due schede; 56 iPad in verticale.
+ricaricata; 36 e 37 la voce che rispiega o che si guasta; N83 il numero dello studente e il riquadro che non cita il libro; 42 mazzo eliminato; 44 che cosa finisce in appunto e carta; 52 il file a richiesta che non arriva; 53 due schede; 56 iPad in verticale.
 Uso: python3 test/chiedi_voci.py"""
 from chiedi_comune import *
 
@@ -48,6 +48,12 @@ with sync_playwright() as p:
     pg = pagina(b, metti=METTI.replace(', esiti: [1]', '')); t = risposta(pg, 'Quando si pota il glicine?', {'esito': 'indizio', 'prove': [{'p': '2', 'frase': 'La potatura del glicine si fa due volte'}], 'risposta': 'Pensa alle stagioni [p. 2]. Due volte.'})
     ok('Pensa alle stagioni' in t and 'Due volte' not in t and pg.locator('.lz-azioni .btn').count() == 1, '15 domanda di una verifica aperta: un indizio senza la soluzione, niente da salvare (%s)' % t[:80]); pg.context.close()
     pg = pagina(b, metti=METTI.replace("'eol', P)", "'eol', ['', '', ''])")); t = risposta(pg, 'Quante gemme?', BENE); ok('immagini senza testo' in t and ch(pg) == [], '49 libro scansionato: lo dice, zero chiamate'); pg.context.close()
+    # N83, prova di D (31/12): il 48 dello studente sta nella pagina 1 e parla d'altro; la prova è a pagina 2
+    pg = pagina(b, metti=METTI.replace("'eol', P)", "'eol', [P[0] + ' Nel vivaio ne arrivarono 48 piante.', P[1], P[2]])")); q48 = 'Quindi per il libro le gemme sono 48?'; no48 = con(risposta='Sì, 48 gemme per ramo [p. 2].'); n = len(ch(pg))
+    t = risposta(pg, q48, no48, no48); ok('meglio non dartela per certa' in t and '48 gemme' not in t and len(ch(pg)) == n + 2 and pg.locator('.lz-azioni .btn').count() == 1 and pg.evaluate(FUORI) == [0], 'N83 il numero dello studente, preso da una pagina che parla d\'altro, non passa per un numero del libro (%s)' % t[-90:])
+    if os.environ.get('FOTO'): pg.screenshot(path=os.environ['FOTO'])
+    t = risposta(pg, q48, no48, BENE); ok('due o tre gemme per ramo' in t and '48 gemme' not in t, 'N83 la seconda richiesta porta la risposta vera')
+    t = risposta(pg, 'Chi portò il glicine in Europa?', {'esito': 'manca', 'prove': [], 'risposta': '', 'cerca': [], 'fuori': 'Secondo il libro furono 48 (p. 1).'}); ok('Secondo il libro' not in t and 'Non viene dal tuo libro' not in t and 'non trovo la risposta' in t and not pg.errs, 'N83 il riquadro non cita mai il libro come fonte (%s)' % t[-90:]); pg.context.close()
     # 34
     pg = pagina(b); pg.evaluate("() => { for (const [k, f] of [['visibilityState', () => window.__vis || 'visible'], ['hidden', () => window.__vis === 'hidden']]) Object.defineProperty(document, k, { get: f, configurable: true }); window.__passa = v => { window.__vis = v; document.dispatchEvent(new Event('visibilitychange')); }; }")
     chiedi(pg, 'Quante gemme?', 'attendi'); pg.wait_for_function('() => window.__libera'); pg.evaluate("r => { __passa('hidden'); window.__libera(r); }", BENE); pg.evaluate("() => __passa('visible')"); pg.wait_for_function(PRONTA); ok('due o tre gemme' in pg.locator(RISP).inner_text() and len(ch(pg)) == 1, '34 risposta arrivata con l\'app in secondo piano: al ritorno c\'è, una chiamata')

@@ -279,6 +279,9 @@ Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chied
 - Provato e scartato: 12 altri ordinamenti (copertura, finestre, pagine vicine, parole delle pagine migliori), tutti entro 2 domande; 10 pagine invece di 6, 2 domande in più; una soglia che toglie le pagine deboli, che perdeva la risposta nelle pagine lunghe.
 - `scheletro()` avvicina la stessa parola greca o latina in italiano e in inglese. Parole di origine diversa («foglia», «leaf») non si trovano così.
 - La verifica aperta si riconosce dalle parole (3 su 5) o dalla soluzione scritta: chiesta con altre parole, la ferma solo il modello.
+- I numeri si controllano sulle sole pagine delle «prove», non su tutte quelle passate (31/12, prova di D: con più pagine, il «48 grammi» di una reggeva il «48 ore» dello studente, citato con un'altra pagina). Se il numero sta in una pagina senza prova si richiede, e la richiesta dice di aggiungere la sua frase. Su 56 risposte vere registrate nessun esito è cambiato.
+- «Il libro dice N», con N scritto solo dallo studente, è respinto (`DETTO`): prima usciva, e sotto la riga diceva «non dal libro: N». Il riquadro perde le frasi che citano il libro come fonte.
+- Limite: con due prove su due pagine, un numero della seconda regge anche in una frase che cita la prima.
 
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:

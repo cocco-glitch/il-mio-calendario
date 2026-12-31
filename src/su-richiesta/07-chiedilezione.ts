@@ -125,6 +125,9 @@ const ChiediLezione = (() => {
   /** Un numero dato come risultato («sono 30», «vale circa 30», «it's 30»), e le parole con cui si chiede conferma. */
   const ESITO = '(?<!\\p{L})(?:è|sono|fa|fanno|vale|valgono|dà|danno|viene|esce|risult\\p{L}*|divent\\p{L}*|ottien\\p{L}*|is|are|be|it|it\'s|get|got|=)\\s+(?:(?!con|with|se|if)\\p{L}+\\s+)?-?\\d+(?:[.,]\\d+)*',
     CONFERMA = /(?<!\p{L})(?:vero|giust|corrett|esatt|conferm|torna|sbagli|(?:ok|no|right|correct|wrong)(?!\p{L}))/iu;
+  /** Il libro nominato come fonte («secondo il libro», «il tuo manuale dice», «a pagina 9»), non «il libro di Darwin». */
+  const LIBRO = '(?<!\\p{L})(?:(?:il|[nd]el|[ds]?al|sul|the|your)\\s(?:tuo\\s)?(?:libro|testo|manuale|(?:text)?book)(?!\\p{L}|\\s(?:d(?:i|e(?:i|gli|l(?:l[aeo]?)?))|of|by)(?!\\p{L}))|pagin[ae]\\s)', CASO = '(?<!(?<!\\p{L})(?:con|su|per|tuoi|tue|with|for)\\s)(?<![\\d.,])(-?\\d+(?:[.,]\\d+)*)',
+    DETTO = RegExp(LIBRO + '(?:\\d+\\s)?,?[^.!?;:,\\d]{0,60}?' + CASO + '|' + CASO + '[^.!?;:\\d]{0,40}?' + LIBRO, 'giu');
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
   /** I numeri della risposta che reggono: di un conto, delle risposte di prima, o dello studente se sono i dati del suo caso e non il risultato di cui chiede conferma.
    *  Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa come prima. `no` = un conto scritto che non torna. */
@@ -165,6 +168,7 @@ const ChiediLezione = (() => {
       const w = cifre(x.r).replace(/\d+(?:[.,]\d+)*/g, y => ha(y, lui) ? ' ' : y); suo += '\n' + w; si.push(w);
       for (const y of di(x.q.match(RegExp(CONFERMA.test(x.q) ? ESITO + '|(?:^|[.!?,:;]\\s)-?\\d+(?:[.,]\\d+)*' : ESITO + '(?:\\s\\p{L}+)?\\s*\\?', 'giu')))) male.add(y);
     }
+    for (const m of detto(t).matchAll(DETTO)) for (const y of valori(m[1] || m[2])) male.add(y);   // «il libro dice 48» col 48 dello studente, e sotto «non dal libro: 48»: si contraddice
     // un numero dello studente non vale se la domanda ne chiede conferma; negato, attribuito a lui o in un confronto vero, sì. Un confronto falso ferma la risposta.
     // Ogni numero scritto da lui e non dal libro porta la riga (`tuoi`), anche dentro un conto; il risultato di un conto no: accanto può stare una conclusione falsa, e il codice non la vede
     const regge = valori(suo + ' ; ' + si.join(' ; ')); let falso = '';
@@ -211,14 +215,15 @@ const ChiediLezione = (() => {
       const f = TestoWind.frasi(t.replace(/\s+/g, ' ')).filter(x => !c.aperte.some(a => piane(x).includes(piane(a.giusta))));
       return { esito: e, testo: f.length ? f.join(' ') : 'È una delle domande qui sotto: rileggi' + cita(sue[0] || c.mie[0].s) + ' e prova tu.' };
     }
-    const libro = pag.map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
+    // 31/12 (N83, prova di D): solo le pagine delle prove. In una delle altre lo stesso numero parla d'altro («48 grammi»), e reggeva il «48 ore» dello studente
+    const libro = pag.filter(p => sue.includes(p.s)).map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
     if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => { const l = (k.tuoi || []).filter(n => piatto(x).includes(n.replace('%', ''))); return x + (l.length ? '\n\nDal tuo messaggio, non dal libro: ' + l.join(', ') + '.' : ''); };
     // mai un moncone: se un numero inventato porta via la prima frase, o più di metà, non si mostra niente
     const divise = (x: string) => x.replace(CIT, '').split(/\n\s*\n/).flatMap(TestoWind.frasi).map(piane), no = Numeri.fedele(t, fonti, pag), prima = divise(t);
     t = TestoWind.senzaNumeri(t, fonti, pag); const dopo = divise(t), vie = prima.filter(x => !dopo.some(y => x.endsWith(y)));
     if (/^numeri/.test(Numeri.fedele(t, fonti, pag)) || vie.length) {
       if (manca) return solo;
-      return { no: no + ' (se vengono da un conto, scrivilo in «conti»)', resto: vie.length && !vie.includes(prima[0]) && vie.length * 2 <= prima.length ? { esito: 'parte', testo: coda(t + '\n\n' + TOLTA) } : undefined };
+      return { no: no + ' (se vengono da un conto, scrivilo in «conti»; se no aggiungi la loro frase in «prove»)', resto: vie.length && !vie.includes(prima[0]) && vie.length * 2 <= prima.length ? { esito: 'parte', testo: coda(t + '\n\n' + TOLTA) } : undefined };
     }
     if (manca) t = TestoWind.frasi(t)[0] || '';   // una riga sola su che cosa dà la pagina più vicina
     if (!t || manca && t.length > 220) return solo;
@@ -227,7 +232,9 @@ const ChiediLezione = (() => {
   }
   /** 31/12 (N83): la risposta di Claude fuori dal libro. Intera, senza pagine; mai se la domanda è quella di una verifica aperta o se ne contiene la soluzione. */
   const daSe = (j: MancaChiedi, c: CtxChiedi) => {
-    const t = intera(una(j?.fuori).replace(CIT, '').replace(/\s*\((?:p|pp|pag|pagg)\.\s*\d[^)]*\)/gi, '')), R = IndicePagine.radici(Locale, c.domanda);
+    // via «nel libro non se ne parla, ma»; poi cade la frase che cita il libro come fonte, e se è la prima il resto da solo non si regge
+    const cita = RegExp(LIBRO, 'iu'), f = TestoWind.frasi(una(j?.fuori).replace(CIT, '').replace(/\s*\((?:p|pp|pag|pagg)\.\s*\d[^)]*\)/gi, '').replace(RegExp('^[^.!?;:,]*' + LIBRO + '[^.!?;:,]*, (?:ma|però) (.)', 'iu'), (_, x: string) => x.toUpperCase()));
+    const t = cita.test(f[0]) ? '' : intera(f.filter(x => !cita.test(x)).join(' ')), R = IndicePagine.radici(Locale, c.domanda);
     return t.length <= 700 && !c.aperte.some(x => IndicePagine.centra(Locale, x.q, R) || piane(t).includes(piane(x.giusta))) ? t : '';
   };
   /** «Non c'è», detto per quello che è: se il libro non è qui tutto, o ha troppe pagine senza testo, la risposta può essere altrove e il riquadro non esce. */

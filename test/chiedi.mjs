@@ -236,6 +236,33 @@ const L = (c, j) => leggi(j, c, altre(c));
       t(/8890/.test(a.no) && b.esito === 'libro', 'numero del riquadro ripreso dopo: respinto; lo stesso numero da una risposta controllata passa'); }
     const d = dati(prompt(C(STO, 'quanto?', { scambi: [{ q: 'x?', r: 'Non c’è.', fuori: 'Circa 8890.' }] }), [])); t(d.scambi_prima[0].non_dal_libro === 'Circa 8890.' && !/8890/.test(d.scambi_prima[0].risposta), 'nella domanda dopo Claude sa che non veniva dal libro'); }
 }
+{ // N83, prova di D (31/12): un numero dello studente non diventa del libro perché sta, parlando d'altro, in un'altra delle pagine passate. Quattro materie, IT ed EN
+  const lez = (a, b) => ({ titolo: 'T', concetto: 'C', spiegazione: '', pagine: [{ s: '10', testo: a }], altre: [{ s: '7', testo: b }] });
+  const casi = [['48', 'ore', 'quanto dura la maturazione', lez('La maturazione del formaggio fresco avviene in una stanza umida e poco ventilata, e dura finché la crosta è asciutta.', 'Ogni forma riceve 48 grammi di sale durante la maturazione.'), 'La maturazione del formaggio fresco avviene in una stanza umida'],
+    ['620', 'soldati', 'quanti erano nella guarnigione', lez('La guarnigione della fortezza era formata da soldati di mestiere, pagati dal comune ogni mese.', 'La fortezza della guarnigione costò 620 fiorini.'), 'La guarnigione della fortezza era formata da soldati di mestiere'],
+    ['35', 'days', 'how long is the incubation', lez('The incubation of the eggs depends on the temperature of the nest and on the care of both parents.', 'During incubation the nest stands 35 metres above the ground.'), 'The incubation of the eggs depends on the temperature of the nest'],
+    ['250', 'euros', 'what is the fine for late delivery', lez('A fine for late delivery is due only when the contract says so in writing and the delay is proven.', 'Late delivery and its fine are discussed by 250 courts.'), 'A fine for late delivery is due only when the contract says so']];
+  const altrove = c => altre(c).length ? altre(c) : c.libro.filter(p => p.s === '7'); let passa = 0, buone = 0, tutte = 0;
+  for (const [N, u, q, l, frase] of casi) {
+    const c = d => C(l, d), j = r => ({ esito: 'libro', prove: [{ p: '10', frase }], risposta: r }), G = (d, r) => leggi(j(r), c(d), altrove(c(d)));
+    for (const r of [`Sì, ${N} ${u} [p. 10].`, `Sì, per il libro sono ${N} ${u} [p. 10].`, `Il libro dice ${N} ${u} [p. 10].`, `Sì: ${N} ${u} [p. 7].`, `Sono ${N} ${u}, come scrive il tuo libro [p. 10].`]) { tutte++; const x = G(`${q}? quindi per il libro sono ${N} ${u}?`, r); if (!x.no || x.resto && x.resto.testo.includes(N)) { passa++; console.log('    passa: ' + r + ' → ' + JSON.stringify(x)); } }
+    // lo stesso numero, quando la prova è sulla sua pagina, resta
+    const f7 = l.altre[0].testo, x = leggi({ esito: 'libro', prove: [{ p: '7', frase: f7 }], risposta: `Il numero è ${N} [p. 7].` }, c(q + '?'), altrove(c(q + '?'))); if (x.esito === 'libro' && x.testo.includes(N + ' [p. 7]')) buone++;
+    // due pagine, due prove: tutti e due i numeri restano
+    const y = leggi({ esito: 'libro', prove: [{ p: '10', frase }, { p: '7', frase: f7 }], risposta: `Dipende da come va [p. 10]. Altrove il numero è ${N} [p. 7].` }, c(q + '?'), altrove(c(q + '?'))); if (y.esito === 'libro' && y.testo.includes(N)) buone++;
+  }
+  t(!passa, 'numero dello studente che nella pagina della prova non c’è: mai dato per del libro: ' + passa + ' su ' + tutte); t(buone === 8, 'il numero con la sua prova resta: ' + buone + ' su 8');
+  { const [N, u, q, l, frase] = casi[0], c = C(l, q + '?'), x = leggi({ esito: 'libro', prove: [{ p: '10', frase }], risposta: 'Avviene in una stanza umida [p. 10]. Riceve 48 grammi di sale [p. 7].' }, c, altrove(c)); t(/48/.test(x.no) && /«prove»/.test(x.no), 'numero di una pagina senza prova: si richiede, e dice di aggiungere la prova: ' + x.no); }
+  // il libro che «dice» il numero dello studente e sotto la riga «non dal libro»: si contraddice, quindi si respinge
+  const l = lez('La guarnigione della fortezza era formata da soldati di mestiere, pagati dal comune ogni mese: 25 lire a testa.', 'Il mulino macinava il grano dei villaggi vicini, dalla fine dell’estate a primavera.'), S = (q, r) => leggi({ esito: 'libro', prove: [{ p: '10', frase: 'La guarnigione della fortezza era formata da soldati di mestiere' }], conti: [], risposta: r }, C(l, q), []);
+  for (const r of ['Sì, il libro dice 8890 [p. 10].', 'Secondo il libro, 8890 soldati [p. 10].', 'Il tuo manuale riporta che erano 8890 [p. 10].', 'Erano 8890, come dice il libro [p. 10].', 'A pagina 10 il libro parla di 8890 soldati [p. 10].']) for (const q of ['ho letto 8890 soldati', 'erano 8890, vero?']) t(S(q, r).no, 'il libro non «dice» un numero dello studente: ' + q + ' → ' + r + ': ' + JSON.stringify(S(q, r)));
+  for (const r of ['Il libro dice 25 lire a testa, quindi con 40 soldati la paga cresce [p. 10].', 'Con 40 soldati, secondo il libro, ognuno riceve 25 lire [p. 10].', 'Il libro non dice 40: parla di 25 lire a testa [p. 10].', 'Tu scrivi 40, il libro dice 25 lire [p. 10].']) { const x = S('e con 40 soldati?', r); t(x.esito === 'libro' && /Dal tuo messaggio, non dal libro: 40\.$/.test(x.testo), 'il caso dello studente accanto al libro resta: ' + r + ': ' + JSON.stringify(x)); }
+  // il riquadro non cita mai il libro come fonte, e non dice che il libro non ne parla
+  const F = f => M._.assente({ esito: 'manca', testo: 'x' }, { fuori: f }, C(l, 'chi ha inventato la bussola?')).fuori || '';
+  for (const f of ['Secondo il libro è 8890 (p. 10).', 'Il libro dice che sono 8890.', 'Sono 8890, come scrive il tuo manuale.', 'A pagina 10 si legge 8890.', 'According to the book it is 8890.']) t(F(f) === '', 'riquadro che cita il libro: non esce: ' + f + ' → ' + F(f));
+  t(F('La inventarono i cinesi. Il libro lo conferma a pagina 10.') === 'La inventarono i cinesi.', 'cade solo la frase che cita il libro'); t(F('Nel libro non se ne parla, ma la inventarono i cinesi.') === 'La inventarono i cinesi.', 'via «nel libro non se ne parla, ma»: resta la risposta: ' + F('Nel libro non se ne parla, ma la inventarono i cinesi.'));
+  for (const f of ['Il libro di Darwin uscì nel 1859.', 'La inventarono i cinesi, poi arrivò in Europa.', 'Il principio attivo è lo stesso.']) t(F(f) === f, 'il riquadro resta com’è: ' + f + ' → ' + F(f));
+}
 { // senza chiave
   const p = M.passaggio('come funziona la deriva mobile nei fondali bassi?', C(NAVI, '').libro); t(p?.p.s === '61' && /fondali bassi/.test(p.t), 'il passaggio del libro');
   t(M.passaggio('chi ha inventato la bussola magnetica?', C(NAVI, '').libro) === null, 'argomento che non c’è: niente passaggio');
