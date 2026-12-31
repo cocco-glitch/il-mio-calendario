@@ -112,14 +112,16 @@ const ChiediLezione = (() => {
     return p.replace(G, () => c[k] === c[++k] ? '' : ' ' + c[k - 1]);
   }).join('\n\n');
   // ---- conti: si rifanno con la calcolatrice dell'app (Calcolo, senza eval). Regole sulla scrittura di un conto, per ogni materia ----
-  const CIFRE = '⁰¹²³⁴⁵⁶⁷⁸⁹', piatto = (x: string) => x.replace(CIT, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, y => y.replace(/\D/g, '')).replace(/[⁻⁰¹²³⁴-⁹]+/g, y => '^' + [...y].map(z => z === '⁻' ? '-' : CIFRE.indexOf(z)).join(''));
+  const CIFRE = '⁰¹²³⁴⁵⁶⁷⁸⁹', piatto = (x: string) => x.replace(CIT, '').replace(/[−–—]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, y => y.replace(/\D/g, '')).replace(/[⁻⁰¹²³⁴-⁹]+/g, y => '^' + [...y].map(z => z === '⁻' ? '-' : CIFRE.indexOf(z)).join(''));
   /** «12 / √36 = 2»: il conto, «circa», il risultato, la percentuale. Non «s / √36 = 2», né «= 12 / 6» o «= 3 milioni» («3 milligrammi» sì). */
   const CONTO = /(?<![\p{L}\d.,])(?<![(√^*/+-]\s*)([\d(√][\d.,\s()√%^*/+-]*)(=|≈)\s*(circa\s+)?(-?\d+(?:[.,]\d+)*(?:\s*\*\s*10\^-?\d+)?)(%?)(?![.,]?\d|\s*[*/^]|\s*[+-]\s*[\d(√]|\s*(?:mil(?!li(?!on))|thou|bil|resto))/giu;
   /** «1.250» si legge in due modi: valgono tutti e due. «4 / 2·10^-4» divide per tutto il numero. */
   const sciolto = (z: string) => z.replace(/(?<![\d.,])([1-9]\d{0,2})[.,](?=\d{3}(?!\d))/g, '$1'), fa = (z: string) => [z, sciolto(z)].flatMap(y => { try { return [Calcolo.valuta(y.replace(/(?<![\d.,^]|\^-)(\d+(?:[.,]\d+)*)\s*\*\s*(10\^-?\d+)/g, '($1*$2)'))]; } catch { return []; } });
+  /** I numeri con la virgola; con due separatori («1.250,5», «1,250.5») senza le migliaia. */
+  const virgole = (x: string) => x.replace(/\d+(?:[.,]\d+){2,}/g, y => Numeri.numeri(y)[0].l[0]).replace(/\./g, ',');
   /** 31/12 (N83, B): «2 × 39,10 = 78,2», il conto rifatto dall'app con la virgola, letto nel modo che dà `v`. `r` = `v`, o `v` in percentuale; `n` = come lo scrive la risposta: «≈» se arrotonda, e il segno è quello del conto. */
-  const riga = (e: string, v: number, r: number, n: string) => (fa(e)[0] === v ? e : sciolto(e)).replace(/\s/g, '').replace(/(?<=[\d)%])[*/+-]/g, ' $& ').replace(/(?<=\/ )[\d.,]+ \* 10\^-?\d+/g, '($&)').replace(/\*/g, '×').replace(/\./g, ',').replace(/sqrt/g, '√').replace(/\^-?\d+(?![\d,])/g, x => x.slice(1).replace(/./g, c => CIFRE[+c] || '⁻'))
-    + (Numeri.numeri(n)[0].l.some(y => Math.abs(+y) === +Math.abs(r).toFixed(9)) ? ' = ' : ' ≈ ') + (r < 0 ? '-' : '') + n.replace('-', '') + (r === v ? '' : '%');
+  const riga = (e: string, v: number, r: number, n: string) => virgole(fa(e)[0] === v ? e : sciolto(e)).replace(/\s/g, '').replace(/(?<=[\d)%])[*/+-]/g, ' $& ').replace(/(?<=\/ )[\d.,]+ \* 10\^-?\d+/g, '($&)').replace(/\*/g, '×').replace(/sqrt/g, '√').replace(/\^-?\d+(?![\d,])/g, x => x.slice(1).replace(/./g, c => CIFRE[+c] || '⁻'))
+    + (Numeri.numeri(n)[0].l.some(y => Math.abs(+y) === +Math.abs(r).toFixed(9)) ? ' = ' : ' ≈ ') + (r < 0 ? '-' : '') + (Numeri.numeri(n)[0].l[1] ? n : virgole(n)).replace('-', '') + (r === v ? '' : '%');
   /** `n` arrotonda `v`: mezza unità dell'ultima cifra e mai più del 15% («1» non è 1,41); con «circa» basta il 5%. */
   const torna = (v: number, n: string, circa = false) => Numeri.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
   /** 23/12 (attacco di D): ciò che una frase nega non è detto. Via dal «non» alla fine dell'inciso («non meno di 30» resta detto) e «30 è sbagliato». */
@@ -160,12 +162,20 @@ const ChiediLezione = (() => {
       const chiesti = valori([domanda, ...scambi.map(x => x.q)].join('\n')), dati = (e: string) => Numeri.numeri(e.replace(/(\([^()]+\))\s*\/\s*(\d+)(?![\d.,])/g, (x, a: string, n: string) => a.split('+').length === +n ? a : x).replace(/([*/])\s*1000(?![\d.,])|(?<![\d.,])1000\s*(?=[*/])/g, '$1 ')).filter(n => !/^(?:1|2|100)$/.test(n.n) || chiesti.has(n.n));
       if (pezzi.some(e => dati(e).every(n => forme(n).some(y => noti.has(y)) || K.some(k => torna(k.v, n.n))) && (dati(e).length || noti.has('100') && e.includes('100')))) for (const e of pezzi) for (const v of fa(e)) if (dati(e).length !== 1 || !torna(v, dati(e)[0].n)) { K.push({ e, v }); if (PER100.test(e) || diP(e.split('/')[0])) perc.push(v); }
     }
+    // il conto dà 500 e la risposta scrive «-500» o «meno 500»: è un'altra risposta. Vale solo il meno scritto («cala di 50» no), se nessun conto dà meno e il numero col meno non è nelle pagine o nella domanda; «fra -2 e 2» sì
+    const vale = (k: typeof K[0], n: typeof miei[0]) => pct(n) ? cento(k.e, k.v) : k.v;
+    for (const n of Numeri.negativi(t)) {
+      const k = K.filter(k => torna(vale(k, n), n.n));
+      if (k[0] && k.every(k => k.v > 0) && !Numeri.negativi(tutte).some(y => y.l[0] === n.l[0]) && !miei.some(m => '-' + m.n === n.n && /^\S+ (?:e|a|o|and|to|or) \+?$/.test(t.slice(m.i, n.i) + t.slice(n.i, m.i)))) return { si: '', no: 'il conto «' + k[0].e + ' = ' + n.n + '» non torna: fa ' + Calcolo.formatta(k[0].v) };
+    }
     const esiti = new Set<string>(), rifatti: string[][] = [];
     for (const k of K.reverse()) {   // dall'ultimo: vale il conto che dà un numero della risposta, o un passaggio di un conto che vale
-      const vale = (n: typeof miei[0]) => pct(n) ? cento(k.e, k.v) : k.v, n = miei.filter(n => torna(vale(n), n.n)), x = n[0] || Numeri.numeri(si.join(' ; ')).find(n => torna(k.v, n.n));
+      const n = miei.filter(n => torna(vale(k, n), n.n)), x = n[0] || Numeri.numeri(si.join(' ; ')).find(n => torna(k.v, n.n));
       if (x) { si.push(k.e, ...n.map(n => n.n)); for (const y of n) esiti.add(y.n); 
-        // «3.750» nella risposta è 3750: il conto letto come 1,25 × 3 dà le stesse cifre, ma la riga sarebbe falsa
-        const r = n[0] ? vale(x) : k.v; if (!gia.has(x.n) && (!x.l[1] || torna(r, String(+x.n.replace(/\./g, '').replace(',', '.'))))) { gia.add(x.n); rifatti.push([x.n, k.e, riga(k.e, k.v, r, n[0] ? x.n : Calcolo.formatta(r))]); } }
+        // 31/12 (prova di D): «183,006» è 183 virgola 006. Il conto letto con 4713 al posto di 4,713 dà le stesse cifre, ma la riga sarebbe falsa. Con «3.750» il punto può essere di tutti e due: se il
+        // conto torna in tutti e due i modi, niente riga
+        const r = n[0] ? vale(k, x) : k.v, pari = (y: string) => (v: number) => Math.round(v / +y) ** 2 === 1;
+        if (!gia.has(x.n) && (!x.l[1] || (/,/.test(x.n) ? pari(x.l[1])(r) : pari(x.l[0])(r) && !fa(k.e).some(pari(x.l[1]))))) { gia.add(x.n); rifatti.push([x.n, k.e, riga(k.e, k.v, r, n[0] ? x.n : Calcolo.formatta(r))]); } }
     }
     const num = (x: string) => +Numeri.numeri(x)[0].l[0], ha = (x: string, l: Set<string>) => [...valori(x)].some(y => l.has(y)), di = (x: string[] | null) => valori((x || []).join(' ; '));
     // chi ha detto per primo un numero: il libro, Wind (già controllato) o lo studente
