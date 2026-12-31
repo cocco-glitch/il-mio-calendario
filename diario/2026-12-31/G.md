@@ -37,3 +37,6 @@
 
 ## 11:22Z
 - 11:22Z G: foto con le flashcard accese. f5cdbd81 fermata dal pre-push e corretta, 1c031a01 in spinta.
+
+## 11:48Z
+- 11:48Z G: 1c031a01, 186 prove verdi. Aspetta la testa di C per l'unione.
