@@ -78,3 +78,6 @@
 
 ## 16:03Z
 - 16:03Z F: be668ed1, «micro- oèdema» ora si ricompone. Controllo completo rifatto.
+
+## 16:32Z
+- 16:32Z F: be668ed1, 218 prove verdi. Aspetta solo l'utente, D e la CI.
