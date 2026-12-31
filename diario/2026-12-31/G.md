@@ -13,3 +13,6 @@
 
 ## 10:22Z
 - 10:21Z G: capitolo nel secondo libro da 0 a 2.541 su 2.584. Una prova resa più severa. Patch a C per uscire con N78.
+
+## 10:25Z
+- 10:24Z G: 73848ccf in locale; B chiede la cura di «Question» e il passaggio del codice solo da GitHub o per messaggio.
