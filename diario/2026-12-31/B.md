@@ -208,3 +208,6 @@
 
 ## 21:11Z
 - UTENTE: vuole lo schizzo della mappa generale. Lo disegna F mentre aspetta il main nuovo.
+
+## 21:12Z
+- UTENTE: non coinvolgere G. Schizzo degli argomenti a E, bussola a F.
