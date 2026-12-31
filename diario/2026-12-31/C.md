@@ -139,3 +139,6 @@
 
 ## 19:52Z
 - 19:52Z C: 94f365d6. D segnala N91: carte che spariscono dal mazzo dopo «(altra versione)», recuperabili.
+
+## 19:53Z
+- 19:53Z C: 4 su 4, causa trovata, cura non ancora scritta. Si aspettano le soglie di D.
