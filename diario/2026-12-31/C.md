@@ -31,3 +31,6 @@
 
 ## 11:17Z
 - 11:17Z C: i tre difetti di D sono curati, pre-push ripartito. La prova dei due dispositivi è rossa sull'app di oggi e verde sulla nuova.
+
+## 11:23Z
+- 11:23Z C: pre-push fermato dopo 2 minuti da tre prove brevi, corretto. 65 prove vicine su 65, pre-push completo ripartito.
