@@ -317,7 +317,7 @@ function htmlLettura(t: string): string {
 function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = false): void {
   const ap = a ? { ...a } : Appunti.nuovo(extra);
   let cambiato = false;
-  const v = visore(a ? '📝 Appunto' : '📝 Nuovo appunto', () => { document.body.classList.remove('mano-pieno'); if (cambiato) fine(); else if (a) chiediDrive(Stato.prendi<Appunto>(ap.id) || ap); disegna(); });
+  const v = visore(a ? '📝 Appunto' : '📝 Nuovo appunto', () => { document.body.classList.remove('mano-pieno'); if (cambiato) fine(); else { const x = a && Stato.prendi<Appunto>(ap.id); if (x) chiediDrive(x); } disegna(); });   // N95: appena eliminato non si chiede
   const titolo = h('input.appunto-titolo', { type: 'text', placeholder: 'Titolo', 'aria-label': 'Titolo dell’appunto', value: ap.titolo }) as HTMLInputElement;
   // v0.60 (N2): lo step si sceglie da un elenco (il numero nel titolo resta solo come scorciatoia)
   const passi = Appunti.passiCollegabili();
