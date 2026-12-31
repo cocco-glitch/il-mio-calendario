@@ -74,3 +74,6 @@
 
 ## 12:06Z
 - 12:06Z D: giudici79.py, sha256 a1f2ba9cff37f042575851d9ac31bb7ad219351c654ed6e848af9a1071ecf8e8, verificato da B. 10 domande per richiesta. Fermarsi se «conta» supera 150.000 token per giudice.
+
+## 12:26Z
+- 12:25Z D: la ricerca di Wind passa. La riga del conto può scrivere uguaglianze false. Trovato online un difetto sul segno meno.
