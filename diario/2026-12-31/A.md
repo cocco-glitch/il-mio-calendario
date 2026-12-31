@@ -26,3 +26,6 @@
 
 ## 11:13Z
 - 11:13Z A: N83 e0e9c135 in spinta. Numero dello studente senza pagina, citazione sulla prova giusta, pagine tagliate riprese al secondo giro.
+
+## 11:17Z
+- 11:16Z A: 66b21e54 in spinta. Due difetti trovati nella frase citata: non sempre copiata parola per parola, e troppo lunga. Curati.
