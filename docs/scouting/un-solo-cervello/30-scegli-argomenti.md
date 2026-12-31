@@ -36,7 +36,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 
 ## La vista vera (31/12, sessione E)
 
-`vista-n93/n93-vista.patch` si applica sopra le due patch di C per N93 (base `549474a8`): vista, prova `test/scegli_vista.py`, voce del tutorial `sceglitu`, riga in NOVITA, elenco di `test/tutti.sh`. La patch serve solo a passare il codice: tolta quando è unita. Foto: `vista-n93/iphone.jpg`, `vista-n93/ipad.jpg`.
+`vista-n93/n93-vista.patch` si applica sopra le tre patch di C per N93 (base `549474a8`): vista, prova `test/scegli_vista.py`, voce del tutorial `sceglitu`, riga in NOVITA, elenco di `test/tutti.sh`. La patch serve solo a passare il codice: tolta quando è unita. Foto col layout nuovo acceso e titoli OpenStax: `vista-n93/iphone.jpg`, `ipad.jpg`, `ingressi.jpg`.
 
 **Misure** (Chromium, 80 schermate: 320, 360, 820 e 1180 px, chiaro e scuro, testo 1 e 1,3, 1, 2, 3 e 6 materie; 300 argomenti con CPU 4×)
 
@@ -45,16 +45,19 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 | Apertura | 48 ms | 1 s |
 | Tocco su un argomento / un capitolo | 22 / 40 ms | 100 ms |
 | Con «Fuori» (135 righe): argomento / capitolo | 38 / 73 ms | 100 ms |
-| `scegli-argomenti.js` gzip | 8.774 B (conti 2.175, stile circa 1.090, vista il resto) | 5.120 B: **non ci sta** |
+| `scegli-argomenti.js` gzip | 8.866 B | 8.960 B (sì di B) |
 | Somma delle ore dopo ogni tocco: 200 sequenze da 20 tocchi, da 1 a 6 materie | 0 sbagliate su 4.000 | 0 |
-| `aiuti.js` gzip | 12.776 B | 12.800 B |
+| `aiuti.js` gzip | 12.769 B | 12.800 B |
+| `app.js` / `studio-rami.js` | +75 B / 6.354 B | 303 KB / 6.400 B |
 
 **Cosa si risparmia togliendo** (B gzip): «Sposta qui» 139, avviso sugli iniziati 90, avviso sulla lezione fatta 65, parti uguali 56, ricerca 47, media dei 7 giorni 42. Tutte insieme circa 440: si resterebbe sopra 8,2 KB.
+
+**Ingresso in Studio.** Layout nuovo: riquadro «Scegli tu gli argomenti / Che cosa resta nel piano» in «Il piano»; layout di sempre: pulsante sotto l'andamento del piano. Va in evidenza (in cima a Studio, o pulsante pieno) con l'esame entro 14 giorni e attività rimaste indietro.
 
 **Diverso dallo schizzo**
 - Le ore vanno a mezz'ore; «−» e «+» muovono un'ora, o mezza se è ciò che manca o avanza. «Avanti» è spento finché la somma non torna, e la differenza è scritta.
 - «Annulla» sparisce al tocco successivo: se restava, riportava indietro anche le scelte fatte dopo.
-- Gli elenchi sono quattro (c'è «Entrano solo in parte») e hanno lo stesso formato, per materia e capitolo, senza i minuti di ogni argomento.
+- Gli elenchi sono quattro (c'è «Entrano solo in parte») e hanno lo stesso formato, per materia e capitolo, coi minuti solo in «Scelti ma non entrano».
 - Uscire dopo aver toccato qualcosa chiede: «Uscire senza confermare?» / «Le scelte fatte qui si perdono, il piano resta com’è.»
 - Frase finale senza numero: «Gli argomenti già finiti non sono in elenco e non cambiano.»
 
@@ -65,7 +68,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 - «Cambiano: Biologia da 13 a 15 ore, Fisica da 12,5 a 14 ore.» quando le ore per materia le cambia l'app.
 - «Resta mezz’ora da dividere per andare avanti»; «Hai diviso 40 ore: togline 1,5 per andare avanti».
 - «(prima servirebbe …)» accanto a chi ha un argomento di base rimasto fuori.
-- «Negli ultimi 7 giorni hai studiato in media N ore al giorno.», solo se c'è una misura.
+- «Negli ultimi 7 giorni l’app ha misurato in media N ore al giorno.», solo se c'è una misura.
 - «È la tua scelta di prima: correggila.»; «Non trovano posto nel calendario»; «Li ritrovi in «Ricalcola» quando vuoi».
 
 **Non provato:** Safari, VoiceOver, iPad vero, suite intera.
