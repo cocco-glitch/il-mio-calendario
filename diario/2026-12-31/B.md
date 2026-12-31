@@ -186,3 +186,7 @@
 
 ## 20:38Z
 - UTENTE: «sono rimaste indietro e si approvo». Cinque giorni di arretrato a 11 giorni dall'esame: serve un «Ricalcola» fatto bene.
+
+## 20:47Z
+- UTENTE: 6–8 ore vere al giorno; vuole scegliere a mano che cosa resta. «Ricalcola» oggi lascia fuori 192 argomenti.
+- B → C, G, A: logica, schizzo e abbinamento al programma. La scala si ferma.
