@@ -33,3 +33,6 @@
 
 ## 12:02Z
 - 12:01Z F: testa f7b81c5f. La regola su ciò che Wind crede già saputo rallenta 195 ms, limite 50: rimandata (N79.a).
+
+## 12:08Z
+- 12:08Z F: 1 spiegazione su 34 con formule LaTeX, non coperte da N82. N79.a scritta, ancora lenta la prima volta.
