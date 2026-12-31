@@ -77,9 +77,13 @@ with sync_playwright() as p:
     au = pg.locator('.qp .voce-lista', has_text='Automatica'); au.wait_for()
     t = au.evaluate('e => e.textContent')   # textContent: il foglio entra con un'animazione
     ok('nell’indice' in t, 'Automatica: titolo non identico, cerca l’argomento nell’indice dei libri (%s)' % t)
-    au.click(); pg.locator('.qp-indice').wait_for()
-    ok(pg.get_by_label('Cerca nell’indice del libro').input_value() == 'Replicazione del DNA' and pg.locator('.qp-indice .voce-lista').count() == 1 and pg.locator('.foglio', has_text='Crea un quiz').count() == 0,
-       'Automatica: capitolo già filtrato, niente modulo «Crea un quiz»')
+    au.click(); pg.locator('.qp-vicini').wait_for()
+    # 31/12 (N74.a): titolo non identico → non si sceglie da soli: il capitolo giusto primo fra i vicini, l'avviso, l'indice intero sotto
+    ok(pg.locator('.qp-vicini .voce-titolo').all_inner_texts() == ['2.1 Replicazione del DNA · Biologia ' + x for x in ('bm', 'bi', 'bv')] and pg.locator('.qp-indice:not(.qp-vicini) .voce-lista').count() == 3
+       and 'Non sono sicuro di quale capitolo parla di «Replicazione semiconservativa del DNA»' in pg.locator('.qp').inner_text() and pg.get_by_label('Cerca nell’indice del libro').input_value() == '' and pg.locator('.foglio', has_text='Crea un quiz').count() == 0,
+       'Automatica: capitolo giusto in cima, avviso e indice intero sotto, niente modulo «Crea un quiz»')
+    pg.locator('.qp-vicini .voce-lista').first.click(); pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for(); t = pg.locator('.qp').inner_text()
+    ok('bm.pdf pp. 8–13' in t.replace('\n', ' '), 'toccando il primo vicino: conferma con le pagine del suo libro (%s)' % t.replace('\n', ' ')[:160])
 
     # 5. Intervento 5: un PDF del piano fuori dalla Biblioteca ci entra e usa lo stesso lettore d'indice (mai righeIndice sul PDF)
     r = pg.evaluate("""async (a) => { await PdfCache.conserva('locale-fuori', new Uint8Array(a), 'fuori');

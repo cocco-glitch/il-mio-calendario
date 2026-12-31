@@ -12,6 +12,7 @@ const QuizPiano = (() => {
   /** Le etichette di pagina del PDF; in Claude, oltre 10 MB, dai blocchi (PdfPezzi); senza blocchi null. */
   async function etichettePdf(b:Promise<FilePdf>,p:PdfLibro):Promise<Array<string|null>|null>{const et=async(d:Awaited<ReturnType<typeof TestoPdf.apri>>)=>{try{return await d.getPageLabels();}catch{return null;}};return b.then(x=>TestoPdf.con(x,et),async()=>{const pz=await paginaAPezzi(p,1);return pz?et(pz.doc):null;});}
   const MAX_PAGINE = 40, misure = new WeakMap<object, MappaPag | null>();
+  const nudo = (t: string) => t.replace(/^\s*[\d.]+\s*/, '');   // titolo senza il numero del capitolo
   const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
   // U-052 (R10): l'unica sorgente; la materia si riconosce anche tra codice e nome (prima «FIS» ≠ «Fisica»: tutti i libri)
   const libriDi = (m: string) => { const t = libriScelta({ materia: m }), s = t.filter(l => stessaMateria(l.materia, m)); return s.length ? s : t; };
@@ -47,11 +48,9 @@ const QuizPiano = (() => {
     // 17/12: il PDF della Biblioteca anche se il piano lo conosce con un altro id
     // anche dall'indice: pagine stampate → PDF. 26/12: libro o parte che non c'è più = niente proposta (diceva «Indice» e poi si fermava): si sceglie dall'indice dei libri, o a mano
     if (u && u.fileId && u.pagine) { const t = trattoUnita(p, u as Required<UnitaAI>); return t.id === 'indice' ? null : { titolo: u.titolo, tratti: [t] }; }
-    const t = nq(tit);
-    for (const l of libriDi(mat)) {
-      const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
-      const f = i >= 0 ? daVoceIndice(l, i) : null; if (f) return f;
-    }
+    // N74.a: titolo identico (senza numero, maiuscole, accenti, punteggiatura), anche corto («DNA»); se ce l'hanno in più d'uno si sceglie dall'indice
+    const id = (x: string) => nq(nudo(x)).replace(/[^\p{L}\d]+/gu, ' ').trim(), t = id(tit), ug = t ? libriDi(mat).flatMap(l => (l.indice || []).flatMap((x, i) => id(x.capitolo) === t ? [{ l, i }] : [])) : [];
+    if (ug.length === 1) return daVoceIndice(ug[0].l, ug[0].i);
     return null;
   }
   async function testo(t: TrattoQuiz[], passo: (s: string) => void): Promise<string> {
@@ -177,24 +176,27 @@ const QuizPiano = (() => {
       if (typeof IndiceArgomenti === 'undefined') { void prova(() => caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined').then(() => indice(argomento))); return; }
       svuota(corpo);
       const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });   // U-156: argomento non trovato, detto (sparisce cambiando libro o ricerca)
-      const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
-      const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } }) as HTMLInputElement;
-      // parole dell'argomento (≥ 4 lettere): il capitolo che le contiene tutte, se no quello con più parole in comune
-      const parole = nq(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
-      if (parole.length) { const l0 = ls.find(x => x.id === sel.value)!, punti = (t: string) => parole.filter(w => nq(t).includes(w)).length;
-        const best = l0.indice!.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
-        if (best.i >= 0) cerca.value = l0.indice![best.i].capitolo.replace(/^\s*[\d.]+\s*/, '');
-        else nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice o cerca un’altra parola.'; }
+      const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]), primo(ls), () => { via(); });
+      const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => via() }) as HTMLInputElement;
+      const vicini = h('div'), via = () => { nota.textContent = ''; svuota(vicini); disegna(); };
+      const riga1 = (l: LibroRec, i: number, nome = '') => { const x = l.indice![i]; return voce(x.capitolo + nome, pagineArgomento(l.indice!, i, IndiceArgomenti.fine(l.indice!, i), l), () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f);
+        // R3: niente più «riprova» che riporta alla stessa domanda: si passa alle pagine scelte a mano, con lo stesso libro
+        else { manuale(l.id); stato.textContent = 'Non trovo nel PDF le pagine di «' + x.capitolo + '»: scrivi da quale a quale pagina.'; } })); };
+      // N74.a: capitolo sicuro → già cercato, nel suo libro; se no i più vicini in alto e sotto l'indice intero, mai una riga sola che può essere sbagliata
+      if (argomento) { const { sicuro, v } = IndiceArgomenti.vicini(argomento, ls), dove = nomiLibri(ls);
+        if (v.length) sel.value = v[0].l.id;
+        if (sicuro) cerca.value = nudo(v[0].l.indice![v[0].i].capitolo);
+        else nota.textContent = v.length ? 'Non sono sicuro di quale capitolo parla di «' + argomento + '»: in alto i più vicini, sotto tutto l’indice.'
+          : 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice o cerca un’altra parola.';
+        if (!sicuro && v.length) vicini.append(h('div.gruppo.qp-indice.qp-vicini', null, v.slice(0, 4).map(x => riga1(x.l, x.i, ls.length > 1 ? ' · ' + dove(x.l) : '')))); }
       function disegna(): void {
         const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
-        lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
-          .map(({ x, i }) => voce(x.capitolo, pagineArgomento(l.indice!, i, IndiceArgomenti.fine(l.indice!, i), l), () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f);
-            // R3: niente più «riprova» che riporta alla stessa domanda: si passa alle pagine scelte a mano, con lo stesso libro
-            else { manuale(l.id); stato.textContent = 'Non trovo nel PDF le pagine di «' + x.capitolo + '»: scrivi da quale a quale pagina.'; } }))));
+        lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q))
+          .sort((a, b) => +(nq(nudo(b.x.capitolo)) === q) - +(nq(nudo(a.x.capitolo)) === q)).map(({ i }) => riga1(l, i)));
         if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
-      corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, lista, stato); disegna();
+      corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, vicini, lista, stato); disegna();
     }
     function manuale(scelto?: string): void {
       const ls = libriDi(mat); if (!ls.length) { aggiungi(); return; }
