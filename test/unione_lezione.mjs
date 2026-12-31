@@ -13,8 +13,8 @@ function storia(seme, disp, comune) {
   // come Stato.unisci: a parità di data vince la stessa copia ovunque (StatQC.scelta); l'unione riparte con +1 solo se è diversa da ciò che è arrivato e non più nuova (StatQC.riparti)
   const canon = x => JSON.stringify(x, (_, y) => y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => a < b ? -1 : 1)) : y), senza = x => canon({ ...x, updatedAt: 0 });
   const unisci = (mia, altra) => { const pari = mia.updatedAt === altra.updatedAt, nuovo = pari ? canon(altra) > canon(mia) : altra.updatedAt > mia.updatedAt, [v, a] = nuovo ? [altra, mia] : [mia, altra], u = cp(UnioneLz.unisci(cp(v), cp(a)) || v);
-    return u.updatedAt > altra.updatedAt || senza(u) === senza(altra) ? u : { ...u, updatedAt: altra.updatedAt + 1 }; };
-  const sync = d => { if (drive) D[d] = unisci(D[d], drive); const era = drive && senza(drive); drive = cp(D[d]); return era !== senza(drive); };
+    return u.updatedAt > altra.updatedAt || JSON.stringify({ ...u, updatedAt: 0 }) === JSON.stringify({ ...altra, updatedAt: 0 }) ? u : { ...u, updatedAt: altra.updatedAt + 1 }; };
+  const sync = d => { if (drive) D[d] = unisci(D[d], drive); const era = drive && drive.updatedAt; drive = cp(D[d]); return era !== drive.updatedAt; };   // la data: come nell'app, una riscrittura che cambia solo l'ordine delle chiavi conta
   // «Fine» (Lezioni.consegna): manda alla scheda gli esiti oltre `inviati`. Qui con la rete: sincronizza prima e dopo
   const fine = d => { sync(d); for (const q of D[d].schermate[0].domande) { const k = (q.esiti || []).slice(q.inviati || 0).length; if (k) reg.set(q.q, (reg.get(q.q) || 0) + k); q.inviati = (q.esiti || []).length; } D[d].updatedAt = ++t; sync(d); };
   const passi = 4 + Math.floor(r() * 12);

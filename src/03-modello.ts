@@ -920,7 +920,7 @@ const UnioneLz = {
   tm: (s: SchermataLezione) => (s.modello ? { testo: s.testo, modello: s.modello } : { testo: s.testo }),
   domanda(v: DomandaLezione, a: DomandaLezione): DomandaLezione {
     // 23/12: una risposta annullata conta come data, se no la copia che l'ha ancora la riporterebbe; a parità vale chi ha annullato
-    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...o, ...b };
+    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...b, ...o, ...b };   // chiavi nell'ordine di chi vince: se cambia solo l'ordine, i dispositivi si riscrivono senza fine (D, 31/12)
     if (o.ripara && !b.ripara) { r.ripara = o.ripara; if (o.rmod) r.rmod = o.rmod; }
     if ((o.inviati || 0) > (b.inviati || 0)) r.inviati = o.inviati;
     return r;
@@ -930,7 +930,8 @@ const UnioneLz = {
   nate: (l: DomandaLezione[]) => l.filter(d => !d.tenuta),
   /** Le domande della copia che vince più quelle tenute e già risposte dell'altra (una risposta data non si butta mai: scelta dell'utente, 31/12; anche annullata, se no una terza copia riportava la risposta); la stessa in tutte e due si unisce, con la risposta. */
   tieni(b: DomandaLezione[], o: DomandaLezione[]): DomandaLezione[] {
-    return b.map(d => { const x = o.find(y => y.q === d.q); if (!x) return d; const z = UnioneLz.domanda(d, x); if (!d.tenuta) delete z.tenuta; return z; }).concat(o.filter(d => (d.tenuta || UnioneLz.arr(d.esiti).length || d.annulli) && !b.some(y => y.q === d.q)).map(d => ({ ...d, tenuta: 1 })));
+    const l = b.map(d => { const x = o.find(y => y.q === d.q); if (!x) return d; const z = UnioneLz.domanda(d, x); if (!d.tenuta) delete z.tenuta; return z; }).concat(o.filter(d => (d.tenuta || UnioneLz.arr(d.esiti).length || d.annulli) && !b.some(y => y.q === d.q)).map(d => ({ ...d, tenuta: 1 })));
+    return UnioneLz.nate(l).concat(l.filter(d => d.tenuta).sort((x, y) => x.q < y.q ? -1 : 1));   // in fondo, in ordine fisso: lo stesso esito in qualunque ordine si sincronizzi
   },
   domande(v: DomandaLezione[], a: DomandaLezione[]): DomandaLezione[] {
     if (!a.length) return v;
