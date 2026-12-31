@@ -1,7 +1,8 @@
 """31/12/2026 (N89.b): ciò che arriva da un altro dispositivo mentre qui si scrive nel richiamo di fine lezione o in una mappa. Due dispositivi a 360 px, IT e EN, due materie:
 - R richiamo rifatto qui, o scritto intanto sull'altro: il testo di prima resta nell'appunto, con quello nuovo; lo stesso testo salvato due volte non si raddoppia;
+- C le flashcard del richiamo di prima restano, col loro ripasso, senza doppioni;
 - F «Frase del legame» aperta mentre arriva un ramo: la frase si salva; M «Ricostruisci a memoria» aperto: il ramo arrivato non si perde;
-- E mappa eliminata sull'altro mentre qui è aperta: chiuderla non la fa ricomparire, e lo dice.
+- E mappa eliminata sull'altro mentre qui è aperta: chiuderla non la fa ricomparire, e lo dice; G se qui la si è cambiata, resta.
 Simulati: Google e Drive (test/drive_finto.py). Il foglio del richiamo si apre con la sua funzione (il percorso dal piano è in richiamo_lezione); scrivere e salvare sono i pulsanti veri."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -17,6 +18,7 @@ APRI = "t => caricaChunk('richiamo.js', () => typeof RichiamoFinale !== 'undefin
 TESTI = "() => Stato.tutti('appunto').filter(a => !a.deleted).map(a => a.testo)"
 MAPPA = "async ([t, a]) => { await Stato.salva({ id: 'mp', type: 'mappa', updatedAt: 0, titolo: t, nodi: [{ id: 'n1', t, padre: null }, { id: 'n2', t: a, padre: 'n1' }, { id: 'n3', t: 'Omega', padre: 'n1' }], legami: [] }); }"
 RAMO = "async t => { await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); const m = JSON.parse(JSON.stringify(Stato.prendi('mp'))); MappaModello.aggiungi(m, 'n1').t = t; await Stato.salva(m); }"
+CARTE = "() => Stato.tutti('carta').filter(c => !c.deleted && String(c.mazzo).startsWith('mz-ap-rich')).map(c => [c.f, c.r, (Stato.prendi('mem-cr-' + c.id) || {}).s || 0]).sort()"
 NODI = "() => { const m = Stato.prendi('mp'); return m && !m.deleted ? m.nodi.map(n => [n.t, n.rel || '']).sort() : null; }"
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -33,6 +35,11 @@ with sync_playwright() as p:
     for lin, (mat, tit, t1, t2, n2, n3, rel) in CASI.items():
         a, c = coppia(); richiamo(a, tit, t1); salva(a); richiamo(a, tit, t2); salva(a); r = a.evaluate(TESTI); ok(len(r) == 1 and t1 in r[0] and t2 in r[0], 'R %s: rifatto qui: restano i due testi' % lin, r)
         richiamo(a, tit, t2); salva(a); r = a.evaluate(TESTI); ok(len(r) == 1 and r[0].count(t2) == 1, 'R %s: lo stesso testo non si raddoppia' % lin, r); fine([a, c], 'R ' + lin)
+        # C le flashcard nate dal richiamo: quella di prima resta, con il suo ripasso; la stessa riga riscritta non fa una seconda carta
+        a, c = coppia(); q1, q2 = t1[:-1] + '? :: ' + n2, t2[:-1] + '? :: ' + n3; richiamo(a, tit, t1 + '\n' + q1); salva(a)
+        a.evaluate("async () => { const c = Stato.tutti('carta').find(c => String(c.mazzo).startsWith('mz-ap-rich')); await Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'cr:' + c.id, d: 5, s: 7, due: '2027-01-09', ultimo: '2027-01-02', n: 1, lapsi: 0, log: [] }); }")
+        richiamo(a, tit, t2 + '\n' + q2 + '\n' + q1); salva(a); sync(a); sync(c); att = sorted([[t1[:-1] + '?', n2, 7], [t2[:-1] + '?', n3, 0]]); r = [x.evaluate(CARTE) for x in (a, c)]; ok(r == [att, att], 'C %s: richiamo rifatto: la flashcard di prima resta col suo ripasso, nessun doppione' % lin, r)
+        richiamo(a, tit, t2 + ' bis'); salva(a); r = a.evaluate(CARTE); ok(r == att, 'C %s: rifatto senza righe carta: le due carte restano' % lin, r); fine([a, c], 'C ' + lin)
         a, c = coppia(); richiamo(a, tit, t1); richiamo(c, tit, t2); salva(c); sync(c); sync(a); r = a.locator('textarea[aria-label="Testo del richiamo"]').input_value(); ok(r == t1, 'R %s: l’arrivo non tocca ciò che si sta scrivendo' % lin, r)
         salva(a); sync(a); sync(c); r = [x.evaluate(TESTI) for x in (a, c)]; ok(r[0] == r[1] and all(t in ' '.join(r[0]) for t in (t1, t2)), 'R %s: arrivato mentre si scrive: restano i due, uguali ovunque' % lin, r); fine([a, c], 'R2 ' + lin)
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); a.locator('.mp-nodo', has_text=n2).click(button='right'); a.wait_for_function("() => { if (document.querySelector('dialog.dialogo-sfondo input')) return true; [...document.querySelectorAll('.lungo-voce')].find(x => /Frase del legame/.test(x.textContent))?.click(); return false; }", polling=300)   # il menu appena nato ignora il tocco che lo ha aperto
@@ -43,6 +50,10 @@ with sync_playwright() as p:
         sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]; ok(r[0] == r[1] == sorted([[tit, ''], ['Omega', ''], [n2, ''], [n3, '']]), 'M %s: ramo arrivato durante «Ricostruisci a memoria»: resta' % lin, r); fine([a, c], 'M ' + lin)
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a)
         a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached'); sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]; ok(r == [None, None], 'E %s: mappa eliminata altrove: non ricompare' % lin, r)
-        ok('eliminata da un altro dispositivo' in a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')"), 'E %s: e lo dice' % lin); fine([a, c], 'E ' + lin)
+        ok('Questa mappa non c’è più.' in a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')"), 'E %s: e lo dice' % lin); fine([a, c], 'E ' + lin)
+        # G eliminata altrove ma cambiata qui: ciò che si è scritto qui resta, su tutti e due
+        a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); a.locator('.mp-tela .mp-t', has_text=n2).first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable"); a.keyboard.type(n3)
+        c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a); a.keyboard.type(' x'); a.keyboard.press('Enter'); a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached')
+        sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]; ok(r[0] == r[1] and r[0] and [n3 + ' x', ''] in r[0], 'G %s: eliminata altrove e cambiata qui: resta, con ciò che si è scritto' % lin, r); fine([a, c], 'G ' + lin)
     b.close()
 srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)
