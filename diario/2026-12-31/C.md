@@ -112,3 +112,6 @@
 
 ## 18:21Z
 - 18:21Z C: 12 rossi prima, verde dopo. Resta una scelta dell'utente sulle risposte date prima.
+
+## 18:25Z
+- 18:25Z C: quiz e flashcard non perdono risposte. Un guasto simile letto nel foglio dei ripresi, in cura.
