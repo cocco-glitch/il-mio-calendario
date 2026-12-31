@@ -140,7 +140,7 @@ const segnoQz = (ok: boolean) => (ok ? SPUNTA_QZ : SPUNTA_QZ.replace('M4 10.5l4 
 const QuizApp = (() => {
   const L = ['A', 'B', 'C', 'D', 'E'];
   const esc = (s: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // v0.56.2: anche negli attributi
-  const fmt = (s: any) => esc(s).replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+  const fmt = (s: any) => formule(esc(s));
   const fmtQ = (s: string) => fmt(s).replace(/(…+|\.\.\.\.+)/g, '<span class="qz-buco">________</span>');
   const AVV_UNITA = 'Scrivi solo il numero, senza unità.';
   const mescola = <T>(a: T[]) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
