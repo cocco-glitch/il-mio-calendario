@@ -167,3 +167,6 @@
 
 ## 22:05Z
 - 22:05Z C: unione locale, un guasto con 0 ore trovato e corretto. Aspetta i ritocchi di E.
+
+## 22:05Z
+- 22:05Z C trova che il righello in Studio non conta gli argomenti fuori. Si corregge in N93.
