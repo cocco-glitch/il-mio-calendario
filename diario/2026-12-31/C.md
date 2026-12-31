@@ -109,3 +109,6 @@
 
 ## 17:51Z
 - 17:51Z C: aeb10a75, 223 prove verdi. Aspetta «Crea» online, poi CI e D.
+
+## 18:21Z
+- 18:21Z C: 12 rossi prima, verde dopo. Resta una scelta dell'utente sulle risposte date prima.
