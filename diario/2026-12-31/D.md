@@ -26,3 +26,6 @@
 
 ## 10:27Z
 - 10:26Z D: misura piena, una regressione fuori banca («Exercise»). Rifà il giro in pochi minuti quando G consegna.
+
+## 10:27Z
+- 10:27Z D: misura anche N84 su main e sulla testa. Il limite dentro Claude va scritto nella guida: chiesto a C.
