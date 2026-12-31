@@ -111,3 +111,6 @@
 
 ## 22:02Z
 - 22:02Z F: 80 letture verdi con la prova corretta; mancano la controprova e l'unione. Bussola scritta, da guardare.
+
+## 22:48Z
+- 22:48Z F: fd67e26d in locale, controllo completo in corso. Schizzo della bussola pronto, serve la pagina per l'utente.
