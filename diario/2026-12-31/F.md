@@ -5,3 +5,6 @@
 ## 09:59Z
 - 09:59Z F: preventivo corretto a 1,1 M (o 0,7 M). B: no, generazione e giudici su Groq, poi conferma piccola con Claude solo col sì dell'utente.
 - Precisazione di D: una domanda su un concetto già spiegato prima è a posto; si sposta o si scarta solo ciò che viene dopo o non c'è.
+
+## 10:16Z
+- 10:16Z F: N79 codice scritto e non spinto; banco Groq da scrivere, 100 richieste al giorno e 8.000 token al minuto per modello. Decisioni sul banco a D.
