@@ -4,3 +4,6 @@
 
 ## 10:01Z
 - 10:01Z C: bozza che funziona in locale, un'ora prima del previsto. B porta i testi all'utente.
+
+## 10:19Z
+- 10:18Z C: 31 argomenti e 496 domande in Chromium con AI e Drive simulati; una frase da approvare; spinta verso le 11:20Z.
