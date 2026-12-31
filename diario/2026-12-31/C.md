@@ -121,3 +121,6 @@
 
 ## 18:43Z
 - 18:43Z C: nessuna risposta persa e punteggio giusto anche se i dati cambiano da un altro dispositivo. Un difetto piccolo in lista per dopo l'esame.
+
+## 18:49Z
+- 18:49Z C: 4 rossi prima, verde ora. D rimisura; poi si aggiungono le risposte tenute.
