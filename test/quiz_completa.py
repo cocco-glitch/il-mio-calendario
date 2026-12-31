@@ -147,19 +147,40 @@ if __name__ == '__main__':
     A.evaluate(AVVIA, [pid, 'a', 1]); meta = len(tutte(A)); sync(A); sync(B); n, tot = B.evaluate(AVVIA, [pid, 'b', 0]); sync(B); sync(A); A.evaluate("() => ArchivioQuiz.migra()"); n2 = A.evaluate(AVVIA, [pid, 'a', 0])[0]; sync(A); sync(B)
     ok(7 < meta < tot and L(A) == L(B) and len(tutte(A)) == tot and n2 == 0, 'uno dopo l’altro: B fa solo le mancanti (%d, poi %d), A non rifà niente' % (meta, tot), [meta, tot, len(tutte(A)), len(tutte(B)), n, n2])
     ok(tutte(A)[:7] == primi and all(len(v) == 1 for v in A.evaluate(QUIZ, pid).values()), 'uno dopo l’altro: le 7 di prima in testa, un solo quiz'); A.context.close(); B.context.close()
+    # 5b2. insieme con Drive che funziona (soglia 78-5 di D): B parte mentre A lavora, un gruppo per volta a turno; al massimo un gruppo in più
+    drv = Drive(); A = dispositivo(b, BASE, drv); B = dispositivo(b, BASE, drv, 1); a_mano(A); a_mano(B)
+    for x in (A, B): x.evaluate(MOCK_CERVELLO)
+    sync(A); pid = A.evaluate(CREA, [1, 7, None])['id']; sync(A); sync(B); giri = 0
+    while giri < 8:
+        n = [x.evaluate(AVVIA, [pid, c, 1])[0] for x, c in ((A, 'a'), (B, 'b'))]; giri += 1
+        if n == [0, 0]: break
+    for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
+    ok(tot <= len(tutte(A)) <= tot + 6 and L(A) == L(B), 'insieme, con Drive in linea: al massimo un gruppo in più (%d su %d)' % (len(tutte(A)), tot), [len(tutte(A)), len(tutte(B)), giri]); A.context.close(); B.context.close()
     # 5c. Drive fermo prima di partire (scaduto, errore, muto): avviso e nessuna chiamata senza un tocco; fermo a metà: lo dice e continua
     drv = Drive(); A = dispositivo(b, BASE, drv); a_mano(A); A.evaluate(MOCK_CERVELLO); sync(A); pid = A.evaluate(CREA, [2, 7, None])['id']; sync(A)
     for come, js in (('errore', "Drive.sincronizza = async () => { Drive.cambia('errore', 'prova'); }"), ('accesso scaduto', "Drive.sincronizza = async () => { Drive.cambia('attesa', 'prova'); }"), ('nessuna risposta', "Drive.sincronizza = () => { Drive.cambia('incorso'); return new Promise(() => {}); }")):
         A.evaluate('() => { Drive.stato.ultimoSync = Date.now() - 7e5; Drive.cambia("ok"); ' + js + '; window.__chiamate = 0; }'); giornata(A, pid); A.locator('.gg-va .btn').click()
         d = A.locator('.dialogo'); visto = attesa(lambda: d.get_by_text('Non riesco a sincronizzare').wait_for(timeout=26000)); n = A.evaluate('() => __chiamate')
         d.get_by_role('button', name='Annulla', exact=True).click(); d.wait_for(state='detached'); ok(visto and n == 0 and A.evaluate('() => __chiamate') == 0 and A.locator('[data-giornata]').count() == 1, 'Drive fermo prima (%s): avvisa, 0 chiamate, «Annulla» non parte' % come, [visto, n])
+    # 31/12 (difetto trovato da D): Drive sano ma lento, lo stato passa da «attesa» a «in corso» e non si vede mai «ok»: 90 secondi (orologio finto) senza avviso; poi smette di riuscire: avviso fra 30 e 36 s
+    v = A.evaluate("""() => { const vero = Date.now; let t = vero(); Date.now = () => t; const falsi = []; let dopo = 0; Drive.stato.ultimoSync = t; Drive.cambia('ok'); CodaQuizUI.syncFerma();
+      for (let i = 1; i <= 60; i++) { t += 1500; Drive.cambia(i % 2 ? 'attesa' : 'incorso'); if (i % 5 === 0) Drive.stato.ultimoSync = t; if (CodaQuizUI.syncFerma()) falsi.push(i); }
+      while (!CodaQuizUI.syncFerma() && dopo < 90) { t += 1500; dopo += 1.5; Drive.cambia(dopo % 3 ? 'attesa' : 'incorso'); } Date.now = vero; Drive.stato.ultimoSync = vero(); Drive.cambia('ok'); return [falsi.length, dopo]; }"""); ok(v[0] == 0 and 30 <= v[1] <= 36, 'Drive lento ma sano: nessun avviso falso; se smette di riuscire, avviso dopo %s s' % v[1], v)
+    # 31/12 (difetto trovato da D): Drive funziona, ma al tocco una sync è già in corso, o sta per partire: nessun avviso
+    for come, js in (('già in corso', "Drive.stato.ultimoSync = Date.now() - 7e5; Drive.cambia('incorso'); Drive.sincronizza = async () => {}; setTimeout(() => { Drive.stato.ultimoSync = Date.now(); Drive.cambia('ok'); Drive.cambia('attesa'); }, 900);"), ('in partenza', "Drive.stato.ultimoSync = Date.now() - 6e4; Drive.cambia('attesa'); Drive.sincronizza = async () => {};")):
+        A.evaluate('() => { window.__p = null; ' + js + ' void CodaQuizUI.puoPartire().then(x => { window.__p = x; }); }'); ok(attesa(lambda: A.wait_for_function('() => window.__p !== null', timeout=8000)) and A.evaluate('() => window.__p') is True and not A.locator('.dialogo').count(), 'sync %s al tocco: parte senza avviso' % come)
+        A.evaluate("() => document.querySelectorAll('.dialogo-sfondo').forEach(x => x.remove())")
     A.evaluate("() => { Drive.sincronizza = async () => { Drive.stato.ultimoSync = Date.now(); Drive.cambia('ok'); }; IA.pianificaBudgetCaratteri = async () => ({ caratteri: 30000 }); IA.budgetComune = async () => null; window.__lento = 150; }"); A.locator('.gg-va .btn').click(); A.wait_for_function("() => __chiamate > 1"); prima = A.inner_text('[data-avanzamento] .msg2')
     A.evaluate("() => Drive.cambia('errore', 'prova')"); dice = attesa(lambda: A.wait_for_function("() => /Non riesco a sincronizzare: se generi anche/.test(document.querySelector('[data-avanzamento] .msg2')?.textContent || '')", timeout=8000))
     fin = attesa(lambda: attendi_async(A, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).every(l => l.stato === 'completato' && l.specifica.quantita > 7)", None, 60000)); ok('sincronizzare' not in prima and dice and fin, 'Drive fermo a metà: lo dice a schermo e finisce', [prima, dice, fin]); A.context.close()
     drv = Drive(); A = dispositivo(b, BASE, drv); B = dispositivo(b, BASE, drv, 1); a_mano(A); a_mano(B)
     for x in (A, B): x.evaluate(MOCK_CERVELLO)
-    pid = A.evaluate(CREA, [1, 7, None])['id']; A.evaluate("() => CodaQuiz.svuotaTutto()"); sync(A); sync(B); primi = tutte(A); A.evaluate(AVVIA, [pid, 'a', 0]); B.evaluate(AVVIA, [pid, 'b', 0]); fa, fb = tutte(A), tutte(B)
-    for x in (A, B, A, B): x.evaluate("() => ArchivioQuiz.migra()"); sync(x)
+    pid = A.evaluate(CREA, [1, 7, None])['id']; A.evaluate("() => CodaQuiz.svuotaTutto()"); sync(A); sync(B); primi = tutte(A)
+    for x in (A, B): x.evaluate("() => { window.__s = Drive.sincronizza; Drive.sincronizza = async () => { Drive.cambia('errore', 'prova'); }; }")
+    A.evaluate(AVVIA, [pid, 'a', 0]); B.evaluate(AVVIA, [pid, 'b', 0]);
+    for x in (A, B): x.evaluate("() => { Drive.sincronizza = window.__s; Drive.cambia('ok'); }")
+    fa, fb = tutte(A), tutte(B)
+    for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
     ids = {d[0] for d in tutte(A)}; ok(len(ids) == 7 + 2 * (tot - 7) and L(A) == L(B) and {d[0] for d in fa + fb} == ids and len({d[1] for d in tutte(A)}) == len(ids), 'insieme, senza vedersi: stesso elenco, nessuna domanda persa né doppia (%d)' % len(ids), [len(fa), len(fb), len(tutte(A)), len(tutte(B)), sorted(tutte(A)) == sorted(tutte(B)), L(A) == L(B), {d[0] for d in fa + fb} == ids, len({d[1] for d in tutte(A)})]); A.context.close(); B.context.close()
     # 6. layout nuovo: il giorno dice che c'è da preparare anche quando il quiz c'è ma è corto; completato, la riga se ne va
     c = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); c.add_init_script(MOCK_CERVELLO); c.add_init_script("localStorage.setItem('imc-rami', '1')"); c.route('https://**/*', lambda r: r.abort())

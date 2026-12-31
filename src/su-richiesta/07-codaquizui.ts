@@ -498,19 +498,26 @@ const CodaQuizUI = (() => {
   /** N78: i quiz degli altri dispositivi arrivano con la sincronizzazione (Drive, o la Nuvola dentro Claude: stessa funzione, stesso stato).
    *  Prima di spendere: allineati da meno di 10 minuti, o si sincronizza (al massimo 20 s), o decide l'utente. */
   const collegato = () => !!Drive.stato.email || IN_ARTEFATTO && Drive.stato.sync !== 'spento';
-  const allineato = () => !collegato() || Drive.stato.sync === 'ok' && Date.now() - Drive.stato.ultimoSync < 6e5;
+  /** Ferma davvero: errore, senza rete, o serve un accesso («attesa» con un messaggio). «attesa» senza messaggio = una modifica parte fra 3 secondi: normale. */
+  const bloccata = () => /errore|offline/.test(Drive.stato.sync) || Drive.stato.sync === 'attesa' && !!Drive.stato.messaggio;
   async function puoPartire(): Promise<boolean> {
-    if (!allineato()) {
-      const fine = Date.now() + 2e4; void Drive.sincronizza(false).catch(() => undefined);
-      do await new Promise(k => setTimeout(k, 200)); while (Drive.stato.sync === 'incorso' && Date.now() < fine);
-    }
-    return allineato() || await chiedi('Non riesco a sincronizzare: se hai già generato quiz su un altro dispositivo, qui non li vedo e li rifarei.', [{ testo: 'Genera lo stesso', valore: 'si' }]) === 'si';
+    const ora = Date.now(); if (!collegato() || Drive.stato.ultimoSync > ora - 6e5 && !bloccata()) return true;
+    return await sincronizzata(ora, 2e4) || await chiedi('Non riesco a sincronizzare: se hai già generato quiz su un altro dispositivo, qui non li vedo e li rifarei.', [{ testo: 'Genera lo stesso', valore: 'si' }]) === 'si';
+  }
+  /** Una sincronizzazione RIUSCITA da `dal` in poi; se non c'è la chiede e aspetta al massimo `ms`. 31/12 (difetti trovati da D): lo stato di adesso non basta, una sync
+   *  già in corso al tocco finisce e torna subito «attesa». Serve anche fra un gruppo e l'altro di «Completa», se no si guardano dati vecchi di un gruppo. */
+  async function sincronizzata(dal: number, ms: number): Promise<boolean> {
+    const fine = Date.now() + ms, fatta = () => !collegato() || Drive.stato.ultimoSync >= dal; if (fatta()) return true;
+    void Drive.sincronizza(false).catch(() => undefined);
+    do await new Promise(k => setTimeout(k, 200)); while (!fatta() && !bloccata() && Date.now() < fine);
+    return fatta();
   }
   /** La sincronizzazione si è fermata mentre si genera: un errore subito, un'attesa solo se dura (dopo ogni lotto è normale per qualche secondo). */
   let dalFermo = 0;
   function syncFerma(): boolean {
     if (!collegato() || Drive.stato.sync === 'ok') { dalFermo = 0; return false; }
-    dalFermo = dalFermo || Date.now(); return /errore|offline/.test(Drive.stato.sync) || Date.now() - dalFermo > 3e4;
+    dalFermo = Math.max(dalFermo || Date.now(), Drive.stato.ultimoSync);   // i 30 s dall'ultima riuscita: con Drive lento l'attimo in cui lo stato è «ok» non si vede mai
+    return /errore|offline/.test(Drive.stato.sync) || Date.now() - dalFermo > 3e4;
   }
   /** N78: minuti e token per `n` domande pronte, dai lavori veri di questo account (le misure stanno nei quiz della coda, gli ultimi 20); null se
    *  le domande misurate sono meno di 10. Token: solo se il fornitore li dichiara per tutte le chiamate contate. */
@@ -523,5 +530,5 @@ const CodaQuizUI = (() => {
     }
     return n > 0 && d >= 10 ? { richieste: Math.max(1, Math.round(n * c / d)), minuti: Math.max(1, Math.ceil(n * ms / d / 60000 / Math.max(1, IA.paralleli || 1))), token: dt >= 10 ? Math.round(n * tok / dt) : 0 } : null;
   }
-  return { apri, prosegui, stima, stimaLavoro, puoPartire };
+  return { apri, prosegui, stima, stimaLavoro, puoPartire, sincronizzata, syncFerma };
 })();

@@ -415,6 +415,8 @@ const CodaQuizRunner = (() => {
         return { esito: fatto ? 'completato' : 'checkpoint', lavoro: salvato };
       }
       // N78: un altro dispositivo ha già aggiunto le mancanti (arrivano con la sincronizzazione): non si paga un altro lotto
+      // prima si aspetta che il gruppo appena salvato sia partito e che siano arrivate le domande degli altri; se non riesce si continua, e lo schermo lo dice
+      if (l.specifica.serve && typeof CodaQuizUI !== 'undefined') await CodaQuizUI.sincronizzata((l.checkpoint || []).slice(-1)[0]?.salvatoIl || 0, 8000);
       if (l.specifica.serve && CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) + CodaQuizQualita.daAltri(l) >= Number(l.specifica.serve))
         return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(await CodaQuiz.basta(account, l.id, ora())) };
       let n = Math.max(1, grandezzaBatch(l) >> CodaQuiz.guasti(l)); const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
