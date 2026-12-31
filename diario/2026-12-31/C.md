@@ -79,3 +79,6 @@
 
 ## 14:44Z
 - 14:44Z C: si ferma da solo se la cartella non è sulla versione da pubblicare. Esce con le lezioni.
+
+## 14:44Z
+- Il primo salvataggio aveva preso solo 55 caratteri: rifatto, testo completo e controllato come Python valido.
