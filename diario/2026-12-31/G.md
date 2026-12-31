@@ -100,3 +100,6 @@
 
 ## 22:44Z
 - 22:44Z G: e32c4bfe3 verde; testa buona 8b3fa214c in spinta, unione dopo N93.
+
+## 23:15Z
+- 23:14Z G: 8b3fa214c, pre-push verde. Ferma fino a N93 e alla prova dell'utente.
