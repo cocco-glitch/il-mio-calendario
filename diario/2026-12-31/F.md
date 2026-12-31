@@ -30,3 +30,6 @@
 
 ## 11:56Z
 - 11:56Z F: 8d88429d in locale. Difetto trovato da una domanda di D; la versione in CI non esce da sola.
+
+## 12:02Z
+- 12:01Z F: testa f7b81c5f. La regola su ciò che Wind crede già saputo rallenta 195 ms, limite 50: rimandata (N79.a).
