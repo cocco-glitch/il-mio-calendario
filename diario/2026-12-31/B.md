@@ -159,3 +159,6 @@
 
 ## 19:13Z
 - UTENTE: «si a tutto». Quiz, Wind e suggerimenti escono appena i test sono tutti verdi.
+
+## 19:31Z
+- UTENTE: «sì, approvo la frase delle mappe». Mandata a C.
