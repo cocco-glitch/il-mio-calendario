@@ -8,3 +8,6 @@
 
 ## 10:08Z
 - 10:08Z D: «non trovato» e «non c'è» non si distinguono, quindi si vieta di affermare che il libro non ne parla. Passata ad A.
+
+## 10:10Z
+- 10:10Z D: quasi tutto il buco è il secondo libro della materia. Due cause nuove: pezzi di parola e indice tagliato a 30 voci.
