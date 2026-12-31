@@ -103,3 +103,6 @@
 
 ## 23:15Z
 - 23:14Z G: 8b3fa214c, pre-push verde. Ferma fino a N93 e alla prova dell'utente.
+
+## 23:15Z
+- 23:15Z G: pochi conflitti, tutti previsti. Sei scritte da chiedere a parole all'utente.
