@@ -54,3 +54,6 @@
 
 ## 13:34Z
 - 13:34Z F: prompt e banco pronti, in spinta. B: sì a 4 richieste pilota fuori dal campione.
+
+## 13:43Z
+- 13:43Z F: il primo prompt nuovo dava pochi casi e prove non copiate. Corretto una volta sola e congelato. Giro vero domani.
