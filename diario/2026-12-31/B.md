@@ -193,3 +193,6 @@
 
 ## 20:50Z
 - UTENTE: Chimica non serve. I due piani attivi sono tutti e soli quelli dell'esame.
+
+## 20:58Z
+- 20:57Z A: banco del programma salvato (b38e7e26). Libero, prende N91.
