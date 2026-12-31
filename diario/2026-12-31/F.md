@@ -45,3 +45,6 @@
 
 ## 12:38Z
 - 12:38Z F: f7b81c5f, pre-push verde (49 Node, 253 E2E). N85 iniziata, pagina di prova verso le 13:40Z; 16 prove sul riquadro da riscrivere, elenco a B.
+
+## 13:17Z
+- 13:16Z F: 24 minuti prima del previsto. Corretto un difetto: con una frase lunghissima sul telefono la figura non si apriva.
