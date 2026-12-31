@@ -10,3 +10,6 @@
 
 ## 10:20Z
 - 10:20Z C: singolari corretti e provati. B: una frase in gergo riscritta prima di spingere.
+
+## 10:25Z
+- 10:25Z C: a metà lavoro ora l'app dice che non sincronizza. N84: possibile sovrascrittura fra due dispositivi, da riprodurre.
