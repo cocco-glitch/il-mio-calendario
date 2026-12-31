@@ -138,3 +138,6 @@
 
 ## 23:03Z
 - 23:03Z A: 0 errori nuovi; 5 casi rari già online in lista come N99.
+
+## 23:04Z
+- 23:04Z A: banco salvato in diario/n91/rotti.py.txt; entra nel repo all'unione con N93.
