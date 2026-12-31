@@ -55,3 +55,6 @@
 
 ## 14:20Z
 - 14:20Z G: d09a4f0c sul ramo. B lancia i test completi. Manca la correzione di «Completa».
+
+## 14:39Z
+- 14:39Z G: 9bcec73c, con la correzione di «Completa» dentro. Poi test completi e D.
