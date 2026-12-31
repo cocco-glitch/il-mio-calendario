@@ -11,8 +11,9 @@ from drive_finto import Drive, dispositivo as _dispositivo, sync, a_mano
 
 srv, BASE = servi(); err = []
 # 31/12: verso le 17-18 il piano di prova (studio 9-19) non fa in tempo a mettere tutti e due gli argomenti in «oggi» e ne sposta uno a domani: è giusto, ma due controlli qui sotto li vogliono insieme. Sempre le 10 di Roma (ORA=17:30 per provarne un'altra)
-_ora = datetime.datetime.now(ZoneInfo('Europe/Rome')); _h, _m = map(int, os.environ.get('ORA', '10:00').split(':')); SPOSTA = round((_ora.replace(hour=_h, minute=_m, second=0, microsecond=0) - _ora).total_seconds() * 1000)
-OROLOGIO = '{const D=Date,k=%d;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}' % SPOSTA
+def _sposta(ora): n = datetime.datetime.now(ZoneInfo('Europe/Rome')); h, m = map(int, ora.split(':')); return round((n.replace(hour=h, minute=m, second=0, microsecond=0) - n).total_seconds() * 1000)
+def orologio(ora): return '{const D=Date,k=%d;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}' % _sposta(ora)
+SPOSTA = _sposta(os.environ.get('ORA', '10:00')); OROLOGIO = orologio(os.environ.get('ORA', '10:00'))   # la sera: completa_sera.py
 def dispositivo(b, base, drv, off=0): return _dispositivo(b, base, drv, off + SPOSTA)
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c or d == '' else ' -> %s' % (d,)))
