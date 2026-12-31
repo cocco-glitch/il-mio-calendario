@@ -158,3 +158,6 @@
 
 ## 21:01Z
 - 21:01Z C: la scelta regge ai ricalcoli e si annulla. Continua con le prove; N91 consegnato ad A.
+
+## 21:24Z
+- 21:23Z C: le lezioni già fatte coi soli quiz non vanno più per prime. Trovato N96: con certi tagli il piano resta senza simulazioni.
