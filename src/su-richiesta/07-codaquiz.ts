@@ -229,12 +229,13 @@ const CodaQuiz = (() => {
   async function coperti(account: string, pianoId: string): Promise<Map<string, CopertoQuiz>> {
     const m = new Map<string, CopertoQuiz>(), dom = new Map<string, Set<string>>(); if (!pianoId) return m;
     const di = (id: string) => { let s = dom.get(id); if (!s) { dom.set(id, s = new Set()); m.set(id, { pronte: 0 }); } return s; };
+    const L = await lista(account); await CodaQuizQualita.ferme(L.filter(l => l.specifica.pianoId === pianoId));
     // N84: le domande diverse di tutti i quiz dell'argomento (ce ne può essere uno per dispositivo), non quelle del quiz più lungo
     if (typeof ArchivioQuiz !== 'undefined') for (const r of ArchivioQuiz.quizTutti()) {
       const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined; if (!id || !r.domande.length) continue;
       const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
     }
-    for (const l of await lista(account)) {
+    for (const l of L) {
       const id = String(l.specifica.microstep || ''); if (!id || l.specifica.pianoId !== pianoId || l.sorgente.tipo === 'qcreato' || l.specifica.studioVerifica || l.stato === 'annullato') continue;
       const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []);
       ris.forEach(q => s.add('q-drv-' + String(q.id))); (l.revisioni || []).forEach(x => { if (x.domanda.daVerificare) s.add('q-drv-' + String(x.id)); });

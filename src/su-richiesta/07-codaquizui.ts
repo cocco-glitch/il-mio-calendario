@@ -456,7 +456,7 @@ const CodaQuizUI = (() => {
       pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(Math.max(quando, Date.now())).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
       ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(quando > Date.now() ? 1000 : 5000, quando - Date.now())); };   // già scaduto e non preso: niente giro a vuoto ogni secondo
     try {
-      await CodaQuiz.recuperaInterrotti(acc); CodaQuizQualita.carteMancanti(await CodaQuiz.lista(acc));
+      await CodaQuiz.recuperaInterrotti(acc); await CodaQuizQualita.ferme(await CodaQuiz.lista(acc)); CodaQuizQualita.carteMancanti(await CodaQuiz.lista(acc));
       const fatti = new Set<string>();
       for (let giri = 0; giri < 500; giri++) {
         if (document.querySelector('[data-coda-aperta]')) return;

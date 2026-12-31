@@ -208,11 +208,16 @@ const CodaQuizQualita = (() => {
       materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: prima?.codaId || l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
       pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
       modelli: [...new Set([
-        ...(l.specifica.quizId && prima ? prima.modelli : []), ...(l.checkpoint || []).map(c => c.modello).filter(Boolean)])], scartate: 0, 
+        ...(l.specifica.quizId ? prima?.modelli || [] : []), ...(l.checkpoint || []).map(c => c.modello).filter(Boolean)])], scartate: 0, 
       misure: l.specifica.quizId && l.innestoId && prima ? prima.misure : [...(l.specifica.quizId && prima?.misure ? prima.misure : []), ...(l.checkpoint || []).flatMap(c => c.misure || [])] } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
     if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, sue);   // le carte solo dalle domande di questo lavoro
     // le domande sono già nel quiz: se intanto un'altra finestra ha tolto il lavoro dalla coda non è un errore (CI del 31/12, carta_aggiunta)
     return CodaQuiz.segnaInnesto(l.account, l.id, id, undefined, (l.risultati || []).map(q => String(q.id))).catch((e: Error) => { if (/non trovato/.test(e.message)) return { ...l, innestoId: id }; throw e; });
+  }
+  /** N78.g (31/12): domande pronte, già pagate, di un lavoro finito o in pausa che non sono mai arrivate nel quiz (l'innesto era caduto): entrano adesso. Prima contavano come pronte e il quiz non le aveva.
+   *  Chi ha `innestoId` senza l'elenco `innestate` è nato prima di N78 ed era a posto: rifarlo riporterebbe le domande tolte a mano. */
+  async function ferme(L: LavoroQuiz[]): Promise<void> {
+    for (const l of L) if (!CodaQuiz.inVolo.has(l.id) && !Stato.rec.get('pk-' + l.specifica.pianoId)?.deleted && (!l.innestoId || l.innestate && (l.risultati || []).some(q => !l.innestate!.includes(String(q.id))))) await innestaUnita(l).catch(e => console.warn('CodaQuiz: domande ancora fuori dal quiz', e));
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
@@ -233,5 +238,5 @@ const CodaQuizQualita = (() => {
       if (q && !q.deleted) carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
     }
   }
-  return { firma, gemella, doppia, daAltri, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteUnita, carteMancanti, mazzoUnita };
+  return { firma, gemella, doppia, daAltri, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, ferme, carteUnita, carteMancanti, mazzoUnita };
 })();
