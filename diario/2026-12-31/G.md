@@ -19,3 +19,6 @@
 
 ## 10:34Z
 - 10:33Z G: caso «Question» curato. Piano del foglio «Crea» approvato da B, comincia dal file nuovo.
+
+## 10:40Z
+- 10:38Z G: ce81b0af su GitHub, CI partita. «Crea» compilato, da provare. B: il «+» cambia solo se non si perde nessuna strada.
