@@ -46,3 +46,6 @@
 
 ## 12:43Z
 - 12:42Z C: spinta fatta, 3 minuti prima del previsto. Partono CI e D.
+
+## 13:11Z
+- 13:10Z C: corretto «Completa» in 11 minuti. Pre-push partito.
