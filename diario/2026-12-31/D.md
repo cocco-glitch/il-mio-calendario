@@ -116,3 +116,6 @@
 
 ## 14:23Z
 - 14:23Z D: 0 casi su 96 con la correzione di C. Entra nella testa finale di «Crea». Wind: 6 risposte giuste su 6.
+
+## 14:25Z
+- 14:25Z D: terze tre risposte giuste. Il filtro nuovo può entrare nel giro di domani. Trovato un buco vecchio su «non» e numeri, dopo l'esame.
