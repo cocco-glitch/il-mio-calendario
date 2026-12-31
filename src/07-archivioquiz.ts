@@ -22,7 +22,7 @@ const ArchivioQuiz = (() => {
     if (verI !== Stato.ver) {
       perQuiz = new Map();
       for (const x of Stato.tutti<QDom>('qdom')) if (x.d && x.d.id) { const l = perQuiz.get(x.quiz); if (l) l.push(x); else perQuiz.set(x.quiz, [x]); }
-      perQuiz.forEach(l => l.sort((a, b) => a.ordine - b.ordine));
+      perQuiz.forEach(l => l.sort((a, b) => a.ordine - b.ordine || (a.id < b.id ? -1 : 1)));   // N78: aggiunte insieme da due dispositivi hanno lo stesso ordine: vale l'id, uguale per tutti
       verI = Stato.ver;
     }
     return perQuiz;

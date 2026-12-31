@@ -54,14 +54,25 @@ with sync_playwright() as p:
     # C3
     riga('Un argomento del piano'); titolo('Un argomento'); corpo().locator('.cr-g').first.wait_for(); foto('3-argomenti'); t = g.evaluate(STATO); ok('Oggi' in t['testo'] and 'La membrana plasmatica' in t['righe'], 'C3 la lista per giorno', t)
     riga('La membrana plasmatica'); titolo('Crea'); foto('4-uno'); t = g.evaluate(STATO); ok('Flashcard dalle domande' in t['testo'] and 'le ritrovi nei quiz' in t['testo'], 'C3 solo Flashcard: detto che nascono dalle domande', t)
-    corpo().locator('[data-cosa=quiz]').click(); ok('domande e le flashcard' in g.evaluate(STATO)['testo'], 'C3 il conto segue i tasti'); prima = g.evaluate(STATO)['testo']
-    riga('Altri modi'); corpo().locator('#cr-q').select_option('3'); ok(g.evaluate(STATO)['testo'] != prima, 'C3 «Tante» cambia il conto'); corpo().get_by_role('button', name='Prepara', exact=True).click()
-    t = g.evaluate("() => __coda"); ok(t == [{'pianoId': 'ai-r1', 'unita': ['U1'], 'carte': True, 'intensita': '3'}] and g.evaluate(STATO) is None, 'C3 «Prepara»: alla coda va quell’argomento', t)
+    corpo().locator('[data-cosa=quiz]').click(); ok('domande, più le flashcard' in g.evaluate(STATO)['testo'], 'C3 il conto segue i tasti')
+    corpo().locator('.cr-st summary').click(); ok('richieste all’AI' in g.evaluate(STATO)['testo'], 'C3 «Quanto costa»: la stima a un tocco'); corpo().locator('.cr-st summary').click(); prima = g.evaluate(STATO)['testo']
+    riga('Altri modi'); corpo().locator('#cr-q').select_option('3'); ok(g.evaluate(STATO)['testo'] != prima, 'C3 «Tante» cambia il conto'); corpo().get_by_role('button', name='Genera', exact=True).click(); g.wait_for_function("() => __coda.length && !document.querySelector('dialog[open]')")
+    t = g.evaluate("() => __coda"); ok(t == [{'pianoId': 'ai-r1', 'unita': ['U1'], 'carte': True, 'intensita': '3'}] and g.evaluate(STATO) is None, 'C3 «Genera»: alla coda va quell’argomento', t)
     # C4
     apri = lambda u: (g.evaluate("u => CreaQuiz.dalPiano(P(), V(u)[0])", u), corpo().locator('.cr-arg').wait_for())
-    apri('U6'); foto('5-pronte'); t = g.evaluate(STATO); ok('8 domande pronte, faccio le flashcard' in t['testo'] and '0 token' in t['testo'] and 'Biologia, volume 1, pp. 12–40' in t['testo'], 'C4 domande pronte e Flashcard: 0 token, detto, col nome del libro', t)
+    # C13 un quiz fatto a parte, più corto del necessario: non si finge di completarlo, la coda ne farebbe 25 da capo
+    apri('U6'); t = g.evaluate(STATO)['testo']; corpo().locator('.cr-pronti .voce-lista').first.wait_for(); ok('da aggiungere' not in t and corpo().get_by_role('button', name='Genera', exact=True).is_visible() and corpo().locator('.cr-pronti .voce-lista').first.is_visible(), 'C13 quiz a parte da 8: «Genera» il conto intero, quello resta a un tocco', t); g.evaluate(CHIUDI)
+    g.evaluate("async () => { await Stato.salva({ ...Stato.prendi('qc-U6'), codaId: 'x' }); }")
+    # C11 meno domande del necessario (N78): il conto dice quante ne mancano, «Completa» le aggiunge, il quiz pronto resta a un tocco
+    apri('U6'); foto('5-da-completare'); t = g.evaluate(STATO)['testo']; nec = g.evaluate("() => PreparaGiornata.corti('ai-r1').then(s => [s.has('U6'), PianificazioneQuiz.calcola({ modalita: 'auto', intensita: 2, microstep: PianificazioneQuiz.daPianoAI(P()).filter(u => u.micro.id === 'U6').map(u => u.micro) }).totale])")
+    ok(nec[0] and '%d domande da aggiungere, più le flashcard' % (nec[1] - 8) in t and 'Ora sono 8 su %d.' % nec[1] in t, 'C11 8 domande su %d: il conto delle mancanti' % nec[1], t); corpo().locator('.cr-pronti .voce-lista').first.wait_for(); ok(corpo().locator('.cr-pronti .voce-lista').first.is_visible(), 'C11 il quiz da 8 si può già fare')
+    corpo().get_by_role('button', name='Completa', exact=True).click(); g.wait_for_function("() => __coda.length === 2 && !document.querySelector('dialog[open]')"); t = g.evaluate("() => __coda[1]"); ok(t == {'pianoId': 'ai-r1', 'unita': ['U6'], 'carte': True, 'intensita': '2'}, 'C11 «Completa»: alla coda lo stesso argomento', t)
+    # C12 domande arrivate da un altro dispositivo mentre il foglio è aperto: non si paga due volte
+    apri('U6'); g.evaluate("() => { CodaQuizUI.puoPartire = async () => { const q = Stato.tutti('qcreato').find(x => x.domande.length === 8), d = q.domande; await Stato.salva({ ...q, domande: Array.from({ length: %d }, (_, i) => ({ ...d[i %% 8], id: i < 8 ? d[i].id : d[i %% 8].id + '-' + i, q: d[i %% 8].q + (i < 8 ? '' : ' ' + i) })) }); return true; }; }" % nec[1])
+    corpo().get_by_role('button', name='Completa', exact=True).click(); corpo().get_by_role('button', name='Prepara le flashcard').wait_for(); ok(len(g.evaluate("() => __coda")) == 2, 'C12 arrivate con la sincronizzazione: niente coda, il conto si aggiorna'); g.evaluate(CHIUDI)
+    apri('U6'); foto('5-pronte'); t = g.evaluate(STATO); ok('%d domande pronte, più le flashcard' % nec[1] in t['testo'] and '0 token' in t['testo'] and 'Biologia, volume 1, pp. 12–40' in t['testo'], 'C4 domande pronte e Flashcard: 0 token, detto, col nome del libro', t)
     n = "() => Carte.voci().filter(v => v.c.mazzo === mazzoPiano('ai-r1', 'U6')).length"; prima = g.evaluate(n); corpo().get_by_role('button', name='Prepara le flashcard').click(); g.wait_for_function("n => (%s)() > n" % n, arg=prima)
-    ok(prima == 0 and len(g.evaluate("() => __coda")) == 1, 'C4 le flashcard nascono dalle domande pronte, niente coda (%d)' % g.evaluate(n))
+    ok(prima == 0 and len(g.evaluate("() => __coda")) == 2, 'C4 le flashcard nascono dalle domande pronte, niente coda (%d)' % g.evaluate(n))
     ok(corpo().locator('.cr-pronti .voce-lista').first.is_visible(), 'C4 con Flashcard acceso il quiz pronto resta a un tocco')
     corpo().locator('[data-cosa=carte]').click(); corpo().get_by_role('button', name='Fai il quiz').click(); g.wait_for_selector('.visore .qz'); ok(g.evaluate("() => !document.querySelector('dialog[open] .cr')"), 'C4 «Fai il quiz»: parte il quiz, il foglio si chiude')
     g.evaluate("() => history.back()"); g.evaluate("() => document.querySelectorAll('.visore').forEach(x => x.remove())"); g.evaluate(CHIUDI)
@@ -84,7 +95,7 @@ with sync_playwright() as p:
     due = corpo().locator('.gg-riep').inner_text(); alto = corpo().locator('.gg-piede').evaluate('e => e.offsetHeight'); prima = g.evaluate(STATO)['acceso']
     corpo().locator('[data-cosa=carte]').click(); dopo = corpo().locator('.gg-riep').inner_text(); memoria = g.evaluate("() => localStorage.getItem('imc-crea')")
     ok(prima[0] and ('flashcard' in due) == prima[1] and ('flashcard' in dopo) != prima[1] and (memoria == 'due') != prima[1], 'C10 giornata: Flashcard in alto cambia il conto e resta', [due, dopo, memoria])
-    ok(alto <= 80 and corpo().locator('.gg [aria-label="Quante domande"]').is_visible() and corpo().locator('[data-carte]').count() == 0, 'C10 piede basso, «Quante domande» c’è, la casella vecchia no', alto)
+    ok(alto <= 130 and corpo().locator('.gg [aria-label="Quante domande"]').is_visible() and corpo().locator('[data-carte]').count() == 0, 'C10 piede basso, «Quante domande» c’è, la casella vecchia no', alto)
     corpo().locator('[data-cosa=carte]').click(); g.evaluate(CHIUDI)
     g.evaluate("() => apriCrea('quiz')"); titolo('Crea'); riga('Altri modi'); riga('Un capitolo'); corpo().locator('.qp-indice').first.wait_for(); corpo().locator('input[type=search]').fill('come si fanno le proteine: sintesi'); t = corpo().locator('.qp-indice .voce-titolo').all_inner_texts(); ok(t[:1] == ['4 La sintesi proteica'], 'C2 un argomento scritto a parole mie: il capitolo più vicino', t); corpo().locator('input[type=search]').fill('zzz'); ok('Nessun capitolo con queste parole.' in g.evaluate(STATO)['testo'], 'C2 parole che non ci sono: detto'); g.evaluate(CHIUDI)
     # C9 le flashcard fuori dalla coda

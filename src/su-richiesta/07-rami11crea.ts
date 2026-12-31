@@ -2,7 +2,7 @@
 // «Crea» in un foglio: Quiz e Flashcard in alto, due voci (la giornata, un argomento del piano) e il resto in «Altri modi». Qui c'è solo la scelta:
 // le domande le fa la coda (CodaQuizUI) come da «Prepara la giornata», capitolo e pagine il foglio di sempre (QuizPiano).
 
-interface Arg59 { p: PkPianoAI; u: UnitaPianoCoda; v?: VocePianoAI; /** domande pronte */ n: number }
+interface Arg59 { p: PkPianoAI; u: UnitaPianoCoda; v?: VocePianoAI; /** domande pronte, di qualunque quiz */ n: number; /** quelle che la coda conta e completa (N78) */ f: number }
 
 const CreaRami = (() => {
   // Che cosa preparo: '' = quiz (la prima volta), 'carte', 'due'. L'ultima scelta resta su questo dispositivo
@@ -18,7 +18,7 @@ const CreaRami = (() => {
 .cr-arg { padding: 16px; display: flex; flex-direction: column; gap: 12px; } .cr-arg h3 { font-size: 25px; margin: 0; overflow-wrap: anywhere; } .cr-arg .btn { width: 100%; min-height: 48px; justify-content: center; } .cr-arg p { margin: 0; font-size: 17px; font-weight: 600; } .cr-arg .cr-l { background: var(--sup2); box-shadow: none; }
 .cr :not(.conCarte) > .cr-pronti.sola { display: none; } .cr > :empty { display: none; } .cr > .crea-indietro { margin: -8px 0; align-self: flex-start; } .cr-alt { min-height: 48px; color: var(--tenue); font-size: 15px; padding-inline: 4px; } .cr [aria-expanded=true] > .ico:last-child { transform: rotate(180deg); }
 .cr-fila { display: flex; flex-direction: column; gap: 8px; padding-left: 28px; } .cr-g { position: relative; } .cr-g::before { content: ""; position: absolute; left: -17px; top: -8px; bottom: 0; border-left: 2px solid var(--filo); } .cr-g:last-child::before { bottom: auto; height: 20px; } .cr-g::after { content: ""; position: absolute; left: -17px; top: 0; width: 17px; height: 17px; border: solid var(--filo); border-width: 0 0 2px 2px; border-bottom-left-radius: 12px; }
-.cr-g h3, .cr-g summary { margin: 0; padding: 4px 4px 8px; font: 500 15px/1.4 var(--font-base); color: var(--tenue); } .cr-g summary { min-height: 44px; cursor: pointer; }`;
+.cr-g h3, .cr-g summary { margin: 0; padding: 4px 4px 8px; font: 500 15px/1.4 var(--font-base); color: var(--tenue); } .cr-g summary, .cr-st summary { min-height: 44px; cursor: pointer; } .cr-st summary { padding-top: 10px; font-size: 15px; color: var(--tenue); }`;
 
   const stili = () => { if (!document.getElementById('cr-stili')) document.head.append(h('style', { id: 'cr-stili' }, CSS)); };
   /** I due tasti: almeno uno resta acceso. `poi` ridisegna ciò che ne dipende. */
@@ -37,15 +37,16 @@ const CreaRami = (() => {
   const nomeP = (p: PkPiano) => p.titolo.replace(/ entro .*$/, '');
   /** Gli argomenti dei piani, per data: la stessa lista di «Prepara la giornata». */
   async function argomenti(): Promise<Arg59[]> {
-    await caricaStrumentiQuiz();
-    const lavori = await CodaQuiz.lista(CodaQuiz.accountAttuale());
-    return piani().flatMap(p => PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, p.id)).filter(u => u.micro.pagine0 || u.micro.fileId || u.primaData).map((u): Arg59 => {
-      const v = p.giorni.flatMap(g => g.voci).find(x => x.uid === u.micro.id && !x.isRipassoFSRS && !x.speciale), l = lavori.find(x => x.specifica.pianoId === p.id && x.specifica.microstep === u.micro.id && x.sorgente.tipo !== 'qcreato');
-      return { p, u, v, n: Math.max(v ? domande(p, v).length : 0, l ? CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) : 0) };
-    })).sort((a, b) => cfr(a.u.primaData || '9', b.u.primaData || '9'));
+    await Promise.all([caricaStrumentiQuiz(), caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined')]);
+    return (await Promise.all(piani().map(async p => { const fatte = await CodaQuiz.coperti(CodaQuiz.accountAttuale(), p.id); return PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, p.id)).filter(u => u.micro.pagine0 || u.micro.fileId || u.primaData).map((u): Arg59 => {
+      const v = p.giorni.flatMap(g => g.voci).find(x => x.uid === u.micro.id && !x.isRipassoFSRS && !x.speciale);
+      const f = fatte.get(u.micro.id)?.pronte || 0; return { p, u, v, f, n: Math.max(v ? domande(p, v).length : 0, f) };
+    }); }))).flat().sort((a, b) => cfr(a.u.primaData || '9', b.u.primaData || '9'));
   }
   const domande = (p: PkPianoAI, v: VocePianoAI) => quizUnita(p, v).flatMap(q => q.domande);
   const pagine = (a: Arg59) => a.u.micro.pagine0 ? pagTesto(a.u.micro.pagine0[0], a.u.micro.pagine0[1]) : '';
+  /** Quante domande servono all'argomento (N78, la stessa regola della giornata) e quante ne farebbe la coda: un quiz fatto a parte basta se le ha tutte, ma non si completa. */
+  const nec = (a: Arg59, q = 2) => PianificazioneQuiz.calcola({ modalita: 'auto', intensita: q as 1 | 2 | 3, microstep: [a.u.micro] }).totale, manca = (a: Arg59, q = 2) => { const s = nec(a, q); return a.n >= s ? 0 : s - a.f; };
   const pronte = (n: number) => plurale(n, 'domanda pronta', 'domande pronte');
 
   function apri(p0?: PkPiano, v0?: VocePiano): void {
@@ -77,7 +78,7 @@ const CreaRami = (() => {
       mostra('Crea', tasti(() => { /* il conto sta nelle schermate dopo */ }), ps.length ? capo('Prepara la giornata', sotto, giornata, 'cal') : capo('Un capitolo', 'Dall’indice di un libro o di un PDF', via(() => apriModo('indice')), 'libri'),
         ps.length ? capo('Un argomento del piano', 'Scegli quale', () => va(scegli), 'libri') : capo('Crea un piano', 'Dal tuo libro ai giorni di studio, fino all’esame', via(scegliPiano), 'cal'), altri());
       const g = giro, oggi = ymd(new Date());
-      if (ps.length) lista().then(l => { if (g !== giro) return; const n = l.filter(a => a.u.primaData === oggi && !a.n).length; sotto.textContent = 'Oggi: ' + (n ? plurale(n, 'argomento', 'argomenti') + ' da preparare' : 'niente da preparare'); }, () => { /* la riga resta senza conto, il tasto funziona */ });
+      if (ps.length) lista().then(l => { if (g !== giro) return; const n = l.filter(a => a.u.primaData === oggi && manca(a, quanto)).length; sotto.textContent = 'Oggi: ' + (n ? plurale(n, 'argomento', 'argomenti') + ' da preparare' : 'niente da preparare'); }, () => { /* la riga resta senza conto, il tasto funziona */ });
     }
     const apriModo = (m: 'indice' | 'manuale') => conFontiStudio(() => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.modo(m)));
     async function giornata(): Promise<void> {
@@ -88,7 +89,7 @@ const CreaRami = (() => {
       const el = h('div.cr-fila', { role: 'status' }, 'Preparo l’elenco…'); mostra('Un argomento', el); const g = giro;
       lista().then(l => { if (g !== giro) return; el.removeAttribute('role');
         const oggi = ymd(new Date()), domani = ymd(piuGiorni(new Date(), 1)), piu = piani().length > 1, date = [...new Set(l.map(a => a.u.primaData || ''))], poi = date.filter(d => d >= oggi);
-        const di = (d: string) => h('div.cr-l', null, l.filter(a => (a.u.primaData || '') === d).map(a => riga(a.u.titolo, [piu ? nomeP(a.p) : '', pagine(a) || (a.u.micro.fileId ? '' : 'Pagine da scegliere'), a.n ? pronte(a.n) : pagine(a) ? 'da preparare' : ''].filter(Boolean).join(' · '), () => va(() => uno(a)))));
+        const di = (d: string) => h('div.cr-l', null, l.filter(a => (a.u.primaData || '') === d).map(a => riga(a.u.titolo, [piu ? nomeP(a.p) : '', pagine(a) || (a.u.micro.fileId ? '' : 'Pagine da scegliere'), a.n ? a.f && manca(a, quanto) ? plurale(a.n, 'domanda', 'domande') + ' su ' + nec(a, quanto) : pronte(a.n) : pagine(a) ? 'da preparare' : ''].filter(Boolean).join(' · '), () => va(() => uno(a)))));
         const nome = (d: string) => d === oggi ? 'Oggi' : d === domani ? 'Domani' : d ? maiuscola(new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })) : 'Senza data';
         const gruppo = (d: string) => h('section.cr-g', null, h('h3', null, nome(d)), di(d)), chiuse = (t: string, ds: string[]) => ds.length ? h('details.cr-g', null, h('summary', null, t + ' (' + ds.length + ')'), ds.map(d => [h('h3', null, nome(d)), di(d)])) : null;
         el.replaceChildren(...[...poi.slice(0, 3).map(gruppo), chiuse('Altre giornate', [...poi.slice(3), ...date.filter(d => !d)]), chiuse('Giornate passate', date.filter(d => d && d < oggi).reverse())].filter(Boolean) as Node[]);
@@ -99,11 +100,12 @@ const CreaRami = (() => {
     /** Un argomento: quante domande servono, e un tasto solo. */
     function uno(a: Arg59): void {
       const altre = a.n && a.v ? pronti(a) : null, box = h('div'), pg = pagine(a), un = a.p.unita.find(x => x.uid === a.u.micro.id), fo = un && fonteUnita(a.p, un), dove = fo ? fo.l.nome + ', ' : un?.nomeFile ? un.nomeFile + ', ' : '';
-      const conto = (): void => { const c = cosa(), serve = a.n ? 0 : PianificazioneQuiz.calcola({ modalita: 'auto', massimoTotale: 200, intensita: quanto as 1 | 2 | 3, microstep: [a.u.micro] }).totale;
-        const t = a.n ? pronte(a.n) + (c.carte ? ', faccio le flashcard' : '') : c.quiz ? 'Circa ' + plurale(serve, 'domanda', 'domande') + (c.carte ? ' e le flashcard' : '') : 'Flashcard dalle domande';
-        const s = c.carte && a.n ? 'Nascono dalle domande pronte: 0 token.' : !c.quiz ? 'Nascono dalle domande: preparo anche quelle, le ritrovi nei quiz.' : '';
-        altre?.classList.toggle('conCarte', c.carte);   // con le flashcard accese il tasto fa quelle: il quiz pronto resta a un tocco, qui sotto
-        box.replaceChildren(h('p', { role: 'status' }, t, s ? h('small', { style: { fontWeight: '400' } }, s) : null), h('button.btn', { type: 'button', style: { marginTop: '12px' }, onclick: () => fai(a) }, a.n ? c.carte ? 'Prepara le flashcard' : 'Fai il quiz' : 'Prepara')); };
+      const conto = (): void => { const c = cosa(), m = manca(a, quanto), piu = c.carte ? ', più le flashcard' : '', st = m ? PreparaGiornata.testoStima(m) : '';
+        const t = m ? c.quiz || a.f ? plurale(m, 'domanda', 'domande') + (a.f ? ' da aggiungere' : '') + piu : 'Flashcard dalle domande' : pronte(a.n) + piu;
+        const s = m ? !c.quiz ? 'Nascono dalle domande: preparo anche quelle, le ritrovi nei quiz.' : a.f ? 'Ora sono ' + a.f + ' su ' + nec(a, quanto) + '.' : '' : c.carte ? 'Nascono dalle domande pronte: 0 token.' : '';
+        altre?.classList.toggle('conCarte', c.carte || !!m);   // se il tasto non fa il quiz pronto, quello resta a un tocco qui sotto
+        const p = h('p', { role: 'status' }, t, s ? h('small', { style: { fontWeight: '400' } }, s) : null);
+        box.replaceChildren(p, st ? h('details.cr-st', { open: m > 100 }, h('summary', null, 'Quanto costa'), h('small', null, st)) : '', h('button.btn', { type: 'button', style: { marginTop: '12px' }, onclick: (e: Event) => void fai(a, e.currentTarget as HTMLButtonElement) }, m ? a.f ? 'Completa' : 'Genera' : c.carte ? 'Prepara le flashcard' : 'Fai il quiz')); };
       const testa = h('div', null, h('h3', null, a.u.titolo), h('small', null, pg ? dove + pg : 'Non so in quali pagine sta. I capitoli più vicini:'));
       if (pg || a.n) conto(); else vicini(a, box);
       mostra('Crea', tasti(() => { if (pg || a.n) conto(); }), h('div.cr-capo.cr-arg', null, testa, box), altre, altri(a, () => { if (pg || a.n) conto(); }));
@@ -113,8 +115,11 @@ const CreaRami = (() => {
       const el = h('div'); void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => { const r = QuizPiano.pronti(a.p, a.v!, f => via(f), () => uno(a)); el.append(h('div.cr-l.cr-pronti' + (r.length > 1 ? '' : '.sola'), null, r)); }, () => { /* resta «Fai il quiz» */ });
       return el;
     }
-    function fai(a: Arg59): void {
-      const c = cosa(); if (!a.n) { fg.chiudi(); CodaQuizUI.apri({ pianoId: a.p.id, unita: [a.u.micro.id], carte: c.carte, intensita: String(quanto) }); return; }
+    async function fai(a: Arg59, b: HTMLButtonElement): Promise<void> {
+      const c = cosa(); if (manca(a, quanto)) {   // N78: prima di spendere si guarda se le domande sono già arrivate da un altro dispositivo
+        const g = giro; b.disabled = true; b.textContent = 'Sincronizzo…'; const si = await CodaQuizUI.puoPartire(), x = (await CodaQuiz.coperti(CodaQuiz.accountAttuale(), a.p.id)).get(a.u.micro.id)?.pronte || 0; if (g !== giro || !corpo.isConnected) return;
+        if (!si || x > a.f) { a.f = Math.max(a.f, x); a.n = Math.max(a.n, x); pila[pila.length - 1](); return; }
+        fg.chiudi(); CodaQuizUI.apri({ pianoId: a.p.id, unita: [a.u.micro.id], carte: c.carte, intensita: String(quanto) }); return; }
       if (!c.carte) { void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.pronti(a.p, a.v!, f => via(f), () => uno(a))[0]?.click()); return; }
       diCarte(CodaQuizQualita.carteUnita(a.p.id, a.u.micro.id, a.u.titolo, domande(a.p, a.v!)), a.u.titolo);
     }

@@ -608,7 +608,7 @@ const CervelloQuiz = (() => {
     const tutteFonti = fonti.slice(), finestra = q ? await finestraLotto(o, fonti, q.cursoreFonte || 0, d0?.cit?.[0]?.t) : null;
     if (finestra) fonti.splice(0, fonti.length, ...finestra.fonti);
     const testoFonti = fonti.map(f => f.testo).join('\n');
-    const banca = ArchivioQuiz.quizTutti().flatMap(r => r.domande.map(d => d.q)).slice(-200);
+    const banca = ArchivioQuiz.quizTutti().filter(r => r.materia === o.materia).flatMap(r => r.domande.map(d => d.q));   // N78: tutte quelle della materia, non le ultime 200 di qualunque materia
     if (destinazione) banca.push(...destinazione.quiz.domande.map(d => d.q), ...(destinazione.quiz.daRivedere || []).map(x => x.domanda.q));
     const specifica = scheda ? 'Scheda confermata: ' + JSON.stringify(scheda) : '';
     const c: Cervello = { o, fonti, testoFonti, banca, gia: (destinazione?.quiz.domande || []).map(d => d.q), buone: [], modelli: new Set<string>(), misure, specifica, scheda,
@@ -772,7 +772,7 @@ const CervelloQuiz = (() => {
     passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[]; cantiere?: string[] }> {
     const intesta = (p: typeof x.pagine[0]) => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo, testo = x.pagine.map(intesta).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, categoria: x.categoria, fonti: [], nMcq: x.n, nFill: 0 };
-    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
+    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia, gia: x.gia.slice(-40),
       buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3,
       unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };
     const base = x.chiama || IA.chiedi, provider = new Set<string>();
