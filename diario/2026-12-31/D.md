@@ -185,3 +185,6 @@
 
 ## 19:55Z
 - 19:55Z D: la versione di domani si può spingere appena arriva la prova di F e l'uscita di stasera è online.
+
+## 19:56Z
+- 19:55Z D: soglie congelate, girate a C. mappe_editor verde.
