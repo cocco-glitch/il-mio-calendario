@@ -16,6 +16,7 @@ riparte da dov'era, stesse lezioni; vecchia e nuova della stessa lezione sono di
 Che cosa NON dice: il tasso è di gpt-oss, non di Claude: vale il confronto fra i due prompt, non la cifra. Le 7 lezioni in italiano vengono da due soli libri. Le soglie a parole di 07-scrividomande.ts (0,5 e 0,25) sono congelate dal 31/12, prima di vedere un numero.
 
 Uso: python3 test/corpus/banco_domande.py --dir D --oggi <dist-artefatto di main> --nuova <dist-artefatto del ramo> [--finto] [--lezioni gram,gdp]
+  Senza --oggi si misura una versione sola, col nome dato da --nome (es. nuova2): divisioni e spiegazioni devono essere già in risposte.jsonl, dal giro di confronto. Se ne manca una si ferma.
   --finto: nessuna rete, risposte inventate dal testo delle pagine, per provare il banco stesso."""
 import argparse, hashlib, html, json, os, re, sys, time, urllib.error, urllib.request
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(QUI, '..'))
@@ -48,9 +49,9 @@ RISERVA = [  # in quest'ordine, se una lezione ha meno di 3 concetti o se le dom
     ('sociologia', 'en', 'Sociology', 'Introduction to Sociology', 112, 'sociologia', O + 'introduction-sociology-3e/pages/5-1-theories-of-self-development', 'Psychoanalyst Sigmund Freud'),
 ]
 CONCETTI, MISURATI, PAGINE, BATTUTE, MINIMO = 3, 2, 4, 1900, 120
-a = argparse.ArgumentParser(); a.add_argument('--dir', required=True); a.add_argument('--oggi', required=True); a.add_argument('--nuova', required=True)
+a = argparse.ArgumentParser(); a.add_argument('--dir', required=True); a.add_argument('--oggi', default=''); a.add_argument('--nuova', required=True); a.add_argument('--nome', default='nuova')
 a.add_argument('--scrive', default='openai/gpt-oss-20b'); a.add_argument('--divide', default='openai/gpt-oss-120b'); a.add_argument('--finto', action='store_true'); a.add_argument('--lezioni', default='')
-arg = a.parse_args(); os.makedirs(arg.dir, exist_ok=True)
+arg = a.parse_args(); os.makedirs(arg.dir, exist_ok=True); VERS = [(v, d) for v, d in (('oggi', arg.oggi), (arg.nome, arg.nuova)) if d]
 FILE = os.path.join(arg.dir, 'risposte.jsonl'); RISP = {}; FATTE = {}
 if os.path.exists(FILE):
     for r in map(json.loads, open(FILE, encoding='utf-8')): RISP[r['k']] = r
@@ -121,6 +122,7 @@ def rispondi(p):
     if t == 'altro': return json.dumps({'domande': []})   # opzioni troppo lunghe e simili: niente richieste
     m = 'finto' if arg.finto else arg.divide if t == 'dividi' else arg.scrive; k = hashlib.sha256((m + '\n' + p).encode()).hexdigest()
     if k not in RISP:
+        if t != 'domande' and not arg.oggi and not arg.finto: sys.exit('una versione sola: manca su disco una risposta «%s» del giro di confronto, e chiederla di nuovo cambierebbe la spiegazione. Mi fermo.' % t)
         if arg.finto: testo, uso = finta(p), {}
         else: testo, uso = groq(m, p)
         RISP[k] = {'k': k, 'tipo': t, 'modello': m, 'prompt': p, 'testo': testo, 'uso': uso}; FATTE[t] = FATTE.get(t, 0) + 1
@@ -191,7 +193,7 @@ def main():
     scelte = [f for f in FONTI + RISERVA if f[0] in arg.lezioni.split(',')] if arg.lezioni else list(FONTI); riserva = [] if arg.lezioni else list(RISERVA); tutte, note = [], []
     n = lambda v: sum(x['versione'] == v and not x['perche'] and x['esito'] in ('tenuta', 'spostata') for x in tutte)
     with sync_playwright() as pw:
-        b = pw.chromium.launch(); siti = [(v, *servi(os.path.abspath(d))) for v, d in (('oggi', arg.oggi), ('nuova', arg.nuova))]
+        b = pw.chromium.launch(); siti = [(v, *servi(os.path.abspath(d))) for v, d in VERS]
         while scelte:
             f = scelte.pop(0); print(f[0], flush=True); mie, prima = [], None
             for v, _, base in siti:
@@ -200,17 +202,17 @@ def main():
                 if prima is not None and prima != S: raise RuntimeError(f[0] + ': le due versioni hanno spiegazioni diverse, il confronto non vale')
                 prima = S; mie += r
             tutte += mie or []
-            if riserva and (mie is None or not scelte and min(n('oggi'), n('nuova')) < MINIMO): scelte.append(riserva.pop(0))
+            if riserva and (mie is None or not scelte and min(n(v) for v, _ in VERS) < MINIMO): scelte.append(riserva.pop(0))
         for _, srv, _ in siti: srv.shutdown()
         b.close()
     with open(os.path.join(arg.dir, 'domande.jsonl'), 'w', encoding='utf-8') as g: g.writelines(json.dumps(x, ensure_ascii=False) + '\n' for x in tutte)
     with open(os.path.join(arg.dir, 'lezioni.jsonl'), 'w', encoding='utf-8') as g:   # per lezione e versione, chiesto da D
         for z in dict.fromkeys(x['lezione'] for x in tutte):
-            for v in ('oggi', 'nuova'):
+            for v, _ in VERS:
                 l = [x for x in tutte if x['lezione'] == z and x['versione'] == v]; c = lambda *e: sum(x['esito'] in e for x in l)
                 g.write(json.dumps({'lezione': z, 'versione': v, 'chieste': len(l), 'tenute': c('tenuta'), 'spostate': c('spostata'), 'in attesa': c('in attesa'), 'scartate': c('scartata'), 'mostrate': c('tenuta', 'spostata'),
                                     'mostrate a scelta': sum(x['esito'] in ('tenuta', 'spostata') and not x['perche'] for x in l), 'richieste': len({(x['nata'], x['richiesta']) for x in l})}, ensure_ascii=False) + '\n')
-    for v in ('oggi', 'nuova'):
+    for v, _ in VERS:
         l = [x for x in tutte if x['versione'] == v]; c = lambda e: sum(x['esito'] == e for x in l)
         print('%-6s proposte %d · tenute %d · spostate %d · in attesa %d · scartate %d · richieste in più %d · a scelta mostrate %d' % (v, len(l), c('tenuta'), c('spostata'), c('in attesa'), c('scartata'), len({(x['lezione'], x['nata']) for x in l if x['richiesta'] == 2}), n(v)))
     print('\n'.join(note)); print('FINITO: %d righe in domande.jsonl; richieste nuove %s; token in tutto %d' % (len(tutte), FATTE, sum((r.get('uso') or {}).get('total_tokens', 0) for r in RISP.values())))

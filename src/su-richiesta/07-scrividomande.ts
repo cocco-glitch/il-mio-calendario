@@ -15,20 +15,23 @@ const ScriviDomande = (() => {
   type Intorno = { prima: string[]; dopo: string[]; si?: string[]; no?: string[] };
   const elenco = (l: string[]) => l.map(x => '«' + x + '»').join(', ');
   const prompt = (sc: SchermataLezione, pagine: string, fig = '', ctx: Intorno = { prima: [], dopo: [] }) => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano. Lo studente ha letto solo la SPIEGAZIONE qui sotto'
-    + (ctx.prima.length ? '; prima ha già studiato: ' + ctx.prima.join('; ') : '') + '. Chiedi SOLO ciò che la spiegazione dice, così che la risposta si ricavi da lì. '
+    + (ctx.prima.length ? '; prima ha già studiato: ' + ctx.prima.join('; ') : '') + '. Per rispondere deve bastare ciò che la spiegazione dice. '
     + 'Un fatto che sta nelle pagine ma non nella spiegazione non si chiede' + (ctx.dopo.length ? ', e nemmeno ciò che riguarda i concetti che vengono dopo: ' + ctx.dopo.join('; ') : '') + '. Le PAGINE servono a controllare e a citare.\n'
-    + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave della spiegazione, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
-    + 'a risposta libera su una causa o un meccanismo spiegato. Non ricopiare le frasi della spiegazione: chiedi di applicare, confrontare o dedurre, con parole tue. ' + Locale.REGOLA_LUNGA
-    + ' Ogni «spieg» e la risposta attesa finiscono con [p. N]. «prova»: la frase della spiegazione da cui si ricava la risposta, copiata identica (8-25 parole); se non c\'è, quella domanda non si fa. '
+    + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave della spiegazione, con 4 opzioni plausibili e una sola giusta. '
+    + 'Almeno una su due è un CASO NUOVO: una situazione concreta che la spiegazione non racconta, detta tutta nella domanda, da risolvere applicando una regola o una relazione spiegata; se la spiegazione dà solo fatti, un esempio da riconoscere. '
+    + 'Inventi la situazione, mai i fatti: niente dati, nomi o effetti della materia che qui non ci sono. Le altre fanno confrontare o dedurre. Poi una domanda «Perché…?» a risposta libera su una causa o un meccanismo spiegato. '
+    + 'Parole tue, non le frasi della spiegazione. ' + Locale.REGOLA_LUNGA
+    + ' Ogni «spieg» e la risposta attesa finiscono con [p. N]. «prova»: la frase della spiegazione da cui si ricava la risposta (in un caso nuovo, la regola che si applica), copiata identica (8-25 parole); se non c\'è, quella domanda non si fa. '
     + '«spieg» si legge dopo il verdetto: non dire se è giusto o sbagliato. ' + carattereWind('nota') + '. Domande, opzioni e «attesa» neutre.\n'
     + (ctx.no?.length ? 'Queste non andavano, la spiegazione non le regge: ' + elenco(ctx.no) + '. Scrivine altre' + (ctx.si?.length ? ', diverse anche da ' + elenco(ctx.si) : '') + '.\n' : '')
     + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]","prova":"frase della spiegazione"}],'
     + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]","prova":"frase della spiegazione"}}' + fig + '\n\nSPIEGAZIONE\n' + sc.testo + '\n\nPAGINE\n' + pagine;
 
-  /** La prova sta nel testo? Almeno 4 parole, una dopo l'altra (accenti, maiuscole e punteggiatura non contano), o il tratto vero (Locale.trattoFonte). */
+  /** La prova sta nel testo? Almeno 4 parole, una dopo l'altra (accenti, maiuscole e punteggiatura non contano), o la frase vera che le somiglia
+   *  (Locale.citazioneVera): in un caso nuovo solo la regola citata lega la domanda alla spiegazione, e il modello la ritocca. */
   function provata(d: DomandaLezione, testo: string): boolean {
     const w = TestoWind.parole((d.prova || '').replace(CIT, ' ')); if (w.length < 4) return false;
-    return (' ' + TestoWind.parole(testo).join(' ') + ' ').includes(' ' + w.join(' ') + ' ') || !!Locale.trattoFonte(d.prova!, testo);
+    return (' ' + TestoWind.parole(testo).join(' ') + ' ').includes(' ' + w.join(' ') + ' ') || !!Locale.citazioneVera(d.prova!, testo);
   }
   /** Dove va la domanda `d` della schermata `i`: 'qui' (spiegata qui o prima), il numero di un concetto dopo che la regge meglio, o 'via'. Un concetto
    *  dopo non ancora scritto si giudica da titolo e pagine (`pag`): la domanda lì aspetta la spiegazione. Nel dubbio 'qui'. */
