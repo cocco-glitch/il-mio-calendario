@@ -273,6 +273,13 @@ Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`
 - Mai provati qui: tastiera a schermo e dettatura dell'iPad; app installata con fornitori diversi da Gemini.
 Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chiedi_lezione.py`, `test/chiedi.mjs`.
 
+### «Chiedi a Wind»: come cerca nel libro (31/12, N83)
+- La ricerca è `altre()` in `07-chiedilezione.ts`, a 0 token. Misura: `node test/corpus/banco_chiedi.mjs --passate uscita.json --banco banco.json [--src <altra versione>/src]`, poi si guarda se la frase con la risposta sta in `testo`.
+- Su 74 domande di prova (3 libri interi, italiano e inglese): prima 40, ora 57. Ne restano fuori soprattutto quelle con parole diverse dal libro («due note insieme», «accordi»): per queste c'è il secondo giro, con le parole date da Claude.
+- Provato e scartato: 12 altri ordinamenti (copertura, finestre, pagine vicine, parole delle pagine migliori), tutti entro 2 domande; 10 pagine invece di 6, 2 domande in più; una soglia che toglie le pagine deboli, che perdeva la risposta nelle pagine lunghe.
+- `scheletro()` avvicina la stessa parola greca o latina in italiano e in inglese. Parole di origine diversa («foglia», «leaf») non si trovano così.
+- La verifica aperta si riconosce dalle parole (3 su 5) o dalla soluzione scritta: chiesta con altre parole, la ferma solo il modello.
+
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
 - una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;

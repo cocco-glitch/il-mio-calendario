@@ -228,7 +228,7 @@ const Lezione = (() => {
   }
   const memoria = (sc: SchermataLezione, t: PagLz[]) => { const c = conosce(sc); return TestoWind.studente(c.sa, c.fragili, sc.concetto + ' ' + pagDi(sc, t).map(p => p.testo).join(' ')) + MemoriaIA.linee('spiegazioni', 4); };
   /** Le pagine del libro in memoria mentre la lezione è aperta: i richiami citano anche pagine fuori dalla lezione. */
-  const libroDi = new Map<string, PagLz[]>();
+  const libroDi = new Map<string, PagLz[]>(), /** lezioni con il libro letto tutto, non solo le loro pagine */ interi = new Set<string>();
   /** Testo di un livello nella schermata; quello di prima resta negli altri livelli. */
   function metti(sc: SchermataLezione, liv: LivelloLezione, testo: string, modello?: string): void {
     const altri = { ...(sc.altri || {}) };
@@ -287,9 +287,9 @@ const Lezione = (() => {
     return p;
   }
   /** 23/12 «Chiedi a Wind»: la domanda dello studente sulla schermata i, con le pagine del concetto e il resto del libro (07-chiedilezione.ts). Non scrive niente nella lezione. */
-  const chiediWind = (lz: LezioneRec, t: PagLz[], i: number, domanda: string, scambi: { q: string; r: string }[] = []) => conTesto().then(() => caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined')).then(() => {
+  const chiediWind = (lz: LezioneRec, t: PagLz[], i: number, domanda: string, scambi: ScambioChiedi[] = []) => conTesto().then(() => caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined')).then(() => {
     const sc = lz.schermate[i], libro = libroDi.get(lz.id) || t;
-    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, aperte: sc.domande.filter(d => !d.esiti?.length), scambi, domanda, file: lz.fileId }, livelloAI('domande'));
+    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, intero: interi.has(lz.id), gia: lz.schermate.slice(0, i).filter(s => s.testo), aperte: lz.schermate.flatMap(s => s.domande).filter(d => !d.esiti?.length), scambi, domanda, file: lz.fileId }, livelloAI('domande'));
   });
   /** «Chiedi a Wind», «Negli appunti»: un appunto solo per lezione, le risposte una sotto l'altra. «Flashcard»: nel mazzo dell'unità del piano (lo stesso di «Flashcard» in
    *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
@@ -297,7 +297,7 @@ const Lezione = (() => {
   function inAppunti(lz: LezioneRec, q: string, r: string): void {
     const id = 'ap-lz-' + Carte.hash(lz.id), c = Stato.prendi<Appunto>(id), p = c?.deleted ? undefined : c, sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
     if (p && (p.testo + '\n').includes(t)) return;   // la stessa risposta è già lì
-    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + nomeLibro(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
+    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind ' + (r.startsWith('**') ? 'durante la lezione su' : 'dalle pagine di') + ' «' + nomeLibro(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
   }
   function inCarte(lz: LezioneRec, q: string, r: string): void {
     const [, p, u] = (lz.piano || '').split('~'), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
@@ -588,7 +588,8 @@ const Lezione = (() => {
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
       const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
       const leggi = async (): Promise<void> => {
-        const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
+        interi.add(lz.id); const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
+          interi.delete(lz.id);
           if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
           await caricaFontiDrive();
           return FontiStudioDrive.pagineLezione(lib!, lz.pagine, e);
