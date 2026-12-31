@@ -126,3 +126,6 @@
 
 ## 15:58Z
 - 15:58Z B decide: niente di già pagato si butta, anche se l'argomento supera il necessario.
+
+## 16:02Z
+- 16:02Z CI verde su 9bcec73c, sì di D già dato, pacchetto pronto. Si aspetta il sì dell'utente per la messa online.
