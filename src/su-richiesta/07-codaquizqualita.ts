@@ -217,7 +217,14 @@ const CodaQuizQualita = (() => {
   /** N78.g (31/12): domande pronte, già pagate, di un lavoro finito o in pausa che non sono mai arrivate nel quiz (l'innesto era caduto): entrano adesso. Prima contavano come pronte e il quiz non le aveva.
    *  Chi ha `innestoId` senza l'elenco `innestate` è nato prima di N78 ed era a posto: rifarlo riporterebbe le domande tolte a mano. */
   async function ferme(L: LavoroQuiz[]): Promise<void> {
-    for (const l of L) if (!CodaQuiz.inVolo.has(l.id) && !Stato.rec.get('pk-' + l.specifica.pianoId)?.deleted && (!l.innestoId || l.innestate && (l.risultati || []).some(q => !l.innestate!.includes(String(q.id))))) await innestaUnita(l).catch(e => console.warn('CodaQuiz: domande ancora fuori dal quiz', e));
+    for (let l of L) try {
+      const nuove = (l.risultati || []).filter(q => l.innestate ? !l.innestate.includes(String(q.id)) : !l.innestoId);
+      if (!nuove.length || !/^(completato|in_pausa)$/.test(l.stato) || !l.specifica.microstep || CodaQuiz.inVolo.has(l.id) || Stato.rec.get('pk-' + l.specifica.pianoId)?.deleted) continue;
+      // intanto un altro dispositivo può aver scritto la stessa domanda con altre parole: stesso confronto della generazione. La doppia esce dal lavoro, così non si riprova a ogni apertura
+      await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); const altre = CervelloQuiz.dellaMateria(l);
+      const via = nuove.filter(q => doppia(q, CervelloQuiz.confrontabili(q, altre)) || CervelloQuiz.tolta(String(q.id))); if (via.length) l = await CodaQuiz.senza(l.account, l.id, via);
+      await innestaUnita(l);
+    } catch (e) { console.warn('CodaQuiz: domande ancora fuori dal quiz', e); }
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */

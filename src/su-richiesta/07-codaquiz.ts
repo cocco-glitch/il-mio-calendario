@@ -229,13 +229,13 @@ const CodaQuiz = (() => {
   async function coperti(account: string, pianoId: string): Promise<Map<string, CopertoQuiz>> {
     const m = new Map<string, CopertoQuiz>(), dom = new Map<string, Set<string>>(); if (!pianoId) return m;
     const di = (id: string) => { let s = dom.get(id); if (!s) { dom.set(id, s = new Set()); m.set(id, { pronte: 0 }); } return s; };
-    const L = await lista(account); await CodaQuizQualita.ferme(L.filter(l => l.specifica.pianoId === pianoId));
+    await CodaQuizQualita.ferme((await lista(account)).filter(l => l.specifica.pianoId === pianoId));
     // N84: le domande diverse di tutti i quiz dell'argomento (ce ne può essere uno per dispositivo), non quelle del quiz più lungo
     if (typeof ArchivioQuiz !== 'undefined') for (const r of ArchivioQuiz.quizTutti()) {
       const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined; if (!id || !r.domande.length) continue;
       const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
     }
-    for (const l of L) {
+    for (const l of await lista(account)) {
       const id = String(l.specifica.microstep || ''); if (!id || l.specifica.pianoId !== pianoId || l.sorgente.tipo === 'qcreato' || l.specifica.studioVerifica || l.stato === 'annullato') continue;
       const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []);
       ris.forEach(q => s.add('q-drv-' + String(q.id))); (l.revisioni || []).forEach(x => { if (x.domanda.daVerificare) s.add('q-drv-' + String(x.id)); });
@@ -369,6 +369,9 @@ const CodaQuiz = (() => {
   /** N78, due dispositivi: le domande che mancavano sono arrivate da un altro. Il lavoro si chiude con quelle che ha, senza altre chiamate. */
   const basta = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => ({ ...cambia(l, 'completato', ora),
     specifica: { ...l.specifica, quantita: Math.min(Number(l.specifica.quantita) || 0, valideDi(l.risultati || [], l.revisioni || [])) } }));
+  /** N78.g: il lavoro senza le domande `via` (doppie trovate al recupero). Se era completo resta completo con quelle che ha. */
+  const senza = (account: string, id: string, via: DomAI[]) => aggiorna(account, id, l => { const risultati = (l.risultati || []).filter(q => !via.some(v => v.id === q.id));
+    return { ...l, risultati, ...(l.stato === 'completato' ? { specifica: { ...l.specifica, quantita: valideDi(risultati, l.revisioni || []) } } : {}) }; });
   /** B4 «Rigenera tutte»: le sospese vanno in archivio e il lotto successivo riempie i posti; conta un giro (massimo 3). */
   function rigeneraCoda(account: string, id: string, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
@@ -522,6 +525,6 @@ const CodaQuiz = (() => {
   }
 
   return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano,
-    coperti, quantitaPer, amplia, basta, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    coperti, quantitaPer, amplia, basta, senza, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, inVolo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
