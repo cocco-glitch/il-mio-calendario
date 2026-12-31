@@ -131,3 +131,6 @@
 
 ## 15:00Z
 - 15:00Z D: la soluzione può rientrare dal primo giro, nel caso peggiore costruito apposta. A corregge, nessun token. «Crea»: test completi verdi sulla versione intermedia.
+
+## 15:34Z
+- 15:34Z D: sì a «Crea» e sì a «Completa» da due dispositivi, se i test completi sono verdi. Un caso raro da verificare a C.
