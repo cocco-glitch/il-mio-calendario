@@ -1004,6 +1004,8 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
     }));
 }
 
+/** N93: «N fuori», gli argomenti tolti dai piani; '' = nessuno. Senza, togliere lavoro faceva sembrare più avanti. */
+const fuoriPiano = (...l: PkPiano[]): string => { const n = l.flatMap(p => (p as PkPianoAI).unitaFuori || []).length; return n ? n + ' fuori' : ''; };
 /** R13 A (Oggi) e redesign Piano (14/12): barra unica «piano + giorni» a righello, un solo disegno per le due schermate.
  *  Celle = gli step del piano raggruppati in al massimo 7, riempite d'evidenziatore per la parte fatta; tacche = i giorni
  *  (al massimo 29, lunga ogni 7); segno = oggi nel tempo del piano. Solo lettura. */
@@ -1016,7 +1018,7 @@ function barraRighello(p: PkPiano): HTMLElement | null {
   const t0 = new Date(date[0]).getTime(), t1 = new Date(date[date.length - 1]).getTime(), gg = Math.round((t1 - t0) / 864e5) + 1;
   const fr = Math.max(0, Math.min(1, (oggi().getTime() - t0) / Math.max(1, t1 - t0)));
   const tacche = Math.min(29, gg), tot = fatti.filter(Boolean).length;
-  return h('div.righello', { role: 'img', 'aria-label': 'Piano «' + (p.titolo || 'di studio') + '»: ' + tot + ' step fatti su ' + passi.length + '; oggi al ' + Math.round(fr * 100) + '% del tempo del piano' },
+  return h('div.righello', { role: 'img', 'aria-label': 'Piano «' + (p.titolo || 'di studio') + '»: ' + tot + ' step fatti su ' + [passi.length, fuoriPiano(p)].filter(Boolean).join(' · ') + '; oggi al ' + Math.round(fr * 100) + '% del tempo del piano' },
     h('div.righello-passi', null, ...celle.map(c => h('i', { style: { '--p': c.toFixed(3) } }))),
     h('div.righello-tacche', null, ...Array.from({ length: tacche }, (_, i) => h(i % 7 === 0 ? 's.lunga' : 's'))),
     h('span.righello-oggi', { style: { '--oggi': (fr * 100).toFixed(1) + '%' } }));
@@ -1043,8 +1045,9 @@ function righelloPiano(p: PkPiano): HTMLElement {
   return h('section.piano-righello', { 'aria-label': 'Andamento del piano' },
     h('div.righello-testa', null, h('strong', null, dove), N ? h('span.tenue', null, breve(date[0]) + ' → ' + breve(date[N - 1])) : null),
     barraRighello(p),
-    h('div.righello-stato', null, h('span.' + (dato ? 'tenue' : tardi.length ? 'in-ritardo' : 'in-pari'), null, stato),
-      tardi.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, tardi.map(v => Studio.etichetta(v.k)).join(', '))) : null, rip));
+    h('div.righello-stato', null, h('span.' + (dato ? 'tenue' : tardi.length ? 'in-ritardo' : 'in-pari'), null, stato), h('span.tenue', null, fuoriPiano(p)),
+      tardi.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, tardi.map(v => Studio.etichetta(v.k)).join(', '))) : null, rip),
+    !dato && PianiAI.eAI(p) ? h('button.btn' + (tardi.length && giorniA(p.vincoliAI.dataTarget) < 15 ? '' : '.neutro'), { type: 'button', onclick: () => PianiAI.adatta(A => A.modifica(p, true)) }, 'Scegli tu gli argomenti') : null);
 }
 /** Pagine del libro dello step per la linguetta della riga (firma «p. 42»): i primi due blocchi di pagine consecutive,
  *  «…» se ce ne sono altri (la prima e l'ultima pagina da sole dicevano «pp. 47–282» per pagine sparse). */

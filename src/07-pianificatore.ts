@@ -48,6 +48,10 @@ interface VincoliPianoAI {
   /** Voce 4b (20/12): logica dei materiali. argomento = un argomento alla volta (etichette AI), corso = ordine dell'indice (senza AI),
    *  prereq = prima i prerequisiti, misto = argomenti diversi alternati nello stesso capitolo. Assente = corso (piani esistenti invariati). */
   logica?: 'argomento' | 'corso' | 'prereq' | 'misto';
+  /** N93 (31/12): gli argomenti (uid) tolti a mano dall'utente. Restano in `unitaFuori`; [] = ha scelto di tenerli tutti. Assente = mai scelto. */
+  fuori?: string[];
+  /** N93: ore scelte per la materia di questo piano, fino all'esame. Alla riapertura si riportano alle ore rimaste. */
+  oreScelte?: number;
 }
 /** 156 (17/12): tagli della scala, cumulativi. strumenti = via il livello 2 (mappe, flashcard) e le pause con flashcard/Cornell, restano
  *  lezione e quiz; finestraIntera = la giornata del profilo; ripassi = quanti per unità; soloImportanti = G6; comprimi = G7. */

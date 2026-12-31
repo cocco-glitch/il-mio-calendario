@@ -114,6 +114,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
+| `scegli-argomenti.js` | sceltaargomenti, sceltaargomentiui | 31/12 (N93, chiesto dall'utente): scelta a mano degli argomenti da «Ricalcola»; conti di C, vista di E |
 | `ricalcola.js` | ricalcola | 23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica |
 | `motore-piano.js` | motorepiano | 24/12 (ok utente, 14 KB): calcolo dei piani uscito da 07-pianificatore.ts; si carica prima di piano-crea, piano-adatta e piano-mappa (lo fa caricaChunk) |
 | `piano-crea.js` | contiricalcolo, pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |

@@ -63,7 +63,7 @@ const StudioNuovo = (() => {
     return h('section.card', null,
       h('div.card-testa', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), es ? h('span.tenue.piccolo', null, gg ? 'esame tra ' + plurale(gg, 'giorno', 'giorni') : 'esame oggi') : null),
       h('div.numeri', null, ric && numeroRicordo(ric),
-        passi.length ? numero(Math.round(passi.filter(Boolean).length * 100 / passi.length) + '%', 'del piano') : null,
+        passi.length ? numero(Math.round(passi.filter(Boolean).length * 100 / passi.length) + '%', ['del piano', fuoriPiano(...Studio.pianiAttivi().filter(p => materiaUnica((p as PkPianoAI).vincoliAI?.materiaCodice || '') === m))].filter(Boolean).join(', ')) : null,
         mie.length ? numero(fatte + '/' + mie.length, 'schede') : null,
         ric || n ? numero(String(n), n === 1 ? 'punto debole' : 'punti deboli') : null), ric || n ? null : senzaDati(),
       con.length ? tutti(m, con, c => riga(c.et, c.motivo, () => void caricaMotoreStudio().then(() => VerificaConcetti.avvia(c.sk, [c.et])), punto(c.r)))

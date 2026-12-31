@@ -2,7 +2,7 @@
 // Prima di salvare si vede che cosa è già fatto (e perché), che cosa resta e che cosa resta fuori. Con più piani attivi le ore scritte sono
 // della giornata: ogni giorno si dividono secondo il lavoro rimasto diviso i giorni che mancano. Tutto in memoria fino a «Conferma»;
 // poi una transazione sola, con «Annulla». 0 token, tranne l'etichetta degli argomenti se si sceglie un «Ordine» che la chiede.
-interface EsitoR { n: PkPianoAI; r: RigaR; fuori: UnitaAI[]; ore: number; disp: number }
+interface EsitoR { n: PkPianoAI; r: RigaR; fuori: UnitaAI[]; ore: number; disp: number; fatt: FattibilitaAI }
 
 const Ricalcola = (() => {
   const DEBOLI = ', tranne 2 brevi per quelli sotto il 60% di risposte giuste.';
@@ -35,19 +35,19 @@ const Ricalcola = (() => {
   /** Quanto resta fuori: una lezione conta come dieci attività, una prova più di tutto. */
   const resta = (x: EsitoR) => 1000 * perse(x) + 10 * x.fuori.length + (+(/\((\d+)\)/.exec(x.n.nota || '') || [])[1]! || 0), voti = (e: EsitoR[]) => e.reduce((t, x) => t + resta(x), 0);
   /** Un giro di calcolo per tutti i piani, dal primo esame: ognuno vede gli orari di quelli già messi. Non salva niente. */
-  async function giro(rr: RigaR[], T: number, vincoli: (r: RigaR) => VincoliPianoAI, occ: IntervalloOcc[]): Promise<EsitoR[]> {
+  async function giro(rr: RigaR[], T: number, vincoli: (r: RigaR) => VincoliPianoAI, occ: IntervalloOcc[], cede?: () => Promise<void>): Promise<EsitoR[]> {
     const oggi = ymd(new Date()), l = [...rr].sort((a, b) => a.data < b.data ? -1 : 1), vv = l.map(vincoli), forza = l.map(() => 1); let meglio: EsitoR[] = [], voto = Infinity;
     const min = (d: string) => T - PianiAI.minutiAltriPiani(d);
     let riserva = false;
     // fino a 3 divisioni: chi ha attività fuori calendario pesa di più, si tiene quella che ne lascia meno (le lezioni contano dieci volte)
     for (let giri = l.length > 1 ? 3 : 1; giri && voto; giri--) {
     const messe = [...occ], out: EsitoR[] = [], parti = dividi(oggi, l.map((r, i) => ({ fine: r.data, prova: riserva && ((d: string) => Pianificatore.riservaDi({ ...vv[i], nuovi: 0 }, d)), nuovi: Pianificatore.finDi(vv[i]).fineNuovi, forza: forza[i], tetto: vv[i].personalizzata ? 840 : Pianificatore.configLivello(vv[i].livelloIntensita || 3).oreRealiMax * 60,
-      min: Pianificatore.daFare(vv[i], unita(r.p).map(u => ({ ...u, minutiBase: u.minutiBase * r.s!.ritmo })), r.s!.fatti) })), min);
+      min: Pianificatore.daFare(vv[i], unita(r.p).filter(u => !vv[i].fuori?.includes(u.uid)).map(u => ({ ...u, minutiBase: u.minutiBase * r.s!.ritmo })), r.s!.fatti) })), min);
     for (const [i, r] of l.entries()) {
-      const x = await AdattaPiano.prepara(r.p, vv[i], undefined, { s: r.s, dip: { occupato: async () => messe, minutiAltriPiani: d => T - (parti[i].get(d) || 0) } }), n = x.n!;
-      const via = new Set((n.lezioniFuori || []).concat((n.unitaFuori || []).map(u => u.uid)));
+      await cede?.();   // N93: a fette, il dito passa in mezzo; se rifiuta il conto si ferma
+      const x = await AdattaPiano.prepara(r.p, vv[i], undefined, { s: r.s, dip: { occupato: async () => messe, minutiAltriPiani: d => T - (parti[i].get(d) || 0) } }), n = x.n!, fatt = x.r.fatt;
       for (const g of n.giorni) if (g.data >= oggi) for (const v of g.voci) if (v.ora && v.min && !Studio.stepFatto(v.k, r.p)) { const a = daDt(g.data + 'T' + v.ora); messe.push({ inizio: dtStr(a), fine: dtStr(piuMinuti(a, v.min)), pid: n.id }); }
-      out.push({ n, r, fuori: unita(r.p).filter(u => via.has(u.uid)), ore: x.r.fatt.oreNecessarie, disp: Pianificatore.oreUsabili(n.vincoliAI, x.r.fatt) });
+      out.push({ n, r, fuori: Pianificatore.nonEntrati(n, unita(r.p), fatt, r.s!, oggi, Studio.stepFatto), ore: fatt.oreNecessarie, fatt, disp: Pianificatore.oreUsabili(n.vincoliAI, fatt) });
     }
     const resto = out.map(resta), t = resto.reduce((a, b) => a + b, 0); if (t < voto) { voto = t; meglio = out; }
     resto.forEach((x, i) => { if (x) forza[i] *= 1.8; });
@@ -57,10 +57,11 @@ const Ricalcola = (() => {
     return meglio;
   }
 
-  function apri(p0: PkPianoAI): void {
+  /** `subito` (N93): va dritto a «Scegli tu gli argomenti», col taglio del piano e un conto solo; chiusa la scelta resta l'anteprima. */
+  function apri(p0: PkPianoAI, subito = false): void {
     const { oreP } = ContiRicalcolo;
     const oggi = ymd(new Date()), domani = ymd(piuGiorni(new Date(), 1)), v0 = p0.vincoliAI, f0 = v0.finestreSettimanali[0] || { oraInizio: '15:00', oraFine: '19:00' };
-    const tutti: RigaR[] = [p0, ...(Studio.pianiAttivi() as PkPianoAI[]).filter(p => PianiAI.eAI(p) && p.id !== p0.id && p.vincoliAI.dataTarget > oggi)].map(p => ({ p, data: p.vincoliAI.dataTarget || oggi, rim: new Set<string>() }));
+    const tutti: RigaR[] = [p0, ...(Studio.pianiAttivi() as PkPianoAI[]).filter(p => PianiAI.eAI(p) && p.id !== p0.id && p.vincoliAI.dataTarget > oggi)].map(p => ({ p, data: p.vincoliAI.dataTarget || oggi, rim: new Set<string>(), via: p.vincoliAI.fuori, ore: p.vincoliAI.oreScelte }));
     const ore0 = v0.giornata ? v0.maxOreGiorno : Math.max(...tutti.map(r => +r.p.vincoliAI.maxOreGiorno || 0));
     const ore = h('input.campo-num', { type: 'text', value: scriviNumero(ore0), inputMode: 'decimal', 'aria-label': 'Ore al giorno' }) as HTMLInputElement;
     const insieme = h('input', { type: 'checkbox', checked: tutti.length > 1 }) as HTMLInputElement, righe = () => insieme.checked ? tutti : tutti.slice(0, 1);
@@ -73,7 +74,7 @@ const Ricalcola = (() => {
     const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(() => { disegnaProf(); rifai(); }) }, 'Modifica')); };
     disegnaProf();
-    let serve: ServeR | null = null, alza = 0, fasce = false, livello = false, taglio = 0, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, stretti = new Set<RigaR>(), visti = new Set<string>(), cieco = true, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
+    let serve: ServeR | null = null, alza = 0, fasce = false, livello = false, taglio = 0, mano = subito, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, stretti = new Set<RigaR>(), visti = new Set<string>(), cieco = true, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
     const T = () => Math.min(14, Math.max(.5, Math.round((leggiNumero(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
@@ -94,7 +95,7 @@ const Ricalcola = (() => {
       const v = r.p.vincoliAI, l0 = livello || r.p === p0 ? Lp || +liv.value : Math.max(Lp || alza, v.personalizzata ? 4 : v.livelloIntensita || 2), L = o === T() && r.p === p0 ? l0 : livPer(l0, o), pers = L === 4, c = AdattaPiano.configPer(L, o);
       const gf = giorni.filter(x => x.checked), fin = larga ? v.finestreSettimanali.map(f => ({ ...f, oraInizio: '08:00', oraFine: '23:00' })) : fasce && gf.length ? gf.map(x => ({ giornoSettimana: +x.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })) : v.finestreSettimanali;
       return { ...v, quota: undefined, gruppo: undefined, taglio: undefined, giornata: insieme.checked && tutti.length > 1 || undefined, maxOreGiorno: o, dataTarget: r.data, finestreSettimanali: fin, limiteSera: larga ? '23:00' : fasce ? sera.limite() : v.limiteSera,
-        giorniFinale: r.data === v.dataTarget ? v.giorniFinale : finaleN(r.data), nuovi: corto || stretti.has(r) ? Pianificatore.giorniFinaleDi(oggi, r.data) : undefined, livelloIntensita: pers ? c.livello : Pianificatore.applicaGuardRailBiologici(c.livello, prof()).livello, personalizzata: pers || undefined,
+        giorniFinale: r.data === v.dataTarget ? v.giorniFinale : finaleN(r.data), fuori: r.via, oreScelte: r.ore, nuovi: corto || mano || stretti.has(r) ? Pianificatore.giorniFinaleDi(oggi, r.data) : undefined, livelloIntensita: pers ? c.livello : Pianificatore.applicaGuardRailBiologici(c.livello, prof()).livello, personalizzata: pers || undefined,
         logica: r.p === p0 ? ord.s.value as VincoliPianoAI['logica'] : v.logica, gradino: g || 1, oreFisse: g > 1 || undefined };
     }
     /** Ricalcola tutto: prima senza tagli; se qualcosa resta fuori prova i tagli dentro le ore scritte, dal più leggero al primo che tiene tutto. */
@@ -103,15 +104,15 @@ const Ricalcola = (() => {
       for (const r of rr) r.s = await AdattaPiano.svolto(r.p, r.rim);
       occ ??= PianiAI.dipendenze({ usaAI: false, pid: p0.id }).occupato!(oggi, tutti.reduce((x, r) => r.data > x ? r.data : x, oggi));
       const liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), prova = (g: number, o = T(), larga = false, L = 0, corto = false) => giro(rr, o * 60, r => vincoli(r, g, o, larga, L, corto), liberi);
-      stretti.clear(); let e = await prova(0); if (!vivo()) return;
+      const g0 = mano ? taglio : 0; stretti.clear(); let e = await prova(g0); if (!vivo()) return;   // N93: dopo la scelta a mano il taglio resta quello, non se ne propongono altri, e le prove prendono il posto per prime (D, 31/12)
       // 28/12 (R43): i giorni senza lezioni nuove erano quelli decisi alla creazione, con l'esame lontano: a 7 giorni ne restavano zero. Se così resta fuori qualcosa, o si perde una prova già in calendario,
       // si contano da oggi e le prove prendono il posto per prime. Si tiene solo se entra di più
       const l = e.filter(x => !passato(x) && resta(x));
-      if (l[0]) { l.forEach(x => stretti.add(x.r)); const e1 = await prova(0); if (!vivo()) return; if (voti(e1) < voti(e)) e = e1; else stretti.clear(); }
-      const voluto = taglio; base = ultimo = e; scala = []; taglio = 0; serve = null; disegna(); cieco = false;
-      if (e.some(passato) || !fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
+      if (l[0]) { l.forEach(x => stretti.add(x.r)); const e1 = await prova(g0); if (!vivo()) return; if (voti(e1) < voti(e)) e = e1; else stretti.clear(); }
+      const voluto = taglio; base = ultimo = e; scala = []; taglio = g0; serve = null; disegna(); cieco = false;
+      if (mano || e.some(passato) || !fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
-      for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && scala.some(x => !fuori(x.e))) continue; await new Promise(ok => setTimeout(ok)); const x = await prova(g); if (!vivo()) return; scala.push({ g, e: x }); }
+      for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && g !== voluto && scala.some(x => !fuori(x.e))) continue; await new Promise(ok => setTimeout(ok)); const x = await prova(g); if (!vivo()) return; scala.push({ g, e: x }); }
       const v = scala.find(x => x.g === voluto); if (v) { taglio = voluto; ultimo = v.e; }   // il taglio scelto resta scelto
       disegna();
       // 26/12: che cosa serve davvero, provato sul calendario: l'intensità più bassa che basta, poi le ore a metà a metà, mai più della fascia. Prima con gli orari scritti, poi 8-23.
@@ -141,9 +142,10 @@ const Ricalcola = (() => {
     /** I primi 20 e un pulsante per gli altri: con 200 argomenti il foglio resta leggero. */
     function elenco(l: HTMLElement[]): HTMLElement { const box = h('div', null, l.slice(0, 20)); if (l.length > 20) { const b = h('button.btn-testo', { type: 'button', onclick: () => b.replaceWith(...l.slice(20)) }, 'Mostra gli altri ' + (l.length - 20)); box.append(b); } return box; }
     function disegna(): void {
-      const e = ultimo, piu = e.length > 1, fatti: [number, HTMLElement][] = [], iniziati: HTMLElement[] = []; let resta = 0, nFatti = 0;
+      const e = ultimo, piu = e.length > 1, fatti: [number, HTMLElement][] = [], iniziati: HTMLElement[] = [], miei: HTMLElement[] = []; let resta = 0, nFatti = 0;
       for (const x of e) for (const u of unita(x.r.p)) {
-        const q = (l: number) => x.r.s!.fatti[u.uid + '~L' + l]?.quota || 0, rim = x.r.rim.has(u.uid), via = x.fuori.includes(u), fatto = q(1) >= 1;
+        const q = (l: number) => x.r.s!.fatti[u.uid + '~L' + l]?.quota || 0, rim = x.r.rim.has(u.uid), mio = x.r.ore === 0 || !!x.r.via?.includes(u.uid), via = mio || x.fuori.includes(u), fatto = q(1) >= 1;
+        if (mio) miei.push(arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)));
         if (fatto) nFatti++; else if (!via) resta++;
         if (!rim && !fatto && ![1, 2, 3, 4].some(q)) continue;
         const w = ContiRicalcolo.perche(x.r, u.uid), manca = fatto ? x.n.giorni.reduce((t, g) => t + g.voci.reduce((m, v) => m + (v.uid === u.uid && !v.isRipassoFSRS && !Studio.stepFatto(v.k, x.n) ? v.min || 0 : 0), 0), 0) : 0;
@@ -180,6 +182,8 @@ const Ricalcola = (() => {
             return h('label.ric-piano', { style: { '--c': coloreMateria(cod) } }, h('i'), h('span', null, h('b', null, nomeMateria(cod)), h('small', null, 'Esame ', d)), h('span.ric-ore', null, di(x) ? oreIt(di(x)) : h('small', null, 'non domani'), piu || !di(x) ? null : h('small', null, ' domani'))); }),
           altri ? h('div.ric-piano', null, h('i'), h('span', null, h('b', null, 'Altri piani'), h('small', null, 'Corsi e piani a schede: occupano già una parte delle tue ore')), h('span.ric-ore', null, oreIt(altri))) : null),
         nf && !andato ? piega('fuori', 'Fuori', nf, elenco(e.flatMap(x => x.fuori.map(u => arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)))))) : null,
+        miei[0] ? piega('scelta', 'Fuori per tua scelta', miei.length, elenco(miei)) : null,
+        !andato && !e.every(x => Pianificatore.chiuso(x.n, oggi)) ? h('button.btn' + (e.some(x => x.fuori[0] && giorniA(x.r.data) <= 14) ? '' : '.neutro'), { type: 'button', onclick: scegli }, 'Scegli tu gli argomenti') : null,
         nf && serve && !taglio ? h('section.card.ric-serve', null, h('p.ric-frase', null, ContiRicalcolo.serve(serve, +liv.value)),
           serve.o ? h('button.btn', { type: 'button', onclick: () => { if (serve!.larga) { fasce = true; da.value = '08:00'; a.value = '23:00'; sera.accendi(); } ore.value = scriviNumero(serve!.o);
             sale(alza = Math.max(alza, serve!.L!)); } }, ContiRicalcolo.passa(serve, +liv.value)) : null) : null,
@@ -188,13 +192,18 @@ const Ricalcola = (() => {
         iniziati.length ? piega('iniziati', 'Iniziati, contano per la parte fatta', iniziati.length, elenco(iniziati)) : null].filter(Boolean) as HTMLElement[]);
     }
 
+    /** N93: la scelta a mano (scegli-argomenti.js). Torna qui e si rifà il conto; niente si salva prima di «Conferma». */
+    const primaT = () => { const g = p0.gradino?.g || 0; taglio ||= [0, 0, 2, 2, 4, 5][g] || 0; }, scegli = () => void Promise.all([pronto, caricaChunk('scegli-argomenti.js', () => typeof SceltaArgomenti !== 'undefined')])
+      .then(() => { primaT(); mano = true; return SceltaArgomenti.apri(righe(), T(), occ!, (r, o) => ({ ...vincoli(r, taglio, o), fuori: undefined }), 
+        (o, m) => { mano = m; ore.value = scriviNumero(o); sale(livPer(+liv.value, o)); return pronto.then(() => ultimo); }, () => { vede(); return conferma(); }, taglio, g => { taglio = g; }); }, e => avviso(String(e)));
+
     // 26/12 (R46): un «Conferma» alla volta, e mezzo secondo di pausa. Due tocchi mentre calcolava aprivano l'elenco dei fuori e salvavano subito, senza il tempo di leggerlo.
     // `cieco`: i numeri di questo conto non sono ancora a schermo (all'apertura, o cambiate le ore): si salverebbe un piano mai visto
     // D (27/12): si guarda QUALI argomenti restano fuori, non quanti: uno mai visto fa riaprire l'elenco. Mezzo secondo anche per chi lo apre a mano. Il ridisegno di un elenco aperto non conta come visto
     const esclusi = () => ultimo.flatMap(x => x.fuori.map(u => x.r.p.id + u.uid)), pausa = () => { const c = corpo.classList; c.add('ric-fermo'); setTimeout(() => c.remove('ric-fermo'), 500); };
     const vede = () => { esclusi().forEach(u => visti.add(u)); pausa(); };
     const tocca = () => { const c = corpo.classList; if (cieco || c.contains('ric-fermo')) return; c.add('ric-fermo'); void conferma().finally(pausa); };
-    async function conferma(): Promise<void> {
+    async function conferma(): Promise<boolean | void> {
       const no = campi(); if (no) { avviso(no); return; }
       const io = giri; await pronto; let e = ultimo; if (io !== giri || !e.length || esito.classList.contains('ric-attesa')) return;
       const finito = e.find(passato); if (finito) { avviso(dettoPassato(finito)); return; }   // se no il piano si svuoterebbe
@@ -206,7 +215,7 @@ const Ricalcola = (() => {
       const ora = (r: RigaR) => Studio.pkPiani().find(x => x.id === r.p.id) as PkPianoAI | undefined;
       if (e.some(x => ora(x.r)?.aggiornato !== x.r.p.aggiornato)) {
         if (!ora(tutti[0])) { nonCe('piano'); sh.chiudi(); return; }
-        for (const r of [...tutti]) { const p = ora(r); if (p) r.p = p; else tutti.splice(tutti.indexOf(r), 1); } avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
+        for (const r of [...tutti]) { const p = ora(r); if (p) { if (r.via === r.p.vincoliAI.fuori) r.via = p.vincoliAI.fuori; r.p = p; } else tutti.splice(tutti.indexOf(r), 1); } avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
       e = e.filter(x => !fermi.includes(x));
       const copie = e.map(x => JSON.stringify(x.r.p)), idsDi = e.map(x => { const pid = x.r.p.id.replace(/^ai-/, ''), di = x.r.p.giorni.flatMap(g => g.voci); return [...x.r.rim].flatMap(u => [1, 2, 3, 4].map(l => 'step-' + x.r.p.vincoliAI.materiaCodice + '~' + pid + '~' + u + '~L' + l).concat(di.filter(v => v.uid === u && !v.isRipassoFSRS).map(v => 'step-' + v.k))); }), ids = idsDi.flat();
       const segni = new Map(ids.map(id => [id, JSON.stringify(Stato.prendi('prog-' + id) || null)]));
@@ -218,6 +227,7 @@ const Ricalcola = (() => {
       avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' + resto : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => { const l: string[][] = [[], []]; void scrivi(() => e.forEach((x, i) => {   // le spunte tornano solo con il loro piano
         const ok = PianiAI.rimetti(JSON.parse(copie[i]), x.n, e.length > 1); l[+!ok].push(nomeMateria(x.n.vincoliAI.materiaCodice)); if (!ok) return;
         for (const id of idsDi[i]) { const r = JSON.parse(segni.get(id)!) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); } })).then(si => { window.disegna(); if (!si) avviso('Rimesso com’era' + NON); else if (!l[1][0]) avviso('Piani rimessi com’erano.'); else if (e.length > 1) PianiAI.diRimessi(l[0], l[1]); }); } }]);
+      return true;
     }
     /** L'intensità sale con le ore, o con il pulsante di ciò che serve: si dice sempre. */
     const sale = (l: number) => { if (l > +liv.value) { liv.value = String(l); nota.textContent = ContiRicalcolo.sale(l, T()); } rifai(); };
@@ -227,7 +237,7 @@ const Ricalcola = (() => {
     const corpo = h('div.ric', { 'data-non-bozza': '' }, h('div.ric-campi', null, h('div.gruppo', null, riga('Ore al giorno', ore), tutti.length > 1 ? riga('Tutti i piani attivi', insieme) : null), nota,
       h('details.pai-indice', null, h('summary', null, 'Avanzate: ordine, giorni, orari, intensità'), h('div.gruppo', null, ord.el, riga('Giorni', h('span', null, giorni.map((c, i) => h('label', { style: { marginRight: '8px' } }, c, maiuscola(GIORNI_BREVI[i]))))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Intensità', liv)), rigaProf)), stato, esito);
     const sh = foglio({ titolo: 'Ricalcola', corpo, etichettaSalva: 'Conferma', salva: () => { tocca(); return false; }, allaChiusura: () => { giri++; clearTimeout(attesa); } });
-    esito.append(scheletro('Conto che cosa hai già fatto')); rifai();
+    esito.append(scheletro('Conto che cosa hai già fatto')); if (subito) primaT(); rifai(); if (subito) scegli();
   }
-  return { apri, dividi, giro };
+  return { apri, dividi, giro, TAGLI };
 })();

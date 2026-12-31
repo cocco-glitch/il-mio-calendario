@@ -59,18 +59,28 @@ const MotorePiano = (() => {
     return f.giorni.reduce((t, g) => { const m = Math.min(g.minuti * (1 - f.bufferPct), g.finestre.reduce((s, [x, y]) => s + y - x, 0) * b.bloccoMin / (b.bloccoMin + p)); return t + (g.data > fine || g.leggero || m < 30 ? 0 : Math.max(0, m - riservaDi(v, g.data))); }, 0) / 60;
   }
   /** Capacità giorno per giorno da oggi a target−1 (target−1 = giorno leggero, massimo 60 minuti). */
+  /** N93: gli impegni divisi per giorno, nello stesso ordine, e le finestre libere già trovate. Prima ogni giorno riscorreva tutto il calendario, a ogni passaggio: due terzi del tempo di «Ricalcola».
+   *  Vale finché l'elenco è lo stesso: chi lo allunga (un piano appena messo) cambia la lunghezza e si rifà. */
+  const divisi = new WeakMap<IntervalloOcc[], { n: number; k: string; g: Map<string, IntervalloOcc[]>; f: Map<string, [number, number][]> }>();
+  function perG(l: IntervalloOcc[], da: string, a: string) {
+    const n = l.length, k = da + a, c = divisi.get(l); if (c?.n === n && c.k === k) return c;
+    const g = new Map<string, IntervalloOcc[]>(), x = { n, k, g, f: new Map<string, [number, number][]>() }; divisi.set(l, x);
+    for (const o of l) { const i = o.inizio.slice(0, 10), f = o.fine.slice(0, 10); for (let d = i > da ? i : da; d <= f && d <= a; d = piu(d, 1)) { const y = g.get(d); y ? y.push(o) : g.set(d, [o]); } }
+    return x;
+  }
   function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number, adesso?: string): GiornoCapacita[] {
-    if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
+    const tutti = occ; if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
     const out: GiornoCapacita[] = [], fine = piu(v.dataTarget, -1), tetto = Math.max(0.5, +v.maxOreGiorno || 2) * 60;
     const q0 = +v.quota! > 0 && +v.quota! < 1 ? +v.quota! : 0, gr = new Set(v.gruppo || []), occG = q0 && gr.size ? occ.filter(o => !o.pid || !gr.has(o.pid)) : occ;
     // la quota è di studio: ogni blocco porta la sua pausa (BRAC), che occupa la giornata come lo studio (blocco 45′ + 10′ → × 45/55)
     const bio = q0 && v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null, q = bio ? q0 * bio.bloccoMin / (bio.bloccoMin + bio.pausaMin) : q0;
     // 23/12: con la «Personalizzata» anche fra un piano e l'altro c'è almeno la pausa minima
-    const largo = v.personalizzata ? occ.map(o => o.pid ? { ...o, ...scosta(o, PAUSA_MIN) } : o) : occ;
+    const chiave = JSON.stringify([v.finestreSettimanali, limite(v), v.personalizzata, adesso]), io = perG(tutti, oggi, fine);
+    const libere = (d: string): [number, number][] => { const k = d + chiave; let f = io.f.get(k); if (!f) io.f.set(k, f = finestreLibere(v, d, (io.g.get(d) || []).map(o => v.personalizzata && o.pid ? { ...o, ...scosta(o, PAUSA_MIN) } : o).concat(occ.slice(tutti.length)))); return f; };
     const messi: Record<string, number> = {}; if (v.giornata) for (const o of occ) if (o.pid) { const d = o.inizio.slice(0, 10); messi[d] = (messi[d] || 0) + minDi(o.fine.slice(11)) - minDi(o.inizio.slice(11)); }
     const somma = (f: [number, number][]) => f.reduce((s, x) => s + x[1] - x[0], 0);
     for (let d = oggi; d <= fine; d = piu(d, 1)) {
-      const fin = finestreLibere(v, d, largo), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
+      const fin = libere(d), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
       const leggero = d === fine, max = leggero ? 60 : tetto;
       // piani-equità: con la quota, la sua parte dei minuti liberi del giorno senza i piani del gruppo (e senza gli altri piani)
       const parte = q ? Math.round(q * Math.max(0, (occG === occ ? lib : somma(finestreLibere(v, d, occG))) - al)) : Infinity;
@@ -101,13 +111,23 @@ const MotorePiano = (() => {
     }
     return g;
   }
+  /** I minuti di un argomento come li mette il calendario, in blocchi fino a maxB. */
+  function minutiUnita(u: UnitaAI, v: VincoliPianoAI, maxB: number, seg?: SegnaliIper | null, obiettivo?: number): number {
+    const m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
+    return gruppiLiv(u, livelliDi(v, clamp(obiettivo || v.livelloObiettivo || 4, 1, 4)), m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return g.min ? t + x.n * x.m : t; }, 0) + minRipasso(u, m2) * nRip(v);
+  }
+  /** N93: i minuti che mancano a ogni argomento, interi (le ore arrotondate a 0,1 non si possono sommare). */
+  const minutiPer = (v: VincoliPianoAI, unita: UnitaAI[], f: FattibilitaAI, fatti?: DipPianificatore['fatti']): Map<string, number> => { const mb = bloccoStima(v, f.giorni); return new Map(resta(unita, v, fatti).map(u => [u.uid, u.minutiBase ? minutiUnita(u, v, mb) : 0] as [string, number])); };
+  /** Gli argomenti senza posto. N93: con la scelta a mano anche quelli con la lezione fatta e nessun quiz in calendario, se no uno scelto spariva senza essere nominato; mai quelli tolti apposta. */
+  function nonEntrati(n: PkPianoAI, tutte: UnitaAI[], f: FattibilitaAI, s: { fatti: DipPianificatore['fatti']; ritmo: number }, oggi: string, fatto: (k: string, p: PkPianoAI) => unknown): UnitaAI[] {
+    const t = n.vincoliAI.fuori; if (n.vincoliAI.oreScelte === 0) return [];   // materia a 0 ore: non è «non ci sta»
+    const via = new Set((n.lezioniFuori || []).concat((n.unitaFuori || []).map(u => u.uid)));
+    if (t) { const ci = new Set(n.giorni.flatMap(g => g.data < oggi ? [] : g.voci.map(v => v.isRipassoFSRS || fatto(v.k, n) ? '' : v.uid))); minutiPer(n.vincoliAI, tutte.map(u => ({ ...u, minutiBase: u.minutiBase * s.ritmo })), f, s.fatti).forEach((m, u) => { if (m && !ci.has(u)) via.add(u); }); }
+    return tutte.filter(u => via.has(u.uid) && !t?.includes(u.uid));
+  }
   function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number, maxB?: number): number {
+    if (maxB) return arr1((unita || []).reduce((s, u) => s + minutiUnita(u, v, maxB, seg, obiettivo), 0) / 60);
     const ob = clamp(obiettivo || v.livelloObiettivo || 4, 1, 4), LV = livelliDi(v, ob), nr = nRip(v);   // 156: livelli e ripassi del gradino
-    if (maxB) {
-      const m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
-      return arr1((unita || []).reduce((s, u) => s + gruppiLiv(u, LV, m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return g.min ? t + x.n * x.m : t; }, 0)
-        + minRipasso(u, m2) * nr, 0) / 60);
-    }
     const molt = MOLT[v.livelloPartenza] || 1;
     // B2: i ripassi si contano con i minuti reali che avranno nel calendario (minimo 5 ciascuno, 4 per unità), non con la sola quota teorica
     return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * LV.reduce((t, l) => t + QUOTE[l - 1] * zLiv(u, l), 0) + minRipasso(u, molt) * nr, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
@@ -641,7 +661,8 @@ const MotorePiano = (() => {
     const conPag = Object.keys(pag).length > 0; if (conPag) tutte = ProgrammaPiano.allunga(tutte, pag);   // M3: la pagina dove finisce la sezione
     let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte, pag) : undefined;
     const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
-    const stima = taglia(tutte, prog);
+    const via = new Set(v.oreScelte === 0 ? tutte.map(u => u.uid) : v.fuori), scelte = (u: UnitaAI[]) => via.size ? u.filter(x => !via.has(x.uid)) : u;   // N93: ciò che l'utente ha tolto a mano non entra, nemmeno se avanza tempo
+    const stima = scelte(taglia(tutte, prog));
     const g0 = v.gradino ? clamp(Math.round(v.gradino), 1, 7) : 0;   // anche G1 scelto dalla scala: il piano nasce, parziale se non ci sta
     const pid = dip.pid || 'ai-' + Date.now().toString(36), rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
     const compila = (x: VincoliPianoAI, u: UnitaAI[], f: FattibilitaAI) => compilaTimelineNeuro(u, x, f, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin, v.dataTarget) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
@@ -649,7 +670,7 @@ const MotorePiano = (() => {
     /** 23/12: la stima di un piano senza gradino, controllata sul calendario. */
     const stimaVera = (u: UnitaAI[]): FattibilitaAI => { const f = calcolaFattibilita(v, resta(u, v, dip.fatti), ctx); return !g0 && f.stato !== 'critico' && ctx.fuori!(v, u, f) ? { ...f, stato: 'critico' } : f; };
     let fatt = stimaVera(stima);
-    if (!stima.length || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, stima, ctx) } : {}) };
+    if (!stima.length && !via.size || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, stima, ctx) } : {}) };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     if (conPag) m.unita = ProgrammaPiano.allunga(m.unita, pag);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
@@ -662,15 +683,15 @@ const MotorePiano = (() => {
       m.chiamate += chiamate; m.tokenStimati += token; if (pv.applicato) { prog = pv; m.unita = taglia(base, pv); }
     }
     if (prog && prog.voci) m.unita = fuoco(ordinaFoglio(m.unita, prog.voci), prog.voci);   // 157: ordine delle sezioni del foglio (fase 4), pagine richieste (all. 4)
-    let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
+    let vP = v, unitaP = scelte(m.unita).map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
     if (g0) {   // 156: tagli del gradino scelto, ricalcolati sulle unità finali (quelle dell'AI, se ha mappato)
       gr = gradinoDi(v, unitaP, ctx, g0); vP = gr.v;
       unitaP = unitaP.filter(u => gr!.tenute.has(u.uid)).map(u => ({ ...u, ...gr!.z.get(u.uid) }));
       fatt = calcolaFattibilita(vP, resta(unitaP, vP, dip.fatti), ctx);
-    } else if (m.fonte === 'ai') fatt = stimaVera(m.unita);
-    if (fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, scala: scala(v, m.unita, ctx) };
+    } else if (m.fonte === 'ai') fatt = stimaVera(scelte(m.unita));
+    if (fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, scala: scala(v, scelte(m.unita), ctx) };
     const piano = compila(vP, unitaP, fatt);
-    piano.fonteMappa = m.fonte;
+    piano.fonteMappa = m.fonte; if (via.size) piano.unitaFuori = m.unita.filter(u => via.has(u.uid)).map(senzaZ);
     if (gr) {   // i vincoli restano quelli scelti (Ricalcola riapplica il gradino); le unità fuori (G6) restano nel piano per tornarci
       piano.vincoliAI = { ...v, gradino: g0, taglio: vP.taglio };
       piano.gradino = { g: g0, tolto: gr.tolto, ...(gr.fuori ? { fuori: gr.fuori } : {}), ...(gr.compresse ? { compresse: gr.compresse } : {}) };
@@ -681,7 +702,7 @@ const MotorePiano = (() => {
   }
 
   return {
-    quotaFatta, quotaParti, daFare, NOMI_G, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
+    quotaFatta, quotaParti, daFare, minutiPer, nonEntrati, NOMI_G, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
     ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0, compilaTimelineNeuro, creaPiano, scala, MAX_TOKEN_MAPPA, pulisci, scartoPagine, modalitaOffloading };
 })();
 Object.assign(Pianificatore, MotorePiano);

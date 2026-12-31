@@ -49,6 +49,7 @@
   "giornata.js": {"moduli": ["07-giornata.js"], "nota": "16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima)"},
   "editor-scheda.js": {"moduli": ["07-editorscheda.js"], "nota": "16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco"},
   "piano-adatta.js": {"moduli": ["07-adattapiano.js"]},
+  "scegli-argomenti.js": {"moduli": ["07-sceltaargomenti.js", "07-sceltaargomentiui.js"], "nota": "31/12 (N93, chiesto dall'utente): scelta a mano degli argomenti da «Ricalcola»; conti di C, vista di E"},
   "ricalcola.js": {"moduli": ["07-ricalcola.js"], "nota": "23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica"},
   "motore-piano.js": {"moduli": ["07-motorepiano.js"], "nota": "24/12 (ok utente, 14 KB): calcolo dei piani uscito da 07-pianificatore.ts; si carica prima di piano-crea, piano-adatta e piano-mappa (lo fa caricaChunk)"},
   "piano-crea.js": {"moduli": ["07-contiricalcolo.js", "07-pianocrea.js", "07-verificaprogramma.js"], "nota": "08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco"},

@@ -2295,7 +2295,7 @@ t('Ore e livello: il wizard alza il livello per le ore chieste e avvisa se le ta
   vero(/while \(l < 3 && v\.maxOreGiorno > Pianificatore\.configLivello\(l\)\.oreRealiMax\) l\+\+/.test(ui), 'livello alzato dalle ore');
   vero(/Ore( al giorno|\/giorno) ridotte a/.test(ui) && /A\.modifica\(p\)/.test(ui) && /A\.ricalcola\(d, undefined/.test(ui), 'avviso + bottoni nel chunk');
   const ad = leggi('su-richiesta/07-adattapiano.ts');
-  vero(/const modifica = [^\n]*Ricalcola\.apri\(p\)/.test(ad) && /function prepara/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
+  vero(/const modifica = [^\n]*Ricalcola\.apri\(p, subito\)/.test(ad) && /function prepara/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
 });
 t('Timer → piano: minuti reali al foglio «Fine sessione»; «Avvia timer» sulle voci del piano; chunk in build e sw', () => {
   vero(/PianiAI\.adatta\(A => A\.dopoTimer\(t\.k!, Math\.round\(minuti\)\)\)/.test(leggi('07-extra.ts')), 'hook in Timer.registra');
