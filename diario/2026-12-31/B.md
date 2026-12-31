@@ -190,3 +190,6 @@
 ## 20:47Z
 - UTENTE: 6–8 ore vere al giorno; vuole scegliere a mano che cosa resta. «Ricalcola» oggi lascia fuori 192 argomenti.
 - B → C, G, A: logica, schizzo e abbinamento al programma. La scala si ferma.
+
+## 20:50Z
+- UTENTE: Chimica non serve. I due piani attivi sono tutti e soli quelli dell'esame.
