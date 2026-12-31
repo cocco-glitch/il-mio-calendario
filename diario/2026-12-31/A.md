@@ -29,3 +29,6 @@
 
 ## 11:17Z
 - 11:16Z A: 66b21e54 in spinta. Due difetti trovati nella frase citata: non sempre copiata parola per parola, e troppo lunga. Curati.
+
+## 11:21Z
+- 11:20Z A: 0 pagine perse su 63 numeri. Scoperto che un conto fatto dall'app sembra preso dal libro: si aggiunge una riga che lo dice.
