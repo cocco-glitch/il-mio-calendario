@@ -126,3 +126,6 @@
 
 ## 22:37Z
 - 22:37Z A: 278a1c18, storico sbagliato 24 → 0 su 134 storie. Pre-push in corso, poi D.
+
+## 22:44Z
+- 22:44Z A: un controllo sui dati ha trovato un campo non dichiarato, corretto. 095802d8, pre-push fino alle ~23:10Z.
