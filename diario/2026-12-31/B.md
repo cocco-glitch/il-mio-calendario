@@ -141,3 +141,6 @@
 
 ## 17:57Z
 - 17:56Z online e verificata. Parte la CI del prossimo aggiornamento dei quiz; N87, N83 e N85 si preparano sopra.
+
+## 17:57Z
+- 17:57Z C propone la riga NOVITÀ, da chiedere all'utente con la messa online. F: 6dc4c211 verde, resta il caso in ritardo.
