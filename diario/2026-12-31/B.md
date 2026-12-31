@@ -50,3 +50,6 @@
 
 ## 12:07Z
 - UTENTE: ritaglio più preciso in coda (N81); adesso figura della lezione grande quasi come quella toccata, sfondo sfocato invece che nero (N85). A F: prima lo schizzo.
+
+## 12:09Z
+- UTENTE: «mi piace molto la versione sottotitolata». Mandato a F, la versione B si lascia.
