@@ -111,3 +111,6 @@
 
 ## 14:29Z
 - 14:27Z La spinta si è fermata: provava una versione vecchia, errore di B. Rilanciata alle 14:30Z. App dentro Claude già aggiornata e a posto.
+
+## 14:39Z
+- UTENTE: «sì, solo la pagina da rileggere fino all'esame». Gli indizi ragionati dopo l'11/1.
