@@ -84,3 +84,6 @@
 
 ## 16:46Z
 - 16:46Z F: diff completo di figura_grande.py salvato. Nessuna delle sue prove dipende dall'ora.
+
+## 16:47Z
+- 16:47Z F: 16 ms di mediana a CPU 4×. Un limite dichiarato sul silenzio della voce, a D.
