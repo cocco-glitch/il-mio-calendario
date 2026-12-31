@@ -161,3 +161,6 @@
 
 ## 18:22Z
 - 18:22Z D: soglia r4 riscritta senza aver visto codice né risultati.
+
+## 18:44Z
+- 18:44Z D: con due dispositivi la correzione regge, con tre no. Rimedio già provato, a C.
