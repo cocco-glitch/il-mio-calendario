@@ -229,3 +229,6 @@
 
 ## 22:28Z
 - UTENTE: «si» alla schermata e alle scritte di «Scegli tu gli argomenti». Mandato a E e a C.
+
+## 22:41Z
+- 22:41Z B: si cambia nella lista, accanto alle ore. Mandato a E e a C.
