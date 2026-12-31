@@ -168,3 +168,6 @@
 
 ## 19:34Z
 - UTENTE: «si» a «Richiamo aggiunto a quello di prima, negli Appunti.». Mandato a C.
+
+## 20:02Z
+- 20:00Z sito, 20:02Z app dentro Claude. Utente avvisato con notifica. C ha il via per l'uscita di domani.
