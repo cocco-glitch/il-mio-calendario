@@ -16,3 +16,6 @@
 
 ## 10:19Z
 - 10:19Z A: a6d4d039 in pre-push. D: i disaccordi dei giudici li legge alla cieca, con le risposte congelate prima dei conteggi.
+
+## 10:29Z
+- UTENTE: «si» alle nove scritte (sette dei quiz, una di Wind, una di novità sui capitoli). Mandate a C, A e G.
