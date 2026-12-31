@@ -217,3 +217,6 @@
 
 ## 21:23Z
 - UTENTE: approva lo schizzo con le tre scelte. Ore per materia in una pila, col numero, niente barra. Comincia la costruzione.
+
+## 21:39Z
+- UTENTE: «si» alla pila delle ore e alle frasi nuove. Mandato a E e C.
