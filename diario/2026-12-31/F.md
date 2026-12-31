@@ -60,3 +60,6 @@
 
 ## 13:57Z
 - 13:57Z F: controllo di N79 rifatto da capo per un suo errore di cartella; figure grandi con i due ritocchi di D.
+
+## 14:24Z
+- 14:24Z F: 165b918d, controlli locali verdi. Domani la prova vera. Figure grandi in controllo completo.
