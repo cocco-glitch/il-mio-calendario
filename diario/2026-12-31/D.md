@@ -65,3 +65,6 @@
 
 ## 11:43Z
 - 11:43Z D: la previsione era troppo pessimista per un difetto suo. Si cura prima il taglio delle pagine, poi si chiede il primo stadio.
+
+## 11:45Z
+- 11:45Z D: le lezioni già fatte non cambiano. Preventivo di Wind corretto: 100-200.000 token per la prima tappa.
