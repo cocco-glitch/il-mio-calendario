@@ -3,7 +3,7 @@
 - A l'avviso dice «aggiunto a quello di prima» solo se si è aggiunto davvero;
 - C le flashcard del richiamo di prima restano, col loro ripasso, senza doppioni;
 - F «Frase del legame» aperta mentre arriva un ramo: la frase si salva; M «Ricostruisci a memoria» aperto: il ramo arrivato non si perde;
-- E mappa eliminata sull'altro mentre qui è aperta: chiuderla non la fa ricomparire, e lo dice; G se qui la si è cambiata, resta.
+- E mappa eliminata sull'altro mentre qui è aperta: chiuderla non la fa ricomparire, e lo dice; G se qui la si è cambiata, resta; V anche se è cambiata solo la revisione.
 Simulati: Google e Drive (test/drive_finto.py). Il foglio del richiamo si apre con la sua funzione (il percorso dal piano è in richiamo_lezione); scrivere e salvare sono i pulsanti veri."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -65,6 +65,11 @@ with sync_playwright() as p:
             c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); v = a.evaluate("() => Stato.prendi('mp').updatedAt")
             a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached'); w = a.evaluate("() => Stato.prendi('mp').updatedAt"); sync(a); sync(c); r = [x.evaluate(NODI) for x in (a, c)]
             ok(v == w and r == [None, None], 'H %s, %s: aperta e chiusa senza cambiare: non riscritta, resta eliminata' % (lin, caso), [v == w, r]); fine([a, c], 'H ' + lin)
+        # V l'eliminazione arriva mentre la mascotte sta correggendo: la revisione, già pagata, resta con la sua mappa. Finta la mascotte (MappaRevisione.apri): scrive il voto come fa lei, nodi e legami uguali
+        a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); a.evaluate("() => caricaChunk('mappe-revisione.js', () => typeof MappaRevisione !== 'undefined').then(() => { MappaRevisione.apri = async (m, o) => { window.__fine = () => o.cambia(() => { m.revisione = { voto: 26, note: [] }; }); }; })")
+        a.locator('[aria-label="Altro della mappa"]').click(); a.locator('button', has_text='Revisione della mascotte').click(); a.wait_for_function("() => window.__fine"); c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a)
+        a.evaluate("() => window.__fine()"); a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached'); sync(a); sync(c)
+        r = [x.evaluate("() => { const m = Stato.prendi('mp'); return m && m.revisione && m.revisione.voto; }") for x in (a, c)]; ok(r == [26, 26], 'V %s: eliminata altrove durante la revisione: mappa e voto restano' % lin, r); fine([a, c], 'V ' + lin)
         # G eliminata altrove ma cambiata qui: ciò che si è scritto qui resta, su tutti e due
         a, c = coppia(); a.evaluate(MAPPA, [tit, n2]); sync(a); sync(c); mappa(a); a.locator('.mp-tela .mp-t', has_text=n2).first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable"); a.keyboard.type(n3)
         c.evaluate("async () => { Stato.elimina('mp'); await Stato.scritto(); }"); sync(c); sync(a); a.keyboard.type(' x'); a.keyboard.press('Enter'); a.locator('.mp button', has_text='Chiudi').first.click(); a.wait_for_selector('.mp-tela', state='detached')
