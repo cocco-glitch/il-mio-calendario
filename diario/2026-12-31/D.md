@@ -122,3 +122,6 @@
 
 ## 14:29Z
 - 14:29Z D: 13 risposte giuste su 15, 2 indizi che svelano la soluzione. A corregge; nessun'altra chiamata senza un nuovo sì dell'utente.
+
+## 14:40Z
+- 14:39Z D: quattro controlli senza token, poi 18 domande nuove con Claude vero, se l'utente dice sì.
