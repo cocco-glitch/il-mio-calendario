@@ -179,3 +179,6 @@
 
 ## 19:30Z
 - 19:30Z D: criteri congelati, girati a C. Si cerca anche come recuperare i testi già sostituiti.
+
+## 19:31Z
+- 19:30Z D: 6 su 6. Recupero possibile solo dalle copie automatiche, entro 7 giorni: chiedere all'utente se gli manca qualcosa.
