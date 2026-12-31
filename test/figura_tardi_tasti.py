@@ -89,7 +89,7 @@ with sync_playwright() as pw:
         d = dopo(pg); return d['righe'] == prima and not LezioneParla(pg), 'sospesa: nessuna parola dopo (%s→%s)' % (prima, d['righe'])
     LezioneParla = lambda pg: pg.evaluate("() => typeof LezioneVoce != 'undefined' && LezioneVoce.parla")
 
-    N = int(os.environ.get('GIRI', '10'))
+    N = int(os.environ.get('GIRI', '3'))   # in CI tre giri per caso e per lingua; l'accettazione a dieci si fa con GIRI=10 prima di pubblicare (scelta di B, 31/12)
     for nome, f in (('z1 Pausa', z1), ('z2 chiusura', z2), ('z3a Paragrafo dopo', salto('avanti')), ('z3b Paragrafo prima', salto('indietro')), ('z3c per frase', salto('frasi')), ('z4 velocità', z4), ('z5 sospensione', z5)):
         for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
             buoni = 0; perche = ''

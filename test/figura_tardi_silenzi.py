@@ -10,6 +10,10 @@ l'ultimo cambiamento finisce almeno 50 ms prima della riga dopo (85-2); nessuna 
 - T4 controprova: i ritagli infilati a forza a metà riga devono far fallire T1, se no lo zero non dimostra che la prova veda.
 Uso: python3 test/figura_tardi_silenzi.py"""
 import os, sys, textwrap, statistics
+# Giri per caso e per lingua. In CI e nel pre-push tre (scelta di B del 31/12, con l'accordo di D): restano tutti i casi, tutte e due le lingue e
+# tutte e due le velocita, e T5 pretende i suoi campioni anche cosi. L'accettazione a dieci giri si fa una volta sulla testa unita, prima di pubblicare:
+#   GIRI=5 python3 test/figura_tardi_silenzi.py   (cinque giri per caso e per lingua fanno dieci letture per caso, come chiesto da D)
+GIRI = int(os.environ.get('GIRI', '3'))
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
 exec(compile(_s[_s.index('import os, re'):_s.index('with sync_playwright() as pw:')], os.path.join(QUI, 'figura_voce.py'), 'exec'))
 sys.path.insert(0, QUI)
@@ -63,18 +67,23 @@ with sync_playwright() as pw:
         attesa(aspetta, pg, "() => __W.cambi.some(c => c.t >= window.__fatto) && (document.querySelector('.lz-voce-n')?.textContent === 'Finito' || window.__W.righe.length > 10)", 60000)
         x = pg.evaluate("() => ({ cambi: __W.cambi, righe: __W.righe, fatto: window.__fatto, dette: (__s.letture.at(-1) || { r: [] }).r.map(r => r.id), gap: (__s.letture.at(-1) || { r: [] }).r.map(r => r.gapBeforeMs || 0),"
                         " uscita: document.querySelector('.lz-voce-n')?.textContent === 'Finito' ? 'Finito' : 'tetto dei passaggi' })")
-        if caso in ('prima', 'nomina'):   # misurato il 31/12: in tutti e due i casi la figura entra a lettura finita (il riquadro arriva circa 800 ms dopo il nome toccabile).
+        if caso in ('prima', 'nomina', 'nomina lunga'):   # misurato il 31/12: in tutti e tre i casi la figura entra a lettura finita (il riquadro arriva circa 800 ms dopo il nome toccabile).
             #   La cura ferma la voce e la riprende dopo 80 ms: qui non ci deve essere piu niente da riprendere (pretesa di D).
             import time as _t; _t.sleep(2.0)
             x['dopo'] = pg.evaluate("() => [__W.righe.length, document.querySelector('.lz-voce-n')?.textContent || '', __s.letture.length, !!(typeof LezioneVoce != 'undefined' && LezioneVoce.parla), __W.righe.map(r => r.testo)]")
         e = pg.perr; ctx.close(); return x, e
+
+    # le prime trenta lettere servono a riconoscere un paragrafo riletto: se due paragrafi cominciassero uguali, T6 darebbe un falso rosso (rilievo di D, 31/12)
+    for L in (IT, EN):
+        pezzi = [x.strip()[:30] for x in (L['tx'] + CODA[L['nome']]).split('\n\n') if x.strip()]
+        ok(len(pezzi) == len(set(pezzi)), 'T0 %s: i paragrafi della lezione finta cominciano tutti in modo diverso (%d paragrafi)' % (L['nome'], len(pezzi)))
 
     # le stesse trenta letture a processore normale e rallentato 4×: sull'iPad i tempi non sono quelli di questa macchina (pretesa di D)
     for CPU in (1, 4):
         tot = 0; male = []; stretti = []; perr = []; doppie = []; margini = []; vuote = []; uscite = {}; tetto = []; vuoti = []; riparte = []
         for caso in ('lunga', 'nomina lunga', 'prima', 'nomina', 'quiete'):
             n = 0; cambi = 0; gapvisti = []; tempi = []; conriga = 0; mcaso = {}
-            for k in range(5):
+            for k in range(GIRI):
                 for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
                     x, e = giro(L, w, hh, caso, cpu=CPU); perr += e; n += len(x['righe']); tot += len(x['righe'])
                     brutti = [c for c in x['cambi'] if c['p']]; cambi += len(brutti); male += [(caso, L['nome'], c) for c in brutti]
@@ -93,7 +102,7 @@ with sync_playwright() as pw:
                     if not ingr: vuote.append((caso, L['nome'], 'la figura non e mai entrata', x['uscita']))
                     if poi and not mie: vuote.append((caso, L['nome'], 'riga dopo l ingresso ma nessun margine', x['uscita']))
                     if poi: conriga += 1
-                    if caso in ('prima', 'nomina'):
+                    if caso in ('prima', 'nomina', 'nomina lunga'):
                         t = x['dopo'][4]; ripetute = [v for v in set(t) if v and t.count(v) > 1]
                         if x['dopo'][0] > len(x['righe']) or x['dopo'][1] != 'Finito' or x['dopo'][3] or ripetute:
                             riparte.append((L['nome'], x['dopo'][:4], 'paragrafi chiesti due volte: %s' % ripetute if ripetute else ''))
@@ -107,16 +116,42 @@ with sync_playwright() as pw:
                      gapvisti[:4]), flush=True)
             # «prima»: i ritagli arrivano durante l'ultima riga, quindi la figura entra a lettura finita e non c'è una riga dopo: quel caso prova l'ingresso, non la soglia 85-2.
             # «prima» e «nomina»: la figura entra a lettura finita, non c'e una riga dopo, e la pretesa e T6. «lunga» e «quiete» misurano la soglia 85-2.
-            if caso in ('lunga', 'nomina lunga', 'quiete'): vuoti.append((caso, conriga))
+            # «nomina lunga» (ritagli pronti mentre si legge la riga che nomina la figura, con due paragrafi ancora da leggere): misurato il 31/12,
+            #   la figura NON entra al paragrafo dopo ma a lettura finita. NON e un difetto di N90: e il comportamento scelto il 24/12 e fissato in
+            #   figura_voce_tardi.py, R2 («arrivano mentre se ne parla: la voce non si ferma, la figura entra a fine lettura o in pausa, come prima»),
+            #   perche `varco` si usa solo prima di un paragrafo che nomina una figura (07-lezionevoce.ts:161). Quindi il caso va con T6, non con 85-2:
+            #   la pretesa della riga dopo l'ingresso era sbagliata sul comportamento voluto, non e una soglia allentata per far tornare verde la prova.
+            if caso in ('lunga', 'quiete'): vuoti.append((caso, conriga))
         ok(tot >= 30 and not perr, 'T1-T3 processore %dx: trenta letture, %d passaggi di riga in tutto %s' % (CPU, tot, perr[:1]))
         ok(not male, 'T1-T3 processore %dx: coi ritagli in ritardo niente si muove mentre la voce parla: %d cambi %s' % (CPU, len(male), male[:3]))
         ok(not stretti, 'T2 processore %dx (85-2): l ultimo cambio finisce almeno 50 ms prima della riga dopo: %d casi sotto %s; margini ingresso→prima parola: minimo %s ms, mediana %s ms su %d'
            % (CPU, len(stretti), stretti[:2], min(margini) if margini else '-', round(statistics.median(margini)) if margini else '-', len(margini)))
         ok(not doppie, 'T3 processore %dx: nessuna riga saltata o ripetuta %s' % (CPU, doppie[:2]))
-        ok(not riparte, 'T6 processore %dx: con la figura entrata a lettura finita (casi «prima» e «nomina») la voce non riparte da sola, per almeno 2 s: %d letture ripartite %s' % (CPU, len(riparte), riparte[:2]))
+        ok(not riparte, 'T6 processore %dx: con la figura entrata a lettura finita (casi «prima», «nomina» e «nomina lunga») la voce non riparte da sola, per almeno 2 s: %d letture ripartite %s' % (CPU, len(riparte), riparte[:2]))
         ok(not vuote and all(c > 0 for _, c in vuoti) and len(margini) >= 20,
            'T5 processore %dx: la prova non gira a vuoto: %d letture senza ingresso o senza margine %s; letture con una riga dopo l ingresso per caso %s; %d margini raccolti; come sono finite: %s; chiuse dal tetto con la ripresa gia vista: %s'
            % (CPU, len(vuote), vuote[:2], vuoti, len(margini), uscite, [t[1] for t in tetto]))
+    # T7 (pretesa di D, 31/12, riscritta su quel che e stato misurato): quando i ritagli diventano pronti mentre si legge il paragrafo che nomina la
+    #   figura, il riquadro NON si apre da solo: ne a lettura finita ne in pausa, nemmeno dopo sei secondi (misurato in italiano, 1 e 3 e 6 s).
+    #   Quel che resta allo studente e il nome della figura, che nel testo diventa toccabile: toccandolo la figura si apre. T7 fissa questa via.
+    for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
+        LL = dict(L, tx=L['tx'] + CODA[L['nome']])
+        ctx, pg = apri(LL, w, hh, altro=('(%s)()' % PILOTA,))
+        pg.evaluate(GUARDA); pg.evaluate("() => { window.__caso = 'nomina lunga'; window.__sporca = false; window.__da = performance.now(); window.__vista = 1; }")
+        pg.evaluate(QUANDO, FRASE[L['nome']])
+        if attesa(aspetta, pg, "() => window.__fatto", 30000):
+            pg.evaluate("() => new Promise(r => setTimeout(r, 900))")            # un paragrafo dopo quello che nomina la figura
+            pg.locator('.lz-voce [data-az="pausa"]').click()
+            tocca = attesa(aspetta, pg, "() => !!document.querySelector('.lz-testo .lz-rim')", 6000)
+            solo = pg.evaluate("() => [!!document.querySelector('.lz-apre'), document.querySelector('.lz-voce-n')?.textContent || '']")
+            if tocca: pg.locator('.lz-testo .lz-rim').first.click()
+            apre = attesa(aspetta, pg, "() => !!document.querySelector('.lz-apre')", 8000)
+            ok(tocca and not solo[0] and apre, 'T7 %s: con la figura in attesa il nome nel testo diventa toccabile (%s), il riquadro non si apre da solo (%s, barra «%s») e si apre al tocco (%s)'
+               % (L['nome'], tocca, solo[0], solo[1], apre))
+        else:
+            ok(False, 'T7 %s: i ritagli non sono mai diventati pronti' % L['nome'])
+        ctx.close()
+
     x, e = giro(IT, 360, 780, 'nomina', sporca='parla')
     visti = [c for c in x['cambi'] if c['p']]
     ok(bool(visti), 'T4a controprova: un nome messo nel testo mentre la voce parla si vede (%d cambi mentre la voce parla)' % len(visti))

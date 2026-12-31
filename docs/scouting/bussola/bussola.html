@@ -40,7 +40,7 @@ body[data-largo=si] .rami{grid-template-columns:1fr 1fr}
 .frase{font-size:14px;line-height:1.45;color:var(--testo);margin-top:6px;padding-left:10px;border-left:2px solid var(--filo)}
 .pie{display:flex;gap:6px;align-items:center;padding:0 10px 10px;flex-wrap:wrap}
 .pie button{min-height:44px;padding:0 12px;border-radius:12px;background:var(--sup2);font-size:14px;display:flex;align-items:center;gap:6px}
-.pie .via{margin-left:auto;color:var(--tenue)}
+.pie .via{color:var(--tenue);background:none;box-shadow:inset 0 0 0 1px var(--linea);padding:0 10px}
 .chiuso{width:100%;min-height:52px;padding:12px 14px;display:flex;align-items:center;gap:10px;background:var(--sup);box-shadow:0 0 0 1px var(--linea);border-radius:16px}
 .chiuso b{flex:1;font-weight:500}
 .chiuso .n{color:var(--tenue);font-variant-numeric:tabular-nums}
@@ -102,7 +102,7 @@ function vistaArg(k) {
           ${cura ? `<small style="color:var(--cura);margin-top:6px">${perche(r.sa, k)}</small>` : ''}
           <span class="frase">«${r.frase}»</span></span>
         <span class="freccia" aria-hidden="true" style="margin-top:6px;transform:rotate(-45deg)"></span></button>
-      <div class="pie">${sa(r.sa)}<button data-apri="pagina" data-i="${i}">Apri la pagina</button><button data-apri="lezione" data-i="${i}">Lezione</button><button class="via" data-no="${i}">Non c'entra</button></div></div>`;
+      <div class="pie">${cura ? '' : sa(r.sa)}<button data-apri="pagina" data-i="${i}">Apri la pagina</button><button data-apri="lezione" data-i="${i}">Lezione</button><button class="via" data-no="${i}">Non c'entra</button></div></div>`;
   }).join('');
   const n = a.nominato.length;
   corpo.innerHTML = `<div class="centro svanisce"><h2>${k}</h2><p class="dove">spiegato nel capitolo ${a.cap} · ${a.pag}</p>${sa(a.sa)}
