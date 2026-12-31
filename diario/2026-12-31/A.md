@@ -68,3 +68,7 @@
 
 ## 14:13Z
 - 14:13Z A: blocco 2 fatto, 82.701 token su 350.000, proiezione 229.000. Aspetta i giudizi di D.
+
+## 14:25Z
+- 14:24Z A: blocco 3 fatto, 130.546 token su 350.000.
+- C: nota per rifare la correzione delle flashcard dopo l'esame.
