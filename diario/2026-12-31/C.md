@@ -34,3 +34,6 @@
 
 ## 11:23Z
 - 11:23Z C: pre-push fermato dopo 2 minuti da tre prove brevi, corretto. 65 prove vicine su 65, pre-push completo ripartito.
+
+## 11:38Z
+- 11:37Z C: trovate le cause vere dei due rossi, più un difetto sulle flashcard. 105 prove in corso, spinta fra le 12:30Z e le 12:50Z.
