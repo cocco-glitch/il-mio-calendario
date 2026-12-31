@@ -57,6 +57,8 @@ const MappeEditor = (() => {
       clearTimeout(timer);
       const fai = () => {
         if (rc || (!esiste && MappaModello.vuota(m))) return;   // durante «Ricostruisci» la mappa è aperta tutta solo per la prova
+        // N89.b (31/12): eliminata su un altro dispositivo e qui non cambiata: chiuderla la faceva ricomparire ovunque. Se qui si è scritto, resta
+        if (esiste && !Stato.prendi(m.id) && MappaModello.foto(m) === MappaModello.foto(JSON.parse(base) as MappaRec)) { esiste = false; avviso('Questa mappa non c’è più: è stata eliminata da un altro dispositivo.'); return; }
         m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
         const nuove = riprendi(), c = JSON.parse(JSON.stringify(m)) as MappaRec; void Stato.salva(c, !subito); esiste = true; base = JSON.stringify(c);
         if (nuove && !scrive) disegna();
@@ -251,7 +253,7 @@ const MappeEditor = (() => {
       const n = MappaModello.nodo(m, k), p = n && n.padre ? MappaModello.nodo(m, n.padre) : null; if (!n || !p) return;
       const t = await chiedi('Frase del legame', [{ testo: 'Salva', valore: 'ok' }], 'Come si lega a «' + (p.t || 'il concetto sopra') + '»? Per esempio «è causato da», «comprende».', n.rel || '');
       if (t === null) return;
-      cambia(() => { const v = t.trim().slice(0, 60); if (v) n.rel = v; else delete n.rel; });
+      cambia(() => { const x = MappaModello.nodo(m, k), v = t.trim().slice(0, 60); if (x) { if (v) x.rel = v; else delete x.rel; } });   // N89.b: riletto, se intanto è arrivata un'altra versione `n` non è più nella mappa
     }
     function iniziaCollega(k: string): void {
       collegaDa = k; scelto = k; disegna();
@@ -289,7 +291,7 @@ const MappeEditor = (() => {
       if (t === null) return;
       const v = parseInt(t, 10);
       if (t.trim() && !(v > 0)) { avviso('Scrivi il numero della pagina, per esempio 42.'); return; }
-      cambia(() => { if (v > 0) n.p = v; else delete n.p; }); padronanza();
+      cambia(() => { const x = MappaModello.nodo(m, n.id); if (x) { if (v > 0) x.p = v; else delete x.p; } }); padronanza();
     }
     /** Blocco 3, intervento 3: colori della padronanza dal chunk mappa-concetti.js (stesso calcolo della scheda Indice), con la legenda a parole. */
     function padronanza(): void {
