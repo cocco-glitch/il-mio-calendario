@@ -20,3 +20,6 @@
 
 ## 10:21Z
 - 10:20Z D: conta soprattutto Drive che si ferma a metà lavoro. B l'ha chiesto a C prima della spinta.
+
+## 10:23Z
+- 10:22Z D: sì alla prova cambiata; verdetti separati per N74.a e N78.
