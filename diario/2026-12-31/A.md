@@ -11,3 +11,6 @@
 
 ## 10:14Z
 - 10:14Z A: due ore prima del previsto. Banco suo, criterio di D: 40 → 57 su 74 al primo giro. Tetto a 12 KB approvato da B.
+
+## 10:41Z
+- 10:41Z A: N83 a5412dc5 sul remoto, pre-push verde 144 ok; a6d4d039 rosso sui cricchetti, corretto. In attesa: CI, prova di D, N78 online.
