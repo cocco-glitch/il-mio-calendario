@@ -134,3 +134,6 @@
 
 ## 15:34Z
 - 15:34Z D: sì a «Crea» e sì a «Completa» da due dispositivi, se i test completi sono verdi. Un caso raro da verificare a C.
+
+## 15:35Z
+- 15:34Z D: la soluzione non esce più, 0 su 18. Costo: 3 domande normali su 72 rimandate alla pagina. Ora si chiede all'utente la prova vera.
