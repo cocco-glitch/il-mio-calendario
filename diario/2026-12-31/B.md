@@ -89,3 +89,6 @@
 
 ## 13:16Z
 - 13:18Z pedici.mjs, a F. L'app non c'entra.
+
+## 13:16Z
+- 13:19Z In pedici.mjs non c'è nessuna lettura da cartelle personali: il dato finto 'C:\V_A' somiglia a un percorso. Si cambia il dato, la regola resta.
