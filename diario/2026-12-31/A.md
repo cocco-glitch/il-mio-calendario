@@ -90,3 +90,6 @@
 
 ## 15:15Z
 - 15:15Z A: 42c86893, otto strade chiuse in un colpo, nessuna domanda normale peggiorata. Controlli in corso, poi D. Nessun token.
+
+## 15:32Z
+- 15:32Z A: 42c86893 sul ramo. D misura se la regola ferma anche spiegazioni normali: limite 3 su 72.
