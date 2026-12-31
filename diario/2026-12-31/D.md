@@ -119,3 +119,6 @@
 
 ## 14:25Z
 - 14:25Z D: terze tre risposte giuste. Il filtro nuovo può entrare nel giro di domani. Trovato un buco vecchio su «non» e numeri, dopo l'esame.
+
+## 14:29Z
+- 14:29Z D: 13 risposte giuste su 15, 2 indizi che svelano la soluzione. A corregge; nessun'altra chiamata senza un nuovo sì dell'utente.
