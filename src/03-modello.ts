@@ -974,15 +974,15 @@ const UnioneLz = {
   },
   schermata(v: SchermataLezione, a: SchermataLezione): SchermataLezione {
     const cc = UnioneLz.correzioni(v.corr, a.corr); if (cc.length) { v = { ...UnioneLz.correggi(v, cc), corr: cc }; a = UnioneLz.correggi(a, cc); }
-    // N84.a (31/12): due generazioni indipendenti (nessuna domanda né testo in comune): domande e testi vengono dalla stessa copia, se no si leggeva il testo di una con le domande dell'altra
-    const dv = UnioneLz.lista<DomandaLezione>(v.domande), da = UnioneLz.lista<DomandaLezione>(a.domande), b = UnioneLz.risposte(da) > UnioneLz.risposte(dv) ? a : v, ja = JSON.stringify(a);
-    if (b.testo && dv.length && da.length && ![...dv.map(d => d.q), v.testo, ...Object.values(v.altri || {}).map(x => x?.testo)].some(x => x && ja.includes(JSON.stringify(x))))
+    // N84.a (31/12): due generazioni indipendenti (nessuna domanda né testo in comune; una può non averle ancora, le domande nascono dopo il testo): domande e testi vengono dalla stessa copia, se no si leggeva il testo di una con le domande dell'altra
+    const dv = UnioneLz.lista<DomandaLezione>(v.domande), da = UnioneLz.lista<DomandaLezione>(a.domande), b = da.length && (!dv.length || UnioneLz.risposte(da) > UnioneLz.risposte(dv)) ? a : v, ja = JSON.stringify(a);
+    if (v.testo && a.testo && (dv.length || da.length) && ![...dv.map(d => d.q), v.testo, ...Object.values(v.altri || {}).map(x => x?.testo)].some(x => x && ja.includes(JSON.stringify(x))))
       return { ...b, ...((v.vista ?? a.vista) != null && { vista: Math.max(v.vista || 0, a.vista || 0) }), ...(cc.length && { corr: cc }) };
     const r = { ...v }, alt = { ...(UnioneLz.ogg(a.altri) ? a.altri : {}), ...(UnioneLz.ogg(v.altri) ? v.altri : {}) };
     if (!v.testo && a.testo) { r.testo = a.testo; r.livello = a.livello; if (a.modello) r.modello = a.modello; else delete r.modello; }
     else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);
     if (r.testo) delete alt[r.livello];
-    if (v.altri || Object.keys(alt).length) r.altri = alt;
+    if (v.altri || Object.keys(alt).length) r.altri = Object.fromEntries(Object.entries(alt).sort());   // sempre nello stesso ordine: se no due copie uguali sembravano diverse e si riscrivevano a vicenda (D, 31/12)
     if ((v.vista ?? a.vista) != null) r.vista = Math.max(v.vista || 0, a.vista || 0);   // 23/12: le parti viste crescono soltanto
     r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande));
     return r;

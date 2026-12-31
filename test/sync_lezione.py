@@ -104,6 +104,14 @@ with sync_playwright() as p:
     esiti = pwa.evaluate("""l => { const cp = x => JSON.parse(JSON.stringify(x)), out = [], u = (a, b) => { const [v, o] = b.updatedAt > a.updatedAt ? [b, a] : [a, b]; return UnioneLz.unisci(cp(v), cp(o)) || cp(v); };
       for (const [i, j, k] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]) out.push(JSON.stringify(u(u(l[i], l[j]), l[k]).schermate)); return out; }""", [dict(G(c, n, T + i)[0], updatedAt=T + i) for i, (c, n) in enumerate((('A', 1), ('B', 3), ('C', 2)))])
     ok(len(set(esiti)) == 1 and di({'schermate': json.loads(esiti[0])}) == {'B'}, 'tre dispositivi, sei ordini: sempre la copia con più risposte (%d esiti diversi)' % len(set(esiti)))
+    # (rilievi di D) una copia ha il testo ma non ancora le domande: vince intera quella che le ha; niente testi: chi ha il testo lo tiene. Livelli in ordine diverso: due copie uguali non si riscrivono a vicenda
+    for en in (False, True):
+        for senza, vince in (('A', 'B'), ('B', 'A')):
+            for x in (pwa, cla): x.evaluate("() => Stato.rec.delete('lz-gen')")
+            ga, gb = G('A', 0, T, en), G('B', 0, T + 100, en); (ga if senza == 'A' else gb)[0]['schermate'][0]['domande'] = []; pwa.evaluate(METTI, ga); cla.evaluate(METTI, gb); sync(pwa, cla, ['lz-gen']); sync(pwa, cla, ['lz-gen'])
+            ra, rb = [x.evaluate(PRENDI, 'lz-gen') for x in (pwa, cla)]; ok(ra['schermate'] == rb['schermate'] and di(ra) == {vince}, 'due generazioni, %s senza domande: tutto della copia %s (%s)' % (senza, vince, di(ra)))
+    n = pwa.evaluate("""() => { const cp = x => JSON.parse(JSON.stringify(x)), s = altri => ({ id: 'lz-o', type: 'lezione', updatedAt: 5, schermate: [{ concetto: 'Osmosi', pagine: [6], testo: 'T', livello: 'media', domande: [], altri }] }), a = { testo: 'B' }, b = { testo: 'D' };
+      let x = s({ breve: a, dettagliata: b }), y = s({ dettagliata: b, breve: a }), n = 0; for (let i = 0; i < 6; i++) { const u = UnioneLz.unisci(cp(x), cp(y)), w = UnioneLz.unisci(cp(y), cp(x)); if (u) { x = u; n++; } if (w) { y = w; n++; } } return n; }"""); ok(n <= 2, 'stessi livelli in ordine diverso: si riscrive al massimo una volta per copia (%d)' % n)
     # correzione accettata sulla copia che vince: resta; livello scritto altrove sullo stesso testo: non si perde
     corr = [dict(t=T, da='Testo A', a='Testo A giusto')]; ga = G('A', 2, T); ga[0]['schermate'][0]['corr'] = corr; ga[0]['schermate'][0]['testo'] = 'Testo A giusto [p. 6].'
     for x in (pwa, cla): x.evaluate("() => Stato.rec.delete('lz-gen')")
