@@ -52,3 +52,6 @@
 
 ## 13:35Z
 - 13:34Z C: spinta fatta, pre-push verde in 23 minuti. CI e D partono.
+
+## 13:37Z
+- 13:35Z C: misure su main. Stessa lezione creata due volte: si perdono domande e qualche risposta. Si cura dopo l'uscita.
