@@ -45,7 +45,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 | Apertura | 48 ms | 1 s |
 | Tocco su un argomento / un capitolo | 22 / 40 ms | 100 ms |
 | Con «Fuori» (135 righe): argomento / capitolo | 38 / 73 ms | 100 ms |
-| `scegli-argomenti.js` gzip | 10.173 B, senza il codice di C per il taglio dei ripassi | 10.240 B (sì di B) |
+| `scegli-argomenti.js` gzip | 10.203 B, senza il codice di C per il taglio dei ripassi | 10.240 B (sì di B) |
 | Somma delle ore dopo ogni tocco: 200 sequenze da 20 tocchi, da 1 a 6 materie | 0 sbagliate su 4.000 | 0 |
 | `aiuti.js` gzip | 12.769 B | 12.800 B |
 | `app.js` / `studio-rami.js` | +75 B / 6.354 B | 303 KB / 6.400 B |
