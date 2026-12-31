@@ -281,7 +281,9 @@ Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chied
 - La verifica aperta si riconosce dalle parole (3 su 5) o dalla soluzione scritta: chiesta con altre parole, la ferma solo il modello.
 - I numeri si controllano sulle sole pagine delle «prove», non su tutte quelle passate (31/12, prova di D: con più pagine, il «48 grammi» di una reggeva il «48 ore» dello studente, citato con un'altra pagina). Se il numero sta in una pagina senza prova si richiede, e la richiesta dice di aggiungere la sua frase. Su 56 risposte vere registrate nessun esito è cambiato.
 - «Il libro dice N», con N scritto solo dallo studente, è respinto (`DETTO`): prima usciva, e sotto la riga diceva «non dal libro: N». Il riquadro perde le frasi che citano il libro come fonte.
-- Limite: con due prove su due pagine, un numero della seconda regge anche in una frase che cita la prima.
+- La pagina sta solo accanto a ciò che dice (`pagine()`): una frase con un numero solo dello studente la perde, e se non ne resta nessuna si aggiunge la frase del libro, «…» [p. N]; un numero che sta in un'altra delle prove sposta lì la citazione.
+- Secondo giro: una pagina già passata intera non torna, una passata solo in parte sì, se le parole nuove danno un altro tratto. Prima era esclusa anche lei (3 mancate su 10 nella prova di D).
+- Limite: se nella pagina della prova lo stesso numero misura un'altra cosa, passa (vedi sotto, «stesso valore, significato diverso»).
 
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:

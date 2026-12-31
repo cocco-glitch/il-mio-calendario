@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # 44
     risposta(pg, 'Su 40 rami, quante :: gemme?', con(risposta='Su 40 rami restano due o tre gemme per ramo [p. 2].'))
     for x, y in (('Negli appunti', 'Salvato negli appunti'), ('Flashcard', 'Flashcard creata')): az(pg, x).click(); az(pg, y).wait_for()
-    a, c = pg.evaluate(NOTE)[0], pg.evaluate("() => Stato.tutti('carta').map(c => [c.f, c.r])"); ok(all('Dal tuo messaggio, non dal libro: 40.' in x and 'due o tre gemme per ramo [p. 2]' in x for x in (a, c[0][1])) and len(c) == 1 and '## Su 40 rami' in a, '44 la riga sul tuo numero arriva in appunto e carta; «::» nella domanda non crea altre carte (%d)' % len(c)); ok(not pg.errs, '44 nessun errore'); pg.context.close()
+    a, c = pg.evaluate(NOTE)[0], pg.evaluate("() => Stato.tutti('carta').map(c => [c.f, c.r])"); ok(all('Dal tuo messaggio, non dal libro: 40.' in x and 'Su 40 rami restano due o tre gemme per ramo.\n' in x and '«in inverno si lasciano due o tre gemme per ramo» [p. 2]' in x for x in (a, c[0][1])) and len(c) == 1 and '## Su 40 rami' in a, '44 la riga sul tuo numero arriva in appunto e carta; «::» nella domanda non crea altre carte (%d)' % len(c)); ok(not pg.errs, '44 nessun errore'); pg.context.close()
     # 15, 49
     pg = pagina(b, metti=METTI.replace(', esiti: [1]', '')); t = risposta(pg, 'Quando si pota il glicine?', {'esito': 'indizio', 'prove': [{'p': '2', 'frase': 'La potatura del glicine si fa due volte'}], 'risposta': 'Pensa alle stagioni [p. 2]. Due volte.'})
     ok('Pensa alle stagioni' in t and 'Due volte' not in t and pg.locator('.lz-azioni .btn').count() == 1, '15 domanda di una verifica aperta: un indizio senza la soluzione, niente da salvare (%s)' % t[:80]); pg.context.close()

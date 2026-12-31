@@ -89,7 +89,7 @@ const ChiediLezione = (() => {
       + 'Mai diagnosi, farmaci, promesse o numeri: a chi chiedere aiuto lo scrive l\'app.\n'
       + '«prove»: le frasi delle pagine che reggono la risposta, copiate parola per parola nella loro lingua (da 6 a 40 parole), da 1 a 3, ognuna con la sua «p».\n'
       + '«risposta»: in italiano, solo le frasi che servono, da 1 a 5 e al massimo 600 battute, senza titoli né elenchi. Prima la risposta, poi il perché che le pagine danno; non ripetere la domanda e non fartene altre. Ogni fatto, numero, causa ed esempio sta nelle pagine: '
-      + 'se manca un passaggio, non completarlo a memoria. Ogni frase che dice un fatto finisce con la pagina della sua prova, [p. N]. Se la domanda parte da un\'idea che le pagine smentiscono, dillo nella prima frase. '
+      + 'se manca un passaggio, non completarlo a memoria. Ogni frase che dice un fatto finisce con la pagina della sua prova, [p. N]; un numero solo dello studente sta in una frase sua, senza pagina. Se la domanda parte da un\'idea che le pagine smentiscono, dillo nella prima frase. '
       + 'Mai frasi su ciò che le pagine non dicono: lo scrive l\'app.\n'
       + '«conti»: un numero che le pagine non danno puoi solo calcolarlo, dai numeri delle pagine, della domanda o di «scambi_prima». Scrivi qui ogni conto, un passaggio alla volta, senza unità né risultato ("48*3", "sqrt(50)/4"): l\'app li rifà.'
       + carattereWind() + ' Qui il carattere sta solo nel tono: nessuna frase in più su che cosa inganna o su come sembra, se le pagine non lo dicono.\n'
@@ -127,7 +127,7 @@ const ChiediLezione = (() => {
     CONFERMA = /(?<!\p{L})(?:vero|giust|corrett|esatt|conferm|torna|sbagli|(?:ok|no|right|correct|wrong)(?!\p{L}))/iu;
   /** Il libro nominato come fonte («secondo il libro», «il tuo manuale dice», «a pagina 9»), non «il libro di Darwin». */
   const LIBRO = '(?<!\\p{L})(?:(?:il|[nd]el|[ds]?al|sul|the)\\s(?:tuo\\s)?(?:libro|testo|manuale|book)(?!\\p{L}|\\s(?:d(?:i|e(?:i|gli|l(?:l[aeo]?)?))|of|by)(?!\\p{L}))|pagin[ae]\\s)', CASO = '(?<!(?<!\\p{L})(?:con|su|per|tuoi|tue)\\s)(?<![\\d.,])(-?\\d+(?:[.,]\\d+)*)',
-    DETTO = RegExp(LIBRO + '(?:\\d+\\s)?,?[^.!?;:,\\d]{0,60}?' + CASO + '|' + CASO + '[^.!?;:\\d]{0,40}?' + LIBRO, 'giu');
+    DETTO = RegExp(LIBRO + '(?:\\d+ )?[^.!?;:\\d]{0,60}?' + CASO + '|' + CASO + '[^.!?;:\\d]{0,60}?' + LIBRO, 'giu');
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
   /** I numeri della risposta che reggono: di un conto, delle risposte di prima, o dello studente se sono i dati del suo caso e non il risultato di cui chiede conferma.
    *  Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa come prima. `no` = un conto scritto che non torna. */
@@ -204,30 +204,41 @@ const ChiediLezione = (() => {
     }
     const R = IndicePagine.radici(Locale, c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));
     if (sua.length && e !== 'indizio') return manca ? solo : { no: 'la domanda è quella di una verifica ancora aperta: esito "indizio", senza la soluzione' };
-    const prove = (Array.isArray(j.prove) ? j.prove : []).map((x: any) => dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)).filter(Boolean) as PagChiedi[], sue = [...new Set(prove.map(p => p.s))];
+    const prove = (Array.isArray(j.prove) ? j.prove : []).map((x: any) => [una(x?.frase), dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)]).filter((x: unknown[]) => x[1]) as [string, PagChiedi][], sue = [...new Set(prove.map(p => p[1].s))];
     if (!sue.length && e !== 'indizio') return manca ? solo : { no: 'nessuna «frase» di «prove» è nelle pagine: copiale identiche, o l\'esito è "manca"' };
     // la pagina la decide la prova: una citazione su un'altra pagina passa a quella provata, o va via se le prove stanno su più pagine
     const cita = (s: string) => ' [p. ' + s + ']';
     t = Numeri.senzaNumFormula(Numeri.glosse(Numeri.lettere(Rimandi.unifica(t)))).replace(CIT, (x, d: string) => { const v = d.split(/\s*[-–,]\s*/).filter(y => (sue.length ? sue : pag.map(p => p.s)).includes(y)); return v.length ? v.map(cita).join('') : sue.length === 1 ? cita(sue[0]) : ''; });
     t = TestoWind.perFrase(t, (f, cit) => TestoWind.citata(f, cit, pag, new Set()));
-    t = raccolte(t);
     if (e === 'indizio') {   // la soluzione scritta per intero non passa, qualunque cosa dica l'esito
-      const f = TestoWind.frasi(t.replace(/\s+/g, ' ')).filter(x => !c.aperte.some(a => piane(x).includes(piane(a.giusta))));
+      const f = TestoWind.frasi(raccolte(t).replace(/\s+/g, ' ')).filter(x => !c.aperte.some(a => piane(x).includes(piane(a.giusta))));
       return { esito: e, testo: f.length ? f.join(' ') : 'È una delle domande qui sotto: rileggi' + cita(sue[0] || c.mie[0].s) + ' e prova tu.' };
     }
     // 31/12 (N83, prova di D): solo le pagine delle prove. In una delle altre lo stesso numero parla d'altro («48 grammi»), e reggeva il «48 ore» dello studente
     const libro = pag.filter(p => sue.includes(p.s)).map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
-    if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => { const l = (k.tuoi || []).filter(n => piatto(x).includes(n.replace('%', ''))); return x + (l.length ? '\n\nDal tuo messaggio, non dal libro: ' + l.join(', ') + '.' : ''); };
+    if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => { const l = k.tuoi!.filter(n => piatto(x).includes(n.replace('%', ''))); return x + (l.length ? '\n\nDal tuo messaggio, non dal libro: ' + l.join(', ') + '.' : ''); };
+    /** 31/12 (N83, D): la pagina sta solo accanto a ciò che dice. Una frase con un numero solo dello studente la perde («[p. ]» la tiene staccata dalle vicine, poi va via); un numero che sta in un'altra
+     *  delle prove porta la citazione là. Se non resta nessuna pagina, si aggiunge la frase del libro. */
+    const senza = (f: string, l: string[]) => /^numeri/.test(Numeri.fedele(f.replace(CIT, ''), pag.filter(p => l.includes(p.s)).map(p => p.testo).join('\n')));
+    const pagine = (x: string) => {
+      x = raccolte(x.split(/\n\s*\n/).map(p => TestoWind.frasi(p).map(f => {
+        // la prima che va bene: le pagine che cita già, una sola delle prove, tutte
+        let va = Numeri.numeri(piatto(f)).some(n => k.tuoi!.some(y => y.replace('%', '') === n.n)) ? ' [p. ]' : [sue.filter(s => f.includes(cita(s))), ...sue.map(s => [s]), sue].find(x => !senza(f, x))?.map(cita).join('');
+        return va ? f.replace(CIT, () => { const x = va; va = ''; return x!; }) : f;
+      }).join(' ')).join('\n\n')).replace(/ \[p\. \]/g, '');
+      return x.match(CIT) ? x : x + '\n\n«' + (Locale.trattoFonte(prove[0][0], prove[0][1].testo) || prove[0][0]) + '»' + cita(sue[0]);
+    };
     // mai un moncone: se un numero inventato porta via la prima frase, o più di metà, non si mostra niente
     const divise = (x: string) => x.replace(CIT, '').split(/\n\s*\n/).flatMap(TestoWind.frasi).map(piane), no = Numeri.fedele(t, fonti, pag), prima = divise(t);
     t = TestoWind.senzaNumeri(t, fonti, pag); const dopo = divise(t), vie = prima.filter(x => !dopo.some(y => x.endsWith(y)));
     if (/^numeri/.test(Numeri.fedele(t, fonti, pag)) || vie.length) {
       if (manca) return solo;
-      return { no: no + ' (se vengono da un conto, scrivilo in «conti»; se no aggiungi la loro frase in «prove»)', resto: vie.length && !vie.includes(prima[0]) && vie.length * 2 <= prima.length ? { esito: 'parte', testo: coda(t + '\n\n' + TOLTA) } : undefined };
+      return { no: no + ' (se vengono da un conto, scrivilo in «conti»; se no, la loro frase in «prove»)', resto: vie.length && !vie.includes(prima[0]) && vie.length * 2 <= prima.length ? { esito: 'parte', testo: coda(pagine(t) + '\n\n' + TOLTA) } : undefined };
     }
     if (manca) t = TestoWind.frasi(t)[0] || '';   // una riga sola su che cosa dà la pagina più vicina
     if (!t || manca && t.length > 220) return solo;
     if (!t.match(CIT)) t = t.replace(/\s*([.!?…]*)$/, cita(sue[0]) + '$1');
+    t = pagine(t); if (manca && t.includes('\n')) return solo;
     return { esito: e as RispostaChiedi['esito'], testo: coda(manca ? MANCA + ' ' + t : e === 'parte' ? t + '\n\n' + RESTO : t) };
   }
   /** 31/12 (N83): la risposta di Claude fuori dal libro. Intera, senza pagine; mai se la domanda è quella di una verifica aperta o se ne contiene la soluzione. */
@@ -258,10 +269,10 @@ const ChiediLezione = (() => {
     }
     return resto ? dai(resto) : prima ? dai(prima) : { esito: 'manca', testo: DUBBIO };
   }
-  /** Il secondo giro: le pagine non ancora viste che hanno almeno una delle parole suggerite, tutte intere (al più 4). */
+  /** Il secondo giro: al più 4 pagine con almeno una delle parole suggerite, fra quelle non viste e quelle viste solo in parte, se ora il tratto è un altro. */
   const seconde = (c: CtxChiedi, j: MancaChiedi, viste: PagChiedi[]) => {
     const l = (Array.isArray(j?.cerca) ? j.cerca : []).map((x: unknown) => una(x).slice(0, 60)).filter(Boolean).slice(0, 8) as string[], R = l.map(x => [...IndicePagine.radici(Locale, x)]).filter(r => r.length);
-    return R.length ? altre(c, l, viste, 4).filter(p => { const Q = IndicePagine.radici(Locale, p.testo); return R.some(r => r.every(x => Q.has(x))); }) : [];
+    return R.length ? altre(c, l, viste.filter(p => !p.br), 4).filter(p => { const Q = IndicePagine.radici(Locale, p.testo); return !viste.some(v => v.n === p.n && v.br === p.br) && R.some(r => r.every(x => Q.has(x))); }) : [];
   };
   /** Fra le 3 pagine che parlano di più della domanda, quelle con le frasi più vicine (`brano`: il tratto per Claude), solo se tengono almeno metà delle sue parole. */
   function passaggi(domanda: string, libro: PagChiedi[], brano = false): { p: PagChiedi; t: string; q: number }[] {
