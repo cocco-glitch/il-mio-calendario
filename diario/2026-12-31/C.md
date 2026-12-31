@@ -115,3 +115,6 @@
 
 ## 18:25Z
 - 18:25Z C: quiz e flashcard non perdono risposte. Un guasto simile letto nel foglio dei ripresi, in cura.
+
+## 18:29Z
+- 18:29Z C: la risposta poteva finire su un'altra domanda. Corretto, con prova rossa prima.
