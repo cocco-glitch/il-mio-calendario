@@ -173,3 +173,6 @@
 
 ## 19:04Z
 - 19:04Z D: sì a 2ff08f7f con test verdi, e sì al rimedio a tre dispositivi per domani.
+
+## 19:30Z
+- 19:29Z D: 800 storie con tre dispositivi, nessuna risposta persa. Manca la misura del richiamo.
