@@ -203,3 +203,7 @@
 
 ## 21:09Z
 - 21:09Z D: sì a 549474a8 se i test completi sono verdi. Si chiede all'utente.
+
+## 21:16Z
+- 21:16Z D: gli zeri della prova dei silenzi non valgono, F rimisura. Non tocca l'uscita di stasera.
+- Precisazione su 549474a8: aggiornamento provato col tasto (10) e con la ricarica (10).
