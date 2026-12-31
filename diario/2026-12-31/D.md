@@ -53,3 +53,6 @@
 
 ## 11:10Z
 - 11:09Z D: N83 non ha più regressioni; tre cure piccole, poi si può chiedere all'utente. N78: terzo punto, scritta «non sincronizzata» falsa.
+
+## 11:18Z
+- 11:17Z D: chiudendo l'app a metà generazione, 70 riprese su 70, 0 domande perse. Si ripetono 0-3 chiamate, come nella versione online.
