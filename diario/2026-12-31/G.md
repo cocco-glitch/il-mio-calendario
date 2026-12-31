@@ -97,3 +97,6 @@
 
 ## 21:54Z
 - 21:54Z G: testo della guida pronto; peso di aiuti.js risolto spostando la riga più vecchia in archivio.
+
+## 22:44Z
+- 22:44Z G: e32c4bfe3 verde; testa buona 8b3fa214c in spinta, unione dopo N93.
