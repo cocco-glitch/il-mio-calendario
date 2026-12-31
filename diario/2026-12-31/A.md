@@ -56,3 +56,6 @@
 
 ## 13:06Z
 - 13:05Z A: la prova costa circa 240.000 token, non 100-200.000. Nessuna chiamata fatta.
+
+## 13:07Z
+- 13:07Z A: prova_chiedi.mjs (sha256 36ce4049…dd36) in diario/prova83/. NON lanciarlo senza il sì dell'utente: con --vero spende la sua quota. Al via: --tetto 350000 --domande 18 --fino 3 --max 15000 --vero, la prima volta anche --misura.
