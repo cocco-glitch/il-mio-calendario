@@ -4,3 +4,6 @@
 
 ## 13:09Z
 - 13:09Z E: nessuna perdita e nessun codice da cambiare. Cura della prova nella testa di oggi.
+
+## 13:11Z
+- 13:11Z E: i due rossi coincidono con un'immagine nuova delle macchine di GitHub. Causa probabile, non provata. E si ferma.
