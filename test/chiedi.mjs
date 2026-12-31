@@ -291,4 +291,25 @@ const L = (c, j) => leggi(j, c, altre(c));
   const p = M.passaggio('come funziona la deriva mobile nei fondali bassi?', C(NAVI, '').libro); t(p?.p.s === '61' && /fondali bassi/.test(p.t), 'il passaggio del libro');
   t(M.passaggio('chi ha inventato la bussola magnetica?', C(NAVI, '').libro) === null, 'argomento che non c’è: niente passaggio');
 }
+{ // 31/12 (N83, voce di B): un risultato che nel libro non c'è lo dice una riga del codice, solo per un conto che l'app ha rifatto. Chimica, fisica, economia; IT ed EN
+  const D = { titolo: 'T', concetto: 'C', spiegazione: '', pagine: [{ s: '7', testo: 'La massa molare del potassio è 39,10 g/mol. The lamp uses 48 W a day for 3 days, and 1,500 units were sold at 1.250 euro. La costante vale 2,4 × 10^-4. Dei 94 casi 56 sono guariti; i 36 campioni hanno deviazione 12 e la temperatura passa da 8 a 3 gradi.' }] };
+  const G = (conti, r, q = 'quanto?', scambi = []) => L(C(D, q, { scambi }), { esito: 'libro', prove: [{ p: '7', frase: 'La massa molare del potassio è 39,10 g/mol' }], conti, risposta: r + ' [p. 7].' }), righe = x => (x.testo || '').split('\n\n').filter(y => y.startsWith('Calcolato dall’app: ')).map(y => y.slice(20, -1)).join(' | ');
+  for (const [conti, r, attesa, q] of [
+    [['2*39.10'], 'Due moli pesano 78,2 g', '2 × 39,10 = 78,2'], [['2*39.10'], 'Una mole pesa 39,10 g. Due pesano 78,2 g', '2 × 39,10 = 78,2'], [['48*3'], 'In tutto 144 W', '48 × 3 = 144'],
+    // arrotondato, in percentuale, col segno, con la radice, con le potenze
+    [['56/94'], 'Guarisce il 59,6%', '56 / 94 ≈ 59,6%'], [['56/94*100'], 'Guarisce il 59,6%', '56 / 94 × 100 ≈ 59,6'], [['56/94'], 'Guariscono 0,6 casi su uno', '56 / 94 ≈ 0,6'], [['3-8'], 'Cala di 5 gradi', '3 - 8 = -5'], [['8-8'], 'Resta 0', '8 - 8 = 0'],
+    [['12/sqrt(36)'], 'L’errore è 2', '12 / √(36) = 2'], [['48^2'], 'Fa 2304', '48² = 2304'], [['2.4*10^-4*3'], 'Fa 0,00072', '2,4 × 10⁻⁴ × 3 = 0,00072'], [['3/2,4*10^-4'], 'Fa 12500', '3 / (2,4 × 10⁻⁴) = 12500'],
+    // «1.250» e «1,500» si leggono in due modi: nella riga sta solo quello che dà il risultato scritto
+    [['1.250*3'], 'In tutto 3.750 euro', '1250 × 3 = 3.750'], [['1.250*3'], 'In tutto 3,75 euro', '1,250 × 3 = 3,75'], [['1,500*3'], 'In tutto 4500', '1500 × 3 = 4500'],
+    // più passaggi: nell'ordine, al più gli ultimi tre, uno per numero
+    [['48*3', '144/2'], 'Metà fa 72', '48 × 3 = 144 | 144 / 2 = 72'], [['48*3', '144/2', '72/3', '24*12'], 'Fa 288', '144 / 2 = 72 | 72 / 3 = 24 | 24 × 12 = 288'], [['48*3', '3*48'], 'Fa 144', '3 × 48 = 144'],
+    // il conto già scritto nella risposta non si ripete; il passaggio che non c'è scritto sì; un numero del libro non ha la riga
+    [['2*39.10'], 'Due moli pesano 2 × 39,10 = 78,2 g', ''], [['48*3'], 'In tutto 144 / 2 = 72', '48 × 3 = 144'], [[], 'Consuma 48 W al giorno', ''], [['48*3'], 'Consuma 48 W al giorno', ''],
+    [['48*20'], 'In 20 giorni consuma 960 W', '48 × 20 = 960', 'e per 20 giorni?']]) { const x = G(conti, r, q); t(!x.no && righe(x) === attesa, 'riga del conto: ' + r + ' → ' + (x.no || righe(x) || 'niente')); }
+  t(G(['48*7'], 'In tutto 336 W').no && G(['48*3'], 'In tutto 150 W').no, 'un conto con un numero inventato, o che non torna, resta respinto: nessuna riga');
+  { const x = G(['48*20'], 'In 20 giorni consuma 960 W', 'e per 20 giorni?').testo; t(x.indexOf('Calcolato dall’app') < x.indexOf('Dal tuo messaggio, non dal libro: 20.') && !/\[p\./.test(x.split('Calcolato')[1]), 'prima il conto, poi il tuo numero, senza pagina'); }
+  { const s = [{ q: 'quanto?', r: G(['48*3'], 'Fa 144').testo }]; t(righe(G(['144/2'], 'La metà è 72', 'e la metà?', s)) === '144 / 2 = 72', 'la domanda dopo parte dal risultato di prima, e la riga vecchia non torna'); }
+  { const x = G(['2*39.10'], 'Due moli pesano 78,2 grammi [p. 7]. Una mole pesa 39,10 grammi [p. 7]. Costa 777 euro'); t(x.no && /78,2/.test(x.resto?.testo) && righe(x.resto) === '2 × 39,10 = 78,2', 'anche nella risposta a cui si è tolta una frase'); }
+  { const x = G(['2*39.10'], 'Una mole pesa 39,10 g [p. 7]. La massa molare si legge nella pagina [p. 7]. Due pesano 78,2 g e costano 777 euro'); t(x.no && x.resto && !/78,2/.test(x.resto.testo), 'se cade la frase del risultato, cade anche la sua riga'); }
+}
 console.log('Chiedi a Wind ' + (n - ko) + '/' + n + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, anche su concetti e capitoli di prima, e lo salvi in appunti o flashcard. Se nel libro non lo trova, la sua risposta sta a parte: «Non viene dal tuo libro». Rifà i conti; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, anche su concetti e capitoli di prima, e lo salvi in appunti o flashcard. Se nel libro non lo trova, la sua risposta sta a parte: «Non viene dal tuo libro». Rifà i conti e scrive sotto quelli che il libro non ha; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
@@ -195,7 +195,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-31', 'Lezione: «Chiedi a Wind» ora cerca in tutto il libro, anche nei concetti e nei capitoli di prima. Se non lo trova te lo dice, e risponde a parte: «Non viene dal tuo libro».', ['lezione']],
+    ['2026-12-31', 'Lezione: «Chiedi a Wind» cerca in tutto il libro, anche nei capitoli di prima. Se non lo trova risponde a parte: «Non viene dal tuo libro». I conti suoi li scrive sotto: «Calcolato dall’app».', ['lezione']],
     ['2026-12-28', 'Se la memoria è piena e una lezione audio non si salva, l\'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».', ['apstrumenti']],
     ['2026-12-28', 'Se una modifica non si salva, l\'avviso ora dice di non chiudere l\'app.', ['copie']],
     ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']],

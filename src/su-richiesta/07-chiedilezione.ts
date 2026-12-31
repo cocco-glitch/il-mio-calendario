@@ -111,11 +111,14 @@ const ChiediLezione = (() => {
     return p.replace(G, () => c[k] === c[++k] ? '' : ' ' + c[k - 1]);
   }).join('\n\n');
   // ---- conti: si rifanno con la calcolatrice dell'app (Calcolo, senza eval). Regole sulla scrittura di un conto, per ogni materia ----
-  const piatto = (x: string) => x.replace(CIT, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, y => y.replace(/\D/g, '')).replace(/[⁻⁰¹²³⁴-⁹]+/g, y => '^' + [...y].map(z => z === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(z)).join(''));
+  const CIFRE = '⁰¹²³⁴⁵⁶⁷⁸⁹', piatto = (x: string) => x.replace(CIT, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, y => y.replace(/\D/g, '')).replace(/[⁻⁰¹²³⁴-⁹]+/g, y => '^' + [...y].map(z => z === '⁻' ? '-' : CIFRE.indexOf(z)).join(''));
   /** «12 / √36 = 2»: il conto, «circa», il risultato, la percentuale. Non «s / √36 = 2», né «= 12 / 6» o «= 3 milioni» («3 milligrammi» sì). */
   const CONTO = /(?<![\p{L}\d.,])(?<![(√^*/+-]\s*)([\d(√][\d.,\s()√%^*/+-]*)(=|≈)\s*(circa\s+)?(-?\d+(?:[.,]\d+)*(?:\s*\*\s*10\^-?\d+)?)(%?)(?![.,]?\d|\s*[*/^]|\s*[+-]\s*[\d(√]|\s*(?:mil(?!li(?!on))|thou|bil|resto))/giu;
   /** «1.250» si legge in due modi: valgono tutti e due. «4 / 2·10^-4» divide per tutto il numero. */
-  const fa = (z: string) => [z.replace(/(?<![\d.,^]|\^-)(\d+(?:[.,]\d+)*)\s*\*\s*(10\^-?\d+)/g, '($1*$2)')].flatMap(x => [x, x.replace(/(?<![\d.,])([1-9]\d{0,2})[.,](?=\d{3}(?!\d))/g, '$1')]).flatMap(y => { try { return [Calcolo.valuta(y)]; } catch { return []; } });
+  const sciolto = (z: string) => z.replace(/(?<![\d.,])([1-9]\d{0,2})[.,](?=\d{3}(?!\d))/g, '$1'), fa = (z: string) => [z, sciolto(z)].flatMap(y => { try { return [Calcolo.valuta(y.replace(/(?<![\d.,^]|\^-)(\d+(?:[.,]\d+)*)\s*\*\s*(10\^-?\d+)/g, '($1*$2)'))]; } catch { return []; } });
+  /** 31/12 (N83, B): «2 × 39,10 = 78,2», il conto rifatto dall'app con la virgola, letto nel modo che dà `v`. `r` = `v`, o `v` in percentuale; `n` = come lo scrive la risposta: «≈» se arrotonda, e il segno è quello del conto. */
+  const riga = (e: string, v: number, r: number, n: string) => (fa(e)[0] === v ? e : sciolto(e)).replace(/\s/g, '').replace(/(?<=[\d)%])[*/+-]/g, ' $& ').replace(/(?<=\/ )[\d.,]+ \* 10\^-?\d+/g, '($&)').replace(/\*/g, '×').replace(/\./g, ',').replace(/sqrt/g, '√').replace(/\^-?\d+(?![\d,])/g, x => x.slice(1).replace(/./g, c => CIFRE[+c] || '⁻'))
+    + (Numeri.numeri(n)[0].l.some(y => Math.abs(+y) === +Math.abs(r).toFixed(9)) ? ' = ' : ' ≈ ') + (r < 0 ? '-' : '') + n.replace('-', '') + (r === v ? '' : '%');
   /** `n` arrotonda `v`: mezza unità dell'ultima cifra e mai più del 15% («1» non è 1,41); con «circa» basta il 5%. */
   const torna = (v: number, n: string, circa = false) => Numeri.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
   /** 23/12 (attacco di D): ciò che una frase nega non è detto. Via dal «non» alla fine dell'inciso («non meno di 30» resta detto) e «30 è sbagliato». */
@@ -131,8 +134,8 @@ const ChiediLezione = (() => {
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
   /** I numeri della risposta che reggono: di un conto, delle risposte di prima, o dello studente se sono i dati del suo caso e non il risultato di cui chiede conferma.
    *  Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa come prima. `no` = un conto scritto che non torna. */
-  function conti(j: any, testo: string, libro: string, scambi: { q: string; r: string }[] = [], domanda = ''): { si: string; no?: string; tuoi?: string[] } {
-    const t = piatto(testo), miei = Numeri.numeri(t), si: string[] = [], scritti: string[][] = [], K: { e: string; v: number }[] = [];
+  function conti(j: any, testo: string, libro: string, scambi: { q: string; r: string }[] = [], domanda = ''): { si: string; no?: string; tuoi?: string[]; /** dall'ultimo: il numero, il conto che l'app ha rifatto e la riga da mostrare */ rifatti?: string[][] } {
+    const t = piatto(testo), miei = Numeri.numeri(t), si: string[] = [], scritti: string[][] = [], gia = new Set<string>(), K: { e: string; v: number }[] = [];
     const centesimo = (x: string) => String(+(+x.replace(',', '.') / 100).toFixed(9));   // «40%» e «0,4» sono lo stesso numero, «0,4%» no
     const cifre = (x: string) => piatto(Numeri.inCifre(x.toLowerCase()).replace(/é/g, 'e').replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?(?:cent|100))/g, (x, a: string) => x + ' ' + centesimo(a)));
     const pct = (n: { n: string; i: number }) => /^\s*(?:%|per ?cent)/.test(t.slice(n.i + n.n.length));
@@ -148,7 +151,7 @@ const ChiediLezione = (() => {
       // «12 / √36 = 12 / 6 = 2»: ogni pezzo dà lo stesso valore, e basta che uno parta dai dati
       const prima = (/(?<![\p{L}\p{N}.,])(?<![(√^*/+-]\s*)(?:[\d(√][\d.,\s()√%^*/+-]*[=≈]\s*)+$/u.exec(t.slice(0, m.index)) || [''])[0].split(/[=≈]/).slice(0, -1).map(pulito), storto = prima.find(p => !fa(p).some(x => fa(e).some(y => Math.abs(x - y) <= .02 * Math.abs(y))));
       if (storto) return { si: '', no: 'il conto «' + storto + ' = ' + e + '» non torna' };
-      scritti.push([...prima, e]); if (m[4].includes('^')) si.push(m[4]);
+      scritti.push([...prima, e]); gia.add(m[4]); if (m[4].includes('^')) si.push(m[4]);
     }
     for (const l of [...(Array.isArray(j?.conti) ? j.conti : []).slice(0, 8).map((x: unknown) => [x]), ...scritti]) {
       const pezzi = l.map((x: unknown) => piatto(una(x)).split('=')[0].slice(0, 120)).filter((e: string) => /^(?:[^a-z]|sqrt|log|ln|exp|sin|cos|tan|pi)*$/i.test(e)) as string[];
@@ -156,9 +159,12 @@ const ChiediLezione = (() => {
       const chiesti = valori([domanda, ...scambi.map(x => x.q)].join('\n')), dati = (e: string) => Numeri.numeri(e.replace(/(\([^()]+\))\s*\/\s*(\d+)(?![\d.,])/g, (x, a: string, n: string) => a.split('+').length === +n ? a : x).replace(/([*/])\s*1000(?![\d.,])|(?<![\d.,])1000\s*(?=[*/])/g, '$1 ')).filter(n => !/^(?:1|2|100)$/.test(n.n) || chiesti.has(n.n));
       if (pezzi.some(e => dati(e).every(n => forme(n).some(y => noti.has(y)) || K.some(k => torna(k.v, n.n))) && (dati(e).length || noti.has('100') && e.includes('100')))) for (const e of pezzi) for (const v of fa(e)) if (dati(e).length !== 1 || !torna(v, dati(e)[0].n)) { K.push({ e, v }); if (PER100.test(e) || diP(e.split('/')[0])) perc.push(v); }
     }
-    const esiti = new Set<string>();
+    const esiti = new Set<string>(), rifatti: string[][] = [];
     for (const k of K.reverse()) {   // dall'ultimo: vale il conto che dà un numero della risposta, o un passaggio di un conto che vale
-      const n = miei.filter(n => torna(pct(n) ? cento(k.e, k.v) : k.v, n.n)); if (n[0] || Numeri.numeri(si.join(' ; ')).some(n => torna(k.v, n.n))) { si.push(k.e, ...n.map(n => n.n)); for (const y of n) esiti.add(y.n); }
+      const vale = (n: typeof miei[0]) => pct(n) ? cento(k.e, k.v) : k.v, n = miei.filter(n => torna(vale(n), n.n)), x = n[0] || Numeri.numeri(si.join(' ; ')).find(n => torna(k.v, n.n));
+      if (x) { si.push(k.e, ...n.map(n => n.n)); for (const y of n) esiti.add(y.n); 
+        // «3.750» nella risposta è 3750: il conto letto come 1,25 × 3 dà le stesse cifre, ma la riga sarebbe falsa
+        const r = n[0] ? vale(x) : k.v; if (!gia.has(x.n) && (!x.l[1] || torna(r, String(+x.n.replace(/\./g, '').replace(',', '.'))))) { gia.add(x.n); rifatti.push([x.n, k.e, riga(k.e, k.v, r, n[0] ? x.n : Calcolo.formatta(r))]); } }
     }
     const num = (x: string) => +Numeri.numeri(x)[0].l[0], ha = (x: string, l: Set<string>) => [...valori(x)].some(y => l.has(y)), di = (x: string[] | null) => valori((x || []).join(' ; '));
     // chi ha detto per primo un numero: il libro, Wind (già controllato) o lo studente
@@ -186,7 +192,8 @@ const ChiediLezione = (() => {
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
     const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Numeri.numeri(q).length === +n.n));
     const suoi = miei.filter(n => !retti.includes(n) && sono(n).some(y => lui.has(y)) && !forme(n).some(y => d.has(y) && male.has(y))); si.push(...[...retti, ...suoi].map(n => n.n));
-    return { tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && !(pct(n) ? [centesimo(n.n)] : forme(n)).some(y => dal.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
+    return { rifatti,
+      tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && !(pct(n) ? [centesimo(n.n)] : forme(n)).some(y => dal.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
   }
   /** La risposta controllata, o `no` = che cosa non va (per l'unica seconda richiesta) e `resto` = ciò che si può mostrare lo stesso. */
   function leggi(j: any, c: CtxChiedi, oltre: PagChiedi[]): RispostaChiedi | { no: string; resto?: RispostaChiedi } {
@@ -216,7 +223,10 @@ const ChiediLezione = (() => {
     }
     // 31/12 (N83, prova di D): solo le pagine delle prove. In una delle altre lo stesso numero parla d'altro («48 grammi»), e reggeva il «48 ore» dello studente
     const libro = pag.filter(p => sue.includes(p.s)).map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
-    if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => { const l = k.tuoi!.filter(n => piatto(x).includes(n.replace('%', ''))); return x + (l.length ? '\n\nDal tuo messaggio, non dal libro: ' + l.join(', ') + '.' : ''); };
+    if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => {
+      // i conti che danno un numero rimasto nella risposta, o un passaggio di un conto già preso: al più gli ultimi 3, nell'ordine
+      const c: string[] = []; let qui = piatto(x); for (const [n, e, t] of k.rifatti!) if (!c[2] && qui.includes(n)) { c.unshift('\n\nCalcolato dall’app: ' + t + '.'); qui += ' ; ' + e; }
+      x += c.join(''); const l = k.tuoi!.filter(n => piatto(x).includes(n.replace('%', ''))); return x + (l.length ? '\n\nDal tuo messaggio, non dal libro: ' + l.join(', ') + '.' : ''); };
     /** 31/12 (N83, D): la pagina sta solo accanto a ciò che dice. Una frase con un numero solo dello studente la perde («[p. ]» la tiene staccata dalle vicine, poi va via); un numero che sta in un'altra
      *  delle prove porta la citazione là. Se non resta nessuna pagina, si aggiunge la frase del libro. */
     const senza = (f: string, l: string[]) => /^numeri/.test(Numeri.fedele(f.replace(CIT, ''), pag.filter(p => l.includes(p.s)).map(p => p.testo).join('\n')));

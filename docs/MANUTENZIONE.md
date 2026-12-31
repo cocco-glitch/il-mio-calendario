@@ -284,6 +284,8 @@ Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chied
 - La pagina sta solo accanto a ciò che dice (`pagine()`): una frase con un numero solo dello studente la perde, e se non ne resta nessuna si aggiunge la frase del libro, «…» [p. N], presa dalla pagina e non dalla copia del modello, al più 25 parole; un numero che sta in un'altra delle prove sposta lì la citazione.
 - Secondo giro: una pagina già passata intera non torna, una passata solo in parte sì, se le parole nuove danno un altro tratto. Prima era esclusa anche lei (3 mancate su 10 nella prova di D).
 - Limite: se nella pagina della prova lo stesso numero misura un'altra cosa, passa (vedi sotto, «stesso valore, significato diverso»).
+- «Calcolato dall’app: 2 × 39,10 = 78,2.» (`riga()` e `rifatti` in `conti()`): un risultato che nel libro non c'è, scritto dal codice solo se il conto è stato rifatto con numeri veri. Senza unità, che l'app non sa verificare; «≈» se la risposta arrotonda; il segno è quello del conto; al più gli ultimi 3 passaggi. Se la risposta scrive già il conto, niente riga. «1.250» si legge in due modi: vale quello del risultato scritto.
+- Limite: la riga dice che il conto è giusto, non che è quello da fare. «900 mg sono 9 g» col conto 900/100 esce con «900 / 100 = 9».
 
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
