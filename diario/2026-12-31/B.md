@@ -74,3 +74,6 @@
 
 ## 12:40Z
 - 12:39Z Due giudici finiti nella quota gratuita. D giudica alla cieca solo dove non sono d'accordo.
+
+## 13:00Z
+- 13:02Z Rosso raro sul motore di Safari, nessuna perdita. E riattivata per questa sola cosa.
