@@ -82,3 +82,6 @@
 
 ## 14:44Z
 - Il primo salvataggio aveva preso solo 55 caratteri: rifatto, testo completo e controllato come Python valido.
+
+## 15:37Z
+- 15:37Z C: difetto già online, trovato cercando altro. Rimedio: «Elimina», poi «Genera». Cura con le lezioni da due dispositivi.
