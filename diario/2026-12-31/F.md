@@ -90,3 +90,6 @@
 
 ## 17:22Z
 - 17:22Z F: misurato con una voce pilotata, 0 cambiamenti su 110 righe. Nuova testa 6dc4c211, controlli in corso.
+
+## 18:30Z
+- 18:30Z F: se la figura arriva tardi, il suo nome può entrare nel testo mentre la voce parla. Aperta N90, prima la causa.
