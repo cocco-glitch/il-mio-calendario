@@ -135,3 +135,6 @@
 
 ## 16:23Z
 - 16:23Z la spinta di «Crea» è rossa su quiz_completa. Il sito resta alla versione di prima. Cura della prova a C, poi test completi di nuovo.
+
+## 17:36Z
+- 17:35Z CI verde su 5d5d0a23. Parte il controllo finale, poi il sito.
