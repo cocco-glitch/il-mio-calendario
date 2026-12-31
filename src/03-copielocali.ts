@@ -83,11 +83,14 @@ const CopieLocali = (() => {
       // lettura fallita (null) ≠ cestino che non c'è (undefined): riscriverlo perderebbe i record di prima
       const c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
       if (c === null) return false;
-      const nuovi: InCestino[] = versioni ? l0.map((r, i) => ({ ...r, entrato: Date.now() + i })) : l0;
       const chiavi = new Map<InCestino, string>();   // l'impronta del contenuto: due versioni diverse con la stessa data sono due
       const chiave = (r: InCestino) => { let x = chiavi.get(r); if (!x) chiavi.set(r, x = r.entrato ? r.id + '|' + (r.updatedAt || 0) + '|' + impronta(JSON.stringify({ ...r, entrato: 0 })) : r.id); return x; }, eta = (r: InCestino) => r.entrato || r.updatedAt || 0;
+      // 27/12: d'ingresso, per ogni id, sempre dopo chi c'è già: nello stesso millisecondo, o con l'orologio tornato indietro, restavano le più vecchie
+      const gia: InCestino[] = c ? await contenuto(c) : [], ult = new Map<string, number>(), dopo = (r: InCestino, e: number) => { ult.set(r.id, 1 + (e = Math.max(e, ult.get(r.id) || 0))); return e; };
+      for (const r of gia) dopo(r, eta(r));
+      const nuovi: InCestino[] = versioni ? l0.map(r => ({ ...r, entrato: dopo(r, Date.now()) })) : l0;
       const m = new Map<string, InCestino>(), arrivati = new Set(nuovi.map(chiave)), quante = new Map<string, number>();
-      for (const r of [...c ? await contenuto(c) : [], ...nuovi]) { const v = m.get(chiave(r)); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(chiave(r), r); }
+      for (const r of [...gia, ...nuovi]) { const v = m.get(chiave(r)); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(chiave(r), r); }
       const l = Array.from(m.values()).sort((a, b) => eta(b) - eta(a)).filter(r => { if (!r.entrato) return true; const n = (quante.get(r.id) || 0) + 1; quante.set(r.id, n); return n <= 3; }), tenuti: Rec[] = [];
       const viva = (r: InCestino) => { const q = r.entrato ? Stato.rec.get(r.id) : undefined; return !!q && !q.deleted; }; let byte = 0;
       for (const v of [false, true]) {   // gli arrivati restano sempre: nel loro gruppo, spazio a loro per primi

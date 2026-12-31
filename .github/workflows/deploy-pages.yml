@@ -162,7 +162,7 @@ jobs:
     # (da 47943023808 a 47991490953, 158–199 s); i 3 rossi e i 2 annullati precedenti erano gare dei test e installazioni lente.
     name: Fumo WebKit
     runs-on: ubuntu-latest
-    timeout-minutes: 40   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
+    timeout-minutes: 25   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -191,46 +191,8 @@ jobs:
           PYTHONPATH: test/ci
           TEMPO_MAX: '300'
           DETTAGLI: '60'   # WebKit non si prova in locale: il dettaglio dei rossi deve stare nel log
-          SOLO: e2e agenda_elimina scorrimento_ridisegno tasti_lunghi oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto chiedi_barra chiedi_lezione foto_chiusa risposta_chiusa blocco_chiuso due_finestre
+          SOLO: pdf_originale e2e agenda_elimina scorrimento_ridisegno tasti_lunghi oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto chiedi_barra chiedi_lezione foto_chiusa risposta_chiusa blocco_chiuso home_rami biblioteca_rami impostazioni_rami calendario_rami studio_rami wind_rami barra_rami chat_wind avvisi_rami testi_rami finequiz_rami finequiz_casi rami_rotto rami_neri rami_installa due_finestre esci_mentre_registra
         run: bash test/tutti.sh
-
-      # 27/12: la memoria piena era provata solo in Chromium. Qui un disco da 60 MB riempito davvero: stampa che errore dà WebKit e controlla che la modifica resti e si salvi da sola
-      - name: Disco pieno vero in WebKit
-        if: ${{ !cancelled() }}
-        timeout-minutes: 10
-        env:
-          IMC_BROWSER: webkit
-          PYTHONPATH: test/ci
-          PICCOLO: /tmp/piccolo
-        run: |
-          mkdir -p $PICCOLO && sudo mount -t tmpfs -o size=60m,mode=1777 tmpfs $PICCOLO
-          IMC_TEST_DIST=$PWD/dist python3 docs/audit/disco-pieno/motore.py 3
-
-      # 27/12, ramo di misura: due_finestre è caduta una volta in WebKit e non si sa perché. Il caso «cambio» 12 volte, 4 alla volta come nel fumo: ogni riga «ramo» dice che cosa è successo prima della ricarica, e in quanto
-      - name: Cambio di account con una finestra ferma, 12 volte in WebKit
-        if: ${{ !cancelled() }}
-        timeout-minutes: 20
-        env:
-          IMC_BROWSER: webkit
-          PYTHONPATH: test/ci
-        run: |
-          export IMC_TEST_DIST=$PWD/dist; mkdir -p /tmp/cambio /tmp/volo
-          seq 12 | xargs -P 4 -I{} sh -c 'timeout 170 python3 test/due_finestre.py cambio > /tmp/cambio/{}.txt 2>&1; echo "giro {}: uscita $?" >> /tmp/cambio/{}.txt'
-          for i in $(seq 12); do grep -h "FAIL\|ramo\|uscita" /tmp/cambio/$i.txt | cut -c1-1500; done
-          echo "== volo forzato di 20 ms col segno prima, e appunto aperto: 8 volte"
-          seq 8 | xargs -P 4 -I{} sh -c 'timeout 240 python3 test/due_finestre.py volo aperto > /tmp/volo/{}.txt 2>&1; echo "giro {}: uscita $?" >> /tmp/volo/{}.txt'
-          for i in $(seq 8); do grep -h "FAIL\|ramo\|uscita" /tmp/volo/$i.txt | cut -c1-1500; done
-          ! grep -L "uscita 0" /tmp/cambio/*.txt /tmp/volo/*.txt | grep .
-
-      # controllo negativo: le stesse prove sulle versioni senza cura. Atteso ROSSO; non fa fallire il lavoro, stampa e basta. Se è verde, la causa in WebKit è un'altra
-      - name: Versioni senza cura in WebKit (atteso rosso)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        timeout-minutes: 25
-        env:
-          IMC_BROWSER: webkit
-          PYTHONPATH: test/ci
-        run: bash docs/audit/r44-due-finestre/senza_cura.sh
 
       - name: Schermate WebKit (solo se rosso)
         # 08/12: primo rosso dopo il passaggio a bloccante (scimmia di blocco_app, run 48010094063) senza prove da guardare

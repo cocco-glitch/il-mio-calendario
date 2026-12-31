@@ -48,10 +48,12 @@ with sync_playwright() as p:
 
     # 2. cambio account: via segnalibri (anche con la chiave vecchia), profilo bio e fonti escluse; resta la preferenza della mano
     pg.evaluate("""() => { localStorage.setItem('lettore-pagina', '{"x":2}'); localStorage.setItem('imc-profilo-bio', '{"cronotipo":"serale"}');
-      localStorage.setItem('imc-centro-esclusi', '["Fonte privata"]'); localStorage.setItem('pref-mano', 'sinistra'); Privacy.pulisciLocalStorage(true); }""")
+      localStorage.setItem('imc-centro-esclusi', '["Fonte privata"]'); localStorage.setItem('pref-mano', 'sinistra'); localStorage.setItem('imc-rami', '1'); localStorage.setItem('imc-rami-su', '1'); Privacy.pulisciLocalStorage(true); }""")
     resto = pg.evaluate("['imc-lettore-pagina', 'lettore-pagina', 'imc-profilo-bio', 'imc-centro-esclusi', 'pref-mano'].map(k => localStorage.getItem(k))")
     ok(resto[:4] == [None, None, None, None], 'al cambio account via segnalibri, profilo biopsicologico e fonti escluse (%s)' % resto[:4])
     ok(resto[4] == 'sinistra', 'resta la preferenza del dispositivo (mano)')
+    ok(pg.evaluate("['imc-rami', 'imc-rami-su'].map(k => localStorage.getItem(k))") == ['1', None], 'resta anche la scelta del layout (N59), è di chi usa questo dispositivo')
+    tieni = open(os.path.join(cart, '..', '06-privacy.ts'), encoding='utf-8').read().split('const TIENI = new Set([')[1].split(']')[0]; ok(all("'%s'" % k in tieni for k in ('imc-rami', 'imc-non-salvati', 'pref-mano')), 'TIENI le nomina, tutte e tre: %s' % tieni); pg.evaluate("localStorage.removeItem('imc-rami')")
 
     # 3. «Esci soltanto» (tutto=false) non tocca i dati di studio dell'account
     pg.evaluate("() => { localStorage.setItem('imc-lettore-pagina', '{\"y\":3}'); Privacy.pulisciLocalStorage(false); }")

@@ -2,11 +2,11 @@
 """Pre-push rapido (audit 17/12, P2-14): prima di ogni `git push`, in meno di 3 minuti, i controlli che più probabilmente
 cadono per i file cambiati. Non sostituisce la CI (tutti gli E2E in 6 gruppi): ferma prima i rossi più probabili.
 
-Cosa gira:
-  1. tipi (`tsc --noEmit`), in parallelo al resto;
+Cosa gira, in quest'ordine; un rosso in 1 e 2 (controlli brevi) o nella velocità ferma tutto prima delle prove lunghe:
+  1. tipi (`tsc --noEmit`), in parallelo a 2;
   2. con `test/tutti.sh` (SOLO=...), che fa la build e giudica ogni test come in CI:
      suite Node, tutti i test .mjs, i cricchetti statici veloci;
-  3. gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s; se i test toccati lo superano, i vicini hanno comunque 300 s). Da hook, su un ramo, anche i vicini rispetto a main:
+  3. la velocità, da sola, poi gli E2E legati ai file cambiati (LEGATI: sempre) e quelli scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s; se i test toccati lo superano, i vicini hanno comunque 300 s). Da hook, su un ramo, anche i vicini rispetto a main:
      prima i test toccati nel diff, poi quelli con più punti. Punti di un test per un file sorgente cambiato:
        - 3 per ogni commit della storia recente che ha cambiato insieme il file e il test (co-modifica);
        - 2 se il test nomina il file (es. «07-calpilota.ts» nella docstring);
@@ -21,8 +21,10 @@ Hook:        .githooks/pre-push (lancia `prepush.py --gancio`), attivato da `npm
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 
@@ -35,6 +37,7 @@ GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne
 SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
 STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
+APP = re.compile(r'^(src/|public/|build\.mjs$|chunks\.json$|tsconfig\.json$)')   # ciò che cambia l'app: allora si misura la velocità
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 # File usati da più schermate: questi test girano sempre quando cambiano (24/12: il giudice delle risposte era passato qui e rosso in CI, su carte e carte_risposta)
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
@@ -186,8 +189,36 @@ def velocita(voci, esegui):
             r = esegui(t); righe = [x.strip() for x in (r.stdout + r.stderr).splitlines()]; rossi = [x for x in righe if re.search('FAIL|rror', x)]
             if r.returncode == 0: print(f'  ok  {t} (misura {k} di {GIRI})', flush=True); break
             print(f' FAIL {t} (misura {k} di {GIRI})\n' + '\n'.join('        ' + x for x in rossi or righe[-3:]), flush=True)
+            if 'Traceback' in r.stdout + r.stderr: print('\n'.join('        | ' + x for x in (r.stdout + r.stderr).splitlines()[-40:]), flush=True)   # caduto, non lento
             if k == GIRI or not rossi or not all(NON_VALIDA in x for x in rossi): return False
     return True
+
+
+def limite_velocita(t, dur):
+    """Il triplo della durata scritta, mai sotto 5 minuti: una macchina lenta (circa 150 s il 27/12, contro 76) deve poter finire e dirlo lei, «misura non valida»."""
+    return max(300, round(3 * dur.get(t, 20)))
+
+
+def a_tempo(comando, cartella, limite):
+    """27/12 (F): una misura appesa teneva ferma la spinta per sempre. L'uscita va in un file e non in un tubo: un browser rimasto aperto terrebbe il tubo occupato anche a prova uccisa. Scaduto = si ferma tutto il gruppo, rosso."""
+    with tempfile.TemporaryFile('w+', encoding='utf-8', errors='replace') as f:
+        p = subprocess.Popen(comando, cwd=cartella, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, PYTHONUNBUFFERED='1', PYTHONUTF8='1'))
+        scaduto = False
+        try: p.wait(timeout=limite)
+        except subprocess.TimeoutExpired: scaduto = True
+        finally:
+            if p.poll() is None:   # scaduto, o spinta interrotta a mano
+                try: os.killpg(p.pid, signal.SIGKILL)
+                except (AttributeError, OSError): p.kill()   # Windows non ha i gruppi
+                p.wait()
+        f.seek(0); out = f.read()
+    if scaduto: out += f'\nFAIL tempo scaduto ({limite} s): la misura era appesa\n'
+    return subprocess.CompletedProcess(comando, 1 if scaduto else p.returncode, out, '')
+
+
+def ambiente(base, dur):
+    """Le variabili per tutti.sh. DETTAGLI (R58, 27/12): di ogni prova rossa il registro porta la traccia, non solo «Timeout exceeded»: il caso può non ripetersi."""
+    return dict(base, SENZA_BUILD='1', TEMPO_MAX=base.get('TEMPO_MAX', '120'), DETTAGLI=base.get('DETTAGLI', '40'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
 
 
 def main():
@@ -222,6 +253,10 @@ def main():
             for t in v2:
                 if t not in e2e and ('test/' + t + '.py') not in c2:
                     e2e.append(t); speso += dur.get(t, 20); punti[t] = p2[t]; perche[t] = ['rispetto a main: ' + x for x in q2[t][:1]] or ['rispetto a main']
+    if any(APP.match(f) for f in codice + (cambiati('origin/main...HEAD') if '--gancio' in args else [])):   # 27/12: con l'uscita spinta a pezzi, un pezzo di sole prove saltava la velocità in silenzio
+        for t in TEMPI:
+            if t in py and t not in e2e:
+                e2e.append(t); speso += dur.get(t, 20); punti[t] = 0.0; perche[t] = ["l'app del ramo è diversa da main"]
     e2e = [t for t in e2e if t not in STATICI]
     print(f'pre-push: {len(codice)} file di codice cambiati ({rango})')
     print(f'  fissi: tipi e suite Node + {len(mjs)} .mjs (in parallelo), build, {", ".join(STATICI)} (~{t_fissi:.0f} s)')
@@ -237,29 +272,30 @@ def main():
     sfondo = dict(cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
     if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
         print('pre-push: ROSSO, la build non parte'); return 1
-    if not velocita([t for t in e2e if t in TEMPI], lambda t: subprocess.run([sys.executable, f'test/{t}.py'], capture_output=True, text=True, encoding='utf-8', cwd=RADICE)):
-        print(f'pre-push: ROSSO in {time.time() - t0:.0f} s — push fermato alla velocità, il resto non è girato.'); return 1
     tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
-    # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
+    # una build sola: tutti.sh la salta (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
     # 24/12: un test lungo di suo (e1_rotazione, 160 s) col limite di 120 s non poteva mai passare: il limite è il doppio della durata scritta, mai sotto 120 s. Uno appeso fallisce ancora
-    env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'), TEMPI_LUNGHI=' '.join(f'{t}={2 * d:.0f}' for t, d in dur.items() if 2 * d > 120))
+    env = ambiente(os.environ, dur)
+    tutti = lambda voci: subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(voci))).returncode if voci else 0   # senza voci SOLO sarebbe vuoto, e girerebbe tutto
+    # 27/12 (B): prima ciò che è fisso e breve, e un rosso lì ferma tutto: due spinte erano cadute dopo un'ora per un cricchetto e una guardia. Le prove sono le stesse, cambia solo l'ordine
     nodi = subprocess.Popen(['bash', 'test/tutti.sh'], env=dict(env, SOLO=' '.join(nodo)), **sfondo)
-    rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + [t for t in e2e if t not in TEMPI]))).returncode
+    rc = tutti(STATICI)
     out_nodi = nodi.communicate()[0]
     print('\n'.join(('test Node: ' + r) if r[:1].isdigit() else r for r in out_nodi.splitlines() if not r.startswith('  ok  ')))   # solo rossi e conto
     out_tsc = tsc.communicate()[0]
     if tsc.returncode:
         print(' FAIL tipi (tsc)'); print('\n'.join('        ' + r for r in out_tsc.splitlines()[:8]))
     else:
-        print('  ok  tipi (tsc)')
-    # 22/12: i test di velocità da soli, a test Node finiti: in parallelo misuravano il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
-    # 23/12: anche chi ricostruisce dist-artefatto: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
-    tempi = [m + '.mjs' for m in mjs if m in ARTEFATTO]
-    if tempi:
-        rc |= subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(tempi))).returncode
-    esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0
+        print('  ok  tipi (tsc)', flush=True)
+    # 23/12: chi ricostruisce dist-artefatto da solo: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
+    rc |= tutti([m + '.mjs' for m in mjs if m in ARTEFATTO])
+    dove = '' if rc == 0 and nodi.returncode == 0 and tsc.returncode == 0 else ' nei controlli brevi: velocità e prove lunghe non sono girate'
+    # 22/12: la velocità da sola, a test Node finiti: in parallelo misurava il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
+    if not dove and not velocita([t for t in e2e if t in TEMPI], lambda t: a_tempo([sys.executable, f'test/{t}.py'], RADICE, limite_velocita(t, dur))):
+        dove = ' alla velocità: le prove lunghe non sono girate'
+    esito = not dove and tutti([t for t in e2e if t not in TEMPI]) == 0
     print(f'pre-push: {"verde" if esito else "ROSSO"} in {time.time() - t0:.0f} s'
-          + ('' if esito else ' — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
+          + ('' if esito else f'{dove} — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
     return 0 if esito else 1
 
 

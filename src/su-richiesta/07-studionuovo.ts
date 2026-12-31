@@ -190,15 +190,20 @@ const StudioNuovo = (() => {
     const x = MenuLungo.voce(v, p, g).find(y => !(/^Lezione/.test(y.t) && l.some(m => m.t === 'lez')) && !/^(Flashcard|Sposta|Avvia timer|Appunto|Nuovo appunto)/.test(y.t) && !(y.t === 'Quiz' && qz.length && (v.livelloCognitivo || 0) < 3));
     return x ? [x.t, maiuscola(x.sotto || ''), 'Inizia', x.f] : ['Segna il passo come fatto', 'I materiali di questo argomento sono a posto.', 'Segna fatto', () => void Studio.segnaStepAMano(v.k, p, true)];
   }
-  function contenuto(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano, chiudi: () => void): HTMLElement {
-    const u = Materiali.di(p.id, v.uid), l = Materiali.dellUnita(u), z = Materiali.tutto().u.get(u), v1 = z?.v || v, fatto = Studio.stepFatto(v.k, p), f = fonteUnita(p, v1.sorgenteRef), pag = v1.sorgenteRef?.pagine, via = (fn: () => void) => () => { chiudi(); fn(); };
+  /** Tutto di un argomento: il passo da fare, i materiali che ha, come creare quelli che mancano, il libro. Lo leggono il foglio della voce e la mappa della Home (N59). */
+  function materialiVoce(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano) {
+    const u = Materiali.di(p.id, v.uid), l = Materiali.dellUnita(u), z = Materiali.tutto().u.get(u), v1 = z?.v || v, f = fonteUnita(p, v1.sorgenteRef);
     const n = prossimo(v, p, g, l), manca: Record<TipoMat, [string, string, (() => void) | null]> = {
       lez: ['Lezione', 'da creare dalle pagine del libro', v1.sorgenteRef && (IA.unaChiave || !IN_ARTEFATTO) ? () => conLezione('dalPiano', p, v1) : null], quiz: ['Quiz', 'da creare', () => CreaQuiz.dalPiano(p, v)],
       carte: ['Flashcard', 'da creare', () => scriviCarte(p.id, v.uid!, z?.x.titolo || v.t)], app: ['Appunti', 'nessuno', () => apriAppunto(undefined, { titolo: z?.x.titolo || v.t, sub: v.k, subMano: 1 })] };
+    return { l, z, v1, n, manca, libro: f ? { nome: f.l.nome, apri: () => void caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(f.l, f.f, f.da)).catch(() => avviso('Lettore non disponibile: controlla la connessione.')) } : null };
+  }
+  function contenuto(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano, chiudi: () => void): HTMLElement {
+    const { l, z, v1, n, manca, libro } = materialiVoce(v, p, g), fatto = Studio.stepFatto(v.k, p), pag = v1.sorgenteRef?.pagine, via = (fn: () => void) => () => { chiudi(); fn(); };
     return h('div.sn.sn-foglio', null, h('h2.sn-grande', null, z?.x.titolo || v.t), h('p.tenue', null, [pag?.length ? pagTesto(pag[0], pag[pag.length - 1]) : '', dataRelativa(daYmd(Studio.dataVoce(v, g, p.id))).toLowerCase(), fatto ? 'fatto' : 'da fare'].filter(Boolean).join(' · ')),
       h('section.card', null, h('h3.card-titolo', null, 'Prossimo passo'), h('p.sn-grande', null, n ? n[0] : 'Tutto a posto'), h('p.tenue', null, n ? n[1] : 'I ripassi arrivano da soli in Oggi.'), n ? h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(n[3]) }, icona('play', 18), n[2])) : null),
       h('section.card', null, Materiali.TIPI.map(t => { const x = l.filter(m => m.t === t), [nome, sotto, fn] = manca[t]; return x.length ? x.map(m => rigaMat(m, chiudi, x.length > 1 || t === 'app' ? m.tit : nome)) : fn ? riga(nome, sotto, via(fn), icona(ICONE[t], 20)) : null; }),
-        f ? riga('Libro', f.l.nome, via(() => void caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(f.l, f.f, f.da)).catch(() => avviso('Lettore non disponibile: controlla la connessione.'))), icona('libri', 20)) : null),
+        libro ? riga('Libro', libro.nome, via(libro.apri), icona('libri', 20)) : null),
       h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: via(() => void Studio.segnaStepAMano(v.k, p, !fatto)) }, fatto ? 'Segna da fare' : 'Segna fatto'),
         tendina('Altre azioni', () => MenuLungo.voce(v, p, g).map(x => ({ testo: x.t, azione: via(x.f) })), 'Altre azioni: ' + v.t)));
   }
@@ -232,5 +237,5 @@ const StudioNuovo = (() => {
     if (dove) { UI.studioScorri = ''; requestAnimationFrame(() => dove.scrollIntoView({ block: 'start' })); }
     return el;
   }
-  return { progressi, studio, voce, allenati };
+  return { progressi, studio, voce, allenati, materialiVoce, apri, menu };
 })();

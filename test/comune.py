@@ -204,6 +204,11 @@ def giorno_con_piano(ctx, quando='2026-12-25T10:00:00+01:00'):
 # mano o in ascolto, rimbalzo) non finisce mai: aspettarla dava un timeout. Un'animazione «both/forwards» finita resta in getAnimations()
 # come «finished»: contare la lunghezza non bastava. Si aspetta che nessuna animazione FINITA sia ancora in corso.
 FERMA = "(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
+class Vero:
+    """Un browser con la sua cartella su disco a ogni caso, come quello di chi studia. Le finestre temporanee di WebKit (`new_context`, come la navigazione privata) rifiutano i Blob in IndexedDB, e a ogni ricarica svuotano `caches`, anche su una pagina vuota (28/12)."""
+    def __init__(s, m): s.m = m
+    def new_context(s, **k): return s.m.launch_persistent_context(tempfile.mkdtemp(), **k)
+    def close(s): pass
 FERMO = "() => document.getAnimations().every(" + FERMA + ")"
 def abbina(pg, k, testo):
     """Quiz «Collegamento» (22/12): collega la voce `k` a sinistra alla casella di destra con quel testo, con i tocchi di chi usa l'app.
@@ -316,6 +321,14 @@ def conferma_ricalcolo(pg):
     if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); ricalcolo_pronto(pg); b.click()
     pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
     return fuori
+
+
+def dito(pg):
+    """Il dito sullo schermo: tocca('touchStart' | 'touchMove' | 'touchEnd', x, y). In Chromium è un tocco vero (sessione CDP); in WebKit, dove quella sessione non c'è, sono gli stessi eventi creati dalla pagina: provano chi li ascolta, non lo scorrimento del browser."""
+    if pg.context.browser.browser_type.name == 'chromium':
+        cdp = pg.context.new_cdp_session(pg); return lambda tipo, x, y: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if tipo == 'touchEnd' else [{'x': x, 'y': y}]})
+    return lambda tipo, x, y: pg.evaluate("""([tipo, x, y]) => { if (tipo === 'touchStart') window.__sotto = document.elementFromPoint(x, y); const p = { clientX: x, clientY: y, identifier: 1, target: __sotto }, e = new Event(tipo.toLowerCase(), { bubbles: true, cancelable: true });
+      Object.assign(e, { touches: tipo === 'touchEnd' ? [] : [p], targetTouches: tipo === 'touchEnd' ? [] : [p], changedTouches: [p] }); __sotto.dispatchEvent(e); }""", [tipo, x, y])
 
 
 # Aiuti per le prove «l'app va dietro o viene chiusa» (26/12/2026, R29). Solo eventi standard, nessuna sessione CDP: girano anche in WebKit, il motore di iPhone e iPad.

@@ -45,7 +45,7 @@ def fuga(b, tre=False, bordo=0):
     """`bordo`: ms in più fra l'ultima lettura del disco e lo svuotamento; la finestra ferma si sveglia lì dentro: scrive davvero, e poi si cancella."""
     s, ferma = due(b, MS); altre = [ferma]
     if bordo: s.a.evaluate("ms => { const v = DB.svuota; DB.svuota = async function (...a) { await new Promise(r => setTimeout(r, ms)); return v.apply(DB, a); }; }", bordo)
-    if tre: t = s.apri(); t.evaluate('() => { window.__prima = 1; }'); t.evaluate(senti(MS + 700, "void Stato.salva({ id: 'terza', type: 'appunto', updatedAt: 0, titolo: 'TERZA di UNO', testo: '' })")); altre.append(t)
+    if tre: t = s.apri(); t.evaluate('() => { window.__prima = 1; }'); t.evaluate(SENTI, [MS + 700, "void Stato.salva({ id: 'terza', type: 'appunto', updatedAt: 0, titolo: 'TERZA di UNO', testo: '' })"]); altre.append(t)
     r = entra_due(s, random.choice((0, 60, 200))); e = []
     if r[2] != 'due@example.com':   # nessuna finestra ferma abbastanza: DUE si ferma e UNO non perde niente
         s.pronta(ferma); sincro(s, ferma); t = s.a.evaluate(DISCO, True); q = 'niente perso' if 'NUOVO di UNO' in t and 'RISCRITTO di UNO' in t else 'PERSA, detta' if conta_detto(ferma) else 'PERSA IN SILENZIO'
@@ -63,9 +63,9 @@ def cancella(b, dalla_ferma=False):
     s = Caso(b); s.uno_dentro(); x, y = s.a, s.apri(); n = "window.__n = 0; window.__t = setInterval(() => { const r = Stato.prendi('vecchio'); if (r) { r.titolo = 'RISCRITTO di UNO ' + __n++; void Stato.salva(r); } void Stato.salva({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: 'NUOVO di UNO ' + __n, testo: '' }); }, 20);"
     for q in (x, y): q.evaluate("() => { window.__senzaRete = true; sessionStorage.senza = 1; }")
     if dalla_ferma:
-        x.evaluate(senti(MS, "void Privacy.svuotaAccount().then(() => { window.__fatto = 1; })")); y.evaluate('() => { window.__prima = 1; }'); y.evaluate(CHIEDI); y.evaluate('() => { ' + n + ' }'); x.wait_for_function('() => window.__fatto', timeout=60000); sveglia(s, y); q = x
+        x.evaluate(SENTI, [MS, "void Privacy.svuotaAccount().then(() => { window.__fatto = 1; })"]); y.evaluate('() => { window.__prima = 1; }'); y.evaluate(CHIEDI); y.evaluate('() => { ' + n + ' }'); x.wait_for_function('() => window.__fatto', timeout=60000); sveglia(s, y); q = x
     else:
-        x.evaluate('() => { window.__prima = 1; }'); x.evaluate(senti(MS, SCRIVE)); y.evaluate(CHIEDI); y.evaluate("async () => { await Privacy.svuotaAccount(); }"); sveglia(s, x); q = y
+        x.evaluate('() => { window.__prima = 1; }'); x.evaluate(SENTI, [MS, SCRIVE]); y.evaluate(CHIEDI); y.evaluate("async () => { await Privacy.svuotaAccount(); }"); sveglia(s, x); q = y
     time.sleep(.5); d = q.evaluate(DISCO, False); c = q.evaluate(COPIE); s.c.close(); return ('TORNATO ' + ','.join(d) if d else '0 tornati') + (' + RESTA UNA COPIA' if c else ' + nessuna copia')
 def normale(b):
     s = Caso(b); s.uno_dentro(); altra, s.a = s.a, s.apri(); altra.evaluate('() => { window.__prima = 1; }'); s.a.evaluate('() => Drive.logout()'); r = s.entra('due'); sveglia(s, altra)
@@ -113,7 +113,7 @@ def vecchia(b):
         if not u.startswith(base): return r.fallback()
         p = os.path.join(P, u[len(base):] or 'index.html'); r.fulfill(path=p) if os.path.isfile(p) else r.fallback()
     f.route('**/*', serve); f.goto(base + 'index.html'); s.pronta(f); assert f.evaluate('() => DB.epoca') is None
-    s.a.close(); s.a = s.apri(); f.evaluate('() => { window.__prima = 1; }'); f.evaluate(senti(MS, SCRIVE)); r = entra_due(s)
+    s.a.close(); s.a = s.apri(); f.evaluate('() => { window.__prima = 1; }'); f.evaluate(SENTI, [MS, SCRIVE]); r = entra_due(s)
     if r[2] != 'due@example.com': s.c.close(); return 'DUE fermato'
     sveglia(s, f); sincro(s, s.a); s.a.reload(); s.pronta(s.a); sincro(s, s.a); e = 'FUGA' if 'di UNO' in s.su('due') else '0 fughe'; s.c.close(); return e
 def legge(b):

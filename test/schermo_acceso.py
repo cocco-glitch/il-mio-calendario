@@ -51,7 +51,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Registra ora').click(); pg.wait_for_selector('.audio-pillola')
     ok(condizione(pg, 'SVEGLIA.attive === 1'), 'registrazione: schermo acceso')
     giro_sottofondo(pg, 'registrazione')
-    pg.get_by_role('button', name='Annulla la registrazione').click(); pg.get_by_role('button', name='Annulla e butta l\'audio').click()
+    pg.get_by_role('button', name='Annulla la registrazione').click(); pg.get_by_role('button', name='Butta l\'audio').click()
     pg.wait_for_selector('.audio-pillola', state='detached')
     ok(condizione(pg, 'SVEGLIA.attive === 0'), 'registrazione: annullata, schermo rilasciato')
 

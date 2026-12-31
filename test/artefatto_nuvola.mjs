@@ -213,6 +213,15 @@ await t('Drive: contenuto (alt=media) dalla risorsa incorporata in base64, expor
   const meta = await (await s.A.drive('https://www.googleapis.com/drive/v3/files/1?fields=name,parents')).json();
   vero(meta.name === 'a.pdf' && meta.mimeType === 'application/pdf', JSON.stringify(meta));
 });
+await t('Drive: `trashed` di un file (R55): il connettore non lo dice, si cerca nel cestino per titolo', async () => {
+  const chiede = async (meta, cestino) => { const m = mcpFinto({ get_file_metadata: meta, search_files: cestino }), s = sandbox({ db: dbFinto().db, mcp: m.mcp }); return [await s.A.drive('https://www.googleapis.com/drive/v3/files/1?fields=trashed').then(r => r.json()).then(x => x.trashed, () => 'errore'), m.chiamate]; };
+  const f = { payload: F('1', "L'atlante.pdf") }, l = (...x) => ({ payload: { files: x } }); let [x, c] = await chiede(f, l());
+  vero(x === false && c.length === 2 && c[1].input.query === "trashed = true and title = 'L\\'atlante.pdf'", JSON.stringify([x, c]));
+  [x] = await chiede(f, l(F('2', "L'atlante.pdf"))); vero(x === false, 'un omonimo nel cestino non conta');
+  [x] = await chiede(f, l(F('2', "L'atlante.pdf"), F('1', "L'atlante.pdf"))); vero(x === true, 'nel cestino: ' + x);
+  [x] = await chiede({ payload: {} }, l()); vero(x === undefined, 'nessun file: non si sa, ' + x);
+  for (const [m, q] of [[new Error('404'), l()], [f, new Error('muto')]]) { [x] = await chiede(m, q); vero(x === 'errore', 'non risponde: ' + x); }
+});
 await t('Drive: contenuto nella forma vera del visore (sonda del 15/12): base64 in payload.content, content vuoto o col testo JSON', async () => {
   // risposte viste dal vivo in claude.ai (artefatto f2f50cd9): file grande content: [], file piccolo un blocco di testo con lo stesso JSON
   const testo = '{"formato":"imc-ponte-1","città":"Perù ✓"}', b64 = Buffer.from(testo).toString('base64');

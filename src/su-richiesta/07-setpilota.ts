@@ -18,6 +18,14 @@ const SetPilota = (() => {
     if (ai) { ai.querySelector(':scope > h2')?.remove(); piega(ai, 'Spiegazioni AI', IA.claude ? (IN_ARTEFATTO ? 'Claude dal tuo piano' : 'chiave Claude salvata') : IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave'); }
     aiuto('setpiega');
   }
+  /** N59 (26/12): il layout nuovo si prova su questo dispositivo soltanto. Sta nel foglio «Barra e vista iniziale»: Studio e AI e Aspetto hanno già 7 impostazioni in vista. */
+  function layout(): void {
+    const f = document.querySelector('dialog.foglio-sfondo[open] .foglio .riga')?.parentElement; if (!f || f.querySelector('[data-layout]')) return;
+    const r = riga('Nuovo layout (in prova)', selettore([['no', 'Spento'], ['si', 'Acceso']], vuoleRami() ? 'si' : 'no', function (this: HTMLSelectElement) {
+      const si = this.value === 'si'; try { si ? localStorage.setItem('imc-rami', '1') : localStorage.removeItem('imc-rami'); } catch (_) { avviso('Questa finestra non permette di salvare la scelta.'); return; }
+      (si ? caricaChunk('rami.js', () => typeof Rami !== 'undefined') : Promise.resolve()).then(disegna, (e: Error) => avviso('Non riesco a caricarlo: ' + e.message)); }));
+    r.dataset.layout = ''; r.querySelector('select')!.style.flexShrink = '0'; f.prepend(r); aiuto('layout');   // col testo grande va a capo il nome, non si taglia «Spento»
+  }
   function categorie(pag: HTMLElement): void {
     pag.querySelectorAll<HTMLElement>('.cat-riga').forEach(r => {
       const [col, nome] = r.querySelectorAll<HTMLInputElement>('input'), vis = r.querySelector<HTMLInputElement>('.interruttore input')!, via = r.querySelector<HTMLButtonElement>('.btn-ico')!;
@@ -32,6 +40,7 @@ const SetPilota = (() => {
   return {
     disegna(main: HTMLElement): void {
       const pag = main.querySelector<HTMLElement>(':scope > .pagina.sotto');
+      if (pag && UI.altroSez === 'aspetto') { const b = pag.querySelector<HTMLElement>('[aria-label^="Barra e vista iniziale"]'); if (b && !b.dataset.layout) { b.dataset.layout = '1'; b.addEventListener('click', layout); } return; }
       if (!pag || pag.classList.contains('set-pilota')) return;
       pag.classList.add('set-pilota');
       if (UI.altroSez === 'studio') studio(pag); else categorie(pag);

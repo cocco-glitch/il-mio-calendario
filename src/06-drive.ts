@@ -114,6 +114,25 @@ const Drive = (() => {
   cartelle = LS.get('cartelle', {});
   idDati = LS.get('idDati', '');
   stato.email = LS.get('email', '');
+  /** R73 (27/12, E e F): l'account è di tutte le finestre, ma ognuna lo teneva in memoria dall'apertura. Uscito UNO in un'altra, questa riscaricava i suoi dati appena cancellati, o li rimetteva al posto di
+   *  quelli di DUE entrato nel frattempo. Se il disco dice un altro account la finestra è `ferma` fino alla ricarica: non sincronizza, non spedisce, non svuota, non prende l'account nuovo. `stato.email` non si
+   *  azzera: dice di chi sono i dati in memoria (azzerato, le modifiche non salvate sparivano invece di andare nel cestino di UNO, e una sync ferma su Google rientrava da sola). Test: account_altrove.py
+   *  `suDisco` = chi c'era quando questa finestra ha letto o scritto; null = non si confronta (localStorage vietato, o ha appena cancellato lei). */
+  let suDisco: string | null = stato.email, ferma = false, detto = false;
+  const CAMBIATO = 'L’account è cambiato in un’altra finestra';
+  const entra = (e: string): void => { stato.email = e; LS.set('email', e); suDisco = LS.get('email', '') === e ? e : null; ferma = false; };
+  /** undefined = non si legge (Safari a volte rifiuta una lettura), o tolto senza che nessuno sia uscito: «non lo so». */
+  const disco = (): string | undefined => { try { const v = localStorage.getItem('imc-email'); return v === null && suDisco ? undefined : JSON.parse(v || '""'); } catch (_) { return undefined; } };
+  /** Un'altra finestra ha cambiato account? undefined = non lo so. Una volta sì resta sì, fino alla ricarica. */
+  function altrove(): boolean | undefined { if (ferma || suDisco === null) return ferma; const e = disco() ?? disco(); return e === undefined ? e : ferma = e !== suDisco; }
+  /** true = qui non si va avanti. «Non lo so» ferma quella volta sola, e solo chi ha un account: con localStorage vietato si deve poter entrare. */
+  function riguarda(): boolean {
+    const x = altrove(); if (!x) return x !== false && !!stato.email;
+    clearTimeout(timerSync); cambia('attesa', CAMBIATO + '.');
+    DB.guarda?.(); if (Stato.fermo) return true;   // di là i dati sono stati svuotati: ricarica Stato, dopo aver messo al sicuro ciò che non si è salvato (senza, 1 volta su 4 si perdeva)
+    if (Aggiornamento.libero()) location.reload(); else if (!detto) { detto = true; avviso(CAMBIATO + (stato.email ? ': ciò che scrivi qui resta solo su questo dispositivo.' : '.'), 8000); }   // una volta, non a ogni tasto. Aperta senza account, ciò che si scrive va a chi è entrato di là
+    return true;
+  }
   stato.ultimoSync = LS.get('ultimoSync', 0);
   if (stato.email) stato.sync = 'attesa';
 
@@ -222,7 +241,7 @@ const Drive = (() => {
   }
 
   /** Lascia passare un valore solo finché l'account è quello di adesso. */
-  function legato(): <T>(x: T) => T { const io = stato.email; return x => { if (stato.email !== io) throw new Error('NOLOGIN'); return x; }; }
+  function legato(): <T>(x: T) => T { const io = stato.email; return x => { if (riguarda() || stato.email !== io) throw new Error('NOLOGIN'); return x; }; }
   /** 23/12 (varco trovato da D): firma() protegge una richiesta, non un'operazione in più passaggi: chi raccoglie i dati di UNO, aspetta e poi scrive li mandava
    *  con il token di DUE entrato nel frattempo. `Drive.per()`, presa quando si raccolgono i dati, è lo stesso Drive legato all'account di quel momento: se cambia,
    *  ogni chiamata si ferma, prima di partire e quando torna. */
@@ -395,13 +414,14 @@ const Drive = (() => {
   let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
     if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3 (la Nuvola chiama finePrima)
-    if (uscito) return;
+    if (uscito || riguarda()) return;
     if (inCorso) { ancora = true; return; }
     if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); finePrima(); return; }
     inCorso = true;
     cambia('incorso');
     try {
       if (!await tokenValido(forzaLogin)) throw new Error('NOLOGIN');
+      if (riguarda()) throw new Error('NOLOGIN');   // cambiato mentre si aspettava Google: se no si rientrava da soli
       if (!stato.email) {
         const email = chi;
         const hh = hashEmail(email);
@@ -412,7 +432,7 @@ const Drive = (() => {
         }
         // v0.44 privacy: se su questo dispositivo c'erano i dati di un altro account, si cancellano PRIMA di unire
         const via = await Privacy.primaDiUnire(email);
-        stato.email = email; LS.set('email', stato.email); if (via) { location.reload(); return; }
+        entra(email); if (via) { location.reload(); return; }
         if (typeof Studio !== 'undefined') { if (hh !== HASH_PROPRIETARIO) Studio.togliSito(); else Studio.caricaDalSito(); }
       }
       const stesso = legato();   // uscito o cambiato account a metà: niente di ciò che segue è suo
@@ -444,7 +464,7 @@ const Drive = (() => {
         // 2. unisco (vince l'updatedAt più alto, per record)
         // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
         // i dati locali erano di un altro account (es. un'altra scheda): svuotati, si riparte da capo
-        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) { LS.set('email', stato.email); location.reload(); return; }
+        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) { entra(stato.email); location.reload(); return; }
         const suDrive = new Map(remoti.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti, 'unisci', true);
@@ -499,7 +519,7 @@ const Drive = (() => {
       applicaTema();
       if (solaLettura) {
         cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");
-        if (!avvisatoVersione) { avvisatoVersione = true; const r = () => location.reload(); avviso("Aggiorna l'app: i dati su Drive vengono da una versione più nuova.", 0, r, [{ testo: 'Aggiorna', fn: r }]); }
+        if (!avvisatoVersione) { avvisatoVersione = true; const r = () => { if (Schermo.occupato()) { avvisatoVersione = false; avvisaBuild(); } else location.reload(); }; avviso("Aggiorna l'app: i dati su Drive vengono da una versione più nuova.", 0, r, [{ testo: 'Aggiorna', fn: r }]); }
         return;
       }
       stato.ultimoSync = Date.now(); LS.set('ultimoSync', stato.ultimoSync);
@@ -511,7 +531,7 @@ const Drive = (() => {
       if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);
-      if (m === 'NOLOGIN') senzaToken();
+      if (m === 'NOLOGIN') ferma || senzaToken();
       else if (m.includes('Failed to fetch') || scaduta(e)) cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally {
@@ -538,7 +558,7 @@ const Drive = (() => {
    *  20/12 (C): sul `click`, non sul `pointerdown`: il popup di Google aperto alla pressione prendeva il rilascio del dito, e il tocco
    *  che lo faceva partire (es. «Unisci» di «Importare il backup?») andava perso. Al `click` il tocco è già arrivato al suo pulsante. */
   function tocca(): void {
-    if (stato.email && scarto !== 'altro' && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
+    if (!riguarda() && stato.email && scarto !== 'altro' && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
       prova = Date.now() + 3e4;
       // O1 (21/12, ok utente via B): la finestra di Google che si apre al tocco non arriva muta. Dopo i gestori del tocco: se aprono un dialogo,
       // l'avviso va dentro di lui (zonaAvvisi), non sotto la sfocatura; Google invece si chiama subito, dentro il gesto
@@ -557,6 +577,7 @@ const Drive = (() => {
   /** DA CHIAMARE DIRETTAMENTE DAL TOCCO (niente await prima): apre il popup Google. */
   function login(): void {
     if (IN_ARTEFATTO) { void caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').then(() => Artefatto.provaDrive()); return; }
+    detto = false; if (riguarda()) return;   // ferma: lo ridice, o si sta già ricaricando
     uscito = false;
     if (!client) { precarica(); avviso('Sto caricando Google… tocca di nuovo tra un secondo.'); return; }
     const primaVolta = !stato.email;
@@ -573,12 +594,14 @@ const Drive = (() => {
     client.requestAccessToken({ prompt: primaVolta || scarto === 'altro' ? 'select_account' : '', scope: scopeAttuale(), login_hint: stato.email || undefined });
   }
   /** v0.57 (A6): al cambio account le cartelle e dati.json in cache sono dell'account precedente. */
-  function dimenticaCartelle(): void { cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
+  function dimenticaCartelle(via?: true): void {
+    if (via) { suDisco = null; LS.set('email', ''); }   // ha appena cancellato questa finestra: ciò che le resta da fare (la conferma di «Scollega») è suo. '' scritto apposta: tolto e basta, le altre direbbero «non lo so»
+    cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
   function logout(): void {
     clearTimeout(timerSync); uscito = true; silenziosi.forEach(f => f(false)); silenziosi.clear();   // chi aspettava il token dell'account che esce non riceve quello del prossimo. U-008: prima il timer della sync restava vivo e riprendeva il token da solo
     if (token) { try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ } }
-    token = chi = scarto = ''; stato.email = ''; stato.ultimoSync = 0; noto = null;
-    LS.set('email', ''); LS.set('ultimoSync', 0);
+    token = chi = scarto = ''; stato.ultimoSync = 0; noto = null;
+    entra(''); LS.set('ultimoSync', 0);
     cambia('spento');
   }
 
@@ -594,7 +617,7 @@ const Drive = (() => {
 
   return {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
-    sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
+    altrove, sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
     per, nonSpediti, ultimoInvio, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,

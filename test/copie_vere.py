@@ -178,19 +178,45 @@ with sync_playwright() as pw:
     # V20 (E19): due file con lo stesso nome, il più recente rovinato: un altro dispositivo vede la foto buona
     d, g, a, f = ricco(); x = d.in_cartella(FO)[0]; d.f['rov'] = d._tocca({**x, 'id': 'rov', 'body': x['body'][:20], 'sha256Checksum': '6' * 64}); r = esci(g); g.context.close(); g = drive_finto.dispositivo(b, BASE, d); a_mano(g); sync(g)
     v = g.evaluate("async () => { const o = []; for (const r of new Set(Stato.tutti('appunto').flatMap(a => a.mano.im.map(i => i.s)))) o.push(await Allegati.risolvi(r)); return o; }"); ok(r == 'uscito' and len(v) == 3 and all(t.startswith('data:image/png') for t in v), 'V20 due file con lo stesso nome, il più recente rovinato: si vede la foto buona', (r, [t[:12] for t in v])); g.context.close()
-    d, g, a, f = ricco(); d.in_cartella(LA)[0].update(size='99999', sha256Checksum='1' * 64); r = esci(g); ok('1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2 and d.altri == 0, 'V14 registrazione più lunga su Drive: non è confermata, chiede, e non la sovrascrive', (r, d.altri)); g.context.close()
+    # più lunga su Drive e diversa: è un altro audio (R60, 27/12). Resta com'è, e accanto se ne salva una uguale a quella di qui
+    def lunga(d): d.in_cartella(LA)[0].update(size='99999', sha256Checksum='1' * 64)
+    accanto = lambda d, a: a <= d.vivi(LA) and '1' * 64 in d.vivi(LA) and d.altri == 1
+    def muta(d): x = d.in_cartella(LA)[0]; x.pop('sha256Checksum'); x.update(body='x' * int(x['size'])); return x['id']   # stessa grandezza, altri byte, e Drive non dà l'impronta
+    d, g, a, f = ricco(); lunga(d); r = esci(g); ok(r == 'uscito' and accanto(d, a), 'V14 registrazione più lunga su Drive: non si tocca, se ne salva una uguale accanto, poi esce', (r, d.altri)); g.context.close()
     d, g, a, f = ricco(); [d.f.pop(x['id']) for x in d.in_cartella(LA)]; no = []; vero = d.chiama; d.chiama = lambda m, u, c: (lambda x: (no.append(x[0]) if m == 'POST' and '/upload/' in u else 0, x)[1])(vero(m, u, c)); g.evaluate("() => Privacy.conAltrui().then(() => CopieVere.sicure())")
     ok(409 not in no and d.vivi(LA) == a and d.altri == 2, 'V14 registrazioni eliminate: un caricamento ciascuna, nessun rifiuto', (no, d.altri)); g.context.close()
     d, g, a, f = ricco(); cestino(d); r = g.evaluate("""async () => { await Privacy.conAltrui(); await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); const D = Drive.per(), reg = await Proteggi.negozio('readonly', x => x.getAll()), m = reg[0];
       await Proteggi.negozio('readwrite', x => x.put({ ...m, drive: 'nuovo-altra-finestra' }, m.id)); await AudioDrive.controlla(D, [m], new Map()); const y = await Proteggi.negozio('readonly', x => x.get(m.id)); return [y.drive, y.mis === m.mis]; }""")
     ok(r == ['nuovo-altra-finestra', True], 'V14 un’altra finestra ha appena finito la copia: il segno nuovo resta', r); g.context.close()
+    # V14-bis (27/12, E): «Annulla» e subito di nuovo «Esci e cancella». La copia partita con la sincronizzazione dell'uscita si accontentava di «più lunga su Drive»: la seconda volta la registrazione spariva senza domanda. Qui la copia non riesce mai
+    def lunga_ferma(d): lunga(d); d.rotto = True
+    def foto_rotta(d): d.in_cartella(FO)[0].update(size='5', body='altro', sha256Checksum=hashlib.sha256(b'altro').hexdigest()); d.rotto = True
+    def pdf_altro(d): d.pdf()[2].update(sha256Checksum='0' * 64); d.rotto = True
+    for cosa, prep, fai in (('1 registrazione audio', ricco, lunga_ferma), ('1 immagine', ricco, foto_rotta), ('1 PDF della Biblioteca', pronto, pdf_altro)):
+        d, g, *_ = prep(); fai(d); r = [esci(g)]
+        while len(r) < 3 and g.locator('.dialogo').count():
+            g.get_by_role('button', name='Annulla', exact=True).click(); g.wait_for_function("() => !document.querySelector('.dialogo')"); r.append(esci(g))
+        ok(len(r) == 3 and all(cosa in x for x in r), 'V14-bis %s, «Annulla» e subito di nuovo: chiede ogni volta' % cosa, [x[:90] for x in r]); g.context.close()
+    # R60 (27/12, D e A): lo stesso alla prima uscita, senza misura (le registrazioni di prima del 25/12), e con la copia automatica che finisce tardi: a metà del controllo, o dopo l'ultimo
+    PREPARA = """async ([id, come]) => { await Privacy.conAltrui(); await caricaChunk('audio-drive.js', () => typeof AudioDrive !== 'undefined'); const tutte = () => Proteggi.negozio('readonly', x => x.getAll()), m = (await tutte()).find(x => x.drive === id);
+      delete m.mis; await Proteggi.negozio('readwrite', x => { x.put(m, m.id); }); const c = AudioDrive.carica, fo = AudioDrive.foto, re = CopieVere.resta;
+      if (come === 'a metà del controllo') { let via; const p = new Promise(k => { via = k; }); AudioDrive.carica = async (...a) => { await p; return c(...a); }; AudioDrive.foto = async (...a) => { via(); await Proteggi.inCorso; AudioDrive.foto = fo; return fo(...a); }; void Proteggi.caricaAudio(); }
+      if (come === 'dopo l’ultimo controllo') CopieVere.resta = async () => { await c(Drive.per(), (await tutte()).filter(Proteggi.daCaricare)); return re(); }; }"""
+    for come in ('quando capita', 'a metà del controllo', 'dopo l’ultimo controllo'):
+        d, g, a, f = ricco(); lunga(d); g.evaluate(PREPARA, [d.in_cartella(LA)[0]['id'], come]); r = esci(g)
+        ok(accanto(d, a) if r == 'uscito' else '1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2, 'R60 più lunga su Drive, senza misura, la copia automatica finisce %s: salvata accanto, o chiede' % come, (r[:90], d.altri)); g.context.close()
+        d, g, a, f = ricco(); lunga_ferma(d); g.evaluate(PREPARA, [d.in_cartella(LA)[0]['id'], come]); r = esci(g); ok('1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2, 'R60 e se la copia non riesce, %s: chiede' % come, r[:90]); g.context.close()
+    d, g, a, f = ricco(); lunga(d); g.evaluate(PREPARA, [d.in_cartella(LA)[0]['id'], '']); g.evaluate("async () => { for (let i = 0; i < 10; i++) await Proteggi.caricaAudio(); }"); ok(accanto(d, a) and g.evaluate("() => Proteggi.soloQui().then(x => x.audio)") == 0, 'R60 dieci sincronizzazioni: un caricamento solo, e non resta «solo qui»', d.altri); g.context.close()
+    for come in ('', 'quando capita', 'a metà del controllo', 'dopo l’ultimo controllo'):
+        d, g, a, f = ricco(); i = muta(d); come and g.evaluate(PREPARA, [i, come]); r = esci(g); buoni = {x.get('sha256Checksum') for x in d.in_cartella(LA)}
+        ok(d.f[i]['body'].strip('x') == '' and (a <= buoni if r == 'uscito' else '1 registrazione audio' in r and g.evaluate(RESTA)[0] == 2), 'R60 stessa grandezza, altri byte, Drive senza impronta (%s): salvata accanto, o chiede' % (come or 'segno a posto'), (r[:90], d.altri)); g.context.close()
     for caso in ('sparisce altro', 'Drive cade'):   # E12: mentre la domanda è aperta
-        d, g, a, f = ricco(); d.in_cartella(LA)[0].update(size='99999', sha256Checksum='1' * 64); r = esci(g); assert '1 registrazione audio' in r, r
+        d, g, a, f = ricco(); lunga_ferma(d); r = esci(g); assert '1 registrazione audio' in r, r
         if caso == 'sparisce altro': d.in_cartella(LA)[1].update(size='99998', sha256Checksum='2' * 64)
         else: d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' else None
         g.get_by_role('button', name='Esci e cancellale').click(); g.wait_for_function("() => /2 registrazioni audio/.test(document.querySelector('.dialogo')?.textContent || '') || /Non cancello nulla/.test(document.querySelector('#avvisi')?.textContent || '')", timeout=30000)
         t = g.inner_text('body'); ok(g.evaluate(RESTA)[0] == 2 and ('2 registrazioni audio' in t if caso == 'sparisce altro' else 'Non cancello nulla' in t), 'V15 con la domanda aperta %s: non cancella, %s' % (caso, 'richiede col numero nuovo' if caso == 'sparisce altro' else 'e lo dice'), t[-200:]); g.context.close()
-    d, g, a, f = ricco(); d.in_cartella(LA)[0].update(sha256Checksum='0' * 64); r = esci(g); ok(r == 'uscito' and d.vivi(LA) == a, 'V11 registrazione con gli stessi byte in numero ma diversi: ricaricata', r); g.context.close()
+    d, g, a, f = ricco(); d.in_cartella(LA)[0].update(sha256Checksum='0' * 64); r = esci(g); ok(r == 'uscito' and d.vivi(LA) == a | {'0' * 64} and d.altri == 1, 'V11 registrazione con gli stessi byte in numero ma diversi: non si copre, se ne salva una uguale accanto', (r, d.altri)); g.context.close()
     d, g, a, f = ricco(); cestino(d); d.rotto = True; r = esci(g); ok(r != 'uscito' and g.evaluate(RESTA) == [2, 3] and ('2 registrazioni' in r and '3 immagini' in r or 'Non cancello nulla' in r), 'V12 non si riesce a ricopiare: non cancella da solo, e i numeri sono giusti', (r, r != 'uscito' and g.evaluate(RESTA))); g.context.close()
     d, g, a, f = ricco(); cestino(d); d.prima = lambda m, u, c: (503, 'guasto') if m == 'GET' and u.endswith('/files') is False and '/files/' in u and u.split('/')[-1][:1] == 'r' else None; r = esci(g)
     ok('Non cancello nulla' in r and g.evaluate(RESTA) == [2, 3], 'V12 Drive non dice se la registrazione c’è: non cancella', (r, r != 'uscito' and g.evaluate(RESTA))); g.context.close()

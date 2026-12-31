@@ -3,6 +3,7 @@
 - M2 il tocco vero (Appunti › ⋯ › Seleziona) con il modulo bloccato: un avviso che dice cosa fare; tornata la rete lo stesso tocco funziona;
 - M3 lo stesso se al posto del file arriva una pagina HTML (rete con accesso da confermare); M4 più moduli insieme: un avviso solo;
 - M5 dove l'errore era già gestito resta solo il suo messaggio; M6 un modulo chiesto due volte, una gestita e una no; M7 un altro errore non dà questo avviso;
+- M9 «Quiz su più pagine» di Wind, confermato col suo pezzo che non arriva (rete ferma, pagina HTML): lo dice; tornata la rete il quiz parte. Finti: il libro aperto e il generatore;
 - M8 l'interruttore di Wind torna com'era, così ritoccarlo riprova. Simulato: solo il blocco dei file."""
 import re
 from playwright.sync_api import sync_playwright
@@ -52,6 +53,15 @@ with sync_playwright() as p:
     ok(pg.evaluate('() => window.__preso') == 1 and len(generici()) == 1, 'M6 stesso modulo chiesto due volte: chi gestisce l’errore lo riceve, per l’altro un avviso')
     pulisci(); pg.evaluate("() => { void Promise.reject(new Error('altro guasto')); void Promise.reject(null); }"); pg.wait_for_function("() => localStorage['imc-errori'].includes('altro guasto')")
     ok(not avvisi(), 'M7 un errore diverso non dà questo avviso (%s)' % avvisi())
+
+    # trovato da D (27/12): il pezzo chiesto solo con «typeof», senza caricarlo: si confermava e non succedeva niente
+    LIBRO = """() => { localStorage['imc-errori'] = '[]'; window.__cq = []; window.Lettore = { ora: () => ({ libro: 'Libro di prova', fine: 40, pagina: () => 3, testo: async i => 'Pagina ' + i + ' con abbastanza testo per farne un quiz di prova, senza figure.' }) }; CreaQuiz.daTesto = x => __cq.push(x);
+      document.body.append(h('dialog.visore')); document.querySelector('dialog.visore').show(); Mascotte.apri(); }"""
+    for n, html in (('rete ferma', False), ('una pagina HTML al posto del pezzo', True)):
+        stato.update(blocca=None, html=False); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("() => typeof Mascotte !== 'undefined'"); stato.update(blocca='^lettore', html=html); pulisci()
+        pg.evaluate(LIBRO); via = lambda: (pg.get_by_role('button', name='Quiz su più pagine…').click(), pg.locator('.masc-azione button', has_text='Crea quiz').last.click()); via(); fermo('lettore.js'); a = (avvisi(), pg.evaluate('() => __cq.length'))
+        ok(len(a[0]) == 1 and TESTO in a[0][0] and a[1] == 0, 'M9 «Quiz su più pagine», %s: lo dice (%s)' % (n, a)); stato['blocca'] = None; pulisci(); via(); pg.wait_for_function('() => __cq.length === 1')
+        ok(not generici() and pg.evaluate('() => __cq[0].argomento') == 'Libro di prova, pp. 3–7', 'M9 %s: tornata la rete il quiz parte con le sue pagine' % n)
 
     stato['blocca'] = '^mascotte'; pg.evaluate("() => localStorage.setItem('imc-mascotte', '0')"); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { localStorage['imc-errori'] = '[]'; await caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined'); foglio({ titolo: 'Prova', corpo: AiClaude.campo('https://api.anthropic.com/v1/messages') }); }")

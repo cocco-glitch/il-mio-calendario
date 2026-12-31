@@ -12,7 +12,7 @@ const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').text()});
  const h=new Headers(o.headers||{}).get('Authorization')||''; const [st,t]=await __drv(h.replace('Bearer ',''),o.method||'GET',u,String(c)); return new Response(t,{status:st,headers:{'content-type':'application/json'}}); };"""
 CREA = "Stato.salva({ id: 'ultimo', type: 'appunto', updatedAt: 0, titolo: 'ULTIMO di UNO', testo: '' })"
-FERMO = "() => Drive.stato.sync !== 'incorso'"
+FERMO = "() => typeof Drive !== 'undefined' && Drive.stato.sync !== 'incorso'"   # mentre la pagina si ricarica `Drive` non c'è: senza `typeof` l'errore di questa attesa contava come errore dell'app
 class Caso:
     senza_csp = False   # 26/12: la CSP dell'app resta attiva, come in WebKit che non la lascia spegnere: un `eval` nel banco deve cadere qui, non in CI
     def __init__(s, b):
@@ -38,10 +38,16 @@ class Caso:
             if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: return
         raise AssertionError('UNO non arriva mai tutto su Drive')
     def su(s, chi): return json.dumps([x.get('body', '') + x.get('name', '') for x in s.due[chi].f.values()])
+    def esce(s, d, aperta=False):
+        """In `a` «Esci soltanto», con la finestra `d` accanto. Da R73 `d` se ne accorge e si ricarica da sola, portando via ciò che la prova ci ha messo: qui si aspetta che sia ripartita. `aperta`: ha un testo aperto, quindi resta com'è."""
+        d.evaluate("si => { window.__prima = 1; if (si) { const t = h('textarea', { id: 'prova-aperta' }); t.value = 'appunti a metà'; document.body.append(t); } }", aperta); d.wait_for_function(FERMO, timeout=20000); s.a.evaluate('() => Drive.logout()')
+        attesa(lambda: d.wait_for_function("() => localStorage.getItem('imc-email') === '\"\"'", timeout=5000)); attesa(lambda: d.evaluate('() => void Drive.sincronizza(false)'))   # la ricarica può essere già partita da sé
+        if aperta: ok(d.evaluate("() => window.__prima === 1 && Drive.stato.email === 'uno@example.com' && Drive.altrove()") is True, 'la finestra col testo aperto resta ferma, com\'era')
+        else: d.wait_for_function("() => !window.__prima && typeof Drive !== 'undefined' && !Drive.stato.email && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(d)
     def altra(s, d):
-        """In `a`, __altra() fa scrivere la finestra `d` e aspetta che abbia cominciato."""
-        d.evaluate("() => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data === 1) { void %s; c.postMessage(2); } }; }" % CREA)
-        s.a.evaluate("() => { window.__altra = () => new Promise(r => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data === 2) { c.close(); r(); } }; c.postMessage(1); }); }")
+        """In `a`, __altra() fa scrivere la finestra `d` e aspetta che abbia cominciato. L'app può chiederlo due volte: se intanto `d` si ricarica lo dice (3), e chi non c'è più non si aspetta. Se non ha scritto niente cade `fine`."""
+        d.evaluate("() => { const c = new BroadcastChannel('prova'); c.onmessage = e => { if (e.data === 1) { void %s; c.postMessage(2); } }; addEventListener('pagehide', () => c.postMessage(3)); }" % CREA)
+        s.a.evaluate("() => { const c = new BroadcastChannel('prova'); let via = false, fatto = () => 0; c.onmessage = e => { if (e.data === 3) via = true; if (e.data > 1) fatto(); }; window.__altra = () => via ? Promise.resolve() : new Promise(r => { fatto = r; c.postMessage(1); }); }")
     def fine(s, t, testo='ULTIMO di UNO'):
         """I tre fatti sempre veri, poi UNO rientra."""
         for _ in range(2): s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)

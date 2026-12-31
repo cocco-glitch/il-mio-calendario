@@ -61,8 +61,8 @@ with sync_playwright() as p:
     # 5) «Annulla» durante la registrazione: niente resta salvato
     pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').click(); pg.wait_for_selector('.audio-pillola')
     aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => ok(q.result === 1); }))", 20)
-    pg.get_by_role('button', name='Annulla la registrazione').click(); pg.get_by_role('button', name='Annulla e butta l\'audio').click()
-    ok(aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => ok(q.result === 0); }))", 4), '«Annulla e butta l\'audio» toglie anche la copia salvata')
+    pg.get_by_role('button', name='Annulla la registrazione').click(); pg.get_by_role('button', name='Butta l\'audio').click()
+    ok(aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => ok(q.result === 0); }))", 4), '«Butta l\'audio» toglie anche la copia salvata')
     # 6) cambio di account: le registrazioni dell'account precedente spariscono
     pg.evaluate("() => dbAudio().then(d => new Promise(ok => { const t = d.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').put({ id: 'reg-1', nome: 'Vecchia', tipo: 'audio/webm', n: 1, quando: '2026-12-01' }, 'reg-1'); t.objectStore('pezzi').put(new Blob(['x']), 'reg-1|000000'); t.oncomplete = ok; }))")
     pg.evaluate("() => Privacy.svuotaAccount ? Privacy.svuotaAccount() : null")

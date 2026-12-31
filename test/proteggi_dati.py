@@ -37,7 +37,8 @@ FINTI = """() => {
   Drive.sottocartella = async n => 'cart-' + n;
   window.__ris = 0;   // come Drive: l'id si riserva prima (files/generateIds), poi il file nasce con quello; un id senza file risponde 404
   Drive.api = async p => { if (p === 'files/generateIds') return { ids: ['aud' + ++__ris] }; const x = __up.filter(x => p === 'files/' + x.id).pop(); if (!x) throw new Error('Drive 404: File not found'); return { size: String(x.peso) }; };
-  Drive.carica = async (nome, parent, b, mime, idEs, idNuovo) => { if (__rompi) throw new Error('rete assente'); if (!idEs && !idNuovo) throw new Error('creato senza id riservato'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null, id: idEs || idNuovo }); return idEs || idNuovo; };
+  Drive.scaricaBlob = async id => __by[id];
+  Drive.carica = async (nome, parent, b, mime, idEs, idNuovo) => { if (__rompi) throw new Error('rete assente'); if (!idEs && !idNuovo) throw new Error('creato senza id riservato'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null, id: idEs || idNuovo }); (window.__by ||= {})[idEs || idNuovo] = b; return idEs || idNuovo; };
 }"""
 
 with sync_playwright() as p:

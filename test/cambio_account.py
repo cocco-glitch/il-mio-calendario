@@ -42,22 +42,24 @@ def controllo_lento(b):
     s.entra('due'); s.fine('modifica mentre si conta ciò che è solo qui')
 @caso
 def finestra_lenta(b):
-    s = Caso(b); s.uno_dentro(); d = s.apri(); s.a.evaluate('() => Drive.logout()')
+    s = Caso(b); s.uno_dentro(); d = s.apri(); s.esce(d, True)
     d.evaluate("() => { DB.lascia = () => undefined; navigator.locks.query().then(q => { window.__k = q.held.map(x => x.name).find(n => /-scheda$/.test(n)); navigator.locks.request(__k, { mode: 'shared' }, () => new Promise(() => 0)); }); }"); d.wait_for_function('() => !!window.__k')
-    s.a.evaluate("() => { const v = DB.soli; DB.soli = async () => { const p = v(); await new Promise(r => setTimeout(r, 100)); void %s; return p; }; }" % CREA)
-    s.entra('due'); s.fine('modifica mentre si aspetta l\'altra finestra')
+    s.a.evaluate("() => { const v = DB.soli; DB.soli = async () => { const t = performance.now(), p = v(); await new Promise(r => setTimeout(r, 100)); void %s; await p; sessionStorage.attesa ||= Math.round(performance.now() - t); }; }" % CREA)
+    s.entra('due'); n = s.a.evaluate('() => +sessionStorage.attesa'); ok(n > 2500, 'l\'altra finestra si fa aspettare davvero (%d ms)' % n); s.fine('modifica mentre si aspetta l\'altra finestra')
 @caso
 def seconda_finestra(b):
-    s = Caso(b); s.uno_dentro(); d = s.apri(); s.a.evaluate('() => Drive.logout()')
-    s.altra(d)
-    s.a.evaluate("() => { const v = DB.annuncia; DB.annuncia = x => { if (x.svuota === 5000 && !window.__fatto) { window.__fatto = 1; } return v(x); }; const o = caches.open.bind(caches); caches.open = async n => { if (!window.__g) { window.__g = 1; await __altra(); await new Promise(r => setTimeout(r, 200)); } return o(n); }; }")
-    s.entra('due'); s.fine('modifica nella seconda finestra mentre si conta')
+    for aperta in (False, True):
+        s = Caso(b); s.uno_dentro(); d = s.apri(); s.esce(d, aperta)
+        s.altra(d)
+        s.a.evaluate("() => { const v = DB.annuncia; DB.annuncia = x => { if (x.svuota === 5000 && !window.__fatto) { window.__fatto = 1; } return v(x); }; const o = caches.open.bind(caches); caches.open = async n => { if (!window.__g) { window.__g = 1; await __altra(); await new Promise(r => setTimeout(r, 200)); } return o(n); }; }")
+        s.entra('due'); s.fine('modifica nella seconda finestra mentre si conta, ' + ('col testo aperto' if aperta else 'ripartita'))
 @caso
 def seconda_all_ultimo(b):
-    s = Caso(b); s.uno_dentro(); d = s.apri(); s.a.evaluate('() => Drive.logout()')
-    s.altra(d)
-    s.a.evaluate("() => { const v = Stato.svuotaLocale; Stato.svuotaLocale = async (...a) => { await __altra(); return v.apply(Stato, a); }; }")
-    s.entra('due'); s.fine('modifica nella seconda finestra un attimo prima della cancellazione')
+    for aperta in (False, True):
+        s = Caso(b); s.uno_dentro(); d = s.apri(); s.esce(d, aperta)
+        s.altra(d)
+        s.a.evaluate("() => { const v = Stato.svuotaLocale; Stato.svuotaLocale = async (...a) => { await __altra(); return v.apply(Stato, a); }; }")
+        s.entra('due'); s.fine('modifica nella seconda finestra un attimo prima della cancellazione, ' + ('col testo aperto' if aperta else 'ripartita'))
 @caso
 def cancellazione_lenta(b):
     """Dopo l'ultimo sì la pagina è ferma (nessun tocco arriva) e ciò che salvasse un timer non si scrive: non è di DUE."""
@@ -238,7 +240,7 @@ def residui(b, ms, esce):
     s.a.evaluate("() => { const v = Stato.svuotaLocale; window.__k = 0; Stato.svuotaLocale = function (f, ...a) { return v.call(this, __k++ ? () => true : () => false, ...a); }; Proteggi.cambio = async () => undefined; }")   # il primo no è forzato; poi si lascia passare, per guardare solo i residui
     t = '%s, finestra lenta %d ms' % ('esci e poi DUE' if esce else 'cambio diretto', ms)
     if esce: s.a.evaluate("() => { sessionStorage.chi = 'due'; void Privacy.svuotaAccount(() => true).then(() => Privacy.svuotaAccount(() => true, true)).then(() => { Drive.logout(); location.reload(); }); }"); s.a.wait_for_function("() => typeof Drive !== 'undefined' && window.__k === undefined && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)   # 26/12: con `!window.__k` valeva anche la pagina vecchia (__k parte da 0), che si ricaricava durante la lettura
-    else: s.a.evaluate('() => Drive.logout()'); s.entra('due')
+    else: s.esce(d, True); s.entra('due')
     d.wait_for_function("() => !window.__vecchia && !!document.querySelector('.tabbar')", timeout=30000)
     if esce: s.entra('due')
     s.a.reload(); s.pronta(s.a); r = s.entra('due')

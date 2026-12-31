@@ -8,7 +8,7 @@ L (27/12) il cestino lento o che rifiuta: la finestra ferma si ricaricava dopo 2
 M (27/12) già cancellati quando la finestra lo scopre: la scrittura ancora in volo, l'appunto aperto e ciò che si scrive mentre la pagina si ricarica sparivano, o si diceva di averli messi in «Copie automatiche» e non c'erano;
 I dopo una cancellazione, una finestra che non riesce ad aprire l'archivio (ripiego su localStorage) e una normale si sentono ancora.
 Simulati: Google e due Drive separati (test/comune_account.py). Uso: python3 test/due_finestre.py [caso…]"""
-import os, re, sys
+import os, sys
 from comune_account import *
 SOLO = sys.argv[1:] or (['cambio', 'cancella', 'chiusa'] if os.environ.get('IMC_BROWSER') == 'webkit' else []); CASI = {}   # Fumo WebKit: i tre casi principali, meno di 2 minuti
 def caso(f): CASI[f.__name__] = f; return f
@@ -28,10 +28,6 @@ DETTO = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.text
 # che strada ha preso la finestra ferma prima di ricaricarsi, coi tempi: un rosso in CI deve dire da sé perché
 RAMO = """() => { const t0 = {}, N = (k, o, f) => { const v = o[f]; o[f] = async function (...a) { const t = performance.now(), d = x => { const l = JSON.parse(sessionStorage.ramo || '[]'); l.push(k + ' ' + x + ' (' + Math.round(performance.now() - t) + ' ms)'); sessionStorage.ramo = JSON.stringify(l); };
   d('parte'); try { const r = await v.apply(o, a); d(k === 'epoca' ? 'cambio=' + !!r?.cambio : r); return r; } catch (e) { d('errore ' + e); throw e; } }; }; N('epoca', DB, 'uno'); N('cestino', CopieLocali, 'cestino');
-  // chi arriva prima, e quante scritture sono in volo in quel momento
-  let volo = 0; const E = x => { const l = JSON.parse(sessionStorage.ramo || '[]'); l.push(x + ', in volo ' + volo + ' @' + Math.round(performance.now()) + ' ms'); sessionStorage.ramo = JSON.stringify(l); }, sv = DB.salva;
-  DB.salva = function (...a) { volo++; E('scrive'); return sv.apply(DB, a).then(x => { volo--; E('scritto ' + x); return x; }, e => { volo--; E('scrittura caduta'); throw e; }); };
-  addEventListener('storage', e => { if (e.key === 'imc-svuotato') E('SEGNO'); }, true); const c = window.__ramoC = new BroadcastChannel('il-mio-calendario'); c.addEventListener('message', e => { if (e.data?.svuota) E('MESSAGGIO'); });
   addEventListener('pagehide', () => { const l = JSON.parse(sessionStorage.ramo || '[]'); l.push('ricarica, io=' + !!Drive.stato.email + ', in copia ' + JSON.parse(localStorage.getItem('imc-non-salvati') || '[]').length); sessionStorage.ramo = JSON.stringify(l); }); }"""
 def ramo(q): return 'ramo: ' + ' → '.join(json.loads(q.evaluate("() => sessionStorage.ramo || '[]'")))
 RICARICATA = "() => !window.__prima && !!document.querySelector('.tabbar') && typeof Drive !== 'undefined' && typeof Stato !== 'undefined' && Stato.rec.size > 0"
@@ -98,30 +94,21 @@ VOLO = """() => { const v = IDBObjectStore.prototype.get, g = Storage.prototype.
   Storage.prototype.getItem = function (k) { return k === 'imc-svuotato' && !sa ? vecchio : g.call(this, k); };
   IDBObjectStore.prototype.get = function (k) { const q = v.call(this, k); if (k !== '~epoca' || this.transaction.mode !== 'readwrite') return q; const t = this, fine = performance.now() + %d, r = {}; let x; q.onsuccess = function giro() { x ??= q.result; if (performance.now() < fine) { v.call(t, 'x').onsuccess = giro; return; } r.result = x; sessionStorage.volo = 1; r.onsuccess?.(); }; return r; }; }"""
 def segno_prima(b, cosa):
-    def con_ramo(x): x[1].evaluate(RAMO); return x
     nuovo = b.new_context
     def con(*a, **k): c = nuovo(*a, **k); c.add_init_script(SEGNO_PRIMA); return c
     b.new_context = con
-    try: return con_ramo(due(b, 7000, cosa))   # 7 s: di là hanno già finito, e la finestra lo scopre a cose fatte
+    try: return due(b, 7000, cosa)   # 7 s: di là hanno già finito, e la finestra lo scopre a cose fatte
     finally: b.new_context = nuovo
 @caso
 def volo(b):
     s, ferma = segno_prima(b, SCRIVE[:-1] + " addEventListener('pagehide', () => void Stato.salva({ id: 'tardi', type: 'appunto', updatedAt: 0, titolo: 'TARDI di UNO', testo: '' })); }"); ferma.evaluate(VOLO % 20); entra_due(s); d = tornata(s, ferma)
-    ok(ferma.evaluate('() => sessionStorage.volo') == '1', 'M la scrittura è rimasta in volo, ed è finita prima della ricarica'); ok('3 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M in volo e durante la ricarica: si dice quante e dove (%s) %s' % (d, ramo(ferma)))
+    ok(ferma.evaluate('() => sessionStorage.volo') == '1', 'M la scrittura è rimasta in volo, ed è finita prima della ricarica'); ok('3 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M in volo e durante la ricarica: si dice quante e dove (%s)' % d)
     [sincro(s, q) for q in (s.a, ferma, s.a)]; ok('di UNO' not in s.su('due') and 'di UNO' not in s.a.evaluate(DISCO, True), 'M niente a DUE'); riprende(s, ferma, 'M', ['dopo', 'vecchio', 'tardi']); ok(not s.errori, 'M nessun errore di pagina %s' % s.errori[:2]); s.c.close()
 @caso
 def aperto(b):
     """L'appunto aperto, scritto e non ancora salvato, è l'unica modifica: 4 record, perché la riga con « :: » fa anche una flashcard e i suoi due mazzi."""
     s, ferma = segno_prima(b, "{ const t = document.querySelector('.appunto-testo'); t.value = %s; t.dispatchEvent(new Event('input', { bubbles: true })); }" % json.dumps(TESTO)); ferma.evaluate("() => apriAppunto({ id: 'dopo', type: 'appunto', updatedAt: 0, titolo: %s, testo: '' })" % json.dumps(TITOLO)); ferma.wait_for_selector('.appunto-testo'); ferma.evaluate(VOLO % 0); entra_due(s); d = tornata(s, ferma)
-    ok('4 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M appunto aperto: si dice che cosa e dove (%s) %s' % (d, ramo(ferma))); [sincro(s, q) for q in (s.a, ferma, s.a)]; ok('di UNO' not in s.su('due') and 'riga uno' not in s.a.evaluate(DISCO, True), 'M l’appunto aperto non va a DUE'); riprende(s, ferma, 'M appunto aperto:', ['dopo']); s.c.close()
-@caso
-def libero(b):
-    """Ramo di misura, solo se chiesto: la scrittura resta in volo 20 ms ma l'ordine fra segno e messaggio è quello vero del browser. Non giudica: stampa chi è arrivato primo e che cosa si è perso."""
-    if 'libero' not in SOLO: return
-    s, ferma = due(b, 7000); ferma.evaluate(RAMO); i = VOLO.index('  Storage.prototype.getItem ='); ferma.evaluate((VOLO[:i] + VOLO[VOLO.index('\n', i) + 1:]) % 20); entra_due(s); d = tornata(s, ferma); q = ramo(ferma)
-    primo = min((q.find(x), x) for x in ('SEGNO', 'MESSAGGIO') if x in q)[1] if 'SEGNO' in q or 'MESSAGGIO' in q else 'nessuno'; n = re.search(r'(\d+) modific', d)
-    for x in (s.a, ferma, s.a): sincro(s, x)
-    print('LIBERO primo %s | avviso: %s%s | cestino %s | %s' % (primo, n[1] if n else 'NIENTE', ', dice dove' if 'trovi in' in d else '', s.a.evaluate(COPIE.replace('c.k', 'c.n')), q[:700])); s.c.close()
+    ok('4 modifiche non salvate' in d and 'le trovi in Altro' in d, 'M appunto aperto: si dice che cosa e dove (%s)' % d); [sincro(s, q) for q in (s.a, ferma, s.a)]; ok('di UNO' not in s.su('due') and 'riga uno' not in s.a.evaluate(DISCO, True), 'M l’appunto aperto non va a DUE'); riprende(s, ferma, 'M appunto aperto:', ['dopo']); s.c.close()
 @caso
 def cancella(b):
     s, ferma = due(b, 4500); s.a.evaluate(CHIEDI); s.a.evaluate("async () => { Drive.logout(); await Privacy.svuotaAccount(); }"); ferma.wait_for_function(RICARICATA, timeout=20000); ha_scritto(ferma, 'B')

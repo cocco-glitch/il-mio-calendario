@@ -33,9 +33,11 @@ const BibliotecaPagina = (() => {
       ...(studioNuovo() && S.vista !== 'lezioni' ? [] : [['lezioni', 'Lezioni', Stato.tutti<LezioneRec>('lezione').filter(x => !x.deleted && x.schermate?.length).length] as [string, string, number]]), ['cestino', 'Nel cestino', n]];
   }
   const titoloVista = () => { const v = voci().find(x => x[0] === S.vista); return S.vista === 'tutti' && S.qui ? Cartelle.nome(S.qui) : v ? v[1] : 'Biblioteca'; };
+  /** Ogni parola cercata è nel testo. */
+  const trova = (t: string) => !S.cerca || norm(S.cerca).split(/\s+/).every(w => norm(t).includes(w));
   function filtra(): LibroRec[] {
-    const v = S.vista, parole = norm(S.cerca).split(/\s+/).filter(Boolean);
-    let ls = attivi().filter(l => parole.every(w => norm([l.nome, cartellaDi(l), nomeMateria(l.materia), l.materia, ...l.pdf.map(p => p.nome), ...(l.indice || []).map(x => x.capitolo)]   /* U-165 */.join(' ')).includes(w)));
+    const v = S.vista;
+    let ls = attivi().filter(l => trova([l.nome, cartellaDi(l), nomeMateria(l.materia), l.materia, ...l.pdf.map(p => p.nome), ...(l.indice || []).map(x => x.capitolo)]   /* U-165 */.join(' ')));
     if (v === 'preferiti') ls = ls.filter(l => l.preferito);
     else if (aCartelle()) ls = ls.filter(l => Cartelle.di(l.id) === S.qui);
     if (v === 'libri' && S.filtro) ls = ls.filter(l => l.pdf.some(S.filtro === 'drive' ? suDrive : locale));
@@ -57,7 +59,7 @@ const BibliotecaPagina = (() => {
     });
     await Promise.all(scritti);
   }
-  async function cestinaLibri(ids: Iterable<string> = Array.from(S.scelti)): Promise<void> {
+  async function cestinaLibri(ids: Iterable<string> = [...S.scelti]): Promise<void> {
     const m = new Map<string, Set<string>>(); let n = 0;
     for (const id of ids) { const l = Stato.prendi<LibroRec>(id); if (l) { const f = l.pdf.filter(p => p.id).map(p => p.id!); n += f.length; m.set(id, new Set(f)); } }
     fine(); await cestina(m, plur(m.size, 'libro', 'libri') + ' (' + plur(n, 'PDF', 'PDF') + ')');
@@ -82,6 +84,12 @@ const BibliotecaPagina = (() => {
   /** 24/12 (voce dell'utente: 37 PDF in una cartella, molti da togliere): «Seleziona tutti (N)» / «Togli tutti (N)» come nel selettore di Drive. Vale solo per ciò che si vede. */
   const tutti = (vis: string[], scelti: Set<string>) => { const via = vis.every(x => scelti.has(x));
     return h('button.btn-testo', { type: 'button', onclick: () => { if (scelti === S.scelti) S.seleziona = true; for (const x of vis) if (via) scelti.delete(x); else scelti.add(x); ridisegna(); } }, (via ? 'Togli' : 'Seleziona') + ' tutti (' + vis.length + ')'); };
+  const menuLibro = (l: LibroRec): (VoceLungo | null)[] => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Sposta in…', ic: 'cartella', f: () => CartelleViste.sposta([l.id], K()) },
+      { t: 'Seleziona', ic: 'spunta', f: () => { S.seleziona = true; S.scelti.add(l.id); ridisegna(); } },
+      { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
+      // 17/12 (allineamento del tasto): apre la Panoramica e avvia «Prepara per Claude», che resta anche lì
+      IN_ARTEFATTO || !l.pdf.some(p => p.id) ? null : { t: 'Prepara per Claude', ic: 'nuvola', f: () => { S.subito = l.id; apri(l, 'panoramica'); } },
+      { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }];
   function rigaLibro(l: LibroRec): HTMLElement {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
@@ -91,12 +99,7 @@ const BibliotecaPagina = (() => {
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
         h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, (aCartelle() ? '' : 'in ' + cartellaDi(l) + ' · ') + sotto(l) + Biblioteca.capitolo(l, S.cerca)))),
         // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
-        () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Sposta in…', ic: 'cartella', f: () => CartelleViste.sposta([l.id], K()) },
-          { t: 'Seleziona', ic: 'spunta', f: () => { S.seleziona = true; S.scelti.add(l.id); ridisegna(); } },
-          { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
-          // 17/12 (allineamento del tasto): apre la Panoramica e avvia «Prepara per Claude», che resta anche lì
-          IN_ARTEFATTO || !l.pdf.some(p => p.id) ? null : { t: 'Prepara per Claude', ic: 'nuvola', f: () => { S.subito = l.id; apri(l, 'panoramica'); } },
-          { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }], l.nome));
+        () => menuLibro(l), l.nome));
   }
   const C: CtxViste = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste(), st: S };
   const K = (): CtxCartelle => ({ qui: S.qui, vai, avvisa: fatto, libri: attivi }), vai = (id: string) => { S.vista = 'tutti'; S.cerca = ''; S.filtro = ''; S.qui = id; S.libro = ''; fine(); S.msg = null; ridisegna(); };
@@ -105,22 +108,23 @@ const BibliotecaPagina = (() => {
   const scegli = (k: string, lez = '') => { S.vista = k; S.filtro = ''; if (k === 'tutti') S.qui = ''; S.lez = lez; S.libro = ''; fine(); S.msg = null; ridisegna(); };
   /** D5.3 (dal 04/12 per tutti): le viste stanno in un menu sul titolo. */
   const menuViste = () => CartelleViste.titolo(titoloVista(), voci(), S.vista === 'tutti' && S.qui ? '' : S.vista, scegli);
+  const nascosti = (ls: LibroRec[]) => S.scelti.size - ls.filter(l => S.scelti.has(l.id)).length;
+  const cestinaScelti = async (ls: LibroRec[]) => { const via = nascosti(ls); if (!via || await chiedi('Spostare nel cestino ' + plur(S.scelti.size, 'libro', 'libri') + '?',
+    [{ testo: 'Nel cestino', valore: '1', pericolo: true }], plur(via, 'non è visibile', 'non sono visibili') + ' in questo elenco.')) await cestinaLibri(); };
+  const trovate = () => Cartelle.tutte().filter(c => trova(c.nome));
   function centro(): HTMLElement {
     if (S.qui && !Cartelle.cartella(S.qui)) S.qui = '';
     // L-C (21/12): «Lezioni» e «Nel cestino» stanno in biblioteca-viste.js, caricato alla scelta della vista
     if (S.vista === 'cestino' || S.vista === 'lezioni') { const d = h('section.bib-centro'), k = S.vista;
       void viste().then(() => { if (!d.isConnected) return; const s = k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C); s.prepend(CartelleViste.percorso(K(), false) || ''); d.replaceWith(s); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
       return d; }
-    const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), parole = norm(S.cerca).split(/\s+/).filter(Boolean);
-    const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
-    const riq = dentro || trovate ? CartelleViste.riquadri(k, trovate) : null;
-    const via = n - ls.filter(l => S.scelti.has(l.id)).length;   // scelti ma nascosti dalla ricerca o dal filtro
-    const giu = async () => { if (!via || await chiedi('Spostare nel cestino ' + plur(n, 'libro', 'libri') + '?',
-      [{ testo: 'Nel cestino', valore: '1', pericolo: true }], plur(via, 'non è visibile', 'non sono visibili') + ' in questo elenco.')) await cestinaLibri(); };
+    const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), nomi = dentro || !S.cerca.trim() || S.vista !== 'tutti' ? undefined : trovate();
+    const riq = dentro || nomi ? CartelleViste.riquadri(k, nomi) : null;
+    const via = nascosti(ls);   // scelti ma nascosti dalla ricerca o dal filtro
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati') + (via ? ', ' + plur(via, 'non visibile qui', 'non visibili qui') : '')),
       btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'),
       IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'),
-      btn('Nel cestino', giu, 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
+      btn('Nel cestino', () => cestinaScelti(ls), 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
     const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), selezione() && ls.length ? [' · ', tutti(ls.map(l => l.id), S.scelti)] : null, ls.length || n ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
       ls.length || n ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
@@ -133,15 +137,16 @@ const BibliotecaPagina = (() => {
   /** Dove il libro è usato: passi del percorso (pagine confermate, letture) ed elementi salvati che citano i suoi file. */
   /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
+  const vociMappa = (l: LibroRec): VoceLungo[] => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
+    { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
+    { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
+    { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }];
   /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio; da G-2 con «Prepara la giornata». I piani sono quelli di «Usato da» (`usi`). */
   function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): Figlio[] {
     const p = piani[piani.length - 1];
     // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
     const mappa = (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
-      () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
-        { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
-        { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
-        { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null;
+      () => vociMappa(l), 'Mappa del libro') : null;
     // 24/12 (N53, ok dell'utente): un libro che nessun piano usa dice a quali argomenti serve (legami.js), al posto di «Nessun piano usa ancora questo libro»
     if (!p) return [conLegami(() => Legami.scheda(l)), mappa && scheda('Studio', h('div.bib-azioni', null, mappa))];
     return [scheda('Studio', h('span', null, 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '')),
@@ -182,8 +187,14 @@ const BibliotecaPagina = (() => {
       : IN_ARTEFATTO ? 'Non ancora: nella PWA apri questo libro e tocca «Prepara per Claude».' : 'Da preparare: in Claude i PDF oltre 10 MB si leggono solo così.'; }, () => { st.textContent = 'Stato non disponibile.'; });
     return scheda('Claude', st, b);
   }
+  function versione(l: LibroRec): HTMLElement {   // U-095: id e impronte in un dettaglio, non nella vista
+    const prec = l.pdf.flatMap(p => p.precedenti || []).length;
+    return scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ' · ' + (locale(p) ? 'copia su questo dispositivo' : altrove(p) ? 'su un altro dispositivo' : p.driveModificato ? 'su Drive dal ' + new Date(p.driveModificato).toLocaleDateString('it') : 'su Drive'))),
+      prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null,
+      h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : '')));
+  }
   function panoramica(l: LibroRec): HTMLElement {
-    const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
+    const u = BibliotecaUI.usiLibro(l);
     return h('div.bib-schede', null,
       indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null,
       sospese(l),
@@ -193,10 +204,7 @@ const BibliotecaPagina = (() => {
       scheda('Cartella', h('span', null, Cartelle.percorso(Cartelle.di(l.id)).map(c => c.nome).join(' › ') || 'Biblioteca'), h('button.btn-testo', { type: 'button', onclick: () => CartelleViste.sposta([l.id], K()) }, 'Sposta in…')),   // 15/12: nome e materia sono già nella testata
       // U-189: un PDF senza id non è su Drive: è solo il nome salvato
       scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(suDrive).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))),
-      // U-095: id e impronte in un dettaglio, non nella vista
-      scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ' · ' + (locale(p) ? 'copia su questo dispositivo' : altrove(p) ? 'su un altro dispositivo' : p.driveModificato ? 'su Drive dal ' + new Date(p.driveModificato).toLocaleDateString('it') : 'su Drive'))),
-        prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null,
-        h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : ''))),
+      versione(l),
       scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'),
         u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
   }
@@ -217,7 +225,7 @@ const BibliotecaPagina = (() => {
           p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e: Event) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);
       }),
       n ? h('div.bib-sel', { role: 'region', 'aria-label': 'File selezionati' }, h('b', null, plur(n, 'file selezionato', 'file selezionati')),
-        btn('🗑 Nel cestino', async () => { const ids = new Set(Array.from(S.file).filter(id => l.pdf.some(p => p.id === id))); S.file.clear(); await cestina(new Map([[l.id, ids]]), ids.size + ' file' + ' di «' + l.nome + '»'); }, 'Metti nel cestino ' + n + ' file')) : null,
+        btn('🗑 Nel cestino', async () => { const ids = new Set([...S.file].filter(id => l.pdf.some(p => p.id === id))); S.file.clear(); await cestina(new Map([[l.id, ids]]), ids.size + ' file' + ' di «' + l.nome + '»'); }, 'Metti nel cestino ' + n + ' file')) : null,
       (l.pdfCestino || []).length ? h('p.tenue.piccolo', null, plur(l.pdfCestino!.length, 'file di questo libro è', 'file di questo libro sono') + ' nel cestino.', ' ', h('button.btn-testo', { type: 'button', onclick: () => { S.vista = 'cestino'; S.libro = ''; ridisegna(); } }, 'Apri il cestino')) : null);
   }
   /** 04/12: estrae l'indice dai PDF del libro (chunk biblioteca.js); «Annulla» rimette le voci di prima. */
@@ -309,16 +317,17 @@ const BibliotecaPagina = (() => {
       S.tab === 'file' ? fileParti(l) : S.tab === 'indice' ? indice(l) : S.tab === 'collegamenti' ? BibliotecaUI.collegamenti(l) : panoramica(l));
   }
 
+  const mess = () => S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, S.msg.ferma ? btn('Interrompi', S.msg.ferma) : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
   function disegna(): void {
     const el = radice!, l = S.libro ? Stato.prendi<LibroRec>(S.libro) : undefined;
     if (l && (l.deleted || !l.pdf.length)) S.libro = '';
-    for (const id of Array.from(S.scelti)) if (!attivi().some(x => x.id === id)) S.scelti.delete(id);
+    for (const id of S.scelti) if (!attivi().some(x => x.id === id)) S.scelti.delete(id);
+    if (rami() && typeof RamiBiblioteca !== 'undefined') return RamiBiblioteca.disegna(el);   // N59: layout nuovo, stesse azioni (07-rami7biblioteca.ts)
     svuota(el); el.classList.add('bib', 'bv'); el.classList.toggle('con-dettaglio', !!S.libro);
     const cerca = h('input.bib-cerca', { type: 'search', value: S.cerca, placeholder: 'Cerca…', 'aria-label': 'Cerca nella Biblioteca: titolo, cartella, argomento o file',   // redesign 15/12: il segnaposto lungo era tagliato a 360 px
-      oninput: () => { S.cerca = cerca.value; const c = el.querySelector('.bib-centro'); if (c) c.replaceWith(centro()); } }) as HTMLInputElement;
-    const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, S.msg.ferma ? h('button.btn.neutro', { type: 'button', onclick: S.msg.ferma }, 'Interrompi') : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
-    const libro = S.libro ? Stato.prendi<LibroRec>(S.libro) : undefined;
-    const d = libro ? dettaglio(libro) : null; if (d && msg) d.insertBefore(msg, d.children[1]);   // col dettaglio aperto il messaggio (e «Annulla») sta lì: su mobile la colonna è nascosta
+      oninput: () => { S.cerca = cerca.value; el.querySelector('.bib-centro')?.replaceWith(centro()); } }) as HTMLInputElement;
+    const msg = mess();
+    const d = l && S.libro ? dettaglio(l) : null; if (d && msg) d.insertBefore(msg, d.children[1]);   // col dettaglio aperto il messaggio (e «Annulla») sta lì: su mobile la colonna è nascosta
     el.append(h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
   }
   function monta(el: HTMLElement): void {
@@ -327,5 +336,7 @@ const BibliotecaPagina = (() => {
     void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok !== false || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
   }
 
-  return { monta, filtra, leggi, stato: S };
+  /** Per il disegno del layout nuovo (N59): una logica sola, due disegni. */
+  const parti = { trova, trovate, pagine, dove, selezione, fine, tutti, scegli, apri, aggiungi, prepara, perClaude, cestinaScelti, menuLibro, vociMappa, claude, sospese, versione, mess, viste, indice, fileParti, studioDelLibro, K, C };
+  return { monta, filtra, leggi, stato: S, parti };
 })();

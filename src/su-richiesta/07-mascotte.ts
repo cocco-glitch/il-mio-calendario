@@ -84,14 +84,30 @@ const Mascotte = (() => {
     + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida() + carattereWind();
 
   // ---------- chat ----------
-  let lista: HTMLElement | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null, ant: HTMLElement | null = null;
+  let lista: Chat | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null, ant: HTMLElement | null = null;
   /** Sotto il campo, come in «Chiedi o aggiungi…»: cosa verrà creato (0 token) o che la domanda va alla mascotte. */
   const mostra = () => { const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null; if (!ant) return;
     const d = r ? descriviRapido(r) : '', k = d.indexOf(' — ');   // firma: il «quando» sottolineato a evidenziatore
     if (k > 0) ant.replaceChildren(d.slice(0, k + 3), h('span.masc-quando', null, d.slice(k + 3))); else ant.textContent = !f ? '' : d || 'Invio per chiederlo a Wind'; };
-  const storia: { role: 'user' | 'assistant'; content: string }[] = [];   // resta finché la pagina è aperta
+  type Turno = { role: 'user' | 'assistant'; content: string };
+  let storia: Turno[] = [];   // resta finché la pagina è aperta
+  /** N59: ciò che la pagina di Wind (07-rami9wind.ts) aggiunge alla chat: che cosa mandare di una chat lunga, che cosa fare a risposta arrivata. */
+  const ganci: { turni?: (m: Turno[]) => Turno[]; dopo?: (m: Turno[], att?: HTMLElement) => void } = {};
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
-    const m = h('div.masc-msg.' + chi, null, testo); lista?.append(m); lista?.scrollTo({ top: lista.scrollHeight }); return m;
+    if (chi === 'io' && lista) { lista.su = false; lista.y = 0; } return accoda(h('div.masc-msg.' + chi, null, testo));
+  }
+  /** `su` = è salito a leggere; `y` = dov'era l'ultima volta; `giu` = il fondo dell'ultimo disegno, quello che si vedeva: dopo il gesto il testo può essere già cresciuto. Decide il verso, non la distanza: chi sale piano col dito faceva pochi px fra una riga e l'altra, e tornava sempre giù (D, 26/12). */
+  type Chat = HTMLElement & { su?: boolean; y?: number; giu?: number };
+  const fondo = (l: Chat) => l.scrollHeight - l.clientHeight - 1;
+  const mosso = (l: Chat) => { const y = l.scrollTop, giu = Math.min(l.giu!, fondo(l)); if (y < l.y! || y >= giu) l.su = y < giu; l.y = y; };
+  /** Aggiunge alla chat e tiene il fondo in vista (all'apertura, mentre la risposta cresce, con la tastiera); chi è salito resta dov'è finché non torna in fondo, o scrive. */
+  function accoda(e: HTMLElement): HTMLElement {
+    const l = lista; if (!l) return e; l.append(e);
+    if (!rami()) { l.scrollTo({ top: l.scrollHeight }); return e; }   // layout di oggi: giù a ogni messaggio, come sempre (R50 dopo l'11/01)
+    const o = new ResizeObserver(() => {
+      if (l.lastElementChild !== e) o.disconnect();
+      else { mosso(l); l.giu = fondo(l); if (!l.su) { l.scrollTop = 1e6; l.y = l.scrollTop; } }
+    }); o.observe(e); o.observe(l); return e;
   }
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
   /** Cosa basta sapere del riconoscimento vocale del browser (non tutti i browser lo hanno; i tipi DOM non lo descrivono). */
@@ -103,7 +119,7 @@ const Mascotte = (() => {
     box.append(h('div.bottoni', null,
       h('button.btn', { type: 'button', onclick: () => { fine('Avviato.'); fai(); } }, via),
       h('button.btn-testo', { type: 'button', onclick: () => fine('Annullato.') }, 'Annulla')));
-    lista?.append(box); lista?.scrollTo({ top: lista.scrollHeight });
+    accoda(box);
   }
   function proponi(a: AzioneM, ctx: Contesto): void {
     scheda([h('b', null, a.tipo === 'carte_pagina' ? 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo' : AssistenteAI.descrivi(a)), h('span.tenue.piccolo', null, 'Parte solo se confermi')], 'Avvia', () => void esegui(a, ctx));
@@ -129,21 +145,7 @@ const Mascotte = (() => {
     if (!l) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
     scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz',
-      () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); void quizPagine(x, y, k); });
-  }
-  async function quizPagine(da: number, a: number, n: number): Promise<void> {
-    const l = lettore(); let nota = '', t = '';
-    if (!l || !(da >= 1 && a >= da)) { messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
-    if (a - da > 19) nota = 'Massimo 20 pagine. ';
-    a = Math.min(a, da + 19, l.fine);
-    umore('pensa'); const att = messaggio('lei', 'Leggo…');
-    try { for (let i = da; i <= a; i++) t += '[[' + l.libro + ', p. ' + i + ']]\n' + await l.testo(i) + '\n\n'; } catch (_) { /* pagina fuori dal PDF */ }
-    if (t.length > 6e4) { t = t.slice(0, 6e4);   // tetto di caratteri al generatore: ~20 pagine piene
-      nota += 'Testo tagliato a 60.000 caratteri. '; }
-    // pagine fuori dal PDF o scansionate (senza testo): lo dice invece di mandare un quiz vuoto
-    if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) { att.textContent = 'Pagine senza testo: prova l’OCR nel ⋯.'; umore('confusa'); return; }
-    att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.'; umore('felice');
-    CreaQuiz.daTesto({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
+      () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); void caricaChunk('lettore.js', () => typeof quizPagine !== 'undefined').then(() => quizPagine(x, y, k, l, messaggio, umore)); });
   }
   async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'carte_pagina') {
@@ -162,7 +164,7 @@ const Mascotte = (() => {
     try { AssistenteAI.esegui(a as AzioneA); } catch (e) { messaggio('lei', 'Non riesco a farlo: ' + IA.leggibile(e) + '.'); }
   }
   /** Senza chiave: la voce della guida più vicina alla domanda (Aiuti.simile) e dove mettere la chiave. */
-  const rispostaLocale = (f: string) => [typeof Aiuti !== 'undefined' && (/novit|di nuovo|cambiat|what.?s new/i.test(f) ? 'Le novità:\n' + Aiuti.novita() : Aiuti.simile(f)), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
+  const rispostaLocale = (f: string) => [typeof Aiuti !== 'undefined' && (/novit|di nuovo|cambiat|what.?s new/i.test(f) ? 'Le novità:\n' + Aiuti.novita() : Aiuti.simile(f)), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).map(t => typeof TestiRami === 'undefined' ? t : TestiRami.testo(t as string)).join('\n\n');
   async function invia(testo: string): Promise<void> {
     const f = testo.trim(); if (!f) return; messaggio('io', f); if (campo) campo.value = ''; mostra();
     const r0 = rapidoPer(f);
@@ -180,7 +182,7 @@ const Mascotte = (() => {
     }
     if (!IA.unaChiave) { umore('confusa'); messaggio('lei', rispostaLocale(f)); return; }
     umore('pensa'); const att = messaggio('lei', '…');
-    storia.push({ role: 'user', content: f });
+    const s = storia; s.push({ role: 'user', content: f });   // la chat di questa domanda: intanto se ne può aprire un'altra
     try {
       await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
       await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
@@ -189,13 +191,13 @@ const Mascotte = (() => {
         + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
       // il system resta identico fra un messaggio e l'altro (cache dei prompt): schermata e pagina vanno nell'ultimo messaggio;
       // gli ultimi 12 messaggi della conversazione più la richiesta (numero dispari: si comincia sempre da una domanda)
-      const turni = storia.slice(-13).map((m, i, a) => i < a.length - 1 ? m :
+      const turni = (ganci.turni?.(s) || s.slice(-13)).map((m, i, a) => i < a.length - 1 ? m :
         { role: m.role, content: conPagina(extra + '\n\nRICHIESTA: ' + m.content, ctx) });   // l'immagine solo nell'ultimo messaggio
       // 15/12 intervento 8 (L1 lezione): nell'artefatto la risposta compare mentre arriva; del JSON si mostra solo «risposta»
       const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x) att.textContent = x[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'); } });
       const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
-      storia.push({ role: 'assistant', content: risposta });
-      att.textContent = risposta; umore('felice');
+      s.push({ role: 'assistant', content: risposta });
+      att.textContent = risposta; umore('felice'); ganci.dopo?.(s, att); if (s !== storia) return;   // le azioni proposte restano alla chat che le ha chieste
       let aperte = 0;   // 23/12 (D-4): senza conferma al massimo una schermata per risposta, se no si aprono una sull'altra
       for (const a of [].concat(j.azioni || []).slice(0, 3) as any[]) if (a?.tipo) {
         const v = AssistenteAI.livello(a.tipo);   // 23/12 (R6): una tabella sola, in 07-assistenteai.ts
@@ -203,7 +205,7 @@ const Mascotte = (() => {
         // quiz su una o più pagine del lettore: la stessa scheda già compilata, parte solo con «Crea quiz»
         if (a.tipo === 'lezione') schedaLezione(+a.da, +a.a); else if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (v === 'conferma' || aperte++) proponi(a, ctx); else void esegui(a, ctx);
       }
-    } catch (e) { storia.pop(); att.textContent = 'Errore: ' + IA.leggibile(e) + '.'; umore('errore'); }   // detto a parole; la domanda senza risposta non resta
+    } catch (e) { s.pop(); att.textContent = 'Errore: ' + IA.leggibile(e) + '.'; umore('errore'); }   // detto a parole; la domanda senza risposta non resta
   }
 
   // ---------- dettatura: il testo riconosciuto si aggiunge al campo, l'invio resta a te ----------
@@ -245,34 +247,40 @@ const Mascotte = (() => {
   const fermaDettatura = () => { ascoltatore?.stop(); if (dettando && dettClaude) dettClaude.stop().catch(() => { /* già ferma */ }); };
 
   // ---------- foglio della chat ----------
-  function apri(prima?: string, voce = false): void {
-    const l = lettore();
-    lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte' });
+  /** I pezzi della conversazione, uguali nel foglio e nella pagina; da qui in poi si scrive in questi. */
+  function pezzi(manda: (t: string) => unknown) {
+    lista = h('div.masc-chat' + (rami() ? '.su' : ''), { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte', onscroll: (e: Event) => mosso(e.target as Chat) });
     campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
-      oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void invia(campo!.value); } } }) as HTMLInputElement;
+      oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); manda(campo!.value); } } }) as HTMLInputElement;
     ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
-    mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
     let gioco = 0;
     const saluto = h('button.masc-saluto', { type: 'button', 'aria-label': 'Anima Wind',
       onclick: () => { saluto.dataset.gioco = String(++gioco % 3); } }, figura());
+    return { lista, campo, ant, saluto, mic: microfono() };
+  }
+  const microfono = () => mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
+  /** La pagina mostra un'altra chat: `m` diventa quella in cui si scrive. */
+  function mostraChat(m: Turno[]): void { storia = m; lista?.replaceChildren(); for (const x of m) messaggio(x.role === 'user' ? 'io' : 'lei', x.content); }
+  function apri(prima?: string, voce?: boolean): void {
+    const l = lettore(), era = [lista, campo, mic, ant] as const, { saluto, campo: c } = pezzi(invia);
     const corpo = h('div.modulo.masc-corpo', null,
       h('div.masc-testa', null, saluto, h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')),
       l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null,
       lista,
-      h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')), ant);
+      h('div.masc-riga', null, c, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => invia(c.value) }, 'Invia')), ant);
     for (const m of storia.slice(-12)) messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
-    foglio({ titolo: 'Wind', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = ant = null; umore('neutra'); } });
-    if (prima) void invia(prima); else if (voce && mic) detta(); else campo.focus();   // Non sottrarre il fuoco a chi ha già iniziato a compilare le pagine.
+    foglio({ titolo: 'Wind', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); [lista, campo, mic, ant] = era; umore('neutra'); ganci.dopo?.(storia); } });
+    if (prima) invia(prima); else if (voce && mic) detta(); else c.focus();   // Non sottrarre il fuoco a chi ha già iniziato a compilare le pagine.
   }
   /** Tenuto premuto (regola dei tasti multifunzione): scorciatoie a funzioni raggiungibili anche dalla chat, al massimo 6. */
   function scorciatoie(): (VoceLungo | null)[] {
     const l = lettore(), pag = !!l, p = l ? l.pagina() : 0;
     return [
-      { t: 'Scrivi', ic: 'matita', f: () => apri() },
+      { t: 'Scrivi', ic: 'matita', f: () => l || !rami() ? apri() : vai('wind' as Scheda) },
       puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
       l && l.id && (IN_ARTEFATTO || lezioneDi(l.id, p)) ? { t: 'Lezione con Wind da qui', ic: 'ai', f: () => { apri(); schedaLezione(); } } : null,   // L4: al posto di «Quiz su questa pagina» (resta da «Quiz su più pagine…» e dalla chat)
       pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
-      pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
+      pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => rami() ? rami()!.studia() : apriStudiaOra() },
       { t: 'Come si usa l\'app?', ic: 'salvagente', f: () => apri('Cosa posso fare in questa schermata?') },
     ];
   }
@@ -304,5 +312,5 @@ const Mascotte = (() => {
   /** Interruttore (Altro › Studio e AI › Claude). */
   function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
   if (typeof document !== 'undefined' && mascotteAccesa()) accendi();   // fuori dal browser (test in Node) niente tasto
-  return { imposta, apri, invia, vesti, get accesa() { return vivo; } };
+  return { imposta, apri, invia, vesti, scorciatoie, pezzi, microfono, mostraChat, messaggio, figura, ganci, ferma: fermaDettatura, get storia() { return storia; }, get lista() { return lista; }, get accesa() { return vivo; } };
 })();

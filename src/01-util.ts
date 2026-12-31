@@ -15,6 +15,7 @@ let pienaDetta = 0;
  *  26/12 (frase approvata dall'utente): solo per le modifiche, che restano in memoria e si riscrivono da sole appena c'è spazio; PDF, foto e audio no. */
 function segnalaPiena(e: unknown, cosa: string): boolean {
   if (!memoriaPiena(e)) return false;
+  indexedDB.deleteDatabase('imc-chat');   // 26/12: le chat salvate con Wind cedono il posto alle modifiche, che si ritentano da sole
   const mod = cosa === 'le modifiche';   // si rivede a ogni tentativo fallito: chi toccava «Apri» e tornava senza aver liberato spazio non lo vedeva più per un minuto
   if ((mod || Date.now() - pienaDetta > 60000) && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.' + (mod ? ' Non chiudere l\'app. Libera spazio e torna qui: si salvano da sole.' : ''), 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
   return true;

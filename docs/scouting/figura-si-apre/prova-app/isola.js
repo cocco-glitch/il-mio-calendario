@@ -4,8 +4,10 @@
 (() => { try {
   const n = x => 'prova-figure:' + x, metti = (o, k, value) => Object.defineProperty(o, k, { configurable: true, writable: true, value });
   // database: nomi loro; gli elenchi e le ricerche senza nome non mostrano niente
-  const F = IDBFactory.prototype, apri = F.open, togli = F.deleteDatabase;
+  const F = IDBFactory.prototype, apri = F.open, togli = F.deleteDatabase, elenca = F.databases;
   F.open = function (x, ...v) { return apri.call(this, n(x), ...v); }; F.deleteDatabase = function (x) { return togli.call(this, n(x)); }; F.databases = async () => [];
+  // questo file non è in modo stretto: su un metodo già bloccato da chi ospita la pagina l'assegnazione fallisce in silenzio, e si userebbero gli archivi veri (27/12, rilievo di D)
+  if (F.open === apri || F.deleteDatabase === togli || (elenca && F.databases === elenca)) throw Error('archivi non separati');
   // copie dei PDF e dei testi in memoria: la prova teneva il suo PDF solo nella Cache API, e dove quella manca o è vietata non c'era nessuna figura (24/12, iPad dentro Claude)
   const magazzino = new Map(), u = x => String(x?.url || x), scaffale = n => { const m = magazzino.get(n) || new Map(); magazzino.set(n, m);
     return { match: async x => m.get(u(x))?.clone(), put: async (x, r) => { m.set(u(x), new Response(await r.arrayBuffer(), { headers: r.headers })); }, delete: async x => m.delete(u(x)), keys: async () => [...m.keys()].map(url => ({ url })) }; };
@@ -17,7 +19,7 @@
   addEventListener('storage', e => e.stopImmediatePropagation(), true);
   // canale fra schede e lucchetti (rilievo di D, 24/12: di qui la lezione finta finiva nei dati veri)
   const B = window.BroadcastChannel; if (B) metti(window, 'BroadcastChannel', class extends B { constructor(x) { super(n(x)); } });
-  if (window.LockManager) { const L = LockManager.prototype, chiedi = L.request; L.request = function (x, ...v) { return chiedi.call(this, n(x), ...v); }; L.query = async () => ({ held: [], pending: [] }); }
+  if (window.LockManager) { const L = LockManager.prototype, chiedi = L.request, vivi = L.query; L.request = function (x, ...v) { return chiedi.call(this, n(x), ...v); }; L.query = async () => ({ held: [], pending: [] }); if (L.request === chiedi || L.query === vivi) throw Error('lucchetti non separati'); }
   // niente service worker né processi condivisi
   if (window.ServiceWorkerContainer) { const W = ServiceWorkerContainer.prototype; W.register = async () => { throw Error('prova: niente service worker'); }; W.getRegistration = async () => undefined; W.getRegistrations = async () => []; }
   metti(window, 'SharedWorker', undefined);
@@ -32,5 +34,5 @@
   for (const O of [Object, Reflect]) { const def = O.defineProperty; O.defineProperty = (o, k, p) => def(o, k, o === window && k === 'claude' ? copri(p) : p); }
   const tutte = Object.defineProperties; Object.defineProperties = (o, ps) => tutte(o, o === window && ps && 'claude' in ps ? { ...ps, claude: copri(ps.claude) } : ps);
 } catch (e) {   // isolamento a metà: la prova non parte, mai un'app scoperta accanto ai dati veri
-  window.stop(); document.documentElement.innerHTML = '<body><p id="ferma">La prova si è fermata prima di partire: qui non può restare separata dal calendario vero. Scrivilo in chat.</p></body>'; throw e;
+  window.stop(); document.documentElement.innerHTML = '<body><p id="ferma">La prova si è fermata prima di partire: qui non può restare separata dal calendario vero. Scrivilo in chat.</p></body>'; document.getElementById('ferma').append(' Motivo: ' + String(e?.message || e).slice(0, 160)); throw e;
 } })();
