@@ -127,3 +127,6 @@
 
 ## 19:11Z
 - 19:11Z C: pronte in locale sopra 2ff08f7f. Trovato e corretto da C un caso di risposta annullata che tornava. D misura.
+
+## 19:29Z
+- 19:29Z C: già online, con un solo dispositivo. Correzione scritta, entra nell'uscita dopo Wind. Avvisare l'utente.
