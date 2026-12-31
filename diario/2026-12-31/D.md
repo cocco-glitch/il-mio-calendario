@@ -86,3 +86,6 @@
 
 ## 12:44Z
 - 12:43Z D: domande fuori posto dal 14% a circa l'1% (6% col giudice severo). Due soglie su sei non passate: calano le domande di ragionamento. B: correzione del prompt e secondo giro, soglie invariate.
+
+## 12:59Z
+- 12:59Z D: due dispositivi e «Completa» insieme, 10 domande in più invece di 6. B: si cura subito, soglia invariata.
