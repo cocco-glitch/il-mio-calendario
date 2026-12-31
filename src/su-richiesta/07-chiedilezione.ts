@@ -281,12 +281,13 @@ const ChiediLezione = (() => {
     if (!c.libro.some(p => una(p.testo).length > 50)) return { esito: 'manca', testo: c.libro.length ? FIGURE : ASSENTE };
     const f = await Brani.di(c.file, c.mie.map(p => p.n)), dai = (x: RispostaChiedi): RispostaChiedi => { const u = CitaFonte.usate(x.testo, f); return u.length ? { ...x, testo: CitaFonte.scrivi(x.testo, u), fonti: u } : x; };
     if (!IN_ARTEFATTO && !IA.unaChiave) { const x = passaggi(c.domanda, c.libro)[0] || passaggi(c.domanda, f)[0]; return x ? dai({ esito: 'passaggio', testo: 'Ne parla [p. ' + x.p.s + ']:\n\n«' + x.t + '»' }) : { esito: 'manca', testo: NIENTE }; }
-    const brani = passaggi(c.domanda, f, true).slice(0, 2).map(x => ({ ...x.p, testo: x.t })); let oltre: PagChiedi[] = [...altre(c), ...brani], no = '', resto: RispostaChiedi | undefined, prima: RispostaChiedi | undefined;
+    const brani = passaggi(c.domanda, f, true).slice(0, 2).map(x => ({ ...x.p, testo: x.t })); let oltre: PagChiedi[] = [...altre(c), ...brani], no = '', resto: RispostaChiedi | undefined, prima: RispostaChiedi | undefined, vicina = '';
     for (let k = 0; k < 2; k++) {
       const { j } = await IA.chiedi([{ role: 'user', content: prompt(c, oltre, no) }], 'genera', { livello, tronca: false }), x = leggi(j, c, oltre);
       if ('no' in x) { no = x.no; resto = x.resto || resto; continue; }
       if (x.esito !== 'manca') return dai(x);
       const nuove = k ? [] : seconde(c, j, oltre);
+      if (prima && x.testo === MANCA) x.testo = vicina; vicina = x.testo;   // un secondo giro vuoto non toglie ciò che il primo aveva
       prima = assente(x, { fuori: una(j?.fuori) || prima?.fuori }, c); if (k || !nuove.length) return dai(prima);
       oltre = [...nuove, ...brani];
     }
