@@ -43,8 +43,21 @@ with sync_playwright() as p:
             giri(3); r = [[z for z in x.evaluate(CR) if z[0] in (q1, q2)] for x in D]; ok(r == [att, att], 'copia di una copia %d, salvo %s: una carta per riga, col suo ripasso' % (i, 'il principale' if ids == [ap] else 'le copie'), r)
     ok(ordini == {True, False}, 'provati i due ordini dei nomi', ordini)
     # una memoria passata a un'altra carta, rimessa da un backup, vince ovunque come le altre
-    MEM = "f => Stato.prendi('mem-cr-' + Stato.tutti('carta').find(c => c.f === f).id)"; q1 = next(z[0] for z in a.evaluate(CR) if z[1] == 2 and a.evaluate(MEM, z[0]).get('sp')); vecchia = a.evaluate(MEM, q1); a.evaluate(VOTA, q1); giri(2)
+    MEM = "f => Stato.prendi('mem-cr-' + Stato.tutti('carta').find(c => c.f === f).id)"; q1 = next((z[0] for z in a.evaluate(CR) if z[1] == 2 and a.evaluate(MEM, z[0]).get('sp')), None); ok(q1, 'c’è una memoria passata a un’altra carta, con l’ora vera del voto')
+    if not q1: b.close(); srv.shutdown(); print('ERRORI: %d' % len(err)); sys.exit(1)
+    vecchia = a.evaluate(MEM, q1); a.evaluate(VOTA, q1); giri(2)
     ok(c.evaluate(MEM, q1)['n'] == 3, 'terzo ripasso arrivato'); a.evaluate("async m => { Stato.unisci([m], 'ripristina'); await Stato.scritto(); }", vecchia); giri(3); r = [x.evaluate(MEM, q1)['n'] for x in D]; ok(r == [2, 2], 'il ripristino da un backup vale su tutti e due', r)
+    # «Annulla» premuto dopo che la carta ha cambiato mazzo o domanda (D, 31/12): `era` ha l'id di prima, e rimetteva la memoria della carta vecchia
+    TIENI = "async f => { const c = Stato.tutti('carta').find(c => c.f === f); window.__voto = Carte.valuta({ c, rev: false }, 3); await Stato.scritto(); }"; ANNULLA = "async () => { window.__voto.annulla(); await Stato.scritto(); }"; i = 0
+    for voti in (0, 1, 2):
+        for cosa in ('salva il principale', 'salva la copia', 'corregge la domanda'):
+            for sync_prima in (False, True):
+                i += 1; q1, r1, q2, r2 = CASI['it' if i % 2 else 'en']; q1, q2, ap = q1[:-1] + ' (a%d)?' % (i * 37), q2[:-1] + ' (a%d)?' % (i * 37), 'ap-a%d' % i
+                a.evaluate(SALVA, [ap, 'Testo.']); giri(1); a.evaluate(SALVA, [ap, 'Testo.\n' + q1 + ' :: ' + r1]); [a.evaluate(VOTA, q1) for _ in range(voti)]; c.evaluate(SALVA, [ap, 'Testo.\n' + q2 + ' :: ' + r2]); giri(3)
+                if sync_prima: giri(1)
+                a.evaluate(TIENI, q1); giri(1); k, t = next(z for z in c.evaluate("ap => Stato.tutti('appunto').filter(x => x.id === ap || x.alt === ap).map(x => [x.id, x.testo])", ap) if q1 in z[1]); nuova = q1[:-1] + '!?'
+                c.evaluate(SALVA, {'salva il principale': [ap, None], 'salva la copia': [k, None], 'corregge la domanda': [k, t.replace(q1, nuova)]}[cosa]); sync(c); sync(a); a.evaluate(ANNULLA); giri(3)
+                q = nuova if cosa == 'corregge la domanda' else q1; r = [[z for z in x.evaluate(CR) if z[0] in (q1, nuova, q2)] for x in D]; att = sorted([[q, voti], [q2, 0]]); ok(r == [att, att], '«Annulla» dopo che l’altro %s%s: restano i %d ripassi di prima' % (cosa, ', con una sync prima' if sync_prima else '', voti), r)
     r = a.evaluate("() => { const m = x => ({ id: 'mem-cr-z', type: 'memoria', er: 'carta:z', updatedAt: 5, ...x }), forme = [{}, { n: 1 }, { sp: [1, 3] }, { n: 1, sp: [1, 3] }, { n: 1, sp: [] }, { n: 1, sp: null }, { sp: [null, 3] }, { updatedAt: undefined }]; let k = 0; for (const x of forme) for (const y of forme) { UnioneMem.unisci(m(x), m(y)); UnioneMem.passa(m(x), 'mem-cr-w', 'carta:w'); k++; } return k; }"); ok(r == 64, 'memorie incomplete o rovinate: l’unione e il passaggio non cadono', r)
     v = [x.evaluate('() => Stato.ver') for x in D]; giri(1); ok(v == [x.evaluate('() => Stato.ver') for x in D], 'poi nessuna scrittura'); ok(not D[0].errori + D[1].errori, 'nessun errore di pagina', D[0].errori + D[1].errori)
     b.close()
