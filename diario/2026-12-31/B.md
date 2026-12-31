@@ -108,3 +108,6 @@
 ## 14:17Z
 - UTENTE: «si» all'uscita col difetto raro dichiarato.
 - 14:17Z App dentro Claude aggiornata; sito in arrivo.
+
+## 14:29Z
+- 14:27Z La spinta si è fermata: provava una versione vecchia, errore di B. Rilanciata alle 14:30Z. App dentro Claude già aggiornata e a posto.
