@@ -254,8 +254,8 @@ const Carte = (() => {
     Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + viva(v.c).id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
       n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: l.concat([voce()] as any).slice(-50), ...(tolti ? { tolti } : {}) } as Memoria, true);
     const era = m && { ...m }, k = UnioneMem.chiave(voce());
-    return { annulla() { const ora = mem(v); if (!ora) return;   // se nel frattempo è arrivato il voto di un altro dispositivo, quello resta
-      const z = era && ora.n === era.n + 1 ? era : UnioneMem.senza(ora, [k]); Stato.salva({ ...z, tolti: UnioneMem.tutti({ tolti: [k] } as Memoria, ora), deleted: !z.n && !era || undefined } as Memoria); } };
+    return { annulla() { const ora = mem(v); if (!ora) return;   // se nel frattempo è arrivato il voto di un altro dispositivo, quello resta. `era` può avere l'id della carta di prima (mazzo o domanda cambiati altrove): vale quello di adesso. Test: n91_ripasso_spostato.py
+      const z = era && ora.n === era.n + 1 ? era : UnioneMem.senza(ora, [k]); Stato.salva({ ...z, id: ora.id, er: ora.er, tolti: UnioneMem.tutti({ tolti: [k] } as Memoria, ora), deleted: !z.n && !era || undefined } as Memoria); } };
   }
   /**
    * v0.20.3: le domande sbagliate dei quiz diventano flashcard in automatico, nel mazzo «⚠️ Errori dei quiz»
