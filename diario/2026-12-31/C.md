@@ -182,3 +182,6 @@
 
 ## 22:48Z
 - 22:48Z C: dubbio chiarito, il motore resta com'è. La schermata dirà che cosa resta fuori.
+
+## 23:14Z
+- 23:14Z C: N93 unita in locale, soglia del tempo rientrata. Mancano i sì ai testi e il pre-push.
