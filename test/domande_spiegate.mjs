@@ -8,12 +8,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src'), leggi = f => readFileSync(join(SRC, f), 'utf8');
-const js = ['01-json.ts', '07-calcolo.ts', '07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-domandelezione.ts', 'su-richiesta/07-scrividomande.ts'].map(leggi).join('\n');
+const js = ['01-json.ts', '07-calcolo.ts', '07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-numeri.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-domandelezione.ts', 'su-richiesta/07-scrividomande.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-ripresi.ts'].map(leggi).join('\n');
 const m3 = leggi('03-modello.ts'), i3 = m3.indexOf('const UnioneLz = {'), UNI = m3.slice(i3, m3.indexOf('\n};', i3) + 3);
 const richieste = []; let risposte = [];
 const IA = { chiedi: async m => { if (!m[0].content.includes('domande di verifica')) return { j: null };   // la riparazione delle opzioni lunghe è un'altra chiamata (lezione_domande.py)
   richieste.push(m[0].content); const j = risposte.shift(); if (j instanceof Error) throw j; return { j }; } };
-const D = new Function('impronta', 'IA', 'carattereWind', 'avviso', 'Registro', 'IN_ARTEFATTO', 'console', ts.transpile(js + '\n' + UNI, { target: ts.ScriptTarget.ES2022 }) + '\nreturn { ...DomandeLezione, ...ScriviDomande, UnioneLz };')(x => createHash('sha1').update(x).digest('hex'), IA, () => 'CARATTERE', () => 0, { errore() {} }, true, { ...console, warn() {} });
+const ARCH = [], ST = { tutti: () => ARCH, prendi: id => ARCH.find(z => z.id === id) };   // per «Ripresi»: le lezioni salvate
+const D = new Function('Stato', 'Domande', 'trovaScheda', 'nomeMateria', 'gruppoDomanda', 'ymd', 'localStorage', 'impronta', 'IA', 'carattereWind', 'avviso', 'Registro', 'IN_ARTEFATTO', 'console', ts.transpile(js + '\n' + UNI, { target: ts.ScriptTarget.ES2022 }) + '\nreturn { ...DomandeLezione, ...ScriviDomande, UnioneLz, Ripresi };')(ST, { aperte: () => [], tutte: () => [] }, () => null, m => m, x => x.materia, d => d.toISOString().slice(0, 10), { getItem: () => null, setItem() {} }, x => createHash('sha1').update(x).digest('hex'), IA, () => 'CARATTERE', () => 0, { errore() {} }, true, { ...console, warn() {} });
 let ok = 0, ko = 0; const t = (c, m) => { c ? ok++ : ko++; console.log((c ? '  ok  ' : ' FAIL ') + m); };
 const sch = (concetto, testo, domande = []) => ({ concetto, pagine: [1], livello: 'media', testo, domande });
 const dom = (q, giusta, altre, prova, spieg = 'Lo dice il libro [p. 1].') => ({ q, opts: [giusta, ...altre], giusta, spieg, ...(prova === undefined ? {} : { prova }) });
@@ -70,4 +71,8 @@ const riapri = lz => JSON.parse(JSON.stringify(lz));   // chiusa e riaperta: res
     const era = JSON.stringify(lz), copia = riapri(lz); copia.updatedAt = 1; copia.schermate[0].domande[0].esiti = [1];
     for (let k = 0; k < 3; k++) { lz.schermate.forEach(x => x.domande.forEach(d => { D.conta(lz, d); D.nota(lz, d); })); lz = riapri(D.UnioneLz.unisci(lz, copia) || lz); if (!D.conta(lz, lz.schermate[0].domande[1])) tolte++; } if (JSON.stringify(lz) !== era) diverse++; }
   t(!diverse && tolte === 30, 'lezioni già fatte, 10 giri con riaperture e sync: record cambiati ' + diverse + ', fuori posto riconosciute ' + tolte + '/30'); }
+for (const [k, buona, dopo] of [['diritto', dom('Quando si acquista la capacità giuridica?', 'con la nascita', ['mai', 'tardi', 'boh']), dom('Che cosa permette la capacità di agire?', 'compiere da soli atti validi, come un contratto', ['nascere', 'ereditare', 'niente'])],
+  ['economia', dom('Che cosa si somma nel prodotto interno lordo?', 'il valore dei beni e servizi finali', ['i debiti', 'i salari', 'niente']), dom('Quando un paese è in disavanzo?', 'quando le importazioni superano le esportazioni', ['mai', 'a fine anno', 'sempre'])]]) {
+  const z = { ...lez(k), type: 'lezione', titolo: k, updatedAt: 0 }, di = x => (ARCH.splice(0, 9, x), D.Ripresi._.errori({ ...lez('fisiologia'), id: 'altra' }).map(y => y.q).join('|')); for (const d of [buona, dopo]) d.esiti = [0]; z.schermate[0].domande = [buona, dopo];
+  t(di(z) === buona.q, '«Ripresi», ' + k + ': torna l’errore vero, non la domanda di prima fuori posto (' + di(z) + ')'); }
 console.log(ko ? ko + ' FALLITI' : 'TUTTO OK (' + ok + ')'); process.exit(ko ? 1 : 0);

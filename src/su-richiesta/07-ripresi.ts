@@ -24,7 +24,7 @@ const Ripresi = (() => {
     const sue = new Set(lz.schermate.flatMap(s => s.domande.map(d => una(d.q)))), note = new Set(Domande.tutte().map(x => una(x.q))), out = Domande.aperte().slice();
     for (const z of Stato.tutti<LezioneRec>('lezione')) if (!z.deleted && z.id !== lz.id && !(z.voce && trovaScheda(z.voce)))
       (z.schermate || []).forEach((s, i) => (s.domande || []).forEach((d, j) => { const e = d.esiti || [];
-        if (!d.nonConta && !note.has(una(d.q)) && e.length && !e[e.length - 1]) out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
+        if (!note.has(una(d.q)) && e.length && !e[e.length - 1] && (typeof DomandeLezione !== 'undefined' ? DomandeLezione.conta(z, d) : !d.nonConta)) out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
           volte: e.filter(x => !x).length, giuste: e.filter(x => x).length, ultima: ymd(new Date(z.updatedAt || 0)), esito: 'sbagliata' }); }));
     return out.filter(x => x.q && x.giusta && !sue.has(una(x.q)));
   }
