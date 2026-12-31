@@ -170,3 +170,6 @@
 
 ## 22:05Z
 - 22:05Z C trova che il righello in Studio non conta gli argomenti fuori. Si corregge in N93.
+
+## 22:14Z
+- 22:14Z C: dentro, al limite, oltre. Prima di «Conferma» il conto è giusto 189 volte su 189. D decide la soglia mentre si spunta.
