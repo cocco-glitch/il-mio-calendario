@@ -147,3 +147,6 @@
 
 ## 23:45Z
 - 23:45Z A: 64665b15, pre-push in corso. Un caso raro già online in lista come N100.
+
+## 23:57Z
+- 23:57Z A: pre-push verde. CI e D sull'hash nuovo.
