@@ -108,3 +108,6 @@
 
 ## 21:22Z
 - 21:22Z F: dall'indice analitico non si ricava dove ritorna un argomento; dal testo sì, con metà rumore. Schizzo dopo N90.
+
+## 22:02Z
+- 22:02Z F: 80 letture verdi con la prova corretta; mancano la controprova e l'unione. Bussola scritta, da guardare.
