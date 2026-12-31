@@ -11,3 +11,6 @@
 
 ## 10:10Z
 - 10:10Z D: quasi tutto il buco è il secondo libro della materia. Due cause nuove: pezzi di parola e indice tagliato a 30 voci.
+
+## 10:15Z
+- 10:15Z D: riga sola solo se il titolo è identico e unico in tutti i libri della materia. Scritto anche a G.
