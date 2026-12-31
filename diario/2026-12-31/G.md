@@ -40,3 +40,6 @@
 
 ## 11:48Z
 - 11:48Z G: 1c031a01, 186 prove verdi. Aspetta la testa di C per l'unione.
+
+## 11:50Z
+- 11:50Z G: D ha già provato «Crea» in via provvisoria, tutto a posto. Due avvisi brevi da far approvare.
