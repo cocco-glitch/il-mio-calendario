@@ -14,3 +14,6 @@
 
 ## 10:49Z
 - 10:48Z F: prima spinta di N79 fermata dal pre-push, 2 rossi corretti, seconda in corso con 8d7f0e8c. Unione N79 + N83 provata. B: via alle formule a schermo.
+
+## 11:01Z
+- 11:01Z F: 075a21fc, le vecchie domande fuori posto non tornano più (solo locale). Pre-push di N79 in corso, 0 rossi finora.
