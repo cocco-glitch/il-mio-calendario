@@ -177,3 +177,6 @@
 
 ## 20:05Z
 - UTENTE: «sì, confermo, mostrami lo schizzo appena è pronto». Mandato a G.
+
+## 20:15Z
+- 20:15Z messaggi incrociati fra B e G sui nomi. Restano Comprensione, Elaborazione, Applicazione, Transfer.
