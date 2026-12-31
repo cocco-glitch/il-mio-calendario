@@ -40,3 +40,6 @@
 
 ## 11:43Z
 - 11:43Z C: quarta cura dentro, prove dei quiz in corso, poi pre-push completo.
+
+## 12:23Z
+- 12:23Z C: trovato e curato un difetto di N84 prima della spinta. Orario spostato di circa un quarto d'ora.
