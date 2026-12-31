@@ -15,7 +15,7 @@ R = {'it': [('Dove filtra il rene?', 'nel glomerulo'), ('Chi scrisse i Promessi 
      'en': [('What is demand?', 'willingness to buy'), ('Who wrote Hamlet?', 'Shakespeare'), ('Where does glycolysis happen?', 'in the cytosol'), ('What does a compiler do?', 'translates source code'), ('When did World War I start?', 'in 1914'), ('What is a tort?', 'a civil wrong'), ('What is the unit of force?', 'the newton'), ('What is a sonnet?', 'a poem of fourteen lines'), ('Which gas do plants absorb?', 'carbon dioxide'), ('What is a median?', 'the middle value'), ('What is a fault line?', 'a crack in the crust'), ('What is working memory?', 'short-term active storage')]}
 SALVA = "async ([id, testo]) => { const a = Stato.prendi(id); Appunti.salva(a ? { ...a, testo } : Appunti.nuovo({ id, titolo: 'Quaderno', testo })); await Stato.scritto(); }"
 RIP = "async f => { const c = Stato.tutti('carta').find(c => c.f === f); await Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 5, s: 7, due: '2027-01-04', ultimo: '2026-12-30', n: 1, lapsi: 0, log: [['2026-12-30', 3]] }); }"
-CR = "() => Stato.tutti('carta').map(c => { const m = Stato.prendi('mem-cr-' + c.id) || {}; return [c.f, c.r, m.s || 0, m.due || '', JSON.stringify(m.log || [])]; }).sort()"
+CR = "() => Stato.tutti('carta').map(c => { const m = Stato.prendi('mem-cr-' + c.id) || {}; return [c.f, c.r, m.s || 0, m.due || '', JSON.stringify([m.d, m.ultimo, m.n, m.lapsi, m.log])]; }).sort()"
 AP = "() => Stato.tutti('appunto').map(a => [a.id, a.alt || '', a.testo]).sort()"
 # dopo ogni scrittura: ogni domanda sorvegliata ha una carta viva col suo ripasso
 SPIA = """qq => { window.__buchi = []; const guarda = () => { for (const q of qq) if (!Stato.tutti('carta', true).some(c => c.f === q && Stato.prendi('mem-cr-' + c.id))) window.__buchi.push(q); };
@@ -40,7 +40,7 @@ with sync_playwright() as p:
         apri(x, copia); x.locator('button[aria-label="Azioni dell\\\'appunto"]').click(); x.get_by_text('Elimina appunto').click(); x.wait_for_selector('.appunto-testo', state='detached'); x.evaluate("async () => { await Stato.scritto(); }")
     def annulla(x, id): x.locator('.avviso button', has_text='Annulla').last.click(); x.wait_for_function("id => Stato.prendi(id)", arg=id)
     def fine(a, c): e = a.errori + c.errori; ok(not e, 'nessun errore di pagina', e); a.context.close(); c.context.close()
-    att = lambda *q: sorted([x[0], x[1], 7, '2027-01-04', '[["2026-12-30",3]]'] for x in q)
+    att = lambda *q: sorted([x[0], x[1], 7, '2027-01-04', '[5,"2026-12-30",1,0,[["2026-12-30",3]]]'] for x in q)
     for lin, righe in R.items():
         for n in range(DA, DA + N):
             A, C, T = (righe[(n + i) % len(righe)] for i in range(3)); sua = lambda z, *q: next(x for x in q if riga(x) in z[2])
