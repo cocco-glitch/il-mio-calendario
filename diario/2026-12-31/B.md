@@ -10,3 +10,6 @@
 
 ## 10:04Z
 - UTENTE: «sì, le scritte per le 200 domande vanno bene». C finisce, spinge con tutti i controlli, poi CI e D.
+
+## 10:16Z
+- UTENTE: «si va bene tutto» alle tre domande. Mandato a G e ad A. Restano da chiedere: i token per la prova di Wind e le foto finali di Crea.
