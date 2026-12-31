@@ -67,8 +67,8 @@ const CodaQuizQualita = (() => {
   }
   /** N78: domande che il quiz dell'argomento ha e che questo lavoro non ha fatto (altri dispositivi, o lavori di prima). */
   function daAltri(l: LavoroQuiz): number {
-    const r = ArchivioQuiz.quiz(testo(l.specifica.quizId) || l.innestoId || ''), mie = new Set((l.risultati || []).map(q => 'q-drv-' + String(q.id)));
-    return r && !r.deleted ? r.domande.filter(d => !mie.has(d.id)).length : 0;
+    const mie = new Set((l.risultati || []).map(q => 'q-drv-' + String(q.id))), pid = l.specifica.pianoId, uid = l.specifica.microstep;
+    return new Set(ArchivioQuiz.quizTutti().filter(r => r.codaId && !r.deleted && r.pianoId === pid && ArchivioQuiz.uidDi(r) === uid).flatMap(r => r.domande.map(d => d.id)).filter(id => !mie.has(id))).size;
   }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:^|[^\p{L}])(?:pagin[ae]|page|pag\.?|pp?\.?)[\s:]*(\d+)/giu;   // «cap. 3» e «step 4» non sono pagine
@@ -196,11 +196,13 @@ const CodaQuizQualita = (() => {
     const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
     // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
     if (!pianoId || !uid || !(subito || ['completato', 'in_pausa'].includes(l.stato)) || !(l.risultati || []).length) return l;
-    const id = testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
+    let id = l.innestoId && Stato.prendi(l.innestoId) ? l.innestoId : testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24);
+    while (Stato.rec.get(id)?.deleted) id += 'b';   // N84: eliminato tutto e rifatto: nome nuovo, se no l'eliminazione rimasta su un altro dispositivo toglieva anche le domande nuove
+    const step = testo(l.specifica.step) || uid;
     await ArchivioQuiz.pronto();
     // N78: le domande già nel quiz restano come sono (corrette a mano, o di un altro dispositivo) e quelle già messe una volta non tornano
     const prima = ArchivioQuiz.quiz(id), gia = prima && !prima.deleted ? prima.domande : [], messe = new Set([...gia.map(d => d.id), ...(gia.length ? l.innestate || [] : []).map(x => 'q-drv-' + x)]);
-    const domande = gia.concat((l.risultati || []).filter(q => !messe.has('q-drv-' + String(q.id))).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id })));
+    const sue = (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id })), domande = gia.concat(sue.filter(q => !messe.has(q.id)));
     const fonte = testo(l.specifica.fileNome);
     await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
       materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: prima?.codaId || l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
@@ -208,8 +210,9 @@ const CodaQuizQualita = (() => {
       modelli: [...new Set([
         ...(l.specifica.quizId && prima ? prima.modelli : []), ...(l.checkpoint || []).map(c => c.modello).filter(Boolean)])], scartate: 0, 
       misure: l.specifica.quizId && l.innestoId && prima ? prima.misure : [...(l.specifica.quizId && prima?.misure ? prima.misure : []), ...(l.checkpoint || []).flatMap(c => c.misure || [])] } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
-    if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, domande);
-    return CodaQuiz.segnaInnesto(l.account, l.id, id, undefined, (l.risultati || []).map(q => String(q.id)));
+    if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, sue);   // le carte solo dalle domande di questo lavoro
+    // le domande sono già nel quiz: se intanto un'altra finestra ha tolto il lavoro dalla coda non è un errore (CI del 31/12, carta_aggiunta)
+    return CodaQuiz.segnaInnesto(l.account, l.id, id, undefined, (l.risultati || []).map(q => String(q.id))).catch((e: Error) => { if (/non trovato/.test(e.message)) return { ...l, innestoId: id }; throw e; });
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */

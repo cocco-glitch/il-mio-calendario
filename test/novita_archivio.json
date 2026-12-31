@@ -1,4 +1,6 @@
 [
+["2026-12-27", "Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.", ["ricalcola", "quizstrumenti"]],
+["2026-12-27", "Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.", ["ricalcola", "paigradini"]],
 ["2026-12-27", "Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.", ["agendaoggi", "adesso", "oggipiega"]],
 ["2026-12-27", "La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.", ["agendaoggi"]],
 ["2026-12-27", "Il quiz cumulativo della settimana finale parte al tocco.", ["agendaoggi", "adesso"]],

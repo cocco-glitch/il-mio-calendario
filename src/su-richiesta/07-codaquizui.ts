@@ -21,7 +21,7 @@ const CodaQuizUI = (() => {
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2).
    *  `unita` (16/12 notte, «Prepara la giornata», 07-giornata.ts): solo il caricatore a passi sugli argomenti scelti, le mancanti partono da sole;
    *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–3 della quantità automatica. */
-  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string };
+  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string; /** dalla pillola: si guarda la corsa com'è, senza ricalcolare quante ne servono */ riapri?: boolean };
   /** Pillola (21/12, voce assegnata da B): le opzioni dell'ultima apertura. Toccando la pillola dopo «Chiudi» torna lo stesso foglio
    *  (con «Prepara la giornata» o «Tutto il piano», l'anello), non la schermata della coda. */
   let ultima: Apertura = {};
@@ -99,7 +99,7 @@ const CodaQuizUI = (() => {
       const minuti = CodaQuizUI.stima(ritmo, pronte, restano, ora);
       const fermi = finito && !!pausa.length && pausa.every(l => l.stato === 'in_pausa' && !l.ultimoErrore);   // N78: fermata dall'utente, non dall'AI
       const msg = fermi ? 'In pausa: ' + pronte + ' di ' + tot + ' domande' : finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
-        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + ' unità da completare' : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
       const msg2 = fermi ? (pronte === 1 ? 'Resta 1 domanda già pronta' : 'Restano ' + pronte + ' domande già pronte') + ': «Riprendi» continua da qui.' : finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
@@ -437,7 +437,7 @@ const CodaQuizUI = (() => {
       if (!giorno || !pianoScelto) return;   // «Prepara la giornata»: le scelte senza lavoro partono da sole, se no riprende quelle in coda
       const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto!.id);
       const nec = new Map((calcolaProposta()?.perMicrostep || []).map(x => [x.id, x.quantita])); cop = await CodaQuiz.coperti(account, pianoScelto.id);
-      const manc = [...scelte].filter(id => { const c = cop.get(id), n = nec.get(id) || 0; return unitaPiano.has(id) && (c?.l ? CodaQuiz.quantitaPer(c.l, c.pronte, n) > Number(c.l.specifica.quantita) : (c?.pronte || 0) < n); }), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
+      const manc = [...scelte].filter(id => { const c = cop.get(id), n = nec.get(id) || 0; return unitaPiano.has(id) && (c?.l ? !o.riapri && CodaQuiz.quantitaPer(c.l, c.pronte, n) > Number(c.l.specifica.quantita) : (c?.pronte || 0) < n); }), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
       if (manc.length) generaMancanti(manc); else if (a) void esegui(a); else if (!L.some(l => scelte.has(String(l.specifica.microstep || '')))) stato.textContent = 'Questi argomenti hanno già tutte le domande.';
     }).catch(e => { stato.textContent = String(e); });
   }
@@ -482,7 +482,7 @@ const CodaQuizUI = (() => {
     if (testo === null) { p?.remove(); return; }
     if (!p) {
       p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
-        onclick: () => { pillolaCoda(null); apri(ultima); } }, h('span.audio-giro'), h('span.audio-stato'));
+        onclick: () => { pillolaCoda(null); apri({ ...ultima, riapri: true }); } }, h('span.audio-giro'), h('span.audio-stato'));
       impila(p);
     }
     p.classList.toggle('lavora', lavora);
@@ -498,30 +498,37 @@ const CodaQuizUI = (() => {
   /** N78: i quiz degli altri dispositivi arrivano con la sincronizzazione (Drive, o la Nuvola dentro Claude: stessa funzione, stesso stato).
    *  Prima di spendere: allineati da meno di 10 minuti, o si sincronizza (al massimo 20 s), o decide l'utente. */
   const collegato = () => !!Drive.stato.email || IN_ARTEFATTO && Drive.stato.sync !== 'spento';
-  const allineato = () => !collegato() || Drive.stato.sync === 'ok' && Date.now() - Drive.stato.ultimoSync < 6e5;
+  /** Ferma davvero: errore, senza rete, o serve un accesso («attesa» con un messaggio). «attesa» senza messaggio = una modifica parte fra 3 secondi: normale. */
+  const bloccata = () => /errore|offline/.test(Drive.stato.sync) || Drive.stato.sync === 'attesa' && !!Drive.stato.messaggio;
   async function puoPartire(): Promise<boolean> {
-    if (!allineato()) {
-      const fine = Date.now() + 2e4; void Drive.sincronizza(false).catch(() => undefined);
-      do await new Promise(k => setTimeout(k, 200)); while (Drive.stato.sync === 'incorso' && Date.now() < fine);
-    }
-    return allineato() || await chiedi('Non riesco a sincronizzare: se hai già generato quiz su un altro dispositivo, qui non li vedo e li rifarei.', [{ testo: 'Genera lo stesso', valore: 'si' }]) === 'si';
+    const ora = Date.now(); if (!collegato() || Drive.stato.ultimoSync > ora - 6e5 && !bloccata()) return true;
+    return await sincronizzata(ora, 2e4) || await chiedi('Non riesco a sincronizzare: se hai già generato quiz su un altro dispositivo, qui non li vedo e li rifarei.', [{ testo: 'Genera lo stesso', valore: 'si' }]) === 'si';
+  }
+  /** Una sincronizzazione RIUSCITA da `dal` in poi; se non c'è la chiede e aspetta al massimo `ms`. 31/12 (difetti trovati da D): lo stato di adesso non basta, una sync
+   *  già in corso al tocco finisce e torna subito «attesa». Serve anche fra un gruppo e l'altro di «Completa», se no si guardano dati vecchi di un gruppo. */
+  async function sincronizzata(dal: number, ms: number): Promise<boolean> {
+    const fine = Date.now() + ms, fatta = () => !collegato() || Drive.stato.ultimoSync >= dal; if (fatta()) return true;
+    void Drive.sincronizza(false).catch(() => undefined);
+    do await new Promise(k => setTimeout(k, 200)); while (!fatta() && !bloccata() && Date.now() < fine);
+    return fatta();
   }
   /** La sincronizzazione si è fermata mentre si genera: un errore subito, un'attesa solo se dura (dopo ogni lotto è normale per qualche secondo). */
   let dalFermo = 0;
   function syncFerma(): boolean {
     if (!collegato() || Drive.stato.sync === 'ok') { dalFermo = 0; return false; }
-    dalFermo = dalFermo || Date.now(); return /errore|offline/.test(Drive.stato.sync) || Date.now() - dalFermo > 3e4;
+    dalFermo = Math.max(dalFermo || Date.now(), Drive.stato.ultimoSync);   // i 30 s dall'ultima riuscita: con Drive lento l'attimo in cui lo stato è «ok» non si vede mai
+    return /errore|offline/.test(Drive.stato.sync) || Date.now() - dalFermo > 3e4;
   }
   /** N78: minuti e token per `n` domande pronte, dai lavori veri di questo account (le misure stanno nei quiz della coda, gli ultimi 20); null se
    *  le domande misurate sono meno di 10. Token: solo se il fornitore li dichiara per tutte le chiamate contate. */
-  function stimaLavoro(n: number): { minuti: number; token: number; richieste: number; su: number } | null {
+  function stimaLavoro(n: number): { minuti: number; token: number; richieste: number } | null {
     let ms = 0, d = 0, tok = 0, dt = 0, c = 0;
     for (const r of ArchivioQuiz.quizTutti().filter(r => r.codaId && !r.deleted && (r.misure || []).some(m => m.ms)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20)) {
       const m = r.misure!.filter(x => x.ms), k = r.domande.length; if (!k) continue;
       d += k; c += m.length; ms += m.reduce((s, x) => s + x.ms!, 0);
       if (m.every(x => x.tokIn != null)) { dt += k; tok += m.reduce((s, x) => s + x.tokIn! + (x.tokOut || 0), 0); }
     }
-    return n > 0 && d >= 10 ? { richieste: Math.max(1, Math.round(n * c / d)), minuti: Math.max(1, Math.ceil(n * ms / d / 60000 / Math.max(1, IA.paralleli || 1))), token: dt >= 10 ? Math.round(n * tok / dt) : 0, su: d } : null;
+    return n > 0 && d >= 10 ? { richieste: Math.max(1, Math.round(n * c / d)), minuti: Math.max(1, Math.ceil(n * ms / d / 60000 / Math.max(1, IA.paralleli || 1))), token: dt >= 10 ? Math.round(n * tok / dt) : 0 } : null;
   }
-  return { apri, prosegui, stima, stimaLavoro, puoPartire };
+  return { apri, prosegui, stima, stimaLavoro, puoPartire, sincronizzata, syncFerma };
 })();
