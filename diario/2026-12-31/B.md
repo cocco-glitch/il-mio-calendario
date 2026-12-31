@@ -86,3 +86,6 @@
 
 ## 13:16Z
 - 13:17Z La riga delle 13:16Z è sbagliata: su f7b81c5f è rosso anche E2E gruppo 3/6, oltre al Fumo WebKit (N86). B legge il log.
+
+## 13:16Z
+- 13:18Z pedici.mjs, a F. L'app non c'entra.
