@@ -145,3 +145,6 @@
 
 ## 20:03Z
 - 20:03Z C: aa1b40ad aspetta solo la prova di F. N91 a metà, D decide su c4.
+
+## 20:22Z
+- 20:22Z C: 549474a8 in controllo sulla sua macchina, poi GitHub e test completi.
