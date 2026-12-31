@@ -84,15 +84,17 @@
   corpo.append(h('h1', { style: { fontSize: '24px', margin: '0' } }, 'Prova delle figure'),
     h('p', null, h('b', null, 'È una copia vuota dell’app: non vede e non tocca i tuoi dati.'), ' Dentro c’è solo una lezione di prova sui segnali nervosi, con disegni fatti apposta.'),
     h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '0' } }, ...[
-      ['Tieni l’iPad in orizzontale, apri la lezione e tocca l’altoparlante (se compare «Accendi l’audio», tocca l’icona accanto)', 'Wind legge. Aspetta «La Figura 1.5»: la figura si apre grande, dietro la lezione è sfocata e sotto c’è la frase che senti.'],
-      ['Ascolta fino a fine paragrafo', 'La frase sotto cambia nella pausa, prima che la voce riparta. Figura e tasti restano fermi. Nessuna parola mangiata. Alla fine la figura rientra.'],
+      ['iPad in orizzontale: apri la lezione e tocca «Ascolta»', 'Alla «Figura 1.5» si apre la figura grande, con la lezione sfocata dietro e sotto la frase che senti. Guarda se la voce si ferma, salta o mangia una parola.'],
+      ['Chiudi, scegli l’altra pausa (300 invece di 500) e riascolta', 'Dimmi quale delle due senti più naturale.'],
+      ['Chiudi, apri «Tempi misurati» in fondo, tocca «Copia» e incolla in chat', 'Aggiungi se la voce si è fermata e quale pausa preferisci.'],
+    ].map(([fai, vedi]) => h('li', null, h('b', null, fai), h('br'), vedi))),
+    h('details', null, h('summary', null, 'Se vuoi provare altro'), h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '12px 0 0' } }, ...[
       ['Con la figura aperta, tocca «Didascalia», poi «Pausa» e «Riprendi» nella barra di Wind', 'Al posto della frase compare la didascalia. La barra resta nitida e risponde.'],
       ['Tocca «Avanti»: Il riflesso', 'La Figura 1.7 è alta. Nello stesso paragrafo arriva la 1.8, quadrata: la prima si chiude e si apre l’altra, mai due insieme.'],
       ['Tocca «Avanti»: Fibre veloci e fibre lente', 'Dopo la prima frase ne arriva una molto lunga. Se non ci sta tutta sfuma in basso e si scorre col dito.'],
       ['Riaprila toccando il nome «Figura 1.6», poi tocca la figura', 'Si apre a tutto schermo e si ingrandisce con due dita. «Apri nel libro» è a sinistra, accanto a «p. 6».'],
       ['Gira l’iPad in verticale e ripeti il primo concetto', 'La figura prende tutta la larghezza.'],
-      ['Torna qui, scegli l’altra pausa e riascolta il primo concetto', 'Dimmi quale delle due senti più naturale.'],
-    ].map(([fai, vedi]) => h('li', null, h('b', null, fai), h('br'), 'Che cosa succede: ' + vedi))),
+    ].map(([fai, vedi]) => h('li', null, h('b', null, fai), h('br'), 'Che cosa succede: ' + vedi)))),
     h('p', { style: { margin: '0' } }, 'Se un passo va diversamente, scrivi in chat il suo numero e cosa hai visto.'),
     h('div', { role: 'radiogroup', 'aria-label': 'Pausa fra due frasi', style: { display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' } }, h('b', null, 'Pausa fra due frasi:'), ...[500, 300].map(x => h('button.btn.neutro.pausa-prova', { type: 'button', role: 'radio', 'aria-checked': String(x === tra), onclick: e => { tra = x; nota('pausa scelta: ' + x + ' ms'); document.querySelectorAll('.pausa-prova').forEach(b => { b.setAttribute('aria-checked', String(b === e.currentTarget)); b.textContent = b.textContent.replace('✓ ', ''); }); e.currentTarget.prepend('✓ '); } }, (x === tra ? '✓ ' : '') + (x === 500 ? 'mezzo secondo' : 'più breve (0,3 s)')))),
     dice, apri, h('p', { style: { margin: '0' } }, 'Dopo la lezione, un’ultima cosa: tocca «Misura la voce» e aspetta 25 secondi. Sentirai frasi che si interrompono: è giusto così. Poi copia i tempi e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: e => void misuraVoce(e.currentTarget) }, 'Misura la voce'), h('details', null, h('summary', null, 'Tempi misurati'), h('p.tenue.piccolo', null, 'Restano su questo dispositivo. Servono a capire se la voce si taglia: copiali e incollali in chat.'), h('button.btn.neutro', { type: 'button', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(elenco.textContent); b.textContent = 'Copiati'; } catch { getSelection().selectAllChildren(elenco); b.textContent = 'Selezionati: copiali a mano'; } } }, 'Copia'), elenco));
