@@ -164,3 +164,6 @@
 
 ## 21:29Z
 - 21:29Z C: 60 storie su 60. Codice a E. Uscita domani, non stanotte.
+
+## 22:05Z
+- 22:05Z C: unione locale, un guasto con 0 ore trovato e corretto. Aspetta i ritocchi di E.
