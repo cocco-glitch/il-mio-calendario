@@ -11,3 +11,6 @@
 
 ## 10:30Z
 - 10:30Z F: acc9f15c N79, le domande della lezione solo su ciò che è spiegato. In spinta. 24/24, 6 rotture su 6 viste, 20 prove verdi sulla versione finale.
+
+## 10:49Z
+- 10:48Z F: prima spinta di N79 fermata dal pre-push, 2 rossi corretti, seconda in corso con 8d7f0e8c. Unione N79 + N83 provata. B: via alle formule a schermo.
