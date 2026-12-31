@@ -87,3 +87,6 @@
 
 ## 15:04Z
 - 15:04Z A: ff131f6f, controlli in corso, poi D ricontrolla. Nessun token.
+
+## 15:15Z
+- 15:15Z A: 42c86893, otto strade chiuse in un colpo, nessuna domanda normale peggiorata. Controlli in corso, poi D. Nessun token.
