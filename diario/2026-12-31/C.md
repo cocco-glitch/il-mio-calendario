@@ -136,3 +136,6 @@
 
 ## 19:36Z
 - 19:35Z CI verde su 2ff08f7f, spinta in corso. 19:36Z C: 3868363b pronta in locale per domani.
+
+## 19:52Z
+- 19:52Z C: 94f365d6. D segnala N91: carte che spariscono dal mazzo dopo «(altra versione)», recuperabili.
