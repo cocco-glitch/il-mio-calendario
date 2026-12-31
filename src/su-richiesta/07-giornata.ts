@@ -12,7 +12,7 @@ const PreparaGiornata = (() => {
   const quote = (l: UnitaPianoCoda[], i = 2) => PianificazioneQuiz.calcola({ modalita: 'auto', intensita: i as 1 | 2 | 3, microstep: l.map(u => u.micro) }).perMicrostep;
   /** Quanto costa: la stessa riga qui e in «Crea» (N75.1). */
   function testoStima(q: number): string {
-    const s = CodaQuizUI.stimaLavoro(q), ore = s ? Math.floor(s.minuti / 60) : 0;
+    const s = typeof CodaQuizUI === 'undefined' ? null : CodaQuizUI.stimaLavoro(q), ore = s ? Math.floor(s.minuti / 60) : 0;
     return !q ? '' : s ?
         'Stima dai tuoi ultimi quiz: ' + plurale(s.richieste, 'richiesta', 'richieste') + ', ' + (ore ? ore + ' h ' : '') + (s.minuti % 60 || !ore ? s.minuti % 60 + ' min' : '')
         + (s.token ? ', ' + (s.token >= 1e6 ? (s.token / 1e6).toFixed(1).replace('.', ',') + ' milioni di' : Math.max(1, Math.round(s.token / 1e3)) + ' mila') + ' token' : '') : 'Almeno ' + Math.ceil(q / LOTTO_DOMANDE) * 2 + ' richieste all’AI. Il tempo lo stimo dopo le prime 10 domande.';
@@ -21,7 +21,7 @@ const PreparaGiornata = (() => {
   async function apri(pianoId: string, quando?: 'oggi' | 'domani' | string[]): Promise<void> {
     await caricaStrumentiQuiz();
     // N75.1: nel layout nuovo Quiz e Flashcard stanno in alto, gli stessi tasti di «Crea» con la stessa memoria; se il pezzo non arriva resta la casella
-    const nuovo = !!rami() && await caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => true, () => false), conCarte = () => nuovo ? CreaRami.cosa().carte : carte.checked;
+    const nuovo = rami() ? await caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => CreaRami, () => null) : null, conCarte = () => nuovo ? nuovo.cosa().carte : carte.checked;
     const p = Studio.pkPiani().find(x => x.id === pianoId) as unknown as PkPianoAI | undefined;
     if (!p) { avviso('Piano non trovato.'); return; }
     const lista = argomenti(p).filter(u => u.micro.pagine0 || u.micro.fileId || u.primaData);
@@ -77,7 +77,7 @@ const PreparaGiornata = (() => {
       lista.length ? null : h('p.tenue', null, 'Questo piano non ha argomenti con pagine: i quiz nascono dalle pagine del libro.'));
     [carte, intensita].forEach(x => x.addEventListener('change', sinc));
     const corpo = h('div.gg', { 'data-giornata': '' },
-      nuovo ? CreaRami.tasti(sinc) : h('p.tenue.piccolo', null, 'Scegli le giornate o i singoli argomenti: preparo i quiz dalle pagine del libro e, se vuoi, le flashcard dalle domande pronte.'),
+      nuovo ? nuovo.tasti(sinc) : h('p.tenue.piccolo', null, 'Scegli le giornate o i singoli argomenti: preparo i quiz dalle pagine del libro e, se vuoi, le flashcard dalle domande pronte.'),
       elenco, nuovo ? h('div.gg-cosa', null, intensita, completa) : null,
       // la barra in fondo resta in vista: cosa preparo (flashcard, quantità), riepilogo e un solo «Genera»
       h('div.gg-piede', { 'data-giornata-piede': '' }, nuovo ? null : h('div.gg-cosa', null, h('label.chip', null, carte, ' Flashcard'), intensita, completa), h('div.gg-va', null, h('div.gg-conto', null, riepilogo, stima), genera)));

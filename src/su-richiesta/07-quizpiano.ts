@@ -123,6 +123,7 @@ const QuizPiano = (() => {
   const perArgomento = (t: string, nome?: string) => con({ t, mat: '', nome });
   function con(c: CtxQuizPiano): void {
     if (rami()) { if (typeof CreaRami === 'undefined') { void caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => con(c), (e: Error) => avviso(e.message)); return; } CreaRami.stili(); }
+    const R = rami() && typeof CreaRami !== 'undefined' ? CreaRami : null;
     const PIU: [string, string][] = rami() ? [['+', 'Aggiungi un PDF…']] : [];
     const { p, v, mat } = c, corpo = h('div.modulo.crea.qp');
     const stato = h('div.tenue.piccolo', { role: 'status', 'aria-live': 'polite' });
@@ -134,7 +135,8 @@ const QuizPiano = (() => {
     // U-074: niente materia «Studio» d'ufficio: quella del piano, poi quella del libro delle pagine scelte; vuota = la sceglie lo studente
     const diLibro = (f?: FonteQuizPiano) => { const l = f && Stato.tutti<LibroRec>('libro').find(x => !x.deleted && (x.pdf || []).some(d => d.id && f.tratti.some(t => t.id === d.id))); return l ? nomeMateria(l.materia) || l.materia || l.nome : ''; };
     const base = (f?: FonteQuizPiano) => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || diLibro(f) });
-    const primo = (ls: LibroRec[]) => (ls.find(l => l.id === c.libro) || ls[0]).id;
+    // N75.1: nel layout nuovo si riparte dall'ultimo libro usato su questo dispositivo, e fino a 4 libri si vedono tutti (un tocco invece di due)
+    const primo = (ls: LibroRec[]) => (ls.find(l => l.id === c.libro) || R && ls.find(l => l.id === localStorage.getItem('imc-crea-libro')) || ls[0]).id;
     const pagine = (f: FonteQuizPiano) => f.tratti.map(x => x.nome + ' ' + pagTesto(x.da, x.a)).join(' + ');
 
     function inizio(): void {
@@ -191,7 +193,8 @@ const QuizPiano = (() => {
       const sel = selettore(ls.map(l => [l.id, nomiLibri(ls)(l)] as [string, string]).concat(PIU), primo(ls), () => { sel.value === '+' ? aggiungi() : via(); });
       const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => via() }) as HTMLInputElement;
       const vicini = h('div'), via = () => { nota.textContent = ''; svuota(vicini); disegna(); };
-      const riga1 = (l: LibroRec, i: number, nome = '') => { const x = l.indice![i]; return voce(x.capitolo + nome, pagineArgomento(l.indice!, i, IndiceArgomenti.fine(l.indice!, i), l), () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f);
+      const libri = R && ls.length > 1 && ls.length < 5 ? h('div.chips', { role: 'group', 'aria-label': 'Libro' }, [...sel.options].map(o => h('button.chip', { type: 'button', value: o.value, style: { minHeight: '44px' }, onclick: () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); } }, o.text))) : null;
+      const riga1 = (l: LibroRec, i: number, nome = '') => { const x = l.indice![i]; return voce(x.capitolo + nome, pagineArgomento(l.indice!, i, IndiceArgomenti.fine(l.indice!, i), l), () => prova(async () => { stato.textContent = ''; if (R) localStorage.setItem('imc-crea-libro', l.id); const f = await conMappa(l, i); if (f) conferma(f);
         // R3: niente più «riprova» che riporta alla stessa domanda: si passa alle pagine scelte a mano, con lo stesso libro
         else { manuale(l.id); stato.textContent = 'Non trovo nel PDF le pagine di «' + x.capitolo + '»: scrivi da quale a quale pagina.'; } })); };
       // N74.a: capitolo sicuro → già cercato, nel suo libro; se no i più vicini in alto e sotto l'indice intero, mai una riga sola che può essere sbagliata
@@ -202,7 +205,7 @@ const QuizPiano = (() => {
           : 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice o cerca un’altra parola.';
         if (!sicuro && v.length) vicini.append(h('div.gruppo.qp-indice.qp-vicini', null, v.slice(0, 4).map(x => riga1(x.l, x.i, ls.length > 1 ? ' · ' + dove(x.l) : '')))); }
       function disegna(): void {
-        const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
+        const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value); libri?.querySelectorAll('button').forEach(b => { const s = b.value === l.id; b.classList.toggle('attivo', s); b.setAttribute('aria-pressed', String(s)); });
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
         lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q))
           .sort((a, b) => +(nq(nudo(b.x.capitolo)) === q) - +(nq(nudo(a.x.capitolo)) === q)).map(({ i }) => riga1(l, i)));
@@ -210,7 +213,7 @@ const QuizPiano = (() => {
         if (q && rami() && !lista.querySelector('.voce-lista')) lista.append(...IndiceArgomenti.vicini(cerca.value, ls).v.slice(0, 4).map(x => riga1(x.l, x.i, ls.length > 1 ? ' · ' + nomiLibri(ls)(x.l) : '')));
         if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
-      corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, vicini, lista, stato); disegna();
+      corpo.append(indietro(), libri || h('div.gruppo', null, riga('Libro', sel)), nota, cerca, vicini, lista, stato); disegna();
     }
     function manuale(scelto?: string): void {
       const ls = libriDi(mat); if (!ls.length) { aggiungi(); return; }
@@ -270,9 +273,9 @@ const QuizPiano = (() => {
         fg.chiudi();
         if (scrivo || !ai) { CreaQuiz.leggero({ titolo: tit, testo: t, ...base(f) }); return; }
         const mcq = Math.round(q * 2 / 3), nAbb = Math.min(mcq, +col.value), nNum = Math.min(mcq - nAbb, +prob.value), b = base(f);
-        void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq - nAbb - nNum, nFill: q - mcq, nAbb, nNum, carte: !!rami() && CreaRami.cosa().carte, minuti: v && (v as VocePianoAI).min });
+        void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq - nAbb - nNum, nFill: q - mcq, nAbb, nNum, carte: !!R && R.cosa().carte, minuti: v && (v as VocePianoAI).min });
       });
-      if (ai && rami()) corpo.append(CreaRami.tasti(() => { /* vale al «Genera» */ }));
+      if (ai && R) corpo.append(R.tasti(() => { /* vale al «Genera» */ }));
       corpo.append(indietro(parti), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo),
         h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))),
         h('div.gruppo', null, riga('Domande', n), ai ? riga('Di cui Collegamento', col) : null, ai ? riga('Di cui con calcolo', prob) : null),
