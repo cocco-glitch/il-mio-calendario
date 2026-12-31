@@ -152,3 +152,6 @@
 
 ## 18:02Z
 - 18:02Z D: 80 su 80, solo se la stessa lezione è nata su due dispositivi. A C come prima cosa, N89.
+
+## 18:06Z
+- 18:06Z D: «Crea» verificata online, aeb10a75 sì se la CI è verde, 18 domande per Wind consegnate, soglie per la risposta persa fissate.
