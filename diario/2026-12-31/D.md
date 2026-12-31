@@ -62,3 +62,6 @@
 
 ## 11:40Z
 - 11:40Z D: Wind promosso a 0 token. B rimanda la spesa: la previsione è sotto soglia di poco, prima si cura.
+
+## 11:43Z
+- 11:43Z D: la previsione era troppo pessimista per un difetto suo. Si cura prima il taglio delle pagine, poi si chiede il primo stadio.
