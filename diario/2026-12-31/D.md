@@ -240,3 +240,6 @@
 
 ## 22:39Z
 - 22:39Z D: confronto accettato. La schermata deve dire quale taglio dei ripassi sta usando.
+
+## 22:49Z
+- 22:49Z D: «in parte» e taglio dei ripassi vanno bene. Domattina misura la testa di C coi suoi semi (h su 200 piani).
