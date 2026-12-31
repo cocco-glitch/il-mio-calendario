@@ -157,5 +157,34 @@ const IndiceArgomenti = (() => {
     const cifre = (p: PaginaStampata) => /^\d+$/.test(String(p)), a = indice[i - 1], b = indice[i + 1];
     return a && b && cifre(a.pagina) === cifre(b.pagina) && cifre(a.pagina) !== cifre(t) ? 'Gli argomenti vicini hanno pagine in ' + (cifre(t) ? 'romani' : 'cifre') + ': scrivila così.' : '';
   }
-  return { scegli, daTesto, fine, vecchio, controlla, controllaPagina };
+  // N74.a (31/12): argomento del piano → capitoli, in tutti i libri. Non contano le parole vuote (italiano e inglese) né quelle di sola forma di un
+  // libro o di un piano: «Ripasso: DNA» proponeva solo «Ripasso di algebra». Contano le sigle, anche di 2 lettere, e la lettera che distingue («Epatite B»).
+  const VUOTE = 'the of and to in on for with from by an or is are how what why when who which as its at into about ripasso ripassare riepilogo capitolo parte lezione unita modulo sezione introduzione quiz review summary chapter part lesson unit module section introduction overview'.split(' ');
+  /** Servizio o argomento secondo il titolo («Domande sul DNA», «La domanda»; «è stato», «Lo Stato»): pesano poco, ma non zero. */
+  const MEZZE = 'esercizio domanda studio generale argomento esame exercise question study topic exam stato era essere sé'.split(' '), mezza = (w: string) => MEZZE.some(v => stessa(v, w));
+  /** Stessa parola a meno della desinenza («enzima/enzimi», «proteica/proteiche», «memory/memories»); «neurone» e «neurosi» no. */
+  const stessa = (a: string, b: string) => { const i = comune(a, b), f = /^([aeioy]|h[ei]|e?s|ies)?$/; return a === b || i > 2 && f.test(a.slice(i)) && f.test(b.slice(i)); };
+  const comune = (a: string, b: string) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+  /** Grafia comune a italiano e inglese: «sintesi/synthesis», «ipotesi/hypothesis», «psicologia/psychology». */
+  const grafia = (w: string) => w.replace(/y/g, 'i').replace(/ph/g, 'f').replace(/([tcr])h/g, '$1').replace(/^h/, '').replace(/k/g, 'c');
+  /** Parole piene. Sigla uguale a una parola vuota («AI») o lettera sola («B»): solo se maiuscola in un titolo che non lo è tutto, con un # davanti. */
+  const piene = (t: string) => { const alto = / /.test(t.trim()) && t === t.toUpperCase();
+    return [...new Set((t.replace(/ · L\d.*$|\p{L}{1,5}['’](?=\p{L}\p{L})/gu, ' ').match(/\p{L}[\p{L}\d]*|\d{3,}/gu) || []).flatMap((w, i) => { const n = norm(w), una = n.length < 2, vuota = Locale.STOP.has(n) || VUOTE.some(v => stessa(v, n));
+      return !una && !vuota || mezza(w.toLowerCase()) ? [n] : !alto && w === w.toUpperCase() && !(una && vuota && !i) ? ['#' + n] : []; }))]; };
+  /** I capitoli dal più vicino: prima il titolo identico, poi chi ha tutte le parole dell'argomento (o è fatto solo di parole sue, almeno due), poi gli altri.
+   *  `sicuro` = titolo identico (tolti numero, maiuscole, accenti e punteggiatura) e unico in tutti i libri. Vale metà una parola simile o una sigla
+   *  dalle iniziali («CNS» → «Central Nervous System»). */
+  function vicini(argomento: string, ls: LibroRec[]): { sicuro: boolean; v: { l: LibroRec; i: number }[] } {
+    const nudo = (t: string) => norm(t).replace(/^[\s\d.]+|[^\p{L}\d]+/gu, ' ').trim(), a = piene(argomento), t = nudo(argomento), sigle: string[] = (argomento.match(/\p{Lu}{3,}/gu) || []).map(norm);
+    const c = ls.flatMap(l => (l.indice || []).map((x, i) => ({ l, i, p: piene(x.capitolo), u: nudo(x.capitolo) === t, s: 0, g: 0 })));
+    const piena = a.map(w => !mezza(w) && w !== 'se'), servono = piena.filter(Boolean).length || a.length;   // «Domande sul DNA»: basta «DNA»; «La domanda»: serve lei
+    const peso = a.map((w, k) => (piena[k] ? 1 : .3) * Math.log(1 + c.length / (c.filter(x => x.p.some(y => stessa(y, w))).length || 1)));
+    const simili = (x: string, w: string) => { const y = grafia(x), z = grafia(w), k = comune(y, z), m = Math.min(y.length, z.length); return k > 3 && (k === m || k > 4 && k / m >= .7); };
+    for (const x of c) { let n = 0, m = 0; const iniz = x.p.map(w => w[0]).join('');
+      a.forEach((w, k) => { if (x.p.some(y => stessa(y, w))) { m++; if (piena[k] || servono === a.length) n++; x.s += peso[k] * (x.p.includes(w) ? 1 : .98); } else if (x.p.some(y => simili(y, w)) || sigle.includes(w) && iniz.includes(w)) x.s += peso[k] / 2; });
+      x.g = x.u ? 2 : +(n > 0 && (n === servono || m > 1 && m === x.p.length)); }
+    const v = c.filter(x => x.s || x.u).sort((x, y) => y.g - x.g || y.s - x.s || x.p.length - y.p.length);
+    return { sicuro: !!v[0] && v[0].u && !(v[1] && v[1].u), v };
+  }
+  return { scegli, vicini, daTesto, fine, vecchio, controlla, controllaPagina };
 })();
