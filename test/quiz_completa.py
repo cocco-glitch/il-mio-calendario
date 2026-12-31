@@ -140,7 +140,8 @@ if __name__ == '__main__':
     ok('richieste all’AI' in t and 'Stima dai' not in t and g.locator('.gg-va .btn').inner_text() == 'Genera', 'senza misure non inventa il tempo', t)
     g.context.close()
     # 5b. due dispositivi con lo stesso Drive: prima uno dopo l'altro (niente rifatto), poi insieme senza rete fra loro (niente perso)
-    AVVIA = """async ([pid, chi, lotti]) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48));
+    # la ripresa automatica dell'app è spenta: prendeva un lavoro in attesa senza passare da `chiama`, e la prova contava un argomento mai fatto
+    AVVIA = """async ([pid, chi, lotti]) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); CodaQuizUI.prosegui = async () => undefined; IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48));
       if (!window.__m) { __m = mockCervello({ modello: 'mock-ok' }); window.__chiamate = 0; localStorage.setItem('_mockCervello', chi === 'a' ? '3000' : '7000'); } const chiama = async (x, o) => { __chiamate++; if (window.__lento) await new Promise(z => setTimeout(z, __lento)); return __m(x, o || {}); };
       const p = Studio.pkPiani().find(x => x.id === pid), L = PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, pid)), q = PianificazioneQuiz.calcola({ modalita: 'auto', intensita: 2, microstep: L.map(u => u.micro) }), acc = CodaQuiz.accountAttuale();
       const T = 'La membrana cellulare contiene un doppio strato di fosfolipidi con proteine di trasporto selettivo.\\n\\nIl trasporto attivo usa ATP per spostare ioni contro gradiente.', n0 = __chiamate;
@@ -170,6 +171,43 @@ if __name__ == '__main__':
     for x in (A, B): x.wait_for_function('() => window.__fine', timeout=90000)
     for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
     ok(tot <= len(tutte(A)) <= tot + 6 and L(A) == L(B) and [x.evaluate('() => __fine') for x in (A, B)] == [1, 1], 'nello stesso momento, chiamate lente: al massimo un gruppo in più (%d su %d)' % (len(tutte(A)), tot), [len(tutte(A)), len(tutte(B)), A.evaluate('() => __fine'), B.evaluate('() => __fine')]); A.context.close(); B.context.close()
+    # 5b4. (misura di D, 31/12: 9 in più) più argomenti: la risposta dell'AI arriva su B quando A ha già finito quell'argomento. Si riconta prima di salvare, argomento per argomento
+    GRUPPO = """async ([pid, chi, fermo, uid]) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); CodaQuizUI.prosegui = async () => undefined; IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48));
+      const acc = CodaQuiz.accountAttuale(); if (!window.__m) { __m = mockCervello({ modello: 'mock-ok' }); localStorage.setItem('_mockCervello', chi === 'a' ? '3000' : '7000');
+        const p = Studio.pkPiani().find(x => x.id === pid), L = PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, pid)), q = PianificazioneQuiz.calcola({ modalita: 'auto', intensita: 2, microstep: L.map(u => u.micro) });
+        await CodaQuizRunner.creaPianoDaTesto(acc, 'La membrana cellulare contiene un doppio strato di fosfolipidi con proteine di trasporto selettivo.\\n\\nIl trasporto attivo usa ATP per spostare ioni contro gradiente.', { quantita: 1, materia: 'Biologia', argomento: 'Argomento 1', step: '1', pianoId: pid }, q); }
+      window.__ferma = fermo; window.__attende = 0; window.__esito = null; const chiama = async (x, o) => { while (window.__ferma) { __attende = 1; await new Promise(z => setTimeout(z, 50)); } return __m(x, o || {}); };
+      const soloLavori = (await CodaQuiz.lista(acc)).filter(l => l.specifica.microstep === uid).map(l => l.id), vai = async () => { for (let i = 0; i < 40; i++) { const x = await CodaQuizRunner.avanza(acc, undefined, { chiama, soloLavori }); if (fermo || x.esito !== 'checkpoint') { await Stato.scritto(); return __esito = [x.esito, x.lavoro && x.lavoro.stato, x.errore || '']; } } return __esito = ['troppi']; };
+      if (fermo) { void vai().catch(e => { __esito = [String(e)]; }); return 0; } return await vai(); }"""
+    CODA = "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).map(l => l.stato)"
+    def coppia(n):
+        drv = Drive(); A = dispositivo(b, BASE, drv); B = dispositivo(b, BASE, drv, 1); a_mano(A); a_mano(B)
+        for x in (A, B): x.evaluate(MOCK_CERVELLO); x.on('pageerror', lambda e: ok(False, 'errore di pagina', str(e)))
+        sync(A); r = A.evaluate(CREA, [n, 1, None]); sync(A); sync(B); return drv, A, B, r['id'], r['serve']
+    def fine(A, B, pid, serve):
+        for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
+        q = L(A); return {u: len(q.get(u, [])) - v for u, v in serve.items()}, q == L(B)
+    for n in (2, 3):
+        drv, A, B, pid, serve = coppia(n); esiti = []
+        for u in serve:   # l'ordine della coda cambia da un dispositivo all'altro: qui lavorano sullo stesso argomento
+            B.evaluate(GRUPPO, [pid, 'b', True, u]); B.wait_for_function('() => window.__attende'); esiti.append(A.evaluate(GRUPPO, [pid, 'a', False, u])[0]); sync(A)
+            B.evaluate('() => { window.__ferma = false; }'); B.wait_for_function('() => window.__esito', timeout=40000); esiti.append(B.evaluate('() => __esito')[:2])
+        piu, uguali = fine(A, B, pid, serve)
+        ok(set(piu.values()) == {0} and uguali, '%d argomenti, risposta arrivata ad argomento già finito: 0 in più per argomento, %d in tutto' % (n, sum(piu.values())), [piu, uguali, esiti])
+        ok(esiti == ['completato', ['completato', 'completato']] * n and set(B.evaluate(CODA)) == {'completato'}, '%d argomenti: il gruppo tolto non è a vuoto, il lavoro si chiude completo' % n, [esiti, B.evaluate(CODA)]); A.context.close(); B.context.close()
+    # la sincronizzazione non riesce proprio lì: si salva col conto di prima, niente si perde
+    drv, A, B, pid, serve = coppia(2); prima = len(tutte(B)); B.evaluate(GRUPPO, [pid, 'b', True, next(iter(serve))]); B.wait_for_function('() => window.__attende'); drv.prima = lambda m, u, c: (500, '{}')
+    B.evaluate('() => { window.__ferma = false; }'); B.wait_for_function('() => window.__esito', timeout=60000); dopo = L(B); drv.prima = None; n3 = sum(map(len, dopo.values())); esito = B.evaluate('() => __esito')
+    ok(n3 > prima and esito[0] == 'checkpoint', 'sincronizzazione fallita prima di salvare: il gruppo si salva lo stesso (da %d a %d)' % (prima, n3), esito)
+    piu, uguali = fine(A, B, pid, serve); ids = {d[0] for d in tutte(A)}; ok(uguali and all(d[0] in ids for v in dopo.values() for d in v), 'poi Drive torna: tutte arrivano anche all’altro', [piu, uguali]); A.context.close(); B.context.close()
+    # liberi, nello stesso momento e con chiamate lente: può restare solo il gruppo (fino a 6) che i due stanno salvando insieme
+    for n in (2, 3):
+        drv, A, B, pid, serve = coppia(n)
+        for x in (A, B): x.evaluate('() => { window.__lento = 1200; }')
+        A.evaluate(PARTI, [pid, 'a', 0]); A.wait_for_function('() => __chiamate > 1'); B.evaluate(PARTI, [pid, 'b', 0])
+        for x in (A, B): x.wait_for_function('() => window.__fine', timeout=240000)
+        piu, uguali = fine(A, B, pid, serve); print('  NUMERI liberi %d argomenti: in più %s, totale %d' % (n, list(piu.values()), sum(piu.values())))
+        ok(uguali and all(0 <= v <= 6 for v in piu.values()), '%d argomenti nello stesso momento: al massimo un gruppo in più per argomento' % n, [piu, uguali]); A.context.close(); B.context.close()
     # 5c. Drive fermo prima di partire (scaduto, errore, muto): avviso e nessuna chiamata senza un tocco; fermo a metà: lo dice e continua
     drv = Drive(); A = dispositivo(b, BASE, drv); a_mano(A); A.evaluate(MOCK_CERVELLO); sync(A); pid = A.evaluate(CREA, [2, 7, None])['id']; sync(A)
     for come, js in (('errore', "Drive.sincronizza = async () => { Drive.cambia('errore', 'prova'); }"), ('accesso scaduto', "Drive.sincronizza = async () => { Drive.cambia('attesa', 'prova'); }"), ('nessuna risposta', "Drive.sincronizza = () => { Drive.cambia('incorso'); return new Promise(() => {}); }")):
@@ -185,7 +223,7 @@ if __name__ == '__main__':
         A.evaluate('() => { window.__p = null; ' + js + ' void CodaQuizUI.puoPartire().then(x => { window.__p = x; }); }'); ok(attesa(lambda: A.wait_for_function('() => window.__p !== null', timeout=8000)) and A.evaluate('() => window.__p') is True and not A.locator('.dialogo').count(), 'sync %s al tocco: parte senza avviso' % come)
         A.evaluate("() => document.querySelectorAll('.dialogo-sfondo').forEach(x => x.remove())")
     A.evaluate("() => { Drive.sincronizza = async () => { Drive.stato.ultimoSync = Date.now(); Drive.cambia('ok'); }; IA.pianificaBudgetCaratteri = async () => ({ caratteri: 30000 }); IA.budgetComune = async () => null; window.__lento = 150; }"); A.locator('.gg-va .btn').click(); A.wait_for_function("() => __chiamate > 1"); prima = A.inner_text('[data-avanzamento] .msg2')
-    A.evaluate("() => Drive.cambia('errore', 'prova')"); dice = attesa(lambda: A.wait_for_function("() => /Non riesco a sincronizzare: se generi anche/.test(document.querySelector('[data-avanzamento] .msg2')?.textContent || '')", timeout=8000))
+    A.evaluate("() => { Drive.sincronizza = async () => { Drive.cambia('errore', 'prova'); }; Drive.cambia('errore', 'prova'); }"); dice = attesa(lambda: A.wait_for_function("() => /Non riesco a sincronizzare: se generi anche/.test(document.querySelector('[data-avanzamento] .msg2')?.textContent || '')", timeout=8000))
     fin = attesa(lambda: attendi_async(A, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).every(l => l.stato === 'completato' && l.specifica.quantita > 7)", None, 60000)); ok('sincronizzare' not in prima and dice and fin, 'Drive fermo a metà: lo dice a schermo e finisce', [prima, dice, fin]); A.context.close()
     drv = Drive(); A = dispositivo(b, BASE, drv); B = dispositivo(b, BASE, drv, 1); a_mano(A); a_mano(B)
     for x in (A, B): x.evaluate(MOCK_CERVELLO)
