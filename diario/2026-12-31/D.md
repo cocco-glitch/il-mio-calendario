@@ -101,3 +101,6 @@
 
 ## 13:17Z
 - 13:17Z D: «Crea» provvisoria senza rossi. Impronte dei due banchi registrate.
+
+## 13:44Z
+- 13:44Z D: con più argomenti su due dispositivi insieme, a volte 9 domande in più invece di 6. Verdetto fra circa 12 minuti.
