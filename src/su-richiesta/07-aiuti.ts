@@ -41,7 +41,7 @@ const Aiuti = (() => {
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe stanno qui, prima degli appunti. Tieni premuta una mappa per portarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre da sé, un dito la toglie. Se non hai sentito un paragrafo, non è segnato letto.'
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre grande da sé, sulla lezione sfocata, con sotto la frase che senti; «Didascalia» mostra quella del libro, un tocco fuori la chiude. Se non hai sentito un paragrafo, non è segnato letto.'
       + ' Tocca il nome di una figura per aprirla tu; quelle non nominate sono in fondo, in «Altre figure». Se il ritaglio non riesce vedi la pagina intera.'
       + ' La barra (o ‹ ›) cambia paragrafo; Pausa riprende dalla stessa frase. In Claude «Accendi l’audio»: tocca l’icona accanto; «Preparo la voce…»: aspetta; «Riprendi»: si è fermata. Tieni premuto per voce (poi la lezione riparte da sé), velocità e, su iPhone e iPad, evidenziatore per frase.' },
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
@@ -195,6 +195,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-31', 'Nella lezione la figura di cui parla Wind si apre grande, sulla lezione sfocata, con sotto la frase che senti. Tocca «Didascalia» per leggere quella del libro.', ['ascolta', 'lezione']],
     ['2026-12-28', 'Se la memoria è piena e una lezione audio non si salva, l\'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».', ['apstrumenti']],
     ['2026-12-28', 'Se una modifica non si salva, l\'avviso ora dice di non chiudere l\'app.', ['copie']],
     ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']],
@@ -206,7 +207,6 @@ const Aiuti = (() => {
     ['2026-12-27', 'Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.', ['ricalcola', 'quizstrumenti']],
     ['2026-12-27', 'Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.', ['ricalcola', 'paigradini']],
     ['2026-12-27', 'Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.', ['agendaoggi', 'adesso', 'oggipiega']],
-    ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

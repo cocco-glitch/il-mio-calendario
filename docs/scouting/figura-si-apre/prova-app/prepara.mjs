@@ -29,6 +29,11 @@ const PAG = [
     dis: [linea([[40, 235], [380, 235]], ROSA, 5), ...[52, 120, 188, 256, 324].map(x => rett(x, 227, 54, 16, GIALLO)), ...[113, 181, 249, 317].map(x => cerchio(x, 235, 4, BLU)), ...[113, 181, 249].map(x => freccia(x, 256, x + 62, 256)), T(92, 264, 'nodo', 9), T(330, 252, 'guaina', 9)] },
   { titolo: 'Fibre veloci e fibre lente', testo: ['Un nervo contiene fibre di spessore diverso. Quelle spesse e con', 'la mielina sono le pi\u00f9 veloci; quelle sottili, senza mielina,', 'sono le pi\u00f9 lente e portano una parte del dolore e del caldo.'], dida: 'Figura 1.6 Tre fibre tagliate di traverso',
     dis: [cerchio(110, 320, 52, GIALLO), cerchio(110, 320, 34, ROSA), cerchio(230, 320, 32, GIALLO), cerchio(230, 320, 22, ROSA), cerchio(330, 320, 10, ROSA), T(70, 250, 'spessa, veloce', 9), T(205, 270, 'media', 9), T(290, 292, 'sottile, lenta', 9)] },
+  // N85 (31/12): una alta e una quadrata, nello stesso paragrafo
+  { titolo: 'Il riflesso', testo: ['Un riflesso parte da uno stimolo e arriva al muscolo passando', 'dal midollo spinale, senza aspettare il cervello.'], dida: 'Figura 1.7 La strada di un riflesso, dallo stimolo al muscolo',
+    dis: ['stimolo', 'recettore', 'neurone sensitivo', 'midollo spinale', 'muscolo'].flatMap((t, i) => [rett(150, 422 - i * 50, 120, 28, [GIALLO, ROSA, BLU, VERDE, ROSA][i]), T(162, 432 - i * 50, t, 9), ...(i < 4 ? [freccia(210, 420 - i * 50, 210, 402 - i * 50)] : [])]) },
+  { titolo: 'La forza della risposta', testo: ['Se lo stimolo cresce, cresce anche la risposta del muscolo,', 'ma solo fino a un massimo.'], dida: 'Figura 1.8 Stimolo e risposta',
+    dis: [linea([[110, 230], [110, 440]], GRIGIO, 1.5), linea([[110, 230], [320, 230]], GRIGIO, 1.5), linea([[110, 234], [150, 240], [180, 262], [205, 320], [230, 382], [260, 412], [315, 420]], ROSA, 4), ...[[150, 240], [205, 320], [260, 412]].map(p => cerchio(...p, 4, BLU)), T(120, 432, 'risposta', 9), T(270, 236, 'stimolo', 9), T(268, 398, 'massimo', 9)] },
 ];
 const ogg = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${PAG.map((_, i) => 5 + 2 * i + ' 0 R').join(' ')}] /Count ${PAG.length} >>`,
   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];

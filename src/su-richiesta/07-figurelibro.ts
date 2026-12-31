@@ -151,14 +151,18 @@ const FigureLibro = (() => {
   /** Figure trovate nella pagina n del libro (null: PDF assente). */
   const diPagina = (lib: LibroRec, n: number) => PaginaLibro.una('f|', lib, n, async q => trova(await q.doc.getPage(q.n), Locale.didascalia)).catch(() => null);
 
+  /** Didascalia su più righe: «te- trossido» torna una parola, «cis- trans» tiene il trattino. Decide il libro (`pp`): vale la forma che usa altrove, prima quella col
+   *  trattino. Se non c'è nessuna delle due non si tocca: così «pre- e post-» resta com'è. */
+  const cuci = (d: string, pp: PagLz[]) => d.replace(/(\p{L}{2,})- (\p{L}+)/gu, (t, a, b) => [a + '-' + b, a + b].find(w => pp.some(p => RegExp('(?<!\\p{L})' + w + '(?!\\p{L})', 'iu').test(p.testo))) || t);
+
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
    *  libro). Didascalia nel testo ma figura non trovata: la fascia della pagina (voce 128) o, se nella pagina se ne trova un'altra,
    *  la pagina intera (24/12: prima spariva; la fascia poteva mostrare l'altra). Non se quel nome ha già una figura trovata: è una frase che comincia con «Table 2. …». */
-  async function delConcetto(lib: LibroRec, pagine: PagLz[]): Promise<FigLz[]> {
+  async function delConcetto(lib: LibroRec, pagine: PagLz[], libro: PagLz[]): Promise<FigLz[]> {
     const k = (d: string) => nominate(d)[0].k, out: { d: string; p: PagLz; f?: Fig; x?: Fig }[] = [];
     for (const p of pagine) {
       const dd = p.testo.split('\n').flatMap(r => Locale.didascalia(r) || []); if (!dd[0]) continue;
-      const fs = await diPagina(lib, p.n) || []; for (const f of fs) out.push({ d: f.dida, p, f });
+      const fs = await diPagina(lib, p.n) || []; for (const f of fs) out.push({ d: cuci(f.dida, libro), p, f });
       for (const d of dd) if (!out.some(o => o.p === p && k(o.d) === k(d))) out.push({ d, p, x: fs[0] });
     }
     return out.filter(o => o.f || !out.some(x => x.f && k(x.d) === k(o.d)))
@@ -216,7 +220,7 @@ const FigureLibro = (() => {
   const cita = (p: Element, s: string) => [...p.querySelectorAll('.linguetta')].some(l => l.textContent!.match(/\w+/g)?.includes(s));
   let pronte: Promise<(FigLz & { i: HTMLImageElement | null })[]>;   // le figure del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
   async function metti(testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine, tocca = (r: Rim) => r.fig!.grande(r), entra?: (metti: () => void) => void): Promise<void> {
-    lega = () => {}; const g = ++giro, fs = await (pronte = delConcetto(lib, pagine).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
+    lega = () => {}; const g = ++giro, fs = await (pronte = delConcetto(lib, pagine, libro).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
     if (g !== giro) return; const legami: ((p: Element) => boolean)[] = [], altre: (string | HTMLElement)[] = [];
     const nomi = fs.map(f => nominate(f.dida)[0].k), kk = new Set([...didascalie(libro), ...nomi]), ps = [...testo.querySelectorAll(':scope > p')];
     for (const f of fs) {
@@ -266,8 +270,8 @@ const FigureLibro = (() => {
     // Esc e Tab restano nella figura: Esc non chiude la lezione sotto, Tab gira fra i suoi pulsanti
     function tasto(e: KeyboardEvent): void {
       if (!radice().contains(el)) return;   // sopra c'è un foglio: i tasti sono suoi
-      const esc = e.key === 'Escape'; if (!esc && e.key !== 'Tab') return; e.preventDefault();
-      if (esc) { e.stopImmediatePropagation(); return chiudi(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return chiudi(); }
+      if (e.key !== 'Tab') return; e.preventDefault();
       const bb = [...el.querySelectorAll<HTMLElement>('button')], i = bb.indexOf(document.activeElement as HTMLElement);
       bb[(i + (e.shiftKey ? -1 : 1) + bb.length) % bb.length].focus();
     }
@@ -306,13 +310,13 @@ const FigureLibro = (() => {
    *  ritaglio, solo la didascalia. null se non c'è nessun ritaglio (resta la strada delle pagine intere). */
   async function perClaude(lib: LibroRec, pagine: PagLz[]): Promise<{ nota: string; img: string[] } | null> {
     const fs: (Fig & { n: number; s: string })[] = [];
-    for (const p of pagine.filter(x => Locale.didascalia(x.testo))) for (const f of await diPagina(lib, p.n) || []) fs.push({ ...f, n: p.n, s: p.s });
-    const img = await Promise.all(fs.slice(0, 4).map(x => ritaglio(lib, x.n, x, 800))), si = fs.filter((_, k) => img[k]), no = fs.filter((_, k) => !img[k]);
-    if (!si.length) return null;
-    const el = (x: typeof fs) => x.map(y => y.dida + ' [p. ' + y.s + ']').join('; '), es = si[0];
+    for (const p of pagine) if (Locale.didascalia(p.testo)) for (const f of await diPagina(lib, p.n) || []) fs.push({ ...f, dida: cuci(f.dida, pagine), n: p.n, s: p.s });
+    const img = await Promise.all(fs.slice(0, 4).map(x => ritaglio(lib, x.n, x, 800))), si = fs.filter((_, k) => img[k]), no = fs.filter((_, k) => !img[k]), es = si[0];
+    if (!es) return null;
+    const el = (x: typeof fs) => x.map(y => y.dida + ' [p. ' + y.s + ']').join('; ');
     return { img: img.filter(Boolean) as string[], nota: '\nLe immagini allegate sono le figure ritagliate dalle pagine, in quest\'ordine: ' + el(si)
       + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.num + '» [p. ' + es.s + ']; se non servono, ignorale.'
-      + (no.length ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
+      + (no[0] ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
   }
   return { trova, metti, pronte: () => pronte, perClaude, zoom, lega: () => lega(), diPagina, ritaglio };
 })();

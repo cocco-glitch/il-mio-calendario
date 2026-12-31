@@ -796,3 +796,4 @@ esci_mentre_registra 20 m
 audio_ultimo_pezzo 46 m
 account_altrove 200 m
 pdf_originale 8 m
+figura_grande 55 m
