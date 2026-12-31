@@ -82,3 +82,6 @@
 
 ## 20:14Z
 - 20:13Z G: sette casi disegnati, 96 schermate provate. Trovato un difetto: le carte nate da un appunto risultano «Da creare».
+
+## 20:26Z
+- 20:26Z G: corretto in locale. La scala L1–L4 con pagina di prova è attesa verso le 22:45Z.
