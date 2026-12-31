@@ -72,3 +72,6 @@
 
 ## 15:25Z
 - 15:24Z F: 039cd434, controllo completo rifatto sulla versione nuova. Codice ricomposto da B con le impronte giuste.
+
+## 15:53Z
+- 15:53Z F: 218 prove verdi su 039cd434. Aspettano solo l'iPad dell'utente e le ultime misure di D.
