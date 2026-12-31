@@ -149,3 +149,6 @@
 
 ## 17:22Z
 - 17:22Z D: manca la figura che arriva in ritardo, a voce già partita. A F.
+
+## 18:02Z
+- 18:02Z D: 80 su 80, solo se la stessa lezione è nata su due dispositivi. A C come prima cosa, N89.
