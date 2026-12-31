@@ -104,7 +104,9 @@ with sync_playwright() as pw:
       # al contrario: la congiunzione dev'essere una parola intera, se no una parola vera spezzata non si cuce più
       ('Microbiologia', 'Figura 2.1 Il micro-', 'organismo nel terreno di coltura', 'Il microorganismo cresce lentamente.', 'Il microorganismo nel terreno di coltura'),
       ('Biochimica', 'Figura 2.1 Il co-', 'enzima della reazione descritta', 'Il coenzima si lega al sito.', 'Il coenzima della reazione descritta'),
-      ('Biology', 'Figure 2.1 The inter-', 'ordinal relations of the groups', 'The interordinal relations are unclear.', 'The interordinal relations of the groups'))
+      ('Biology', 'Figure 2.1 The inter-', 'ordinal relations of the groups', 'The interordinal relations are unclear.', 'The interordinal relations of the groups'),
+      # (31/12, chiesto da B) la parola dopo il trattino comincia per «o» e continua con una lettera accentata: non è una congiunzione, si cuce lo stesso
+      ('Medicina', 'Figura 2.1 Il micro-', 'oèdema del tessuto osservato', 'Il microoèdema si vede al microscopio.', 'Il microoèdema del tessuto osservato'))
     buono = ns['pdf']; ns['pdf'] = libro
     for mat, r1, r2, testo, att in CASI:
         F = 'Figura' if r1.startswith('Figura') else 'Figure'; L = dict(IT if F == 'Figura' else EN, nome=mat, pag=[['Inizio'], [testo, r1, r2], ['Fine']], tx="Prima una cosa semplice [p. 42].\n\nEcco un punto da guardare. La %s 2.1 mostra il caso [p. 42].\n\nPoi si va avanti [p. 42]." % F)
