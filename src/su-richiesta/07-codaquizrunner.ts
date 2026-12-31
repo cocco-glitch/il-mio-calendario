@@ -395,17 +395,6 @@ const CodaQuizRunner = (() => {
     const sp = l.specifica, p = (v: unknown) => compatta(String(v ?? '')).normalize('NFC');
     return 'cv-' + sha256Hex(JSON.stringify([sp.pianoId || l.sorgente.id, sp.microstep || '', sp.concettoStudio || '', p(x.q), ...((x.t === 'fill' ? x.a : x.o) || []).map(p)])).slice(0, 20);
   }
-  /** N78: le domande dei quiz salvati della stessa materia, nella forma che confronta CodaQuizQualita.gemella (0 token). */
-  function bancaMateria(l: LavoroQuiz): DomAI[] {
-    if (typeof ArchivioQuiz === 'undefined') return [];
-    const mie = new Set((l.risultati || []).map(q => 'q-drv-' + q.id)), m = String(l.specifica.materia || 'Studio');
-    return ArchivioQuiz.quizTutti().filter(r => !r.deleted && r.materia === m).flatMap(r => r.domande).filter(d => !mie.has(d.id))
-      .map(d => ({ domanda: d.q, opzioni: d.o, esatta: 0, risposte: d.a, citazioni: d.cit }) as unknown as DomAI);
-  }
-  function piuVicine(altre: DomAI[], argomento: string, max = 10): string[] {
-    const t = new Set(parole(argomento)); if (!t.size) return [];
-    return altre.map(q => ({ q: String(q.domanda || ''), n: new Set(parole(String(q.domanda || '')).filter(w => w.length > 3 && t.has(w))).size })).filter(x => x.n).sort((a, b) => a.n - b.n).slice(-max).map(x => x.q);
-  }
   /** 14/12 fusione F2 (intervento 3): passi in volo per scheda. Il lease è uno per account e scheda (rientrante per lo stesso proprietario):
    *  con più passi in parallelo lo rilascia solo l'ultimo che finisce. */
   const passiInVolo = new Map<string, number>();
@@ -473,7 +462,7 @@ const CodaQuizRunner = (() => {
       const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).concat((l.checkpoint || []).flatMap(x => x.cantiere || [])).filter(Boolean);
       // N78: anche le domande degli altri quiz della materia, da qualunque argomento o dispositivo. Nel prompt solo le più vicine all'argomento
       // (prima di quelle dell'argomento stesso, che hanno la precedenza sullo spazio): l'elenco resta entro GIA_MAX, i token non crescono
-      const altre = bancaMateria(l), vicine = piuVicine(altre, String(sp.argomento || ''));
+      const altre = CervelloQuiz.dellaMateria(l), vicine = CervelloQuiz.piuVicine(altre, String(sp.argomento || ''));
       chiaveLotto = n + '|' + pagine.map(p => p.n + ':' + p.testo.length).join(',');
       const tenute = daRivedere.get(lid); daRivedere.delete(lid);
       const riprendi = tenute && tenute.chiave === chiaveLotto && ora() - tenute.t < 6 * 36e5 ? { candidate: tenute.candidate, modelli: tenute.modelli } : undefined;
@@ -481,7 +470,7 @@ const CodaQuizRunner = (() => {
       let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
       try {
         g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp), categoria: sp.categoria,
-          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia: vicine.concat(gia), pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
+          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, vicine, pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
           chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
       } finally { clearInterval(battito); }
       const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;
@@ -491,7 +480,7 @@ const CodaQuizRunner = (() => {
         spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, categoria: x.cat === 'R' ? 'raffinamento' : 'prioritaria', prov: x._da });   // fornitore:modello che l'ha scritta (resa per modello)
       // 09/12: le gemelle (stessa frase citata e stessa risposta) di una domanda già presente o del lotto si scartano; contano come «doppione»
       let tolte = 0; const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
-      for (const q of g.pronte.map(x => aRisultato(x))) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y)) || CodaQuizQualita.doppia(q, altre) || CodaQuizQualita.tolta(String(q.id)) && ++tolte) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
+      for (const q of g.pronte.map(x => aRisultato(x))) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y)) || CodaQuizQualita.doppia(q, CervelloQuiz.confrontabili(q, altre)) || CodaQuizQualita.tolta(String(q.id)) && ++tolte) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
       const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
         provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure, cantiere: g.cantiere, ...(tolte ? { tolte } : {}) }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x), motivo: m })), totale, ora());
       // 06/12 (scelta dell'utente): un'unità ferma a 8/11 mette già nel quiz le 8 buone e resta «da completare»

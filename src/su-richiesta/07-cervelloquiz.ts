@@ -393,7 +393,7 @@ const CervelloQuiz = (() => {
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
   /** 22/12: le domande di collegamento (chunk quiz-collega.js). Lo riempie crea() prima di scriverle; una domanda con `_cp` la fa solo lui, quindi dov'è `_cp` c'è. */
   let CO: typeof CollegaQuiz, PR: typeof Problemi;
-  interface Cervello { nAbb?: number; nNum?: number;
+  interface Cervello { /** N78: domande degli altri quiz della materia, con la risposta giusta */ altre?: { q: string; g: string }[]; nAbb?: number; nNum?: number;
     cantiere?: Set<string>; provate?: string[]; quotaT3?: number; unita?: Fonte[]; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
@@ -464,7 +464,7 @@ const CervelloQuiz = (() => {
     const candidate = rip ? rip.candidate : await scrivi(c, nM, nF, feedback, passo);
     passo('Controlli automatici (giro ' + giro + ')…');
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
-    candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
+    candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat((c.altre || []).filter(y => y.g === laGiusta(d)).map(y => y.q), c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
     // 05/12 (intervento 5): quota della corretta «di poco» più lunga sull'insieme delle domande pronte (≤ 25%, una su quattro)
     { const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length >= 4;   // 13/12: anche le pronte da 4 (distrattore assurdo tolto)
       let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
@@ -608,10 +608,11 @@ const CervelloQuiz = (() => {
     const tutteFonti = fonti.slice(), finestra = q ? await finestraLotto(o, fonti, q.cursoreFonte || 0, d0?.cit?.[0]?.t) : null;
     if (finestra) fonti.splice(0, fonti.length, ...finestra.fonti);
     const testoFonti = fonti.map(f => f.testo).join('\n');
-    const banca = ArchivioQuiz.quizTutti().filter(r => r.materia === o.materia).flatMap(r => r.domande.map(d => d.q));   // N78: tutte quelle della materia, non le ultime 200 di qualunque materia
+    // N78: tutte quelle della materia, non le ultime 200 di qualunque materia; quelle degli altri quiz contano solo se hanno anche la stessa risposta
+    const banca: string[] = [], altre = ArchivioQuiz.quizTutti().filter(r => r.materia === o.materia && r.id !== destinazione?.quiz.id).flatMap(r => r.domande.map(d => ({ q: d.q, g: laGiusta(d) })));
     if (destinazione) banca.push(...destinazione.quiz.domande.map(d => d.q), ...(destinazione.quiz.daRivedere || []).map(x => x.domanda.q));
     const specifica = scheda ? 'Scheda confermata: ' + JSON.stringify(scheda) : '';
-    const c: Cervello = { o, fonti, testoFonti, banca, gia: (destinazione?.quiz.domande || []).map(d => d.q), buone: [], modelli: new Set<string>(), misure, specifica, scheda,
+    const c: Cervello = { o, fonti, testoFonti, banca, altre, gia: (destinazione?.quiz.domande || []).map(d => d.q), buone: [], modelli: new Set<string>(), misure, specifica, scheda,
       applicazioni: destinazione?.applicazione ? [destinazione.applicazione] : scheda ? [scheda.copertura] : [...(destinazione?.quiz.applicazioni || [])],
       soloApplicazione: destinazione?.applicazione, imparaApplicazioni: !destinazione || !!destinazione.lotto, budgetPrompt: finestra?.budget };
     const { modelli, applicazioni } = c;
@@ -765,14 +766,35 @@ const CervelloQuiz = (() => {
     } } finally { Schermo.tieni('creaquiz', false); }
     return ArchivioQuiz.quiz(r.id) || r;
   }
+  /** La risposta giusta come si legge, senza maiuscole, spazi e punto finale: unità, segni e numeri contano. */
+  function laGiusta(d: { o?: unknown[]; a?: unknown[] }): string { return String((d.o || d.a || [])[0] ?? '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/[.;:,!?]+$/, ''); }
+  /** N78: le domande dei quiz salvati della materia, nella forma che confronta CodaQuizQualita (0 token). `qui` = dello stesso argomento. */
+  function dellaMateria(l: LavoroQuiz): DomAI[] {
+    if (typeof ArchivioQuiz === 'undefined') return [];
+    const mie = new Set((l.risultati || []).map(q => 'q-drv-' + q.id)), sp = l.specifica, m = String(sp.materia || 'Studio');
+    return ArchivioQuiz.quizTutti().filter(r => !r.deleted && r.materia === m).flatMap(r => { const qui = !!sp.microstep && r.pianoId === sp.pianoId && ArchivioQuiz.uidDi(r) === sp.microstep;
+      return r.domande.filter(d => !mie.has(d.id)).map(d => ({ qui, domanda: d.q, opzioni: d.o, esatta: 0, risposte: d.a, citazioni: d.cit }) as unknown as DomAI); });
+  }
+  /** 31/12 (misura di D su 450 domande vere): fra argomenti diversi la somiglianza da sola bocciava il 6,7% di domande buone («l'equazione della fotosintesi» / «…della
+   *  respirazione»), sempre di più con l'archivio grande. È la stessa domanda solo se è la stessa anche la risposta (31/12, 3.906 domande vere, campione 450: scarti da 36 a 8); dentro l'argomento valgono le regole di prima. */
+  function confrontabili(q: DomAI, altre: DomAI[]): DomAI[] {
+    const g = (x: DomAI) => laGiusta({ o: x.opzioni as unknown[] | undefined, a: x.risposte as unknown[] | undefined }), sua = g(q);
+    // risposta con un numero («5», «4 s»): due problemi diversi danno spesso lo stesso risultato, quindi anche i dati della domanda devono essere gli stessi
+    const dati = (x: DomAI) => (String(x.domanda || '').match(/\d+(?:[.,]\d+)?/g) || []).sort().join(' '), n = /\d/.test(sua) ? dati(q) : null;
+    return altre.filter(y => (y as { qui?: boolean }).qui || g(y) === sua && (n === null || dati(y) === n));
+  }
+  function piuVicine(altre: DomAI[], argomento: string, max = 10): string[] {
+    const pp = (s: unknown) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || [], t = new Set(pp(argomento)); if (!t.size) return [];
+    return altre.map(q => ({ q: String(q.domanda || ''), n: new Set(pp(q.domanda).filter(w => t.has(w))).size })).filter(x => x.n).sort((a, b) => a.n - b.n).slice(-max).map(x => x.q);
+  }
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
-  async function daPagine(x: { materia: string; argomento: string; extra: string; categoria?: CategoriaQ; nome: string; id: string; n: number; gia: string[]; feedback?: string;
+  async function daPagine(x: { materia: string; argomento: string; extra: string; categoria?: CategoriaQ; nome: string; id: string; n: number; gia: string[]; /** solo per il prompt */ vicine?: string[]; feedback?: string;
     pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; unita?: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number; riprendi?: { candidate: any[]; modelli: string[] } },
     passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[]; cantiere?: string[] }> {
     const intesta = (p: typeof x.pagine[0]) => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo, testo = x.pagine.map(intesta).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, categoria: x.categoria, fonti: [], nMcq: x.n, nFill: 0 };
-    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia, gia: x.gia.slice(-40),
+    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia, gia: (x.vicine || []).concat(x.gia).slice(-40),
       buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3,
       unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };
     const base = x.chiama || IA.chiedi, provider = new Set<string>();
@@ -780,5 +802,5 @@ const CervelloQuiz = (() => {
     const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure, cantiere: c.provate };
   }
   // 11/12 (allineamento di B): la stessa finestra serve alla correzione su richiesta di una sospesa (CodaQuizQualita.promptCorrezione)
-  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori };
+  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori, dellaMateria, piuVicine, confrontabili };
 })();
