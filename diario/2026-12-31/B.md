@@ -98,3 +98,6 @@
 
 ## 13:36Z
 - 13:38Z Pacchetto dell'uscita pronto. N86: 2 rossi su 3 con le macchine nuove, non più 2 su 2.
+
+## 13:42Z
+- UTENTE: «si», 18 domande, tetto 350.000 token. Prima una chiamata di misura.
