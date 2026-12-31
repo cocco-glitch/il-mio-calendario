@@ -65,8 +65,7 @@ const Carte = (() => {
     if (la.length) lista.forEach((x, k) => {
       const a = Stato.prendi<Carta>(idl[k]), l = la.filter(c => sua(c, x) || stessaRisposta(c, x) && (domandaPiena(c) === domandaPiena(x) || riscritta(c.f, x.f)) && !lista.some(y => sua(c, y))), e = l.filter(c => sua(c, x)), c = (e.length ? e : l)[0];
       if (!a || !c || (e.length || l.length) > 1) return;
-      for (const v of e.length ? ['', '-r'] : []) { const m = Stato.prendi<Memoria>('mem-cr-' + c.id + v), n = m && Stato.prendi<Memoria>('mem-cr-' + a.id + v), u = n && UnioneMem.unisci({ ...m!, id: n.id, er: n.er }, n); if (u) { Stato.salva(u, true); Stato.elimina(m!.id); } }
-      eredita(c, a); la.splice(la.indexOf(c), 1);
+      eredita(c, a, !!e.length); la.splice(la.indexOf(c), 1);
     });
   }
   /** Collega un mazzo a un microstep/sotto-step dal nome (es. "2.2.4 Calore" o "Chimica 2.2"). */
@@ -87,10 +86,16 @@ const Carte = (() => {
 
   /** U-012: due fronti sono la stessa carta riscritta (refuso corretto) se differiscono al più del 20% (Damerau-Levenshtein). */
   const riscritta = (a: string, b: string) => { const x = norm(a), y = norm(b), n = Math.max(x.length, y.length); return n >= 4 && Locale.damerau(x, y) <= .2 * Math.min(n, 120); };
-  /** U-012: la carta nuova eredita dalla vecchia la storia FSRS (dritta e inversa), l'inversa e il contesto; la vecchia va eliminata. */
-  function eredita(da: Carta, a: Carta): void {
-    for (const v of ['', '-r']) { const m = Stato.prendi<Memoria>('mem-cr-' + da.id + v); if (!m || Stato.prendi('mem-cr-' + a.id + v)) continue;
-      Stato.salva({ ...m, id: 'mem-cr-' + a.id + v, er: 'carta:' + a.id + (v ? ':r' : '') } as Memoria, true); Stato.elimina(m.id); }
+  /** La memoria m passa alla carta `a` (`v` = '-r' per l'inversa). Se `a` ne ha già una si uniscono, e si scrive solo se c'è un ripasso in più. */
+  function sposta(m: Memoria, a: string, v: string): void {
+    const k = 'mem-cr-' + a + v, er = 'carta:' + a + (v && ':r'), t = Stato.prendi<Memoria>(k), n = UnioneMem.passa(m, k, er);
+    if (t && n.n > t.n) n.sp = [n.n, UnioneMem.vera(t) + 1];   // chi ne ha di più fa da base: con quella che ne ha meno e più recente, UnioneMem li crede annullati
+    const u = t ? UnioneMem.unisci(n, t) : n; if (u && (!t || u.n > t.n)) Stato.salva(UnioneMem.passa(u, k, er), true);
+    if (Stato.prendi(m.id)) Stato.elimina(m.id);
+  }
+  /** U-012: la carta nuova eredita dalla vecchia la storia FSRS (dritta e inversa), l'inversa e il contesto; la vecchia va eliminata. `unita` = è la stessa carta: se tutte e due hanno ripassi, si uniscono. */
+  function eredita(da: Carta, a: Carta, unita = false): void {
+    for (const v of ['', '-r']) { const m = Stato.prendi<Memoria>('mem-cr-' + da.id + v); if (m && (unita || !Stato.prendi('mem-cr-' + a.id + v))) sposta(m, a.id, v); }
     if (da.inversa && a.inversa === undefined) a.inversa = da.inversa;
     if (da.ctx && !a.ctx) a.ctx = da.ctx;
     Stato.salva(a, true); da = Stato.rec.get(da.id) as Carta || da; da.verso = a.id; Stato.elimina(da.id);
@@ -113,10 +118,7 @@ const Carte = (() => {
     cercate = true;
     for (const m of mem as (Memoria | undefined)[]) {
       if (!m || m.deleted) continue; const [, id, rev = ''] = /^carta:(.+?)(:r)?$/.exec(m.er) || [], q = id && viva({ id } as Carta).id, a = q && q === id ? erede(id) : q; if (!a || a === id) continue;
-      const k = 'mem-cr-' + a + (rev && '-r'), t = Stato.prendi<Memoria>(k), n = { ...m, id: k, er: 'carta:' + a + rev };
-      if (t && n.n > t.n) n.updatedAt = t.updatedAt + 1;   // chi ne ha di più fa da base: con quella che ne ha meno e più recente, UnioneMem li crede annullati
-      const u = t ? UnioneMem.unisci(n, t) : n; if (u && (!t || u.n > t.n)) Stato.salva({ ...u }, true);
-      if (Stato.prendi(m.id)) Stato.elimina(m.id);
+      sposta(m, a, rev && '-r');
     }
   }
   /** Retro corretto o completato: riscritto di poco, oppure uno contiene l'altro. */
