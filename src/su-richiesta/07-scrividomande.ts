@@ -16,12 +16,13 @@ const ScriviDomande = (() => {
   const elenco = (l: string[]) => l.map(x => '«' + x + '»').join(', ');
   const prompt = (sc: SchermataLezione, pagine: string, fig = '', ctx: Intorno = { prima: [], dopo: [] }) => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano. Lo studente ha letto solo la SPIEGAZIONE qui sotto'
     + (ctx.prima.length ? '; prima ha già studiato: ' + ctx.prima.join('; ') : '') + '. Per rispondere deve bastare ciò che la spiegazione dice. '
-    + 'Un fatto che sta nelle pagine ma non nella spiegazione non si chiede' + (ctx.dopo.length ? ', e nemmeno ciò che riguarda i concetti che vengono dopo: ' + ctx.dopo.join('; ') : '') + '. Le PAGINE servono a controllare e a citare.\n'
+    + 'Un fatto delle pagine che la spiegazione non dice non si chiede' + (ctx.dopo.length ? ', e nemmeno ciò che riguarda i concetti che vengono dopo: ' + ctx.dopo.join('; ') : '') + '. Le PAGINE servono a controllare e a citare.\n'
     + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave della spiegazione, con 4 opzioni plausibili e una sola giusta. '
-    + 'Almeno una su due è un CASO NUOVO: una situazione concreta che la spiegazione non racconta, detta tutta nella domanda, da risolvere applicando una regola o una relazione spiegata; se la spiegazione dà solo fatti, un esempio da riconoscere. '
-    + 'Inventi la situazione, mai i fatti: niente dati, nomi o effetti della materia che qui non ci sono. Le altre fanno confrontare o dedurre. Poi una domanda «Perché…?» a risposta libera su una causa o un meccanismo spiegato. '
+    + 'Contale: almeno la metà, arrotondata per eccesso, sono CASI NUOVI. Un caso nuovo racconta in una riga una situazione concreta che la spiegazione non contiene (un luogo, un gesto, un confronto, una misura che cambia) e si risolve '
+    + 'applicando una regola o una relazione spiegata; se la spiegazione dà solo fatti, fai riconoscere un esempio. Cominci dalla situazione, mai da «in un caso nuovo» o «secondo la spiegazione»: lo studente non deve accorgersi dell\'esercizio. '
+    + 'Della materia inventi solo la situazione: nessun dato, nome, numero o effetto che la spiegazione non dia. Le altre fanno confrontare o dedurre. Poi una domanda «Perché…?» a risposta libera su una causa o un meccanismo spiegato. '
     + 'Parole tue, non le frasi della spiegazione. ' + Locale.REGOLA_LUNGA
-    + ' Ogni «spieg» e la risposta attesa finiscono con [p. N]. «prova»: la frase della spiegazione da cui si ricava la risposta (in un caso nuovo, la regola che si applica), copiata identica (8-25 parole); se non c\'è, quella domanda non si fa. '
+    + ' Ogni «spieg» e la risposta attesa finiscono con [p. N]. «prova»: 8-25 parole copiate alla lettera dalla SPIEGAZIONE, non dalle pagine e non con parole tue, da cui si ricava la risposta; in un caso nuovo, la regola che si applica. Senza una frase così, quella domanda non si fa. '
     + '«spieg» si legge dopo il verdetto: non dire se è giusto o sbagliato. ' + carattereWind('nota') + '. Domande, opzioni e «attesa» neutre.\n'
     + (ctx.no?.length ? 'Queste non andavano, la spiegazione non le regge: ' + elenco(ctx.no) + '. Scrivine altre' + (ctx.si?.length ? ', diverse anche da ' + elenco(ctx.si) : '') + '.\n' : '')
     + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]","prova":"frase della spiegazione"}],'
