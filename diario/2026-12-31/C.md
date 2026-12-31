@@ -43,3 +43,6 @@
 
 ## 12:23Z
 - 12:23Z C: trovato e curato un difetto di N84 prima della spinta. Orario spostato di circa un quarto d'ora.
+
+## 12:43Z
+- 12:42Z C: spinta fatta, 3 minuti prima del previsto. Partono CI e D.
