@@ -94,3 +94,6 @@
 
 ## 15:59Z
 - 15:59Z C: ad5a2b24 pronta, aspetta «Crea» online.
+
+## 16:34Z
+- 16:34Z C: dimostrato con lo stesso codice a due ore diverse. L'app la sera funziona. Aperta N88 per le altre prove legate all'ora.
