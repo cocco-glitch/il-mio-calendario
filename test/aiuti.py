@@ -143,14 +143,16 @@ with sync_playwright() as p:
     # come sulla CI: il tutorial del quiz scatta (Aiuti.uno, 700 ms dopo l'apertura) mentre è aperto l'aiuto di Oggi, la schermata sotto
     pg.evaluate(apri_quiz); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=5000)
     pg.evaluate("() => { document.querySelector('.aiuto').remove(); Aiuti.dopo('oggi', true); Aiuti.uno('quizstrumenti'); }"); pg.clock.run_for(1700)   # due giri da 800 ms del nuovo tentativo
-    ok(pg.locator('.aiuto').count() == 1 and pg.locator('.aiuto').get_attribute('data-aiuto') == 'adesso', 'quiz aperto sopra l\'aiuto di Oggi: un fumetto alla volta')
-    pg.evaluate("document.querySelector('.aiuto button').click()")
-    try: pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=3000); arrivato = True
-    except Exception: arrivato = False
-    ok(arrivato, 'chiuso l\'aiuto di Oggi dopo 1,5 s, arriva «Strumenti» del quiz (prima si perdeva)')
+    # 31/12: qui restava quello di Oggi finché non lo si chiudeva, ma sta sotto il quiz e un tocco vero non ci arriva (misurato): passava solo col clic da programma.
+    # Ora quello coperto lascia il posto senza risultare visto, «Strumenti» si chiude con un tocco vero e quello di Oggi torna uscendo dal quiz (in fondo)
+    ok(pg.evaluate("() => [...document.querySelectorAll('.aiuto')].map(a => a.dataset.aiuto).join()") == 'quizstrumenti' and 'adesso' not in pg.evaluate("imp().aiutiVisti"), 'quiz aperto sopra l\'aiuto di Oggi: un fumetto solo, quello del quiz, e quello di Oggi non risulta visto')
     pg.evaluate("() => { const b = document.createElement('button'); b.dataset.ai = 'perche'; b.textContent = 'x'; document.querySelector('.qz-menu').after(b); Aiuti.uno('perche'); }")
-    pg.evaluate("document.querySelector('.aiuto button').click()"); pg.clock.run_for(1700)
+    ok(attesa(pg.locator('.aiuto button', has_text='Ho capito').click, timeout=3000) and 'quizstrumenti' in pg.evaluate("imp().aiutiVisti"), '«Strumenti» del quiz si chiude con un tocco vero')
+    pg.clock.run_for(1700)
     ok(pg.locator('.aiuto').count() == 0, 'tra due aiuti del quiz resta uno per visita: «Perché» non si accoda a «Strumenti»')
+    pg.locator('dialog[open] .btn-testo', has_text='Chiudi').first.click(); pg.locator('.foglio-testa button', has_text='Annulla').click(); pg.locator('dialog').first.wait_for(state='detached')   # chiuso il quiz resta la scheda: si esce anche da lì
+    pg.evaluate("() => { vai('cal'); vai('oggi'); }"); pg.clock.run_for(1700)
+    ok(attesa(pg.wait_for_selector, '.aiuto[data-aiuto="adesso"]', timeout=3000), 'uscendo dal quiz torna l\'aiuto di Oggi (non era stato letto)')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

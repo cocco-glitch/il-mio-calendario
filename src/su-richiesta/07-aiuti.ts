@@ -237,7 +237,9 @@ const Aiuti = (() => {
       // 12/12: se è aperto l'aiuto della schermata sotto (es. Oggi sotto il quiz) si riprova quando si chiude, finché l'ancora è sulla pagina;
       // prima si saltava e il tutorial del primo uso andava perso (perche_quiz rosso sulla CI quando il primo aiuto si chiudeva dopo 700 ms).
       // Con aperto un altro aiuto «uno» (dove vuoto) resta uno per visita: il secondo al giro dopo, come prima.
-      const aperto = document.querySelector<HTMLElement>('.aiuto');
+      let aperto = document.querySelector<HTMLElement>('.aiuto');
+      // 31/12 (u188): coperto da un foglio non si tocca e bloccava quello del foglio: lascia il posto senza risultare visto, e torna un'altra volta
+      if (aperto && el && !radice().contains(aperto) && radice().contains(el)) { chiudi(); aperto = null; }
       if (aperto) { if (el && ELENCO.find(x => x.id === aperto.dataset.aiuto)?.dove.length) setTimeout(() => el.isConnected && Aiuti.uno(id, sempre), 800); return; }
       if (el) apri([[a, el]], 0); else if (sempre) avviso(a.testo, 8000);
     },
