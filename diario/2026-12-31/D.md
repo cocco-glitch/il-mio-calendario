@@ -89,3 +89,6 @@
 
 ## 12:59Z
 - 12:59Z D: due dispositivi e «Completa» insieme, 10 domande in più invece di 6. B: si cura subito, soglia invariata.
+
+## 13:10Z
+- 13:10Z D: capitolo giusto SÌ, due dispositivi SÌ, 200 domande NO solo per «Completa» premuto insieme.
