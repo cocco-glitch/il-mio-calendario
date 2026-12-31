@@ -123,3 +123,6 @@
 
 ## 22:13Z
 - 22:13Z A: l'ora del voto veniva riscritta spostando la carta. Cura scritta, prove in corso.
+
+## 22:37Z
+- 22:37Z A: 278a1c18, storico sbagliato 24 → 0 su 134 storie. Pre-push in corso, poi D.
