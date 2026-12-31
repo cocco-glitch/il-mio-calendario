@@ -16,7 +16,8 @@ riparte da dov'era, stesse lezioni; vecchia e nuova della stessa lezione sono di
 Che cosa NON dice: il tasso è di gpt-oss, non di Claude: vale il confronto fra i due prompt, non la cifra. Le 7 lezioni in italiano vengono da due soli libri. Le soglie a parole di 07-scrividomande.ts (0,5 e 0,25) sono congelate dal 31/12, prima di vedere un numero.
 
 Uso: python3 test/corpus/banco_domande.py --dir D --oggi <dist-artefatto di main> --nuova <dist-artefatto del ramo> [--finto] [--lezioni gram,gdp]
-  Senza --oggi si misura una versione sola, col nome dato da --nome (es. nuova2): divisioni e spiegazioni devono essere già in risposte.jsonl, dal giro di confronto. Se ne manca una si ferma.
+  Senza --oggi si misura una versione sola, col nome dato da --nome (es. nuova2): divisioni e spiegazioni devono essere già in risposte.jsonl, dal giro di confronto. Se ne manca una si ferma. Niente lezioni di riserva: solo quelle del confronto.
+  --finte-domande: divisioni e spiegazioni vere da disco, domande inventate, nessuna rete: prova che il giro riparta dalle stesse spiegazioni prima di spendere la quota.
   --finto: nessuna rete, risposte inventate dal testo delle pagine, per provare il banco stesso."""
 import argparse, hashlib, html, json, os, re, sys, time, urllib.error, urllib.request
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(QUI, '..'))
@@ -50,8 +51,8 @@ RISERVA = [  # in quest'ordine, se una lezione ha meno di 3 concetti o se le dom
 ]
 CONCETTI, MISURATI, PAGINE, BATTUTE, MINIMO = 3, 2, 4, 1900, 120
 a = argparse.ArgumentParser(); a.add_argument('--dir', required=True); a.add_argument('--oggi', default=''); a.add_argument('--nuova', required=True); a.add_argument('--nome', default='nuova')
-a.add_argument('--scrive', default='openai/gpt-oss-20b'); a.add_argument('--divide', default='openai/gpt-oss-120b'); a.add_argument('--finto', action='store_true'); a.add_argument('--lezioni', default='')
-arg = a.parse_args(); os.makedirs(arg.dir, exist_ok=True); VERS = [(v, d) for v, d in (('oggi', arg.oggi), (arg.nome, arg.nuova)) if d]
+a.add_argument('--scrive', default='openai/gpt-oss-20b'); a.add_argument('--divide', default='openai/gpt-oss-120b'); a.add_argument('--finto', action='store_true'); a.add_argument('--finte-domande', action='store_true'); a.add_argument('--lezioni', default='')
+arg = a.parse_args(); FINTE = arg.finto or arg.finte_domande; os.makedirs(arg.dir, exist_ok=True); VERS = [(v, d) for v, d in (('oggi', arg.oggi), (arg.nome, arg.nuova)) if d]
 FILE = os.path.join(arg.dir, 'risposte.jsonl'); RISP = {}; FATTE = {}
 if os.path.exists(FILE):
     for r in map(json.loads, open(FILE, encoding='utf-8')): RISP[r['k']] = r
@@ -120,10 +121,10 @@ def rispondi(p):
     """La risposta a un prompt dell'app: da disco, o da Groq e subito su disco."""
     t = tipo(p)
     if t == 'altro': return json.dumps({'domande': []})   # opzioni troppo lunghe e simili: niente richieste
-    m = 'finto' if arg.finto else arg.divide if t == 'dividi' else arg.scrive; k = hashlib.sha256((m + '\n' + p).encode()).hexdigest()
+    m = 'finto' if arg.finto or arg.finte_domande and t == 'domande' else arg.divide if t == 'dividi' else arg.scrive; k = hashlib.sha256((m + '\n' + p).encode()).hexdigest()
     if k not in RISP:
         if t != 'domande' and not arg.oggi and not arg.finto: sys.exit('una versione sola: manca su disco una risposta «%s» del giro di confronto, e chiederla di nuovo cambierebbe la spiegazione. Mi fermo.' % t)
-        if arg.finto: testo, uso = finta(p), {}
+        if FINTE: testo, uso = finta(p), {}
         else: testo, uso = groq(m, p)
         RISP[k] = {'k': k, 'tipo': t, 'modello': m, 'prompt': p, 'testo': testo, 'uso': uso}; FATTE[t] = FATTE.get(t, 0) + 1
         with open(FILE, 'a', encoding='utf-8') as f: f.write(json.dumps(RISP[k], ensure_ascii=False) + '\n'); f.flush(); os.fsync(f.fileno())
@@ -163,7 +164,7 @@ def lezione(b, base, versione, f, pag):
         for r in reg[sum(fatte.values()):]:
             i = next(k for k, c in enumerate(S) if '«%s»' % c in r['p'][:len(c) + 160]); fatte[i] = fatte.get(i, 0) + 1
             for d in pg.evaluate(ESITI, [z, {'i': i, 't': r['t']}]) or []:
-                righe.append({'versione': versione, 'lezione': f[0], 'lingua': f[1], 'materia': f[2], **d, 'modello': 'finto' if arg.finto else arg.scrive, 'richiesta': fatte[i], 'testo': (i, r['t'])})
+                righe.append({'versione': versione, 'lezione': f[0], 'lingua': f[1], 'materia': f[2], **d, 'modello': 'finto' if FINTE else arg.scrive, 'richiesta': fatte[i], 'testo': (i, r['t'])})
     while True:
         att, conc = pg.evaluate("() => [__att.map(x => x.p), (Lezione.tutte().find(l => l.id === __id)?.schermate || []).map(s => s.concetto)]")
         n = next((n for n, p in enumerate(att) if not (tipo(p) == 'spiega' and any('Spiega il concetto «%s»' % c in p for c in conc[MISURATI:]))), None)
@@ -190,7 +191,7 @@ def lezione(b, base, versione, f, pag):
 
 
 def main():
-    scelte = [f for f in FONTI + RISERVA if f[0] in arg.lezioni.split(',')] if arg.lezioni else list(FONTI); riserva = [] if arg.lezioni else list(RISERVA); tutte, note = [], []
+    scelte = [f for f in FONTI + RISERVA if f[0] in arg.lezioni.split(',')] if arg.lezioni else list(FONTI); riserva = [] if arg.lezioni or not arg.oggi else list(RISERVA); tutte, note = [], []
     n = lambda v: sum(x['versione'] == v and not x['perche'] and x['esito'] in ('tenuta', 'spostata') for x in tutte)
     with sync_playwright() as pw:
         b = pw.chromium.launch(); siti = [(v, *servi(os.path.abspath(d))) for v, d in VERS]
