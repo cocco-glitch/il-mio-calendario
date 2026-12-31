@@ -5,3 +5,6 @@
 
 ## 10:08Z
 - 10:07Z da 3-4 milioni di token a 420.000 al massimo per N83, 0 per N78, N79 e N74.a (N79 solo se incerto).
+
+## 10:08Z
+- 10:08Z D: «non trovato» e «non c'è» non si distinguono, quindi si vieta di affermare che il libro non ne parla. Passata ad A.
