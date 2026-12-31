@@ -11,6 +11,8 @@ const PreparaGiornata = (() => {
   /** `quando`: dal tocco prolungato, la giornata di oggi o di domani già scelta; dal layout a rami, gli argomenti a cui manca qualcosa quel giorno; senza, la prima giornata con argomenti da preparare. */
   async function apri(pianoId: string, quando?: 'oggi' | 'domani' | string[]): Promise<void> {
     await caricaStrumentiQuiz();
+    // N75.1: nel layout nuovo Quiz e Flashcard stanno in alto, gli stessi tasti di «Crea» con la stessa memoria; se il pezzo non arriva resta la casella
+    const nuovo = !!rami() && await caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => true, () => false), conCarte = () => nuovo ? CreaRami.cosa().carte : carte.checked;
     const p = Studio.pkPiani().find(x => x.id === pianoId) as unknown as PkPianoAI | undefined;
     if (!p) { avviso('Piano non trovato.'); return; }
     const lista = PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, p.id)).filter(u => u.micro.pagine0 || u.micro.fileId || u.primaData);
@@ -30,7 +32,7 @@ const PreparaGiornata = (() => {
       });
       const sc = tutte().filter(x => x.checked).map(x => x.dataset.uid!), nuove = sc.filter(id => pronte(id) < 0), giaP = sc.length - nuove.length;
       const q = nuove.length ? PianificazioneQuiz.calcola({ modalita: 'auto', massimoTotale: 200, intensita: Number(intensita.value) as 1 | 2 | 3, microstep: nuove.map(id => lista.find(u => u.micro.id === id)!.micro) }).totale : 0;
-      riepilogo.textContent = sc.length ? sc.length + (sc.length === 1 ? ' argomento' : ' argomenti') + (q ? ' · circa ' + q + ' domande' + (carte.checked ? ' e le flashcard' : '') : '') + (giaP ? ' · ' + giaP + ' già pronti' : '') : 'Scegli una giornata o un argomento';
+      riepilogo.textContent = sc.length ? sc.length + (sc.length === 1 ? ' argomento' : ' argomenti') + (q ? ' · circa ' + q + ' domande' + (conCarte() ? ' e le flashcard' : '') : '') + (giaP ? ' · ' + giaP + ' già pronti' : '') : 'Scegli una giornata o un argomento';
       genera.disabled = !sc.length;
     }
     const riga = (u: UnitaPianoCoda) => { const n = pronte(u.micro.id), pg = u.micro.pagine0;
@@ -52,13 +54,13 @@ const PreparaGiornata = (() => {
       lista.length ? null : h('p.tenue', null, 'Questo piano non ha argomenti con pagine: i quiz nascono dalle pagine del libro.'));
     [carte, intensita].forEach(x => x.addEventListener('change', sinc));
     const corpo = h('div.gg', { 'data-giornata': '' },
-      h('p.tenue.piccolo', null, 'Scegli le giornate o i singoli argomenti: preparo i quiz dalle pagine del libro e, se vuoi, le flashcard dalle domande pronte.'),
-      elenco,
+      nuovo ? CreaRami.tasti(sinc) : h('p.tenue.piccolo', null, 'Scegli le giornate o i singoli argomenti: preparo i quiz dalle pagine del libro e, se vuoi, le flashcard dalle domande pronte.'),
+      elenco, nuovo ? h('div.gg-cosa', null, intensita) : null,
       // la barra in fondo resta in vista: cosa preparo (flashcard, quantità), riepilogo e un solo «Genera»
-      h('div.gg-piede', { 'data-giornata-piede': '' }, h('div.gg-cosa', null, h('label.chip', null, carte, ' Flashcard'), intensita), h('div.gg-va', null, riepilogo, genera)));
+      h('div.gg-piede', { 'data-giornata-piede': '' }, nuovo ? null : h('div.gg-cosa', null, h('label.chip', null, carte, ' Flashcard'), intensita), h('div.gg-va', null, riepilogo, genera)));
     const fg = foglio({ titolo: 'Prepara la giornata', corpo, senzaBozza: true });
     genera.onclick = () => { const ids = tutte().filter(x => x.checked).map(x => x.dataset.uid!); if (!ids.length) return;
-      fg.chiudi(); CodaQuizUI.apri({ pianoId: p.id, unita: ids, carte: carte.checked, intensita: intensita.value }); };
+      fg.chiudi(); CodaQuizUI.apri({ pianoId: p.id, unita: ids, carte: conCarte(), intensita: intensita.value }); };
     sinc();
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('giornatascelta'), true), 600);
   }

@@ -199,11 +199,11 @@ const CodaQuizQualita = (() => {
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
   const mazzoUnita = (pianoId: string, uid?: string) => mazzoPiano(pianoId, uid);   // G-4: il calcolo sta in 07-carte (app.js)
-  function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): void {
+  function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): number {
     const c = FineQuiz.daPronte(domande);
-    if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted) return;   // 21/12: un piano eliminato non si ricrea i mazzi dal lotto in volo
+    if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted) return 0;   // 21/12: un piano eliminato non si ricrea i mazzi dal lotto in volo
     const id = creaMazzoPiano(pianoId, uid, titolo);
-    Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
+    Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' }))); return c.length;
   }
   /** 21/12: le unità finite mentre il piano era eliminato non hanno avuto le carte: rimesso il piano («Annulla»), si creano adesso (0 token).
    *  Un mazzo eliminato dall'utente ha la sua lapide e non torna. */
@@ -215,5 +215,5 @@ const CodaQuizQualita = (() => {
       if (q && !q.deleted) carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
     }
   }
-  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
+  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteUnita, carteMancanti, mazzoUnita };
 })();

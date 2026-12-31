@@ -24,7 +24,7 @@
 interface MisuraQuiz { fase: string; caratteri: number; uscita?: number; tokIn?: number; tokOut?: number; ms?: number; candidate?: number; revisionate?: number; pronte?: number; riparate?: number; motivi?: Record<string, number>; altri?: string[]; }
 interface DestinazioneQuiz { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }
 interface SchedaQuiz { micro: string; priorita: string; copertura: string; multiple: number; completamenti: number; }
-interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number;
+interface RichiestaQuiz { /** N75.1: a quiz finito nascono anche le flashcard */ carte?: boolean; pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number;
   /** 22/12: domande di collegamento (07-cervellocollega.ts), al posto di altrettante multiple */ nAbb?: number; vuotiA?: number; /** M3 23/12: problemi con calcolo (07-problemi.ts), idem */ nNum?: number; vuotiP?: number; categoria?: CategoriaQ; pianoId?: string; voceId?: string; minuti?: number; }
 interface QCreato extends Rec { firmaQD?: string; cursoreFonte?: number; uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
 
@@ -142,12 +142,12 @@ const CreaQuiz = (() => {
   /** 18/12 (Fase 1, 145.4, scelta dell'utente): il modulo libero «✨ Crea un quiz» non c'è più. Da un testo già pronto (mappa,
    *  pagine del lettore, più di 15 domande da «Scrivi o importa») il quiz parte diretto, con la stessa richiesta che il modulo
    *  mandava di predefinito: «Misto», 2/3 risposte multiple e 1/3 completamenti, 20 minuti. La materia è quella del contesto. */
-  function quizDaTesto(pre: { argomento: string; testoIncollato: string; materia?: string; nMcq?: number; nFill?: number; pianoId?: string; voceId?: string }): void {
+  function quizDaTesto(pre: { argomento: string; testoIncollato: string; materia?: string; nMcq?: number; nFill?: number; pianoId?: string; voceId?: string; carte?: boolean }): void {
     const testo = pre.testoIncollato.trim();
     if (!IA.unaChiave || Dominio.senzaAI()) { avviso('Per generare configura un provider AI, oppure usa «Scrivi o importa domande».'); return; }
     if (!testo) { avviso('Non c\u2019è testo da cui fare il quiz.'); return; }
     void avvia({ argomento: pre.argomento.trim() || 'Quiz', materia: pre.materia || '', cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: '',
-      testoIncollato: testo.slice(0, TESTO_MAX), fonti: [], nMcq: pre.nMcq ?? 12, nFill: pre.nFill ?? 6, minuti: 20, pianoId: pre.pianoId, voceId: pre.voceId });
+      testoIncollato: testo.slice(0, TESTO_MAX), fonti: [], nMcq: pre.nMcq ?? 12, nFill: pre.nFill ?? 6, minuti: 20, pianoId: pre.pianoId, voceId: pre.voceId, carte: pre.carte });
   }
   const lavori = new Set<string>();
   /** All'apertura dell'app riprende da solo i quiz la cui generazione era in coda (non quelli fermati da un errore). */
@@ -192,6 +192,7 @@ const CreaQuiz = (() => {
       if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (e) { r = ArchivioQuiz.quiz(r.id) || r; motivo = ' · ' + IA.leggibile(e); }
       // 12/12 (FINALE.md, seme 332): tutte scartate e nessuna in coda → «0/N pronte — Apri» apriva un quiz vuoto; ora il motivo, Riprova e Chiudi
       if (!r.domande.length && !(r.daRivedere || []).length) throw new Error('Nessuna domanda valida da questo testo: prova con più pagine o un altro paragrafo');
+      if (o.carte) void caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => CreaRami.carteQuiz(r));
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
       pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(chieste, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }
