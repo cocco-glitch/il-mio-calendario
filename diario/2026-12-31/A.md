@@ -62,3 +62,6 @@
 
 ## 13:58Z
 - 13:58Z A: misura 9.608 token, blocco 1 fatto, totale 52.029 su 350.000. Aspetta i giudizi di D.
+
+## 13:59Z
+- 13:59Z A: circa 1,7 volte oggi in media (stima), oltre 2 sulle domande che cercano due volte. Limite sulla media.
