@@ -105,12 +105,15 @@ const CreaRami = (() => {
     /** Un argomento: quante domande servono, e un tasto solo. */
     function uno(a: Arg59): void {
       const altre = a.n && a.v ? pronti(a) : null, box = h('div'), pg = pagine(a), un = a.p.unita.find(x => x.uid === a.u.micro.id), fo = un && fonteUnita(a.p, un), dove = fo ? fo.l.nome + ', ' : un?.nomeFile ? un.nomeFile + ', ' : '';
-      const nq = a.v ? quizUnita(a.p, a.v).length : 0, conto = (): void => { const c = cosa(), m = manca(a, quanto), piu = c.carte ? ', più le flashcard' : '', st = m && typeof PreparaGiornata !== 'undefined' ? PreparaGiornata.testoStima(m) : '';
+      const nq = a.v ? quizUnita(a.p, a.v).length : 0, conto = (): void => { const c = cosa(), m = manca(a, quanto), z = !m && c.carte && senza(a);
+        const piu = c.carte && !z ? ', più le flashcard' : '', st = m && typeof PreparaGiornata !== 'undefined' ? PreparaGiornata.testoStima(m) : '';
         const t = m ? c.quiz || a.f ? plurale(m, 'domanda', 'domande') + (a.f ? ' da aggiungere' : '') + piu : 'Flashcard dalle domande' : pronte(a.n) + piu;
-        const s = m ? !c.quiz ? 'Nascono dalle domande: preparo anche quelle, le ritrovi nei quiz.' : a.f ? 'Ora sono ' + a.f + ' su ' + nec(a, quanto) + '.' : a.n ? 'Hai già ' + (nq > 1 ? nq + ' quiz' : 'un quiz di ' + plurale(a.n, 'domanda', 'domande')) + ' su «' + a.u.titolo + '»: questo ne crea uno nuovo.' : '' : c.carte ? 'Nascono dalle domande già pronte: non consumano token.' : '';
-        altre?.classList.toggle('conCarte', c.carte || !!m);   // se il tasto non fa il quiz pronto, quello resta a un tocco qui sotto
+        const s = m ? !c.quiz ? 'Nascono dalle domande: preparo anche quelle, le ritrovi nei quiz.' : a.f ? 'Ora sono ' + a.f + ' su ' + nec(a, quanto) + '.' : a.n ? 'Hai già ' + (nq > 1 ? nq + ' quiz' : 'un quiz di ' + plurale(a.n, 'domanda', 'domande')) + ' su «' + a.u.titolo + '»: questo ne crea uno nuovo.' : ''
+          : z ? NIENTE : c.carte ? 'Nascono dalle domande già pronte: non consumano token.' : '';
+        altre?.classList.toggle('conCarte', !!m || c.carte && !(z && c.quiz));   // se il tasto non fa il quiz pronto, quello resta a un tocco qui sotto
         const p = h('p', { role: 'status' }, t, s ? h('small', { style: { fontWeight: '400' } }, s) : null);
-        box.replaceChildren(p, st ? h('details.cr-st', { open: m > 100 }, h('summary', null, 'Quanto consuma'), h('small', null, st)) : '', h('button.btn', { type: 'button', style: { marginTop: '12px' }, onclick: (e: Event) => void fai(a, e.currentTarget as HTMLButtonElement) }, m ? a.f ? 'Completa' : 'Genera' : c.carte ? 'Prepara le flashcard' : 'Fai il quiz')); };
+        box.replaceChildren(p, st ? h('details.cr-st', { open: m > 100 }, h('summary', null, 'Quanto consuma'), h('small', null, st)) : '',
+          z && !c.quiz ? '' : h('button.btn', { type: 'button', style: { marginTop: '12px' }, onclick: (e: Event) => void fai(a, e.currentTarget as HTMLButtonElement) }, m ? a.f ? 'Completa' : 'Genera' : c.carte && !z ? 'Prepara le flashcard' : 'Fai il quiz')); };
       const testa = h('div', null, h('h3', null, a.u.titolo), h('small', null, pg ? dove + pg : 'Non so in quali pagine sta. I capitoli più vicini:'));
       if (pg || a.n) conto(); else vicini(a, box);
       mostra('Crea', tasti(() => { if (pg || a.n) conto(); }), h('div.cr-capo.cr-arg', null, testa, box), altre, altri(a, () => { if (pg || a.n) conto(); }));
@@ -125,7 +128,7 @@ const CreaRami = (() => {
         const g = giro; b.disabled = true; b.textContent = 'Sincronizzo…'; const si = await CodaQuizUI.puoPartire(), x = (await CodaQuiz.coperti(CodaQuiz.accountAttuale(), a.p.id)).get(a.u.micro.id)?.pronte || 0; if (g !== giro || !corpo.isConnected) return;
         if (!si || x > a.f) { a.f = Math.max(a.f, x); a.n = Math.max(a.n, x); pila[pila.length - 1](); return; }
         fg.chiudi(); CodaQuizUI.apri({ pianoId: a.p.id, unita: [a.u.micro.id], carte: c.carte, intensita: String(quanto) }); return; }
-      if (!c.carte) { void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.pronti(a.p, a.v!, f => via(f), () => uno(a))[0]?.click()); return; }
+      if (!c.carte || senza(a)) { void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.pronti(a.p, a.v!, f => via(f), () => uno(a))[0]?.click()); return; }
       diCarte(CodaQuizQualita.carteUnita(a.p.id, a.u.micro.id, a.u.titolo, domande(a.p, a.v!)), a.u.titolo);
     }
     /** Senza pagine: i capitoli più vicini, in tutti i libri della materia (N74.a). */
@@ -149,7 +152,10 @@ const CreaRami = (() => {
     corpo.append(h('p.tenue', { role: 'status' }, 'Preparo l’elenco…'));
     lista().then(l => { const a = l.find(x => x.p.id === p0.id && x.u.micro.id === (v0 as VocePianoAI).uid); if (corpo.isConnected) va(a ? () => uno({ ...a, v: v0 as VocePianoAI, n: Math.max(a.n, domande(a.p, v0 as VocePianoAI).length) }) : inizio); }, male);
   }
-  const diCarte = (n: number, t: string) => avviso(n ? plurale(n, 'flashcard pronta', 'flashcard pronte') + ' per «' + t + '».' : 'Da queste domande non nascono flashcard: hanno senso solo con le loro opzioni.');
+  const NIENTE = 'Da queste domande non nascono flashcard: hanno senso solo con le loro opzioni.';
+  /** Nessuna domanda pronta può diventare una carta: si sa prima del tocco (0 token), così il tasto non promette ciò che non può fare. */
+  const senza = (a: Arg59) => { const d = a.v ? domande(a.p, a.v) : []; return !!d.length && typeof FineQuiz !== 'undefined' && !FineQuiz.daPronte(d).length; };
+  const diCarte = (n: number, t: string) => avviso(n ? plurale(n, 'flashcard pronta', 'flashcard pronte') + ' per «' + t + '».' : NIENTE);
   /** Le flashcard di un quiz fatto fuori dalla coda (capitolo, pagine, appunto): nel mazzo dell'unità, se ne ha una; se no in uno col suo nome. */
   async function carteQuiz(r: QCreato): Promise<void> {
     await caricaStrumentiQuiz(); const u = r.pianoId && ArchivioQuiz.uidDi(r); if (u) { diCarte(CodaQuizQualita.carteUnita(r.pianoId!, u, r.titolo, r.domande), r.titolo); return; }
