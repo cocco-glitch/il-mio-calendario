@@ -33,6 +33,7 @@ with sync_playwright() as p:
         S.spento = True; g.reload(); viva = attesa(g.wait_for_selector, '.tabbar', timeout=15000); S.spento, S.manca = False, ''   # senza server: risponde la copia della versione di prima
         su = g.evaluate(AGGIORNA); nuova = g.evaluate("async n => { const c = (await caches.keys()).find(k => k.endsWith('-prova' + n)); return !!c && !!(await (await caches.open(c)).match(n && new URL(%r, location.href).href, { ignoreSearch: true })); }" % pezzo, i)
         regge += bool(fallita and viva); riprova += bool(su[0] and nuova); note.append((pezzo, era, r, S.rifiutati, viva, su, nuova))
-    n = len(PEZZI); ok(n == 10 and regge == n, 'A3 manca un pezzo: la versione di prima regge, anche senza rete, %d su %d' % (regge, n), note); ok(riprova == n, 'A3 al tentativo dopo la versione nuova si installa col pezzo che mancava, %d su %d' % (riprova, n), note)
+    # 31/12 (N75.1): 11 pezzi, si è aggiunto crea-rami.js; devono reggere tutti
+    n = len(PEZZI); ok(n == 11 and regge == n, 'A3 manca un pezzo: la versione di prima regge, anche senza rete, %d su %d' % (regge, n), note); ok(riprova == n, 'A3 al tentativo dopo la versione nuova si installa col pezzo che mancava, %d su %d' % (riprova, n), note)
     kb = sum(len(gzip.compress(open(os.path.join(DIST, f), 'rb').read(), 9)) for f in PEZZI) / 1024; print('  misura  i %d pezzi del layout nuovo pesano %.1f KB compressi' % (n, kb)); b.close()
 srv.shutdown(); print('TUTTO OK rami_installa' if not err else 'FALLITI: %d' % len(err)); sys.exit(1 if err else 0)

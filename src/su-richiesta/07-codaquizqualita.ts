@@ -60,6 +60,16 @@ const CodaQuizQualita = (() => {
     const stessa = (min >= 2 || A.size === B.size) && n / Math.max(1, A.size + B.size - n) >= .5;
     return stessa || (min >= 2 && n === min) || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55;
   }
+  /** N78: `altre` = le domande della materia. Uguale, quasi uguale (stesse regole della coda) o gemella di una di loro. */
+  function doppia(q: DomAI, altre: DomAI[]): boolean {
+    const f = firma(q), a = radici(q);
+    return altre.some(y => firma(y) === f || quasiUguale(a, radici(y)) || gemella(q, y));
+  }
+  /** N78: domande che il quiz dell'argomento ha e che questo lavoro non ha fatto (altri dispositivi, o lavori di prima). */
+  function daAltri(l: LavoroQuiz): number {
+    const mie = new Set((l.risultati || []).map(q => 'q-drv-' + String(q.id))), pid = l.specifica.pianoId, uid = l.specifica.microstep;
+    return new Set(ArchivioQuiz.quizTutti().filter(r => r.codaId && !r.deleted && r.pianoId === pid && ArchivioQuiz.uidDi(r) === uid).flatMap(r => r.domande.map(d => d.id)).filter(id => !mie.has(id))).size;
+  }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:^|[^\p{L}])(?:pagin[ae]|page|pag\.?|pp?\.?)[\s:]*(\d+)/giu;   // «cap. 3» e «step 4» non sono pagine
     let m: RegExpExecArray | null; while ((m = re.exec(s))) out.add(Number(m[1]));
@@ -181,29 +191,49 @@ const CodaQuizQualita = (() => {
   }
   /** 05/12 (scelta utente): un'unità di un piano AI completata diventa il quiz di quell'unità, nello stesso archivio di Crea quiz
    *  (qcreato con pianoId e uid): il pulsante «Quiz» delle voci dell'unità lo trova. Idempotente: stesso id, domande aggiornate. */
-  async function innestaUnita(l: LavoroQuiz): Promise<LavoroQuiz> {
+  /** `subito` (N78, «Completa»): dopo ogni lotto, così un altro dispositivo vede presto le domande nuove e non le rifà. */
+  async function innestaUnita(l: LavoroQuiz, subito = false): Promise<LavoroQuiz> {
     const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
     // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
-    if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length) return l;
-    const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
-    const domande = (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
+    if (!pianoId || !uid || !(subito || ['completato', 'in_pausa'].includes(l.stato)) || !(l.risultati || []).length) return l;
+    let id = l.innestoId && Stato.prendi(l.innestoId) ? l.innestoId : testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24);
+    while (Stato.rec.get(id)?.deleted) id += 'b';   // N84: eliminato tutto e rifatto: nome nuovo, se no l'eliminazione rimasta su un altro dispositivo toglieva anche le domande nuove
+    const step = testo(l.specifica.step) || uid;
     await ArchivioQuiz.pronto();
-    const prima = ArchivioQuiz.quiz(id), fonte = testo(l.specifica.fileNome);
+    // N78: le domande già nel quiz restano come sono (corrette a mano, o di un altro dispositivo) e quelle già messe una volta non tornano
+    const prima = ArchivioQuiz.quiz(id), gia = prima && !prima.deleted ? prima.domande : [], messe = new Set([...gia.map(d => d.id), ...(gia.length ? l.innestate || [] : []).map(x => 'q-drv-' + x)]);
+    const sue = (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id })), domande = gia.concat(sue.filter(q => !messe.has(q.id)));
+    const fonte = testo(l.specifica.fileNome);
     await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
-      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
+      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: prima?.codaId || l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
       pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
-      modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
-    if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, domande);
-    return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
+      modelli: [...new Set([
+        ...(l.specifica.quizId ? prima?.modelli || [] : []), ...(l.checkpoint || []).map(c => c.modello).filter(Boolean)])], scartate: 0, 
+      misure: l.specifica.quizId && l.innestoId && prima ? prima.misure : [...(l.specifica.quizId && prima?.misure ? prima.misure : []), ...(l.checkpoint || []).flatMap(c => c.misure || [])] } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
+    if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, sue);   // le carte solo dalle domande di questo lavoro
+    // le domande sono già nel quiz: se intanto un'altra finestra ha tolto il lavoro dalla coda non è un errore (CI del 31/12, carta_aggiunta)
+    return CodaQuiz.segnaInnesto(l.account, l.id, id, undefined, (l.risultati || []).map(q => String(q.id))).catch((e: Error) => { if (/non trovato/.test(e.message)) return { ...l, innestoId: id }; throw e; });
+  }
+  /** N78.g (31/12): domande pronte, già pagate, di un lavoro finito o in pausa che non sono mai arrivate nel quiz (l'innesto era caduto): entrano adesso. Prima contavano come pronte e il quiz non le aveva.
+   *  Chi ha `innestoId` senza l'elenco `innestate` è nato prima di N78 ed era a posto: rifarlo riporterebbe le domande tolte a mano. */
+  async function ferme(L: LavoroQuiz[]): Promise<void> {
+    for (let l of L) try {
+      const nuove = (l.risultati || []).filter(q => l.innestate ? !l.innestate.includes(String(q.id)) : !l.innestoId);
+      if (!nuove.length || !/^(completato|in_pausa)$/.test(l.stato) || !l.specifica.microstep || CodaQuiz.inVolo.has(l.id) || Stato.rec.get('pk-' + l.specifica.pianoId)?.deleted) continue;
+      // intanto un altro dispositivo può aver scritto la stessa domanda con altre parole: stesso confronto della generazione. La doppia esce dal lavoro, così non si riprova a ogni apertura
+      await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); const altre = CervelloQuiz.dellaMateria(l);
+      const via = nuove.filter(q => doppia(q, CervelloQuiz.confrontabili(q, altre)) || CervelloQuiz.tolta(String(q.id))); if (via.length) l = await CodaQuiz.senza(l.account, l.id, via);
+      await innestaUnita(l);
+    } catch (e) { console.warn('CodaQuiz: domande ancora fuori dal quiz', e); }
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
   const mazzoUnita = (pianoId: string, uid?: string) => mazzoPiano(pianoId, uid);   // G-4: il calcolo sta in 07-carte (app.js)
-  function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): void {
+  function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): number {
     const c = FineQuiz.daPronte(domande);
-    if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted) return;   // 21/12: un piano eliminato non si ricrea i mazzi dal lotto in volo
+    if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted) return 0;   // 21/12: un piano eliminato non si ricrea i mazzi dal lotto in volo
     const id = creaMazzoPiano(pianoId, uid, titolo);
-    Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
+    Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' }))); return c.length;
   }
   /** 21/12: le unità finite mentre il piano era eliminato non hanno avuto le carte: rimesso il piano («Annulla»), si creano adesso (0 token).
    *  Un mazzo eliminato dall'utente ha la sua lapide e non torna. */
@@ -215,5 +245,5 @@ const CodaQuizQualita = (() => {
       if (q && !q.deleted) carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
     }
   }
-  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
+  return { firma, gemella, doppia, daAltri, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, ferme, carteUnita, carteMancanti, mazzoUnita };
 })();
