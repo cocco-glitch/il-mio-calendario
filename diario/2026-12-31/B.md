@@ -38,3 +38,6 @@
 
 ## 11:40Z
 - UTENTE: «si» alle schermate e scritte di «Crea» e alle due novità di Wind. Mandato a G e ad A.
+
+## 11:51Z
+- UTENTE: «si» ai due avvisi e alla frase al posto del tasto.
