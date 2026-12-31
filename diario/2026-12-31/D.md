@@ -234,3 +234,6 @@
 
 ## 22:29Z
 - 22:28Z D: serve sapere se si accorciavano anche con «Ricalcola» di oggi. A C.
+
+## 22:39Z
+- 22:39Z D: seconda prova per N91 pronta prima della testa. Trovato un difetto raro già online con l'orologio avanti: N98.
