@@ -98,8 +98,10 @@ const Rami = (() => {
     app.querySelectorAll('.sync-ind, .aiuti-btn').forEach(x => x.remove()); if (s !== 'altro' && s !== 'task') prima = s;
     // dentro un ramo: freccia e nome del livello; il «+» resta dove si aggiunge un impegno (Home e Oggi)
     const h1 = tit.querySelector('h1')!, r = RamiPezzi.testa(); h1.tabIndex = -1;
-    if (r) { h1.textContent = r.t; tit.replaceChildren(h('div.rm-su', null, h('button.btn-ico.indietro', { type: 'button', 'aria-label': 'Torna a ' + r.da, onclick: () => { const i = main.querySelector<HTMLElement>('.indietro'); if (i) i.click(); else RamiPezzi.su(); } }, icona('sx', 20)), h1)); if (r.t !== 'Oggi' && main.querySelector('.rm')) app.querySelector('.piu-testa')?.remove(); }
+    if (r) { h1.textContent = r.t; tit.replaceChildren(h('div.rm-su', null, h('button.btn-ico.indietro', { type: 'button', 'aria-label': 'Torna a ' + r.da, onclick: () => { const i = main.querySelector<HTMLElement>('.indietro:not(.rm-su > *)'); if (i) i.click(); else RamiPezzi.su(); } }, icona('sx', 20)), h1)); if (r.t !== 'Oggi' && main.querySelector('.rm')) app.querySelector('.piu-testa')?.remove(); }
     app.querySelector('.testata-azioni')!.append(lungo(h('button.btn-ico.rm-ing', { type: 'button', id: 'rm-ing', 'aria-labelledby': 'rm-ing rm-sy', 'aria-current': s === 'altro' || s === 'task' ? 'page' : null, onclick: vaiAltro }), () => [{ t: 'Suggerimenti di questa schermata', ic: 'lampadina', f: guida }, ...MenuLungo.sezione('altro')], 'Impostazioni')); punto();
+    // la schermata di un argomento (utente, 31/12): il titolo fa parte della pagina e scorre via con lei; nelle altre resta in alto
+    if (main.querySelector('.rm > .rm-sc')) main.firstElementChild!.prepend(tit.parentElement!);
     if (s === 'altro' || s === 'task') { const i = tit.querySelector('.indietro'); if (i?.lastChild?.nodeType === 3) i.lastChild.textContent = 'Impostazioni'; }
   }
   return { vista, barra, dopo, punto, quanti, studia: () => void conVoci().then(() => RamiGiorno.studia(), (e: Error) => avviso(e.message)), wind: (x: string) => windSpento() ? null : () => wind(x), dove: () => RamiPezzi.via().join('/'),

@@ -123,7 +123,7 @@ with sync_playwright() as p:
         g.set_viewport_size({'width': largo or 360, 'height': 820 if largo else 780})
         g.evaluate("async s => { await Stato.salva({ ...imp(), scala: s, aiutiVisti: Aiuti.ELENCO.map(a => a.id) }); applicaTema(); }", s); g.evaluate(ACCENDI, True)
         for v, (primo, liberi) in PRIMI.items():
-            if largo and v == 'studio': liberi = liberi + ['main .rm-lato .rm-pan > .btn']
+            if largo and v == 'studio': liberi = liberi + ['main .rm-lato .rm-cp > .btn']
             g.evaluate("v => { document.querySelector('#avvisi')?.replaceChildren(); RamiPezzi.metti(v, []); vai(v); }", v); g.wait_for_selector('main .rm, main .rm-w'); f = g.locator('.aiuto')
             giri = 0   # i pezzi arrivano in tempo vero, l'attesa di 400 ms è sull'orologio finto; se non arriva mai, qui sotto la prova cade
             while f.count() == 0 and giri < 40:

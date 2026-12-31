@@ -240,7 +240,7 @@ const Lezione = (() => {
   /** Spiegazione della schermata i al livello della lezione: già scritta, da un altro livello salvato, o una chiamata (una sola alla volta). */
   /** L-B (21/12, decisione dell'utente): la PWA è la bacheca offline dell'artefatto. Una lezione di Claude vi resta identica, con o
    *  senza chiave: niente spiegazioni, livelli, domande od opzioni scritte qui; quello che manca si completa in Claude. */
-  const SENZA = 'Da completare in Claude: questa parte non è ancora scritta';
+  const SENZA = 'Da completare' + (IN_ARTEFATTO ? '' : ' in Claude') + ': questa parte non è ancora scritta';
   /** Più concetti sulla stessa pagina (giudici: p. 57 spiegata due volte): si dice di chi è il resto, già spiegato o che viene dopo. */
   const condivise = (lz: LezioneRec, i: number, mie: PagLz[]) => mie.map(p => {
     const v = lz.schermate.map((a, k) => ({ a, k })).filter(({ a, k }) => k !== i && a.pagine.includes(p.n)).slice(0, 5);
