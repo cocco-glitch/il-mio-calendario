@@ -232,3 +232,6 @@
 
 ## 22:41Z
 - 22:41Z B: si cambia nella lista, accanto alle ore. Mandato a E e a C.
+
+## 22:54Z
+- 22:55Z B: la prima versione è un elenco di schede; F la rifà come mappa coi rami, domattina.
