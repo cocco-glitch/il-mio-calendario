@@ -22,3 +22,6 @@
 
 ## 22:21Z
 - 22:21Z E: 96b35042. Aspetta da C l'interfaccia per simulazioni e revisioni.
+
+## 22:40Z
+- 22:40Z E: 53fa0a98. B chiede a C che cosa vuol dire «solo in parte» quando si sceglie troppo.
