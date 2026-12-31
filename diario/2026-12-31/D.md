@@ -98,3 +98,6 @@
 
 ## 13:15Z
 - 13:15Z D: regole dei giudici bloccate prima che F scriva il prompt nuovo.
+
+## 13:17Z
+- 13:17Z D: «Crea» provvisoria senza rossi. Impronte dei due banchi registrate.
