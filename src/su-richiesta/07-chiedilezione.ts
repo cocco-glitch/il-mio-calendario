@@ -31,7 +31,7 @@ const ChiediLezione = (() => {
     APP = 'Questa è una domanda sull’app, non sul libro: tieni premuto Wind e scegli «Scrivi».', DUBBIO = 'Non trovo nelle pagine una frase che confermi la risposta: meglio non dartela per certa.',
     FIGURE = 'Queste pagine sono immagini senza testo: non posso controllare una risposta sul libro.', NIENTE = 'Nel libro non ho trovato un passaggio su questo.',
     QUI = 'In queste pagine la risposta non c’è.', ALTROVE = 'Il resto del libro adesso non posso leggerlo: può essere lì.', RIAPRI = 'Se il libro è su Drive, riapri la lezione con la rete.',
-    ASSENTE = 'Su questo dispositivo non ho il testo del libro: non posso cercare la risposta. Se il libro è su Drive, riapri la lezione con la rete.',
+    ASSENTE = 'Su questo dispositivo non ho il testo del libro: non posso cercare la risposta. ' + RIAPRI,
     TOLTA = 'Ho tolto una frase con un numero o un’unità che nelle pagine non trovo.', MONCA = 'Ho tolto l’ultima frase: si fermava a metà.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
@@ -45,6 +45,13 @@ const ChiediLezione = (() => {
   const vaga = (x: string, w: string[]) => !w.length || /(?<!\p{L})(?:(?:di|detto|visto) prima|precedent[ei]|quell[aoei]|before|previous|earlier|that one)(?!\p{L})/iu.test(x);
   const FUORI = 'Non viene dal tuo libro', FORSE = 'Nel libro non l’ho trovato: può esserci con altre parole.';
   const piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
+  /** Dentro `t` c'è la soluzione di una verifica aperta. */
+  const svela = (t: string, c: CtxChiedi) => c.aperte.some(x => piane(t.replace(CIT, '')).includes(piane(x.giusta)));
+  const cita = (s: string) => ' [p. ' + s + ']';
+  /** La domanda è quella di una verifica aperta. */
+  const sua = (c: CtxChiedi) => c.aperte.some(x => IndicePagine.centra(Locale, x.q, radici(c.domanda)));
+  /** 31/12 (N83, prova con Claude vero, D e B): di una verifica aperta si dice solo dove rileggere, e la pagina solo se è provata. Un indizio scritto dal modello descriveva la soluzione con altre parole. */
+  const aperta = (s?: string): RispostaChiedi => ({ esito: 'indizio', testo: 'È una domanda della lezione ancora aperta: rileggi' + (s ? cita(s) : ' la lezione') + ' e prova tu.' });
   const forti = (domanda: string, libro: PagChiedi[]) => IndicePagine.copertura(IndicePagine.indice(libro, Locale), [domanda]).riscontri.filter(r => r.punteggio > 0 && r.classe !== 'richiamo');
   /** Le parole che il libro non ha, con la stessa origine greca o latina in un'altra grafia: «lisosomi» trova «lysosomes». Regola sull'ortografia di italiano e inglese. */
   const scheletro = (x: string) => x.replace(/ph/g, 'f').replace(/([tc])h/g, '$1').replace(/y/g, 'i').replace(/k/g, 'c').replace(/(.)\1/g, '$1');
@@ -84,7 +91,7 @@ const ChiediLezione = (() => {
       + '- "manca": le pagine non rispondono, anche se la risposta la sai tu: un argomento vicino non è una risposta. «risposta» vuota, o UNA frase di al massimo 20 parole su che cosa dà la pagina più vicina, solo se parla proprio di ciò che chiede, con la sua prova. '
       + 'In più, solo con "manca": «cerca», da 3 a 8 parole o nomi con cui il libro potrebbe trattarne altrove, in italiano e in inglese (il termine tecnico, i sinonimi), '
       + 'e «fuori», che l\'app mostra a parte e mai come libro: se chiede della materia della lezione e ne sei certo, la risposta che sai tu, da 1 a 3 frasi, senza pagine; se no vuota;\n'
-      + '- "indizio": la domanda chiede, anche in un altro modo, la soluzione di una delle «verifiche_aperte»: «risposta» vuota, in «prove» la frase della pagina da rileggere: l\'indizio lo scrive l\'app;\n'
+      + '- "indizio": la domanda chiede, anche in un altro modo, la soluzione di una delle «verifiche_aperte»: «risposta» vuota, in «prove» la frase della pagina da rileggere;\n'
       + '- "app": chiede come si usa l\'app: «risposta» vuota;\n'
       + '- "persona": dice come sta (ansia, stanchezza, sfiducia) e non chiede niente del libro: 1 o 2 frasi semplici, senza pagine: riconosci quello che sente, poi un passo piccolo da fare adesso. Se parla di farsi del male, solo che lo prendi sul serio. '
       + 'Mai diagnosi, farmaci, promesse o numeri: a chi chiedere aiuto lo scrive l\'app.\n'
@@ -211,24 +218,22 @@ const ChiediLezione = (() => {
     const e = una(j?.esito), pag = [...c.mie, ...oltre];
     if (e === 'app') return { esito: e, testo: APP };
     if (e === 'persona') {   // a chi chiedere aiuto lo scrive sempre il codice; una frase con farmaci, diagnosi, promesse o numeri non passa
-      const x = una(j?.risposta).replace(CIT, ''); return { esito: e, testo: (x && x.length <= 400 && !/\d|farmac|medicinal|pastigli|pillol|ansiolitic|calmant|diagnos|disturb|sindrom|promett|garanti|andrà (?:tutto )?bene|supererai/i.test(x) ? x : VICINO) + '\n\n' + AIUTO };
+      const x = una(j?.risposta).replace(CIT, ''); return { esito: e, testo: (x && x.length <= 400 && !/\d|farmac|medicinal|pastigli|pillol|ansiolitic|calmant|diagnos|disturb|sindrom|promett|garanti|andrà (?:tutto )?bene|supererai/i.test(x) && !svela(x, c) ? x : VICINO) + '\n\n' + AIUTO };
     }
     let t = String(j?.risposta || '').trim(); const manca = e === 'manca', solo: RispostaChiedi = { esito: 'manca', testo: MANCA };
-    if (manca && !t) return solo;
-    const prove = (Array.isArray(j?.prove) ? j?.prove : []).map((x: any) => [una(x?.frase), dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)]).filter((x: unknown[]) => x[1]) as [string, PagChiedi][], sue = [...new Set(prove.map(p => p[1].s))];
-    // 31/12 (N83, prova con Claude vero): con le sue parole descriveva la soluzione, o il caso opposto, e nessun controllo sulle parole lo vede. Dal modello si prende solo la pagina, se è provata
-    if (e === 'indizio') return { esito: e, testo: 'È una domanda della lezione ancora aperta: rileggi ' + (sue[0] ? '[p. ' + sue[0] + ']' : 'la lezione') + ' e prova tu.' };
+    const prove = [j?.prove].flat().map((x: any) => [una(x?.frase), dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)]).filter((x: unknown[]) => x[1]) as [string, PagChiedi][], sue = [...new Set(prove.map(p => p[1].s))];
+    // la prova è nella lingua del libro: lì la soluzione si vede anche quando la risposta la traduce
+    const dice = svela(t + prove.map(x => ' ; ' + x[0]), c);
+    if (e === 'indizio' || dice && !manca || sua(c)) return aperta(sue[0]);
+    if (manca && (!t || dice)) return solo;
     if (!/^(?:libro|parte|manca)$/.test(e) || !t) return { no: 'manca l\'esito o la risposta' };
     if (!manca && monca(t)) {   // si richiede; se no resta ciò che c'è prima, e lo dice (senza «Flashcard», che è solo per una risposta intera)
       const su = intera(t), r = su ? leggi({ ...j, risposta: su }, c, oltre) : { no: '' };
       return { no: 'l’ultima frase si ferma a metà: scrivila intera', resto: 'no' in r ? r.resto : r.esito === 'libro' ? { esito: 'parte', testo: r.testo + '\n\n' + MONCA } : r };
     }
-    const R = radici(c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));
-    if (sua.length) return manca ? solo : { no: 'la domanda è quella di una verifica ancora aperta: esito "indizio", senza la soluzione' };
     if (!sue.length) return manca ? solo : { no: 'nessuna «frase» di «prove» è nelle pagine: copiale identiche, o l\'esito è "manca"' };
     // la pagina la decide la prova: una citazione su un'altra pagina passa a quella provata, o va via se le prove stanno su più pagine
-    const cita = (s: string) => ' [p. ' + s + ']';
-    t = Numeri.senzaNumFormula(Numeri.glosse(Numeri.lettere(Rimandi.unifica(t)))).replace(CIT, (x, d: string) => { const v = d.split(/\s*[-–,]\s*/).filter(y => (sue.length ? sue : pag.map(p => p.s)).includes(y)); return v.length ? v.map(cita).join('') : sue.length === 1 ? cita(sue[0]) : ''; });
+    t = Numeri.senzaNumFormula(Numeri.glosse(Numeri.lettere(Rimandi.unifica(t)))).replace(CIT, (x, d: string) => { const v = d.split(/\s*[-–,]\s*/).filter(y => sue.includes(y)); return v.length ? v.map(cita).join('') : sue.length === 1 ? cita(sue[0]) : ''; });
     t = TestoWind.perFrase(t, (f, cit) => TestoWind.citata(f, cit, pag, new Set()));
     // 31/12 (N83, prova di D): solo le pagine delle prove. In una delle altre lo stesso numero parla d'altro («48 grammi»), e reggeva il «48 ore» dello studente
     const libro = pag.filter(p => sue.includes(p.s)).map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
@@ -262,39 +267,42 @@ const ChiediLezione = (() => {
     t = pagine(t); if (manca && t.includes('\n')) return solo;
     return { esito: e as RispostaChiedi['esito'], testo: coda(manca ? MANCA + ' ' + t : e === 'parte' ? t + '\n\n' + RESTO : t) };
   }
-  /** 31/12 (N83): la risposta di Claude fuori dal libro. Intera, senza pagine; mai se la domanda è quella di una verifica aperta o se ne contiene la soluzione. */
-  const daSe = (j: MancaChiedi, c: CtxChiedi) => {
+  /** 31/12 (N83): la risposta di Claude fuori dal libro. Intera, senza pagine; mai se contiene la soluzione di una verifica aperta (se la domanda è una di quelle, `leggi` si ferma prima). */
+  const daSe = (fuori: string, c: CtxChiedi) => {
     // via «nel libro non se ne parla, ma»; poi cade la frase che cita il libro come fonte, e se è la prima il resto da solo non si regge
-    const cita = RegExp(LIBRO, 'iu'), f = TestoWind.frasi(una(j?.fuori).replace(CIT, '').replace(/\s*\((?:p|pp|pag|pagg)\.\s*\d[^)]*\)/gi, '').replace(RegExp('^[^.!?;:,]*' + LIBRO + '[^.!?;:,]*, (?:ma|però) (.)', 'iu'), (_, x: string) => x.toUpperCase()));
-    const t = cita.test(f[0]) ? '' : intera(f.filter(x => !cita.test(x)).join(' ')), R = radici(c.domanda);
-    return t.length <= 700 && !c.aperte.some(x => IndicePagine.centra(Locale, x.q, R) || piane(t).includes(piane(x.giusta))) ? t : '';
+    const cita = RegExp(LIBRO, 'iu'), f = TestoWind.frasi(fuori.replace(CIT, '').replace(/\s*\((?:p|pp|pag|pagg)\.\s*\d[^)]*\)/gi, '').replace(RegExp('^[^.!?;:,]*' + LIBRO + '[^.!?;:,]*, (?:ma|però) (.)', 'iu'), (_, x: string) => x.toUpperCase()));
+    const t = cita.test(f[0]) ? '' : intera(f.filter(x => !cita.test(x)).join(' '));
+    return t.length <= 700 && !svela(t, c) ? t : '';
   };
   /** «Non c'è», detto per quello che è: se il libro non è qui tutto, o ha troppe pagine senza testo, la risposta può essere altrove e il riquadro non esce. */
-  const assente = (x: RispostaChiedi, j: MancaChiedi, c: CtxChiedi): RispostaChiedi => {
+  const assente = (x: RispostaChiedi, fuori: string, c: CtxChiedi): RispostaChiedi => {
     if (!c.intero || c.libro.filter(p => una(p.testo).length > 50).length < .8 * c.libro.length) return { ...x, testo: x.testo.replace(MANCA, QUI) + ' ' + ALTROVE + (c.intero ? '' : ' ' + RIAPRI) };
-    const f = daSe(j, c); return f ? { ...x, fuori: f } : x;
+    const f = daSe(fuori, c); return f ? { ...x, fuori: f } : x;
   };
   /** Una domanda = una chiamata; due se la prima non passa i controlli o se «non c'è» ma con altre parole escono pagine nuove. Senza AI, o con pagine senza testo, nessuna. */
   async function rispondi(c: CtxChiedi, livello: LivelloAI): Promise<RispostaChiedi> {
     if (!c.libro.some(p => una(p.testo).length > 50)) return { esito: 'manca', testo: c.libro.length ? FIGURE : ASSENTE };
-    const f = await Brani.di(c.file, c.mie.map(p => p.n)), dai = (x: RispostaChiedi): RispostaChiedi => { const u = CitaFonte.usate(x.testo, f); return u.length ? { ...x, testo: CitaFonte.scrivi(x.testo, u), fonti: u } : x; };
-    if (!IN_ARTEFATTO && !IA.unaChiave) { const x = passaggi(c.domanda, c.libro)[0] || passaggi(c.domanda, f)[0]; return x ? dai({ esito: 'passaggio', testo: 'Ne parla [p. ' + x.p.s + ']:\n\n«' + x.t + '»' }) : { esito: 'manca', testo: NIENTE }; }
-    const brani = passaggi(c.domanda, f, true).slice(0, 2).map(x => ({ ...x.p, testo: x.t })); let oltre: PagChiedi[] = [...altre(c), ...brani], no = '', resto: RispostaChiedi | undefined, prima: RispostaChiedi | undefined, vicina = '';
+    const f = await Brani.di(c.file, c.mie.map(p => p.n)), dai = (x: RispostaChiedi): RispostaChiedi => {
+      // l'uscita di tutte le strade: qui ci sono anche i conti rifatti e le citazioni aggiunte (l'aiuto a chi sta male non si tocca mai)
+      if (x.esito !== 'persona' && svela(x.testo, c)) x = aperta();
+      const u = CitaFonte.usate(x.testo, f); return u.length ? { ...x, testo: CitaFonte.scrivi(x.testo, u), fonti: u } : x; };
+    if (!IN_ARTEFATTO && !IA.unaChiave) { const x = passaggi(c.domanda, c.libro)[0] || passaggi(c.domanda, f)[0]; return x ? dai(sua(c) || svela(x.t, c) ? aperta(x.p.s) : { esito: 'passaggio', testo: 'Ne parla [p. ' + x.p.s + ']:\n\n«' + x.t + '»' }) : { esito: 'manca', testo: NIENTE }; }
+    const brani = passaggi(c.domanda, f, true).slice(0, 2).map(x => ({ ...x.p, testo: x.t })); let oltre: PagChiedi[] = [...altre(c), ...brani], no = '', resto: RispostaChiedi | undefined, prima: RispostaChiedi | undefined, vicina = MANCA;
     for (let k = 0; k < 2; k++) {
       const { j } = await IA.chiedi([{ role: 'user', content: prompt(c, oltre, no) }], 'genera', { livello, tronca: false }), x = leggi(j, c, oltre);
       if ('no' in x) { no = x.no; resto = x.resto || resto; continue; }
       if (x.esito !== 'manca') return dai(x);
       const nuove = k ? [] : seconde(c, j, oltre);
-      if (prima && x.testo === MANCA) x.testo = vicina; vicina = x.testo;   // un secondo giro vuoto non toglie ciò che il primo aveva
-      prima = assente(x, { fuori: una(j?.fuori) || prima?.fuori }, c); if (k || !nuove.length) return dai(prima);
+      if (x.testo === MANCA) x.testo = vicina; vicina = x.testo;   // un secondo giro vuoto non toglie ciò che il primo aveva
+      prima = assente(x, una(j?.fuori) || prima?.fuori || '', c); if (!nuove.length) return dai(prima);
       oltre = [...nuove, ...brani];
     }
-    return resto ? dai(resto) : prima ? dai(prima) : { esito: 'manca', testo: DUBBIO };
+    return dai(resto || prima || { esito: 'manca', testo: DUBBIO });
   }
   /** Il secondo giro: al più 6 pagine con almeno una delle parole suggerite, fra quelle non viste e quelle viste solo in parte, se ora il tratto è un altro. In più, senza togliere posto a quelle, la parte
    *  non mostrata di 2 pagine viste a metà e non tornate: quelle con più parole suggerite (31/12, causa trovata da D: la pagina giusta c'era, ma tagliata). Prima e dopo il tratto già visto, mai incollati. */
   const seconde = (c: CtxChiedi, j: MancaChiedi, viste: PagChiedi[]) => {
-    const l = (Array.isArray(j?.cerca) ? j.cerca : []).map((x: unknown) => una(x).slice(0, 60)).slice(0, 8) as string[], R = l.map(x => [...radici(x)]).filter(r => r.length);
+    const l = [j?.cerca].flat().map((x: unknown) => una(x).slice(0, 60)).slice(0, 8) as string[], R = l.map(x => [...radici(x)]).filter(r => r.length);
     if (!R.length) return [];
     const Q = R.flat(), nuove = altre(c, l, viste.filter(p => !p.br), 6).filter(p => !viste.some(v => v.n === p.n && v.br === p.br) && R.some(r => quante(p.testo, r) === r.length));
     return [...nuove, ...viste.filter(p => p.br && !nuove.some(y => y.n === p.n)).flatMap(p => una(p.testo.replace(/(\p{Ll})-[ \t]*\n\s*(?=\p{Ll})/gu, '$1')).split(p.br!).map(t => ({ ...p, br: Abbina.tratto(t, Q, 1300) })))
