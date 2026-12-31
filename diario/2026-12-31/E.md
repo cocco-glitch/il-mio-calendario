@@ -13,3 +13,6 @@
 
 ## 21:28Z
 - 21:27Z E: pila delle materie pronta sulla stessa pagina. B la porta all'utente con le frasi nuove.
+
+## 21:52Z
+- 21:51Z E: vista vera pronta, 51 ms ad aprirsi. B chiede cinque ritocchi prima di mostrarla.
