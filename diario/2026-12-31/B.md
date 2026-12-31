@@ -41,3 +41,6 @@
 
 ## 11:51Z
 - UTENTE: «si» ai due avvisi e alla frase al posto del tasto.
+
+## 12:02Z
+- 12:02Z Banco vero: 107 risposte salvate, quota giornaliera di gpt-oss-20b finita (uscita 3). Ripartibile con lo stesso comando; nessuna conta letta.
