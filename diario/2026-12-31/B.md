@@ -235,3 +235,6 @@
 
 ## 22:54Z
 - 22:55Z B: la prima versione è un elenco di schede; F la rifà come mappa coi rami, domattina.
+
+## 23:55Z
+- 23:54Z CI su b95d9baa: rossa solo chat_wind W18, estranea alle copie degli appunti. A E, coi numeri prima delle conclusioni.
