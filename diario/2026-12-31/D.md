@@ -23,3 +23,6 @@
 
 ## 10:23Z
 - 10:22Z D: sì alla prova cambiata; verdetti separati per N74.a e N78.
+
+## 10:27Z
+- 10:26Z D: misura piena, una regressione fuori banca («Exercise»). Rifà il giro in pochi minuti quando G consegna.
