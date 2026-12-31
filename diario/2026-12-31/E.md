@@ -7,3 +7,6 @@
 
 ## 13:11Z
 - 13:11Z E: i due rossi coincidono con un'immagine nuova delle macchine di GitHub. Causa probabile, non provata. E si ferma.
+
+## 21:20Z
+- 21:19Z E: prima versione toccabile. B la porta all'utente.
