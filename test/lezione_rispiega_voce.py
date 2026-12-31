@@ -35,6 +35,8 @@ D2 = {'domande': [{'q': 'Quanti ioni sodio porta fuori la pompa?', 'opts': ['Tre
 VAR = {'q': 'Che cosa crea la differenza di carica a riposo?', 'opts': ['La diversa concentrazione degli ioni', 'Il colore della cellula', 'La luce', 'Il nucleo'],
        'giusta': 'La diversa concentrazione degli ioni', 'spieg': 'Sono i gradienti [p. 1].'}
 RIP = 'Immagina due stanze con tanta gente da una parte: la Δ di ioni tra dentro e fuori crea la carica [p. 1].\n\nSe gli ioni fossero uguali ai due lati, non ci sarebbe potenziale [p. 2].\n\n===\n' + json.dumps(VAR)
+from comune import provate   # qui: altre prove eseguono solo da BIO in giù
+provate(D1, 'Il potenziale a riposo nasce dai gradienti degli ioni'); provate(D2, 'La pompa usa ATP per tenere i gradienti')   # N79
 SAMPLE = """window.__rip = 0; window.__failRip = 0; window.claude = { use: async c => c === 'tts' ? window.__tts : c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('ha sbagliato')) { window.__rip++; if (window.__failRip > 0) { window.__failRip--; throw Object.assign(new Error('rete assente'), { code: 'network' }); } t = %s; }

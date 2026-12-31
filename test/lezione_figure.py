@@ -48,7 +48,7 @@ testi = lambda p: ['\n'.join(r) for r in p]
 SAMPLE = """window.__chiamate = []; window.claude = { use: async c => c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => t.content).join('\\n');
   const img = (o.images || []).map(b => [b.type, b.size]);
-  if (p.includes('domande di verifica')) { (window.__dom = window.__dom || []).push({ p, img }); return { text: JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 1].' } }), modelTierApplied: o.modelTier }; }
+  if (p.includes('domande di verifica')) { (window.__dom = window.__dom || []).push({ p, img }); return { text: JSON.stringify({ domande: p.includes('The standard error shrinks') ? ['Che cosa succede allo standard error?', 'Quando n cresce, che ne è della media?'].map(q => ({ q, opts: ['cala', 'cresce', 'resta'], giusta: 'cala', spieg: 'Cala [p. 1].', prova: 'The standard error shrinks with n' })) : [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 1].' } }), modelTierApplied: o.modelTier }; }   // due buone dove si contano le richieste: con meno l'app ne chiede altre (N79)
   if (p.includes('RICHIESTA:')) { (window.__wind = window.__wind || []).push({ p, img }); return { text: JSON.stringify({ risposta: 'La figura mostra i fasci.', azioni: [] }), modelTierApplied: o.modelTier }; }
   window.__chiamate.push({ p, img });
   const t = p.includes('«fasci e figura»') ? 'I tronchi diventano fasci [p. 42].\\n\\nLa figura mostra i fasci attorno all\\'arteria [p. 42].'

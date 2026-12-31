@@ -12,7 +12,7 @@ L3b (stesso giro): la spiegazione con «Ti serve sapere: …» di 3 frasi divent
 """
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, provate
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -27,7 +27,8 @@ PAG = ['I mitocondri producono la maggior parte dell\'ATP della cellula tramite 
        'Newton\'s second law states that the net force on a body equals its mass times its acceleration; a larger net force gives a larger acceleration.']
 LUNGA_IT = 'Producono ATP (tramite la respirazione cellulare aerobica sulle creste)'
 LUNGA_EN = 'The net force on a body equals its mass times its acceleration, so more force gives more acceleration'
-BIO = {'domande': [{'q': 'Qual è la funzione dei mitocondri?', 'opts': ['Sintetizzano proteine', LUNGA_IT, 'Conservano il DNA', 'Degradano rifiuti'], 'giusta': LUNGA_IT, 'spieg': 'Lo dice il libro [p. 1].'}],
+BIO = {'domande': [{'q': 'Qual è la funzione dei mitocondri?', 'opts': ['Sintetizzano proteine', LUNGA_IT, 'Conservano il DNA', 'Degradano rifiuti'], 'giusta': LUNGA_IT, 'spieg': 'Lo dice il libro [p. 1].'},
+    {'q': 'A che serve questa molecola?', 'opts': ['Porta energia', 'Fa da parete', 'Copia i geni', 'Lega il ferro'], 'giusta': 'Porta energia', 'spieg': 'Lo dice il libro [p. 1].'}],   # due buone: con una sola l'app ne chiede altre (N79)
        'perche': {'q': 'Perché servono le creste?', 'attesa': 'Perché lì avviene la respirazione aerobica [p. 1].'}}
 FIS = {'domande': [{'q': 'What does Newton\'s second law state?', 'opts': ['Force is constant', LUNGA_EN, 'Mass is energy', 'Bodies float'], 'giusta': LUNGA_EN, 'spieg': 'Stated on [p. 2].'}],
        'perche': {'q': 'Perché una forza maggiore dà più accelerazione?', 'attesa': 'Perché a parità di massa F = m a [p. 2].'}}
@@ -42,7 +43,7 @@ SAMPLE = """window.__chiamate = []; window.__failOpz = 0; window.claude = { use:
   }
   else if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«Mitocondri»') ? %s : %s);
   else t = p.includes('«Mitocondri»') ? 'I mitocondri producono ATP [p. 1].\\n\\nTi serve sapere: l\\'ATP è la molecola che porta energia. Serve a quasi tutto. Si ricarica di continuo.' : 'La forza netta è massa per accelerazione [p. 2].';
-  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(BIO), json.dumps(FIS))
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(BIO, 'I mitocondri producono ATP')), json.dumps(provate(FIS, 'La forza netta è massa per accelerazione')))
 OPZ = "window.__chiamate.filter(c => c.p.includes('Riscrivi SOLO le opzioni'))"
 
 with sync_playwright() as pw:

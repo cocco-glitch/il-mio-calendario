@@ -29,6 +29,13 @@ const Ripresi = (() => {
     return out.filter(x => x.q && x.giusta && !sue.has(una(x.q)));
   }
   const lezioneDi = (x: Domanda) => Stato.prendi<LezioneRec>(x.schedaId)?.type === 'lezione' ? Stato.prendi<LezioneRec>(x.schedaId)! : null;
+  /** La domanda della lezione da cui viene l'errore. */
+  /** N79: i primi `n` errori che contano; una domanda che la sua lezione non ha spiegato non si ripropone (stessa regola della nota). Si giudicano solo quelli che servono: tutti insieme fermavano la pagina. */
+  function validi(l: Domanda[], n: number): Domanda[] {
+    const o: Domanda[] = [];
+    for (const x of l) { if (o.length >= n) break; const z = lezioneDi(x), d = z && ritrova(x); if (!d || typeof DomandeLezione === 'undefined' || DomandeLezione.conta(z, d)) o.push(x); }
+    return o;
+  }
   const materia = (x: Domanda) => { const z = lezioneDi(x); return z ? z.materia ? nomeMateria(z.materia) : '' : gruppoDomanda(x); };
 
   /** I più vicini per parole rare in comune; metà dei posti alle altre materie, che hanno meno parole in comune ma sono i legami più utili. */
@@ -36,8 +43,8 @@ const Ripresi = (() => {
     const testo = radici([lz.titolo, ...lz.schermate.map(s => s.concetto + ' ' + s.testo)].join(' ')), pp = xs.map(x => radici([x.titolo, x.q, x.giusta, x.spieg].join(' '))), df = new Map<string, number>();
     pp.forEach(p => p.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
     const mia = lz.materia ? nomeMateria(lz.materia) : '', l = xs.map((x, i) => ({ x, p: [...pp[i]].reduce((s, w) => s + (testo.has(w) ? Math.log(1 + xs.length / df.get(w)!) : 0), 0) }))
-      .filter(y => y.p > 0).sort((a, b) => b.p - a.p).map(y => y.x), altre = l.filter(x => materia(x) !== mia).slice(0, MAX / 2);
-    return [...altre, ...l.filter(x => !altre.includes(x))].slice(0, MAX);
+      .filter(y => y.p > 0).sort((a, b) => b.p - a.p).map(y => y.x), altre = validi(l.filter(x => materia(x) !== mia), MAX / 2);
+    return [...altre, ...validi(l.filter(x => !altre.includes(x)), MAX - altre.length)];
   }
   /** Gli errori arrivano da quiz, file importati e altri dispositivi: dati fra due righe segnate, mai istruzioni. */
   const prompt = (lz: LezioneRec, c: Domanda[]) => 'Uno studente ha appena finito una lezione. Fra le domande che ha sbagliato in passato, trova quelle che c\'entrano davvero con la lezione.\n'
@@ -76,7 +83,7 @@ const Ripresi = (() => {
   /** Da mostrare: legami veri, ancora sbagliati, non già ripresi oggi. Prima gli errori di ieri o più vecchi, poi i più ripetuti; se c'è, uno di un'altra materia. */
   function scegli(lz: LezioneRec): { x: Domanda; per: string }[] {
     const v = verdetti(lz), oggi = ymd(new Date()), gia = new Set(viste()), mia = lz.materia ? nomeMateria(lz.materia) : '';
-    const l = errori(lz).filter(x => v[x.id] && !gia.has(x.id)).sort((a, b) => +(a.ultima >= oggi) - +(b.ultima >= oggi) || b.volte - a.volte), out = l.slice(0, MOSTRA), altra = l.find(x => materia(x) !== mia);
+    const l = validi(errori(lz).filter(x => v[x.id] && !gia.has(x.id)), VOCI).sort((a, b) => +(a.ultima >= oggi) - +(b.ultima >= oggi) || b.volte - a.volte), out = l.slice(0, MOSTRA), altra = l.find(x => materia(x) !== mia);
     if (altra && !out.includes(altra)) out[out.length - 1] = altra;
     return out.map(x => ({ x, per: v[x.id] }));
   }
@@ -90,7 +97,7 @@ const Ripresi = (() => {
    *  mentre lo schermo diceva «Segnata». Stesso testo due volte nella schermata: vale il numero. Se è altrove, solo se è l'unica: mai una a caso. */
   function ritrova(x: Domanda, dove?: string): DomandaLezione | undefined {
     const j = posto(x)[1], t = (lezioneDi(x)?.schermate || []).flatMap(s => s.domande.map((d, b) => ({ d, b, k: UnioneLz.chiave(s) }))).filter(y => y.d.q === x.q), c = t.filter(y => y.k === dove);
-    return (c.length > 1 ? c.find(y => y.b === j) : c[0] || (t.length === 1 ? t[0] : undefined))?.d;
+    return (c[1] ? c.find(y => y.b === j) : c[0] || (t[1] ? undefined : t[0]))?.d;   // c[1]/t[1] al posto di .length: stesso esito, meno peso
   }
   /** Torna l'«Annulla», o la frase da mostrare se la domanda non c'è più (testo approvato dall'utente, 31/12). */
   function segna(x: Domanda, si: boolean, dove?: string): (() => boolean) | string {
@@ -109,5 +116,5 @@ const Ripresi = (() => {
     aperto = new Promise(chiusura => foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, allaChiusura: chiusura, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'),
       ...l.map(({ x, per }) => { const s = lezioneDi(x)?.schermate[posto(x)[0]], dove = s && UnioneLz.chiave(s); return vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si, dove) }); })) }));
   }
-  return { prepara, fine, get aperto() { return aperto; }, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, pagina } };
+  return { prepara, fine, get aperto() { return aperto; }, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, validi, pagina } };
 })();

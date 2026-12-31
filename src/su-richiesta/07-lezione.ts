@@ -16,12 +16,14 @@ interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: 
   /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
   /** Risposte tolte con «Annulla» in «Ripresi dai tuoi errori» (UnioneLz.domanda). */ annulli?: number;
   /** N89: di un'altra generazione della lezione, tenuta perché ci si è risposto (UnioneLz.nate). */ tenuta?: number;
-  /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
+  /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean;
+  /** N79: la frase della spiegazione che dà la risposta ('' = retta dalle parole). Assente = domanda di prima del 31/12. */ prova?: string }
 /** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
 type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
 interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor;
   /** Annullo: `via` = `t` delle correzioni annullate, coi testi e le domande com'erano prima. */ via?: number; testi?: string[]; dom?: DomandaLezione[] }
 interface SchermataLezione { corr?: CorrLezione[]; concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
+  /** N79: domande nate in un concetto prima ma che riguardano questo: entrano quando la sua spiegazione le regge. */ attesa?: DomandaLezione[];
   /** 23/12: quando è stata vista l'ultima volta (ms; 0 = mai; assente = lezione di prima, partiViste in 07-extra.ts). */ vista?: number;
   /** 22/12 notte: pagine citate nei richiami, fuori dalla lezione ma controllate sul libro (linguetta normale, non «?»). */ ric?: string[];
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
@@ -98,7 +100,8 @@ const Lezione = (() => {
   const NOMI: Record<LivelloLezione, string> = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
   const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
   /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
-  const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
+  const fo = (x: string) => typeof Pedici !== 'undefined' ? Pedici.nodi(x) : x;   // N82: pedici e apici veri a schermo, stesso testo per chi lo legge dalla pagina
+  const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, fo(x)) : fo(x));
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
   /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Basta per leggere una lezione già scritta. */
   const conTW = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
@@ -273,15 +276,16 @@ const Lezione = (() => {
   }
   // ---------- L2: domande e padronanza ----------
   const pagDi = (sc: SchermataLezione, t: PagLz[]) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
-  /** Domande della schermata i: già scritte o una chiamata JSON (una sola alla volta); non dipendono dal livello della spiegazione. */
+  /** Conta per la padronanza? Il file è già qui: la lezione si apre solo dopo conTW. */
+  const conta = (lz: LezioneRec, d: DomandaLezione) => typeof DomandeLezione !== 'undefined' ? DomandeLezione.conta(lz, d) : !d.nonConta;
+  /** Domande della schermata i: già scritte o da ScriviDomande, su ciò che la spiegazione ha detto (N79; una volta sola, per tutti i livelli). */
   function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
     if (!sc || sc.domande.length) return Promise.resolve();
     if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
-      p = conTesto().then(() => messaggio(lz, sc, t, f => DomandeLezione.prompt(sc, pagineTesto(pagDi(sc, t), 6000), f))).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
-        .then(r => { const d = DomandeLezione.da(r.j); if (!d.length) throw Error('nessuna domanda valida nella risposta'); return DomandeLezione.lunghe(lz, i, d, livelloAI('opzioni')).then(() => { sc.domande = d; void salva(lz); }); })
+      p = conTesto().then(() => caricaChunk('scrivi-domande.js', () => typeof ScriviDomande !== 'undefined')).then(() => ScriviDomande.scrivi(lz, i, { pagine: k => pagineTesto(pagDi(lz.schermate[k], t), 6000), manda: f => messaggio(lz, sc, t, f), livello: livelloAI('domande'), opzioni: livelloAI('opzioni') })).then(() => void salva(lz))
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
     }
@@ -338,7 +342,7 @@ const Lezione = (() => {
    *  dagli errori come ogni verifica; il punteggio della scheda non cambia). Senza scheda restano nella lezione. */
   function consegna(lz: LezioneRec): 'inviati' | 'senza' | 'niente' {
     const det: EsitoQ[] = [];
-    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.nonConta ? [] : d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
+    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (conta(lz, d) ? d.esiti || [] : []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
       q: d.q, giusta: d.giusta, spieg: d.spieg, ok: e === 1, scelta: d.perche ? d.risposta : d.scelta, concetto: nome(sc.concetto) }))));
     if (!det.length) return 'niente';
     if (!lz.voce || !trovaScheda(lz.voce)) return 'senza';
@@ -431,12 +435,12 @@ const Lezione = (() => {
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
     // R-9.1 (SCOUT 9, 20/12): solo le domande che contano; un «non conta» risposto da solo non verifica il concetto
     const consiglia = (sc: SchermataLezione) => {
-      const r = sc.domande.filter(d => !d.nonConta).map(ultimo);
+      const r = sc.domande.filter(d => conta(lz, d)).map(ultimo);
       consiglio.textContent = r.includes(1) ? 'Concetto verificato: puoi andare avanti.'
         : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.'
         : !r.some(x => x != null) && sc.domande.some(d => ultimo(d) != null) ? 'Questa risposta non conta per la verifica: vai avanti quando vuoi.' : '';
     };
-    const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : testoNo);
+    const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : fo(testoNo));
     /** Prerequisiti deboli: concetti precedenti della lezione da studiare o da consolidare (padronanza `con:` della scheda) o tutti
      *  sbagliati qui; un tocco porta alla loro schermata (ripasso breve). */
     const prereq = (i: number): HTMLElement | null => {
@@ -466,19 +470,20 @@ const Lezione = (() => {
     }
     /** 31/12 (trovato da D): a lezione aperta è arrivata da un altro dispositivo un'altra generazione, con altre domande: quella a cui si risponde qui non era più nella lezione e la risposta spariva. Torna dentro, con la risposta. */
     const segna = (sc: SchermataLezione, d: DomandaLezione): void => { accogli(lz); let i = sc.domande.findIndex(x => x.q === d.q); if (i < 0) { i = sc.domande.length; d.tenuta = 1; } sc.domande[i] = d; void salva(lz); };
+    const nota = (d: DomandaLezione) => { const x = typeof DomandeLezione !== 'undefined' && DomandeLezione.nota(lz, d); return x ? [h('p.lz-nota', null, x)] : []; };
     /** A scelta: prima la risposta, poi la soluzione (paletto di Bastani); effetti solo sulla risposta appena data (.qz-appena del quiz). */
     function scelta(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
       const box = h('div.lz-q');
       const ridisegna = (fresca: boolean) => {
         box.className = 'lz-q' + (d.variante ? ' lz-variante' : '') + (fresca ? ' qz-appena' : '');
         const fatta = !!d.scelta && ultimo(d) !== undefined;
-        box.replaceChildren(h('p.lz-qt', null, d.variante ? h('span.qz-etich', null, 'Variante · ') : null, d.q), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
+        box.replaceChildren(h('p.lz-qt', null, d.variante ? h('span.qz-etich', null, 'Variante · ') : null, fo(d.q)), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
           const g = o === d.giusta, b = h('button.qz-opz-b' + (fatta ? g ? '.ok' : o === d.scelta ? '.ko' : '.spento' : ''), { type: 'button', disabled: fatta,
-            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, o));
+            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, fo(o)));
           if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
           return b;
         })));
-        if (d.nonConta) box.append(h('p.lz-nota', null, 'Non conta per la padronanza: la risposta giusta si riconosce dalla lunghezza.'));
+        box.append(...nota(d));
         if (fatta) box.append(h('div.qz-box', null, verdetto(d.scelta === d.giusta, 'Sbagliata: la risposta è «' + d.giusta + '»'), d.spieg ? h('div.lz-testo', null, ...righe(d.spieg, lib, ok, false)) : null));
         const r = fatta && d.scelta !== d.giusta ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
       };
@@ -490,7 +495,7 @@ const Lezione = (() => {
       const ridisegna = (fresca: boolean) => {
         box.className = 'lz-q qz-elabora' + (fresca ? ' qz-appena' : '');
         if (d.giudizio != null && ultimo(d) !== undefined) {
-          box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + (d.risposta || '')), h('div.qz-box', null,
+          box.replaceChildren(h('p.lz-qt', null, fo(d.q)), h('p.lz-nota', null, 'La tua risposta: ' + (d.risposta || '')), h('div.qz-box', null,
             verdetto(ultimo(d) === 1, 'Da completare'), d.giudizio ? h('p', null, d.giudizio) : null, h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false))));
           const r = ultimo(d) === 0 ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
           return;
@@ -499,7 +504,7 @@ const Lezione = (() => {
         const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { if (d.giudizio == null) { d.risposta = campo.value; segna(sc, d); } } }, d.risposta || '') as HTMLTextAreaElement;
         // L-B (21/12): nella PWA senza chiave nessuno legge la risposta: la confronti tu con quella del libro (0 token), l'esito è uguale
         const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); };
-        const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
+        const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, fo(d.q)), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
           h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false)), h('p', null, 'Ci sei?'),
           h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => tua(r, true) }, 'Ci sono'), h('button.btn.neutro', { type: 'button', onclick: () => tua(r, false) }, 'Mi manca qualcosa'))));
         const btn = h('button.btn', { type: 'button', onclick: async () => {
@@ -509,7 +514,7 @@ const Lezione = (() => {
           try { const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande'))); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); }
           catch (e) { btn.disabled = false; btn.textContent = 'Controlla'; avviso('Wind non è riuscito a leggere la risposta: ' + errore(e) + '.'); }
         } }, !IN_ARTEFATTO && !IA.unaChiave ? 'Confronta' : 'Controlla') as HTMLButtonElement;
-        box.replaceChildren(h('p.lz-qt', null, d.q), campo, btn);
+        box.replaceChildren(h('p.lz-qt', null, fo(d.q)), campo, btn);
       };
       ridisegna(false); return box;
     }
@@ -523,7 +528,7 @@ const Lezione = (() => {
         });
         return;
       }
-      sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.map(d => d.perche ? perche(sc, d) : scelta(sc, d)), consiglio); consiglia(sc);
+      sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.flatMap(d => d.perche ? [perche(sc, d), ...nota(d)] : [scelta(sc, d)]), consiglio); consiglia(sc);
     };
     let letta: ReturnType<typeof setTimeout> | undefined;
     const scrivi = (sc: SchermataLezione, nuovo: boolean): void => {
@@ -586,7 +591,7 @@ const Lezione = (() => {
     setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(),
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(), caricaChunk('studio-verifica.js', () => typeof Pedici !== 'undefined').catch(() => 0),   // N82: senza, i pedici restano «V_A»
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
       const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
       const leggi = async (): Promise<void> => {

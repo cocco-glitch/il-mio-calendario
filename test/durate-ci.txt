@@ -544,6 +544,7 @@ cestino_schede 12 m
 varco_account 100 m
 condividi_mazzo 12 m
 lezione_lettore 4 m
+pedici_schermo 8 m
 ricalcola_esame 6 m
 wind_quiz 67 m
 esito_esame 25 m
@@ -562,6 +563,8 @@ riapertura_cancella 30 m
 quiz_problemi 40 m
 problemi.mjs 1 m
 correggi.mjs 1 m
+domande_spiegate.mjs 1 m
+pedici.mjs 1 m
 cambio_domanda 12 m
 chiudi_uguale 75 m
 piano_unico 40 m

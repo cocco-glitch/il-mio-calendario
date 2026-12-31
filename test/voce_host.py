@@ -10,7 +10,7 @@ c'è solo dopo soundButton(el), a suono spento speak() è rifiutata («stopped»
 Servizi simulati: window.claude (sample, tts). Chromium 820×1180 su dist-artefatto. Nessuna attesa fissa."""
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, provate
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -25,13 +25,13 @@ BIO = ['Il potenziale di membrana a riposo dipende dalla diversa concentrazione 
        'La pompa sodio potassio usa ATP per portare fuori tre ioni sodio e dentro due ioni potassio, mantenendo i gradienti nel tempo.']
 D1 = {'domande': [{'q': 'Da cosa dipende il potenziale di membrana a riposo?', 'opts': ['Dalla concentrazione degli ioni', 'Dal colore', 'Dalla temperatura', 'Dai nuclei'],
                    'giusta': 'Dalla concentrazione degli ioni', 'spieg': 'Dipende dai gradienti [p. 1].'}]}
-D2 = {'domande': [{'q': 'Quanti ioni sodio porta fuori la pompa?', 'opts': ['Tre', 'Due', 'Uno', 'Quattro'], 'giusta': 'Tre', 'spieg': 'Tre fuori [p. 3].'}]}
+D2 = {'domande': [{'q': 'Che cosa succede alla pompa senza ATP?', 'opts': ['Si ferma', 'Accelera', 'Si inverte', 'Niente'], 'giusta': 'Si ferma', 'spieg': 'Senza ATP non lavora [p. 3].'}]}
 SAMPLE = """window.claude = { use: async c => c === 'tts' ? new Promise(r => setTimeout(() => r(window.__tts), window.__modo.use || 0)) : c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
   else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].\\n\\nLa pompa lavora senza sosta [p. 3].\\n\\nSenza ATP la pompa si ferma [p. 3].';
-  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2))
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(D1, 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].')), json.dumps(provate(D2, 'Senza ATP la pompa si ferma')))
 
 # host come da contratto 0.2.111: il tasto c'è solo dopo soundButton(el); speak a suono spento è rifiutata; onSound avvisa quando va acceso/spento, e una volta all'inizio se lo stato è noto
 TTS = """(() => { const M = window.__modo, S = window.__s = { letture: [], rifiuti: [], suono: false, slot: null }; let L = null; const h = { line: [], pos: [], sound: [] };

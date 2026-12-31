@@ -12,7 +12,7 @@ Chromium 360 px su dist-artefatto/, `sample` finto del visore. Nessun servizio v
 """
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA, attesa, fermo
+from comune import servi, MASCOTTE_SPENTA, attesa, fermo, provate
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -48,7 +48,7 @@ SAMPLE = """window.__chiamate = []; window.__failRip = 0; window.__tieni = false
     if (window.__tieni) await new Promise(r => { window.__via = r; });
   } else if (p.includes('«Sampling distribution»')) t = 'Una distribuzione campionaria descrive come varia una statistica tra i campioni [p. 1].';
   else t = 'La media dei campioni tende a una normale [p. 2].\\n\\nL\\'errore standard cala con la radice di n [p. 3].';
-  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2), json.dumps(RIP))
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(D1, 'Una distribuzione campionaria descrive come varia una statistica tra i campioni')), json.dumps(provate(D2, 'La media dei campioni tende a una normale', "L'errore standard cala con la radice di n")), json.dumps(RIP))
 RIPC = "window.__chiamate.filter(c => c.p.includes('ha sbagliato'))"
 SPIEGA = "window.__chiamate.filter(c => c.p.includes('Spiega il concetto'))"
 
