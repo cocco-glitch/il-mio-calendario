@@ -75,3 +75,6 @@
 
 ## 15:53Z
 - 15:53Z F: 218 prove verdi su 039cd434. Aspettano solo l'iPad dell'utente e le ultime misure di D.
+
+## 16:03Z
+- 16:03Z F: be668ed1, «micro- oèdema» ora si ricompone. Controllo completo rifatto.

@@ -17,3 +17,7 @@ src/su-richiesta/07-aiuti.ts:44 (da far approvare all'utente)
 # Aggiornamento alla testa 039cd434 (31/12, 15:24Z)
 n85-039cd434.patch.gz = tutto il CODICE da ac00a5bd (git apply), sha256 del file decompresso 5b4da1b01f9d8965acb5621a81fec224691b6e41f026ad7957d39dd2bcb42394. Verificate le impronte di F: style.css b8e34ead…, 07-figuravoce.ts 06076cdd…, 07-aiuti.ts 87f2c6e5…, 07-figurelibro.ts 6a98b53a…, durate-ci.txt 216d0154….
 MANCANO le ultime versioni di test/figura_grande.py (attesa 151df84f…), test/figura_voce_tocchi.py (28d510f6…), prestazioni.py (tetto figure-libro.js 6,55 KB) e la riga di CONSTRAINTS.md: chieste a F.
+
+# Testa be668ed1 (31/12, 16:03Z)
+07-figurelibro.ts:156: (?!(?:[eo]d?|and|or)\b) diventa (?!(?:[eo]d?|and|or)(?!\p{L})): \b guarda solo le lettere ASCII e «micro- oèdema» restava spezzato. 6.666 B su 6.707.
+Impronte: 07-figurelibro.ts a33c1141ee57d6d8f8154e9c54e0ce534e8a04ef66ffefdc824eed4d1490eb77, test/figura_grande.py 9f3dea32717d9afb030f79bc9f8dee46ebe744ba33a491f5802bc1adce33b85d; le altre come a 039cd434. Le prove intere arrivano da F a pre-push verde.
