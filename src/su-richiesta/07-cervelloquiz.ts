@@ -683,7 +683,7 @@ const CervelloQuiz = (() => {
       const aggiornate = attuale.domande.slice();
       aggiornate.splice(posizione < 0 ? aggiornate.length : posizione, posizione < 0 ? 0 : 1, ...domande);
       const aggiornato = { ...attuale, misure: (attuale.misure || []).concat(misure), domande: aggiornate, daRivedere: pendenti,
-        modelli: Array.from(new Set(attuale.modelli.concat(Array.from(modelli)))), scartate: attuale.scartate + scartate };
+        modelli: Array.from(new Set((attuale.modelli || []).concat(Array.from(modelli)))), scartate: attuale.scartate + scartate };
       if (destinazione.lotto && attuale.ripresa) {
         aggiornato.fonti = tutteFonti.map(f => ({ nome:f.nome, id:f.id, pagine:f.pagine, mimeType:o.fonti.find(x => x.id === f.id)?.mimeType }));
         if (finestra) aggiornato.cursoreFonte = finestra.cursore;

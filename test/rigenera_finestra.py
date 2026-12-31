@@ -34,6 +34,7 @@ QUIZ = r"""async ([testo, cit, chiavi, K]) => { await caricaStrumentiQuiz(); for
     applicazioni: ['Genio e follia nei poeti'], domande: [dom('qc-r4-1', 'Che cosa sostiene Lombroso nel brano citato?', cit)],
     daRivedere: [1, 2, 3].map(i => ({ domanda: dom('qc-r4-c' + i, 'Domanda in coda ' + i + ' sul genio?', i === 1 ? cit : 'il genio'), motivo: 'Opzioni troppo simili.' })),
     creato: '', modelli: [], scartate: 0 };
+  if (window._senzaModelli) delete r.modelli;
   await Stato.salva(r); CreaQuiz.apri(Stato.prendi(r.id)); }"""
 FERMA = "() => (_rete.some(x => x.fase === 'genera') || /supera il limite/.test(document.body.innerText)) && _attive === 0 && Date.now() - _ultimo > 1500"
 
@@ -56,6 +57,8 @@ def scenario(b, nome, chiavi, clic, flag='', testo=TESTO, cit=CIT):
     ok(len(rev) == len(gen) and all(b2['righe'] and all(x in ' '.join(a['righe']) for x in b2['righe']) for a, b2 in zip(gen, rev)),
        'il revisore legge solo frasi della finestra del generatore (11/12, B: le citate ± 2, non la testa del libro)')
     ok(not (r['q'] or {}).get('cursoreFonte'), 'fuori dai lotti il cursore della fonte non si sposta (%s)' % (r['q'] or {}).get('cursoreFonte'))
+    if flag == '_senzaModelli':   # N78.g (31/12): il quiz senza il campo faceva cadere il salvataggio a domande già pagate
+        q = r['q']; ok(len(q['domande']) + len(q['daRivedere']) >= 4 and len(q['domande']) > 1 and q.get('modelli'), 'quiz senza il campo «modelli»: le domande rigenerate ci entrano (%d pronte, %d in coda)' % (len(q['domande']), len(q['daRivedere'])))
     ctx.close(); return gen
 
 with sync_playwright() as pw:
@@ -63,6 +66,7 @@ with sync_playwright() as pw:
     for chiavi, nota in (('groq', 'sola Groq'), ('gemini,groq,cohere', 'Gemini 503 + Groq + Cohere')):
         gen = scenario(b, '«Rigenera tutte» · ' + nota, chiavi, 'Rigenera tutte')
         ok(gen and all(x['cit'] for x in gen), 'I2: la finestra parte dal punto citato dalla prima domanda in coda (80%% del testo): %s' % [x['cit'] for x in gen])
+    scenario(b, '«Rigenera tutte» · quiz senza «modelli»', 'groq', 'Rigenera tutte', '_senzaModelli')
     gen = scenario(b, '«Rigenera domanda pronta» · sola Groq', 'groq', 'Rigenera domanda pronta')
     ok(gen and all(x['cit'] for x in gen), 'I2: la variante legge la finestra con la citazione della domanda originale: %s' % [x['cit'] for x in gen])
     scenario(b, '«Aggiungi una domanda su questa applicazione» · sola Groq', 'groq', 'Aggiungi una domanda', '_applicazioni')
