@@ -123,3 +123,6 @@
 
 ## 15:14Z
 - 15:14Z CI verde su 30dbeef6, riserva se «Crea» si ferma. Fumo WebKit con la cura: 3 su 3.
+
+## 15:58Z
+- 15:58Z B decide: niente di già pagato si butta, anche se l'argomento supera il necessario.
