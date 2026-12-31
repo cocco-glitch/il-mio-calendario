@@ -21,3 +21,6 @@
 ## 11:18Z
 - 11:17Z F: N82 d93e79c0, pedici e apici veri a schermo, solo locale.
 - 11:17Z B: CI tutta verde su ce81b0af (capitoli giusti).
+
+## 11:52Z
+- 11:52Z F: 6d0b723f e c7d93429 in locale. B: tetto di app.js a 303 KB all'unione, se serve.
