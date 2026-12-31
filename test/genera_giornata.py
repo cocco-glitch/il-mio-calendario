@@ -35,7 +35,7 @@ CREA = """async () => {
   // metà delle domande è diretta («Che cosa…?»): quelle diventano flashcard; «Quale affermazione… è corretta» ha bisogno delle opzioni
   IA.chiedi = async (m, fase, o) => { await new Promise(z => setTimeout(z, 150)); const x = await buono(m, { ...(o || {}), fase });
     (x.j && x.j.domande || []).forEach((d, i) => { if (i %% 2 === 0) d.q = 'Che cosa sposta il trasporto attivo nel caso ' + (d.q.match(/tok\\d+/) || ['x'])[0] + '?'; }); return x; };
-  const T = s => 'Argomento ' + s + '. La membrana cellulare contiene un doppio strato di fosfolipidi con proteine di trasporto selettivo.\\n\\nIl trasporto attivo usa ATP per spostare ioni contro gradiente.';
+  const T = s => 'Argomento ' + s + '. La membrana cellulare vista nell’argomento ' + s + ' contiene un doppio strato di fosfolipidi con proteine di trasporto selettivo.\\n\\nIl trasporto attivo usa ATP per spostare ioni contro gradiente.';
   window.__spec = null; window.__ids = [];
   Drive.scaricaBlob = async () => new Blob(['%%PDF-1.4']);
   CodaQuizRunner.creaPianoDaFileConId = async (acc, voci, spec, piano) => { window.__spec = spec; const out = [];

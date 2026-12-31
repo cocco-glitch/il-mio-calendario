@@ -60,6 +60,16 @@ const CodaQuizQualita = (() => {
     const stessa = (min >= 2 || A.size === B.size) && n / Math.max(1, A.size + B.size - n) >= .5;
     return stessa || (min >= 2 && n === min) || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55;
   }
+  /** N78: `altre` = le domande della materia. Uguale, quasi uguale (stesse regole della coda) o gemella di una di loro. */
+  function doppia(q: DomAI, altre: DomAI[]): boolean {
+    const f = firma(q), a = radici(q);
+    return altre.some(y => firma(y) === f || quasiUguale(a, radici(y)) || gemella(q, y));
+  }
+  /** N78: domande che il quiz dell'argomento ha e che questo lavoro non ha fatto (altri dispositivi, o lavori di prima). */
+  function daAltri(l: LavoroQuiz): number {
+    const r = ArchivioQuiz.quiz(testo(l.specifica.quizId) || l.innestoId || ''), mie = new Set((l.risultati || []).map(q => 'q-drv-' + String(q.id)));
+    return r && !r.deleted ? r.domande.filter(d => !mie.has(d.id)).length : 0;
+  }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:^|[^\p{L}])(?:pagin[ae]|page|pag\.?|pp?\.?)[\s:]*(\d+)/giu;   // «cap. 3» e «step 4» non sono pagine
     let m: RegExpExecArray | null; while ((m = re.exec(s))) out.add(Number(m[1]));
@@ -181,20 +191,25 @@ const CodaQuizQualita = (() => {
   }
   /** 05/12 (scelta utente): un'unità di un piano AI completata diventa il quiz di quell'unità, nello stesso archivio di Crea quiz
    *  (qcreato con pianoId e uid): il pulsante «Quiz» delle voci dell'unità lo trova. Idempotente: stesso id, domande aggiornate. */
-  async function innestaUnita(l: LavoroQuiz): Promise<LavoroQuiz> {
+  /** `subito` (N78, «Completa»): dopo ogni lotto, così un altro dispositivo vede presto le domande nuove e non le rifà. */
+  async function innestaUnita(l: LavoroQuiz, subito = false): Promise<LavoroQuiz> {
     const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
     // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
-    if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length) return l;
-    const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
-    const domande = (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
+    if (!pianoId || !uid || !(subito || ['completato', 'in_pausa'].includes(l.stato)) || !(l.risultati || []).length) return l;
+    const id = testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
     await ArchivioQuiz.pronto();
-    const prima = ArchivioQuiz.quiz(id), fonte = testo(l.specifica.fileNome);
+    // N78: le domande già nel quiz restano come sono (corrette a mano, o di un altro dispositivo) e quelle già messe una volta non tornano
+    const prima = ArchivioQuiz.quiz(id), gia = prima && !prima.deleted ? prima.domande : [], messe = new Set([...gia.map(d => d.id), ...(gia.length ? l.innestate || [] : []).map(x => 'q-drv-' + x)]);
+    const domande = gia.concat((l.risultati || []).filter(q => !messe.has('q-drv-' + String(q.id))).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id })));
+    const fonte = testo(l.specifica.fileNome);
     await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
-      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
+      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: prima?.codaId || l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
       pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
-      modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
+      modelli: [...new Set([
+        ...(l.specifica.quizId && prima ? prima.modelli : []), ...(l.checkpoint || []).map(c => c.modello).filter(Boolean)])], scartate: 0, 
+      misure: l.specifica.quizId && l.innestoId && prima ? prima.misure : [...(l.specifica.quizId && prima?.misure ? prima.misure : []), ...(l.checkpoint || []).flatMap(c => c.misure || [])] } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
     if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, domande);
-    return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
+    return CodaQuiz.segnaInnesto(l.account, l.id, id, undefined, (l.risultati || []).map(q => String(q.id)));
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
@@ -215,5 +230,5 @@ const CodaQuizQualita = (() => {
       if (q && !q.deleted) carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
     }
   }
-  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
+  return { firma, gemella, doppia, daAltri, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
 })();

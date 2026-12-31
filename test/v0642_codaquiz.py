@@ -48,7 +48,7 @@ with sync_playwright() as p:
     a.evaluate('CodaQuiz.svuotaTutto()')
     a.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove())")
     lavori_piano = a.evaluate("""async () => {
-      const acc=CodaQuiz.accountAttuale(), piano=PianificazioneQuiz.calcola({modalita:'manuale',totaleManuale:12,massimoTotale:200,intensita:2,microstep:[{id:'3.3.1'},{id:'3.3.2'}]});
+      const acc=CodaQuiz.accountAttuale(), piano=PianificazioneQuiz.calcola({modalita:'manuale',totaleManuale:12,intensita:2,microstep:[{id:'3.3.1'},{id:'3.3.2'}]});
       piano.perMicrostep[0].quantita=7; piano.perMicrostep[1].quantita=5;
       const ls=await CodaQuizRunner.creaPianoDaTesto(acc,'Membrane e trasporto selettivo.',{materia:'Biologia',step:'3.3',maxPerBatch:4},piano,'piano-p067');
       return ls.map(l=>[l.specifica.microstep,l.specifica.quantita,l.specifica.maxPerBatch,(l.risultati||[]).length]);

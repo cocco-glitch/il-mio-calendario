@@ -23,7 +23,11 @@ interface CheckpointLavoroQuiz { id: string; da: number; richieste: number; otte
 interface TentativoRevisioneQuiz { tentativo: number; motivi: string[]; campi: string[]; esito: string; }
 interface RevisioneDomandaQuiz { id: string; domanda: DomAI; stato: StatoQualitaDomandaQuiz; tentativi: number; motivi: string[]; pagine: number[]; cronologia?: TentativoRevisioneQuiz[]; }
 interface RapportoQualitaCodaQuiz { pronte: number; daCorreggere: number; daRivedere: number; problemiPacchetto: string[]; aggiornatoIl: number; }
+/** N78: ciò che un argomento del piano ha già. */
+interface CopertoQuiz { l?: LavoroQuiz; pronte: number; quiz?: string; }
 interface LavoroQuiz {
+  /** N78: domande già messe nel quiz: «Completa» aggiunge solo le altre, così una tolta o corretta a mano non torna com'era. */
+  innestate?: string[];
   account: string;
   id: string;
   stato: StatoLavoroQuiz;
@@ -113,7 +117,7 @@ const CodaQuiz = (() => {
     ora = Date.now(), input?: InputLavoroQuiz): LavoroQuiz[] {
     const quote = piano && Array.isArray(piano.perMicrostep) ? piano.perMicrostep : [], visti = new Set<string>();
     const totale = quote.reduce((n, q) => n + Math.floor(Number(q.quantita) || 0), 0);
-    if (!quote.length || totale !== Math.floor(Number(piano.totale) || 0) || totale < 1 || totale > 200) throw new Error('piano quantità della coda non valido');
+    if (!quote.length || totale !== Math.floor(Number(piano.totale) || 0) || totale < 1) throw new Error('piano quantità della coda non valido');
     return quote.map((q, i) => {
       const id = String(q.id || '').trim(), quantita = Math.floor(Number(q.quantita) || 0);
       if (!id || visti.has(id) || quantita < 1 || quantita > 200) throw new Error('quota microstep della coda non valida');
@@ -198,9 +202,42 @@ const CodaQuiz = (() => {
   /** Persistenza idempotente del piano: ogni microstep conserva il proprio checkpoint e può riprendere da solo. */
   async function aggiungiPiano(account: string, sorgente: SorgenteLavoroQuiz, base: Record<string, unknown>, piano: PianoQuantitaQuiz,
     ora = Date.now(), input?: InputLavoroQuiz): Promise<LavoroQuiz[]> {
-    const lavori = lavoriDaPiano(account, sorgente, base, piano, ora, input), out: LavoroQuiz[] = [];
-    for (const l of lavori) out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input));
+    const lavori = lavoriDaPiano(account, sorgente, base, piano, ora, input), out: LavoroQuiz[] = [], C = await coperti(account, String((base || {}).pianoId || ''));
+    for (const l of lavori) {
+      const c = C.get(String(l.specifica.microstep)), serve = Number(l.specifica.quantita), manca = serve - (c ? c.pronte : 0);
+      if (c && c.l) out.push(await amplia(account, c.l.id, c.pronte, serve, l.creatoIl));
+      // N78: le domande sono arrivate da un altro dispositivo (la coda è locale, i quiz no): si fanno solo le mancanti, nello stesso quiz
+      else if (c && c.pronte) { if (manca > 0) out.push(await aggiungi(l.account, l.sorgente, { ...l.specifica, quantita: manca, quizId: c.quiz, serve, dispositivo: typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : '' }, l.creatoIl, input)); }
+      else out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input));
+    }
     return out;
+  }
+  /** N78: cosa c'è già per ogni argomento di un piano: il suo lavoro su questo dispositivo, il quiz salvato e quante domande sono pronte
+   *  (il numero più alto fra i due: una domanda tolta dal quiz non risulta mancante, una arrivata da un altro dispositivo conta). */
+  async function coperti(account: string, pianoId: string): Promise<Map<string, CopertoQuiz>> {
+    const m = new Map<string, CopertoQuiz>(); if (!pianoId) return m;
+    if (typeof ArchivioQuiz !== 'undefined') for (const r of ArchivioQuiz.quizTutti()) {
+      const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined, c = id ? m.get(id) : undefined;
+      if (id && r.domande.length > (c ? c.pronte : 0)) m.set(id, { pronte: r.domande.length, quiz: r.id });
+    }
+    for (const l of await lista(account)) {
+      const id = String(l.specifica.microstep || ''); if (!id || l.specifica.pianoId !== pianoId || l.sorgente.tipo === 'qcreato' || l.specifica.studioVerifica || l.stato === 'annullato') continue;
+      const c = m.get(id), v = valideDi(l.risultati || [], l.revisioni || []);
+      if (!c || !c.l || v > valideDi(c.l.risultati || [], c.l.revisioni || [])) m.set(id, { ...c, l, pronte: Math.max(v, c ? c.pronte : 0) });
+    }
+    return m;
+  }
+  /** N78 «Completa»: la quantità che il lavoro deve avere perché l'argomento arrivi a `serve`. Mai meno di quella che ha. */
+  const quantitaPer = (l: LavoroQuiz, pronte: number, serve: number): number => Math.max(Number(l.specifica.quantita) || 0,
+    serve > pronte ? Math.min(200, valideDi(l.risultati || [], l.revisioni || []) + serve - pronte) : 0);
+  /** N78: stesso lavoro, stesso id (l'id nasce dalla specifica: rifarlo con un altro numero creerebbe un secondo quiz da zero). Le domande fatte,
+   *  le risposte e le statistiche restano; un lavoro a posto non si tocca, uno in pausa col numero giusto resta in pausa. */
+  function amplia(account: string, id: string, pronte: number, serve: number, ora = Date.now()): Promise<LavoroQuiz> {
+    return aggiorna(account, id, l => {
+      const n = quantitaPer(l, pronte, serve); if (n <= Number(l.specifica.quantita) || l.stato === 'annullato') return l;
+      return { ...l, specifica: { ...l.specifica, quantita: n, serve }, stato: l.stato === 'in_esecuzione' ? l.stato : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (l.checkpoint || []).length, autoGiri: 0,
+        innestate: l.innestate || (l.innestoId ? (l.risultati || []).map(q => String(q.id)) : undefined), prossimoTentativoIl: null, ultimoErrore: null };
+    });
   }
   async function lista(account: string): Promise<LavoroQuiz[]> {
     const acc = accountPulito(account), d = await db();
@@ -261,6 +298,7 @@ const CodaQuiz = (() => {
   function salvaCervello(account: string, id: string, cp: CheckpointLavoroQuiz, pronte: DomAI[], sospese: { domanda: DomAI; motivo: string }[], totale: number, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
       if (l.stato !== 'in_esecuzione') return { ...l };
+      totale = Math.max(totale, Number(l.specifica.quantita) || 0);   // N78: «Completa» mentre il lotto era in volo
       const cps = l.checkpoint || [];
       if (cps.some(x => x.id === cp.id)) return { ...cambia(l, 'in_coda', ora) };
       const risultati = (l.risultati || []).slice(), revisioni = (l.revisioni || []).slice();
@@ -310,7 +348,10 @@ const CodaQuiz = (() => {
     return { stato: 'in_coda', motivo: null };
   }
   /** Un'unità salvata «completata» con meno domande buone del richiesto (versioni prima del 06/12): da completare. */
-  const incompleta = (l: LavoroQuiz) => l.stato !== 'annullato' && valideDi(l.risultati || [], l.revisioni || []) < Math.max(1, Number(l.specifica.quantita) || 1);
+  const incompleta = (l: LavoroQuiz) => l.stato !== 'annullato' && valideDi(l.risultati || [], l.revisioni || []) < (l.specifica.quantita === 0 ? 0 : Math.max(1, Number(l.specifica.quantita) || 1));
+  /** N78, due dispositivi: le domande che mancavano sono arrivate da un altro. Il lavoro si chiude con quelle che ha, senza altre chiamate. */
+  const basta = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => ({ ...cambia(l, 'completato', ora),
+    specifica: { ...l.specifica, quantita: Math.min(Number(l.specifica.quantita) || 0, valideDi(l.risultati || [], l.revisioni || [])) } }));
   /** B4 «Rigenera tutte»: le sospese vanno in archivio e il lotto successivo riempie i posti; conta un giro (massimo 3). */
   function rigeneraCoda(account: string, id: string, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
@@ -337,7 +378,7 @@ const CodaQuiz = (() => {
   const passoEsterno = (account: string, id: string, fine: boolean, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
     : ({ ...cambia(l, fine ? 'completato' : 'in_coda', ora), richiestaInCorso: false, tentativi: 0, prossimoTentativoIl: null, ultimoErrore: null,
       checkpoint: [...(l.checkpoint || []), { id: 'lotto-' + ((l.checkpoint || []).length + 1), da: 0, richieste: 0, ottenute: 0, provider: '', modello: '', salvatoIl: ora }] }));
-  const segnaInnesto = (account: string, id: string, innestoId: string, ora = Date.now()) => aggiorna(account, id, l => ({ ...l, innestoId, aggiornatoIl: ora }));
+  const segnaInnesto = (account: string, id: string, innestoId: string, ora = Date.now(), innestate?: string[]) => aggiorna(account, id, l => ({ ...l, innestoId, ...(innestate ? { innestate } : {}), aggiornatoIl: ora }));
   /** Rigenerazione esplicita di una sola domanda: archivia il fallimento e riapre un solo posto nel totale. */
   function rigeneraDomanda(account: string, id: string, domandaId: string, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
@@ -463,6 +504,7 @@ const CodaQuiz = (() => {
     riattiva();
   }
 
-  return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+  return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano,
+    coperti, quantitaPer, amplia, basta, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
