@@ -59,3 +59,6 @@
 
 ## 11:32Z
 - 11:32Z D: 27 chiamate invece di 9 quando tutto è doppio. Passato a C con la cura.
+
+## 11:40Z
+- 11:40Z D: Wind promosso a 0 token. B rimanda la spesa: la previsione è sotto soglia di poco, prima si cura.
