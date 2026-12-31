@@ -909,7 +909,7 @@ const StatQC = {
 // Nella lezione il contenuto cresce soltanto: testi che si riempiono, livelli in `altri`, domande scritte una volta, varianti, risposte.
 // L'unione tiene tutto quello che una copia ha e l'altra no; il vincitore (updatedAt) decide posizione, livello mostrato e, tra due
 // versioni della stessa domanda, conta di più quella con più risposte. Domande nate su due dispositivi senza testi in comune = due
-// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni. Lapidi e account diversi: «vince l'ultimo».
+// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni, più le domande dell'altra a cui si è GIÀ RISPOSTO (scelta dell'utente, 31/12). Lapidi e account diversi: «vince l'ultimo».
 const UnioneLz = {
   ogg: (x: unknown): x is Rec => !!x && typeof x === 'object' && !Array.isArray(x),
   arr: (x: unknown): unknown[] => (Array.isArray(x) ? x : []),
@@ -920,16 +920,24 @@ const UnioneLz = {
   tm: (s: SchermataLezione) => (s.modello ? { testo: s.testo, modello: s.modello } : { testo: s.testo }),
   domanda(v: DomandaLezione, a: DomandaLezione): DomandaLezione {
     // 23/12: una risposta annullata conta come data, se no la copia che l'ha ancora la riporterebbe; a parità vale chi ha annullato
-    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...o, ...b };
+    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...b, ...o, ...b };   // chiavi nell'ordine di chi vince: se cambia solo l'ordine, i dispositivi si riscrivono senza fine (D, 31/12)
     if (o.ripara && !b.ripara) { r.ripara = o.ripara; if (o.rmod) r.rmod = o.rmod; }
     if ((o.inviati || 0) > (b.inviati || 0)) r.inviati = o.inviati;
     return r;
+  },
+  /** N89 (31/12, rimedio di D): le domande nate con la copia. Quella di un'altra generazione tenuta perché ci si è risposto (`tenuta`) non dice che le due copie sono parenti: se no un terzo dispositivo
+   *  con la copia vecchia faceva rientrare tutte le sue. */
+  nate: (l: DomandaLezione[]) => l.filter(d => !d.tenuta),
+  /** Le domande della copia che vince più quelle tenute e già risposte dell'altra (una risposta data non si butta mai: scelta dell'utente, 31/12; anche annullata, se no una terza copia riportava la risposta); la stessa in tutte e due si unisce, con la risposta. */
+  tieni(b: DomandaLezione[], o: DomandaLezione[]): DomandaLezione[] {
+    const l = b.map(d => { const x = o.find(y => y.q === d.q); if (!x) return d; const z = UnioneLz.domanda(d, x); if (!d.tenuta) delete z.tenuta; return z; }).concat(o.filter(d => (d.tenuta || UnioneLz.arr(d.esiti).length || d.annulli) && !b.some(y => y.q === d.q)).map(d => ({ ...d, tenuta: 1 })));
+    return UnioneLz.nate(l).concat(l.filter(d => d.tenuta).sort((x, y) => x.q < y.q ? -1 : 1));   // in fondo, in ordine fisso: lo stesso esito in qualunque ordine si sincronizzi
   },
   domande(v: DomandaLezione[], a: DomandaLezione[]): DomandaLezione[] {
     if (!a.length) return v;
     if (!v.length) return a;
     const qa = new Map(a.map(d => [d.q, d] as [string, DomandaLezione]));
-    if (!v.some(d => qa.has(d.q))) return UnioneLz.risposte(a) > UnioneLz.risposte(v) ? a : v;
+    const nv = UnioneLz.nate(v), na = UnioneLz.nate(a); if (nv.length && na.length && !nv.some(d => na.some(x => x.q === d.q))) return UnioneLz.risposte(na) > UnioneLz.risposte(nv) ? UnioneLz.tieni(a, v) : UnioneLz.tieni(v, a);
     const r = v.map(d => (qa.has(d.q) ? UnioneLz.domanda(d, qa.get(d.q)!) : d)), qs = new Set(v.map(d => d.q));
     a.forEach((d, k) => { if (qs.has(d.q)) return; qs.add(d.q); r.splice(k ? r.findIndex(x => x.q === a[k - 1].q) + 1 : 0, 0, d); });   // al suo posto: la variante dopo la sua domanda
     return r;
@@ -974,15 +982,15 @@ const UnioneLz = {
   },
   schermata(v: SchermataLezione, a: SchermataLezione): SchermataLezione {
     const cc = UnioneLz.correzioni(v.corr, a.corr); if (cc.length) { v = { ...UnioneLz.correggi(v, cc), corr: cc }; a = UnioneLz.correggi(a, cc); }
-    // N84.a (31/12): due generazioni indipendenti (nessuna domanda né testo in comune): domande e testi vengono dalla stessa copia, se no si leggeva il testo di una con le domande dell'altra
-    const dv = UnioneLz.lista<DomandaLezione>(v.domande), da = UnioneLz.lista<DomandaLezione>(a.domande), b = UnioneLz.risposte(da) > UnioneLz.risposte(dv) ? a : v, ja = JSON.stringify(a);
-    if (b.testo && dv.length && da.length && ![...dv.map(d => d.q), v.testo, ...Object.values(v.altri || {}).map(x => x?.testo)].some(x => x && ja.includes(JSON.stringify(x))))
-      return { ...b, ...((v.vista ?? a.vista) != null && { vista: Math.max(v.vista || 0, a.vista || 0) }), ...(cc.length && { corr: cc }) };
+    // N84.a (31/12): due generazioni indipendenti (nessuna domanda né testo in comune; una può non averle ancora, le domande nascono dopo il testo): domande e testi vengono dalla stessa copia, se no si leggeva il testo di una con le domande dell'altra
+    const tv = UnioneLz.lista<DomandaLezione>(v.domande), ta = UnioneLz.lista<DomandaLezione>(a.domande), dv = UnioneLz.nate(tv), da = UnioneLz.nate(ta), b = da.length && (!dv.length || UnioneLz.risposte(da) > UnioneLz.risposte(dv)) ? a : v, ja = JSON.stringify({ ...a, domande: da });
+    if (v.testo && a.testo && (dv.length || da.length) && ![...dv.map(d => d.q), v.testo, ...Object.values(v.altri || {}).map(x => x?.testo)].some(x => x && ja.includes(JSON.stringify(x))))
+      return { ...b, domande: b === v ? UnioneLz.tieni(tv, ta) : UnioneLz.tieni(ta, tv), ...((v.vista ?? a.vista) != null && { vista: Math.max(v.vista || 0, a.vista || 0) }), ...(cc.length && { corr: cc }) };
     const r = { ...v }, alt = { ...(UnioneLz.ogg(a.altri) ? a.altri : {}), ...(UnioneLz.ogg(v.altri) ? v.altri : {}) };
     if (!v.testo && a.testo) { r.testo = a.testo; r.livello = a.livello; if (a.modello) r.modello = a.modello; else delete r.modello; }
     else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);
     if (r.testo) delete alt[r.livello];
-    if (v.altri || Object.keys(alt).length) r.altri = alt;
+    if (v.altri || Object.keys(alt).length) r.altri = Object.fromEntries(Object.entries(alt).sort());   // sempre nello stesso ordine: se no due copie uguali sembravano diverse e si riscrivevano a vicenda (D, 31/12)
     if ((v.vista ?? a.vista) != null) r.vista = Math.max(v.vista || 0, a.vista || 0);   // 23/12: le parti viste crescono soltanto
     r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande));
     return r;

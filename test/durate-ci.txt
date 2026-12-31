@@ -555,7 +555,7 @@ moduli_mancanti 15 m
 unione_parti 20 m
 altro_account 20 m
 lezione_correggi 12 m
-lezione_aperta 50 m
+lezione_aperta 110 m
 lezione_voce_arrivo 12 m
 lezione_ponte 25 m
 riapertura_cancella 30 m
@@ -800,3 +800,7 @@ quiz_completa 110 m
 quiz_due_dispositivi 40 m
 n74_capitolo_vicino 30 m
 completa_sera 5 m
+unione_lezione.mjs 2 m
+scritto_altrove 40 m
+argomento_rami 20 m
+carte_appunto 12 m

@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok(si and not g.evaluate(SCALA) and g.locator('.rm-sc .rm-rg').count() >= 1 and len(btn(g)) == 1, 'G5 corso a schede: niente livelli, le sue azioni', g.inner_text('main')[:300]); g.context.close()
 
     # G5: senza libro la lezione non si può fare, ma non è «a posto»: si propone il primo strumento possibile, poi il libro
-    g = pagina(); g.evaluate("() => Stato.elimina('l-x')"); s = apri(g, 'U1'); a = btn(g); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())), v = p.giorni[1].voci[0]; delete v.livelloFino; v.t = 'Glicolisi · L1 Comprensione'; PianiAI.salvaPiano(p); }"); s2 = apri(g, 'U1')
+    g = pagina(); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); for (const y of p.giorni) for (const v of y.voci) delete v.sorgenteRef; PianiAI.salvaPiano(p); }"); s = apri(g, 'U1'); a = btn(g); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())), v = p.giorni[1].voci[0]; delete v.livelloFino; v.t = 'Glicolisi · L1 Comprensione'; PianiAI.salvaPiano(p); }"); s2 = apri(g, 'U1')
     ok(a == ['Scrivi l’appunto'] and 'Serve il libro' in s[0][4][0] and btn(g) == ['Collega il libro'] and not s2[0][1], 'G5 senza libro: prima ciò che si può fare, poi «Collega il libro»; mai «Tutto a posto»', [a, s, btn(g)]); g.context.close()
 
     # G6
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     for u, nome in (('U1', 'corto'), ('U4', 'lunghissimo')):
         g.evaluate("() => apriA()"); g.wait_for_selector('.rm-gg [data-v]'); g.evaluate("() => { document.querySelector('main').scrollTop = 300; }"); y0 = g.evaluate("() => document.querySelector('main').scrollTop"); k = g.evaluate("u => K(u)", u); g.evaluate(TOCCA, k); g.wait_for_selector('.rm-sc'); a = g.evaluate(m); g.evaluate("() => { document.querySelector('main').scrollTop = 200; }"); c = g.evaluate(m); foto(g, '7-scorso-' + nome)
         ok(a[3] and a[0] >= 0 and c[4] > 60 and abs(c[0] - a[0] + c[4]) < 2 and c[2] != 'sticky' and c[2] != 'fixed' and g.locator('.testata').count() == 1, 'G6 titolo %s: in cima, e scorre via con la pagina' % nome, [a, c])
-        giu = "() => { const e = document.querySelector('.rm-sc'), f = (t, x) => e.dispatchEvent(new TouchEvent(t, { bubbles: true, touches: t === 'touchend' ? [] : [new Touch({ identifier: 1, target: e, clientX: x, clientY: 300 })], changedTouches: [new Touch({ identifier: 1, target: e, clientX: x, clientY: 300 })] })); f('touchstart', 10); f('touchend', 200); }"
+        giu = "() => { const e = document.querySelector('.rm-sc'), f = (t, x) => e.dispatchEvent(Object.assign(new Event(t, { bubbles: true }), { touches: t === 'touchend' ? [] : [{ clientX: x, clientY: 300 }], changedTouches: [{ clientX: x, clientY: 300 }] })); f('touchstart', 10); f('touchend', 200); }"
         for come, fa in (('gesto dal bordo', lambda: g.evaluate(giu)), ('tasto Indietro del dispositivo', lambda: g.evaluate("() => history.back()")), ('freccia', lambda: g.locator('.indietro').click())):
             if not g.locator('.rm-sc').count(): g.evaluate(TOCCA, k); g.wait_for_selector('.rm-sc')
             fa(); si = attesa(g.wait_for_function, "() => !document.querySelector('.rm-sc') && !!document.querySelector('.rm-gg')", timeout=5000); z = g.evaluate("() => [document.querySelector('main').scrollTop, document.querySelector('main .testata') === null, document.querySelectorAll('.testata').length]"); ok(si and abs(z[0] - y0) < 3 and z[1:] == [True, 1], 'G6 %s: %s, si torna dove si era' % (nome, come), [y0, z])
