@@ -144,3 +144,6 @@
 
 ## 17:57Z
 - 17:57Z C propone la riga NOVITÀ, da chiedere all'utente con la messa online. F: 6dc4c211 verde, resta il caso in ritardo.
+
+## 18:01Z
+- UTENTE: «si», 18 domande, blocco a 200.000 token, stop al primo errore. Mandato ad A e a D.
