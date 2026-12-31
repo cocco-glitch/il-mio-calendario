@@ -94,3 +94,6 @@
 
 ## 21:52Z
 - 21:52Z G: prova pronta, corretti due difetti. B la porta all'utente.
+
+## 21:54Z
+- 21:54Z G: testo della guida pronto; peso di aiuti.js risolto spostando la riga più vecchia in archivio.
