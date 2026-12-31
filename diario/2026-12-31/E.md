@@ -19,3 +19,6 @@
 
 ## 22:15Z
 - 22:14Z E: d645d4c8, cinque ritocchi fatti. B chiede di chiudere l'avviso al cambio di pagina e porta foto e testi all'utente.
+
+## 22:21Z
+- 22:21Z E: 96b35042. Aspetta da C l'interfaccia per simulazioni e revisioni.
