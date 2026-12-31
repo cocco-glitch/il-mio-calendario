@@ -176,3 +176,6 @@
 
 ## 19:30Z
 - 19:29Z D: 800 storie con tre dispositivi, nessuna risposta persa. Manca la misura del richiamo.
+
+## 19:30Z
+- 19:30Z D: criteri congelati, girati a C. Si cerca anche come recuperare i testi già sostituiti.
