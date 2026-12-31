@@ -15,6 +15,7 @@ type LivelloAI = 'quick' | 'default' | 'complex';
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
   /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
   /** Risposte tolte con «Annulla» in «Ripresi dai tuoi errori» (UnioneLz.domanda). */ annulli?: number;
+  /** N89: di un'altra generazione della lezione, tenuta perché ci si è risposto (UnioneLz.nate). */ tenuta?: number;
   /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
 /** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
 type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
@@ -228,7 +229,7 @@ const Lezione = (() => {
   }
   const memoria = (sc: SchermataLezione, t: PagLz[]) => { const c = conosce(sc); return TestoWind.studente(c.sa, c.fragili, sc.concetto + ' ' + pagDi(sc, t).map(p => p.testo).join(' ')) + MemoriaIA.linee('spiegazioni', 4); };
   /** Le pagine del libro in memoria mentre la lezione è aperta: i richiami citano anche pagine fuori dalla lezione. */
-  const libroDi = new Map<string, PagLz[]>();
+  const libroDi = new Map<string, PagLz[]>(), /** lezioni con il libro letto tutto, non solo le loro pagine */ interi = new Set<string>();
   /** Testo di un livello nella schermata; quello di prima resta negli altri livelli. */
   function metti(sc: SchermataLezione, liv: LivelloLezione, testo: string, modello?: string): void {
     const altri = { ...(sc.altri || {}) };
@@ -240,7 +241,7 @@ const Lezione = (() => {
   /** Spiegazione della schermata i al livello della lezione: già scritta, da un altro livello salvato, o una chiamata (una sola alla volta). */
   /** L-B (21/12, decisione dell'utente): la PWA è la bacheca offline dell'artefatto. Una lezione di Claude vi resta identica, con o
    *  senza chiave: niente spiegazioni, livelli, domande od opzioni scritte qui; quello che manca si completa in Claude. */
-  const SENZA = 'Da completare in Claude: questa parte non è ancora scritta';
+  const SENZA = 'Da completare' + (IN_ARTEFATTO ? '' : ' in Claude') + ': questa parte non è ancora scritta';
   /** Più concetti sulla stessa pagina (giudici: p. 57 spiegata due volte): si dice di chi è il resto, già spiegato o che viene dopo. */
   const condivise = (lz: LezioneRec, i: number, mie: PagLz[]) => mie.map(p => {
     const v = lz.schermate.map((a, k) => ({ a, k })).filter(({ a, k }) => k !== i && a.pagine.includes(p.n)).slice(0, 5);
@@ -287,9 +288,9 @@ const Lezione = (() => {
     return p;
   }
   /** 23/12 «Chiedi a Wind»: la domanda dello studente sulla schermata i, con le pagine del concetto e il resto del libro (07-chiedilezione.ts). Non scrive niente nella lezione. */
-  const chiediWind = (lz: LezioneRec, t: PagLz[], i: number, domanda: string, scambi: { q: string; r: string }[] = []) => conTesto().then(() => caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined')).then(() => {
+  const chiediWind = (lz: LezioneRec, t: PagLz[], i: number, domanda: string, scambi: ScambioChiedi[] = []) => conTesto().then(() => caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined')).then(() => {
     const sc = lz.schermate[i], libro = libroDi.get(lz.id) || t;
-    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, aperte: sc.domande.filter(d => !d.esiti?.length), scambi, domanda, file: lz.fileId }, livelloAI('domande'));
+    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, intero: interi.has(lz.id), gia: lz.schermate.slice(0, i).filter(s => s.testo), aperte: lz.schermate.flatMap(s => s.domande).filter(d => !d.esiti?.length), scambi, domanda, file: lz.fileId }, livelloAI('domande'));
   });
   /** «Chiedi a Wind», «Negli appunti»: un appunto solo per lezione, le risposte una sotto l'altra. «Flashcard»: nel mazzo dell'unità del piano (lo stesso di «Flashcard» in
    *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
@@ -297,7 +298,7 @@ const Lezione = (() => {
   function inAppunti(lz: LezioneRec, q: string, r: string): void {
     const id = 'ap-lz-' + Carte.hash(lz.id), c = Stato.prendi<Appunto>(id), p = c?.deleted ? undefined : c, sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
     if (p && (p.testo + '\n').includes(t)) return;   // la stessa risposta è già lì
-    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + nomeLibro(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
+    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind ' + (r.startsWith('**') ? 'durante la lezione su' : 'dalle pagine di') + ' «' + nomeLibro(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
   }
   function inCarte(lz: LezioneRec, q: string, r: string): void {
     const [, p, u] = (lz.piano || '').split('~'), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
@@ -326,7 +327,7 @@ const Lezione = (() => {
         try { w = DomandeLezione.da({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
         if (w && Locale.lungheDaRiparare([w]).da.length) w.nonConta = true;   // L4-a: la variante non ha una chiamata in più
         d.ripara = Numeri.glosse(Numeri.lettere(testo.trim())); d.rmod = r.modello;
-        if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
+        if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true, ...(d.tenuta && { tenuta: 1 }) });
         void salva(lz);
       }).finally(() => riparando.delete(d));
       riparando.set(d, p);
@@ -464,6 +465,8 @@ const Lezione = (() => {
       });
       return el;
     }
+    /** 31/12 (trovato da D): a lezione aperta è arrivata da un altro dispositivo un'altra generazione, con altre domande: quella a cui si risponde qui non era più nella lezione e la risposta spariva. Torna dentro, con la risposta. */
+    const segna = (sc: SchermataLezione, d: DomandaLezione): void => { accogli(lz); let i = sc.domande.findIndex(x => x.q === d.q); if (i < 0) { i = sc.domande.length; d.tenuta = 1; } sc.domande[i] = d; void salva(lz); };
     /** A scelta: prima la risposta, poi la soluzione (paletto di Bastani); effetti solo sulla risposta appena data (.qz-appena del quiz). */
     function scelta(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
       const box = h('div.lz-q');
@@ -472,7 +475,7 @@ const Lezione = (() => {
         const fatta = !!d.scelta && ultimo(d) !== undefined;
         box.replaceChildren(h('p.lz-qt', null, d.variante ? h('span.qz-etich', null, 'Variante · ') : null, d.q), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
           const g = o === d.giusta, b = h('button.qz-opz-b' + (fatta ? g ? '.ok' : o === d.scelta ? '.ko' : '.spento' : ''), { type: 'button', disabled: fatta,
-            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, o));
+            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, o));
           if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
           return b;
         })));
@@ -494,9 +497,9 @@ const Lezione = (() => {
           return;
         }
         // 26/12: si salva mentre si scrive: prima, senza la correzione di Wind (rifiuto, attesa, app chiusa), il testo spariva. Già corretta in un'altra finestra: testo e giudizio restano insieme
-        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { if (d.giudizio == null) { d.risposta = campo.value; void salva(lz); } } }, d.risposta || '') as HTMLTextAreaElement;
+        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { if (d.giudizio == null) { d.risposta = campo.value; segna(sc, d); } } }, d.risposta || '') as HTMLTextAreaElement;
         // L-B (21/12): nella PWA senza chiave nessuno legge la risposta: la confronti tu con quella del libro (0 token), l'esito è uguale
-        const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); };
+        const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); };
         const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
           h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false)), h('p', null, 'Ci sei?'),
           h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => tua(r, true) }, 'Ci sono'), h('button.btn.neutro', { type: 'button', onclick: () => tua(r, false) }, 'Mi manca qualcosa'))));
@@ -504,7 +507,7 @@ const Lezione = (() => {
           const r = campo.value.trim(); if (!r) { campo.focus(); return; }
           if (!IN_ARTEFATTO && !IA.unaChiave) { confronta(r); return; }
           btn.disabled = true; btn.textContent = 'Wind legge…';
-          try { const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande'))); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); }
+          try { const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande'))); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); }
           catch (e) { btn.disabled = false; btn.textContent = 'Controlla'; avviso('Wind non è riuscito a leggere la risposta: ' + errore(e) + '.'); }
         } }, !IN_ARTEFATTO && !IA.unaChiave ? 'Confronta' : 'Controlla') as HTMLButtonElement;
         box.replaceChildren(h('p.lz-qt', null, d.q), campo, btn);
@@ -588,7 +591,8 @@ const Lezione = (() => {
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
       const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
       const leggi = async (): Promise<void> => {
-        const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
+        interi.add(lz.id); const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
+          interi.delete(lz.id);
           if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
           await caricaFontiDrive();
           return FontiStudioDrive.pagineLezione(lib!, lz.pagine, e);

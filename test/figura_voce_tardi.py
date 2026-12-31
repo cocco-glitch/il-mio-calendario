@@ -9,11 +9,20 @@ QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'f
 _a, _w = _s.index('import os, re'), _s.index('with sync_playwright() as pw:')
 exec(compile(_s[_a:_w], os.path.join(QUI, 'figura_voce.py'), 'exec'))
 APRI = textwrap.dedent(_s[_s.index('    def apri(L, w, hh'):_s.index('    def avanti_fino(')])
+# (31/12, F, segnalato da D) con la voce di Claude window.__parla non lo impostava nessuno e il contatore delle entrate era cieco: 0 per costruzione.
+#   Qui la riga comincia all'evento 'line' e finisce quando la prova manda la posizione di fine (__pos oltre la durata), cioè il silenzio. Niente avanza da sé: la lettura resta pilotata dalla prova.
 # il PDF si apre solo a comando; perClaude non lo aspetta. Il testo entra subito, la voce parte dopo i suoi 2 secondi
 A = "        if mute:"; assert APRI.count(A[4:]) == 1
-APRI = APRI.replace(A[4:], """    pg.evaluate("async () => { await caricaFigure(); FigureLibro.perClaude = async () => ({ img: [], nota: '' }); const v = TestoPdf.apri, a = new Promise(ok => { window.__pdf = ok; }); TestoPdf.apri = async (...x) => { await a; return v(...x); }; window.__entrate = 0; new MutationObserver(l => { const parla = window.__dice ? __dice.at(-1) && !__dice.at(-1).giu && speechSynthesis.speaking : window.__parla; if (parla && l.some(m => [...m.addedNodes].some(n => n.matches?.('.lz-rim, .lz-altre')))) __entrate++; }).observe(document.body, { childList: true, subtree: true }); }")
+APRI = APRI.replace(A[4:], """    pg.evaluate("async () => { await caricaFigure(); FigureLibro.perClaude = async () => ({ img: [], nota: '' }); const v = TestoPdf.apri, a = new Promise(ok => { window.__pdf = ok; }); TestoPdf.apri = async (...x) => { await a; return v(...x); }; window.__entrate = 0; if (window.__tts) { window.__parla = false; __tts.onLine(() => { window.__parla = true; }); const q = window.__pos; window.__pos = ms => { if (ms >= 60000) window.__parla = false; return q(ms); }; } new MutationObserver(l => { const parla = window.__dice ? __dice.at(-1) && !__dice.at(-1).giu && speechSynthesis.speaking : window.__parla; if (parla && l.some(m => [...m.addedNodes].some(n => n.matches?.('.lz-rim, .lz-altre')))) __entrate++; }).observe(document.body, { childList: true, subtree: true }); }")
 """ + A[4:]).replace("pg.wait_for_selector('.lz-testo .lz-rim', timeout=20000)", "pg.wait_for_selector('.lz-testo p:not(.scheletro)', timeout=20000)")
 DICE = DICE.replace('apre: !!e,', "apre: !!e || !!document.querySelector('.lz-accesa'),"); assert 'lz-accesa' in DICE   # senza posto: solo il nome acceso
+# (31/12, F, rosso di CI 53012579011, causa misurata da B) con la voce del sistema finta ogni frase dura `__lento` ms, 900 qui: su una macchina lenta
+#   (CPU 8×) i ritagli diventano pronti dopo 840-1.170 ms, cioè già alla terza frase, e la premessa del caso «figure prima» salta. Non era un guasto dell'app, che
+#   infatti non interrompeva niente. Qui la frase in corso dura finché FigureLibro.pronte() non è risolta, più il giro dei 250 ms con cui la lezione guarda se può
+#   farle entrare: la frase dopo parte solo allora. Le pretese non cambiano.
+FRENO = """() => { const v = speechSynthesis.speak.bind(speechSynthesis); let f = null;
+  window.__freno = () => { f = Promise.resolve(FigureLibro.pronte()).then(() => new Promise(r => setTimeout(r, 400))); };
+  speechSynthesis.speak = u => { const o = u.onend; u.onend = () => { if (!f) return o && o(); const p = f; f = null; p.then(() => o && o()); }; return v(u); }; }"""
 FRASE = {'Anatomia': 'mostra come i tronchi', 'Economia': 'scende, perché'}
 with sync_playwright() as pw:
     b = pw.chromium.launch(); exec(APRI)
@@ -21,8 +30,8 @@ with sync_playwright() as pw:
     for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
         f = FRASE[L['nome']]; testi = [p.split(' [p.')[0] for p in L['tx'].split('\n\n')]
         for quando in ('prima', 'durante'):
-            ctx, pg = apri(L, w, hh, sistema=True); pg.evaluate("() => { __lento = 900; }"); aspetta(pg, "() => __dice.length > 0", 15000)
-            aspetta(pg, "() => __dice.at(-1).t.includes(%s)" % json.dumps(testi[0][:20] if quando == 'prima' else f), 20000); pg.evaluate(ARRIVA); pg.evaluate(PRONTA); aspetta(pg, FINITO, 30000); aspetta(pg, FIG)
+            ctx, pg = apri(L, w, hh, sistema=True); pg.evaluate("() => { __lento = 900; }"); pg.evaluate(FRENO); aspetta(pg, "() => __dice.length > 0", 15000)
+            aspetta(pg, "() => __dice.at(-1).t.includes(%s)" % json.dumps(testi[0][:20] if quando == 'prima' else f), 20000); pg.evaluate(ARRIVA); pg.evaluate("() => __freno()"); pg.evaluate(PRONTA); aspetta(pg, FINITO, 30000); aspetta(pg, FIG)
             d = pg.evaluate("() => __dice"); detto = ' '.join(x['t'] for x in d[1:]); q = [x for x in d if f in x['t']]
             intero = all(detto.count(t[:25]) == 1 for t in testi) and all(x.get('giu') for x in d)
             aperta = len(q) == 1 and q[0]['apre']

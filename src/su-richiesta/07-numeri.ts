@@ -50,6 +50,8 @@ const Numeri = (() => {
       : new Set(s).size === 1 ? (tre(g) ? [v(g.join(''))] : null) : !s.slice(0, -1).includes(s.slice(-1)) && tre(g.slice(0, -1)) ? [v(g.slice(0, -1).join('') + '.' + g[g.length - 1])] : null;
     return { n, i: m.index!, l: l || g.filter(Boolean).map(y => String(+y)), parti: !l };   // «2.3.1», «1,2,3»: ogni parte deve stare nelle pagine
   });
+  /** 31/12 (prova di D): i numeri scritti col meno, «-500» o «meno 500», IT ed EN; non «10 meno 5», «10 kg meno 5 kg», «più o meno 5», «10^-5», «+/-5». */
+  const negativi = (x: string) => numeri(x.replace(/(?<![\p{L}\d]|(?:o|or|lo)\s|\d\s*(?!(?:è|fa|is|e|and)\s)[\p{L}%°/]+\s)(?:meno|minus)\s(?=\d)/giu, y => '-'.padStart(y.length)).replace(/[\^)/]-/g, '  ')).filter(n => n.n[0] === '-');
   // ---------- conversioni ----------
   /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
   const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
@@ -172,5 +174,5 @@ const Numeri = (() => {
     const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !Rimandi.cita(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';
   }
-  return { fedele, altraUnita, misurati, numeri, LETTERE, inCifre, UNITA, misura, conversione, senzaNumFormula, lettere, glosse };
+  return { fedele, altraUnita, misurati, numeri, negativi, LETTERE, inCifre, UNITA, misura, conversione, senzaNumFormula, lettere, glosse };
 })();

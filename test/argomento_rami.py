@@ -1,0 +1,141 @@
+"""N92 (31/12/2026, schizzo approvato dall'utente): la schermata di un argomento è una scala da L1 a L4 (07-rami12argomento.ts, pezzo argomento-rami.js).
+- G1 il titolo è solo il nome, il livello sta nella riga piccola («L1–L4»), anche con «(1/2)» e in inglese; una sola forma della materia; Google Calendar tiene i titoli di prima;
+- G2 niente ancora: quattro livelli coi loro strumenti, un pulsante solo; toccando solo quello si arriva in fondo: lezione, appunto, flashcard, casi, ragionamento, «Segna fatto»;
+- G3 le spunte sono quelle di «Ricalcola», livello per livello; aprire non scrive niente; G4 L3 e L4 contano solo le domande del loro livello, e senza livello L4 non dà numeri;
+- G5 un livello solo: il giorno degli altri accanto; «Senza mappe e carte»: L2 facoltativo; ripasso: le domande in cima; corso a schede e pezzi mancanti: una schermata comunque;
+- G6 il titolo scorre via con la pagina, lungo e corto, e si torna indietro col gesto, col tasto del dispositivo e con la freccia, dove si era;
+- G7 in orizzontale la scala sta accanto alla giornata, all'altezza di ciò che si vede, senza uno scorrimento suo; girando si resta sull'argomento e al suo punto; telefono girato e iPad in verticale: schermata intera;
+- G8 44 px, niente fuori schermo né tagliato, un solo pulsante pieno, sopra la barra; a metà si vede che sotto continua. Rete chiusa, dati finti."""
+from playwright.sync_api import sync_playwright
+import os, re
+from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune_ricalcola import CREA
+from comune_rami import Raccolta, con_lato
+srv, BASE = servi(); err = []; FOTO = os.environ.get('ARG_FOTO')
+def ok(c, m, d=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else ' -> %s' % (d,)))
+    if not c: err.append(m)
+LUNGO = 'Termodinamica ed energia libera: entalpia, entropia e spontaneità delle reazioni chimiche in soluzione acquosa'
+# U1 breve (L1–L4 in una voce), U2 in due parti, U3 un livello al giorno, U4 titolo lunghissimo, U5 inglese, R = ripasso di U1; poi `n` voci in tutto
+PIANO = """async ([n, taglio]) => { const p = JSON.parse(JSON.stringify(P())), q = ymd(oggi()), N = ['', 'Comprensione', 'Elaborazione', 'Applicazione', 'Transfer'], g = i => ymd(piuGiorni(oggi(), i)), pid = p.id.replace(/^ai-/, '');
+  const v = (u, t, a, b, ora, parte) => ({ k: 'BIO~' + pid + '~' + u + '~L' + a + (parte ? '-' + parte : ''), uid: u, t: t + ' · L' + a + (b > a ? '–L' + b : '') + ' ' + N[a] + (b > a ? ' → ' + N[b] : '') + (parte ? ' (' + parte + '/2)' : ''), livelloCognitivo: a, ...(b > a ? { livelloFino: b } : {}), min: 75, ora, sorgenteRef: { fileId: 'drv-lx', nomeFile: 'Biologia.pdf', pagine: [118, 119, 131] } });
+  Stato.salva({ id: 'l-x', type: 'libro', updatedAt: 0, nome: 'Biologia generale', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ id: 'drv-lx', nome: 'Biologia.pdf', pagine: 200 }] });
+  const T = { U1: 'Glicolisi', U2: 'Ciclo di Krebs', U3: 'Principi di energetica', U4: %r, U5: 'Supply and demand' }, U0 = p.unita[0];
+  p.unita = Object.entries(T).map(([uid, titolo]) => ({ ...U0, uid, titolo })); for (let i = 6; i <= n; i++) p.unita.push({ ...U0, uid: 'U' + i, titolo: 'Argomento ' + i });
+  const d0 = [v('U1', T.U1, 1, 4, '09:00'), v('U2', T.U2, 1, 4, '10:15', 1), v('U3', T.U3, 2, 2, '11:30'), v('U4', T.U4, 1, 4, '13:00'), v('U5', T.U5, 1, 3, '14:15'), { k: 'BIO~' + pid + '~U1~R2', uid: 'U1', t: '🔁 Ripasso 2 · ' + T.U1, livelloCognitivo: 1, isRipassoFSRS: true, min: 5, ora: '15:30' }];
+  for (let i = 6; i <= n - 1; i++) d0.push(v('U' + i, 'Argomento ' + i, 1, 4, String(15 + Math.floor(i / 6)).padStart(2, '0') + ':' + String((i %% 6) * 9).padStart(2, '0')));
+  p.vincoliAI = { ...p.vincoliAI, taglio: taglio ? { strumenti: 1 } : undefined }; if (!taglio) delete p.vincoliAI.taglio;
+  p.giorni = [{ ...p.giorni[0], data: g(-1), voci: [v('U3', T.U3, 1, 1, '09:00')] }, { ...p.giorni[0], data: q, voci: d0 }, { ...p.giorni[0], data: g(2), voci: [v('U3', T.U3, 3, 3, '09:00')] }, { ...p.giorni[0], data: g(9), voci: [v('U3', T.U3, 4, 4, '09:00')] }];
+  PianiAI.salvaPiano(p); await Stato.scritto(); return p.giorni[1].voci.length; }""" % LUNGO
+AIUTI = """() => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); window.K = (u, l = 1) => P().giorni.flatMap(g => g.voci).find(v => v.uid === u && !v.isRipassoFSRS && v.livelloCognitivo === l).k;
+  window.fine = (u, n = 8) => lez(u, n, n - 1, 'lz-' + u, K(u)); window.app = (u, testo = 'La glicolisi in parole mie') => s({ id: 'ap-' + u, type: 'appunto', titolo: 'Appunto ' + u, testo, sub: K(u), subMano: 1, updatedAt: Date.now() });
+  // quiz: `liv` = il livello di ogni domanda (0 = non detto), `date` = quante risposte, `sba` = quante sbagliate e da rifare
+  window.qz = (u, liv, date = 0, sba = 0) => { const id = 'qc-' + u; s({ id, type: 'qcreato', titolo: 'Quiz ' + u, argomento: 'x', materia: 'Biologia', creato: new Date().toISOString(), pianoId: P().id, voceId: K(u), uid: u, domande: liv.map((b, i) => ({ id: id + '-' + i, sk: id, t: 'mcq', c: 'T', d: 'Domanda ' + i + '?', o: ['Giusta', 'B', 'C', 'D', 'E'], r: 0, e: 'Perché.', ...(b ? { bloomLevel: b } : {}) })) });
+    for (let i = 0; i < date; i++) s({ id: 'sq-' + id + '-' + i, type: 'statq', sk: id, n: 1, ok: i < sba ? 0 : 1, esito: i >= sba, ultima: ymd(oggi()) }); };
+  window.via = u => { for (const r of Stato.esporta()) if (new RegExp('^(lz|ap|qc|sq-qc|ca|mem-cr-ca|mp)-?' + u + '($|-|\\\\d)').test(r.id) || r.id === 'step-' + K(u)) Stato.elimina(r.id); };
+  window.apriA = async k => { vai('oggi'); RamiPezzi.metti('studio', []); vaiStudio('piano'); RamiPezzi.metti('studio', []); UI.pianoScorso = true; vai('studio'); }; }"""
+MALE = con_lato("""() => { const m = document.querySelector('main'), v = e => { const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }, o = [], z = +imp().scala || 1;
+  for (const e of m.querySelectorAll('.rm-sc button, .rm > .testata button')) { const b = v(e); if (b && (b.width < 43.5 || b.height < 43.5)) o.push('piccolo ' + (e.getAttribute('aria-label') || e.innerText).slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+  for (const e of m.querySelectorAll('.rm-sc *, .rm > .testata *')) { const b = v(e); if (b && !e.closest('.solo-lettori') && (b.right > innerWidth + 1 || b.left < -1)) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20)); }
+  for (const e of m.querySelectorAll('.rm-sc b, .rm-sc small, .rm-sc h2, .rm-sc h3, .rm > .testata h1')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') o.push('tagliato ' + e.textContent.slice(0, 30));
+  const n = m.querySelectorAll('.rm-sc .btn').length; if (n > 1) o.push(n + ' pulsanti pieni'); return o; }""")
+# la scala com'è scritta: per livello [numero, fatto, qui, giorno, [strumenti]]
+SCALA = """() => [...document.querySelectorAll('.rm-sc .rm-li[data-l]')].map(e => [+e.dataset.l, e.classList.contains('si'), e.classList.contains('qui'), e.querySelector('h3 em')?.innerText || '', [...e.querySelectorAll('.rm-te')].map(t => t.innerText.replace(/\\s+/g, ' ').trim())])"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def pagina(w=360, hh=780, n=6, taglio=False, senza='', tocco=False):
+        ctx = b.new_context(bypass_csp=True, viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', has_touch=tocco); chiudi_rete(ctx, forza=True)
+        g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-11T08:00:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
+        g.evaluate(CREA, ['BIO', 'Biologia', 4, 30, {}, 'ai-r1']); g.evaluate("() => { Stato.salva({ id: 'mat-BIO', type: 'materia', codice: 'BIO', nome: 'Biologia', updatedAt: 0 }); }"); assert g.evaluate(PIANO, [n, taglio]) == n
+        g.evaluate(AIUTI); g.evaluate("() => localStorage.setItem('imc-rami', '1')")
+        if senza: g.route('**/' + senza + '*', lambda r: r.abort())
+        g.evaluate("async () => { await caricaChunk('rami.js', () => typeof Rami !== 'undefined'); vai('studio'); }"); g.wait_for_selector('.rm-gg [data-v]'); return g
+    TOCCA = "k => document.querySelector('.rm-gg [data-v=\"v|ai-r1|' + k + '\"]').click()"
+    def apri(g, u, l=1, k=''):
+        k = k or g.evaluate("([u, l]) => K(u, l)", [u, l]); g.evaluate("() => apriA()"); g.wait_for_selector('.rm-gg [data-v]'); g.evaluate(TOCCA, k)
+        g.wait_for_function("k => document.querySelector('.rm-sc')?.dataset.v === 'v|ai-r1|' + k", arg=k); return g.evaluate(SCALA)
+    btn = lambda g: [x.strip() for x in g.locator('.rm-sc .btn').all_inner_texts()]
+    foto = lambda g, n: g.screenshot(path=FOTO + '/' + n + '.png') if FOTO else None
+
+    # G1
+    g = pagina(); t = g.evaluate("() => [...document.querySelectorAll('.rm-gg .rm-b')].map(e => [e.querySelector('b').innerText, e.querySelector('.rm-tx small').innerText])"); foto(g, 'giorno-360')
+    ok(t[0] == ['Glicolisi', 'Biologia, L1–L4, 75\u00a0min'] and t[1] == ['Ciclo di Krebs (1/2)', 'Biologia, L1–L4, 75\u00a0min'] and t[2] == ['Principi di energetica', 'Biologia, elaborazione, 75\u00a0min'] and t[4] == ['Supply and demand', 'Biologia, L1–L3, 75\u00a0min'] and t[5][0] == 'Glicolisi' and t[5][1].startswith('Biologia, ripasso 2'), 'G1 titolo solo il nome, «L1–L4» nella riga piccola, una sola forma della materia', t)
+    r = g.evaluate("() => { const x = P().giorni.flatMap(g => g.voci).find(v => v.uid === 'U1'); return Studio.nomeVoce(x); }"); ok(r.endswith('Glicolisi · L1–L4 Comprensione → Transfer'), 'G1 i titoli degli eventi su Google Calendar restano quelli di prima', r)
+
+    # G2
+    s = apri(g, 'U1'); foto(g, '1-niente'); ok([x[0] for x in s] == [1, 2, 3, 4] and not any(x[1] for x in s) and [x[2] for x in s] == [True, False, False, False] and g.inner_text('.testata h1') == 'Glicolisi' and len(btn(g)) == 1, 'G2 quattro livelli, nessuno fatto, un pulsante solo', [s, btn(g)])
+    testi = ' '.join(y for x in s for y in x[4]); ok(all(x in testi for x in ('Con Wind, pagine 118–131', 'A parole tue, a libro chiuso', 'Dalle domande dell’appunto', 'Casi concreti da risolvere', 'Domande di ragionamento')) and [len(x[4]) for x in s] == [1, 2, 1, 1], 'G2 gli strumenti al loro livello, coi testi approvati', s)
+    v = [btn(g)[0]]; passi = [("fine('U1')", 1), ("app('U1')", 2), ("carte('U1', 9, 9)", 2), ("qz('U1', [3, 3, 3, 3, 3, 3, 4, 4])", 3), ("qz('U1', [3, 3, 3, 3, 3, 3, 4, 4], 6)", 4), ("qz('U1', [3, 3, 3, 3, 3, 3, 4, 4], 8)", 4)]
+    for js, _ in passi: g.evaluate("() => { " + js + "; }"); s = apri(g, 'U1'); v += btn(g)
+    ok(v == ['Crea la lezione', 'Scrivi l’appunto', 'Crea le flashcard', 'Crea il quiz', 'Fai il quiz', 'Fai il quiz', 'Segna fatto'], 'G2 di gradino in gradino: %s' % v, v); foto(g, '3-tutto')
+    n0 = g.evaluate("() => Studio.stepFatto(K('U1'), P())"); g.locator('.rm-sc .btn').click(); ok(not n0 and attesa(g.wait_for_function, "() => Studio.stepFatto(K('U1'), P()) && !document.querySelector('.rm-sc .btn') && document.querySelectorAll('.rm-li.si').length === 4", timeout=5000) and 'fatto' in g.inner_text('.rm-st'), 'G2 «Segna fatto»: quattro spunte e nessun pulsante', g.evaluate(SCALA)); foto(g, '3-fatto')
+
+    # G3
+    REGOLA = "async u => { const s = await AdattaPiano.svolto(P()); return [1, 2, 3, 4].map(n => (s.fatti[u + '~L' + n]?.quota || 0) >= 1); }"
+    FERMO = "() => JSON.stringify(Stato.esporta().map(r => [r.id, r.updatedAt]).sort())"; diversi = []
+    for u, js in (('U4', ''), ('U4', "fine('U4')"), ('U4', "carte('U4', 5, 5)"), ('U4', "carte('U4', 5, 3)"), ('U4', "qz('U4', [3, 3, 3, 3, 3, 4], 6)"), ('U4', "qz('U4', [3, 3, 3], 3)"), ('U4', "Studio.segnaStepAMano(K('U4'), P(), true)"), ('U4', "Studio.segnaStepAMano(K('U4'), P(), false)"), ('U3', "Studio.segnaStepAMano(K('U3', 1), P(), true)"), ('U3', "carte('U3', 4, 4)")):
+        g.evaluate("async () => { " + js + "; await Stato.scritto(); }"); prima = g.evaluate(FERMO); s = apri(g, u, 2 if u == 'U3' else 1); dopo = g.evaluate(FERMO); a = g.evaluate(REGOLA, u)
+        if [x[1] for x in s] != a or prima != dopo: diversi.append([u, js, [x[1] for x in s], a, prima == dopo])
+    ok(not diversi, 'G3 dieci stati: le spunte sono quelle di «Ricalcola» e aprire non scrive niente', diversi)
+
+    # G4
+    q = lambda u, js: (g.evaluate("u => via(u)", u), g.evaluate("() => { fine('%s'); %s; }" % (u, js)), apri(g, u))[2]
+    s = q('U5', "qz('U5', [1, 2, 3, 3, 3, 4, 4, 4, 4], 3)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('3 domande, 2 da fare' in l3 and '4 domande, da fare' in l4, 'G4 L3 e L4 contano solo le loro domande', [l3, l4])
+    s = q('U5', "qz('U5', [0, 0, 0, 0, 0, 0], 2)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('6 domande, 4 da fare' in l3 and 'Domande di ragionamento' in l4 and not re.search(r'\d', l4) and 'Crea' not in l4, 'G4 livello mai detto: L4 non dà numeri', [l3, l4])
+    s = q('U5', "app('U5'); carte('U5', 2, 2); qz('U5', [3, 3, 3, 3, 3, 3], 6, 2)"); ok(btn(g) == ['Rifai 2 domande'] or 'giuste' in s[2][4][0], 'G4 le sbagliate si rifanno', [s, btn(g)])
+
+    # G5
+    g.evaluate("() => via('U3')"); s = apri(g, 'U3', 2); foto(g, '4-un-livello'); ok([x[3] for x in s] == ['ieri', '', 'mercoledì 13', 'mer 20 gen'] and [x[2] for x in s] == [False, True, False, False], 'G5 un livello solo: gli altri hanno il loro giorno', s)
+    s = apri(g, '', k='BIO~r1~U1~R2'); foto(g, '6-ripasso'); t = g.inner_text('.rm-sc .capo'); ok('Ripassa' in t and 'Prima quelle che stai per dimenticare' in t and btn(g) == ['Inizia'] and 'Ripasso 2' in g.inner_text('.rm-st') and len(s) == 4, 'G5 ripasso: le domande in cima, sotto la scala', [t, btn(g)])
+    g.locator('.rm-st .tendina-btn').click(); m = [x.strip() for x in g.locator('.tendina-menu button').all_inner_texts()]; g.keyboard.press('Escape'); apri(g, 'U2'); g.locator('.rm-st .tendina-btn').click(); m2 = [x.strip() for x in g.locator('.tendina-menu button').all_inner_texts()]; g.keyboard.press('Escape'); foto(g, '11-menu')
+    ok({'Avvia il timer', 'Sposta', 'Segna fatto', 'Chiedi a Wind', 'Vedi nel piano'} <= set(m2) and len(m2) <= 8 and 'Vedi nel piano' in m, 'G5 «⋯»: %s' % m2, [m, m2]); g.context.close()
+    g = pagina(taglio=True); g.evaluate("() => fine('U1')"); s = apri(g, 'U1'); foto(g, '5-senza-carte'); ok(s[1][3] == 'Facoltativo' and s[1][4][0].startswith('Appunto') and len(s[1][4]) == 1 and s[2][2] and btn(g) == ['Crea il quiz'], 'G5 «Senza mappe e carte»: L2 facoltativo, dopo la lezione si va a L3', [s, btn(g)]); g.context.close()
+    for f in ('piano-crea.js', 'studio-nuovo.js', 'argomento-rami.js'):
+        g = pagina(senza=f); g.evaluate(TOCCA, g.evaluate("() => K('U1')")); si = attesa(g.wait_for_function, "() => document.querySelector('.testata h1').textContent === 'Glicolisi' && /Riprova|Inizia|Crea|Vedi|Studia|Prova|Quiz/.test(document.querySelector('main').innerText)", timeout=9000); ok(si and g.locator('.indietro').count() == 1, 'G5 %s non si scarica: la schermata c’è, e si torna indietro' % f, g.inner_text('main')[:200]); g.context.close()
+    g = pagina(); g.evaluate("""async () => { await Stato.salva({ id: 'pk-corso-s', type: 'pacchetto', updatedAt: 0, contenuto: { id: 'corso-s', tipo: 'step', step: 1, titolo: 'Corso finto', aggiornato: ymd(oggi()), risorse: { libri: {}, quiz: {} }, materie: [{ m: 'BIO', nome: 'Biologia', libro: '', sottostep: [{ k: 'S1.1', n: '1.1', titolo: 'Primo passo', posizione: '', microstep: [] }] }] } }, true);
+      const q = JSON.parse(JSON.stringify(P())); q.giorni[1].voci.push({ k: 'S1.1', t: 'Primo passo', min: 30, ora: '08:00' }); PianiAI.salvaPiano(q); await Stato.scritto(); disegna(); }"""); g.evaluate(TOCCA, 'S1.1'); si = attesa(g.wait_for_selector, '.rm-sc .btn', timeout=8000)
+    ok(si and not g.evaluate(SCALA) and g.locator('.rm-sc .rm-rg').count() >= 1 and len(btn(g)) == 1, 'G5 corso a schede: niente livelli, le sue azioni', g.inner_text('main')[:300]); g.context.close()
+
+    # G5: senza libro la lezione non si può fare, ma non è «a posto»: si propone il primo strumento possibile, poi il libro
+    g = pagina(); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); for (const y of p.giorni) for (const v of y.voci) delete v.sorgenteRef; PianiAI.salvaPiano(p); }"); s = apri(g, 'U1'); a = btn(g); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())), v = p.giorni[1].voci[0]; delete v.livelloFino; v.t = 'Glicolisi · L1 Comprensione'; PianiAI.salvaPiano(p); }"); s2 = apri(g, 'U1')
+    ok(a == ['Scrivi l’appunto'] and 'Serve il libro' in s[0][4][0] and btn(g) == ['Collega il libro'] and not s2[0][1], 'G5 senza libro: prima ciò che si può fare, poi «Collega il libro»; mai «Tutto a posto»', [a, s, btn(g)]); g.context.close()
+
+    # G6
+    g = pagina(hh=640, tocco=True, n=20); m = "() => { const m = document.querySelector('main'), t = document.querySelector('.testata'), r = t.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), getComputedStyle(t).position, m.contains(t), Math.round(m.scrollTop)]; }"
+    for u, nome in (('U1', 'corto'), ('U4', 'lunghissimo')):
+        g.evaluate("() => apriA()"); g.wait_for_selector('.rm-gg [data-v]'); g.evaluate("() => { document.querySelector('main').scrollTop = 300; }"); y0 = g.evaluate("() => document.querySelector('main').scrollTop"); k = g.evaluate("u => K(u)", u); g.evaluate(TOCCA, k); g.wait_for_selector('.rm-sc'); a = g.evaluate(m); g.evaluate("() => { document.querySelector('main').scrollTop = 200; }"); c = g.evaluate(m); foto(g, '7-scorso-' + nome)
+        ok(a[3] and a[0] >= 0 and c[4] > 60 and abs(c[0] - a[0] + c[4]) < 2 and c[2] != 'sticky' and c[2] != 'fixed' and g.locator('.testata').count() == 1, 'G6 titolo %s: in cima, e scorre via con la pagina' % nome, [a, c])
+        giu = "() => { const e = document.querySelector('.rm-sc'), f = (t, x) => e.dispatchEvent(Object.assign(new Event(t, { bubbles: true }), { touches: t === 'touchend' ? [] : [{ clientX: x, clientY: 300 }], changedTouches: [{ clientX: x, clientY: 300 }] })); f('touchstart', 10); f('touchend', 200); }"
+        for come, fa in (('gesto dal bordo', lambda: g.evaluate(giu)), ('tasto Indietro del dispositivo', lambda: g.evaluate("() => history.back()")), ('freccia', lambda: g.locator('.indietro').click())):
+            if not g.locator('.rm-sc').count(): g.evaluate(TOCCA, k); g.wait_for_selector('.rm-sc')
+            fa(); si = attesa(g.wait_for_function, "() => !document.querySelector('.rm-sc') && !!document.querySelector('.rm-gg')", timeout=5000); z = g.evaluate("() => [document.querySelector('main').scrollTop, document.querySelector('main .testata') === null, document.querySelectorAll('.testata').length]"); ok(si and abs(z[0] - y0) < 3 and z[1:] == [True, 1], 'G6 %s: %s, si torna dove si era' % (nome, come), [y0, z])
+    g.evaluate("() => { document.querySelector('.rm-gg [data-v]').click(); }"); g.wait_for_selector('.rm-sc'); g.locator('.testata [aria-label=Cerca]').click(); ok(attesa(g.wait_for_function, "() => UI.scheda === 'cerca'", timeout=5000), 'G6 cerca funziona dalla pagina'); g.context.close()
+
+    # G7
+    COL = "() => { const l = document.querySelector('.rm-lato'), m = document.querySelector('main'), r = l?.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(), a = m.getBoundingClientRect(); return l && { su: Math.round(r.top - a.top), scorre: getComputedStyle(l).overflowY, alto: Math.round(r.height), sin: Math.round(r.left), pos: getComputedStyle(l).position, y: Math.round(m.scrollTop), max: m.scrollHeight - m.clientHeight, giu: Math.round(r.bottom - a.bottom), h: Math.round(a.height) }; }"
+    g = pagina(1180, 820, n=33); g.evaluate("() => { fine('U1'); for (let i = 6; i < 33; i++) fine('U' + i); Stato.salva({ ...imp(), tema: 'scuro' }); applicaTema(); disegna(); }"); g.wait_for_selector('.rm-lato .rm-sc'); c0 = g.evaluate(COL)
+    ok(c0 and c0['su'] >= 0 and c0['scorre'] == 'visible' and c0['pos'] in ('static', 'relative') and g.locator('.rm-pan').count() == 0 and g.locator('.testata').evaluate("e => e.parentElement.id") == 'app', 'G7 in orizzontale: la scala accanto alla giornata, al posto degli strumenti', c0)
+    g.locator('.rm-gg [data-v$="U2~L1-1"]').click(); c1 = g.evaluate(COL); ok(g.inner_text('.rm-lato h2').startswith('Ciclo di Krebs') and 0 <= c1['su'] <= c0['su'] + 1, 'G7 toccata una in alto: cambia a destra', c1); foto(g, '10-ipad-alto')
+    basso = g.locator('.rm-gg [data-v$="U30~L1"]'); basso.scroll_into_view_if_needed(); y0 = g.evaluate("() => document.querySelector('main').scrollTop"); basso.click(); c2 = g.evaluate(COL); foto(g, '10-ipad-basso'); ok(y0 > 400 and abs(c2['y'] - y0) < 3 and 0 <= c2['su'] < 60 and g.inner_text('.rm-lato h2') == 'Argomento 30', 'G7 toccata la trentesima: la scala compare all’altezza di ciò che si vede (%d px dal bordo), la giornata non si sposta' % c2['su'], [y0, c2])
+    g.evaluate("() => { document.querySelector('main').scrollTop = 1e6; }"); c3 = g.evaluate(COL); ok(c3['giu'] <= 1, 'G7 scorrendo si arriva in fondo alla scala', c3); g.evaluate("() => { document.querySelector('main').scrollTop = 0; }"); si = attesa(g.wait_for_function, "() => { const l = document.querySelector('.rm-lato').getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); return l.top < m.bottom - 200; }", timeout=3000); ok(si, 'G7 risalendo la colonna non resta vuota', g.evaluate(COL))
+    g.evaluate("() => { disegna(); }"); ok(g.inner_text('.rm-lato h2') == 'Argomento 30', 'G7 un salvataggio non cambia argomento')
+    # girare
+    PUNTO = "() => { const m = document.querySelector('main').getBoundingClientRect().top, l = [...document.querySelectorAll('.rm-sc .rm-li')], i = l.findIndex(e => e.getBoundingClientRect().bottom > m); return [document.querySelector('.rm-sc').dataset.v.split('|')[2], i, Math.round(l[i].getBoundingClientRect().top - m)]; }"
+    basso.click(); g.evaluate("() => { document.querySelector('.rm-sc [data-l=\"3\"]').scrollIntoView(); }"); a = g.evaluate(PUNTO); g.set_viewport_size({'width': 820, 'height': 1180}); si = attesa(g.wait_for_function, "() => !document.querySelector('.rm-lato') && !!document.querySelector('.rm > .rm-sc')", timeout=5000); c = g.evaluate(PUNTO); foto(g, '9-ipad-verticale'); mx = g.evaluate("() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight - m.scrollTop; }")
+    ok(si and c[0] == a[0] and (abs(c[2] - a[2]) < 4 and c[1] == a[1] or mx < 2) and g.inner_text('.testata h1') == 'Argomento 30', 'G7 girato in verticale: stesso argomento, schermata intera, stesso punto', [a, c, mx])
+    g.set_viewport_size({'width': 1180, 'height': 820}); si = attesa(g.wait_for_selector, '.rm-lato .rm-sc', timeout=5000); c = g.evaluate(PUNTO); ok(si and c[0] == a[0] and g.evaluate("() => RamiPezzi.via().length") == 0, 'G7 e di nuovo in orizzontale: stesso argomento, accanto alla giornata', [a, c, g.evaluate(COL)])
+    g.set_viewport_size({'width': 844, 'height': 390}); ok(attesa(g.wait_for_function, "() => !document.querySelector('.rm-lato') && !!document.querySelector('.rm > .rm-sc')", timeout=5000), 'G7 telefono girato: schermata intera'); g.context.close()
+
+    # G8
+    rac = Raccolta(MALE); coperti = []; meta = []; stati = {'niente': "via('U1')", 'meta': "via('U1'); fine('U1')", 'tutto': "via('U1'); fine('U1'); app('U1'); carte('U1', 9, 9); qz('U1', [3, 3, 3, 3, 3, 4, 4, 4], 8)"}; g = pagina(); n = 0
+    for w, hh, sc in ((320, 640, 1), (360, 780, 1), (360, 780, 1.3), (414, 896, 1.3), (820, 1180, 1), (1180, 820, 1), (1180, 820, 1.3)):
+        for tema in ('chiaro', 'scuro'):
+            g.set_viewport_size({'width': w, 'height': hh}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, sc])
+            for nome, js in list(stati.items()) + [('lungo', "0")]:
+                g.evaluate("() => { " + js + "; }"); apri(g, 'U4' if nome == 'lungo' else 'U1'); dove = '%d x%s %s %s' % (w, sc, tema, nome); rac.guarda(g, dove); n += 1; foto(g, dove.replace(' ', '_'))
+                z = g.evaluate("() => { const t = document.querySelector('.tabbar').getBoundingClientRect(), y = t.top > innerHeight / 2 ? t.top : innerHeight, b = document.querySelector('.rm-sc .btn'), l = document.querySelector('.rm-li[data-l=\"4\"]').getBoundingClientRect(); return [b ? Math.round(y - b.getBoundingClientRect().bottom) : 0, Math.round(y - l.top)]; }")
+                if w >= 360 and sc == 1 and z[0] < 0 and nome != 'tutto': coperti.append([dove, z])
+                if w == 360 and sc == 1 and nome == 'meta': meta.append(z[1])
+    e = rac.esito(g, n, '.rm-sc button'); ok(e[0], 'G8 %d schermate: 44 px, niente fuori né tagliato, un pulsante pieno al più' % n, e[1]); ok(not coperti, 'G8 il pulsante sta sopra la barra', coperti); ok(meta and min(meta) >= 12, 'G8 a metà si vede che sotto continua: L4 spunta di %s px' % meta, meta)
+    b.close()
+srv.shutdown(); print('\nTUTTO OK' if not err else '\n%d FALLITI: %s' % (len(err), err[:12])); raise SystemExit(1 if err else 0)

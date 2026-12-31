@@ -7,7 +7,7 @@ interface RigaR { p: PkPianoAI; data: string; rim: Set<string>; s?: StatoR }
 const ContiRicalcolo = (() => {
   /** 23/12: il lavoro svolto nei materiali di studio (Materiali), per «Ricalcola». Risposte e carte valgono dal loro ultimo giorno,
    *  non da modifiche dopo; `ok` = risposte giuste. */
-  function svolti(l: { t: string; id: string; u: string }[]): Svolto[] {
+  function svolti(l: { t: string; id: string; u: string; ap?: boolean }[]): Svolto[] {
     const quando = (g: string | undefined, r: Rec) => g ? Math.min(r.updatedAt, daYmd(g).getTime() + 864e5 - 1) : 0, per = new Map<string, { tt: number[] }>();
     for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tt: [] }; c.tt.push(m ? quando(m.ultimo, m) : 0); per.set(v.c.mazzo, c); }
     // sotto-mazzi compresi (24/12): la scadenza più vicina e la quota di carte viste (`q`), anche per un mazzo senza carte sue
@@ -19,7 +19,8 @@ const ContiRicalcolo = (() => {
       const a = mazziArgomento(p, x.uid).flatMap(id => albero.get(id) || []), due = a.flatMap(y => y.due || []).sort()[0];
       if (due) soli.push({ t: 'carte', u: Materiali.di(p.id, x.uid), tt: [], tot: 0, due, q: a.reduce((t, y) => t + y.v, 0) / a.reduce((t, y) => t + y.n, 0) });
     }
-    return soli.concat(l.filter(m => m.u && m.t !== 'app').map(({ t, id, u }) => {
+    // 31/12 (N92.a): i mazzi nati da un appunto qui non contano: con una carta sola, vista, il livello 2 risulterebbe fatto e uscirebbe dal piano
+    return soli.concat(l.filter(m => m.u && m.t !== 'app' && !m.ap).map(({ t, id, u }) => {
       let ok = 0; const c = per.get(id), tt = t === 'lez' ? partiViste(Stato.prendi<LezioneRec>(id)!) : c ? c.tt : (ArchivioQuiz.quiz(id)?.domande || []).map(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); if (s?.n && s.esito) ok++; return s?.n ? quando(s.ultima, s) : 0; });
       return { t, u, tt: tt.filter(Boolean), tot: tt.length, ok };
     }));

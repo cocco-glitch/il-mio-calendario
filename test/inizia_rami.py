@@ -1,8 +1,8 @@
 """26/12/2026 (N59, D): «Inizia» nel layout nuovo. Il timer parte solo dopo che qualcosa si è aperto davvero, da Home, da Studio e da «Studia ora» di Wind.
 La prima attività del piano è una comprensione (L1), in quattro stati: niente di pronto, domande pronte, lezione pronta, lezione e domande.
-- I1 niente di pronto: Studio con quell'attività aperta nella mappa e gli strumenti in vista, senza timer; I2 domande: si aprono e parte il timer; la prova a freddo prima chiede: «Annulla» non fa partire niente;
+- I1 niente di pronto: Studio con la schermata di quell'argomento, i livelli e il comando per ciò che manca in vista, senza timer; I2 domande: si aprono e parte il timer; la prova a freddo prima chiede: «Annulla» non fa partire niente;
 - I3 con la lezione si apre la lezione e parte il timer, coi minuti scritti; I4 due tocchi veloci: una finestra sola e un timer solo; I5 un pezzo che non si scarica: nessun timer;
-- I7 un ripasso del piano (R1–R4) si può sempre fare: mai fatte, da rifare o tutte giuste, con o senza data futura, le domande si riaprono col timer; senza domande Studio, senza timer. «Segna fatto» resta nella mappa;
+- I7 un ripasso del piano (R1–R4) si può sempre fare: mai fatte, da rifare o tutte giuste, con o senza data futura, le domande si riaprono col timer; senza domande Studio, senza timer. «Segna fatto» resta nella sua schermata;
 - I8 comprensione col quiz tutto giusto e nessuna lezione: Studio con «Crea», senza timer; con le sole flashcard il ripasso apre quelle; I6 spento: «Studia ora» di Wind apre il foglio di sempre."""
 from playwright.sync_api import sync_playwright
 import re
@@ -35,11 +35,12 @@ with sync_playwright() as p:
             g.wait_for_function("() => typeof Mascotte !== 'undefined' && performance.now() - lungoAppena > 600"); g.locator('.rm-wind').dispatch_event('contextmenu'); g.wait_for_selector('.lungo-menu'); g.wait_for_function('() => performance.now() - lungoAppena > 600'); g.locator('.lungo-menu button', has_text='Studia ora').click(); return
         if da == 'Studio': g.locator('.tabbar button', has_text='Studio').click(); g.locator('.rm-rg.ora').click(); return
         g.get_by_role('button', name='Inizia', exact=True).click()
-    IN_MAPPA = "id => { const e = document.querySelector('.rm-gg [data-v=\"' + CSS.escape(id) + '\"]'), p = document.querySelector('.rm-pan'); return !!e && e.getAttribute('aria-expanded') === 'true' && !!p && p.querySelectorAll('.rm-nd').length > 3; }"
+    # 31/12 (N92): la schermata dell'argomento, coi suoi quattro livelli, al posto del riquadro nella mappa
+    IN_MAPPA = "id => { const e = document.querySelector('.rm > .rm-sc'); return UI.scheda === 'studio' && e?.dataset.v === id && e.querySelectorAll('.rm-li[data-l]').length === 4; }"
     for da in ('Home', 'Studio', 'Wind'):
         g, at = pagina(tardi=da == 'Studio'); via(g, da); si = attesa(g.wait_for_function, IN_MAPPA, arg=at['id'], timeout=9000); g.clock.run_for(17000)
-        r = g.evaluate("id => { const e = document.querySelector('.rm-gg [data-v=\"' + CSS.escape(id) + '\"]')?.getBoundingClientRect(); return [UI.scheda, !!e && e.top >= 0 && e.bottom < innerHeight - 80, document.querySelector('.rm-pan > .btn')?.innerText, document.querySelector('.rm-pan')?.innerText]; }", at['id'])
-        ok(si and r[0] == 'studio' and r[1] and re.match('Crea ', r[2] or '') and 'Da creare' in (r[3] or '') and not g.evaluate(APERTI) and g.evaluate(TIMER) is None and g.evaluate('() => __avvii') == 0, 'I1 %s, niente di pronto: Studio con l’attività aperta e gli strumenti, senza timer' % da, [si, r, g.evaluate(APERTI), g.evaluate(TIMER)]); g.context.close()
+        r = g.evaluate("id => { const e = document.querySelector('.rm-sc[data-v=\"' + CSS.escape(id) + '\"] .rm-cp > .btn')?.getBoundingClientRect(); return [UI.scheda, !!e && e.top >= 0 && e.bottom < innerHeight - 80, document.querySelector('.rm-cp > .btn')?.innerText, document.querySelector('.rm-sc')?.innerText]; }", at['id'])
+        ok(si and r[0] == 'studio' and r[1] and re.match('Crea |Collega il libro', r[2] or '') and all('L%d' % n in (r[3] or '') for n in (1, 2, 3, 4)) and not g.evaluate(APERTI) and g.evaluate(TIMER) is None and g.evaluate('() => __avvii') == 0, 'I1 %s, niente di pronto: Studio con la schermata dell’argomento e il comando per ciò che manca in vista, senza timer' % da, [si, r, g.evaluate(APERTI), g.evaluate(TIMER)]); g.context.close()
         g, at = pagina(dom=True, tardi=da == 'Studio'); via(g, da); q = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000); g.clock.run_for(1000); t = g.evaluate(TIMER); a = g.evaluate(APERTI)
         ok(q and any('Domande pronte' in x for x in a) and t and at['id'].endswith('|' + t['k']) and g.evaluate('() => __avvii') == 1, 'I2 %s, domande pronte: si aprono e parte il timer' % da, [q, a, t]); g.context.close()
         for dom in (False, True):
@@ -61,17 +62,17 @@ with sync_playwright() as p:
         c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(c, forza=True); g = c.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-11T09:20:00+01:00')
         g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar'); g.evaluate(CREA, ['BIO', 'Biologia', 10, 40, {'gradino': 1}, 'ai-r1']); g.evaluate('() => Stato.scritto()'); d = g.evaluate("k => { for (const p of Studio.pkPiani()) for (const y of p.giorni) for (const v of y.voci) if (v.k === k) return Studio.dataVoce(v, y, p.id); }", k)
         g.evaluate("() => localStorage.setItem('imc-rami', '1')"); g.clock.set_system_time(d + 'T09:20:00+01:00'); g.reload(); g.wait_for_selector('.tabbar'); i = g.evaluate(SOLO, [k, st]); g.evaluate(extra or '() => 0'); g.reload(); g.wait_for_selector('.rm-min'); g.wait_for_function("i => document.querySelector('.rm-b.capo > .rm-apri')?.dataset.v === i", arg=i); return g, i
-    PASSO = "() => [document.querySelector('.rm-pan > .btn')?.innerText, [...document.querySelectorAll('.rm-pan button')].some(e => e.innerText === 'Segna fatto')]"
+    PASSO = "() => [document.querySelector('.rm-cp > .btn')?.innerText, [...document.querySelectorAll('.tendina-menu button')].some(e => e.innerText.trim() === 'Segna fatto')]"
     for r in (1, 2, 3, 4):
         for nome, st in STATI:
             g, i = ripasso('BIO~r1~U1~R%d' % r, st); g.get_by_role('button', name='Inizia', exact=True).click(); q = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000) if st is not None else attesa(g.wait_for_function, IN_MAPPA, arg=i, timeout=9000); g.clock.run_for(1000 if st is not None else 17000); t, a = g.evaluate(TIMER), g.evaluate(APERTI)
             if st is None: ok(q and t is None and not a and re.match('Crea ', g.evaluate(PASSO)[0] or ''), 'I7 R%d, %s: Studio con «Crea il quiz», senza timer' % (r, nome), [q, t, a, g.evaluate(PASSO)])
             else: ok(q and len(a) == 1 and 'omand' in a[0] and t and i.endswith('|' + t['k']), 'I7 R%d, %s: le domande si aprono e parte il timer' % (r, nome), [q, t, a, g.evaluate(PASSO)])
             if r == 1 and st and st.get('esito'):
-                g.keyboard.press('Escape'); attesa(g.wait_for_function, "() => !document.querySelector('dialog.visore')", timeout=5000); g.evaluate("() => { document.querySelector('dialog.visore')?.remove(); }"); g.locator('.tabbar button', has_text='Studio').click(); g.locator('.rm-gg [data-v="%s"]' % i).first.click(); g.wait_for_selector('.rm-pan .rm-nd'); ok(g.evaluate(PASSO)[1], 'I7 «Segna fatto» resta nella mappa', g.evaluate(PASSO))
+                g.keyboard.press('Escape'); attesa(g.wait_for_function, "() => !document.querySelector('dialog.visore')", timeout=5000); g.evaluate("() => { document.querySelector('dialog.visore')?.remove(); }"); g.locator('.tabbar button', has_text='Studio').click(); g.locator('.rm-gg [data-v="%s"]' % i).first.click(); g.wait_for_selector('.rm-sc .rm-li[data-l]'); g.locator('.rm-st .tendina-btn').click(); g.wait_for_selector('.tendina-menu'); ok(g.evaluate(PASSO)[1], 'I7 «Segna fatto» resta nella schermata dell’argomento', g.evaluate(PASSO))
             g.context.close()
     g, i = ripasso('BIO~r1~U1~L1-1', {'esito': True}); g.get_by_role('button', name='Inizia', exact=True).click(); q = attesa(g.wait_for_function, IN_MAPPA, arg=i, timeout=9000); g.clock.run_for(17000); x = [q, g.evaluate(TIMER), g.evaluate(APERTI), g.evaluate(PASSO)]
-    ok(q and x[1] is None and not x[2] and re.match('Crea |Nuovo ', x[3][0] or ''), 'I8 comprensione, quiz tutto giusto e nessuna lezione: Studio, senza timer né richiamo', x); g.context.close()
+    ok(q and x[1] is None and not x[2] and re.match('Crea |Nuovo |Collega il libro', x[3][0] or ''), 'I8 comprensione, quiz tutto giusto e nessuna lezione: Studio, senza timer né richiamo', x); g.context.close()
     # I4 due tocchi nello stesso istante, e un terzo mentre il pezzo si scarica
     for nome, k in (('niente', {}), ('domande', {'dom': True}), ('lezione', {'lez': True})):
         g, at = pagina(**k); g.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => x.innerText.trim() === 'Inizia'); b.click(); b.click(); setTimeout(() => b.click(), 1200); }"); g.clock.run_for(3000)
