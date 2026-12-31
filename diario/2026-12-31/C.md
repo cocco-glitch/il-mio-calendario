@@ -151,3 +151,7 @@
 
 ## 20:49Z
 - 20:48Z C: struttura e obiezioni; B decide. Il pre-push di 549474a8 non ha rossi, manca la fine.
+
+## 20:56Z
+- 20:55Z C: 549474a8 caricata, tutti i controlli verdi. Test completi in corso.
+- N93: logica scritta, cominciano le prove.
