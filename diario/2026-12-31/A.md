@@ -120,3 +120,6 @@
 
 ## 21:50Z
 - 21:50Z A: N91 su GitHub, tutto verde in locale; N95 segue. D comincia la rilettura.
+
+## 22:13Z
+- 22:13Z A: l'ora del voto veniva riscritta spostando la carta. Cura scritta, prove in corso.
