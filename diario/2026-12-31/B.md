@@ -120,3 +120,6 @@
 
 ## 14:50Z
 - 14:48Z: niente più tetto di 200 domande, «Completa», quiz da due dispositivi, capitoli giusti. Sito verificato byte per byte. Confronto nuovo più severo: confronto_sito.py.
+
+## 15:14Z
+- 15:14Z CI verde su 30dbeef6, riserva se «Crea» si ferma. Fumo WebKit con la cura: 3 su 3.
