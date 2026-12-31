@@ -182,3 +182,6 @@
 
 ## 19:31Z
 - 19:30Z D: 6 su 6. Recupero possibile solo dalle copie automatiche, entro 7 giorni: chiedere all'utente se gli manca qualcosa.
+
+## 19:55Z
+- 19:55Z D: la versione di domani si può spingere appena arriva la prova di F e l'uscita di stasera è online.
