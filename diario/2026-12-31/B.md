@@ -68,3 +68,6 @@
 
 ## 12:25Z
 - 12:26Z Due giudici gratuiti alla cieca su 351 domande.
+
+## 12:36Z
+- UTENTE: «si confermo tutto» alle figure grandi coi sottotitoli. F comincia il codice.
