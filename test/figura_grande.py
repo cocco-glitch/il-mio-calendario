@@ -48,13 +48,23 @@ with sync_playwright() as pw:
         ok(a['misure'] == c['misure'] and a['dentro'] and a['img'] >= 140 and (deve is None or c['scorre'] == deve) and not a['scorre'] and not pg.perr, 'D3 %d×%d, testo %s: frase di %d lettere, figura larga %d px, niente si sposta%s %s' % (w, hh, sc, len(LUNGA), a['img'], ', la frase scorre' if c['scorre'] else ', la frase ci sta', pg.perr[:1]))
         if c['scorre']:
             d = ctx.new_cdp_session(pg); x, y, su = pg.evaluate("() => { const r = document.querySelector('.lz-dice').getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - 8, r.height - 16]; }")
-            for _ in range(12):   # dal basso della frase verso l'alto, più volte
-                d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-                for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - su * k / 8}]}); pg.evaluate("() => new Promise(requestAnimationFrame)")
+            for n in range(20):   # 20 volte: su, poi giù, e in fondo di nuovo su
+                su = -abs(su) if n % 2 and n < 13 else abs(su)
+                d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y if su > 0 else y + su}]})
+                for k in range(1, 9): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': (y if su > 0 else y + su) - su * k / 8}]}); pg.evaluate("() => new Promise(requestAnimationFrame)")
                 d.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.evaluate("async () => { for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); }")
             aspetta(pg, "() => { const s = document.querySelector('.lz-dice'); return !s || s.scrollTop + s.clientHeight >= s.scrollHeight - 1; }")
-            z = pg.evaluate("() => { const s = document.querySelector('.lz-dice'), a = document.querySelector('.lz-apre'); if (!s) return null; const r = document.createRange(), p = s.querySelector('p:not([hidden])'); r.selectNodeContents(p); const u = [...r.getClientRects()].at(-1), q = s.getBoundingClientRect(), g = getComputedStyle(s); return [s.scrollTop > 20, s.scrollTop + s.clientHeight >= s.scrollHeight - 1, u.bottom <= q.bottom - parseFloat(g.paddingBottom) + 3, /gradient/.test(g.maskImage)]; }"); ok(z == [True] * 4, 'D3 %d×%d, testo %s: scorre fino in fondo col dito, la figura resta e l ultima riga esce dalla sfumatura (%s)' % (w, hh, sc, z))
+            z = pg.evaluate("() => { const s = document.querySelector('.lz-dice'), a = document.querySelector('.lz-apre'); if (!s) return null; const r = document.createRange(), p = s.querySelector('p:not([hidden])'); r.selectNodeContents(p); const u = [...r.getClientRects()].at(-1), q = s.getBoundingClientRect(), g = getComputedStyle(s); return [s.scrollTop > 20, s.scrollTop + s.clientHeight >= s.scrollHeight - 1, u.bottom <= q.bottom - parseFloat(g.paddingBottom) + 3, /gradient/.test(g.maskImage)]; }"); ok(z == [True] * 4, 'D3 %d×%d, testo %s: 20 scorrimenti sulla frase, la figura resta aperta, si arriva in fondo e l ultima riga esce dalla sfumatura (%s)' % (w, hh, sc, z))
         ctx.close()
+    for w, hh in ((360, 780), (1180, 820)):   # sulla figura invece chiude, ogni volta, e per quel nome non si riapre da sola
+        ctx, pg = aperta(IT, w, hh); d = ctx.new_cdp_session(pg); chiuse = 0
+        for n in range(20):
+            if n: pg.evaluate("() => document.querySelector('.lz-testo .lz-rim').click()")
+            x, y = pg.evaluate("() => { const r = document.querySelector('.lz-foto').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            for k in range(1, 6): d.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - 10 * k}]}); pg.evaluate("() => new Promise(requestAnimationFrame)")
+            d.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); chiuse += pg.evaluate("() => !document.querySelector('.lz-apre')")
+        pg.evaluate(SILENZIO); pg.evaluate("() => new Promise(ok => setTimeout(ok, 400))"); pg.evaluate('() => __passo()'); r = pg.evaluate("() => !!document.querySelector('.lz-apre')")
+        ok(chiuse == 20 and not r and pg.evaluate("() => __tts.active()") and not pg.perr, 'D3 %d×%d: scorrere sulla figura la chiude %d volte su 20, alla frase dopo non si riapre (%s) e la voce continua %s' % (w, hh, chiuse, r, pg.perr[:1])); ctx.close()
     # D4
     ctx, pg = aperta(IT, 1180, 820, ipad=False); giro = []; pg.evaluate("() => document.querySelector('.lz-foto').focus()")
     for _ in range(3): giro.append(pg.evaluate("() => { const a = document.activeElement; return a.ariaLabel?.slice(0, 14) || a.textContent; }")); pg.keyboard.press('Tab')

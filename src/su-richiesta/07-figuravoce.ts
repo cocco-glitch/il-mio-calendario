@@ -56,7 +56,7 @@ const FiguraVoce = (() => {
     const scorre = () => { slot.classList.remove('scorre'); slot.classList.toggle('scorre', slot.scrollHeight > slot.clientHeight + 1); slot.scrollTop = 0; };
     lz.closest('dialog')!.append(velo, el);
     // il posto: a destra della barra, o sotto; sul telefono fino ai bordi
-    const orlo = getComputedStyle(velo), sopra = lato ? 8 + parseFloat(orlo.paddingTop) : Math.max(8, bar.bottom + 8), sx = lato ? bar.right + 16 : tel ? 0 : 16, W = innerWidth - sx - (tel ? 0 : 16), H = innerHeight - parseFloat(orlo.paddingBottom) - (tel ? 0 : 8) - sopra - tasti.offsetHeight;
+    const orlo = getComputedStyle(velo), sopra = lato ? 8 + parseFloat(orlo.paddingTop) : Math.max(8, bar.bottom + (tel ? 4 : 8)), sx = lato ? bar.right + 16 : tel ? 0 : 16, W = innerWidth - sx - (tel ? 0 : 16), H = innerHeight - parseFloat(orlo.paddingBottom) - (tel ? 0 : 8) - sopra - tasti.offsetHeight;
     // quant'era larga la figura prima di N85, sotto la frase: più piccola di così mai (utente)
     const q = document.createRange(); q.selectNodeContents(par); if (frasi[0]) { q.setStart(frasi[0].startContainer, frasi[0].startOffset); const z = frasi[frasi.length - 1]; q.setEnd(z.endContainer, z.endOffset); }
     const r = box(q), nav = lz.querySelector('.lz-nav') && box(lz.querySelector('.lz-nav')!), cima = lato ? box(sc).top : bar.bottom, giu = cima + 8 + r.bottom - (innerHeight - cima - r.bottom + col.top < 320 ? r.top : col.top), W0 = tel ? innerWidth - 36 : col.width - 12;

@@ -87,8 +87,9 @@ with sync_playwright() as pw:
     ns['pdf'] = buono
     # T10 (guasti N49.d): testo lungo. In orizzontale scorre la colonna del testo, se no tutta la lezione: la frase si legge sotto la figura e il testo resta dov'era
     INK = "() => { const i = document.querySelector('.lz-apre img'), c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/png').split(',')[1]; }"
-    def bordi(dati):   # il disegno senza il bianco intorno: larghezza / altezza
-        q = Image.open(io.BytesIO(dati)).convert('L').point(lambda v: 255 if v < 140 else 0).getbbox(); return (q[2] - q[0]) / (q[3] - q[1])
+    def bordi(dati, orlo=0):   # il disegno senza il bianco intorno: larghezza / altezza. `orlo`: pixel da buttare sui lati, dove la foto prende il bordo del riquadro dietro
+        im = Image.open(io.BytesIO(dati)); im = im.crop((orlo, orlo, im.width - orlo, im.height - orlo))
+        q = im.convert('L').point(lambda v: 255 if v < 140 else 0).getbbox(); return (q[2] - q[0]) / (q[3] - q[1])
     for L, w, hh in ((IT, 414, 800), (IT, 1180, 740), (EN, 1024, 768)):
         lungo = 'Una frase di ogni giorno, che allunga il testo della lezione e non nomina niente. ' * 6; ctx, pg = apri(dict(L, tx='\n\n'.join([lungo + '[p. 42].'] * 3 + [L['tx']] + [lungo + '[p. 42].'] * 2)), w, hh)
         id = next(x['id'] for x in pg.evaluate("() => __s.letture[0].r") if x['id'].endswith('.1')); pg.evaluate("() => { const v = FiguraVoce.apri, su = () => [...document.querySelectorAll('dialog, dialog *')].map(e => e.scrollTop).filter(Boolean).join(); FiguraVoce.apri = (...x) => { const a = su(), r = v(...x); window.__fermo = a === su(); return r; }; }"); avanti_fino(pg, id)
@@ -98,7 +99,7 @@ with sync_playwright() as pw:
           return { sua, scorsa: z.scrollTop > 100, fermo: __fermo, frase: document.querySelector('.lz-dice > p').textContent.slice(0, 13), sotto: Math.round(document.querySelector('.lz-dice > p').getBoundingClientRect().top - document.querySelector('.lz-apre img').getBoundingClientRect().bottom), figura: Math.round(e.height), dentro: e.bottom <= innerHeight }; }""")
         ok(x['sua'] == (w > hh) and x['fermo'] and x['frase'].startswith('La Figur') and 0 <= x['sotto'] <= 16 and x['figura'] >= 200 and x['dentro'] and not pg.perr, 'T10 %d×%d, testo lungo: il testo non si sposta, sotto la figura c’è la frase (%s) %s' % (w, hh, x, pg.perr[:1]))
         # T11: ciò che si vede nel riquadro ha le proporzioni del disegno vero
-        vero = bordi(base64.b64decode(pg.evaluate(INK))); visto = bordi(pg.locator('.lz-apre img').screenshot()); ok(abs(visto / vero - 1) < .04, 'T11 %d×%d: il disegno nel riquadro è intero (largo/alto %.2f, vero %.2f)' % (w, hh, visto, vero)); ctx.close()
+        vero = bordi(base64.b64decode(pg.evaluate(INK))); visto = bordi(pg.locator('.lz-apre img').screenshot(), 2); ok(abs(visto / vero - 1) < .04, 'T11 %d×%d: il disegno nel riquadro è intero (largo/alto %.2f, vero %.2f)' % (w, hh, visto, vero)); ctx.close()
     # T12: un'immagine 300×2400 aperta grande dal nome
     for L, w, hh in ((IT, 360, 640), (EN, 1180, 740)):
         ctx, pg = apri(L, w, hh); x = pg.evaluate("""async () => { const c = document.createElement('canvas'); c.width = 300; c.height = 2400; c.getContext('2d').fillRect(20, 20, 260, 2360); FigureLibro.zoom(document.querySelector('.lz-rim'), c.toDataURL('image/png'), { dida: 'Figura 2.1 ' + 'Una didascalia lunga. '.repeat(4), s: '42', apri: () => 0 });

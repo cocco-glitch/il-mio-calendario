@@ -2119,9 +2119,9 @@ dialog:has(> .lz-velo) .lz-bar { z-index: 3; }
 .lz-foto:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: -2px; }
 .lz-dice { display: grid; align-items: start; box-sizing: border-box; padding: 8px 16px 0; overflow: auto; overscroll-behavior: contain; } .lz-dice > * { grid-area: 1 / 1; margin: 0; zoom: var(--scala, 1); font-size: var(--t-2); line-height: 1.5; } .lz-dice > .lz-dida { font-size: var(--t-1); }
 .lz-dice.scorre { padding-bottom: 28px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }   /* la frase che non ci sta scorre: sfuma, mai tagliata */
-.lz-tasti { display: flex; gap: 8px; padding: 8px 16px; } .lz-tasti button { min-height: calc(44px / max(1, var(--scala, 1))); padding: 0 16px; font: inherit; font-size: var(--t-1); zoom: var(--scala, 1); color: inherit; background: none; border: 1px solid color-mix(in srgb, var(--testo) 45%, transparent); border-radius: var(--r-pillola); cursor: pointer; }
+.lz-tasti { display: flex; gap: 8px; padding: 6px 16px 8px; } .lz-tasti button { min-height: calc(44px / max(1, var(--scala, 1))); padding: 0 16px; font: inherit; font-size: var(--t-1); zoom: var(--scala, 1); color: inherit; background: none; border: 1px solid color-mix(in srgb, var(--testo) 45%, transparent); border-radius: var(--r-pillola); cursor: pointer; }
 .lz-tasti [aria-pressed=true] { background: var(--testo); color: var(--bg); } .lz-tasti button:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
-@media (max-width: 599px) { .lz-dice, .lz-tasti { padding-inline: 8px; } }
+@media (max-width: 599px) { .lz-dice { padding: 4px 8px 0; } .lz-tasti { padding: 4px 8px; } }
 .lz-accesa { outline: 2px solid var(--accento); outline-offset: 2px; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
