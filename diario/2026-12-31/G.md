@@ -88,3 +88,6 @@
 
 ## 20:32Z
 - 20:32Z G: «Inizia» e la scala possono proporre passi diversi. Si chiede all'utente domani.
+
+## 21:13Z
+- 21:12Z G: riprende la scala; restano tre prove vecchie da sistemare, unione, foto.
