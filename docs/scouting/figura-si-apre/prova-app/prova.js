@@ -84,8 +84,8 @@
   corpo.append(h('h1', { style: { fontSize: '24px', margin: '0' } }, 'Prova delle figure'),
     h('p', null, h('b', null, 'È una copia vuota dell’app: non vede e non tocca i tuoi dati.'), ' Dentro c’è solo una lezione di prova sui segnali nervosi, con disegni fatti apposta.'),
     h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '0' } }, ...[
-      ['iPad in orizzontale: apri la lezione e tocca «Ascolta»', 'Alla «Figura 1.5» si apre la figura grande, con la lezione sfocata dietro e sotto la frase che senti. Guarda se la voce si ferma, salta o mangia una parola.'],
-      ['Chiudi, scegli l’altra pausa (300 invece di 500) e riascolta', 'Dimmi quale delle due senti più naturale.'],
+      ['iPad in orizzontale: apri la lezione e tocca l’altoparlante', 'Alla «Figura 1.5» si apre la figura grande, con la lezione sfocata dietro e sotto la frase che senti. Guarda se la voce si ferma, salta o mangia una parola.'],
+      ['Chiudi, scegli la pausa «più breve (0,3 s)» e riascolta', 'Dimmi quale delle due senti più naturale.'],
       ['Chiudi, apri «Tempi misurati» in fondo, tocca «Copia» e incolla in chat', 'Aggiungi se la voce si è fermata e quale pausa preferisci.'],
     ].map(([fai, vedi]) => h('li', null, h('b', null, fai), h('br'), vedi))),
     h('details', null, h('summary', null, 'Se vuoi provare altro'), h('ol', { style: { display: 'grid', gap: '12px', paddingLeft: '22px', margin: '12px 0 0' } }, ...[
