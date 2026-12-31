@@ -25,3 +25,6 @@
 
 ## 22:40Z
 - 22:40Z E: 53fa0a98. B chiede a C che cosa vuol dire «solo in parte» quando si sceglie troppo.
+
+## 22:47Z
+- 22:47Z E: 926222a2. Resta a C l'unione e la risposta sugli argomenti a metà.
