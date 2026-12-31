@@ -77,3 +77,6 @@
 
 ## 12:26Z
 - 12:25Z D: la ricerca di Wind passa. La riga del conto può scrivere uguaglianze false. Trovato online un difetto sul segno meno.
+
+## 12:27Z
+- 12:27Z D: segno, 0 sbagliate accettate (oggi 140 su 140) e 0 giuste respinte in più; riga del conto 0 false su almeno 5.000 con semi nuovi. N84: stesso id con testi diversi e stesso testo con id diversi, oggi 10/10: la testa nuova non deve perderne. Con domande diverse oggi si perdono 60 errori su 120, attesi 120.
