@@ -138,3 +138,6 @@
 
 ## 17:36Z
 - 17:35Z CI verde su 5d5d0a23. Parte il controllo finale, poi il sito.
+
+## 17:57Z
+- 17:56Z online e verificata. Parte la CI del prossimo aggiornamento dei quiz; N87, N83 e N85 si preparano sopra.
