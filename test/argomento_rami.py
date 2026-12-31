@@ -8,7 +8,7 @@
 - G8 44 px, niente fuori schermo né tagliato, un solo pulsante pieno, sopra la barra; a metà si vede che sotto continua. Rete chiusa, dati finti."""
 from playwright.sync_api import sync_playwright
 import os, re
-from comune import servi, ruolo_url, chiudi_rete, attesa
+from comune import artefatto, servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
 from comune_rami import Raccolta, con_lato
 srv, BASE = servi(); err = []; FOTO = os.environ.get('ARG_FOTO')
@@ -43,9 +43,9 @@ MALE = con_lato("""() => { const m = document.querySelector('main'), v = e => { 
 SCALA = """() => [...document.querySelectorAll('.rm-sc .rm-li[data-l]')].map(e => [+e.dataset.l, e.classList.contains('si'), e.classList.contains('qui'), e.querySelector('h3 em')?.innerText || '', [...e.querySelectorAll('.rm-te')].map(t => t.innerText.replace(/\\s+/g, ' ').trim())])"""
 with sync_playwright() as p:
     b = p.chromium.launch()
-    def pagina(w=360, hh=780, n=6, taglio=False, senza='', tocco=False):
+    def pagina(w=360, hh=780, n=6, taglio=False, senza='', tocco=False, base=''):
         ctx = b.new_context(bypass_csp=True, viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', has_touch=tocco); chiudi_rete(ctx, forza=True)
-        g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-11T08:00:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
+        g = ctx.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.install(time='2027-01-11T08:00:00+01:00'); g.goto(ruolo_url((base or BASE) + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
         g.evaluate(CREA, ['BIO', 'Biologia', 4, 30, {}, 'ai-r1']); g.evaluate("() => { Stato.salva({ id: 'mat-BIO', type: 'materia', codice: 'BIO', nome: 'Biologia', updatedAt: 0 }); }"); assert g.evaluate(PIANO, [n, taglio]) == n
         g.evaluate(AIUTI); g.evaluate("() => localStorage.setItem('imc-rami', '1')")
         if senza: g.route('**/' + senza + '*', lambda r: r.abort())
@@ -99,6 +99,8 @@ with sync_playwright() as p:
     # G5: senza libro la lezione non si può fare, ma non è «a posto»: si propone il primo strumento possibile, poi il libro
     g = pagina(); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); for (const y of p.giorni) for (const v of y.voci) delete v.sorgenteRef; PianiAI.salvaPiano(p); }"); s = apri(g, 'U1'); a = btn(g); g.evaluate("() => { const p = JSON.parse(JSON.stringify(P())), v = p.giorni[1].voci[0]; delete v.livelloFino; v.t = 'Glicolisi · L1 Comprensione'; PianiAI.salvaPiano(p); }"); s2 = apri(g, 'U1')
     ok(a == ['Scrivi l’appunto'] and 'Serve il libro' in s[0][4][0] and btn(g) == ['Collega il libro'] and not s2[0][1], 'G5 senza libro: prima ciò che si può fare, poi «Collega il libro»; mai «Tutto a posto»', [a, s, btn(g)]); g.context.close()
+    # dentro Claude senza AI il libro c'è: non si deve dire che manca
+    srv2, B2 = servi(artefatto()); g = pagina(base=B2); s = apri(g, 'U1'); ok(g.evaluate("() => !IA.unaChiave") and 'Serve l’AI' in s[0][4][0] and 'libro' not in s[0][4][0] and btn(g) == ['Scrivi l’appunto'], 'G5 dentro Claude con l’AI spenta: lo dice, e non dà la colpa al libro', s); g.context.close(); srv2.shutdown()
 
     # G6
     g = pagina(hh=640, tocco=True, n=20); m = "() => { const m = document.querySelector('main'), t = document.querySelector('.testata'), r = t.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), getComputedStyle(t).position, m.contains(t), Math.round(m.scrollTop)]; }"

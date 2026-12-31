@@ -5,7 +5,7 @@ const RamiArgomento = (() => {
   const { dentro, tutte, data, nomi, basso, unisci, minuti, materia, se } = RamiVoci, { apri } = RamiPezzi;
   type D = NonNullable<ReturnType<typeof dentro>>;
   /** Uno strumento. `ok` = niente da fare; `btn` = che cosa dice il pulsante quando tocca a lui; `cs` = la riga piccola in quel caso. */
-  type Str = { ic: string; t: string; s: string; f?: () => void; /** che cosa fa il pulsante, se non è ciò che fa il tocco */ via?: () => void; va?: string; lieve?: boolean; ok?: boolean; btn?: string; cs?: string; due?: boolean; /** manca il libro: non si può fare adesso, ma non è a posto */ serve?: boolean; menu?: () => (VoceLungo | null)[] };
+  type Str = { ic: string; t: string; s: string; f?: () => void; /** che cosa fa il pulsante, se non è ciò che fa il tocco */ via?: () => void; va?: string; lieve?: boolean; ok?: boolean; btn?: string; cs?: string; due?: boolean; /** manca il libro o l'AI: non si può fare adesso, ma non è a posto */ serve?: boolean; menu?: () => (VoceLungo | null)[] };
   const NOMI = ['', 'Comprensione', 'Elaborazione', 'Applicazione', 'Transfer'], MAX = 20;
 
   const STILI = `
@@ -37,7 +37,9 @@ const RamiArgomento = (() => {
   function lezione(z: D, l: Materiale[]): Str {
     const y = l.find(m => m.st === 2) || l[0], b = { ic: 'ai', t: 'Lezione' }, m = z.m!, g = m.v1.sorgenteRef?.pagine || [], crea = m.manca.lez[2], da = g[0], a = g[g.length - 1];
     if (y) return { ...b, s: maiuscola(y.sotto), ...apre(z, 'lez', l), via: () => StudioNuovo.apri(y), ok: y.st === 2, btn: /^parte 1 /.test(y.sotto) ? 'Apri la lezione' : 'Riprendi la lezione' };
-    return crea ? { ...b, s: 'Con Wind' + (g[0] ? ', pagin' + (da === a ? 'a ' + da : 'e ' + da + '–' + a) : ''), f: crea, va: 'Crea', btn: 'Crea la lezione' } : { ...b, s: 'Serve il libro', f: () => vai('biblioteca'), va: 'Collega', btn: 'Collega il libro', serve: true };
+    return crea ? { ...b, s: 'Con Wind' + (g[0] ? ', pagin' + (da === a ? 'a ' + da : 'e ' + da + '–' + a) : ''), f: crea, va: 'Crea', btn: 'Crea la lezione' }
+      : m.v1.sorgenteRef ? { ...b, s: 'Serve l’AI', f: () => vai('altro'), va: 'Attiva', btn: 'Attiva l’AI', serve: true }   // dentro Claude senza AI: il libro c'è
+      : { ...b, s: 'Serve il libro', f: () => vai('biblioteca'), va: 'Collega', btn: 'Collega il libro', serve: true };
   }
   function appunto(z: D, l: Materiale[]): Str {
     const y = l[0], a = y && Stato.prendi<Appunto>(y.id), b = { ic: 'appunti', t: 'Appunto', btn: 'Scrivi l’appunto' }; if (!y) return { ...b, s: 'A parole tue, a libro chiuso', f: z.m!.manca.app[2]!, va: 'Scrivi' };
