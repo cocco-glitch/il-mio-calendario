@@ -58,3 +58,6 @@
 
 ## 14:39Z
 - 14:39Z G: 9bcec73c, con la correzione di «Completa» dentro. Poi test completi e D.
+
+## 15:00Z
+- 15:00Z G: rosso in u188_piano_avanzate, uguale su main sotto carico. Rilanciato, fine verso le 15:25Z. Aperta N87.
