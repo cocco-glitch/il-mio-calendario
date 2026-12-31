@@ -129,3 +129,6 @@
 
 ## 22:44Z
 - 22:44Z A: un controllo sui dati ha trovato un campo non dichiarato, corretto. 095802d8, pre-push fino alle ~23:10Z.
+
+## 22:46Z
+- 22:46Z A: un backup della versione online si importa uguale, 33 su 33.
