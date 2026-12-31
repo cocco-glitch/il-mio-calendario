@@ -9,9 +9,9 @@ Le stesse spiegazioni per le due versioni: il prompt della spiegazione è lo ste
 Le opzioni troppo lunghe non si riscrivono (sarebbe un'altra richiesta e non cambia di che cosa parla la domanda).
 
 Riprendibile: <dir>/risposte.jsonl si scrive dopo OGNI richiesta. A quota finita (100 richieste al giorno per modello, misurate il 31/12) esce con codice 3: lo stesso comando
-riparte da dov'era, stesse lezioni; vecchia e nuova della stessa lezione sono di seguito. Le conte si stampano solo alla fine. <dir>/domande.jsonl, una riga per domanda proposta dal modello, scartate comprese, non mescolate:
+riparte da dov'era, stesse lezioni; vecchia e nuova della stessa lezione sono di seguito. Le conte si stampano solo alla fine. <dir>/lezioni.jsonl: le conte per lezione. <dir>/errori.txt: il limite detto da Groq. <dir>/domande.jsonl, una riga per domanda proposta dal modello, scartate comprese, non mescolate:
   versione, lezione, lingua, materia, schermata, concetto, dopo (titoli), spiegazione (tutto ciò che lo studente ha letto fin lì, dove la domanda si vede), domanda, opzioni, giusta,
-  perche (domanda aperta), spieg, prova, modello, esito (tenuta | spostata | in attesa | scartata), motivo, attesa (è passata dall'attesa del concetto dopo), richiesta (1 o 2).
+  perche (domanda aperta), spieg, prova, modello, esito (tenuta | spostata | in attesa | scartata; letto dal record della lezione), esito_subito (appena arrivate), motivo (solo per capire), attesa (è passata dall'attesa del concetto dopo), richiesta (1 o 2).
 
 Che cosa NON dice: il tasso è di gpt-oss, non di Claude: vale il confronto fra i due prompt, non la cifra. Le 7 lezioni in italiano vengono da due soli libri. Le soglie a parole di 07-scrividomande.ts (0,5 e 0,25) sono congelate dal 31/12, prima di vedere un numero.
 
@@ -103,14 +103,15 @@ def groq(modello, p):
 
 
 def finta(p):
-    """Risposte inventate a 0 rete: spiegazione = prime frasi di una pagina; domande = una frase spiegata, una delle pagine e non spiegata, una senza prova."""
+    """Risposte inventate a 0 rete: spiegazione = prime frasi di una pagina; domande = una frase spiegata, una delle pagine e non spiegata, una senza prova, una del concetto dopo."""
     pag = re.findall(r'\[p\. (\d+)\]\s*(.*?)(?=\n*\[p\. \d+\]|\n\n[A-ZÀÈ]{4}|\Z)', p.split('\nPAGINE\n')[-1], re.S); frasi = lambda t: [x for x in re.split(r'(?<=\.)\s+', t.strip()) if len(x.split()) > 7]
     if tipo(p) == 'dividi': return json.dumps({'concetti': [{'titolo': 'Parte %d: %s' % (k + 1, ' '.join(t.split()[:4])), 'pagine': ['[p. %s]' % n]} for k, (n, t) in enumerate(pag[:4])]})
     n, t = pag[0]; f = frasi(' '.join(x for _, x in pag))
     if tipo(p) == 'spiega': return '%s [p. %s].\n\n%s [p. %s].' % (f[0].rstrip('.'), n, f[1].rstrip('.'), n)
     dom = lambda q, g, x: {'q': q, 'opts': [g, 'niente di tutto questo', 'il contrario esatto', 'non si può sapere'], 'giusta': g, 'spieg': 'Lo dice il libro [p. %s].' % n, 'prova': x}
     w = lambda x, da, a: ' '.join(x.split()[da:a]).strip('.,;')
-    return json.dumps({'domande': [dom('Che cosa completa «%s»?' % w(f[0], 0, 4), w(f[0], 4, 9), w(f[0], 0, 9)), dom('E che cosa viene dopo «%s»?' % w(f[-1], 0, 4), w(f[-1], 4, 9), w(f[-1], 0, 9)), dom('Quanto pesa la Luna di zucchero?', 'dodici fragole viola', '')],
+    m = re.search(r'vengono dopo: Parte \d+: ([^;.]+)', p); poi = [dom('Di che cosa parla il seguito?', m.group(1), '')] if m else []   # del concetto dopo: deve aspettare
+    return json.dumps({'domande': poi + [dom('Che cosa completa «%s»?' % w(f[0], 0, 4), w(f[0], 4, 9), w(f[0], 0, 9)), dom('E che cosa viene dopo «%s»?' % w(f[-1], 0, 4), w(f[-1], 4, 9), w(f[-1], 0, 9)), dom('Quanto pesa la Luna di zucchero?', 'dodici fragole viola', '')],
                        'perche': {'q': 'Perché «%s»?' % w(f[1], 0, 5), 'attesa': w(f[1], 5, 12) + ' [p. %s].' % n, 'prova': w(f[1], 0, 10)}}, ensure_ascii=False)
 
 
@@ -153,7 +154,14 @@ def lezione(b, base, versione, f, pag):
     pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')"); lid, n = 'bd-' + f[0], list(range(1, len(pag) + 1))
     pg.evaluate("""([id, nome, materia, da, testi]) => Promise.all([Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia, fonte: 'mano', mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: testi.length, stampDa: da }] },
         pdf: [{ nome: id + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: testi.length }] }), TestoPdf.inCache('bib:locale-' + id, 'eol', testi)])""", [lid, f[3], f[2], f[4], pag])
-    pg.evaluate("([id, p]) => { window.__id = Lezione.idDi(id, p); void Lezione.apri(id, p); }", [lid, n]); fermo = time.time()
+    pg.evaluate("([id, p]) => { window.__id = Lezione.idDi(id, p); void Lezione.apri(id, p); }", [lid, n]); fermo = time.time(); righe, fatte = [], {}
+
+    def leggi():
+        z = pg.evaluate("() => __id"); S = pg.evaluate("id => Lezione.prendi(id).schermate.map(s => s.concetto)", z); reg = [r for r in pg.evaluate("() => __reg") if tipo(r['p']) == 'domande']
+        for r in reg[sum(fatte.values()):]:
+            i = next(k for k, c in enumerate(S) if '«%s»' % c in r['p'][:len(c) + 160]); fatte[i] = fatte.get(i, 0) + 1
+            for d in pg.evaluate(ESITI, [z, {'i': i, 't': r['t']}]) or []:
+                righe.append({'versione': versione, 'lezione': f[0], 'lingua': f[1], 'materia': f[2], **d, 'modello': 'finto' if arg.finto else arg.scrive, 'richiesta': fatte[i], 'testo': (i, r['t'])})
     while True:
         att, conc = pg.evaluate("() => [__att.map(x => x.p), (Lezione.tutte().find(l => l.id === __id)?.schermate || []).map(s => s.concetto)]")
         n = next((n for n, p in enumerate(att) if not (tipo(p) == 'spiega' and any('Spiega il concetto «%s»' % c in p for c in conc[MISURATI:]))), None)
@@ -163,18 +171,20 @@ def lezione(b, base, versione, f, pag):
         if s.startswith('errore'): raise RuntimeError(f[0] + ': ' + s)
         if s:
             if s != 'ok': print('   ! %s, schermata senza domande' % f[0], flush=True)
+            leggi()   # l'esito com'è adesso, prima di andare avanti
             if pg.evaluate("() => Lezione.tutte().find(l => l.id === __id).pos") >= MISURATI - 1: break
             if pg.evaluate("() => { const b = document.querySelector('.lz-nav .btn:not(.neutro)'); if (!b || b.textContent === 'Fine') return true; b.click(); return false; }"): break
             pg.wait_for_timeout(150); fermo = time.time(); continue
         if time.time() - fermo > 60: raise RuntimeError('%s: ferma da 60 s: %s' % (f[0], pg.evaluate("() => document.querySelector('.visore')?.innerText.slice(0, 300)")))
         pg.wait_for_timeout(100)
-    lid = pg.evaluate("() => __id"); S = pg.evaluate("id => Lezione.prendi(id).schermate.map(s => ({ c: s.concetto, t: s.testo || '' }))", lid); righe, viste = [], {}
-    for r in pg.evaluate("() => __reg"):
-        if tipo(r['p']) != 'domande': continue
-        i = next(k for k, s in enumerate(S) if '«%s»' % s['c'] in r['p'].split('\n')[0][:900] and r['p'].index('«%s»' % s['c']) < 160); viste[i] = viste.get(i, 0) + 1
-        for d in pg.evaluate(ESITI, [lid, {'i': i, 't': r['t']}]) or []:
-            righe.append({'versione': versione, 'lezione': f[0], 'lingua': f[1], 'materia': f[2], **d, 'modello': 'finto' if arg.finto else arg.scrive, 'richiesta': viste[i]})
-    ctx.close(); return righe, [s['t'] for s in S]
+    lid = pg.evaluate("() => __id"); S = pg.evaluate("id => Lezione.prendi(id).schermate.map(s => s.testo || '')", lid)
+    for x in righe:   # chi aspettava può essere entrato nella schermata dopo: solo questo cambia, e resta scritto l'esito del momento
+        i, t = x.pop('testo'); x['esito_subito'] = x['esito']
+        if x['esito'] == 'in attesa':
+            d = next(d for d in pg.evaluate(ESITI, [lid, {'i': i, 't': t}]) if (d['domanda'], d['giusta']) == (x['domanda'], x['giusta']))
+            if d['esito'] == 'spostata': x.update({k: d[k] for k in ('esito', 'schermata', 'concetto', 'dopo', 'spiegazione')}, motivo='', attesa=True)
+            elif d['esito'] == 'scartata': x.update(esito='scartata', motivo='aspettava, ma la spiegazione dopo non la regge o è un doppione')
+    ctx.close(); return righe, S
 
 
 def main():
@@ -194,6 +204,12 @@ def main():
         for _, srv, _ in siti: srv.shutdown()
         b.close()
     with open(os.path.join(arg.dir, 'domande.jsonl'), 'w', encoding='utf-8') as g: g.writelines(json.dumps(x, ensure_ascii=False) + '\n' for x in tutte)
+    with open(os.path.join(arg.dir, 'lezioni.jsonl'), 'w', encoding='utf-8') as g:   # per lezione e versione, chiesto da D
+        for z in dict.fromkeys(x['lezione'] for x in tutte):
+            for v in ('oggi', 'nuova'):
+                l = [x for x in tutte if x['lezione'] == z and x['versione'] == v]; c = lambda *e: sum(x['esito'] in e for x in l)
+                g.write(json.dumps({'lezione': z, 'versione': v, 'chieste': len(l), 'tenute': c('tenuta'), 'spostate': c('spostata'), 'in attesa': c('in attesa'), 'scartate': c('scartata'), 'mostrate': c('tenuta', 'spostata'),
+                                    'mostrate a scelta': sum(x['esito'] in ('tenuta', 'spostata') and not x['perche'] for x in l), 'richieste': len({(x['nata'], x['richiesta']) for x in l})}, ensure_ascii=False) + '\n')
     for v in ('oggi', 'nuova'):
         l = [x for x in tutte if x['versione'] == v]; c = lambda e: sum(x['esito'] == e for x in l)
         print('%-6s proposte %d · tenute %d · spostate %d · in attesa %d · scartate %d · richieste in più %d · a scelta mostrate %d' % (v, len(l), c('tenuta'), c('spostata'), c('in attesa'), c('scartata'), len({(x['lezione'], x['nata']) for x in l if x['richiesta'] == 2}), n(v)))
@@ -201,4 +217,6 @@ def main():
 
 
 try: main()
-except QuotaFinita as e: print('QUOTA DEL GIORNO FINITA, tutto salvato (%d risposte): rilancia lo stesso comando più tardi.\n%s' % (len(RISP), e)); os._exit(3)
+except QuotaFinita as e:
+    open(os.path.join(arg.dir, 'errori.txt'), 'a').write(time.strftime('%Y-%m-%dT%H:%M:%SZ ', time.gmtime()) + str(e) + '\n')   # il limite detto da Groq, con i numeri
+    print('QUOTA DEL GIORNO FINITA, tutto salvato (%d risposte): rilancia lo stesso comando più tardi.\n%s' % (len(RISP), e), flush=True); os._exit(3)

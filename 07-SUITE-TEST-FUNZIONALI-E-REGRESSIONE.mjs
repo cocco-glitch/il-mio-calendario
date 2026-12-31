@@ -2398,7 +2398,7 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-editordomanda.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
   vero(/Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-cervelloquiz.ts')) && /Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-scrividomande.ts')), 'stessa frase nel prompt del motore e della lezione');
   const lz = leggiS('su-richiesta/07-lezione.ts');
-  vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
+  vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(conta\(lz, d\) \? d\.esiti/.test(lz) && /const conta = [^\n]*DomandeLezione\.conta\(lz, d\) : !d\.nonConta;/.test(lz) && /const conta = [^\n]*!d\.nonConta && !fuori/.test(leggiS('su-richiesta/07-domandelezione.ts')), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
 });
 await t('Didascalie a due colonne (R2): un\'etichetta attaccata a una parola minuscola è la colonna accanto, si tiene solo l\'etichetta (IT/EN)', async () => {
   const ts = crB3(import.meta.url)('typescript'), leggiS = f => fs.readFileSync(path.join(SRC, f), 'utf8');

@@ -36,13 +36,13 @@ BIO = ['Il potenziale di membrana a riposo dipende dalla diversa concentrazione 
        'La pompa sodio potassio usa ATP per portare fuori tre ioni sodio e dentro due ioni potassio, mantenendo i gradienti nel tempo.']
 D1 = {'domande': [{'q': 'Da cosa dipende il potenziale di membrana a riposo?', 'opts': ['Dalla concentrazione degli ioni', 'Dal colore', 'Dalla temperatura', 'Dai nuclei'],
                    'giusta': 'Dalla concentrazione degli ioni', 'spieg': 'Dipende dai gradienti [p. 1].'}]}
-D2 = {'domande': [{'q': 'Quanti ioni sodio porta fuori la pompa?', 'opts': ['Tre', 'Due', 'Uno', 'Quattro'], 'giusta': 'Tre', 'spieg': 'Tre fuori [p. 3].'}]}
+D2 = {'domande': [{'q': 'Che cosa succede alla pompa senza ATP?', 'opts': ['Si ferma', 'Accelera', 'Si inverte', 'Niente'], 'giusta': 'Si ferma', 'spieg': 'Senza ATP non lavora [p. 3].'}]}
 SAMPLE = """window.claude = { use: async c => c === 'tts' ? window.__tts : c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
   else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].\\n\\nLa pompa lavora senza sosta [p. 3].\\n\\nSenza ATP la pompa si ferma [p. 3].';
-  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(D1, 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].', 'I canali del potassio lo rendono negativo')), json.dumps(provate(D2, 'La pompa lavora senza sosta')))
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(D1, 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].', 'I canali del potassio lo rendono negativo')), json.dumps(provate(D2, 'Senza ATP la pompa si ferma')))
 # tts finto: una lettura alla volta; __passo() finisce la riga che si sente (onLine della dopo, o fine lettura); __pos(ms) = onPosition
 TTS = """(() => { const S = window.__s = { letture: [], ev: [], slot: [], suono: false, disegna: true, sb: 0 }; let L = null; const h = { line: [], pos: [], sound: [] };
   const fuori = (k, e) => h[k].forEach(f => f(e));
