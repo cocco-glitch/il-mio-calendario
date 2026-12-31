@@ -207,3 +207,6 @@
 ## 21:16Z
 - 21:16Z D: gli zeri della prova dei silenzi non valgono, F rimisura. Non tocca l'uscita di stasera.
 - Precisazione su 549474a8: aggiornamento provato col tasto (10) e con la ricarica (10).
+
+## 21:33Z
+- 21:33Z CI verde e sì di D su 549474a8. L'utente ha già detto sì: spinta in corso.
