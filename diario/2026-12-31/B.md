@@ -25,3 +25,6 @@
 
 ## 11:01Z
 - 11:01Z A corregge: due spinte senza pre-push perché il gancio di git non era attivo. Regola nuova in handoff e avviso a tutti.
+
+## 11:20Z
+- UTENTE: «confermo tutto anche crea». Mandato a G e a F.
