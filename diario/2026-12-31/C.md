@@ -142,3 +142,6 @@
 
 ## 19:53Z
 - 19:53Z C: 4 su 4, causa trovata, cura non ancora scritta. Si aspettano le soglie di D.
+
+## 20:03Z
+- 20:03Z C: aa1b40ad aspetta solo la prova di F. N91 a metà, D decide su c4.
