@@ -141,12 +141,12 @@ const SceltaUI = (() => {
       const lista = <T extends { materia: string }>(t: string, s: string, l: T[], open: boolean, righi: (k: T[]) => Figlio) => h('details.sa-k', { open }, h('summary.sa-r', null, h('strong', null, String(l.length)), h('span', null, h('b', null, t), h('small', null, s)), icona('dx', 18)),
         h('div.sa-l', null, mm.map(m => { const k = l.filter(a => a.materia === m); return k[0] ? [h('b', null, seme(m), ', ', String(k.length)), righi(k)] : null; })));
       const elenca = (k: ArgomentoS[]) => SceltaArgomenti.gruppi(k).map(g => h('p', null, h('small', null, g.capitolo), g.righe.map(a => a.titolo + (nota(a) ? ` (${nota(a)})` : '')).join('\u00a0· ')));
-      const corte = x.prove.filter(p => p.min).length, senza = x.prove.length - corte;
+      const corte = x.prove.filter(p => p.min).length, senza = x.prove.length - corte, poco = (p: EsitoScelta['prove'][0]) => p.min * 2 < p.era;
       const piu = x.servono - x.disp, ok = tasto('.btn', () => { if (fermo) return; fermo = true; void o.conferma().then(s => { fermo = false; if (s && !fine) chiudi(); }, () => { fermo = false; avviso('Non è riuscito. Riprova.'); }); }, {}, 'Conferma');
       pagina('Prima di confermare', scegli, null, [h('p', null, 'Guarda i nomi: il piano cambia quando tocchi «Conferma».'),
         // prima di tutto le prove: chi resta senza simulazione deve vederlo subito
-        x.prove[0] ? lista('Simulazioni e revisioni', [senza && senza + ' senza posto', corte && corte + ' più ' + (corte > 1 ? 'corte' : 'corta')].filter(Boolean).join(', '), x.prove, x.prove.length < 7, k => k.map(p => h('p', null,
-          `${p.nome}, ${dataBreve(daYmd(p.data))}: ${p.min ? p.min + ' minuti invece di ' + p.era : 'senza posto'}`))) : null,
+        x.prove[0] ? lista('Simulazioni e revisioni', [senza && senza + ' senza posto', corte && corte + ' più ' + (corte > 1 ? 'corte' : 'corta')].filter(Boolean).join(', '), x.prove, x.prove.length < 7 || x.prove.some(poco), k => k.map(p => h(poco(p) ? 'p.tr' : 'p', null,
+          `${p.nome}, ${dataBreve(daYmd(p.data))}: ${p.min ? p.min + ' minuti invece di ' + p.era + (poco(p) ? ', meno della metà' : '') : 'senza posto'}`))) : null,
         lz[0] ? h('div.sa-av', null, h('p', null, (uno ? 'Un argomento fuori ha' : lz.length + ' argomenti fuori hanno') + ' già la lezione fatta, resta solo il quiz: ' + nomi(lz)), testo(uno ? 'Rimettilo dentro' : 'Rimettili dentro', () => { scegli(); metti(lz); void calcola(); })) : null,
         x.avvisi.map(t => h('p', null, t)), mm.filter(m => !q(m)).map(m => { const n = righe.filter(a => a.materia === m).length; return h('p', null, h('b', null, nomeMateria(m)), ` ha 0 ore: ${n === 1 ? 'il suo argomento non entra' : `i suoi ${n} argomenti non entrano`}. Le sue simulazioni e revisioni restano in calendario.`); }),
         h('div.sa-g', null, no[0] ? lista('Scelti ma non entrano', piu > 0 ? 'Servono circa ' + oreIt(piu) + ' in più' : 'Non trovano posto nel calendario', no, true, elenca) : null,

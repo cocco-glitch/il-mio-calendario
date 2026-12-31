@@ -36,7 +36,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 
 ## La vista vera (31/12, sessione E)
 
-`vista-n93/07-sceltaargomentiui.ts` si applica sopra le tre patch di C per N93 (base `549474a8`): vista, prova `test/scegli_vista.py`, voce del tutorial `sceglitu`, riga in NOVITA, elenco di `test/tutti.sh`. La patch serve solo a passare il codice: tolta quando è unita. Foto col layout nuovo acceso e titoli OpenStax: `vista-n93/iphone.jpg`, `ipad.jpg`, `ingressi.jpg`.
+`vista-n93/07-sceltaargomentiui.ts` e `scegli_vista.py` sono i due file interi per C, che ha già unito il resto. Servono solo a passare il codice: si tolgono dal ramo quando sono uniti. Foto col layout nuovo acceso e titoli OpenStax: `iphone.jpg`, `ipad.jpg`, `ingressi.jpg`, `prove.jpg`.
 
 **Misure** (Chromium, 80 schermate: 320, 360, 820 e 1180 px, chiaro e scuro, testo 1 e 1,3, 1, 2, 3 e 6 materie; 300 argomenti con CPU 4×)
 
@@ -45,7 +45,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 | Apertura | 48 ms | 1 s |
 | Tocco su un argomento / un capitolo | 22 / 40 ms | 100 ms |
 | Con «Fuori» (135 righe): argomento / capitolo | 38 / 73 ms | 100 ms |
-| `scegli-argomenti.js` gzip | 9.890 B col codice intero di C | 9.472 B (sì di B): **sfora di 418** |
+| `scegli-argomenti.js` gzip | 9.939 B col codice intero di C | 9.472 B (sì di B): **sfora di 467** |
 | Somma delle ore dopo ogni tocco: 200 sequenze da 20 tocchi, da 1 a 6 materie | 0 sbagliate su 4.000 | 0 |
 | `aiuti.js` gzip | 12.769 B | 12.800 B |
 | `app.js` / `studio-rami.js` | +75 B / 6.354 B | 303 KB / 6.400 B |
@@ -56,7 +56,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 
 **A dito fermo (300 ms) arriva il numero vero.** `prova` di C fa il conto intero senza salvare: «Entrano tutti: 29 h 50», oppure «Entrano 33 h 45 su 63 h scelte / 18 solo in parte». Un tocco lo ferma e torna il «circa». È lo stesso numero di «Dentro» nella pagina dopo (provato col motore vero su tre scelte). Il piede non si sposta; il lettore di schermo sente il conto una volta, a dito fermo.
 
-**Simulazioni e revisioni in cima** a «Prima di confermare», per materia, con la data: «Simulazione d'esame, dom 24 gen: 78 minuti invece di 120» o «senza posto». Fino a 6 il riquadro è aperto; da 7 in su si legge il numero e i nomi stanno a un tocco.
+**Simulazioni e revisioni in cima** a «Prima di confermare», per materia, con la data: «Simulazione d'esame, dom 24 gen: 78 minuti invece di 120» o «senza posto». Fino a 6 il riquadro è aperto; da 7 in su si legge il numero e i nomi stanno a un tocco, a meno che una sia sotto la metà: allora è aperto. Sotto la metà è in arancione e scritto: «40 minuti invece di 90, meno della metà».
 
 **Ingresso in Studio.** Layout nuovo: riquadro «Scegli tu gli argomenti / Che cosa resta nel piano» in «Il piano»; layout di sempre: pulsante sotto l'andamento del piano. Va in evidenza (in cima a Studio, o pulsante pieno) con l'esame entro 14 giorni e attività rimaste indietro.
 
