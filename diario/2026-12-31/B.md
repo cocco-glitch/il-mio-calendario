@@ -199,3 +199,6 @@
 
 ## 21:00Z
 - UTENTE: il piano nasce dagli errori d'esame; sceglie da solo. Priorità: far funzionare il piano.
+
+## 21:07Z
+- UTENTE: mappa che mostra dove un argomento ricompare nel libro, con lo zoom sul ramo toccato. In lista dopo l'11/01.
