@@ -225,3 +225,6 @@
 
 ## 22:06Z
 - 22:06Z D: la stima sbaglia troppo in qualche caso. Torna a C prima della consegna.
+
+## 22:15Z
+- 22:14Z D: soglie ferme. Prima di «Conferma» simulazioni e revisioni che non entrano vanno dette per nome e data. A C e a E.
