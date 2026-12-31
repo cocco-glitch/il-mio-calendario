@@ -51,10 +51,22 @@ Onde e suono: Legge di Hooke | Moto armonico semplice | Onde | Sovrapposizione e
 Elettrostatica: Carica elettrica | Conduttori e isolanti | Legge di Coulomb | Campo elettrico | Potenziale elettrico | Condensatori
 Corrente e circuiti: Corrente | Legge di Ohm | Potenza elettrica | Resistenze in serie e in parallelo | Leggi di Kirchhoff
 Magnetismo: Campi magnetici | Forza su una carica in moto | Forza su un filo | Induzione e legge di Faraday
-Ottica: Riflessione | Rifrazione | Lenti | L’occhio`] };
+Ottica: Riflessione | Rifrazione | Lenti | L’occhio`],
+// solo per provare la schermata con più di due materie
+chi: ['Chimica', `
+Atomi e legami: Struttura dell’atomo | Tavola periodica | Legame ionico | Legame covalente
+Reazioni: Bilanciamento | Stechiometria | Ossidoriduzioni
+Soluzioni: Concentrazione | Acidi e basi | pH e tamponi`],
+sta: ['Statistica', `
+Descrivere i dati: Media e mediana | Varianza | Grafici
+Probabilità: Regole di base | Teorema di Bayes | Distribuzione normale
+Inferenza: Intervalli di confidenza | Test di ipotesi | Correlazione`],
+sto: ['Storia contemporanea', `
+Ottocento: Restaurazione | Risorgimento | Seconda rivoluzione industriale
+Novecento: Prima guerra mondiale | Fascismo | Seconda guerra mondiale | Guerra fredda`] };
 const ERR = ['Enzimi', 'Glicolisi', 'Fosforilazione ossidativa', 'Trasporto attivo', 'Come si replica il DNA', 'Ribosomi e sintesi proteica', 'Leggi dell’ereditarietà', 'Come comunicano i neuroni', 'Seconda legge', 'Conservazione dell’energia', 'Equazione di Bernoulli', 'Principio di Archimede', 'Primo principio', 'Legge di Coulomb', 'Resistenze in serie e in parallelo'];
 const INI = ['Trasporto passivo', 'Il ciclo cellulare', 'Il processo della meiosi', 'Equazioni del moto', 'Attrito', 'Legge dei gas ideali'], LEZ = ['Glicolisi', 'Cellule eucariotiche', 'Seconda legge'];
-const CAP = [], ARG = [];
+const CAP = [], TUTTI = [];
 for (const m in LIBRI) LIBRI[m][1].trim().split('\n').forEach((r, i) => { const k = r.indexOf(': '), c = { id: m + i, m, t: r.slice(0, k), a: [] }; CAP.push(c);
   r.slice(k + 2).split(' | ').forEach((t, j) => { let x = 7; for (const y of m + i + t) x = (x * 31 + y.charCodeAt(0)) % 9973;
-    const lez = LEZ.includes(t), a = { id: c.id + '-' + j, m, c, t, lez, ini: INI.includes(t), err: ERR.includes(t), min: lez ? 15 + x % 2 * 5 : 40 + x % 13 * 5 }; c.a.push(a); ARG.push(a); }); });
+    const lez = LEZ.includes(t), a = { id: c.id + '-' + j, m, c, t, lez, ini: INI.includes(t), err: ERR.includes(t), min: lez ? 15 + x % 2 * 5 : 40 + x % 13 * 5 }; c.a.push(a); TUTTI.push(a); }); });
