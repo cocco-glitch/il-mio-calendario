@@ -47,3 +47,6 @@
 
 ## 12:06Z
 - 12:06Z D: programma dei giudici congelato prima di vedere le domande. B: cartella banco79 solo per D.
+
+## 12:07Z
+- UTENTE: ritaglio più preciso in coda (N81); adesso figura della lezione grande quasi come quella toccata, sfondo sfocato invece che nero (N85). A F: prima lo schizzo.
