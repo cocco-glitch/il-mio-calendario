@@ -17,3 +17,6 @@
 
 ## 10:57Z
 - 10:56Z A: N83, cura della regressione trovata da D, 8b55ee93 in spinta. 20 casi su 20 prima, 0 ora; chiedi.mjs 375/375.
+
+## 11:00Z
+- 11:00Z A: N83 70407ea7 in spinta. Falsi allarmi: 56 risposte vere, 0 cambiate; 8 casi finti su 8 accettati.
