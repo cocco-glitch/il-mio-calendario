@@ -53,3 +53,6 @@
 
 ## 12:09Z
 - UTENTE: «mi piace molto la versione sottotitolata». Mandato a F, la versione B si lascia.
+
+## 12:13Z
+- 12:13Z CI di 8d7f0e8c: 10 su 10 verdi. Non esce da sola: F spinge f7b81c5f, che ha bisogno di CI e D nuovi.
