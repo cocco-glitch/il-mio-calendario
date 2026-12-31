@@ -124,3 +124,6 @@
 
 ## 18:49Z
 - 18:49Z C: 4 rossi prima, verde ora. D rimisura; poi si aggiungono le risposte tenute.
+
+## 19:11Z
+- 19:11Z C: pronte in locale sopra 2ff08f7f. Trovato e corretto da C un caso di risposta annullata che tornava. D misura.
