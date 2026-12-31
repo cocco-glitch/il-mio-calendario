@@ -19,11 +19,13 @@ PILOTA = _p[_p.index('PILOTA = """') + len('PILOTA = """'):_p.index('"""\nNIENTE
 GUARDA = """() => { const W = window.__W = { cambi: [], righe: [], aperte: 0, ultimo: 0 }, q = s => document.querySelector(s);
   const foto = () => { const a = q('.lz-apre'), v = q('.lz-velo'), d = q('.lz-dice'), c = q('.lz-testo'), r = e => { if (!e) return 0; const b = e.getBoundingClientRect(), g = getComputedStyle(e); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height), g.opacity, g.transform, g.filter].join('|'); };
     return [r(a), r(v), d ? d.textContent + '/' + Math.round(d.scrollTop) : 0, c ? Math.round(c.scrollTop) : 0, q('.lz-accesa') ? 1 : 0, a && [a, ...a.querySelectorAll('*')].some(x => x.getAnimations().some(z => z.playState === 'running')) ? 'anim' : ''].join('§'); };
-  const segna = che => { const t = performance.now(); W.ultimo = t; W.cambi.push({ t, p: !!window.__parla, che, riga: (window.__riga || '').slice(0, 24) }); };
+  const segna = (che, d) => { const t = performance.now(); W.ultimo = t; W.cambi.push({ t, p: !!window.__parla, che, d: d || '', riga: (window.__riga || '').slice(0, 24) }); };
   const dentro = m => { const n = m.target.nodeType === 1 ? m.target : m.target.parentElement;
     return (n && n.closest && n.closest('.lz-apre, .lz-velo')) || [...m.addedNodes, ...m.removedNodes].some(x => x.classList && (x.classList.contains('lz-apre') || x.classList.contains('lz-velo') || x.classList.contains('lz-accesa'))); };
   new MutationObserver(ms => { for (const m of ms) if (dentro(m)) { segna('dom:' + m.type); break; } }).observe(q('dialog') || document.body, { childList: true, subtree: true, attributes: true, characterData: true });
-  let prec = foto(); const giro = () => { requestAnimationFrame(giro); const s = foto(); if (s !== prec) { segna('vista'); prec = s; } }; giro();
+  const NOMI = ['riquadro', 'velo', 'frase', 'colonna', 'nomi', 'animazione'];
+  let prec = foto(); const giro = () => { requestAnimationFrame(giro); const s = foto(); if (s !== prec) { const a = prec.split('§'), c = s.split('§');
+    segna('vista', NOMI.map((x, i) => a[i] !== c[i] ? x + ' ' + String(a[i]).slice(0, 36) + ' → ' + String(c[i]).slice(0, 36) : '').filter(Boolean).join(' | ').slice(0, 150)); prec = s; } }; giro();
   __tts.onLine(() => { W.righe.push({ t: performance.now(), aperta: !!q('.lz-apre') }); if (q('.lz-apre')) W.aperte++; });
 }"""
 SPORCA = """() => { const v = __tts.onLine; let n = 0; __tts.onLine(() => { if (++n !== 3) return; setTimeout(() => { const a = document.querySelector('.lz-apre'); if (a) a.style.marginTop = '3px'; else document.querySelector('.lz-dice, .lz-testo').scrollTop += 7; }, 250); }); }"""
