@@ -216,3 +216,6 @@
 
 ## 21:34Z
 - 21:34Z D: togliere il quiz di una lezione fatta non deve cambiare lo stato della lezione. Impronta nuova 1ade423f…
+
+## 22:03Z
+- 22:03Z D: la cura salva le carte ma può perdere un ripasso fra due dispositivi. Torna ad A.
