@@ -166,9 +166,12 @@ const L = (c, j) => leggi(j, c, altre(c));
 { // verifiche aperte
   const c = C(NAVI, 'con che angolo risale il vento la barca?');
   t(/verifica ancora aperta/.test(L(c, { esito: 'libro', prove: [{ p: '57', frase: 'Risale con bordi obliqui di circa 45 gradi rispetto al vento' }], risposta: 'Circa 45 gradi [p. 57].' }).no), 'la soluzione di una verifica aperta non passa come risposta');
-  const i = L(c, { esito: 'indizio', prove: [{ p: '57', frase: 'a ogni virata cambia lato' }], risposta: 'Pensa a metà di un angolo retto [p. 57]. Quindi circa 45 gradi [p. 57].' });
-  t(i.esito === 'indizio' && /metà di un angolo retto/.test(i.testo) && !/45/.test(i.testo), 'indizio: la frase con la soluzione va via: ' + i.testo);
-  t(/rileggi \[p\. 57\]/.test(L(c, { esito: 'indizio', prove: [], risposta: 'Circa 45 gradi.' }).testo), 'indizio che era solo la soluzione: resta la pagina da rileggere');
+  // 31/12 (N83, prova con Claude vero: 2 indizi su 6 descrivevano la soluzione con altre parole o raccontavano il caso opposto). Nessun controllo sulle parole li vede: l'indizio lo scrive l'app, con la sola pagina
+  // La verifica può essere di un altro concetto: niente «qui sotto», e senza una frase provata nessuna pagina, perché la prima del concetto sarebbe quella sbagliata
+  const APERTA = 'È una domanda della lezione ancora aperta: rileggi ', E = ' e prova tu.';
+  for (const [prove, risposta] of [[[{ p: '57', frase: 'a ogni virata cambia lato' }], 'Pensa a metà di un angolo retto [p. 57]. Quindi circa 45 gradi [p. 57].'], [[{ p: '57', frase: 'a ogni virata cambia lato' }], 'Non è né di poppa né di traverso [p. 57].'], [[], 'About half of a right angle.'], [[{ p: '57', frase: 'a ogni virata cambia lato' }], ''], [[], undefined]]) {
+    const i = L(c, { esito: 'indizio', prove, risposta, fuori: 'Circa 45 gradi.' }); t(i.esito === 'indizio' && i.testo === APERTA + (prove.length ? '[p. 57]' : 'la lezione') + E && !i.fuori, 'indizio: solo la pagina da rileggere, niente del modello: ' + JSON.stringify(i)); }
+  t(L({ ...c, mie: [] }, { esito: 'indizio', prove: [], risposta: '' }).testo === APERTA + 'la lezione' + E && L(c, { esito: 'indizio', prove: [{ p: '57', frase: 'una frase che nel libro non c’è' }] }).testo === APERTA + 'la lezione' + E, 'indizio senza pagina provata: nessuna pagina inventata');
   t(L({ ...c, aperte: [] }, { esito: 'libro', prove: [{ p: '57', frase: 'Risale con bordi obliqui di circa 45 gradi rispetto al vento' }], risposta: 'Circa 45 gradi [p. 57].' }).esito === 'libro', 'verifica già fatta: si risponde');
 }
 { // una chiamata, al più due

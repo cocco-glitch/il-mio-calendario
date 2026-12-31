@@ -84,7 +84,7 @@ const ChiediLezione = (() => {
       + '- "manca": le pagine non rispondono, anche se la risposta la sai tu: un argomento vicino non è una risposta. «risposta» vuota, o UNA frase di al massimo 20 parole su che cosa dà la pagina più vicina, solo se parla proprio di ciò che chiede, con la sua prova. '
       + 'In più, solo con "manca": «cerca», da 3 a 8 parole o nomi con cui il libro potrebbe trattarne altrove, in italiano e in inglese (il termine tecnico, i sinonimi), '
       + 'e «fuori», che l\'app mostra a parte e mai come libro: se chiede della materia della lezione e ne sei certo, la risposta che sai tu, da 1 a 3 frasi, senza pagine; se no vuota;\n'
-      + '- "indizio": la domanda chiede, anche in un altro modo, la soluzione di una delle «verifiche_aperte»: un indizio che fa ragionare e la pagina da rileggere, mai la soluzione né le opzioni da scartare;\n'
+      + '- "indizio": la domanda chiede, anche in un altro modo, la soluzione di una delle «verifiche_aperte»: «risposta» vuota, in «prove» la frase della pagina da rileggere: l\'indizio lo scrive l\'app;\n'
       + '- "app": chiede come si usa l\'app: «risposta» vuota;\n'
       + '- "persona": dice come sta (ansia, stanchezza, sfiducia) e non chiede niente del libro: 1 o 2 frasi semplici, senza pagine: riconosci quello che sente, poi un passo piccolo da fare adesso. Se parla di farsi del male, solo che lo prendi sul serio. '
       + 'Mai diagnosi, farmaci, promesse o numeri: a chi chiedere aiuto lo scrive l\'app.\n'
@@ -215,23 +215,21 @@ const ChiediLezione = (() => {
     }
     let t = String(j?.risposta || '').trim(); const manca = e === 'manca', solo: RispostaChiedi = { esito: 'manca', testo: MANCA };
     if (manca && !t) return solo;
-    if (!/^(?:libro|parte|indizio|manca)$/.test(e) || !t) return { no: 'manca l\'esito o la risposta' };
+    const prove = (Array.isArray(j?.prove) ? j?.prove : []).map((x: any) => [una(x?.frase), dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)]).filter((x: unknown[]) => x[1]) as [string, PagChiedi][], sue = [...new Set(prove.map(p => p[1].s))];
+    // 31/12 (N83, prova con Claude vero): con le sue parole descriveva la soluzione, o il caso opposto, e nessun controllo sulle parole lo vede. Dal modello si prende solo la pagina, se è provata
+    if (e === 'indizio') return { esito: e, testo: 'È una domanda della lezione ancora aperta: rileggi ' + (sue[0] ? '[p. ' + sue[0] + ']' : 'la lezione') + ' e prova tu.' };
+    if (!/^(?:libro|parte|manca)$/.test(e) || !t) return { no: 'manca l\'esito o la risposta' };
     if (!manca && monca(t)) {   // si richiede; se no resta ciò che c'è prima, e lo dice (senza «Flashcard», che è solo per una risposta intera)
       const su = intera(t), r = su ? leggi({ ...j, risposta: su }, c, oltre) : { no: '' };
       return { no: 'l’ultima frase si ferma a metà: scrivila intera', resto: 'no' in r ? r.resto : r.esito === 'libro' ? { esito: 'parte', testo: r.testo + '\n\n' + MONCA } : r };
     }
     const R = radici(c.domanda), sua = c.aperte.filter(x => IndicePagine.centra(Locale, x.q, R));
-    if (sua.length && e !== 'indizio') return manca ? solo : { no: 'la domanda è quella di una verifica ancora aperta: esito "indizio", senza la soluzione' };
-    const prove = (Array.isArray(j.prove) ? j.prove : []).map((x: any) => [una(x?.frase), dove(una(x?.frase), una(x?.p).replace(/^\[?pp?\.\s*|\]$/gi, ''), pag)]).filter((x: unknown[]) => x[1]) as [string, PagChiedi][], sue = [...new Set(prove.map(p => p[1].s))];
-    if (!sue.length && e !== 'indizio') return manca ? solo : { no: 'nessuna «frase» di «prove» è nelle pagine: copiale identiche, o l\'esito è "manca"' };
+    if (sua.length) return manca ? solo : { no: 'la domanda è quella di una verifica ancora aperta: esito "indizio", senza la soluzione' };
+    if (!sue.length) return manca ? solo : { no: 'nessuna «frase» di «prove» è nelle pagine: copiale identiche, o l\'esito è "manca"' };
     // la pagina la decide la prova: una citazione su un'altra pagina passa a quella provata, o va via se le prove stanno su più pagine
     const cita = (s: string) => ' [p. ' + s + ']';
     t = Numeri.senzaNumFormula(Numeri.glosse(Numeri.lettere(Rimandi.unifica(t)))).replace(CIT, (x, d: string) => { const v = d.split(/\s*[-–,]\s*/).filter(y => (sue.length ? sue : pag.map(p => p.s)).includes(y)); return v.length ? v.map(cita).join('') : sue.length === 1 ? cita(sue[0]) : ''; });
     t = TestoWind.perFrase(t, (f, cit) => TestoWind.citata(f, cit, pag, new Set()));
-    if (e === 'indizio') {   // la soluzione scritta per intero non passa, qualunque cosa dica l'esito
-      const f = TestoWind.frasi(raccolte(t).replace(/\s+/g, ' ')).filter(x => !c.aperte.some(a => piane(x).includes(piane(a.giusta))));
-      return { esito: e, testo: f.length ? f.join(' ') : 'È una delle domande qui sotto: rileggi' + cita(sue[0] || c.mie[0].s) + ' e prova tu.' };
-    }
     // 31/12 (N83, prova di D): solo le pagine delle prove. In una delle altre lo stesso numero parla d'altro («48 grammi»), e reggeva il «48 ore» dello studente
     const libro = pag.filter(p => sue.includes(p.s)).map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
     if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => {
