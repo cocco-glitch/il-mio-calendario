@@ -80,3 +80,6 @@
 
 ## 13:10Z
 - 13:11Z Stesso avviso vuoto sulla versione di oggi. B aveva scritto a C «nessun rosso»: corretto.
+
+## 13:16Z
+- 13:16Z CI 52965978353 su f7b81c5f: finita; unico rosso noto Fumo WebKit (N86), dettaglio in N79.
