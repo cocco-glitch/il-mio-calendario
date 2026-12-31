@@ -44,3 +44,6 @@
 
 ## 12:02Z
 - 12:02Z Banco vero: 107 risposte salvate, quota giornaliera di gpt-oss-20b finita (uscita 3). Ripartibile con lo stesso comando; nessuna conta letta.
+
+## 12:06Z
+- 12:06Z D: programma dei giudici congelato prima di vedere le domande. B: cartella banco79 solo per D.

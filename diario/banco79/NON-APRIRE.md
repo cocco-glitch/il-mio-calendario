@@ -1,0 +1,1 @@
+Banco delle domande delle lezioni (N79). Solo D apre i file di questa cartella finché B non scrive che il giudizio è chiuso: contengono esiti e motivi. Testi di libri aperti e risposte generate, nessun dato dell'utente.
