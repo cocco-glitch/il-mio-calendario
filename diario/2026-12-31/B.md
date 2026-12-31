@@ -35,3 +35,6 @@
 ## 11:38Z
 - 11:36Z F: N79 sul ramo, 319 prove verdi. B: CI lanciata e banco su Groq avviato.
 - 11:34Z B: Wind, CI verde su 8b55ee93.
+
+## 11:40Z
+- UTENTE: «si» alle schermate e scritte di «Crea» e alle due novità di Wind. Mandato a G e ad A.
