@@ -147,3 +147,6 @@
 
 ## 18:01Z
 - UTENTE: «si», 18 domande, blocco a 200.000 token, stop al primo errore. Mandato ad A e a D.
+
+## 18:40Z
+- 18:37Z rosso su una prova delle figure in ritardo, che cade anche sulla versione online se il processore è lento. I quiz escono insieme a Wind.
