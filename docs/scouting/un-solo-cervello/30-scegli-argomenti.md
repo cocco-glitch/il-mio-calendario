@@ -33,3 +33,31 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 - **Prima di confermare:** «Guarda i nomi: il piano cambia quando tocchi «Conferma».» · «Un argomento fuori ha già la lezione fatta, resta solo il quiz: Glicolisi.» · «63 argomenti fuori hanno già la lezione fatta, resta solo il quiz: A, B, C e altri 60.» · «Rimettilo dentro», «Rimettili dentro» · «resta il quiz», «iniziato» accanto ai nomi · «Scelti ma non entrano», «Servono 2 h in più» · «Dentro», «39 h 30 su circa 40 ore» · «Fuori», «Chi resta fuori lo ritrovi qui quando vuoi» · «Nessuno.» · «Correggi» · «Conferma».
 - **Dopo:** «Piano aggiornato con le tue scelte.» · «Annulla» · «Piano di prima rimesso.»
 - **In Ricalcola:** «Per finire tutto servono 272 ore, ne hai circa 40. Se decide il piano, restano 46 argomenti e ne escono 193.»
+
+## La vista vera (31/12, sessione E)
+
+`vista-n93/n93-vista.patch` si applica sopra la patch di C per N93 (base `549474a8`): vista, prova `test/scegli_vista.py`, voce del tutorial `sceglitu`, riga in NOVITA, elenco di `test/tutti.sh`. La patch serve solo a passare il codice: tolta quando è unita. Foto: `vista-n93/iphone.jpg`, `vista-n93/ipad.jpg`.
+
+**Misure** (Chromium, 80 schermate: 320, 360, 820 e 1180 px, chiaro e scuro, testo 1 e 1,3, 1, 2, 3 e 6 materie; 300 argomenti con CPU 4×)
+
+| Cosa | Misura | Soglia |
+|---|---|---|
+| Apertura | 51 ms | 1 s |
+| Tocco su un argomento / un capitolo | 23 / 45 ms | 100 ms |
+| Con «Fuori» (135 righe): argomento / capitolo | 40 / 74 ms | 100 ms |
+| `scegli-argomenti.js` gzip | 8.169 B (conti 2.043, vista e stile il resto) | 4.096 B: **non ci sta** |
+| `aiuti.js` gzip | 12.776 B | 12.800 B |
+
+**Diverso dallo schizzo**
+- «Annulla» sparisce al tocco successivo: se restava, riportava indietro anche le scelte fatte dopo.
+- I tre elenchi hanno lo stesso formato, per materia e capitolo, senza i minuti di ogni argomento.
+- Uscire dopo aver toccato qualcosa chiede: «Uscire senza confermare?» / «Le scelte fatte qui si perdono, il piano resta com’è.»
+- Frase finale senza numero: «Gli argomenti già finiti non sono in elenco e non cambiano.»
+
+**Scritte nuove, da far vedere all'utente**
+- «Di un argomento entra solo una parte della lezione: …» / «Di N argomenti entra solo una parte della lezione: …», e «(entra solo in parte)» accanto al nome.
+- «(prima servirebbe …)» accanto a chi ha un argomento di base rimasto fuori.
+- «Negli ultimi 7 giorni hai studiato in media N ore al giorno.», solo se c'è una misura.
+- «È la tua scelta di prima: correggila.»; «Non trovano posto nel calendario»; «Li ritrovi in «Ricalcola» quando vuoi».
+
+**Non provato:** Safari, VoiceOver, iPad vero, suite intera.
