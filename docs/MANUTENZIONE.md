@@ -122,6 +122,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `testo-wind.js` | brani, domandelezione, testowind | prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js) |
 | `correggi.js` | correggi | 23/12 (M1): «C'è un errore?» nella lezione, controllo sul libro e correzione di flashcard; anche il prompt della rispiegazione (uscito da lezione.js) |
+| `scrivi-domande.js` | scrividomande | 31/12 (N79, utente): Wind scrive le domande di verifica solo su ciò che la lezione ha spiegato; caricato alla prima schermata senza domande |
 | `chiedi-lezione.js` | chiedilezione, mosselezione | 23/12 (utente): «Chiedi a Wind» durante la lezione; controlli della risposta e barra in cima alla lezione (campo, riquadro); movimenti della figura; caricato con lezione.js |
 | `ripresi.js` | ripresi | 23/12 (utente): «Ripresi dai tuoi errori» a fine lezione; caricato da lezione.js all'ultima schermata |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
