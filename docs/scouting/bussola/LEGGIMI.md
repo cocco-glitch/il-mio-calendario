@@ -9,6 +9,9 @@ Schizzo di scouting, **nessun codice dell'app**: il codice si scrive dopo l'11/0
 - `estrai.py`, `misura2.py`, `misura2.json`: la misura a 0 token su OpenStax Biology 2e (nessuna chiamata a modelli). `estrai.py` trasforma le pagine scaricate in pezzi con il loro tipo; `misura2.py` sceglie 20 argomenti con seme fisso 94 e conta le ricomparse; `misura2.json` tiene, per ogni argomento, gli esempi accettati e scartati.
   Le pagine scaricate (93 MB) non stanno nel repo: `misura2.py` le riscarica da openstax.org.
 
+## Le foto
+`360-chiaro.webp`, `360-scuro.webp`, `ipad-chiaro.webp`: lo schizzo com'era il 31/12, a 360 px al chiaro e al buio e su iPad orizzontale. Guardate a 360 px e su iPad: nessun errore in console, niente che esca dalla larghezza, nessun tasto sotto i 44 px.
+
 ## Che cosa dice la misura
 1. **L'indice analitico non serve.** Su 2.321 voci dell'indice di Biology 2e, 2.225 (95,9%) rimandano a una sola sezione, 90 (3,9%) a due, 6 (0,3%) a tre o più. Quell'indice dice dove un termine è **definito**, non dove **ricompare**. Il «dove ritorna» va costruito dal testo del libro quando entra in Biblioteca.
 2. **Nel testo le ricomparse ci sono, ma quasi la metà è rumore.** Su 20 argomenti scelti a caso fra quelli con almeno 3 ricomparse: 280 ricomparse grezze (mediana 6 per argomento), 149 utili secondo la definizione scritta prima (53%), 131 solo nominate (47%). Mediana delle utili: 3 per argomento. Quattro argomenti su 20 superano le 12 utili; due su 20 ne hanno zero.

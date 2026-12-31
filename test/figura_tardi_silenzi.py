@@ -8,6 +8,10 @@ Pretese, per tutti e tre: zero cambiamenti mentre la voce parla (riquadro, velo,
 l'ultimo cambiamento finisce almeno 50 ms prima della riga dopo (85-2); nessuna riga saltata o ripetuta.
 - T6 nel caso «prima» la voce non deve ripartire da sola a lettura finita, perché la cura N90 la ferma e la riprende dopo 80 ms.
 - T4 controprova: i ritagli infilati a forza a metà riga devono far fallire T1, se no lo zero non dimostra che la prova veda.
+Due parole, da non confondere (precisazione di D, 31/12): la figura «ENTRA» quando il suo nome diventa toccabile nel testo (`.lz-rim`, «Altre figure»),
+e «SI APRE» quando compare il riquadro grande (`.lz-apre`). Il riquadro si apre solo all'inizio di un paragrafo che nomina la figura; se quel momento e
+gia passato, il nome entra lo stesso ma il riquadro no. 85-1 e 85-2 misurano l'INGRESSO (e ogni altro movimento a schermo), perche e quello che puo
+interrompere la voce; T7 misura l'APERTURA.
 Uso: python3 test/figura_tardi_silenzi.py"""
 import os, sys, textwrap, statistics
 # Giri per caso e per lingua. In CI e nel pre-push tre (scelta di B del 31/12, con l'accordo di D): restano tutti i casi, tutte e due le lingue e
@@ -117,22 +121,23 @@ with sync_playwright() as pw:
             # «prima»: i ritagli arrivano durante l'ultima riga, quindi la figura entra a lettura finita e non c'è una riga dopo: quel caso prova l'ingresso, non la soglia 85-2.
             # «prima» e «nomina»: la figura entra a lettura finita, non c'e una riga dopo, e la pretesa e T6. «lunga» e «quiete» misurano la soglia 85-2.
             # «nomina lunga» (ritagli pronti mentre si legge la riga che nomina la figura, con due paragrafi ancora da leggere): misurato il 31/12,
-            #   la figura NON entra al paragrafo dopo ma a lettura finita. NON e un difetto di N90: e il comportamento scelto il 24/12 e fissato in
+            #   la figura non SI APRE al paragrafo dopo: il nome entra, il riquadro arriva solo a lettura finita. NON e un difetto di N90: e il comportamento scelto il 24/12 e fissato in
             #   figura_voce_tardi.py, R2 («arrivano mentre se ne parla: la voce non si ferma, la figura entra a fine lettura o in pausa, come prima»),
             #   perche `varco` si usa solo prima di un paragrafo che nomina una figura (07-lezionevoce.ts:161). Quindi il caso va con T6, non con 85-2:
             #   la pretesa della riga dopo l'ingresso era sbagliata sul comportamento voluto, non e una soglia allentata per far tornare verde la prova.
             if caso in ('lunga', 'quiete'): vuoti.append((caso, conriga))
         ok(tot >= 30 and not perr, 'T1-T3 processore %dx: trenta letture, %d passaggi di riga in tutto %s' % (CPU, tot, perr[:1]))
         ok(not male, 'T1-T3 processore %dx: coi ritagli in ritardo niente si muove mentre la voce parla: %d cambi %s' % (CPU, len(male), male[:3]))
-        ok(not stretti, 'T2 processore %dx (85-2): l ultimo cambio finisce almeno 50 ms prima della riga dopo: %d casi sotto %s; margini ingresso→prima parola: minimo %s ms, mediana %s ms su %d'
+        ok(not stretti, 'T2 processore %dx (85-2): l ultimo cambio a schermo, ingresso della figura compreso, finisce almeno 50 ms prima della riga dopo: %d casi sotto %s; margini ingresso→prima parola: minimo %s ms, mediana %s ms su %d'
            % (CPU, len(stretti), stretti[:2], min(margini) if margini else '-', round(statistics.median(margini)) if margini else '-', len(margini)))
         ok(not doppie, 'T3 processore %dx: nessuna riga saltata o ripetuta %s' % (CPU, doppie[:2]))
-        ok(not riparte, 'T6 processore %dx: con la figura entrata a lettura finita (casi «prima», «nomina» e «nomina lunga») la voce non riparte da sola, per almeno 2 s: %d letture ripartite %s' % (CPU, len(riparte), riparte[:2]))
-        ok(not vuote and all(c > 0 for _, c in vuoti) and len(margini) >= 20,
-           'T5 processore %dx: la prova non gira a vuoto: %d letture senza ingresso o senza margine %s; letture con una riga dopo l ingresso per caso %s; %d margini raccolti; come sono finite: %s; chiuse dal tetto con la ripresa gia vista: %s'
-           % (CPU, len(vuote), vuote[:2], vuoti, len(margini), uscite, [t[1] for t in tetto]))
+        ok(not riparte, 'T6 processore %dx: con la figura ENTRATA (nome toccabile) a lettura finita, nei casi «prima», «nomina» e «nomina lunga», la voce non riparte da sola, per almeno 2 s: %d letture ripartite %s' % (CPU, len(riparte), riparte[:2]))
+        ok(not vuote and all(c > 0 for _, c in vuoti) and len(margini) >= 6 * GIRI,   # la pretesa cresce coi giri: a tre giri (la CI) sono 18, e se ne raccolgono 48
+           'T5 processore %dx: la prova non gira a vuoto (ingresso = il nome diventa toccabile): %d letture senza ingresso o senza margine %s; letture con una riga dopo l ingresso per caso %s; %d margini raccolti (ne servono %d); come sono finite: %s; chiuse dal tetto con la ripresa gia vista: %s'
+           % (CPU, len(vuote), vuote[:2], vuoti, len(margini), 6 * GIRI, uscite, [t[1] for t in tetto]))
     # T7 (pretesa di D, 31/12, riscritta su quel che e stato misurato): quando i ritagli diventano pronti mentre si legge il paragrafo che nomina la
     #   figura, il riquadro NON si apre da solo: ne a lettura finita ne in pausa, nemmeno dopo sei secondi (misurato in italiano, 1 e 3 e 6 s).
+    #   Questo e coerente con R2 di figura_voce_tardi.py, dove «entra» vuol dire che compaiono i nomi toccabili, non che si apre il riquadro.
     #   Quel che resta allo studente e il nome della figura, che nel testo diventa toccabile: toccandolo la figura si apre. T7 fissa questa via.
     for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
         LL = dict(L, tx=L['tx'] + CODA[L['nome']])
@@ -146,7 +151,7 @@ with sync_playwright() as pw:
             solo = pg.evaluate("() => [!!document.querySelector('.lz-apre'), document.querySelector('.lz-voce-n')?.textContent || '']")
             if tocca: pg.locator('.lz-testo .lz-rim').first.click()
             apre = attesa(aspetta, pg, "() => !!document.querySelector('.lz-apre')", 8000)
-            ok(tocca and not solo[0] and apre, 'T7 %s: con la figura in attesa il nome nel testo diventa toccabile (%s), il riquadro non si apre da solo (%s, barra «%s») e si apre al tocco (%s)'
+            ok(tocca and not solo[0] and apre, 'T7 %s: la figura ENTRA (il nome nel testo diventa toccabile: %s) ma non SI APRE da sola (riquadro %s, barra «%s»); si apre al tocco del nome (%s)'
                % (L['nome'], tocca, solo[0], solo[1], apre))
         else:
             ok(False, 'T7 %s: i ritagli non sono mai diventati pronti' % L['nome'])
