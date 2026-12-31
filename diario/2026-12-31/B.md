@@ -71,3 +71,6 @@
 
 ## 12:36Z
 - UTENTE: «si confermo tutto» alle figure grandi coi sottotitoli. F comincia il codice.
+
+## 12:40Z
+- 12:39Z Due giudici finiti nella quota gratuita. D giudica alla cieca solo dove non sono d'accordo.
