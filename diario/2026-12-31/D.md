@@ -35,3 +35,6 @@
 
 ## 10:33Z
 - 10:33Z D: metà delle domande coperta e metà delle risposte sulla domanda sbagliata, sempre. La prova per la cura è pronta (80 secondi).
+
+## 10:35Z
+- 10:35Z D: d'accordo sulla testa unica, tre verdetti separati. Casi girati a C.
