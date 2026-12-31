@@ -8,7 +8,7 @@ lasciare gli stessi record. Ogni azione 10 volte, su giorni diversi (sabati, fin
 In due parti, perché ognuna stia nel limite di tempo: questo file fa A1 e A2, calendario_giri.py lancia lo stesso file per A3, A4 e A5."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, attesa
 from comune_ricalcola import CREA
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST', os.path.abspath('dist')))
 err = []
@@ -95,7 +95,7 @@ with sync_playwright() as p:
                 try:
                     if via == 'oggi': g.evaluate("([d, k]) => { vai('cal', 'agenda', daYmd(d)); const x = Studio.vociDelGiorno(daYmd(d)).find(x => x.v.k === k); MenuLungo.voce(x.v, x.p, x.g).find(m => m && /^Sposta/.test(m.t)).f(); }", [d, k])
                     elif via == 'giornata':
-                        g.evaluate("d => vai('cal', 'mese', daYmd(d))", d); riposo(); g.click('.rm-gi [data-v=studio]'); g.wait_for_selector('.rm-mp'); riposo(); q = g.locator('.rm-gg [data-v$="%s"]' % k); [(q.click(), riposo()) for _ in range(2) if not g.locator('.rm-sc').count()]; g.locator('.rm-st .tendina-btn').click(); g.locator('.tendina-menu button', has_text='Sposta').click()
+                        g.evaluate("d => vai('cal', 'mese', daYmd(d))", d); riposo(); g.click('.rm-gi [data-v=studio]'); g.wait_for_selector('.rm-mp'); riposo(); q = g.locator('.rm-gg [data-v$="%s"]' % k); [q.click() for _ in range(2) if not (_ and attesa(g.wait_for_selector, '.rm-sc', timeout=4000))]; g.wait_for_selector('.rm-sc'); riposo(); g.locator('.rm-st .tendina-btn').click(); g.locator('.tendina-menu button', has_text='Sposta').click()
                     else:
                         g.evaluate("d => vai('cal', 'mese', daYmd(d))", d); riposo(); g.click('.rm-gi [data-v=ore]'); q = g.locator('.gr-ev', has_text=g.evaluate("([d, k]) => Studio.nomeVoce(Studio.vociDelGiorno(daYmd(d)).find(x => x.v.k === k).v)", [d, k])).first; q.wait_for(); q.scroll_into_view_if_needed(); riposo(); q.click()   # come oggi: si apre il Piano, e «Sposta» sta tenendo premuta la riga, o nel suo «⋯»
                         g.wait_for_function("() => UI.scheda === 'studio'"); z = g.locator('main .agenda-giorno[data-data="%s"] .voce-corpo' % d, has_text=g.evaluate("([d, k]) => Studio.nomeVoce(Studio.vociDelGiorno(daYmd(d)).find(x => x.v.k === k).v).split(' · ').pop()", [d, k])).first; z.wait_for(); z.scroll_into_view_if_needed(); riposo(); menu(z); g.locator('.lungo-menu button', has_text='Sposta').click()
