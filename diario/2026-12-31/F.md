@@ -114,3 +114,6 @@
 
 ## 22:48Z
 - 22:48Z F: fd67e26d in locale, controllo completo in corso. Schizzo della bussola pronto, serve la pagina per l'utente.
+
+## 23:53Z
+- 23:53Z F: 97e3eb8d verde. Merge con N79/N82 in controllo; N79 resta da giudicare domani.
