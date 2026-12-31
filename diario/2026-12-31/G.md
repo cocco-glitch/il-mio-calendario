@@ -46,3 +46,6 @@
 
 ## 11:59Z
 - 11:59Z G: 12967013 in spinta. Aspetta la testa di C.
+
+## 13:12Z
+- 13:11Z G: fd8b3a24, 5 conflitti risolti a mano, nessuna prova esistente cambiata. Provvisoria.
