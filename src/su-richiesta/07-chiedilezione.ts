@@ -226,7 +226,9 @@ const ChiediLezione = (() => {
         let va = Numeri.numeri(piatto(f)).some(n => k.tuoi!.some(y => y.replace('%', '') === n.n)) ? ' [p. ]' : [sue.filter(s => f.includes(cita(s))), ...sue.map(s => [s]), sue].find(x => !senza(f, x))?.map(cita).join('');
         return va ? f.replace(CIT, () => { const x = va; va = ''; return x!; }) : f;
       }).join(' ')).join('\n\n')).replace(/ \[p\. \]/g, '');
-      return x.match(CIT) ? x : x + '\n\n«' + (Locale.trattoFonte(prove[0][0], prove[0][1].testo) || prove[0][0]) + '»' + cita(sue[0]);
+      if (x.match(CIT)) return x;
+      const [f, p] = prove[0], w = f.match(/[\p{L}\p{N}]+/gu)!, m = RegExp(w.slice(0, 25).join('[^\\p{L}\\p{N}]+'), 'iu').exec(una(p.testo));   // le parole della pagina, non la copia del modello
+      return x + '\n\n«' + (m ? m[0] + (w[25] ? '…' : '') : Locale.trattoFonte(f, p.testo) || f) + '»' + cita(p.s);
     };
     // mai un moncone: se un numero inventato porta via la prima frase, o più di metà, non si mostra niente
     const divise = (x: string) => x.replace(CIT, '').split(/\n\s*\n/).flatMap(TestoWind.frasi).map(piane), no = Numeri.fedele(t, fonti, pag), prima = divise(t);
