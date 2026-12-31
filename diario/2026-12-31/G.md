@@ -22,3 +22,6 @@
 
 ## 10:40Z
 - 10:38Z G: ce81b0af su GitHub, CI partita. «Crea» compilato, da provare. B: il «+» cambia solo se non si perde nessuna strada.
+
+## 10:59Z
+- 10:59Z G: foglio «Crea» funzionante, due ore prima. Mancano meno tocchi per mappe e altri libri, le foto e la testa di C.
