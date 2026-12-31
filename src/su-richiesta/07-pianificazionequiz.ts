@@ -11,7 +11,7 @@ interface MicrostepDaCoprire {
   argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string;
 }
 interface RichiestaPianoQuiz {
-  modalita: ModalitaQuantitaQuiz; totaleManuale?: number; massimoTotale: number;
+  modalita: ModalitaQuantitaQuiz; totaleManuale?: number;
   intensita: 1 | 2 | 3; microstep: MicrostepDaCoprire[];
 }
 interface QuotaMicrostepQuiz { id: string; quantita: number; motivi: string[]; argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string; livello?: number; }
@@ -76,15 +76,9 @@ const PianificazioneQuiz = (() => {
     }
     return ids.map(id => daUnita(note.get(id), id, segnali));
   }
-  function ridistribuisci(q: QuotaMicrostepQuiz[], totale: number): QuotaMicrostepQuiz[] {
-    const liberi = Math.max(0, totale - q.length), somma = q.reduce((a, x) => a + x.quantita, 0) || q.length;
-    const quote = q.map(x => { const esatta = liberi * x.quantita / somma; return { id: x.id, n: 1 + Math.floor(esatta), resto: esatta - Math.floor(esatta) }; });
-    let mancanti = totale - quote.reduce((a, x) => a + x.n, 0);
-    const ordine = quote.slice().sort((a, b) => b.resto - a.resto || ordineId(a.id) - ordineId(b.id) || a.id.localeCompare(b.id));
-    for (let i = 0; i < mancanti; i++) ordine[i % ordine.length].n++;
-    const perId = new Map(quote.map(x => [x.id, x.n]));
-    return q.map(x => ({ ...x, quantita: perId.get(x.id) || 1, motivi: x.motivi.concat('Ridotta dal massimo globale.') }));
-  }
+  /** N78 (31/12, scelta dell'utente): nessun tetto sul totale del piano: in automatico ogni argomento riceve ciò che gli serve. Resta un limite
+   *  di sicurezza per il singolo argomento, lo stesso che la coda accetta per un lavoro. */
+  const MAX_ARGOMENTO = 200;
   function automatica(x: MicrostepDaCoprire, intensita: 1 | 2 | 3): QuotaMicrostepQuiz {
     // A1: il contenuto (pagine, concetti, applicazioni) è la parte principale e la densità lo scala (3/5 = neutra):
     // un'introduzione di 2 pagine non riceve quanto un capitolo denso di 13.
@@ -103,6 +97,7 @@ const PianificazioneQuiz = (() => {
       const capTempo = Math.max(1, Math.floor(minuti / 2));
       if (capTempo < quantita) { quantita = capTempo; motivi.push('Copertura ridotta dal tempo disponibile: ' + minuti + ' minuti.'); }
     }
+    if (quantita > MAX_ARGOMENTO) { quantita = MAX_ARGOMENTO; motivi.push('Limite di ' + MAX_ARGOMENTO + ' domande per argomento.'); }
     return { id: String(x.id), quantita, motivi, ...bersaglio(x) };
   }
   /** Campi di copertura copiati nella quota: decidono le pagine del lavoro, non la quantità. */
@@ -118,20 +113,17 @@ const PianificazioneQuiz = (() => {
   function calcola(r: RichiestaPianoQuiz): PianoQuantitaQuiz {
     const micro = (r.microstep || []).map(x => ({ ...x })), n = micro.length;
     if (!n) return { totale: 0, perMicrostep: [], avvisi: ['Nessun microstep da coprire.'] };
-    const massimo = Math.max(n, Math.min(200, Math.floor(Number(r.massimoTotale)) || n));
     if (r.modalita === 'auto') {
-      let perMicrostep = micro.map(x => automatica(x, r.intensita));
-      const stimato = perMicrostep.reduce((a, x) => a + x.quantita, 0), tagliato = stimato > massimo;
-      if (tagliato) perMicrostep = ridistribuisci(perMicrostep, massimo);
+      const perMicrostep = micro.map(x => automatica(x, r.intensita));
       const ridotti = perMicrostep.filter(x => x.motivi.some(m => /^Copertura ridotta/.test(m))).map(x => x.id);
       return { totale: perMicrostep.reduce((a, x) => a + x.quantita, 0), perMicrostep,
-        avvisi: (ridotti.length ? ['Tempo insufficiente: copertura ridotta per ' + ridotti.join(', ') + '.'] : [])
-          .concat(tagliato ? ['Stima di ' + stimato + ' domande ridotta al massimo consentito di ' + massimo + '.'] : []) };
+        avvisi: ridotti.length ? ['Tempo insufficiente: copertura ridotta per ' + ridotti.join(', ') + '.'] : [] };
     }
+    const massimo = n * MAX_ARGOMENTO;   // lo stesso limite per argomento, anche col totale scritto a mano
     const richiesto = Math.floor(Number(r.totaleManuale)) || n;
     const totale = Math.max(n, Math.min(massimo, richiesto)), base = Math.floor(totale / n), resto = totale % n;
     const extra = new Set(micro.slice().sort((a, b) => ordineId(String(a.id)) - ordineId(String(b.id)) || String(a.id).localeCompare(String(b.id))).slice(0, resto).map(x => String(x.id)));
-    const avvisi = richiesto > massimo ? ['Totale ridotto al massimo consentito di ' + massimo + ' domande.']
+    const avvisi = richiesto > massimo ? ['Totale ridotto a ' + massimo + ': al massimo ' + MAX_ARGOMENTO + ' domande per argomento.']
       : richiesto < n ? ['Totale aumentato a ' + n + ': serve almeno una domanda per microstep.'] : [];
     return {
       totale,

@@ -974,6 +974,10 @@ const UnioneLz = {
   },
   schermata(v: SchermataLezione, a: SchermataLezione): SchermataLezione {
     const cc = UnioneLz.correzioni(v.corr, a.corr); if (cc.length) { v = { ...UnioneLz.correggi(v, cc), corr: cc }; a = UnioneLz.correggi(a, cc); }
+    // N84.a (31/12): due generazioni indipendenti (nessuna domanda né testo in comune): domande e testi vengono dalla stessa copia, se no si leggeva il testo di una con le domande dell'altra
+    const dv = UnioneLz.lista<DomandaLezione>(v.domande), da = UnioneLz.lista<DomandaLezione>(a.domande), b = UnioneLz.risposte(da) > UnioneLz.risposte(dv) ? a : v, ja = JSON.stringify(a);
+    if (b.testo && dv.length && da.length && ![...dv.map(d => d.q), v.testo, ...Object.values(v.altri || {}).map(x => x?.testo)].some(x => x && ja.includes(JSON.stringify(x))))
+      return { ...b, ...((v.vista ?? a.vista) != null && { vista: Math.max(v.vista || 0, a.vista || 0) }), ...(cc.length && { corr: cc }) };
     const r = { ...v }, alt = { ...(UnioneLz.ogg(a.altri) ? a.altri : {}), ...(UnioneLz.ogg(v.altri) ? v.altri : {}) };
     if (!v.testo && a.testo) { r.testo = a.testo; r.livello = a.livello; if (a.modello) r.modello = a.modello; else delete r.modello; }
     else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);

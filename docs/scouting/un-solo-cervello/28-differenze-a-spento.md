@@ -31,6 +31,6 @@ Comando: `git diff $(git merge-base HEAD origin/main) HEAD -- <file>`.
 | `07-studionuovo.ts` | niente: `contenuto()` divisa in due, stesse righe nello stesso ordine |
 | `07-trascina.ts` | niente: il fantasma del trascinamento cerca prima gli stessi elementi di prima; le classi in più esistono solo nel layout nuovo |
 
-Fuori dai file: il service worker mette in copia i 10 pezzi nuovi (67,0 KB compressi, 1 KB = 1.024 B). A 400 kbit/s il primo aggiornamento dura 1,5 secondi in più (`confronto-rete.py`, un giro: 24,3 contro 25,8). `app.js` pesa circa 0,4 KB in più per la via d'uscita (C4).
+Fuori dai file: il service worker mette in copia i pezzi nuovi: 10 il 27/12 (67,0 KB compressi, 1 KB = 1.024 B), 11 dal 31/12 con `crea-rami.js` (73,5 KB; tempo non rimisurato). A 400 kbit/s il primo aggiornamento dura 1,5 secondi in più (`confronto-rete.py`, un giro: 24,3 contro 25,8). `app.js` pesa circa 0,4 KB in più per la via d'uscita (C4).
 
 Avvisi, suggerimenti, timer e barra della selezione senza fondo nero (N59.20): solo da accesi, gli stili sono dentro `rami.js`. Lo prova `test/rami_neri.py` N5.

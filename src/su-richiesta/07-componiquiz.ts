@@ -52,9 +52,10 @@ const ComponiQuiz = (() => {
 
   /** Pura: alterna le schede domanda per domanda (A1 B1 C1 A2 …) fino a n; ogni gruppo è già alternato per concetto. */
   function intreccia<D>(gruppi: D[][], n: number): D[] {
-    const out: D[] = [];
-    for (let i = 0; out.length < n && gruppi.some(g => g[i]); i++) for (const g of gruppi) if (g[i] && out.length < n) out.push(g[i]);
-    return out;
+    // N84: la stessa domanda può stare in due quiz (due dispositivi): in una prova una volta sola. Stesso id ma testo diverso (file importati) = due domande
+    const out = new Map<string, D>();
+    for (let i = 0; gruppi.some(g => g[i]); i++) for (const g of gruppi) { const d = g[i] as D & { id?: string; q?: string }; if (d && out.size < n) out.set('' + d + d.id + d.q, d); }
+    return [...out.values()];
   }
 
   /** Pura: divide il risultato del quiz misto per scheda (punteggio, sbagliate, dettagli) per Cattura.salva in modo «verifica». */

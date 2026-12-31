@@ -21,7 +21,7 @@ const CodaQuizUI = (() => {
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2).
    *  `unita` (16/12 notte, «Prepara la giornata», 07-giornata.ts): solo il caricatore a passi sugli argomenti scelti, le mancanti partono da sole;
    *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–3 della quantità automatica. */
-  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string };
+  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string; /** dalla pillola: si guarda la corsa com'è, senza ricalcolare quante ne servono */ riapri?: boolean };
   /** Pillola (21/12, voce assegnata da B): le opzioni dell'ultima apertura. Toccando la pillola dopo «Chiudi» torna lo stesso foglio
    *  (con «Prepara la giornata» o «Tutto il piano», l'anello), non la schermata della coda. */
   let ultima: Apertura = {};
@@ -32,7 +32,7 @@ const CodaQuizUI = (() => {
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
     const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' }) as HTMLInputElement;
     const microstep = h('input', { type: 'text', placeholder: 'Microstep, anche più di uno (es. 3.3.1, 3.3.2)', 'aria-label': 'Microstep di destinazione del quiz' }) as HTMLInputElement;
-    const quantita = h('input', { type: 'number', min: '1', max: '200', value: '30', inputmode: 'numeric', 'aria-label': 'Numero di domande' }) as HTMLInputElement;
+    const quantita = h('input', { type: 'number', min: '1', value: '30', inputmode: 'numeric', 'aria-label': 'Numero di domande' }) as HTMLInputElement;
     const modalita = h('select', { 'aria-label': 'Modalità quantità quiz' }, h('option', { value: 'auto' }, 'Automatica'), h('option', { value: 'manuale' }, 'Totale manuale')) as HTMLSelectElement;
     const intensita = h('select', { 'aria-label': 'Intensità quantità quiz' }, h('option', { value: '1' }, 'Leggera'), h('option', { value: '2' }, 'Normale'), h('option', { value: '3' }, 'Intensa')) as HTMLSelectElement;
     intensita.value = o.intensita || '2';
@@ -65,7 +65,7 @@ const CodaQuizUI = (() => {
     const giorno = !!(o.unita && o.unita.length), scelte = new Set(o.unita || []), esame = !!o.tutte || giorno;
     const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true }) as HTMLElement;
     const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori')) as HTMLDetailsElement;
-    let fase = 0, faseUnita = '', attesaFino = 0, hudVisto = false;
+    let fase = 0, faseUnita = '', attesaFino = 0, hudVisto = false, fermata = false, cop = new Map<string, CopertoQuiz>();
     // 17/12 (foto dell'utente: «12 minuti», dopo 20 ancora 31 su 83): la stima viene dal ritmo vero di domande pronte, non da «5 per lotto»
     let ritmo: { t: number; p: number } | null = null;
     const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', ...(o.carte ? ['Flashcard'] : []), 'Pronti'];
@@ -79,9 +79,9 @@ const CodaQuizUI = (() => {
       if (!hudVisto) { hudVisto = true; avanzate.open = false; setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50); }
       const q = (l: LavoroQuiz) => Number(l.specifica.quantita) || 0, p = (l: LavoroQuiz) => Math.min(CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q(l));
       // U-076 (08/12): contano anche le unità spuntate che non hanno ancora un lavoro (prima l'HUD diceva «Pronti» con unità mai generate)
-      const conLavoro = new Set(ls.map(l => String(l.specifica.microstep || ''))), mancanti = idsMicrostep().filter(id => unitaPiano.has(id) && !conLavoro.has(id));
+      const conLavoro = new Set(ls.map(l => String(l.specifica.microstep || ''))), mancanti = idsMicrostep().filter(id => unitaPiano.has(id) && !conLavoro.has(id) && !(cop.get(id)?.pronte)), daFuori = giorno ? [...scelte].filter(id => !conLavoro.has(id) && cop.get(id)?.pronte) : [];
       const quotaDi = (id: string) => pianoQuantita?.perMicrostep.find(x => x.id === id)?.quantita || 0;
-      const tot = ls.reduce((s, l) => s + q(l), 0) + mancanti.reduce((s, id) => s + quotaDi(id), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
+      const nFuori = daFuori.reduce((s, id) => s + cop.get(id)!.pronte, 0), tot = nFuori + ls.reduce((s, l) => s + q(l), 0) + mancanti.reduce((s, id) => s + quotaDi(id), 0), pronte = nFuori + ls.reduce((s, l) => s + p(l), 0);
       // 06/12 (regola dell'utente): un'unità sotto il numero richiesto è «da completare», anche se salvata «completata» da una versione vecchia
       const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa' || l.stato === 'completato' && CodaQuiz.incompleta(l));
       const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
@@ -97,17 +97,20 @@ const CodaQuizUI = (() => {
       const restano = tot - pronte;
       if (finito || inAttesa) ritmo = null; else if (!ritmo || pronte < ritmo.p) ritmo = { t: ora, p: pronte };
       const minuti = CodaQuizUI.stima(ritmo, pronte, restano, ora);
-      const msg = finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
-        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+      const fermi = finito && !!pausa.length && pausa.every(l => l.stato === 'in_pausa' && !l.ultimoErrore);   // N78: fermata dall'utente, non dall'AI
+      const msg = fermi ? 'In pausa: ' + pronte + ' di ' + tot + ' domande' : finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
+        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + ' unità da completare' : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
-      const msg2 = finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
+      const msg2 = fermi ? (pronte === 1 ? 'Resta 1 domanda già pronta' : 'Restano ' + pronte + ' domande già pronte') + ': «Riprendi» continua da qui.' : finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
+        : finito && pausa.length && giorno ? (restano === 1 ? 'Ne manca 1: ' : 'Ne mancano ' + restano + ': ') + (pausa.every(l => /lotti di fila/.test(l.ultimoErrore || '')) ? 'da queste pagine non sono uscite altre domande valide.' : pausa.find(l => l.ultimoErrore)?.ultimoErrore || 'puoi riprovare.')
         : finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine ' + (ls.some(l => (l.input?.fonti || []).length) ? 'del libro.' : 'della fonte.'))
         : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
-        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' al ritmo attuale · ' : 'Calcolo il tempo dalle prime domande pronte · ') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
+        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' al ritmo attuale · ' : 'Calcolo il tempo dalle prime domande pronte · ') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.'
+          + (syncFerma() ? ' Non riesco a sincronizzare: se generi anche su un altro dispositivo, le stesse domande mancanti si aggiungono due volte.' : '');
       const stUnita = (l: LavoroQuiz) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
       const ordine = (l: LavoroQuiz) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 } as Record<string, number>)[l.stato] ?? 5;
-      const righe = [...ls.slice().sort((a, b) => ordine(a) - ordine(b)).map(l => [titoloLavoro(l), stUnita(l)]), ...mancanti.map(id => [unitaPiano.get(id)?.titolo || id, 'senza quiz'])], vista = righe.slice(0, 5);
+      const righe = [...ls.slice().sort((a, b) => ordine(a) - ordine(b)).map(l => [titoloLavoro(l), stUnita(l)]), ...daFuori.map(id => [unitaPiano.get(id)?.titolo || id, cop.get(id)!.pronte + '/' + cop.get(id)!.pronte]), ...mancanti.map(id => [unitaPiano.get(id)?.titolo || id, 'senza quiz'])], vista = righe.slice(0, 5);
       hud.textContent = '';
       hud.insertAdjacentHTML('afterbegin', svg);
       hud.append(...([h('p.msg', { role: 'status' }, msg),
@@ -118,7 +121,8 @@ const CodaQuizUI = (() => {
         !occupato && !attivi.length && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
         !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
         // 09/12: tutte le unità in pausa, nell'ordine del piano (prima solo la prima)
-        !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, 'Riprova le unità in pausa') : null,
+        !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, fermi ? 'Riprendi' : 'Riprova le unità in pausa') : null,
+        attivi.length && (occupato || inAttesa) ? h('button.btn.neutro', { type: 'button', disabled: fermata, onclick: () => void fermaCoda() }, fermata ? 'Finisco le domande iniziate' : 'Ferma') : null,
         finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean) as HTMLElement[]));
     }
     const nCarte = (pid: string, ls: LavoroQuiz[]) => { const m = new Set(ls.map(l => CodaQuizQualita.mazzoUnita(pid, String(l.specifica.microstep || '')))); return Carte.carte().filter(c => !c.deleted && m.has(c.mazzo)).length; };
@@ -185,7 +189,7 @@ const CodaQuizUI = (() => {
     function calcolaProposta(): PianoQuantitaQuiz | null {
       const ids = idsMicrostep();
       if (!ids.length) { pianoQuantita = null; proposta.textContent = 'Indica uno o più microstep per calcolare la copertura.'; return null; }
-      pianoQuantita = PianificazioneQuiz.calcola({ modalita: modalita.value === 'manuale' ? 'manuale' : 'auto', totaleManuale: Number(quantita.value), massimoTotale: 200,
+      pianoQuantita = PianificazioneQuiz.calcola({ modalita: modalita.value === 'manuale' ? 'manuale' : 'auto', totaleManuale: Number(quantita.value),
         intensita: Number(intensita.value) as 1 | 2 | 3, microstep: ids.map(id => unitaPiano.get(id)?.micro || { id }) });
       const nome = (id: string) => unitaPiano.get(id)?.titolo || id;
       proposta.textContent = 'Proposta: ' + pianoQuantita.totale + ' domande totali · ' + pianoQuantita.perMicrostep.map(x => nome(x.id) + ': ' + x.quantita).join(' · ') +
@@ -263,7 +267,7 @@ const CodaQuizUI = (() => {
     // 17/12: a schermo spento iPadOS ferma la coda: al ritorno la misura del ritmo riparte, se no la stima conterebbe la pausa
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { ritmo = null; void pianifica(); } }, { signal: acFoglio.signal });
     async function esegui(l: LavoroQuiz): Promise<void> {
-      if (occupato) return; occupato = guida = true; CodaQuiz.sveglia('foglio'); let altrove = false;
+      if (occupato || !l) return; occupato = guida = true; fermata = false; CodaQuiz.sveglia('foglio'); let altrove = false;
       try {
         QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement);
         // 05/12: un lavoro già completo non ferma la coda se altre unità aspettano (la ripresa dopo un limite riparte da qui)
@@ -276,6 +280,7 @@ const CodaQuizUI = (() => {
           fase = 0; faseUnita = ''; attesaFino = 0;
           const soloLavori = (await CodaQuiz.lista(account)).filter(x => daFare(x) || x.id === l.id).map(x => x.id);   // U-087: la corsa del foglio non prende i lavori di altri fogli
           const r = await CodaQuizRunner.avanzaN(account, undefined, { soloLavori, ...(esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
+          if (fermata) { await fermaCoda(); break; }
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
           if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita, n = (r.lavoro?.risultati || []).length;
@@ -312,8 +317,15 @@ const CodaQuizUI = (() => {
       } catch (e) { stato.textContent = 'Generazione interrotta: ' + String(e instanceof Error ? e.message : e); }
       finally { occupato = false; await disegna(); if (!altrove) await pianifica(); }
     }
+    /** N78 «Ferma»: il lotto in volo finisce e si salva (non si butta una chiamata già pagata), gli altri lavori vanno in pausa. */
+    async function fermaCoda(): Promise<void> {
+      fermata = true; clearTimeout(ripresa); attesaFino = 0;
+      for (const x of await CodaQuiz.lista(account)) if (daFare(x) && x.stato === 'in_coda' && x.specifica.pianoId === pianoScelto?.id) await CodaQuiz.pausa(account, x.id);
+      await disegna();
+    }
     async function disegna(): Promise<void> {
       const lavori = (await CodaQuiz.lista(account)).filter(diCoda); elenco.textContent = '';
+      if (pianoScelto) cop = await CodaQuiz.coperti(account, pianoScelto.id);
       disegnaHud(lavori);
       if (!lavori.length) { elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.')); return; }
       // 05/12 (scelta utente): un tocco rigenera le domande in coda di tutte le unità, poi la coda prosegue da sola
@@ -361,6 +373,13 @@ const CodaQuizUI = (() => {
     const avvia = async () => {
       if (occupato) return;
       try {
+        if (pianoScelto && !giorno) { stato.textContent = 'Sincronizzo…'; const si = await puoPartire(); stato.textContent = ''; if (!si) return; }
+        const tutti = calcolaProposta(), c = pianoScelto ? await CodaQuiz.coperti(account, pianoScelto.id) : null;
+        if (tutti && c && tutti.perMicrostep.every(x => c.get(x.id)?.l)) {   // N78 «Completa»: i lavori hanno già le loro pagine, niente da riscaricare
+          let primo: LavoroQuiz | null = null, i = 0; const ora = Date.now();
+          for (const x of tutti.perMicrostep) { const y = c.get(x.id)!, z = await CodaQuiz.amplia(account, y.l!.id, y.pronte, x.quantita, ora + i++); if (!primo && z.stato !== 'completato') primo = z; }
+          await disegna(); await esegui(primo || c.get(tutti.perMicrostep[0].id)!.l!); return;
+        }
         const l = libriScelta().find(x => x.id === libro.value);
         if (l) {   // T5: i PDF del libro della Biblioteca, con il loro id (le unità del piano li ritrovano per fileId)
           const piano = calcolaProposta(); if (!piano) throw new Error('indica almeno un microstep prima di creare la coda');
@@ -416,9 +435,10 @@ const CodaQuizUI = (() => {
     if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); }   // U-052: senza piano nessun libro scelto in silenzio (prima il più recente)
     CodaQuiz.recuperaInterrotti(account).then(disegna).then(async () => {
       if (!giorno || !pianoScelto) return;   // «Prepara la giornata»: le scelte senza lavoro partono da sole, se no riprende quelle in coda
-      const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto!.id), con = new Set(L.map(l => String(l.specifica.microstep || '')));
-      const manc = [...scelte].filter(id => unitaPiano.has(id) && !con.has(id)), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
-      if (manc.length) generaMancanti(manc); else if (a) void esegui(a);
+      const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto!.id);
+      const nec = new Map((calcolaProposta()?.perMicrostep || []).map(x => [x.id, x.quantita])); cop = await CodaQuiz.coperti(account, pianoScelto.id);
+      const manc = [...scelte].filter(id => { const c = cop.get(id), n = nec.get(id) || 0; return unitaPiano.has(id) && (c?.l ? !o.riapri && CodaQuiz.quantitaPer(c.l, c.pronte, n) > Number(c.l.specifica.quantita) : (c?.pronte || 0) < n); }), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
+      if (manc.length) generaMancanti(manc); else if (a) void esegui(a); else if (!L.some(l => scelte.has(String(l.specifica.microstep || '')))) stato.textContent = 'Questi argomenti hanno già tutte le domande.';
     }).catch(e => { stato.textContent = String(e); });
   }
   /** U-034 (spostato da 07-creaquiz.ts il 06/12 per il tetto di app.js): la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).
@@ -436,14 +456,14 @@ const CodaQuizUI = (() => {
       pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(Math.max(quando, Date.now())).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
       ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(quando > Date.now() ? 1000 : 5000, quando - Date.now())); };   // già scaduto e non preso: niente giro a vuoto ogni secondo
     try {
-      await CodaQuiz.recuperaInterrotti(acc); CodaQuizQualita.carteMancanti(await CodaQuiz.lista(acc));
+      await CodaQuiz.recuperaInterrotti(acc); await CodaQuizQualita.ferme(await CodaQuiz.lista(acc)); CodaQuizQualita.carteMancanti(await CodaQuiz.lista(acc));
       const fatti = new Set<string>();
       for (let giri = 0; giri < 500; giri++) {
         if (document.querySelector('[data-coda-aperta]')) return;
         const L = (await CodaQuiz.lista(acc)).filter(daFare), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
         if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
         const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
-        pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
+        pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità' + (syncFerma() ? ' · non sincronizzata' : ''), true);
         const r = await CodaQuizRunner.avanzaN(acc, undefined, { soloLavori: ids });
         for (const x of r.tutti || []) if (x.esito === 'completato' && x.lavoro) fatti.add(x.lavoro.id);   // 14/12 F2: più unità finite nello stesso giro
         if (r.esito === 'checkpoint') continue;
@@ -462,7 +482,7 @@ const CodaQuizUI = (() => {
     if (testo === null) { p?.remove(); return; }
     if (!p) {
       p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
-        onclick: () => { pillolaCoda(null); apri(ultima); } }, h('span.audio-giro'), h('span.audio-stato'));
+        onclick: () => { pillolaCoda(null); apri({ ...ultima, riapri: true }); } }, h('span.audio-giro'), h('span.audio-stato'));
       impila(p);
     }
     p.classList.toggle('lavora', lavora);
@@ -475,5 +495,40 @@ const CodaQuizUI = (() => {
     const fatte = r ? pronte - r.p : 0, dt = r ? ora - r.t : 0;
     return restano > 0 && fatte >= 2 && dt >= 60000 ? Math.max(1, Math.ceil(restano * dt / fatte / 60000)) : 0;
   }
-  return { apri, prosegui, stima };
+  /** N78: i quiz degli altri dispositivi arrivano con la sincronizzazione (Drive, o la Nuvola dentro Claude: stessa funzione, stesso stato).
+   *  Prima di spendere: allineati da meno di 10 minuti, o si sincronizza (al massimo 20 s), o decide l'utente. */
+  const collegato = () => !!Drive.stato.email || IN_ARTEFATTO && Drive.stato.sync !== 'spento';
+  /** Ferma davvero: errore, senza rete, o serve un accesso («attesa» con un messaggio). «attesa» senza messaggio = una modifica parte fra 3 secondi: normale. */
+  const bloccata = () => /errore|offline/.test(Drive.stato.sync) || Drive.stato.sync === 'attesa' && !!Drive.stato.messaggio;
+  async function puoPartire(): Promise<boolean> {
+    const ora = Date.now(); if (!collegato() || Drive.stato.ultimoSync > ora - 6e5 && !bloccata()) return true;
+    return await sincronizzata(ora, 2e4) || await chiedi('Non riesco a sincronizzare: se hai già generato quiz su un altro dispositivo, qui non li vedo e li rifarei.', [{ testo: 'Genera lo stesso', valore: 'si' }]) === 'si';
+  }
+  /** Una sincronizzazione RIUSCITA da `dal` in poi; se non c'è la chiede e aspetta al massimo `ms`. 31/12 (difetti trovati da D): lo stato di adesso non basta, una sync
+   *  già in corso al tocco finisce e torna subito «attesa». Serve anche fra un gruppo e l'altro di «Completa», se no si guardano dati vecchi di un gruppo. */
+  async function sincronizzata(dal: number, ms: number): Promise<boolean> {
+    const fine = Date.now() + ms, fatta = () => !collegato() || Drive.stato.ultimoSync >= dal; if (fatta()) return true;
+    void Drive.sincronizza(false).catch(() => undefined);
+    do await new Promise(k => setTimeout(k, 200)); while (!fatta() && !bloccata() && Date.now() < fine);
+    return fatta();
+  }
+  /** La sincronizzazione si è fermata mentre si genera: un errore subito, un'attesa solo se dura (dopo ogni lotto è normale per qualche secondo). */
+  let dalFermo = 0;
+  function syncFerma(): boolean {
+    if (!collegato() || Drive.stato.sync === 'ok') { dalFermo = 0; return false; }
+    dalFermo = Math.max(dalFermo || Date.now(), Drive.stato.ultimoSync);   // i 30 s dall'ultima riuscita: con Drive lento l'attimo in cui lo stato è «ok» non si vede mai
+    return /errore|offline/.test(Drive.stato.sync) || Date.now() - dalFermo > 3e4;
+  }
+  /** N78: minuti e token per `n` domande pronte, dai lavori veri di questo account (le misure stanno nei quiz della coda, gli ultimi 20); null se
+   *  le domande misurate sono meno di 10. Token: solo se il fornitore li dichiara per tutte le chiamate contate. */
+  function stimaLavoro(n: number): { minuti: number; token: number; richieste: number } | null {
+    let ms = 0, d = 0, tok = 0, dt = 0, c = 0;
+    for (const r of ArchivioQuiz.quizTutti().filter(r => r.codaId && !r.deleted && (r.misure || []).some(m => m.ms)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20)) {
+      const m = r.misure!.filter(x => x.ms), k = r.domande.length; if (!k) continue;
+      d += k; c += m.length; ms += m.reduce((s, x) => s + x.ms!, 0);
+      if (m.every(x => x.tokIn != null)) { dt += k; tok += m.reduce((s, x) => s + x.tokIn! + (x.tokOut || 0), 0); }
+    }
+    return n > 0 && d >= 10 ? { richieste: Math.max(1, Math.round(n * c / d)), minuti: Math.max(1, Math.ceil(n * ms / d / 60000 / Math.max(1, IA.paralleli || 1))), token: dt >= 10 ? Math.round(n * tok / dt) : 0 } : null;
+  }
+  return { apri, prosegui, stima, stimaLavoro, puoPartire, sincronizzata, syncFerma };
 })();

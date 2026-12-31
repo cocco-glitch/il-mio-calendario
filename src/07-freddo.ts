@@ -88,7 +88,7 @@ function rigaFreddo(k: string): HTMLElement | null {
 const quizUnita = (p: PkPiano, v: VocePianoAI) => CreaQuiz.tutti().filter(r => (r.pianoId === p.id ? r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid : !!v.uid && quizRifatto(r) === p.id.replace(/^ai-/, '') + '~' + v.uid) && r.domande.length);
 async function freddoPiano(p: PkPiano, v: VocePianoAI): Promise<void> {
   const qs = quizUnita(p, v),
-    tutte = qs.flatMap(r => r.domande), n = Math.min(5, tutte.length), d = Array.from({ length: n }, (_, i) => tutte[Math.floor(i * tutte.length / n)]);
+    tutte = [...new Map(qs.flatMap(r => r.domande).map(d => [d.id + d.q, d])).values()], n = Math.min(5, tutte.length), d = Array.from({ length: n }, (_, i) => tutte[Math.floor(i * tutte.length / n)]);
   if (!n) { avviso('Per la prova a freddo servono le domande dell’unità: preparale prima, poi riprova.', 8000, undefined, [{ testo: 'Prepara', fn: () => conGiornata(p.id, 'oggi') }]); return; }
   if (!await chiedi('Prova a freddo', [{ testo: 'Inizia', valore: 'si' }], n + ' domande prima di leggere: rispondi d’istinto. Non cambia i punteggi: aiuta a fissare le risposte quando poi studi.')) return;
   const r = qs[0], s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;

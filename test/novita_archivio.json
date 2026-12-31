@@ -1,4 +1,10 @@
 [
+["2026-12-27", "Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.", ["adesso"]],
+["2026-12-27", "Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.", ["profilo", "copie"]],
+["2026-12-27", "Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.", ["copie", "apstrumenti"]],
+["2026-12-27", "Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.", ["ricalcola", "quizstrumenti"]],
+["2026-12-27", "Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.", ["ricalcola", "paigradini"]],
+["2026-12-27", "Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.", ["agendaoggi", "adesso", "oggipiega"]],
 ["2026-12-27", "La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.", ["agendaoggi"]],
 ["2026-12-27", "Il quiz cumulativo della settimana finale parte al tocco.", ["agendaoggi", "adesso"]],
 ["2026-12-27", "Piano: niente più revisione degli errori senza una simulazione prima. Vale quando ricalcoli.", ["ricalcola"]],
