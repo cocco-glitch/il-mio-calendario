@@ -202,3 +202,6 @@
 
 ## 21:07Z
 - UTENTE: mappa che mostra dove un argomento ricompare nel libro, con lo zoom sul ramo toccato. In lista dopo l'11/01.
+
+## 21:10Z
+- UTENTE: «sì, metti online appena i test sono verdi». Spinta in attesa dei test completi.
