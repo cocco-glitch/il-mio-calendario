@@ -42,3 +42,6 @@
 
 ## 12:21Z
 - 12:21Z F: velo più leggero e fascia per i sottotitoli. Foto nuove all'utente.
+
+## 12:38Z
+- 12:38Z F: f7b81c5f, pre-push verde (49 Node, 253 E2E). N85 iniziata, pagina di prova verso le 13:40Z; 16 prove sul riquadro da riscrivere, elenco a B.
