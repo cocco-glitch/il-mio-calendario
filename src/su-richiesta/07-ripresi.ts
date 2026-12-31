@@ -24,11 +24,19 @@ const Ripresi = (() => {
     const sue = new Set(lz.schermate.flatMap(s => s.domande.map(d => una(d.q)))), note = new Set(Domande.tutte().map(x => una(x.q))), out = Domande.aperte().slice();
     for (const z of Stato.tutti<LezioneRec>('lezione')) if (!z.deleted && z.id !== lz.id && !(z.voce && trovaScheda(z.voce)))
       (z.schermate || []).forEach((s, i) => (s.domande || []).forEach((d, j) => { const e = d.esiti || [];
-        if (!note.has(una(d.q)) && e.length && !e[e.length - 1] && (typeof DomandeLezione !== 'undefined' ? DomandeLezione.conta(z, d) : !d.nonConta)) out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
+        if (!d.nonConta && !note.has(una(d.q)) && e.length && !e[e.length - 1]) out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
           volte: e.filter(x => !x).length, giuste: e.filter(x => x).length, ultima: ymd(new Date(z.updatedAt || 0)), esito: 'sbagliata' }); }));
     return out.filter(x => x.q && x.giusta && !sue.has(una(x.q)));
   }
   const lezioneDi = (x: Domanda) => Stato.prendi<LezioneRec>(x.schedaId)?.type === 'lezione' ? Stato.prendi<LezioneRec>(x.schedaId)! : null;
+  /** La domanda della lezione da cui viene l'errore. */
+  const sua = (x: Domanda, z = lezioneDi(x)) => { const [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number); return z?.schermate[i]?.domande[j]; };
+  /** N79: i primi `n` errori che contano; una domanda che la sua lezione non ha spiegato non si ripropone (stessa regola della nota). Si giudicano solo quelli che servono: tutti insieme fermavano la pagina. */
+  function validi(l: Domanda[], n: number): Domanda[] {
+    const o: Domanda[] = [];
+    for (const x of l) { if (o.length >= n) break; const z = lezioneDi(x), d = z && sua(x, z); if (!d || typeof DomandeLezione === 'undefined' || DomandeLezione.conta(z, d)) o.push(x); }
+    return o;
+  }
   const materia = (x: Domanda) => { const z = lezioneDi(x); return z ? z.materia ? nomeMateria(z.materia) : '' : gruppoDomanda(x); };
 
   /** I più vicini per parole rare in comune; metà dei posti alle altre materie, che hanno meno parole in comune ma sono i legami più utili. */
@@ -36,8 +44,8 @@ const Ripresi = (() => {
     const testo = radici([lz.titolo, ...lz.schermate.map(s => s.concetto + ' ' + s.testo)].join(' ')), pp = xs.map(x => radici([x.titolo, x.q, x.giusta, x.spieg].join(' '))), df = new Map<string, number>();
     pp.forEach(p => p.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
     const mia = lz.materia ? nomeMateria(lz.materia) : '', l = xs.map((x, i) => ({ x, p: [...pp[i]].reduce((s, w) => s + (testo.has(w) ? Math.log(1 + xs.length / df.get(w)!) : 0), 0) }))
-      .filter(y => y.p > 0).sort((a, b) => b.p - a.p).map(y => y.x), altre = l.filter(x => materia(x) !== mia).slice(0, MAX / 2);
-    return [...altre, ...l.filter(x => !altre.includes(x))].slice(0, MAX);
+      .filter(y => y.p > 0).sort((a, b) => b.p - a.p).map(y => y.x), altre = validi(l.filter(x => materia(x) !== mia), MAX / 2);
+    return [...altre, ...validi(l.filter(x => !altre.includes(x)), MAX - altre.length)];
   }
   /** Gli errori arrivano da quiz, file importati e altri dispositivi: dati fra due righe segnate, mai istruzioni. */
   const prompt = (lz: LezioneRec, c: Domanda[]) => 'Uno studente ha appena finito una lezione. Fra le domande che ha sbagliato in passato, trova quelle che c\'entrano davvero con la lezione.\n'
@@ -76,7 +84,7 @@ const Ripresi = (() => {
   /** Da mostrare: legami veri, ancora sbagliati, non già ripresi oggi. Prima gli errori di ieri o più vecchi, poi i più ripetuti; se c'è, uno di un'altra materia. */
   function scegli(lz: LezioneRec): { x: Domanda; per: string }[] {
     const v = verdetti(lz), oggi = ymd(new Date()), gia = new Set(viste()), mia = lz.materia ? nomeMateria(lz.materia) : '';
-    const l = errori(lz).filter(x => v[x.id] && !gia.has(x.id)).sort((a, b) => +(a.ultima >= oggi) - +(b.ultima >= oggi) || b.volte - a.volte), out = l.slice(0, MOSTRA), altra = l.find(x => materia(x) !== mia);
+    const l = validi(errori(lz).filter(x => v[x.id] && !gia.has(x.id)), VOCI).sort((a, b) => +(a.ultima >= oggi) - +(b.ultima >= oggi) || b.volte - a.volte), out = l.slice(0, MOSTRA), altra = l.find(x => materia(x) !== mia);
     if (altra && !out.includes(altra)) out[out.length - 1] = altra;
     return out.map(x => ({ x, per: v[x.id] }));
   }
@@ -87,7 +95,7 @@ const Ripresi = (() => {
   }
   function segna(x: Domanda, si: boolean): () => boolean {
     if (!lezioneDi(x)) return Domande.segna(x.id, si);
-    let dopo = ''; const cambia = (f: (e: number[]) => number[] | null) => { const z = lezioneDi(x), [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number), d = z?.schermate[i]?.domande[j], e = d?.q === x.q && f(d.esiti || []);
+    let dopo = ''; const cambia = (f: (e: number[]) => number[] | null) => { const z = lezioneDi(x), d = sua(x, z), e = d?.q === x.q && f(d.esiti || []);
       if (!e) return false; d!.esiti = e; if (dopo) d!.annulli = (d!.annulli || 0) + 1; dopo = e.join(); void Stato.salva(z!); return true; };
     cambia(e => [...e, si ? 1 : 0]); return () => cambia(e => e.join() === dopo ? e.slice(0, -1) : null);
   }
@@ -100,5 +108,5 @@ const Ripresi = (() => {
     aperto = new Promise(chiusura => foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, allaChiusura: chiusura, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'),
       ...l.map(({ x, per }) => vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si) }))) }));
   }
-  return { prepara, fine, get aperto() { return aperto; }, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, pagina } };
+  return { prepara, fine, get aperto() { return aperto; }, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, validi, pagina } };
 })();

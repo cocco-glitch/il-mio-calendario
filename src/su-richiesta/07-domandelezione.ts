@@ -29,8 +29,11 @@ const DomandeLezione = (() => {
   /** Tutto ciò che la schermata ha spiegato: ogni livello scritto e le rispiegazioni dopo un errore. */
   const spiegato = (sc: SchermataLezione) => [sc.testo, ...Object.values(sc.altri || {}).map(x => x?.testo), ...sc.domande.map(d => d.ripara)].filter(Boolean).join('\n').replace(CIT, ' ');
   const radici = (t: string) => IndicePagine.radici(Locale, t);
+  /** Le radici di ogni schermata si leggono una volta sola: «Ripresi» giudica le domande di tutte le lezioni insieme (50 lezioni: da 5,7 s di blocco a CPU 4×). */
+  const lette = new Map<string, Set<string>>();
+  const radiciDi = (s: SchermataLezione) => { const t = spiegato(s); let r = lette.get(t); if (!r) { if (lette.size > 400) lette.clear(); lette.set(t, r = radici(t)); } return r; };
   /** Quanta parte delle parole piene della risposta giusta e della domanda sta nel testo: la risposta vale doppio, è lei che dev'essere stata spiegata. */
-  function regge(d: DomandaLezione, R: Set<string>): number {
+  function regge(d: DomandaLezione, R: { has(x: string): boolean }): number {
     const g = radici(d.giusta.replace(CIT, ' ')), q = [...radici(d.q)].filter(x => !g.has(x)), n = g.size * 2 + q.length;
     return n ? ([...g].filter(x => R.has(x)).length * 2 + q.filter(x => R.has(x)).length) / n : 1;
   }
@@ -42,7 +45,8 @@ const DomandeLezione = (() => {
     let x = visto.get(d);
     if (x === undefined) {
       const i = lz.schermate.findIndex(s => s.domande.includes(d)); if (i < 0 || lz.schermate.slice(0, i + 1).some(s => !s.testo)) return '';   // manca una spiegazione fin qui (sync parziale): non si giudica
-      const v = regge(d, radici(lz.schermate.slice(0, i + 1).map(spiegato).join('\n'))), dopo = Math.max(0, ...lz.schermate.slice(i + 1).filter(s => s.testo).map(s => regge(d, radici(spiegato(s)))));
+      const R = lz.schermate.slice(0, i + 1).map(radiciDi), v = regge(d, { has: w => R.some(r => r.has(w)) });
+      const dopo = v < SOGLIA ? Math.max(0, ...lz.schermate.slice(i + 1).filter(s => s.testo).map(s => regge(d, radiciDi(s)))) : 0;
       visto.set(d, x = v >= SOGLIA ? '' : dopo - v >= .25 ? 'dopo' : v < .25 ? 'no' : '');
     }
     return x;
