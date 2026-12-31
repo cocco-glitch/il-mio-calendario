@@ -76,3 +76,6 @@
 
 ## 18:00Z
 - 17:59Z G: N87 riportata, si prova anche col motore di Safari.
+
+## 18:26Z
+- 18:26Z G: db1034db verde. CI in partenza, sopra si aggiunge il nuovo Wind.

@@ -436,6 +436,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - Commit locale ff8d35fc, codice in diario/progetti/2026-12-31-N87-suggerimenti.md. 21 prove collegate verdi. Aspetta l'uscita di «Crea».
   - bd0a802a sopra ff8d35fc: due controlli in più chiesti da D, che ha detto sì al cambio di test/aiuti.py.
   - Riportata sopra aeb10a75 (G, 17:59Z): 6c7313d9 e 6e2f1dfd, aiuti.js 12.543 B su 12.544. B chiede di aggiungere aiuti_coperti al Fumo WebKit prima della spinta. Poi CI e lettura di D.
+  - **SUL RAMO DI G: db1034db (18:26Z)**, pre-push verde in 1.483 s, 168 E2E. CI in partenza (primo giro di aiuti_coperti su WebKit), D legge il diff. A ci mette sopra N83: un'uscita sola.
 - **N88** `da fare` (C, dopo «Crea»): 29 prove creano un piano a finestre senza fissare l'orologio e potrebbero cadere la sera o a mezzanotte. Provarle a orologio simulato 17:30 e 23:30, curare solo quelle che cadono, prima chiedersi ogni volta se il difetto è nell'app.
   - D (17:04Z): aggiungere un caso di «Completa» alle 18:30 con le pretese giuste per la sera (argomento passato a domani, il giorno lo dice). Aggiunta, non sostituzione.
   - **MISURATO (C, 17:19Z)**: 29 prove × 10:00, 17:30, 23:30 = 87 corse, 86 verdi; l'unica rossa (ricalcola_ore) è un falso allarme del metodo, ha già il suo orologio. Nessuna correzione. Limiti: tre ore sole, orologio di Python vero, solo prove con un piano a finestre. RESTA: il caso di «Completa» alle 18:30 chiesto da D, nella prossima uscita.
