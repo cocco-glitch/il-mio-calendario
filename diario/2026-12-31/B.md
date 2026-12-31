@@ -211,3 +211,6 @@
 
 ## 21:12Z
 - UTENTE: non coinvolgere G. Schizzo degli argomenti a E, bussola a F.
+
+## 21:20Z
+- 21:20Z E propone la conferma dentro Ricalcola; B tiene il contenuto dello schizzo.
