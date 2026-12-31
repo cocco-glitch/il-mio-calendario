@@ -48,3 +48,6 @@
 
 ## 13:17Z
 - 13:16Z F: 24 minuti prima del previsto. Corretto un difetto: con una frase lunghissima sul telefono la figura non si apriva.
+
+## 13:30Z
+- 13:29Z F: domande di ragionamento, prove locali verdi. (La riga «13:35Z» di B sulla pagina di prova era delle 13:29Z.)
