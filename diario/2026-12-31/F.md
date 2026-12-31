@@ -87,3 +87,6 @@
 
 ## 16:47Z
 - 16:47Z F: 16 ms di mediana a CPU 4×. Un limite dichiarato sul silenzio della voce, a D.
+
+## 17:22Z
+- 17:22Z F: misurato con una voce pilotata, 0 cambiamenti su 110 righe. Nuova testa 6dc4c211, controlli in corso.
