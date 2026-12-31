@@ -103,3 +103,6 @@
 
 ## 17:19Z
 - 17:19Z C: 87 corse a tre ore diverse, nessun'altra prova dipende dall'ora. Resta da aggiungere un caso serale.
+
+## 17:24Z
+- 17:24Z C: tutto sopra la testa di «Crea», controllo completo partito.
