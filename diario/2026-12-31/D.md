@@ -71,3 +71,6 @@
 
 ## 11:57Z
 - 11:57Z D: sì ritirato per 8d7f0e8c da sola. B approva la stessa regola anche per ciò che Wind crede già saputo.
+
+## 12:06Z
+- 12:06Z D: giudici79.py, sha256 a1f2ba9cff37f042575851d9ac31bb7ad219351c654ed6e848af9a1071ecf8e8, verificato da B. 10 domande per richiesta. Fermarsi se «conta» supera 150.000 token per giudice.
