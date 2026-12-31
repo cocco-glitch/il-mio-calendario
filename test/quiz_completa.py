@@ -2,13 +2,18 @@
 Ogni argomento riceve ciò che gli serve; uno già pronto ma sotto il necessario si completa nello stesso lavoro e nello stesso quiz: solo le mancanti,
 senza toccare domande, risposte e statistiche che ci sono (anche tolte o corrette a mano, e nate prima di questa versione).
 Servizi simulati: IA.chiedi → mockCervello (0 token); rete esterna bloccata."""
-import os
+import datetime, os
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 from comune import servi, FERMO, attesa, attendi_async
 from mock_cervello import MOCK_CERVELLO
-from drive_finto import Drive, dispositivo, sync, a_mano
+from drive_finto import Drive, dispositivo as _dispositivo, sync, a_mano
 
 srv, BASE = servi(); err = []
+# 31/12: verso le 17-18 il piano di prova (studio 9-19) non fa in tempo a mettere tutti e due gli argomenti in «oggi» e ne sposta uno a domani: è giusto, ma due controlli qui sotto li vogliono insieme. Sempre le 10 di Roma (ORA=17:30 per provarne un'altra)
+_ora = datetime.datetime.now(ZoneInfo('Europe/Rome')); _h, _m = map(int, os.environ.get('ORA', '10:00').split(':')); SPOSTA = round((_ora.replace(hour=_h, minute=_m, second=0, microsecond=0) - _ora).total_seconds() * 1000)
+OROLOGIO = '{const D=Date,k=%d;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}' % SPOSTA
+def dispositivo(b, base, drv, off=0): return _dispositivo(b, base, drv, off + SPOSTA)
 def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c or d == '' else ' -> %s' % (d,)))
     if not c: err.append(m)
@@ -47,7 +52,7 @@ QUIZ = "(pid) => { const o = {}; for (const r of ArchivioQuiz.quizTutti()) if (r
 FUORI = "() => document.documentElement.scrollWidth > innerWidth + 1"
 def pagina(b, w=360):
     c = b.new_context(viewport={'width': w, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce', device_scale_factor=2 if FOTO else 1)
-    c.add_init_script(MOCK_CERVELLO); c.route('https://**/*', lambda r: r.abort()); g = c.new_page(); g.set_default_timeout(20000); g.on('pageerror', lambda e: ok(False, 'errore di pagina', str(e)))
+    c.add_init_script(OROLOGIO); c.add_init_script(MOCK_CERVELLO); c.route('https://**/*', lambda r: r.abort()); g = c.new_page(); g.set_default_timeout(20000); g.on('pageerror', lambda e: ok(False, 'errore di pagina', str(e)))
     g.goto(BASE + 'index.html'); g.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))"); return g
 def giornata(g, pid):
     g.evaluate("id => { document.querySelectorAll('.foglio-sfondo, .aiuto').forEach(x => x.remove()); conGiornata(id); }", pid)
@@ -235,7 +240,7 @@ if __name__ == '__main__':
     for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
     ids = {d[0] for d in tutte(A)}; ok(len(ids) == 7 + 2 * (tot - 7) and L(A) == L(B) and {d[0] for d in fa + fb} == ids and len({d[1] for d in tutte(A)}) == len(ids), 'insieme, senza vedersi: stesso elenco, nessuna domanda persa né doppia (%d)' % len(ids), [len(fa), len(fb), len(tutte(A)), len(tutte(B)), sorted(tutte(A)) == sorted(tutte(B)), L(A) == L(B), {d[0] for d in fa + fb} == ids, len({d[1] for d in tutte(A)})]); A.context.close(); B.context.close()
     # 6. layout nuovo: il giorno dice che c'è da preparare anche quando il quiz c'è ma è corto; completato, la riga se ne va
-    c = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); c.add_init_script(MOCK_CERVELLO); c.add_init_script("localStorage.setItem('imc-rami', '1')"); c.route('https://**/*', lambda r: r.abort())
+    c = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', reduced_motion='reduce'); c.add_init_script(OROLOGIO); c.add_init_script(MOCK_CERVELLO); c.add_init_script("localStorage.setItem('imc-rami', '1')"); c.route('https://**/*', lambda r: r.abort())
     g = c.new_page(); g.set_default_timeout(20000); g.on('pageerror', lambda e: ok(False, 'errore di pagina', str(e))); g.goto(BASE + 'index.html'); g.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
     for quante, vuole in ((7, True), (60, False)):
         r = g.evaluate(CREA, [2, quante, None]); g.evaluate("""async pid => { for (const p of Studio.pkPiani()) if (p.id !== pid) await Stato.salva({ ...Stato.rec.get('pk-' + p.id), deleted: true });
