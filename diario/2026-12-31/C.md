@@ -76,3 +76,6 @@
 
 ## 14:42Z
 - 14:41Z C: 33 prove verdi, codice al sicuro nel diario. Adesso rende più severo il controllo prima delle pubblicazioni.
+
+## 14:44Z
+- 14:44Z C: si ferma da solo se la cartella non è sulla versione da pubblicare. Esce con le lezioni.
