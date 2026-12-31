@@ -114,3 +114,6 @@
 
 ## 21:21Z
 - 21:21Z A: N91 in pre-push, tre casi in più corretti. Trovato N95: «Salvare su Drive?» dopo un'eliminazione.
+
+## 21:28Z
+- 21:28Z A: N95 non fa ricomparire niente; può togliere «Annulla». Cura di una riga, esce con N91.

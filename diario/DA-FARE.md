@@ -502,9 +502,11 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - 20:22Z C: 60 storie a tre dispositivi, 0 carte perse e 0 doppie con la cura; sull'online 35 storie su 40 ne perdono. Ferma fino alla fine del pre-push.
   - **20:58Z PASSA AD A** (C resta su N93): C manda il diff sopra 549474a8, A lo rilegge e lo completa con le soglie di D. Uscita dopo N93.
   - **21:21Z A: cura completata, in pre-push** (claude/fervent-rubin-eg8l0r, sopra 549474a8). Tre rosse trovate nella cura di C e corrette. 20/20 su c1–c3, c5–c7 e pulsanti; 80 storie 0 perse; con un dispositivo vecchio 30 storie 0 perse. c4 fatta 2 volte su 10: da completare. app.js 309.945/310.272.
+  - 21:28Z A: c4 10/10, c2 20/20 con lo storico intero. Pre-push in corso, nessun rosso.
   - DA CHIEDERE all'utente: NOVITÀ «Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l'appunto.»
   - N91.b `dopo l'11/01`: con tre versioni dello stesso appunto 1 carta su 261 riparte da zero; uguale online, causa non accertata.
 - **N95** `da fare` (A, dopo la spinta di N91): eliminando un appunto da ⋯ esce «Salvare su Drive?» per l'appunto appena eliminato e copre «Annulla». Già online. Da provare prima: se si tocca «Salva» l'appunto ricompare o resta un file orfano?
+  - 21:28Z A: provato. «Salva» NON fa ricomparire l'appunto, ma può lasciare un file orfano su Drive; con la finestra aperta oltre 10 s l'unico «Annulla» se ne va. Cura di una riga pronta in locale, prova rossa prima e verde dopo. Esce con N91, commit separato.
 - **N93** `in corso` **PRIMA DI TUTTO DOPO N89** (31/12, richiesta dell'utente): «Scegli tu gli argomenti», modalità per gli ultimi giorni con tanti arretrati. Manuale, l'app la propone soltanto. Logica C, schizzo G, abbinamento al programma ufficiale A. La scala (N92) e N91 vengono dopo.
   - UTENTE: «riesco a studiare dalle 6 alle 8 ore al giorno»; «evito di farlo perché ho paura che ricalcolando, senza volerlo, il piano mi tolga concetti importanti»; «devo scegliere io gli argomenti che restano»; «una funzione a sé stante».
   - Video di «Ricalcola» (31/12 sera, 9 ore): 58 fatti, 43 restano, 192 fuori; servono 272 h, ne ha 51; senza ripassi 127 h e 123 fuori. Due piani: biologia e Fisica. CHIMICA NON C'È: chiesto all'utente se è già superata.
