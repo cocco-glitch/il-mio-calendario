@@ -210,3 +210,6 @@
 
 ## 21:33Z
 - 21:33Z CI verde e sì di D su 549474a8. L'utente ha già detto sì: spinta in corso.
+
+## 21:34Z
+- 21:33Z D: soglie nuove su 200 prove, scritte prima di vedere il codice. Girate a C ed E.
