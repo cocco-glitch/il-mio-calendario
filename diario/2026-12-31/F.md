@@ -39,3 +39,6 @@
 
 ## 12:14Z
 - 12:14Z F: spinta di f7b81c5f, fine verso le 13:10Z. Schizzo delle figure grandi pronto, B aspetta le foto.
+
+## 12:21Z
+- 12:21Z F: velo più leggero e fascia per i sottotitoli. Foto nuove all'utente.
