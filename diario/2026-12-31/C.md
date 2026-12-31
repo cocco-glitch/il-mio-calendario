@@ -22,3 +22,6 @@
 
 ## 10:38Z
 - 10:37Z C: scritta sopra N78, si prova appena finisce il pre-push. Orario invariato.
+
+## 10:50Z
+- 10:49Z C: 3269db3e, 45 minuti prima del previsto. N84 in prova in locale.
