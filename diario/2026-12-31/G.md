@@ -91,3 +91,6 @@
 
 ## 21:13Z
 - 21:12Z G: riprende la scala; restano tre prove vecchie da sistemare, unione, foto.
+
+## 21:52Z
+- 21:52Z G: prova pronta, corretti due difetti. B la porta all'utente.
