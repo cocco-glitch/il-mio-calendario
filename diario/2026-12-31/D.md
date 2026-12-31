@@ -113,3 +113,6 @@
 
 ## 14:12Z
 - 14:12Z D: prime tre risposte di Wind giuste. Per «Completa» un meccanismo visto, un secondo da trovare; due numeri in arrivo.
+
+## 14:23Z
+- 14:23Z D: 0 casi su 96 con la correzione di C. Entra nella testa finale di «Crea». Wind: 6 risposte giuste su 6.
