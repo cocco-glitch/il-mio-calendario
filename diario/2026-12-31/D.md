@@ -243,3 +243,6 @@
 
 ## 22:49Z
 - 22:49Z D: «in parte» e taglio dei ripassi vanno bene. Domattina misura la testa di C coi suoi semi (h su 200 piani).
+
+## 23:40Z
+- 23:39Z D: un caso con «Annulla» ancora sbagliato. Correzione di una riga, ad A.
