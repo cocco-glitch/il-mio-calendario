@@ -18,7 +18,7 @@ Biologia in italiano con la voce del sistema (speechSynthesis finta); economia i
 """
 import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA, aiuti_con_archivio
+from comune import servi, MASCOTTE_SPENTA, aiuti_con_archivio, provate
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -58,7 +58,8 @@ SAMPLE = """window.__chiamate = []; window.__tts = null; window.claude = { use: 
   else if (p.includes('«pompa sodio potassio»')) t = 'La pompa usa ATP per mantenere i gradienti [p. 3].';
   else if (p.includes('«expansionary fiscal policy»')) t = 'La politica fiscale espansiva (expansionary fiscal policy) aumenta la domanda aggregata [p. 2].';
   else t = 'La politica restrittiva frena l\\'inflazione [p. 3].';
-  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D_BIO1), json.dumps(D_BIO2), json.dumps(D_ECO1), json.dumps(D_ECO2))
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(D_BIO1, 'Il potenziale a riposo nasce dai gradienti degli ioni', 'I canali del potassio lo rendono negativo')), json.dumps(provate(D_BIO2, 'La pompa usa ATP per mantenere i gradienti')),
+  json.dumps(provate(D_ECO1, 'expansionary fiscal policy) aumenta la domanda aggregata')), json.dumps(provate(D_ECO2, "La politica restrittiva frena l'inflazione")))
 # voce del sistema: registra frase, lingua, velocità e il paragrafo evidenziato in quel momento; finisce dopo __lento ms;
 # cancel() interrompe come Chromium (onerror sulle frasi in coda)
 VOCE = """(() => { window.__detto = []; window.__lento = 0; let coda = [];

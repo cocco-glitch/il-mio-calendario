@@ -15,12 +15,14 @@ type LivelloAI = 'quick' | 'default' | 'complex';
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
   /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
   /** Risposte tolte con «Annulla» in «Ripresi dai tuoi errori» (UnioneLz.domanda). */ annulli?: number;
-  /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
+  /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean;
+  /** N79: la frase della spiegazione che dà la risposta ('' = retta dalle parole). Assente = domanda di prima del 31/12. */ prova?: string }
 /** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
 type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
 interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor;
   /** Annullo: `via` = `t` delle correzioni annullate, coi testi e le domande com'erano prima. */ via?: number; testi?: string[]; dom?: DomandaLezione[] }
 interface SchermataLezione { corr?: CorrLezione[]; concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
+  /** N79: domande nate in un concetto prima ma che riguardano questo: entrano quando la sua spiegazione le regge. */ attesa?: DomandaLezione[];
   /** 23/12: quando è stata vista l'ultima volta (ms; 0 = mai; assente = lezione di prima, partiViste in 07-extra.ts). */ vista?: number;
   /** 22/12 notte: pagine citate nei richiami, fuori dalla lezione ma controllate sul libro (linguetta normale, non «?»). */ ric?: string[];
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
@@ -272,15 +274,16 @@ const Lezione = (() => {
   }
   // ---------- L2: domande e padronanza ----------
   const pagDi = (sc: SchermataLezione, t: PagLz[]) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
-  /** Domande della schermata i: già scritte o una chiamata JSON (una sola alla volta); non dipendono dal livello della spiegazione. */
+  /** Conta per la padronanza? Il file è già qui: la lezione si apre solo dopo conTW. */
+  const conta = (lz: LezioneRec, d: DomandaLezione) => typeof DomandeLezione !== 'undefined' ? DomandeLezione.conta(lz, d) : !d.nonConta;
+  /** Domande della schermata i: già scritte o da ScriviDomande, su ciò che la spiegazione ha detto (N79; una volta sola, per tutti i livelli). */
   function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
     if (!sc || sc.domande.length) return Promise.resolve();
     if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
-      p = conTesto().then(() => messaggio(lz, sc, t, f => DomandeLezione.prompt(sc, pagineTesto(pagDi(sc, t), 6000), f))).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
-        .then(r => { const d = DomandeLezione.da(r.j); if (!d.length) throw Error('nessuna domanda valida nella risposta'); return DomandeLezione.lunghe(lz, i, d, livelloAI('opzioni')).then(() => { sc.domande = d; void salva(lz); }); })
+      p = conTesto().then(() => caricaChunk('scrivi-domande.js', () => typeof ScriviDomande !== 'undefined')).then(() => ScriviDomande.scrivi(lz, i, { pagine: k => pagineTesto(pagDi(lz.schermate[k], t), 6000), manda: f => messaggio(lz, sc, t, f), livello: livelloAI('domande'), opzioni: livelloAI('opzioni') })).then(() => void salva(lz))
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
     }
@@ -337,7 +340,7 @@ const Lezione = (() => {
    *  dagli errori come ogni verifica; il punteggio della scheda non cambia). Senza scheda restano nella lezione. */
   function consegna(lz: LezioneRec): 'inviati' | 'senza' | 'niente' {
     const det: EsitoQ[] = [];
-    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.nonConta ? [] : d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
+    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (conta(lz, d) ? d.esiti || [] : []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
       q: d.q, giusta: d.giusta, spieg: d.spieg, ok: e === 1, scelta: d.perche ? d.risposta : d.scelta, concetto: nome(sc.concetto) }))));
     if (!det.length) return 'niente';
     if (!lz.voce || !trovaScheda(lz.voce)) return 'senza';
@@ -431,7 +434,7 @@ const Lezione = (() => {
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
     // R-9.1 (SCOUT 9, 20/12): solo le domande che contano; un «non conta» risposto da solo non verifica il concetto
     const consiglia = (sc: SchermataLezione) => {
-      const r = sc.domande.filter(d => !d.nonConta).map(ultimo);
+      const r = sc.domande.filter(d => conta(lz, d)).map(ultimo);
       consiglio.textContent = r.includes(1) ? 'Concetto verificato: puoi andare avanti.'
         : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.'
         : !r.some(x => x != null) && sc.domande.some(d => ultimo(d) != null) ? 'Questa risposta non conta per la verifica: vai avanti quando vuoi.' : '';
@@ -464,6 +467,7 @@ const Lezione = (() => {
       });
       return el;
     }
+    const nota = (d: DomandaLezione) => { const x = typeof DomandeLezione !== 'undefined' && DomandeLezione.nota(lz, d); return x ? [h('p.lz-nota', null, x)] : []; };
     /** A scelta: prima la risposta, poi la soluzione (paletto di Bastani); effetti solo sulla risposta appena data (.qz-appena del quiz). */
     function scelta(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
       const box = h('div.lz-q');
@@ -476,7 +480,7 @@ const Lezione = (() => {
           if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
           return b;
         })));
-        if (d.nonConta) box.append(h('p.lz-nota', null, 'Non conta per la padronanza: la risposta giusta si riconosce dalla lunghezza.'));
+        box.append(...nota(d));
         if (fatta) box.append(h('div.qz-box', null, verdetto(d.scelta === d.giusta, 'Sbagliata: la risposta è «' + d.giusta + '»'), d.spieg ? h('div.lz-testo', null, ...righe(d.spieg, lib, ok, false)) : null));
         const r = fatta && d.scelta !== d.giusta ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
       };
@@ -521,7 +525,7 @@ const Lezione = (() => {
         });
         return;
       }
-      sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.map(d => d.perche ? perche(sc, d) : scelta(sc, d)), consiglio); consiglia(sc);
+      sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.flatMap(d => d.perche ? [perche(sc, d), ...nota(d)] : [scelta(sc, d)]), consiglio); consiglia(sc);
     };
     let letta: ReturnType<typeof setTimeout> | undefined;
     const scrivi = (sc: SchermataLezione, nuovo: boolean): void => {

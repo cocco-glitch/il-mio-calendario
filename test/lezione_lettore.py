@@ -21,7 +21,7 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
 Servizi simulati: window.claude (sample della lezione, tts). Chromium 360×780 su dist-artefatto."""
 import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, provate
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -42,7 +42,7 @@ SAMPLE = """window.claude = { use: async c => c === 'tts' ? window.__tts : c !==
   if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
   else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].\\n\\nLa pompa lavora senza sosta [p. 3].\\n\\nSenza ATP la pompa si ferma [p. 3].';
-  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2))
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(provate(D1, 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].', 'I canali del potassio lo rendono negativo')), json.dumps(provate(D2, 'La pompa lavora senza sosta')))
 # tts finto: una lettura alla volta; __passo() finisce la riga che si sente (onLine della dopo, o fine lettura); __pos(ms) = onPosition
 TTS = """(() => { const S = window.__s = { letture: [], ev: [], slot: [], suono: false, disegna: true, sb: 0 }; let L = null; const h = { line: [], pos: [], sound: [] };
   const fuori = (k, e) => h[k].forEach(f => f(e));
@@ -184,7 +184,7 @@ with sync_playwright() as pw:
     # K (23/12, utente): lezione in inglese, dal titolo all'ultimo paragrafo e poi silenzio; Wind guarda le domande a lettura finita, senza una frase
     c3 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     EN = SAMPLE.replace('Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].', 'The resting potential comes from the gradients of the ions that are on the two sides [p. 1].').replace('I canali del potassio lo rendono negativo [p. 2].', 'The channels of the cell make it negative and it is stable in time [p. 2].')
-    assert EN.count('The ') == 2
+    assert EN.count('The ') == 3   # i due paragrafi e la «prova» della domanda (N79)
     for x in (EN, TTS, "localStorage.setItem('imc-mascotte', '1'); localStorage.setItem('imc-ascolta', '1')"): c3.add_init_script(x)
     p3 = c3.new_page(); p3.goto(base + 'index.html'); p3.wait_for_selector('.tabbar'); p3.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
     p3.evaluate(LIBRO, ['lz-bio', 'Physiology', 'Physiology', BIO])

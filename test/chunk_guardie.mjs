@@ -31,6 +31,7 @@ const args = new Set(process.argv.slice(2));
 const DIPENDENZE = {
   'testo-wind.js': ['motore-studio.js', 'studio-verifica.js'],   // conTesto (src/su-richiesta/07-lezione.ts): Promise.all([motore, studio-verifica]).then(testo-wind)
   'legami.js': ['cartelle.js'],   // Biblioteca: caricaBibliotecaUI carica cartelle prima della pagina, che carica legami; lezione: Brani.vicine li aspetta tutti e due
+  'scrivi-domande.js': ['testo-wind.js', 'motore-studio.js', 'studio-verifica.js'],   // generaDomande (07-lezione.ts): conTesto().then(scrivi-domande)
   'chiedi-lezione.js': ['motore-studio.js', 'testo-wind.js', 'studio-verifica.js'],   // caricati insieme da lezione.js al primo uso del campo
   'ripresi.js': ['fonti-studio.js'],   // ultima schermata della lezione (07-lezione.ts): caricaFontiStudio().then(ripresi)
   'quiz-problemi.js': ['quiz-sessione.js'],   // caricaProblemi (07-creaquiz.ts) carica prima Unita
