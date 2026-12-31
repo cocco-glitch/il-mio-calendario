@@ -226,3 +226,6 @@
 
 ## 22:03Z
 - UTENTE: «si approvo». Mandato ad A.
+
+## 22:28Z
+- UTENTE: «si» alla schermata e alle scritte di «Scegli tu gli argomenti». Mandato a E e a C.
