@@ -78,3 +78,6 @@
 
 ## 14:37Z
 - 14:37Z A: l'indizio lo scrive l'app con la sola pagina, così non può svelare la soluzione. Scelta all'utente.
+
+## 14:40Z
+- 14:40Z A: la pagina non viene mai inventata; se manca dice di rileggere la lezione. Tre testi da approvare.
