@@ -27,3 +27,6 @@
 
 ## 11:53Z
 - 11:53Z F: f7d1a8a5 (solo prove, locale). Stesso elenco sui due dispositivi; a schermo al più 5 domande, nel record fino a 10 finché il concetto non è spiegato: B lascia così. Dopo la CI si spingono 075a21fc, 35bd4e7c, c7d93429, 6d0b723f, f7d1a8a5.
+
+## 11:56Z
+- 11:56Z F: 8d88429d in locale. Difetto trovato da una domanda di D; la versione in CI non esce da sola.
