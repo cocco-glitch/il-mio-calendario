@@ -70,3 +70,6 @@
 
 ## 15:33Z
 - 15:33Z G: una cura per tutti i fogli dell'app. Una prova vecchia resa più severa, con l'ok di B; D la rilegge. Esce dopo «Crea».
+
+## 15:39Z
+- 15:39Z G: «Completa» regge anche senza lavoro in coda, provato su «Crea». Suggerimenti pronti in locale.
