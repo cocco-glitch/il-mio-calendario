@@ -146,3 +146,6 @@
 
 ## 17:04Z
 - 17:04Z D: stesse pretese, causa dell'ora confermata, app a posto la sera. Manca la CI.
+
+## 17:22Z
+- 17:22Z D: manca la figura che arriva in ritardo, a voce già partita. A F.
