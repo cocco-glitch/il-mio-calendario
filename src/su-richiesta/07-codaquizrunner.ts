@@ -515,6 +515,7 @@ const CodaQuizRunner = (() => {
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };
     } finally {
+      if (l) CodaQuiz.inVolo.delete(l.id);
       const resta = (passiInVolo.get(chiaveVolo) || 1) - 1;
       if (resta) passiInVolo.set(chiaveVolo, resta);
       else { passiInVolo.delete(chiaveVolo); CodaQuiz.sveglia('lotto', false); await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
