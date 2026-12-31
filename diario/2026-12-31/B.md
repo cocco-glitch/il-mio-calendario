@@ -19,3 +19,6 @@
 
 ## 10:29Z
 - UTENTE: «si» alle nove scritte (sette dei quiz, una di Wind, una di novità sui capitoli). Mandate a C, A e G.
+
+## 10:34Z
+- 10:35Z B: una testa sola verso le 13:30Z, tre commit. Ripiego alle 16:00Z: N78 da sola con un avviso nuovo.
