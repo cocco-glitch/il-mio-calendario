@@ -188,3 +188,6 @@
 
 ## 19:56Z
 - 19:55Z D: soglie congelate, girate a C. mappe_editor verde.
+
+## 20:07Z
+- 20:07Z D: file tutti uguali, aggiornamento 20 su 20 senza perdere dati (inventati).
