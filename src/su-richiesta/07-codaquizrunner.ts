@@ -417,8 +417,13 @@ const CodaQuizRunner = (() => {
       // N78: un altro dispositivo ha già aggiunto le mancanti (arrivano con la sincronizzazione): non si paga un altro lotto
       // prima si aspetta che il gruppo appena salvato sia partito e che siano arrivate le domande degli altri; se non riesce si continua, e lo schermo lo dice
       if (l.specifica.serve && typeof CodaQuizUI !== 'undefined') await CodaQuizUI.sincronizzata((l.checkpoint || []).slice(-1)[0]?.salvatoIl || 0, 8000);
-      if (l.specifica.serve && CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) + CodaQuizQualita.daAltri(l) >= Number(l.specifica.serve))
-        return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(await CodaQuiz.basta(account, l.id, ora())) };
+      let mancano = Infinity;
+      if (l.specifica.serve) {
+        const sue = CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q = Number(l.specifica.serve) - CodaQuizQualita.daAltri(l); mancano = q - sue;
+        if (mancano <= 0) return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(await CodaQuiz.basta(account, l.id, ora())) };
+        // ne mancano meno di quante ne aveva chieste (l'altro è andato avanti): questo gruppo chiede solo quelle (misura di D: 10 in più invece di 6)
+        if (q < Number(l.specifica.quantita)) l = { ...l, specifica: { ...l.specifica, quantita: q } };
+      }
       let n = Math.max(1, grandezzaBatch(l) >> CodaQuiz.guasti(l)); const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
       const pendenti = (l.revisioni || []).filter(x => x.stato === 'da_correggere').slice(0, 1);
       // I test/iniettori non dichiarano un provider: per loro resta il profilo Groq conservativo; il percorso reale pianifica sul candidato effettivo.
@@ -484,6 +489,7 @@ const CodaQuizRunner = (() => {
       // 09/12: le gemelle (stessa frase citata e stessa risposta) di una domanda già presente o del lotto si scartano; contano come «doppione»
       const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
       for (const q of g.pronte.map(x => aRisultato(x))) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y)) || giaFatta(q)) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
+      nuove.splice(Math.max(0, mancano));   // un gruppo ne chiede almeno LOTTO.coda: quelle in più si tolgono qui, prima di salvarle, quando nessuno può averci risposto
       const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
         provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure, cantiere: g.cantiere, ...(tolte ? { tolte } : {}) }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x), motivo: m })), totale, ora());
       // 06/12 (scelta dell'utente): un'unità ferma a 8/11 mette già nel quiz le 8 buone e resta «da completare»

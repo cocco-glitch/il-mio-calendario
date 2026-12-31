@@ -141,7 +141,7 @@ if __name__ == '__main__':
     g.context.close()
     # 5b. due dispositivi con lo stesso Drive: prima uno dopo l'altro (niente rifatto), poi insieme senza rete fra loro (niente perso)
     AVVIA = """async ([pid, chi, lotti]) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48));
-      if (!window.__m) { __m = mockCervello({ modello: 'mock-ok' }); window.__chiamate = 0; localStorage.setItem('_mockCervello', chi === 'a' ? '3000' : '7000'); } const chiama = async (x, o) => { __chiamate++; return __m(x, o || {}); };
+      if (!window.__m) { __m = mockCervello({ modello: 'mock-ok' }); window.__chiamate = 0; localStorage.setItem('_mockCervello', chi === 'a' ? '3000' : '7000'); } const chiama = async (x, o) => { __chiamate++; if (window.__lento) await new Promise(z => setTimeout(z, __lento)); return __m(x, o || {}); };
       const p = Studio.pkPiani().find(x => x.id === pid), L = PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, pid)), q = PianificazioneQuiz.calcola({ modalita: 'auto', intensita: 2, microstep: L.map(u => u.micro) }), acc = CodaQuiz.accountAttuale();
       const T = 'La membrana cellulare contiene un doppio strato di fosfolipidi con proteine di trasporto selettivo.\\n\\nIl trasporto attivo usa ATP per spostare ioni contro gradiente.', n0 = __chiamate;
       await CodaQuizRunner.creaPianoDaTesto(acc, T, { quantita: 1, materia: 'Biologia', argomento: 'Argomento 1', step: '1', pianoId: pid }, q);
@@ -162,6 +162,14 @@ if __name__ == '__main__':
         if n == [0, 0]: break
     for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
     ok(tot <= len(tutte(A)) <= tot + 6 and L(A) == L(B), 'insieme, con Drive in linea: al massimo un gruppo in più (%d su %d)' % (len(tutte(A)), tot), [len(tutte(A)), len(tutte(B)), giri]); A.context.close(); B.context.close()
+    # 5b3. (rosso di D, 14 mancanti) lavorano davvero nello stesso momento: chiamate lente, B parte dopo A; il gruppo già partito resta, poi si chiedono solo le mancanti
+    drv = Drive(); A = dispositivo(b, BASE, drv); B = dispositivo(b, BASE, drv, 1); a_mano(A); a_mano(B)
+    for x in (A, B): x.evaluate(MOCK_CERVELLO); x.evaluate('() => { window.__lento = 1200; }')
+    sync(A); pid = A.evaluate(CREA, [1, 1, None])['id']; sync(A); sync(B); A.evaluate("() => { window.__lento = 1200; }"); PARTI = '(a) => { window.__fine = 0; void (' + AVVIA + ')(a).then(() => { window.__fine = 1; }, e => { window.__fine = String(e); }); }'
+    A.evaluate(PARTI, [pid, 'a', 0]); A.wait_for_function('() => __chiamate > 1'); B.evaluate(PARTI, [pid, 'b', 0])
+    for x in (A, B): x.wait_for_function('() => window.__fine', timeout=90000)
+    for x in (A, B) * 3: sync(x); x.evaluate("() => ArchivioQuiz.migra()")
+    ok(tot <= len(tutte(A)) <= tot + 6 and L(A) == L(B) and [x.evaluate('() => __fine') for x in (A, B)] == [1, 1], 'nello stesso momento, chiamate lente: al massimo un gruppo in più (%d su %d)' % (len(tutte(A)), tot), [len(tutte(A)), len(tutte(B)), A.evaluate('() => __fine'), B.evaluate('() => __fine')]); A.context.close(); B.context.close()
     # 5c. Drive fermo prima di partire (scaduto, errore, muto): avviso e nessuna chiamata senza un tocco; fermo a metà: lo dice e continua
     drv = Drive(); A = dispositivo(b, BASE, drv); a_mano(A); A.evaluate(MOCK_CERVELLO); sync(A); pid = A.evaluate(CREA, [2, 7, None])['id']; sync(A)
     for come, js in (('errore', "Drive.sincronizza = async () => { Drive.cambia('errore', 'prova'); }"), ('accesso scaduto', "Drive.sincronizza = async () => { Drive.cambia('attesa', 'prova'); }"), ('nessuna risposta', "Drive.sincronizza = () => { Drive.cambia('incorso'); return new Promise(() => {}); }")):
