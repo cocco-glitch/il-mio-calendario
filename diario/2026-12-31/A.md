@@ -132,3 +132,6 @@
 
 ## 22:46Z
 - 22:46Z A: un backup della versione online si importa uguale, 33 su 33.
+
+## 23:02Z
+- 23:01Z A: b95d9baa sostituisce 095802d8. Il controllo locale ha fermato un guasto nel salvataggio.
