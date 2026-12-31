@@ -7,3 +7,6 @@
 
 ## 10:19Z
 - 10:18Z C: 31 argomenti e 496 domande in Chromium con AI e Drive simulati; una frase da approvare; spinta verso le 11:20Z.
+
+## 10:20Z
+- 10:20Z C: singolari corretti e provati. B: una frase in gergo riscritta prima di spingere.
