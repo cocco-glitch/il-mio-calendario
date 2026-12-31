@@ -86,6 +86,17 @@ with sync_playwright() as p:
         for x in (T, A, C, T, A, C): sync(x)
         att[1] = sorted(att[1] + [['Seconda mia?', [1]]]); r = [x.evaluate(D3) for x in (A, C, T)]; ok(all(y == att for y in r), 'D3 %s: il terzo risponde a una domanda che ha ancora davanti: resta ovunque' % lin, r)
         for x in (A, C, T): x.context.close()
+        # D4 (31/12, scelta dell'utente): le domande già risposte della versione scartata si vedono, con risposta e spiegazione, in fondo alle altre; 6 e 9 domande a 360 px
+        for tot in (6, 9):
+            acceso, sync, A, C = banco(c); QS = """async ([k, n, r]) => { const l = JSON.parse(JSON.stringify(Stato.prendi('lz-x'))), s = l.schermate[0]; s.testo = 'Versione ' + k + '.'; delete s.altri;
+              s.domande = Array.from({ length: n }, (_, i) => ({ q: k + ' domanda ' + (i + 1) + '?', opts: ['uno', 'due', 'tre', 'quattro'], giusta: 'uno', spieg: 'Spiegazione ' + k + (i + 1) + '.', scelta: r ? 'due' : undefined, esiti: Array(r).fill(0) })); await Stato.salva(l); }"""
+            A.evaluate(QS, ['A', tot - 3, 1]); C.evaluate(QS, ['C', 3, 3])
+            for x in (A, C, A, C): sync(x)
+            for x in (A, C):
+                apri(x); t = x.locator('.visore').inner_text(); r = x.evaluate("() => [document.querySelectorAll('.visore .lz-q').length, document.documentElement.scrollWidth, Math.max(...[...document.querySelectorAll('.visore *')].map(e => e.getBoundingClientRect().right))]")
+                ok(r[0] == tot and r[1] <= 360 and r[2] <= 360.5 and all('%s domanda %d?' % (k, i + 1) in t and 'Spiegazione %s%d.' % (k, i + 1) in t for k, m in (('C', 3), ('A', tot - 3)) for i in range(m)), 'D4 %s: %d domande a 360 px, tutte con risposta e spiegazione' % (lin, tot), [r, t[:200]])
+            if os.environ.get('FOTO'): A.locator('.visore .lz-q').nth(3).scroll_into_view_if_needed(); A.screenshot(path=os.environ['FOTO'] + '/d4-%s-%d.png' % (lin, tot))
+            A.context.close(); C.context.close()
         # L
         acceso, sync, A, C = banco(c); apri(A); tocca(A, 'Semplice'); A.locator('.lz-testo', has_text='Breve: ').first.wait_for(); C.evaluate(CLAUDE, c[3][2]); sync(C); sync(A); tocca(A, 'Avanti'); tocca(A, 'Indietro')
         r = A.evaluate("() => { const l = Stato.prendi('lz-x'); return [l.livello, l.schermate[0].testo, l.schermate[0].altri?.media?.testo, l.schermate[2].testo]; }"); ok(r == ['breve', 'Breve: ' + c[3][0], c[3][0], c[3][2]], 'L %s: il livello scelto qui resta, con l’altro da parte' % lin, r)

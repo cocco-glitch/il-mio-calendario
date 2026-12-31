@@ -909,7 +909,7 @@ const StatQC = {
 // Nella lezione il contenuto cresce soltanto: testi che si riempiono, livelli in `altri`, domande scritte una volta, varianti, risposte.
 // L'unione tiene tutto quello che una copia ha e l'altra no; il vincitore (updatedAt) decide posizione, livello mostrato e, tra due
 // versioni della stessa domanda, conta di più quella con più risposte. Domande nate su due dispositivi senza testi in comune = due
-// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni. Lapidi e account diversi: «vince l'ultimo».
+// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni, più le domande dell'altra a cui si è GIÀ RISPOSTO (scelta dell'utente, 31/12). Lapidi e account diversi: «vince l'ultimo».
 const UnioneLz = {
   ogg: (x: unknown): x is Rec => !!x && typeof x === 'object' && !Array.isArray(x),
   arr: (x: unknown): unknown[] => (Array.isArray(x) ? x : []),
@@ -928,9 +928,9 @@ const UnioneLz = {
   /** N89 (31/12, rimedio di D): le domande nate con la copia. Quella di un'altra generazione tenuta perché ci si è risposto (`tenuta`) non dice che le due copie sono parenti: se no un terzo dispositivo
    *  con la copia vecchia faceva rientrare tutte le sue. */
   nate: (l: DomandaLezione[]) => l.filter(d => !d.tenuta),
-  /** Le domande della copia che vince più quelle tenute dell'altra; la stessa in tutte e due si unisce, con la risposta. */
+  /** Le domande della copia che vince più quelle tenute e già risposte dell'altra (una risposta data non si butta mai: scelta dell'utente, 31/12; anche annullata, se no una terza copia riportava la risposta); la stessa in tutte e due si unisce, con la risposta. */
   tieni(b: DomandaLezione[], o: DomandaLezione[]): DomandaLezione[] {
-    return b.map(d => { const x = o.find(y => y.q === d.q); if (!x) return d; const z = UnioneLz.domanda(d, x); if (!d.tenuta) delete z.tenuta; return z; }).concat(o.filter(d => d.tenuta && !b.some(y => y.q === d.q)));
+    return b.map(d => { const x = o.find(y => y.q === d.q); if (!x) return d; const z = UnioneLz.domanda(d, x); if (!d.tenuta) delete z.tenuta; return z; }).concat(o.filter(d => (d.tenuta || UnioneLz.arr(d.esiti).length || d.annulli) && !b.some(y => y.q === d.q)).map(d => ({ ...d, tenuta: 1 })));
   },
   domande(v: DomandaLezione[], a: DomandaLezione[]): DomandaLezione[] {
     if (!a.length) return v;

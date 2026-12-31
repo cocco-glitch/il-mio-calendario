@@ -94,16 +94,16 @@ with sync_playwright() as p:
     ok(q == ['Q1 claude', 'Q2 claude'], 'domande indipendenti: niente doppioni, restano quelle con le risposte %s' % q)
     # N84.a (31/12): due generazioni diverse della stessa pagina: testo, livelli e domande restano della stessa copia. In italiano e in inglese, nei due versi e con tre dispositivi
     def G(chi, n, t, en=False): return [L('lz-gen', [S('Osmosi' if not en else 'Sampling', 6, 'Testo %s [p. 6].' % chi, liv='media' if chi != 'B' else 'breve', dom=[D('%s1?' % chi, esiti=[1] * n), D('%s2?' % chi)], modello='m' + chi, altri={'dettagliata': {'testo': 'Lungo %s [p. 6].' % chi}}, vista=t)]), t]
-    def di(r): s = r['schermate'][0]; return {x[0] for x in [s['testo'].split()[1], s['modello'][1], *[a['testo'].split()[1] for a in s['altri'].values()], *[d['q'] for d in s['domande']]]}
+    def di(r): s = r['schermate'][0]; return {x[0] for x in [s['testo'].split()[1], s['modello'][1], *[a['testo'].split()[1] for a in s['altri'].values()], *[d['q'] for d in s['domande'] if not d.get('tenuta')]]}
     for en in (False, True):
         for na, nb, vince in ((2, 1, 'A'), (0, 1, 'B'), (0, 0, 'B'), (1, 1, 'B')):   # a pari risposte l'ultima salvata (B)
             for x in (pwa, cla): x.evaluate("() => Stato.rec.delete('lz-gen')")
             pwa.evaluate(METTI, G('A', na, T, en)); cla.evaluate(METTI, G('B', nb, T + 100, en)); sync(pwa, cla, ['lz-gen']); sync(pwa, cla, ['lz-gen'])
             ra, rb = [x.evaluate(PRENDI, 'lz-gen') for x in (pwa, cla)]
-            ok(ra['schermate'] == rb['schermate'] and di(ra) == {vince} and len(ra['schermate'][0]['altri']) == 1 and ra['schermate'][0]['vista'] == T + 100, 'due generazioni, risposte %d e %d: tutto della copia %s, uguale sui due (%s)' % (na, nb, vince, di(ra)))
+            ok(ra['schermate'] == rb['schermate'] and di(ra) == {vince} and [d['q'] for d in ra['schermate'][0]['domande'] if d.get('tenuta')] == (['A1?'] if vince == 'B' and na else ['B1?'] if vince == 'A' and nb else []) and len(ra['schermate'][0]['altri']) == 1 and ra['schermate'][0]['vista'] == T + 100, 'due generazioni, risposte %d e %d: tutto della copia %s più la domanda già risposta dell’altra, uguale sui due (%s)' % (na, nb, vince, di(ra)))
     esiti = pwa.evaluate("""l => { const cp = x => JSON.parse(JSON.stringify(x)), out = [], u = (a, b) => { const [v, o] = b.updatedAt > a.updatedAt ? [b, a] : [a, b]; return UnioneLz.unisci(cp(v), cp(o)) || cp(v); };
-      for (const [i, j, k] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]) out.push(JSON.stringify(u(u(l[i], l[j]), l[k]).schermate)); return out; }""", [dict(G(c, n, T + i)[0], updatedAt=T + i) for i, (c, n) in enumerate((('A', 1), ('B', 3), ('C', 2)))])
-    ok(len(set(esiti)) == 1 and di({'schermate': json.loads(esiti[0])}) == {'B'}, 'tre dispositivi, sei ordini: sempre la copia con più risposte (%d esiti diversi)' % len(set(esiti)))
+      for (const [i, j, k] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]) { const z = u(u(l[i], l[j]), l[k]).schermate; z[0].domande.sort((x, y) => x.q < y.q ? -1 : 1); out.push(JSON.stringify(z)); } return out; }""", [dict(G(c, n, T + i)[0], updatedAt=T + i) for i, (c, n) in enumerate((('A', 1), ('B', 3), ('C', 2)))])
+    ok(len(set(esiti)) == 1 and di({'schermate': json.loads(esiti[0])}) == {'B'} and [d['q'] for d in json.loads(esiti[0])[0]['domande']] == ['A1?', 'B1?', 'B2?', 'C1?'], 'tre dispositivi, sei ordini: sempre la copia con più risposte più le domande già risposte delle altre (%d esiti diversi)' % len(set(esiti)))
     # (rilievi di D) una copia ha il testo ma non ancora le domande: vince intera quella che le ha; niente testi: chi ha il testo lo tiene. Livelli in ordine diverso: due copie uguali non si riscrivono a vicenda
     for en in (False, True):
         for senza, vince in (('A', 'B'), ('B', 'A')):
