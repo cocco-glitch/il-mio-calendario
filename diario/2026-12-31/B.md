@@ -92,3 +92,6 @@
 
 ## 13:16Z
 - 13:19Z In pedici.mjs non c'è nessuna lettura da cartelle personali: il dato finto 'C:\V_A' somiglia a un percorso. Si cambia il dato, la regola resta.
+
+## 13:29Z
+- 13:35Z Pagina di prova controllata. Si aspetta il giudizio dell'utente sull'iPad.
