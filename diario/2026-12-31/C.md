@@ -55,3 +55,6 @@
 
 ## 13:37Z
 - 13:35Z C: misure su main. Stessa lezione creata due volte: si perdono domande e qualche risposta. Si cura dopo l'uscita.
+
+## 13:38Z
+- 13:38Z C: lezioni 1 ora, flashcard 2 ore, dopo l'uscita. La verifica della fonte è già curata nell'uscita di oggi.
