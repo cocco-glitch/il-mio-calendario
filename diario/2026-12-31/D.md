@@ -140,3 +140,6 @@
 
 ## 15:47Z
 - 15:47Z D: un quiz senza l'elenco dei modelli non riceve le domande nuove. Già online, nessun caso vero trovato. Cura a C con la prossima uscita.
+
+## 16:03Z
+- 16:02Z D: condizione caduta, sì definitivo. Domande recuperate: niente doppioni anche se scritte con altre parole, a C.
