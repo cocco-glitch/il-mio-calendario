@@ -79,3 +79,6 @@
 
 ## 18:26Z
 - 18:26Z G: db1034db verde. CI in partenza, sopra si aggiunge il nuovo Wind.
+
+## 20:14Z
+- 20:13Z G: sette casi disegnati, 96 schermate provate. Trovato un difetto: le carte nate da un appunto risultano «Da creare».
