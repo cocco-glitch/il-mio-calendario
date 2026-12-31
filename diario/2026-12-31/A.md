@@ -141,3 +141,6 @@
 
 ## 23:04Z
 - 23:04Z A: banco salvato in diario/n91/rotti.py.txt; entra nel repo all'unione con N93.
+
+## 23:16Z
+- 23:16Z A: pre-push verde. CI e D.
