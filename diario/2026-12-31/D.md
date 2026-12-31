@@ -92,3 +92,6 @@
 
 ## 13:10Z
 - 13:10Z D: capitolo giusto SÌ, due dispositivi SÌ, 200 domande NO solo per «Completa» premuto insieme.
+
+## 13:12Z
+- 13:12Z D: sì al codice di bc531a35. Resta la prova con Claude vero, che spende la quota dell'utente: B gliela chiede.
