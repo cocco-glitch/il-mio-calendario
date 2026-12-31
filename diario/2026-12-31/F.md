@@ -66,3 +66,6 @@
 
 ## 14:36Z
 - 14:36Z F: rosso solo per il carico della macchina, controllo completo rilanciato.
+
+## 15:14Z
+- 15:13Z F: 218 prove verdi e didascalie corrette. Aspettano la prova dell'utente sull'iPad e D.
