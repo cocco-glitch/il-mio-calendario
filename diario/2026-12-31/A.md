@@ -35,3 +35,6 @@
 
 ## 11:27Z
 - 11:27Z A: 2f0cd0c8 locale. Pre-push di 66b21e54 ancora in corso, nessun rosso.
+
+## 11:39Z
+- 11:39Z A: 66b21e54 verde, 144 su 144. Foto della riga del conto mandate all'utente da B.
