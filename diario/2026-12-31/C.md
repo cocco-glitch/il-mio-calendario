@@ -16,3 +16,6 @@
 
 ## 10:30Z
 - 10:30Z C: 15 domande su 30 perse e risposte attaccate a domande sbagliate. Cura subito dopo N78. Pre-push di N78 ripartito, spinta verso le 11:35Z.
+
+## 10:31Z
+- 10:31Z C: le risposte probabilmente non si perdono, ma finiscono attaccate alle domande sbagliate. Da misurare con la funzione vera.
