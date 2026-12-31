@@ -214,3 +214,6 @@
 
 ## 21:20Z
 - 21:20Z E propone la conferma dentro Ricalcola; B tiene il contenuto dello schizzo.
+
+## 21:23Z
+- UTENTE: approva lo schizzo con le tre scelte. Ore per materia in una pila, col numero, niente barra. Comincia la costruzione.
