@@ -8,3 +8,6 @@
 
 ## 10:03Z
 - 10:03Z il difetto dell'utente è misurato: oggi la pagina giusta arriva a Wind 40 volte su 74. Soglia 83-0 da chiarire, decide D.
+
+## 10:14Z
+- 10:14Z A: due ore prima del previsto. Banco suo, criterio di D: 40 → 57 su 74 al primo giro. Tetto a 12 KB approvato da B.
