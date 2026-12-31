@@ -4,7 +4,7 @@
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 const QUI = 'docs/scouting/figura-si-apre/prova-app/', F = 'dist-prova-figure/';
 rmSync(F, { recursive: true, force: true }); cpSync(process.env.IMC_ARTEFATTO_QUI || 'dist-artefatto', F, { recursive: true });
-rmSync(F + 'studio/pacchetti', { recursive: true, force: true });   // i quiz del sito qui non servono
+rmSync(F + 'studio', { recursive: true, force: true });   // i quiz del sito qui non servono
 
 // ---------- PDF: 4 pagine 420×595, testo Helvetica, disegni vettoriali ----------
 const esc = t => t.replace(/\u2019/g, '\u0092').replace(/[\\()]/g, '\\$&').replace(/[^\x20-\x7e]/g, c => '\\' + c.charCodeAt(0).toString(8).padStart(3, '0'));
