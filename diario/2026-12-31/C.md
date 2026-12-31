@@ -118,3 +118,6 @@
 
 ## 18:29Z
 - 18:29Z C: la risposta poteva finire su un'altra domanda. Corretto, con prova rossa prima.
+
+## 18:43Z
+- 18:43Z C: nessuna risposta persa e punteggio giusto anche se i dati cambiano da un altro dispositivo. Un difetto piccolo in lista per dopo l'esame.
