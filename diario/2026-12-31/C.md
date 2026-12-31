@@ -148,3 +148,6 @@
 
 ## 20:22Z
 - 20:22Z C: 549474a8 in controllo sulla sua macchina, poi GitHub e test completi.
+
+## 20:49Z
+- 20:48Z C: struttura e obiezioni; B decide. Il pre-push di 549474a8 non ha rossi, manca la fine.
