@@ -67,3 +67,6 @@
 
 ## 15:28Z
 - 15:27Z G: un suggerimento nascosto sotto un foglio blocca quello nuovo. Gravità bassa, cura nell'app dopo «Crea».
+
+## 15:33Z
+- 15:33Z G: una cura per tutti i fogli dell'app. Una prova vecchia resa più severa, con l'ok di B; D la rilegge. Esce dopo «Crea».
