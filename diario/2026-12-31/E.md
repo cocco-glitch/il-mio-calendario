@@ -28,3 +28,6 @@
 
 ## 22:47Z
 - 22:47Z E: 926222a2. Resta a C l'unione e la risposta sugli argomenti a metà.
+
+## 22:50Z
+- 22:50Z E: 54e8619e, passata a C per l'unione.
