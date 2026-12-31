@@ -13,3 +13,6 @@
 
 ## 10:16Z
 - UTENTE: «si va bene tutto» alle tre domande. Mandato a G e ad A. Restano da chiedere: i token per la prova di Wind e le foto finali di Crea.
+
+## 10:19Z
+- 10:19Z A: a6d4d039 in pre-push. D: i disaccordi dei giudici li legge alla cieca, con le risposte congelate prima dei conteggi.
