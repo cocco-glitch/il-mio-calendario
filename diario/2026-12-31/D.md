@@ -44,3 +44,6 @@
 
 ## 10:49Z
 - 10:49Z D: capitoli promossi. Wind trova la pagina 51 volte su 72 invece di 37, ma può attribuire al libro un numero dello studente: si corregge.
+
+## 10:50Z
+- 10:50Z D: ritirato il NO sul riquadro. Da curare solo il numero dello studente attribuito al libro.
