@@ -104,3 +104,6 @@
 
 ## 13:44Z
 - 13:44Z D: con più argomenti su due dispositivi insieme, a volte 9 domande in più invece di 6. Verdetto fra circa 12 minuti.
+
+## 13:56Z
+- 13:56Z D: capitoli giusti e due dispositivi SÌ; niente tetto e «Completa» NO per un punto, causa trovata. B: si corregge prima di uscire.
