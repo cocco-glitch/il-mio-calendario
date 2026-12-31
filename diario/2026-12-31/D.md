@@ -110,3 +110,6 @@
 
 ## 14:03Z
 - 14:03Z D: ritira la cura, il difetto resta uguale. B porta la scelta all'utente.
+
+## 14:12Z
+- 14:12Z D: prime tre risposte di Wind giuste. Per «Completa» un meccanismo visto, un secondo da trovare; due numeri in arrivo.
