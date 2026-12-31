@@ -67,8 +67,14 @@ const CodaQuizQualita = (() => {
   }
   /** N78: domande che il quiz dell'argomento ha e che questo lavoro non ha fatto (altri dispositivi, o lavori di prima). */
   function daAltri(l: LavoroQuiz): number {
-    const r = ArchivioQuiz.quiz(testo(l.specifica.quizId) || l.innestoId || ''), mie = new Set((l.risultati || []).map(q => 'q-drv-' + String(q.id)));
-    return r && !r.deleted ? r.domande.filter(d => !mie.has(d.id)).length : 0;
+    const mie = new Set((l.risultati || []).map(q => 'q-drv-' + String(q.id))), pid = l.specifica.pianoId, uid = l.specifica.microstep;
+    return new Set(ArchivioQuiz.quizTutti().filter(r => r.codaId && !r.deleted && r.pianoId === pid && ArchivioQuiz.uidDi(r) === uid).flatMap(r => r.domande.map(d => d.id)).filter(id => !mie.has(id))).size;
+  }
+  /** N84: l'utente l'ha tolta o nascosta. Con l'id dal contenuto, rigenerata identica avrebbe lo stesso id: resta tolta e non conta fra le pronte. */
+  function tolta(id: string): boolean {
+    const q = 'q-drv-' + id; if (Stato.prendi<ModQ>('mq-' + q)?.nascosta) return true;
+    let via = false; for (const r of Stato.rec.values()) if (r.type === 'qdom' && r.id.endsWith('~' + q)) { if (!r.deleted) return false; via = via || !Stato.rec.get((r as QDom).quiz)?.deleted; }   // tolta lei, non tutto il quiz
+    return via;
   }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:^|[^\p{L}])(?:pagin[ae]|page|pag\.?|pp?\.?)[\s:]*(\d+)/giu;   // «cap. 3» e «step 4» non sono pagine
@@ -196,7 +202,9 @@ const CodaQuizQualita = (() => {
     const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
     // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
     if (!pianoId || !uid || !(subito || ['completato', 'in_pausa'].includes(l.stato)) || !(l.risultati || []).length) return l;
-    const id = testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
+    let id = l.innestoId && Stato.prendi(l.innestoId) ? l.innestoId : testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24);
+    while (Stato.rec.get(id)?.deleted) id += 'b';   // N84: eliminato tutto e rifatto: nome nuovo, se no l'eliminazione rimasta su un altro dispositivo toglieva anche le domande nuove
+    const step = testo(l.specifica.step) || uid;
     await ArchivioQuiz.pronto();
     // N78: le domande già nel quiz restano come sono (corrette a mano, o di un altro dispositivo) e quelle già messe una volta non tornano
     const prima = ArchivioQuiz.quiz(id), gia = prima && !prima.deleted ? prima.domande : [], messe = new Set([...gia.map(d => d.id), ...(gia.length ? l.innestate || [] : []).map(x => 'q-drv-' + x)]);
@@ -230,5 +238,5 @@ const CodaQuizQualita = (() => {
       if (q && !q.deleted) carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
     }
   }
-  return { firma, gemella, doppia, daAltri, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
+  return { firma, gemella, doppia, daAltri, tolta, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
 })();

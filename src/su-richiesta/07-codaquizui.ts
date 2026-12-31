@@ -99,7 +99,7 @@ const CodaQuizUI = (() => {
       const minuti = CodaQuizUI.stima(ritmo, pronte, restano, ora);
       const fermi = finito && !!pausa.length && pausa.every(l => l.stato === 'in_pausa' && !l.ultimoErrore);   // N78: fermata dall'utente, non dall'AI
       const msg = fermi ? 'In pausa: ' + pronte + ' di ' + tot + ' domande' : finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
-        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + ' unità da completare' : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
       const msg2 = fermi ? (pronte === 1 ? 'Resta 1 domanda già pronta' : 'Restano ' + pronte + ' domande già pronte') + ': «Riprendi» continua da qui.' : finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
@@ -514,14 +514,14 @@ const CodaQuizUI = (() => {
   }
   /** N78: minuti e token per `n` domande pronte, dai lavori veri di questo account (le misure stanno nei quiz della coda, gli ultimi 20); null se
    *  le domande misurate sono meno di 10. Token: solo se il fornitore li dichiara per tutte le chiamate contate. */
-  function stimaLavoro(n: number): { minuti: number; token: number; richieste: number; su: number } | null {
+  function stimaLavoro(n: number): { minuti: number; token: number; richieste: number } | null {
     let ms = 0, d = 0, tok = 0, dt = 0, c = 0;
     for (const r of ArchivioQuiz.quizTutti().filter(r => r.codaId && !r.deleted && (r.misure || []).some(m => m.ms)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20)) {
       const m = r.misure!.filter(x => x.ms), k = r.domande.length; if (!k) continue;
       d += k; c += m.length; ms += m.reduce((s, x) => s + x.ms!, 0);
       if (m.every(x => x.tokIn != null)) { dt += k; tok += m.reduce((s, x) => s + x.tokIn! + (x.tokOut || 0), 0); }
     }
-    return n > 0 && d >= 10 ? { richieste: Math.max(1, Math.round(n * c / d)), minuti: Math.max(1, Math.ceil(n * ms / d / 60000 / Math.max(1, IA.paralleli || 1))), token: dt >= 10 ? Math.round(n * tok / dt) : 0, su: d } : null;
+    return n > 0 && d >= 10 ? { richieste: Math.max(1, Math.round(n * c / d)), minuti: Math.max(1, Math.ceil(n * ms / d / 60000 / Math.max(1, IA.paralleli || 1))), token: dt >= 10 ? Math.round(n * tok / dt) : 0 } : null;
   }
   return { apri, prosegui, stima, stimaLavoro, puoPartire };
 })();

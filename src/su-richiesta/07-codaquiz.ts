@@ -19,7 +19,7 @@ interface FonteLibroQuiz {
   ultimaPagina: number;
 }
 interface InputLavoroQuiz { pagine: PaginaSorgenteQuiz[]; pagineVuote: number; fonti?: FonteLibroQuiz[]; }
-interface CheckpointLavoroQuiz { id: string; da: number; richieste: number; ottenute: number; provider: string; modello: string; salvatoIl: number; misure?: MisuraQuiz[]; cantiere?: string[]; }
+interface CheckpointLavoroQuiz { id: string; da: number; richieste: number; ottenute: number; provider: string; modello: string; salvatoIl: number; misure?: MisuraQuiz[]; cantiere?: string[]; /** N84: scartate perché l'utente le aveva tolte */ tolte?: number; }
 interface TentativoRevisioneQuiz { tentativo: number; motivi: string[]; campi: string[]; esito: string; }
 interface RevisioneDomandaQuiz { id: string; domanda: DomAI; stato: StatoQualitaDomandaQuiz; tentativi: number; motivi: string[]; pagine: number[]; cronologia?: TentativoRevisioneQuiz[]; }
 interface RapportoQualitaCodaQuiz { pronte: number; daCorreggere: number; daRivedere: number; problemiPacchetto: string[]; aggiornatoIl: number; }
@@ -28,6 +28,8 @@ interface CopertoQuiz { l?: LavoroQuiz; pronte: number; quiz?: string; }
 interface LavoroQuiz {
   /** N78: domande già messe nel quiz: «Completa» aggiunge solo le altre, così una tolta o corretta a mano non torna com'era. */
   innestate?: string[];
+  /** N84: l'id senza il dispositivo, com'era prima: la stessa richiesta su questo dispositivo riprende il suo lavoro. */
+  richiesta?: string;
   account: string;
   id: string;
   stato: StatoLavoroQuiz;
@@ -92,8 +94,9 @@ const CodaQuiz = (() => {
     if (!s || !['testo', 'pdf', 'libro_pdf', 'qcreato'].includes(s.tipo) || !String(s.id || '').trim() || !String(s.versione || '').trim()) throw new Error('sorgente della coda non valida');
     return { tipo: s.tipo, id: String(s.id).trim(), versione: String(s.versione).trim() };
   }
-  function idDeterministico(account: string, sorgente: SorgenteLavoroQuiz, specifica: Record<string, unknown>): string {
-    return 'cq-' + hash(canonico([accountPulito(account), sorgentePulita(sorgente), specifica || {}]));
+  /** N84 (31/12): `disp` = il dispositivo che crea il lavoro. Senza, due dispositivi che chiedevano la stessa cosa avevano lo stesso lavoro e si coprivano. */
+  function idDeterministico(account: string, sorgente: SorgenteLavoroQuiz, specifica: Record<string, unknown>, disp = ''): string {
+    return 'cq-' + hash(canonico([accountPulito(account), sorgentePulita(sorgente), specifica || {}, ...(disp ? [disp] : [])]));
   }
   function copiaInput(input?: InputLavoroQuiz): InputLavoroQuiz | undefined {
     if (!input) return undefined;
@@ -109,7 +112,8 @@ const CodaQuiz = (() => {
   }
   function nuovo(account: string, sorgente: SorgenteLavoroQuiz, specifica: Record<string, unknown>, ora = Date.now(), input?: InputLavoroQuiz): LavoroQuiz {
     const acc = accountPulito(account), src = sorgentePulita(sorgente), spec = specifica || {};
-    return { account: acc, id: idDeterministico(acc, src, spec), stato: 'in_coda', tentativi: 0, sorgente: src, specifica: spec,
+    const disp = src.tipo !== 'qcreato' && typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : '';   // «Crea quiz» ha già l'id del suo quiz
+    return { account: acc, id: idDeterministico(acc, src, spec, disp), ...(disp ? { richiesta: idDeterministico(acc, src, spec) } : {}), stato: 'in_coda', tentativi: 0, sorgente: src, specifica: spec,
       creatoIl: ora, aggiornatoIl: ora, prossimoTentativoIl: null, ultimoErrore: null, input: copiaInput(input), risultati: [], revisioni: [], checkpoint: [] };
   }
   /** Piano complessivo → un lavoro indipendente per microstep. La capacità del provider resta nella specifica, non cambia le quantità. */
@@ -185,8 +189,11 @@ const CodaQuiz = (() => {
   }
 
   /** Inserimento idempotente: stessa sorgente/versione/specifica nello stesso account = stesso lavoro. */
-  async function aggiungi(account: string, sorgente: SorgenteLavoroQuiz, specifica: Record<string, unknown>, ora = Date.now(), input?: InputLavoroQuiz): Promise<LavoroQuiz> {
+  /** `cerca` = no quando chi chiama ha già guardato i lavori dell'argomento (aggiungiPiano). */
+  async function aggiungi(account: string, sorgente: SorgenteLavoroQuiz, specifica: Record<string, unknown>, ora = Date.now(), input?: InputLavoroQuiz, cerca = true): Promise<LavoroQuiz> {
     const d = await db(), l = nuovo(account, sorgente, specifica, ora, input);
+    // N84: la stessa richiesta già qui, nata prima dell'id col dispositivo o quando il browser non ne conservava uno
+    if (cerca && l.richiesta) { const x = (await lista(account)).find(x => x.id !== l.id && (x.id === l.richiesta || x.richiesta === l.richiesta)); if (x) l.id = x.id; }
     return new Promise((ok, ko) => {
       const tx = d.transaction(STORE_LAVORI, 'readwrite'), st = tx.objectStore(STORE_LAVORI), rq = st.get(chiave(l.account, l.id));
       let out = l;
@@ -207,24 +214,28 @@ const CodaQuiz = (() => {
       const c = C.get(String(l.specifica.microstep)), serve = Number(l.specifica.quantita), manca = serve - (c ? c.pronte : 0);
       if (c && c.l) out.push(await amplia(account, c.l.id, c.pronte, serve, l.creatoIl));
       // N78: le domande sono arrivate da un altro dispositivo (la coda è locale, i quiz no): si fanno solo le mancanti, nello stesso quiz
-      else if (c && c.pronte) { if (manca > 0) out.push(await aggiungi(l.account, l.sorgente, { ...l.specifica, quantita: manca, quizId: c.quiz, serve, dispositivo: typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : '' }, l.creatoIl, input)); }
-      else out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input));
+      else if (c && c.pronte) { if (manca > 0) out.push(await aggiungi(l.account, l.sorgente, { ...l.specifica, quantita: manca, quizId: c.quiz, serve }, l.creatoIl, input, false)); }
+      else out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input, !(base || {}).pianoId));
     }
     return out;
   }
   /** N78: cosa c'è già per ogni argomento di un piano: il suo lavoro su questo dispositivo, il quiz salvato e quante domande sono pronte
-   *  (il numero più alto fra i due: una domanda tolta dal quiz non risulta mancante, una arrivata da un altro dispositivo conta). */
+   *  (tutte insieme, ognuna una volta: una domanda tolta dal quiz non risulta mancante, una arrivata da un altro dispositivo conta). */
   async function coperti(account: string, pianoId: string): Promise<Map<string, CopertoQuiz>> {
-    const m = new Map<string, CopertoQuiz>(); if (!pianoId) return m;
+    const m = new Map<string, CopertoQuiz>(), dom = new Map<string, Set<string>>(); if (!pianoId) return m;
+    const di = (id: string) => { let s = dom.get(id); if (!s) { dom.set(id, s = new Set()); m.set(id, { pronte: 0 }); } return s; };
+    // N84: le domande diverse di tutti i quiz dell'argomento (ce ne può essere uno per dispositivo), non quelle del quiz più lungo
     if (typeof ArchivioQuiz !== 'undefined') for (const r of ArchivioQuiz.quizTutti()) {
-      const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined, c = id ? m.get(id) : undefined;
-      if (id && r.domande.length > (c ? c.pronte : 0)) m.set(id, { pronte: r.domande.length, quiz: r.id });
+      const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined; if (!id || !r.domande.length) continue;
+      const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
     }
     for (const l of await lista(account)) {
       const id = String(l.specifica.microstep || ''); if (!id || l.specifica.pianoId !== pianoId || l.sorgente.tipo === 'qcreato' || l.specifica.studioVerifica || l.stato === 'annullato') continue;
-      const c = m.get(id), v = valideDi(l.risultati || [], l.revisioni || []);
-      if (!c || !c.l || v > valideDi(c.l.risultati || [], c.l.revisioni || [])) m.set(id, { ...c, l, pronte: Math.max(v, c ? c.pronte : 0) });
+      const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []);
+      ris.forEach(q => s.add('q-drv-' + String(q.id))); (l.revisioni || []).forEach(x => { if (x.domanda.daVerificare) s.add('q-drv-' + String(x.id)); });
+      if (!c.l || v > valideDi(c.l.risultati || [], c.l.revisioni || [])) c.l = l;
     }
+    dom.forEach((s, id) => { m.get(id)!.pronte = s.size; });
     return m;
   }
   /** N78 «Completa»: la quantità che il lavoro deve avere perché l'argomento arrivi a `serve`. Mai meno di quella che ha. */
@@ -307,7 +318,7 @@ const CodaQuiz = (() => {
         if (e.stato === 'pronta') { if (!risultati.some(q => String(q.id || '') === e.id)) risultati.push(e.domanda); }
         else revisioni.push(rev({ ...e.domanda, daVerificare: true }, 'da_rivedere', e.motivi));
       }
-      for (const x of sospese) revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));
+      for (const x of sospese) if (![...risultati, ...revisioni].some(y => y.id === x.domanda.id)) revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));   // N84: riscritta identica ha lo stesso id
       const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
       const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);   // 3 lotti di fila senza pronte: la fonte non basta
       const pieno = valide >= Math.max(1, totale);
@@ -317,7 +328,7 @@ const CodaQuiz = (() => {
       const claude = typeof claudeRuntime === 'function' && !!claudeRuntime(), giri = claude ? AUTO_GIRI_CLAUDE : AUTO_GIRI;
       const fatti = claude && cp.ottenute > 0 ? 0 : (l.autoGiri || 0);
       // 09/12 (scelta dell'utente): fermo a quiz non pieno → fino a `giri` «Rigenera» automatici prima della pausa (le sospese in archivio, conteggio da capo)
-      const auto = !pieno && fermo && fatti < giri;
+      const auto = !pieno && fermo && fatti < giri && !ultimi.every(x => x.tolte);   // N84: l'AI rifà solo domande già tolte: ci si ferma subito
       // B4: a quiz pieno le sospese avanzate non servono più (come in Crea quiz): vanno in archivio
       const storiche = pieno || auto ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
       if (pieno || auto) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
