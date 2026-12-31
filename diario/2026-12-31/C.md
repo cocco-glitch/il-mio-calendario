@@ -176,3 +176,6 @@
 
 ## 22:28Z
 - 22:28Z C: 816 prove previste, 0 senza posto. Conto vero a dito fermo. Testa domattina.
+
+## 22:38Z
+- 22:38Z C: 816 prove a confronto, quasi tutte uguali o più lunghe. A D per il giudizio; tre frasi nuove per l'utente.
