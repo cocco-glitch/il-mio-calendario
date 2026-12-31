@@ -6,7 +6,7 @@
 *{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--testo);font:1rem/1.4 A,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}h1,h2,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}svg{flex:none;display:block}small{display:block;font-size:.8125rem;line-height:1.35;color:var(--tenue)}b{font-weight:600}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}h1:focus{outline:0}
-header{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:flex-start;gap:4px;padding:10px 10px 0 4px;max-width:668px;margin:auto}header h1{flex:1;font:500 min(1.5rem,29px)/1.15 N,Georgia,serif;padding:8px 0;overflow-wrap:anywhere;hyphens:auto}
+header{display:flex;align-items:flex-start;gap:4px;padding:10px 10px 0 4px;max-width:668px;margin:auto}header h1{flex:1;font:500 min(1.5rem,29px)/1.15 N,Georgia,serif;padding:8px 0;overflow-wrap:anywhere;hyphens:auto}
 header h1.lungo{font-size:min(1.25rem,24px)}.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}.ib:active{background:var(--sup2)}
 main{max-width:668px;margin:auto;padding:0 14px calc(104px + env(safe-area-inset-bottom))}
 .stato{display:flex;align-items:center;gap:8px;min-height:44px;padding-left:2px;color:var(--tenue);font-size:.9375rem;font-weight:500}.stato span{flex:1}.stato .ib{color:var(--tenue);margin-right:-4px}
