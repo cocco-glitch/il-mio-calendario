@@ -17,3 +17,6 @@
 
 ## 10:18Z
 - 10:18Z D: sì con condizioni; 15 lezioni da almeno 3 concetti, misurati i primi 2. Numeri probabilmente domani.
+
+## 10:21Z
+- 10:20Z D: conta soprattutto Drive che si ferma a metà lavoro. B l'ha chiesto a C prima della spinta.
