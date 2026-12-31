@@ -50,3 +50,6 @@
 
 ## 12:42Z
 - 12:41Z A: bc531a35. 0 righe false su 27.856, segno sbagliato sempre respinto. In spinta.
+
+## 13:01Z
+- 13:00Z A: riga e segno sul ramo, pre-push verde. Aspetta il giudizio di D.
