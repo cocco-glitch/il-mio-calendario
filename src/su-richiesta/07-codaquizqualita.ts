@@ -223,7 +223,9 @@ const CodaQuizQualita = (() => {
       // intanto un altro dispositivo può aver scritto la stessa domanda con altre parole: stesso confronto della generazione. La doppia esce dal lavoro, così non si riprova a ogni apertura
       await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); const altre = CervelloQuiz.dellaMateria(l);
       const via = nuove.filter(q => doppia(q, CervelloQuiz.confrontabili(q, altre)) || CervelloQuiz.tolta(String(q.id))); if (via.length) l = await CodaQuiz.senza(l.account, l.id, via);
-      await innestaUnita(l);
+      // senza un quiz suo entra in quello che l'argomento ha già (di un altro dispositivo): se no ne restavano due (D, 31/12)
+      const q = l.innestoId || l.specifica.quizId ? null : ArchivioQuiz.quizTutti().filter(r => r.codaId && r.pianoId === l.specifica.pianoId && ArchivioQuiz.uidDi(r) === l.specifica.microstep && r.domande.length).map(r => r.id).sort()[0];
+      await innestaUnita(q ? { ...l, specifica: { ...l.specifica, quizId: q } } : l);
     } catch (e) { console.warn('CodaQuiz: domande ancora fuori dal quiz', e); }
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
