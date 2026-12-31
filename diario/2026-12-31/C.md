@@ -61,3 +61,6 @@
 
 ## 13:47Z
 - 13:47Z C: nessuna domanda persa, solo domande in più. Cura pronta in locale fra circa un'ora di lavoro.
+
+## 14:10Z
+- 14:10Z C: nelle sue prove le domande in più vanno a zero. Decide il numero di D.
