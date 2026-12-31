@@ -125,3 +125,6 @@
 
 ## 14:40Z
 - 14:39Z D: quattro controlli senza token, poi 18 domande nuove con Claude vero, se l'utente dice sì.
+
+## 14:59Z
+- 14:58Z D: sito giusto, aggiornamento 20 su 20 senza perdere dati. «Crea» pulita nelle prime prove. Adesso prova Wind senza token.
