@@ -19,3 +19,6 @@
 
 ## 10:31Z
 - 10:31Z C: le risposte probabilmente non si perdono, ma finiscono attaccate alle domande sbagliate. Da misurare con la funzione vera.
+
+## 10:38Z
+- 10:37Z C: scritta sopra N78, si prova appena finisce il pre-push. Orario invariato.
