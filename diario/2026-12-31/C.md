@@ -67,3 +67,6 @@
 
 ## 14:23Z
 - 14:22Z C: due correzioni pronte in locale, da provare. Escono dopo «Crea».
+
+## 14:24Z
+- 14:24Z C: la correzione poteva raddoppiare un mazzo intero. B: si rimanda. Le lezioni vanno avanti.
