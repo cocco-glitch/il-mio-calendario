@@ -102,3 +102,6 @@
 
 ## 20:20Z
 - 20:20Z F: diff intero a C. Controllo completo di N90 in corso.
+
+## 21:12Z
+- 21:12Z F: N90 provata dai tasti, comincia lo schizzo della bussola. G riprende la scala.
