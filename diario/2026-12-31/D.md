@@ -32,3 +32,6 @@
 
 ## 10:31Z
 - 10:31Z D: dieci soglie. B e D non concordano sull'ordine di uscita: lo decide la misura.
+
+## 10:33Z
+- 10:33Z D: metà delle domande coperta e metà delle risposte sulla domanda sbagliata, sempre. La prova per la cura è pronta (80 secondi).
