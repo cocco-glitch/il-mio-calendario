@@ -100,7 +100,11 @@ with sync_playwright() as pw:
       # (31/12, trovato da D) il prefisso sospeso davanti a una congiunzione non si unisce, nemmeno se la fusione è una parola del libro
       ('Radiologia', 'Figura 2.1 Immagini bi-', 'o tridimensionali del distretto', 'Nel bio di laboratorio si vedono le immagini tridimensionali.', 'Immagini bi- o tridimensionali del distretto'),
       ('Chimica', 'Figura 2.1 Il di-', 'o trisolfuro nel campione', 'Il dio antico e il trisolfuro non c’entrano fra loro.', 'Il di- o trisolfuro nel campione'),
-      ('Physics', 'Figure 2.1 The ultra-', 'and infrared bands of the source', 'The ultraand bands are not a thing; infrared is.', 'The ultra- and infrared bands of the source'))
+      ('Physics', 'Figure 2.1 The ultra-', 'and infrared bands of the source', 'The ultraand bands are not a thing; infrared is.', 'The ultra- and infrared bands of the source'),
+      # al contrario: la congiunzione dev'essere una parola intera, se no una parola vera spezzata non si cuce più
+      ('Microbiologia', 'Figura 2.1 Il micro-', 'organismo nel terreno di coltura', 'Il microorganismo cresce lentamente.', 'Il microorganismo nel terreno di coltura'),
+      ('Biochimica', 'Figura 2.1 Il co-', 'enzima della reazione descritta', 'Il coenzima si lega al sito.', 'Il coenzima della reazione descritta'),
+      ('Biology', 'Figure 2.1 The inter-', 'ordinal relations of the groups', 'The interordinal relations are unclear.', 'The interordinal relations of the groups'))
     buono = ns['pdf']; ns['pdf'] = libro
     for mat, r1, r2, testo, att in CASI:
         F = 'Figura' if r1.startswith('Figura') else 'Figure'; L = dict(IT if F == 'Figura' else EN, nome=mat, pag=[['Inizio'], [testo, r1, r2], ['Fine']], tx="Prima una cosa semplice [p. 42].\n\nEcco un punto da guardare. La %s 2.1 mostra il caso [p. 42].\n\nPoi si va avanti [p. 42]." % F)
