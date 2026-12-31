@@ -155,3 +155,6 @@
 ## 20:56Z
 - 20:55Z C: 549474a8 caricata, tutti i controlli verdi. Test completi in corso.
 - N93: logica scritta, cominciano le prove.
+
+## 21:01Z
+- 21:01Z C: la scelta regge ai ricalcoli e si annulla. Continua con le prove; N91 consegnato ad A.
