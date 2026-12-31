@@ -228,3 +228,6 @@
 
 ## 22:15Z
 - 22:14Z D: soglie ferme. Prima di «Conferma» simulazioni e revisioni che non entrano vanno dette per nome e data. A C e a E.
+
+## 22:22Z
+- 22:22Z D: va bene «52 argomenti su 239», con quattro condizioni passate a E.
