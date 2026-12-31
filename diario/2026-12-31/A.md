@@ -53,3 +53,6 @@
 
 ## 13:01Z
 - 13:00Z A: riga e segno sul ramo, pre-push verde. Aspetta il giudizio di D.
+
+## 13:06Z
+- 13:05Z A: la prova costa circa 240.000 token, non 100-200.000. Nessuna chiamata fatta.
