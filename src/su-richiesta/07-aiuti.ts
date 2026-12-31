@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, anche su concetti e capitoli di prima, e lo salvi in appunti o flashcard. Se nel libro non lo trova, la sua risposta sta a parte: «Non viene dal tuo libro». Rifà i conti e scrive sotto quelli che il libro non ha; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, anche su concetti e capitoli di prima, e lo salvi in appunti o flashcard. Se nel libro non lo trova, la sua risposta sta a parte: «Non viene dal tuo libro». Rifà i conti e scrive sotto quelli che il libro non ha; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta. Pedici e apici si vedono come sul libro.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
@@ -199,6 +199,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2027-01-01', 'Formule: nelle lezioni, nei quiz e nelle flashcard pedici e apici si vedono come sul libro (V con la A in basso, x²).', ['lezione', 'quiztipi', 'cartevoto']],
     ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
     ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
     ['2027-01-01', 'Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l\'appunto.', ['apcomandi']],
@@ -209,7 +210,6 @@ const Aiuti = (() => {
     ['2026-12-31', 'Layout nuovo, «Crea»: la giornata o un argomento del piano. Quiz e Flashcard si accendono in alto, il resto è in «Altri modi».', ['crearami']],
     ['2026-12-31', 'Quiz da un argomento: l\'app cerca il capitolo in tutti i tuoi libri, anche con le sigle. Se non è sicura, ti mostra i più vicini e sotto tutto l\'indice.', ['crea']],
     ['2026-12-31', 'Quiz dei piani: via il tetto di 200 domande in tutto. Ogni argomento ha quelle che servono; se ne ha meno, «Prepara la giornata» aggiunge solo le mancanti.', ['giornata']],
-    ['2026-12-28', 'Se la memoria è piena e una lezione audio non si salva, l\'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».', ['apstrumenti']],
     ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']]
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');

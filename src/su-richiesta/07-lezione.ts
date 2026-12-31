@@ -98,7 +98,8 @@ const Lezione = (() => {
   const NOMI: Record<LivelloLezione, string> = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
   const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
   /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
-  const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
+  const fo = (x: string) => typeof Pedici !== 'undefined' ? Pedici.nodi(x) : x;   // N82: pedici e apici veri a schermo, stesso testo per chi lo legge dalla pagina
+  const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, fo(x)) : fo(x));
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
   /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Basta per leggere una lezione già scritta. */
   const conTW = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
@@ -436,7 +437,7 @@ const Lezione = (() => {
         : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.'
         : !r.some(x => x != null) && sc.domande.some(d => ultimo(d) != null) ? 'Questa risposta non conta per la verifica: vai avanti quando vuoi.' : '';
     };
-    const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : testoNo);
+    const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : fo(testoNo));
     /** Prerequisiti deboli: concetti precedenti della lezione da studiare o da consolidare (padronanza `con:` della scheda) o tutti
      *  sbagliati qui; un tocco porta alla loro schermata (ripasso breve). */
     const prereq = (i: number): HTMLElement | null => {
@@ -472,9 +473,9 @@ const Lezione = (() => {
       const ridisegna = (fresca: boolean) => {
         box.className = 'lz-q' + (d.variante ? ' lz-variante' : '') + (fresca ? ' qz-appena' : '');
         const fatta = !!d.scelta && ultimo(d) !== undefined;
-        box.replaceChildren(h('p.lz-qt', null, d.variante ? h('span.qz-etich', null, 'Variante · ') : null, d.q), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
+        box.replaceChildren(h('p.lz-qt', null, d.variante ? h('span.qz-etich', null, 'Variante · ') : null, fo(d.q)), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
           const g = o === d.giusta, b = h('button.qz-opz-b' + (fatta ? g ? '.ok' : o === d.scelta ? '.ko' : '.spento' : ''), { type: 'button', disabled: fatta,
-            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, o));
+            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, fo(o)));
           if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
           return b;
         })));
@@ -490,7 +491,7 @@ const Lezione = (() => {
       const ridisegna = (fresca: boolean) => {
         box.className = 'lz-q qz-elabora' + (fresca ? ' qz-appena' : '');
         if (d.giudizio != null && ultimo(d) !== undefined) {
-          box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + (d.risposta || '')), h('div.qz-box', null,
+          box.replaceChildren(h('p.lz-qt', null, fo(d.q)), h('p.lz-nota', null, 'La tua risposta: ' + (d.risposta || '')), h('div.qz-box', null,
             verdetto(ultimo(d) === 1, 'Da completare'), d.giudizio ? h('p', null, d.giudizio) : null, h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false))));
           const r = ultimo(d) === 0 ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
           return;
@@ -499,7 +500,7 @@ const Lezione = (() => {
         const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q, oninput: () => { if (d.giudizio == null) { d.risposta = campo.value; segna(sc, d); } } }, d.risposta || '') as HTMLTextAreaElement;
         // L-B (21/12): nella PWA senza chiave nessuno legge la risposta: la confronti tu con quella del libro (0 token), l'esito è uguale
         const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); };
-        const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
+        const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, fo(d.q)), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
           h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false)), h('p', null, 'Ci sei?'),
           h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => tua(r, true) }, 'Ci sono'), h('button.btn.neutro', { type: 'button', onclick: () => tua(r, false) }, 'Mi manca qualcosa'))));
         const btn = h('button.btn', { type: 'button', onclick: async () => {
@@ -509,7 +510,7 @@ const Lezione = (() => {
           try { const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande'))); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; segna(sc, d); ridisegna(true); consiglia(sc); }
           catch (e) { btn.disabled = false; btn.textContent = 'Controlla'; avviso('Wind non è riuscito a leggere la risposta: ' + errore(e) + '.'); }
         } }, !IN_ARTEFATTO && !IA.unaChiave ? 'Confronta' : 'Controlla') as HTMLButtonElement;
-        box.replaceChildren(h('p.lz-qt', null, d.q), campo, btn);
+        box.replaceChildren(h('p.lz-qt', null, fo(d.q)), campo, btn);
       };
       ridisegna(false); return box;
     }
@@ -586,7 +587,7 @@ const Lezione = (() => {
     setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', chiaveLezione(lz), v.corpo), () => undefined);   // R6a
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(),
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTW(), caricaChunk('studio-verifica.js', () => typeof Pedici !== 'undefined').catch(() => 0),   // N82: senza, i pedici restano «V_A»
         caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => avviso('«Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.', 8000))]);
       const t: PagLz[] = []; let scansione = false, p: Promise<void> | null = null;
       const leggi = async (): Promise<void> => {
