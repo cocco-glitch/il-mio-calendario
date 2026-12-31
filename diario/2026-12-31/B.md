@@ -59,3 +59,6 @@
 
 ## 12:18Z
 - 12:20Z B: schizzo delle figure grandi guardato e mandato all'utente. Chiesto a F un velo più leggero.
+
+## 12:20Z
+- 12:20Z CI di 567e142f (Wind, prima della cura del taglio): 11 lavori verdi, 0 rossi.
