@@ -197,6 +197,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-31', 'Le flashcard scritte in un appunto ora risultano del suo argomento: le trovi fra i suoi materiali e nel prossimo passo.', ['apcomandi']],
     ['2026-12-31', '«Chiedi a Wind» cerca in tutto il libro; se non trova, risponde a parte: «Non viene dal tuo libro». I suoi conti: «Calcolato dall’app». Su una domanda ancora aperta dice solo la pagina da rileggere.', ['lezione']],
     ['2026-12-31', 'Layout nuovo, «Crea»: la giornata o un argomento del piano. Quiz e Flashcard si accendono in alto, il resto è in «Altri modi».', ['crearami']],
     ['2026-12-31', 'Quiz da un argomento: l\'app cerca il capitolo in tutti i tuoi libri, anche con le sigle. Se non è sicura, ti mostra i più vicini e sotto tutto l\'indice.', ['crea']],
@@ -205,7 +206,6 @@ const Aiuti = (() => {
     ['2026-12-28', 'Se una modifica non si salva, l\'avviso ora dice di non chiudere l\'app.', ['copie']],
     ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']],
     ['2026-12-27', 'Prima di cancellare i dati da qui l’app controlla che PDF, registrazioni e foto siano davvero su Drive: ricopia ciò che manca e ti dice quali PDF presi da Drive lì non ci sono più.', ['profilo', 'copie']],
-    ['2026-12-27', 'Ricalcola negli ultimi giorni prima dell’esame: le lezioni nuove restano in calendario finché c’è posto, simulazioni e revisioni non si spostano, e una lezione fatta a metà non risulta più finita.', ['ricalcola', 'pianoaltro']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

@@ -5,7 +5,7 @@
 type TipoMat = 'lez' | 'quiz' | 'carte' | 'app';
 /** Decisione di B (22/12), un significato solo per tutti: 0 = manca, 1 = iniziato o da riprendere, 2 = a posto. */
 type StatoMat = 0 | 1 | 2;
-interface Materiale { t: TipoMat; id: string; u: string; tit: string; sotto: string; quando: number; st: StatoMat; /** da fare adesso: domande in scadenza, carte dovute o mai viste, parti della lezione */ n: number; /** quiz: domande senza risposta */ mai?: number; mappa?: boolean }
+interface Materiale { t: TipoMat; id: string; u: string; tit: string; sotto: string; quando: number; st: StatoMat; /** da fare adesso: domande in scadenza, carte dovute o mai viste, parti della lezione */ n: number; /** quiz: domande senza risposta */ mai?: number; mappa?: boolean; /** un mazzo nato da un appunto */ ap?: boolean }
 interface UnitaMat { u: string; p: PkPianoAI; x: UnitaAI; v?: VocePianoAI }
 
 const Materiali = (() => {
@@ -58,7 +58,9 @@ const Materiali = (() => {
     const ap = new Map<string, string>(), ma = new Map<string, string>(), app = Appunti.tutti(), mappe = Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted);
     const vecchi = app.filter(a => !viva(a.sub) && (!a.sub && !a.subMano || !!unitaVoce(a.sub))), vecchie = mappe.some(m => !viva((m.unita || '') + '~'));
     U.forEach(z => { if (!z.v) return; for (const a of Appunti.diVoce(z.p, z.v, vecchi)) ap.set(a.id, z.u); if (vecchie) { const m = mappaUnita(z.p, z.v).m; if (m) ma.set(m.id, z.u); } });
-    for (const a of app) l.push({ t: 'app', id: a.id, u: viva(a.sub) || ap.get(a.id) || '', tit: a.titolo || '(senza titolo)', quando: a.updatedAt, n: 0, st: 2, sotto: 'appunto' + (a.mano ? ' a mano' : '') + (a.sub && !unitaVoce(a.sub) ? ' · ' + Studio.etichetta(a.sub) : '') });
+    // 31/12 (N92.a): le carte scritte in un appunto stanno nel mazzo dell'appunto: sono dell'argomento del loro appunto, anche se lo ha solo dal titolo
+    const carte = new Map(l.map(m => [m.id, m])), suo = (a: Appunto) => { const u = viva(a.sub) || ap.get(a.id) || '', m = carte.get('mz-ap-' + a.id.replace(/^ap-/, '')); if (m) { m.u ||= u; m.ap = true; } return u; };
+    for (const a of app) l.push({ t: 'app', id: a.id, u: suo(a), tit: a.titolo || '(senza titolo)', quando: a.updatedAt, n: 0, st: 2, sotto: 'appunto' + (a.mano ? ' a mano' : '') + (a.sub && !unitaVoce(a.sub) ? ' · ' + Studio.etichetta(a.sub) : '') });
     for (const m of mappe) l.push({ t: 'app', id: m.id, u: viva((m.unita || '') + '~') || ma.get(m.id) || '', tit: m.titolo || 'Mappa senza titolo', quando: m.updatedAt, n: 0, st: 2, mappa: true, sotto: 'mappa' });
     return { l: l.sort((a, b) => b.quando - a.quando), interi, u: U };
   }
