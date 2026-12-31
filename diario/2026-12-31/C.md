@@ -85,3 +85,6 @@
 
 ## 15:37Z
 - 15:37Z C: difetto già online, trovato cercando altro. Rimedio: «Elimina», poi «Genera». Cura con le lezioni da due dispositivi.
+
+## 15:54Z
+- 15:54Z C: «Annulla» poi «Genera» riparte; domande ferme in coda recuperate da sole. Nessun quiz vero a rischio trovato. Escono dopo «Crea».
