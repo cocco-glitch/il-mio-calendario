@@ -28,3 +28,6 @@
 
 ## 11:02Z
 - 11:02Z C: b71b378c, due ore prima del previsto. Pre-push in corso, poi CI e tre verdetti di D.
+
+## 11:17Z
+- 11:17Z C: i tre difetti di D sono curati, pre-push ripartito. La prova dei due dispositivi è rossa sull'app di oggi e verde sulla nuova.
