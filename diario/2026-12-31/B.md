@@ -7,3 +7,6 @@
 
 ## 10:04Z
 - UTENTE: troppe voci; quiz e flashcard selezionabili senza un riquadro a parte. A G il secondo schizzo. Testi di N78 ancora senza risposta.
+
+## 10:04Z
+- UTENTE: «sì, le scritte per le 200 domande vanno bene». C finisce, spinge con tutti i controlli, poi CI e D.
