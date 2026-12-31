@@ -84,3 +84,6 @@
 
 ## 14:59Z
 - 14:59Z A: 141d413f sul ramo, controlli completi verdi. Tocca a D, senza token.
+
+## 15:04Z
+- 15:04Z A: ff131f6f, controlli in corso, poi D ricontrolla. Nessun token.
