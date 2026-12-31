@@ -61,3 +61,6 @@
 
 ## 15:00Z
 - 15:00Z G: rosso in u188_piano_avanzate, uguale su main sotto carico. Rilanciato, fine verso le 15:25Z. Aperta N87.
+
+## 15:25Z
+- 15:25Z G: 9bcec73c, controlli locali verdi. Test completi in corso, poi D.
