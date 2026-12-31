@@ -980,7 +980,7 @@ const UnioneLz = {
     if (r.testo) delete alt[r.livello];
     if (v.altri || Object.keys(alt).length) r.altri = alt;
     if ((v.vista ?? a.vista) != null) r.vista = Math.max(v.vista || 0, a.vista || 0);   // 23/12: le parti viste crescono soltanto
-    r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande)); if (a.attesa && !r.domande.length) r.attesa ??= a.attesa;   // N79: aspettano la spiegazione
+    r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande)); if (a.attesa && !r.domande.length) r.attesa = UnioneLz.lista<DomandaLezione>([v.attesa, a.attesa].flat()).filter((d, i, l) => l.findIndex(x => x.q === d.q) === i);   // N79: aspettano la spiegazione, tutte
     return r;
   },
   /** v = copia vincente (updatedAt più alto), a = l'altra. null = niente da aggiungere a v. */

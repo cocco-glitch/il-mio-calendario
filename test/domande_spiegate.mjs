@@ -66,6 +66,12 @@ const riapri = lz => JSON.parse(JSON.stringify(lz));   // chiusa e riaperta: res
     lz.schermate[1].testo = testo2; risposte = [{ domande: [dom('Seconda schermata, giro ' + g + '?', w(lz.schermate[1], 1, 6), ['x', 'y', 'z'], fr(lz.schermate[1], 1)), dom('Una terza cosa ancora?', w(lz.schermate[1], 0, 4), ['x', 'y', 'z'], fr(lz.schermate[1], 0))] }]; await D.scrivi(lz, 1, o); lz = riapri(lz);
     const n = lz.schermate[1].domande.filter(d => d.giusta === poi.giusta || d.q === poi.q).length; if (!n) perse++; if (lz.schermate[1].attesa) doppie++; }
   t(!prima && !perse && !doppie, 'domande in attesa, 10 giri con chiusura, riapertura e sync: mostrate prima ' + prima + ', perse ' + perse + ', rimaste in attesa ' + doppie); }
+for (const k of ['fisiologia', 'economia']) {   // D, 31/12: due dispositivi scollegati, attese diverse sullo stesso concetto: si tengono tutte
+  const U = D.UnioneLz, con = (t, ...q) => { const z = { ...lez(k), type: 'lezione', updatedAt: t }; z.schermate[1].attesa = q.map(x => dom(x, 'giusta di ' + x, ['x', 'y', 'z'], '')); return z; }, qq = z => z.schermate[1].attesa.map(d => d.q).join();
+  const x = con(1, 'Prima?', 'Comune?'), y = con(2, 'Comune?', 'Seconda?'), u = U.unisci(y, x), w = U.unisci(x, y);
+  t(!!u && !!w && qq(u) === 'Comune?,Seconda?,Prima?' && qq(w) === 'Prima?,Comune?,Seconda?', k + ', due attese diverse: restano tutte, la comune una volta (' + (u ? qq(u) : 'persa') + ')');
+  const g = con(3, 'Prima?'); g.schermate[1].attesa = 'guasto'; let e = ''; try { U.unisci(x, g); e = qq(U.unisci(g, x)); } catch (z) { e = 'errore ' + z.message; } t(e === 'Prima?,Comune?', k + ': un campo guasto non ferma l’unione (' + e + ')');
+  t(!!u && !U.unisci(u, x) && !U.unisci(u, y) && !U.unisci(u, u), k + ': riunire le stesse copie non cambia più niente'); }
 { let diverse = 0, tolte = 0;   // 79-5: lezioni già fatte, 10 giri di apertura, giudizio e sync con una copia più vecchia: niente cambia, campo per campo
   for (let g = 0; g < 10; g++) { let lz = { ...lez('diritto'), type: 'lezione', updatedAt: 5 + g }; lz.schermate[0].domande = [{ ...dom('Quando si acquista la capacità giuridica?', 'con la nascita', ['mai', 'tardi', 'boh']), esiti: [1, 0], inviati: g % 3, scelta: 'mai' }, { ...dom('Che cosa permette la capacità di agire?', 'compiere da soli atti validi, come un contratto', ['nascere', 'ereditare', 'niente']), esiti: [0], scelta: 'nascere' }];
     const era = JSON.stringify(lz), copia = riapri(lz); copia.updatedAt = 1; copia.schermate[0].domande[0].esiti = [1];
