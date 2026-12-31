@@ -94,7 +94,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("[...document.querySelectorAll('.rituale button, .adesso-quiz')].every(b => b.classList.contains('btn-testo'))"), 'rituale e quiz da riprendere sono pulsanti di testo')
     ok(pg.locator('.rapido-ai svg').count() == 1 and '✨' not in pg.locator('.rapido-ai').inner_text(), 'assistente: icona del set, non ✨')
     ok(m['alto'] <= 719, 'altezza di Oggi ≤ 719 px: sta in una schermata a 360×780 (%d; prima 821)' % m['alto'])
-    ok(pg.locator('.card.adesso > .tenue.piccolo').count() == 0, 'niente in scadenza: nessuna riga di riassunto (prima «Niente in scadenza…», ripeteva «Studio libero»)')
+    ok(pg.locator('.card.adesso > .tenue.piccolo').inner_text().startswith('Dal piano di oggi: ') and pg.locator('.studia-ora').inner_text().strip() == 'Apri il piano', 'tre step di oggi da fare: «Adesso» nomina il primo (fino al 26/12 qui si aspettava «Studio libero»: attesa sbagliata, test/lezioni_da_fare.py)')
     ok(pg.locator('.adesso-testa .rituale button', has_text='Inizia la giornata').count() == 1, '«Inizia la giornata» sta nella riga del titolo di «Adesso»')
     ok(pg.evaluate("[...document.querySelectorAll('.ag-riga')].every(r => r.getBoundingClientRect().height >= 44)"), 'righe dell\'agenda più basse ma con bersaglio ≥ 44 px')
     t = pg.evaluate("[...document.querySelectorAll('.og-tessera')].map(t => t.innerText.replace(/\\s+/g, ' '))")

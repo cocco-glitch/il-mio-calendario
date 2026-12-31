@@ -63,16 +63,6 @@ const Appunti = (() => {
     if (a.mano && a.mano.im && a.mano.im.length) Allegati.alleggerisci(a.id).catch(e => console.warn('Allegati: alleggerimento rimandato', e));   // v0.57 (A14)
     return sincronizzaCarte(a);
   }
-  /**
-   * U-199: il «Richiamo finale» scritto in una sessione diventa un appunto da rileggere: uno per sessione (riscriverlo lo
-   * aggiorna), collegato al primo passo della sessione. Testo vuoto: niente appunto.
-   */
-  function daRichiamo(sessione: string, testo: string, sub?: string, titolo?: string): Appunto | null {
-    if (!testo.trim()) return null;
-    const id = 'ap-rich-' + Carte.hash(sessione), prima = Stato.prendi<Appunto>(id);
-    const a = prima && !prima.deleted ? { ...prima, testo } : nuovo({ id, titolo: titolo || 'Richiamo finale · ' + fmt(new Date(), { day: 'numeric', month: 'short' }), testo, sub, subMano: sub ? 1 : undefined });
-    salva(a); return a;
-  }
   function nuovo(extra: Partial<Appunto> = {}): Appunto { return { id: 'ap-' + uid(), type: 'appunto', updatedAt: 0, titolo: '', testo: '', creato: ymd(new Date()), ...extra }; }
   /** Domande sbagliate dei quiz dello stesso sotto-step, ancora aperte. */
   function errori(a: Appunto): Domanda[] { if (!a.sub) return []; return Domande.aperte().filter(d => { const t = d.schedaId.startsWith('sim:') ? null : trovaScheda(d.schedaId); return !!t && t.k === a.sub; }); }
@@ -216,7 +206,7 @@ const Appunti = (() => {
     const t = simili.find(([, v]) => v.k.split('~')[3] === l) || simili[0];
     return t ? { pianoId: t[0].id, voceId: t[1].k } : {};
   }
-  return { firma, sincronizzaCarte, diVoce, vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { firma, sincronizzaCarte, diVoce, vocePiano, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */

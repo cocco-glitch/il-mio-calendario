@@ -111,6 +111,15 @@ def giro(pw, build):
     pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-ordine-%s.png' % build))
     pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
 
+    # 1b (27/12, D): le etichette dell'AI arrivano, ma il conto che le usa cade: non si salva quello di prima. Riuscito il conto dopo, si salva
+    # Prima del tocco si aspetta il conto: finché non è a schermo «Conferma» non fa niente, apposta (R46), e su una macchina lenta il messaggio non arrivava mai (CI 52057702328)
+    if build == 'pwa':
+        rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)
+        pg.evaluate("() => { const o = AdattaPiano.prepara, a = window.__annota; window.cade = false; window.__annota = t => { cade = true; return a(t); }; AdattaPiano.prepara = async (...x) => { if (cade) throw Error('di prova'); return o(...x); }; }")
+        T = "document.querySelector('.foglio-testa button.forte')?.click()"; ricalcolo_pronto(pg); pg.evaluate(T); caduto = attesa(lambda: pg.locator('.ric', has_text='Non riesco a calcolare').wait_for(timeout=15000))
+        for _ in range(2): pg.wait_for_function("() => !document.querySelector('.ric-attesa, .ric-fermo')"); pg.evaluate(T)
+        pg.wait_for_function("() => !document.querySelector('.ric-fermo')"); r = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid); n = pg.locator('.ric').count(); ok(caduto and r == rev and n == 1, build + ': etichette arrivate e conto caduto: niente salvato (messaggio visto %s, rev %s → %s, fogli aperti %d)' % (caduto, rev, r, n))
+        pg.evaluate('() => { cade = false; window.__annota = t => { throw Error("chiesto due volte"); }; }'); pg.get_by_label('Ore al giorno').fill('3,5'); ricalcolo_pronto(pg)
     # 2. Ricalcola: una chiamata, etichette e logica salvate, argomenti per giorno in calo
     ricalcola(pg, pid)
     p = pg.evaluate(PIANO, pid)

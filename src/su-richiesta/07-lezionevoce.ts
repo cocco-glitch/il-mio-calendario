@@ -49,7 +49,7 @@ const LezioneVoce = (() => {
       if (d && d !== attesa) { if (d !== true) attesa = d; cur = -1; riavvia(); } else sveglia();
     });
     for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { tocco = Date.now(); }, { capture: true, signal: v.segnale });
-    const stop = () => { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); };
+    const stop = () => { if (typeof VoceStudio != 'undefined') VoceStudio.ferma(); };
 
     const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
@@ -134,7 +134,7 @@ const LezioneVoce = (() => {
     // Ultima parola (21/12, utente): quota() resta ≤ .97 e la fine di una riga si sa solo dall'onLine della riga dopo o dalla fine della
     // lettura (`finita`): lì il paragrafo appena detto si evidenzia fino all'ultima parola per 300 ms. Il paragrafo «ora», il ritardo e
     // l'anticipo restano come prima.
-    function evidenzia(el?: Element | null, finita = false): void {
+    function evidenzia(el?: Element | null, finita?: boolean): void {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic); clearTimeout(zitta);
       const parti = () => { if (c !== coda) return; H?.delete('lz-detto'); if (el) avanza(0);
@@ -153,9 +153,9 @@ const LezioneVoce = (() => {
     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
     // onLine arriva col primo suono: per non ridisegnare sulla prima sillaba si passa avanti nel silenzio tra due frasi, quando onPosition
     // (~10 al secondo, non conta il silenzio) tace da 180 ms verso la fine stimata. Se il segnale manca decide onLine.
-    const FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined, viaFig = (calma = false) => { if (!FV()?.mia) FV()?.chiudi(calma); };   // quella aperta dallo studente resta
+    const FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined, viaFig = (calma?: boolean) => FV()?.mia || FV()?.chiudi(calma);   // quella aperta dallo studente resta
     let dette: Riga[] = [], di = -1, zitta = 0, divise = false;   // divise: a frasi o con una figura; se no le righe sono i paragrafi, tenute solo per sentire il silenzio (figure in ritardo)
-    function suona(id = '', calma = false): void {
+    function suona(id = '', calma?: boolean): void {
       const j = dette.findIndex(r => r.id === id); if (j < 0) return linea(id); if (j === di) return;
       const [p, x] = id.split('.'), k = +(x || 0);
       if (calma && varco && !k && NOMINA.test(righe.find(r => r.id === p)!.text)) { linea(p); varco(); return riavvia(); }
@@ -174,7 +174,7 @@ const LezioneVoce = (() => {
       if (r?.id === e.id && dette[di + 1] && e.ms * Ascolta.ritmo() > durata * 37) zitta = setTimeout(() => { if (!fermo && suono) suona(dette[di + 1]?.id, true); }, 180);
     }
     /** La voce di Claude, presa una volta: righe, posizione e tasto audio dell'host (suono spento all'avvio dove c'è). */
-    const prendi = () => preso ??= caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async x => {
+    const prendi = () => preso ??= caricaChunk('voce-studio.js', () => typeof VoceStudio != 'undefined').then(() => VoceStudio.claude()).then(async x => {
       const t = x as Tts | null; if (!t || v.segnale.aborted) { preso = null;
         // 23/12: la voce di Claude arriva dopo i 15 s: l'ascolto acceso la prende da sé, dal paragrafo a cui si è rimasti
         if (!aspetta && claudeRuntime()) { aspetta = true; void VoceStudio.pronta?.then(() => VoceStudio.claude()).then(y => { aspetta = false; if (y && locale) void prendi(); else if (y && on && !tts && (!fermo || sola)) riprendi(); else if (manca) disegna(); }); }
@@ -246,7 +246,7 @@ const LezioneVoce = (() => {
     async function ciclo(g: number): Promise<void> {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
-      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined);
+      await caricaChunk('voce-studio.js', () => typeof VoceStudio != 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce != 'undefined').catch(() => undefined);
       if (g === giro && !tts && claudeRuntime()) { prepara = true; manca = ''; nota(); } await prendi(); prepara = false; if (g !== giro) return nota();
       // i ritagli arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
       if (NOMINA.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
@@ -278,10 +278,10 @@ const LezioneVoce = (() => {
       const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si);
       if (si) {
         lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d))); Schermo.tieni('lezione-voce', true);
-        bar.lastElementChild!.before(...pezzi); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) { lg = Leggio.monta(bar, corpo, FERMA); nota(); } }, () => undefined);
+        bar.lastElementChild!.before(...pezzi); void caricaChunk('leggio.js', () => typeof Leggio != 'undefined').then(() => { if (on && !lg) { lg = Leggio.monta(bar, corpo, FERMA); nota(); } }, () => undefined);
         mo.observe(corpo, { childList: true, subtree: true });
         // registro d'uso: la lezione conta mentre la voce parla solo dopo 3 min senza tocchi (prima conta già il tempo a schermo)
-        void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => {
+        void caricaChunk('uso.js', () => typeof Uso != 'undefined').then(() => {
           Uso.a('lz', chiave, undefined, () => !on ? null : parla && !fermo && (document.hidden || Date.now() - tocco >= 180000) ? true : 'pausa');
           Uso.a('voc', 'lezione', undefined, () => on ? parla && !fermo || 'pausa' : null);   // 23/12: in pausa `parla` resta vero (la lettura è sospesa): 20 minuti di pausa valevano 20 di studio
         }, () => undefined);

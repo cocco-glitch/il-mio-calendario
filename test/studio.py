@@ -99,7 +99,7 @@ with sync_playwright() as p:
     ok('124 voci' in pg.locator('.foglio details[data-prep=syllabus]').first.text_content(), 'copertura del syllabus nella Preparazione: 124 voci'); pg.screenshot(path='test/26-syllabus.png')
     pg.keyboard.press('Escape')
     # cache PDF: la seconda apertura non riscarica
-    r = pg.evaluate("""(async () => { let n = 0; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes('PDFX') && String(u).includes('alt=media')) n++;   /* U-051: la versione (modifiedTime) è una chiamata a parte, non un download */ return f(u, o); };
+    r = pg.evaluate("""(async () => { let n = 0; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes('PDFX') && String(u).includes('alt=media')) { n++; return Promise.resolve(new Response('%PDF-1.4 finto')); }   /* U-051: la versione (modifiedTime) è una chiamata a parte, non un download */ return f(u, o); };
       const a = await PdfCache.prendi('PDFX'); const b = await PdfCache.prendi('PDFX'); return [n, a.length === b.length && a.length > 0, await PdfCache.presente('PDFX')]; })()""")
     ok(r == [1, True, True], 'PDF scaricato una volta e poi letto dalla cache: %s' % r)
     pg.reload(); pg.wait_for_selector('.tabbar')

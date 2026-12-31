@@ -25,9 +25,10 @@ with sync_playwright() as p:
         ctx.route('https://accounts.google.com/**', gsi); ctx.route('https://www.googleapis.com/**', api); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e)))
         with pg.expect_request('https://accounts.google.com/**'): pg.goto(URL)
         pg.wait_for_selector('.tabbar'); return ctx, pg, r
+    PRONTI = "() => !!Stato.prendi('pk-piano-raffinamento')"   # i pacchetti del primo avvio: salvati dopo, farebbero partire (giustamente) un altro tentativo (CI 52086467359: 2 invece di 1)
     TORNA = "() => { Drive.stato.email = 'uno@example.com'; window.dispatchEvent(new Event('online')); }"
 
-    ctx, pg, r = pagina(True); pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='errore'); n = r['script']
+    ctx, pg, r = pagina(True); pg.wait_for_function(PRONTI); pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='errore'); n = r['script']
     pg.clock.install(); pg.evaluate("() => { for (let i = 0; i < 9; i++) Stato.salva({ id: 'tk-' + i, type: 'task', titolo: 'x', priorita: 0, fatto: false, updatedAt: Date.now() }); }"); pg.clock.run_for(4000); pg.wait_for_function(STATO, arg='errore'); pg.clock.run_for(120000)
     ok(r['script'] - n <= 1 and r['drive'] == 0, '1 senza rete: nove modifiche e due minuti = al più un tentativo (%d)' % (r['script'] - n))
     r['giu'] = False; pg.evaluate(TORNA); ok(attesa(pg.wait_for_function, STATO, arg='ok', timeout=15000) and r['drive'] > 0, '1 tornata la rete la sync riparte da sola, senza riaprire (%s)' % pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')); ok(not pg.er, '1 nessun errore di pagina %s' % pg.er[:2]); ctx.close()
@@ -46,7 +47,7 @@ with sync_playwright() as p:
         ctx.route('https://accounts.google.com/**', gsi); ctx.route('https://www.googleapis.com/**', api); pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.clock.install()
         ctx.add_init_script("window.addEventListener('unhandledrejection', e => (window.__persi ||= []).push(String(e.reason)))"); r['arriva'] = lambda k: r['appesi'][k].fulfill(body=G, content_type='text/javascript')
         with pg.expect_request('https://accounts.google.com/**'): pg.goto(URL, wait_until='commit')
-        pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => !!Stato.prendi('pk-piano-raffinamento')")   # i pacchetti del primo avvio: salvati dopo, farebbero partire (giustamente) un altro tentativo
+        pg.wait_for_selector('.tabbar'); pg.wait_for_function(PRONTI)
         pg.evaluate(TORNA); pg.wait_for_function(STATO, arg='incorso'); return ctx, pg, r
     DOVE = '() => [Drive.stato.sync, Drive.stato.messaggio]'; CHIESTE = '() => window.__chieste || []'
     def pulita(pg, m): ok(not pg.er and not pg.evaluate('() => window.__persi || []') and set(pg.evaluate(CHIESTE)) == {'none'}, '1b %s: nessun errore non gestito, nessuna finestra (%s %s)' % (m, pg.er[:2], pg.evaluate(CHIESTE)))

@@ -1,7 +1,8 @@
 # Test v0.22: banca domande + quiz nativo (Quiz Studio Q0-Q1). Serve dist/ in http locale.
-import json, os, subprocess, sys, time, glob
+import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
+import comune_quiz
 from comune import servi, chiudi_rete, ruolo_url   # U-121(R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori, chiamate = [], []
@@ -88,10 +89,9 @@ try:
         r = pg.evaluate("h => Banca.estraiDaHtml(h, 'F-1.1.1-1')", vecchio)
         assert len(r['domande']) == 2 and r['domande'][0]['o'][0] == 'Giusta' and r['domande'][1]['a'] == ['4', 'quattro'], r
         # motore nuovo con immagini
-        nuovo = open(glob.glob('/home/claude/quiz/out/3.2.9 *')[0], encoding='utf-8').read() if glob.glob('/home/claude/quiz/out/3.2.9 *') else None
-        if nuovo:
-            r = pg.evaluate("h => Banca.estraiDaHtml(h, 'C-3.2.9-1')", nuovo)
-            assert len(r['domande']) == 18 and r['domande'][0].get('img') and len(r['immagini']) == 1, (len(r['domande']), r['immagini'].keys())
+        r = pg.evaluate("h => Banca.estraiDaHtml(h, 'C-3.2.9-1')", comune_quiz.crea())   # 26/12: prima un file di una vecchia macchina, e senza questo controllo non girava
+        assert len(r['domande']) == 18 and r['domande'][0].get('img') and len(r['immagini']) == 1, (len(r['domande']), r['immagini'].keys())
+        assert [(d['q'], d['o'][0] if d['t'] == 'mcq' else d['a'][0]) for d in r['domande']] == [(d['q'], d['giusta']) for d in comune_quiz.DOMANDE], r['domande']
         # schermo stretto: niente scorrimento orizzontale
         assert pg.evaluate("document.querySelector('.qz').scrollWidth <= document.querySelector('.qz').clientWidth + 1")
         assert not errori, errori

@@ -40,9 +40,13 @@ function widgetStudiaOra(): HTMLElement {
   const btn = h('button.btn.studia-ora', { onclick: inizia }, '▶ Inizia');
   caricaMotoreStudio().then(() => setTimeout(() => {   // dopo il disegno: Oggi resta nel budget dei tempi
     if (!riassunto.isConnected) return;
-    const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto; riassunto.title = a.riassunto;
-    if (!a.minuti && !a.prova) riassunto.remove();   // 19/12: «Niente in scadenza…» non portava a nessuna azione: lo dice già «Studio libero»
-    durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti && !a.prova) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
+    const a = StudiaOraUI.adesso(), vuoto = !a.minuti && !a.prova;
+    const scrivi = (): void => {
+      riassunto.textContent = riassunto.title = a.riassunto; if (vuoto) { riassunto.remove(); btn.textContent = '▶ Studio libero'; }   // 19/12: «Niente in scadenza…» non portava a nessuna azione; una riga a 375 px (il timer parte comunque)
+      else if (a.minuti) durata.textContent = ' · ' + a.minuti + ' min';
+    };
+    // 28/12: vuoto per il motore non è «niente da fare»: le lezioni dei piani AI non passano da lì (test/lezioni_da_fare.py)
+    if (vuoto) caricaControlliSessione().then(() => SessioneStudioUI.adesso(btn, riassunto) || scrivi()).catch(scrivi); else scrivi();
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
   // 19/12 (Oggi ≤ 719 px): «Inizia/Chiudi la giornata» sta nella riga del titolo; l'intenzione del mattino resta una riga sua
   const rit = rigaRituali(), inTesta = rit?.classList.contains('rituale');

@@ -22,7 +22,9 @@ const QuizPilota = (() => {
   }
   const pillola = (n: number, nome: string) => h('span.pillola-serie', { 'data-pilota': '1', role: 'img', 'aria-label': nome + ': ' + n },
     h('span.pillola-serie-fiamma'), String(n));
-  function disegna(root: HTMLElement, s: StatoQuiz): void {
+  function disegna(root: HTMLElement, s: StatoQuiz, r: SessioneQuizRec): void {
+    // N59 (27/12): col layout a rami il risultato diventa una mappa; il pezzo si chiede alla prima domanda, così alla fine c'è già
+    if (vuoleRami()) void caricaChunk('rami.js', () => typeof Rami !== 'undefined').then(() => caricaChunk('finequiz-rami.js', () => typeof FineRami !== 'undefined')).then(() => FineRami.disegna(root, s, r.dati.domande.length), () => undefined);
     const app = root.querySelector<HTMLElement>('.qz-app'); if (!app) return;
     app.querySelectorAll('[data-pilota]').forEach(e => e.remove());
     const nascondi = s.mq === 'esame' && !s.consegnato, [ora, max] = serie(s.P);

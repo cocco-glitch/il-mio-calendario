@@ -40,15 +40,19 @@ const Proteggi = (() => {
   const n = (k: number, uno: string, piu: string) => k + ' ' + (k === 1 ? uno : piu);
   /** «2 registrazioni audio, 1 immagine» (vuoto se non c'è niente). */
   const elenco = (s: { audio: number; img: number; pdf: number }) => [s.audio ? n(s.audio, 'registrazione audio', 'registrazioni audio') : '',
-    s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? n(s.pdf, 'PDF della Biblioteca', 'PDF della Biblioteca') : ''].filter(Boolean).join(', ');
+    s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? s.pdf + ' PDF della Biblioteca' : ''].filter(Boolean).join(', ');
 
   /** 24/12: con una registrazione aperta non si cancella e non si cambia account: il resto della lezione andrebbe perso. '' = si può. */
   const registra = () => document.querySelector('.audio-orologio') ? 'Stai registrando una lezione: tocca «Fine» prima.' : '';
-  /** 25/12: anche in un'altra finestra, che si ricaricherebbe perdendo la lezione. */
+  /** 25/12: anche in un'altra finestra, che si ricaricherebbe perdendo la lezione. R54 (27/12, trovato da A): si guardano i lucchetti, che ci sono dal primo istante e cadono con la finestra;
+   *  in archivio la lezione arriva col primo blocco, dopo 10 s. Lo richiede anche Privacy.svuotaAccount, a cancellazione prenotata. Test: esci_mentre_registra.py */
   async function aperta(): Promise<string> {
-    const presa = await audioPreso();
-    return registra() || ((await registrazioni()).some(presa) ? 'Una lezione audio è ancora in corso, qui o in un’altra finestra: finiscila prima.' : '');
+    const l = (await navigator.locks?.query().catch(() => null))?.held?.map(x => x.name!);
+    return registra() || ((l ? l.some(x => x.startsWith('imc-reg-')) : (await registrazioni()).some(await audioPreso())) ? 'Una lezione audio è ancora in corso, qui o in un’altra finestra: finiscila prima.'
+      : l?.some(x => x.startsWith('imc-mem-') && !document.getElementById(x)) ? 'In un’altra finestra c’è una lezione audio non ancora salvata: salvala o chiudila lì, poi riprova.' : '');   // R71: da questa finestra si chiede, come per tutto ciò che è solo qui
   }
+  /** `aperta`, e lo dice. `s`: guarda solo questa finestra. */
+  const ferma = async (s?: boolean) => { const m = s ? registra() : await aperta(); if (m) avviso(m, 6000); return m; };
   const modifiche = (e: string) => { const m = Drive.nonSpediti(e); return m ? n(m, 'modifica', 'modifiche') : ''; };
   /** Un account diverso da `prec` sta entrando: se qualcosa del precedente esiste solo qui, si ferma (nessuna cancellazione). */
   async function cambio(prec: string): Promise<void> {
@@ -57,6 +61,7 @@ const Proteggi = (() => {
     const cosa = [modifiche(prec), elenco(await soloQui())].filter(Boolean).join(', ');
     if (cosa) throw Error('Solo su questo dispositivo ci sono cose di ' + prec + ' (' + cosa + '): cambiando account andrebbero perse. '
       + 'Rientra con ' + prec + ' per salvarle su Drive, poi cambia account; per buttarle, rientra ed esci con «Esci e cancella i dati da qui». Se non puoi più rientrare: Altro › Dati e backup › I miei dati, «Cancella i dati da qui».');
+    await Privacy.conAltrui().then(() => CopieVere.diPrima(prec));   // R49
   }
 
   /** Manda a Drive le ultime modifiche. Se una sincronizzazione è già partita la si aspetta (al massimo 2 minuti): `sincronizza` torna subito, e «in corso» sembrava «non raggiungibile». */
@@ -68,15 +73,14 @@ const Proteggi = (() => {
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
   const esci = (cancella: boolean) => esci0(cancella).catch(e => { if (e?.message !== NON_LETTO) throw e; avviso(NON_LETTO, 12000); });
   async function esci0(cancella: boolean): Promise<void> {
-    const a = cancella ? await aperta() : registra(); if (a) { avviso(a, 6000); return; }
+    if (await ferma(!cancella)) return;
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
     const manca = () => Drive.collegato ? modifiche(Drive.stato.email) : '';
     /** Tutto ciò che aspetta la rete, con un avviso solo. Torna il motivo se Drive non risponde: allora PDF e audio non si provano. */
     const manda = (i: number) => avvisoFinche((async () => {
       if (!i || manca()) await spedisci();
       const { sync, messaggio } = Drive.stato; if (!cancella || Drive.collegato && sync !== 'ok' && (sync !== 'attesa' || messaggio)) return messaggio || 'Drive non raggiungibile';   // «attesa» senza motivo = appena cambiato qualcosa: si rispedisce
-      if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
-      await caricaAudio('');   // '' = tutte, senza attese: lo chiede chi studia. Con la rete muta sono 2 minuti a registrazione
+      if (!await Privacy.conAltrui().then(() => CopieVere.sicure(), () => false)) return 'Drive non raggiungibile';   // R49: si guarda se le copie ci sono davvero, poi si copiano quelle che mancano
     })(), 'Aspetto la copia su Drive…');
     let male = await manda(0);
     if (cancella) {
@@ -86,10 +90,11 @@ const Proteggi = (() => {
       for (let i = 0; i < 6; i++) {
         if (i) male = await manda(i);
         if (male) { no(male); return; }
-        const q = await soloQui(), cosa = elenco(q);
-        if (cosa && cosa !== detto && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
-          'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
-        detto = cosa; salvaAperti(); if (manca()) continue;
+        if (await ferma()) return;   // R54: cominciata mentre si aspettava Drive; se comincia dopo la vede svuotaAccount, e qui si torna
+        const { titolo, testo: cosa } = await Privacy.conAltrui().then(() => CopieVere.resta());
+        if (cosa && cosa !== detto && await chiedi(titolo, [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }], cosa) !== 'si') return;
+        detto = cosa; if (cosa && await Privacy.conAltrui().then(() => CopieVere.cambiato(cosa))) continue;   // R49
+        salvaAperti(); if (manca()) continue;
         fermaTocchi(true);
         try { if (await Privacy.svuotaAccount(() => !manca() && !registra(), true)) { Drive.logout(); location.reload(); return; } } finally { fermaTocchi(false); }
       }
@@ -111,5 +116,5 @@ const Proteggi = (() => {
       return navigator.locks ? await navigator.locks.request('imc-audio-drive', { ifAvailable: !solo }, l => l ? giro() : 0) as number : giro();
     })().catch(e => { console.warn(e); return scaduta(e) ? -1 : 0; }).finally(() => { inCorso = null; });   // -1: Drive muto, chi esce non ricomincia
   }
-  return { get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
+  return { NON_LETTO, get inCorso() { return inCorso; }, negozio, togli, daCaricare, registra, aperta, ferma, modifiche, soloQui, elenco, cambio, esci, caricaAudio };
 })();

@@ -83,6 +83,7 @@ vm.runInContext(JS_TPDF + '\n;this.TestoPdf = TestoPdf;', sandbox);
 vm.runInContext(JS_IDX + '\n;this.IndicePagine = IndicePagine;', sandbox);
 vm.runInContext(JS + '\n;this.Neuro = Neuro;', sandbox);
 for (const [f, n] of [['promptgemini', 'promptGemini'], ['paccoquiz', 'PaccoQuiz']]) vm.runInContext(fs.readFileSync(path.join(TMP, 'out', f + '.js'), 'utf8') + '\n;this.' + n + ' = ' + n + ';', sandbox);
+vm.runInContext('this.ScriviQuiz = ScriviQuiz;', sandbox);   // 26/12: nello stesso file
 vm.runInContext(JS_PIAN + '\n;this.Pianificatore = Pianificatore;', sandbox);
 vm.runInContext(JS_MAPPA + '\n;this.MappaPiano = MappaPiano;', sandbox);
 vm.runInContext(JS_PROG + '\n;this.ProgrammaPiano = ProgrammaPiano;', sandbox);
@@ -401,9 +402,9 @@ t('JSON illeggibile → errore chiaro, nessuna eccezione', () => { const r = N.i
 // B1 scout 19/12: Crea quiz mandava al lettore JSON qualunque testo con una «[», anche le pagine del libro con «[p. N]» → «JSON non leggibile».
 // Regola sul formato, uguale per ogni libro e materia: JSON = un'apertura di struttura ([{  ["  {"  anche con virgolette tipografiche), ovunque nel testo
 t('Scout B1: sembraJson riconosce il JSON (anche dopo un preambolo o in ```json) e non i marcatori di pagina, i rimandi numerici o le {{graffe}}', () => {
-  for (const s of ['[{"q":"a","o":["x","y"]}]', '{"domande":[]}', 'Ecco le domande:\n```json\n[\n  {"q": "a"}]\n```', '[ {“q”: “a”}]', '  ["a", "b"]', sporco]) vero(N.sembraJson(s), 'JSON non visto: ' + s.slice(0, 40));
+  for (const s of ['[{"q":"a","o":["x","y"]}]', '{"domande":[]}', 'Ecco le domande:\n```json\n[\n  {"q": "a"}]\n```', '[ {“q”: “a”}]', '  ["a", "b"]', sporco]) vero(sandbox.ScriviQuiz.sembraJson(s), 'JSON non visto: ' + s.slice(0, 40));
   for (const s of ['[p. 1] La mitosi è il processo con cui una cellula si divide.\n[p. 2] Il ribosoma sintetizza le proteine.', '[p. xii] Refraction is the bending of light.',
-    'La presa della {{Bastiglia}} avviene nel 1789.', 'Inflation rose in 2022 [1], see also [2, 3].', 'L\'intervallo [0, 1] è chiuso.', 'Testo semplice senza parentesi.']) vero(!N.sembraJson(s), 'preso per JSON: ' + s.slice(0, 40));
+    'La presa della {{Bastiglia}} avviene nel 1789.', 'Inflation rose in 2022 [1], see also [2, 3].', 'L\'intervallo [0, 1] è chiuso.', 'Testo semplice senza parentesi.']) vero(!sandbox.ScriviQuiz.sembraJson(s), 'preso per JSON: ' + s.slice(0, 40));
 });
 t('deduplica con badge «Nuove: X | Già presenti saltate: Y»', () => {
   const r = N.importa(sporco, 'qc-x'), d = N.deduplica(r.domande.concat([{ q: 'QUAL È il pH  neutro??' }]), [{ q: 'Gli enzimi abbassano...' }]);
@@ -447,8 +448,8 @@ t('pacchetto .imcpack senza confidenceLog né statistiche', () => {
   eq(p.formato, 'imcpack-v1'); vero(!JSON.stringify(p).includes('confidenceLog') && !JSON.stringify(p).includes('"gen"'));
 });
 t('pipeline: bozza → pronta → verificata → bozza e copertura Bloom', () => {
-  eq([N.prossimoStato('bozza'), N.prossimoStato('pronta'), N.prossimoStato('verificata'), N.prossimoStato('boh')], ['pronta', 'verificata', 'bozza', 'pronta']);
-  const c = N.copertura([{ bloomLevel: 1 }, { bloomLevel: 3 }, { lv: 'Problema' }]); eq(c.quizBankCount, 3); eq(c.mancanti, [2, 4]); eq(c.pct, 50);
+  eq([sandbox.ScriviQuiz.prossimoStato('bozza'), sandbox.ScriviQuiz.prossimoStato('pronta'), sandbox.ScriviQuiz.prossimoStato('verificata'), sandbox.ScriviQuiz.prossimoStato('boh')], ['pronta', 'verificata', 'bozza', 'pronta']);
+  const c = sandbox.ScriviQuiz.copertura([{ bloomLevel: 1 }, { bloomLevel: 3 }, { lv: 'Problema' }]); eq(c.quizBankCount, 3); eq(c.mancanti, [2, 4]); eq(c.pct, 50);
 });
 
 console.log('\n== Regressione statica su src/ ==');
@@ -502,7 +503,7 @@ t('U-075: Neuro.importa rilegge il .imcpack (per scheda e forma universale), «e
   eq(c.domande[0].o[0], 'Dante', 'la corretta del formato Centro è quella di «esatta»');
   eq(N.formaMultipla(['A', 'B', 'C', 'D']).errore, '', '4 opzioni sono una forma valida'); vero(!!N.formaMultipla(['A', 'a']).errore, 'due opzioni uguali senza riparazione: errore');
 });
-t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts') + leggi('su-richiesta/07-quizscrivi.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia il prompt', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
+t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts') + leggi('su-richiesta/07-quizscrivi.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia il prompt', 'ScriviQuiz.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
 t('versione app 0.90.0 (R10 U-052 I3 e U-204, coda quiz che non si ferma, schermo acceso unico)', () => vero(/const VERSIONE = '0.90.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
@@ -1651,7 +1652,10 @@ await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove v
   vero(!/'📥 Importa quiz da Drive'/.test(leggi('07-studio.ts')) && /conImportaQuiz\(\(\) => ImportaQuiz\.gestisci\(\)\)/.test(leggi('07-studio.ts')), 'import solo in «Crea» (03/12) + «Sposta quiz importati» in Studio');
 });
 
-await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsiasi), formato ampliato, validatore', async () => {
+// File veri facoltativi (test/fixtures/*.json, mai nel repo). 26/12: il nome della prova dice quanti ne ha letti, così uno zero non sembra una copertura
+const FIX_VERI = path.join(path.dirname(SRC), 'test', 'fixtures');
+const reali = fs.existsSync(FIX_VERI) ? fs.readdirSync(FIX_VERI).filter(x => /quiz_e_calendario.*\.json$/i.test(x)) : [];
+await t(`v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsiasi), formato ampliato, validatore (file veri, facoltativi: letti ${reali.length})`, async () => {
   const sb = globalThis.__ID_SANDBOX; vero(!!sb, 'sandbox ImportaDrive'); if (!sb) return;
   vm.runInContext(';this.ImportaParti = ImportaParti;', sb);
   const ID = sb.ImportaDrive, IP = sb.ImportaParti;
@@ -1713,14 +1717,10 @@ await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsia
   vero(rv.bloccanti.length === 0, 'gli avvisi non bloccano');
   vero(IP.bloccantiDomanda({ domanda: 'x', opzioni: ['a', 'b', 'c'], esatta: 0 }).some(x => /3 opzioni/.test(x)), 'opzioni ≠ 4 → bloccante');
   vero(ID.traduci({ meta: { stepId: 'biologia-3.3' }, quiz: [domanda(1, 1), { ...domanda(1, 2), opzioni: ['a', 'b', 'c'] }] }, '2026-11-19').scartate === 1, 'traduci: 3 opzioni scartata');
-  // file reali (facoltativi): test/fixtures/*.json
-  const FIX = path.join(path.dirname(SRC), 'test', 'fixtures');
-  const reali = fs.existsSync(FIX) ? fs.readdirSync(FIX).filter(x => /quiz_e_calendario.*\.json$/i.test(x)) : [];
   for (const f of reali) {
-    const j = JSON.parse(fs.readFileSync(path.join(FIX, f), 'utf8')), tr2 = ID.traduci(j, '2026-11-19');
+    const j = JSON.parse(fs.readFileSync(path.join(FIX_VERI, f), 'utf8')), tr2 = ID.traduci(j, '2026-11-19');
     vero(tr2.domande > 0 && /^B\d/.test(tr2.k), 'reale ' + f + ': ' + tr2.k + ' · ' + tr2.domande + ' domande, ' + tr2.scartate + ' scartate');
   }
-  if (!reali.length) console.log('    (nessun file reale in test/fixtures: saltati)');
 });
 
 await t('v0.59.2: DiagnosiQuiz — lettura chat, controlli, auto-fix, patch, prompt di correzione, piano', async () => {

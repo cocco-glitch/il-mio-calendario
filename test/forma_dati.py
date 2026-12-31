@@ -5,6 +5,7 @@
 - E: ciò che la versione di prima leggeva si legge ancora (numeri al posto del testo, una voce rotta in un piano), e su disco, Drive e backup resta l'originale.
 - F: la versione da parte ha la sua chiave sul disco; due salvataggi insieme, uno buono e uno rotto; campi ignorati detti e mai persi; 350 record da parte.
 - D: i dati sani non cambiano di una virgola.
+- PARTE=2 (forma_rami.py): il punto A col layout nuovo acceso, dentro i suoi livelli. Lì una schermata che cade non dà errore in pagina: torna quella di prima sotto la barra nuova.
 Uso: python3 test/forma_dati.py"""
 import glob, json, os, re
 from playwright.sync_api import sync_playwright
@@ -15,7 +16,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 SPIA = """() => { const E = window.__E = [], r = Registro.errore, dove = e => String(e && e.stack || '').split('\\n').slice(1, 3).map(s => (s.match(/at (\\S+)/) || [])[1]).join('<');
-  Registro.errore = (d, e, ...x) => { if (d !== 'dati') E.push(d + ': ' + ((e && e.message) || e) + ' ' + dove(e)); return r(d, e, ...x); };
+  Registro.errore = (d, e, ...x) => { if (d !== 'dati' && d !== 'materiali') E.push(d + ': ' + ((e && e.message) || e) + ' ' + dove(e)); return r(d, e, ...x); };
   addEventListener('error', e => E.push('pagina: ' + e.message + ' ' + dove(e.error))); addEventListener('unhandledrejection', e => E.push('promessa: ' + (e.reason && e.reason.message || e.reason))); }"""
 # tutte le copie rovinate insieme ai dati sani: `modo` = come si rovina ogni campo, a ogni profondità
 GIRO = """async ([base, modo]) => { const E = window.__E; E.length = 0; document.querySelectorAll('.foglio-sfondo,.aiuto').forEach(x => x.remove()); const cp = x => JSON.parse(JSON.stringify(x)), VAL = { nullo: null, numero: 7, testo: 'zz', lista: [null, 7], vuota: [], oggetto: { x: 1 } }, l = cp(base); let n = 0;
@@ -25,6 +26,35 @@ GIRO = """async ([base, modo]) => { const E = window.__E; E.length = 0; document
   for (const [s, v] of viste) { const i = E.length; try { if (s === 'cal') vai('cal', v); else if (s === 'studio') vaiStudio(v); else { if (s === 'altro') UI.altroSez = v || null; if (s === 'progressi') UI.progVista = v; vai(s); } } catch (e) { E.push('getta: ' + e.message + ' ' + String(e.stack).split('\\n')[1]); }
     for (let k = 0; k < 2; k++) await new Promise(r => requestAnimationFrame(() => setTimeout(r))); for (let j = i; j < E.length; j++) E[j] = s + '/' + (v || '') + ' ' + E[j]; }
   return [n, [...new Set(E)]]; }"""
+# 27/12 (D, N59): lo stesso giro col layout nuovo. Ogni area, ogni suo livello, ogni giorno, ogni attività coi suoi materiali; e ogni volta dev'essere rimasto il layout nuovo
+RAMI = os.environ.get('PARTE') == '2'
+GIRO_RAMI = GIRO[:GIRO.index('const viste = [')] + """const cose = {}, due = async () => { for (let k = 0; k < 2; k++) await new Promise(r => requestAnimationFrame(() => setTimeout(r))); }, SU = () => { localStorage.setItem('imc-rami', '1'); localStorage.removeItem('imc-rami-su'); };
+  // com'erano prima di aprire qualcosa, in memoria e sul disco: guardare non deve correggere né riscrivere niente
+  const ID = new Set(l.map(r => r.id)), foto = async () => { await Stato.scritto(); return [Stato.esportaTutto(), await DB.apri()].map(x => JSON.stringify(x.filter(r => (ID.has(r.id) || r.type === 'parte') && r.type !== 'impostazioni').sort((a, b) => a.id < b.id ? -1 : 1))); }, era = await foto();
+  const visto = async (nome, f, tipo = nome) => { SU(); const i = E.length; try { f(); } catch (e) { E.push('getta: ' + e.message + ' ' + String(e.stack).split('\\n')[1]); } await due(); cose[tipo] = (cose[tipo] || 0) + 1;
+    if (!document.querySelector('.rm-ing') || !document.querySelector('main .rm, main .rm-bi')) E.push('è tornata la schermata di prima'); for (let j = i; j < E.length; j++) E[j] = nome + ' ' + E[j]; };
+  const liv = (s, id, tipo) => visto(s + ' › ' + id, () => { UI.scheda = s; RamiPezzi.metti(s, id ? [id] : []); if (s === 'studio') { UI.studioVista = 'piano'; UI.pianoScorso = true; UI.studioSub = null; } disegna(); }, tipo);
+  // senza disegnare la pagina intera: le attività sono centinaia. Un livello che non c'è è null, uno che cade è un errore
+  const muto = (tipo, nome, f) => { cose[tipo] = (cose[tipo] || 0) + 1; try { const l = f(); if (l) RamiPezzi.pagina(l, ['Prova']); } catch (e) { E.push(nome + ' getta: ' + e.message + ' ' + String(e.stack).split('\\n').slice(1, 4).map(s => (s.match(/at (\\S+)/) || [])[1]).join('<')); } };
+  for (const l of ['', 'adesso', 'oggi', 'esame', 'scaduti', 'indietro', 'ripassi']) await liv('oggi', l);
+  for (const l of ['', 'piano', 'tutto', 'ricalcola', 'comevai', 'gestisci', 'materie', 'ripassa', 'materiali', 'crea', 't|lez', 't|']) await liv('studio', l);
+  for (const v of ['mese', 'settimana']) await visto('cal › ' + v, () => { RamiPezzi.metti('cal', []); vai('cal', v); });
+  await visto('cal › Da fare', () => [...document.querySelectorAll('main [role=tab]')].find(b => b.textContent === 'Da fare').click());
+  for (const t of ['Scaduti', 'Oggi', 'Prossimi', 'Senza data', 'fatti']) await visto('cal › ' + t, () => document.querySelector('main [data-v="' + t + '"]')?.click());
+  await visto('cal › giornata', () => { RamiPezzi.metti('cal', []); vai('cal', 'mese'); RamiGiorno.azzera(); RamiPezzi.apri('giornata')(); });
+  await liv('wind', ''); for (const l of ['', 'asp', 'dati', 'cal', 'studio', 'ai']) await liv('altro', l);
+  // con un libro rovinato la Biblioteca non si monta in nessuno dei due layout (07-cartelle.ts, 07-bibliotecapagina.ts): qui si guarda coi dati sani, la cura è dopo l'11/01 (FORMA_REC)
+  if (!modo) await visto('biblioteca', () => vai('biblioteca')); if (!modo) for (const v of ['libri', 'recenti', 'preferiti']) { await visto('biblioteca › ' + v, () => document.querySelector('main [data-v="v|' + v + '"]')?.click()); document.querySelector('.testata button')?.click(); await due(); }
+  SU(); UI.scheda = 'studio'; RamiPezzi.metti('studio', []); const giorni = new Set([-1, 0, 1, 2, 3, 7].map(n => ymd(piuGiorni(oggi(), n)))), viste = RamiVoci.tutte();
+  for (const x of viste) { let d; try { d = RamiVoci.data(x); } catch (_) { continue; } if (giorni.size < 40) giorni.add(d); }
+  for (const d of giorni) muto('giorni', 'giorno ' + d, () => { RamiGiorno.azzera(d); const g = RamiGiorno.giorno(d); for (const x of [...g.l, ...g.altre]) RamiPezzi.blocco(RamiVoci.bVoce(x)); return RamiGiorno.livello({ titolo: 'Studio', impegni: RamiGiorno.impegni }); });
+  for (const x of viste) { const id = RamiVoci.chiave(x); muto('attività', id, () => { const z = RamiVoci.dentro(id); z?.altre(); return RamiVoci.livello(id); }); }
+  for (const x of viste.filter(x => PianiAI.eAI(x.p)).slice(0, 60)) for (const t of ['lez', 'quiz', 'carte', 'app', 'map']) muto('materiali', t + ' ' + RamiVoci.chiave(x), () => RamiVoci.livello('m|' + t + '|' + RamiVoci.chiave(x)));
+  for (const p of Studio.pkPiani()) muto('piani', 'gp ' + p.id, () => RamiStudio.livello('gp|' + p.id)); for (const m of materieStudiate()) for (const k of ['mt|', 'mf|']) muto('materie', k + m, () => RamiStudio.livello(k + m));
+  RamiGiorno.azzera(); (await foto()).forEach((x, i) => { if (x !== era[i]) E.push((i ? 'sul disco' : 'in memoria') + ' un record è cambiato solo guardando'); }); if (era[1].length < 1000) E.push('sul disco non c’è niente da confrontare');
+  return [n, [...new Set(E)], cose, era[1].length]; }"""
+PEZZI = """async () => { const c = (f, si) => caricaChunk(f, si); await c('aiuti.js', () => typeof Aiuti !== 'undefined'); await c('mascotte.js', () => typeof Mascotte !== 'undefined'); await c('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined'); await c('rami-voci.js', () => typeof RamiGiorno !== 'undefined');
+  await caricaControlliSessione(); await c('home-nuova.js', () => typeof RamiHome !== 'undefined'); await c('studio-rami.js', () => typeof RamiStudio !== 'undefined'); await c('calendario-rami.js', () => typeof RamiCalendario !== 'undefined'); await c('wind-rami.js', () => typeof RamiWind !== 'undefined'); await c('impostazioni-rami.js', () => typeof RamiImpostazioni !== 'undefined'); vai('biblioteca'); }"""
 def campi_mancanti():
     """24/12: ogni campo dichiarato in «interface … extends Rec» sta in almeno un record di forma_base.js. Un campo che non c'è non si può rovinare, e il difetto resta nascosto (il «piano» di una lezione, trovato da D)."""
     src = '\n'.join(open(f, encoding='utf8').read() for f in sorted(glob.glob(os.path.join(QUI, '..', 'src', '**', '*.ts'), recursive=True))); base = open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read(); fuori = []; tipi = 0
@@ -51,13 +81,16 @@ with sync_playwright() as p:
     n, f = campi_mancanti(); ok(n > 20 and not f, 'il campione ha tutti i campi dei %d tipi di record; mancano %s' % (n, f))
     b = p.chromium.launch()
     def apri(ctx=None):
-        c = ctx or b.new_context(viewport={'width': 390, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', accept_downloads=True); c.route('https://**/*', lambda r: r.abort()); g = c.new_page(); g.set_default_timeout(20000); g.goto(URL); g.wait_for_selector('.tabbar'); return g
+        c = ctx or b.new_context(viewport={'width': 390, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', accept_downloads=True); c.route('https://**/*', lambda r: r.abort()); RAMI and c.add_init_script("localStorage.setItem('imc-rami', '1')"); g = c.new_page(); g.set_default_timeout(20000); g.goto(URL); g.wait_for_selector('.tabbar'); return g
     print('A · ogni campo rovinato'); tot = 0
     for modo in ('', 'manca', 'nullo', 'numero', 'testo', 'lista', 'vuota', 'oggetto'):
-        g = apri(); g.evaluate("async () => { await caricaMotoreStudio(); await caricaStrumentiQuiz(); await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); }"); g.evaluate(SPIA); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read())
+        g = apri(); g.evaluate("async () => { await caricaMotoreStudio(); await caricaStrumentiQuiz(); await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); }"); RAMI and g.evaluate(PEZZI); g.evaluate(SPIA); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read())
         if not modo: print('     ', len(recs), 'tipi e record sani')
-        n, e = g.evaluate(GIRO, [recs, modo]); tot += n; ok(not e, '%s: %d copie, nessuna schermata cade %s' % (modo or 'dati sani', n, e[:4])); g.context.close()
+        n, e, *cose = g.evaluate(GIRO_RAMI if RAMI else GIRO, [recs, modo]); tot += n; ok(not e, '%s: %d copie, nessuna schermata cade%s %s' % (modo or 'dati sani', n, ', e sul disco %d KB identici' % (cose[1] // 1024) if RAMI else '', e[:4]))
+        if RAMI and not modo: ok(all(cose[0].get(k, 0) > 1 for k in ('giorni', 'attività', 'materiali', 'piani', 'materie')), 'il giro è entrato davvero nei livelli: %s' % {k: v for k, v in cose[0].items() if v > 1})
+        g.context.close()
     print('     ', tot, 'record rovinati')
+    if RAMI: print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err))); raise SystemExit(1 if err else 0)
     g = apri(); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read()); ai = next(r for r in recs if r['id'] == 'pk-ai')
     def senza(*via):
         r = json.loads(json.dumps(ai)); o = r['contenuto']

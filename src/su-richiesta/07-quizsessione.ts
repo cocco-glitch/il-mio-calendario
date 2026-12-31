@@ -249,7 +249,7 @@ const SessioneQuiz = (() => {
       const s = ctx.leggi();
       const fatte = s.P.filter(risposta).length; applica();
       // D3: il pilota decora dopo il disegno (la promessa arriva a disegno finito, anche sul risultato). 19/12: sempre, niente più aspetto classico
-      if (root) caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()), () => undefined);
+      if (root) caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi(), r), () => undefined);
       if (risposte >= 0 && fatte > risposte && pref.vibra && !s.finito) try { navigator.vibrate?.(12); } catch (_) { /* non supportata */ }
       // 11/12 notte, variante L blocco 3: dopo una risposta il fumetto su «Perché ho sbagliato»; Aiuti.uno salta se il tasto non c'è (risposta giusta) o se è già visto
       if (risposte >= 0 && fatte > risposte) aiuto('perche');

@@ -495,7 +495,7 @@ const PdfCache = (() => {
   /** Istante d'uso strettamente crescente: due PDF salvati nello stesso millisecondo non hanno più lo stesso posto nell'ordine LRU. */
   const adesso = (u: Record<string, number>) => Math.max(Date.now(), ...Object.values(u).map(x => x + 1));
   // ---------- N54: pezzi. Stessa cache e chiave «id@versione#n», così Privacy, liberaCache ed «Esci» li riconoscono anche nelle versioni vecchie dell'app; «#ok» = finito, con la grandezza ----------
-  const opz = { soglia: 20e6 }, nomi = async (c: Cache) => new Set((await c.keys()).map(r => r.url));
+  const opz = { soglia: 20e6, guarda: false }, nomi = async (c: Cache) => new Set((await c.keys()).map(r => r.url));
   /** Toglie un PDF, intero o a pezzi. */
   async function togli(c: Cache, k: string): Promise<void> { await c.delete(url(k)); for (const x of await nomi(c)) if (x.startsWith(url(k) + '%23')) await c.delete(x); }
   /** Grandezza di un PDF a pezzi, 0 se non è finito o se il sistema ne ha buttato via anche uno solo: non si apre monco. */
@@ -512,7 +512,20 @@ const PdfCache = (() => {
   async function entrato(c: Cache, id: string, k: string, nuda = false): Promise<void> {
     let u = uso(); u[k] = adesso(u); segna(u);
     for (const v of Object.keys(u)) if (v !== k && (nuda && v === id || v.startsWith(id + '@'))) await via(c, v);
-    u = uso(); for (const v of Object.keys(u).filter(x => !x.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) await via(c, v);
+    void sfoltisci(c);
+  }
+  /** I PDF di Drive oltre il tetto, dal più usato. */
+  const oltre = () => { const u = uso(); return Object.keys(u).filter(x => !x.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX); };
+  /** 27/12 (R55): uscivano senza guardare se l'originale c'è ancora, e chi l'aveva eliminato da Drive perdeva l'ultima copia. Esce solo ciò che Drive dice di avere, scaricabile, fuori dal cestino e uguale a questa copia (stessa data, o impronta per i PDF delle fonti; dentro Claude basta che ci sia, i blocchi dei libri grandi portano la data del libro); con qualunque altra
+   *  risposta resta, e si riguarda al prossimo PDF che entra. Un giro alla volta, senza far aspettare chi apre. Nell'artefatto risponde Artefatto.drive. Test: test/pdf_originale.py */
+  async function sfoltisci(c: Cache): Promise<void> {
+    if (opz.guarda) return; opz.guarda = true;
+    const visti = new Set<string>();   // anche chi diventa di troppo durante il giro
+    for (let v; v = oltre().find(x => !visti.has(x));) {
+      visti.add(v); const [id, versione] = v.split('@'), f = await campi(id, 'trashed,modifiedTime,sha256Checksum,capabilities/canDownload');
+      if (f.trashed === false && f.capabilities?.canDownload !== false && (IN_ARTEFATTO || versione && [f.modifiedTime, f.sha256Checksum].includes(versione))) await (fila = fila.then(() => oltre().includes(v!) ? via(c, v!) : undefined).catch(() => undefined));   // riaperto intanto: resta. Una cancellazione che cade non ferma la fila
+    }
+    opz.guarda = false;
   }
   /** U-003: chiede al browser di non cancellare da solo la cache quando lo spazio scarseggia. */
   function proteggi(): void { try { const sm = navigator.storage as StorageManager | undefined; if (sm && sm.persist) void sm.persisted().then(p => p || sm.persist()); } catch (_) { /* non supportato */ } }
@@ -529,12 +542,14 @@ const PdfCache = (() => {
   /** U-051: versione di un PDF di Drive = il suo modifiedTime (una chiamata leggera, ricordata per la sessione); senza rete
    *  o senza accesso, l'ultima versione già in cache. Così lettore, Biblioteca, quiz e fonti usano una sola chiave. */
   const versioni = new Map<string, string>();
-  /** La data del file adesso, chiesta a Drive; '' se non risponde. */
-  const dataDrive = async (id: string): Promise<string> => { try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'); return r.ok && (await r.json()).modifiedTime || ''; } catch (_) { return ''; /* offline o senza accesso */ } };
+  /** Un campo del file adesso, chiesto a Drive; '' se non risponde o non lo dice (offline, senza accesso, eliminato). */
+  const campi = async (id: string, k: string): Promise<any> => { try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + k); return r.ok ? await r.json() : {}; } catch (_) { return {}; } };
+  const dataDrive = async (id: string): Promise<string> => (await campi(id, 'modifiedTime')).modifiedTime || '';
   async function versioneDrive(id: string, u: Record<string, number>, rete: boolean): Promise<string | undefined> {
     if (versioni.has(id)) return versioni.get(id);
     const d = rete && await dataDrive(id); if (d) { versioni.set(id, d); return d; }
-    const k = Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])[0], v = k ? k.slice(id.length + 1) : undefined;
+    let v: string | undefined;   // la più recente che sia intera: quella nuova può essere rimasta a metà, e la vecchia è ancora lì (R55)
+    for (const k of Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])) if (await presente(k)) { v = k.slice(id.length + 1); break; }
     if (rete && v !== undefined) versioni.set(id, v);   // metadati non disponibili: una volta per sessione, non a ogni apertura
     return v;
   }
@@ -593,7 +608,7 @@ const PdfCache = (() => {
       const buf = new Uint8Array(spezza ? PEZZO_PDF : 0); let n = 0;
       const metti = async () => { await c!.put(url(k + '#' + j++), new Response(buf.slice(0, n), { headers: { 'x-data': data } })).catch(e => { throw Object.assign(new Error('memoria piena'), { piena: e }); }); n = 0; vivo(); };
       if (spezza && !data && sorg === id) data = await dataDrive(id);
-      if (spezza) await registra(c!, id, k, async () => { await c!.delete(url(k + '#ok')); });
+      if (spezza) { usato(); await c!.delete(url(k + '#ok')); }   // nel registro da subito; la versione di prima esce solo a scarico finito
       // l'impronta si calcola mentre i pezzi arrivano (quelli già in cache si rileggono): rileggere tutto alla fine costava 2 s per 160 MB
       let x: ReadableStreamDefaultController<Uint8Array>; const suo = id.startsWith('locale-'), imp = suo && spezza ? impronta(new ReadableStream({ start(y) { x = y; } }), tot) : null; imp?.catch(() => undefined);
       const conta = async (v: Uint8Array) => { if (!imp) return; x.enqueue(v); while (x.desiredSize! < -8) await new Promise(ok => setTimeout(ok, 5)); };   // la rete più veloce del calcolo non riempie la memoria
@@ -612,12 +627,20 @@ const PdfCache = (() => {
       // 24/12: l'id di un PDF del dispositivo è la sua impronta: una copia che non torna è di un altro file (la versione di prima). Non si apre al suo posto e non entra in cache col suo nome
       if (imp) x!.close();
       if (suo && await (imp || impronta(new ReadableStream({ start(x) { for (const p of pezzi) x.enqueue(p); x.close(); } }), fatti)) !== id.slice(7)) { if (pdf) await togli(c!, k); throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.'); }
+      const tutto = new Uint8Array(pdf ? 0 : fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
+      // 27/12 (R55, criteri di A): l'originale su Drive è stato svuotato o sovrascritto. Non si salva al posto della copia buona: si apre quella. %PDF può stare nei primi 1.024 byte
+      // Non per i blocchi di un libro grande dentro Claude (PdfPezzi: byte grezzi, chiesti con la data del libro)
+      if (!suo && (!IN_ARTEFATTO || chiesta === undefined) && !new TextDecoder().decode(pdf ? await pdf.byte(0, 1024) : tutto.subarray(0, 1024)).includes('%PDF')) {
+        if (pdf) await via(c!, k);
+        versioni.delete(id); const v = chiesta === undefined && await versioneDrive(id, uso(), false), x = v && await prendi0(id, avanz, v, true).catch(() => null);
+        if (!x) throw new Error('Il file su Drive non è un PDF leggibile.');
+        avviso('Il file su Drive è vuoto o rovinato: apro la copia salvata qui.', 8000); return x;
+      }
       if (pdf) { await registra(c!, id, k, () => c!.put(url(k + '#ok'), new Response(String(fatti)))); return pdf; }
-      const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
       if (c) await registra(c, id, k, () => c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } })));
       return tutto;
     } catch (e) {
-      const piena = (e as { piena?: unknown })?.piena; if (!piena) throw e;
+      const piena = (e as { piena?: unknown })?.piena; if (!piena) { versioni.delete(id); throw e; }   // scarico caduto: la data nuova non vale per la sessione, senza rete si apre la versione che c'è (A)
       ab.abort(); await togli(c!, k); segnalaPiena(piena, 'il PDF scaricato'); return prendi(id, avanz, versione, soloLocale, true);   // senza spazio: intero, senza salvarlo
     } finally { clearTimeout(t); }
   }

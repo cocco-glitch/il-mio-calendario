@@ -127,9 +127,22 @@ function vistaGuasta(e: unknown, l: Rec[] = [], insieme = false): HTMLElement {
       h('button.btn.neutro', { onclick: apriProblemi }, 'Segnala il problema'))));
 }
 let disegnata = false;   // la prima schermata di questa apertura c'è già stata
+/** N59 (26/12): il layout a rami (rami.js), acceso solo su questo dispositivo. Rami.vista() dà null dove non c'è ancora: resta la vista di sempre. */
+const vuoleRami = () => { try { return localStorage.getItem('imc-rami') === '1'; } catch (_) { return false; } };
+const rami = () => vuoleRami() && typeof Rami !== 'undefined' ? Rami : null;
+/** C4 (27/12, D): se il layout nuovo cade si torna da soli a quello di prima, senza toccare i dati. Un errore lo spegne subito (conRami). Un blocco o una pagina vuota non danno
+ *  errori: all'avvio si conta, e il conto si azzera appena l'app è viva (ramiVivi); due avvii di fila senza, e il terzo parte spento. */
+const conRami = <T>(f: (r: typeof Rami) => T): T | null => { const r = rami(); try { return r && f(r); } catch (e) { spegniRami(e); setTimeout(disegna); return null; } };
+function spegniRami(e: unknown): void {
+  localStorage.removeItem('imc-rami'); localStorage.removeItem('imc-rami-su'); Registro.errore('vista', e);
+  avviso('Il nuovo layout si è fermato: è tornato quello di prima. Cambia solo l’aspetto, non i dati. Si riaccende da Altro › Aspetto › Barra e vista iniziale.', 0);
+}
+/** Viva = la barra si vede. Chi la mette via (`via`) prima del disegno, o senza sbloccarla (06-blocco.ts), ha solo chiuso in fretta: una pagina bloccata quell'evento non lo riceve. */
+const ramiVivi = (via?: unknown) => { if (via && !disegnata || document.querySelector<HTMLElement>('.tabbar button')?.offsetHeight) localStorage.removeItem('imc-rami-su'); };
+const chiaveVista = () => UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') + (conRami(r => r.dove()) || '');
 /** La schermata della sezione aperta. */
-const vistaDi = (): HTMLElement => UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
-    : UI.scheda === 'progressi' ? vistaNuova(() => StudioNuovo.progressi()) : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro();
+const vistaDi = (): HTMLElement => conRami(r => r.vista()) || (UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
+    : UI.scheda === 'progressi' ? vistaNuova(() => StudioNuovo.progressi()) : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro());
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
 /** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,
  *  sincronizzazione). Se in quel momento si scriveva in un campo, il campo veniva sostituito: fuoco perso e tasti successivi nel vuoto.
@@ -217,7 +230,7 @@ function disegna(): void {
   const scrollGriglia = vecchiaGriglia ? vecchiaGriglia.scrollTop : -1;
   const vecchioMain = app.querySelector('main');
   const scrollMain = vecchioMain ? vecchioMain.scrollTop : 0;
-  const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === UI.scheda + (UI.scheda === 'cal' ? UI.vista : '');
+  const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === chiaveVista();
   // 22/12: le letture dello scorrimento stanno PRIMA dei data-* sulla radice: dopo, scrollTop ricalcolava lo stile di tutta la pagina vecchia, da buttare
   document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
   // R13 A (13/12, utente): fase dell'esame più vicino per lo sfondo (ultime 2 settimane: tinta; oggi o domani: senza puntini)
@@ -242,7 +255,7 @@ function disegna(): void {
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
-  const schede: [Scheda, string, string][] = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
+  const schede: [Scheda, string, string][] = conRami(r => r.barra()) || [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
   const nascoste = (imp().tabNascoste || []).filter(s => !nuova || s !== 'studio');   // gli appunti stanno in Studio: non si nasconde
   const inAltro = UI.scheda === 'task';
   const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
@@ -258,7 +271,7 @@ function disegna(): void {
   const giornoNuovo = () => UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;   // letto al tocco, non al disegno (22/12: dopo mezzanotte proponeva ieri)
   const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo());
 
-  const main = h('main' + (stessaScheda ? '' : '.entra'), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
+  const main = h('main' + (stessaScheda ? '' : '.entra'), { 'data-scheda': chiaveVista() }, vista);
   svuota(app);
   aggiungi(app, [
     h('header.testata', null,
@@ -277,6 +290,7 @@ function disegna(): void {
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' || UI.scheda === 'progressi' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'),
   ]);
 
+  conRami(r => r.dopo(app));
   if (!stessaScheda && fuoco && fuoco.zona === '.tabbar') ripristinaFuoco(app, fuoco);   // 09/12: cambiata sezione dalla barra con la tastiera, il fuoco resta sulla scheda
   if (stessaScheda) {
     ripristinaFuoco(app, fuoco);
@@ -463,6 +477,11 @@ async function avvia(): Promise<void> {
   if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
   CopieLocali.avvia();   // P0-5 audit 17/12: copia giornaliera dei dati su questo dispositivo, anche senza Drive
   applicaTema();
+  if (vuoleRami()) {
+    const n = localStorage.getItem('imc-rami-su') || '';
+    if (n === '11') spegniRami('due avvii a vuoto'); else { localStorage.setItem('imc-rami-su', n + 1); setTimeout(ramiVivi, 5000); document.addEventListener('visibilitychange', ramiVivi); }
+  }
+  if (vuoleRami()) await Promise.race([caricaChunk('rami.js', () => typeof Rami !== 'undefined').then(() => disegnata && disegnaDaDati(), () => 0), new Promise(ok => setTimeout(ok, 1500))]);
   const v = imp().vistaIniziale;
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
   document.addEventListener('input', e => { if ((e.target as Element).closest?.('main')) ultimoTasto = Date.now(); }, true);   // U-020
@@ -577,6 +596,7 @@ const Aggiornamento = (() => {
     if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
   }
   function puntino(): void {
+    const r = rami(); if (r) return r.punto();
     const tab = Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
     const ico = tab && tab.querySelector('.tab-ico');
     if (ico && !ico.querySelector('.punto-agg, .badge')) ico.appendChild(h('span.punto-agg', { title: 'Aggiornamento pronto' }));

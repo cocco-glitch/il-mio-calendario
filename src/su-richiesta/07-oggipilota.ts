@@ -39,8 +39,8 @@ const OggiPilota = (() => {
       if (UI.scheda === 'cal' || UI.scheda === 'studio' && vistaStudioBase() === 'piano') void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main), () => undefined);
       // D5.6: Studio › Statistiche → pilota dei Progressi
       if (UI.scheda === 'studio' && vistaStudioBase() === 'statistiche') void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main), () => undefined);
-      // D5.7: Altro › Studio e AI, Calendario → pilota delle Impostazioni
-      if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || '')) void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main), () => undefined);
+      // D5.7: Altro › Studio e AI, Calendario, Aspetto → pilota delle Impostazioni
+      if (UI.scheda === 'altro' && /^(studio|calendario|aspetto)$/.test(UI.altroSez || '')) void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main), () => undefined);
     },
   };
 })();

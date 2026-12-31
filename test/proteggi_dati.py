@@ -37,7 +37,8 @@ FINTI = """() => {
   Drive.sottocartella = async n => 'cart-' + n;
   window.__ris = 0;   // come Drive: l'id si riserva prima (files/generateIds), poi il file nasce con quello; un id senza file risponde 404
   Drive.api = async p => { if (p === 'files/generateIds') return { ids: ['aud' + ++__ris] }; const x = __up.filter(x => p === 'files/' + x.id).pop(); if (!x) throw new Error('Drive 404: File not found'); return { size: String(x.peso) }; };
-  Drive.carica = async (nome, parent, b, mime, idEs, idNuovo) => { if (__rompi) throw new Error('rete assente'); if (!idEs && !idNuovo) throw new Error('creato senza id riservato'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null, id: idEs || idNuovo }); return idEs || idNuovo; };
+  Drive.scaricaBlob = async id => __by[id];
+  Drive.carica = async (nome, parent, b, mime, idEs, idNuovo) => { if (__rompi) throw new Error('rete assente'); if (!idEs && !idNuovo) throw new Error('creato senza id riservato'); __up.push({ nome, parent, peso: b.size, idEs: idEs || null, id: idEs || idNuovo }); (window.__by ||= {})[idEs || idNuovo] = b; return idEs || idNuovo; };
 }"""
 
 with sync_playwright() as p:
@@ -80,7 +81,7 @@ with sync_playwright() as p:
     ok('il caricamento automatico è spento' in pg.inner_text('.spazio'), 'D «I miei dati» dice che il caricamento è spento')
 
     # ---------- G ----------
-    pg.evaluate("() => { window.__fine = Privacy.esci(true); }")
+    pg.evaluate("async () => { await Privacy.conAltrui(); CopieVere.sicure = async () => true; window.__fine = Privacy.esci(true); }")   # R49: il Drive finto di qui non ha i file, quindi è finto anche il controllo (lo prova copie_vere.py)
     pg.wait_for_selector('.dialogo-titolo:has-text("Cose solo su questo dispositivo")', timeout=10000)
     ok('1 registrazione audio' in pg.inner_text('.dialogo') and 'si perdono' in pg.inner_text('.dialogo'), 'G il dialogo dice cosa si perde')
     pg.locator('.dialogo button.btn.neutro', has_text='Annulla').click(); pg.evaluate("__fine")
@@ -96,6 +97,10 @@ with sync_playwright() as p:
     pg.evaluate("Stato.salva({ ...imp(), audioSuDrive: true }); 0")
     ok(pg.evaluate("Proteggi.caricaAudio()") == 1, 'F riacceso: la registrazione va su Drive')
     pg.evaluate("Drive.nonSpediti = () => 0")   # C-2 (22/12): anche le modifiche sono tutte su Drive; il caso contrario è in riparo_account.py
+    # R49 (26/12, sì dell'utente): segnata «su Drive» non basta, col Drive nuovo la copia di prima non si può guardare. Ci si ferma; senza registrazioni qui, si procede
+    m = pg.evaluate("Privacy.primaDiUnire('b@y.it').then(v => 'svuotato:' + v, e => e.message)")
+    ok('ci sono registrazioni di a@x.it, e da qui non posso controllare' in m and pg.evaluate("!!Stato.prendi('task-d')") and pg.evaluate("Privacy.accLocale()") == 'a@x.it', 'F registrazione copiata: il cambio si ferma, niente cancellato (%s)' % m)
+    pg.evaluate("Proteggi.negozio('readwrite', (r, p) => { r.clear(); p.clear(); })")
     m = pg.evaluate("Privacy.primaDiUnire('b@y.it').then(v => 'svuotato:' + v, e => e.message)")
     ok(m == 'svuotato:true' and not pg.evaluate("!!Stato.prendi('task-d')") and pg.evaluate("Privacy.accLocale()") == 'b@y.it', 'F niente solo qui: il cambio procede e svuota il dispositivo (%s)' % m)
     # ---------- H ----------

@@ -100,6 +100,14 @@ def attesa(fn, *a, **k):
 attesa.errore = ''
 
 
+def finche(pg, vero, secondi=10):
+    """26/12: aspetta una condizione tenuta in Python (richieste viste, liste riempite dagli eventi della pagina), controllata a ogni fotogramma. Ritorna se si è avverata."""
+    fine = time.monotonic() + secondi
+    while not vero():
+        if time.monotonic() > fine: return False
+        pg.evaluate("() => new Promise(r => requestAnimationFrame(r))")
+    return True
+
 def guardia(pagina, secondi=60):
     """24/12: `evaluate` e `close` di Playwright non hanno un tempo massimo: su una scheda che si ricarica possono restare appesi e il test muore dopo 600 s senza dire dove.
     Dopo `secondi` nello stesso passo stampa riga, comando e ultimi caricamenti della pagina, e chiude con errore. Sta fuori dalla pagina: durante una ricarica lì dentro non gira niente."""
@@ -196,6 +204,11 @@ def giorno_con_piano(ctx, quando='2026-12-25T10:00:00+01:00'):
 # mano o in ascolto, rimbalzo) non finisce mai: aspettarla dava un timeout. Un'animazione «both/forwards» finita resta in getAnimations()
 # come «finished»: contare la lunghezza non bastava. Si aspetta che nessuna animazione FINITA sia ancora in corso.
 FERMA = "(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
+class Vero:
+    """Un browser con la sua cartella su disco a ogni caso, come quello di chi studia. Le finestre temporanee di WebKit (`new_context`, come la navigazione privata) rifiutano i Blob in IndexedDB, e a ogni ricarica svuotano `caches`, anche su una pagina vuota (28/12)."""
+    def __init__(s, m): s.m = m
+    def new_context(s, **k): return s.m.launch_persistent_context(tempfile.mkdtemp(), **k)
+    def close(s): pass
 FERMO = "() => document.getAnimations().every(" + FERMA + ")"
 def abbina(pg, k, testo):
     """Quiz «Collegamento» (22/12): collega la voce `k` a sinistra alla casella di destra con quel testo, con i tocchi di chi usa l'app.
@@ -297,14 +310,41 @@ def disco(pg, come='libero'):
 
 
 def ricalcolo_pronto(pg, timeout=60000):
-    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa."""
-    pg.wait_for_function("() => document.querySelector('.ric-esito > section') && !document.querySelector('.ric-attesa')", timeout=timeout)
+    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa, e «Conferma» riceve i tocchi (R46: `.ric-fermo` = mezzo secondo di pausa dopo ogni «Conferma»)."""
+    pg.wait_for_function("() => document.querySelector('.ric-esito > section') && !document.querySelector('.ric-attesa, .ric-fermo')", timeout=timeout)
 
 
 def conferma_ricalcolo(pg):
     """«Conferma» come l'utente: se qualcosa resta fuori il primo tocco apre l'elenco, il secondo salva. Rende quanti argomenti erano fuori."""
     ricalcolo_pronto(pg); fuori = int(pg.locator('.ric-num strong').nth(2).inner_text()); b = pg.locator('.foglio-testa button.forte', has_text='Conferma').last
     b.click()
-    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
+    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); ricalcolo_pronto(pg); b.click()
     pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
     return fuori
+
+
+def dito(pg):
+    """Il dito sullo schermo: tocca('touchStart' | 'touchMove' | 'touchEnd', x, y). In Chromium è un tocco vero (sessione CDP); in WebKit, dove quella sessione non c'è, sono gli stessi eventi creati dalla pagina: provano chi li ascolta, non lo scorrimento del browser."""
+    if pg.context.browser.browser_type.name == 'chromium':
+        cdp = pg.context.new_cdp_session(pg); return lambda tipo, x, y: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if tipo == 'touchEnd' else [{'x': x, 'y': y}]})
+    return lambda tipo, x, y: pg.evaluate("""([tipo, x, y]) => { if (tipo === 'touchStart') window.__sotto = document.elementFromPoint(x, y); const p = { clientX: x, clientY: y, identifier: 1, target: __sotto }, e = new Event(tipo.toLowerCase(), { bubbles: true, cancelable: true });
+      Object.assign(e, { touches: tipo === 'touchEnd' ? [] : [p], targetTouches: tipo === 'touchEnd' ? [] : [p], changedTouches: [p] }); __sotto.dispatchEvent(e); }""", [tipo, x, y])
+
+
+# Aiuti per le prove «l'app va dietro o viene chiusa» (26/12/2026, R29). Solo eventi standard, nessuna sessione CDP: girano anche in WebKit, il motore di iPhone e iPad.
+# Tre uscite: «dietro, disco lento» = passa in secondo piano con le scritture ancora aperte e il sistema la toglie (senza pagehide, come fa iOS); «dietro» = lo stesso col disco
+# com'è; «via» = si va davvero su un'altra pagina, con il pagehide del browser. In secondo piano è simulato solo il segnale (visibilitychange): il resto è il browser.
+USCITE = ('dietro, disco lento', 'dietro', 'via')
+LENTA = """ms => { const tx0 = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (st, modo, ...a) { const t = tx0.call(this, st, modo, ...a);
+  if (modo === 'readwrite') { const s = t.objectStore([].concat(typeof st === 'string' ? st : [...st])[0]), z = Date.now(), gira = () => { if (Date.now() - z < ms) try { s.count().onsuccess = gira; } catch (_) {} }; gira(); } return t; }; }"""
+DIETRO = """() => { for (const [k, v] of [['visibilityState', 'hidden'], ['hidden', true]]) Object.defineProperty(document, k, { get: () => v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }"""
+def apri_app(ctx, url):
+    pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.goto(url); pg.wait_for_selector('.tabbar'); return pg
+def testimone(pg):   # già sul disco prima di cominciare: se manca dopo, è la prova a non funzionare in questo browser, non l'app
+    pg.evaluate("async () => { localStorage.setItem('prova-testimone', 'si'); Stato.salva({ id: 'ap-testimone', type: 'appunto', titolo: 'Testimone', testo: 'Era già salvato.', creato: '2026-12-25' }); await Stato.scritto(); }")
+def esci_e_riapri(ctx, pg, uscita, url):
+    """Chiude nel modo chiesto e riapre: (pagina nuova, il testimone c'è, errori di prima)."""
+    if uscita == 'via': pg.goto('about:blank')
+    else: pg.evaluate(DIETRO)
+    er = pg.er; pg.close(); nuova = apri_app(ctx, url)
+    return nuova, nuova.evaluate("() => localStorage.getItem('prova-testimone') === 'si' && !!Stato.prendi('ap-testimone')"), er

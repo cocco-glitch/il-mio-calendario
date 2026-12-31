@@ -135,7 +135,7 @@ with sync_playwright() as p:
       IA.impostaChiave('groq', 'gsk_prova_finta_1234567890');
       const piccolo = 'data:image/png;base64,' + 'A'.repeat(4000);
       const grande = 'data:image/png;base64,' + 'A'.repeat(Math.ceil(21 * 1048576 * 4 / 3));
-      let msg = ''; try { await Spiega.vede('leggi', grande); } catch (e) { msg = String(e.message); }
+      let msg = ''; await caricaChunk('mano-editor.js', () => typeof leggiImmagine !== 'undefined'); try { await leggiImmagine('leggi', grande); } catch (e) { msg = String(e.message); }
       window.fetch = f0; IA.impostaChiave('groq', '');
       return { msg, chiamate, nP: MediaStore.byteDataUrl(piccolo), nG: MediaStore.byteDataUrl(grande) }; }""")
     ok(r['nP'] == 3000, 'byte dal data URL (%s)' % r['nP'])
