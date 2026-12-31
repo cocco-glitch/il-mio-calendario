@@ -70,3 +70,6 @@
 
 ## 14:24Z
 - 14:24Z C: la correzione poteva raddoppiare un mazzo intero. B: si rimanda. Le lezioni vanno avanti.
+
+## 14:34Z
+- 14:34Z C: 30dbeef6, controlli locali verdi. G la mette in «Crea», test completi lanciati.
