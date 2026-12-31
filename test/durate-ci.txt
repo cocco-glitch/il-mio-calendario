@@ -798,7 +798,7 @@ account_altrove 200 m
 pdf_originale 8 m
 figura_grande 83 m
 figura_silenzi 172 m
-figura_tardi_silenzi 300 m
+figura_tardi_silenzi 456 m
 quiz_completa 110 m
 quiz_due_dispositivi 40 m
 n74_capitolo_vicino 30 m

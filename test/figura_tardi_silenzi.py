@@ -29,14 +29,18 @@ FRASE = {'Anatomia': 'mostra come i tronchi', 'Economia': 'scende, perché'}
 QUANDO = """f => { const giro = () => { setTimeout(giro, 10); if (window.__fatto) return; const r = window.__riga || '', nomina = r.includes(f);
     const meta = window.__parla && !window.__tace, quiete = !window.__parla && window.__tace;
     const ok = window.__caso === 'nomina' ? nomina && meta && performance.now() - window.__da > 200 : window.__caso === 'prima' ? !nomina && meta && performance.now() - window.__da > 200 && window.__vista : quiete;
-    if (ok) { window.__fatto = performance.now(); window.__sporca ? (document.querySelector('.lz-testo').scrollTop += 9) : 0; __pdf(); FigureLibro.pronte(); } };
+    if (ok) { window.__fatto = performance.now(); __pdf(); FigureLibro.pronte(); if (window.__sporca === 'parla') setTimeout(sporca, 250);
+      if (window.__sporca === 'ripresa') { const v = window.__pos; window.__pos = ms => { const y = v(ms); if (ms >= 60000) { const L = (__s.letture.at(-1) || { r: [] }).r, i = L.findIndex(x => x.text === window.__riga);
+        setTimeout(sporca, Math.max(0, ((L[i + 1] || {}).gapBeforeMs || 600) - 10)); } return y; }; } } };
+  const sporca = () => { const b = document.createElement('button'); b.className = 'lz-rim'; b.textContent = 'finta'; (document.querySelector('.lz-testo p') || document.body).append(b); };
   __tts.onLine(() => { window.__da = performance.now(); if ((window.__riga || '').includes(f)) window.__vista = 1; }); giro(); }"""
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(); exec(compile(APRI, 'apri', 'exec'))
-    def giro(L, w, hh, caso, sporca=False):
+    def giro(L, w, hh, caso, sporca=False, cpu=1):
         f = FRASE[L['nome']]
         ctx, pg = apri(L, w, hh, altro=('(%s)()' % PILOTA,))
+        if cpu > 1: ctx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate', {'rate': cpu})
         pg.evaluate(GUARDA); pg.evaluate("c => { window.__caso = c[0]; window.__sporca = c[1]; window.__da = performance.now(); window.__vista = c[0] === 'prima' ? 0 : 1; }", [caso, sporca])
         pg.evaluate(QUANDO, f)
         attesa(aspetta, pg, "() => window.__fatto", 30000)
@@ -44,27 +48,35 @@ with sync_playwright() as pw:
         x = pg.evaluate("() => ({ cambi: __W.cambi, righe: __W.righe, fatto: window.__fatto, dette: (__s.letture.at(-1) || { r: [] }).r.map(r => r.id), gap: (__s.letture.at(-1) || { r: [] }).r.map(r => r.gapBeforeMs || 0) })")
         e = pg.perr; ctx.close(); return x, e
 
-    tot = 0; male = []; stretti = []; perr = []; doppie = []
-    for caso in ('prima', 'nomina', 'quiete'):
-        n = 0; cambi = 0; gapvisti = []; tempi = []
-        for k in range(5):
-            for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
-                x, e = giro(L, w, hh, caso); perr += e; n += len(x['righe']); tot += len(x['righe'])
-                brutti = [c for c in x['cambi'] if c['p']]; cambi += len(brutti); male += [(caso, L['nome'], c) for c in brutti]
-                for r in x['righe'][1:]:
-                    pr = [c for c in x['cambi'] if c['t'] < r['t']]
-                    if pr and r['t'] - pr[-1]['t'] < 50: stretti.append((caso, L['nome'], round(r['t'] - pr[-1]['t']), pr[-1]['che'], pr[-1]['d']))
-                if len(x['dette']) != len(set(x['dette'])): doppie.append((caso, L['nome'], x['dette']))
-                gapvisti += x['gap'][1:3]
-                vicine = [round(x['fatto'] - r['t']) for r in x['righe'] if abs(r['t'] - x['fatto']) < 2000]
-                tempi.append(vicine)
-        print('   ritagli %s: 10 letture, %d passaggi di riga, %d cambi mentre la voce parla; silenzi chiesti %s; quando sono arrivati rispetto alla riga: %s' % (caso, n, cambi, gapvisti[:6], tempi[:6]), flush=True)
-    ok(tot >= 30 and not perr, 'T1-T3 trenta letture, %d passaggi di riga in tutto %s' % (tot, perr[:1]))
-    ok(not male, 'T1-T3 coi ritagli in ritardo niente si muove mentre la voce parla: %d cambi %s' % (len(male), male[:3]))
-    ok(not stretti, 'T2 (85-2) l ultimo cambio finisce almeno 50 ms prima della riga dopo: %d casi sotto %s' % (len(stretti), stretti[:2]))
-    ok(not doppie, 'T3 nessuna riga saltata o ripetuta %s' % doppie[:2])
-    x, e = giro(IT, 360, 780, 'nomina', sporca=True)
+    # le stesse trenta letture a processore normale e rallentato 4×: sull'iPad i tempi non sono quelli di questa macchina (pretesa di D)
+    for CPU in (1, 4):
+        tot = 0; male = []; stretti = []; perr = []; doppie = []
+        for caso in ('prima', 'nomina', 'quiete'):
+            n = 0; cambi = 0; gapvisti = []; tempi = []
+            for k in range(5):
+                for L, w, hh in ((IT, 360, 780), (EN, 1180, 740)):
+                    x, e = giro(L, w, hh, caso, cpu=CPU); perr += e; n += len(x['righe']); tot += len(x['righe'])
+                    brutti = [c for c in x['cambi'] if c['p']]; cambi += len(brutti); male += [(caso, L['nome'], c) for c in brutti]
+                    for r in x['righe'][1:]:
+                        pr = [c for c in x['cambi'] if c['t'] < r['t']]
+                        if pr and r['t'] - pr[-1]['t'] < 50: stretti.append((caso, L['nome'], round(r['t'] - pr[-1]['t']), pr[-1]['che'], pr[-1]['d']))
+                    if len(x['dette']) != len(set(x['dette'])): doppie.append((caso, L['nome'], x['dette']))
+                    gapvisti += x['gap'][1:3]
+                    tempi.append([round(x['fatto'] - r['t']) for r in x['righe'] if abs(r['t'] - x['fatto']) < 2000])
+            print('   processore %dx, ritagli %s: 10 letture, %d passaggi di riga, %d cambi mentre la voce parla; silenzi chiesti %s; arrivati rispetto alla riga: %s'
+                  % (CPU, caso, n, cambi, gapvisti[:4], tempi[:4]), flush=True)
+        ok(tot >= 30 and not perr, 'T1-T3 processore %dx: trenta letture, %d passaggi di riga in tutto %s' % (CPU, tot, perr[:1]))
+        ok(not male, 'T1-T3 processore %dx: coi ritagli in ritardo niente si muove mentre la voce parla: %d cambi %s' % (CPU, len(male), male[:3]))
+        ok(not stretti, 'T2 processore %dx (85-2): l ultimo cambio finisce almeno 50 ms prima della riga dopo: %d casi sotto %s' % (CPU, len(stretti), stretti[:2]))
+        ok(not doppie, 'T3 processore %dx: nessuna riga saltata o ripetuta %s' % (CPU, doppie[:2]))
+    x, e = giro(IT, 360, 780, 'nomina', sporca='parla')
     visti = [c for c in x['cambi'] if c['p']]
-    ok(bool(visti), 'T4 controprova: lo scorrimento messo a metà riga insieme ai ritagli si vede (%d cambi mentre la voce parla)' % len(visti))
+    ok(bool(visti), 'T4a controprova: un nome messo nel testo mentre la voce parla si vede (%d cambi mentre la voce parla)' % len(visti))
+    x, e = giro(IT, 360, 780, 'nomina', sporca='ripresa')
+    corti = []
+    for r in x['righe'][1:]:
+        pr = [c for c in x['cambi'] if c['t'] < r['t']]
+        if pr and r['t'] - pr[-1]['t'] < 50: corti.append(round(r['t'] - pr[-1]['t']))
+    ok(bool(corti), 'T4b controprova: un nome messo 10 ms prima della ripresa fa scattare 85-2 (%s)' % corti[:3])
     b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
