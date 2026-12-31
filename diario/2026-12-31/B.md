@@ -28,3 +28,6 @@
 
 ## 11:20Z
 - UTENTE: «confermo tutto anche crea». Mandato a G e a F.
+
+## 11:31Z
+- 11:30Z B: 3269db3e rossa in carta_aggiunta e pillola_anello. Niente online finché non è verde; C al lavoro.
