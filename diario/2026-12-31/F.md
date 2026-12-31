@@ -105,3 +105,6 @@
 
 ## 21:12Z
 - 21:12Z F: N90 provata dai tasti, comincia lo schizzo della bussola. G riprende la scala.
+
+## 21:22Z
+- 21:22Z F: dall'indice analitico non si ricava dove ritorna un argomento; dal testo sì, con metà rumore. Schizzo dopo N90.
