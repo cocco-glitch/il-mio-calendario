@@ -160,8 +160,10 @@ const LezioneVoce = (() => {
       const [p, x] = id.split('.'), k = +(x || 0);
       // N90 (31/12, misurato): il ridisegno delle figure in ritardo cadeva a 2-8 ms dalla ripresa della voce, perché `varco()` e `riavvia()` stavano nella stessa riga.
       //   Sull'iPad ogni ridisegno a ridosso della ripresa la interrompe, quindi fra l'ingresso e la riga dopo restano almeno 50 ms (qui 80).
-      //   La voce si ferma prima del ridisegno (`giro++; stop()`): col solo ritardo, la voce del sistema faceva in tempo a cominciare il paragrafo e poi lo ripeteva diviso.
-      if (calma && varco && !k && NOMINA.test(righe.find(r => r.id === p)!.text)) { linea(p); giro++; stop(); varco(); return void setTimeout(() => !fermo && suono && riavvia(), 80); }
+      //   La voce si ferma prima del ridisegno (`++giro; stop()`): col solo ritardo, la voce del sistema faceva in tempo a cominciare il paragrafo e poi lo ripeteva diviso.
+      //   Se in quegli 80 ms lo studente fa qualcosa (pausa, chiusura, salto, concetto dopo, velocità, voce, sospensione) `giro` cambia e la lettura NON riparte da sé.
+      //   `vivo` e `parla` vanno azzerati come in riavvia(): se no «Pausa» dentro la finestra chiedeva a una voce già ferma di mettersi in pausa, e «Riprendi» non ripartiva più.
+      if (calma && varco && !k && NOMINA.test(righe.find(r => r.id === p)!.text)) { linea(p); const g = ++giro; stop(); vivo = parla = false; varco(); return void setTimeout(() => { if (g === giro && !fermo && suono) riavvia(); }, 80); }
       di = j; if (!k || righe[cur]?.id !== p) linea(p);
       dura(dette[j]); t0 = performance.now(); if (!dette[j].fig) viaFig(calma);
       if (!pE || !divise) return;
