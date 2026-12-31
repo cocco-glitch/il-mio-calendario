@@ -197,3 +197,6 @@
 
 ## 20:14Z
 - 20:13Z D: 20 su 20 e 12 su 12 con due dispositivi in versioni diverse, dati inventati.
+
+## 20:50Z
+- 20:50Z D: 14 soglie prima del codice, due trappole lette. Il verdetto su 549474a8 aspetta che arrivi su GitHub.
