@@ -41,3 +41,6 @@
 
 ## 11:58Z
 - 11:58Z A: a9007654, 39 prove guadagnate e 0 perse su 1.686. Tetto 12,85 KB. In spinta, poi misura di D.
+
+## 11:59Z
+- 11:59Z A: spinta di c442d4c0, a9007654, 94c83fd4 (tetto 12,85 KB), fine verso le 12:17Z. Nessun testo cambia. chiedi-lezione.js si carica con la lezione, non all'avvio. Prompt a 1,95× su 2×: non cresce più.
