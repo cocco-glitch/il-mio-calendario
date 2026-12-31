@@ -1,5 +1,6 @@
 """31/12/2026 (N89.b): ciò che arriva da un altro dispositivo mentre qui si scrive nel richiamo di fine lezione o in una mappa. Due dispositivi a 360 px, IT e EN, due materie:
 - R richiamo rifatto qui, o scritto intanto sull'altro: il testo di prima resta nell'appunto, con quello nuovo; lo stesso testo salvato due volte non si raddoppia;
+- A l'avviso dice «aggiunto a quello di prima» solo se si è aggiunto davvero;
 - C le flashcard del richiamo di prima restano, col loro ripasso, senza doppioni;
 - F «Frase del legame» aperta mentre arriva un ramo: la frase si salva; M «Ricostruisci a memoria» aperto: il ramo arrivato non si perde;
 - E mappa eliminata sull'altro mentre qui è aperta: chiuderla non la fa ricomparire, e lo dice; G se qui la si è cambiata, resta.
@@ -31,10 +32,13 @@ with sync_playwright() as p:
         x.evaluate(APRI, tit); x.wait_for_selector('textarea[aria-label="Testo del richiamo"]')
         if testo: x.fill('textarea[aria-label="Testo del richiamo"]', testo)
     def salva(x): x.locator('button', has_text='Salva negli Appunti').click(position={'x': 10, 'y': 10}); x.wait_for_selector('textarea[aria-label="Testo del richiamo"]', state='detached')
+    PIU, SALVATO = 'Richiamo aggiunto a quello di prima, negli Appunti.', 'Richiamo salvato negli Appunti.'
+    def detto(x, giusto, m):   # l'avviso di quest'ultimo salvataggio, poi si puliscono
+        r = x.evaluate("() => { const l = [...document.querySelectorAll('.avviso')], t = l.map(y => y.textContent).join('|'); l.forEach(y => y.remove()); return t; }"); ok(giusto in r and (PIU if giusto == SALVATO else SALVATO) not in r, m, r)
     def mappa(x): x.evaluate("() => { apriMappa('mp'); }"); x.wait_for_selector('.mp-tela .mp-t')
     for lin, (mat, tit, t1, t2, n2, n3, rel) in CASI.items():
-        a, c = coppia(); richiamo(a, tit, t1); salva(a); richiamo(a, tit, t2); salva(a); r = a.evaluate(TESTI); ok(len(r) == 1 and t1 in r[0] and t2 in r[0], 'R %s: rifatto qui: restano i due testi' % lin, r)
-        richiamo(a, tit, t2); salva(a); r = a.evaluate(TESTI); ok(len(r) == 1 and r[0].count(t2) == 1, 'R %s: lo stesso testo non si raddoppia' % lin, r); fine([a, c], 'R ' + lin)
+        a, c = coppia(); richiamo(a, tit, t1); salva(a); detto(a, SALVATO, 'A %s: primo richiamo: «salvato»' % lin); richiamo(a, tit, t2); salva(a); detto(a, PIU, 'A %s: rifatto: «aggiunto a quello di prima»' % lin); r = a.evaluate(TESTI); ok(len(r) == 1 and t1 in r[0] and t2 in r[0], 'R %s: rifatto qui: restano i due testi' % lin, r)
+        richiamo(a, tit, t2); salva(a); detto(a, SALVATO, 'A %s: testo uguale, non ripetuto: «salvato»' % lin); r = a.evaluate(TESTI); ok(len(r) == 1 and r[0].count(t2) == 1, 'R %s: lo stesso testo non si raddoppia' % lin, r); fine([a, c], 'R ' + lin)
         # C le flashcard nate dal richiamo: quella di prima resta, con il suo ripasso; la stessa riga riscritta non fa una seconda carta
         a, c = coppia(); q1, q2 = t1[:-1] + '? :: ' + n2, t2[:-1] + '? :: ' + n3; richiamo(a, tit, t1 + '\n' + q1); salva(a)
         a.evaluate("async () => { const c = Stato.tutti('carta').find(c => String(c.mazzo).startsWith('mz-ap-rich')); await Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'cr:' + c.id, d: 5, s: 7, due: '2027-01-09', ultimo: '2027-01-02', n: 1, lapsi: 0, log: [] }); }")
