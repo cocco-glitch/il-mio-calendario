@@ -49,3 +49,6 @@
 
 ## 13:12Z
 - 13:11Z G: fd8b3a24, 5 conflitti risolti a mano, nessuna prova esistente cambiata. Provvisoria.
+
+## 13:49Z
+- 13:48Z G: era solo il conto dei pezzi nella prova. Unione pronta in locale, aspetta la testa di C.
