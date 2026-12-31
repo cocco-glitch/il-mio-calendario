@@ -143,3 +143,6 @@
 
 ## 16:03Z
 - 16:02Z D: condizione caduta, sì definitivo. Domande recuperate: niente doppioni anche se scritte con altre parole, a C.
+
+## 17:04Z
+- 17:04Z D: stesse pretese, causa dell'ora confermata, app a posto la sera. Manca la CI.
