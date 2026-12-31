@@ -92,7 +92,9 @@ const Ripresi = (() => {
     const j = posto(x)[1], t = (lezioneDi(x)?.schermate || []).flatMap(s => s.domande.map((d, b) => ({ d, b, k: UnioneLz.chiave(s) }))).filter(y => y.d.q === x.q), c = t.filter(y => y.k === dove);
     return (c.length > 1 ? c.find(y => y.b === j) : c[0] || (t.length === 1 ? t[0] : undefined))?.d;
   }
-  function segna(x: Domanda, si: boolean, dove?: string): () => boolean {
+  /** Torna l'«Annulla», o la frase da mostrare se la domanda non c'è più (testo approvato dall'utente, 31/12). */
+  function segna(x: Domanda, si: boolean, dove?: string): (() => boolean) | string {
+    if (x.id.startsWith(x.schedaId + '-') ? !ritrova(x, dove) : !Stato.prendi(x.id)) return 'Non registrata: questa domanda è cambiata su un altro dispositivo.';
     if (!lezioneDi(x)) return Domande.segna(x.id, si);
     let dopo = ''; const cambia = (f: (e: number[]) => number[] | null) => { const z = lezioneDi(x), d = ritrova(x, dove), e = d && f(d.esiti || []);
       if (!e) return false; d!.esiti = e; if (dopo) d!.annulli = (d!.annulli || 0) + 1; dopo = e.join(); void Stato.salva(z!); return true; };

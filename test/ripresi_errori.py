@@ -118,6 +118,14 @@ with sync_playwright() as pw:
     m = pg.evaluate("([a, b]) => [UnioneLz.domanda(a, b), UnioneLz.domanda(b, a)].map(d => d.esiti.join())", [una, {**due, 'esiti': [0, 1, 0]}]); ok(m == ['0,1,0'] * 2, 'J una risposta data dopo sull\'altra copia non si perde (%s)' % m)
     ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0], 'J «Annulla» anche per la domanda che sta in una lezione')
     pg.locator('.ripresi .dom-voce', has_text='division of labour').locator('.btn', has_text='✓ La sapevo').click(); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0, 1] and pg.evaluate("() => Stato.tutti('domanda').length") == 4, 'D l\'errore della lezione senza scheda si aggiorna lì, senza un doppione')
+    # K2 (31/12, frase approvata dall'utente): a foglio aperto la domanda sparisce di là (riscritta, o lezione o errore eliminati): lo dice, niente «Annulla», niente salvato
+    FRASE = 'Non registrata: questa domanda è cambiata su un altro dispositivo.'
+    for nome, testo, f in (('domanda riscritta', 'division of labour', "([a, t]) => { const l = JSON.parse(JSON.stringify(Stato.prendi(t))); l.schermate[0].domande = [{ q: 'Another?', opts: ['a', 'b'], giusta: 'a', esiti: [] }]; Stato.rec.set(t, l); }"),
+            ('lezione eliminata', 'division of labour', "([a, t]) => { Stato.unisci([{ ...JSON.parse(JSON.stringify(Stato.prendi(t))), deleted: true, updatedAt: Date.now() + 5000 }]); }"), ('errore eliminato', 'ribosomi', "() => { Stato.unisci([{ ...JSON.parse(JSON.stringify(Stato.prendi('d-rib'))), deleted: true, updatedAt: Date.now() + 5000 }]); }")):
+        for tasto in ('✓ La sapevo', '✗ Non la sapevo'):
+            pk = pagina(b, base); apri(pk); ultima(pk); fine(pk); pk.locator(FOGLIO).wait_for(); pk.evaluate(f, pk.ids); n = pk.evaluate("() => JSON.stringify([...Stato.rec.values()])")
+            v = pk.locator('.ripresi .dom-voce', has_text=testo); v.locator('.btn-testo', has_text='mostra la risposta').click(); v.locator('.btn', has_text=tasto).first.click(); t = v.locator('[role=status]').inner_text().strip()
+            ok(t == FRASE and v.locator('.dom-risposta button', has_text='Annulla').count() == 0 and pk.evaluate("() => JSON.stringify([...Stato.rec.values()])") == n and pk.evaluate("() => document.documentElement.scrollWidth <= innerWidth") and not pk.perr, 'K2 %s, «%s»: %s' % (nome, tasto, t)); pk.context.close()
     # K (31/12): a foglio aperto la lezione della domanda cambia di là: una variante prima di lei, una parte aggiunta davanti, lo stesso testo altrove. La risposta va alla SUA domanda; «Annulla» la toglie da lì
     for nome, cambia, attesi in (('variante prima', "s => { s[0].domande.unshift({ q: 'Variant?', opts: ['a', 'b'], giusta: 'a', esiti: [] }); }", [[0, 1, 'x']]),
             ('parte aggiunta davanti', "s => { s.unshift({ concetto: 'Intro', pagine: [9], livello: 'media', testo: 'y', domande: [] }); }", [[1, 0, 'x']]),
