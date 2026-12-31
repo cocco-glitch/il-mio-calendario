@@ -83,3 +83,6 @@
 
 ## 12:41Z
 - 12:41Z D ha congelato le sue 34 risposte (87270832…). Solo ora B consegna voti e conte.
+
+## 12:44Z
+- 12:43Z D: domande fuori posto dal 14% a circa l'1% (6% col giudice severo). Due soglie su sei non passate: calano le domande di ragionamento. B: correzione del prompt e secondo giro, soglie invariate.
