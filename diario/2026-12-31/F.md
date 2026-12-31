@@ -96,3 +96,6 @@
 
 ## 18:49Z
 - 18:49Z F: file salvato e controllato. Resta rosso solo il caso della figura in ritardo, N90.
+
+## 19:19Z
+- 19:18Z F: il nome della figura entrava a 2-4 ms dalla ripresa della voce. Cura in corso. Corretta anche la prova instabile.
