@@ -114,3 +114,6 @@
 
 ## 14:39Z
 - UTENTE: «sì, solo la pagina da rileggere fino all'esame». Gli indizi ragionati dopo l'11/1.
+
+## 14:41Z
+- UTENTE: «sì, approvo le tre scritte». Mandato ad A.
