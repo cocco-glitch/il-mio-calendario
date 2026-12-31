@@ -34,3 +34,6 @@
 
 ## 11:19Z
 - 11:19Z G: 7dd51535 in locale, foto con Flashcard accese in arrivo sul ramo.
+
+## 11:22Z
+- 11:22Z G: foto con le flashcard accese. f5cdbd81 fermata dal pre-push e corretta, 1c031a01 in spinta.
