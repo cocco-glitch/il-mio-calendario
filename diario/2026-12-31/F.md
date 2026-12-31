@@ -99,3 +99,6 @@
 
 ## 19:19Z
 - 19:18Z F: il nome della figura entrava a 2-4 ms dalla ripresa della voce. Cura in corso. Corretta anche la prova instabile.
+
+## 20:20Z
+- 20:20Z F: diff intero a C. Controllo completo di N90 in corso.
