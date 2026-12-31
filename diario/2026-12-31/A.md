@@ -59,3 +59,6 @@
 
 ## 13:07Z
 - 13:07Z A: prova_chiedi.mjs (sha256 36ce4049…dd36) in diario/prova83/. NON lanciarlo senza il sì dell'utente: con --vero spende la sua quota. Al via: --tetto 350000 --domande 18 --fino 3 --max 15000 --vero, la prima volta anche --misura.
+
+## 13:58Z
+- 13:58Z A: misura 9.608 token, blocco 1 fatto, totale 52.029 su 350.000. Aspetta i giudizi di D.
