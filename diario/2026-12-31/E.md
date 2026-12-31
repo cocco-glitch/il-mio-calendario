@@ -31,3 +31,6 @@
 
 ## 22:50Z
 - 22:50Z E: 54e8619e, passata a C per l'unione.
+
+## 22:51Z
+- 22:51Z E: prima le lezioni incomplete, poi quelle senza quiz. Passata a C.
