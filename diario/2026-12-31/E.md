@@ -16,3 +16,6 @@
 
 ## 21:52Z
 - 21:51Z E: vista vera pronta, 51 ms ad aprirsi. B chiede cinque ritocchi prima di mostrarla.
+
+## 22:15Z
+- 22:14Z E: d645d4c8, cinque ritocchi fatti. B chiede di chiudere l'avviso al cambio di pagina e porta foto e testi all'utente.
