@@ -69,3 +69,6 @@
 
 ## 15:14Z
 - 15:13Z F: 218 prove verdi e didascalie corrette. Aspettano la prova dell'utente sull'iPad e D.
+
+## 15:25Z
+- 15:24Z F: 039cd434, controllo completo rifatto sulla versione nuova. Codice ricomposto da B con le impronte giuste.

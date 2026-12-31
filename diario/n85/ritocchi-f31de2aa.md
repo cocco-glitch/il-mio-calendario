@@ -13,3 +13,7 @@ src/su-richiesta/07-figuravoce.ts:59
 src/su-richiesta/07-aiuti.ts:44 (da far approvare all'utente)
 - «"Didascalia" mostra quella del libro, un tocco fuori la chiude. Se non hai sentito…»
 + «"Didascalia" mostra quella del libro, un tocco fuori la chiude; col telefono girato si accende solo il nome. Se non hai sentito…»
+
+# Aggiornamento alla testa 039cd434 (31/12, 15:24Z)
+n85-039cd434.patch.gz = tutto il CODICE da ac00a5bd (git apply), sha256 del file decompresso 5b4da1b01f9d8965acb5621a81fec224691b6e41f026ad7957d39dd2bcb42394. Verificate le impronte di F: style.css b8e34ead…, 07-figuravoce.ts 06076cdd…, 07-aiuti.ts 87f2c6e5…, 07-figurelibro.ts 6a98b53a…, durate-ci.txt 216d0154….
+MANCANO le ultime versioni di test/figura_grande.py (attesa 151df84f…), test/figura_voce_tocchi.py (28d510f6…), prestazioni.py (tetto figure-libro.js 6,55 KB) e la riga di CONSTRAINTS.md: chieste a F.
