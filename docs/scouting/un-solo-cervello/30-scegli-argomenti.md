@@ -45,7 +45,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 | Apertura | 48 ms | 1 s |
 | Tocco su un argomento / un capitolo | 22 / 40 ms | 100 ms |
 | Con «Fuori» (135 righe): argomento / capitolo | 38 / 73 ms | 100 ms |
-| `scegli-argomenti.js` gzip | 9.939 B col codice intero di C | 9.472 B (sì di B): **sfora di 467** |
+| `scegli-argomenti.js` gzip | 10.173 B, senza il codice di C per il taglio dei ripassi | 10.240 B (sì di B) |
 | Somma delle ore dopo ogni tocco: 200 sequenze da 20 tocchi, da 1 a 6 materie | 0 sbagliate su 4.000 | 0 |
 | `aiuti.js` gzip | 12.769 B | 12.800 B |
 | `app.js` / `studio-rami.js` | +75 B / 6.354 B | 303 KB / 6.400 B |
@@ -57,6 +57,8 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 **A dito fermo (300 ms) arriva il numero vero.** `prova` di C fa il conto intero senza salvare: «Entrano tutti: 29 h 50», oppure «Entrano 33 h 45 su 63 h scelte / 18 solo in parte». Un tocco lo ferma e torna il «circa». È lo stesso numero di «Dentro» nella pagina dopo (provato col motore vero su tre scelte). Il piede non si sposta; il lettore di schermo sente il conto una volta, a dito fermo.
 
 **Simulazioni e revisioni in cima** a «Prima di confermare», per materia, con la data: «Simulazione d'esame, dom 24 gen: 78 minuti invece di 120» o «senza posto». Fino a 6 il riquadro è aperto; da 7 in su si legge il numero e i nomi stanno a un tocco, a meno che una sia sotto la metà: allora è aperto. Sotto la metà è in arancione e scritto: «40 minuti invece di 90, meno della metà».
+
+**Taglio dei ripassi.** Accanto alle ore, menu «Ripassi» con quattro scelte e sotto che cosa comporta. Cambiarlo rifà i minuti e tiene le spunte. «Prima di confermare» lo dice in cima; «Cambia» riporta sul menu. Foto: `ripassi.jpg`. Provato con un `conTaglio` finto che dimezza i minuti: col motore di C resta da provare.
 
 **Ingresso in Studio.** Layout nuovo: riquadro «Scegli tu gli argomenti / Che cosa resta nel piano» in «Il piano»; layout di sempre: pulsante sotto l'andamento del piano. Va in evidenza (in cima a Studio, o pulsante pieno) con l'esame entro 14 giorni e attività rimaste indietro.
 

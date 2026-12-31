@@ -3,6 +3,8 @@
 interface OpzScelta { righe: ArgomentoS[]; /** minuti */ disp: number; /** ORE per materia, a mezz'ore, da 1 a 6 materie; la somma è disp arrotondato alla mezz'ora sotto. 0 = quella materia non si studia, ma le sue spunte in `scelti` restano (tornano con le ore) */ quote: Map<string, number>; proposta: Set<string>; scelti: Set<string>;
   salvata: boolean; ore: number; media7: number | null; /** le ore per materia salvate, se riaprendo sono cambiate: la vista lo dice */ prima?: Map<string, number>;
   conOre: (h: number, quote?: Map<string, number>) => Promise<{ righe: ArgomentoS[]; disp: number; quote: Map<string, number>; proposta: Set<string> }>;
+  /** Il taglio dei ripassi in uso, quelli fra cui scegliere e il conto rifatto con un altro: da lì in poi `conOre`, `prova` e `calcola` usano quello. */
+  taglio: number; tagli: { g: number; nome: string; testo: string }[]; conTaglio: (g: number, quote?: Map<string, number>) => ReturnType<OpzScelta['conOre']>;
   /** Il conto intero, senza salvare, con le ore dell'ultimo `conOre`. Dopo si può chiamare `conferma`. */
   calcola: (scelti: Set<string>, quote: Map<string, number>) => Promise<EsitoScelta>;
   /** Lo stesso conto a dito fermo, per sostituire il «circa»: non tocca «Ricalcola». Va a fette; `vivo` false = un tocco nuovo, il conto si ferma e torna null. */
@@ -13,7 +15,8 @@ interface OpzScelta { righe: ArgomentoS[]; /** minuti */ disp: number; /** ORE p
 const SceltaUI = (() => {
   const CSS = `.sa{color:var(--testo)}.sa-c{flex:1;overflow-y:auto;padding:4px 14px 24px}.sa :is(.sa-c,.sa-f)>*{max-width:1040px;margin:0 auto 14px}.sa :is(h2,h3){margin:0;font:500 var(--t-3)/1.2 var(--font-tit);color:var(--tenue)}.sa .foglio-titolo{font-size:var(--t-4);flex:1;padding:8px 0}.sa p{margin:0}.sa small{display:block;font-size:var(--t-1);color:var(--tenue)}.sa b{font-weight:500}
 .sa-r{display:flex;align-items:center;gap:8px}.sa-r>span:not(.ico,.sa-q){flex:1;min-width:0;overflow-wrap:anywhere}.sa-w{flex-wrap:wrap;justify-content:space-between}.sa-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px 28px;align-items:start}.sa-g>*{min-width:0}.sa .btn-ico{flex:none;font-size:var(--t-3)}
-.sa-n .btn-ico{background:var(--sup);border:1px solid var(--linea);color:var(--accento-testo)}.sa input[type=search]{min-height:44px}.sa :disabled{opacity:.4}.sa-ore{text-align:center;font:500 var(--t-4) var(--font-tit)}.sa-n input{width:3em;height:44px;padding:0;border:0;border-bottom:2px solid var(--muto);border-radius:0;background:none;text-align:center;font-weight:600}
+.sa-n .btn-ico{background:var(--sup);border:1px solid var(--linea);color:var(--accento-testo)}.sa input[type=search],.sa select{min-height:44px}.sa-t{margin-top:12px}.sa select{flex:1;min-width:0}
+.sa :disabled{opacity:.4}.sa-ore{text-align:center;font:500 var(--t-4) var(--font-tit)}.sa-n input{width:3em;height:44px;padding:0;border:0;border-bottom:2px solid var(--muto);border-radius:0;background:none;text-align:center;font-weight:600}
 .sa i{width:12px;height:12px;border-radius:4px;background:var(--c);display:inline-block;flex:none;margin-right:8px}.sa .tr{color:var(--sem-arancio);font-weight:500}.sa-av{border:1.5px dashed var(--sem-arancio);border-radius:var(--r-m);padding:10px 14px 0}.sa .segmenti{flex-wrap:wrap}.sa .segmenti button{min-height:44px;flex:1 1 auto}.sa-mm button{min-width:130px}
 .sa-k{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-m);margin-bottom:8px}.sa-k button{text-align:left;min-height:52px}.sa-sp{padding:0 12px}.sa-ap{flex:1;padding:8px 12px 8px 0}.sa-ap .ico,summary .ico{color:var(--muto)}[aria-expanded=true]>.ico,[open]>summary>.ico{transform:rotate(90deg)}
 .sa-a{width:100%;padding:6px 14px 6px 24px}.sa-a[aria-checked=false]>span{color:var(--tenue)}.sa .sa-q{flex:none;width:24px;height:24px;border:2px solid var(--muto);border-radius:7px;display:grid;place-items:center;color:var(--su-ok)}[aria-checked=true]>.sa-q{background:var(--ok);border-color:var(--ok)}
@@ -26,7 +29,7 @@ const SceltaUI = (() => {
 
   function apri(o: OpzScelta): void {
     if (!document.getElementById('sa-stili')) document.head.append(h('style', { id: 'sa-stili' }, CSS));
-    let { righe, disp, quote, proposta, scelti, ore } = o, prop = quote, vuole = ore, fermo = false, toccato = false, fine = false, secondo = false, scrive = false, filtro = 'Tutti', cerca = '', detto = '', vis: Set<string> | null = null, agg: [Element, () => void][] = [];
+    let { righe, disp, quote, proposta, scelti, ore, taglio } = o, prop = quote, vuole = ore, taglia = taglio, fermo = false, toccato = false, fine = false, secondo = false, scrive = false, filtro = 'Tutti', cerca = '', detto = '', vis: Set<string> | null = null, agg: [Element, () => void][] = [];
     let vero: EsitoScelta | null = null, giro = 0;
     const mm = [...quote.keys()], aperti = new Set<string>(), corpo = h('div.sa-c'), piede = h('div.sa-f', { 'data-libera': '' }), d = h('dialog.visore.sa', null, h('div.visore-dentro', null, corpo, piede)) as HTMLDialogElement; let mat = mm[0], c = SceltaArgomenti.conto([], scelti), elenco = h('div'), conto = h('p'); const voce = h('p.solo-lettori', { role: 'status' });
     const tot = () => Math.floor(disp / 30) / 2, q = (m: string) => quote.get(m) || 0, resto = () => mm.reduce((t, m) => t - q(m), tot()), min = (m: string) => c.perMateria.get(m) || 0, oltre = (m: string) => Math.max(0, min(m) - q(m) * 60);
@@ -61,10 +64,12 @@ const SceltaUI = (() => {
       if (t) avviso(detto = t, 8000, undefined, [{ testo: 'Annulla', fn: () => { if (fermo) return; [scelti, quote, prop] = era; filtra(); aggiorna(); } }]); if (tutto) filtra(); aggiorna(); }
     const metti = (l: ArgomentoS[]) => fai(() => { l.forEach(a => scelti.add(a.id)); return 'Aggiunti: ' + arg(l.length) + '.'; });
     const dividi = (...x: [string, number][]) => { prop = quote = new Map([...quote, ...x]); };
-    /** Una richiesta alla volta: `calcola` usa le ore dell'ultimo conto finito. */
-    async function cambiaOre(di: number): Promise<void> {
-      if (fermo && vuole === ore) return; zitto(); vuole += di; toccato = true; aggiorna(); if (fermo) return; fermo = true; const era = quote;
-      try { while (vuole !== ore && !fine) { const v = vuole, p = prop; ({ righe, disp, quote, proposta } = await o.conOre(v, p)); ore = v; } } catch (_) { vuole = ore; avviso(GUASTO); }
+    const inCorso = () => vuole !== ore || taglia !== taglio, ripassi = () => o.tagli.find(x => x.g === taglia)!;
+    /** Una richiesta alla volta, ore o ripassi: `calcola` usa le ore dell'ultimo conto finito. */
+    async function cambiaOre(di: number, g = taglia): Promise<void> {
+      if (fermo && !inCorso()) return; zitto(); vuole += di; taglia = g; toccato = true; aggiorna(); if (fermo) return; fermo = true; const era = quote;
+      try { while (inCorso() && !fine) { const v = vuole, t = taglia, x = await (t !== taglio ? o.conTaglio(t, prop) : o.conOre(v, prop)); ({ righe, disp, quote, proposta } = x); if (t !== taglio) taglio = t; else ore = v; } }
+      catch (_) { vuole = ore; taglia = taglio; avviso(GUASTO); }
       fermo = false; cambi = cambio(era); if (!fine) { filtra(); aggiorna(); }
     }
     function argomento(a: ArgomentoS): HTMLElement {
@@ -109,7 +114,8 @@ const SceltaUI = (() => {
         h('div.sa-g', null, h('section', null, h('h3', null, 'Quante ore riesci a studiare davvero?'),
           h('div.sa-r.sa-n', { style: { margin: '8px 0' } }, premi('.btn-ico', '−', () => void cambiaOre(-1), () => vuole < 1.5, { 'aria-label': 'Un’ora in meno' }),
             dice('span.sa-ore', () => [scriviNumero(vuole) + (vuole === 1 ? ' ora' : ' ore') + ' al giorno'], { role: 'status' }), premi('.btn-ico', '+', () => void cambiaOre(1), () => vuole > 13, { 'aria-label': 'Un’ora in più' })),
-          dice('small', () => [vuole !== ore ? 'Sto calcolando…' : `Fino all’esame sono circa ${quante(tot())} per gli argomenti: contano solo gli spazi liberi del calendario, senza le pause e gli ultimi giorni.`]), o.media7 ? h('small', null, `Negli ultimi 7 giorni l’app ha misurato in media ${scriviNumero(o.media7)} ore al giorno.`) : null),
+          dice('small', () => [inCorso() ? 'Sto calcolando…' : `Fino all’esame sono circa ${quante(tot())} per gli argomenti: contano solo gli spazi liberi del calendario, senza le pause e gli ultimi giorni.`]), o.media7 ? h('small', null, `Negli ultimi 7 giorni l’app ha misurato in media ${scriviNumero(o.media7)} ore al giorno.`) : null,
+          h('label.sa-r.sa-t', null, 'Ripassi', vivo(h('select', { onchange: (e: Event) => void cambiaOre(0, +(e.target as HTMLSelectElement).value) }, o.tagli.map(x => h('option', { value: x.g }, x.nome))), e => { (e as HTMLSelectElement).value = String(taglia); })), dice('small', () => [ripassi().testo])),
         mm.length > 1 ? h('section', null, h('div.sa-r.sa-w', null, h('h3', null, 'Come le dividi'), dice('small', () => { const r = resto(); return r < 0 ? [quante(-r) + ' di troppo', 1] : [r ? resta(r) : 'Tutte divise']; }, { role: 'status' })),
           dice('small', () => [cambi && 'Cambiano: ' + cambi + '.'], { role: 'status' }), mm.map(m => {
           const i = vivo(h('input', { inputMode: 'decimal', maxLength: 5, autocomplete: 'off', 'aria-label': 'Ore per ' + nomeMateria(m),
@@ -144,6 +150,7 @@ const SceltaUI = (() => {
       const corte = x.prove.filter(p => p.min).length, senza = x.prove.length - corte, poco = (p: EsitoScelta['prove'][0]) => p.min * 2 < p.era;
       const piu = x.servono - x.disp, ok = tasto('.btn', () => { if (fermo) return; fermo = true; void o.conferma().then(s => { fermo = false; if (s && !fine) chiudi(); }, () => { fermo = false; avviso('Non è riuscito. Riprova.'); }); }, {}, 'Conferma');
       pagina('Prima di confermare', scegli, null, [h('p', null, 'Guarda i nomi: il piano cambia quando tocchi «Conferma».'),
+        h('div.sa-r', null, h('span', null, 'Ripassi: ' + ripassi().nome, h('small', null, ripassi().testo)), testo('Cambia', () => { scegli(); const s = corpo.querySelector('select')!; s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); })),
         // prima di tutto le prove: chi resta senza simulazione deve vederlo subito
         x.prove[0] ? lista('Simulazioni e revisioni', [senza && senza + ' senza posto', corte && corte + ' più ' + (corte > 1 ? 'corte' : 'corta')].filter(Boolean).join(', '), x.prove, x.prove.length < 7 || x.prove.some(poco), k => k.map(p => h(poco(p) ? 'p.tr' : 'p', null,
           `${p.nome}, ${dataBreve(daYmd(p.data))}: ${p.min ? p.min + ' minuti invece di ' + p.era + (poco(p) ? ', meno della metà' : '') : 'senza posto'}`))) : null,
