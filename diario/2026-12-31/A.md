@@ -117,3 +117,6 @@
 
 ## 21:28Z
 - 21:28Z A: N95 non fa ricomparire niente; può togliere «Annulla». Cura di una riga, esce con N91.
+
+## 21:50Z
+- 21:50Z A: N91 su GitHub, tutto verde in locale; N95 segue. D comincia la rilettura.
