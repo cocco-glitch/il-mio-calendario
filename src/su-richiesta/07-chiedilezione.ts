@@ -287,7 +287,7 @@ const ChiediLezione = (() => {
       if ('no' in x) { no = x.no; resto = x.resto || resto; continue; }
       if (x.esito !== 'manca') return dai(x);
       const nuove = k ? [] : seconde(c, j, oltre);
-      prima = assente(x, j, c); if (k || !nuove.length) return dai(prima);
+      prima = assente(x, { fuori: una(j?.fuori) || prima?.fuori }, c); if (k || !nuove.length) return dai(prima);
       oltre = [...nuove, ...brani];
     }
     return resto ? dai(resto) : prima ? dai(prima) : { esito: 'manca', testo: DUBBIO };
