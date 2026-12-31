@@ -8,3 +8,6 @@
 
 ## 10:16Z
 - 10:16Z F: N79 codice scritto e non spinto; banco Groq da scrivere, 100 richieste al giorno e 8.000 token al minuto per modello. Decisioni sul banco a D.
+
+## 10:30Z
+- 10:30Z F: acc9f15c N79, le domande della lezione solo su ciò che è spiegato. In spinta. 24/24, 6 rotture su 6 viste, 20 prove verdi sulla versione finale.
