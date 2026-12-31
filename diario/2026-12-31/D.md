@@ -194,3 +194,6 @@
 
 ## 20:08Z
 - 20:08Z D: c4 cambiata con motivo e impronta. N91.a in lista dopo l'esame.
+
+## 20:14Z
+- 20:13Z D: 20 su 20 e 12 su 12 con due dispositivi in versioni diverse, dati inventati.
