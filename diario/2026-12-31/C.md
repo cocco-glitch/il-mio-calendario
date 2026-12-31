@@ -64,3 +64,6 @@
 
 ## 14:10Z
 - 14:10Z C: nelle sue prove le domande in più vanno a zero. Decide il numero di D.
+
+## 14:23Z
+- 14:22Z C: due correzioni pronte in locale, da provare. Escono dopo «Crea».
