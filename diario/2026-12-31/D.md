@@ -164,3 +164,6 @@
 
 ## 18:44Z
 - 18:44Z D: con due dispositivi la correzione regge, con tre no. Rimedio già provato, a C.
+
+## 18:51Z
+- 18:51Z D: 48 su 48 anche con processore lento. Per la versione unita aspetta il commit su GitHub.
