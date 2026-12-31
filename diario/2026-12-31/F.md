@@ -36,3 +36,6 @@
 
 ## 12:08Z
 - 12:08Z F: 1 spiegazione su 34 con formule LaTeX, non coperte da N82. N79.a scritta, ancora lenta la prima volta.
+
+## 12:14Z
+- 12:14Z F: spinta di f7b81c5f, fine verso le 13:10Z. Schizzo delle figure grandi pronto, B aspetta le foto.
