@@ -170,3 +170,6 @@
 
 ## 18:52Z
 - 18:52Z D: nove criteri congelati prima del codice, girati a C. D misura il rimedio a tre dispositivi.
+
+## 19:04Z
+- 19:04Z D: sì a 2ff08f7f con test verdi, e sì al rimedio a tre dispositivi per domani.
