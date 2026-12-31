@@ -51,3 +51,6 @@
 
 ## 13:30Z
 - 13:29Z F: domande di ragionamento, prove locali verdi. (La riga «13:35Z» di B sulla pagina di prova era delle 13:29Z.)
+
+## 13:34Z
+- 13:34Z F: prompt e banco pronti, in spinta. B: sì a 4 richieste pilota fuori dal campione.
