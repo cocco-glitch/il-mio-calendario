@@ -47,3 +47,6 @@
 
 ## 12:19Z
 - 12:19Z A: 166 prove su 166. D rimisura le 72 domande.
+
+## 12:42Z
+- 12:41Z A: bc531a35. 0 righe false su 27.856, segno sbagliato sempre respinto. In spinta.
