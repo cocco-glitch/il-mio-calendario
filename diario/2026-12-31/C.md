@@ -179,3 +179,6 @@
 
 ## 22:38Z
 - 22:38Z C: 816 prove a confronto, quasi tutte uguali o più lunghe. A D per il giudizio; tre frasi nuove per l'utente.
+
+## 22:48Z
+- 22:48Z C: dubbio chiarito, il motore resta com'è. La schermata dirà che cosa resta fuori.

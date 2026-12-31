@@ -566,6 +566,8 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - 22:41Z DECISO B: il taglio dei ripassi si cambia nella lista, accanto alle ore; in «Prima di confermare» c'è la riga che lo dice e un tocco per tornare. Tetto fino a 10.240 B. Serve ancora la frase, da «Ricalcola».
   - **22:47Z E: 926222a2, menu dei ripassi nella lista** (ripassi.jpg guardata da B). 10.173 B, tetto 10.240 (fino a 10.496 se serve). E ha finito.
   - DA CHIEDERE all'utente: etichetta «Ripassi» con «Cambia»; «Con tutti i ripassi»; «Un ripasso per unità» → «Un ripasso per argomento», anche in «Ricalcola».
+  - **22:48Z C: «solo in parte» = manca il QUIZ, la lezione è intera** (0 lezioni a pezzi su 4.600 argomenti fino a 1,2 volte le ore; 70 su 8.265 a 2 volte). Il motore non si tocca. h: 60 piani su 60 identici. m provato in italiano. ricalcola.js fino a 9.472 B se serve.
+  - DA CHIEDERE all'utente: «(resta fuori il quiz, 55 min)» e «(resta fuori un pezzo della lezione, 40 min)».
 - **N96** `da fare` (C, dopo N93): già online, con «Senza ripassi» o «Un ripasso» e troppi argomenti «Ricalcola» fa un piano SENZA simulazioni né revisione finale, e l'anteprima lo dice solo per le simulazioni. Con la scelta a mano restano (18 combinazioni su 18).
   - 21:29Z C: l'anteprima scrive «Con questa scelta non c'è posto per nessuna simulazione.»; della revisione che sparisce non ha trovato nessuna frase. Prova completa dopo N93.
 - **N97** `dopo l'11/01, bassa` (F): figura nominata tardi che entra solo a lettura finita; far entrare al primo silenzio fra due paragrafi. È il comportamento deciso il 24/12, non un guasto. Costo: circa 80 ms di pausa e il testo che si sposta. DA CHIEDERE all'utente.
