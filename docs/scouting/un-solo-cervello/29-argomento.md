@@ -47,10 +47,12 @@ Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titol
 96 schermate (320, 360, 414, 820, 1180 px; chiaro e scuro; testo 1,3): 0 tasti sotto 44 px, 0 tagli, mai due tasti pieni. A 360×780 il pulsante è sempre sopra la barra. Il titolo di L4 si vede senza scorrere con niente creato e con tutto fatto; a metà è coperto per 23 px, nel ripasso e col titolo lunghissimo serve scorrere. Testo 1,3 e titolo lunghissimo insieme: pulsante coperto per 13 px. **Non provato:** Safari, VoiceOver.
 
 ## Nell'app (31/12)
-Codice in `07-ramiargomento.ts` (pezzo `argomento-rami.js`), prova `test/argomento_rami.py` (40 controlli). La stima di 2–2,5 KB era sbagliata: pesa **5.259 B** (tetto 5,25 KB, sì di B). `rami-voci.js` scende da 15.138 a 14.303 B (tetto da 14,8 a 14,1 KB). Si scarica al primo argomento aperto.
+Codice in `07-ramiargomento.ts` (pezzo `argomento-rami.js`), prova `test/argomento_rami.py` (41 controlli). La stima di 2–2,5 KB era sbagliata: pesa **5.295 B** (tetto 5,25 KB, sì di B). `rami-voci.js` scende da 15.138 a 14.303 B (tetto da 14,8 a 14,1 KB). Si scarica al primo argomento aperto.
+
+Pagina di prova: «Prova: argomento a livelli», `prova-app/` con «Comincia da Studio con 33 attività»; `controlla.py` TUTTO OK, impronta `80bee2f38840149f`. Foto in `foto-argomento/`.
 
 **Differenze dallo schizzo:**
-- senza un libro collegato la lezione non si può fare: si propone il primo strumento possibile e, se non ce n'è, «Collega il libro». Prima la scala diceva «Tutto a posto», ed era falso;
+- senza un libro collegato la lezione non si può fare: si propone il primo strumento possibile e, se non ce n'è, «Collega il libro». Prima la scala diceva «Tutto a posto», ed era falso. Dentro Claude con l'AI spenta dice «Serve l’AI», non che manca il libro;
 - «⋯» ha 6 voci fisse più ciò che la scala non mostra (richiamo, prova a freddo senza domande, mappa prima di L2): al massimo 9;
 - «La comprensione è domani» non è più un pulsante che apre quell'attività: il giorno è scritto accanto a «L1». Per aprirla si passa da quel giorno.
 
@@ -69,4 +71,4 @@ Codice in `07-ramiargomento.ts` (pezzo `argomento-rami.js`), prova `test/argomen
 ## Testi nuovi, approvati con lo schizzo
 «5 domande, non conta» · «Prova» · «Con Wind, pagine 118–131» · «A parole tue, a libro chiuso» · «Scrivi», «Scrivi l'appunto» · «Dalle domande dell'appunto» · «Crea le flashcard» · «9 carte, tutte viste» · «Facoltativa», «Facoltativo» · «Casi concreti da risolvere» · «Domande di ragionamento» · «8 domande, da fare», «Fai il quiz» · «Prima quelle che stai per dimenticare» · «Tutti i livelli fatti», «Segnalo nel piano e passa al prossimo».
 
-**Da approvare con la pagina di prova:** «Collega il libro», «Tutto a posto», la riga NOVITÀ e la voce del tutorial «argomento».
+**Da approvare con la pagina di prova:** «Collega il libro», «Attiva l’AI» (dentro Claude con l'AI spenta), «Tutto a posto», la riga NOVITÀ e la voce del tutorial «argomento».
