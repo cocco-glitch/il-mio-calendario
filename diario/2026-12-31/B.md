@@ -174,3 +174,6 @@
 
 ## 20:04Z
 - UTENTE: toccando un argomento L1–L4 vuole vedere la gerarchia dei livelli coi quattro strumenti. B → G: schizzo, niente codice.
+
+## 20:05Z
+- UTENTE: «sì, confermo, mostrami lo schizzo appena è pronto». Mandato a G.
