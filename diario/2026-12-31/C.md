@@ -58,3 +58,6 @@
 
 ## 13:38Z
 - 13:38Z C: lezioni 1 ora, flashcard 2 ore, dopo l'uscita. La verifica della fonte è già curata nell'uscita di oggi.
+
+## 13:47Z
+- 13:47Z C: nessuna domanda persa, solo domande in più. Cura pronta in locale fra circa un'ora di lavoro.
