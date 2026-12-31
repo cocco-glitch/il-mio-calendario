@@ -14,3 +14,6 @@
 
 ## 10:41Z
 - 10:41Z A: N83 a5412dc5 sul remoto, pre-push verde 144 ok; a6d4d039 rosso sui cricchetti, corretto. In attesa: CI, prova di D, N78 online.
+
+## 10:57Z
+- 10:56Z A: N83, cura della regressione trovata da D, 8b55ee93 in spinta. 20 casi su 20 prima, 0 ora; chiedi.mjs 375/375.
