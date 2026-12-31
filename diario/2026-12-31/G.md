@@ -28,3 +28,6 @@
 
 ## 11:16Z
 - 11:15Z G: foto del foglio «Crea» vero. B le ha guardate e mandate all'utente; mancano quelle con le flashcard accese.
+
+## 11:16Z
+- 11:16Z G: spinge f5cdbd81 («Crea» sopra 3269db3e) solo sul suo ramo, per non tenerlo nel contenitore. NON è la testa per main né per la CI: quella arriva dopo l'unione con la testa unica di C.
