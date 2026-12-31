@@ -43,3 +43,6 @@
 
 ## 11:50Z
 - 11:50Z G: D ha già provato «Crea» in via provvisoria, tutto a posto. Due avvisi brevi da far approvare.
+
+## 11:59Z
+- 11:59Z G: 12967013 in spinta. Aspetta la testa di C.
