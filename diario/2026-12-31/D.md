@@ -158,3 +158,6 @@
 
 ## 18:12Z
 - 18:12Z D: SÌ, 0 soluzioni svelate su 18, 164.946 token. Ora l'unione con i suggerimenti, poi CI.
+
+## 18:22Z
+- 18:22Z D: soglia r4 riscritta senza aver visto codice né risultati.
