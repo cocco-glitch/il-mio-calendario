@@ -222,3 +222,6 @@
 
 ## 22:06Z
 - 22:06Z D: sito e app dentro Claude identici al codice provato; aggiornamento 20/20.
+
+## 22:06Z
+- 22:06Z D: la stima sbaglia troppo in qualche caso. Torna a C prima della consegna.
