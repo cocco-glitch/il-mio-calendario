@@ -5,7 +5,8 @@
 - D4 tastiera: Tab gira fra figura e tasti, «Pausa» ed Esc rispondono; lo screen reader ha un nome per il riquadro e non legge due volte la frase;
 - D5 contrasto di frase, «p. N» e tasti misurato sui pixel nei due temi, con sotto la parte più chiara o più scura della lezione: almeno 4,5;
 - D6 a tutto schermo «Apri nel libro» sta a sinistra accanto a «p. N»;
-- D7 didascalia spezzata a fine riga nel PDF: «te- trossido» torna una parola, «cis- trans» tiene il trattino se il libro lo usa, se il libro non lo dice non si tocca, e «pre- e post-» neanche. Cinque materie, italiano e inglese;
+- D7 didascalia spezzata a fine riga nel PDF: «te- trossido» torna una parola, «cis- trans» tiene il trattino se il libro lo usa, se il libro non lo dice non si tocca, «pre- e post-» neanche
+  e nemmeno un prefisso davanti a una congiunzione («bi- o tridimensionali»), anche quando la fusione («bio») è una parola che il libro usa. Cinque materie, italiano e inglese;
 - D8 formule con pedici e apici: nella frase sotto la figura restano pedici e apici.
 Impalcatura di figura_voce.py. Uso: python3 test/figura_grande.py"""
 import io, os
@@ -95,7 +96,11 @@ with sync_playwright() as pw:
       ('Economics', 'Figure 2.1 The long-', 'run supply curve of the market', 'The long-run curve is flatter than the other.', 'The long-run supply curve of the market'),
       ('Economics', 'Figure 2.1 The equi-', 'librium of the market', 'Prices move to an equilibrium.', 'The equilibrium of the market'),
       ('Statistica', 'Figura 2.1 Punteggi pre-', 'e post-intervento nel campione', 'I punteggi salgono in tutti i gruppi.', 'Punteggi pre- e post-intervento nel campione'),
-      ('Biology', 'Figure 2.1 Pre-', 'and post-synaptic cells of the junction', 'The two cells never touch each other.', 'Pre- and post-synaptic cells of the junction'))
+      ('Biology', 'Figure 2.1 Pre-', 'and post-synaptic cells of the junction', 'The two cells never touch each other.', 'Pre- and post-synaptic cells of the junction'),
+      # (31/12, trovato da D) il prefisso sospeso davanti a una congiunzione non si unisce, nemmeno se la fusione è una parola del libro
+      ('Radiologia', 'Figura 2.1 Immagini bi-', 'o tridimensionali del distretto', 'Nel bio di laboratorio si vedono le immagini tridimensionali.', 'Immagini bi- o tridimensionali del distretto'),
+      ('Chimica', 'Figura 2.1 Il di-', 'o trisolfuro nel campione', 'Il dio antico e il trisolfuro non c’entrano fra loro.', 'Il di- o trisolfuro nel campione'),
+      ('Physics', 'Figure 2.1 The ultra-', 'and infrared bands of the source', 'The ultraand bands are not a thing; infrared is.', 'The ultra- and infrared bands of the source'))
     buono = ns['pdf']; ns['pdf'] = libro
     for mat, r1, r2, testo, att in CASI:
         F = 'Figura' if r1.startswith('Figura') else 'Figure'; L = dict(IT if F == 'Figura' else EN, nome=mat, pag=[['Inizio'], [testo, r1, r2], ['Fine']], tx="Prima una cosa semplice [p. 42].\n\nEcco un punto da guardare. La %s 2.1 mostra il caso [p. 42].\n\nPoi si va avanti [p. 42]." % F)

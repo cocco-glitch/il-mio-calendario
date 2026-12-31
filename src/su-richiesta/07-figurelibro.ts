@@ -153,7 +153,7 @@ const FigureLibro = (() => {
 
   /** Didascalia su più righe: «te- trossido» torna una parola, «cis- trans» tiene il trattino. Decide il libro (`pp`): vale la forma che usa altrove, prima quella col
    *  trattino. Se non c'è nessuna delle due non si tocca: così «pre- e post-» resta com'è. */
-  const cuci = (d: string, pp: PagLz[]) => d.replace(/(\p{L}{2,})- (\p{L}+)/gu, (t, a, b) => [a + '-' + b, a + b].find(w => pp.some(p => RegExp('(?<!\\p{L})' + w + '(?!\\p{L})', 'iu').test(p.testo))) || t);
+  const cuci = (d: string, pp: PagLz[]) => d.replace(/(\p{L}{2,})- (?!(?:[eo]d?|and|or)\b)(\p{L}+)/giu, (t, a, b) => [a + '-' + b, a + b].find(w => pp.some(p => RegExp('(?<!\\p{L})' + w + '(?!\\p{L})', 'iu').test(p.testo))) || t);
 
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
    *  libro). Didascalia nel testo ma figura non trovata: la fascia della pagina (voce 128) o, se nella pagina se ne trova un'altra,
