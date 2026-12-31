@@ -117,3 +117,6 @@
 
 ## 14:41Z
 - UTENTE: «sì, approvo le tre scritte». Mandato ad A.
+
+## 14:50Z
+- 14:48Z: niente più tetto di 200 domande, «Completa», quiz da due dispositivi, capitoli giusti. Sito verificato byte per byte. Confronto nuovo più severo: confronto_sito.py.
