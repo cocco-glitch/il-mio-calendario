@@ -65,3 +65,6 @@
 
 ## 13:59Z
 - 13:59Z A: circa 1,7 volte oggi in media (stima), oltre 2 sulle domande che cercano due volte. Limite sulla media.
+
+## 14:13Z
+- 14:13Z A: blocco 2 fatto, 82.701 token su 350.000, proiezione 229.000. Aspetta i giudizi di D.
