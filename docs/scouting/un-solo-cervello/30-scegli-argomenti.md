@@ -45,7 +45,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 | Apertura | 48 ms | 1 s |
 | Tocco su un argomento / un capitolo | 22 / 40 ms | 100 ms |
 | Con «Fuori» (135 righe): argomento / capitolo | 38 / 73 ms | 100 ms |
-| `scegli-argomenti.js` gzip | 8.941 B, con `misura` e senza gli `avvisi` di C | 8.960 B (sì di B) |
+| `scegli-argomenti.js` gzip | 8.932 B, con `misura` e senza gli `avvisi` di C | 8.960 B (sì di B) |
 | Somma delle ore dopo ogni tocco: 200 sequenze da 20 tocchi, da 1 a 6 materie | 0 sbagliate su 4.000 | 0 |
 | `aiuti.js` gzip | 12.769 B | 12.800 B |
 | `app.js` / `studio-rami.js` | +75 B / 6.354 B | 303 KB / 6.400 B |
@@ -65,7 +65,7 @@ L'utente sceglie a mano, in fretta, che cosa tenere negli ultimi giorni. **Solo 
 
 **Scritte nuove, da far vedere all'utente**
 - «Entrano solo in parte» / «Restano fuori circa 25 min», e «(restano fuori 25 min)» accanto al nome.
-- 0 ore a una materia: «Con 0 ore i suoi argomenti non entrano»; «0 ore, non entra»; prima di confermare «Biologia ha 0 ore: i suoi 6 argomenti non entrano. Le sue simulazioni e revisioni restano in calendario.»
+- 0 ore a una materia: «Con 0 ore i suoi argomenti non entrano»; prima di confermare «Biologia ha 0 ore: i suoi 6 argomenti non entrano. Le sue simulazioni e revisioni restano in calendario.»
 - «Tolti tutti gli argomenti, anche 2 lezioni a metà.»; «Capitolo tolto, anche 1 lezione a metà. Resta chi ha già la lezione fatta: …»
 - «Cambiano: Biologia da 13 a 15 ore, Fisica da 12,5 a 14 ore.» quando le ore per materia le cambia l'app.
 - «Resta mezz’ora da dividere per andare avanti»; «Hai diviso 40 ore: togline 1,5 per andare avanti».

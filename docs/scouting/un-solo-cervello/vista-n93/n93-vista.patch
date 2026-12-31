@@ -71,7 +71,7 @@ index 07ef1229..bd500af7 100644
      const fermi = Studio.pkPiani().length;
      return { titolo: 'Studio', stato: 'Il tuo studio', avviso: fermi ? null : avvisoDatiLocali(), blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',
 diff --git a/src/su-richiesta/07-sceltaargomentiui.ts b/src/su-richiesta/07-sceltaargomentiui.ts
-index 6821bc01..cae8b1dd 100644
+index 6821bc01..32c1364a 100644
 --- a/src/su-richiesta/07-sceltaargomentiui.ts
 +++ b/src/su-richiesta/07-sceltaargomentiui.ts
 @@ -1,7 +1,141 @@
@@ -127,7 +127,7 @@ index 6821bc01..cae8b1dd 100644
 +    /** Un cambio di molti argomenti o delle ore: si dice, con «Annulla», che sparisce al tocco dopo (se no riporterebbe indietro anche quello). */
 +    const zitto = () => { chiudiAvviso(detto); detto = cambi = ''; };
 +    function fai(f: () => string | void, tutto = true): void { if (fermo) return; zitto(); const era = [scelti, quote, prop] as const; scelti = new Set(scelti); const t = f(); toccato = true;
-+      if (t) avviso(detto = t, 8000, undefined, [{ testo: 'Annulla', fn: () => { if (fermo) return; [scelti, quote, prop] = era; if (secondo) scegli(); else { filtra(); aggiorna(); } } }]); if (tutto) filtra(); aggiorna(); }
++      if (t) avviso(detto = t, 8000, undefined, [{ testo: 'Annulla', fn: () => { if (fermo) return; [scelti, quote, prop] = era; filtra(); aggiorna(); } }]); if (tutto) filtra(); aggiorna(); }
 +    const metti = (l: ArgomentoS[]) => fai(() => { l.forEach(a => scelti.add(a.id)); return 'Aggiunti: ' + arg(l.length) + '.'; });
 +    const dividi = (...x: [string, number][]) => { prop = quote = new Map([...quote, ...x]); };
 +    /** Una richiesta alla volta: `calcola` usa le ore dell'ultimo conto finito. */
@@ -196,7 +196,7 @@ index 6821bc01..cae8b1dd 100644
 +      filtra();
 +    }
 +    async function calcola(): Promise<void> {
-+      if (fermo) return; fermo = true; chiudiAvviso(GUASTO); const b = piede.querySelector('.btn') as HTMLButtonElement; b.textContent = 'Sto calcolando…'; b.disabled = true;
++      if (fermo) return; fermo = true; chiudiAvviso(GUASTO); chiudiAvviso(detto); const b = piede.querySelector('.btn') as HTMLButtonElement; b.textContent = 'Sto calcolando…'; b.disabled = true;
 +      try { const e = await o.calcola(scelti, quote); fermo = false; if (!fine) riepilogo(e); } catch (_) { fermo = false; if (fine) return; avviso(GUASTO); scegli(); }
 +    }
 +    /** «Prima di confermare»: i nomi, non solo i numeri. */
@@ -222,10 +222,10 @@ index 6821bc01..cae8b1dd 100644
 +})();
 diff --git a/test/scegli_vista.py b/test/scegli_vista.py
 new file mode 100644
-index 00000000..f2db1a3f
+index 00000000..b2fce449
 --- /dev/null
 +++ b/test/scegli_vista.py
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,164 @@
 +"""31/12/2026, N93: la schermata «Scegli tu gli argomenti» (07-sceltaargomentiui.ts). I conti hanno la loro prova; qui i tocchi, i testi e l'aspetto. 0 token.
 +- V  percorso vero: «Ricalcola» → scelta → «Prima di confermare» → «Conferma»: i piani salvati hanno fuori proprio chi si è tolto; uscire senza confermare non cambia niente.
 +- O  ore a mezz'ore: la somma è sempre detta («Tutte divise», «Restano», «di troppo»); −1 e +1 riportano ai numeri di prima; una richiesta alla volta; campo vuoto = 0; «Sposta qui»; parti uguali.
@@ -346,6 +346,8 @@ index 00000000..f2db1a3f
 +        pg.evaluate('F.conf = false'); tasto(pg, 'Conferma').click(); pg.wait_for_function("() => F.chiamate.some(x => x[0] === 'conferma')"); ok(pg.locator('.sa').count() == 1, 'C6 non salvato: la schermata resta'); pg.evaluate('F.conf = true'); tasto(pg, 'Conferma').click(); pg.wait_for_function("() => !document.querySelector('.sa')"); ok(pg.evaluate('F.chiusa') == 0, 'C6 salvato: si chiude, senza «chiusa»')
 +        finta(pg); pg.evaluate('F.rompi = 1'); tasto(pg, 'Avanti').click(); pg.locator('.avviso', has_text='non è riuscito').wait_for(); ok(titolo(pg) == 'Scegli tu gli argomenti' and not tasto(pg, 'Avanti').is_disabled(), 'C7 conto fallito: si può riprovare')
 +        pg.evaluate('F.rompi = 0'); avanti(pg); ok(pg.locator('.avviso', has_text='non è riuscito').count() == 0, 'C7 riprovato e riuscito: l’avviso di prima se ne va'); pg.keyboard.press('Escape'); ok(titolo(pg) == 'Scegli tu gli argomenti', 'C8 Esc dalla conferma torna alla scelta')
++        finta(pg); pg.locator('.sa-sp').first.click(); ok(pg.locator('.avviso-azione').count() == 1, 'C10 un capitolo: avviso con «Annulla»'); avanti(pg); ok(pg.locator('#avvisi .avviso').count() == 0, 'C10 «Avanti» lo chiude: non copre i nomi e «Annulla» non agisce da un’altra pagina')
++        tasto(pg, 'Correggi').click(); ok(titolo(pg) == 'Scegli tu gli argomenti' and pg.locator('#avvisi .avviso').count() == 0, 'C10 «Correggi»: non torna'); pg.evaluate("F.esito = { nonEntrati: [], inParte: [], servono: 60, disp: 2310 }"); pg.locator('.sa-ap').first.click() if not pg.locator('.sa-a').count() else None; r = riga(pg, 'Biologia 3'); r.click() if r.get_attribute('aria-checked') == 'true' else None; avanti(pg); tasto(pg, 'Rimettilo dentro').click(); pg.wait_for_function("() => document.querySelector('.sa h2').textContent === 'Prima di confermare' && !document.querySelector('.sa-av')"); ok(pg.locator('#avvisi .avviso').count() == 0, 'C10 anche dopo «Rimettilo dentro»')
 +        finta(pg, 2, 6); pg.locator('.sa-ap').first.click(); prima = pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))"); pg.get_by_label('Ore per Biologia').fill('0'); pg.get_by_label('Ore per Fisica').fill('38,5'); ok('Con 0 ore i suoi argomenti non entrano' in pg.locator('.sa').inner_text() and pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))") == prima, 'C9 0 ore: lo dice e le spunte restano'); avanti(pg); t = pg.locator('.sa').inner_text(); foto(pg, 'c9')
 +        ok('Biologia ha 0 ore: i suoi 6 argomenti non entrano. Le sue simulazioni e revisioni restano in calendario.' in t and sum(map(int, pg.locator('.sa summary strong').all_inner_texts())) == 6, 'C9 prima di «Conferma»: nome, quanti, che fine fanno le simulazioni; non contano come tolti'); ok(any(x.startswith('BIO') for x in fatte(pg, 'calcola')[-1][1]), 'C9 le spunte arrivano a `calcola`')
 +        tasto(pg, 'Correggi').click(); pg.get_by_label('Ore per Fisica').fill('19'); pg.get_by_label('Ore per Biologia').fill('19,5'); ok(pg.locator('.sa-a').evaluate_all("l => l.map(b => b.getAttribute('aria-checked'))") == prima, 'C9 rimesse le ore, tutto come prima'); ctx.close()
