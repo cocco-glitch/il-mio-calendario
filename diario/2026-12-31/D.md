@@ -41,3 +41,6 @@
 
 ## 10:38Z
 - 10:38Z D: il rischio nuovo è la stessa domanda due volte nella stessa sessione. A C prima della spinta.
+
+## 10:49Z
+- 10:49Z D: capitoli promossi. Wind trova la pagina 51 volte su 72 invece di 37, ma può attribuire al libro un numero dello studente: si corregge.
