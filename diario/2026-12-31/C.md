@@ -88,3 +88,6 @@
 
 ## 15:54Z
 - 15:54Z C: «Annulla» poi «Genera» riparte; domande ferme in coda recuperate da sole. Nessun quiz vero a rischio trovato. Escono dopo «Crea».
+
+## 15:54Z
+- 15:54Z C: codice di N78.e, N78.f e N78.g salvato in diario/progetti/2026-12-31-N78efg.md, controllato dopo il salvataggio.
