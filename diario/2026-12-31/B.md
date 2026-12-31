@@ -77,3 +77,6 @@
 
 ## 13:00Z
 - 13:02Z Rosso raro sul motore di Safari, nessuna perdita. E riattivata per questa sola cosa.
+
+## 13:10Z
+- 13:11Z Stesso avviso vuoto sulla versione di oggi. B aveva scritto a C «nessun rosso»: corretto.
