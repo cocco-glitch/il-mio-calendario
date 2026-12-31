@@ -111,3 +111,6 @@
 
 ## 20:55Z
 - 20:55Z A: numeri per materia, decisione invariata. Mancano le righe di B2.2 e B6.2.
+
+## 21:21Z
+- 21:21Z A: N91 in pre-push, tre casi in più corretti. Trovato N95: «Salvare su Drive?» dopo un'eliminazione.
