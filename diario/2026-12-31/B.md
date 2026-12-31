@@ -132,3 +132,6 @@
 
 ## 16:10Z
 - UTENTE: «metti online». 16:09Z app dentro Claude aggiornata e verificata. Sito in pubblicazione.
+
+## 16:23Z
+- 16:23Z la spinta di «Crea» è rossa su quiz_completa. Il sito resta alla versione di prima. Cura della prova a C, poi test completi di nuovo.
