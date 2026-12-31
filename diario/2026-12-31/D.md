@@ -47,3 +47,6 @@
 
 ## 10:50Z
 - 10:50Z D: ritirato il NO sul riquadro. Da curare solo il numero dello studente attribuito al libro.
+
+## 11:06Z
+- 11:06Z D: avviso falso durante una sincronizzazione e 2 gruppi in più con due dispositivi insieme. C li mette dentro prima della spinta.
