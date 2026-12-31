@@ -27,7 +27,7 @@ interface RispostaChiedi { esito: 'libro' | 'parte' | 'manca' | 'indizio' | 'app
 
 const ChiediLezione = (() => {
   const CIT = /\s*\[pp?\.\s*([^\]]*)\]/gi, una = (x: unknown) => String(x ?? '').replace(/\s+/g, ' ').trim();
-  const MANCA = 'Nelle pagine che ho guardato non trovo la risposta.', RESTO = 'Il resto della domanda, nelle pagine che ho davanti, non c’è.',
+  const MANCA = 'Nelle pagine che ho guardato non trovo la risposta.', RESTO = 'Il resto della domanda, nelle pagine che ho guardato, non lo trovo.',
     APP = 'Questa è una domanda sull’app, non sul libro: tieni premuto Wind e scegli «Scrivi».', DUBBIO = 'Non trovo nelle pagine una frase che confermi la risposta: meglio non dartela per certa.',
     FIGURE = 'Queste pagine sono immagini senza testo: non posso controllare una risposta sul libro.', NIENTE = 'Nel libro non ho trovato un passaggio su questo.',
     QUI = 'In queste pagine la risposta non c’è.', ALTROVE = 'Il resto del libro adesso non posso leggerlo: può essere lì.', RIAPRI = 'Se il libro è su Drive, riapri la lezione con la rete.',
@@ -42,7 +42,7 @@ const ChiediLezione = (() => {
   const utili = (x: string) => IndicePagine.parole(x).filter(y => !CHIEDE.test(y) && !PRIMA.test(y));
   /** La domanda da sola non basta a cercare: non dice niente, o è corta e rimanda a prima. */
   const vaga = (x: string, w: string[]) => !w.length || /(?<!\p{L})(?:(?:di|detto|visto) prima|precedent[ei]|quell[aoei]|before|previous|earlier|that one)(?!\p{L})/iu.test(x);
-  const FUORI = 'Non viene dal tuo libro';
+  const FUORI = 'Non viene dal tuo libro', FORSE = 'Nel libro non l’ho trovato: può esserci con altre parole.';
   const piane = (x: string) => ' ' + TestoWind.parole(x).join(' ') + ' ';
   const forti = (domanda: string, libro: PagChiedi[]) => IndicePagine.copertura(IndicePagine.indice(libro, Locale), [domanda]).riscontri.filter(r => r.punteggio > 0 && r.classe !== 'richiamo');
   /** Le parole che il libro non ha, con la stessa origine greca o latina in un'altra grafia: «lisosomi» trova «lysosomes». Regola sull'ortografia di italiano e inglese. */
@@ -126,7 +126,7 @@ const ChiediLezione = (() => {
   const ESITO = '(?<!\\p{L})(?:è|sono|fa|fanno|vale|valgono|dà|danno|viene|esce|risult\\p{L}*|divent\\p{L}*|ottien\\p{L}*|is|are|be|it|it\'s|get|got|=)\\s+(?:(?!con|with|se|if)\\p{L}+\\s+)?-?\\d+(?:[.,]\\d+)*',
     CONFERMA = /(?<!\p{L})(?:vero|giust|corrett|esatt|conferm|torna|sbagli|(?:ok|no|right|correct|wrong)(?!\p{L}))/iu;
   /** Il libro nominato come fonte («secondo il libro», «il tuo manuale dice», «a pagina 9»), non «il libro di Darwin». */
-  const LIBRO = '(?<!\\p{L})(?:(?:il|[nd]el|[ds]?al|sul|the|your)\\s(?:tuo\\s)?(?:libro|testo|manuale|(?:text)?book)(?!\\p{L}|\\s(?:d(?:i|e(?:i|gli|l(?:l[aeo]?)?))|of|by)(?!\\p{L}))|pagin[ae]\\s)', CASO = '(?<!(?<!\\p{L})(?:con|su|per|tuoi|tue|with|for)\\s)(?<![\\d.,])(-?\\d+(?:[.,]\\d+)*)',
+  const LIBRO = '(?<!\\p{L})(?:(?:il|[nd]el|[ds]?al|sul|the)\\s(?:tuo\\s)?(?:libro|testo|manuale|book)(?!\\p{L}|\\s(?:d(?:i|e(?:i|gli|l(?:l[aeo]?)?))|of|by)(?!\\p{L}))|pagin[ae]\\s)', CASO = '(?<!(?<!\\p{L})(?:con|su|per|tuoi|tue)\\s)(?<![\\d.,])(-?\\d+(?:[.,]\\d+)*)',
     DETTO = RegExp(LIBRO + '(?:\\d+\\s)?,?[^.!?;:,\\d]{0,60}?' + CASO + '|' + CASO + '[^.!?;:\\d]{0,40}?' + LIBRO, 'giu');
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
   /** I numeri della risposta che reggono: di un conto, delle risposte di prima, o dello studente se sono i dati del suo caso e non il risultato di cui chiede conferma.
@@ -317,8 +317,8 @@ const ChiediLezione = (() => {
         if (x.esito !== 'passaggio' && x.esito !== 'persona') scambi.push({ q, r: CitaFonte.nudo(x), fuori: x.fuori });   // come sta non serve alla domanda dopo, e il 112 sembrava un numero del libro
         const f = x.fonti || [], da = pp.size ? f.length ? 'del libro e di un’altra tua fonte' : 'del libro' : 'di un’altra tua fonte';
         mostra(q, h('div.lz-rt', null, ...CitaFonte.linguette(o.righe(x.testo, pp), f)), pp.size || f.length ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio ' + da + ', non una risposta di Wind.' : 'Dalle pagine ' + da + '. La lezione non cambia.') : null,
-          x.fuori ? h('section.lz-fuori', { 'aria-label': FUORI }, h('h3', null, FUORI), h('p', null, x.fuori), h('p.lz-nota', null, 'È una risposta di Claude, senza una pagina che la confermi. Nel libro non l’ho trovato: può esserci con altre parole.'),
-            salva('Negli appunti', 'Salvato negli appunti', () => o.appunta(q, '**' + FUORI + ':** ' + x.fuori))) : null,
+          x.fuori ? h('section.lz-fuori', { 'aria-label': FUORI }, h('h3', null, FUORI), h('p', null, x.fuori), h('p.lz-nota', null, 'È una risposta di Claude, senza una pagina che la confermi. ' + FORSE),
+            salva('Negli appunti', 'Salvato negli appunti', () => o.appunta(q, '**' + FUORI + ':** ' + x.fuori + '\n\n' + FORSE))) : null,
           tasti(...x.esito === 'libro' || x.esito === 'parte' ? [salva('Negli appunti', 'Salvato negli appunti', () => o.appunta(q, x.testo))] : [], ...x.esito === 'libro' ? [salva('Flashcard', 'Flashcard creata', () => o.carta(q, x.testo))] : []));
       } catch (e) { if (g === giro) mostra(q, h('p', null, 'Wind non è riuscito a rispondere: ' + IA.leggibile(e as Error) + '.'), tasti(btn('Prova di nuovo', () => void vai(q), '.neutro'))); }
     }

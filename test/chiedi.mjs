@@ -159,7 +159,7 @@ const L = (c, j) => leggi(j, c, altre(c));
   const k = L(C(ECO, 'chi ha inventato il tetto ai prezzi?'), { esito: 'manca', prove: [{ p: '90', frase: 'Queues and black markets often follow' }], risposta: 'La pagina dà solo gli effetti, dal 1973 in poi [p. 90].' }).testo;
   t(!/1973/.test(k) && /^Nelle pagine/.test(k), 'manca con un numero che le pagine non hanno: resta la riga fissa: ' + k);
   const p = L(c, { esito: 'parte', prove: [{ p: '57', frase: 'a ogni virata cambia lato' }], risposta: 'A ogni virata la barca cambia lato [p. 57].' });
-  t(p.esito === 'parte' && /Il resto della domanda.*non c’è/.test(p.testo), 'in parte: dice che il resto non c’è');
+  t(p.esito === 'parte' && p.testo.endsWith('Il resto della domanda, nelle pagine che ho guardato, non lo trovo.'), 'in parte: dice che il resto non c’è');
   t(/tieni premuto Wind e scegli «Scrivi»/.test(L(c, { esito: 'app' }).testo), 'domanda sull’app: rimanda alla chat');
   t(L(c, {}).no && L(c, null).no && L(c, { esito: 'libro', risposta: '' }).no, 'risposta illeggibile: respinta');
 }
