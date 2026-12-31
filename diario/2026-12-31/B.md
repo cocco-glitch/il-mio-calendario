@@ -95,3 +95,6 @@
 
 ## 13:29Z
 - 13:35Z Pagina di prova controllata. Si aspetta il giudizio dell'utente sull'iPad.
+
+## 13:36Z
+- 13:38Z Pacchetto dell'uscita pronto. N86: 2 rossi su 3 con le macchine nuove, non più 2 su 2.
