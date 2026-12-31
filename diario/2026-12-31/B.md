@@ -162,3 +162,6 @@
 
 ## 19:31Z
 - UTENTE: «sì, approvo la frase delle mappe». Mandata a C.
+
+## 19:32Z
+- UTENTE: «no, non mi manca nessun richiamo». N89.d chiusa.
