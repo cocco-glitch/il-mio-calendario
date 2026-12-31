@@ -73,3 +73,6 @@
 
 ## 14:34Z
 - 14:34Z C: 30dbeef6, controlli locali verdi. G la mette in «Crea», test completi lanciati.
+
+## 14:42Z
+- 14:41Z C: 33 prove verdi, codice al sicuro nel diario. Adesso rende più severo il controllo prima delle pubblicazioni.
