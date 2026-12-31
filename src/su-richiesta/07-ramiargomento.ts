@@ -1,4 +1,4 @@
-// 07-rami12argomento.ts — N92 (31/12/2026, schizzo approvato dall'utente: docs/scouting/un-solo-cervello/29-argomento.md). Chunk argomento-rami.js, chiesto da rami-voci.js.
+// 07-ramiargomento.ts — N92 (31/12/2026, schizzo approvato dall'utente: docs/scouting/un-solo-cervello/29-argomento.md). Chunk argomento-rami.js, chiesto da rami-voci.js.
 // La schermata di un argomento: una scala da L1 a L4 coi suoi strumenti, e un solo pulsante pieno, il primo gradino non finito. Sul telefono e in verticale è una schermata; in orizzontale sta accanto alla giornata.
 // Sola lettura: aprirla non scrive niente. «Fatto» lo decide la regola di «Ricalcola» (AdattaPiano.stato), una sola per tutta l'app.
 const RamiArgomento = (() => {

@@ -1,4 +1,4 @@
-"""N92 (31/12/2026, schizzo approvato dall'utente): la schermata di un argomento è una scala da L1 a L4 (07-rami12argomento.ts, pezzo argomento-rami.js).
+"""N92 (31/12/2026, schizzo approvato dall'utente): la schermata di un argomento è una scala da L1 a L4 (07-ramiargomento.ts, pezzo argomento-rami.js).
 - G1 il titolo è solo il nome, il livello sta nella riga piccola («L1–L4»), anche con «(1/2)» e in inglese; una sola forma della materia; Google Calendar tiene i titoli di prima;
 - G2 niente ancora: quattro livelli coi loro strumenti, un pulsante solo; toccando solo quello si arriva in fondo: lezione, appunto, flashcard, casi, ragionamento, «Segna fatto»;
 - G3 le spunte sono quelle di «Ricalcola», livello per livello; aprire non scrive niente; G4 L3 e L4 contano solo le domande del loro livello, e senza livello L4 non dà numeri;

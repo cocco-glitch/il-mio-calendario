@@ -97,7 +97,7 @@ const RamiVoci = (() => {
     return { titolo: n[1], c: coloreChiave(x.v.k), stato: nomi(x)[0], fila: true, blocchi: [...l.map((y, j): Blocco59 => ({ capo: !j, t: y.tit, s: y.sotto.replace(/ · /g, ', '), ic: j ? n[2] : '', f: () => StudioNuovo.apri(y), menu: () => StudioNuovo.menu(y), sotto: j ? undefined : h('button.btn', { type: 'button', onclick: () => StudioNuovo.apri(y) }, icona('play', 18), 'Apri') })),
       crea ? { t: k === 'map' ? 'Nuova mappa' : k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', ic: 'piu', stile: 'tratteggio', f: crea } : null] };
   }
-  /** 31/12 (N92): la schermata di un argomento è la scala da L1 a L4, in un pezzo suo (07-rami12argomento.ts). Con lei arrivano i materiali e i conti di «Ricalcola», che dicono che cosa è fatto: se quelli mancano la scala si vede lo stesso. */
+  /** 31/12 (N92): la schermata di un argomento è la scala da L1 a L4, in un pezzo suo (07-ramiargomento.ts). Con lei arrivano i materiali e i conti di «Ricalcola», che dicono che cosa è fatto: se quelli mancano la scala si vede lo stesso. */
   let ferma = '', presa = false;
   function pronta(): boolean {
     if (typeof RamiArgomento !== 'undefined' || ferma) return !ferma; if (presa) return false; presa = true;
@@ -107,7 +107,7 @@ const RamiVoci = (() => {
     return false;
   }
   /** La scala, o ciò che si vede mentre arriva. `lato`: accanto alla giornata, col titolo dentro. */
-  const scala = (id: string, lato = false): Figlio => pronta() ? RamiArgomento.scala(id, lato) : h('section.card', null, ferma ? vuoto('Controlla la connessione.', 'Non si è caricato', ['Riprova', () => { ferma = ''; disegna(); }]) : scheletro('Carico'));
+  const scala = (id: string, lato = false): Figlio => pronta() && typeof RamiArgomento !== 'undefined' ? RamiArgomento.scala(id, lato) : h('section.card', null, ferma ? vuoto('Controlla la connessione.', 'Non si è caricato', ['Riprova', () => { ferma = ''; disegna(); }]) : scheletro('Carico'));
   function livArgomento(id: string): Livello59 | null { const x = trova(id); return x && !x.v.speciale ? { titolo: nomi(x)[0], c: coloreChiave(x.v.k), blocchi: [], corpo: scala(id) } : null; }
   /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
   const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livArgomento(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
