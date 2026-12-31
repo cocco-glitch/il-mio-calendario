@@ -85,3 +85,6 @@
 
 ## 20:26Z
 - 20:26Z G: corretto in locale. La scala L1–L4 con pagina di prova è attesa verso le 22:45Z.
+
+## 20:32Z
+- 20:32Z G: «Inizia» e la scala possono proporre passi diversi. Si chiede all'utente domani.
