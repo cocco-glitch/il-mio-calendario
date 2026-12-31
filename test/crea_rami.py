@@ -24,7 +24,7 @@ STATO = """() => { const d = [...document.querySelectorAll('dialog[open]')].pop(
   return { tit: d.querySelector('.foglio-titolo')?.textContent, righe: [...d.querySelectorAll('.cr-r')].filter(v).map(e => e.querySelector('b').textContent), acceso: [...d.querySelectorAll('.cr-cosa button')].map(e => e.getAttribute('aria-pressed') === 'true'), testo: d.querySelector('.foglio-corpo').innerText }; }"""
 MALE = """() => { const d = [...document.querySelectorAll('dialog[open]')].pop(), o = [], z = d.querySelector('.foglio').getBoundingClientRect(); for (const e of d.querySelectorAll('.cr *')) { const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue;
   if (e.matches('button, select, summary') && (b.height < 43.5 || b.width < 43.5)) o.push('piccolo ' + e.textContent.slice(0, 30) + ' ' + Math.round(b.height)); if (b.right > z.right + 1 || b.left < z.left - 1) o.push('fuori ' + e.className + ' ' + e.textContent.slice(0, 20));
-  if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && !e.matches('select')) o.push('tagliato ' + e.textContent.slice(0, 30)); } return o; }"""
+  if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && !e.matches('select')) o.push('tagliato ' + e.textContent.slice(0, 30)); } for (const e of d.querySelectorAll('.cr-cosa button')) { const r = document.createRange(); r.selectNodeContents(e.lastChild); if (r.getClientRects().length > 1) o.push('parola spezzata ' + e.textContent); } return o; }"""
 CHIUDI = "() => document.querySelectorAll('dialog[open]').forEach(d => d.close())"
 with sync_playwright() as p:
     b = p.chromium.launch(); chiesti = []
@@ -64,6 +64,7 @@ with sync_playwright() as p:
     apri = lambda u: (g.evaluate("u => CreaQuiz.dalPiano(P(), V(u)[0])", u), corpo().locator('.cr-arg').wait_for())
     # C13 un quiz fatto a parte, più corto del necessario: non si finge di completarlo, la coda ne farebbe 25 da capo
     apri('U6'); t = g.evaluate(STATO)['testo']; corpo().locator('.cr-pronti .voce-lista').first.wait_for(); ok('da aggiungere' not in t and 'Hai già un quiz di 8 domande su «La cellula»: questo ne crea uno nuovo.' in t and corpo().get_by_role('button', name='Genera', exact=True).is_visible() and corpo().locator('.cr-pronti .voce-lista').first.is_visible(), 'C13 quiz a parte da 8: «Genera» il conto intero, quello resta a un tocco', t); g.evaluate(CHIUDI)
+    g.evaluate("async () => { quiz('U6', 5, 0, 'qc-U6b'); await Stato.scritto(); }"); apri('U6'); t = g.evaluate(STATO)['testo']; ok('Hai già 2 quiz su «La cellula»: questo ne crea uno nuovo.' in t, 'C13 due quiz a parte: detto al plurale, senza un numero falso', t); g.evaluate(CHIUDI); g.evaluate("async () => { await Stato.elimina('qc-U6b'); }")
     g.evaluate("async () => { await Stato.salva({ ...Stato.prendi('qc-U6'), codaId: 'x' }); }")
     # C11 meno domande del necessario (N78): il conto dice quante ne mancano, «Completa» le aggiunge, il quiz pronto resta a un tocco
     apri('U6'); foto('5-da-completare'); t = g.evaluate(STATO)['testo']; nec = g.evaluate("() => PreparaGiornata.corti('ai-r1').then(s => [s.has('U6'), PianificazioneQuiz.calcola({ modalita: 'auto', intensita: 2, microstep: PianificazioneQuiz.daPianoAI(P()).filter(u => u.micro.id === 'U6').map(u => u.micro) }).totale])")
@@ -132,14 +133,14 @@ with sync_playwright() as p:
     corpo().locator('.cr-arg').wait_for(); senza = g.evaluate("() => typeof Crea === 'undefined'"); altri(); riga('Un appunto o una mappa'); titolo('Un appunto o una mappa'); ok(senza and 'Osmosi' in g.evaluate(STATO)['testo'], 'C14 appunti da una voce del piano, senza crea.js già caricato', senza); g.evaluate(CHIUDI)
     # C8
     male, n = [], 0; g.evaluate("() => { window.V = u => Studio.pkPiani().find(p => p.id === 'ai-r1').giorni.flatMap(g => g.voci).filter(v => v.uid === u && !v.isRipassoFSRS); window.P = () => Studio.pkPiani().find(p => p.id === 'ai-r1'); }")
-    for w, sc in ((320, 1), (360, 1), (360, 1.3), (820, 1)):
+    for w, sc in ((320, 1), (320, 1.3), (360, 1), (360, 1.3), (820, 1)):
         for tema in ('chiaro', 'scuro'):
             g.set_viewport_size({'width': w, 'height': 780}); g.evaluate("([t, s]) => { Stato.salva({ ...imp(), tema: t, scala: s }); applicaTema(); }", [tema, sc])
             for nome in ('crea', 'lista', 'U1', 'U4', 'U6'):
                 if nome in ('crea', 'lista'): g.evaluate("() => apriCrea('quiz')"); titolo('Crea'); altri() if nome == 'crea' else riga('Un argomento del piano'); corpo().locator('.cr-g .cr-r' if nome == 'lista' else '#cr-q').first.wait_for()
                 else: apri(nome); corpo().locator('.cr-arg .btn, .cr-arg .cr-r').first.wait_for()
                 n += 1; male += ['%d x%s %s %s: %s' % (w, sc, tema, nome, x) for x in g.evaluate(MALE)]; foto('m-%d-%s-%s-%s' % (w, sc, tema, nome)); g.evaluate(CHIUDI)
-    ok(n == 40 and not male, 'C8 quaranta schermate: 44 px, niente tagliato né fuori', [n, len(male), male[:6]])
+    ok(n == 50 and not male, 'C8 cinquanta schermate: 44 px, niente tagliato né fuori', [n, len(male), male[:6]])
     # C6
     g.evaluate("async () => { for (const p of Studio.pkPiani()) await Stato.elimina('pk-' + p.id); disegna(); }"); g.wait_for_function("() => !Studio.pkPiani().some(p => PianiAI.eAI(p))"); g.evaluate("() => apriCrea('quiz')"); titolo('Crea'); foto('10-senza-piano'); t = g.evaluate(STATO)['righe']; ok(t[:3] == ['Un capitolo', 'Crea un piano', 'Altri modi'] and t.count('Un capitolo') == 1, 'C6 senza piani: un capitolo, o crea un piano', t)
     ok(not err, 'nessun errore JS', err)
