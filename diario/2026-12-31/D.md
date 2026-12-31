@@ -191,3 +191,6 @@
 
 ## 20:07Z
 - 20:07Z D: file tutti uguali, aggiornamento 20 su 20 senza perdere dati (inventati).
+
+## 20:08Z
+- 20:08Z D: c4 cambiata con motivo e impronta. N91.a in lista dopo l'esame.
