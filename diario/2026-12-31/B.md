@@ -104,3 +104,7 @@
 
 ## 14:15Z
 - 14:14Z ba0a8968 tutta verde. Si aspetta la scelta dell'utente: uscire col difetto raro o aspettare la cura.
+
+## 14:17Z
+- UTENTE: «si» all'uscita col difetto raro dichiarato.
+- 14:17Z App dentro Claude aggiornata; sito in arrivo.
