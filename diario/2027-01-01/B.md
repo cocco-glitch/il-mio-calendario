@@ -23,3 +23,6 @@
 
 ## 03:26Z
 - 03:25Z CI tutta verde su f99062a0. Aspetta l'iPad dell'utente e il giro di N79.
+
+## 03:35Z
+- 03:35Z nessuna delle due blocca b1111d97.
