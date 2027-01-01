@@ -8,6 +8,9 @@
 // sola o al massimo tre minuscole, cosi A_rossa, t_test e N_MAX restano (prezzo dichiarato: V_total senza graffe si perde, V_{total} no);
 // un pezzo che comincia con la barra e un percorso (/home/x_1/y), mentre V_A/V_B resta una formula. Restano indistinguibili dalla forma,
 // e quindi cambiate, le scritte fatte come una formula: T_T, a_1 in una query, f_x(a), DSM_5, ICD_11. Limite noto, accettato da B l'1/1.
+// Un pedice seguito da punto e cifra non si tocca: i canali ionici Ca_v1.2, Na_v1.7, K_v7.2 si vedrebbero con «v1» in basso e «.2»
+// fuori, e un pedice a meta e peggio del testo grezzo (difetto trovato da D, 1/1). Restano invece formule PIP_2 e PIP_3, e
+// restano ferme le sigle col trattino, che e come si scrivono davvero: DSM-5, ICD-11, GLP-1, IL-6, COVID-19.
 const Pedici = (() => {
   // base: una lettera (anche con un numero davanti: 3x^2), una sigla con la maiuscola (Na, PIL), cifre o 2-3 lettere davanti a un esponente (10^-3, mc^2), una parentesi chiusa
   const P = '\\p{L}\\p{N}_^', E = '(?:(?<=\\p{Lu}{2}_)\\d{1,2}\\p{Lu}(?![\\p{L}\\d])|\\p{Lu}(?!\\p{L})|\\p{Ll}{1,3}\\d?|\\d{1,3})', APICE = '\\^(?:[+−-]?' + E + '(?:[+−-](?![' + P + '(]))?|[+−-])', S = '(?:_' + E + '(?:' + APICE + ')?|' + APICE + '(?:_' + E + ')?)';
@@ -15,7 +18,7 @@ const Pedici = (() => {
   // ogni ripetizione ha un tetto e gli indirizzi si cercano solo da inizio parola: un testo storto non blocca la pagina
   const SALTA = '<code>.*?<\\/code>|<[^>]*>|`[^`]*`|(?<![^\\s>])\\/[^\\s<]*|(?<![^\\s>])[^\\s<]*(?::\\/\\/|www\\.|@|\\\\|\\.\\p{Ll}[\\p{Ll}\\d]{1,3}(?![\\p{L}\\d]))[^\\s<]*';
   const PAROLE = '(?<![' + P + "'’;])(?![aeioè] )\\p{L}(?: con| with)? (?:pedice|subscript) (?:\\p{Lu}|[b-df-hj-np-z]|[aeio](?=\\s*(?:[,.;:)=+−]|$))|\\d{1,3}|max|min)(?![" + P + "'’])";
-  const RE = RegExp('(' + SALTA + ')|' + BASE + S + '(?:(?:\\p{Lu}\\p{Ll}?|[\\d()]){1,6}' + S + '){0,8}(?:\\p{Lu}\\p{Ll}?){0,4}(?![' + P + ']|\\.\\p{L})|' + PAROLE, 'gu');
+  const RE = RegExp('(' + SALTA + ')|' + BASE + S + '(?:(?:\\p{Lu}\\p{Ll}?|[\\d()]){1,6}' + S + '){0,8}(?:\\p{Lu}\\p{Ll}?){0,4}(?![' + P + ']|\\.[\\p{L}\\d])|' + PAROLE, 'gu');
   const SEGNO = RegExp('([_^])([+−-]?' + E + '[+−-]?|[+−-])', 'gu'), su = (k: string, y: string) => k === '_' ? '<sub>' + y + '</sub>' : '<sup>' + y + '</sup>';
   /** Da testo già passato da esc() (o da md()) a HTML. `segni`: anche le graffe di V_{max} restano nascoste nella pagina (lezione); i quiz le hanno sempre tolte. */
   const html = (s: string, segni?: boolean) => !/[_^]|pedice|subscript/.test(s) ? s

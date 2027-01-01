@@ -18,9 +18,10 @@ Object.assign(SI, {
   '5-HT_2A e 5-HT_1A': '5-HT\u2193[2A] e 5-HT\u2193[1A]', 'GABA_A': 'GABA\u2193[A]', 'NMDA_R e AMPA_R': 'NMDA\u2193[R] e AMPA\u2193[R]',
   'the D_2 receptor and D_4': 'the D\u2193[2] receptor and D\u2193[4]', 'Hb_A e Hb_F': 'Hb\u2193[A] e Hb\u2193[F]',
   'CO_2 e O_2 nel sangue': 'CO\u2193[2] e O\u2193[2] nel sangue', 'GDP_t, CPI_t and M_1': 'GDP\u2193[t], CPI\u2193[t] and M\u2193[1]',
+  'PIP_2 e PIP_3 nella trasduzione': 'PIP\u2193[2] e PIP\u2193[3] nella trasduzione',
   'la forza F_g e l\'energia E_k': 'la forza F\u2193[g] e l&#39;energia E\u2193[k]', 'R^2 = 0,81 e IC_95': 'R\u2191[2] = 0,81 e IC\u2193[95]',
 });
-const NO2 = ['/home/x_1/y', 'la cartella /Users/x/Doc_1', 'Liv_2', 'Tom_2', 'Cap_3', 'Lez_2', 'Mod_4', 'Tab_1', 'Fig_2', 'Dott_Rossi', 'Prof_Bianchi',
+const NO2 = ['Ca_v1.2', 'Na_v1.7', 'K_v7.2', 'il canale Ca_v1.2 del cuore', 'DSM-5', 'ICD-11', 'GLP-1', 'IL-6', 'COVID-19', 'V_total', 'p_0.05', '/home/x_1/y', 'la cartella /Users/x/Doc_1', 'Liv_2', 'Tom_2', 'Cap_3', 'Lez_2', 'Mod_4', 'Tab_1', 'Fig_2', 'Dott_Rossi', 'Prof_Bianchi',
   'A_rossa', 'b_lungo', 't_test', 'Box_grande', 'x_medio', 'alpha_grande', 'MAX_INT', 'API_KEY', 'N_MAX', 'MIN_VAL', 'HTTP_HOST', 'Alt_Gr', 'ATP_ase'];
 for (const [a, b] of Object.entries(SI)) { const x = F.html(esc(a), true); t(vista(x) === b, a + ' → ' + vista(x) + ' (atteso ' + b + ')'); t(testo(x) === a, 'il testo nella pagina resta «' + a + '»: ' + testo(x)); }
 for (const a of ['file_1.pdf', 'A_1.pdf', 'nome_cognome', 'img_1', 'IMG_2024.jpg', 'https://a.org/V_A_b?x_1=2', 'www.x.it/A_1', 'a@b_c.it', '`V_A`', 'snake_case_x', 'A_B_C', '10_000', '__init__', '_corsivo_', 'V e con pedice A', 'la lettera con pedice, poi', 'il pedice indica',
