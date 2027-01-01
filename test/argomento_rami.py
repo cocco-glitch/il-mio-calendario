@@ -147,6 +147,16 @@ with sync_playwright() as p:
     ok(x == ['Scegli tu gli argomenti'], 'G9 360 px, senza scala: resta il pulsante pieno approvato', x)
     ok(s and all(s) and mt and not g.evaluate(MALE), 'G9 360 px: il pulsante ci sta, e la materia dice «4 fuori»', [s, g.inner_text('main')[:300]]); g.context.close()
 
+    # G10 (N93): un altro dispositivo ha ricalcolato e U32, tolto a mano, è di nuovo in calendario. L'avviso sta in cima, la scala resta accanto
+    TOLTI = "() => { const a = document.querySelector('.pagina .avviso-tolti'), q = document.querySelector('.rm-sc')?.getBoundingClientRect(), r = a?.getBoundingClientRect(); return a && { sopra: r.bottom <= document.querySelector('.rm-gg').getBoundingClientRect().top + 1, scala: !q || r.bottom <= q.top, dentro: r.left >= 0 && r.right <= innerWidth && a.scrollWidth <= a.clientWidth + 1, tocchi: [...a.querySelectorAll('button')].map(b => { const x = b.getBoundingClientRect(); return Math.round(Math.min(x.width, x.height)); }) }; }"
+    bene = lambda s: bool(s) and s['sopra'] and s['scala'] and s['dentro'] and len(s['tocchi']) == 2 and min(s['tocchi']) >= 44
+    for larghezza, altezza in ((1180, 820), (1024, 768)):
+        g = pagina(larghezza, altezza, n=33); g.evaluate(FUORI); g.evaluate("async () => { Stato.salva({ id: 'sce-' + P().id, type: 'sceltapiano', fuori: ['U32'], updatedAt: Date.now() }); await Stato.scritto(); vai('oggi'); vai('studio'); }"); si = attesa(g.wait_for_function, "() => !!document.querySelector('.pagina .avviso-tolti') && !!document.querySelector('.rm-lato .rm-sc') && [...document.querySelectorAll('.pagina button')].filter(x => x.innerText.trim().startsWith('Scegli tu gli argomenti')).length === 2", timeout=8000); s = g.evaluate(TOLTI); foto(g, '13-tolti-%d' % larghezza)
+        ok(si and bene(s), 'G10 %d px: «Il piano è stato ricalcolato» in cima, non copre né la giornata né la scala, 44 px' % larghezza, [si, s])
+        basso = g.locator('.rm-gg [data-v$="U30~L1"]'); basso.scroll_into_view_if_needed(); y0 = g.evaluate("() => document.querySelector('main').scrollTop"); basso.click(); c = g.evaluate(COL); ok(abs(c['y'] - y0) < 3 and 0 <= c['su'] < 60 and g.inner_text('.rm-lato h2') == 'Argomento 30', 'G10 %d px: toccata la trentesima, la scala è all’altezza di ciò che si vede (%d px)' % (larghezza, c['su']), [y0, c]); foto(g, '13-tolti-basso-%d' % larghezza)
+        g.locator('.avviso-tolti button', has_text='Chiudi').click(); v = attesa(g.wait_for_function, "() => { const l = document.querySelector('.rm-lato .rm-sc').getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); return !document.querySelector('.avviso-tolti') && l.top < m.bottom - 200 && l.bottom > m.top + 200; }", timeout=3000); z = g.inner_text('.rm-lato h2'); foto(g, '13-tolti-chiuso-%d' % larghezza)
+        ok(v and z == 'Argomento 30', 'G10 %d px: chiuso l’avviso, stesso argomento e la scala si vede ancora' % larghezza, [v, z, g.evaluate(COL)]); g.context.close()
+
     # G8
     rac = Raccolta(MALE); coperti = []; meta = []; stati = {'niente': "via('U1')", 'meta': "via('U1'); fine('U1')", 'tutto': "via('U1'); fine('U1'); app('U1'); carte('U1', 9, 9); qz('U1', [3, 3, 3, 3, 3, 4, 4, 4], 8)"}; g = pagina(); n = 0
     for w, hh, sc in ((320, 640, 1), (360, 780, 1), (360, 780, 1.3), (414, 896, 1.3), (820, 1180, 1), (1180, 820, 1), (1180, 820, 1.3)):
