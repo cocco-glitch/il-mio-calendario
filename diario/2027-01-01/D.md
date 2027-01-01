@@ -109,3 +109,6 @@
 
 ## 13:26Z
 - 13:26Z D: 2 sforamenti di pochi ms misurati con altre prove accanto. Giro 3 delle formule congelato (casi aa359feb, soglie 725fcaa7).
+
+## 13:30Z
+- 13:30Z D: 29 su 30, 0 testi cambiati per errore. Uscita dopo «Ricalcola», con le prove sull'unione.
