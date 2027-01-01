@@ -10,3 +10,6 @@
 
 ## 01:58Z
 - 01:58Z D: 20 su 20, niente perso. 64665b15 pronta da sola.
+
+## 01:58Z
+- 01:58Z D: u1–u10 congelate. Le prove passate usavano piani nuovi: ora anche piani vecchi.
