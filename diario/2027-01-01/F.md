@@ -41,3 +41,6 @@
 
 ## 11:39Z
 - 11:39Z F: da97cc15, controllo completo in corso (~12:10Z). Le frasi di Biology 2e erano 53, non 54.
+
+## 12:02Z
+- 12:02Z F: N82 verde in 1.009 s. Ora il giudizio di D.
