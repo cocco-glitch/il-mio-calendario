@@ -168,3 +168,6 @@
 
 ## 17:30Z
 - B: N128 spostata prima di N93.a, così le note restano sotto la loro voce.
+
+## 17:33Z
+- UTENTE: «si a entrambe». Testi della scala chiusi, mandati a G.
