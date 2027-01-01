@@ -159,3 +159,6 @@
 ## 17:16Z
 - UTENTE: «scala va bene e continua a sviluppare su una sola sessione la mappa di concetti sia a livello grafico che a livello di calcoli per renderla uno strumento potenzialmente centrale».
 - B: mappa tutta a F, calcoli per primi; G unisce la scala sopra le formule; E passa lo schizzo a F; D prepara le soglie.
+
+## 17:21Z
+- UTENTE: «sì, approvo scritte e cambi, metti online la scala». Condizioni: CI tutta verde e sì di D. Mandato a G e a D.
