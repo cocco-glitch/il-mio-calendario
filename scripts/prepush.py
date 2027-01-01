@@ -76,7 +76,7 @@ def durate():
     for r in open(os.path.join(RADICE, 'test', 'durate-ci.txt'), encoding='utf-8'):
         p = r.split()
         if len(p) >= 2 and not r.startswith('#'):
-            d[p[0]] = float(p[1])
+            d[p[0]] = max(1.0, float(p[1]))   # 01/01: le voci sotto il secondo sono scritte 0, e la scelta divide per la durata
     return d
 
 

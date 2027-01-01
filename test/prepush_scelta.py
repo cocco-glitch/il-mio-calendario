@@ -19,7 +19,7 @@ def scrivi(f, t):
     os.makedirs(os.path.dirname(os.path.join(P, f)), exist_ok=True)
     with open(os.path.join(P, f), 'w', encoding='utf-8') as x: x.write(t)
 TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'rami_installa', 'prestazioni'] + prepush.PIANO + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
-os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s 5 m\n' % t for t in TEST))
+os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s %d m\n' % (t, 0 if t in ('alfa', 'beta') else 5) for t in TEST))
 for t in TEST: scrivi('test/%s.py' % t, '# prova\n')
 git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al file, sarebbero legati tutti e il legame non varrebbe niente
 PIANO = ['src/07-pianificatore.ts', 'src/su-richiesta/07-adattapiano.ts', 'src/su-richiesta/07-contiricalcolo.ts', 'src/su-richiesta/07-motorepiano.ts', 'src/su-richiesta/07-ricalcola.ts']   # chi calcola il piano
