@@ -25,7 +25,7 @@ const RamiBiblioteca = (() => {
 .rm-sl .btn.neutro { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: 4px; background: none; border-radius: 16px; color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-bc:has(> .rm-sl) { padding-bottom: 88px; }
 @media (max-width: 899px) { :root:has(.rm-sl) .tabbar { visibility: hidden; } } :root[data-nav=basso]:has(.rm-sl) .tabbar { visibility: hidden; }
 .rm-bc .segmenti button { min-height: 44px; } .rm-lato h2 { overflow-wrap:anywhere; } .rm-bc .bib-gruppo-file .bib-file { flex-wrap: wrap; } .rm-bc .bib-gruppo-file .bib-testo { flex: 1 1 200px; }
-@media (min-width: 760px) { .rm-bc.rm-lg { display: grid; } .rm-bc .rm-lato { max-height: calc(100dvh - 24px); overflow: auto; padding: 2px; } }`;
+@media (min-width: 760px) { .rm-bc.rm-lg { display: grid; } .rm-bc .rm-lato { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding: 2px; } }`;
 
   const largo = () => matchMedia('(min-width: 760px)').matches, main = () => document.querySelector('main');
   const pagine = (l: LibroRec) => { const n = P.pagine(l), d = P.dove(l); return (n ? plurale(n, 'pagina', 'pagine') : l.pdf.length + ' PDF') + (/ un /.test(d) ? ', ' + d.toLowerCase() : ''); };   // un PDF che qui manca si dice nell'elenco (avviso, 27/12)

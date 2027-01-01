@@ -1,0 +1,7 @@
+"""Mette insieme lo schizzo in un file solo: python3 fai.py → arg.html"""
+import base64, os
+Q = os.path.dirname(os.path.abspath(__file__)); L = lambda f: open(os.path.join(Q, f), encoding='utf-8').read()
+car = ''.join('@font-face{font-family:%s;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s)}' % (n, p, base64.b64encode(open(os.path.join(Q, '..', 'pezzi', f), 'rb').read()).decode()) for n, p, f in [('A', w, 'atkinson-hyperlegible-next-latin-%d-normal.woff2' % w) for w in (400, 500, 600)] + [('N', 500, 'newsreader-latin-500-normal.woff2')])
+cerca = 'Schizzo da toccare della schermata di un argomento in un’app di studio, con dati inventati. Una scala di quattro livelli, comprensione, elaborazione, applicazione e transfer, con lezione, appunto, flashcard e quiz al loro posto e un solo pulsante sul prossimo passo. Tema chiaro e scuro. Non crea e non salva niente.'
+prova = '<aside class="prova" aria-label="Comandi dello schizzo"><p>Questi comandi sono dello schizzo, non dell’app. I dati sono inventati.</p><div id="casi"></div></aside>'
+open(os.path.join(Q, 'arg.html'), 'w', encoding='utf-8').write('<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Argomento a livelli</title><meta name="claude:search" content="' + cerca + '"><style>' + car + L('arg.css') + '</style></head><body><div id="app"></div>' + prova + '<div id="av" role="status"></div><script>{' + L('arg.js') + '}</script></body></html>')

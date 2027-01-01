@@ -32,6 +32,7 @@ const DIPENDENZE = {
   'testo-wind.js': ['motore-studio.js', 'studio-verifica.js'],   // conTesto (src/su-richiesta/07-lezione.ts): Promise.all([motore, studio-verifica]).then(testo-wind)
   'legami.js': ['cartelle.js'],   // Biblioteca: caricaBibliotecaUI carica cartelle prima della pagina, che carica legami; lezione: Brani.vicine li aspetta tutti e due
   'chiedi-lezione.js': ['motore-studio.js', 'testo-wind.js', 'studio-verifica.js'],   // caricati insieme da lezione.js al primo uso del campo
+  'argomento-rami.js': ['studio-nuovo.js', 'piano-adatta.js', 'piano-crea.js'],   // pronta (src/su-richiesta/07-rami2voci.ts): Promise.all([studio-nuovo, piano-adatta, piano-crea]).then(argomento-rami)
   'ripresi.js': ['fonti-studio.js'],   // ultima schermata della lezione (07-lezione.ts): caricaFontiStudio().then(ripresi)
   'quiz-problemi.js': ['quiz-sessione.js'],   // caricaProblemi (07-creaquiz.ts) carica prima Unita
   'correggi.js': ['testo-wind.js', 'motore-studio.js', 'studio-verifica.js'],   // conCor (07-lezione.ts) parte solo dalla lezione aperta, che prima aspetta conTesto (motore, poi testo-wind)
