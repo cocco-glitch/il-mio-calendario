@@ -115,3 +115,6 @@
 
 ## 16:38Z
 - 16:38Z C: f4918f48, controlli con spinta in corso. N127 comincia dopo.
+
+## 16:57Z
+- 16:57Z C: 4ec1ec75 in locale. Poi prova l'unione dei quiz con le formule.
