@@ -44,3 +44,6 @@
 
 ## 12:02Z
 - 12:02Z F: N82 verde in 1.009 s. Ora il giudizio di D.
+
+## 12:05Z
+- 12:05Z F: 121 = 120 + prestazioni, che misura tempi e gira da sola. Nessuna prova saltata.
