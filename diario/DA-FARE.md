@@ -528,6 +528,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - **01:42Z A: unita sopra N93 in locale, 82bf988a**; un solo conflitto (elenco prove), 19 prove verdi. app.js 310.290 B, tetto 303,25 KB (310.528); aiuti.js 12.759. Riga NOVITÀ approvata dentro. Pre-push in corso, poi CI e secondo verdetto di D.
   - **01:57Z PIANO B, candidato del mattino: N91+N95 DA SOLA** sopra 549474a8 (64665b15 + NOVITÀ + prova dei dati rovinati + correzione della chat di E). L'unione con N93 si rifà dopo.
   - **01:59Z A: candidato f96babff in locale** (64665b15 + chat di E + prova + NOVITÀ); 17 prove verdi, nessun tetto toccato. Pre-push in corso, poi CI e 10 minuti di D (la chat cambia codice, il sì di prima non la copre).
+  - 02:15Z A: spinta di f96babff fermata apposta (145 ok, 0 rossi fin lì). Aspetta la correzione di W22 sul ramo di E, poi pre-push intero.
   - 01:58Z D: aggiornamento dall'online a 64665b15 superato 20 su 20 (4 condizioni per 5 giri), 0 record persi, controprova rossa. Quindi **64665b15 è già pubblicabile col sì dell'utente**; la testa di A con la riga NOVITÀ e la correzione della chat è preferita se arriva verde.
   - 00:54Z A: banco dei dati rovinati ora prova del repo, test/n91_record_rovinati.py (754 casi, 10 s), in locale. Unisce sopra 4ab01806 appena è su GitHub.
   - 23:54Z CI 53053998191 su b95d9baa: 9 verdi, 1 rosso nel gruppo 5, chat_wind W18 (chat di Wind, finestra rimasta indietro), estraneo a N91. Vedi N101.

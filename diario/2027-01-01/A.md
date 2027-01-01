@@ -4,3 +4,6 @@
 
 ## 01:59Z
 - 01:59Z A: pre-push in corso. Unione con N93 tenuta da parte in locale.
+
+## 02:15Z
+- 02:15Z A: ferma apposta, riparte sulla prova corretta.
