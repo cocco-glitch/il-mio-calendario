@@ -218,3 +218,6 @@
 
 ## 19:59Z
 - 19:59Z CI 53186214911 su 00223f76: success.
+
+## 20:05Z
+- 20:04Z CI rossa su be3c1073 (forma_rami). La spinta si è fermata da sola. Causa letta da B, cura a G; D e C avvisati.

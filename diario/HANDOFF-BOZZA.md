@@ -46,7 +46,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 **🔴 SUBITO:** 1) scala N92. 2) Uscita dei quiz: N123, N124, N120, N121, N122, N127.
 
 **🟠 POI, prima dell'11/01 se verde:**
-- **N92, l'argomento come scala da L1 a L4** (G, testa `be3c1073`, già sopra le formule). Utente 1/1: «scala va bene». Sì anche a scritte, «Inizia» e messa online, con CI verde e sì di D. Su GitHub dalle 19:22Z; mancano CI 53187270489 e D. Menu ⋯ fino a 10 voci accettato per questa uscita (N131). Esce separata dai quiz.
+- **N92, l'argomento come scala da L1 a L4** (G, testa `be3c1073`, già sopra le formule). Utente 1/1: «scala va bene». Sì anche a scritte, «Inizia» e messa online, con CI verde e sì di D. CI 53187270489 ROSSA (forma_rami): G corregge sopra, non pubblicata. Menu ⋯ fino a 10 voci accettato per questa uscita (N131). Esce separata dai quiz.
 - **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. **Secondo giro RIMANDATO a dopo l'11/01 (utente, 1/1):** la chiave Groq è quasi certamente la sua, niente chiamate fino ad allora. Alternativa offerta dall'utente: la quota Claude, con preventivo e sì sul numero. Campione di 18 lezioni da Wikibooks pronto, regole v5 15b8ef05….
 - Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
