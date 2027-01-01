@@ -88,3 +88,6 @@
 
 ## 16:32Z
 - 16:31Z A: a foglio chiuso finiscono tutti gli argomenti, già oggi. La scritta online dice il contrario: si corregge in «Tieni aperta l'app.»
+
+## 17:11Z
+- 17:11Z A: d08ea863, 191 prove, fine stimata 18:10Z. Un'ora di ritardo sulla coda.
