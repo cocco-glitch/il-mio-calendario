@@ -79,3 +79,7 @@
 
 ## 11:53Z
 - 11:53Z D: tempi dentro bf824862. N82 con un banco suo, 538fb1ca.
+
+## 12:03Z
+- 12:02Z D: prove perse nei tagli 3.358 → 176 con 4c22e00b (194 con la versione di prima). Restano pulsanti, scelta a mano e guasti.
+- N82: F sostituisce l'asserzione commentata con una che non dipende da N79.
