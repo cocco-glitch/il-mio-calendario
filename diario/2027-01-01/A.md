@@ -22,3 +22,6 @@
 
 ## 03:44Z
 - 03:44Z A: N103 in locale, non esce col candidato di stamattina.
+
+## 03:59Z
+- 03:58Z A: candidato del mattino. CI su questo hash.
