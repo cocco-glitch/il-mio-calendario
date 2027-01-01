@@ -228,3 +228,6 @@
 
 ## 22:39Z
 - 22:39Z D: 60 su 60 uguali coi dati sani; stato sconosciuto sempre in pausa, 32 su 32.
+
+## 23:01Z
+- 23:01Z D: niente perso, niente doppio, «Ferma» ferma davvero. Si rifà sulla testa unita.
