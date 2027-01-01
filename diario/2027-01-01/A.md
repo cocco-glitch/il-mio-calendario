@@ -82,3 +82,6 @@
 
 ## 16:22Z
 - 16:21Z A: fe35e09f. B: foto fedeli allo schizzo, tetto 4,25 KB approvato. Non si spinge da sola: va con la coda di E.
+
+## 16:30Z
+- 16:30Z A: 7e092c76, in locale. Patch a E, poi la coda è sua.
