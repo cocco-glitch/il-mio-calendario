@@ -7,3 +7,6 @@
 
 ## 03:57Z
 - 03:57Z E l'ha trovato da sola. App a posto. Correzione con l'unione di A.
+
+## 05:10Z
+- 05:10Z E: 9641ba48, 252 giri su 252. Va nell'unione della sera.
