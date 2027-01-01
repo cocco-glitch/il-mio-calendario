@@ -25,6 +25,7 @@ def scrivi(f, t):
 TEST = ['forma_rami', 'alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'rami_installa', 'prestazioni'] + prepush.PIANO + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
 os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s %d m\n' % (t, 0 if t in ('alfa', 'beta') else 5) for t in TEST))
 for t in TEST: scrivi('test/%s.py' % t, '# prova\n')
+scrivi('test/zeta.py', "import os, runpy\nos.environ['PARTE'] = '2'; runpy.run_path(os.path.join('test', 'epsi.py'), run_name='__main__')\n")
 git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al file, sarebbero legati tutti e il legame non varrebbe niente
 PIANO = ['src/07-pianificatore.ts', 'src/su-richiesta/07-adattapiano.ts', 'src/su-richiesta/07-contiricalcolo.ts', 'src/su-richiesta/07-motorepiano.ts', 'src/su-richiesta/07-ricalcola.ts']   # chi calcola il piano
 scrivi('src/cosa.ts', 'const a = 1;\n'); scrivi('src/06-drive.ts', 'const d = 1;\n'); scrivi('src/su-richiesta/07-setpilota.ts', 'const s = 1;\n'); [scrivi(f, 'const p = 1;\n') for f in PIANO]; scrivi('chunks.json', '{}\n'); scrivi('docs/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'inizio')
@@ -50,10 +51,11 @@ with tempfile.TemporaryDirectory() as d:
 liste = [subprocess.run([sys.executable, '-c', SEMI, os.path.join(RADICE, 'scripts')], env=dict(PULITO, PYTHONHASHSEED=x), capture_output=True, text=True).stdout.strip() for x in '1234']
 ok(liste == ['prova00 prova01 prova02 prova03 prova04'] * 4, 'a pari punti decide il nome: stesso commit, stesse prove', liste)
 def cambia(f, t): scrivi(f, t); git('commit', '-qam', 'cambia ' + f); return git('rev-parse', 'HEAD')
+gm0 = cambia('test/epsi.py', '# prova due\n'); rc, t = giro(BASE, gm0); ok(rc == 0 and '    epsi ' in t and '    zeta ' in t, 'una prova che ne lancia un’altra (runpy) entra quando entra lei (01/01, di G: forma_rami)', t); BASE = gm0
 uno = cambia('src/cosa.ts', 'const a = 3;\n'); rc, t = giro(BASE, uno); ok(rc == 0 and '1× con cosa.ts' in t and '    alfa ' in t, 'il test cambiato in passato insieme al file viene scelto', t)
 due = cambia('src/06-drive.ts', 'const d = 2;\n'); rc, t = giro(uno, due); fuori = [x for x in prepush.ACCESSO if '    %s ' % x not in t]; ok(rc == 0 and not fuori, 'con 06-drive.ts cambiato girano tutti i test dell’accesso', [fuori, t])
-# 01/01 (N127): la scala dell'argomento (be3c1073) aveva tolto una funzione che forma_rami chiama: 22 s, non scelta su 146, rossa solo in CI. Gira con ogni file del layout a rami, anche nuovo, coi pezzi che carica e con ciò che ha in comune con forma_dati
-for f in ('src/su-richiesta/07-rami2voci.ts', 'src/su-richiesta/07-raminuovissimo.ts', 'src/su-richiesta/07-studionuovo.ts', 'src/su-richiesta/07-mascotte.ts', 'src/su-richiesta/07-materiali.ts', 'src/su-richiesta/07-sessionestudio.ts', 'test/forma_dati.py', 'test/forma_base.js'):
+# 01/01 (N127): la scala dell'argomento (be3c1073) aveva tolto una funzione che forma_rami chiama: 22 s, non scelta su 146, rossa solo in CI. Gira con ogni file del layout a rami, anche nuovo, coi pezzi che carica, con 07-studio.ts e coi dati di prova
+for f in ('src/su-richiesta/07-rami2voci.ts', 'src/su-richiesta/07-raminuovissimo.ts', 'src/su-richiesta/07-studionuovo.ts', 'src/su-richiesta/07-mascotte.ts', 'src/su-richiesta/07-materiali.ts', 'src/su-richiesta/07-sessionestudio.ts', 'src/07-studio.ts', 'test/forma_base.js'):
     scrivi(f, '// x\n'); git('add', '-A'); git('commit', '-qm', 'rami'); fr = git('rev-parse', 'HEAD'); rc, t = giro(due, fr); ok(rc == 0 and '    forma_rami ' in t, 'con %s cambiato gira forma_rami' % f.split('/')[-1], t); due = fr
 sp = cambia('src/su-richiesta/07-setpilota.ts', 'const s = 2;\n'); rc, t = giro(due, sp); ok(rc == 0 and '    set_pilota ' in t and '    forma_rami ' not in t, 'con 07-setpilota.ts cambiato gira set_pilota (26/12: rosso solo in CI), e non forma_rami', t)
 ch = cambia('chunks.json', '{"x.js": {}}\n'); rc, t = giro(sp, ch); ok(rc == 0 and '    rami_installa ' in t, 'con chunks.json cambiato gira rami_installa: conta i pezzi del layout nuovo (31/12: rosso solo in CI)', t); sp = ch
