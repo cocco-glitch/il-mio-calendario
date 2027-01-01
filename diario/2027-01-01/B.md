@@ -162,3 +162,6 @@
 
 ## 17:21Z
 - UTENTE: «sì, approvo scritte e cambi, metti online la scala». Condizioni: CI tutta verde e sì di D. Mandato a G e a D.
+
+## 17:28Z
+- 17:28Z D propone «quando si può fare» nella riga di «Inizia»: senza, in un caso è falsa.
