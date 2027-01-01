@@ -80,3 +80,6 @@
 
 ## 10:55Z
 - 10:57Z B: la frase è in tutti e 9 i libri proposti da F. Servono fonti di altri editori.
+
+## 11:03Z
+- 11:05Z B: FONTI.md in banco79 e spiegazioni79.
