@@ -121,3 +121,6 @@
 
 ## 22:46Z
 - 22:46Z A: 97250c2b in locale. Da misurare: «Giornata intera» persa in silenzio.
+
+## 22:57Z
+- 22:56Z A: scala coi quiz importati, curata in locale. Ore allargate perse al ricalcolo: N141, prima i numeri e poi si decide.
