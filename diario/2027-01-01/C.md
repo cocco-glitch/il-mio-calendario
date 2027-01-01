@@ -100,3 +100,6 @@
 ## 15:11Z
 - 15:11Z C: 42.296 caratteri giusti di numero, impronta sbagliata (d0672a3d… invece di f86e86c6…). Non applicata. A F le impronte di 43 pezzi da 1.000.
 - Base 3632b0ff: 127 pezzi entro i tetti. Ripiego di B se fallisce ancora: chiedere all'utente un ramo di passaggio.
+
+## 15:17Z
+- 15:17Z 3fb54c1b, 15 prove mirate su 15. B: niente CI su questo hash, manca la cura del primo quiz.
