@@ -167,3 +167,6 @@
 
 ## 17:18Z
 - 17:17Z D: N92 2b7c4b8b…, N94 36612eb7…. Quiz e scala escono separati.
+
+## 17:25Z
+- 17:25Z D: regole v4 a4bd975a…; campione fermo finché F non dimostra 0 formule perse. Nessuna chiamata prima del sì scritto.
