@@ -64,3 +64,6 @@
 
 ## 10:33Z
 - 10:33Z C: tolta la cura della vigilia, peggiorava piani sani. La regola della metà porta le prove perse da 1.573 a 0. Spinta in corso.
+
+## 10:48Z
+- 10:48Z C: i due avvisi confrontati col calendario, tempi non peggiorati da v3. Hash ~11:20Z.
