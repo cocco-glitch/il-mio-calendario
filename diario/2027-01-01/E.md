@@ -10,3 +10,6 @@
 
 ## 05:10Z
 - 05:10Z E: 9641ba48, 252 giri su 252. Va nell'unione della sera.
+
+## 10:22Z
+- 10:22Z E: prima versione verso le 12:00Z, dati veri di Biology 2e, forse Psychology 2e. Avviso nei quiz e ripasso proposto si vedono da Studio e Oggi. B: scelte approvate, legami automatici segnati «da controllare».
