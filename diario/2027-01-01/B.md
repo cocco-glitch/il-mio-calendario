@@ -86,3 +86,6 @@
 
 ## 11:31Z
 - UTENTE: «si» ad a1408a0a. B: spinta pronta, parte solo con CI verde e sì di D.
+
+## 11:32Z
+- UTENTE: sì ai due siti. F può leggere le pagine candidate, D approva le fonti prima di qualunque chiamata.
