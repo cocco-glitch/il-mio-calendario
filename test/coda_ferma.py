@@ -13,7 +13,9 @@ ALTRI = """async a => { const acc = CodaQuiz.accountAttuale(), p = structuredClo
 STATI = "async () => Object.fromEntries((await CodaQuiz.lista(CodaQuiz.accountAttuale())).map(l => [(l.specifica.pianoId === 'ai-fisica' ? 'F' : l.specifica.pianoId ? 'B' : 'L') + l.specifica.microstep, l.stato]))"
 DOM = "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).reduce((s, l) => s + (l.risultati || []).length, 0)"
 CH, MSG = '() => __chiamate', '[data-avanzamento] .msg'
-def fermo(g, ms=3000): c = g.evaluate(CH); g.wait_for_timeout(ms); return g.evaluate(CH) - c
+def fermo(g, ms=3000):
+    """Chiamate nuove entro `ms` (0 = nessuna): si aspetta la prossima, che non deve arrivare."""
+    c = g.evaluate(CH); attesa(lambda: g.wait_for_function('c => __chiamate > c', arg=c, timeout=ms)); return g.evaluate(CH) - c
 
 if __name__ == '__main__':
   with sync_playwright() as p:
