@@ -110,3 +110,6 @@
 ## 17:58Z
 - 17:58Z F: formule recuperate, campione rifatto, niente chiamate. Ora la mappa.
 - B: attesa della scala su GitHub avviata.
+
+## 18:18Z
+- 18:17Z F: patch in 38 pezzi, ricomposta e verificata da B, senza testo dei libri. F torna alla mappa.
