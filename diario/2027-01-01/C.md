@@ -89,3 +89,6 @@
 
 ## 14:03Z
 - 14:03Z C: e78045cd, da rivedere limiti e scelta prima dell'uscita.
+
+## 14:07Z
+- 14:06Z C: 3632b0ff, limiti intatti, scelta alla pari. Esce con le formule.
