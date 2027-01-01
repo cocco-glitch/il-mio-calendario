@@ -4,17 +4,17 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 >
 > Storico completo fino al 18/12/2026 sera (1,1 MB, 7.000 righe, voci 1–157): `00 - HANDOFF-STORICO (fino al 18-12-2026).md`, stessa cartella. Si consulta per numero di voce, non si legge all'avvio.
 
-## 1. Stato (27/12/2026, 14:50Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
+## 1. Stato (1/1/2027, 17:05Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
 
-- **Ruoli** in `00 - RUOLI-SESSIONI.md`: A architettura e secondo controllo, B coordinamento, C dati e piano, D verifica (sola lettura), E Biblioteca, foto e ponte, F quiz e Oggi, G nuovo layout N59 (scrive codice solo sul suo ramo). **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
-- **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo di ogni sessione (scrive B). `LEGGIMI.md` = regole; `TESTI-DELLA-NOTTE.md` = testi decisi da B di notte, da leggere all'utente al mattino.
-- **MAIN = `e51bfca0`** (uscita 3: registrazioni, R54, R60, R64, R65; sopra l'uscita 2, `1bf89efa`), dal 27/12 14:47Z, pre-push e CI 52118753014 verdi, sì di D; sito 8882906288; artefatto 39bdc108 = `1798381931-77bc` (375 su 375). **Codice di main chiuso fino all’11/01** salvo perdite di dati, blocchi allo studio e layout N59 spento; dal 7 al 10/01 si corregge in avanti, non si torna indietro. Se il diario è più recente di questo file, vale il diario.
-- **PROSSIME USCITE.** 1) **Layout N59**, sì dell’utente già dato, anche per il 27 sera («se tutto pronto aderirei anche a metterlo online oggi»), SOLO con CI verde sull’hash esatto, D, prova sua sull’iPad, pacchetto identico. 2) **R55 (C) + R71 e R72 (E) + prova di R70**: PDF di Drive tolti dalla copia locale, audio non salvabile che si perde uscendo, annullando o con ✕. Unisce C, serve un sì NUOVO con i testi. 3) R62 (F). Fino a R55 l’utente non elimini PDF da Drive. Niente «Ricalcola» il 5 e l’8/01.
-- **NUOVO LAYOUT (N59).** Testa ferma `38f2a91d` (contiene `e51bfca0`), ramo di G `claude/magical-shannon-kf9c1g`, CI 52123698736. Soglie A1–E in `diario/progetti/2026-12-27-soglie-n59-online.md`, tutte bloccanti tranne il peso dei pezzi. Interruttore `imc-rami` per dispositivo (Altro > Aspetto > Barra e vista iniziale); via d’uscita se si rompe (C4). A spento deve comportarsi come oggi. Nessun riquadro nero: titoli grigi, approvato («perfetto»). Pagina «Prova layout»: artefatto 1886c5da-bb7f-46f3-ba8d-be99f8201381, si apre sul dispositivo dell’utente. Decisioni di aspetto: voci N59.1–N59.20 in DA-FARE.
-- **Online con le due uscite di correzioni:** modifiche non più perse se si chiude o si cambia app mentre salva, archivi che si riaprono dopo un errore passeggero, sincronizzazione che riparte dopo un’apertura senza rete. Nel pre-push i test dell’accesso girano sempre (dal 19 al 26/12 non giravano).
-- **Online dal 24 al 27/12:** figure che si aprono dal testo, foto negli appunti senza perdite, un PDF alla volta, nuove edizioni dei PDF, quiz e risposta scritta, Registrazioni salvate, modifiche fatte su due dispositivi, uscita e cambio di account senza perdite, Drive che non risponde, Centro quiz oltre 12 dispense, date e orari dell'esame.
-- **Online col 28:** Oggi nomina e apre quiz cumulativo, simulazione e revisione; simulazione con le domande del piano e poi della stessa materia; «Annulla» toglie anche i conteggi; Ricalcola avvisa se una simulazione non trova posto; messaggi di successo solo a scrittura finita; foto e risposte nell'app dentro Claude; eventi eliminati che restavano su Google.
-- **Pesi:** tetti in CONSTRAINTS.md (R04). `motore-studio.js` ha circa 24 byte liberi: chi ci scrive deve spostare qualcosa.
+- **Ruoli** in `00 - RUOLI-SESSIONI.md`: A quiz e architettura, B coordinamento, C dati e piano, D verifica (sola lettura), E coda, Biblioteca e schizzi, F lezione e figure, G nuovo layout. **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
+- **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo (scrive solo B). `LEGGIMI.md` = regole; `TESTI-USCITA-QUIZ.md` = scritte da far approvare. Se è più recente di questo file, vale il diario.
+- **MAIN = `94a8e569`** dall'1/1 15:04Z; sito 9006944632; app dentro Claude 39bdc108 = `1798816038-ee4e` (387 file). Controllo online di D: tutto sì.
+- **IN USCITA: formule (N82)**, `f4918f48`, ramo `claude/un-lavoro-alla-volta`, CI 53169356347. Sì dell'utente e di D già dati: va online solo se la CI è tutta verde.
+- **PROSSIMA: quiz e coda.** N123 («Annulla» e «Pausa» tengono le domande), N124 («Ferma» ferma tutte le materie), N120 (il tempo non taglia più le domande, resta come scelta), N121 (più materie in «Prepara la giornata»): A, `f60c775a` in pre-push, `7e092c76` in locale. N122 (coda dei quiz): vista di E fatta, da agganciare. Unione di C, con N127. **Serve un solo sì dell'utente**, con foto e scritte insieme.
+- **Online dal 31/12 (7 uscite):** via il tetto di 200 domande (N78); «Crea» con quiz e flashcard insieme (N74); «Chiedi a Wind» su tutto il libro (N83); risposte, richiami e mappe che non si perdono fra dispositivi (N89); «Scegli tu gli argomenti» (N93); flashcard degli appunti in due versioni (N91, N95, N103); figura grande coi sottotitoli (N85, N90); «Ricalcola» che tiene simulazioni e revisioni (N96). Dal 27/12 il layout nuovo, spento di partenza.
+- **Fino all'11/01 solo correzioni** e ciò che l'utente ha chiesto per l'esame; dal 7 al 10/01 si corregge in avanti, non si torna indietro.
+- **Esame: lunedì 11/01/2027 ore 11, SOLO Biologia e Fisica** (niente Chimica). Studio vero 6–8 ore al giorno. Un solo account Google.
+- **Pesi:** tetti in CONSTRAINTS.md (R04); `app.js` ha 45 byte liberi con N82.
 - **Mai provati da noi:** iPhone, iPad, Safari, Drive e Google Calendar veri, app vera dentro Claude.
 
 ### Decisioni dell'utente dal 21 al 23/12 (vive)
@@ -32,32 +32,40 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - **Notte (25/12):** nessuna domanda all'utente fino al mattino; B decide i testi e li elenca; tetti alzati solo se serve, col motivo; su Drive solo B, mai eliminare, copia prima di modificare; tutto nel diario.
 - **Interfaccia:** «solo verde con la spunta»; anello dei giorni rosso, giallo, verde; Wind com'è in chat, solo il tratto nel menu.
 - **App per molti:** dopo che è solida, l'utente vuole farla provare a più persone possibile e misurare i risultati.
+- **Dal 31/12 (vive):** elenchi divisi per materia e ore scelte a numero, mai con una barra; nei livelli L1 lezione, L2 appunto e flashcard, L3 casi, L4 domande di ragionamento; niente riquadri neri; G resta sulla scala, i nuovi schizzi vanno alle altre sessioni; su una verifica aperta Wind dice solo la pagina da rileggere.
+- **Fonti per le prove con l'AI:** niente pagine OpenStax né i due libri FUP; solo testi con permesso scritto. Nessuna chiamata vera a Claude senza il sì dell'utente.
+- **Codice fra sessioni:** messaggio compresso con impronte o proprio ramo, mai pagine nell'account dell'utente. Nessun ramo nuovo senza il suo permesso.
+- **Spinta su main** solo da una cartella ferma sul commit spinto, con `core.hooksPath` = `.githooks`; verde vale solo con la riga «pre-push: verde in N s».
 
 ## 2. DA FARE (copia breve di `diario/DA-FARE.md`, ramo `claude/diario-notte`; se non coincidono vale il diario)
 
 **Regole (utente, 23 e 24/12/2026):**
 - Ciò che nasce da una cosa appena messa online si innesta **subito sotto di lei**, mai in fondo. Prima l'urgenza dell'utente, poi si blinda tutto il sistema (§4). Un gruppo si chiude solo senza figli aperti.
-- **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa.
-- Chi trova un problema lo manda a B con numero a cui si lega, gravità, caso minimo. La lista la scrive solo B.
+- **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa. La lista la scrive solo B. Prossimo numero libero: N128.
 
-**🔴 SUBITO:** CI e D su `38f2a91d`, prova dell’utente sull’iPad → layout online (27 sera o 28/12); poi R55 + R71 + R72 con un sì nuovo; CI su `3b0367c5`.
+**🔴 SUBITO:** 1) formule online (N82). 2) Uscita dei quiz: N123, N124, N120, N121, N122, N127.
 
-**🟠 FINO ALL'11/01:** solo correzioni di difetti che toccano dati, voti, piano o studio. Guardare Oggi il 6, 7, 8 e 9 gennaio.
+**🟠 POI, prima dell'11/01 se verde:**
+- **N92, l'argomento come scala da L1 a L4** (G, `8b3fa214`; correzioni e «Inizia» in locale `a4448b55b`). Schizzo approvato. Mancano prova dell'utente sull'iPad e scritte; poi unione, CI, D, sì.
+- **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. Secondo giro fermo: servono testi con licenza libera (host `dumps.wikimedia.org` da autorizzare).
+- Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
 **⚪ DOPO L'ESAME, in quest'ordine:**
-- Difetti rimandati: unione per campo (`docs/schede/2026-12-26-unione-per-campo.md`), lezione eliminata che ricompare (br.14), altri messaggi prima della scrittura (R13.m), R15–R19, posto riservato alla simulazione, tempo di studio che non conta quiz e carte senza timer.
-- **N53** le fonti nuove entrano da sole nei piani (cervello teorico). **N59** dopo la prima uscita: rifiniture del layout (cervello operativo).
-- **7.** Livello per argomento, voto stimato contro vero. **7.1** Wind che si adatta a chi studia (terzo cervello).
-- **8. ULTIMA: personalità di Wind su misura**, anche insieme; schizzo e prova alla cieca prima del codice. Frasi a fine paragrafo variabili secondo la personalità.
+- **N94, mappa dei concetti e dei collegamenti** («bussola»): schizzo v2.1 approvato, schizzo «a mondo» da giudicare. Prima filtrare le ricomparse: circa metà sono parole solo nominate.
+- N75 gruppi 2–5 (schermate vecchie nel layout nuovo), N76 dividere una lezione, N77 pronuncia (sigle, kilobasi, accenti), N81 ritaglio delle figure, N73 tempi di studio che imparano, N80 app come plugin di Claude (con N115, diritti sui libri), difetti rari N97–N126.
+- **N53** le fonti nuove entrano da sole nei piani (cervello teorico). **7.1, 8.6, 8.7** Wind e difficoltà che si adattano a chi studia: prima un aiuto, poi più facile; la stanchezza conta.
+- **8. ULTIMA: personalità di Wind su misura**, anche insieme.
 
 ## 3. Decisioni e prove che aspettano l'utente
 
-1. **Entro il 07/01:** «Carte sostituite» in Ripassa, da un dispositivo solo; qualche quiz per ogni materia, con la materia scritta; iscrizione al secondo appello (29/12–08/01).
-2. **Sui dispositivi:** aprire, chiudere e riaprire l'app su iPhone e iPad; data d'esame 11 gennaio; una foto in un appunto e una risposta scritta nell'app dentro Claude.
-3. **Domande vecchie, non urgenti:** 3.3.b, 3.3.f, 3.3.o, 4.1.e, 6h.6, 7.5.b, N49.a, N49.c, domanda 20, «Ripristina tutti» nel cestino.
-4. **Drive:** copie doppie dei PDF (6g.1.s); cartella «Calendario personale» inattesa in un altro account: scrivere a B prima di eliminarla.
-5. **4 PR di Dependabot** (#1–#4) da valutare. Nessun'altra pull request.
-6. **Subagenti:** nullaosta fino al 06/01/2027, poi richiederlo.
+1. **N92:** prova sull'iPad in orizzontale, https://claude.ai/artifact/7xtHMvwvCZzs9LdB2RR22X ; poi scritte e NOVITÀ (elenco in DA-FARE).
+2. **N94 a mondo:** giudizio sulla forma, https://claude.ai/artifact/25DBXWmfDQZnFNHr7Mmi5Y .
+3. **Uscita dei quiz:** un solo sì a foto e scritte, quando E ha finito. **N79:** host `dumps.wikimedia.org`.
+4. **Dopo le formule:** prova di copia sull'iPad, 30 secondi.
+5. **Entro il 07/01:** «Scegli tu gli argomenti» da UN dispositivo; «Carte sostituite» in Ripassa da un dispositivo solo; qualche quiz per materia; iscrizione all'appello (29/12–08/01).
+6. **Permessi:** commit di soli documenti in main; cancellare il ramo vecchio `claude/epic-mayer-d64pzp` (53 frasi di Biology 2e senza attribuzione) e le pagine private di servizio; file LICENSE; 4 PR di Dependabot.
+7. **Domande vecchie:** 3.3.b, 3.3.f, 3.3.o, 4.1.e, 6h.6, 7.5.b, N49.a, N49.c, domanda 20.
+8. **Subagenti:** nullaosta fino al 06/01/2027, poi richiederlo.
 
 ## 4. Regole vive (dove stanno)
 
@@ -141,15 +149,3 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 | Piano sempre generabile (7 gradini) | 156 |
 | Indice profondo, programma verificato, M3 | 157 |
 | Piani-equità, scarto di Biologia (decisione C) | ultime sezioni |
-
-## Aggiornamento 27/12, 18:35Z
-- QUOTA settimanale in avviso (percentuale non visibile), riparte il 31/12 alle 10:00Z: solo le due uscite, un messaggio a tappa.
-- USCITA 1 FATTA (27/12 22:42Z): main, sito e app dentro Claude = 5524d0af (deployment 8889808380, artefatto 1798410046-4a1f). Layout spento di partenza.
-- USCITA 2, già approvata con testi (TESTI-DELLA-NOTTE.md): R55 f551f1ec (C) + R71/R72 (E, patch) + R62 78a18760 (F, patch) + 3b0367c5 + N59.23 75108495 (G, patch). Tetto app.js 302,5 KB.
-- Utente: un solo account Google; in coda N73 (tempi di studio che imparano).
-- Quota utente 82% alle 18:40Z del 27/12: uscita 2 domani solo se è a 86% o meno, a 90% tutte ferme. N74 (quiz a tre scelte) aspetta il sì dell'utente. Handoff su Drive ancora vecchio: questo fa fede.
-- 28/12: l'utente vuole il ritmo pieno da GIOVEDÌ 31/12 (promemoria di B alle 10:10Z). Primo lavoro N75 gruppo 1 + N74, prima lo schizzo. Fino ad allora solo la chiusura dell'uscita 2 (ac00a5bd), se verde.
-- 28/12 09:13Z: USCITA 2 ONLINE (main ac00a5bd, sito 8899175919, app dentro Claude 1798448027-8ccd). Tutte le sessioni ferme fino al 31/12, salvo perdita di dati o studio bloccato.
-- 30/12: dal 31/12 il PRIMO lavoro è N78 (via il tetto delle 200 domande, chiesto dall'utente), poi N74/N75 gruppo 1.
-- CODA DEL 31/12 (sì dell'utente a tutte, online se CI verde e sì di D): N78 (200 domande), N79 (domande fuori concetto), N83 (Wind più profondo), poi N82 (formule) se avanza tempo; in parallelo lo schizzo N74/N75. Dopo l'11/01: N76, N77, N80, N81, 8.7.
-- Prima di ogni spinta: `git config --get core.hooksPath` deve dare `.githooks` (lo imposta `npm install`). Se è vuoto i controlli si saltano in silenzio (31/12, A). Verde vale solo con la riga «pre-push: verde in N s» nel registro.

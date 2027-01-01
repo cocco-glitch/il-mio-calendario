@@ -142,3 +142,7 @@
 
 ## 16:57Z
 - 16:56Z f4918f48, CI 53169356347. Online previsto verso le 18:15Z.
+
+## 17:01Z
+- UTENTE: «aggiornami sull'andamento delle varie cose… poi aggiorna diario e handoff».
+- B: HANDOFF-BOZZA.md riscritto (stato, lista, decisioni), 18.352 byte su 20.480. Copia su Drive subito dopo.
