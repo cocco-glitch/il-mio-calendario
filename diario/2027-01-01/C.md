@@ -67,3 +67,6 @@
 
 ## 10:48Z
 - 10:48Z C: i due avvisi confrontati col calendario, tempi non peggiorati da v3. Hash ~11:20Z.
+
+## 11:11Z
+- 11:11Z C: 163 prove verdi. CI di B e verdetto di D.
