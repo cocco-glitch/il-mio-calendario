@@ -222,3 +222,6 @@
 
 ## 22:04Z
 - 22:04Z D: versione 1798840617-edb3, 388 file su 388 uguali alla build di 2bcf17f7. Prepara il banco della coda rovinata su 2a4d14a9; verdetto solo sull'hash unito.
+
+## 22:37Z
+- 22:37Z D: 0 domande perse, 0 chiamate nascoste. CR2 in parte no, accettata da B per iscritto con condizione. Ora CR5 sui dati sani.
