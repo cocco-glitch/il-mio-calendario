@@ -29,3 +29,6 @@
 
 ## 10:53Z
 - 10:52Z F: 54 frasi senza attribuzione in un ramo pubblico. B: si tolgono nell'unione pulita; il divieto per le AI sta nella pagina del libro, non nella licenza.
+
+## 10:56Z
+- 10:56Z F: letta la clausola, ritira i sostituti. Elenco fonti dopo la spinta di a1408a0a, in due colonne: scaricabili adesso o con un host da autorizzare.
