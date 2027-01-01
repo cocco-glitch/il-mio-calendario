@@ -236,3 +236,6 @@
 
 ## 21:10Z
 - 21:10Z E: CR4 non raggiunta del tutto. B: cure piccole adesso, scarto accettato su 6 casi di 192, N139.
+
+## 21:13Z
+- 21:13Z CI 53195363138: failure. Vale per 7d75af21, non per la correzione 7871a28e, che avrà la sua.
