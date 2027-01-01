@@ -17,3 +17,6 @@
 
 ## 09:50Z
 - 09:50Z B: N90 + N85 davanti a «Ricalcola». F prepara e spinge sul suo ramo.
+
+## 09:56Z
+- 09:56Z F: 68889a33 nei controlli. B chiede all'utente il permesso per il ramo.
