@@ -157,3 +157,6 @@
 
 ## 21:26Z
 - 21:26Z C: 186 su 186. Aspetta la testa unica di E.
+
+## 22:02Z
+- 22:02Z C: 8c139c09 pronta, testi identici a quelli approvati. B: aspetta la CI di 2a4d14a9, poi si spinge.
