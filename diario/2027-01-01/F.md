@@ -143,3 +143,6 @@
 
 ## 19:56Z
 - 19:57Z F: pagina aggiornata; aspetta D per le categorie. Patch degli otto commit chiesta da B.
+
+## 20:49Z
+- 20:49Z F: copertura sotto soglia, due difetti nella pagina di prova. B: correggere subito, niente ritocchi alle soglie.
