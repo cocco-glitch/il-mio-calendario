@@ -139,7 +139,7 @@ const LezioneVoce = (() => {
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic); clearTimeout(zitta);
       const parti = () => { if (c !== coda) return; H?.delete('lz-detto'); if (el) avanza(0);
         if (!FERMA && (el || finita && cur >= 0)) tic = setInterval(() => { if (parla && !fermo && suono) { const f = quota(), i = traccia.querySelector<HTMLElement>('.ora i'); avanza(f); if (i) i.style.transform = 'scaleX(' + f + ')'; lg?.punto(f); } }, 120); };
-      if (el) { el.classList.add('ora'); if (!FV()?.mia && !(dette[di]?.fig && typeof Pronuncia != 'undefined')) el.scrollIntoView?.({ block: 'nearest' }); }   // con una figura la sposta FiguraVoce, da dov'è ora
+      if (el) { el.classList.add('ora'); if (!FV()?.mia) el.scrollIntoView?.({ block: 'nearest' }); }
       if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
     /** La durata si stima su ciò che si dice, non su ciò che è scritto: «½at²» sono 4 segni e 26 lettere. */
@@ -158,16 +158,22 @@ const LezioneVoce = (() => {
     function suona(id = '', calma?: boolean): void {
       const j = dette.findIndex(r => r.id === id); if (j < 0) return linea(id); if (j === di) return;
       const [p, x] = id.split('.'), k = +(x || 0);
-      if (calma && varco && !k && NOMINA.test(righe.find(r => r.id === p)!.text)) { linea(p); varco(); return riavvia(); }
+      // N90 (31/12, misurato): il ridisegno delle figure in ritardo cadeva a 2-8 ms dalla ripresa della voce, perché `varco()` e `riavvia()` stavano nella stessa riga.
+      //   Sull'iPad ogni ridisegno a ridosso della ripresa la interrompe, quindi fra l'ingresso e la riga dopo restano almeno 50 ms (qui 80).
+      //   La voce si ferma prima del ridisegno (`++giro; stop()`): col solo ritardo, la voce del sistema faceva in tempo a cominciare il paragrafo e poi lo ripeteva diviso.
+      //   Se in quegli 80 ms lo studente fa qualcosa (pausa, chiusura, salto, concetto dopo, velocità, voce, sospensione) `giro` cambia e la lettura NON riparte da sé.
+      //   `vivo` e `parla` vanno azzerati come in riavvia(): se no «Pausa» dentro la finestra chiedeva a una voce già ferma di mettersi in pausa, e «Riprendi» non ripartiva più.
+      if (calma && varco && !k && NOMINA.test(righe.find(r => r.id === p)!.text)) { linea(p); const g = ++giro; stop(); vivo = parla = false; varco(); return void setTimeout(() => { if (g === giro && !fermo && suono) riavvia(); }, 80); }
       di = j; if (!k || righe[cur]?.id !== p) linea(p);
       dura(dette[j]); t0 = performance.now(); if (!dette[j].fig) viaFig(calma);
       if (!pE || !divise) return;
       const r = document.createRange(), dice = (a: number, b: number) => dette.slice(a, b).map(x => x.text).join(); r.selectNodeContents(pE);
       if (typeof Pronuncia != 'undefined') Pronuncia.tratto(r, testi(pE), dice(j - k, j), dette[j].text);
       if (HL) avanza(quota()); else H?.set('lz-detto', new Highlight(r));
-      // il riquadro sta sotto tutto ciò che si dirà della figura, non solo sotto la frase di adesso
-      const g = dette[j].fig, q = r.cloneRange(); let z = j; while (g && dette[z + 1]?.fig === g) z++;
-      if (g && typeof Pronuncia != 'undefined') { Pronuncia.tratto(q, testi(pE), dice(j - k, j), dice(j, z + 1)); FV()?.apri(g, q, calma); }
+      // N85: la frase di adesso e quelle che si diranno ancora della figura, che decidono quanto posto serve
+      const g = dette[j].fig, ff = [r]; if (!g || typeof Pronuncia == 'undefined') return;
+      for (let z = j; dette[++z]?.fig === g;) { const q = document.createRange(); q.selectNodeContents(pE); Pronuncia.tratto(q, testi(pE), dice(j - k, z), dette[z].text); ff.push(q); }
+      FV()?.apri(g, ff, calma);
     }
     function silenzio(e: { ms: number; id?: string }): void {
       const r = dette[di]; clearTimeout(zitta);
@@ -227,8 +233,8 @@ const LezioneVoce = (() => {
         try {
           for (const r of dd) {
             if (g !== giro) return false; suona(r.id, true); if (g !== giro) return false;
-            // la figura cresce o rientra prima che la voce riparta
-            if (r.gapBeforeMs === 900) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
+            // la figura cresce, cambia frase o rientra prima che la voce riparta
+            if (r.fig || r.gapBeforeMs === 900) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
             try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
             // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
             if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }

@@ -2054,7 +2054,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz > .lz-bar { grid-row: 1; } .lz > .lz-pos { grid-row: 2; } .lz > .lz-livelli { grid-row: 3; } .lz > .lz-nav { grid-row: 5; margin-top: 12px; }
   /* le zone che scorrono lasciano 4 px per l'ombra dell'evidenziatore (p.ora), senza scorrimento laterale */
   .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
-  .lz > .lz-testo { grid-row: 4; } .lz.ascolto > .lz-testo::after { content: ""; display: block; height: 70%; }   /* 25/12 (ok dell'utente): a voce accesa anche l'ultima frase sale in cima e la sua figura ha posto sotto */
+  .lz > .lz-testo { grid-row: 4; }
   .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
   body:has(#pillole > *) .visore-corpo:has(> .lz)::after { content: none; } body:has(#pillole > *) .lz { height: calc(100% - var(--pila, 52px) - 76px); }   /* 24/12: qui scorrono le colonne: si accorciano, invece di allungare la pagina */
   .lz-lato > .lz-dom:first-child, .lz-lato > .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
@@ -2113,9 +2113,19 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
 .lz-rim { position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--accento-testo); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
 .lz-rim::after { content: ""; position: absolute; inset: -8px -5px; } .lz-rim:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 .lz:not(.evid-voce) p.ora .lz-rim { color: inherit; }
-.lz-apre { position: fixed; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 8px; font: inherit; font-size: var(--t-1); line-height: 1.45; text-align: left; color: var(--testo); background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); transform-origin: 0 0; overflow: hidden; box-shadow: var(--elev-3); }
-.lz-velo { position: fixed; z-index: 2; pointer-events: none; border-radius: var(--r-xs); outline: 100vmax solid rgba(40, 30, 14, .24); }   /* grande quanto la frase: scurisce tutto il resto, mai lei */
-.lz-apre img { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #fff; border-radius: var(--r-xs); } .lz-apre .lz-dida { flex: none; }
+/* N85 (31/12, utente: «sfondo sfocato invece che nero», «mi piace molto la versione sottotitolata»): figura grande, frase che si sente e tasti in un riquadro solo; dietro la
+   lezione sfocata si riconosce ancora. La barra di Wind sta sopra il velo. Senza sfocatura resta il velo scuro leggero di prima */
+.lz-velo { position: fixed; inset: 0; z-index: 2; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: rgba(40, 30, 14, .24); }
+@supports (backdrop-filter: blur(6px)) or (-webkit-backdrop-filter: blur(6px)) { .lz-velo { background: color-mix(in srgb, var(--bg) 28%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); } }
+dialog:has(> .lz-velo) .lz-bar { z-index: 3; }
+.lz-apre { position: fixed; z-index: 3; color: var(--testo); background: color-mix(in srgb, var(--sup2) 96%, transparent); border-radius: var(--r-m); transform-origin: 0 0; overflow: hidden; box-shadow: var(--elev-3); }
+.lz-foto { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; } .lz-foto img { display: block; margin: 0 auto; object-fit: contain; background: #fff; } .lz-apre.stretta .lz-foto img { border-radius: 0 0 var(--r-s) var(--r-s); }
+.lz-foto:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: -2px; }
+.lz-dice { display: grid; align-items: start; box-sizing: border-box; padding: 8px 16px 0; overflow: auto; overscroll-behavior: contain; } .lz-dice > * { grid-area: 1 / 1; margin: 0; zoom: var(--scala, 1); font-size: var(--t-2); line-height: 1.5; } .lz-dice > .lz-dida { font-size: var(--t-1); }
+.lz-dice.scorre { padding-bottom: 28px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }   /* la frase che non ci sta scorre: sfuma, mai tagliata */
+.lz-tasti { display: flex; gap: 8px; padding: 6px 16px 8px; } .lz-tasti button { min-height: calc(44px / max(1, var(--scala, 1))); padding: 0 16px; font: inherit; font-size: var(--t-1); zoom: var(--scala, 1); color: inherit; background: none; border: 1px solid color-mix(in srgb, var(--testo) 45%, transparent); border-radius: var(--r-pillola); cursor: pointer; }
+.lz-tasti [aria-pressed=true] { background: var(--testo); color: var(--bg); } .lz-tasti button:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+@media (max-width: 599px) { .lz-dice { padding: 4px 8px 0; } .lz-tasti { padding: 4px 8px; } }
 .lz-accesa { outline: 2px solid var(--accento); outline-offset: 2px; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
@@ -2129,14 +2139,13 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
   background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .3); border-radius: var(--r-pillola); }
 .fig-zoom-b:focus-visible { outline: 2px solid rgb(240 236 228); outline-offset: 2px; }
 .fig-zoom-b.largo { font-size: var(--t-1); }
-.fig-zoom-barra > :last-child { margin-left: auto; }
 .fig-zoom-tela > svg { display: block; width: min(calc(100vw - 24px), 900px); height: auto; max-height: calc(100dvh - 200px); background: rgb(255 255 255); border-radius: var(--r-xs); }
 .fig-zoom-piu .fig-zoom-b, .fig-zoom-chiudi { background: rgb(17 16 15 / .88); }
 .fig-zoom-chiudi { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; }   /* sopra la figura ingrandita restano leggibili */
 .fig-zoom-dida { margin: 0; padding: 8px 16px 0; max-height: 28dvh; overflow: auto; font-size: var(--t-1); line-height: 1.45; }
 .fig-zoom-barra { display: flex; gap: 8px; padding: 10px var(--angolo-libero) 12px 12px; }
 /* 21/12 (R, punto 4 di B): «Chiudi», «p. 42» e «Apri nel libro» con una forma sola: pillola a contorno alta 44 px, stesso testo */
-.fig-zoom-barra .linguetta { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; padding: 0 14px; box-sizing: border-box; font-size: var(--t-1); font-weight: 400;
+.fig-zoom-barra .linguetta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; box-sizing: border-box; font-size: var(--t-1); font-weight: 400;
   background: transparent; color: inherit; border: 1px solid rgb(255 255 255 / .3); border-radius: var(--r-pillola); outline: 0; }
 
 /* 19/12 Studio a 3 viste (Fase 1 punto 4, unslop): icone dei pulsanti al posto degli emoji, «Nuovo mazzo» accanto ai mazzi,

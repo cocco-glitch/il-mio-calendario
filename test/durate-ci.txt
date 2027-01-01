@@ -796,6 +796,10 @@ esci_mentre_registra 20 m
 audio_ultimo_pezzo 46 m
 account_altrove 200 m
 pdf_originale 8 m
+figura_grande 83 m
+figura_silenzi 172 m
+figura_tardi_silenzi 586 m
+figura_tardi_tasti 296 m
 quiz_completa 110 m
 quiz_due_dispositivi 40 m
 n74_capitolo_vicino 30 m
