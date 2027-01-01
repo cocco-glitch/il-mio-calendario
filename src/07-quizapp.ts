@@ -244,8 +244,14 @@ const QuizApp = (() => {
       if (M) PR = M;
       dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };
     }
-    if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica')) {
-      await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined').catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
+    // N82: lo stesso file porta Pedici, e va chiesto PRIMA di disegnare. formule() (07-carte.ts) lo chiede a domanda gia
+    // disegnata, e Pedici.pagina() ripassa carte e appunti, non il quiz: la prima domanda dell'app restava «V_A» finche
+    // non si rispondeva. Si guardano i soli campi di testo, non il JSON intero: «risposta_aperta_rubrica» ha un «_» e
+    // farebbe scaricare il file a ogni quiz. Se non arriva, il catch qui sotto lascia partire il quiz con «V_A» grezzo.
+    if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica' || /[_^]|pedice|subscript/.test('' + [d.q, d.e, d.show, d.o, d.a]))) {
+      // Il limite di tempo serve: caricaChunk non abbandona la richiesta (N60, scelta di D), quindi con la rete muta un
+      // «await» nudo teneva chiuso il quiz invece di aprirlo con «V_A» grezzo. 2 s come il tasto «Era giusta» più sotto.
+      await Promise.race([caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined'), new Promise(r => setTimeout(r, 2000))]).catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
     }
     if (v.segnale.aborted) return;
     if (daSessione?.stato.finito === false && dati.domande.every(Banca.nascosta) || !dati.domande.length) {

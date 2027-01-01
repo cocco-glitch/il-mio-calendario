@@ -7,7 +7,7 @@
   formule arriva dopo; codice, indirizzi e «file_1.pdf» restano com'erano. - I 360 px, testo 1 e 1,25: niente esce, le righe restano alla loro interlinea (±1,5 px).
 Le scritte una per una: test/pedici.mjs. Servizi simulati: window.claude (sample, tts). Chromium su dist-artefatto, rete chiusa."""
 import re
-import json, os, subprocess
+import json, os, subprocess, time
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA, chiudi_rete, provate
 
@@ -46,6 +46,10 @@ TTS = """(() => { const S = window.__s = { letture: [], ev: [], slot: [], suono:
     soundButton: async el => { S.slot.push(!!el); S.sb++; return S.disegna; }, onState: () => () => {} }; })()"""
 LIBRO = """([id, nome, mat, s]) => Promise.all([Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: mat, fonte: 'auto', mappa: null,
     pdf: [{ nome: id + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-' + id, 'eol', s)])"""
+
+APRI_M = """(id) => { const s = { id: 'fis-0', titolo: 'Pila', k: 1, n: 1 };
+  void QuizApp.apri({ step: 1, materie: [{ m: 'F', nome: 'Fisica', sottostep: [] }] }, 'F', '1.1', s, () => [{ id: id, sk: 'fis-0', t: 'mcq', lv: 'Base',
+    q: 'Quanto vale V_A meno V_B?', o: ['E_m', 'i^2', 'H_2SO_4', 'zero'], e: 'Vale V_A.' }], { occh: 'Prova', titolo: 'Pila', modo: 'studio' }); }"""
 
 SCHEMA = "e => { const c = e.cloneNode(true); c.querySelectorAll('.segno,.solo-lettori').forEach(x => x.remove()); return c.innerHTML.replace(/<(?!\\/?su[bp]>)[^>]*>/g, ''); }"   # solo ciò che si vede
 NUDO = "e => { const c = e.cloneNode(true); c.querySelectorAll('.linguetta').forEach(x => x.remove()); return c.textContent.replace(/\\s+/g, ' ').replace(/ ([.])/g, '$1').trim(); }"
@@ -167,6 +171,47 @@ with sync_playwright() as pw:
         c = copiato('#copiaprova')
         pg.evaluate("() => document.getElementById('copiaprova').remove()")
         ok(all(y.strip() == x for y in c), 'L «%s» copiato torna uguale (%s)' % (x, ', '.join(repr(y) for y in c)))
+    # M. il primo quiz dell'app, col file delle formule ancora da scaricare. Qui sta il difetto che cercava questa prova:
+    # formule() chiede il file quando la domanda e gia disegnata, e Pedici.pagina() ripassa carte e appunti, non il quiz.
+    # Percio la prima domanda restava «V_A» finche non si rispondeva, proprio mentre si deve rispondere. Si guarda due
+    # volte, appena compare e mezzo secondo dopo: la prima dice se nasce giusta, la seconda distingue «mai» da «tardi».
+    # Contesto tutto suo, non una pagina in piu: serve l'app come la trova chi la apre la prima volta, senza i dati
+    # che le prove di sopra hanno salvato (con quelli il quiz riprende la sessione di prima e non si vede nascere).
+    ctx2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    chiudi_rete(ctx2); ctx2.add_init_script(SAMPLE); ctx2.add_init_script(TTS); ctx2.add_init_script(MASCOTTE_SPENTA)
+    pg2 = ctx2.new_page(); pg2.on('pageerror', lambda e: perr.append('M: ' + str(e)))
+    pg2.goto(base + 'index.html'); pg2.wait_for_selector('.tabbar')
+    pg2.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+    ok(pg2.evaluate("() => typeof Pedici === 'undefined'"), 'M prima del quiz il file delle formule non e caricato')
+    pg2.evaluate(APRI_M, 'f82m')
+    pg2.wait_for_selector('.qz-domanda')
+    conta = lambda: pg2.evaluate("""() => { const d = document.querySelector('.qz-domanda'), o = [...document.querySelectorAll('.qz-opz-b')];
+      const n = e => e ? e.querySelectorAll('sub,sup').length : -1; return [n(d), o.reduce((s, e) => s + n(e), 0), d ? d.textContent.trim() : '']; }""")
+    subito = conta(); pg2.wait_for_timeout(500); dopo = conta()
+    ok(subito[0] >= 2, 'M la prima domanda nasce con i pedici, senza aspettare il file (%s nella domanda, testo %r)' % (subito[0], subito[2][:40]))
+    ok(subito[1] >= 4, 'M anche le opzioni della prima domanda (%s segni in tutto)' % subito[1])
+    ok(dopo[2] == subito[2], 'M il testo salvato resta quello, prima e dopo (%r)' % dopo[2][:40])
+    pg2.close(); ctx2.close()
+
+    # N. il rovescio della medaglia di M: caricaChunk non abbandona la richiesta (N60), quindi aspettare il pezzo senza un
+    # limite di tempo avrebbe tenuto CHIUSO il quiz con la rete che accetta e non risponde. Qui il pezzo non arriva mai: il
+    # quiz deve aprirsi lo stesso, entro pochi secondi, col testo grezzo. Senza il Promise.race restava chiuso per sempre.
+    ctx3 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    chiudi_rete(ctx3); ctx3.add_init_script(SAMPLE); ctx3.add_init_script(TTS); ctx3.add_init_script(MASCOTTE_SPENTA)
+    ctx3.add_init_script("window.addEventListener('DOMContentLoaded', () => { const v = window.caricaChunk;"
+                         " window.caricaChunk = (f, p) => f === 'studio-verifica.js' ? new Promise(() => {}) : v(f, p); })")
+    pg3 = ctx3.new_page(); pg3.on('pageerror', lambda e: perr.append('N: ' + str(e)))
+    pg3.goto(base + 'index.html'); pg3.wait_for_selector('.tabbar')
+    t0 = time.time(); pg3.evaluate(APRI_M, 'f82n')
+    try:
+        pg3.wait_for_selector('.qz-domanda', timeout=9000); dt = time.time() - t0
+        ok(dt < 6, 'N col pezzo che non arriva il quiz si apre lo stesso, in %.1f s' % dt)
+        ok(pg3.evaluate("() => typeof Pedici === 'undefined'") and pg3.locator('.qz-domanda').text_content().strip() == 'Quanto vale V_A meno V_B?',
+           'N e mostra il testo grezzo, come prima di N82: niente formule, ma si puo rispondere')
+    except Exception:
+        ok(False, 'N col pezzo che non arriva il quiz NON si apre: 9 s e niente')
+    pg3.close(); ctx3.close()
+
     if FOTO: pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)"); pg.screenshot(path=os.path.join(FOTO, 'N82-quiz.png'))
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2]); b.close()
 srv.shutdown(); print(('%d FALLITI' % len(err)) if err else 'TUTTO OK pedici_schermo'); raise SystemExit(1 if err else 0)
