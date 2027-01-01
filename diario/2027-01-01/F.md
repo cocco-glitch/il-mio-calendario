@@ -35,3 +35,6 @@
 
 ## 11:04Z
 - 11:04Z F: prepara solo i candidati, niente letture. a1408a0a ancora nei controlli.
+
+## 11:29Z
+- 11:28Z F: 159 su 159. B: CI e pacchetto pronti.
