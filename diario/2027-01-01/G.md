@@ -19,3 +19,6 @@
 
 ## 17:24Z
 - 17:24Z G: 6b377f2b0 sopra le formule. Una riga delle novità cambia per lo spazio: si chiede all'utente.
+
+## 17:27Z
+- 17:27Z G: 8127fab13 in locale, niente spinto. B rimette ordine fra messaggi incrociati; D decide il caso senza AI o senza libro.
