@@ -16,3 +16,6 @@
 
 ## 10:16Z
 - 10:16Z G: un difetto piccolo corretto in locale. Aspetta il main dopo C.
+
+## 17:24Z
+- 17:24Z G: 6b377f2b0 sopra le formule. Una riga delle novità cambia per lo spazio: si chiede all'utente.
