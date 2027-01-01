@@ -1,7 +1,4 @@
 [
-["2026-12-31", "Quiz da un argomento: l'app cerca il capitolo in tutti i tuoi libri, anche con le sigle. Se non è sicura, ti mostra i più vicini e sotto tutto l'indice.", ["crea"]],
-["2026-12-31", "Quiz dei piani: via il tetto di 200 domande in tutto. Ogni argomento ha quelle che servono; se ne ha meno, «Prepara la giornata» aggiunge solo le mancanti.", ["giornata"]],
-["2026-12-28", "C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.", ["layout"]],
 ["2026-12-28", "Se la memoria è piena e una lezione audio non si salva, l'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».", ["apstrumenti"]],
 ["2026-12-28", "Se una modifica non si salva, l'avviso ora dice di non chiudere l'app.", ["copie"]],
 ["2026-12-27", "Prima di cancellare i dati da qui l’app controlla che PDF, registrazioni e foto siano davvero su Drive: ricopia ciò che manca e ti dice quali PDF presi da Drive lì non ci sono più.", ["profilo", "copie"]],

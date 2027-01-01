@@ -199,9 +199,6 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2027-01-01', '«Prepara la giornata»: scegli più materie insieme e le prepari in una volta sola. Se un libro non si scarica, le altre materie vanno avanti.', ['giornata', 'giornatascelta']],
-    ['2027-01-01', 'Quiz dal piano: il tempo non limita più le domande, ogni argomento riceve quelle che gli servono. Chi era già pronto resta pronto: per aggiungerne, «Tante». Per il limite di prima, «In base al tempo».', ['giornata', 'giornatascelta']],
-    ['2027-01-01', 'Coda dei quiz: «Ferma» ferma tutte le materie dopo le domande già iniziate. «Pausa» e «Annulla» tengono le domande già pronte.', ['giornata']],
     ['2027-01-01', 'Formule: nelle lezioni, nei quiz e nelle flashcard pedici e apici si vedono come sul libro (V con la A in basso, x²); se copi il testo restano giuste: 10^6, non 106.', ['lezione', 'quiztipi', 'cartevoto']],
     ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
     ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
@@ -210,7 +207,10 @@ const Aiuti = (() => {
     ['2026-12-31', 'Nella lezione la figura di cui parla Wind si apre grande, sulla lezione sfocata, con sotto la frase che senti. Tocca «Didascalia» per leggere quella del libro.', ['ascolta', 'lezione']],
     ['2026-12-31', 'Quiz dal piano: se annulli e poi generi di nuovo lo stesso argomento, si riparte dalle domande già pronte. Le domande generate ma rimaste fuori dal quiz ci entrano da sole.', ['crea', 'giornata']],
     ['2026-12-31', '«Chiedi a Wind» cerca in tutto il libro; se non trova, risponde a parte: «Non viene dal tuo libro». I suoi conti: «Calcolato dall’app». Su una domanda ancora aperta dice solo la pagina da rileggere.', ['lezione']],
-    ['2026-12-31', 'Layout nuovo, «Crea»: la giornata o un argomento del piano. Quiz e Flashcard si accendono in alto, il resto è in «Altri modi».', ['crearami']]
+    ['2026-12-31', 'Layout nuovo, «Crea»: la giornata o un argomento del piano. Quiz e Flashcard si accendono in alto, il resto è in «Altri modi».', ['crearami']],
+    ['2026-12-31', 'Quiz da un argomento: l\'app cerca il capitolo in tutti i tuoi libri, anche con le sigle. Se non è sicura, ti mostra i più vicini e sotto tutto l\'indice.', ['crea']],
+    ['2026-12-31', 'Quiz dei piani: via il tetto di 200 domande in tutto. Ogni argomento ha quelle che servono; se ne ha meno, «Prepara la giornata» aggiunge solo le mancanti.', ['giornata']],
+    ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']]
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
