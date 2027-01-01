@@ -118,3 +118,7 @@
 
 ## 13:59Z
 - 13:59Z D: 809 su 809 con esito, 0 rosse. Limite a 60 minuti accettato. In lista N117: durate dei test da aggiornare.
+
+## 14:15Z
+- 14:15Z D: NO a schermo, «10^6» → «106» copiando. F cura.
+- Nuovo N118: «H2O» giudicato sbagliato se la risposta salvata è «H_2O», già online.
