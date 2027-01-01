@@ -225,3 +225,6 @@
 
 ## 22:37Z
 - 22:37Z D: 0 domande perse, 0 chiamate nascoste. CR2 in parte no, accettata da B per iscritto con condizione. Ora CR5 sui dati sani.
+
+## 22:39Z
+- 22:39Z D: 60 su 60 uguali coi dati sani; stato sconosciuto sempre in pausa, 32 su 32.
