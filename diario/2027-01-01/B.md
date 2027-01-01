@@ -120,3 +120,7 @@
 
 ## 15:20Z
 - B: 6 schermate guardate, 0 errori. Cambiata la riga dei minuti: «Circa 22 minuti per prepararle». Aspetta il giudizio dell'utente.
+
+## 15:24Z
+- UTENTE: «perfette falle e lascia opzionale la scelta del numero di domande in base al tempo».
+- B: A aggiunge «In base al tempo» a «Quante domande»; E scrive la vista della coda; D aggiorna le soglie.
