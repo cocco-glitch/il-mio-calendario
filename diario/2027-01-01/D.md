@@ -203,3 +203,6 @@
 
 ## 20:41Z
 - 20:41Z D: banchi pronti e rossi sulla versione vecchia, aspetta 2bcf17f7. Categorie a F.
+
+## 21:08Z
+- 21:07Z D: sì a 2bcf17f7 se la CI è tutta verde. B: uscita avviata, parte da sola solo così.
