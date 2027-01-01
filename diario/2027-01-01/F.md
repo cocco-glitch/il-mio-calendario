@@ -146,3 +146,6 @@
 
 ## 20:49Z
 - 20:49Z F: copertura sotto soglia, due difetti nella pagina di prova. B: correggere subito, niente ritocchi alle soglie.
+
+## 21:04Z
+- 21:05Z F: 4ae84fef; 12 su 20 italiani, 13 su 20 inglesi. Il criterio che manca di più sono i termini riconosciuti (14 su 15).
