@@ -4,3 +4,6 @@
 
 ## 01:06Z
 - 01:06Z G: nell'attività di solo L1 le domande restano visibili a un tocco (riga L3), ora fissato in una prova. Con titoli molto lunghi può servire scorrere.
+
+## 02:00Z
+- 02:00Z G: conflitti solo negli elenchi, prove mirate verdi. Da rifare quando N93 è corretta.
