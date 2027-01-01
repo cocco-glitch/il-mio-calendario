@@ -49,3 +49,6 @@
 
 ## 20:21Z
 - 20:21Z G ferma d90bcc6e2 e rifà: cura di pretest.k compresa, 16.770 casi un campo alla volta.
+
+## 20:28Z
+- 20:27Z G: un commit sopra be3c1073, cura completa e controprova rossa. B avvisa D.
