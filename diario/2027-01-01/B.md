@@ -20,3 +20,6 @@
 
 ## 02:15Z
 - 02:14Z W22 rossa su WebKit solo nella messa in scena. E la corregge, A aspetta. Il resto della CI di N93 è verde.
+
+## 03:26Z
+- 03:25Z CI tutta verde su f99062a0. Aspetta l'iPad dell'utente e il giro di N79.
