@@ -140,3 +140,6 @@
 ## 20:08Z
 - 20:08Z C: in locale su claude/n127-controlli; sul caso vero f4918f48..be3c1073 ora viene scelta (22 s), prova rossa prima e verde dopo.
 - C aspetta 7d75af21 di E (B conosceva 1ccd5d22): da verificare quando E spinge.
+
+## 20:18Z
+- 20:18Z C: E ha corretto una prova, codice dell'app identico; C rimisura l'unione appena arriva d90bcc6e2.
