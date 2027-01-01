@@ -19,3 +19,7 @@
 
 ## 14:29Z
 - 14:29Z E: 4 su 4, controprova a «106» come atteso. E di nuovo a riposo.
+
+## 15:19Z
+- 15:19Z E: schizzo N122 con la scelta di due materie. B lo controlla prima di mostrarlo.
+- N123 ad A: «Annulla» e «Pausa» potrebbero perdere domande già generate; da riprodurre.
