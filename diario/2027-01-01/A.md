@@ -103,3 +103,6 @@
 
 ## 18:20Z
 - 18:19Z A: soli sorgenti 41.036 caratteri, niente patch. 07-giornata.ts passa a E per «Aggiungi argomenti», scritta «già in coda» come nello schizzo. Controlli brevi 49 su 49, prove lunghe in corso su 00223f76.
+
+## 19:14Z
+- 19:13Z A: 00223f76 su GitHub, 229 prove su 229. B lancia la CI, E passa all'innesto.
