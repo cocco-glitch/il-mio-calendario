@@ -37,3 +37,6 @@
 
 ## 04:29Z
 - 04:29Z C: stima senza i ripassi già fatti. Pre-push in corso. Con «Senza ripassi» l'errore non c'era.
+
+## 04:59Z
+- 04:56Z C: test completi in partenza. N106 misurata: errore solo per eccesso, zero con «Senza ripassi».
