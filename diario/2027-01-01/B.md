@@ -47,3 +47,6 @@
 
 ## 09:03Z
 - UTENTE: «mi piace» allo schizzo v2.1. Codice dopo l'11/01.
+
+## 09:26Z
+- 09:25Z main, sito e app dentro Claude aggiornati. L'utente sceglie gli argomenti da un dispositivo solo.
