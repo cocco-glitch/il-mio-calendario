@@ -208,9 +208,9 @@ t('TestoPdf «struttura» (157): finti grassetti, maiuscoletto unito, titoli del
     corpo(680, 'Il destino normale delle particelle fagocitate è la degradazione,'), corpo(668, 'seguita dal riciclo dei componenti e dalla presentazione antigenica.')];
   eq(TP.formatta(ita, 'struttura').split('\n'), ['## 10.1.8. DESTINO', 'Il destino normale delle particelle fagocitate è la degradazione,', 'seguita dal riciclo dei componenti e dalla presentazione antigenica.'], 'IT');
   // EN: titolo non numerato più grande del testo; riga di testo con un numero non è un titolo
-  const eng = [it('Neuron Structure', 50, 700, 14, 110), corpo(680, 'Neurons are the central building blocks of the nervous system,'), corpo(668, '100 billion strong at birth.'),
-    it('Glial', 50, 640, 14, 32), it(' ', 82, 640, 14, 3), it('Cells', 85, 640, 14, 30), corpo(620, 'Glial cells, or glia, are the other type of cell found in nervous tissue.')];
-  eq(TP.formatta(eng, 'struttura').split('\n'), ['## Neuron Structure', 'Neurons are the central building blocks of the nervous system,', '100 billion strong at birth.', '## Glial Cells', 'Glial cells, or glia, are the other type of cell found in nervous tissue.'], 'EN');
+  const eng = [it('Coastal Erosion', 50, 700, 14, 110), corpo(680, 'Waves wear away the foot of a cliff until the coast has moved,'), corpo(668, '40 metres inland in a century.'),
+    it('Rocky', 50, 640, 14, 32), it(' ', 82, 640, 14, 3), it('Shores', 85, 640, 14, 30), corpo(620, 'Rocky shores, or reefs, shelter the animals that cling to the stone.')];
+  eq(TP.formatta(eng, 'struttura').split('\n'), ['## Coastal Erosion', 'Waves wear away the foot of a cliff until the coast has moved,', '40 metres inland in a century.', '## Rocky Shores', 'Rocky shores, or reefs, shelter the animals that cling to the stone.'], 'EN');
   eq(TP.formatta(ita, 'righe').includes('D D ESTINO ESTINO'), true, '«righe» resta com\'era (hash delle versioni)');
 });
 t('TestoPdf.chiave (157): legature perse, a capo con trattino, accenti; IT ed EN', () => {
