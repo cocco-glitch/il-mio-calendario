@@ -76,3 +76,7 @@
 
 ## 14:27Z
 - 14:26Z F: 77a5b543. B: E misura la copia su WebKit, il motore di iPhone e iPad.
+
+## 14:48Z
+- 14:48Z F: testi_rami rossa per la riga del layout archiviata. B: riga rimessa, prova non toccata, patch compressa a C.
+- In lista N119.
