@@ -14,3 +14,6 @@
 
 ## 00:54Z
 - 00:54Z D: soglie N96 prima dei numeri. A: prova n91_record_rovinati pronta in locale.
+
+## 01:04Z
+- 01:04Z i riquadri vuoti venivano da un file vecchio nella cartella di B. Regola: scaricare tutti i file della pagina e confrontare gli sha.
