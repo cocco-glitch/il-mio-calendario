@@ -161,3 +161,6 @@
 
 ## 17:04Z
 - 17:04Z D: regole v2 congelate (f4d10cf5…) prima di vedere gli archivi.
+
+## 17:16Z
+- 17:15Z D: regole v3 ce207cad…, 15 lezioni più 8 riserve, prima di ogni chiamata.
