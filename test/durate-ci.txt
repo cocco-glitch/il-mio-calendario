@@ -780,7 +780,7 @@ serie_trascinata 13 m
 promemoria_altrove 13 m
 pdf_registro 12 m
 gcal_interrotto 60 m
-tagli_simulazione 30 m
+tagli_simulazione 60 m
 importa_scritto 25 m
 file_appunto_chiuso 100 m
 ponte_scrittura 20 m

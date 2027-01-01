@@ -32,15 +32,14 @@ const Ricalcola = (() => {
   /** I giorni della settimana finale, da domani a due giorni prima dell'esame, rimasti senza la loro prova. Si contano sul piano nuovo e non sul confronto con quello di prima:
    *  se no «Ricalcola» premuto due volte di fila giudicava la stessa divisione in due modi e il calendario cambiava (26/12, CI). */
   const perse = (x: EsitoR) => prove([x]).filter(p => !p.min).length;
-  /** Simulazioni, revisioni e cumulativi più corti del previsto o senza posto (min 0), nei giorni in cui sarebbero. Le stesse righe qui e in «Scegli tu gli argomenti» (N96). */
-  const prove = (e: EsitoR[]): ProvaCorta[] => e.flatMap(({ n }) => { const v = n.vincoliAI, { inizio } = Pianificatore.finDi(v), oggi = ymd(new Date()), out: ProvaCorta[] = [];
+  /** Le prove di ogni giorno finale, coi minuti che hanno (0 = senza posto) e quelli previsti. */
+  const finali = (e: EsitoR[]): ProvaCorta[] => e.flatMap(({ n }) => { const v = n.vincoliAI, { inizio } = Pianificatore.finDi(v), oggi = ymd(new Date()), out: ProvaCorta[] = [];
     for (let k = 2; ; k++) { const d = ymd(piuGiorni(daYmd(v.dataTarget), -k)); if (d < inizio || d <= oggi) return out;
-      const min = n.giorni.find(g => g.data === d)?.voci.find(y => /~FIN~/.test(y.k))?.min || 0, era = k % 3 ? 90 : 120; if (min < era) out.unshift({ nome: ['Simulazione d’esame', 'Quiz cumulativo', 'Revisione degli errori'][k % 3], materia: v.materiaCodice, data: d, min, era }); } });
+      const min = n.giorni.find(g => g.data === d)?.voci.find(y => /~FIN~/.test(y.k))?.min || 0, era = k % 3 ? 90 : 120; out.unshift({ nome: ['Simulazione d’esame', 'Quiz cumulativo', 'Revisione degli errori'][k % 3], materia: v.materiaCodice, data: d, min, era }); } });
+  /** Solo quelle più corte del previsto o senza posto. Le stesse righe qui e in «Scegli tu gli argomenti» (N96). */
+  const prove = (e: EsitoR[]) => finali(e).filter(p => p.min < p.era);
   const meta = (p: ProvaCorta) => p.min * 2 < p.era, detta = (p: ProvaCorta): string => `${p.nome}, ${dataBreve(daYmd(p.data))}: ${p.min ? p.min + ' minuti invece di ' + p.era + (meta(p) ? ', meno della metà' : '') : 'senza posto'}`;
   const quante = (l: ProvaCorta[]): string => { const c = l.filter(p => p.min).length, s = l.length - c; return [s && s + ' senza posto', c && c + ' più ' + (c > 1 ? 'corte' : 'corta')].filter(Boolean).join(', '); };
-  /** N96 (01/01/2027): le prove finali in calendario coi loro minuti. Un taglio che ne perde si rifà con le prove per prime, e quel conto
-   *  vale solo se nessuna di queste si accorcia sotto l'ora, se non escono più argomenti delle prove che tornano e nessuno dei prioritari (1 storia su 300 ne perdeva 21). */
-  const finali = (e: EsitoR[]) => e.flatMap(x => x.n.giorni.flatMap(g => g.voci.filter(v => /~FIN~/.test(v.k)).map(v => [v.k, v.min!] as [string, number])));
   /** Quanto resta fuori: una lezione conta come dieci attività, una prova più di tutto. */
   const resta = (x: EsitoR) => 1000 * perse(x) + 10 * x.fuori.length + (+(/\((\d+)\)/.exec(x.n.nota || '') || [])[1]! || 0), voti = (e: EsitoR[]) => e.reduce((t, x) => t + resta(x), 0);
   /** Un giro di calcolo per tutti i piani, dal primo esame: ognuno vede gli orari di quelli già messi. Non salva niente. */
@@ -123,9 +122,10 @@ const Ricalcola = (() => {
       if (mano || e.some(passato) || !fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
       for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && g !== voluto && scala.some(x => !fuori(x.e))) continue; await respiro(); let x = await prova(g); if (!vivo()) return;
-        if (x.some(perse)) { await respiro(); const y = await prova(g, T(), false, 0, true), m = new Map(finali(y)); if (!vivo()) return; 
+        if (x.some(perse)) { await respiro(); const y = await prova(g, T(), false, 0, true), b = finali(y); if (!vivo()) return;
+          // N96 (01/01/2027): il taglio perde una prova, il conto si rifà con le prove per prime. Vale solo se ne torna una, se nessuna scende sotto la metà, se non escono più argomenti delle prove che tornano e nessuno dei prioritari
           const somma = (f: (z: EsitoR) => number) => x.reduce((t, z, i) => t + f(y[i]) - f(z), 0);   // di quanto cambia col conto nuovo
-          if (somma(z => z.fuori.length + perse(z)) <= 0 && somma(z => z.fuori.filter(u => u.priorita).length) <= 0 && somma(perse) < 0 && finali(x).every(([k, n]) => m.get(k)! >= Math.min(n, 60))) x = y; }
+          if (somma(z => z.fuori.length + perse(z)) <= 0 && somma(z => z.fuori.filter(u => u.priorita).length) <= 0 && somma(perse) < 0 && finali(x).every((p, i) => b[i].min >= Math.min(p.min, p.era / 2))) x = y; }
         scala.push({ g, e: x }); }
       const v = scala.find(x => x.g === voluto); if (v) { taglio = voluto; ultimo = v.e; }   // il taglio scelto resta scelto
       disegna();
