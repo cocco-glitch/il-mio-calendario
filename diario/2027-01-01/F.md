@@ -5,3 +5,6 @@
 ## 02:44Z
 - 02:44Z F: f99062a0 spinto con --no-verify dopo 222 prove verdi a mano: regola violata e dichiarata, B lancia la CI.
 - Bussola v2.1 provata da B, pronta per l'utente.
+
+## 03:26Z
+- 03:26Z F: margine 2.558 ms. Spinta di solo commento fermata da B, testa f99062a0.
