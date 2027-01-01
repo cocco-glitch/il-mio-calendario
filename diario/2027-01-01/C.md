@@ -40,3 +40,6 @@
 
 ## 04:59Z
 - 04:56Z C: test completi in partenza. N106 misurata: errore solo per eccesso, zero con «Senza ripassi».
+
+## 05:22Z
+- 05:22Z C: si aspetta D fino alle 05:45Z per avere un solo hash.
