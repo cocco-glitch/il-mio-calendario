@@ -119,3 +119,6 @@
 
 ## 18:25Z
 - 18:25Z F comincia N94; pagina prevista 21:45Z. N79: ritirato «0 formule perse».
+
+## 18:42Z
+- 18:42Z F: estrattore e misure dei colori in anticipo; 26 legami giusti su 32 giudicabili. B decide tavolozza e caratteri, F passa alla pagina.
