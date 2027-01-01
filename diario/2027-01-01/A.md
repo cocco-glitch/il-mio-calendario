@@ -13,3 +13,6 @@
 
 ## 03:15Z
 - 03:15Z A: candidato del mattino caricato. CI in corso.
+
+## 03:36Z
+- 03:36Z A: W20 rossa su WebKit, app invariata. Si torna alla prova di E, già verde lì. Hash nuovo in arrivo.
