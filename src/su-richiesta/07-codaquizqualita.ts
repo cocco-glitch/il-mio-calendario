@@ -195,7 +195,7 @@ const CodaQuizQualita = (() => {
   async function innestaUnita(l: LavoroQuiz, subito = false): Promise<LavoroQuiz> {
     const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
     // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
-    if (!pianoId || !uid || !(subito || ['completato', 'in_pausa'].includes(l.stato)) || !(l.risultati || []).length) return l;
+    if (!pianoId || !uid || !(subito || /^(completato|in_pausa|annullato)$/.test(l.stato)) || !(l.risultati || []).length) return l;
     let id = l.innestoId && Stato.prendi(l.innestoId) ? l.innestoId : testo(l.specifica.quizId) || 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24);
     while (Stato.rec.get(id)?.deleted) id += 'b';   // N84: eliminato tutto e rifatto: nome nuovo, se no l'eliminazione rimasta su un altro dispositivo toglieva anche le domande nuove
     const step = testo(l.specifica.step) || uid;
@@ -219,12 +219,13 @@ const CodaQuizQualita = (() => {
   async function ferme(L: LavoroQuiz[]): Promise<void> {
     for (let l of L) try {
       const nuove = (l.risultati || []).filter(q => l.innestate ? !l.innestate.includes(String(q.id)) : !l.innestoId);
-      if (!nuove.length || !/^(completato|in_pausa)$/.test(l.stato) || !l.specifica.microstep || CodaQuiz.inVolo.has(l.id) || Stato.rec.get('pk-' + l.specifica.pianoId)?.deleted) continue;
+      if (!nuove.length || !/^(completato|in_pausa|annullato)$/.test(l.stato) || !l.specifica.microstep || CodaQuiz.inVolo.has(l.id) || Stato.rec.get('pk-' + l.specifica.pianoId)?.deleted) continue;
       // intanto un altro dispositivo può aver scritto la stessa domanda con altre parole: stesso confronto della generazione. La doppia esce dal lavoro, così non si riprova a ogni apertura
       await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); const altre = CervelloQuiz.dellaMateria(l);
       const via = nuove.filter(q => doppia(q, CervelloQuiz.confrontabili(q, altre)) || CervelloQuiz.tolta(String(q.id))); if (via.length) l = await CodaQuiz.senza(l.account, l.id, via);
       // senza un quiz suo entra in quello che l'argomento ha già (di un altro dispositivo): se no ne restavano due (D, 31/12)
       const q = l.innestoId || l.specifica.quizId ? null : ArchivioQuiz.quizTutti().filter(r => r.codaId && r.pianoId === l.specifica.pianoId && ArchivioQuiz.uidDi(r) === l.specifica.microstep && r.domande.length).map(r => r.id).sort()[0];
+      if (q && l.stato === 'annullato') continue;   // N123: annullato e poi rifatto: l'argomento ha già il suo quiz
       await innestaUnita(q ? { ...l, specifica: { ...l.specifica, quizId: q } } : l);
     } catch (e) { console.warn('CodaQuiz: domande ancora fuori dal quiz', e); }
   }

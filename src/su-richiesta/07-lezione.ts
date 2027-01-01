@@ -400,14 +400,13 @@ const Lezione = (() => {
     /** N49: i nomi delle figure diventano tasti appena i ritagli sono pronti. Mai mentre la voce parla (iPad: il ridisegno la interrompe): entrano nel
      *  silenzio prima del paragrafo che ne nomina una (`varco`), in pausa o a fine lettura. Chi legge non perde il segno: il paragrafo in cima resta dov'è. */
     let tFig = 0; const legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla, FV = () => typeof FiguraVoce != 'undefined' ? FiguraVoce : undefined;
-    /** Il nome toccato: apre la figura sotto il suo paragrafo, o sotto la riga del nome se il paragrafo è lungo; senza posto a tutto schermo. Toccato di nuovo la chiude.
+    /** Il nome toccato: apre la figura sopra la lezione sfocata; senza posto a tutto schermo. Toccato di nuovo la chiude.
      *  Mentre la voce legge compare in un colpo solo: ogni ridisegno in più può interromperla (FERMA, 07-lezionevoce.ts). */
     const tocca = (rim: Rim): void => {
-      const F = FV(), q = document.createRange(); if (F?.aperta === rim) return F.via();
-      if (![rim.closest('p, .lz-altre')!, rim].some(x => { q.selectNodeContents(x); return F?.apri(rim, q, !legge(), true); })) rim.fig!.grande(rim);
+      const F = FV(); if (F?.aperta === rim) return F.via(); if (!F?.apri(rim, [], !legge(), true)) rim.fig!.grande(rim);
     };
     // un tocco fuori chiude la figura; su un tasto fa il tasto e la figura resta. Sul dialogo e non sul documento: iPhone non manda al documento il clic sul testo
-    const D = v.corpo.closest('dialog')!; D.addEventListener('click', e => { if (!(e.target as Element).closest('button, a, input, textarea')) FV()?.via(); }, { signal: v.segnale });
+    const D = v.corpo.closest('dialog')!; D.addEventListener('click', e => { if (!(e.target as Element).closest('button, a, input, textarea, .lz-apre')) FV()?.via(); }, { signal: v.segnale });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && FV()?.aperta && modaleInCima() === D) { e.preventDefault(); e.stopImmediatePropagation(); FV()!.via(); } }, { capture: true, signal: v.segnale });
     const figure = (sc: SchermataLezione) => {
       clearInterval(tFig); FV()?.chiudi();   // il testo cambia: la figura aperta non ha più il suo nome

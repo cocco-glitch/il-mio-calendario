@@ -31,7 +31,7 @@ TOCCO = """async () => { const lz = document.querySelector('.lz'), v0 = [__s.let
   const mo = new MutationObserver(l => cambi += l.filter(m => m.type !== 'attributes' || m.attributeName !== 'aria-label' && m.oldValue !== m.target.getAttribute(m.attributeName)).length); mo.observe(lz, { attributeOldValue: true, subtree: true, childList: true, attributes: true, characterData: true });
   const conta = async ms => { t0 = performance.now(); while (performance.now() - t0 < ms) { for (const z of document.querySelectorAll('.fig-zoom, .lz-apre')) anim += z.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length; await new Promise(requestAnimationFrame); } };
   const r = document.querySelector('.lz-rim'), giu = () => document.querySelector('.lz-apre'); if (giu()) { r.click(); await conta(300); } const via = !giu();
-  r.click(); await conta(500); const sotto = !!giu(); giu()?.click(); await conta(500); const aperta = via && sotto && !giu() && !!document.querySelector('.fig-zoom img');
+  r.click(); await conta(500); const sotto = !!giu(); giu()?.querySelector('.lz-foto').click(); await conta(500); const aperta = via && sotto && !giu() && !!document.querySelector('.fig-zoom img');
   document.querySelector('.fig-zoom-chiudi').click(); await conta(400); mo.disconnect();
   return { aperta, chiusa: !document.querySelector('.fig-zoom'), fuoco: document.activeElement.className, anim, cambi, voce: __s.letture.length === v0[0] && __s.ev.length === v0[1] && __tts.active() }; }"""
 with sync_playwright() as pw:
