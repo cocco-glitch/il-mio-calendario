@@ -23,6 +23,14 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - Chi trova un problema lo manda a B con: a quale numero si lega, gravità, caso minimo. B lo innesta nello stesso momento.
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
+## ⭐ Notte 1→2/1/2027 (utente, 1/1 21:59Z)
+Parole dell'utente: «ok continua in overnight solito assetto». Valgono le otto regole della notte 25→26/12 e questi confini:
+1. **Nessun merge su main e nessuna messa online stanotte** (AGENTS.md). L'uscita dei quiz ha già il sì dell'utente, con test tutti verdi e sì di D: si prepara tutto stanotte, esce il 2/1 staccata dalla scala.
+2. **Lavori:** C unione dei quiz su 2bcf17f7, pre-push e spinta sul SUO ramo quando la CI di 2a4d14a9 è verde; D online della scala, poi testa unita; E pronta per un rosso; G resti dei dati rovinati (N136, N138) in locale; A N128 in locale e progetto N129 senza codice; F mappa N94 nel tetto di token.
+3. **Drive:** nessuna scrittura. **AI vera:** nessuna chiamata. Nessun ramo nuovo su GitHub, mai --no-verify, mai force.
+4. Testi nuovi: brevi, li decide B, in TESTI-DELLA-NOTTE.md. Ciò che l'utente ha già visto non si cambia.
+5. Niente domande all'utente; i dubbi a B. Messaggi corti: numeri e decisioni. Chi finisce si ferma.
+
 ## ⭐ Notte 1/1/2027 (utente, 1/1 00:52Z)
 Parole dell'utente: «bene attiviamo overnight solito assetto». Valgono le otto regole della notte 25→26/12 e i confini qui sotto:
 1. **CORRETTO alle 00:55Z, su obiezione giusta di D: stanotte NESSUNA messa online e nessun merge su main.** AGENTS.md, «Limiti che restano anche di notte», lo vieta, e le parole dell'utente di stanotte non lo sbloccano: il nulla osta scritto è del 24/12 (23:22Z) e valeva per i lavori in corso quel giorno; i sì a N93 e N91 valgono per i testi. La prima versione di questo punto l'aveva scritta B interpretando «solito assetto». Di notte si prepara tutto: N93 (4ab01806) e, sopra, N91 + N95 uniti, ognuna con CI e verdetto di D. Al mattino un solo sì dell'utente e si parte.
