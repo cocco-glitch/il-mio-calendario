@@ -67,3 +67,6 @@
 ## 13:55Z
 - 13:55Z F: 8b453d30 verde, aspetta «Ricalcola» su main.
 - it.wikibooks.org rifiuta con 429 anche una richiesta isolata. Da chiedere all'utente dumps.wikimedia.org, il canale di Wikimedia per chi scarica molto testo.
+
+## 14:12Z
+- 14:12Z F: nota dei limiti già nel file (676219e2). Fonti ferme: piano 2 per Wikibooks, nessun'altra richiesta oggi. Dump: italiano decine di MB, inglese qualche centinaio (stima di F), una volta sola.
