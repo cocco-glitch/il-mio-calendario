@@ -47,7 +47,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 **🟠 POI, prima dell'11/01 se verde:**
 - **N92, l'argomento come scala da L1 a L4** (G, `8b3fa214`; correzioni e «Inizia» in locale `a4448b55b`). Utente 1/1: «scala va bene». Sì anche a scritte, «Inizia» e messa online, con CI verde e sì di D. Mancano unione sopra le formule (G), CI, D. Esce separata dai quiz.
-- **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. Secondo giro ripartito l'1/1: host `dumps.wikimedia.org` autorizzato, F sceglie i libri di Wikibooks, D approva e congela, poi Groq (B).
+- **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. **Secondo giro RIMANDATO a dopo l'11/01 (utente, 1/1):** la chiave Groq è quasi certamente la sua, niente chiamate fino ad allora. Alternativa offerta dall'utente: la quota Claude, con preventivo e sì sul numero. Campione di 18 lezioni da Wikibooks pronto, regole v5 15b8ef05….
 - Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
 **⚪ DOPO L'ESAME, in quest'ordine:**

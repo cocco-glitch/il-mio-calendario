@@ -177,3 +177,6 @@
 
 ## 17:48Z
 - UTENTE: «va bene in alternativa in caso potresti usare la nostra quota». N79 dopo l'11/01; Claude possibile, con preventivo e sì sul numero.
+
+## 17:48Z
+- B: handoff allineato alla decisione su N79.
