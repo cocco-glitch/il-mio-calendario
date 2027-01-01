@@ -149,3 +149,6 @@
 
 ## 17:01Z
 - 17:02Z B: testo definitivo; su Drive si crea il nuovo e poi si rinomina il vecchio, senza eliminare niente.
+
+## 17:02Z
+- 17:02Z B: nuovo 1bMaaTMpoPXzLah15w8OrJES4O48eq86s, 18.352 byte; il precedente (19bm5wco…) rinominato «vecchio 01-01-2027 a», niente eliminato.
