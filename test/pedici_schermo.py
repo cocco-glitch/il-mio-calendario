@@ -88,9 +88,16 @@ with sync_playwright() as pw:
     op = [q.locator('.qz-opz-b, button').nth(i).evaluate(SCHEMA) for i in range(4)]
     ok(any('E<sub>m</sub> + V<sub>B</sub>' in x for x in op) and any('i<sup>2</sup>' in x for x in op), 'D anche le opzioni (%s)' % op)
     i = next(k for k, x in enumerate(op) if 'E<sub>m</sub>' in x)
-    # N79 non e in questo ramo: l'asserzione «D la domanda conta: la frase di prova si trova nel testo salvato»
-    # chiede DomandeLezione.conta(), che arriva con N79 (acc9f15c). Va rimessa qui, identica, quando N79 entra:
+    # La proprieta che ci interessa senza N79 (richiesta di D, 1/1): la frase da cui nasce la domanda si ritrova tale e quale
+    # nel testo salvato della schermata E nel testo a schermo, cioe i pedici non la spezzano ne la riscrivono. Con N79 si
+    # aggiunge qui l'asserzione che la domanda conta per la padronanza:
     # ok(pg.evaluate("() => { const z = Stato.tutti('lezione')[0]; return DomandeLezione.conta(z, z.schermate[0].domande[0]); }"), 'D la domanda conta: la frase di prova si trova nel testo salvato')
+    frase = D1['domande'][0]['prova']
+    ok(pg.evaluate("f => Stato.tutti('lezione')[0].schermate[0].testo.includes(f)", frase), 'D la frase di prova sta nel testo salvato, intera')
+    # textContent, non inner_text: il segno tolto resta nella pagina dentro <i hidden>, perche voce, evidenziazioni salvate
+    # per posizione e ricerche contino gli stessi caratteri del testo salvato. inner_text() salta il nascosto e la frase non torna.
+    vivo = frase.split(' [')[0]   # il rimando «[p. 1]» a schermo diventa l'etichetta della pagina: non e compito dei pedici
+    ok(vivo in pg.locator('.lz-testo').first.evaluate('el => el.textContent'), 'D e sta nella pagina con gli stessi caratteri, segni nascosti compresi')
     q.locator('.qz-opz-b, button').nth(i).click(); pg.wait_for_selector('.qz-verdetto.ko')
     ok('f − r·i' in pg.locator('.qz-verdetto.ko').first.inner_text() and pg.evaluate("() => Stato.tutti('lezione')[0].schermate[0].domande[0].scelta") == 'E_m + V_B', 'D si salva l’opzione com’era scritta')
     ok('V<sub>A</sub>' in pg.locator('.lz-q .qz-box .lz-testo').first.evaluate(SCHEMA), 'D anche la spiegazione della risposta')

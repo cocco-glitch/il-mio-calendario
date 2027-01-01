@@ -2,12 +2,18 @@
 // lezione e i quiz lo hanno già, carte e appunti lo chiedono solo se serve (formule(), 07-carte.ts). Solo notazione, in italiano e in inglese, nessuna materia.
 // Il testo salvato non cambia. A schermo il segno tolto resta nella pagina, nascosto: voce, evidenziazioni salvate per posizione e ricerche contano gli stessi
 // caratteri di prima. Restano com'erano codice, indirizzi, file e nomi con il trattino basso (file_1.pdf, nome_cognome, ID_utente). Casi: test/pedici.mjs.
+// 01/01 (secondo giro, difetti di D): il pedice e intero anche quando e alfanumerico, ma solo dopo una sigla di due o piu maiuscole
+// (5-HT_2A, NMDA_R), perche in H_2O e H_2SO_4 la maiuscola dopo il pedice e un altro elemento; la base e una maiuscola con al piu una
+// minuscola (Na, V) o una sigla tutta maiuscola (PIL, GABA), cosi Liv_2 e Tom_2 restano parole; il pedice di lettere e una maiuscola
+// sola o al massimo tre minuscole, cosi A_rossa, t_test e N_MAX restano (prezzo dichiarato: V_total senza graffe si perde, V_{total} no);
+// un pezzo che comincia con la barra e un percorso (/home/x_1/y), mentre V_A/V_B resta una formula. Restano indistinguibili dalla forma,
+// e quindi cambiate, le scritte fatte come una formula: T_T, a_1 in una query, f_x(a), DSM_5, ICD_11. Limite noto, accettato da B l'1/1.
 const Pedici = (() => {
   // base: una lettera (anche con un numero davanti: 3x^2), una sigla con la maiuscola (Na, PIL), cifre o 2-3 lettere davanti a un esponente (10^-3, mc^2), una parentesi chiusa
-  const P = '\\p{L}\\p{N}_^', E = '(?:\\p{L}{1,5}\\d?|\\d{1,3})', APICE = '\\^(?:[+−-]?' + E + '(?:[+−-](?![' + P + '(]))?|[+−-])', S = '(?:_' + E + '(?:' + APICE + ')?|' + APICE + '(?:_' + E + ')?)';
-  const BASE = '(?:(?<![' + P + '.])(?:\\(?(?:\\d*(?![aeio]_\\p{L}{4})\\p{L}|(?:\\p{Lu}\\p{L}{1,2}|log|lim)(?!_\\p{L}{2})|\\p{L}{2,3}(?=\\^[+−-]?\\d))|\\d+(?=\\^))|(?<=\\S)\\)(?=\\^|_\\d))';
+  const P = '\\p{L}\\p{N}_^', E = '(?:(?<=\\p{Lu}{2}_)\\d{1,2}\\p{Lu}(?![\\p{L}\\d])|\\p{Lu}(?!\\p{L})|\\p{Ll}{1,3}\\d?|\\d{1,3})', APICE = '\\^(?:[+−-]?' + E + '(?:[+−-](?![' + P + '(]))?|[+−-])', S = '(?:_' + E + '(?:' + APICE + ')?|' + APICE + '(?:_' + E + ')?)';
+  const BASE = '(?:(?<![' + P + '.])(?:\\(?(?:\\d*(?![aeio]_\\p{L}{4})\\p{L}|(?:\\p{Lu}\\p{Ll}?|\\p{Lu}{2,6}|log|lim)(?!_\\p{L}{2})|\\p{L}{2,3}(?=\\^[+−-]?\\d))|\\d+(?=\\^))|(?<=\\S)\\)(?=\\^|_\\d))';
   // ogni ripetizione ha un tetto e gli indirizzi si cercano solo da inizio parola: un testo storto non blocca la pagina
-  const SALTA = '<code>.*?<\\/code>|<[^>]*>|`[^`]*`|(?<![^\\s>])[^\\s<]*(?::\\/\\/|www\\.|@|\\\\|\\.\\p{Ll}[\\p{Ll}\\d]{1,3}(?![\\p{L}\\d]))[^\\s<]*';
+  const SALTA = '<code>.*?<\\/code>|<[^>]*>|`[^`]*`|(?<![^\\s>])\\/[^\\s<]*|(?<![^\\s>])[^\\s<]*(?::\\/\\/|www\\.|@|\\\\|\\.\\p{Ll}[\\p{Ll}\\d]{1,3}(?![\\p{L}\\d]))[^\\s<]*';
   const PAROLE = '(?<![' + P + "'’;])(?![aeioè] )\\p{L}(?: con| with)? (?:pedice|subscript) (?:\\p{Lu}|[b-df-hj-np-z]|[aeio](?=\\s*(?:[,.;:)=+−]|$))|\\d{1,3}|max|min)(?![" + P + "'’])";
   const RE = RegExp('(' + SALTA + ')|' + BASE + S + '(?:(?:\\p{Lu}\\p{Ll}?|[\\d()]){1,6}' + S + '){0,8}(?:\\p{Lu}\\p{Ll}?){0,4}(?![' + P + ']|\\.\\p{L})|' + PAROLE, 'gu');
   const SEGNO = RegExp('([_^])([+−-]?' + E + '[+−-]?|[+−-])', 'gu'), su = (k: string, y: string) => k === '_' ? '<sub>' + y + '</sub>' : '<sup>' + y + '</sup>';
