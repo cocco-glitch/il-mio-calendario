@@ -197,3 +197,6 @@
 
 ## 19:48Z
 - 19:48Z D: sì a be3c1073 se la CI è verde; due soglie non raggiunte, accettate da B e scritte nella lista. Mappa: sì ai libri di studio, con 4 condizioni.
+
+## 20:10Z
+- 20:10Z D: NO a be3c1073. Un solo record pretest con chiave non testo fa cadere la scala di tutti gli argomenti. Cura a G. D dichiara di non averlo provato prima del sì.
