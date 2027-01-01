@@ -89,3 +89,6 @@
 
 ## 12:09Z
 - 12:09Z D: figure sì con CI verde; 4c22e00b sì. N107 misurato: 4 su 120.
+
+## 12:55Z
+- 12:54Z D: sito identico al ramo, nessun file aggiunto o tolto. In corso aggiornamento 12 volte e 9 prove sui file pubblicati, poi l'app dentro Claude (versione già mandata).
