@@ -158,3 +158,6 @@
 
 ## 16:57Z
 - 16:57Z D: sì a f4918f48 con CI verde. Manca solo la CI.
+
+## 17:04Z
+- 17:04Z D: regole v2 congelate (f4d10cf5…) prima di vedere gli archivi.
