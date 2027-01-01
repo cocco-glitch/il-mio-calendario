@@ -200,12 +200,12 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2027-01-01', 'Layout nuovo: «Inizia» parte dallo stesso passo che vedi nell’argomento. Se manca la lezione, prima propone quella.', ['argomento']],
+    ['2027-01-01', 'Layout nuovo: «Inizia» parte dallo stesso passo che vedi nell’argomento, quando si può fare. Se manca la lezione, prima propone quella.', ['argomento']],
     ['2027-01-01', 'Formule: nelle lezioni, nei quiz e nelle flashcard pedici e apici si vedono come sul libro (V con la A in basso, x²); se copi il testo restano giuste: 10^6, non 106.', ['lezione', 'quiztipi', 'cartevoto']],
     ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
     ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
     ['2027-01-01', 'Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l\'appunto.', ['apcomandi']],
-    ['2026-12-31', 'Layout nuovo: tocca un argomento e vedi i suoi livelli, da L1 a L4, coi materiali di ognuno e il prossimo passo. Con l’iPad in orizzontale restano accanto alla giornata.', ['argomento', 'layout']],
+    ['2026-12-31', 'Layout nuovo (da Altro › Aspetto › Barra e vista iniziale): tocca un argomento e vedi i livelli, da L1 a L4, coi materiali e il prossimo passo. Con l’iPad in orizzontale restano accanto alla giornata.', ['argomento', 'layout']],
     ['2026-12-31', 'Le flashcard scritte in un appunto ora risultano del suo argomento: le trovi fra i suoi materiali e nel prossimo passo.', ['apcomandi']],
     ['2026-12-31', 'Studio: «Scegli tu gli argomenti». Decidi le ore per materia e chi resta nel piano; prima di confermare vedi i nomi.', ['sceglitu', 'ricalcola']],
     ['2026-12-31', 'Nella lezione la figura di cui parla Wind si apre grande, sulla lezione sfocata, con sotto la frase che senti. Tocca «Didascalia» per leggere quella del libro.', ['ascolta', 'lezione']],
