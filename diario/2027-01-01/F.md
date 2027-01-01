@@ -80,3 +80,6 @@
 ## 14:48Z
 - 14:48Z F: testi_rami rossa per la riga del layout archiviata. B: riga rimessa, prova non toccata, patch compressa a C.
 - In lista N119.
+
+## 14:52Z
+- 14:52Z F: e64a56dc, prova non toccata. B chiede all'utente i due testi sulla copia.
