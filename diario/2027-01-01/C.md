@@ -124,3 +124,6 @@
 
 ## 17:30Z
 - 17:30Z C: 6b377f2b0 va bene. Nuova voce N128, taglio dei ripassi con due piani diversi, dopo l'esame.
+
+## 18:15Z
+- 18:15Z C: calendario-rami.js 8 B in meno, 44 regole CSS identiche, tetto fermo; commit locale con N127. Prossimi più stretti: motore-studio.js 2 B, backup.js 3 B.
