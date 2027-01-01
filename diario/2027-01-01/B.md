@@ -133,3 +133,6 @@
 
 ## 16:32Z
 - 16:32Z A → E: fe35e09f + 7e092c76. B: niente più codice in pagine dell'utente; A prepara la lista unica dei testi.
+
+## 16:33Z
+- 16:33Z A: elenco completo, B lo salva in TESTI-USCITA-QUIZ.md; mancano quelli di E.
