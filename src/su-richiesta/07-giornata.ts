@@ -26,7 +26,12 @@ const PreparaGiornata = (() => {
   }
   // N121: la schermata di più piani insieme, dallo schizzo di E approvato dall'utente; il filo e i riquadri sono quelli di «Crea» (crea-rami.js)
   const CSS = `.gg.cr .gg-giorno { border: 0; } .gg.cr .gg-data { align-items: center; flex-wrap: wrap; gap: 0 10px; } .gg.cr .gg-data b { font: 500 22px/1.2 var(--font-tit); } .gg.cr .gg-lista { padding-bottom: 8px; gap: 16px; }
-.gg.cr .gg-arg { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; font-size: 16px; } .gg.cr .gg-arg input { margin: 0; flex: none; } .gg-mat b { font-weight: 600; } .gg-quanto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; } .gg.cr .cr-g::before { top: -16px; } .gg.cr .gg-piede { margin: 0 -14px; padding-inline: 14px; } .gg.cr .gg-va { flex-wrap: wrap; } .gg.cr .gg-conto { flex: 999 1 11rem; } .gg.cr .gg-va .btn { flex: 1 0 7rem; } .gg-quanto select { min-height: 44px; max-width: 100%; } .gg.cr .gg-riep { font-size: 16px; font-weight: 600; }`;
+.gg.cr .gg-arg { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; font-size: 16px; }
+.gg.cr .gg-arg input { margin: 0; flex: none; } .gg-mat b { font-weight: 600; }
+.gg-quanto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.gg.cr .cr-g::before { top: -16px; } .gg.cr .gg-piede { margin: 0 -14px; padding-inline: 14px; }
+.gg.cr .gg-va { flex-wrap: wrap; } .gg.cr .gg-conto { flex: 999 1 11rem; } .gg.cr .gg-va .btn { flex: 1 0 7rem; }
+.gg-quanto select { min-height: 44px; max-width: 100%; } .gg.cr .gg-riep { font-size: 16px; font-weight: 600; }`;
   /** Un argomento di un piano, con la sua casella. La chiave è la riga, non l'uid: ogni piano numera i suoi argomenti da U1. */
   type Riga = { g: Gruppo; u: UnitaPianoCoda; el: HTMLInputElement; s: HTMLElement };
   /** N78: fatte = le domande che ci sono (anche fatte su un altro dispositivo), nec = quante ne servono con la scelta «Quante domande». */
@@ -69,7 +74,8 @@ const PreparaGiornata = (() => {
     }
     const riga = (r: Riga) => { const pg = r.u.micro.pagine0; return h('label.gg-arg', null, r.el, h('span.gg-t', null, r.u.titolo, h('small', null, pg ? pagTesto(pg[0], pg[1]) + sep : null, r.s))); };
     /** Il riquadro di un piano in una giornata; con più piani in testa c'è la materia (il titolo, se due piani sono della stessa) con la sua casella. */
-    const riquadro = (g: Gruppo, l: Riga[], d: string) => { const t = gemello(g) ? g.p.titolo.replace(/ entro .*$/, '') : materia(g), c = [piu ? h('label.gg-arg.gg-mat', null, capo(l, { 'data-materia': g.p.id, 'aria-label': t + ', tutti gli argomenti di ' + nomeG(d) }), h('span.gg-t', null, h('b', null, t), t !== materia(g) ? h('small', null, materia(g)) : null)) : null, ...l.map(riga)].filter(Boolean) as HTMLElement[];
+    const riquadro = (g: Gruppo, l: Riga[], d: string) => { const t = gemello(g) ? g.p.titolo.replace(/ entro .*$/, '') : materia(g);
+      const c = [piu ? h('label.gg-arg.gg-mat', null, capo(l, { 'data-materia': g.p.id, 'aria-label': t + ', tutti gli argomenti di ' + nomeG(d) }), h('span.gg-t', null, h('b', null, t), t !== materia(g) ? h('small', null, materia(g)) : null)) : null, ...l.map(riga)].filter(Boolean) as HTMLElement[];
       return nuovo ? h('section.cr-g', null, h('div.cr-l', null, ...c)) : h('div', null, ...c); };
     const giorno = (d: string) => {
       const l = di(d), su = d === prima || !!scelte && l.some(messa), lista = h('div.gg-lista' + (nuovo ? '.cr-fila' : ''), { hidden: !su }, ...G.map(g => [g, l.filter(r => r.g === g)] as const).filter(([, x]) => x.length).map(([g, x]) => riquadro(g, x, d)));

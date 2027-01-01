@@ -1898,7 +1898,7 @@ t('v0.64.3 P0-B: ingresso UI alla coda, nessun OCR o racing, risultati scaricabi
   const ui = leggi('su-richiesta/07-codaquizui.ts'), runner = leggi('su-richiesta/07-codaquizrunner.ts'), studio = leggi('07-studio.ts');
   vero(/CodaQuizRunner\.creaPianoDaPdf/.test(ui) && /CodaQuizRunner\.creaPianoDaTesto/.test(ui) && /CodaQuizRunner\.avanza/.test(ui), 'testo/PDF → piano quantità → runner');
   vero(/Pausa/.test(ui) && /Riprendi/.test(ui) && /Annulla/.test(ui) && /Scarica JSON/.test(ui), 'controlli della coda');
-  vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && !/CodaQuizUI\.apri\(\)/.test(leggi('su-richiesta/07-crea.ts')) && /CodaQuizUI\.apri\(\{ pianoId/.test(leggi('su-richiesta/07-giornata.ts')), 'coda solo da «Prepara la giornata» e dal piano (18/12: tolto il doppione «Genera quiz in app» da Studio)');
+  vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && !/CodaQuizUI\.apri\(\)/.test(leggi('su-richiesta/07-crea.ts')) && /CodaQuizUI\.apri\(\{ \.\.\.\(piani\.length > 1 \? \{ piani \} : piani\[0\]\)/.test(leggi('su-richiesta/07-giornata.ts')) && /\(\{ pianoId: g\.p\.id, unita: /.test(leggi('su-richiesta/07-giornata.ts')), 'coda solo da «Prepara la giornata» e dal piano (18/12: tolto il doppione «Genera quiz in app» da Studio)');
   // 14/12 fusione F2 (intervento 3 confermato dall'utente, D3 = a): l'unico parallelo ammesso è avanzaN, su lavori diversi e limitato da
   // IA.paralleli e dai lavori dovuti; fuori da avanzaN il runner resta sequenziale, e race/any/fetch restano vietati ovunque.
   const avanzaN = (runner.match(/async function avanzaN[\s\S]*?\n  }\n/) || [''])[0], resto = runner.replace(avanzaN, '');
