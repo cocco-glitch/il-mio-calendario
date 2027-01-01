@@ -131,3 +131,7 @@
 
 ## 15:11Z
 - 15:10Z D: SÌ all'aggiornamento dalla versione con le figure, controprova rossa. Restano 7 prove di contorno.
+
+## 15:15Z
+- 15:15Z D: prima domanda del primo quiz con «V_A» grezzo. Cura a F, poi a C; controllo completo solo dopo.
+- «Ricalcola»: altre 4 prove verdi sui file pubblicati, ne mancano 4.
