@@ -79,16 +79,12 @@ const CreaRami = (() => {
 
     function inizio(): void {
       const ps = piani(), sotto = h('span', null, '');
-      mostra('Crea', tasti(() => { /* il conto sta nelle schermate dopo */ }), ps.length ? capo('Prepara la giornata', sotto, giornata, 'cal') : capo('Un capitolo', 'Dall’indice di un libro o di un PDF', via(() => apriModo('indice')), 'libri'),
+      mostra('Crea', tasti(() => { /* il conto sta nelle schermate dopo */ }), ps.length ? capo('Prepara la giornata', sotto, via(() => conGiornata(piani().map(p => p.id))), 'cal') : capo('Un capitolo', 'Dall’indice di un libro o di un PDF', via(() => apriModo('indice')), 'libri'),
         ps.length ? capo('Un argomento del piano', 'Scegli quale', () => va(scegli), 'libri') : capo('Crea un piano', 'Dal tuo libro ai giorni di studio, fino all’esame', via(scegliPiano), 'cal'), altri());
       const g = giro, oggi = ymd(new Date());
       if (ps.length) lista().then(l => { if (g !== giro) return; const n = l.filter(a => a.u.primaData === oggi && manca(a, quanto)).length; sotto.textContent = 'Oggi: ' + (n ? plurale(n, 'argomento', 'argomenti') + ' da preparare' : 'niente da preparare'); }, () => { /* la riga resta senza conto, il tasto funziona */ });
     }
     const apriModo = (m: 'indice' | 'manuale') => conFontiStudio(() => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.modo(m)));
-    async function giornata(): Promise<void> {
-      const ps = piani(), id = ps.length === 1 ? ps[0].id : await chiedi('Quale piano prepari?', ps.map(p => ({ testo: nomeP(p), valore: p.id }))); if (id) { fg.chiudi(); conGiornata(id); }
-    }
-
     function scegli(): void {
       const el = h('div.cr-fila', { role: 'status' }, 'Preparo l’elenco…'); mostra('Un argomento', el); const g = giro;
       lista().then(l => { if (g !== giro) return; el.removeAttribute('role');
