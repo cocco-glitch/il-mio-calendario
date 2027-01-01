@@ -239,3 +239,6 @@
 
 ## 21:13Z
 - 21:13Z CI 53195363138: failure. Vale per 7d75af21, non per la correzione 7871a28e, che avrà la sua.
+
+## 21:13Z
+- 21:13Z CI su 7d75af21: coda_rami V5 rosso. B legge il codice e passa l'ipotesi a E; tolleranza non toccata.
