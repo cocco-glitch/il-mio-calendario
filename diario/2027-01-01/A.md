@@ -118,3 +118,6 @@
 
 ## 22:38Z
 - 22:38Z A: oggi L4 non può avere domande sue; progetto con costi e prova, dopo l'11/01. Difetto della riga L3 coi quiz importati: da riprodurre e curare.
+
+## 22:46Z
+- 22:46Z A: 97250c2b in locale. Da misurare: «Giornata intera» persa in silenzio.

@@ -90,3 +90,4 @@
 - N128, «Scegli tu gli argomenti», menu «Ripassi», solo se i piani hanno tagli diversi: «Com’è in ogni piano»; sotto «Biologia: un ripasso per argomento. Fisica: con tutti i ripassi.»
 - N128, sotto il menu «Ripassi», solo se il piano aveva un taglio che qui non c'è: «Il piano aveva «Tutto, compresso»: qui parte con tutti i ripassi.»
 - N128, riga NOVITÀ (non nel codice): «Scegli tu gli argomenti»: se i piani hanno ripassi diversi, ognuno parte coi suoi. Nel menu «Ripassi» puoi sceglierne uno per tutti.
+- N128, due piani: «Biologia: con tutti i ripassi (aveva «Solo le unità più importanti»). Fisica: un ripasso per argomento.»; e «Biologia aveva «Tutto, compresso»: qui parte con tutti i ripassi.»
