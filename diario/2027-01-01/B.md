@@ -208,3 +208,6 @@
 
 ## 19:25Z
 - 19:25Z B: la spinta automatica su main è stata bloccata dal controllo dei permessi. Nessuna spinta fatta. Chiesta conferma all'utente; CI e D vanno avanti.
+
+## 19:40Z
+- UTENTE: «mappa A e confermo». Scala su main, sito e app dentro Claude solo con CI verde e sì di D. Carattere della mappa: A.
