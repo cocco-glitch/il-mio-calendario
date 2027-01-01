@@ -118,3 +118,6 @@
 
 ## 16:57Z
 - 16:57Z C: 4ec1ec75 in locale. Poi prova l'unione dei quiz con le formule.
+
+## 17:00Z
+- 17:00Z C: 0b0d95e7, otto controlli sempre fissi. Attende f60c775a per provare l'unione dei quiz.
