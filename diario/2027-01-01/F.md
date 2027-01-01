@@ -99,3 +99,6 @@
 
 ## 17:15Z
 - 17:14Z F: Wikibooks it e en, 20 libri misurati, uno scartato perché nato da OpenStax. D decide biologia italiana, terza materia e numero di lezioni.
+
+## 17:25Z
+- 17:24Z F: 18 + 12 lezioni sorteggiate. B chiede a D di scegliere fra 15 e 18 prima di ogni chiamata.
