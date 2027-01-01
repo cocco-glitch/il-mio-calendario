@@ -86,3 +86,6 @@
 
 ## 15:12Z
 - 15:12Z F: verificata la consegna nel registro di C; 07-pedici.ts cambia solo nei segni per la copia, zero righe del riconoscimento. B: rimandare solo i pezzi con impronta diversa.
+
+## 15:38Z
+- 15:38Z F: dieci ingressi del quiz coperti, lezione, flashcard e Wind a posto; due anteprime minori a N125.
