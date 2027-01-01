@@ -106,3 +106,6 @@
 
 ## 15:18Z
 - 15:17Z C: niente caricato, 3fb54c1b solo in locale. Aspetta da F la cura del primo quiz; poi un controllo completo di 17–21 minuti. app.js 92 B liberi.
+
+## 15:37Z
+- 15:36Z C: b72aa4e1, stessa causa trovata e chiusa in abbinamenti e sequenze. B: CI in attesa della spinta.
