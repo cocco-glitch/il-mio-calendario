@@ -35,7 +35,8 @@ TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto,
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
 SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
-STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp', 'salto_in_ci', 'cricchetto_popup', 'claude_chiave', 'k18_dati_account', 'v046_gateway', 'nb2_allinea']   # dal 01/01 (N127) anche i brevi che leggono tutti i test o tutti i sorgenti: salto_in_ci era rosso solo in CI. 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
+LARGHI = ['salto_in_ci', 'cricchetto_popup', 'claude_chiave', 'k18_dati_account', 'v046_gateway', 'nb2_allinea', 'motore_piano', 'blocco_chiuso']   # 01/01 (N127, sì di B): leggono tutti i test o tutti i sorgenti, quindi cadono per qualunque file e coi punti non si prevede; salto_in_ci (1 s) era rosso solo in CI. Circa 47 s, fuori dal tempo delle prove vicine, che restano quelle di prima
+STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp'] + LARGHI   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 APP = re.compile(r'^(src/|public/|build\.mjs$|chunks\.json$|tsconfig\.json$)')   # ciò che cambia l'app: allora si misura la velocità
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
@@ -269,11 +270,12 @@ def main():
     dur = durate()
     nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
     t_fissi = 10 + sum(dur.get(v, 2) for v in STATICI)   # 10 s = build
-    e2e, speso, punti, perche, toccati = scegli(codice, py, dur, max(0.0, budget - t_fissi), fino, rango)
+    resto = max(0.0, budget - t_fissi + sum(dur.get(v, 2) for v in LARGHI))
+    e2e, speso, punti, perche, toccati = scegli(codice, py, dur, resto, fino, rango)
     if '--gancio' in args and not rango.startswith('origin/main'):   # 28/12: una correzione piccola su un ramo grande si confrontava solo col ramo: i vicini di tutta l'uscita non giravano più
         r2 = 'origin/main...HEAD'; c2 = [f for f in cambiati(r2) if CODICE.match(f)]
         if c2:
-            v2, _, p2, q2, t2 = scegli(c2, py, dur, max(0.0, budget - t_fissi), fino, r2)
+            v2, _, p2, q2, t2 = scegli(c2, py, dur, resto, fino, r2)
             for t in v2:
                 if t not in e2e and ('test/' + t + '.py') not in c2:
                     e2e.append(t); speso += dur.get(t, 20); punti[t] = p2[t]; perche[t] = ['rispetto a main: ' + x for x in q2[t][:1]] or ['rispetto a main']
