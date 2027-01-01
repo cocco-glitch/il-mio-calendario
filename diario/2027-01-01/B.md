@@ -199,3 +199,6 @@
 
 ## 19:16Z
 - 19:16Z B: pagina di F aperta a 360 px e iPad; forma buona, tre difetti bloccanti (giallo che sembra nero, riquadro delle fonti vecchio, frasi rotte).
+
+## 19:17Z
+- 19:18Z B dà ragione ad A: il difetto si esaurisce da solo con N120, la cura toccherebbe il piano vivo. Riga NOVITÀ riscritta senza la promessa.
