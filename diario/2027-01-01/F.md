@@ -89,3 +89,6 @@
 
 ## 15:38Z
 - 15:38Z F: dieci ingressi del quiz coperti, lezione, flashcard e Wind a posto; due anteprime minori a N125.
+
+## 15:43Z
+- 15:42Z F: prova a schermo, ipotesi smentita su «Condividi mazzo». Resta da provare «Nel tuo appunto», dopo l'11/01.
