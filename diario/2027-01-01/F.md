@@ -102,3 +102,7 @@
 
 ## 17:25Z
 - 17:24Z F: 18 + 12 lezioni sorteggiate. B chiede a D di scegliere fra 15 e 18 prima di ogni chiamata.
+
+## 17:43Z
+- 17:42Z F: conto misurato, 180 richieste su 20b contro 100 al giorno. Giro finto verde, 0 token.
+- B: CI delle formule verde alle 17:38Z, spinta su main in corso.
