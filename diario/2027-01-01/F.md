@@ -32,3 +32,6 @@
 
 ## 10:56Z
 - 10:56Z F: letta la clausola, ritira i sostituti. Elenco fonti dopo la spinta di a1408a0a, in due colonne: scaricabili adesso o con un host da autorizzare.
+
+## 11:04Z
+- 11:04Z F: prepara solo i candidati, niente letture. a1408a0a ancora nei controlli.
