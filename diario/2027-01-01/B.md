@@ -242,3 +242,6 @@
 
 ## 21:13Z
 - 21:13Z CI su 7d75af21: coda_rami V5 rosso. B legge il codice e passa l'ipotesi a E; tolleranza non toccata.
+
+## 21:31Z
+- 21:30Z CI tutta verde e sì di D: l'uscita è partita da sola.
