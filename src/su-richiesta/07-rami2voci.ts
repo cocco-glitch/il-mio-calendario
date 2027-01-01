@@ -15,14 +15,17 @@ const RamiVoci = (() => {
   /** Il giorno in cui sta davvero, anche se è stata spostata. */
   const data = (y: V) => Studio.dataVoce(y.v, y.g, y.p.id), cfr = (a: string, b: string) => a < b ? -1 : +(a > b), prima = (a: V, b: V) => cfr(data(a), data(b));
   const tutte = (): V[] => [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()].flatMap(p => p.giorni.flatMap(g => g.voci.map(v => ({ v, g, p })))).filter(x => GG_.test(data(x)));
-  /** «Bio · L1 Comprensione · Legami chimici 1 (1/2)» → titolo e livello su due righe. */
+  /** «Bio · L1 Comprensione · Legami chimici 1 (1/2)» → titolo e livello su due righe. 31/12 (N92.c): «Bio · Glicolisi · L1–L4 Comprensione → Transfer (1/2)» → «Glicolisi (1/2)» e «L1–L4»:
+   *  prima il titolo portava tutti i nomi, su tre righe. `Studio.nomeVoce` resta com'è: da lì vengono i titoli su Google Calendar. */
   function nomi(x: V): [string, string] {
     if (x.v.speciale) return [etichettaProva({ ...x, spostata: false }), ''];
-    const n = Studio.nomeVoce(x.v), m = /^[^·]+· (L\d[^·]*) · (.+)$/.exec(n);
-    return m ? [m[2], m[1].replace(/^L\d+ /, '')] : ripasso(x.v.t);
+    const n = Studio.nomeVoce(x.v), m = /^[^·]+· (L\d[^·]*) · (.+)$/.exec(n), piu = /^[^·]+· (.+) · (L\d–L\d) [^·(]+?( \(\d+\/\d+\))?$/.exec(n);
+    return piu ? [piu[1] + (piu[3] || ''), piu[2]] : m ? [m[2], m[1].replace(/^L\d+ /, '')] : ripasso(x.v.t);
   }
   /** «🔁 Ripasso 2 · Legami chimici» → l'argomento, che è ciò che si cerca con gli occhi, e sotto che è un ripasso. */
   function ripasso(t: string): [string, string] { const p = pulito(t), m = /^(Ripasso(?: \d+)?|Prova a freddo) · (.+)$/.exec(p), c = /^(Flashcard) · (.+) \(\d+\)$/.exec(p); return m ? [m[2], m[1]] : c ? [c[2], c[1]] : [p, '']; }
+  /** Il livello dentro una frase: «comprensione», ma «L1–L4». */
+  const basso = (s: string) => /^L\d/.test(s) ? s : s.toLowerCase();
   const minuti = (n?: number) => n ? n + '\u00a0min' : '';
   const unisci = (...l: (string | number | undefined | false | null)[]) => l.filter(Boolean).join(', ');
   const materia = (x: V) => x.v.speciale ? '' : nomeMateria(materiaDi(x.v.k));
@@ -31,7 +34,7 @@ const RamiVoci = (() => {
   const spunta = (x: V, fatto: boolean) => x.v.speciale || Studio.trovaSotto(x.v.k) ? undefined : { fatto, f: () => Studio.segnaStepAMano(x.v.k, x.p, !fatto) };
   function bVoce(x: V & { fatto?: boolean }, o: Partial<Blocco59> = {}): Blocco59 {
     const [t, liv] = nomi(x), fatto = !!x.fatto;
-    return { t, k: x.v.ora || minuti(x.v.min), s: fatto ? unisci(materia(x), 'fatto') : unisci(materia(x), liv.toLowerCase(), x.v.ora && minuti(x.v.min)), c: x.v.speciale ? undefined : coloreChiave(x.v.k), spunta: spunta(x, fatto), ok: fatto && !spunta(x, fatto), stile: fatto ? 'fatto' : undefined,
+    return { t, k: x.v.ora || minuti(x.v.min), s: fatto ? unisci(materia(x), 'fatto') : unisci(materia(x), basso(liv), x.v.ora && minuti(x.v.min)), c: x.v.speciale ? undefined : coloreChiave(x.v.k), spunta: spunta(x, fatto), ok: fatto && !spunta(x, fatto), stile: fatto ? 'fatto' : undefined,
       f: x.v.speciale ? vediVoce(x) : apri(chiave(x)), menu: () => x.v.speciale ? voceAvviabile(x.v) ? MenuLungo.esame() : [] : MenuLungo.voce(x.v, x.p, x.g), ...o };
   }
 
@@ -60,8 +63,8 @@ const RamiVoci = (() => {
 
   // ---------- L'argomento ----------
   /** Lezione, quiz, flashcard, appunti, libri. Per i piani dal libro li sa StudioNuovo (la stessa funzione del foglio della voce); per i corsi a schede valgono le azioni di MenuLungo.voce. */
-  type T = TipoMat | 'map' | 'lib';
-  const TIPI: [T, string, string, RegExp][] = [['lez', 'Lezione', 'ai', /ezione/], ['quiz', 'Quiz', 'quiz', /^Quiz|omand|quiz/], ['carte', 'Flashcard', 'carte', /^Flashcard|cart[ae]$/], ['app', 'Appunti', 'appunti', /appunto/i], ['map', 'Mappa', 'mappa', /mappa/i], ['lib', 'Libro', 'libri', /^Studia/]];
+  type T = TipoMat | 'map';
+  const TIPI: [T, string, string][] = [['lez', 'Lezione', 'ai'], ['quiz', 'Quiz', 'quiz'], ['carte', 'Flashcard', 'carte'], ['app', 'Appunti', 'appunti'], ['map', 'Mappa', 'mappa']];
   const trova = (id: string) => tutte().find(y => chiave(y) === id);
   const mappaDi = (x: V) => se(() => mappaUnita(x.p, x.v as VocePianoAI), null);
   let guasto = false;
@@ -70,54 +73,46 @@ const RamiVoci = (() => {
     if (typeof StudioNuovo === 'undefined') { caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(disegnaDaDati, () => { guasto = true; disegnaDaDati(); }); return null; }
     return se(() => StudioNuovo.materialiVoce(x.v as VocePianoAI, x.p as PkPianoAI, x.g), null);
   }
-  /** Un livello più basso dello stesso argomento rimandato a dopo quest'attività, e a dopo oggi: chi l'ha spostato può averlo dimenticato. Si dice solo qui, non in «Adesso», e non blocca niente. */
-  function rimandata(x: V, d: string): Blocco59 | null {
-    const k = ymd(oggi()), dopo = d > k ? d : k, manca = (y: V) => y.v.uid && !y.v.isRipassoFSRS && !Studio.stepFatto(y.v.k, y.p);
-    const y = manca(x) && tutte().filter(y => y.p.id === x.p.id && y.v.uid === x.v.uid && y.v.livelloCognitivo! < x.v.livelloCognitivo! && data(y) > dopo && manca(y)).sort((a, b) => a.v.livelloCognitivo! - b.v.livelloCognitivo! || prima(a, b))[0]; if (!y) return null;
-    const n = nomi(y)[1].toLowerCase(), q = data(y), da = (n: number) => q.slice(0, n) !== k.slice(0, n);
-    return { t: (/^[aeiou]/.test(n) ? 'L’' : 'La ') + n + ' è ' + (giorniA(q) === 1 ? 'domani' : fmt(daYmd(q), { weekday: 'long', day: 'numeric', month: da(7) ? 'long' : undefined, year: da(4) ? 'numeric' : undefined })), s: 'Di solito viene prima', stile: 'lieve', f: apri(chiave(y)) };
-  }
   const torna = (d: DomB) => Stato.prendi<StatQ>('sq-' + d.id)?.neuro?.due || '';
-  /** Tutto di un'attività: il passo da fare, i sei strumenti (quelli che mancano tratteggiati), segna fatto, sposta, il resto del menu. Il livello e il pannello del giorno leggono qui. */
+  /** Il passo da fare di un'attività, coi suoi materiali: ciò che apre «Inizia», e la scala dell'argomento dove i livelli non ci sono (ripassi, corsi a schede). */
   function dentro(id: string) {
     const x = trova(id); if (!x || x.v.speciale) return null;
-    const [t] = nomi(x), fatto = Studio.stepFatto(x.v.k, x.p), d = data(x), ora = Studio.conOra(x.v, x.p.id).ora, m = materiali(x), vedi = vediVoce(x);
+    const [t] = nomi(x), m = materiali(x), vedi = vediVoce(x);
     const corto = (s: string) => s.replace(' su ' + x.v.t, '');   // il menu ripete il nome dell'argomento, qui è già in testata
-    const az = se(() => MenuLungo.voce(x.v, x.p, x.g), []), sposta = az.find(a => a.t === 'Sposta'), viste = se(() => quizUnita(x.p, x.v as VocePianoAI).flatMap(r => r.domande), []), vuota = (s: string) => s === 'Prova a freddo' && !!x.v.uid && !viste[0],
-      fai = az.filter(a => a !== sposta && !/^(Avvia timer|Richiamo)/.test(a.t) && !vuota(a.t));   // senza domande la prova a freddo dà solo un avviso: il primo passo è quello dopo (D, 26/12). Il richiamo si fa a lezione finita
+    const az = se(() => MenuLungo.voce(x.v, x.p, x.g), []), viste = se(() => quizUnita(x.p, x.v as VocePianoAI).flatMap(r => r.domande), []), vuota = (s: string) => s === 'Prova a freddo' && !!x.v.uid && !viste[0],
+      fai = az.filter(a => !/^(Sposta|Avvia timer|Richiamo)/.test(a.t) && !vuota(a.t));   // senza domande la prova a freddo dà solo un avviso: il primo passo è quello dopo (D, 26/12). Il richiamo si fa a lezione finita
     // un ripasso del piano si può sempre fare: le domande dell'argomento già viste si riaprono, prima quelle che tornano prima (D, 26/12: con tutto giusto restava solo «Segna fatto»)
     const passo = m?.n?.[0] || '', ds = x.v.isRipassoFSRS && /^Segna/.test(passo) && viste.sort((a, b) => torna(a).localeCompare(torna(b))).slice(0, QuizRifare.MAX);
-    const [ct, cs, , cf] = ds && ds[0] ? ['Ripassa ' + plurale(ds.length, 'domanda', 'domande'), '', '', () => QuizRifare.apriLista({ domande: ds, immagini: {}, materia: x.p.vincoliAI!.materiaCodice }, 'Ripasso', t)]
+    const [ct, cs, , f] = ds && ds[0] ? ['Ripassa ' + plurale(ds.length, 'domanda', 'domande'), '', '', () => QuizRifare.apriLista({ domande: ds, immagini: {}, materia: x.p.vincoliAI!.materiaCodice }, 'Ripasso', t)]
       : m && !vuota(passo) && (!/^Richiamo/.test(passo) || m.l.some(y => y.t === 'lez')) ? m.n || ['Tutto a posto', 'I ripassi arrivano da soli in Oggi', '', vedi] : fai[0] ? [corto(fai[0].t), maiuscola(corto(fai[0].sotto || '')), '', fai[0].f] : [t, '', '', vedi];
-    const tipo = TIPI.find(y => y[3].test(ct))?.[0], apriT = (k: T) => apri('m|' + k + '|' + id), ha = (k: T) => m && k !== 'lib' ? m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa) : [], mu = m ? mappaDi(x) : null;
+    const ha = (k: TipoMat) => m?.l.some(y => y.t === k && !y.mappa);
     // il pulsante dice che cosa succede: «Crea» se lo strumento non c'è ancora
-    const verbo = cf === vedi ? 'Vedi nel piano' : /^Lezione/.test(ct) ? ha('lez').length ? 'Apri la lezione' : 'Crea la lezione' : ct === 'Quiz' ? ha('quiz').length ? 'Nuovo quiz' : 'Crea il quiz' : ct === 'Studia' ? 'Studia le pagine' : /^Segna/.test(ct) ? 'Segna fatto' : ct;
-    const rami = TIPI.map(([k, n, ic, re]): (Blocco59 & { k0: T }) | null => {
-      const l = ha(k), a = az.find(y => re.test(y.t)), manca = { k0: k, t: n, ic, s: 'Da creare', stile: 'tratteggio' as const };
-      if (k === 'lib') return m?.libro ? { k0: k, t: n, ic, s: m.libro.nome, f: m.libro.apri } : a ? { k0: k, t: n, ic, s: 'Le pagine da leggere', f: a.f } : { ...manca, s: 'Da collegare', f: () => vai('biblioteca') };
-      if (l.length) return { k0: k, t: n, ic, s: l.length > 1 ? l.length + ' da aprire' : maiuscola(l[0].sotto.split(' · ')[0]), f: apriT(k) };
-      const crea = k === 'map' ? mu ? () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) : a?.f : m ? m.manca[k][2] : k === 'carte' && !a ? () => vaiStudio('carte') : a?.f;
-      if (k === 'lez' && !crea && m && !m.v1.sorgenteRef) return { ...manca, s: 'Serve il libro', f: () => vai('biblioteca') };
-      return !crea ? null : !m && a && !/^(Nuovo|Costruisci)/.test(a.t) ? { k0: k, t: n, ic, s: a.sotto?.includes(t) ? '' : maiuscola(a.sotto || corto(a.t).replace('Appunto: ', '')), f: a.f } : { ...manca, f: crea }; }).filter(Boolean) as (Blocco59 & { k0: T })[];
-    // ciò che non è uno dei rami: timer, prova a freddo, mappa a memoria, il giorno nel piano. Il passo da fare non si ripete
-    const altre = az.filter(a => a !== sposta && corto(a.t) !== ct && (!!tipo && TIPI.find(y => y[0] === tipo)![3].test(a.t) || !/^(Lezione|Quiz|Flashcard|Appunto|Nuovo appunto|Studia)/.test(a.t)));
-    return { x, t, dopo: rimandata(x, d), c: coloreChiave(x.v.k), stato: unisci(materia(x), nomi(x)[1].toLowerCase(), dataRelativa(daYmd(d)).toLowerCase() + (ora ? ' alle ' + ora : '')), ct, cs: cs.includes(t) ? '' : cs.replace(/ · /g, ', '), verbo, f: cf, tipo, apri: tipo && ha(tipo).length ? apriT(tipo) : cf, rami, sp: spunta(x, fatto), sposta: sposta?.f, wi: Rami.wind(t),
-      altre: (): VoceTendina[] => [...altre.map(a => ({ testo: corto(a.t), azione: a.f })), { testo: 'Vedi nel piano', azione: vedi }] };
-  }
-  function livVoce(id: string): Livello59 | null {
-    const z = dentro(id); if (!z) return null;
-    return { titolo: z.t, c: z.c, stato: z.stato, blocchi: [{ capo: true, t: z.ct, s: z.cs, k: 'Comincia da qui', f: z.apri, sotto: h('button.btn', { type: 'button', onclick: z.f }, icona(/^Crea/.test(z.verbo) ? 'piu' : 'play', 18), z.verbo) }, z.dopo, ...z.rami.filter(b => b.k0 !== z.tipo)],
-      piedi: [h('div.rm-piedi', null, z.wi ? h('button.btn.neutro', { type: 'button', onclick: z.wi }, 'Chiedi a Wind') : null, z.sp ? h('button.btn.neutro', { type: 'button', onclick: z.sp.f }, z.sp.fatto ? 'Segna da fare' : 'Segna fatto') : null, z.sposta ? h('button.btn.neutro', { type: 'button', onclick: z.sposta }, 'Sposta') : null),
-        tendina('Altre azioni', z.altre, 'Altre azioni: ' + z.t)] };
+    const verbo = f === vedi ? 'Vedi nel piano' : /^Lezione/.test(ct) ? ha('lez') ? 'Apri la lezione' : 'Crea la lezione' : ct === 'Quiz' ? ha('quiz') ? 'Nuovo quiz' : 'Crea il quiz' : ct === 'Studia' ? 'Studia le pagine' : /^Segna/.test(ct) ? 'Segna fatto' : ct;
+    return { x, t, m, az, corto, vedi, fatto: Studio.stepFatto(x.v.k, x.p), freddo: fai.find(a => a.t === 'Prova a freddo'), mu: m && mappaDi(x), ct, cs: cs.includes(t) ? '' : cs.replace(/ · /g, ', '), verbo, f, sp: spunta(x, Studio.stepFatto(x.v.k, x.p)) };
   }
   /** I materiali di un tipo: quelli che ci sono, poi come farne uno nuovo. */
   function livMat(q: string): Livello59 | null {
-    const i = q.indexOf('|'), k = q.slice(0, i) as Exclude<T, 'lib'>, x = trova(q.slice(i + 1)), m = x && materiali(x), n = TIPI.find(y => y[0] === k)!; if (!x || !m || typeof StudioNuovo === 'undefined') return null;
+    const i = q.indexOf('|'), k = q.slice(0, i) as T, x = trova(q.slice(i + 1)), m = x && materiali(x), n = TIPI.find(y => y[0] === k)!; if (!x || !m || typeof StudioNuovo === 'undefined') return null;
     const l = m.l.filter(y => k === 'map' ? y.mappa : y.t === k && !y.mappa), mu = k === 'map' ? mappaDi(x) : null, crea = k === 'map' ? mu && !mu.m ? () => apriMappa(undefined, mu.o) : null : m.manca[k][2];
     return { titolo: n[1], c: coloreChiave(x.v.k), stato: nomi(x)[0], fila: true, blocchi: [...l.map((y, j): Blocco59 => ({ capo: !j, t: y.tit, s: y.sotto.replace(/ · /g, ', '), ic: j ? n[2] : '', f: () => StudioNuovo.apri(y), menu: () => StudioNuovo.menu(y), sotto: j ? undefined : h('button.btn', { type: 'button', onclick: () => StudioNuovo.apri(y) }, icona('play', 18), 'Apri') })),
       crea ? { t: k === 'map' ? 'Nuova mappa' : k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', ic: 'piu', stile: 'tratteggio', f: crea } : null] };
   }
+  /** 31/12 (N92): la schermata di un argomento è la scala da L1 a L4, in un pezzo suo (07-ramiargomento.ts). Con lei arrivano i materiali e i conti di «Ricalcola», che dicono che cosa è fatto: se quelli mancano la scala si vede lo stesso. */
+  let ferma = '', presa: Promise<void> | null = null;
+  function pronta(): boolean {
+    if (typeof RamiArgomento !== 'undefined' || ferma) return !ferma; void arriva(); return false;
+  }
+  /** Chiede il pezzo della scala, una volta sola; finisce sempre, arrivato o no. La usa anche «Inizia», che ne legge il primo passo. */
+  function arriva(): Promise<void> {
+    if (typeof RamiArgomento !== 'undefined' || presa) return presa || Promise.resolve();
+    const c = (f: string, q: () => boolean) => caricaChunk(f, q).catch(e => { Registro.errore('vista', e); });
+    return presa = Promise.all([c('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined'), c('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'), c('piano-crea.js', () => typeof ContiRicalcolo !== 'undefined')])
+      .then(() => caricaChunk('argomento-rami.js', () => typeof RamiArgomento !== 'undefined')).then(() => { ferma = ''; }, (e: Error) => { ferma = e.message; }).then(() => { presa = null; disegnaDaDati(); });
+  }
+  /** La scala, o ciò che si vede mentre arriva. `lato`: accanto alla giornata, col titolo dentro. */
+  const scala = (id: string, lato = false): Figlio => pronta() && typeof RamiArgomento !== 'undefined' ? RamiArgomento.scala(id, lato) : h('section.card', null, ferma ? vuoto('Controlla la connessione.', 'Non si è caricato', ['Riprova', () => { ferma = ''; disegna(); }]) : scheletro('Carico'));
+  function livArgomento(id: string): Livello59 | null { const x = trova(id); return x && !x.v.speciale ? { titolo: nomi(x)[0], c: coloreChiave(x.v.k), blocchi: [], corpo: scala(id) } : null; }
   /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
-  const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livVoce(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
-  return { pulito, se, rigaT, chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
+  const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livArgomento(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
+  return { pulito, se, rigaT, chiave, tutte, nomi, ripasso, basso, minuti, unisci, materia, trova, scala, arriva, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
 })();

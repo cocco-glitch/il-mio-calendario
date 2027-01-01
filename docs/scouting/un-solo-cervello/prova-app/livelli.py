@@ -9,7 +9,7 @@ from comune import servi
 UTENTE = "Object.defineProperty(navigator, 'webdriver', { get: () => false });"
 FERMI = "async () => { for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame); }"
 # i titoli oltre 40 lettere accorciati apposta dopo due righe (line-clamp) si leggono interi al tocco, e così il riassunto di un giorno chiuso nella Settimana (.rm-se small); la pillola dei selettori si guarda da ferma
-# «verde» finito: attività fatta, giorno chiuso, e i giorni passati oltre i due terzi (regola dell'anello)
+# «verde» finito: attività fatta, giorno chiuso, e i giorni passati oltre i due terzi (regola dell'anello), livello della scala con la spunta (31/12; che la spunta sia vera lo prova test/argomento_rami.py). «.solo-lettori» è nascosto apposta
 GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T = document.querySelector('.tabbar').getBoundingClientRect(), sotto = T.width > T.height, scelti = m.querySelector('.rm-sl'), giu = scelti ? scelti.getBoundingClientRect().top : sotto ? T.top : innerHeight, nome = e => (e.getAttribute?.('aria-label') || e.innerText || e.className || '').toString().replace(/\s+/g, ' ').slice(0, 34);
   const vis = e => { const b = e.getBoundingClientRect(); return b.width && b.height && e.checkVisibility() ? b : null; }, okv = (() => { const s = document.createElement('i'); s.style.color = 'var(--ok)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })();
   if (document.documentElement.scrollWidth > innerWidth) o.push('scorre di lato');
@@ -17,9 +17,9 @@ GUARDA = r"""async () => { const o = [], m = document.querySelector('main'), T =
   for (const e of m.querySelectorAll('.rm button')) { let b = vis(e); if (!b || b.width >= 43.5 && b.height >= 43.5) continue; e.scrollIntoView({ block: 'center', behavior: 'instant' }); b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
     if ([[0, -21], [0, 21], [-21, 0], [21, 0]].some(([p, q]) => !e.contains(document.elementFromPoint(x + p, y + q)))) o.push('piccolo ' + nome(e) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = vis(e); if (!b || e.closest('.rm-str, .seg-pill')) continue; if (b.right > innerWidth + 1 || b.left < -1) o.push('fuori ' + nome(e));
-    const s = getComputedStyle(e); if ((s.webkitLineClamp === 'none' || e.textContent.length <= 40 && !e.closest('.rm-se small')) && /hidden|clip/.test(s.overflowX + s.overflowY) && !e.children.length && e.textContent && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push('tagliato ' + nome(e));
+    const s = getComputedStyle(e); if (!e.matches('.solo-lettori') && (s.webkitLineClamp === 'none' || e.textContent.length <= 40 && !e.closest('.rm-se small')) && /hidden|clip/.test(s.overflowX + s.overflowY) && !e.children.length && e.textContent && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push('tagliato ' + nome(e));
     if (/^(B|SMALL|H2|H3)$/.test(e.tagName) && s.display !== 'inline' && e.scrollWidth > e.clientWidth + 1) o.push('tagliato ' + nome(e));
-    if ([s.backgroundColor, s.color, s.stroke, s.fill].includes(okv) && !e.closest('.fatto, .fatte, .rm-ok, .rm-pz .si, .an-chiuso, .an-verde, .rm-tk[aria-pressed=true]')) o.push('verde non finito: ' + nome(e)); }
+    if ([s.backgroundColor, s.color, s.stroke, s.fill].includes(okv) && !e.closest('.fatto, .fatte, .rm-ok, .rm-pz .si, .an-chiuso, .an-verde, .rm-li.si > .rm-no, .rm-tk[aria-pressed=true]')) o.push('verde non finito: ' + nome(e)); }
   for (const e of m.querySelectorAll('.rm *')) { const b = e.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize); if (!e.children.length && e.textContent.trim().length > 7 && b.width < f * 2 && b.height > f * 4) o.push('una lettera per riga: ' + nome(e)); }
   // Biblioteca: di un titolo accorciato si vede la parte di testo che sta nelle sue righe
   const lb = [...m.querySelectorAll('.rm-bi [data-ogg] b')].filter(vis).map(e => [e, e.textContent, Math.floor(e.textContent.length * Math.min(1, e.clientHeight / e.scrollHeight))]);

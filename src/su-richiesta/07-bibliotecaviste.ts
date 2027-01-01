@@ -33,7 +33,7 @@ const BibliotecaViste = (() => {
         'schermata ' + (i + 1) + ' di ' + n, new Date(z.updatedAt || 0).toLocaleDateString('it')].filter(Boolean).join(' · ');
       return h('div.bib-riga', null, lungo(h('button.bib-apri', { type: 'button', 'aria-label': 'Riprendi la lezione ' + z.titolo, onclick: () => apri(z, {}, c.ridisegna) },
         h('span.bib-testo', null, h('span.bib-tit', null, z.titolo), h('span.bib-sotto', null, z.schermate[i].concetto),
-          h('span.bib-sotto', null, sotto), manca ? h('span.bib-sotto', null, 'Da completare in Claude') : null)),
+          h('span.bib-sotto', null, sotto), manca ? h('span.bib-sotto', null, 'Da completare' + (IN_ARTEFATTO ? '' : ' in Claude')) : null)),
         // ⭐ tasti multifunzione: scorciatoie; Riprendi è il tocco, le altre sono anche nel tasto della lezione in Studia e nel libro
         () => [{ t: 'Riprendi', ic: 'documento', f: () => apri(z, {}, c.ridisegna) }, { t: 'Dall\'inizio', ic: 'ripeti', f: () => apri(z, { inizio: true }, c.ridisegna) },
           { t: 'Ascolta', ic: 'altoparlante', f: () => apri(z, { ascolta: true }, c.ridisegna) }, l && !l.deleted ? { t: 'Apri il libro', ic: 'libri', f: () => c.libro(l) } : null], z.titolo));

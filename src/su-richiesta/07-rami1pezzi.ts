@@ -53,7 +53,7 @@ const RamiPezzi = (() => {
 .basso { min-height: 0; } .basso > .rm-apri { padding: 10px 14px; gap: 2px; } .scad.basso b { padding-right: 24px; } .basso b { font-size: 15px; } .basso b, .rm-se small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-k i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--c); }
 .rm-pz { display: flex; gap: 3px; } .rm-pz i { flex: 0 1 16px; min-width: 4px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--testo) 16%, var(--sup2)); } .rm-pz .si { background: var(--ok); }
 .rm-b.capo { grid-column: 1 / -1; min-height: 148px; background: var(--sup); box-shadow: var(--ombra); border-radius: var(--r-l); } .capo > .rm-apri { padding: 18px 18px 14px; gap: 8px; }
-.rm-rami:not(.fila) > .rm-b:not(.capo) .rm-tx { margin-top: auto; } .rm-va { position: absolute; right: 16px; bottom: 14px; font-weight: 500; color: var(--accento-testo); }
+.rm-rami:not(.fila) > .rm-b:not(.capo) .rm-tx { margin-top: auto; }
 .capo .rm-tx b { font: 500 min(var(--t-5), 34px) / 1.12 var(--font-tit); } .capo .rm-tx b.lungo { font-size: min(var(--t-4), 30px); } .capo .rm-tx small { font-size: 15px; margin-top: 4px; } .capo .rm-k { font-size: 15px; }
 .rm-sotto { padding: 0 18px 16px; display: flex; flex-direction: column; gap: 8px; } .rm .btn { border-radius: var(--r-m); } .rm-sotto .btn { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .rm-min { display: flex; gap: 4px; } .rm-min button { min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sup2); font-weight: 500; text-align: center; } .rm-min [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
@@ -75,7 +75,7 @@ const RamiPezzi = (() => {
  .fila > .rm-b:not(.capo) .rm-pz { order: 3; flex: none; flex-wrap: wrap; width: 38px; } .fila .rm-pz i { flex-shrink: 0; }
 .fila > .rm-b:not(.capo):has(> .rm-tk) > .rm-apri { padding-left: 46px; } .fila > .rm-b:not(.capo) > .rm-tk { left: 0; right: auto; top: calc(50% - 22px); } .fila > :is(.fatto, .lieve, .tratteggio).rm-b:not(.capo) { background: none; box-shadow: none; }
 .fila > .capo { min-height: 0; box-shadow: 0 0 0 2px var(--c, var(--accento)); } .fila > .capo .rm-tx { margin-top: 0; }
-.rm-piedi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .rm-piedi .btn { padding: 8px 6px; min-height: 48px; } .rm > .btn { min-height: 48px; } .rm > .tendina-btn { background: none; color: var(--accento-testo); font-size: 15px; font-weight: 500; }
+ .rm > .btn { min-height: 48px; } .rm > .tendina-btn { background: none; color: var(--accento-testo); font-size: 15px; font-weight: 500; }
 :root:has(.rm-ing) { --nero: var(--testo); } :root:has(.rm-ing) :is(.avviso, .aiuto, #timer-barra) { --testo: color-mix(in srgb, var(--accento) 16%, var(--sup)); --bg: var(--nero); background: var(--testo); }
 :root:has(.rm-ing) .avviso:is([data-testo^="\\26A0"], [data-testo^=Memoria]) { outline: 2px solid var(--sem-arancio); }
 :root:has(.rm-ing) :is(body, #app)::before, :root:has(.rm-ing) body::after { display: none; }

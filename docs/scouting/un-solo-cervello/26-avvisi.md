@@ -147,7 +147,7 @@ Una riga per ogni avviso AV1 della prima tabella: il selettore che sta in `LIBER
 | 23 | `[data-v="vecchio"]`, `.bib-lista > [role="status"]` |
 | 24 | `.rm-pan > .bib-scheda` |
 | 25 | `.bib-lista > .bib-dubbio` |
-| comando | `.rm-pan > .btn` |
+| comando | `.rm-pan > .btn`, `.rm-cp > .btn` |
 | sopra | `#timer-barra`, `#pillole > *` |
 
 Il n. 25 è AV2: sta qui perché è nella stessa pagina del 23.

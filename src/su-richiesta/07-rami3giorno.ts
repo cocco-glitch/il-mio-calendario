@@ -3,7 +3,7 @@
 // Qui sta anche la risposta a «che faccio adesso?», una sola per tutte le schermate. Solo lettura: decidono Studio, StudiaOra e StudioNuovo.
 const RamiGiorno = (() => {
   const { apri, blocco } = RamiPezzi;
-  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, perOra, indietro, pulito, se, dentro, cfr, data } = RamiVoci;
+  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, basso, perOra, indietro, pulito, se, dentro, trova, scala, arriva, cfr, data } = RamiVoci;
   type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
   type Voce = VoceGiorno & { fatto?: boolean };
 
@@ -26,8 +26,8 @@ const RamiGiorno = (() => {
  .rm-rg b { display: block; font-weight: 500; } .rm-rg small { display: block; font-size: var(--t-1); color: var(--tenue); }
 .rm-rg:is(.pre, .ora) { min-height: 56px; background: color-mix(in srgb, var(--accento) 16%, var(--bg)); box-shadow: none; } .rm-rg:is(.pre, .ora) small { color: var(--testo); } .rm-rg:is(.pre, .ora, .rp) > .ico:first-child { color: var(--accento-testo); }
  .rm-rg.rp { min-height: 44px; padding-block: 2px; box-shadow: none; background: var(--sup2); } .rm-rg.ind { box-shadow: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; }
-.rm-pan { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--c) 9%, var(--bg)); box-shadow: 0 0 0 2px var(--c); } .rm-pan.entra { animation: rm-entra 180ms var(--dolce); }
- @keyframes rm-entra { from { opacity: 0; transform: translateY(-6px); } } .rm-pan > .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.rm-pan { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--c) 9%, var(--bg)); box-shadow: 0 0 0 2px var(--c); }
+ .rm-pan > .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
 .rm-pan::before { content: ""; position: absolute; top: -12px; height: 10px; border-left: 2px solid var(--c); left: calc(25% - 9px); } .rm-pan.d::before { left: calc(75% + 9px); } .rm-lato .rm-pan::before { display: none; }
 .rm-pet { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; position: relative; --f: color-mix(in srgb, var(--c) 60%, var(--bg)); } .rm-pet::before { content: ""; position: absolute; left: 50%; top: -8px; bottom: 27px; margin-left: -1px; border-left: 2px solid var(--f); }
 .rm-nd { position: relative; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 8px 4px 10px; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); text-align: left; color: inherit; } .rm-nd > .ico { color: var(--accento-testo); }
@@ -36,19 +36,21 @@ const RamiGiorno = (() => {
  .rm-nd.manca { background: none; box-shadow: none; outline: 1.5px dashed var(--muto); outline-offset: -1.5px; } .rm-nd.manca b { font-weight: 500; } .rm-nd.manca > .ico { color: var(--tenue); }
 @container (max-width: 17.5em) { .rm-nd { padding-left: 8px; } .rm-nd > .ico { display: none; } } .rm-cop { display: flex; flex-wrap: wrap; gap: 8px; }
  .rm-cop > .rm-rg { flex: 1 1 40%; width: auto; min-width: max-content; min-height: 52px; padding: 4px 10px; gap: 8px; } .rm-tre { display: flex; flex-wrap: wrap; gap: 8px; }
- .rm-sotto .rm-tre .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding: 8px 10px; font-size: 15px; font-weight: 500; } .rm-pan .rm-piedi { margin: 0; } .rm-pan .rm-piedi .btn, .rm-pan .tendina-btn { min-height: 44px; background: var(--sup); box-shadow: var(--ombra); font-size: 15px; font-weight: 500; justify-content: center; }
+ .rm-sotto .rm-tre .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding: 8px 10px; font-size: 15px; font-weight: 500; } .rm-pan .tendina-btn { min-height: 44px; background: var(--sup); box-shadow: var(--ombra); font-size: 15px; font-weight: 500; justify-content: center; }
 .rm-radici { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; position: relative; margin-top: 14px; } .rm-radici::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: -10px; border-top: 2px solid var(--filo); }
  .rm-lar:has(> .rm-radici)::before { height: 16px; bottom: auto; } .rm-radici button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; border-radius: 14px; background: var(--sup2); color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; }
  .rm-radici button::before { content: ""; position: absolute; left: 50%; top: -10px; height: 10px; border-left: 2px solid var(--filo); } .rm-radici .ico { color: var(--accento-testo); }
 .rm-gr h2 + small, .rm-ti small { font: 400 var(--t-1) / 1.35 var(--font-base); } .rm-ti { display: block; font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } main[data-scheda^=studio] .rm-rami:not(.rm-gg) > .rm-b:not(.capo, .fatto, .tratteggio) { background: var(--sup); box-shadow: var(--ombra); }
 .rm-wk { padding: 12px 4px 6px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-wk h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 0 12px; font-size: 16px; font-weight: 600; }
  .rm-wk h3 small { font-weight: 400; color: var(--tenue); font-size: var(--t-1); } .rm-wk > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .rm-wk .rm-an { max-width: 100%; height: auto; }
-@media (min-width: 760px) { .rm-str { margin: 0; padding: 0; } .rm-lg { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; } .rm-lato { position: sticky; top: 12px; } .rm-lato h2 { font: 500 24px/1.15 var(--font-tit); margin: 4px 0; }
+@media (min-width: 760px) { .rm-str { margin: 0; padding: 0; } .rm-lg { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; } .rm-lato h2 { font: 500 24px/1.15 var(--font-tit); margin: 4px 0; }
  .rm-lato p { margin: 0 0 12px; } .rm-mp:only-child, .rm-gr, .rm-gr + .rm-gg { width: 100%; max-width: 640px; margin-inline: auto; } }`;
   const stili = () => {   // una volta sola, alla prima schermata: gli stili, e dalla barra si riparte da oggi
     if (document.getElementById('rm-stili-g')) return; document.head.append(h('style', { id: 'rm-stili-g' }, STILI));
     addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) azzera(); }, true);
-    matchMedia('(min-width: 760px)').addEventListener('change', () => { if (document.querySelector('.rm-gg')) disegna(); });
+    matchMedia(LARGO).addEventListener('change', gira);
+    // la scala accanto alla giornata parte all'altezza di ciò che si vede (segui); risalendo oltre il suo inizio viene su anche lei, così la colonna non resta vuota
+    addEventListener('scroll', e => { if ((e.target as Element).tagName === 'MAIN') sali(); }, { capture: true, passive: true });
   };
 
   // ---------- L'anello di un giorno ----------
@@ -140,7 +142,7 @@ const RamiGiorno = (() => {
   }
   /** Una risposta sola a «che faccio adesso?», per Home, Oggi e Studio: l'ordine del piano, poi il motore, che per primo mette una simulazione del piano o la prima voce della sua sessione. */
   function calcola(): A {
-    const q = delPiano(); if (q) { const s = q.v.speciale; return { min: !s && scelti || q.v.min || (s ? Simulazioni.minutiPredefiniti() : Timer.durate().studio), titolo: nomi(q)[0], sotto: s ? 'Dal tuo piano' : unisci(materia(q), nomi(q)[1].toLowerCase()), voci: [], x: q, piano: true, poi: daFare().filter(y => !stessa(y, q)).map(y => nomi(y)[0])[0] || '' }; }
+    const q = delPiano(); if (q) { const s = q.v.speciale; return { min: !s && scelti || q.v.min || (s ? Simulazioni.minutiPredefiniti() : Timer.durate().studio), titolo: nomi(q)[0], sotto: s ? 'Dal tuo piano' : unisci(materia(q), basso(nomi(q)[1])), voci: [], x: q, piano: true, poi: daFare().filter(y => !stessa(y, q)).map(y => nomi(y)[0])[0] || '' }; }
     const a = StudiaOraUI.adesso(), min = a.minuti && !a.prova ? scelti || a.minuti : a.minuti, voci = a.minuti && !a.prova ? lavoro(StudiaOra.componi(min)) : [], u = voci[0], l = daFare();
     const x = a.prova || (u ? l.find(y => y.v.k === u.k) : l[0]), dopo = voci[1], poi = dopo ? ripasso(dopo.titolo)[0] : l.filter(y => !stessa(y, x)).map(y => nomi(y)[0])[0] || '';
     return a.prova ? { min, titolo: etichettaProva(a.prova), sotto: 'Dal tuo piano', voci, prova: a.prova, x, poi }
@@ -163,19 +165,20 @@ const RamiGiorno = (() => {
     return d !== k ? ['Adesso', 'rimasta indietro, era ' + dataRelativa(daYmd(d)).toLowerCase()] : [m < 0 ? 'Adesso' : m > ora ? 'Prossima, ' + o : 'Adesso, ' + (ora > m + (x.v.min || 0) ? 'era alle ' : '') + o, ''];
   }
   const cerca = (q: string) => document.querySelector<HTMLElement>(q);
-  /** L'attività aperta nella mappa di Studio, nel suo giorno, coi suoi strumenti. Il pezzo di Studio può dover arrivare: si aspetta al più 15 secondi. */
+  /** L'argomento in Studio, nel suo giorno: la sua scala, o in orizzontale la giornata con la scala accanto. Il pezzo di Studio può dover arrivare: si aspetta al più 15 secondi. */
   function inStudio(x: V): void {
-    if (UI.scheda !== 'studio') vaiStudio('piano'); azzera(data(x)); S.on = chiave(x); RamiPezzi.vaiA([]);
+    if (UI.scheda !== 'studio') vaiStudio('piano'); azzera(data(x)); if (!largo()) { RamiPezzi.vaiA([chiave(x)]); return; } S.on = chiave(x); RamiPezzi.vaiA([]);
     const vedi = (n: number): void => { const e = cerca('.rm-gg [data-v="' + CSS.escape(chiave(x)) + '"]'); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView(); } else if (n) setTimeout(vedi, 200, n - 1); }; vedi(75);
   }
   /** Fa partire quell'attività: apre il suo primo passo, e il timer con la durata scritta parte solo quando qualcosa si è aperto davvero. Se c'è solo da creare o da segnare
    *  la mostra in Studio, senza timer (D, 26/12: restava la Home col timer acceso). */
-  function parti(a: A, sa = typeof StudioNuovo !== 'undefined'): void {
+  function parti(a: A, sa = typeof StudioNuovo !== 'undefined' && typeof RamiArgomento !== 'undefined'): void {
     const x = a.x!, id = chiave(x); if (x.v.speciale) { apriVoceGiorno(x); return; }
     // senza il pezzo che conosce i materiali il primo passo sarebbe un altro: il primo tocco dava la prova a freddo, il secondo il quiz
-    if (!sa) { fino = Infinity; const via = () => { fino = 0; parti(a, true); }; caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(via, (e: Error) => { Registro.errore('vista', e); via(); }); return; }
-    const z = dentro(id), v = x.v as VocePianoAI; if (!z || /^(Crea|Nuovo|Vedi|Segna)/.test(z.verbo)) { inStudio(x); return; }
-    fino = Infinity; z.f();
+    if (!sa) { fino = Infinity; void arriva().then(() => { fino = 0; parti(a, true); }); return; }
+    const z = dentro(id), v = x.v as VocePianoAI, [t, f] = z && typeof RamiArgomento !== 'undefined' && se(() => RamiArgomento.passo(z), null) || [z?.verbo || '', z?.f];
+    if (!f || /^(Crea|Nuovo|Vedi|Segna)/.test(t)) { inStudio(x); return; }   // N92.d (1/1): l'ordine è quello della scala, uno solo
+    fino = Infinity; f();
     // la prova a freddo prima chiede: finché chiede si aspetta, dopo un «Annulla» solo 2 secondi
     const guarda = (n: number): void => { if (!cerca('.visore, .foglio-sfondo')) { const d = cerca('.dialogo-sfondo'); if (d || n) setTimeout(guarda, 200, d ? 10 : n - 1); else fino = 0; return; }
       fino = 0; if (partita === id && Timer.attivo()) return; partita = id; scelti = 0;
@@ -203,23 +206,37 @@ const RamiGiorno = (() => {
   }
 
   // ---------- La vista del giorno ----------
-  /** `d` '' = oggi; `on` = l'attività aperta, una sola; `fatte` e `gr` = gli elenchi raccolti che sono stati aperti. */
-  let S = { d: '', on: '', fatte: false, altre: false, gr: '' }, nuovo = '', posto = -1;
-  const TANTE = 8, sel = () => S.d || ymd(oggi()), largo = () => matchMedia('(min-width: 760px)').matches;
-  const azzera = (d = '') => { S = { d: d === ymd(oggi()) ? '' : d, on: '', fatte: false, altre: false, gr: '' }; posto = -1; };
+  /** `d` '' = oggi; `on` = l'attività toccata, che in orizzontale ha la scala accanto; `y` = da che altezza parte la scala; `fatte` e `gr` = gli elenchi raccolti che sono stati aperti. */
+  let S = { d: '', on: '', y: 0, fatte: false, altre: false, gr: '' }, posto = -1;
+  // due colonne solo su uno schermo largo e girato (utente, 31/12): in verticale e sul telefono, anche girato, la scala è una schermata intera
+  const LARGO = '(min-width: 760px) and (min-height: 500px) and (orientation: landscape)', TANTE = 8, sel = () => S.d || ymd(oggi()), largo = () => matchMedia(LARGO).matches;
+  const azzera = (d = '') => { S = { d: d === ymd(oggi()) ? '' : d, on: '', y: 0, fatte: false, altre: false, gr: '' }; posto = -1; };
+  /** Quanto la giornata è scorsa sopra il bordo, nelle misure della pagina (col testo grande la pagina è ingrandita). */
+  const sopra = (l: HTMLElement) => { const y = (cerca('main')!.getBoundingClientRect().top - l.parentElement!.getBoundingClientRect().top) / zoomDi(l); return y > 0 ? Math.round(y) + 12 : 0; };
+  /** La scala parte da ciò che si vede: con 33 attività non si deve risalire (B, 31/12). Poi scorre con la pagina. */
+  /** Anche dopo ogni disegno: lo scorrimento dello stesso fotogramma parte dalla pagina di prima e non arriva più. */
+  const sali = () => { const l = S.y && cerca('.rm-lg > .rm-lato'); if (l) { const y = sopra(l); if (y < S.y) l.style.marginTop = (S.y = y) + 'px'; } };
+  const segui = () => { const l = cerca('.rm-lg > .rm-lato'); if (l) l.style.marginTop = (S.y = sopra(l)) + 'px'; };
+  /** Girato lo schermo si resta sullo stesso argomento, al punto dove si era. */
+  function gira(): void {
+    const passi = () => [...document.querySelectorAll<HTMLElement>('.rm-sc .rm-li')], alto = () => cerca('main')!.getBoundingClientRect().top, l = passi(), i = l.findIndex(e => e.getBoundingClientRect().bottom > alto()), y = i < 0 ? 0 : l[i].getBoundingClientRect().top - alto();
+    const via = RamiPezzi.via(), id = via[via.length - 1] || '', prima = via[via.length - 2]; let mio = !!cerca('.rm-lg .rm-sc') && !!S.on;
+    if (!mio && !id.startsWith('v|') && !cerca('.rm-gg')) return;
+    if (largo() && id.startsWith('v|') && (prima ? /^(oggi|giornata)$/.test(prima) : UI.scheda === 'studio') && giorno(sel()).l.some(x => chiave(x) === id)) { S.on = id; S.y = 0; RamiPezzi.taglia(-1); mio = true; }
+    else if (!largo() && mio) RamiPezzi.metti(UI.scheda, [...via, S.on]); else mio = id.startsWith('v|');
+    disegna(); if (!mio) return; if (largo()) { cerca('.rm-gg [data-v="' + CSS.escape(S.on) + '"]')?.scrollIntoView({ block: 'nearest' }); segui(); }
+    const e = passi()[i]; if (e && i + +(y < 0) > 0) cerca('main')!.scrollTop += e.getBoundingClientRect().top - alto() - y;
+  }
   const vaiGiorno = (d: string) => () => { azzera(d); disegna(); const m = document.querySelector('main'); if (m) m.scrollTop = 0; document.querySelector<HTMLElement>('.rm-str [data-g="' + d + '"]')?.focus({ preventScroll: true }); };
-  /** Cambia qualcosa nella mappa tenendo fermo sotto il dito il punto toccato; poi, se si è aperto un pannello, scorre quanto basta a vederlo intero sopra la barra. */
+  /** Cambia qualcosa nella mappa tenendo fermo sotto il dito il punto toccato. */
   function sul(id: string, f: () => void): () => void {
     return () => {
       const q = () => document.querySelector<HTMLElement>('.rm-gg [data-v="' + CSS.escape(id) + '"]'), y = q()?.getBoundingClientRect().top; f(); disegna();
-      const n = q(), m = document.querySelector('main'); nuovo = ''; if (!n || !m || y === undefined) return;
+      const n = q(), m = document.querySelector('main'); if (!n || !m || y === undefined) return;
       m.scrollTop += n.getBoundingClientRect().top - y; n.focus({ preventScroll: true });
-      const p = largo() ? null : document.querySelector('.rm-pan'), b = document.querySelector('.tabbar'); if (!p || !b) return;
-      const giu = p.getBoundingClientRect().bottom + 12 - b.getBoundingClientRect().top, su = n.getBoundingClientRect().top - m.getBoundingClientRect().top - 8;
-      if (giu > 0 && su > 0) m.scrollBy({ top: Math.min(giu, su), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
   }
-  const tocca = (id: string) => sul(id, () => { S.on = S.on === id && !largo() ? '' : id; nuovo = S.on; });
+  const tocca = (id: string) => () => { if (largo()) { sul(id, () => { S.on = id; })(); segui(); } else apri(id)(); };
 
   /** I piani in corso, per dire di quale è un'attività: serve solo se sono più d'uno, e se il nome dice qualcosa in più della materia. */
   const nomePiano = (p: PkPiano) => pulito(p.titolo).replace(/ entro .*$/, '');
@@ -227,14 +244,6 @@ const RamiGiorno = (() => {
   const corto = (n: string) => { if (n.length <= 14) return n; const w = n.split(' '); while (w.length > 1 && (w.join(' ').length > 14 || w[w.length - 1].length < 4)) w.pop(); return w.join(' '); };
   function etichetta(x: V): HTMLElement | null {
     const l = piani(), i = l.findIndex(p => p.id === x.p.id), t = i < 0 ? '' : nomePiano(l[i]), n = l.some((p, j) => j !== i && corto(nomePiano(p)) === corto(t)) ? t : corto(t); return l.length > 1 && n && n.replace(/^Piano (di )?/i, '') !== materia(x) ? h('em.rm-pt' + (i % 2 ? '.b' : ''), null, n) : null;
-  }
-  /** Gli strumenti di un'attività: ciò che c'è è pieno, ciò che manca tratteggiato; poi Segna fatto, Sposta e il resto del menu. */
-  function pannello(id: string, lato = ''): HTMLElement | null {
-    const z = dentro(id); if (!z) return null; const { t, c, verbo, f, rami, sp, sposta, altre, wi, dopo } = z, crea = /^Crea/.test(verbo);
-    return h('div.rm-pan' + lato + (nuovo === id ? '.entra' : ''), { role: 'group', 'aria-label': 'Strumenti: ' + t, style: { '--c': c } }, dopo && riga('.rp', icona('cal', 20), dopo.t, dopo.s!, dopo.f!),
-      h('button.btn' + (/^Vedi/.test(verbo) ? '.neutro' : ''), { type: 'button', onclick: f }, icona(crea ? 'piu' : 'play', 18), verbo),
-      h('div.rm-pet', null, rami.map(b => { const e = h('button.rm-nd' + (b.stile === 'tratteggio' ? '.manca' : ''), { type: 'button', onclick: b.f }, icona(b.ic!, 20), h('span', null, h('b', null, b.t), b.s ? h('small', null, b.s) : null)); return b.menu ? lungo(e, b.menu, b.t) : e; })),
-      h('div.rm-piedi', null, sp ? h('button.btn.neutro', { type: 'button', onclick: sp.f }, sp.fatto ? 'Segna da fare' : 'Segna fatto') : null, sposta ? h('button.btn.neutro', { type: 'button', onclick: sposta }, 'Sposta') : null, tendina('Altro', () => [wi ? { testo: 'Chiedi a Wind', azione: wi } : null, ...altre()], 'Altre azioni: ' + t)));
   }
   /** N78: argomenti con meno domande del necessario. Il conto sta in «Prepara la giornata»: si chiede dopo il disegno, e se cambia si ridisegna. */
   const corti = new Map<string, [number, Set<string>]>();
@@ -266,7 +275,7 @@ const RamiGiorno = (() => {
   /** Da Oggi si entra in Studio con vaiStudio(), che chiude lo step di un corso rimasto aperto: se no copriva il piano. */
   const nelPiano = (l?: string) => () => { if (UI.scheda !== 'studio') vaiStudio('piano'); RamiPezzi.vaiA(l ? ['piano', l] : ['piano']); };
   /** Ciò che una schermata aggiunge al giorno: la Home gli impegni e il saluto del mattino, Studio le sue quattro strade. */
-  type Extra = { titolo: string; avviso?: Figlio; impegni?: (d: string) => [string, Blocco59][]; prima?: (HTMLElement | null)[]; dopo?: (HTMLElement | null)[]; /** in fondo, qualunque giorno sia */ sempre?: HTMLElement[]; piedi?: Figlio };
+  type Extra = { titolo: string; /** in cima; `lato` = la scala è accanto */ avviso?: (lato: boolean) => Figlio; impegni?: (d: string) => [string, Blocco59][]; prima?: (HTMLElement | null)[]; dopo?: (HTMLElement | null)[]; /** in fondo, qualunque giorno sia */ sempre?: HTMLElement[]; piedi?: Figlio };
   function livello(e: Extra): Livello59 {
     stili();
     const d = sel(), g = giorno(d), eOggi = d === ymd(oggi()), a = anello(g.l.map(x => ({ fatto: x.fatto, ora: x.v.ora, min: x.v.min })), d), ex = estremi(), es = esame(d), lar = largo(), ev = eOggi ? inEvidenza() : {}, imp0 = e.impegni?.(d) || [];
@@ -282,17 +291,16 @@ const RamiGiorno = (() => {
       if (tante && x.v.isRipassoFSRS && !x.fatto && id !== pros) {
         if (gr) { gr.l.push(x); if (S.gr !== gr.id) continue; } else { gr = { id, l: [x] }; if (S.gr !== id) { nodi.push({ id: 'gr ' + id, b: null as unknown as Blocco59, x }); (nodi[nodi.length - 1] as Nodo & { l?: Voce[] }).l = gr.l; continue; } }
       } else gr = null;
-      nodi.push({ id, x, b: bVoce(x, x.v.speciale ? {} : { f: tocca(id), ...(x.fatto ? {} : { s: unisci(infoMateria(materiaDi(x.v.k)).breve, nomi(x)[1].toLowerCase(), S.on === id && x.v.ora && minuti(x.v.min)) }) }) });
+      nodi.push({ id, x, b: bVoce(x, x.v.speciale ? {} : { f: tocca(id) }) });
     }
     for (const n of nodi) if (!n.b) { const l = (n as Nodo & { l: Voce[] }).l, id = n.id.slice(3);
       n.b = l.length === 1 ? bVoce(l[0], { f: tocca(id) }) : { t: l.length + ' ripassi', k: l[0].v.ora || '', s: tempo(l) + ' in tutto', pezzi: l.map(() => false), f: sul(id, () => { S.gr = id; }) }; n.id = id; if (l.length > 1) n.x = undefined; }
-    const primo = nodi.find(n => n.x && !n.x.v.speciale && n.x.fatto === false) || nodi.find(n => n.x && !n.x.v.speciale), on = nodi.some(n => n.id === S.on && n.x) ? S.on : lar ? (nodi.find(n => n.id === pros && n.x && !n.x.v.speciale) || primo)?.id || '' : '';
-    const ap = lar || !on ? -1 : nodi.findIndex(n => n.id === on && n.x), righe = Math.ceil(nodi.length / 2), rAp = Math.floor(ap / 2), griglia: (HTMLElement | null)[] = [];
+    const primo = nodi.find(n => n.x && !n.x.v.speciale && n.x.fatto === false) || nodi.find(n => n.x && !n.x.v.speciale), on = !lar ? '' : g.l.some(x => idx(x) === S.on) ? S.on : (nodi.find(n => n.id === pros && n.x && !n.x.v.speciale) || primo)?.id || '';
+    const righe = Math.ceil(nodi.length / 2), griglia: (HTMLElement | null)[] = [];
     nodi.forEach((n, i) => {
-      const r = Math.floor(i / 2), ul = r === righe - 1 && !(ap >= 0 && rAp === r), adesso = n.id === pros && !!n.x;
+      const ul = Math.floor(i / 2) === righe - 1, adesso = n.id === pros && !!n.x;
       const el = blocco({ ...n.b, k: adesso ? unisci(n.b.k, sessioneAperta() ? 'in corso' : !/^P/.test(momento(n.x!)[0]) && 'ora') : n.b.k }, (i % 2 ? '.dx' : '.sx') + (ul ? '.ultimo' : '') + (n.id && n.id === on ? '.on' : '') + (adesso ? '.pros' : '')), b = el.querySelector<HTMLElement>('.rm-apri')!;
-      if (n.id) b.dataset.v = n.id; if (adesso) b.setAttribute('aria-current', 'step'); if (n.x && !n.x.v.speciale) b.setAttribute('aria-expanded', String(n.id === on)); const q = n.x && etichetta(n.x); if (q) b.querySelector('.rm-tx')!.append(q); griglia.push(el);
-      if (ap >= 0 && r === rAp && (i % 2 || i === nodi.length - 1)) griglia.push(h('div.rm-lar' + (r === righe - 1 ? '.fine' : ''), null, pannello(on, ap % 2 ? '.d' : '.s')));
+      if (n.id) b.dataset.v = n.id; if (adesso) b.setAttribute('aria-current', 'step'); if (lar && n.x && !n.x.v.speciale) b.setAttribute('aria-expanded', String(n.id === on)); const q = n.x && etichetta(n.x); if (q) b.querySelector('.rm-tx')!.append(q); griglia.push(el);
     });
     const manca = d >= ymd(oggi()) ? se(() => daPreparare(g.l), new Map<string, string[]>()) : new Map<string, string[]>(), nm = [...manca.values()].reduce((t, x) => t + x.length, 0), rit = eOggi ? indietro().length : 0, inRiga = (x: HTMLElement | null) => x ? h('div.rm-lar', null, x) : null;
     const poi = g.l.length ? null : (() => { const k = [...perGiorno()].filter(x => x[0] > d && giorno(x[0]).conta.length).map(x => x[0]).sort()[0]; return k ? giorno(k) : null; })();
@@ -311,9 +319,9 @@ const RamiGiorno = (() => {
         ...(g.altre.length ? [riga('', null, 'Altro del piano', plurale(g.altre.length, 'voce', 'voci') + ' fuori dal conto', sul('altre', () => { S.altre = !S.altre; }), S.altre ? 'su' : 'giu', { 'aria-expanded': String(S.altre), 'data-v': 'altre' }),
           ...(S.altre ? g.altre.map(x => riga('.alt', null, nomi(x)[0], unisci(x.v.ora, minuti(x.v.min)), () => apriVoceGiorno(x))) : [])] : []).map(inRiga),
         ...(e.sempre || []).map(inRiga)), e.piedi || null);
-    // schermo largo: la mappa resta ferma e gli strumenti si aprono accanto
-    const lato = lar && on ? dentro(on) : null;
-    return { titolo: eOggi ? e.titolo : UI.scheda === 'studio' ? e.titolo : quando(d), blocchi: [], corpo: [eOggi ? e.avviso || null : null, ex ? striscia(ex, d) : null, lato ? h('div.rm-lg', null, mappa, h('aside.rm-lato', { 'aria-label': 'Attività scelta' }, h('h2', null, lato.t), h('p.tenue', null, lato.stato), pannello(on))) : mappa] };
+    // in orizzontale: a sinistra la giornata, a destra la scala dell'argomento toccato (utente, 31/12: al posto della colonna degli strumenti)
+    const lato = on ? trova(on) : null; if (lato && S.y) requestAnimationFrame(sali);
+    return { titolo: eOggi ? e.titolo : UI.scheda === 'studio' ? e.titolo : quando(d), blocchi: [], corpo: [eOggi && e.avviso?.(!!lato) || null, ex ? striscia(ex, d) : null, lato ? h('div.rm-lg', null, mappa, h('aside.rm-lato', { 'aria-label': 'Argomento scelto', style: { marginTop: S.y + 'px' } }, scala(on, true))) : mappa] };
   }
   /** I giorni in fila, da oggi si va avanti e indietro col dito. Due settimane indietro, il resto è in «Tutto il piano». */
   function striscia([da, a]: [string, string], d: string): HTMLElement {
