@@ -135,3 +135,6 @@
 ## 15:15Z
 - 15:15Z D: prima domanda del primo quiz con «V_A» grezzo. Cura a F, poi a C; controllo completo solo dopo.
 - «Ricalcola»: altre 4 prove verdi sui file pubblicati, ne mancano 4.
+
+## 15:16Z
+- 15:16Z D: soglie prima del codice. Numero pieno di domande più il tempo per farle; da +3% a 4,7 volte le domande secondo quanto è stretto il piano.
