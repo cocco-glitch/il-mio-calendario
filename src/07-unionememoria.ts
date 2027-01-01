@@ -17,6 +17,9 @@ const UnioneMem = (() => {
   type Voce = [string, number, ...unknown[]];
   type M = Memoria & { prima?: MemoriaPrima | null; esposto?: boolean; schede?: string[]; ver?: [string, number, number, number][]; fortOggi?: number; acc?: string };
   const tutti = (a: M, b?: M | null) => [...new Set([a, b].flatMap(m => m?.tolti || []))].sort().slice(-100);   // in ordine di data: oltre 100 escono i più vecchi, uguali ovunque
+  /** 31/12 (N91): l'ora vera di una memoria. Passata a un'altra carta è riscritta adesso senza voti nuovi: con la data di adesso il voto fatto intanto altrove sembrava annullato. Test: n91_ripasso_spostato.py */
+  const spostata = (m: M) => !!m.sp && m.sp[0] === m.n, vera = (m: M) => spostata(m) && m.sp![1] || m.updatedAt || 0;
+  const passa = (m: Memoria, id = m.id, er = m.er): Memoria => ({ ...m, id, er, sp: [m.n, vera(m as M)] });
   type Gioco = { d: number; s: number; lapsi: number };
   const DATA = /^\d{4}-\d{2}-\d{2}$/;
   const log = (m: M): Voce[] => (Array.isArray(m.log) ? m.log as unknown[] : []).filter(x => Array.isArray(x) && DATA.test(x[0])) as Voce[];
@@ -99,10 +102,10 @@ const UnioneMem = (() => {
   function unione(a: Memoria, b: Memoria, certi = false): Memoria | null {
     const A = a as M, B = b as M;
     if (A.deleted || B.deleted || (A.acc && B.acc && A.acc !== B.acc)) return null;
-    const diff = (A.updatedAt || 0) - (B.updatedAt || 0) || (A.n || 0) - (B.n || 0) || (chiave(StatQC.canon(A)) >= chiave(StatQC.canon(B)) ? 1 : -1);
+    const diff = vera(A) - vera(B) || (A.n || 0) - (B.n || 0) || (A.updatedAt || 0) - (B.updatedAt || 0) || (chiave(StatQC.canon(A)) >= chiave(StatQC.canon(B)) ? 1 : -1);
     const [v, o] = diff > 0 ? [A, B] : [B, A], lv = log(v), lo = log(o);
     const nuovi = lv.length && lo.length ? mancanti(v, o, lv, lo, certi) : [];
-    if (!nuovi.length) return v;
+    if (!nuovi.length) return (v.updatedAt || 0) >= (o.updatedAt || 0) ? v : { ...passa(v), updatedAt: o.updatedAt + 1 };   // vince, ma l'altra ha la data più nuova: deve arrivare ovunque
     // nello stesso giorno: prima i ripassi in comune, poi quelli dell'altra copia, poi i suoi
     const comuni = new Set(lo.map(chiave)), posto = (x: Voce) => nuovi.includes(x) ? 1 : comuni.has(chiave(x)) ? 0 : 2;
     // 24/12: un voto con la data sbagliata resta fuori dai calcoli anche se lo ha già scartato una copia sola; `lr` = i voti che lo stato salvato di r comprende
@@ -112,6 +115,7 @@ const UnioneMem = (() => {
     const l = credibili(bv.concat(nuovi.filter(x => bo.includes(x))).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : posto(x) - posto(y)), '9'), u = rigioca(l), fin = l[l.length - 1];
     const n = Math.max(v.n + nuovi.length, o.n > lo.length ? o.n : 0), lapsi = (v.lapsi || 0) + (u ? u.lapsi : 0) - (rigioca(bv)?.lapsi || 0);
     const m: M = { ...v, d: r.d, s: r.s, due: r.due, ultimo: fin[0], n, lapsi, log: davanti(lv.concat(nuovi), l).slice(v.er.startsWith('appunto:') ? -30 : -50) as Memoria['log'], updatedAt: Math.max(A.updatedAt || 0, B.updatedAt || 0) + 1 };
+    if (spostata(A) || spostata(B)) m.sp = [n, Math.max(vera(A), vera(B)) + 1]; else delete m.sp;
     if (u) {
       Object.assign(m, corretto(r, rigioca(lr), u)); delete m.esposto;
       const iv = giorni(r.ultimo || '', r.due), dopo = fin[1] === 1 && iv <= 1 ? iv : intervallo(r, r === v ? o : v, m.s);
@@ -129,5 +133,5 @@ const UnioneMem = (() => {
     }
     return m;
   }
-  return { unisci, tutti, senza, chiave, rigioca, credibili, davanti, log, vista };
+  return { unisci, passa, vera, tutti, senza, chiave, rigioca, credibili, davanti, log, vista };
 })();

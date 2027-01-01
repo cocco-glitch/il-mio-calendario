@@ -32,11 +32,15 @@ const Appunti = (() => {
     }
     return out;
   }
-  /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
-  function sincronizzaCarte(a: Appunto): [number, number] {
+  /** L'appunto da cui è nata una copia, anche una copia di una copia; se non è una copia, lui stesso. */
+  const radice = (id: string) => { for (let i = 0, x; i < 20 && (x = Stato.rec.get(id) as Appunto | undefined)?.alt; i++) id = x!.alt!; return id; };
+  /** Le altre versioni di un appunto: le vive, o con `tolte` anche quelle eliminate. */
+  const copie = (id: string, tolte = false) => ([...Stato.rec.values()] as Appunto[]).filter(b => b.type === 'appunto' && b.alt && (tolte || !b.deleted) && radice(b.id) === id);
+  /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. `senza` = l'appunto che si sta eliminando: le sue righe non contano più. */
+  function sincronizzaCarte(a: Appunto, senza?: string): [number, number] {
     // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie. 24/12: due carte diverse possono avere la stessa domanda (`nota` = la carta c'è già, di qua o di là)
-    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = o ? estraiCarte(o.testo) : [], mazzoDi = (id: string) => 'mz-ap-' + id.replace(/^ap-/, ''), idM = mazzoDi(a.id);
-    const nota = (x: { f: string; r: string }) => { let si = false; Stato.rec.forEach(r => { const c = r as Carta; if (r.type === 'carta' && c.f && (c.mazzo === idM || c.mazzo === mazzoDi(a.alt!)) && Carte.stessa(c, x) && (c.mazzo === idM || !Carte.ancora(c, gia))) si = true; }); return si; };
+    const capo = radice(a.id), gia = a.alt ? [Stato.prendi<Appunto>(capo), ...copie(capo).filter(b => b.id < a.id)].flatMap(b => b && b.id !== senza ? estraiCarte(b.testo) : []) : [], mazzoDi = (id: string) => 'mz-ap-' + id.replace(/^ap-/, ''), idM = mazzoDi(a.id);
+    const nota = (x: { f: string; r: string }) => ([...Stato.rec.values()] as Carta[]).some(c => c.type === 'carta' && c.f && (c.mazzo === idM || c.mazzo === mazzoDi(capo) && !Carte.ancora(c, gia)) && Carte.stessa(c, x));
     const lista = estraiCarte(a.testo).filter(x => { const l = gia.filter(y => norm(y.f) === norm(x.f)); return !l.length || !l.some(y => Carte.stessa(y, x)) && nota(x); });
     const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
@@ -47,12 +51,16 @@ const Appunti = (() => {
     const prima = new Set(esistenti.map(c => c.id));
     const nuove = Carte.riempi(idM, lista, undefined, true);
     const idl = Carte.idDi(idM, lista), ids = new Set(idl);
-    for (const [k, x] of lista.entries()) { const c = Stato.prendi<Carta>(idl[k]); if (c && c.ctx !== (x.ctx || undefined)) { c.ctx = x.ctx || undefined; Stato.salva(c, true); } }
+    lista.forEach((x, k) => { const c = Stato.prendi<Carta>(idl[k]), ctx = x.ctx || undefined; if (c && c.ctx !== ctx) { c.ctx = ctx; Stato.salva(c, true); } });
     const altri = new Map<string, { f: string; r: string }[]>();   // le altre copie di questo appunto, anche eliminate: da lì può essere arrivata una riga
-    if (a.alt) altri.set(mazzoDi(a.alt), gia);
-    Stato.rec.forEach(r => { const b = r as Appunto; if (b.type === 'appunto' && b.alt && b.id !== a.id && (b.alt === a.id || b.alt === a.alt)) altri.set(mazzoDi(b.id), b.deleted || b.alt === a.id ? [] : estraiCarte(b.testo)); });
+    if (a.alt) altri.set(mazzoDi(capo), gia);
+    const morte = new Set<string>();   // mazzi delle copie tolte perché superate: le loro righe sono qui, le loro carte sarebbero doppie
+    copie(capo, true).forEach(b => { if (b.id !== a.id) { altri.set(mazzoDi(b.id), b.deleted || !a.alt || b.id === senza ? [] : estraiCarte(b.testo).filter(y => b.id < a.id || !lista.some(x => Carte.stessa(x, y)))); if (b.deleted && !a.alt) morte.add(mazzoDi(b.id)); } });
     if (altri.size) Carte.daCopie(idM, lista, altri);
-    let tolte = 0; for (const id of prima) if (!ids.has(id) && Stato.prendi(id)) { Stato.elimina(id); tolte++; }   // U-012: le riscritte le ha già passate riempi
+    const via = Stato.tutti<Carta>('carta', true).filter(c => morte.has(c.mazzo) || prima.has(c.id) && !ids.has(c.id)).map(c => c.id);   // U-012: le riscritte le ha già passate riempi
+    // N91 (31/12): una riga scritta solo in un'«altra versione» ha la carta in questo mazzo finché la copia non ha il suo. Prima la prende la copia, col ripasso; poi si toglie da qui
+    if (!a.alt || via.length) copie(capo).forEach(b => { if (!a.alt || b.id > a.id) sincronizzaCarte(b, senza); });   // riga in più copie: la carta è della prima per id, una sola
+    let tolte = 0; for (const id of [...via, ...morte]) if (Stato.prendi(id)) { Stato.elimina(id); if (prima.has(id)) tolte++; }
     Stato.notifica();
     return [nuove, tolte];
   }
@@ -72,8 +80,11 @@ const Appunti = (() => {
   const importaDrive = (voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> => caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined').then(() => appuntiDaDrive(voci, percorso, conflitti));
   /** U-011: con «Annulla» (appunto, mazzo e carte con le loro memorie tornano com'erano). */
   function elimina(a: Appunto, testo = 'Appunto eliminato (la copia su Drive, se c\'è, resta).'): void {
+    // N91: ciò che è scritto solo qui se ne va con questo appunto; ciò che è anche nelle altre versioni passa a loro, coi ripassi. «Annulla» rimette tutto al suo posto
+    const rifai = (senza?: string) => { sincronizzaCarte(a); copie(radice(a.id)).filter(b => b.id !== a.id).forEach(b => sincronizzaCarte(b, senza)); };
+    rifai(a.id);
     const mz = 'mz-ap-' + a.id.replace(/^ap-/, '');
-    eliminaConAnnulla([...Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo);
+    eliminaConAnnulla([...Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo, rifai);
   }
   /** Copia Markdown su Drive (crea o aggiorna lo stesso file). */
   const salgono = new Map<string, Promise<void>>();
@@ -308,7 +319,7 @@ function htmlLettura(t: string): string {
 function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = false): void {
   const ap = a ? { ...a } : Appunti.nuovo(extra);
   let cambiato = false;
-  const v = visore(a ? '📝 Appunto' : '📝 Nuovo appunto', () => { document.body.classList.remove('mano-pieno'); if (cambiato) fine(); else if (a) chiediDrive(Stato.prendi<Appunto>(ap.id) || ap); disegna(); });
+  const v = visore(a ? '📝 Appunto' : '📝 Nuovo appunto', () => { document.body.classList.remove('mano-pieno'); if (cambiato) fine(); else { const x = a && Stato.prendi<Appunto>(ap.id); if (x) chiediDrive(x); } disegna(); });   // N95: appena eliminato non si chiede
   const titolo = h('input.appunto-titolo', { type: 'text', placeholder: 'Titolo', 'aria-label': 'Titolo dell’appunto', value: ap.titolo }) as HTMLInputElement;
   // v0.60 (N2): lo step si sceglie da un elenco (il numero nel titolo resta solo come scorciatoia)
   const passi = Appunti.passiCollegabili();
