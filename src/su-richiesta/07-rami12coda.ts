@@ -9,15 +9,16 @@ interface AzioniCoda { prima(r: RigaCoda): void; pausa(r: RigaCoda): void; ripre
 
 const CodaRami = (() => {
   const CSS = `.cd { overflow-anchor: none; } .cd :is(h3, p, ul) { margin: 0; } .cd ul { padding: 0; list-style: none; } .cd small { font-size: 14px; font-variant-numeric: tabular-nums; }
-.cd-capo { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; overflow-wrap: anywhere; } .cd-capo h3 { font: 600 18px/1.3 var(--font-base); } .cd-tasti { margin-top: 16px; } .cd > .cr-fila { margin-top: 4px; } .cd-capo p, .cd-manca { font-size: 15px; } .cd-capo p { margin-top: 4px; color: var(--tenue); }
+.cd-capo { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; overflow-wrap:anywhere; } .cd-capo h3 { font: 600 18px/1.3 var(--font-base); } .cd-tasti { margin-top: 16px; } .cd > .cr-fila { margin-top: 4px; } .cd-capo p, .cd-manca { font-size: 15px; } .cd-capo p { margin-top: 4px; color: var(--tenue); }
 .cd circle { fill: none; stroke: var(--linea); stroke-width: 3; } .cd .pieno { stroke: var(--accento); stroke-linecap: round; transition: stroke-dashoffset var(--mv-medio) var(--curva); } .cd-anello { display: block; } .cd-anello circle { stroke-width: 12; } .fatto > .pieno { stroke: var(--ok); } .fermo > .pieno { stroke: var(--muto); }
 .cd text { fill: var(--testo); text-anchor: middle; font: 600 48px var(--font-base); font-variant-numeric: tabular-nums; } .cd .d { fill: var(--tenue); font-size: 26px; font-weight: 400; }
 .cd-tasti, .cd-manca { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; } .cd-tasti .btn { flex: 1 1 128px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; } .cd-manca { align-items: center; padding: 0 4px 8px; } .cd-manca p { flex: 1 1 160px; } .cd-manca .btn { min-height: 44px; }
-.cd .cr-fila { gap: 16px; } .cd .cr-g::before { top: -16px; } .cd .cr-g :is(h3, summary) { font-size: 16px; font-weight: 600; } .cd .cr-g span { font-weight: 400; } .cd .cr-g :is(h3, summary) span { font-size: 14px; margin-left: 8px; } .cd summary { display: flex; align-items: center; list-style: none; } .cd summary .ico { margin-left: auto; } .cd [open] > summary .ico { transform: rotate(180deg); }
+.cd .cr-fila { gap: 16px; } .cd .cr-g::before { top: -16px; } .cd .cr-g :is(h3, summary) { font-size: 16px; font-weight: 600; } .cd .cr-g span { font-weight: 400; } .cd .cr-g :is(h3, summary) span { font-size: 14px; margin-left: 8px; }
+.cd summary { display: flex; align-items: center; list-style: none; } .cd summary .ico { margin-left: auto; } .cd [open] > summary .ico { transform: rotate(180deg); }
 .cd .cr-r { padding: 8px 12px; } .cd .cr-r b { font-weight: 400; } .cd .cr-r > .ico { color: var(--muto); } .guarda small { color: var(--testo); } .cr-r > .cd-s { width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--tenue); } .cr-r > .ok { color: var(--ok); }
 @media (min-width: 1000px) { dialog:has(.cd) .foglio { max-width: 1000px; } .cd > .cr-fila { margin: 0; } .cd { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 40px; align-items: start; } .cd-alto { position: sticky; top: 0; } .cd .cr-g:first-child::before { top: 0; } }`;
   /** Il filo dei rami e le righe sono quelli di «Crea» (CreaRami.stili): chi chiama carica prima crea-rami.js, che serve anche ad «Aggiungi argomenti». */
-  const stili = () => { CreaRami.stili(); if (!document.getElementById('cd-stili')) document.head.append(h('style', { id: 'cd-stili' }, CSS)); };
+  const stili = () => { if (typeof CreaRami !== 'undefined') CreaRami.stili(); if (!document.getElementById('cd-stili')) document.head.append(h('style', { id: 'cd-stili' }, CSS)); };
   const arg = (n: number) => plurale(n, 'argomento', 'argomenti'), dom = (n: number) => plurale(n, 'domanda', 'domande'), dp = (n: number) => plurale(n, 'domanda pronta', 'domande pronte');
   const restano = (n: number) => !n ? 'Non ha ancora domande: puoi rimetterlo quando vuoi' : n === 1 ? 'La domanda già pronta resta nel quiz' : 'Le ' + n + ' domande già pronte restano nel quiz';
   const via = (r: RigaCoda) => r.stato === 'pronta' || r.stato === 'tolta', guarda = (r: RigaCoda) => r.stato === 'corta' || r.stato === 'errore' || r.stato === 'libro';
@@ -37,10 +38,12 @@ const CodaRami = (() => {
       (r.stato === 'pausa' || r.esce === 'pausa') && { t: 'Riprendi', sotto: r.esce ? 'Continua senza fermarsi' : 'Riparte da qui, prima degli altri', ic: 'play', f: () => a.riprendi(r) },
       r.stato === 'libro' && { t: 'Riprova il libro', sotto: 'Vale per tutti gli argomenti di questo libro', ic: 'ripeti', f: () => a.libro(r.piano) },
       (r.stato === 'corta' || r.stato === 'errore') && { t: 'Riprova', sotto: 'Usa altre richieste all’AI e può finire uguale', ic: 'ripeti', f: () => a.riprendi(r) },
-      r.esce !== 'tolta' && { t: 'Togli dalla coda', sotto: restano(r.pronte), ic: 'x', pericolo: true, f: () => a.togli(r) }];
+      r.esce !== 'tolta' && { t: 'Togli dalla coda', sotto: restano(r.pronte), ic: 'x', f: () => a.togli(r) }];   // non in rosso (B, 01/01): non si perde niente e c'è «Annulla»
     return v.filter(Boolean) as VoceLungo[];
   }
-  const cerchio = (r: number, f: number, n: number, cx: number) => { const c = 2 * Math.PI * r; return '<circle cx="' + cx + '" cy="' + cx + '" r="' + r + '"/>' + (f ? '<circle class="pieno" cx="' + cx + '" cy="' + cx + '" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - Math.min(1, f / (n || 1)))).toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cx + ')"/>' : ''); };
+  const cerchio = (r: number, f: number, n: number, cx: number) => {
+    const c = 2 * Math.PI * r;
+    return '<circle cx="' + cx + '" cy="' + cx + '" r="' + r + '"/>' + (f ? '<circle class="pieno" cx="' + cx + '" cy="' + cx + '" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - Math.min(1, f / (n || 1)))).toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cx + ')"/>' : ''); };
   const svg = (n: number, dentro: string, c = false): Node => { const t = document.createElement('template'); t.innerHTML = '<svg' + (c ? ' class="ico"' : '') + ' width="' + n + '" height="' + n + '" viewBox="0 0 ' + n + ' ' + n + '" aria-hidden="true">' + dentro + '</svg>'; return t.content.firstChild!; };
   function segno(r: RigaCoda, d: DatiCoda): [string, () => Node] {
     const ic = via(r) ? 'spunta' : r.stato === 'libro' || d.limite && !guarda(r) && r.stato !== 'pausa' ? 'sveglia' : r.stato === 'pausa' ? 'pausa' : guarda(r) ? 'avvertenza' : '';
