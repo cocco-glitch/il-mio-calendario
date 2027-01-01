@@ -25,9 +25,9 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 
 ## ⭐ Notte 1/1/2027 (utente, 1/1 00:52Z)
 Parole dell'utente: «bene attiviamo overnight solito assetto». Valgono le otto regole della notte 25→26/12 e i confini qui sotto:
-1. **Messa online**, solo B, una alla volta: prima N93 «Scegli tu gli argomenti» (4ab01806 + N101), poi N91 + N95 (64665b15 unita sopra N93, hash nuovo). Ognuna SOLO con CI tutta verde su quel commit, sì di D su quel commit (aggiornamento dall'online compreso), pacchetto identico, app dentro Claude dopo main. Un NO di D o un rosso non spiegato ferma tutto e si dice al mattino.
+1. **CORRETTO alle 00:55Z, su obiezione giusta di D: stanotte NESSUNA messa online e nessun merge su main.** AGENTS.md, «Limiti che restano anche di notte», lo vieta, e le parole dell'utente di stanotte non lo sbloccano: il nulla osta scritto è del 24/12 (23:22Z) e valeva per i lavori in corso quel giorno; i sì a N93 e N91 valgono per i testi. La prima versione di questo punto l'aveva scritta B interpretando «solito assetto». Di notte si prepara tutto: N93 (4ab01806) e, sopra, N91 + N95 uniti, ognuna con CI e verdetto di D. Al mattino un solo sì dell'utente e si parte.
 2. **Restano fuori, serve l'utente:** N92 scala L1-L4 (prova sull'iPad e testi), N85 figure grandi e N90 unita a lei (prova sull'iPad), N79 (giro vero dalle 11:40Z), N94 (schizzo), tutto ciò che è dopo l'11/01. Nessuna chiamata vera a Claude.
-3. **Drive:** solo B, mai cancellare, copia prima.
+3. **Drive:** nessuna scrittura stanotte (stesso limite di AGENTS.md).
 4. Testi nuovi: brevi, li decide B, elencati in TESTI-DELLA-NOTTE.md.
 5. Ogni sessione manda a B una riga «DIARIO <ruolo> <tipo>: testo» a ogni passo e legge il diario prima di cominciare.
 

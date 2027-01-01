@@ -8,3 +8,6 @@
 ## 00:52Z
 - UTENTE: «bene attiviamo overnight solito assetto». Online di notte solo N93 e poi N91+N95, con CI verde, sì di D e pacchetto identico. N92, N85/N90, N79 aspettano l'utente.
 - 00:51Z contenitore di B riavviato: file intatti, attesa di N93 rimessa.
+
+## 00:54Z
+- 00:55Z D ha ragione: nessun ok esplicito dell'utente a pubblicare stanotte, e AGENTS.md lo vieta di notte. B corregge la regola che aveva scritto. Si prepara tutto, si pubblica al mattino col suo sì.
