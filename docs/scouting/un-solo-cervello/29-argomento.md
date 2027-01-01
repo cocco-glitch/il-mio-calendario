@@ -47,7 +47,7 @@ Richiesta dell'utente: toccando un argomento si apre la sua schermata, col titol
 96 schermate (320, 360, 414, 820, 1180 px; chiaro e scuro; testo 1,3): 0 tasti sotto 44 px, 0 tagli, mai due tasti pieni. A 360×780 il pulsante è sempre sopra la barra. Il titolo di L4 si vede senza scorrere con niente creato e con tutto fatto; a metà è coperto per 23 px, nel ripasso e col titolo lunghissimo serve scorrere. Testo 1,3 e titolo lunghissimo insieme: pulsante coperto per 13 px. **Non provato:** Safari, VoiceOver.
 
 ## Nell'app (31/12)
-Codice in `07-ramiargomento.ts` (pezzo `argomento-rami.js`), prova `test/argomento_rami.py` (41 controlli). La stima di 2–2,5 KB era sbagliata: pesa **5.295 B** (tetto 5,25 KB, sì di B). `rami-voci.js` scende da 15.138 a 14.303 B (tetto da 14,8 a 14,1 KB). Si scarica al primo argomento aperto.
+Codice in `07-ramiargomento.ts` (pezzo `argomento-rami.js`), prova `test/argomento_rami.py` (41 controlli). La stima di 2–2,5 KB era sbagliata: pesava **5.295 B**; dall’1/1 **5.431 B** (tetto 5,35 KB, sì di B), con «Crea un quiz», «Nuovo appunto» e «Scrivi una carta» nel menu ⋯. `rami-voci.js` scende da 15.138 a 14.303 B (tetto da 14,8 a 14,1 KB). Si scarica al primo argomento aperto.
 
 Pagina di prova: «Prova: argomento a livelli», `prova-app/` con «Comincia da Studio con 33 attività»; `controlla.py` TUTTO OK, impronta `80bee2f38840149f`. Foto in `foto-argomento/`.
 

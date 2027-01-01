@@ -111,9 +111,11 @@ const RamiArgomento = (() => {
     } else corpo.push(solo(primo!, ...az.filter(a => corto(a.t) !== z.ct && !/^(Sposta|Avvia timer|Richiamo)/.test(a.t) && a.ic).map(a => { usati.push(a.t); return riga({ ic: a.ic!, t: corto(a.t), s: a.sotto?.includes(z.t) ? '' : maiuscola(a.sotto || ''), f: a.f }); })));
     const wi = Rami.wind(z.t), base = [m?.libro ? { testo: 'Apri il libro', azione: m.libro.apri } : null, altra(/^Avvia timer/, '', 'Avvia il timer'), altra(/^Sposta/, '', ''), z.sp ? { testo: z.sp.fatto ? 'Segna da fare' : 'Segna fatto', azione: z.sp.f } : null, wi ? { testo: 'Chiedi a Wind', azione: wi } : null, { testo: 'Vedi nel piano', azione: z.vedi }];
     // ciò che il menu della voce ha e la scala non mostra (il richiamo, la prova a freddo, la mappa prima di L2)
+    // un materiale solo si apre al tocco, senza passare dall'elenco dove sta «Crea»: per farne un altro la strada è il menu, con le stesse parole (D e B, 1/1)
     const resto = az.filter(a => !usati.includes(a.t) && !(primo && corto(a.t) === z.ct) && !(m && /^(Lezione|Quiz|Flashcard|Appunto|Nuovo appunto|Ricostruisci)/.test(a.t))).map(a => ({ testo: corto(a.t), azione: a.f }));
     return h('div.rm-sc', { 'data-v': id, style: { '--c': coloreChiave(v.k) } }, lato ? h('h2', null, z.t) : null,
-      h('div.rm-st', null, h('span', null, unisci(rip && nomi(x)[1], minuti(v.min), materia(x), d !== ymd(oggi()) && quando(d), fatto && 'fatto', !m && basso(nomi(x)[1]))), tendina('⋯', () => [...base, ...resto].filter(Boolean) as VoceTendina[], 'Altre azioni: ' + z.t)), corpo);
+      h('div.rm-st', null, h('span', null, unisci(rip && nomi(x)[1], minuti(v.min), materia(x), d !== ymd(oggi()) && quando(d), fatto && 'fatto', !m && basso(nomi(x)[1]))), tendina('⋯', () => [...base,
+        ...(['quiz', 'app', 'carte'] as TipoMat[]).map((k, i) => m?.l.some(y => y.t === k && !y.mappa) ? { testo: ['Crea un quiz', 'Nuovo appunto', 'Scrivi una carta'][i], azione: m.manca[k][2] } : null), ...resto].filter(Boolean) as VoceTendina[], 'Altre azioni: ' + z.t)), corpo);
   }
   return { scala, passo };
 })();
