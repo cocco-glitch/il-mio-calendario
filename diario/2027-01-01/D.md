@@ -128,3 +128,6 @@
 
 ## 15:08Z
 - 15:07Z D: sì all'app dentro Claude 1798816038-ee4e. Aggiornamento 5 su 5 finora, esito verso le 15:30Z. N82 (file 1922650e) lo prova sull'unione di C.
+
+## 15:11Z
+- 15:10Z D: SÌ all'aggiornamento dalla versione con le figure, controprova rossa. Restano 7 prove di contorno.
