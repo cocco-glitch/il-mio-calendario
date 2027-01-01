@@ -82,11 +82,11 @@ with sync_playwright() as pw:
     sbagli = [x for x, v in r if v != casi[x]]
     ok(not sbagli, 'didascalie riconosciute in italiano e inglese, rimandi e titoli ignorati (errori: %s)' % sbagli)
     # 20 (voce 128): i crediti dell'immagine non fanno parte della didascalia (forma della didascalia, IT+EN, più materie)
-    cred = {'FIGURE 1.19 Brain vasculature Image credit: Torso has labels added, original by Laboratoires Servier': 'FIGURE 1.19 Brain vasculature',
-            'Figure 18.1 Domestic Tires (Credit: "Tires" by Jayme del Rosario/Flickr Creative Commons, CC BY 2.0)': 'Figure 18.1 Domestic Tires',
+    cred = {'FIGURE 4.12 Bones of the hand Image credit: Wrist has arrows added, original by Studio Verdi': 'FIGURE 4.12 Bones of the hand',
+            'Figure 9.3 Street Market (Credit: "Stalls" by Mario Rossi/Flickr Creative Commons, CC BY 2.0)': 'Figure 9.3 Street Market',
             'Figura 3.2 Il ciclo di Krebs (fonte: Wikimedia Commons)': 'Figura 3.2 Il ciclo di Krebs',
             'Tabella 4 Popolazione per regione. Fonte: ISTAT, 2021': 'Tabella 4 Popolazione per regione.',
-            'Figure 7.4 The Parthenon. Photo: Steve Swayne, CC BY 2.0': 'Figure 7.4 The Parthenon.',
+            'Figure 7.4 The Old Lighthouse. Photo: Anna Bianchi, CC BY 2.0': 'Figure 7.4 The Old Lighthouse.',
             'Figura 5.1 Fonte di energia e catena alimentare': 'Figura 5.1 Fonte di energia e catena alimentare',
             'Table 2.3 Source and sink of carbon': 'Table 2.3 Source and sink of carbon'}
     r = pg.evaluate("c => Object.keys(c).map(x => [x, Locale.didascalia(x)])", cred)
