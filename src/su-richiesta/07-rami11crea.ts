@@ -111,7 +111,7 @@ const CreaRami = (() => {
         const s = m ? !c.quiz ? 'Nascono dalle domande: preparo anche quelle, le ritrovi nei quiz.' : a.f ? 'Ora sono ' + a.f + ' su ' + nec(a, quanto) + '.' : a.n ? 'Hai già ' + (nq > 1 ? nq + ' quiz' : 'un quiz di ' + plurale(a.n, 'domanda', 'domande')) + ' su «' + a.u.titolo + '»: questo ne crea uno nuovo.' : ''
           : z ? NIENTE : c.carte ? 'Nascono dalle domande già pronte: non consumano token.' : '';
         altre?.classList.toggle('conCarte', !!m || c.carte && !(z && c.quiz));   // se il tasto non fa il quiz pronto, quello resta a un tocco qui sotto
-        const ds = m && c.quiz && st ? PreparaGiornata.testoTempo(m) : '', p = h('p', { role: 'status' }, t, [s, ds].filter(Boolean).map(x => h('small', { style: { fontWeight: '400' } }, x)));
+        const ds = m && c.quiz && typeof PreparaGiornata !== 'undefined' ? PreparaGiornata.testoTempo(m) : '', p = h('p', { role: 'status' }, t, [s, ds].filter(Boolean).map(x => h('small', { style: { fontWeight: '400' } }, x)));
         box.replaceChildren(p, st ? h('details.cr-st', { open: m > 100 }, h('summary', null, 'Quanto consuma'), h('small', null, st)) : '',
           z && !c.quiz ? '' : h('button.btn', { type: 'button', style: { marginTop: '12px' }, onclick: (e: Event) => void fai(a, e.currentTarget as HTMLButtonElement) }, m ? a.f ? 'Completa' : 'Genera' : c.carte && !z ? 'Prepara le flashcard' : 'Fai il quiz')); };
       const testa = h('div', null, h('h3', null, a.u.titolo), h('small', null, pg ? dove + pg : 'Non so in quali pagine sta. I capitoli più vicini:'));
