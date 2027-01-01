@@ -115,3 +115,6 @@
 
 ## 13:43Z
 - 13:43Z D: sì condizionato. Tempi uguali all'online in 30 misure a coppie.
+
+## 13:59Z
+- 13:59Z D: 809 su 809 con esito, 0 rosse. Limite a 60 minuti accettato. In lista N117: durate dei test da aggiornare.
