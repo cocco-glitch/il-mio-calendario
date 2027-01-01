@@ -47,3 +47,7 @@
 
 ## 12:05Z
 - 12:05Z F: 121 = 120 + prestazioni, che misura tempi e gira da sola. Nessuna prova saltata.
+
+## 12:13Z
+- 12:12Z F: dd76de94 in locale (solo commenti e documenti). lezione-voce 6→6,05 è senza prova di sottrazione: la frase di 2103a77f era falsa, tetto segnato «non giustificato».
+- en.wikibooks.org risponde 429. B: legge solo F, una richiesta ogni 5 minuti o secondo Retry-After, nessun aggiramento, stop dopo altri 2 rifiuti.
