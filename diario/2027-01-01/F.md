@@ -106,3 +106,7 @@
 ## 17:43Z
 - 17:42Z F: conto misurato, 180 richieste su 20b contro 100 al giorno. Giro finto verde, 0 token.
 - B: CI delle formule verde alle 17:38Z, spinta su main in corso.
+
+## 17:58Z
+- 17:58Z F: formule recuperate, campione rifatto, niente chiamate. Ora la mappa.
+- B: attesa della scala su GitHub avviata.
