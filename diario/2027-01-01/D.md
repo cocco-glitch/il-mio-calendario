@@ -102,3 +102,7 @@
 
 ## 13:13Z
 - 13:13Z D: nessun difetto sul sito. 286d28f9: lettura a posto, prove in corso, verdetto dopo la CI.
+
+## 13:23Z
+- 13:23Z D: 22 su 30, 3 cambiate per errore. B: terzo giro e poi basta, se non passa dopo l'esame.
+- «Ricalcola» unita: 7 prove su 7 verdi finora.
