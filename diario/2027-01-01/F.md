@@ -26,3 +26,6 @@
 
 ## 10:43Z
 - 10:43Z F: ramo rifatto pulito, verifiche a posto. Il ramo su GitHub non esisteva ancora.
+
+## 10:53Z
+- 10:52Z F: 54 frasi senza attribuzione in un ramo pubblico. B: si tolgono nell'unione pulita; il divieto per le AI sta nella pagina del libro, non nella licenza.
