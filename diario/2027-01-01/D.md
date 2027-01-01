@@ -7,3 +7,6 @@
 
 ## 01:56Z
 - 01:56Z D: NO a e1de0aac. B: C corregge, A prepara le copie degli appunti da sole per il mattino.
+
+## 01:58Z
+- 01:58Z D: 20 su 20, niente perso. 64665b15 pronta da sola.
