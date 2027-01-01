@@ -92,3 +92,6 @@
 
 ## 11:41Z
 - 11:42Z B: termini Wikimedia letti solo in estratto: CC BY-SA 4.0, nessun divieto per l'AI; la Fondazione chiede attribuzione e scaricamento moderato. foundation.wikimedia.org non è tra gli host permessi: si chiede solo se D lo vuole.
+
+## 11:52Z
+- 11:52Z CI verde su 4c22e00b. C prepara l'unione con le figure e le formule.
