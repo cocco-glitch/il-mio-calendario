@@ -224,3 +224,6 @@
 
 ## 20:18Z
 - 20:17Z G: d90bcc6e2, pre-push in corso. F: 11 commit salvati nel diario, verificati.
+
+## 20:18Z
+- 20:20Z B: nella copia ci sono 9 commit (gli altri due toccano solo i dati dei libri, fuori apposta: da confermare con F) e i libri esclusi sono solo nominati.
