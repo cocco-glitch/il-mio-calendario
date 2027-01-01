@@ -73,3 +73,6 @@
 
 ## 14:18Z
 - 14:17Z F: verifiche mirate verdi, niente spinto. Resta la copia da curare.
+
+## 14:27Z
+- 14:26Z F: 77a5b543. B: E misura la copia su WebKit, il motore di iPhone e iPad.
