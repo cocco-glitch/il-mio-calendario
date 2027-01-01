@@ -54,3 +54,6 @@
 
 ## 20:50Z
 - 20:50Z E: difetto riprodotto e curato in d831d737. B: sì al tetto, via al pre-push.
+
+## 20:57Z
+- 20:57Z E: pre-push partito su 7871a28e; i lavori rovinati non spendono chiamate.
