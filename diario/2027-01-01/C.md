@@ -160,3 +160,6 @@
 
 ## 22:02Z
 - 22:02Z C: 8c139c09 pronta, testi identici a quelli approvati. B: aspetta la CI di 2a4d14a9, poi si spinge.
+
+## 23:21Z
+- 23:20Z C: 8c139c09 spinta, 213 su 213. CI e verdetto di D in corso.
