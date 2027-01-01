@@ -106,7 +106,7 @@ with sync_playwright() as p:
     g.evaluate("""() => { window.__l = []; window.__v = [CreaQuiz.dalPiano, CreaQuiz.apri]; CreaQuiz.dalPiano = (p, v) => { window.__l.push(v.uid); }; CreaQuiz.apri = () => {};
       window.mq = (u, quiz) => quiz.forEach((liv, n) => { const id = 'qc-' + u + '-' + n; Stato.salva({ updatedAt: 0, id, type: 'qcreato', titolo: 'Quiz ' + n, argomento: 'x', materia: 'Biologia', creato: new Date(Date.now() - n * 6e4).toISOString(), pianoId: P().id, voceId: K(u), uid: u,
         domande: liv.map((b, i) => ({ id: id + '-' + i, sk: id, t: 'mcq', c: 'T', d: 'Domanda ' + n + i + '?', o: ['Giusta', 'B', 'C', 'D', 'E'], r: 0, e: 'Perché.', ...(b ? { bloomLevel: b } : {}) })) }, true); }); }""")
-    preso = lambda: (g.wait_for_timeout(100), g.evaluate("() => window.__l.splice(0)"))[1]
+    preso = lambda: (attesa(g.wait_for_function, "() => window.__l[0]", timeout=3000), g.evaluate("() => window.__l.splice(0)"))[1]
     def menu(g, voce): g.locator('.rm-sc .rm-st button').click(); v = [x.strip() for x in g.locator('.tendina-menu button').all_inner_texts()]; x = g.locator('.tendina-menu button', has_text=voce); n = x.count(); (x.first.click() if n else g.keyboard.press('Escape')); return v, n
     for quiz in ([[0] * 5], [[3, 3, 2, 4, 4]], [[0] * 3, [0] * 2], [[3, 4], [3, 4, 4]], [[0] * 2, [0] * 2, [0]], [[3], [4, 4], [2, 3]]):
         g.evaluate("q => { via('U4'); mq('U4', q); }", quiz); apri(g, 'U4'); v, n = menu(g, 'Crea un quiz'); r = [preso()]
@@ -116,8 +116,8 @@ with sync_playwright() as p:
     g.evaluate("() => via('U4')"); apri(g, 'U4'); v, n = menu(g, 'Crea un quiz'); ok(n == 0, 'G4 senza quiz «Crea» sta nella riga, non due volte', v); x = []
     g.evaluate("() => { app('U4'); carte('U4', 2, 2); [CreaQuiz.dalPiano, CreaQuiz.apri] = window.__v; }")
     for voce, titolo in (('Nuovo appunto', 'Nuovo appunto'), ('Scrivi una carta', 'Nuova carta')):
-        apri(g, 'U4'); v, n = menu(g, voce); x.append([n, attesa(g.wait_for_function, "t => [...document.querySelectorAll('dialog[open]')].some(d => d.innerText.includes(t))", arg=titolo, timeout=5000) is not False]); g.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())"); g.wait_for_timeout(200)
-    ok(x == [[1, True], [1, True]], 'G4 con un appunto e un mazzo soli, dal menu se ne fa un altro', x); g.evaluate("() => { app('U4'); mq('U4', [[0, 0]]); }"); apri(g, 'U4'); g.locator('.rm-sc .rm-st button').click(); g.wait_for_timeout(200); foto(g, '17-menu'); m = g.evaluate("() => { const b = document.querySelector('.tendina-menu').getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom].map(Math.round); }"); ok(m[0] >= 0 and m[1] <= 360 and m[2] >= 0 and m[3] <= 780, 'G4 360 px: il menu più lungo sta nello schermo', m); g.keyboard.press('Escape')
+        apri(g, 'U4'); v, n = menu(g, voce); x.append([n, attesa(g.wait_for_function, "t => [...document.querySelectorAll('dialog[open]')].some(d => d.innerText.includes(t))", arg=titolo, timeout=5000) is not False]); g.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())"); attesa(g.wait_for_function, "() => !document.querySelector('dialog[open]')", timeout=3000)
+    ok(x == [[1, True], [1, True]], 'G4 con un appunto e un mazzo soli, dal menu se ne fa un altro', x); g.evaluate("() => { app('U4'); mq('U4', [[0, 0]]); }"); apri(g, 'U4'); g.locator('.rm-sc .rm-st button').click(); g.wait_for_selector('.tendina-menu button'); foto(g, '17-menu'); m = g.evaluate("() => { const b = document.querySelector('.tendina-menu').getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom].map(Math.round); }"); ok(m[0] >= 0 and m[1] <= 360 and m[2] >= 0 and m[3] <= 780, 'G4 360 px: il menu più lungo sta nello schermo', m); g.keyboard.press('Escape')
     g.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); via('U4'); vai('studio'); }")
 
     # G5
