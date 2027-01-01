@@ -117,3 +117,6 @@
 ## 15:11Z
 - UTENTE: «si approvo» ai due testi e alla messa online di N82, se verde e con il sì di D.
 - UTENTE: gestire la coda nella schermata della coda quiz; due materie insieme; via il limite per il tempo. Cause trovate da B nel codice. A: N120 e N121; E: schizzo N122; D: soglie.
+
+## 15:20Z
+- B: 6 schermate guardate, 0 errori. Cambiata la riga dei minuti: «Circa 22 minuti per prepararle». Aspetta il giudizio dell'utente.
