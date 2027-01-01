@@ -73,3 +73,7 @@
 
 ## 11:56Z
 - 11:56Z C: pesi dentro i tetti, prove mirate verdi.
+
+## 12:27Z
+- 12:25Z C: 286d28f9 in pre-push.
+- 12:27Z D: soglie del secondo giro delle formule congelate.
