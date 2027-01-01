@@ -137,3 +137,6 @@
 
 ## 19:37Z
 - 19:36Z F: pagina aggiornata. B respinge la scelta dei libri in base ai legami trovati: toglierebbe i fallimenti dal conto.
+
+## 19:51Z
+- 19:51Z F: 57 s invece di 3m10; la causa supposta da B era quella sbagliata, l'ha trovata il profilatore.
