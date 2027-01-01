@@ -148,3 +148,6 @@
 
 ## 15:40Z
 - 15:39Z D: soglia dei 50 ms non raggiunta (+188 ms a CPU 4×, una volta per apertura). B accetta per iscritto.
+
+## 16:06Z
+- 16:06Z D: sì a b72aa4e1 con CI verde. B: la spinta parte da sola appena la CI è tutta verde.
