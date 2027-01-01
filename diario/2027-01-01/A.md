@@ -100,3 +100,6 @@
 
 ## 18:16Z
 - 18:15Z A: testi_rami rossa sulle novità, tolte e ripartito. Fine stimata 19:20Z.
+
+## 18:20Z
+- 18:19Z A: soli sorgenti 41.036 caratteri, niente patch. 07-giornata.ts passa a E per «Aggiungi argomenti», scritta «già in coda» come nello schizzo. Controlli brevi 49 su 49, prove lunghe in corso su 00223f76.
