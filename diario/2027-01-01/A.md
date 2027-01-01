@@ -91,3 +91,6 @@
 
 ## 17:11Z
 - 17:11Z A: d08ea863, 191 prove, fine stimata 18:10Z. Un'ora di ritardo sulla coda.
+
+## 17:24Z
+- 17:23Z A: due rossi dei controlli brevi corretti, tetto non alzato; 223 prove lunghe in corso, fine stimata 18:20Z. E e C avvisati.
