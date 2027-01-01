@@ -37,3 +37,6 @@
 
 ## 05:50Z
 - 05:50Z D: tutto verde tranne il pulsante, già rimesso. B accetta per iscritto 1 s superato con cinque piani.
+
+## 05:54Z
+- 05:54Z D: sì, a CI verde. Aspetta l'unione di A.
