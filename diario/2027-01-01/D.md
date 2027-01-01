@@ -106,3 +106,6 @@
 ## 13:23Z
 - 13:23Z D: 22 su 30, 3 cambiate per errore. B: terzo giro e poi basta, se non passa dopo l'esame.
 - «Ricalcola» unita: 7 prove su 7 verdi finora.
+
+## 13:26Z
+- 13:26Z D: 2 sforamenti di pochi ms misurati con altre prove accanto. Giro 3 delle formule congelato (casi aa359feb, soglie 725fcaa7).
