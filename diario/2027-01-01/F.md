@@ -131,3 +131,6 @@
 
 ## 19:26Z
 - 19:25Z F: giallo, fonti e frasi corretti; prova che tocca 118 pulsanti per schermo. B l'ha riguardata e dà il link.
+
+## 19:28Z
+- 19:28Z F: il sorteggio pesca anche testi che non sono libri di studio. B restringe per categoria, D deve confermare.
