@@ -65,3 +65,7 @@
 ## 15:22Z
 - 15:22Z A: N120 in locale, 26 prove su 26. N121 diagnosi. Difetto già online: «Ferma» ferma solo il piano aperto.
 - B: ordine N123, N124, N120, N121; uscita dopo N82.
+
+## 15:38Z
+- 15:37Z A: i due difetti di N123 erano veri e già online; chiusi N123 e N124. Ora N120 e N121.
+- B: A può spingere sul suo ramo, niente CI fino alla testa finale.
