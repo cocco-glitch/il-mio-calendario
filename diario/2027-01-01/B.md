@@ -196,3 +196,6 @@
 
 ## 18:23Z
 - 18:24Z B: build di f4918f48, 9 file con meno di 12 B liberi, 4.000 firme casuali: 0 oltre il tetto (limite superiore 95% circa 0,1% a file). Script in diario/progetti/pesi_sim.py (argomenti: cartella dist, prestazioni.py).
+
+## 19:16Z
+- 19:16Z B: pagina di F aperta a 360 px e iPad; forma buona, tre difetti bloccanti (giallo che sembra nero, riquadro delle fonti vecchio, frasi rotte).
