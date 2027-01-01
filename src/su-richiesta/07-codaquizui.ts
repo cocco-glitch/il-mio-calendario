@@ -65,7 +65,7 @@ const CodaQuizUI = (() => {
     const giorno = !!(o.unita && o.unita.length), scelte = new Set(o.unita || []), esame = !!o.tutte || giorno;
     const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true }) as HTMLElement;
     const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori')) as HTMLDetailsElement;
-    let fase = 0, faseUnita = '', attesaFino = 0, hudVisto = false, fermata = false, cop = new Map<string, CopertoQuiz>();
+    let fase = 0, faseUnita = '', attesaFino = 0, hudVisto = false, fermata = false, guarda = 0, fermati: LavoroQuiz[] = [], cop = new Map<string, CopertoQuiz>();
     // 17/12 (foto dell'utente: «12 minuti», dopo 20 ancora 31 su 83): la stima viene dal ritmo vero di domande pronte, non da «5 per lotto»
     let ritmo: { t: number; p: number } | null = null;
     const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', ...(o.carte ? ['Flashcard'] : []), 'Pronti'];
@@ -73,6 +73,10 @@ const CodaQuizUI = (() => {
     const titoloLavoro = (l: LavoroQuiz) => { const id = String(l.specifica.microstep || ''); return unitaPiano.get(id)?.titolo || String(l.specifica.argomento || id || 'unità'); };
     function disegnaHud(lavori: LavoroQuiz[]): void {
       if (!esame) return;
+      // N124: fermato con una chiamata ancora in volo = sta finendo, non «In pausa»; si riguarda finché non è tornata
+      const inVolo = (l: LavoroQuiz) => l.stato === 'in_pausa' && CodaQuiz.inVolo.has(l.id), chiude = lavori.some(inVolo) || fermata && occupato;
+      clearTimeout(guarda); if (chiude && !occupato) guarda = window.setTimeout(() => { if (elenco.isConnected) void disegna(); }, 1000);
+      fermati = lavori.filter(l => daFare(l) && CodaQuiz.fermato(l)); lavori = lavori.map(l => inVolo(l) ? { ...l, stato: 'in_esecuzione' } : l);
       const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid && (!giorno || scelte.has(String(l.specifica.microstep || ''))));
       hud.hidden = !ls.length; if (giorno) stato.hidden = !hud.hidden && !/^Generazione interrotta/.test(stato.textContent || '');   // «Prepara la giornata»: a corsa avviata parla l'HUD
       if (!ls.length) return;
@@ -84,7 +88,7 @@ const CodaQuizUI = (() => {
       const nFuori = daFuori.reduce((s, id) => s + cop.get(id)!.pronte, 0), tot = nFuori + ls.reduce((s, l) => s + q(l), 0) + mancanti.reduce((s, id) => s + quotaDi(id), 0), pronte = nFuori + ls.reduce((s, l) => s + p(l), 0);
       // 06/12 (regola dell'utente): un'unità sotto il numero richiesto è «da completare», anche se salvata «completata» da una versione vecchia
       const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa' || l.stato === 'completato' && CodaQuiz.incompleta(l));
-      const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
+      const finito = !attivi.length && !chiude, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
       const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
       const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
       const fa = finito ? FASI.length - 1 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
@@ -100,7 +104,7 @@ const CodaQuizUI = (() => {
       const fermi = finito && !!pausa.length && pausa.every(l => l.stato === 'in_pausa' && !l.ultimoErrore);   // N78: fermata dall'utente, non dall'AI
       const msg = fermi ? 'In pausa: ' + pronte + ' di ' + tot + ' domande' : finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
         : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + ' unità da completare' : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
-        : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
+        : inAttesa ? 'In pausa breve' : !nomeUnita ? 'Finisco le domande iniziate' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
       const msg2 = fermi ? (pronte === 1 ? 'Resta 1 domanda già pronta' : 'Restano ' + pronte + ' domande già pronte') + ': «Riprendi» continua da qui.' : finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
         : finito && pausa.length && giorno ? (restano === 1 ? 'Ne manca 1: ' : 'Ne mancano ' + restano + ': ') + (pausa.every(l => /lotti di fila/.test(l.ultimoErrore || '')) ? 'da queste pagine non sono uscite altre domande valide.' : pausa.find(l => l.ultimoErrore)?.ultimoErrore || 'puoi riprovare.')
@@ -118,11 +122,11 @@ const CodaQuizUI = (() => {
         h('ol.fasi', { 'aria-label': 'Fasi' }, ...FASI.map((x, i) => h('li' + (i < fa ? '.fatta' : i === fa ? '.ora' : ''), i === fa ? { 'aria-current': 'step' } : null, x))),
         h('ul.unita', null, ...vista.map(([t, n]) => h('li', null, h('span.t', null, t), h('span.n', null, n))),
           righe.length > vista.length ? h('li.tenue', null, 'e altre ' + (righe.length - vista.length) + ' unità') : null),
-        !occupato && !attivi.length && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
-        !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
-        // 09/12: tutte le unità in pausa, nell'ordine del piano (prima solo la prima)
-        !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, fermi ? 'Riprendi' : 'Riprova le unità in pausa') : null,
-        attivi.length && (occupato || inAttesa) ? h('button.btn.neutro', { type: 'button', disabled: fermata, onclick: () => void fermaCoda() }, fermata ? 'Finisco le domande iniziate' : 'Ferma') : null,
+        !occupato && finito && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
+        !occupato && !inAttesa && !chiude && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
+        // 09/12: tutte le unità in pausa, nell'ordine del piano (prima solo la prima). N124: dopo «Ferma» quelle fermate, di ogni piano
+        !occupato && finito && (pausa.length || fermati.length) ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of fermati.length ? fermati : pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, fermi || fermati.length ? 'Riprendi' : 'Riprova le unità in pausa') : null,
+        chiude || attivi.length && (occupato || inAttesa) ? h('button.btn.neutro', { type: 'button', disabled: chiude, onclick: () => void fermaCoda() }, chiude ? 'Finisco le domande iniziate' : 'Ferma') : null,
         finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean) as HTMLElement[]));
     }
     const nCarte = (pid: string, ls: LavoroQuiz[]) => { const m = new Set(ls.map(l => CodaQuizQualita.mazzoUnita(pid, String(l.specifica.microstep || '')))); return Carte.carte().filter(c => !c.deleted && m.has(c.mazzo)).length; };
@@ -317,10 +321,10 @@ const CodaQuizUI = (() => {
       } catch (e) { stato.textContent = 'Generazione interrotta: ' + String(e instanceof Error ? e.message : e); }
       finally { occupato = false; await disegna(); if (!altrove) await pianifica(); }
     }
-    /** N78 «Ferma»: il lotto in volo finisce e si salva (non si butta una chiamata già pagata), gli altri lavori vanno in pausa. */
+    /** N78 «Ferma»: il lotto in volo finisce e si salva (non si butta una chiamata già pagata), tutto il resto va in pausa. N124: di ogni piano, se no la coda ripartiva da un'altra materia. */
     async function fermaCoda(): Promise<void> {
       fermata = true; clearTimeout(ripresa); attesaFino = 0;
-      for (const x of await CodaQuiz.lista(account)) if (daFare(x) && x.stato === 'in_coda' && x.specifica.pianoId === pianoScelto?.id) await CodaQuiz.pausa(account, x.id);
+      for (const x of await CodaQuiz.lista(account)) if (daFare(x)) await CodaQuiz.ferma(account, x.id);
       await disegna();
     }
     async function disegna(): Promise<void> {

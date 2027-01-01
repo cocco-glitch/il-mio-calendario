@@ -801,6 +801,8 @@ figura_silenzi 172 m
 figura_tardi_silenzi 586 m
 figura_tardi_tasti 296 m
 quiz_completa 110 m
+coda_annulla 12 m
+coda_ferma 20 m
 quiz_due_dispositivi 40 m
 n74_capitolo_vicino 30 m
 completa_sera 5 m

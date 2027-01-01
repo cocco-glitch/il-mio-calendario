@@ -55,6 +55,8 @@ interface LavoroQuiz {
   prioritaIl?: number | null;
   /** 09/12 (scelta dell'utente): giri di rigenerazione automatica già fatti (massimo AUTO_GIRI) */
   autoGiri?: number;
+  /** N124: fermato da «Ferma» (vale solo in pausa): «Riprendi» fa ripartire questi, non chi era già in pausa */
+  fermato?: number;
 }
 interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; vivo?: boolean; }
 
@@ -138,7 +140,7 @@ const CodaQuiz = (() => {
   function cambia(l: LavoroQuiz, stato: StatoLavoroQuiz, ora = Date.now()): LavoroQuiz {
     if (l.stato === stato) return { ...l };
     if (!PASSI[l.stato].includes(stato)) throw new Error('transizione non valida: ' + l.stato + ' -> ' + stato);
-    return { ...l, stato, aggiornatoIl: ora, richiestaInCorso: undefined };
+    return { ...l, stato, aggiornatoIl: ora, richiestaInCorso: undefined, fermato: undefined };
   }
   function proprietarioTab(): string {
     if (tab) return tab;
@@ -271,9 +273,12 @@ const CodaQuiz = (() => {
     });
   }
   const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
+  /** N124 «Ferma»: anche il lavoro con una chiamata in volo (il suo gruppo si salva, N123), così niente riparte a foglio o app riaperti. */
+  const ferma = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => /^in_(coda|esecuzione)$/.test(l.stato) ? { ...cambia(l, 'in_pausa', ora), fermato: ora } : { ...l });
+  const fermato = (l: LavoroQuiz): boolean => l.stato === 'in_pausa' && !!l.fermato;
   /** subito: ripresa chiesta a mano da Crea quiz, senza l'attesa lasciata dall'errore precedente. */
   // 09/12: da una pausa la finestra dei 3 lotti a vuoto e i giri automatici ripartono (prima un'unità ferma tornava in pausa dopo 1 lotto)
-  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: ora,
+  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: fermato(l) ? l.prioritaIl : ora,   // N124: dopo «Ferma» l'ordine è quello di prima
     ...(l.stato === 'in_pausa' ? { giroDa: (l.checkpoint || []).length, autoGiri: 0 } : {}) }));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
@@ -472,6 +477,9 @@ const CodaQuiz = (() => {
       tx.oncomplete = () => ok(tolto); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('rilascio lease annullato'));
     });
   }
+  /** I lavori che possono partire adesso, dal primo: la regola di `prossimo`, per chi vuole mostrarla. Pura. */
+  const inOrdine = (xs: LavoroQuiz[], ora = Date.now()): LavoroQuiz[] => xs.filter(x => x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
+    .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));   // 09/12: prima l'unità toccata
   /** Prende e marca in_esecuzione il prossimo lavoro dovuto, nella stessa transazione del controllo lease. */
   async function prossimo(account: string, proprietario = proprietarioTab(), ora = Date.now(),soloLavori?:string[]): Promise<LavoroQuiz | null> {
     const acc = accountPulito(account), d = await db();
@@ -482,9 +490,8 @@ const CodaQuiz = (() => {
         const lease = lr.result as LeaseCodaQuiz | undefined;
         if (!lease || lease.proprietario !== proprietario || lease.scadeIl <= ora) return;
         tuttiDaStore(sj, xs => {
-          const candidati = xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id)) && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
-            .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));   // 09/12: prima l'unità toccata
-          if (candidati[0]) { out = cambia(candidati[0], 'in_esecuzione', ora); sj.put(out); }
+          const primo = inOrdine(xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id))), ora)[0];
+          if (primo) { out = cambia(primo, 'in_esecuzione', ora); sj.put(out); }
         }, e => { console.warn('CodaQuiz: lettura prossimo fallita', e); tx.abort(); });
       };
       tx.oncomplete = () => ok(out); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('presa del lavoro annullata'));
@@ -529,6 +536,6 @@ const CodaQuiz = (() => {
   }
 
   return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano,
-    coperti, quantitaPer, amplia, basta, senza, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    coperti, quantitaPer, amplia, basta, senza, lista, pausa, ferma, fermato, inOrdine, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, inVolo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
