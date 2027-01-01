@@ -200,3 +200,6 @@
 
 ## 20:10Z
 - 20:10Z D: NO a be3c1073. Un solo record pretest con chiave non testo fa cadere la scala di tutti gli argomenti. Cura a G. D dichiara di non averlo provato prima del sì.
+
+## 20:41Z
+- 20:41Z D: banchi pronti e rossi sulla versione vecchia, aspetta 2bcf17f7. Categorie a F.
