@@ -54,3 +54,6 @@
 ## 09:48Z
 - UTENTE: «molto bene» riguardava le figure.
 - 09:48Z CI di 557494a5: rosso il gruppo 5/6.
+
+## 09:48Z
+- 09:50Z B: causa letta. Non si abbassa la soglia, si aggiungono casi.
