@@ -48,3 +48,6 @@
 
 ## 19:53Z
 - 19:52Z E: c052f506 in locale, foto pronte. B alza due tetti e chiede le scritte esatte prima di portarle all'utente.
+
+## 20:30Z
+- 20:30Z E: 214 prove su 214. B lancia la CI completa e chiede la prova coi dati rovinati.
