@@ -43,3 +43,6 @@
 
 ## 06:46Z
 - 06:46Z D: sì a 6225d8d5. Trovato un «Annulla» che non tiene, raro e già online: N110.
+
+## 09:31Z
+- 09:31Z D: sito e app dentro Claude identici al codice approvato. N96 in verifica.
