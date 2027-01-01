@@ -20,3 +20,6 @@
 
 ## 09:56Z
 - 09:56Z F: 68889a33 nei controlli. B chiede all'utente il permesso per il ramo.
+
+## 10:42Z
+- 10:41Z F: 159 ok. B ha fermato la spinta: dentro c'era anche lo schizzo della bussola, non coperto dal permesso.
