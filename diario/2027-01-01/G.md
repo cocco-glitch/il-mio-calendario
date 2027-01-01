@@ -28,3 +28,6 @@
 
 ## 17:36Z
 - 17:36Z G: 0 richieste a vuoto; cura di 8 byte in meno. B: nuova voce N129, i quiz dell'app non dicono il livello delle domande.
+
+## 17:48Z
+- 17:48Z G: 37a5f128. Due ritocchi prima del controllo completo.
