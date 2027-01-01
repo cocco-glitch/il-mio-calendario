@@ -40,3 +40,6 @@
 
 ## 05:54Z
 - 05:54Z D: sì, a CI verde. Aspetta l'unione di A.
+
+## 06:46Z
+- 06:46Z D: sì a 6225d8d5. Trovato un «Annulla» che non tiene, raro e già online: N110.
