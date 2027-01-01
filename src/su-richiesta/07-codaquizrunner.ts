@@ -152,7 +152,8 @@ const CodaQuizRunner = (() => {
     try { b = await v.scarica(); }
     catch (e) {
       await caricaFontiDrive();
-      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
+      // N121: `scarico` = il PDF non è arrivato: chi prepara più piani lo distingue da un PDF che c'è e non si legge
+      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e).catch(x => { throw Object.assign(x instanceof Error ? x : new Error(String(x)), { scarico: true }); })).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
       return { id: v.id, nome, versione: 'sha256:' + sha256Hex(pagine.map(x => x.testo).join('\n')), pagine };
     }
     return documento(b, nome, v.id);

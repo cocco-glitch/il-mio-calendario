@@ -136,7 +136,7 @@ const CodaQuiz = (() => {
       if (q.pagine0 && q.pagine0[0] >= 1 && q.pagine0[1] >= q.pagine0[0]) { mirato.pagineDa = Math.floor(q.pagine0[0]); mirato.pagineA = Math.floor(q.pagine0[1]); }
       if (q.fileId) mirato.fileId = String(q.fileId); if (q.nomeFile) mirato.fileNome = String(q.nomeFile);
       if (Number(q.livello) >= 3) mirato.livello = Math.min(4, Math.floor(Number(q.livello)));   // allineamento U-082
-      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora + i, input);   // U-033: +i = ordine del piano (prima: stesso istante, ordine casuale per id)
+      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, q.creatoIl || ora + i, input);   // U-033: +i = ordine del piano (prima: stesso istante, ordine casuale per id)
     });
   }
   function cambia(l: LavoroQuiz, stato: StatoLavoroQuiz, ora = Date.now()): LavoroQuiz {
