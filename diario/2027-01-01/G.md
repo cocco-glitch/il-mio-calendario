@@ -57,3 +57,6 @@
 - norm (01-util), unitaVoce, pianoVivo, infoMateria (07-studio), pdfDelLibro (07-extra), vivi (07-legami), calcola (07-materiali): coi dati sani identiche secondo la lettura di G, misura a D.
 - Nessuna scrive. Quiz e lezioni saltati lasciano una riga nel registro; libro, appunto, mappa e prova a freddo rovinati no.
 - Patch del pre-push mandata a C.
+
+## 20:49Z
+- 20:49Z G: proposta scritta, nessun codice. B la porta all'utente dopo l'uscita della scala.
