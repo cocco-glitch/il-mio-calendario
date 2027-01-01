@@ -164,3 +164,6 @@
 
 ## 17:16Z
 - 17:15Z D: regole v3 ce207cad…, 15 lezioni più 8 riserve, prima di ogni chiamata.
+
+## 17:18Z
+- 17:17Z D: N92 2b7c4b8b…, N94 36612eb7…. Quiz e scala escono separati.
