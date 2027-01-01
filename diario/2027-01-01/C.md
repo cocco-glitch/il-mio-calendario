@@ -31,3 +31,6 @@
 
 ## 03:10Z
 - 03:09Z C: 192 prove verdi. CI e D al lavoro.
+
+## 03:53Z
+- 03:53Z C: e7aa9f9f, non spinta. Manca dire le prove accorciate e il giudizio di D sui tempi.
