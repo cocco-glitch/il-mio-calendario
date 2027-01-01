@@ -61,3 +61,6 @@
 
 ## 10:35Z
 - 10:36Z bf824862, confermate da B: 2 piani mediana entro +25% e mai oltre 4,0 s; 5 piani mediana entro +25% e massimo entro +10% di quello online nello stesso giro.
+
+## 11:01Z
+- 11:01Z D: mascotte_novita rossa per 13 righe nella sua unione; in a1408a0a sono 12. Fonti N79: Wikibooks.
