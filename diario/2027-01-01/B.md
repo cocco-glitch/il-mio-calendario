@@ -165,3 +165,6 @@
 
 ## 17:28Z
 - 17:28Z D propone «quando si può fare» nella riga di «Inizia»: senza, in un caso è falsa.
+
+## 17:30Z
+- B: N128 spostata prima di N93.a, così le note restano sotto la loro voce.
