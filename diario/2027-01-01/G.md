@@ -46,3 +46,6 @@
 
 ## 19:02Z
 - 19:02Z G: 226 prove su 232 verdi, GitHub verso le 19:25Z. Il ritardo viene dal numero di prove, non da un blocco.
+
+## 20:21Z
+- 20:21Z G ferma d90bcc6e2 e rifà: cura di pretest.k compresa, 16.770 casi un campo alla volta.
