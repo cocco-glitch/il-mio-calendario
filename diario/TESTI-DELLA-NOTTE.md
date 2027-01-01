@@ -85,3 +85,6 @@
 - «Prepara la giornata»: scegli più materie insieme e le prepari in una volta sola. Se un libro non si scarica, le altre materie vanno avanti.
 - «Coda dei quiz: «Ferma» ferma tutte le materie e le domande già pronte restano. Nel layout nuovo vedi tutti gli argomenti: toccane uno per farlo prima, metterlo in pausa o toglierlo.»
 - Guida «codaquiz» e «giornatascelta», schermate delle due pagine di foto, Archivio collegato alla coda nuova.
+
+## Notte 1→2/1/2027 (decisi da B, da far approvare; niente è online)
+- N128, «Scegli tu gli argomenti», menu «Ripassi», solo se i piani hanno tagli diversi: «Com’è in ogni piano»; sotto «Biologia: un ripasso per argomento. Fisica: con tutti i ripassi.»

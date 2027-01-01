@@ -109,3 +109,6 @@
 
 ## 19:18Z
 - 19:18Z A: niente token senza un tocco; la spunta si toglie a mano. Avviso dato all'utente.
+
+## 22:00Z
+- 22:00Z A: un solo numero per tutti i piani, anche in «Conferma». B: sì alla voce «Com’è in ogni piano», in locale; testi all'utente domattina.
