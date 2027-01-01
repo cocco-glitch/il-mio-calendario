@@ -179,3 +179,6 @@
 
 ## 17:36Z
 - 17:36Z D: nei quiz dell'app L3 e L4 aprono le stesse domande; propone di scriverlo.
+
+## 17:44Z
+- 17:43Z D: possibile conflitto con la quota Groq dell'app. B chiede all'utente, zero chiamate intanto.
