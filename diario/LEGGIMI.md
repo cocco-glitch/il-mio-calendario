@@ -23,6 +23,14 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - Chi trova un problema lo manda a B con: a quale numero si lega, gravità, caso minimo. B lo innesta nello stesso momento.
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
+## ⭐ Notte 1/1/2027 (utente, 1/1 00:52Z)
+Parole dell'utente: «bene attiviamo overnight solito assetto». Valgono le otto regole della notte 25→26/12 e i confini qui sotto:
+1. **Messa online**, solo B, una alla volta: prima N93 «Scegli tu gli argomenti» (4ab01806 + N101), poi N91 + N95 (64665b15 unita sopra N93, hash nuovo). Ognuna SOLO con CI tutta verde su quel commit, sì di D su quel commit (aggiornamento dall'online compreso), pacchetto identico, app dentro Claude dopo main. Un NO di D o un rosso non spiegato ferma tutto e si dice al mattino.
+2. **Restano fuori, serve l'utente:** N92 scala L1-L4 (prova sull'iPad e testi), N85 figure grandi e N90 unita a lei (prova sull'iPad), N79 (giro vero dalle 11:40Z), N94 (schizzo), tutto ciò che è dopo l'11/01. Nessuna chiamata vera a Claude.
+3. **Drive:** solo B, mai cancellare, copia prima.
+4. Testi nuovi: brevi, li decide B, elencati in TESTI-DELLA-NOTTE.md.
+5. Ogni sessione manda a B una riga «DIARIO <ruolo> <tipo>: testo» a ogni passo e legge il diario prima di cominciare.
+
 ## ⭐ Notte 26→27/12/2026 (utente, 26/12 22:50Z)
 Parole dell'utente: «si da adesso overnight mode con il solito assetto nessuna conferma da parte mia e libero arbitrio su alzare tetti e modifiche drive con il backup per quelle rischiose».
 Valgono le otto regole della notte 25→26/12 qui sotto, con questi confini:
