@@ -149,3 +149,6 @@
 
 ## 21:04Z
 - 21:05Z F: 4ae84fef; 12 su 20 italiani, 13 su 20 inglesi. Il criterio che manca di più sono i termini riconosciuti (14 su 15).
+
+## 21:15Z
+- 21:14Z F: patch provata su un albero ricostruito, salvata. Piano per il riconoscimento dei termini.
