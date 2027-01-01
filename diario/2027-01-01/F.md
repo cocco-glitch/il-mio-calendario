@@ -155,3 +155,7 @@
 
 ## 21:28Z
 - 21:27Z F: pagina e212; comincia la diagnosi sui termini, tetto 250.000 token.
+
+## 21:58Z
+- 21:40Z F: diagnosi chiusa, terza copia salvata e verificata.
+- 21:56Z E: 2a4d14a9 su GitHub, 230 su 230; CI 53205673821.
