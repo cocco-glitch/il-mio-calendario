@@ -124,3 +124,6 @@
 ## 15:24Z
 - UTENTE: «perfette falle e lascia opzionale la scelta del numero di domande in base al tempo».
 - B: A aggiunge «In base al tempo» a «Quante domande»; E scrive la vista della coda; D aggiorna le soglie.
+
+## 15:57Z
+- 15:55Z b72aa4e1; CI 53162080205, fine prevista 16:40–16:45Z. Uscita già autorizzata dall'utente.
