@@ -35,3 +35,6 @@
 
 ## 04:38Z
 - 04:38Z CI tutta verde su 1afd12cb, sì di D. Online resta 549474a8 fino al sì dell'utente.
+
+## 06:30Z
+- CI tutta verde. Resta l'unione: CI e D.
