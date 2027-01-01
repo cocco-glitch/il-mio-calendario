@@ -539,6 +539,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - **03:39Z A: candidato 1afd12cb**, app identica a b1111d97, chat_wind uguale a quella di C. Pre-push fino alle ~04:00Z, poi CI automatica.
   - **03:58Z A: 1afd12cb SU GITHUB, pre-push verde (1.134 s).** CI in partenza; D conferma dal diff.
   - **04:02Z D: SÌ a 1afd12cb** se la CI 53085428738 è tutta verde: app identica a b1111d97 (398 file), aggiornamento dall'online 2 su 2. Resta solo il sì dell'utente. Pacchetto e script pronti (pubN91, uscita_n91.sh).
+  - **04:38Z CI 53085428738 su 1afd12cb TUTTA VERDE**, WebKit compreso. CANDIDATO DEL MATTINO PRONTO: manca solo il sì dell'utente. Di notte niente main e niente pubblicazione.
   - 01:58Z D: aggiornamento dall'online a 64665b15 superato 20 su 20 (4 condizioni per 5 giri), 0 record persi, controprova rossa. Quindi **64665b15 è già pubblicabile col sì dell'utente**; la testa di A con la riga NOVITÀ e la correzione della chat è preferita se arriva verde.
   - 00:54Z A: banco dei dati rovinati ora prova del repo, test/n91_record_rovinati.py (754 casi, 10 s), in locale. Unisce sopra 4ab01806 appena è su GitHub.
   - 23:54Z CI 53053998191 su b95d9baa: 9 verdi, 1 rosso nel gruppo 5, chat_wind W18 (chat di Wind, finestra rimasta indietro), estraneo a N91. Vedi N101.
