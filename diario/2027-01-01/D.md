@@ -206,3 +206,6 @@
 
 ## 21:08Z
 - 21:07Z D: sì a 2bcf17f7 se la CI è tutta verde. B: uscita avviata, parte da sola solo così.
+
+## 21:08Z
+- 21:08Z D: sha f0672abb4b93f3090db5a39242242c18eea1e461c2bca6f853870df7dec27fb7; le altre soglie dei quiz restano. B: mandate a D le scritte approvate.
