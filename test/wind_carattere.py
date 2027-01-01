@@ -121,7 +121,7 @@ with sync_playwright() as pw:
            ('fisiologia IT numero inventato', 'Il potenziale di riposo vale circa -70 mV.', 'A riposo vale −90 mV [p. 41].', 'numeri non nelle pagine: −90'),
            ('economia EN decimali e ordinali', 'GDP grew by 2.5% in 2019, after the 2008 crisis.',
             'The thing that matters: 1° GDP grew 2,5% in 2019 [p. 7].\n\nTi serve sapere (non dal libro): GDP means gross domestic product.', ''),
-           ('psicologia EN numeri in lettere nelle pagine', 'The pump transports three sodium ions out of the cell for every two potassium ions.',
+           ('psicologia EN numeri in lettere nelle pagine', 'At each turn the pump pushes three sodium ions outside and pulls two potassium ions back in.',
             'The pump: 3 Na+ out, 2 K+ in [p. 77].', ''),
            ('economia IT numeri in lettere nelle pagine', 'La spesa pubblica era circa dieci per cento del PIL, venti anni dopo il doppio.', 'Circa il 10% del PIL; 20 anni dopo il doppio [p. 12].', ''),
            ('economia EN paragrafo senza pagina', 'GDP grew by 2.5% in 2019.', 'GDP grew 2.5% in 2019 [p. 7].\n\nThat is a lot of growth for one year.', '1 paragrafi senza pagina')]

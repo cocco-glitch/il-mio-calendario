@@ -76,12 +76,46 @@ t('manuale (N78): al massimo 200 domande per argomento, detto, e arrotondamento 
   eq(mappa(a), mappa(b), 'stessa quota per ID anche cambiando ordine');
   vero(a.perMicrostep.every(x => x.quantita >= 1) && /200|massimo/i.test(a.avvisi.join(' ')), JSON.stringify(a));
 });
-t('auto: il tempo insufficiente riduce la copertura e lo dichiara', () => {
-  const r = PQ.calcola({ modalita: 'auto', intensita: 3, microstep: [
-    { id: '3.3.1', pagine: 30, concetti: 12, applicazioni: 5, densita: 5, livelliRichiesti: 4, minutiDisponibili: 6, priorita: true },
-  ] });
-  eq([r.totale, r.perMicrostep[0].quantita], [3, 3]);
-  vero(/tempo|minuti|copertura ridotta/i.test(r.avvisi.concat(r.perMicrostep[0].motivi).join(' ')), JSON.stringify(r));
+t('auto (N120): i minuti del piano non cambiano il numero, l’intensità sì; nessun avviso sul tempo', () => {
+  for (const u of [{ pagine: 30, concetti: 12, applicazioni: 5, densita: 5, livelliRichiesti: 4, priorita: true }, { pagine: 6, concetti: 3, densita: 3, livelliRichiesti: 3 }, { pagine: 2 }]) {
+    const q = (i, min) => PQ.calcola({ modalita: 'auto', intensita: i, microstep: [{ id: 'x', ...u, ...(min ? { minutiDisponibili: min } : {}) }] });
+    for (const i of [1, 2, 3]) for (const min of [1, 6, 30, 60, 900]) eq(q(i, min), q(i), i + ' a ' + min + ' minuti');
+    vero(q(1, 6).totale < q(2, 6).totale && q(2, 6).totale < q(3, 6).totale, 'Poche < Normale < Tante anche con 6 minuti');
+  }
+});
+t('auto (N120): chi era pronto col numero ridotto di prima resta pronto; il numero pieno solo se manca qualcosa, se già chiesto o con «Tante»', () => {
+  const u = { id: 'x', pagine: 20, concetti: 3, densita: 3, livelliRichiesti: 4, minutiDisponibili: 30 }, q = (i, pronte, chieste) => PQ.calcola({ modalita: 'auto', intensita: i, microstep: [u], gia: new Map([['x', { pronte, chieste }]]) }).totale;
+  const pieno = PQ.calcola({ modalita: 'auto', intensita: 2, microstep: [u] }).totale; eq(pieno, 22);
+  eq([q(2, 15), q(2, 15, 15), q(1, 15), q(2, 18)], [15, 15, 15, 15], 'pronto con 15 (una ogni 2 minuti)');
+  eq([q(2, 0), q(2, 14), q(2, 14, 15)], [22, 22, 22], 'da fare o incompleto: numero pieno');
+  eq([q(2, 20, 22), q(2, 20, 26), q(2, 16, 18), q(2, 18, 18)], [22, 22, 22, 18], 'generato col numero nuovo e fermo a metà: resta da completare');
+  eq(q(3, 15), 26, '«Tante» è la scelta di aggiungerne');
+  eq(PQ.calcola({ modalita: 'auto', intensita: 2, microstep: [{ ...u, minutiDisponibili: undefined }], gia: new Map([['x', { pronte: 15 }]]) }).totale, 22, 'senza minuti nessun numero di prima');
+  eq(PQ.calcola({ modalita: 'auto', intensita: 2, microstep: [{ ...u, minutiDisponibili: 90 }], gia: new Map([['x', { pronte: 15 }]]) }).totale, 22, 'non era ridotto: 15 su 22 era già da completare');
+  // «Ricalcola» gli dà più minuti: resta pronto, per i minuti di prima; da fare, riceve il numero pieno
+  const r = (i, pronte) => PQ.calcola({ modalita: 'auto', intensita: i, microstep: [{ ...u, minutiDisponibili: 90, minutiPrima: 30 }], ...(pronte ? { gia: new Map([['x', { pronte }]]) } : {}) }).totale;
+  eq([r(2, 15), r(4, 15), r(2, 14), r(2), r(3, 15)], [15, 15, 22, 22, 26]);
+});
+t('piano AI (N120): i minuti di prima vengono dal piano com’è, senza un dato in più: ritmo misurato, ricalcolo, argomento uscito dal calendario', () => {
+  const p = (ritmo, min) => ({ id: 'ai-x', ritmo, unita: [{ uid: 'A', titolo: 'A', pagine: [1, 20], concettiChiave: ['a'], minutiBase: 30 }], giorni: [{ data: '2026-11-02', voci: min ? [{ uid: 'A', min }] : [] }] });
+  const q = (x, pronte) => PQ.calcola({ modalita: 'auto', intensita: 2, microstep: PQ.daPianoAI(x).map(u => u.micro), gia: new Map([['A', { pronte }]]) }).totale, pieno = q(p(), 0);
+  vero(pieno === 15, 'premessa: il necessario è ' + pieno); const corto = p(undefined, 20);   // obiettivo basso: 20 minuti su 30
+  eq([q(corto, 10), q(p(1.5, 30), 10), q(p(1.5, 30), 9), q({ ...p(), unita: [{ ...p().unita[0], minutiBase: 20 }] }, 10)], [10, 10, 15, 10]);
+});
+t('più piani (N121): una fila sola per data, a turno, ogni piano nel suo ordine, nessuno dietro più di 10 argomenti degli altri', () => {
+  const L = (k, n, d) => Array.from({ length: n }, (_, i) => ({ k: k + i, data: d(i) })), g = n => '2027-01-' + String(n).padStart(2, '0');
+  eq(PQ.intreccia([L('a', 3, () => g(1)), L('b', 3, () => g(1))]).map(x => x.k), ['a0', 'b0', 'a1', 'b1', 'a2', 'b2']); eq(PQ.intreccia([L('a', 2, i => g(5 + i)), L('b', 2, i => g(1 + i))]).map(x => x.k), ['b0', 'b1', 'a0', 'a1']);
+  eq(PQ.intreccia([L('a', 1, () => ''), L('b', 1, () => g(9))]).map(x => x.k), ['b0', 'a0']);   // senza data: in fondo
+  let s = 7; const r = n => (s = s * 16807 % 2147483647) % n;
+  for (let giro = 0; giro < 300; giro++) { const P = Array.from({ length: 2 + r(2) }, (_, k) => { let d = 1 + r(20); return L('abc'[k], 1 + r(25), () => g(Math.min(31, d += r(2)))); }), F = PQ.intreccia(P);
+    P.forEach((l, k) => { eq(F.filter(x => x.k[0] === 'abc'[k]), l); let u = -1; F.forEach((x, i) => { if (x.k[0] === 'abc'[k]) { vero(i - u - 1 <= 10, 'attesa ' + (i - u - 1)); u = i; } }); }); }
+});
+t('auto (N120): «In base al tempo» = «Normale», al massimo una domanda ogni 2 minuti del piano; senza minuti è «Normale»', () => {
+  for (const u of [{ pagine: 30, concetti: 12, densita: 5, livelliRichiesti: 4, priorita: true }, { pagine: 6, concetti: 3, livelliRichiesti: 3 }, { pagine: 900 }, { pagine: 2 }]) {
+    const q = (i, min) => PQ.calcola({ modalita: 'auto', intensita: i, microstep: [{ id: 'x', ...u, ...(min ? { minutiDisponibili: min } : {}) }] });
+    for (const min of [1, 7, 30, 900]) eq(q(4, min).totale, Math.min(q(2).totale, Math.max(1, Math.floor(min / 2))), min + ' minuti'); eq(q(4), q(2));
+  }
+  vero(/30 minuti/.test(PQ.calcola({ modalita: 'auto', intensita: 4, microstep: [{ id: 'x', pagine: 60, minutiDisponibili: 30 }] }).perMicrostep[0].motivi.join()), 'dice perché');
 });
 t('auto (N78): nessun tetto sul totale, ogni argomento ha il suo necessario qualunque sia il numero di argomenti; 200 solo per il singolo', () => {
   const uno = { pagine: 24, concetti: 10, livelliRichiesti: 3 }, solo = PQ.calcola({ modalita: 'auto', intensita: 2, microstep: [{ id: 'x', ...uno }] }).totale;
@@ -92,29 +126,22 @@ t('auto (N78): nessun tetto sul totale, ogni argomento ha il suo necessario qual
   const g = PQ.calcola({ modalita: 'auto', intensita: 3, microstep: [{ id: 'enorme', pagine: 900, densita: 5 }, { id: 'c' }] });
   vero(g.perMicrostep[0].quantita === 200 && /Limite di 200/.test(g.perMicrostep[0].motivi.join(' ')) && g.perMicrostep[1].quantita > 0, JSON.stringify(g));
 });
-t('adapter UnitaAI: traduce solo segnali di copertura e lascia il tempo disponibile esplicito', () => {
-  const unita = [{ uid: '3.3.1', titolo: 'Membrane', prereq: [], densita: 3, minutiBase: 120,
+const daPiano = (unita, voci = []) => PQ.daPianoAI({ unita, giorni: [{ data: '2026-11-02', voci }] }).map(x => x.micro);   // N121: la sola strada dell'app dall'argomento alla quantità (daUnitaAI e daPianoV1 non le usava nessuno)
+t('unità del piano → quantità: traduce solo segnali di copertura, i minuti restano un’informazione', () => {
+  const unita = [{ uid: '3.3.1', titolo: 'Membrane', prereq: [], densita: 3, minutiBase: 120, applicazioni: 2,
     pagine: [41, 44], concettiChiave: ['diffusione', 'osmosi', 'canali', 'pompe'], priorita: true }];
-  const prima = JSON.stringify(unita);
-  const micro = PQ.daUnitaAI(unita, { applicazioni: { '3.3.1': 2 }, livelliRichiesti: { '3.3.1': 4 }, minutiDisponibili: { '3.3.1': 20 } });
+  const prima = JSON.stringify(unita), micro = daPiano(unita, [{ uid: '3.3.1', min: 20, livelloCognitivo: 4 }]);
   eq(micro, [{ id: '3.3.1', pagine: 4, concetti: 4, applicazioni: 2, densita: 3, livelliRichiesti: 4, minutiDisponibili: 20, priorita: true,
-    argomento: 'Membrane · diffusione · osmosi · canali · pompe', pagine0: [41, 44] }]);
+    argomento: 'Membrane · diffusione · osmosi · canali · pompe', pagine0: [41, 44], minutiPrima: 20 }]);
   eq(JSON.stringify(unita), prima, 'UnitaAI immutate');
   const r = PQ.calcola({ modalita: 'auto', intensita: 2, microstep: micro });
-  eq(r.perMicrostep[0].quantita, 10, '20 minuti disponibili limitano a 10, non minutiBase=120');
+  eq(r.perMicrostep[0].quantita, PQ.calcola({ modalita: 'auto', intensita: 2, microstep: [{ ...micro[0], minutiDisponibili: undefined }] }).totale, 'N120: i 20 minuti restano un’informazione');
   vero(/pagine|concetti|applicazioni|densit|livelli|priorit/i.test(r.perMicrostep[0].motivi.join(' ')), JSON.stringify(r));
 });
-t('adapter PianoV1: deduplica i microstep e non trasforma le schede storiche in quantità', () => {
-  const unita = [{ uid: '3.3.1', titolo: 'Membrane', prereq: [], densita: 4, minutiBase: 60, pagine: [10, 12], concettiChiave: ['a', 'b'], priorita: false }];
-  const piano = schede => ({ avvisi: [], blocchi: [{ codice: '3.3', titolo: 'Membrane', copre: [
-    { schede, micro: ['3.3.1', '3.3.2'] }, { schede: [99], micro: ['3.3.1'] },
-  ] }] });
-  const a = PQ.daPianoV1(piano([1]), unita, { applicazioni: { '3.3.2': 1 } });
-  const b = PQ.daPianoV1(piano(Array.from({ length: 18 }, (_, i) => i + 1)), unita, { applicazioni: { '3.3.2': 1 } });
-  eq(a, [{ id: '3.3.1', pagine: 3, concetti: 2, densita: 4, priorita: false, argomento: 'Membrane · a · b', pagine0: [10, 12] }, { id: '3.3.2', applicazioni: 1 }]);
-  eq(b, a, '1 o 18 schede storiche non cambiano la copertura richiesta');
-  const calcola = microstep => PQ.calcola({ modalita: 'auto', intensita: 2, microstep });
-  eq(calcola(a), calcola(b), 'stesso PianoV1 logico → stessa quantità totale');
+t('unità del piano → quantità: un argomento una volta sola, e quante sessioni ha in calendario non cambia le domande', () => {
+  const unita = [{ uid: '3.3.1', titolo: 'Membrane', prereq: [], densita: 4, minutiBase: 60, pagine: [10, 12], concettiChiave: ['a', 'b'], priorita: false }, { uid: '3.3.2', titolo: 'Trasporto', prereq: [], applicazioni: 1 }];
+  const calcola = n => PQ.calcola({ modalita: 'auto', intensita: 2, microstep: daPiano(unita, Array.from({ length: n }, () => ({ uid: '3.3.1', min: 10 }))) });
+  eq(calcola(1).perMicrostep.map(x => x.id), ['3.3.1', '3.3.2']); eq(calcola(18), calcola(1), '1 o 18 sessioni, stessa quantità');
 });
 t('A1 piano AI → coda: unità in ordine di calendario con minuti reali, livello massimo e pagine; ripassi e buffer esclusi', () => {
   const u = (uid, titolo, pagine, densita, extra = {}) => ({ uid, titolo, prereq: [], densita, minutiBase: 999, fileId: 'F1', nomeFile: 'libro.pdf', pagine, concettiChiave: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'], ...extra });
@@ -156,10 +183,10 @@ t('A1 quantità: le pagine pesano davvero e la densità scala il contenuto (intr
   const b = q([{ id: 'leggero', pagine: 12, concetti: 4, densita: 1 }, { id: 'denso', pagine: 12, concetti: 4, densita: 5 }]);
   vero(b.denso >= 2 * b.leggero - 4, 'densità come fattore: ' + JSON.stringify(b));
 });
-t('A2 applicazioni: quelle stimate sull\'unità del piano arrivano alla quantità; il segnale esplicito dell\'adapter resta prioritario', () => {
+t('A2 applicazioni: quelle stimate sull\'unità del piano arrivano alla quantità', () => {
   const base = { titolo: 'Esercizi', prereq: [], densita: 3, minutiBase: 60, pagine: [10, 15], concettiChiave: [] };
-  const [con, senza, esplicito] = PQ.daUnitaAI([{ ...base, uid: 'E', applicazioni: 3 }, { ...base, uid: 'T' }, { ...base, uid: 'X', applicazioni: 3 }], { applicazioni: { X: 1 } });
-  eq([con.applicazioni, senza.applicazioni, esplicito.applicazioni], [3, undefined, 1], 'segnali');
+  const [con, senza] = daPiano([{ ...base, uid: 'E', applicazioni: 3 }, { ...base, uid: 'T' }]);
+  eq([con.applicazioni, senza.applicazioni], [3, undefined], 'segnali');
   const q = Object.fromEntries(PQ.calcola({ modalita: 'auto', intensita: 2, microstep: [con, senza] }).perMicrostep.map(x => [x.id, x.quantita]));
   vero(q.E >= q.T + 6, 'le applicazioni pesano: ' + JSON.stringify(q));
 });

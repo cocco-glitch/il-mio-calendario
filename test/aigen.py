@@ -49,10 +49,10 @@ try:
         assert pg.evaluate("AIGen.proposte().length") == 3
         # allineamento U-212 (08/12): la citazione resta solo se è nel testo della scheda, nella sua lingua; tradotta → tolta con avviso
         assert pg.evaluate("AIGen.proposte().every(p => p.campi.cit.length === 0 && /citazione non è nel testo/.test(p.avviso || ''))"), pg.evaluate("AIGen.proposte().map(p => [p.campi.cit, p.avviso])")
-        EN = "«The amplitude is the distance between the resting position and the maximum displacement of the wave.» (Fisica p. 3)"
-        assert pg.evaluate("t => AIGenDomande.verbatim('the resting position and the maximum displacement', t)", EN) == 'the resting position and the maximum displacement'
-        assert pg.evaluate("t => AIGenDomande.verbatim(\"L'ampiezza è la distanza tra la posizione di riposo e lo spostamento massimo dell'onda.\", t)", EN) is None
-        assert pg.evaluate("t => AIGenDomande.verbatim('The amplitude is the distance between the resting position and the maximum displacement', t)", EN).startswith('The amplitude')
+        EN = "«A glacier is a thick body of ice that creeps downhill under its own weight for many centuries.» (Geografia p. 3)"
+        assert pg.evaluate("t => AIGenDomande.verbatim('a thick body of ice that creeps downhill', t)", EN) == 'a thick body of ice that creeps downhill'
+        assert pg.evaluate("t => AIGenDomande.verbatim(\"Il ghiacciaio è una spessa massa di ghiaccio che scende lentamente sotto il proprio peso per molti secoli.\", t)", EN) is None
+        assert pg.evaluate("t => AIGenDomande.verbatim('A glacier is a thick body of ice that creeps downhill under its own weight', t)", EN).startswith('A glacier')
         # coda: approva una, scarta una, modifica una
         pg.evaluate("AIGen.coda()"); pg.wait_for_selector('.aig-voce')
         assert pg.locator('.aig-voce').count() == 3

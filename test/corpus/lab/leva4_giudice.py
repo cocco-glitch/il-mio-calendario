@@ -19,6 +19,8 @@ Uso: python3 test/corpus/lab/leva4_giudice.py prepara | calcola    (uscite in te
 Esito 13/12: nuove 6/40 = 15% [7–29], italiano 40%; controlli 6/12 = 50%, accordo 10/12 → NON regge (scheda, seconda parte)."""
 import json, os, re, sys, random, hashlib, math, collections
 QUI = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(QUI, '..', '..', 'artifacts', 'lab'); G = os.path.join(A, 'leva4-giudice')
+sys.path.insert(0, os.path.join(QUI, '..'))
+from divieto import controlla
 jl = lambda f: [json.loads(l) for l in open(f, encoding='utf-8') if l.strip()]
 sp = lambda s: re.sub(r'\s+', ' ', s or '').strip()
 
@@ -36,6 +38,7 @@ def wilson(k, n, z=1.96):
     return (100 * p, 100 * (c - m), 100 * (c + m))
 
 def prepara():
+    controlla([{'libro': l} for l in ('farmacologia', 'fisica')])   # il lotto, con gli estratti, lo legge un giudice
     rnd = random.Random(20261213); os.makedirs(G, exist_ok=True)
     unita = {u['id']: u for u in jl(os.path.join(A, 'leva4-unita.jsonl'))}
     testi = {}

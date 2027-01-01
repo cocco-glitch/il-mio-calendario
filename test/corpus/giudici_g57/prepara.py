@@ -4,6 +4,8 @@ Lotti di unità consecutive (al massimo --per-lotto unità), con le pagine delle
 Uso: python3 test/corpus/giudici_g57/prepara.py CARTELLA libro=coda-….json [libro=coda-….json] [--pronte 75] [--per-lotto 5]"""
 import json, random, hashlib, os, re, sys, argparse
 QUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(QUI, '..'))
+from divieto import controlla
 A = os.path.join(QUI, '..', '..', 'artifacts') + '/'
 ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('giri', nargs='+'); ap.add_argument('--pronte', type=int, default=75); ap.add_argument('--per-lotto', type=int, default=5)
 a = ap.parse_args(); OUT = a.out.rstrip('/') + '/'; os.makedirs(OUT, exist_ok=True)
@@ -20,7 +22,7 @@ def risposta_da_citazione(q, cit):
     return None
 chiave = {}
 for g in a.giri:
-    libro, f = g.split('=', 1); d = json.load(open(A + f)); unita = {u['argomento']: u for u in d['fonti']}
+    libro, f = g.split('=', 1); d = json.load(open(A + f)); controlla({'libro': libro, **{k: d[k] for k in ('fonte', 'fonti') if k in d}}); unita = {u['argomento']: u for u in d['fonti']}
     pronte, sospese = [], []
     for l in d['lavori']:
         for tipo, xs in (('pronta', l.get('risultati') or []), ('sospesa', l.get('sospese') or [])):

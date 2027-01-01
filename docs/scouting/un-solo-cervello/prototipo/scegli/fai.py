@@ -1,0 +1,7 @@
+"""Mette insieme lo schizzo in un file solo: python3 fai.py → scegli.html"""
+import base64, os
+Q = os.path.dirname(os.path.abspath(__file__)); L = lambda f: open(os.path.join(Q, f), encoding='utf-8').read()
+car = ''.join('@font-face{font-family:%s;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s)}' % (n, p, base64.b64encode(open(os.path.join(Q, '..', 'pezzi', f), 'rb').read()).decode()) for n, p, f in [('A', w, 'atkinson-hyperlegible-next-latin-%d-normal.woff2' % w) for w in (400, 500, 600)] + [('N', 500, 'newsreader-latin-500-normal.woff2')])
+cerca = 'Schizzo da toccare di un’app di studio, con dati inventati: scegliere a mano gli argomenti da tenere nel piano negli ultimi giorni prima dell’esame. Ore al giorno, divisione fra due materie, capitoli e argomenti con la spunta, conto delle ore sempre in vista e tre elenchi coi nomi prima di confermare. Tema chiaro e scuro. Non salva niente.'
+prova = '<aside class="prova" aria-label="Comandi dello schizzo"><p>Questi comandi sono dello schizzo, non dell’app. I dati sono inventati.</p><div id="casi"></div></aside>'
+open(os.path.join(Q, 'scegli.html'), 'w', encoding='utf-8').write('<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scegli tu gli argomenti</title><meta name="claude:search" content="' + cerca + '"><style>' + car + L('scegli.css') + '</style></head><body><div id="app"></div>' + prova + '<div id="av" role="status"></div><script>{' + L('dati.js') + L('scegli.js') + '}</script></body></html>')

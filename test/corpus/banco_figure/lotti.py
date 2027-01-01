@@ -2,8 +2,11 @@
 fonti mescolate. Scrive chiave.json (id → figura, fonte, lingua, esatta) e i lotti A (figura+pagina), B (sola domanda),
 C (domanda + testo della pagina senza immagine) nella cartella di lavoro. Uso: python3 lotti.py CARTELLA"""
 import json, os, random, sys, glob
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from divieto import controlla
 D = sys.argv[1]; rnd = random.Random(1612)
 fig = {f['id']: f for f in json.load(open(os.path.join(D, 'figure.json')))}
+controlla([{k: f[k] for k in ('id', 'sha256')} for f in fig.values()])   # qui «fonte» è la sigla del libro: vale l'impronta
 dom, scartate = [], []
 for f in sorted(glob.glob(os.path.join(D, 'gen-*.jsonl'))):
     for r in open(f, encoding='utf-8'):

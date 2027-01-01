@@ -1,7 +1,7 @@
 """16/12/2026 (L6 di «A lezione con Wind», scheda docs/scouting/2026-12-15-lezione-con-wind.md): banco di fedeltà della lezione.
 STRUMENTO di misura, non test della suite. Percorso reale: Lezione.apri → «Dividi» → una schermata per concetto → Avanti fino in fondo.
 
-Dati (--dati, JSON, mai nel repo: contiene testo dei libri): [{id, lingua, materia, nome, stampDa, pagine: [testo, …]}], pagine
+Dati (--dati, JSON, mai nel repo: contiene testo dei libri): [{id, lingua, materia, nome, fonte, stampDa, pagine: [testo, …]}], pagine
 consecutive di un libro; stampDa = pagina stampata della prima (mappa a un tratto). Ogni voce diventa un libro della Biblioteca col
 testo nella cache del lettore, come un PDF già letto.
 
@@ -18,9 +18,10 @@ Uso: python3 test/corpus/banco_lezione.py --dati l.json --risposte r.json --prom
 """
 import argparse, json, os, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(QUI, '..'))
+sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA
+from divieto import controlla
 
 a = argparse.ArgumentParser()
 a.add_argument('--dati', required=True)
@@ -31,6 +32,7 @@ a.add_argument('--livello', default='media')
 a.add_argument('--carattere', default='')   # (P) 20/12: carattere di Wind (amichevole, diretto, coach, professore, ironico)
 arg = a.parse_args()
 DATI = json.load(open(arg.dati))
+if arg.prompt: controlla(DATI)   # i prompt scritti li legge un modello; ripetere risposte registrate no
 RISPOSTE = json.load(open(arg.risposte)) if arg.risposte and os.path.exists(arg.risposte) else {}
 RAD = os.path.abspath(os.path.join(QUI, '..', '..'))
 srv, BASE = servi(os.path.join(RAD, 'dist-artefatto'))

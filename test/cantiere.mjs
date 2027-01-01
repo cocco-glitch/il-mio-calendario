@@ -247,11 +247,11 @@ t('filtro: risposte inglesi dei completamenti segnalate (fisica, farmacologia), 
 // o decimali. Nel giro vero le 3 domande numeriche nate così («8 m/s», «2 term», «2 lm») erano sbagliate e passavano i revisori: niente domanda.
 // Fisica e chimica in inglese e in italiano, economia e farmacologia; le frasi con un valore leggibile restano domande.
 t('valori numerici: niente domanda da esponenti persi, apici dell\'unità e migliaia ambigue; restano i valori leggibili (IT + EN)', () => {
-  const rotte = ['The speed of light in a vacuum is 3.00 10 8 m/s.', 'La costante di Planck vale circa 6,63 10 34 J s.', 'The luminous flux of a bulb might be 2,000 lm.',
-    'Il silos della cooperativa contiene 1.500 kg di grano.', 'The illuminance drops because the r 2 term in the denominator is larger.',
-    'La superficie dell’aula misura 60 m 2 circa.', 'The acceleration due to gravity is 9.80 m/s 2 near the surface.', 'The central bank holds 12,500 t of gold.'];
+  const rotte = ['Light crosses empty space at 3.00 10 8 m/s.', 'La costante di Planck vale circa 6,63 10 34 J s.', 'A street lamp of this kind gives off 2,000 lm.',
+    'Il silos della cooperativa contiene 1.500 kg di grano.', 'Far from the lamp the page looks darker, as the r 2 term grows quickly.',
+    'La superficie dell’aula misura 60 m 2 circa.', 'A falling stone gains speed at 9.80 m/s 2 close to the ground.', 'The central bank holds 12,500 t of gold.'];
   const buone = [['La pressione atmosferica standard è pari a 1 atm.', '1 atm'], ['La solubilità del sale da cucina è 36,2 g ogni 100 g di acqua.', '36,2 g'],
-    ['The usual adult dose is 500 mg twice daily.', '500 mg'], ['Taxes offset about 10% of any initial movement in output.', '10%'], ['Il corpo si trova a 2 m dal suolo.', '2 m'],
+    ['The usual adult dose is 500 mg twice daily.', '500 mg'], ['The new tax takes about 10% of the income of a family.', '10%'], ['Il corpo si trova a 2 m dal suolo.', '2 m'],
     ['A sample of 0.125 mol of gas is heated.', '0.125 mol'], ['Il campione di farmaco ha una massa di 0,520 kg.', '0,52 kg'], ['Docusate sodium: 1–3 100 mg softgels daily.', '100 mg'],
     ['Aluminum hydroxide: 10 mL 5–6 times daily.', '10 mL']];
   for (const s of rotte) { const r = C.numerici(s); vero(!r, s + ' → ' + JSON.stringify(r && r.o)); }
@@ -371,11 +371,11 @@ function n2l(x) { return String(x).toLowerCase(); }
 // al singolare e al plurale secondo il numero nelle opzioni («2 hours», «1 ora»). Controllo: la stessa frase fuori dall'esempio dà la domanda
 const ZONA = testo([[33, 'Nel vuoto la luce percorre circa 300000 km/s, più veloce che in ogni altro mezzo materiale. Most adults take one antacid tablet of 500 mg after meals to control heartburn. '
   + 'ESEMPIO 5.3 La legge dei gas. Un gas in un contenitore flessibile ha un volume di 0.50 L a 393 K. Quando il gas è riscaldato a 500 K, il suo volume è di 3.0 L. '
-  + 'Durante l’espansione il gas si raffredda a 12 °C. CASE STUDY Read the following clinical scenario. Mae Belle has not had a bowel movement in 6 days despite a high fiber diet. '
-  + 'Light travels through the wall of a soap bubble Hz 15 . A soap film is 600 nm thick and reflects blue light back into the air.']]);
+  + 'Durante l’espansione il gas si raffredda a 12 °C. CASE STUDY Read the following clinical scenario. Anna Ricci has felt dizzy after standing up for 6 days despite drinking more water. '
+  + 'Colours appear where oil has spilled on a wet road Hz 15 . An oil layer is 600 nm thick and sends green light back to the eye.']]);
 t('Zona d’esercizio e unità di tempo (12/12): niente domande dagli enunciati di esempi, casi clinici ed esercizi; «1 hour» → «2 hours», «2 ore» → «1 ora» (IT e EN, 4 materie)', () => {
   const { frasi, pag } = sb.numera([{ testo: ZONA }]), Q = C.genera(frasi, pag).map(d => d.q);
-  vero(!Q.some(q => /500 K|3\.0 L|12 °C|Mae Belle|6 days|600 nm|soap film/.test(q)), 'enunciato: ' + JSON.stringify(Q));
+  vero(!Q.some(q => /500 K|3\.0 L|12 °C|Anna Ricci|6 days|600 nm|oil layer/.test(q)), 'enunciato: ' + JSON.stringify(Q));
   vero(Q.some(q => /Nel vuoto la luce/.test(q)) && Q.some(q => /antacid tablet/.test(q)), 'fatti persi: ' + JSON.stringify(Q));
   const h = C.numerici('Calcium carbonate is usually taken 1 hour after meals and at bedtime.'), o = C.numerici('Il farmaco si assume di solito 2 ore dopo i pasti principali.');
   vero(h && h.o[0] === '1 hour' && h.o.slice(1).every(x => /hours$/.test(x)), JSON.stringify(h));

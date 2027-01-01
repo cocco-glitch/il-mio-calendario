@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import ts from 'typescript';
 const QUI = dirname(fileURLToPath(import.meta.url)), SRC = join(QUI, '..', '..', 'src');
 export function modulo(stato = { domande: [], lezioni: [] }) {
@@ -21,6 +22,9 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const d = JSON.parse(readFileSync(arg('--banco') || join(QUI, 'legami.json'), 'utf8')), R = modulo(), xs = d.errori.map(errore), giudizio = new Map(d.coppie.map(c => [c.l + c.e, c.collegata]));
   const dir = arg('--prompt') || arg('--esito'); if (!dir) { console.log('Serve --prompt o --esito <cartella>'); process.exit(1); }
+  // 01/01/2027: i prompt scritti qui li legge un modello. Le fonti passano dal divieto, uno solo per tutti i banchi
+  const div = spawnSync('python3', [join(QUI, 'divieto.py'), arg('--banco') || join(QUI, 'legami.json')], { encoding: 'utf8' });
+  if (div.status !== 0) { console.error(div.stderr || String(div.error)); process.exit(3); }
   mkdirSync(dir, { recursive: true });
   let car = 0, dentro = 0, tot = 0; const r = { ok: 0, no: 0, nuovi: [], persi: 0, okAltre: 0, totAltre: 0, illeggibili: 0 };
   for (const l of d.lezioni) {

@@ -259,9 +259,6 @@ const RamiGiorno = (() => {
       if (!(t.has('quiz') && t.has('carte') && !pochi(p.id).has(v.uid)) && !u.includes(v.uid)) m.set(p.id, [...u, v.uid]); }
     return m;
   }
-  async function prepara(m: Map<string, string[]>): Promise<void> {
-    const k = [...m.keys()], id = k.length === 1 ? k[0] : await chiedi('Quale piano prepari?', k.map(x => ({ testo: nomePiano(Studio.pkPiani().find(p => p.id === x)!), valore: x, sotto: plurale(m.get(x)!.length, 'argomento', 'argomenti') }))); if (id) conGiornata(id, m.get(id));
-  }
   const riga = (cl: string, ic: Figlio, t: string, s: string, f: () => void, freccia = 'dx', a: Record<string, string> = {}) => h('button.rm-rg' + cl, { type: 'button', onclick: f, ...a }, ic, h('span', null, h('b', null, t), s ? h('small', null, s) : null), icona(freccia, 18));
 
   /** «Prepara la giornata» e ciò che c'è da ripassare: insieme stanno su una riga, metà per uno (B, 26/12: lo spazio va alle attività); una sola la prende tutta. Se il testo non ci sta vanno a capo da sé. */
@@ -313,7 +310,7 @@ const RamiGiorno = (() => {
           () => [{ t: 'Tutto il piano', ic: 'cal', f: nelPiano('tutto') }, { t: 'Progressi', ic: 'grafico', f: nelPiano('comevai') }, { t: 'Gestisci', ic: 'matita', f: nelPiano('gestisci') }], cp ? 'Il piano' : 'I piani') : null),
       h('div.rm-rami.rm-gg', null, ...(eOggi ? e.prima || [] : []).map(inRiga),
         // «Adesso» può non essere fra le attività di oggi (una rimasta indietro, una carta che scade): si dice qui, prima di loro
-        ev.t && !nodi.some(n => n.id && n.id === pros) ? inRiga(riga('.ora', icona('play', 20), ev.t, 'Adesso: ' + ev.s!.charAt(0).toLowerCase() + ev.s!.slice(1), ev.f!, 'dx', { 'data-v': pros })) : null, inRiga(coppia(nm, () => void prepara(manca), eOggi)),
+        ev.t && !nodi.some(n => n.id && n.id === pros) ? inRiga(riga('.ora', icona('play', 20), ev.t, 'Adesso: ' + ev.s!.charAt(0).toLowerCase() + ev.s!.slice(1), ev.f!, 'dx', { 'data-v': pros })) : null, inRiga(coppia(nm, () => void conGiornata(manca), eOggi)),
         fatte.length ? inRiga(riga('.fatte', h('i.rm-ok', { 'aria-hidden': 'true' }, segnoSpunta()), fatte.length + ' già ' + (fatte.length === 1 ? 'fatta' : 'fatte'), '', sul('fatte', () => { S.fatte = !S.fatte; }), S.fatte ? 'su' : 'giu', { 'aria-expanded': String(S.fatte), 'data-v': 'fatte' })) : null,
         ...griglia, vuoto, rit ? inRiga(riga('.ind', null, plurale(rit, 'attività rimasta indietro', 'attività rimaste indietro'), 'Trova un giorno nuovo', apri('indietro'))) : null, ...(eOggi ? e.dopo || [] : []).map(inRiga),
         ...(g.altre.length ? [riga('', null, 'Altro del piano', plurale(g.altre.length, 'voce', 'voci') + ' fuori dal conto', sul('altre', () => { S.altre = !S.altre; }), S.altre ? 'su' : 'giu', { 'aria-expanded': String(S.altre), 'data-v': 'altre' }),

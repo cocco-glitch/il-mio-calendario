@@ -4,6 +4,8 @@ Chiave in chiave.json (resta fuori dai lotti). Campione Sonnet 30% stratificato 
 Uso: python3 test/corpus/giudici_p3/prepara.py [cartella dei lotti]; i giudici scrivono esito-<modello>-<lotto>.jsonl qui."""
 import json, random, hashlib, os, re, sys
 QUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(QUI, '..'))
+from divieto import controlla
 A = os.path.join(QUI, '..', '..', 'artifacts') + '/'   # registri dei giri (locali, fuori da git)
 OUT = (sys.argv[1] if len(sys.argv) > 1 else '/tmp/giudici_p3') + '/'   # lotti con il testo dei libri: fuori dal repository
 os.makedirs(OUT, exist_ok=True)
@@ -12,6 +14,7 @@ BRACCI = {
   'fisica':       {'A': 'coda-26-p2-A-fisica.json', 'BCF': 'coda-26-p2-BCF-fisica.json', 'L': 'coda-26-p2d-L-fisica.json'},
   'farmacologia': {'BCF': 'coda-22-p2d-BCF-farmacologia.json', 'L': 'coda-22-p2c-L-farmacologia.json'},
 }
+controlla([{'libro': l} for l in BRACCI])   # i lotti, con le pagine, li leggono i giudici
 rnd = random.Random(20261212)
 pagina = lambda f: (re.search(r'p\.\s*([\divxlc]+)', str(f or ''), re.I) or [None, ''])[1]
 def risposta_da_citazione(q, cit):
@@ -29,7 +32,7 @@ chiave, lotti, sonnet = {}, {}, {}
 for libro, bb in BRACCI.items():
     unita = {}
     for braccio, f in bb.items():
-        d = json.load(open(A + f))
+        d = json.load(open(A + f)); controlla({k: d.get(k) for k in ('libro', 'fonte', 'fonti')})
         for u in d['fonti']:
             prima = unita.setdefault(u['argomento'], u)
             assert [p['n'] for p in prima['pagine']] == [p['n'] for p in u['pagine']], (libro, braccio, u['argomento'])

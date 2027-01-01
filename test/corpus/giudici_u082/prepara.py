@@ -5,6 +5,8 @@ Chiave (braccio, pronta/sospesa, tipo del generatore) in chiave.json, fuori dai 
 Uso: python3 test/corpus/giudici_u082/prepara.py CARTELLA libro=prima.json,dopo.json [libro=…] [--per-lotto 30]"""
 import json, random, hashlib, os, re, sys, argparse
 QUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(QUI, '..'))
+from divieto import controlla
 A = os.path.join(QUI, '..', '..', 'artifacts') + '/'
 ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('giri', nargs='+'); ap.add_argument('--per-lotto', type=int, default=30)
 a = ap.parse_args(); OUT = a.out.rstrip('/') + '/'; os.makedirs(OUT, exist_ok=True)
@@ -24,7 +26,7 @@ for g in a.giri:
     libro, fs = g.split('=', 1); fp, fd = fs.split(',')
     xs, unita = [], None
     for braccio, f in (('prima', fp), ('dopo', fd)):
-        d = json.load(open(A + f)); u = {x['argomento']: x for x in d['fonti']}
+        d = json.load(open(A + f)); controlla({'libro': libro, **{k: d[k] for k in ('fonte', 'fonti') if k in d}}); u = {x['argomento']: x for x in d['fonti']}
         assert unita is None or set(unita) == set(u), 'unità diverse fra i bracci: il confronto non è appaiato'
         unita = unita or u
         for l in d['lavori']:

@@ -1,6 +1,6 @@
 // test/corpus/banco_chiedi.mjs — 23/12: «Chiedi a Wind» nella lezione (07-chiedilezione.ts). Il codice è quello vero dell'app: cerca le pagine, scrive il
 // prompt e controlla la risposta; le risposte del modello si passano in file. Banco predefinito: chiedi.json (sviluppo). Un altro con `--banco file.json`:
-//   lezioni[{id,titolo,materia,concetto,spiegazione,pagine[{s,testo}],altre?[{s,testo}],verifiche?[{q,giusta}]}], domande[{id,l,q,tipo,attesa,pagina,errore,dopo?}]
+//   fonte, lezioni[{id,titolo,materia,concetto,spiegazione,pagine[{s,testo}],altre?[{s,testo}],verifiche?[{q,giusta}]}], domande[{id,l,q,tipo,attesa,pagina,errore,dopo?}]
 //   (`tipo`, `attesa`, `pagina` ed `errore` non entrano mai nel prompt). `dopo` = id della domanda a cui questa fa seguito: la sua risposta controllata
 //   entra in `scambi`, come nell'app. Finché quella non c'è, il seguito aspetta: dopo --esito lo dice e ne scrive il prompt; si risponde e si rilancia
 //   node test/corpus/banco_chiedi.mjs --prompt <cartella>    un prompt per domanda: <id>.txt
@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import ts from 'typescript';
 const QUI = dirname(fileURLToPath(import.meta.url)), arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] || '' : null; }, SRC = arg('--src') || join(QUI, '..', '..', 'src');
 export function modulo(IA = {}, carattere = 'amichevole') {
@@ -48,6 +49,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   const dir = arg('--prompt') || arg('--esito'); if (!dir) { console.log('Serve --prompt, --esito <cartella> o --senza-chiave'); process.exit(1); }
+  // 01/01/2027: i prompt scritti qui li legge un modello. Le fonti passano dal divieto, uno solo per tutti i banchi
+  const div = spawnSync('python3', [join(QUI, 'divieto.py'), arg('--banco') || join(QUI, 'chiedi.json')], { encoding: 'utf8' });
+  if (div.status !== 0) { console.error(div.stderr || String(div.error)); process.exit(3); }
   mkdirSync(dir, { recursive: true });
   let car = 0, max = 0, rifare = [], illeggibili = 0; const out = [], conta = {}, data = new Map(), attesa = []; let cit = 0, buone = 0; const passate = [], seconde = { respinta: 0, parole: 0 };
   for (const x of d.domande) {

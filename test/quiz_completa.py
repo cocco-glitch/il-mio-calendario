@@ -2,7 +2,7 @@
 Ogni argomento riceve ciò che gli serve; uno già pronto ma sotto il necessario si completa nello stesso lavoro e nello stesso quiz: solo le mancanti,
 senza toccare domande, risposte e statistiche che ci sono (anche tolte o corrette a mano, e nate prima di questa versione).
 Servizi simulati: IA.chiedi → mockCervello (0 token); rete esterna bloccata."""
-import datetime, os
+import datetime, os, re
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 from comune import servi, FERMO, attesa, attendi_async
@@ -118,12 +118,34 @@ if __name__ == '__main__':
         g.evaluate("() => { const m = mockCervello({ modello: 'mock-ok', doppione: true }); IA.chiedi = async (x, fase, o) => { const y = await m(x, { ...(o || {}), fase }); if (y.j && y.j.domande) y.j.domande = []; return y; }; }"); g.locator('.gg-va .btn').click()
         ok(attesa(lambda: g.wait_for_function("f => document.querySelector('[data-avanzamento] .msg2')?.textContent === f", arg=frase, timeout=60000)), 'fonte che non basta: «%s»' % frase, [g.inner_text('[data-avanzamento]')[:300], g.evaluate("async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).map(l => [l.stato, l.ultimoErrore])")])
     g.context.close()
-    # 4c. poco tempo nel piano, o un argomento enorme: lo dice, con parole che si capiscono
-    g = pagina(b); r = g.evaluate(CREA, [3, 0, None]); g.evaluate("""pid => { const p = Studio.pkPiani().find(x => x.id === pid), u = p.unita.map(x => x.uid); let v = new Set();
-      for (const y of p.giorni) for (const x of y.voci) if (x.uid === u[0] || x.uid === u[1]) { x.min = v.has(x.uid) || x.isRipassoFSRS ? 0 : 14; if (!x.isRipassoFSRS) v.add(x.uid); } p.unita[2].pagine = [1, 900]; p.unita[2].pagineStampate = undefined; for (const y of p.giorni) for (const x of y.voci) if (x.uid === u[2]) x.min = 2000; PianiAI.salvaPiano(p); }""", r['id']); giornata(g, r['id'])
-    def scegli(*u): g.evaluate("u => { document.querySelectorAll('input[data-uid]').forEach(x => { x.checked = u.includes(x.dataset.uid); }); document.querySelector('.gg-cosa select').dispatchEvent(new Event('change')); }", list(u)); return g.inner_text('.gg-stima')
-    u = r['uid']; x = [scegli(u[0]), scegli(u[0], u[1]), scegli(u[0], u[2]), scegli(u[2])]
-    ok(x[0].endswith('. Meno domande del solito: nel piano questo argomento ha 14 minuti.') and x[1].endswith('. Meno domande del solito per 2 argomenti: nel piano hanno poco tempo.') and 'per 1 argomento: nel piano ha poco tempo. Al massimo' in x[2] and x[3].endswith('dopo le prime 10 domande. Al massimo 200 domande per argomento.') and 'solito' not in x[3], 'tempo e limite detti a parole, solo quando ci sono', x); ok(not g.evaluate(FUORI), 'a 360 px sta tutto'); foto(g, '6-poco-tempo'); g.context.close()
+    # 4c. N120: i minuti del piano non tagliano più; il limite di 200 si dice solo quando c'è
+    MINUTI = """([pid, k]) => { const p = Studio.pkPiani().find(x => x.id === pid), u = p.unita.map(x => x.uid); let v = new Set();
+      for (const y of p.giorni) for (const x of y.voci) if (u.slice(0, k).includes(x.uid)) { x.min = v.has(x.uid) || x.isRipassoFSRS ? 0 : 14; if (!x.isRipassoFSRS) v.add(x.uid); } if (k === 2) { p.unita[2].pagine = [1, 900]; p.unita[2].pagineStampate = undefined; } PianiAI.salvaPiano(p); }"""
+    def scegli(g, *u): g.evaluate("u => { document.querySelectorAll('input[data-uid]').forEach(x => { x.checked = u.includes(x.dataset.uid); }); document.querySelector('.gg-cosa select').dispatchEvent(new Event('change')); }", list(u)); return g.inner_text('.gg-stima')
+    def quanto(g, n): g.locator('.gg-cosa select').select_option(n); return int((re.search(r'(\d+) domand', g.inner_text('.gg-riep')) or [0, 0])[1])
+    g = pagina(b); r = g.evaluate(CREA, [3, 0, None]); g.evaluate(MINUTI, [r['id'], 2]); giornata(g, r['id'])
+    u = r['uid']; x = [scegli(g, u[0]), scegli(g, u[0], u[1]), scegli(g, u[0], u[2]), scegli(g, u[2])]
+    ok(not any('solito' in t or 'minut' in t for t in x) and [t.endswith('Al massimo 200 domande per argomento.') for t in x] == [False, False, True, True], 'niente più «Meno domande del solito»; il limite di 200 solo quando c’è', x)
+    scegli(g, u[0]); n = [quanto(g, i) for i in '123']; ok(7 < n[0] < n[1] < n[2] and n[1] == r['serve'][u[0]], 'con 14 minuti: Poche < Normale < Tante, e Normale è il necessario', [n, r['serve']]); ok(not g.evaluate(FUORI), 'a 360 px sta tutto'); foto(g, '6-poco-tempo')
+    # N120, scelta dell'utente: «In base al tempo» rimette il limite di prima, per questa volta; la riga dice quanto ci vuole a farle
+    DURA = '[data-tempo]'; t2 = [g.inner_text(DURA)]; n4 = quanto(g, '4'); t2.append(g.inner_text(DURA)); ok(n4 == 7 and t2 == ['Per farle tutte: circa %d minuti, contando 1 minuto a domanda.' % n[2], 'Per farle tutte: circa 7 minuti, contando 1 minuto a domanda.'], '«In base al tempo»: 7 domande in 14 minuti, e la durata segue la scelta', [n4, t2]); ok(not g.evaluate(FUORI), 'a 360 px sta tutto anche così'); foto(g, '6b-in-base-al-tempo')
+    g.evaluate("async () => { const g = new Date().toISOString(); for (let i = 0; i < 4; i++) await Stato.salva({ id: 'sq-t' + i, type: 'statq', updatedAt: 0, sk: 't', n: 5, ok: 5, ultima: '2027-01-01', esito: true, confidenceLog: [20, 50, 50, 80, 9000].map(s => ({ ts: g, corretto: true, livelloCertezza: 'alta', tempoRispostaMs: s * 1000 })) }); }")
+    g.locator('.gg-va .btn').click(); ok(attesa(lambda: g.wait_for_function(FINE, timeout=60000)) and [len(v[0][1]) for v in g.evaluate(QUIZ, r['id']).values()] == [7], 'generate 7, non una di più', g.evaluate("pid => ArchivioQuiz.quizTutti().filter(q => q.pianoId === pid).map(q => q.domande.length)", r['id']))
+    giornata(g, r['id']); ok(g.locator('.gg-cosa select').input_value() == '2' and '7 domande pronte' in g.inner_text('.gg-elenco'), 'riaperta: di nuovo «Normale», e chi ha finito col tempo resta pronto', g.inner_text('.gg-elenco'))
+    scegli(g, u[1]); ok('al tuo ritmo di 50 secondi a domanda' in g.inner_text(DURA), 'con almeno 20 risposte usa la mediana dell’utente (50 s, con una pagina lasciata aperta 2 ore e mezza)', g.inner_text(DURA)); g.context.close()
+    # 4d. N120: pronto col numero ridotto di prima (7 in 14 minuti) = resta pronto ovunque; aggiungere è una scelta
+    g = pagina(b); r = g.evaluate(CREA, [3, 7, 2]); pid = r['id']; u = r['uid']; g.evaluate(MINUTI, [pid, 3])
+    g.evaluate("async pid => { for (const q of ArchivioQuiz.quizTutti()) if (q.pianoId === pid) { const { chieste, ...z } = q; await ArchivioQuiz.salvaQuiz(z); } await Stato.scritto(); }", pid)   # com'è il quiz fatto prima di questa versione
+    CORTI = "id => caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.corti(id)).then(s => [...s])"
+    giornata(g, pid); t = g.inner_text('.gg-elenco'); q0 = g.evaluate(QUIZ, pid); ok(t.count('7 domande pronte') == 2 and t.count('da preparare') == 1 and g.locator('[data-completa]').is_hidden() and g.evaluate(CORTI, pid) == [], 'i due già pronti restano pronti, nella giornata e nella riga del giorno', [t, g.evaluate(CORTI, pid)])
+    scegli(g, *u[:2]); ok(g.locator('.gg-va .btn').is_disabled() and '2 già pronti' in g.inner_text('.gg-riep'), 'scelti: niente da fare, 0 richieste', g.inner_text('.gg-riep'))
+    n3 = quanto(g, '3'); ok(n3 > 2 * (r['serve'][u[0]] - 7), '«Tante» li propone da completare', n3); scegli(g, u[0]); m1 = re.search(r'(\d+) domand', g.inner_text('.gg-riep'))[1]; c0 = g.evaluate("() => __chiamate"); g.locator('.gg-va .btn').click(); tante = 7 + int(m1)
+    ok(attesa(lambda: g.wait_for_function("([pid, u, n]) => ArchivioQuiz.quizTutti().find(q => q.pianoId === pid && q.uid === u).domande.length >= n && document.querySelector('[data-avanzamento]')?.classList.contains('fatto')", arg=[pid, u[0], tante], timeout=60000)) and g.evaluate("() => __chiamate") > c0, 'generazione finita')
+    q1 = g.evaluate(QUIZ, pid); n1 = len(q1[u[0]][0][1]); ok(n1 == tante, 'aggiunte fino a «Tante», non una di più', [n1, tante]); ok([d['id'] for d in q1[u[0]][0][1][:7]] == [d['id'] for d in q0[u[0]][0][1]] and q1[u[1]] == q0[u[1]] and u[2] not in q1, 'le 7 di prima restano in testa, l’altro pronto non si tocca')
+    ok(g.evaluate("id => ArchivioQuiz.quizTutti().find(q => q.pianoId === id[0] && q.uid === id[1]).chieste", [pid, u[0]]) == n1, 'il quiz porta con sé quante ne sono state chieste')
+    # fermo a metà dopo aver chiesto il numero pieno: da completare anche senza la coda (un altro dispositivo)
+    g.evaluate("async ([pid, u]) => { await CodaQuiz.svuotaTutto(); const q = ArchivioQuiz.quizTutti().find(q => q.pianoId === pid && q.uid === u); await ArchivioQuiz.salvaQuiz({ ...q, domande: q.domande.slice(0, 9) }); await Stato.scritto(); }", [pid, u[0]])
+    ok(g.evaluate(CORTI, pid) == [u[0]], 'chiesto il numero pieno e fermo a 9: da completare; l’altro resta pronto', g.evaluate(CORTI, pid)); giornata(g, pid); ok('9 domande su %d' % r['serve'][u[0]] in g.inner_text('.gg-elenco') and g.inner_text('.gg-elenco').count('7 domande pronte') == 1, 'e la giornata dice la stessa cosa', g.inner_text('.gg-elenco')); g.context.close()
     # 5a. doppioni fra argomenti della stessa materia, 0 token: due lingue, tre materie; simili ma diverse passano
     g = pagina(b); g.evaluate("() => caricaStrumentiQuiz()"); D = lambda q, giusta, cit: {'domanda': q, 'opzioni': [giusta, 'un’altra cosa', 'niente di questo'], 'esatta': 0, 'citazioni': [{'t': cit}]}
     v = [D('Quale ione entra nella cellula durante la depolarizzazione?', 'Il sodio', 'durante la depolarizzazione il sodio entra nella cellula'), D('What happens to the equilibrium price when demand rises?', 'It rises', 'when demand rises the equilibrium price rises as well'), D('Qual è la velocità finale di un corpo lanciato a 12 m/s?', '12 m/s', 'senza attrito la velocità del corpo resta costante nel tempo')]

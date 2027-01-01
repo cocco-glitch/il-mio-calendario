@@ -79,7 +79,7 @@ const ArchivioCerca = (() => {
       { t: 'Mostra la risposta', ic: 'note', f: () => void risposta(v) },
       qc ? { t: 'Apri il quiz intero', sotto: v.titolo, ic: 'dx', f: () => CreaQuiz.apri(qc, () => vai('cerca')) } : null,
       t ? { t: 'Apri la scheda', sotto: v.titolo, ic: 'dx', f: () => apriScheda(t.pk, t.m, t.micro, t.s) } : null,
-      v.origine === 'coda' ? { t: 'Apri la coda dei quiz', ic: 'dx', f: () => CodaQuizUI.apri() } : null];
+      v.origine === 'coda' ? { t: 'Apri la coda dei quiz', ic: 'dx', f: () => CodaQuizUI.apri({ riapri: vuoleRami() }) } : null];
   }
 
   /** Sezione «Domande» di Cerca (q già normalizzata), o null se niente. */
