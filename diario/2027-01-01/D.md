@@ -185,3 +185,6 @@
 
 ## 18:06Z
 - 18:06Z D: sito 406/406, app 387/387, aggiornamento 12/12. Soglie nuove per scala e mappa.
+
+## 18:27Z
+- 18:27Z D: 126 legami non bastano, ne servono 200 da almeno 10 libri; banco della scala collaudato sul rosso atteso.
