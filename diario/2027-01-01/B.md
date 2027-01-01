@@ -74,3 +74,6 @@
 ## 10:53Z
 - 10:52Z B: le pagine OpenStax non si mandano più a Groq. Giro delle 11:40Z annullato, fonti da cambiare.
 - E: schizzo della bussola consegnato e provato.
+
+## 10:53Z
+- 10:54Z B: regola nuova e inventario affidato ad A. F cerca fonti inglesi senza divieto, D le approva.
