@@ -162,3 +162,6 @@
 
 ## 22:17Z
 - 22:20Z F: 27 → 29 libri su 40 (già visti, non è la prova). Serve usare i titoli di sezione: ~85.000 token, oltre il tetto. F ferma, copia salvata.
+
+## 22:21Z
+- 22:30Z F: regola di forma decisa e misurata; rischio parole inutili da misurare per primo. F ferma fino alla decisione dell'utente.
