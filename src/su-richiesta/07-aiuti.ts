@@ -80,6 +80,7 @@ const Aiuti = (() => {
     { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]',
       testo: '«Prepara la giornata» genera quiz e flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre. Dentro Claude l’app può non vedere i quiz appena creati sul telefono: prima di «Completa» controlla che ci siano, se no li rifà.' },
     { id: 'crearami', dove: [], sel: '.cr-cosa', testo: 'Quiz e Flashcard si accendono in alto, anche insieme. In «Altri modi» il resto.' },
+    { id: 'codaquiz', dove: [], sel: '.cd .cr-r', testo: 'Tocca un argomento per farlo prima, metterlo in pausa o toglierlo: le domande già pronte restano. «Aggiungi argomenti» ne mette altri in fondo.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella sceglie tutta la giornata, o una materia sola; la freccia apre i suoi argomenti, da scegliere uno per uno.' },
     { id: 'condividi', dove: ['studio'], sel: '[data-mazzo-altro]', testo: '⋯ › «Condividi o esporta» manda il mazzo in un file: solo le carte, senza voti, date o email. Chi lo riceve lo apre da Importa.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Libro e pagine: scegli il libro del piano e correggi le pagine degli argomenti. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
@@ -200,6 +201,9 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2027-01-01', 'Quiz dal piano: ogni argomento riceve le domande che gli servono, senza limite di tempo. Per il limite di prima scegli «In base al tempo».', ['giornata', 'giornatascelta']],
+    ['2027-01-01', '«Prepara la giornata»: scegli più materie insieme e le prepari in una volta sola. Se un libro non si scarica, le altre materie vanno avanti.', ['giornata', 'giornatascelta']],
+    ['2027-01-01', 'Coda dei quiz: «Ferma» ferma tutte le materie e le domande già pronte restano. Nel layout nuovo vedi tutti gli argomenti: toccane uno per farlo prima, metterlo in pausa o toglierlo.', ['codaquiz', 'giornata']],
     ['2027-01-01', 'Layout nuovo: «Inizia» parte dallo stesso passo che vedi nell’argomento, quando si può fare. Se manca la lezione, prima propone quella.', ['argomento']],
     ['2027-01-01', 'Formule: nelle lezioni, nei quiz e nelle flashcard pedici e apici si vedono come sul libro (V con la A in basso, x²); se copi il testo restano giuste: 10^6, non 106.', ['lezione', 'quiztipi', 'cartevoto']],
     ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
@@ -209,9 +213,6 @@ const Aiuti = (() => {
     ['2026-12-31', 'Le flashcard scritte in un appunto ora risultano del suo argomento: le trovi fra i suoi materiali e nel prossimo passo.', ['apcomandi']],
     ['2026-12-31', 'Studio: «Scegli tu gli argomenti». Decidi le ore per materia e chi resta nel piano; prima di confermare vedi i nomi.', ['sceglitu', 'ricalcola']],
     ['2026-12-31', 'Nella lezione la figura di cui parla Wind si apre grande, sulla lezione sfocata, con sotto la frase che senti. Tocca «Didascalia» per leggere quella del libro.', ['ascolta', 'lezione']],
-    ['2026-12-31', 'Quiz dal piano: se annulli e poi generi di nuovo lo stesso argomento, si riparte dalle domande già pronte. Le domande generate ma rimaste fuori dal quiz ci entrano da sole.', ['crea', 'giornata']],
-    ['2026-12-31', '«Chiedi a Wind» cerca in tutto il libro; se non trova, risponde a parte: «Non viene dal tuo libro». I suoi conti: «Calcolato dall’app». Su una domanda ancora aperta dice solo la pagina da rileggere.', ['lezione']],
-    ['2026-12-31', 'Layout nuovo, «Crea»: la giornata o un argomento del piano. Quiz e Flashcard si accendono in alto, il resto è in «Altri modi».', ['crearami']]
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

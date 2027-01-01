@@ -25,13 +25,13 @@ const PreparaGiornata = (() => {
         + (s.token ? ', ' + (s.token >= 1e6 ? (s.token / 1e6).toFixed(1).replace('.', ',') + ' milioni di' : Math.max(1, Math.round(s.token / 1e3)) + ' mila') + ' token' : '') : 'Almeno ' + Math.ceil(q / LOTTO_DOMANDE) * 2 + ' richieste all’AI. Il tempo lo stimo dopo le prime 10 domande.';
   }
   // N121: la schermata di più piani insieme, dallo schizzo di E approvato dall'utente; il filo e i riquadri sono quelli di «Crea» (crea-rami.js)
-  const CSS = `.gg.cr .gg-giorno { border: 0; } .gg.cr .gg-data { align-items: center; flex-wrap: wrap; gap: 0 10px; } .gg.cr .gg-data b { font: 500 22px/1.2 var(--font-tit); } .gg.cr .gg-lista { padding-bottom: 8px; gap: 16px; }
-.gg.cr .gg-arg { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; font-size: 16px; }
-.gg.cr .gg-arg input { margin: 0; flex: none; } .gg-mat b { font-weight: 600; }
-.gg-quanto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-.gg.cr .cr-g::before { top: -16px; } .gg.cr .gg-piede { margin: 0 -14px; padding-inline: 14px; }
-.gg.cr .gg-va { flex-wrap: wrap; } .gg.cr .gg-conto { flex: 999 1 11rem; } .gg.cr .gg-va .btn { flex: 1 0 7rem; }
-.gg-quanto select { min-height: 44px; max-width: 100%; } .gg.cr .gg-riep { font-size: 16px; font-weight: 600; }`;
+  const CSS = `.gg.cr .gg-giorno { border: 0} .gg.cr .gg-data { align-items: center; flex-wrap: wrap; gap: 0 10px} .gg.cr .gg-data b { font: 500 22px/1.2 var(--font-tit)} .gg.cr .gg-lista { padding-bottom: 8px; gap: 16px}
+.gg.cr .gg-arg { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; font-size: 16px}
+.gg.cr .gg-arg input { margin: 0; flex: none} .gg-mat b { font-weight: 600}
+.gg-quanto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px}
+.gg.cr .cr-g::before { top: -16px} .gg.cr .gg-piede { margin: 0 -14px; padding-inline: 14px}
+.gg.cr .gg-va { flex-wrap: wrap} .gg.cr .gg-conto { flex: 999 1 11rem} .gg.cr .gg-va .btn { flex: 1 0 7rem}
+.gg-quanto select { min-height: 44px; max-width: 100%} .gg.cr .gg-riep { font-size: 16px; font-weight: 600}`;
   /** Un argomento di un piano, con la sua casella. La chiave è la riga, non l'uid: ogni piano numera i suoi argomenti da U1. */
   type Riga = { g: Gruppo; u: UnitaPianoCoda; el: HTMLInputElement; s: HTMLElement };
   /** N78: fatte = le domande che ci sono (anche fatte su un altro dispositivo), nec = quante ne servono con la scelta «Quante domande». */
