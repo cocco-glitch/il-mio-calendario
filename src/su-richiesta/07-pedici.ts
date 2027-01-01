@@ -29,10 +29,14 @@ const Pedici = (() => {
   const PAROLE = '(?<![' + P + "'’;])(?![aeioè] )\\p{L}(?: con| with)? (?:pedice|subscript) (?:\\p{Lu}|[b-df-hj-np-z]|[aeio](?=\\s*(?:[,.;:)=+−]|$))|\\d{1,3}|max|min)(?![" + P + "'’])";
   const RE = RegExp('(' + SALTA + ')|' + BASE + S + '(?:(?:\\p{Lu}\\p{Ll}?|[\\d()]){1,6}' + S + '){0,8}(?:\\p{Lu}\\p{Ll}?){0,4}(?![' + P + ']|\\.[\\p{L}\\d])|' + PAROLE, 'gu');
   const SEGNO = RegExp('([_^])([+−-]?' + E + '[+−-]?|[+−-])', 'gu'), su = (k: string, y: string) => k === '_' ? '<sub>' + y + '</sub>' : '<sup>' + y + '</sup>';
+  /* 1/1: il segno sta nella pagina ma non si vede. Non `hidden`, che è display:none: il browser non copia ciò che non disegna,
+     e «10^6» copiato diventava «106», un numero falso (115 testi su 260, misura di D). Con font-size 0 la selezione lo prende.
+     Non è `.solo-lettori`, che serve al contrario: quella si fa leggere dai lettori di schermo, questa tace. */
+  const SG = '<i class="segno" aria-hidden="true">', FS = '</i>';
   /** Da testo già passato da esc() (o da md()) a HTML. `segni`: anche le graffe di V_{max} restano nascoste nella pagina (lezione); i quiz le hanno sempre tolte. */
   const html = (s: string, segni?: boolean) => !/[_^]|pedice|subscript/.test(s) ? s
-    : s.replace(RE, (x, salta?: string) => salta ? x : / /.test(x) ? x.replace(/^(\S)( .* )(\S+)$/, '$1<span class="solo-lettori">$2</span><sub>$3</sub>') : x.replace(SEGNO, (_, k, y) => '<i hidden>' + k + '</i>' + su(k, y)))
-      .replace(/([_^])\{([^{}]*)\}/g, (_, k, y) => segni ? '<i hidden>' + k + '{</i>' + su(k, y) + '<i hidden>}</i>' : su(k, y));
+    : s.replace(RE, (x, salta?: string) => salta ? x : / /.test(x) ? x.replace(/^(\S)( .* )(\S+)$/, '$1<span class="solo-lettori">$2</span><sub>$3</sub>') : x.replace(SEGNO, (_, k, y) => SG + k + FS + su(k, y)))
+      .replace(/([_^])\{([^{}]*)\}/g, (_, k, y) => segni ? SG + k + '{' + FS + su(k, y) + SG + '}' + FS : su(k, y));
   /** Il testo di una lezione, da mettere nella pagina. */
   const nodi = (s: string): Node | string => { const e = esc(s), x = html(e, true); return x === e ? s : document.createRange().createContextualFragment(x); };
   /** Carte e appunti disegnati prima che questo file arrivasse. */

@@ -6,6 +6,7 @@
 - G quiz: pedici nella domanda e nelle opzioni; un'evidenziazione salvata per posizione resta sulla stessa parola. - H flashcard e appunti: anche se il file delle
   formule arriva dopo; codice, indirizzi e «file_1.pdf» restano com'erano. - I 360 px, testo 1 e 1,25: niente esce, le righe restano alla loro interlinea (±1,5 px).
 Le scritte una per una: test/pedici.mjs. Servizi simulati: window.claude (sample, tts). Chromium su dist-artefatto, rete chiusa."""
+import re
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA, chiudi_rete, provate
@@ -46,7 +47,7 @@ TTS = """(() => { const S = window.__s = { letture: [], ev: [], slot: [], suono:
 LIBRO = """([id, nome, mat, s]) => Promise.all([Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: mat, fonte: 'auto', mappa: null,
     pdf: [{ nome: id + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-' + id, 'eol', s)])"""
 
-SCHEMA = "e => { const c = e.cloneNode(true); c.querySelectorAll('[hidden],.solo-lettori').forEach(x => x.remove()); return c.innerHTML.replace(/<(?!\\/?su[bp]>)[^>]*>/g, ''); }"   # solo ciò che si vede
+SCHEMA = "e => { const c = e.cloneNode(true); c.querySelectorAll('.segno,.solo-lettori').forEach(x => x.remove()); return c.innerHTML.replace(/<(?!\\/?su[bp]>)[^>]*>/g, ''); }"   # solo ciò che si vede
 NUDO = "e => { const c = e.cloneNode(true); c.querySelectorAll('.linguetta').forEach(x => x.remove()); return c.textContent.replace(/\\s+/g, ' ').replace(/ ([.])/g, '$1').trim(); }"
 senza = lambda t: t.replace(' [p. 1]', '').replace(' [p. 2]', '').replace(' [p. 3]', '')
 
@@ -94,7 +95,7 @@ with sync_playwright() as pw:
     # ok(pg.evaluate("() => { const z = Stato.tutti('lezione')[0]; return DomandeLezione.conta(z, z.schermate[0].domande[0]); }"), 'D la domanda conta: la frase di prova si trova nel testo salvato')
     frase = D1['domande'][0]['prova']
     ok(pg.evaluate("f => Stato.tutti('lezione')[0].schermate[0].testo.includes(f)", frase), 'D la frase di prova sta nel testo salvato, intera')
-    # textContent, non inner_text: il segno tolto resta nella pagina dentro <i hidden>, perche voce, evidenziazioni salvate
+    # textContent, non inner_text: il segno tolto resta nella pagina dentro <i class="segno">, perche voce, evidenziazioni salvate
     # per posizione e ricerche contino gli stessi caratteri del testo salvato. inner_text() salta il nascosto e la frase non torna.
     vivo = frase.split(' [')[0]   # il rimando «[p. 1]» a schermo diventa l'etichetta della pagina: non e compito dei pedici
     ok(vivo in pg.locator('.lz-testo').first.evaluate('el => el.textContent'), 'D e sta nella pagina con gli stessi caratteri, segni nascosti compresi')
@@ -109,7 +110,7 @@ with sync_playwright() as pw:
         pg.evaluate("s => { document.documentElement.style.setProperty('--scala', s); }", str(scala))
         m = pg.evaluate("""s => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.lz-testo')][0].querySelectorAll('p')].map((p, i) => { if (!i) return p;
           const r = document.createRange(), w = document.createTreeWalker(p, 4), y = [], alta = parseFloat(getComputedStyle(p).lineHeight) * s;   // l'app ingrandisce con lo zoom
-          for (let n; (n = w.nextNode());) if (!n.parentElement.closest('sub,sup,.linguetta,[hidden],.solo-lettori')) { r.selectNodeContents(n); for (const c of r.getClientRects()) if (c.width > 3) y.push(c.top); }
+          for (let n; (n = w.nextNode());) if (!n.parentElement.closest('sub,sup,.linguetta,.segno,.solo-lettori')) { r.selectNodeContents(n); for (const c of r.getClientRects()) if (c.width > 3) y.push(c.top); }
           const u = y.sort((a, b) => a - b).reduce((a, v) => a.length && v - a[a.length - 1] < 6 ? a : [...a, v], []); return Math.max(...u.slice(1).map((v, k) => Math.abs(v - u[k] - alta))); })""", scala)
         ok(m[0] <= 360 and len(m) == 4 and max(m[1:]) <= 1.5, 'I 360 px, testo %s: niente esce, i pedici non allargano le righe (scarto in px per paragrafo: %s)' % (scala, [round(x, 1) for x in m[1:]]))
         if FOTO: pg.locator('.lz-testo').first.screenshot(path=os.path.join(FOTO, 'N82-dopo-%s.png' % scala))
@@ -119,7 +120,7 @@ with sync_playwright() as pw:
     ok('V_A − V_B = f − r·i' in pg.evaluate("() => __p[0]"), 'E a Wind arriva il testo salvato')
     # A bis. chimica in inglese
     v = pg.evaluate("t => { const d = document.createElement('div'); t.forEach(x => { const p = document.createElement('p'); p.append(Pedici.nodi(x)); d.append(p); }); return [d.innerHTML, d.textContent]; }", CH)
-    ok('H<i hidden="">_</i><sub>2</sub>SO<i hidden="">_</i><sub>4</sub>' in v[0] and '<sup>2-</sup>' in v[0] and '<sub>max</sub>' in v[0] and v[1] == ''.join(CH), 'A chimica in inglese: H₂SO₄, SO₄²⁻, v max; stesso testo')
+    ok('H<i class="segno" aria-hidden="true">_</i><sub>2</sub>SO<i class="segno" aria-hidden="true">_</i><sub>4</sub>' in v[0] and '<sup>2-</sup>' in v[0] and '<sub>max</sub>' in v[0] and v[1] == ''.join(CH), 'A chimica in inglese: H₂SO₄, SO₄²⁻, v max; stesso testo')
 
     # G. quiz: evidenziazione salvata per posizione
     pg.evaluate("""async () => { document.querySelectorAll('.visore').forEach(x => x.remove()); 
@@ -129,6 +130,43 @@ with sync_playwright() as pw:
     op = pg.locator('.qz-opz-b').evaluate_all("els => els.map(e => e.innerHTML)"); ok(any('<sub>m</sub>' in x for x in op) and any('<sup>2</sup>' in x for x in op) and any('V<sub>max</sub>' in x for x in op) and any('file_1.pdf' in x for x in op), 'G quiz: anche le opzioni, «file_1.pdf» no')
     ev = pg.evaluate("""() => { const p = document.querySelector('.qz-domanda'), t = p.textContent, da = t.indexOf('corrente'), w = document.createTreeWalker(p, 4); let pos = 0; for (let n; (n = w.nextNode());) { if (da < pos + n.length) return n.data.slice(da - pos, da - pos + 8); pos += n.length; } }""")
     ok(ev == 'corrente', 'G la posizione salvata col testo di prima cade sulla stessa parola (%s)' % ev)
+    # L. la copia. «hidden» è display:none e il browser non copia ciò che non disegna: «10^6» diventava «106», un numero
+    # falso. Qui si seleziona davvero e si guarda che cosa finisce negli appunti. La selezione (getSelection) si legge su
+    # tutti e due i motori; gli appunti veri, con Ctrl+C, solo dove il permesso esiste: su WebKit in CI può non esserci, e
+    # allora la riga qui sotto lo dice invece di far passare la prova in silenzio.
+    appunti = False
+    try:
+        ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=base.rstrip('/'))
+        appunti = pg.evaluate("() => !!(navigator.clipboard && navigator.clipboard.readText)")
+    except Exception as e:
+        print('  --  appunti del sistema non disponibili (%s): resta la selezione' % str(e).split('\n')[0][:60])
+    print('  --  copia provata con %s' % ('la selezione e gli appunti del sistema' if appunti else 'la sola selezione'))
+    def copiato(sel, k=0):
+        pg.evaluate("""([s, k]) => { const e = document.querySelectorAll(s)[k], r = document.createRange();
+          r.selectNodeContents(e); const g = getSelection(); g.removeAllRanges(); g.addRange(r); }""", [sel, k])
+        v = [pg.evaluate("() => getSelection().toString()")]
+        if appunti:
+            pg.keyboard.press('Control+C')
+            v.append(pg.evaluate("() => navigator.clipboard.readText()"))
+        return v
+    kopz = pg.evaluate("() => [...document.querySelectorAll('.qz-opz-b')].findIndex(e => /[_^]/.test(e.textContent))")
+    ok(kopz >= 0, 'L fra le risposte del quiz ce n’è una con un segno da copiare (%s)' % kopz)
+    for sel, k, nome in (('.qz-domanda', 0, 'la domanda del quiz'), ('.qz-opz-b', max(kopz, 0), 'la risposta del quiz')):
+        t = pg.evaluate("([s, k]) => document.querySelectorAll(s)[k].textContent", [sel, k])
+        # un pulsante manda a capo fra i suoi blocchi («A\nfile_1.pdf») dove textContent non lo fa: qui si guardano i
+        # caratteri senza spazi, e nella stessa riga che i segni «_» e «^» ci siano tutti quanti.
+        nudo = lambda x: re.sub(r'\s+', '', x)
+        segni = lambda x: sorted(c for c in x if c in '_^')
+        for c in copiato(sel, k):
+            ok(nudo(c) == nudo(t) and segni(c) == segni(t), 'L copiando %s si prende il testo salvato, segni compresi (%r contro %r)'
+               % (nome, c[:44], t[:44]))
+    # il caso che rendeva falso un numero, in tutti i modi in cui l'app disegna una formula
+    for x in ('10^6 particelle', 'V_A − V_B', 'H_2SO_4 e r^2', 'E_m = mc^2'):
+        pg.evaluate("""x => { const d = document.createElement('p'); d.id = 'copiaprova';
+          document.querySelector('.qz-domanda').after(d); d.append(Pedici.nodi(x)); }""", x)
+        c = copiato('#copiaprova')
+        pg.evaluate("() => document.getElementById('copiaprova').remove()")
+        ok(all(y.strip() == x for y in c), 'L «%s» copiato torna uguale (%s)' % (x, ', '.join(repr(y) for y in c)))
     if FOTO: pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)"); pg.screenshot(path=os.path.join(FOTO, 'N82-quiz.png'))
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2]); b.close()
 srv.shutdown(); print(('%d FALLITI' % len(err)) if err else 'TUTTO OK pedici_schermo'); raise SystemExit(1 if err else 0)

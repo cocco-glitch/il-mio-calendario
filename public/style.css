@@ -755,6 +755,11 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-metro .ko::before { width: min(6px, 70%); height: 12px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--rosso); }
 .qz-metro .ora::before { width: 3px; height: 17px; background: var(--testo); }
 sub, sup { line-height: 0; }   /* N82: un pedice non allarga la riga */
+/* Il segno di una formula (07-pedici.ts): sta nella pagina e nella copia, non sullo schermo. Non `hidden`, che e
+   display:none: il browser non copia cio che non disegna, e «10^6» copiato diventava «106». Non .solo-lettori qui
+   sotto: quella ritaglia il testo fuori dal suo riquadro, e un testo ritagliato non e detto che si copi su WebKit,
+   il motore dell'iPad, che qui non si puo provare. Con font-size 0 il segno resta nel flusso e si copia ovunque. */
+.segno { font-size: 0; }
 .solo-lettori { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .qz-stat { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--tenue); margin: 8px 0; font-variant-numeric: tabular-nums; }
 .qz-stat-az { display: flex; gap: 8px; align-items: center; }
