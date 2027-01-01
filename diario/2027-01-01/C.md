@@ -46,3 +46,6 @@
 
 ## 05:29Z
 - 05:29Z C: solo il pulsante. I 5 minuti di troppo riguardano chi ha sei materie, voce N107.
+
+## 05:52Z
+- 05:51Z C: versione finale. Ora l'unione di A.
