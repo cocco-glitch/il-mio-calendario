@@ -57,3 +57,6 @@
 
 ## 09:48Z
 - 09:50Z B: causa letta. Non si abbassa la soglia, si aggiungono casi.
+
+## 10:07Z
+- UTENTE: «si». F spinge su claude/uscita-n90-n85 quando i controlli sono verdi. F ha verificato i tre punti di D: tornano.
