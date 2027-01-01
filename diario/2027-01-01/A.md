@@ -49,3 +49,6 @@
 
 ## 11:03Z
 - 11:02Z A: 17 prove a mano, nessuna automatica, niente testo nell'app. Dettagli in diario/progetti/2027-01-01-openstax-inventario.md.
+
+## 11:03Z
+- 11:03Z A corregge il conto: non 17.
