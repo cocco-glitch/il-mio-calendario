@@ -155,3 +155,7 @@
 
 ## 17:04Z
 - UTENTE: sì a dumps.wikimedia.org, scheda confermata. F riparte, D congela prima delle chiamate.
+
+## 17:16Z
+- UTENTE: «scala va bene e continua a sviluppare su una sola sessione la mappa di concetti sia a livello grafico che a livello di calcoli per renderla uno strumento potenzialmente centrale».
+- B: mappa tutta a F, calcoli per primi; G unisce la scala sopra le formule; E passa lo schizzo a F; D prepara le soglie.

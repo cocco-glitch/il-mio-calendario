@@ -46,19 +46,19 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 **🔴 SUBITO:** 1) formule online (N82). 2) Uscita dei quiz: N123, N124, N120, N121, N122, N127.
 
 **🟠 POI, prima dell'11/01 se verde:**
-- **N92, l'argomento come scala da L1 a L4** (G, `8b3fa214`; correzioni e «Inizia» in locale `a4448b55b`). Schizzo approvato. Mancano prova dell'utente sull'iPad e scritte; poi unione, CI, D, sì.
+- **N92, l'argomento come scala da L1 a L4** (G, `8b3fa214`; correzioni e «Inizia» in locale `a4448b55b`). Utente 1/1: «scala va bene». Mancano il sì a scritte e messa online, unione sopra le formule, CI, D.
 - **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. Secondo giro ripartito l'1/1: host `dumps.wikimedia.org` autorizzato, F sceglie i libri di Wikibooks, D approva e congela, poi Groq (B).
 - Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
 **⚪ DOPO L'ESAME, in quest'ordine:**
-- **N94, mappa dei concetti e dei collegamenti** («bussola»): schizzo v2.1 approvato, schizzo «a mondo» da giudicare. Prima filtrare le ricomparse: circa metà sono parole solo nominate.
+- **N94, mappa dei concetti e dei collegamenti** («bussola»): una sola sessione, F (utente, 1/1), grafica e calcoli, prototipo già adesso; codice nell'app dopo l'11/01. Primo problema: circa metà dei legami sono parole solo nominate.
 - N75 gruppi 2–5 (schermate vecchie nel layout nuovo), N76 dividere una lezione, N77 pronuncia (sigle, kilobasi, accenti), N81 ritaglio delle figure, N73 tempi di studio che imparano, N80 app come plugin di Claude (con N115, diritti sui libri), difetti rari N97–N126.
 - **N53** le fonti nuove entrano da sole nei piani (cervello teorico). **7.1, 8.6, 8.7** Wind e difficoltà che si adattano a chi studia: prima un aiuto, poi più facile; la stanchezza conta.
 - **8. ULTIMA: personalità di Wind su misura**, anche insieme.
 
 ## 3. Decisioni e prove che aspettano l'utente
 
-1. **N92:** prova sull'iPad in orizzontale, https://claude.ai/artifact/7xtHMvwvCZzs9LdB2RR22X ; poi scritte e NOVITÀ (elenco in DA-FARE).
+1. **N92:** un sì a scritte, «Inizia» e messa online (elenco in DA-FARE).
 2. **N94 a mondo:** giudizio sulla forma, https://claude.ai/artifact/25DBXWmfDQZnFNHr7Mmi5Y .
 3. **Uscita dei quiz:** un solo sì a foto e scritte, quando E ha finito.
 4. **Dopo le formule:** prova di copia sull'iPad, 30 secondi.
