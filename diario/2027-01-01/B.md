@@ -77,3 +77,6 @@
 
 ## 10:53Z
 - 10:54Z B: regola nuova e inventario affidato ad A. F cerca fonti inglesi senza divieto, D le approva.
+
+## 10:55Z
+- 10:57Z B: la frase è in tutti e 9 i libri proposti da F. Servono fonti di altri editori.
