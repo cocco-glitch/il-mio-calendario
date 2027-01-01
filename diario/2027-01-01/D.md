@@ -170,3 +170,6 @@
 
 ## 17:25Z
 - 17:25Z D: regole v4 a4bd975a…; campione fermo finché F non dimostra 0 formule perse. Nessuna chiamata prima del sì scritto.
+
+## 17:28Z
+- 17:28Z D: da provare prima del pre-push; se è vero la scala non esce finché non è corretto.
