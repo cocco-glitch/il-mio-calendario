@@ -92,3 +92,7 @@
 
 ## 14:07Z
 - 14:06Z C: 3632b0ff, limiti intatti, scelta alla pari. Esce con le formule.
+
+## 15:08Z
+- 15:07Z C ferma: patch persa. F la rimanda.
+- 15:06Z D: «Ricalcola» sul sito, 406 su 406.
