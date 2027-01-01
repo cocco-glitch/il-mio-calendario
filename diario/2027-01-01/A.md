@@ -40,3 +40,6 @@
 
 ## 05:38Z
 - 05:38Z A: le due correzioni non si disturbano. Aspetta l'hash di C.
+
+## 05:54Z
+- 05:54Z A: su GitHub verso le 06:25Z se verde, poi CI e D.
