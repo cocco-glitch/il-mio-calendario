@@ -6,6 +6,9 @@
 interface RigaCoda { chiave: string; piano: string; titolo: string; pronte: number; serve: number; stato: 'corso' | 'coda' | 'pausa' | 'corta' | 'errore' | 'libro' | 'pronta' | 'tolta'; fase?: string; esce?: 'pausa' | 'tolta'; motivo?: string; davanti?: boolean }
 interface DatiCoda { righe: RigaCoda[]; /** nell'ordine in cui vanno a schermo */ piani: { id: string; nome: string; sotto?: string }[]; prossimo?: string; /** ora di ripresa, già scritta */ limite?: string; ferma?: boolean; /** perché non genera nessuno, in parole */ perche?: string; minuti?: number; carte?: number; nota?: string }
 interface AzioniCoda { prima(r: RigaCoda): void; pausa(r: RigaCoda): void; riprendi(r: RigaCoda): void; togli(r: RigaCoda): void; libro(piano: string): void; ferma(): void; riparti(): void; aggiungi(): void; torna(): void }
+/** Ciò che la coda sa già, per piano, più i lavori. `primo` = il lavoro che CodaQuiz.inOrdine mette davanti (niente se non è certo); `inVolo` = chi aspetta una risposta già chiesta. */
+interface FonteCoda { gruppi: { p: { id: string; titolo: string; materia?: string }; ids: Iterable<string>; unita: Map<string, { titolo?: string }>; cop: Map<string, { pronte: number }>; quote: Map<string, { quantita: number }>; errore?: string }[];
+  lavori: LavoroQuiz[]; primo?: string; inVolo: Set<string>; /** si stanno ancora creando i lavori */ creando?: boolean; pronte(l: LavoroQuiz): number; fase(l: LavoroQuiz): string }
 
 const CodaRami = (() => {
   const CSS = `.cd { overflow-anchor: none; } .cd :is(h3, p, ul) { margin: 0; } .cd ul { padding: 0; list-style: none; } .cd small { font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -19,9 +22,34 @@ const CodaRami = (() => {
 @media (min-width: 1000px) { dialog:has(.cd) .foglio { max-width: 1000px; } .cd > .cr-fila { margin: 0; } .cd { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 40px; align-items: start; } .cd-alto { position: sticky; top: 0; } .cd .cr-g:first-child::before { top: 0; } }`;
   /** Il filo dei rami e le righe sono quelli di «Crea» (CreaRami.stili): chi chiama carica prima crea-rami.js, che serve anche ad «Aggiungi argomenti». */
   const stili = () => { if (typeof CreaRami !== 'undefined') CreaRami.stili(); if (!document.getElementById('cd-stili')) document.head.append(h('style', { id: 'cd-stili' }, CSS)); };
+  /** Il codice dell'argomento da solo non basta: due piani hanno gli stessi (U1, U2…). */
+  const chiave = (piano: unknown, id: unknown) => piano + '|' + id;
   const arg = (n: number) => plurale(n, 'argomento', 'argomenti'), dom = (n: number) => plurale(n, 'domanda', 'domande'), dp = (n: number) => plurale(n, 'domanda pronta', 'domande pronte');
   const restano = (n: number) => !n ? 'Non ha ancora domande: puoi rimetterlo quando vuoi' : n === 1 ? 'La domanda già pronta resta nel quiz' : 'Le ' + n + ' domande già pronte restano nel quiz';
   const via = (r: RigaCoda) => r.stato === 'pronta' || r.stato === 'tolta', guarda = (r: RigaCoda) => r.stato === 'corta' || r.stato === 'errore' || r.stato === 'libro';
+
+  /** Dai lavori veri alle righe (funzione pura). Chi genera lo dice lo stato del lavoro o una risposta ancora in volo; il prossimo lo dice il motore (`primo`), mai l'ordine a schermo. */
+  function dati(f: FonteCoda): DatiCoda {
+    const peso: Record<string, number> = { in_esecuzione: 0, in_coda: 1, in_pausa: 2, completato: 3, annullato: 4 }, di = (l: LavoroQuiz) => chiave(l.specifica.pianoId, l.specifica.microstep);
+    const L = new Map<string, LavoroQuiz>(); for (const l of f.lavori) { const x = L.get(di(l)); if (!x || peso[l.stato] < peso[x.stato]) L.set(di(l), l); }
+    const righe = f.gruppi.flatMap(g => [...g.ids].map((id): RigaCoda => {
+      const k = chiave(g.p.id, id), l = L.get(k), fatte = l ? f.pronte(l) : 0, pronte = Math.max(fatte, g.cop.get(id)?.pronte || 0);
+      // un argomento con domande arrivate da un altro dispositivo: il lavoro chiede solo quelle che mancano, `serve` è il totale
+      const serve = Math.max(pronte, Number(l?.specifica.serve || l?.specifica.quantita) || g.quote.get(id)?.quantita || 0), r: RigaCoda = { chiave: k, piano: g.p.id, titolo: g.unita.get(id)?.titolo || String(l?.specifica.argomento || id), pronte, serve, stato: 'coda' };
+      const err = l?.ultimoErrore || '', vola = !!l && f.inVolo.has(l.id);
+      if (!l && !f.creando) r.motivo = 'Non è entrato in coda';   // testo da approvare dall'utente (lo porta B)
+      if (!l) r.stato = pronte && pronte >= serve ? 'pronta' : g.errore ? 'libro' : f.creando ? 'coda' : 'errore';
+      else if (l.stato === 'in_esecuzione' || vola) { r.stato = 'corso'; r.fase = f.fase(l); if (l.stato === 'in_pausa' || l.stato === 'annullato') r.esce = l.stato === 'in_pausa' ? 'pausa' : 'tolta'; }
+      else if (l.stato === 'annullato') r.stato = 'tolta';
+      else if (l.stato === 'in_coda') r.davanti = !!l.prioritaIl;
+      else if (pronte >= serve) r.stato = 'pronta';
+      else if (l.stato === 'in_pausa' && !err) r.stato = 'pausa';
+      else { r.stato = !err || /lotti di fila/.test(err) ? 'corta' : 'errore'; r.motivo = err; }
+      return r;
+    }));
+    const nome = (p: FonteCoda['gruppi'][0]['p']) => p.materia || p.titolo, primo = f.lavori.find(l => l.id === f.primo);
+    return { righe, piani: f.gruppi.map(({ p }) => ({ id: p.id, nome: nome(p), sotto: f.gruppi.some(y => y.p !== p && nome(y.p) === nome(p)) ? p.titolo : undefined })), prossimo: primo && di(primo) };
+  }
 
   /** Lo stato a parole. «Il prossimo» solo per la chiave che dice il motore: se non è certo (limite, attesa) chi chiama non la passa. */
   function dice(r: RigaCoda, d: DatiCoda): string {
@@ -59,7 +87,7 @@ const CodaRami = (() => {
     if (!attivi) return g ? ['Fatto, con ' + arg(g) + ' da guardare', (manca === 1 ? 'Manca 1 domanda' : 'Mancano ' + manca + ' domande') + '. Quelle pronte si studiano già.']
       : [dp(pronte) + (d.carte ? ' e ' + d.carte + ' flashcard' : '') + ' su ' + arg(d.righe.length), 'Ogni domanda ha superato il controllo sulle pagine del libro.'];
     if (!c.length) return ['In attesa', d.perche || 'Riprendo tra pochi secondi.'];
-    return [c.length > 1 ? 'Lavoro su ' + c.length + ' argomenti insieme' : 'Lavoro su «' + c[0].titolo + '»', (d.minuti ? 'Finisco tra circa ' + plurale(d.minuti, 'minuto', 'minuti') + '. ' : 'Il tempo lo stimo dalle prime domande. ') + 'Tieni aperta questa schermata.'];
+    return [c.length > 1 ? 'Lavoro su ' + c.length + ' argomenti insieme' : 'Lavoro su «' + c[0].titolo + '»', (d.minuti ? 'Finisco tra circa ' + plurale(d.minuti, 'minuto', 'minuti') + '. ' : 'Il tempo lo stimo dalle prime domande. ') + 'Tieni aperta l’app.'];
   }
 
   /** Una schermata che resta la stessa: `mostra` aggiorna le righe che ci sono, così il dito, il fuoco e il punto in cui si legge non si perdono. */
@@ -117,5 +145,5 @@ const CodaRami = (() => {
     }
     return { el, mostra };
   }
-  return { crea, restano };
+  return { crea, restano, dati, chiave };
 })();

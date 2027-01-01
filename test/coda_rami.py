@@ -81,5 +81,16 @@ with sync_playwright() as p:
                     apri(c); n += 1; m = g.evaluate(MALE); m and male.append((w, tema, sc, c, m))
                     if FOTO and (c, w, sc) in (('dodici', 360, 1), ('guai', 360, 1.3), ('dodici', 820, 1), ('dodici', 1180, 1)): g.screenshot(path=os.path.join(FOTO, 'coda-%s-%s-%s-%s.png' % (c, w, tema, sc)))
     ok(not male, 'V7 %d combinazioni: 44 px, niente tagliato né fuori, testo e contrasto' % n, male[:4])
+    # V8: dai lavori veri alle righe. Due piani con gli stessi codici; «il prossimo» è quello del motore, non il primo a schermo
+    v = g.evaluate("""async () => { await caricaChunk('strumenti-quiz.js', () => typeof CodaQuiz !== 'undefined');
+      const d = n => Array.from({ length: n }, (_, i) => ({ id: 'd' + i })), l = (id, pianoId, microstep, stato, n, x = {}) => ({ id, stato, risultati: d(n), revisioni: [], ultimoErrore: null, ...x, specifica: { pianoId, microstep, quantita: 10, ...(x.specifica || {}) } });
+      const G = (id, materia, ids, x = {}) => ({ p: { id, titolo: 'Piano ' + id, materia }, ids: new Set(ids), unita: new Map(ids.map(i => [i, { titolo: id + i }])), cop: new Map(), quote: new Map(ids.map(i => [i, { quantita: 10 }])), ...x });
+      const gruppi = [G('b', 'Biologia', ['U1', 'U2', 'U3', 'U4', 'U5']), G('f', 'Fisica', ['U1', 'U2', 'U3']), G('c', 'Fisica', ['U1', 'U2'], { errore: 'File non trovato.', cop: new Map([['U2', { pronte: 10 }]]) })];
+      const lavori = [l('1', 'b', 'U1', 'in_esecuzione', 3), l('2', 'b', 'U2', 'in_pausa', 4), l('3', 'b', 'U3', 'in_pausa', 2), l('4', 'b', 'U4', 'completato', 6), l('5', 'b', 'U5', 'in_coda', 4, { specifica: { quantita: 4, serve: 10 } }), l('6', 'f', 'U1', 'in_coda', 0, { prioritaIl: 5 }), l('7', 'f', 'U2', 'annullato', 5), l('8', 'f', 'U3', 'in_pausa', 1, { ultimoErrore: 'Quattro risposte di fila inutilizzabili: x' })];
+      const o = { gruppi, lavori, inVolo: new Set(['3']), primo: '6', pronte: l => CodaQuiz.valideDi(l.risultati, l.revisioni), fase: () => 'scrivo le domande' }, r = CodaRami.dati(o), s = CodaRami.dati({ ...o, primo: undefined }), m = CodaRami.dati({ ...o, lavori: [], gruppi: [gruppi[0]] });
+      return { st: r.righe.map(x => x.chiave + ':' + x.stato + (x.esce ? '>' + x.esce : '') + ' ' + x.pronte + '/' + x.serve), primo: r.prossimo, senza: s.prossimo === undefined, piani: r.piani.map(p => p.nome + '/' + (p.sotto || '')), manca: [...new Set(m.righe.map(x => x.stato + '/' + x.motivo))] }; }""")
+    ok(v['st'] == ['b|U1:corso 3/10', 'b|U2:pausa 4/10', 'b|U3:corso>pausa 2/10', 'b|U4:corta 6/10', 'b|U5:coda 4/10', 'f|U1:coda 0/10', 'f|U2:tolta 5/10', 'f|U3:errore 1/10', 'c|U1:libro 0/10', 'c|U2:pronta 10/10'], 'V8 dieci argomenti di tre piani, ognuno col suo stato vero', v['st'])
+    ok(v['primo'] == 'f|U1' and v['senza'], 'V8 «Il prossimo» è quello che dice il motore, anche di un altro piano; se non è certo non c’è', v)
+    ok(v['piani'] == ['Biologia/', 'Fisica/Piano f', 'Fisica/Piano c'] and v['manca'] == ['errore/Non è entrato in coda'], 'V8 due piani della stessa materia si distinguono; chi non è in coda non risulta in attesa', v)
     b.close()
 print('CODA RAMI: ' + ('TUTTO OK' if not err else '%d ERRORI' % len(err))); sys.exit(1 if err else 0)
