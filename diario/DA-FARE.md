@@ -679,6 +679,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - **14:00Z C: 94a8e569**, una riga sola (timeout dei gruppi 45 → 60), verificata da B e da D. D: SÌ se la CI 53148558276 finisce tutta verde. Pacchetto pronto, pubblicazione condizionata avviata.
   - **14:43Z CI 53148558276 TUTTA VERDE**, sì di D valido su 94a8e569. Spinta su main in corso col controllo completo.
   - **15:04Z ONLINE: 94a8e569 su main e sul sito** (pre-push verde in 1.252 s, deployment 9006944632). **15:07Z app dentro Claude aggiornata**, versione 1798816038-ee4e, 387 file con le impronte attese. Resta il controllo online di D. Poi N82 + N117 (C), in attesa dei testi e del sì dell'utente.
+  - **15:17Z CONTROLLO DI D CHIUSO, tutto sì:** sito 406/406, app dentro Claude 387/387, aggiornamento 12/12 con controprova rossa, 8 prove su 8. Limite: Chromium, non l'iPad vero.
   - 15:06Z D: sito giusto, 406 file su 406. In corso aggiornamento, 8 prove e app dentro Claude.
   - 10:04Z D su 557494a5: pulsanti 307 tagli, 998 prove dette, 0 differenze, «Annulla» 307 su 307. **N109: SÌ** (10 sani verdi, 15 guasti rossi).
   - 09:31Z D, primi numeri di N96 su 600 storie sue: prove perse nei tagli 3.358 → 194 (-94%), nessuna tolleranza zero violata. Cerca le cause di 37 prove perse con posto libero e di «I più importanti» fermo a 16. Mancano pulsanti, tempi, scelta a mano, N109.

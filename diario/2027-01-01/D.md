@@ -138,3 +138,6 @@
 
 ## 15:16Z
 - 15:16Z D: soglie prima del codice. Numero pieno di domande più il tempo per farle; da +3% a 4,7 volte le domande secondo quanto è stretto il piano.
+
+## 15:17Z
+- 15:17Z D: 8 prove su 8 verdi sui file pubblicati. Aspetta l'hash delle formule.
