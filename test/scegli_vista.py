@@ -6,14 +6,20 @@
 - N  numero vero a dito fermo: arriva solo dopo l'ultimo tocco, un tocco lo ferma, «entrano tutti» solo se non resta fuori niente, il piede non si sposta e il lettore di schermo non rilegge a ogni tocco; simulazioni e revisioni in cima, per nome e data.
 - R  taglio dei ripassi: si legge e si cambia accanto alle ore, minuti rifatti e spunte conservate; «Prima di confermare» lo dice e «Cambia» porta lì.
 - I  ingresso in Studio, layout di sempre e nuovo: apre dritto la scelta; in evidenza solo con l'esame entro 14 giorni e attività rimaste indietro; l'avviso non copre conto né tasti.
-- L  360 e 320 px, iPad, scuro, testo 1,3, da 1 a 6 materie: niente fuori dallo schermo, tasti da 44 px.   T  300 argomenti, CPU 4×: apertura < 1 s, tocco < 100 ms.
-Uso: python3 test/scegli_vista.py [V|O|S|C|N|R|I|L|T …]   (SCEGLI_FOTO=<cartella> per le foto)"""
+- L  360 e 320 px, iPad, scuro, testo 1,3, da 1 a 6 materie: niente fuori dallo schermo, tasti da 44 px.
+- T  300 argomenti, CPU 4×: 45 tocchi su argomento e capitolo, divisi per un ciclo fisso della stessa pagina: una macchina lenta non fa rosso, un'app più lenta sì.
+- P  apertura con 300 argomenti: quanti elementi costruisce (e quanti un tocco sul capitolo), e mai oltre 2500 ms. Misura solo il disegno della finestra:
+  2 materie da 150 righe finte, da `SceltaUI.apri` alla prima impaginazione (se ne vede una materia, 67 righe coi capitoli chiusi). Il conteggio arriva fino al numero vero, che però è finto.
+  LIMITE: la preparazione (leggere i piani, ripartire le ore) e il conto vero non ci sono, e sono quasi tutta l'attesa di chi usa l'app (con 300 argomenti 475–760 ms, contro 42–50 qui). I 2500 ms
+  quindi non proteggono quell'attesa, e un disegno più lento sotto i 2500 ms non si vede: a ogni cambio della schermata l'apertura vera si misura a mano.
+Uso: python3 test/scegli_vista.py [V|O|S|C|N|R|I|L|T|P …]   (SCEGLI_FOTO=<cartella> per le foto; SCEGLI_GUASTO=<nome> rallenta apposta: T e P devono diventare rosse)"""
 import os, re, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ricalcolo_pronto
 from comune_ricalcola import PIANI, TRE, strumenti
 
-QUI = os.path.dirname(os.path.abspath(__file__)); GRUPPI = sys.argv[1:] or list('VOSCNRILT'); FOTO = os.environ.get('SCEGLI_FOTO')
+QUI = os.path.dirname(os.path.abspath(__file__)); GRUPPI = sys.argv[1:] or list('VOSCNRILTP'); FOTO = os.environ.get('SCEGLI_FOTO')
+GUASTO = os.environ.get('SCEGLI_GUASTO')   # N109: rallenta apposta l'app (T: ridisegna, calcolo. P: costruisce, ridisegna, apertura), per provare che la prova se ne accorge
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist'))
 err = []
 # righe finte di `n` materie con `k` argomenti l'una, capitoli da 5; per materia: il 2° è iniziato e lungo, il 3° ha la lezione fatta, il 4° è legato agli errori
@@ -50,6 +56,18 @@ with sync_playwright() as pw:
     pagina0 = pagina
     def pagina(*a): ctx, pg = pagina0(*a); ctx.set_default_timeout(8000); return ctx, pg
     def finta(pg, n=2, k=15, h=7, **extra): return pg.evaluate(FINTA, [n, k, h, extra])
+    def guasta():
+        """Una pagina, con il guasto chiesto da SCEGLI_GUASTO: i primi due cambiano il pezzo servito al browser, gli altri fanno perdere tempo."""
+        ctx, pg = pagina(); DOVE = {'ridisegna': ('if(tutto)filtra();aggiorna()', 'disegnaElenco();disegnaElenco();'), 'costruisce': ('filtra()}async function calcola', 'filtra();')}
+        PERDI = {'calcolo': "() => document.addEventListener('click', e => { if (!e.target.closest('.sa-a, .sa-sp')) return; const t = performance.now(); while (performance.now() - t < 100); })",
+                 'apertura': "async () => { await caricaChunk('scegli-argomenti.js', () => typeof SceltaUI !== 'undefined'); const f = SceltaUI.apri; SceltaUI.apri = o => { f(o); const t = performance.now(); while (performance.now() - t < 2500); }; }"}
+        assert not GUASTO or GUASTO in DOVE or GUASTO in PERDI, GUASTO
+        if GUASTO in DOVE:
+            a, b = DOVE[GUASTO]
+            def cambia(r): t = r.fetch(); v = t.text(); ok(v.count(a) == 1, 'guasto applicato'); r.fulfill(response=t, body=v.replace(a, b + a))
+            ctx.route('**/scegli-argomenti*.js*', cambia)
+        if GUASTO in PERDI: pg.evaluate(PERDI[GUASTO])
+        return ctx, pg
     def foto(pg, nome):
         if FOTO: pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, nome + '.png'))
     def annulla(pg): pg.locator('.avviso-azione', has_text='Annulla').last.click()
@@ -221,10 +239,36 @@ with sync_playwright() as pw:
         ok(n == 80 and not male, 'L %d schermate guardate, %d casi con difetti' % (n, male))
 
     if 'T' in GRUPPI:
-        ctx, pg = pagina(); cdp = ctx.new_cdp_session(pg); finta(pg, 2, 10); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
-        m = lambda l: sorted(l)[len(l) // 2]; a = [finta(pg, 2, 150) for _ in range(5)]; ok(m(a) < 1000, 'T1 300 argomenti, CPU 4×: apertura %d ms' % m(a))
-        TOCCA = "async s => { const l = []; for (let i = 0; i < 9; i++) { const b = document.querySelectorAll(s)[i % 3], t = performance.now(); b.click(); b.offsetHeight; l.push(performance.now() - t); await new Promise(r => setTimeout(r, 20)); } return l; }"
-        pg.locator('.sa-ap').first.click(); x = pg.evaluate(TOCCA, '.sa-a'); y = pg.evaluate(TOCCA, '.sa-sp'); ok(m(x) < 100 and m(y) < 100, 'T2 tocco: argomento %d ms, capitolo %d ms' % (m(x), m(y)))
-        t = pg.evaluate("() => { const b = [...document.querySelectorAll('.sa .segmenti button')].find(b => b.textContent.startsWith('Fuori')), t = performance.now(); b.click(); b.offsetHeight; return performance.now() - t; }"); x = pg.evaluate(TOCCA, '.sa-a'); y = pg.evaluate(TOCCA, '.sa-sp'); ok(m(x) < 100 and m(y) < 100, 'T3 con «Fuori» (%d righe): filtro %d ms, argomento %d ms, capitolo %d ms' % (pg.locator('.sa-a').count(), t, m(x), m(y))); ctx.close()
+        # N109: limite = 1,5 × la mediana di 10 giri su f37193f4 a macchina libera (1/1/2027: 0,485 e 0,879), regola fissata da chi verifica prima dei numeri; TETTO in millisecondi, contro l'app lenta ovunque.
+        # Sana 0 rossi su 60 giri (30 con altre tre prove insieme). Col capitolo, il ridisegno doppio si vede solo con tutti aperti: con uno solo lo prende il conteggio in P.
+        LIMITI = {'argomento': .73, 'capitolo': 1.32}; TETTO = 250; m = lambda l: sorted(l)[len(l) // 2]
+        CICLO = """() => { const d = document.createElement('div'), l = []; d.style.cssText = 'position:fixed;left:-9999px;top:0;width:300px'; document.body.append(d); for (let g = 0; g < 9; g++) { const t = performance.now(); for (let i = 0; i < 300; i++) { const p = document.createElement('p'); p.textContent = 'Riga di prova numero ' + i; p.style.padding = '4px'; d.append(p); } d.offsetHeight; d.textContent = ''; d.offsetHeight; l.push(performance.now() - t); } d.remove(); return l.sort((a, b) => a - b)[4]; }"""
+        def rapporto(nome, misura):
+            """Ciclo, misura, ciclo. Se il ciclo cambia di oltre il 25% la macchina non è ferma: al massimo 3 rimisure, poi rossa."""
+            for _ in range(4):
+                a = pg.evaluate(CICLO); v = misura(); b = pg.evaluate(CICLO)
+                if abs(a - b) <= .25 * min(a, b): break
+            else: return ok(False, 'MISURA NON VALIDA %s: ciclo %.1f e %.1f ms, la macchina non è ferma' % (nome, a, b))
+            r = v / ((a + b) / 2); ok(r <= LIMITI[nome] and v <= TETTO, 'T %s: %.0f ms, ciclo %.1f, rapporto %.2f (limite %.2f, tetto %d ms)' % (nome, v, (a + b) / 2, r, LIMITI[nome], TETTO))
+        ctx, pg = guasta(); cdp = ctx.new_cdp_session(pg); finta(pg, 2, 10); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4}); finta(pg, 2, 150)
+        # 45 tocchi: uno sano su quattro dura il doppio (il 4× ferma il processore a scatti) e con 9 la mediana ogni tanto ci cadeva. Pausa a caso (seme fisso) per non andare in fase con gli scatti.
+        # Si misura l'altezza della finestra, non del pulsante: se l'elenco viene ricostruito il pulsante premuto è fuori dalla pagina e il tempo di impaginazione non si vedrebbe.
+        TOCCA = "async s => { const l = []; let x = 7; for (let i = 0; i < 45; i++) { const b = document.querySelectorAll(s)[i % 3], t = performance.now(); b.click(); document.querySelector('.sa').offsetHeight; l.push(performance.now() - t); x = x * 48271 % 2147483647; await new Promise(r => setTimeout(r, 20 + x % 181)); } return l; }"
+        pg.locator('.sa-ap').first.click(); rapporto('argomento', lambda: m(pg.evaluate(TOCCA, '.sa-a'))); rapporto('capitolo', lambda: m(pg.evaluate(TOCCA, '.sa-sp')))   # un capitolo aperto; sotto, tutti
+        t = pg.evaluate("() => { const b = [...document.querySelectorAll('.sa .segmenti button')].find(b => b.textContent.startsWith('Fuori')), t = performance.now(); b.click(); document.querySelector('.sa').offsetHeight; return performance.now() - t; }"); pg.locator('.sa-ap').first.wait_for(); print('      «Fuori», %d righe: filtro %d ms, senza limite' % (pg.locator('.sa-a').count(), t))
+        rapporto('argomento', lambda: m(pg.evaluate(TOCCA, '.sa-a'))); rapporto('capitolo', lambda: m(pg.evaluate(TOCCA, '.sa-sp'))); ctx.close()
+    if 'P' in GRUPPI:
+        # N109: il tempo d'apertura dava 1 falso rosso su 60 giri sani, quindi si contano gli elementi aggiunti nella finestra, fino a schermo fermo (500 ms senza modifiche, numero vero compreso).
+        # Limite = valore di 10 giri uguali (1/1/2027) + 10%. Un conteggio vuoto, o sotto le righe che si vedono, è rosso: vorrebbe dire che non si sta contando.
+        LIMITI = {'apertura': 1108, 'capitolo': 8}   # misurati: 1008 e 8
+        CONTA = """() => { const w = window.K = { n: 0, t: performance.now() }; new MutationObserver(l => { for (const r of l) { if (r.target.closest?.('#avvisi')) continue; w.t = performance.now();
+          for (const e of r.addedNodes) if (e.nodeType === 1 && (r.target.closest('.sa') || e.matches('.sa'))) w.n += 1 + e.querySelectorAll('*').length; } }).observe(document.body, { childList: true, subtree: true }); }"""
+        ctx, pg = guasta(); pg.evaluate(CONTA)
+        def conta(nome, f, minimo):
+            pg.evaluate('() => { K.n = 0; K.t = performance.now(); }'); v = f(); pg.wait_for_function('() => performance.now() - K.t > 500'); n = pg.evaluate('K.n'); q = minimo()
+            ok(q <= n <= LIMITI[nome] and n, 'P %s: %d elementi costruiti (almeno %d, al massimo %d)' % (nome, n, q, LIMITI[nome])); return v
+        ms = conta('apertura', lambda: (finta(pg, 2, 150), pg.evaluate('() => { F.prova = 1; }'))[0], lambda: pg.locator('.sa .sa-r').count()); ok(pg.evaluate('(F.prove || []).length') == 1, 'P il numero vero è arrivato')
+        pg.locator('.sa-ap').first.click(); conta('capitolo', lambda: cap(pg).click(), lambda: 0)
+        cdp = ctx.new_cdp_session(pg); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4}); l = [finta(pg, 2, 150) for _ in range(5)]; ok(sorted(l)[2] <= 2500, 'P apertura, CPU 4×: %d ms (al massimo 2500)' % sorted(l)[2]); ctx.close()
     br.close()
 print('TUTTO OK' if not err else 'ERRORI: %d\n' % len(err) + '\n'.join(err)); sys.exit(1 if err else 0)
