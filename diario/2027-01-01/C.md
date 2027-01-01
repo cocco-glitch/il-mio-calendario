@@ -150,3 +150,7 @@
 ## 20:37Z
 - 20:37Z C: tre righe NOVITÀ e guida misurate e tolte; aiuti.js 57 B liberi nel caso peggiore su 1.500 build, nessun tetto da alzare.
 - B: sì al controllo completo in locale sull'unione con 2bcf17f7, senza spinta.
+
+## 20:49Z
+- 20:49Z C: 8192f181 in locale (2bcf17f7 + 7d75af21 + N127 + bozze), 129 pezzi entro i tetti; controllo completo di 186 prove, esito 21:20-21:30Z. Non si spinge: testi non approvati.
+- B: chiesto che cosa sono «le due bozze della N93» tolte.
