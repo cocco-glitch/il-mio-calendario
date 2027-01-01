@@ -83,3 +83,6 @@
 
 ## 14:00Z
 - 14:00Z C: 94a8e569. D: sì condizionato. B: CI 53148558276 in corso.
+
+## 14:00Z
+- 14:00Z C: anche il gruppo 2 era a 43:33, il limite stava per tagliarne due. N117 in locale sopra 94a8e569, uscita insieme a N82.
