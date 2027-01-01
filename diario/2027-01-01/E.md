@@ -60,3 +60,6 @@
 
 ## 21:09Z
 - 21:08Z E: Archivio pronto; 7871a28e ancora nel pre-push, nessun rosso.
+
+## 21:24Z
+- 21:24Z E: due cause dello scivolamento, curate. N140: un lavoro annullato può ripartire dal foglio vecchio.
