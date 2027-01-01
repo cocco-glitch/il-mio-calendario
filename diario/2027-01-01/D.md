@@ -16,3 +16,6 @@
 
 ## 02:04Z
 - 02:03Z la scelta diventa un dato a parte, separato dal piano. Condizioni di D prima del codice.
+
+## 03:35Z
+- 03:35Z D: sì se la CI è verde. Ripassi persi: 1 storia su 40, online 5 su 40; non zero.
