@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Bussola a mondo</title>
+<meta name="claude:search" content="Schizzo N94: la mappa di un libro di studio come spazio con zoom. Al centro il libro, attorno capitoli, sotto-capitoli e termini. Cercando un argomento si accende: un colore per che cos'è, un altro con frecce per dove partecipa, distinguendo legame funzionale e legame nel discorso. Due libri OpenStax, Biology 2e e Psychology 2e. Con esempi di avviso nel quiz e di ripasso proposto.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div id="app">
+  <header id="testa">
+    <h1 class="sr">Mappamondo del libro</h1>
+    <div class="riga">
+      <button id="libro" class="scelta" aria-haspopup="listbox" aria-expanded="false" aria-controls="libri"><span><small>Dalla Biblioteca</small><b id="libro-nome"></b></span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="due" role="group" aria-label="Come vedere il libro"><button id="v-mappa" aria-pressed="true">Mappa</button><button id="v-elenco" aria-pressed="false">Elenco</button></div>
+      <ul id="libri" class="tendina" role="listbox" aria-label="Libri in Biblioteca" hidden></ul>
+    </div>
+    <div class="cerca">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="trovati" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Cerca un argomento" aria-label="Cerca un argomento nel libro">
+      <button id="q-via" class="tondo" aria-label="Cancella la ricerca" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <ul id="trovati" class="tendina" role="listbox" aria-label="Argomenti trovati" hidden></ul>
+    </div>
+  </header>
+  <main id="mondo">
+    <div id="tela"><canvas id="c" tabindex="0" role="application" aria-label="Mappa del libro. Frecce per spostarti, più e meno per lo zoom, zero per vederlo tutto. Gli stessi contenuti sono nella vista Elenco."></canvas><canvas id="vivo" aria-hidden="true"></canvas>
+      <div class="zoom"><button id="piu" aria-label="Ingrandisci"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="meno" aria-label="Rimpicciolisci"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="tutto" aria-label="Vedi tutto il libro"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V5h5M20 9V5h-5M4 15v4h5M20 15v4h-5"/></svg></button></div>
+      <p id="carico">Sto disegnando il libro</p>
+    </div>
+    <div id="elenco" hidden></div>
+    <aside id="scheda" aria-label="Scheda" hidden></aside>
+  </main>
+  <section id="altrove" hidden></section>
+  <footer id="fonte"><span id="fonte-testo"></span><button id="fonti">Fonti e limiti</button></footer>
+  <nav id="barra" aria-label="Aree dell'app"></nav>
+</div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="avviso" role="status" aria-live="polite"></div>
+<script src="legami-a-mano.js"></script>
+<script src="mondo.js"></script>
+</body>
+</html>
