@@ -165,7 +165,7 @@ const AdattaPiano = (() => {
   }
 
   /** «↻ Ricalcola…»: l'anteprima (ricalcola.js). Niente si salva prima di «Conferma». */
-  const modifica = (p: PkPianoAI): void => { void conConti().then(() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')).then(() => Ricalcola.apri(p), e => avviso(String(e))); };
+  const modifica = (p: PkPianoAI, subito?: boolean): void => { void conConti().then(() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')).then(() => Ricalcola.apri(p, subito), e => avviso(String(e))); };
 
   /** Fine del timer su una voce di un piano intelligente: minuti correggibili, finita o no, poi proposta di ricalcolo.
    *  R4 (16/12): lo stesso foglio alla chiusura della lezione aperta dalla voce (`lez` = la chiave della lezione: minuti attivi di oggi dal registro d'uso);

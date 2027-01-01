@@ -45,7 +45,7 @@ const RamiHome = (() => {
     const riga = (ic: string, t: string, s: string, f: () => void) => h('button.rm-rg', { type: 'button', onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), h('small', null, s)), icona('dx', 18));
     // la mattina «Inizia la giornata», la sera «Chiudi»: quando e quale lo decide rigaRituali(), qui diventa una riga
     const g = rigaRituali(), gt = g?.querySelector('button'), sera = /^\s*Chiudi/.test(gt?.textContent || ''), rito = gt ? riga('luna', sera ? 'Chiudi la giornata' : 'Come hai dormito?', sera ? 'Com’è andata, 2 minuti' : 'Inizia la giornata', () => gt.click()) : null;
-    return RamiGiorno.livello({ titolo: 'Oggi', avviso: avvisiOggi()[0], impegni, prima: [sera ? null : rito],
+    return RamiGiorno.livello({ titolo: 'Oggi', avviso: [avvisiOggi()[0], avvisoTolti()], impegni, prima: [sera ? null : rito],
       dopo: [sera ? rito : null], piedi: [gt ? null : g, Rami.wind('') ? null : campoRapido()] });
   }
 
@@ -81,7 +81,7 @@ const RamiHome = (() => {
   function bScaduti(): Blocco59 | null { const l = scaduti(); return !l.length ? null : l.length < 2 ? { ...l[0], k: 'Scaduto', s: '', ic: undefined, stile: 'scad.basso' } : { k: 'Promemoria', t: l.length + ' scaduti', stile: 'scad.basso', f: apri('scaduti') }; }
   function livScaduti(): Livello59 | null { const l = scaduti(); return l.length ? { titolo: 'Scaduti', stato: plurale(l.length, 'promemoria scaduto', 'promemoria scaduti'), fila: true, blocchi: l } : null; }
 
-  const home = (): Livello59 => ({ titolo: 'Home', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })), blocchi: [bAdesso(), bOggi(), bEsame(), bIndietro(), bScaduti()], piedi: esito() ? avvisiOggi()[1] : null });
+  const home = (): Livello59 => ({ titolo: 'Home', stato: maiuscola(fmt(oggi(), { weekday: 'long', day: 'numeric', month: 'long' })), blocchi: [bAdesso(), bOggi(), bEsame(), bIndietro(), bScaduti()], piedi: [esito() ? avvisiOggi()[1] : null, avvisoTolti()] });
   const LIVELLI: Record<string, () => Livello59 | null> = { adesso: livAdesso, oggi: livOggi, esame: livEsame, scaduti: livScaduti };
   /** Nessun dato: resta «Inizia in 3 passi» (stessa domanda di vistaOggi). */
   const vuota = () => !Studio.pkStep().length && !Studio.pkPiani().length && !CodaRipasso.conta() && !['evento', 'task', 'nota', 'appunto', 'mazzo', 'mappa'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));

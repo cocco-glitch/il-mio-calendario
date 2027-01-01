@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, e lo salvi in appunti o flashcard. Rifà i conti; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dal libro e dalle fonti collegate, anche su concetti e capitoli di prima, e lo salvi in appunti o flashcard. Se nel libro non lo trova, la sua risposta sta a parte: «Non viene dal tuo libro». Rifà i conti e scrive sotto quelli che il libro non ha; il ragionamento controllalo sulla pagina. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca il nome di una figura per aprirla. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
@@ -41,7 +41,8 @@ const Aiuti = (() => {
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe stanno qui, prima degli appunti. Tieni premuta una mappa per portarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre da sé, un dito la toglie. Se non hai sentito un paragrafo, non è segnato letto.'
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con la voce migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande), poi «Riascolta»; la figura di cui parla si apre grande da sé, sulla lezione sfocata, con sotto la frase che senti;'
+      + ' «Didascalia» mostra quella del libro, un tocco fuori la chiude; col telefono girato si accende solo il nome. Se non hai sentito un paragrafo, non è segnato letto.'
       + ' Tocca il nome di una figura per aprirla tu; quelle non nominate sono in fondo, in «Altre figure». Se il ritaglio non riesce vedi la pagina intera.'
       + ' La barra (o ‹ ›) cambia paragrafo; Pausa riprende dalla stessa frase. In Claude «Accendi l’audio»: tocca l’icona accanto; «Preparo la voce…»: aspetta; «Riprendi»: si è fermata. Tieni premuto per voce (poi la lezione riparte da sé), velocità e, su iPhone e iPad, evidenziatore per frase.' },
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
@@ -76,7 +77,9 @@ const Aiuti = (() => {
     { id: 'cartevoto', dove: [], sel: '.carte-annulla', testo: 'Toglie l’ultimo voto: la carta torna girata e la voti di nuovo.' },
     { id: 'cartesostituite', dove: ['studio'], sel: '[data-sostituite]', testo: 'Carte sparite aggiungendone una simile: «Rimetti» le riporta coi loro ripassi, entro 30 giorni.' },
     { id: 'mazziorfani', dove: ['studio'], sel: '[data-mazzi-orfani]', testo: 'Mazzi di un piano che hai eliminato. «Tieni» li lascia e non te lo chiedo più; «Elimina» li toglie con le carte.' },
-    { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera quiz e flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
+    { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]',
+      testo: '«Prepara la giornata» genera quiz e flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre. Dentro Claude l’app può non vedere i quiz appena creati sul telefono: prima di «Completa» controlla che ci siano, se no li rifà.' },
+    { id: 'crearami', dove: [], sel: '.cr-cosa', testo: 'Quiz e Flashcard si accendono in alto, anche insieme. In «Altri modi» il resto.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella sceglie tutta la giornata; la freccia apre i suoi argomenti, da scegliere uno per uno.' },
     { id: 'condividi', dove: ['studio'], sel: '[data-mazzo-altro]', testo: '⋯ › «Condividi o esporta» manda il mazzo in un file: solo le carte, senza voti, date o email. Chi lo riceve lo apre da Importa.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Libro e pagine: scegli il libro del piano e correggi le pagine degli argomenti. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
@@ -100,7 +103,8 @@ const Aiuti = (() => {
       + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma.' +
       ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
     // voce 4c (20/12): «↻ Ricalcola…» del ⋯ del piano (era «Ore e livello» + «Ricalcola da oggi») con l'«Ordine» dei materiali
-    { id: 'ricalcola', dove: [], sel: '.ric-campi', testo: 'Prima di salvare vedi che cosa è già fatto e perché, che cosa resta e che cosa no. «Da fare» rimette un argomento. Se un taglio toglie una simulazione, lo dice. Le ore sono della giornata, divise fra i piani attivi. Con la «Personalizzata» sono di studio: le pause si aggiungono, da 10 a 5 minuti. «Ordine» sta in Avanzate: senza argomenti nel piano l’AI li etichetta una volta, poi 0 token.' },
+    { id: 'ricalcola', dove: [], sel: '.ric-campi', testo: 'Prima di salvare vedi che cosa è già fatto e perché, che cosa resta e che cosa no. «Da fare» rimette un argomento. «Simulazioni e revisioni» dice quali sono più corte o senza posto. Le ore sono della giornata, divise fra i piani attivi. Con la «Personalizzata» sono di studio: le pause si aggiungono, da 10 a 5 minuti. «Ordine» sta in Avanzate: senza argomenti nel piano l’AI li etichetta una volta, poi 0 token.' },
+    { id: 'sceglitu', dove: [], sel: '.sa-c', testo: 'In Studio e in «Ricalcola». Dividi le ore fra le materie e spunta capitoli o argomenti: in basso vedi se sfori. «Avanti» mostra i nomi di chi entra e chi no; il piano cambia solo con «Conferma». Nel ⋯: torna alla proposta o togli tutti.' },
     { id: 'paischede', dove: [], sel: '.pai-parti', testo: '«Parti da»: un libro o il suo indice, oppure le schede dei corsi. Data, ore e giorni restano.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
     { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a scelta, anche oltre 7.' },
@@ -195,18 +199,18 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
+    ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
+    ['2027-01-01', 'Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l\'appunto.', ['apcomandi']],
+    ['2026-12-31', 'Studio: «Scegli tu gli argomenti». Decidi le ore per materia e chi resta nel piano; prima di confermare vedi i nomi.', ['sceglitu', 'ricalcola']],
+    ['2026-12-31', 'Nella lezione la figura di cui parla Wind si apre grande, sulla lezione sfocata, con sotto la frase che senti. Tocca «Didascalia» per leggere quella del libro.', ['ascolta', 'lezione']],
+    ['2026-12-31', 'Quiz dal piano: se annulli e poi generi di nuovo lo stesso argomento, si riparte dalle domande già pronte. Le domande generate ma rimaste fuori dal quiz ci entrano da sole.', ['crea', 'giornata']],
+    ['2026-12-31', '«Chiedi a Wind» cerca in tutto il libro; se non trova, risponde a parte: «Non viene dal tuo libro». I suoi conti: «Calcolato dall’app». Su una domanda ancora aperta dice solo la pagina da rileggere.', ['lezione']],
+    ['2026-12-31', 'Layout nuovo, «Crea»: la giornata o un argomento del piano. Quiz e Flashcard si accendono in alto, il resto è in «Altri modi».', ['crearami']],
+    ['2026-12-31', 'Quiz da un argomento: l\'app cerca il capitolo in tutti i tuoi libri, anche con le sigle. Se non è sicura, ti mostra i più vicini e sotto tutto l\'indice.', ['crea']],
+    ['2026-12-31', 'Quiz dei piani: via il tetto di 200 domande in tutto. Ogni argomento ha quelle che servono; se ne ha meno, «Prepara la giornata» aggiunge solo le mancanti.', ['giornata']],
     ['2026-12-28', 'Se la memoria è piena e una lezione audio non si salva, l\'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».', ['apstrumenti']],
-    ['2026-12-28', 'Se una modifica non si salva, l\'avviso ora dice di non chiudere l\'app.', ['copie']],
-    ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']],
-    ['2026-12-27', 'Prima di cancellare i dati da qui l’app controlla che PDF, registrazioni e foto siano davvero su Drive: ricopia ciò che manca e ti dice quali PDF presi da Drive lì non ci sono più.', ['profilo', 'copie']],
-    ['2026-12-27', 'Ricalcola negli ultimi giorni prima dell’esame: le lezioni nuove restano in calendario finché c’è posto, simulazioni e revisioni non si spostano, e una lezione fatta a metà non risulta più finita.', ['ricalcola', 'pianoaltro']],
-    ['2026-12-27', 'Oggi: finiti i ripassi, «Adesso» ti porta alla prima lezione del piano da fare; «Altra durata» dice quante attività mancano.', ['adesso']],
-    ['2026-12-27', 'Se apri l’app senza rete, la sincronizzazione riparte da sola quando la rete torna.', ['profilo', 'copie']],
-    ['2026-12-27', 'Registrazioni e copie: se l’archivio del dispositivo non si apre al primo colpo, l’app riprova invece di arrendersi.', ['copie', 'apstrumenti']],
-    ['2026-12-27', 'Salvataggi: se chiudi o cambi app subito dopo un quiz, un’eliminazione o «Ricalcola», le modifiche restano.', ['ricalcola', 'quizstrumenti']],
-    ['2026-12-27', 'Ricalcola avvisa prima se con quella scelta una simulazione non trova posto.', ['ricalcola', 'paigradini']],
-    ['2026-12-27', 'Oggi nomina anche le simulazioni e le revisioni del piano, non solo le lezioni e i ripassi.', ['agendaoggi', 'adesso', 'oggipiega']],
-    ['2026-12-27', 'La simulazione di un piano fa solo domande della sua materia, prese prima dai tuoi quiz.', ['agendaoggi']],
+    ['2026-12-28', 'C’è un nuovo layout da provare, spento di partenza: lo accendi da Altro › Aspetto › Barra e vista iniziale. Vale solo su quel dispositivo e non cambia i dati.', ['layout']]
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
@@ -236,7 +240,9 @@ const Aiuti = (() => {
       // 12/12: se è aperto l'aiuto della schermata sotto (es. Oggi sotto il quiz) si riprova quando si chiude, finché l'ancora è sulla pagina;
       // prima si saltava e il tutorial del primo uso andava perso (perche_quiz rosso sulla CI quando il primo aiuto si chiudeva dopo 700 ms).
       // Con aperto un altro aiuto «uno» (dove vuoto) resta uno per visita: il secondo al giro dopo, come prima.
-      const aperto = document.querySelector<HTMLElement>('.aiuto');
+      let aperto = document.querySelector<HTMLElement>('.aiuto');
+      // 31/12 (u188): coperto da un foglio non si tocca e bloccava quello del foglio: lascia il posto senza risultare visto, e torna un'altra volta
+      if (aperto && el && !radice().contains(aperto) && radice().contains(el)) { chiudi(); aperto = null; }
       if (aperto) { if (el && ELENCO.find(x => x.id === aperto.dataset.aiuto)?.dove.length) setTimeout(() => el.isConnected && Aiuti.uno(id, sempre), 800); return; }
       if (el) apri([[a, el]], 0); else if (sempre) avviso(a.testo, 8000);
     },

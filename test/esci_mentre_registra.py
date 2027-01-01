@@ -113,12 +113,15 @@ with sync_playwright() as p:
     def in_memoria():
         s, d = caso(b)
         if not WK: d.evaluate(RIFIUTA)
-        registra(d); d.evaluate('() => __r.requestData()'); d.get_by_role('button', name='Fine e trascrivi').click(); d.wait_for_function(MEM, timeout=30000); return s, d
+        registra(d); d.evaluate('() => __r.requestData()'); d.get_by_role('button', name='Fine e trascrivi').click(); d.wait_for_function(MEM, timeout=30000); libero(d); return s, d   # 31/12: la pillola dice «solo in memoria» un attimo prima che cada il lucchetto della registrazione: chi usciva in quell'attimo leggeva «ancora in corso», giusto anche quello, e la prova aspettava l'altra frase (causa probabile del rosso di CI 52965978353, WebKit: col lucchetto lento esce uguale)
+    # 31/12: ogni avviso con l'ora in cui nasce e sparisce (dura 6 s, il rosso si legge a 20), se l'uscita è ancora appesa e quanti fotogrammi ha fatto la pagina: i tre motivi possibili di un «non l'ha detto»
+    SPIA = "() => { const t0 = Date.now(), l = window.__detti = [], di = (s, x) => { if (x.dataset?.testo) l.push(s + (Date.now() - t0) + ' ms ' + x.dataset.testo); }; window.__foto = 0; const g = () => { __foto++; requestAnimationFrame(g); }; g(); new MutationObserver(m => m.forEach(r => { r.addedNodes.forEach(x => di('+', x)); r.removedNodes.forEach(x => di('-', x)); })).observe(document.body, { childList: true, subtree: true }); }"
+    DETTI = "() => window.__detti ? __detti.join(' | ') + (window.__esce ? ' · uscita ancora appesa' : '') + ' · ' + __foto + ' fotogrammi' : 'pagina ricaricata'"
     USCITO = "() => typeof Stato !== 'undefined' && !window.__esce && !!document.querySelector('.tabbar') && !Stato.prendi('vecchio')"
     DICE = "() => (document.querySelector('#avvisi')?.textContent || '').includes('In un’altra finestra c’è una lezione audio non ancora salvata')"
     for come, js in (('«Esci e cancella»', ESCI), ('«Cancella i dati»', CANCELLA)):
-        s, d = in_memoria(); t = 'G audio solo in memoria, ' + come; s.a.evaluate(js)
-        ok(attesa(lambda: s.a.wait_for_function(DICE, timeout=20000)), t + ' da un’altra finestra: si ferma e dice dov’è (%s)' % s.a.evaluate(AVVISI)[-140:]); ok(d.evaluate(MEM) and s.a.evaluate("() => !!Stato.prendi('vecchio')"), t + ' da un’altra finestra: audio e dati restano')
+        s, d = in_memoria(); t = 'G audio solo in memoria, ' + come; s.a.evaluate(SPIA); s.a.evaluate(js)
+        ok(attesa(lambda: s.a.wait_for_function(DICE, timeout=20000)), t + ' da un’altra finestra: si ferma e dice dov’è (%s)' % s.a.evaluate(DETTI)[-400:]); ok(d.evaluate(MEM) and s.a.evaluate("() => !!Stato.prendi('vecchio')"), t + ' da un’altra finestra: audio e dati restano')
         if js == ESCI:
             libero(s.a); d.evaluate(ESCI); si = d.get_by_role('button', name='Esci e cancellale'); ok(attesa(lambda: si.wait_for(timeout=20000)), t + ' dalla stessa finestra: chiede'); d.get_by_role('button', name='Annulla', exact=True).last.click(); d.wait_for_function('() => !window.__esce')
             chiudi_mem(d, t)

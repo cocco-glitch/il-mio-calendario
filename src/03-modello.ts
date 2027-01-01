@@ -125,6 +125,7 @@ interface Memoria extends Rec {
   lapsi: number;                         // volte dimenticato
   log?: [string, number, number?, number?, string?][]; // [giorno, voto 1–4, sicurezza 1–3, secondi, modo della carta (4a: gira|scelta|scrivi)], ultimi 50
   tolti?: string[];                      // 24/12: chiavi dei voti annullati, o ereditati da un'altra carta: l'unione non li rimette (UnioneMem)
+  sp?: [number, number];                 // 31/12 (N91): passata a un'altra carta senza un voto nuovo: [ripassi di allora, ora vera dell'ultimo voto]. Vale finché `n` è quello (UnioneMem.passa)
 }
 /** v0.7 — Registro delle notifiche programmate su ntfy (uno per notifica, per non mandarle due volte). */
 interface NotificaReg extends Rec { type: 'notifica'; at: number; h: string; titolo: string; /** K-04: chiave originale, per sostituire la stessa notifica (sequence_id) */ k?: string; }
@@ -165,16 +166,16 @@ const DUE_: Forma = { '0!': 0, '1!': 0 }, UNITA_: Forma = { 'uid!': T_, 'titolo+
 const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^([DWMY]|DAILY|WEEKLY|MONTHLY|YEARLY)$/i, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
-  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
+  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_], sp: [0] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue
   'pacchetto piano ai': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, 't+': '', uid: T_, ora: T_, min: 0, livelloCognitivo: 0, livelloFino: 0, sorgenteRef: { 'fileId+': '', 'nomeFile+': '', 'pagine+': [0] }, intero: DUE_ }] }],
     'unita+': [UNITA_], unitaFuori: [UNITA_], lezioniFuori: [T_], avvisiBio: [T_], avvisiCopertura: [T_], esami: [{}], deload: { da: GG_, 'fino!': GG_ }, gradino: { fuori: [T_], compresse: [T_] }, programma: { 'escluse+': [T_], 'nonTrovati+': [T_], 'tenute+': [T_], voci: [{ 'unita+': [T_] }] },
-    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], libro: [T_], viste: 0, profiloBio: { rmeq: [] }, taglio: {} } } },
+    'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], fuori: [T_], libro: [T_], viste: 0, profiloBio: { rmeq: [] }, taglio: {} } } },
   'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
 };
 const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -782,7 +783,7 @@ const Stato = (() => {
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
-        if (forza && (mio || modo === 'ripristina')) e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1);   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
+        if (forza && (mio || modo === 'ripristina')) { e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1); delete (e as Memoria).sp; }   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
         if (forza && mio && e.type === 'appunto' && mio.type === 'appunto') UnioneParti.segna(e as Appunto, mio as Appunto, 0, Privacy.idDispositivo() + (DB.sigla || ''));   // la versione rimessa vince anche altrove
         if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
         // 24/12: una versione datata oltre domani vince su una con la data giusta, e può coprire una correzione vera (due copie già diverse): quella resta nel cestino. Solo se qui è cambiata dopo l'ultimo invio (D): se no è la versione da cui l'altro è partito, e «Ripristina tutto» la rimetterebbe sopra la nuova. Un piano no: le spunte le riporta PianiAI.dopoUnione
@@ -909,7 +910,7 @@ const StatQC = {
 // Nella lezione il contenuto cresce soltanto: testi che si riempiono, livelli in `altri`, domande scritte una volta, varianti, risposte.
 // L'unione tiene tutto quello che una copia ha e l'altra no; il vincitore (updatedAt) decide posizione, livello mostrato e, tra due
 // versioni della stessa domanda, conta di più quella con più risposte. Domande nate su due dispositivi senza testi in comune = due
-// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni. Lapidi e account diversi: «vince l'ultimo».
+// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni, più le domande dell'altra a cui si è GIÀ RISPOSTO (scelta dell'utente, 31/12). Lapidi e account diversi: «vince l'ultimo».
 const UnioneLz = {
   ogg: (x: unknown): x is Rec => !!x && typeof x === 'object' && !Array.isArray(x),
   arr: (x: unknown): unknown[] => (Array.isArray(x) ? x : []),
@@ -920,16 +921,24 @@ const UnioneLz = {
   tm: (s: SchermataLezione) => (s.modello ? { testo: s.testo, modello: s.modello } : { testo: s.testo }),
   domanda(v: DomandaLezione, a: DomandaLezione): DomandaLezione {
     // 23/12: una risposta annullata conta come data, se no la copia che l'ha ancora la riporterebbe; a parità vale chi ha annullato
-    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...o, ...b };
+    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...b, ...o, ...b };   // chiavi nell'ordine di chi vince: se cambia solo l'ordine, i dispositivi si riscrivono senza fine (D, 31/12)
     if (o.ripara && !b.ripara) { r.ripara = o.ripara; if (o.rmod) r.rmod = o.rmod; }
     if ((o.inviati || 0) > (b.inviati || 0)) r.inviati = o.inviati;
     return r;
+  },
+  /** N89 (31/12, rimedio di D): le domande nate con la copia. Quella di un'altra generazione tenuta perché ci si è risposto (`tenuta`) non dice che le due copie sono parenti: se no un terzo dispositivo
+   *  con la copia vecchia faceva rientrare tutte le sue. */
+  nate: (l: DomandaLezione[]) => l.filter(d => !d.tenuta),
+  /** Le domande della copia che vince più quelle tenute e già risposte dell'altra (una risposta data non si butta mai: scelta dell'utente, 31/12; anche annullata, se no una terza copia riportava la risposta); la stessa in tutte e due si unisce, con la risposta. */
+  tieni(b: DomandaLezione[], o: DomandaLezione[]): DomandaLezione[] {
+    const l = b.map(d => { const x = o.find(y => y.q === d.q); if (!x) return d; const z = UnioneLz.domanda(d, x); if (!d.tenuta) delete z.tenuta; return z; }).concat(o.filter(d => (d.tenuta || UnioneLz.arr(d.esiti).length || d.annulli) && !b.some(y => y.q === d.q)).map(d => ({ ...d, tenuta: 1 })));
+    return UnioneLz.nate(l).concat(l.filter(d => d.tenuta).sort((x, y) => x.q < y.q ? -1 : 1));   // in fondo, in ordine fisso: lo stesso esito in qualunque ordine si sincronizzi
   },
   domande(v: DomandaLezione[], a: DomandaLezione[]): DomandaLezione[] {
     if (!a.length) return v;
     if (!v.length) return a;
     const qa = new Map(a.map(d => [d.q, d] as [string, DomandaLezione]));
-    if (!v.some(d => qa.has(d.q))) return UnioneLz.risposte(a) > UnioneLz.risposte(v) ? a : v;
+    const nv = UnioneLz.nate(v), na = UnioneLz.nate(a); if (nv.length && na.length && !nv.some(d => na.some(x => x.q === d.q))) return UnioneLz.risposte(na) > UnioneLz.risposte(nv) ? UnioneLz.tieni(a, v) : UnioneLz.tieni(v, a);
     const r = v.map(d => (qa.has(d.q) ? UnioneLz.domanda(d, qa.get(d.q)!) : d)), qs = new Set(v.map(d => d.q));
     a.forEach((d, k) => { if (qs.has(d.q)) return; qs.add(d.q); r.splice(k ? r.findIndex(x => x.q === a[k - 1].q) + 1 : 0, 0, d); });   // al suo posto: la variante dopo la sua domanda
     return r;
@@ -974,11 +983,15 @@ const UnioneLz = {
   },
   schermata(v: SchermataLezione, a: SchermataLezione): SchermataLezione {
     const cc = UnioneLz.correzioni(v.corr, a.corr); if (cc.length) { v = { ...UnioneLz.correggi(v, cc), corr: cc }; a = UnioneLz.correggi(a, cc); }
+    // N84.a (31/12): due generazioni indipendenti (nessuna domanda né testo in comune; una può non averle ancora, le domande nascono dopo il testo): domande e testi vengono dalla stessa copia, se no si leggeva il testo di una con le domande dell'altra
+    const tv = UnioneLz.lista<DomandaLezione>(v.domande), ta = UnioneLz.lista<DomandaLezione>(a.domande), dv = UnioneLz.nate(tv), da = UnioneLz.nate(ta), b = da.length && (!dv.length || UnioneLz.risposte(da) > UnioneLz.risposte(dv)) ? a : v, ja = JSON.stringify({ ...a, domande: da });
+    if (v.testo && a.testo && (dv.length || da.length) && ![...dv.map(d => d.q), v.testo, ...Object.values(v.altri || {}).map(x => x?.testo)].some(x => x && ja.includes(JSON.stringify(x))))
+      return { ...b, domande: b === v ? UnioneLz.tieni(tv, ta) : UnioneLz.tieni(ta, tv), ...((v.vista ?? a.vista) != null && { vista: Math.max(v.vista || 0, a.vista || 0) }), ...(cc.length && { corr: cc }) };
     const r = { ...v }, alt = { ...(UnioneLz.ogg(a.altri) ? a.altri : {}), ...(UnioneLz.ogg(v.altri) ? v.altri : {}) };
     if (!v.testo && a.testo) { r.testo = a.testo; r.livello = a.livello; if (a.modello) r.modello = a.modello; else delete r.modello; }
     else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);
     if (r.testo) delete alt[r.livello];
-    if (v.altri || Object.keys(alt).length) r.altri = alt;
+    if (v.altri || Object.keys(alt).length) r.altri = Object.fromEntries(Object.entries(alt).sort());   // sempre nello stesso ordine: se no due copie uguali sembravano diverse e si riscrivevano a vicenda (D, 31/12)
     if ((v.vista ?? a.vista) != null) r.vista = Math.max(v.vista || 0, a.vista || 0);   // 23/12: le parti viste crescono soltanto
     r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande));
     return r;

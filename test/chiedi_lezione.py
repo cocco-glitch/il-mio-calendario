@@ -37,5 +37,15 @@ with sync_playwright() as p:
     ok(x['r'] == {'esito': 'libro', 'testo': 'Circa cento tonnellate [p. 3].'}, 'B la pagina citata è quella della prova, non quella detta dal modello: %s' % x['r'])
     falsa = {'esito': 'libro', 'prove': [{'p': '3', 'frase': 'Una cocca trasportava trecento tonnellate di grano e di vino francese'}], 'risposta': 'Trecento tonnellate [p. 3].'}; x = pg.evaluate(CHIEDI, ['quante tonnellate portava una cocca?', [falsa, falsa]])
     ok(len(x['ch']) == 2 and x['r']['esito'] == 'manca' and 'recento' not in x['r']['testo'], 'B prova inventata: una sola seconda richiesta, poi non la dà per certa: %s' % x['r'])
-    ok(pg.evaluate(FOTO) == prima, 'C la lezione resta identica'); ok(not errs, 'nessun errore JS: %s' % errs[:3]); br.close()
+    ok(pg.evaluate(FOTO) == prima, 'C la lezione resta identica')
+    # D (31/12, N83): dal secondo concetto si vedono il primo e le sue verifiche aperte; il libro letto solo in parte non fa dire «non viene dal tuo libro»
+    NO = {'esito': 'manca', 'prove': [], 'risposta': '', 'cerca': [], 'fuori': 'Lo decise un re.'}
+    SECONDO = "async () => { const l = Lezione.prendi(window.__id); if (l.schermate.length < 2) l.schermate.push({ concetto: 'I commerci', pagine: [2], livello: 'media', testo: 'I traffici [p. 2].', domande: [] }); await Lezione.salva(l); }"; pg.evaluate(SECONDO)
+    DUE = CHIEDI.replace('t.slice(0, 2), 0, q', 't.slice(0, 2), 1, q'); x = pg.evaluate(DUE, ['chi decise le rotte?', [NO]]); d = json.loads(x['ch'][0].split('=== DATI')[1])
+    ok(d['gia_spiegati'][0]['concetto'] == 'La Dieta' and d['verifiche_aperte'] == ['Dove si riuniva di solito la Dieta?', 'Perché serviva?'] and 'SOLUZIONE-ATTESA' not in x['ch'][0] and x['r'].get('fuori') == 'Lo decise un re.', 'D il concetto già spiegato e le verifiche aperte di tutta la lezione; libro letto tutto: la risposta a parte (%s)' % x['r'])
+    x = pg.evaluate(DUE, ['dove si riuniva la Dieta?', [NO]]); ok('fuori' not in x['r'], 'D la domanda di una verifica aperta del primo concetto: niente risposta dal riquadro (%s)' % x['r'])
+    pg.evaluate("async () => { const v = await testoLibro(Stato.prendi('libro-h')); window.__tutto = testoLibro; testoLibro = async () => { throw new Error('rete assente'); }; FontiStudioDrive.pagineLezione = async () => v.slice(0, 2); document.querySelector('dialog[open] .visore-chiudi, dialog[open] button').click(); void Lezione.apri('libro-h', [1, 2]); }")
+    pg.locator('.lz-testo', has_text='SPIEGAZIONE').wait_for(); pg.evaluate("() => { testoLibro = async () => { throw new Error('rete assente'); }; }"); pg.locator('.lz-chiedi input').fill('chi decise le rotte?'); pg.evaluate('r => { window.__ris = [r]; }', NO); pg.keyboard.press('Enter'); pg.locator('.lz-rt', has_text='In queste pagine').wait_for(); r = pg.locator('.lz-risp').inner_text()
+    ok('può essere lì' in r and 'riapri la lezione con la rete' in r and pg.locator('.lz-fuori').count() == 0 and 'Lo decise' not in r, 'D solo le pagine della lezione: lo dice, e niente riquadro (%s)' % r.replace('\n', ' ')[:220])
+    ok(not errs, 'nessun errore JS: %s' % errs[:3]); br.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d ERRORI' % len(err)); raise SystemExit(bool(err))

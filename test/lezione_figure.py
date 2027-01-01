@@ -114,9 +114,9 @@ with sync_playwright() as pw:
     pg.wait_for_selector('.lz-altre .lz-rim', timeout=8000); prima = pg.evaluate("() => [document.querySelector('.lz-altre').textContent, document.querySelectorAll('.lz-altre').length, document.querySelectorAll('.lz img').length, document.querySelector('.lz-altre .lz-rim').ariaLabel, document.querySelector('.lz-altre .lz-rim').tagName]")
     ok(prima == ['Altre figure: Figura 2.1', 1, 0, 'Figura 2.1, apri la figura', 'BUTTON'], 'il testo non la nomina: una riga in fondo con un tasto, nessuna immagine nella pagina (%s)' % prima)
     pg.evaluate("() => { document.querySelector('.lz-altre .lz-rim').click(); }"); pg.wait_for_selector('.lz-apre img', timeout=8000)
-    fig = pg.evaluate("""() => { const b = document.querySelector('.lz-apre'), i = b.querySelector('img');
-      return { n: document.querySelectorAll('.lz-apre').length, testo: b.textContent, aria: b.getAttribute('aria-label'), w: i.naturalWidth, h: i.naturalHeight, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: b.tagName } }""")
-    ok(fig['n'] == 1 and fig['tag'] == 'BUTTON', 'un riquadro, ed è un tasto (%s)' % fig)
+    fig = pg.evaluate("""() => { const b = document.querySelector('.lz-apre'), i = b.querySelector('img'), t = i.closest('button');
+      return { n: document.querySelectorAll('.lz-apre').length, testo: b.textContent, aria: t?.getAttribute('aria-label'), w: i.naturalWidth, h: i.naturalHeight, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: t?.tagName } }""")
+    ok(fig['n'] == 1 and fig['tag'] == 'BUTTON', 'un riquadro, e la figura è un tasto (%s)' % fig)
     ok('Figura 2.1 Il plesso brachiale' in fig['testo'] and 'p. 42' in fig['testo'], 'riquadro: didascalia e pagina stampata (%r)' % fig['testo'])
     ok(fig['w'] >= 900 and fig['src'] == 'data:image/jpeg;base64,', 'riquadro: la figura disegnata (%s px)' % fig['w'])
     ok(fig['h'] < fig['w'] * 1.2, '19 (voce 128): ritaglio sulla figura, non la pagina intera (%sx%s; pagina intera 1000x1294)' % (fig['w'], fig['h']))
@@ -143,7 +143,7 @@ with sync_playwright() as pw:
       return ['Manuale, cap. 3, step 4, p. 133', 'Pagina 42', '[[Fonte, p. 45]]', 'pp. 42-43', 'pag. 7', 'page 12', 'P.9', 'Concept 5'].map(fonte => CodaQuizQualita.pagineCitate({ fonte })); }""")
     ok(pag == [[133], [42], [45], [42], [7], [12], [9], []], 'pagine citate da un quiz: «cap. 3», «step 4» e «Concept 5» non sono pagine (%s)' % pag)
     # 153 (D2, 17/12): il tocco apre la figura grande sopra la lezione; «Apri nel libro» porta alla pagina
-    pg.locator('.lz-apre').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
+    pg.locator('.lz-foto').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
     ok(not pg.locator('.pdf-num').count() and pg.locator('.lz').count() == 1, 'tocco sul riquadro: la figura grande sopra la lezione, nessun lettore')
     pg.get_by_role('button', name='Apri nel libro').click()
     pg.wait_for_function("() => document.querySelector('.pdf-num') && document.querySelector('.pdf-num').textContent.startsWith('2 / 3')", timeout=8000)

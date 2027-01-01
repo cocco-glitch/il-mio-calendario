@@ -194,7 +194,7 @@ function avvisiOggi(): (HTMLElement | null)[] {
     // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
     // 22/12: un esame appena fatto prende il posto di questa riga (com'è andato, poi il voto)
     rigaEsito() || (modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
-      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null)];
+      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null), avvisoTolti()];
 }
 
 /** Elemento 1: tre tessere (esame, ripassi, step di oggi) e il righello del piano in corso. Solo lettura. */

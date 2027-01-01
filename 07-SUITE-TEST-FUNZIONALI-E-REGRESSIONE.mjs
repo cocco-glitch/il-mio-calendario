@@ -1210,7 +1210,7 @@ await t('testIsolamentoPianiEsistenti: opt-in ai_neuro, altri piani intatti, buf
   // Senza la scelta «Elimina piano e mazzi» tocca solo pk-<id>; i mazzi e le carte solo in quel ramo, come lapidi con «Annulla».
   const ad = leggi('su-richiesta/07-adattapiano.ts'), ca = leggi('07-carte.ts'), ep = ca.slice(ca.indexOf('async function eliminaPiano'), ca.indexOf('function orfani'));
   vero(ad.includes('MazziPiani.eliminaPiano(p,') && !/Stato\.elimina\(/.test(ui + ad), 'Elimina del piano passa da MazziPiani');
-  vero(ep.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'pk-' \+ p\.id)/.test(ep) && /if \(r === 'tutto' && x\) eliminaConAnnulla\(/.test(ep), 'Elimina tocca solo pk-<id>; i mazzi solo se scelti');
+  vero(ep.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'(?:pk|sce)-' \+ p\.id)/.test(ep) && /if \(r === 'tutto' && x\) eliminaConAnnulla\(/.test(ep), 'Elimina tocca solo pk-<id> e la sua scelta a mano sce-<id>; i mazzi solo se scelti');
   vero(ui.includes("IA.testo(m as any, 'genera'") && ui.includes('Dominio.senzaAI()'), 'router «genera» e modalità senza AI');
 });
 await t('testGuardRailBP4: prereq in ciclo sanificati prima di Kahn, data obiettivo ≤ domani → critico senza AI', async () => {
@@ -2295,7 +2295,7 @@ t('Ore e livello: il wizard alza il livello per le ore chieste e avvisa se le ta
   vero(/while \(l < 3 && v\.maxOreGiorno > Pianificatore\.configLivello\(l\)\.oreRealiMax\) l\+\+/.test(ui), 'livello alzato dalle ore');
   vero(/Ore( al giorno|\/giorno) ridotte a/.test(ui) && /A\.modifica\(p\)/.test(ui) && /A\.ricalcola\(d, undefined/.test(ui), 'avviso + bottoni nel chunk');
   const ad = leggi('su-richiesta/07-adattapiano.ts');
-  vero(/const modifica = [^\n]*Ricalcola\.apri\(p\)/.test(ad) && /function prepara/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
+  vero(/const modifica = [^\n]*Ricalcola\.apri\(p, subito\)/.test(ad) && /function prepara/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
 });
 t('Timer → piano: minuti reali al foglio «Fine sessione»; «Avvia timer» sulle voci del piano; chunk in build e sw', () => {
   vero(/PianiAI\.adatta\(A => A\.dopoTimer\(t\.k!, Math\.round\(minuti\)\)\)/.test(leggi('07-extra.ts')), 'hook in Timer.registra');

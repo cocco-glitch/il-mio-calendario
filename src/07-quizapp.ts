@@ -236,7 +236,7 @@ const QuizApp = (() => {
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
     const intero = (l: DomB[]) => l.length === ArchivioQuiz.quiz(s.id)?.domande.length ? [...l, ...Banca.aggiunte(s.id, l)] : l;   // un quiz creato in app aperto tutto, non «Domande 6–10»
-    try { dati = daSessione ? daSessione.dati : gen ? { domande: intero(gen()).filter(d => prova || !Banca.nascosta(d)).map(Banca.conMod), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
+    try { dati = daSessione ? daSessione.dati : gen ? { domande: [...new Map(intero(gen()).filter(d => prova || !Banca.nascosta(d)).map(d => [d.id + d.q, Banca.conMod(d)])).values()], immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s); }
     catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); return; }
     let PR: typeof Problemi;
     if (dati.domande.some(d => d.num || d.rubricaPunti?.some(x => /\d/.test(x)) || d.t === 'fill' && d.a?.some(GiudizioQuiz.numerica))) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta

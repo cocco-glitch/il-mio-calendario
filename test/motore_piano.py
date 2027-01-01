@@ -26,9 +26,10 @@ def usa(t):
     return sorted((diretti | presi) & nomi)
 app = {os.path.basename(f): usa(leggi(f)) for f in glob.glob(os.path.join(RAD, 'src', '*.ts'))}; app = {k: v for k, v in app.items() if v}
 altri = {os.path.basename(f) for f in glob.glob(os.path.join(RAD, 'src', 'su-richiesta', '*.ts')) if usa(leggi(f))}
-DOPO = {'07-adattapiano.ts', '07-contiricalcolo.ts', '07-mappapiano.ts', '07-pianocrea.ts', '07-ricalcola.ts'}   # piano-adatta, piano-mappa, piano-crea (con contiricalcolo: caricaChunk mette il motore prima); ricalcola.js parte da AdattaPiano.modifica
+DOPO = {'07-adattapiano.ts', '07-contiricalcolo.ts', '07-mappapiano.ts', '07-pianocrea.ts', '07-ricalcola.ts', '07-sceltaargomenti.ts'}   # piano-adatta, piano-mappa, piano-crea (con contiricalcolo: caricaChunk mette il motore prima); ricalcola.js parte da AdattaPiano.modifica; scegli-argomenti.js (N93) solo da ricalcola.js
 ok({'creaPiano', 'scala', 'unitaDaStruttura'} <= nomi and usa('Pianificatore.creaPiano(1); const { scala } = Pianificatore;') == ['creaPiano', 'scala'], 'S1 il controllo riconosce le funzioni del pezzo (%d)' % len(nomi))
 ok(not app, 'S1 app.js non chiama le funzioni di motore-piano.js (%s)' % app); ok(altri <= DOPO, 'S1 fuori le chiamano solo i pezzi caricati dopo (%s)' % sorted(altri - DOPO))
+chi = [os.path.basename(f) for c in ('*.ts', 'su-richiesta/*.ts') for f in glob.glob(os.path.join(RAD, 'src', c)) if "caricaChunk('scegli-argomenti.js'" in leggi(f)]; ok(chi == ['07-ricalcola.ts'], 'S1 scegli-argomenti.js si carica solo da «Ricalcola», col motore già pronto (%s)' % chi)
 
 AVV = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.dataset.testo || x.textContent).join(' | ')"
 PIANI = "() => Studio.pkPiani().filter(p => PianiAI.eAI(p)).map(p => JSON.stringify(p)).sort()"

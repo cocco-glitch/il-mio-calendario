@@ -78,11 +78,18 @@ with sync_playwright() as pw:
         l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /argoment[oi] fuori/.test(b.textContent), b.querySelector('.pai-g-stato').textContent])"); c = [x for x in l if x[1]]; d = dict((x[0], x) for x in l)
         ok(len(c) == 1 and c[0][0] == atteso and l[0] == c[0] and not c[0][2] and 'Consigliato' in c[0][3], 'A6 %d argomenti in %d giorni, %s h: un solo consigliato, il gradino %s, in cima, senza argomenti fuori (%s)' % (n, giorni, ore, atteso, l))
         ok(all(d[g][2] for g in d if g < atteso) and not d['7'][2] and not d['7'][1], 'A6 i più leggeri lasciano fuori qualcosa; «Tutto, compresso» ci riesce ma taglia di più: non è lui'); ctx.close()
-    # 28/12 (G, deciso da B): i due casi di prima. Tengono tutti gli argomenti, ma senza tagli la simulazione c'era: non si consigliano più, e lo dicono
+    # 28/12 (G, deciso da B): un taglio che tiene tutti gli argomenti ma toglie una simulazione non si consiglia, e lo dice. Dal 01/01 (N96) gli stessi due tagli la tengono: allora si possono consigliare e non dicono niente.
+    # `cura` False = il secondo conto non può aiutare (le prove non passano mai davanti): vale la pretesa di prima, parola per parola
     for n, giorni, ore, era, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):
-        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore)); sopra = pg.locator('.ric-esito > section').first.inner_text()
-        l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /Tutti gli argomenti/.test(b.textContent), /non c’è posto per la simulazione/.test(b.textContent)])"); vecchio = next(x for x in l if x[0] == era)
-        ok('simulazione' not in sopra and vecchio[2] and vecchio[3] and not any(x[1] for x in l), 'A6 %d argomenti in %d giorni, %s h: il gradino %s tiene tutti gli argomenti ma toglie la simulazione: lo dice e non è più consigliato (%s)' % (n, giorni, ore, era, l)); ctx.close()
+        for cura in (False, True):
+            ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima)
+            if not cura: pg.evaluate("() => { const f = AdattaPiano.prepara; AdattaPiano.prepara = (p, v, ...x) => f(p, v && { ...v, nuovi: undefined }, ...x); }")
+            apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore)); sopra = pg.locator('.ric-esito > section').first.inner_text()
+            l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /Tutti gli argomenti/.test(b.textContent), /non c’è posto per la simulazione/.test(b.textContent)])"); vecchio = next(x for x in l if x[0] == era); m = 'A6 %d argomenti in %d giorni, %s h: ' % (n, giorni, ore)
+            if not cura: ok('simulazione' not in sopra and vecchio[2] and vecchio[3] and not any(x[1] for x in l), m + 'il gradino %s tiene tutti gli argomenti ma toglie la simulazione: lo dice e non è più consigliato (%s)' % (era, l)); ctx.close(); continue
+            SIM = "() => Studio.pkPiani().find(p => p.id === 'ai-r1').giorni.filter(g => g.data > ymd(oggi())).flatMap(g => g.voci).filter(v => /^📝/.test(v.t)).length"; primo = next(x for x in l if x[2])
+            ok(vecchio[2] and not vecchio[3] and [x[0] for x in l if x[1]] == [primo[0]], m + 'il gradino %s tiene tutti gli argomenti e la simulazione: non dice che manca, e il consigliato è il più leggero che tiene tutto (%s)' % (era, l))
+            pg.locator('.pai-gradino[data-g="%s"]' % era).click(); conferma_ricalcolo(pg); ok(pg.evaluate(SIM) == (2 if giorni > 15 else 1), m + 'dopo «Conferma» le simulazioni sono %d' % pg.evaluate(SIM)); ctx.close()
 
     # C — tocchi impazienti (R46): il conto è rallentato di 120 ms a piano, come su un telefono lento
     LENTO = "() => { const o = AdattaPiano.prepara; AdattaPiano.prepara = async (...a) => { await new Promise(f => setTimeout(f, 120)); return o(...a); }; const s = PianiAI.salvaPiano; window.salvi = []; PianiAI.salvaPiano = (p, ...a) => { salvi.push(p.id); return s(p, ...a); }; }"

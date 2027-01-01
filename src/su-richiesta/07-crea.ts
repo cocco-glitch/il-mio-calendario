@@ -63,7 +63,7 @@ const Crea = (() => {
     const l = m.fonte ? Stato.prendi<LibroRec>(m.fonte.libro) : undefined;
     if (cosa === 'quiz') void conMappe().then(() => {
       if (m.nodi.filter(n => n.t.trim()).length < 3) { avviso('La mappa è troppo corta per un quiz: scrivi almeno due concetti oltre al centro.'); return; }
-      CreaQuiz.daTesto({ argomento: m.titolo, testoIncollato: MappaModello.testo(m), materia: l ? l.materia : '' });
+      CreaQuiz.daTesto({ argomento: m.titolo, testoIncollato: MappaModello.testo(m), materia: l ? l.materia : '', carte: !!rami() && typeof CreaRami !== 'undefined' && CreaRami.cosa().carte });
     }, () => avviso('Mappa non disponibile: controlla la connessione.'));
     else void conMappaConcetti().then(() => {
       const n = MappaConcetti.ricorda(m, m.nodi.map(x => x.id));
@@ -72,9 +72,13 @@ const Crea = (() => {
   }
   /** Il foglio: passo 1 (cosa) e passo 2 (fonte) nello stesso foglio; «Indietro» torna al passo 1. */
   function apri(cosa?: CosaCrea): void {
+    // N75.1: col layout nuovo «quiz» è il foglio nuovo; il «+» resta com'è (B, 31/12: nessuna strada può costare più di un tocco in più)
+    const nuovo = () => void caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => CreaRami.apri(), (e: Error) => avviso(e.message));
+    if (rami() && cosa === 'quiz') { nuovo(); return; }
     const corpo = h('div.modulo.crea'); let fg: { chiudi: () => void };
     const passo1 = () => { svuota(corpo); corpo.append(h('div.tenue.piccolo', null, 'Cosa vuoi creare?'), h('div.gruppo', null, COSE.map(([k, t, s]) => voce(t, s, () => passo2(k), k === 'quiz' ? 'ai' : k === 'carte' ? 'carte' : k === 'mappe' ? 'mappa' : 'appunti')))); };
     const passo2 = (k: CosaCrea) => {
+      if (rami() && k === 'quiz') { fg.chiudi(); nuovo(); return; }
       svuota(corpo);
       const nome = COSE.find(c => c[0] === k)![1], lista = fonti(k, dati());
       corpo.append(h('button.btn-testo.crea-indietro', { type: 'button', onclick: passo1 }, '‹ ' + nome + ' · cambia'),
@@ -112,5 +116,5 @@ const Crea = (() => {
             + ((r.fonti || []).length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo),
           tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo)); })) : vuoto('Nessun quiz creato in app per ora.')));
   }
-  return { COSE, fonti, apri, avanzati, quizCreati, menuQuiz };
+  return { COSE, fonti, dati, esegui, apri, avanzati, quizCreati, menuQuiz };
 })();

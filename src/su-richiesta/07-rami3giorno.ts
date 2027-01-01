@@ -236,11 +236,18 @@ const RamiGiorno = (() => {
       h('div.rm-pet', null, rami.map(b => { const e = h('button.rm-nd' + (b.stile === 'tratteggio' ? '.manca' : ''), { type: 'button', onclick: b.f }, icona(b.ic!, 20), h('span', null, h('b', null, b.t), b.s ? h('small', null, b.s) : null)); return b.menu ? lungo(e, b.menu, b.t) : e; })),
       h('div.rm-piedi', null, sp ? h('button.btn.neutro', { type: 'button', onclick: sp.f }, sp.fatto ? 'Segna da fare' : 'Segna fatto') : null, sposta ? h('button.btn.neutro', { type: 'button', onclick: sposta }, 'Sposta') : null, tendina('Altro', () => [wi ? { testo: 'Chiedi a Wind', azione: wi } : null, ...altre()], 'Altre azioni: ' + t)));
   }
-  /** Le unità di quel giorno a cui mancano quiz o flashcard. Lo sa Materiali, nel pezzo di StudioNuovo: finché non arriva la riga non c'è. */
+  /** N78: argomenti con meno domande del necessario. Il conto sta in «Prepara la giornata»: si chiede dopo il disegno, e se cambia si ridisegna. */
+  const corti = new Map<string, [number, Set<string>]>();
+  function pochi(id: string): Set<string> {
+    const c = corti.get(id), s = c ? c[1] : new Set<string>(), v = Stato.ver; if (c && c[0] === v) return s; corti.set(id, [v, s]);
+    caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.corti(id)).then(n => { corti.set(id, [v, n]); if ([...n].join() !== [...s].join()) disegnaDaDati(); }).catch(() => undefined);
+    return s;
+  }
+  /** Le unità di quel giorno a cui mancano quiz o flashcard, o che hanno meno domande del necessario. Lo sa Materiali, nel pezzo di StudioNuovo: finché non arriva la riga non c'è. */
   function daPreparare(l: Voce[]): Map<string, string[]> {
     const m = new Map<string, string[]>(); if (typeof Materiali === 'undefined') return m;
     for (const { v, p, fatto } of l) { if (fatto || !v.uid || v.speciale || !PianiAI.eAI(p)) continue; const t = new Set(Materiali.dellUnita(Materiali.di(p.id, v.uid)).map(x => x.t)), u = m.get(p.id) || [];
-      if (!(t.has('quiz') && t.has('carte')) && !u.includes(v.uid)) m.set(p.id, [...u, v.uid]); }
+      if (!(t.has('quiz') && t.has('carte') && !pochi(p.id).has(v.uid)) && !u.includes(v.uid)) m.set(p.id, [...u, v.uid]); }
     return m;
   }
   async function prepara(m: Map<string, string[]>): Promise<void> {

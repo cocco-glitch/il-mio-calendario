@@ -43,10 +43,13 @@ STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al r
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
 ESCE = ['due_finestre', 'perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
 # 26/12: chi calcola il piano. Con ab72002d la spinta era verde su 145 prove, la CI rossa su queste due, non scelte. Un minuto
-PIANO = ['motore_piano', 'piano_integro']
+# 01/01 (N111, sì di B): tagli_simulazione rossa solo in CI, 308ª con 3,5 punti; con le altre due che provano i tagli dai tasti, 166 s in più solo quando cambia il calcolo del piano
+PIANO = ['motore_piano', 'piano_integro', 'tagli_simulazione', 'prove_tagli', 'ricalcola_anteprima']
 # 26/12: chi entra, esce, cambia account o sincronizza. altro_account rosso solo nei test completi: 20 s con pochi punti, 81° su 175. Circa 6 minuti, solo quando cambia 06-drive.ts
 ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account', 'sync', 'sync_tocco', 'ponte_prima_sync', 'sync_bloccata', 'guasto_una_volta']
-LEGATI = {'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '07-setpilota.ts': ['set_pilota'], **dict.fromkeys(['07-pianificatore.ts', '07-motorepiano.ts', '07-ricalcola.ts', '07-contiricalcolo.ts', '07-adattapiano.ts'], PIANO), '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'riapertura_cancella', 'due_finestre'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'due_finestre'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+# 31/12: rosse solo in CI (26 e 32 s, fuori dal tempo delle «vicine»): chi tocca la coda dei quiz le gira sempre
+CODA = ['carta_aggiunta', 'pillola_anello', 'quiz_completa', 'completa_sera', 'quiz_due_dispositivi', 'genera_giornata', 'giornata_pdf_grande', 'hud_mancanti', 'avanzamento_esame', 'coda_prosegue', 'coda_riprova', 'coda_parallela', 'coda_piano_claude', 'v0642_codaquiz']
+LEGATI = {'chunks.json': ['rami_installa'], **dict.fromkeys(['07-codaquiz.ts', '07-codaquizrunner.ts', '07-codaquizui.ts', '07-codaquizqualita.ts', '07-giornata.ts', '07-pianificazionequiz.ts', '07-archivioquiz.ts', '07-archivioquizscrivi.ts'], CODA), 'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '07-setpilota.ts': ['set_pilota'], **dict.fromkeys(['07-pianificatore.ts', '07-motorepiano.ts', '07-ricalcola.ts', '07-contiricalcolo.ts', '07-adattapiano.ts'], PIANO), '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'riapertura_cancella', 'due_finestre'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'due_finestre'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
 RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
@@ -77,11 +80,29 @@ def durate():
     return d
 
 
+SPINTI = []   # (ramo, commit) dei rami in arrivo: li riempie base_da_stdin. Non le cancellazioni né le etichette
+
+
+def altro_da_provare():
+    """31/12 (N78.e): i test girano sui file della cartella. Se la spinta porta un altro commit, o la cartella ha modifiche non salvate, il verde vale per un'altra versione: main spinto così il 31/12. Torna il motivo, o ''."""
+    qui = git('rev-parse', 'HEAD').strip()
+    for ramo, sha in SPINTI:
+        if sha != qui:
+            return f'stai spingendo {sha[:12]} ({ramo}), ma questa cartella è ferma su {qui[:12]}: si proverebbe un\'altra versione.\n  Che cosa fare: spingi dalla cartella che ha quel commit, oppure qui `git switch --detach {sha[:12]}` e ripeti la spinta.'
+    # anche i file nuovi mai aggiunti: la build li prende, il commit no. studio/pacchetti lo riscrive la build
+    sporchi = [r[3:].split(' -> ')[-1].strip('"') for r in git('status', '--porcelain', '--untracked-files=all').splitlines()]
+    sporchi = [x for x in sporchi if CODICE.match(x) and not x.startswith('studio/pacchetti/')] if SPINTI else []
+    if sporchi:
+        return f'la cartella è sul commit giusto ({qui[:12]}), ma ha modifiche non salvate: {", ".join(sporchi[:5])}{" e altri " + str(len(sporchi) - 5) if len(sporchi) > 5 else ""}. Si proverebbero quelle, non il commit.\n  Che cosa fare: aggiungile con un commit, oppure mettile da parte con `git stash -u`, e ripeti la spinta.'
+    return ''
+
+
 def base_da_stdin():
     """Da hook git scrive «<ref locale> <sha locale> <ref remoto> <sha remoto>» per ogni ramo spinto."""
     if sys.stdin is None or sys.stdin.isatty():
         return None
     righe = [r.split() for r in sys.stdin.read().splitlines() if r.strip()]
+    SPINTI[:] = [(r[2], r[1]) for r in righe if len(r) == 4 and r[1] != ZERI and not r[2].startswith('refs/tags/')]
     for loc_ref, loc_sha, _rem_ref, rem_sha in (r for r in righe if len(r) == 4):
         if loc_sha == ZERI:
             continue   # cancellazione di un ramo remoto: niente da provare
@@ -241,6 +262,9 @@ def main():
     codice = [f for f in file if CODICE.match(f)]
     if not codice:
         print(f'pre-push: {len(file)} file cambiati ({rango}), nessuno di codice: niente da provare'); return 0
+    motivo = altro_da_provare()
+    if motivo:
+        print('pre-push: ROSSO, nessuna prova fatta e spinta fermata: ' + motivo); return 1
     mjs, py, nb = voci_tutti()
     dur = durate()
     nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo

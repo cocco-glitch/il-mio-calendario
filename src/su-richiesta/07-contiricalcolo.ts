@@ -2,7 +2,7 @@
 type StatoR = Awaited<ReturnType<typeof AdattaPiano.svolto>>;
 /** Che cosa serve perché entrino tutte le lezioni: ore, intensità, se con la fascia 8-23, minuti del giorno più pieno. o = 0: niente basta. */
 interface ServeR { o: number; L?: number; larga?: boolean; quiz?: boolean; pieno?: number; /** ci sono giorni con una fascia più corta di `o` */ corti?: boolean }
-interface RigaR { p: PkPianoAI; data: string; rim: Set<string>; s?: StatoR }
+interface RigaR { p: PkPianoAI; data: string; rim: Set<string>; s?: StatoR; /** N93: tolti a mano (uid) */ via?: string[]; ore?: number }
 
 const ContiRicalcolo = (() => {
   /** 23/12: il lavoro svolto nei materiali di studio (Materiali), per «Ricalcola». Risposte e carte valgono dal loro ultimo giorno,
@@ -82,7 +82,7 @@ const ContiRicalcolo = (() => {
   /** Le lezioni entrano, qualche quiz o mappa no. */
   const monco = (x: EsitoR) => / · (Elaborazione|Applicazione|Transfer)/.test(x.n.nota || '');
   const finito = (x: EsitoR): boolean => { const { r, n } = x, l = r.p.giorni.flatMap(g => g.voci).filter(v => v.uid && !v.isRipassoFSRS && !v.speciale); return !x.fuori[0] && !monco(x) && !!l[0] && l.every(v => r.s!.fatta(v)) && !n.giorni.some(g => g.voci.some(v => v.uid && !v.isRipassoFSRS && !r.s!.fatta(v))); };
-  const tuttoFatto = (l: EsitoR[]): string => 'Hai già fatto tutto' + (l.every(x => soloRiposo(x.n)) ? '.' : ': fino all’esame restano solo i ripassi.');
+  const tuttoFatto = (l: EsitoR[]): string => 'Hai ' + (l.some(x => x.r.via?.[0]) ? 'fatto tutto quello che hai scelto' : 'già fatto tutto') + (l.every(x => soloRiposo(x.n)) ? '.' : ': fino all’esame restano solo i ripassi.');
   /** Quello che si dice prima di confermare di un piano che si salva: ultimi giorni (`vicino`), o niente da fare fino all'esame. '' = c'è da fare. */
   function limiti(n: PkPianoAI, vicino: boolean): string {
     const s = soloRiposo(n), m = nomeMateria(n.vincoliAI.materiaCodice);

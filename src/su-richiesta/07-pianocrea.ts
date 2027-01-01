@@ -316,7 +316,9 @@ const PianoCrea = (() => {
     if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni, conti: ContiRicalcolo }, gen);   // I4: «Parti da»
     // 156: il tutorial di «Avanzate» quando la riga entra in vista (col blocco materia più alto sta sotto la piega a 360 px)
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) {
-      const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) { io.disconnect(); setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 400); } }, { threshold: 1 });
+      const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) setTimeout(() => conAiuti(() => {
+        Aiuti.uno('paiavanzate'); if (document.querySelector('.aiuto[data-aiuto="paiavanzate"]') || (imp().aiutiVisti || []).includes('paiavanzate')) io.disconnect();   // 31/12: smette solo se è comparso (la riga può uscire di vista prima)
+      }, true), 400); }, { threshold: 1 });
       setTimeout(() => io.observe(s), 300);
     }
   }

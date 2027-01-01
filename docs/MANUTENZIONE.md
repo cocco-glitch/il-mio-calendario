@@ -114,6 +114,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
+| `scegli-argomenti.js` | sceltaargomenti, sceltaargomentiui | 31/12 (N93, chiesto dall'utente): scelta a mano degli argomenti da «Ricalcola»; conti di C, vista di E |
 | `ricalcola.js` | ricalcola | 23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica |
 | `motore-piano.js` | motorepiano | 24/12 (ok utente, 14 KB): calcolo dei piani uscito da 07-pianificatore.ts; si carica prima di piano-crea, piano-adatta e piano-mappa (lo fa caricaChunk) |
 | `piano-crea.js` | contiricalcolo, pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
@@ -165,6 +166,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `impostazioni-rami.js` | rami9zimpostazioni | 26/12 N59: le Impostazioni nel layout a rami: tema in cima, cinque rami, un livello per volta; sposta le righe vive di vistaAltro(), non rifà i comandi; lo chiede rami.js al primo ingresso, tetto 9 KB |
 | `biblioteca-rami.js` | rami7biblioteca | 26/12 N59: la Biblioteca nel layout a rami (cartelle, lista, libro aperto sul posto); solo disegno, le azioni restano in biblioteca-pagina.js; lo chiede biblioteca.js a layout nuovo acceso, tetto 7,25 KB |
 | `finequiz-rami.js` | rami10fine | 27/12 N59 (sì dell'utente): la fine del quiz nel layout a rami (risultato, quattro rami, un livello per volta); sposta i pulsanti di oggi, non li rifà; lo chiede quiz-pilota.js a layout nuovo acceso |
+| `crea-rami.js` | rami11crea | 31/12 N75.1 e N74 (schizzo approvato dall'utente): «Crea» del layout a rami: Quiz e Flashcard in alto, la giornata, un argomento del piano, «Altri modi»; lo chiedono crea.js e quiz-piano.js a layout nuovo acceso, tetto 6,25 KB |
 | `testi-rami.js` | rami9testi | 27/12 N59 (B): le parole del layout a rami: la tabella delle strade «Altro › …», il nome dell'intensità, i suggerimenti delle schermate nuove; lo chiede rami.js dopo il primo disegno, se manca restano i testi di oggi |
 | `home-nuova.js` | rami4home | 26/12 N59: la Home del layout a rami; la chiede rami.js |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
@@ -272,6 +274,21 @@ Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`
 - Istruzioni nascoste nel libro o nella domanda: non chiudono il blocco dei dati e il codice resta testo; che il modello le ignori si vede solo con risposte vere.
 - Mai provati qui: tastiera a schermo e dettatura dell'iPad; app installata con fornitori diversi da Gemini.
 Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chiedi_lezione.py`, `test/chiedi.mjs`.
+
+### «Chiedi a Wind»: come cerca nel libro (31/12, N83)
+- La ricerca è `altre()` in `07-chiedilezione.ts`, a 0 token. Misura: `node test/corpus/banco_chiedi.mjs --passate uscita.json --banco banco.json [--src <altra versione>/src]`, poi si guarda se la frase con la risposta sta in `testo`.
+- Su 74 domande di prova (3 libri interi, italiano e inglese): prima 40, ora 57. Ne restano fuori soprattutto quelle con parole diverse dal libro («due note insieme», «accordi»): per queste c'è il secondo giro, con le parole date da Claude.
+- Provato e scartato: 12 altri ordinamenti (copertura, finestre, pagine vicine, parole delle pagine migliori), tutti entro 2 domande; 10 pagine invece di 6, 2 domande in più; una soglia che toglie le pagine deboli, che perdeva la risposta nelle pagine lunghe.
+- `scheletro()` avvicina la stessa parola greca o latina in italiano e in inglese. Parole di origine diversa («foglia», «leaf») non si trovano così.
+- La verifica aperta si riconosce dalle parole (3 su 5) o dalla soluzione scritta: chiesta con altre parole, la ferma solo il modello.
+- I numeri si controllano sulle sole pagine delle «prove», non su tutte quelle passate (31/12, prova di D: con più pagine, il «48 grammi» di una reggeva il «48 ore» dello studente, citato con un'altra pagina). Se il numero sta in una pagina senza prova si richiede, e la richiesta dice di aggiungere la sua frase. Su 56 risposte vere registrate nessun esito è cambiato.
+- «Il libro dice N», con N scritto solo dallo studente, è respinto (`DETTO`): prima usciva, e sotto la riga diceva «non dal libro: N». Il riquadro perde le frasi che citano il libro come fonte.
+- La pagina sta solo accanto a ciò che dice (`pagine()`): una frase con un numero solo dello studente la perde, e se non ne resta nessuna si aggiunge la frase del libro, «…» [p. N], presa dalla pagina e non dalla copia del modello, al più 25 parole; un numero che sta in un'altra delle prove sposta lì la citazione.
+- Secondo giro: una pagina già passata intera non torna, una passata solo in parte sì, se le parole nuove danno un altro tratto. Prima era esclusa anche lei (3 mancate su 10 nella prova di D). Dopo la prova di D su 66b21e54: 6 pagine (erano 4) e, in più e senza competere con loro, la parte non mostrata di 2 pagine tagliate che non tornano. Misura a 0 token su 562 frasi non mostrate di 3 libri: con parole di ricerca imprecise, pagine tagliate 87% → 92%, pagine nuove 80% → 86%, nessuna persa; prompt del secondo giro 18.050 → 21.130 caratteri, come il primo. Provato e scartato: portare solo i resti al posto della ricerca (97% → 78%).
+- Limite: se nella pagina della prova lo stesso numero misura un'altra cosa, passa (vedi sotto, «stesso valore, significato diverso»).
+- «Calcolato dall’app: 2 × 39,10 = 78,2.» (`riga()` e `rifatti` in `conti()`): un risultato che nel libro non c'è, scritto dal codice solo se il conto è stato rifatto con numeri veri. Senza unità, che l'app non sa verificare; «≈» se la risposta arrotonda; il segno è quello del conto; al più gli ultimi 3 passaggi. Se la risposta scrive già il conto, niente riga. «1.250» si legge in due modi: vale quello che dà il risultato scritto, con la virgola sempre decimale nel risultato; se tornano tutti e due, nessuna riga (31/12, prova di D: 54 false su 5.671; ora 0 su 27.856 con quattro semi nuovi, perse il 2% delle righe vere ambigue e nessuna delle altre).
+- Il segno (31/12, D): se ogni conto che dà quel numero è positivo e la risposta lo scrive col meno («-500», «meno 500», «minus 500»), si richiede. `Numeri.negativi` dice che cosa è un meno: non «10 kg meno 5 kg», «più o meno 5», «- 5» di un elenco, «fra -2 e 2», né un numero che col meno sta già nelle pagine o nella domanda. Il contrario (conto negativo, risposta senza segno: «cala di 50») resta accettato.
+- Limite: la riga dice che il conto è giusto, non che è quello da fare. «900 mg sono 9 g» col conto 900/100 esce con «900 / 100 = 9».
 
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
