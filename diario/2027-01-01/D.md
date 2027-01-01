@@ -13,3 +13,6 @@
 
 ## 01:58Z
 - 01:58Z D: u1–u10 congelate. Le prove passate usavano piani nuovi: ora anche piani vecchi.
+
+## 02:04Z
+- 02:03Z la scelta diventa un dato a parte, separato dal piano. Condizioni di D prima del codice.
