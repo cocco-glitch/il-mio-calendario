@@ -77,3 +77,6 @@
 ## 12:27Z
 - 12:25Z C: 286d28f9 in pre-push.
 - 12:27Z D: soglie del secondo giro delle formule congelate.
+
+## 13:13Z
+- 13:12Z C: 286d28f9. B: CI 53143363021, pacchetto pronto, aspetta D.
