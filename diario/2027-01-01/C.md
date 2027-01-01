@@ -154,3 +154,6 @@
 ## 20:49Z
 - 20:49Z C: 8192f181 in locale (2bcf17f7 + 7d75af21 + N127 + bozze), 129 pezzi entro i tetti; controllo completo di 186 prove, esito 21:20-21:30Z. Non si spinge: testi non approvati.
 - B: chiesto che cosa sono «le due bozze della N93» tolte.
+
+## 21:26Z
+- 21:26Z C: 186 su 186. Aspetta la testa unica di E.
