@@ -76,3 +76,6 @@
 
 ## 11:42Z
 - 11:42Z D: l'estratto non basta. Da chiedere all'utente foundation.wikimedia.org (B, quando è presente). F legge intanto le pagine del copyright di Wikibooks.
+
+## 11:53Z
+- 11:53Z D: tempi dentro bf824862. N82 con un banco suo, 538fb1ca.
