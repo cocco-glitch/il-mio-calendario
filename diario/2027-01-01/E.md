@@ -23,3 +23,6 @@
 ## 15:19Z
 - 15:19Z E: schizzo N122 con la scelta di due materie. B lo controlla prima di mostrarlo.
 - N123 ad A: «Annulla» e «Pausa» potrebbero perdere domande già generate; da riprodurre.
+
+## 15:26Z
+- 15:25Z E: caso del libro che non si scarica e due piani della stessa materia. B chiede i testi all'utente in un colpo solo, con le foto.
