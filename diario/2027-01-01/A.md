@@ -97,3 +97,6 @@
 
 ## 18:13Z
 - 18:13Z A: c8859736 sopra f4918f48. B: patch diretta a E, righe NOVITÀ a C.
+
+## 18:16Z
+- 18:15Z A: testi_rami rossa sulle novità, tolte e ripartito. Fine stimata 19:20Z.
