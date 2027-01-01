@@ -10,3 +10,6 @@
 
 ## 02:54Z
 - 02:54Z A: due correzioni di prova della chat, app invariata. Pre-push in corso.
+
+## 03:15Z
+- 03:15Z A: candidato del mattino caricato. CI in corso.

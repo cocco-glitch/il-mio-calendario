@@ -531,6 +531,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - **01:59Z A: candidato f96babff in locale** (64665b15 + chat di E + prova + NOVITÀ); 17 prove verdi, nessun tetto toccato. Pre-push in corso, poi CI e 10 minuti di D (la chat cambia codice, il sì di prima non la copre).
   - 02:15Z A: spinta di f96babff fermata apposta (145 ok, 0 rossi fin lì). Aspetta la correzione di W22 sul ramo di E, poi pre-push intero.
   - **02:54Z A: candidato ora b1111d97** (f96babff + W22 di E + W20 curata da A), pre-push fino alle ~03:20Z. W20 era un rosso casuale della prova, 1 su 30 sotto carico, anche su 64665b15; 60 su 60 verdi dopo, 8 su 8 rosse senza le guardie dell'app. Poi CI e D. Da portare anche a C.
+  - **03:15Z A: b1111d97 SU GITHUB, pre-push verde (175 ok, 1.239 s).** CI 53080873268 in corso; D rifà differenza, chat e aggiornamento.
   - 01:58Z D: aggiornamento dall'online a 64665b15 superato 20 su 20 (4 condizioni per 5 giri), 0 record persi, controprova rossa. Quindi **64665b15 è già pubblicabile col sì dell'utente**; la testa di A con la riga NOVITÀ e la correzione della chat è preferita se arriva verde.
   - 00:54Z A: banco dei dati rovinati ora prova del repo, test/n91_record_rovinati.py (754 casi, 10 s), in locale. Unisce sopra 4ab01806 appena è su GitHub.
   - 23:54Z CI 53053998191 su b95d9baa: 9 verdi, 1 rosso nel gruppo 5, chat_wind W18 (chat di Wind, finestra rimasta indietro), estraneo a N91. Vedi N101.
