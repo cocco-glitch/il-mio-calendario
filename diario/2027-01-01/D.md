@@ -122,3 +122,6 @@
 ## 14:15Z
 - 14:15Z D: NO a schermo, «10^6» → «106» copiando. F cura.
 - Nuovo N118: «H2O» giudicato sbagliato se la risposta salvata è «H_2O», già online.
+
+## 14:16Z
+- 14:16Z D: misurato, le formule non aspettano N118.
