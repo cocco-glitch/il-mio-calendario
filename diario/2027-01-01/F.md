@@ -38,3 +38,6 @@
 
 ## 11:29Z
 - 11:28Z F: 159 su 159. B: CI e pacchetto pronti.
+
+## 11:39Z
+- 11:39Z F: da97cc15, controllo completo in corso (~12:10Z). Le frasi di Biology 2e erano 53, non 54.
