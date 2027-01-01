@@ -1,6 +1,7 @@
 """26/12/2026 (N59, D): «Inizia» nel layout nuovo. Il timer parte solo dopo che qualcosa si è aperto davvero, da Home, da Studio e da «Studia ora» di Wind.
 La prima attività del piano è una comprensione (L1), in quattro stati: niente di pronto, domande pronte, lezione pronta, lezione e domande.
 - I1 niente di pronto: Studio con la schermata di quell'argomento, i livelli e il comando per ciò che manca in vista, senza timer; I2 domande: si aprono e parte il timer; la prova a freddo prima chiede: «Annulla» non fa partire niente;
+- I9 (N92.d) col libro collegato «Inizia» segue la scala: lezione da creare anche se le domande sono pronte, a L2 l'appunto si apre e parte il timer, fatto tutto resta «Segna fatto»; il pulsante della scala e «Inizia» dicono la stessa cosa;
 - I3 con la lezione si apre la lezione e parte il timer, coi minuti scritti; I4 due tocchi veloci: una finestra sola e un timer solo; I5 un pezzo che non si scarica: nessun timer;
 - I7 un ripasso del piano (R1–R4) si può sempre fare: mai fatte, da rifare o tutte giuste, con o senza data futura, le domande si riaprono col timer; senza domande Studio, senza timer. «Segna fatto» resta nella sua schermata;
 - I8 comprensione col quiz tutto giusto e nessuna lezione: Studio con «Crea», senza timer; con le sole flashcard il ripasso apre quelle; I6 spento: «Studia ora» di Wind apre il foglio di sempre."""
@@ -47,6 +48,23 @@ with sync_playwright() as p:
             g, at = pagina(lez=True, dom=dom, tardi=da == 'Studio'); via(g, da); q = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000); g.clock.run_for(1000); t = g.evaluate(TIMER); a = g.evaluate(APERTI)
             m = g.evaluate("k => Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci)).find(v => v.k === k).min", at['id'].split('|')[2])
             ok(q and any('Parte 1' in x or 'Lezione pronta' in x for x in a) and t and at['id'].endswith('|' + t['k']) and t['durata'] == m and g.evaluate('() => __avvii') == 1, 'I3 %s, lezione pronta%s: si apre la lezione e parte il timer (%s min)' % (da, ' e domande' if dom else '', m), [q, a, t, m]); g.context.close()
+    # I9 (N92.d): col libro collegato l'ordine è quello della scala, uno solo
+    LIBRO = """async ([id, liv, lez]) => { const [, pid, k] = id.split('|'), p = JSON.parse(JSON.stringify(Studio.pkPiani().find(x => x.id === pid))), v = p.giorni.flatMap(g => g.voci).find(x => x.k === k);
+      Stato.salva({ id: 'l-x', type: 'libro', updatedAt: 0, nome: 'Biologia generale', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ id: 'drv-lx', nome: 'Biologia.pdf', pagine: 10 }] });
+      for (const y of p.giorni) for (const w of y.voci) if (w.uid === v.uid) w.sorgenteRef = { fileId: 'drv-lx', nomeFile: 'Biologia.pdf', pagine: [1, 2] };
+      if (liv === 2) { v.livelloCognitivo = 1; v.livelloFino = 2; } PianiAI.salvaPiano(p);
+      if (lez) Stato.salva({ id: 'lez-prova', type: 'lezione', v: 1, updatedAt: 0, fileId: 'l-x', pagine: [1, 2], piano: k, titolo: 'Lezione pronta', livello: 'media', pos: 1, schermate: [1, 2].map(n => ({ concetto: 'Parte ' + n, pagine: [n], livello: 'media', testo: 'Testo ' + n + ' [p. ' + n + '].', domande: [] })) }); await Stato.scritto(); }"""
+    BTN = "() => document.querySelector('.rm-cp > .btn')?.innerText.trim()"
+    for da in ('Home', 'Studio', 'Wind'):
+        g, at = pagina(dom=True, tardi=da == 'Studio'); g.evaluate(LIBRO, [at['id'], 1, False]); via(g, da); q = attesa(g.wait_for_function, IN_MAPPA, arg=at['id'], timeout=9000); g.clock.run_for(17000); x = [q, g.evaluate(BTN), g.evaluate(APERTI), g.evaluate(TIMER), g.evaluate('() => __avvii')]
+        ok(q and x[1] == 'Crea la lezione' and not x[2] and x[3] is None and x[4] == 0, 'I9 %s, domande pronte ma lezione da creare: Studio con «Crea la lezione», come la scala, senza timer' % da, x); g.context.close()
+    g, at = pagina(dom=True); g.evaluate(LIBRO, [at['id'], 2, True]); via(g, 'Home'); q = attesa(g.wait_for_selector, '.visore', timeout=9000); g.clock.run_for(1000); t = g.evaluate(TIMER); x = [q, g.evaluate("() => document.querySelector('.visore')?.innerText.slice(0, 200)"), t, g.evaluate("() => Stato.tutti('appunto').filter(a => !a.deleted).length"), g.evaluate("() => !!document.querySelector('.visore textarea, .visore [contenteditable]')")]
+    ok(q and 'Domande pronte' not in (x[1] or '') and x[4] and t and at['id'].endswith('|' + t['k']) and g.evaluate('() => __avvii') == 1, 'I9 lezione vista, tocca a L2: si apre l’appunto da scrivere e parte il timer', x); g.context.close()
+    g, at = pagina(dom=True); g.evaluate(LIBRO, [at['id'], 1, True]); via(g, 'Home'); q = attesa(g.wait_for_function, IN_MAPPA, arg=at['id'], timeout=9000); g.clock.run_for(17000); x = [q, g.evaluate(BTN), g.evaluate(APERTI), g.evaluate(TIMER)]
+    ok(q and x[1] == 'Segna fatto' and not x[2] and x[3] is None, 'I9 lezione vista e attività di solo L1: Studio con «Segna fatto», senza timer', x)
+    # B, 1/1: le domande mai fatte non si perdono: nella stessa schermata, intere sopra la barra, un tocco e si aprono
+    QZ = '.rm-li[data-l="3"] .rm-rg'; s = g.evaluate("q => { const e = [...document.querySelectorAll(q)].find(x => /Quiz/.test(x.innerText)), r = e?.getBoundingClientRect(); return e && [e.innerText, r.top >= 0 && r.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top]; }", QZ); g.locator(QZ, has_text='Quiz').click(); a = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000) and g.evaluate(APERTI)
+    ok(s and '6 domande, da fare' in s[0] and s[1] and a and 'Domande pronte' in a[0], 'I9 lì accanto le domande mai fatte si vedono senza scorrere, e un tocco le apre', [s, a]); g.context.close()
     # senza il pezzo dei materiali (non si scarica) il primo passo è la prova a freddo, che prima chiede
     g, at = pagina(dom=True, senza='studio-nuovo.js'); via(g, 'Home'); c = attesa(g.wait_for_selector, '.dialogo-sfondo', timeout=9000); g.clock.run_for(20000); fermo = g.evaluate(TIMER) is None
     g.locator('.dialogo-sfondo button', has_text='Annulla').click(); g.clock.run_for(17000); no = g.evaluate('() => __avvii') == 0; via(g, 'Home'); g.wait_for_selector('.dialogo-sfondo'); g.locator('.dialogo-sfondo button', has_text='Inizia').click(); q = attesa(g.wait_for_selector, 'dialog.visore', timeout=9000); g.clock.run_for(3000); t = g.evaluate(TIMER)
