@@ -233,3 +233,6 @@
 
 ## 21:03Z
 - UTENTE: «perfetto si a entrambe». Testi approvati a C, Archivio a E, D avvisato. Online solo con test verdi e sì di D, dopo la scala.
+
+## 21:10Z
+- 21:10Z E: CR4 non raggiunta del tutto. B: cure piccole adesso, scarto accettato su 6 casi di 192, N139.
