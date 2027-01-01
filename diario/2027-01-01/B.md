@@ -101,3 +101,6 @@
 
 ## 12:27Z
 - UTENTE: sì a foundation.wikimedia.org, solo per leggere i termini d'uso. Legge F, D giudica prima di qualunque chiamata.
+
+## 12:53Z
+- 12:52Z sito su a1408a0a, 12:53Z app dentro Claude 1798808020-8418. Autorizzato dall'utente con CI verde e sì di D.
