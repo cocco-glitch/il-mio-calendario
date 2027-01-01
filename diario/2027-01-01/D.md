@@ -4,3 +4,6 @@
 
 ## 00:54Z
 - 00:54Z D: cambiata solo la 3b, prima di ogni misura. Due verdetti separati per N93 e testa unita.
+
+## 01:56Z
+- 01:56Z D: NO a e1de0aac. B: C corregge, A prepara le copie degli appunti da sole per il mattino.
