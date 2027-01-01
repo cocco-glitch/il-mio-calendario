@@ -145,7 +145,10 @@ const Studio = (() => {
   const memo = <T>(f: () => T) => { let v = -1, x: T; return () => { if (v !== Stato.ver) { x = f(); v = Stato.ver; } return x; }; };
   const pkStepM = memo(() => ImportaDrive.applicaCorsi(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'step').sort((a, b) => a.step - b.step) as PkStep[]));   // v0.58.2: + innesti Drive
   function pkStep(): PkStep[] { return pkStepM().slice(); }
-  const pkPianiM = memo(() => ImportaDrive.applicaPiani(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'piano').map(conVincoli).sort((a, b) => (a.giorni[0] || { data: '' }).data < (b.giorni[0] || { data: '' }).data ? -1 : 1) as PkPiano[]));   // v0.58.2: + innesti Drive
+  const pkPianiM = memo(() => ImportaDrive.applicaPiani(Stato.tutti<Rec>('pacchetto').map(r => r.contenuto).filter(c => c && c.tipo === 'piano').map(conVincoli).map(conScelta).sort((a, b) => (a.giorni[0] || { data: '' }).data < (b.giorni[0] || { data: '' }).data ? -1 : 1) as PkPiano[]));   // v0.58.2: + innesti Drive
+  /** N93: gli argomenti tolti a mano e le ore della materia stanno in un record loro (`sce-<id del piano>`), con la loro ora: fra due dispositivi vince l'ultima scelta, qualunque calendario vinca.
+   *  Chi legge il piano li trova nei suoi vincoli; una lapide («Annulla») vale «mai scelto». La copia che il ricalcolo lascia nel piano non si legge mai. */
+  function conScelta(p: PkPiano): PkPiano { const r = Stato.prendi<SceltaPiano>('sce-' + p.id), v = p.vincoliAI; return v && (r || v.fuori) ? { ...p, vincoliAI: { ...v, fuori: r?.fuori, oreScelte: r?.ore } } as PkPiano : p; }
   function pkPiani(): PkPiano[] { return pkPianiM().slice(); }
   /** v0.20.1: piani visibili in Oggi, calendario, ritardi e ripassi (quelli nascosti restano solo nella vista Piano). */
   const nascosto = (id: string) => ((imp() as any).pianiNascosti || []).includes(id);
@@ -1004,6 +1007,13 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
     }));
 }
 
+interface SceltaPiano extends Rec { fuori: string[]; ore?: number }
+/** N93 (01/01): un argomento tolto a mano è di nuovo in calendario: un altro dispositivo ha ricalcolato senza la scelta, o non la conosce. Si dice, non si ricalcola da soli; chiuso, tace fino a domani. */
+function avvisoTolti(): HTMLElement | null {
+  const g = ymd(oggi()), p = localStorage.getItem('imc-tolti') === g ? undefined : Studio.pianiAttivi().find(p => { const v = (p as PkPianoAI).vincoliAI; return v?.fuori && p.giorni.some(x => x.data >= g && x.voci.some(y => y.uid && !y.isRipassoFSRS && (v.oreScelte === 0 || v.fuori!.includes(y.uid)) && !Studio.stepFatto(y.k, p))); });
+  return p ? h('div.oggi-modo.avviso-tolti', { role: 'status' }, h('span', null, 'Il piano è stato ricalcolato su un altro dispositivo: ci sono di nuovo argomenti che avevi tolto.'),
+    h('button.btn-testo', { onclick: () => PianiAI.adatta(A => A.modifica(p as PkPianoAI, true)) }, 'Scegli tu gli argomenti'), h('button.btn-testo', { onclick: () => { localStorage.setItem('imc-tolti', g); disegna(); } }, 'Chiudi')) : null;
+}
 /** N93: «N fuori», gli argomenti tolti dai piani; '' = nessuno. Senza, togliere lavoro faceva sembrare più avanti. */
 const fuoriPiano = (...l: PkPiano[]): string => { const n = l.flatMap(p => (p as PkPianoAI).unitaFuori || []).length; return n ? n + ' fuori' : ''; };
 /** R13 A (Oggi) e redesign Piano (14/12): barra unica «piano + giorni» a righello, un solo disegno per le due schermate.

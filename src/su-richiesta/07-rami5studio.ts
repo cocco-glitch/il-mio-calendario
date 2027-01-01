@@ -157,7 +157,7 @@ const RamiStudio = (() => {
     cercaPacchetti();
     if (piani().length) {
       const a = avvisi(), mano = aMano(true), guarda = a.breve ? [h('button.rm-rg.ind', { type: 'button', onclick: apri('piano') }, icona('avvertenza', 20), h('span', null, h('b', null, 'Da guardare nel piano'), h('small', null, a.breve)), icona('dx', 18))] : [];
-      return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()], avviso: colonna(...a.pdf, ...guarda, ...(mano ? [btn('Scegli tu gli argomenti', mano)] : [])) });
+      return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()], avviso: colonna(...[avvisoTolti()].flatMap(x => x || []), ...a.pdf, ...guarda, ...(mano ? [btn('Scegli tu gli argomenti', mano)] : [])) });
     }
     const fermi = Studio.pkPiani().length;
     return { titolo: 'Studio', stato: 'Il tuo studio', avviso: fermi ? null : avvisoDatiLocali(), blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',

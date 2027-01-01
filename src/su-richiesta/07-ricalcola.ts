@@ -57,6 +57,7 @@ const Ricalcola = (() => {
     return meglio;
   }
 
+  const conScelta = () => caricaChunk('scegli-argomenti.js', () => typeof SceltaArgomenti !== 'undefined');
   /** `subito` (N93): va dritto a «Scegli tu gli argomenti», col taglio del piano e un conto solo; chiusa la scelta resta l'anteprima. */
   function apri(p0: PkPianoAI, subito = false): void {
     const { oreP } = ContiRicalcolo;
@@ -100,10 +101,10 @@ const Ricalcola = (() => {
     }
     /** Ricalcola tutto: prima senza tagli; se qualcosa resta fuori prova i tagli dentro le ore scritte, dal più leggero al primo che tiene tutto. */
     async function calcola(io: number): Promise<void> {
-      await AdattaPiano.pronto(); const rr = righe(), miei = new Set(rr.map(r => r.p.id)), vivo = () => io === giri && esito.isConnected;
+      await AdattaPiano.pronto(); if (mano) await conScelta(); const rr = righe(), miei = new Set(rr.map(r => r.p.id)), vivo = () => io === giri && esito.isConnected;
       for (const r of rr) r.s = await AdattaPiano.svolto(r.p, r.rim);
       occ ??= PianiAI.dipendenze({ usaAI: false, pid: p0.id }).occupato!(oggi, tutti.reduce((x, r) => r.data > x ? r.data : x, oggi));
-      const liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), prova = (g: number, o = T(), larga = false, L = 0, corto = false) => giro(rr, o * 60, r => vincoli(r, g, o, larga, L, corto), liberi);
+      const liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), prova = (g: number, o = T(), larga = false, L = 0, corto = false) => (mano ? SceltaArgomenti.giroMano : giro)(rr, o * 60, r => vincoli(r, g, o, larga, L, corto), liberi);
       const g0 = mano ? taglio : 0; stretti.clear(); let e = await prova(g0); if (!vivo()) return;   // N93: dopo la scelta a mano il taglio resta quello, non se ne propongono altri, e le prove prendono il posto per prime (D, 31/12)
       // 28/12 (R43): i giorni senza lezioni nuove erano quelli decisi alla creazione, con l'esame lontano: a 7 giorni ne restavano zero. Se così resta fuori qualcosa, o si perde una prova già in calendario,
       // si contano da oggi e le prove prendono il posto per prime. Si tiene solo se entra di più
@@ -193,7 +194,7 @@ const Ricalcola = (() => {
     }
 
     /** N93: la scelta a mano (scegli-argomenti.js). Torna qui e si rifà il conto; niente si salva prima di «Conferma». */
-    const primaT = () => { const g = p0.gradino?.g || 0; taglio ||= [0, 0, 2, 2, 4, 5][g] || 0; }, scegli = () => void Promise.all([pronto, caricaChunk('scegli-argomenti.js', () => typeof SceltaArgomenti !== 'undefined')])
+    const primaT = () => { const g = p0.gradino?.g || 0; taglio ||= [0, 0, 2, 2, 4, 5][g] || 0; }, scegli = () => void Promise.all([pronto, conScelta()])
       .then(() => { primaT(); mano = true; return SceltaArgomenti.apri(righe(), T(), occ!, (r, o) => ({ ...vincoli(r, taglio, o), fuori: undefined }), 
         (o, m) => { mano = m; ore.value = scriviNumero(o); sale(livPer(+liv.value, o)); return pronto.then(() => ultimo); }, () => { vede(); return conferma(); }, taglio, g => { taglio = g; }); }, e => avviso(String(e)));
 
@@ -213,20 +214,26 @@ const Ricalcola = (() => {
       const senza = !unita(p0).some(u => u.arg); if (senza && ord.s.value !== 'corso' && !chiesto) { chiesto = true; await ord.prima(); if (unita(p0).some(u => u.arg)) { rifai(); return conferma(); } }   // le etichette dell'AI cambiano l'ordine, non i numeri
       // un altro dispositivo ha cambiato un piano mentre l'anteprima era aperta: si rifà il conto, non si copre
       const ora = (r: RigaR) => Studio.pkPiani().find(x => x.id === r.p.id) as PkPianoAI | undefined;
-      if (e.some(x => ora(x.r)?.aggiornato !== x.r.p.aggiornato)) {
+      if (e.some(x => { const p = ora(x.r); return p?.aggiornato !== x.r.p.aggiornato || p?.vincoliAI.fuori !== x.r.p.vincoliAI.fuori; })) {
         if (!ora(tutti[0])) { nonCe('piano'); sh.chiudi(); return; }
-        for (const r of [...tutti]) { const p = ora(r); if (p) { if (r.via === r.p.vincoliAI.fuori) r.via = p.vincoliAI.fuori; r.p = p; } else tutti.splice(tutti.indexOf(r), 1); } avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
+        for (const r of [...tutti]) { const p = ora(r); if (p) { if (r.via === r.p.vincoliAI.fuori) { r.via = p.vincoliAI.fuori; r.ore = p.vincoliAI.oreScelte; } r.p = p; } else tutti.splice(tutti.indexOf(r), 1); } avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
       e = e.filter(x => !fermi.includes(x));
       const copie = e.map(x => JSON.stringify(x.r.p)), idsDi = e.map(x => { const pid = x.r.p.id.replace(/^ai-/, ''), di = x.r.p.giorni.flatMap(g => g.voci); return [...x.r.rim].flatMap(u => [1, 2, 3, 4].map(l => 'step-' + x.r.p.vincoliAI.materiaCodice + '~' + pid + '~' + u + '~L' + l).concat(di.filter(v => v.uid === u && !v.isRipassoFSRS).map(v => 'step-' + v.k))); }), ids = idsDi.flat();
       const segni = new Map(ids.map(id => [id, JSON.stringify(Stato.prendi('prog-' + id) || null)]));
+      // N93: la scelta a mano ha il suo record e la sua ora; si scrive solo se è cambiata, un «Ricalcola» normale non la nomina. «Annulla» rimette quella di prima
+      const sce = e.filter(({ r }) => r.via && JSON.stringify([r.via, r.ore]) !== JSON.stringify([r.p.vincoliAI.fuori, r.p.vincoliAI.oreScelte])).map(({ r }) => [r.p.id, [r.via, r.ore], r.p.vincoliAI.fuori && [r.p.vincoliAI.fuori, r.p.vincoliAI.oreScelte]] as const);
+      const mie = new Map<string, number>(), scelte = (nuova: boolean) => sce.forEach(([pid, dopo, prima]) => { const id = 'sce-' + pid, x = nuova ? dopo : prima;
+        if (!nuova && Stato.rec.get(id)?.updatedAt !== mie.get(id)) return;   // intanto è arrivata una scelta più nuova: resta
+        if (x) void Stato.salva({ id, type: 'sceltapiano', updatedAt: 0, fuori: x[0], ore: x[1] } as unknown as Rec); else Stato.elimina(id);
+        mie.set(id, Stato.rec.get(id)?.updatedAt!); });
       // true = sul dispositivo. Se no l'avviso fisso «N modifiche non salvate» ritenta da solo: qui non si dice «fatto»
       const scrivi = (f: () => void) => Stato.atomico(f).then(() => true, er => { console.warn('Ricalcola', er); return false; }), NON = ', ma non ancora salvato sul dispositivo: lascia aperta l’app.';
-      const salvo = await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !/Piano parziale/.test(x.n.nota || '')) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } });
+      const salvo = await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !/Piano parziale/.test(x.n.nota || '')) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } scelte(true); });
       sh.chiudi(); window.disegna();
       const resto = fermi[0] ? ' ' + dettoVuoti(fermi, true) : '';
-      avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' + resto : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => { const l: string[][] = [[], []]; void scrivi(() => e.forEach((x, i) => {   // le spunte tornano solo con il loro piano
+      avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' + resto : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => { const l: string[][] = [[], []]; void scrivi(() => { scelte(false); e.forEach((x, i) => {   // le spunte tornano solo con il loro piano
         const ok = PianiAI.rimetti(JSON.parse(copie[i]), x.n, e.length > 1); l[+!ok].push(nomeMateria(x.n.vincoliAI.materiaCodice)); if (!ok) return;
-        for (const id of idsDi[i]) { const r = JSON.parse(segni.get(id)!) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); } })).then(si => { window.disegna(); if (!si) avviso('Rimesso com’era' + NON); else if (!l[1][0]) avviso('Piani rimessi com’erano.'); else if (e.length > 1) PianiAI.diRimessi(l[0], l[1]); }); } }]);
+        for (const id of idsDi[i]) { const r = JSON.parse(segni.get(id)!) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); } }); }).then(si => { window.disegna(); if (!si) avviso('Rimesso com’era' + NON); else if (!l[1][0]) avviso('Piani rimessi com’erano.'); else if (e.length > 1) PianiAI.diRimessi(l[0], l[1]); }); } }]);
       return true;
     }
     /** L'intensità sale con le ore, o con il pulsante di ciò che serve: si dice sempre. */
@@ -239,5 +246,5 @@ const Ricalcola = (() => {
     const sh = foglio({ titolo: 'Ricalcola', corpo, etichettaSalva: 'Conferma', salva: () => { tocca(); return false; }, allaChiusura: () => { giri++; clearTimeout(attesa); } });
     esito.append(scheletro('Conto che cosa hai già fatto')); if (subito) primaT(); rifai(); if (subito) scegli();
   }
-  return { apri, dividi, giro, TAGLI };
+  return { apri, dividi, giro, resta, voti, TAGLI };
 })();

@@ -65,6 +65,16 @@ const SceltaArgomenti = (() => {
     const chi = q.map((x, i) => i).filter(i => !t || p[i]).sort((a, b) => q[b] % 1 - q[a] % 1 || a - b); for (let k = ore - out.reduce((a, b) => a + b, 0), i = 0; k > 0; k--) out[chi[i++ % chi.length]]++;
     return new Map(materie.map((m, i) => [m, out[i] / 2] as [string, number]));
   }
+  /** N93: il conto dopo la scelta a mano, con le prove per prime (`vincoli` ha già i giorni contati da oggi). Se così una prova scende sotto la metà e con la regola di sempre no, vale quella:
+   *  i calendari dipendono l'uno dall'altro, quindi vale per tutti i piani (D, 01/01: 2 prove su 781). */
+  async function giroMano(rr: RigaR[], T: number, vincoli: (r: RigaR) => VincoliPianoAI, occ: IntervalloOcc[], cede?: () => Promise<void>): Promise<EsitoR[]> {
+    const corte = (e: EsitoR[]) => new Map(e.flatMap(x => x.n.giorni.flatMap(g => g.voci.filter(v => /~FIN~/.test(v.k)).map(v => [v.k, v.min! < (/^📝/.test(v.t) ? 60 : 45)] as [string, boolean]))));
+    const e = await Ricalcola.giro(rr, T, vincoli, occ, cede), c = corte(e), s = new Set<RigaR>(); if (![...c.values()].includes(true)) return e;
+    const fai = (base: boolean) => Ricalcola.giro(rr, T, r => { const v = vincoli(r); return { ...v, nuovi: s.has(r) ? v.nuovi : undefined, ...(base ? { gradino: 1, oreFisse: undefined } : {}) }; }, occ, cede);
+    let b = await fai(true); b.forEach(x => Ricalcola.resta(x) && s.add(x.r)); if (s.size) { const b1 = await fai(true); if (Ricalcola.voti(b1) < Ricalcola.voti(b)) b = b1; else s.clear(); }
+    const o = rr.some(r => vincoli(r).gradino! > 1) ? await fai(false) : b, d = corte(o);   // senza tagli è lo stesso conto
+    return [...c].some(([k, si]) => si && d.get(k) === false) ? o : e;
+  }
   /** Apre la schermata. I minuti si contano su tutti gli argomenti, col taglio di «Ricalcola». `rifai` = il conto intero di «Ricalcola» (non salva), `conferma` = il suo «Conferma». */
   async function apri(rr: RigaR[], ore: number, occ: Promise<IntervalloOcc[]>, vincoli: (r: RigaR, o: number) => VincoliPianoAI, rifai: (ore: number, mano: boolean) => Promise<EsitoR[]>, conferma: () => Promise<boolean | void>, taglio: number, taglia: (g: number) => void): Promise<void> {
     const miei = new Set(rr.map(r => r.p.id)), liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), era = rr.map(r => [r.via, r.ore] as const), ore0 = ore, cod = (r: RigaR) => r.p.vincoliAI.materiaCodice, materie = [...new Set(rr.map(cod))]; let ora: ArgomentoS[] = [];
@@ -84,15 +94,15 @@ const SceltaArgomenti = (() => {
       const somma = (f: (y: EsitoR) => number) => Math.round(e.reduce((t, y) => t + f(y), 0) * 60);
       return { nonEntrati, inParte, messi, prove, avvisi: ContiRicalcolo.avanti(e).filter(t => !/simulazion/i.test(t) || /nuove/.test(t)), servono: somma(y => y.ore), disp: somma(y => y.disp) };   // avvisi: con le parole di «Ricalcola»; le prove hanno il loro elenco
     };
-    // esame alle porte: niente da scegliere, il motivo lo dice «Ricalcola»
-    if (rr.every(r => Pianificatore.chiuso(r.p, ymd(new Date())))) return void rifai(ore, false);
+    // esame alle porte: niente da scegliere, il motivo lo dice «Ricalcola». Coi giorni contati da oggi, non quelli della creazione: un piano nato settimane fa, a 7 giorni dall'esame, aveva il pulsante e non apriva niente (01/01)
+    if (rr.every(r => Pianificatore.chiuso({ ...r.p, vincoliAI: vincoli(r, ore) }, ymd(new Date())))) return void rifai(ore, false);
     const era0 = rr.some(r => r.ore != null) ? new Map(rr.map(r => [cod(r), r.ore || 0] as [string, number])) : undefined, x = await conOre(ore, era0), mia = salvata(x.righe, rr);
     SceltaUI.apri({ ...x, prima: era0 && [...x.quote].some(([m, h]) => era0.get(m) !== h) ? era0 : undefined, scelti: mia || x.proposta, salvata: !!mia, ore, media7: media7(),
       taglio, tagli: [0, 2, 4, 5].map(g => ({ g, nome: g ? Pianificatore.NOMI_G[g] : 'Con tutti i ripassi', testo: Ricalcola.TAGLI[g] || '' })), conTaglio: (g, q) => { taglia(g); return conOre(ore, q).then(x => { inUso = g; return x; }, e => { taglia(inUso); throw e; }); }, conOre, conferma: async () => !!await conferma(),
       calcola: async (scelti, quote) => { for (const r of rr) { r.via = tolti(ora, scelti, r.p.id); r.ore = quote.get(cod(r)); } return esito(await rifai(ore, true), scelti, quote); },
-      prova: (scelti, quote, vivo) => Ricalcola.giro(rr, ore * 60, r => ({ ...vincoli(r, ore), fuori: tolti(ora, scelti, r.p.id), oreScelte: quote.get(cod(r)) }), liberi, () => new Promise((si, no) => setTimeout(() => vivo() ? si() : no(FERMO))))
+      prova: (scelti, quote, vivo) => giroMano(rr, ore * 60, r => ({ ...vincoli(r, ore), fuori: tolti(ora, scelti, r.p.id), oreScelte: quote.get(cod(r)) }), liberi, () => new Promise((si, no) => setTimeout(() => vivo() ? si() : no(FERMO))))
         .then(e => vivo() ? esito(e, scelti, quote) : null, e => { if (e === FERMO) return null; throw e; }),
       chiusa: () => { taglia(taglio); rr.forEach((r, i) => { [r.via, r.ore] = era[i]; }); void rifai(ore0, false); } });
   }
-  return { apri, riparti, misura, righe, proposta, conto, gruppi, mancanti, media7, tolti, salvata };
+  return { apri, giroMano, riparti, misura, righe, proposta, conto, gruppi, mancanti, media7, tolti, salvata };
 })();

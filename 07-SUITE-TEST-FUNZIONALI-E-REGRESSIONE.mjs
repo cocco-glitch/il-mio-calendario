@@ -1210,7 +1210,7 @@ await t('testIsolamentoPianiEsistenti: opt-in ai_neuro, altri piani intatti, buf
   // Senza la scelta «Elimina piano e mazzi» tocca solo pk-<id>; i mazzi e le carte solo in quel ramo, come lapidi con «Annulla».
   const ad = leggi('su-richiesta/07-adattapiano.ts'), ca = leggi('07-carte.ts'), ep = ca.slice(ca.indexOf('async function eliminaPiano'), ca.indexOf('function orfani'));
   vero(ad.includes('MazziPiani.eliminaPiano(p,') && !/Stato\.elimina\(/.test(ui + ad), 'Elimina del piano passa da MazziPiani');
-  vero(ep.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'pk-' \+ p\.id)/.test(ep) && /if \(r === 'tutto' && x\) eliminaConAnnulla\(/.test(ep), 'Elimina tocca solo pk-<id>; i mazzi solo se scelti');
+  vero(ep.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'(?:pk|sce)-' \+ p\.id)/.test(ep) && /if \(r === 'tutto' && x\) eliminaConAnnulla\(/.test(ep), 'Elimina tocca solo pk-<id> e la sua scelta a mano sce-<id>; i mazzi solo se scelti');
   vero(ui.includes("IA.testo(m as any, 'genera'") && ui.includes('Dominio.senzaAI()'), 'router «genera» e modalità senza AI');
 });
 await t('testGuardRailBP4: prereq in ciclo sanificati prima di Kahn, data obiettivo ≤ domani → critico senza AI', async () => {
