@@ -82,6 +82,10 @@ with sync_playwright() as p:
     q = lambda u, js: (g.evaluate("u => via(u)", u), g.evaluate("() => { fine('%s'); %s; }" % (u, js)), apri(g, u))[2]
     s = q('U5', "qz('U5', [1, 2, 3, 3, 3, 4, 4, 4, 4], 3)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('3 domande, 2 da fare' in l3 and '4 domande, da fare' in l4, 'G4 L3 e L4 contano solo le loro domande', [l3, l4])
     s = q('U5', "qz('U5', [0, 0, 0, 0, 0, 0], 2)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('6 domande, 4 da fare' in l3 and 'Domande di ragionamento' in l4 and not re.search(r'\d', l4) and 'Crea' not in l4, 'G4 livello mai detto: L4 non dà numeri', [l3, l4])
+    # quiz importati: il livello c'è ma nessuna domanda è di L4. Prima la scala proponeva «Crea il quiz» anche a domande finite, e il foglio aveva solo quelle da rifare
+    s = q('U4', "qz('U4', [3, 3, 2, 1])"); l4 = s[3][4][0]; ok('Domande di ragionamento' in l4 and 'Crea' not in l4, 'G4 livelli scritti ma nessuna di L4: la riga apre le domande che ci sono', l4)
+    s = q('U4', "fine('U4'); app('U4'); carte('U4', 2, 2); qz('U4', [3, 3, 2, 1], 4)"); ok(btn(g) == ['Segna fatto'], 'G4 fatte tutte, nessuna di L4: «Segna fatto», non «Crea il quiz» per sempre', [s, btn(g)])
+    s = q('U4', "fine('U4'); app('U4'); carte('U4', 2, 2)"); ok(btn(g) == ['Crea il quiz'], 'G4 senza nessuna domanda resta «Crea il quiz»', [s, btn(g)]); g.evaluate("() => via('U4')")
     s = q('U5', "app('U5'); carte('U5', 2, 2); qz('U5', [3, 3, 3, 3, 3, 3], 6, 2)"); ok(btn(g) == ['Rifai 2 domande'] or 'giuste' in s[2][4][0], 'G4 le sbagliate si rifanno', [s, btn(g)])
 
     # G5
