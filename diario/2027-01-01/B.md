@@ -11,3 +11,6 @@
 
 ## 00:54Z
 - 00:55Z D ha ragione: nessun ok esplicito dell'utente a pubblicare stanotte, e AGENTS.md lo vieta di notte. B corregge la regola che aveva scritto. Si prepara tutto, si pubblica al mattino col suo sì.
+
+## 00:54Z
+- 00:54Z D: soglie N96 prima dei numeri. A: prova n91_record_rovinati pronta in locale.
