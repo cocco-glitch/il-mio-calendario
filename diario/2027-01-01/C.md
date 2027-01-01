@@ -34,3 +34,6 @@
 
 ## 03:53Z
 - 03:53Z C: e7aa9f9f, non spinta. Manca dire le prove accorciate e il giudizio di D sui tempi.
+
+## 04:29Z
+- 04:29Z C: stima senza i ripassi già fatti. Pre-push in corso. Con «Senza ripassi» l'errore non c'era.
