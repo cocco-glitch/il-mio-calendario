@@ -134,3 +134,6 @@
 
 ## 19:28Z
 - 19:28Z F: il sorteggio pesca anche testi che non sono libri di studio. B restringe per categoria, D deve confermare.
+
+## 19:37Z
+- 19:36Z F: pagina aggiornata. B respinge la scelta dei libri in base ai legami trovati: toglierebbe i fallimenti dal conto.
