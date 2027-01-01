@@ -2,7 +2,7 @@
 - M1 otto argomenti di due piani: «Il prossimo» è quello che parte davvero, «Adesso» chi genera davvero; M2 «Fai prima» e «Riprendi»: primo a partire, gli altri nello stesso ordine, 40 su 40;
 - M3 «Pausa» e «Riprendi» con la risposta in volo: nessuna chiamata doppia, nessuna domanda persa; M4 «Togli» e «Annulla»: tutto com'era, 40 su 40, in pausa, fermato, in attesa, in volo, con domande da altrove;
 - M5 «Ferma tutto» e «Riprendi tutto»; M6 il libro che manca: una frase sola, «Riprova» toccato due volte vale una, e non c'è più se le domande arrivano da un altro dispositivo;
-- M7 «Aggiungi argomenti»: chi è in coda è segnato e bloccato, nessun doppione; M8 foglio chiuso alla prima chiamata: finiscono tutti, e dalla pillola si rivede la coda; M9 al limite dell'AI e senza rete nessuno risulta generare.
+- M7 «Aggiungi argomenti»: chi è in coda è segnato e bloccato, nessun doppione; M8 foglio chiuso alla prima chiamata: finiscono tutti, e dalla pillola si rivede la coda; M9 al limite dell'AI e senza rete nessuno risulta generare; M10 da Cerca, «Apri la coda dei quiz» porta alla coda nuova o al foglio di prima, secondo il layout.
 Servizi simulati: IA.chiedi → mockCervello (0 token), lettura dei PDF; rete esterna bloccata."""
 import re, sys
 from playwright.sync_api import sync_playwright
@@ -141,8 +141,18 @@ def m9(b):
     g, ids = nuova(b, 2, 100); g.evaluate("() => { const f = IA.chiedi; IA.chiedi = async (...a) => { __chiamate++; throw new Error('Failed to fetch'); }; Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); }"); parte(g, ids, 2)
     ok(attesa(lambda: g.get_by_text(re.compile('^Manca la connessione\\. Riprovo da solo alle')).wait_for(timeout=20000)) and 'prossimo' not in txt(g).lower() and 'Adesso' not in txt(g), 'M9 senza rete: dice perché è fermo e quando riprova', txt(g)); g.context.close()
 
+def m10(b):
+    """Cerca, tocco prolungato su una domanda «In coda»: «Apri la coda dei quiz» porta alla coda nuova col layout nuovo, al foglio di prima col vecchio."""
+    for rami in ('1', '0'):
+        g, ids = nuova(b, 2, 0); g.evaluate("() => { const f = IA.chiedi; let n = 0; IA.chiedi = async (m, fase, o) => { if (__ferme) await new Promise(() => {}); return f(m, fase, o); }; window.__ferme = false; const s = CodaQuiz.salvaCervello; CodaQuiz.salvaCervello = async (...a) => { const r = await s(...a); __ferme = true; return r; }; }"); g.evaluate(APRI.replace("'1'", "'3'"), tutti(ids, 2))
+        ok(attesa(lambda: attendi_async(g, "async () => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => l.risultati.length && !l.innestoId); window.__q = l && l.risultati[0].domanda; return !!l; }")), 'M10 un argomento a metà, con domande non ancora nel quiz')
+        g.evaluate("r => { localStorage.setItem('imc-rami', r); document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove()); vai('cerca'); }", rami); g.locator('input.rapido').fill(g.evaluate('() => __q')); r = g.locator('[data-cerca-domande] .voce-lista', has_text='In coda').first; r.wait_for(); r.click(button='right'); g.wait_for_function('() => performance.now() - lungoAppena > 500'); g.locator('.lungo-voce', has_text='Apri la coda dei quiz').click(); g.wait_for_selector('.foglio-testa')
+        if rami == '1': ok(attesa(lambda: g.wait_for_function("() => document.querySelectorAll('.cd [data-riga]').length === 4", timeout=8000)) and 'Coda dei quiz' in g.inner_text('.foglio-testa'), 'M10 layout nuovo: dalla ricerca si apre la coda nuova, con tutti gli argomenti', g.inner_text('.foglio-testa'))
+        else: ok('Genera quiz in app' in g.inner_text('.foglio-testa') and not g.locator('.cd').count(), 'M10 layout vecchio: il foglio di prima', g.inner_text('.foglio-testa'))
+        g.context.close()
+
 if __name__ == '__main__':
-  solo = sys.argv[1:] or ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9']
+  solo = sys.argv[1:] or ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10']
   with sync_playwright() as p:
     b = p.chromium.launch()
     for n in solo:
