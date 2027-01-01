@@ -43,6 +43,10 @@ with sync_playwright() as p:
     # quella carta non ha più un testo: sta nel suo mazzo e si toglie col pulsante, ovunque
     m = a.evaluate("f => { const c = Stato.tutti('carta').find(c => c.f === f); const ok = Carte.mazzi().some(z => z.id === c.mazzo); editorCarta(c.mazzo, c); return ok; }", f); a.locator('.foglio-piede .pericolo').click(); a.wait_for_function("f => !Stato.tutti('carta').some(c => c.f === f)", arg=f); giri(3)
     ok(m and not any(vede(x, [f]) for x in D), 'la carta rimasta senza testo è in un mazzo dell’elenco e si elimina: sparisce da tutti e tre', [m] + [vede(x, [f]) for x in D])
+    # seme 7202, storia 1 del banco di D, accorciata: il primo ripasso restava sulla carta di prima, quella viva diceva 0 e si ripassava di nuovo. Poi l'altro salva la copia: due voti uguali, contati uno, e perso davvero
+    for i in range(2):
+        ap, q, l, k = dividi(); f = next(x for x in q[1:] if x in l[k]); a.evaluate(ELIMINA, ap); c.evaluate(VOTA, f); giri(3); c.evaluate(VOTA, f); a.evaluate(SALVA, [k, None]); giri(4); r = [vede(x, [f]) for x in D]
+        ok(r == [[[f, 2]]] * 3, 'ripassata, sincronizzata, ripassata ancora mentre l’altro salva la copia (%d): due ripassi, anche alla fine' % i, r)
     # due dispositivi la ripassano per la prima volta senza sapere dello spostamento: voti diversi = 2 ripassi, lo stesso voto lo stesso giorno = 1 (regola di 07-unionememoria.ts)
     for voti, att in (((3, 4), 2), ((3, 3), 1)):
         ap, q, l, k = dividi(); f = next(x for x in q[1:] if x in l[k]); a.evaluate(ELIMINA, ap); [x.evaluate(VOTA.replace(', 3)', ', %d)' % v), f) for x, v in zip((c, e), voti)]; giri(4); r = [vede(x, [f]) for x in D]
