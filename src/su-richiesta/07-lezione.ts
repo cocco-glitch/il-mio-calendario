@@ -242,7 +242,7 @@ const Lezione = (() => {
   /** Spiegazione della schermata i al livello della lezione: già scritta, da un altro livello salvato, o una chiamata (una sola alla volta). */
   /** L-B (21/12, decisione dell'utente): la PWA è la bacheca offline dell'artefatto. Una lezione di Claude vi resta identica, con o
    *  senza chiave: niente spiegazioni, livelli, domande od opzioni scritte qui; quello che manca si completa in Claude. */
-  const SENZA = () => 'Da completare' + (IN_ARTEFATTO ? '' : ' in Claude') + ': questa parte non è ancora scritta';
+  const SENZA = 'Da completare in Claude: questa parte non è ancora scritta';
   /** Più concetti sulla stessa pagina (giudici: p. 57 spiegata due volte): si dice di chi è il resto, già spiegato o che viene dopo. */
   const condivise = (lz: LezioneRec, i: number, mie: PagLz[]) => mie.map(p => {
     const v = lz.schermate.map((a, k) => ({ a, k })).filter(({ a, k }) => k !== i && a.pagine.includes(p.n)).slice(0, 5);
@@ -253,7 +253,7 @@ const Lezione = (() => {
     if (!sc || (sc.testo && sc.livello === liv)) return Promise.resolve();
     const alt = sc.altri && sc.altri[liv];
     if (alt) { metti(sc, liv, alt.testo, alt.modello); void salva(lz); return Promise.resolve(); }
-    if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA()));
+    if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
       p = conTesto().then(() => {
@@ -278,7 +278,7 @@ const Lezione = (() => {
   function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
     if (!sc || sc.domande.length) return Promise.resolve();
-    if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA()));
+    if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
       p = conTesto().then(() => messaggio(lz, sc, t, f => DomandeLezione.prompt(sc, pagineTesto(pagDi(sc, t), 6000), f))).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
@@ -520,7 +520,7 @@ const Lezione = (() => {
         sez.replaceChildren(h('h3', null, 'Verifica'), h('p.lz-nota', null, 'Wind prepara le domande…'));
         conPag(() => generaDomande(lz, t, i)).then(() => { if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
           if (lz.pos !== i || v.segnale.aborted) return;
-          sez.replaceChildren(h('h3', null, 'Verifica'), ...IN_ARTEFATTO ? [h('p', null, 'Domande non pronte: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: () => verifica(i) }, 'Prova di nuovo')] : [h('p', null, SENZA() + '.')]);
+          sez.replaceChildren(h('h3', null, 'Verifica'), ...IN_ARTEFATTO ? [h('p', null, 'Domande non pronte: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: () => verifica(i) }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
         });
         return;
       }
@@ -560,7 +560,7 @@ const Lezione = (() => {
       conPag(() => genera(lz, t, i)).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
         ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
         mod.textContent = ''; testo.replaceChildren(...IN_ARTEFATTO ? [h('p.lz-no', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
-          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p.lz-no', null, SENZA() + '.')]);
+          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p.lz-no', null, SENZA + '.')]);
       });
     };
     disegna(); attendi(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»

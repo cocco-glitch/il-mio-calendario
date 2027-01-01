@@ -36,7 +36,7 @@ const TestiRami = (() => {
     S('oggi', 'oggi', su + '.rm-b.sx', 'Tocca per vedere la giornata. Il cerchio diventa verde con la spunta quando hai finito tutto.', 'oggipiega', 'agendaoggi'),
     S('ing', 'oggi', '.rm-ing', 'Qui ci sono le impostazioni. Tieni premuto per rivedere i suggerimenti di una schermata.'),
     S('giorni', 'studio', su + '.rm-str [aria-pressed=true]', 'Un cerchio per giorno. Toccane uno per vedere le sue attività; scorri di lato per gli altri.'),
-    S('attivita', 'studio', su + '.rm-b .rm-apri.ha-lungo', 'Tocca per vedere i suoi livelli, da L1 a L4, coi materiali di ognuno. Il cerchietto a destra la segna come fatta.', 'studionuova'),
+    S('attivita', 'studio', su + '.rm-b .rm-apri.ha-lungo', 'Tocca per aprirla: trovi lezione, quiz e appunti di quell’argomento. Il cerchietto a destra la segna come fatta.', 'studionuova'),
     S('prepara', 'studio', su + '.rm-rg.pre', 'Crea quiz e flashcard per gli argomenti di oggi che non li hanno ancora.'),
     S('piano', 'studio', su + '.rm-pn', 'Da qui scendi: piano, materie, argomenti. La freccia in alto torna indietro di un passo.', 'step', 'studiotre'),
     S('mese', 'cal', '.rm-q:not(.fuori)', 'Il cerchio è lo studio, i puntini sono gli impegni. Tocca un giorno per aprirlo, tieni premuto per aggiungere qualcosa.', 'lungomese'),

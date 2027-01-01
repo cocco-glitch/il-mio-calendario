@@ -52,7 +52,7 @@ const Materiali = (() => {
     for (const z of lez) {
       const L = Stato.prendi<LibroRec>(z.fileId), P = z.fila && L ? numeriOra(L, z) : z.pagine, n = z.schermate.length, i = Math.min(Math.max(z.pos || 0, 0), n - 1), manca = z.schermate.some(s => !s.testo), fine = i === n - 1 && !manca;
       l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get((z.fila ? 'f' : '') + z.fileId + ':' + P[0] + '-' + P[P.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: n - 1 - i, st: fine ? 2 : 1,
-        sotto: manca ? 'da completare' + (IN_ARTEFATTO ? '' : ' in Claude') : fine ? plurale(n, 'parte vista', 'parti viste') : 'parte ' + (i + 1) + ' di ' + n });
+        sotto: manca ? 'da completare in Claude' : fine ? plurale(n, 'parte vista', 'parti viste') : 'parte ' + (i + 1) + ' di ' + n });
     }
     // Appunti e mappe: legame diretto; quelli salvati prima del 22/12 con le stesse regole del menu della voce (mai a caso)
     const ap = new Map<string, string>(), ma = new Map<string, string>(), app = Appunti.tutti(), mappe = Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted);

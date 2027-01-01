@@ -156,7 +156,7 @@ with sync_playwright() as p:
     pg.evaluate(LIBRI); pg.evaluate(METTI, [LZ_EN, LZ_IT])
     vista(pg, 'Lezioni')
     r = righe(pg)
-    ok(len(r) == 2 and 'schermata 2 di 3' in r[1] and 'Da completare' in r[1] and 'in Claude' not in r[1], '6 artefatto: le stesse 2 righe, e qui «Da completare» senza «in Claude»: ci sei già (%s)' % r)
+    ok(len(r) == 2 and 'schermata 2 di 3' in r[1] and 'Da completare in Claude' in r[1], '6 artefatto: le stesse 2 righe (%s)' % r)
     ok(not perr, 'artefatto: nessun errore JS (%s)' % perr[:2])
     br.close()
 
