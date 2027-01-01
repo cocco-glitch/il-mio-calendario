@@ -621,8 +621,8 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
  *  eliminato: il piano di Diritto con «slides.pdf» eliminato apriva quello di Biologia. Meglio nessun libro che le pagine di un altro. */
 function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f: PdfLibro } | undefined {
   const n = (x: string) => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-  const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
-  const suo = c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)); if (suo || !nome) return suo;
+  const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => elencoDi(l.pdf).map(f => ({ l, f }))), ...ls.flatMap(l => elencoDi(l.pdfCestino).map(f => ({ l, f })))];
+  const suo = c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || elencoDi(x.f.precedenti).some(v => v.id === id)); if (suo || !nome) return suo;
   const o = c.filter(x => x.f.id && n(x.f.nome) === n(nome)), attivi = (l: typeof o) => { const v = l.filter(x => (x.l.pdf || []).includes(x.f)); return v.length ? v : l; };
   const sua = attivi(o.filter(x => stessaMateria(x.l.materia, materia))), x = sua.length ? sua : attivi(o); if (x.length !== 1) return undefined;
   const eliminato = () => (Array.from(Stato.rec.values()) as LibroRec[]).some(l => l.type === 'libro' && (l.deleted ? JSON.stringify(l).includes(JSON.stringify(id)) : (l.pdfVia?.[id] || 0) > 0));

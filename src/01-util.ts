@@ -200,7 +200,7 @@ function svgSicuro(svg: string): string {
 function mescolaU<T>(a: T[]): T[] { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /** Normalizza per la ricerca: minuscole e senza accenti. */
-function norm(s: string): string { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function norm(s: string): string { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 /** U-181 (R22): `norm` del testo di un record, ricalcolato solo se il testo cambia (Cerca e Note a ogni tasto).
  *  Il confronto è sul testo grezzo, non su updatedAt: sempre giusto anche per record modificati senza salvarli. */
 const NORM_REC = new Map<string, { t: string; n: string }>();

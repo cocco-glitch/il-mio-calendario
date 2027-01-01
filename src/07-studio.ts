@@ -51,9 +51,9 @@ const PALETTE_MATERIE = ['#e9a23b', '#2fbf8f', '#6c8cff', '#f0708a', '#a78bfa', 
 interface MateriaRec extends Rec { type: 'materia'; codice: string; nome: string; breve?: string; colore: string; archetipo?: string; }   // v0.52: archetipo disciplinare (facoltativo)
 /** 22/12 (SCOUT 20, pezzo 0): il legame che resta di una voce di piano intelligente. La chiave è «materia~piano~unità~livello» e «Ricalcola» ne cambia
  *  solo l'ultimo pezzo: qui i primi tre. '' per i corsi a schede. */
-const unitaVoce = (k?: string): string => { const x = (k || '').split('~'); return x.length > 3 ? x.slice(0, 3).join('~') : ''; };
+const unitaVoce = (k?: string): string => { const x = String(k || '').split('~'); return x.length > 3 ? x.slice(0, 3).join('~') : ''; };
 /** Il piano di quel legame c'è ancora? Se è stato eliminato (e magari rifatto con un altro id) il materiale si cerca come quello salvato senza legame. */
-const pianoVivo = (u: string): boolean => Studio.pkPiani().some(p => p.id.replace(/^ai-/, '') === u.split('~')[1]);
+const pianoVivo = (u: string): boolean => Studio.pkPiani().some(p => p.id.replace(/^ai-/, '') === String(u).split('~')[1]);
 /** In quante unità di tutti i piani c'è questo titolo: 1 = il titolo basta a riconoscerla, di più = nel dubbio non si sceglie. */
 const unitaColTitolo = (t: string): number => Studio.pkPiani().reduce((n, p) => n + ((p as PkPianoAI).unita || []).filter(u => u.titolo === t).length, 0);
 /** C8 (22/12): un piano eliminato e rifatto con un altro id. «piano~uid» (come Materiali.di) dell'unità con lo stesso titolo, per un quiz o un mazzo del piano di prima (`radice` = mazzoPiano).
@@ -87,6 +87,7 @@ function materialiPiano(p: PkPianoAI): Map<string, { quiz: QCreato[]; mazzi: str
 }
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
+  code = String(code || '');   // 01/01: la materia rovinata di un libro non ferma chi la confronta con le altre
   const r = Stato.prendi<MateriaRec>('mat-' + code);
   let nome = r ? r.nome : '', colore = r ? r.colore : '';
   if (!nome || !colore) for (const pk of [...Studio.pkStep(), ...VecchieSchede.pacchetti()]) { const m = pk.materie.find(x => x.m === code); if (m) { nome = nome || m.nome; colore = colore || (m as any).colore || ''; break; } }

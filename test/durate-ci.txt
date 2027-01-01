@@ -841,7 +841,7 @@ pdf_a_pezzi 65 c
 figure_memoria 8 c
 lezione_senza_pagine 39 c
 registra_microfono 86 c
-forma_rami 22 c
+forma_rami 130 m
 n91_pulsanti 14 c
 n103_primo_ripasso 21 c
 avvisi_rami 38 c

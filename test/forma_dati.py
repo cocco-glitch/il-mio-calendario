@@ -48,13 +48,33 @@ GIRO_RAMI = GIRO[:GIRO.index('const viste = [')] + """const cose = {}, due = asy
   SU(); UI.scheda = 'studio'; RamiPezzi.metti('studio', []); const giorni = new Set([-1, 0, 1, 2, 3, 7].map(n => ymd(piuGiorni(oggi(), n)))), viste = RamiVoci.tutte();
   for (const x of viste) { let d; try { d = RamiVoci.data(x); } catch (_) { continue; } if (giorni.size < 40) giorni.add(d); }
   for (const d of giorni) muto('giorni', 'giorno ' + d, () => { RamiGiorno.azzera(d); const g = RamiGiorno.giorno(d); for (const x of [...g.l, ...g.altre]) RamiPezzi.blocco(RamiVoci.bVoce(x)); return RamiGiorno.livello({ titolo: 'Studio', impegni: RamiGiorno.impegni }); });
-  for (const x of viste) { const id = RamiVoci.chiave(x); muto('attività', id, () => { const z = RamiVoci.dentro(id); z?.altre(); return RamiVoci.livello(id); }); }
+  // 01/01 (B): la schermata di un argomento è la scala (argomento-rami.js). Si costruisce nelle due forme, si legge il suo menu ⋯ e il passo di «Inizia». Prima qui si chiamava il menu vecchio: tolto quello, la prova cadeva prima di arrivarci
+  const T = window.tendina; let menu = []; window.tendina = (...a) => { menu.push(a[1]); return T(...a); };
+  const scala = (id, nome = 'attività') => muto(nome, id, () => { const z = RamiVoci.dentro(id); if (!z) return null; for (const lato of [false, true]) { menu = []; const e = RamiArgomento.scala(id, lato), voci = menu.flatMap(f => f()); if (!voci.length || voci.some(v => !v.testo || typeof v.azione !== 'function')) throw new Error('menu ⋯ vuoto o con una voce rotta');
+      if (e.querySelectorAll('.rm-li[data-l]').length === 4) cose.scale = (cose.scale || 0) + 1; else if (z.m) throw new Error('scala senza i suoi quattro livelli'); } if (RamiArgomento.passo(z)) cose.passi = (cose.passi || 0) + 1; return RamiVoci.livello(id); });
+  for (const x of viste) scala(RamiVoci.chiave(x));
+  // controprova: un errore messo apposta dentro la scala si deve vedere, se no il verde di qui sopra non dice niente
+  if (!modo) { const i = E.length, L = Pianificatore.livelliDi; Pianificatore.livelliDi = () => { throw new Error('messo apposta'); }; try { for (const x of viste) scala(RamiVoci.chiave(x), 'controprova'); } finally { Pianificatore.livelliDi = L; } cose.visti = E.splice(i).filter(e => e.includes('messo apposta')).length; }
+  window.tendina = T;
   for (const x of viste.filter(x => PianiAI.eAI(x.p)).slice(0, 60)) for (const t of ['lez', 'quiz', 'carte', 'app', 'map']) muto('materiali', t + ' ' + RamiVoci.chiave(x), () => RamiVoci.livello('m|' + t + '|' + RamiVoci.chiave(x)));
   for (const p of Studio.pkPiani()) muto('piani', 'gp ' + p.id, () => RamiStudio.livello('gp|' + p.id)); for (const m of materieStudiate()) for (const k of ['mt|', 'mf|']) muto('materie', k + m, () => RamiStudio.livello(k + m));
   RamiGiorno.azzera(); (await foto()).forEach((x, i) => { if (x !== era[i]) E.push((i ? 'sul disco' : 'in memoria') + ' un record è cambiato solo guardando'); }); if (era[1].length < 1000) E.push('sul disco non c’è niente da confrontare');
   return [n, [...new Set(E)], cose, era[1].length]; }"""
+# 01/01 (D): con tutti i campi rovinati insieme ne cade uno per primo e nasconde gli altri. Qui uno alla volta accanto ai dati sani, e poi al posto del record sano: la scala dell'argomento sano deve restare intera
+GIRO_UNO = """async ([sani, modo]) => { const U = 'Z~1~u1', MZ = mazzoPiano('ai-1', 'u1'), SUOI = { qc: { pianoId: 'ai-1', uid: 'u1' }, le: { piano: U + '~L1' }, ap: { sub: U + '~L2' }, mp: { unita: U }, mz: { id: MZ }, ca: { mazzo: MZ }, pt: { k: U + '~L1' } }, base = JSON.parse(JSON.stringify(sani).replaceAll('Z~ai-1~', 'Z~1~')).map(r => ({ ...r, ...SUOI[r.id] }));   // i materiali diventano dell'argomento guardato: se no la scala mostra solo «Crea» e non li legge. Le chiavi come le scrive l'app, senza «ai-»
+  const cp = x => JSON.parse(JSON.stringify(x)), T = window.tendina, R = Registro.errore, male = {}; let menu = [], casi = 0, scale = 0, passi = 0, visto = '', suoi = ''; window.tendina = (...a) => { menu.push(a[1]); return T(...a); };
+  const VAL = { nullo: null, numero: 7, testo: 'zz', lista: [null, 7], vuota: [], oggetto: { x: 1 } }, strade = (o, via, d) => { if (!o || typeof o !== 'object') return []; const q = []; for (const k of Array.isArray(o) ? (o.length ? [0] : []) : Object.keys(o)) { if (!d && ['id', 'type', 'updatedAt'].includes(k)) continue; q.push([...via, k]); if (d < 5) q.push(...strade(o[k], [...via, k], d + 1)); } return q; };
+  Registro.errore = (d, e) => { if (d !== 'dati') visto = ' (' + (e && e.message || e) + ')'; };
+  const prova = (l, nome) => { casi++; visto = ''; try { Stato.rec.clear(); Stato.unisci(l); const x = RamiVoci.tutte().find(x => x.p.id === 'ai-1' && !x.v.isRipassoFSRS), id = RamiVoci.chiave(x), z = RamiVoci.dentro(id);
+      for (const lato of [false, true]) { menu = []; const e = RamiArgomento.scala(id, lato), voci = menu.flatMap(f => f()); if (e.querySelectorAll('.rm-li[data-l]').length !== 4) throw new Error('senza i quattro livelli' + visto); if (!voci.length || voci.some(v => !v.testo || typeof v.azione !== 'function')) throw new Error('menu ⋯ rotto'); scale++; }
+      if (RamiArgomento.passo(z)) passi++; if (!modo) suoi = [...new Set(z.m.l.map(m => m.mappa ? 'mappa' : m.t))].sort().join(); } catch (e) { (male[e.message] = male[e.message] || []).push(nome); } };
+  for (const r of base) if (r.type !== 'impostazioni' && (modo || r.type === 'pretest')) for (const via of strade(r, [], 0)) for (const posto of r.type === 'pacchetto' ? ['accanto'] : ['accanto', 'al posto']) {
+    const c = cp(r), u = via[via.length - 1], o = via.slice(0, -1).reduce((x, k) => x[k], c); if (posto === 'accanto') { c.id += '-x'; if (c.contenuto && c.contenuto.id) c.contenuto.id += '-x'; } if (modo) { if (modo !== 'manca') o[u] = cp(VAL[modo]); else if (Array.isArray(o)) o.splice(u, 1); else delete o[u]; }
+    prova([...cp(base).filter(x => x.id !== c.id), c], r.type + '.' + via.join('.') + (posto === 'accanto' ? '' : ' (al posto)')); }
+  window.tendina = T; Registro.errore = R; return [casi, scale, passi, suoi, Object.entries(male).map(([k, v]) => k + ': ' + v.length + ' casi, ' + v.slice(0, 8).join(', '))]; }"""
 PEZZI = """async () => { const c = (f, si) => caricaChunk(f, si); await c('aiuti.js', () => typeof Aiuti !== 'undefined'); await c('mascotte.js', () => typeof Mascotte !== 'undefined'); await c('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined'); await c('rami-voci.js', () => typeof RamiGiorno !== 'undefined');
-  await caricaControlliSessione(); await c('home-nuova.js', () => typeof RamiHome !== 'undefined'); await c('studio-rami.js', () => typeof RamiStudio !== 'undefined'); await c('calendario-rami.js', () => typeof RamiCalendario !== 'undefined'); await c('wind-rami.js', () => typeof RamiWind !== 'undefined'); await c('impostazioni-rami.js', () => typeof RamiImpostazioni !== 'undefined'); vai('biblioteca'); }"""
+  await caricaControlliSessione(); await c('home-nuova.js', () => typeof RamiHome !== 'undefined'); await c('studio-rami.js', () => typeof RamiStudio !== 'undefined'); await c('calendario-rami.js', () => typeof RamiCalendario !== 'undefined'); await c('wind-rami.js', () => typeof RamiWind !== 'undefined'); await c('impostazioni-rami.js', () => typeof RamiImpostazioni !== 'undefined');
+  await RamiVoci.arriva(); if (typeof RamiArgomento === 'undefined' || typeof AdattaPiano === 'undefined' || typeof ContiRicalcolo === 'undefined') throw new Error('la scala o i conti di «Ricalcola» non sono arrivati: si guarderebbe solo lo scheletro'); vai('biblioteca'); }"""
 def campi_mancanti():
     """24/12: ogni campo dichiarato in «interface … extends Rec» sta in almeno un record di forma_base.js. Un campo che non c'è non si può rovinare, e il difetto resta nascosto (il «piano» di una lezione, trovato da D)."""
     src = '\n'.join(open(f, encoding='utf8').read() for f in sorted(glob.glob(os.path.join(QUI, '..', 'src', '**', '*.ts'), recursive=True))); base = open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read(); fuori = []; tipi = 0
@@ -88,8 +108,15 @@ with sync_playwright() as p:
         if not modo: print('     ', len(recs), 'tipi e record sani')
         n, e, *cose = g.evaluate(GIRO_RAMI if RAMI else GIRO, [recs, modo]); tot += n; ok(not e, '%s: %d copie, nessuna schermata cade%s %s' % (modo or 'dati sani', n, ', e sul disco %d KB identici' % (cose[1] // 1024) if RAMI else '', e[:4]))
         if RAMI and not modo: ok(all(cose[0].get(k, 0) > 1 for k in ('giorni', 'attività', 'materiali', 'piani', 'materie')), 'il giro è entrato davvero nei livelli: %s' % {k: v for k, v in cose[0].items() if v > 1})
+        if RAMI: ok(cose[0].get('scale', 0) > 0 and cose[0].get('passi', 0) > 0, '%s: scale intere costruite %s, passi di «Inizia» %s, su %s attività' % (modo or 'dati sani', cose[0].get('scale', 0), cose[0].get('passi', 0), cose[0]['attività']))
+        if RAMI and not modo: ok(cose[0].get('visti', 0) > 0, 'controprova: un errore messo apposta nella scala si vede (%s volte)' % cose[0].get('visti', 0))
         g.context.close()
     print('     ', tot, 'record rovinati')
+    if RAMI:
+        print('A2 · un campo rovinato alla volta, la scala dell’argomento sano')
+        for modo in ('', 'manca', 'nullo', 'numero', 'testo', 'lista', 'vuota', 'oggetto'):
+            g = apri(); g.evaluate("async () => { await caricaMotoreStudio(); await caricaStrumentiQuiz(); await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); }"); g.evaluate(PEZZI); g.evaluate("() => vai('studio')"); n, s, k, suoi, male = g.evaluate(GIRO_UNO, [recs, modo])
+            ok(n > 0 and s == n * 2 and k > 0 and not male and (modo or suoi == 'app,carte,lez,mappa,quiz'), '%s: %d casi, %d scale intere, %d passi di «Inizia»%s %s' % (modo or 'dati sani', n, s, k, '' if modo else ', materiali suoi: ' + suoi, male)); g.context.close()
     if RAMI: print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err))); raise SystemExit(1 if err else 0)
     g = apri(); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read()); ai = next(r for r in recs if r['id'] == 'pk-ai')
     def senza(*via):

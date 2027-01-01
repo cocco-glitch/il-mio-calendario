@@ -6,7 +6,7 @@ interface LegameRec extends Rec { type: 'legame'; piano: string; fonte: string; 
 type RigaLegame = { t: string; l: LibroRec; n: number[]; k: string };
 const Legami = (() => {
   type Arg = ReturnType<typeof Abbina.argomento>;
-  const id = (p: PkPianoAI, l: LibroRec) => 'lg-' + p.id + '-' + l.id, vivi = () => Stato.tutti<LibroRec>('libro').filter(l => l.pdf?.some(f => f.id));
+  const id = (p: PkPianoAI, l: LibroRec) => 'lg-' + p.id + '-' + l.id, vivi = () => Stato.tutti<LibroRec>('libro').filter(l => elencoDi(l.pdf).some(f => f.id));
   const piani = (l: LibroRec) => (Studio.pkPiani() as PkPianoAI[]).filter(p => p.unita?.length && p.vincoliAI && stessaMateria(p.vincoliAI.materiaCodice, l.materia) && p.vincoliAI.dataTarget >= ymd(new Date()));
   /** Una fonte vale per un piano solo se la sua materia è quella del piano e non sta nella cartella di un'altra: nel dubbio resta fuori, e la materia non si cambia da soli. */
   const per = (l: LibroRec) => Cartelle.altra(l) ? [] : piani(l);

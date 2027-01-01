@@ -25,15 +25,17 @@ const Materiali = (() => {
     }
     return m;
   }
+  /** 01/01 (B): un quiz o una lezione rovinati si saltano e restano nel registro. Prima uno solo faceva fallire il conto di tutti, e nessun argomento mostrava più i suoi livelli. */
+  const uno = (f: () => void): void => { try { f(); } catch (e) { Registro.errore('materiali', e); } };
   function calcola(g: string): { l: Materiale[]; interi: Materiale[]; u: Map<string, UnitaMat> } {
     const U = unita(), l: Materiale[] = [], interi: Materiale[] = [], viva = (k?: string) => { const u = unitaVoce(k).split('~').slice(1).join('~'); return U.has(u) ? u : ''; };
     // Quiz: piano e unità stanno nel record; l'esito di ogni domanda nella sua statq
-    for (const r of CreaQuiz.tutti()) {
+    for (const r of CreaQuiz.tutti()) uno(() => {
       const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi<StatQ>('sq-' + d.id)).filter(s => s && !s.deleted && s.n) as StatQ[];
       const ok = q.filter(s => s.esito).length, rifare = r.domande.filter(d => daRifare(d.id, g)).length;
       l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : quizRifatto(r), tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
         sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
-    }
+    });
     // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte
     const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number; mai: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
     for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0, mai: 0 }; c.tot++; if (!m) c.mai++; else if (Ripassi.dovuta(m, m.due, g) && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
@@ -49,11 +51,11 @@ const Materiali = (() => {
     // Lezioni: la voce del piano da cui è nata; se no le stesse pagine dello stesso libro
     const lez = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.schermate?.length), pag = new Map<string, string>();
     if (lez.some(z => !viva(z.piano))) U.forEach(z => { const f = fonteUnita(z.p, z.x); if (f) for (const [t, b] of [['', (f.f.segmentoDa || 1) - 1], ['f', f.base]] as const) { const k = t + f.l.id + ':' + (b + f.da) + '-' + (b + f.a); pag.set(k, pag.has(k) ? '' : z.u); } });
-    for (const z of lez) {
+    for (const z of lez) uno(() => {
       const L = Stato.prendi<LibroRec>(z.fileId), P = z.fila && L ? numeriOra(L, z) : z.pagine, n = z.schermate.length, i = Math.min(Math.max(z.pos || 0, 0), n - 1), manca = z.schermate.some(s => !s.testo), fine = i === n - 1 && !manca;
       l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get((z.fila ? 'f' : '') + z.fileId + ':' + P[0] + '-' + P[P.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: n - 1 - i, st: fine ? 2 : 1,
         sotto: manca ? 'da completare' + (IN_ARTEFATTO ? '' : ' in Claude') : fine ? plurale(n, 'parte vista', 'parti viste') : 'parte ' + (i + 1) + ' di ' + n });
-    }
+    });
     // Appunti e mappe: legame diretto; quelli salvati prima del 22/12 con le stesse regole del menu della voce (mai a caso)
     const ap = new Map<string, string>(), ma = new Map<string, string>(), app = Appunti.tutti(), mappe = Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted);
     const vecchi = app.filter(a => !viva(a.sub) && (!a.sub && !a.subMano || !!unitaVoce(a.sub))), vecchie = mappe.some(m => !viva((m.unita || '') + '~'));
