@@ -67,3 +67,6 @@
 
 ## 11:04Z
 - 11:04Z D: i due libri italiani non hanno licenza aperta, esclusi anche loro.
+
+## 11:13Z
+- 11:13Z D su 4c22e00b: la pretesa cambiata in tagli_simulazione è una correzione. Misure dopo le figure.
