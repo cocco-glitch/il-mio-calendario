@@ -121,3 +121,6 @@
 
 ## 17:00Z
 - 17:00Z C: 0b0d95e7, otto controlli sempre fissi. Attende f60c775a per provare l'unione dei quiz.
+
+## 17:30Z
+- 17:30Z C: 6b377f2b0 va bene. Nuova voce N128, taglio dei ripassi con due piani diversi, dopo l'esame.
