@@ -183,3 +183,7 @@
 
 ## 17:50Z
 - UTENTE chiede chi sviluppa la mappa generale. F era ancora sui libri della seconda prova, ormai rimandata: B gli dice di salvare e passare subito alla mappa.
+
+## 17:57Z
+- 17:55Z sito e 17:57Z app dentro Claude su f4918f48.
+- UTENTE: la mappa a mondo piace; partecipazione in giallo evidente, un colore per area mai giallo, forse un altro carattere. Mandato a F.
