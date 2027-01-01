@@ -52,3 +52,8 @@
 
 ## 20:28Z
 - 20:27Z G: un commit sopra be3c1073, cura completa e controprova rossa. B avvisa D.
+
+## 20:28Z
+- norm (01-util), unitaVoce, pianoVivo, infoMateria (07-studio), pdfDelLibro (07-extra), vivi (07-legami), calcola (07-materiali): coi dati sani identiche secondo la lettura di G, misura a D.
+- Nessuna scrive. Quiz e lezioni saltati lasciano una riga nel registro; libro, appunto, mappa e prova a freddo rovinati no.
+- Patch del pre-push mandata a C.
