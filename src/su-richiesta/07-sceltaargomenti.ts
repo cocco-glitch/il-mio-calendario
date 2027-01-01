@@ -4,7 +4,7 @@ interface ArgomentoS { id: string; titolo: string; materia: string; capitolo: st
   /** lezione lasciata a metà */ iniziato: boolean; /** lezione già fatta: mancano quiz e mappe */ lezioneFatta: boolean; prereq: string[]; /** già nel piano, dalla creazione */ priorita: boolean; /** da scrivere «Legato ai tuoi errori»: solo se nel piano ce l'hanno alcuni e non tutti */ errori: boolean; densita: number }
 /** Il conto intero di una scelta: chi non entra, chi entra solo in parte (un pezzo di lezione, o il quiz senza posto) coi minuti che restano fuori, i minuti messi davvero in calendario, le frasi di «Ricalcola» su prove e lezioni. */
 interface EsitoScelta { nonEntrati: string[]; inParte: { id: string; mancano: number; /** manca un pezzo di lezione; se no solo il quiz e gli esercizi */ lezione: boolean }[];
-  messi: number; avvisi: string[]; /** simulazioni, revisioni e cumulativi più corti del previsto o senza posto (min 0), nei giorni in cui sarebbero */ prove: { nome: string; materia: string; data: string; min: number; era: number }[]; servono: number; disp: number }
+  messi: number; avvisi: string[]; /** simulazioni, revisioni e cumulativi più corti del previsto o senza posto (min 0), nei giorni in cui sarebbero */ prove: ProvaCorta[]; servono: number; disp: number }
 
 const SceltaArgomenti = (() => {
   /** Le ore dichiarate non si riempiono fino all'ultimo minuto, soprattutto con tutti i ripassi: con margini più stretti (3 e 5%) diceva «bastano» e un argomento non entrava (31/12, 130 storie). */
@@ -88,11 +88,8 @@ const SceltaArgomenti = (() => {
       for (const y of e) for (const g of y.n.giorni) if (g.data >= oggi) for (const v of g.voci) if (v.uid && !Studio.stepFatto(v.k, y.n)) { const k = idS(y.r.p.id, v.uid); min.set(k, (min.get(k) || 0) + (v.min || 0)); }
       // entra solo in parte: un pezzo di lezione, o il quiz, senza posto. Sotto i 25 minuti sono ripassi brevi
       for (const x of ora) if (scelti.has(x.id) && quote.get(x.materia) !== 0) { const c = min.get(x.id) || 0; messi += c; if (!c && via.has(x.id)) nonEntrati.push(x.id); else if (x.minuti - c >= 25) inParte.push({ id: x.id, mancano: Math.round(x.minuti - c), lezione: via.has(x.id) && !x.lezioneFatta }); }
-      const prove = e.flatMap(({ n }) => { const v = n.vincoliAI, { inizio } = Pianificatore.finDi(v), out: EsitoScelta['prove'] = [];
-        for (let k = 2; ; k++) { const d = ymd(piuGiorni(daYmd(v.dataTarget), -k)); if (d < inizio || d <= oggi) return out;
-          const x = n.giorni.find(g => g.data === d)?.voci.find(y => /~FIN~/.test(y.k)), era = k % 3 ? 90 : 120, m = x?.min || 0; if (m < era) out.unshift({ nome: k === 6 || k === 3 ? 'Simulazione d’esame' : k === 5 || k === 2 ? 'Revisione degli errori' : 'Quiz cumulativo', materia: v.materiaCodice, data: d, min: m, era }); } });
       const somma = (f: (y: EsitoR) => number) => Math.round(e.reduce((t, y) => t + f(y), 0) * 60);
-      return { nonEntrati, inParte, messi, prove, avvisi: ContiRicalcolo.avanti(e).filter(t => !/simulazion/i.test(t) || /nuove/.test(t)), servono: somma(y => y.ore), disp: somma(y => y.disp) };   // avvisi: con le parole di «Ricalcola»; le prove hanno il loro elenco
+      return { nonEntrati, inParte, messi, prove: Ricalcola.prove(e), avvisi: ContiRicalcolo.avanti(e).filter(t => !/simulazion/i.test(t) || /nuove/.test(t)), servono: somma(y => y.ore), disp: somma(y => y.disp) };   // avvisi: con le parole di «Ricalcola»; le prove hanno il loro elenco
     };
     // esame alle porte: niente da scegliere, il motivo lo dice «Ricalcola». Coi giorni contati da oggi, non quelli della creazione: un piano nato settimane fa, a 7 giorni dall'esame, aveva il pulsante e non apriva niente (01/01)
     if (rr.every(r => Pianificatore.chiuso({ ...r.p, vincoliAI: vincoli(r, ore) }, ymd(new Date())))) return void rifai(ore, false);

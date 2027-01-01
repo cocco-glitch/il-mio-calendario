@@ -802,6 +802,7 @@ n74_capitolo_vicino 30 m
 completa_sera 5 m
 unione_lezione.mjs 2 m
 scritto_altrove 40 m
+prove_tagli 15 m
 scelta_strade 12 m
 scelta_dispositivi 28 m
 scegli_argomenti 34 m

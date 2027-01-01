@@ -17,7 +17,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); GRUPPI = sys.argv[1:] or list(
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist'))
 err = []
 # righe finte di `n` materie con `k` argomenti l'una, capitoli da 5; per materia: il 2° è iniziato e lungo, il 3° ha la lezione fatta, il 4° è legato agli errori
-FINTA = """async ([n, k, ore, extra]) => { await caricaChunk('scegli-argomenti.js', () => typeof SceltaUI !== 'undefined');
+FINTA = """async ([n, k, ore, extra]) => { await caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined'); await caricaChunk('scegli-argomenti.js', () => typeof SceltaUI !== 'undefined');
   const M = ['BIO', 'FIS', 'CHI', 'STA', 'STO', 'ING'].slice(0, n), N = { BIO: 'Biologia', FIS: 'Fisica', CHI: 'Chimica', STA: 'Statistica e probabilità', STO: 'Introduction to Cognitive Neuroscience', ING: 'Inglese' };
   for (const m of M) if (nomeMateria(m) !== N[m]) await Stato.salva({ id: 'mat-' + m, type: 'materia', updatedAt: 0, codice: m, nome: N[m] }, true);
   const righe = M.flatMap(m => Array.from({ length: k }, (_, i) => ({ id: m + '|U' + i, titolo: N[m] + ' ' + (i + 1), materia: m, capitolo: 'Capitolo ' + (1 + Math.floor(i / 5)) + (i < 5 ? ' con un titolo lungo, come nei libri veri' : ''), minuti: i === 1 ? 900 : i === 2 ? 15 : 60, iniziato: i === 1, lezioneFatta: i === 2, prereq: i === 4 ? [m + '|U3'] : [], priorita: i === 3, errori: i === 3, densita: 3 })));

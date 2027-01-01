@@ -513,8 +513,9 @@ const MotorePiano = (() => {
             if (m >= 15 && metti(g, { k: cod + '~' + pidC + '~DIP~' + g.data.replace(/-/g, '') + (nDip ? '-' + nDip : ''), t: strum ? '❓ Dip post-prandiale: micro-quiz a bassa frizione' : '🃏 Dip post-prandiale: flashcard a bassa frizione + cue Cornell', speciale: true, isOffloading: true }, m, true)) { nDip++; continue; }
           }
         }
-        const pronti = coda.filter(c => c.min <= resto && pronto(c, g.data) && (!bio || !eAnal(c.liv) || (anal.get(g.data) || 0) + c.min <= capAnal));
-        if (bio && coda.some(c => eAnal(c.liv) && pronto(c, g.data) && (anal.get(g.data) || 0) + c.min > capAnal)) capRaggiunto = true;
+        // N96: la coda si guarda una volta sola (erano due, a ogni attività messa)
+        const sopra = (c: Compito) => bio && eAnal(c.liv) && (anal.get(g.data) || 0) + c.min > capAnal, pronti: Compito[] = [];
+        for (const c of coda) { const s = sopra(c); if ((s ? !capRaggiunto : c.min <= resto) && pronto(c, g.data)) s ? capRaggiunto = true : pronti.push(c); }
         if (!pronti.length) break;
         // D19: nella fascia migliore del cronotipo prima i compiti analitici (L1, L3), fuori dalla fascia prima L2 e L4; le ore restano le stesse
         const ora = bio ? posto(g, 15) : null, nelPicco = ora != null && picchi.some(([a, b]) => ora >= a && ora < b);
