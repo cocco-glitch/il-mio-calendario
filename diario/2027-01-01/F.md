@@ -70,3 +70,6 @@
 
 ## 14:12Z
 - 14:12Z F: nota dei limiti già nel file (676219e2). Fonti ferme: piano 2 per Wikibooks, nessun'altra richiesta oggi. Dump: italiano decine di MB, inglese qualche centinaio (stima di F), una volta sola.
+
+## 14:18Z
+- 14:17Z F: verifiche mirate verdi, niente spinto. Resta la copia da curare.
