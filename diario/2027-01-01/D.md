@@ -151,3 +151,7 @@
 
 ## 16:06Z
 - 16:06Z D: sì a b72aa4e1 con CI verde. B: la spinta parte da sola appena la CI è tutta verde.
+
+## 16:32Z
+- 16:32Z D: 40 storie, 0 domande perse, 0 doppie; soglie ab07f5c8…; simulazione in Chromium, l'iPad vero resta da provare.
+- D corregge un suo consiglio: chiudere la schermata della coda NON la ferma, nemmeno nella versione online.
