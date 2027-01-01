@@ -159,3 +159,6 @@
 ## 21:58Z
 - 21:40Z F: diagnosi chiusa, terza copia salvata e verificata.
 - 21:56Z E: 2a4d14a9 su GitHub, 230 su 230; CI 53205673821.
+
+## 22:17Z
+- 22:20Z F: 27 → 29 libri su 40 (già visti, non è la prova). Serve usare i titoli di sezione: ~85.000 token, oltre il tetto. F ferma, copia salvata.
