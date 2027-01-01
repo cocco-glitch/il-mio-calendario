@@ -194,3 +194,6 @@
 
 ## 19:23Z
 - 19:22Z D: 125 su 540 anche coi quiz nuovi, tutti per livelli saliti L1→L4. Nessuna cura, B corregge il motivo. «Ricalcola» identico su 244 piani su 244 fra online e scala.
+
+## 19:48Z
+- 19:48Z D: sì a be3c1073 se la CI è verde; due soglie non raggiunte, accettate da B e scritte nella lista. Mappa: sì ai libri di studio, con 4 condizioni.
