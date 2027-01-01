@@ -1,0 +1,60 @@
+@font-face { font-family: "Atkinson Next"; font-weight: 400; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 600; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url(font/newsreader-latin-500-normal.woff2) format("woff2"); }
+/* gettoni dell'app: public/style.css, tema «Carta» */
+:root { color-scheme: light; --bg: #f7f4ee; --sup: #fdfbf7; --sup2: #efe9df; --linea: #dfdcd6; --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; --acc: #0f6e78; --su-acc: #fff; --ok: #1d7a4f;
+  --forte: 0 0 0 1px var(--linea), 0 14px 34px -12px rgba(60, 45, 20, .18); --filo: color-mix(in srgb, var(--acc) 60%, var(--bg)); --velo: color-mix(in srgb, var(--acc) 14%, var(--sup));
+  --t: "Atkinson Next", -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --tit: "Newsreader", Georgia, serif; --curva: cubic-bezier(.2, .8, .2, 1); }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #161513; --sup: #1c1a18; --sup2: #262421; --linea: #2c2a27; --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; --acc: #6fc3cc; --su-acc: #10201f; --ok: #73d3a1; --forte: 0 0 0 1px var(--linea), 0 10px 30px rgba(0, 0, 0, .45); }
+:root.grande { font-size: 130%; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100svh; background: var(--bg); color: var(--testo); font: 400 1rem/1.4 var(--t); -webkit-text-size-adjust: 100%; overflow-wrap: anywhere; }
+button, select, input { font: inherit; color: inherit; } button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; } b { font-weight: 600; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } h1:focus { outline: 0; } [hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+small { display: block; font-size: .875rem; line-height: 1.35; color: var(--tenue); }
+
+/* riga dello schizzo: non fa parte dell'app */
+#prova { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top)); border-bottom: 1px dashed var(--muto); font-size: 14px; color: var(--tenue); }
+#prova label { flex: 1 1 150px; min-width: 0; } #prova select { width: 100%; } #prova select, #prova button { min-height: 44px; padding: 0 10px; border: 1px solid var(--linea); border-radius: 12px; background: var(--sup); } #prova button { white-space: nowrap; } #prova button[aria-pressed="true"] { border-color: var(--acc); background: var(--velo); }
+#nota { max-width: 640px; margin: 0 auto; padding: 0 16px 24px; font-size: 13px; color: var(--tenue); }
+
+#foglio { max-width: 640px; margin: 0 auto; padding: 8px 16px 24px; }
+header { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-bottom: 8px; } header h1 { flex: 1; min-width: 0; font: 500 1.5rem/1.15 var(--tit); color: var(--tenue); } header button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--tenue); flex: none; } #dietro { margin-left: -12px; } #chiudi { margin-right: -12px; }
+.btn { min-height: 48px; padding: 8px 16px; border-radius: 12px; font-weight: 600; text-align: center; background: var(--sup2); } .btn.pieno { background: var(--acc); color: var(--su-acc); } .btn:disabled { background: var(--sup2); color: var(--muto); cursor: default; } .btn:active:not(:disabled) { transform: scale(.98); } .btn { transition: transform .1s var(--curva); }
+
+/* anello e comandi */
+.capo { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 4px 16px; align-items: center; }
+.anello { width: 6.5rem; height: 6.5rem; display: block; } .anello circle { fill: none; stroke-width: 12; stroke: var(--linea); } .anello .pieno { stroke: var(--acc); stroke-linecap: round; transition: stroke-dashoffset .28s var(--curva); } .anello.fatto .pieno { stroke: var(--ok); } .anello.fermo .pieno { stroke: var(--muto); }
+.anello text { fill: var(--testo); text-anchor: middle; font-family: var(--t); font-variant-numeric: tabular-nums; } .anello .n { font-size: 48px; font-weight: 600; } .anello .d { font-size: 26px; fill: var(--tenue); }
+.capo h2 { font: 600 1.125rem/1.3 var(--t); } .capo p { margin-top: 4px; font-size: .9375rem; color: var(--tenue); }
+.generali { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; } .generali .btn { flex: 1 1 8rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* rami: lo stesso filo di «Crea» */
+.rami { display: flex; flex-direction: column; gap: 16px; padding-left: 28px; margin-top: 16px; }
+.ramo { position: relative; } .ramo::before { content: ""; position: absolute; left: -17px; top: -16px; bottom: 0; border-left: 2px solid var(--filo); } .ramo:last-child::before { bottom: auto; height: 22px; }
+.ramo::after { content: ""; position: absolute; left: -17px; top: -4px; width: 17px; height: 18px; border: solid var(--filo); border-width: 0 0 2px 2px; border-bottom-left-radius: 12px; pointer-events: none; }
+.ramo > h3, .ramo > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 2px 4px 8px; font: 600 1rem/1.4 var(--t); color: var(--tenue); } .ramo > h3 span, summary span { font-weight: 400; font-size: .875rem; }
+.ramo > details > summary { min-height: 44px; align-items: center; padding-block: 0; margin-top: -8px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } summary .ico { margin-left: auto; align-self: center; width: 18px; height: 18px; transition: transform .18s var(--curva); } details[open] > summary .ico { transform: rotate(180deg); }
+.lista { background: var(--sup); box-shadow: 0 0 0 1px var(--linea); border-radius: 12px; } .lista > li + li { border-top: 1px solid var(--linea); }
+.voce { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 12px; } .voce > span { flex: 1; min-width: 0; } .voce > .segno { flex: none; } .voce b { display: block; font-weight: 400; line-height: 1.3; } .voce .ico.altro { color: var(--muto); } button.voce:active, .voce[aria-expanded="true"] { background: var(--velo); }
+.voce small { font-variant-numeric: tabular-nums; } .attenta small { color: var(--testo); }
+.segno { width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--tenue); } .segno svg { width: 26px; height: 26px; } .segno svg:not(.ico) circle { fill: none; stroke-width: 3; stroke: var(--linea); } .segno svg:not(.ico) .pieno { stroke: var(--acc); stroke-linecap: round; transition: stroke-dashoffset .28s var(--curva); } .segno .ico { width: 20px; height: 20px; } .segno.ok { color: var(--ok); } .segno .due { fill: var(--tenue); stroke: none; }
+
+/* menu di un argomento */
+#menu { position: absolute; z-index: 20; width: min(320px, calc(100vw - 32px)); padding: 4px; background: var(--sup); border-radius: 12px; box-shadow: var(--forte); transform-origin: top right; animation: nasce .18s var(--curva); } #menu.sopra { transform-origin: bottom right; } @keyframes nasce { from { opacity: 0; transform: scale(.96); } }
+#menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 8px; } #menu button span { flex: 1; min-width: 0; } #menu button:active, #menu button:focus-visible { background: var(--velo); outline-offset: -2px; } #menu .ico { color: var(--acc); }
+
+/* scelta degli argomenti */
+.cosa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cosa button { min-height: 48px; padding: 8px 4px; border-radius: 12px; background: var(--sup2); color: var(--tenue); display: flex; align-items: center; justify-content: center; gap: 8px; } .cosa [aria-pressed="true"] { background: var(--velo); color: var(--testo); box-shadow: inset 0 0 0 2px var(--acc); } .cosa [aria-pressed="true"] .ico { color: var(--acc); } .cosa [aria-pressed="false"] .ico { display: none; }
+label.voce { cursor: pointer; } input[type="checkbox"] { width: 22px; height: 22px; margin: 0 2px; flex: none; accent-color: var(--acc); } label.voce.testa b { font-weight: 600; } label.gia { color: var(--tenue); cursor: default; }
+.giorno { margin-top: 16px; } .giorno > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; } .giorno > summary b { font: 500 1.375rem/1.2 var(--tit); } .giorno .rami { margin-top: 4px; }
+.piede { position: sticky; bottom: 0; margin: 16px -16px 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; z-index: 5; } .piede > div { flex: 1 1 11rem; min-width: 0; } .piede p { font-weight: 600; } .piede .btn { flex: 0 1 auto; } .piede .btn:not(:disabled) { min-width: 7rem; }
+.quanto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 16px; } .quanto select { min-height: 44px; max-width: 100%; padding: 0 10px; border: 1px solid var(--linea); border-radius: 12px; background: var(--sup); }
+
+#avviso { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 480px; margin: auto; } #avviso > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 8px 10px 16px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 16%, var(--sup)); box-shadow: var(--forte); animation: sale .18s var(--curva); } #avviso span { flex: 1 1 10rem; min-width: 0; } #avviso button { min-height: 44px; padding: 0 12px; border-radius: 8px; font-weight: 600; color: var(--acc); } @keyframes sale { from { opacity: 0; transform: translateY(8px); } }
+
+@media (min-width: 1000px) { #foglio.coda { max-width: 1000px; } .coda #corpo { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0 40px; align-items: start; } .coda .alto { position: sticky; top: 16px; } .coda .capo { grid-template-columns: 1fr; gap: 16px; } .coda .anello { width: 9rem; height: 9rem; } .coda .rami { margin-top: 0; } .coda .ramo:first-child::before { top: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
