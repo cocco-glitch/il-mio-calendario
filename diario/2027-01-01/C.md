@@ -58,3 +58,6 @@
 
 ## 09:08Z
 - 09:08Z C: 557494a5, 212 prove su 212. Test completi e D.
+
+## 09:59Z
+- 09:59Z C: la vigilia dell'esame di un altro piano. Conferma in corso.
