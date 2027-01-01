@@ -136,3 +136,6 @@
 
 ## 16:33Z
 - 16:33Z A: elenco completo, B lo salva in TESTI-USCITA-QUIZ.md; mancano quelli di E.
+
+## 16:36Z
+- 16:35Z una prova rossa su tutte, salto_in_ci, per una stringa d'esempio. Niente online. C corregge; stima online 18:15Z circa.
