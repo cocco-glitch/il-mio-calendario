@@ -1,7 +1,7 @@
 # N122 e scelta di N121: la coda dei quiz si gestisce dalla schermata con l'anello (schizzo, 01/01/2027)
 
 Nessun codice dell'app. Dati inventati, nessuna rete. I caratteri non sono qui: la pagina li cerca in `font/` (sono quelli di `public/font/`).
-Prova: `python misure.py <cartella con index.html>` (41 controlli, Chromium). Base letta: `94a8e569`.
+Prova: `python misure.py <cartella con index.html>` (53 controlli, Chromium). Base letta: `94a8e569`.
 
 ## Che cosa toglie
 - la riga delle quattro fasi: la fase è scritta nella riga dell'argomento in corso;
@@ -20,3 +20,9 @@ Prova: `python misure.py <cartella con index.html>` (41 controlli, Chromium). Ba
 
 ## Tempi scritti
 «Circa 22 minuti per prepararle» è il tempo della generazione. Sotto c'è il posto (`.farle`, vuoto) per il tempo per farle (N120): provato a 360 px anche con testo 1,3.
+
+## Prepara la giornata con più piani (dati da A, 01/01)
+- Il gruppo è il **piano**, non la materia: il codice dell'argomento da solo non basta. Materia come nome se è di un piano solo; titolo del piano con la materia sotto se due piani hanno la stessa materia.
+- Un piano solo: nessun nome di materia, come oggi. Casella a tre stati per la giornata (c'è già) e per il piano (nuova).
+- Libro che non si scarica: lo dice il gruppo, con «Riprova»; gli altri vanno avanti.
+- Non disegnato ma da tenere: «Scegli i N da completare», che oggi compare da 2 argomenti parziali in su.

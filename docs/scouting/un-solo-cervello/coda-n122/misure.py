@@ -15,12 +15,12 @@ with sync_playwright() as p:
         g=b.new_page(viewport={'width':w,'height':hh},color_scheme='dark' if sc else 'light',**k); g.on('pageerror',lambda e:err.append(str(e))); g.on('console',lambda m:m.type=='error' and err.append(m.text)); g.on('request',lambda r:r.url.startswith('file:') or rete.append(r.url)); g.goto(U+caso); gr and g.click('#grande'); return g
     # aspetto: 5 casi x 4 misure x 2 temi x 2 testi
     mal=[];con=99;n=0
-    for caso in ('prepara','due','dodici','limite','esaurito'):
+    for caso in ('prepara','uno','gemelli','due','dodici','limite','esaurito','libro'):
         for w,hh in ((360,780),(390,844),(820,1180),(1180,820)):
             for sc in (0,1):
                 for gr in (0,1):
                     g=pag(caso,w,hh,sc,gr); n+=1
-                    if caso!='prepara': g.locator('button.voce').last.click()
+                    if caso not in('prepara','uno','gemelli'): g.locator('button.voce').last.click()
                     for et,js in(('largo',LARGO),('tocco',TOCCO),('piccolo',PICC),('contrasto',CONTR)):
                         v=g.evaluate(js)
                         if et=='contrasto': con=min(con,float(v[0])); v=v[1]
@@ -55,7 +55,15 @@ with sync_playwright() as p:
     g=pag('esaurito'); c('senza altre domande: detto a parole','non escono altre domande valide' in g.inner_text('[data-id=a3]')); g.click('[data-id=a3]'); c('…e si può riprovare o togliere',men(g)==['Riprova','Togli dalla coda'],men(g)); g.keyboard.press('Escape')
     g.evaluate("for(let i=0;i<80;i++)passo()"); c('fine con uno da guardare','Fatto, con 1 argomento da guardare' in T(g,'h2') and 'Mancano 3' in T(g),T(g,'.capo').replace('\n',' | ')); g.close()
     g=pag('due'); g.evaluate("for(let i=0;i<80;i++)passo()"); c('fine pulita','22 domande pronte su 2 argomenti' in T(g,'h2'),T(g,'h2')); g.close()
-    g=pag('prepara'); c('Prepara: oggi divisa in Biologia e Fisica, già scelta',g.locator('details[open] .testa').all_inner_texts()==['Biologia','Fisica'] and '6 argomenti, 63 domande' in T(g,'.piede'),T(g,'.piede').replace('\n',' | ')); g.click('label.testa:has-text("Fisica")'); c('la materia si toglie in un tocco','3 argomenti' in T(g,'.piede')); g.click('label.testa:has-text("Fisica")'); g.click('.piede .btn'); c('Genera: una coda sola con le due materie',[x for x in g.locator('.ramo h3').all_inner_texts()],[x.replace('\n',' ') for x in g.locator('.ramo h3').all_inner_texts()]); g.close()
+    g=pag('prepara'); c('Prepara: oggi divisa in Biologia e Fisica, già scelta',g.locator('.rami:not([hidden]) .testa').all_inner_texts()==['Biologia','Fisica'] and '6 argomenti, 63 domande' in T(g,'.piede'),T(g,'.piede').replace('\n',' | ')); g.click('.rami:not([hidden]) label.testa:has-text("Fisica")'); c('la materia si toglie in un tocco','3 argomenti' in T(g,'.piede')); g.click('.rami:not([hidden]) label.testa:has-text("Fisica")'); g.click('.piede .btn'); c('Genera: una coda sola con le due materie',[x for x in g.locator('.ramo h3').all_inner_texts()],[x.replace('\n',' ') for x in g.locator('.ramo h3').all_inner_texts()]); g.close()
+    g=pag('prepara'); R=lambda:T(g,'.piede p'); St=lambda:g.evaluate("(()=>{const c=document.querySelector('.capogiorno input');return c.indeterminate?'meta':c.checked?'tutto':'niente'})()"); v=[(St(),R())]
+    for _ in range(3): g.click('.capogiorno label >> nth=0'); v.append((St(),R()))
+    c('casella della giornata: a tre stati',v==[('meta','6 argomenti, 63 domande'),('tutto','7 argomenti, 63 domande, 1 già pronto'),('niente','Scegli almeno un argomento'),('tutto','7 argomenti, 63 domande, 1 già pronto')],v)
+    g.click('.capogiorno label >> nth=1'); a=R(); c('Domani si aggiunge in un tocco anche chiusa',a=='12 argomenti, 123 domande, 1 già pronto' and not g.locator('#g-domani').is_visible(),a); g.click('.apre >> nth=1'); c('la freccia apre e non sceglie',g.locator('#g-domani').is_visible() and R()==a); c('coi numeri più lunghi non sborda',g.evaluate(LARGO)==[0,0]); g.close()
+    g=pag('uno'); c('un piano solo: niente nome della materia nella scelta','Biologia' not in T(g) and g.locator('.testa').count()==0); g.click('.piede .btn'); c('…e nemmeno nella coda','Biologia' not in T(g) and 'Da fare' in T(g)); g.close()
+    g=pag('gemelli'); c('due piani di Biologia: si distinguono dal titolo del piano',g.locator('.rami:not([hidden]) .testa').all_inner_texts()==['Primo parziale\nBiologia','Esame di febbraio\nBiologia']); g.click('.piede .btn'); c('…anche nella coda','Esame di febbraio' in T(g) and 'Primo parziale, ' in T(g),[x.replace('\n',' ') for x in g.locator('.ramo h3').all_inner_texts()]); g.close()
+    g=pag('libro'); c('libro che non si scarica: dice quale, il resto va avanti','Il libro di Fisica non si scarica. Il resto va avanti.' in T(g) and 'Lavoro su «Membrana' in T(g,'h2')); g.click('[data-id=a5]'); c('…menu',men(g)==['Riprova il libro','Togli dalla coda'],men(g)); g.keyboard.press('Escape'); g.click('[data-k=libro]'); c('…Riprova li rimette in coda','non si scarica' not in T(g) and 'aspetta il libro' not in T(g)); g.close()
+    g=pag('libro'); g.evaluate("for(let i=0;i<90;i++)passo()"); c('…se resta rotto, alla fine lo dice','Fatto, con 3 argomenti da guardare' in T(g,'h2') and 'Controlla la connessione' in T(g),T(g,'.capo').replace('\n',' | ')); g.close()
     g=pag('dodici',reduced_motion='reduce'); g.click('[data-id=a4]'); c('riduci movimento: nessuna animazione',g.evaluate("document.getAnimations().length")==0); g.close()
     c('nessun errore in pagina',not err,err[:3]); c('nessuna richiesta di rete',not rete,rete[:3]); b.close()
 print(f'{ok} su {ok+ko}'); sys.exit(ko>0)
