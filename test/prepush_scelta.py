@@ -7,6 +7,11 @@ def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]))
     if not c: err.append(m)
 _, py, _ = prepush.voci_tutti(); mancano = sorted({t for l in prepush.LEGATI.values() for t in l} - set(py)); ok(not mancano, 'ogni test legato a un file esiste in tutti.sh', mancano)
+# 01/01 (N127): salto_in_ci, 1 secondo, rosso solo in CI. Chi legge TUTTI i test o tutti i sorgenti può cadere per qualunque file: coi punti non si prevede, quindi se dura fino a 3 s sta fra i fissi
+TUTTO = re.compile(r"(?:os\.walk|glob\.glob)\((?:QUI \+ '/\*\.py'|SRC\)|'src/\*\*/\*\.ts'|os\.path\.join\((?:QUI, '\.\.'|RADICE|RAD), 'src')")
+durate = {r.split()[0]: int(r.split()[1]) for r in open(os.path.join(RADICE, 'test/durate-ci.txt'), encoding='utf-8') if re.match(r'\S+ \d+ ', r)}
+largo = {t for t in py if TUTTO.search(open(os.path.join(RADICE, 'test', t + '.py'), encoding='utf-8').read())}; brevi = {t for t in largo if durate.get(t, 1) <= 3}
+ok(len(brevi) >= 6 and brevi <= set(prepush.STATICI), 'chi legge tutti i test o tutti i sorgenti, fino a 3 s, gira a ogni spinta (%d; più lunghi, scelti a punti: %s)' % (len(brevi), sorted(largo - brevi)), sorted(brevi - set(prepush.STATICI)))
 # 27/12: la velocità gira per prima; si rimisura solo se è la macchina (oltre il limite anche la versione online), al più 3 volte
 V, L, S = '  ok  oggi', 'FAIL oggi < 130 ms: oltre il limite, con la base sotto: 1.40 volte la base', 'FAIL errori < 200 ms: macchina lenta, misura non valida (anche la base è oltre il limite)'
 for nome, esiti, atteso in (('verde subito', [(0, V)], (True, 1)), ('più lenta dell’online: rosso al primo colpo', [(1, L), (0, V)], (False, 1)), ('una non valida e una più lenta insieme: rosso al primo colpo', [(1, S + '\n' + L), (0, V)], (False, 1)),
