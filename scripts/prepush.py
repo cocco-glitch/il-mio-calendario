@@ -317,9 +317,13 @@ def main():
     # 22/12: la velocità da sola, a test Node finiti: in parallelo misurava il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
     if not dove and not velocita([t for t in e2e if t in TEMPI], lambda t: a_tempo([sys.executable, f'test/{t}.py'], RADICE, limite_velocita(t, dur))):
         dove = ' alla velocità: le prove lunghe non sono girate'
-    esito = not dove and tutti([t for t in e2e if t not in TEMPI]) == 0
+    # 1/1: i due insiemi sono disgiunti, e tutti.sh conta solo il suo. Senza questa riga il conto finale sembrava
+    # mancare di una prova rispetto a «E2E scelti» di sopra: è la velocità, girata da sola qui accanto.
+    lente, veloci = [t for t in e2e if t not in TEMPI], [t for t in e2e if t in TEMPI]
+    esito = not dove and tutti(lente) == 0
     print(f'pre-push: {"verde" if esito else "ROSSO"} in {time.time() - t0:.0f} s'
           + ('' if esito else f'{dove} — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
+    print(f'  E2E: {len(e2e)} su {len(e2e)} ({len(lente)} in tutti.sh + {len(veloci)} di velocità)')
     return 0 if esito else 1
 
 

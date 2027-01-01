@@ -583,6 +583,7 @@ cartelle_trascina 82 c
 cartelle_vista 29 c
 ricalcola_fatto 29 c
 ricalcola_fatto.mjs 15 c
+pedici.mjs 1 m
 ricalcola_anteprima 128 c
 piano_blindato 6 c
 ricalcola_ore 75 m
@@ -801,6 +802,7 @@ figura_grande 87 c
 figura_silenzi 172 m
 figura_tardi_silenzi 586 m
 figura_tardi_tasti 296 m
+pedici_schermo 8 m
 quiz_completa 112 c
 quiz_due_dispositivi 14 c
 n74_capitolo_vicino 19 c

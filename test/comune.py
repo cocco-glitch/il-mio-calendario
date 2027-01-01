@@ -197,6 +197,13 @@ MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) loca
 
 # 25/12/2026: il piano di partenza finisce alla vigilia del secondo appello. Chi misura l'aspetto delle sue voci (codici nel Mese, azioni in Agenda) dopo non ne trovava più:
 # l'orologio della pagina parte da un giorno che ne ha. Solo per prove di aspetto: chi prova le date se le sceglie da sé.
+def provate(dom, *frasi):
+    """N79 (31/12): le domande finte di una lezione con la «prova», la frase della spiegazione finta che dà la risposta: senza, l'app le scarta se la spiegazione non le regge.
+    Una frase vale per tutte; più frasi: una per domanda, l'ultima anche per il «Perché…?»."""
+    l = dom.get('domande', []) + ([dom['perche']] if dom.get('perche') else [])
+    for k, d in enumerate(l): d.setdefault('prova', frasi[min(k, len(frasi) - 1)])
+    return dom
+
 def giorno_con_piano(ctx, quando='2026-12-25T10:00:00+01:00'):
     ctx.add_init_script("{const D=Date,k=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}" % quando)
 

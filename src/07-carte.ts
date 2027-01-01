@@ -303,12 +303,19 @@ const Carte = (() => {
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
 const immaginiDrive = new Map<string, string>();
+/** N82: pedici e apici (07-pedici.ts, studio-verifica.js). Se il file non c'è ancora si chiede, e sistema ciò che è già a schermo; senza rete resta V_{A}. */
+function formule(x: string): string {
+  const chiedi = () => caricaChunk('studio-verifica.js', () => typeof Pedici !== 'undefined').then(() => Pedici.pagina(), () => 0);
+  if (typeof Pedici !== 'undefined') return Pedici.html(x);
+  if (/[_^]|pedice|subscript/.test(x)) void chiedi();
+  return x.replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+}
 function htmlCarta(s: string, cloze: 'nascondi' | 'mostra' | 'no' = 'no'): string {
   // U-001: alt e src restano fuori da md() (che ne farebbe HTML, es. un link dentro l'alt) e rientrano solo con esc().
   const imgs: [string, string][] = [];
   let x = md(s.replace(/[\u0001\u0002]/g, '').replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_t, alt: string, src: string) => '\u0001' + (imgs.push([src, alt]) - 1) + '\u0002'));
   if (cloze !== 'no') x = x.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, (_t, c) => cloze === 'nascondi' ? '<span class="cloze-buco">[ … ]</span>' : '<span class="cloze-vista">' + c + '</span>');
-  x = x.replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+  x = formule(x);
   return x.replace(/\u0001(\d+)\u0002/g, (_t, n) => {
     if (!imgs[+n]) return '';
     const [src, alt] = imgs[+n];
