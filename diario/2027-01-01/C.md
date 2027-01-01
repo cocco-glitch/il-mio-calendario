@@ -52,3 +52,6 @@
 
 ## 08:35Z
 - 08:35Z C: N96 e N109 pronte. Due testi decisi da B, da confermare all'utente.
+
+## 08:39Z
+- 08:38Z C: era la forma di una prova nuova. Hash nuovi 3044c403 e 557494a5.
