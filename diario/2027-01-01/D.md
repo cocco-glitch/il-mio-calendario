@@ -34,3 +34,6 @@
 
 ## 05:11Z
 - 05:11Z D: stima 152 su 152. Il pulsante si spegneva a chi serve: richiesta sbagliata di B, si torna indietro.
+
+## 05:50Z
+- 05:50Z D: tutto verde tranne il pulsante, già rimesso. B accetta per iscritto 1 s superato con cinque piani.
