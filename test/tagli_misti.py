@@ -59,6 +59,10 @@ with sync_playwright() as pw:
     ctx, pg = banco([(*B, 4)]); entra(pg, 'ai-r1'); v = pg.evaluate(VOCE); ok(v[0] == 4 and len(v[1]) == 4, '4 un piano solo: parte col suo taglio, menu di sempre'); ctx.close()
     for g6 in (6, 7):
         ctx, pg = banco([(*B, g6), (*F, 4)]); t0 = pg.evaluate(TAGLI); entra(pg, 'ai-r1'); v = pg.evaluate(VOCE); x = pg.evaluate(CALCOLA, None); conferma(pg); t1 = pg.evaluate(TAGLI)
-        ok('Cellula: con tutti i ripassi.' in v[2] and t1['FIS'] == 4 and t1['BIO'] in (0, 1), '5 taglio %d: la riga dice ciò che succederà, %s → %s' % (g6, t0, t1)); ctx.close()
+        ok(v[2] == 'Cellula: con tutti i ripassi (aveva «%s»). Momentum: un ripasso per argomento.' % ('Solo le unità più importanti' if g6 == 6 else 'Tutto, compresso') and t1['FIS'] == 4 and t1['BIO'] in (0, 1), '5 taglio %d: la riga dice ciò che succederà, %s → %s' % (g6, t0, t1)); ctx.close()
+    # 6 il taglio che si perde si dice prima di «Conferma», nella riga sotto il menu
+    SOTTO = "() => document.querySelector('.sa-t').nextElementSibling.innerText.trim()"; P7 = ' aveva «Tutto, compresso»: qui parte con tutti i ripassi.'; P6 = P7.replace('Tutto, compresso', 'Solo le unità più importanti')
+    for l, att in (([(*B, 7)], 'Il piano' + P7), ([(*B, 6)], 'Il piano' + P6), ([(*B, 7), (*F, 1)], 'Cellula' + P7), ([(*B, 1), (*F, 6)], 'Momentum' + P6), ([(*B, 1)], ''), ([(*B, 1), (*F, 1)], '')):
+        ctx, pg = banco(l); entra(pg, 'ai-r1'); v = pg.evaluate(SOTTO); ok(v == att, '6 tagli %s: «%s»' % ([x[-1] for x in l], v)); ctx.close()
     br.close()
 print('FALLITI: %d' % len(err) if err else 'TUTTO OK'); srv.shutdown(); sys.exit(1 if err else 0)
