@@ -3,6 +3,7 @@
 - R3 il motore: il primo della fila è rovinato, gli altri finiscono nel loro ordine; R4 guardare la coda non riscrive il disco: il record rovinato resta com'era;
   (qui è spento il passaggio nel quiz delle domande rimaste fuori, che scrive sul disco di suo: lo prova quiz_completa.py)
 - R5 di chi sono le domande non si legge più (`specifica`): «Riprova» riprende lo stesso lavoro con le domande che aveva.
+- R6 un lavoro che non si legge non riparte di nascosto, e riprovare col libro illeggibile non costa chiamate all'AI.
 Servizi simulati: IA.chiedi → mockCervello (0 token), lettura dei PDF; rete esterna bloccata."""
 import sys
 from playwright.sync_api import sync_playwright
@@ -31,6 +32,9 @@ CORRI = """async ([via, v]) => { __E.length = 0; __via(); CodaQuiz.inVolo.clear(
   await __disco(xs); CodaQuizUI.apri({ riapri: true }); let L = []; const t0 = performance.now(), va = () => xs.slice(1).every(x => L.find(l => l.id === x.id)?.stato === 'completato'); while (!va() && performance.now() - t0 < 8000) { await new Promise(z => setTimeout(z, 20)); L = await CodaQuiz.lista(CodaQuiz.accountAttuale()); }
   const al = xs.slice(1).map(__k), p = [...new Set(__partiti)].filter(x => al.includes(x)); return { va: va() && p.join() === al.join() && !__E.length, p, E: [...__E] }; }"""
 
+SOLO = """async ([via, v]) => { const vera = Date.now; let salto = 0, giri = 0; Date.now = () => vera() + salto; __via(); CodaQuiz.inVolo.clear(); await __disco([__rompi({ ...__L[1], stato: 'in_coda', revisioni: [], ultimoErrore: null, prossimoTentativoIl: null }, via, v)]); const a = CodaQuiz.accountAttuale(), n = __chiamate;
+  try { for (let i = 0; i < 4; i++) { const r = await CodaQuizRunner.avanza(a); if (r.lavoro) giri++; salto += 72e5; } } finally { Date.now = vera; } return [__chiamate - n, giri]; }"""
+
 def giro(g, js, casi):
     """Un giro dentro la pagina per ogni modo: gli argomenti li fa Python, le copie le fa il browser. Torna chi non va."""
     male = []; n = 0
@@ -58,5 +62,10 @@ if __name__ == '__main__':
             # R5: si rovina `specifica` di un lavoro fermo a 3 domande; il piano lo dà per non entrato, «Riprova» lo ritrova
             k = g.evaluate("async () => { __via(); CodaQuiz.inVolo.clear(); const x = __L.map(l => ({ ...l, stato: 'completato' })); x[1] = { ...__L[1], revisioni: [], specifica: 7 }; await __disco(x); return __k(__L[1]); }"); g.evaluate("x => CodaQuizUI.apri({ piani: x, intensita: '1', riapri: true })", tutti(ids, 2))
             r = attesa(lambda: attendi_async(g, "async k => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k); return l && l.id === __L[1].id && l.risultati.length >= 3; }", k, 15000)); ok(r, 'R5 non si legge di chi sono le domande: torna lo stesso lavoro, con le 3 che aveva', [attesa.errore[:200], g.evaluate("async () => (await __disco()).map(l => [l.id, l.specifica?.microstep || l.specifica, l.stato, l.risultati?.length])")])
+            # R6: chi non si legge non parte di nascosto, e chi ha il libro illeggibile riprova senza spendere: l'orologio salta avanti di 2 ore, 4 volte
+            for nome, via, v in (('di chi è', ['specifica'], '7'), ('il suo stato', ['stato'], "'zz'"), ('il testo del libro', ['input', 'pagine', 0, 'testo'], '7')):
+                n, giri = g.evaluate("([via]) => (%s)([via, %s])" % (SOLO, v), [via]); ok(n == 0 and giri >= (4 if via[0] == 'input' else 0) and (via[0] == 'input' or not giri), 'R6 non si legge %s: nessuna chiamata all’AI (%d riprese)' % (nome, giri), [n, giri])
+            k = g.evaluate("async () => { __via(); CodaQuiz.inVolo.clear(); await __disco([__rompi({ ...__L[1], revisioni: [] }, ['stato'], 'zz')]); CodaQuizUI.apri({ riapri: true }); return __k(__L[1]); }"); g.locator('[data-riga="%s"]' % k, has_text='In pausa, 3 di 6').wait_for(); menu(g, k, 'Riprendi')
+            ok(attesa(lambda: finita(g)) and g.evaluate("async () => (await __disco())[0].risultati.length") == 6, 'R6 lo stato non si legge: vale «In pausa», e «Riprendi» lo finisce', g.evaluate("async () => (await __disco()).map(l => [l.stato, l.risultati.length, l.ultimoErrore])"))
         b.close()
     print('ERRORI: %d' % len(err) if err else 'TUTTO OK · N122 coda_rovinata'); sys.exit(1 if err else 0)

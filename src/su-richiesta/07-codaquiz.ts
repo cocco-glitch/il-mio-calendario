@@ -191,9 +191,10 @@ const CodaQuiz = (() => {
   /** Un lavoro letto dal disco, nella forma che chi lo legge si aspetta (misurata: test/coda_rovinata.py). Un pezzo che non si legge non conta; senza `specifica` non si sa di chi sono le
    *  domande e il lavoro non si vede, ma resta sul disco. Prima ne bastava uno rovinato e spariva tutta la coda. */
   const FORMA: Forma = { 'specifica!': {}, 'sorgente+': {}, stato: /^(in_(coda|esecuzione|pausa)|completato|annullato)$/, risultati: [{}], revisioni: [{ 'domanda!': {} }], revisioniStoriche: [{ 'domanda!': {} }], checkpoint: [{}] };
-  const letto = (l: unknown): LavoroQuiz | undefined => { const r = inForma(l, FORMA, true) as LavoroQuiz | symbol; if (typeof r === 'symbol') return; r.stato ||= 'in_pausa'; return r; };
-  function tuttiDaStore(st: IDBObjectStore, ok: (x: LavoroQuiz[]) => void, ko: (e: unknown) => void): void {
-    const rq = st.getAll(); rq.onsuccess = () => ok(rq.result.flatMap(l => letto(l) || [])); rq.onerror = () => ko(rq.error);
+  /** NO_ se non si può usare. Uno stato che non si legge vale «in pausa»: non riparte da solo e «Riprendi» lo rimette in moto. */
+  const letto = (l: unknown): LavoroQuiz => { const r = inForma(l, FORMA, true) as LavoroQuiz; if ((r as unknown) !== NO_) r.stato ||= 'in_pausa'; return r; };
+  function tuttiDaStore(st: IDBObjectStore, acc: string, ok: (x: LavoroQuiz[]) => void, ko: (e: unknown) => void): void {
+    const rq = st.getAll(); rq.onsuccess = () => ok((rq.result as unknown[]).map(letto).filter(x => x.account === acc)); rq.onerror = () => ko(rq.error);
   }
 
   /** I lavori con una chiamata all'AI non ancora tornata, in questa finestra (li segna `segnaRichiesta`, li toglie il runner). */
@@ -210,7 +211,7 @@ const CodaQuiz = (() => {
       rq.onsuccess = () => {
         if (rq.result) {
           // l'id nasce dalla richiesta: se del lavoro vecchio non si legge più `specifica`, è questa, e le sue domande già pagate tornano
-          const era = letto(rq.result); out = era || letto({ ...rq.result, specifica: l.specifica })!; if (!era) st.put(out);
+          if (!eOggetto(rq.result.specifica)) rq.result.specifica = l.specifica; st.put(out = letto(rq.result));
           // N78.f (31/12): annullato e chiesto di nuovo dal piano: riparte con le domande che ha, già pagate. Prima tornava annullato, e l'argomento non si generava più.
           // Se la sua ultima chiamata non è ancora tornata aspetta quella: niente seconda chiamata per le stesse domande
           if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, chieste: l.chieste, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });
@@ -268,15 +269,14 @@ const CodaQuiz = (() => {
   }
   async function lista(account: string): Promise<LavoroQuiz[]> {
     const acc = accountPulito(account), d = await db();
-    return new Promise((ok, ko) => tuttiDaStore(d.transaction(STORE_LAVORI).objectStore(STORE_LAVORI), xs => ok(xs.filter(x => x.account === acc).sort((a, b) => a.creatoIl - b.creatoIl || a.id.localeCompare(b.id))), ko));
+    return new Promise((ok, ko) => tuttiDaStore(d.transaction(STORE_LAVORI).objectStore(STORE_LAVORI), acc, xs => ok(xs.sort((a, b) => a.creatoIl - b.creatoIl || a.id.localeCompare(b.id))), ko));
   }
   async function aggiorna(account: string, id: string, fn: (l: LavoroQuiz) => LavoroQuiz): Promise<LavoroQuiz> {
     const d = await db(), key = chiave(account, id);
     return new Promise((ok, ko) => {
       const tx = d.transaction(STORE_LAVORI, 'readwrite'), st = tx.objectStore(STORE_LAVORI), rq = st.get(key); let out: LavoroQuiz | null = null; let causa: unknown = null;
-      rq.onsuccess = () => { if (!rq.result) { causa = new Error('lavoro non trovato'); tx.abort(); return; } try { out = fn(letto(rq.result)!); st.put(out); } catch (e) { causa = e; tx.abort(); } };
-      tx.oncomplete = () => out ? ok(out) : ko(causa || new Error('lavoro non trovato'));
-      tx.onerror = () => ko(causa || tx.error); tx.onabort = () => ko(causa || tx.error || new Error('aggiornamento annullato'));
+      rq.onsuccess = () => { try { if (!rq.result) throw new Error('lavoro non trovato'); out = fn(letto(rq.result)); st.put(out); } catch (e) { causa = e; tx.abort(); } };
+      tx.oncomplete = () => ok(out!); tx.onerror = tx.onabort = () => ko(causa || tx.error || new Error('aggiornamento annullato'));
     });
   }
   // N122: in pausa per scelta: il motivo dell'ultima attesa se ne va, se no si leggeva come un errore
@@ -503,8 +503,8 @@ const CodaQuiz = (() => {
       lr.onsuccess = () => {
         const lease = lr.result as LeaseCodaQuiz | undefined;
         if (!lease || lease.proprietario !== proprietario || lease.scadeIl <= ora) return;
-        tuttiDaStore(sj, xs => {
-          const primo = inOrdine(xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id))), ora)[0];
+        tuttiDaStore(sj, acc, xs => {
+          const primo = inOrdine(xs.filter(x => !soloLavori || soloLavori.includes(x.id)), ora)[0];
           if (primo) { out = cambia(primo, 'in_esecuzione', ora); sj.put(out); }
         }, e => { console.warn('CodaQuiz: lettura prossimo fallita', e); tx.abort(); });
       };
@@ -520,8 +520,8 @@ const CodaQuiz = (() => {
       const lr = sl.get(acc);
       lr.onsuccess = () => {
         const lease = lr.result as LeaseCodaQuiz | undefined; if (lease && lease.scadeIl > ora) return; if (lease) sl.delete(acc);
-        tuttiDaStore(sj, xs => {
-          for (const l of xs) if (l.account === acc && l.stato === 'in_esecuzione') {
+        tuttiDaStore(sj, acc, xs => {
+          for (const l of xs) if (l.stato === 'in_esecuzione') {
             const incerta = l.richiestaInCorso && l.sorgente.tipo !== 'qcreato';
             const ultimoErrore = incerta ? 'Esito incerto dopo l’invio: ripresa automatica, senza doppioni.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
             sj.put({ ...cambia(l, 'in_coda', ora), ultimoErrore }); n++;
