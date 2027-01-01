@@ -780,7 +780,7 @@ serie_trascinata 13 m
 promemoria_altrove 13 m
 pdf_registro 12 m
 gcal_interrotto 60 m
-tagli_simulazione 30 m
+tagli_simulazione 71 m
 importa_scritto 25 m
 file_appunto_chiuso 100 m
 ponte_scrittura 20 m
@@ -806,6 +806,7 @@ n74_capitolo_vicino 30 m
 completa_sera 5 m
 unione_lezione.mjs 2 m
 scritto_altrove 40 m
+prove_tagli 15 m
 scelta_strade 12 m
 scelta_dispositivi 28 m
 scegli_argomenti 34 m

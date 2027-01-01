@@ -43,7 +43,8 @@ STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al r
 # 25/12: chi cancella i dati di qui (zerotoken, 2 s, e p8_lapidi_magre rossi solo in CI: i test toccati nel diff avevano già speso tutto il tempo)
 ESCE = ['due_finestre', 'perdita_muta', 'zerotoken', 'p8_lapidi_magre', 'proteggi_dati', 'riparo_account', 'scollega_dispositivo', 'altro_account']
 # 26/12: chi calcola il piano. Con ab72002d la spinta era verde su 145 prove, la CI rossa su queste due, non scelte. Un minuto
-PIANO = ['motore_piano', 'piano_integro']
+# 01/01 (N111, sì di B): tagli_simulazione rossa solo in CI, 308ª con 3,5 punti; con le altre due che provano i tagli dai tasti, 166 s in più solo quando cambia il calcolo del piano
+PIANO = ['motore_piano', 'piano_integro', 'tagli_simulazione', 'prove_tagli', 'ricalcola_anteprima']
 # 26/12: chi entra, esce, cambia account o sincronizza. altro_account rosso solo nei test completi: 20 s con pochi punti, 81° su 175. Circa 6 minuti, solo quando cambia 06-drive.ts
 ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account', 'sync', 'sync_tocco', 'ponte_prima_sync', 'sync_bloccata', 'guasto_una_volta']
 # 31/12: rosse solo in CI (26 e 32 s, fuori dal tempo delle «vicine»): chi tocca la coda dei quiz le gira sempre

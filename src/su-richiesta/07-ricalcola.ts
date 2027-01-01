@@ -2,6 +2,7 @@
 // Prima di salvare si vede che cosa è già fatto (e perché), che cosa resta e che cosa resta fuori. Con più piani attivi le ore scritte sono
 // della giornata: ogni giorno si dividono secondo il lavoro rimasto diviso i giorni che mancano. Tutto in memoria fino a «Conferma»;
 // poi una transazione sola, con «Annulla». 0 token, tranne l'etichetta degli argomenti se si sceglie un «Ordine» che la chiede.
+interface ProvaCorta { nome: string; materia: string; data: string; min: number; era: number }
 interface EsitoR { n: PkPianoAI; r: RigaR; fuori: UnitaAI[]; ore: number; disp: number; fatt: FattibilitaAI }
 
 const Ricalcola = (() => {
@@ -30,8 +31,15 @@ const Ricalcola = (() => {
 
   /** I giorni della settimana finale, da domani a due giorni prima dell'esame, rimasti senza la loro prova. Si contano sul piano nuovo e non sul confronto con quello di prima:
    *  se no «Ricalcola» premuto due volte di fila giudicava la stessa divisione in due modi e il calendario cambiava (26/12, CI). */
-  const perse = (x: EsitoR) => { const { inizio } = Pianificatore.finDi(x.n.vincoliAI), fin = ymd(piuGiorni(daYmd(x.r.data), -1)), ci = new Set(x.n.giorni.filter(g => g.voci.some(v => /~FIN~/.test(v.k))).map(g => g.data));
-    let n = 0; for (let d = ymd(piuGiorni(new Date(), 1)); d < fin; d = ymd(piuGiorni(daYmd(d), 1))) if (d >= inizio && !ci.has(d)) n++; return n; };
+  const perse = (x: EsitoR) => prove([x]).filter(p => !p.min).length;
+  /** Le prove di ogni giorno finale, coi minuti che hanno (0 = senza posto) e quelli previsti. */
+  const finali = (e: EsitoR[]): ProvaCorta[] => e.flatMap(({ n }) => { const v = n.vincoliAI, { inizio } = Pianificatore.finDi(v), oggi = ymd(new Date()), out: ProvaCorta[] = [];
+    for (let k = 2; ; k++) { const d = ymd(piuGiorni(daYmd(v.dataTarget), -k)); if (d < inizio || d <= oggi) return out;
+      const min = n.giorni.find(g => g.data === d)?.voci.find(y => /~FIN~/.test(y.k))?.min || 0, era = k % 3 ? 90 : 120; out.unshift({ nome: ['Simulazione d’esame', 'Quiz cumulativo', 'Revisione degli errori'][k % 3], materia: v.materiaCodice, data: d, min, era }); } });
+  /** Solo quelle più corte del previsto o senza posto. Le stesse righe qui e in «Scegli tu gli argomenti» (N96). */
+  const prove = (e: EsitoR[]) => finali(e).filter(p => p.min < p.era);
+  const meta = (p: ProvaCorta) => p.min * 2 < p.era, detta = (p: ProvaCorta): string => `${p.nome}, ${dataBreve(daYmd(p.data))}: ${p.min ? p.min + ' minuti invece di ' + p.era + (meta(p) ? ', meno della metà' : '') : 'senza posto'}`;
+  const quante = (l: ProvaCorta[]): string => { const c = l.filter(p => p.min).length, s = l.length - c; return [s && s + ' senza posto', c && c + ' più ' + (c > 1 ? 'corte' : 'corta')].filter(Boolean).join(', '); };
   /** Quanto resta fuori: una lezione conta come dieci attività, una prova più di tutto. */
   const resta = (x: EsitoR) => 1000 * perse(x) + 10 * x.fuori.length + (+(/\((\d+)\)/.exec(x.n.nota || '') || [])[1]! || 0), voti = (e: EsitoR[]) => e.reduce((t, x) => t + resta(x), 0);
   /** Un giro di calcolo per tutti i piani, dal primo esame: ognuno vede gli orari di quelli già messi. Non salva niente. */
@@ -57,7 +65,7 @@ const Ricalcola = (() => {
     return meglio;
   }
 
-  const conScelta = () => caricaChunk('scegli-argomenti.js', () => typeof SceltaArgomenti !== 'undefined');
+  const respiro = () => new Promise(ok => setTimeout(ok)), conScelta = () => caricaChunk('scegli-argomenti.js', () => typeof SceltaArgomenti !== 'undefined');
   /** `subito` (N93): va dritto a «Scegli tu gli argomenti», col taglio del piano e un conto solo; chiusa la scelta resta l'anteprima. */
   function apri(p0: PkPianoAI, subito = false): void {
     const { oreP } = ContiRicalcolo;
@@ -113,7 +121,12 @@ const Ricalcola = (() => {
       const voluto = taglio; base = ultimo = e; scala = []; taglio = g0; serve = null; disegna(); cieco = false;
       if (mano || e.some(passato) || !fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
-      for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && g !== voluto && scala.some(x => !fuori(x.e))) continue; await new Promise(ok => setTimeout(ok)); const x = await prova(g); if (!vivo()) return; scala.push({ g, e: x }); }
+      for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && g !== voluto && scala.some(x => !fuori(x.e))) continue; await respiro(); let x = await prova(g); if (!vivo()) return;
+        if (x.some(perse)) { await respiro(); const y = await prova(g, T(), false, 0, true), b = finali(y); if (!vivo()) return;
+          // N96 (01/01/2027): il taglio perde una prova, il conto si rifà con le prove per prime. Vale solo se ne torna una, se nessuna scende sotto la metà, se non escono più argomenti delle prove che tornano e nessuno dei prioritari
+          const somma = (f: (z: EsitoR) => number) => x.reduce((t, z, i) => t + f(y[i]) - f(z), 0);   // di quanto cambia col conto nuovo
+          if (somma(z => z.fuori.length + perse(z)) <= 0 && somma(z => z.fuori.filter(u => u.priorita).length) <= 0 && somma(perse) < 0 && finali(x).every((p, i) => b[i].min >= Math.min(p.min, p.era / 2))) x = y; }
+        scala.push({ g, e: x }); }
       const v = scala.find(x => x.g === voluto); if (v) { taglio = voluto; ultimo = v.e; }   // il taglio scelto resta scelto
       disegna();
       // 26/12: che cosa serve davvero, provato sul calendario: l'intensità più bassa che basta, poi le ore a metà a metà, mai più della fascia. Prima con gli orari scritti, poi 8-23.
@@ -138,12 +151,12 @@ const Ricalcola = (() => {
       attende(true); clearTimeout(attesa);
       pronto = new Promise(ok => { attesa = setTimeout(() => void calcola(io).catch(e => { if (io === giri) { ultimo = []; svuota(esito); esito.append(vuoto('Non riesco a calcolare: ' + (e as Error).message)); } }).finally(() => { if (io === giri) attende(false); ok(); }), 350) as unknown as number; }); }
 
-    const piega = (id: string, t: string, n: number, ...x: Figlio[]) => h('details.og-piega', { 'data-ric': id, open: aperti.has(id), ontoggle: (e: Event) => { const d = e.target as HTMLDetailsElement; d.open ? aperti.add(id) : aperti.delete(id); } }, h('summary', { onclick: () => { if (id === 'fuori' && !aperti.has(id)) vede(); } }, h('span', null, t + ' · ' + n), icona('dx', 18)), x);
+    const piega = (id: string, t: string, n: number | string, ...x: Figlio[]) => h('details.og-piega', { 'data-ric': id, open: aperti.has(id), ontoggle: (e: Event) => { const d = e.target as HTMLDetailsElement; d.open ? aperti.add(id) : aperti.delete(id); } }, h('summary', { onclick: () => { if (id === 'fuori' && !aperti.has(id)) vede(); } }, h('span', null, t + ' · ' + n), icona('dx', 18)), x);
     const arg = (t: string, sotto: string, az?: HTMLElement) => h('div.ric-arg', null, h('span', null, h('b', null, t), h('small', null, sotto)), az || null);
     /** I primi 20 e un pulsante per gli altri: con 200 argomenti il foglio resta leggero. */
     function elenco(l: HTMLElement[]): HTMLElement { const box = h('div', null, l.slice(0, 20)); if (l.length > 20) { const b = h('button.btn-testo', { type: 'button', onclick: () => b.replaceWith(...l.slice(20)) }, 'Mostra gli altri ' + (l.length - 20)); box.append(b); } return box; }
     function disegna(): void {
-      const e = ultimo, piu = e.length > 1, fatti: [number, HTMLElement][] = [], iniziati: HTMLElement[] = [], miei: HTMLElement[] = []; let resta = 0, nFatti = 0;
+      const e = ultimo, piu = e.length > 1, pc = prove(e), fatti: [number, HTMLElement][] = [], iniziati: HTMLElement[] = [], miei: HTMLElement[] = []; let resta = 0, nFatti = 0;
       for (const x of e) for (const u of unita(x.r.p)) {
         const q = (l: number) => x.r.s!.fatti[u.uid + '~L' + l]?.quota || 0, rim = x.r.rim.has(u.uid), mio = x.r.ore === 0 || !!x.r.via?.includes(u.uid), via = mio || x.fuori.includes(u), fatto = q(1) >= 1;
         if (mio) miei.push(arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)));
@@ -183,6 +196,7 @@ const Ricalcola = (() => {
             return h('label.ric-piano', { style: { '--c': coloreMateria(cod) } }, h('i'), h('span', null, h('b', null, nomeMateria(cod)), h('small', null, 'Esame ', d)), h('span.ric-ore', null, di(x) ? oreIt(di(x)) : h('small', null, 'non domani'), piu || !di(x) ? null : h('small', null, ' domani'))); }),
           altri ? h('div.ric-piano', null, h('i'), h('span', null, h('b', null, 'Altri piani'), h('small', null, 'Corsi e piani a schede: occupano già una parte delle tue ore')), h('span.ric-ore', null, oreIt(altri))) : null),
         nf && !andato ? piega('fuori', 'Fuori', nf, elenco(e.flatMap(x => x.fuori.map(u => arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)))))) : null,
+        pc[0] && !andato ? piega('prove', 'Simulazioni e revisioni', quante(pc), pc.map(p => h('p.ric-prova' + (meta(p) ? '.in-ritardo' : ''), null, (piu ? nomeMateria(p.materia) + '. ' : '') + detta(p)))) : null,
         miei[0] ? piega('scelta', 'Fuori per tua scelta', miei.length, elenco(miei)) : null,
         !andato && !e.every(x => Pianificatore.chiuso(x.n, oggi)) ? h('button.btn' + (e.some(x => x.fuori[0] && giorniA(x.r.data) <= 14) ? '' : '.neutro'), { type: 'button', onclick: scegli }, 'Scegli tu gli argomenti') : null,
         nf && serve && !taglio ? h('section.card.ric-serve', null, h('p.ric-frase', null, ContiRicalcolo.serve(serve, +liv.value)),
@@ -246,5 +260,5 @@ const Ricalcola = (() => {
     const sh = foglio({ titolo: 'Ricalcola', corpo, etichettaSalva: 'Conferma', salva: () => { tocca(); return false; }, allaChiusura: () => { giri++; clearTimeout(attesa); } });
     esito.append(scheletro('Conto che cosa hai già fatto')); if (subito) primaT(); rifai(); if (subito) scegli();
   }
-  return { apri, dividi, giro, resta, voti, TAGLI };
+  return { apri, dividi, giro, resta, voti, prove, meta, detta, quante, TAGLI };
 })();
