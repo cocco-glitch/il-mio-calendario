@@ -152,3 +152,6 @@
 
 ## 21:15Z
 - 21:14Z F: patch provata su un albero ricostruito, salvata. Piano per il riconoscimento dei termini.
+
+## 21:28Z
+- 21:27Z F: pagina e212; comincia la diagnosi sui termini, tetto 250.000 token.
