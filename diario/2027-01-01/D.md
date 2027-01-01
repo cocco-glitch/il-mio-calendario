@@ -86,3 +86,6 @@
 
 ## 12:04Z
 - 12:04Z D: 5-HT_2A a metà. B: 4 casi accettati, il resto torna a F.
+
+## 12:09Z
+- 12:09Z D: figure sì con CI verde; 4c22e00b sì. N107 misurato: 4 su 120.
