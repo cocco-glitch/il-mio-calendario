@@ -7,6 +7,10 @@ def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]))
     if not c: err.append(m)
 _, py, _ = prepush.voci_tutti(); mancano = sorted({t for l in prepush.LEGATI.values() for t in l} - set(py)); ok(not mancano, 'ogni test legato a un file esiste in tutti.sh', mancano)
+# 01/01 (N127): salto_in_ci, 1 secondo, rosso solo in CI. Chi legge TUTTI i test o tutti i sorgenti può cadere per qualunque file: coi punti non si prevede, quindi sta fra i fissi (gli ultimi due, 38 s, con il sì di B: meno di una CI persa)
+TUTTO = re.compile(r"(?:os\.walk|glob\.glob)\((?:QUI \+ '/\*\.py'|SRC\)|'src/\*\*/\*\.ts'|os\.path\.join\((?:QUI, '\.\.'|RADICE|RAD), 'src')")
+largo = {t for t in py if TUTTO.search(open(os.path.join(RADICE, 'test', t + '.py'), encoding='utf-8').read())}; fissi_ora = {*prepush.STATICI, *prepush.SEMPRE}
+ok(len(largo) >= 9 and largo <= fissi_ora, 'chi legge tutti i test o tutti i sorgenti gira a ogni spinta (%d)' % len(largo), sorted(largo - fissi_ora))
 # 27/12: la velocità gira per prima; si rimisura solo se è la macchina (oltre il limite anche la versione online), al più 3 volte
 V, L, S = '  ok  oggi', 'FAIL oggi < 130 ms: oltre il limite, con la base sotto: 1.40 volte la base', 'FAIL errori < 200 ms: macchina lenta, misura non valida (anche la base è oltre il limite)'
 for nome, esiti, atteso in (('verde subito', [(0, V)], (True, 1)), ('più lenta dell’online: rosso al primo colpo', [(1, L), (0, V)], (False, 1)), ('una non valida e una più lenta insieme: rosso al primo colpo', [(1, S + '\n' + L), (0, V)], (False, 1)),
@@ -18,9 +22,10 @@ def git(*a): return subprocess.run([VERO, '-c', 'user.name=prova', '-c', 'user.e
 def scrivi(f, t):
     os.makedirs(os.path.dirname(os.path.join(P, f)), exist_ok=True)
     with open(os.path.join(P, f), 'w', encoding='utf-8') as x: x.write(t)
-TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'rami_installa', 'prestazioni'] + prepush.PIANO + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
+TEST = ['forma_rami', 'alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'rami_installa', 'prestazioni'] + prepush.PIANO + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
 os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s %d m\n' % (t, 0 if t in ('alfa', 'beta') else 5) for t in TEST))
 for t in TEST: scrivi('test/%s.py' % t, '# prova\n')
+scrivi('test/zeta.py', "import os, runpy\nos.environ['PARTE'] = '2'; runpy.run_path(os.path.join('test', 'epsi.py'), run_name='__main__')\n")
 git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al file, sarebbero legati tutti e il legame non varrebbe niente
 PIANO = ['src/07-pianificatore.ts', 'src/su-richiesta/07-adattapiano.ts', 'src/su-richiesta/07-contiricalcolo.ts', 'src/su-richiesta/07-motorepiano.ts', 'src/su-richiesta/07-ricalcola.ts']   # chi calcola il piano
 scrivi('src/cosa.ts', 'const a = 1;\n'); scrivi('src/06-drive.ts', 'const d = 1;\n'); scrivi('src/su-richiesta/07-setpilota.ts', 'const s = 1;\n'); [scrivi(f, 'const p = 1;\n') for f in PIANO]; scrivi('chunks.json', '{}\n'); scrivi('docs/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'inizio')
@@ -36,13 +41,26 @@ def giro(base, fino, stdin=None, guasto='', dove=None, sporco=''):
     if sporco: git('checkout', '-q', '--', sporco) if git('ls-files', sporco) else os.remove(os.path.join(P, sporco))
     if stdin: git('switch', '-q', 'main')
     return r.returncode, r.stdout + r.stderr
+# 01/01 (N127): a pari punti sceglieva l'ordine casuale degli insiemi di Python: stesso commit, prove diverse, e un rosso non si ripeteva. Trenta prove alla pari, posto per cinque, quattro semi diversi
+SEMI = """import os, sys, tempfile; sys.path.insert(0, sys.argv[1]); import prepush as p
+with tempfile.TemporaryDirectory() as d:
+    nomi = ['prova%02d' % i for i in range(30)]; p.TESTI = d
+    for i, n in enumerate(nomi): open(os.path.join(d, n + '.py'), 'w').write('parolaunica%02d comune' % i)
+    p.git = lambda *a, **k: '\\n'.join('+ parolaunica%02d' % i for i in range(30)); p.comodifiche = lambda fino: {}
+    print(' '.join(p.scegli(['src/x.ts'], nomi[::-1], {n: 20 for n in nomi}, 100.0, rango='a..b')[0]))"""
+liste = [subprocess.run([sys.executable, '-c', SEMI, os.path.join(RADICE, 'scripts')], env=dict(PULITO, PYTHONHASHSEED=x), capture_output=True, text=True).stdout.strip() for x in '1234']
+ok(liste == ['prova00 prova01 prova02 prova03 prova04'] * 4, 'a pari punti decide il nome: stesso commit, stesse prove', liste)
 def cambia(f, t): scrivi(f, t); git('commit', '-qam', 'cambia ' + f); return git('rev-parse', 'HEAD')
+gm0 = cambia('test/epsi.py', '# prova due\n'); rc, t = giro(BASE, gm0); ok(rc == 0 and '    epsi ' in t and '    zeta ' in t, 'una prova che ne lancia un’altra (runpy) entra quando entra lei (01/01, di G: forma_rami)', t); BASE = gm0
 uno = cambia('src/cosa.ts', 'const a = 3;\n'); rc, t = giro(BASE, uno); ok(rc == 0 and '1× con cosa.ts' in t and '    alfa ' in t, 'il test cambiato in passato insieme al file viene scelto', t)
 due = cambia('src/06-drive.ts', 'const d = 2;\n'); rc, t = giro(uno, due); fuori = [x for x in prepush.ACCESSO if '    %s ' % x not in t]; ok(rc == 0 and not fuori, 'con 06-drive.ts cambiato girano tutti i test dell’accesso', [fuori, t])
-sp = cambia('src/su-richiesta/07-setpilota.ts', 'const s = 2;\n'); rc, t = giro(due, sp); ok(rc == 0 and '    set_pilota ' in t, 'con 07-setpilota.ts cambiato gira set_pilota (26/12: rosso solo in CI)', t)
+# 01/01 (N127): la scala dell'argomento (be3c1073) aveva tolto una funzione che forma_rami chiama: 22 s, non scelta su 146, rossa solo in CI. Gira con ogni file del layout a rami, anche nuovo, coi pezzi che carica, con 07-studio.ts e coi dati di prova
+for f in ('src/su-richiesta/07-rami2voci.ts', 'src/su-richiesta/07-raminuovissimo.ts', 'src/su-richiesta/07-studionuovo.ts', 'src/su-richiesta/07-mascotte.ts', 'src/su-richiesta/07-materiali.ts', 'src/su-richiesta/07-sessionestudio.ts', 'src/07-studio.ts', 'test/forma_base.js'):
+    scrivi(f, '// x\n'); git('add', '-A'); git('commit', '-qm', 'rami'); fr = git('rev-parse', 'HEAD'); rc, t = giro(due, fr); ok(rc == 0 and '    forma_rami ' in t, 'con %s cambiato gira forma_rami' % f.split('/')[-1], t); due = fr
+sp = cambia('src/su-richiesta/07-setpilota.ts', 'const s = 2;\n'); rc, t = giro(due, sp); ok(rc == 0 and '    set_pilota ' in t and '    forma_rami ' not in t, 'con 07-setpilota.ts cambiato gira set_pilota (26/12: rosso solo in CI), e non forma_rami', t)
 ch = cambia('chunks.json', '{"x.js": {}}\n'); rc, t = giro(sp, ch); ok(rc == 0 and '    rami_installa ' in t, 'con chunks.json cambiato gira rami_installa: conta i pezzi del layout nuovo (31/12: rosso solo in CI)', t); sp = ch
 for f in PIANO:
-    pc = cambia(f, 'const p = 2;\n'); rc, t = giro(sp, pc); ok(rc == 0 and 'tagli_simulazione' in prepush.PIANO and all('    %s ' % x in t for x in prepush.PIANO), 'con ' + f.split('/')[-1] + ' cambiato girano ' + ', '.join(prepush.PIANO) + ' (26/12 e 01/01: rossi solo in CI)', t); sp = pc
+    pc = cambia(f, 'const p = 2;\n'); rc, t = giro(sp, pc); ok(rc == 0 and 'tagli_simulazione' in prepush.PIANO and all('    %s ' % x in t or x in re.search(r'  fissi: (.*)', t).group(1).split(', ') for x in prepush.PIANO), 'con ' + f.split('/')[-1] + ' cambiato girano ' + ', '.join(prepush.PIANO) + ' (26/12 e 01/01: rossi solo in CI)', t); sp = pc
 RIGA = 'refs/heads/x %s refs/heads/x %s\n'
 for nome, g in (('diff', 'diff'), ('log', 'log')):
     for come, stdin in (('a mano', None), ('dal gancio', RIGA % (due, uno))):

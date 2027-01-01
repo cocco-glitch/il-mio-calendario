@@ -35,7 +35,8 @@ TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto,
 ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 GUIDA = 'src/su-richiesta/07-aiuti.ts'   # se cambia, girano tutti i test che ne leggono i testi (Aiuti.guida, novita, ELENCO…)
 SEMPRE = ('forma_dati', 'v065_ecosistema', 'u072_percorsi_altro')   # con qualunque file dell'app cambiato (23 s + pochi secondi): la forma dei dati e il giro quiz → piano → errori → carte → «Annulla» (24/12: rosso in CI, non scelto qui); 25/12: i percorsi «Altro › …» scritti nei testi (1 s), che si rompono anche se cambia il titolo di una scheda
-STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
+LARGHI = ['salto_in_ci', 'cricchetto_popup', 'claude_chiave', 'k18_dati_account', 'v046_gateway', 'nb2_allinea', 'motore_piano', 'blocco_chiuso']   # 01/01 (N127, sì di B): leggono tutti i test o tutti i sorgenti, quindi cadono per qualunque file e coi punti non si prevede; salto_in_ci (1 s) era rosso solo in CI. Circa 47 s, fuori dal tempo delle prove vicine, che restano quelle di prima
+STATICI = ['pesi_chunk', 'metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp'] + LARGHI   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»; pesi_chunk (25/12): un pezzo oltre il tetto passava, `prestazioni` entra solo a punti
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 APP = re.compile(r'^(src/|public/|build\.mjs$|chunks\.json$|tsconfig\.json$)')   # ciò che cambia l'app: allora si misura la velocità
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
@@ -50,6 +51,7 @@ ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account',
 # 31/12: rosse solo in CI (26 e 32 s, fuori dal tempo delle «vicine»): chi tocca la coda dei quiz le gira sempre
 CODA = ['carta_aggiunta', 'pillola_anello', 'quiz_completa', 'coda_annulla', 'coda_ferma', 'coda_piani', 'coda_motore', 'coda_rovinata', 'giornata_piani', 'completa_sera', 'quiz_due_dispositivi', 'genera_giornata', 'giornata_pdf_grande', 'hud_mancanti', 'avanzamento_esame', 'coda_prosegue', 'coda_riprova', 'coda_parallela', 'coda_piano_claude', 'v0642_codaquiz']
 LEGATI = {'chunks.json': ['rami_installa'], '07-rami12coda.ts': ['coda_motore', 'coda_rovinata', 'coda_rami'], **dict.fromkeys(['07-codaquiz.ts', '07-codaquizrunner.ts', '07-codaquizui.ts', '07-codaquizqualita.ts', '07-giornata.ts', '07-pianificazionequiz.ts', '07-archivioquiz.ts', '07-archivioquizscrivi.ts'], CODA), 'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '07-setpilota.ts': ['set_pilota'], **dict.fromkeys(['07-pianificatore.ts', '07-motorepiano.ts', '07-ricalcola.ts', '07-contiricalcolo.ts', '07-adattapiano.ts'], PIANO), '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'riapertura_cancella', 'due_finestre'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'due_finestre'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+RAMI = re.compile(r'(src/su-richiesta/07-(rami|studionuovo|materiali|sessionestudio|mascotte|aiuti)|src/07-studio\.ts$|test/forma_base\.js$)')   # 01/01 (N127, sì di B): il layout a rami, i pezzi che forma_rami carica, 07-studio.ts e i dati di prova. Rossa solo in CI con la scala dell'argomento, che aveva tolto una funzione chiamata da lì
 RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
@@ -153,10 +155,16 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
         except OSError:
             pass
     punti, perche = Counter(), defaultdict(list)
+    # 01/01 (N127, di G): una prova che ne lancia un'altra con runpy (forma_rami, calendario_giri) vale anche il testo di quella, ed entra quando entra lei
+    gemelle = {t: g for t, s in testi.items() if 'runpy.run_path(' in s for g in re.findall(r"'(\w+)\.py'", s) if g in testi and g != t}
+    testi.update({t: testi[t] + testi[g] for t, g in gemelle.items()})
     toccati = [t for t in py if 'test/' + t + '.py' in file]
     toccati += sorted({t for f in file for t in LEGATI.get(os.path.basename(f), []) if t in py and t not in toccati})
+    toccati += [t for t, g in gemelle.items() if g in toccati and t not in toccati]   # prima di SEMPRE: forma_dati gira a ogni modifica dell'app, e forma_rami (98 s) gira con RAMI
     if any(f.startswith('src/') for f in file):   # 24/12: una funzione nuova che legge i record salvati cade su quelli rovinati, ovunque stia: rosso visto solo in CI
         toccati += [t for t in SEMPRE if t in py and t not in toccati]
+    if any(RAMI.match(f) for f in file) and 'forma_rami' in py and 'forma_rami' not in toccati:
+        toccati.append('forma_rami')
     if GUIDA in file:   # 24/12: accorciata una riga della guida, cartelle_vista ne pretendeva le parole: rosso visto solo in CI
         toccati += [t for t in testi if re.search(r'\bAiuti\.', testi[t]) and t not in toccati]
     sorgenti = [f for f in file if not f.startswith('test/') and CODICE.match(f)]
@@ -181,7 +189,7 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
         # le parole delle righe cambiate (funzioni, campi, classi CSS, testi): il test che le nomina prova proprio quel punto
         righe = [r[1:] for r in git('diff', '-U0', rango, '--', *sorgenti).splitlines() if r[:1] in '+-' and r[:3] not in ('+++', '---')]
         parole = set(PAROLA.findall('\n'.join(righe)))
-        for p in parole:
+        for p in sorted(parole):   # ordine fisso: i decimali si sommano sempre allo stesso modo
             usa = [t for t, s in testi.items() if p in s]
             if 0 < len(usa) <= len(testi) // 20:   # in più di 1 test su 20 è una parola comune, non un indizio
                 for t in usa:
@@ -189,7 +197,7 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
     scelti, speso, vicini = [], 0.0, 0.0
     fissi = sum(dur.get(t, 20) for t in toccati); posto = max(budget - fissi, RISERVA if fissi > budget else 0)
     # a pari tempo conviene il test con più punti al secondo (zaino greedy): 3 test da 5 s valgono più di 1 da 15 s
-    altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: -punti[t] / dur.get(t, 20))
+    altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: (-round(punti[t] / dur.get(t, 20), 9), t))   # a pari punti decide il nome: lo stesso commit prova sempre le stesse cose
     ordine = toccati + altri
     for t in ordine:
         d = dur.get(t, 20)
@@ -269,11 +277,12 @@ def main():
     dur = durate()
     nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
     t_fissi = 10 + sum(dur.get(v, 2) for v in STATICI)   # 10 s = build
-    e2e, speso, punti, perche, toccati = scegli(codice, py, dur, max(0.0, budget - t_fissi), fino, rango)
+    resto = max(0.0, budget - t_fissi + sum(dur.get(v, 2) for v in LARGHI))
+    e2e, speso, punti, perche, toccati = scegli(codice, py, dur, resto, fino, rango)
     if '--gancio' in args and not rango.startswith('origin/main'):   # 28/12: una correzione piccola su un ramo grande si confrontava solo col ramo: i vicini di tutta l'uscita non giravano più
         r2 = 'origin/main...HEAD'; c2 = [f for f in cambiati(r2) if CODICE.match(f)]
         if c2:
-            v2, _, p2, q2, t2 = scegli(c2, py, dur, max(0.0, budget - t_fissi), fino, r2)
+            v2, _, p2, q2, t2 = scegli(c2, py, dur, resto, fino, r2)
             for t in v2:
                 if t not in e2e and ('test/' + t + '.py') not in c2:
                     e2e.append(t); speso += dur.get(t, 20); punti[t] = p2[t]; perche[t] = ['rispetto a main: ' + x for x in q2[t][:1]] or ['rispetto a main']
