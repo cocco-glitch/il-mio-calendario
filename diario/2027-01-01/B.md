@@ -95,3 +95,6 @@
 
 ## 11:52Z
 - 11:52Z CI verde su 4c22e00b. C prepara l'unione con le figure e le formule.
+
+## 12:25Z
+- UTENTE: «si autorizzo» ai due testi e alla messa online, con CI verde e sì di D. Mandato a C e a D.
