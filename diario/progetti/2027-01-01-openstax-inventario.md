@@ -10,3 +10,5 @@ Base 6225d8d5 più i rami diario-notte ed epic-mayer. Testo completo nel messagg
 - **Altre fonti da chiarire:** OAPEN (due libri italiani), AMS Acta, le due fonti italiane di N83.
 
 Decisioni di B: blocco nel codice dei banchi; brani sostituiti con frasi inventate nei test; storia di Git non riscritta. I giri già fatti: informato l'utente.
+
+Aggiunta (D, 11:04Z): anche i due libri italiani (Manuale di batteriologia clinica, 2005; La spesa pubblica nel XX secolo, 2007; © Firenze University Press, nessuna licenza aperta nel testo) sono andati a modelli con banco_domande, banco_carattere, prova_unica. Nessun banco con AI li usa più. Serve un permesso scritto: il silenzio non basta.
