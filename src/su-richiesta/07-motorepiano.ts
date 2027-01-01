@@ -587,6 +587,8 @@ const MotorePiano = (() => {
   const giornataProfilo = (v: VincoliPianoAI): [number, number] => { const c = normalizzaProfilo(v.profiloBio).cronotipo; return c === 'mattutino' ? [7 * 60, 22 * 60] : c === 'serotino' ? [9 * 60, 24 * 60] : [8 * 60, 23 * 60]; };
   const taglioDi = (g: number): TaglioPiano => g <= 1 ? {} : { strumenti: true, ...(g >= 3 ? { finestraIntera: true } : {}), ...(g >= 4 ? { ripassi: g >= 5 ? 0 : 1 } : {}),
     ...(g === 6 ? { soloImportanti: true } : {}), ...(g === 7 ? { comprimi: true } : {}) };
+  /** N128: il taglio di un piano fra quelli di «Scegli tu gli argomenti». 6 e 7 lì non ci sono: quei piani ripartono con tutti i ripassi. */
+  const gradinoScelta = (p: PkPianoAI): number => [0, 0, 2, 2, 4, 5][p.gradino?.g || 0] || 0;
   /** Vincoli del gradino g: tagli e, da G3, finestre allargate alla giornata del profilo (unione con quelle scelte) e ore = la giornata. */
   function vincoliDi(v: VincoliPianoAI, g: number): VincoliPianoAI {
     const t = taglioDi(g), x: VincoliPianoAI = { ...v, gradino: g, taglio: t };
@@ -705,7 +707,7 @@ const MotorePiano = (() => {
   }
 
   return {
-    quotaFatta, quotaParti, daFare, minutiPer, nonEntrati, NOMI_G, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
+    quotaFatta, quotaParti, daFare, minutiPer, nonEntrati, NOMI_G, gradinoScelta, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
     ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0, compilaTimelineNeuro, creaPiano, scala, MAX_TOKEN_MAPPA, pulisci, scartoPagine, modalitaOffloading };
 })();
 Object.assign(Pianificatore, MotorePiano);

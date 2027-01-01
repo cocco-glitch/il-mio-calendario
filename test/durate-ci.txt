@@ -877,3 +877,4 @@ coda_motore 115 m
 coda_rovinata 105 m
 giornata_piani 15 m
 divieto_fonti 3 m
+tagli_misti 20 m
