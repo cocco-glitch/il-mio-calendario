@@ -31,3 +31,6 @@
 
 ## 04:42Z
 - 04:42Z A: in locale. Se «Scegli tu gli argomenti» tarda oltre le 17:00Z, esce da sola.
+
+## 05:02Z
+- 05:02Z A: bbd4a5b5, due conflitti solo negli elenchi. Prove intere in corso.
