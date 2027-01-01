@@ -13,3 +13,6 @@
 
 ## 09:58Z
 - 09:57Z G: in locale sopra la versione online. Aspetta la prova dell'utente.
+
+## 10:16Z
+- 10:16Z G: un difetto piccolo corretto in locale. Aspetta il main dopo C.
