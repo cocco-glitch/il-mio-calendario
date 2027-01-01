@@ -112,3 +112,6 @@
 
 ## 13:30Z
 - 13:30Z D: 29 su 30, 0 testi cambiati per errore. Uscita dopo «Ricalcola», con le prove sull'unione.
+
+## 13:43Z
+- 13:43Z D: sì condizionato. Tempi uguali all'online in 30 misure a coppie.
