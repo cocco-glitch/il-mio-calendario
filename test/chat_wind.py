@@ -110,6 +110,7 @@ with sync_playwright() as p:
     ok(not s.errori, 'W18 nessun errore di pagina', s.errori[:2]); s.c.close()
     # la stessa finestra se la ricarica non arriva: UNO in memoria, sul disco più nessuno
     c = contesto(); g = apri(c); entrato(g, 'uno@example.com'); g.evaluate(SALVA, ['Di prima', 2, 8]); d = c.new_page(); d.goto(BASE + 'manifest.webmanifest'); d.evaluate("() => { localStorage.setItem('imc-email', '\"\"'); localStorage.removeItem('imc-accLocale'); }")
+    VIA = "() => localStorage.getItem('imc-email') === '\"\"' && localStorage.getItem('imc-accLocale') === null"; g.wait_for_function(VIA)   # 01/01: fra due finestre localStorage arriva in ritardo, e le due chiavi non insieme: sotto carico 43 volte su 300 `g` leggeva ancora UNO (CI 53053998191)
     r = g.evaluate(SALVA, ['Segreta di UNO', 2, 14]); g.evaluate("() => ChatWind.cancella()"); n = g.evaluate(CRUDO); ok(r == [True, ''] and n == ['Di prima'], 'W18 finestra rimasta indietro: la chat va avanti senza errori, non si salva e non cancella niente', [r, n]); c.close()
     # W19 ferma mentre di là UNO esce cancellando, entra DUE e scrive a Wind; appena si sblocca, prima di sentire le altre, salva e cancella tutto
     s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
