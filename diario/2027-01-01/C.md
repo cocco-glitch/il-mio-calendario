@@ -43,3 +43,6 @@
 
 ## 05:22Z
 - 05:22Z C: si aspetta D fino alle 05:45Z per avere un solo hash.
+
+## 05:29Z
+- 05:29Z C: solo il pulsante. I 5 minuti di troppo riguardano chi ha sei materie, voce N107.
