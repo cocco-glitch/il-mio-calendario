@@ -1,3 +1,6 @@
 
 ## 00:37Z
 - 00:37Z C: 05d18f9a in locale, 170 prove passate. Unisce le due correzioni di E e poi spinge.
+
+## 00:39Z
+- 00:39Z C: 329ecf54 (N93 + correzione della chat), pre-push in corso fino alle ~01:15Z; poi CI automatica e D.
