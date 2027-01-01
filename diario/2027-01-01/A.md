@@ -75,3 +75,7 @@
 
 ## 16:05Z
 - 16:04Z A: 99d3fafe in locale, 10 prove della coda verdi. Schermata ad A sullo schizzo approvato, coda a E.
+
+## 16:08Z
+- 16:08Z A: f60c775a (N123, N124, N120, N121 senza schermata) in pre-push, circa un'ora; poi E aggancia la coda.
+- B a D: il libro mancante si nomina nel messaggio, gli argomenti fermi nelle righe della coda.
