@@ -121,16 +121,24 @@ with sync_playwright() as pw:
     # K2 (31/12, frase approvata dall'utente): a foglio aperto la domanda sparisce di là (riscritta, o lezione o errore eliminati): lo dice, niente «Annulla», niente salvato
     FRASE = 'Non registrata: questa domanda è cambiata su un altro dispositivo.'
     for nome, testo, f in (('domanda riscritta', 'division of labour', "([a, t]) => { const l = JSON.parse(JSON.stringify(Stato.prendi(t))); l.schermate[0].domande = [{ q: 'Another?', opts: ['a', 'b'], giusta: 'a', esiti: [] }]; Stato.rec.set(t, l); }"),
+            ('riscritta e spostata', 'division of labour', "([a, t]) => { const l = JSON.parse(JSON.stringify(Stato.prendi(t))); const d = l.schermate[0].domande.shift(); l.schermate.splice(1, 0, { concetto: 'Dopo', pagine: [99], livello: 'media', testo: 'z', domande: [{ ...d, q: 'Riscritta?' }] }); Stato.rec.set(t, l); }"),
             ('lezione eliminata', 'division of labour', "([a, t]) => { Stato.unisci([{ ...JSON.parse(JSON.stringify(Stato.prendi(t))), deleted: true, updatedAt: Date.now() + 5000 }]); }"), ('errore eliminato', 'ribosomi', "() => { Stato.unisci([{ ...JSON.parse(JSON.stringify(Stato.prendi('d-rib'))), deleted: true, updatedAt: Date.now() + 5000 }]); }")):
         for tasto in ('✓ La sapevo', '✗ Non la sapevo'):
             pk = pagina(b, base); apri(pk); ultima(pk); fine(pk); pk.locator(FOGLIO).wait_for(); pk.evaluate(f, pk.ids); n = pk.evaluate("() => JSON.stringify([...Stato.rec.values()])")
             v = pk.locator('.ripresi .dom-voce', has_text=testo); v.locator('.btn-testo', has_text='mostra la risposta').click(); v.locator('.btn', has_text=tasto).first.click(); t = v.locator('[role=status]').inner_text().strip()
             ok(t == FRASE and v.locator('.dom-risposta button', has_text='Annulla').count() == 0 and pk.evaluate("() => JSON.stringify([...Stato.rec.values()])") == n and pk.evaluate("() => document.documentElement.scrollWidth <= innerWidth") and not pk.perr, 'K2 %s, «%s»: %s' % (nome, tasto, t)); pk.context.close()
+    # «spostata in un altra parte» (misurato il 1/1): l'altro dispositivo toglie la domanda dalla sua parte e la mette in una parte nuova.
+    #   L'unione non perde domande, quindi dopo la fusione la domanda sta in tutte e due le parti, e la risposta va a quella della parte
+    #   dov'era all'apertura del foglio: nessuna risposta finisce su una copia che lo studente non ha davanti.
     # K (31/12): a foglio aperto la lezione della domanda cambia di là: una variante prima di lei, una parte aggiunta davanti, lo stesso testo altrove. La risposta va alla SUA domanda; «Annulla» la toglie da lì
     for nome, cambia, attesi in (('variante prima', "s => { s[0].domande.unshift({ q: 'Variant?', opts: ['a', 'b'], giusta: 'a', esiti: [] }); }", [[0, 1, 'x']]),
             ('parte aggiunta davanti', "s => { s.unshift({ concetto: 'Intro', pagine: [9], livello: 'media', testo: 'y', domande: [] }); }", [[1, 0, 'x']]),
             ('stesso testo nella parte aggiunta davanti', "s => { s.unshift({ ...JSON.parse(JSON.stringify(s[0])), concetto: 'Intro', pagine: [9] }); }", [[1, 0, 'x']]),
-            ('stesso testo due volte nella stessa parte', "s => { s[0].domande.push({ ...s[0].domande[0], esiti: [0] }); }", [[0, 0, 'x']])):
+            ('stesso testo due volte nella stessa parte', "s => { s[0].domande.push({ ...s[0].domande[0], esiti: [0] }); }", [[0, 0, 'x']]),
+            # 31/12 (chiesti da B unendo N79): lo stesso testo in DUE parti diverse, e la domanda spostata di parte senza cambiare testo.
+            #   Dal 31/12 la domanda si ritrova in un modo solo, dal testo, col numero come spareggio: questi due casi fissano le due vie.
+            ('stesso testo in due parti diverse', "s => { s.splice(1, 0, { ...JSON.parse(JSON.stringify(s[0])), concetto: 'Gemella', pagine: [98] }); }", [[0, 0, 'x']]),
+            ('spostata in un altra parte', "s => { const d = s[0].domande.shift(); s.splice(1, 0, { concetto: 'Dopo', pagine: [99], livello: 'media', testo: 'z', domande: [d] }); }", [[0, 0, 'x']])):
         pk = pagina(b, base); A, T = pk.ids; apri(pk); ultima(pk); fine(pk); pk.locator(FOGLIO).wait_for()
         pk.evaluate("([id, f]) => { const l = JSON.parse(JSON.stringify(Stato.prendi(id))); eval(f)(l.schermate); l.updatedAt += 5000; Stato.unisci([l]); }", [T, cambia]); Q_ = "id => Stato.prendi(id).schermate.flatMap((s, i) => s.domande.map((d, j) => [i, j, (d.esiti || []).join()])).filter(x => x[2] === '0,1').map(x => [x[0], x[1], 'x'])"
         v = pk.locator('.ripresi .dom-voce', has_text='division of labour'); v.locator('.btn-testo', has_text='mostra la risposta').click(); v.locator('.btn', has_text='✓ La sapevo').click(); r = pk.evaluate(Q_, T); ANN(v); r2 = pk.evaluate(Q_, T)
