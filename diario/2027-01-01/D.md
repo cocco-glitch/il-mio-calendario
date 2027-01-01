@@ -99,3 +99,6 @@
 ## 13:01Z
 - 13:01Z D: aggiornamento 12 su 12, 0 persi. 2 prove su 9 verdi sui file pubblicati, le altre in corso.
 - Termini generali di Wikimedia letti da F: nessun divieto per l'AI. D toglie il blocco di licenza; F legge 1 libro per lingua e si ferma. Nessuna chiamata a Groq senza il via di B.
+
+## 13:13Z
+- 13:13Z D: nessun difetto sul sito. 286d28f9: lettura a posto, prove in corso, verdetto dopo la CI.
