@@ -125,3 +125,6 @@
 
 ## 19:02Z
 - 19:01Z F: pagina con giallo, 9 colori e quattro caratteri provata in Chromium. B chiede due ritocchi sui colori e il link.
+
+## 19:10Z
+- 19:10Z F: 88 libri it e 526 en; fuori quattro derivati da OpenStax. I 30 passi di N79 non ne contengono.
