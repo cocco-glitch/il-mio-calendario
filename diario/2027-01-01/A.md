@@ -52,3 +52,6 @@
 
 ## 11:03Z
 - 11:03Z A corregge il conto: non 17.
+
+## 11:29Z
+- 11:29Z A: 17 banchi provati, tutti fermi prima della chiamata. Limite: una fonte dichiarata falsa non si scopre.
