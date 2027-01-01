@@ -96,3 +96,6 @@
 ## 15:44Z
 - 15:44Z F: N82 su lavoro/fix, b766095b; N125 su lavoro/n125-anteprime, 3503862e, messaggio riscritto «NON DIMOSTRATO». lavoro/n82-su-ricalcola punta a documenti vecchi, non usarlo.
 - I testi degli errori (d.ew) senza prova propria: già assegnati a D.
+
+## 17:15Z
+- 17:14Z F: Wikibooks it e en, 20 libri misurati, uno scartato perché nato da OpenStax. D decide biologia italiana, terza materia e numero di lezioni.
