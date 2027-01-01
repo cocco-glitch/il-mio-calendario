@@ -15,6 +15,9 @@ const ChatWind = (() => {
   const attiva = (): boolean => !IN_ARTEFATTO && typeof indexedDB !== 'undefined' && chi() !== null && segno() === nata && (!!chi() || Drive.altrove() === false);   // R73: «di nessuno» solo se è vero. Se di là si è usciti e qui c'è ancora UNO, una chat senza firma la vedeva chi entrava dopo
   /** L'epoca riletta dal disco: chi cancella la cambia prima di svuotare (R44). Appena sbloccata, una finestra vede ancora il localStorage di prima, e scriveva la chat dopo «Esci e cancella». Se non si legge non si scrive. */
   const indietro = async (): Promise<boolean> => typeof DB !== 'undefined' && DB.modo === 'idb' && await DB.uno().then(r => ((r as { n?: number } | undefined)?.n || 0) !== DB.epoca, () => true);
+  /** `f` parte solo se i dati sono ancora quelli, e lo si chiede a transazione già aperta: chi cancella cambia prima l'epoca e poi svuota, e per svuotare aspetta questa. Chiesto prima, una finestra
+   *  ferma fra la domanda e la scrittura lasciava la chat sul disco dopo «Esci e cancella» (9 su 10, 01/01; chat_wind W22). I `count` tengono viva la transazione mentre si legge l'altro archivio. */
+  const ancora = (s: IDBObjectStore, f: () => void): void => { let via: boolean | undefined; void indietro().then(v => { via = v; }); const gira = (): void => { if (via === undefined) s.count().onsuccess = gira; else if (!via) f(); }; gira(); };
   /** Una transazione, con la connessione aperta e richiusa: se restasse aperta, chi cancella tutto dovrebbe aspettarla. */
   const tx = (f: (s: IDBObjectStore) => void): Promise<void> => new Promise((ok, ko) => {
     const rq = indexedDB.open(NOME, 1); rq.onupgradeneeded = () => { rq.result.createObjectStore('chat', { keyPath: 'id' }); }; rq.onerror = () => ko(rq.error);
@@ -35,14 +38,14 @@ const ChatWind = (() => {
   async function elenco(): Promise<ChatW[]> { let o: ChatW[] = []; if (attiva()) try { await tx(s => mie(s, l => { o = l; })); } catch (e) { Registro.errore('archivio', e); } return o; }
   /** false = non c'è posto (la conversazione continua lo stesso). Se un'altra finestra l'ha continuata diventa una chat nuova; se l'ha cancellata restano solo i messaggi scritti dopo, se l'ha tolta la memoria piena si risalva intera. */
   async function salva(c: ChatOra): Promise<boolean> {
-    if (!attiva() || c.di && c.di !== chi() || c.m.length <= c.fin || await indietro()) return true; const n = c.m.length;
+    const di = chi(); if (!attiva() || c.di && c.di !== di || c.m.length <= c.fin || await indietro()) return true; const n = c.m.length;
     for (const quante of [QUANTE, 5, 1]) try {
       let r: ChatW | undefined;
-      await tx(s => mie(s, l => {
+      await tx(s => ancora(s, () => chi() === di && mie(s, l => {
         const v = l.find(x => x.id === c.id), altra = !!c.quando && v?.quando !== c.quando, m = ultimi(altra && !v && stato() !== '2' ? c.m.slice(c.fin) : c.m, MESSAGGI, PER_CHAT); if (!m.length) return;
-        r = { id: altra || !c.id ? 'cw-' + uid() : c.id, chi: chi() || '', e: ep, quando: Date.now(), t: (!altra && v?.t || m[0].content).slice(0, 80), m };
+        r = { id: altra || !c.id ? 'cw-' + uid() : c.id, chi: di || '', e: ep, quando: Date.now(), t: (!altra && v?.t || m[0].content).slice(0, 80), m };
         let tot = lunga(m); l.filter(x => x.id !== r!.id).forEach((x, i) => { if (i > quante - 2 || (tot += lunga(x.m)) > TUTTE) s.delete(x.id); }); s.put(r);
-      }));
+      })));
       if (r && stato() !== '2') segna('1'); if (r) Object.assign(c, { id: r.id, quando: r.quando, fin: n }); return true;
     } catch (e) { if (!memoriaPiena(e)) { Registro.errore('archivio', e); return false; } }
     return false;
