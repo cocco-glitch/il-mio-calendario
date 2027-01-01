@@ -176,3 +176,6 @@
 
 ## 17:29Z
 - 17:29Z D: letto il codice fino in fondo, online il difetto non c'è; nella scala lo spreco è improbabile, da provare in tre casi.
+
+## 17:36Z
+- 17:36Z D: nei quiz dell'app L3 e L4 aprono le stesse domande; propone di scriverlo.
