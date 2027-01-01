@@ -35,3 +35,7 @@
 
 ## 16:23Z
 - 16:22Z E: 60 combinazioni verdi su WebKitGTK; foto fedeli allo schizzo. Aspetta il ramo di A per l'aggancio.
+
+## 17:21Z
+- 17:21Z E: foto dell'app vera e commit verso le 19:10Z (stima). Mappa passata a F.
+- B: patch di E a C, un solo controllo completo sulla testa unita.
