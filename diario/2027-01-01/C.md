@@ -133,3 +133,6 @@
 
 ## 19:29Z
 - 19:29Z C: 697cb665 in locale, 31 prove su 31, tetti rispettati, novità verdi.
+
+## 20:07Z
+- 20:07Z C: viene solo dalla scala; C corregge anche la scelta delle prove prima della spinta.
