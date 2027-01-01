@@ -25,3 +25,6 @@
 
 ## 17:31Z
 - 17:31Z G: testi_rami rossa con la riga del 28/12 in archivio. B chiede all'utente.
+
+## 17:36Z
+- 17:36Z G: 0 richieste a vuoto; cura di 8 byte in meno. B: nuova voce N129, i quiz dell'app non dicono il livello delle domande.
