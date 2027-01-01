@@ -63,3 +63,7 @@
 ## 13:31Z
 - 13:31Z F: 8b453d30. pO_2 in lista come N116.
 - Fonti: 1 libro per lingua, una pagina ogni 30 secondi, stop al secondo rifiuto.
+
+## 13:55Z
+- 13:55Z F: 8b453d30 verde, aspetta «Ricalcola» su main.
+- it.wikibooks.org rifiuta con 429 anche una richiesta isolata. Da chiedere all'utente dumps.wikimedia.org, il canale di Wikimedia per chi scarica molto testo.
