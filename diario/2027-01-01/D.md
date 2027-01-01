@@ -31,3 +31,6 @@
 
 ## 04:41Z
 - 04:41Z D: candidato del mattino senza condizioni. N103 dopo, con la sua CI.
+
+## 05:11Z
+- 05:11Z D: stima 152 su 152. Il pulsante si spegneva a chi serve: richiesta sbagliata di B, si torna indietro.
