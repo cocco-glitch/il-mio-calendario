@@ -86,3 +86,6 @@
 
 ## 14:00Z
 - 14:00Z C: anche il gruppo 2 era a 43:33, il limite stava per tagliarne due. N117 in locale sopra 94a8e569, uscita insieme a N82.
+
+## 14:03Z
+- 14:03Z C: e78045cd, da rivedere limiti e scelta prima dell'uscita.
