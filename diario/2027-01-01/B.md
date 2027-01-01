@@ -63,3 +63,7 @@
 
 ## 10:21Z
 - UTENTE: bussola come spazio con zoom, centro il testo. B: scouting in diario/progetti/2027-01-01-bussola-mondo.md.
+
+## 10:35Z
+- 10:35Z B: N96 v3, mediana entro +25% e nessuna attesa oltre 4,0 s a CPU 4×. Dichiarato: B aveva già visto i numeri di C. Oltre, è NO.
+- D: tre condizioni sulla pretesa cambiata in tagli_simulazione, girate a C.
