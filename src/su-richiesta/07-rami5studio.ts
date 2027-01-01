@@ -29,7 +29,7 @@ const RamiStudio = (() => {
   // ---------- Il piano ----------
   const nomeCorto = (n: number) => n === 1 ? 'Il piano' : 'I tuoi piani';
   /** Il nome da mettere in grande: l'esame a cui portano i piani, o il piano se è uno solo. */
-  function titolo(): string { const e = esameVicino(), l = piani(); return e && (l.length > 1 || l[0]?.vincoliAI?.dataTarget === e.data) ? e.nome : l.length > 1 ? l.length + ' piani attivi' : nomePiano(l[0]); }
+  function titolo(): string { const e = esameVicino(), l = piani(); return e && (l[1] || l[0]?.vincoliAI?.dataTarget === e.data) ? e.nome : l[1] ? l.length + ' piani attivi' : nomePiano(l[0]); }
   const manca = () => { const e = esameVicino(), n = e ? giorniA(e.data) : 0; return e ? n ? (n === 1 ? 'manca ' : 'mancano ') + plurale(n, 'giorno', 'giorni') : 'l’esame è oggi' : ''; };
   const ricalcoli = () => piani().flatMap(p => { const v = vociPiano(p).find(y => y && /Ricalcola|Rigenera/.test(y.testo)); return v ? [{ p, f: v.azione }] : []; });
   /** N93: la scelta a mano; `ora` = in evidenza: esame entro 14 giorni e attività rimaste indietro. Non si guarda se alla nascita ci stava tutto: chi resta indietro dopo perdeva l'invito (D, 01/01); uno di troppo è innocuo. */
@@ -41,7 +41,7 @@ const RamiStudio = (() => {
     const l = piani(); if (!l.length) return null; const c = conto(argomenti()), rit = indietro().length, r = ricalcoli(), av = avvisi(), fermi = Studio.pkPiani().filter(p => Studio.nascosto(p.id)), mano = aMano();
     return { titolo: nomeCorto(l.length), stato: h('span.rm-ti', null, titolo(), h('small', null, unisci(c[1] && arg(c), manca()) || 'In corso')), barra: c[1] ? c : undefined, avviso: colonna(...av.pdf, ...av.giorni),
       blocchi: [{ capo: true, t: 'Progressi', s: avanti(l).join(' attività su '), f: apri('comevai'), sotto: pagine() },
-      ...(l.length > 1 ? l.map((p): Blocco59 => { const q = conto(argomenti().filter(a => a.l[0].p.id === p.id)); return { t: nomePiano(p), k: p.vincoliAI ? nomeMateria(p.vincoliAI.materiaCodice) : undefined, c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, s: q[1] ? arg(q) : fine(p), barra: q[1] ? q : undefined, f: apri('gp|' + p.id) }; }) : []),
+      ...(l[1] ? l.map((p): Blocco59 => { const q = conto(argomenti().filter(a => a.l[0].p.id === p.id)); return { t: nomePiano(p), k: p.vincoliAI ? nomeMateria(p.vincoliAI.materiaCodice) : undefined, c: p.vincoliAI ? coloreMateria(p.vincoliAI.materiaCodice) : undefined, s: q[1] ? arg(q) : fine(p), barra: q[1] ? q : undefined, f: apri('gp|' + p.id) }; }) : []),
       { ic: 'cal', t: 'Tutto il piano', s: 'Ogni giorno, ' + (fine(l.slice().sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1)[0]) || 'dal primo all’ultimo').toLowerCase(), f: apri('tutto') },
       ...av.passati.map(({ p, t }): Blocco59 => ({ ic: 'avvertenza', t, s: nomePiano(p), f: apri('gp|' + p.id) })),
       { ic: 'matita', t: 'Gestisci', s: fermi.length ? 'In pausa: ' + fermi.map(nomePiano).join(', ') : 'Libro e pagine, pausa, altri piani', f: apri('gestisci') },
@@ -57,7 +57,7 @@ const RamiStudio = (() => {
       { ic: 'bersaglio', t: 'Esami', s: 'Date, esiti, simulazioni', f: intera('esami') }] };
   }
   const ultimo = (p: PkPiano) => p.giorni[p.giorni.length - 1]?.data || '';
-  const fine = (p: PkPiano) => p.giorni.length ? 'Fino al ' + fmt(daYmd(p.giorni[p.giorni.length - 1].data), { day: 'numeric', month: 'long' }) : '';
+  const fine = (p: PkPiano) => ultimo(p) ? 'Fino al ' + fmt(daYmd(ultimo(p)), { day: 'numeric', month: 'long' }) : '';
   /** Che cosa fa ogni azione del piano, in una riga. */
   const COSA: [RegExp, string][] = [[/Ricalcola|Rigenera/, 'Rifà i giorni con quello che hai fatto'], [/Pausa|Nascondi/, 'Sparisce da Oggi finché non lo riprendi'], [/Riprendi|Mostra/, 'Torna in Oggi e nel calendario'], [/Libro/, 'Da dove studi'], [/Programma|copertura/, 'Che cosa è coperto e che cosa manca']];
   /** Le azioni sono quelle di vociPiano (menu «Gestisci»), una per blocco; «Elimina» sta sola, in fondo. Con più piani prima si sceglie quale. */
@@ -93,7 +93,7 @@ const RamiStudio = (() => {
     const schede = co.map((y): Blocco59 => ({ t: pulito(y.s.titolo), c: coloreMateria(m), s: 'Corso a schede', ok: y.fatto, stile: y.fatto ? 'fatto' : undefined, f: () => { UI.studioSub = y.s.k; disegna(); } }));
     if (fatti) return fatte.length ? { titolo: 'Fatti', c: coloreMateria(m), stato: nomeMateria(m) + ', ' + fatte.length + ' fatti', fila: true, blocchi: fatte.map(riga) } : null;
     return { titolo: nomeMateria(m), c: coloreMateria(m), stato: unisci(c[1] ? arg(c) : 'Solo ripassi', fuori(m)), barra: c[1] ? c : undefined, fila: true,
-      blocchi: [...fare.map(riga), ...schede, fatte.length > 2 && fare.length ? { t: fatte.length + ' argomenti fatti', ok: true, stile: 'fatto', f: apri('mf|' + m) } : null, ...(fatte.length > 2 && fare.length ? [] : fatte.map(riga))],
+      blocchi: [...fare.map(riga), ...schede, ...(fatte.length > 2 && fare.length ? [{ t: fatte.length + ' argomenti fatti', ok: true, stile: 'fatto', f: apri('mf|' + m) } as Blocco59] : fatte.map(riga))],
       piedi: co.length || Studio.pkStep().some(k => k.proprio) ? btn('Corsi a schede', intera('schede'), '', '.neutro') : null };
   }
 
@@ -123,7 +123,7 @@ const RamiStudio = (() => {
     const na = Appunti.tutti().length, nm = Stato.tutti<Rec>('mappa').filter(m => !m.deleted).length, l = materialiTutti(), lez = l?.filter(m => m.t === 'lez').length, soli = l?.filter(m => !m.u).length, app = () => vai('appunti'), nq = CreaQuiz.tutti().length;
     const np = AIGen.proposte().length;
     return { titolo: 'Materiali', stato: 'Tutto quello che hai creato', blocchi: [
-      appuntiCi() ? { capo: true, t: 'Appunti e mappe', s: na + nm ? unisci(na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')) : 'Scrivi il primo', f: app, menu: () => MenuLungo.sezione('appunti'), sotto: h('div.rm-due', null, btn('Apri', app, 'appunti'), btn('Nuovo', () => { app(); apriAppunto(); }, '', '.neutro')) } : null,
+      appuntiCi() ? { capo: true, t: 'Appunti e mappe', s: unisci(na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')) || 'Scrivi il primo', f: app, menu: () => MenuLungo.sezione('appunti'), sotto: h('div.rm-due', null, btn('Apri', app, 'appunti'), btn('Nuovo', () => { app(); apriAppunto(); }, '', '.neutro')) } : null,
       { ic: 'quiz', t: 'I miei quiz', s: nq ? plurale(nq, 'quiz', 'quiz') : 'Nessuno, per ora', f: () => CreaQuiz.elenco() },
       np ? { ic: 'ai', t: plurale(np, 'domanda', 'domande') + ' da approvare', s: 'Scritte dall’AI, non ancora usate', f: () => void AIGen.coda() } : null, { ic: 'carte', t: 'Mazzi', s: plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') },
       lez ? { ic: 'ai', t: 'Lezioni', s: plurale(lez, 'lezione', 'lezioni'), f: apri('t|lez') } : null, soli ? { ic: 'cartella', t: 'Senza argomento', s: plurale(soli, 'cosa', 'cose'), f: apri('t|') } : null,
