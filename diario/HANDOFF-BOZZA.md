@@ -4,7 +4,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 >
 > Storico completo fino al 18/12/2026 sera (1,1 MB, 7.000 righe, voci 1–157): `00 - HANDOFF-STORICO (fino al 18-12-2026).md`, stessa cartella. Si consulta per numero di voce, non si legge all'avvio.
 
-## 1. Stato (1/1/2027, 17:05Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
+## 1. Stato (1/1/2027, 17:00Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
 
 - **Ruoli** in `00 - RUOLI-SESSIONI.md`: A quiz e architettura, B coordinamento, C dati e piano, D verifica (sola lettura), E coda, Biblioteca e schizzi, F lezione e figure, G nuovo layout. **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
 - **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo (scrive solo B). `LEGGIMI.md` = regole; `TESTI-USCITA-QUIZ.md` = scritte da far approvare. Se è più recente di questo file, vale il diario.

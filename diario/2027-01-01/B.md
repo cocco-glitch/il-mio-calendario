@@ -146,3 +146,6 @@
 ## 17:01Z
 - UTENTE: «aggiornami sull'andamento delle varie cose… poi aggiorna diario e handoff».
 - B: HANDOFF-BOZZA.md riscritto (stato, lista, decisioni), 18.352 byte su 20.480. Copia su Drive subito dopo.
+
+## 17:01Z
+- 17:02Z B: testo definitivo; su Drive si crea il nuovo e poi si rinomina il vecchio, senza eliminare niente.
