@@ -92,3 +92,7 @@
 
 ## 15:43Z
 - 15:42Z F: prova a schermo, ipotesi smentita su «Condividi mazzo». Resta da provare «Nel tuo appunto», dopo l'11/01.
+
+## 15:44Z
+- 15:44Z F: N82 su lavoro/fix, b766095b; N125 su lavoro/n125-anteprime, 3503862e, messaggio riscritto «NON DIMOSTRATO». lavoro/n82-su-ricalcola punta a documenti vecchi, non usarlo.
+- I testi degli errori (d.ew) senza prova propria: già assegnati a D.
