@@ -22,3 +22,6 @@
 
 ## 17:27Z
 - 17:27Z G: 8127fab13 in locale, niente spinto. B rimette ordine fra messaggi incrociati; D decide il caso senza AI o senza libro.
+
+## 17:31Z
+- 17:31Z G: testi_rami rossa con la riga del 28/12 in archivio. B chiede all'utente.
