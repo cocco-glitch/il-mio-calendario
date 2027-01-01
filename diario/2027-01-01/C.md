@@ -112,3 +112,6 @@
 
 ## 15:38Z
 - 15:38Z C: l'ottavo commit di F resta fuori, senza prova e non riprodotto. Testa b72aa4e1 invariata.
+
+## 16:38Z
+- 16:38Z C: f4918f48, controlli con spinta in corso. N127 comincia dopo.
