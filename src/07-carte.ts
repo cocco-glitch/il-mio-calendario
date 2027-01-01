@@ -60,13 +60,15 @@ const Carte = (() => {
    *  è già stata tolta: si ritrova così anche la storia di chi è già ripartito da zero (i due pezzi si uniscono, solo se domanda e risposta sono identiche). `altri` = mazzi delle altre copie → righe
    *  che lì ci sono ancora. Vale la stessa risposta (stessaRisposta), con la stessa domanda o una corretta di poco; mai la storia di una carta che qui ha già la sua riga; con più candidate non si indovina. */
   function daCopie(idMazzo: string, lista: Riga[], altri: Map<string, Riga[]>): void {
-    const la: Carta[] = [], idl = idDi(idMazzo, lista), sua = (c: Riga, x: Riga) => c.r === x.r && norm(c.f) === norm(x.f);
-    Stato.rec.forEach(r => { const c = r as Carta, via = r.type === 'carta' && c.f && altri.get(c.mazzo); if (via && ['', '-r'].some(v => Stato.prendi('mem-cr-' + c.id + v)) && !ancora(c, via)) la.push(c); });
+    const la: Carta[] = [], mai: Carta[] = [], idl = idDi(idMazzo, lista), qui = new Map(lista.map((x, k) => [x.f, k])), sua = (c: Riga, x: Riga) => c.r === x.r && norm(c.f) === norm(x.f);
+    Stato.rec.forEach(r => { const c = r as Carta, via = r.type === 'carta' && c.f && altri.get(c.mazzo); if (!via) return; const l = ['', '-r'].some(v => Stato.prendi('mem-cr-' + c.id + v)) ? la : !c.deleted && lista[qui.get(c.f)!]?.r === c.r && mai; if (l && !ancora(c, via)) l.push(c); });
     if (la.length) lista.forEach((x, k) => {
       const a = Stato.prendi<Carta>(idl[k]), l = la.filter(c => sua(c, x) || stessaRisposta(c, x) && (domandaPiena(c) === domandaPiena(x) || riscritta(c.f, x.f)) && !lista.some(y => sua(c, y))), e = l.filter(c => sua(c, x)), c = (e.length ? e : l)[0];
       if (!a || !c || (e.length || l.length) > 1) return;
       eredita(c, a, !!e.length); la.splice(la.indexOf(c), 1);
     });
+    // N103 (1/1): mai ripassata qui, ma forse altrove: dice anche lei dov'è andata (`verso`), e il ripasso che arriva dopo la segue. Solo la stessa identica
+    for (const c of mai) { const a = Stato.prendi<Carta>(idl[qui.get(c.f)!]); if (a) eredita(c, a); }
   }
   /** Collega un mazzo a un microstep/sotto-step dal nome (es. "2.2.4 Calore" o "Chimica 2.2"). */
   function collega(nome: string, percorso = ''): { sub?: string; micro?: string } {
