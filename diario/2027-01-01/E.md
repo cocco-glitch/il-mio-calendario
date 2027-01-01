@@ -16,3 +16,6 @@
 
 ## 10:54Z
 - 10:53Z E: le frasi di Psychology vengono dall'edizione cnx.org, CC BY 4.0; la pagina ora dice le due edizioni (3ef4ce24, versione 1798800808-1d67). Nel repository nessuna frase. In coda: «Non c'entra» e «qui farai fatica», che la v2.1 aveva. Riposo.
+
+## 14:29Z
+- 14:29Z E: 4 su 4, controprova a «106» come atteso. E di nuovo a riposo.
