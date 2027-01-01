@@ -52,3 +52,6 @@
 
 ## 10:04Z
 - 10:04Z D: anticipo buono su N85. N109 sì. Aspetta l'hash di F.
+
+## 10:06Z
+- 10:06Z D: nessun pezzo di N79 o N82 nella versione di F. Prova già la copia simulata; F controlla elenchi e archivio novità.
