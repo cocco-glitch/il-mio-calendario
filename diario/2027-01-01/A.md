@@ -124,3 +124,6 @@
 
 ## 22:57Z
 - 22:56Z A: scala coi quiz importati, curata in locale. Ore allargate perse al ricalcolo: N141, prima i numeri e poi si decide.
+
+## 23:00Z
+- 23:00Z A: numeri e prototipo, tre rotture. B: aspetta; il caso dell'utente non è toccato.
