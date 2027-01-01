@@ -10,3 +10,6 @@
 
 ## 02:08Z
 - 02:08Z G: 2a0f40b5c in locale, aspetta la scelta dell'utente.
+
+## 09:58Z
+- 09:57Z G: in locale sopra la versione online. Aspetta la prova dell'utente.
