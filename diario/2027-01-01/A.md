@@ -16,3 +16,6 @@
 
 ## 03:36Z
 - 03:36Z A: W20 rossa su WebKit, app invariata. Si torna alla prova di E, già verde lì. Hash nuovo in arrivo.
+
+## 03:39Z
+- 03:39Z A: prova della chat uguale a quella di E, già verde su Safari. Pre-push in corso.
