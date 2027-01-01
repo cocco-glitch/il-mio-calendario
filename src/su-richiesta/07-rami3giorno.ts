@@ -3,7 +3,7 @@
 // Qui sta anche la risposta a «che faccio adesso?», una sola per tutte le schermate. Solo lettura: decidono Studio, StudiaOra e StudioNuovo.
 const RamiGiorno = (() => {
   const { apri, blocco } = RamiPezzi;
-  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, basso, perOra, indietro, pulito, se, dentro, trova, scala, cfr, data } = RamiVoci;
+  const { chiave, tutte, nomi, ripasso, minuti, unisci, materia, bVoce, basso, perOra, indietro, pulito, se, dentro, trova, scala, arriva, cfr, data } = RamiVoci;
   type V = { v: VocePiano; g: GiornoPiano; p: PkPiano };
   type Voce = VoceGiorno & { fatto?: boolean };
 
@@ -172,12 +172,13 @@ const RamiGiorno = (() => {
   }
   /** Fa partire quell'attività: apre il suo primo passo, e il timer con la durata scritta parte solo quando qualcosa si è aperto davvero. Se c'è solo da creare o da segnare
    *  la mostra in Studio, senza timer (D, 26/12: restava la Home col timer acceso). */
-  function parti(a: A, sa = typeof StudioNuovo !== 'undefined'): void {
+  function parti(a: A, sa = typeof StudioNuovo !== 'undefined' && typeof RamiArgomento !== 'undefined'): void {
     const x = a.x!, id = chiave(x); if (x.v.speciale) { apriVoceGiorno(x); return; }
     // senza il pezzo che conosce i materiali il primo passo sarebbe un altro: il primo tocco dava la prova a freddo, il secondo il quiz
-    if (!sa) { fino = Infinity; const via = () => { fino = 0; parti(a, true); }; caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(via, (e: Error) => { Registro.errore('vista', e); via(); }); return; }
-    const z = dentro(id), v = x.v as VocePianoAI; if (!z || /^(Crea|Nuovo|Vedi|Segna)/.test(z.verbo)) { inStudio(x); return; }
-    fino = Infinity; z.f();
+    if (!sa) { fino = Infinity; void arriva().then(() => { fino = 0; parti(a, true); }); return; }
+    const z = dentro(id), v = x.v as VocePianoAI, [t, f] = z && typeof RamiArgomento !== 'undefined' && se(() => RamiArgomento.passo(z), null) || [z?.verbo || '', z?.f];
+    if (!f || /^(Crea|Nuovo|Vedi|Segna)/.test(t)) { inStudio(x); return; }   // N92.d (1/1): l'ordine è quello della scala, uno solo
+    fino = Infinity; f();
     // la prova a freddo prima chiede: finché chiede si aspetta, dopo un «Annulla» solo 2 secondi
     const guarda = (n: number): void => { if (!cerca('.visore, .foglio-sfondo')) { const d = cerca('.dialogo-sfondo'); if (d || n) setTimeout(guarda, 200, d ? 10 : n - 1); else fino = 0; return; }
       fino = 0; if (partita === id && Timer.attivo()) return; partita = id; scelti = 0;

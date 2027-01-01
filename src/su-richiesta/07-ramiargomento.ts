@@ -2,7 +2,7 @@
 // La schermata di un argomento: una scala da L1 a L4 coi suoi strumenti, e un solo pulsante pieno, il primo gradino non finito. Sul telefono e in verticale è una schermata; in orizzontale sta accanto alla giornata.
 // Sola lettura: aprirla non scrive niente. «Fatto» lo decide la regola di «Ricalcola» (AdattaPiano.stato), una sola per tutta l'app.
 const RamiArgomento = (() => {
-  const { dentro, tutte, data, nomi, basso, unisci, minuti, materia, se } = RamiVoci, { apri } = RamiPezzi;
+  const { chiave, dentro, tutte, data, nomi, basso, unisci, minuti, materia, se } = RamiVoci, { apri } = RamiPezzi;
   type D = NonNullable<ReturnType<typeof dentro>>;
   /** Uno strumento. `ok` = niente da fare; `btn` = che cosa dice il pulsante quando tocca a lui; `cs` = la riga piccola in quel caso. */
   type Str = { ic: string; t: string; s: string; f?: () => void; /** che cosa fa il pulsante, se non è ciò che fa il tocco */ via?: () => void; va?: string; lieve?: boolean; ok?: boolean; btn?: string; cs?: string; due?: boolean; /** manca il libro o l'AI: non si può fare adesso, ma non è a posto */ serve?: boolean; menu?: () => (VoceLungo | null)[] };
@@ -33,7 +33,7 @@ const RamiArgomento = (() => {
   // ---------- Gli strumenti di ogni livello ----------
   const stat = (d: DomB) => { const s = Stato.prendi<StatQ>('sq-' + d.id); return s && !s.deleted && s.n ? s : null; };
   /** Più materiali dello stesso tipo: il tocco apre il loro elenco. Uno solo: si apre lui, e tenendolo premuto ha il suo menu. */
-  const apre = (z: D, k: TipoMat, l: Materiale[]) => l[1] ? { f: apri('m|' + k + '|' + RamiVoci.chiave(z.x)) } : { f: () => StudioNuovo.apri(l[0]), menu: () => StudioNuovo.menu(l[0]) };
+  const apre = (z: D, k: TipoMat, l: Materiale[]) => l[1] ? { f: apri('m|' + k + '|' + chiave(z.x)) } : { f: () => StudioNuovo.apri(l[0]), menu: () => StudioNuovo.menu(l[0]) };
   function lezione(z: D, l: Materiale[]): Str {
     const y = l.find(m => m.st === 2) || l[0], b = { ic: 'ai', t: 'Lezione' }, m = z.m!, g = m.v1.sorgenteRef?.pagine || [], crea = m.manca.lez[2], da = g[0], a = g[g.length - 1];
     if (y) return { ...b, s: maiuscola(y.sotto), ...apre(z, 'lez', l), via: () => StudioNuovo.apri(y), ok: y.st === 2, btn: /^parte 1 /.test(y.sotto) ? 'Apri la lezione' : 'Riprendi la lezione' };
@@ -71,25 +71,37 @@ const RamiArgomento = (() => {
   const solo = (...e: HTMLElement[]) => h('ul', null, h('li.rm-li.solo', null, h('ul', null, e)));
   const quando = (d: string) => { const n = giorniA(d); return Math.abs(n) > 300 ? fmt(daYmd(d), { day: 'numeric', month: 'short', year: 'numeric' }) : n > 1 && n < 7 ? fmt(daYmd(d), { weekday: 'long', day: 'numeric' }) : dataRelativa(daYmd(d)).toLowerCase(); };
 
+  /** I quattro livelli coi loro strumenti e il prossimo passo (`pros`): li leggono la scala e «Inizia», così l'ordine è uno solo. */
+  function gradi(z: D) {
+    const { x, fatto } = z, m = z.m!, v = x.v as VocePianoAI, p = x.p as PkPianoAI, rip = !!v.isRipassoFSRS;
+    const l = (t: TipoMat) => m.l.filter(y => y.t === t && !y.mappa), mp = m.l.filter(y => y.mappa), map = mp[0] && Stato.prendi<MappaRec>(mp[0].id), ff = fatti(p), liv = Pianificatore.livelliDi(p.vincoliAI, p.vincoliAI.livelloObiettivo || 4), si = (n: number) => (ff[v.uid + '~L' + n]?.quota || 0) >= 1;
+    const copre = (y: VocePianoAI, n: number) => y.livelloCognitivo! <= n && n <= (y.livelloFino || y.livelloCognitivo!) && !(n === 2 && y.senza2);
+    /** L'attività che copre il livello: questa, se no la prima da fare fra le altre. */
+    const mia = (n: number) => { if (!rip && copre(v, n)) return x; const q = tutte().filter(y => y.p.id === p.id && y.v.uid === v.uid && !y.v.isRipassoFSRS && copre(y.v as VocePianoAI, n)); return q.find(y => !Studio.stepFatto(y.v.k, y.p)) || q[q.length - 1]; };
+    const cm = z.mu ? () => apriMappa(z.mu!.m?.id, z.mu!.m ? undefined : z.mu!.o) : null, senza = !liv.includes(2);
+    const mappa: Str | null = mp[0] ? { ic: 'mappa', t: 'Mappa', s: mp[1] ? mp.length + ' da aprire' : plurale(map!.nodi.length, 'concetto', 'concetti'), lieve: true, ok: true, ...(mp[1] ? { f: apri('m|map|' + chiave(x)) } : { f: () => StudioNuovo.apri(mp[0]), menu: () => StudioNuovo.menu(mp[0]) }) }
+      : cm && !senza && si(1) && !si(2) ? { ic: 'mappa', t: 'Mappa', s: 'Facoltativa', f: cm, va: 'Crea', lieve: true, ok: true } : null;
+    const LIV = ([[freddo(z), lezione(z, l('lez'))], [appunto(z, l('app')), senza && !l('carte')[0] ? null : carte(z, l('carte')), mappa], [quiz(z, l('quiz'), 3, mia(3)?.v)],
+      [quiz(z, l('quiz'), 4, mia(4)?.v), map && map.nodi.length > 2 ? { ic: 'matita', t: 'Ricostruisci la mappa', s: 'A memoria', f: () => apriMappa(map.id, { ricostruisci: true }), lieve: true, ok: true } : null]] as (Str | null)[][]).map(y => y.filter(Boolean) as Str[]);
+    // il primo gradino non finito fra quelli di questa attività; se non ne resta, ciò che è in scadenza
+    const gradini = rip ? [] : [1, 2, 3, 4].filter(n => liv.includes(n) && copre(v, n)), cerca = (q: (y: Str) => boolean | undefined, f: (n: number) => boolean) => gradini.filter(f).flatMap(n => LIV[n - 1]).find(q);
+    const pros = !fatto && (cerca(y => !y.ok && !y.serve, n => !si(n)) || cerca(y => y.serve, n => !si(n))) || cerca(y => y.due, () => true);
+    return { LIV, liv, si, mia, pros };
+  }
+  /** N92.d: che cosa apre «Inizia», col testo del pulsante della scala. null = lì la scala non decide (ripassi, corsi, libro o AI che mancano): vale il primo passo di prima. */
+  function passo(z: D): [string, () => void] | null {
+    if (!z.m || z.x.v.isRipassoFSRS) return null; const y = gradi(z).pros;
+    return !y ? ['Segna fatto', z.vedi] : y.serve ? null : [y.btn!, y.via || y.f!];
+  }
+
   function scala(id: string, lato: boolean): HTMLElement {
     if (!document.getElementById('rm-stili-a')) document.head.append(h('style', { id: 'rm-stili-a' }, STILI)); RamiGiorno.stili();
-    const z = dentro(id)!, { x, m, az, corto, fatto } = z, v = x.v as VocePianoAI, rip = !!v.isRipassoFSRS, L = v.livelloCognitivo || 0, F = v.livelloFino || L, p = x.p as PkPianoAI, usati: string[] = [], corpo: Figlio[] = [], d = data(x);
+    const z = dentro(id)!, { x, m, az, corto, fatto } = z, v = x.v as VocePianoAI, rip = !!v.isRipassoFSRS, usati: string[] = [], corpo: Figlio[] = [], d = data(x);
     const altra = (re: RegExp, ic: string, t: string): VoceTendina | null => { const a = az.find(y => re.test(y.t)); if (a) usati.push(a.t); return a ? { testo: t || corto(a.t), azione: a.f } : null; };
     const primo = !m || rip ? capo(rip ? 'quiz' : az[0]?.ic || 'studio', z.ct, /^Ripassa \d+ domand/.test(z.ct) ? 'Prima quelle che stai per dimenticare' : z.cs, /^(Ripassa|Rifai) /.test(z.ct) ? 'Inizia' : z.verbo, z.f) : null;
     if (m) {
       if (primo) corpo.push(solo(primo));
-      const l = (t: TipoMat) => m.l.filter(y => y.t === t && !y.mappa), mp = m.l.filter(y => y.mappa), map = mp[0] && Stato.prendi<MappaRec>(mp[0].id), ff = fatti(p), liv = Pianificatore.livelliDi(p.vincoliAI, p.vincoliAI.livelloObiettivo || 4), si = (n: number) => (ff[v.uid + '~L' + n]?.quota || 0) >= 1;
-      const voci = tutte().filter(y => y.p.id === x.p.id && y.v.uid === v.uid && !y.v.isRipassoFSRS), copre = (y: VocePianoAI, n: number) => y.livelloCognitivo! <= n && n <= (y.livelloFino || y.livelloCognitivo!) && !(n === 2 && y.senza2);
-      /** L'attività che copre il livello: questa, se no la prima da fare fra le altre. */
-      const mia = (n: number) => { if (!rip && copre(v, n)) return x; const q = voci.filter(y => copre(y.v as VocePianoAI, n)); return q.find(y => !Studio.stepFatto(y.v.k, y.p)) || q[q.length - 1]; };
-      const cm = z.mu ? () => apriMappa(z.mu!.m?.id, z.mu!.m ? undefined : z.mu!.o) : null, senza = !liv.includes(2);
-      const mappa: Str | null = mp[0] ? { ic: 'mappa', t: 'Mappa', s: mp[1] ? mp.length + ' da aprire' : plurale(map!.nodi.length, 'concetto', 'concetti'), lieve: true, ok: true, ...(mp[1] ? { f: apri('m|map|' + id) } : { f: () => StudioNuovo.apri(mp[0]), menu: () => StudioNuovo.menu(mp[0]) }) }
-        : cm && !senza && si(1) && !si(2) ? { ic: 'mappa', t: 'Mappa', s: 'Facoltativa', f: cm, va: 'Crea', lieve: true, ok: true } : null;
-      const LIV = ([[freddo(z), lezione(z, l('lez'))], [appunto(z, l('app')), senza && !l('carte')[0] ? null : carte(z, l('carte')), mappa], [quiz(z, l('quiz'), 3, mia(3)?.v)],
-        [quiz(z, l('quiz'), 4, mia(4)?.v), map && map.nodi.length > 2 ? { ic: 'matita', t: 'Ricostruisci la mappa', s: 'A memoria', f: () => apriMappa(map.id, { ricostruisci: true }), lieve: true, ok: true } : null]] as (Str | null)[][]).map(y => y.filter(Boolean) as Str[]);
-      // il primo gradino non finito fra quelli di questa attività; se non ne resta, ciò che è in scadenza
-      const gradini = rip ? [] : [1, 2, 3, 4].filter(n => liv.includes(n) && copre(v, n)), cerca = (q: (y: Str) => boolean | undefined, f: (n: number) => boolean) => gradini.filter(f).flatMap(n => LIV[n - 1]).find(q);
-      const pros = !fatto && (cerca(y => !y.ok && !y.serve, n => !si(n)) || cerca(y => y.serve, n => !si(n))) || cerca(y => y.due, () => true), usa = LIV.flat();
+      const { LIV, liv, si, mia, pros } = gradi(z), usa = LIV.flat();
       if (usa.some(y => y.t === 'Mappa')) usati.push('Mappa dell’unità', 'Costruisci la mappa'); if (usa.some(y => y.t === 'Prova a freddo')) usati.push('Prova a freddo');
       corpo.push(h('ol', null, LIV.map((y, i) => { const n = i + 1, fac = !liv.includes(n), ok = si(n), qui = !!pros && y.includes(pros), g = mia(n), q = fac ? 'Facoltativo' : g && g !== x && data(g) !== d && !(data(g) > ymd(oggi()) && Studio.stepFatto(g.v.k, g.p)) ? quando(data(g)) : '';
         return h('li.rm-li' + (ok ? '.si' : '') + (qui ? '.qui' : '') + (fac ? '.fac' : ''), { 'data-l': String(n), 'aria-current': qui ? 'step' : null }, h('i.rm-no', { 'aria-hidden': 'true' }, ok ? segnoSpunta() : null), h('h3', null, h('b', null, 'L' + n), ' ', h('span', null, NOMI[n]), ok ? h('span.solo-lettori', null, ', fatto') : null, q ? h('em', null, q) : null),
@@ -102,5 +114,5 @@ const RamiArgomento = (() => {
     return h('div.rm-sc', { 'data-v': id, style: { '--c': coloreChiave(v.k) } }, lato ? h('h2', null, z.t) : null,
       h('div.rm-st', null, h('span', null, unisci(rip && nomi(x)[1], minuti(v.min), materia(x), d !== ymd(oggi()) && quando(d), fatto && 'fatto', !m && basso(nomi(x)[1]))), tendina('⋯', () => [...base, ...resto].filter(Boolean) as VoceTendina[], 'Altre azioni: ' + z.t)), corpo);
   }
-  return { scala };
+  return { scala, passo };
 })();

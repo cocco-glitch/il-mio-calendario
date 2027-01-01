@@ -98,18 +98,21 @@ const RamiVoci = (() => {
       crea ? { t: k === 'map' ? 'Nuova mappa' : k === 'app' ? 'Nuovo appunto' : k === 'lez' ? 'Crea una lezione' : k === 'quiz' ? 'Crea un quiz' : 'Scrivi una carta', ic: 'piu', stile: 'tratteggio', f: crea } : null] };
   }
   /** 31/12 (N92): la schermata di un argomento è la scala da L1 a L4, in un pezzo suo (07-ramiargomento.ts). Con lei arrivano i materiali e i conti di «Ricalcola», che dicono che cosa è fatto: se quelli mancano la scala si vede lo stesso. */
-  let ferma = '', presa = false;
+  let ferma = '', presa: Promise<void> | null = null;
   function pronta(): boolean {
-    if (typeof RamiArgomento !== 'undefined' || ferma) return !ferma; if (presa) return false; presa = true;
+    if (typeof RamiArgomento !== 'undefined' || ferma) return !ferma; void arriva(); return false;
+  }
+  /** Chiede il pezzo della scala, una volta sola; finisce sempre, arrivato o no. La usa anche «Inizia», che ne legge il primo passo. */
+  function arriva(): Promise<void> {
+    if (typeof RamiArgomento !== 'undefined' || presa) return presa || Promise.resolve();
     const c = (f: string, q: () => boolean) => caricaChunk(f, q).catch(e => { Registro.errore('vista', e); });
-    Promise.all([c('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined'), c('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'), c('piano-crea.js', () => typeof ContiRicalcolo !== 'undefined')])
-      .then(() => caricaChunk('argomento-rami.js', () => typeof RamiArgomento !== 'undefined')).catch((e: Error) => { ferma = e.message; }).then(() => { presa = false; disegnaDaDati(); });
-    return false;
+    return presa = Promise.all([c('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined'), c('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'), c('piano-crea.js', () => typeof ContiRicalcolo !== 'undefined')])
+      .then(() => caricaChunk('argomento-rami.js', () => typeof RamiArgomento !== 'undefined')).then(() => { ferma = ''; }, (e: Error) => { ferma = e.message; }).then(() => { presa = null; disegnaDaDati(); });
   }
   /** La scala, o ciò che si vede mentre arriva. `lato`: accanto alla giornata, col titolo dentro. */
   const scala = (id: string, lato = false): Figlio => pronta() && typeof RamiArgomento !== 'undefined' ? RamiArgomento.scala(id, lato) : h('section.card', null, ferma ? vuoto('Controlla la connessione.', 'Non si è caricato', ['Riprova', () => { ferma = ''; disegna(); }]) : scheletro('Carico'));
   function livArgomento(id: string): Livello59 | null { const x = trova(id); return x && !x.v.speciale ? { titolo: nomi(x)[0], c: coloreChiave(x.v.k), blocchi: [], corpo: scala(id) } : null; }
   /** Il livello di un ramo che comincia da una voce; null se il ramo non è di qui o la voce non c'è più. */
   const livello = (id: string): Livello59 | null => id.startsWith('v|') ? livArgomento(id) : id.startsWith('m|') ? livMat(id.slice(2)) : id === 'ripassi' ? livRipassi() : id === 'indietro' ? livIndietro() : null;
-  return { pulito, se, rigaT, chiave, tutte, nomi, ripasso, basso, minuti, unisci, materia, trova, scala, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
+  return { pulito, se, rigaT, chiave, tutte, nomi, ripasso, basso, minuti, unisci, materia, trova, scala, arriva, bVoce, perOra, cfr, data, indietro, ripassi, dentro, livello };
 })();
