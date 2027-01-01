@@ -83,3 +83,6 @@
 ## 12:03Z
 - 12:02Z D: prove perse nei tagli 3.358 → 176 con 4c22e00b (194 con la versione di prima). Restano pulsanti, scelta a mano e guasti.
 - N82: F sostituisce l'asserzione commentata con una che non dipende da N79.
+
+## 12:04Z
+- 12:04Z D: 5-HT_2A a metà. B: 4 casi accettati, il resto torna a F.
