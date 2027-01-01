@@ -140,3 +140,6 @@
 
 ## 19:51Z
 - 19:51Z F: 57 s invece di 3m10; la causa supposta da B era quella sbagliata, l'ha trovata il profilatore.
+
+## 19:56Z
+- 19:57Z F: pagina aggiornata; aspetta D per le categorie. Patch degli otto commit chiesta da B.
