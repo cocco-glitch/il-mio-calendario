@@ -28,3 +28,6 @@
 
 ## 04:26Z
 - 04:26Z A: fd8dafa9. Esce con l'unione sopra «Scegli tu gli argomenti».
+
+## 04:42Z
+- 04:42Z A: in locale. Se «Scegli tu gli argomenti» tarda oltre le 17:00Z, esce da sola.
