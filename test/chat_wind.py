@@ -10,7 +10,7 @@
 - W19 (27/12, R73, scena di D) una finestra ferma mentre di là esce UNO ed entra DUE: appena si sblocca non cancella le chat di DUE e non gli lascia le sue. Chi usa l'app senza account salva e vede le sue, come prima (W1).
 - W21-W22 (01/01) l'account sparisce, o i dati si cancellano, a salvataggio già cominciato: la chat non resta, né firmata né senza firma.
 - W20 (27/12, condizione di B) dopo «Esci e cancella» nessuna chat torna né resta sul disco, nemmeno da una finestra ferma che salva appena si sblocca."""
-import functools, threading
+import functools, os, threading
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa, attendi_async
 from comune_account import Caso, FERMO, srv as srv2
@@ -118,46 +118,60 @@ with sync_playwright() as p:
     c = contesto(); g = apri(c); entrato(g, 'uno@example.com'); g.evaluate(SALVA, ['Di prima', 2, 8])
     g.evaluate("() => { const o = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { if (this.name === 'imc-chat') { localStorage.setItem('imc-email', '\"\"'); localStorage.removeItem('imc-accLocale'); window.__meta = 1; } return o.apply(this, a); }; }")
     r = g.evaluate(SALVA, ['Segreta di UNO', 2, 14]); n = g.evaluate(CRUDO); ok(g.evaluate('() => __meta') == 1 and r == [True, ''] and n == ['Di prima'], 'W21 l’account sparisce a metà del salvataggio: la chat non si salva senza firma e non toglie le altre', [r, n]); c.close()
-    # W19 ferma mentre di là UNO esce cancellando, entra DUE e scrive a Wind; appena si sblocca, prima di sentire le altre, salva e cancella tutto
-    s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
-    for _ in range(6):
-        if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
-        s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
-    d.evaluate(CARICA); s.a.evaluate("() => { window.__prima = 1; }")
-    d.evaluate("() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 9000); window.name = 'sveglia ' + Drive.stato.email; void ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }); void ChatWind.cancella(); }, 0); }")
-    s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a); s.entra('due'); s.a.evaluate(CARICA); s.a.evaluate(SALVA, ['Di DUE', 2, 6]); prima = d.evaluate('() => 1') and s.a.evaluate(CRUDO)
-    r = attesa(d.wait_for_function, "() => window.name.startsWith('sveglia')", timeout=15000); s.pronta(d); n = [d.evaluate('() => window.name'), s.a.evaluate(ELENCO), s.a.evaluate(CRUDO)]
-    ok(r and n[0] == 'sveglia uno@example.com' and n[1] == ['Di DUE'] and 'Segreta di UNO' not in n[1], 'W19 finestra ferma 9 s, poi salva e «Cancella tutte»: la chat di DUE resta, quella di UNO DUE non la vede', [prima, n])
-    ok(s.a.evaluate(CRUDO) == ['Di DUE'], 'W19 e nell’archivio non resta niente di UNO', s.a.evaluate(CRUDO)); ok(not s.errori, 'W19 nessun errore di pagina', s.errori[:2]); s.c.close()
-    # W20 la stessa finestra ferma salva e basta, senza cancellare: dopo «Esci e cancella» quella chat non resta nemmeno sul disco, e UNO rientrando non la ritrova
-    s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
-    for _ in range(6):
-        if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
-        s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
-    d.evaluate(CARICA); s.a.evaluate("() => { window.__prima = 1; }")
-    d.evaluate("() => { setTimeout(async () => { const t = Date.now(); while (Date.now() - t < 6000); await ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }); window.name = 'salvata'; }, 0); }")
-    s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)
-    r = attesa(d.wait_for_function, "() => window.name === 'salvata'", timeout=15000); n = s.a.evaluate(CRUDO); s.pronta(d); s.entra('uno'); s.a.evaluate(CARICA); n1 = s.a.evaluate(ELENCO)
-    ok(r and not n and not n1, 'W20 finestra ferma 6 s, poi salva: dopo «Esci e cancella» la chat non resta sul disco e non torna a UNO', [r, n, n1]); s.c.close()
-    # W22 (01/01) ferma nel punto peggiore: epoca già letta, transazione delle chat non ancora aperta. Di là si cambia l'epoca e si svuota l'archivio; qui, sbloccandosi, scriveva: 9 volte su 10 la chat restava sul disco finché non si apriva Wind
-    # L'ordine lo dà un segnale: la finestra è ferma su una richiesta sincrona, a cui si risponde quando di là le chat sono svuotate (i 7 s fissi erano un tempo, non un ordine). «Di prima» c'è perché su WebKit, se
-    # l'archivio nasce in quell'istante, nessun altro lo può aprire finché la finestra non si sblocca: lì l'ordine cattivo non esiste (7 su 7, a 7 e a 12 s; con l'archivio già nato 5 su 5 di là si svuota prima)
-    svuotate = threading.Event(); base = srv2.RequestHandlerClass
-    class Segnale(base.func):
-        def do_GET(q):
-            if q.path not in ('/__ferma', '/__svuotate'): return super().do_GET()
-            if q.path == '/__svuotate': svuotate.set()
-            t = b'svuotate' if svuotate.wait(20) else b'mai svuotate in 20 s'; q.send_response(200); q.send_header('Content-Length', str(len(t))); q.end_headers(); q.wfile.write(t)
-    srv2.RequestHandlerClass = functools.partial(Segnale, **base.keywords)
+    # Il banco di W19, W20 e W22 (N104, 01/01): l'ordine lo danno i segnali, non i secondi. La finestra è ferma su una richiesta sincrona (/__ferma), a cui si risponde quando scatta `via`. Appena sveglia l'app la ricarica,
+    # e a volte lo faceva a salvataggio non finito (rosso finto 1 su 30, oppure difetto non visto): il server trattiene la pagina nuova finché non scatta `libera`, cioè a salvataggio finito. Poi si tocca solo la pagina nuova:
+    # su quella che se ne sta andando WebKit cade («Execution context was destroyed»). Se una pagina si blocca non scattano nemmeno i limiti di Playwright: dopo 120 s il guardiano dice quale prova è e chiude.
+    base = srv2.RequestHandlerClass
+    def banco(nome, secondi=120):
+        via, libera = threading.Event(), threading.Event()
+        class Segnali(base.func):
+            def do_GET(q):
+                if q.path == '/__svuotate': via.set()
+                if q.path.startswith('/index.html') and via.is_set(): libera.wait(20)
+                if q.path not in ('/__ferma', '/__svuotate'): return super().do_GET()
+                t = b'via' if via.wait(40) else b'nessun segnale in 40 s'; q.send_response(200); q.send_header('Content-Length', str(len(t))); q.end_headers(); q.wfile.write(t)
+        srv2.RequestHandlerClass = functools.partial(Segnali, **base.keywords)
+        def appesa(): print(' FAIL %s è rimasta appesa per %d s: una pagina non risponde più' % (nome, secondi), flush=True); os._exit(1)
+        t = threading.Timer(secondi, appesa); t.daemon = True; t.start(); return via, libera, t
     SINCRONA = "window.__sincrona = u => { const x = new XMLHttpRequest(); x.open('GET', u, false); x.send(); return x.responseText; };"
-    s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
+    FERMATI = "window.__ferma = 1; " + SINCRONA + " const fermati = () => { localStorage.ferma = 1; sessionStorage.sveglia = __sincrona('/__ferma'); }, chat = () => ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }), fine = () => { sessionStorage.salvata = 1; };"
+    # di là si ascolta dalla nascita della transazione, cioè prima dell'app: dopo, a volte la ricarica era già partita e la richiesta non arrivava mai (pagina appesa, circa 1 su 90)
+    SEGNALA = "window.__prima = 1; " + SINCRONA + " const o = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const t = o.apply(this, a); if (this.name === 'imc-chat' && t.mode === 'readwrite') t.addEventListener('complete', () => { __sincrona('/__svuotate'); }); return t; };"
+    def ripartite(s, d, libera):
+        """Il salvataggio di `d` è finito: si lasciano passare le pagine nuove e si aspetta che ci siano, in tutte e due. Restituisce [risposta del segnale, salvataggio finito, d ricaricata]."""
+        f = attesa(d.wait_for_function, '() => sessionStorage.salvata', timeout=50000); libera.set()
+        for q in (s.a, d): r = attesa(q.wait_for_function, "() => !window.__prima && !window.__ferma && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(q); q.wait_for_function(FERMO, timeout=20000)
+        return [d.evaluate('() => sessionStorage.sveglia'), f, r]
+    BENE = ['via', True, True]
+    # W19 ferma mentre di là UNO esce cancellando, entra DUE e scrive a Wind; appena si sblocca, prima di sentire le altre, salva e cancella tutto
+    via, libera, t = banco('W19'); s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
     for _ in range(6):
         if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
         s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
-    d.evaluate(CARICA); d.evaluate(SALVA, ['Di prima', 2, 8]); c0 = d.evaluate(CRUDO); s.a.evaluate("() => { " + SINCRONA + " window.__prima = 1; const c = IDBObjectStore.prototype.clear; IDBObjectStore.prototype.clear = function () { if (this.transaction.db.name === 'imc-chat') this.transaction.addEventListener('complete', () => { __sincrona('/__svuotate'); }); return c.call(this); }; }")
-    d.evaluate("() => { " + SINCRONA + " const o = IDBDatabase.prototype.transaction; let una = 1; IDBDatabase.prototype.transaction = function (...a) { if (this.name === 'imc-chat' && una) { una = 0; localStorage.ferma = 1; sessionStorage.sveglia = __sincrona('/__ferma'); } return o.apply(this, a); }; setTimeout(() => { void ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }); }, 0); }")
-    s.a.wait_for_function('() => localStorage.ferma'); s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)
-    r = attesa(d.wait_for_function, '() => sessionStorage.sveglia', timeout=25000); s.pronta(d); d.wait_for_function(FERMO, timeout=20000); d.evaluate("() => new Promise(r => setTimeout(r, 1500))"); z = d.evaluate('() => sessionStorage.sveglia'); n = s.a.evaluate(CRUDO)
-    ok(r and c0 == ['Di prima'] and z == 'svuotate', 'W22 di là le chat sono state svuotate mentre questa finestra era ferma', [r, c0, z]); ok(not n, 'W22 ferma con l’epoca già letta, poi scrive: dopo «Esci e cancella» sul disco non resta niente', n); ok(not s.errori, 'W22 nessun errore di pagina', s.errori[:2]); s.c.close()
+    d.evaluate(CARICA); s.a.evaluate("() => { window.__prima = 1; }")
+    d.evaluate("() => { " + FERMATI + " setTimeout(() => { fermati(); window.name = 'sveglia ' + Drive.stato.email; void Promise.allSettled([chat(), ChatWind.cancella()]).then(fine); }, 0); }")
+    s.a.wait_for_function('() => localStorage.ferma'); s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a); s.entra('due'); s.a.evaluate(CARICA); s.a.evaluate(SALVA, ['Di DUE', 2, 6]); prima = s.a.evaluate(CRUDO)
+    via.set(); r = ripartite(s, d, libera); s.a.evaluate(CARICA); n = [d.evaluate('() => window.name'), s.a.evaluate(ELENCO), s.a.evaluate(CRUDO)]
+    ok(r == BENE and prima == ['Di DUE'] and n[0] == 'sveglia uno@example.com' and n[1] == ['Di DUE'], 'W19 finestra ferma, poi salva e «Cancella tutte»: la chat di DUE resta, quella di UNO DUE non la vede', [r, prima, n])
+    ok(n[2] == ['Di DUE'], 'W19 e nell’archivio non resta niente di UNO', n[2]); ok(not s.errori, 'W19 nessun errore di pagina', s.errori[:2]); s.c.close(); t.cancel()
+    # W20 la stessa finestra ferma salva e basta, senza cancellare: dopo «Esci e cancella» quella chat non resta nemmeno sul disco, e UNO rientrando non la ritrova
+    via, libera, t = banco('W20'); s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
+    for _ in range(6):
+        if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
+        s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+    d.evaluate(CARICA); d.evaluate(SALVA, ['Di prima', 2, 8]); c0 = d.evaluate(CRUDO); s.a.evaluate("() => { " + SEGNALA + " }")
+    d.evaluate("() => { " + FERMATI + " setTimeout(() => { fermati(); void chat().finally(fine); }, 0); }")
+    s.a.wait_for_function('() => localStorage.ferma'); s.a.evaluate("() => { void Privacy.esci(true); }"); r = ripartite(s, d, libera); n = s.a.evaluate(CRUDO); s.entra('uno'); s.a.evaluate(CARICA); n1 = s.a.evaluate(ELENCO)
+    ok(r == BENE and c0 == ['Di prima'] and not n and not n1, 'W20 finestra ferma, poi salva: dopo «Esci e cancella» la chat non resta sul disco e non torna a UNO', [r, c0, n, n1]); s.c.close(); t.cancel()
+    # W22 (01/01) ferma nel punto peggiore: epoca già letta, transazione delle chat non ancora aperta. Di là si cambia l'epoca e si svuota l'archivio; qui, sbloccandosi, scriveva: 9 volte su 10 la chat restava sul disco finché non si apriva Wind
+    # «Di prima» c'è perché su WebKit, se l'archivio nasce in quell'istante, nessun altro lo può aprire finché la finestra non si sblocca: lì l'ordine cattivo non esiste (7 su 7, a 7 e a 12 s; con l'archivio già nato 5 su 5 di là si svuota prima)
+    via, libera, t = banco('W22'); s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
+    for _ in range(6):
+        if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
+        s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
+    d.evaluate(CARICA); d.evaluate(SALVA, ['Di prima', 2, 8]); c0 = d.evaluate(CRUDO); s.a.evaluate("() => { " + SEGNALA + " }")
+    d.evaluate("() => { " + FERMATI + " const o = IDBDatabase.prototype.transaction; let una = 1; IDBDatabase.prototype.transaction = function (...a) { if (this.name === 'imc-chat' && una) { una = 0; fermati(); } return o.apply(this, a); }; setTimeout(() => { void chat().finally(fine); }, 0); }")
+    s.a.wait_for_function('() => localStorage.ferma'); s.a.evaluate("() => { void Privacy.esci(true); }"); r = ripartite(s, d, libera); n = s.a.evaluate(CRUDO)
+    ok(r == BENE and c0 == ['Di prima'], 'W22 di là le chat sono state svuotate mentre questa finestra era ferma, e il salvataggio è arrivato in fondo', [r, c0]); ok(not n, 'W22 ferma con l’epoca già letta, poi scrive: dopo «Esci e cancella» sul disco non resta niente', n); ok(not s.errori, 'W22 nessun errore di pagina', s.errori[:2]); s.c.close(); t.cancel()
     b.close()
 srv2.shutdown(); srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI: %d %s' % (len(err), err)); raise SystemExit(1 if err else 0)
