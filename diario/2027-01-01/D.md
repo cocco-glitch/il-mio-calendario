@@ -188,3 +188,6 @@
 
 ## 18:27Z
 - 18:27Z D: 126 legami non bastano, ne servono 200 da almeno 10 libri; banco della scala collaudato sul rosso atteso.
+
+## 19:17Z
+- 19:16Z D: 127 su 540 nei piani stretti, già online da prima. B chiede la cura ad A.
