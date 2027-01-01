@@ -70,3 +70,6 @@
 
 ## 11:13Z
 - 11:13Z D su 4c22e00b: la pretesa cambiata in tagli_simulazione è una correzione. Misure dopo le figure.
+
+## 11:42Z
+- 11:42Z D: sì se la CI finisce verde. Ora misura i tempi di «Ricalcola».
