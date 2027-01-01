@@ -13,3 +13,6 @@
 
 ## 00:55Z
 - 00:54Z C: seme 918273, storie 1-300, due varianti della cura. B: si sceglie su quelle e si conferma su storie mai viste.
+
+## 01:13Z
+- 01:13Z C: pre-push rosso per un elenco di prova, app invariata. Rilanciato su e1de0aac.
