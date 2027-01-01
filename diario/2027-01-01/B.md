@@ -227,3 +227,6 @@
 
 ## 20:18Z
 - 20:20Z B: nella copia ci sono 9 commit (gli altri due toccano solo i dati dei libri, fuori apposta: da confermare con F) e i libri esclusi sono solo nominati.
+
+## 20:48Z
+- 20:48Z G: 2bcf17f7, pre-push verde. CI 53197538868. Uscita preparata, parte solo con test verdi e sì di D.
