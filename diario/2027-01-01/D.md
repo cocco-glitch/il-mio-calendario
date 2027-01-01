@@ -58,3 +58,6 @@
 
 ## 10:11Z
 - 10:11Z D: piani e schermata identici 120 su 120 rispetto alla versione online. Prove sulle figure partite sulla copia simulata.
+
+## 10:35Z
+- 10:36Z bf824862, confermate da B: 2 piani mediana entro +25% e mai oltre 4,0 s; 5 piani mediana entro +25% e massimo entro +10% di quello online nello stesso giro.
