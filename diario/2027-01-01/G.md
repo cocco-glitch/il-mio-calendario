@@ -43,3 +43,6 @@
 
 ## 18:22Z
 - 18:22Z G: pre-push caduto su una regola delle prove, corretto, ripartito. Menu a 10 voci tutte raggiungibili; proposta N131 per tornare a 6-7.
+
+## 19:02Z
+- 19:02Z G: 226 prove su 232 verdi, GitHub verso le 19:25Z. Il ritardo viene dal numero di prove, non da un blocco.
