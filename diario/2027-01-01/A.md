@@ -19,3 +19,6 @@
 
 ## 03:39Z
 - 03:39Z A: prova della chat uguale a quella di E, già verde su Safari. Pre-push in corso.
+
+## 03:44Z
+- 03:44Z A: N103 in locale, non esce col candidato di stamattina.
