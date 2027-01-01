@@ -173,3 +173,6 @@
 
 ## 17:28Z
 - 17:28Z D: da provare prima del pre-push; se è vero la scala non esce finché non è corretto.
+
+## 17:29Z
+- 17:29Z D: letto il codice fino in fondo, online il difetto non c'è; nella scala lo spreco è improbabile, da provare in tre casi.
