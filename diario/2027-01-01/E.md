@@ -63,3 +63,6 @@
 
 ## 21:24Z
 - 21:24Z E: due cause dello scivolamento, curate. N140: un lavoro annullato può ripartire dal foglio vecchio.
+
+## 21:33Z
+- 21:33Z E: il difetto online segnalato alle 21:24Z non esiste coi tocchi veri. B lo corregge con l'utente.
