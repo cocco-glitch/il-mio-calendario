@@ -75,3 +75,6 @@
   5. «Il file su Drive non è un PDF leggibile.»
   6. NOVITÀ «Se la memoria è piena e una lezione audio non si salva, l'app non la butta più senza chiedere: la trovi ancora lì, con «Scarica».»
   7. NOVITÀ «Se una modifica non si salva, l'avviso ora dice di non chiudere l'app.»
+- 1/1 08:35Z, N96 (C), decisi da B, DA CONFERMARE prima della messa online:
+  - NOVITÀ: «"Ricalcola": con i tagli restano più simulazioni e revisioni. Nella tendina "Simulazioni e revisioni" leggi quali sono più corte o senza posto.»
+  - Guida: «"Simulazioni e revisioni" dice quali sono più corte o senza posto.» al posto di «Se un taglio toglie una simulazione, lo dice.»

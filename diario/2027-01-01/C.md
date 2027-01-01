@@ -49,3 +49,6 @@
 
 ## 05:52Z
 - 05:51Z C: versione finale. Ora l'unione di A.
+
+## 08:35Z
+- 08:35Z C: N96 e N109 pronte. Due testi decisi da B, da confermare all'utente.
