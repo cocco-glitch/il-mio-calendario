@@ -141,3 +141,7 @@
 
 ## 15:17Z
 - 15:17Z D: 8 prove su 8 verdi sui file pubblicati. Aspetta l'hash delle formule.
+
+## 15:25Z
+- 15:24Z D: 9dc6eb0c…, 056fdf1a…, 6a28bffd…, b3e0dced…, prima di vedere il codice.
+- D consigliava l'ordine di esecuzione; resta la scelta dell'utente, per materia. Nuova soglia: «Adesso» e «Il prossimo» devono dire sempre il vero.
