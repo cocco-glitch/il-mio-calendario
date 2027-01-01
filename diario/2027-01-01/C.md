@@ -16,3 +16,6 @@
 
 ## 01:13Z
 - 01:13Z C: pre-push rosso per un elenco di prova, app invariata. Rilanciato su e1de0aac.
+
+## 01:37Z
+- 01:37Z C: pre-push verde. CI lanciata, D giudica questo hash, A e G uniscono in locale lì sopra.
