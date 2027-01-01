@@ -50,7 +50,7 @@ const RamiGiorno = (() => {
     addEventListener('click', e => { if ((e.target as Element).closest?.('.tabbar button:not(.rm-wind)')) azzera(); }, true);
     matchMedia(LARGO).addEventListener('change', gira);
     // la scala accanto alla giornata parte all'altezza di ciò che si vede (segui); risalendo oltre il suo inizio viene su anche lei, così la colonna non resta vuota
-    addEventListener('scroll', e => { const l = S.y && (e.target as Element).tagName === 'MAIN' && cerca('.rm-lg > .rm-lato'); if (l) { const y = sopra(l); if (y < S.y) l.style.marginTop = (S.y = y) + 'px'; } }, { capture: true, passive: true });
+    addEventListener('scroll', e => { if ((e.target as Element).tagName === 'MAIN') sali(); }, { capture: true, passive: true });
   };
 
   // ---------- L'anello di un giorno ----------
@@ -214,6 +214,8 @@ const RamiGiorno = (() => {
   /** Quanto la giornata è scorsa sopra il bordo, nelle misure della pagina (col testo grande la pagina è ingrandita). */
   const sopra = (l: HTMLElement) => { const y = (cerca('main')!.getBoundingClientRect().top - l.parentElement!.getBoundingClientRect().top) / zoomDi(l); return y > 0 ? Math.round(y) + 12 : 0; };
   /** La scala parte da ciò che si vede: con 33 attività non si deve risalire (B, 31/12). Poi scorre con la pagina. */
+  /** Anche dopo ogni disegno: lo scorrimento dello stesso fotogramma parte dalla pagina di prima e non arriva più. */
+  const sali = () => { const l = S.y && cerca('.rm-lg > .rm-lato'); if (l) { const y = sopra(l); if (y < S.y) l.style.marginTop = (S.y = y) + 'px'; } };
   const segui = () => { const l = cerca('.rm-lg > .rm-lato'); if (l) l.style.marginTop = (S.y = sopra(l)) + 'px'; };
   /** Girato lo schermo si resta sullo stesso argomento, al punto dove si era. */
   function gira(): void {
@@ -318,7 +320,7 @@ const RamiGiorno = (() => {
           ...(S.altre ? g.altre.map(x => riga('.alt', null, nomi(x)[0], unisci(x.v.ora, minuti(x.v.min)), () => apriVoceGiorno(x))) : [])] : []).map(inRiga),
         ...(e.sempre || []).map(inRiga)), e.piedi || null);
     // in orizzontale: a sinistra la giornata, a destra la scala dell'argomento toccato (utente, 31/12: al posto della colonna degli strumenti)
-    const lato = on ? trova(on) : null;
+    const lato = on ? trova(on) : null; if (lato && S.y) requestAnimationFrame(sali);
     return { titolo: eOggi ? e.titolo : UI.scheda === 'studio' ? e.titolo : quando(d), blocchi: [], corpo: [eOggi && e.avviso?.(!!lato) || null, ex ? striscia(ex, d) : null, lato ? h('div.rm-lg', null, mappa, h('aside.rm-lato', { 'aria-label': 'Argomento scelto', style: { marginTop: S.y + 'px' } }, scala(on, true))) : mappa] };
   }
   /** I giorni in fila, da oggi si va avanti e indietro col dito. Due settimane indietro, il resto è in «Tutto il piano». */
