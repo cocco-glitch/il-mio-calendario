@@ -98,3 +98,6 @@
 
 ## 12:25Z
 - UTENTE: «si autorizzo» ai due testi e alla messa online, con CI verde e sì di D. Mandato a C e a D.
+
+## 12:27Z
+- UTENTE: sì a foundation.wikimedia.org, solo per leggere i termini d'uso. Legge F, D giudica prima di qualunque chiamata.
