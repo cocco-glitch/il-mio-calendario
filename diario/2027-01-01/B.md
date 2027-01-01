@@ -180,3 +180,6 @@
 
 ## 17:48Z
 - B: handoff allineato alla decisione su N79.
+
+## 17:50Z
+- UTENTE chiede chi sviluppa la mappa generale. F era ancora sui libri della seconda prova, ormai rimandata: B gli dice di salvare e passare subito alla mappa.
