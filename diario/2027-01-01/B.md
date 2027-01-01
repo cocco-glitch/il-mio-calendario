@@ -70,3 +70,7 @@
 
 ## 10:42Z
 - 10:43Z D: con un commit sopra la bussola resterebbe nella storia. B: F fa un solo commit da 6225d8d5, stesso contenuto senza quella cartella.
+
+## 10:53Z
+- 10:52Z B: le pagine OpenStax non si mandano più a Groq. Giro delle 11:40Z annullato, fonti da cambiare.
+- E: schizzo della bussola consegnato e provato.
