@@ -200,9 +200,12 @@ with sync_playwright() as pw:
             pg.locator('.sa-sp').first.click(); sopra = pg.evaluate("async () => { let d; for (let i = 0; i < 60; i++) { const a = document.querySelector('#avvisi .avviso'); d = a && Math.round(document.querySelector('.sa-f').getBoundingClientRect().top - a.getBoundingClientRect().bottom); if (d >= 0) break; await new Promise(r => setTimeout(r, 50)); } return d ?? -999; }"); ok(sopra >= 0, 'I3 %s: l’avviso sta sopra il conto e «Avanti» (%d px)' % (n, sopra))
             if nuovo: ok(pg.evaluate("() => getComputedStyle(document.querySelector('#avvisi .avviso')).backgroundColor !== getComputedStyle(document.documentElement).getPropertyValue('--testo')") and 'srgb 0.84' in pg.evaluate("getComputedStyle(document.querySelector('#avvisi .avviso')).backgroundColor"), 'I3 avviso chiaro, non nero')
             ctx.close()
-            for g, atteso in ((10, True), (40, False), (14, False)):   # 14: tre argomenti, le ore bastano (D, 01/01)
+            for g, atteso in ((10, True), (40, False), (14, True)):   # 14: tre argomenti, le ore bastano: un invito di troppo è accettato (B, 01/01)
                 ctx, pg = pagina(); piani(pg, [(c, n_, 3 if g == 14 else k, 14 if g == 14 else 8, p) for c, n_, k, _, p in TRE[:1]]); pg.evaluate(INDIETRO, g); pg.evaluate(RAMI if nuovo else "vaiStudio('piano')"); pg.wait_for_selector('.rm-radici' if nuovo else '.piano-righello'); b = pg.get_by_role('button', name=re.compile('^Scegli tu gli argomenti'))
                 si = b.count() == 1 if nuovo else 'neutro' not in b.get_attribute('class'); ok(si == atteso, 'I4 %s: esame fra %d giorni con arretrati, in evidenza %s' % (n, g, si)); foto(pg, 'i4-%d-%d' % (nuovo, g)); ctx.close()
+            # alla nascita ci stava tutto, poi si resta indietro (D, 01/01): l'invito c'è
+            ctx, pg = pagina(); piani(pg, [('BIO', 'Cellula', 25, 35, 'ai-r1')]); nato = pg.evaluate("() => Studio.pkPiani().find(PianiAI.eAI).nota || ''"); pg.clock.set_system_time('2027-01-20T07:00:00+01:00'); pg.evaluate(RAMI if nuovo else "vaiStudio('piano')"); pg.wait_for_selector('.rm-radici' if nuovo else '.piano-righello'); b = pg.get_by_role('button', name=re.compile('^Scegli tu gli argomenti'))
+            si = b.count() == 1 if nuovo else 'neutro' not in b.get_attribute('class'); ok(si and not nato, 'I4 %s: nato con tutto dentro, 7 giorni all’esame e niente fatto: in evidenza %s' % (n, si)); ctx.close()
 
     if 'L' in GRUPPI:
         n = male = 0

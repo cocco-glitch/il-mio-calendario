@@ -32,8 +32,8 @@ const RamiStudio = (() => {
   function titolo(): string { const e = esameVicino(), l = piani(); return e && (l.length > 1 || l[0]?.vincoliAI?.dataTarget === e.data) ? e.nome : l.length > 1 ? l.length + ' piani attivi' : nomePiano(l[0]); }
   const manca = () => { const e = esameVicino(), n = e ? giorniA(e.data) : 0; return e ? n ? (n === 1 ? 'manca ' : 'mancano ') + plurale(n, 'giorno', 'giorni') : 'l’esame è oggi' : ''; };
   const ricalcoli = () => piani().flatMap(p => { const v = vociPiano(p).find(y => y && /Ricalcola|Rigenera/.test(y.testo)); return v ? [{ p, f: v.azione }] : []; });
-  /** N93: la scelta a mano; `ora` = in evidenza: esame entro 14 giorni, attività rimaste indietro e un piano in cui non ci stava tutto (`nota`). */
-  function aMano(ora?: boolean): (() => void) | null { const p = piani().find((x): x is PkPianoAI => PianiAI.eAI(x) && !Studio.esamePassato(x)); return !p || ora && !(indietro().length && p.nota && giorniA(p.vincoliAI.dataTarget) < 15) ? null : () => PianiAI.adatta(A => A.modifica(p, true)); }
+  /** N93: la scelta a mano; `ora` = in evidenza: esame entro 14 giorni e attività rimaste indietro. Non si guarda se alla nascita ci stava tutto: chi resta indietro dopo perdeva l'invito (D, 01/01); uno di troppo è innocuo. */
+  function aMano(ora?: boolean): (() => void) | null { const p = piani().find((x): x is PkPianoAI => PianiAI.eAI(x) && !Studio.esamePassato(x)); return !p || ora && !(indietro().length && giorniA(p.vincoliAI.dataTarget) < 15) ? null : () => PianiAI.adatta(A => A.modifica(p, true)); }
   /** Le pagine di Progressi, a un tocco: «Punti deboli» era a quattro tocchi, qui è a tre (B, 26/12). */
   const pagine = () => h('div.rm-tre', null, studioNuovo() ? [btn('Punti deboli', progressi('ora'), '', '.neutro'), btn('Memoria', progressi('memoria'), '', '.neutro')] : [btn('Preparazione', () => apriPreparazione(piani()[0]), '', '.neutro'), btn('Memoria', intera('statistiche'), '', '.neutro')], btn('Esami', intera('esami'), '', '.neutro'));
   /** «Il piano»: a che punto è, poi tutti i giorni, i progressi, le modifiche. Con più piani, ognuno col suo avanzamento. */
