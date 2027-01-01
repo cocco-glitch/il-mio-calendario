@@ -94,3 +94,6 @@
 
 ## 17:24Z
 - 17:23Z A: due rossi dei controlli brevi corretti, tetto non alzato; 223 prove lunghe in corso, fine stimata 18:20Z. E e C avvisati.
+
+## 18:13Z
+- 18:13Z A: c8859736 sopra f4918f48. B: patch diretta a E, righe NOVITÀ a C.

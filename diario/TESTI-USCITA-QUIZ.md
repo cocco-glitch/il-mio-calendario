@@ -24,3 +24,4 @@ Lettori di schermo: «Biologia, tutti gli argomenti di oggi»
 ## Tolti
 «Quale piano prepari?»; «Meno domande del solito: nel piano questo argomento ha poco tempo» e varianti; «Lavoro annullato; i checkpoint restano visibili finché non lo elimini.»
 - (E, 17:32Z, da approvare) «Non è entrato in coda», sotto un argomento scelto senza domande né lavoro, quando la creazione si è interrotta; menu «Riprova». Oggi l'app scrive «senza quiz».
+- (A, 18:13Z) La riga NOVITÀ di N120 era di 212 caratteri, massimo 200. TESTO NUOVO DA APPROVARE, sostituisce il punto 1: «Quiz dal piano: il tempo non limita più le domande, ogni argomento riceve quelle che gli servono. Chi era già pronto resta pronto: per aggiungerne, «Tante». Per il limite di prima, «In base al tempo».»
