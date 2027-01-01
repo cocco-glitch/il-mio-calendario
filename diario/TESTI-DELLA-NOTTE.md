@@ -79,3 +79,9 @@
   - NOVITÀ: «"Ricalcola": con i tagli restano più simulazioni e revisioni. Nella tendina "Simulazioni e revisioni" leggi quali sono più corte o senza posto.»
   - Guida: «"Simulazioni e revisioni" dice quali sono più corte o senza posto.» al posto di «Se un taglio toglie una simulazione, lo dice.»
 - 1/1 08:58Z: riga NOVITÀ di N103 APPROVATA dall'utente («si»).
+
+## 1/1/2027, uscita dei quiz: APPROVATI dall'utente («perfetto si a entrambe»)
+- «Quiz dal piano: ogni argomento riceve le domande che gli servono, senza limite di tempo. Per il limite di prima scegli «In base al tempo».»
+- «Prepara la giornata»: scegli più materie insieme e le prepari in una volta sola. Se un libro non si scarica, le altre materie vanno avanti.
+- «Coda dei quiz: «Ferma» ferma tutte le materie e le domande già pronte restano. Nel layout nuovo vedi tutti gli argomenti: toccane uno per farlo prima, metterlo in pausa o toglierlo.»
+- Guida «codaquiz» e «giornatascelta», schermate delle due pagine di foto, Archivio collegato alla coda nuova.
