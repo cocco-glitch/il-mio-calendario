@@ -40,3 +40,6 @@
 
 ## 18:19Z
 - 18:18Z G: strade verso «Crea» riaperte dal menu; pre-push ripartito. B accetta 10 voci per questa uscita, N131 per ridurle.
+
+## 18:22Z
+- 18:22Z G: pre-push caduto su una regola delle prove, corretto, ripartito. Menu a 10 voci tutte raggiungibili; proposta N131 per tornare a 6-7.
