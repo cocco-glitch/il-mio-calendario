@@ -143,3 +143,6 @@
 
 ## 20:18Z
 - 20:18Z C: E ha corretto una prova, codice dell'app identico; C rimisura l'unione appena arriva d90bcc6e2.
+
+## 20:35Z
+- 20:35Z C: claude/quiz-tutto, 28 prove su 28, un rosso a caso tolto prima che capitasse.
