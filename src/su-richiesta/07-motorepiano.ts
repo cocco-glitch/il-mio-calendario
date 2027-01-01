@@ -579,7 +579,7 @@ const MotorePiano = (() => {
   }
 
   // ---------- 156: scala dei gradini (piano sempre generabile, 0 token) ----------
-  const NOMI_G = ['', 'Tutto nelle tue ore', 'Solo lezione e quiz', 'Giornata intera', 'Un ripasso per unità', 'Senza ripassi', 'Solo le unità più importanti', 'Tutto, compresso'];
+  const NOMI_G = ['', 'Tutto nelle tue ore', 'Solo lezione e quiz', 'Giornata intera', 'Un ripasso per argomento', 'Senza ripassi', 'Solo le unità più importanti', 'Tutto, compresso'];
   /** Giornata intera del profilo, dal cronotipo (spostamento di ~1 h tra le classi rMEQ moderate [C]): intermedio 8–23. */
   const giornataProfilo = (v: VincoliPianoAI): [number, number] => { const c = normalizzaProfilo(v.profiloBio).cronotipo; return c === 'mattutino' ? [7 * 60, 22 * 60] : c === 'serotino' ? [9 * 60, 24 * 60] : [8 * 60, 23 * 60]; };
   const taglioDi = (g: number): TaglioPiano => g <= 1 ? {} : { strumenti: true, ...(g >= 3 ? { finestraIntera: true } : {}), ...(g >= 4 ? { ripassi: g >= 5 ? 0 : 1 } : {}),
@@ -627,7 +627,7 @@ const MotorePiano = (() => {
     const tolto = ['', 'Niente: tutto il piano nelle ore che hai indicato.',
       'Via mappe, flashcard extra, appunti e Cornell (livello 2): restano lezione e quiz.',
       'Come sopra, e studi in tutta la giornata del profilo, ' + hhmm(ga) + '–' + hhmm(gb) + '. Oltre 4 ore al giorno di studio intenso la resa cala e il sonno corto peggiora la memoria.',
-      'Come sopra, con un solo ripasso per unità invece di 4.',
+      'Come sopra, con un solo ripasso per argomento invece di 4.',
       'Come sopra, senza ripassi programmati: gli argomenti si dimenticano prima.',
       'Come sopra, solo ' + tenute.size + ' unità su ' + unita.length + ', le più importanti: le altre restano fuori dal piano.',
       'Come sopra, tutte le unità: prima si accorciano le meno importanti, poi i quiz delle importanti; la loro lezione resta intera.'][g];
