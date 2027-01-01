@@ -870,3 +870,4 @@ ritorno_versione 29 c
 figure_stati 11 c
 argomento_rami 20 m
 carte_appunto 12 m
+tagli_misti 20 m

@@ -78,6 +78,7 @@ const SceltaArgomenti = (() => {
   /** Apre la schermata. I minuti si contano su tutti gli argomenti, col taglio di «Ricalcola». `rifai` = il conto intero di «Ricalcola» (non salva), `conferma` = il suo «Conferma». */
   async function apri(rr: RigaR[], ore: number, occ: Promise<IntervalloOcc[]>, vincoli: (r: RigaR, o: number) => VincoliPianoAI, rifai: (ore: number, mano: boolean) => Promise<EsitoR[]>, conferma: () => Promise<boolean | void>, taglio: number, taglia: (g: number) => void): Promise<void> {
     const miei = new Set(rr.map(r => r.p.id)), liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), era = rr.map(r => [r.via, r.ore] as const), ore0 = ore, cod = (r: RigaR) => r.p.vincoliAI.materiaCodice, materie = [...new Set(rr.map(cod))]; let ora: ArgomentoS[] = [];
+    const gg = rr.map(r => Pianificatore.gradinoScelta(r.p)); if (taglio < 0 && gg.every(g => g === gg[0])) taglia(taglio = gg[0]);   // N128: un taglio solo, niente da distinguere
     let inUso = taglio;   // l'ultimo taglio il cui conto è riuscito
     const minuti = (q: Map<string, number>) => new Map([...q].map(([m, h]) => [m, h * 60] as [string, number]));
     const conOre = async (o: number, quote?: Map<string, number>) => { const e = await Ricalcola.giro(rr, o * 60, r => vincoli(r, o), liberi), disp = Math.round(e.reduce((t, x) => t + x.disp * margine(x.n.vincoliAI), 0) * 60); ore = o; ora = righe(e);
@@ -94,8 +95,10 @@ const SceltaArgomenti = (() => {
     // esame alle porte: niente da scegliere, il motivo lo dice «Ricalcola». Coi giorni contati da oggi, non quelli della creazione: un piano nato settimane fa, a 7 giorni dall'esame, aveva il pulsante e non apriva niente (01/01)
     if (rr.every(r => Pianificatore.chiuso({ ...r.p, vincoliAI: vincoli(r, ore) }, ymd(new Date())))) return void rifai(ore, false);
     const era0 = rr.some(r => r.ore != null) ? new Map(rr.map(r => [cod(r), r.ore || 0] as [string, number])) : undefined, x = await conOre(ore, era0), mia = salvata(x.righe, rr);
+    // N128: coi tagli diversi fra i piani c'è una voce in più, quella di partenza: ognuno il suo, detto piano per piano
+    const nomeT = (g: number) => g ? Pianificatore.NOMI_G[g] : 'Con tutti i ripassi', suoi = taglio < 0 ? [{ g: -1, nome: 'Com’è in ogni piano', testo: rr.map((r, i) => (materie.length < rr.length ? r.p.titolo : nomeMateria(cod(r))) + ': ' + nomeT(gg[i]).toLowerCase() + '.').join(' ') }] : [];
     SceltaUI.apri({ ...x, prima: era0 && [...x.quote].some(([m, h]) => era0.get(m) !== h) ? era0 : undefined, scelti: mia || x.proposta, salvata: !!mia, ore, media7: media7(),
-      taglio, tagli: [0, 2, 4, 5].map(g => ({ g, nome: g ? Pianificatore.NOMI_G[g] : 'Con tutti i ripassi', testo: Ricalcola.TAGLI[g] || '' })), conTaglio: (g, q) => { taglia(g); return conOre(ore, q).then(x => { inUso = g; return x; }, e => { taglia(inUso); throw e; }); }, conOre, conferma: async () => !!await conferma(),
+      taglio, tagli: [...suoi, ...[0, 2, 4, 5].map(g => ({ g, nome: nomeT(g), testo: Ricalcola.TAGLI[g] || '' }))], conTaglio: (g, q) => { taglia(g); return conOre(ore, q).then(x => { inUso = g; return x; }, e => { taglia(inUso); throw e; }); }, conOre, conferma: async () => !!await conferma(),
       calcola: async (scelti, quote) => { for (const r of rr) { r.via = tolti(ora, scelti, r.p.id); r.ore = quote.get(cod(r)); } return esito(await rifai(ore, true), scelti, quote); },
       prova: (scelti, quote, vivo) => giroMano(rr, ore * 60, r => ({ ...vincoli(r, ore), fuori: tolti(ora, scelti, r.p.id), oreScelte: quote.get(cod(r)) }), liberi, () => new Promise((si, no) => setTimeout(() => vivo() ? si() : no(FERMO))))
         .then(e => vivo() ? esito(e, scelti, quote) : null, e => { if (e === FERMO) return null; throw e; }),
