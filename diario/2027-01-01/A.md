@@ -34,3 +34,6 @@
 
 ## 05:02Z
 - 05:02Z A: bbd4a5b5, due conflitti solo negli elenchi. Prove intere in corso.
+
+## 05:31Z
+- 05:31Z A: verde in locale. Manca il commit del pulsante di C.
