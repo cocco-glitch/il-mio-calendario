@@ -19,3 +19,6 @@
 
 ## 01:37Z
 - 01:37Z C: pre-push verde. CI lanciata, D giudica questo hash, A e G uniscono in locale lì sopra.
+
+## 02:36Z
+- 02:35Z C: cfd7525f, pre-push in corso. Il pulsante non si apriva coi piani vecchi a 7 giorni dall'esame: curato.

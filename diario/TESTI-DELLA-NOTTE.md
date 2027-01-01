@@ -45,7 +45,7 @@
 ## Notte 1/1/2027
 - Creazione del piano, stessa parola del nome approvato: «Come sopra, con un solo ripasso per argomento invece di 4.» (era «per unità»). Già detta all'utente.
 
-- Scelta degli argomenti, avviso nuovo: «Il piano è stato ricalcolato su un altro dispositivo: ci sono di nuovo argomenti che avevi tolto.», tasto «Scegli tu gli argomenti».
+- Scelta degli argomenti, avviso nuovo: «Il piano è stato ricalcolato su un altro dispositivo: ci sono di nuovo argomenti che avevi tolto.», tasti «Scegli tu gli argomenti» e «Chiudi» (l'avviso torna domani se serve ancora).
 
 ## Notte 26→27/12/2026
 1. Avviso di memoria piena: «Non chiudere l'app. Libera spazio e torna qui: si salvano da sole.» (il soggetto è «le modifiche») Unisce le due frasi già approvate; motivo: chi chiude l'app prima che si salvi perde la modifica (9 su 9), e D chiede che si dica (P3).
