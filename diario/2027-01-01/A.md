@@ -61,3 +61,7 @@
 
 ## 11:44Z
 - 11:44Z A: 0a15ae8b, pronto per l'uscita con G.
+
+## 15:22Z
+- 15:22Z A: N120 in locale, 26 prove su 26. N121 diagnosi. Difetto già online: «Ferma» ferma solo il piano aperto.
+- B: ordine N123, N124, N120, N121; uscita dopo N82.
