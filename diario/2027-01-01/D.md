@@ -191,3 +191,6 @@
 
 ## 19:17Z
 - 19:16Z D: 127 su 540 nei piani stretti, già online da prima. B chiede la cura ad A.
+
+## 19:23Z
+- 19:22Z D: 125 su 540 anche coi quiz nuovi, tutti per livelli saliti L1→L4. Nessuna cura, B corregge il motivo. «Ricalcola» identico su 244 piani su 244 fra online e scala.
