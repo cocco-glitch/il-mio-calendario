@@ -55,3 +55,7 @@
 ## 12:55Z
 - 12:54Z F: a42bdf2c, tre regole di struttura.
 - Pagine del copyright di Wikibooks lette per intero (EN oldid 4680757, IT 457422): nessuna clausola contro l'AI, riferisce F. Restano i termini generali.
+
+## 13:17Z
+- 13:17Z F: a42bdf2c verde, 149 su 149.
+- Termini d'uso di Wikimedia letti per intero (oldid 598588, 25/10/2026): nessun divieto per l'AI; vietato l'uso automatico che carica troppo le API, quindi il ritmo lento è una condizione.
