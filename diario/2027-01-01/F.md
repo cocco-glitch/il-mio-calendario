@@ -11,3 +11,6 @@
 
 ## 09:40Z
 - 09:40Z F: bfc6fcef in locale. Esce dopo «Ricalcola».
+
+## 09:45Z
+- 09:45Z F: riga del layout rimessa, tetto di aiuti.js 12,75 KB.
