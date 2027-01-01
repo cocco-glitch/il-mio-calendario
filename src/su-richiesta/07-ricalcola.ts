@@ -101,10 +101,10 @@ const Ricalcola = (() => {
     }
     /** Ricalcola tutto: prima senza tagli; se qualcosa resta fuori prova i tagli dentro le ore scritte, dal più leggero al primo che tiene tutto. */
     async function calcola(io: number): Promise<void> {
-      await AdattaPiano.pronto(); if (mano) await conScelta(); const rr = righe(), miei = new Set(rr.map(r => r.p.id)), vivo = () => io === giri && esito.isConnected;
+      await AdattaPiano.pronto(); const conto = mano ? await conScelta().then(() => SceltaArgomenti.giroMano) : giro, rr = righe(), miei = new Set(rr.map(r => r.p.id)), vivo = () => io === giri && esito.isConnected;
       for (const r of rr) r.s = await AdattaPiano.svolto(r.p, r.rim);
       occ ??= PianiAI.dipendenze({ usaAI: false, pid: p0.id }).occupato!(oggi, tutti.reduce((x, r) => r.data > x ? r.data : x, oggi));
-      const liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), prova = (g: number, o = T(), larga = false, L = 0, corto = false) => (mano ? SceltaArgomenti.giroMano : giro)(rr, o * 60, r => vincoli(r, g, o, larga, L, corto), liberi);
+      const liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), prova = (g: number, o = T(), larga = false, L = 0, corto = false) => conto(rr, o * 60, r => vincoli(r, g, o, larga, L, corto), liberi);
       const g0 = mano ? taglio : 0; stretti.clear(); let e = await prova(g0); if (!vivo()) return;   // N93: dopo la scelta a mano il taglio resta quello, non se ne propongono altri, e le prove prendono il posto per prime (D, 31/12)
       // 28/12 (R43): i giorni senza lezioni nuove erano quelli decisi alla creazione, con l'esame lontano: a 7 giorni ne restavano zero. Se così resta fuori qualcosa, o si perde una prova già in calendario,
       // si contano da oggi e le prove prendono il posto per prime. Si tiene solo se entra di più
