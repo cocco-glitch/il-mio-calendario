@@ -122,3 +122,6 @@
 
 ## 18:42Z
 - 18:42Z F: estrattore e misure dei colori in anticipo; 26 legami giusti su 32 giudicabili. B decide tavolozza e caratteri, F passa alla pagina.
+
+## 19:02Z
+- 19:01Z F: pagina con giallo, 9 colori e quattro caratteri provata in Chromium. B chiede due ritocchi sui colori e il link.
