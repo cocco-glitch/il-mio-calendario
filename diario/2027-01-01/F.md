@@ -14,3 +14,6 @@
 
 ## 09:45Z
 - 09:45Z F: riga del layout rimessa, tetto di aiuti.js 12,75 KB.
+
+## 09:50Z
+- 09:50Z B: N90 + N85 davanti a «Ricalcola». F prepara e spinge sul suo ramo.
