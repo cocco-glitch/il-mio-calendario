@@ -47,7 +47,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 **🟠 POI, prima dell'11/01 se verde:**
 - **N92, l'argomento come scala da L1 a L4** (G, `8b3fa214`; correzioni e «Inizia» in locale `a4448b55b`). Schizzo approvato. Mancano prova dell'utente sull'iPad e scritte; poi unione, CI, D, sì.
-- **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. Secondo giro fermo: servono testi con licenza libera (host `dumps.wikimedia.org` da autorizzare).
+- **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. Secondo giro ripartito l'1/1: host `dumps.wikimedia.org` autorizzato, F sceglie i libri di Wikibooks, D approva e congela, poi Groq (B).
 - Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
 **⚪ DOPO L'ESAME, in quest'ordine:**
@@ -60,7 +60,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 1. **N92:** prova sull'iPad in orizzontale, https://claude.ai/artifact/7xtHMvwvCZzs9LdB2RR22X ; poi scritte e NOVITÀ (elenco in DA-FARE).
 2. **N94 a mondo:** giudizio sulla forma, https://claude.ai/artifact/25DBXWmfDQZnFNHr7Mmi5Y .
-3. **Uscita dei quiz:** un solo sì a foto e scritte, quando E ha finito. **N79:** host `dumps.wikimedia.org`.
+3. **Uscita dei quiz:** un solo sì a foto e scritte, quando E ha finito.
 4. **Dopo le formule:** prova di copia sull'iPad, 30 secondi.
 5. **Entro il 07/01:** «Scegli tu gli argomenti» da UN dispositivo; «Carte sostituite» in Ripassa da un dispositivo solo; qualche quiz per materia; iscrizione all'appello (29/12–08/01).
 6. **Permessi:** commit di soli documenti in main; cancellare il ramo vecchio `claude/epic-mayer-d64pzp` (53 frasi di Biology 2e senza attribuzione) e le pagine private di servizio; file LICENSE; 4 PR di Dependabot.

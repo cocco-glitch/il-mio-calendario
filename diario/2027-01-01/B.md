@@ -152,3 +152,6 @@
 
 ## 17:02Z
 - 17:02Z B: nuovo 1bMaaTMpoPXzLah15w8OrJES4O48eq86s, 18.352 byte; il precedente (19bm5wco…) rinominato «vecchio 01-01-2027 a», niente eliminato.
+
+## 17:04Z
+- UTENTE: sì a dumps.wikimedia.org, scheda confermata. F riparte, D congela prima delle chiamate.
