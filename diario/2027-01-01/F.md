@@ -51,3 +51,7 @@
 ## 12:13Z
 - 12:12Z F: dd76de94 in locale (solo commenti e documenti). lezione-voce 6→6,05 è senza prova di sottrazione: la frase di 2103a77f era falsa, tetto segnato «non giustificato».
 - en.wikibooks.org risponde 429. B: legge solo F, una richiesta ogni 5 minuti o secondo Retry-After, nessun aggiramento, stop dopo altri 2 rifiuti.
+
+## 12:55Z
+- 12:54Z F: a42bdf2c, tre regole di struttura.
+- Pagine del copyright di Wikibooks lette per intero (EN oldid 4680757, IT 457422): nessuna clausola contro l'AI, riferisce F. Restano i termini generali.
