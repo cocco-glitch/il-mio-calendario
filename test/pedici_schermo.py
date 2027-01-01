@@ -174,7 +174,7 @@ with sync_playwright() as pw:
     # M. il primo quiz dell'app, col file delle formule ancora da scaricare. Qui sta il difetto che cercava questa prova:
     # formule() chiede il file quando la domanda e gia disegnata, e Pedici.pagina() ripassa carte e appunti, non il quiz.
     # Percio la prima domanda restava «V_A» finche non si rispondeva, proprio mentre si deve rispondere. Si guarda due
-    # volte, appena compare e mezzo secondo dopo: la prima dice se nasce giusta, la seconda distingue «mai» da «tardi».
+    # volte, appena compare e quando il file è arrivato: la prima dice se nasce giusta, la seconda che il testo non cambia.
     # Contesto tutto suo, non una pagina in piu: serve l'app come la trova chi la apre la prima volta, senza i dati
     # che le prove di sopra hanno salvato (con quelli il quiz riprende la sessione di prima e non si vede nascere).
     ctx2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
@@ -187,11 +187,24 @@ with sync_playwright() as pw:
     pg2.wait_for_selector('.qz-domanda')
     conta = lambda: pg2.evaluate("""() => { const d = document.querySelector('.qz-domanda'), o = [...document.querySelectorAll('.qz-opz-b')];
       const n = e => e ? e.querySelectorAll('sub,sup').length : -1; return [n(d), o.reduce((s, e) => s + n(e), 0), d ? d.textContent.trim() : '']; }""")
-    subito = conta(); pg2.wait_for_timeout(500); dopo = conta()
+    subito = conta(); pg2.wait_for_function("() => typeof Pedici !== 'undefined'"); dopo = conta()
     ok(subito[0] >= 2, 'M la prima domanda nasce con i pedici, senza aspettare il file (%s nella domanda, testo %r)' % (subito[0], subito[2][:40]))
     ok(subito[1] >= 4, 'M anche le opzioni della prima domanda (%s segni in tutto)' % subito[1])
     ok(dopo[2] == subito[2], 'M il testo salvato resta quello, prima e dopo (%r)' % dopo[2][:40])
     pg2.close(); ctx2.close()
+    # M2. lo stesso per i tipi che non hanno opzioni: lì le formule stanno solo nelle coppie o nella sequenza, non nella domanda.
+    for tipo, campi, attesi in (('abbinamento', "coppieOk: [['V_A', 'potenziale in A'], ['i^2', 'corrente al quadrato'], ['H_2O', 'acqua']]", 3),
+                                ('sequenza', "sequenzaOk: ['V_A', 'V_B', 'x^2']", 3)):
+        ctx2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+        chiudi_rete(ctx2); ctx2.add_init_script(SAMPLE); ctx2.add_init_script(TTS); ctx2.add_init_script(MASCOTTE_SPENTA)
+        pg2 = ctx2.new_page(); pg2.on('pageerror', lambda e: perr.append('M2: ' + str(e)))
+        pg2.goto(base + 'index.html'); pg2.wait_for_selector('.tabbar')
+        pg2.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+        pg2.evaluate(APRI_M.replace("t: 'mcq'", "t: '" + tipo + "'").replace("q: 'Quanto vale V_A meno V_B?', o: ['E_m', 'i^2', 'H_2SO_4', 'zero'], e: 'Vale V_A.'", "q: 'Metti insieme', e: 'Fatto.', " + campi), 'f82' + tipo[:3])
+        pg2.wait_for_selector('.qz-domanda')
+        n = pg2.evaluate("() => document.querySelectorAll('.qz-abb sub, .qz-abb sup, .qz-opz-b sub, .qz-opz-b sup').length")
+        ok(n == attesi, 'M2 %s: la prima domanda nasce con i pedici (%s su %s)' % (tipo, n, attesi))
+        pg2.close(); ctx2.close()
 
     # N. il rovescio della medaglia di M: caricaChunk non abbandona la richiesta (N60), quindi aspettare il pezzo senza un
     # limite di tempo avrebbe tenuto CHIUSO il quiz con la rete che accetta e non risponde. Qui il pezzo non arriva mai: il
