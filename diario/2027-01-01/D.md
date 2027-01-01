@@ -182,3 +182,6 @@
 
 ## 17:44Z
 - 17:43Z D: possibile conflitto con la quota Groq dell'app. B chiede all'utente, zero chiamate intanto.
+
+## 18:06Z
+- 18:06Z D: sito 406/406, app 387/387, aggiornamento 12/12. Soglie nuove per scala e mappa.
