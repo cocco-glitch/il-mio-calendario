@@ -113,3 +113,6 @@
 
 ## 18:18Z
 - 18:17Z F: patch in 38 pezzi, ricomposta e verificata da B, senza testo dei libri. F torna alla mappa.
+
+## 18:21Z
+- 18:21Z F: piano in 10 righe e cinque critiche. B ne accoglie quattro su fonti, rendimento, fps e barra; respinge Groq, soglie più basse e le 30 pagine staccate. Prima la pagina dei colori.

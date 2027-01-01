@@ -27,3 +27,8 @@ Scelta: canvas scritto da noi, posizioni calcolate UNA volta (albero radiale), n
 5. Quiz e flashcard: avviso «Prima ripassa: mitocondri», col perché e il numero di errori veri. NIENTE percentuale di rendimento finché non è tarata su dati suoi (soglia da fissare prima).
 6. Ripassi: la mappa PROPONE, non sposta da sola.
 Codice dopo l'11/01. Ostacolo vero: 47% delle ricomparse sono parole solo nominate (misura F, 31/12).
+
+## 1/1, 18:21Z: piano di F, decisioni di B
+- Stime di F: estrattore 1 h 30, banco dei legami 2 h 30–3 h, 126 legami nel campione.
+- Se la soglia di D non passa, il secondo colore non entra nell'app.
+- Fonti: solo libri interi con licenza che permette l'uso; niente Biology 2e.
