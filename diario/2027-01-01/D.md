@@ -95,3 +95,7 @@
 
 ## 12:55Z
 - 12:55Z D: sì all'app dentro Claude 1798808020-8418. D consiglia lo stesso limite su DSM_5 e ICD_11 già deciso da B.
+
+## 13:01Z
+- 13:01Z D: aggiornamento 12 su 12, 0 persi. 2 prove su 9 verdi sui file pubblicati, le altre in corso.
+- Termini generali di Wikimedia letti da F: nessun divieto per l'AI. D toglie il blocco di licenza; F legge 1 libro per lingua e si ferma. Nessuna chiamata a Groq senza il via di B.
