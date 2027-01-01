@@ -32,3 +32,6 @@
 
 ## 15:34Z
 - 15:33Z E: vista verde in Chromium, aspetta A. B: tetto 5 KB sì, niente rosso su «Togli».
+
+## 16:23Z
+- 16:22Z E: 60 combinazioni verdi su WebKitGTK; foto fedeli allo schizzo. Aspetta il ramo di A per l'aggancio.
