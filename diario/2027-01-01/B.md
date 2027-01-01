@@ -113,3 +113,7 @@
 
 ## 15:07Z
 - 15:04Z sito su 94a8e569, 15:07Z app dentro Claude 1798816038-ee4e. Autorizzato dall'utente, CI verde, sì di D.
+
+## 15:11Z
+- UTENTE: «si approvo» ai due testi e alla messa online di N82, se verde e con il sì di D.
+- UTENTE: gestire la coda nella schermata della coda quiz; due materie insieme; via il limite per il tempo. Cause trovate da B nel codice. A: N120 e N121; E: schizzo N122; D: soglie.
