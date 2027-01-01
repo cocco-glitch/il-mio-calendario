@@ -112,3 +112,6 @@
 
 ## 22:00Z
 - 22:00Z A: un solo numero per tutti i piani, anche in «Conferma». B: sì alla voce «Com’è in ogni piano», in locale; testi all'utente domattina.
+
+## 22:35Z
+- 22:35Z A: ac5c6f94, ogni piano tiene il suo taglio. Già online: con «Conferma» due tagli spariscono senza avviso; B chiede un avviso. Esce dopo i quiz.
