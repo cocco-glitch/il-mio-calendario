@@ -205,7 +205,7 @@ const CodaQuizQualita = (() => {
     const sue = (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id })), domande = gia.concat(sue.filter(q => !messe.has(q.id)));
     const fonte = testo(l.specifica.fileNome);
     await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
-      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: prima?.codaId || l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
+      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: prima?.codaId || l.id, chieste: Math.max(prima?.chieste || 0, l.chieste || 0) || undefined, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
       pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
       modelli: [...new Set([
         ...(l.specifica.quizId ? prima?.modelli || [] : []), ...(l.checkpoint || []).map(c => c.modello).filter(Boolean)])], scartate: 0, 

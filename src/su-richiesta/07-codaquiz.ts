@@ -24,7 +24,7 @@ interface TentativoRevisioneQuiz { tentativo: number; motivi: string[]; campi: s
 interface RevisioneDomandaQuiz { id: string; domanda: DomAI; stato: StatoQualitaDomandaQuiz; tentativi: number; motivi: string[]; pagine: number[]; cronologia?: TentativoRevisioneQuiz[]; }
 interface RapportoQualitaCodaQuiz { pronte: number; daCorreggere: number; daRivedere: number; problemiPacchetto: string[]; aggiornatoIl: number; }
 /** N78: ciò che un argomento del piano ha già. */
-interface CopertoQuiz { l?: LavoroQuiz; pronte: number; quiz?: string; }
+interface CopertoQuiz { l?: LavoroQuiz; pronte: number; quiz?: string; /** N120: il numero più alto già chiesto, qui o su un altro dispositivo */ chieste?: number; }
 interface LavoroQuiz {
   /** N78: domande già messe nel quiz: «Completa» aggiunge solo le altre, così una tolta o corretta a mano non torna com'era. */
   innestate?: string[];
@@ -57,6 +57,8 @@ interface LavoroQuiz {
   autoGiri?: number;
   /** N124: fermato da «Ferma» (vale solo in pausa): «Riprendi» fa ripartire questi, non chi era già in pausa */
   fermato?: number;
+  /** N120: quante domande ha chiesto l'argomento; manca nei lavori nati prima del 01/01/2027 */
+  chieste?: number;
 }
 interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; vivo?: boolean; }
 
@@ -116,7 +118,7 @@ const CodaQuiz = (() => {
     const acc = accountPulito(account), src = sorgentePulita(sorgente), spec = specifica || {};
     const disp = src.tipo !== 'qcreato' && typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : '';   // «Crea quiz» ha già l'id del suo quiz
     return { account: acc, id: idDeterministico(acc, src, spec, disp), ...(disp ? { richiesta: idDeterministico(acc, src, spec) } : {}), stato: 'in_coda', tentativi: 0, sorgente: src, specifica: spec,
-      creatoIl: ora, aggiornatoIl: ora, prossimoTentativoIl: null, ultimoErrore: null, input: copiaInput(input), risultati: [], revisioni: [], checkpoint: [] };
+      creatoIl: ora, aggiornatoIl: ora, prossimoTentativoIl: null, ultimoErrore: null, input: copiaInput(input), risultati: [], revisioni: [], checkpoint: [], chieste: Number(spec.serve || spec.quantita) || undefined };
   }
   /** Piano complessivo → un lavoro indipendente per microstep. La capacità del provider resta nella specifica, non cambia le quantità. */
   function lavoriDaPiano(account: string, sorgente: SorgenteLavoroQuiz, base: Record<string, unknown>, piano: PianoQuantitaQuiz,
@@ -206,7 +208,7 @@ const CodaQuiz = (() => {
           out = rq.result as LavoroQuiz;
           // N78.f (31/12): annullato e chiesto di nuovo dal piano: riparte con le domande che ha, già pagate. Prima tornava annullato, e l'argomento non si generava più.
           // Se la sua ultima chiamata non è ancora tornata aspetta quella: niente seconda chiamata per le stesse domande
-          if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });
+          if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, chieste: l.chieste, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });
           if (input && !out.input) { out = { ...out, input: copiaInput(input) }; st.put(out); }
         } else st.put(l);
       };
@@ -236,11 +238,11 @@ const CodaQuiz = (() => {
     // N84: le domande diverse di tutti i quiz dell'argomento (ce ne può essere uno per dispositivo), non quelle del quiz più lungo
     if (typeof ArchivioQuiz !== 'undefined') for (const r of ArchivioQuiz.quizTutti()) {
       const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined; if (!id || !r.domande.length) continue;
-      const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
+      const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); c.chieste = Math.max(c.chieste || 0, r.chieste || 0); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
     }
     for (const l of await lista(account)) {
       const id = String(l.specifica.microstep || ''); if (!id || l.specifica.pianoId !== pianoId || l.sorgente.tipo === 'qcreato' || l.specifica.studioVerifica || l.stato === 'annullato') continue;
-      const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []);
+      const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []); c.chieste = Math.max(c.chieste || 0, l.chieste || 0);
       ris.forEach(q => s.add('q-drv-' + String(q.id))); (l.revisioni || []).forEach(x => { if (x.domanda.daVerificare) s.add('q-drv-' + String(x.id)); });
       if (!c.l || v > valideDi(c.l.risultati || [], c.l.revisioni || [])) c.l = l;
     }
@@ -255,7 +257,7 @@ const CodaQuiz = (() => {
   function amplia(account: string, id: string, pronte: number, serve: number, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
       const n = quantitaPer(l, pronte, serve); if (n <= Number(l.specifica.quantita) || l.stato === 'annullato') return l;
-      return { ...l, specifica: { ...l.specifica, quantita: n, serve }, stato: l.stato === 'in_esecuzione' ? l.stato : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (l.checkpoint || []).length, autoGiri: 0,
+      return { ...l, chieste: serve, specifica: { ...l.specifica, quantita: n, serve }, stato: l.stato === 'in_esecuzione' ? l.stato : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (l.checkpoint || []).length, autoGiri: 0,
         innestate: l.innestate || (l.innestoId ? (l.risultati || []).map(q => String(q.id)) : undefined), prossimoTentativoIl: null, ultimoErrore: null };
     });
   }

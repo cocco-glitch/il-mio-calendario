@@ -20,7 +20,7 @@ const CodaQuizUI = (() => {
   }
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2).
    *  `unita` (16/12 notte, «Prepara la giornata», 07-giornata.ts): solo il caricatore a passi sugli argomenti scelti, le mancanti partono da sole;
-   *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–3 della quantità automatica. */
+   *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–4 della quantità automatica. */
   type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string; /** dalla pillola: si guarda la corsa com'è, senza ricalcolare quante ne servono */ riapri?: boolean };
   /** Pillola (21/12, voce assegnata da B): le opzioni dell'ultima apertura. Toccando la pillola dopo «Chiudi» torna lo stesso foglio
    *  (con «Prepara la giornata» o «Tutto il piano», l'anello), non la schermata della coda. */
@@ -34,7 +34,7 @@ const CodaQuizUI = (() => {
     const microstep = h('input', { type: 'text', placeholder: 'Microstep, anche più di uno (es. 3.3.1, 3.3.2)', 'aria-label': 'Microstep di destinazione del quiz' }) as HTMLInputElement;
     const quantita = h('input', { type: 'number', min: '1', value: '30', inputmode: 'numeric', 'aria-label': 'Numero di domande' }) as HTMLInputElement;
     const modalita = h('select', { 'aria-label': 'Modalità quantità quiz' }, h('option', { value: 'auto' }, 'Automatica'), h('option', { value: 'manuale' }, 'Totale manuale')) as HTMLSelectElement;
-    const intensita = h('select', { 'aria-label': 'Intensità quantità quiz' }, h('option', { value: '1' }, 'Leggera'), h('option', { value: '2' }, 'Normale'), h('option', { value: '3' }, 'Intensa')) as HTMLSelectElement;
+    const intensita = h('select', { 'aria-label': 'Intensità quantità quiz' }, h('option', { value: '1' }, 'Leggera'), h('option', { value: '2' }, 'Normale'), h('option', { value: '3' }, 'Intensa'), h('option', { value: '4' }, 'In base al tempo')) as HTMLSelectElement;
     intensita.value = o.intensita || '2';
     const proposta = h('div.centro-nota', { role: 'status', 'aria-live': 'polite', 'data-piano-quantita': '' }, 'Indica uno o più microstep e calcola la proposta.') as HTMLElement;
     const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' }) as HTMLTextAreaElement;
@@ -194,7 +194,7 @@ const CodaQuizUI = (() => {
       const ids = idsMicrostep();
       if (!ids.length) { pianoQuantita = null; proposta.textContent = 'Indica uno o più microstep per calcolare la copertura.'; return null; }
       pianoQuantita = PianificazioneQuiz.calcola({ modalita: modalita.value === 'manuale' ? 'manuale' : 'auto', totaleManuale: Number(quantita.value),
-        intensita: Number(intensita.value) as 1 | 2 | 3, microstep: ids.map(id => unitaPiano.get(id)?.micro || { id }) });
+        intensita: Number(intensita.value) as IntensitaQuiz, microstep: ids.map(id => unitaPiano.get(id)?.micro || { id }), gia: cop });
       const nome = (id: string) => unitaPiano.get(id)?.titolo || id;
       proposta.textContent = 'Proposta: ' + pianoQuantita.totale + ' domande totali · ' + pianoQuantita.perMicrostep.map(x => nome(x.id) + ': ' + x.quantita).join(' · ') +
         (pianoQuantita.avvisi.length ? ' · ' + pianoQuantita.avvisi.join(' ') : '');
@@ -378,7 +378,7 @@ const CodaQuizUI = (() => {
       if (occupato) return;
       try {
         if (pianoScelto && !giorno) { stato.textContent = 'Sincronizzo…'; const si = await puoPartire(); stato.textContent = ''; if (!si) return; }
-        const tutti = calcolaProposta(), c = pianoScelto ? await CodaQuiz.coperti(account, pianoScelto.id) : null;
+        const c = pianoScelto ? cop = await CodaQuiz.coperti(account, pianoScelto.id) : null, tutti = calcolaProposta();
         if (tutti && c && tutti.perMicrostep.every(x => c.get(x.id)?.l)) {   // N78 «Completa»: i lavori hanno già le loro pagine, niente da riscaricare
           let primo: LavoroQuiz | null = null, i = 0; const ora = Date.now();
           for (const x of tutti.perMicrostep) { const y = c.get(x.id)!, z = await CodaQuiz.amplia(account, y.l!.id, y.pronte, x.quantita, ora + i++); if (!primo && z.stato !== 'completato') primo = z; }
@@ -440,7 +440,7 @@ const CodaQuizUI = (() => {
     CodaQuiz.recuperaInterrotti(account).then(disegna).then(async () => {
       if (!giorno || !pianoScelto) return;   // «Prepara la giornata»: le scelte senza lavoro partono da sole, se no riprende quelle in coda
       const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto!.id);
-      const nec = new Map((calcolaProposta()?.perMicrostep || []).map(x => [x.id, x.quantita])); cop = await CodaQuiz.coperti(account, pianoScelto.id);
+      cop = await CodaQuiz.coperti(account, pianoScelto.id); const nec = new Map((calcolaProposta()?.perMicrostep || []).map(x => [x.id, x.quantita]));
       const manc = [...scelte].filter(id => { const c = cop.get(id), n = nec.get(id) || 0; return unitaPiano.has(id) && (c?.l ? !o.riapri && CodaQuiz.quantitaPer(c.l, c.pronte, n) > Number(c.l.specifica.quantita) : (c?.pronte || 0) < n); }), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
       if (manc.length) generaMancanti(manc); else if (a) void esegui(a); else if (!L.some(l => scelte.has(String(l.specifica.microstep || '')))) stato.textContent = 'Questi argomenti hanno già tutte le domande.';
     }).catch(e => { stato.textContent = String(e); });

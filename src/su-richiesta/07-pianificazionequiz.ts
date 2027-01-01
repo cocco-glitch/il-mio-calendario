@@ -4,15 +4,19 @@
 // ============================================================
 
 type ModalitaQuantitaQuiz = 'auto' | 'manuale';
+/** Poche, Normale, Tante, In base al tempo. */
+type IntensitaQuiz = 1 | 2 | 3 | 4;
 interface MicrostepDaCoprire {
   id: string; pagine?: number; concetti?: number; applicazioni?: number; densita?: number;
-  livelliRichiesti?: number; minutiDisponibili?: number; priorita?: boolean;
+  livelliRichiesti?: number; minutiDisponibili?: number; /** N120: i minuti che il piano gli dava senza il ritmo misurato dal timer, i più bassi */ minutiPrima?: number; priorita?: boolean;
   /** A1 (facoltativi): ciò che il lavoro della coda deve coprire — titolo dell'unità, intervallo di pagine e file d'origine. */
   argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string;
 }
 interface RichiestaPianoQuiz {
   modalita: ModalitaQuantitaQuiz; totaleManuale?: number;
-  intensita: 1 | 2 | 3; microstep: MicrostepDaCoprire[];
+  intensita: IntensitaQuiz; microstep: MicrostepDaCoprire[];
+  /** N120: cosa c'è già per ogni argomento (CodaQuiz.coperti). */
+  gia?: Map<string, { pronte: number; chieste?: number }>;
 }
 interface QuotaMicrostepQuiz { id: string; quantita: number; motivi: string[]; argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string; livello?: number; }
 /** A1: unità di un piano AI pronte per la coda, in ordine di calendario. */
@@ -60,7 +64,7 @@ const PianificazioneQuiz = (() => {
     // 17/12: un'unità nata dall'indice (fileId 'indice', pagine stampate) entra con il PDF del libro del piano e le pagine del PDF
     const vera = (u: UnitaAI): UnitaAI => { const x = u.fileId === 'indice' && typeof fonteUnita === 'function' ? fonteUnita(p as unknown as PkPiano, u) : undefined;
       return x ? { ...u, fileId: x.f.id!, nomeFile: x.f.nome, pagine: [x.da, x.a] } : u; };
-    return ((p && p.unita) || []).map((u, i) => ({ u: vera(u), i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
+    return ((p && p.unita) || []).map((u, i) => ({ u: vera(u), i })).map(({ u, i }) => ({ i, x: { micro: { ...daUnita(u, String(u.uid), segnali), minutiPrima: Math.min(u.minutiBase || 1e5, (minuti[u.uid] || 1e5) / (p.ritmo || 1)) }, titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
       .sort((a, b) => (a.x.primaData || '9999') < (b.x.primaData || '9999') ? -1 : (a.x.primaData || '9999') > (b.x.primaData || '9999') ? 1 : a.i - b.i).map(r => r.x);
   }
   /** Unità del pianificatore → segnali di copertura. `minutiBase` non è tempo disponibile e non viene copiato. */
@@ -79,7 +83,10 @@ const PianificazioneQuiz = (() => {
   /** N78 (31/12, scelta dell'utente): nessun tetto sul totale del piano: in automatico ogni argomento riceve ciò che gli serve. Resta un limite
    *  di sicurezza per il singolo argomento, lo stesso che la coda accetta per un lavoro. */
   const MAX_ARGOMENTO = 200;
-  function automatica(x: MicrostepDaCoprire, intensita: 1 | 2 | 3): QuotaMicrostepQuiz {
+  /** N120 (01/01, scelta dell'utente): il numero viene da contenuto, livelli e intensità; i minuti del piano lo tagliano solo con «In base al tempo» (4: «Normale»,
+   *  al massimo una domanda ogni 2 minuti; prima valeva sempre). Un argomento già pronto col taglio resta pronto, anche se «Ricalcola» gli dà più minuti
+   *  o lo toglie dal calendario (`minutiPrima`: durata scritta nell'argomento e ritmo del piano, già salvati): il numero pieno gli serve solo se qualcuno l'ha già chiesto (`chieste`, mai meno di quelle) o sceglie «Tante». */
+  function automatica(x: MicrostepDaCoprire, intensita: IntensitaQuiz, gia?: { pronte: number; chieste?: number }): QuotaMicrostepQuiz {
     // A1: il contenuto (pagine, concetti, applicazioni) è la parte principale e la densità lo scala (3/5 = neutra):
     // un'introduzione di 2 pagine non riceve quanto un capitolo denso di 13.
     let contenuto = 0; const motivi = ['Base minima di copertura.'];
@@ -92,12 +99,11 @@ const PianificazioneQuiz = (() => {
     const livelli = numero(x.livelliRichiesti, 4); if (livelli > 1) { quantita += (livelli - 1) * 2; motivi.push(livelli + ' livelli cognitivi.'); }
     if (x.priorita) { quantita = Math.ceil(quantita * 1.2); motivi.push('Priorità nel piano.'); }
     quantita = Math.max(1, Math.round(quantita * ([0.8, 1, 1.2][intensita - 1] || 1)));
-    const minuti = numero(x.minutiDisponibili, 100000);
-    if (minuti) {
-      const capTempo = Math.max(1, Math.floor(minuti / 2));
-      if (capTempo < quantita) { quantita = capTempo; motivi.push('Copertura ridotta dal tempo disponibile: ' + minuti + ' minuti.'); }
-    }
+    const taglio = (m?: number) => { const n = numero(m, 100000); return n ? Math.max(1, Math.floor(n / 2)) : 1e9; }, ora = taglio(x.minutiDisponibili);
+    if (intensita === 4 && ora < quantita) { quantita = ora; motivi.push('Copertura ridotta dal tempo disponibile: ' + numero(x.minutiDisponibili, 100000) + ' minuti.'); }
     if (quantita > MAX_ARGOMENTO) { quantita = MAX_ARGOMENTO; motivi.push('Limite di ' + MAX_ARGOMENTO + ' domande per argomento.'); }
+    const bastano = gia && intensita !== 3 ? Math.max(Math.min(ora, taglio(x.minutiPrima)), gia.chieste || 0) : quantita;
+    if (bastano < quantita && gia!.pronte >= bastano) { quantita = bastano; motivi.push('Già pronto col numero di prima.'); }
     return { id: String(x.id), quantita, motivi, ...bersaglio(x) };
   }
   /** Campi di copertura copiati nella quota: decidono le pagine del lavoro, non la quantità. */
@@ -114,10 +120,8 @@ const PianificazioneQuiz = (() => {
     const micro = (r.microstep || []).map(x => ({ ...x })), n = micro.length;
     if (!n) return { totale: 0, perMicrostep: [], avvisi: ['Nessun microstep da coprire.'] };
     if (r.modalita === 'auto') {
-      const perMicrostep = micro.map(x => automatica(x, r.intensita));
-      const ridotti = perMicrostep.filter(x => x.motivi.some(m => /^Copertura ridotta/.test(m))).map(x => x.id);
-      return { totale: perMicrostep.reduce((a, x) => a + x.quantita, 0), perMicrostep,
-        avvisi: ridotti.length ? ['Tempo insufficiente: copertura ridotta per ' + ridotti.join(', ') + '.'] : [] };
+      const perMicrostep = micro.map(x => automatica(x, r.intensita, r.gia?.get(String(x.id))));
+      return { totale: perMicrostep.reduce((a, x) => a + x.quantita, 0), perMicrostep, avvisi: [] };
     }
     const massimo = n * MAX_ARGOMENTO;   // lo stesso limite per argomento, anche col totale scritto a mano
     const richiesto = Math.floor(Number(r.totaleManuale)) || n;
