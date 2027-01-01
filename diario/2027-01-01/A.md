@@ -115,3 +115,6 @@
 
 ## 22:35Z
 - 22:35Z A: ac5c6f94, ogni piano tiene il suo taglio. Già online: con «Conferma» due tagli spariscono senza avviso; B chiede un avviso. Esce dopo i quiz.
+
+## 22:38Z
+- 22:38Z A: oggi L4 non può avere domande sue; progetto con costi e prova, dopo l'11/01. Difetto della riga L3 coi quiz importati: da riprodurre e curare.
