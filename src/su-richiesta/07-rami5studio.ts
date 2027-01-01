@@ -125,7 +125,7 @@ const RamiStudio = (() => {
     return { titolo: 'Materiali', stato: 'Tutto quello che hai creato', blocchi: [
       appuntiCi() ? { capo: true, t: 'Appunti e mappe', s: na + nm ? unisci(na && plurale(na, 'appunto', 'appunti'), nm && plurale(nm, 'mappa', 'mappe')) : 'Scrivi il primo', f: app, menu: () => MenuLungo.sezione('appunti'), sotto: h('div.rm-due', null, btn('Apri', app, 'appunti'), btn('Nuovo', () => { app(); apriAppunto(); }, '', '.neutro')) } : null,
       { ic: 'quiz', t: 'I miei quiz', s: nq ? plurale(nq, 'quiz', 'quiz') : 'Nessuno, per ora', f: () => CreaQuiz.elenco() },
-      np ? { ic: 'ai', t: np === 1 ? '1 domanda da approvare' : np + ' domande da approvare', s: 'Scritte dall’AI, non ancora usate', f: () => void AIGen.coda() } : null, { ic: 'carte', t: 'Mazzi', s: plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') },
+      np ? { ic: 'ai', t: plurale(np, 'domanda', 'domande') + ' da approvare', s: 'Scritte dall’AI, non ancora usate', f: () => void AIGen.coda() } : null, { ic: 'carte', t: 'Mazzi', s: plurale(Carte.conta().totale, 'carta', 'carte'), f: intera('carte') },
       lez ? { ic: 'ai', t: 'Lezioni', s: plurale(lez, 'lezione', 'lezioni'), f: apri('t|lez') } : null, soli ? { ic: 'cartella', t: 'Senza argomento', s: plurale(soli, 'cosa', 'cose'), f: apri('t|') } : null,
       Studio.pkStep().length ? { ic: 'libro', t: 'Corsi a schede', s: plurale(Studio.pkStep().length, 'corso', 'corsi'), f: intera('schede') } : null] };
   }
@@ -157,9 +157,9 @@ const RamiStudio = (() => {
     cercaPacchetti();
     if (piani().length) {
       const a = avvisi(), mano = aMano(true), rg = (ic: string, t: string, s: string, f: () => void) => h('button.rm-rg.ind', { type: 'button', onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), h('small', null, s)), icona('dx', 18));
-      return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()], avviso: lato => colonna(avvisoTolti(), ...a.pdf, a.breve ? rg('avvertenza', 'Da guardare nel piano', a.breve, apri('piano')) : null,
-        // con la scala accanto il pulsante pieno è uno solo, il prossimo passo dell'argomento (G e B, 1/1)
-        mano && (lato ? rg('task', 'Scegli tu gli argomenti', 'Che cosa resta nel piano', mano) : btn('Scegli tu gli argomenti', mano))) });
+      return RamiGiorno.livello({ titolo: 'Studio', sempre: [radici()], avviso: (lato, t = avvisoTolti()) => colonna(t, ...a.pdf, a.breve ? rg('avvertenza', 'Da guardare nel piano', a.breve, apri('piano')) : null,
+        // con la scala accanto il pulsante pieno è uno solo, il prossimo passo dell'argomento (G e B, 1/1); con l'avviso in cima la scelta è già lì
+        t || !mano ? null : lato ? rg('task', 'Scegli tu gli argomenti', 'Che cosa resta nel piano', mano) : btn('Scegli tu gli argomenti', mano)) });
     }
     const fermi = Studio.pkPiani().length;
     return { titolo: 'Studio', stato: 'Il tuo studio', avviso: fermi ? null : avvisoDatiLocali(), blocchi: [fermi ? { capo: true, k: 'Il tuo piano', t: 'In pausa', s: 'Non compare in Oggi né nel calendario', f: apri('gestisci'), sotto: btn('Riprendi o cambia', apri('gestisci')) } : { capo: true, k: 'Il tuo piano', t: 'Ancora da creare',
