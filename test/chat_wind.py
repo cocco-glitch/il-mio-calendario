@@ -129,15 +129,16 @@ with sync_playwright() as p:
     r = attesa(d.wait_for_function, "() => window.name.startsWith('sveglia')", timeout=15000); s.pronta(d); n = [d.evaluate('() => window.name'), s.a.evaluate(ELENCO), s.a.evaluate(CRUDO)]
     ok(r and n[0] == 'sveglia uno@example.com' and n[1] == ['Di DUE'] and 'Segreta di UNO' not in n[1], 'W19 finestra ferma 9 s, poi salva e «Cancella tutte»: la chat di DUE resta, quella di UNO DUE non la vede', [prima, n])
     ok(s.a.evaluate(CRUDO) == ['Di DUE'], 'W19 e nell’archivio non resta niente di UNO', s.a.evaluate(CRUDO)); ok(not s.errori, 'W19 nessun errore di pagina', s.errori[:2]); s.c.close()
+    # (01/01: il segno si mette appena chiamato il salvataggio, non alla fine: la finestra si ricarica 14-122 ms dopo il risveglio, e 1 volta su 30 lo faceva prima di scriverlo. Il disco si guarda a ricarica finita)
     # W20 la stessa finestra ferma salva e basta, senza cancellare: dopo «Esci e cancella» quella chat non resta nemmeno sul disco, e UNO rientrando non la ritrova
     s = Caso(b); s.uno_dentro(); d = s.apri(); d.wait_for_function("() => Stato.prendi('vecchio')"); d.wait_for_function(FERMO, timeout=20000)
     for _ in range(6):
         if s.a.evaluate("() => Drive.nonSpediti('uno@example.com')") == 0: break
         s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
     d.evaluate(CARICA); s.a.evaluate("() => { window.__prima = 1; }")
-    d.evaluate("() => { setTimeout(async () => { const t = Date.now(); while (Date.now() - t < 6000); await ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }); window.name = 'salvata'; }, 0); }")
+    d.evaluate("() => { setTimeout(async () => { const t = Date.now(); while (Date.now() - t < 6000); const fatto = ChatWind.salva({ id: '', quando: 0, fin: 0, m: [{ role: 'user', content: 'Segreta di UNO' }] }); sessionStorage.chiamata = 1; await fatto; }, 0); }")
     s.a.evaluate("() => { void Privacy.esci(true); }"); s.a.wait_for_function("() => !window.__prima && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)
-    r = attesa(d.wait_for_function, "() => window.name === 'salvata'", timeout=15000); n = s.a.evaluate(CRUDO); s.pronta(d); s.entra('uno'); s.a.evaluate(CARICA); n1 = s.a.evaluate(ELENCO)
+    r = attesa(d.wait_for_function, '() => sessionStorage.chiamata', timeout=15000); s.pronta(d); d.wait_for_function(FERMO, timeout=20000); n = s.a.evaluate(CRUDO); s.entra('uno'); s.a.evaluate(CARICA); n1 = s.a.evaluate(ELENCO)
     ok(r and not n and not n1, 'W20 finestra ferma 6 s, poi salva: dopo «Esci e cancella» la chat non resta sul disco e non torna a UNO', [r, n, n1]); s.c.close()
     # W22 (01/01) ferma nel punto peggiore: epoca già letta, transazione delle chat non ancora aperta. Di là si cambia l'epoca e si svuota l'archivio; qui, sbloccandosi, scriveva: 9 volte su 10 la chat restava sul disco finché non si apriva Wind
     # L'ordine lo dà un segnale: la finestra è ferma su una richiesta sincrona, a cui si risponde quando di là le chat sono svuotate (i 7 s fissi erano un tempo, non un ordine). «Di prima» c'è perché su WebKit, se
