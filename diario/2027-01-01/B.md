@@ -29,3 +29,6 @@
 
 ## 03:49Z
 - 03:49Z CI tutta verde su 22706c01. Si aspetta D.
+
+## 03:58Z
+- 03:58Z B, su parere di A: 1afd12cb resta il candidato. Rischio 1 su 90, riconoscibile. N103: soglie di D congelate (821e5e6d…).
