@@ -1057,7 +1057,7 @@ function righelloPiano(p: PkPiano): HTMLElement {
     barraRighello(p),
     h('div.righello-stato', null, h('span.' + (dato ? 'tenue' : tardi.length ? 'in-ritardo' : 'in-pari'), null, stato), h('span.tenue', null, fuoriPiano(p)),
       tardi.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, tardi.map(v => Studio.etichetta(v.k)).join(', '))) : null, rip),
-    !dato && PianiAI.eAI(p) ? h('button.btn' + (tardi.length && giorniA(p.vincoliAI.dataTarget) < 15 ? '' : '.neutro'), { type: 'button', onclick: () => PianiAI.adatta(A => A.modifica(p, true)) }, 'Scegli tu gli argomenti') : null);
+    !dato && PianiAI.eAI(p) ? h('button.btn' + (tardi.length && p.nota && giorniA(p.vincoliAI.dataTarget) < 15 ? '' : '.neutro'), { type: 'button', onclick: () => PianiAI.adatta(A => A.modifica(p, true)) }, 'Scegli tu gli argomenti') : null);
 }
 /** Pagine del libro dello step per la linguetta della riga (firma «p. 42»): i primi due blocchi di pagine consecutive,
  *  «…» se ce ne sono altri (la prima e l'ultima pagina da sole dicevano «pp. 47–282» per pagine sparse). */

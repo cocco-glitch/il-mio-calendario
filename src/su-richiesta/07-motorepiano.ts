@@ -112,17 +112,19 @@ const MotorePiano = (() => {
     return g;
   }
   /** I minuti di un argomento come li mette il calendario, in blocchi fino a maxB. */
-  function minutiUnita(u: UnitaAI, v: VincoliPianoAI, maxB: number, seg?: SegnaliIper | null, obiettivo?: number): number {
+  function minutiUnita(u: UnitaAI, v: VincoliPianoAI, maxB: number, seg?: SegnaliIper | null, obiettivo?: number, ripassi = nRip(v)): number {
     const m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
-    return gruppiLiv(u, livelliDi(v, clamp(obiettivo || v.livelloObiettivo || 4, 1, 4)), m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return g.min ? t + x.n * x.m : t; }, 0) + minRipasso(u, m2) * nRip(v);
+    return gruppiLiv(u, livelliDi(v, clamp(obiettivo || v.livelloObiettivo || 4, 1, 4)), m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return g.min ? t + x.n * x.m : t; }, 0) + minRipasso(u, m2) * ripassi;
   }
-  /** N93: i minuti che mancano a ogni argomento, interi (le ore arrotondate a 0,1 non si possono sommare). */
-  const minutiPer = (v: VincoliPianoAI, unita: UnitaAI[], f: FattibilitaAI, fatti?: DipPianificatore['fatti']): Map<string, number> => { const mb = bloccoStima(v, f.giorni); return new Map(resta(unita, v, fatti).map(u => [u.uid, u.minutiBase ? minutiUnita(u, v, mb) : 0] as [string, number])); };
+  /** N93: i minuti che mancano a ogni argomento, interi (le ore arrotondate a 0,1 non si possono sommare). Solo i ripassi ancora da fare (D, 01/01: contati tutti, in un piano vecchio la stima era piu' alta del vero e la proposta lasciava fuori argomenti che ci stavano). */
+  const minutiPer = (v: VincoliPianoAI, unita: UnitaAI[], f: FattibilitaAI, fatti: NonNullable<DipPianificatore['fatti']>): Map<string, number> => {
+    const mb = bloccoStima(v, f.giorni), mancano = (u: UnitaAI) => [1, 2, 3, 4].filter(i => i <= Math.max(nRip(v), fatti[u.uid + '~D'] ? RIPASSI_DEBOLI : 0) && !fatti[u.uid + '~R' + i]).length;
+    return new Map(resta(unita, v, fatti).map(u => [u.uid, u.minutiBase ? minutiUnita(u, v, mb, null, undefined, mancano(u)) : 0] as [string, number])); };
   /** Gli argomenti senza posto. N93: con la scelta a mano anche quelli con la lezione fatta e nessun quiz in calendario, se no uno scelto spariva senza essere nominato; mai quelli tolti apposta. */
   function nonEntrati(n: PkPianoAI, tutte: UnitaAI[], f: FattibilitaAI, s: { fatti: DipPianificatore['fatti']; ritmo: number }, oggi: string, fatto: (k: string, p: PkPianoAI) => unknown): UnitaAI[] {
     const t = n.vincoliAI.fuori; if (n.vincoliAI.oreScelte === 0) return [];   // materia a 0 ore: non è «non ci sta»
     const via = new Set((n.lezioniFuori || []).concat((n.unitaFuori || []).map(u => u.uid)));
-    if (t) { const ci = new Set(n.giorni.flatMap(g => g.data < oggi ? [] : g.voci.map(v => v.isRipassoFSRS || fatto(v.k, n) ? '' : v.uid))); minutiPer(n.vincoliAI, tutte.map(u => ({ ...u, minutiBase: u.minutiBase * s.ritmo })), f, s.fatti).forEach((m, u) => { if (m && !ci.has(u)) via.add(u); }); }
+    if (t) { const ci = new Set(n.giorni.flatMap(g => g.data < oggi ? [] : g.voci.map(v => v.isRipassoFSRS || fatto(v.k, n) ? '' : v.uid))); minutiPer(n.vincoliAI, tutte.map(u => ({ ...u, minutiBase: u.minutiBase * s.ritmo })), f, s.fatti!).forEach((m, u) => { if (m && !ci.has(u)) via.add(u); }); }
     return tutte.filter(u => via.has(u.uid) && !t?.includes(u.uid));
   }
   function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number, maxB?: number): number {
