@@ -136,3 +136,7 @@
 
 ## 20:07Z
 - 20:07Z C: viene solo dalla scala; C corregge anche la scelta delle prove prima della spinta.
+
+## 20:08Z
+- 20:08Z C: in locale su claude/n127-controlli; sul caso vero f4918f48..be3c1073 ora viene scelta (22 s), prova rossa prima e verde dopo.
+- C aspetta 7d75af21 di E (B conosceva 1ccd5d22): da verificare quando E spinge.
