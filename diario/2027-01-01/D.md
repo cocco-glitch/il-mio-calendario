@@ -213,3 +213,6 @@
 ## 21:11Z
 - 21:10Z D: v2 sha a4b6494fc45d253f2cd59102702eda87370646f58d1ef1db2c84e514b49589b5, nata dopo le misure di E; la v1 f0672abb resta nel verdetto (chiesto da B).
 - Lo scarto su CR4 vale solo se: nessuna domanda persa, 0 chiamate di nascosto, niente doppioni, gli altri lavori finiscono. E aggiunge le quattro prove.
+
+## 21:27Z
+- 21:27Z D: conto corretto, soglia non raggiunta lo stesso. B: sviluppo sui 40 già visti.
