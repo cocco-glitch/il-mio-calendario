@@ -116,3 +116,6 @@
 
 ## 18:21Z
 - 18:21Z F: piano in 10 righe e cinque critiche. B ne accoglie quattro su fonti, rendimento, fps e barra; respinge Groq, soglie più basse e le 30 pagine staccate. Prima la pagina dei colori.
+
+## 18:25Z
+- 18:25Z F comincia N94; pagina prevista 21:45Z. N79: ritirato «0 formule perse».
