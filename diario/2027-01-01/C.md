@@ -10,3 +10,6 @@
 
 ## 00:53Z
 - 00:53Z C: pre-push di 4ab01806 vivo, nessun rosso. N96 non è curato da N93: misura stanotte.
+
+## 00:55Z
+- 00:54Z C: seme 918273, storie 1-300, due varianti della cura. B: si sceglie su quelle e si conferma su storie mai viste.
