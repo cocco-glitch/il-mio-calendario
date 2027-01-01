@@ -205,3 +205,6 @@
 
 ## 19:24Z
 - 19:24Z B: be3c1073 rivisto (solo una prova aggiunta al file di pubblicazione), pacchetto costruito, spinta in attesa di CI e D.
+
+## 19:25Z
+- 19:25Z B: la spinta automatica su main è stata bloccata dal controllo dei permessi. Nessuna spinta fatta. Chiesta conferma all'utente; CI e D vanno avanti.
