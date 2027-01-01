@@ -8,7 +8,7 @@ Solo schizzo: nessun codice dell'app. Pagina privata: artefatto «Bussola a mond
 
 **I dati non sono nel repo**, perché sono ricavati dai libri: si rifanno con `estrai.py`.
 - Biology 2e (Clark, Douglas, Choi; OpenStax): **CC BY-NC-SA 4.0**, e la pagina del libro vieta di darlo in pasto a un'AI senza permesso scritto. Lo script gira in locale e ne escono solo titoli, termini, posizioni e conteggi, mai una frase.
-- Psychology 2e (Spielman, Jenkins, Lovett; OpenStax, edizione cnx.org): **CC BY 4.0**. Qui ci sono anche definizioni e frasi.
+- Psychology 2e (Spielman, Jenkins, Lovett; OpenStax, edizione cnx.org): **CC BY 4.0**. Qui ci sono anche definizioni e frasi, che restano solo nella pagina privata. L'edizione oggi sul sito è invece CC BY-NC-SA 4.0, con lo stesso divieto per le AI: chi rifà i dati usi quella di cnx.org (github.com/cnx-user-books/cnxbook-psychology-2e).
 
 ## Misure (Chromium senza scheda grafica, CPU 4×, densità 2; un giro di 4 s per riga)
 | | telefono 360×740 | iPad 1180×820 |
