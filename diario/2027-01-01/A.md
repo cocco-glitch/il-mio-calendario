@@ -130,3 +130,6 @@
 
 ## 23:01Z
 - 23:01Z A: testa locale ab4a15d6 (ac5c6f94 + 97250c2b + ab4a15d6): N128, cura della scala, progetti N129 e N141 in docs. Aspetta la testa dei quiz 8c139c09.
+
+## 23:37Z
+- 23:37Z A: e4c8bf4c pronta, prove mirate verdi; aspetta la CI di 8c139c09.
