@@ -8,13 +8,13 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 - **Ruoli** in `00 - RUOLI-SESSIONI.md`: A quiz e architettura, B coordinamento, C dati e piano, D verifica (sola lettura), E coda, Biblioteca e schizzi, F lezione e figure, G nuovo layout. **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
 - **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo (scrive solo B). `LEGGIMI.md` = regole; `TESTI-USCITA-QUIZ.md` = scritte da far approvare. Se è più recente di questo file, vale il diario.
-- **MAIN = `94a8e569`** dall'1/1 15:04Z; sito 9006944632; app dentro Claude 39bdc108 = `1798816038-ee4e` (387 file). Controllo online di D: tutto sì.
-- **IN USCITA: formule (N82)**, `f4918f48`, ramo `claude/un-lavoro-alla-volta`, CI 53169356347. Sì dell'utente e di D già dati: va online solo se la CI è tutta verde.
+- **MAIN = `f4918f48`** dall'1/1 17:54Z (formule N82 + N117); sito 9009374955; app dentro Claude 39bdc108 = `1798826238-e870` (387 file). Controllo online di D in corso.
+- **PROSSIMA USCITA: scala N92** (G, ramo `claude/magical-shannon-kf9c1g`), sopra `f4918f48`. Sì dell'utente a testi e messa online già dato: va online con CI tutta verde e sì di D. Poi i quiz, staccati di almeno mezza giornata.
 - **PROSSIMA: quiz e coda.** N123 («Annulla» e «Pausa» tengono le domande), N124 («Ferma» ferma tutte le materie), N120 (il tempo non taglia più le domande, resta come scelta), N121 (più materie in «Prepara la giornata»): A, `54108ed7` in pre-push. N122 (coda dei quiz): vista di E fatta, da agganciare. Unione di C, con N127. **Serve un solo sì dell'utente**, con foto e scritte insieme.
 - **Online dal 31/12 (7 uscite):** via il tetto di 200 domande (N78); «Crea» con quiz e flashcard insieme (N74); «Chiedi a Wind» su tutto il libro (N83); risposte, richiami e mappe che non si perdono fra dispositivi (N89); «Scegli tu gli argomenti» (N93); flashcard degli appunti in due versioni (N91, N95, N103); figura grande coi sottotitoli (N85, N90); «Ricalcola» che tiene simulazioni e revisioni (N96). Dal 27/12 il layout nuovo, spento di partenza.
 - **Fino all'11/01 solo correzioni** e ciò che l'utente ha chiesto per l'esame; dal 7 al 10/01 si corregge in avanti, non si torna indietro.
 - **Esame: lunedì 11/01/2027 ore 11, SOLO Biologia e Fisica** (niente Chimica). Studio vero 6–8 ore al giorno. Un solo account Google.
-- **Pesi:** tetti in CONSTRAINTS.md (R04); `app.js` ha 45 byte liberi con N82.
+- **Pesi:** tetti in CONSTRAINTS.md (R04); `app.js` ha 45 byte liberi.
 - **Mai provati da noi:** iPhone, iPad, Safari, Drive e Google Calendar veri, app vera dentro Claude.
 
 ### Decisioni dell'utente dal 21 al 23/12 (vive)
@@ -43,7 +43,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 - Ciò che nasce da una cosa appena messa online si innesta **subito sotto di lei**, mai in fondo. Prima l'urgenza dell'utente, poi si blinda tutto il sistema (§4). Un gruppo si chiude solo senza figli aperti.
 - **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa. La lista la scrive solo B. Prossimo numero libero: N128.
 
-**🔴 SUBITO:** 1) formule online (N82). 2) Uscita dei quiz: N123, N124, N120, N121, N122, N127.
+**🔴 SUBITO:** 1) scala N92. 2) Uscita dei quiz: N123, N124, N120, N121, N122, N127.
 
 **🟠 POI, prima dell'11/01 se verde:**
 - **N92, l'argomento come scala da L1 a L4** (G, `8b3fa214`; correzioni e «Inizia» in locale `a4448b55b`). Utente 1/1: «scala va bene». Sì anche a scritte, «Inizia» e messa online, con CI verde e sì di D. Mancano unione sopra le formule (G), CI, D. Esce separata dai quiz.
@@ -58,7 +58,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 ## 3. Decisioni e prove che aspettano l'utente
 
-1. **N94 a mondo:** giudizio sulla forma, https://claude.ai/artifact/25DBXWmfDQZnFNHr7Mmi5Y .
+1. **N94 a mondo:** forma approvata il 1/1 (giallo solo per «dove partecipa», un colore stabile per area mai giallo); resta da scegliere il carattere quando F mostra le 3 alternative.
 2. **Uscita dei quiz:** un solo sì a foto e scritte, quando E ha finito.
 3. **Dopo le formule:** prova di copia sull'iPad, 30 secondi.
 4. **Entro il 07/01:** «Scegli tu gli argomenti» da UN dispositivo; «Carte sostituite» in Ripassa da un dispositivo solo; qualche quiz per materia; iscrizione all'appello (29/12–08/01).
