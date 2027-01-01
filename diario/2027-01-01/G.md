@@ -31,3 +31,6 @@
 
 ## 17:48Z
 - 17:48Z G: 37a5f128. Due ritocchi prima del controllo completo.
+
+## 18:01Z
+- 18:01Z G: 488957f8, pre-push completo partito.
