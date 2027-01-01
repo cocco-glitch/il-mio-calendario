@@ -8,3 +8,6 @@
 
 ## 03:26Z
 - 03:26Z F: margine 2.558 ms. Spinta di solo commento fermata da B, testa f99062a0.
+
+## 09:40Z
+- 09:40Z F: bfc6fcef in locale. Esce dopo «Ricalcola».
