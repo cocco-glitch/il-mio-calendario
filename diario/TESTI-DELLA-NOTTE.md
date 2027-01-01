@@ -78,3 +78,4 @@
 - 1/1 08:35Z, N96 (C), decisi da B, DA CONFERMARE prima della messa online:
   - NOVITÀ: «"Ricalcola": con i tagli restano più simulazioni e revisioni. Nella tendina "Simulazioni e revisioni" leggi quali sono più corte o senza posto.»
   - Guida: «"Simulazioni e revisioni" dice quali sono più corte o senza posto.» al posto di «Se un taglio toglie una simulazione, lo dice.»
+- 1/1 08:58Z: riga NOVITÀ di N103 APPROVATA dall'utente («si»).
