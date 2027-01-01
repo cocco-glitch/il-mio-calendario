@@ -59,3 +59,7 @@
 ## 13:17Z
 - 13:17Z F: a42bdf2c verde, 149 su 149.
 - Termini d'uso di Wikimedia letti per intero (oldid 598588, 25/10/2026): nessun divieto per l'AI; vietato l'uso automatico che carica troppo le API, quindi il ritmo lento è una condizione.
+
+## 13:31Z
+- 13:31Z F: 8b453d30. pO_2 in lista come N116.
+- Fonti: 1 libro per lingua, una pagina ogni 30 secondi, stop al secondo rifiuto.
