@@ -106,3 +106,6 @@
 
 ## 19:14Z
 - 19:13Z A: 00223f76 su GitHub, 229 prove su 229. B lancia la CI, E passa all'innesto.
+
+## 19:18Z
+- 19:18Z A: niente token senza un tocco; la spunta si toglie a mano. Avviso dato all'utente.
