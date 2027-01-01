@@ -25,3 +25,6 @@
 
 ## 04:02Z
 - 04:02Z D: sì, a CI verde. Poi serve l'utente.
+
+## 04:16Z
+- 04:15Z 285 → 6 carte assenti a metà strada, tornano tutte. B accetta e apre N105.
