@@ -45,7 +45,7 @@ const RamiHome = (() => {
     const riga = (ic: string, t: string, s: string, f: () => void) => h('button.rm-rg', { type: 'button', onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), h('small', null, s)), icona('dx', 18));
     // la mattina «Inizia la giornata», la sera «Chiudi»: quando e quale lo decide rigaRituali(), qui diventa una riga
     const g = rigaRituali(), gt = g?.querySelector('button'), sera = /^\s*Chiudi/.test(gt?.textContent || ''), rito = gt ? riga('luna', sera ? 'Chiudi la giornata' : 'Come hai dormito?', sera ? 'Com’è andata, 2 minuti' : 'Inizia la giornata', () => gt.click()) : null;
-    return RamiGiorno.livello({ titolo: 'Oggi', avviso: [avvisiOggi()[0], avvisoTolti()], impegni, prima: [sera ? null : rito],
+    return RamiGiorno.livello({ titolo: 'Oggi', avviso: () => [avvisiOggi()[0], avvisoTolti()], impegni, prima: [sera ? null : rito],
       dopo: [sera ? rito : null], piedi: [gt ? null : g, Rami.wind('') ? null : campoRapido()] });
   }
 

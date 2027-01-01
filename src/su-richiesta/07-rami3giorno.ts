@@ -273,7 +273,7 @@ const RamiGiorno = (() => {
   /** Da Oggi si entra in Studio con vaiStudio(), che chiude lo step di un corso rimasto aperto: se no copriva il piano. */
   const nelPiano = (l?: string) => () => { if (UI.scheda !== 'studio') vaiStudio('piano'); RamiPezzi.vaiA(l ? ['piano', l] : ['piano']); };
   /** Ciò che una schermata aggiunge al giorno: la Home gli impegni e il saluto del mattino, Studio le sue quattro strade. */
-  type Extra = { titolo: string; avviso?: Figlio; impegni?: (d: string) => [string, Blocco59][]; prima?: (HTMLElement | null)[]; dopo?: (HTMLElement | null)[]; /** in fondo, qualunque giorno sia */ sempre?: HTMLElement[]; piedi?: Figlio };
+  type Extra = { titolo: string; /** in cima; `lato` = la scala è accanto */ avviso?: (lato: boolean) => Figlio; impegni?: (d: string) => [string, Blocco59][]; prima?: (HTMLElement | null)[]; dopo?: (HTMLElement | null)[]; /** in fondo, qualunque giorno sia */ sempre?: HTMLElement[]; piedi?: Figlio };
   function livello(e: Extra): Livello59 {
     stili();
     const d = sel(), g = giorno(d), eOggi = d === ymd(oggi()), a = anello(g.l.map(x => ({ fatto: x.fatto, ora: x.v.ora, min: x.v.min })), d), ex = estremi(), es = esame(d), lar = largo(), ev = eOggi ? inEvidenza() : {}, imp0 = e.impegni?.(d) || [];
@@ -319,7 +319,7 @@ const RamiGiorno = (() => {
         ...(e.sempre || []).map(inRiga)), e.piedi || null);
     // in orizzontale: a sinistra la giornata, a destra la scala dell'argomento toccato (utente, 31/12: al posto della colonna degli strumenti)
     const lato = on ? trova(on) : null;
-    return { titolo: eOggi ? e.titolo : UI.scheda === 'studio' ? e.titolo : quando(d), blocchi: [], corpo: [eOggi ? e.avviso || null : null, ex ? striscia(ex, d) : null, lato ? h('div.rm-lg', null, mappa, h('aside.rm-lato', { 'aria-label': 'Argomento scelto', style: { marginTop: S.y + 'px' } }, scala(on, true))) : mappa] };
+    return { titolo: eOggi ? e.titolo : UI.scheda === 'studio' ? e.titolo : quando(d), blocchi: [], corpo: [eOggi && e.avviso?.(!!lato) || null, ex ? striscia(ex, d) : null, lato ? h('div.rm-lg', null, mappa, h('aside.rm-lato', { 'aria-label': 'Argomento scelto', style: { marginTop: S.y + 'px' } }, scala(on, true))) : mappa] };
   }
   /** I giorni in fila, da oggi si va avanti e indietro col dito. Due settimane indietro, il resto è in «Tutto il piano». */
   function striscia([da, a]: [string, string], d: string): HTMLElement {
