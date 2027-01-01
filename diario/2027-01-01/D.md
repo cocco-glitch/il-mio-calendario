@@ -55,3 +55,6 @@
 
 ## 10:06Z
 - 10:06Z D: nessun pezzo di N79 o N82 nella versione di F. Prova già la copia simulata; F controlla elenchi e archivio novità.
+
+## 10:11Z
+- 10:11Z D: piani e schermata identici 120 su 120 rispetto alla versione online. Prove sulle figure partite sulla copia simulata.
