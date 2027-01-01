@@ -190,3 +190,6 @@
 
 ## 17:57Z
 - B: handoff allineato a f4918f48.
+
+## 18:19Z
+- B: handoff allineato a 4cdf522c.
