@@ -69,3 +69,6 @@
 ## 15:38Z
 - 15:37Z A: i due difetti di N123 erano veri e già online; chiusi N123 e N124. Ora N120 e N121.
 - B: A può spingere sul suo ramo, niente CI fino alla testa finale.
+
+## 15:52Z
+- 15:52Z A: 65dce354; chi era pronto resta pronto anche dopo Ricalcola, 0 su 77 tornati da completare. Ora N121.
