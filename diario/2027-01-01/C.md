@@ -70,3 +70,6 @@
 
 ## 11:11Z
 - 11:11Z C: 163 prove verdi. CI di B e verdetto di D.
+
+## 11:56Z
+- 11:56Z C: pesi dentro i tetti, prove mirate verdi.
