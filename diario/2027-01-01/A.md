@@ -79,3 +79,6 @@
 ## 16:08Z
 - 16:08Z A: f60c775a (N123, N124, N120, N121 senza schermata) in pre-push, circa un'ora; poi E aggancia la coda.
 - B a D: il libro mancante si nomina nel messaggio, gli argomenti fermi nelle righe della coda.
+
+## 16:22Z
+- 16:21Z A: fe35e09f. B: foto fedeli allo schizzo, tetto 4,25 KB approvato. Non si spinge da sola: va con la coda di E.
