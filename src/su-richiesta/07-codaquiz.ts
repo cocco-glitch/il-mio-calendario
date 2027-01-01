@@ -190,9 +190,9 @@ const CodaQuiz = (() => {
   const chiave = (account: string, id: string): [string, string] => [accountPulito(account), id];
   /** Un lavoro letto dal disco, nella forma che chi lo legge si aspetta (misurata: test/coda_rovinata.py). Un pezzo che non si legge non conta; senza `specifica` non si sa di chi sono le
    *  domande e il lavoro non si vede, ma resta sul disco. Prima ne bastava uno rovinato e spariva tutta la coda. */
-  const FORMA: Forma = { 'specifica!': {}, 'sorgente+': {}, stato: /^(in_(coda|esecuzione|pausa)|completato|annullato)$/, risultati: [{}], revisioni: [{ 'domanda!': {} }], revisioniStoriche: [{ 'domanda!': {} }], checkpoint: [{}] };
-  /** NO_ se non si può usare. Uno stato che non si legge vale «in pausa»: non riparte da solo e «Riprendi» lo rimette in moto. */
-  const letto = (l: unknown): LavoroQuiz => { const r = inForma(l, FORMA, true) as LavoroQuiz; if ((r as unknown) !== NO_) r.stato ||= 'in_pausa'; return r; };
+  const FORMA: Forma = { 'specifica!': {}, 'sorgente+': {}, stato: /^(in_(coda|esecuzione|pausa)|completato|annullato)$/, ultimoErrore: /\D/, risultati: [{}], revisioni: [{ 'domanda!': {} }], revisioniStoriche: [{ 'domanda!': {} }], checkpoint: [{}] };
+  /** NO_ se non si può usare. Uno stato che non si legge vale «in pausa»: non riparte da solo e «Riprendi» lo rimette in moto. Quante domande: se non si legge, quelle chieste all'inizio; se non si legge nemmeno di che cosa, il lavoro non si usa. */
+  const letto = (l: unknown): LavoroQuiz => { const r = inForma(l, FORMA, true) as LavoroQuiz, s = r.specifica; if (s) { r.stato ||= 'in_pausa'; if (typeof s.quantita !== 'number') { if (!s.materia && !s.microstep) return NO_ as never; s.quantita = r.chieste; } } return r; };
   function tuttiDaStore(st: IDBObjectStore, acc: string, ok: (x: LavoroQuiz[]) => void, ko: (e: unknown) => void): void {
     const rq = st.getAll(); rq.onsuccess = () => ok((rq.result as unknown[]).map(letto).filter(x => x.account === acc)); rq.onerror = () => ko(rq.error);
   }
@@ -211,7 +211,7 @@ const CodaQuiz = (() => {
       rq.onsuccess = () => {
         if (rq.result) {
           // l'id nasce dalla richiesta: se del lavoro vecchio non si legge più `specifica`, è questa, e le sue domande già pagate tornano
-          if (!eOggetto(rq.result.specifica)) rq.result.specifica = l.specifica; st.put(out = letto(rq.result));
+          if ((letto(rq.result) as unknown) === NO_) rq.result.specifica = l.specifica; st.put(out = letto(rq.result));
           // N78.f (31/12): annullato e chiesto di nuovo dal piano: riparte con le domande che ha, già pagate. Prima tornava annullato, e l'argomento non si generava più.
           // Se la sua ultima chiamata non è ancora tornata aspetta quella: niente seconda chiamata per le stesse domande
           if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, chieste: l.chieste, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });

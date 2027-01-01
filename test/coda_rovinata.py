@@ -5,8 +5,10 @@
 - R5 di chi sono le domande non si legge più (`specifica`): «Riprova» riprende lo stesso lavoro con le domande che aveva.
 - R6 un lavoro che non si legge non riparte di nascosto, e riprovare col libro illeggibile non costa chiamate all'AI.
 - R7 (B, 01/01) aprendo la coda da ogni porta riparte solo chi è «In attesa»: in pausa, fermato, fallito, con lo stato illeggibile o tolto no; quello tolto riparte solo se lo si sceglie di nuovo in «Prepara la giornata».
+- R8 (D e B, 01/01) se non si legge `specifica` il lavoro non compare (N139): le domande pronte restano sul disco, niente chiamate di nascosto, gli altri finiscono e il conto a schermo è quello delle righe; rimesso in coda l'argomento
+  riparte lo stesso lavoro, senza doppioni e senza rifare le domande pronte. Se non si legge `quantita` si vede, con quante ne erano state chieste; un `ultimoErrore` che non è testo non si scrive a schermo.
 Servizi simulati: IA.chiedi → mockCervello (0 token), lettura dei PDF; rete esterna bloccata."""
-import sys
+import re, sys
 from playwright.sync_api import sync_playwright
 from comune import attesa, attendi_async
 from quiz_completa import ok, err
@@ -53,6 +55,34 @@ def porte(b):
     attesa(lambda: attendi_async(g, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(l => l.stato === 'completato').length >= 3", None, 20000)); f = attesa(lambda: attendi_async(g, FERMO)); r = g.evaluate(STATI)
     ok(f and r[k] == 'annullato' and sorted(r.values()) == ['annullato'] + ['completato'] * 3, 'R7 tolto, chiuso il foglio e toccata la pillola: resta tolto, gli altri 3 finiscono', r); g.context.close()
 
+# quattro lavori: gli altri tre da fare, il secondo rovinato con 3 domande pronte (s = il suo stato)
+MISTO = """async ([via, v, s]) => { __via(); CodaQuiz.inVolo.clear(); __partiti.length = 0; const p = { revisioni: [], revisioniStoriche: [], checkpoint: [], rapportoQualita: undefined, innestoId: undefined, innestate: undefined, ultimoErrore: null, prossimoTentativoIl: null, prioritaIl: null };
+  await __disco(__L.map((l, i) => i === 1 ? __rompi({ ...l, ...p, stato: s, creatoIl: 1e12 }, via, v) : { ...l, ...p, stato: 'in_coda', risultati: [], creatoIl: 1e12 + i })); window.__primo = __testo((await __disco()).find(l => l.id === __L[1].id)); CodaQuizUI.apri({ riapri: true }); return __L.map(__k); }"""
+COM = """async () => { const L = await __disco(), x = L.find(l => l.id === __L[1].id), n = [...document.querySelectorAll('.cd [data-riga], .cd div.cr-r')].map(e => (/(\\d+) (?:di (\\d+)|domand[ae] pront)/.exec(e.querySelector('small').textContent) || []).slice(1, 3).map(y => +y || 0)), t = [...document.querySelectorAll('.cd-anello text')].map(e => e.textContent);
+  return { n: L.length, intatto: __testo(x) === __primo, fatte: x.risultati.length, diverse: new Set(x.risultati.map(q => q.domanda)).size, prime: __L[1].risultati.every(q => x.risultati.some(y => y.id === q.id)), stato: x.stato, altri: L.filter(l => l !== x).map(l => l.stato + l.risultati.length).join(), righe: n.length, conto: t[0] + ' ' + t[1], somma: n.reduce((a, y) => a + y[0], 0) + ' di ' + n.reduce((a, y) => a + (y[1] || y[0]), 0), partiti: [...new Set(__partiti)] }; }"""
+
+def scarto(b):
+    g, ids = nuova(b, 2, 0); parte(g, ids, 2); finita(g); g.evaluate(PREPARA); TRE = ','.join(['completato6'] * 3); ALTRI = "async () => { const L = await CodaQuiz.lista(CodaQuiz.accountAttuale()); return __L.every((y, i) => i === 1 || L.find(l => l.id === y.id)?.stato === 'completato'); }"
+    for campo in (['specifica'], ['specifica', 'quantita']):
+        male = []; n = 0; si = len(campo) > 1
+        for m, v in MODI.items():
+            if si and m == 'numero': continue
+            for s in ('in_pausa', 'in_coda'):
+                if si and s == 'in_coda': continue   # si legge: riparte da solo come uno sano
+                n += 1; K = g.evaluate("([c, s]) => (%s)([c, %s, s])" % (MISTO, v), [campo, s]); f = attesa(lambda: attendi_async(g, ALTRI, None, 12000)) and attesa(lambda: attendi_async(g, FERMO)) and attesa(lambda: g.wait_for_function("n => document.querySelectorAll('.cd [data-riga], .cd div.cr-r').length === n", arg=4 if si else 3, timeout=3000)); r = g.evaluate(COM)
+                if not (f and r['n'] == 4 and r['intatto'] and r['fatte'] == 3 and r['altri'] == TRE and K[1] not in r['partiti'] and r['conto'] == r['somma'] == ('21 di 24' if si else '18 di 18')): male.append([m, s, 'prima', r])
+                # si rimette in coda lo stesso argomento
+                g.evaluate("() => __via()"); g.evaluate("x => CodaQuizUI.apri({ piani: x, intensita: '1' })", tutti(ids, 2)); riga = g.locator('[data-riga="%s"]' % K[1]); attesa(lambda: g.wait_for_function("() => [...document.querySelectorAll('.cd-anello text')].length && !/Leggo/.test(document.querySelector('.cd').innerText)")); attesa(lambda: attendi_async(g, FERMO))
+                fermo = g.evaluate(COM)['stato'] == 'in_pausa'
+                if fermo: menu(g, K[1], 'Riprendi')
+                attesa(lambda: attendi_async(g, "async () => (await __disco()).find(l => l.id === __L[1].id).stato === 'completato'", None, 12000)); attesa(lambda: attendi_async(g, FERMO)); r = g.evaluate(COM)
+                if not (r['n'] == 4 and r['stato'] == 'completato' and r['fatte'] == r['diverse'] == 6 and r['prime'] and r['altri'] == TRE): male.append([m, s, 'rimesso', fermo, r])
+        ok(not male, 'R8 non si legge %s (%d casi): niente perso, niente di nascosto, gli altri finiscono, il conto torna; rimesso in coda finisce lui, senza doppioni' % ('.'.join(campo), n), male[:2])
+    for m, v in MODI.items():
+        if m == 'testo': continue
+        k = g.evaluate("async () => { __via(); await __disco(__L.map((l, i) => i === 1 ? __rompi(l, ['ultimoErrore'], %s) : l)); CodaQuizUI.apri({ riapri: true }); return __k(__L[1]); }" % v); ok(attesa(lambda: g.locator('[data-riga="%s"] small' % k, has_text=re.compile('In pausa, 3 di 6$')).wait_for(timeout=4000)), 'R8 `ultimoErrore` %s: la frase di sempre' % m, txt(g))
+    g.context.close()
+
 def giro(g, js, casi):
     """Un giro dentro la pagina per ogni modo: gli argomenti li fa Python, le copie le fa il browser. Torna chi non va."""
     male = []; n = 0
@@ -63,7 +93,7 @@ def giro(g, js, casi):
     return n, male
 
 if __name__ == '__main__':
-    parti = sys.argv[1:] or ['r1', 'r3', 'r7']
+    parti = sys.argv[1:] or ['r1', 'r3', 'r7', 'r8']
     with sync_playwright() as p:
         b = p.chromium.launch(); g, ids = nuova(b, 2, 0); parte(g, ids, 2); finita(g); vie = g.evaluate(PREPARA)
         if 'r1' in parti:
@@ -86,5 +116,6 @@ if __name__ == '__main__':
             k = g.evaluate("async () => { __via(); CodaQuiz.inVolo.clear(); await __disco([__rompi({ ...__L[1], revisioni: [] }, ['stato'], 'zz')]); CodaQuizUI.apri({ riapri: true }); return __k(__L[1]); }"); g.locator('[data-riga="%s"]' % k, has_text='In pausa, 3 di 6').wait_for(); menu(g, k, 'Riprendi')
             ok(attesa(lambda: finita(g)) and g.evaluate("async () => (await __disco())[0].risultati.length") == 6, 'R6 lo stato non si legge: vale «In pausa», e «Riprendi» lo finisce', g.evaluate("async () => (await __disco()).map(l => [l.stato, l.risultati.length, l.ultimoErrore])"))
         if 'r7' in parti: porte(b)
+        if 'r8' in parti: scarto(b)
         b.close()
     print('ERRORI: %d' % len(err) if err else 'TUTTO OK · N122 coda_rovinata'); sys.exit(1 if err else 0)

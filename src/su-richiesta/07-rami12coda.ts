@@ -118,6 +118,11 @@ const CodaRami = (() => {
       return x.li;
     }
     function mostra(d: DatiCoda): void {
+      // ciò che si sta leggendo resta fermo: si misura prima di scrivere, perché anche un testo che va a capo sposta le righe sotto. Col testo grande il foglio è ingrandito (zoom) e lo scorrimento no: la misura si riporta alla sua scala
+      const ordine = [...rami.querySelectorAll<HTMLElement>('[data-riga]')], alto = (x: HTMLElement) => x.getBoundingClientRect().top;
+      let sc: HTMLElement | null = el.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      const cima = sc ? alto(sc) : 0, fermo = sc?.scrollTop ? ordine.find(x => alto(x) >= cima) : undefined, y0 = fermo ? alto(fermo) - scarto : 0;
+      const resta = () => { scarto = 0; if (fermo?.isConnected) { sc!.scrollTop += (alto(fermo) - y0) / zoomDi(fermo); scarto = alto(fermo) - y0; if (Math.abs(scarto) > 2) scarto = 0; } };
       dati = d; const visti = d.righe.filter(r => r.stato !== 'tolta' || r.pronte), somma = (f: (r: RigaCoda) => number) => visti.reduce((n, r) => n + f(r), 0), serve = (r: RigaCoda) => r.stato === 'tolta' ? r.pronte : r.serve, pronte = somma(r => r.pronte), tot = somma(serve);
       const attivi = visti.some(r => r.stato === 'corso' || r.stato === 'coda'), pausa = visti.some(r => r.stato === 'pausa'), g = visti.some(guarda);
       const [t1, t2] = messaggio({ ...d, righe: visti }, pronte, tot - pronte); scrivi(m1, t1); scrivi(m2, t2 + (d.nota ? ' ' + d.nota : ''));
@@ -132,12 +137,10 @@ const CodaRami = (() => {
       const comandi = attivi && !d.ferma ? 'f' : pausa || d.ferma ? 'r' : visti.length ? 't' : '', genera = su.some(r => r.stato === 'corso') && !d.limite;
       const nuova = JSON.stringify([comandi, genera, attivi, d.piani, gruppi.map(([k, l]) => [k, l.map(r => r.chiave + (via(r) ? '+' : '')), senza(k)])]);   // d.piani porta anche la frase del libro che manca
       for (const [k, l] of gruppi) for (const r of l) riga(r, !k || k === 'pronti');
-      if (nuova === forma) return; forma = nuova;
+      if (nuova === forma) { resta(); return; } forma = nuova;
 
-      // la forma cambia: le righe si spostano, non si rifanno. Il fuoco torna dov'era (o sul tasto vicino, se l'argomento è uscito) e ciò che si stava leggendo resta fermo
-      const su0 = document.activeElement as HTMLElement | null, dentro = !!su0 && el.contains(su0), chi = dentro ? su0!.dataset.riga || su0!.dataset.k : '', ordine = [...rami.querySelectorAll<HTMLElement>('[data-riga]')], posto = ordine.indexOf(su0!);
-      let sc: HTMLElement | null = el.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-      const cima = sc ? sc.getBoundingClientRect().top : 0, fermo = sc?.scrollTop ? ordine.find(x => x.getBoundingClientRect().top >= cima) : undefined, y0 = (fermo?.getBoundingClientRect().top || 0) - scarto;
+      // la forma cambia: le righe si spostano, non si rifanno. Il fuoco torna dov'era (o sul tasto vicino, se l'argomento è uscito)
+      const su0 = document.activeElement as HTMLElement | null, dentro = !!su0 && el.contains(su0), chi = dentro ? su0!.dataset.riga || su0!.dataset.k : '', posto = ordine.indexOf(su0!);
       tasti.replaceChildren(...[comandi === 'f' ? tasto('ferma', 'Ferma tutto', 'pausa', a.ferma) : comandi === 'r' ? tasto('ferma', 'Riprendi tutto', 'play', a.riparti, true) : comandi ? tasto('ferma', 'Torna al piano', '', a.torna, true) : null, tasto('piu', 'Aggiungi argomenti', 'piu', a.aggiungi, !comandi)].filter(Boolean) as Node[]);
       const lista = (l: RigaCoda[]) => h('ul.cr-l', null, l.map(r => righe.get(r.chiave)!.li));
       rami.replaceChildren(...gruppi.filter(x => x[1].length).map(([k, l]) => {
@@ -148,7 +151,7 @@ const CodaRami = (() => {
       }));
       const tocca = [...el.querySelectorAll<HTMLElement>('[data-riga], [data-k]')];
       if (dentro && !document.activeElement?.closest('.cd')) (tocca.find(x => (x.dataset.riga || x.dataset.k) === chi) || ordine.slice(posto + 1).concat(ordine.slice(0, Math.max(0, posto)).reverse()).find(x => x.isConnected) || tocca[0])?.focus({ preventScroll: true });
-      scarto = 0; if (sc && fermo?.isConnected) { sc.scrollTop += fermo.getBoundingClientRect().top - y0; scarto = fermo.getBoundingClientRect().top - y0; if (Math.abs(scarto) > 1) scarto = 0; }
+      resta();
     }
     return { el, mostra };
   }

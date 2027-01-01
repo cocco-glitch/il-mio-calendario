@@ -1,7 +1,7 @@
 """N122 (01/01/2027, schizzo approvato dall'utente): la coda dei quiz nel layout nuovo (07-rami12coda.ts, pezzo coda-rami.js). Solo la vista, con righe finte dentro l'app vera.
 - V1 tutti gli argomenti in vista, per piano, «Adesso» in cima; con un piano solo nessun nome; V2 il menu di ogni stato, «Togli» in fondo e non in rosso (non si perde niente), con le domande che restano;
 - V3 «Il prossimo» su al più una riga, e solo quella che dice chi chiama; fermi o al limite, nessuno risulta generare; V4 anello: totale = somma delle righe, chi è tolto lascia le sue pronte;
-- V5 il fuoco non si perde se la coda va avanti o se l'argomento esce; ciò che si legge non salta; V6 60 argomenti disegnati in meno di 200 ms a CPU 4 volte più lenta;
+- V5 il fuoco non si perde se la coda va avanti o se l’argomento esce; ciò che si legge non salta, neanche se i testi vanno a capo o sono grandi; V6 60 argomenti disegnati in meno di 200 ms a CPU 4 volte più lenta;
 - V7 44 px, niente tagliato né fuori, testo ≥ 13 px, contrasto ≥ 4,5: 320, 360, 820, 1180 px, due temi, testo 1 e 1,3, 1 e 60 argomenti. NON prova il motore: chi è «il prossimo» davvero lo prova l'aggancio."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -65,6 +65,16 @@ with sync_playwright() as p:
     g.evaluate("() => { __d.righe[8].stato = 'tolta'; __v.mostra(__d); }"); ok(g.evaluate(F) == 'f|U3', 'V5 dopo «Togli» il fuoco va alla riga dopo', g.evaluate(F)); g.keyboard.press('Enter'); g.wait_for_selector('.lungo-menu'); ok(g.evaluate(MENU)[0] == 'Fai prima', 'V5 da tastiera si apre il menu'); via(); ok(g.evaluate(F) == 'f|U3', 'V5 Esc riporta il fuoco alla riga', g.evaluate(F))
     apri('sessanta'); salto = g.evaluate("""() => { const sc = document.querySelector('.cd').closest('.foglio-corpo'), r = document.querySelector('[data-riga="f|U30"]'); sc.scrollTop += r.getBoundingClientRect().top - 300; const y = r.getBoundingClientRect().top, o = [y];
       for (let i = 2; i < 8; i++) { __d.righe[i].stato = 'corso'; __d.righe[i - 2].stato = 'pronta'; __d.righe[i - 2].pronte = 12; __v.mostra(__d); o.push(r.getBoundingClientRect().top - y); } return o; }"""); ok(abs(salto[0] - 300) < 2 and max(map(abs, salto[1:])) <= 1, 'V5 ciò che si legge non salta con sei avanzamenti', salto)
+    # V5 dove i testi vanno a capo (testo grande, caratteri più larghi): chi comincia a lavorare prende una riga in più, e la testata cambia altezza. La CI del 01/01 lo vedeva e qui no: 18,5 px a ogni avanzamento
+    for nome, scala, largo in (('testo 1,3', 1.3, 0), ('caratteri larghi', 1, 2.5), ('testo 1,3 e caratteri larghi', 1.3, 2.5)):
+        g.evaluate("([s, l]) => { document.documentElement.style.setProperty('--scala', s); document.head.append(Object.assign(document.createElement('style'), { id: 'largo', textContent: '.cd { letter-spacing: ' + l + 'px; }' })); }", [scala, largo]); apri('sessanta')
+        m = g.evaluate("""() => { const sc = document.querySelector('.cd').closest('.foglio-corpo'), r = document.querySelector('[data-riga="f|U30"]'); for (let i = 0; i < 3; i++) sc.scrollTop += (r.getBoundingClientRect().top - 300) / zoomDi(r); const y = r.getBoundingClientRect().top, o = { inizio: y, avanza: [], stessa: [], alte: 0 };
+          const alt = k => document.querySelector('[data-riga="' + k + '"]').offsetHeight, va = (dove, k) => { const h = alt(k); __v.mostra(__d); if (alt(k) !== h) o.alte++; o[dove].push(r.getBoundingClientRect().top - y); };
+          for (let i = 2; i < 8; i++) { __d.righe[i].stato = 'corso'; __d.righe[i].fase = 'scrivo le domande'; __d.righe[i - 2].stato = 'pronta'; __d.righe[i - 2].pronte = 12; va('avanza', __d.righe[i].chiave); }
+          for (const f of ['leggo', 'scrivo le domande e poi controllo le domande sulle pagine del libro', 'leggo']) { __d.righe[7].fase = f; va('stessa', __d.righe[7].chiave); }
+          for (const n of ['Non riesco a sincronizzare: se generi anche su un altro dispositivo, le stesse domande mancanti si aggiungono due volte.', '']) { __d.nota = n; va('stessa', __d.righe[7].chiave); } return o; }""")
+        ok(m['alte'] >= 2 and abs(m['inizio'] - 300) < 2 and max(map(abs, m['avanza'] + m['stessa'])) <= 1, 'V5 %s: righe che vanno a capo e testata che cambia non spostano ciò che si legge (%d righe cambiano altezza)' % (nome, m['alte']), m)
+        g.evaluate("() => { document.getElementById('largo').remove(); document.documentElement.style.removeProperty('--scala'); }")
     # V6
     cdp = ctx.new_cdp_session(g); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4}); ms = []
     for _ in range(7): ms.append(g.evaluate("() => { document.querySelectorAll('dialog').forEach(d => d.remove()); const t = performance.now(); __apri('sessanta'); document.querySelector('.cd').offsetHeight; return performance.now() - t; }"))

@@ -872,6 +872,6 @@ coda_annulla 12 m
 coda_ferma 20 m
 coda_piani 60 m
 coda_motore 115 m
-coda_rovinata 85 m
+coda_rovinata 105 m
 giornata_piani 15 m
 divieto_fonti 3 m
