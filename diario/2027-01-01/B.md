@@ -17,3 +17,6 @@
 
 ## 01:04Z
 - 01:04Z i riquadri vuoti venivano da un file vecchio nella cartella di B. Regola: scaricare tutti i file della pagina e confrontare gli sha.
+
+## 02:15Z
+- 02:14Z W22 rossa su WebKit solo nella messa in scena. E la corregge, A aspetta. Il resto della CI di N93 è verde.
