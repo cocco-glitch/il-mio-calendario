@@ -29,3 +29,6 @@
 
 ## 15:26Z
 - 15:26Z E: pezzo nuovo che disegna e basta; aggancio dopo A. «In base al tempo» ad A.
+
+## 15:34Z
+- 15:33Z E: vista verde in Chromium, aspetta A. B: tetto 5 KB sì, niente rosso su «Togli».
