@@ -46,3 +46,6 @@
 
 ## 09:31Z
 - 09:31Z D: sito e app dentro Claude identici al codice approvato. N96 in verifica.
+
+## 09:50Z
+- 09:50Z D: prova da aggiornare e tempi appena oltre. B decide la regola della metà.
