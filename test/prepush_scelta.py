@@ -40,6 +40,15 @@ def giro(base, fino, stdin=None, guasto='', dove=None, sporco=''):
     if sporco: git('checkout', '-q', '--', sporco) if git('ls-files', sporco) else os.remove(os.path.join(P, sporco))
     if stdin: git('switch', '-q', 'main')
     return r.returncode, r.stdout + r.stderr
+# 01/01 (N127): a pari punti sceglieva l'ordine casuale degli insiemi di Python: stesso commit, prove diverse, e un rosso non si ripeteva. Trenta prove alla pari, posto per cinque, quattro semi diversi
+SEMI = """import os, sys, tempfile; sys.path.insert(0, sys.argv[1]); import prepush as p
+with tempfile.TemporaryDirectory() as d:
+    nomi = ['prova%02d' % i for i in range(30)]; p.TESTI = d
+    for i, n in enumerate(nomi): open(os.path.join(d, n + '.py'), 'w').write('parolaunica%02d comune' % i)
+    p.git = lambda *a, **k: '\\n'.join('+ parolaunica%02d' % i for i in range(30)); p.comodifiche = lambda fino: {}
+    print(' '.join(p.scegli(['src/x.ts'], nomi[::-1], {n: 20 for n in nomi}, 100.0, rango='a..b')[0]))"""
+liste = [subprocess.run([sys.executable, '-c', SEMI, os.path.join(RADICE, 'scripts')], env=dict(PULITO, PYTHONHASHSEED=x), capture_output=True, text=True).stdout.strip() for x in '1234']
+ok(liste == ['prova00 prova01 prova02 prova03 prova04'] * 4, 'a pari punti decide il nome: stesso commit, stesse prove', liste)
 def cambia(f, t): scrivi(f, t); git('commit', '-qam', 'cambia ' + f); return git('rev-parse', 'HEAD')
 uno = cambia('src/cosa.ts', 'const a = 3;\n'); rc, t = giro(BASE, uno); ok(rc == 0 and '1× con cosa.ts' in t and '    alfa ' in t, 'il test cambiato in passato insieme al file viene scelto', t)
 due = cambia('src/06-drive.ts', 'const d = 2;\n'); rc, t = giro(uno, due); fuori = [x for x in prepush.ACCESSO if '    %s ' % x not in t]; ok(rc == 0 and not fuori, 'con 06-drive.ts cambiato girano tutti i test dell’accesso', [fuori, t])

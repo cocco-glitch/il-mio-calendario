@@ -182,7 +182,7 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
         # le parole delle righe cambiate (funzioni, campi, classi CSS, testi): il test che le nomina prova proprio quel punto
         righe = [r[1:] for r in git('diff', '-U0', rango, '--', *sorgenti).splitlines() if r[:1] in '+-' and r[:3] not in ('+++', '---')]
         parole = set(PAROLA.findall('\n'.join(righe)))
-        for p in parole:
+        for p in sorted(parole):   # ordine fisso: i decimali si sommano sempre allo stesso modo
             usa = [t for t, s in testi.items() if p in s]
             if 0 < len(usa) <= len(testi) // 20:   # in più di 1 test su 20 è una parola comune, non un indizio
                 for t in usa:
@@ -190,7 +190,7 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
     scelti, speso, vicini = [], 0.0, 0.0
     fissi = sum(dur.get(t, 20) for t in toccati); posto = max(budget - fissi, RISERVA if fissi > budget else 0)
     # a pari tempo conviene il test con più punti al secondo (zaino greedy): 3 test da 5 s valgono più di 1 da 15 s
-    altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: -punti[t] / dur.get(t, 20))
+    altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: (-round(punti[t] / dur.get(t, 20), 9), t))   # a pari punti decide il nome: lo stesso commit prova sempre le stesse cose
     ordine = toccati + altri
     for t in ordine:
         d = dur.get(t, 20)
