@@ -133,3 +133,6 @@
 
 ## 23:37Z
 - 23:37Z A: e4c8bf4c pronta, prove mirate verdi; aspetta la CI di 8c139c09.
+
+## 23:38Z
+- 23:37Z A: pre-push di e4c8bf4c avviato senza aspettare la CI dei quiz; B: va bene, si ferma se diventa rossa.
