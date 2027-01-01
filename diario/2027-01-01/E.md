@@ -26,3 +26,6 @@
 
 ## 15:26Z
 - 15:25Z E: caso del libro che non si scarica e due piani della stessa materia. B chiede i testi all'utente in un colpo solo, con le foto.
+
+## 15:26Z
+- 15:26Z E: pezzo nuovo che disegna e basta; aggancio dopo A. «In base al tempo» ad A.
