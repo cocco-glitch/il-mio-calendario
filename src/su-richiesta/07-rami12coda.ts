@@ -1,0 +1,118 @@
+// 07-rami12coda.ts — N122 (01/01/2027, schizzo approvato dall'utente via B). Chunk coda-rami.js, solo a layout nuovo acceso.
+// La coda dei quiz nella schermata con l'anello: tutti gli argomenti, per piano, ognuno col suo menu. Qui si disegna soltanto: chi genera, chi è «il prossimo»
+// e perché la coda è ferma li dice chi chiama, dalla stessa regola del motore. Una copia della regola qui dentro prima o poi direbbe il falso.
+
+/** `chiave` = piano + argomento (U1, U2… ci sono in ogni piano). `esce`: genera ancora, e a fine lotto va in pausa o esce dalla coda. */
+interface RigaCoda { chiave: string; piano: string; titolo: string; pronte: number; serve: number; stato: 'corso' | 'coda' | 'pausa' | 'corta' | 'errore' | 'libro' | 'pronta' | 'tolta'; fase?: string; esce?: 'pausa' | 'tolta'; motivo?: string; davanti?: boolean }
+interface DatiCoda { righe: RigaCoda[]; /** nell'ordine in cui vanno a schermo */ piani: { id: string; nome: string; sotto?: string }[]; prossimo?: string; /** ora di ripresa, già scritta */ limite?: string; ferma?: boolean; /** perché non genera nessuno, in parole */ perche?: string; minuti?: number; carte?: number; nota?: string }
+interface AzioniCoda { prima(r: RigaCoda): void; pausa(r: RigaCoda): void; riprendi(r: RigaCoda): void; togli(r: RigaCoda): void; libro(piano: string): void; ferma(): void; riparti(): void; aggiungi(): void; torna(): void }
+
+const CodaRami = (() => {
+  const CSS = `.cd { overflow-anchor: none; } .cd :is(h3, p, ul) { margin: 0; } .cd ul { padding: 0; list-style: none; } .cd small { font-size: 14px; font-variant-numeric: tabular-nums; }
+.cd-capo { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; overflow-wrap: anywhere; } .cd-capo h3 { font: 600 18px/1.3 var(--font-base); } .cd-tasti { margin-top: 16px; } .cd > .cr-fila { margin-top: 4px; } .cd-capo p, .cd-manca { font-size: 15px; } .cd-capo p { margin-top: 4px; color: var(--tenue); }
+.cd circle { fill: none; stroke: var(--linea); stroke-width: 3; } .cd .pieno { stroke: var(--accento); stroke-linecap: round; transition: stroke-dashoffset var(--mv-medio) var(--curva); } .cd-anello { display: block; } .cd-anello circle { stroke-width: 12; } .fatto > .pieno { stroke: var(--ok); } .fermo > .pieno { stroke: var(--muto); }
+.cd text { fill: var(--testo); text-anchor: middle; font: 600 48px var(--font-base); font-variant-numeric: tabular-nums; } .cd .d { fill: var(--tenue); font-size: 26px; font-weight: 400; }
+.cd-tasti, .cd-manca { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; } .cd-tasti .btn { flex: 1 1 128px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; } .cd-manca { align-items: center; padding: 0 4px 8px; } .cd-manca p { flex: 1 1 160px; } .cd-manca .btn { min-height: 44px; }
+.cd .cr-fila { gap: 16px; } .cd .cr-g::before { top: -16px; } .cd .cr-g :is(h3, summary) { font-size: 16px; font-weight: 600; } .cd .cr-g span { font-weight: 400; } .cd .cr-g :is(h3, summary) span { font-size: 14px; margin-left: 8px; } .cd summary { display: flex; align-items: center; list-style: none; } .cd summary .ico { margin-left: auto; } .cd [open] > summary .ico { transform: rotate(180deg); }
+.cd .cr-r { padding: 8px 12px; } .cd .cr-r b { font-weight: 400; } .cd .cr-r > .ico { color: var(--muto); } .guarda small { color: var(--testo); } .cr-r > .cd-s { width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--tenue); } .cr-r > .ok { color: var(--ok); }
+@media (min-width: 1000px) { dialog:has(.cd) .foglio { max-width: 1000px; } .cd > .cr-fila { margin: 0; } .cd { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 40px; align-items: start; } .cd-alto { position: sticky; top: 0; } .cd .cr-g:first-child::before { top: 0; } }`;
+  /** Il filo dei rami e le righe sono quelli di «Crea» (CreaRami.stili): chi chiama carica prima crea-rami.js, che serve anche ad «Aggiungi argomenti». */
+  const stili = () => { CreaRami.stili(); if (!document.getElementById('cd-stili')) document.head.append(h('style', { id: 'cd-stili' }, CSS)); };
+  const arg = (n: number) => plurale(n, 'argomento', 'argomenti'), dom = (n: number) => plurale(n, 'domanda', 'domande'), dp = (n: number) => plurale(n, 'domanda pronta', 'domande pronte');
+  const restano = (n: number) => !n ? 'Non ha ancora domande: puoi rimetterlo quando vuoi' : n === 1 ? 'La domanda già pronta resta nel quiz' : 'Le ' + n + ' domande già pronte restano nel quiz';
+  const via = (r: RigaCoda) => r.stato === 'pronta' || r.stato === 'tolta', guarda = (r: RigaCoda) => r.stato === 'corta' || r.stato === 'errore' || r.stato === 'libro';
+
+  /** Lo stato a parole. «Il prossimo» solo per la chiave che dice il motore: se non è certo (limite, attesa) chi chiama non la passa. */
+  function dice(r: RigaCoda, d: DatiCoda): string {
+    const q = r.pronte + ' di ' + r.serve, n = r.pronte ? q : dom(r.serve);
+    if (via(r)) return dp(r.pronte) + (r.stato === 'tolta' ? ', tolto dalla coda' : '');
+    if (r.esce) return q + ', finisco le domande iniziate';
+    return r.stato === 'corta' ? q + '. Da queste pagine non escono altre domande valide' : r.stato === 'errore' ? q + '. ' + (r.motivo || 'Non è riuscito') : r.stato === 'libro' ? n + ', aspetta il libro'
+      : r.stato === 'pausa' ? 'In pausa, ' + q : r.stato === 'corso' ? q + ', ' + (d.limite ? 'riprende alle ' + d.limite : r.fase || 'leggo le pagine') : (r.chiave === d.prossimo ? 'Il prossimo, ' : '') + n;
+  }
+  function voci(r: RigaCoda, d: DatiCoda, a: AzioniCoda): VoceLungo[] {
+    const gira = r.stato === 'corso' && !d.limite, v: (VoceLungo | false)[] = [
+      r.stato === 'coda' && r.chiave !== d.prossimo && { t: 'Fai prima', sotto: 'Parte appena si libera un posto', ic: 'su', f: () => a.prima(r) },
+      (r.stato === 'coda' || r.stato === 'corso' && !r.esce) && { t: 'Metti in pausa', sotto: gira ? 'Finisce le domande iniziate, poi si ferma' : 'Gli altri vanno avanti', ic: 'pausa', f: () => a.pausa(r) },
+      (r.stato === 'pausa' || r.esce === 'pausa') && { t: 'Riprendi', sotto: r.esce ? 'Continua senza fermarsi' : 'Riparte da qui, prima degli altri', ic: 'play', f: () => a.riprendi(r) },
+      r.stato === 'libro' && { t: 'Riprova il libro', sotto: 'Vale per tutti gli argomenti di questo libro', ic: 'ripeti', f: () => a.libro(r.piano) },
+      (r.stato === 'corta' || r.stato === 'errore') && { t: 'Riprova', sotto: 'Usa altre richieste all’AI e può finire uguale', ic: 'ripeti', f: () => a.riprendi(r) },
+      r.esce !== 'tolta' && { t: 'Togli dalla coda', sotto: restano(r.pronte), ic: 'x', pericolo: true, f: () => a.togli(r) }];
+    return v.filter(Boolean) as VoceLungo[];
+  }
+  const cerchio = (r: number, f: number, n: number, cx: number) => { const c = 2 * Math.PI * r; return '<circle cx="' + cx + '" cy="' + cx + '" r="' + r + '"/>' + (f ? '<circle class="pieno" cx="' + cx + '" cy="' + cx + '" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - Math.min(1, f / (n || 1)))).toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cx + ')"/>' : ''); };
+  const svg = (n: number, dentro: string, c = false): Node => { const t = document.createElement('template'); t.innerHTML = '<svg' + (c ? ' class="ico"' : '') + ' width="' + n + '" height="' + n + '" viewBox="0 0 ' + n + ' ' + n + '" aria-hidden="true">' + dentro + '</svg>'; return t.content.firstChild!; };
+  function segno(r: RigaCoda, d: DatiCoda): [string, () => Node] {
+    const ic = via(r) ? 'spunta' : r.stato === 'libro' || d.limite && !guarda(r) && r.stato !== 'pausa' ? 'sveglia' : r.stato === 'pausa' ? 'pausa' : guarda(r) ? 'avvertenza' : '';
+    return [ic || r.pronte + '/' + r.serve, () => ic ? icona(ic, 20) : svg(26, cerchio(10, r.pronte, r.serve, 13))];
+  }
+  /** Il messaggio in alto: che cosa succede, e quanto manca o perché è ferma. */
+  function messaggio(d: DatiCoda, pronte: number, manca: number): [string, string] {
+    const c = d.righe.filter(r => r.stato === 'corso'), attivi = c.length + d.righe.filter(r => r.stato === 'coda').length, pausa = d.righe.some(r => r.stato === 'pausa'), g = d.righe.filter(guarda).length;
+    if (!d.righe.length) return ['La coda è vuota', 'Aggiungi gli argomenti da preparare.'];
+    if (d.limite && attivi) return ['Riprendo da solo alle ' + d.limite, 'L’AI gratuita ha finito le richieste e si ricarica. Intanto puoi riordinare la coda.'];
+    if (d.ferma && c.length) return ['Finisco le domande iniziate', 'Poi la coda si ferma.'];
+    if (!attivi && pausa) return ['Coda in pausa', !pronte ? 'Nessuna domanda ancora.' : pronte === 1 ? 'La domanda pronta si studia già.' : 'Le ' + pronte + ' domande pronte si studiano già.'];
+    if (!attivi) return g ? ['Fatto, con ' + arg(g) + ' da guardare', (manca === 1 ? 'Manca 1 domanda' : 'Mancano ' + manca + ' domande') + '. Quelle pronte si studiano già.']
+      : [dp(pronte) + (d.carte ? ' e ' + d.carte + ' flashcard' : '') + ' su ' + arg(d.righe.length), 'Ogni domanda ha superato il controllo sulle pagine del libro.'];
+    if (!c.length) return ['In attesa', d.perche || 'Riprendo tra pochi secondi.'];
+    return [c.length > 1 ? 'Lavoro su ' + c.length + ' argomenti insieme' : 'Lavoro su «' + c[0].titolo + '»', (d.minuti ? 'Finisco tra circa ' + plurale(d.minuti, 'minuto', 'minuti') + '. ' : 'Il tempo lo stimo dalle prime domande. ') + 'Tieni aperta questa schermata.'];
+  }
+
+  /** Una schermata che resta la stessa: `mostra` aggiorna le righe che ci sono, così il dito, il fuoco e il punto in cui si legge non si perdono. */
+  function crea(a: AzioniCoda): { el: HTMLElement; mostra: (d: DatiCoda) => void } {
+    stili(); const righe = new Map<string, { li: HTMLElement; b: HTMLElement; s: HTMLElement; p: HTMLElement; t: HTMLElement; via: boolean; seg: string }>();
+    const scrivi = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
+    let dati: DatiCoda = { righe: [], piani: [] }, forma = '', aperti = false, scarto = 0;   // scarto: lo scorrimento si arrotonda, e mezzo punto a ogni giro diventava una deriva
+    const anello = h('div'), m1 = h('h3', { role: 'status' }), m2 = h('p'), tasti = h('div.cd-tasti'), rami = h('div.cr-fila');
+    const el = h('div.cd.cr', { 'data-coda': '' }, h('div.cd-alto', null, h('div.cd-capo', null, anello, h('div', null, m1, m2)), tasti), rami);
+    const tasto = (k: string, t: string, ic: string, f: () => void, pieno = false) => h('button.btn' + (pieno ? '' : '.neutro'), { type: 'button', 'data-k': k, onclick: f }, ic ? icona(ic, 20) : null, t);
+    function riga(r: RigaCoda, conPiano: boolean): HTMLElement {
+      let x = righe.get(r.chiave); const v = via(r);
+      if (!x || x.via !== v) {
+        const s = h('span.cd-s'), t = h('b'), p = h('small'), apre = () => { const o = dati.righe.find(y => y.chiave === r.chiave); if (o) apriMenuLungo(b, voci(o, dati, a), o.titolo); };
+        const b: HTMLElement = v ? h('div.cr-r', null, s, h('span', null, t, p)) : h('button.cr-r', { type: 'button', 'data-riga': r.chiave, 'aria-haspopup': 'menu', onclick: apre, oncontextmenu: (e: Event) => { e.preventDefault(); apre(); } }, s, h('span', null, t, p), svg(20, '<path d="M4 10h.01M10 10h.01M16 10h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>', true));
+        righe.set(r.chiave, x = { li: h('li', null, b), b, s, p, t, via: v, seg: '' });
+      }
+      const nome = conPiano && dati.piani.length > 1 ? dati.piani.find(y => y.id === r.piano)!.nome + ', ' : '', w = dice(r, dati), [k, fa] = segno(r, dati);
+      scrivi(x.t, r.titolo); scrivi(x.p, nome + (nome ? w.replace(/^I[ln] /, y => y.toLowerCase()) : w)); x.b.classList.toggle('guarda', guarda(r));
+      if (x.seg !== k) { x.seg = k; x.s.className = 'cd-s' + (v ? ' ok' : ''); x.s.replaceChildren(fa()); }
+      return x.li;
+    }
+    function mostra(d: DatiCoda): void {
+      dati = d; const visti = d.righe.filter(r => r.stato !== 'tolta' || r.pronte), somma = (f: (r: RigaCoda) => number) => visti.reduce((n, r) => n + f(r), 0), serve = (r: RigaCoda) => r.stato === 'tolta' ? r.pronte : r.serve, pronte = somma(r => r.pronte), tot = somma(serve);
+      const attivi = visti.some(r => r.stato === 'corso' || r.stato === 'coda'), pausa = visti.some(r => r.stato === 'pausa'), g = visti.some(guarda);
+      const [t1, t2] = messaggio({ ...d, righe: visti }, pronte, tot - pronte); scrivi(m1, t1); scrivi(m2, t2 + (d.nota ? ' ' + d.nota : ''));
+      const c = anello.querySelector('.pieno'), fatto = visti.length && !attivi && !pausa && !g, cl = 'cd-anello' + (fatto ? ' fatto' : !attivi || d.limite ? ' fermo' : '');
+      if (!c !== !pronte || !anello.firstChild) anello.innerHTML = '<svg width="104" height="104" viewBox="0 0 200 200" role="img">' + cerchio(86, pronte, tot, 100) + '<text x="100" y="96"></text><text class="d" x="100" y="124"></text><text class="d" x="100" y="150"></text></svg>';
+      else if (c) c.setAttribute('stroke-dashoffset', (2 * Math.PI * 86 * (1 - pronte / (tot || 1))).toFixed(1));
+      const svg = anello.firstChild as SVGElement; svg.setAttribute('class', cl); svg.setAttribute('aria-label', pronte + ' di ' + tot + ' domande pronte'); [String(pronte), 'di ' + tot, tot === 1 ? 'pronta' : 'pronte'].forEach((t, i) => { svg.querySelectorAll('text')[i].textContent = t; });
+
+      // «Adesso»: chi genera davvero, poi chi è stato portato davanti. Il resto per piano, in fondo i pronti
+      const su = visti.filter(r => r.stato === 'corso').concat(visti.filter(r => r.stato === 'coda' && r.davanti)), resto = visti.filter(r => !via(r) && !su.includes(r)), pronti = visti.filter(via), senza = (id: string) => resto.some(r => r.piano === id && r.stato === 'libro');
+      const gruppi: [string, RigaCoda[]][] = [['', su], ...d.piani.map((p): [string, RigaCoda[]] => [p.id, resto.filter(r => r.piano === p.id)]), ['pronti', pronti]];
+      const comandi = attivi && !d.ferma ? 'f' : pausa || d.ferma ? 'r' : visti.length ? 't' : '', genera = su.some(r => r.stato === 'corso') && !d.limite;
+      const nuova = JSON.stringify([comandi, genera, attivi, d.piani, gruppi.map(([k, l]) => [k, l.map(r => r.chiave + (via(r) ? '+' : '')), senza(k)])]);
+      for (const [k, l] of gruppi) for (const r of l) riga(r, !k || k === 'pronti');
+      if (nuova === forma) return; forma = nuova;
+
+      // la forma cambia: le righe si spostano, non si rifanno. Il fuoco torna dov'era (o sul tasto vicino, se l'argomento è uscito) e ciò che si stava leggendo resta fermo
+      const su0 = document.activeElement as HTMLElement | null, dentro = !!su0 && el.contains(su0), chi = dentro ? su0!.dataset.riga || su0!.dataset.k : '', ordine = [...rami.querySelectorAll<HTMLElement>('[data-riga]')], posto = ordine.indexOf(su0!);
+      let sc: HTMLElement | null = el.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      const cima = sc ? sc.getBoundingClientRect().top : 0, fermo = sc?.scrollTop ? ordine.find(x => x.getBoundingClientRect().top >= cima) : undefined, y0 = (fermo?.getBoundingClientRect().top || 0) - scarto;
+      tasti.replaceChildren(...[comandi === 'f' ? tasto('ferma', 'Ferma tutto', 'pausa', a.ferma) : comandi === 'r' ? tasto('ferma', 'Riprendi tutto', 'play', a.riparti, true) : comandi ? tasto('ferma', 'Torna al piano', '', a.torna, true) : null, tasto('piu', 'Aggiungi argomenti', 'piu', a.aggiungi, !comandi)].filter(Boolean) as Node[]);
+      const lista = (l: RigaCoda[]) => h('ul.cr-l', null, l.map(r => righe.get(r.chiave)!.li));
+      rami.replaceChildren(...gruppi.filter(x => x[1].length).map(([k, l]) => {
+        const p = d.piani.find(x => x.id === k);
+        if (k === 'pronti') return h('section.cr-g', null, h('details', { open: aperti, ontoggle: (e: Event) => { aperti = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', { 'data-k': 'pronti' }, 'Pronti', h('span', null, arg(l.length)), icona('giu', 18)), lista(l)));
+        return h('section.cr-g', null, h('h3', null, !p ? genera ? 'Adesso' : 'In cima' : d.piani.length > 1 ? p.nome : 'Da fare', p ? h('span', null, (p.sotto ? p.sotto + ', ' : '') + arg(l.length)) : null),
+          p && senza(k) ? h('div.cd-manca', null, h('p', null, 'Il libro di ' + p.nome + ' non si scarica. ' + (attivi ? 'Il resto va avanti.' : 'Controlla la connessione.')), h('button.btn.neutro', { type: 'button', 'data-k': 'libro-' + k, onclick: () => a.libro(k) }, 'Riprova')) : null, lista(l));
+      }));
+      const tocca = [...el.querySelectorAll<HTMLElement>('[data-riga], [data-k]')];
+      if (dentro && !document.activeElement?.closest('.cd')) (tocca.find(x => (x.dataset.riga || x.dataset.k) === chi) || ordine.slice(posto + 1).concat(ordine.slice(0, Math.max(0, posto)).reverse()).find(x => x.isConnected) || tocca[0])?.focus({ preventScroll: true });
+      scarto = 0; if (sc && fermo?.isConnected) { sc.scrollTop += fermo.getBoundingClientRect().top - y0; scarto = fermo.getBoundingClientRect().top - y0; if (Math.abs(scarto) > 1) scarto = 0; }
+    }
+    return { el, mostra };
+  }
+  return { crea, restano };
+})();
