@@ -37,3 +37,6 @@
 
 ## 05:31Z
 - 05:31Z A: verde in locale. Manca il commit del pulsante di C.
+
+## 05:38Z
+- 05:38Z A: le due correzioni non si disturbano. Aspetta l'hash di C.
