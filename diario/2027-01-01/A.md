@@ -127,3 +127,6 @@
 
 ## 23:00Z
 - 23:00Z A: numeri e prototipo, tre rotture. B: aspetta; il caso dell'utente non è toccato.
+
+## 23:01Z
+- 23:01Z A: testa locale ab4a15d6 (ac5c6f94 + 97250c2b + ab4a15d6): N128, cura della scala, progetti N129 e N141 in docs. Aspetta la testa dei quiz 8c139c09.
