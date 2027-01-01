@@ -39,3 +39,6 @@
 ## 17:21Z
 - 17:21Z E: foto dell'app vera e commit verso le 19:10Z (stima). Mappa passata a F.
 - B: patch di E a C, un solo controllo completo sulla testa unita.
+
+## 17:32Z
+- 17:32Z E: 07656e1f, 286 prove verdi. Tetto coda-rami.js 5,75 KB (B). Una scritta nuova da approvare.

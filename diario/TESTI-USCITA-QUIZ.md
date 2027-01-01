@@ -23,3 +23,4 @@ Lettori di schermo: «Biologia, tutti gli argomenti di oggi»
 
 ## Tolti
 «Quale piano prepari?»; «Meno domande del solito: nel piano questo argomento ha poco tempo» e varianti; «Lavoro annullato; i checkpoint restano visibili finché non lo elimini.»
+- (E, 17:32Z, da approvare) «Non è entrato in coda», sotto un argomento scelto senza domande né lavoro, quando la creazione si è interrotta; menu «Riprova». Oggi l'app scrive «senza quiz».
