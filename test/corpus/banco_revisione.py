@@ -28,7 +28,6 @@ a = argparse.ArgumentParser(); a.add_argument('--etichetta', default='prova'); a
 arg = a.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini').split(',') if x.strip()]
 ECO = next(l for l in libri() if l['id'] == 'economia')
-controlla({'id': 'fisiologia', 'fonte': 'scritta per il banco'})
 if 'en' in arg.lingue.split(','): controlla(ECO); percorso(ECO)
 RADICE = os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', '..', 'dist')))
 LINK = os.path.join(RADICE, '__corpus')
@@ -46,6 +45,7 @@ PAGINE_IT = [
   'Segue una breve iperpolarizzazione. La pompa sodio-potassio non causa la ripolarizzazione: ristabilisce i gradienti ionici nel lungo periodo.',
   'Capitolo 9. L\'apparato digerente. La digestione inizia nella bocca con la masticazione e l\'amilasi salivare.',
   'Capitolo 12. Il rene filtra circa 180 litri di plasma al giorno nei glomeruli.']
+controlla({'fonte': 'scritta per il banco', 'pagine': PAGINE_IT})
 N = lambda i, t, p, r=None: dict(id=i, t=t, padre=p, **({'rel': r} if r else {}))
 MAPPE = {
  'it': {'libro': ('lb-banco-it', 'Fisiologia (banco)'), 'giusta': ([

@@ -1,4 +1,18 @@
 {
  "regola": "01/01/2027. Una chiamata vera parte solo con una fonte di questo elenco (divieto.py). Si aggiunge una voce dopo aver letto i termini della fonte, non solo la licenza: id, titolo, licenza, url (la pagina o la cartella, con «/» in fondo, da cui viene il testo), termini (indirizzo letto), letta (AAAA-MM-GG), sha256 (elenco, facoltativo, dei PDF). La riempie F con l'ok di D.",
- "fonti": []
+ "fonti": [],
+ "nostre": [
+  {
+   "testo": "test/corpus/chiedi.json",
+   "sha256": "ee6c8b3b38cf3d0b1b370b01f61ebf7ce9ed3c867f23419ce03dd040c65eda83"
+  },
+  {
+   "testo": "test/corpus/legami.json",
+   "sha256": "67861651549f9f37db6267f6e724ce6eb4fd3a1853de9ee85e5538db0ebc087b"
+  },
+  {
+   "testo": "test/corpus/banco_revisione.py, PAGINE_IT",
+   "sha256": "366291a55e7e3f67be85b38f593dfc9658725e74f0912798a93f8f9a8d604b15"
+  }
+ ]
 }

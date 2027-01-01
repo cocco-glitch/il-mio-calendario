@@ -1,6 +1,6 @@
 // test/corpus/banco_chiedi.mjs — 23/12: «Chiedi a Wind» nella lezione (07-chiedilezione.ts). Il codice è quello vero dell'app: cerca le pagine, scrive il
 // prompt e controlla la risposta; le risposte del modello si passano in file. Banco predefinito: chiedi.json (sviluppo). Un altro con `--banco file.json`:
-//   lezioni[{fonte,id,titolo,materia,concetto,spiegazione,pagine[{s,testo}],altre?[{s,testo}],verifiche?[{q,giusta}]}], domande[{id,l,q,tipo,attesa,pagina,errore,dopo?}]
+//   fonte, lezioni[{id,titolo,materia,concetto,spiegazione,pagine[{s,testo}],altre?[{s,testo}],verifiche?[{q,giusta}]}], domande[{id,l,q,tipo,attesa,pagina,errore,dopo?}]
 //   (`tipo`, `attesa`, `pagina` ed `errore` non entrano mai nel prompt). `dopo` = id della domanda a cui questa fa seguito: la sua risposta controllata
 //   entra in `scambi`, come nell'app. Finché quella non c'è, il seguito aspetta: dopo --esito lo dice e ne scrive il prompt; si risponde e si rilancia
 //   node test/corpus/banco_chiedi.mjs --prompt <cartella>    un prompt per domanda: <id>.txt

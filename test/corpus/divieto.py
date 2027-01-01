@@ -1,8 +1,8 @@
 """01/01/2027: quali fonti si possono dare a un modello AI. Un punto solo per tutti i banchi.
 
 Prima di una chiamata vera, o di scrivere un prompt che un modello leggerà (Groq, Gemini, Claude, un giudice), il banco passa qui le sue
-fonti. Si passa solo se la fonte è in fonti_ammesse.json (titolo, licenza, indirizzo, termini, data di lettura) o se il testo è dichiarato
-«scritta per il banco». Le misure a 0 token e le risposte finte non passano di qui.
+fonti. Si passa solo se la fonte è in fonti_ammesse.json («fonti»: titolo, licenza, indirizzo, termini, data di lettura) o se il testo è nostro:
+«fonte» dice «scritta per il banco» e la sua impronta è in «nostre», così la dicitura non apre a un testo scaricato. Le misure a 0 token e le risposte finte non passano di qui.
 
 Perché un elenco di ammesse: una licenza aperta non basta. OpenStax pubblica libri CC BY e in fondo alle pagine scrive «This book may not be
 used in the training of large language models or otherwise be ingested into large language models or generative AI offerings without
@@ -14,8 +14,9 @@ VIETATE vale più dell'elenco: una voce aggiunta per sbaglio non apre OpenStax, 
 una clausola contro i modelli. Limite: una «fonte» falsa non si scopre.
 
 Da Python: from divieto import controlla; controlla(libro, dati, …)   → niente, oppure si ferma con il motivo.
-Da altri linguaggi: python3 test/corpus/divieto.py file.json …        → uscita 0, oppure 3 con il motivo."""
-import datetime, json, os, re, shutil, subprocess, sys
+Da altri linguaggi: python3 test/corpus/divieto.py file.json …        → uscita 0, oppure 3 con il motivo.
+Impronta di un testo nostro da registrare: python3 test/corpus/divieto.py --impronta file.json"""
+import datetime, hashlib, json, os, re, shutil, subprocess, sys
 QUI = os.path.dirname(os.path.abspath(__file__)); ELENCO = os.path.join(QUI, 'fonti_ammesse.json')
 NOSTRA = 'scritta per il banco'
 VIETATE = [(re.compile(r'\bopen\s?stax\b|\bcnx\.org\b', re.I), 'viene da OpenStax'),
@@ -32,6 +33,11 @@ class FonteVietata(SystemExit):
 
 def _json(p):
     with open(p, encoding='utf-8') as f: return json.load(f)
+
+
+def impronta(x):
+    """Del testo, non del file: spazi e ordine delle chiavi non contano, una parola cambiata sì."""
+    return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def vietata(s):
@@ -51,7 +57,8 @@ def difetti(v):
 
 
 class _Giro:
-    def __init__(self, voci):
+    def __init__(self, voci, nostre):
+        self.nostre = {v['sha256'] for v in nostre}
         libri = [l for l in _json(os.path.join(QUI, 'libri.json'))['libri'] if vietata(l.get('url') or '')]
         self.no_id = {l['id'] for l in libri}; self.no_sha = [l['sha256'] for l in libri] + IMPRONTE
         for v in voci:
@@ -66,7 +73,6 @@ class _Giro:
     def ammessa(self, s):
         """L'indirizzo dichiarato è quello di una voce, o sta sotto il suo (se finisce con «/»)."""
         s = s.strip()
-        if s == NOSTRA: return True
         def netto(u): return re.sub(r'^https?://(?:www\.)?', '', re.split(r'[?#]', u)[0], flags=re.I)
         u = re.search(r'https?://[^\s»)\]]+', s); u = netto(u.group(0)) if u else ''
         return bool(u) and '/..' not in u and any(u.rstrip('/') == netto(v['url']).rstrip('/') or (v['url'].endswith('/') and u.startswith(netto(v['url']))) for v in self.voci)
@@ -86,7 +92,10 @@ class _Giro:
             h, lib = str(x.get('sha256') or ''), x.get('libro') if isinstance(x.get('libro'), str) else ''
             if self.sha(h, self.no_sha) or lib in self.no_id: return self.nota(nome + ' è un libro OpenStax')
             dette = [x[k] for k in ('fonte', 'url') if isinstance(x.get(k), str) and x[k].strip()]; qui = 0
-            if dette:
+            if NOSTRA in [d.strip() for d in dette]:
+                if impronta(x) not in self.nostre: return self.nota('%s si dichiara «%s» ma la sua impronta non è registrata in «nostre»' % (nome, NOSTRA))
+                qui = 1
+            elif dette:
                 fuori = [d for d in dette if not self.ammessa(d)]
                 if fuori: return self.nota('%s %s' % (nome, vietata(fuori[0]) or 'non è fra le fonti ammesse: ' + fuori[0][:90]))
                 qui = 1
@@ -99,7 +108,7 @@ class _Giro:
 
 def controlla(*fonti, ammesse=None):
     """Da chiamare PRIMA della prima chiamata vera o del primo prompt scritto per un modello. «ammesse» serve solo alla prova."""
-    g = _Giro(_json(ELENCO)['fonti'] if ammesse is None else ammesse)
+    e = _json(ELENCO); g = _Giro(e['fonti'] if ammesse is None else ammesse, e['nostre'])
     for f in fonti:
         # ogni pezzo di un elenco vale per sé: una fonte buona non copre quella accanto che non dice niente
         for x in (f if isinstance(f, list) else [f]):
@@ -110,5 +119,6 @@ def controlla(*fonti, ammesse=None):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--impronta']: print(impronta(_json(sys.argv[2]))); sys.exit()
     try: controlla(*[_json(p) for p in sys.argv[1:]])
     except FonteVietata as e: print(e, file=sys.stderr); sys.exit(3)

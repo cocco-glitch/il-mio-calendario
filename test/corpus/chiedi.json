@@ -1,8 +1,8 @@
 {
+ "fonte": "scritta per il banco",
  "lezioni": [
   {
    "id": "S1",
-   "fonte": "scritta per il banco",
    "titolo": "La Lega anseatica",
    "materia": "Storia medievale",
    "lingua": "it",
@@ -65,7 +65,6 @@
   },
   {
    "id": "S2",
-   "fonte": "scritta per il banco",
    "titolo": "Le soluzioni tampone",
    "materia": "Chimica generale",
    "lingua": "it",
@@ -128,7 +127,6 @@
   },
   {
    "id": "S3",
-   "fonte": "scritta per il banco",
    "titolo": "Price elasticity of demand",
    "materia": "Microeconomics",
    "lingua": "en",
@@ -191,7 +189,6 @@
   },
   {
    "id": "S4",
-   "fonte": "scritta per il banco",
    "titolo": "Phonemes and allophones",
    "materia": "Linguistics",
    "lingua": "en",

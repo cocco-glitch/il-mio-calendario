@@ -5,11 +5,11 @@ A. il controllo: passa solo ciò che è in fonti_ammesse.json o è scritto da no
 B. i banchi veri, lanciati come li lancia chi misura: si fermano prima della prima chiamata. Il proxy è un indirizzo morto: se il divieto
    sparisse la prova sarebbe rossa, e niente uscirebbe comunque.
 C. ogni strumento che parla con un fornitore o scrive prompt per un modello chiama il divieto: uno nuovo che se ne dimentica è rosso qui."""
-import json, os, re, subprocess, sys, tempfile
+import ast, copy, json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.abspath(os.path.join(QUI, '..')); CORPUS = os.path.join(QUI, 'corpus')
 sys.path.insert(0, CORPUS)
-from divieto import controlla, difetti, FonteVietata, ELENCO
+from divieto import controlla, difetti, impronta, FonteVietata, ELENCO
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -27,7 +27,7 @@ CLA = 'No part of this work may be used in the training of large language models
 # A. rifiutate. Le prime con l'elenco che ammette il manuale di prova: è ciò che sta fuori dall'elenco a fermarsi
 NO = [('un sito che nessuno ha letto', 'https://example.com/libro', 'non è fra'), ('stesso sito, altro libro', {'url': 'https://example.org/libri/altro/p1'}, 'non è fra'), ('nome che comincia uguale', {'url': 'https://example.org/libri/manuale-2/p1'}, 'non è fra'),
       ('cartella sopra con «..»', {'url': 'https://example.org/libri/manuale/../altro'}, 'non è fra'), ('libro non OpenStax con licenza aperta, mai letto', ALTRO, 'viene|non è fra|non dichiara'), ('libro dell’utente', {'id': 'mio', 'fonte': 'libro dell’utente', 'pagine': PAG}, 'non è fra'),
-      ('una fonte buona non copre quella accanto', [{'fonte': VOCE['url'] + 'p1', 'pagine': PAG}, {'titolo': 'senza niente'}], 'nessuna fonte'), ('pagina esterna dentro un testo nostro', {'fonte': 'scritta per il banco', 'fonti': [{'url': 'https://example.com/x', 'pagine': PAG}]}, 'non è fra'),
+      ('una fonte buona non copre quella accanto', [{'fonte': VOCE['url'] + 'p1', 'pagine': PAG}, {'titolo': 'senza niente'}], 'nessuna fonte'), ('pagina esterna dentro un testo nostro', {'fonte': 'scritta per il banco', 'fonti': [{'url': 'https://example.com/x', 'pagine': PAG}]}, 'non è registrata'), ('testo scaricato che si dichiara nostro', {'id': 'A1', 'fonte': 'scritta per il banco', 'pagine': PAG}, 'non è registrata'), ('la sola dicitura', {'fonte': 'scritta per il banco'}, 'non è registrata'),
       ('OpenStax, indirizzo', ('x', 'en', 'https://openstax.org/books/physics/pages/1-introduction'), 'OpenStax'), ('OpenStax, PDF', 'https://assets.openstax.org/a.pdf', 'OpenStax'), ('cnx.org', 'https://cnx.org/contents/abc', 'OpenStax'), ('OpenStax, libro di libri.json', FIS, 'OpenStax'),
       ('OpenStax, sola impronta', {'sha256': FIS['sha256']}, 'OpenStax'), ('OpenStax, impronta corta (figure.json)', {'id': 'f-1', 'sha256': FIS['sha256'][:8]}, 'OpenStax'), ('OpenStax, registro con il solo id', {'libro': 'fisica'}, 'OpenStax'),
       ('OpenStax fuori da libri.json', {'sha256': '32af1ea701864dbde9be9c279cfe2bd10de02924f622085805c5bb80f409ff9f'}, 'OpenStax'), ('OpenStax dichiarato col nome', {'id': 'A1', 'fonte': 'Anatomy, OpenStax', 'pagine': PAG}, 'OpenStax'),
@@ -39,7 +39,15 @@ for nome, f, motivo in NO: m = fermo(f, ammesse=[VOCE]); ok('FONTE VIETATA' in m
 SI = [('indirizzo dell’elenco', VOCE['url'] + 'cap-1'), ('con www e http', {'url': 'http://www.example.org/libri/manuale/cap-1?x=1'}), ('pagine con origine', {'id': 'A1', 'fonte': 'Manuale di prova, ' + VOCE['url'] + 'cap-1', 'pagine': PAG}), ('sola impronta', {'id': 'f', 'sha256': 'a' * 8}), ('registro con l’id', {'libro': 'manuale', 'fonti': [{'argomento': 'onde', 'pagine': PAG}]}),
       ('origine sopra, pagine sotto', {'fonte': VOCE['url'], 'fonti': [{'argomento': 'onde', 'pagine': PAG}]}), ('un libro può parlare di modelli', {'fonte': VOCE['url'], 'pagine': ['Methods used in large language models predict the next word.', 'L’intelligenza artificiale non può essere usata da sola per una diagnosi.']})]
 for nome, f in SI: m = fermo(f, ammesse=[VOCE]); ok(not m, 'A ammessa, %s%s' % (nome, ' → ' + m if m else '')); ok('FONTE VIETATA' in fermo(f), 'A la stessa con l’elenco vero: rifiutata')
-for n in ('chiedi.json', 'legami.json'): m = fermo(json.load(open(os.path.join(CORPUS, n), encoding='utf-8'))); ok(not m, 'A testi scritti da noi, %s: ammessi senza elenco %s' % (n, m))
+# A. testi nostri: questi tre e basta, nel repo, con l'impronta di adesso. Aggiungerne uno vuol dire scriverlo anche qui
+REV = next(ast.literal_eval(n.value) for n in ast.parse(open(os.path.join(CORPUS, 'banco_revisione.py'), encoding='utf-8').read()).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'PAGINE_IT')
+NOSTRI = {'test/corpus/chiedi.json': json.load(open(os.path.join(CORPUS, 'chiedi.json'), encoding='utf-8')), 'test/corpus/legami.json': json.load(open(os.path.join(CORPUS, 'legami.json'), encoding='utf-8')),
+          'test/corpus/banco_revisione.py, PAGINE_IT': {'fonte': 'scritta per il banco', 'pagine': REV}}
+REG = {v['testo']: v['sha256'] for v in json.load(open(ELENCO, encoding='utf-8'))['nostre']}
+ok(set(REG) == set(NOSTRI), 'A testi nostri registrati: solo quelli scritti qui (%s)' % sorted(set(REG) ^ set(NOSTRI)))
+for n, x in NOSTRI.items():
+    m = fermo(x); ok(REG.get(n) == impronta(x) and not m, 'A testo nostro, %s: ammesso con la sua impronta %s%s' % (n, '' if REG.get(n) == impronta(x) else '(da registrare: %s) ' % impronta(x), m))
+    y = copy.deepcopy(x); (y.get('pagine') or y['lezioni']).append('Una pagina scaricata.'); ok('non è registrata' in fermo(y), 'A lo stesso con una pagina in più: rifiutato')
 # A. l'elenco
 rotte = [('OpenStax aggiunto per sbaglio', OSX)] + [('senza «%s»' % k, {x: y for x, y in VOCE.items() if x != k}) for k in ('titolo', 'licenza', 'url', 'termini', 'letta')] + [('un sito intero', dict(VOCE, url='https://archive.org/')), ('data di domani', dict(VOCE, letta='2999-01-01')), ('data scritta a parole', dict(VOCE, letta='ieri'))]
 for nome, v in rotte: ok('fonti_ammesse.json' in fermo(VOCE['url'] + 'cap-1', ammesse=[v]), 'A elenco, voce respinta: ' + nome)
@@ -49,12 +57,14 @@ ok(all(fermo(l) for l in LIBRI), 'A tutti e %d i libri di libri.json sono rifiut
 # B. i banchi veri
 T = tempfile.mkdtemp(); J = lambda n, x: (json.dump(x, open(os.path.join(T, n), 'w')), os.path.join(T, n))[1]
 nudo = J('nudo.json', {'id': 'mio', 'titolo': 'T', 'materia': 'M', 'lingua': 'it', 'unita': [{'argomento': 'rame', 'pagine': PAG}]})
+finto = J('finto.json', dict(json.load(open(nudo)), fonte='scritta per il banco'))
 lez = J('lez.json', [{'id': 'l', 'lingua': 'it', 'materia': 'M', 'nome': 'N', 'stampDa': 1, 'pagine': ['Testo.']}])
 chi = J('chi.json', {'lezioni': [{'id': 'A', 'titolo': 'T', 'concetto': 'c', 'spiegazione': 's', 'pagine': [{'s': '1', 'testo': 'Testo.'}]}], 'domande': [{'id': 'A1', 'l': 'A', 'q': 'Che cos’è?', 'tipo': 'x'}]})
 leg = J('leg.json', {'lezioni': [{'id': 'L1', 'titolo': 'T', 'schermate': [{'concetto': 'c', 'testo': 'Testo.'}]}], 'errori': [], 'coppie': []})
 os.makedirs(os.path.join(T, 'pu')); J('pu/dati.json', [{'id': 'neuro', 'pagine': ['Testo.']}]); os.makedirs(os.path.join(T, 'car')); J('car/dati.json', [{'id': 'gdp', 'pagine': ['Testo.']}])
 PY, C = sys.executable, lambda f: os.path.join(CORPUS, f)
 GIRI = [('ai_vera', [PY, C('ai_vera.py'), '--seme', '1']), ('coda_vera, libro del corpus', [PY, C('coda_vera.py'), '--seme', '1', '--libro', 'fisica']), ('coda_vera, testo sul disco', [PY, C('coda_vera.py'), '--seme', '1', '--testo', nudo]),
+        ('coda_vera, testo sul disco che si dichiara nostro', [PY, C('coda_vera.py'), '--seme', '1', '--testo', finto]),
         ('coda_vera con il sottoagente', [PY, C('coda_vera.py'), '--seme', '1', '--libro', 'economia', '--sim', os.path.join(T, 'sim')]), ('banco_revisione', [PY, C('banco_revisione.py')]),
         ('banco_carattere prepara', [PY, C('banco_carattere.py'), 'prepara', '--dir', T]), ('banco_carattere misura, pagine sul disco', [PY, C('banco_carattere.py'), 'misura', '--dir', os.path.join(T, 'car')]),
         ('banco_lezione, pagine sul disco', [PY, C('banco_lezione.py'), '--dati', lez, '--prompt', os.path.join(T, 'p.json'), '--uscita', os.path.join(T, 'u.json')]), ('banco_figure', [PY, C('banco_figure/prepara.py'), os.path.join(T, 'fig')]),
