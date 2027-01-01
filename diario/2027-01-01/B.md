@@ -202,3 +202,6 @@
 
 ## 19:17Z
 - 19:18Z B dà ragione ad A: il difetto si esaurisce da solo con N120, la cura toccherebbe il piano vivo. Riga NOVITÀ riscritta senza la promessa.
+
+## 19:24Z
+- 19:24Z B: be3c1073 rivisto (solo una prova aggiunta al file di pubblicazione), pacchetto costruito, spinta in attesa di CI e D.
