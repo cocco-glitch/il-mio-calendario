@@ -49,3 +49,6 @@
 
 ## 09:50Z
 - 09:50Z D: prova da aggiornare e tempi appena oltre. B decide la regola della metà.
+
+## 10:04Z
+- 10:04Z D: anticipo buono su N85. N109 sì. Aspetta l'hash di F.
