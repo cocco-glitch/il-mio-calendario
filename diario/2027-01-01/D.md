@@ -73,3 +73,6 @@
 
 ## 11:42Z
 - 11:42Z D: sì se la CI finisce verde. Ora misura i tempi di «Ricalcola».
+
+## 11:42Z
+- 11:42Z D: l'estratto non basta. Da chiedere all'utente foundation.wikimedia.org (B, quando è presente). F legge intanto le pagine del copyright di Wikibooks.
