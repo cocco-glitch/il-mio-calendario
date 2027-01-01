@@ -145,3 +145,6 @@
 ## 15:25Z
 - 15:24Z D: 9dc6eb0c…, 056fdf1a…, 6a28bffd…, b3e0dced…, prima di vedere il codice.
 - D consigliava l'ordine di esecuzione; resta la scelta dell'utente, per materia. Nuova soglia: «Adesso» e «Il prossimo» devono dire sempre il vero.
+
+## 15:40Z
+- 15:39Z D: soglia dei 50 ms non raggiunta (+188 ms a CPU 4×, una volta per apertura). B accetta per iscritto.
