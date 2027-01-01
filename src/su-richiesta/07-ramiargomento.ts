@@ -50,13 +50,14 @@ const RamiArgomento = (() => {
     if (!v[0]) return { ...b, s: 'Dalle domande dell’appunto', f: z.m!.manca.carte[2]!, va: 'Crea', btn: 'Crea le flashcard' };
     return { ...b, s: unisci(plurale(v.length, 'carta', 'carte'), due > 0 && due + ' da ripassare', mai ? plurale(mai, 'nuova', 'nuove') : v[1] ? 'tutte viste' : 'vista'), ...apre(z, 'carte', l), ok: !mai && due <= 0, due: due > 0, btn: 'Ripassa ' + plurale(mai + Math.max(due, 0), 'carta', 'carte'), via: () => void avviaCarte(ids, z.t, { richiesta: true }) };
   }
-  /** Le domande di L3 e di L4 stanno negli stessi quiz: a dividerle è il livello scritto in ognuna (`bloomLevel`). Se nessuna è di quel livello, la riga non dà numeri e apre le domande che ci sono: fatte tutte, è a posto (B, 31/12; coi livelli scritti, 1/1). */
+  /** Le domande di L3 e di L4 stanno negli stessi quiz: a dividerle è il livello scritto in ognuna (`bloomLevel`). Se nessuna è di L4, la riga L4 è quella di L3, stesse domande e stessa azione, e lo dice (D, 1/1). */
   function quiz(z: D, l: Materiale[], n: number, v?: VocePiano): Str {
     const rec = l.flatMap(m => ArchivioQuiz.quiz(m.id) || []), tutteD = rec.flatMap(r => r.domande), di = (i: number) => tutteD.filter(d => Number(d.bloomLevel) === i), q4 = di(4), q3 = di(3), ds = n === 4 ? q4 : q3[0] ? q3 : tutteD.filter(d => !q4.includes(d));
-    const b = { ic: 'quiz', t: 'Quiz' }, cosa = n === 4 ? 'Domande di ragionamento' : 'Casi concreti da risolvere', nuovo = () => CreaQuiz.dalPiano(z.x.p, v || z.x.v);
-    if (!ds[0]) return tutteD[0] ? { ...b, s: n === 4 ? 'Le stesse domande di L3' : cosa, f: nuovo, btn: 'Fai il quiz', ok: tutteD.every(stat) } : { ...b, s: cosa, f: nuovo, va: 'Crea', btn: 'Crea il quiz' };
+    if (n === 4 && tutteD[0] && !q4[0]) return { ...quiz(z, l, 3, v), s: 'Le stesse domande di L3' };
+    const b = { ic: 'quiz', t: 'Quiz' };
+    if (!ds[0]) return { ...b, s: n === 4 ? 'Domande di ragionamento' : 'Casi concreti da risolvere', f: () => CreaQuiz.dalPiano(z.x.p, v || z.x.v), ...(tutteD[0] ? { btn: 'Fai il quiz', ok: tutteD.every(stat) } : { va: 'Crea', btn: 'Crea il quiz' }) };
     const mai = ds.filter(d => !stat(d)), giuste = ds.filter(d => stat(d)?.esito).length, rifai = ds.filter(d => Materiali.daRifare(d.id)), tot = plurale(ds.length, 'domanda', 'domande'), a = apre(z, 'quiz', l), r = rec.find(y => y.domande.includes(mai[0]));
-    if (r) { const via = () => CreaQuiz.tentativo(r, r.domande.filter(d => mai.includes(d)).slice(0, MAX), 'neuro', () => undefined), s = tot + ', ' + (mai.length === ds.length ? 'da fare' : mai.length + ' da fare'); return { ...b, s, cs: n === 4 && mai.length === ds.length ? tot + ' di ragionamento' : s, ...a, via, btn: 'Fai il quiz' }; }
+    if (r) { const via = () => CreaQuiz.tentativo(r, r.domande.filter(d => mai.includes(d)).slice(0, MAX), 'neuro', () => undefined), x = ds.some(stat); return { ...b, s: tot + ', ' + (x ? mai.length + ' ' : '') + 'da fare', cs: n === 4 && !x ? tot + ' di ragionamento' : '', ...a, via, btn: 'Fai il quiz' }; }
     return { ...b, s: tot + ', ' + plurale(giuste, 'giusta', 'giuste'), ...a, ok: !rifai[0], due: !!rifai[0], btn: 'Rifai ' + plurale(rifai.length, 'domanda', 'domande'), via: () => QuizRifare.apriLista({ domande: rifai.slice(0, QuizRifare.MAX), immagini: {}, materia: z.x.p.vincoliAI!.materiaCodice }, 'Da rifare', z.t) };
   }
   function freddo(z: D): Str | null {
