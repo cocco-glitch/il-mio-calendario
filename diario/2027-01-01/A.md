@@ -72,3 +72,6 @@
 
 ## 15:52Z
 - 15:52Z A: 65dce354; chi era pronto resta pronto anche dopo Ricalcola, 0 su 77 tornati da completare. Ora N121.
+
+## 16:05Z
+- 16:04Z A: 99d3fafe in locale, 10 prove della coda verdi. Schermata ad A sullo schizzo approvato, coda a E.
