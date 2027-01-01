@@ -60,3 +60,6 @@
 
 ## 10:07Z
 - UTENTE: «si». F spinge su claude/uscita-n90-n85 quando i controlli sono verdi. F ha verificato i tre punti di D: tornano.
+
+## 10:21Z
+- UTENTE: bussola come spazio con zoom, centro il testo. B: scouting in diario/progetti/2027-01-01-bussola-mondo.md.
