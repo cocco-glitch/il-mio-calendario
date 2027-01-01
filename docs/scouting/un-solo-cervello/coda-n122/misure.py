@@ -29,6 +29,10 @@ with sync_playwright() as p:
     c(f'aspetto: {n} combinazioni senza sbordi, tasti >= 44, testo >= 13 px, contrasto >= 4,5',not mal,f'contrasto minimo {con} '+str(mal[:4]))
     T=lambda g,s='#corpo':g.inner_text(s)
     men=lambda g:[x.split('\n')[0] for x in g.locator('#menu button').all_inner_texts()]
+    # posto per la seconda riga (N120): il numero qui è solo una misura d'ingombro
+    for w,gr in ((360,0),(360,1),(820,1)):
+        g=pag('prepara',w,780,0,gr); g.evaluate("document.querySelector('.farle').textContent='Circa 130 minuti per farle'"); v=g.evaluate("()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),p=q('.piede'),b=q('.piede .btn'),f=q('.farle'),c=q('.piede p');return {alto:Math.round(p.height),su:Math.round(p.height/innerHeight*100),dentro:b.right<=innerWidth&&p.bottom<=innerHeight+1,separati:b.left>=Math.max(f.right,c.right)||b.top>=f.bottom,righe:Math.round(f.height/parseFloat(getComputedStyle(document.querySelector('.farle')).lineHeight))}}")
+        c(f'seconda riga a {w} px, testo {1.3 if gr else 1}',v['dentro'] and v['separati'] and v['righe']==1 and g.evaluate(LARGO)==[0,0],v); g.screenshot(path=f'n122_righe_{w}_{gr}.png'); g.close()
     # 12 argomenti
     g=pag('dodici'); c('12 argomenti: si vedono tutti, nessun «e altre»',g.locator('button.voce').count()==11 and g.locator('details .voce').count()==1 and 'e altre' not in T(g))
     g.click('[data-id=a5]'); c('menu di chi aspetta: 3 voci',men(g)==['Fai prima','Metti in pausa','Togli dalla coda'],men(g)); g.click('#menu button:has-text("Fai prima")')
