@@ -50,3 +50,7 @@
 
 ## 09:26Z
 - 09:25Z main, sito e app dentro Claude aggiornati. L'utente sceglie gli argomenti da un dispositivo solo.
+
+## 09:48Z
+- UTENTE: «molto bene» riguardava le figure.
+- 09:48Z CI di 557494a5: rosso il gruppo 5/6.
