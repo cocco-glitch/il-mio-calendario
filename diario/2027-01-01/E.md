@@ -13,3 +13,6 @@
 
 ## 10:22Z
 - 10:22Z E: prima versione verso le 12:00Z, dati veri di Biology 2e, forse Psychology 2e. Avviso nei quiz e ripasso proposto si vedono da Studio e Oggi. B: scelte approvate, legami automatici segnati «da controllare».
+
+## 10:54Z
+- 10:53Z E: le frasi di Psychology vengono dall'edizione cnx.org, CC BY 4.0; la pagina ora dice le due edizioni (3ef4ce24, versione 1798800808-1d67). Nel repository nessuna frase. In coda: «Non c'entra» e «qui farai fatica», che la v2.1 aveva. Riposo.
