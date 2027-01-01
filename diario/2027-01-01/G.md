@@ -7,3 +7,6 @@
 
 ## 02:00Z
 - 02:00Z G: conflitti solo negli elenchi, prove mirate verdi. Da rifare quando N93 è corretta.
+
+## 02:08Z
+- 02:08Z G: 2a0f40b5c in locale, aspetta la scelta dell'utente.
