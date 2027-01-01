@@ -39,36 +39,39 @@ const PreparaGiornata = (() => {
   const conti = async (g: Gruppo) => { g.fatte = await CodaQuiz.coperti(CodaQuiz.accountAttuale(), g.p.id); };
   /** `chi`: un piano, più piani insieme, o i piani con gli argomenti già scelti (dal giorno del layout a rami: quelli a cui manca qualcosa).
    *  `quando`: dal tocco prolungato, la giornata di oggi o di domani già scelta; senza, la prima giornata con argomenti da preparare. */
-  async function apri(chi: string | string[] | Map<string, string[]>, quando?: 'oggi' | 'domani'): Promise<void> {
+  /** `coda`: «Aggiungi argomenti» dalla coda dei quiz (N122). Chi ci sta già è segnato e bloccato, e gli altri vanno in fondo senza aprire un'altra corsa. */
+  type Coda = { inCoda(): Promise<Set<string>>; metti(piani: { pianoId: string; unita: string[] }[], carte: boolean, quanto: number): void };
+  async function apri(chi: string | string[] | Map<string, string[]>, quando?: 'oggi' | 'domani', coda?: Coda): Promise<void> {
     await caricaStrumentiQuiz(); passo = 0;
     // N75.1: nel layout nuovo Quiz e Flashcard stanno in alto, gli stessi tasti di «Crea» con la stessa memoria; se il pezzo non arriva resta la casella
     const nuovo = rami() ? await caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => CreaRami, () => null) : null, conCarte = () => nuovo ? nuovo.cosa().carte : carte.checked;
     const scelte = chi instanceof Map ? chi : null, ids = typeof chi === 'string' ? [chi] : [...chi instanceof Map ? chi.keys() : chi], G: Gruppo[] = [];
     for (const p of Studio.pkPiani() as unknown as PkPianoAI[]) if (ids.includes(p.id)) G.push({ p, lista: argomenti(p).filter(u => u.micro.pagine0 || u.micro.fileId || u.primaData), fatte: new Map(), nec: new Map() });
     if (!G.length) { avviso('Piano non trovato.'); return; }
-    await Promise.all(G.map(conti)); const piu = G.length > 1, sep = nuovo ? ', ' : ' · ';
+    await Promise.all(G.map(conti)); let dentro = await coda?.inCoda(); const piu = G.length > 1, sep = nuovo ? ', ' : ' · ';
     const materia = (g: Gruppo) => nomeMateria(g.p.vincoliAI.materiaCodice) || g.p.vincoliAI.materiaCodice, gemello = (g: Gruppo) => G.some(x => x !== g && materia(x) === materia(g));
     const pronte = (r: { g: Gruppo; u: UnitaPianoCoda }) => r.g.fatte.get(r.u.micro.id)?.pronte || 0, serve = (r: { g: Gruppo; u: UnitaPianoCoda }) => r.g.nec.get(r.u.micro.id)?.quantita || 0, manca = (r: { g: Gruppo; u: UnitaPianoCoda }) => Math.max(0, serve(r) - pronte(r));
+    const messo = (r: Riga) => !!dentro?.has(r.g.p.id + '|' + r.u.micro.id), libera = (r: Riga) => !r.el.disabled;
     const conta = (i: string) => { for (const g of G) g.nec = new Map(quote(g.lista, g.fatte, +i).map(x => [x.id, x])); }; conta('2');
     const oggi = ymd(new Date()), domani = ymd(piuGiorni(new Date(), 1)), tutte: Riga[] = G.flatMap(g => g.lista.map(u => ({ g, u, el: h('input', { type: 'checkbox', 'data-uid': u.micro.id, 'data-p': g.p.id, onchange: sinc }) as HTMLInputElement, s: h('span', { 'data-quante': u.micro.id }) })));
     const di = (d: string) => tutte.filter(r => (r.u.primaData || '') === d), date = [...new Set(tutte.map(r => r.u.primaData || ''))].sort((a, b) => (a || '9') < (b || '9') ? -1 : 1);
-    const prima = scelte ? '' : quando ? (quando === 'oggi' ? oggi : domani) : date.find(d => d >= oggi && di(d).some(manca)) || '', messa = (r: Riga) => scelte ? !!scelte.get(r.g.p.id)?.includes(r.u.micro.id) : prima !== '' && r.u.primaData === prima;
-    tutte.forEach(r => { r.el.checked = !!manca(r) && messa(r); });
+    const prima = scelte ? '' : quando ? (quando === 'oggi' ? oggi : domani) : date.find(d => d >= oggi && di(d).some(r => !messo(r) && manca(r))) || '', messa = (r: Riga) => scelte ? !!scelte.get(r.g.p.id)?.includes(r.u.micro.id) : prima !== '' && r.u.primaData === prima;
+    tutte.forEach(r => { r.el.checked = !coda && !!manca(r) && messa(r); });
     const carte = h('input', { type: 'checkbox', checked: true, 'data-carte': '' }) as HTMLInputElement;
     const intensita = h('select', { 'aria-label': 'Quante domande' }, ...[nuovo ? 'Poche' : 'Poche domande', nuovo ? 'Normale' : 'Domande: normale', nuovo ? 'Tante' : 'Tante domande', 'In base al tempo'].map((t, i) => h('option', { value: String(i + 1), selected: i === 1 }, t))) as HTMLSelectElement;
     const riepilogo = h('p.gg-riep', { role: 'status', 'aria-live': 'polite' }), stima = h('p.gg-stima.tenue.piccolo'), tempo = h('div.tenue.piccolo', { 'data-tempo': '' }), completa = h('button.chip', { type: 'button', 'data-completa': '' }), genera = h('button.btn', { type: 'button' }, 'Genera') as HTMLButtonElement;
     /** Le caselle di gruppo (giornata, materia di una giornata): piena, vuota o a metà secondo le righe che tengono. */
-    const capi: [HTMLInputElement, Riga[]][] = [], capo = (l: Riga[], a: Record<string, string>) => { const c = h('input', { type: 'checkbox', ...a, onchange: () => { l.forEach(r => { r.el.checked = c.checked; }); sinc(); } }) as HTMLInputElement; capi.push([c, l]); return c; };
-    const quante = (r: Riga) => { const n = pronte(r); return !n ? 'da preparare' : manca(r) ? plurale(n, 'domanda', 'domande') + ' su ' + serve(r) : plurale(n, 'domanda pronta', 'domande pronte'); };
+    const capi: [HTMLInputElement, Riga[]][] = [], capo = (l: Riga[], a: Record<string, string>) => { const c = h('input', { type: 'checkbox', ...a, onchange: () => { l.filter(libera).forEach(r => { r.el.checked = c.checked; }); sinc(); } }) as HTMLInputElement; capi.push([c, l]); return c; };
+    const quante = (r: Riga) => { const n = pronte(r); return messo(r) ? 'già in coda' : !n ? 'da preparare' : manca(r) ? plurale(n, 'domanda', 'domande') + ' su ' + serve(r) : coda ? 'già pronto' : plurale(n, 'domanda pronta', 'domande pronte'); };
     function sinc(): void {
-      conta(intensita.value); tutte.forEach(r => { r.s.textContent = quante(r); });
-      for (const [c, l] of capi) { const n = l.filter(r => r.el.checked).length; c.checked = n === l.length; c.indeterminate = n > 0 && n < l.length; }
-      const sc = tutte.filter(r => r.el.checked), nuove = sc.filter(manca), giaP = sc.length - nuove.length, q = nuove.reduce((n, r) => n + manca(r), 0), parziali = tutte.filter(r => pronte(r) && manca(r));
+      conta(intensita.value); for (const r of tutte) { const f = /già/.test(r.s.textContent = quante(r)); if (f || !libera(r)) r.el.checked = r.el.disabled = f; }
+      for (const [c, l] of capi) { const x = l.filter(libera), n = x.filter(r => r.el.checked).length; c.disabled = !x.length; c.checked = n === x.length; c.indeterminate = n > 0 && n < x.length; }
+      const sc = tutte.filter(r => r.el.checked && libera(r)), nuove = sc.filter(manca), giaP = sc.length - nuove.length, q = nuove.reduce((n, r) => n + manca(r), 0), parziali = tutte.filter(r => libera(r) && pronte(r) && manca(r));
       completa.hidden = parziali.length < 2; completa.textContent = 'Scegli i ' + parziali.length + ' da completare';
-      completa.onclick = () => { tutte.forEach(r => { r.el.checked = parziali.includes(r); }); sinc(); };
+      completa.onclick = () => { tutte.filter(libera).forEach(r => { r.el.checked = parziali.includes(r); }); sinc(); };
       tempo.textContent = testoTempo(q); stima.textContent = testoStima(q);
       if (nuove.some(r => /Limite di/.test(r.g.nec.get(r.u.micro.id)!.motivi.join()))) stima.textContent = stima.textContent!.replace(/\.?$/, '. ') + 'Al massimo 200 domande per argomento.';
-      genera.textContent = nuove.length && nuove.every(pronte) ? 'Completa' : 'Genera';
+      genera.textContent = coda ? 'Aggiungi' : nuove.length && nuove.every(pronte) ? 'Completa' : 'Genera';
       riepilogo.textContent = sc.length ? plurale(sc.length, 'argomento', 'argomenti') + (q ? sep + plurale(q, 'domanda', 'domande') + (nuove.some(pronte) ? ' da aggiungere' : '') + (conCarte() ? ', più le flashcard' : '') : '') + (giaP ? sep + plurale(giaP, 'già pronto', 'già pronti') : '') : 'Scegli una giornata o un argomento';
       genera.disabled = !q;
     }
@@ -96,13 +99,14 @@ const PreparaGiornata = (() => {
       elenco, nuovo ? h('div.gg-cosa', null, h('label.gg-quanto', { style: { flex: '1' } }, h('span', null, 'Quante domande'), intensita), completa) : null,
       // la barra in fondo resta in vista: cosa preparo (flashcard, quantità), riepilogo e un solo «Genera»
       h('div.gg-piede', { 'data-giornata-piede': '' }, nuovo ? null : h('div.gg-cosa', null, h('label.chip', null, carte, ' Flashcard'), intensita, completa), h('div.gg-va', null, h('div.gg-conto', null, riepilogo, tempo, stima), genera)));
-    const fg = foglio({ titolo: 'Prepara la giornata', corpo, senzaBozza: true });
+    const fg = foglio({ titolo: coda ? 'Aggiungi argomenti' : 'Prepara la giornata', corpo, senzaBozza: true });
     genera.onclick = async () => {
       // N78: i quiz fatti altrove arrivano con la sincronizzazione: prima di spendere si controlla, se no si rifarebbero
       genera.disabled = true; genera.textContent = 'Sincronizzo…'; const si = await CodaQuizUI.puoPartire();
-      await Promise.all(G.map(conti)); sinc(); if (!si || genera.disabled) return;
-      const piani = G.map(g => ({ pianoId: g.p.id, unita: tutte.filter(r => r.g === g && r.el.checked).map(r => r.u.micro.id) })).filter(x => x.unita.length);
-      fg.chiudi(); CodaQuizUI.apri({ ...(piani.length > 1 ? { piani } : piani[0]), carte: conCarte(), intensita: intensita.value }); };
+      await Promise.all(G.map(conti)); dentro = await coda?.inCoda(); sinc(); if (!si || genera.disabled) return;
+      const piani = G.map(g => ({ pianoId: g.p.id, unita: tutte.filter(r => r.g === g && r.el.checked && libera(r)).map(r => r.u.micro.id) })).filter(x => x.unita.length);
+      fg.chiudi(); if (coda) return coda.metti(piani, conCarte(), +intensita.value);
+      CodaQuizUI.apri({ ...(piani.length > 1 ? { piani } : piani[0]), carte: conCarte(), intensita: intensita.value }); };
     sinc();
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('giornatascelta'), true), 600);
   }

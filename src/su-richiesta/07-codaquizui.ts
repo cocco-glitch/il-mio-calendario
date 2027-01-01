@@ -31,8 +31,7 @@ const CodaQuizUI = (() => {
   const materiaDi = (p: PkPianoAI) => nomeMateria(p.vincoliAI.materiaCodice) || p.vincoliAI.materiaCodice;
   const libroDi = (p: PkPianoAI) => { const f = new Set(p.vincoliAI.sorgentiDriveIds || []); return libriScelta().find(l => l.pdf.some(x => x.id && f.has(x.id))); };
   /** N121: un piano della giornata con gli argomenti scelti e i conti suoi. Ogni piano numera i propri argomenti da U1: la chiave è sempre piano + argomento.
-   *  `errore`: i suoi argomenti non sono partiti; `scarico`: perché il libro non è arrivato, non perché non si legge. */
-  type GruppoCoda = { p: PkPianoAI; ids: Set<string>; unita: Map<string, UnitaPianoCoda>; cop: Map<string, CopertoQuiz>; quote: Map<string, QuotaMicrostepQuiz>; errore?: string; scarico?: boolean };
+   *  Il tipo GruppoCoda sta in 07-rami12coda.ts, che lo usa anche lei. */
   const chiaveU = (pid: unknown, id: unknown) => pid + '|' + id;
   function gruppo(p: PkPianoAI, ids: string[]): GruppoCoda { return { p, ids: new Set(ids), unita: new Map(unitaDi(p).map(x => [x.micro.id, x])), cop: new Map(), quote: new Map() }; }
   async function conta(account: string, g: GruppoCoda, intensita: number): Promise<void> {
@@ -76,7 +75,7 @@ const CodaQuizUI = (() => {
   }
   function apri(o: Apertura = {}): void {
     const giornate = (o.piani || (o.unita?.length ? [{ pianoId: o.pianoId || '', unita: o.unita }] : [])).flatMap(x => { const p = pianoVia(x.pianoId) ? undefined : pianiAI().find(y => y.id === x.pianoId); return p && x.unita.length ? [gruppo(p, x.unita)] : []; });
-    if (pianoVia(o.pianoId) || (o.piani || o.unita?.length) && !giornate.length) o = {};   // la pillola di un piano eliminato: prima si ripiegava sul primo piano rimasto e partivano da soli i suoi quiz
+    if (pianoVia(o.pianoId) || (o.piani || o.unita?.length) && !giornate.length) o = { riapri: o.riapri };   // la pillola di un piano eliminato: prima si ripiegava sul primo piano rimasto e partivano da soli i suoi quiz
     ultima = o;
     const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n] as [string, string]), '', n => { materiaPerNome(n); return n.trim(); }, true);   // U-035 M: selettore unico (prima testo libero)
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
@@ -111,21 +110,24 @@ const CodaQuizUI = (() => {
     // 05/12 (simulazione studente, intervento 3): schermata di avanzamento per «Prepara i quiz dell'esame» (o.tutte).
     // Un anello (pronte su richieste delle unità del piano), quattro fasi (Leggo, Scrivo, Controllo, Pronti) dai messaggi del cervello,
     // un messaggio e una stima del tempo dai lotti già fatti in questa visita; dettagli tecnici, coda e quote in «Avanzate».
-    // Onestà: la coda lavora solo con questa schermata aperta (il ciclo si ferma se il foglio si chiude) e lo dice.
-    const giorno = !!giornate.length, esame = !!o.tutte || giorno;
+    // A foglio chiuso la coda prosegue in sottofondo (U-034): ciò che serve è l'app aperta, e si dice quello.
+    // N122: a layout nuovo la corsa si guarda in coda-rami.js, con tutti gli argomenti; dalla pillola anche senza sapere quali (app riaperta: tutta la coda)
+    const nuova = vuoleRami() && !o.tutte && (!!giornate.length || !!o.riapri), giorno = !!giornate.length || nuova, esame = !!o.tutte || giorno;
     const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true }) as HTMLElement;
     const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori')) as HTMLDetailsElement;
     let fase = 0, faseUnita = '', attesaFino = 0, hudVisto = false, fermata = false, guarda = 0, fermati: LavoroQuiz[] = [], cop = new Map<string, CopertoQuiz>();
     // 17/12 (foto dell'utente: «12 minuti», dopo 20 ancora 31 su 83): la stima viene dal ritmo vero di domande pronte, non da «5 per lotto»
     let ritmo: { t: number; p: number } | null = null;
+    const quanto = (fermo: boolean, pronte: number, restano: number): number => { const ora = Date.now(); if (fermo) ritmo = null; else if (!ritmo || pronte < ritmo.p) ritmo = { t: ora, p: pronte }; return CodaQuizUI.stima(ritmo, pronte, restano, ora); };
     const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', ...(o.carte ? ['Flashcard'] : []), 'Pronti'];
     const segnaFase = (txt: string) => { fase = /Scrivo|Rigenero/.test(txt) ? 1 : /Controll|Revision/.test(txt) ? 2 : fase; };
-    let creando = false;
+    let creando = false, schermo: { el: HTMLElement; mostra(l: LavoroQuiz[]): void } | null = null;
     /** I piani che il foglio segue: quelli della giornata, o quello scelto qui con le unità spuntate. */
     const gruppi = (): GruppoCoda[] => giorno ? giornate : pianoScelto ? [{ p: pianoScelto, ids: new Set(idsMicrostep()), unita: unitaPiano, cop, quote: new Map((pianoQuantita?.perMicrostep || []).map(x => [x.id, x])) }] : [];
     const titoloLavoro = (l: LavoroQuiz) => { const id = String(l.specifica.microstep || ''); return gruppi().find(g => g.p.id === l.specifica.pianoId)?.unita.get(id)?.titolo || String(l.specifica.argomento || id || 'unità'); };
     function disegnaHud(lavori: LavoroQuiz[]): void {
       if (!esame) return;
+      if (schermo) { schermo.mostra(lavori); return; }
       // N124: fermato con una chiamata ancora in volo = sta finendo, non «In pausa»; si riguarda finché non è tornata
       const inVolo = (l: LavoroQuiz) => l.stato === 'in_pausa' && CodaQuiz.inVolo.has(l.id), chiude = lavori.some(inVolo) || fermata && occupato;
       clearTimeout(guarda); if (chiude && !occupato) guarda = window.setTimeout(() => { if (elenco.isConnected) void disegna(); }, 1000);
@@ -152,8 +154,7 @@ const CodaQuizUI = (() => {
         '<text x="100" y="98" text-anchor="middle" font-size="38" font-weight="700">' + pronte + '</text>' +
         '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
       const restano = tot - pronte;
-      if (finito || inAttesa) ritmo = null; else if (!ritmo || pronte < ritmo.p) ritmo = { t: ora, p: pronte };
-      const minuti = CodaQuizUI.stima(ritmo, pronte, restano, ora);
+      const minuti = quanto(finito || inAttesa, pronte, restano);
       const fermi = finito && !!pausa.length && pausa.every(l => l.stato === 'in_pausa' && !l.ultimoErrore);   // N78: fermata dall'utente, non dall'AI
       const msg = fermi ? 'In pausa: ' + pronte + ' di ' + tot + ' domande' : finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
         : finito ? (pausa.length + ferme.length ? 'Fatto: ' + pronte + ' domande pronte · ' + (pausa.length + ferme.length) + ' unità da completare' : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
@@ -163,7 +164,7 @@ const CodaQuizUI = (() => {
         : finito && pausa.length && giorno ? (restano === 1 ? 'Ne manca 1: ' : 'Ne mancano ' + restano + ': ') + (pausa.every(l => /lotti di fila/.test(l.ultimoErrore || '')) ? 'da queste pagine non sono uscite altre domande valide.' : pausa.find(l => l.ultimoErrore)?.ultimoErrore || 'puoi riprovare.')
         : finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine ' + (ls.some(l => (l.input?.fonti || []).length) ? 'del libro.' : 'della fonte.'))
         : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
-        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' al ritmo attuale · ' : 'Calcolo il tempo dalle prime domande pronte · ') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.'
+        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' al ritmo attuale. ' : 'Calcolo il tempo dalle prime domande pronte. ') + 'Tieni aperta l’app.'
           + (syncFerma() ? ' Non riesco a sincronizzare: se generi anche su un altro dispositivo, le stesse domande mancanti si aggiungono due volte.' : '');
       const stUnita = (l: LavoroQuiz) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
       const ordine = (l: LavoroQuiz) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 } as Record<string, number>)[l.stato] ?? 5;
@@ -177,7 +178,7 @@ const CodaQuizUI = (() => {
         h('ol.fasi', { 'aria-label': 'Fasi' }, ...FASI.map((x, i) => h('li' + (i < fa ? '.fatta' : i === fa ? '.ora' : ''), i === fa ? { 'aria-current': 'step' } : null, x))),
         h('ul.unita', null, ...vista.map(([t, n]) => h('li', null, h('span.t', null, t), h('span.n', null, n))),
           righe.length > 5 ? h('li.tenue', null, 'e altre ' + (righe.length - 5) + ' unità') : null),
-        !occupato && !creando && finito && mancanti.length + ferme.length ? h('button.btn', { type: 'button', onclick: () => giorno ? void preparaGiornata() : generaMancanti(mancanti.map(x => x.id)) }, 'Genera le ' + (mancanti.length + ferme.length) + ' mancanti') : null,
+        !occupato && !creando && finito && mancanti.length + ferme.length ? h('button.btn', { type: 'button', onclick: () => giorno ? void preparaGiornata() : generaMancanti(mancanti.map(x => x.id)) }, mancanti.length + ferme.length === 1 ? 'Genera quello che manca' : 'Genera le ' + (mancanti.length + ferme.length) + ' mancanti') : null,
         !occupato && !inAttesa && !chiude && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
         // 09/12: tutte le unità in pausa, nell'ordine del piano (prima solo la prima). N124: dopo «Ferma» quelle fermate, di ogni piano
         !occupato && finito && (pausa.length || fermati.length) ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of fermati.length ? fermati : pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, fermi || fermati.length ? 'Riprendi' : 'Riprova le unità in pausa') : null,
@@ -186,17 +187,23 @@ const CodaQuizUI = (() => {
     }
     const nCarte = (ls: LavoroQuiz[]) => { const m = new Set(ls.map(l => CodaQuizQualita.mazzoUnita(String(l.specifica.pianoId), String(l.specifica.microstep || '')))); return Carte.carte().filter(c => !c.deleted && m.has(c.mazzo)).length; };
     /** N121: il libro che ferma un piano, e perché (due piani della stessa materia: il titolo). */
-    const erroriPiani = () => giornate.filter(g => g.errore).map(g => { const m = materiaDi(g.p);
-      return 'Il libro di ' + (giornate.some(x => x !== g && materiaDi(x.p) === m) ? g.p.titolo : m) + (g.scarico ? ' non si scarica. ' : ' non si legge. ') + (giornate.some(x => !x.errore) ? 'Il resto va avanti. ' : '') + maiuscola(g.errore!) + (/[.!?…]$/.test(g.errore!) ? '' : '.'); });
+    const erroreDi = (g: GruppoCoda) => { const m = materiaDi(g.p);
+      return 'Il libro di ' + (giornate.some(x => x !== g && materiaDi(x.p) === m) ? g.p.titolo : m) + (g.scarico ? ' non si scarica. ' : ' non si legge. ') + (giornate.some(x => !x.errore) ? 'Il resto va avanti. ' : '') + maiuscola(g.errore!) + (/[.!?…]$/.test(g.errore!) ? '' : '.'); }, erroriPiani = () => giornate.filter(g => g.errore).map(erroreDi);
+    /** I lavori che mancano a questi piani. Mentre crea non ne parte un altro: «Riprova» toccato due volte vale una. */
+    async function creaLavori(G: GruppoCoda[], riapri: boolean): Promise<LavoroQuiz | null> {
+      creando = true;
+      try { for (const g of G) { await conta(account, g, g.quanto || Number(intensita.value)); const m = giornate.find(x => x.p.id === g.p.id); if (m && m !== g) g.quote.forEach((q, id) => m.quote.set(id, q)); }
+        if (schermo) { stato.textContent = ''; await disegna(); } return await creaGruppi(account, G, !!o.carte, riapri, t => { stato.textContent = t; if (schermo) void disegna(); }); } finally { creando = false; }
+    }
     /** «Prepara la giornata», uno o più piani: i lavori che mancano, poi una corsa sola per tutti; se non manca niente riprende quelli in coda. */
     async function preparaGiornata(): Promise<void> {
-      if (occupato || creando) return; creando = true; let primo: LavoroQuiz | null = null;
-      try { for (const g of giornate) await conta(account, g, Number(intensita.value)); primo = await creaGruppi(account, giornate, !!o.carte, !!o.riapri, t => { stato.textContent = t; }); } finally { creando = false; }
+      if (occupato || creando) return; fermata = false; const primo = await creaLavori(giornate, !!o.riapri);
       if (!elenco.isConnected) { void CreaQuiz.proseguiPiani(); return; }   // foglio chiuso mentre si leggeva il libro: la coda va avanti da sola
-      const L = (await CodaQuiz.lista(account)).filter(l => daFare(l) && giornate.some(g => g.p.id === l.specifica.pianoId && g.ids.has(String(l.specifica.microstep || ''))));
+      if (schermo && fermata) { await fermaCoda(); return; }   // «Ferma tutto» toccato mentre si leggeva il libro
+      const L = (await CodaQuiz.lista(account)).filter(l => daFare(l) && (schermo || giornate.some(g => g.p.id === l.specifica.pianoId && g.ids.has(String(l.specifica.microstep || '')))));
       await disegna(); const a = primo || L.find(l => /^in_(coda|esecuzione)$/.test(l.stato));
       if (a) { await esegui(a); return; }
-      if (!L.length && !giornate.some(g => g.errore)) stato.textContent = 'Questi argomenti hanno già tutte le domande.';
+      if (!schermo && !L.length && !giornate.some(g => g.errore)) stato.textContent = 'Questi argomenti hanno già tutte le domande.';
     }
     /** U-076: restano spuntate solo le unità senza lavoro, così la coda non duplica quelle fatte; poi la stessa «Genera nella coda». */
     function generaMancanti(ids: string[]): void {
@@ -472,7 +479,7 @@ const CodaQuizUI = (() => {
     const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
     [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
     // 16/12 notte (utente): da «Prepara la giornata» solo il caricatore; la coda resta collegata ma nascosta (il ciclo di esegui la richiede)
-    const corpo = giorno ? h('div', null, hud, guidaChiavi, stato, h('div', { hidden: true }, elenco)) : h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
+    const corpo = giorno ? h('div', null, ...(nuova ? [guidaChiavi, hud] : [hud, guidaChiavi]), stato, h('div', { hidden: true }, elenco)) : h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
       h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano,
       h('div.chips', null, materia.el, argomento), aMano,
       h('details.cq-quantita', null, riassunto, ...qta), proposta,
@@ -480,11 +487,18 @@ const CodaQuizUI = (() => {
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'),
       ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
     if (esame && !giorno) { avanzate.open = true; avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco); corpo.prepend(hud); }   // aperta finché non parte la generazione
-    const fg = foglio({ titolo: giorno ? 'Prepara la giornata' : 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
+    const fg = foglio({ titolo: nuova ? 'Coda dei quiz' : giorno ? 'Prepara la giornata' : 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
     if (!giorno && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     const pre = giorno ? '' : o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
     if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); }   // U-052: senza piano nessun libro scelto in silenzio (prima il più recente)
-    CodaQuiz.recuperaInterrotti(account).then(disegna).then(() => giorno ? preparaGiornata() : undefined).catch(e => { stato.textContent = String(e); });
+    // se il pezzo non si scarica resta l'anello di prima
+    const pronta = !nuova ? Promise.resolve() : caricaChunk('crea-rami.js', () => typeof CreaRami !== 'undefined').then(() => caricaChunk('coda-rami.js', () => typeof CodaRami !== 'undefined')).then(() => {
+      schermo = CodaRami.aggancia({ account, giornate, stato, guida: guidaChiavi, disegna, esegui, creaLavori, ferma: fermaCoda, chiudi: () => chiudiFoglio(), daFare, pianiAI, gruppo, materiaDi, erroreDi, nCarte, quanto, viva: () => elenco.isConnected,
+        ora: () => ({ occupato, creando, fermata, fase }), riparti: () => { fermata = false; }, carte: si => { o = { ...o, carte: si || o.carte }; return !!o.carte; },
+        ricorda: () => { ultima = { carte: o.carte, intensita: o.intensita, piani: giornate.filter(g => g.ids.size).map(g => ({ pianoId: g.p.id, unita: [...g.ids] })) }; } });
+      hud.replaceWith(schermo.el); stato.hidden = true;
+    }).catch(e => { console.warn('CodaQuiz: schermata nuova non caricata', e); });
+    pronta.then(() => CodaQuiz.recuperaInterrotti(account)).then(disegna).then(() => giorno ? preparaGiornata() : undefined).catch(e => { stato.textContent = String(e); });
   }
   /** U-034 (spostato da 07-creaquiz.ts il 06/12 per il tetto di app.js): la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).
    *  Si ferma se il foglio della coda è aperto (lo guida lui), se manca una chiave AI o se non resta nulla in coda. */

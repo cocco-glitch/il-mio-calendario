@@ -274,15 +274,22 @@ const CodaQuiz = (() => {
       tx.onerror = () => ko(causa || tx.error); tx.onabort = () => ko(causa || tx.error || new Error('aggiornamento annullato'));
     });
   }
-  const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
+  // N122: in pausa per scelta: il motivo dell'ultima attesa se ne va, se no si leggeva come un errore
+  const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => ({ ...cambia(l, 'in_pausa', ora), ...(l.stato === 'in_pausa' ? {} : { ultimoErrore: null }) }));
   /** N124 «Ferma»: anche il lavoro con una chiamata in volo (il suo gruppo si salva, N123), così niente riparte a foglio o app riaperti. */
-  const ferma = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => /^in_(coda|esecuzione)$/.test(l.stato) ? { ...cambia(l, 'in_pausa', ora), fermato: ora } : { ...l });
+  const ferma = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => /^in_(coda|esecuzione)$/.test(l.stato) ? { ...cambia(l, 'in_pausa', ora), fermato: ora, ultimoErrore: null } : { ...l });
   const fermato = (l: LavoroQuiz): boolean => l.stato === 'in_pausa' && !!l.fermato;
   /** subito: ripresa chiesta a mano da Crea quiz, senza l'attesa lasciata dall'errore precedente. */
   // 09/12: da una pausa la finestra dei 3 lotti a vuoto e i giri automatici ripartono (prima un'unità ferma tornava in pausa dopo 1 lotto)
-  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: fermato(l) ? l.prioritaIl : ora,   // N124: dopo «Ferma» l'ordine è quello di prima
+  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => l.stato === 'in_esecuzione' ? { ...l } : ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: fermato(l) ? l.prioritaIl : ora,   // N124: dopo «Ferma» l'ordine è quello di prima
     ...(l.stato === 'in_pausa' ? { giroDa: (l.checkpoint || []).length, autoGiri: 0 } : {}) }));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
+  /** N122: rimette un lavoro com'era nella copia data (posto, stato, attesa, quantità); le domande restano quelle di adesso, che una risposta in volo può aver aumentato.
+   *  Serve ad «Annulla» dopo «Togli»: aggiungi() lo farebbe ripartire in fondo, anche se era in pausa. Chi nel frattempo è già ripartito non si tocca. */
+  const rimetti = (com: LavoroQuiz): Promise<LavoroQuiz> => aggiorna(com.account, com.id, l => { if (/^in_(coda|esecuzione)$/.test(l.stato)) return { ...l };
+    const { risultati, revisioni, revisioniStoriche, checkpoint, rapportoQualita, innestate, innestoId } = l, vola = inVolo.has(l.id);
+    const x = { ...com, risultati, revisioni, revisioniStoriche, checkpoint, rapportoQualita, innestate, innestoId, richiestaInCorso: vola || undefined, aggiornatoIl: Date.now() };
+    return { ...x, stato: !incompleta(x) ? 'completato' : com.stato === 'in_esecuzione' && !vola ? 'in_coda' : com.stato }; });
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? (inVolo.add(id), { ...l, richiestaInCorso: true }) : { ...l });
   /** 23/12 (D-3): risposte pagate ma inutilizzabili (troncate, illeggibili, vuote) di fila, dall'ultimo lotto riuscito. Il lotto si dimezza a ogni
@@ -538,6 +545,6 @@ const CodaQuiz = (() => {
   }
 
   return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano,
-    coperti, quantitaPer, amplia, basta, senza, lista, pausa, ferma, fermato, inOrdine, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    coperti, quantitaPer, amplia, basta, senza, lista, pausa, ferma, fermato, inOrdine, riprendi, rimetti, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, inVolo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

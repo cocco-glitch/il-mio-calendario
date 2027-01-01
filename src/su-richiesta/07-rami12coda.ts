@@ -3,12 +3,19 @@
 // e perché la coda è ferma li dice chi chiama, dalla stessa regola del motore. Una copia della regola qui dentro prima o poi direbbe il falso.
 
 /** `chiave` = piano + argomento (U1, U2… ci sono in ogni piano). `esce`: genera ancora, e a fine lotto va in pausa o esce dalla coda. */
-interface RigaCoda { chiave: string; piano: string; titolo: string; pronte: number; serve: number; stato: 'corso' | 'coda' | 'pausa' | 'corta' | 'errore' | 'libro' | 'pronta' | 'tolta'; fase?: string; esce?: 'pausa' | 'tolta'; motivo?: string; davanti?: boolean }
-interface DatiCoda { righe: RigaCoda[]; /** nell'ordine in cui vanno a schermo */ piani: { id: string; nome: string; sotto?: string }[]; prossimo?: string; /** ora di ripresa, già scritta */ limite?: string; ferma?: boolean; /** perché non genera nessuno, in parole */ perche?: string; minuti?: number; carte?: number; nota?: string }
+interface RigaCoda { chiave: string; piano: string; titolo: string; pronte: number; serve: number; /** id del lavoro, se ce n'è uno */ lavoro?: string; stato: 'corso' | 'coda' | 'pausa' | 'corta' | 'errore' | 'libro' | 'pronta' | 'tolta'; fase?: string; esce?: 'pausa' | 'tolta'; motivo?: string; davanti?: boolean }
+interface DatiCoda { righe: RigaCoda[]; /** nell'ordine in cui vanno a schermo */ piani: { id: string; nome: string; sotto?: string; /** il suo libro non arriva: la frase intera */ manca?: string }[]; prossimo?: string; /** ora di ripresa, già scritta */ limite?: string; ferma?: boolean; /** perché non genera nessuno, in parole */ perche?: string; minuti?: number; carte?: number; nota?: string }
 interface AzioniCoda { prima(r: RigaCoda): void; pausa(r: RigaCoda): void; riprendi(r: RigaCoda): void; togli(r: RigaCoda): void; libro(piano: string): void; ferma(): void; riparti(): void; aggiungi(): void; torna(): void }
 /** Ciò che la coda sa già, per piano, più i lavori. `primo` = il lavoro che CodaQuiz.inOrdine mette davanti (niente se non è certo); `inVolo` = chi aspetta una risposta già chiesta. */
 interface FonteCoda { gruppi: { p: { id: string; titolo: string; materia?: string }; ids: Iterable<string>; unita: Map<string, { titolo?: string }>; cop: Map<string, { pronte: number }>; quote: Map<string, { quantita: number }>; errore?: string }[];
   lavori: LavoroQuiz[]; primo?: string; inVolo: Set<string>; /** si stanno ancora creando i lavori */ creando?: boolean; pronte(l: LavoroQuiz): number; fase(l: LavoroQuiz): string }
+
+/** N121: un piano della giornata con gli argomenti scelti e i conti suoi. `errore`: i suoi argomenti non sono partiti; `scarico`: il libro non è arrivato, non «non si legge»; `quanto`: la quantità scelta (1–4) se diversa da quella della corsa. */
+interface GruppoCoda { p: PkPianoAI; ids: Set<string>; unita: Map<string, UnitaPianoCoda>; cop: Map<string, CopertoQuiz>; quote: Map<string, QuotaMicrostepQuiz>; errore?: string; scarico?: boolean; quanto?: number }
+/** Ciò che la schermata prende da CodaQuizUI: la corsa (esegui, creaLavori, ferma) resta una sola, là. */
+interface PonteCoda { account: string; giornate: GruppoCoda[]; stato: HTMLElement; /** «Serve una chiave AI»: in vista solo se manca */ guida: HTMLElement; disegna(): Promise<void>; esegui(l: LavoroQuiz): Promise<void>; creaLavori(G: GruppoCoda[], riapri: boolean): Promise<LavoroQuiz | null>; ferma(): Promise<void>; chiudi(): void;
+  daFare(l: LavoroQuiz): boolean; pianiAI(): PkPianoAI[]; gruppo(p: PkPianoAI, ids: string[]): GruppoCoda; materiaDi(p: PkPianoAI): string; erroreDi(g: GruppoCoda): string; nCarte(l: LavoroQuiz[]): number; quanto(fermo: boolean, pronte: number, restano: number): number;
+  viva(): boolean; ora(): { occupato: boolean; creando: boolean; fermata: boolean; fase: number }; /** dopo «Ferma tutto» si ricomincia */ riparti(): void; /** anche le flashcard? (senza argomento: lo dice e basta) */ carte(si?: boolean): boolean; /** ciò che la pillola riapre */ ricorda(): void }
 
 const CodaRami = (() => {
   const CSS = `.cd { overflow-anchor: none; } .cd :is(h3, p, ul) { margin: 0; } .cd ul { padding: 0; list-style: none; } .cd small { font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -23,20 +30,20 @@ const CodaRami = (() => {
   /** Il filo dei rami e le righe sono quelli di «Crea» (CreaRami.stili): chi chiama carica prima crea-rami.js, che serve anche ad «Aggiungi argomenti». */
   const stili = () => { if (typeof CreaRami !== 'undefined') CreaRami.stili(); if (!document.getElementById('cd-stili')) document.head.append(h('style', { id: 'cd-stili' }, CSS)); };
   /** Il codice dell'argomento da solo non basta: due piani hanno gli stessi (U1, U2…). */
-  const chiave = (piano: unknown, id: unknown) => piano + '|' + id;
+  const chiave = (piano: unknown, id: unknown) => (piano || '') + '|' + id;
   const arg = (n: number) => plurale(n, 'argomento', 'argomenti'), dom = (n: number) => plurale(n, 'domanda', 'domande'), dp = (n: number) => plurale(n, 'domanda pronta', 'domande pronte');
   const restano = (n: number) => !n ? 'Non ha ancora domande: puoi rimetterlo quando vuoi' : n === 1 ? 'La domanda già pronta resta nel quiz' : 'Le ' + n + ' domande già pronte restano nel quiz';
   const via = (r: RigaCoda) => r.stato === 'pronta' || r.stato === 'tolta', guarda = (r: RigaCoda) => r.stato === 'corta' || r.stato === 'errore' || r.stato === 'libro';
 
   /** Dai lavori veri alle righe (funzione pura). Chi genera lo dice lo stato del lavoro o una risposta ancora in volo; il prossimo lo dice il motore (`primo`), mai l'ordine a schermo. */
   function dati(f: FonteCoda): DatiCoda {
-    const peso: Record<string, number> = { in_esecuzione: 0, in_coda: 1, in_pausa: 2, completato: 3, annullato: 4 }, di = (l: LavoroQuiz) => chiave(l.specifica.pianoId, l.specifica.microstep);
+    const peso: Record<string, number> = { in_esecuzione: 0, in_coda: 1, in_pausa: 2, completato: 3, annullato: 4 }, di = (l: LavoroQuiz) => chiave(l.specifica.pianoId, l.specifica.microstep || l.id);
     const L = new Map<string, LavoroQuiz>(); for (const l of f.lavori) { const x = L.get(di(l)); if (!x || peso[l.stato] < peso[x.stato]) L.set(di(l), l); }
     const righe = f.gruppi.flatMap(g => [...g.ids].map((id): RigaCoda => {
       const k = chiave(g.p.id, id), l = L.get(k), fatte = l ? f.pronte(l) : 0, pronte = Math.max(fatte, g.cop.get(id)?.pronte || 0);
       // un argomento con domande arrivate da un altro dispositivo: il lavoro chiede solo quelle che mancano, `serve` è il totale
       const serve = Math.max(pronte, Number(l?.specifica.serve || l?.specifica.quantita) || g.quote.get(id)?.quantita || 0), r: RigaCoda = { chiave: k, piano: g.p.id, titolo: g.unita.get(id)?.titolo || String(l?.specifica.argomento || id), pronte, serve, stato: 'coda' };
-      const err = l?.ultimoErrore || '', vola = !!l && f.inVolo.has(l.id);
+      r.lavoro = l?.id; const err = l?.ultimoErrore || '', vola = !!l && f.inVolo.has(l.id);
       if (!l && !f.creando) r.motivo = 'Non è entrato in coda';   // testo da approvare dall'utente (lo porta B)
       if (!l) r.stato = pronte && pronte >= serve ? 'pronta' : g.errore ? 'libro' : f.creando ? 'coda' : 'errore';
       else if (l.stato === 'in_esecuzione' || vola) { r.stato = 'corso'; r.fase = f.fase(l); if (l.stato === 'in_pausa' || l.stato === 'annullato') r.esce = l.stato === 'in_pausa' ? 'pausa' : 'tolta'; }
@@ -123,7 +130,7 @@ const CodaRami = (() => {
       const su = visti.filter(r => r.stato === 'corso').concat(visti.filter(r => r.stato === 'coda' && r.davanti)), resto = visti.filter(r => !via(r) && !su.includes(r)), pronti = visti.filter(via), senza = (id: string) => resto.some(r => r.piano === id && r.stato === 'libro');
       const gruppi: [string, RigaCoda[]][] = [['', su], ...d.piani.map((p): [string, RigaCoda[]] => [p.id, resto.filter(r => r.piano === p.id)]), ['pronti', pronti]];
       const comandi = attivi && !d.ferma ? 'f' : pausa || d.ferma ? 'r' : visti.length ? 't' : '', genera = su.some(r => r.stato === 'corso') && !d.limite;
-      const nuova = JSON.stringify([comandi, genera, attivi, d.piani, gruppi.map(([k, l]) => [k, l.map(r => r.chiave + (via(r) ? '+' : '')), senza(k)])]);
+      const nuova = JSON.stringify([comandi, genera, attivi, d.piani, gruppi.map(([k, l]) => [k, l.map(r => r.chiave + (via(r) ? '+' : '')), senza(k)])]);   // d.piani porta anche la frase del libro che manca
       for (const [k, l] of gruppi) for (const r of l) riga(r, !k || k === 'pronti');
       if (nuova === forma) return; forma = nuova;
 
@@ -137,7 +144,7 @@ const CodaRami = (() => {
         const p = d.piani.find(x => x.id === k);
         if (k === 'pronti') return h('section.cr-g', null, h('details', { open: aperti, ontoggle: (e: Event) => { aperti = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', { 'data-k': 'pronti' }, 'Pronti', h('span', null, arg(l.length)), icona('giu', 18)), lista(l)));
         return h('section.cr-g', null, h('h3', null, !p ? genera ? 'Adesso' : 'In cima' : d.piani.length > 1 ? p.nome : 'Da fare', p ? h('span', null, (p.sotto ? p.sotto + ', ' : '') + arg(l.length)) : null),
-          p && senza(k) ? h('div.cd-manca', null, h('p', null, 'Il libro di ' + p.nome + ' non si scarica. ' + (attivi ? 'Il resto va avanti.' : 'Controlla la connessione.')), h('button.btn.neutro', { type: 'button', 'data-k': 'libro-' + k, onclick: () => a.libro(k) }, 'Riprova')) : null, lista(l));
+          p && senza(k) ? h('div.cd-manca', null, h('p', null, p.manca || ''), h('button.btn.neutro', { type: 'button', 'data-k': 'libro-' + k, onclick: () => a.libro(k) }, 'Riprova')) : null, lista(l));
       }));
       const tocca = [...el.querySelectorAll<HTMLElement>('[data-riga], [data-k]')];
       if (dentro && !document.activeElement?.closest('.cd')) (tocca.find(x => (x.dataset.riga || x.dataset.k) === chi) || ordine.slice(posto + 1).concat(ordine.slice(0, Math.max(0, posto)).reverse()).find(x => x.isConnected) || tocca[0])?.focus({ preventScroll: true });
@@ -145,5 +152,89 @@ const CodaRami = (() => {
     }
     return { el, mostra };
   }
-  return { crea, restano, dati, chiave };
+  /** La schermata attaccata alla coda vera. I fatti vengono dal motore; qui stanno ciò che si vede e i gesti. */
+  function aggancia(p: PonteCoda): { el: HTMLElement; mostra: (l: LavoroQuiz[]) => void } {
+    const viste = new Map<string, GruppoCoda>(), firme = new Map<string, string>(), tolti = new Set<string>(), FASE = ['leggo le pagine', 'scrivo le domande', 'controllo le domande'];
+    let ultimi: DatiCoda = { righe: [], piani: [] }, lavori: LavoroQuiz[] = [], guarda = 0, salto = false, partita = false;
+    /** Tutta la coda, non solo gli argomenti di questa apertura: «Il prossimo» può essere di un altro piano. Chi è entrato nella vista ci resta, così le domande pronte non calano. */
+    function gruppi(L: LavoroQuiz[]): FonteCoda['gruppi'] {
+      for (const g of p.giornate) viste.set(g.p.id, { ...g, ids: new Set([...viste.get(g.p.id)?.ids || [], ...g.ids]) });
+      for (const l of L) if (/^in_/.test(l.stato)) {
+        const pid = String(l.specifica.pianoId || ''), x = p.pianiAI().find(y => y.id === pid);
+        if (!viste.has(pid)) viste.set(pid, x ? p.gruppo(x, []) : { p: { id: pid, titolo: 'Altre domande' } as PkPianoAI, ids: new Set(), unita: new Map(), cop: new Map(), quote: new Map() });
+        viste.get(pid)!.ids.add(String(l.specifica.microstep || l.id));
+      }
+      // le domande già pronte degli altri piani (quelle dei piani scelti le conta già la corsa): si ricontano quando cambiano
+      for (const [pid, g] of viste) if (pid && !p.giornate.some(x => x.p.id === pid)) {
+        const f = L.filter(l => l.specifica.pianoId === pid).map(l => (l.risultati || []).length).join();
+        if (f !== firme.get(pid)) { firme.set(pid, f); void CodaQuiz.coperti(p.account, pid).then(c => { g.cop = c; mostra(lavori); }); }
+      }
+      return [...viste.values()].map(g => ({ ...g, p: { id: g.p.id, titolo: g.p.titolo.replace(/ entro .*$/, ''), materia: g.p.vincoliAI && p.materiaDi(g.p) } }));
+    }
+    function mostra(tutti: LavoroQuiz[]): void {
+      const o = p.ora(); lavori = tutti; partita ||= o.creando || !p.giornate.length; if (!partita || !p.viva()) return;   // prima dei conti non si sa quante domande servono
+      const ora = Date.now(), L = tutti.filter(p.daFare), girano = L.filter(l => l.stato === 'in_esecuzione' || CodaQuiz.inVolo.has(l.id)).length;
+      const attivi = L.filter(l => /^in_(coda|esecuzione)$/.test(l.stato)), pronti = CodaQuiz.inOrdine(L, ora), vuoto = o.occupato && !o.fermata && !girano && !!pronti.length;
+      clearTimeout(guarda); const riguarda = (ms: number) => { guarda = window.setTimeout(() => { if (p.viva()) void p.disegna(); }, ms); };
+      if (vuoto && !salto) { salto = true; riguarda(700); return; }   // fra un gruppo e l'altro, per un attimo, non genera nessuno: la schermata non sfarfalla
+      salto = vuoto; if (!o.occupato && L.some(l => l.stato !== 'in_esecuzione' && CodaQuiz.inVolo.has(l.id))) riguarda(1000);
+      // fermi tutti fino a un'ora: «Il prossimo» non è certo, e il motivo si dice
+      const attesa = !girano && attivi.length && !pronti.length ? Math.min(...attivi.map(l => l.prossimoTentativoIl || 0)) : 0, alle = attesa ? hm(new Date(attesa)) : '';
+      const senzaRete = navigator.onLine === false, muta = !p.guida.hidden, G = gruppi(L);
+      const d = dati({ gruppi: G, lavori: L, primo: attesa || senzaRete || muta ? undefined : pronti[0]?.id, inVolo: CodaQuiz.inVolo, creando: o.creando,
+        pronte: l => CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), fase: () => girano > 1 ? 'preparo le domande' : FASE[o.fase] });
+      for (const r of d.righe) if (tolti.has(r.chiave) && r.stato !== 'corso') r.stato = 'tolta';
+      for (const g of p.giornate) if (g.errore) d.piani.find(x => x.id === g.p.id)!.manca = p.erroreDi(g);
+      const pronte = d.righe.reduce((n, r) => n + r.pronte, 0), restano = d.righe.reduce((n, r) => n + (r.stato === 'tolta' ? 0 : r.serve - r.pronte), 0);
+      d.minuti = p.quanto(!girano && !vuoto, pronte, restano); if (p.carte()) d.carte = p.nCarte(L);
+      if (alle && !muta && !IA.claude && attivi.some(l => /limit|quota|429/i.test(l.ultimoErrore || ''))) d.limite = alle;
+      d.ferma = !attivi.length && (o.fermata || L.some(CodaQuiz.fermato));
+      d.perche = muta ? 'Serve una chiave AI: la guida è qui sopra.' : ((senzaRete ? 'Manca la connessione. ' : o.creando ? p.stato.textContent || 'Leggo il libro.' : '') + (alle ? 'Riprovo da solo alle ' + alle + '.' : '')).trim();
+      if (CodaQuizUI.syncFerma()) d.nota = 'Non riesco a sincronizzare: se generi anche su un altro dispositivo, le stesse domande mancanti si aggiungono due volte.';
+      v.mostra(ultimi = d); p.stato.hidden = !/^Generazione interrotta/.test(p.stato.textContent || '');
+    }
+    /** Ogni gesto: lo fa il motore, poi si ridisegna; se la coda era ferma parte il primo in ordine. */
+    async function gesto(f: () => Promise<unknown>): Promise<void> {
+      try { await f(); } catch (e) { avviso(String(e instanceof Error ? e.message : e), 6000); }
+      await p.disegna(); if (p.ora().occupato || !p.viva()) return;
+      const a = CodaQuiz.inOrdine((await CodaQuiz.lista(p.account)).filter(p.daFare))[0]; if (a) void p.esegui(a);
+    }
+    /** Di nuovo in coda. Con una risposta ancora in volo continua quella: una seconda chiamata rifarebbe le stesse domande. */
+    async function rimetti(id: string, ora = Date.now()): Promise<void> {
+      const l = (await CodaQuiz.lista(p.account)).find(x => x.id === id), male = (l?.revisioni || []).some(CodaQuiz.bocciata); if (!l || l.stato === 'in_esecuzione') return;
+      if (CodaQuiz.inVolo.has(id)) await CodaQuiz.rimetti({ ...l, stato: 'in_esecuzione', fermato: undefined, prioritaIl: l.fermato ? l.prioritaIl : ora });
+      else if (male && (l.stato === 'completato' || /da rigenerare$/.test(l.ultimoErrore || ''))) await CodaQuiz.rigeneraCoda(p.account, id, ora);
+      else if (l.stato !== 'completato') await CodaQuiz.riprendi(p.account, id, ora);
+      else await CodaQuiz.rimetti({ ...l, stato: 'in_coda', prioritaIl: ora, giroDa: (l.checkpoint || []).length, autoGiri: 0, ultimoErrore: null, prossimoTentativoIl: null });
+    }
+    /** Chi non è entrato in coda (il libro non arrivava): solo chi manca, anche mentre gli altri vanno avanti. Toccato due volte vale una. */
+    async function crea1(G = p.giornate, riapri = true): Promise<void> {
+      if (p.ora().creando) return; p.riparti(); await p.creaLavori(G, riapri); if (p.ora().fermata) await p.ferma();   // «Ferma tutto» toccato mentre si leggeva il libro
+    }
+    async function togli(r: RigaCoda): Promise<void> {
+      const id = r.chiave.slice(r.piano.length + 1), g = p.giornate.find(x => x.p.id === r.piano), prima = (await CodaQuiz.lista(p.account)).find(l => l.id === r.lavoro), era = !!g?.ids.delete(id); tolti.add(r.chiave); p.ricorda();
+      if (prima && /^in_/.test(prima.stato)) await CodaQuizQualita.innestaUnita(await CodaQuiz.annulla(p.account, prima.id));
+      avviso('«' + r.titolo + '» tolto dalla coda. ' + restano(r.pronte), 10000, undefined, [{ testo: 'Annulla', fn: () => void gesto(async () => { tolti.delete(r.chiave); if (era) g!.ids.add(id); p.ricorda(); if (prima) await CodaQuiz.rimetti(prima); }) }]);
+    }
+    async function metti(piani: { pianoId: string; unita: string[] }[], carte: boolean, quanto: number): Promise<void> {
+      const G: GruppoCoda[] = []; let n = 0; p.carte(carte);
+      for (const y of piani) {
+        const x = p.pianiAI().find(z => z.id === y.pianoId); if (!x) continue;
+        const g = { ...p.gruppo(x, y.unita), quanto }, m = p.giornate.find(z => z.p.id === x.id); G.push(g); n += y.unita.length;
+        if (m) m.quanto = quanto; else p.giornate.push(g); for (const u of y.unita) { m?.ids.add(u); tolti.delete(chiave(x.id, u)); }
+      }
+      p.ricorda(); avviso(plurale(n, 'argomento aggiunto', 'argomenti aggiunti') + ' in fondo alla coda'); await crea1(G, false);
+      for (const g of G) if (g.errore) Object.assign(p.giornate.find(x => x.p.id === g.p.id)!, { errore: g.errore, scarico: g.scarico });
+    }
+    const v = crea({
+      prima: r => void gesto(() => CodaQuiz.riprendi(p.account, r.lavoro!)), pausa: r => void gesto(() => CodaQuiz.pausa(p.account, r.lavoro!)),
+      riprendi: r => void gesto(async () => { p.riparti(); await (r.lavoro ? rimetti(r.lavoro) : crea1()); }), togli: r => void gesto(() => togli(r)), libro: () => void gesto(() => crea1()),
+      ferma: () => void p.ferma(), torna: p.chiudi,
+      riparti: () => void gesto(async () => { p.riparti(); const ora = Date.now(), L = (await CodaQuiz.lista(p.account)).filter(l => p.daFare(l) && l.stato === 'in_pausa'), F = L.filter(CodaQuiz.fermato); for (const l of F.length ? F : L.filter(x => !x.ultimoErrore)) await rimetti(l.id, ora); }),
+      aggiungi: () => void caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.apri(p.pianiAI().map(x => x.id), undefined, {
+        inCoda: async () => { await p.disegna(); return new Set(ultimi.righe.filter(r => !via(r)).map(r => r.chiave)); }, metti: (x, carte, quanto) => void gesto(() => metti(x, carte, quanto)) })).catch((e: Error) => avviso(e.message)) });
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('codaquiz'), true), 1500);   // il menu di ogni riga non si vede: lo dice il tutorial
+    return { el: v.el, mostra };
+  }
+  return { crea, restano, dati, chiave, aggancia };
 })();
