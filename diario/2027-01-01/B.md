@@ -67,3 +67,6 @@
 ## 10:35Z
 - 10:35Z B: N96 v3, mediana entro +25% e nessuna attesa oltre 4,0 s a CPU 4×. Dichiarato: B aveva già visto i numeri di C. Oltre, è NO.
 - D: tre condizioni sulla pretesa cambiata in tagli_simulazione, girate a C.
+
+## 10:42Z
+- 10:43Z D: con un commit sopra la bussola resterebbe nella storia. B: F fa un solo commit da 6225d8d5, stesso contenuto senza quella cartella.
