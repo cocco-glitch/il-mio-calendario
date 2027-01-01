@@ -7,3 +7,6 @@
 
 ## 02:15Z
 - 02:15Z A: ferma apposta, riparte sulla prova corretta.
+
+## 02:54Z
+- 02:54Z A: due correzioni di prova della chat, app invariata. Pre-push in corso.
