@@ -216,3 +216,6 @@
 
 ## 21:27Z
 - 21:27Z D: conto corretto, soglia non raggiunta lo stesso. B: sviluppo sui 40 già visti.
+
+## 22:03Z
+- 22:03Z D: sito 407 su 407, aggiornamento 12 su 12, 8 prove su 8. Non provato su dispositivi veri.
