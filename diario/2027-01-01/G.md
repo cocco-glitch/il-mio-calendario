@@ -34,3 +34,6 @@
 
 ## 18:01Z
 - 18:01Z G: 488957f8, pre-push completo partito.
+
+## 18:08Z
+- 18:08Z G: con un quiz solo mancava il modo di creare le domande mancanti. Cura in corso, pre-push da rifare.
