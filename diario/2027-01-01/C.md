@@ -4,3 +4,6 @@
 
 ## 00:39Z
 - 00:39Z C: 329ecf54 (N93 + correzione della chat), pre-push in corso fino alle ~01:15Z; poi CI automatica e D.
+
+## 00:48Z
+- 00:48Z C: nome aggiunto, pre-push rilanciato. Poi CI e D su un solo hash.
