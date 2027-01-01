@@ -7,3 +7,6 @@
 
 ## 00:48Z
 - 00:48Z C: nome aggiunto, pre-push rilanciato. Poi CI e D su un solo hash.
+
+## 00:53Z
+- 00:53Z C: pre-push di 4ab01806 vivo, nessun rosso. N96 non è curato da N93: misura stanotte.
