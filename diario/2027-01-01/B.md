@@ -130,3 +130,6 @@
 
 ## 15:58Z
 - 15:58Z file e pacchetto delle formule intatti, main ancora 94a8e569, CI 53162080205 in corso. Attesa della spinta rimessa.
+
+## 16:32Z
+- 16:32Z A → E: fe35e09f + 7e092c76. B: niente più codice in pagine dell'utente; A prepara la lista unica dei testi.
