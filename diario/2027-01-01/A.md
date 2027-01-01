@@ -46,3 +46,6 @@
 
 ## 06:19Z
 - 06:19Z A: 6225d8d5. Test completi in corso, poi D.
+
+## 11:03Z
+- 11:02Z A: 17 prove a mano, nessuna automatica, niente testo nell'app. Dettagli in diario/progetti/2027-01-01-openstax-inventario.md.
