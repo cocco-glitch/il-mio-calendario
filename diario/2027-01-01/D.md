@@ -209,3 +209,7 @@
 
 ## 21:08Z
 - 21:08Z D: sha f0672abb4b93f3090db5a39242242c18eea1e461c2bca6f853870df7dec27fb7; le altre soglie dei quiz restano. B: mandate a D le scritte approvate.
+
+## 21:11Z
+- 21:10Z D: v2 sha a4b6494fc45d253f2cd59102702eda87370646f58d1ef1db2c84e514b49589b5, nata dopo le misure di E; la v1 f0672abb resta nel verdetto (chiesto da B).
+- Lo scarto su CR4 vale solo se: nessuna domanda persa, 0 chiamate di nascosto, niente doppioni, gli altri lavori finiscono. E aggiunge le quattro prove.
