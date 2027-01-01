@@ -19,3 +19,6 @@
 
 ## 03:35Z
 - 03:35Z D: sì se la CI è verde. Ripassi persi: 1 storia su 40, online 5 su 40; non zero.
+
+## 04:00Z
+- 04:00Z D: NO a 22706c01. È il caso vero dell'utente. C corregge; al mattino esce solo la correzione delle copie.
