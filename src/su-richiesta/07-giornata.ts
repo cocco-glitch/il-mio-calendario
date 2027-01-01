@@ -66,7 +66,7 @@ const PreparaGiornata = (() => {
     function sinc(): void {
       conta(intensita.value); for (const r of tutte) { const f = /già/.test(r.s.textContent = quante(r)); if (f || !libera(r)) r.el.checked = r.el.disabled = f; }
       for (const [c, l] of capi) { const x = l.filter(libera), n = x.filter(r => r.el.checked).length; c.disabled = !x.length; c.checked = n === x.length; c.indeterminate = n > 0 && n < x.length; }
-      const sc = tutte.filter(r => r.el.checked && libera(r)), nuove = sc.filter(manca), giaP = sc.length - nuove.length, q = nuove.reduce((n, r) => n + manca(r), 0), parziali = tutte.filter(r => libera(r) && pronte(r) && manca(r));
+      const sc = tutte.filter(r => r.el.checked && libera(r)), nuove = sc.filter(manca), giaP = sc.length - nuove.length, q = nuove.reduce((n, r) => n + manca(r), 0), parziali = tutte.filter(r => libera(r) && manca(r) && pronte(r));
       completa.hidden = parziali.length < 2; completa.textContent = 'Scegli i ' + parziali.length + ' da completare';
       completa.onclick = () => { tutte.filter(libera).forEach(r => { r.el.checked = parziali.includes(r); }); sinc(); };
       tempo.textContent = testoTempo(q); stima.textContent = testoStima(q);
@@ -87,7 +87,7 @@ const PreparaGiornata = (() => {
       return h('div.gg-giorno' + (d === oggi ? '.oggi' : ''), { 'data-giorno': d },
         h('div.gg-testa', null, h('label.gg-data', null, capo(l, { 'data-tutto': '' }), h('b', null, d === oggi ? 'Oggi' : d === domani ? 'Domani' : nomeG(d)), h('small', null, plurale(l.length, 'argomento', 'argomenti'))), apriB), lista);
     };
-    const passate = date.filter(d => d && d < oggi), future = date.filter(d => !d || d >= oggi);
+    const passate = date.filter(d => d && d < oggi), future = date.filter(d => !passate.includes(d));
     const elenco = h('div.gg-elenco', null,
       passate.length ? h('details.gg-passate', { open: !!scelte && passate.some(d => di(d).some(messa)) }, h('summary', null, 'Giornate passate (' + passate.length + ')'), ...passate.map(giorno)) : null,
       ...future.map(giorno),
