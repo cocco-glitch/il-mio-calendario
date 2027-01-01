@@ -37,3 +37,6 @@
 
 ## 18:08Z
 - 18:08Z G: con un quiz solo mancava il modo di creare le domande mancanti. Cura in corso, pre-push da rifare.
+
+## 18:19Z
+- 18:18Z G: strade verso «Crea» riaperte dal menu; pre-push ripartito. B accetta 10 voci per questa uscita, N131 per ridurle.
