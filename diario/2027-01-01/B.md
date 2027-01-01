@@ -44,3 +44,6 @@
 
 ## 08:58Z
 - 08:58Z UTENTE: «si» a 6225d8d5 su sito e app dentro Claude, riga NOVITÀ compresa. Notte finita.
+
+## 09:03Z
+- UTENTE: «mi piace» allo schizzo v2.1. Codice dopo l'11/01.
