@@ -51,6 +51,7 @@ ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account',
 # 31/12: rosse solo in CI (26 e 32 s, fuori dal tempo delle «vicine»): chi tocca la coda dei quiz le gira sempre
 CODA = ['carta_aggiunta', 'pillola_anello', 'quiz_completa', 'completa_sera', 'quiz_due_dispositivi', 'genera_giornata', 'giornata_pdf_grande', 'hud_mancanti', 'avanzamento_esame', 'coda_prosegue', 'coda_riprova', 'coda_parallela', 'coda_piano_claude', 'v0642_codaquiz']
 LEGATI = {'chunks.json': ['rami_installa'], **dict.fromkeys(['07-codaquiz.ts', '07-codaquizrunner.ts', '07-codaquizui.ts', '07-codaquizqualita.ts', '07-giornata.ts', '07-pianificazionequiz.ts', '07-archivioquiz.ts', '07-archivioquizscrivi.ts'], CODA), 'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '07-setpilota.ts': ['set_pilota'], **dict.fromkeys(['07-pianificatore.ts', '07-motorepiano.ts', '07-ricalcola.ts', '07-contiricalcolo.ts', '07-adattapiano.ts'], PIANO), '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'riapertura_cancella', 'due_finestre'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'due_finestre'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
+RAMI = re.compile(r'(src/su-richiesta/07-(rami|studionuovo|materiali|sessionestudio|mascotte|aiuti)|test/forma_(dati\.py|base\.js)$)')   # 01/01 (N127, sì di B): il layout a rami, i pezzi che forma_rami carica e ciò che ha in comune con forma_dati. Rossa solo in CI con la scala dell'argomento, che aveva tolto una funzione chiamata da lì
 RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
@@ -158,6 +159,8 @@ def scegli(file, py, dur, budget, fino='HEAD', rango=None):
     toccati += sorted({t for f in file for t in LEGATI.get(os.path.basename(f), []) if t in py and t not in toccati})
     if any(f.startswith('src/') for f in file):   # 24/12: una funzione nuova che legge i record salvati cade su quelli rovinati, ovunque stia: rosso visto solo in CI
         toccati += [t for t in SEMPRE if t in py and t not in toccati]
+    if any(RAMI.match(f) for f in file) and 'forma_rami' in py and 'forma_rami' not in toccati:
+        toccati.append('forma_rami')
     if GUIDA in file:   # 24/12: accorciata una riga della guida, cartelle_vista ne pretendeva le parole: rosso visto solo in CI
         toccati += [t for t in testi if re.search(r'\bAiuti\.', testi[t]) and t not in toccati]
     sorgenti = [f for f in file if not f.startswith('test/') and CODICE.match(f)]

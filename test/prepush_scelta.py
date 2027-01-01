@@ -22,7 +22,7 @@ def git(*a): return subprocess.run([VERO, '-c', 'user.name=prova', '-c', 'user.e
 def scrivi(f, t):
     os.makedirs(os.path.dirname(os.path.join(P, f)), exist_ok=True)
     with open(os.path.join(P, f), 'w', encoding='utf-8') as x: x.write(t)
-TEST = ['alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'rami_installa', 'prestazioni'] + prepush.PIANO + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
+TEST = ['forma_rami', 'alfa', 'beta', 'gamma', 'delta', 'epsi', 'zeta', 'set_pilota', 'rami_installa', 'prestazioni'] + prepush.PIANO + prepush.ACCESSO; os.makedirs(P); git('init', '-q', '-b', 'main')
 os.makedirs(P + '/scripts'); shutil.copy(prepush.__file__, P + '/scripts/prepush.py'); scrivi('test/tutti.sh', 'MJS=""\nPY="%s"\nNON_BLOCCANTI=""\n' % ' '.join(TEST)); scrivi('test/durate-ci.txt', ''.join('%s %d m\n' % (t, 0 if t in ('alfa', 'beta') else 5) for t in TEST))
 for t in TEST: scrivi('test/%s.py' % t, '# prova\n')
 git('add', '-A'); git('commit', '-qm', 'i test')   # a parte: nati insieme al file, sarebbero legati tutti e il legame non varrebbe niente
@@ -52,7 +52,10 @@ ok(liste == ['prova00 prova01 prova02 prova03 prova04'] * 4, 'a pari punti decid
 def cambia(f, t): scrivi(f, t); git('commit', '-qam', 'cambia ' + f); return git('rev-parse', 'HEAD')
 uno = cambia('src/cosa.ts', 'const a = 3;\n'); rc, t = giro(BASE, uno); ok(rc == 0 and '1× con cosa.ts' in t and '    alfa ' in t, 'il test cambiato in passato insieme al file viene scelto', t)
 due = cambia('src/06-drive.ts', 'const d = 2;\n'); rc, t = giro(uno, due); fuori = [x for x in prepush.ACCESSO if '    %s ' % x not in t]; ok(rc == 0 and not fuori, 'con 06-drive.ts cambiato girano tutti i test dell’accesso', [fuori, t])
-sp = cambia('src/su-richiesta/07-setpilota.ts', 'const s = 2;\n'); rc, t = giro(due, sp); ok(rc == 0 and '    set_pilota ' in t, 'con 07-setpilota.ts cambiato gira set_pilota (26/12: rosso solo in CI)', t)
+# 01/01 (N127): la scala dell'argomento (be3c1073) aveva tolto una funzione che forma_rami chiama: 22 s, non scelta su 146, rossa solo in CI. Gira con ogni file del layout a rami, anche nuovo, coi pezzi che carica e con ciò che ha in comune con forma_dati
+for f in ('src/su-richiesta/07-rami2voci.ts', 'src/su-richiesta/07-raminuovissimo.ts', 'src/su-richiesta/07-studionuovo.ts', 'src/su-richiesta/07-mascotte.ts', 'src/su-richiesta/07-materiali.ts', 'src/su-richiesta/07-sessionestudio.ts', 'test/forma_dati.py', 'test/forma_base.js'):
+    scrivi(f, '// x\n'); git('add', '-A'); git('commit', '-qm', 'rami'); fr = git('rev-parse', 'HEAD'); rc, t = giro(due, fr); ok(rc == 0 and '    forma_rami ' in t, 'con %s cambiato gira forma_rami' % f.split('/')[-1], t); due = fr
+sp = cambia('src/su-richiesta/07-setpilota.ts', 'const s = 2;\n'); rc, t = giro(due, sp); ok(rc == 0 and '    set_pilota ' in t and '    forma_rami ' not in t, 'con 07-setpilota.ts cambiato gira set_pilota (26/12: rosso solo in CI), e non forma_rami', t)
 ch = cambia('chunks.json', '{"x.js": {}}\n'); rc, t = giro(sp, ch); ok(rc == 0 and '    rami_installa ' in t, 'con chunks.json cambiato gira rami_installa: conta i pezzi del layout nuovo (31/12: rosso solo in CI)', t); sp = ch
 for f in PIANO:
     pc = cambia(f, 'const p = 2;\n'); rc, t = giro(sp, pc); ok(rc == 0 and 'tagli_simulazione' in prepush.PIANO and all('    %s ' % x in t or x in re.search(r'  fissi: (.*)', t).group(1).split(', ') for x in prepush.PIANO), 'con ' + f.split('/')[-1] + ' cambiato girano ' + ', '.join(prepush.PIANO) + ' (26/12 e 01/01: rossi solo in CI)', t); sp = pc
