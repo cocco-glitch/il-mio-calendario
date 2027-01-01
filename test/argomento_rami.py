@@ -80,7 +80,9 @@ with sync_playwright() as p:
 
     # G4
     q = lambda u, js: (g.evaluate("u => via(u)", u), g.evaluate("() => { fine('%s'); %s; }" % (u, js)), apri(g, u))[2]
-    s = q('U5', "qz('U5', [1, 2, 3, 3, 3, 4, 4, 4, 4], 3)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('3 domande, 2 da fare' in l3 and '4 domande, da fare' in l4, 'G4 L3 e L4 contano solo le loro domande', [l3, l4])
+    s = q('U5', "qz('U5', [1, 2, 3, 3, 3, 4, 4, 4, 4], 3)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('5 domande, 2 da fare' in l3 and '4 domande, da fare' in l4, 'G4 L4 conta le sue, L3 tutte le altre: nessuna domanda fuori dalla scala', [l3, l4])
+    for liv, a, c in (([1] * 6 + [2] * 3 + [3] * 3, 12, 0), ([0] * 6 + [1, 2, 3, 3, 4, 4], 10, 2), ([1] * 9 + [2] * 3 + [3] * 2 + [4] * 4, 14, 4)):
+        s = q('U5', "qz('U5', %s)" % liv); l3, l4 = s[2][4][0], s[3][4][0]; ok('Quiz %d domande, da fare' % a == l3 and l4 == ('Quiz %d domande, da fare' % c if c else 'Quiz Le stesse domande di L3'), 'G4 %d domande coi livelli scritti: %d in L3, %d in L4' % (len(liv), a, c), [l3, l4])
     s = q('U5', "qz('U5', [0, 0, 0, 0, 0, 0], 2)"); l3, l4 = s[2][4][0], s[3][4][0]; ok('6 domande, 4 da fare' in l3 and l4 == 'Quiz Le stesse domande di L3', 'G4 livello mai detto (i quiz dell’app): L4 dice «Le stesse domande di L3», senza numeri', [l3, l4])
     s = q('U4', "qz('U4', [3, 4])"); l4 = s[3][4][0]; ok('1 domanda, da fare' in l4 and 'stesse' not in l4, 'G4 almeno una di L4: conta la sua, non «le stesse»', l4)
     s = q('U4', "0"); l4 = s[3][4][0]; ok(l4 == 'Quiz Domande di ragionamento Crea', 'G4 ancora nessuna domanda: «Domande di ragionamento», «Crea»', l4)
@@ -91,13 +93,13 @@ with sync_playwright() as p:
     g.evaluate("() => { window.__t = CreaQuiz.tentativo; window.__a = StudioNuovo.apri; CreaQuiz.tentativo = (r, d) => { window.__ids = d.map(x => x.id); }; StudioNuovo.apri = m => { window.__ap = m.id; }; }")
     def premi(u, n):
         g.evaluate("([u, n]) => { vai('oggi'); RamiPezzi.metti('studio', []); vai('studio'); window.__ids = null; RamiPezzi.vaiA(['v|' + P().id + '|' + K(u, n)]); }", [u, n]); g.wait_for_selector('.rm-sc .rm-li.qui[data-l="%d"] .btn' % n, timeout=8000); t = btn(g); g.locator('.rm-sc .btn').click(); return [t, g.evaluate("() => window.__ids")]
-    for liv, attese in (([3, 3, 2, 1], [0, 1]), ([2, 1, 1], [0, 1, 2]), ([0, 0, 0], [0, 1, 2]), ([3, 4, 4], None)):
+    for liv, attese in (([1, 3, 2, 3], [1, 3, 0, 2]), ([2, 1, 1], [0, 1, 2]), ([0, 0, 0], [0, 1, 2]), ([3, 4, 4], None)):
         g.evaluate("liv => { via('U3'); qz('U3', liv); }", liv); a3, a4 = premi('U3', 3), premi('U3', 4); idd = lambda v: ['qc-U3-%d' % x for x in v]
         ok(a3 == [['Fai il quiz'], idd(attese or [0])] and a4 == [['Fai il quiz'], idd(attese or [1, 2])], 'G4 livelli %s: %s' % (liv, 'L3 e L4 aprono le stesse domande' if attese else 'ognuno le sue'), [a3, a4])
     g.evaluate("() => via('U3')"); q('U4', "qz('U4', [3, 3, 2, 1])"); x = []
     for n in (3, 4): g.evaluate("() => { window.__ap = null; }"); g.locator('.rm-li[data-l="%d"] .rm-rg' % n, has_text='Quiz').click(); x.append(g.evaluate("() => window.__ap"))
     ok(x[0] and x[0] == x[1], 'G4 il tocco sulle due righe apre lo stesso quiz', x); g.evaluate("() => { CreaQuiz.tentativo = window.__t; StudioNuovo.apri = window.__a; }")
-    s = q('U4', "fine('U4'); app('U4'); carte('U4', 2, 2); qz('U4', [3, 3, 2, 1], 2)"); ok(btn(g) == ['Segna fatto'], 'G4 fatte le due di L3: a posto anche L4, le altre non sono di ragionamento', [s, btn(g)])
+    s = q('U4', "fine('U4'); app('U4'); carte('U4', 2, 2); qz('U4', [3, 3, 2, 1], 2)"); ok(btn(g) == ['Fai il quiz'] and '4 domande, 2 da fare' in s[2][4][0], 'G4 fatte le due di L3: restano le altre due, non è ancora a posto', [s, btn(g)])
     s = q('U4', "fine('U4'); app('U4'); carte('U4', 2, 2); qz('U4', [3, 3, 2, 1], 4)"); ok(btn(g) == ['Segna fatto'], 'G4 fatte tutte, nessuna di L4: «Segna fatto», non «Crea il quiz» per sempre', [s, btn(g)])
     s = q('U4', "fine('U4'); app('U4'); carte('U4', 2, 2)"); ok(btn(g) == ['Crea il quiz'], 'G4 senza nessuna domanda resta «Crea il quiz»', [s, btn(g)]); g.evaluate("() => via('U4')")
     s = q('U5', "app('U5'); carte('U5', 2, 2); qz('U5', [3, 3, 3, 3, 3, 3], 6, 2)"); ok(btn(g) == ['Rifai 2 domande'] or 'giuste' in s[2][4][0], 'G4 le sbagliate si rifanno', [s, btn(g)])
