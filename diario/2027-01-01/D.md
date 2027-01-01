@@ -28,3 +28,6 @@
 
 ## 04:16Z
 - 04:15Z 285 → 6 carte assenti a metà strada, tornano tutte. B accetta e apre N105.
+
+## 04:41Z
+- 04:41Z D: candidato del mattino senza condizioni. N103 dopo, con la sua CI.
