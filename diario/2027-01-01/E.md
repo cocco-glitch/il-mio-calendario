@@ -45,3 +45,6 @@
 
 ## 18:14Z
 - 18:13Z E: f017c041 su claude/focused-dirac-bozn5q, pre-push verde 620 s, tetto 5,75 KB scritto. Foto stimate 20:00Z aspettando GitHub; prima se arriva la patch di A (messaggi incrociati).
+
+## 19:53Z
+- 19:52Z E: c052f506 in locale, foto pronte. B alza due tetti e chiede le scritte esatte prima di portarle all'utente.
