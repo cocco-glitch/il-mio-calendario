@@ -109,3 +109,6 @@
 
 ## 15:37Z
 - 15:36Z C: b72aa4e1, stessa causa trovata e chiusa in abbinamenti e sequenze. B: CI in attesa della spinta.
+
+## 15:38Z
+- 15:38Z C: l'ottavo commit di F resta fuori, senza prova e non riprodotto. Testa b72aa4e1 invariata.
