@@ -89,3 +89,6 @@
 
 ## 11:32Z
 - UTENTE: sì ai due siti. F può leggere le pagine candidate, D approva le fonti prima di qualunque chiamata.
+
+## 11:41Z
+- 11:42Z B: termini Wikimedia letti solo in estratto: CC BY-SA 4.0, nessun divieto per l'AI; la Fondazione chiede attribuzione e scaricamento moderato. foundation.wikimedia.org non è tra gli host permessi: si chiede solo se D lo vuole.
