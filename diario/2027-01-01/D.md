@@ -22,3 +22,6 @@
 
 ## 04:00Z
 - 04:00Z D: NO a 22706c01. È il caso vero dell'utente. C corregge; al mattino esce solo la correzione delle copie.
+
+## 04:02Z
+- 04:02Z D: sì, a CI verde. Poi serve l'utente.
