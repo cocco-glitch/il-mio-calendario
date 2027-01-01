@@ -188,8 +188,12 @@ const CodaQuiz = (() => {
       } catch (e) { ko(e); }
     }), STORE_LEASE))();
   const chiave = (account: string, id: string): [string, string] => [accountPulito(account), id];
+  /** Un lavoro letto dal disco, nella forma che chi lo legge si aspetta (misurata: test/coda_rovinata.py). Un pezzo che non si legge non conta; senza `specifica` non si sa di chi sono le
+   *  domande e il lavoro non si vede, ma resta sul disco. Prima ne bastava uno rovinato e spariva tutta la coda. */
+  const FORMA: Forma = { 'specifica!': {}, 'sorgente+': {}, stato: /^(in_(coda|esecuzione|pausa)|completato|annullato)$/, risultati: [{}], revisioni: [{ 'domanda!': {} }], revisioniStoriche: [{ 'domanda!': {} }], checkpoint: [{}] };
+  const letto = (l: unknown): LavoroQuiz | undefined => { const r = inForma(l, FORMA, true) as LavoroQuiz | symbol; if (typeof r === 'symbol') return; r.stato ||= 'in_pausa'; return r; };
   function tuttiDaStore(st: IDBObjectStore, ok: (x: LavoroQuiz[]) => void, ko: (e: unknown) => void): void {
-    const rq = st.getAll(); rq.onsuccess = () => ok((rq.result || []) as LavoroQuiz[]); rq.onerror = () => ko(rq.error);
+    const rq = st.getAll(); rq.onsuccess = () => ok(rq.result.flatMap(l => letto(l) || [])); rq.onerror = () => ko(rq.error);
   }
 
   /** I lavori con una chiamata all'AI non ancora tornata, in questa finestra (li segna `segnaRichiesta`, li toglie il runner). */
@@ -205,7 +209,8 @@ const CodaQuiz = (() => {
       let out = l;
       rq.onsuccess = () => {
         if (rq.result) {
-          out = rq.result as LavoroQuiz;
+          // l'id nasce dalla richiesta: se del lavoro vecchio non si legge più `specifica`, è questa, e le sue domande già pagate tornano
+          const era = letto(rq.result); out = era || letto({ ...rq.result, specifica: l.specifica })!; if (!era) st.put(out);
           // N78.f (31/12): annullato e chiesto di nuovo dal piano: riparte con le domande che ha, già pagate. Prima tornava annullato, e l'argomento non si generava più.
           // Se la sua ultima chiamata non è ancora tornata aspetta quella: niente seconda chiamata per le stesse domande
           if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, chieste: l.chieste, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });
@@ -269,7 +274,7 @@ const CodaQuiz = (() => {
     const d = await db(), key = chiave(account, id);
     return new Promise((ok, ko) => {
       const tx = d.transaction(STORE_LAVORI, 'readwrite'), st = tx.objectStore(STORE_LAVORI), rq = st.get(key); let out: LavoroQuiz | null = null; let causa: unknown = null;
-      rq.onsuccess = () => { if (!rq.result) { causa = new Error('lavoro non trovato'); tx.abort(); return; } try { out = fn(rq.result as LavoroQuiz); st.put(out); } catch (e) { causa = e; tx.abort(); } };
+      rq.onsuccess = () => { if (!rq.result) { causa = new Error('lavoro non trovato'); tx.abort(); return; } try { out = fn(letto(rq.result)!); st.put(out); } catch (e) { causa = e; tx.abort(); } };
       tx.oncomplete = () => out ? ok(out) : ko(causa || new Error('lavoro non trovato'));
       tx.onerror = () => ko(causa || tx.error); tx.onabort = () => ko(causa || tx.error || new Error('aggiornamento annullato'));
     });
@@ -487,7 +492,7 @@ const CodaQuiz = (() => {
     });
   }
   /** I lavori che possono partire adesso, dal primo: la regola di `prossimo`, per chi vuole mostrarla. Pura. */
-  const inOrdine = (xs: LavoroQuiz[], ora = Date.now()): LavoroQuiz[] => xs.filter(x => x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
+  const inOrdine = (xs: LavoroQuiz[], ora = Date.now()): LavoroQuiz[] => xs.filter(x => x.stato === 'in_coda' && !(x.prossimoTentativoIl! > ora))
     .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));   // 09/12: prima l'unità toccata
   /** Prende e marca in_esecuzione il prossimo lavoro dovuto, nella stessa transazione del controllo lease. */
   async function prossimo(account: string, proprietario = proprietarioTab(), ora = Date.now(),soloLavori?:string[]): Promise<LavoroQuiz | null> {

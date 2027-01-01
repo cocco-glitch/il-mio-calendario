@@ -1,0 +1,62 @@
+"""N122 (01/01/2027, domanda di B): un lavoro della coda rovinato sul disco (campo mancante, numero al posto del testo) non deve togliere gli altri. Prima, con 4 campi su 79, spariva tutta la coda.
+- R1 la schermata: un campo alla volta, anche annidato, in 6 modi, su un lavoro fermo e su uno finito: gli altri argomenti si leggono uguali e nessun errore in pagina; R2 la stessa cosa col layout vecchio;
+- R3 il motore: il primo della fila è rovinato, gli altri finiscono nel loro ordine; R4 guardare la coda non riscrive il disco: il record rovinato resta com'era;
+  (qui è spento il passaggio nel quiz delle domande rimaste fuori, che scrive sul disco di suo: lo prova quiz_completa.py)
+- R5 di chi sono le domande non si legge più (`specifica`): «Riprova» riprende lo stesso lavoro con le domande che aveva.
+Servizi simulati: IA.chiedi → mockCervello (0 token), lettura dei PDF; rete esterna bloccata."""
+import sys
+from playwright.sync_api import sync_playwright
+from comune import attesa, attendi_async
+from quiz_completa import ok, err
+from coda_piani import tutti, finita
+from coda_motore import nuova, parte, menu, CODA, txt
+
+MODI = {'nullo': 'null', 'numero': '7', 'testo': "'zz'", 'lista': '[null, 7]', 'oggetto': '{ x: 1 }', 'assente': 'undefined'}
+PREPARA = """async () => { const E = window.__E = [], cp = x => JSON.parse(JSON.stringify(x)), T = Date.now(); addEventListener('error', e => E.push('pagina: ' + e.message)); addEventListener('unhandledrejection', e => E.push('promessa: ' + (e.reason?.message || e.reason)));
+  window.__chiedi = IA.chiedi; window.__tutti = ArchivioQuiz.quizTutti; ArchivioQuiz.quizTutti = () => []; CodaQuizQualita.innestaUnita = async l => l; CodaQuizQualita.ferme = async () => {}; const L = await CodaQuiz.lista(CodaQuiz.accountAttuale());
+  window.__L = L.map((l, i) => { const x = { ...cp(l), ...[{}, { stato: 'in_pausa' }, { stato: 'in_coda', prossimoTentativoIl: T + 36e5, ultimoErrore: 'Limite' }, { stato: 'in_pausa', ultimoErrore: '3 lotti di fila' }][i] }; if (i) x.risultati = x.risultati.slice(0, 3); const d = cp(x.risultati[0]); d.id += 'r'; d.domanda += ' altra';
+    x.revisioni = [{ id: d.id, domanda: d, stato: 'da_rivedere', tentativi: 1, motivi: ['m'], pagine: [1] }]; x.revisioniStoriche = cp(x.revisioni); return x; });
+  window.__disco = async xs => { const d = await new Promise(k => { const q = indexedDB.open(CodaQuiz.NOME_DB); q.onsuccess = () => k(q.result); }), t = d.transaction(['lavori', 'lease'], xs ? 'readwrite' : 'readonly'), s = t.objectStore('lavori'); if (xs) { t.objectStore('lease').clear(); s.clear(); xs.forEach(x => s.put(x)); }
+    const q = s.getAll(); await new Promise(k => { t.oncomplete = k; }); d.close(); return q.result; };
+  window.__rompi = (o, via, v) => { const r = cp(o); let p = r; for (const k of via.slice(0, -1)) p = p[k]; if (v === undefined) delete p[via.at(-1)]; else p[via.at(-1)] = v; return r; };
+  window.__testo = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
+  window.__via = () => document.querySelectorAll('.foglio-sfondo, .aiuto, dialog').forEach(e => e.remove());
+  const vie = [], giro = (o, via) => { for (const k of Object.keys(o)) { if (!via.length && /^(id|account)$/.test(k) || Array.isArray(o) && +k) continue; const v = [...via, Array.isArray(o) ? +k : k]; vie.push(v); if (o[k] && typeof o[k] === 'object' && v.length < 3) giro(o[k], v); } }; giro(__L[1], []); return vie; }"""
+# apre la coda con il lavoro `i` rovinato e aspetta che gli altri si leggano come a coda sana (`sane`; senza, si legge com'è la coda sana)
+GUARDA = """async ([i, via, v, sel, sane]) => { __E.length = 0; __via(); const xs = __L.map((l, j) => i === j ? __rompi(l, via, v) : l), lui = i < 0 ? '' : xs[i].id; await __disco(xs); CodaQuizUI.apri(sel === '.cd [data-riga]' ? { riapri: true } : { pianoId: __L[0].specifica.pianoId, tutte: true });
+  const leggi = () => Object.fromEntries([...document.querySelectorAll(sel)].map(x => [x.dataset.riga || x.firstElementChild?.textContent, x.textContent])), t0 = performance.now(), va = () => { const r = leggi(); return sane ? Object.keys(sane).every(k => r[k] === sane[k]) : Object.keys(r).length > 2; };
+  while (!va() && performance.now() - t0 < 2500) await new Promise(z => setTimeout(z, 5)); await new Promise(z => setTimeout(z, 10)); const d = (await __disco()).find(x => x.id === lui);
+  return { va: va(), r: leggi(), E: [...new Set(__E)], disco: i < 0 || __testo(d) === __testo(xs[i]), d: i < 0 ? '' : Object.keys(d).filter(k => __testo(d[k]) !== __testo(xs[i][k])) }; }"""
+CORRI = """async ([via, v]) => { __E.length = 0; __via(); CodaQuiz.inVolo.clear(); __partiti.length = 0; const T = Date.now(), xs = __L.map((l, j) => { const x = { ...l, stato: 'in_coda', risultati: [], revisioni: [], revisioniStoriche: [], checkpoint: [], rapportoQualita: undefined, ultimoErrore: null, prossimoTentativoIl: null, prioritaIl: j ? null : T, creatoIl: T - 1e5 + j, innestoId: undefined, innestate: undefined }; return j ? x : __rompi(x, via, v); });
+  await __disco(xs); CodaQuizUI.apri({ riapri: true }); let L = []; const t0 = performance.now(), va = () => xs.slice(1).every(x => L.find(l => l.id === x.id)?.stato === 'completato'); while (!va() && performance.now() - t0 < 8000) { await new Promise(z => setTimeout(z, 20)); L = await CodaQuiz.lista(CodaQuiz.accountAttuale()); }
+  const al = xs.slice(1).map(__k), p = [...new Set(__partiti)].filter(x => al.includes(x)); return { va: va() && p.join() === al.join() && !__E.length, p, E: [...__E] }; }"""
+
+def giro(g, js, casi):
+    """Un giro dentro la pagina per ogni modo: gli argomenti li fa Python, le copie le fa il browser. Torna chi non va."""
+    male = []; n = 0
+    for via, pre, post in casi:
+        for m, v in MODI.items():
+            r = g.evaluate("a => (%s)([...a[0], a[1], %s, ...a[2]])" % (js, v), [pre, via, post]); n += 1
+            if not r['va'] or r['E'] or not r.get('disco', True): male.append(['.'.join(map(str, via)), m, r['va'], r['E'][:2], r.get('d')])
+    return n, male
+
+if __name__ == '__main__':
+    parti = sys.argv[1:] or ['r1', 'r3']
+    with sync_playwright() as p:
+        b = p.chromium.launch(); g, ids = nuova(b, 2, 0); parte(g, ids, 2); finita(g); vie = g.evaluate(PREPARA)
+        if 'r1' in parti:
+            g.evaluate("() => { IA.chiedi = async () => { throw new Error('Failed to fetch'); }; }")
+            for nome, sel, cambia, chi in (('R1 schermata nuova', '.cd [data-riga]', '() => {}', (1, 3)), ('R2 foglio vecchio', '.cq-hud li', "() => localStorage.setItem('imc-rami', '0')", (1,))):
+                g.evaluate(cambia); g.evaluate(GUARDA, [-1, [], None, sel, None]); g.wait_for_function("s => document.querySelectorAll(s).length > 2", arg=sel); sane = g.evaluate(GUARDA, [-1, [], None, sel, None])['r']; n = 0; male = []
+                for i in chi:
+                    lui = g.evaluate("([i, s]) => s === '.cd [data-riga]' ? __k(__L[i]) : __L[i].specifica.argomento", [i, sel]); altri = {k: v for k, v in sane.items() if k != lui}
+                    x, y = giro(g, GUARDA, [(v, [i], [sel, altri]) for v in vie if len(v) < (4 if i == 3 else 3)]); n += x; male += y
+                ok(not male and len(altri) >= 2, '%s: %d lavori rovinati, uno alla volta: gli altri si leggono uguali, nessun errore, sul disco resta com’era' % (nome, n), male[:6])
+            g.evaluate("() => localStorage.setItem('imc-rami', '1')"); g.evaluate("() => { IA.chiedi = __chiedi; }")
+        if 'r3' in parti:
+            n, male = giro(g, CORRI, [(v, [], []) for v in vie if len(v) == 1 or v[0] == 'specifica' and len(v) == 2]); ok(not male, 'R3 il motore: %d volte il primo della fila è rovinato, e gli altri finiscono nel loro ordine' % n, male[:6])
+            # R5: si rovina `specifica` di un lavoro fermo a 3 domande; il piano lo dà per non entrato, «Riprova» lo ritrova
+            k = g.evaluate("async () => { __via(); CodaQuiz.inVolo.clear(); const x = __L.map(l => ({ ...l, stato: 'completato' })); x[1] = { ...__L[1], revisioni: [], specifica: 7 }; await __disco(x); return __k(__L[1]); }"); g.evaluate("x => CodaQuizUI.apri({ piani: x, intensita: '1', riapri: true })", tutti(ids, 2))
+            r = attesa(lambda: attendi_async(g, "async k => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k); return l && l.id === __L[1].id && l.risultati.length >= 3; }", k, 15000)); ok(r, 'R5 non si legge di chi sono le domande: torna lo stesso lavoro, con le 3 che aveva', [attesa.errore[:200], g.evaluate("async () => (await __disco()).map(l => [l.id, l.specifica?.microstep || l.specifica, l.stato, l.risultati?.length])")])
+        b.close()
+    print('ERRORI: %d' % len(err) if err else 'TUTTO OK · N122 coda_rovinata'); sys.exit(1 if err else 0)

@@ -528,8 +528,7 @@ const CodaQuizRunner = (() => {
    *  riprova prima > vuoto con lavoro > occupato; in `tutti` ci sono gli esiti di ogni passo. */
   async function avanzaN(account: string, proprietario = CodaQuiz.proprietarioTab(), d: DipendenzeRunnerQuiz = {}): Promise<EsitoPassoCodaQuiz> {
     const p = d.paralleli ?? (d.chiama ? 1 : IA.paralleli), ora = (d.ora || (() => Date.now()))();
-    const dovuti = p > 1 ? (await CodaQuiz.lista(account)).filter(x => (!d.soloLavori || d.soloLavori.includes(x.id)) && x.stato === 'in_coda'
-      && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora)).length : 1;
+    const dovuti = p > 1 ? CodaQuiz.inOrdine(await CodaQuiz.lista(account), ora).filter(x => !d.soloLavori || d.soloLavori.includes(x.id)).length : 1;
     const k = Math.max(1, Math.min(p, dovuti));
     // ogni passo passa dall'avanza pubblico: chi lo osserva o lo sostituisce (test U-034, diagnostica) vede tutti i passi
     if (k === 1) return CodaQuizRunner.avanza(account, proprietario, d);
