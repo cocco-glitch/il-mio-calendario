@@ -103,3 +103,6 @@
 
 ## 15:17Z
 - 15:17Z 3fb54c1b, 15 prove mirate su 15. B: niente CI su questo hash, manca la cura del primo quiz.
+
+## 15:18Z
+- 15:17Z C: niente caricato, 3fb54c1b solo in locale. Aspetta da F la cura del primo quiz; poi un controllo completo di 17–21 minuti. app.js 92 B liberi.
