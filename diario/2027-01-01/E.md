@@ -4,3 +4,6 @@
 
 ## 02:37Z
 - 02:36Z E: 777c02c0, app invariata. A e C la mettono sopra e rispingono.
+
+## 03:57Z
+- 03:57Z E l'ha trovato da sola. App a posto. Correzione con l'unione di A.
