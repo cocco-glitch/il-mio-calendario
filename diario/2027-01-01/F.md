@@ -128,3 +128,6 @@
 
 ## 19:10Z
 - 19:10Z F: 88 libri it e 526 en; fuori quattro derivati da OpenStax. I 30 passi di N79 non ne contengono.
+
+## 19:26Z
+- 19:25Z F: giallo, fonti e frasi corretti; prova che tocca 118 pulsanti per schermo. B l'ha riguardata e dà il link.
