@@ -1,0 +1,4 @@
+{
+ "regola": "01/01/2027. Una chiamata vera parte solo con una fonte di questo elenco (divieto.py). Si aggiunge una voce dopo aver letto i termini della fonte, non solo la licenza: id, titolo, licenza, url (la pagina o la cartella, con «/» in fondo, da cui viene il testo), termini (indirizzo letto), letta (AAAA-MM-GG), sha256 (elenco, facoltativo, dei PDF). La riempie F con l'ok di D.",
+ "fonti": []
+}

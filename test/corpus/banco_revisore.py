@@ -13,6 +13,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
+from divieto import controlla
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--giudici', required=True)
@@ -43,6 +44,7 @@ for (f, u, i), gz in sorted(per.items()):
     fonti = next(('\n\n'.join('[[p. %s]]\n%s' % (p['n'], p['testo']) for p in x['pagine']) for x in art['fonti'] if x['argomento'] == u), '')
     voci.append({'id': '%s|%s|%d' % (f, u, i), 'unita': (f, u), 'r': r, 'fonti': fonti, 'giudizi': gz})
 print('voci', len(voci), flush=True)
+controlla(*[{k: x.get(k) for k in ('libro', 'fonte', 'fonti')} for x in arts.values()])
 
 def payload(v, var, i):
     r = v['r']; o, ew = r['opzioni'], r.get('spiegazioneDistrattori') or []

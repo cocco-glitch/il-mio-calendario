@@ -19,9 +19,10 @@ Uso: IMC_CHIAVI=groq,gemini python3 test/corpus/lab/eliminazione.py [--bracci A,
 Uscita: test/artifacts/lab/eliminazione-<etichetta>.json (locale, fuori dal repo) e tabella a schermo."""
 import argparse, collections, hashlib, json, math, os, re, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__)); R = os.path.abspath(os.path.join(QUI, '..', '..', '..'))
-sys.path.insert(0, os.path.join(R, 'test'))
+sys.path.insert(0, os.path.join(R, 'test')); sys.path.insert(0, os.path.join(QUI, '..'))
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
+from divieto import controlla
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--bracci', default='A,C')
@@ -44,6 +45,7 @@ LETTERE = 'ABCDE'
 ARTEF = {'chimica-it': 'coda-57-g57-chimica-it.json', 'fisica': 'coda-26-g57-fisica.json'}
 chiave = json.load(open(os.path.join(R, 'test', 'corpus', 'giudici_g57', 'chiave.json'), encoding='utf-8'))
 arts = {k: json.load(open(os.path.join(ART, f), encoding='utf-8')) for k, f in ARTEF.items()}
+if not a.finto: controlla(*[{'libro': k, 'fonte': x.get('fonte'), 'fonti': x.get('fonti')} for k, x in arts.items()])
 voci = []
 for l in open(os.path.join(LAB, 'giudicate.jsonl'), encoding='utf-8'):
     r = json.loads(l)

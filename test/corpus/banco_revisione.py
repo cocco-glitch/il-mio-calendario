@@ -3,7 +3,8 @@
 
 Due materie e due lingue (regola dell'universalità):
   - fisiologia, italiano: 4 pagine scritte qui (fatti da manuale) + 2 pagine fuori tema;
-  - economia, inglese: Principles of Economics 3e (corpus, CC BY 4.0), pagine PDF 60-100 (cap. 3 «Demand and Supply»).
+  - economia, inglese: Principles of Economics 3e (OpenStax, CC BY-NC-SA 4.0), pagine PDF 60-100 (cap. 3 «Demand and Supply»).
+    Dal 01/01/2027 non si manda più a un modello (divieto.py): gira «--lingue it» finché l'inglese non ha una fonte ammessa.
 Per ogni materia una mappa GIUSTA (dal testo) e una con 4 ERRORI PIANTATI (E1 concetto sbagliato, E2 proposizione falsa,
 E3 gerarchia invertita, E4 collegamento trasversale non valido). Ogni mappa 2 giri (ripetibilità).
 Stessa filiera di MappaRevisione.chiedi (brani → prompt → IA.chiedi «revisiona» → normalizza → voto), rifatta qui coi pezzi esportati.
@@ -21,11 +22,14 @@ sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 from scarica import libri, percorso, CARTELLA
+from divieto import controlla
 
 a = argparse.ArgumentParser(); a.add_argument('--etichetta', default='prova'); a.add_argument('--giri', type=int, default=2); a.add_argument('--lingue', default='it,en')
 arg = a.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini').split(',') if x.strip()]
-ECO = next(l for l in libri() if l['id'] == 'economia'); percorso(ECO)
+ECO = next(l for l in libri() if l['id'] == 'economia')
+controlla({'id': 'fisiologia', 'fonte': 'scritta per il banco'})
+if 'en' in arg.lingue.split(','): controlla(ECO); percorso(ECO)
 RADICE = os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', '..', 'dist')))
 LINK = os.path.join(RADICE, '__corpus')
 if not os.path.islink(LINK): os.symlink(CARTELLA, LINK)

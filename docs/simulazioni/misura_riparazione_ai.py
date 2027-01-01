@@ -9,11 +9,14 @@ from playwright.sync_api import sync_playwright
 RADICE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(RADICE, 'test'))
 from comune import servi
+sys.path.insert(0, os.path.join(RADICE, 'test', 'corpus'))
+from divieto import controlla
 
 ETICHETTA = sys.argv[1] if len(sys.argv) > 1 else 'prova'
 RIP = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 QUI = os.path.join(RADICE, 'test')
 TESTI = sorted(f for f in os.listdir(os.path.join(QUI, 'fixture-ai', 'riparazione')) if f.endswith('.txt'))
+controlla([{'id': f, 'testo': 'sì'} for f in TESTI])   # 01/01/2027: nessuno ha scritto da dove vengono questi testi. Chi lo sa aggiunge «fonte»
 root = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
 srv, _ = servi(root)
 proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')

@@ -3,6 +3,12 @@
 Strumenti di misura, non test della suite: girano a mano, su fonti che **non stanno mai nel repo** (cache in `~/.cache/imc-corpus`).
 Ogni banco dice in testa al proprio file che cosa misura, da dove prende le fonti e come si usa.
 
+**Fonti ammesse ai modelli (01/01/2027) — `divieto.py` e `fonti_ammesse.json`.** Un banco chiama un modello vero (Groq, Gemini, Claude, un giudice),
+o scrive un prompt che un modello leggerà, solo con fonti dell'elenco. L'elenco nasce vuoto: una voce si aggiunge dopo aver letto i **termini** della
+fonte, non solo la licenza (OpenStax ha libri CC BY e vieta lo stesso l'uso con i modelli). Ogni banco passa le sue fonti a `controlla()` prima di
+cominciare. Chi prepara pagine sul disco scrive sempre `"fonte"`: l'indirizzo, o «scritta per il banco» se il testo è nostro. Un testo senza origine è
+rifiutato. Lo prova `test/divieto_fonti.py`, che è rossa anche se un banco nuovo se ne dimentica.
+
 ## Banco del carattere di Wind — `banco_carattere.py`
 
 Misura il carattere di Wind nella spiegazione della lezione (voce P, 20/12/2026): 5 caratteri × 4 fonti aperte di 4 materie

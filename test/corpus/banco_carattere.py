@@ -20,6 +20,8 @@ Costi misurati di un giro completo: test/corpus/README.md. Richiede la build art
 """
 import argparse, gzip, html, json, math, os, random, re, subprocess, sys, time, urllib.error, urllib.request, collections
 QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.abspath(os.path.join(QUI, '..', '..'))
+sys.path.insert(0, QUI)
+from divieto import controlla   # 01/01/2027: nessuna delle fonti qui sotto è ammessa, il banco si ferma finché FONTI non ne ha altre
 CAR = ['amichevole', 'diretto', 'coach', 'professore', 'ironico']
 UA = {'User-Agent': 'imc-banco/1.0'}
 FONTI = [  # id, lingua, materia, nome, pagina stampata della prima, come prenderla, dove tagliare, concetti (titolo, pagine relative)
@@ -81,7 +83,8 @@ def banco(cartella, giro, car):
 
 
 def prepara(cartella):
-    dati = [{k: f[k] for k in ('id', 'lingua', 'materia', 'nome', 'stampDa')} | {'pagine': pagine(testo_di(f, cartella), f['da'])} for f in FONTI]
+    controlla(FONTI)
+    dati = [{k: f[k] for k in ('id', 'lingua', 'materia', 'nome', 'stampDa')} | {'fonte': f['url'], 'pagine': pagine(testo_di(f, cartella), f['da'])} for f in FONTI]
     json.dump(dati, open(os.path.join(cartella, 'dati.json'), 'w'), ensure_ascii=False, indent=1)
     risp = {}
     json.dump(risp, open(os.path.join(cartella, 'risposte.json'), 'w'))
@@ -148,6 +151,7 @@ def wilson(k, n, z=1.96):
 
 
 def misura(cartella):
+    controlla(json.load(open(os.path.join(cartella, 'dati.json'))))   # le pagine stanno già sul disco: conta la loro «fonte»
     dati = {d['id']: d for d in json.load(open(os.path.join(cartella, 'dati.json')))}
     chiave = {'[p. %d]' % (d['stampDa'] + k): d for d in dati.values() for k in range(len(d['pagine']))}
     items = []

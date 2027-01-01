@@ -11,12 +11,15 @@ from playwright.sync_api import sync_playwright
 RADICE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(RADICE, 'test'))
 from comune import servi
+sys.path.insert(0, os.path.join(RADICE, 'test', 'corpus'))
+from divieto import controlla
 
 ETICHETTA = sys.argv[1] if len(sys.argv) > 1 else 'prova'
 TAGLIE = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else '5,10,20,50,100,200').split(',')]
 RIP = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 CHIAVI = os.environ.get('IMC_CHIAVI', 'gemini,groq')
 MOCK = os.environ.get('IMC_MOCK') == '1'
+if not MOCK: controlla({'id': 'lombroso-genio-vol2', 'fonte': 'https://www.gutenberg.org/ebooks/59417'})
 TESTO = open(os.path.join(RADICE, 'test', 'fixture-ai', 'scala', 'lombroso-genio-vol2.txt'), encoding='utf-8').read()
 USCITA = os.path.join(RADICE, 'docs', 'scouting', 'misure', 'scala-' + ETICHETTA + '.json')
 os.makedirs(os.path.dirname(USCITA), exist_ok=True)

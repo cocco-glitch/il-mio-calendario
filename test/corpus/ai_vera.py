@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 from scarica import libri, percorso, CARTELLA
+from divieto import controlla
 from fonte import FONTE   # stessa scelta dell'argomento di stress.py
 
 a = argparse.ArgumentParser()
@@ -27,12 +28,13 @@ CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini').split('
 r = random.Random('%d:quiz' % arg.seme)
 LIBRO = r.choice(libri()); SCELTA = r.random()
 print('SEME', arg.seme, 'libro', LIBRO['id'], 'chiavi', CHIAVI, 'n', arg.n, flush=True)
+controlla(LIBRO)
 
 RADICE = os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', '..', 'dist')))
 LINK = os.path.join(RADICE, '__corpus')
 if not os.path.islink(LINK): os.symlink(CARTELLA, LINK)
 srv, BASE = servi(RADICE)
-percorso(LIBRO)
+controlla({**LIBRO, 'pdf': percorso(LIBRO)})
 
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 REGISTRA = """() => { const base = IA.chiedi; window._chiamate = []; window._grezze = [];
