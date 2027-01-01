@@ -83,3 +83,6 @@
 
 ## 14:52Z
 - 14:52Z F: e64a56dc, prova non toccata. B chiede all'utente i due testi sulla copia.
+
+## 15:12Z
+- 15:12Z F: verificata la consegna nel registro di C; 07-pedici.ts cambia solo nei segni per la copia, zero righe del riconoscimento. B: rimandare solo i pezzi con impronta diversa.
