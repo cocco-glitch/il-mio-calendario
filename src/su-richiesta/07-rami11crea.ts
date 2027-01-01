@@ -2,7 +2,7 @@
 // «Crea» in un foglio: Quiz e Flashcard in alto, due voci (la giornata, un argomento del piano) e il resto in «Altri modi». Qui c'è solo la scelta:
 // le domande le fa la coda (CodaQuizUI) come da «Prepara la giornata», capitolo e pagine il foglio di sempre (QuizPiano).
 
-interface Arg59 { p: PkPianoAI; u: UnitaPianoCoda; v?: VocePianoAI; /** domande pronte, di qualunque quiz */ n: number; /** quelle che la coda conta e completa (N78) */ f: number }
+interface Arg59 { p: PkPianoAI; u: UnitaPianoCoda; v?: VocePianoAI; /** domande pronte, di qualunque quiz */ n: number; /** quelle che la coda conta e completa (N78) */ f: number; /** quante ne sono state chieste (N120) */ c?: number }
 
 const CreaRami = (() => {
   // Che cosa preparo: '' = quiz (la prima volta), 'carte', 'due'. L'ultima scelta resta su questo dispositivo
@@ -43,13 +43,13 @@ const CreaRami = (() => {
     await Promise.all([caricaStrumentiQuiz(), caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined')]);
     return (await Promise.all(piani().map(async p => { const fatte = await CodaQuiz.coperti(CodaQuiz.accountAttuale(), p.id); return PianificazioneQuiz.daPianoAI(p, (v, g) => Studio.dataVoce(v, g, p.id)).filter(u => u.micro.pagine0 || u.micro.fileId || u.primaData).map((u): Arg59 => {
       const v = p.giorni.flatMap(g => g.voci).find(x => x.uid === u.micro.id && !x.isRipassoFSRS && !x.speciale);
-      const f = fatte.get(u.micro.id)?.pronte || 0; return { p, u, v, f, n: Math.max(v ? domande(p, v).length : 0, f) };
+      const z = fatte.get(u.micro.id), f = z?.pronte || 0; return { p, u, v, f, c: z?.chieste, n: Math.max(v ? domande(p, v).length : 0, f) };
     }); }))).flat().sort((a, b) => cfr(a.u.primaData || '9', b.u.primaData || '9'));
   }
   const domande = (p: PkPianoAI, v: VocePianoAI) => quizUnita(p, v).flatMap(q => q.domande);
   const pagine = (a: Arg59) => a.u.micro.pagine0 ? pagTesto(a.u.micro.pagine0[0], a.u.micro.pagine0[1]) : '';
   /** Quante domande servono all'argomento (N78, la stessa regola della giornata) e quante ne farebbe la coda: un quiz fatto a parte basta se le ha tutte, ma non si completa. */
-  const nec = (a: Arg59, q = 2) => typeof PianificazioneQuiz === 'undefined' ? 0 : PianificazioneQuiz.calcola({ modalita: 'auto', intensita: q as 1 | 2 | 3, microstep: [a.u.micro] }).totale, manca = (a: Arg59, q = 2) => { const s = nec(a, q); return a.n >= s ? 0 : s - a.f; };
+  const nec = (a: Arg59, q = 2) => typeof PianificazioneQuiz === 'undefined' ? 0 : PianificazioneQuiz.calcola({ modalita: 'auto', intensita: q as IntensitaQuiz, microstep: [a.u.micro], gia: new Map([[a.u.micro.id, { pronte: a.f, chieste: a.c }]]) }).totale, manca = (a: Arg59, q = 2) => { const s = nec(a, q); return a.n >= s ? 0 : s - a.f; };
   const pronte = (n: number) => plurale(n, 'domanda pronta', 'domande pronte');
 
   function apri(p0?: PkPiano, v0?: VocePiano): void {
@@ -68,7 +68,7 @@ const CreaRami = (() => {
     function altri(a?: Arg59, conto?: () => void): HTMLElement {
       const base = a?.v ? { pianoId: a.p.id, voceId: a.v.k, materia: nomeMateria(a.p.vincoliAI?.materiaCodice || materiaDi(a.v.k)) } : { materia: '' }, tit = a?.u.titolo || '';
       const qp = (modo: 'indice' | 'manuale') => via(() => conFontiStudio(() => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.modo(modo, a?.p, a?.v), () => avviso('Quiz non disponibile: controlla la connessione.'))));
-      const q = selettore([['1', 'Poche'], ['2', 'Normale'], ['3', 'Tante']], String(quanto), () => { quanto = +q.value; conto?.(); });
+      const q = selettore([['1', 'Poche'], ['2', 'Normale'], ['3', 'Tante'], ['4', 'In base al tempo']], String(quanto), () => { quanto = +q.value; conto?.(); });
       const l = h('div.cr-l', { hidden: !!a || !ricorda() }, h('div.riga', null, h('label.riga-eti', { for: 'cr-q' }, 'Quante domande'), q), a || piani().length ? riga('Un capitolo', 'Dall’indice di un libro o di un PDF', qp('indice'), 'libri') : null, riga('Pagine scelte da me', '', qp('manuale'), 'matita'),
         riga('Un appunto o una mappa', '', () => va(() => void testi(base, tit)), 'appunti'), riga('Domande scritte da me', '', via(() => void CreaQuiz.leggero({ ...base, titolo: tit })), 'quiz'), riga('Un quiz già pronto', 'Un file sul tuo Drive', via(() => conImportaQuiz(() => ImportaQuiz.apri())), 'carica')); q.id = 'cr-q';
       const b = riga('Altri modi', '', () => { l.hidden = !l.hidden; if (l.hidden) ricorda(''); b.setAttribute('aria-expanded', String(!l.hidden)); }, '', { 'aria-expanded': String(!l.hidden) }, 'giu'); b.classList.add('cr-alt');
@@ -79,16 +79,12 @@ const CreaRami = (() => {
 
     function inizio(): void {
       const ps = piani(), sotto = h('span', null, '');
-      mostra('Crea', tasti(() => { /* il conto sta nelle schermate dopo */ }), ps.length ? capo('Prepara la giornata', sotto, giornata, 'cal') : capo('Un capitolo', 'Dall’indice di un libro o di un PDF', via(() => apriModo('indice')), 'libri'),
+      mostra('Crea', tasti(() => { /* il conto sta nelle schermate dopo */ }), ps.length ? capo('Prepara la giornata', sotto, via(() => conGiornata(piani().map(p => p.id))), 'cal') : capo('Un capitolo', 'Dall’indice di un libro o di un PDF', via(() => apriModo('indice')), 'libri'),
         ps.length ? capo('Un argomento del piano', 'Scegli quale', () => va(scegli), 'libri') : capo('Crea un piano', 'Dal tuo libro ai giorni di studio, fino all’esame', via(scegliPiano), 'cal'), altri());
       const g = giro, oggi = ymd(new Date());
       if (ps.length) lista().then(l => { if (g !== giro) return; const n = l.filter(a => a.u.primaData === oggi && manca(a, quanto)).length; sotto.textContent = 'Oggi: ' + (n ? plurale(n, 'argomento', 'argomenti') + ' da preparare' : 'niente da preparare'); }, () => { /* la riga resta senza conto, il tasto funziona */ });
     }
     const apriModo = (m: 'indice' | 'manuale') => conFontiStudio(() => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.modo(m)));
-    async function giornata(): Promise<void> {
-      const ps = piani(), id = ps.length === 1 ? ps[0].id : await chiedi('Quale piano prepari?', ps.map(p => ({ testo: nomeP(p), valore: p.id }))); if (id) { fg.chiudi(); conGiornata(id); }
-    }
-
     function scegli(): void {
       const el = h('div.cr-fila', { role: 'status' }, 'Preparo l’elenco…'); mostra('Un argomento', el); const g = giro;
       lista().then(l => { if (g !== giro) return; el.removeAttribute('role');
@@ -111,7 +107,7 @@ const CreaRami = (() => {
         const s = m ? !c.quiz ? 'Nascono dalle domande: preparo anche quelle, le ritrovi nei quiz.' : a.f ? 'Ora sono ' + a.f + ' su ' + nec(a, quanto) + '.' : a.n ? 'Hai già ' + (nq > 1 ? nq + ' quiz' : 'un quiz di ' + plurale(a.n, 'domanda', 'domande')) + ' su «' + a.u.titolo + '»: questo ne crea uno nuovo.' : ''
           : z ? NIENTE : c.carte ? 'Nascono dalle domande già pronte: non consumano token.' : '';
         altre?.classList.toggle('conCarte', !!m || c.carte && !(z && c.quiz));   // se il tasto non fa il quiz pronto, quello resta a un tocco qui sotto
-        const p = h('p', { role: 'status' }, t, s ? h('small', { style: { fontWeight: '400' } }, s) : null);
+        const ds = m && c.quiz && typeof PreparaGiornata !== 'undefined' ? PreparaGiornata.testoTempo(m) : '', p = h('p', { role: 'status' }, t, [s, ds].filter(Boolean).map(x => h('small', { style: { fontWeight: '400' } }, x)));
         box.replaceChildren(p, st ? h('details.cr-st', { open: m > 100 }, h('summary', null, 'Quanto consuma'), h('small', null, st)) : '',
           z && !c.quiz ? '' : h('button.btn', { type: 'button', style: { marginTop: '12px' }, onclick: (e: Event) => void fai(a, e.currentTarget as HTMLButtonElement) }, m ? a.f ? 'Completa' : 'Genera' : c.carte && !z ? 'Prepara le flashcard' : 'Fai il quiz')); };
       const testa = h('div', null, h('h3', null, a.u.titolo), h('small', null, pg ? dove + pg : 'Non so in quali pagine sta. I capitoli più vicini:'));
@@ -125,8 +121,8 @@ const CreaRami = (() => {
     }
     async function fai(a: Arg59, b: HTMLButtonElement): Promise<void> {
       await caricaStrumentiQuiz(); const c = cosa(); if (manca(a, quanto)) {   // N78: prima di spendere si guarda se le domande sono già arrivate da un altro dispositivo
-        const g = giro; b.disabled = true; b.textContent = 'Sincronizzo…'; const si = await CodaQuizUI.puoPartire(), x = (await CodaQuiz.coperti(CodaQuiz.accountAttuale(), a.p.id)).get(a.u.micro.id)?.pronte || 0; if (g !== giro || !corpo.isConnected) return;
-        if (!si || x > a.f) { a.f = Math.max(a.f, x); a.n = Math.max(a.n, x); pila[pila.length - 1](); return; }
+        const g = giro; b.disabled = true; b.textContent = 'Sincronizzo…'; const si = await CodaQuizUI.puoPartire(), z = (await CodaQuiz.coperti(CodaQuiz.accountAttuale(), a.p.id)).get(a.u.micro.id), x = z?.pronte || 0; if (g !== giro || !corpo.isConnected) return;
+        if (!si || x > a.f) { a.f = Math.max(a.f, x); a.c = z?.chieste; a.n = Math.max(a.n, x); pila[pila.length - 1](); return; }
         fg.chiudi(); CodaQuizUI.apri({ pianoId: a.p.id, unita: [a.u.micro.id], carte: c.carte, intensita: String(quanto) }); return; }
       if (!c.carte || senza(a)) { void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.pronti(a.p, a.v!, f => via(f), () => uno(a))[0]?.click()); return; }
       diCarte(CodaQuizQualita.carteUnita(a.p.id, a.u.micro.id, a.u.titolo, domande(a.p, a.v!)), a.u.titolo);

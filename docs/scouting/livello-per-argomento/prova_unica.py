@@ -9,7 +9,8 @@ Non chiama nessun modello: scrive i prompt, legge le risposte. Build prima: node
   python3 prova_unica.py misura <dir>   misure a 0 token, poi i giudizi (giudizi-*.json) contro le soglie
   python3 prova_unica.py stima <dir>    quante risposte e quanti caratteri, con risposte finte lunghe come quelle vere"""
 import hashlib, html, json, math, os, random, re, statistics as st, sys, time, urllib.error, urllib.request
-QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.join(QUI, '..', '..', '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
+QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.join(QUI, '..', '..', '..'); sys.path.insert(0, os.path.join(RAD, 'test')); sys.path.insert(0, os.path.join(RAD, 'test', 'corpus'))
+from divieto import controlla
 FONTI = [('batt', 'it', 'Microbiologia', 15, 'https://archive.org/stream/oapen-20.500.12657-54760/8884533082_djvu.txt', 'La colorazione di Gram Come già accennato',
           ['La colorazione di Gram', 'I metodi colturali', 'La semina e l’isolamento', 'Il prelievo dei campioni', 'L’emocoltura', 'I terreni di coltura']),
          ('spesa', 'it', 'Economia pubblica', 12, 'https://archive.org/download/oapen-20.500.12657-54818/9788884535542_djvu.txt', 'Per gli economisti classici il ruolo dello Stato',
@@ -36,7 +37,7 @@ def fonti(d):
         t = t[k:]; pp, k = [], 0
         while len(pp) < 8 and k < len(t) - 200: j = min(len(t), k + 2900); z = t.rfind('. ', k + 2000, j); j = z + 1 if z > 0 else j; pp.append(t[k:j].strip()); k = j
         if l == 'it' and i == 'spesa': pp = [p for p in pp if len(re.findall(r'\b[a-zà-ù]{3,}\b', p)) > 250]   # via la tabella illeggibile della scansione
-        out.append(dict(id=i, lingua=l, materia=m, stampDa=s, pagine=pp, concetti=cc)); print(i, l, len(pp), 'pagine', sum(map(len, pp)), 'caratteri')
+        out.append(dict(id=i, fonte=u, lingua=l, materia=m, stampDa=s, pagine=pp, concetti=cc)); print(i, l, len(pp), 'pagine', sum(map(len, pp)), 'caratteri')
     scrivi(d, 'dati.json', out)
 SAMPLE = """window.__c=[]; window.__r=%s; window.__h=%s; window.claude={use:async c=>c!=='sample'?null:async(turni,o)=>{ const m=turni.map(t=>typeof t.content==='string'?t.content:(t.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\\n')).join('\\n');
  const tipo=/domande di verifica/.test(m)?'domande':/Spiega il concetto/.test(m)?'spiega':'altro', b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m))), k=[...b].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
@@ -194,4 +195,7 @@ def stima(d):
     for n, e, u, k in (('due: spiegazioni', sp, us, 24), ('due: domande', do, ud, 24), ('una', un, us + ud, 24), ('giudici (2 × 24)', gi, go, 48)): print('%-20s %3d risposte, entrata %7d caratteri, uscita %6d' % (n, k, e, u))
     E, U = sp + do + un + gi, us + ud + us + ud + go; print('totale 120 risposte: entrata %d caratteri = %d–%d mila token; uscita %d = %d–%d mila token' % (E, E / 4000, E / 3000, U, U / 4000, U / 3000))
     print('una contro due, solo entrata: %d contro %d caratteri (%.0f%%); costo con uscita × 5: %.0f%%' % (un, sp + do, 100 * (un / (sp + do) - 1), 100 * ((un + 5 * (us + ud)) / (sp + do + 5 * (us + ud)) - 1)))
-if __name__ == '__main__': r = {'fonti': fonti, 'giro': giro, 'coppie': coppie, 'misura': misura, 'stima': stima, 'prossimo': prossimo, 'giudica': giudica}[sys.argv[1]](*sys.argv[2:4]); sys.exit(1 if r is False else 0)
+if __name__ == '__main__':
+    # 01/01/2027: nessuna delle quattro fonti è ammessa. I passi che scrivono o mandano un prompt si fermano; scaricare e misurare a 0 token no
+    if sys.argv[1] in ('giro', 'prossimo', 'coppie', 'giudica'): controlla(FONTI, carica(sys.argv[2], 'dati.json', []))
+    r = {'fonti': fonti, 'giro': giro, 'coppie': coppie, 'misura': misura, 'stima': stima, 'prossimo': prossimo, 'giudica': giudica}[sys.argv[1]](*sys.argv[2:4]); sys.exit(1 if r is False else 0)

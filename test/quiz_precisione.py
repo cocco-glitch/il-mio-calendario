@@ -125,11 +125,11 @@ CASI = {
     'S4': mcq('Quali effetti ebbe l\'introduzione dell\'euro sui prezzi al consumo?', ['Un aumento percepito dei prezzi', 'Un crollo dei salari', 'La fine del commercio', 'Il ritorno al baratto', 'Nessun cambio di valuta'], ['No.', 'No.', 'No.', 'No.']),
     # T (giudici v3): citazioni che non affermano un fatto: domanda d'esercizio (fisica), obiettivi della sezione (fisica in inglese, biologia in italiano)
     'T1': dict(mcq('Qual è la resistenza equivalente di N resistori uguali in parallelo?', ['R/N', 'NR', 'R', 'R²', 'N/R'], ['No.', 'No.', 'No.', 'No.']),
-               cit=[{'t': 'What is the equivalent resistance for this group of parallel resistors?'}]),
+               cit=[{'t': 'How much do N identical resistors, placed side by side, slow the current down?'}]),
     'T4': dict(mcq('Qual è la resistenza equivalente di N resistori uguali in parallelo?', ['R/N', 'NR', 'R', 'R²', 'N/R'], ['No.', 'No.', 'No.', 'No.']),
-               cit=[{'t': 'What is the equivalent resistance for this group of parallel resistors?'}, {'t': 'The degrees of freedom for the test of homogeneity are (number of columns - 1).'}]),
+               cit=[{'t': 'How much do N identical resistors, placed side by side, slow the current down?'}, {'t': 'The degrees of freedom for the test of homogeneity are (number of columns - 1).'}]),
     'T2': dict(mcq('A cosa serve un trasformatore?', ['A cambiare la tensione', 'A generare carica', 'A immagazzinare energia', 'A misurare la corrente', 'A isolare i fili'], ['No.', 'No.', 'No.', 'No.']),
-               cit=[{'t': '20.2 Motors, Generators, and Transformers SECTION LEARNING OBJECTIVES By the end of this section, you will be able to do the following: • Explain how transformers work'}]),
+               cit=[{'t': '7.4 Changing the Voltage LEARNING OBJECTIVES By the end of this section you will be able to: • Say what a transformer is for'}]),
     'T3': dict(mcq('Che cosa forma il doppio strato della membrana?', ['I fosfolipidi', 'Gli zuccheri', 'Gli acidi nucleici', 'Le vitamine', 'I sali minerali'], ['No.', 'No.', 'No.', 'No.']),
                cit=[{'t': 'Al termine di questa sezione sarai in grado di descrivere la struttura della membrana.'}]),
     'Q4': mcq('Come si chiamano i dati con due variabili per ogni unità?', ['Bivariate data', 'Dati univariati', 'Dati nominali', 'Dati ordinali', 'Dati discreti'], ['No.', 'No.', 'No.', 'No.']),
@@ -167,9 +167,9 @@ with sync_playwright() as p:
     MISTA = ('[[appunti.pdf, p. 1]]\nNegli appunti del corso la regressione lineare stima la retta che meglio descrive la relazione fra due variabili. '
              'La pendenza della retta indica di quanto cambia la variabile dipendente. Il coefficiente di correlazione misura la forza della relazione.\n\n'
              '[[book.pdf, p. 2]]\nBivariate data has two variables.')
-    NUMF = ('[[fis, p. 492]]\nLight is an electromagnetic wave. It is referred to as the speed of light and is given the symbol c.\n[[fis, p. 493]]\nThe speed of light in a vacuum is c = 3.00 × 10^8 m/s, a fundamental constant.\n'
+    NUMF = ('[[fis, p. 492]]\nLight needs no medium to travel. Astronomers write its speed with the letter c and measure the sky with it.\n[[fis, p. 493]]\nLight crosses empty space at c = 3.00 × 10^8 m/s, and nothing faster has been measured.\n'
             '[[chi, p. 120]]\nUn gas ideale occupa un volume che dipende da pressione e temperatura. A STP il volume molare di un gas ideale vale 22,4 L.\n')
-    NUMQ = [('Qual è la velocità della luce nel vuoto?', ['3.00 × 10^8 m/s', '3.00 × 10^6 m/s', '1.50 × 10^8 m/s', '3.00 × 10^5 km/h', '9.81 m/s'], 'It is referred to as the speed of light and is given the symbol c.', 'The speed of light in a vacuum is c = 3.00 × 10^8 m/s, a fundamental constant.', 'fis, p. 493'),
+    NUMQ = [('Qual è la velocità della luce nel vuoto?', ['3.00 × 10^8 m/s', '3.00 × 10^6 m/s', '1.50 × 10^8 m/s', '3.00 × 10^5 km/h', '9.81 m/s'], 'Astronomers write its speed with the letter c and measure the sky with it.', 'Light crosses empty space at c = 3.00 × 10^8 m/s, and nothing faster has been measured.', 'fis, p. 493'),
             ('Quanto vale il volume molare di un gas ideale a STP?', ['22,4 L', '11,2 L', '44,8 L', '24,5 L', '2,24 L'], 'Un gas ideale occupa un volume che dipende da pressione e temperatura.', 'A STP il volume molare di un gas ideale vale 22,4 L.', 'chi, p. 120'),
             ('Quanto vale il volume molare di un gas reale a 500 K?', ['37,1 L', '11,2 L', '44,8 L', '24,5 L', '2,24 L'], 'Un gas ideale occupa un volume che dipende da pressione e temperatura.', None, None)]
     nr = pg.evaluate("""([casi, fonte]) => casi.map(([q, o, c]) => { const d = { t: 'mcq', lv: 'Applicativo', q, o, e: ['Cosa chiede: il valore', 'Il concetto: la costante', 'Passaggio 1: leggi', 'In sintesi: ricorda'],

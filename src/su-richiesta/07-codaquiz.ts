@@ -24,7 +24,7 @@ interface TentativoRevisioneQuiz { tentativo: number; motivi: string[]; campi: s
 interface RevisioneDomandaQuiz { id: string; domanda: DomAI; stato: StatoQualitaDomandaQuiz; tentativi: number; motivi: string[]; pagine: number[]; cronologia?: TentativoRevisioneQuiz[]; }
 interface RapportoQualitaCodaQuiz { pronte: number; daCorreggere: number; daRivedere: number; problemiPacchetto: string[]; aggiornatoIl: number; }
 /** N78: ciò che un argomento del piano ha già. */
-interface CopertoQuiz { l?: LavoroQuiz; pronte: number; quiz?: string; }
+interface CopertoQuiz { l?: LavoroQuiz; pronte: number; quiz?: string; /** N120: il numero più alto già chiesto, qui o su un altro dispositivo */ chieste?: number; }
 interface LavoroQuiz {
   /** N78: domande già messe nel quiz: «Completa» aggiunge solo le altre, così una tolta o corretta a mano non torna com'era. */
   innestate?: string[];
@@ -55,6 +55,10 @@ interface LavoroQuiz {
   prioritaIl?: number | null;
   /** 09/12 (scelta dell'utente): giri di rigenerazione automatica già fatti (massimo AUTO_GIRI) */
   autoGiri?: number;
+  /** N124: fermato da «Ferma» (vale solo in pausa): «Riprendi» fa ripartire questi, non chi era già in pausa */
+  fermato?: number;
+  /** N120: quante domande ha chiesto l'argomento; manca nei lavori nati prima del 01/01/2027 */
+  chieste?: number;
 }
 interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; vivo?: boolean; }
 
@@ -114,7 +118,7 @@ const CodaQuiz = (() => {
     const acc = accountPulito(account), src = sorgentePulita(sorgente), spec = specifica || {};
     const disp = src.tipo !== 'qcreato' && typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : '';   // «Crea quiz» ha già l'id del suo quiz
     return { account: acc, id: idDeterministico(acc, src, spec, disp), ...(disp ? { richiesta: idDeterministico(acc, src, spec) } : {}), stato: 'in_coda', tentativi: 0, sorgente: src, specifica: spec,
-      creatoIl: ora, aggiornatoIl: ora, prossimoTentativoIl: null, ultimoErrore: null, input: copiaInput(input), risultati: [], revisioni: [], checkpoint: [] };
+      creatoIl: ora, aggiornatoIl: ora, prossimoTentativoIl: null, ultimoErrore: null, input: copiaInput(input), risultati: [], revisioni: [], checkpoint: [], chieste: Number(spec.serve || spec.quantita) || undefined };
   }
   /** Piano complessivo → un lavoro indipendente per microstep. La capacità del provider resta nella specifica, non cambia le quantità. */
   function lavoriDaPiano(account: string, sorgente: SorgenteLavoroQuiz, base: Record<string, unknown>, piano: PianoQuantitaQuiz,
@@ -132,13 +136,13 @@ const CodaQuiz = (() => {
       if (q.pagine0 && q.pagine0[0] >= 1 && q.pagine0[1] >= q.pagine0[0]) { mirato.pagineDa = Math.floor(q.pagine0[0]); mirato.pagineA = Math.floor(q.pagine0[1]); }
       if (q.fileId) mirato.fileId = String(q.fileId); if (q.nomeFile) mirato.fileNome = String(q.nomeFile);
       if (Number(q.livello) >= 3) mirato.livello = Math.min(4, Math.floor(Number(q.livello)));   // allineamento U-082
-      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora + i, input);   // U-033: +i = ordine del piano (prima: stesso istante, ordine casuale per id)
+      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, q.creatoIl || ora + i, input);   // U-033: +i = ordine del piano (prima: stesso istante, ordine casuale per id)
     });
   }
   function cambia(l: LavoroQuiz, stato: StatoLavoroQuiz, ora = Date.now()): LavoroQuiz {
     if (l.stato === stato) return { ...l };
     if (!PASSI[l.stato].includes(stato)) throw new Error('transizione non valida: ' + l.stato + ' -> ' + stato);
-    return { ...l, stato, aggiornatoIl: ora, richiestaInCorso: undefined };
+    return { ...l, stato, aggiornatoIl: ora, richiestaInCorso: undefined, fermato: undefined };
   }
   function proprietarioTab(): string {
     if (tab) return tab;
@@ -204,7 +208,7 @@ const CodaQuiz = (() => {
           out = rq.result as LavoroQuiz;
           // N78.f (31/12): annullato e chiesto di nuovo dal piano: riparte con le domande che ha, già pagate. Prima tornava annullato, e l'argomento non si generava più.
           // Se la sua ultima chiamata non è ancora tornata aspetta quella: niente seconda chiamata per le stesse domande
-          if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });
+          if (out.stato === 'annullato' && specifica.pianoId) st.put(out = { ...out, chieste: l.chieste, stato: inVolo.has(l.id) ? 'in_esecuzione' : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (out.checkpoint || []).length, autoGiri: 0, tentativi: 0, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: null });
           if (input && !out.input) { out = { ...out, input: copiaInput(input) }; st.put(out); }
         } else st.put(l);
       };
@@ -214,12 +218,13 @@ const CodaQuiz = (() => {
   /** Persistenza idempotente del piano: ogni microstep conserva il proprio checkpoint e può riprendere da solo. */
   async function aggiungiPiano(account: string, sorgente: SorgenteLavoroQuiz, base: Record<string, unknown>, piano: PianoQuantitaQuiz,
     ora = Date.now(), input?: InputLavoroQuiz): Promise<LavoroQuiz[]> {
-    const lavori = lavoriDaPiano(account, sorgente, base, piano, ora, input), out: LavoroQuiz[] = [], C = await coperti(account, String((base || {}).pianoId || ''));
+    const lavori = lavoriDaPiano(account, sorgente, base, piano, ora, input), out: LavoroQuiz[] = [], C = await coperti(account, String((base || {}).pianoId || '')), tutti = await lista(account);
     for (const l of lavori) {
       const c = C.get(String(l.specifica.microstep)), serve = Number(l.specifica.quantita), manca = serve - (c ? c.pronte : 0);
       if (c && c.l) out.push(await amplia(account, c.l.id, c.pronte, serve, l.creatoIl));
       // N78: le domande sono arrivate da un altro dispositivo (la coda è locale, i quiz no): si fanno solo le mancanti, nello stesso quiz
-      else if (c && c.pronte) { if (manca > 0) out.push(await aggiungi(l.account, l.sorgente, { ...l.specifica, quantita: manca, quizId: c.quiz, serve }, l.creatoIl, input, false)); }
+      // N123: annullato e chiesto di nuovo uguale: riparte lui (le sue domande ora stanno nel quiz), non un secondo lavoro accanto
+      else if (c && c.pronte && !tutti.some(x => x.id === l.id && x.stato === 'annullato' && valideDi(x.risultati || [], x.revisioni || []) === c.pronte)) { if (manca > 0) out.push(await aggiungi(l.account, l.sorgente, { ...l.specifica, quantita: manca, quizId: c.quiz, serve }, l.creatoIl, input, false)); }
       else out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input, !(base || {}).pianoId));
     }
     return out;
@@ -233,11 +238,11 @@ const CodaQuiz = (() => {
     // N84: le domande diverse di tutti i quiz dell'argomento (ce ne può essere uno per dispositivo), non quelle del quiz più lungo
     if (typeof ArchivioQuiz !== 'undefined') for (const r of ArchivioQuiz.quizTutti()) {
       const id = r.pianoId === pianoId && r.codaId && !r.deleted ? ArchivioQuiz.uidDi(r) : undefined; if (!id || !r.domande.length) continue;
-      const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
+      const s = di(id), c = m.get(id)!; r.domande.forEach(d => s.add(d.id)); c.chieste = Math.max(c.chieste || 0, r.chieste || 0); if (!c.quiz || r.id < c.quiz) c.quiz = r.id;
     }
     for (const l of await lista(account)) {
       const id = String(l.specifica.microstep || ''); if (!id || l.specifica.pianoId !== pianoId || l.sorgente.tipo === 'qcreato' || l.specifica.studioVerifica || l.stato === 'annullato') continue;
-      const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []);
+      const s = di(id), c = m.get(id)!, ris = l.risultati || [], v = valideDi(ris, l.revisioni || []); c.chieste = Math.max(c.chieste || 0, l.chieste || 0);
       ris.forEach(q => s.add('q-drv-' + String(q.id))); (l.revisioni || []).forEach(x => { if (x.domanda.daVerificare) s.add('q-drv-' + String(x.id)); });
       if (!c.l || v > valideDi(c.l.risultati || [], c.l.revisioni || [])) c.l = l;
     }
@@ -252,7 +257,7 @@ const CodaQuiz = (() => {
   function amplia(account: string, id: string, pronte: number, serve: number, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
       const n = quantitaPer(l, pronte, serve); if (n <= Number(l.specifica.quantita) || l.stato === 'annullato') return l;
-      return { ...l, specifica: { ...l.specifica, quantita: n, serve }, stato: l.stato === 'in_esecuzione' ? l.stato : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (l.checkpoint || []).length, autoGiri: 0,
+      return { ...l, chieste: serve, specifica: { ...l.specifica, quantita: n, serve }, stato: l.stato === 'in_esecuzione' ? l.stato : 'in_coda', creatoIl: ora, aggiornatoIl: ora, giroDa: (l.checkpoint || []).length, autoGiri: 0,
         innestate: l.innestate || (l.innestoId ? (l.risultati || []).map(q => String(q.id)) : undefined), prossimoTentativoIl: null, ultimoErrore: null };
     });
   }
@@ -270,9 +275,12 @@ const CodaQuiz = (() => {
     });
   }
   const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
+  /** N124 «Ferma»: anche il lavoro con una chiamata in volo (il suo gruppo si salva, N123), così niente riparte a foglio o app riaperti. */
+  const ferma = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => /^in_(coda|esecuzione)$/.test(l.stato) ? { ...cambia(l, 'in_pausa', ora), fermato: ora } : { ...l });
+  const fermato = (l: LavoroQuiz): boolean => l.stato === 'in_pausa' && !!l.fermato;
   /** subito: ripresa chiesta a mano da Crea quiz, senza l'attesa lasciata dall'errore precedente. */
   // 09/12: da una pausa la finestra dei 3 lotti a vuoto e i giri automatici ripartono (prima un'unità ferma tornava in pausa dopo 1 lotto)
-  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: ora,
+  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: fermato(l) ? l.prioritaIl : ora,   // N124: dopo «Ferma» l'ordine è quello di prima
     ...(l.stato === 'in_pausa' ? { giroDa: (l.checkpoint || []).length, autoGiri: 0 } : {}) }));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
@@ -288,12 +296,15 @@ const CodaQuiz = (() => {
   }
   const fermaIncerto = (account: string, id: string, errore: string, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
     : ({ ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, ultimoErrore: String(errore), prossimoTentativoIl: null }));
+  /** N123 (01/01): «Pausa» o «Annulla» mentre l'AI risponde: il gruppo è già pagato, le sue domande si salvano e il lavoro resta fermo. */
+  const salvabile = (l: LavoroQuiz) => l.stato === 'in_esecuzione' || inVolo.has(l.id) && l.stato !== 'completato';
+  const dopoGruppo = (l: LavoroQuiz, stato: StatoLavoroQuiz, ora: number) => ({ ...l, stato: l.stato === 'annullato' || l.stato === 'in_pausa' && stato !== 'completato' ? l.stato : stato, aggiornatoIl: ora, richiestaInCorso: undefined });
   /** Salva nello stesso checkpoint domande pronte e sole domande da correggere/rivedere. */
   function salvaQualita(account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, sostituisci: boolean, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
-      if (l.stato !== 'in_esecuzione') return { ...l };
+      if (!salvabile(l)) return { ...l };
       const cps = l.checkpoint || [];
-      if (cps.some(x => x.id === cp.id)) return { ...cambia(l, 'in_coda', ora) };
+      if (cps.some(x => x.id === cp.id)) return dopoGruppo(l, 'in_coda', ora);
       const risultati = (l.risultati || []).slice(), revisioni = (l.revisioni || []).slice();
       const ids = new Set(esiti.map(e => e.id));
       if (sostituisci) for (let i = revisioni.length - 1; i >= 0; i--) if (ids.has(revisioni[i].id)) revisioni.splice(i, 1);
@@ -306,7 +317,7 @@ const CodaQuiz = (() => {
         }
       }
       const rapporto = CodaQuizQualita.rapporto(risultati, revisioni, ora), ch = chiusura(risultati, revisioni, rapporto.daCorreggere, totale);
-      return { ...cambia(l, ch.stato, ora), risultati: risultati.slice(0, totale), revisioni,
+      return { ...dopoGruppo(l, ch.stato, ora), risultati: risultati.slice(0, totale), revisioni,
         rapportoQualita: rapporto, checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: ch.motivo };
     });
   }
@@ -314,10 +325,10 @@ const CodaQuiz = (() => {
    *  dopo 3 lotti di fila senza pronte si chiude (fonte insufficiente). In «verifica studio» le pronte restano da verificare. */
   function salvaCervello(account: string, id: string, cp: CheckpointLavoroQuiz, pronte: DomAI[], sospese: { domanda: DomAI; motivo: string }[], totale: number, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
-      if (l.stato !== 'in_esecuzione') return { ...l };
+      if (!salvabile(l)) return { ...l };
       totale = Math.max(totale, Number(l.specifica.quantita) || 0);   // N78: «Completa» mentre il lotto era in volo
       const cps = l.checkpoint || [];
-      if (cps.some(x => x.id === cp.id)) return { ...cambia(l, 'in_coda', ora) };
+      if (cps.some(x => x.id === cp.id)) return dopoGruppo(l, 'in_coda', ora);
       const risultati = (l.risultati || []).slice(), revisioni = (l.revisioni || []).slice();
       const rev = (d: DomAI, stato: 'da_rivedere', motivi: string[]): RevisioneDomandaQuiz => ({ id: String(d.id), domanda: d, stato, tentativi: 3, motivi, pagine: [] });
       for (const e of CodaQuizQualita.perStudio(pronte.map(d => ({ id: String(d.id), domanda: d, stato: 'pronta' as const, tentativi: 0, motivi: [], pagine: [] })), !!l.specifica.studioVerifica)) {
@@ -339,7 +350,7 @@ const CodaQuiz = (() => {
       const storiche = pieno || auto ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
       if (pieno || auto) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
       const pausa = fermo && !pieno && !auto;
-      return { ...cambia(l, pieno ? 'completato' : pausa ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
+      return { ...dopoGruppo(l, pieno ? 'completato' : pausa ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
         ...(auto ? { autoGiri: fatti + 1, giroDa: cps.length + 1 } : fatti !== (l.autoGiri || 0) ? { autoGiri: fatti } : {}),
         rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null,
         ultimoErrore: pausa ? (claude ? (3 + 3 * giri) + ' lotti di fila senza domande nuove: le pagine di quest’unità non ne danno altre. Controlla le pagine o «Rigenera»'
@@ -468,6 +479,9 @@ const CodaQuiz = (() => {
       tx.oncomplete = () => ok(tolto); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('rilascio lease annullato'));
     });
   }
+  /** I lavori che possono partire adesso, dal primo: la regola di `prossimo`, per chi vuole mostrarla. Pura. */
+  const inOrdine = (xs: LavoroQuiz[], ora = Date.now()): LavoroQuiz[] => xs.filter(x => x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
+    .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));   // 09/12: prima l'unità toccata
   /** Prende e marca in_esecuzione il prossimo lavoro dovuto, nella stessa transazione del controllo lease. */
   async function prossimo(account: string, proprietario = proprietarioTab(), ora = Date.now(),soloLavori?:string[]): Promise<LavoroQuiz | null> {
     const acc = accountPulito(account), d = await db();
@@ -478,9 +492,8 @@ const CodaQuiz = (() => {
         const lease = lr.result as LeaseCodaQuiz | undefined;
         if (!lease || lease.proprietario !== proprietario || lease.scadeIl <= ora) return;
         tuttiDaStore(sj, xs => {
-          const candidati = xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id)) && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
-            .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));   // 09/12: prima l'unità toccata
-          if (candidati[0]) { out = cambia(candidati[0], 'in_esecuzione', ora); sj.put(out); }
+          const primo = inOrdine(xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id))), ora)[0];
+          if (primo) { out = cambia(primo, 'in_esecuzione', ora); sj.put(out); }
         }, e => { console.warn('CodaQuiz: lettura prossimo fallita', e); tx.abort(); });
       };
       tx.oncomplete = () => ok(out); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('presa del lavoro annullata'));
@@ -525,6 +538,6 @@ const CodaQuiz = (() => {
   }
 
   return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano,
-    coperti, quantitaPer, amplia, basta, senza, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    coperti, quantitaPer, amplia, basta, senza, lista, pausa, ferma, fermato, inOrdine, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, inVolo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

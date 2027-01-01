@@ -7,6 +7,8 @@ Regole di scelta fissate prima di vedere le figure (universali, sulla struttura 
   (un'immagine ripetuta è lo sfondo del modello), esclusa la copertina (pagina 1). Corretta dopo la prima estrazione: la slide 1 era la copertina.
 Uso: python3 test/corpus/banco_figure/prepara.py CARTELLA"""
 import os, random, re, subprocess, sys, json, collections
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from divieto import controlla
 CORPUS = os.environ.get('IMC_CORPUS', os.path.expanduser('~/.cache/imc-corpus'))
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 FONTI = [  # id, materia, lingua, sha256 (in IMC_CORPUS), tipo
@@ -15,6 +17,7 @@ FONTI = [  # id, materia, lingua, sha256 (in IMC_CORPUS), tipo
     ('fisica-it', 'Fisica', 'it', ['9cac2a2aa441dd9af0b3e6d06b3c75eb95621be66badd36dc78be87900abf0cd', 'f3eb04c6b327895f2145625a1e9931735cb1af6168fc84bd0d80e011e768becb'], 'immagine'),
     ('biologia-it', 'Biologia', 'it', ['da37cbb12bac769949d483c33e20b198f239d354111b78a3145baba60c240878'], 'immagine'),
 ]
+controlla([{'id': f[0], 'sha256': s, 'pdf': os.path.join(CORPUS, s + '.pdf')} for f in FONTI for s in f[3]])   # pagine e foto vanno a un modello
 N = 5; rnd = random.Random(20261216)
 def pagine(pdf): return int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout).group(1))
 def testo(pdf, p): return subprocess.run(['pdftotext', '-layout', '-f', str(p), '-l', str(p), pdf, '-'], capture_output=True, text=True).stdout

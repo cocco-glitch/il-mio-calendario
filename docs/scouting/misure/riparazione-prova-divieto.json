@@ -1,0 +1,233 @@
+{
+ "riassunto": {
+  "etichetta": "prova-divieto",
+  "chiavi": "groq",
+  "commit": "371da905",
+  "quando": "2027-01-01 11:22",
+  "run": 9,
+  "riusciti": 0,
+  "totali": {
+   "chiamate": 0,
+   "tokIn": 0,
+   "tokOut": 0,
+   "carIn": 0,
+   "carOut": 0,
+   "candidate": 0,
+   "revisionate": 0,
+   "pronteGiri": 0,
+   "riparate": 0,
+   "riuscite": 0,
+   "tokRipara": 0
+  },
+  "motivi": {},
+  "tokPerPronta": {
+   "media": null,
+   "ds": null,
+   "aggregato": 0
+  },
+  "resa": 0.0,
+  "rifiutoRevisore": 1.0,
+  "riprove503": 1,
+  "caratteriPerToken": 0.0
+ },
+ "run": [
+  {
+   "ok": false,
+   "ms": 30265,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila. (Groq gpt-oss-20b)",
+   "testo": "filtrazione-glomerulare.txt",
+   "giro": 1,
+   "tentativi": 1,
+   "riprove503": 1,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 1,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "litio-bipolare.txt",
+   "giro": 1,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 0,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "potenziale-azione.txt",
+   "giro": 1,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 1,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "filtrazione-glomerulare.txt",
+   "giro": 2,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 1,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "litio-bipolare.txt",
+   "giro": 2,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 1,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "potenziale-azione.txt",
+   "giro": 2,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 1,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "filtrazione-glomerulare.txt",
+   "giro": 3,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 1,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "litio-bipolare.txt",
+   "giro": 3,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  },
+  {
+   "ok": false,
+   "ms": 0,
+   "errore": "L'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.",
+   "testo": "potenziale-azione.txt",
+   "giro": 3,
+   "tentativi": 1,
+   "riprove503": 0,
+   "sintesi": {
+    "chiamate": 0,
+    "tokIn": 0,
+    "tokOut": 0,
+    "carIn": 0,
+    "carOut": 0,
+    "candidate": 0,
+    "revisionate": 0,
+    "pronteGiri": 0,
+    "riparate": 0,
+    "riuscite": 0,
+    "tokRipara": 0
+   }
+  }
+ ]
+}

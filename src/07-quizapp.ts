@@ -140,7 +140,7 @@ const segnoQz = (ok: boolean) => (ok ? SPUNTA_QZ : SPUNTA_QZ.replace('M4 10.5l4 
 const QuizApp = (() => {
   const L = ['A', 'B', 'C', 'D', 'E'];
   const esc = (s: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // v0.56.2: anche negli attributi
-  const fmt = (s: any) => esc(s).replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+  const fmt = (s: any) => formule(esc(s));
   const fmtQ = (s: string) => fmt(s).replace(/(…+|\.\.\.\.+)/g, '<span class="qz-buco">________</span>');
   const AVV_UNITA = 'Scrivi solo il numero, senza unità.';
   const mescola = <T>(a: T[]) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -244,8 +244,14 @@ const QuizApp = (() => {
       if (M) PR = M;
       dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };
     }
-    if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica')) {
-      await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined').catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
+    // N82: lo stesso file porta Pedici, e va chiesto PRIMA di disegnare. formule() (07-carte.ts) lo chiede a domanda gia
+    // disegnata, e Pedici.pagina() ripassa carte e appunti, non il quiz: la prima domanda dell'app restava «V_A» finche
+    // non si rispondeva. Si guardano i soli campi di testo, non il JSON intero: «risposta_aperta_rubrica» ha un «_» e
+    // farebbe scaricare il file a ogni quiz. Se non arriva, il catch qui sotto lascia partire il quiz con «V_A» grezzo.
+    if (dati.domande.some(d => d.t === 'risposta_aperta_rubrica' || /[_^]|pedice|subscript/.test('' + [d.q, d.e, d.show, d.o, d.a, d.ew, d.coppieOk, d.sequenzaOk]))) {
+      // Il limite di tempo serve: caricaChunk non abbandona la richiesta (N60, scelta di D), quindi con la rete muta un
+      // «await» nudo teneva chiuso il quiz invece di aprirlo con «V_A» grezzo. 2 s come il tasto «Era giusta» più sotto.
+      await Promise.race([caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined'), new Promise(r => setTimeout(r, 2000))]).catch(() => undefined);   // se non arriva il quiz parte: nessuna proposta, il voto lo dà chi studia
     }
     if (v.segnale.aborted) return;
     if (daSessione?.stato.finito === false && dati.domande.every(Banca.nascosta) || !dati.domande.length) {

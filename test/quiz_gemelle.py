@@ -23,22 +23,22 @@ def ok(c, m):
     if not c: err.append(m)
 
 CASI = r"""() => { const D = (domanda, giusta, cit) => ({ domanda, opzioni: [giusta, 'x1', 'x2', 'x3', 'x4'], esatta: 0, citazioni: [{ t: cit, f: 'p. 1' }] });
-  const ESP = 'Test to see if grocery receipts follow the exponential distribution with decay parameter 0.05.';
-  const WP = 'The $31.50 is a fixed cost. If it takes x hours to complete the job, then (32)(x) is the cost of the word processing only.';
-  const LIN = 'For the linear equation y = a + bx, b = slope and a = y-intercept.';
+  const ESP = 'Check whether the gaps between two buses fit an exponential model whose decay rate is 0.05.';
+  const WP = 'The plumber asks $25.50 for the visit and $40 for every hour, so the work alone costs 40x dollars after x hours.';
+  const LIN = 'In the line y = a + bx, the number b tells how steep it is and a tells where it meets the vertical axis.';
   const DD = (domanda, giusta, cits) => ({ ...D(domanda, giusta, ''), citazioni: cits.map(t => ({ t, f: 'p. 1' })) });
   const FIS = 'La Fisica è una scienza sperimentale in cui si cerca di dare una descrizione matematica dei fenomeni a partire dall’osservazione.';
   const AQ = 'Aquaporins are membrane proteins that form selective water channels across the plasma membrane of many cells.';
   const MAN = 'Partendo da alcune relazioni fondamentali, è possibile manipolare le stesse matematicamente per dedurne altre.';
   const VAG = 'Queste leggi dedotte dai principi fondamentali debbono essere sottoposte a loro volta al vaglio dell’esperimento.';
   const OGG = 'Gli oggetti sono le grandezze fisiche e il metodo per quantificare gli stessi è l’operazione di misurazione delle grandezze.';
-  const MIT = 'Mitochondria produce most of the ATP of eukaryotic cells; the citric acid cycle takes place in the mitochondrial matrix.';
+  const MIT = 'Mitochondria supply eukaryotic cells with most of their ATP; the citric acid cycle runs inside the mitochondrial matrix.';
   const g = CodaQuizQualita.gemella;
   return {
     param: g(D('Quale parametro è necessario definire per testare se i dati seguono una distribuzione esponenziale?', 'Il parametro di decadimento.', ESP),
-             D('Quale parametro viene utilizzato per testare se gli scontrini seguono una distribuzione esponenziale?', 'Parametro di decadimento', ESP)),
-    wp: g(D('Un servizio di word processing applica una tariffa di 32$ all’ora più un costo fisso di 31,50$. Quale equazione?', 'y = 31,50 + 32x', WP),
-          D('Un servizio di word processing applica un costo fisso di 31.50$ e una tariffa di 32$ per ogni ora. Scrivi l’equazione.', 'y = 31.50 + 32x', '2. ' + WP)),
+             D('Quale parametro viene utilizzato per testare se gli intervalli fra gli autobus seguono una distribuzione esponenziale?', 'Parametro di decadimento', ESP)),
+    wp: g(D('Un idraulico applica una tariffa di 40$ all’ora più un costo fisso di 25,50$. Quale equazione?', 'y = 25,50 + 40x', WP),
+          D('Un idraulico applica un costo fisso di 25.50$ e una tariffa di 40$ per ogni ora. Scrivi l’equazione.', 'y = 25.50 + 40x', '2. ' + WP)),
     lin: g(D('Nell’equazione lineare y = a + bx, quale componente determina l’intersezione con l’asse y?', 'Il valore costante a', LIN),
            D('Data l’equazione lineare y = a + bx, quale affermazione descrive il ruolo del coefficiente b?', 'Rappresenta la pendenza della retta.', LIN)),
     altre: g(D('Quale parametro è necessario definire per testare se i dati seguono una distribuzione esponenziale?', 'Il parametro di decadimento.', ESP),

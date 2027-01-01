@@ -16,9 +16,9 @@ def ok(c, m):
     if not c: err.append(m)
 
 TESTI = {
-  'farmacologia EN': ('36.7 Phosphodiesterase 5 Inhibitors LEARNING OUTCOMES By the end of this section, you should be able to: identify the characteristics '
-                      'of phosphodiesterase 5 inhibitor drugs used to treat erectile dysfunction and explain their indications and adverse reactions. '
-                      'Sildenafil inhibits phosphodiesterase type 5 and increases blood flow to the penis.'),
+  'farmacologia EN': ('9.2 Drugs That Open the Airways LEARNING OUTCOMES By the end of this section, you should be able to: tell short-acting from '
+                      'long-acting bronchodilators, say when each kind is prescribed and list the unwanted effects that a patient may report. '
+                      'Salbutamol relaxes the smooth muscle of the bronchi and eases breathing within minutes.'),
   'chimica IT': ('6.4 La solubilità Al termine di questo paragrafo sarai in grado di descrivere i fattori che influenzano la solubilità di un soluto in un solvente '
                  'e di spiegare il ruolo della temperatura e della pressione. La solubilità di un gas in un liquido aumenta con la pressione del gas.'),
 }

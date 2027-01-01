@@ -52,11 +52,11 @@ with sync_playwright() as p:
     ok(c[2].startswith('Il fulcro è il punto fisso'), 'citazione quasi uguale sostituita con la frase vera della fonte')
     ok('9 m2' in c[4] and c[3] == [], 'risposta con ² resa digitabile: %s' % c[4])
     # U-212 (08/12): il PDF perde le formule e il modello le rimette nella citazione → si tiene il tratto vero della fonte; tradotta o riassunta resta fuori
-    tf = pg.evaluate('''() => { const F = "Since the period is the number of seconds per wave, the relationship between frequency and period is  or  just as in the case of harmonic motion of an object. The amplitude X is completely independent of the speed of propagation v w   and depends only on the amount of energy in the wave.";
-      return ['The relationship between frequency and period is f = 1/T or just as in the case of harmonic motion of an object', 'The amplitude X is completely independent of the speed of propagation v_w and depends only on the amount of energy',
-        'La relazione tra frequenza e periodo è f = 1/T, proprio come nel moto armonico di un oggetto', 'The relationship between frequency and energy depends only on the harmonic motion of the wave'].map(t => Locale.citazioneVera(t, F)); }''')
-    ok(tf[0] == 'the relationship between frequency and period is or just as in the case of harmonic motion of an object', 'citazione con la formula persa dal PDF → tratto vero della fonte («%s»)' % tf[0])
-    ok(tf[1] == 'The amplitude X is completely independent of the speed of propagation v w and depends only on the amount of energy', 'pedice v_w contro «v w» della fonte → tratto vero (%s)' % tf[1])
+    tf = pg.evaluate('''() => { const F = "When a pump fills a tank at a steady pace, the link between filling time and flow rate is  or  exactly like a bathtub left under an open tap. The height H is in no way affected by the width of the inlet pipe d i   and follows only from the volume of water already poured in.";
+      return ['The link between filling time and flow rate is t = V/Q or exactly like a bathtub left under an open tap', 'The height H is in no way affected by the width of the inlet pipe d_i and follows only from the volume of water',
+        'Il legame tra tempo di riempimento e portata è t = V/Q, proprio come in una vasca sotto il rubinetto aperto', 'The link between filling time and volume follows only from the open tap of the pump'].map(t => Locale.citazioneVera(t, F)); }''')
+    ok(tf[0] == 'the link between filling time and flow rate is or exactly like a bathtub left under an open tap', 'citazione con la formula persa dal PDF → tratto vero della fonte («%s»)' % tf[0])
+    ok(tf[1] == 'The height H is in no way affected by the width of the inlet pipe d i and follows only from the volume of water', 'pedice d_i contro «d i» della fonte → tratto vero (%s)' % tf[1])
     ok(tf[2] is None and tf[3] is None, 'citazione tradotta o riassunta: nessuna sostituzione (%s)' % tf[2:])
     # U-212 (08/12): Groq traduceva le citazioni nella lingua della domanda (73%) → scarto «citazione». Un solo prompt: la regola sta in
     # REGOLE di 07-cervelloquiz.ts e arriva al generatore; la lezione della memoria dice lo stesso

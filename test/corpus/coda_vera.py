@@ -6,7 +6,7 @@ Fonte: K argomenti consecutivi dell'indice di un libro del corpus (seme «<seme>
 Misure per unità: richieste, pronte, stato finale, lotti, giri automatici, motivi delle sospese, fornitori; per giro: token, tempo, errori.
 Controlli a 0 token sulle pronte (come ai_vera.py): C1 citazioni alla lettera nelle pagine dell'unità · C2 ≥ 4 opzioni distinte · C3 nessun doppione.
 Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e domande): test/artifacts/coda-<seme>-<etichetta>.json
-Fonte locale in testo (09/12, libri dell'utente in italiano, mai nel repo): --testo file.json con {id, titolo, materia, lingua, unita: [{argomento, pagine: [{n, testo}]}]};
+Fonte locale in testo (09/12, libri dell'utente in italiano, mai nel repo): --testo file.json con {id, titolo, materia, lingua, fonte, unita: [{argomento, pagine: [{n, testo}]}]};
 le unità sono prese in ordine (le prime --unita), il PDF non serve.
 Uso: IMC_CHIAVI=groq,gemini python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
 11/12 (variante L): --finestra no|0-9 sceglie quante frasi vicine alle citate leggono i revisori (no = braccio A, testo intero del lotto).
@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 from scarica import libri, percorso, CARTELLA
+from divieto import controlla
 
 a = argparse.ArgumentParser()
 a.add_argument('--seme', type=int, required=True)
@@ -50,12 +51,15 @@ if TESTO and len({p['n'] for u in TESTO['unita'] for p in u['pagine']}) < sum(le
 if TESTO: LIBRO = dict(TESTO, sha256=hashlib.sha256(json.dumps(TESTO['unita']).encode()).hexdigest(), pagine=0); r.random(); SCELTA = 0
 else: LS = libri(); LIBRO = next((x for x in LS if x['id'] == arg.libro), None) or r.choice(LS); SCELTA = r.random()
 print('SEME', arg.seme, 'libro', LIBRO['id'], 'chiavi', CHIAVI, 'unità', arg.unita, 'q', arg.q, flush=True)
+if not arg.solo_indice: controlla(LIBRO)   # anche con --sim: lì risponde un sottoagente
 
 RADICE = os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', '..', 'dist')))
 LINK = os.path.join(RADICE, '__corpus')
 if not os.path.islink(LINK): os.symlink(CARTELLA, LINK)
 srv, BASE = servi(RADICE)
-if not TESTO: percorso(LIBRO)
+if not TESTO:
+    PDF = percorso(LIBRO)
+    if not arg.solo_indice: controlla({**LIBRO, 'pdf': PDF})
 
 UNITA = """async ([sha, titolo, materia, pagine, scelta, k]) => {
   await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
@@ -112,7 +116,7 @@ def ponte_sim(route):
         if os.path.exists(f): route.fulfill(status=200, body=open(f, encoding='utf-8').read()); return
         a_ = os.path.join(D, 'attesa', k + '.json')
         if not os.path.exists(a_):
-            x = json.loads(corpo); json.dump({'k': k, 'etichetta': arg.etichetta, 'fase': x['fase'], 'o': x['o'], 'm': x['m']}, open(a_ + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False); os.replace(a_ + '.tmp', a_)
+            x = json.loads(corpo); json.dump({'k': k, 'fonte': LIBRO.get('fonte') or LIBRO.get('url') or '', 'etichetta': arg.etichetta, 'fase': x['fase'], 'o': x['o'], 'm': x['m']}, open(a_ + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False); os.replace(a_ + '.tmp', a_)
         route.fulfill(status=202, body=k); return
     k = u.rsplit('/', 1)[-1]; f = os.path.join(D, 'cache', k + '.txt')
     if os.path.exists(f): route.fulfill(status=200, body=open(f, encoding='utf-8').read())
@@ -201,7 +205,7 @@ s = time.time() - t0
 # 12/12 criterio 8 di «motore quiz pronto» (utente): tempo di creazione. tPrimaSessione = secondi alla 12ª pronta (si può già studiare);
 # minPer200 = proiezione lineare a 200 pronte (ottimistica: a 200 le quote gratuite pesano di più); con oltreTetto il tempo è censurato (vero > misurato)
 t12 = next((x['t'] for x in passi if sum(min(v, q) for _, _, v, q, _ in x['stati']) >= 12), None)
-riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'finestra': arg.finestra, 'perche': arg.perche, 'livello': arg.livello, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
+riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'fonte': LIBRO.get('fonte') or LIBRO.get('url') or '', 'etichetta': arg.etichetta, 'variante': arg.variante, 'finestra': arg.finestra, 'perche': arg.perche, 'livello': arg.livello, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
              'richieste': tot_r, 'pronte': tot_p, 'tasso': round(tot_p / tot_r, 3) if tot_r else 0, 'complete': sum(1 for x in righe if x['stato'] == 'completato'),
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
              's': round(s), 'oltreTetto': fermo, 'tPrimaSessione': t12, 'sPerPronta': round(s / tot_p, 1) if tot_p else None, 'minPer200': round(s / tot_p * 200 / 60, 1) if tot_p else None, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),

@@ -48,7 +48,7 @@ PIANO = ['motore_piano', 'piano_integro', 'tagli_simulazione', 'prove_tagli', 'r
 # 26/12: chi entra, esce, cambia account o sincronizza. altro_account rosso solo nei test completi: 20 s con pochi punti, 81° su 175. Circa 6 minuti, solo quando cambia 06-drive.ts
 ACCESSO = ['altro_account', 'riparo_account', 'cambio_account', 'varco_account', 'sync', 'sync_tocco', 'ponte_prima_sync', 'sync_bloccata', 'guasto_una_volta']
 # 31/12: rosse solo in CI (26 e 32 s, fuori dal tempo delle «vicine»): chi tocca la coda dei quiz le gira sempre
-CODA = ['carta_aggiunta', 'pillola_anello', 'quiz_completa', 'completa_sera', 'quiz_due_dispositivi', 'genera_giornata', 'giornata_pdf_grande', 'hud_mancanti', 'avanzamento_esame', 'coda_prosegue', 'coda_riprova', 'coda_parallela', 'coda_piano_claude', 'v0642_codaquiz']
+CODA = ['carta_aggiunta', 'pillola_anello', 'quiz_completa', 'coda_annulla', 'coda_ferma', 'coda_piani', 'giornata_piani', 'completa_sera', 'quiz_due_dispositivi', 'genera_giornata', 'giornata_pdf_grande', 'hud_mancanti', 'avanzamento_esame', 'coda_prosegue', 'coda_riprova', 'coda_parallela', 'coda_piano_claude', 'v0642_codaquiz']
 LEGATI = {'chunks.json': ['rami_installa'], **dict.fromkeys(['07-codaquiz.ts', '07-codaquizrunner.ts', '07-codaquizui.ts', '07-codaquizqualita.ts', '07-giornata.ts', '07-pianificazionequiz.ts', '07-archivioquiz.ts', '07-archivioquizscrivi.ts'], CODA), 'prepush.py': ['prepush_scelta'], 'pre-push': ['prepush_scelta'], '06-drive.ts': ACCESSO, '08-viste.ts': ['inventario'], '07-setpilota.ts': ['set_pilota'], **dict.fromkeys(['07-pianificatore.ts', '07-motorepiano.ts', '07-ricalcola.ts', '07-contiricalcolo.ts', '07-adattapiano.ts'], PIANO), '02-db.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'riapertura_cancella', 'due_finestre'], '03-modello.ts': ['perdita_muta', 'riparo_schede', 'dati_cancellati', 'due_finestre'], '06-privacy.ts': ESCE, '07-altrui.ts': ESCE, '07-proteggi.ts': ESCE, '07-carte.ts': ['carte', 'carte_risposta', 'carte_scrivi'], '07-giudizioquiz.ts': ['carte', 'carte_risposta', 'carte_scrivi', 'quiz_voto_scritto', 'quiz_coppie']}
 RISERVA = 300.0   # secondi per i vicini anche quando i test toccati hanno già speso tutto (28/12: 57 toccati per 1.500 s, `inventario` fuori e rosso solo nei test completi: più grande l'uscita, meno vicini)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
@@ -76,7 +76,7 @@ def durate():
     for r in open(os.path.join(RADICE, 'test', 'durate-ci.txt'), encoding='utf-8'):
         p = r.split()
         if len(p) >= 2 and not r.startswith('#'):
-            d[p[0]] = float(p[1])
+            d[p[0]] = max(1.0, float(p[1]))   # 01/01: le voci sotto il secondo sono scritte 0, e la scelta divide per la durata
     return d
 
 
@@ -317,9 +317,13 @@ def main():
     # 22/12: la velocità da sola, a test Node finiti: in parallelo misurava il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
     if not dove and not velocita([t for t in e2e if t in TEMPI], lambda t: a_tempo([sys.executable, f'test/{t}.py'], RADICE, limite_velocita(t, dur))):
         dove = ' alla velocità: le prove lunghe non sono girate'
-    esito = not dove and tutti([t for t in e2e if t not in TEMPI]) == 0
+    # 1/1: i due insiemi sono disgiunti, e tutti.sh conta solo il suo. Senza questa riga il conto finale sembrava
+    # mancare di una prova rispetto a «E2E scelti» di sopra: è la velocità, girata da sola qui accanto.
+    lente, veloci = [t for t in e2e if t not in TEMPI], [t for t in e2e if t in TEMPI]
+    esito = not dove and tutti(lente) == 0
     print(f'pre-push: {"verde" if esito else "ROSSO"} in {time.time() - t0:.0f} s'
           + ('' if esito else f'{dove} — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
+    print(f'  E2E: {len(e2e)} su {len(e2e)} ({len(lente)} in tutti.sh + {len(veloci)} di velocità)')
     return 0 if esito else 1
 
 

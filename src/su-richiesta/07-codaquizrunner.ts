@@ -152,7 +152,8 @@ const CodaQuizRunner = (() => {
     try { b = await v.scarica(); }
     catch (e) {
       await caricaFontiDrive();
-      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
+      // N121: `scarico` = il PDF non è arrivato: chi prepara più piani lo distingue da un PDF che c'è e non si legge
+      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e).catch(x => { throw Object.assign(x instanceof Error ? x : new Error(String(x)), { scarico: true }); })).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
       return { id: v.id, nome, versione: 'sha256:' + sha256Hex(pagine.map(x => x.testo).join('\n')), pagine };
     }
     return documento(b, nome, v.id);
@@ -496,7 +497,7 @@ const CodaQuizRunner = (() => {
       const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
         provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure, cantiere: g.cantiere, ...(tolte ? { tolte } : {}) }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x), motivo: m })), totale, ora());
       // 06/12 (scelta dell'utente): un'unità ferma a 8/11 mette già nel quiz le 8 buone e resta «da completare»
-      if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
+      if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: await CodaQuizQualita.innestaUnita(salvato) };
       if (salvato.stato === 'completato') return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };   // 05/12: quiz dell'unità, 0 tocchi
       return { esito: 'checkpoint', lavoro: salvato.specifica.serve ? await CodaQuizQualita.innestaUnita(salvato, true) : salvato };
     } catch (e) {

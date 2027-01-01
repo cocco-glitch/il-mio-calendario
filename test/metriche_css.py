@@ -22,7 +22,13 @@ M = {
 }
 TETTO = {   # 13/12 R13 A (U-099/U-100): hex 88 → 53 (accento con --su-accento, risposte del quiz e premio sui token), ombre 26 → 20 (vetro e alone tolti dai pulsanti); 03/12 D2 passo 2 (neon Vivace + ombre sui livelli --elev-* + font fuori scala); passo 1 (la durata rimasta è il timer lineare di 1 s); prima: hex 95, durate 26, curve 5, raggi 27, font 30, ombre 30, z 19, doppi 3, important 19
     'hex fuori dai token': 53, 'durate letterali (no cicli infiniti)': 1, 'curve cubic-bezier diverse': 4,
-    'raggi letterali diversi': 1, 'font-size diversi': 24, 'box-shadow diverse': 20, 'z-index letterali diversi': 7,
+    # 1/1, font-size 24 -> 25: .segno (font-size 0) nasconde il segno di una formula lasciandolo nella copia. Provato
+    # prima a non aggiungere niente: (a) riusare .solo-lettori, che pero ritaglia il testo fuori dal riquadro e su
+    # WebKit, il motore dell'iPad, potrebbe non finire negli appunti: qui WebKit non c'e e non si puo misurare;
+    # (b) togliere un font-size gia presente per restare a 24: nessuno e ridondante, e unificare 17px con 18px
+    # cambierebbe l'aspetto di sei elementi, fuori da questa correzione. Scartato anche lo stile scritto dentro il
+    # tag, che aggirerebbe il cricchetto invece di rispettarlo.
+    'raggi letterali diversi': 1, 'font-size diversi': 25, 'box-shadow diverse': 20, 'z-index letterali diversi': 7,
     'keyframes doppi': 0, '!important': 19,
 }
 ko = 0
