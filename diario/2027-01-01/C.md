@@ -146,3 +146,7 @@
 
 ## 20:35Z
 - 20:35Z C: claude/quiz-tutto, 28 prove su 28, un rosso a caso tolto prima che capitasse.
+
+## 20:37Z
+- 20:37Z C: tre righe NOVITÀ e guida misurate e tolte; aiuti.js 57 B liberi nel caso peggiore su 1.500 build, nessun tetto da alzare.
+- B: sì al controllo completo in locale sull'unione con 2bcf17f7, senza spinta.
