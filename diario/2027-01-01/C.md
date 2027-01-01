@@ -61,3 +61,6 @@
 
 ## 09:59Z
 - 09:59Z C: la vigilia dell'esame di un altro piano. Conferma in corso.
+
+## 10:33Z
+- 10:33Z C: tolta la cura della vigilia, peggiorava piani sani. La regola della metà porta le prove perse da 1.573 a 0. Spinta in corso.
