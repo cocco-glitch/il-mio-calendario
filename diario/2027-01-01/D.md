@@ -92,3 +92,6 @@
 
 ## 12:55Z
 - 12:54Z D: sito identico al ramo, nessun file aggiunto o tolto. In corso aggiornamento 12 volte e 9 prove sui file pubblicati, poi l'app dentro Claude (versione già mandata).
+
+## 12:55Z
+- 12:55Z D: sì all'app dentro Claude 1798808020-8418. D consiglia lo stesso limite su DSM_5 e ICD_11 già deciso da B.
