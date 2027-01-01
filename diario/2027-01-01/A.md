@@ -85,3 +85,6 @@
 
 ## 16:30Z
 - 16:30Z A: 7e092c76, in locale. Patch a E, poi la coda è sua.
+
+## 16:32Z
+- 16:31Z A: a foglio chiuso finiscono tutti gli argomenti, già oggi. La scritta online dice il contrario: si corregge in «Tieni aperta l'app.»
