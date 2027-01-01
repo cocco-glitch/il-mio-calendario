@@ -171,3 +171,6 @@
 
 ## 17:33Z
 - UTENTE: «si a entrambe». Testi della scala chiusi, mandati a G.
+
+## 17:37Z
+- UTENTE: «si» a «Le stesse domande di L3». Mandato a G e a D.
