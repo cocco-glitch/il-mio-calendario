@@ -25,3 +25,6 @@
 
 ## 03:59Z
 - 03:58Z A: candidato del mattino. CI su questo hash.
+
+## 04:26Z
+- 04:26Z A: fd8dafa9. Esce con l'unione sopra «Scegli tu gli argomenti».
