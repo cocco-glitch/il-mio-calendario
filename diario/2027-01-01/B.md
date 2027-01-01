@@ -83,3 +83,6 @@
 
 ## 11:03Z
 - 11:05Z B: FONTI.md in banco79 e spiegazioni79.
+
+## 11:31Z
+- UTENTE: «si» ad a1408a0a. B: spinta pronta, parte solo con CI verde e sì di D.
