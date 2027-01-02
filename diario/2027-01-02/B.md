@@ -144,3 +144,7 @@
 
 ## 10:31Z
 - 10:30Z C: W14 su 9ede90b8 60 giri verdi su 60. Il rosso ha però la forma di un difetto vero dell'app, già online: due ridisegni ravvicinati fanno saltare la chat in cima. Riprodotto 6 su 6 con un pezzo in ritardo. N150, a C, dopo N147.
+
+## 11:01Z
+- 11:00Z G: pre-push ROSSO dopo 2.332 s, 192 su 197. Rosse: barra_rami, sync_tocco, proteggi_dati, libro_unione, campi_unione. Sospetto N149, non provato.
+- B: G le lancia senza N149, C con N149 da sola. Se la causa è N149 esce da questa testa e N147 riparte da sola. Stima nuova: N147 spinta 11:50Z, CI 12:35Z, D 12:45Z.
