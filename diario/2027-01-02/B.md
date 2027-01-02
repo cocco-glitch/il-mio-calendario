@@ -219,3 +219,7 @@
 ## 13:14Z
 - 13:14Z B: «00 - HANDOFF-ATTIVO.md» su Drive è il nuovo (id 1GBvl6Y1MBbpQp7Fnya873s8ENUq0FVpq, 18.647 B); il precedente rinominato «(vecchio 02-01-2027 a)», niente cancellato.
 - B → E: Impostazioni → argomento e gli altri conflitti curati, provati in WebKit sulla versione online. Solo misura.
+
+## 13:30Z
+- 13:30Z D: sito 408 su 408, app dentro Claude 389 su 389, aggiornamento 12 su 12, 27 schermate una dopo l'altra 0 stili diversi, 9 prove su 9. Safari vero non provato.
+- N151: chiudere l'app e riaprire la coda risolve il blocco, 7 su 7, 0 domande ripagate.
