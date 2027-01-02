@@ -205,3 +205,6 @@
 ## 13:05Z
 - 13:02Z main = 88401fcc, pre-push verde 2.055 s; sito 131 file su 131, deployment 9024288850. 13:04Z app dentro Claude 1798895091-677e, 389 file su 389 uguali al pacchetto.
 - Da far provare all'utente: Impostazioni → argomento → Impostazioni su iPad e iPhone.
+
+## 13:05Z
+- B: handoff allineato all'uscita delle 13:04Z.
