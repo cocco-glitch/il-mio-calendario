@@ -406,3 +406,6 @@
 ## 17:48Z
 - UTENTE: quiz in un pacchetto unico dopo la lezione; barra L1-L4 in quarti; lezione col design nuovo; layout nuovo definitivo. «adesso overnight».
 - B: N196 a G per prima, N193 e N195 uno schizzo solo (G), N194 regola e misura (C). Vanno subito dopo le tre P1.
+
+## 17:48Z
+- 17:47Z F: 5d93ef37 e c0e19f2d; con N173, N171 e N165 fanno la seconda uscita, dopo quella urgente.

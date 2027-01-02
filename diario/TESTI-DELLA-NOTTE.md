@@ -10,6 +10,7 @@
 - «Ripianifica i ritardi», N165 (A, candidata alla seconda uscita): «I ripassi non si spostano: falli appena puoi.» · «In altri piani: 2 attività in ritardo.»
 - Quiz, N171 (F, seconda uscita): «Prima di rispondere: quanto sei sicuro?»
 - Home, N173 (F, seconda uscita): «1 impegno» al posto di «Libero», col primo impegno e la sua ora; il giorno dell'esame nome e ora.
+- Fine del quiz, N178 (F, seconda uscita): «Rifai l'errore» / «Rifai i 2 errori e le 6 omesse» («saltate» in Allenamento) · «Come si conta: +1 giusta, −0,25 errata, 0 omessa» solo con penalità
 
 ## Uscita del 27
 - Foglio del backup: «Ripristina tutto»: riporta com'era tutto ciò che è nel backup, anche sopra modifiche più recenti, fatte qui o su altri dispositivi. Restano ciò che hai creato dopo e le risposte ai quiz. Se copre qualcosa, prima l'app fa una copia di adesso.
