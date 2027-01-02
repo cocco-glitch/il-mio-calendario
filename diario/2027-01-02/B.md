@@ -251,3 +251,8 @@
 
 ## 14:27Z
 - 14:26Z C: causa riprodotta a ordine forzato anche su main 88401fcc. La prova toglieva la rete alla seconda finestra DOPO averla aperta: se la macchina è lenta la finestra si sincronizza e l'altra si ricarica mentre la prova la legge. Due finestre con modifiche non spedite: 17 giri, 0 perse. Cura di sole prove (rete=False alla nascita). In attesa di G per stili_pezzi.
+
+## 14:29Z
+- 14:28Z D: codice dell'app SÌ. N151 0 guasti su 64 a ordine forzato (base 9), chiamate uguali, 0 domande perse. N150 tutte le soglie, compreso il rientro in Wind 36 su 36. Le 60 storie casuali non vedono N151: «1 su 60» era un falso.
+- stili_pezzi T1: la riga «Spazio sul dispositivo» passa da «Misuro…» al valore e va a capo. È la prova, non lo stile. A G.
+- B: il residuo di 2 ms (N151.c) non entra, così src resta quello giudicato.
