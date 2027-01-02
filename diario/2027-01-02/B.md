@@ -193,3 +193,8 @@
 ## 12:27Z
 - UTENTE: «si» ai testi e alla messa online di 88401fcc su sito e app dentro Claude.
 - B: spinta su main partita con pre-push completo.
+
+## 12:33Z
+- 12:33Z D: soglie-testa-c-v3.md ffdfcc48, fissate prima del codice. N151 riprodotta a ordine forzato su 88401fcc: 9 guasti su 24 con COPPIE di gesti (Pausa→Riprendi, Togli→Annulla, Ferma tutto→Riprendi tutto) su argomenti con più gruppi di domande; 0 su 40 con un gesto solo, 0 con un gruppo solo.
+- N150: sulla base chi rilegge più su finisce in cima 6 casi su 24 con ridisegni nello stesso giro.
+- B: il consiglio «evita Annulla» dato all'utente si restringe: evitare di riprendere subito dopo aver messo in pausa o tolto.
