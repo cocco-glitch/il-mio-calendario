@@ -4,17 +4,17 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 >
 > Storico completo fino al 18/12/2026 sera (1,1 MB, 7.000 righe, voci 1–157): `00 - HANDOFF-STORICO (fino al 18-12-2026).md`, stessa cartella. Si consulta per numero di voce, non si legge all'avvio.
 
-## 1. Stato (1/1/2027, 17:00Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
+## 1. Stato (2/1/2027, 05:50Z. **Lista unica dei lavori: §2**, versione completa in `diario/DA-FARE.md`)
 
 - **Ruoli** in `00 - RUOLI-SESSIONI.md`: A quiz e architettura, B coordinamento, C dati e piano, D verifica (sola lettura), E coda, Biblioteca e schizzi, F lezione e figure, G nuovo layout. **Le voci le assegna solo B**; main, sito e artefatto solo B. Sessioni: A `01BbhZrmNEwYB1X2yUdtK1HU`, B `01BbhZrkkoyCFww8btcv3tJ8`, C `01BbhZrjFixsV5vwMTVnP5fh`, D `01BbhZrk42nm9cZ81FR2yM3G`, E `01BbhZrk2sLtkbSHvGQhBPrq`, F `01BbhZrj4WmqWRU99JyMt2RY`, G `01BbhZrk7oW9YcoivN3xPwUf`.
 - **Diario:** ramo `claude/diario-notte`, `diario/<data UTC>/`, una voce a ogni passo (scrive solo B). `LEGGIMI.md` = regole; `TESTI-USCITA-QUIZ.md` = scritte da far approvare. Se è più recente di questo file, vale il diario.
-- **MAIN = `2bcf17f7`** dall'1/1 21:54Z (scala L1–L4, N92); sito 9012832971; app dentro Claude 39bdc108 = `1798840617-edb3` (388 file). Controllo online di D: in corso.
-- **PROSSIMA USCITA: QUIZ** (N120–N124, N127). Sì dell'utente a schermate, scritte, Archivio e messa online («perfetto si a entrambe», 1/1 sera), SOLO con test tutti verdi e sì di D. Testa di E `2a4d14a9` (CI lanciata 21:56Z); C unisce su main e spinge quando B scrive.
-- **PROSSIMA: quiz e coda.** N123 («Annulla» e «Pausa» tengono le domande), N124 («Ferma» ferma tutte le materie), N120 (il tempo non taglia più le domande, resta come scelta), N121 (più materie in «Prepara la giornata»): A, `00223f76` su GitHub, CI in corso. N122 (coda dei quiz): vista di E fatta, da agganciare. Unione di C, con N127. **Serve un solo sì dell'utente**, con foto e scritte insieme.
+- **MAIN = `2bcf17f7`** dall'1/1 21:54Z (scala L1–L4, N92); sito 9012832971; app dentro Claude 39bdc108 = `1798840617-edb3` (388 file). Controllo online di D passato. Manca la prova dell'utente sull'iPad: menu «⋯» dell'argomento fino in fondo.
+- **PROSSIMA USCITA: QUIZ** (N120–N124, N127), testa `8c139c09` su `claude/un-lavoro-alla-volta`: CI verde, sì di D, pacchetto pronto (`uscita_quiz.sh`). Sì dell'utente a schermate e messa online (1/1 sera); **manca il suo sì a quattro scritte mai mostrate**: «Il tempo lo stimo dalle prime domande.», «Il libro di Fisica non si legge. Il resto va avanti.», «Già pronto col numero di prima.», «Non è riuscito».
+- **POI LE CORREZIONI, testa unica** (G, `claude/magical-shannon-kf9c1g`): N128 tagli diversi, riga L3, dati rovinati (N136, N138), N144. **N144, già online:** una statistica di domanda rovinata può fermare la sincronizzazione di un dispositivo; nessuna versione dell'app scrive dati così. Cura di C (patch 7dd86302) unita da G in locale, 046cffc16. `15e567e3` è ROSSA in CI e NO di D: non usarla. Spinta prevista 07:45Z, poi CI e D (soglie-unica.md, soglie-min.md). Serve il sì dell'utente a foto e scritte (`TESTI-DELLA-NOTTE.md`).
 - **Online dal 31/12 (7 uscite):** via il tetto di 200 domande (N78); «Crea» con quiz e flashcard insieme (N74); «Chiedi a Wind» su tutto il libro (N83); risposte, richiami e mappe che non si perdono fra dispositivi (N89); «Scegli tu gli argomenti» (N93); flashcard degli appunti in due versioni (N91, N95, N103); figura grande coi sottotitoli (N85, N90); «Ricalcola» che tiene simulazioni e revisioni (N96). Dal 27/12 il layout nuovo, spento di partenza.
 - **Fino all'11/01 solo correzioni** e ciò che l'utente ha chiesto per l'esame; dal 7 al 10/01 si corregge in avanti, non si torna indietro.
 - **Esame: lunedì 11/01/2027 ore 11, SOLO Biologia e Fisica** (niente Chimica). Studio vero 6–8 ore al giorno. Un solo account Google.
-- **Pesi:** tetti in CONSTRAINTS.md (R04); `app.js` ha 45 byte liberi.
+- **Pesi:** tetti in CONSTRAINTS.md (R04); nelle correzioni `app.js` 311.208 B su 311.296.
 - **Mai provati da noi:** iPhone, iPad, Safari, Drive e Google Calendar veri, app vera dentro Claude.
 
 ### Decisioni dell'utente dal 21 al 23/12 (vive)
@@ -41,25 +41,25 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 **Regole (utente, 23 e 24/12/2026):**
 - Ciò che nasce da una cosa appena messa online si innesta **subito sotto di lei**, mai in fondo. Prima l'urgenza dell'utente, poi si blinda tutto il sistema (§4). Un gruppo si chiude solo senza figli aperti.
-- **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa. La lista la scrive solo B. Prossimo numero libero: N128.
+- **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa. La lista la scrive solo B. Prossimo numero libero: N146.
 
-**🔴 SUBITO:** 1) scala N92. 2) Uscita dei quiz: N123, N124, N120, N121, N122, N127.
+**🔴 SUBITO:** 1) uscita dei quiz. 2) testa unica delle correzioni, con N144.
 
 **🟠 POI, prima dell'11/01 se verde:**
-- **N92, l'argomento come scala da L1 a L4** (G, testa `be3c1073`, già sopra le formule). Utente 1/1: «scala va bene». Sì anche a scritte, «Inizia» e messa online, con CI verde e sì di D. ONLINE dal 1/1 21:54Z: main 2bcf17f7, deployment 9012832971, app dentro Claude 1798840617-edb3. Menu ⋯ fino a 10 voci accettato per questa uscita (N131). Esce separata dai quiz.
+- **N92, scala L1–L4:** online dal 1/1 21:54Z. Resta N131 (menu «⋯» da 10 a 7 voci), da proporre all'utente, dopo l'11/01.
 - **N79, domande della lezione solo su ciò che è già spiegato** (F). Primo giro alla cieca: fuori posto dal 14,1% allo 0,8% (caso peggiore 6,3%), ma 2 criteri non passati. **Secondo giro RIMANDATO a dopo l'11/01 (utente, 1/1):** la chiave Groq è quasi certamente la sua, niente chiamate fino ad allora. Alternativa offerta dall'utente: la quota Claude, con preventivo e sì sul numero. Campione di 18 lezioni da Wikibooks pronto, regole v5 15b8ef05….
 - Guardare Oggi il 6, 7, 8 e 9 gennaio.
 
 **⚪ DOPO L'ESAME, in quest'ordine:**
-- **N94, mappa dei concetti e dei collegamenti** («bussola»): una sola sessione, F (utente, 1/1), grafica e calcoli, prototipo già adesso; codice nell'app dopo l'11/01. Primo problema: circa metà dei legami sono parole solo nominate.
+- **N94, mappa dei concetti e dei collegamenti** («bussola»): solo F, grafica e calcoli; codice nell'app dopo l'11/01. Carattere scelto: A. F è FERMA: per trovare più termini servono i titoli dei paragrafi, circa 85.000 token contro i circa 50.000 rimasti del tetto detto all'utente. Decide l'utente: andare avanti o aspettare.
 - N75 gruppi 2–5 (schermate vecchie nel layout nuovo), N76 dividere una lezione, N77 pronuncia (sigle, kilobasi, accenti), N81 ritaglio delle figure, N73 tempi di studio che imparano, N80 app come plugin di Claude (con N115, diritti sui libri), difetti rari N97–N126.
 - **N53** le fonti nuove entrano da sole nei piani (cervello teorico). **7.1, 8.6, 8.7** Wind e difficoltà che si adattano a chi studia: prima un aiuto, poi più facile; la stanchezza conta.
 - **8. ULTIMA: personalità di Wind su misura**, anche insieme.
 
 ## 3. Decisioni e prove che aspettano l'utente
 
-1. **N94 a mondo:** forma approvata il 1/1 (giallo solo per «dove partecipa», un colore stabile per area mai giallo); resta da scegliere il carattere quando F mostra le 3 alternative.
-2. **Uscita dei quiz:** un solo sì a foto e scritte, quando E ha finito.
+1. **N94:** andare avanti adesso coi titoli dei paragrafi (circa 85.000 token) o dopo l'11/01.
+2. **Quiz:** sì alle quattro scritte di §1. **Correzioni:** foto e scritte, quando CI e D sono verdi.
 3. **Dopo le formule:** prova di copia sull'iPad, 30 secondi.
 4. **Entro il 07/01:** «Scegli tu gli argomenti» da UN dispositivo; «Carte sostituite» in Ripassa da un dispositivo solo; qualche quiz per materia; iscrizione all'appello (29/12–08/01).
 5. **Permessi:** commit di soli documenti in main; cancellare il ramo vecchio `claude/epic-mayer-d64pzp` (53 frasi di Biology 2e senza attribuzione) e le pagine private di servizio; file LICENSE; 4 PR di Dependabot.

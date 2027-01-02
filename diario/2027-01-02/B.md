@@ -63,3 +63,6 @@
 
 ## 05:22Z
 - 05:22Z G: unione verde su campi_assenti, unione_rovinati, orologio_sync, forma_rami, Node 215/215. In corso 176 prove di sync e unione, poi giro intero, pre-push, spinta verso le 07:45Z. CI fino alle 08:30Z circa, poi D: esito previsto verso le 09:00Z.
+
+## 05:45Z
+- 05:45Z B: quiz pronti, mancano quattro scritte da approvare: non pubblicati, perché il sì di ieri non le copre. Correzioni: G in prova sull'unione 046cffc16, spinta prevista 07:45Z. A, C, E libere; D aspetta l'hash; F ferma in attesa dell'utente. Nessuna sessione bloccata senza motivo.
