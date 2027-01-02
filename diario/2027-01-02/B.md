@@ -318,3 +318,6 @@
 
 ## 16:13Z
 - 16:12Z D, N154 parziale: N158 riprodotta su altri dati. Solido finora: 0 risposte, 0 voti persi, 0 differenze fra 3 dispositivi in 9 giorni.
+
+## 16:13Z
+- 16:13Z E: perdita anche nei quiz normali su iPad in orizzontale (3 su 3); 4 avvisi su 26 disfano se toccati. Cura scritta, 10 su 10; controprova in corso.
