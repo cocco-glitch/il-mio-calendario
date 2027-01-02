@@ -438,3 +438,6 @@
 
 ## 18:21Z
 - 18:21Z F, testo di B, apostrofi curvi nel sorgente, id ['layout','certezza','finequiz','giornata']: 'Home: il giorno dell’esame mostra nome e ora. Quiz: la sicurezza si dice prima di rispondere e «Rifai» conta errori e saltate. «Prepara la giornata» mostra anche i giorni da fare.' (179 caratteri, aiuti.js 43 byte liberi). genera_giornata: la copre la CI.
+
+## 18:26Z
+- 18:25Z E: 255 verdi su 256, la rossa era un errore nella guida, corretto. La patch passa ad A; un solo pre-push per la testa urgente.
