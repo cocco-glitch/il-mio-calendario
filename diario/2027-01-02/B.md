@@ -155,3 +155,7 @@
 
 ## 11:05Z
 - 11:05Z G: barra_rami era N147: la prova cercava .rm-st, ora .rm-ib; nome corretto, asserzione identica. Testa 88401fccf = 9ede90b8 + 3 commit, senza N149; codice dell'app uguale a 41b69e0c6. Le 5 rosse lì sono verdi. Terzo pre-push, fine prevista 11:45–11:50Z. Per N149 le prove da sistemare erano 13.
+
+## 11:42Z
+- 11:40Z G: spinta 88401fccfa57a089cedf20d1974ec9accf73d8f8, pre-push verde 2.129 s, Node 49 su 49, E2E 190 su 190. CI 53292311200 lanciata 11:41Z.
+- B: pacchetto e script di uscita in preparazione; niente online senza CI verde, sì di D e sì dell'utente.
