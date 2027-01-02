@@ -348,3 +348,7 @@
 
 ## 16:29Z
 - 16:29Z F: «sei in pari» è deciso dopo aver tolto i ripassi non spostabili e su un piano solo. Cura ad A dopo N158.
+
+## 16:33Z
+- 16:32Z A: N158 9ef1f59c, «Scegli tu» da 0 a 30 nuovi su 43; piani senza taglio identici 24 su 24. N164: non si perde niente, anteprima con la riserva.
+- B: una testa sola domattina, N157 (E) con sopra N158 (A) e, se pronte, N165 e N164 a). Tetto ricalcola.js 9,85 KB accettato.
