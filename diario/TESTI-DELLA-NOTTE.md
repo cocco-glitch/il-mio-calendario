@@ -1,5 +1,8 @@
 # Testi e scelte decisi da B nella notte 25→26/12, da riferire all'utente
 
+## Notte 2→3/1/2027 (da far vedere all'utente PRIMA dell'uscita)
+- NOVITÀ, N157 (E): «Quiz e simulazioni: se tocchi due volte «Vedi il risultato» il punteggio resta salvato. Per toglierlo premi «Annulla»: toccare l’avviso lo chiude.»
+
 ## Uscita del 27
 - Foglio del backup: «Ripristina tutto»: riporta com'era tutto ciò che è nel backup, anche sopra modifiche più recenti, fatte qui o su altri dispositivi. Restano ciò che hai creato dopo e le risposte ai quiz. Se copre qualcosa, prima l'app fa una copia di adesso.
 - «Com'era prima: in «Copie automatiche».» · «, prima di un ripristino» · «Su un telefono nuovo scegli «Ripristina tutto» o «Unisci»: con «Solo mancanti» le impostazioni non tornano.»

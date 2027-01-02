@@ -332,3 +332,6 @@
 ## 16:24Z
 - 16:24Z E: N157 15a86cce, da 10 persi su 10 a 0; WebKit 0 su 8. Quiz e simulazione a tempo in WebKit: 0 risposte perse oltre al doppio tocco. N151.c pronta, aspetta l'11/01.
 - B: via alla spinta sul ramo di E dopo le 351 prove; niente online stanotte.
+
+## 16:25Z
+- B: riga NOVITÀ di N157 messa nel commit di E; l'utente la vede prima dell'uscita. 351 prove fino a circa 18:00Z, poi pre-push.
