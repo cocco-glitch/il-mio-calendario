@@ -70,3 +70,5 @@ Dallo studente sotto esame (N155, 11 voci, F):
 Perché conservarli: sono la parte che non si vede e che, se si rompe, costa più di tutte. Ogni cura nuova si prova anche contro questi.
 
 **Rapporto intero di F (studente sotto esame, N155):** diario/progetti/2027-01-02-RAPPORTO-N155.md (sha256 f54f06c0…, dati inventati). Controllato da B il 2/1: tutte le sue falle sono in DA-FARE, da N164 a N184. Tre «falle» scartate perché erano del banco, non dell'app (Wind che dice «Fatto.», data americana, titolo della lezione).
+
+- **N185 P1 (D, prova generale):** un automatismo pensato per proteggere toglie lavoro scelto, di nascosto. Riflessione: l'app può consigliare una pausa, ma il piano lo cambia solo lo studente; ogni cambio automatico deve dire che cosa sposta e avere «Annulla». Quattro risposte sono anche troppo poche per parlare di stanchezza: con una media del 20% di errori, 2 o più errori su 4 capitano per caso il 18% delle volte.

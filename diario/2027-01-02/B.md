@@ -355,3 +355,7 @@
 
 ## 16:34Z
 - 16:33Z F: rapporto intero dello studente sotto esame, impronte verificate; tutte le falle già in lista (N164-N184).
+
+## 16:37Z
+- 16:36Z D: dopo 2 errori su 4 il piano si alleggerisce da solo per 48 h e toglie attività in 3 giorni su 7. B: confermato nel codice, cura ad A, soglie a D.
+- N186 da capire: attività finita che ricompare, 1 seme su 3.
