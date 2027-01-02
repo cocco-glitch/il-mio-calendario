@@ -21,3 +21,7 @@
 - 04:00Z D: NO a 15e567e3. «1 h 30» diventa «1 min» (parseFloat in 03-modello.ts). Il sospetto su n2 NON si riproduce: norm() fa già String().
 - B: cura di una riga a G, più un caso che diventi rosso; meglio un valore assente che uno falso. Quiz (8c139c09) e N128 (e4c8bf4c) restano SÌ.
 - N143 in lista: quattro difetti vecchi con due guasti insieme, dopo l'11/01.
+
+## 04:04Z
+- 04:05Z D: soglie-min.md 584dff38 congelate prima dell'hash. La cura di una riga lasciava «undefined min» in Calendario > Giorno: serve anche 08-viste.ts:459. Passata a G.
+- D misura: con e4c8bf4c «1 h 30» in un piano importato lascia vuoti i primi 4 giorni dell'altro piano dopo «Ricalcola»; con la cura no. Non misurato sulla versione online.
