@@ -432,3 +432,6 @@
 
 ## 18:14Z
 - 18:15Z G: schizzo con barra L1-L4 e ritocchi; N196 regge versioni miste e blocchi. B accetta, esce dopo la versione urgente.
+
+## 18:20Z
+- 18:19Z F: ramo ricostruito, una sola riga NOVITÀ, due esami nello stesso giorno provati (13 controlli su 13). aiuti.js senza più spazio: 45 byte.
