@@ -185,7 +185,11 @@ with sync_playwright() as p:
     # 02/01 (N136): vecchi o importati, non rovinati: la porta non deve nasconderli
     g = apri(); v = g.evaluate("""() => { const B = { updatedAt: 9 }, v = r => riparaRec({ ...B, ...r }), l = { ...B, id: 'l', type: 'libro', nome: 'L', materia: 'Z', pdf: [{ nome: 'senza id.pdf' }], mappa: null, indice: [{ capitolo: 'I', pagina: 'iv' }] };
       return [v({ id: 'q', type: 'qcreato', titolo: 'T', domande: [{ q: 'a', o: ['1'] }] }).domande.length, v({ id: 'pk-i', type: 'pacchetto', contenuto: { formato: 'pacchetto-studio', tipo: 'piano', id: 'i', titolo: 'I', giorni: [{ data: '2027-01-02', voci: [{ k: 'A', min: '30' }, { k: 'B', min: 25 }, { k: 'C' }] }] } }).contenuto.giorni[0].voci.map(x => x.min ?? null), riparaRec(l) === l]; }""")
-    ok(v == [1, [30, 25, None], True], 'una domanda senza id resta, i minuti scritti come testo si leggono, un libro coi PDF senza id non si tocca: %s' % v); g.context.close()
+    ok(v == [1, [30, 25, None], True], 'una domanda senza id resta, i minuti scritti come testo si leggono, un libro coi PDF senza id non si tocca: %s' % v)
+    # 02/01 (revisione di D): un testo è un numero solo se lo è tutto; «1 h 30» non deve diventare 1 minuto
+    testi = {'30': 30, ' 20 ': 20, '1,5': 1.5, '1 h 30': None, '45-60': None, '3 ore': None, '2026-12-31': None, '': None, '   ': None}
+    v = g.evaluate("""l => riparaRec({ id: 'pk-n', type: 'pacchetto', updatedAt: 9, contenuto: { formato: 'pacchetto-studio', tipo: 'piano', id: 'n', titolo: 'N', giorni: [{ data: '2027-01-02', voci: l.map((min, i) => ({ k: 'V' + i, min })) }] } }).contenuto.giorni[0].voci.map(x => x.min ?? null)""", list(testi))
+    ok(v == list(testi.values()), 'minuti scritti come testo: il numero intero o niente, mai un pezzo: %s' % dict(zip(testi, v))); g.context.close()
     print('D · dati sani'); g = apri(); d = g.evaluate("b => b.map(r => { const x = JSON.stringify(r), y = JSON.stringify(riparaRec(JSON.parse(x))); return x === y ? '' : r.type; }).filter(Boolean)", recs); ok(not d, 'nessun record sano cambia %s' % d); g.context.close(); b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

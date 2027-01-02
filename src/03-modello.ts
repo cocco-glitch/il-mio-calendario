@@ -213,7 +213,7 @@ function riporta(o: unknown, prima: unknown, ora: unknown): unknown {
 function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unknown {
   if (f instanceof RegExp) { const n = (x: unknown) => typeof x === 'number' && isFinite(x), t = n(v) || Array.isArray(v) && v.length && v.every(n) ? String(v) : v; return typeof t === 'string' && f.test(t) ? t : NO_; }
   if (f === '') return typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '';
-  if (f === 0) { const n = typeof v === 'string' ? parseFloat(v) : v; return typeof n === 'number' && isFinite(n) ? n : NO_; }   // «30» scritto come testo in un piano importato è 30
+  if (f === 0) { const n = typeof v === 'string' && v.trim() ? +v.replace(',', '.') : v; return typeof n === 'number' && isFinite(n) ? n : NO_; }   // un testo passa solo se è tutto un numero: «30», « 20 », «1,5»; «1 h 30», «45-60», «3 ore», una data o il vuoto no: meglio un valore assente che uno falso
   if (Array.isArray(f)) {
     if (!Array.isArray(v)) return NO_;
     if (!f.length) return v;
