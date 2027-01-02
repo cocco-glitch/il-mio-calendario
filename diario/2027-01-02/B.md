@@ -16,3 +16,8 @@
 
 ## 03:26Z
 - 03:30Z B ha letto la differenza di src in 15e567e3. Sospetti NON riprodotti: n2 non passa più da String() (numero dall'AI → TypeError?); parseFloat nei campi numerici («2026-12-31» → 2026?). D li prova prima e dopo; se il primo è vero la cura è di G.
+
+## 04:00Z
+- 04:00Z D: NO a 15e567e3. «1 h 30» diventa «1 min» (parseFloat in 03-modello.ts). Il sospetto su n2 NON si riproduce: norm() fa già String().
+- B: cura di una riga a G, più un caso che diventi rosso; meglio un valore assente che uno falso. Quiz (8c139c09) e N128 (e4c8bf4c) restano SÌ.
+- N143 in lista: quattro difetti vecchi con due guasti insieme, dopo l'11/01.
