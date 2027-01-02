@@ -159,3 +159,7 @@
 ## 11:42Z
 - 11:40Z G: spinta 88401fccfa57a089cedf20d1974ec9accf73d8f8, pre-push verde 2.129 s, Node 49 su 49, E2E 190 su 190. CI 53292311200 lanciata 11:41Z.
 - B: pacchetto e script di uscita in preparazione; niente online senza CI verde, sì di D e sì dell'utente.
+
+## 11:42Z
+- B: pacchetto pubCORR da 88401fcc, 389 file, 129 cambiati, nessuno tolto. Scala dopo Impostazioni, rifatta in scuro a 1180 e 360 px: nessun taglio.
+- B: foto e testi mandati all'utente, chiesto un solo sì per sito e app dentro Claude, valido solo con CI verde e sì di D.
