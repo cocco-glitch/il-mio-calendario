@@ -185,7 +185,7 @@ const Ricalcola = (() => {
         return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { scelto = true; taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visti.clear(); disegna(); } },
           h('span.pai-g-corpo', null, h('span.pai-g-testa', null, h('b', null, N[x.g]), h('span.pai-g-stato', null, [taglio === x.g ? 'Scelto' : cons ? 'Consigliato' : '', primaG === x.g ? 'scelto l’altra volta' : ''].filter(Boolean).join(' · '))),
             h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))),
-            h('span.pai-g-tolto', null, (TAGLI[x.g] || Pianificatore.tagliDei(x.e)) + ' ' + ContiRicalcolo.perse(x.e))))); };
+            h('span.pai-g-tolto', null, (TAGLI[x.g] || Pianificatore.tagliDei(x.e, nomeMateria)) + ' ' + ContiRicalcolo.perse(x.e))))); };
       const fermi = restano(e), andato = e.find(passato);   // esame oggi o già passato: solo la data da cambiare, niente numeri
       svuota(esito); esito.append(...[
         andato ? h('section.card', null, h('p.ric-frase', null, dettoPassato(andato))) : h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),

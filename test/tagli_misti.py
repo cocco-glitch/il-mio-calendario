@@ -4,7 +4,7 @@
 - 4 stesso taglio nei due piani, o un piano solo: il menu è quello di sempre. 0 token."""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, ricalcolo_pronto
+from comune import conferma_ricalcolo, servi, ricalcolo_pronto
 from comune_ricalcola import strumenti
 srv, base = servi(); err = []
 AGGANCIA = "() => caricaChunk('scegli-argomenti.js', () => typeof SceltaUI !== 'undefined').then(() => { if (SceltaUI.vera) return; const f = SceltaUI.apri; SceltaUI.vera = 1; SceltaUI.apri = o => { SceltaUI.ultima = o; f(o); }; })"
@@ -52,7 +52,9 @@ with sync_playwright() as pw:
         ctx.close()
     ctx, pg = banco([(*B, 4), (*F, 1)]); entra(pg, 'ai-r1'); prima = pg.evaluate(GREZZI); pg.evaluate("async () => { const o = SceltaUI.ultima; await o.conTaglio(5, o.quote); await o.conTaglio(-1, o.quote); }")
     m = pg.evaluate("async () => { const o = SceltaUI.ultima, x = await o.conOre(o.ore, o.quote), t = {}; for (const a of x.righe) t[a.materia] = (t[a.materia] || 0) + a.minuti; return t; }"); ok(m == {'BIO': rif[4]['BIO'], 'FIS': rif[1]['FIS']}, '3 si torna a «Com’è in ogni piano» %s' % m)
-    pg.evaluate("() => SceltaUI.ultima.chiusa()"); ricalcolo_pronto(pg); ok(pg.evaluate(GREZZI) == prima and pg.evaluate("() => [...document.querySelectorAll('.pai-gradino[aria-pressed=true]')].map(b => b.dataset.g)") == ['-1'], '3 chiusa: niente salvato, in «Ricalcola» ognuno col suo taglio, come all’apertura (N158; fino al 02/01 nessuno era scelto)'); ctx.close()
+    pg.evaluate("() => SceltaUI.ultima.chiusa()"); ricalcolo_pronto(pg); ok(pg.evaluate(GREZZI) == prima and pg.evaluate("() => [...document.querySelectorAll('.pai-gradino[aria-pressed=true]')].map(b => b.dataset.g)") == ['-1'], '3 chiusa: niente salvato, in «Ricalcola» ognuno col suo taglio, come all’apertura (N158; fino al 02/01 nessuno era scelto)')
+    t = ' '.join(pg.locator('.pai-gradino[aria-pressed=true]').all_inner_texts()).replace('\n', ' '); ok('Cellula: un ripasso per argomento.' in t and 'Momentum: con tutti i ripassi.' in t, '3 la voce scelta nomina il taglio di ogni piano: %s' % t)
+    pg.evaluate("() => document.querySelectorAll('dialog.sa').forEach(d => d.remove())"); conferma_ricalcolo(pg); g = pg.evaluate(TAGLI); ok(g['BIO'] == 4 and g['FIS'] in (0, 1), '3 «Conferma» di «Ricalcola»: BIO resta a 4, FIS con tutti i ripassi %s' % g); ctx.close()
     # 2 piani larghi, tutto entra: chi non ha tagli perde il segno come da sempre, l'altro tiene il suo
     ctx, pg = banco([('BIO', 'Cellula', 3, 30, 'ai-r1', 4), ('FIS', 'Momentum', 3, 30, 'ai-r2', 1)]); entra(pg, 'ai-r1'); pg.evaluate(CALCOLA, None); conferma(pg); g = pg.evaluate(TAGLI); ok(g == {'BIO': 4, 'FIS': 0}, '2 piani larghi: il segno si toglie solo a chi non ha tagli %s' % g); ctx.close()
     # 4 un piano solo; 5 tagli 6 e 7

@@ -591,7 +591,7 @@ const MotorePiano = (() => {
   const gradinoScelta = (p: PkPianoAI): number => [0, 0, 2, 2, 4, 5][p.gradino?.g || 0] || 0;
   /** N158: il taglio da cui riparte «Ricalcola», quello che i piani hanno già; -1 = tagli diversi, ognuno il suo. Il 6 e il 7 no: sono misurati sulle ore di allora, e con ore o data nuove gli argomenti fuori devono poter tornare. */
   const taglioDei = (l: { p: PkPianoAI }[]): number => { const g = gradinoScelta(l[0].p); return l.every(r => gradinoScelta(r.p) === g) ? g : -1; };
-  const tagliDei = (l: { r: { p: PkPianoAI } }[]): string => l.map(({ r: { p } }) => nomeMateria(p.vincoliAI.materiaCodice) + ': ' + (NOMI_G[gradinoScelta(p)] || 'Con tutti i ripassi').toLowerCase() + '.').join(' ');
+  const tagliDei = (l: { r: { p: PkPianoAI } }[], nome: (c: string) => string): string => l.map(({ r: { p } }) => nome(p.vincoliAI.materiaCodice) + ': ' + (NOMI_G[gradinoScelta(p)] || 'Con tutti i ripassi').toLowerCase() + '.').join(' ');
   /** Vincoli del gradino g: tagli e, da G3, finestre allargate alla giornata del profilo (unione con quelle scelte) e ore = la giornata. */
   function vincoliDi(v: VincoliPianoAI, g: number): VincoliPianoAI {
     const t = taglioDi(g), x: VincoliPianoAI = { ...v, gradino: g, taglio: t };
