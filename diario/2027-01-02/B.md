@@ -86,3 +86,7 @@
 ## 08:50Z
 - 08:50Z UTENTE: «approvo» alle quattro scritte e alla messa online dei quiz, su sito e app dentro Claude. Fine della modalità notte.
 - B: main 2bcf17f7, CI 53215518412 verde, pacchetto intatto (389 file, 129 da mandare). Spinta di 8c139c09 partita.
+
+## 08:51Z
+- 08:49Z G: spinta 9ede90b8af1c52df259e491fa417944b87b8949d, pre-push verde 2.089 s, Node 49 su 49, E2E 215 su 215. CI 53274443347 in corso.
+- PESI: liberi 1 B in motore-studio.js, 3 in backup.js e giornata.js; la firma della build ne sposta 2–4. Prima della prossima testa B alza quei tre tetti del minimo, con misura e motivo in CONSTRAINTS.md.
