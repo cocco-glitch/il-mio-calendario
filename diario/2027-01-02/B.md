@@ -435,3 +435,6 @@
 
 ## 18:20Z
 - 18:19Z F: ramo ricostruito, una sola riga NOVITÀ, due esami nello stesso giorno provati (13 controlli su 13). aiuti.js senza più spazio: 45 byte.
+
+## 18:21Z
+- 18:21Z F, testo di B, apostrofi curvi nel sorgente, id ['layout','certezza','finequiz','giornata']: 'Home: il giorno dell’esame mostra nome e ora. Quiz: la sicurezza si dice prima di rispondere e «Rifai» conta errori e saltate. «Prepara la giornata» mostra anche i giorni da fare.' (179 caratteri, aiuti.js 43 byte liberi). genera_giornata: la copre la CI.
