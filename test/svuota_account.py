@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def coppia(modo=True, base=BASE):
         d = Drive(); x, c = dispositivo(b, base, d), dispositivo(b, BASE, d); a_mano(x); a_mano(c); sync(x); tutto_su(c); tutto_su(x)
         x.evaluate("async ([i, m]) => { const r = Stato.prendi(i); r.revocato = m; await Stato.salva(r); }", [c.evaluate('() => Privacy.idDispositivo()'), modo]); tutto_su(x); return d, x, c
-    uscito = lambda c: c.wait_for_function('() => !Drive.collegato', timeout=30000)
+    uscito = lambda c: c.wait_for_function("() => typeof Drive !== 'undefined' && !Drive.collegato", timeout=30000)
     invii = lambda d: sum(r.startswith(('POST', 'PATCH')) and '/upload/' in r for r in d.log)
     FERMA = "async () => { await Privacy.conAltrui(); const v = Stato.svuotaLocale; Stato.svuotaLocale = async function (...x) { if (!window.__f) { window.__f = 1; await new Promise(k => { window.__v = k; }); } return v.apply(this, x); }; }"
     LENTO = "() => { const v = window.fetch; window.fetch = async (...x) => { const r = await v(...x); if (String(x[0]).includes('/upload/') && !window.__f) { window.__f = 1; await new Promise(k => { window.__v = k; }); } return r; }; }"

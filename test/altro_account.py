@@ -18,7 +18,7 @@ const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if
  const h=new Headers(o.headers||{}).get('Authorization')||''; if(u.includes('/userinfo')&&window.__giu==='rete') throw new TypeError('Failed to fetch'); if(u.includes('/userinfo')&&window.__lenta) await new Promise(k=>window.__via=k);
  if(window.__rit) await new Promise(k=>setTimeout(k,__rit));
  const [st,t]=await __drv(h.replace('Bearer ',''),o.method||'GET',u,String(c)); return new Response(t,{status:st,headers:{'content-type':'application/json'}}); };"""
-FERMO = "() => Drive.stato.sync !== 'incorso'"
+FERMO = "() => typeof Drive !== 'undefined' && Drive.stato.sync !== 'incorso'"
 with sync_playwright() as p:
     b = p.chromium.launch(); mio, altro = Drive(), Drive(); giu = []
     def chiama(t, m, u, c):
