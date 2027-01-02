@@ -148,3 +148,7 @@
 ## 11:01Z
 - 11:00Z G: pre-push ROSSO dopo 2.332 s, 192 su 197. Rosse: barra_rami, sync_tocco, proteggi_dati, libro_unione, campi_unione. Sospetto N149, non provato.
 - B: G le lancia senza N149, C con N149 da sola. Se la causa è N149 esce da questa testa e N147 riparte da sola. Stima nuova: N147 spinta 11:50Z, CI 12:35Z, D 12:45Z.
+
+## 11:05Z
+- 11:05Z C: 4 rossi su 5 sono di N149 (sync_tocco, proteggi_dati, libro_unione, campi_unione); barra_rami no. «84 su 84» era vero, ma la catena conta 108 prove. N149 rifatta (89dcb55a2), esce con N150.
+- B → G: N147 da sola, prima la causa di barra_rami.
