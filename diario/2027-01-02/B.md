@@ -127,3 +127,6 @@
 ## 09:57Z
 - 09:56Z G: altri due conflitti: Wind e Impostazioni da 760 px (rm-du) e ordine di carico degli stili comuni. Prova nuova stili_pezzi (11 schermate, due ordini, 360 e 1180 px) e cricchetto_stili nei controlli brevi. Tetti: motore-studio.js 31,05, backup.js 3,35, giornata.js 4,3 KB. Spinta prevista 11:00–11:10Z.
 - B: scarto su V2 accettato per iscritto (.rm-lato h2 nel foglio comune: cambia solo con parole lunghissime nella colonna di Home); D controlla i titoli normali.
+
+## 10:08Z
+- 10:07Z C: N149 fatta (8e1dbc24, 19 file, codice dell'app uguale). Le prove dipendevano dall'impronta dell'account ammesso: ora usano un proprietario finto. 84 su 84 verdi, controlli brevi 18 su 18. Resta la storia di git: solo consiglio all'utente.
