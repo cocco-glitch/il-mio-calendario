@@ -105,7 +105,7 @@ const Aiuti = (() => {
       ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
     // voce 4c (20/12): «↻ Ricalcola…» del ⋯ del piano (era «Ore e livello» + «Ricalcola da oggi») con l'«Ordine» dei materiali
     { id: 'ricalcola', dove: [], sel: '.ric-campi', testo: 'Prima di salvare vedi che cosa è già fatto e perché, che cosa resta e che cosa no. «Da fare» rimette un argomento. «Simulazioni e revisioni» dice quali sono più corte o senza posto. Le ore sono della giornata, divise fra i piani attivi. Con la «Personalizzata» sono di studio: le pause si aggiungono, da 10 a 5 minuti. «Ordine» sta in Avanzate: senza argomenti nel piano l’AI li etichetta una volta, poi 0 token.' },
-    { id: 'sceglitu', dove: [], sel: '.sa-c', testo: 'In Studio e in «Ricalcola». Dividi le ore fra le materie e spunta capitoli o argomenti: in basso vedi se sfori. «Avanti» mostra i nomi di chi entra e chi no; il piano cambia solo con «Conferma». Nel ⋯: torna alla proposta o togli tutti.' },
+    { id: 'sceglitu', dove: [], sel: '.sa-c', testo: 'In Studio e in «Ricalcola». Dividi le ore fra le materie e spunta capitoli o argomenti: in basso vedi se sfori. «Avanti» mostra i nomi di chi entra e chi no; il piano cambia solo con «Conferma». Nel ⋯: torna alla proposta o togli tutti. Se i piani hanno ripassi diversi, «Com’è in ogni piano» tiene quelli di ciascuno.' },
     { id: 'paischede', dove: [], sel: '.pai-parti', testo: '«Parti da»: un libro o il suo indice, oppure le schede dei corsi. Data, ore e giorni restano.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
     { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a scelta, anche oltre 7.' },
@@ -201,6 +201,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2027-01-02', 'Scegli tu gli argomenti: se i piani hanno ripassi diversi, ognuno parte coi suoi. Nel menu «Ripassi» puoi sceglierne uno per tutti.', ['sceglitu']],
+    ['2027-01-02', 'Argomento: L3 mostra tutte le domande del quiz tranne quelle di L4. Prima, nei quiz importati, alcune mancavano: L3 può quindi riaprirsi.', ['argomento']],
     ['2027-01-01', 'Quiz dal piano: ogni argomento riceve le domande che gli servono, senza limite di tempo. Per il limite di prima scegli «In base al tempo».', ['giornata', 'giornatascelta']],
     ['2027-01-01', '«Prepara la giornata»: scegli più materie insieme e le prepari in una volta sola. Se un libro non si scarica, le altre materie vanno avanti.', ['giornata', 'giornatascelta']],
     ['2027-01-01', 'Coda dei quiz: «Ferma» ferma tutte le materie e le domande già pronte restano. Nel layout nuovo vedi tutti gli argomenti: toccane uno per farlo prima, metterlo in pausa o toglierlo.', ['codaquiz', 'giornata']],
@@ -210,9 +212,6 @@ const Aiuti = (() => {
     ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
     ['2027-01-01', 'Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l\'appunto.', ['apcomandi']],
     ['2026-12-31', 'Layout nuovo (da Altro › Aspetto › Barra e vista iniziale): tocca un argomento e vedi i livelli, da L1 a L4, coi materiali e il prossimo passo. Con l’iPad in orizzontale restano accanto alla giornata.', ['argomento', 'layout']],
-    ['2026-12-31', 'Le flashcard scritte in un appunto ora risultano del suo argomento: le trovi fra i suoi materiali e nel prossimo passo.', ['apcomandi']],
-    ['2026-12-31', 'Studio: «Scegli tu gli argomenti». Decidi le ore per materia e chi resta nel piano; prima di confermare vedi i nomi.', ['sceglitu', 'ricalcola']],
-    ['2026-12-31', 'Nella lezione la figura di cui parla Wind si apre grande, sulla lezione sfocata, con sotto la frase che senti. Tocca «Didascalia» per leggere quella del libro.', ['ascolta', 'lezione']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
