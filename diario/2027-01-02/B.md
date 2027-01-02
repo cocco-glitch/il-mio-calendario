@@ -50,3 +50,6 @@
 
 ## 04:34Z
 - 04:34Z D: storia completa letta, 4.000 storie simulate, 0 forme guaste. Restano solo i file esterni già rovinati. Soglie della testa unica congelate: soglie-unica.md 0dee088f (9 punti), più soglie-min.md.
+
+## 04:38Z
+- 04:38Z C: banco statq 232 casi, da 8 blocchi a 0. Patch prevista 06:15Z. Peso 155 B oltre 311.040: B alza il limite possibile a 311.296 se serve, col numero misurato.
