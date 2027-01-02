@@ -452,3 +452,6 @@
 ## 18:38Z
 - 18:37Z D: a gesto singolo salvo da 5 s in poi; flashcard ogni 2 s e chiusura di colpo, persi 20 su 20; foto e registrazioni mai copiate; Nuvola assente senza avviso. Che su iPad succeda davvero non è provato.
 - B: N197.a a E, N197.b a C, soglie a D prima del codice.
+
+## 18:43Z
+- 18:43Z E: due cause nel salvataggio verso Claude, cura approvata da B; aggiunta N197.d, appunti scritti senza pause.
