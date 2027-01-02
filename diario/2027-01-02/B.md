@@ -478,3 +478,6 @@
 
 ## 18:59Z
 - 19:00Z E: da 20 voti persi a 3 al massimo; appunti scritti senza pause, difetto confermato e curato (da 30 s e oltre a 9,6 s).
+
+## 19:08Z
+- 19:08Z D: con quiz veri il piano si svuota in 42 casi su 42; doppio tocco a fine quiz annulla 39 volte su 40 con l'iPad in orizzontale.
