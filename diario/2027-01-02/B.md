@@ -555,3 +555,6 @@
 
 ## 20:49Z
 - 20:49Z G: cinque correzioni del layout nuovo in una patch; 33 prove dei quiz verdi nei due layout. Ora «Ricalcola» e piano.
+
+## 21:14Z
+- 21:14Z G: sesto difetto del layout nuovo, curato; prove di «Ricalcola» e piano verdi nei due layout.
