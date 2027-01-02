@@ -43,3 +43,7 @@
 ## 04:31Z
 - 04:31Z G: tolto il «+» da libro.nome/materia, lezione.schermate/pagine, carta.mazzo, esame.nome; tenuto su qcreato.domande (B d'accordo). Prova nuova campi_assenti.py, 25 casi × 3 orologi. Le tre prove rosse ora verdi, non toccate. app.js 4 B liberi.
 - B: il gancio deve scegliere le prove di sincronizzazione quando cambia 03-modello.ts. Una sola spinta, dopo la patch di C.
+
+## 04:34Z
+- 04:34Z G: c92650827 in locale, non spinto. Spiegate C14 e salvataggi_lotto D (stessa radice, il «+»). Il gancio ora sceglie sempre le prove di sincronizzazione quando cambia 03-modello.ts o un'unione. In corso 175 prove e giro intero, circa 1 h 50; poi la patch di C.
+- B: N145 (titolo tagliato in Calendario > Giorno) dopo l'11/01, non perde dati.
