@@ -417,3 +417,8 @@
 ## 17:53Z
 - 17:53Z C: regola unica per FATTO e SO, 22 casi su 22; cinque difetti dei conti di «Ricalcola» (N198, P3).
 - B: barra nello schizzo unico di G; tre domande per l'utente domattina.
+
+## 17:58Z
+- 17:58Z B: main = 777ff10b, online su sito e app dentro Claude. D (N154) e A (N141) hanno finito.
+- E: controllo completo di N157 in corso (257 prove), ramo ancora 2a4d14a9. Avvisi: 344 verdi su 351; 5 rosse toccavano l'avviso invece del pulsante e sono state spostate sul pulsante, 1 era un'impostazione delle foto, wind_spazio cade a volte anche senza la correzione (2 su 24 contro 1 su 24).
+- A aspetta l'hash di E. Nessuna uscita stanotte.
