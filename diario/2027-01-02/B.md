@@ -487,3 +487,6 @@
 
 ## 19:22Z
 - 19:22Z G: trovato e curato un ridisegno durante la voce col layout nuovo (N200). Le prove si convertono a gruppi nei due layout.
+
+## 19:25Z
+- 19:25Z F: si festeggia solo se le voci mancanti sono state spuntate davvero; se ci sono argomenti fuori la frase lo dice. Cinque correzioni per la seconda uscita, più N165 e N200.
