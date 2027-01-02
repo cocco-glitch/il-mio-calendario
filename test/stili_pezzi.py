@@ -70,4 +70,4 @@ with sync_playwright() as p:
             assert g.evaluate("() => document.activeElement === document.querySelector('[data-prova]')"), v[0]
         ok(not male, 'T3 %d px: tasto toccato e tasto aperto uguali con e senza gli altri stili' % w, male); g.context.close()
     b.close()
-srv.shutdown(); print('\n%s' % ('ROSSO: %s' % err if err else 'TUTTO VERDE')); raise SystemExit(1 if err else 0)
+srv.shutdown(); print('\n%s' % ('ROSSO: %s' % err if err else 'TUTTO OK')); raise SystemExit(1 if err else 0)

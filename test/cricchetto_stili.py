@@ -99,4 +99,4 @@ if __name__ == '__main__':
     def rimetti(f, a, b): assert a in F[f], (f, a); return set(padroni({**F, f: F[f].replace(a, b)}, css)) - set(p)
     visti = [rimetti('07-rami9zimpostazioni.ts', 'rm-il', 'rm-li'), rimetti('07-rami7biblioteca.ts', 'rm-bt', 'rm-tes'), rimetti('07-rami9wind.ts', ':where(.rm-w) .rm-rg:focus-within', '.rm-rg:focus-within'), rimetti('07-sceltaargomentiui.ts', ':where(.sa) summary', 'summary')]
     ok(visti == [{'rm-li'}, {'rm-tes'}, {'rm-rg'}, {'summary .ico'}], 'S4 rimessi i quattro difetti di N147, li vede tutti', visti)
-    print('\n%s' % ('ROSSO: %d\nCambia nome alla classe, o metti davanti una classe tua (:where(.mia) se il peso non deve cambiare), in tutti e due i pezzi.' % len(err) if err else 'TUTTO VERDE')); sys.exit(1 if err else 0)
+    print('\n%s' % ('ROSSO: %d\nCambia nome alla classe, o metti davanti una classe tua (:where(.mia) se il peso non deve cambiare), in tutti e due i pezzi.' % len(err) if err else 'TUTTO OK')); sys.exit(1 if err else 0)
