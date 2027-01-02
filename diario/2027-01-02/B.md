@@ -472,3 +472,6 @@
 
 ## 18:56Z
 - 18:56Z D: il tetto ai giri era più stretto del comportamento di oggi; corretto, B accetta.
+
+## 18:57Z
+- UTENTE: «se serve fare una pubblicazione avvertimi che la pubblichiamo». B avvisa quando 30ff2795 ha test verdi e sì di D.

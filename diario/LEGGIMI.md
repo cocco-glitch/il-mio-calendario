@@ -24,6 +24,7 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
 ## ⭐ Notte 2→3/1/2027 (utente, 2/1 circa 15:25Z)
+- **Circa 19:00Z, utente: «se serve fare una pubblicazione avvertimi che la pubblichiamo».** Quindi la versione urgente si può proporre anche stasera: appena CI verde e sì di D, B avvisa e chiede il sì per QUELLA testa. Non è un permesso in bianco.
 - **17:15Z circa, utente: quattro proposte prioritarie (N193-N196 in DA-FARE), poi «adesso overnight».** Regole invariate: nessuna uscita stanotte; G su N196 e schizzi, C sulla regola di N194.
 Parole dell'utente: «overnight mode». Valgono le otto regole della notte 25→26/12 e questi confini:
 1. **Una sola uscita, già autorizzata:** 777ff10b su main, sito e app dentro Claude. L'utente ha detto sì a QUESTA versione il 2/1 alle 14:39Z («sì, se i test sono verdi metti online»), prima di attivare la notte e a condizioni scritte: CI tutta verde e sì di D. Se una manca, non esce e NON si sostituisce con un'altra testa. Nessun altro merge su main e nessun'altra messa online (AGENTS.md).
