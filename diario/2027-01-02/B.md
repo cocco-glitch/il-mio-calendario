@@ -95,3 +95,7 @@
 - 09:15Z main = 8c139c09, pre-push verde 1.496 s, E2E 183 su 183. Sito: deployment 9021313348, 131 file su 131 uguali, prova a 360 px senza errori.
 - 09:18Z app dentro Claude 1798881512-c120, 389 file uguali al pacchetto. D fa il controllo online.
 - Mancano: prova su iPhone e iPad veri e con Claude vero.
+
+## 09:23Z
+- 09:21Z UTENTE, foto dall'iPad: «qui è tagliato» (riquadro «Lezione» della scala).
+- B: riprodotto su 8c139c09. Due pezzi definiscono le stesse classi rm-li e rm-st; gli stili di Impostazioni restano nella pagina. A G: cura, prova nei due versi, cricchetto. Entra nelle correzioni.
