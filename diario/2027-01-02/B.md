@@ -106,3 +106,7 @@
 
 ## 09:34Z
 - 09:34Z CI 53274443347 su 9ede90b8 VERDE, 10 su 10. D dà il verdetto su questa testa; sopra entra solo N147. G può spingere.
+
+## 09:36Z
+- 09:35Z D: quiz online a posto (sito 408 file su 408, app 389 su 389, aggiornamento 12 su 12). Testa unica 9ede90b8: SÌ, scarto su U6 (10 casi su 6.487, letti uguali).
+- 09:36Z B: U6 accettato per iscritto; chiesta la lettura anche negli altri tre ordini. N148 generatore casuale, N149 indirizzo nel repository pubblico: lo decide l'utente.
