@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # 25/12: si leggeva appena c'era `.tabbar`, che c'è anche nella pagina che sta per ricaricarsi: «Execution context was destroyed», ogni tanto
     LETTO = "{ const v = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (k === 'imc-svuotato') window.__letto ||= performance.timeOrigin + performance.now(); return v.call(this, k); }; }"
     def seconda(d, pg, prima=''):
-        due = dispositivo(b, BASE, d, ctx=pg.context); due.add_init_script(LETTO + prima); due.evaluate("() => { window.__senzaRete = true; %s }" % prima); return due
+        due = dispositivo(b, BASE, d, ctx=pg.context, rete=False); due.add_init_script(LETTO + prima); due.evaluate("() => { %s }" % prima); return due
     def ricaricata(due, pg):
         t = pg.evaluate('() => window.__detto || 0')
         if t: due.wait_for_function("t => window.__letto > t && !!document.querySelector('.tabbar')", arg=t, timeout=20000)

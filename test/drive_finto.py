@@ -44,14 +44,14 @@ class Drive:
     def nomi(s, nome): return [x for x in s.f.values() if x['name'] == nome and not x.get('trashed')]
     def record(s): return {r['id']: r for x in s.nomi('dati.json') for r in json.loads(x['body'])['records']}
 
-def dispositivo(b, base, drv, off=0, ctx=None):
-    """Una pagina con l'app su un dispositivo nuovo (o un'altra scheda di `ctx`); `off` = orologio spostato, in ms."""
+def dispositivo(b, base, drv, off=0, ctx=None, rete=True):
+    """Una pagina con l'app su un dispositivo nuovo (o un'altra scheda di `ctx`); `off` = orologio spostato, in ms; `rete=False` = Drive non risponde già dall'apertura (staccata dopo, la sync d'avvio era già partita)."""
     if ctx is None:
         ctx = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
         ctx.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
         ctx.expose_function('__drv', lambda m, u, c: drv.chiama(m, u, c)); ctx.add_init_script(GIS)
         if off: ctx.add_init_script('{const D=Date,k=%d;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+k)}static now(){return D.now()+k}};}' % off)
-    pg = ctx.new_page(); pg.errori = []; pg.on('pageerror', lambda e: pg.errori.append(str(e)))
+    pg = ctx.new_page(); rete or pg.add_init_script('window.__senzaRete = true;'); pg.errori = []; pg.on('pageerror', lambda e: pg.errori.append(str(e)))
     pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); return pg
 
 ATTESA = "() => Drive.stato.sync !== 'incorso' && Drive.stato.sync !== 'attesa'"

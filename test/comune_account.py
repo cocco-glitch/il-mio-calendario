@@ -24,8 +24,8 @@ class Caso:
     def pronta(s, q):
         q.wait_for_selector('.tabbar'); a_mano(q)
         q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); await Privacy.conProteggi(); document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); }"); gsi_pronto(q); return q
-    def apri(s):
-        q = s.c.new_page(); q.on('pageerror', lambda e: s.errori.append(str(e))); q.goto(base + 'index.html'); return s.pronta(q)
+    def apri(s, rete=True):   # rete=False: senza Drive già dall'apertura, e anche dopo che si ricarica (GIS lo rilegge da sessionStorage)
+        q = s.c.new_page(); rete or q.add_init_script('sessionStorage.senza = 1; window.__senzaRete = true;'); q.on('pageerror', lambda e: s.errori.append(str(e))); q.goto(base + 'index.html'); return s.pronta(q)
     def entra(s, chi, q=None):
         q = q or s.a; q.evaluate("c => { __chi = sessionStorage.chi = c; window.__qui = 1; Drive.stato.messaggio = '…'; Drive.login(); }", chi)
         q.wait_for_function("() => typeof Drive !== 'undefined' && (window.__qui ? window.__risposto && Drive.stato.sync !== 'incorso' && Drive.stato.messaggio !== '…' : Drive.stato.sync === 'ok')", timeout=20000)

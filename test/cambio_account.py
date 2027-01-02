@@ -236,7 +236,7 @@ def seconda_sorda(b): finestra_su_uno(b, True)
 # rimetteva sul disco svuotato ciò che aveva tenuto da parte. Le modifiche fatte dopo l'uscita non portano il nome dell'account: chi entra dopo le avrebbe prese per sue
 LENTA = "{ const v = window.setTimeout; window.setTimeout = (f, ms, ...a) => v(f, ms === 1 || ms === 5000 ? %d : ms, ...a); }"
 def residui(b, ms, esce):
-    s = Caso(b); s.uno_dentro(); d = s.apri(); d.evaluate("() => { sessionStorage.senza = 1; window.__senzaRete = true; " + LENTA % ms + " window.__n = 0; window.__t = setInterval(() => { void Stato.salva({ id: 'w' + window.__n++, type: 'appunto', updatedAt: 0, titolo: 'RESTO di UNO', testo: '' }); }, 60); window.__vecchia = 1; }"); d.wait_for_function('() => window.__n > 3')
+    s = Caso(b); s.uno_dentro(); d = s.apri(rete=False); d.evaluate("() => { " + LENTA % ms + " window.__n = 0; window.__t = setInterval(() => { void Stato.salva({ id: 'w' + window.__n++, type: 'appunto', updatedAt: 0, titolo: 'RESTO di UNO', testo: '' }); }, 60); window.__vecchia = 1; }"); d.wait_for_function('() => window.__n > 3')
     s.a.evaluate("() => { const v = Stato.svuotaLocale; window.__k = 0; Stato.svuotaLocale = function (f, ...a) { return v.call(this, __k++ ? () => true : () => false, ...a); }; Proteggi.cambio = async () => undefined; }")   # il primo no è forzato; poi si lascia passare, per guardare solo i residui
     t = '%s, finestra lenta %d ms' % ('esci e poi DUE' if esce else 'cambio diretto', ms)
     if esce: s.a.evaluate("() => { sessionStorage.chi = 'due'; void Privacy.svuotaAccount(() => true).then(() => Privacy.svuotaAccount(() => true, true)).then(() => { Drive.logout(); location.reload(); }); }"); s.a.wait_for_function("() => typeof Drive !== 'undefined' && window.__k === undefined && !!document.querySelector('.tabbar')", timeout=20000); s.pronta(s.a)   # 26/12: con `!window.__k` valeva anche la pagina vecchia (__k parte da 0), che si ricaricava durante la lettura
@@ -267,7 +267,7 @@ def rete_falsa(b):
 def residui_appunto(b):
     """La strada senza niente di forzato (D): nella seconda finestra un appunto scritto coi tasti e non ancora salvato. Si salva al blocco, quindi il primo no viene da sé. Restano finti il ritardo e i salvataggi in sottofondo."""
     for ms in (1000, 3000):
-        s = Caso(b); s.uno_dentro(); d = s.apri(); d.evaluate("() => { sessionStorage.senza = 1; window.__senzaRete = true; " + LENTA % ms + " window.__vecchia = 1; }"); crea(d, 'ap', 'RESTO appunto', 'appunto', testo=''); s.a.wait_for_function("() => !!Stato.prendi('ap')")
+        s = Caso(b); s.uno_dentro(); d = s.apri(rete=False); d.evaluate("() => { " + LENTA % ms + " window.__vecchia = 1; }"); crea(d, 'ap', 'RESTO appunto', 'appunto', testo=''); s.a.wait_for_function("() => !!Stato.prendi('ap')")
         s.a.evaluate('() => Drive.sincronizza(false)'); s.a.wait_for_function(FERMO, timeout=20000)
         s.a.evaluate("() => { sessionStorage.no = sessionStorage.si = 0; const v = Stato.svuotaLocale; Stato.svuotaLocale = async function (...a) { const r = await v.apply(this, a); sessionStorage[r ? 'si' : 'no']++; return r; }; }")
         d.evaluate("() => { apriAppunto(Stato.prendi('ap')); window.__n = 0; setInterval(() => { if (document.body.inert) void Stato.salva({ id: 'w' + window.__n++, type: 'appunto', updatedAt: 0, titolo: 'RESTO di UNO', testo: '' }); }, 60); }"); d.locator('.appunto-testo').click(); d.keyboard.type('scritto a mano')

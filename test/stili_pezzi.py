@@ -25,7 +25,10 @@ AVVIO = """() => { window.PROP = ['display', 'position', 'padding', 'margin', 'o
 METTI = """([fogli, dove]) => { document.querySelectorAll('style[data-altro]').forEach(x => x.remove()); if (!dove) return 0; const liscio = t => t.replace(/\\s+/g, ' ').trim(), ci = new Set([...document.querySelectorAll('style')].map(s => liscio(s.textContent))), primo = document.head.querySelector('style'); let n = 0;
   for (const [f, t] of fogli) if (!ci.has(liscio(t))) { const e = document.createElement('style'); e.dataset.altro = f; e.textContent = t; if (dove === 'dopo') document.head.append(e); else document.head.insertBefore(e, primo); n++; } return n; }"""
 ORDINE = """fogli => { const liscio = t => t.replace(/\\s+/g, ' ').trim(); return [...document.querySelectorAll('style')].map(s => fogli.find(f => liscio(f[1]) === liscio(s.textContent))?.[0]).filter(Boolean); }"""
-FERMA = """async () => { let u = '', f = 0; const t0 = performance.now(); while (f < 5) { if (performance.now() - t0 > 8000) throw new Error('la schermata non si ferma'); await new Promise(r => setTimeout(r, 50)); const x = location.hash + document.body.innerText.length + '|' + document.querySelectorAll('*').length; f = x === u && !document.querySelector('.scheletro') ? f + 1 : 0; u = x; } document.activeElement?.blur(); }"""
+# in «Dati e copie» lo spazio si misura dopo il disegno: «Misuro…» è una riga (pagina alta 529 px), la misura due (546), e solo allora arriva l'interruttore «Registrazioni su Drive». Con la CI lenta
+# la prima foto veniva prima e le altre dopo (02/01, run 53304558224): la misura è un dato finto fisso e FERMA aspetta che ogni riga abbia il suo comando
+SPAZIO = "navigator.storage.estimate = async () => ({ usage: 2e5, quota: 10.7e9 });"
+FERMA = """async () => { let u = '', f = 0; const t0 = performance.now(); while (f < 5) { if (performance.now() - t0 > 8000) throw new Error('la schermata non si ferma'); await new Promise(r => setTimeout(r, 50)); const x = location.hash + document.body.innerText.length + '|' + document.querySelectorAll('*').length; f = x === u && !document.querySelector('.scheletro') && [...document.querySelectorAll('.rm-im .widget-riga')].every(e => e.querySelector('input, button')) ? f + 1 : 0; u = x; } document.activeElement?.blur(); }"""
 SCALA = """() => { const v = P().giorni.flatMap(g => g.voci).find(x => !x.isRipassoFSRS); RamiPezzi.metti('studio', ['v|' + P().id + '|' + v.k]); UI.scheda = 'studio'; UI.studioVista = 'piano'; UI.pianoScorso = true; disegna(); }"""
 IMP = "() => { RamiPezzi.metti('altro', [%s]); vai('altro'); }"
 VISTE = [('scala', SCALA, '.rm-sc'), *[('Impostazioni' + (' › ' + x if x else ''), IMP % ("'%s'" % x if x else ''), '.rm-im') for x in ('', 'asp', 'dati', 'cal', 'studio', 'ai')],
@@ -37,7 +40,7 @@ def diff(a, b):
 with sync_playwright() as p:
     b = p.chromium.launch()
     def pagina(w, hh):
-        c = b.new_context(bypass_csp=True, viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', has_touch=True); chiudi_rete(c, forza=True)
+        c = b.new_context(bypass_csp=True, viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce', has_touch=True); chiudi_rete(c, forza=True); c.add_init_script(SPAZIO)
         g = c.new_page(); g.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); g.clock.set_fixed_time('2027-01-11T08:00:00+01:00'); g.goto(ruolo_url(BASE + 'index.html', 'ospite')); g.wait_for_selector('.tabbar')
         g.evaluate(CREA, ['BIO', 'Biologia', 4, 30, {}, 'ai-r1']); g.evaluate(AVVIO); g.evaluate("() => caricaChunk('rami.js', () => typeof Rami !== 'undefined')"); return g
     def apri(g, v): g.evaluate(v[1]); g.wait_for_selector('main ' + v[2]); g.evaluate(FERMA); return g.evaluate(FIRMA, TUTTO)
