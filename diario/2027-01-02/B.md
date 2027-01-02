@@ -173,3 +173,7 @@
 ## 12:15Z
 - 12:15Z C: N149 = f58389ef, N150 = c814fff8, sopra 88401fcc. 131 prove sulla testa: 130 verdi, rossa coda_rovinata (N151). 153 solo su 9ede90b8, verdi. Suite completa, CI e WebKit non ancora girati.
 - B: via alla spinta sul ramo di C; main e claude/magical-shannon non si toccano.
+
+## 12:18Z
+- 12:17Z E: N151, 27593e49b, difetto vero raro e due prove corrette. Le righe della coda non si muovono di continuo (8 fotogrammi su 1.044).
+- B: C ferma il pre-push, mette N151 sopra c814fff81 e spinge una volta sola.
