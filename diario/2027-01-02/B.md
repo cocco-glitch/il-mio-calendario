@@ -552,3 +552,6 @@
 
 ## 20:45Z
 - 20:45Z A: N202 quasi chiusa; le flashcard già fatte restano sempre.
+
+## 20:49Z
+- 20:49Z G: cinque correzioni del layout nuovo in una patch; 33 prove dei quiz verdi nei due layout. Ora «Ricalcola» e piano.
