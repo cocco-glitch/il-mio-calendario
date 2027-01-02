@@ -20,7 +20,7 @@ const Riepilogo = (() => {
       if (!m) { if (!e.deleted) c.nuovi++; continue; }
       const ue = e.updatedAt || 0, um = m.updatedAt || 0;
       // 22/12: ripassi e libri si uniscono (unisciRec): conta ciò che ne esce, se no un ripasso aggiunto risultava «saltato»
-      const u = modo === 'unisci' ? unisciRec(m, e) : e.type === 'statq' && m.type === 'statq' ? StatQC.unisci(m as StatQ, e as StatQ) : null;   // le risposte ai quiz si sommano in ogni modo
+      const u = modo === 'unisci' || e.type === 'statq' ? unisciRec(m, e) : null;   // le risposte ai quiz si sommano in ogni modo
       if (uguali(e, m) || modo !== 'unisci' && u && StatQC.uguali(u, m)) c.presenti++;
       else if (u && senzaData(u) !== senzaData(m)) c.aggiornati++;
       else if (modo === 'ripristina' || (modo === 'mancanti' ? !!m.deleted && !e.deleted : ue > um)) c.aggiornati++;

@@ -3,7 +3,8 @@
 // risposta, nessun doppione, nessuna risposta annullata che torna, ogni esito mandato alla scheda una volta sola («Fine» su più dispositivi, in rete), testo e domande proprie della stessa versione, copie uguali e ferme. Semi fissi: una storia rossa si ripete uguale. Uso: node test/unione_lezione.mjs [storie]
 import { readFileSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import ts from 'typescript';
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src'), m3 = readFileSync(join(SRC, '03-modello.ts'), 'utf8'), i = m3.indexOf('const UnioneLz = {');
-const UnioneLz = new Function(ts.transpile(m3.slice(i, m3.indexOf('\n};', i) + 3), { target: ts.ScriptTarget.ES2022 }) + '\nreturn UnioneLz;')();
+const q = m3.indexOf('const StatQC = {');   // 02/01: l'unione confronta con StatQC.magro, codice vero anche quello
+const UnioneLz = new Function(ts.transpile(m3.slice(q, m3.indexOf('\n};', q) + 3) + '\n' + m3.slice(i, m3.indexOf('\n};', i) + 3), { target: ts.ScriptTarget.ES2022 }) + '\nreturn UnioneLz;')();
 const N = Number(process.argv[2]) || 400, cp = x => JSON.parse(JSON.stringify(x)); let rossi = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : ' FAIL ') + m); if (!c) rossi++; };
 const caso = seme => () => { seme = (seme * 1664525 + 1013904223) >>> 0; return seme / 4294967296; };

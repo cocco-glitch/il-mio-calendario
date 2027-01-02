@@ -156,6 +156,7 @@ const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gca
  * Ci sono solo i campi che, rovinati, facevano cadere una schermata: misurati uno per uno (test/forma_dati.py), non immaginati.
  * Valore: espressione = testo che la rispetta (un numero, o una lista di numeri, diventa testo); '' = testo qualunque; 0 = numero; { '0!': … } = lista a posti fissi; [x] = lista di x; [] = lista di liste; {…} = oggetto.
  * Nome: «campo!» = senza, l'elemento non si può usare; «campo+» = se manca o è sbagliato riparte vuoto; «campo» = se è sbagliato si ignora;
+ * «*» = ogni campo dell'oggetto, qualunque nome abbia («*+»: chi è sbagliato riparte vuoto);
  * «lista?» = la sostanza del record: se manca è vuota, se nessun elemento si salva il record va da parte.
  * Un elemento inservibile (una voce senza chiave) si toglie dalla lista e il resto si vede. La pulizia vale per la VISTA: vedi ORIGINE.
  */
@@ -167,7 +168,7 @@ const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^([DWMY]|DAILY|WEEKLY|MONTHLY|YEARLY)$/i, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_], sp: [0] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
-  statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
+  statq: { 'sk+': '', confidenceLog: [{}], c: { '*+': { n: 0, ok: 0, xn: 0, xok: 0 } }, vc: { '*': { '0!': 0 } }, tl: 0, neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
   lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
@@ -221,13 +222,13 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
     return b.length < l.length ? sostanza && !b.length ? NO_ : b : l.every((x, i) => x === v[i]) ? v : l;
   }
   if (!eOggetto(v) && !(Array.isArray(v) && '0!' in f)) return NO_;
-  const o = v as Record<string, unknown>;
-  for (const k in f) {
-    const s = k.slice(-1), c = /[!+?]/.test(s) ? k.slice(0, -1) : k, y = o[c] ?? (s === '?' ? [] : undefined), serve = s === '!' || s === '?', x = y === undefined ? serve || s === '+' ? NO_ : o[c] : inForma(y, f[k], scrivi, s === '?');
+  const o = v as Record<string, unknown>, g = Object.keys(f)[0] || '', h = g[0] === '*' ? Object.fromEntries(Object.keys(o).map(k => [k + g.slice(1), f[g]])) : f;
+  for (const k in h) {
+    const s = k.slice(-1), c = /[!+?]/.test(s) ? k.slice(0, -1) : k, y = o[c] ?? (s === '?' ? [] : undefined), serve = s === '!' || s === '?', x = y === undefined ? serve || s === '+' ? NO_ : o[c] : inForma(y, h[k], scrivi, s === '?');
     if (x === o[c]) continue;
     if (x === NO_ && serve) { colpa = c; return NO_; }
     tocca = true; if (x === NO_ && y !== undefined) { perso = c; persi++; }
-    if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = f[k] === '' ? '' : Array.isArray(f[k]) ? [] : inForma({}, f[k], true); else delete o[c];
+    if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = h[k] === '' ? '' : Array.isArray(h[k]) ? [] : inForma({}, h[k], true); else delete o[c];
   }
   return v;
 }
@@ -275,6 +276,7 @@ function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
   if (eOggetto(q) && r.type === 'evento' && typeof q.freq === 'string' && q.freq) q.freq = q.freq[0].toUpperCase();
   if (f) inForma(r, f, true);
   if (r.type === 'mappa') staccata(r, true);
+  if (tocca && r.type === 'statq') StatQC.sana(r as StatQ);
   return r;
 }
 const Stato = (() => {
@@ -741,34 +743,33 @@ const Stato = (() => {
       const ora = Date.now(), limite = sync ? 0 : ora + 86400000;   // U-045: in un file importato una data oltre domani torna adesso. Nella sync no (24/12): rifatta a ogni lettura, la versione vecchia vinceva sempre su chi l'aveva corretta
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && modo !== 'ripristina' && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»; quella del ripristino la fa chi lo chiede (07-backup.ts)
-      for (const x of esterni) {
+      // 02/01/2027 (D): un record che non si riesce a unire non ferma gli altri (prima la sincronizzazione si fermava lì per sempre). Per quello «vince l'ultimo» (`secco`), chi perde va nel cestino locale e il tipo nel Registro
+      const uno = (x: Rec, secco = false): void => {
         const y = (x as Rec | null)?.type === 'parte' ? x.da as Rec : x;   // da un'altra scheda, o da un file di backup
         let e = riparaRec(y, limite);
-        if (!e) { opaco(y); continue; }
-        if (guasti.get(e.id) === e.updatedAt) continue;   // Drive riporta la versione appena messa da parte
+        if (!e) { opaco(y); return; }
+        if (guasti.get(e.id) === e.updatedAt) return;   // Drive riporta la versione appena messa da parte
         const g = guasti.has(e.id) && e.updatedAt > guasti.get(e.id)! ? opachi.get(e.id) : null;   // cambiato o eliminato altrove: quella da parte ha finito, passa nel cestino
         if (g) { guasti.delete(g.id); opachi.delete(g.id); void CopieLocali.cestino([g], true).then(ok => ok ? DB.rimuovi(['parte:' + g.id]) : undefined).catch(() => 0); }
         ignorato(e);
-        if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
-        const mio = rec.get(e.id); if (mio && e.type === 'pacchetto') piani.set(e.id, mio);
-        if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && JSON.stringify(mio) === JSON.stringify(e)) continue;   // quasi tutti, a ogni lettura intera
-        // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
-        const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
-        if (m) { const r = StatQC.riparti(m, e); if (!StatQC.uguali(r, mio!)) { rec.set(e.id, r); cambiati.push(r); ver++; } continue; }
+        if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) return;   // v0.17: lapidi vecchie già ripulite
+        const mio = rec.get(e.id), fondi = modo === 'unisci' && !secco; if (mio && e.type === 'pacchetto') piani.set(e.id, mio);
+        if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && JSON.stringify(mio) === JSON.stringify(e)) return;   // quasi tutti, a ogni lettura intera
+        // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo), in ogni modo
+        const um = fondi || e.type === 'statq' && !secco ? fondiRec(mio, e) : null;
         // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
         if (modo === 'unisci' && mio && e.type === 'memoria' && !e.deleted !== !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc)) spostate.push(copiaRec(mio.deleted ? e : mio) as Memoria);   // 24/12: forse la carta ha cambiato id (Carte.ricuci)
-        const um = modo === 'unisci' ? unisciRec(mio, e) : null;
         if (um && e.type === 'appunto' && !um.deleted) {   // 23/12 (C4-3): lo stesso testo scritto su due dispositivi: quello che non resta diventa un appunto a parte
           const l = altre(um as Appunto, UnioneParti.copia(mio as Appunto, e as Appunto)); cambiati.push(...l);
           if (l.some(x => !x.deleted) && typeof avviso === 'function') avviso('«' + (mio as Appunto).titolo.slice(0, 40) + '» era cambiato su due dispositivi. Ho tenuto tutto: l’altra versione è negli Appunti.', 10000);
         }
-        if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
+        if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } return; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
-        if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {
+        if (fondi && mio && e.type === 'lezione' && mio.type === 'lezione') {
           const nuovo = (e.updatedAt === mio.updatedAt ? StatQC.scelta(mio, e) : (e.updatedAt || 0) > (mio.updatedAt || 0) && e) === e, u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
           const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || (nuovo ? e : mio)) as Rec, e) : mio;
-          if (r !== mio) { rec.set(e.id, r); cambiati.push(r); ver++; continue; }
+          if (r !== mio) { rec.set(e.id, r); cambiati.push(r); ver++; return; }
         }
         // 23/12: stessa data, contenuto diverso. Capita a due dispositivi indietro con l'orologio (tutti e due scrivono «ricevuta + 1»): ognuno teneva il suo per sempre.
         // Vince la stessa copia ovunque: quella non eliminata, poi un ordine fisso. Se è quella di qui prende +1 (riparti), se no non ripartirebbe
@@ -778,8 +779,9 @@ const Stato = (() => {
             const r = StatQC.riparti(w, e), o = ORIGINE.get(w); if (o) ORIGINE.set(r, o); rec.set(e.id, r); cambiati.push(r); ver++;
             if (!via.deleted) coperte.push(copiaRec(intero(via)));   // qui resta una copia intera: la correzione dell'altra si ritrova nel cestino
           }
-          continue;
+          return;
         }
+        if (secco && mio && senzaData(mio) !== senzaData(e)) { const p = e.updatedAt > mio.updatedAt ? mio : e; if (!p.deleted) coperte.push(copiaRec(intero(p))); }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
@@ -789,6 +791,10 @@ const Stato = (() => {
         // 24/12: una versione datata oltre domani vince su una con la data giusta, e può coprire una correzione vera (due copie già diverse): quella resta nel cestino. Solo se qui è cambiata dopo l'ultimo invio (D): se no è la versione da cui l'altro è partito, e «Ripristina tutto» la rimetterebbe sopra la nuova. Un piano no: le spunte le riporta PianiAI.dopoUnione
         if (sync && mio && !mio.deleted && (e as Rec & { contenuto?: { tipo?: string } }).contenuto?.tipo !== 'piano' && e.updatedAt > ora + 864e5 && mio.updatedAt <= ora + 864e5 && mio.updatedAt > (inviato ??= typeof Drive === 'undefined' ? 0 : Drive.ultimoInvio()) && senzaData(mio) !== senzaData(e)) coperte.push(copiaRec(intero(mio)));
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
+      };
+      for (const x of esterni) try { uno(x); } catch (e) {
+        Registro.errore('sync', Object.assign(new Error('unione non riuscita: ' + x?.type), { stack: (e as Error).stack }), 'avviso');
+        try { uno(x, true); } catch (_) { opaco(x); }
       }
       if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
@@ -873,8 +879,13 @@ const StatQC = {
   date(r: any): number { return Object.values<any>(StatQC.conti(r)).reduce((n, y) => n + (y.n || 0), 0); },
   /** Il voto della risposta data all'istante `ts` è cambiato (null = annullata): resta scritto, così vale anche dopo l'unione con una copia che ha ancora quello vecchio. */
   corretta(r: any, ts: string, ok: boolean | null): void { const v = { ...r.vc, [ts]: [(r.vc?.[ts]?.[0] || 0) + 1, ok] }; r.vc = Object.fromEntries(Object.keys(v).sort().slice(-30).map(k => [k, v[k]])); },
+  /** 02/01: il conto di un dispositivo è rovinato: vale ciò che manca al totale, così l'unione con una copia sana (il massimo) non conta due volte. Solo se è uno: con due non si sa a chi tocca. */
+  sana(r: StatQ): void {
+    const c = r.c || {}, g = Object.keys(c).filter(k => c[k].n === undefined), t = { ...r }; if (g.length !== 1) return;
+    StatQC.ricalcola(t); c[g[0]] = { n: Math.max(0, (r.n || 0) - t.n), ok: Math.max(0, (r.ok || 0) - t.ok), xn: 0, xok: 0 };
+  },
   conti(r: any): Record<string, ContoQ> { if (!r.c) r.c = { legacy: { n: r.n || 0, ok: r.ok || 0, xn: 0, xok: 0 } }; return r.c; },
-  mio(r: any, dev: string): ContoQ { const c = StatQC.conti(r); return c[dev] || (c[dev] = { n: 0, ok: 0, xn: 0, xok: 0 }); },
+  mio(r: any, dev: string): ContoQ { const c = StatQC.conti(r); return c[dev] = Object.assign({ n: 0, ok: 0, xn: 0, xok: 0 }, c[dev]); },
   ricalcola(r: any): void {
     let n = 0, ok = 0; for (const k in r.c || {}) { const x = r.c[k]; n += (x.n || 0) - (x.xn || 0); ok += (x.ok || 0) - (x.xok || 0); }
     r.n = Math.max(0, n); r.ok = Math.max(0, Math.min(ok, r.n));
@@ -883,6 +894,13 @@ const StatQC = {
   uguali(a: any, b: any): boolean { return a === b || JSON.stringify(StatQC.canon(a)) === JSON.stringify(StatQC.canon(b)); },
   /** Fra due copie con la stessa data, la stessa ovunque: quella non eliminata, poi un ordine fisso che non dipende dall'ordine dei campi né dall'account. null = stesso contenuto. */
   scelta<T extends Rec>(a: T, b: T): T | null { const v = (r: Rec) => (r.deleted ? '0' : '1') + JSON.stringify(StatQC.canon({ ...r, acc: 0 })), x = v(a), y = v(b); return x === y ? null : x > y ? a : b; },
+  /** 02/01 (D): com'è un record per chi lo legge: un campo vuoto o nullo vale come uno che manca, perché la porta (riparaRec) e le unioni li aggiungono. Lo zero no: «risposta 0» è la prima opzione, non «nessuna risposta». */
+  magro: (r: unknown): string => JSON.stringify(r, (_, x) => x === null || x === '' ? undefined : typeof x !== 'object' ? x : !Object.keys(x).length ? undefined : Array.isArray(x) ? x : Object.fromEntries(Object.entries(x).sort((a, b) => a[0] < b[0] ? -1 : 1))),
+  /** Due copie che dicono la stessa cosa: resta la più recente, con la SUA data. Prima l'unione la alzava di 1 ms, e chi eliminava con l'orologio indietro perdeva: il libro tornava. null = sono diverse.
+   *  Nelle impostazioni no: lì un campo vuoto non vale come uno che manca. */
+  stesse<T extends Rec>(a: T & { acc?: string }, b: T & { acc?: string }): T | null {
+    return a.type === 'impostazioni' || a.acc && b.acc && a.acc !== b.acc || StatQC.magro({ ...a, updatedAt: 0, acc: 0 }) !== StatQC.magro({ ...b, updatedAt: 0, acc: 0 }) ? null : b.updatedAt === a.updatedAt ? StatQC.scelta(a, b) || a : b.updatedAt > a.updatedAt ? b : a;
+  },
   /** 22/12: r = ciò che esce dall'unione, b = la copia arrivata. Se r è diverso ma non più nuovo di b (due dispositivi sincronizzati nello stesso momento:
    *  il secondo ha coperto il file del primo), +1 ms: se no la modifica restava solo qui finché non si salvava altro. */
   riparti<T extends Rec>(r: T, b: Rec): T { return (r.updatedAt || 0) > (b.updatedAt || 0) || StatQC.uguali(r, b) ? r : { ...r, updatedAt: (b.updatedAt || 0) + 1 }; },
@@ -1005,7 +1023,7 @@ const UnioneLz = {
     const base = !stessa && UnioneLz.scritte(sa) > UnioneLz.scritte(sv) ? sa : sv, altra = new Map<string, SchermataLezione>();   // divisione diversa: si tiene quella più scritta
     for (const s of base === sv ? sa : sv) if (!altra.has(k(s))) altra.set(k(s), s);
     const sch = base.map((s, i) => { const o = stessa ? sa[i] : altra.get(k(s)); return !o ? s : base === sv ? UnioneLz.schermata(s, o) : UnioneLz.schermata(o, s); });
-    if (JSON.stringify(sch) === JSON.stringify(sv)) return null;
+    if (StatQC.magro(sch) === StatQC.magro(sv)) return null;
     const r = { ...v, schermate: sch };
     if (!(Number(v.pos) < sch.length) || base !== sv) r.pos = base === sv ? 0 : Math.min(Number(a.pos) || 0, sch.length - 1);
     return r;

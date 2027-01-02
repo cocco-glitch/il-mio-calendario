@@ -37,7 +37,10 @@ with sync_playwright() as p:
         d.body = JSON.stringify(j); d.modifiedTime = new Date().toISOString(); d.version = String(Date.now());
         const lapide = { id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 300000, deleted: true, acc: 'cocco.haloa@gmail.com', contenuto: { ...c, titolo: 'eliminato' } };
         const id = 'c' + S.next++; S.files[id] = { id, name: 'claude.' + k + '.p1.json', parents: [cart], mimeType: 'application/json', modifiedTime: new Date().toISOString(),
-          body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [lapide] }) }; }""")
+          body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [lapide] }) };
+        // 02/01: due invii di Claude con la stessa statistica, e nel primo un conto nullo: unirli così come sono cade. Prima restava il secondo e le risposte del primo sparivano in silenzio
+        [['inv1', 2, { legacy: null, A: { n: 2, ok: 1, xn: 0, xok: 0 } }, 120000], ['inv2', 1, { B: { n: 1, ok: 1, xn: 0, xok: 0 } }, 60000]].forEach(([k, n, c, fa]) => { const id = 'c' + S.next++; S.files[id] = { id, name: 'claude.' + k + '.p1.json', parents: [cart], mimeType: 'application/json', modifiedTime: new Date().toISOString(),
+          body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [{ id: 'sq-due', type: 'statq', sk: 'S-1', ultima: '', esito: true, n, ok: 1, c, updatedAt: Date.now() - fa, acc: 'cocco.haloa@gmail.com' }] }) }; }); }""")
     # 3. la PWA si riapre (stesso dispositivo, stessa memoria): migrazioni all'avvio, prima sync, unione delle serie di Claude
     pg.reload(); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
@@ -45,6 +48,8 @@ with sync_playwright() as p:
     pg.wait_for_function("() => { const r = Stato.rec.get('pk-ai-t'); return Drive.primaFatta && !!r && (!!r.deleted || !/2027-01-11/.test(r.contenuto.titolo)); }", timeout=15000)
     r = pg.evaluate("() => { const r = Stato.rec.get('pk-ai-t'); return { del: !!r.deleted, titolo: r.contenuto && r.contenuto.titolo, quando: Date.now() - r.updatedAt }; }")
     ok(r['del'], 'piano eliminato nell\'artefatto: la PWA non lo fa rinascere con una scrittura automatica (%s)' % r)
+    r = pg.evaluate("() => { const q = Stato.rec.get('sq-due'); return q && [q.n, q.ok]; }")
+    ok(r == [3, 2], 'due invii con la stessa statistica, uno rovinato: restano le risposte di tutti e due (%s)' % r)
     ctx.close()
     # 2. v-b: Google concede solo drive.file (consenso granulare su iPad): la PWA lo sa dal token e in Altro › Dati e backup chiede la lettura
     ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
