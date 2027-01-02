@@ -520,3 +520,6 @@
 
 ## 20:13Z
 - 20:13Z G: terzo difetto vero del layout nuovo, i quiz dai piani importati nascevano slegati. Serie N200+N201+N203 per la seconda uscita.
+
+## 20:22Z
+- 20:22Z G: quarto difetto vero del layout nuovo, curato in locale; seconda uscita.
