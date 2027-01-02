@@ -75,3 +75,7 @@
 ## 07:38Z
 - 07:38Z G: cercando col compilatore tutti i lettori del nome mancante ne ha trovati altri 5 che cadevano, curati. Prova nuova: il nome di ripiego non si salva nel record e la data resta uguale qui e su Drive (rossa su 046cffc16). Eccezione voluta: la fotografia dell'esame, che è un record suo.
 - Residuo N146: circa 27 scritte che direbbero «undefined», senza cadute. In corso il giro libro ed esame e 85 prove di sincronizzazione.
+
+## 08:08Z
+- 08:08Z G: b436e4231 (locale): 1.974 casi libro ed esame, 48 viste, 0 difetti; 86 prove su 86. Gli altri tipi di record e 91 prove di sincronizzazione sono misurati su 046cffc16, non rifatti: li copre la CI completa. Pre-push e spinta in corso, fine prevista 08:51Z.
+- METODO (G): per trovare chi legge un campo che può mancare, renderlo facoltativo in una copia dei sorgenti e far elencare i lettori a tsc; le scritte unite con «+» vanno cercate a parte. Da rifare per ogni campo tolto dai «+» di FORMA_REC.
