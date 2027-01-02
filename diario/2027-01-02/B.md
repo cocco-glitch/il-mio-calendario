@@ -394,3 +394,7 @@
 
 ## 17:06Z
 - 17:06Z F: 1f416777 (mattina dell'esame con nome e ora), 2e96fecb (sicurezza chiesta prima). Ora N178 e N182.
+
+## 17:08Z
+- 17:08Z A: 45228f39; nel suo caso il riposo portava il piano da 95 a 10 attività, ora 95. Aspetta E per la testa unica.
+- B: scostamento accettato per dopoQuiz (N192); D rilegge le quattro prove cambiate.

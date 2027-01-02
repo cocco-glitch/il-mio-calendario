@@ -6,6 +6,7 @@
 - «Ricalcola», N158 (A): «Ci sta tutto quello che hai scelto.» (se ci sono argomenti esclusi a mano) · «Com'è in ogni piano» (piani con tagli diversi)
 - Guida, N158 (A): «…e quello del piano è già scelto: toccalo per toglierlo.»
 - Quiz, N185 (B): «Negli ultimi due giorni sbagli più del solito: forse serve una pausa. Il piano resta com'è.» (al massimo una volta al giorno)
+- NOVITÀ, N185 (A): «Dopo molti errori nei quiz il piano non si alleggerisce più da solo con la «Personalizzata» o l'esame entro 14 giorni: ti avvisa.» Guida: «senza riposo automatico».
 - «Ripianifica i ritardi», N165 (A, candidata alla seconda uscita): «I ripassi non si spostano: falli appena puoi.» · «In altri piani: 2 attività in ritardo.»
 - Quiz, N171 (F, seconda uscita): «Prima di rispondere: quanto sei sicuro?»
 - Home, N173 (F, seconda uscita): «1 impegno» al posto di «Libero», col primo impegno e la sua ora; il giorno dell'esame nome e ora.
