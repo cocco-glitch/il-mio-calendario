@@ -441,3 +441,7 @@
 
 ## 18:26Z
 - 18:25Z E: 255 verdi su 256, la rossa era un errore nella guida, corretto. La patch passa ad A; un solo pre-push per la testa urgente.
+
+## 18:30Z
+- 18:30Z E: 9ccb21c7 in un pacco git verificato (15 file), ad A. B: una sola riga NOVITÀ per le tre correzioni urgenti.
+- CONSTRAINTS.md cambia: la copia su Drive si aggiorna di giorno, dopo l'uscita.
