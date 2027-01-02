@@ -494,3 +494,6 @@
 ## 19:27Z
 - 19:26Z E: N197.a e N197.d finite, 116 prove vicine su 116; spedite a C.
 - B: seconda uscita = N197, serie di F, N165, N200; N196 da solo dopo.
+
+## 19:42Z
+- 19:42Z G: niente più ridisegni dietro la lezione mentre la voce parla, nei due layout; «Scrivi» di Wind nella lezione apriva la pagina sbagliata (N201).
