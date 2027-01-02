@@ -514,3 +514,6 @@
 ## 20:02Z
 - 20:02Z G: solo 3 prove su 284 segnalavano difetti veri del layout nuovo, già curati (N200, N201).
 - B: app.js a 304,75 KB per N196.
+
+## 20:11Z
+- 20:11Z D: piano mai svuotato in 42 casi su 42, ripassi mai aggiunti in 18 su 18. K3 non rispettata alla lettera l'8-9/01 (N202). Sì o no previsto alle 21:00Z.
