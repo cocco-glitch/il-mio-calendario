@@ -384,3 +384,6 @@
 ## 16:51Z
 - 16:51Z C: 23 falle, 1 P1 già nota (N185), 7 P2; voti da 4 (piano) a 9 (calendario, dati, aspetto). Nuove N187-N191.
 - B: rapporto intero chiesto a C; patch di sole prove ad A entro le 18:30Z.
+
+## 16:53Z
+- 16:53Z C: due righe di sole prove, passate ad A.
