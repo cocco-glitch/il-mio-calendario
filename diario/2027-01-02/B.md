@@ -413,3 +413,7 @@
 ## 17:51Z
 - 17:51Z G: memoria dell'app dentro Claude che può svuotarsi alla chiusura, e rete di sicurezza che spegne dopo due chiusure in fretta. Cura approvata da B.
 - B: N197 a D, che cos'altro si perderebbe per la stessa causa.
+
+## 17:53Z
+- 17:53Z C: regola unica per FATTO e SO, 22 casi su 22; cinque difetti dei conti di «Ricalcola» (N198, P3).
+- B: barra nello schizzo unico di G; tre domande per l'utente domattina.
