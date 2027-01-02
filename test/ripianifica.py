@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Ripianifica.inRitardo().length") == 0, 'confermato: nessuno step in ritardo')
     ok('Fis 2.2' in json.dumps(pg.evaluate("Studio.vociDelGiorno(daDt('2026-11-15')).map(x => Studio.etichetta(x.v.k))")), 'Fis 2.2 ora il 15/11')
     ok(pg.evaluate("Studio.fatta(Studio.schedeDi(Studio.trovaSotto('C2.2').sub)[0].id)"), 'progressi intatti')
-    pg.locator('#avvisi >> text=Spostati').first.dispatch_event('click'); pg.wait_for_timeout(200)
+    pg.locator('#avvisi .avviso', has_text='Spostati').first.locator('button.avviso-azione', has_text='Annulla').dispatch_event('click'); pg.wait_for_timeout(200)
     ok(len(pg.evaluate("Ripianifica.inRitardo()")) == 5, 'annullato: di nuovo 5 in ritardo')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

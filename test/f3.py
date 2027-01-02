@@ -51,7 +51,7 @@ with sync_playwright() as p:
     ok('Salvato 75% (12/16)' in t and 'Trabocchetto' in t and pg.locator('#avvisi .avviso', has_text='Salvato 75%').locator('button.avviso-azione', has_text='Annulla').count() == 1, 'avviso con il pulsante «Annulla» (U-067): %s' % t.replace('\n', ' '))
 
     # 2) Annulla → tutto come prima (anche la memoria)
-    pg.locator('#avvisi >> text=Salvato').first.dispatch_event('click'); pg.wait_for_timeout(300)
+    pg.locator('#avvisi .avviso', has_text='Salvato').first.locator('button.avviso-azione', has_text='Annulla').dispatch_event('click'); pg.wait_for_timeout(300)
     pr = pg.evaluate("Studio.prog('%s')" % ultima)
     ok(not pr or not pr.get('fatta'), 'annullato: scheda di nuovo da fare')
     ok(not pg.evaluate("Ripassi.mem('C2.1')"), 'annullato: niente memoria del sotto-step')

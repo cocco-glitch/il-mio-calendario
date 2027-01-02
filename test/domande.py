@@ -48,7 +48,7 @@ with sync_playwright() as p:
     fq.locator('#rr').click(); pg.wait_for_timeout(400)
     d = D()
     ok(d['Quanto vale '] == (2, 1, 'giusta') and d["Che cos'è la"] == (1, 1, 'giusta'), 'rifai gli errori: Q1 ora giusta, Q2 non ricontata %s' % d)
-    pg.locator('#avvisi .avviso').last.dispatch_event('click'); pg.wait_for_timeout(200)
+    pg.locator('#avvisi .avviso').last.locator('button.avviso-azione', has_text='Annulla').dispatch_event('click'); pg.wait_for_timeout(200)
     ok(D()['Quanto vale '] == (2, 0, 'sbagliata'), 'annulla: Q1 torna sbagliata')
     # Interfaccia: Studio → Errori
     pg.evaluate("document.getElementById('q').remove(); UI.studioVista = 'errori'; vai('studio')"); pg.wait_for_selector('text=Domande sbagliate')
