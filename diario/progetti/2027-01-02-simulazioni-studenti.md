@@ -45,4 +45,11 @@ Dalla prova generale di D (N154, parziale, 16:12Z): 3 storie casuali, 9 giorni, 
 - Esame sempre l'11 alle 11:00, mezzanotte compresa.
 - Simulazione chiusa a metà: riprende con le stesse risposte e il tempo giusto.
 - 0 errori di pagina; «Annulla» dopo «Ricalcola» rimette piano e scelta (3 su 3).
+
+Dal banco di E sul motore di Safari (WebKitGTK, 360 e 1180 px, simulazione e quiz a tempo, 16:24Z):
+- 0 risposte perse in tutti i casi, tranne il doppio tocco (N157): 27 domande in 12 minuti veri, orologio entro 1 secondo, voto giusto.
+- App in secondo piano, chiusa, ricaricata: stessa scadenza, riprende al punto. Scaduta mentre è nascosta: si consegna da sola, una volta.
+- Server spento prima della consegna: salvata.
+- Limiti: non è Safari su iPad; app uccisa entro 10 millesimi di secondo dal tocco: risposta a rischio, da 20 in su è salva.
+
 Perché conservarli: sono la parte che non si vede e che, se si rompe, costa più di tutte. Ogni cura nuova si prova anche contro questi.

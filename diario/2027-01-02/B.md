@@ -328,3 +328,7 @@
 
 ## 16:21Z
 - 16:21Z F: ritira due numeri (domani e lunedì erano già vuoti; 23 contro 43 confrontava conti diversi). Resta la contraddizione fra «Ci sta tutto», «Restano 25 min» e anteprima. B: P2, d'accordo.
+
+## 16:24Z
+- 16:24Z E: N157 15a86cce, da 10 persi su 10 a 0; WebKit 0 su 8. Quiz e simulazione a tempo in WebKit: 0 risposte perse oltre al doppio tocco. N151.c pronta, aspetta l'11/01.
+- B: via alla spinta sul ramo di E dopo le 351 prove; niente online stanotte.
