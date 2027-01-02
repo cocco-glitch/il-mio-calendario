@@ -466,3 +466,6 @@
 - 18:46Z A: 65 prove vicine su 67; le 2 rosse erano una macchina carica (da sola verde) e un difetto della prova altro_account, già su main e corretto. 24 piani senza taglio identici su 24.
 - PER D, pretese cambiate. A: tagli_misti, u187_deload 8, piano_carte_lontane, piano_blindato N10, altro_account e svuota_account (solo attese), ricalcola_anteprima. E, annullano dal pulsante: assistente, domande, f3, piano_vita, quiz_voto, ripianifica, sessione_ripresa_quiz, v065_ecosistema. Nuova: annulla_doppio.
 - Tetti: app.js 304,25, aiuti.js 12,9, ricalcola.js 9,85 KB.
+
+## 18:56Z
+- 18:55Z C: avvisi per foto, registrazioni, PDF e salvataggio assente; 25 controlli rossi prima, verdi dopo. C unirà anche la cura di E.
