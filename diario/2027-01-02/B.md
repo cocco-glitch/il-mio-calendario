@@ -7,3 +7,6 @@
 
 ## 01:06Z
 - 01:05Z e4c8bf4c verde, D sì. G unisce anche i dati rovinati, NOVITÀ e guida: una testa sola.
+
+## 02:48Z
+- 02:50Z B: l'attesa della versione unica era scaduta dopo 2 ore, rimessa. G: giro intero 16.814 casi, 0 difetti; prima spinta bloccata dal pre-push (3 prove Node senza la vera norm(), app identica), corretta; seconda spinta in corso dalle 02:42Z. D controlli che le tre prove non abbiano perso verifiche.
