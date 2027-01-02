@@ -523,3 +523,7 @@
 
 ## 20:22Z
 - 20:22Z G: quarto difetto vero del layout nuovo, curato in locale; seconda uscita.
+
+## 20:28Z
+- 20:28Z D: quiz mai annullati su 200 doppi tocchi; l'8-9/01 attività tolte 58 contro 126 di oggi, ma non sempre nominate (N202, ad A).
+- B: non blocca; le tre mancanze vanno dette all'utente nella richiesta di approvazione.
