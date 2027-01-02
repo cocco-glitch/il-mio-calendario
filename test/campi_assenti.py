@@ -5,7 +5,7 @@ Qui ogni campo curato per N136 manca, oppure è del tipo sbagliato, e la sincron
 - una modifica e un'eliminazione arrivano all'altro dispositivo, e il campo che non si legge resta com'era arrivato.
 Uso: python3 test/campi_assenti.py"""
 import datetime
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError
 from comune import servi
 from drive_finto import Drive, dispositivo, sync, a_mano
 srv, base = servi(); err = []; T = [0]; ORA = datetime.datetime(2026, 12, 24, 10, tzinfo=datetime.timezone.utc)
@@ -55,10 +55,13 @@ with sync_playwright() as p:
     d = Drive(); x = dispositivo(b, base, d); a_mano(x); ora(x, 0)
     x.evaluate("""async () => { localStorage.setItem('imc-rami', '1'); const g = ymd(new Date()); for (const r of [{ id: 'es-x', type: 'esame', data: g }, { id: 'lib-1', type: 'libro', pdf: [{ id: 'f1', nome: 'a.pdf', pagine: 9 }] }, { id: 'lib-2', type: 'libro', nome: 'Zoologia', pdf: [{ id: 'f2', nome: 'b.pdf', pagine: 9 }] }]) await Stato.salva({ ...r, updatedAt: 0 }); await Stato.scritto(); }""")
     x.reload(); x.wait_for_selector('.tabbar'); a_mano(x); ora(x, 0); giro(x); prima = {i: d.record().get(i) for i in ('es-x', 'lib-1')}; visto = {}
-    def guarda(k): x.wait_for_timeout(900); visto[k] = x.inner_text('main')
-    for s in ('oggi', 'cal', 'biblioteca'): x.evaluate("s => { vai(s); }", s); guarda(s)
-    x.get_by_text('Senza cartella').first.click(); guarda('biblioteca')   # è qui che i libri si mettono in ordine di nome
-    x.evaluate("() => { vaiStudio('esami'); }"); guarda('esami')
+    def guarda(k, c):   # aspetta che la schermata sia disegnata; se non arriva, il caso qui sotto è rosso
+        try: x.wait_for_function("c => document.querySelector('main')?.innerText.includes(c)", arg=c, timeout=8000)
+        except TimeoutError: err.append('%s: «%s» non arriva' % (k, c))
+        visto[k] = x.inner_text('main')
+    for s, c in (('oggi', 'Inizia in 3 passi'), ('cal', 'Come sei messo'), ('biblioteca', 'Senza cartella')): x.evaluate("s => { vai(s); }", s); guarda(s, c)
+    x.get_by_text('Senza cartella').first.click(); guarda('biblioteca', 'In ordine di nome')   # è qui che i libri si mettono in ordine di nome
+    x.evaluate("() => { vaiStudio('esami'); }"); guarda('esami', 'Aggiungi esame')
     visto['scelta'] = x.evaluate("() => { const l = libriScelta({ serve: 'pdf' }); return l.map(nomiLibri(l)).sort().join(); }"); visto['cerca'] = x.evaluate("() => JSON.stringify(Biblioteca.elenco(Biblioteca.libri(), 'a.pdf'))")
     ok('undefined' not in ' '.join(visto.values()) and 'Zoologia' in visto['biblioteca'] and 'Senza nome' in visto['biblioteca'] and visto['scelta'] == 'Senza nome,Zoologia' and '"titolo":"Senza nome"' in visto['cerca'] and x.evaluate("() => esamiNoti().find(e => e.id === 'es-x').nome") == 'Esame' and not x.errori,
        'un esame e un libro senza nome: %s si aprono, si chiamano «Esame» e «Senza nome», nessuno dice «undefined» (%s) %s' % (', '.join(visto), visto['scelta'], x.errori[:2]))
