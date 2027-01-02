@@ -445,3 +445,6 @@
 ## 18:30Z
 - 18:30Z E: 9ccb21c7 in un pacco git verificato (15 file), ad A. B: una sola riga NOVITÀ per le tre correzioni urgenti.
 - CONSTRAINTS.md cambia: la copia su Drive si aggiorna di giorno, dopo l'uscita.
+
+## 18:32Z
+- 18:32Z A: N157 + N158 + N164 a) + N185 + prove di C unite; app.js 311.384 B, aiuti.js 13.136 B. Prove vicine, poi pre-push completo (circa 65-75 minuti), spinta attesa verso le 20:10Z.
