@@ -21,7 +21,7 @@ function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 /** Sandbox con il cervello vero; `ls` = localStorage finto (imc-quiz-finestra), `lezioni` = righe di MemoriaIA. */
 function cervello(ls = {}, lezioni = []) {
   const cq = leggi('07-creaquiz.ts'), riga = re => (cq.match(re) || [''])[0];
-  const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + ' const LV = []; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => \'\', fontiDi: () => [] }; })() };';
+  const interni = (leggi('01-util.ts').match(/^function norm\(.*$/m) || [''])[0] + '\nconst CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + ' const LV = []; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => \'\', fontiDi: () => [] }; })() };';
   const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { perRevisori: typeof perRevisori !== "undefined" ? perRevisori : (f, c, p) => p, msgGenera };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
   vero(cv.includes('globalThis.__cq'), 'aggancio delle funzioni interne');
   const js = [leggi('01-json.ts'), interni, leggi('07-rimandi.ts'), leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), leggi('su-richiesta/07-unita.ts'), leggi('su-richiesta/07-problemi.ts'), leggi('su-richiesta/07-giudizioquiz.ts'), cv].map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
