@@ -3,7 +3,7 @@
 una richiesta: prima(metodo, percorso, corpo) → None oppure (stato, testo)."""
 import datetime, json, re
 from urllib.parse import urlparse, parse_qs
-MAIL = 'cocco.haloa@gmail.com'   # account di prova già usato da test/sync.py
+from comune import PROPRIETARIO as MAIL   # account inventato (N149)
 GIS = """window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(){setTimeout(()=>this.callback({access_token:'t',expires_in:3600}),0)}}),revoke:(t,c)=>c&&c()}}};
 const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o); if(window.__senzaRete) throw new TypeError('Failed to fetch');
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').text()});

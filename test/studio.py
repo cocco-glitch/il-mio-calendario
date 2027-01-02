@@ -18,7 +18,7 @@ const _f = window.fetch.bind(window);
 window.fetch = async (url, opz = {}) => {
   const u = new URL(url, location.href); if (u.origin === location.origin) return _f(url, opz);
   const j = o => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
-  if (u.pathname.endsWith('/userinfo')) return j({ email: 'cocco.haloa@gmail.com' });
+  if (u.pathname.endsWith('/userinfo')) return j({ email: 'proprietario@example.com' });
   if (u.searchParams.get('alt') === 'media') return new Response(u.pathname.includes('QZ') ? %s : '{"records":[]}', { headers: { 'content-type': 'text/html' } });
   if (u.pathname.startsWith('/upload/')) return j({ id: 'up1' });
   if (opz.method === 'POST') return j({ id: 'c' + Math.random() });

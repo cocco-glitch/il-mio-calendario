@@ -21,7 +21,7 @@ FINTO = r"""
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
   window.fetch = async (url, opz = {}) => {
     const u = new URL(url); S.log.push((opz.method || 'GET') + ' ' + u.pathname + u.search);
-    if (u.pathname.endsWith('/userinfo')) return risp({ email: 'cocco.haloa@gmail.com' });
+    if (u.pathname.endsWith('/userinfo')) return risp({ email: 'proprietario@example.com' });
     const m = u.pathname.match(/\/files\/?([^/]*)$/);
     const id = m && m[1];
     if (u.pathname.startsWith('/upload/')) {

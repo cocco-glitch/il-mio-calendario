@@ -8,7 +8,7 @@
   il blocco vede solo ciò che nessun finto ha servito. pdf.js da cdnjs passa se il gancio PDFJS_DIR lo serve in locale.
 - ruolo_url(url, ruolo): K-12, aggiunge `ruolo=ospite|owner` all'indirizzo (vale solo su 127.0.0.1/localhost/file:).
 """
-import atexit, functools, glob, http.server, os, secrets, shutil, subprocess, tempfile, threading, time
+import atexit, functools, glob, hashlib, http.server, io, os, re, secrets, shutil, subprocess, tempfile, threading, time
 from urllib.parse import urlsplit
 
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')  # IMC_TEST_DIST: prova una build fatta altrove (09/12)
@@ -34,6 +34,28 @@ def artefatto():
     d = os.environ['IMC_ARTEFATTO_QUI']
     if not os.path.exists(os.path.join(d, 'index.html')): subprocess.run(['node', 'build-artefatto.mjs'], cwd=os.path.dirname(_ARTEFATTO), check=True, capture_output=True)
     return d
+
+
+PROPRIETARIO = 'proprietario@example.com'   # N149: indirizzo inventato, dominio riservato (RFC 2606). Nelle prove è lui l'account che l'app ammette
+def _finto_proprietario():
+    """N149 (02/01/2027): nelle prove nessun indirizzo vero. L'app ammette solo l'account di cui conosce l'hash: i server di prova danno app.js con l'hash di PROPRIETARIO
+    al posto di quello vero (stessa lunghezza: byte e misure non cambiano). Vale per ogni prova che importa questo file, senza chiederlo: chi copia il finto Google da
+    un'altra prova leggendone il testo (sync_tocco, libro_unione…) se lo dimenticava, e l'app rispondeva «non è autorizzato»."""
+    G, vera, hash = http.server.SimpleHTTPRequestHandler, http.server.SimpleHTTPRequestHandler.send_head, []
+    def impronta():   # come hashEmail() in src/06-drive.ts, alla prima richiesta
+        if not hash:
+            sale = 'imc-account-v1|'; h = hashlib.sha256((sale + PROPRIETARIO).encode()).hexdigest()
+            for _ in range(2000): h = hashlib.sha256((sale + h).encode()).hexdigest()
+            hash.append(h.encode())
+        return hash[0]
+    def testa(s):
+        f = s.translate_path(s.path)
+        if os.path.basename(f) not in ('app.js', 'anteprima.html') or not os.path.isfile(f): return vera(s)
+        with open(f, 'rb') as x: corpo = re.sub(rb'(HASH_PROPRIETARIO\s*=\s*["\'])[0-9a-f]{64}', lambda m: m[1] + impronta(), x.read())
+        s.send_response(200); s.send_header('Content-type', s.guess_type(f)); s.send_header('Content-Length', str(len(corpo)))
+        s.send_header('Last-Modified', s.date_time_string(os.path.getmtime(f))); s.end_headers(); return io.BytesIO(corpo)
+    G.send_head = testa
+_finto_proprietario()
 
 
 def servi(radice=RADICE, host='127.0.0.1'):

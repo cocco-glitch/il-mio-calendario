@@ -11,7 +11,7 @@ try:
         pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
         assert pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") == 0, 'senza account l\'app deve essere vuota'
         assert not pg.evaluate("Drive.eProprietario()")
-        pg.evaluate("Drive.stato.email = 'cocco.haloa@gmail.com'")
+        pg.evaluate("Drive.stato.email = 'proprietario@example.com'")
         assert pg.evaluate("Drive.eProprietario()")
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
         n = pg.evaluate("Stato.tutti('pacchetto', true).filter(r => r.daSito).length")
@@ -23,7 +23,7 @@ try:
         assert pg.evaluate("Stato.tutti('esame').filter(r => !r.deleted && r.daSito).length") == 0
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
         assert pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") == 0, 'il secondo account non deve ricevere il programma del sito'
-        pg.evaluate("Drive.stato.email = 'cocco.haloa@gmail.com'")
+        pg.evaluate("Drive.stato.email = 'proprietario@example.com'")
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
         assert pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") >= 3
         assert not errori, errori

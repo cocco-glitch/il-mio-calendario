@@ -27,7 +27,7 @@ FINTO = r"""
     const u = new URL(url);
     if (u.searchParams.get('alt') === 'media' && S.lento) return new Promise((ok, ko) => { const s = opz.signal; if (s) s.addEventListener('abort', () => ko(s.reason || new DOMException('Fetch is aborted', 'AbortError'))); setTimeout(() => ok(new Response('%PDF-finto', { status: 200, headers: { 'content-type': 'application/pdf' } })), 120000); });
     if (S.appeso && !opz.body) return new Promise((_, ko) => { const s = opz.signal; if (s) s.addEventListener('abort', () => ko(s.reason || new DOMException('timeout', 'TimeoutError'))); });
-    if (u.pathname.endsWith('/userinfo')) return risp({ email: 'cocco.haloa@gmail.com' });
+    if (u.pathname.endsWith('/userinfo')) return risp({ email: 'proprietario@example.com' });
     const m = u.pathname.match(/\/files\/?([^/]*)$/); const id = m && m[1];
     if (u.pathname.startsWith('/upload/')) {
       const fd = opz.body; const meta = JSON.parse(await fd.get('metadata').text()); const testo = await fd.get('file').text();

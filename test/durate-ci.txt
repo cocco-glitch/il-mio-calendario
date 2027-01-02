@@ -641,6 +641,7 @@ carte_scrivi 10 c
 coda_piano_indice 2 c
 copie_ripassi 19 c
 cricchetto_popup 1 c
+cricchetto_indirizzi 1 s
 cursori_accento 2 c
 dati_cancellati 29 c
 didascalie_colonne 2 c

@@ -11,11 +11,11 @@ Ogni controllo è stato visto ROSSO con una mutazione del codice (elenco in fond
 import os, re, sys, json, email.parser, email.policy
 from urllib.parse import urlsplit, parse_qs
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, PROPRIETARIO
 
 srv, BASE = servi()
 URL = ruolo_url(BASE + 'index.html', 'ospite')
-EMAIL = 'cocco.haloa@gmail.com'   # account ammesso (lo stesso di test/sync.py)
+EMAIL = PROPRIETARIO   # account inventato (N149)
 IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 err = []
 def ok(c, m):

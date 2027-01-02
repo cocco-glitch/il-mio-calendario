@@ -33,14 +33,14 @@ with sync_playwright() as p:
     # 2. su Drive: il piano nei dati della PWA (un'ora fa) e, nella cartella del ponte, la serie di Claude con la lapide (5 minuti fa)
     pg.evaluate("""() => { const S = window.__drive, F = Object.values(S.files), cart = F.find(f => f.name === 'dati.p1.json').parents[0], k = 'mxprova-ab12';
         const c = { formato: 'pacchetto-studio', id: 'ai-t', tipo: 'piano', origine: 'ai_neuro', titolo: '🧠 Chimica entro 2027-01-11', aggiornato: '2026-12-01', giorni: [], unita: [], vincoliAI: { dataTarget: '2027-01-11', materiaCodice: 'C' } };
-        const d = F.find(f => f.name === 'dati.json'), j = JSON.parse(d.body); j.records.push({ id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 3600e3, acc: 'cocco.haloa@gmail.com', contenuto: c });
+        const d = F.find(f => f.name === 'dati.json'), j = JSON.parse(d.body); j.records.push({ id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 3600e3, acc: 'proprietario@example.com', contenuto: c });
         d.body = JSON.stringify(j); d.modifiedTime = new Date().toISOString(); d.version = String(Date.now());
-        const lapide = { id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 300000, deleted: true, acc: 'cocco.haloa@gmail.com', contenuto: { ...c, titolo: 'eliminato' } };
+        const lapide = { id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 300000, deleted: true, acc: 'proprietario@example.com', contenuto: { ...c, titolo: 'eliminato' } };
         const id = 'c' + S.next++; S.files[id] = { id, name: 'claude.' + k + '.p1.json', parents: [cart], mimeType: 'application/json', modifiedTime: new Date().toISOString(),
           body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [lapide] }) };
         // 02/01: due invii di Claude con la stessa statistica, e nel primo un conto nullo: unirli così come sono cade. Prima restava il secondo e le risposte del primo sparivano in silenzio
         [['inv1', 2, { legacy: null, A: { n: 2, ok: 1, xn: 0, xok: 0 } }, 120000], ['inv2', 1, { B: { n: 1, ok: 1, xn: 0, xok: 0 } }, 60000]].forEach(([k, n, c, fa]) => { const id = 'c' + S.next++; S.files[id] = { id, name: 'claude.' + k + '.p1.json', parents: [cart], mimeType: 'application/json', modifiedTime: new Date().toISOString(),
-          body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [{ id: 'sq-due', type: 'statq', sk: 'S-1', ultima: '', esito: true, n, ok: 1, c, updatedAt: Date.now() - fa, acc: 'cocco.haloa@gmail.com' }] }) }; }); }""")
+          body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [{ id: 'sq-due', type: 'statq', sk: 'S-1', ultima: '', esito: true, n, ok: 1, c, updatedAt: Date.now() - fa, acc: 'proprietario@example.com' }] }) }; }); }""")
     # 3. la PWA si riapre (stesso dispositivo, stessa memoria): migrazioni all'avvio, prima sync, unione delle serie di Claude
     pg.reload(); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)

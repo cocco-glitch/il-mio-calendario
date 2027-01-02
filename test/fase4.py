@@ -18,7 +18,7 @@ const _f = window.fetch.bind(window);
 window.fetch = async (url, opz = {}) => {
   const u = new URL(url, location.href); if (u.origin === location.origin) return _f(url, opz);
   const j = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json' } });
-  if (u.pathname.endsWith('/userinfo')) return j({ email: 'cocco.haloa@gmail.com' });
+  if (u.pathname.endsWith('/userinfo')) return j({ email: 'proprietario@example.com' });
   if (u.hostname === 'www.googleapis.com' && u.pathname.startsWith('/calendar/')) {
     const G = window.__gc, m = opz.method || 'GET'; G.log.push(m + ' ' + u.pathname);
     if (u.pathname.endsWith('/calendars') && m === 'POST') { G.cal = 'cal1'; return j({ id: 'cal1' }); }
