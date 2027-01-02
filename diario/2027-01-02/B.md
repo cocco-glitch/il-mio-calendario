@@ -458,3 +458,6 @@
 
 ## 18:44Z
 - 18:44Z D: W1-W13; appunto perso in secondo piano 3 su 3, salvo 3 su 3 se si salva un attimo prima. A E e C.
+
+## 18:45Z
+- 18:44Z D: al massimo 450 scritture in 10 minuti; dopo un rifiuto si riprende da sola. D libera per la versione urgente.
