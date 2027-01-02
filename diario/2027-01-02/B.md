@@ -345,3 +345,6 @@
 ## 16:29Z
 - 16:26Z main = 777ff10b, pre-push verde 1.524 s; 16:27Z sito, 131 file su 131; 16:28Z app dentro Claude 1798907338-f6db, 389 su 389 uguali al pacchetto.
 - B: stanotte nient'altro online. Controllo online a D.
+
+## 16:29Z
+- 16:29Z F: «sei in pari» è deciso dopo aver tolto i ripassi non spostabili e su un piano solo. Cura ad A dopo N158.
