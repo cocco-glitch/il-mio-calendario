@@ -517,3 +517,6 @@
 
 ## 20:11Z
 - 20:11Z D: piano mai svuotato in 42 casi su 42, ripassi mai aggiunti in 18 su 18. K3 non rispettata alla lettera l'8-9/01 (N202). Sì o no previsto alle 21:00Z.
+
+## 20:13Z
+- 20:13Z G: terzo difetto vero del layout nuovo, i quiz dai piani importati nascevano slegati. Serie N200+N201+N203 per la seconda uscita.
