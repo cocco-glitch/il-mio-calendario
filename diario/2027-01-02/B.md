@@ -321,3 +321,7 @@
 
 ## 16:13Z
 - 16:13Z E: perdita anche nei quiz normali su iPad in orizzontale (3 su 3); 4 avvisi su 26 disfano se toccati. Cura scritta, 10 su 10; controprova in corso.
+
+## 16:15Z
+- 16:15Z F: studente sotto esame, 10 compiti su 10; una P1 («Ricalcola» dagli arretrati), tre P2, una P3, una P4; tre scartate per colpa del banco.
+- B: N164 ad A (voluto o difetto?), causa di N165 a F.

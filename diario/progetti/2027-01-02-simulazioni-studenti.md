@@ -7,7 +7,13 @@ Parole dell'utente: «manda una simulazione da studente sotto esami e una da stu
 **Scheda di ogni punto solido:** che cosa regge · prova concreta · perché va conservato.
 
 ## Studente sotto esame (N155, F)
-In corso.
+Chiusi 10 compiti su 10, 110 tocchi, 30 falle segnalate e 11 punti solidi dallo studente; F le rifà tutte prima di confermarle. Blocco 1, 16:15Z:
+- **N164 P1, «Ricalcola» dagli arretrati.** Voleva: rimettere in piano l'arretrato. Visto: «Ci sta tutto», poi domani vuoto e 23 attività su 43. Riflessione: «spuntato da te» e «finito» non sono la stessa cosa; prima di «Conferma» serve l'elenco riga per riga di ciò che esce, come in «Ripianifica i ritardi». Rischio: chi spunta per saltare un argomento se lo ritrova in piano.
+- **N165 P2, «sei in pari» che non è vero.** Riflessione: due contatori nella stessa schermata non possono contraddirsi; ciò che non si può spostare si mostra col motivo.
+- **N166 P2, «Tutto fatto» nel Calendario.** Riflessione: uno stato vuoto parla solo di ciò che la lista contiene.
+- **N167 P2, la ricerca non trova lo studio.** Riflessione: con la fretta la lente è la prima cosa che si tocca.
+- **N168 P3, «Fatto.» di ripiego** e **N169 P4, due nomi per la stessa parte.**
+Scartati, colpa del banco: Wind che risponde sempre «Fatto.» (AI finta), data in formato americano (Chromium), titolo sbagliato di una lezione (semina). Biblioteca vuota nel banco: le falle su «il libro non si legge» valgono solo per il testo.
 
 ## Studente revisore generale (N156, C)
 Primo blocco, 16:08Z, layout nuovo, 360 px. Cinque falle rifatte da C su dispositivo nuovo, nessuna P1, nessuna già in lista (cercate per parole chiave). Una sesta scartata: era un errore del banco.
