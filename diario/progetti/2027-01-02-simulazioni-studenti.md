@@ -15,5 +15,11 @@ In corso.
 ## Falle in ordine di priorità
 Le ordina B quando arrivano i due rapporti.
 
+**N157 · P1 · una simulazione intera si perde con un doppio tocco** (misura di E in WebKitGTK, non di uno studente simulato)
+- Voleva: finire la prova e vedere il voto. Passi: ultima domanda, due tocchi rapidi su «Vedi il risultato», iPad in orizzontale.
+- Visto: «Annullato: risultato non salvato», ma il voto resta a schermo. 5 su 5; con un tocco solo si salva.
+- Riflessione: un'azione che distrugge non deve avere per bersaglio tutto l'avviso, soprattutto se nasce sotto il dito. Cura: annulla solo il pulsante. Rischio: chi è abituato a toccare l'avviso per annullare dovrà premere «Annulla».
+- Regola generale: cercare ogni avviso il cui corpo disfa qualcosa.
+
 ## Punti solidi
 In corso.

@@ -279,3 +279,7 @@
 ## 15:33Z
 - UTENTE: una simulazione da studente sotto esame e una da studente revisore generale; falle, riflessioni e punti solidi nel diario, falle in lista per priorità. Poi di nuovo overnight.
 - B: N155 a F, N156 a C. Scheda e ordine di priorità fissati prima dei risultati.
+
+## 15:38Z
+- 15:37Z E: WebKit, iPad in orizzontale, doppio tocco su «Vedi il risultato»: risultato annullato 5 su 5. Già online.
+- B: causa verificata nel codice. E scrive la cura in locale, davanti a N151.c. Uscita prima dell'8/01 col sì dell'utente.
