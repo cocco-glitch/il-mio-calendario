@@ -103,3 +103,6 @@
 ## 09:29Z
 - 09:28Z G: riprodotto, 28 elementi cambiano a 360 e 1180 px. Cura: rinominate le due classi in Impostazioni (rm-li → rm-il, rm-st → rm-ib), che cura i due versi e tocca una prova invece di sei. In corso il confronto degli stili di circa 47 viste, da sole e con tutti i pezzi caricati, nei due ordini; poi cricchetto e tre tetti. Ora da confermare.
 - 09:27Z CI 53274443347: 4 su 10 verdi, 6 in corso, nessun rosso. G non spinge finché non è finita.
+
+## 09:34Z
+- 09:34Z CI 53274443347 su 9ede90b8 VERDE, 10 su 10. D dà il verdetto su questa testa; sopra entra solo N147. G può spingere.
