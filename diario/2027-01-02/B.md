@@ -235,3 +235,6 @@
 ## 13:40Z
 - UTENTE: «si» alla messa online di 7fbbb687 su sito e app dentro Claude, solo con test tutti verdi e sì di D.
 - B: la spinta parte da sola quando ci sono entrambi; il sì di D lo registro io dopo averlo letto.
+
+## 13:40Z
+- 13:40Z E: l'avviso nel quiz a 360 px copre una risposta della domanda dopo, non «Avanti». Costa un tocco, nessun dato perso. B: dopo l'11/01, d'accordo con E.
