@@ -549,3 +549,6 @@
 
 ## 20:40Z
 - 20:40Z A: gancio con 124 prove, sul ramo verso le 21:05Z; poi CI, fine verso le 21:50Z.
+
+## 20:45Z
+- 20:45Z A: N202 quasi chiusa; le flashcard già fatte restano sempre.
