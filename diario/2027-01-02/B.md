@@ -387,3 +387,7 @@
 
 ## 16:53Z
 - 16:53Z C: due righe di sole prove, passate ad A.
+
+## 16:57Z
+- 16:56Z C: schede intere con impronte; N187: basta una lezione arretrata per rompere l'ordine.
+- B: P3 e P4 messe in lista sotto N191, dopo l'esame.

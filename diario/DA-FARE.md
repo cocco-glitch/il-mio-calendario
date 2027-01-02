@@ -899,7 +899,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - **N172 P2** `da capire` (N155, 2/2 e 2/2): tre schermate, tre conti degli argomenti fatti: Ricalcola 8 su 8, Preparazione 5 su 5 (un piano solo, non lo dice), Materie 4 su 8.
   - **N174 P2** `da fare` (N155, 2/2 e 1/1): «Prepara la giornata» titola «Fatto» con «0 pronte di 56». Cura: dire quante sono uscite e perché no le altre.
   - **N177 P2** `da fare` (N155, 2/2 e 1/1): «Guarda la preparazione»: parole oscure («padronanza verificata», «copertura della banca») e zeri accanto a «5 di 5 già studiati»; molti zeri vengono dal banco senza libri.
-  - **N187 P2** `da decidere` (C, N156 F12; studente 2/2, C 1/1): «Trova un giorno nuovo» mette gli arretrati fuori ordine, usa anche un giorno spento e può mettere la prima lettura dopo il ripasso 3. «Ricalcola» fa giusto. 07-ripianifica.ts, giorniUtili. Chiesto a C quando succede di preciso.
+  - **N187 P2** `da decidere` (C, N156 F12; studente 2/2, C 1/1): «Trova un giorno nuovo» mette gli arretrati fuori ordine, usa anche un giorno spento e può mettere la prima lettura dopo il ripasso 3. «Ricalcola» fa giusto. 07-ripianifica.ts, giorniUtili. Chiesto a C quando succede di preciso. **16:56Z C:** con soli ripassi arretrati non sposta niente; basta UNA lezione arretrata per rompere l'ordine, in tutti e due i modi; «Giorni leggeri» usa anche la domenica spenta (1-3 voci in ogni caso), «Prima possibile» tiene gli arretrati in ordine fra loro. «Annulla» entro 8 s: piano identico 2/2. Causa: proponi() mette ogni voce nel primo giorno in cui sta; giorniUtili() non guarda i giorni spenti.
   - **N188 P2** `da decidere` (C, F14; 2/2 e 1/1): ripassi di argomenti mai studiati, e sono i primi in Home. Cura proposta: fermi finché lo studio non è segnato; rischio: chi non spunta non li vede (lega con N176).
   - **N189 P2** `da fare` (C, F16; 2/2 e 1/1): «Elimina il piano» senza «Annulla», mentre «Piano e mazzi» ce l'ha. Un piano nato oggi non si recupera (1/1, non rifatta). Fino alla cura: non eliminare piani.
   - **N190 P2** `dopo l'11/01` (C, F19; 2/2 e 1/1): la data d'esame del primo avvio è ignorata da «Crea piano» (sempre oggi + 21 giorni, pianocrea.ts:116). Riguarda chi comincia adesso.
@@ -921,7 +921,18 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - **N184 P3-P4, non rifatte** (solo lo studente): L4 con le domande di L3 (già N129); riga dei token sopra il quiz; «Da completare in Claude» dentro la lezione; nessun tempo nella simulazione; «Salta» dopo la risposta; «Annulla» che sparisce; segni `::` e `{{ }}` nella spiegazione; manca «che cosa ho fatto oggi»; «Chiudi» che cambia lato; iPhone «5 rimaste indietro» e iPad «3» nello stesso istante. **16:46Z F: «iPhone 5, iPad 3» NON è una falla (0 su 3):** i due dispositivi coincidono sempre; erano due momenti diversi.
   - **N168 P3** `da fare` (F, letto nel codice, non provato): 07-mascotte.ts:198, se l'AI risponde senza testo Wind dice «Fatto.», che si legge «ho eseguito». Cura: una frase onesta.
   - **N170 P3** `da fare` (E, WebKit): se l'app resta ferma oltre la scadenza, la durata salvata è più lunga del limite (3 min con limite 2), voto giusto (07-componiquiz.ts, `minuti`).
-  - **N191 P3-P4** `da riempire` (C, N156: F2-F5, F8a, F9, F10, F15, F17, F20-F25): contenuti col rapporto intero. Tolte F6 e F18, errori del banco. F17 è la regola «niente su Drive senza conferma»: si rivede il testo, non la regola.
+  - **N191 P3-P4** `dopo l'11/01` (C, N156; schede in diario/progetti/2027-01-02-SCHEDE-N156.md; F2-F5 sono N160-N163):
+    - P3 F8: «Inizia» con una durata scelta non apre niente se restano attività di oggi; 50 minuti possono contenerne 15.
+    - P3 F9: la guida dice «parte il tempo», ma senza lezione il timer non parte.
+    - P3 F10: dopo la scelta il tasto dice ancora «Salta» (07-quizapp.ts:604), anche in Esame. Uguale a una voce di N184.
+    - P3 F15: dopo un ripristino il libro dice «non più in cache» senza pulsante «Scegli il file».
+    - P3 F17: «Salvare su Drive?» alla chiusura di un appunto già al sicuro: rivedere il testo, la regola resta (07-appunti.ts:224).
+    - P3 F20: Impostazioni › Guida fa partire un fumetto invece della guida.
+    - P3 F21: «Preparali per Claude» non si capisce, e dopo l'accesso a Google il pulsante sparisce.
+    - P3 F22: «Crea la lezione» sul sito rimanda a Claude senza collegamento né istruzioni.
+    - P3 F23: L3 e L4 con le stesse domande (già N129).
+    - P4 F24: «7 avvisi di copertura» sono 36 (07-pianiai.ts:304). P4 F25: «Layout» cambia tutta l'app con un tocco, senza conferma.
+    - Minori senza scheda: «1 domande senza risposta», parole spezzate, settimana a ore illeggibile a 360 px, «Sbarramento» e «Bloom ≥ 3».
   - **N169 P4** `da fare` (N155): la stessa cosa è «Parte 1 di 4» nella scheda e «Concetto 1 di 4» nel foglio.
 - **N151.d** `dopo l'11/01`: altro_account è caduta 2 volte sulla base a macchina carica («Drive is not defined»): cercare la causa, non rilanciare. 2/1 16:00Z, D: causa letta: l'attesa legge Drive mentre la pagina si ricarica (svuota_account riga 34, altro_account.py:21); cura `typeof Drive !== 'undefined' &&`, solo prove. Entra nella prossima testa. V3 (c): la causa di C NON confermata da D (26 giri ritardati, 0 rossi): C dia la sequenza esatta. **2/1 16:53Z C: cura di due righe pronta** (altro_account.py:21, svuota_account.py:34: aspettano che Drive esista), 2 giri verdi ciascuna; data ad A per la testa di stanotte.
 - **N152** `dopo l'11/01`: Impostazioni su iPad in orizzontale, il titolo parte 55 px più a destra delle colonne (07-rami9zimpostazioni.ts:26). Solo estetica.
