@@ -56,7 +56,7 @@ const QuizFoto = (() => {
     const di = libri.flatMap(lib => { const f = lib.pdf.find(f => !!f.id && (ids.includes(f.id) || f.id === r.file) || !!r.file && f.nome === r.file); return f ? [{ lib, f }] : []; });
     // 25/12: due libri con lo stesso titolo o lo stesso nome di file: decide la versione del PDF; se non basta, nessuna foto invece di quella dell'altro
     if (di.length) return (di.length > 1 && r.versione ? di.find(x => x.f.versione === r.versione) : di[0]) || null;
-    const nome = (r.libro || '').trim().toLowerCase(), ls = nome ? libri.filter(x => x.id === r.libro || x.nome.trim().toLowerCase() === nome || x.pdf.some(p => p.id === r.libro)) : [];
+    const nome = (r.libro || '').trim().toLowerCase(), ls = nome ? libri.filter(x => x.id === r.libro || x.nome?.trim().toLowerCase() === nome || x.pdf.some(p => p.id === r.libro)) : [];
     return ls.length === 1 ? { lib: ls[0] } : null;
   }
   /** Il numero di pagina di un riferimento: «cx-07f0, p. 2» → 2, «pp. 12–14» → 12, «119» → 119, «Pagina 12» → 12. */

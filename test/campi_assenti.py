@@ -51,6 +51,19 @@ with sync_playwright() as p:
             ok(not f and not v, '%s, %s: %d modifiche e %d eliminazioni arrivate; mancano %s e %s' % (nome, chi, len(CASI), len(CASI), f, v))
         g = [i for i in CASI if i not in ORDINATI and not com_era(su[i], i)]; ok(not g, '%s: dopo la modifica il campo mancante manca ancora e quello guasto è com\'era arrivato; no %s' % (nome, g))
         ok(not a.errori + c.errori, '%s: nessun errore di pagina %s' % (nome, (a.errori + c.errori)[:2])); a.context.close(); c.context.close()
+    # il nome che manca non si aggiunge al record: lo regge chi lo legge (esamiNoti, l'ordine e i riquadri della Biblioteca, la scelta del libro), e il ripiego si vede ma non si salva
+    d = Drive(); x = dispositivo(b, base, d); a_mano(x); ora(x, 0)
+    x.evaluate("""async () => { localStorage.setItem('imc-rami', '1'); const g = ymd(new Date()); for (const r of [{ id: 'es-x', type: 'esame', data: g }, { id: 'lib-1', type: 'libro', pdf: [{ id: 'f1', nome: 'a.pdf', pagine: 9 }] }, { id: 'lib-2', type: 'libro', nome: 'Zoologia', pdf: [{ id: 'f2', nome: 'b.pdf', pagine: 9 }] }]) await Stato.salva({ ...r, updatedAt: 0 }); await Stato.scritto(); }""")
+    x.reload(); x.wait_for_selector('.tabbar'); a_mano(x); ora(x, 0); giro(x); prima = {i: d.record().get(i) for i in ('es-x', 'lib-1')}; visto = {}
+    def guarda(k): x.wait_for_timeout(900); visto[k] = x.inner_text('main')
+    for s in ('oggi', 'cal', 'biblioteca'): x.evaluate("s => { vai(s); }", s); guarda(s)
+    x.get_by_text('Senza cartella').first.click(); guarda('biblioteca')   # è qui che i libri si mettono in ordine di nome
+    x.evaluate("() => { vaiStudio('esami'); }"); guarda('esami')
+    visto['scelta'] = x.evaluate("() => { const l = libriScelta({ serve: 'pdf' }); return l.map(nomiLibri(l)).sort().join(); }"); visto['cerca'] = x.evaluate("() => JSON.stringify(Biblioteca.elenco(Biblioteca.libri(), 'a.pdf'))")
+    ok('undefined' not in ' '.join(visto.values()) and 'Zoologia' in visto['biblioteca'] and 'Senza nome' in visto['biblioteca'] and visto['scelta'] == 'Senza nome,Zoologia' and '"titolo":"Senza nome"' in visto['cerca'] and x.evaluate("() => esamiNoti().find(e => e.id === 'es-x').nome") == 'Esame' and not x.errori,
+       'un esame e un libro senza nome: %s si aprono, si chiamano «Esame» e «Senza nome», nessuno dice «undefined» (%s) %s' % (', '.join(visto), visto['scelta'], x.errori[:2]))
+    giro(x); dopo = {i: d.record().get(i) for i in prima}; qui = x.evaluate("() => ['es-x', 'lib-1'].map(i => { const r = Stato.prendi(i); return [r.nome ?? null, r.updatedAt]; })")
+    ok(all(prima.values()) and dopo == prima and not any('nome' in r for r in dopo.values()) and qui == [[None, prima[i]['updatedAt']] for i in prima], '«Esame» e «Senza nome» non si salvano: qui e su Drive il nome manca ancora e la data è la stessa'); x.context.close()
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

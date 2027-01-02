@@ -110,7 +110,7 @@ const MappaConcetti = (() => {
    *  (linguetta «p. N»: solo le pagine in cifre). Con più di 15 argomenti i capitoli partono chiusi, così la mappa si legge a 360 px.
    *  I concetti sotto i titoli li scrive lo studente: la mappa è sua e non si rigenera se l'indice cambia. */
   function daLibro(l: LibroRec): MappaRec {
-    const nodi: NodoMappa[] = [{ id: 'n1', t: l.nome.slice(0, 200), padre: null }], rad = albero(l.indice || []);
+    const nodi: NodoMappa[] = [{ id: 'n1', t: (l.nome || '').slice(0, 200), padre: null }], rad = albero(l.indice || []);
     let k = 1; const molti = (l.indice || []).length > 15;
     const metti = (n: Nodo, padre: string, liv: number) => {
       const x: NodoMappa = { id: 'n' + (++k), t: (n.titolo || n.num).slice(0, 200), padre }, p = n.i >= 0 ? numero(l.indice![n.i].pagina) : undefined;
@@ -119,7 +119,7 @@ const MappaConcetti = (() => {
       nodi.push(x); n.figli.forEach(f => metti(f, x.id, liv + 1));
     };
     rad.forEach(n => metti(n, 'n1', 0));
-    return { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: l.nome.slice(0, 200), nodi, legami: [], fonte: { libro: l.id, indice: 1 }, creato: ymd(new Date()) };
+    return { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: (l.nome || '').slice(0, 200), nodi, legami: [], fonte: { libro: l.id, indice: 1 }, creato: ymd(new Date()) };
   }
   /** Intervento 7: la mappa dai concetti dei quiz. Il libro al centro, le voci dell'indice che hanno concetti come rami, i concetti sotto,
    *  ognuno con la pagina citata e il suo colore (la sua memoria FSRS, se no le sue risposte). Concetti senza voce: sotto il centro.

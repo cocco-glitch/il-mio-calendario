@@ -14,7 +14,7 @@ const PianoSchede = (() => {
       titolo: '', esame: due ? esami[1].data : esami.length ? esami[0].data : dopo(oggiK, 30), inizio: dopo(due ? esami[0].data : oggiK),
       modo: due ? 'raffinamento' : 'teoria', argomenti: cat.map(x => x.k), deboliPrima: true, giorniSett: [0, 1, 2, 3, 4, 5, 6], ore: 6, minArg: due ? 100 : 120,
       riservaOgni: 7, simulazioni: due ? 3 : 2, finale: 7, riposo: true, secondoGiro: true, ...(gen?.base || {}) };
-    const nomeAuto = () => { const e = esami.find(x => x.data === o.esame); return e ? (o.modo === 'raffinamento' ? 'Raffinamento verso ' : 'Piano per ') + e.nome : 'Nuovo piano'; };
+    const nomeAuto = () => { const e = esami.find(x => x.data === o.esame); return e ? (o.modo === 'raffinamento' ? 'Raffinamento verso ' : 'Piano per ') + (e.nome || 'l’esame') : 'Nuovo piano'; };
     let nomeMio = !!o.titolo, attiva = false, timer = 0;
 
     // ---------- i campi comuni (data, ore, giorni): ogni modo ha i suoi valori di partenza; quelli che hai cambiato tu restano ----------
@@ -48,7 +48,7 @@ const PianoSchede = (() => {
       testi.length ? h('section.card', null, h('h2.card-titolo', null, 'Argomenti incollati'), testi.map(voce)) : null,
       Array.from(new Set(cat.map(x => x.m))).map(m => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m)), cat.filter(x => x.m === m).map(voce))));
     const pieAnt = piega(sAnt, anteprima) as HTMLDetailsElement; pieAnt.addEventListener('toggle', () => aggiorna());
-    const sopra = esami.length ? h('div.chips', null, esami.map(e => h('button.chip', { type: 'button', 'data-esame': e.data, onclick: () => { c.data.value = e.data; c.data.dispatchEvent(new Event('input', { bubbles: true })); } }, icona('studio', 16), ' ' + e.nome + ' · ' + giornoBreve(e.data)))) : null;
+    const sopra = esami.length ? h('div.chips', null, esami.map(e => h('button.chip', { type: 'button', 'data-esame': e.data, onclick: () => { c.data.value = e.data; c.data.dispatchEvent(new Event('input', { bubbles: true })); } }, icona('studio', 16), ' ' + (e.nome || 'Esame') + ' · ' + giornoBreve(e.data)))) : null;
     const sotto = h('div.pai-schede', null, h('div.gruppo', null, riga('Tipo', tipo), notaTipo, resa), argomenti,
       piega(sSim, h('div.gruppo', null, quanti('simulazioni', 'Simulazioni a tempo', [0, 1, 2, 3, 4]), quanti('riservaOgni', 'Una riserva ogni', [0, 5, 6, 7], n => n ? n + ' giorni' : 'mai'), quanti('finale', 'Settimana finale', [0, 3, 7], n => n ? n + ' giorni' + (n === 3 ? ' (emergenza)' : '') : 'no')),
         si('riposo', 'Vigilia di riposo', 'Il sonno prima dell’esame consolida più di un’ultima nottata.'), si('secondoGiro', 'Secondo giro sui deboli', 'Gli argomenti deboli tornano almeno 7 giorni dopo: ripetizione distanziata.')),

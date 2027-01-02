@@ -22,7 +22,7 @@ const Biblioteca = (() => {
       const cartella = String(l.cartella || '').trim() || nome(l.materia);
       for (const p of l.pdf || []) if (p.id && parole.every(w => norm([l.nome, cartella, p.nome, nome(l.materia)].join(' ')).includes(w))) {
         if (!gruppi.has(cartella)) gruppi.set(cartella, []);
-        gruppi.get(cartella)!.push({ libro: l.id, titolo: l.nome, materia: l.materia, cartella, pdf: p.nome, id: p.id, versione: p.versione, pagine: p.pagine });
+        gruppi.get(cartella)!.push({ libro: l.id, titolo: l.nome || 'Senza nome', materia: l.materia, cartella, pdf: p.nome, id: p.id, versione: p.versione, pagine: p.pagine });
       }
     }
     const ord = (a: string, b: string) => a.localeCompare(b, 'it');
@@ -239,7 +239,7 @@ const Biblioteca = (() => {
    * titolo, il primo argomento dell'indice che la contiene, per la riga del libro.
    */
   function capitolo(l: LibroRec, cerca: string): string {
-    const n = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
+    const n = (s: string) => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
     const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
     return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
   }

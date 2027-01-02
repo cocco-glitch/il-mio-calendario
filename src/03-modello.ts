@@ -172,7 +172,7 @@ const FORMA_REC: Record<string, Forma> = {
   statq: { 'sk+': '', confidenceLog: [{}], c: { '*+': { n: 0, ok: 0, xn: 0, xok: 0 } }, vc: { '*': { '0!': 0 } }, tl: 0, neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
   // 02/01/2027 (N136): un quiz, una lezione o un libro rovinati fermavano i materiali di tutti gli argomenti
   qcreato: { 'domande+': [{}] }, lezione: { piano: T_, schermate: [{}], pagine: [0], pos: 0 }, cartella: { 'nome+': '', mat: T_ }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
-  libro: { 'nome+': '', pdf: [{ id: T_, pagine: 0 }], pdfCestino: [{ id: T_, pagine: 0 }], indice: [{}] }, innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
+  libro: { nome: '', pdf: [{ id: T_, pagine: 0 }], pdfCestino: [{ id: T_, pagine: 0 }], indice: [{}] }, innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue

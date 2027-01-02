@@ -67,7 +67,7 @@ function widgetStudiaOra(): HTMLElement {
 /** v0.60: giorni al prossimo esame se la «Modalità esame» è attiva (≤ 21 giorni, non spenta), altrimenti null. */
 /** F4 (S9): esami noti = record 'esame' + data d'esame dei piani generati attivi (letta dal piano, nessun record nuovo). */
 function esamiNoti(): { id?: string; nome: string; data: string; materie?: string[] }[] {
-  const es: { id?: string; nome: string; data: string; materie?: string[] }[] = Stato.tutti<Esame>('esame').filter(x => !x.deleted).map(x => ({ id: x.id, nome: x.nome, data: x.data, materie: x.materie }));
+  const es: { id?: string; nome: string; data: string; materie?: string[] }[] = Stato.tutti<Esame>('esame').filter(x => !x.deleted).map(x => ({ id: x.id, nome: x.nome || 'Esame', data: x.data, materie: x.materie }));
   for (const p of Studio.pianiAttivi() as (PkPiano & { generato?: { esame?: string } })[]) {
     const d = p.generato && p.generato.esame; if (d && !es.some(e => e.data === d)) es.push({ nome: p.titolo || 'Esame del piano', data: d });
     // U-054: anche la data d'esame di un piano AI (prima non valeva per Oggi, modalità esame e ritenzione dei ripassi)

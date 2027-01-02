@@ -352,7 +352,7 @@ function giorniA(data: string): number { return Math.round((daYmd(data).getTime(
 function vistaEsami(): HTMLElement {
   const voce = (e: Esame) => { const d = giorniA(e.data); return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
     h('span.esame-giorni', null, d >= 0 ? String(d) : icona('spunta', 18), h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
-    h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); };
+    h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome || 'Esame'), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); };
   const tutti = esamiTutti(), passati = tutti.filter(e => giorniA(e.data) < 0).sort((a, b) => b.data < a.data ? -1 : 1);
   // 24/12 (N24): anche gli esami dei soli piani, come fra i passati, in Oggi e in Preparazione. La data si cambia nel piano, quindi il tocco apre quello
   const futuri = tutti.filter(e => giorniA(e.data) >= 0 && (e.rec || e.pianoId && !Studio.nascosto(e.pianoId))).sort((a, b) => a.data < b.data ? -1 : 1), arriva = (e: EsameNoto) => { if (e.rec) return voce(e.rec); const d = giorniA(e.data);
@@ -573,6 +573,7 @@ function nomiLibri(ls: LibroRec[]): (l: LibroRec) => string {
   const pagine = (l: LibroRec) => { const n = (l.pdf || []).map(p => p.pagine || NaN).reduce((a, b) => a + b, 0); return n > 0 ? plurale(n, 'pagina', 'pagine') : ''; };
   const file = (l: LibroRec) => { const n = l.pdf?.[0]?.nome || ''; return n === l.pdf?.[0]?.id || !/\.pdf$/i.test(n) || n.replace(/\.pdf$/i, '') === l.nome ? '' : n; };
   return l => {
+    if (!l.nome) return 'Senza nome';
     if (conta(l.nome) < 2) return l.nome;
     const x = tutti.filter(y => y.nome === l.nome), diversi = (f: (y: LibroRec) => string) => new Set(x.map(f).filter(Boolean)).size === x.length ? ' · ' + f(l) : '', dopo = diversi(pagine) || diversi(file); if (dopo) return l.nome + dopo;
     let k = x.findIndex(y => y.id === l.id); if (k < 1) return l.nome;
@@ -630,7 +631,7 @@ function pdfDelLibro(id: string, nome?: string, materia = ''): { l: LibroRec; f:
 }
 /** 25/12 (D): titolo o materia cambiati qui prima della prima sincronizzazione (l'id `base`, da FontiStudio.idLibro, dice com'era nato), o un indice scritto a mano (senza data di lettura): riunirlo li perderebbe in silenzio, restano due libri. */
 function ritoccato(l: LibroRec, g: LibroRec, base: string): boolean {
-  const s = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), i = l.indice || [], k = g.indice || [];
+  const s = (x: string) => (x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), i = l.indice || [], k = g.indice || [];
   return 'lib-' + s(l.materia) + '-' + s(l.nome) !== base && !(l.nome === g.nome && stessaMateria(l.materia, g.materia)) || !!i.length && !l.indiceIl && !!k.length && JSON.stringify(i) !== JSON.stringify(k);
 }
 /** 25/12: un dispositivo appena installato aggiunge gli stessi PDF PRIMA della prima sincronizzazione, e su Drive ci sono già coi loro libri, nati con l'id di prima (dal solo nome): sarebbero tutti

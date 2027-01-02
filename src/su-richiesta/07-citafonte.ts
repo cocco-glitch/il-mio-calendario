@@ -3,7 +3,7 @@
 const CitaFonte = (() => {
   /** La riga in più nella richiesta a Claude, solo quando ci sono brani di altre fonti. */
   const REGOLA = 'Valgono anche «altre_fonti», brani di altre sue dispense: usale solo per ciò che le pagine del libro non dicono, con la loro «p». Se due fonti non concordano, dillo e cita entrambe.\n';
-  const pagina = (l: LibroRec, testo: string, pag: string, n: number): PagFonte => ({ n, s: String(n), testo, l, pag, et: '[' + l.nome.replace(/[[\]]/g, '') + ', p. ' + pag + ']' });
+  const pagina = (l: LibroRec, testo: string, pag: string, n: number): PagFonte => ({ n, s: String(n), testo, l, pag, et: '[' + (l.nome || '').replace(/[[\]]/g, '') + ', p. ' + pag + ']' });
   /** Le unità del piano che spiegano queste pagine del libro della lezione. */
   const unita = (p: PkPianoAI, q: string, ns: number[]) => p.unita.filter(u => { const x = fonteUnita(p, u); return x?.l.id === q && ns.some(n => n >= x.base + x.da && n <= x.base + x.a); });
   /** Le pagine di un legame per queste unità, con quelle accanto. */

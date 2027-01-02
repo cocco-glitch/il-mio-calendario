@@ -344,7 +344,7 @@ const Centro = (() => {
   function idLibro(materia: string, nome: string, pdf: string[] = []): string {
     const base = FontiStudio.idLibro(materia, nome); if (typeof Stato === 'undefined') return base;
     const id = FontiStudio.idPer(materia, nome, '', nome + '.pdf', ...pdf);
-    return !Stato.prendi(id) && FontiStudio.basi(materia, nome).find(b => Stato.prendi<LibroRec>(b)?.nome.toLowerCase() === nome.toLowerCase()) || id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
+    return !Stato.prendi(id) && FontiStudio.basi(materia, nome).find(b => Stato.prendi<LibroRec>(b)?.nome?.toLowerCase() === nome.toLowerCase()) || id;   // solo maiuscole diverse: qui il nome può essere scritto a mano
   }
 
   /**

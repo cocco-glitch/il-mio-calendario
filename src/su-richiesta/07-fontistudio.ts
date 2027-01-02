@@ -8,7 +8,7 @@ interface RisoluzioneFonteStudio {
   voci: number[]; intervalli: IntervalloFonteStudio[]; motivi: string[];
 }
 const FontiStudio = (() => {
-  const slugLibro = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const slugLibro = (x: string) => (x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const idLibro = (materia: string, nome: string) => 'lib-' + slugLibro(materia) + '-' + slugLibro(nome);
   /** 24/12 (D): un libro eliminato intero sta nel Cestino con indice, pagine confermate e letture. Chi riaggiunge il suo PDF riparte da lì (così com'era, da salvare), mai da zero sopra di lui.
    *  Non quello tolto al cambio di account, né di un altro account. */
@@ -22,7 +22,7 @@ const FontiStudio = (() => {
   /** N39 (24/12, D): `idLibro` tiene solo lettere latine senza accenti e cifre: «Lez 1.2» e «Lez 1_2», «Società» e «societa», due titoli in greco avevano lo stesso id e finivano in un libro solo, in
    *  silenzio. È lo stesso libro se ha quel nome, un PDF con quel nome di file (anche rinominato) o nessun PDF; se no un id col nome esatto, uguale su ogni dispositivo. Gli id di oggi non cambiano.
    *  Unica regola: la usano Biblioteca, Centro e strumenti quiz (24/12, 6g.1.i: il Centro cercava con l'id corto, e scelto «Lez 1-2» riscriveva nome e PDF di «Lez 1.2»). */
-  const esatto = (x: string) => x.normalize('NFC').replace(/\s+/g, ' ').trim(), coda = (x: string) => '~' + sha256Hex(x).slice(0, 8), suoi = (id: string) => { const l = conCestino(id); return l && [...l.pdf, ...l.pdfCestino || []]; };
+  const esatto = (x: string) => (x || '').normalize('NFC').replace(/\s+/g, ' ').trim(), coda = (x: string) => '~' + sha256Hex(x).slice(0, 8), suoi = (id: string) => { const l = conCestino(id); return l && [...l.pdf, ...l.pdfCestino || []]; };
   const eLui = (id: string, nome: string, file: string[]): boolean => { const f = suoi(id); return !!f && (!f.length && !id.includes('~') || esatto(conCestino(id)!.nome) === esatto(nome) || f.some(p => file.some(x => esatto(p.nome) === esatto(x)))); };
   /** 6g.1.q (25/12): la Biblioteca passa il codice della materia («ECO»), il Centro il nome («Economia»), e lo stesso libro nasceva due volte. Gli id con cui può essere nato: prima quello chiesto. */
   const basi = (materia: string, nome: string): string[] => [...new Set([materia, nomeMateria(materia), ...codiciMaterie(), ...Stato.tutti<LibroRec>('libro').map(l => l.materia)]
@@ -115,7 +115,7 @@ const FontiStudio = (() => {
     return out;
   }
   /** Il libro e il file di una citazione: per id, titolo o id del PDF. Un libro nato da un piano aveva per titolo l'id di Drive, e le domande scritte allora citano quello (25/12, D). */
-  const cita=(l:LibroRec,r:SourceRefN)=>!!r.libro && (l.id===r.libro || l.nome.trim().toLowerCase()===r.libro.trim().toLowerCase() || l.pdf.some(p=>p.id===r.libro));
+  const cita=(l:LibroRec,r:SourceRefN)=>!!r.libro && (l.id===r.libro || l.nome?.trim().toLowerCase()===r.libro.trim().toLowerCase() || l.pdf.some(p=>p.id===r.libro));
   const suo=(f:PdfLibro,r:SourceRefN)=>f.nome===r.file || !!f.id && f.id===r.file;
   /** Il libro che contiene la pagina citata; `id` = quello già aperto dal quiz. Fra libri con lo stesso titolo decide la versione del PDF (l'impronta dei suoi byte): se non basta non si sceglie a caso. */
   function citato(r:SourceRefN,id?:string):LibroRec {

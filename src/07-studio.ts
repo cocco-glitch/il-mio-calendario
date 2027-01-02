@@ -139,7 +139,7 @@ const Studio = (() => {
     }
     const esami = Stato.tutti<Rec>('esame');
     if (esami.length) out.push({ tipo: 'piano', id: 'v-esami', titolo: 'Esami', aggiornato: '', giorniTeoria: 0,
-      giorni: esami.map(e => ({ data: e.data, voci: [{ k: 'ESAME-' + e.id, t: '🎓 ' + e.nome + (e.ora ? ' · ' + e.ora : ''), d: e.nota || 'Esame', speciale: true }] })) });
+      giorni: esami.map(e => ({ data: e.data, voci: [{ k: 'ESAME-' + e.id, t: '🎓 ' + (e.nome || 'Esame') + (e.ora ? ' · ' + e.ora : ''), d: e.nota || 'Esame', speciale: true }] })) });
     return out;
   }
   // v0.17: risultati memorizzati finché i dati non cambiano (Stato.ver)

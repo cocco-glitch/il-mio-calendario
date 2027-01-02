@@ -55,7 +55,7 @@ const Crea = (() => {
       if (f.k === 'appunto' && ap) void aiDomande(ap, righe => { const a = Stato.prendi<Appunto>(ap.id) || ap; a.testo = a.testo.replace(/\s*$/, '') + '\n\n## Domande\n' + righe.join('\n') + '\n'; const r = Appunti.salva(a); avviso('🃏 ' + (r[0] || righe.length) + ' flashcard create da «' + (a.titolo || 'appunto') + '».'); disegna(); });
       else if (f.k === 'mazzo') void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', '').then(n => { if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } });
       else void importaCarte();
-    } else apriAppunto(undefined, libro ? { titolo: 'Appunti · ' + libro.nome } : {});
+    } else apriAppunto(undefined, libro ? { titolo: 'Appunti · ' + (libro.nome || 'libro') } : {});
   }
   /** Blocco 3: la mappa come fonte. Quiz: il testo della mappa (con le pagine del libro) è l'unica fonte del motore quiz, che usa solo le FONTI
    *  e copia le citazioni dal testo; flashcard: una carta per concetto dalla struttura della mappa, 0 token. */

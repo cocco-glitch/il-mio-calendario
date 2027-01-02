@@ -64,15 +64,15 @@ const RamiBiblioteca = (() => {
   const stato = (l: LibroRec) => P.selezione() ? { 'aria-pressed': String(S.scelti.has(l.id)) } : { 'aria-expanded': String(S.libro === l.id) };
   const sotto = (l: LibroRec, dove: boolean) => (dove ? 'In ' + (Cartelle.nome(Cartelle.di(l.id)) || 'nessuna cartella') + ', ' : '') + pagine(l);
   function bLibro(l: LibroRec, cl: string, dove: boolean): HTMLElement {
-    const e = blocco({ id: l.id, t: l.nome, s: sotto(l, dove), ic: l.preferito ? 'stella' : 'libro', f: tocca(l) as () => void, menu: () => P.menuLibro(l) }, cl + (S.libro === l.id ? '.on' : '')), t = e.querySelector<HTMLElement>('.rm-apri')!;
+    const e = blocco({ id: l.id, t: l.nome || 'Senza nome', s: sotto(l, dove), ic: l.preferito ? 'stella' : 'libro', f: tocca(l) as () => void, menu: () => P.menuLibro(l) }, cl + (S.libro === l.id ? '.on' : '')), t = e.querySelector<HTMLElement>('.rm-apri')!;
     t.setAttribute('aria-expanded', String(S.libro === l.id)); t.dataset.ogg = l.id; t.append(segnoPronto(l) || ''); return e;
   }
   const rLibro = (l: LibroRec, dove: boolean) => h('div.rm-rl' + (P.selezione() ? S.scelti.has(l.id) ? '.si' : '' : S.libro === l.id ? '.on' : ''), null, lungo(h('button', { type: 'button', 'data-v': l.id, 'data-ogg': l.id, ...stato(l), onclick: tocca(l) },
-    P.selezione() ? h('i.rm-pl', null, S.scelti.has(l.id) ? segnoSpunta() : null) : icona(l.preferito ? 'stella' : 'libro', 20), h('span', null, h('b', null, l.nome), h('small', null, sotto(l, dove))), segnoPronto(l)), () => P.menuLibro(l), l.nome));
+    P.selezione() ? h('i.rm-pl', null, S.scelti.has(l.id) ? segnoSpunta() : null) : icona(l.preferito ? 'stella' : 'libro', 20), h('span', null, h('b', null, l.nome || 'Senza nome'), h('small', null, sotto(l, dove))), segnoPronto(l)), () => P.menuLibro(l), l.nome));
   /** I libri, a riquadri o a righe; quello aperto si dirama subito sotto, sul telefono. Le cartelle trovate cercando stanno sempre a riquadri. */
   function libri(ls: LibroRec[], dove = false): HTMLElement | null {
     if (!ls.length) return null; const ap = P.selezione() || largo() ? undefined : ls.find(l => l.id === S.libro);
-    if (P.selezione() || ls.length > OTTO || new Set(ls.map(l => l.nome.slice(0, 24))).size < ls.length) return h('div.rm-ls', null, ls.flatMap(l => l === ap ? [rLibro(l, dove), h('div.rm-lar', null, aperto(l, ''))] : [rLibro(l, dove)]));
+    if (P.selezione() || ls.length > OTTO || new Set(ls.map(l => l.nome?.slice(0, 24))).size < ls.length) return h('div.rm-ls', null, ls.flatMap(l => l === ap ? [rLibro(l, dove), h('div.rm-lar', null, aperto(l, ''))] : [rLibro(l, dove)]));
     const n = ls.length, out: HTMLElement[] = [], i = ap ? ls.indexOf(ap) : -1;
     ls.forEach((l, j) => { const ult = j >= n - (n % 2 ? 1 : 2), qui = i >= 0 && i >> 1 === j >> 1; out.push(bLibro(l, ult && qui ? j % 2 ? '.dx' : '.sx' : lato(j, n), dove)); if (qui && (j % 2 || j === n - 1)) out.push(h('div.rm-lar' + (ult ? '.fine' : ''), null, aperto(ap!, i % 2 ? '.d' : ''))); });
     return h('div.rm-rami.rm-gg', null, out);
