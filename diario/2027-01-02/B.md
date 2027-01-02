@@ -455,3 +455,6 @@
 
 ## 18:43Z
 - 18:43Z E: due cause nel salvataggio verso Claude, cura approvata da B; aggiunta N197.d, appunti scritti senza pause.
+
+## 18:44Z
+- 18:44Z D: W1-W13; appunto perso in secondo piano 3 su 3, salvo 3 su 3 se si salva un attimo prima. A E e C.
