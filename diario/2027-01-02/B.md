@@ -66,3 +66,8 @@
 
 ## 05:45Z
 - 05:45Z B: quiz pronti, mancano quattro scritte da approvare: non pubblicati, perché il sì di ieri non le copre. Correzioni: G in prova sull'unione 046cffc16, spinta prevista 07:45Z. A, C, E libere; D aspetta l'hash; F ferma in attesa dell'utente. Nessuna sessione bloccata senza motivo.
+
+## 07:27Z
+- 07:26Z G: spinta NON fatta. Su 046cffc16 rossi campi_unione C14 (il «+» su libro.nome) e 1 difetto su 16.814 casi (esame senza nome scriveva «undefined» in Oggi e Calendario). Curati in locale; 175 prove su 176 verdi; app.js 311.210 B su 311.296.
+- 07:28Z B → G: accettato. Prima del pre-push: tutti i lettori di libro.nome, ripieghi mai salvati nei dati, e le tre prove rosse della CI 53241802564. Un pre-push solo, poi hash a B e D.
+- B: pronta verso le 10:00Z (11:00 ora locale) invece delle 09:00Z, se non escono altri rossi.

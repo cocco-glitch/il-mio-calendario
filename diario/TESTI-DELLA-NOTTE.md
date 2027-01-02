@@ -94,3 +94,4 @@
 - Scala, riga NOVITÀ (non nel codice): «Argomento: L3 mostra tutte le domande del quiz tranne quelle di L4. Prima, nei quiz importati, alcune mancavano: L3 può quindi riaprirsi.»
 - QUIZ 8c139c09, da mostrare PRIMA di pubblicare: «Il tempo lo stimo dalle prime domande.»; «Il libro di Fisica non si legge. Il resto va avanti.»; «Già pronto col numero di prima.»; «Non è riuscito».
 - N128, guida di «sceglitu», frase aggiunta: «Se i piani hanno ripassi diversi, «Com’è in ogni piano» tiene quelli di ciascuno.» (le due righe NOVITÀ sopra sono ora nel codice della testa unica di G, non online)
+- Correzioni, testa unica: un libro senza nome si chiama «Senza nome», un esame senza nome «Esame» (solo a schermo, mai salvati nei dati). Casi di dati rovinati, non attesi nell'uso normale.
