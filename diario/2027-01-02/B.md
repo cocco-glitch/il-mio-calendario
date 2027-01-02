@@ -302,3 +302,6 @@
 ## 15:57Z
 - A 15:56Z: con 12 ore e «Senza ripassi», «Ricalcola» a 7 ore riparte senza taglio; poi «Scegli tu» dà 0 nuovi su 43 (3 su 3, dati inventati).
 - B: N158 davanti a tutto dopo N157, cura in locale. N141 dopo l'esame, rifatta.
+
+## 16:00Z
+- 15:59Z CI 53316177939 verde 10 su 10, WebKit compreso. Manca il verdetto di D; la spinta aspetta solo quello.
