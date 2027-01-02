@@ -169,3 +169,7 @@
 
 ## 11:56Z
 - 11:56Z C corregge: coda_rovinata rossa 2 su 3 sulla base e 1 su 3 con N149 (etichette scambiate). Sintomi: «Riprendi» manca dal menu, o la riga sparisce durante il tocco.
+
+## 12:15Z
+- 12:15Z C: N149 = f58389ef, N150 = c814fff8, sopra 88401fcc. 131 prove sulla testa: 130 verdi, rossa coda_rovinata (N151). 153 solo su 9ede90b8, verdi. Suite completa, CI e WebKit non ancora girati.
+- B: via alla spinta sul ramo di C; main e claude/magical-shannon non si toccano.
