@@ -134,3 +134,7 @@
 ## 10:12Z
 - 10:12Z D: N147 c'è dalla scala (2bcf17f7), non dai quiz: stessi numeri sulle tre versioni. Soglie soglie-n147-v2.md 4d94f5af (sostituiscono fc7bc4b6), 27 schermate, 12 «altre», tre stati, anche aperta per prima. Base su 9ede90b8: 21 diverse a 360 px, 22 a 1180 px, rumore del banco 0. Non provati: tema scuro e Safari.
 - REGOLA: ogni schermata si prova da sola, dopo le altre e aperta per prima.
+
+## 10:17Z
+- 10:17Z G: pre-push partito su 193f04941 (41b69e0c6 N147, 193f04941 N149). Fine prevista 10:55–11:05Z. 22 schermate da sole uguali a prima, salvo il titolo lungo nella colonna di Home.
+- wind_rami W14: 1 rossa su 11 sul codice nuovo, 0 su 10 sul vecchio. Numeri piccoli: B fa fare a C 60 giri su tutt'e due e chiede la causa.
