@@ -180,3 +180,7 @@
 
 ## 12:18Z
 - 12:18Z E: patch di N151 a C con impronta. Testo di N151.b proposto, da approvare dopo l'11/01.
+
+## 12:26Z
+- B: CI 53292311200 su 88401fcc finita: success. Mancano il verdetto di D e il sì dell'utente.
+- 12:19Z C: testa locale 8de9bbcd6 (N149 + N150 + N151), pre-push previsto finito 13:05–13:25Z.
