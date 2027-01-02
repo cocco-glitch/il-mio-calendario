@@ -189,3 +189,7 @@
 - 12:26Z D: SÌ su 88401fcc. Stili diversi da 21–22 schermate a 0; scuro uguale; 5 prove con nomi cambiati, stessi conteggi, nessuna a vuoto. Impostazioni → argomento su Safari NON provato: lo prova l'utente dopo l'uscita.
 - B accetta per iscritto i due scarti di sola posizione (3 px in «Spazio sul dispositivo», striscia dei giorni a 360 px già nella base).
 - Online solo dopo il sì dell'utente, non ancora arrivato.
+
+## 12:27Z
+- UTENTE: «si» ai testi e alla messa online di 88401fcc su sito e app dentro Claude.
+- B: spinta su main partita con pre-push completo.
