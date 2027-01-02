@@ -359,3 +359,6 @@
 ## 16:37Z
 - 16:36Z D: dopo 2 errori su 4 il piano si alleggerisce da solo per 48 h e toglie attività in 3 giorni su 7. B: confermato nel codice, cura ad A, soglie a D.
 - N186 da capire: attività finita che ricompare, 1 seme su 3.
+
+## 16:40Z
+- 16:40Z C: due errori «Sicuro» tolgono gli argomenti nuovi di oggi; dopo «Ricalcola» basta un altro errore. Caso passato ad A.
