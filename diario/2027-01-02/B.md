@@ -53,3 +53,7 @@
 
 ## 04:38Z
 - 04:38Z C: banco statq 232 casi, da 8 blocchi a 0. Patch prevista 06:15Z. Peso 155 B oltre 311.040: B alza il limite possibile a 311.296 se serve, col numero misurato.
+
+## 05:15Z
+- 05:14Z C: patch 7dd86302 su e4c8bf4c. Un record che non si unisce va con «vince l'ultimo», chi perde va nel cestino locale, gli altri proseguono. Date alzate da sole: da 594 combinazioni a 0 su 7.224 casi. Nel ponte con Claude due invii che non si univano perdevano il primo: curato. unione_rovinati 27 falliti → 0; banco 4.738 casi → 0; pre-push senza spinta verde.
+- B: G unisce, pre-push, spinta; app.js previsto 311.205 B su 311.296. Poi CI e D (U1–U9).
