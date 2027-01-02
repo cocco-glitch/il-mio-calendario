@@ -8,7 +8,7 @@ Parole dell'utente: «manda una simulazione da studente sotto esami e una da stu
 
 ## Studente sotto esame (N155, F)
 Chiusi 10 compiti su 10, 110 tocchi, 30 falle segnalate e 11 punti solidi dallo studente; F le rifà tutte prima di confermarle. Blocco 1, 16:15Z:
-- **N164 P1, «Ricalcola» dagli arretrati.** Voleva: rimettere in piano l'arretrato. Visto: «Ci sta tutto», poi domani vuoto e 23 attività su 43. Riflessione: «spuntato da te» e «finito» non sono la stessa cosa; prima di «Conferma» serve l'elenco riga per riga di ciò che esce, come in «Ripianifica i ritardi». Rischio: chi spunta per saltare un argomento se lo ritrova in piano.
+- **N164 P2 (era P1, corretta da F), «Ricalcola» dagli arretrati.** Voleva: rimettere in piano l'arretrato. Visto: «Ci sta tutto» e «0 restano» accanto a «Restano 25 min»; l'anteprima promette un domani che resta libero. Ritirati perché mancava il confronto col piano intatto: i due giorni svuotati e le 23 attività su 43. Riflessione: «spuntato da te» e «finito» non sono la stessa cosa; un'anteprima deve mostrare ciò che succederà davvero, riga per riga. Rischio: chi spunta per saltare un argomento se lo ritrova in piano.
 - **N165 P2, «sei in pari» che non è vero.** Riflessione: due contatori nella stessa schermata non possono contraddirsi; ciò che non si può spostare si mostra col motivo.
 - **N166 P2, «Tutto fatto» nel Calendario.** Riflessione: uno stato vuoto parla solo di ciò che la lista contiene.
 - **N167 P2, la ricerca non trova lo studio.** Riflessione: con la fretta la lente è la prima cosa che si tocca.

@@ -325,3 +325,6 @@
 ## 16:15Z
 - 16:15Z F: studente sotto esame, 10 compiti su 10; una P1 («Ricalcola» dagli arretrati), tre P2, una P3, una P4; tre scartate per colpa del banco.
 - B: N164 ad A (voluto o difetto?), causa di N165 a F.
+
+## 16:21Z
+- 16:21Z F: ritira due numeri (domani e lunedì erano già vuoti; 23 contro 43 confrontava conti diversi). Resta la contraddizione fra «Ci sta tutto», «Restano 25 min» e anteprima. B: P2, d'accordo.
