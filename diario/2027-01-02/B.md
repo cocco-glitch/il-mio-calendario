@@ -475,3 +475,6 @@
 
 ## 18:57Z
 - UTENTE: «se serve fare una pubblicazione avvertimi che la pubblichiamo». B avvisa quando 30ff2795 ha test verdi e sì di D.
+
+## 18:59Z
+- 19:00Z E: da 20 voti persi a 3 al massimo; appunti scritti senza pause, difetto confermato e curato (da 30 s e oltre a 9,6 s).
