@@ -429,3 +429,6 @@
 
 ## 18:07Z
 - 18:07Z F: rapporto con riprove, cause e le quattro correzioni scritte (sha256 ef7b84a9…), archiviato in progetti/.
+
+## 18:14Z
+- 18:15Z G: schizzo con barra L1-L4 e ritocchi; N196 regge versioni miste e blocchi. B accetta, esce dopo la versione urgente.
