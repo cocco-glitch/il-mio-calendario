@@ -33,4 +33,10 @@ Le ordina B quando arrivano i due rapporti.
 - Riflessione: una schermata che riapre un piano deve partire da ciò che il piano È, non da un valore di fabbrica; ciò che si sta per perdere va mostrato. Rischio della cura: chi vuole rimettere i ripassi deve deselezionare il taglio.
 
 ## Punti solidi
-In corso.
+Dalla prova generale di D (N154, parziale, 16:12Z): 3 storie casuali, 9 giorni, 3 dispositivi con la rete a tratti, Chromium, dati inventati.
+- 0 risposte perse e 0 voti delle carte persi.
+- 0 differenze fra i dispositivi dopo lo scambio dei dati.
+- Esame sempre l'11 alle 11:00, mezzanotte compresa.
+- Simulazione chiusa a metà: riprende con le stesse risposte e il tempo giusto.
+- 0 errori di pagina; «Annulla» dopo «Ricalcola» rimette piano e scelta (3 su 3).
+Perché conservarli: sono la parte che non si vede e che, se si rompe, costa più di tutte. Ogni cura nuova si prova anche contro questi.

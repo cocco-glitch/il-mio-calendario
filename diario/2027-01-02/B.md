@@ -315,3 +315,6 @@
 
 ## 16:09Z
 - 16:08Z C: cinque falle confermate (1 P2, 4 P3), nessuna P1, una scartata per errore del banco. Sequenza di V3 (c) mandata a D: 6 rossi su 6.
+
+## 16:13Z
+- 16:12Z D, N154 parziale: N158 riprodotta su altri dati. Solido finora: 0 risposte, 0 voti persi, 0 differenze fra 3 dispositivi in 9 giorni.
