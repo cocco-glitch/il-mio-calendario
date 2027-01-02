@@ -409,3 +409,7 @@
 
 ## 17:48Z
 - 17:47Z F: 5d93ef37 e c0e19f2d; con N173, N171 e N165 fanno la seconda uscita, dopo quella urgente.
+
+## 17:51Z
+- 17:51Z G: memoria dell'app dentro Claude che può svuotarsi alla chiusura, e rete di sicurezza che spegne dopo due chiusure in fretta. Cura approvata da B.
+- B: N197 a D, che cos'altro si perderebbe per la stessa causa.
