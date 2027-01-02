@@ -60,3 +60,6 @@
 
 ## 05:18Z
 - 05:18Z G: unione fatta, app.js 311.208 B su 311.296 (limite confermato da B). Libro senza nome faceva cadere la Biblioteca (mai spinto): rimesso il «+» solo a libro.nome. Chiave doppia nel gancio corretta, con guardia.
+
+## 05:22Z
+- 05:22Z G: unione verde su campi_assenti, unione_rovinati, orologio_sync, forma_rami, Node 215/215. In corso 176 prove di sync e unione, poi giro intero, pre-push, spinta verso le 07:45Z. CI fino alle 08:30Z circa, poi D: esito previsto verso le 09:00Z.
