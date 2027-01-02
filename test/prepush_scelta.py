@@ -7,6 +7,9 @@ def ok(c, m, d=''):
     print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → ' + str(d)[:400]))
     if not c: err.append(m)
 _, py, _ = prepush.voci_tutti(); mancano = sorted({t for l in prepush.LEGATI.values() for t in l} - set(py)); ok(not mancano, 'ogni test legato a un file esiste in tutti.sh', mancano)
+# 02/01/2027 (N136): '03-modello.ts' era scritto due volte in LEGATI: Python tiene l'ultima senza dire niente, e le prove dell'unione aggiunte alla prima non giravano mai
+riga = next(r for r in open(prepush.__file__, encoding='utf-8') if r.startswith('LEGATI = ')); nomi = re.findall(r"'([\w-]+\.(?:ts|json|py|js))'", riga); doppi = sorted({n for n in nomi if nomi.count(n) > 1})
+ok(len(nomi) >= 20 and not doppi, 'nessun file è scritto due volte in LEGATI (%d)' % len(nomi), doppi or nomi)
 # 01/01 (N127): salto_in_ci, 1 secondo, rosso solo in CI. Chi legge TUTTI i test o tutti i sorgenti può cadere per qualunque file: coi punti non si prevede, quindi sta fra i fissi (gli ultimi due, 38 s, con il sì di B: meno di una CI persa)
 TUTTO = re.compile(r"(?:os\.walk|glob\.glob)\((?:QUI \+ '/\*\.py'|SRC\)|'src/\*\*/\*\.ts'|os\.path\.join\((?:QUI, '\.\.'|RADICE|RAD), 'src')")
 largo = {t for t in py if TUTTO.search(open(os.path.join(RADICE, 'test', t + '.py'), encoding='utf-8').read())}; fissi_ora = {*prepush.STATICI, *prepush.SEMPRE}

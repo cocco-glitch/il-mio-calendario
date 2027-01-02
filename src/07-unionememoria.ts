@@ -133,5 +133,5 @@ const UnioneMem = (() => {
     }
     return m;
   }
-  return { unisci, passa, vera, tutti, senza, chiave, rigioca, credibili, davanti, log, vista };
+  return { unisci, fondi: conTolti, passa, vera, tutti, senza, chiave, rigioca, credibili, davanti, log, vista };
 })();

@@ -644,7 +644,7 @@ async function riunisciLibri(vivi: Set<string>, visti: Map<string, number>): Pro
   const miei = (r: Rec) => coppie.some(([l]) => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id), via: string[] = [];
   const altri = Array.from(Stato.rec.values()).filter(r => !miei(r)).map(r => JSON.stringify(r, (k, x) => k === 'libro' && Array.isArray(x) ? undefined : x)).join('\n');   // il libro scritto in un piano ha anche gli id dei PDF: segue quello che resta
   for (const [l, g] of coppie) if (!altri.includes(l.id)) {
-    const u = UnioneLibro.unisci({ ...l, id: g.id, updatedAt: 0 }, g), c = Stato.prendi('posto-' + l.id); if (!u) continue;
+    const u = unisciRec({ ...l, id: g.id, updatedAt: 0 } as LibroRec, g), c = Stato.prendi('posto-' + l.id); if (!u) continue;
     Stato.unisci([u, ...(c && !Stato.rec.has('posto-' + g.id) ? [{ ...c, id: 'posto-' + g.id }] : [])], 'unisci', true);
     via.push(...Array.from(Stato.rec.values()).filter(r => r.id === l.id || r.id === 'posto-' + l.id || r.type === 'legame' && (r as Rec & { fonte?: string }).fonte === l.id).map(r => r.id));
   }

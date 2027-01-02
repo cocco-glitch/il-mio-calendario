@@ -43,7 +43,7 @@ const UnioneParti = (() => {
       if (firma(v, k) !== firma(o, k) && copre(y, x) && !copre(x, y)) { if (o[k] === undefined) delete r[k]; else (r as Record<string, unknown>)[k] = o[k]; }
       if (Object.keys(m).length) r.vt![k] = { h: firma(r, k), v: m };
     }
-    if (UnioneCampi.testo(r) === UnioneCampi.testo(v)) return v;
+    if (StatQC.magro(r) === StatQC.magro(v)) return v;
     r.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1; return r;
   }
   /** Tutto ciò che c'è in `p` si ritrova in `q`: riga per riga nel testo, tratto per tratto nel foglio. Una riga sola può essere cresciuta, ma solo dopo la
@@ -106,7 +106,7 @@ const UnioneParti = (() => {
   }
   /** Le due versioni unite; null = decide «vince l'ultimo» (una è eliminata, account diversi, nessuna delle due con le ore). */
   function unisci(a: Rec, b: Rec): Rec | null {
-    try { return a.type === 'mappa' ? mappa(a as MappaRec, b as MappaRec) : appunto(a as Nota, b as Nota); } catch (e) { console.warn('[UnioneParti]', e); return null; }
+    return a.type === 'mappa' ? mappa(a as MappaRec, b as MappaRec) : appunto(a as Nota, b as Nota);
   }
   return { unisci, segna, segnaMappa, riporta, copia, copiaDa, tutta, superata };
 })();

@@ -89,7 +89,8 @@ const UnioneLibro = (() => {
   }
   const lettura = (n: LetturaFonteStudio, o: LetturaFonteStudio): LetturaFonteStudio => n.firma !== o.firma ? n : { ...n, lette: insieme(n.lette, o.lette), segnalibri: insieme(n.segnalibri, o.segnalibri) };
 
-  function unione(a: LibroRec, b: LibroRec): LibroRec | null {
+  /** Le due copie unite; null = decide «vince l'ultimo» (una è eliminata, account diversi). Se non c'è niente da aggiungere torna il vincitore. Un record malformato la fa cadere: la chiama fondiRec. */
+  function unisci(a: LibroRec, b: LibroRec): LibroRec | null {
     if (a.deleted || b.deleted || (a.acc && b.acc && a.acc !== b.acc)) return null;
     const [v, o] = ((a.updatedAt || 0) - (b.updatedAt || 0) || (testo(a) >= testo(b) ? 1 : -1)) > 0 ? [a, b] : [b, a];
     const via = unisciVia(viaDi(v), viaDi(o)), p = pdf(v, o, via), r: LibroRec = { ...v, pdf: p.pdf };
@@ -120,26 +121,26 @@ const UnioneLibro = (() => {
     }
     if (r.preferito === undefined && o.preferito !== undefined) r.preferito = o.preferito;   // toglierlo scrive false: «manca» = mai scelto
     if (r.lettura === undefined && o.lettura) r.lettura = o.lettura;
-    if (StatQC.uguali(r, v)) return v;
+    if (StatQC.magro(r) === StatQC.magro(v)) return v;   // 02/01: `pdf: []` al posto di «manca» non è una modifica, e non alza la data
     r.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1; return r;
-  }
-  /** Le due copie unite; null = decide «vince l'ultimo» (una è eliminata, account diversi, record malformato). Se non c'è niente da aggiungere torna il vincitore. */
-  function unisci(a: LibroRec, b: LibroRec): LibroRec | null {
-    try { return unione(a, b); } catch (e) { console.warn('[UnioneLibro]', e); return null; }
   }
   return { unisci, segna, rimesso };
 })();
 
 /** 22/12: i tipi che si uniscono pezzo per pezzo, in un posto solo per Stato.unisci, il conto dell'import e il ponte. null = «vince l'ultimo». b = la copia che arriva (StatQC.riparti). */
-function unisciRec(a: Rec | undefined, b: Rec): Rec | null {
-  if (a && a.type === 'dispositivo' && b.type === 'dispositivo' && !a.deleted && !b.deleted) {   // S1 (23/12): scollegare non si perde mai, nemmeno se quel dispositivo ha una scheda più nuova
+function unisciRec(a: Rec | undefined, b: Rec): Rec | null { try { return fondiRec(a, b); } catch (_) { return null; } }   // per il conto dell'import: subito dopo Stato.unisci rifà l'unione e, se cade, lo scrive nel Registro
+/** Come unisciRec, ma se non riesce lo dice: Stato.unisci mette chi perde nel cestino locale e lo scrive nel Registro. */
+function fondiRec(a: Rec | undefined, b: Rec): Rec | null {
+  if (!a || a.type !== b.type) return null;
+  const parti = b.type === 'appunto' || b.type === 'mappa', campi = b.type === 'impostazioni' || b.type === 'progresso' || b.type === 'mappa', pezzi = campi || parti || /^(memoria|libro|statq|dispositivo)$/.test(b.type);
+  if (a.updatedAt === b.updatedAt && JSON.stringify(a) === JSON.stringify(b)) return pezzi ? a : null;   // quasi tutti, a ogni lettura intera: niente confronto ordinato
+  const s = StatQC.stesse(a, b); if (s) return s;
+  if (a.type === 'dispositivo' && !a.deleted && !b.deleted) {   // S1 (23/12): scollegare non si perde mai, nemmeno se quel dispositivo ha una scheda più nuova
     const v = (a.updatedAt === b.updatedAt ? StatQC.scelta(a, b) || a : (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a) as Dispositivo, l = [a, b] as Dispositivo[], revocato = l.find(x => x.revocato === 'subito')?.revocato || l.find(x => x.revocato)?.revocato, vuoto = a.vuoto || b.vuoto, chiesto = l.map(x => x.chiesto || '').sort()[1] || undefined;
     return v.revocato === revocato && v.vuoto === vuoto && v.chiesto === chiesto ? StatQC.riparti(v, b) : { ...v, revocato, ...(vuoto ? { vuoto } : {}), ...(chiesto ? { chiesto } : {}), updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1 };
   }
-  const parti = b.type === 'appunto' || b.type === 'mappa', campi = b.type === 'impostazioni' || b.type === 'progresso' || b.type === 'mappa';
-  if (!a || a.type !== b.type || !(campi || parti || b.type === 'memoria' || b.type === 'libro')) return null;
-  if (a.updatedAt === b.updatedAt && JSON.stringify(a) === JSON.stringify(b)) return a;   // quasi tutti, a ogni lettura intera: niente confronto ordinato
-  const u = a.type === 'memoria' ? UnioneMem.unisci(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec)
+  if (!pezzi) return null;
+  const u = a.type === 'statq' ? StatQC.unisci(a, b) : a.type === 'memoria' ? UnioneMem.fondi(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec)
     : parti ? UnioneParti.unisci(a, b) : UnioneCampi.unisci(a, b);
   const r = u && StatQC.riparti(u as ConOre, b);
   if (r && r !== u && campi) r.mt = { ...UnioneCampi.ore(u as ConOre), '*': r.updatedAt };
