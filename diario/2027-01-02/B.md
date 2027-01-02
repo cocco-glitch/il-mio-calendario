@@ -138,3 +138,6 @@
 ## 10:17Z
 - 10:17Z G: pre-push partito su 193f04941 (41b69e0c6 N147, 193f04941 N149). Fine prevista 10:55–11:05Z. 22 schermate da sole uguali a prima, salvo il titolo lungo nella colonna di Home.
 - wind_rami W14: 1 rossa su 11 sul codice nuovo, 0 su 10 sul vecchio. Numeri piccoli: B fa fare a C 60 giri su tutt'e due e chiede la causa.
+
+## 10:22Z
+- 10:21Z G: primo pre-push fermo dopo 137 s: le due prove nuove stampavano «TUTTO VERDE» e tutti.sh cerca «TUTTO OK». Corretto in 91df3e278, codice dell'app uguale a 41b69e0c6. Secondo pre-push, circa 198 prove, fine prevista 10:58–11:05Z.
