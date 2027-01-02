@@ -238,3 +238,6 @@
 
 ## 13:40Z
 - 13:40Z E: l'avviso nel quiz a 360 px copre una risposta della domanda dopo, non «Avanti». Costa un tocco, nessun dato perso. B: dopo l'11/01, d'accordo con E.
+
+## 13:41Z
+- 13:41Z E: archivio di N153 consegnato all'utente nella sessione E; N151 in 7fbbb687 identica alla sua patch.
