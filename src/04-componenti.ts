@@ -251,13 +251,15 @@ if (typeof document !== 'undefined') document.addEventListener('scroll', () => {
  *  `durataMs <= 0` = fisso, finché non si tocca o chi l'ha aperto lo chiude. Il tocco lo chiude sempre. */
 function durataAvviso(testo: string, conAzioni: boolean): number { return conAzioni ? 8000 : Math.min(6000, Math.max(3000, 1200 + testo.length * 65)); }
 function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
-  const zona = zonaAvvisi();
-  // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso resta.
+  const zona = zonaAvvisi(); let qui: typeof ultimoTocco | undefined;
+  // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso riprova o apre, ma non annulla (N157).
   // R16 allineamento (06/12): ogni avviso toccabile ha un pulsante; senza azioni proprie si chiama «Apri»
   if (alTocco && !azioni) {
     const m = / · tocca per (annullare|riprovare)$/.exec(testo);
     azioni = [{ testo: m ? (m[1] === 'annullare' ? 'Annulla' : 'Riprova') : 'Apri', fn: alTocco }];
-    if (m) testo = testo.slice(0, m.index);
+    // N157 (2/1): chi disfa qualcosa lo fa solo dal pulsante. Il secondo tocco su «Vedi il risultato» cadeva sull'avviso appena nato e cancellava la simulazione
+    // e neanche il pulsante, se nasce lì sotto: nel primo secondo non vale un tocco nello stesso punto. Tastiera e tocchi altrove valgono subito
+    if (m) { testo = testo.slice(0, m.index); if (m[1] === 'annullare') { alTocco = undefined; qui = ultimoTocco; } }
   }
   for (const vecchio of Array.from(zona.children)) if ((vecchio as HTMLElement).dataset.testo === testo) vecchio.remove();
   // Scout 4 (20/12): un avviso alla volta (in Mese due impilati coprivano 2 settimane, 187 px). Il nuovo chiude i precedenti
@@ -273,7 +275,7 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, 'data-nato': String(ora), onclick: () => { via1(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast
   if (azioni && azioni.length) el.appendChild(h('span.avviso-azioni', null, azioni.map(a =>
-    h('button.avviso-azione', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); via1(); a.fn(); } }, a.testo))));
+    h('button.avviso-azione', { type: 'button', onclick: (e: MouseEvent) => { e.stopPropagation(); if (qui && e.detail && Date.now() - ora < 1e3 && Math.abs(e.clientX - qui.x) + Math.abs(e.clientY - qui.y) < 50) return; via1(); a.fn(); } }, a.testo))));
   zona.appendChild(el); liberaPrincipali();
   if (!spiaPagina) { spiaPagina = new MutationObserver(liberaPresto); spiaPagina.observe(document.body, { childList: true, subtree: true }); }
   // 14/12 effetti: l'avviso nasce sopra il punto appena toccato (il pulsante che l'ha chiesto), non dal centro
@@ -296,8 +298,8 @@ function seSalvato(dove: HTMLElement | ((t: string) => void), si: string): void 
   const guarda = (): void => { clearTimeout(tardi); if (Stato.nonSalvati) { no(); setTimeout(guarda, 1000); } else di(si); };
   void Stato.scritto().then(guarda);
 }
-let ultimoTocco = { x: 0, t: 0 };
-if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { ultimoTocco = { x: e.clientX, t: Date.now() }; }, true);
+let ultimoTocco = { x: 0, y: 0, t: 0 };
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { ultimoTocco = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
 /** 14/12 effetti: il movimento è permesso (né «riduci movimento» del sistema né Animazioni: no). */
 const muovi = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.animazioni !== 'no';
 /** Scheletro fermo al posto di un contenuto in arrivo; il lettore di schermo sente `testo`. Chi lo sostituisce usa `arrivato()`. */

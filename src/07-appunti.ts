@@ -389,7 +389,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
         const r = testo.value.split('\n'), [riga] = r.splice(da, 1), prec = testo.value;
         if (prima !== null) r.splice(prima > da ? prima - 1 : prima, 0, riga);
         const nuovo = r.join('\n'); if (nuovo !== prec) { testo.value = nuovo; modifica(); } lettura();
-        if (prima === null) avviso('Mappa tolta dall’appunto: resta negli Appunti.', 5000, () => { testo.value = prec; modifica(); lettura(); }, [{ testo: 'Annulla', fn: () => { testo.value = prec; modifica(); lettura(); } }]);
+        if (prima === null) avviso('Mappa tolta dall’appunto: resta negli Appunti.', 5000, undefined, [{ testo: 'Annulla', fn: () => { testo.value = prec; modifica(); lettura(); } }]);
       } });
   };
   const eliminato = () => v.segnale.aborted && !Stato.prendi(ap.id) && Stato.esiste(ap.id);   // uno nuovo, mai salvato, non esiste ancora

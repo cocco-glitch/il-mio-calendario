@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg.click('[data-az=avanti]') if pg.locator('[data-az=avanti]').count() else None
     pg.wait_for_timeout(50)
     ok(pg.evaluate("Domande.aperte()[0].volte")==1,'salvataggio del tentativo idempotente')
-    pg.locator('#avvisi .avviso').last.click(); pg.wait_for_timeout(120)
+    pg.locator('#avvisi .avviso').last.locator('button.avviso-azione', has_text='Annulla').click(); pg.wait_for_timeout(120)
     dopo=pg.evaluate("""() => { const s=Stato.tutti('statq')[0],p=Studio.pkPiani().find(x=>x.id==='ai-rollback'); Pianificatore.aggiornaDeload=window.__aggiornaDeload;
       return {n:s&&s.n,ok:s&&s.ok,neuro:s&&s.neuro,prog:Studio.prog('qc-v065-rollback')||null,errori:Domande.aperte().length,carte:Carte.carte().length,nota:p.nota||null,dovuti:CodaRipasso.dovuti().length,undoFatica:window.__undoFatica}; }""")
     ok(dopo['n']==0 and dopo['ok']==0 and not dopo['neuro'],'annulla ritira contatori e stato FSRS della carta quiz')

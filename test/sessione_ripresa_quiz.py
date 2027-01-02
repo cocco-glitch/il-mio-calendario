@@ -51,7 +51,7 @@ with sync_playwright() as p:
     prima=pg.evaluate("JSON.stringify([Stato.prendi('sor-link'),Stato.tutti('memoria')])")
     pg.evaluate("sid=>Cattura.salva('C-3.1.1-1',Stato.prendi('qes-'+sid+'-C-3.1.1-1').risultato,undefined,true)",sid)
     ok(pg.evaluate("JSON.stringify([Stato.prendi('sor-link'),Stato.tutti('memoria')])")==prima,'ripetere lo stesso esito non duplica completamento o padronanza')
-    pg.locator('#avvisi .avviso',has_text='Salvato 100%').click()
+    pg.locator('#avvisi .avviso',has_text='Salvato 100%').locator('button.avviso-azione', has_text='Annulla').click()
     pg.evaluate('() => Stato.scritto()')
     if pg.evaluate("Stato.prendi('sor-link').voci[0].fatto"):
         print('DIAGNOSI ANNULLO',pg.evaluate("sid=>({voce:Stato.prendi('sor-link').voci[0],esito:!!Stato.prendi('qes-'+sid+'-C-3.1.1-1'),fine:!!Stato.prendi('qfine-'+sid+'-C-3.1.1-1'),avvisi:[...document.querySelectorAll('#avvisi .avviso')].map(x=>x.dataset.testo)})",sid))

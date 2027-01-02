@@ -107,7 +107,7 @@ with sync_playwright() as p:
     def finisci(pg, es):
         for i, g in enumerate(es): rispondi(pg, g); pg.click('[data-az=avanti]') if i < len(es) - 1 else risultato(pg)
         pg.wait_for_selector('.misto-riga'); giro(pg)
-    pg = sim(); finisci(pg, [True, False, False]); ok(pg.evaluate(SIM) == [33], 'D simulazione nello storico'); a = pg.locator('#avvisi .avviso', has_text='Quiz salvato'); a.wait_for(); a.click(); giro(pg); ok(pg.evaluate(SIM) == [], 'D «Annulla»: la simulazione sparisce dallo storico (%s)' % pg.evaluate(SIM))
+    pg = sim(); finisci(pg, [True, False, False]); ok(pg.evaluate(SIM) == [33], 'D simulazione nello storico'); a = pg.locator('#avvisi .avviso', has_text='Quiz salvato'); a.wait_for(); a.locator('button.avviso-azione', has_text='Annulla').click(); giro(pg); ok(pg.evaluate(SIM) == [], 'D «Annulla»: la simulazione sparisce dallo storico (%s)' % pg.evaluate(SIM))
     pg = sim(); finisci(pg, [True, False, False]); pg.click('[data-az=errori]'); pg.wait_for_selector('.qz-domanda'); rispondi(pg, True); riapri(pg, '.qz-domanda'); pg.click('[data-az=avanti]'); rispondi(pg, True); risultato(pg); pg.wait_for_selector('.misto-riga'); giro(pg); ok(pg.evaluate(SIM) == [33], 'D errori rifatti dopo un riavvio: nello storico resta solo la simulazione vera (%s)' % pg.evaluate(SIM))
 
     # E

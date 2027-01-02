@@ -168,7 +168,7 @@ with sync_playwright() as p:
         pg.locator('[data-az="avanti"]').click()
     pg.wait_for_selector('.qz-punti')
     ok(pg.evaluate("Domande.aperte().length === 10"), 'i dieci errori della sessione breve entrano nel ripasso')
-    pg.locator('#avvisi .avviso', has_text='Salvato').last.click()
+    pg.locator('#avvisi .avviso', has_text='Salvato').locator('button.avviso-azione', has_text='Annulla').last.click()
     ok(pg.evaluate("""() => { const q = CreaQuiz.tutti().find(r => r.argomento === 'Quiz da testo sulle leve');
       return Domande.aperte().length === 0 && !Studio.prog(q.id) && QuizApp.stat(q.id).every(s => s.n === 0); }"""),
        'Annulla ritira punteggio, errori e conteggi del tentativo')
