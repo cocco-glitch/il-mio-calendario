@@ -10,6 +10,7 @@
 - «Ripianifica i ritardi», N165 (A, candidata alla seconda uscita): «I ripassi non si spostano: falli appena puoi.» · «In altri piani: 2 attività in ritardo.»
 - Quiz, N171 (F, seconda uscita): «Prima di rispondere: quanto sei sicuro?»
 - Home, N173 (F, seconda uscita): «1 impegno» al posto di «Libero», col primo impegno e la sua ora; il giorno dell'esame nome e ora.
+- Layout nuovo di partenza, N196 (G): «Il layout si è fermato: per ora vedi quello di prima. Cambia solo l'aspetto, non i dati. Riprovo alla prossima apertura.» (o «domani») · voce «Layout: Nuovo / Di prima» · NOVITÀ «Il layout nuovo ora è quello di partenza e resta a ogni apertura. Per quello di prima: l'ingranaggio in alto, poi «Layout».»
 - Fine del quiz, N178 (F, seconda uscita): «Rifai l'errore» / «Rifai i 2 errori e le 6 omesse» («saltate» in Allenamento) · «Come si conta: +1 giusta, −0,25 errata, 0 omessa» solo con penalità
 
 ## Uscita del 27

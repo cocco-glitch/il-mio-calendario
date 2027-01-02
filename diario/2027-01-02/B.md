@@ -422,3 +422,7 @@
 - 17:58Z B: main = 777ff10b, online su sito e app dentro Claude. D (N154) e A (N141) hanno finito.
 - E: controllo completo di N157 in corso (257 prove), ramo ancora 2a4d14a9. Avvisi: 344 verdi su 351; 5 rosse toccavano l'avviso invece del pulsante e sono state spostate sul pulsante, 1 era un'impostazione delle foto, wind_spazio cade a volte anche senza la correzione (2 su 24 contro 1 su 24).
 - A aspetta l'hash di E. Nessuna uscita stanotte.
+
+## 18:02Z
+- 18:01Z G: schizzo N193 + N195 pronto, B l'ha guardato e chiede quattro ritocchi. N196 scritta, prove in corso.
+- B: corretto quanto detto all'utente: 0 token solo per i concetti già aperti.
