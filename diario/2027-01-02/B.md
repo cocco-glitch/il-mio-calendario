@@ -260,3 +260,7 @@
 ## 14:32Z
 - 14:31Z G: stili_pezzi, solo test: aspetta che ogni riga abbia il suo comando; 10 giri su 10, controprova rossa. «Misuro…» da solo non bastava: arriva in ritardo anche l'interruttore di «Registrazioni su Drive».
 - 14:31Z C: schema «finestra aperta e rete tolta dopo» in 5 punti, tutti allineati. C unisce e spinge.
+
+## 14:38Z
+- 14:38Z C: 777ff10b0b2af9e4460f94d6ebfebc6d32d9d3cb sopra 7fbbb687, 6 file di sole prove, src identico. Pre-push 184 prove, fine prevista 15:17Z.
+- B: stima nuova, CI 16:05Z, online 16:45Z.
