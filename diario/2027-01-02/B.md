@@ -47,3 +47,6 @@
 ## 04:34Z
 - 04:34Z G: c92650827 in locale, non spinto. Spiegate C14 e salvataggi_lotto D (stessa radice, il «+»). Il gancio ora sceglie sempre le prove di sincronizzazione quando cambia 03-modello.ts o un'unione. In corso 175 prove e giro intero, circa 1 h 50; poi la patch di C.
 - B: N145 (titolo tagliato in Calendario > Giorno) dopo l'11/01, non perde dati.
+
+## 04:34Z
+- 04:34Z D: storia completa letta, 4.000 storie simulate, 0 forme guaste. Restano solo i file esterni già rovinati. Soglie della testa unica congelate: soglie-unica.md 0dee088f (9 punti), più soglie-min.md.
