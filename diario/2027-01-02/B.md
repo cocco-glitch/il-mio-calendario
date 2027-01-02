@@ -290,3 +290,7 @@
 ## 15:48Z
 - A 15:47Z: 0a2f9654 in locale, patch b3f8889c…; rossa prima (35 controlli), verde dopo. «Ricalcola» toglie minuti, «Scegli tu» toglie argomenti.
 - B: prima di consigliare prima o dopo l'esame, A misura il caso con «Senza ripassi» e 12 ore messe a mano.
+
+## 15:48Z
+- 15:48Z F: banco di N155 in piedi, un solo studente simulato, 10 compiti, iPhone e iPad, AI e Drive finti. N94 col tag locale n94-bussola-d98e61ca (solo nel contenitore di F).
+- Da verificare, non ancora una falla: in Home «Esame, 55 attività su 78» e «Rimaste indietro 5» contro 43 non fatte e 7 arretrate nei dati di prova.
