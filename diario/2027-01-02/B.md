@@ -527,3 +527,6 @@
 ## 20:28Z
 - 20:28Z D: quiz mai annullati su 200 doppi tocchi; l'8-9/01 attività tolte 58 contro 126 di oggi, ma non sempre nominate (N202, ad A).
 - B: non blocca; le tre mancanze vanno dette all'utente nella richiesta di approvazione.
+
+## 20:29Z
+- 20:29Z B: testa urgente su GitHub, CI sui sei gruppi lunghi, D alle ultime prove, pacchetto pronto. N196, schizzo e N197 finiti in locale. Ricontrollo alle 21:45Z.
