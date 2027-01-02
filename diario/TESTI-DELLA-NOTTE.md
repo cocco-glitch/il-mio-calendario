@@ -92,6 +92,6 @@
 - N128, riga NOVITÀ (non nel codice): «Scegli tu gli argomenti»: se i piani hanno ripassi diversi, ognuno parte coi suoi. Nel menu «Ripassi» puoi sceglierne uno per tutti.
 - N128, due piani: «Biologia: con tutti i ripassi (aveva «Solo le unità più importanti»). Fisica: un ripasso per argomento.»; e «Biologia aveva «Tutto, compresso»: qui parte con tutti i ripassi.»
 - Scala, riga NOVITÀ (non nel codice): «Argomento: L3 mostra tutte le domande del quiz tranne quelle di L4. Prima, nei quiz importati, alcune mancavano: L3 può quindi riaprirsi.»
-- QUIZ 8c139c09, da mostrare PRIMA di pubblicare: «Il tempo lo stimo dalle prime domande.»; «Il libro di Fisica non si legge. Il resto va avanti.»; «Già pronto col numero di prima.»; «Non è riuscito».
+- QUIZ 8c139c09, APPROVATE dall'utente il 2/1 08:50Z: «Il tempo lo stimo dalle prime domande.»; «Il libro di Fisica non si legge. Il resto va avanti.»; «Già pronto col numero di prima.»; «Non è riuscito».
 - N128, guida di «sceglitu», frase aggiunta: «Se i piani hanno ripassi diversi, «Com’è in ogni piano» tiene quelli di ciascuno.» (le due righe NOVITÀ sopra sono ora nel codice della testa unica di G, non online)
 - Correzioni, testa unica: un libro senza nome si chiama «Senza nome», un esame senza nome «Esame» (parole già usate nell'app; il nome mancante non viene riscritto nel libro o nell'esame). Nuovi, stessi casi: «Piano per l’esame» e «Appunti · libro». Casi di dati rovinati, non attesi nell'uso normale.

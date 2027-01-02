@@ -82,3 +82,7 @@
 
 ## 08:14Z
 - 08:14Z G: primo pre-push fermo dopo 136 s, niente spinto: un'attesa a tempo fisso nella prova nuova (cricchetto_attese 539 su 538). Limite non toccato, prova corretta: verde 3 su 3, rossa sui due codici difettosi. Codice dell'app uguale a b436e4231. Secondo pre-push: 215 prove su 823, spinta prevista 09:00Z.
+
+## 08:50Z
+- 08:50Z UTENTE: «approvo» alle quattro scritte e alla messa online dei quiz, su sito e app dentro Claude. Fine della modalità notte.
+- B: main 2bcf17f7, CI 53215518412 verde, pacchetto intatto (389 file, 129 da mandare). Spinta di 8c139c09 partita.
