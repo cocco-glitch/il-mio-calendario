@@ -294,3 +294,7 @@
 ## 15:48Z
 - 15:48Z F: banco di N155 in piedi, un solo studente simulato, 10 compiti, iPhone e iPad, AI e Drive finti. N94 col tag locale n94-bussola-d98e61ca (solo nel contenitore di F).
 - Da verificare, non ancora una falla: in Home «Esame, 55 attività su 78» e «Rimaste indietro 5» contro 43 non fatte e 7 arretrate nei dati di prova.
+
+## 15:51Z
+- 15:51Z F: RITIRATO. In Home «55 attività su 78», «Oggi 0 su 4» e «Rimaste indietro 5» sono conti diversi e con un'etichetta; Studio › Piano dà la stessa cifra. Nessuna falla.
+- F: le voci doppie dell'11/01 nel banco vengono dalla semina (piano.json ha già i due appelli), da scartare. Da provare coi tasti dopo l'esame: aggiungere a mano un esame che l'app ha già non dà un avviso di doppione.
