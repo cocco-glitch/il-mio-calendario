@@ -481,3 +481,6 @@
 
 ## 19:08Z
 - 19:08Z D: con quiz veri il piano si svuota in 42 casi su 42; doppio tocco a fine quiz annulla 39 volte su 40 con l'iPad in orizzontale.
+
+## 19:09Z
+- 19:09Z D: la frase guarda solo le voci rimaste. Non blocca la versione urgente; cura a F, seconda uscita.
