@@ -256,3 +256,7 @@
 - 14:28Z D: codice dell'app SÌ. N151 0 guasti su 64 a ordine forzato (base 9), chiamate uguali, 0 domande perse. N150 tutte le soglie, compreso il rientro in Wind 36 su 36. Le 60 storie casuali non vedono N151: «1 su 60» era un falso.
 - stili_pezzi T1: la riga «Spazio sul dispositivo» passa da «Misuro…» al valore e va a capo. È la prova, non lo stile. A G.
 - B: il residuo di 2 ms (N151.c) non entra, così src resta quello giudicato.
+
+## 14:32Z
+- 14:31Z G: stili_pezzi, solo test: aspetta che ogni riga abbia il suo comando; 10 giri su 10, controprova rossa. «Misuro…» da solo non bastava: arriva in ritardo anche l'interruttore di «Registrazioni su Drive».
+- 14:31Z C: schema «finestra aperta e rete tolta dopo» in 5 punti, tutti allineati. C unisce e spinge.
