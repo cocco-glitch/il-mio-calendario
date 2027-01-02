@@ -114,3 +114,7 @@
 ## 09:42Z
 - 09:42Z G: quattro conflitti veri, non uno: scala e Impostazioni (rm-li, rm-st, 28 elementi); Calendario e Biblioteca (rm-tes, titolo a 56 px); Wind e le altre aree (rm-rg:focus-within, cornice verde); «Scegli argomenti» e tutta l'app (regola senza classe: icone ruotate di 90° o grigie). Dopo la cura 48 viste, 0 differenze a 360 e 1180 px. app.js 311.227 B.
 - Mancano prova fissa, cricchetto, tre tetti. Commit verso le 10:45Z, spinta 11:25Z, CI 12:10Z, D 12:15Z (stima di B).
+
+## 09:42Z
+- UTENTE: «si grazie» alla sostituzione dell'indirizzo nei file di prova.
+- B → C: patch di sole prove sopra 9ede90b8 con cricchetto, a G entro le 10:35Z; se tarda esce dopo, N147 non aspetta.
