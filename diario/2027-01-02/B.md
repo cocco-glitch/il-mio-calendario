@@ -540,3 +540,6 @@
 ## 20:36Z
 - 20:36Z A: prova aggiornata (0772fb58). CORREZIONE: «pre-push completo 244 su 244» era impreciso, erano 244 scelte su 829.
 - B: via alla spinta solo con i gruppi 1 e 4 finiti e le 51 vicine verdi.
+
+## 20:37Z
+- 20:37Z G: le sei scorciatoie tornano anche nella Home a mappa. La voce di B sul testo di «Ricalcola» passa a N206.
