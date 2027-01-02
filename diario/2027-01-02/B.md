@@ -490,3 +490,7 @@
 
 ## 19:25Z
 - 19:25Z F: si festeggia solo se le voci mancanti sono state spuntate davvero; se ci sono argomenti fuori la frase lo dice. Cinque correzioni per la seconda uscita, più N165 e N200.
+
+## 19:27Z
+- 19:26Z E: N197.a e N197.d finite, 116 prove vicine su 116; spedite a C.
+- B: seconda uscita = N197, serie di F, N165, N200; N196 da solo dopo.
