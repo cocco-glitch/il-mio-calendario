@@ -227,3 +227,7 @@
 ## 13:33Z
 - 13:33Z E: su 88401fcc in WebKitGTK 2.52.6, scuro, 360 e 1180 px, 120 controlli su 120; controprova rossa sul codice di prima. L'iPad vero resta da guardare.
 - Due cose fuori da N147: titolo di Impostazioni disallineato (N152, dopo l'11/01) e avviso che copre «Avanti» nel quiz a 360 px (N153, E misura).
+
+## 13:35Z
+- 13:34Z C: spinta 7fbbb687b85bd325452cc8e8d5f8e907b22a5776, pre-push verde 3.098 s, E2E 236 su 236, Node 49. CI 53304558224 lanciata.
+- B: letta la differenza in src (4 file), pacchetto e script pronti.
