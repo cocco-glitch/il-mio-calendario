@@ -305,3 +305,7 @@
 
 ## 16:00Z
 - 15:59Z CI 53316177939 verde 10 su 10, WebKit compreso. Manca il verdetto di D; la spinta aspetta solo quello.
+
+## 16:00Z
+- 16:00Z D: SÌ su 777ff10b (sito 401 file, 0 diversi da 7fbbb687). Non conferma la causa di V3 (c) data da C: 0 rossi su 26. V10 ballerina a macchina carica, cura nota.
+- B: CI verde, sì di D e sì dell'utente delle 14:39Z: la spinta parte.
