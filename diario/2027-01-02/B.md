@@ -484,3 +484,6 @@
 
 ## 19:09Z
 - 19:09Z D: la frase guarda solo le voci rimaste. Non blocca la versione urgente; cura a F, seconda uscita.
+
+## 19:22Z
+- 19:22Z G: trovato e curato un ridisegno durante la voce col layout nuovo (N200). Le prove si convertono a gruppi nei due layout.
