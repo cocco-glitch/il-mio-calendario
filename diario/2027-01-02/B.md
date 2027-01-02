@@ -215,3 +215,7 @@
 
 ## 13:13Z
 - B: handoff riscritto sullo stato delle 13:15Z; copia su Drive in aggiornamento (la vecchia si rinomina, non si cancella).
+
+## 13:14Z
+- 13:14Z B: «00 - HANDOFF-ATTIVO.md» su Drive è il nuovo (id 1GBvl6Y1MBbpQp7Fnya873s8ENUq0FVpq, 18.647 B); il precedente rinominato «(vecchio 02-01-2027 a)», niente cancellato.
+- B → E: Impostazioni → argomento e gli altri conflitti curati, provati in WebKit sulla versione online. Solo misura.
