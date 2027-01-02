@@ -533,3 +533,6 @@
 
 ## 20:33Z
 - 20:32Z CI su 30ff2795: 147 ok e 1 rossa nel gruppo 5/6 (piano_foglio). B ferma l'uscita, A e D al lavoro.
+
+## 20:35Z
+- 20:35Z D: tenere il taglio è la regola voluta; prove di A rilette, nessuna allentata. Il sì alla pubblicazione sulla testa nuova con CI verde.
