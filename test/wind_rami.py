@@ -3,7 +3,8 @@
 - W4 domanda, risposta, azione da confermare; si salva da sola; dalla mappa la domanda dopo comincia una chat nuova; W5 «Riprendi» dopo il riavvio: a Wind vanno i messaggi di prima, entro 6.000 caratteri, e la domanda intera;
 - W6 ciò che scrivi e la risposta in arrivo restano ai ridisegni; una risposta lenta va nella sua chat; W7 il foglio di Wind sopra un'altra schermata scrive nella stessa chat;
 - W8 elenco: cerca, cancella una e tutte con conferma; W9 carattere, novità, guida, aspetto; W10 senza chiave; dentro Claude tre rami e niente chat; memoria piena: lo dice una volta e continua;
-- W11 schermo largo: campo a sinistra con l'elenco a destra, poi in fondo alla conversazione; «Nuova chat» lo riporta; girando lo schermo non si perde niente; W12 esce l'account: la chat sparisce dallo schermo; W13 misure; W14 chat lunga: si segue il fondo solo se ci si è già, il primo messaggio si raggiunge."""
+- W11 schermo largo: campo a sinistra con l'elenco a destra, poi in fondo alla conversazione; «Nuova chat» lo riporta; girando lo schermo non si perde niente; W12 esce l'account: la chat sparisce dallo schermo; W13 misure; W14 chat lunga: si segue il fondo solo se ci si è già, il primo messaggio si raggiunge;
+- W15 (N150) due ridisegni di fila: la chat resta dov'è, in fondo o più su, e il «+» è uno; anche quando li provoca l'app da sola, con un pezzo che arriva tardi."""
 import time
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, attesa, dito
@@ -77,15 +78,27 @@ with sync_playwright() as p:
         # la corsa trovata curando il caso di D: il testo cresce fra il gesto e il suo evento. Tornato in fondo, o scritto un messaggio, si deve seguire lo stesso
         r = g2.evaluate("""async () => { const l = %s, due = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), giu = () => Math.round(l.scrollHeight - l.clientHeight - l.scrollTop), su = async () => { l.scrollTop -= 300; await due(); }, o = [];
           await su(); l.scrollTop = 1e6; l.lastElementChild.textContent += 'Intanto arriva altro testo. '.repeat(30); await due(); await due(); o.push(giu()); await su(); l.scrollTop -= 50; Mascotte.messaggio('io', 'Scrivo subito'); await due(); await due(); o.push(giu()); return o; }""" % L); ok(all(abs(x) <= 2 for x in r), 'W14 a %d px il testo cresce nello stesso istante del gesto: chi è tornato in fondo, o ha scritto, segue' % w, r)
+        # W15 (N150): il secondo ridisegno trovava la lista appena riattaccata, in cima, e quello 0 vinceva
+        r = g2.evaluate("""async () => { const l = %s, due = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), giu = () => Math.round(l.scrollHeight - l.clientHeight - l.scrollTop), piu = () => document.querySelectorAll('.rm-nuo').length, o = [];
+          for (const n of [1, 2, 3]) { l.scrollTop = 1e6; await due(); for (let i = 0; i < n; i++) disegna(); await due(); o.push([n, 'in fondo', giu(), piu()]); l.scrollTop = 1e6; await due(); l.scrollTop -= 200; await due(); const y = l.scrollTop; for (let i = 0; i < n; i++) disegna(); await due(); o.push([n, 'più su', Math.round(l.scrollTop - y), piu()]); } return o; }""" % L)
+        ok(len(r) == 6 and all(abs(x[2]) <= 2 and x[3] == 1 for x in r), 'W15 a %d px uno, due o tre ridisegni di fila: la chat resta dov’è e «Nuova chat» è uno' % w, r)
+        # trovato da D (02/01): chi esce subito dopo un ridisegno non deve trovare il «+» della chat nella testata di un'altra schermata
+        r = g2.evaluate("""async () => { const due = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), via = RamiPezzi.via(), o = [];
+          for (const n of [1, 3]) for (const [dove, f] of [['Home', () => vai('oggi')], ['mappa', () => RamiPezzi.vaiA([])]]) { RamiPezzi.metti('wind', via); vai('wind'); await due(); for (let i = 0; i < n; i++) disegna(); f(); await due(); o.push([n, dove, document.querySelectorAll('.testata .rm-nuo').length]); }
+          RamiPezzi.metti('wind', via); vai('wind'); await due(); return o; }""")
+        ok(len(r) == 4 and not any(x[2] for x in r), 'W15 a %d px chi esce subito dopo un ridisegno non trova «Nuova chat» nella testata di un’altra schermata' % w, r)
         g2.evaluate("() => { %s.scrollTop = 0; }" % L); ok(g2.evaluate("() => { const m = %s.querySelector('.masc-msg'), r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === m; }" % L), 'W14 a %d px il primo messaggio si raggiunge' % w); c2.close()
     # difetto trovato da D (26/12): chi sale PIANO col dito mentre Wind scrive tornava in fondo a ogni riga nuova. Tocchi veri a 100 px/s (il gesto pronto di Chromium, synthesizeScrollGesture, qui non trascina), nel foglio e a pagina intera; poi la tastiera
     SCRIVE = "() => { window.__basta = false; IA.chiedi = async (m, l, o) => { let t = ''; const t0 = performance.now(); while (!window.__basta) { while (t.length < (performance.now() - t0) * .175 + 900) t += 'parola ' + t.length % 97 + ' '; o.onText({ text: '{\"risposta\":\"' + t }); await new Promise(r => setTimeout(r, 40)); } return { j: { risposta: t + 'Fine.' }, modello: 'finto', prov: 'claude' }; }; }"
     c3 = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, has_touch=True, is_mobile=True, locale='it-IT', service_workers='block', reduced_motion='reduce'); chiudi_rete(c3, forza=True); c3.add_init_script("localStorage.setItem('imc-rami', '1')"); g3 = apri(c3); VERO = b.browser_type.name == 'chromium'
     if not VERO: print('  --  W14 dito: serve un tocco vero, che qui solo Chromium sa fare; in questo motore si prova la tastiera')
-    GIU = "() => __l.scrollHeight - __l.clientHeight - __l.scrollTop"; CRESCE = "h => __l.scrollHeight > h + 70"
+    GIU = "() => __l.scrollHeight - __l.clientHeight - __l.scrollTop"
+    # N150: la distanza dal fondo a disegno concluso, appena è entro i 2 px, se no l'ultima dopo 2 s. Letta da fuori fra un disegno e l'altro, una riga appena arrivata dava 23 px (1 volta su 100) anche se l'app la seguiva
+    SEGUE = "async () => { const t0 = performance.now(); let x; do { x = await new Promise(r => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r((%s)()); c.port2.postMessage(0); })); } while (Math.abs(x) > 2 && performance.now() - t0 < 2000); return x; }" % GIU
+    CRESCE = "h => __l.scrollHeight > h + 70"
     for dove, cm in (('a pagina intera', campo), ('nel foglio', '.masc-corpo input')):
         if dove == 'nel foglio': g3.evaluate("() => { vai('oggi'); Mascotte.apri(); }")
-        g3.evaluate(SCRIVE); g3.fill(cm, 'Con calma'); g3.keyboard.press('Enter'); g3.wait_for_function("() => { const l = window.__l = Mascotte.lista; return l.isConnected && l.scrollHeight - l.clientHeight > 260; }"); g3.evaluate(DISEGNA); giu0 = g3.evaluate(GIU)
+        g3.evaluate(SCRIVE); g3.fill(cm, 'Con calma'); g3.keyboard.press('Enter'); g3.wait_for_function("() => { const l = window.__l = Mascotte.lista; return l.isConnected && l.scrollHeight - l.clientHeight > 260; }"); giu0 = g3.evaluate(SEGUE)
         for come in ('dito', 'tastiera') if VERO else ('tastiera',):
             if come == 'dito':
                 x, y, t0, dy = *g3.evaluate("() => { const r = __l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 60]; }"), time.time(), 0; punto = dito(g3); punto('touchStart', x, y)
@@ -98,6 +111,13 @@ with sync_playwright() as p:
             ok(abs(giu0) <= 2 and abs(y1 - y0) <= 2 + 40 * (come == 'tastiera') and giu <= 30, 'W14 %s, %s: chi sale piano mentre Wind scrive resta lì; tornato in fondo, lo segue di nuovo' % (dove, come), [giu0, y0, y1, giu])
         g3.evaluate("() => { window.__basta = true; }"); g3.wait_for_function("() => __l.lastElementChild.textContent.endsWith('Fine.')")
     c3.close()
+    # W15: gli stessi due ridisegni fatti dall'app da sola. La mappa di Wind aspetta sessione-studio.js, e ogni suo ridisegno (qui un promemoria che arriva) aggiunge un'attesa: il pezzo arriva a chat aperta e li fa partire insieme
+    c4 = contesto(); fermi = []; c4.route('**/sessione-studio.js*', lambda r: fermi.append(r)); g4 = apri(c4); g4.evaluate("() => { window.__n = 0; const d = window.disegna; window.disegna = (...a) => { __n++; return d(...a); }; }")
+    n = g4.evaluate('() => __n'); g4.wait_for_function("() => typeof StudiaOraUI !== 'undefined'"); g4.evaluate(DISEGNA); g4.evaluate("() => Stato.salva({ id: 'ta-15', type: 'task', updatedAt: 0, titolo: 'Arrivato adesso', fatto: false })"); g4.wait_for_function('n => __n > n', arg=n)
+    g4.evaluate(SCRIVE); g4.fill(campo, 'Con calma'); g4.keyboard.press('Enter'); g4.wait_for_function("() => { const l = window.__l = Mascotte.lista; return l.isConnected && l.scrollHeight - l.clientHeight > 260 && l.scrollTop > 200; }")
+    n = g4.evaluate('() => __n'); t = len(fermi); [r.continue_() for r in fermi]; arrivato = attesa(g4.wait_for_function, "n => typeof SessioneStudioUI !== 'undefined' && __n >= n + 2", arg=n, timeout=5000); g4.evaluate(DISEGNA); g4.wait_for_function(CRESCE, arg=g4.evaluate('() => __l.scrollHeight'))
+    segue = attesa(g4.wait_for_function, '() => (%s)() <= 2' % GIU, timeout=3000); r = g4.evaluate("() => [Math.round(__l.scrollTop), !!__l.su, document.querySelectorAll('.rm-nuo').length]")
+    ok(t == 1 and arrivato and segue and r[0] > 0 and r[1:] == [False, 1], 'W15 un pezzo in ritardo ridisegna due volte mentre Wind scrive: la chat segue ancora il fondo', [t, arrivato, segue, r]); g4.evaluate('() => { window.__basta = true; }'); c4.close()
     # W8
     for i in range(4): su(g); chiedi(g, 'Tema %d' % i)
     salvate(g); su(g); rad(g, 'Chat'); g.wait_for_selector('.rm-rc'); g.wait_for_function("() => document.querySelectorAll('.rm-rc').length === 7"); g.fill('.rm-w input[type=search]', 'giro 2'); n = g.locator('.rm-rc').count(); t = g.locator('.rm-rc b').all_inner_texts(); g.fill('.rm-w input[type=search]', 'zzz'); v = g.locator('.rm-rc').count(); g.fill('.rm-w input[type=search]', ''); ok(n == 1 and t == ['Seconda domanda'] and v == 0, 'W8 cerca anche dentro i messaggi', [n, t, v])

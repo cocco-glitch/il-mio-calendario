@@ -164,7 +164,7 @@ const RamiImpostazioni = (() => {
     RamiGiorno.stili(); if (!document.getElementById('rm-im')) { document.head.append(h('style', { id: 'rm-im' }, STILI)); matchMedia('(min-width: 760px)').addEventListener('change', () => { if (UI.scheda === 'altro') disegna(); }); }
     const L = largo(), x = id || (L ? 'asp' : ''), r = RamiPezzi.testa(), v = LIV[x], tit = v && h('h2', { tabIndex: -1 }, v.t);
     RamiPezzi.titola(r && !(L && via().length < 2) ? { t: 'Impostazioni', da: r.da } : null);   // in testata resta il nome dell'area; il nome del ramo è la scritta grigia, e chi usa VoiceOver ci arriva col fuoco
-    if (id !== ultima) { ultima = id; if (id) queueMicrotask(() => tit?.focus({ preventScroll: true })); }
+    if (id !== ultima) { ultima = id; if (id) queueMicrotask(() => document.querySelector<HTMLElement>('.rm-im h2')?.focus({ preventScroll: true })); }   // N150: il titolo che c'è adesso, non quello di questo disegno: un ridisegno subito dopo lo ha già sostituito
     const o = v && oggi59(v.di), dentro = o ? [h('div.rm-it', null, tit, v.s ? h('small', null, v.s) : null), ...v.c(o)] : []; if (o && /^(asp|studio|cal|dati)$/.test(x)) dentro.push(lista(...sconosciute(o)));
     return h('div.rm-im' + (L ? '.rm-du' : ''), null, L || !v ? mappa() : null, v ? h('div' + (L ? '.rm-dx' : ''), L ? { role: 'region', 'aria-label': v.t } : null, dentro) : null);
   }

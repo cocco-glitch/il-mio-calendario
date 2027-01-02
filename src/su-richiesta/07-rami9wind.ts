@@ -102,10 +102,12 @@ const RamiWind = (() => {
   const novita = () => h('div', null, testa('Novità', 'Le ultime cose cambiate nell’app', false), Aiuti.NOVITA.map(([d, t, id]) => spiega(t, dataRelativa(daYmd(d)), Aiuti.voci().filter(x => [x.id, ...x.al || []].some(y => id.includes(y))))));
   const guida = () => h('div', null, testa('Come si usa l’app?', 'Tocca una schermata'), (rami()?.barra() || []).map(([s, t]) => { const l = Aiuti.voci().filter(x => x.dove.includes(s)); return spiega(t, plurale(l.length, 'consiglio', 'consigli'), l); }));
   const LIV: Record<string, () => HTMLElement> = { chat: () => largo() ? mappa() : h('div', null), chats: () => largo() ? mappa() : elenco(), car: carattere, nov: novita, guida };
+  let posto: number | undefined;   // dov'era la chat, finché non è rimessa
   function pagina(x = ''): Livello59 {
-    RamiGiorno.stili(); pronto(); const y = z.lista.scrollTop, giu = y + z.lista.clientHeight >= z.lista.scrollHeight - 8, L = largo(); if (!L) aperta = x === 'chat';
-    const chat = () => [z.lista, campo()], sin = (LIV[x] || mappa)();
-    if (inChat()) queueMicrotask(() => { if (giu) inFondo(); else z.lista.scrollTop = y; if (!L) document.querySelector('.testata-azioni')?.prepend(piu()); });
+    RamiGiorno.stili(); pronto(); const l = z.lista, y = l.scrollTop, L = largo(); if (!L) aperta = x === 'chat';
+    const chat = () => [l, campo()], sin = (LIV[x] || mappa)();
+    // N150: due ridisegni di fila (due dati, o due attese dello stesso pezzo): il secondo trova la lista appena riattaccata, in cima. Vale il posto letto dal primo (1e6 = in fondo), e si rimette una volta sola, col «+», se la chat si vede ancora (chi usciva subito trovava il «+» sulla Home)
+    if (inChat()) { posto ??= y + l.clientHeight < l.scrollHeight - 8 ? y : 1e6; queueMicrotask(() => { if (posto == null) return; l.scrollTop = posto; posto = undefined; if (!L && l.isConnected) document.querySelector('.testata-azioni')?.prepend(piu()); }); }
     return { titolo: 'Wind', blocchi: [], corpo: !L ? inChat() ? h('div.rm-w.rm-ch', null, chat()) : h('div.rm-w', null, sin)
       : h('div.rm-w.rm-du', null, sin, h('div.rm-des', { role: 'region', 'aria-label': 'Conversazione' }, aperta ? h('div.rm-ch', null, h('div.rm-wt', null, h('b', { style: { flex: '1' } }, ora.m[0]?.content.slice(0, 80) || 'Nuova chat'), piu()), chat()) : elenco())) };
   }
