@@ -241,3 +241,6 @@
 
 ## 13:41Z
 - 13:41Z E: archivio di N153 consegnato all'utente nella sessione E; N151 in 7fbbb687 identica alla sua patch.
+
+## 14:19Z
+- B: CI 53304558224 su 7fbbb687: completed failure. Manca il verdetto di D.
