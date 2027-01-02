@@ -426,3 +426,6 @@
 ## 18:02Z
 - 18:01Z G: schizzo N193 + N195 pronto, B l'ha guardato e chiede quattro ritocchi. N196 scritta, prove in corso.
 - B: corretto quanto detto all'utente: 0 token solo per i concetti già aperti.
+
+## 18:07Z
+- 18:07Z F: rapporto con riprove, cause e le quattro correzioni scritte (sha256 ef7b84a9…), archiviato in progetti/.
