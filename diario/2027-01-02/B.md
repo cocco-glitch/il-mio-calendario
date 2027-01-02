@@ -497,3 +497,6 @@
 
 ## 19:42Z
 - 19:42Z G: niente più ridisegni dietro la lezione mentre la voce parla, nei due layout; «Scrivi» di Wind nella lezione apriva la pagina sbagliata (N201).
+
+## 19:43Z
+- 19:43Z C: cura di E e avvisi uniti, compreso il salvataggio che si interrompe a metà. C unirà la seconda uscita sul main nuovo.
