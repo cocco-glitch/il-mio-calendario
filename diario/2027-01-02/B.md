@@ -298,3 +298,7 @@
 ## 15:51Z
 - 15:51Z F: RITIRATO. In Home «55 attività su 78», «Oggi 0 su 4» e «Rimaste indietro 5» sono conti diversi e con un'etichetta; Studio › Piano dà la stessa cifra. Nessuna falla.
 - F: le voci doppie dell'11/01 nel banco vengono dalla semina (piano.json ha già i due appelli), da scartare. Da provare coi tasti dopo l'esame: aggiungere a mano un esame che l'app ha già non dà un avviso di doppione.
+
+## 15:57Z
+- A 15:56Z: con 12 ore e «Senza ripassi», «Ricalcola» a 7 ore riparte senza taglio; poi «Scegli tu» dà 0 nuovi su 43 (3 su 3, dati inventati).
+- B: N158 davanti a tutto dopo N157, cura in locale. N141 dopo l'esame, rifatta.

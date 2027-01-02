@@ -21,5 +21,11 @@ Le ordina B quando arrivano i due rapporti.
 - Riflessione: un'azione che distrugge non deve avere per bersaglio tutto l'avviso, soprattutto se nasce sotto il dito. Cura: annulla solo il pulsante. Rischio: chi è abituato a toccare l'avviso per annullare dovrà premere «Annulla».
 - Regola generale: cercare ogni avviso il cui corpo disfa qualcosa.
 
+**N158 · P1 · «Ricalcola» dimentica «Senza ripassi»** (misura di A, dati inventati)
+- Voleva: ricalcolare a 7 ore vere invece di 12. Passi: «Ricalcola», 7 ore, «Conferma», poi «Scegli tu».
+- Visto: 0 argomenti nuovi su 43; al loro posto quiz e mappe di argomenti già fatti. 3 su 3.
+- Si aspettava: le stesse scelte di prima, con meno ore.
+- Riflessione: una schermata che riapre un piano deve partire da ciò che il piano È, non da un valore di fabbrica; ciò che si sta per perdere va mostrato. Rischio della cura: chi vuole rimettere i ripassi deve deselezionare il taglio.
+
 ## Punti solidi
 In corso.
