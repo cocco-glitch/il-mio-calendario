@@ -212,6 +212,7 @@ const Aiuti = (() => {
     ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
     ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
     ['2027-01-01', 'Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l\'appunto.', ['apcomandi']],
+    ['2026-12-31', 'Layout nuovo (da Altro › Aspetto › Barra e vista iniziale): tocca un argomento e vedi i livelli, da L1 a L4, coi materiali e il prossimo passo. Con l’iPad in orizzontale restano accanto alla giornata.', ['argomento', 'layout']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
