@@ -366,3 +366,7 @@
 ## 16:46Z
 - 16:46Z F: N173, N171, N182, N178 con causa e righe; N176 confermata; iPhone e iPad coincidono.
 - B: cinque correzioni piccole a F in locale, per la scelta di domattina; N165 passa da A a F.
+
+## 16:47Z
+- 16:47Z A: N164 a) 9aff840a entra nella testa; N165 91c9caa4 pronta, fuori da questa testa.
+- B: tetto app.js 304,5 KB per N185; testa sul ramo claude/fervent-rubin-eg8l0r dopo E.

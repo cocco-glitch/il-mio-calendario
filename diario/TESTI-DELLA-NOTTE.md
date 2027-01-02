@@ -6,6 +6,7 @@
 - «Ricalcola», N158 (A): «Ci sta tutto quello che hai scelto.» (se ci sono argomenti esclusi a mano) · «Com'è in ogni piano» (piani con tagli diversi)
 - Guida, N158 (A): «…e quello del piano è già scelto: toccalo per toglierlo.»
 - Quiz, N185 (B): «Negli ultimi due giorni sbagli più del solito: forse serve una pausa. Il piano resta com'è.» (al massimo una volta al giorno)
+- «Ripianifica i ritardi», N165 (A, candidata alla seconda uscita): «I ripassi non si spostano: falli appena puoi.» · «In altri piani: 2 attività in ritardo.»
 
 ## Uscita del 27
 - Foglio del backup: «Ripristina tutto»: riporta com'era tutto ciò che è nel backup, anche sopra modifiche più recenti, fatte qui o su altri dispositivi. Restano ciò che hai creato dopo e le risposte ai quiz. Se copre qualcosa, prima l'app fa una copia di adesso.
