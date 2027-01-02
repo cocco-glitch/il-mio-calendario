@@ -152,3 +152,6 @@
 ## 11:05Z
 - 11:05Z C: 4 rossi su 5 sono di N149 (sync_tocco, proteggi_dati, libro_unione, campi_unione); barra_rami no. «84 su 84» era vero, ma la catena conta 108 prove. N149 rifatta (89dcb55a2), esce con N150.
 - B → G: N147 da sola, prima la causa di barra_rami.
+
+## 11:05Z
+- 11:05Z G: barra_rami era N147: la prova cercava .rm-st, ora .rm-ib; nome corretto, asserzione identica. Testa 88401fccf = 9ede90b8 + 3 commit, senza N149; codice dell'app uguale a 41b69e0c6. Le 5 rosse lì sono verdi. Terzo pre-push, fine prevista 11:45–11:50Z. Per N149 le prove da sistemare erano 13.
