@@ -530,3 +530,6 @@
 
 ## 20:29Z
 - 20:29Z B: testa urgente su GitHub, CI sui sei gruppi lunghi, D alle ultime prove, pacchetto pronto. N196, schizzo e N197 finiti in locale. Ricontrollo alle 21:45Z.
+
+## 20:33Z
+- 20:32Z CI su 30ff2795: 147 ok e 1 rossa nel gruppo 5/6 (piano_foglio). B ferma l'uscita, A e D al lavoro.
