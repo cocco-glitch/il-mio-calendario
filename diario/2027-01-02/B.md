@@ -90,3 +90,8 @@
 ## 08:51Z
 - 08:49Z G: spinta 9ede90b8af1c52df259e491fa417944b87b8949d, pre-push verde 2.089 s, Node 49 su 49, E2E 215 su 215. CI 53274443347 in corso.
 - PESI: liberi 1 B in motore-studio.js, 3 in backup.js e giornata.js; la firma della build ne sposta 2–4. Prima della prossima testa B alza quei tre tetti del minimo, con misura e motivo in CONSTRAINTS.md.
+
+## 09:18Z
+- 09:15Z main = 8c139c09, pre-push verde 1.496 s, E2E 183 su 183. Sito: deployment 9021313348, 131 file su 131 uguali, prova a 360 px senza errori.
+- 09:18Z app dentro Claude 1798881512-c120, 389 file uguali al pacchetto. D fa il controllo online.
+- Mancano: prova su iPhone e iPad veri e con Claude vero.
