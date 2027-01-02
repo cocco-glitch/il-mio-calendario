@@ -7,7 +7,7 @@ Uso: python3 test/piano_blindato.py"""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete, ricalcolo_pronto, conferma_ricalcolo, attendi_async
-from comune_ricalcola import CREA
+from comune_ricalcola import ricalcoli_finiti, CREA
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist'))
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     for scritte, quali in (('9', DUE), ('12', DUE), ('9', DUE + [('CHI', 'Chimica', 10, 48, 'ai-r3')])):
         ctx, pg = pagina(); piani(pg, quali); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === 'ai-r1')); }"); ricalcolo_pronto(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(scritte)); conferma_ricalcolo(pg); prima = pg.evaluate(GIORNI)
         # N185 (03/01): con le ore scritte a mano («Personalizzata») il de-load non parte più; i controlli sotto valgono per gli stessi piani senza quel segno
-        pg.evaluate("() => { const o = Pianificatore.monitoraAffaticamento; Pianificatore.monitoraAffaticamento = () => ({ trigger: true, condA: false }); PianiAI.controllaFatica(); Pianificatore.monitoraAffaticamento = o; }"); pg.wait_for_timeout(1500)
+        ricalcoli_finiti(pg); pg.evaluate("() => { const o = Pianificatore.monitoraAffaticamento; Pianificatore.monitoraAffaticamento = () => ({ trigger: true, condA: false }); PianiAI.controllaFatica(); Pianificatore.monitoraAffaticamento = o; }"); ricalcoli_finiti(pg)
         ok(pg.evaluate("() => Studio.pkPiani().every(p => !p.vincoliAI || p.vincoliAI.personalizzata && !p.deload)") and pg.evaluate(GIORNI) == prima, 'N185 %d piani con %s ore scritte a mano: nessun de-load, piani fermi' % (len(quali), scritte))
         pg.evaluate("() => { for (const p of Studio.pkPiani()) if (p.vincoliAI) { const v = { ...p.vincoliAI }; delete v.personalizzata; PianiAI.salvaPiano({ ...p, vincoliAI: v }); } }")
         pg.evaluate("() => { Pianificatore.monitoraAffaticamento = () => ({ trigger: true, condA: true, condB: false, tasso2g: 0.8, mediaStorica: 0.2, risposte2g: 10, iper48: 0, iperPrima: 0 }); window.__annulla = PianiAI.controllaFatica(); }")

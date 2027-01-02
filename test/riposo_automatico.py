@@ -7,7 +7,7 @@ una volta al giorno; negli altri resta com'era. Quiz veri, coi tocchi: errori ch
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import attendi_async, conferma_ricalcolo, servi
-from comune_ricalcola import strumenti
+from comune_ricalcola import ricalcoli_finiti, strumenti
 GRUPPI = sys.argv[1:] or list('PVMLGRD'); srv, base = servi(); err = []
 # 8 risposte giuste di una settimana fa: la media da cui si misura il peggioramento
 STORIA = """() => { for (let i = 0; i < 8; i++) Stato.salva({ id: 'sq-v' + i, type: 'statq', updatedAt: 0, sk: 'qc-rip', n: 1, ok: 1, ultima: '2026-12-26', esito: true, c: {}, confidenceLog: [{ ts: '2026-12-26T10:00:00Z', corretto: true, livelloCertezza: 2 }] }, true); }"""
@@ -27,11 +27,11 @@ with sync_playwright() as pw:
     def giorno(pg, d): pg.clock.set_fixed_time('2027-01-%02dT09:00:00+01:00' % d); pg.clock.resume()
     def banco(opz, giorni=19, n=10): ctx, pg = pagina(); ctx.set_default_timeout(30000); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], opz); pg.evaluate(STORIA); spia(pg); return ctx, pg
     def sbaglia(pg, n, cert):
-        giri[0] += 1; pg.evaluate(QUIZ, [n, giri[0]])
+        ricalcoli_finiti(pg); giri[0] += 1; pg.evaluate(QUIZ, [n, giri[0]])
         for i in range(n):
             pg.locator('.qz-opz-b').first.wait_for(); pg.locator('[data-cert="%d"]' % cert).click(); pg.locator('.qz-opz-b', has_text='nucleo').click(); pg.locator('[data-az=avanti]').wait_for()
             if i < n - 1: pg.locator('[data-az=avanti]').click(); pg.wait_for_function("i => document.querySelector('.qz-opz-b') && document.body.innerText.includes('Domanda ' + i + ':')", arg='%d %d' % (giri[0], i + 1))
-        pg.wait_for_timeout(1500)   # il ricalcolo parte da solo e non lascia un segno quando NON parte: si aspetta il suo tempo
+        ricalcoli_finiti(pg)
         pg.evaluate("() => document.querySelectorAll('dialog, .visore').forEach(d => d.remove())")
     PERS = {'maxOreGiorno': 9, 'personalizzata': True}
     def prova(nome, opz, d, n, cert):

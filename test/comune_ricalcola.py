@@ -31,6 +31,12 @@ GIORNI = """() => { const m = {}, o = [], per = {}; for (const p of Studio.pkPia
 APRI = "id => AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === id))"
 TRE = [('BIO', 'Biologia', 16, 19, 'ai-r1'), ('CHI', 'Chimica', 12, 33, 'ai-r2'), ('ECO', 'Economics', 10, 48, 'ai-r3')]
 
+def ricalcoli_finiti(pg):
+    """Aspetta che ogni ricalcolo automatico partito prima sia finito; se non ne è partito nessuno torna subito. Prima del gesto da provare va chiamata una volta: carica il pezzo e comincia a contarli."""
+    pg.evaluate("""() => new Promise(ok => PianiAI.adatta(A => { if (window.__ric === undefined) { window.__ric = 0; const f = A.ricalcola; A.ricalcola = (...a) => { window.__ric++; return f(...a).finally(() => { window.__ric--; }); }; } ok(); }))""")
+    pg.wait_for_function("() => window.__ric === 0", timeout=60000)
+
+
 def strumenti(br, base, err):
     """Le funzioni dei test dell'anteprima (ricalcola_anteprima.py, ricalcola_ore.py): pagina, piani, apri, num, cambia, fascia, foto, ok."""
     FOTO = os.environ.get('RIC_FOTO')
