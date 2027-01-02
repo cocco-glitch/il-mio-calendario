@@ -507,3 +507,6 @@
 
 ## 19:53Z
 - B: handoff aggiornato alle 19:53Z.
+
+## 19:59Z
+- 19:59Z C: testa nuova dd8958df7 dopo il rilievo di D. B accetta l'eccezione ai 2 minuti.
