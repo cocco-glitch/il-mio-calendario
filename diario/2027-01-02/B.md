@@ -34,3 +34,8 @@
 - 04:07Z CI 53241802564 su 15e567e3: rossi orologio_sync (libro eliminato che non arriva all'altro dispositivo), campi_unione C14, salvataggi_lotto D. Il pre-push di G non le aveva scelte (203 su 821).
 - B, lettura da verificare: «+» su libro.nome, libro.materia e carta.mazzo tratta come rovinato un record sano a cui manca un campo. Spinta fermata, prove intoccabili, G rivede ogni «+» nuovo.
 - D: misura se lo stesso meccanismo riporta record eliminati già nella versione online e in quella dei quiz.
+
+## 04:30Z
+- 04:30Z D: difetto già online su statq rovinati, 8 guasti su 4.732; soglie-ritorno.md 90fd5e7b. Eliminazioni di record ripuliti: 0 su 6.462 tornano a orologi pari, 11 (solo statq senza sk) con 25 h di scarto.
+- D causa del libro: unione a vuoto che alza la data di 1 ms, più campo mancante ripulito, più orologio indietro.
+- B: cura a C su e4c8bf4c, patch a G, testa unica; app.js fino a 311.040 B. I quiz (8c139c09) non peggiorano nulla e non si bloccano.
