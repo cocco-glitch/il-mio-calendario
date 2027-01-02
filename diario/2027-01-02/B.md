@@ -341,3 +341,7 @@
 
 ## 16:27Z
 - 16:27Z E: riga messa, la più vecchia in archivio (11 righe), aiuti.js 12.997 B su 13.056, app.js 311.294. 38 prove su 351, 0 rossi nuovi.
+
+## 16:29Z
+- 16:26Z main = 777ff10b, pre-push verde 1.524 s; 16:27Z sito, 131 file su 131; 16:28Z app dentro Claude 1798907338-f6db, 389 su 389 uguali al pacchetto.
+- B: stanotte nient'altro online. Controllo online a D.
