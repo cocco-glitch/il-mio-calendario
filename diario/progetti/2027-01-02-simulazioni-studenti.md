@@ -68,3 +68,5 @@ Dallo studente sotto esame (N155, 11 voci, F):
 - Da iPhone a iPad senza perdere niente; a 360 px nessuna riga tagliata in 110 foto.
 
 Perché conservarli: sono la parte che non si vede e che, se si rompe, costa più di tutte. Ogni cura nuova si prova anche contro questi.
+
+**Rapporto intero di F (studente sotto esame, N155):** diario/progetti/2027-01-02-RAPPORTO-N155.md (sha256 f54f06c0…, dati inventati). Controllato da B il 2/1: tutte le sue falle sono in DA-FARE, da N164 a N184. Tre «falle» scartate perché erano del banco, non dell'app (Wind che dice «Fatto.», data americana, titolo della lezione).

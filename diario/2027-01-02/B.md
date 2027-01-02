@@ -352,3 +352,6 @@
 ## 16:33Z
 - 16:32Z A: N158 9ef1f59c, «Scegli tu» da 0 a 30 nuovi su 43; piani senza taglio identici 24 su 24. N164: non si perde niente, anteprima con la riserva.
 - B: una testa sola domattina, N157 (E) con sopra N158 (A) e, se pronte, N165 e N164 a). Tetto ricalcola.js 9,85 KB accettato.
+
+## 16:34Z
+- 16:33Z F: rapporto intero dello studente sotto esame, impronte verificate; tutte le falle già in lista (N164-N184).
