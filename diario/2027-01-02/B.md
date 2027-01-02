@@ -543,3 +543,6 @@
 
 ## 20:37Z
 - 20:37Z G: le sei scorciatoie tornano anche nella Home a mappa. La voce di B sul testo di «Ricalcola» passa a N206.
+
+## 20:37Z
+- 20:37Z CI: tutto verde tranne piano_foglio, la cui correzione è pronta (0772fb58). B dà il via alla spinta di A e lancia la CI all'arrivo.
