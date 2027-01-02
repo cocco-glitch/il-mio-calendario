@@ -10,19 +10,19 @@ const RamiImpostazioni = (() => {
 .rm-im .rm-b { background: var(--sup); box-shadow: var(--ombra); min-height: 104px; } .rm-im .rm-b.tratteggio { background: none; box-shadow: none; } .rm-im .rm-b.scelto { box-shadow: 0 0 0 2px var(--accento); }
 .rm-im .rm-k { display: flex; align-items: center; gap: 6px; } .rm-im .rm-k .ico { flex: none; color: var(--accento-testo); } .rm-im .rm-radici::after { content: ""; position: absolute; left: 50%; top: -22px; height: 12px; margin-left: -1px; border-left: 2px solid var(--filo); }
 .rm-it { color: var(--tenue); overflow-wrap:anywhere; } .rm-it h2 { margin: 0 0 2px; font: 500 min(var(--t-4), 28px) / 1.15 var(--font-tit); } .rm-it h2:focus { outline: 0; } .rm-it small { font-size: var(--t-1); }
-.rm-li { border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); overflow: hidden; } .rm-li:empty { display: none !important; } .rm-im .rm-li { gap: 0; }
-.rm-li > * { margin: 0; border: 0; border-radius: 0; } .rm-li > :not(input) ~ :not(input, #x) { border-top: 1px solid var(--linea); } .rm-li > :is(.riga, .widget-riga, .rm-rg) { min-height: 60px; padding: 8px 14px; gap: 12px; background: none; box-shadow: none; }
-.rm-li :is(.riga-eti, .nome) { flex: 1; min-width: 0; color: inherit; font-weight: 500; overflow-wrap:anywhere; } .rm-li .riga-campo { flex: none; max-width: 62%; min-width: 0; } .rm-li .ico:first-child { color: var(--accento-testo); } .rm-li .per :is(b, .ico) { color: var(--rosso); }
-.rm-li > :is(.tenue, .bottoni, .chips, .cat-voce, ol) { padding: 10px 14px; } .rm-im :is(select, input:not([type=checkbox])) { min-height: 44px; } .rm-li > ol { padding-left: 32px !important; } .rm-li .interruttore input { inset: -8px 0; height: 44px; }
-.rm-li > .rm-tasti { display: contents; } .rm-li .rm-tasti > button { width: 100%; min-height: 60px; padding: 8px 14px; justify-content: flex-start; text-align: left; border: 0; border-radius: 0; background: none; color: inherit; box-shadow: none; font-weight: 500; } .rm-li .rm-tasti > button ~ button, .rm-li > * ~ .rm-tasti > button { border-top: 1px solid var(--linea); }
+.rm-il { border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); overflow: hidden; } .rm-il:empty { display: none !important; } .rm-im .rm-il { gap: 0; }
+.rm-il > * { margin: 0; border: 0; border-radius: 0; } .rm-il > :not(input) ~ :not(input, #x) { border-top: 1px solid var(--linea); } .rm-il > :is(.riga, .widget-riga, .rm-rg) { min-height: 60px; padding: 8px 14px; gap: 12px; background: none; box-shadow: none; }
+.rm-il :is(.riga-eti, .nome) { flex: 1; min-width: 0; color: inherit; font-weight: 500; overflow-wrap:anywhere; } .rm-il .riga-campo { flex: none; max-width: 62%; min-width: 0; } .rm-il .ico:first-child { color: var(--accento-testo); } .rm-il .per :is(b, .ico) { color: var(--rosso); }
+.rm-il > :is(.tenue, .bottoni, .chips, .cat-voce, ol) { padding: 10px 14px; } .rm-im :is(select, input:not([type=checkbox])) { min-height: 44px; } .rm-il > ol { padding-left: 32px !important; } .rm-il .interruttore input { inset: -8px 0; height: 44px; }
+.rm-il > .rm-tasti { display: contents; } .rm-il .rm-tasti > button { width: 100%; min-height: 60px; padding: 8px 14px; justify-content: flex-start; text-align: left; border: 0; border-radius: 0; background: none; color: inherit; box-shadow: none; font-weight: 500; } .rm-il .rm-tasti > button ~ button, .rm-il > * ~ .rm-tasti > button { border-top: 1px solid var(--linea); }
 .rm-ps { display: flex; align-items: center; border-radius: 12px; background: var(--sup2); } .rm-ps button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; font-weight: 500; border-radius: 12px; }
 .rm-im .rm-ps :is(output, input) { width: 2.2em; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; text-align: center; font-weight: 500; } .rm-im .rm-ps output { width: 4.4em; min-height: 0; line-height: 1.2; } .rm-ps .dopo { margin: 0 2px 0 0; }
-.rm-li .riga:has([aria-label^=Modello]) { flex-wrap: wrap; padding-bottom: 12px; } .rm-li .riga-campo:has([aria-label^=Modello]) { max-width: none; flex: 1 0 100%; } .rm-li [aria-label^=Modello] { width: 100%; }
+.rm-il .riga:has([aria-label^=Modello]) { flex-wrap: wrap; padding-bottom: 12px; } .rm-il .riga-campo:has([aria-label^=Modello]) { max-width: none; flex: 1 0 100%; } .rm-il [aria-label^=Modello] { width: 100%; }
 .rm-acc { padding: 10px 14px; } .rm-acc > div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); } .rm-acc button { height: 44px; display: grid; place-items: center; } .rm-acc i { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #fff; } .rm-acc [aria-checked=true] i { box-shadow: 0 0 0 2px var(--sup), 0 0 0 4px var(--testo); }
-.rm-st { padding: 14px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-im .rm-st { gap: 8px; } .rm-st b { font-weight: 600; } .rm-st :is(small, .tenue) { color: var(--tenue); font-size: var(--t-1); } .rm-im details:is(.chiave-claude, .chiavi-gratuite) { margin: 0; padding: 0; border: 0; } .rm-im details:is(.chiave-claude, .chiavi-gratuite) > summary { display: none; }
-.rm-im > div { container-type: inline-size; } .rm-st summary { padding-block: 12px; } @container (max-width: 15.5em) { .rm-im .rm-radici button { font-size: 11.5px; } .rm-tema button { font-size: 12px; } }
+.rm-ib { padding: 14px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-im .rm-ib { gap: 8px; } .rm-ib b { font-weight: 600; } .rm-ib :is(small, .tenue) { color: var(--tenue); font-size: var(--t-1); } .rm-im details:is(.chiave-claude, .chiavi-gratuite) { margin: 0; padding: 0; border: 0; } .rm-im details:is(.chiave-claude, .chiavi-gratuite) > summary { display: none; }
+.rm-im > div { container-type: inline-size; } .rm-ib summary { padding-block: 12px; } @container (max-width: 15.5em) { .rm-im .rm-radici button { font-size: 11.5px; } .rm-tema button { font-size: 12px; } }
 @container (max-width: 18em) { .rm-im .rm-apri { padding: 12px 10px; } .rm-im .rm-k { flex-wrap: wrap; } .rm-im .rm-b b { font-size: 15px; } }
-@container (max-width: 17em) { .rm-li > :is(.riga, .widget-riga) { flex-wrap: wrap; } .rm-li .riga-eti { min-width: 100%; } .rm-li .riga-campo { max-width: 100%; margin-left: auto; } } @container (max-width: 27em) { .rm-acc > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (max-width: 17em) { .rm-il > :is(.riga, .widget-riga) { flex-wrap: wrap; } .rm-il .riga-eti { min-width: 100%; } .rm-il .riga-campo { max-width: 100%; margin-left: auto; } } @container (max-width: 27em) { .rm-acc > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 760px) { .rm:has(> .rm-im) { max-width: 1080px; } .rm-im.rm-du { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; } .rm-im > .rm-dx { padding: 16px; border-radius: 20px; background: var(--sup2); } .rm-dx .rm-ps { background: var(--bg); } }`;
 
   // ---------- le pagine di oggi ----------
@@ -61,8 +61,8 @@ const RamiImpostazioni = (() => {
   function acceso(r: HTMLElement | null, t: string, si: string, no: string, nota = ''): HTMLElement | null {
     const c = r?.querySelector('select'); if (c) r!.remove(); return c ? rigaSi(t, c.value === si, v => { c.value = v ? si : no; cambia(c); }, t, nota || undefined) : r;
   }
-  const lista = (...x: Figlio[]) => h('div.rm-li', null, x);
-  const box = (...x: Figlio[]) => h('div.rm-st', null, x);
+  const lista = (...x: Figlio[]) => h('div.rm-il', null, x);
+  const box = (...x: Figlio[]) => h('div.rm-ib', null, x);
   const stato = (t: string, s: Figlio, ...altro: Figlio[]) => box(h('div', null, h('b', null, t), h('div.tenue', null, s)), altro);
   /** Le righe che hanno già un posto in un livello di sotto, o che qui non tornano perché doppioni (Il tuo Wind, Carattere di Wind). Una riga nuova, sconosciuta, va in fondo al suo ramo. */
   const NOTE = /^(Tema|Colore acc|Suoni e|Il tuo Wind|Barra e|Metodi|Carattere|Profilo|Livello|Nuova sezione|Vecchie|Notifiche sul|Mostra titoli|Avvisi degli|Studio di|Ripasso|Esami|Silenzio|alle$|Specchio|Copia anche|Avviso dello)/;
@@ -161,8 +161,8 @@ const RamiImpostazioni = (() => {
   const versione = () => { foglio({ titolo: 'Versione', senzaBozza: true, corpo: h('div', null, h('p', null, 'Il mio calendario, v' + VERSIONE), Aggiornamento.cerca() || h('p.tenue', null, 'Gli aggiornamenti arrivano da soli.')) }); };
   let ultima = '';
   function corpo(id: string): HTMLElement {
-    if (!document.getElementById('rm-im')) { document.head.append(h('style', { id: 'rm-im' }, STILI)); matchMedia('(min-width: 760px)').addEventListener('change', () => { if (UI.scheda === 'altro') disegna(); }); }
-    RamiGiorno.stili(); const L = largo(), x = id || (L ? 'asp' : ''), r = RamiPezzi.testa(), v = LIV[x], tit = v && h('h2', { tabIndex: -1 }, v.t);
+    RamiGiorno.stili(); if (!document.getElementById('rm-im')) { document.head.append(h('style', { id: 'rm-im' }, STILI)); matchMedia('(min-width: 760px)').addEventListener('change', () => { if (UI.scheda === 'altro') disegna(); }); }
+    const L = largo(), x = id || (L ? 'asp' : ''), r = RamiPezzi.testa(), v = LIV[x], tit = v && h('h2', { tabIndex: -1 }, v.t);
     RamiPezzi.titola(r && !(L && via().length < 2) ? { t: 'Impostazioni', da: r.da } : null);   // in testata resta il nome dell'area; il nome del ramo è la scritta grigia, e chi usa VoiceOver ci arriva col fuoco
     if (id !== ultima) { ultima = id; if (id) queueMicrotask(() => tit?.focus({ preventScroll: true })); }
     const o = v && oggi59(v.di), dentro = o ? [h('div.rm-it', null, tit, v.s ? h('small', null, v.s) : null), ...v.c(o)] : []; if (o && /^(asp|studio|cal|dati)$/.test(x)) dentro.push(lista(...sconosciute(o)));

@@ -97,7 +97,7 @@ const RamiArgomento = (() => {
   }
 
   function scala(id: string, lato: boolean): HTMLElement {
-    if (!document.getElementById('rm-stili-a')) document.head.append(h('style', { id: 'rm-stili-a' }, STILI)); RamiGiorno.stili();
+    RamiGiorno.stili(); if (!document.getElementById('rm-stili-a')) document.head.append(h('style', { id: 'rm-stili-a' }, STILI));
     const z = dentro(id)!, { x, m, az, corto, fatto } = z, v = x.v as VocePianoAI, rip = !!v.isRipassoFSRS, usati: string[] = [], corpo: Figlio[] = [], d = data(x);
     const altra = (re: RegExp, ic: string, t: string): VoceTendina | null => { const a = az.find(y => re.test(y.t)); if (a) usati.push(a.t); return a ? { testo: t || corto(a.t), azione: a.f } : null; };
     const primo = !m || rip ? capo(rip ? 'quiz' : az[0]?.ic || 'studio', z.ct, /^Ripassa \d+ domand/.test(z.ct) ? 'Prima quelle che stai per dimenticare' : z.cs, /^(Ripassa|Rifai) /.test(z.ct) ? 'Inizia' : z.verbo, z.f) : null;

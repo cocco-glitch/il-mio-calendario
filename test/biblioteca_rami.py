@@ -58,14 +58,14 @@ with sync_playwright() as p:
     ok(tit(g) == 'Biblioteca' and g.locator('.testata .indietro').count() == 0, 'L2 si torna in cima')
     madre = ''
     for i, n in enumerate(('Uno', 'Due', 'Tre', 'Quattro')):
-        v(g, 'nuova').click(); g.locator('dialog[open] input').fill(n); g.locator('dialog[open] button', has_text='Crea').click(); g.wait_for_selector('.rm-bi [data-dest]:has-text("%s"), .rm-tes h2:has-text("%s")' % (n, n))
-        if g.locator('.rm-tes h2').inner_text() != n: cart(g, n)
-        ok(g.locator('.rm-tes h2').inner_text() == n and tit(g) == (madre or 'Biblioteca'), 'L3 livello %d: «%s» dentro «%s»' % (i + 1, n, madre or 'Biblioteca'), tit(g)); madre = n
-    su(g); ok(g.locator('.rm-tes h2').inner_text() == 'Tre', 'L3 si risale di un livello'); cart(g, 'Quattro')
-    g.locator('.rm-tes .tendina-btn').click(); g.locator('.tendina-menu button', has_text='Rinomina').click(); g.locator('dialog[open] input').fill('Ultima'); g.locator('dialog[open] button', has_text='Salva').click(); g.wait_for_selector('.rm-tes h2:has-text("Ultima")'); g.wait_for_selector('.bib-msg:has-text("Ultima")')
+        v(g, 'nuova').click(); g.locator('dialog[open] input').fill(n); g.locator('dialog[open] button', has_text='Crea').click(); g.wait_for_selector('.rm-bi [data-dest]:has-text("%s"), .rm-bt h2:has-text("%s")' % (n, n))
+        if g.locator('.rm-bt h2').inner_text() != n: cart(g, n)
+        ok(g.locator('.rm-bt h2').inner_text() == n and tit(g) == (madre or 'Biblioteca'), 'L3 livello %d: «%s» dentro «%s»' % (i + 1, n, madre or 'Biblioteca'), tit(g)); madre = n
+    su(g); ok(g.locator('.rm-bt h2').inner_text() == 'Tre', 'L3 si risale di un livello'); cart(g, 'Quattro')
+    g.locator('.rm-bt .tendina-btn').click(); g.locator('.tendina-menu button', has_text='Rinomina').click(); g.locator('dialog[open] input').fill('Ultima'); g.locator('dialog[open] button', has_text='Salva').click(); g.wait_for_selector('.rm-bt h2:has-text("Ultima")'); g.wait_for_selector('.bib-msg:has-text("Ultima")')
     # scrittura ferma mentre si elimina: chi intanto tocca «Biblioteca» resta in cima anche quando la scrittura finisce (prima veniva riportato nella cartella madre)
     g.evaluate("() => { const o = DB.salva, porta = new Promise(k => { window.__apri = () => { DB.salva = o; k(); }; }); DB.salva = async function (...a) { const r = await o.apply(DB, a); await porta; return r; }; }")
-    g.locator('.rm-tes .tendina-btn').click(); t = g.locator('.tendina-menu button').all_inner_texts(); g.locator('.tendina-menu button', has_text='Elimina').click(); g.wait_for_function("() => document.querySelector('dialog[open]') || !Cartelle.tutte().some(c => c.nome === 'Ultima')")
+    g.locator('.rm-bt .tendina-btn').click(); t = g.locator('.tendina-menu button').all_inner_texts(); g.locator('.tendina-menu button', has_text='Elimina').click(); g.wait_for_function("() => document.querySelector('dialog[open]') || !Cartelle.tutte().some(c => c.nome === 'Ultima')")
     for _ in range(1 if g.locator('dialog[open]').count() else 0): g.locator('dialog[open] button', has_text='Elimina').first.click()
     g.wait_for_function("() => !Cartelle.tutte().some(c => c.nome === 'Ultima')"); ok(any('Sposta' in x for x in t), 'L3 «⋯»: rinomina, sposta, elimina', t)
     g.locator('.tabbar button', has_text='Biblioteca').click(); g.wait_for_selector('.rm-radici'); g.evaluate('() => __apri()'); g.wait_for_selector('.bib-msg:has-text("eliminata")'); ok(tit(g) == 'Biblioteca' and g.locator('.rm-radici').count() == 1, 'L3 dalla barra si riparte dalla cima, e ci si resta', tit(g))

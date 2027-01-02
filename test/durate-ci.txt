@@ -879,3 +879,5 @@ giornata_piani 15 m
 divieto_fonti 3 m
 tagli_misti 20 m
 unione_rovinati 60 m
+cricchetto_stili 1 m
+stili_pezzi 75 m

@@ -8,7 +8,7 @@ const RamiBiblioteca = (() => {
   const R = { sub: '', libro: '', liv: '', y: 0 }, posti = new Map<string, number>();
   const STILI = `
 .rm-bi, .rm-bc { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .rm-bi > .bib-cerca { flex: none; min-height: 48px; }
-.rm-tes { display: flex; gap: 8px; } .rm-tes .rm-tronco { flex: 1; min-width: 0; } .rm-tes h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-tes > .tendina-btn { height: auto; width: 44px; flex: none; } .rm-tes:has(> .tendina-btn) { padding-left: 52px; }
+.rm-bt { display: flex; gap: 8px; } .rm-bt .rm-tronco { flex: 1; min-width: 0; } .rm-bt h2 { font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } .rm-bt > .tendina-btn { height: auto; width: 44px; flex: none; } .rm-bt:has(> .tendina-btn) { padding-left: 52px; }
 .rm-bc :is(.rm-rl, .rm-gg) b { hyphens: auto; overflow-wrap:anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; } .rm-bc .rm-gg b { font-size: 16px; -webkit-line-clamp: 3; } .rm-bc .on b { -webkit-line-clamp: none; }
 .rm-bc .rm-si { display: flex; align-items: center; gap: 4px; flex: none; color: var(--ok); font-weight: 500; } .rm-si svg { width: 16px; height: 16px; } .rm-b .rm-si { position: absolute; right: 12px; top: 12px; }
 .rm-cn, .rm-cn > span { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; } .rm-cn .btn-testo { min-height: 44px; min-width: 44px; }
@@ -24,13 +24,13 @@ const RamiBiblioteca = (() => {
 .rm-sl { position: fixed; z-index: var(--z-menu); left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 4px; max-width: 560px; margin: auto; padding: 8px; border-radius: 24px; background: color-mix(in srgb, var(--accento) 16%, var(--sup)); box-shadow: var(--elev-3); }
 .rm-sl .btn.neutro { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: 4px; background: none; border-radius: 16px; color: inherit; font-size: min(var(--t-1), 16px); font-weight: 500; } .rm-bc:has(> .rm-sl) { padding-bottom: 88px; }
 @media (max-width: 899px) { :root:has(.rm-sl) .tabbar { visibility: hidden; } } :root[data-nav=basso]:has(.rm-sl) .tabbar { visibility: hidden; }
-.rm-bc .segmenti button { min-height: 44px; } .rm-lato h2 { overflow-wrap:anywhere; } .rm-bc .bib-gruppo-file .bib-file { flex-wrap: wrap; } .rm-bc .bib-gruppo-file .bib-testo { flex: 1 1 200px; }
+.rm-bc .segmenti button { min-height: 44px; } .rm-bc .bib-gruppo-file .bib-file { flex-wrap: wrap; } .rm-bc .bib-gruppo-file .bib-testo { flex: 1 1 200px; }
 @media (min-width: 760px) { .rm-bc.rm-lg { display: grid; } .rm-bc .rm-lato { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding: 2px; } }`;
 
   const largo = () => matchMedia('(min-width: 760px)').matches, main = () => document.querySelector('main');
   const pagine = (l: LibroRec) => { const n = P.pagine(l), d = P.dove(l); return (n ? plurale(n, 'pagina', 'pagine') : l.pdf.length + ' PDF') + (/ un /.test(d) ? ', ' + d.toLowerCase() : ''); };   // un PDF che qui manca si dice nell'elenco (avviso, 27/12)
   const riga = (v: string, ic: string, t: string, s: string, f: () => void, cl = '') => h('button.rm-rg' + cl, { type: 'button', 'data-v': v, onclick: f }, icona(ic, 20), h('span', null, h('b', null, t), s ? h('small', null, s) : null), icona('dx', 18));
-  const tronco = (t: string, s: string, dopo?: Figlio) => h('div.rm-tes', null, h('div.rm-tronco', null, h('h2', null, t), s ? h('small', null, s) : null), dopo || null);
+  const tronco = (t: string, s: string, dopo?: Figlio) => h('div.rm-bt', null, h('div.rm-tronco', null, h('h2', null, t), s ? h('small', null, s) : null), dopo || null);
   const lato = (i: number, n: number) => (i % 2 ? '.dx' : '.sx') + (i >= n - (n % 2 ? 1 : 2) ? '.ultimo' : '');
 
   // ---------- Pronti per Claude: una ricerca sola su Drive per tutta la Biblioteca ----------

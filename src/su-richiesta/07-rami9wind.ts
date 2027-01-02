@@ -19,11 +19,11 @@ const RamiWind = (() => {
 .rm-w .masc-msg { max-width: 100%; padding: 10px 14px; border: 0; overflow-wrap:anywhere; } .rm-w .masc-msg.io { grid-column: 1 / -1; justify-self: end; max-width: 86%; background: color-mix(in srgb, var(--accento) 16%, var(--sup)); border-radius: 16px 16px 4px 16px; } .rm-w .masc-msg.lei { grid-column: 2; justify-self: start; box-shadow: var(--ombra); border-radius: 4px 16px 16px 16px; }
 .rm-w .masc-azione { grid-column: 2; position: relative; border-width: 2px; border-radius: 16px; } .rm-w .masc-azione::before { content: ""; position: absolute; left: 24px; top: -14px; height: 12px; border-left: 2px solid var(--filo); } .rm-w .masc-chat .bottoni { flex-wrap: wrap; } .rm-w .masc-chat .bottoni button { flex: 1 0 auto; min-height: 44px; }
 .pagina:has(> .rm-ch) { height: 100%; min-height: 0; padding-bottom: 8px; } .rm-cam .btn svg { transform: rotate(-45deg); } .rm-ch { flex: 1; min-height: 0; }
-.rm-w fieldset { display: contents; } .rm-w :is(label, summary).rm-rg { min-height: 60px; background: var(--sup); cursor: pointer; } .rm-rg:has(:checked) { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); box-shadow: 0 0 0 2px var(--accento); }
-.rm-rg:focus-within { outline: 2px solid var(--accento); outline-offset: 3px; } .rm-w input[type=radio] { width: 24px; height: 24px; flex: none; accent-color: var(--accento); }
+.rm-w fieldset { display: contents; } .rm-w :is(label, summary).rm-rg { min-height: 60px; background: var(--sup); cursor: pointer; } :where(.rm-w) .rm-rg:has(:checked) { background: color-mix(in srgb, var(--accento) 16%, var(--sup)); box-shadow: 0 0 0 2px var(--accento); }
+:where(.rm-w) .rm-rg:focus-within { outline: 2px solid var(--accento); outline-offset: 3px; } .rm-w input[type=radio] { width: 24px; height: 24px; flex: none; accent-color: var(--accento); }
 .rm-w details p { margin: 8px 14px; } .rm-w details .ico { transition: transform var(--mv-breve); } .rm-w [open] > summary .ico { transform: rotate(90deg); }
 .rm-rc { display: flex; gap: 4px; } .rm-rc .rm-rg { background: var(--sup); } .rm-rc b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .rm-rc > .btn-ico { flex: none; width: 44px; height: auto; color: var(--tenue); }
-@media (min-width: 760px) { .pagina:has(> .rm-du) { height: 100%; } .rm-du { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } .rm-du > div { overflow: auto; padding: 2px; } .rm-w > .rm-des { background: var(--sup2); border-radius: 20px; padding: 14px 16px; } }`;
+@media (min-width: 760px) { .pagina:has(> :where(.rm-w).rm-du) { height: 100%; } :where(.rm-w).rm-du { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } :where(.rm-w).rm-du > div { overflow: auto; padding: 2px; } .rm-w > .rm-des { background: var(--sup2); border-radius: 20px; padding: 14px 16px; } }`;
 
   const largo = () => matchMedia('(min-width: 760px)').matches, salva = () => ChatWind.attiva();
   const nuovaOra = (m: MessaggioW[]): ChatOra => ({ id: '', quando: 0, fin: 0, m, di: ChatWind.chi() });
@@ -103,7 +103,7 @@ const RamiWind = (() => {
   const guida = () => h('div', null, testa('Come si usa l’app?', 'Tocca una schermata'), (rami()?.barra() || []).map(([s, t]) => { const l = Aiuti.voci().filter(x => x.dove.includes(s)); return spiega(t, plurale(l.length, 'consiglio', 'consigli'), l); }));
   const LIV: Record<string, () => HTMLElement> = { chat: () => largo() ? mappa() : h('div', null), chats: () => largo() ? mappa() : elenco(), car: carattere, nov: novita, guida };
   function pagina(x = ''): Livello59 {
-    pronto(); RamiGiorno.stili(); const y = z.lista.scrollTop, giu = y + z.lista.clientHeight >= z.lista.scrollHeight - 8, L = largo(); if (!L) aperta = x === 'chat';
+    RamiGiorno.stili(); pronto(); const y = z.lista.scrollTop, giu = y + z.lista.clientHeight >= z.lista.scrollHeight - 8, L = largo(); if (!L) aperta = x === 'chat';
     const chat = () => [z.lista, campo()], sin = (LIV[x] || mappa)();
     if (inChat()) queueMicrotask(() => { if (giu) inFondo(); else z.lista.scrollTop = y; if (!L) document.querySelector('.testata-azioni')?.prepend(piu()); });
     return { titolo: 'Wind', blocchi: [], corpo: !L ? inChat() ? h('div.rm-w.rm-ch', null, chat()) : h('div.rm-w', null, sin)

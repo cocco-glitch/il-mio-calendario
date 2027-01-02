@@ -43,7 +43,7 @@ const RamiGiorno = (() => {
 .rm-gr h2 + small, .rm-ti small { font: 400 var(--t-1) / 1.35 var(--font-base); } .rm-ti { display: block; font: 500 min(var(--t-4), 26px) / 1.15 var(--font-tit); } main[data-scheda^=studio] .rm-rami:not(.rm-gg) > .rm-b:not(.capo, .fatto, .tratteggio) { background: var(--sup); box-shadow: var(--ombra); }
 .rm-wk { padding: 12px 4px 6px; border-radius: 16px; background: var(--sup); box-shadow: var(--ombra); } .rm-wk h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 0 12px; font-size: 16px; font-weight: 600; }
  .rm-wk h3 small { font-weight: 400; color: var(--tenue); font-size: var(--t-1); } .rm-wk > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .rm-wk .rm-an { max-width: 100%; height: auto; }
-@media (min-width: 760px) { .rm-str { margin: 0; padding: 0; } .rm-lg { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; } .rm-lato h2 { font: 500 24px/1.15 var(--font-tit); margin: 4px 0; }
+@media (min-width: 760px) { .rm-str { margin: 0; padding: 0; } .rm-lg { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; } .rm-lato h2 { font: 500 24px/1.15 var(--font-tit); margin: 4px 0; overflow-wrap:anywhere; }
  .rm-lato p { margin: 0 0 12px; } .rm-mp:only-child, .rm-gr, .rm-gr + .rm-gg { width: 100%; max-width: 640px; margin-inline: auto; } }`;
   const stili = () => {   // una volta sola, alla prima schermata: gli stili, e dalla barra si riparte da oggi
     if (document.getElementById('rm-stili-g')) return; document.head.append(h('style', { id: 'rm-stili-g' }, STILI));
