@@ -198,3 +198,6 @@
 - 12:33Z D: soglie-testa-c-v3.md ffdfcc48, fissate prima del codice. N151 riprodotta a ordine forzato su 88401fcc: 9 guasti su 24 con COPPIE di gesti (Pausa→Riprendi, Togli→Annulla, Ferma tutto→Riprendi tutto) su argomenti con più gruppi di domande; 0 su 40 con un gesto solo, 0 con un gruppo solo.
 - N150: sulla base chi rilegge più su finisce in cima 6 casi su 24 con ridisegni nello stesso giro.
 - B: il consiglio «evita Annulla» dato all'utente si restringe: evitare di riprendere subito dopo aver messo in pausa o tolto.
+
+## 12:35Z
+- 12:35Z C: spinta fermata, niente uscito. Il banco di D ha mostrato che uscendo subito da Wind un «+» restava sulla Home: ora 0, con prova. N151 23 su 23, coda_motore e coda_rovinata 3 su 3. wind-rami.js 6.650 B su 6.656. Fine prevista 13:15–13:35Z.
