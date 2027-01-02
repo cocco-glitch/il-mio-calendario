@@ -377,3 +377,6 @@
 ## 16:48Z
 - 16:48Z D: prova generale 3-11 gennaio senza dati persi; N186 spiegata, P2; uscita dal riposo valida dal 3 al 7, non l'8.
 - D: sito 408/408 e app 389/389 confermati. Soglie di N157, N158, N185 congelate prima del codice.
+
+## 16:50Z
+- 16:50Z D: il 9 piano identico dopo il riposo; consiglio invariato, l'8 e il 9 non ricalcolare.
