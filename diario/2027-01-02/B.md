@@ -13,3 +13,6 @@
 
 ## 03:25Z
 - 03:25Z G: 15e567e3 su claude/magical-shannon-kf9c1g, pre-push verde 2.533 s (Node 49, E2E 203), 16.814 casi 0 difetti, app.js 4 B liberi (la prossima aggiunta lì deve prima togliere). CI lanciata da B. D: verifica della differenza da e4c8bf4c, con combinazioni di due guasti insieme. Online dopo i quiz, col sì dell'utente a foto e testi.
+
+## 03:26Z
+- 03:30Z B ha letto la differenza di src in 15e567e3. Sospetti NON riprodotti: n2 non passa più da String() (numero dall'AI → TypeError?); parseFloat nei campi numerici («2026-12-31» → 2026?). D li prova prima e dopo; se il primo è vero la cura è di G.
