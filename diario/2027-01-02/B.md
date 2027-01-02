@@ -25,3 +25,7 @@
 ## 04:04Z
 - 04:05Z D: soglie-min.md 584dff38 congelate prima dell'hash. La cura di una riga lasciava «undefined min» in Calendario > Giorno: serve anche 08-viste.ts:459. Passata a G.
 - D misura: con e4c8bf4c «1 h 30» in un piano importato lascia vuoti i primi 4 giorni dell'altro piano dopo «Ricalcola»; con la cura no. Non misurato sulla versione online.
+
+## 04:06Z
+- 04:06Z G: riga della porta curata in locale, caso con nove testi rosso con parseFloat e verde con la cura; app.js 2 B liberi. Il «45 min» di Oggi è il blocco del profilo di studio. Manca la seconda riga (08-viste.ts:459), mandata alle 04:05Z. Spinta dopo la fine della CI su 15e567e3; hash previsto verso le 05:00Z.
+- B: attesa della testa nuova avviata, lancia la CI da sola.
