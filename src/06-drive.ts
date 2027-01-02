@@ -367,8 +367,6 @@ const Drive = (() => {
     const r = await api('files', { query: { q, fields: 'files(id,name)', pageSize: '20' } });
     return r.files || [];
   }
-  /** Esporta un Google Sheet (primo foglio) come CSV. */
-  async function esportaCsv(id: string): Promise<string> { const r: Response = await api('files/' + id + '/export', { query: { mimeType: 'text/csv' } }); return r.text(); }
 
   // ---------- Backup giornaliero ----------
   let copiaKo = 0;   // C-9: quando è fallita l'ultima copia del giorno (si riprova dopo un'ora)
@@ -621,7 +619,7 @@ const Drive = (() => {
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
     per, nonSpediti, ultimoInvio, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
-    omonimi, firmaDati, elencaTutti: elencaCompleti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
+    omonimi, firmaDati, elencaTutti: elencaCompleti, elencaCompleti, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },
     primaSync, finePrima, get primaFatta() { return fatta(); },

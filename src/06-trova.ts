@@ -17,7 +17,6 @@ interface Trovato { id: string; name: string; mimeType: string; modifiedTime: st
 const Trova = (() => {
   const KCART = 'trova-cartelle';            // cartelle dove l'app ha già trovato cose utili (si impara)
   const nomiCartelle = new Map<string, Promise<{ name: string; parents?: string[] } | null>>();
-  const norm2 = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const esc = (s: string) => s.replace(/\\/g, '').replace(/'/g, "\\'");
   const imparate = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KCART) || '{}'); } catch (_) { return {}; } };
   function impara(cartelle: (string | undefined)[]): void {
@@ -38,24 +37,24 @@ const Trova = (() => {
   function contesto(): string[] {
     const o = new Set<string>(['studio', 'materiale', 'quiz', 'schede', 'piano', 'step', 'calendario', 'corso', 'esame', 'lezioni', 'universita']);
     try {
-      for (const r of Stato.tutti<Rec>('pacchetto')) { const c: any = r.contenuto; if (!c) continue; for (const m of c.materie || []) { o.add(norm2(m.nome || '')); if (m.libro) o.add(norm2(String(m.libro).split(/\s/)[0])); } }
-      for (const c of Stato.tutti<any>('categoria')) if (c.nome) o.add(norm2(c.nome));
+      for (const r of Stato.tutti<Rec>('pacchetto')) { const c: any = r.contenuto; if (!c) continue; for (const m of c.materie || []) { o.add(norm(m.nome || '')); if (m.libro) o.add(norm(String(m.libro).split(/\s/)[0])); } }
+      for (const c of Stato.tutti<any>('categoria')) if (c.nome) o.add(norm(c.nome));
     } catch (_) { /* senza dati */ }
     ['chimica', 'biologia', 'fisica', 'matematica', 'anatomia', 'fisiologia', 'istologia', 'biochimica', 'genetica', 'statistica'].forEach(x => o.add(x));
     return Array.from(o).filter(x => x && x.length > 2);
   }
   /** Punteggio di un file rispetto alle parole chiave (con il «perché»). */
   async function punteggio(f: any, parole: string[], extra: { firma?: boolean; tipi?: RegExp }): Promise<Trovato> {
-    const perche: string[] = []; let p = 0; const n = norm2(f.name);
+    const perche: string[] = []; let p = 0; const n = norm(f.name);
     if (extra.firma) { p += 60; perche.push('contiene la firma del formato'); }
     for (const w of parole) if (w.length > 2 && n.includes(w)) { p += 12; perche.push('nome: «' + w + '»'); }
     if (extra.tipi && extra.tipi.test(n)) { p += 10; perche.push('nome tipico'); }
     const par = (f.parents || [])[0]; let cart = '';
     if (par) {
-      const c = await cartella(par); if (c) { cart = c.name; const cn = norm2(c.name);
+      const c = await cartella(par); if (c) { cart = c.name; const cn = norm(c.name);
         for (const w of parole) if (w.length > 2 && cn.includes(w)) { p += 8; perche.push('cartella «' + c.name + '»'); break; }
         const g = c.parents && c.parents[0] ? await cartella(c.parents[0]) : null;
-        if (g) { const gn = norm2(g.name); for (const w of parole) if (w.length > 2 && gn.includes(w)) { p += 4; perche.push('dentro «' + g.name + '»'); break; } }
+        if (g) { const gn = norm(g.name); for (const w of parole) if (w.length > 2 && gn.includes(w)) { p += 4; perche.push('dentro «' + g.name + '»'); break; } }
       }
       const imp = imparate()[par]; if (imp) { p += Math.min(20, imp * 5); perche.push('cartella già usata'); }
     }

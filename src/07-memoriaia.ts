@@ -21,7 +21,7 @@ const MemoriaIA = (() => {
   const TETTO = 300, GIORNO = 864e5;
   const AMBITI: Record<string, string> = { ricerca: '🔎 Ricerca nel Drive', quiz: '✨ Creazione quiz', audio: '🎙 Trascrizione audio', scrittura: '✍️ Lettura della scrittura a mano',
     calcolo: '🧮 Calcoli a mano', assistente: '💬 Assistente della home', spiegazioni: '💡 Spiegazioni AI', generale: '🧠 Linee guida generali' };
-  const n2 = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  const n2 = (s: string) => norm(s).replace(/\s+/g, ' ').trim();
   const parole = (s: string) => new Set(n2(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2));
   function simile(a: string, b: string): number { const A = parole(a), B = parole(b); if (!A.size || !B.size) return 0; let c = 0; A.forEach(w => { if (B.has(w)) c++; }); return c / Math.min(A.size, B.size); }
   const rec = (ambito: string): MemIA => Stato.prendi<MemIA>('memia-' + ambito) || { id: 'memia-' + ambito, type: 'memia', updatedAt: 0, ambito, voci: [] };

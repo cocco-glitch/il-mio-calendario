@@ -63,7 +63,7 @@ const RamiArgomento = (() => {
   }
   function freddo(z: D): Str | null {
     const r = Freddo.rec(z.m!.v1.k), b = { ic: 'bersaglio', t: 'Prova a freddo', lieve: true, ok: true };
-    return r ? { ...b, s: r.totale ? plurale(r.giuste || 0, 'giusta', 'giuste') + ' su ' + r.totale : r.pct + '%' } : z.freddo ? { ...b, s: '5 domande, non conta', f: z.freddo.f, va: 'Prova' } : null;
+    return r ? { ...b, s: r.totale! > 0 ? plurale(+r.giuste! || 0, 'giusta', 'giuste') + ' su ' + r.totale : (+r.pct || 0) + '%' } : z.freddo ? { ...b, s: '5 domande, non conta', f: z.freddo.f, va: 'Prova' } : null;
   }
 
   // ---------- Il disegno ----------

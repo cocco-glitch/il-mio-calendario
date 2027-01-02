@@ -47,7 +47,7 @@ const TESTO_MAX = 120000;
 const CreaQuiz = (() => {
   const limiteTesto = (n: number) => Math.floor((IA.gemini ? TESTO_MAX : 22000) / Math.max(1, n));
   const LV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
-  const n2 = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’']/g, '').replace(/\s+/g, ' ').trim();
+  const n2 = (s: string) => norm(s).replace(/[«»"“”‘’']/g, '').replace(/\s+/g, ' ').trim();
   const parole = (s: string) => new Set(n2(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 3));
   const tutti = () => ArchivioQuiz.quizTutti().sort((a, b) => b.creato < a.creato ? -1 : 1);
 

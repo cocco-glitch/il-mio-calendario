@@ -22,5 +22,8 @@ with sync_playwright() as p:
     # dispositivo nuovo: alla seconda volta che si sbaglia una domanda l'app aggiunge da sé la carta «Trappola in cui sei caduto 2 volte» (07-quizapp.ts), e il conto cambierebbe
     g.context.close(); g = apri()
     g.evaluate(QUIZ, [6, 'neuro', False, 'piano-che-non-esiste-1']); g.wait_for_selector('.qz-domanda'); rispondi(g, (0, 1)); ramo(g, 'con').wait_for(); ok(len(rami(g)) == 4 and not g.evaluate("() => trovaScheda('piano-che-non-esiste-1')"), 'F12 quiz di un piano eliminato: la mappa c’è tutta', rami(g)); ramo(g, 'con').click(); via_avvisi(g); g.click('[data-fine=carte]'); g.locator('.finequiz button', has_text='Ripassale ora').wait_for(); n = g.evaluate("() => Stato.tutti('carta').map(c => [c.origine?.scheda, c.f.slice(0, 40)])"); ok(len(n) == 2 and all(x[0] == 'piano-che-non-esiste-1' for x in n), 'F12 e le carte si creano', n); g.context.close()
+    # 02/01/2027: una carta rovinata (senza mazzo) toglieva «Consolida» dalla fine di ogni quiz
+    g = apri(); g.evaluate("() => Stato.unisci([null, 7, undefined].map((mazzo, i) => ({ id: 'cr-rotta' + i, type: 'carta', updatedAt: Date.now(), f: 'fronte', r: 'retro', tipo: 'base', ...(mazzo === undefined ? {} : { mazzo }) })))"); fai(g); g.wait_for_selector('.rm-fq'); ramo(g, 'con').wait_for()
+    ok(len(rami(g)) == 4 and ramo(g, 'con').count() == 1, 'una carta senza mazzo non toglie «Consolida» dalla fine del quiz', rami(g)); g.context.close()
     b.close()
 print('TUTTO OK finequiz_casi' if not err else 'FALLITI: %d' % len(err)); sys.exit(1 if err else 0)

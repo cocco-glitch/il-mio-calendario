@@ -165,18 +165,19 @@ const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+
 const DUE_: Forma = { '0!': 0, '1!': 0 }, UNITA_: Forma = { 'uid!': T_, 'titolo+': '', 'prereq+': [T_], 'concettiChiave+': [T_], pagine: DUE_, richieste: [0], dip: [T_], arg: T_, num: T_, sezione: T_ };
 const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^([DWMY]|DAILY|WEEKLY|MONTHLY|YEARLY)$/i, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
-  appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
-  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_], sp: [0] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
+  appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', 'mazzo+': '', origine: { scheda: T_ } },
+  esame: { 'nome+': '', 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_], sp: [0] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  lezione: { piano: T_ }, cartella: { 'nome+': '' }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
-  innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
+  // 02/01/2027 (N136): un quiz, una lezione o un libro rovinati fermavano i materiali di tutti gli argomenti
+  qcreato: { 'domande+': [{}] }, lezione: { piano: T_, 'schermate+': [{}], 'pagine+': [0], pos: 0 }, cartella: { 'nome+': '', mat: T_ }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  libro: { 'nome+': '', 'materia+': '', pdf: [{ id: T_, pagine: 0 }], pdfCestino: [{ id: T_, pagine: 0 }], indice: [{}] }, innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue
   'pacchetto piano ai': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, 't+': '', uid: T_, ora: T_, min: 0, livelloCognitivo: 0, livelloFino: 0, sorgenteRef: { 'fileId+': '', 'nomeFile+': '', 'pagine+': [0] }, intero: DUE_ }] }],
     'unita+': [UNITA_], unitaFuori: [UNITA_], lezioniFuori: [T_], avvisiBio: [T_], avvisiCopertura: [T_], esami: [{}], deload: { da: GG_, 'fino!': GG_ }, gradino: { fuori: [T_], compresse: [T_] }, programma: { 'escluse+': [T_], 'nonTrovati+': [T_], 'tenute+': [T_], voci: [{ 'unita+': [T_] }] },
     'vincoliAI+': { 'materiaCodice+': '', 'dataTarget+': '', maxOreGiorno: 0, 'finestreSettimanali+': [{ 'oraInizio!': T_, 'oraFine!': T_ }], 'sorgentiDriveIds+': [T_], programma: T_, gruppo: [T_], fuori: [T_], libro: [T_], viste: 0, profiloBio: { rmeq: [] }, taglio: {} } } },
-  'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
+  'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_, min: 0 }] }] } },
 };
 const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** Versione ripulita → record com'era arrivato. Disco, Drive, ponte, nuvola, backup e altre schede ricevono sempre l'originale (`intero`): una pulizia non
@@ -212,7 +213,7 @@ function riporta(o: unknown, prima: unknown, ora: unknown): unknown {
 function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unknown {
   if (f instanceof RegExp) { const n = (x: unknown) => typeof x === 'number' && isFinite(x), t = n(v) || Array.isArray(v) && v.length && v.every(n) ? String(v) : v; return typeof t === 'string' && f.test(t) ? t : NO_; }
   if (f === '') return typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '';
-  if (f === 0) return typeof v === 'number' && isFinite(v) ? v : NO_;
+  if (f === 0) { const n = typeof v === 'string' ? parseFloat(v) : v; return typeof n === 'number' && isFinite(n) ? n : NO_; }   // «30» scritto come testo in un piano importato è 30
   if (Array.isArray(f)) {
     if (!Array.isArray(v)) return NO_;
     if (!f.length) return v;
@@ -241,8 +242,8 @@ function conVincoli<P>(p: P): P {
   const x = inForma(eOggetto(v) ? { ...v } : {}, f, true) as VincoliPianoAI, k = (p as unknown as PkPiano).giorni.flatMap(g => g.voci).find(y => y.k.includes('~'))?.k;
   if (!x.materiaCodice && k) x.materiaCodice = k.split('~')[0]; return { ...p, vincoliAI: x };
 }
-const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'mazzo', 'carta']);   // tipi con questi campi tutti di testo
-const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'colore'];
+const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'mazzo', 'carta', 'mappa', 'lezione', 'qcreato', 'libro', 'pretest', 'materia', 'esame']);   // tipi con questi campi tutti di testo
+const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'colore', 'materia', 'cartella', 'unita', 'sub', 'pianoId', 'k', 'breve'];
 /** Mappa: un solo centro, e nessun ramo o legame appeso a un nodo che non c'è. Vero se c'è da riattaccare qualcosa. */
 function staccata(r: Record<string, unknown>, scrivi = false): boolean {
   if (!(r.nodi as unknown[] | undefined)?.length) { if (scrivi) { r.nodi = [{ id: 'n1', t: r.titolo, padre: null }]; r.legami = []; } return true; }   // mappa vuota: si vede il centro col suo titolo

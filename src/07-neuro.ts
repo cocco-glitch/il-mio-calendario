@@ -384,7 +384,7 @@ const Neuro = (() => {
   }
 
   // ---------- 6c. deduplicazione ----------
-  function normTesto(s: string): string { let t = String(s || '').toLowerCase(); if (t.normalize) t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); return t.replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function normTesto(s: string): string { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function hashTesto(s: string): string { const n = normTesto(s); let h = 5381; for (let i = 0; i < n.length; i++) h = ((h << 5) + h + n.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function deduplica<T extends { q: string }>(nuove: T[], esistenti: Array<{ q: string }>): { nuove: T[]; saltate: number; badge: string } {
     const visti = new Set(esistenti.map(d => hashTesto(d.q))), out: T[] = []; let saltate = 0;
