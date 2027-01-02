@@ -212,3 +212,6 @@
 ## 13:12Z
 - B: tolto PREPUSH=0 da diario/diario.sh.
 - B: le 11 copie di prove sul ramo del diario NON cambiate: diventerebbero rosse sul codice vecchio. N149.a, dopo l'11/01.
+
+## 13:13Z
+- B: handoff riscritto sullo stato delle 13:15Z; copia su Drive in aggiornamento (la vecchia si rinomina, non si cancella).
