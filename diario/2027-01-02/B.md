@@ -201,3 +201,7 @@
 
 ## 12:35Z
 - 12:35Z C: spinta fermata, niente uscito. Il banco di D ha mostrato che uscendo subito da Wind un «+» restava sulla Home: ora 0, con prova. N151 23 su 23, coda_motore e coda_rovinata 3 su 3. wind-rami.js 6.650 B su 6.656. Fine prevista 13:15–13:35Z.
+
+## 13:05Z
+- 13:02Z main = 88401fcc, pre-push verde 2.055 s; sito 131 file su 131, deployment 9024288850. 13:04Z app dentro Claude 1798895091-677e, 389 file su 389 uguali al pacchetto.
+- Da far provare all'utente: Impostazioni → argomento → Impostazioni su iPad e iPhone.
