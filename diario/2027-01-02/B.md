@@ -71,3 +71,7 @@
 - 07:26Z G: spinta NON fatta. Su 046cffc16 rossi campi_unione C14 (il «+» su libro.nome) e 1 difetto su 16.814 casi (esame senza nome scriveva «undefined» in Oggi e Calendario). Curati in locale; 175 prove su 176 verdi; app.js 311.210 B su 311.296.
 - 07:28Z B → G: accettato. Prima del pre-push: tutti i lettori di libro.nome, ripieghi mai salvati nei dati, e le tre prove rosse della CI 53241802564. Un pre-push solo, poi hash a B e D.
 - B: pronta verso le 10:00Z (11:00 ora locale) invece delle 09:00Z, se non escono altri rossi.
+
+## 07:38Z
+- 07:38Z G: cercando col compilatore tutti i lettori del nome mancante ne ha trovati altri 5 che cadevano, curati. Prova nuova: il nome di ripiego non si salva nel record e la data resta uguale qui e su Drive (rossa su 046cffc16). Eccezione voluta: la fotografia dell'esame, che è un record suo.
+- Residuo N146: circa 27 scritte che direbbero «undefined», senza cadute. In corso il giro libro ed esame e 85 prove di sincronizzazione.

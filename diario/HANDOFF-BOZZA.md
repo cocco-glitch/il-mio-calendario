@@ -41,7 +41,7 @@ HANDOFF-ATTIVO — unico file di passaggio consegne (versione compatta)
 
 **Regole (utente, 23 e 24/12/2026):**
 - Ciò che nasce da una cosa appena messa online si innesta **subito sotto di lei**, mai in fondo. Prima l'urgenza dell'utente, poi si blinda tutto il sistema (§4). Un gruppo si chiude solo senza figli aperti.
-- **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa. La lista la scrive solo B. Prossimo numero libero: N146.
+- **Niente vive solo in chat o nel diario:** ogni richiesta, problema o proposta approvata entra in lista nello stesso commit, con numero, urgenza e chi la fa. La lista la scrive solo B. Prossimo numero libero: N147.
 
 **🔴 SUBITO:** 1) uscita dei quiz. 2) testa unica delle correzioni, con N144.
 
