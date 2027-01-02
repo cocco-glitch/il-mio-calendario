@@ -141,3 +141,6 @@
 
 ## 10:22Z
 - 10:21Z G: primo pre-push fermo dopo 137 s: le due prove nuove stampavano «TUTTO VERDE» e tutti.sh cerca «TUTTO OK». Corretto in 91df3e278, codice dell'app uguale a 41b69e0c6. Secondo pre-push, circa 198 prove, fine prevista 10:58–11:05Z.
+
+## 10:31Z
+- 10:30Z C: W14 su 9ede90b8 60 giri verdi su 60. Il rosso ha però la forma di un difetto vero dell'app, già online: due ridisegni ravvicinati fanno saltare la chat in cima. Riprodotto 6 su 6 con un pezzo in ritardo. N150, a C, dopo N147.
