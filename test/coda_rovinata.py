@@ -73,10 +73,12 @@ def scarto(b):
                 if not (f and r['n'] == 4 and r['intatto'] and r['fatte'] == 3 and r['altri'] == TRE and K[1] not in r['partiti'] and r['conto'] == r['somma'] == ('21 di 24' if si else '18 di 18')): male.append([m, s, 'prima', r])
                 # si rimette in coda lo stesso argomento
                 g.evaluate("() => __via()"); g.evaluate("x => CodaQuizUI.apri({ piani: x, intensita: '1' })", tutti(ids, 2)); riga = g.locator('[data-riga="%s"]' % K[1]); attesa(lambda: g.wait_for_function("() => [...document.querySelectorAll('.cd-anello text')].length && !/Leggo/.test(document.querySelector('.cd').innerText)")); attesa(lambda: attendi_async(g, FERMO))
-                fermo = g.evaluate(COM)['stato'] == 'in_pausa'
-                if fermo: menu(g, K[1], 'Riprendi')
+                # N151: senza `specifica` il lavoro riparte da solo appena letto il libro; senza la sola quantità resta in pausa, e «Riprendi» lo finisce. Prima si guardava lo stato di
+                # quel momento: letto un attimo prima della ripartenza diceva «in pausa», e la voce «Riprendi» non c'era già più
+                fermo = not si or g.evaluate(COM)['stato'] == 'in_pausa'
+                if si and fermo: menu(g, K[1], 'Riprendi')
                 attesa(lambda: attendi_async(g, "async () => (await __disco()).find(l => l.id === __L[1].id).stato === 'completato'", None, 12000)); attesa(lambda: attendi_async(g, FERMO)); r = g.evaluate(COM)
-                if not (r['n'] == 4 and r['stato'] == 'completato' and r['fatte'] == r['diverse'] == 6 and r['prime'] and r['altri'] == TRE): male.append([m, s, 'rimesso', fermo, r])
+                if not (fermo and r['n'] == 4 and r['stato'] == 'completato' and r['fatte'] == r['diverse'] == 6 and r['prime'] and r['altri'] == TRE): male.append([m, s, 'rimesso', fermo, r])
         ok(not male, 'R8 non si legge %s (%d casi): niente perso, niente di nascosto, gli altri finiscono, il conto torna; rimesso in coda finisce lui, senza doppioni' % ('.'.join(campo), n), male[:2])
     for m, v in MODI.items():
         if m == 'testo': continue

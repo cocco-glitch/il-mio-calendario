@@ -295,8 +295,9 @@ const CodaQuiz = (() => {
     const { risultati, revisioni, revisioniStoriche, checkpoint, rapportoQualita, innestate, innestoId } = l, vola = inVolo.has(l.id);
     const x = { ...com, risultati, revisioni, revisioniStoriche, checkpoint, rapportoQualita, innestate, innestoId, richiestaInCorso: vola || undefined, aggiornatoIl: Date.now() };
     return { ...x, stato: !incompleta(x) ? 'completato' : com.stato === 'in_esecuzione' && !vola ? 'in_coda' : com.stato }; });
-  const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? (inVolo.add(id), { ...l, richiestaInCorso: true }) : { ...l });
+  /** N151: il passo di un lavoro fermato è finito: se intanto è stato rimesso in esecuzione, aspetta il prossimo passo. */
+  const finePasso = (account: string, id: string) => aggiorna(account, id, l => l.stato === 'in_esecuzione' ? cambia(l, 'in_coda') : { ...l });
   /** 23/12 (D-3): risposte pagate ma inutilizzabili (troncate, illeggibili, vuote) di fila, dall'ultimo lotto riuscito. Il lotto si dimezza a ogni
    *  guasto (la causa di solito è la lunghezza); alla quarta, con una domanda sola, il lavoro va in pausa: prima si ripagava senza fine. */
   const guasti = (l: LavoroQuiz): number => l.guasti && l.guasti[1] === (l.checkpoint || []).length ? l.guasti[0] : 0;
@@ -550,6 +551,6 @@ const CodaQuiz = (() => {
   }
 
   return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano,
-    coperti, quantitaPer, amplia, basta, senza, lista, pausa, ferma, fermato, inOrdine, riprendi, rimetti, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
-    acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, inVolo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
+    coperti, quantitaPer, amplia, basta, senza, lista, pausa, ferma, fermato, inOrdine, riprendi, rimetti, annulla, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, inVolo, segnaRichiesta, finePasso, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

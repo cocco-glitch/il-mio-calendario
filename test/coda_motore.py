@@ -2,7 +2,8 @@
 - M1 otto argomenti di due piani: «Il prossimo» è quello che parte davvero, «Adesso» chi genera davvero; M2 «Fai prima» e «Riprendi»: primo a partire, gli altri nello stesso ordine, 40 su 40;
 - M3 «Pausa» e «Riprendi» con la risposta in volo: nessuna chiamata doppia, nessuna domanda persa; M4 «Togli» e «Annulla»: tutto com'era, 40 su 40, in pausa, fermato, in attesa, in volo, con domande da altrove;
 - M5 «Ferma tutto» e «Riprendi tutto»; M6 il libro che manca: una frase sola, «Riprova» toccato due volte vale una, e non c'è più se le domande arrivano da un altro dispositivo;
-- M7 «Aggiungi argomenti»: chi è in coda è segnato e bloccato, nessun doppione; M8 foglio chiuso alla prima chiamata: finiscono tutti, e dalla pillola si rivede la coda; M9 al limite dell'AI e senza rete nessuno risulta generare; M10 da Cerca, «Apri la coda dei quiz» porta alla coda nuova o al foglio di prima, secondo il layout.
+- M7 «Aggiungi argomenti»: chi è in coda è segnato e bloccato, nessun doppione; M8 foglio chiuso alla prima chiamata: finiscono tutti, e dalla pillola si rivede la coda; M9 al limite dell'AI e senza rete nessuno risulta generare; M10 da Cerca, «Apri la coda dei quiz» porta alla coda nuova o al foglio di prima, secondo il layout;
+- M11 (N151) il gesto che arriva fra «domande salvate» e «fine del passo»: «Annulla», «Riprendi», scelto di nuovo, foglio chiuso. L'argomento restava su «Adesso» per sempre, senza nessuno che lavorasse.
 Servizi simulati: IA.chiedi → mockCervello (0 token), lettura dei PDF; rete esterna bloccata."""
 import re, sys
 from playwright.sync_api import sync_playwright
@@ -89,7 +90,7 @@ def m4(b):
     for quando in ('prima', 'dopo'):
         g, ids = nuova(b, 2, 700); k = ids[0] + '|U1'; parte(g, ids, 2); p0 = g.evaluate(ANELLO)[0]; menu(g, k, 'Togli dalla coda'); stato(g, k, 'annullato'); a = g.locator('.avviso', has_text='tolto dalla coda').last.get_by_role('button', name='Annulla')
         if quando == 'dopo': attendi_async(g, "async k => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k); return !CodaQuiz.inVolo.has(l.id) && l.risultati.length > 0; }", k, 8000)
-        n = g.evaluate("async k => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k).risultati.length", k); a.click(); finita(g); ok(sane(g, 4)[0] and g.evaluate(ANELLO)[0] == 24, 'M4 «Annulla» %s che la risposta torni (%d già salvate): finisce, niente perso né doppio' % (quando, n), [sane(g, 4), g.evaluate(ANELLO)]); g.context.close()
+        n = g.evaluate("async k => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k).risultati.length", k); a.click(); finita(g); an = attesa(lambda: g.wait_for_function("() => /^24 di 24 /.test(document.querySelector('.cd-anello').getAttribute('aria-label'))", timeout=5000)); ok(sane(g, 4)[0] and an, 'M4 «Annulla» %s che la risposta torni (%d già salvate): finisce, niente perso né doppio' % (quando, n), [sane(g, 4), g.evaluate(ANELLO)]); g.context.close()
     # tolto e non rimesso: gli altri finiscono, le sue pronte restano nel quiz e nel conto; rimesso più tardi riparte da quelle
     g, ids = nuova(b, 2, 700); k = ids[0] + '|U1'; parte(g, ids, 2); menu(g, k, 'Togli dalla coda'); attesa(lambda: attendi_async(g, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).every(l => /completato|annullato/.test(l.stato)) && !CodaQuiz.inVolo.size", None, 60000)); g.wait_for_selector('.cd .fatto')
     n = g.evaluate("async k => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k).risultati.length", k); q = {x['p'] + '|' + x['u']: x['n'] for x in g.evaluate(QUIZ2)}; an = g.evaluate(ANELLO); ok(n > 0 and q.get(k) == n and an == [18 + n, 18 + n], 'M4 tolto mentre genera: le sue %d domande si studiano e restano nel conto' % n, [n, q, an]); foto(g, 'motore-tolto')
@@ -151,8 +152,27 @@ def m10(b):
         else: ok('Genera quiz in app' in g.inner_text('.foglio-testa') and not g.locator('.cd').count(), 'M10 layout vecchio: il foglio di prima', g.inner_text('.foglio-testa'))
         g.context.close()
 
+# il quiz dell'argomento si salva piano: le domande sono già nel lavoro, il passo del motore non è ancora finito
+CODA_DEL_PASSO = """k => { window.__dentro = 0; const v = CodaQuizQualita.innestaUnita; CodaQuizQualita.innestaUnita = async (l, ...a) => { if (!__dentro && __k(l) === k && (l.checkpoint || []).length && /^(annullato|in_pausa)$/.test(l.stato)) { __dentro = 1; await new Promise(z => { window.__apri = z; }); } return v(l, ...a); }; }"""
+def m11(b):
+    TANTE = APRI.replace("'1'", "'3'"); base = 0   # più di un gruppo per argomento: dopo il primo ne mancano ancora
+    for gesto in ('niente', '«Annulla»', '«Riprendi»', 'scelto di nuovo', '«Annulla» e foglio chiuso'):
+        g, ids = nuova(b, 1, 150); k = ids[0] + '|U1'; g.evaluate(CODA_DEL_PASSO, k); g.evaluate(TANTE, tutti(ids, 1)); g.wait_for_function('() => __chiamate > 0')
+        if gesto != 'niente':
+            menu(g, k, 'Metti in pausa' if 'Riprendi' in gesto else 'Togli dalla coda'); g.wait_for_function('() => __dentro'); meta = g.evaluate("async k => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k); return 0 < l.risultati.length && l.risultati.length < l.specifica.quantita; }", k); ok(meta, 'M11 %s: le domande del gruppo sono salvate e ne mancano altre' % gesto)
+            if 'Annulla' in gesto: g.locator('.avviso', has_text='tolto dalla coda').last.get_by_role('button', name='Annulla').click()
+            elif 'Riprendi' in gesto: menu(g, k, 'Riprendi')
+            else: g.evaluate(TANTE, tutti(ids, 1))
+            attendi_async(g, "async k => !/annullato|in_pausa/.test((await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(l => __k(l) === k).stato)", k)
+            if 'chiuso' in gesto: g.locator('.foglio-testa button').first.click(); g.wait_for_function("() => !document.querySelector('[data-coda-aperta]')")
+            g.evaluate('() => __apri()')
+        fine = attesa(lambda: attendi_async(g, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).every(l => l.stato === 'completato')", None, 12000)); attesa(lambda: attendi_async(g, FERMO)); n = g.evaluate('() => __chiamate'); base = base or n; q = g.evaluate(QUIZ2)
+        ok(fine and sane(g, 2)[0] and n == base and len(q) == 2 and all(x['n'] == len(set(x['ids'])) == 8 for x in q), 'M11 %s fra domande salvate e fine del passo: finisce, 8 domande diverse nel quiz, %d chiamate come senza toccare niente' % (gesto, base), [g.evaluate(STATI), n, sane(g, 2), [x['n'] for x in q]])
+        if 'chiuso' not in gesto: ok(attesa(lambda: g.wait_for_selector('.cd .fatto', timeout=5000)) and g.evaluate(ANELLO) == [16, 16], 'M11 %s: e la schermata lo dice' % gesto, txt(g))
+        g.context.close()
+
 if __name__ == '__main__':
-  solo = sys.argv[1:] or ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10']
+  solo = sys.argv[1:] or ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11']
   with sync_playwright() as p:
     b = p.chromium.launch()
     for n in solo:
