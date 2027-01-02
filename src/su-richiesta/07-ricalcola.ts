@@ -121,7 +121,7 @@ const Ricalcola = (() => {
       const l = e.filter(x => !passato(x) && resta(x));
       if (l[0]) { l.forEach(x => stretti.add(x.r)); const e1 = await prova(g0); if (!vivo()) return; if (voti(e1) < voti(e)) e = e1; else stretti.clear(); }
       // N158: il piano riparte dal taglio che ha e lo toglie solo chi lo tocca. Prima si perdeva con «Conferma», e tornavano da fare quiz e mappe di chi è già studiato
-      const tiene = mano ? 0 : Pianificatore.taglioDei(rr.map(r => r.p)), voluto = scelto ? taglio : tiene, via = e.some(passato), ci = !fuori(e.filter(x => !vicino(x))), no = !tiene || !voluto;
+      const tiene = mano ? 0 : Pianificatore.taglioDei(rr), voluto = scelto ? taglio : tiene, via = e.some(passato), ci = !fuori(e.filter(x => !vicino(x))), no = !tiene || !voluto;
       base = ultimo = e; scala = []; taglio = no ? g0 : voluto; serve = null; if (no || via) disegna(); cieco = false;
       if (mano || via || ci && no) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
@@ -173,7 +173,7 @@ const Ricalcola = (() => {
       }
       const somma = (l: EsitoR[]) => l.reduce((t, y) => t + y.ore, 0), nf = fuori(e), num = (n: number, t: string) => h('div', null, h('strong', null, n), h('span', null, t)), servono = somma(e), hai = e.reduce((t, x) => t + x.disp, 0), h1 = (x: number) => Math.round(x) + '\u00a0h', parziale = !nf && e.some(ContiRicalcolo.monco), finiti = e.filter(ContiRicalcolo.finito);
       const avvisi = +liv.value === 4 || T() > 7 ? AdattaPiano.guardia(4, T(), prof(), ContiRicalcolo.coda(e.map(x => x.n), T())).avvisi : [];
-      const di = (x: EsitoR) => (x.n.giorni.find(g => g.data === domani)?.voci || []).reduce((t, v) => t + (v.min || 0), 0), tot = e.reduce((t, x) => t + di(x), 0), altri = Math.min(T() * 60, PianiAI.minutiAltriPiani(domani));
+      const di = (x: EsitoR) => (x.n.giorni.find(g => g.data === domani)?.voci || []).reduce((t, v) => t + (!v.isBuffer && v.min || 0), 0), tot = e.reduce((t, x) => t + di(x), 0), altri = Math.min(T() * 60, PianiAI.minutiAltriPiani(domani));
       const tempo = (x: { e: EsitoR[] }) => somma(x.e) / Math.max(1, somma(base));
       /** Minuti di lezione per argomento, dei soli argomenti in calendario. */
       const lezioni = (l: EsitoR[]) => l.flatMap(y => { const m = new Map<string, number>(), via = new Set(y.fuori.map(u => u.uid)); for (const g of y.n.giorni) for (const v of g.voci) if (v.livelloCognitivo === 1 && !v.isRipassoFSRS && !via.has(v.uid!) && !Studio.stepFatto(v.k, y.n)) m.set(v.uid!, (m.get(v.uid!) || 0) + v.min!); return [...m.values()]; });
@@ -185,7 +185,7 @@ const Ricalcola = (() => {
         return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { scelto = true; taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visti.clear(); disegna(); } },
           h('span.pai-g-corpo', null, h('span.pai-g-testa', null, h('b', null, N[x.g]), h('span.pai-g-stato', null, [taglio === x.g ? 'Scelto' : cons ? 'Consigliato' : '', primaG === x.g ? 'scelto l’altra volta' : ''].filter(Boolean).join(' · '))),
             h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))),
-            h('span.pai-g-tolto', null, (TAGLI[x.g] || Pianificatore.tagliDei(x.e.map(y => y.r.p))) + ' ' + ContiRicalcolo.perse(x.e))))); };
+            h('span.pai-g-tolto', null, (TAGLI[x.g] || Pianificatore.tagliDei(x.e)) + ' ' + ContiRicalcolo.perse(x.e))))); };
       const fermi = restano(e), andato = e.find(passato);   // esame oggi o già passato: solo la data da cambiare, niente numeri
       svuota(esito); esito.append(...[
         andato ? h('section.card', null, h('p.ric-frase', null, dettoPassato(andato))) : h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),

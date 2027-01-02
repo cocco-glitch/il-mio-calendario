@@ -204,6 +204,7 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2027-01-02', 'Quiz e simulazioni: se tocchi due volte «Vedi il risultato» il punteggio resta salvato. Per toglierlo premi «Annulla»: toccare l’avviso lo chiude.', ['avvisi']],
     ['2027-01-03', '«Ricalcola» tiene il taglio dei ripassi che il piano ha già (per esempio «Senza ripassi»): per toglierlo, toccalo.', ['paigradini', 'ricalcola']],
+    ['2027-01-03', '«Ricalcola»: «La giornata di domani» conta solo lo studio, non più il tempo di riserva.', ['ricalcola']],
     ['2027-01-02', 'Scegli tu gli argomenti: se i piani hanno ripassi diversi, ognuno parte coi suoi. Nel menu «Ripassi» puoi sceglierne uno per tutti.', ['sceglitu']],
     ['2027-01-02', 'Argomento: L3 mostra tutte le domande del quiz tranne quelle di L4. Prima, nei quiz importati, alcune mancavano: L3 può quindi riaprirsi.', ['argomento']],
     ['2027-01-01', 'Quiz dal piano: ogni argomento riceve le domande che gli servono, senza limite di tempo. Per il limite di prima scegli «In base al tempo».', ['giornata', 'giornatascelta']],

@@ -174,6 +174,12 @@ with sync_playwright() as pw:
         for p in (pa, pb): p.evaluate("ric")
         y = [p.evaluate("() => daFare('U1', 1)") for p in (pa, pb)]; ok(f0 == 0 and x == y == [64, 64], 'C3 verso %d: «da fare» resta su tutti e due i dispositivi, anche dopo un altro ricalcolo (%s, %s)' % (verso + 1, x, y)); ca.close(); cb.close()
 
+    # E — N164 (03/01/2027): domani c'è solo la riserva. L'anteprima la sommava allo studio («20 min»), e dopo «Conferma» la giornata era vuota
+    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 5, 19, 'ai-r1'), ('FIS', 'Fisica', 3, 19, 'ai-r2')]); pg.evaluate("() => { for (const p of Studio.pkPiani().filter(p => PianiAI.eAI(p))) for (const v of p.giorni.flatMap(g => g.voci)) if (v.uid) Studio.segna('step-' + v.k, { fatta: true }); }")
+    pg.clock.set_fixed_time('2027-01-02T07:00:00+01:00'); pg.clock.resume(); apri(pg); a = [' '.join(x.split()) for x in pg.locator('.ric-ore').all_inner_texts()]; conferma_ricalcolo(pg)
+    b = pg.evaluate("() => { const d = ymd(piuGiorni(new Date(), 1)), l = Studio.pkPiani().filter(p => PianiAI.eAI(p)).flatMap(p => (p.giorni.find(g => g.data === d) || { voci: [] }).voci); return [l.filter(v => !v.isBuffer).length, l.filter(v => v.isBuffer && v.min).length]; }")
+    ok(b == [0, 2] and a == ['non domani'] * 2, 'E domani solo riserva: l’anteprima dice «non domani», non i minuti della riserva (%s; voci di studio e riserve %s)' % (a, b)); ctx.close()
+
     # D — testo grande e iPad
     TAGLI = "() => { const f = document.querySelector('.foglio'), r = f.getBoundingClientRect(); return [document.documentElement.scrollWidth - innerWidth, f.scrollWidth - f.clientWidth, [...f.querySelectorAll('.ric *')].filter(x => x.getClientRects().length && x.getBoundingClientRect().right > r.right + 1).length]; }"
     for w, h, s in ((360, 780, 1.25), (320, 640, 1), (820, 1180, 1)):
