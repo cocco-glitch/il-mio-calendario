@@ -13,6 +13,11 @@ Chiusi 10 compiti su 10, 110 tocchi, 30 falle segnalate e 11 punti solidi dallo 
 - **N166 P2, «Tutto fatto» nel Calendario.** Riflessione: uno stato vuoto parla solo di ciò che la lista contiene.
 - **N167 P2, la ricerca non trova lo studio.** Riflessione: con la fretta la lente è la prima cosa che si tocca.
 - **N168 P3, «Fatto.» di ripiego** e **N169 P4, due nomi per la stessa parte.**
+
+Blocco 2, 16:25Z (numeri in DA-FARE, N171-N184):
+- **Filo comune, riflessione di F:** l'app sa molte cose giuste e ne dice di sbagliate con sicurezza. «Fatto», «sei in pari», «Tutto fatto», «0 restano», «Libero» compaiono con lavoro ancora aperto. Come migliorarla: una sola funzione conta ciò che resta, e una parola di chiusura si scrive solo se quel conto è zero. Modello da copiare: «Ripianifica i ritardi», che mostra prima che cosa farà e lascia annullare. Rischio: toccare i conti in molte schermate insieme; si fa dopo l'11/01, una per volta.
+- **N171, sicurezza obbligatoria e muta.** Riflessione: un pulsante che rifiuta deve dire che cosa manca; scegliere al posto dello studente falserebbe il dato sulle illusioni di competenza.
+- **N173, mattina dell'esame.** Riflessione: quel giorno contano ora, aula e calma; gli arretrati non servono più e mettono ansia.
 Scartati, colpa del banco: Wind che risponde sempre «Fatto.» (AI finta), data in formato americano (Chromium), titolo sbagliato di una lezione (semina). Biblioteca vuota nel banco: le falle su «il libro non si legge» valgono solo per il testo.
 
 ## Studente revisore generale (N156, C)
@@ -51,5 +56,15 @@ Dal banco di E sul motore di Safari (WebKitGTK, 360 e 1180 px, simulazione e qui
 - App in secondo piano, chiusa, ricaricata: stessa scadenza, riprende al punto. Scaduta mentre è nascosta: si consegna da sola, una volta.
 - Server spento prima della consegna: salvata.
 - Limiti: non è Safari su iPad; app uccisa entro 10 millesimi di secondo dal tocco: risposta a rischio, da 20 in su è salva.
+
+Dallo studente sotto esame (N155, 11 voci, F):
+- La Home risponde a «che cosa faccio adesso?» in zero tocchi.
+- «Quiz da rifare»: 9 tocchi su 9 minimi, opzioni rimescolate.
+- «Eri certo, ma la risposta è sbagliata», con «Illusione di competenza» e «Motivo dell'errore».
+- «Ripianifica i ritardi»: mostra prima, annulla dopo. È il modello per le altre schermate.
+- L'appunto `Domanda :: risposta` diventa flashcard da solo.
+- «14 domande senza risposta: contano come errate», prima di consegnare.
+- Pannello «Domande · 16», «Riprendi quiz» dalla Home, schermata «Oggi» del giorno d'esame con l'aula.
+- Da iPhone a iPad senza perdere niente; a 360 px nessuna riga tagliata in 110 foto.
 
 Perché conservarli: sono la parte che non si vede e che, se si rompe, costa più di tutte. Ogni cura nuova si prova anche contro questi.

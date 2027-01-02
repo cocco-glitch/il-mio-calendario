@@ -335,3 +335,6 @@
 
 ## 16:25Z
 - B: riga NOVITÀ di N157 messa nel commit di E; l'utente la vede prima dell'uscita. 351 prove fino a circa 18:00Z, poi pre-push.
+
+## 16:25Z
+- 16:25Z F: blocco 2, cinque P2 e cinque P3 rifatte; le altre segnate «non rifatta». Filo comune: parole di chiusura scritte con lavoro ancora aperto. 11 punti solidi con prova.
