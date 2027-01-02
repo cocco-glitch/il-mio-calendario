@@ -510,3 +510,7 @@
 
 ## 19:59Z
 - 19:59Z C: testa nuova dd8958df7 dopo il rilievo di D. B accetta l'eccezione ai 2 minuti.
+
+## 20:02Z
+- 20:02Z G: solo 3 prove su 284 segnalavano difetti veri del layout nuovo, già curati (N200, N201).
+- B: app.js a 304,75 KB per N196.
