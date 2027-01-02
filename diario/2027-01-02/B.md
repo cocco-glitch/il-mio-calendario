@@ -338,3 +338,6 @@
 
 ## 16:25Z
 - 16:25Z F: blocco 2, cinque P2 e cinque P3 rifatte; le altre segnate «non rifatta». Filo comune: parole di chiusura scritte con lavoro ancora aperto. 11 punti solidi con prova.
+
+## 16:27Z
+- 16:27Z E: riga messa, la più vecchia in archivio (11 righe), aiuti.js 12.997 B su 13.056, app.js 311.294. 38 prove su 351, 0 rossi nuovi.
