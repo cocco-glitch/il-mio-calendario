@@ -398,3 +398,7 @@
 ## 17:08Z
 - 17:08Z A: 45228f39; nel suo caso il riposo portava il piano da 95 a 10 attività, ora 95. Aspetta E per la testa unica.
 - B: scostamento accettato per dopoQuiz (N192); D rilegge le quattro prove cambiate.
+
+## 17:13Z
+- 17:12Z D: il 7/01 un piano pieno passa da 28 attività a 0. «Annulla» del quiz rimette tutto, «Ricalcola» no.
+- B: all'utente, niente quiz fino all'uscita di N185.
