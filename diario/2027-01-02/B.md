@@ -231,3 +231,7 @@
 ## 13:35Z
 - 13:34Z C: spinta 7fbbb687b85bd325452cc8e8d5f8e907b22a5776, pre-push verde 3.098 s, E2E 236 su 236, Node 49. CI 53304558224 lanciata.
 - B: letta la differenza in src (4 file), pacchetto e script pronti.
+
+## 13:40Z
+- UTENTE: «si» alla messa online di 7fbbb687 su sito e app dentro Claude, solo con test tutti verdi e sì di D.
+- B: la spinta parte da sola quando ci sono entrambi; il sì di D lo registro io dopo averlo letto.
