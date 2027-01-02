@@ -30,7 +30,7 @@ for i in 1 2 3 4 5 6; do
   printf -- '- %s **%s** · %s\n' "$(date -u +%H:%MZ)" "$T" "$TXT" >> "$F"
   git add "$F"
   git commit -q -m "diario $R: $T" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-  if PREPUSH=0 git push -q origin "HEAD:refs/heads/$BR" 2>/dev/null; then echo "scritto in $F"; exit 0; fi
+  if git push -q origin "HEAD:refs/heads/$BR" 2>/dev/null; then echo "scritto in $F"; exit 0; fi
   sleep $((i * 4))
 done
 echo "ERRORE: push del diario fallito 6 volte; la voce NON e' salvata" >&2; exit 1

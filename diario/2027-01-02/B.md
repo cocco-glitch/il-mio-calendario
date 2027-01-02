@@ -208,3 +208,7 @@
 
 ## 13:05Z
 - B: handoff allineato all'uscita delle 13:04Z.
+
+## 13:12Z
+- B: tolto PREPUSH=0 da diario/diario.sh.
+- B: le 11 copie di prove sul ramo del diario NON cambiate: diventerebbero rosse sul codice vecchio. N149.a, dopo l'11/01.
