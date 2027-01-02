@@ -174,6 +174,11 @@ const PianiAI = (() => {
       stats = stats || statqConMateria();
       const f = Pianificatore.monitoraAffaticamento(stats, { oggi, materia: p.vincoliAI.materiaCodice });
       if (!f.trigger) continue;
+      // N185 (03/01): con le ore scelte a mano, o a 14 giorni dall'esame, il piano non si tocca (2 errori da «Certo» toglievano il lavoro di una settimana): si dice e basta, una volta al giorno
+      if (p.vincoliAI.personalizzata || p.vincoliAI.dataTarget <= ymd(piuGiorni(new Date(), 14))) {
+        if (localStorage.getItem('imc-pausa') !== oggi) avviso('Negli ultimi due giorni sbagli più del solito: forse serve una pausa. Il piano resta com’è.', 8000);
+        localStorage.setItem('imc-pausa', oggi); continue;
+      }
       const d = Pianificatore.attivaDeload(p, { oggi, motivo: f.condA ? 'errori +' + Math.round((f.tasso2g - f.mediaStorica) * 100) + '% in 2 giorni' : 'ipercorrezioni ×2 in 48 h' });
       if (!d) continue;
       // U-187 (08/12): il de-load si salva solo col piano ricalcolato dalla sua fine (prima: capitoli incollati 2 giorni dopo)

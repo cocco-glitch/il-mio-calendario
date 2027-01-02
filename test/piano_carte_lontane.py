@@ -73,10 +73,12 @@ with sync_playwright() as pw:
       PianiAI.controllaFatica(); }"""
     for liv, ore, pers in ((2, 4, 0), (3, 6, 0), (2, 4, 1), (3, 6, 1)):
         ctx, pg = pagina(); pg.evaluate(CREA, ['BIO', 'Biologia', 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': ore, 'livelloIntensita': liv, **({'personalizzata': True} if pers else {})}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00')
-        pg.evaluate(PROVA.replace('await AdattaPiano.ricalcola(P());', ''), '2027-03-01'); pg.evaluate(ERRORI)
+        pg.evaluate(PROVA.replace('await AdattaPiano.ricalcola(P());', ''), '2027-03-01'); TUTTO = "() => JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-r1'))"; prima = pg.evaluate(TUTTO); pg.evaluate(ERRORI)
+        if pers:   # N185 (03/01): con le ore scelte a mano il de-load non parte più, quindi i ripassi restano tutti
+            pg.wait_for_selector('.avviso:has-text("forse serve una pausa")'); pg.wait_for_timeout(1500); ok(pg.evaluate(TUTTO) == prima, 'molti errori, Personalizzata %d h: avvisa e il piano, ripassi compresi, resta identico' % ore); ctx.close(); continue
         attendi_async(pg, "async () => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'); return !!(p.deload && p.deload.attivo); }", timeout=15000)
         l = pg.evaluate("() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'); return p.giorni.flatMap(g => g.voci.filter(v => v.uid === 'U1' && v.isRipassoFSRS && g.data >= p.deload.fino).map(() => g.data)); }"); ctx.close()
-        ok(len(l) == 1 and '2027-01-05' <= l[0] < '2027-01-11', 'de-load da solo, %s %d h: dopo le 48 h resta un ripasso %s' % ('Personalizzata' if pers else 'livello %d,' % liv, ore, l))
+        ok(len(l) == 1 and '2027-01-05' <= l[0] < '2027-01-11', 'de-load da solo, livello %d, %d h: dopo le 48 h resta un ripasso %s' % (liv, ore, l))
     br.close()
 srv.shutdown()
 print('ERRORI: ' + '; '.join(err) if err else '\nTUTTO OK'); raise SystemExit(bool(err))

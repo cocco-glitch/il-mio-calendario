@@ -102,12 +102,12 @@ with sync_playwright() as p:
       window.__annullaFatica = PianiAI.controllaFatica(); window.__annullaFatica(); }""")
     pg.wait_for_function("() => window.__finiti === 1", timeout=10000)
     ok(pg.evaluate("() => JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-u187').giorni)") == prima, '7: annullato prima della fine del ricalcolo: il piano resta quello di prima')
-    # 8. piano stretto: regge da oggi ma non dalla fine del de-load
+    # 8. piano stretto: regge da oggi ma non dalla fine del de-load. Esame a 16 giorni: a 14 o meno il de-load non parte più (N185, riposo_automatico.py), fino al 02/01 qui erano 8
     c = pg.evaluate("""async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const k = d => ymd(d), dip = PianiAI.dipendenze({ usaAI: false, pid: 'ai-u187c', titolo: 'Stretto' });
-      const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: k(piuGiorni(oggi, 8)), livelloPartenza: 'da_zero', livelloObiettivo: 1, giorniFinale: 0,
+      const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: k(piuGiorni(oggi, 16)), livelloPartenza: 'da_zero', livelloObiettivo: 1, giorniFinale: 0,
         finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '00:00', oraFine: '21:30' })), maxOreGiorno: 3, livelloIntensita: 2 };
-      for (let m = 60; m <= 1200; m += 20) {
+      for (let m = 60; m <= 2400; m += 20) {
         const U = [1, 2, 3].map(i => ({ uid: 'C' + i, titolo: 'Cap ' + i, prereq: [], densita: 3, minutiBase: m, concettiChiave: [] }));
         const da = await Pianificatore.creaPiano(v, { ...dip, unita: U, adesso: '00:00' });
         if (!da.piano) return { errore: 'nessuna quantità regge da oggi ma non dal giorno +2', m };

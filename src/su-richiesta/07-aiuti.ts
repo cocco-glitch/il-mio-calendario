@@ -109,7 +109,7 @@ const Aiuti = (() => {
     { id: 'sceglitu', dove: [], sel: '.sa-c', testo: 'In Studio e in «Ricalcola». Dividi le ore fra le materie e spunta capitoli o argomenti: in basso vedi se sfori. «Avanti» mostra i nomi di chi entra e chi no; il piano cambia solo con «Conferma». Nel ⋯: torna alla proposta o togli tutti. Se i piani hanno ripassi diversi, «Com’è in ogni piano» tiene quelli di ciascuno.' },
     { id: 'paischede', dove: [], sel: '.pai-parti', testo: '«Parti da»: un libro o il suo indice, oppure le schede dei corsi. Data, ore e giorni restano.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
-    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a scelta, anche oltre 7.' },
+    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a scelta, anche oltre 7, senza riposo automatico.' },
     { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina: Lezione, Cornell, Esercizio, Formula, Definizione e altri.' },
     { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni meno usate, coi valori di sempre.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
@@ -205,6 +205,9 @@ const Aiuti = (() => {
     ['2027-01-02', 'Quiz e simulazioni: se tocchi due volte «Vedi il risultato» il punteggio resta salvato. Per toglierlo premi «Annulla»: toccare l’avviso lo chiude.', ['avvisi']],
     ['2027-01-03', '«Ricalcola» tiene il taglio dei ripassi che il piano ha già (per esempio «Senza ripassi»): per toglierlo, toccalo.', ['paigradini', 'ricalcola']],
     ['2027-01-03', '«Ricalcola»: «La giornata di domani» conta solo lo studio, non più il tempo di riserva.', ['ricalcola']],
+    ['2027-01-03', 'Dopo molti errori nei quiz il piano non si alleggerisce più da solo con la «Personalizzata» o l’esame entro 14 giorni: ti avvisa.', ['paiavanzate']],
+    ['2027-01-03', '«Ricalcola» tiene il taglio dei ripassi che il piano ha già (come «Senza ripassi»): per toglierlo, toccalo.', ['paigradini', 'ricalcola']],
+    ['2027-01-03', '«Ricalcola»: «La giornata di domani» conta solo lo studio, non la riserva.', ['ricalcola']],
     ['2027-01-02', 'Scegli tu gli argomenti: se i piani hanno ripassi diversi, ognuno parte coi suoi. Nel menu «Ripassi» puoi sceglierne uno per tutti.', ['sceglitu']],
     ['2027-01-02', 'Argomento: L3 mostra tutte le domande del quiz tranne quelle di L4. Prima, nei quiz importati, alcune mancavano: L3 può quindi riaprirsi.', ['argomento']],
     ['2027-01-01', 'Quiz dal piano: ogni argomento riceve le domande che gli servono, senza limite di tempo. Per il limite di prima scegli «In base al tempo».', ['giornata', 'giornatascelta']],
@@ -214,7 +217,6 @@ const Aiuti = (() => {
     ['2027-01-01', 'Formule: nelle lezioni, nei quiz e nelle flashcard pedici e apici si vedono come sul libro (V con la A in basso, x²); se copi il testo restano giuste: 10^6, non 106.', ['lezione', 'quiztipi', 'cartevoto']],
     ['2027-01-01', '«Ricalcola»: con i tagli restano più simulazioni e revisioni. Nella tendina «Simulazioni e revisioni» leggi quali sono più corte o senza posto.', ['ricalcola']],
     ['2027-01-01', 'Appunto diviso in due versioni: il primo ripasso fatto su un altro dispositivo ora conta subito.', ['apcomandi']],
-    ['2027-01-01', 'Appunto diviso in due versioni: le flashcard in comune restano, coi loro ripassi, anche se elimini una delle due. Quelle sparite tornano appena salvi l\'appunto.', ['apcomandi']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

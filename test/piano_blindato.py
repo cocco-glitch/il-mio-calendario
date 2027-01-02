@@ -33,6 +33,10 @@ with sync_playwright() as pw:
 
     for scritte, quali in (('9', DUE), ('12', DUE), ('9', DUE + [('CHI', 'Chimica', 10, 48, 'ai-r3')])):
         ctx, pg = pagina(); piani(pg, quali); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === 'ai-r1')); }"); ricalcolo_pronto(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(scritte)); conferma_ricalcolo(pg); prima = pg.evaluate(GIORNI)
+        # N185 (03/01): con le ore scritte a mano («Personalizzata») il de-load non parte più; i controlli sotto valgono per gli stessi piani senza quel segno
+        pg.evaluate("() => { const o = Pianificatore.monitoraAffaticamento; Pianificatore.monitoraAffaticamento = () => ({ trigger: true, condA: false }); PianiAI.controllaFatica(); Pianificatore.monitoraAffaticamento = o; }"); pg.wait_for_timeout(1500)
+        ok(pg.evaluate("() => Studio.pkPiani().every(p => !p.vincoliAI || p.vincoliAI.personalizzata && !p.deload)") and pg.evaluate(GIORNI) == prima, 'N185 %d piani con %s ore scritte a mano: nessun de-load, piani fermi' % (len(quali), scritte))
+        pg.evaluate("() => { for (const p of Studio.pkPiani()) if (p.vincoliAI) { const v = { ...p.vincoliAI }; delete v.personalizzata; PianiAI.salvaPiano({ ...p, vincoliAI: v }); } }")
         pg.evaluate("() => { Pianificatore.monitoraAffaticamento = () => ({ trigger: true, condA: true, condB: false, tasso2g: 0.8, mediaStorica: 0.2, risposte2g: 10, iper48: 0, iperPrima: 0 }); window.__annulla = PianiAI.controllaFatica(); }")
         attendi_async(pg, "async () => Studio.pkPiani().filter(p => p.deload && p.deload.attivo).length === %d" % len(quali), timeout=15000); x = pg.evaluate(GIORNI)
         ok(x['max'] <= int(scritte) * 60 and x['sopra'] == 0 and x['m'].get('2026-12-23', 0) < 120, 'N10 %d piani alleggeriti insieme, %s ore: massimo %d′, %d sovrapposizioni, oggi %d′' % (len(quali), scritte, x['max'], x['sopra'], x['m'].get('2026-12-23', 0)))
