@@ -443,7 +443,7 @@ function vistaGriglia(nGiorni: number): HTMLElement {
     for (const x of Studio.vociDelGiorno(g)) {   // B1: sessioni del piano AI al loro orario
       const v: any = x.v; if (!v.ora) continue;
       const i = daDt(ymd(g) + 'T' + v.ora);
-      blocchi.push({ inizio: i, fine: new Date(+i + v.min * 6e4), x });
+      blocchi.push({ inizio: i, fine: new Date(+i + (v.min || 0) * 6e4), x });   // senza minuti: il riquadro più basso, non una data non valida
     }
     // U-070: per gruppo di sovrapposti al massimo le colonne larghe 24 px (D5.8); le voci in più vanno in un «+N» che apre il giorno.
     // A 360 px la colonna della settimana è ~38 px: il gruppo diventa un riquadro col numero (prima 6 eventi = 6 colonne da 6 px)

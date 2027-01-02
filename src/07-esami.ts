@@ -15,7 +15,7 @@ interface EsameNoto { chiave: string; chiavi: string[]; data: string; ora?: stri
 const stessoEsame = (e: EsameNoto, x: { chiave: string; chiavi?: string[] }): boolean => (x.chiavi || [x.chiave]).some(k => e.chiavi.includes(k));
 /** Tutti gli esami, anche passati: record, date dei piani e, se il piano non c'è più, le fotografie. */
 function esamiTutti(): EsameNoto[] {
-  const es: EsameNoto[] = Stato.tutti<Esame>('esame').map(e => ({ chiave: e.id, chiavi: [e.id], data: e.data, ora: e.ora, nome: e.nome, materie: e.materie || [], rec: e }));
+  const es: EsameNoto[] = Stato.tutti<Esame>('esame').map(e => ({ chiave: e.id, chiavi: [e.id], data: e.data, ora: e.ora, nome: e.nome || 'Esame', materie: e.materie || [], rec: e }));
   for (const p of Studio.pkPiani() as (PkPiano & { generato?: { esame?: string } })[]) {
     const v = p.origine === 'ai_neuro' ? p.vincoliAI : undefined, data = v?.dataTarget || p.generato?.esame, m = v?.materiaCodice; if (!data) continue;
     const e = es.find(x => x.data === data && (!m || !x.materie.length || traMaterie(x.materie, m)));

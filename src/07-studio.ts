@@ -87,12 +87,13 @@ function materialiPiano(p: PkPianoAI): Map<string, { quiz: QCreato[]; mazzi: str
 }
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
+  code ||= '';   // un libro può non avere ancora una materia
   const r = Stato.prendi<MateriaRec>('mat-' + code);
-  let nome = r ? r.nome : '', colore = r ? r.colore : '';
-  if (!nome || !colore) for (const pk of [...Studio.pkStep(), ...VecchieSchede.pacchetti()]) { const m = pk.materie.find(x => x.m === code); if (m) { nome = nome || m.nome; colore = colore || (m as any).colore || ''; break; } }
+  let nome = r?.nome, colore = r?.colore;
+  if (!nome || !colore) { const m = [...Studio.pkStep(), ...VecchieSchede.pacchetti()].flatMap(pk => pk.materie).find(x => x.m === code); nome ||= m?.nome; colore ||= (m as any)?.colore; }
   if (!colore) { let hsh = 0; for (const ch of code) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; colore = PALETTE_MATERIE[hsh % PALETTE_MATERIE.length]; }
-  nome = nome || code;
-  return { nome, breve: (r && r.breve) || nome.slice(0, 3), colore };
+  nome ||= code;
+  return { nome, breve: r?.breve || nome.slice(0, 3), colore };
 }
 const nomeMateria = (c: string) => infoMateria(c).nome;
 const coloreMateria = (c: string) => infoMateria(c).colore;

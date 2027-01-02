@@ -189,7 +189,13 @@ with sync_playwright() as p:
     # 02/01 (revisione di D): un testo è un numero solo se lo è tutto; «1 h 30» non deve diventare 1 minuto
     testi = {'30': 30, ' 20 ': 20, '1,5': 1.5, '1 h 30': None, '45-60': None, '3 ore': None, '2026-12-31': None, '': None, '   ': None}
     v = g.evaluate("""l => riparaRec({ id: 'pk-n', type: 'pacchetto', updatedAt: 9, contenuto: { formato: 'pacchetto-studio', tipo: 'piano', id: 'n', titolo: 'N', giorni: [{ data: '2027-01-02', voci: l.map((min, i) => ({ k: 'V' + i, min })) }] } }).contenuto.giorni[0].voci.map(x => x.min ?? null)""", list(testi))
-    ok(v == list(testi.values()), 'minuti scritti come testo: il numero intero o niente, mai un pezzo: %s' % dict(zip(testi, v))); g.context.close()
+    ok(v == list(testi.values()), 'minuti scritti come testo: il numero intero o niente, mai un pezzo: %s' % dict(zip(testi, v)))
+    # Calendario › Giorno: una voce con l'ora e senza minuti ha un riquadro vero («undefined min», altezza NaN e colonne sbagliate prima della cura)
+    v = g.evaluate("""async () => { const d = ymd(oggi()), voce = (k, ora, min) => ({ k, t: k, ora, min });
+      Stato.unisci([{ id: 'pk-g', type: 'pacchetto', updatedAt: Date.now(), attivo: true, contenuto: { formato: 'pacchetto-studio', tipo: 'piano', id: 'g', titolo: 'G', giorni: [{ data: d, voci: [voce('Muta', '15:00'), voce('Lunga', '15:10', 60), voce('Dopo', '18:00', '1 h 30')] }] } }]);
+      vai('cal', 'giorno', oggi()); await new Promise(r => setTimeout(r, 400));
+      return [...document.querySelectorAll('.gr-ev')].filter(x => /Muta|Lunga|Dopo/.test(x.innerText)).map(x => [x.innerText.replace(/\\s+/g, ' ').trim(), parseFloat(x.style.height) || 0, x.style.left, x.style.width]); }""")
+    ok(len(v) == 3 and not any(re.search('undefined|NaN', r[0]) for r in v) and all(r[1] >= 20 for r in v) and [r[2] for r in v] == ['0%', '50%', '0%'] and '100%' in v[2][3], 'Giorno: senza minuti il riquadro c\'è, affiancato e senza «undefined»: %s' % v); g.context.close()
     print('D · dati sani'); g = apri(); d = g.evaluate("b => b.map(r => { const x = JSON.stringify(r), y = JSON.stringify(riparaRec(JSON.parse(x))); return x === y ? '' : r.type; }).filter(Boolean)", recs); ok(not d, 'nessun record sano cambia %s' % d); g.context.close(); b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

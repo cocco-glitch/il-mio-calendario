@@ -156,6 +156,7 @@ const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gca
  * Ci sono solo i campi che, rovinati, facevano cadere una schermata: misurati uno per uno (test/forma_dati.py), non immaginati.
  * Valore: espressione = testo che la rispetta (un numero, o una lista di numeri, diventa testo); '' = testo qualunque; 0 = numero; { '0!': … } = lista a posti fissi; [x] = lista di x; [] = lista di liste; {…} = oggetto.
  * Nome: «campo!» = senza, l'elemento non si può usare; «campo+» = se manca o è sbagliato riparte vuoto; «campo» = se è sbagliato si ignora;
+ * Un campo che può mancare in un record sano non vuole il «+» (02/01/2027): aggiunto da noi, la copia non è più uguale a quella di Drive e un'eliminazione può tornare indietro. Lo regge chi lo legge (test/campi_assenti.py).
  * «lista?» = la sostanza del record: se manca è vuota, se nessun elemento si salva il record va da parte.
  * Un elemento inservibile (una voce senza chiave) si toglie dalla lista e il resto si vede. La pulizia vale per la VISTA: vedi ORIGINE.
  */
@@ -165,12 +166,12 @@ const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+
 const DUE_: Forma = { '0!': 0, '1!': 0 }, UNITA_: Forma = { 'uid!': T_, 'titolo+': '', 'prereq+': [T_], 'concettiChiave+': [T_], pagine: DUE_, richieste: [0], dip: [T_], arg: T_, num: T_, sezione: T_ };
 const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^([DWMY]|DAILY|WEEKLY|MONTHLY|YEARLY)$/i, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
-  appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', 'mazzo+': '', origine: { scheda: T_ } },
-  esame: { 'nome+': '', 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_], sp: [0] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
+  appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', mazzo: '', origine: { scheda: T_ } },
+  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_, tolti: [T_], sp: [0] }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '', confidenceLog: [{}], neuro: { due: GG_, ultimo: GG_, tag: [T_] } }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
   // 02/01/2027 (N136): un quiz, una lezione o un libro rovinati fermavano i materiali di tutti gli argomenti
-  qcreato: { 'domande+': [{}] }, lezione: { piano: T_, 'schermate+': [{}], 'pagine+': [0], pos: 0 }, cartella: { 'nome+': '', mat: T_ }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
-  libro: { 'nome+': '', 'materia+': '', pdf: [{ id: T_, pagine: 0 }], pdfCestino: [{ id: T_, pagine: 0 }], indice: [{}] }, innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
+  qcreato: { 'domande+': [{}] }, lezione: { piano: T_, schermate: [{}], pagine: [0], pos: 0 }, cartella: { 'nome+': '', mat: T_ }, posto: { 'dove+': '' }, legame: { 'piano!': T_, 'fonte!': T_, 'u+': {} }, libropiano: { 'piano!': T_, 'libro+': [T_] }, sceltapiano: { 'fuori+': [T_], ore: 0 }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  libro: { pdf: [{ id: T_, pagine: 0 }], pdfCestino: [{ id: T_, pagine: 0 }], indice: [{}] }, innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
   // 24/12 (D): il piano intelligente ha unità, vincoli e voci sue

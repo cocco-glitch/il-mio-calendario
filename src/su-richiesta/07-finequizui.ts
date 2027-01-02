@@ -19,7 +19,7 @@ const FineQuizUI = (() => {
    *  resta: dice una cosa diversa (D12). */
   function esiste(id: string): (q: string, c?: CandCartaQ) => boolean {
     const idM = mazzoDi(id), n = (s: string) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const piano = new Set(Carte.carte().filter(x => !x.deleted && x.mazzo.startsWith('mz-pg-')).map(x => n(x.f)));
+    const piano = new Set(Carte.carte().filter(x => !x.deleted && x.mazzo?.startsWith('mz-pg-')).map(x => n(x.f)));
     return (q, c) => !!cartaDi(idM, q, c) || (!c || c.tipo !== 'illusione') && piano.has(n(q));
   }
   function cartaDi(idM: string, q: string, c?: CandCartaQ): Carta | null { const x = Stato.prendi<Carta>(Carte.idErrore(idM, q, c && c.chiave)); return x && !x.deleted ? x : null; }

@@ -161,7 +161,7 @@ const ImportaCarte = (() => {
    *  la domanda corretta tiene la sua storia. `voti` = i suoi, senza quelli presi a sua volta da un'altra; `al` = la carta viva che ha i suoi ripassi, `tramite` = quelle di mezzo, tolte anche loro. */
   function tolte(): Tolta[] {
     const mazzi = new Map<string, Carta[]>(), out: Tolta[] = [];
-    Stato.rec.forEach(r => { const c = r as Carta; if (c.type !== 'carta' || !c.f || c.mazzo.startsWith('mz-ap-')) return; const l = mazzi.get(c.mazzo); if (l) l.push(c); else mazzi.set(c.mazzo, [c]); });
+    Stato.rec.forEach(r => { const c = r as Carta; if (c.type !== 'carta' || !c.f || c.mazzo?.startsWith('mz-ap-')) return; const l = mazzi.get(c.mazzo); if (l) l.push(c); else mazzi.set(c.mazzo, [c]); });
     for (const [id, l] of mazzi) {
       const m = Stato.prendi<Mazzo>(id); if (!m || m.fonte) continue;
       const via = l.filter(c => c.deleted && !c.verso && (c.sost || VERSI.some(v => { const x = memDi(c, v); return x?.deleted && x.log?.length && insieme(x.updatedAt, c.updatedAt); })

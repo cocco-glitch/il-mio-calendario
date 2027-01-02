@@ -335,7 +335,7 @@ function caricaImmagini(el: HTMLElement): void {
  *  Prima la risposta finiva fuori dalla carta, in «Scelta» le opzioni erano spiegazioni intere e in «Scrivi» la risposta giusta sembrava incompleta. */
 function partiCarta(c: Carta): [string, string] {
   // solo testo scritto dall'app: carta intatta (impronta uguale) o, nelle carte vecchie, una spiegazione riconoscibile. Una risposta a paragrafi dello studente resta intera
-  const x = c.tipo !== 'cloze' && c.mazzo.startsWith('mz-err') ? /\n\s*\n\s*/.exec(c.r) : null, prima = x ? c.r.slice(0, x.index) : '', poi = x ? c.r.slice(x.index).trim() : '';
+  const x = c.tipo !== 'cloze' && c.mazzo?.startsWith('mz-err') ? /\n\s*\n\s*/.exec(c.r) : null, prima = x ? c.r.slice(0, x.index) : '', poi = x ? c.r.slice(x.index).trim() : '';
   if (!testoPiano(prima) || !(c.gen === Carte.hash(c.f + '\n' + c.r) || /^(?:Cosa chiede|Il concetto|Passaggio \d+|In sintesi):|^Perché «/.test(poi))) return [c.r, ''];
   return [prima, poi.replace(/^Cosa chiede: .*?(?=Il concetto: )/s, '').replace(/\s+(?=(?:Il concetto|Passaggio \d+|In sintesi): )/g, '\n\n')];
 }
@@ -462,7 +462,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     const carta = h('div.carta', { role: 'button', tabindex: '0', 'aria-label': 'Gira la carta' }, h('div.carta-interno', null, fronte, retro));
     const etich = h('div.tenue.piccolo.carta-mazzo', null, (mz ? mz.nome : '') + (c.ctx ? ' › ' + c.ctx : '') + (x.rev ? ' · inversa' : '') + (Carte.mem(x) ? '' : ' · nuova'));
     // U-163: carte nate da un appunto (mazzo mz-ap-<id>): un tocco riapre l'appunto d'origine, la sessione resta sotto
-    const k = c.mazzo.startsWith('mz-ap-') ? c.mazzo.slice(6) : '', ap = k ? Stato.prendi<Appunto>('ap-' + k) || Stato.prendi<Appunto>(k) : undefined;
+    const k = c.mazzo?.startsWith('mz-ap-') ? c.mazzo.slice(6) : '', ap = k ? Stato.prendi<Appunto>('ap-' + k) || Stato.prendi<Appunto>(k) : undefined;
     if (ap && !ap.deleted) etich.append(' · ', h('button.btn-testo.carta-appunto', { type: 'button', onclick: () => apriAppunto(ap) }, 'Apri l’appunto'));
     area.append(etich, carta);
     caricaImmagini(carta);
