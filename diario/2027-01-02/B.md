@@ -264,3 +264,6 @@
 ## 14:38Z
 - 14:38Z C: 777ff10b0b2af9e4460f94d6ebfebc6d32d9d3cb sopra 7fbbb687, 6 file di sole prove, src identico. Pre-push 184 prove, fine prevista 15:17Z.
 - B: stima nuova, CI 16:05Z, online 16:45Z.
+
+## 14:39Z
+- UTENTE: «sì, se i test sono verdi metti online» (777ff10b, sito e app dentro Claude; condizioni chieste: test tutti verdi e sì di D).
