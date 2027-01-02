@@ -10,7 +10,12 @@ Parole dell'utente: «manda una simulazione da studente sotto esami e una da stu
 In corso.
 
 ## Studente revisore generale (N156, C)
-In corso.
+Primo blocco, 16:08Z, layout nuovo, 360 px. Cinque falle rifatte da C su dispositivo nuovo, nessuna P1, nessuna già in lista (cercate per parole chiave). Una sesta scartata: era un errore del banco.
+- **N159 P2, chiave AI sbagliata.** Voleva: far partire la coda. Visto: un'attesa che non finisce mai. Riflessione: un rifiuto e un limite chiedono azioni opposte, quindi non possono avere la stessa scritta. Rischio della cura: scambiare un limite vero per una chiave sbagliata.
+- **N160 P3, simulazione di domenica.** Visto: «libera un po' di tempo» in un giorno in cui non si studia. Riflessione: un consiglio che non si può seguire è peggio di nessun consiglio. Rischio: affollare il giorno vicino. Resta la seconda simulazione.
+- **N161 P3, piano senza libro.** Visto: sembra che non sia successo niente. Riflessione: prima si controlla ciò che manca, poi si fanno le domande.
+- **N162 P3, «Piano creato» tecnico.** Riflessione: parole del motore (FSRS, Transfer, Buffer) fuori dallo schermo dello studente.
+- **N163 P3, sigla al posto della materia.** Riflessione: mai cambiare ciò che una persona ha scritto.
 
 ## Falle in ordine di priorità
 Le ordina B quando arrivano i due rapporti.

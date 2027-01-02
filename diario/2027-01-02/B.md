@@ -312,3 +312,6 @@
 
 ## 16:03Z
 - 16:02Z A: uscita con «Scegli tu» → «Senza ripassi» → «Torna alla proposta», 12 su 12 su dati inventati. Nuove voci N158.b e N158.c.
+
+## 16:09Z
+- 16:08Z C: cinque falle confermate (1 P2, 4 P3), nessuna P1, una scartata per errore del banco. Sequenza di V3 (c) mandata a D: 6 rossi su 6.
