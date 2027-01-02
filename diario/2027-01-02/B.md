@@ -248,3 +248,6 @@
 ## 14:19Z
 - 14:19Z CI 53304558224: 8 gruppi verdi, 2 rossi. svuota_account V3 (c): contesto distrutto da una navigazione. stili_pezzi T1 360 px: «Impostazioni › dati» 529,375 contro 546,25 px.
 - La spinta su main non è partita. Cause a C e a G, niente rilancio allo stesso codice. Online resta 88401fcc.
+
+## 14:27Z
+- 14:26Z C: causa riprodotta a ordine forzato anche su main 88401fcc. La prova toglieva la rete alla seconda finestra DOPO averla aperta: se la macchina è lenta la finestra si sincronizza e l'altra si ricarica mentre la prova la legge. Due finestre con modifiche non spedite: 17 giri, 0 perse. Cura di sole prove (rete=False alla nascita). In attesa di G per stili_pezzi.
