@@ -166,3 +166,6 @@
 
 ## 11:56Z
 - 11:55Z C: W14 60 su 60 anche su 88401fcc. Controprova account su N149: le prove che devono rifiutare restano rosse se tolgo il rifiuto. Giro N149: 200 su 202; coda_motore e coda_rovinata cadono a volte anche senza N149: N151, a E.
+
+## 11:56Z
+- 11:56Z C corregge: coda_rovinata rossa 2 su 3 sulla base e 1 su 3 con N149 (etichette scambiate). Sintomi: «Riprendi» manca dal menu, o la riga sparisce durante il tocco.
