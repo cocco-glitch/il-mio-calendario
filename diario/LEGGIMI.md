@@ -24,6 +24,7 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
 ## ⭐ Notte 2→3/1/2027 (utente, 2/1 circa 15:25Z)
+- **17:15Z circa, utente: quattro proposte prioritarie (N193-N196 in DA-FARE), poi «adesso overnight».** Regole invariate: nessuna uscita stanotte; G su N196 e schizzi, C sulla regola di N194.
 Parole dell'utente: «overnight mode». Valgono le otto regole della notte 25→26/12 e questi confini:
 1. **Una sola uscita, già autorizzata:** 777ff10b su main, sito e app dentro Claude. L'utente ha detto sì a QUESTA versione il 2/1 alle 14:39Z («sì, se i test sono verdi metti online»), prima di attivare la notte e a condizioni scritte: CI tutta verde e sì di D. Se una manca, non esce e NON si sostituisce con un'altra testa. Nessun altro merge su main e nessun'altra messa online (AGENTS.md).
 2. **Lavori, tutti in locale:** D verdetto, controllo online, poi prova generale dei giorni 3-11 gennaio; A N141 (ore allargate perse al ricalcolo), rosso prima e patch, decide l'utente al mattino; E N151.c e quiz a tempo in WebKit. F simulazione «studente sotto esame» (N155) e C simulazione «studente revisore» (N156), chieste dall'utente alle 15:30Z circa; C si interrompe se 777ff10b è rossa. G ferma.

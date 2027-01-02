@@ -402,3 +402,7 @@
 ## 17:13Z
 - 17:12Z D: il 7/01 un piano pieno passa da 28 attività a 0. «Annulla» del quiz rimette tutto, «Ricalcola» no.
 - B: all'utente, niente quiz fino all'uscita di N185.
+
+## 17:48Z
+- UTENTE: quiz in un pacchetto unico dopo la lezione; barra L1-L4 in quarti; lezione col design nuovo; layout nuovo definitivo. «adesso overnight».
+- B: N196 a G per prima, N193 e N195 uno schizzo solo (G), N194 regola e misura (C). Vanno subito dopo le tre P1.
