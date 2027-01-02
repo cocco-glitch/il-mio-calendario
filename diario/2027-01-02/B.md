@@ -469,3 +469,6 @@
 
 ## 18:56Z
 - 18:55Z C: avvisi per foto, registrazioni, PDF e salvataggio assente; 25 controlli rossi prima, verdi dopo. C unirà anche la cura di E.
+
+## 18:56Z
+- 18:56Z D: il tetto ai giri era più stretto del comportamento di oggi; corretto, B accetta.
