@@ -10,3 +10,6 @@
 
 ## 02:48Z
 - 02:50Z B: l'attesa della versione unica era scaduta dopo 2 ore, rimessa. G: giro intero 16.814 casi, 0 difetti; prima spinta bloccata dal pre-push (3 prove Node senza la vera norm(), app identica), corretta; seconda spinta in corso dalle 02:42Z. D controlli che le tre prove non abbiano perso verifiche.
+
+## 03:25Z
+- 03:25Z G: 15e567e3 su claude/magical-shannon-kf9c1g, pre-push verde 2.533 s (Node 49, E2E 203), 16.814 casi 0 difetti, app.js 4 B liberi (la prossima aggiunta lì deve prima togliere). CI lanciata da B. D: verifica della differenza da e4c8bf4c, con combinazioni di due guasti insieme. Online dopo i quiz, col sì dell'utente a foto e testi.
