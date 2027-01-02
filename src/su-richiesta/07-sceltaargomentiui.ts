@@ -67,10 +67,11 @@ const SceltaUI = (() => {
     const inCorso = () => vuole !== ore || taglia !== taglio, ripassi = () => o.tagli.find(x => x.g === taglia)!;
     /** Una richiesta alla volta, ore o ripassi: `calcola` usa le ore dell'ultimo conto finito. */
     async function cambiaOre(di: number, g = taglia): Promise<void> {
-      if (fermo && !inCorso()) return; zitto(); vuole += di; taglia = g; toccato = true; aggiorna(); if (fermo) return; fermo = true; const era = quote;
+      if (fermo && !inCorso()) return; zitto(); vuole += di; taglia = g; toccato = true; aggiorna(); if (fermo) return; fermo = true; const era = quote, n = c.n;
       try { while (inCorso() && !fine) { const v = vuole, t = taglia, x = await (t !== taglio ? o.conTaglio(t, prop) : o.conOre(v, prop)); ({ righe, disp, quote, proposta } = x); if (t !== taglio) taglio = t; else ore = v; } }
       catch (_) { vuole = ore; taglia = taglio; avviso(GUASTO); }
-      fermo = false; cambi = cambio(era); if (!fine) { filtra(); aggiorna(); }
+      fermo = false; cambi = cambio(era); if (n && !righe.some(dentro)) scelti = new Set(proposta);   // N158: coi ripassi nuovi, di quello che era scelto non resta niente da fare
+      if (!fine) { filtra(); aggiorna(); }
     }
     function argomento(a: ArgomentoS): HTMLElement {
       return vivo(tasto('.sa-r.sa-a', () => fai(() => { if (!scelti.delete(a.id)) scelti.add(a.id); else if (a.lezioneFatta) return `Tolto «${a.titolo}»: la lezione l’hai già fatta, restava solo il quiz.`; }, false), { role: 'checkbox' }, h('span.sa-q', null, segnoSpunta()),

@@ -582,13 +582,16 @@ const MotorePiano = (() => {
   }
 
   // ---------- 156: scala dei gradini (piano sempre generabile, 0 token) ----------
-  const NOMI_G = ['', 'Tutto nelle tue ore', 'Solo lezione e quiz', 'Giornata intera', 'Un ripasso per argomento', 'Senza ripassi', 'Solo le unità più importanti', 'Tutto, compresso'];
+  const NOMI_G: Record<number, string> = { [-1]: 'Com’è in ogni piano', ...['', 'Tutto nelle tue ore', 'Solo lezione e quiz', 'Giornata intera', 'Un ripasso per argomento', 'Senza ripassi', 'Solo le unità più importanti', 'Tutto, compresso'] };
   /** Giornata intera del profilo, dal cronotipo (spostamento di ~1 h tra le classi rMEQ moderate [C]): intermedio 8–23. */
   const giornataProfilo = (v: VincoliPianoAI): [number, number] => { const c = normalizzaProfilo(v.profiloBio).cronotipo; return c === 'mattutino' ? [7 * 60, 22 * 60] : c === 'serotino' ? [9 * 60, 24 * 60] : [8 * 60, 23 * 60]; };
   const taglioDi = (g: number): TaglioPiano => g <= 1 ? {} : { strumenti: true, ...(g >= 3 ? { finestraIntera: true } : {}), ...(g >= 4 ? { ripassi: g >= 5 ? 0 : 1 } : {}),
     ...(g === 6 ? { soloImportanti: true } : {}), ...(g === 7 ? { comprimi: true } : {}) };
   /** N128: il taglio di un piano fra quelli di «Scegli tu gli argomenti». 6 e 7 lì non ci sono: quei piani ripartono con tutti i ripassi. */
   const gradinoScelta = (p: PkPianoAI): number => [0, 0, 2, 2, 4, 5][p.gradino?.g || 0] || 0;
+  /** N158: il taglio da cui riparte «Ricalcola», quello che i piani hanno già; -1 = tagli diversi, ognuno il suo. Il 6 e il 7 no: sono misurati sulle ore di allora, e con ore o data nuove gli argomenti fuori devono poter tornare. */
+  const taglioDei = (l: PkPianoAI[]): number => { const g = gradinoScelta(l[0]); return l.every(p => gradinoScelta(p) === g) ? g : -1; };
+  const tagliDei = (l: PkPianoAI[]): string => l.map(p => nomeMateria(p.vincoliAI.materiaCodice) + ': ' + (NOMI_G[gradinoScelta(p)] || 'Con tutti i ripassi').toLowerCase() + '.').join(' ');
   /** Vincoli del gradino g: tagli e, da G3, finestre allargate alla giornata del profilo (unione con quelle scelte) e ore = la giornata. */
   function vincoliDi(v: VincoliPianoAI, g: number): VincoliPianoAI {
     const t = taglioDi(g), x: VincoliPianoAI = { ...v, gradino: g, taglio: t };
@@ -707,7 +710,7 @@ const MotorePiano = (() => {
   }
 
   return {
-    quotaFatta, quotaParti, daFare, minutiPer, nonEntrati, NOMI_G, gradinoScelta, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
+    quotaFatta, quotaParti, daFare, minutiPer, nonEntrati, NOMI_G, gradinoScelta, taglioDei, tagliDei, finDi, riservaDi, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, capacita, oreNecessarie, calcolaFattibilita, unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco,
     ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0, compilaTimelineNeuro, creaPiano, scala, MAX_TOKEN_MAPPA, pulisci, scartoPagine, modalitaOffloading };
 })();
 Object.assign(Pianificatore, MotorePiano);

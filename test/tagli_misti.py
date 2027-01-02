@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         ctx.close()
     ctx, pg = banco([(*B, 4), (*F, 1)]); entra(pg, 'ai-r1'); prima = pg.evaluate(GREZZI); pg.evaluate("async () => { const o = SceltaUI.ultima; await o.conTaglio(5, o.quote); await o.conTaglio(-1, o.quote); }")
     m = pg.evaluate("async () => { const o = SceltaUI.ultima, x = await o.conOre(o.ore, o.quote), t = {}; for (const a of x.righe) t[a.materia] = (t[a.materia] || 0) + a.minuti; return t; }"); ok(m == {'BIO': rif[4]['BIO'], 'FIS': rif[1]['FIS']}, '3 si torna a «Com’è in ogni piano» %s' % m)
-    pg.evaluate("() => SceltaUI.ultima.chiusa()"); ricalcolo_pronto(pg); ok(pg.evaluate(GREZZI) == prima and pg.locator('.pai-gradino[aria-pressed=true]').count() == 0, '3 chiusa: niente salvato, nessun taglio scelto in «Ricalcola»'); ctx.close()
+    pg.evaluate("() => SceltaUI.ultima.chiusa()"); ricalcolo_pronto(pg); ok(pg.evaluate(GREZZI) == prima and pg.evaluate("() => [...document.querySelectorAll('.pai-gradino[aria-pressed=true]')].map(b => b.dataset.g)") == ['-1'], '3 chiusa: niente salvato, in «Ricalcola» ognuno col suo taglio, come all’apertura (N158; fino al 02/01 nessuno era scelto)'); ctx.close()
     # 2 piani larghi, tutto entra: chi non ha tagli perde il segno come da sempre, l'altro tiene il suo
     ctx, pg = banco([('BIO', 'Cellula', 3, 30, 'ai-r1', 4), ('FIS', 'Momentum', 3, 30, 'ai-r2', 1)]); entra(pg, 'ai-r1'); pg.evaluate(CALCOLA, None); conferma(pg); g = pg.evaluate(TAGLI); ok(g == {'BIO': 4, 'FIS': 0}, '2 piani larghi: il segno si toglie solo a chi non ha tagli %s' % g); ctx.close()
     # 4 un piano solo; 5 tagli 6 e 7

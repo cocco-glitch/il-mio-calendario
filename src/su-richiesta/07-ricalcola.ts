@@ -68,7 +68,6 @@ const Ricalcola = (() => {
   const respiro = () => new Promise(ok => setTimeout(ok)), conScelta = () => caricaChunk('scegli-argomenti.js', () => typeof SceltaArgomenti !== 'undefined');
   /** `subito` (N93): va dritto a «Scegli tu gli argomenti», col taglio del piano e un conto solo; chiusa la scelta resta l'anteprima. */
   function apri(p0: PkPianoAI, subito = false): void {
-    const { oreP } = ContiRicalcolo;
     const oggi = ymd(new Date()), domani = ymd(piuGiorni(new Date(), 1)), v0 = p0.vincoliAI, f0 = v0.finestreSettimanali[0] || { oraInizio: '15:00', oraFine: '19:00' };
     const tutti: RigaR[] = [p0, ...(Studio.pianiAttivi() as PkPianoAI[]).filter(p => PianiAI.eAI(p) && p.id !== p0.id && p.vincoliAI.dataTarget > oggi)].map(p => ({ p, data: p.vincoliAI.dataTarget || oggi, rim: new Set<string>(), via: p.vincoliAI.fuori, ore: p.vincoliAI.oreScelte }));
     const ore0 = v0.giornata ? v0.maxOreGiorno : Math.max(...tutti.map(r => +r.p.vincoliAI.maxOreGiorno || 0));
@@ -83,7 +82,8 @@ const Ricalcola = (() => {
     const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(() => { disegnaProf(); rifai(); }) }, 'Modifica')); };
     disegnaProf();
-    let serve: ServeR | null = null, alza = 0, fasce = false, livello = false, taglio = 0, mano = subito, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, stretti = new Set<RigaR>(), visti = new Set<string>(), cieco = true, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
+    let serve: ServeR | null = null, alza = 0, fasce = false, livello = false, taglio = 0, scelto = false, mano = subito,
+      ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, stretti = new Set<RigaR>(), visti = new Set<string>(), cieco = true, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
     const T = () => Math.min(14, Math.max(.5, Math.round((leggiNumero(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
@@ -97,7 +97,7 @@ const Ricalcola = (() => {
     const livPer = (l: number, o: number) => { while (l < 4 && o > Pianificatore.configLivello(l).oreRealiMax) l++; return l; };
     /** Le ore di una giornata di studio: la fascia più lunga fra i giorni scelti, di tutti i piani contati. Più di così non si può proporre. */
     const fascia = (larga: boolean, quale = Math.max) => ContiRicalcolo.fascia(righe().map(r => vincoli(r, 0, .5, larga)), quale);
-    /** N128: `t` = -1, «Com’è in ogni piano» nella scelta a mano; se no il taglio scelto per tutti. */
+    /** N128: `t` = -1, «Com’è in ogni piano»; se no il taglio scelto per tutti. */
     const gDi = (r: RigaR, t: number) => t < 0 ? Pianificatore.gradinoScelta(r.p) : t;
     /** `o` = ore da provare, `larga` = fascia dalle 8 alle 23, `Lp` = intensità da provare (gli altri piani salgono almeno a quella), `corto` = giorni senza lezioni nuove contati da oggi. */
     /** Data cambiata: finale come alla creazione, ma mai così corto da togliere la simulazione di tre giorni prima. Oltre i 9 giorni è intero: se manca posto ci pensa `nuovi`. */
@@ -120,22 +120,24 @@ const Ricalcola = (() => {
       // si contano da oggi e le prove prendono il posto per prime. Si tiene solo se entra di più
       const l = e.filter(x => !passato(x) && resta(x));
       if (l[0]) { l.forEach(x => stretti.add(x.r)); const e1 = await prova(g0); if (!vivo()) return; if (voti(e1) < voti(e)) e = e1; else stretti.clear(); }
-      const voluto = taglio; base = ultimo = e; scala = []; taglio = g0; serve = null; disegna(); cieco = false;
-      if (mano || e.some(passato) || !fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
+      // N158: il piano riparte dal taglio che ha e lo toglie solo chi lo tocca. Prima si perdeva con «Conferma», e tornavano da fare quiz e mappe di chi è già studiato
+      const tiene = mano ? 0 : Pianificatore.taglioDei(rr.map(r => r.p)), voluto = scelto ? taglio : tiene, via = e.some(passato), ci = !fuori(e.filter(x => !vicino(x))), no = !tiene || !voluto;
+      base = ultimo = e; scala = []; taglio = no ? g0 : voluto; serve = null; if (no || via) disegna(); cieco = false;
+      if (mano || via || ci && no) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
-      for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && g !== voluto && scala.some(x => !fuori(x.e))) continue; await respiro(); let x = await prova(g); if (!vivo()) return;
+      for (const g of [-1, 2, 4, 5, 7, 6]) { if (g !== voluto && (ci || (g < 0 ? tiene > g : g !== prima && scala.some(x => !fuori(x.e))))) continue; await respiro(); let x = await prova(g); if (!vivo()) return;
         if (x.some(perse)) { await respiro(); const y = await prova(g, T(), false, 0, true), b = finali(y); if (!vivo()) return;
           // N96 (01/01/2027): il taglio perde una prova, il conto si rifà con le prove per prime. Vale solo se ne torna una, se nessuna scende sotto la metà, se non escono più argomenti delle prove che tornano e nessuno dei prioritari
           const somma = (f: (z: EsitoR) => number) => x.reduce((t, z, i) => t + f(y[i]) - f(z), 0);   // di quanto cambia col conto nuovo
           if (somma(z => z.fuori.length + perse(z)) <= 0 && somma(z => z.fuori.filter(u => u.priorita).length) <= 0 && somma(perse) < 0 && finali(x).every((p, i) => b[i].min >= Math.min(p.min, p.era / 2))) x = y; }
         scala.push({ g, e: x }); }
       const v = scala.find(x => x.g === voluto); if (v) { taglio = voluto; ultimo = v.e; }   // il taglio scelto resta scelto
-      disegna();
+      disegna(); if (ci) return;
       // 26/12: che cosa serve davvero, provato sul calendario: l'intensità più bassa che basta, poi le ore a metà a metà, mai più della fascia. Prima con gli orari scritti, poi 8-23.
       // Prima si alzavano solo le ore: con 4 ore di fascia diceva «7 ore e mezza», ma a far entrare le lezioni era l'intensità, salita senza dirlo
       const L0 = +liv.value, cerca = async (da: number, larga: boolean, L: number): Promise<[number, EsitoR[]] | null> => {
         let b = Math.min(fascia(larga), L < 4 ? Pianificatore.configLivello(L).oreRealiMax : 14) * 2, a = Math.min(da * 2, b - (L > L0 ? 1 : 0)), si: EsitoR[] | null = null; if (a >= b) return null;
-        const va = async (x: number) => { await new Promise(f => setTimeout(f)); const e = vivo() && await prova(0, x / 2, larga, L, true); return e && !fuori(e) && (si = e); };
+        const va = async (x: number) => { await respiro(); const e = vivo() && await prova(0, x / 2, larga, L, true); return e && !fuori(e) && (si = e); };
         if (!await va(b)) return null; while (b - a > 1) { const m = (a + b) >> 1; if (await va(m)) b = m; else a = m; } return [b / 2, si!]; };
       if (!e.some(vicino)) {
         for (const larga of [false, true]) for (let L = L0; L < 5 && !serve; L++) { const x = await cerca(larga ? 0 : T() - (L > L0 ? .5 : 0), larga, L); if (!vivo()) return; if (!x) continue;
@@ -180,13 +182,14 @@ const Ricalcola = (() => {
       const migliore = scala.find(x => !fuori(x.e) && tempo(x) >= .5 && ContiRicalcolo.tiene(x.e, base)), N = Pianificatore.NOMI_G, primaG = p0.gradino?.g;
       const corte = (l: EsitoR[]) => { const a = lezioni(l), b = lezioni(base); return a[0] && b[0] ? 'in media ' + media(a) + ' minuti a lezione invece di ' + media(b) + ', la più corta ' + Math.min(...a) : h1(somma(l)) + ' invece di ' + h1(somma(base)); };
       const passo = (x: { g: number; e: EsitoR[] }) => { const k = fuori(x.e), s = somma(x.e), d = x.e.reduce((t, y) => t + y.disp, 0), cons = x === migliore;
-        return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visti.clear(); disegna(); } },
+        return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { scelto = true; taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visti.clear(); disegna(); } },
           h('span.pai-g-corpo', null, h('span.pai-g-testa', null, h('b', null, N[x.g]), h('span.pai-g-stato', null, [taglio === x.g ? 'Scelto' : cons ? 'Consigliato' : '', primaG === x.g ? 'scelto l’altra volta' : ''].filter(Boolean).join(' · '))),
-            h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))), h('span.pai-g-tolto', null, TAGLI[x.g] + ' ' + ContiRicalcolo.perse(x.e))))); };
+            h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))),
+            h('span.pai-g-tolto', null, (TAGLI[x.g] || Pianificatore.tagliDei(x.e.map(y => y.r.p))) + ' ' + ContiRicalcolo.perse(x.e))))); };
       const fermi = restano(e), andato = e.find(passato);   // esame oggi o già passato: solo la data da cambiare, niente numeri
       svuota(esito); esito.append(...[
         andato ? h('section.card', null, h('p.ric-frase', null, dettoPassato(andato))) : h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),
-          !e[finiti.length] ? h('p.ric-frase', null, h('b', null, ContiRicalcolo.tuttoFatto(e))) : h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), ContiRicalcolo.ore(e, servono, hai, +liv.value)),
+          !e[finiti.length] ? h('p.ric-frase', null, h('b', null, ContiRicalcolo.tuttoFatto(e))) : h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto' + (miei[0] ? ' quello che hai scelto' : '') + '. '), ContiRicalcolo.ore(e, servono, hai, +liv.value)),
           e.filter(x => !fermi.includes(x) && !finiti.includes(x)).map(x => { const t = ContiRicalcolo.limiti(x.n, !!vicino(x)); return t ? h('p.tenue', null, t) : null; }), fermi[0] ? h('p.tenue', null, dettoVuoti(fermi, fermi.length < e.length)) : null,
           ContiRicalcolo.avanti(e).map(t => h('p.tenue', null, t)),
           !taglio && ContiRicalcolo.perse(e) ? h('p.tenue', null, ContiRicalcolo.perse(e)) : null,   // coi tagli lo dice ognuno, sotto
@@ -211,8 +214,8 @@ const Ricalcola = (() => {
 
     /** N93: la scelta a mano (scegli-argomenti.js). Torna qui e si rifà il conto; niente si salva prima di «Conferma». */
     const scegli = () => void Promise.all([pronto, conScelta()])
-      .then(() => { taglio ||= -1; mano = true; return SceltaArgomenti.apri(righe(), T(), occ!, (r, o) => ({ ...vincoli(r, taglio, o), fuori: undefined }), 
-        (o, m) => { mano = m; ore.value = scriviNumero(o); sale(livPer(+liv.value, o)); return pronto.then(() => ultimo); }, () => { vede(); return conferma(); }, taglio, g => { taglio = g; }); }, e => avviso(String(e)));
+      .then(() => { const era = taglio; taglio ||= -1; mano = true; return SceltaArgomenti.apri(righe(), T(), occ!, (r, o) => ({ ...vincoli(r, taglio, o), fuori: undefined }), 
+        (o, m) => { mano = m; if (!m) taglio = era; ore.value = scriviNumero(o); sale(livPer(+liv.value, o)); return pronto.then(() => ultimo); }, () => { vede(); return conferma(); }, taglio, g => { taglio = g; }); }, e => avviso(String(e)));
 
     // 26/12 (R46): un «Conferma» alla volta, e mezzo secondo di pausa. Due tocchi mentre calcolava aprivano l'elenco dei fuori e salvavano subito, senza il tempo di leggerlo.
     // `cieco`: i numeri di questo conto non sono ancora a schermo (all'apertura, o cambiate le ore): si salverebbe un piano mai visto
@@ -256,7 +259,7 @@ const Ricalcola = (() => {
     const sale = (l: number) => { if (l > +liv.value) { liv.value = String(l); nota.textContent = ContiRicalcolo.sale(l, T()); } rifai(); };
     ore.oninput = () => { if (campi()) { nota.textContent = ''; rifai(); return; } sale(livPer(+liv.value, T())); };
     liv.onchange = () => { livello = true; const c = AdattaPiano.configPer(+liv.value, T()).oreRealiMax; if (T() > c) ore.value = scriviNumero(c); nota.textContent = ''; rifai(); };
-    insieme.onchange = rifai; ord.s.addEventListener('change', rifai); for (const x of [...giorni, da, a]) x.addEventListener('change', () => { fasce = true; rifai(); }); sera.el.addEventListener('change', () => { fasce = true; rifai(); });
+    insieme.onchange = rifai; ord.s.addEventListener('change', rifai); for (const x of [...giorni, da, a, sera.el]) x.addEventListener('change', () => { fasce = true; rifai(); });
     const corpo = h('div.ric', { 'data-non-bozza': '' }, h('div.ric-campi', null, h('div.gruppo', null, riga('Ore al giorno', ore), tutti.length > 1 ? riga('Tutti i piani attivi', insieme) : null), nota,
       h('details.pai-indice', null, h('summary', null, 'Avanzate: ordine, giorni, orari, intensità'), h('div.gruppo', null, ord.el, riga('Giorni', h('span', null, giorni.map((c, i) => h('label', { style: { marginRight: '8px' } }, c, maiuscola(GIORNI_BREVI[i]))))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Intensità', liv)), rigaProf)), stato, esito);
     const sh = foglio({ titolo: 'Ricalcola', corpo, etichettaSalva: 'Conferma', salva: () => { tocca(); return false; }, allaChiusura: () => { giri++; clearTimeout(attesa); } });
