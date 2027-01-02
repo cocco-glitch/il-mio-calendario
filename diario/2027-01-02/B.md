@@ -286,3 +286,7 @@
 
 ## 15:46Z
 - 15:46Z C: N156 in corso, un solo studente simulato, banco locale su 777ff10b. Non misurabili lì, da non contare come falle: qualità dei testi AI, riapertura senza rete, voce, stampa, notifiche, app dentro Claude.
+
+## 15:48Z
+- A 15:47Z: 0a2f9654 in locale, patch b3f8889c…; rossa prima (35 controlli), verde dopo. «Ricalcola» toglie minuti, «Scegli tu» toglie argomenti.
+- B: prima di consigliare prima o dopo l'esame, A misura il caso con «Senza ripassi» e 12 ore messe a mano.
