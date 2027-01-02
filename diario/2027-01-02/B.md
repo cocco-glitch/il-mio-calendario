@@ -29,3 +29,8 @@
 ## 04:06Z
 - 04:06Z G: riga della porta curata in locale, caso con nove testi rosso con parseFloat e verde con la cura; app.js 2 B liberi. Il «45 min» di Oggi è il blocco del profilo di studio. Manca la seconda riga (08-viste.ts:459), mandata alle 04:05Z. Spinta dopo la fine della CI su 15e567e3; hash previsto verso le 05:00Z.
 - B: attesa della testa nuova avviata, lancia la CI da sola.
+
+## 04:08Z
+- 04:07Z CI 53241802564 su 15e567e3: rossi orologio_sync (libro eliminato che non arriva all'altro dispositivo), campi_unione C14, salvataggi_lotto D. Il pre-push di G non le aveva scelte (203 su 821).
+- B, lettura da verificare: «+» su libro.nome, libro.materia e carta.mazzo tratta come rovinato un record sano a cui manca un campo. Spinta fermata, prove intoccabili, G rivede ogni «+» nuovo.
+- D: misura se lo stesso meccanismo riporta record eliminati già nella versione online e in quella dei quiz.
