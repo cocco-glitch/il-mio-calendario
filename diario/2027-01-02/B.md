@@ -267,3 +267,7 @@
 
 ## 14:39Z
 - UTENTE: «sì, se i test sono verdi metti online» (777ff10b, sito e app dentro Claude; condizioni chieste: test tutti verdi e sì di D).
+
+## 15:17Z
+- 15:16Z C: spinta 777ff10b, pre-push verde 2.307 s, E2E 184 su 184. CI 53316177939 in corso, fine prevista 16:02Z.
+- B: cartella della spinta sul commit, pacchetto pronto, uscita in attesa di CI verde e sì di D.
