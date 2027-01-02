@@ -283,3 +283,6 @@
 ## 15:38Z
 - 15:37Z E: WebKit, iPad in orizzontale, doppio tocco su «Vedi il risultato»: risultato annullato 5 su 5. Già online.
 - B: causa verificata nel codice. E scrive la cura in locale, davanti a N151.c. Uscita prima dell'8/01 col sì dell'utente.
+
+## 15:46Z
+- 15:46Z C: N156 in corso, un solo studente simulato, banco locale su 777ff10b. Non misurabili lì, da non contare come falle: qualità dei testi AI, riapertura senza rete, voce, stampa, notifiche, app dentro Claude.
