@@ -275,3 +275,7 @@
 ## 15:27Z
 - UTENTE: «overnight mode». Esce solo 777ff10b, già autorizzata, a CI verde e sì di D. Poi niente altro online.
 - B: D prova generale 3-11 gennaio (N154), A N141 in locale, E N151.c e WebKit, C pronta, F e G ferme.
+
+## 15:33Z
+- UTENTE: una simulazione da studente sotto esame e una da studente revisore generale; falle, riflessioni e punti solidi nel diario, falle in lista per priorità. Poi di nuovo overnight.
+- B: N155 a F, N156 a C. Scheda e ordine di priorità fissati prima dei risultati.
