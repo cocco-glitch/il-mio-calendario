@@ -79,3 +79,6 @@
 ## 08:08Z
 - 08:08Z G: b436e4231 (locale): 1.974 casi libro ed esame, 48 viste, 0 difetti; 86 prove su 86. Gli altri tipi di record e 91 prove di sincronizzazione sono misurati su 046cffc16, non rifatti: li copre la CI completa. Pre-push e spinta in corso, fine prevista 08:51Z.
 - METODO (G): per trovare chi legge un campo che può mancare, renderlo facoltativo in una copia dei sorgenti e far elencare i lettori a tsc; le scritte unite con «+» vanno cercate a parte. Da rifare per ogni campo tolto dai «+» di FORMA_REC.
+
+## 08:14Z
+- 08:14Z G: primo pre-push fermo dopo 136 s, niente spinto: un'attesa a tempo fisso nella prova nuova (cricchetto_attese 539 su 538). Limite non toccato, prova corretta: verde 3 su 3, rossa sui due codici difettosi. Codice dell'app uguale a b436e4231. Secondo pre-push: 215 prove su 823, spinta prevista 09:00Z.
