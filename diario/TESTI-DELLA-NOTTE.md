@@ -92,3 +92,4 @@
 - N128, riga NOVITÀ (non nel codice): «Scegli tu gli argomenti»: se i piani hanno ripassi diversi, ognuno parte coi suoi. Nel menu «Ripassi» puoi sceglierne uno per tutti.
 - N128, due piani: «Biologia: con tutti i ripassi (aveva «Solo le unità più importanti»). Fisica: un ripasso per argomento.»; e «Biologia aveva «Tutto, compresso»: qui parte con tutti i ripassi.»
 - Scala, riga NOVITÀ (non nel codice): «Argomento: L3 mostra tutte le domande del quiz tranne quelle di L4. Prima, nei quiz importati, alcune mancavano: L3 può quindi riaprirsi.»
+- QUIZ 8c139c09, da mostrare PRIMA di pubblicare: «Il tempo lo stimo dalle prime domande.»; «Il libro di Fisica non si legge. Il resto va avanti.»; «Già pronto col numero di prima.»; «Non è riuscito».
