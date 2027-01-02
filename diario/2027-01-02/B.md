@@ -391,3 +391,6 @@
 ## 16:57Z
 - 16:56Z C: schede intere con impronte; N187: basta una lezione arretrata per rompere l'ordine.
 - B: P3 e P4 messe in lista sotto N191, dopo l'esame.
+
+## 17:06Z
+- 17:06Z F: 1f416777 (mattina dell'esame con nome e ora), 2e96fecb (sicurezza chiesta prima). Ora N178 e N182.

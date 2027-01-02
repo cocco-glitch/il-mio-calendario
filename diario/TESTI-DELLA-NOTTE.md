@@ -7,6 +7,8 @@
 - Guida, N158 (A): «…e quello del piano è già scelto: toccalo per toglierlo.»
 - Quiz, N185 (B): «Negli ultimi due giorni sbagli più del solito: forse serve una pausa. Il piano resta com'è.» (al massimo una volta al giorno)
 - «Ripianifica i ritardi», N165 (A, candidata alla seconda uscita): «I ripassi non si spostano: falli appena puoi.» · «In altri piani: 2 attività in ritardo.»
+- Quiz, N171 (F, seconda uscita): «Prima di rispondere: quanto sei sicuro?»
+- Home, N173 (F, seconda uscita): «1 impegno» al posto di «Libero», col primo impegno e la sua ora; il giorno dell'esame nome e ora.
 
 ## Uscita del 27
 - Foglio del backup: «Ripristina tutto»: riporta com'era tutto ciò che è nel backup, anche sopra modifiche più recenti, fatte qui o su altri dispositivi. Restano ciò che hai creato dopo e le risposte ai quiz. Se copre qualcosa, prima l'app fa una copia di adesso.
