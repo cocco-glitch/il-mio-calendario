@@ -39,3 +39,7 @@
 - 04:30Z D: difetto già online su statq rovinati, 8 guasti su 4.732; soglie-ritorno.md 90fd5e7b. Eliminazioni di record ripuliti: 0 su 6.462 tornano a orologi pari, 11 (solo statq senza sk) con 25 h di scarto.
 - D causa del libro: unione a vuoto che alza la data di 1 ms, più campo mancante ripulito, più orologio indietro.
 - B: cura a C su e4c8bf4c, patch a G, testa unica; app.js fino a 311.040 B. I quiz (8c139c09) non peggiorano nulla e non si bloccano.
+
+## 04:31Z
+- 04:31Z G: tolto il «+» da libro.nome/materia, lezione.schermate/pagine, carta.mazzo, esame.nome; tenuto su qcreato.domande (B d'accordo). Prova nuova campi_assenti.py, 25 casi × 3 orologi. Le tre prove rosse ora verdi, non toccate. app.js 4 B liberi.
+- B: il gancio deve scegliere le prove di sincronizzazione quando cambia 03-modello.ts. Una sola spinta, dopo la patch di C.
