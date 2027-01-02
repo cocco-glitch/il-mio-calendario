@@ -4,3 +4,6 @@
 
 ## 00:10Z
 - 00:12Z B: pacchetto pronto e intatto; delle sette scritte di D, quattro sono davvero nuove. Si chiedono al mattino.
+
+## 01:06Z
+- 01:05Z e4c8bf4c verde, D sì. G unisce anche i dati rovinati, NOVITÀ e guida: una testa sola.
