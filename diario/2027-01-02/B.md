@@ -163,3 +163,6 @@
 ## 11:42Z
 - B: pacchetto pubCORR da 88401fcc, 389 file, 129 cambiati, nessuno tolto. Scala dopo Impostazioni, rifatta in scuro a 1180 e 360 px: nessun taglio.
 - B: foto e testi mandati all'utente, chiesto un solo sì per sito e app dentro Claude, valido solo con CI verde e sì di D.
+
+## 11:56Z
+- 11:55Z C: W14 60 su 60 anche su 88401fcc. Controprova account su N149: le prove che devono rifiutare restano rosse se tolgo il rifiuto. Giro N149: 200 su 202; coda_motore e coda_rovinata cadono a volte anche senza N149: N151, a E.
