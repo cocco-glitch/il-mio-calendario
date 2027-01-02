@@ -536,3 +536,7 @@
 
 ## 20:35Z
 - 20:35Z D: tenere il taglio è la regola voluta; prove di A rilette, nessuna allentata. Il sì alla pubblicazione sulla testa nuova con CI verde.
+
+## 20:36Z
+- 20:36Z A: prova aggiornata (0772fb58). CORREZIONE: «pre-push completo 244 su 244» era impreciso, erano 244 scelte su 829.
+- B: via alla spinta solo con i gruppi 1 e 4 finiti e le 51 vicine verdi.
