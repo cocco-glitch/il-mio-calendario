@@ -223,3 +223,7 @@
 ## 13:30Z
 - 13:30Z D: sito 408 su 408, app dentro Claude 389 su 389, aggiornamento 12 su 12, 27 schermate una dopo l'altra 0 stili diversi, 9 prove su 9. Safari vero non provato.
 - N151: chiudere l'app e riaprire la coda risolve il blocco, 7 su 7, 0 domande ripagate.
+
+## 13:33Z
+- 13:33Z E: su 88401fcc in WebKitGTK 2.52.6, scuro, 360 e 1180 px, 120 controlli su 120; controprova rossa sul codice di prima. L'iPad vero resta da guardare.
+- Due cose fuori da N147: titolo di Impostazioni disallineato (N152, dopo l'11/01) e avviso che copre «Avanti» nel quiz a 360 px (N153, E misura).
