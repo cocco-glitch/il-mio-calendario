@@ -23,6 +23,14 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - Chi trova un problema lo manda a B con: a quale numero si lega, gravità, caso minimo. B lo innesta nello stesso momento.
 - B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
 
+## ⭐ Notte 2→3/1/2027 (utente, 2/1 circa 15:25Z)
+Parole dell'utente: «overnight mode». Valgono le otto regole della notte 25→26/12 e questi confini:
+1. **Una sola uscita, già autorizzata:** 777ff10b su main, sito e app dentro Claude. L'utente ha detto sì a QUESTA versione il 2/1 alle 14:39Z («sì, se i test sono verdi metti online»), prima di attivare la notte e a condizioni scritte: CI tutta verde e sì di D. Se una manca, non esce e NON si sostituisce con un'altra testa. Nessun altro merge su main e nessun'altra messa online (AGENTS.md).
+2. **Lavori, tutti in locale:** D verdetto, controllo online, poi prova generale dei giorni 3-11 gennaio; A N141 (ore allargate perse al ricalcolo), rosso prima e patch, decide l'utente al mattino; E N151.c e quiz a tempo in WebKit. C pronta per un rosso. F e G ferme.
+3. **Drive:** nessuna scrittura. **AI vera:** nessuna chiamata. Nessun ramo nuovo su GitHub, mai --no-verify, mai force.
+4. Testi nuovi: brevi, li propone chi lavora, in TESTI-DELLA-NOTTE.md; l'utente li vede prima di ogni uscita.
+5. Niente domande all'utente; i dubbi a B. Messaggi corti: numeri e decisioni. Chi finisce si ferma.
+
 ## ⭐ Notte 1→2/1/2027 (utente, 1/1 21:59Z)
 Parole dell'utente: «ok continua in overnight solito assetto». Valgono le otto regole della notte 25→26/12 e questi confini:
 1. **Nessun merge su main e nessuna messa online stanotte** (AGENTS.md). L'uscita dei quiz ha già il sì dell'utente, con test tutti verdi e sì di D: si prepara tutto stanotte, esce il 2/1 staccata dalla scala.
