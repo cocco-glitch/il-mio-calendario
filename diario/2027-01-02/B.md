@@ -118,3 +118,8 @@
 ## 09:42Z
 - UTENTE: «si grazie» alla sostituzione dell'indirizzo nei file di prova.
 - B → C: patch di sole prove sopra 9ede90b8 con cricchetto, a G entro le 10:35Z; se tarda esce dopo, N147 non aspetta.
+
+## 09:49Z
+- 09:49Z D: U6, 40 letture su 40 uguali nei quattro ordini. N147 mancato da D nei quiz perché provava ogni schermata da sola. Su 9ede90b8 cambiano 18 schermate su 23 a 360 px e 20 su 23 a 1180 px. Soglie soglie-n147.md fc7bc4b6, scritte prima dell'hash.
+- REGOLA (B): ogni controllo di schermate si fa da sola E dopo averne aperte altre. D aggiunge Crea, coda, fine quiz e «Scegli argomenti».
+- Cricchetto: vietata la stessa classe nuda in due pezzi e vietato un selettore senza classe o id del pezzo.
