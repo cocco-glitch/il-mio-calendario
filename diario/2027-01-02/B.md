@@ -362,3 +362,7 @@
 
 ## 16:40Z
 - 16:40Z C: due errori «Sicuro» tolgono gli argomenti nuovi di oggi; dopo «Ricalcola» basta un altro errore. Caso passato ad A.
+
+## 16:46Z
+- 16:46Z F: N173, N171, N182, N178 con causa e righe; N176 confermata; iPhone e iPad coincidono.
+- B: cinque correzioni piccole a F in locale, per la scelta di domattina; N165 passa da A a F.
