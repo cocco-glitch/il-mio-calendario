@@ -177,3 +177,6 @@
 ## 12:18Z
 - 12:17Z E: N151, 27593e49b, difetto vero raro e due prove corrette. Le righe della coda non si muovono di continuo (8 fotogrammi su 1.044).
 - B: C ferma il pre-push, mette N151 sopra c814fff81 e spinge una volta sola.
+
+## 12:18Z
+- 12:18Z E: patch di N151 a C con impronta. Testo di N151.b proposto, da approvare dopo l'11/01.
