@@ -184,3 +184,8 @@
 ## 12:26Z
 - B: CI 53292311200 su 88401fcc finita: success. Mancano il verdetto di D e il sì dell'utente.
 - 12:19Z C: testa locale 8de9bbcd6 (N149 + N150 + N151), pre-push previsto finito 13:05–13:25Z.
+
+## 12:26Z
+- 12:26Z D: SÌ su 88401fcc. Stili diversi da 21–22 schermate a 0; scuro uguale; 5 prove con nomi cambiati, stessi conteggi, nessuna a vuoto. Impostazioni → argomento su Safari NON provato: lo prova l'utente dopo l'uscita.
+- B accetta per iscritto i due scarti di sola posizione (3 px in «Spazio sul dispositivo», striscia dei giorni a 360 px già nella base).
+- Online solo dopo il sì dell'utente, non ancora arrivato.
