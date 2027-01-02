@@ -448,3 +448,7 @@
 
 ## 18:32Z
 - 18:32Z A: N157 + N158 + N164 a) + N185 + prove di C unite; app.js 311.384 B, aiuti.js 13.136 B. Prove vicine, poi pre-push completo (circa 65-75 minuti), spinta attesa verso le 20:10Z.
+
+## 18:38Z
+- 18:37Z D: a gesto singolo salvo da 5 s in poi; flashcard ogni 2 s e chiusura di colpo, persi 20 su 20; foto e registrazioni mai copiate; Nuvola assente senza avviso. Che su iPad succeda davvero non è provato.
+- B: N197.a a E, N197.b a C, soglie a D prima del codice.
