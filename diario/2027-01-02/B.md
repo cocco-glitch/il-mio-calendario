@@ -370,3 +370,6 @@
 ## 16:47Z
 - 16:47Z A: N164 a) 9aff840a entra nella testa; N165 91c9caa4 pronta, fuori da questa testa.
 - B: tetto app.js 304,5 KB per N185; testa sul ramo claude/fervent-rubin-eg8l0r dopo E.
+
+## 16:48Z
+- 16:47Z F: sezione 8 aggiunta, impronta verificata.
